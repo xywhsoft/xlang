@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localImagePipeline": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-image-pipeline-20261227.json",
+    "provenanceSha256": "87c6a8b566eac4d8f1b93778bcbb645b6902dc07266c02857cfeb7897ecd9fa1",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localAhoBloom": {
     "date": "2026-12-27",
     "platform": "win_x64",

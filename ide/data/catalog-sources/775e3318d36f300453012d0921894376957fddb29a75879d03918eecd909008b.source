@@ -1,5 +1,9 @@
 # imagehash
 
+从仓库根目录运行测试。Windows 和 Linux 各自从平台发布目录读取两个样本。
+运行哈希示例时需同时安装匹配的 `stb_image` 和 `stb_image_resize2`。
+三包各自的头文件和原生源文件都必须保留。
+
 2026-10-30 冷启动与独立定义复核：未确认新的产品 BUG，算法/API/ABI、
 stb 与冻结 XRT 未改。补六类首次 C 调用的独立进程预算与活动内存
 平衡、三种哈希的冷 JIT/AOT，以及 20 张图/60 哈希/20 距离的独立
@@ -34,8 +38,8 @@ Windows/Linux 默认完整门禁通过严格 C、线程、原有 C/XL 全分配�
 均未改。测试准备另发现的 Windows `os.platform()` 缺符号已单列
 `dev/extlib_blockers/os_platform_runtime_symbol.md`；产品 API 不依赖它，
 预算由门禁显式传入。单独运行预算夹具：Windows 为
-`xl run release/extlibs/imagehash/test/owned_results.xl -- 15`，Linux 为
-`xl run release/extlibs/imagehash/test/owned_results.xl -- 14`。
+`release/win_x64/xl.exe run release/win_x64/extlibs/imagehash/test/owned_results.xl -- 15`，Linux 为
+`release/linux_x64/xl run release/linux_x64/extlibs/imagehash/test/owned_results.xl -- 14`。
 
 2026-10-27 所有权收口：三种图片哈希的 C 返回类型明确为拥有型
 `char*`，XLang 使用 `@owned string?` 直接接管，去掉
@@ -103,18 +107,18 @@ XLang JIT 与双语对照通过；两种模式都不留下本次独占范例产�
 从仓库根目录运行：
 
 ```powershell
-.\release\extlibs\imagehash\test\check.ps1
-.\release\xl.exe run test\cases\extlib_imagehash.xl
-.\release\xl.exe run release\extlibs\imagehash\test\allocations.xl
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\test\test_imagehash.c
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\test\test_error_threads.c
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\test\bench_phash.c
-.\release\xl.exe build release\extlibs\imagehash\test\aot_core.xl -o build\test\imagehash_aot_core.exe
+.\release\win_x64\extlibs\imagehash\test\check.ps1
+.\release\win_x64\xl.exe run test\cases\extlib_imagehash.xl
+.\release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\test\allocations.xl
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\test\test_imagehash.c
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\test\test_error_threads.c
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\test\bench_phash.c
+.\release\win_x64\xl.exe build release\win_x64\extlibs\imagehash\test\aot_core.xl -o build\test\imagehash_aot_core.exe
 .\build\test\imagehash_aot_core.exe
-.\release\xl.exe run release\examples\extlibs\imagehash.xl
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\examples\imagehash.c
-.\release\xl.exe run release\extlibs\imagehash\examples\imagehash.c
-wsl bash release/extlibs/imagehash/test/check.sh
+.\release\win_x64\xl.exe run release\win_x64\examples\extlibs\graphics\imagehash.xl
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\examples\imagehash.c
+.\release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\examples\imagehash.c
+bash release/linux_x64/extlibs/imagehash/test/check.sh
 ```
 
 Windows `test/check.ps1` 是单入口门禁：按包清单模块执行严格 GCC 检查，

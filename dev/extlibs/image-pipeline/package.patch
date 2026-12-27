@@ -1,0 +1,947 @@
+--- a/examples/extlibs/graphics/imagehash.xl
++++ b/examples/extlibs/graphics/imagehash.xl
+@@ -1,11 +1,16 @@
+ import imagehash
+ 
+ func main(...) as int
+-    string path = "examples/extlibs/assets/tiny.png"
++    string samples = "examples/"
++    if not file.exists(samples + "extlibs/assets/tiny.png") then
++        samples = "release/linux_x64/examples/"
++        if os.platform() == "windows" then samples = "release/win_x64/examples/" end
++    end
++    string path = samples + "extlibs/assets/tiny.png"
+     string a = imagehash.ahash(path)
+     string d = imagehash.dhash(path)
+     string p = imagehash.phash(path)
+-    string otherP = imagehash.phash("examples/games/assets/player.png")
++    string otherP = imagehash.phash(samples + "games/assets/player.png")
+     println("aHash:", a)
+     println("dHash:", d)
+     println("pHash:", p)
+--- a/extlibs/imagehash/examples/imagehash.c
++++ b/extlibs/imagehash/examples/imagehash.c
+@@ -1,3 +1,4 @@
++#include "sample_paths.h"
+ #include "../include/imagehash_native.h"
+ #include "xrt.h"
+ 
+@@ -12,8 +13,8 @@
+ #endif
+ 
+ int main(void) {
+-    const char *path = "release/examples/extlibs/assets/tiny.png";
+-    const char *other_path = "release/examples/games/assets/player.png";
++    const char *path = XIHASH_TINY;
++    const char *other_path = XIHASH_PLAYER;
+     char *a = xihash_ahash(path);
+     char *d = xihash_dhash(path);
+     char *p = xihash_phash(path);
+--- a/extlibs/imagehash/examples/README.md
++++ b/extlibs/imagehash/examples/README.md
+@@ -3,16 +3,16 @@
+ 从仓库根目录运行，C 与 XLang 使用相同图片和同一公开算法：
+ 
+ ```powershell
+-release\xl.exe run release\extlibs\imagehash\examples\similarity.xl
+-release\xl.exe run release\extlibs\imagehash\examples\similarity_c.c
++release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\examples\similarity.xl
++release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\examples\similarity_c.c
+ ```
+ 
+ 默认比较 `tiny.png` 与 `player.png`，输出见 `similarity.expected.txt`。
+ 也可提供两张图片（中文路径受支持）：
+ 
+ ```powershell
+-release\xl.exe run release\extlibs\imagehash\examples\similarity.xl -- photo.png thumbnail.png
+-release\xl.exe run release\extlibs\imagehash\examples\similarity_c.c -- photo.png thumbnail.png
++release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\examples\similarity.xl -- photo.png thumbnail.png
++release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\examples\similarity_c.c -- photo.png thumbnail.png
+ ```
+ 
+ `phash` 生成独立拥有的指纹，`valid` 检查格式，`hamming` 计算位差。
+@@ -22,6 +22,9 @@
+ 不创建输出文件。C 的单文件 TCC 入口包含实现，仅供范例；正式包仍按
+ 清单分离编译。
+ 
+-原 `imagehash.c` 和中央 `release/examples/extlibs/imagehash.xl` 展示三种
++原 `imagehash.c` 和中央 `release/win_x64/examples/extlibs/graphics/imagehash.xl` 展示三种
+ 算法与固定输出。默认包门禁同时核对两个新例的不同图片/相同图片输出，
+ 包括独立 GCC、TCC JIT/AOT 和 XLang JIT/AOT。
++
++Linux 从仓库根目录执行对应命令，使用 `release/linux_x64/xl` 和
++`release/linux_x64/extlibs/imagehash/examples/` 下的同名文件。
+--- a/extlibs/imagehash/examples/similarity.xl
++++ b/extlibs/imagehash/examples/similarity.xl
+@@ -2,8 +2,13 @@
+ 
+ // 感知哈希筛选的是视觉近似候选，不是身份、安全性或文件内容相同的证明。
+ func main(...) as int
+-    string leftPath = "release/examples/extlibs/assets/tiny.png"
+-    string rightPath = "release/examples/games/assets/player.png"
++    string samples = "examples/"
++    if not file.exists(samples + "extlibs/assets/tiny.png") then
++        samples = "release/linux_x64/examples/"
++        if os.platform() == "windows" then samples = "release/win_x64/examples/" end
++    end
++    string leftPath = samples + "extlibs/assets/tiny.png"
++    string rightPath = samples + "games/assets/player.png"
+     if arg.length == 3 then
+         leftPath = string(arg[1])
+         rightPath = string(arg[2])
+--- a/extlibs/imagehash/examples/similarity_c.c
++++ b/extlibs/imagehash/examples/similarity_c.c
+@@ -1,3 +1,4 @@
++#include "sample_paths.h"
+ #include "../include/imagehash_native.h"
+ #include "xrt.h"
+ #include <stdio.h>
+@@ -12,8 +13,8 @@
+ /* 与 XLang 范例相同：比较同一种算法的结果，由业务选择阈值，不认证图像相等。 */
+ int main(int argc, char** argv)
+ {
+-    const char* left_path = argc == 3 ? argv[1] : "release/examples/extlibs/assets/tiny.png";
+-    const char* right_path = argc == 3 ? argv[2] : "release/examples/games/assets/player.png";
++    const char* left_path = argc == 3 ? argv[1] : XIHASH_TINY;
++    const char* right_path = argc == 3 ? argv[2] : XIHASH_PLAYER;
+     char* left = xihash_phash(left_path);
+     char* right = NULL;
+     int result = 1;
+--- a/extlibs/imagehash/README.md
++++ b/extlibs/imagehash/README.md
+@@ -1,4 +1,8 @@
+ # imagehash
++
++从仓库根目录运行测试。Windows 和 Linux 各自从平台发布目录读取两个样本。
++运行哈希示例时需同时安装匹配的 `stb_image` 和 `stb_image_resize2`。
++三包各自的头文件和原生源文件都必须保留。
+ 
+ 2026-10-30 冷启动与独立定义复核：未确认新的产品 BUG，算法/API/ABI、
+ stb 与冻结 XRT 未改。补六类首次 C 调用的独立进程预算与活动内存
+@@ -34,8 +38,8 @@
+ 均未改。测试准备另发现的 Windows `os.platform()` 缺符号已单列
+ `dev/extlib_blockers/os_platform_runtime_symbol.md`；产品 API 不依赖它，
+ 预算由门禁显式传入。单独运行预算夹具：Windows 为
+-`xl run release/extlibs/imagehash/test/owned_results.xl -- 15`，Linux 为
+-`xl run release/extlibs/imagehash/test/owned_results.xl -- 14`。
++`release/win_x64/xl.exe run release/win_x64/extlibs/imagehash/test/owned_results.xl -- 15`，Linux 为
++`release/linux_x64/xl run release/linux_x64/extlibs/imagehash/test/owned_results.xl -- 14`。
+ 
+ 2026-10-27 所有权收口：三种图片哈希的 C 返回类型明确为拥有型
+ `char*`，XLang 使用 `@owned string?` 直接接管，去掉
+@@ -103,18 +107,18 @@
+ 从仓库根目录运行：
+ 
+ ```powershell
+-.\release\extlibs\imagehash\test\check.ps1
+-.\release\xl.exe run test\cases\extlib_imagehash.xl
+-.\release\xl.exe run release\extlibs\imagehash\test\allocations.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\test\test_imagehash.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\test\test_error_threads.c
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\test\bench_phash.c
+-.\release\xl.exe build release\extlibs\imagehash\test\aot_core.xl -o build\test\imagehash_aot_core.exe
++.\release\win_x64\extlibs\imagehash\test\check.ps1
++.\release\win_x64\xl.exe run test\cases\extlib_imagehash.xl
++.\release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\test\allocations.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\test\test_imagehash.c
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\test\test_error_threads.c
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\test\bench_phash.c
++.\release\win_x64\xl.exe build release\win_x64\extlibs\imagehash\test\aot_core.xl -o build\test\imagehash_aot_core.exe
+ .\build\test\imagehash_aot_core.exe
+-.\release\xl.exe run release\examples\extlibs\imagehash.xl
+-powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\extlibs\imagehash\examples\imagehash.c
+-.\release\xl.exe run release\extlibs\imagehash\examples\imagehash.c
+-wsl bash release/extlibs/imagehash/test/check.sh
++.\release\win_x64\xl.exe run release\win_x64\examples\extlibs\graphics\imagehash.xl
++powershell -NoProfile -ExecutionPolicy Bypass -File tools\run_extlib_c.ps1 -Package imagehash -Source release\win_x64\extlibs\imagehash\examples\imagehash.c
++.\release\win_x64\xl.exe run release\win_x64\extlibs\imagehash\examples\imagehash.c
++bash release/linux_x64/extlibs/imagehash/test/check.sh
+ ```
+ 
+ Windows `test/check.ps1` 是单入口门禁：按包清单模块执行严格 GCC 检查，
+--- a/extlibs/imagehash/test/allocations.xl
++++ b/extlibs/imagehash/test/allocations.xl
+@@ -11,7 +11,9 @@
+ end
+ 
+ func main(...) as int
+-    string path = "release/examples/extlibs/assets/tiny.png"
++    string sampleDir = "release/linux_x64/examples/extlibs/assets/"
++    if os.platform() == "windows" then sampleDir = "release/win_x64/examples/extlibs/assets/" end
++    string path = sampleDir + "tiny.png"
+     array<string> expected = ["ffffffffffffffff", "0000000000000000", "0000000000000000"]
+     for which in range(3)
+         assert hash(which, path) == expected[which]
+--- a/extlibs/imagehash/test/aot_core.xl
++++ b/extlibs/imagehash/test/aot_core.xl
+@@ -1,7 +1,10 @@
+ import imagehash
+ 
+ func main(...) as int
+-    string a = imagehash.ahash("release/examples/extlibs/assets/tiny.png")
++    string sampleDir = "release/linux_x64/examples/extlibs/assets/"
++    if os.platform() == "windows" then sampleDir = "release/win_x64/examples/extlibs/assets/" end
++    string tinyPath = sampleDir + "tiny.png"
++    string a = imagehash.ahash(tinyPath)
+     assert imagehash.valid(a)
+     assert imagehash.hamming(a, a) == 0
+     return 0
+--- a/extlibs/imagehash/test/bench_phash.c
++++ b/extlibs/imagehash/test/bench_phash.c
+@@ -1,3 +1,4 @@
++#include "../examples/sample_paths.h"
+ #include "imagehash_native.h"
+ #include "xrt.h"
+ 
+@@ -7,7 +8,7 @@
+ 
+ int main(void)
+ {
+-    const char* path = "release/examples/extlibs/assets/tiny.png";
++    const char* path = XIHASH_TINY;
+     const int iterations = 50000;
+     clock_t start = clock();
+     int i;
+--- a/extlibs/imagehash/test/check.ps1
++++ b/extlibs/imagehash/test/check.ps1
+@@ -2,8 +2,8 @@
+ 
+ $ErrorActionPreference = 'Stop'
+ [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+ $runner = Join-Path $root 'tools/run_extlib_c.ps1'
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+ $python = (Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -12,15 +12,15 @@
+ $checks = [Collections.Generic.List[object]]::new()
+ $testRoot = [IO.Path]::GetFullPath((Join-Path $root 'build/test'))
+ $work = [IO.Path]::GetFullPath((Join-Path $testRoot ('imagehash_guard_' + [guid]::NewGuid().ToString('N'))))
+-$inputs = @('release/extlibs/imagehash', 'release/extlibs/stb_image',
+-    'release/extlibs/stb_image_resize2', 'release/include') | ForEach-Object {
++$inputs = @('release/win_x64/extlibs/imagehash', 'release/win_x64/extlibs/stb_image',
++    'release/win_x64/extlibs/stb_image_resize2', 'release/win_x64/include') | ForEach-Object {
+     Get-ChildItem (Join-Path $root $_) -Recurse -File | ForEach-Object FullName
+ }
+-$inputs += @('release/xl.exe', 'release/xl.dll', 'release/xlc.dll', 'lib/xrt/xrt.h',
++$inputs += @('release/win_x64/xl.exe', 'release/win_x64/xl.dll', 'release/win_x64/xlc.dll', 'lib/xrt/xrt.h',
+     'lib/xruntime/xruntime.h', 'tools/run_extlib_c.ps1', 'tools/extlib_smoke_process.ps1',
+     'tools/xlir_native_process.ps1', 'test/cases/extlib_imagehash.xl',
+-    'release/examples/extlibs/imagehash.xl', 'release/examples/extlibs/assets/tiny.png',
+-    'release/examples/games/assets/player.png') | ForEach-Object { Join-Path $root $_ }
++    'release/win_x64/examples/extlibs/graphics/imagehash.xl', 'release/win_x64/examples/extlibs/assets/tiny.png',
++    'release/win_x64/examples/games/assets/player.png') | ForEach-Object { Join-Path $root $_ }
+ $hashes = @{}
+ foreach ($path in $inputs) { $hashes[$path] = (Get-FileHash -LiteralPath $path).Hash }
+ foreach ($path in @($gcc,$python,$shell)) { $hashes[$path] = (Get-FileHash -LiteralPath $path).Hash }
+@@ -44,6 +44,8 @@
+     return ($result.stdout + $result.stderr).Replace("`r`n", "`n").TrimEnd("`n")
+ }
+ 
++$oldPackages = $env:XLANG_PACKAGE_PATH
++$env:XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'
+ Push-Location $root
+ try {
+     [IO.Directory]::CreateDirectory($work) | Out-Null
+@@ -54,27 +56,27 @@
+     $null = Run 'Python version' $python @('--version')
+     $null = Run 'strict GCC compile' $gcc @('-std=c11', '-Wall', '-Wextra',
+         '-Werror', '-DXRT_MODULE_BUFFER', '-DXRT_MODULE_ONCE',
+-        '-DXRT_MODULE_THREAD_KEY', '-Ilib/xrt', '-Irelease/extlibs/imagehash',
+-        '-Irelease/extlibs/imagehash/include', '-fsyntax-only',
+-        'release/extlibs/imagehash/imagehash_native.c')
++        '-DXRT_MODULE_THREAD_KEY', '-Ilib/xrt', '-Irelease/win_x64/extlibs/imagehash',
++        '-Irelease/win_x64/extlibs/imagehash/include', '-fsyntax-only',
++        'release/win_x64/extlibs/imagehash/imagehash_native.c')
+ 
+     $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-Ilib/xrt',
+-        '-Irelease/extlibs/imagehash/include')
++        '-Irelease/win_x64/extlibs/imagehash/include')
+     $runtime = Join-Path $work 'runtime.o'
+     $null = Run 'selected XRT runtime' $gcc ($flags + @('-c',
+-        'release/extlibs/imagehash/test/runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/imagehash/test/runtime.c', '-o', $runtime))
+     $objects = @($runtime)
+     foreach ($name in @('imagehash', 'stb_image', 'stb_image_resize2')) {
+         $object = Join-Path $work ($name + '.o')
+         $null = Run "$name GCC object" $gcc ($flags + @('-c',
+-            "release/extlibs/$name/${name}_native.c", '-o', $object))
++            "release/win_x64/extlibs/$name/${name}_native.c", '-o', $object))
+         $objects += $object
+     }
+     $links = @('-lWs2_32','-lAdvapi32','-lIphlpapi','-lm')
+     $cold = Join-Path $work 'cold_state.exe'
+     $coldObjects = @($objects | Where-Object { [IO.Path]::GetFileName($_) -ne 'imagehash.o' })
+     $null = Run 'GCC cold state build' $gcc ($flags + @(
+-        'release/extlibs/imagehash/test/test_cold_state.c') + $coldObjects + $links + @('-o',$cold))
++        'release/win_x64/extlibs/imagehash/test/test_cold_state.c') + $coldObjects + $links + @('-o',$cold))
+     foreach ($kind in 0..5) {
+         $complete = $false
+         foreach ($budget in 0..63) {
+@@ -83,29 +85,29 @@
+         }
+         if (!$complete) { throw "C cold $kind did not complete" }
+         $null = Run "C cold JIT $kind" $xl @('run',
+-            'release/extlibs/imagehash/test/test_cold_state.c','--',"$kind",'0')
++            'release/win_x64/extlibs/imagehash/test/test_cold_state.c','--',"$kind",'0')
+     }
+     $vector = Join-Path $work 'hash_vectors.exe'
+     $null = Run 'GCC vector build' $gcc ($flags + @(
+-        'release/extlibs/imagehash/test/hash_vectors.c') + $objects + $links + @('-o',$vector))
++        'release/win_x64/extlibs/imagehash/test/hash_vectors.c') + $objects + $links + @('-o',$vector))
+     $vectorJson = Join-Path $work 'vectors.jsonl'
+     foreach ($engine in @('GCC','JIT','AOT')) {
+         if ($SkipAot -and $engine -eq 'AOT') { continue }
+         $path = Join-Path $work ($engine + '.pgm')
+         if ($engine -eq 'GCC') { $output = Run 'GCC image vectors' $vector @($path) }
+         elseif ($engine -eq 'JIT') { $output = Run 'TCC JIT image vectors' $xl @('run',
+-            'release/extlibs/imagehash/test/hash_vectors.c','--',$path) }
++            'release/win_x64/extlibs/imagehash/test/hash_vectors.c','--',$path) }
+         else {
+             $target = Join-Path $work 'vectors_aot.exe'
+             $null = Run 'TCC AOT vectors build' $xl @('build',
+-                'release/extlibs/imagehash/test/hash_vectors.c','-o',$target)
++                'release/win_x64/extlibs/imagehash/test/hash_vectors.c','-o',$target)
+             $output = Run 'TCC AOT image vectors' $target @($path)
+         }
+         [IO.File]::WriteAllText($vectorJson,$output + "`n",[Text.UTF8Encoding]::new($false))
+         $null = Run "$engine independent hash definitions" $python @('-I',
+-            'release/extlibs/imagehash/test/check_hash_vectors.py',$vectorJson)
+-    }
+-    $coldScript = 'release/extlibs/imagehash/test/cold_start.xl'
++            'release/win_x64/extlibs/imagehash/test/check_hash_vectors.py',$vectorJson)
++    }
++    $coldScript = 'release/win_x64/extlibs/imagehash/test/cold_start.xl'
+     $coldAot = Join-Path $work 'cold_start.exe'
+     if (!$SkipAot) { $null = Run 'XLang cold AOT build' $xl @('build',$coldScript,'-o',$coldAot) }
+     foreach ($engine in @('JIT','AOT')) {
+@@ -122,26 +124,26 @@
+     }
+     $binary = Join-Path $work 'test_imagehash.exe'
+     $null = Run 'GCC C boundaries build' $gcc ($flags + @(
+-        'release/extlibs/imagehash/test/test_imagehash.c') + $objects +
++        'release/win_x64/extlibs/imagehash/test/test_imagehash.c') + $objects +
+         @('-lWs2_32', '-lAdvapi32', '-lIphlpapi', '-lm', '-o', $binary))
+     $null = Run 'GCC C boundaries' $binary @()
+     $budgetExe = Join-Path $work 'test_owned_text.exe'
+     $null = Run 'GCC C result budgets build' $gcc ($flags + @(
+-        'release/extlibs/imagehash/test/test_owned_text.c') + $objects +
++        'release/win_x64/extlibs/imagehash/test/test_owned_text.c') + $objects +
+         @('-lWs2_32', '-lAdvapi32', '-lIphlpapi', '-lm', '-o', $budgetExe))
+     $null = Run 'GCC C result budgets' $budgetExe @()
+-    $null = Run 'C result budgets JIT' $xl @('run', 'release/extlibs/imagehash/test/test_owned_text.c')
++    $null = Run 'C result budgets JIT' $xl @('run', 'release/win_x64/extlibs/imagehash/test/test_owned_text.c')
+     foreach ($name in @('test_imagehash', 'test_error_threads')) {
+-        $null = Run $name $runner @('imagehash', "release/extlibs/imagehash/test/$name.c")
++        $null = Run $name $runner @('imagehash', "release/win_x64/extlibs/imagehash/test/$name.c")
+     }
+     $null = Run 'XLang central' $xl @('run', 'test/cases/extlib_imagehash.xl')
+-    $null = Run 'XLang allocations' $xl @('run', 'release/extlibs/imagehash/test/allocations.xl')
++    $null = Run 'XLang allocations' $xl @('run', 'release/win_x64/extlibs/imagehash/test/allocations.xl')
+     $null = Run 'XLang result budgets' $xl @('run',
+-        'release/extlibs/imagehash/test/owned_results.xl', '--', '15')
++        'release/win_x64/extlibs/imagehash/test/owned_results.xl', '--', '15')
+ 
+     $generated = Join-Path $work 'owned_probe.c'
+     $null = Run 'whole-call ownership cgen' $xl @('cgen',
+-        'release/extlibs/imagehash/test/owned_probe.xl', '--emit', $generated)
++        'release/win_x64/extlibs/imagehash/test/owned_probe.xl', '--emit', $generated)
+     $generatedText = [IO.File]::ReadAllText($generated)
+     $prototypes = [regex]::Matches($generatedText,'(?m)^extern [^\r\n;]*\bxihash_\w+\([^;\r\n]*\);')
+     if ($prototypes.Count -ne 8) { throw 'imagehash cgen must declare all eight C functions' }
+@@ -162,36 +164,38 @@
+         throw 'imagehash copied adopted result text in the complete public return chain'
+     }
+ 
+-    $expected = (Get-Content -LiteralPath 'release/extlibs/imagehash/examples/imagehash.expected.txt' -Raw).
++    $expected = (Get-Content -LiteralPath 'release/win_x64/extlibs/imagehash/examples/imagehash.expected.txt' -Raw).
+         Replace("`r`n", "`n").TrimEnd("`n")
+-    $cOutput = Run 'C example' $runner @('imagehash', 'release/extlibs/imagehash/examples/imagehash.c')
+-    $xlOutput = Run 'XLang example' $xl @('run', 'release/examples/extlibs/imagehash.xl')
+-    $directSource = 'release/extlibs/imagehash/examples/imagehash.c'
++    $cOutput = Run 'C example' $runner @('imagehash', 'release/win_x64/extlibs/imagehash/examples/imagehash.c')
++    $xlOutput = Run 'XLang example' $xl @('run', 'release/win_x64/examples/extlibs/graphics/imagehash.xl')
++    $directSource = 'release/win_x64/extlibs/imagehash/examples/imagehash.c'
+     $directOutput = Run 'C example direct JIT' $xl @('run', $directSource)
+     if ($cOutput -cne $expected -or $xlOutput -cne $expected -or $directOutput -cne $expected) {
+         throw 'C/XLang examples differ from the fixed imagehash result'
+     }
+-    $directExe = Join-Path $work 'imagehash_c.exe'
+-    $null = Run 'C example direct AOT build' $xl @('build', $directSource, '-o', $directExe)
+-    $builtOutput = Run 'C example direct AOT' $directExe @()
+-    if ($builtOutput -cne $expected) { throw 'C AOT imagehash result differs from fixed output' }
+-
+-    $similar = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/imagehash/examples/similarity.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    if (!$SkipAot) {
++        $directExe = Join-Path $work 'imagehash_c.exe'
++        $null = Run 'C example direct AOT build' $xl @('build', $directSource, '-o', $directExe)
++        $builtOutput = Run 'C example direct AOT' $directExe @()
++        if ($builtOutput -cne $expected) { throw 'C AOT imagehash result differs from fixed output' }
++    }
++
++    $similar = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/imagehash/examples/similarity.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+     $same = "pHash distance: 0`nwithin threshold 4: true"
+     foreach ($language in @('C','XLang')) {
+-        $source = if ($language -eq 'C') {'release/extlibs/imagehash/examples/similarity_c.c'} else {'release/extlibs/imagehash/examples/similarity.xl'}
++        $source = if ($language -eq 'C') {'release/win_x64/extlibs/imagehash/examples/similarity_c.c'} else {'release/win_x64/extlibs/imagehash/examples/similarity.xl'}
+         foreach ($engine in @('GCC','JIT','AOT')) {
+             if (($engine -eq 'GCC' -and $language -ne 'C') -or ($SkipAot -and $engine -eq 'AOT')) { continue }
+             $target = Join-Path $work ("similarity_${language}_${engine}.exe")
+             if ($engine -eq 'GCC') { $null = Run 'GCC similarity build' $gcc ($flags + @($source) + $objects + $links + @('-o',$target)) }
+             elseif ($engine -eq 'AOT') { $null = Run "$language similarity AOT build" $xl @('build',$source,'-o',$target) }
+             foreach ($self in @($false,$true)) {
+-                $argsForExample = if ($self) {@('release/examples/extlibs/assets/tiny.png','release/examples/extlibs/assets/tiny.png')} else {@()}
++                $argsForExample = if ($self) {@('release/win_x64/examples/extlibs/assets/tiny.png','release/win_x64/examples/extlibs/assets/tiny.png')} else {@()}
+                 if ($engine -eq 'JIT') { $output = Run "$language similarity $engine self=$self" $xl (@('run',$source,'--') + $argsForExample) }
+                 else { $output = Run "$language similarity $engine self=$self" $target $argsForExample }
+                 if ($output -cne $(if ($self) {$same} else {$similar})) { throw 'Similarity example differs from golden output' }
+             }
+-            $missingArgs = @((Join-Path $work 'missing-image.png'),'release/examples/extlibs/assets/tiny.png')
++            $missingArgs = @((Join-Path $work 'missing-image.png'),'release/win_x64/examples/extlibs/assets/tiny.png')
+             if ($engine -eq 'JIT') { $output = Run "$language similarity $engine missing first image" $xl (@('run',$source,'--') + $missingArgs) 1 }
+             else { $output = Run "$language similarity $engine missing first image" $target $missingArgs 1 }
+             if ($output -notmatch 'cannot read or decode image') { throw 'Similarity example lost the first image error' }
+@@ -201,13 +205,13 @@
+     if (-not $SkipAot) {
+         $budgetAot = Join-Path $work 'owned_c.exe'
+         $null = Run 'C result budgets AOT build' $xl @('build',
+-            'release/extlibs/imagehash/test/test_owned_text.c', '-o', $budgetAot)
++            'release/win_x64/extlibs/imagehash/test/test_owned_text.c', '-o', $budgetAot)
+         $null = Run 'C result budgets AOT' $budgetAot @()
+         foreach ($entry in @(
+-            @{Name='core'; Source='release/extlibs/imagehash/test/aot_core.xl'; Args=@()},
++            @{Name='core'; Source='release/win_x64/extlibs/imagehash/test/aot_core.xl'; Args=@()},
+             @{Name='central'; Source='test/cases/extlib_imagehash.xl'; Args=@()},
+-            @{Name='allocations'; Source='release/extlibs/imagehash/test/allocations.xl'; Args=@()},
+-            @{Name='owned'; Source='release/extlibs/imagehash/test/owned_results.xl'; Args=@('15')}
++            @{Name='allocations'; Source='release/win_x64/extlibs/imagehash/test/allocations.xl'; Args=@()},
++            @{Name='owned'; Source='release/win_x64/extlibs/imagehash/test/owned_results.xl'; Args=@('15')}
+         )) {
+             $exe = Join-Path $work ($entry.Name + '.exe')
+             $null = Run "$($entry.Name) AOT build" $xl @('build', $entry.Source, '-o', $exe)
+@@ -215,7 +219,7 @@
+         }
+         $exampleExe = Join-Path $work 'imagehash_example.exe'
+         $null = Run 'XLang example AOT build' $xl @('build',
+-            'release/examples/extlibs/imagehash.xl', '-o', $exampleExe)
++            'release/win_x64/examples/extlibs/graphics/imagehash.xl', '-o', $exampleExe)
+         $aotOutput = Run 'XLang example AOT' $exampleExe @()
+         if ($aotOutput -cne $expected) { throw 'XLang AOT imagehash result differs from fixed output' }
+     }
+@@ -232,6 +236,7 @@
+     throw
+ } finally {
+     Pop-Location
++    $env:XLANG_PACKAGE_PATH = $oldPackages
+     if (-not $work.StartsWith($testRoot + [IO.Path]::DirectorySeparatorChar,
+         [StringComparison]::OrdinalIgnoreCase)) {
+         throw "Unsafe imagehash cleanup path: $work"
+--- a/extlibs/imagehash/test/check.sh
++++ b/extlibs/imagehash/test/check.sh
+@@ -1,8 +1,9 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-imagehash-XXXXXX")
+ cleanup() {
+     result=$?
+@@ -26,17 +27,17 @@
+ python=${PYTHON:-python3}
+ compile() { timeout 180s "$cc" "$@"; }
+ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/imagehash
+-       -Irelease/extlibs/imagehash/include
++       -Ilib/xrt -Irelease/linux_x64/extlibs/imagehash
++       -Irelease/linux_x64/extlibs/imagehash/include
+        -ffunction-sections -fdata-sections
+        -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie)
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-mapfile -d '' inputs < <(find release/extlibs/imagehash release/extlibs/stb_image \
+-    release/extlibs/stb_image_resize2 release/include -type f -print0)
+-inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so
+-          test/cases/extlib_imagehash.xl release/examples/extlibs/imagehash.xl
+-          release/examples/extlibs/assets/tiny.png release/examples/games/assets/player.png)
++mapfile -d '' inputs < <(find release/linux_x64/extlibs/imagehash release/linux_x64/extlibs/stb_image \
++    release/linux_x64/extlibs/stb_image_resize2 release/linux_x64/include -type f -print0)
++inputs+=(lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so
++          test/cases/extlib_imagehash.xl release/linux_x64/examples/extlibs/graphics/imagehash.xl
++          release/linux_x64/examples/extlibs/assets/tiny.png release/linux_x64/examples/games/assets/player.png)
+ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+ timeout 30s "$cc" --version > "$work/compiler.txt"
+ compiler=$(command -v "$cc")
+@@ -45,25 +46,25 @@
+ sha256sum "$compiler" "$cc1" "$python_path" >> "$work/inputs.before.sha256"
+ timeout 30s "$python" --version > "$work/python.txt"
+ golden="$work/imagehash.expected.txt"
+-sed 's/\r$//' release/extlibs/imagehash/examples/imagehash.expected.txt > "$golden"
+-
+-compile "${flags[@]}" -c release/extlibs/imagehash/test/runtime.c -o "$work/runtime.o"
+-compile "${flags[@]}" -c release/extlibs/imagehash/imagehash_native.c \
++sed 's/\r$//' release/linux_x64/extlibs/imagehash/examples/imagehash.expected.txt > "$golden"
++
++compile "${flags[@]}" -c release/linux_x64/extlibs/imagehash/test/runtime.c -o "$work/runtime.o"
++compile "${flags[@]}" -c release/linux_x64/extlibs/imagehash/imagehash_native.c \
+     -o "$work/imagehash.o"
+-compile "${flags[@]}" -c release/extlibs/stb_image/stb_image_native.c \
++compile "${flags[@]}" -c release/linux_x64/extlibs/stb_image/stb_image_native.c \
+     -o "$work/stb_image.o"
+-compile "${flags[@]}" -c release/extlibs/stb_image_resize2/stb_image_resize2_native.c \
++compile "${flags[@]}" -c release/linux_x64/extlibs/stb_image_resize2/stb_image_resize2_native.c \
+     -o "$work/stb_image_resize2.o"
+ for name in test_error_threads test_imagehash; do
+     compile "${flags[@]}" -c \
+-        "release/extlibs/imagehash/test/$name.c" -o "$work/$name.o"
++        "release/linux_x64/extlibs/imagehash/test/$name.c" -o "$work/$name.o"
+     compile -fsanitize=address,undefined -no-pie -Wl,--gc-sections \
+         "$work/$name.o" "$work/imagehash.o" "$work/stb_image.o" \
+         "$work/stb_image_resize2.o" "$work/runtime.o" -pthread -lm -ldl -o "$work/$name"
+     timeout 90s "$work/$name"
+ done
+ 
+-compile "${flags[@]}" -c release/extlibs/imagehash/test/test_cold_state.c -o "$work/cold.o"
++compile "${flags[@]}" -c release/linux_x64/extlibs/imagehash/test/test_cold_state.c -o "$work/cold.o"
+ compile -fsanitize=address,undefined -no-pie -Wl,--gc-sections "$work/cold.o" \
+     "$work/stb_image.o" "$work/stb_image_resize2.o" "$work/runtime.o" \
+     -pthread -lm -ldl -o "$work/cold"
+@@ -79,28 +80,28 @@
+ 
+ # 固定预算只比较普通构建；原有全部故障点和图像边界仍由上面的 sanitizer 验证。
+ budget_flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -pthread)
+-compile "${budget_flags[@]}" release/extlibs/imagehash/test/runtime.c \
+-    release/extlibs/imagehash/test/test_owned_text.c release/extlibs/imagehash/imagehash_native.c \
+-    release/extlibs/stb_image/stb_image_native.c \
+-    release/extlibs/stb_image_resize2/stb_image_resize2_native.c -lm -ldl -o "$work/budget_c"
++compile "${budget_flags[@]}" release/linux_x64/extlibs/imagehash/test/runtime.c \
++    release/linux_x64/extlibs/imagehash/test/test_owned_text.c release/linux_x64/extlibs/imagehash/imagehash_native.c \
++    release/linux_x64/extlibs/stb_image/stb_image_native.c \
++    release/linux_x64/extlibs/stb_image_resize2/stb_image_resize2_native.c -lm -ldl -o "$work/budget_c"
+ timeout 90s "$work/budget_c"
+ 
+-xl=./release/xl
++xl=./release/linux_x64/xl
+ if [[ ! -x "$xl" ]]; then
+     printf 'missing Linux xlang runner: %s\n' "$xl" >&2
+     exit 1
+ fi
+-timeout 90s "$xl" run release/extlibs/imagehash/test/test_owned_text.c
++timeout 90s "$xl" run release/linux_x64/extlibs/imagehash/test/test_owned_text.c
+ for kind in {0..5}; do
+-    timeout 90s "$xl" run release/extlibs/imagehash/test/test_cold_state.c -- "$kind" 0
+-done
+-timeout 90s "$xl" build release/extlibs/imagehash/test/cold_start.xl -o "$work/cold_xlang"
++    timeout 90s "$xl" run release/linux_x64/extlibs/imagehash/test/test_cold_state.c -- "$kind" 0
++done
++timeout 90s "$xl" build release/linux_x64/extlibs/imagehash/test/cold_start.xl -o "$work/cold_xlang"
+ for engine in JIT AOT; do
+     for kind in {0..2}; do
+         complete=false
+         for budget in {0..63}; do
+             if [[ "$engine" == JIT ]]; then
+-                output=$(timeout 90s "$xl" run release/extlibs/imagehash/test/cold_start.xl -- "$kind" "$budget")
++                output=$(timeout 90s "$xl" run release/linux_x64/extlibs/imagehash/test/cold_start.xl -- "$kind" "$budget")
+             else output=$(timeout 30s "$work/cold_xlang" "$kind" "$budget"); fi
+             printf '%s\n' "$output"
+             if [[ "$output" =~ injected=[[:space:]]*false[[:space:]]+PASS$ ]]; then complete=true; break; fi
+@@ -109,21 +110,21 @@
+     done
+ done
+ 
+-compile "${flags[@]}" -c release/extlibs/imagehash/test/hash_vectors.c -o "$work/vectors.o"
++compile "${flags[@]}" -c release/linux_x64/extlibs/imagehash/test/hash_vectors.c -o "$work/vectors.o"
+ compile -fsanitize=address,undefined -no-pie -Wl,--gc-sections "$work/vectors.o" \
+     "$work/imagehash.o" "$work/stb_image.o" "$work/stb_image_resize2.o" \
+     "$work/runtime.o" -pthread -lm -ldl -o "$work/vectors"
+-timeout 90s "$xl" build release/extlibs/imagehash/test/hash_vectors.c -o "$work/vectors_aot"
++timeout 90s "$xl" build release/linux_x64/extlibs/imagehash/test/hash_vectors.c -o "$work/vectors_aot"
+ for engine in GCC JIT AOT; do
+     if [[ "$engine" == GCC ]]; then timeout 90s "$work/vectors" "$work/$engine.pgm" > "$work/$engine.jsonl"
+-    elif [[ "$engine" == JIT ]]; then timeout 90s "$xl" run release/extlibs/imagehash/test/hash_vectors.c -- "$work/$engine.pgm" > "$work/$engine.jsonl"
++    elif [[ "$engine" == JIT ]]; then timeout 90s "$xl" run release/linux_x64/extlibs/imagehash/test/hash_vectors.c -- "$work/$engine.pgm" > "$work/$engine.jsonl"
+     else timeout 90s "$work/vectors_aot" "$work/$engine.pgm" > "$work/$engine.jsonl"; fi
+-    timeout 90s "$python" -I release/extlibs/imagehash/test/check_hash_vectors.py "$work/$engine.jsonl"
++    timeout 90s "$python" -I release/linux_x64/extlibs/imagehash/test/check_hash_vectors.py "$work/$engine.jsonl"
+ done
+ timeout 90s "$xl" run test/cases/extlib_imagehash.xl
+-timeout 90s "$xl" run release/extlibs/imagehash/test/allocations.xl
+-timeout 90s "$xl" run release/extlibs/imagehash/test/owned_results.xl -- 14
+-timeout 90s "$xl" cgen release/extlibs/imagehash/test/owned_probe.xl --emit "$work/owned_probe.c"
++timeout 90s "$xl" run release/linux_x64/extlibs/imagehash/test/allocations.xl
++timeout 90s "$xl" run release/linux_x64/extlibs/imagehash/test/owned_results.xl -- 14
++timeout 90s "$xl" cgen release/linux_x64/extlibs/imagehash/test/owned_probe.xl --emit "$work/owned_probe.c"
+ grep -E '^extern [^;]*\bxihash_[a-z_]+\(' "$work/owned_probe.c" > "$work/prototypes.txt"
+ [[ $(wc -l < "$work/prototypes.txt") == 8 ]]
+ printf '#include "imagehash_native.h"\n' > "$work/abi.c"
+@@ -147,57 +148,57 @@
+ fi
+ 
+ compile "${flags[@]}" -c \
+-    release/extlibs/imagehash/examples/imagehash.c -o "$work/example.o"
++    release/linux_x64/extlibs/imagehash/examples/imagehash.c -o "$work/example.o"
+ compile -fsanitize=address,undefined -no-pie -Wl,--gc-sections \
+     "$work/example.o" "$work/imagehash.o" "$work/stb_image.o" \
+     "$work/stb_image_resize2.o" "$work/runtime.o" -pthread -lm -ldl -o "$work/example"
+ timeout 90s "$work/example" > "$work/c.out"
+-timeout 90s "$xl" run release/examples/extlibs/imagehash.xl > "$work/xlang.out"
++timeout 90s "$xl" run release/linux_x64/examples/extlibs/graphics/imagehash.xl > "$work/xlang.out"
+ diff -u "$work/c.out" "$work/xlang.out"
+ diff -u "$golden" "$work/c.out"
+-timeout 90s "$xl" run release/extlibs/imagehash/examples/imagehash.c > "$work/direct.out"
++timeout 90s "$xl" run release/linux_x64/extlibs/imagehash/examples/imagehash.c > "$work/direct.out"
+ diff -u "$work/c.out" "$work/direct.out"
+-timeout 90s "$xl" build release/extlibs/imagehash/test/aot_core.xl -o "$work/imagehash_core"
++timeout 90s "$xl" build release/linux_x64/extlibs/imagehash/test/aot_core.xl -o "$work/imagehash_core"
+ timeout 30s "$work/imagehash_core"
+-timeout 90s "$xl" build release/extlibs/imagehash/test/allocations.xl -o "$work/imagehash_allocations"
++timeout 90s "$xl" build release/linux_x64/extlibs/imagehash/test/allocations.xl -o "$work/imagehash_allocations"
+ timeout 30s "$work/imagehash_allocations"
+ timeout 90s "$xl" build test/cases/extlib_imagehash.xl -o "$work/imagehash_central"
+ timeout 30s "$work/imagehash_central"
+-timeout 90s "$xl" build release/extlibs/imagehash/test/owned_results.xl -o "$work/imagehash_owned"
++timeout 90s "$xl" build release/linux_x64/extlibs/imagehash/test/owned_results.xl -o "$work/imagehash_owned"
+ timeout 30s "$work/imagehash_owned" 14
+-timeout 90s "$xl" build release/extlibs/imagehash/test/test_owned_text.c -o "$work/imagehash_owned_c"
++timeout 90s "$xl" build release/linux_x64/extlibs/imagehash/test/test_owned_text.c -o "$work/imagehash_owned_c"
+ timeout 30s "$work/imagehash_owned_c"
+-timeout 90s "$xl" build release/examples/extlibs/imagehash.xl -o "$work/imagehash_xlang"
++timeout 90s "$xl" build release/linux_x64/examples/extlibs/graphics/imagehash.xl -o "$work/imagehash_xlang"
+ timeout 30s "$work/imagehash_xlang" > "$work/xlang_aot.out"
+ diff -u "$golden" "$work/xlang_aot.out"
+-timeout 90s "$xl" build release/extlibs/imagehash/examples/imagehash.c -o "$work/imagehash_c"
++timeout 90s "$xl" build release/linux_x64/extlibs/imagehash/examples/imagehash.c -o "$work/imagehash_c"
+ timeout 30s "$work/imagehash_c" > "$work/c_aot.out"
+ diff -u "$golden" "$work/c_aot.out"
+ 
+-compile "${flags[@]}" -c release/extlibs/imagehash/examples/similarity_c.c -o "$work/similarity.o"
++compile "${flags[@]}" -c release/linux_x64/extlibs/imagehash/examples/similarity_c.c -o "$work/similarity.o"
+ compile -fsanitize=address,undefined -no-pie -Wl,--gc-sections "$work/similarity.o" \
+     "$work/imagehash.o" "$work/stb_image.o" "$work/stb_image_resize2.o" \
+     "$work/runtime.o" -pthread -lm -ldl -o "$work/similarity_gcc"
+ for language in c xlang; do
+-    if [[ "$language" == c ]]; then source=release/extlibs/imagehash/examples/similarity_c.c
+-    else source=release/extlibs/imagehash/examples/similarity.xl; fi
++    if [[ "$language" == c ]]; then source=release/linux_x64/extlibs/imagehash/examples/similarity_c.c
++    else source=release/linux_x64/extlibs/imagehash/examples/similarity.xl; fi
+     timeout 90s "$xl" build "$source" -o "$work/similarity_$language"
+     for engine in GCC JIT AOT; do
+         if [[ "$engine" == GCC && "$language" != c ]]; then continue; fi
+         for self in false true; do
+             args=()
+-            if [[ "$self" == true ]]; then args=(release/examples/extlibs/assets/tiny.png release/examples/extlibs/assets/tiny.png); fi
++            if [[ "$self" == true ]]; then args=(release/linux_x64/examples/extlibs/assets/tiny.png release/linux_x64/examples/extlibs/assets/tiny.png); fi
+             if [[ "$engine" == GCC ]]; then timeout 30s "$work/similarity_gcc" "${args[@]}" > "$work/similarity.out"
+             elif [[ "$engine" == JIT ]]; then timeout 90s "$xl" run "$source" -- "${args[@]}" > "$work/similarity.out"
+             else timeout 30s "$work/similarity_$language" "${args[@]}" > "$work/similarity.out"; fi
+             if [[ "$self" == true ]]; then printf 'pHash distance: 0\nwithin threshold 4: true\n' > "$work/similarity.expected"
+-            else cp release/extlibs/imagehash/examples/similarity.expected.txt "$work/similarity.expected"; fi
++            else cp release/linux_x64/extlibs/imagehash/examples/similarity.expected.txt "$work/similarity.expected"; fi
+             diff -u "$work/similarity.expected" "$work/similarity.out"
+         done
+         if [[ "$engine" == GCC ]]; then command=("$work/similarity_gcc")
+         elif [[ "$engine" == JIT ]]; then command=("$xl" run "$source" --)
+         else command=("$work/similarity_$language"); fi
+-        if timeout 90s "${command[@]}" "$work/missing-image.png" release/examples/extlibs/assets/tiny.png \
++        if timeout 90s "${command[@]}" "$work/missing-image.png" release/linux_x64/examples/extlibs/assets/tiny.png \
+             > "$work/missing.out" 2> "$work/missing.err"; then
+             printf 'missing first image was accepted\n' >&2; exit 1
+         else [[ $? == 1 ]]; fi
+--- a/extlibs/imagehash/test/cold_start.xl
++++ b/extlibs/imagehash/test/cold_start.xl
+@@ -11,6 +11,9 @@
+ end
+ 
+ func main(...) as int
++    string sampleDir = "release/linux_x64/examples/extlibs/assets/"
++    if os.platform() == "windows" then sampleDir = "release/win_x64/examples/extlibs/assets/" end
++    string tinyPath = sampleDir + "tiny.png"
+     int method = 0
+     int budget = 0
+     if arg.length == 3 then
+@@ -25,7 +28,7 @@
+     bool injected = false
+     assert failAfter(uint64(budget))
+     try
+-        correct = hash(method, "release/examples/extlibs/assets/tiny.png") == expected
++        correct = hash(method, tinyPath) == expected
+     catch MemoryError error
+         memory = true
+     finally
+@@ -34,7 +37,7 @@
+     end
+     // 解码内部可恢复的失败允许成功；公开失败只能是本次真正的内存故障。
+     assert correct or injected and memory
+-    assert hash(method, "release/examples/extlibs/assets/tiny.png") == expected
++    assert hash(method, tinyPath) == expected
+     assert imagehash.last_error() == ""
+     println("imagehash cold XLang: method=", method, " budget=", budget,
+         " injected=", injected, " PASS")
+--- a/extlibs/imagehash/test/owned_probe.xl
++++ b/extlibs/imagehash/test/owned_probe.xl
+@@ -1,6 +1,6 @@
+ import imagehash
+ 
+ // 完整公开返回链必须覆盖三条物理 C 入口，不能只检查接管点。
+-assert imagehash.ahash("release/examples/extlibs/assets/tiny.png") == "ffffffffffffffff"
+-assert imagehash.dhash("release/examples/extlibs/assets/tiny.png") == "0000000000000000"
+-assert imagehash.phash("release/examples/extlibs/assets/tiny.png") == "0000000000000000"
++assert imagehash.ahash("examples/extlibs/assets/tiny.png") == "ffffffffffffffff"
++assert imagehash.dhash("examples/extlibs/assets/tiny.png") == "0000000000000000"
++assert imagehash.phash("examples/extlibs/assets/tiny.png") == "0000000000000000"
+--- a/extlibs/imagehash/test/owned_results.xl
++++ b/extlibs/imagehash/test/owned_results.xl
+@@ -11,7 +11,9 @@
+ end
+ 
+ func main(...) as int
+-    string path = "release/examples/extlibs/assets/tiny.png"
++    string sampleDir = "release/linux_x64/examples/extlibs/assets/"
++    if os.platform() == "windows" then sampleDir = "release/win_x64/examples/extlibs/assets/" end
++    string path = sampleDir + "tiny.png"
+     array<string> expected = ["ffffffffffffffff", "0000000000000000", "0000000000000000"]
+     // 门禁传入已测得的平台预算：Windows 15，Linux 14；默认便于本机单独运行。
+     int needed = arg.length > 1 ? int(arg[1]) : 15
+@@ -50,7 +52,7 @@
+     int runtimeErrors = 0
+     int nulErrors = 0
+     for method in range(3)
+-        for invalid in ["", "release/examples/extlibs/assets/missing.png"]
++        for invalid in ["", sampleDir + "missing.png"]
+             string expectedError = "cannot read or decode image"
+             if invalid == "" then expectedError = "image path is empty" end
+             try
+--- a/extlibs/imagehash/test/test_cold_state.c
++++ b/extlibs/imagehash/test/test_cold_state.c
+@@ -1,6 +1,7 @@
+ /* 每个 kind/budget 由门禁启动新进程，不能用预热后的错误槽代替首次调用。 */
+ #define XRT_MODULE_ALL
+ #define XRT_MODULE_MEMORY_DEBUG
++#include "../examples/sample_paths.h"
+ #include "xrt.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -24,7 +25,7 @@
+ 
+ static char* invoke(unsigned kind, bool* success)
+ {
+-    const char* path = "release/examples/extlibs/assets/tiny.png";
++    const char* path = XIHASH_TINY;
+     char* result = NULL;
+     if (kind == 0) result = xihash_ahash(path);
+     else if (kind == 1) result = xihash_dhash(path);
+@@ -83,7 +84,7 @@
+         "same invalid input changed its diagnosis");
+     check(!xrtGetError(), "recovery retained an XRT error");
+     xrtFree(result);
+-    result = xihash_ahash("release/examples/extlibs/assets/tiny.png");
++    result = xihash_ahash(XIHASH_TINY);
+     check(result && !strcmp(result, expected[0]) && !xrtGetError() &&
+         !strcmp(xihash_last_error(), ""), "subsequent success retained a failure");
+     xrtFree(result);
+--- a/extlibs/imagehash/test/test_error_threads.c
++++ b/extlibs/imagehash/test/test_error_threads.c
+@@ -1,4 +1,5 @@
+ #define XRT_MODULE_ALL
++#include "../examples/sample_paths.h"
+ #include "xrt.h"
+ #include "../include/imagehash_native.h"
+ 
+@@ -28,7 +29,7 @@
+     char *hash;
+     int valid;
+     if (xrtEventWaitFor((xevent *)context, 5000) != XWAIT_OK) return 2;
+-    hash = xihash_phash("release/examples/extlibs/assets/tiny.png");
++    hash = xihash_phash(XIHASH_TINY);
+     valid = hash != NULL && strcmp(hash, "0000000000000000") == 0;
+     xrtFree(hash);
+     return valid ? 0 : 3;
+--- a/extlibs/imagehash/test/test_imagehash.c
++++ b/extlibs/imagehash/test/test_imagehash.c
+@@ -1,3 +1,4 @@
++#include "../examples/sample_paths.h"
+ #include "imagehash_native.h"
+ #ifndef XRT_MODULE_DIR_TEMP
+ #define XRT_MODULE_DIR_TEMP
+@@ -18,7 +19,7 @@
+ } } while (0)
+ 
+ int main(void) {
+-    const char *path = "release/examples/extlibs/assets/tiny.png";
++    const char *path = XIHASH_TINY;
+     char *a = xihash_ahash(path), *d = xihash_dhash(path), *p = xihash_phash(path);
+     CHECK(xihash_available() && a != NULL && d != NULL && p != NULL);
+     CHECK(a != d && a != p && d != p);
+@@ -61,7 +62,7 @@
+     CHECK(xihash_hamming(a, 16, "invalid", 7) == -1);
+     CHECK(!xihash_valid("invalid", 7));
+     CHECK(strcmp(xihash_last_error(), "") == 0);
+-    CHECK(xihash_ahash("release/examples/extlibs/assets/missing.png") == NULL);
++    CHECK(xihash_ahash(XIHASH_SAMPLES "extlibs/assets/missing.png") == NULL);
+     CHECK(strcmp(xihash_last_error(), "cannot read or decode image") == 0);
+     CHECK(xrtGetError() == NULL);
+     CHECK(xihash_phash("") == NULL);
+--- a/extlibs/imagehash/test/test_owned_text.c
++++ b/extlibs/imagehash/test/test_owned_text.c
+@@ -1,6 +1,7 @@
+ /* 固定分配预算使用普通构建，与带额外诊断分配的 sanitizer 边界测试分开。 */
+ #define XRT_MODULE_ALL
+ #define XRT_MODULE_MEMORY_DEBUG
++#include "../examples/sample_paths.h"
+ #include "xrt.h"
+ #include "../include/imagehash_native.h"
+ #include <stdio.h>
+@@ -19,7 +20,7 @@
+ } } while (0)
+ 
+ int main(void) {
+-    const char *path = "release/examples/extlibs/assets/tiny.png";
++    const char *path = XIHASH_TINY;
+     char *(*functions[])(const char *) = {xihash_ahash, xihash_dhash, xihash_phash};
+     const char *expected[] = {"ffffffffffffffff", "0000000000000000", "0000000000000000"};
+ #ifdef _WIN32
+--- a/extlibs/stb_image/README.md
++++ b/extlibs/stb_image/README.md
+@@ -30,13 +30,14 @@
+ `channels()`、`valid()`、`isFloat()`、`byteSize()` 返回解码后的属性；
+ 原生整数状态入口 `validNative()`、`floatNative()` 仅供类内包装使用，
+ 不作为包外 API。
+-接管句柄的 `StbImage(point)` 已声明私有，但当前编译器仍接受包外调用；
+-见 `dev/extlib_blockers/stb_image_private_adopt_constructor.md`。
+-主线修复前，本包不能签收完整发布级访问安全。
++接管句柄的 `StbImage(point)` 仅供包内使用。请通过 load、loadf、loadBytes
++或 loadfBytes 创建图像。旧版编译器可能放行导入方对私有构造器的调用。
++命令行检查必须以 1 退出，并给出对应成员和访问权限诊断。负例只允许
++执行编译检查。详见 `dev/extlib_blockers/stb_image_private_adopt_constructor.md`。
+ 2026-10-24 当前 Windows 发布版复验：严格 C、线程、XLang 边界与分配故障、
+ C/XLang 双语输出，以及核心和公开范例独立 EXE 均通过；旧的 AOT 缺符号
+ 故障未复现。但仅编译负例
+-`xl check release/extlibs/stb_image/test/private_adopt_constructor_negative.xl`
++`release/win_x64/xl.exe check release/win_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl`
+ 仍返回 `ok`，现已列入默认门禁并使其明确失败。此文件只用于编译检查，
+ 绝不能执行。主线需在导出类的构造器重载解析中拒绝包外调用
+ `private extern create(point)`，同时保留包内工厂接管；修复后重跑完整门禁。
+--- a/extlibs/stb_image/test/check.ps1
++++ b/extlibs/stb_image/test/check.ps1
+@@ -5,7 +5,6 @@
+ $xl = Join-Path $root 'release/win_x64/xl.exe'
+ $pkg = 'release/win_x64/extlibs/stb_image'
+ $asset = Join-Path $root 'release/win_x64/examples/extlibs/assets/tiny.png'
+-$env:XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'
+ $work = Join-Path $root ('build/test/stb_image/' + [guid]::NewGuid().ToString('N'))
+ [void][IO.Directory]::CreateDirectory($work)
+ 
+@@ -27,8 +26,13 @@
+         $ErrorActionPreference = $prior
+     }
+     $diagnostic = $lines -join "`n"
+-    if ($code -eq 0 -or -not $diagnostic.Contains('access')) {
+-        throw "Native class member remains accessible ($source): $diagnostic"
++    if ($code -ne 1 -or -not $diagnostic.Contains('access')) {
++        throw "Expected private access rejection ($source), exit=$code, $diagnostic"
++    }
++    # The constructor diagnostic identifies the source location, without a class name.
++    $location = [regex]::Escape([IO.Path]::GetFileName($source)) + ':[1-9][0-9]*:[1-9][0-9]*:'
++    if ($diagnostic -cnotmatch $location) {
++        throw "Missing source location for $source, $diagnostic"
+     }
+     foreach ($member in $members) {
+         if (-not $diagnostic.Contains($member)) {
+@@ -38,8 +42,10 @@
+     Write-Host "[stb_image] Native access $source`: PASS"
+ }
+ 
++$savedPackages = $env:XLANG_PACKAGE_PATH
+ Push-Location $root
+ try {
++    $env:XLANG_PACKAGE_PATH = Join-Path $root "release/win_x64/extlibs"
+     $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt')
+     Run 'strict C runtime' 'gcc' ($flags + @('-c',"$pkg/test/xrt_runtime.c",'-o',"$work/runtime.o")) | Out-Null
+     Run 'strict C decoder' 'gcc' ($flags + @('-c',"$pkg/stb_image_native.c",'-o',"$work/native.o")) | Out-Null
+@@ -93,7 +99,7 @@
+     $accessFailures = @()
+     foreach ($check in @(
+         @{ Source = 'release/win_x64/extlibs/stb_image/test/private_native_status_negative.xl'; Members = @('validNative', 'floatNative') },
+-        @{ Source = 'release/win_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl'; Members = @('StbImage') }
++        @{ Source = 'release/win_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl'; Members = @('[sem] private class member is not accessible') }
+     )) {
+         try {
+             RunNativeAccessNegative $check.Source $check.Members
+@@ -105,5 +111,6 @@
+         throw ($accessFailures -join "`n")
+     }
+ } finally {
++    $env:XLANG_PACKAGE_PATH = $savedPackages
+     Pop-Location
+ }
+--- a/extlibs/stb_image/test/check.sh
++++ b/extlibs/stb_image/test/check.sh
+@@ -31,10 +31,7 @@
+     printf 'missing Linux xlang runner: %s\n' "$xl" >&2
+     exit 1
+ fi
+-# 共享中央用例仍使用 Windows 相对路径；仅在隔离目录绑定同一图片夹具。
+-mkdir -p "$work/core/release/win_x64/examples/extlibs/assets"
+-ln -s -- "$asset" "$work/core/release/win_x64/examples/extlibs/assets/tiny.png"
+-(cd "$work/core" && timeout 90s "$xl" run "$root/test/cases/extlib_stb_image.xl")
++timeout 90s "$xl" run test/cases/extlib_stb_image.xl
+ timeout 90s "$xl" run "$pkg/test/probe_budget_c.c" -- "$asset" > "$work/probe_jit.txt"
+ grep -Fxq 'stb_image bounded header probe: PASS' "$work/probe_jit.txt"
+ timeout 90s "$xl" run release/linux_x64/extlibs/stb_image/test/boundaries.xl
+@@ -59,7 +56,7 @@
+ 
+ timeout 180s "$xl" build test/cases/extlib_stb_image.xl \
+     -o "$work/stb_image_core"
+-(cd "$work/core" && timeout 90s "$work/stb_image_core")
++timeout 90s "$work/stb_image_core"
+ timeout 180s "$xl" build release/linux_x64/examples/extlibs/graphics/stb_image.xl \
+     -o "$work/stb_image_xlang"
+ timeout 90s "$work/stb_image_xlang" "$asset" > "$work/xlang_aot.out"
+@@ -71,7 +68,6 @@
+ timeout 180s "$xl" build "$pkg/test/probe_budget_c.c" -o "$work/probe_aot"
+ timeout 90s "$work/probe_aot" "$asset" > "$work/probe_aot.txt"
+ grep -Fxq 'stb_image bounded header probe: PASS' "$work/probe_aot.txt"
+-printf 'stb_image Linux C ASan/UBSan, XLang JIT/AOT and bilingual gate: PASS\n'
+ 
+ if timeout 90s "$xl" check \
+     release/linux_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl \
+@@ -79,11 +75,14 @@
+     printf 'stb_image: private StbImage constructor was accepted\n' >&2
+     cat "$work/private_constructor.txt" >&2
+     exit 1
++else
++    status=$?
+ fi
+-if ! grep -Fq 'StbImage' "$work/private_constructor.txt" ||
+-   ! grep -Fq 'access' "$work/private_constructor.txt"; then
++if [[ $status -ne 1 ]] || ! grep -Eq \
++    'private_adopt_constructor_negative[.]xl:[1-9][0-9]*:[1-9][0-9]*: \[sem\] private class member is not accessible' \
++    "$work/private_constructor.txt"; then
+     cat "$work/private_constructor.txt" >&2
+     printf 'stb_image: expected private constructor access diagnostic\n' >&2
+     exit 1
+ fi
+-printf 'stb_image Linux private constructor gate: PASS\n'
++printf 'stb_image Linux C ASan/UBSan, XLang JIT/AOT, bilingual and private constructor checks: PASS\n'
+diff --git a/extlibs/imagehash/examples/sample_paths.h b/extlibs/imagehash/examples/sample_paths.h
+new file mode 100644
+--- /dev/null
++++ b/extlibs/imagehash/examples/sample_paths.h
+@@ -0,0 +1,13 @@
++#ifndef XIHASH_SAMPLE_PATHS_H
++#define XIHASH_SAMPLE_PATHS_H
++
++/* 从仓库根目录运行，故障注入前选择平台，不在测量期间分配路径。 */
++#if defined(_WIN32)
++#define XIHASH_SAMPLES "release/win_x64/examples/"
++#else
++#define XIHASH_SAMPLES "release/linux_x64/examples/"
++#endif
++#define XIHASH_TINY XIHASH_SAMPLES "extlibs/assets/tiny.png"
++#define XIHASH_PLAYER XIHASH_SAMPLES "games/assets/player.png"
++
++#endif

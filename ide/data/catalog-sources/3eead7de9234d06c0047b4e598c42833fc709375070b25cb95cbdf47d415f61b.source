@@ -30,13 +30,14 @@ Buffer pixels = image.pixels()
 `channels()`、`valid()`、`isFloat()`、`byteSize()` 返回解码后的属性；
 原生整数状态入口 `validNative()`、`floatNative()` 仅供类内包装使用，
 不作为包外 API。
-接管句柄的 `StbImage(point)` 已声明私有，但当前编译器仍接受包外调用；
-见 `dev/extlib_blockers/stb_image_private_adopt_constructor.md`。
-主线修复前，本包不能签收完整发布级访问安全。
+接管句柄的 `StbImage(point)` 仅供包内使用。请通过 load、loadf、loadBytes
+或 loadfBytes 创建图像。旧版编译器可能放行导入方对私有构造器的调用。
+命令行检查必须以 1 退出，并给出对应成员和访问权限诊断。负例只允许
+执行编译检查。详见 `dev/extlib_blockers/stb_image_private_adopt_constructor.md`。
 2026-10-24 当前 Windows 发布版复验：严格 C、线程、XLang 边界与分配故障、
 C/XLang 双语输出，以及核心和公开范例独立 EXE 均通过；旧的 AOT 缺符号
 故障未复现。但仅编译负例
-`xl check release/extlibs/stb_image/test/private_adopt_constructor_negative.xl`
+`release/win_x64/xl.exe check release/win_x64/extlibs/stb_image/test/private_adopt_constructor_negative.xl`
 仍返回 `ok`，现已列入默认门禁并使其明确失败。此文件只用于编译检查，
 绝不能执行。主线需在导出类的构造器重载解析中拒绝包外调用
 `private extern create(point)`，同时保留包内工厂接管；修复后重跑完整门禁。

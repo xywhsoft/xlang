@@ -1,7 +1,8 @@
 import stb_image
 
 func main(...) as int
-    string imagePath = "release/win_x64/examples/extlibs/assets/tiny.png"
+    string imagePath = "release/linux_x64/examples/extlibs/assets/tiny.png"
+    if os.platform() == "windows" then imagePath = "release/win_x64/examples/extlibs/assets/tiny.png" end
     assert stb_image.available()
     assert not stb_image.isHdr(imagePath)
 

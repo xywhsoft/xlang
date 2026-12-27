@@ -1,0 +1,72 @@
+// 编码、解码、缩放及指纹计算共用同一批灰度样本，无需外部素材。
+import imagehash
+import stb_image
+import stb_image_resize2
+import stb_image_write
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-image-pipeline-")
+    try
+        string original = path.join(work, "原图.png")
+        string scaled = path.join(work, "缩小.png")
+        string opposite = path.join(work, "反向.png")
+        Buffer packed = Buffer()
+        Buffer padded = Buffer()
+        Buffer inverse = Buffer()
+        for row in range(16)
+            for col in range(16)
+                int sample = 0
+                if col >= 8 then sample = 255 end
+                packed.appendByte(sample)
+                padded.appendByte(sample)
+                inverse.appendByte(255 - sample)
+            end
+            // 行距 18，最后一行末尾没有填充字节。
+            if row < 15 then
+                padded.appendByte(17)
+                padded.appendByte(31)
+            end
+        end
+        Buffer encoded = stb_image_write.encodePng(padded, 16, 16, 1, 18)
+        auto decoded = stb_image.loadBytes(encoded, 1)
+        assert decoded.width() == 16 and decoded.height() == 16
+        assert decoded.pixels() == packed
+        assert stb_image_write.writePng(original, padded, 16, 16, 1, 18)
+        assert stb_image.load(original, 1).pixels() == packed
+        assert stb_image_write.writePng(opposite, inverse, 16, 16, 1)
+
+        Buffer reduced = stb_image_resize2.resizeLinear(decoded.pixels(), 16, 16, 1, 8, 8)
+        assert reduced == stb_image_resize2.resizeLinear(padded, 16, 16, 1, 8, 8, 18)
+        assert stb_image_write.writePng(scaled, reduced, 8, 8, 1)
+        assert stb_image.load(scaled, 1).pixels() == reduced
+
+        // 左半暗、右半亮。每行八位按低位在前编码，反向图的 64 位全部翻转。
+        string fingerprint = imagehash.ahash(original)
+        assert fingerprint == "f0f0f0f0f0f0f0f0"
+        assert imagehash.ahash(scaled) == fingerprint
+        assert imagehash.hamming(fingerprint, imagehash.ahash(opposite)) == 64
+        assert imagehash.valid(imagehash.phash(original))
+        assert imagehash.valid(imagehash.dhash(scaled))
+
+        bool rejected = false
+        try
+            stb_image_write.writePng(original, padded, 16, 16, 1, 19)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected and stb_image.load(original, 1).pixels() == packed
+
+        rejected = false
+        try
+            imagehash.phash(path.join(work, "missing.png"))
+        catch RuntimeError error
+            rejected = string.contains(error.message, "cannot read or decode image")
+        end
+        assert rejected and imagehash.ahash(original) == fingerprint
+        assert imagehash.last_error() == ""
+    finally
+        assert dir.delete(work)
+    end
+    println("image pipeline: PASS")
+    return 0
+end

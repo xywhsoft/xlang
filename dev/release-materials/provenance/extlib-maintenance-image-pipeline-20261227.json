@@ -1,0 +1,587 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "stb_image": {
+      "version": "0.1.0",
+      "before": "eb5b55e57aeef528b45adbddf89a29ce5740f6c6182d72381719e6b55e58aa77",
+      "after": "ef9ebbf577ad386df56169a1e319c95b78df7dc440b3a466f67e787d1c25382f",
+      "installed": {
+        "exit": 1,
+        "log": "eb38bbe992bd62e06c88d19b96c671fa7226a536115cfe7f7fbb1942e3d92e9c",
+        "passLines": 26,
+        "privateConstructorRejected": false
+      },
+      "rebuilt": {
+        "exit": 0,
+        "log": "62ad6306a354f3d675839a4fb8bdc5754aec0c544c916a45985b311f6100e8c3",
+        "passLines": 27,
+        "privateConstructorRejected": true
+      }
+    },
+    "stb_image_resize2": {
+      "version": "0.1.0",
+      "before": "8bb26f6b38b0478f7a1595f7db3218753a3255448c4b89f8b4001e9fea7832f3",
+      "after": "8bb26f6b38b0478f7a1595f7db3218753a3255448c4b89f8b4001e9fea7832f3",
+      "installed": {
+        "exit": 0,
+        "log": "32a73e47c7ec0df1d4c45c1e066dd2984ca6720cda70ef791d7d2eeda4fe7a42",
+        "report": "fb5d1ca832808d0517a377c6b828eaecdebfa1cf00a14cc9595541a17eabe979",
+        "checks": 43,
+        "expectedFailures": 0
+      },
+      "rebuilt": {
+        "exit": 0,
+        "log": "32a73e47c7ec0df1d4c45c1e066dd2984ca6720cda70ef791d7d2eeda4fe7a42",
+        "report": "5d2bf41199d192c618e68da41f3ac5f462773f44d9a691443066a017821f98d1",
+        "checks": 43,
+        "expectedFailures": 0
+      }
+    },
+    "stb_image_write": {
+      "version": "0.1.0",
+      "before": "051c329df5708e9bacbafa09689b1fc59bb3910d3c509c93e5a8d90140e6cf7c",
+      "after": "051c329df5708e9bacbafa09689b1fc59bb3910d3c509c93e5a8d90140e6cf7c",
+      "installed": {
+        "exit": 0,
+        "log": "109af89c170f47004e4807ee14f699318ab25e508c285a2f2afbea8c34362f04",
+        "report": "0e110b39e824a00c540701fb13aaa276e484c6e9041032bd59d0ffe0ead0fe53",
+        "checks": 59,
+        "expectedFailures": 0
+      },
+      "rebuilt": {
+        "exit": 0,
+        "log": "109af89c170f47004e4807ee14f699318ab25e508c285a2f2afbea8c34362f04",
+        "report": "6bd2053761010394790d438fb03da831a31121dc5aba99137c877e955f6a021a",
+        "checks": 59,
+        "expectedFailures": 0
+      }
+    },
+    "imagehash": {
+      "version": "0.1.0",
+      "before": "f196203075f7f365f1590180abb9f41a68998f90fb39e221101d442d77471f00",
+      "after": "a601d39c39c2a67c623eda0eee10e861415268351b946e16d67889ca450c2c9f",
+      "installed": {
+        "exit": 0,
+        "log": "f01634ff342defd62ffd4dfc7a28f1779044dd87edf3354cf901545ec61ddead",
+        "report": "3a523b079e30e183e737a679ce96ca1968d5c65ea4c9525444689d13f2534128",
+        "checks": 240,
+        "expectedFailures": 6
+      },
+      "rebuilt": {
+        "exit": 0,
+        "log": "f01634ff342defd62ffd4dfc7a28f1779044dd87edf3354cf901545ec61ddead",
+        "report": "cc72582b6b0c39819eb0e67f30c3d80018eb0644f0c5c9944ca8f20f4841c69a",
+        "checks": 240,
+        "expectedFailures": 6
+      }
+    }
+  },
+  "catalog": {
+    "commands": "3df792b1a41b63c87bf43aa9a4a92c87167fdfed3f89402656eafcfde91a1bd7",
+    "sourceIndex": "57cd693559d3f11c36dca9adceb2727c5688f81cf08ae0a6aee935f57cae2651",
+    "exporter": "3c02e4a20c8ff4c112ae61e21accf51f7f72f6448a8d8406dccf76a12a0d117e",
+    "checkedPackageSources": [
+      "README.md",
+      "xlang.package.json",
+      "src/<name>.xl"
+    ],
+    "publicEntries": {
+      "stb_image": 18,
+      "stb_image_resize2": 5,
+      "stb_image_write": 13,
+      "imagehash": 9
+    },
+    "checks": 14
+  },
+  "evidenceRoot": "D:\\git\\x-lang\\build\\extlib-maintenance\\image-paths",
+  "installedCompilerUpdated": false,
+  "compilerRebuild": {
+    "sourceReceipt": "dev/release-materials/provenance/extlib-maintenance-bson-stream-20261227.json",
+    "receiptSha256": "cafb6adb5c682cc0cdb764f249d646f5464ae8350ff515e0bc291c6654d75ecd",
+    "files": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    }
+  },
+  "inputs": {
+    "release/win_x64/examples/extlibs/assets/tiny.png": "9c2fcfbb97b34614052be075a8bd4d1e626412dc87db62356aa8e7bd7887ef4a",
+    "release/win_x64/examples/games/assets/player.png": "c827984ecaff2b810b92e5e16f52c9843fdca1fb1dd458e040e10cd62653b014",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "lib/xrt/xrt.h": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/examples/extlibs/graphics/stb_image.xl": "d8f43caa27463850b91ab0f314bd5adce9f506311dc04d41b6f97b7947669ce1",
+    "release/win_x64/examples/extlibs/graphics/stb_image_c.c": "08c139ee307a5e8e33c81e9684a71cec86b6d9a4e86698e1264529cac86bf035",
+    "examples/learn/extlibs/stb-image/01_decode_pixels.xl": "30d605d10504d988d254879f62618630329a4bf254f658bfb05222fad5f4391e",
+    "examples/learn/extlibs/stb-image/02_request_alpha.xl": "c8905ccc92b1237bb25f70799565ed9f3fbaad801abcc9e09f6a77f7fbe9510b",
+    "test/cases/extlib_stb_image.xl": "ffbf66b6a8a4305d76257c6c4c24439ddcd775cbd48bf5b7ae31ce3b4eba6515",
+    "release/win_x64/examples/extlibs/graphics/stb_image_resize2.xl": "0d4afd0bb18a12ee63dad447481f1c85c4490312fb5659bdd37c619fc5a79f51",
+    "release/win_x64/examples/extlibs/graphics/stb_image_resize2_c.c": "99552b8ff78795c7f4b337800bda39d5825a63d1ab4badacf67c6c5e4669150e",
+    "examples/learn/extlibs/stb-image-resize2/01_resize_grayscale.xl": "3c8505306bf76160ed0b696cb21234dfc4a54ac93dc58854645d2fff385e92c6",
+    "examples/learn/extlibs/stb-image-resize2/02_skip_row_padding.xl": "0d092f84cf5845fef908cb50d832025c5c7006054a1c2bac2d9825d935dbe655",
+    "examples/learn/extlibs/stb-image-resize2/03_check_the_linked_resize_library.xl": "9247ce340b3cd863031d924ed3d8c0d4f49efb8ba24d137fb5ffa9d10c915c8f",
+    "examples/learn/extlibs/stb-image-resize2/04_expand_one_grayscale_pixel_to_a_rectangle.xl": "0124d77c36a4af5e9fb3a86c7ba4791bce52220b1c5a02afa2ba05730c731a7d",
+    "examples/learn/extlibs/stb-image-resize2/05_keep_the_channel_order_of_rgb_pixels.xl": "ac84fe86f43fcd5aca59cae8080a7b99024f0d4b4e9c6199fefb25dde0d619de",
+    "examples/learn/extlibs/stb-image-resize2/06_compare_srgb_and_linear_gray_midpoints.xl": "2ad620b9cc931f84e49ff589fbc4ff8a09b385db845d86326aaa18e85d88d1d5",
+    "examples/learn/extlibs/stb-image-resize2/07_weight_gray_by_alpha.xl": "fde29c3c2fec176e326fc97ea58ae915ee658036c446e5f1f492b46cf7fc846b",
+    "examples/learn/extlibs/stb-image-resize2/08_preserve_visible_rgb_when_alpha_changes.xl": "7a67aa71b0d86cf289c84a9cacfbfe460a83d7bfe7e278d426091bc4c329696f",
+    "examples/learn/extlibs/stb-image-resize2/09_allow_a_single_row_without_trailing_padding.xl": "c06dcefd85ecdf5fc8cdf743023574414edf787ce5d025fcd540b372944d27be",
+    "examples/learn/extlibs/stb-image-resize2/10_modify_one_output_without_changing_other_buffers.xl": "cde8661aec7f44a94eccac2fcf1a5ce6889782900807b2e2b02c07e2a8c5a2f9",
+    "examples/learn/extlibs/stb-image-resize2/11_restore_a_truncated_final_pixel.xl": "f3fb4449e850a4560be0bb98a2ab0a35245f6b12b318dbd8bc8049b0f1aba2b7",
+    "examples/learn/extlibs/stb-image-resize2/12_require_a_stride_wide_enough_for_one_rgb_row.xl": "415755f7ba95c29e254c279676178cde55bf3b4220ac807430581bb96ce3e0f4",
+    "examples/learn/extlibs/stb-image-resize2/13_validate_width_before_converting_to_c_int.xl": "c7c77b40dec7f2047cfc631716b14c17793065907521e09289b2db4763599e38",
+    "examples/learn/extlibs/stb-image-resize2/14_check_the_output_byte_budget.xl": "93f310464998ab7b875375cc483e57f6becce210383aa1732d87889c2e6ea3fb",
+    "test/cases/extlib_stb_image_resize2.xl": "a61812b6f490b11341da7ea5f8d634f698e18be0aaf286dc6513393fcfd683aa",
+    "release/win_x64/examples/extlibs/graphics/stb_image_write.xl": "825a93aa7ffff4a923cd42d6e56ffac231c1ca73003a35a6df9987e2d2b5da73",
+    "release/win_x64/examples/extlibs/graphics/stb_image_write_c.c": "6f406e702249ceb86222cac87fd48ee522a4031569ee0e9824794cb6b7cc910c",
+    "examples/learn/extlibs/stb-image-write/01_encode_png.xl": "e4109d1883736012b3a57050adb9c03704d20ffbca2fef64f68d4903f9b7d8a8",
+    "examples/learn/extlibs/stb-image-write/02_write_bmp_file.xl": "df1a1685585ac63496efaf1fa93cc6014f4e86f9605436b1a12221b904b68cf8",
+    "test/cases/extlib_stb_image_write.xl": "b202dd1c5105d100ce118addef03f1ea95d450b75c174ee638db9c11d68b8bbb",
+    "release/win_x64/examples/extlibs/graphics/imagehash.xl": "757064a637e6ccc0c9c4cd3339d54225ccd7e811f6b50139b2b694d71f5de994",
+    "examples/learn/extlibs/imagehash/01_hash_generated_image.xl": "21b9ead8aadd331e7db19a4ef893c74dddb2e8aca0f2ce02bde085898880f9dd",
+    "examples/learn/extlibs/imagehash/02_compare_gradients.xl": "13672ce1e986e4d972fe5a0b902d3e24c41a202c91c915d356dfa609da5b37c1",
+    "test/cases/extlib_imagehash.xl": "69aa15a158ebe0511e8c2b0e041e5a6effd7f9786ce21448c8a44c007099fdcd",
+    "dev/extlibs/qualification/image_pipeline.xl": "95671c884a04ce26a623d56be1d6308b146ee93fb7e64ea69687d2edbeb7fe65",
+    "dev/extlibs/qualification/check_constructor_access.py": "83babd26f0f556d5477b9e6921a68cdb7dfb572a2fbaa8c99da8d1b2385d59f6"
+  },
+  "changedFiles": {
+    "release/win_x64/examples/extlibs/graphics/imagehash.xl": {
+      "before": "c7c0062417edc092d135b4b1091f3e93564c14cd7391183728311b4affaec11f",
+      "after": "757064a637e6ccc0c9c4cd3339d54225ccd7e811f6b50139b2b694d71f5de994"
+    },
+    "release/win_x64/extlibs/imagehash/examples/imagehash.c": {
+      "before": "68992b140a20f19bdd80bbd45f39633c9b9945820829ea3d7f107fd0f9a76590",
+      "after": "4779ad46a08e9f2c614f366f4480fdca84ec4a5891755257b122a934f1b99dc2"
+    },
+    "release/win_x64/extlibs/imagehash/examples/README.md": {
+      "before": "5199c655b9f4e13745c1d7ad6c1d19307e237f2f0f763ee7071c33cdd5012daf",
+      "after": "96ab06d18f8dcb397649277bbab5741a11f58c9df67433c3008cde01f9c8d252"
+    },
+    "release/win_x64/extlibs/imagehash/examples/similarity.xl": {
+      "before": "6b23a9f070deb8a9fbb5418edb46b7b5c240fe8a8cc2e7339619a788f72755b9",
+      "after": "9bfb3932a99717a4fa65504c49e505e5b21c3e674accbcb6919fdaccfc68d92a"
+    },
+    "release/win_x64/extlibs/imagehash/examples/similarity_c.c": {
+      "before": "cb7c0b3d28b0726a27154fdde0911ddda2b19c85815c72ed2475a4b2c5f473e1",
+      "after": "d4f766762c3fdb59f41d136ce02f7f0f6deb8d57cceece0436052cf71e212c70"
+    },
+    "release/win_x64/extlibs/imagehash/README.md": {
+      "before": "83445308f716d435f70ab547b67047f7a1e90533821811909863208aeb2f3247",
+      "after": "775e3318d36f300453012d0921894376957fddb29a75879d03918eecd909008b"
+    },
+    "release/win_x64/extlibs/imagehash/test/allocations.xl": {
+      "before": "6ae48855ce878540d6afde9807355f3d635c3c85139e196ec0d7a05fd711d134",
+      "after": "dcc14bba06c808969547cbc892f609b65b8c13ecf52227fd5837142015d3c07f"
+    },
+    "release/win_x64/extlibs/imagehash/test/aot_core.xl": {
+      "before": "31fae00a57b43f9046b3559fd509354f8f3997f80f514b211f138797184f6586",
+      "after": "6d61a1890a038d14e6d0f21ba4e0ab8f3534d4aed9504522d7c95c5ee005aa17"
+    },
+    "release/win_x64/extlibs/imagehash/test/bench_phash.c": {
+      "before": "ea852a2c21abb48d07975f6ff1149be9dbe79ac26149841ff0b9491df1440f0d",
+      "after": "93cde637ba4f13a4e8b739c4567770fc9a8d5f5d79fe0a6378907da510e95464"
+    },
+    "release/win_x64/extlibs/imagehash/test/check.ps1": {
+      "before": "47c32e1d8bbcac6a6e09fc5a62f2bea6d4e87b863c773abf6543068d729ff188",
+      "after": "473e0750cba4d2a820ab9ba77c16edd8c5c653927f91876fbf3ed5334a1e9018"
+    },
+    "release/win_x64/extlibs/imagehash/test/check.sh": {
+      "before": "ad60caf564451201f382cfe6af842436ba725d07d76db60b324bd5c6c8926f57",
+      "after": "363c7536804134578336cfe0e6d7c0c01db6415c01546d692a135c347a4e32f4"
+    },
+    "release/win_x64/extlibs/imagehash/test/cold_start.xl": {
+      "before": "f2eb8b952eb8b14705961c8a9ebd4089abb789d8a4942fbf76877cf726d5fd98",
+      "after": "06d1cfc184972bf279516b37b7d2f237183177c9d462505512168e7954edccb9"
+    },
+    "release/win_x64/extlibs/imagehash/test/owned_probe.xl": {
+      "before": "fdc3abff0a4acdb756c7cc391416a8a2951b7e3ca8dd95e7193ffcc768e45cbc",
+      "after": "3ff3c11224a949770773b9029f9eacc8a9865dae6f2304d1a93851bb2689f812"
+    },
+    "release/win_x64/extlibs/imagehash/test/owned_results.xl": {
+      "before": "187a9156ba43f8403191890492c3e60ea1418886181bd397deec610367c15a78",
+      "after": "03f8fff2b5a92282e108c7c31a90b7baa7f88e6e3d543769a5517e15545e04c3"
+    },
+    "release/win_x64/extlibs/imagehash/test/test_cold_state.c": {
+      "before": "a5ae4a90e542890085530a8da2a9340d4b8de4288e7b76b2c37c197d8502f501",
+      "after": "60e805997939595c04b8d3c59bc7630c0e37392c94b245a78ab673dfc5359270"
+    },
+    "release/win_x64/extlibs/imagehash/test/test_error_threads.c": {
+      "before": "3cbbc221632b64550b7cc5ae755d3dcaabcf0c1569bac6c99a9775e7ab1733b1",
+      "after": "941d1461f028e7c063b72970614d28e0ee7552d60378f2cee19555b31d808bdc"
+    },
+    "release/win_x64/extlibs/imagehash/test/test_imagehash.c": {
+      "before": "3f7b79c02f5e42b408e1d9dad6054d8c7627d8e0cb1bdc6d194c50bb07f984d3",
+      "after": "f0aa6d5819b9dc2995162f3ef16900589b9c0287996e5671005cea0d9c81703c"
+    },
+    "release/win_x64/extlibs/imagehash/test/test_owned_text.c": {
+      "before": "c2a7d4f1afcd0c70afa61cbe49991a0915ce8c87630dc057bc9f2157ab76d261",
+      "after": "2f9b157c1866fcd7ca880bc844fee7e999b2908601691cc55edea803aaa698a8"
+    },
+    "release/win_x64/extlibs/stb_image/README.md": {
+      "before": "564097506ecf869fa02a7711196c726f236c1cadf9e8ca650b0b6055cde1365a",
+      "after": "3eead7de9234d06c0047b4e598c42833fc709375070b25cb95cbdf47d415f61b"
+    },
+    "release/win_x64/extlibs/stb_image/test/check.ps1": {
+      "before": "274c4010686dc168bad5f104fa193422154f848c35e2a8467a018a25c5684dcb",
+      "after": "2b747c4eb855ee597c1f58234404477042f1e5e849f03ab5805692a6675012d1"
+    },
+    "release/win_x64/extlibs/stb_image/test/check.sh": {
+      "before": "47c9dc9316b2fe672e60e74d18d14c7a3f97a3e3e96c9cc8f4e07ca3d2237e09",
+      "after": "c3bb29627e6060f3317a36b15226ebfb3ca0af195dfc99b75f8565b12190e005"
+    },
+    "release/win_x64/extlibs/imagehash/examples/sample_paths.h": {
+      "before": null,
+      "after": "6449f9ae681a5f2aa454147933d9991ab29dfecfaaf8ce348ff714641b9b207d"
+    }
+  },
+  "windows": {
+    "pillow": "13.0.0",
+    "constructorAccess": {
+      "stock": {
+        "log": "df6df6545ee3e837efa73317154810000c5dd638667c54a1a8382a1930a84ae6",
+        "constructor": {
+          "exit": 0,
+          "output": "ok\n"
+        },
+        "privateMethodsExit": 1
+      },
+      "rebuilt": {
+        "log": "db8804e02513cde0726b717a4707450b4ff1940348b929397775ebc3eaff29fb",
+        "constructor": {
+          "exit": 1,
+          "output": "release\\win_x64\\extlibs\\stb_image\\test\\private_adopt_constructor_negative.xl:4:32: [sem] private class member is not accessible\n"
+        },
+        "privateMethodsExit": 1
+      }
+    },
+    "normalPaths": [
+      "check",
+      "run",
+      "build",
+      "standalone"
+    ],
+    "expectedLines": {
+      "examples/learn/extlibs/stb-image/01_decode_pixels.xl": [
+        "2",
+        "1",
+        "ff000000ff00"
+      ],
+      "examples/learn/extlibs/stb-image/02_request_alpha.xl": [
+        "4",
+        "ff0000ff"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/01_resize_grayscale.xl": [
+        "1",
+        "32"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/02_skip_row_padding.xl": [
+        "128"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/03_check_the_linked_resize_library.xl": [
+        "true",
+        "stb_image_resize2 2.18"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/04_expand_one_grayscale_pixel_to_a_rectangle.xl": [
+        "6",
+        "2a2a2a2a2a2a"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/05_keep_the_channel_order_of_rgb_pixels.xl": [
+        "3",
+        "123466"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/06_compare_srgb_and_linear_gray_midpoints.xl": [
+        "188",
+        "128"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/07_weight_gray_by_alpha.xl": [
+        "0",
+        "128"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/08_preserve_visible_rgb_when_alpha_changes.xl": [
+        "4",
+        "ff000080"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/09_allow_a_single_row_without_trailing_padding.xl": [
+        "2",
+        "true"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/10_modify_one_output_without_changing_other_buffers.xl": [
+        "44",
+        "44aa",
+        "44"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/11_restore_a_truncated_final_pixel.xl": [
+        "true",
+        "80"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/12_require_a_stride_wide_enough_for_one_rgb_row.xl": [
+        "true"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/13_validate_width_before_converting_to_c_int.xl": [
+        "true"
+      ],
+      "examples/learn/extlibs/stb-image-resize2/14_check_the_output_byte_budget.xl": [
+        "true",
+        "0"
+      ],
+      "examples/learn/extlibs/stb-image-write/01_encode_png.xl": [
+        "89504e470d0a1a0a"
+      ],
+      "examples/learn/extlibs/stb-image-write/02_write_bmp_file.xl": [
+        "BM"
+      ],
+      "examples/learn/extlibs/imagehash/01_hash_generated_image.xl": [
+        "true",
+        "0"
+      ],
+      "examples/learn/extlibs/imagehash/02_compare_gradients.xl": [
+        "true"
+      ],
+      "dev/extlibs/qualification/image_pipeline.xl": [
+        "image pipeline: PASS"
+      ]
+    },
+    "pathReproduction": {
+      "imagehash": {
+        "beforeExit": 1,
+        "afterExit": 0,
+        "afterOutput": [
+          "aHash: ffffffffffffffff",
+          "dHash: 0000000000000000",
+          "pHash: 0000000000000000",
+          "pHash(other): 542a2a5555d555d5",
+          "distance(p,pOther): 31"
+        ]
+      },
+      "similarity": {
+        "beforeExit": 1,
+        "afterExit": 0,
+        "afterOutput": [
+          "pHash distance: 31",
+          "within threshold 4: false"
+        ]
+      },
+      "allocations": {
+        "beforeExit": 1,
+        "afterExit": 0,
+        "afterOutput": []
+      }
+    },
+    "validationNotes": [
+      "The original imagehash check looked for the driver under release/tools. Three independent JIT paths reached the decoder and failed before fixing asset paths.",
+      "The first rebuilt stb_image gate rejected the constructor but expected a class name absent from the diagnostic. The revised check requires exit 1, a source position and the private-access semantic diagnostic. Negative fixtures were only compiled.",
+      "An intermediate imagehash pass invalidated its own inputs when the decoder check scripts changed. Both recorded imagehash passes ran with the final scripts. Counts include six expected nonzero exits.",
+      "Resize and write runtime implementations were unchanged. Windows checks include allocation failures, the PNG integration, independent image decoding and HDR validation."
+    ],
+    "skipAot": {
+      "checks": 160,
+      "buildInvocations": 0,
+      "report": "91b89a7449a494ccf05d5041bd656bc72489804ecfffe0e517b2a4dee3d6683d"
+    },
+    "platformWorkingDirectory": {
+      "imagehash": "1e5cdfc7b61ee216b28a44d4c4a8295f1b4737bddd3186fd20eaf8dcb5080b9b",
+      "similarity": "72ac2d4ff35cd2bc79e5c6ec4d8ecb54bcb16420a8923b249155fff84be1b2b5"
+    }
+  },
+  "cross": {
+    "dev/extlibs/qualification/image_pipeline.xl": {
+      "packages": [
+        "imagehash",
+        "stb_image",
+        "stb_image_resize2",
+        "stb_image_write"
+      ],
+      "explicitExtlibs": true,
+      "artifacts": {
+        "win_x64": {
+          "sha256": "3657084fe3bb635e0de36b6d40c90131589bd3c9700cd2adc80529ca7cce7682",
+          "plan": "0156bba8d30109cb018c1a0f7a47e59e01c55d37761132b892be6e1ddec1301e",
+          "executed": true
+        },
+        "linux_x64": {
+          "sha256": "56836d5b720438a551c9193c27a09e9c3cad023afeb894cd192239754a892801",
+          "plan": "b7b89760741cee2ccca08a6135b7e829be7abd8118968ec254175117065d3550",
+          "executed": true
+        },
+        "android_arm64": {
+          "sha256": "557963f9f3748dd76791c573aeadce435533dce2542bba80b3007c9c7e8c7c05",
+          "plan": "e735649ff6a371c17e6738fbd9a246e46f834430ba3ce586a23bbd869554174d",
+          "executed": false
+        }
+      }
+    },
+    "test/cases/extlib_stb_image_resize2.xl": {
+      "packages": [
+        "stb_image",
+        "stb_image_resize2"
+      ],
+      "explicitExtlibs": false,
+      "artifacts": {
+        "win_x64": {
+          "sha256": "4e7e628fd13159bf2c81521f477ef146ff969656224616c7fdce8f2ae5315dad",
+          "plan": "c40c9403d1055a8f0d795fa4f266d95661dce7144966ebf319f8792afa8213b6",
+          "executed": true
+        },
+        "linux_x64": {
+          "sha256": "c0eea11bf7d6ae5b0a0b969df68be996e8bbd6b6aefadc7bd54c65bee9e679a7",
+          "plan": "4dce88c1f13efcb5c86f28f8e8caa0f20a3ad5aa60ecbc47c8969d324c702122",
+          "executed": true
+        },
+        "android_arm64": {
+          "sha256": "aa6758d0af5125594beda30cdeed59ab1047b45bca32dcd80bfac33516d0f549",
+          "plan": "9876d39aef9702a95a07926a1dd9d7fc9bbc95238e797871ce55d44071795f60",
+          "executed": false
+        }
+      }
+    },
+    "test/cases/extlib_stb_image_write.xl": {
+      "packages": [
+        "stb_image_write"
+      ],
+      "explicitExtlibs": false,
+      "artifacts": {
+        "win_x64": {
+          "sha256": "990d4b95292e567f63cd7930919869efdf3f178525d3ddc0b0a7a0d24404caa2",
+          "plan": "f54b7670b4fe36b6d2c9c8cec3180ae3d5a36c604a196584c21ee3b393912972",
+          "executed": true
+        },
+        "linux_x64": {
+          "sha256": "66734ed720947258e4508f1ec0471e74fe908c9cfb14c8b80f03892621742be3",
+          "plan": "981b83fc71c934acd16ad3b22db5ffc927b64cad47c6430cbc997b9a59b0245f",
+          "executed": true
+        },
+        "android_arm64": {
+          "sha256": "273749f86f47e4c1a66aa01ed1417c8e575e5f7b470c9d4550e0e40cc616589a",
+          "plan": "0223f677ec5758cb5d2004f086162075e1198e1fedb2fd48eac31158f95a476f",
+          "executed": false
+        }
+      }
+    }
+  },
+  "portable": {
+    "matchedPackages": {
+      "stb_image": "7a4e15cd687f33ddb8b40ff2b1bff8a72437b8c3e82e6914533a6ee4847282d2",
+      "stb_image_resize2": "1ac5019157f2378275050a171825d4d04b01b6a3517ea5789f37f5b5eca06c30",
+      "stb_image_write": "7a7e0b8af561e67a4ac88cd4cc87aa97ea52bd3263165661506d74080ffe44f7"
+    },
+    "lockedUpdate": "stb_image",
+    "explicitOnly": "imagehash",
+    "verifiedAssembly": "a74832ef1de0d99435da5ec49d58c636d0f5f4b749b3c7bb61f67355d1e5960d"
+  },
+  "linux": {
+    "environment": "Offline Debian x86_64 under QEMU TCG with staged package trees and Linux compiler. Guest results do not replace a published Linux installation.",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "base": {
+      "log": "db67e9ee851f4600caa92b1c6da5d68263097bd3f8561c7f3097a2a9d27d86fa",
+      "pins": "6dda86c3d7c895369c9934789efe1f4d4617ecb9aa293908a67d0592673d2f26",
+      "fileCount": 794,
+      "runner": "25effccff425aaf2c5fcf9ff24bb1db982c5d44699780aa1f9db08b162e56ead",
+      "observations": {
+        "syntax": [
+          4,
+          3
+        ],
+        "clang-image_pipeline": "56836d5b720438a551c9193c27a09e9c3cad023afeb894cd192239754a892801",
+        "clang-extlib_stb_image_resize2": "c0eea11bf7d6ae5b0a0b969df68be996e8bbd6b6aefadc7bd54c65bee9e679a7",
+        "clang-extlib_stb_image_write": "66734ed720947258e4508f1ec0471e74fe908c9cfb14c8b80f03892621742be3",
+        "pipeline": {
+          "files": 130,
+          "report": "93ebda060d659e62d66ccf1acfef85e7a7afb63915b863f115b9ee347d0d8684",
+          "sha256": "5859b78f31ffe3fd23c6ddfe23a5eafa01b8a62bc8ffca76eb2f362b0f30190b",
+          "stdout": "8166ec67f498a48b6ca3595caa8e9ae3092ab6f3c915625db9369ef4909a748e"
+        },
+        "private_adopt_constructor_negative": {
+          "accepted": true,
+          "exit": 0
+        },
+        "private_native_status_negative": {
+          "accepted": false,
+          "exit": 1
+        },
+        "test/cases/extlib_stb_image.xl": {
+          "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test/cases/extlib_stb_image_resize2.xl": {
+          "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test/cases/extlib_stb_image_write.xl": {
+          "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "test/cases/extlib_imagehash.xl": {
+          "stdout": "4680d67e653eadfe810f5cfce0d5384b127a5bb200f4048de08261525fc354e6"
+        },
+        "release/linux_x64/extlibs/imagehash/examples/similarity.xl": {
+          "stdout": "81cc401085db1bfea9258e92e44576a06a79e841060a6cd3e6ac93dd690ac1eb"
+        },
+        "release/linux_x64/extlibs/imagehash/examples/similarity_c.c": {
+          "stdout": "81cc401085db1bfea9258e92e44576a06a79e841060a6cd3e6ac93dd690ac1eb"
+        },
+        "release/linux_x64/examples/extlibs/graphics/imagehash.xl": {
+          "stdout": "0f78d7e81b437c392525c2ccf55a4d0a0b245862acbb3627e09aa202d46eae7b"
+        },
+        "release/linux_x64/extlibs/imagehash/examples/imagehash.c": {
+          "stdout": "0f78d7e81b437c392525c2ccf55a4d0a0b245862acbb3627e09aa202d46eae7b"
+        },
+        "vectors": {
+          "rows": 20,
+          "sha": "f446d2e09320a762f706766d7752353fd7e1f326f22fec3be614259f695cb9ff"
+        }
+      }
+    },
+    "additional": {
+      "log": "38c70f38f7e183abc286f6b940df91ec582aa8c83d5ec31ae77de907724de805",
+      "pins": "60c519acd8391fa4c9dc74479cf8cba156889729435bdf73b1c108b711077a75",
+      "fileCount": 794,
+      "runner": "ed021accbd6a2f3ba86be94a70a594942e8730444880c70163e83ebca7e817bc",
+      "observations": {
+        "imagehash/owned_results": "imagehash owned results and custom failures: PASS",
+        "imagehash/allocations": "",
+        "imagehash/aot_core": "",
+        "stb_image/boundaries": "stb_image boundaries: ok",
+        "stb_image/allocations": "stb_image allocations: PASS",
+        "stb_image_resize2/stride": "stb resize language stride: 40 layouts PASS",
+        "stb_image_resize2/boundaries": "stb_image_resize2 XL boundaries: PASS",
+        "stb_image_resize2/allocations": "",
+        "stb_image_write/boundaries": "stb_image_write XL boundaries: PASS",
+        "stb_image_write/allocations": "stb_image_write allocations: PASS",
+        "stb_image_write/bmp_headers": "stb write BMP headers: 108 PASS",
+        "stb_image_write/hdr_values": "stb write HDR values: PASS",
+        "bilingual-stb_image": {
+          "images": 0,
+          "stdout": "de324b9afecaebd513cbc942799396b1db7464109495b9ecde6588b12ba8853c"
+        },
+        "bilingual-stb_image_resize2": {
+          "images": 0,
+          "stdout": "1b019032a6cf5131f2ea2826a8a5a4a804c0db4efb75893caae2648d486b9718"
+        },
+        "bilingual-stb_image_write": {
+          "images": 5,
+          "stdout": "d36db316a6c58fb2199aa97bcd63f9769d889e5ef5f875eabf1610dc9119daff"
+        }
+      }
+    }
+  },
+  "remaining": [
+    "Installed Windows and tested Linux compilers still accept the private StbImage constructor. The isolated Windows rebuild rejects it. No negative fixture was executed.",
+    "Linux verified the selected paths recorded here. Complete Linux sanitizer suites remain open. Android arm64 was built and its binary format checked, without device execution. The four-package test supplied the imagehash source explicitly.",
+    "Delivery bytes changed: release/win_x64/xl.exe. Packaging and publishing were not performed."
+  ],
+  "patches": {
+    "dev/extlibs/image-pipeline/package.patch": "0cea5b3c972f465705f4702883366f01004e8e3ff0d1c4dfd9f4572663f54430"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

@@ -308,6 +308,26 @@ python -B -X utf8 dev/extlibs/qualification/aho-bloom/check_lifetime.py --cli $s
 
 离线 Linux x64 上，原 Aho 绑定在 `xac_create` 处出现声明冲突。将导出层的有符号和无符号参数、返回值对齐到绑定生成的 `long long` 与 `unsigned long long`，核心实现继续使用 XRT 类型。复验覆盖 42 项原型、两个访问权限负例、基础示例与边界用例的 JIT 和本机独立程序。Bloom 基础示例通过 JIT，Argon2 基础示例仅完成语言检查。两份 Linux 脚本均验证了输入收集与构建入口，完整检测仍待运行。详见[逐包证据](../../dev/release-materials/provenance/extlib-maintenance-aho-bloom-20261227.json)。
 
+### 图像解码、缩放、写入与相似度
+
+[运行包补丁](../../dev/extlibs/image-pipeline/package.patch)修正了 imagehash 找测试工具和样本的路径。原来从仓库根目录运行基础示例、相似度示例和分配故障测试都会报解码失败。现在从仓库根目录和 Windows 发布目录运行两个 XLang 示例都能得到预期输出。解码库的中央用例按平台选图，Linux 无需模拟 Windows 目录。私有构造器测试按退出码、源码位置和语义错误判断，只做编译检查。
+
+[四库联测](../../dev/extlibs/qualification/image_pipeline.xl)自己生成带行填充的灰度图，验证最后一行没有填充时的编码、内存及中文路径解码、缩放前后的指纹、反色图的 64 位距离、错误行距不覆盖原文件、缺图失败后再次读取及清理。可在仓库根目录复验。
+
+```powershell
+$xl = 'release/win_x64/xl.exe'
+$case = 'dev/extlibs/qualification/image_pipeline.xl'
+& $xl run $case
+& $xl build $case -o build/image_pipeline.exe
+& ./build/image_pipeline.exe
+```
+
+Windows 安装版和隔离源码版均通过 20 个教学示例及四库联测的检查、JIT、独立构建与运行。缩放 43 项、写图 59 项、图像哈希 240 项符合预期，哈希含 6 个预期失败。解码库在隔离源码版通过 27 项，安装版通过其中 26 项，仍错误接受私有构造器。IDE 目录仅两份说明的来源变化，14 项测试通过。
+
+离线 Linux x64 环境装入四个配套包后，通过中央用例、12 个包内用例、双语示例、四库联测 JIT 和本机构建。C 和 XLang 写出的 5 张图片逐字节相同。独立算法验证了 20 张图片的 60 个哈希值、20 个距离和 3 个破坏对照。该编译器仍接受解码库私有构造器。Linux 完整的 ASan 和 UBSan 测试待跑。
+
+Clang 三平台各构建 3 个产物，Windows 和 Linux 实际运行通过，Android arm64 仅检查产物。解码、缩放和写图使用默认便携包，四库联测显式指定包含 imagehash 的扩展库目录。未替换已安装编译器。详见[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-image-pipeline-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -347,7 +367,7 @@ python -B -X utf8 dev/extlibs/qualification/aho-bloom/check_lifetime.py --cli $s
 | `siphash128` | SipHash-128 | 历史冻结候选，本轮核心用例即时运行通过，独立程序退出码为 1。 | 已修复原生编译，核心用例源码通过，安装版退出仍异常 |
 | `skiplist` | 跳表 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `snappy` | Snappy 压缩与解压 | 顶层原生对象的独立程序退出异常，需复测清理顺序。另有文件事务风险记录。 | M2 源码通过，安装版退出仍异常 |
-| `stb_image` | 图像解码 | 私有构造器负例仍被接受，未执行该负例。 | M3 源码通过 |
+| `stb_image` | 图像解码 | 私有构造器负例仍被接受，未执行该负例。 | Windows 源码版 27 项通过，安装版与 Linux 的私有构造器限制未生效 |
 | `stb_truetype` | TrueType 字体处理 | 字体与位图的两项私有构造器负例仍被接受。 | M3 源码通过 |
 | `tabulate` | 表格输出 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `toml` | TOML 编解码 | 语言字典作为根对象时发生类型错误。 | 写出器已更新，Windows 源码版 95 项通过，安装版空字典比较失败，Linux 待验 |
@@ -370,14 +390,14 @@ python -B -X utf8 dev/extlibs/qualification/aho-bloom/check_lifetime.py --cli $s
 | `bson` | BSON 编解码 | Windows 锁定目标时原子保存可能留下临时文件。 | Windows 顺序编码和帧检查已更新，源码版 113 项通过，安装版锁定回滚与 Linux 待验 |
 | `cbor` | CBOR 编解码 | 包级行为已验证，IDE 命令目录与编译器版本绑定待确认。 | IDE 绑定匹配，Windows 75 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
 | `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 表达式、标量、诊断、Windows 完整门禁和 IDE 通过，Linux 完整检测及历史静默退出待核 |
-| `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | 待复验 |
+| `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | Windows 240 项与 Linux 独立算法对照通过，依赖的构造器限制及 Linux 完整检测待验 |
 | `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | Windows 109 项、Linux 三组语言和两组 C 用例通过，历史工具链、Linux 完整检测和 Android 实机待核 |
 | `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | Windows 回环通过，待实服复验 |
 | `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 与离线 Linux 通过帧、内存和回环，Android 已链接，设备与长期负载待验 |
 | `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | IDE 绑定匹配，Windows 78 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
 | `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 待复验 |
 | `sqlite` | SQLite 数据库 | 双平台有完整通过记录，历史产物截断、异常退出仍待核清。 | 待复验 |
-| `stb_image_resize2` | 图像缩放 | 自身验收通过，依赖 stb_image 的构造器边界和旧挂载风险需复核。 | 待复验 |
+| `stb_image_resize2` | 图像缩放 | 自身验收通过，依赖 stb_image 的构造器边界和旧挂载风险需复核。 | Windows 43 项、Linux 40 种行布局及四库联测通过，Linux 完整检测待验 |
 | `tar` | TAR 打包与解包 | 覆盖提取和低内存回滚风险未关闭。 | Windows 默认测试通过，已修复关闭后低内存回滚。覆盖解压与 Linux 待验 |
 
 ## B 组（10）
@@ -436,7 +456,7 @@ python -B -X utf8 dev/extlibs/qualification/aho-bloom/check_lifetime.py --cli $s
 | `slugify` | URL 短名生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发、返回字符串接管和接口原型，Linux 待验 |
 | `srt` | 字幕解析与生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 63 项通过，已验 字幕构造与原始数组输入，Linux 待验 |
 | `statistics` | 统计计算 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | Windows 59 项、Linux 双语写图与 108 个 BMP 文件头通过，Linux 完整检测待验 |
 | `sysinfo` | 系统信息查询 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `terraform_state` | Terraform 状态读取 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `totp` | 动态口令 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
