@@ -12,7 +12,7 @@ $lab = ".\examples\showcase\circuit\prepare.py"
 & $py -I -B $lab check
 ~~~
 
-脚本只读 demo2 的 game 目录，不需要已编译的游戏。依赖副本和清单放在 build/showcase/circuit 下。只需刷新副本时用 prepare。不会构建或修改原游戏，不读原游戏存档，不加载个人模块。因为本次上游含有未提交的新文件，只有 demo2 的旧 Git 提交可能不足以构建。可用 [验收时的依赖指纹](tested-inputs.json) 对照脚本产生的 inputs.json。工作台依赖三个 1.0 器件包及匹配的数字核心。
+脚本只读 demo2 的 game 目录，不需要已编译的游戏。依赖副本和清单放在 build/showcase/circuit 下。只需刷新副本时用 prepare。不会构建或修改原游戏，不读原游戏存档，不加载个人模块。脚本从 digital.c 和 digital.h 递归收集同目录的引号头文件。当前 execution.h 引用了 micro.h，源目录缺少此文件时会报出路径，旧副本无法掩盖缺失。可用 [验收时的依赖指纹](tested-inputs.json) 对照脚本产生的 inputs.json。工作台依赖三个 1.0 器件包及匹配的数字核心。
 
 ## 打开工作台
 

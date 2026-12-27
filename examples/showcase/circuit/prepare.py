@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -16,10 +17,7 @@ XL = SDK / "xl.exe"
 MODULES = ("vanilla.io", "vanilla.logic", "vanilla.sequential")
 ENGINE = (
 	"core/globals.xl", "core/lang.h", "core/lang.c",
-	"simulation/digital/digital.xl", "simulation/digital/digital.c",
-	"simulation/digital/digital.h", "simulation/digital/execution.h",
-	"simulation/digital/archive.h", "simulation/digital/packages.h",
-	"simulation/digital/lessons.h",
+	"simulation/digital/digital.xl",
 )
 
 
@@ -27,6 +25,22 @@ ENGINE = (
 # 把头文件与原版仿真器保持在同一目录层级，避免使用游戏的发布目录。
 def prepare(game):
 	files = {name: game / name for name in ENGINE}
+	# Only collect quoted peer headers from the digital engine. A new include
+	# must resolve in this checkout even if a previous build copied it already.
+	pending = ["digital.c", "digital.h"]
+	seen = set()
+	while pending:
+		leaf = pending.pop()
+		if leaf in seen:
+			continue
+		seen.add(leaf)
+		name = f"simulation/digital/{leaf}"
+		source = game / name
+		files[name] = source
+		if not source.is_file():
+			raise SystemExit(f"Missing demo2 source {source}")
+		headers = re.findall(r'^\s*#\s*include\s+"([\w.-]+\.h)"', source.read_text(encoding="utf-8-sig"), re.M)
+		pending.extend(h for h in headers if h != "xrt.h")
 	for package in MODULES:
 		name = f"scenes/chip/assets/modules/{package}/module.xlon"
 		files[name] = game / name
