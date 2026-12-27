@@ -1,0 +1,73 @@
+{
+  "scope": "Windows 883-program rerun with repeated raw query values. Each program was run via JIT and its own standalone image.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-883-work4.zip",
+  "trial": "xrt-trial883-20261227.json",
+  "stageSha256": "562247fb311a3712d496d2fe4cac89e6f622f1aa1d4977375ec250c56caa623c",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 95,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 56,
+    "xllm-session": 69,
+    "xmail": 29,
+    "xmqtt": 47,
+    "xoauth2": 11,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "7238fb4e2a3b434cfbafe8fd0297890ef65add15b2e359ee5b998c3a082878b5",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1949,
+    "checkedFiles": 895,
+    "verifiedOutputs": 883,
+    "guide": {
+      "programs": 883,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 883,
+  "reused": 0,
+  "recordedPaths": 1668,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "All 883 cases were rerun from the same staging tree. The 884 trial adds a session state buffer and is tracked separately."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "value553/stage/report.json": "562247fb311a3712d496d2fe4cac89e6f622f1aa1d4977375ec250c56caa623c",
+    "value553/runs1/report.json": "cc538463d132ce91025de480daf58ae0fc4b824a9b43e908bd2e0bf70d1db508",
+    "value553/ntrial1/trial.json": "af2fe07552db22ede33793677e50407e54f7a61454aa10bb3d8bc6efe00a4441",
+    "value553/n-runs-audit.json": "6f5bb3c202d2eccff7d10ca6f7515d8badffd32f088263a8180600701bdf7716",
+    "value553/current-runs.json": "f1d7157c391c589f4e172bb0e8d1d83f198ff93da71e5bc8b5686f2c12611e44",
+    "value553/check_xrt_sample_runs.py-log.txt": "1db17cdbbf76df1f25fc95c0572805c66c564806ce97c12812ff4031f63b5949",
+    "value553/proof.py-log.txt": "b80cba65b689f0f91ba7de75c03b0f38a555b64c684098e4172c3d51af710679",
+    "value553/guideverify.py-log.txt": "ed864dcc86b738c6a2a9055b0fdf32663d660e9b787a4f865534b609a7cd7596",
+    "value553/recheck1.log": "b8b978b84a411e481b39533e9ae9ec0e723bc2333b51cbd24137a9bab2a8c44e",
+    "value553/recheck.py": "add8da4b563aba1657409e9c31a013d7effd759b9dc92ad5e175877610461117",
+    "value553/guideverify.py": "4a24f50fbcd58559a7f6a88fa2329cf37bf7ffbb12cba3f66573cff06e258186",
+    "value553/proof.py": "cfdff86ccb73eac745cf4c0f661bbe8114d3b6ec9f6dc5192180ef5f86475c4b",
+    "value553/xlang-xrt25-windows-x64-883-work4.zip": "4d67c82f1c20fa85a9763d4f485ad1af58411e85fa216fac001c19767972b444",
+    "portable559/src/tools/check_xrt_portable.py": "9e7cc63864b08d7b4faa40da2ac44f0dd6e0bd09bdb6e9d68cfb3905fedd941b"
+  }
+}
