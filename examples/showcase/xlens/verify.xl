@@ -97,16 +97,63 @@ class Driver
         assert result.success and string.trim(result.stdoutText()) == "山茶 / 星辰"
         println("run and build OK")
     end
+
+    // 调用前同时包含中文与非 BMP 字符，要求人用的列号只有一次向 UTF-16 的转换。
+    func navigation()
+        string entry = path.join(self.root,"main.xl")
+        string clean = file.readText(entry)
+        string line = "    println(\"中🌊\",greeting.hello(who))"
+        string overlay = string.replace(clean,"    println(greeting.hello(who))",line)
+        assert file.writeText(entry,overlay)
+        string outline = self.call(["outline",self.spec,"greeting.xl"])
+        assert string.contains(outline,"greeting.xl:1:13  hello")
+        string jump = self.call(["where",self.spec,"6","27"])
+        assert string.contains(jump,"greeting.xl:1:13  export func hello")
+        assert string.contains(self.call(["hover",self.spec,"6","27"]),"func(string) as string")
+        self.call(["where",self.spec,"6","900"],2)
+        assert file.readText(entry) == overlay
+        assert file.writeText(entry,clean)
+        println("LSP OK")
+    end
+
+    func plugins(string plugin)
+        string original = file.readText(self.spec)
+        string audit = self.call(["plugin",self.spec,plugin])
+        assert string.contains(audit,"maths.xl:1:1  [info]") and string.contains(audit,"weather.xl:1:1  [info]")
+        string changed = string.replace(original,"greeting.xl","missing.xl")
+        assert file.writeText(self.spec,changed)
+        string errors = self.call(["plugin",self.spec,plugin],1)
+        assert string.contains(errors,"missing.xl:1:1  [error]")
+        assert string.contains(errors,"greeting.xl:1:1  [warning]")
+        assert file.readText(self.spec) == changed
+        assert file.writeText(self.spec,original)
+
+        string manifest = path.join(self.root,"plugin.json")
+        string script = path.join(self.root,"test.xl")
+        string marker = path.join(self.root,"ran.txt")
+        string body = "assert file.writeText("+json.stringify(marker)+",\"yes\")\nprintln(\"broken\")\n"
+        assert file.writeText(script,body)
+        assert file.writeText(manifest,json.stringify({"entry":"test.xl","name":"failure","protocol":1}))
+        self.call(["check",self.spec])
+        assert not path.exists(marker)
+        self.call(["plugin",self.spec,manifest],2)
+        assert file.readText(marker) == "yes"
+        assert file.writeText(manifest,json.stringify({"entry":"../test.xl","name":"bad","protocol":1}))
+        self.call(["plugin",self.spec,manifest],2)
+        println("plugin OK")
+    end
 end
 
 func main(...) as int
     if arg.length != 3 then throw RuntimeError "verify.xl expects xlens.exe and the SDK directory" end
     string folder = dir.temp(prefix="xlens-verify-")
     try
-        auto driver = Driver(path.abs(string(arg[1])),path.abs(string(arg[2])),path.join(folder,"中文 工程"))
+        auto driver = Driver(path.abs(string(arg[1])),path.abs(string(arg[2])),path.join(folder,"中文 工程 #2"))
         driver.project()
         driver.checks()
         driver.execute()
+        driver.navigation()
+        driver.plugins(path.join(path.dir(path.abs(string(arg[0]))),"plugins","coverage","plugin.json"))
         println("xlens OK")
     finally
         assert dir.delete(folder)

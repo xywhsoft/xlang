@@ -1,0 +1,72 @@
+import "./projects.xl" as projects
+import "./actions.xl" as actions
+
+// 只接受一条有版本的 JSON 响应。整条校验后才显示任何诊断。
+func label(var value, int limit) as string
+    if not (value is string) then throw ValueError "插件输出缺少字符串" end
+    string text = string(value)
+    if text == "" or string.len(text) > limit then throw ValueError "插件输出长度无效" end
+    for i in range(string.len(text))
+        if int(string.charAt(text,i)) < 32 then throw ValueError "插件输出含有控制字符" end
+    end
+    return text
+end
+
+func report(projects.Project p, string name, string text) as int
+    if not json.valid(text) then throw ValueError "插件没有输出有效 JSON" end
+    var data = json.parse(text)
+    if not (data is dict) or data["protocol"] != 1 or not (data["issues"] is array) then
+        throw ValueError "插件响应与协议 1 不匹配"
+    end
+    var issues = data["issues"]
+    if issues.length > 500 then throw ValueError "插件一次最多返回 500 条诊断" end
+    array<string> messages = []
+    int code = 0
+    for issue in issues
+        if not (issue is dict) then throw ValueError "插件诊断格式无效" end
+        string severity = label(issue["severity"],10)
+        if not (severity in ["info","warning","error"]) then throw ValueError "未知的诊断级别" end
+        if severity == "error" then code = 1 end
+        if not (issue["line"] is int) or not (issue["column"] is int) then throw ValueError "插件诊断缺少位置" end
+        int line = int(issue["line"])
+        int column = int(issue["column"])
+        if line < 1 or column < 1 then throw ValueError "行列必须从 1 开始" end
+        string fileName = projects.child(p.root,label(issue["file"],1024))
+        string message = label(issue["message"],512)
+        messages.push(fileName+":"+string(line)+":"+string(column)+"  ["+severity+"] "+message)
+    end
+    println(name," / ",messages.length,"条诊断")
+    for message in messages
+        println(message)
+    end
+    return code
+end
+
+// 每次仅运行用户点名的一个可信插件。工程清单不能自行指定要执行的脚本。
+export func invoke(projects.Project p, string sdk, string manifest) as int
+    string text = projects.readUtf8(manifest)
+    if not json.valid(text) then throw ValueError "插件清单不是有效的 JSON" end
+    var spec = json.parse(text)
+    if not (spec is dict) or spec["protocol"] != 1 then throw ValueError "不支持此插件协议" end
+    string name = label(spec["name"],60)
+    string entry = label(spec["entry"],255)
+    if not path.isSafeEntry(entry) or string.lower(path.ext(entry)) != ".xl" then
+        throw ValueError "插件入口需要位于清单目录内"
+    end
+    string root = path.dir(path.abs(manifest))
+    string fileName = projects.child(root,entry)
+    if not file.exists(fileName) then throw FileError "缺少插件入口  "+fileName end
+    var snapshot = actions.summary(p,sdk)
+    bytes payload = encoding.encodeUtf8(json.stringify(snapshot)+"\n")
+    if payload.length > 4194304 then throw ValueError "插件输入超过 4 MiB" end
+    auto command = process.cmd(actions.tool(sdk),["run",fileName])
+    command.workDir(root)
+    command.hideWindow(true)
+    auto result = process.run(command,ProcessRunOptions(60000,1048576,16384,overflow=1),payload)
+    if not result.success or result.stdoutTruncated or result.stderrTruncated then
+        throw RuntimeError "插件失败、超时或输出过长  "+result.stderrText()
+    end
+    int status = report(p,name,result.stdoutText())
+    if snapshot["ok"] == false then return 1 end
+    return status
+end

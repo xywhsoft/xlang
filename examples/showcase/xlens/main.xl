@@ -1,5 +1,7 @@
 import "./projects.xl" as projects
 import "./actions.xl" as actions
+import "./language.xl" as language
+import "./plugins.xl" as plugins
 
 func usage()
     println("XLens  /  工尺     Windows x64")
@@ -8,6 +10,10 @@ func usage()
     println("  xlens add PROJECT.xlp UNIT            登记或新建 UNIT.xl，备份清单")
     println("  xlens check PROJECT.xlp [FILE DRAFT]  编译检查，可选择一份未保存的源码")
     println("  xlens index PROJECT.xlp [FILE DRAFT]  输出编译器索引摘要 JSON")
+    println("  xlens outline PROJECT.xlp [FILE]      语言服务文档大纲")
+    println("  xlens where PROJECT.xlp LINE COL [FILE]  查找定义，行列从 1 起算")
+    println("  xlens hover PROJECT.xlp LINE COL [FILE]  查看当前位置的类型信息")
+    println("  xlens plugin PROJECT.xlp PLUGIN.json  运行一次指定的可信插件")
     println("  xlens build PROJECT.xlp OUTPUT.exe    构建到新的文件")
     println("  xlens run PROJECT.xlp [ARGS...]       从工程目录执行，保留参数边界")
 end
@@ -64,6 +70,19 @@ func dispatch(array<string> args) as int
         if report["ok"] == true then return 0 end
         return 1
     end
+    if command == "outline" and count <= 3 then
+        string source = p.entry
+        if count == 3 then source = projects.child(p.root,args[2]) end
+        return language.query(p,sdk,"documentSymbol",source)
+    end
+    if (command == "where" or command == "hover") and (count == 4 or count == 5) then
+        string source = p.entry
+        if count == 5 then source = projects.child(p.root,args[4]) end
+        string method = "definition"
+        if command == "hover" then method = "hover" end
+        return language.query(p,sdk,method,source,int(args[2]),int(args[3]))
+    end
+    if command == "plugin" and count == 3 then return plugins.invoke(p,sdk,args[2]) end
     if command == "run" then
         array<string> tail = []
         for i in range(2,count)

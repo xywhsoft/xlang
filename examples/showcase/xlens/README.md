@@ -50,6 +50,34 @@ $copy = Join-Path $demo draft.txt
 
 SDK 0.8.0 将直接传给 xlcAddSourceFile 的 .xlp 解析成表达式，因此先从清单取得真正入口。入口草稿可直接生成索引。对于导入文件的草稿，带来源报告的检查会因同一文件同时出现磁盘与内存快照而失败。此时先以磁盘清单确认导入关系，再用 xlcCheck 和工程命令分别检查草稿。摘要标记 loadedScope 为 disk-baseline，draft 指出替换目标，definitions 留空，防止沿用过期位置。未从入口加载的目标会被拒绝。
 
+## 语言服务器
+
+每次查询使用同一 SDK 的 xlangs.exe 和 xl.exe。工尺以标准输入输出发送 LSP 消息，初始化后打开文件、请求 xlang/check，再针对同一版本的检查结果查询符号、定义或悬停信息。结束时发送 shutdown 和 exit。单次会话的等待上限为 60 秒。[语言服务客户端](language.xl)会将终端中从 1 起算的 Unicode 字符列转换成从 0 起算的 UTF-16 单元。制表符计一个字符，补充平面字符也计一个字符。
+
+~~~powershell
+& $lens outline $p
+& $lens outline $p greeting.xl
+& $lens where $p 6 22
+& $lens hover $p 6 22
+~~~
+
+新工程第 6 行第 22 列是 hello 调用。where 会输出 greeting.xl 第 1 行第 13 列及声明，hover 会显示函数签名和推导类型。末尾可追加工程内相对文件名，默认分析入口。文件必须是本机盘符路径。语言服务以所选源码为根，使用磁盘内容。项目有特殊编译选项时以 check 的工程结果为准。
+
+## 检查 IDE 文件覆盖情况
+
+~~~powershell
+& $lens plugin $p "$src\plugins\coverage\plugin.json"
+~~~
+
+示例中的 weather.xl 已在 IDE 登记，入口尚未导入它，因此会产生一条提示。若把模块导入入口并从 IDE 登记中移除，则会得到未登记警告。已登记的文件缺失时产生错误。它只对本次加载的工程内源文件做比较，不推断其他构建配置下的可达性。
+
+**只执行可信的本机插件。** 一次命令只运行显式指定的插件，不会自动发现或执行项目提供的代码。独立进程使用当前账户权限，能够读写文件。检查、编译和运行工程本身也应选用可信源码和依赖。
+
+- 新建一个插件目录，参照[清单](plugins/coverage/plugin.json)和[示例源码](plugins/coverage/audit.xl)。清单包含 protocol、name、entry，协议版本为 1，入口为同目录或子目录的 .xl 文件。
+- [宿主](plugins.xl)从插件目录执行 xl run，向标准输入写一行 index 同格式的 UTF-8 JSON。files 是 IDE 登记项，loaded 是入口实际加载的文件，definitions 是编译器索引位置。输入不包含整份源码。
+- 标准输出写一个 JSON 对象，protocol 为 1，issues 为数组。每项包含 file、line、column、severity、message。路径相对工程目录，行列从 1 起算，级别为 info、warning 或 error。错误或未通过工程检查时返回 1，无效响应返回 2。
+- 一次最多 500 条诊断。输入上限 4 MiB，标准输出上限 1 MiB，错误输出上限 16 KiB，等待上限 60 秒。每次调用的信任不延续到下一次启动。
+
 ## 验收
 
 ~~~powershell
@@ -58,4 +86,4 @@ SDK 0.8.0 将直接传给 xlcAddSourceFile 的 .xlp 解析成表达式，因此�
 
 [黑盒测试](verify.xl)创建临时中文路径，运行独立 EXE，核对新建、拒绝覆盖、保留已有源码与清单字段、备份、模块登记、两类编译诊断及退出码。它会先检查一份临时错误草稿，再将测试工程写成相同错误，修复后重查，最后带参数执行并构建，直接运行构建产物。
 
-在 Windows x64 上已实测 TCC 默认构建和 Clang -O0 构建。两者均输出 project OK、API OK、run and build OK、xlens OK，退出码 0。两次独立构建和运行使用不同临时目录。
+在 Windows x64 上已实测 TCC 默认构建和 Clang -O0 构建。两者均输出 project OK、API OK、run and build OK、LSP OK、plugin OK、xlens OK，退出码 0。两次独立构建和运行使用不同临时目录。实际启动 SDK 的 xlangs.exe，在目录名中包含中文、空格和井号、源码调用点前包含汉字及表情的情况下核对了跨文件跳转、悬停类型、大纲和越界列号。还测试了登记差异、普通检查不会启动插件、显式启动与损坏输出拒绝。

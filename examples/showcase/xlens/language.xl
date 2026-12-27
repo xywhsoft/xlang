@@ -1,0 +1,168 @@
+import "./projects.xl" as projects
+
+// 模块与 xlangs.exe 通过标准输入输出交换 LSP 消息。长度按 UTF-8 字节数计算。
+func send(IoWriter writer, var packet)
+    bytes body = encoding.encodeUtf8(json.stringify(packet))
+    writer.writeAll("Content-Length: "+string(body.length)+"\r\n\r\n")
+    writer.writeAll(body)
+    writer.flush()
+end
+
+func receive(IoReader reader) as var
+    string header = ""
+    for i in range(4096)
+        header += encoding.decodeUtf8(reader.readExact(1))
+        if string.endsWith(header,"\r\n\r\n") then break end
+    end
+    if not string.endsWith(header,"\r\n\r\n") then throw RuntimeError "LSP 消息头过长" end
+    int size = 0
+    for line in string.split(header,"\r\n")
+        if string.startsWith(string.lower(line),"content-length:") then
+            string field = string.trim(string.slice(line,15))
+            if size != 0 or string.len(field) < 1 or string.len(field) > 8 then throw ValueError "LSP 消息长度无效" end
+            for i in range(string.len(field))
+                int digit = string.indexOf("0123456789",string.slice(field,i,1))
+                if digit < 0 then throw ValueError "LSP 消息长度格式错误" end
+                size = size*10 + digit
+            end
+        end
+    end
+    if size <= 0 or size > 8388608 then throw ValueError "LSP 消息长度超出限制" end
+    string text = encoding.decodeUtf8(reader.readExact(size))
+    if not json.valid(text) then throw ValueError "LSP 消息内容无效" end
+    return json.parse(text)
+end
+
+func rpc(IoWriter writer, IoReader reader, int id, string method, var params) as var
+    send(writer,{"jsonrpc":"2.0","id":id,"method":method,"params":params})
+    for i in range(128)
+        var packet = receive(reader)
+        if not (packet is dict) or packet["jsonrpc"] != "2.0" then throw ValueError "无效的 JSON-RPC 消息" end
+        if "method" in packet then
+            if "id" in packet then
+                send(writer,{"jsonrpc":"2.0","id":packet["id"],"error":{"code":-32601,"message":"Unsupported request"}})
+            end
+            continue
+        end
+        if packet["id"] != id then throw RuntimeError "LSP 响应编号不匹配" end
+        if "error" in packet then throw RuntimeError "LSP  "+json.stringify(packet["error"]) end
+        return packet["result"]
+    end
+    throw RuntimeError "LSP 通知过多"
+end
+
+func uri(string filename) as string
+    string drive = string.replace(path.abs(filename),"\\","/")
+    if string.slice(drive,1,2) != ":/" then throw ValueError "语言服务目前只接受本机盘符路径" end
+    string escaped = codec.percentEncode(string.slice(drive,3))
+    return "file:///"+string.slice(drive,0,3)+string.replace(escaped,"%2F","/")
+end
+
+func localFile(string address) as string
+    if not string.startsWith(address,"file:///") then throw ValueError "定义未指向本地文件" end
+    string decoded = encoding.decodeUtf8(codec.percentDecode(string.slice(address,8)))
+    if string.slice(decoded,1,2) != ":/" then throw ValueError "定义未指向本机盘符" end
+    return path.abs(decoded)
+end
+
+// 用户行列从 1 起计数。服务器位置和长度使用从 0 起算的 UTF-16 单元数。
+func rowAt(string text, int line) as string
+    auto lines = string.split(string.replace(string.replace(text,"\r\n","\n"),"\r","\n"),"\n")
+    if line < 1 or line > lines.length then throw ValueError "行号超出文件" end
+    return lines[line-1]
+end
+
+func position(string text, int line, int column) as var
+    string row = rowAt(text,line)
+    if column < 1 or column > string.len(row)+1 then throw ValueError "列号超出本行" end
+    bytes prefix = encoding.encodeUtf16LE(string.slice(row,0,column-1))
+    return {"line":line-1,"character":int(prefix.length/2)}
+end
+
+func showLocation(string fileName, string text, var start, string label)
+    int line = int(start["line"])+1
+    string row = rowAt(text,line)
+    int remaining = int(start["character"])
+    int offset = 0
+    while remaining > 0 and offset < string.len(row)
+        if int(string.charAt(row,offset)) > 65535 then remaining -= 1 end
+        remaining -= 1
+        offset += 1
+    end
+    if remaining != 0 then throw ValueError "语言服务器位置超出文件" end
+    println(fileName+":"+string(line)+":"+string(offset+1)+"  "+label)
+end
+
+func outline(string fileName, string text, var symbols, string indent)
+    for symbol in symbols
+        showLocation(fileName,text,symbol["selectionRange"]["start"],indent+string(symbol["name"]))
+        if "children" in symbol then outline(fileName,text,symbol["children"],indent+"  ") end
+    end
+end
+
+func session(IoWriter writer, IoReader reader, string fileName, string method, int line, int column) as int
+    string text = projects.readUtf8(fileName)
+    string address = uri(fileName)
+    var caps = {"textDocument":{"documentSymbol":{"hierarchicalDocumentSymbolSupport":true}}}
+    var config = {"checkOnSave":false,"automaticDiagnostics":false}
+    var init = rpc(writer,reader,1,"initialize",{"capabilities":caps,"initializationOptions":config})
+    if init["capabilities"]["positionEncoding"] != "utf-16" then throw RuntimeError "需要 UTF-16 LSP 位置" end
+    send(writer,{"jsonrpc":"2.0","method":"initialized","params":{}})
+    var open = {"uri":address,"version":1,"languageId":"xlang","text":text}
+    send(writer,{"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":open}})
+    var doc = {"uri":address}
+    var analysis = rpc(writer,reader,2,"xlang/check",{"textDocument":doc,"version":1})
+    if analysis["count"] != 0 then throw RuntimeError "请先用 check 定位并修复源码诊断" end
+    var args = {"textDocument":doc,"version":1,"checkId":2}
+    if method != "documentSymbol" then args["position"] = position(text,line,column) end
+    var value = rpc(writer,reader,3,"textDocument/"+method,args)
+    rpc(writer,reader,4,"shutdown",null)
+    send(writer,{"jsonrpc":"2.0","method":"exit"})
+    if value == null then
+        println("当前位置没有可用结果")
+        return 1
+    end
+    if method == "documentSymbol" then
+        outline(fileName,text,value,"")
+    elseif method == "hover" then
+        println(string(value["contents"]["value"]))
+    else
+        string dest = localFile(string(value["uri"]))
+        string source = projects.readUtf8(dest)
+        var start = value["range"]["start"]
+        showLocation(dest,source,start,string.trim(rowAt(source,int(start["line"])+1)))
+    end
+    return 0
+end
+
+// 每次查询都重新打开文件和编译快照。计时线程在阻塞读超时后回收进程树。
+export func query(projects.Project p, string sdk, string method, string fileName, int line=1, int column=1) as int
+    string server = path.join(sdk,"xlangs.exe")
+    if not file.exists(server) then throw FileError "未找到 xlangs.exe" end
+    auto cmd = process.cmd(server,["--compiler",path.join(sdk,"xl.exe")])
+    cmd.workDir(p.root)
+    cmd.hideWindow(true)
+    cmd.processGroup(true)
+    cmd.stdio(process.stderr,process.stdioNull)
+    auto child = process.start(cmd)
+    auto guard = thread(func() as int
+        if child.wait(60000) == null then
+            if child.running then child.killTree() end
+            return 1
+        end
+        return 0
+    end)
+    try
+        auto writer = child.stdinWriter()
+        auto reader = child.stdoutReader()
+        try
+            return session(writer,reader,fileName,method,line,column)
+        finally
+            writer.close()
+            reader.close()
+        end
+    finally
+        if not guard.waitTimeout(2000) and child.running then child.killTree() end
+        guard.wait()
+    end
+end

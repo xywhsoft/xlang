@@ -1,0 +1,48 @@
+// 一个独立的 xlang 插件。不自行扫描目录，使用编译器加载清单与 IDE 登记表。
+func key(string name) as string
+    return string.lower(string.replace(path.clean(name),"\\","/"))
+end
+
+func issue(string fileName, string severity, string message) as var
+    return {"file":fileName,"line":1,"column":1,"severity":severity,"message":message}
+end
+
+func main(...) as int
+    auto line = console.readLine(4194304)
+    if line == null or not json.valid(line) then throw ValueError "需要工尺提供的 JSON 快照" end
+    var request = json.parse(line)
+    if request["protocol"] != 1 then throw ValueError "不支持的输入版本" end
+    var issues = []
+    var registered = {}
+    var loaded = {}
+    bool complete = request["apiOk"] == true and request["ok"] == true
+    for source in request["loaded"]
+        string name = string(source["path"])
+        if not path.isLocal(name) or string.lower(path.ext(name)) != ".xl" then continue end
+        loaded[key(name)] = name
+    end
+    for item in request["files"]
+        string name = string(item["path"])
+        if not path.isLocal(name) then continue end
+        string id = key(name)
+        if id in registered then
+            issues.append(issue(name,"warning","IDE 中重复登记"))
+        end
+        registered[id] = true
+        if item["exists"] == false then
+            issues.append(issue(name,"error","登记的文件不存在"))
+        elseif complete and string.lower(path.ext(name)) == ".xl" and not (id in loaded) then
+            issues.append(issue(name,"info","已登记，本次未从入口加载"))
+        end
+    end
+    for id in loaded
+        if not (id in registered) then
+            issues.append(issue(string(loaded[id]),"warning","入口已加载，尚未登记到 IDE"))
+        end
+    end
+    if not complete then
+        issues.append(issue(string(request["entry"]),"warning","编译检查未通过，无法判定哪些文件未被加载"))
+    end
+    println(json.stringify({"protocol":1,"issues":issues}))
+    return 0
+end
