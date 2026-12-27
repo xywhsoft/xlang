@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/48_net_bytes.xl
+// 预期逐行输出 3、0、true。
+// 网络数据可以包含零字节。索引从 0 开始，复制时先指定字节数，再指定起点。
+auto data = NetBytes(b"a\0b")
+println(data.length)
+println(data.byteAt(1))
+println(data.toBytes(2, 1) == b"\0b")

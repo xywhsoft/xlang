@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/09-network/53_peek_into_buffer.xl
+// 预期输出如下，每项各占一行。
+//   3
+//   pot
+//   6
+//   3
+//   tea
+//   3
+// 先预览后半段，再清空输出并从头读三个字节。两次操作复用同一个输出缓冲区。
+auto input = NetBuffer()
+input.append("teapot")
+auto output = Buffer()
+println(input.peekInto(output, 3, 3))
+println(output.text())
+println(input.length)
+
+output.clear()
+println(input.readInto(output, 3))
+println(output.text())
+println(input.length)

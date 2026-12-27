@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/68_little_endian_frame.xl
+// 预期逐行输出 2、AB。
+// 跳过开头的类型字节 ff，接着用小端序读 02 00。返回结果时去掉前三个字节。
+auto frames = NetLengthFramer(lengthOffset=1, lengthSize=2, strip=3, littleEndian=true)
+frames.append(b"\xff\x02\x00AB")
+auto frame = frames.next()
+println(frame.declared)
+println(frame.text())

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/09-network/64_reset_line.xl
+// 预期逐行输出 3、0、pot。
+// reset 只重置匹配进度，已收到的三个字节仍在。确认要丢弃旧输入时使用 clear。
+auto lines = NetLineFramer()
+lines.append("tea")
+lines.reset()
+println(lines.buffered)
+
+lines.clear()
+println(lines.buffered)
+lines.append("pot\n")
+println(lines.next().text())

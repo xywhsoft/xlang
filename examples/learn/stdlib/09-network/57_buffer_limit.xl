@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/09-network/57_buffer_limit.xl
+// 预期逐行输出 4、full、tea。
+// 已有三个字节，再写三个会超过容量。追加失败后，原先的三个字节仍然完整。
+auto input = NetBuffer(4)
+println(input.maxBytes)
+input.append("tea")
+try
+    input.append("pot")
+catch RangeError
+    println("full")
+end
+println(encoding.decodeUtf8(input.read()))

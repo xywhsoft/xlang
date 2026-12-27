@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/66_partial_length.xl
+// 预期逐行输出 true、2、true、0。
+// 第一次只收到长度的前两个字节。第二次补齐长度，再给出中间含零字节的正文。
+auto frames = NetLengthFramer()
+frames.append(b"\x00\x00")
+println(frames.next().more)
+println(frames.buffered)
+
+frames.append(b"\x00\x03a\x00b")
+println(frames.next().bytes() == b"a\x00b")
+println(frames.buffered)

@@ -3440,6 +3440,121 @@
       "stdout": "invalid size\ntrue\n"
     },
     {
+      "path": "stdlib/09-network/48_net_bytes.xl",
+      "title": "读取不可变数据中的零字节",
+      "stdout": "3\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/49_net_bytes_slice.xl",
+      "title": "从一段网络数据中只复制需要的部分",
+      "stdout": "3\nitem=tea\n"
+    },
+    {
+      "path": "stdlib/09-network/50_grow_network_buffer.xl",
+      "title": "向缓冲区的两端添加数据",
+      "stdout": "6\nteapot\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/51_peek_or_read.xl",
+      "title": "比较预览和取走同一段字节",
+      "stdout": "tea\n6\ntea\n3\npot\n"
+    },
+    {
+      "path": "stdlib/09-network/52_read_to_separator.xl",
+      "title": "寻找换行符并只取出第一行",
+      "stdout": "3\ntea\n1\npot\n"
+    },
+    {
+      "path": "stdlib/09-network/53_peek_into_buffer.xl",
+      "title": "把预览和读取的内容写入已有缓冲区",
+      "stdout": "3\npot\n6\n3\ntea\n3\n"
+    },
+    {
+      "path": "stdlib/09-network/54_buffer_ownership.xl",
+      "title": "把剩余数据从一个缓冲区移到另一个",
+      "stdout": "0\nteapot\n"
+    },
+    {
+      "path": "stdlib/09-network/55_buffer_reference.xl",
+      "title": "保留不可变数据中的一段",
+      "stdout": "tea\n7\n"
+    },
+    {
+      "path": "stdlib/09-network/56_buffer_compact.xl",
+      "title": "把分散的片段合在一起",
+      "stdout": "1\n6\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/57_buffer_limit.xl",
+      "title": "在追加数据前后观察缓冲区上限",
+      "stdout": "4\nfull\ntea\n"
+    },
+    {
+      "path": "stdlib/09-network/58_read_two_lines.xl",
+      "title": "从一次输入中读取两条消息",
+      "stdout": "tea\npot\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/59_wait_for_line.xl",
+      "title": "等到分隔符完整才取走一行",
+      "stdout": "true\n4\ntea\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/60_peek_frame.xl",
+      "title": "查看一帧的正文和分隔符长度",
+      "stdout": "true\ntrue\n3\n5\n5\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/61_keep_delimiter.xl",
+      "title": "保留分隔符并复制整行",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/62_line_from_buffer.xl",
+      "title": "将已经收到的数据交给分行器",
+      "stdout": "0\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/09-network/63_line_too_long.xl",
+      "title": "处理超长行并清理失败状态",
+      "stdout": "16\ntrue\nfalse\ntea\n"
+    },
+    {
+      "path": "stdlib/09-network/64_reset_line.xl",
+      "title": "丢弃一段不需要的残行再开始",
+      "stdout": "3\n0\npot\n"
+    },
+    {
+      "path": "stdlib/09-network/65_length_frame.xl",
+      "title": "读出四字节长度前缀后的消息",
+      "stdout": "3\n4\n3\n7\ntea\n"
+    },
+    {
+      "path": "stdlib/09-network/66_partial_length.xl",
+      "title": "分两次提供长度前缀",
+      "stdout": "true\n2\ntrue\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/67_empty_frame.xl",
+      "title": "区分空消息和等待更多输入",
+      "stdout": "true\n0\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/68_little_endian_frame.xl",
+      "title": "读取带类型字节的小端长度字段",
+      "stdout": "2\nAB\n"
+    },
+    {
+      "path": "stdlib/09-network/69_length_input_parts.xl",
+      "title": "分别交付长度字段和不可变正文",
+      "stdout": "0\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/09-network/70_length_limit.xl",
+      "title": "在等待正文前发现整帧过长",
+      "stdout": "32\ntrue\nfalse\n4\n0\n"
+    },
+    {
       "path": "stdlib/10-http/02_read_fixed_body.xl",
       "title": "按 Content-Length 读取 HTTP 消息正文",
       "stdout": "tea\n"

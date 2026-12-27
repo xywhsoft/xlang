@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/09-network/60_peek_frame.xl
+// 预期输出如下，每项各占一行。
+//   true
+//   true
+//   3
+//   5
+//   5
+//   0
+// 一帧由三个正文字节和两个分隔字节组成。传 false 只观察，默认才会取走。
+auto lines = NetLineFramer("\r\n")
+lines.append("tea\r\n")
+auto frame = lines.next(false)
+println(frame.ready)
+println(frame.status == NetFrameStatus.ready)
+println(frame.payloadSize)
+println(frame.frameSize)
+println(lines.buffered)
+lines.next()
+println(lines.buffered)

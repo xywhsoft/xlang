@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/67_empty_frame.xl
+// 预期逐行输出 true、0、true。
+// 四个零字节明确声明了长度为 0 的完整消息。取完它，下一次读取才需要等待。
+auto frames = NetLengthFramer()
+frames.append(b"\x00\x00\x00\x00")
+auto empty = frames.next()
+println(empty.ready)
+println(empty.payloadSize)
+println(frames.next().more)

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/09-network/51_peek_or_read.xl
+// 预期逐行输出 tea、6、tea、3、pot。
+// peek 指定起点和长度，查看后不移动读位置。read 从开头取走指定长度。
+auto input = NetBuffer()
+input.append("teapot")
+println(encoding.decodeUtf8(input.peek(0, 3)))
+println(input.length)
+println(encoding.decodeUtf8(input.read(3)))
+println(input.length)
+println(encoding.decodeUtf8(input.read()))

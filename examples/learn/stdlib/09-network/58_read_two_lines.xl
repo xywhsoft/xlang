@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/58_read_two_lines.xl
+// 预期逐行输出 tea、pot、true。
+// 约定每条消息以换行结束。即使两条消息一起到达，也可以一次只取一条。
+auto lines = NetLineFramer()
+lines.append("tea\npot\n")
+println(lines.next().text())
+println(lines.next().text())
+println(lines.next().more)

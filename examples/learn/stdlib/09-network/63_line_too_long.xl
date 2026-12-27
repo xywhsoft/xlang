@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/09-network/63_line_too_long.xl
+// 预期逐行输出 16、true、false、tea。
+// 单行上限只允许三个字节，整个缓冲区最多容纳十六个字节。两项限制各自生效。
+auto lines = NetLineFramer("\n", maxPayload=3, maxBufferedBytes=16)
+println(lines.maxBufferedBytes)
+lines.append("coffee\n")
+try
+    lines.next()
+catch RangeError
+    println(lines.failed)
+    lines.clear()
+end
+println(lines.failed)
+lines.append("tea\n")
+println(lines.next().text())

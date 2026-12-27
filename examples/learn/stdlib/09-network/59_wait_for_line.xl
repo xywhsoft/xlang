@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/59_wait_for_line.xl
+// 预期逐行输出 true、4、tea、0。
+// 把回车换行拆到两次输入。只收到回车时，分隔符还不完整。
+auto lines = NetLineFramer("\r\n")
+lines.append("tea\r")
+println(lines.next().more)
+println(lines.buffered)
+
+lines.append("\n")
+println(lines.next().text())
+println(lines.buffered)

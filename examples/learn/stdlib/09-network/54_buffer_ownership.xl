@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/54_buffer_ownership.xl
+// 预期逐行输出 0、teapot。
+// appendMove 把来源中的数据转移到目标末尾。留意执行后哪一边变空。
+auto first = NetBuffer()
+first.append("tea")
+auto rest = NetBuffer()
+rest.append("pot")
+
+first.appendMove(rest)
+println(rest.length)
+println(encoding.decodeUtf8(first.read()))

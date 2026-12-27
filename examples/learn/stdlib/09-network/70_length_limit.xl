@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/09-network/70_length_limit.xl
+// 预期逐行输出 32、true、false、4、0。
+// 整帧上限是八个字节，前缀本身占四个。声明五字节正文就能判断总长度会超限。
+auto frames = NetLengthFramer(maxFrame=8, maxBufferedBytes=32)
+println(frames.maxBufferedBytes)
+frames.append(b"\x00\x00\x00\x05")
+try
+    frames.next()
+catch RangeError
+    println(frames.failed)
+end
+
+// reset 保留了引发错误的长度字段。清空它，再接收下一条独立输入。
+frames.reset()
+println(frames.failed)
+println(frames.buffered)
+frames.clear()
+println(frames.buffered)

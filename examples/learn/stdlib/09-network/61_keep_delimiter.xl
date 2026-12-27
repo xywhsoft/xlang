@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/61_keep_delimiter.xl
+// 预期逐行输出 true、true。
+// 需要原样转写一整行时，可以让返回的内容包含末尾换行。
+auto lines = NetLineFramer("\n", includeDelimiter=true)
+lines.append("tea\n")
+auto frame = lines.next()
+println(frame.bytes() == b"tea\n")
+
+auto output = Buffer()
+frame.copyInto(output)
+println(output.toBytes() == b"tea\n")

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/50_grow_network_buffer.xl
+// 预期逐行输出 6、teapot、0。
+// 先收到后半部分，再从开头补上前三个字节。read() 会取走全部可读数据。
+auto input = NetBuffer()
+input.append("pot")
+input.prepend("tea")
+println(input.length)
+println(encoding.decodeUtf8(input.read()))
+println(input.length)

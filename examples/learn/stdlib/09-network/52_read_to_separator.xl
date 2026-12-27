@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/09-network/52_read_to_separator.xl
+// 预期逐行输出 3、tea、1、pot。
+// 10 是换行符的字节值。先取正文，再用 consume 丢掉分隔符。
+auto input = NetBuffer()
+input.append("tea\npot")
+int split = input.find(10)
+println(split)
+if split >= 0 then
+    println(encoding.decodeUtf8(input.read(split)))
+    println(input.consume(1))
+end
+println(encoding.decodeUtf8(input.peek()))

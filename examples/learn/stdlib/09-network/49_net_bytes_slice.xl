@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/49_net_bytes_slice.xl
+// 预期逐行输出 3、item=tea。
+// 原始数据前四个字节是标签。跳过标签，取三个字节，追加到已有内容之后。
+auto incoming = NetBytes("tag:tea")
+auto output = Buffer("item=")
+int copied = incoming.appendTo(output, size=3, offset=4)
+println(copied)
+println(output.text())

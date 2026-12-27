@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/65_length_frame.xl
+// 预期逐行输出 3、4、3、7、tea。
+// 默认把前四个字节按大端序解释为正文长度。此处 00 00 00 03 表示接下来有三个字节。
+auto frames = NetLengthFramer()
+frames.append(b"\x00\x00\x00\x03tea")
+auto frame = frames.next()
+println(frame.declared)
+println(frame.payloadOffset)
+println(frame.payloadSize)
+println(frame.frameSize)
+println(frame.text())

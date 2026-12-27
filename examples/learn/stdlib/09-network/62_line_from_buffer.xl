@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/09-network/62_line_from_buffer.xl
+// 预期逐行输出 0、true、tea。
+// 把已有缓冲区交给分行器，再补一个不可变的换行字节。取到完整行时 nextInto 返回 true。
+auto input = NetBuffer()
+input.append("tea")
+auto lines = NetLineFramer()
+lines.appendMove(input)
+println(input.length)
+lines.appendRef(NetBytes("\n"))
+
+auto output = Buffer()
+println(lines.nextInto(output))
+println(output.text())

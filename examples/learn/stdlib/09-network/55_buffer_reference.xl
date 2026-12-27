@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/55_buffer_reference.xl
+// 预期逐行输出 tea、7。
+// appendRef 只引用从第 4 个字节偏移开始的片段。读完缓冲区，原数据仍可使用。
+auto data = NetBytes("tag:tea")
+auto input = NetBuffer()
+input.appendRef(data, size=3, offset=4)
+println(encoding.decodeUtf8(input.read()))
+println(data.length)

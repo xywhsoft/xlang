@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/09-network/69_length_input_parts.xl
+// 预期逐行输出 0、true、tea。
+// 前四字节来自可移动的网络缓冲区，正文来自不可变字节。输出统一写进 Buffer。
+auto prefix = NetBuffer()
+prefix.append(b"\x00\x00\x00\x03")
+auto frames = NetLengthFramer()
+frames.appendMove(prefix)
+println(prefix.length)
+frames.appendRef(NetBytes("tea"))
+
+auto output = Buffer()
+println(frames.nextInto(output))
+println(output.text())

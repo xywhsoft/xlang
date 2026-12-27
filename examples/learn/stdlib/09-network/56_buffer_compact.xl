@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/56_buffer_compact.xl
+// 预期逐行输出 1、6、0。
+// compact 将当前数据整理为一个连续片段，内容长度保持不变。clear 才会清空内容。
+auto input = NetBuffer()
+input.append("tea")
+input.append("pot")
+input.compact()
+println(input.spanCount)
+println(input.length)
+input.clear()
+println(input.length)
