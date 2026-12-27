@@ -2888,6 +2888,16 @@
       "stdout": "true\ntrue\n"
     },
     {
+      "path": "stdlib/06-math/79_price_text.xl",
+      "title": "从价签文本读取定点金额",
+      "stdout": "12.5000\ntrue\n"
+    },
+    {
+      "path": "stdlib/06-math/80_order_lines.xl",
+      "title": "按行读入商品单价并合计",
+      "stdout": "8.7500\n10.0000\n"
+    },
+    {
       "path": "stdlib/07-process/01_environment.xl",
       "title": "在当前进程读写环境变量",
       "stdout": "staging\n"

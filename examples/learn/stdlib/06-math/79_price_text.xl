@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/06-math/79_price_text.xl
+// 预期逐行输出 12.5000、true。
+// 价签有两位小数，默认显示四位。给文本末尾补两个零，观察是否仍与金额字面量相等。
+string label = "12.50"
+currency price = currency(label)
+println(currency.format(price))
+println(price == $12.50)

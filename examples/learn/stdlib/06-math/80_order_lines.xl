@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/06-math/80_order_lines.xl
+// 预期逐行输出 8.7500、10.0000。
+// 每个字符串是一件商品的单价。先算前两件的价格，再添加第三件，整个过程都使用定点金额。
+currency subtotal = $0.00
+for label in ["6.25", "2.50"]
+    subtotal += currency(label)
+end
+println(currency.format(subtotal))
+
+currency total = subtotal + currency("1.25")
+println(currency.format(total))
