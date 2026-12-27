@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 装车模板与月台图表
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-egl-replay-20261227.json)覆盖 318 个主套件程序，含 106 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- YAML 2.62.0 通过 191 个程序，含 63 个范例。[装车模板](../lib/bindings/yaml/examples/load_templates.xl)分批遍历展开别名后的文档，跳过模板定义，汇总得到 3 箱 29 件。原始与展开两种模式各做 896 组对照，检查事件、路径、跳过子树和中途停止。批次上限约束事件数，展开时仍需先加载当前文档。
+- Sciter 2.43.0 通过 127 个程序，含 43 个范例。[月台图表](../lib/bindings/sciter/examples/dock_chart.xl)向宿主请求绘制占用率，宿主未处理时仍有文字和 CSS 进度条。标准引擎检查过程地址与未处理状态，原生替身检查 64 位参数和调用期间的对象生命周期。未验证实际 EGL 表面绘制。两种引擎的事件循环测试保留 100 毫秒业务定时器和事件次数断言，将防挂起计时延至 30 秒，避免慢机上提前退出。
+
+[第 129 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-129.json)两轮静态检查覆盖 445 个范例，其中 267 个离线范例通过 JIT 和独立 AOT。逐包主套件合计 1,304 项，含 437 个范例。另 13 个包与第 128 轮逐文件一致，沿用其验收记录。工单查询和发货卡跨库复测单列。新版 Linux 验收另计。
+
 ### 第 128 轮 Windows x64 范例压缩包
 
 [本地压缩包复核](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-128.json)对应 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-128.zip`。从解压目录重建的 ZIP 与原件逐字节相同，SHA-256 均为 `98b3374872976b0ed34012a1e7c4752f6b77a4aad445c28a1a63d02a734d8d8f`。核对了 2,039 个文件和 461 个相对链接。15 个包共 443 个范例，其中 266 个离线范例在解压后重新通过 JIT 和独立 AOT。全部范例通过两轮静态检查。
