@@ -1,0 +1,29 @@
+import ldap
+
+func main(...) as int
+    assert ldap.validDn("dn=ok\0bad") == 0
+    try
+        ldap.textAttribute("not a key","value")
+        assert false, "invalid attribute"
+    catch ValueError problem
+    end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[1]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    try
+        ldap.Client("127.0.0.1",636,tls,"cn=fixture","")
+        assert false, "missing password"
+    catch ValueError problem
+    end
+    try
+        ldap.Client("127.0.0.1",636,tls,"bad","x")
+        assert false, "bad DN"
+    catch ValueError problem
+    end
+    try
+        ldap.Client("127.0.0.1",0,tls,"cn=fixture","x")
+        assert false, "invalid port"
+    catch ValueError problem
+    end
+    return 0
+end

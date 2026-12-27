@@ -1,0 +1,135 @@
+// 一条已验证的 LDAPS 连接，按序完成请求。不重试失去应答的写入。
+export class Client
+    private NetEngine? engine
+    private NetResolver? resolver
+    private TlsStream? stream
+    private int sequence = 0
+    private int timeout
+
+    create(string host, int port, TlsClientContext tls, string bindDn, string password, int timeoutMs=30000)
+        requireDn(bindDn)
+        if password == "" or string.byteLen(password) > 65536 then throw ValueError "Invalid LDAP password" end
+        if host == "" or host.contains("\0") or port < 1 or port > 65535 then throw ValueError "Invalid LDAPS endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid LDAP timeout" end
+        self.timeout = timeoutMs
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            self.resolver = resolver
+            auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(16777216))
+            auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(timeoutMs)
+            auto limits = TlsStreamOptions().withAsyncLimits(uint64(8388608), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limits).withVerifyName(host).withTimeoutMillis(timeoutMs)
+            self.stream = TlsStream.dial(engine, resolver, host, port, tls, config, -1, timeoutMs)
+            auto bind = Buffer(number(3))
+            put(bind, octets(bindDn))
+            put(bind, field(128, string.bytes(password)))
+            self.exchange(96, bind.toBytes(), 97, 0)
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    // Unbind 无应答，发送完成后结束 TLS 会话。
+    func unbind()
+        auto stream = self.stream
+        if stream == null then return end
+        try
+            bytes request = packet(self.sequence % 2147483647 + 1, 66, b"")
+            if stream.send(request, -1, self.timeout) != request.length then throw IOError "Incomplete LDAP unbind" end
+        finally
+            self.close()
+        end
+    end
+
+    func close()
+        auto stream = self.stream
+        self.stream = null
+        if stream != null then stream.close() end
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func exchange(int op, bytes payload, int expected, int limit, bool missing=false) as array<Entry>
+        auto stream = self.stream
+        if stream == null then throw RuntimeError "LDAP client is closed" end
+        self.sequence = self.sequence % 2147483647 + 1
+        int id = self.sequence
+        bytes request = packet(id, op, payload)
+        array<Entry> rows = []
+        bool done = false
+        int received = 0
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        try
+            if stream.send(request, -1, leftMillis(deadline)) != request.length then throw IOError "Incomplete LDAP send" end
+            while true
+                auto frame = receive(stream, id, deadline)
+                if expected == 101 and frame.tag() == 100
+                    if rows.length >= limit then throw IOError "Exceeded LDAP entry limit" end
+                    bytes entry = frame.read(100)
+                    verifyEnd(frame)
+                    received += entry.length
+                    if received > 16777216 then throw IOError "LDAP search exceeds 16 MiB" end
+                    rows.push(decodeEntry(entry))
+                    continue
+                end
+                int code = resultCode(frame, expected)
+                done = true
+                if missing and code == 32 and rows.length == 0 then return rows end
+                if code != 0 then throw IOError "LDAP " + string(code) + " " + resultName(code) end
+                return rows
+            end
+        finally
+            if not done then self.close() end
+        end
+    end
+
+    func read(string dn, array<string> attributes) as Entry?
+        bytes filter = field(135, string.bytes("objectClass"))
+        auto found = self.exchange(99, searchBody(dn, 0, filter, attributes, 1), 101, 1, true)
+        if found.length == 0 then return null end
+        return found[0]
+    end
+
+    // 直接编码相等匹配的属性值，星号与括号没有过滤器语法含义。
+    func searchEqual(string base, string name, bytes value, array<string> attributes, int limit=100, bool subtree=false) as array<Entry>
+        if not validDescription(name) then throw ValueError "Invalid LDAP attribute description" end
+        auto pair = Buffer(octets(name))
+        put(pair, field(4, value))
+        int scope = 1
+        if subtree then scope = 2 end
+        bytes filter = field(163, pair.toBytes())
+        return self.exchange(99, searchBody(base, scope, filter, attributes, limit), 101, limit)
+    end
+
+    func add(string dn, array<Attribute> attributes)
+        self.exchange(104, attributesBody(dn, attributes, false), 105, 0)
+    end
+
+    func replace(string dn, array<Attribute> attributes)
+        self.exchange(102, attributesBody(dn, attributes, true), 103, 0)
+    end
+
+    func remove(string dn)
+        requireDn(dn)
+        self.exchange(74, string.bytes(dn), 107, 0)
+    end
+end

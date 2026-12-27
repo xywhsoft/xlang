@@ -1,0 +1,41 @@
+import ldap
+
+func main(...) as int
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[2]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    int port = int(arg[1])
+    for name in ["length","oversize","id","short","type","partial","referral","lost","ok"]
+        auto client = ldap.Client("127.0.0.1", port, tls, "cn=fixture", "local")
+        string dn = "cn=" + name + ",dc=test"
+        try
+            if name == "ok"
+                try
+                    client.read(dn, [])
+                    assert false, "empty attribute selection"
+                catch ValueError problem
+                end
+                assert client.read(dn, ["cn"]) == null
+                client.unbind()
+                continue
+            end
+            try
+                if name == "lost"
+                    client.replace(dn,[ldap.textAttribute("cn","a")])
+                else
+                    client.read(dn,["cn"])
+                end
+                assert false, "invalid LDAP reply"
+            catch IOError problem
+            end
+            try
+                client.read(dn,["cn"])
+                assert false, "connection must be closed after protocol failure"
+            catch RuntimeError problem
+            end
+        finally
+            client.close()
+        end
+    end
+    return 0
+end

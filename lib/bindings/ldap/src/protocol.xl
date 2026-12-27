@@ -1,0 +1,138 @@
+func requireDn(string dn)
+    if validDn(dn) == 0 or string.byteLen(dn) > 8192 then throw ValueError "Expected LDAP distinguished name" end
+end
+
+func validDescription(string name) as bool
+    if name == "" or string.byteLen(name) > 255 then return false end
+    for c in string.bytes(name)
+        if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+        if c != 45 and c != 46 and c != 59 then return false end
+    end
+    return true
+end
+
+export class Attribute
+    string name
+    array<bytes> values
+
+    create(string name, array<bytes> values)
+        if not validDescription(name) then throw ValueError "Invalid LDAP attribute name" end
+        self.name = name
+        self.values = values
+    end
+end
+
+export func textAttribute(string name, string value) as Attribute
+    return Attribute(name, [string.bytes(value)])
+end
+
+export class Entry
+    string dn
+    array<Attribute> attributes
+
+    create(string dn, array<Attribute> attributes)
+        self.dn = dn
+        self.attributes = attributes
+    end
+
+    func values(string name) as array<bytes>
+        for item in self.attributes
+            if string.lower(item.name) == string.lower(name) then return item.values end
+        end
+        return []
+    end
+
+    func firstText(string name) as string?
+        auto found = self.values(name)
+        if found.length == 0 then return null end
+        return encoding.decode(found[0], bom=0)
+    end
+end
+
+func decodeEntry(bytes content) as Entry
+    auto body = Reader(content)
+    string dn = encoding.decode(body.read(4), bom=0)
+    if validDn(dn) == 0 then throw IOError "Invalid LDAP entry name" end
+    auto fields = Reader(body.read(48))
+    body.complete()
+    array<Attribute> attrs = []
+    int total = 0
+    while fields.more()
+        if attrs.length >= 1024 then throw IOError "Too many LDAP attributes" end
+        auto attr = Reader(fields.read(48))
+        string name = encoding.decode(attr.read(4), bom=0)
+        if not validDescription(name) then throw IOError "Invalid LDAP attribute description" end
+        auto items = Reader(attr.read(49))
+        attr.complete()
+        array<bytes> values = []
+        while items.more()
+            total += 1
+            if total > 16384 then throw IOError "Too many LDAP values" end
+            values.push(items.read(4))
+        end
+        attrs.push(Attribute(name, values))
+    end
+    return Entry(dn, attrs)
+end
+
+func attributesBody(string dn, array<Attribute> attrs, bool replace) as bytes
+    requireDn(dn)
+    if attrs.length == 0 or attrs.length > 1024 then throw ValueError "Expected LDAP attributes" end
+    auto fields = Buffer()
+    for attr in attrs
+        if not validDescription(attr.name) then throw ValueError "Invalid LDAP attribute description" end
+        if not replace and attr.values.length == 0 then throw ValueError "Cannot add an empty LDAP attribute" end
+        auto values = Buffer()
+        for value in attr.values
+            put(values, field(4, value))
+        end
+        auto pair = Buffer(octets(attr.name))
+        put(pair, field(49, values.toBytes()))
+        bytes encoded = field(48, pair.toBytes())
+        if replace
+            auto op = Buffer(number(2, 10))
+            put(op, encoded)
+            encoded = field(48, op.toBytes())
+        end
+        put(fields, encoded)
+    end
+    auto out = Buffer(octets(dn))
+    put(out, field(48, fields.toBytes()))
+    return out.toBytes()
+end
+
+func searchBody(string base, int scope, bytes filter, array<string> attributes, int limit) as bytes
+    requireDn(base)
+    if limit < 1 or limit > 1000 then throw ValueError "Expected LDAP result limit in 1..1000" end
+    if attributes.length == 0 or attributes.length > 256 then throw ValueError "Specify the LDAP attributes to read" end
+    auto attrs = Buffer()
+    for name in attributes
+        if not validDescription(name) then throw ValueError "Invalid LDAP attribute name" end
+        put(attrs, octets(name))
+    end
+    auto out = Buffer(octets(base))
+    put(out, number(scope, 10))
+    put(out, number(0, 10))
+    put(out, number(limit))
+    put(out, number(0))
+    put(out, field(1, b"\0"))
+    put(out, filter)
+    put(out, field(48, attrs.toBytes()))
+    return out.toBytes()
+end
+
+func verifyEnd(Reader frame)
+    if frame.more() then frame.read(160) end
+    frame.complete()
+end
+
+func resultCode(Reader frame, int expected) as int
+    auto body = Reader(frame.read(expected))
+    verifyEnd(frame)
+    int code = body.integer(10)
+    body.read(4)
+    body.read(4)
+    if body.more() and body.tag() == 163 then body.read(163) end
+    body.complete()
+    return code
+end

@@ -1,0 +1,18 @@
+import ldap
+
+// 只读取指定条目的显示名称。
+func main(...) as int
+    if arg.length != 6 then throw ValueError "Pass LDAPS port, password file, CA in DER, bind DN and entry DN" end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto directory = ldap.Client("127.0.0.1", int(arg[1]), tls, string(arg[4]), file.readText(string(arg[2])))
+    try
+        auto entry = directory.read(string(arg[5]), ["cn"])
+        if entry == null then throw RuntimeError "Missing entry" end
+        println(entry.firstText("cn") ?? "")
+    finally
+        directory.close()
+    end
+    return 0
+end

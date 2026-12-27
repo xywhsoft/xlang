@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 50 个 Windows x64 候选，其中 23 个为纯源码包，27 个携带上游原生库。另 9 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `ldap` 的目录条目读写与 LDAPS 服务互通验证。
+2026-12-28 已有 51 个 Windows x64 候选，其中 24 个为纯源码包，27 个携带上游原生库。另 8 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `rtmp` 的实际会话、媒体分块和本机推拉流验证。
 
 ### 原生机器学习包设计
 
@@ -185,6 +185,10 @@
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
+
+[ldap 2.0.0](../lib/bindings/ldap/README.md) 支持 LDAPS 绑定、按 DN 读取、属性等值查询、添加、替换属性、删除和 Unbind。运行 `python -B tools/check_ldap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。UnboundID LDAP SDK 7.0.7 在回环地址启动隔离的内存目录服务。
+
+[7 个入口](../dev/release-materials/provenance/core-net-ldap-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。由服务端直接核对两组已保存的中文、二进制和多值属性及删除结果，客户端核对跨帧长文本。另测条数超限、重复条目、TLS 分段、过大消息、错误消息编号、截断和丢失写入应答。两次归档一致。其他平台、OpenLDAP、Active Directory、SASL、StartTLS 及分页控件待验证或开发。
 
 [ftp 2.0.0](../lib/bindings/ftp/README.md) 用纯 xlang 连接被动模式 FTP 服务。保留六个辅助接口，增加登录、目录操作、列表、重命名、删除和二进制收发。优先使用 EPSV，IPv4 回退 PASV 时仍连接控制通道对端。运行 `python -B tools/check_ftp_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可在本机复查。
 

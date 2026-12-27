@@ -1,0 +1,69 @@
+import ldap
+
+func main(...) as int
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto directory = ldap.Client("127.0.0.1", int(arg[1]), tls, string(arg[4]), file.readText(string(arg[2])))
+    string base = "ou=people,dc=xl,dc=test"
+    string id = string(arg[5])
+    string dn = "uid=" + id + "," + base
+    string old = "uid=old-" + id + "," + base
+    try
+        array<ldap.Attribute> attrs = [
+            ldap.textAttribute("objectClass","inetOrgPerson"),
+            ldap.textAttribute("cn","张 " + id),
+            ldap.textAttribute("sn","张"),
+            ldap.textAttribute("uid",id),
+            ldap.textAttribute("description",string.repeat("语言",3000)),
+            ldap.Attribute("jpegPhoto",[b"\x00\x01\xff\x00"])
+        ]
+        assert directory.read(dn, ["cn"]) == null
+        directory.add(dn,attrs)
+        try
+            directory.add(dn,attrs)
+            assert false, "duplicate entry"
+        catch IOError problem
+            assert problem.message == "LDAP 68 entryAlreadyExists"
+        end
+        auto entry = directory.read(dn,["cn","description","jpegPhoto"])
+        if entry == null then throw RuntimeError "Missing LDAP entry" end
+        assert (entry.firstText("CN") ?? "") == "张 " + id
+        assert (entry.firstText("description") ?? "") == string.repeat("语言",3000)
+        assert entry.firstText("sn") == null
+        assert Buffer(entry.values("jpegPhoto")[0]).hex() == "0001ff00"
+        directory.replace(dn, [
+            ldap.Attribute("mail",[string.bytes(id + "@xl.test"),string.bytes(id + "+home@xl.test")]),
+            ldap.textAttribute("description","已保存")
+        ])
+        auto found = directory.searchEqual(base,"uid",string.bytes(id),["cn","mail","description"])
+        assert found.length == 1 and found[0].values("mail").length == 2
+        assert (found[0].firstText("description") ?? "") == "已保存"
+        auto empty = directory.searchEqual(base,"cn",b"*(test)",["uid"])
+        assert empty.length == 0
+        directory.add(old,[
+            ldap.textAttribute("objectClass","inetOrgPerson"),
+            ldap.textAttribute("cn","old"), ldap.textAttribute("sn","old"),
+            ldap.textAttribute("uid","old-"+id)
+        ])
+        auto matches = directory.searchEqual("dc=xl,dc=test","objectClass",b"inetOrgPerson",["cn"],subtree=true)
+        assert matches.length >= 3
+        try
+            directory.searchEqual(base,"objectClass",b"inetOrgPerson",["cn"],1)
+            assert false, "partial search result"
+        catch IOError problem
+            assert problem.message == "LDAP 4 sizeLimitExceeded"
+        end
+        directory.remove(old)
+        assert directory.read(old,["cn"]) == null
+        directory.unbind()
+        try
+            directory.read(dn, ["uid"])
+            assert false, "closed LDAP client"
+        catch RuntimeError problem
+        end
+    finally
+        directory.close()
+    end
+    return 0
+end

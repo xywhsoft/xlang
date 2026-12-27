@@ -1,0 +1,111 @@
+// 保留 1.x 的结果码、操作编号、属性说明和 DN 粗检。
+export func resultName(int code) as string
+    if code == 0 then return "success" end
+    if code == 1 then return "operationsError" end
+    if code == 2 then return "protocolError" end
+    if code == 3 then return "timeLimitExceeded" end
+    if code == 4 then return "sizeLimitExceeded" end
+    if code == 5 then return "compareFalse" end
+    if code == 6 then return "compareTrue" end
+    if code == 7 then return "authMethodNotSupported" end
+    if code == 8 then return "strongerAuthRequired" end
+    if code == 10 then return "referral" end
+    if code == 11 then return "adminLimitExceeded" end
+    if code == 12 then return "unavailableCriticalExtension" end
+    if code == 13 then return "confidentialityRequired" end
+    if code == 14 then return "saslBindInProgress" end
+    if code == 16 then return "noSuchAttribute" end
+    if code == 17 then return "undefinedAttributeType" end
+    if code == 18 then return "inappropriateMatching" end
+    if code == 19 then return "constraintViolation" end
+    if code == 20 then return "attributeOrValueExists" end
+    if code == 21 then return "invalidAttributeSyntax" end
+    if code == 32 then return "noSuchObject" end
+    if code == 33 then return "aliasProblem" end
+    if code == 34 then return "invalidDNSyntax" end
+    if code == 36 then return "aliasDereferencingProblem" end
+    if code == 48 then return "inappropriateAuthentication" end
+    if code == 49 then return "invalidCredentials" end
+    if code == 50 then return "insufficientAccessRights" end
+    if code == 51 then return "busy" end
+    if code == 52 then return "unavailable" end
+    if code == 53 then return "unwillingToPerform" end
+    if code == 54 then return "loopDetect" end
+    if code == 64 then return "namingViolation" end
+    if code == 65 then return "objectClassViolation" end
+    if code == 66 then return "notAllowedOnNonLeaf" end
+    if code == 67 then return "notAllowedOnRDN" end
+    if code == 68 then return "entryAlreadyExists" end
+    if code == 69 then return "objectClassModsProhibited" end
+    if code == 80 then return "other" end
+    return "unknown"
+end
+
+export func operationName(int op) as string
+    if op == 0 then return "bindRequest" end
+    if op == 1 then return "bindResponse" end
+    if op == 2 then return "unbindRequest" end
+    if op == 3 then return "searchRequest" end
+    if op == 4 then return "searchResEntry" end
+    if op == 5 then return "searchResDone" end
+    if op == 6 then return "modifyRequest" end
+    if op == 7 then return "modifyResponse" end
+    if op == 8 then return "addRequest" end
+    if op == 9 then return "addResponse" end
+    if op == 10 then return "delRequest" end
+    if op == 11 then return "delResponse" end
+    if op == 12 then return "modDNRequest" end
+    if op == 13 then return "modDNResponse" end
+    if op == 14 then return "compareRequest" end
+    if op == 15 then return "compareResponse" end
+    if op == 16 then return "abandonRequest" end
+    if op == 19 then return "searchResRef" end
+    if op == 23 then return "extendedReq" end
+    if op == 24 then return "extendedResp" end
+    if op == 25 then return "intermediateResponse" end
+    return "unknown"
+end
+
+export func scopeName(int scope) as string
+    if scope == 0 then return "baseObject" end
+    if scope == 1 then return "singleLevel" end
+    if scope == 2 then return "wholeSubtree" end
+    return "unknown"
+end
+
+export func derefName(int deref) as string
+    if deref == 0 then return "neverDerefAliases" end
+    if deref == 1 then return "derefInSearching" end
+    if deref == 2 then return "derefFindingBaseObj" end
+    if deref == 3 then return "derefAlways" end
+    return "unknown"
+end
+
+export func modifyOp(int op) as string
+    if op == 0 then return "add" end
+    if op == 1 then return "delete" end
+    if op == 2 then return "replace" end
+    if op == 3 then return "increment" end
+    return "unknown"
+end
+
+export func attrDesc(string attr) as string
+    if attr == "cn" then return "Common Name" end
+    if attr == "sn" then return "Surname" end
+    if attr == "givenName" then return "Given Name" end
+    if attr == "mail" then return "Email Address" end
+    if attr == "uid" then return "User ID" end
+    if attr == "objectClass" then return "Object Class" end
+    if attr == "dn" then return "Distinguished Name" end
+    if attr == "dc" then return "Domain Component" end
+    if attr == "ou" then return "Organizational Unit" end
+    if attr == "o" then return "Organization" end
+    if attr == "telephoneNumber" then return "Telephone Number" end
+    if attr == "userPassword" then return "User Password" end
+    return "Unknown Attribute"
+end
+
+export func validDn(string dn) as int
+    if string.byteLen(dn) < 3 or not dn.contains("=") or dn.contains("\0") then return 0 end
+    return 1
+end

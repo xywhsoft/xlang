@@ -1,0 +1,96 @@
+{
+  "name": "ldap",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/name.xl": "87fadfe571ee55cbc49a3527ad8cbfc7d691e7c756700f8804569e07f6d002c5",
+    "README.md": "94c649d5f2ac5ee1fb762b9d7e26e2502ec06efc0d688e015dc8bb4d8fb17174",
+    "src/ber.xl": "4b48550dcc6e56559526aaa42c09f3272afb27e668c413b3b60722a4c992247a",
+    "src/client.xl": "f469c3b3e50288af070cfe35321910a18e5bb47a0c3e8173d92761fd7ea37644",
+    "src/legacy.xl": "eb6e397665fe606d9dc204ea66ac00238628604550782b018b3146d29bd8cd48",
+    "src/protocol.xl": "48f5ff500151bfbf314cab5e16f38ac1468f41ca9aba59eb39d2a858ddb6e860",
+    "test/errors.xl": "feab67df6720d2c4d6858601ed62907c4ddd4af14e5d3d8720e1f4d87ed61d04",
+    "test/responses.xl": "33cf5962b39360c483c06bbc5fb63b726bb809d48dc35f86c7856ad1d20b0fa8",
+    "test/service.xl": "71d5b3f394e12d47d05708485e681352b6f7bb420c5445de1ceb911fb4c3216f",
+    "xlang.package.json": "f708021a7c4dd74abec0d43f78dd4fd92f66251c04db805d3a9f51ee58b1e469"
+  },
+  "tests": [
+    {
+      "source": "extlib_ldap.xl",
+      "sha256": "0371e409f488db341a55393e16e65327c073ab6afea6f1a5800045bd4ff8b46f"
+    },
+    {
+      "source": "name.xl",
+      "sha256": "87fadfe571ee55cbc49a3527ad8cbfc7d691e7c756700f8804569e07f6d002c5"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "feab67df6720d2c4d6858601ed62907c4ddd4af14e5d3d8720e1f4d87ed61d04"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "33cf5962b39360c483c06bbc5fb63b726bb809d48dc35f86c7856ad1d20b0fa8"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "71d5b3f394e12d47d05708485e681352b6f7bb420c5445de1ceb911fb4c3216f"
+    },
+    {
+      "source": "01_check_simple_distinguished_names.xl",
+      "sha256": "1ba3e88e9e792f42c7cebbbbc2266339ab0d2f2a51bf4445930995b98560dc2f"
+    },
+    {
+      "source": "02_compare_search_scopes.xl",
+      "sha256": "1d55e85f7551be7291f461ac58f567778ee51cdf28aeed9279e748d131aad3a3"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/ldap-win_x64-_wqfnfgl/ldap-win_x64.zip",
+  "archiveSha256": "8fccf04707fddf863145e8726f47d2a380a24ed8cfe84a9764af90471be44b83",
+  "reference": {
+    "version": "7.0.7",
+    "provider": "UnboundID LDAP SDK",
+    "sha256": {
+      "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.11%2B10/OpenJDK21U-jre_x64_windows_hotspot_21.0.11_10.zip": "be26677aaa20b39a62edcaab4c8857a8b76673b0f45abc0b6143b142b62717e4",
+      "https://repo.maven.apache.org/maven2/com/unboundid/unboundid-ldapsdk/7.0.7/unboundid-ldapsdk-7.0.7.jar": "b74d715785e2264549637b1a4edd20160e9ff8e4a96fc2811d58bfe98bb94997",
+      "https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.40.0/ecj-3.40.0.jar": "05cc22a24e7982970f63a405fc6c820bc80b806f27f3c5a6236fc475f8f7152b"
+    },
+    "checkedEntries": 2,
+    "scriptedRequestsPerMode": [
+      "length",
+      "oversize",
+      "id",
+      "short",
+      "type",
+      "partial",
+      "referral",
+      "lost",
+      "ok"
+    ],
+    "unbinds": 2
+  },
+  "builders": {
+    "check_ldap_extlib.py": "0c920ebb2be1da354c3fc9e06689ccbabfb9f0cbd4feebdfcb639ea9e91d8a10",
+    "fixtures/ldap/DirectoryFixture.java": "53b8726c99e16a0533e9becd20d17e462c062215064918c8095648563dd71309",
+    "check_ml_extlibs.py": "0bc143608baf4f93818865c1f2cb75ed62e6ac0cd9e519142711dcc0d2773fda",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "UnboundID LDAPS fixture, temporary CA and isolated directory",
+    "simple bind, explicit DN and equality searches, add, replace, delete, unbind",
+    "BER long and split frames, multi-valued, binary and UTF-8 data, directory readback",
+    "size limit, duplicate entry, malformed replies, message ID mismatch, lost write response",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/ldap-win_x64-repeat-m5m0oa2b/ldap-win_x64.zip",
+    "archiveSha256": "8fccf04707fddf863145e8726f47d2a380a24ed8cfe84a9764af90471be44b83"
+  }
+}

@@ -1,0 +1,145 @@
+// LDAP 使用 BER 确定长度。单一消息不超过 4 MiB。
+func put(Buffer output, bytes data)
+    if data.length > 4194304 - output.length then throw ValueError "LDAP request exceeds 4 MiB" end
+    if data.length > 0 and not output.append(data) then throw IOError "Cannot encode LDAP request" end
+end
+
+func field(int tag, bytes value) as bytes
+    auto out = Buffer()
+    out.appendByte(tag)
+    int size = value.length
+    if size < 128
+        out.appendByte(size)
+    else
+        if size < 256
+            out.appendByte(129)
+        elseif size < 65536
+            out.appendByte(130)
+            out.appendByte(size >> 8)
+        else
+            out.appendByte(131)
+            out.appendByte(size >> 16)
+            out.appendByte((size >> 8) & 255)
+        end
+        out.appendByte(size & 255)
+    end
+    put(out, value)
+    return out.toBytes()
+end
+
+func octets(string text) as bytes
+    return field(4, string.bytes(text))
+end
+
+func number(int value, int tag=2) as bytes
+    if value < 0 or value > 2147483647 then throw ValueError "LDAP integer out of range" end
+    auto out = Buffer()
+    if value >= 8388608 then out.appendByte(value >> 24) end
+    if value >= 32768 then out.appendByte((value >> 16) & 255) end
+    if value >= 128 then out.appendByte((value >> 8) & 255) end
+    out.appendByte(value & 255)
+    return field(tag, out.toBytes())
+end
+
+func packet(int id, int operation, bytes body) as bytes
+    auto out = Buffer(number(id))
+    put(out, field(operation, body))
+    return field(48, out.toBytes())
+end
+
+func decodeLength(bytes encoded) as int
+    if encoded.length < 1 or encoded.length > 4 then throw IOError "Invalid LDAP length" end
+    int n = 0
+    for v in encoded
+        n = (n << 8) | int(v)
+    end
+    if n > 4194304 then throw IOError "LDAP response exceeds 4 MiB" end
+    return n
+end
+
+class Reader
+    private bytes data
+    private NetBytes source
+    private int pos = 0
+
+    create(bytes data)
+        self.data = data
+        self.source = NetBytes(data)
+    end
+
+    func more() as bool
+        return self.pos < self.data.length
+    end
+
+    func tag() as int
+        if not self.more() then throw IOError "Missing LDAP tag" end
+        return int(self.data[self.pos])
+    end
+
+    func complete()
+        if self.more() then throw IOError "Unexpected LDAP fields" end
+    end
+
+    func read(int expected) as bytes
+        if self.tag() != expected then throw IOError "Unexpected LDAP tag" end
+        self.pos += 1
+        if not self.more() then throw IOError "Missing LDAP length" end
+        int size = int(self.data[self.pos])
+        self.pos += 1
+        if size >= 128
+            int count = size - 128
+            if count < 1 or count > 4 or count > self.data.length - self.pos then throw IOError "Invalid LDAP length" end
+            size = decodeLength(self.source.toBytes(count,self.pos))
+            self.pos += count
+        end
+        if size > self.data.length - self.pos then throw IOError "Truncated LDAP data" end
+        if size == 0 then return b"" end
+        int start = self.pos
+        self.pos += size
+        return self.source.toBytes(size, start)
+    end
+
+    func integer(int tag=2) as int
+        bytes value = self.read(tag)
+        if value.length == 0 or value.length > 4 or int(value[0]) >= 128 then throw IOError "Invalid LDAP integer" end
+        if value.length > 1 and value[0] == 0 and value[1] < 128 then throw IOError "Noncanonical LDAP integer" end
+        int n = 0
+        for b in value
+            n = (n << 8) | int(b)
+        end
+        return n
+    end
+end
+
+// 逐段读取帧头与负载，同一超时预算覆盖所有分段和搜索结果。
+func leftMillis(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "LDAP operation timed out" end
+    return int(deadline - now)
+end
+
+func exact(TlsStream stream, int count, uint64 deadline) as bytes
+    auto result = Buffer()
+    while result.length < count
+        int chunk = count - result.length
+        if chunk > 65536 then chunk = 65536 end
+        bytes data = stream.recv(chunk, leftMillis(deadline))
+        if data.length == 0 then throw IOError "Missing LDAP response" end
+        if not result.append(data) then throw IOError "Cannot read LDAP response" end
+    end
+    return result.toBytes()
+end
+
+func receive(TlsStream stream, int id, uint64 deadline) as Reader
+    bytes header = exact(stream, 2, deadline)
+    if header[0] != 48 then throw IOError "Expected LDAP sequence" end
+    int size = int(header[1])
+    if size >= 128
+        int count = size - 128
+        if count < 1 or count > 4 then throw IOError "Invalid LDAP response size" end
+        size = decodeLength(exact(stream, count, deadline))
+    end
+    auto frame = Reader(exact(stream, size, deadline))
+    if frame.integer() != id then throw IOError "Unexpected LDAP message ID" end
+    return frame
+end
