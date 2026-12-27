@@ -1,0 +1,83 @@
+import kubernetes
+
+func main(...) as int
+    assert kubernetes.parseCpuMilli("0.25") == 250
+    assert kubernetes.parseCpuMilli("1.001") == 1001
+    assert kubernetes.parseCpuMilli("9223372036854775807m") == 9223372036854775807
+    for qty in ["","m","-1","1.01m","5Gi","0.0001","2..1","9223372036854775808m","9223372036854776"]
+        try
+            kubernetes.parseCpuMilli(qty)
+            assert false, "invalid CPU"
+        catch ValueError problem
+        end
+    end
+    try
+        kubernetes.Client("api.example",6443)
+        assert false, "insecure remote"
+    catch ValueError problem
+    end
+    try
+        kubernetes.Client("127.0.0.1",6443,bearer="fixture")
+        assert false, "plain token"
+    catch ValueError problem
+    end
+    try
+        kubernetes.Client("127.0.0.1",6443,"Bad.Namespace")
+        assert false, "namespace"
+    catch ValueError problem
+    end
+    auto client = kubernetes.Client("127.0.0.1",6443)
+    try
+        client.get("Something","abc")
+        assert false, "unsupported resource kind"
+    catch ValueError problem
+    end
+    try
+        client.get("Service","")
+        assert false, "empty name"
+    catch ValueError problem
+    end
+    try
+        client.get("Service","a/other")
+        assert false, "path"
+    catch ValueError problem
+    end
+    try
+        client.listPage("Pod",limit=0)
+        assert false, "page size"
+    catch ValueError problem
+    end
+    try
+        client.createResource({"kind":"ConfigMap","apiVersion":"apps/v1","metadata":{"name":"cfg"}})
+        assert false, "version"
+    catch ValueError problem
+    end
+    try
+        client.createResource({"kind":"ConfigMap","apiVersion":"v1","metadata":{"name":"cfg","namespace":"other"}})
+        assert false, "wrong namespace"
+    catch ValueError problem
+    end
+    try
+        client.replaceResource({"kind":"ConfigMap","apiVersion":"v1","metadata":{"name":"cfg"}})
+        assert false, "no revision"
+    catch ValueError problem
+    end
+    try
+        client.mergePatch("ConfigMap","cfg",{"metadata":{"name":"other"}})
+        assert false, "mismatched patch"
+    catch ValueError problem
+    end
+    try
+        client.deleteResource("Service","svc","")
+        assert false, "missing uid"
+    catch ValueError problem
+    end
+    client.close()
+    client.close()
+    try
+        client.listPage("ConfigMap")
+        assert false, "closed client"
+    catch RuntimeError problem
+    end
+    return 0
+end

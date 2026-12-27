@@ -1,0 +1,99 @@
+// 保留 1.x 的类型编号和分组速查。
+export func resourceType(int id) as string
+    if id == 0 then return "Pod" end
+    if id == 1 then return "Deployment" end
+    if id == 2 then return "Service" end
+    if id == 3 then return "ConfigMap" end
+    if id == 4 then return "Secret" end
+    if id == 5 then return "Namespace" end
+    if id == 6 then return "Node" end
+    if id == 7 then return "StatefulSet" end
+    if id == 8 then return "DaemonSet" end
+    if id == 9 then return "Job" end
+    if id == 10 then return "CronJob" end
+    if id == 11 then return "Ingress" end
+    if id == 12 then return "PersistentVolumeClaim" end
+    if id == 13 then return "ServiceAccount" end
+    if id == 14 then return "Role" end
+    if id == 15 then return "RoleBinding" end
+    return "Unknown"
+end
+
+export func podPhase(int id) as string
+    if id == 0 then return "Pending" end
+    if id == 1 then return "Running" end
+    if id == 2 then return "Succeeded" end
+    if id == 3 then return "Failed" end
+    if id == 4 then return "Unknown" end
+    return "Unknown"
+end
+
+export func serviceType(int id) as string
+    if id == 0 then return "ClusterIP" end
+    if id == 1 then return "NodePort" end
+    if id == 2 then return "LoadBalancer" end
+    if id == 3 then return "ExternalName" end
+    return "Unknown"
+end
+
+export func restartPolicy(int id) as string
+    if id == 0 then return "Always" end
+    if id == 1 then return "OnFailure" end
+    if id == 2 then return "Never" end
+    return "Unknown"
+end
+
+export func apiGroup(int id) as string
+    if id == 0 then return "core/v1" end
+    if id == 1 then return "apps/v1" end
+    if id == 2 then return "batch/v1" end
+    if id == 3 then return "networking.k8s.io/v1" end
+    if id == 4 then return "rbac.authorization.k8s.io/v1" end
+    if id == 5 then return "storage.k8s.io/v1" end
+    if id == 6 then return "autoscaling/v2" end
+    return "Unknown"
+end
+
+export func conditionType(int id) as string
+    if id == 0 then return "Ready" end
+    if id == 1 then return "PodScheduled" end
+    if id == 2 then return "Initialized" end
+    if id == 3 then return "ContainersReady" end
+    if id == 4 then return "Available" end
+    if id == 5 then return "Progressing" end
+    if id == 6 then return "ReplicaFailure" end
+    return "Unknown"
+end
+
+// 支持整核、至多三位小数的核数和整数毫核，按十进制精确换算。
+export func parseCpuMilli(string qty) as int
+    if qty == "" then throw ValueError "Expected Kubernetes CPU quantity" end
+    bool milli = qty.endsWith("m")
+    if milli then qty = string.slice(qty, 0, string.byteLen(qty) - 1) end
+    bool decimal = false
+    int digits = 0
+    int scale = 0
+    int result = 0
+    for byte in string.bytes(qty)
+        if byte == 46 and not milli and not decimal
+            decimal = true
+            continue
+        end
+        if byte < 48 or byte > 57 then throw ValueError "Invalid Kubernetes CPU quantity" end
+        int n = int(byte) - 48
+        if result > 922337203685477580 or (result == 922337203685477580 and n > 7)
+            throw ValueError "Kubernetes CPU quantity overflows"
+        end
+        result = result * 10 + n
+        digits += 1
+        if decimal then scale += 1 end
+    end
+    if digits == 0 or scale > 3 or (decimal and scale == 0) then throw ValueError "Invalid Kubernetes CPU precision" end
+    if milli then return result end
+    while scale < 3
+        if result > 922337203685477580 then throw ValueError "Kubernetes CPU quantity overflows" end
+        result *= 10
+        scale += 1
+    end
+    return result
+end

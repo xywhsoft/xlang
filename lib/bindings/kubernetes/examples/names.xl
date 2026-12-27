@@ -1,0 +1,26 @@
+import kubernetes
+
+// 只读取配置对象的名称，不打印数据。
+func main(...) as int
+    if arg.length != 6 then throw ValueError "Pass port, token file, CA in DER, namespace and label selector" end
+    int port = int(arg[1])
+    string token = string.trim(file.readText(string(arg[2])))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto client = kubernetes.Client("127.0.0.1", port, string(arg[4]), tls, token, 90000)
+    try
+        string tokenNext = ""
+        while true
+            auto page = client.listPage("ConfigMap", string(arg[5]), 100, tokenNext)
+            for item in page.items
+                println(string(item["metadata"]["name"]))
+            end
+            if page.nextToken == "" then break end
+            tokenNext = page.nextToken
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

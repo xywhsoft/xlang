@@ -1,0 +1,28 @@
+import kubernetes
+
+func main(...) as int
+    auto client = kubernetes.Client("127.0.0.1",int(arg[1]),"xl-test")
+    try
+        for name in ["badjson","partial","denied","redirect","status","mime","namespace","wrongname","revision","ambiguous"]
+            try
+                client.get("ConfigMap",name)
+                assert false, "invalid Kubernetes response"
+            catch IOError problem
+            end
+        end
+        try
+            client.listPage("Deployment","app in (a,b)",1,"+a=b/c")
+            assert false, "invalid continuation"
+        catch IOError problem
+        end
+        try
+            client.createResource({"kind":"ConfigMap","apiVersion":"v1","metadata":{"name":"lost"}})
+            assert false, "lost response"
+        catch IOError problem
+        end
+        assert client.get("ConfigMap","absent") == null
+    finally
+        client.close()
+    end
+    return 0
+end

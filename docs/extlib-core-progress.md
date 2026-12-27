@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 49 个 Windows x64 候选，其中 22 个为纯源码包，27 个携带上游原生库。另 10 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `kubernetes` 的资源读写、分页与版本冲突处理，使用隔离的 API 服务器验证。
+2026-12-28 已有 50 个 Windows x64 候选，其中 23 个为纯源码包，27 个携带上游原生库。另 9 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `ldap` 的目录条目读写与 LDAPS 服务互通验证。
 
 ### 原生机器学习包设计
 
@@ -231,6 +231,10 @@
 [8 个入口](../dev/release-materials/provenance/core-message-nsq-eof-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 nsqd 1.3.0 交换 1 MiB 二进制消息，核对六个主题的 16 条发布记录。两种运行方式各观察到一次主动重新入队、一次断线后超时重投，最终无积压、在途或延迟消息。独立 TCP 对端检查心跳、发布应答丢失和 9 类错误输入。收到帧的前 13 字节后，真实超时允许续读。对端关闭则抛出 IOError，拒绝复用旧会话，显式重连后可收取并确认完整消息。两份源码归档相同。后续验证 Linux、并发消费和服务发现，当前仅适用于可信环境中的明文连接。
 
 ### 云原生与运维候选
+
+[kubernetes 2.0.0](../lib/bindings/kubernetes/README.md) 提供命名空间对象的读取、创建、条件替换、合并补丁、按 UID 删除、标签与字段筛选、分页。运行 `python -B tools/check_kubernetes_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用隔离的 Linux envtest 1.36.2 API 服务器和 etcd，测试账户仅有 xl-test 命名空间内两类资源的权限。
+
+[7 个入口](../dev/release-materials/provenance/core-ops-kubernetes-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。验证分页快照、过期版本与错误 UID 返回 409、越权访问返回 403、删除后读取和异常应答。Python 独立核对 2 个 ConfigMap 的内容和 2 个 Deployment 的期望副本数及代次。两次归档一致。环境没有调度器和 kubelet，未验证实际副本运行。其他平台、watch 和更多资源的实测待推进。
 
 [docker 2.0.0](../lib/bindings/docker/README.md) 支持 Engine API v1.48，涵盖本地镜像列表、容器创建、启停、检查、等待、日志和移除。运行 `python -B tools/check_docker_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用 QEMU 内存 Linux、自建 BusyBox 镜像和临时 HTTPS 代理。代理与 Docker 28.5.2 之间使用双向 TLS。
 

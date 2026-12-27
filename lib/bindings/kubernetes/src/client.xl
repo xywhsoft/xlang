@@ -1,0 +1,183 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "Kubernetes request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string bearer
+    private string ns
+    private TlsClientContext? security
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string host, int port, string ns="default", TlsClientContext? tls=null, string bearer="", int timeoutMs=30000)
+        if not validName(ns, true) then throw ValueError "Invalid Kubernetes namespace" end
+        self.ns = ns
+        if tls == null and bearer != "" then throw ValueError "Kubernetes bearer token requires TLS" end
+        if string.byteLen(bearer) > 4096 then throw ValueError "Oversized Kubernetes bearer token" end
+        for c in string.bytes(bearer)
+            if c < 33 or c > 126 then throw ValueError "Invalid Kubernetes bearer token" end
+        end
+        self.bearer = bearer
+        if tls == null and host != "127.0.0.1" and host != "::1" then throw ValueError "Kubernetes requires TLS outside loopback" end
+        self.security = tls
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid Kubernetes endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid Kubernetes timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid Kubernetes host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.bearer = ""
+        self.security = null
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func request(string verb, string path, int expected=200, string body="", string missing="") as var
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "Kubernetes client is closed" end
+        if resolver == null then throw RuntimeError "Kubernetes client is closed" end
+        if string.byteLen(path) > 8192 then throw ValueError "Kubernetes URL exceeds 8 KiB" end
+        int size = string.byteLen(body)
+        if size > 1048576 then throw ValueError "Kubernetes request exceeds 1 MiB" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\n"
+        if self.bearer != "" then fields += "Authorization: Bearer " + self.bearer + "\r\n" end
+        fields += "Accept: application/json\r\n"
+        if verb == "PATCH"
+            fields += "Content-Type: application/merge-patch+json\r\n"
+        elseif size > 0
+            fields += "Content-Type: application/json\r\n"
+        end
+        fields += "Content-Length: " + string(size) + "\r\n"
+        auto wire = Buffer(Http1.requestHead(verb, path, HttpHeaders.parse(fields)))
+        if size > 0 and not wire.append(body) then throw IOError "Cannot encode Kubernetes request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        auto tls = self.security
+        if tls != null
+            auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete Kubernetes TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto head = session.readResponseHead(verb, remaining(deadline))
+                if head == null then throw IOError "Missing Kubernetes response" end
+                auto data = Buffer()
+                session.readBodyAllInto(data, remaining(deadline))
+                return parseResponse(head, data, expected, missing)
+            finally
+                secure.close()
+            end
+        end
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send Kubernetes request" end
+            auto session = Http1TcpTransport(stream, limits)
+            auto head = session.readResponseHead(verb, remaining(deadline))
+            if head == null then throw IOError "Missing Kubernetes response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            return parseResponse(head, data, expected, missing)
+        finally
+            stream.close()
+        end
+    end
+
+    func get(string kind, string name) as var
+        if name == "" then throw ValueError "Missing Kubernetes name" end
+        var result = self.request("GET", route(self.ns, kind, name), missing=name)
+        if result != null then verifyResource(result, self.ns, kind, name) end
+        return result
+    end
+
+    func listPage(string kind, string labels="", int limit=100, string nextToken="", string fields="") as Page
+        if limit < 1 or limit > 10000 then throw ValueError "Expected Kubernetes limit in 1..10000" end
+        string path = route(self.ns, kind) + "?limit=" + string(limit)
+        if labels != "" then path += "&labelSelector=" + codec.percentEncode(labels) end
+        if fields != "" then path += "&fieldSelector=" + codec.percentEncode(fields) end
+        if nextToken != "" then path += "&continue=" + codec.percentEncode(nextToken) end
+        return Page(self.request("GET", path), self.ns, kind)
+    end
+
+    func createResource(var manifest) as var
+        string kind = manifestKind(manifest, self.ns, false)
+        var result = self.request("POST", route(self.ns, kind), 201, json.stringify(manifest))
+        verifyResource(result, self.ns, kind, string(manifest["metadata"]["name"]))
+        return result
+    end
+
+    func replaceResource(var manifest) as var
+        string kind = manifestKind(manifest, self.ns, true)
+        string name = string(manifest["metadata"]["name"])
+        var result = self.request("PUT", route(self.ns, kind, name), 200, json.stringify(manifest))
+        verifyResource(result, self.ns, kind, name)
+        return result
+    end
+
+    func mergePatch(string kind, string name, var patch) as var
+        if name == "" or not (patch is dict) then throw ValueError "Invalid Kubernetes merge patch" end
+        var meta = patch["metadata"]
+        if meta != null
+            if not (meta is dict) then throw ValueError "Invalid patch metadata" end
+            if meta["namespace"] != null and meta["namespace"] != self.ns then throw ValueError "Kubernetes namespace mismatch" end
+            if meta["name"] != null and meta["name"] != name then throw ValueError "Kubernetes name mismatch" end
+        end
+        var result = self.request("PATCH", route(self.ns, kind, name), 200, json.stringify(patch))
+        verifyResource(result, self.ns, kind, name)
+        return result
+    end
+
+    // UID 前置条件可避免误删同名重建的对象。
+    func deleteResource(string kind, string name, string uid)
+        if name == "" or uid == "" then throw ValueError "Expected Kubernetes resource name and UID" end
+        var options = {"apiVersion":"v1","kind":"DeleteOptions","preconditions":{"uid":uid}}
+        var result = self.request("DELETE", route(self.ns, kind, name), 202, json.stringify(options))
+        if result["kind"] != "Status"
+            verifyResource(result, self.ns, kind, name)
+            if result["metadata"]["uid"] != uid then throw IOError "Unexpected Kubernetes UID" end
+        end
+    end
+end

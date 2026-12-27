@@ -1,0 +1,127 @@
+// 只构造已知命名空间资源路径，用户提供的名称不能扩展到子路径。
+func apiVersionFor(string kind) as string
+    if kind == "Pod" or kind == "Service" or kind == "ConfigMap" or kind == "PersistentVolumeClaim" then return "v1" end
+    if kind == "Deployment" or kind == "StatefulSet" or kind == "DaemonSet" or kind == "ReplicaSet" then return "apps/v1" end
+    if kind == "Job" or kind == "CronJob" then return "batch/v1" end
+    if kind == "Ingress" then return "networking.k8s.io/v1" end
+    throw ValueError "Unsupported Kubernetes resource kind"
+end
+
+func validName(string name, bool ns=false) as bool
+    if name == "" or string.byteLen(name) > 253 or (ns and string.byteLen(name) > 63) then return false end
+    bool last = false
+    int size = 0
+    for c in string.bytes(name)
+        if not ns and c == 46
+            if not last then return false end
+            last = false
+            size = 0
+            continue
+        end
+        last = (c >= 48 and c <= 57) or (c >= 97 and c <= 122)
+        if not last and (size == 0 or c != 45) then return false end
+        size += 1
+    end
+    return last
+end
+
+func route(string ns, string kind, string name="") as string
+    string version = apiVersionFor(kind)
+    string prefix = "/apis/" + version
+    if version == "v1" then prefix = "/api/v1" end
+    string plural = string.lower(kind) + "s"
+    if kind == "Ingress" then plural = "ingresses" end
+    string path = prefix + "/namespaces/" + ns + "/" + plural
+    if name != ""
+        if not validName(name) then throw ValueError "Invalid Kubernetes name" end
+        path += "/" + name
+    end
+    return path
+end
+
+func requiredText(var value) as bool
+    return value is string and string(value) != ""
+end
+
+func manifestKind(var manifest, string ns, bool replace) as string
+    if not (manifest is dict) or not requiredText(manifest["kind"]) then throw ValueError "Missing Kubernetes kind" end
+    string kind = string(manifest["kind"])
+    if manifest["apiVersion"] != apiVersionFor(kind) then throw ValueError "Unexpected Kubernetes API version" end
+    var meta = manifest["metadata"]
+    if not (meta is dict) or not requiredText(meta["name"]) or not validName(string(meta["name"]))
+        throw ValueError "Invalid Kubernetes metadata"
+    end
+    if meta["namespace"] != null and meta["namespace"] != ns then throw ValueError "Kubernetes namespace mismatch" end
+    if replace and not requiredText(meta["resourceVersion"]) then throw ValueError "Missing Kubernetes resourceVersion" end
+    return kind
+end
+
+func verifyResource(var obj, string ns, string kind, string name="", bool inList=false)
+    if not (obj is dict) or not (obj["metadata"] is dict) then throw IOError "Invalid Kubernetes object" end
+    if (not inList or obj["kind"] != null) and obj["kind"] != kind then throw IOError "Unexpected Kubernetes kind" end
+    if (not inList or obj["apiVersion"] != null) and obj["apiVersion"] != apiVersionFor(kind)
+        throw IOError "Unexpected Kubernetes API version"
+    end
+    var meta = obj["metadata"]
+    if meta["namespace"] != ns or not requiredText(meta["name"]) or not validName(string(meta["name"]))
+        throw IOError "Invalid Kubernetes object identity"
+    end
+    if name != "" and meta["name"] != name then throw IOError "Unexpected Kubernetes resource name" end
+    if not requiredText(meta["uid"]) or not requiredText(meta["resourceVersion"]) then throw IOError "Missing Kubernetes identity or revision" end
+end
+
+export class Page
+    var items
+    string nextToken
+    string resourceVersion
+
+    create(var obj, string ns, string kind)
+        if not (obj is dict) or obj["kind"] != kind + "List" or obj["apiVersion"] != apiVersionFor(kind)
+            throw IOError "Unexpected Kubernetes list"
+        end
+        var meta = obj["metadata"]
+        if not (meta is dict) or not requiredText(meta["resourceVersion"]) or not (obj["items"] is array)
+            throw IOError "Invalid Kubernetes list metadata"
+        end
+        self.resourceVersion = string(meta["resourceVersion"])
+        self.nextToken = ""
+        if meta["continue"] != null
+            if not (meta["continue"] is string) then throw IOError "Invalid Kubernetes continuation" end
+            self.nextToken = string(meta["continue"])
+        end
+        self.items = obj["items"]
+        for item in self.items
+            verifyResource(item, ns, kind, inList=true)
+        end
+    end
+end
+
+func parseResponse(Http1Head head, Buffer body, int expected, string missing) as var
+    int code = head.statusCode
+    bool absent = code == 404 and missing != ""
+    if code != expected and not absent and not (expected == 202 and code == 200)
+        throw IOError "Kubernetes HTTP " + string(code)
+    end
+    auto header = head.getText("Content-Type")
+    if header == null or string.lower(string.trim(string.split(header, ";")[0])) != "application/json"
+        throw IOError "Expected Kubernetes JSON"
+    end
+    var obj = null
+    try
+        string text = body.text()
+        if text.contains("\0") then throw IOError "Invalid Kubernetes JSON" end
+        obj = json.parse(text, {"duplicate":0, "bigInteger":0})
+    catch ValueError problem
+        throw IOError "Invalid Kubernetes JSON"
+    end
+    if not (obj is dict) then throw IOError "Invalid Kubernetes object" end
+    if absent
+        var details = obj["details"]
+        if obj["kind"] == "Status" and obj["reason"] == "NotFound" and obj["code"] == 404 and details is dict
+            if details["name"] == missing then return null end
+        end
+        throw IOError "Kubernetes HTTP 404"
+    end
+    if obj["kind"] == "Status" and obj["status"] != "Success" then throw IOError "Kubernetes status failure" end
+    return obj
+end

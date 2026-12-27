@@ -1,0 +1,73 @@
+import kubernetes
+
+func config(string name, string run, string msg) as var
+    var meta = {"name":name, "labels":{"run":run, "app":"meter"}}
+    return {"apiVersion":"v1", "kind":"ConfigMap", "metadata":meta, "data":{"message":msg}}
+end
+
+func main(...) as int
+    int port = int(arg[1])
+    string token = string.trim(file.readText(string(arg[2])))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto client = kubernetes.Client("127.0.0.1", port, string(arg[4]), tls, token, 90000)
+    string run = string(arg[5])
+    string first = "first-" + run
+    string second = "second-" + run
+    try
+        var original = client.createResource(config(first, run, "一行\n\"quoted\""))
+        assert string(original["metadata"]["namespace"]) == "xl-test"
+        assert string(client.get("ConfigMap",first)["data"]["message"]) == "一行\n\"quoted\""
+        var other = client.createResource(config(second, run, "two"))
+        string selector = "app in (meter,other),run=" + run
+        auto page = client.listPage("ConfigMap", selector, 1)
+        assert page.items.length == 1 and page.nextToken != ""
+        auto rest = client.listPage("ConfigMap", selector, 1, page.nextToken)
+        assert rest.items.length == 1 and rest.nextToken == ""
+        assert page.resourceVersion == rest.resourceVersion
+        assert string(page.items[0]["metadata"]["name"]) != string(rest.items[0]["metadata"]["name"])
+        auto one = client.listPage("ConfigMap", selector, fields="metadata.name=" + first)
+        assert one.items.length == 1 and string(one.items[0]["metadata"]["name"]) == first
+
+        var updated = client.get("ConfigMap", first)
+        updated["data"] = {"message":"保存", "keep":"yes"}
+        var saved = client.replaceResource(updated)
+        assert string(saved["metadata"]["resourceVersion"]) != string(original["metadata"]["resourceVersion"])
+        try
+            client.replaceResource(original)
+            assert false, "stale revision"
+        catch IOError problem
+            assert problem.message == "Kubernetes HTTP 409"
+        end
+        var changed = client.mergePatch("ConfigMap", first, {"data":{"message":"已更新","extra":"42"}})
+        assert string(changed["data"]["keep"]) == "yes"
+        try
+            client.deleteResource("ConfigMap", second, string(original["metadata"]["uid"]))
+            assert false, "wrong UID"
+        catch IOError problem
+            assert problem.message == "Kubernetes HTTP 409"
+        end
+        client.deleteResource("ConfigMap", second, string(other["metadata"]["uid"]))
+        assert client.get("ConfigMap", second) == null
+        try
+            client.listPage("Pod")
+            assert false, "namespace role must not include Pods"
+        catch IOError problem
+            assert problem.message == "Kubernetes HTTP 403"
+        end
+
+        string job = "meter-" + run
+        var labels = {"app":job}
+        var template = {"metadata":{"labels":labels}, "spec":{"containers":[{"name":"meter","image":"local.invalid/test:1"}]}}
+        var spec = {"replicas":0, "selector":{"matchLabels":labels}, "template":template}
+        var deployment = {"apiVersion":"apps/v1","kind":"Deployment","metadata":{"name":job},"spec":spec}
+        client.createResource(deployment)
+        var scaled = client.mergePatch("Deployment", job, {"spec":{"replicas":2}})
+        assert int(scaled["spec"]["replicas"]) == 2
+        assert int(client.get("Deployment", job)["metadata"]["generation"]) == 2
+    finally
+        client.close()
+    end
+    return 0
+end

@@ -1,0 +1,109 @@
+{
+  "name": "kubernetes",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/names.xl": "6c03ce02772242c66d5bd7d1236db6f942e76da35006eeb4748f497d696435f8",
+    "README.md": "65439568e4588450b543fede1496aff7d617048e1b089b95f72b19484d8f923e",
+    "src/client.xl": "7648cf7b9d08e8711fd9895ad6f44f275b7eea233c7c33771e9ef44237389a0f",
+    "src/legacy.xl": "2c1ce75a101fb1fd9d13f3a195dd23ea18db09117ca90ec20f8ee789dbb00065",
+    "src/protocol.xl": "d8bb028a94178c827806e197f53231f1fbbefb502381cd95cdec4270a70771fe",
+    "test/errors.xl": "9fd07a3969eb600ce9a6b22209b7bf53528e5c5097d21c1ee599f5a014f07458",
+    "test/responses.xl": "e43849b4117f6bf838d05293e48b6cd1bef7e3eb06805629b166a447bd40bb18",
+    "test/service.xl": "0a5991a3b7a5e43df784d719ec243e7e4128923d43f648e56eb807ba775b9303",
+    "xlang.package.json": "2f1f42c2b6fb8ac2827f263c50a8109539cbd37d7f88a6a67ce829ac59a444b8"
+  },
+  "tests": [
+    {
+      "source": "extlib_kubernetes.xl",
+      "sha256": "9e6083c4195fa094226f2c33c31890d3766585b0b25ddfd2780dbb0813f3b2cf"
+    },
+    {
+      "source": "names.xl",
+      "sha256": "6c03ce02772242c66d5bd7d1236db6f942e76da35006eeb4748f497d696435f8"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "9fd07a3969eb600ce9a6b22209b7bf53528e5c5097d21c1ee599f5a014f07458"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "e43849b4117f6bf838d05293e48b6cd1bef7e3eb06805629b166a447bd40bb18"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "0a5991a3b7a5e43df784d719ec243e7e4128923d43f648e56eb807ba775b9303"
+    },
+    {
+      "source": "01_sum_cpu_in_millicores.xl",
+      "sha256": "644895222738f081cf132b7f8cce0c70f27417af4542bccbf8d3b8402fc33291"
+    },
+    {
+      "source": "02_read_phase_and_readiness.xl",
+      "sha256": "59a8e419765171fa3764b5d241acde7c94cfbb96d07b5815a0313d5fdc75e2df"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/kubernetes-win_x64-_sa3k4jd/kubernetes-win_x64.zip",
+  "archiveSha256": "98f5d9bffc62289692f8881d5d1847d8d8d370d01bec0185cfc2e0f4638b1a98",
+  "reference": {
+    "version": "1.36.2",
+    "url": "https://github.com/kubernetes-sigs/controller-tools/releases/download/envtest-v1.36.2/envtest-v1.36.2-linux-amd64.tar.gz",
+    "sha512": "ea743186c8a799f5cf8faf16969f86189d003cb7d130e0ac4b58789f1e5748dcf30ebe91c837a10d5ac415383da3e10b9e64d65785c938c23e739781cfb76f08",
+    "guest": {
+      "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+      "iso": "CorePure64-16.2.iso",
+      "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+      "bootSha256": {
+        "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+        "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+      }
+    },
+    "binaries": {
+      "kube-apiserver": "6770be17296ef36b656ad84e52b043007fb9a47ba0445c224097323291b1b33b",
+      "etcd": "b8956dc9f7479b1f15c46d03edae5dd9db508932840f91a9818e67717fcb1850"
+    },
+    "checkedConfigMaps": 2,
+    "checkedDeployments": 2,
+    "scriptedRequestsPerMode": [
+      "badjson",
+      "partial",
+      "denied",
+      "redirect",
+      "status",
+      "mime",
+      "namespace",
+      "wrongname",
+      "revision",
+      "ambiguous",
+      "continuation",
+      "lost",
+      "absent"
+    ]
+  },
+  "builders": {
+    "check_kubernetes_extlib.py": "7846c0f1be5c9d925925b5177b61c0c765c942a06aa60aca252ee848e96d6626",
+    "core_linux_guest.py": "a3f86b82236160cae44d540276043fcc1214743b19ccb5b0505856a4cc49d286",
+    "check_ml_extlibs.py": "1ec51874b5ddd8969cea8186d215b82049548a103325fdb599c082ed93e7d9fb",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "QEMU envtest kube-apiserver with TLS, RBAC and mTLS etcd",
+    "ConfigMap create, label and field selectors, continue token and consistent pagination",
+    "replace with stale version conflict, merge patch, delete precondition and permission denial",
+    "independent stored ConfigMap and Deployment desired state readback, no scheduler or kubelet",
+    "response identities, invalid JSON, status errors and lost write acknowledgement",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/kubernetes-win_x64-repeat-oja0i82f/kubernetes-win_x64.zip",
+    "archiveSha256": "98f5d9bffc62289692f8881d5d1847d8d8d370d01bec0185cfc2e0f4638b1a98"
+  }
+}
