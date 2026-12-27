@@ -42,6 +42,7 @@ EXPECTED = {
     "taglib": {"examples/inspect.xl": "原题\nArtist\n48000\n2\n"},
     "lmdb": {"examples/ledger.xl": "2\n80\n20\n"},
     "treesitter": {"examples/rename.xl": "square\nsquared\n"},
+    "html5": {"examples/links.xl": "茶 & 水\n/a\n"},
     "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
     "pcap": {"examples/records.xl": "ETHERNET\n125000000\n14\n60\n"},
     "harfbuzz": {"examples/shape.xl": "ltr Latn\n7\n8135\n"},

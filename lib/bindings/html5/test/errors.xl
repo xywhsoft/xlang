@@ -1,0 +1,57 @@
+import html5
+
+func main(...) as int
+    try
+        html5.Document("bad\0input")
+        assert false, "embedded NUL"
+    catch ValueError caught
+    end
+    auto doc = html5.Document("<p>甲<p>乙")
+    auto p = doc.queryAll("p")[0]
+    for bad in ["", "  ", "[", "p[", "x\0y"]
+        try
+            doc.query(bad)
+            assert false, "invalid CSS"
+        catch ValueError caught
+        end
+    end
+    assert p.queryAll("span", 2).length == 0
+    for limit in [0, 1, 100001]
+        try
+            doc.queryAll("p", limit)
+            assert false, "unexpected query limit"
+        catch ValueError caught
+        end
+    end
+    for name in ["", "x y", "a/b", "a>b", "bad=\""]
+        try
+            p.setAttribute(name, "value")
+            assert false, "invalid attribute"
+        catch ValueError caught
+        end
+    end
+    assert doc.queryAll("p", 2).length == 2 and p.text() == "甲"
+    doc.close()
+    doc.close()
+    try
+        p.text()
+        assert false, "closed owner"
+    catch RuntimeError caught
+    end
+    try
+        p.setAttribute("class", "late")
+        assert false, "mutation after close"
+    catch RuntimeError caught
+    end
+    try
+        p.children()
+        assert false, "traversal after close"
+    catch RuntimeError caught
+    end
+    try
+        doc.query("p")
+        assert false, "query after close"
+    catch RuntimeError caught
+    end
+    return 0
+end

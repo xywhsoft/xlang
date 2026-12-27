@@ -1,0 +1,15 @@
+import html5
+
+func main(...) as int
+    auto doc = html5.Document("<ul><li><a href='/a'>茶 &amp; 水</a><li>面包</ul>")
+    try
+        auto link = doc.query("ul > li:first-child a[href]")
+        if link != null
+            println(link.text())
+            println(link.attribute("href") ?? "")
+        end
+    finally
+        doc.close()
+    end
+    return 0
+end

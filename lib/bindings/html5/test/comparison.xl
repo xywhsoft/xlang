@@ -1,0 +1,30 @@
+import html5
+
+func main(...) as int
+    int i = 0
+    while i < int(arg[1])
+        string prefix = string(i)
+        auto doc = html5.Document(file.readText(prefix + ".html"))
+        try
+            var rows = json.parse(file.readText(prefix + ".json"))
+            auto nodes = doc.queryAll("*")
+            assert nodes.length == rows.length, prefix + " element count"
+            for j, element in nodes
+                var row = rows[j]
+                string message = prefix + "/" + string(j)
+                string container = ""
+                auto parent = element.parent()
+                if parent != null then container = parent.tag() end
+                assert element.tag() == string(row[0]), message + " tag"
+                assert container == string(row[1]), message + " parent"
+                assert element.text() == string(row[2]), message + " text"
+                assert (element.attribute("id") ?? "") == string(row[3]), message + " id"
+                assert (element.attribute("data-id") ?? "") == string(row[4]), message + " data-id"
+            end
+        finally
+            doc.close()
+        end
+        i += 1
+    end
+    return 0
+end

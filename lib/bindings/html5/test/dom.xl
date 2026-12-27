@@ -1,0 +1,53 @@
+import html5
+
+func find(string source, string selector) as html5.Element
+    auto doc = html5.Document(source)
+    auto found = doc.query(selector)
+    if found == null then throw RuntimeError "Missing test element" end
+    return found
+end
+
+func main(...) as int
+    auto doc = html5.Document("<!doctype html><section>正文<!--注--><input disabled><ul><li id='a'>一<li>二</ul></section>")
+    try
+        auto section = doc.queryAll("section")[0]
+        auto children = section.children()
+        assert children.length == 2 and children[0].tag() == "input" and children[1].tag() == "ul"
+        assert (children[0].attribute("disabled") ?? "absent") == ""
+        assert children[0].attribute("unknown") == null
+        assert children[0].text() == "" and children[0].innerHTML() == ""
+        assert section.text() == "正文一二"
+        assert section.query("section") == null
+        assert doc.queryAll("li, #a").length == 2
+        auto first = section.query("li")
+        if first == null then throw RuntimeError "Missing item" end
+        assert first.text() == "一" and (first.attribute("id") ?? "absent") == "a"
+        assert section.queryAll("ul > li:nth-child(2)")[0].text() == "二"
+        first.setAttribute("data-mark", "A&B<\"")
+        first.setAttribute("class", "selected")
+        assert (doc.queryAll(".selected")[0].attribute("data-mark") ?? "absent") == "A&B<\""
+        assert first.outerHTML().contains("A&amp;B&lt;&quot;")
+        assert first.removeAttribute("id")
+        assert not first.removeAttribute("id") and doc.query("#a") == null
+        auto copy = html5.Document(doc.html())
+        try
+            assert (copy.queryAll("li.selected[data-mark]")[0].attribute("data-mark") ?? "absent") == "A&B<\""
+            assert copy.queryAll("html")[0].parent() == null
+        finally
+            copy.close()
+        end
+    finally
+        doc.close()
+    end
+
+    auto owned = find("<p>茶 &amp; 水", "p")
+    assert owned.text() == "茶 & 水" and owned.innerHTML() == "茶 &amp; 水"
+    auto table = find("<table><tr><td>甲<td>乙", "table")
+    assert table.queryAll("tbody > tr > td").length == 2
+    string longText = "中"
+    for i in [1,2,3,4,5,6,7,8,9,10]
+        longText = longText + longText
+    end
+    assert html5.escape(longText + "&<") == longText + "&amp;&lt;"
+    return 0
+end

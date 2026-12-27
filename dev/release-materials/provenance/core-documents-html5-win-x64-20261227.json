@@ -1,0 +1,89 @@
+{
+  "name": "html5",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/links.xl": "8bdb6fc0320a881782ef0b5f140472f2394e07562ebeb7d91facdbb0d474c120",
+    "include/xl_html5.h": "c25c849863c237238bdb0e09936193015f0abeef69c8e1bff99d2b89c14c08bb",
+    "native/binding.c": "37e2c32b04c7da74991af2d313653863bf1987c7afc6cab04f74c1e786a243b8",
+    "README.md": "03766683bb262e3a01b6a62fabc22b3a2165060473a7e6da54586e7ad4d666d7",
+    "src/dom.xl": "59c8e7a6424a1ea705149e6941ee96c8d807b674767b81ab37d255a33f0303cd",
+    "src/legacy.xl": "39b162f6207084b325ef0d2f70c19e5d1d0a5637813612726720626b8b3f0eb1",
+    "test/comparison.xl": "4c313b45144f6815478be3558e478227e8cc6212e7e707ce30a607c280ad50a0",
+    "test/dom.xl": "e668d383b1bfc91fca7a36a19f92ba38d6b2dcf45869c2f26dc8488029f8b77c",
+    "test/errors.xl": "46489dcbe2321726a825dc3d16b1d59336ac47770c9f3dd85f3f9a8cea9fc2f9"
+  },
+  "tests": [
+    {
+      "source": "extlib_html5.xl",
+      "sha256": "18c51e5d6ef76661ba28911ac94406879538b1bd7de76637f7770013d7b97a22"
+    },
+    {
+      "source": "links.xl",
+      "sha256": "8bdb6fc0320a881782ef0b5f140472f2394e07562ebeb7d91facdbb0d474c120"
+    },
+    {
+      "source": "comparison.xl",
+      "sha256": "4c313b45144f6815478be3558e478227e8cc6212e7e707ce30a607c280ad50a0"
+    },
+    {
+      "source": "dom.xl",
+      "sha256": "e668d383b1bfc91fca7a36a19f92ba38d6b2dcf45869c2f26dc8488029f8b77c"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "46489dcbe2321726a825dc3d16b1d59336ac47770c9f3dd85f3f9a8cea9fc2f9"
+    },
+    {
+      "source": "01_escape_text_node.xl",
+      "sha256": "57ccf802915c4d07f7ae77cafb59a22b38c87d3bfcedf1e9bea5ddf5e9784678"
+    },
+    {
+      "source": "02_write_void_element.xl",
+      "sha256": "dc5880bb5aececba925cd80d5c660e7b4126079e5c0b1bdb61912452e6fe972d"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/html5-win_x64-f_cudsur/html5-win_x64.zip",
+  "archiveSha256": "6d9541499456c53bcd40ff6cae862589b7517b715e1ab9528485b5a1f6152eeb",
+  "upstream": {
+    "version": "3.0.0",
+    "sha256": "eafaa79ef9871f0bbb1978eda8677d184f7ecdcaa203d7cd25b3f86e32c014c2"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_html5.dll": "8c08a25da3da88892acaee633e8be5b83e1e5574d3bc3f70d7e058e0346e689b"
+  },
+  "builders": {
+    "check_html5_extlib.py": "be8290d38f65f132f92b504ea561fc7cb6867244e09e709a118af1869d56041c",
+    "check_ml_extlibs.py": "dafac9e9f23dc226f931e60b93e8896acb07235790bcb5b028cb629667fb766e",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "documents": 20,
+    "elements": 123,
+    "wheels": {
+      "html5lib-1.1-py2.py3-none-any.whl": "0d78f8fde1c230e99fe37986a60526d7049ed4bf8a9fadbad5f00e22e58e041d",
+      "webencodings-0.5.1-py2.py3-none-any.whl": "a0af1213f3c2226497a97e2b3aa01a7e4bee4f403f95be16fc9acd2947514a78",
+      "six-1.17.0-py2.py3-none-any.whl": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "DOM order, parents, text and attributes against html5lib",
+    "HTML recovery, entity decoding, scoped CSS queries, traversal, mutation and round trip",
+    "bad input, limits, ownership and closed handles, long escaped output",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/html5-win_x64-repeat-bd2aos_v/html5-win_x64.zip",
+    "archiveSha256": "6d9541499456c53bcd40ff6cae862589b7517b715e1ab9528485b5a1f6152eeb"
+  }
+}

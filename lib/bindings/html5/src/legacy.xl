@@ -1,0 +1,39 @@
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func tagCategory(int id) as string
+    return lookup(["void", "normal", "foreign", "raw text", "escapable raw text"], id)
+end
+
+export func isVoidElement(string tag) as int
+    string name = string.lower(tag)
+    for item in ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]
+        if item == name then return 1 end
+    end
+    return 0
+end
+
+export func entity(int id) as string
+    return lookup(["&amp;", "&lt;", "&gt;", "&quot;", "&apos;", "&nbsp;", "&copy;", "&reg;", "&trade;", "&mdash;"], id)
+end
+
+export func inputType(int id) as string
+    return lookup(["text", "password", "email", "number", "checkbox", "radio", "file", "date", "color", "range", "hidden", "submit"], id)
+end
+
+export func ariaRole(int id) as string
+    return lookup(["alert", "button", "checkbox", "dialog", "grid", "link", "menu", "navigation", "progressbar", "tab", "tooltip"], id)
+end
+
+export func escape(string src) as string
+    string text = string.replace(src, "&", "&amp;")
+    text = string.replace(text, "<", "&lt;")
+    text = string.replace(text, ">", "&gt;")
+    return string.replace(text, "\"", "&quot;")
+end
+
+export func doctype() as string
+    return "<!DOCTYPE html>"
+end

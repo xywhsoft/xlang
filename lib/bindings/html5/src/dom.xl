@@ -1,0 +1,200 @@
+extern "xl_html5_doc*" class _Doc @header("xl_html5.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_html5_node*" class _Node @header("xl_html5.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_html5_open" @header("xl_html5.h") @no_raise @c_outputs(-1,1) func _open(string html) as (c_int,_Doc?)
+extern "xl_html5_close" @header("xl_html5.h") @no_raise func _close(_Doc? doc)
+extern "xl_html5_select" @header("xl_html5.h") @no_raise func _select(_Doc doc, _Node? root, string css, c_int limit) as c_int
+extern "xl_html5_at" @header("xl_html5.h") @no_raise func _at(_Doc doc, c_int index) as _Node?
+extern "xl_html5_relative" @header("xl_html5.h") @no_raise func _relative(_Node node, c_int direction) as _Node?
+extern "xl_html5_read" @header("xl_html5.h") @no_raise func _read(_Doc doc, _Node? node, c_int op, string name) as c_int
+extern "xl_html5_result" @header("xl_html5.h") @no_raise func _result(_Doc doc) as string
+extern "xl_html5_attr" @header("xl_html5.h") @no_raise func _attr(_Node node, string name, string value, c_int remove) as c_int
+
+func checkStatus(int code)
+    if code == -1 then throw ValueError "Invalid CSS selector" end
+    if code == -3 then throw ValueError "HTML result exceeds limit" end
+    if code < 0 then throw RuntimeError "HTML operation failed" end
+end
+
+func checkName(string name)
+    if name == "" or string.byteLen(name) > 1024 then throw ValueError "Invalid attribute name" end
+    for c in string.bytes(name)
+        if c <= 32 or c == 34 or c == 39 or c == 47 or c == 60 or c == 61 or c == 62 or c == 127
+            throw ValueError "Invalid attribute name"
+        end
+    end
+end
+
+// 元素持有文档的所有者。显式关闭后，所有节点操作都必须先经过 checked。
+class Owner
+    private _Doc? handle
+
+    create(string html)
+        if string.byteLen(html) > 8388608 or html.contains("\0") then throw ValueError "Invalid HTML input" end
+        auto code, handle = _open(html)
+        checkStatus(int(code))
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto doc = self.handle
+        self.handle = null
+        _close(doc)
+    end
+
+    func checked() as _Doc
+        auto doc = self.handle
+        if doc == null then throw RuntimeError "HTML document is closed" end
+        return doc
+    end
+
+    func read(_Node? node, int op) as string
+        auto doc = self.checked()
+        checkStatus(int(_read(doc, node, c_int(op), "")))
+        return _result(doc)
+    end
+
+    func select(_Node? node, string css, int limit) as int
+        auto doc = self.checked()
+        if string.byteLen(css) > 65536 or string.trim(css) == "" or css.contains("\0")
+            throw ValueError "Invalid CSS selector"
+        end
+        int count = int(_select(doc, node, css, c_int(limit)))
+        checkStatus(count)
+        return count
+    end
+end
+
+export class Element
+    private Owner owner
+    private _Node node
+
+    create(Owner owner, _Node node)
+        self.owner = owner
+        self.node = node
+    end
+
+    func tag() as string
+        return self.owner.read(self.node, 0)
+    end
+
+    func text() as string
+        return self.owner.read(self.node, 2)
+    end
+
+    func innerHTML() as string
+        return self.owner.read(self.node, 3)
+    end
+
+    func outerHTML() as string
+        return self.owner.read(self.node, 4)
+    end
+
+    func attribute(string name) as string?
+        auto doc = self.owner.checked()
+        checkName(name)
+        int found = int(_read(doc, self.node, c_int(1), name))
+        checkStatus(found)
+        if found == 0 then return null end
+        return _result(doc)
+    end
+
+    func setAttribute(string name, string value)
+        self.owner.checked()
+        checkName(name)
+        if value.contains("\0") or string.byteLen(value) > 1048576 then throw ValueError "Invalid attribute value" end
+        checkStatus(int(_attr(self.node, name, value, c_int(0))))
+    end
+
+    func removeAttribute(string name) as bool
+        self.owner.checked()
+        checkName(name)
+        int found = int(_attr(self.node, name, "", c_int(1)))
+        checkStatus(found)
+        return found == 1
+    end
+
+    func parent() as Element?
+        self.owner.checked()
+        auto node = _relative(self.node, c_int(0))
+        if node == null then return null end
+        return Element(self.owner, node)
+    end
+
+    func children() as array<Element>
+        self.owner.checked()
+        array<Element> elements = []
+        auto current = _relative(self.node, c_int(1))
+        while true
+            auto node = current
+            if node == null then break end
+            if elements.length >= 100000 then throw ValueError "Too many children" end
+            elements.push(Element(self.owner, node))
+            current = _relative(node, c_int(2))
+        end
+        return elements
+    end
+
+    func query(string css) as Element?
+        return firstElement(self.owner, self.node, css)
+    end
+
+    func queryAll(string css, int limit=10000) as array<Element>
+        return findElements(self.owner, self.node, css, limit)
+    end
+end
+
+func firstElement(Owner owner, _Node? root, string css) as Element?
+    if owner.select(root, css, 0) == 0 then return null end
+    auto node = _at(owner.checked(), c_int(0))
+    if node == null then throw RuntimeError "Missing HTML element" end
+    return Element(owner, node)
+end
+
+func findElements(Owner owner, _Node? root, string css, int limit) as array<Element>
+    if limit < 1 or limit > 100000 then throw ValueError "Invalid HTML query limit" end
+    int count = owner.select(root, css, limit)
+    auto doc = owner.checked()
+    array<Element> elements = []
+    int i = 0
+    while i < count
+        auto node = _at(doc, c_int(i))
+        if node == null then throw RuntimeError "Missing HTML element" end
+        elements.push(Element(owner, node))
+        i += 1
+    end
+    return elements
+end
+
+export class Document
+    private Owner owner
+
+    create(string html)
+        self.owner = Owner(html)
+    end
+
+    func close()
+        self.owner.close()
+    end
+
+    func query(string css) as Element?
+        return firstElement(self.owner, null, css)
+    end
+
+    func queryAll(string css, int limit=10000) as array<Element>
+        return findElements(self.owner, null, css, limit)
+    end
+
+    func html() as string
+        return self.owner.read(null, 4)
+    end
+end

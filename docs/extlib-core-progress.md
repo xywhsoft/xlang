@@ -37,7 +37,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 28 个 Windows x64 候选，其中 12 个为纯源码包，16 个携带上游原生库。另 31 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `html5` 的 DOM 构建、元素查询和文本提取。
+2026-12-27 已有 29 个 Windows x64 候选，其中 12 个为纯源码包，17 个携带上游原生库。另 30 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `pptx` 的演示文档生成和独立读取验证。
 
 ### 原生机器学习包设计
 
@@ -93,6 +93,12 @@
 [lmdb 2.0.0](../lib/bindings/lmdb/README.md) 绑定 LMDB 0.9.35，支持默认数据库的二进制键值、读写事务、快照、游标定位与正反向遍历。保留 16 个旧接口，移除记录编解码的固定长度缓冲区，增加异常长度检查。运行 `python -B tools/check_lmdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-storage-lmdb-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
+
+### 文档与网页候选
+
+[html5 2.0.0](../lib/bindings/html5/README.md) 使用 Lexbor 3.0.0 解析 HTML、查找 CSS 选择器匹配的元素、遍历 DOM、提取文本和属性、修改属性并序列化。保留原有 7 个接口，去掉转义结果约 500 字节的截断。运行 `python -B tools/check_html5_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-documents-html5-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 html5lib 1.1 对照 20 份文档中 123 个元素的顺序、父标签、文本和属性。覆盖错误嵌套、补齐表格结构、实体、注释、属性回读、非法查询、元素持有文档与显式关闭后的访问。两次构建的归档相同。当前支持内存内 UTF-8 文档，Linux、片段解析和流式加载待验证或开发。
 
 ### 开发工具候选
 
