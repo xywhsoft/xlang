@@ -1,0 +1,257 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "build/extlib-maintenance/semver-care",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "before": "d52e4b72e9091800035b89166c9d0758b796deaa81ed62453be835173e860bff",
+  "after": "324a8f9c52b4320291350a67ef96ffa37d7232c2b5fd54a309defae69723e577",
+  "portable": {
+    "before": "d564e070ff7f4bfae3c4355615a8e57c9ff014a48da0715b5cf20384f861d647",
+    "after": "3fb3864131aa2a4e25ec90af4517edf11eb10590b5efbd3b4a005c7e84912674",
+    "assembled": true,
+    "locations": [
+      "release/win_x64/extlibs/semver",
+      "release/win_x64/toolchains/packages/common/semver",
+      "build/extlib-maintenance/semver-care/assembled/semver"
+    ],
+    "lockfile": "dev/extlibs/portable.lock.json"
+  },
+  "changed": {
+    "semver_native.c": [
+      "d673ccc564362d157c60ce0f685dc3e1d121e91b8c8ddb8fad13ec3bebad88f9",
+      "de2760297721f4e88a29c052ff0aa55214e561c3ebbe3d8b455223577eb542a1"
+    ],
+    "test/test_semver.c": [
+      "b39111b75a8b8f3f094f2992eacc5720282070ecabacafd418d046b97eb88599",
+      "74d5e745e19efd433345e433a6c0636a1842775f309469dfbc29144d3c14f0de"
+    ],
+    "test/boundaries.xl": [
+      "d0fb70d8d00c2c477fece83f558016895f66bc56c09aa80afc713eea8888d4b4",
+      "a9fa7fa32d533b1d128b36ba22f760c52d44bcd42e18c3bc637a5fc7eec715b1"
+    ]
+  },
+  "scope": "A supported open-ended interval can use three tokens for one expanded comparator. Reserve space for all 32, retaining the 511-byte range limit and the 32-comparator limit per alternative. No interface or ABI changes.",
+  "windows": {
+    "stock": {
+      "report": "c032030477adbe2180cd2352c0aa4c4870c723b2bdb1b6d21a469c3d1205e2e4",
+      "inputs": 2346,
+      "changedInputs": 0,
+      "checks": 60,
+      "standaloneRuns": 14,
+      "metadataValues": 4707,
+      "log": "1158d08ac493727eb1d0035ed71b9274c334894171e96df934c94058fa49c6d0"
+    },
+    "fixed-win": {
+      "report": "5fbd55d5b4a6961cf3a990e2abaa4f2bea18ed3ae25953a606ab2bdcd40553ff",
+      "inputs": 2346,
+      "changedInputs": 0,
+      "checks": 60,
+      "standaloneRuns": 14,
+      "metadataValues": 4707,
+      "log": "4a431fb22f2526e1646586ecbf72f58e010439a83958ab316fbf42042e565a04"
+    },
+    "fixed-sdk": {
+      "report": "01b015dc77117372ab06bb0781884bb318c7821e47bce25cd3ff7585d1168fbd",
+      "inputs": 2346,
+      "changedInputs": 0,
+      "checks": 60,
+      "standaloneRuns": 14,
+      "metadataValues": 4707,
+      "log": "51aa80c29bab8fddf67367892dd2b37c47f975981b6479bd5ccdd42f800f02c3"
+    },
+    "live": {
+      "report": "10f5ec4ab74c84f393386e81dac6a38e1ff3e577ef49be0bb36b2a65f543e5b9",
+      "inputs": 2346,
+      "changedInputs": 0,
+      "checks": 60,
+      "standaloneRuns": 14,
+      "metadataValues": 4707,
+      "log": "7432111764908f15f2224664dd5111a783c844e84161cdd1ba3cb4410247a511"
+    }
+  },
+  "reference": {
+    "script": "dev/extlibs/qualification/semver_ranges.py",
+    "sha256": "db05f9a388be70195bb2dd1abeaae00fe5affb848811f0e01eeb8277d738911c",
+    "cases": 11147,
+    "runs": {
+      "oracle-old": {
+        "exit": 1,
+        "mismatches": 1055,
+        "log": "b65a5e70694b3181fda6fc358004e7899c4f9233ad63db77e690ba60cb152871"
+      },
+      "oracle-fixed": {
+        "exit": 0,
+        "mismatches": 0,
+        "log": "7d88550e347aa82ece5f93302828e7d8bc481b4bf83e8ef02da0a4f6efece203"
+      },
+      "oracle-live": {
+        "exit": 0,
+        "mismatches": 0,
+        "log": "7d88550e347aa82ece5f93302828e7d8bc481b4bf83e8ef02da0a4f6efece203"
+      }
+    }
+  },
+  "lessons": [
+    {
+      "source": "examples/learn/extlibs/semver/01_compare_versions.xl",
+      "sha256": "f82f2514c48f54dba1d11a21b5510c1ccb810d218206f3b03030269fc4fcb91b",
+      "check": true,
+      "jitAndExecutable": "1.10.0\n"
+    },
+    {
+      "source": "examples/learn/extlibs/semver/02_check_range.xl",
+      "sha256": "bfef3353171d99baba02e0bb5c90d3cac62fcbc6d443bf477d8ca006e0cfeaa2",
+      "check": true,
+      "jitAndExecutable": "true\nfalse\nfalse\n"
+    },
+    {
+      "source": "examples/learn/extlibs/semver/03_validate.xl",
+      "sha256": "e9e38fe00732364569afe7472c71386ad0bfc9cb83d531bda8fbf642571a8c88",
+      "check": true,
+      "jitAndExecutable": "true\nfalse\nfalse\n"
+    },
+    {
+      "source": "examples/learn/extlibs/semver/04_parts.xl",
+      "sha256": "5ee2c85743cead856b3bba3a6fa93a6b5dbd48f15b63b14d4602b042d7971a9f",
+      "check": true,
+      "jitAndExecutable": "1\n10\n3\n"
+    },
+    {
+      "source": "examples/learn/extlibs/semver/05_clean_tag.xl",
+      "sha256": "a52b83eb276b05c662cdd5f16d1e50c332758616ab792ee6db1e4993b94165fe",
+      "check": true,
+      "jitAndExecutable": "false\n1.2.3\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/semver/06_candidate.xl",
+      "sha256": "5e6d1d31a5169e2708c37d1070525c11cd951991e73ec60c3bb75061d21cc3fb",
+      "check": true,
+      "jitAndExecutable": "rc.2\nbuild.5\ntrue\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/semver/07_best_match.xl",
+      "sha256": "b79785edc99e9d2a9ce499b123a8418d77744498b20be841ac2d6e9d396ae6d9",
+      "check": true,
+      "jitAndExecutable": "1.10.0\n"
+    }
+  ],
+  "clang": {
+    "win_x64": {
+      "exit": 0,
+      "source": "a9fa7fa32d533b1d128b36ba22f760c52d44bcd42e18c3bc637a5fc7eec715b1",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "executed": true,
+      "artifact": "1e0a0456df0caa1c529dc2c116321b57638d807b8dad9d184d5f192a89fa2b32",
+      "plan": "ab609c900a22bc01d1f951a47275140a63df04861680ff25aba5ffe57fc6339d",
+      "runExit": 0
+    },
+    "linux_x64": {
+      "exit": 0,
+      "source": "a9fa7fa32d533b1d128b36ba22f760c52d44bcd42e18c3bc637a5fc7eec715b1",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "executed": true,
+      "artifact": "0b90841191547218590e6473f796186e79d7740a4f79a25ad24a2b585fb91bb8",
+      "plan": "d154ee569d40f015c932ea77925a944876aef060474382fc146bfeb585e55983",
+      "runExit": 0
+    },
+    "android_arm64": {
+      "exit": 0,
+      "source": "a9fa7fa32d533b1d128b36ba22f760c52d44bcd42e18c3bc637a5fc7eec715b1",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "executed": false,
+      "artifact": "9a1d878e1c6835c1c3355903f04abba0313a08ed9203f7400edb89cc3ba105ca",
+      "plan": "8e9b95b13079c7093b6edff0c1e8103fe4444bd1b6e28ba7c6d86edcb26b1112"
+    }
+  },
+  "isolatedBuild": {
+    "compiler": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "sdk": {
+      "root": "res/tcc/win64/x86_64",
+      "rootSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943",
+      "overrides": {
+        "XL6_TCC_DLL": "build/extlib-maintenance/semver-care/source/release/win_x64/xlc.dll",
+        "XL6_TCC_ROOT": "res/tcc/win64/x86_64",
+        "XL6_TCC_INCLUDE": "res/tcc/win64/x86_64/include",
+        "XL6_TCC_WIN_INCLUDE": "res/tcc/win64/x86_64/include",
+        "XL6_TCC_WINAPI_INCLUDE": "res/tcc/win64/x86_64/include/winapi"
+      }
+    },
+    "diagnostics": "Isolated CLI needed its own xlc.dll for tccdefs.h and explicit SDK include paths for windef.h. The fixed-sdk run used both. No system environment change.",
+    "logs": {
+      "direct-repro/result.json": "4644565793377f415be8856c5acff3cf1318230c7b7aa84a9140312e27158d4b",
+      "rebuilt/report.json": "37cfeae768d1fee4ee99d838783a23979df8354326ae9d360eede88e2a84d09c",
+      "fixed-rebuilt/report.json": "bba7fd1e7c277fe35f28cf35e99324114de762bf0aca14ab6dda9df9c8206492",
+      "sdk-sample/result.json": "9642b4d8bd78b52941f3f447bda1fceb799be7def43866b1887f4d4553aae97d"
+    }
+  },
+  "probe": {
+    "input": "import semver\nstring openRange = \"\"\nfor i in range(33)\n    openRange += \"1 - * \"\n    if i >= 20\n        println(semver.satisfies(\"1.2.3\",openRange))\n    end\nend\n",
+    "counts": "21 through 33",
+    "before": "true\nfalse\nfalse\nfalse\nfalse\nfalse\nfalse\nfalse\nfalse\nfalse\nfalse\nfalse\nfalse\n",
+    "after": "true\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\ntrue\nfalse\n"
+  },
+  "regression": "Updated boundaries.xl fails in JIT and as an executable with the old implementation, passes on both after correction.",
+  "linux": {
+    "environment": "QEMU TCG x86_64 offline, GCC ASan and UBSan, same release tools across runs",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "changes": "The guest expanded XL build timeouts to 600 s and XL JIT and C generation to 300 s in a separate copy of test/check.sh. Source script unchanged. The focused run kept all checks through ABI verification plus just the boundaries executable.",
+    "runs": {
+      "before": {
+        "driver": "linux",
+        "log": "8417f85157ab80970a23b6561da122622b515061327a667bae9a33c43c191fa7",
+        "manifest": "91fc637a45108b7cdf154c04ddc1581efaa8120a31d6713f1740dd1b1cb4f2b6",
+        "verifier": "35afcca65f9ad158612fafbc44a45d87ddbf8c148bffc1a800e7c56d7539207a",
+        "inputs": 692,
+        "jit": 14,
+        "standalone": 14,
+        "elapsedSeconds": 2471.84,
+        "gateExit": 0
+      },
+      "focused": {
+        "driver": "linux-focused",
+        "log": "8065afc0d7474aaa17040c2c7e880ed23bbbe305beb476efcc4725bfbb64c147",
+        "manifest": "eb0fe247aad38f35e8cf129b66a14668ab7a6b1b82e0228f558d19e687acf433",
+        "verifier": "016cbac542ef1334fd978362a5ac088258415802d9f7be961dfcff0c8e3f22ef",
+        "inputs": 691,
+        "jit": 13,
+        "standalone": 1,
+        "elapsedSeconds": 964.66,
+        "gateExit": 0
+      },
+      "after": {
+        "driver": "linux-final",
+        "log": "084c68db62d6da3e69f7e24eef2f7854420758d01c46d9ec8aa09fb8ad0bcf24",
+        "manifest": "4563f411703f65bb757edf51ee9b3b783412496a08c2415993e481a4f10943dc",
+        "verifier": "a39e48f43f991cf4fb02e77b29acb00fc1097029860b382450b3ede1a43d578a",
+        "inputs": 692,
+        "jit": 14,
+        "standalone": 14,
+        "elapsedSeconds": 1660.58,
+        "gateExit": 0
+      }
+    }
+  },
+  "limits": [
+    "Linux emulation used longer time limits. No physical Linux or Android device test. Android ARM64 build and link only.",
+    "Only the documented SemVer grammar and package limits were tested. No new comparison with external Node.js or package managers."
+  ],
+  "patches": {
+    "dev/extlibs/semver-ranges/package.patch": "8d26de2fce260e182bb30470d3c091248dbdce978be9409a380fa9f6a0340a1c"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

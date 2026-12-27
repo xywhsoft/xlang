@@ -1,0 +1,63 @@
+--- a/extlibs/semver/semver_native.c
++++ b/extlibs/semver/semver_native.c
+@@ -678,7 +678,9 @@
+ 
+     /* Tokenize this buffer only; no shared state between concurrent calls. */
+     {
+-        char *tokens[2 * XSEMVER_MAX_SET_COMPARATORS];
++        /* "1 - *" consumes three tokens for one comparator. semver_add
++           enforces the limit on expanded comparisons, independently. */
++        char *tokens[3 * XSEMVER_MAX_SET_COMPARATORS];
+         int ntokens = 0;
+         char *cursor = buf;
+         while (*cursor) {
+--- a/extlibs/semver/test/test_semver.c
++++ b/extlibs/semver/test/test_semver.c
+@@ -206,6 +206,7 @@
+     char limit_range[513];
+     char comparator_range[160] = "";
+     char spaced_comparator_range[400] = "";
++    char open_ranges[256] = "";
+     char long_version[520];
+     char oversized_version[8192];
+     char unterminated_version[1024];
+@@ -297,6 +298,14 @@
+     CHECK(xsemver_satisfies("1.2.3", spaced_comparator_range));
+     strcat(spaced_comparator_range, ">= 1.0.0 ");
+     CHECK(!xsemver_satisfies("1.2.3", spaced_comparator_range));
++    /* Each open interval occupies three tokens but expands to one comparison. */
++    for (i = 0; i < 32; ++i) {
++        strcat(open_ranges, "1 - * ");
++        CHECK(xsemver_satisfies("1.2.3", open_ranges));
++        CHECK(!xsemver_satisfies("0.9.9", open_ranges));
++    }
++    strcat(open_ranges, "* - 2 ");
++    CHECK(!xsemver_satisfies("1.2.3", open_ranges));
+     for (i = 0; i < sizeof(range_cases) / sizeof(range_cases[0]); ++i) {
+         if (xsemver_satisfies(range_cases[i].version, range_cases[i].range) !=
+             range_cases[i].expected) {
+--- a/extlibs/semver/test/boundaries.xl
++++ b/extlibs/semver/test/boundaries.xl
+@@ -68,6 +68,22 @@
+     spacedRange += ">= 1.0.0 "
+     assert not semver.satisfies("1.2.3", spacedRange), "33 spaced comparators"
+ 
++    // 开放区间的三个词元只占一个比较条件，闭区间占两个。
++    string openRanges = ""
++    for i in range(30)
++        openRanges += "* - 2 "
++        assert semver.satisfies("1.2.3", openRanges), "open range through 30"
++    end
++    assert semver.satisfies("1.2.3", openRanges + "1 - 2"), "30 open and one closed"
++    openRanges += "* - 2 "
++    assert not semver.satisfies("1.2.3", openRanges + "1 - 2"), "31 open and one closed"
++    openRanges += "* - 2 "
++    assert semver.satisfies("1.2.3", openRanges), "32 open ranges"
++    assert not semver.satisfies("3.0.0", openRanges), "upper bound still applies"
++    assert semver.satisfies("3.0.0", openRanges + "|| 3"), "independent branch"
++    assert not semver.satisfies("1.2.3", openRanges + "* - 2"), "33 open ranges"
++    assert not semver.satisfies("3.0.0", "3 || " + openRanges + "* - 2"), "overflow invalidates union"
++
+     // C 字符串入口不能把 NUL 后的内容当作不存在。
+     assert not semver.valid("1.2.3\0invalid"), "NUL valid"
+     assert semver.major("1.2.3\0invalid") == -1, "NUL major"

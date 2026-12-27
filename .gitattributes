@@ -379,3 +379,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/rapidocr/sources.json text eol=lf
 /dev/extlibs/rapidocr/stage.py text eol=lf
 /dev/extlibs/dns-limits/package.patch -text -whitespace
+/dev/extlibs/semver-ranges/package.patch -text -whitespace

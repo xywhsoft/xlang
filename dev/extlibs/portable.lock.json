@@ -394,7 +394,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "d564e070ff7f4bfae3c4355615a8e57c9ff014a48da0715b5cf20384f861d647",
+      "sha256": "3fb3864131aa2a4e25ec90af4517edf11eb10590b5efbd3b4a005c7e84912674",
       "version": "1.0.0"
     },
     "shellwords": {

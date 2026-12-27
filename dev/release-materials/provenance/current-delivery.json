@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localSemverRanges": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-semver-ranges-20261228.json",
+    "provenanceSha256": "15b4e55b93ec6d7a6d02edbe5e2f89524aca3d19d5a74659548e12aedcacd450",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localDnsLimits": {
     "date": "2026-12-28",
     "platform": "win_x64",
