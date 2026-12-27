@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/15_digest_display.xl
+// 预期逐行输出 32、64、true。
+// 一字节显示为两个十六进制字符。比较一次编码与直接请求十六进制结果的输出。
+auto raw = crypto.sha256(b"abc")
+string text = crypto.sha256Hex(b"abc")
+println(raw.length)
+println(text.length)
+println(codec.hexEncode(raw) == text)

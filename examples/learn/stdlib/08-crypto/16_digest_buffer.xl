@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/16_digest_buffer.xl
+// 预期逐行输出 true、true。
+// 约定这里只对有效正文计算摘要，末尾换行属于记录分隔符。试着同时调整两处 size。
+auto record = Buffer(b"tea\n")
+auto raw = crypto.sha256Buffer(record, size=3)
+string text = crypto.sha256BufferHex(record, size=3)
+println(raw == crypto.sha256(b"tea"))
+println(text == codec.hexEncode(raw))

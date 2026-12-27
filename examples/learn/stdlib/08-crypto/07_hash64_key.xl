@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/07_hash64_key.xl
+// 预期逐行输出 true、true。
+// 先把短键写入缓冲区，再追加备注。只读取前八个字节仍能得到同一个键的散列值。
+auto data = Buffer("order-17")
+uint64 key = hash.u64("order-17")
+println(hash.u64Buffer(data) == key)
+data.append(":tea")
+println(hash.u64Buffer(data, size=8) == key)

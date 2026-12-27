@@ -3205,6 +3205,81 @@
       "stdout": "8080\n"
     },
     {
+      "path": "stdlib/08-crypto/06_seeded_lookup.xl",
+      "title": "按固定种子计算订单键的散列值",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/07_hash64_key.xl",
+      "title": "让文本和字节缓冲区使用相同的键",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/08_hash64_seed.xl",
+      "title": "按字节数复用一个带种子的键",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/09_crc_known_message.xl",
+      "title": "用一段固定输入核对 CRC-32",
+      "stdout": "3421780262\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/10_crc_line_end.xl",
+      "title": "只校验一行中分隔符前的字节",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/08-crypto/11_crc_chunks.xl",
+      "title": "把上一块的校验结果传到下一块",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/12_siphash_buffer.xl",
+      "title": "对照带键散列的缓冲区和字节输入",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/13_siphash_progress.xl",
+      "title": "统计分段散列已经读入的字节数",
+      "stdout": "3\n6\ntrue\n0\n"
+    },
+    {
+      "path": "stdlib/08-crypto/14_siphash_clone.xl",
+      "title": "给两个同前缀的查找键各自补上后缀",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/15_digest_display.xl",
+      "title": "把摘要字节与十六进制显示对应起来",
+      "stdout": "32\n64\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/16_digest_buffer.xl",
+      "title": "从缓冲区的指定范围计算摘要",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/17_digest_parts.xl",
+      "title": "把两次读取的字节交给同一个摘要对象",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/18_digest_snapshot.xl",
+      "title": "用副本记录当前输入的摘要",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/19_digest_reset.xl",
+      "title": "逐条处理多条独立记录",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/20_digest_file.xl",
+      "title": "读出一个小文件并核对它的内容摘要",
+      "stdout": "true\n4\n"
+    },
+    {
       "path": "stdlib/09-network/02_loopback_tcp.xl",
       "title": "只通过本机 TCP 发送和读取字节",
       "stdout": "tea\n"

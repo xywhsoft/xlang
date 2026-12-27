@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/12_siphash_buffer.xl
+// 预期逐行输出 true、true。
+// 此处的 16 字节示例键只为复现实验。真实应用中的私密键不要写进源码。
+bytes key = b"0123456789abcdef"
+auto input = Buffer(b"a\0b")
+uint64 result = siphash.hash64Buffer(input, key)
+println(result == siphash.hash64(b"a\0b", key))
+println(siphash.hash64Buffer(input, key, 2) == siphash.hash64(b"a\0", key))

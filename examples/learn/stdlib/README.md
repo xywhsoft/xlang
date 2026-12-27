@@ -142,6 +142,8 @@
 
 ## 散列、校验和摘要
 
+按[学习顺序](08-crypto/README.md)从订单键、字节前缀和分块输入走到[核对小文件的内容摘要](08-crypto/20_digest_file.xl)。
+
 - [观察文本键的散列值](08-crypto/02_hash_lookup_key.xl)
 - [散列包含零字节的缓冲区前缀](08-crypto/03_hash_buffer_prefix.xl)
 - [分段更新 CRC-32 校验值](08-crypto/05_update_crc_in_chunks.xl)

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/14_siphash_clone.xl
+// 预期逐行输出 true、true。
+// 复制已读入公共前缀的状态。两个对象从此独立更新，下面的教学键不能用于生产。
+bytes key = b"0123456789abcdef"
+auto first = siphash.hasher(key)
+first.update("order-")
+auto second = first.clone()
+first.update("17")
+second.update("18")
+println(first.digest() == siphash.hash64("order-17", key))
+println(second.digest() == siphash.hash64("order-18", key))

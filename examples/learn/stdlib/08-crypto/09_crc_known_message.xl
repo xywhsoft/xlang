@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/09_crc_known_message.xl
+// 预期逐行输出 3421780262、true。
+// 先用短文本核对一次。CRC-32 适合检查传输或存储中的意外错误，无法确认消息来自谁。
+auto input = Buffer("123456789")
+uint32 result = crc32.checksumBuffer(input)
+println(result)
+println(result == crc32.checksum("123456789"))

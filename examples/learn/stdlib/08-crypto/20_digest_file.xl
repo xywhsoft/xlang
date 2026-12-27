@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/20_digest_file.xl
+// 预期逐行输出 true、4。
+// 先保存一份包含换行的原始数据。写入后按字节读回，检查换行是否也保留了。
+string work = dir.temp(prefix="xlang-digest-")
+try
+    string pathName = path.join(work, "item.txt")
+    bytes original = b"tea\n"
+    if not file.writeBytes(pathName, original) then
+        throw IOError "could not write item"
+    end
+    auto stored = file.readBytes(pathName)
+    println(crypto.sha256(stored) == crypto.sha256(original))
+    println(stored.length)
+finally
+    dir.delete(work)
+end

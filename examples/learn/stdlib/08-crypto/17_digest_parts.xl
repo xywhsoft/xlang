@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/17_digest_parts.xl
+// 预期逐行输出 true、true。
+// 保持字节顺序不变。把数据拆成两段计算，最后与一次提供全部内容的结果核对。
+auto digest = crypto.sha256Stream()
+digest.update("tea")
+digest.updateBuffer(Buffer("pot"))
+println(digest.final() == crypto.sha256(b"teapot"))
+println(digest.hex() == crypto.sha256Hex(b"teapot"))

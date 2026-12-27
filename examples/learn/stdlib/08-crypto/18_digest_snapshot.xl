@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/18_digest_snapshot.xl
+// 预期逐行输出 true、true。
+// 第一份记录到 tea 结束，第二份还会追加 pot。只在两条记录分开的位置复制一次状态。
+auto complete = Sha256()
+complete.update(b"tea")
+auto shortRecord = complete.clone()
+complete.update(b"pot")
+println(shortRecord.hex() == crypto.sha256Hex(b"tea"))
+println(complete.hex() == crypto.sha256Hex(b"teapot"))

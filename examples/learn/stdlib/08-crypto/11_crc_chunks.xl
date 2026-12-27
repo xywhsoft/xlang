@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/11_crc_chunks.xl
+// 预期逐行输出 true、true。
+// 从第一段的校验值继续处理第二段。长度 3 表示第二段末尾的换行不参与本次校验。
+auto first = Buffer("tea")
+auto second = Buffer("pot\n")
+uint32 prefix = crc32.checksumBuffer(first)
+uint32 whole = crc32.updateBuffer(prefix, second, size=3)
+println(whole == crc32.checksum("teapot"))
+println(whole == crc32.update(prefix, "pot"))

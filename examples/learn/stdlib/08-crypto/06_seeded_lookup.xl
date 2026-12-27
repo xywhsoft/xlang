@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/06_seeded_lookup.xl
+// 预期逐行输出 true、true。
+// 读写同一份索引时，双方需要使用一致的输入和种子。种子只是计算参数。
+string order = "order-17"
+uint32 seed = uint32(42)
+uint32 stored = hash.u32WithSeed(order, seed)
+println(stored == hash.u32WithSeed("order-17", seed))
+println(stored == hash.u32BufferWithSeed(Buffer(order), seed))

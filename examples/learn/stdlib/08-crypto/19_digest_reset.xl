@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/19_digest_reset.xl
+// 预期逐行输出 true、true。
+// 每条记录单独计算。漏掉 reset 时，第二次计算会把上一条数据也算进去。
+auto digest = crypto.sha256Stream()
+for item in ["tea", "pot"]
+    digest.reset()
+    digest.update(item)
+    println(digest.hex() == crypto.sha256Hex(item))
+end

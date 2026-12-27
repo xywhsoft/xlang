@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/13_siphash_progress.xl
+// 预期逐行输出 3、6、true、0。
+// 固定的示例键只用于教学。每次更新后观察累计字节数，最后重置以便处理下一条输入。
+bytes key = b"0123456789abcdef"
+auto stream = SipHasher64(key)
+stream.update("tea")
+println(stream.inputBytes())
+stream.updateBuffer(Buffer("pot"))
+println(stream.inputBytes())
+println(stream.digest() == siphash.hash64("teapot", key))
+stream.reset()
+println(stream.inputBytes())

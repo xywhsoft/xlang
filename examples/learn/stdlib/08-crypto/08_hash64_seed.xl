@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/08_hash64_seed.xl
+// 预期逐行输出 true、true。
+// 名称中的中文字符占多个 UTF-8 字节。先计算键本身的字节数，再从一整行中读取对应前缀。
+auto item = Buffer("茶")
+auto row = Buffer("茶,7")
+uint64 seed = uint64(123)
+uint64 expected = hash.u64WithSeed("茶", seed)
+println(item.length == 3)
+println(hash.u64BufferWithSeed(row, seed, size=item.length) == expected)

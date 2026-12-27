@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/10_crc_line_end.xl
+// 预期逐行输出 true、false。
+// 前三个字节是正文，后面还有回车和换行。约定只校验正文时，要显式传入长度。
+auto line = Buffer("tea\r\n")
+uint32 expected = crc32.checksum("tea")
+println(crc32.checksumBuffer(line, size=3) == expected)
+println(crc32.checksumBuffer(line) == expected)
