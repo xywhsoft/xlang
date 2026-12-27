@@ -50,7 +50,7 @@
 
 只需判断有没有等号时，可在命中后调用 `hasValueAt(position)`。需要字段副本时用 `find` 或 `findRaw`，它们返回的是下一次搜索的起点。`get(name, occurrence)` 则按同名字段的出现序号取值。
 
-[查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。需要及时释放快照时采用示例中的 `try` 和 `finally`。
+[查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。逐项遍历、`nextText()`、`nextBytes()` 和 `nextInto(output)` 共用一个位置。转换失败或目标太短时，可在同一项改用字节读取或扩容后重试。需要及时释放快照时采用示例中的 `try` 和 `finally`。
 
 [反复更新同一个备份](examples/reuse_query_snapshot.xl)时，可先创建一次 `saved = xhttp.QueryParams.createEmpty()`，每次用 `saved.replaceFrom(query)` 保存独立副本。复制保留字段顺序、重复键、原始字节、无等号项与显式空值。关闭或清空原查询不会影响结果。目标容器沿用自己的大小限制，可预先调用 `saved.reserve(query.count, query.bytes)`。源和目标为同一对象时保持原样。
 

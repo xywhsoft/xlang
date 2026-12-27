@@ -1,0 +1,96 @@
+{
+  "scope": "XHTTP query snapshot ownership and shared cursor. Windows source, auto, dynamic and static. Bench covers XHTTP only.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/query_params.xl": "e60bdd18d5c0c4b9960ab47b847a6467f5d82e118c0d5675c13a20ce59231d23",
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "513588034d5643a9662f0a883256dfbc5544c034342d5d3f5dcf3e38bab6b49d",
+    "lib/bindings/xhttp/native/query_params.c": "c9f711c6c92b58f9db937295ada9e440d06851c012f2b6b74b3c015101320d65",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "e1be8578b2e8f0e1688791890a6ef0e25b5750113686b3dc1056a06487640c32",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "9756411792cd04d077bbed0e726319508adf2ac3f659b53279df6a3e22130ee6",
+    "lib/bindings/xhttp/README.md": "4a5e6034da6c86c007dbb3fe314e58d3966574694836749afcb9238906b87ae8",
+    "dev/extlibs/portable.lock.json": "db2bf5e5851e13dac0ba7abcbdb9961ba1a5d8fe476463a157d2d660fbbea1fc"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "snapshot573/run.py": "cb4814d378cfe88964572b578ee35bf8392378ff014f3dead72d7ce102a15800",
+    "snapshot573/run1.log": "99d179e1f2817c920c89772857795198fc007478081a64e93bf49b3c4186d788",
+    "snapshot573/run1/source/report.json": "708dd6b322ce4ec1f394d6e32c9076e183c96f19880f1ae9e292d8f8e15d258e",
+    "snapshot573/run1/native/report.json": "1193db76faab3cc3f1974badac6628a3a06ac92d60301de677bfb02865c3f79b",
+    "snapshot573/run1/build/build.json": "ca6e71eaa6772e5537938f98237dee2bff7f95178c508e8341c703dd250102fa",
+    "snapshot573/run1/pinned.json": "34587112b4e18d89b9417e48fa865350db626c326fa05a1e38a22b24b7534968",
+    "snapshot573/trace1.json": "b0ec70b2068ae50198fedf7e45fd7cbb58a6dd44a28a6abb951b433fd49079f0",
+    "snapshot573/measure.py": "6d01a06649c2b369d581abdf734f8db42ef14e8ca66aaf51f95130d9a80fbaac",
+    "snapshot573/measure1.log": "95906db50bb8bc6a3cde48bfe39192a1c6740a87dfa3bce4b8c3c2266fba88ff",
+    "snapshot573/measure1/report.json": "6021f71f7512ce38c2d977b4b9ca3b7613dbf74ad21e7b8259dd47ab79c4373f",
+    "copy562/full1/report.json": "5d6efc7fb6e035d93d6a45e8e4f222013dbc57c6645e3fef65ac14c115e69d73",
+    "closure574/trace1.json": "5030576631e9731d5f3cbec28f36b843827b33d476227ec1e90505b00d67810b"
+  },
+  "binding": "267c60b545e4394c51c9a69bb2be21323aa73345d0048f9a544acd6256c46838",
+  "examples": [
+    "match_query_fields",
+    "query_and_form_encoding",
+    "query_buffer",
+    "query_fields",
+    "query_mixed_fields",
+    "query_snapshot",
+    "query_values",
+    "repeated_query_params",
+    "reuse_query_snapshot"
+  ],
+  "contracts": [
+    "query_and_form_contract",
+    "query_params_contract",
+    "query_snapshot_contract",
+    "url_allocation_failures"
+  ],
+  "jit": 52,
+  "standalone": 52,
+  "pathCount": 719,
+  "warmAllocationOrder": [
+    "previousXlang",
+    "currentXlang",
+    "c"
+  ],
+  "warmAllocations": {
+    "static": {
+      "snapshot": [
+        123.0,
+        118.0,
+        3.0
+      ],
+      "snapshot_cursor": [
+        42.0,
+        37.0,
+        3.0
+      ],
+      "snapshot_buffer": [
+        21.0,
+        16.0,
+        3.0
+      ]
+    },
+    "dynamic": {
+      "snapshot": [
+        123.0,
+        118.0,
+        3.0
+      ],
+      "snapshot_cursor": [
+        42.0,
+        37.0,
+        3.0
+      ],
+      "snapshot_buffer": [
+        21.0,
+        16.0,
+        3.0
+      ]
+    }
+  },
+  "pairs": 7,
+  "warmIterations": 128,
+  "limitations": [
+    "The full traversal still allocates more than C. Allocation failure probes isolate nextInto after cursor and buffer construction.",
+    "The original 885 baseline is used for XHTTP only. This package does not import XWORK."
+  ]
+}

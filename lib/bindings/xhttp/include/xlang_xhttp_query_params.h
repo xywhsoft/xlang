@@ -290,4 +290,60 @@ static inline int xl6XhttpQueryParamsParseAppend(xqueryparams* params,
     return xrtQueryParamsParseAppend(params, text, offset);
 }
 
+/* Iterator-private storage. The clone can outlive its mutable source.
+   Text and byte reads only peek. The caller advances after copying. */
+typedef struct XL6XhttpQuerySnapshot {
+    xqueryparams* params;
+    size_t index;
+} XL6XhttpQuerySnapshot;
+
+static inline int xl6XhttpQuerySnapshotInit(XL6XhttpQuerySnapshot* snapshot, xqueryparams* params)
+{
+    snapshot->index = 0;
+    return xl6XhttpCloneParams(params, &snapshot->params);
+}
+
+static inline void xl6XhttpQuerySnapshotUnit(XL6XhttpQuerySnapshot* snapshot)
+{
+    if (snapshot->params) xrtQueryParamsDestroy(snapshot->params);
+    snapshot->params = NULL;
+}
+
+extern const XL6_ForeignViewDescriptorV1 xl6XhttpQuerySnapshotPolicy;
+
+static inline size_t xl6XhttpQuerySnapshotCount(const XL6XhttpQuerySnapshot* snapshot)
+{
+    return xrtQueryParamsCount(snapshot->params);
+}
+
+static inline int xl6XhttpQuerySnapshotTextAt(const XL6XhttpQuerySnapshot* snapshot, size_t index,
+    int* state, xstrview* name, xstrview* value)
+{
+    return xl6XhttpQueryParamsTextAt(snapshot->params, index, state, name, value);
+}
+
+static inline int xl6XhttpQuerySnapshotText(const XL6XhttpQuerySnapshot* snapshot,
+    int* state, xstrview* name, xstrview* value)
+{
+    return xl6XhttpQueryParamsTextAt(snapshot->params, snapshot->index, state, name, value);
+}
+
+static inline int xl6XhttpQuerySnapshotBytes(const XL6XhttpQuerySnapshot* snapshot,
+    int* state, xbytesview* name, xbytesview* value)
+{
+    return xl6XhttpQueryParamsAt(snapshot->params, snapshot->index, state, name, value);
+}
+
+static inline void xl6XhttpQuerySnapshotAdvance(XL6XhttpQuerySnapshot* snapshot)
+{
+    ++snapshot->index;
+}
+
+static inline void xl6XhttpQuerySnapshotNextInto(XL6XhttpQuerySnapshot* snapshot,
+    void* output, size_t capacity, XL6XhttpQueryFieldInfo* info)
+{
+    xl6XhttpQueryParamsAtInto(snapshot->params, snapshot->index, output, capacity, info);
+    if (info->Written) ++snapshot->index;
+}
+
 #endif

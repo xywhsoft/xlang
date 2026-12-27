@@ -109,16 +109,28 @@ export class QueryParam
     end
 end
 
-// Each iterator owns one independent snapshot. A failed text conversion
-// must not consume a position, and previously returned strings stay valid.
+extern "xl6XhttpQuerySnapshotUnit" @header("xlang_xhttp_query_params.h") @no_raise @nonblocking @c_result("local_drop") func _dropSnapshot(_QuerySnapshot snapshot)
+
+extern "XL6XhttpQuerySnapshot*" class _QuerySnapshot @header("xlang_xhttp_query_params.h") @lifetime("owned") @policy("xl6XhttpQuerySnapshotPolicy")
+    native point handle
+
+    static extern "xl6XhttpQuerySnapshotInit" @no_raise @c_result("owned_view") @factory(0,0,_dropSnapshot) @c_inplace("XL6XhttpQuerySnapshot") func open(QueryParams params) as _QuerySnapshot
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+    extern "xl6XhttpQuerySnapshotCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6XhttpQuerySnapshotTextAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"text") @c_output_view(4,"text") func textAt(c_size index) as (c_int,string?,string?)
+    extern "xl6XhttpQuerySnapshotText" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"text") @c_output_view(3,"text") func peekText() as (c_int,string?,string?)
+    extern "xl6XhttpQuerySnapshotBytes" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func peekBytes() as (c_int,bytes?,bytes?)
+    extern "xl6XhttpQuerySnapshotAdvance" @no_raise func advance()
+    extern "xl6XhttpQuerySnapshotNextInto" @no_raise @c_span(0,"void*","size_t") @c_output(3) func nextInto(Buffer output) as QueryFieldInfo
+end
+
+// The snapshot owns both the clone and the cursor. Materialize an item
+// before committing its position so a failed conversion can be retried.
 export class QueryParamsIter
-    private QueryParams snapshot
-    // Store the prepared integer directly. Assigning a typed int field would
-    // allocate a second box after writing into the caller's buffer.
-    private var index = 0
+    private _QuerySnapshot snapshot
 
     create(QueryParams params)
-        self.snapshot = params.clone()
+        self.snapshot = _QuerySnapshot.open(params)
     end
 
     get count() as int
@@ -126,31 +138,28 @@ export class QueryParamsIter
     end
 
     func at(int index) as QueryParam
-        return QueryParam.read(self.snapshot, index)
+        if index < 0 then throw IndexError "Query parameter index is out of range" end
+        auto status, key, data = self.snapshot.textAt(c_size(index))
+        if key == null then throw IndexError "Query parameter index is out of range" end
+        return QueryParam(key, data, data != null)
     end
 
     // A conversion failure leaves the same field available for a byte read.
     func nextText() as (c_int, string?, string?)
-        auto state, name, value = self.snapshot.textAt(c_size(int(self.index)))
-        if state == XQUERY_NEXT_ITEM then self.index = int(self.index) + 1 end
+        auto state, name, value = self.snapshot.peekText()
+        if state == XQUERY_NEXT_ITEM then self.snapshot.advance() end
         return state, name, value
     end
 
     func nextBytes() as (c_int, bytes?, bytes?)
-        auto state, name, value = self.snapshot.at(c_size(int(self.index)))
-        if state == XQUERY_NEXT_ITEM then self.index = int(self.index) + 1 end
+        auto state, name, value = self.snapshot.peekBytes()
+        if state == XQUERY_NEXT_ITEM then self.snapshot.advance() end
         return state, name, value
     end
 
     // A short buffer leaves both the output and cursor unchanged.
     func nextInto(Buffer output) as QueryFieldInfo
-        int position = int(self.index)
-        auto offset = c_size(position)
-        if offset >= self.snapshot.count then return self.snapshot.atInto(offset, output) end
-        var next = position + 1
-        auto info = self.snapshot.atInto(offset, output)
-        if info.Written then self.index = next end
-        return info
+        return self.snapshot.nextInto(output)
     end
 
     func __iter__() as QueryParamsIter
@@ -158,10 +167,10 @@ export class QueryParamsIter
     end
 
     func __next__() as (bool, QueryParam)
-        auto status, key, data = self.snapshot.textAt(c_size(int(self.index)))
+        auto status, key, data = self.snapshot.peekText()
         if key == null then return false, QueryParam("", null, false) end
         auto item = QueryParam(key, data, data != null)
-        self.index = int(self.index) + 1
+        self.snapshot.advance()
         return true, item
     end
 

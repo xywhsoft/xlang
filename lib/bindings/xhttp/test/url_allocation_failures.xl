@@ -115,39 +115,35 @@ func checkQueryBuffer(xhttp.QueryParams query)
     assert not injected and out.toBytes() == b"flag"
 end
 
-// A failure while preparing the cursor must not publish bytes. The
-// following read must still return the same field, including at nonzero indices.
+// A prepared cursor needs no allocation to write into a reusable buffer.
+// A short destination must stay intact and must not consume the item.
 func checkSnapshotBuffer(xhttp.QueryParams query)
     auto fields = xhttp.QueryParamsIter(query)
     auto output = Buffer(10)
     assert output.resize(10, 42)
+    auto short = Buffer(b"*****")
     try
-        for index in range(2)
-            auto original = output.toBytes()
-            bool failed = false
-            bool injected = false
-            assert failAfter(uint64(0))
-            try
-                auto field = fields.nextInto(output)
-                assert field.Written
-            catch Error
-                failed = true
-            finally
-                injected = failureTriggered()
-                clearFailure()
-            end
-            assert failed == injected
-            if failed then
-                assert output.toBytes() == original
-                auto retry = fields.nextInto(output)
-                assert retry.Written
-            end
-            if index == 0 then
-                assert output.toBytes() == b"tagtea****"
-            else
-                assert output.toBytes() == b"taghot pot"
-            end
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            auto need = fields.nextInto(short)
+            assert need.Found and not need.Written
+            auto field = fields.nextInto(output)
+            assert field.Written and field.NameBytes == 3 and field.ValueBytes == 3
+        finally
+            injected = failureTriggered()
+            clearFailure()
         end
+        assert not injected and short.toBytes() == b"*****" and output.toBytes() == b"tagtea****"
+        assert failAfter(uint64(0))
+        try
+            auto second = fields.nextInto(output)
+            assert second.Written and second.ValueBytes == 7
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert not injected and output.toBytes() == b"taghot pot"
         auto flag = fields.nextInto(output)
         auto empty = fields.nextInto(output)
         assert flag.Written and not flag.HasValue
@@ -208,7 +204,7 @@ func checkRefill(xhttp.QueryParams query)
 end
 
 func checkItemRetry(xhttp.QueryParams query)
-    // Fail each allocation through text conversion, item creation and cursor advance.
+    // Fail each allocation through text conversion and item creation before advancing.
     for budget in range(64)
         auto snap = xhttp.QueryParamsIter(query)
         bool failed = false

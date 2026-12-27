@@ -428,11 +428,38 @@ func checkFindValue()
     assert errors == 2 and buffer.toBytes() == b"\xfe\x00\xff"
 end
 
+// All access modes see the same position, even after a short binary read.
+func checkInterleavedSnapshot()
+    auto q = xhttp.QueryParams.parse("one=tea&raw=%00%FF&flag&four=&end=ok")
+    auto fields = xhttp.QueryParamsIter(q)
+    q.close()
+    auto first, name, value = fields.nextText()
+    assert first == xhttp.XQUERY_NEXT_ITEM and (value ?? "") == "tea"
+    auto output = Buffer(b"****")
+    auto short = fields.nextInto(output)
+    assert short.Found and not short.Written and output.toBytes() == b"****"
+    assert fields.at(4).name == "end"
+    auto second, key, data = fields.nextBytes()
+    assert second == xhttp.XQUERY_NEXT_ITEM and (key ?? b"") == b"raw"
+    auto third = fields.nextInto(output)
+    assert third.Written and not third.HasValue and output.toBytes() == b"flag"
+    auto ok, fourth = fields.__next__()
+    assert ok and fourth.name == "four" and (fourth.value ?? "-") == ""
+    auto last, finalKey, text = fields.nextText()
+    assert last == xhttp.XQUERY_NEXT_ITEM and (text ?? "") == "ok"
+    auto exhausted = fields.nextInto(output)
+    assert not exhausted.Found and output.toBytes() == b"flag"
+    fields.close()
+    assert (name ?? "") == "one" and (data ?? b"") == b"\0\xff"
+    assert fourth.hasValue and (finalKey ?? "") == "end"
+end
+
 func main(...) as int
     checkFindValue()
     checkReplacement()
     checkBuffer()
     checkMixedCursor()
+    checkInterleavedSnapshot()
     checkForRetry()
     checkMatches()
     checkLifetime()

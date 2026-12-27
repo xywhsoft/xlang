@@ -43,6 +43,23 @@ int xl6XhttpCloneParams(const xqueryparams* params, xqueryparams** output)
     return *output != NULL ? 0 : -1;
 }
 
+static bool destroyQuerySnapshot(void* raw)
+{
+    xl6XhttpQuerySnapshotUnit((XL6XhttpQuerySnapshot*)raw);
+    xrtFree(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XhttpQuerySnapshotPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1),
+    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp.query_snapshot",
+    .watchAlignment = 1,
+    .callAlignment = 1,
+    .Destroy = destroyQuerySnapshot,
+    .DestroyUnadopted = destroyQuerySnapshot
+};
+
 int xl6XhttpQueryParamsAt(const xqueryparams* params, size_t index, int* state,
     xbytesview* name, xbytesview* value)
 {
