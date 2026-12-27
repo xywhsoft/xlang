@@ -40,6 +40,12 @@ const char *xl_yaml_token_short(void *token);
 void xl_yaml_state_next_tag(void *state, void *previous, void **cursor, void **tag);
 void xl_yaml_next_version(void *previous, void **cursor, void **version);
 
+void *xl_yaml_format_open(const char *pattern, size_t length, size_t limit);
+int xl_yaml_format_arg(void *buffer, int kind, const char *text, size_t length,
+                       long long number, unsigned long long natural, double real);
+int xl_yaml_format_take(void *buffer, void **result);
+void xl_yaml_format_close(void *buffer);
+
 int xl_yaml_writer_real(void *writer, double value, int decimals, const char *anchor, const char *tag);
 int xl_yaml_writer_integer(void *writer, long long value, const char *anchor, const char *tag);
 int xl_yaml_writer_unsigned(void *writer, unsigned long long value, const char *anchor, const char *tag);

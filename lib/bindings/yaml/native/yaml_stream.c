@@ -1336,6 +1336,8 @@ XL_YAML_API int xl_yaml_writer_scalar(struct fy_emitter *emitter, int style, con
                        optional_symbol(anchor), optional_symbol(tag), text, length));
 }
 
+#include "yaml_format.inc"
+
 /* Keep the format fixed and match its promoted argument exactly. No
  * conversion through double, including for unsigned values above 2^63. */
 XL_YAML_API int xl_yaml_writer_integer(void *writer, long long value, const char *anchor, const char *tag)

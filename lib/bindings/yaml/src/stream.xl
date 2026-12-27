@@ -1116,6 +1116,13 @@ export class Writer
         self.completedNode()
     end
 
+    func formatted(string pattern, array<ScalarArg> args, int style=SCALAR_STYLE_DOUBLE_QUOTED,
+                   string anchor="", string tag="", int maxBytes=1048576)
+        self.checked()
+        string text = ScalarArg.render(pattern, args, maxBytes)
+        self.scalar(text, style, anchor, tag)
+    end
+
     func integer(int value, string anchor="", string tag="")
         self.status(_writerInteger(self.checked(), c_longlong(value), yamlSymbol(anchor), yamlSymbol(tag)))
         if self.commentMode then self.completedNode() end

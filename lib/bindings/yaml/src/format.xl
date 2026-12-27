@@ -1,0 +1,67 @@
+extern "xl_yaml_format_open" @header("yaml_stream_abi.h") @no_raise func _formatOpen(string pattern, c_size length, c_size limit) as point
+extern "xl_yaml_format_arg" @header("yaml_stream_abi.h") @no_raise func _formatArg(point buffer, c_int kind, string text, c_size length, c_longlong number, c_ulonglong natural, c_double realValue) as c_int
+extern "xl_yaml_format_take" @header("yaml_stream_abi.h") @no_raise @c_outputs(-1,1) func _formatTake(point buffer) as (c_int,point)
+extern "xl_yaml_format_close" @header("yaml_stream_abi.h") @no_raise func _formatClose(point buffer)
+
+export class ScalarArg
+    private c_int kind
+    private string value = ""
+    private c_longlong number
+    private c_ulonglong natural
+    private c_double decimalValue
+
+    private create(c_int kind)
+        self.kind = kind
+    end
+
+    static func text(string value) as ScalarArg
+        auto arg = ScalarArg(1)
+        arg.value = value
+        return arg
+    end
+
+    static func integer(int value) as ScalarArg
+        auto arg = ScalarArg(2)
+        arg.number = c_longlong(value)
+        return arg
+    end
+
+    static func unsignedInteger(uint64 value) as ScalarArg
+        auto arg = ScalarArg(3)
+        arg.natural = c_ulonglong(value)
+        return arg
+    end
+
+    static func real(c_double value) as ScalarArg
+        auto arg = ScalarArg(4)
+        arg.decimalValue = value
+        return arg
+    end
+
+    private static func check(c_int status)
+        if status == -1 then throw ValueError "Invalid YAML scalar format or argument" end
+        if status == -2 then throw ValueError "Formatted YAML scalar exceeds its byte limit" end
+        if status != 0 then throw RuntimeError "Unable to format a YAML scalar" end
+    end
+
+    static func render(string pattern, array<ScalarArg> args, int maxBytes=1048576) as string
+        if maxBytes < 0 or maxBytes > 2147483647 then throw ValueError "Invalid formatted scalar byte limit" end
+        int length = string.byteLen(pattern)
+        if length > 2147483647 or string.indexOf(pattern, "\0", false, length, 1) >= 0 then
+            throw ValueError "Invalid scalar format string"
+        end
+        point buffer = _formatOpen(pattern, c_size(length), c_size(maxBytes))
+        if buffer == null then throw RuntimeError "Cannot allocate YAML scalar formatter" end
+        try
+            for arg in args
+                ScalarArg.check(_formatArg(buffer, arg.kind, arg.value, c_size(string.byteLen(arg.value)),
+                                           arg.number, arg.natural, arg.decimalValue))
+            end
+            auto status, result = _formatTake(buffer)
+            ScalarArg.check(status)
+            return cstring.take(result, _free)
+        finally
+            _formatClose(buffer)
+        end
+    end
+end

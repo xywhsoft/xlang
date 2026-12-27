@@ -2077,8 +2077,40 @@ static void check_remove_pair(void)
     }
 }
 
+static void check_format_allocations(void)
+{
+    const char pattern[] = "box %0256d %%";
+    for (int i = 1; i <= 5; ++i) {
+        call_count = 0;
+        fail_allocation = i;
+        void *builder = xl_yaml_format_open(pattern, sizeof(pattern) - 1, 512);
+        if (i == 1) {
+            assert(!builder);
+            continue;
+        }
+        assert(builder);
+        int rc = xl_yaml_format_arg(builder, 2, "", 0, 17, 0, 0);
+        if (i <= 3) {
+            assert(rc == -3 && call_count == i);
+        } else if (i == 4) {
+            void *result = builder;
+            assert(rc == 0 && xl_yaml_format_take(builder, &result) == -3);
+            assert(!result && call_count == i);
+        } else {
+            void *result = NULL;
+            assert(rc == 0 && xl_yaml_format_take(builder, &result) == 0);
+            assert(result && strlen(result) == 262 && !strcmp((char *)result + 258, "17 %"));
+            free(result);
+        }
+        xl_yaml_format_close(builder);
+    }
+    fail_allocation = 0;
+    call_count = 0;
+}
+
 int main(void)
 {
+    check_format_allocations();
     check_key_faults(true);
     check_key_faults(false);
     check_replace_faults(true);

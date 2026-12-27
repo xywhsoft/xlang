@@ -821,6 +821,16 @@ Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build
 [交接库存](examples/stock_export.xl)把库位、扫码计数、库存调整和复核状态写进一份 YAML 文档，并重新读取。执行 `xl run examples/stock_export.xl` 可看到 `Bin 007 adjustment -3, recount pending`。
 
 - [冷链温度复核](examples/cold_chain.xl)保留原始最高温度 `5.129`，另写两位小数的标签读数 `5.13`。是否暂扣按原始读数判断，避免舍入影响阈值判断。
+- [货架标签](examples/shelf_tags.xl)通过 `Writer.formatted(pattern, args, style, anchor, tag, maxBytes)`
+  组合库位、八位条码和百分比。默认写成双引号字符串，可保留前导零。仅需文字时可调用
+  `ScalarArg.render(pattern, args, maxBytes)`。输出默认最多 1 MiB，按 UTF-8 字节计数。
+- 使用 `ScalarArg.text`、`integer`、`unsignedInteger`、`real` 依次提供参数。
+  `%s` 按字节指定宽度和精度，截断时保留完整 UTF-8 字符。`%d`、`%i` 接收有符号整数，
+  `%u`、`%o`、`%x`、`%X` 接收无符号整数，均使用 64 位，允许显式 `ll`。
+  `%f`、`%e`、`%g` 及其大写形式接收有限双精度数，使用小数点。`%%` 输出百分号。
+- 支持适合各转换的 `-`、`+`、空格、`#`、`0` 标志及 0 到 4096 的固定宽度和精度。
+  不接受星号、位置参数、指针、零字节或写回转换。参数类型或个数错误、输出超限均抛出
+  `ValueError`。格式化成功后才向发射器提交一个标量，因而格式错误后可在同一位置重试。
 - `Writer.real(value, decimals=-1, anchor="", tag="")` 接收双精度数。默认逐步增加有效数字，直到按双精度读回原值。整数形式的结果保留 `.0`，负零写为 `-0.0`，科学计数法的指数带正负号。固定小数位数可选 0 到 17，超过范围抛出 `ValueError`。固定格式会舍入并保留末尾的零，零位小数时输出整数文本。
 - 小数点固定使用 `.`，不会切换进程的全局区域设置。YAML 模式用 `.nan`、`.inf`、`-.inf` 表示非有限数值。JSON 模式在提交该标量之前抛出 `ValueError`，可以在原位置改写其他值。
 - `Writer.integer(value)` 和 `unsignedInteger(value)` 分别写入有符号、无符号 64 位十进制整数。写入时不会转成浮点数。`boolean(value)` 写出 `true` 或 `false`，`nullValue()` 写出 `null`。四个方法都接受可选的 `anchor` 和 `tag`，按现有事件顺序写到当前位置。

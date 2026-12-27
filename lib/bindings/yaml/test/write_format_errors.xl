@@ -1,0 +1,51 @@
+import yaml
+
+func reject(yaml.Writer writer, string pattern, array<yaml.ScalarArg> values, int limit=1024)
+    try
+        writer.formatted(pattern, values, maxBytes=limit)
+    catch ValueError error
+        return
+    end
+    throw RuntimeError "Expected a scalar formatting error"
+end
+
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_JSON_COMPACT)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("code")
+    auto n = yaml.ScalarArg.integer(7)
+    auto label = yaml.ScalarArg.text("纸箱")
+    for pattern in ["%", "%0", "%d%d", "%n", "%p", "%*d", "%ld", "%#d", "%4097d", "%.4097d", "%100000000000d", "%2$d", "%lld %"]
+        reject(writer, pattern, [n])
+    end
+    reject(writer, "no fields", [label])
+    reject(writer, "short %s", [])
+    reject(writer, "%s", [n])
+    reject(writer, "%u", [n])
+    reject(writer, "%0s", [label])
+    reject(writer, "%s", [label], 5)
+    reject(writer, "%s", [yaml.ScalarArg.text("bad\0text")])
+    reject(writer, "bad\0%d", [n])
+    reject(writer, "%d", [n], -1)
+    reject(writer, "%d", [n], 4294967296)
+    reject(writer, "A%04d!", [n], 5)
+    reject(writer, "%f", [yaml.ScalarArg.real(math.nan)])
+    reject(writer, "%g", [yaml.ScalarArg.real(-math.inf)])
+    writer.formatted("%04d", [n], maxBytes=4)
+    writer.endMapping()
+    writer.endDocument()
+    string output = writer.finish()
+    writer.close()
+    auto doc = yaml.parse(output)
+    assert doc.count("") == 1 and (doc.scalar("/code") ?? "") == "0007"
+    doc.close()
+    bool closed = false
+    try
+        writer.formatted("%d", [n])
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("YAML scalar format refusal and retry ok")
+end

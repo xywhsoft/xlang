@@ -259,6 +259,7 @@ OFFLINE = {
         'shift_routes': 'Morning trips 9 west next shift 4',
         'packing_note': 'A17 2 packages 9 units',
         'route_limits': 'Line 2 column 13 capacity must be positive',
+        'shelf_tags': 'N12-007 00000421 82.5%',
         'load_templates': '3 cartons 29 units',
         'manifest_slices': 'Active cartons 12',
         'sort_lots': 'Lane A lot 2048\nLane A lot 2050\nManual review 1',

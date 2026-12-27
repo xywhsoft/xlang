@@ -1,0 +1,23 @@
+import yaml
+
+// Keep scanner IDs as text even when the first digits are zero.
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("location")
+    writer.formatted("%s-%03d", [yaml.ScalarArg.text("N12"), yaml.ScalarArg.integer(7)])
+    writer.scalar("barcode")
+    writer.formatted("%08u", [yaml.ScalarArg.unsignedInteger(uint64(421))])
+    writer.scalar("load")
+    writer.formatted("%.1f%%", [yaml.ScalarArg.real(82.5)])
+    writer.endMapping()
+    writer.endDocument()
+    string labels = writer.finish()
+    writer.close()
+    auto doc = yaml.parse(labels)
+    string barcode = doc.scalar("/barcode") ?? ""
+    assert barcode == "00000421"
+    println(doc.scalar("/location") ?? "", barcode, doc.scalar("/load") ?? "")
+    doc.close()
+end

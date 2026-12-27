@@ -1,0 +1,35 @@
+import yaml
+
+func main(...)
+    auto low = yaml.ScalarArg.integer(-9223372036854775807 - 1)
+    auto high = yaml.ScalarArg.unsignedInteger(uint64(18446744073709551615))
+    assert yaml.ScalarArg.render("%lld / %llu", [low, high]) == "-9223372036854775808 / 18446744073709551615"
+    assert yaml.ScalarArg.render("%#X %#o", [high, yaml.ScalarArg.unsignedInteger(uint64(17))]) == "0XFFFFFFFFFFFFFFFF 021"
+    auto n = yaml.ScalarArg.integer(9)
+    assert yaml.ScalarArg.render("%+06i/%-4d/%.3d", [n, n, n]) == "+00009/9   /009"
+    auto tag = yaml.ScalarArg.text("库位%04d")
+    assert yaml.ScalarArg.render("%.4s/%-8.6s", [tag, tag]) == "库/库位  "
+    assert yaml.ScalarArg.render("%%[%s]%%", [tag]) == "%[库位%04d]%"
+    auto weight = yaml.ScalarArg.real(12.75)
+    assert yaml.ScalarArg.render("%08.2f %.4g", [weight, weight]) == "00012.75 12.75"
+    assert yaml.ScalarArg.render("", [], 0) == ""
+    assert yaml.ScalarArg.render("%%%%", [], 2) == "%%"
+    assert string.byteLen(yaml.ScalarArg.render("%4096d", [n], 4096)) == 4096
+
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS)
+    writer.startDocument()
+    writer.startMapping()
+    writer.formatted("%s", [yaml.ScalarArg.text("zone")])
+    writer.formatted("%04d", [n], anchor="one", tag="!!str")
+    writer.scalar("copy", topComment="same shelf")
+    writer.alias("one")
+    writer.endMapping()
+    writer.endDocument()
+    string labels = writer.finish()
+    writer.close()
+    auto doc = yaml.parse(labels)
+    assert (doc.scalar("/zone") ?? "") == "0009"
+    assert doc.aliasPath("/copy") != null and string.indexOf(labels, "# same shelf") >= 0
+    doc.close()
+    println("YAML formatted scalars and UTF-8 precision ok")
+end

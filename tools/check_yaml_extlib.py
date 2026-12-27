@@ -258,6 +258,8 @@ def main():
                 'test/fragment_errors.xl': 'YAML fragment write guards ok',
                 'test/family.xl': 'YAML document family lifetime ok',
                 'test/family_errors.xl': 'YAML document ownership guards ok',
+                'test/write_formats.xl': 'YAML formatted scalars and UTF-8 precision ok',
+                'test/write_format_errors.xl': 'YAML scalar format refusal and retry ok',
                 'test/write_real.xl': 'YAML real scalar precision and special values ok',
                 'test/write_real_errors.xl': 'YAML real scalar guards and retry ok',
                 'test/write_numbers.xl': 'YAML exact numeric scalars ok',
@@ -305,6 +307,7 @@ def main():
              ('examples/validate_stock.xl', 'YAML stock validation ok'),
              ('examples/lint_port.xl', 'service.yml:2:7: error: Expected port 1 to 65535\nport: 70000\n      ^~~~~'),
              ('examples/first_scan.xl', 'Accepted A17 12 and B21 7, skipped 1'),
+             ('examples/shelf_tags.xl', 'N12-007 00000421 82.5%'),
              ('examples/load_templates.xl', '3 cartons 29 units'),
              ('examples/manifest_slices.xl', 'Active cartons 12'),
              ('examples/sort_lots.xl', 'Lane A lot 2048\nLane A lot 2050\nManual review 1'),
@@ -376,6 +379,7 @@ def main():
                    source_root / 'native/yaml_arena.inc', source_root / 'native/yaml_tree_builder.inc',
                    source_root / 'native/yaml_tree_writer.inc', source_root / 'native/yaml_pool.inc',
                    source_root / 'native/yaml_size.inc', source_root / 'native/yaml_scan.inc',
+                   source_root / 'native/yaml_format.inc',
                    source_root / 'native/yaml_compose.inc', source_root / 'include/yaml_compose_abi.h',
                    source_root / 'include/yaml_stream_abi.h',
                    source_root / 'test/file_failures.h',
@@ -470,6 +474,7 @@ def main():
                  '-o', faults], work, compiler_env)
             run([faults], work, artifact_env, 'YAML binding allocation failures ok')
             results.append({'case': 'test/allocation_failures.c', 'bridge_allocation_faults': True,
+                            'scalar_format_allocation_failures': 4,
                             'display_modes': 4, 'display_flush_and_close_faults': True,
                             'descriptor_comparison': True, 'descriptor_lifetime_faults': True,
                             'filename_mode_comparison': True, 'filename_mode_recovery': True,
