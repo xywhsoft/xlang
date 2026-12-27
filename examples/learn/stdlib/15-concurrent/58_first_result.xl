@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/58_first_result.xl
+// 预期输出 express。
+// 让普通订单保持待定，只交付加急订单。这样可以预测 race 的结果，无需比较线程速度。
+import concurrent
+
+auto normal = Promise::<string>()
+auto express = Promise::<string>()
+array<future<string>> inputs = array[normal.future, express.future]
+auto first = task.race(inputs)
+assert express.tryResolve("express")
+println(await first)
+normal.close()

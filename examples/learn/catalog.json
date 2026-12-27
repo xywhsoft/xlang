@@ -4758,6 +4758,66 @@
       "stdout": "true\ntrue\n"
     },
     {
+      "path": "stdlib/15-concurrent/49_promise_status.xl",
+      "title": "观察交付前后的完成状态",
+      "stdout": "false\nfalse\ntrue\ntrue\n7\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/50_promise_many_readers.xl",
+      "title": "从两个接收端读取同一结果",
+      "stdout": "tea\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/51_cancel_promise.xl",
+      "title": "取消尚未交付的结果",
+      "stdout": "true\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/52_close_promise.xl",
+      "title": "在没有结果时关闭交付端",
+      "stdout": "true\nfalse\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/53_request_vs_cancel.xl",
+      "title": "区分请求取消和最终取消",
+      "stdout": "true\nfalse\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/54_reject_promise.xl",
+      "title": "把校验失败交给等待结果的一方",
+      "stdout": "true\nnegative count\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/55_future_error_recovery.xl",
+      "title": "为失败的任务提供后备结果",
+      "stdout": "0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/56_future_cleanup.xl",
+      "title": "在交付结果后执行一次收尾操作",
+      "stdout": "7\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/57_all_inputs.xl",
+      "title": "按照提交顺序收集多个结果",
+      "stdout": "3\n7\n10\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/58_first_result.xl",
+      "title": "取得最先完成的结果",
+      "stdout": "express\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/59_first_index.xl",
+      "title": "找出首先完成的任务下标",
+      "stdout": "1\n7\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/60_future_name.xl",
+      "title": "为待处理的结果取名并查看完成时间",
+      "stdout": "order-count\ntrue\ntrue\n"
+    },
+    {
       "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
       "title": "汇总 JSON Lines 工单并输出占比",
       "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/55_future_error_recovery.xl
+// 预期输出 0。
+// 缺少可选的附赠数量时按零处理。把读取函数改成 return 2，观察正常结果会不会被替换。
+func readBonus() as int
+    throw ValueError "bonus unavailable"
+end
+
+func fallback(error problem) as int
+    return 0
+end
+
+auto quantity = task.spawn(readBonus).catch(fallback)
+println(await quantity)

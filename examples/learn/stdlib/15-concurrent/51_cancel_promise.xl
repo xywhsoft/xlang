@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/51_cancel_promise.xl
+// 预期逐行输出 true、true、false。
+// 取消结束了这次交付。随后再交付一个正常值，观察是否还会被接受。
+import concurrent
+
+auto producer = Promise::<int>()
+println(producer.tryCancel())
+println(producer.future.isCancelled())
+println(producer.tryResolve(3))

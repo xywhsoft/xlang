@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/60_future_name.xl
+// 预期逐行输出 order-count、true、true。
+// 先指定便于识别的调试名称。未完成时没有完成时间，完成后它不早于创建时间。
+import concurrent
+
+auto order = Promise::<int>()
+auto pending = order.future
+assert pending.setDebugName("order-count")
+println(pending.debugName())
+println(pending.completeTimeMs() == 0)
+
+assert order.tryResolve(7)
+assert pending.wait()
+println(pending.completeTimeMs() >= pending.createTimeMs())

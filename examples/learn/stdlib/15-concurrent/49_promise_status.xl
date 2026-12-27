@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/49_promise_status.xl
+// 预期逐行输出 false、false、true、true、7。
+// Promise 负责交付，Future 负责观察。保留同一个接收端，分别查看交付前后的状态。
+import concurrent
+
+auto stock = Promise::<int>()
+auto result = stock.future
+println(stock.isCompleted)
+println(result.isDone())
+
+stock.tryResolve(7)
+println(stock.isCompleted)
+println(result.isDone())
+println(await result)

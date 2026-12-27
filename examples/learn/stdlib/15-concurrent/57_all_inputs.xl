@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/57_all_inputs.xl
+// 预期逐行输出 3、7、10。
+// 把两个接收端交给 all。刻意先完成第二个，检查结果数组使用哪一种顺序。
+import concurrent
+
+auto first = Promise::<int>()
+auto second = Promise::<int>()
+array<future<int>> inputs = array[first.future, second.future]
+auto pending = task.all(inputs)
+assert second.tryResolve(7)
+assert first.tryResolve(3)
+
+auto counts = await pending
+println(counts[0])
+println(counts[1])
+println(counts[0] + counts[1])

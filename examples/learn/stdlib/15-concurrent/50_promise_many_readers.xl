@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/50_promise_many_readers.xl
+// 预期逐行输出 tea、tea。
+// 同一份结果可以被多个观察者读取。对比通道，第一次读取后仍能取得结果。
+import concurrent
+
+auto order = Promise::<string>()
+auto kitchen = order.future
+auto counter = order.future
+assert order.tryResolve("tea")
+println(await kitchen)
+println(await counter)

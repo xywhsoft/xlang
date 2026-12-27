@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/59_first_index.xl
+// 预期逐行输出 1、7。
+// whenAny 把完成项的位置交给调用者。用这个下标回到原数组，再读出对应的结果。
+import concurrent
+
+auto tea = Promise::<int>()
+auto coffee = Promise::<int>()
+array<future<int>> counts = array[tea.future, coffee.future]
+auto first = task.whenAny(counts)
+assert coffee.tryResolve(7)
+int index = await first
+println(index)
+println(await counts[index])
+tea.close()

@@ -94,10 +94,37 @@
 
 ## 任务与结果
 
-先交付一个确定的结果，再对它做转换。最后观察多项工作如何一起结束。
+### 一次交付，多次读取
 
+`Promise` 由交付结果的一方持有，读取者拿到的是 `Future`。先看正常交付，接着比较取消、关闭和报告错误。这几课手动控制完成时刻，避免在不确定的时间观察状态。
+
+- [观察交付前后的完成状态](49_promise_status.xl)
 - [用 Promise 交付一次结果](12_resolve_promise_once.xl)
+- [从两个接收端读取同一结果](50_promise_many_readers.xl)
+- [为待处理的结果取名并查看完成时间](60_future_name.xl)
+- [取消尚未交付的结果](51_cancel_promise.xl)
+- [在没有结果时关闭交付端](52_close_promise.xl)
+- [区分请求取消和最终取消](53_request_vs_cancel.xl)
+- [把校验失败交给等待结果的一方](54_reject_promise.xl)
+
+### 转换、恢复和收尾
+
+第 9 课在成功时转换结果，第 55 课处理失败，第 56 课执行收尾。把三种操作的返回值分别接住，再观察最终的 `await` 得到什么。
+
 - [转换 Future 的成功结果](09_map_future_result.xl)
+- [为失败的任务提供后备结果](55_future_error_recovery.xl)
+- [在交付结果后执行一次收尾操作](56_future_cleanup.xl)
+
+### 等全部完成，还是先拿到一个结果
+
+故意先完成第二项。比较 `all` 返回的有序数组、`race` 返回的值和 `whenAny` 返回的下标。最后两课中，试着交换先完成的任务，同时把末尾的关闭操作换到另一个交付端。
+
+- [按照提交顺序收集多个结果](57_all_inputs.xl)
+- [取得最先完成的结果](58_first_result.xl)
+- [找出首先完成的任务下标](59_first_index.xl)
+
+## 一组任务
+
 - [启动并等待一组任务](10_join_task_group.xl)
 - [从有界工作池读取多个结果](11_collect_pool_results.xl)
 

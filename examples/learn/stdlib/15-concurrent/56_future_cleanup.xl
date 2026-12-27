@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/56_future_cleanup.xl
+// 预期逐行输出 7、1。
+// 等待 finally 返回的新任务。执行完收尾逻辑后，原来的结果仍然可以取出。
+int cleanups = 0
+
+func readCount() as int
+    return 7
+end
+
+func cleanup()
+    cleanups += 1
+end
+
+auto finished = task.spawn(readCount).finally(cleanup)
+println(await finished)
+println(cleanups)

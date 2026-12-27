@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/54_reject_promise.xl
+// 预期逐行输出 true、negative count。
+// 生产者捕获输入错误并交付给接收者。接收者在 await 的位置处理同一种错误。
+import concurrent
+
+auto stock = Promise::<int>()
+int count = -1
+try
+    if count < 0 then
+        throw ValueError "negative count"
+    end
+    println(stock.tryResolve(count))
+catch ValueError problem
+    println(stock.tryReject(problem))
+end
+
+try
+    println(await stock.future)
+catch ValueError problem
+    println(problem.message)
+end

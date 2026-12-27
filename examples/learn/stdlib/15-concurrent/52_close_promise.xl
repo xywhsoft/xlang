@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/52_close_promise.xl
+// 预期逐行输出 true、false、true、false。
+// 交付端关闭后等待已经结束，但没有成功的结果。检查两次 close 各自的返回值。
+import concurrent
+
+auto producer = Promise::<string>()
+auto result = producer.future
+println(producer.close())
+println(producer.close())
+println(result.isDone())
+println(result.wait())

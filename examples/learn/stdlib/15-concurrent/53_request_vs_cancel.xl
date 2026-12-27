@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/53_request_vs_cancel.xl
+// 预期逐行输出 true、false、true、true。
+// 上级先发出取消请求，由生产者检查请求，再明确结束自己的交付。
+import concurrent
+
+auto source = CancellationSource()
+auto producer = Promise::<int>(source.token)
+source.cancel()
+println(producer.isCancellationRequested)
+println(producer.isCompleted)
+
+if producer.isCancellationRequested then
+    println(producer.tryCancel())
+end
+println(producer.future.isCancelled())
