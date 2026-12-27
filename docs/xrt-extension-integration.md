@@ -6,7 +6,7 @@
 
 ### Windows 886 试用版
 
-[Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/oauth576/xlang-xrt25-windows-x64-886-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/oauth576/xrt25-886.html) · [核验记录](#2026-12-27-windows-886-试用包) · [模块和迁移](#2026-12-27-windows-886-的模块和旧包迁移)
+[Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/oauth576/xlang-xrt25-windows-x64-886-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/oauth576/xrt25-886.html) · [核验记录](#2026-12-27-windows-886-试用包) · [模块和迁移](#2026-12-27-windows-886-的模块和旧包迁移) · [性能对照](#2026-12-27-windows-886-版的-158-组性能对照)
 
 解压到新目录，在包内根目录运行以下命令。它只生成本地预览，不需要账号或网络。
 
@@ -290,16 +290,16 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 885 R3 装包清单](../dev/release-materials/provenance/xrt-trial885-r3-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-885-r3-的-156-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、205 个 `.xl` 文件，包含辅助代码。
+独立范例按 [Windows 886 装包清单](../dev/release-materials/provenance/xrt-trial886-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-886-版的-158-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、205 个 `.xl` 文件，包含辅助代码。
 
-用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-885-r3-20261227.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
+用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-886-20261227.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
 | 批次 | 产品文档 | 上游扩展依赖 | 函数声明 | 独立范例 | 分配一致 | 接入与验收记录 |
 | --- | --- | --- | ---: | ---: | ---: | --- |
 | 1 | [xjwt](../lib/bindings/xjwt/README.md) |  | 24 | 10 | 4/4 | 候选覆盖 24 个函数。[6 个离线范例和 5 项契约测试](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)已在 Windows 和 Linux 验证源码、自动选择、静态和动态包。新增[第七个公钥复用范例和分配对照](../dev/release-materials/provenance/xrt-xjwt-reuse-20261221.json)。创建受管对象仍有附加分配，正式交付待完成 |
-| 1 | [xoauth2](../lib/bindings/xoauth2/README.md) | `xjwt` | 27 | 11 | 2/4 | 27/27 个函数、34 条语言签名和 14 个常量已核对。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
+| 1 | [xoauth2](../lib/bindings/xoauth2/README.md) | `xjwt` | 27 | 12 | 4/6 | 27/27 个函数、34 条语言签名和 14 个常量已核对。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
 | 1 | [xacme](../lib/bindings/xacme/README.md) |  | 43 | 8 | 1/2 | 已核对 43 个函数和 38 个常量。[八个范例](../lib/bindings/xacme/examples/README.md)中有七个可以直接离线运行。Windows 和 Linux 均通过[源码包与默认安装包验收](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)。独立原生变体、额外分配与交付待处理 |
 | 2 | [xhttp](../lib/bindings/xhttp/README.md) |  | 719 | 95 | 12/28 | [复用查询备份](../lib/bindings/xhttp/examples/reuse_query_snapshot.xl)、[复用查询缓冲区](../lib/bindings/xhttp/examples/query_buffer.xl)和[混合读取查询字段](../lib/bindings/xhttp/examples/query_mixed_fields.xl)。719/719 个原生函数导出并可从公开语言接口静态追踪。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。已验证[定长正文填充回调](../dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json)。支持[按需生成和重放正文](../dev/release-materials/provenance/xrt-xhttp-body-source-20261221.json)。完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
 | 2 | [xhttp-policy](../lib/bindings/xhttp-policy/README.md) | `xhttp` | 135 | 25 | 4/4 | 135/135 个原生函数导出并可从公开语言接口静态追踪。覆盖重定向、重试、Cookie Jar、缓存决策、验证、失效、范围片段、内存存储、只读视图、[自定义缓存后端](../dev/release-materials/provenance/xrt-xhttp-policy-custom-cache-20261221.json)和 Digest。已验证[公共后缀回调与最后一次释放](../dev/release-materials/provenance/xrt-cookie-jar-owned-20261221.json)，[回调开销](../dev/release-materials/provenance/xrt-cookie-domain-20261221.json)仍待优化。[策略与缓存验收记录](../dev/release-materials/provenance/xrt-xhttp-policy-digest-candidate-20261220.json) |
@@ -7530,3 +7530,11 @@ Linux 第 426 批在准备 XHTTP-Server 时缺少接口基线，构建中止。�
 在隔离副本中从 218 个包迁移到 224 个包。196 个包原样保留，8 个替换、11 个退役、3 个迁移依赖，另加 17 个。55 个教学程序、联合导入、6 个 HTTP 范例、4 个 C 程序及 4 对 xlang 和 C 程序均通过。迁移后的 Volc 客户端使用专用的本机回环验证环境，13 次运行均得到预期的成功和拒绝响应。
 
 旧 SDK 的 `xge_shape_ex` 仍要求 `_xge_native` 2.0.0、ABI 1，实际是 3.0.0、ABI 2。该问题已在输入中存在，保留了对应文件。正式安装目录未改动。
+
+## 2026-12-27 Windows 886 版的 158 组性能对照
+
+[逐项数据和原始文件索引](../dev/release-materials/provenance/xrt-bench-886-20261227.json) · [试用包](#windows-886-试用版) · [各包统计](#产品与首轮工作顺序)
+
+用 49 个程序测量 25 个包的 158 组场景。每组运行 7 对独立进程，每个进程执行一次初始调用和 128 次热调用。按 2,212 份进程记录复算，109 组的 XRT 分配和重分配中位数均与 C 一致，49 组有额外分配。13 个包的全部已测组分配一致。分配数无法说明耗时是否一致，也不能代表未测接口。
+
+新增的两组 XOAUTH2 测量在已有客户端上重新设置授权范围。静态和动态链接下，C 和 xlang 的热调用都没有 XRT 分配或重分配。每轮创建再关闭客户端的两组仍保留，xlang 每轮多 3 次分配。与 885 R3 相比，原有 156 组中仅 3 组 XWS-Server 本机回环的分配中位数有变化。

@@ -43,7 +43,7 @@ CASES = {
     "xmail": Case("message", ("inspect", "lookup", "info", "header-info", "multipart", "multipart-info", "part-info")),
     "xmqtt": Case("compat", ("header", "publish", "payload", "payload_range", "payload_into", "reuse", "buffer", "buffer_size"),
                   "compat_reference"),
-    "xoauth2": Case("workload", ("defaults", "client")),
+    "xoauth2": Case("workload", ("defaults", "client", "configure")),
     "xpop3": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xredis": Case("command", ("size", "write")),
     "xrpc": Case("encode", ("size", "write")),
