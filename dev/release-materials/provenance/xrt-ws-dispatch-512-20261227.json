@@ -1,0 +1,322 @@
+{
+  "scope": "Windows x64. Nine alternating C and xlang process pairs per scenario, one cold call followed by 512 measured calls. One pair uses two fresh processes of the same executable.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial885-20261227.json",
+  "baseline": "xrt-bench-885-20261227.json",
+  "processes": 216,
+  "extlibsSha256": "c9202c696e1bde455bde5531a677dc70089c7855bd6057f9d3bd163a3d3d14cf",
+  "allocationUnits": "Warm XRT allocation counts per 512 calls. Deltas are xlang minus C for each numbered pair. All warm reallocation counts were zero.",
+  "timeUnits": "Median microseconds per warm call, C then xlang.",
+  "loopback": {
+    "static/empty": {
+      "cMedianTotal": 5632,
+      "xlangMedianTotal": 5632,
+      "pairedDeltas": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medianDelta": 0,
+      "microseconds": [
+        21.86,
+        25.374
+      ]
+    },
+    "static/dispatch": {
+      "cMedianTotal": 17931,
+      "xlangMedianTotal": 17930,
+      "pairedDeltas": [
+        0,
+        -7,
+        -4,
+        8,
+        -6,
+        7,
+        -4,
+        8,
+        -2
+      ],
+      "medianDelta": -2,
+      "microseconds": [
+        742.4168,
+        765.2961
+      ]
+    },
+    "static/dispatch_copy": {
+      "cMedianTotal": 17926,
+      "xlangMedianTotal": 18439,
+      "pairedDeltas": [
+        503,
+        510,
+        469,
+        515,
+        543,
+        520,
+        515,
+        526,
+        500
+      ],
+      "medianDelta": 515,
+      "microseconds": [
+        1006.7412,
+        880.7898
+      ]
+    },
+    "dynamic/empty": {
+      "cMedianTotal": 5632,
+      "xlangMedianTotal": 5632,
+      "pairedDeltas": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medianDelta": 0,
+      "microseconds": [
+        21.8865,
+        25.1234
+      ]
+    },
+    "dynamic/dispatch": {
+      "cMedianTotal": 17931,
+      "xlangMedianTotal": 17929,
+      "pairedDeltas": [
+        2,
+        2,
+        -4,
+        6,
+        -21,
+        -12,
+        -6,
+        -6,
+        -9
+      ],
+      "medianDelta": -6,
+      "microseconds": [
+        962.4689,
+        824.0074
+      ]
+    },
+    "dynamic/dispatch_copy": {
+      "cMedianTotal": 17930,
+      "xlangMedianTotal": 18444,
+      "pairedDeltas": [
+        514,
+        518,
+        509,
+        516,
+        531,
+        512,
+        524,
+        503,
+        500
+      ],
+      "medianDelta": 514,
+      "microseconds": [
+        990.0746,
+        895.6332
+      ]
+    }
+  },
+  "offlineIndex": {
+    "static/capture": {
+      "cMedianTotal": 0,
+      "xlangMedianTotal": 3584,
+      "pairedDeltas": [
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584
+      ],
+      "medianDelta": 3584,
+      "microseconds": [
+        0.2695,
+        9.6963
+      ]
+    },
+    "static/matches": {
+      "cMedianTotal": 0,
+      "xlangMedianTotal": 3072,
+      "pairedDeltas": [
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072
+      ],
+      "medianDelta": 3072,
+      "microseconds": [
+        0.2607,
+        7.643
+      ]
+    },
+    "static/dispatch": {
+      "cMedianTotal": 0,
+      "xlangMedianTotal": 0,
+      "pairedDeltas": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medianDelta": 0,
+      "microseconds": [
+        0.2289,
+        3.1662
+      ]
+    },
+    "dynamic/capture": {
+      "cMedianTotal": 0,
+      "xlangMedianTotal": 3584,
+      "pairedDeltas": [
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584,
+        3584
+      ],
+      "medianDelta": 3584,
+      "microseconds": [
+        0.2805,
+        9.2174
+      ]
+    },
+    "dynamic/matches": {
+      "cMedianTotal": 0,
+      "xlangMedianTotal": 3072,
+      "pairedDeltas": [
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072,
+        3072
+      ],
+      "medianDelta": 3072,
+      "microseconds": [
+        0.2809,
+        6.9703
+      ]
+    },
+    "dynamic/dispatch": {
+      "cMedianTotal": 0,
+      "xlangMedianTotal": 0,
+      "pairedDeltas": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "medianDelta": 0,
+      "microseconds": [
+        0.2559,
+        3.0891
+      ]
+    }
+  },
+  "notes": [
+    "An earlier unpaced loopback run failed to connect after 31 complete dispatch processes. None of that batch is included. The cause was not proven.",
+    "The measured loopback run delayed each dispatch and dispatch_copy process by 4.5 seconds outside the timer. Empty registration and offline index runs had no delay.",
+    "Loopback dispatch includes sending the request and receiving the 101 and greeting. The callback cost is not measured in isolation.",
+    "The separate index run uses existing capture, matches and dispatch workloads with no sockets. It measures different return values for lookup and visit.",
+    "Do not replace or combine the earlier 128-iteration sample with this measurement."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "copy562/stage/report.json": "e87d207faed702fcb6d6cc5f95fa16d7b0b82352605ab706237c8a182473f33d",
+    "copy562/full1/report.json": "5d6efc7fb6e035d93d6a45e8e4f222013dbc57c6645e3fef65ac14c115e69d73",
+    "copy562/recalculated.json": "362bcb3b8105a8eaaa6d3ed3e1bfb9d4b5db049ff72c5053c4a317056e9cc796",
+    "scenarios567/paced.py": "2d4b253a8b7486db20344726e80e0c29b91bc9c331820838147e25165208440a",
+    "scenarios567/rooms2/run/report.json": "e1b35011fdf665cf6624653df9ecc7920d0d6cbeb30d46d9418e07063242410d",
+    "scenarios567/rooms2.log": "9e8524579ea685e3f61dad05a128732a5ef4121750c80d3d4408755fab541d15",
+    "scenarios567/rooms2/build.log": "926ce11afc28b798feecfb9f0da8720b58845ec80061ce79e8aee5682715868d",
+    "scenarios567/rooms2/replay.log": "698de2246996c5c0256287b7218233fbd3bffc79a5135193a1fb89864f0069e5",
+    "scenarios567/rooms2/run/xws-server/static/inputs.json": "2a7e9f540ff0ad33d54a6f5fe074fa273be34fccf5cb2f182370fafd2c010574",
+    "scenarios567/rooms2/run/xws-server/static/xws-server-bench.exe": "fb681bd12b3afa5d5bc9d3c1ddd216483073d4a3f4a36094dad6d5edcd070c41",
+    "scenarios567/rooms2/run/xws-server/static/empty/report.json": "9dc155ef563fbf2af44e12eade00ae4b05a38e9373753f930213f2f58ca239d9",
+    "scenarios567/rooms2/run/xws-server/static/empty/samples.jsonl": "294e844421c3094c2cd56e6e260aa3a8ce14e2dbd63fafc2b87b4fe2d33b3f15",
+    "scenarios567/rooms2/run/xws-server/static/dispatch/report.json": "a6fce9e1dcd5994e7a825f3128fbffc0b80947ea00a6801994080bade921a743",
+    "scenarios567/rooms2/run/xws-server/static/dispatch/samples.jsonl": "1e6a3044d37ae8ccf7cfe363ce27cdce05f9ad1c1fb679f763ac44728a50bd85",
+    "scenarios567/rooms2/run/xws-server/static/dispatch_copy/report.json": "3aada97b153c46db00e54cb3f115e0075e3b2ee227bd2cd9887851ec1e24c2da",
+    "scenarios567/rooms2/run/xws-server/static/dispatch_copy/samples.jsonl": "1310cc90507f050f8a0d0baf2498c01192f46adf46efe4e8d6aef24a03c6e541",
+    "scenarios567/rooms2/run/xws-server/dynamic/inputs.json": "67061b59a15dbbef3e4f0f6219add62ed750c58d083bc1d84e012560c830bb9c",
+    "scenarios567/rooms2/run/xws-server/dynamic/xws-server-bench.exe": "7cb2b3e33f80a9c8b997b356bc0dafaaf928018d3a0f1bdf2827608f7e614866",
+    "scenarios567/rooms2/run/xws-server/dynamic/empty/report.json": "87efc8bcbc2c5b968ed61afbe6da18e91f575fff8c14db0103815fb68a7fccc8",
+    "scenarios567/rooms2/run/xws-server/dynamic/empty/samples.jsonl": "6553529b8f5be2cf8cc7a65f8e28d201fdb01543fd369300d2d5d2d8570b2bda",
+    "scenarios567/rooms2/run/xws-server/dynamic/dispatch/report.json": "e2ae6595b3211f9718d82579dee7ac639d92dfe0d65ca4fadf132517b963f13f",
+    "scenarios567/rooms2/run/xws-server/dynamic/dispatch/samples.jsonl": "60aefcef7b4c0ddf086364acedab06940d566b06e861b3158781f59683dd1b3c",
+    "scenarios567/rooms2/run/xws-server/dynamic/dispatch_copy/report.json": "6fae66d3a666eb633d64fe2f52ceff251f3cff801910a6dfc688830bbca2f47b",
+    "scenarios567/rooms2/run/xws-server/dynamic/dispatch_copy/samples.jsonl": "a0f02d69a8205be73bd5f81cc67550bb99fde7c4ca1e2f659fed0396643266cb",
+    "scenarios567/index.py": "c0e66503d2ad7ca9be9148901b1a9f420b5d4ee3cd703e5c7d60bf8575a2d499",
+    "scenarios567/index1/run/report.json": "9998d18e840e16d331aa7480951bf5b274bb519754cebc8730979e9d0817f1d4",
+    "scenarios567/index1.log": "9e8524579ea685e3f61dad05a128732a5ef4121750c80d3d4408755fab541d15",
+    "scenarios567/index1/build.log": "a621b1abd94ef56b70979cdc73b6b9368c7c457c4317144214281d5b83874e71",
+    "scenarios567/index1/replay.log": "698de2246996c5c0256287b7218233fbd3bffc79a5135193a1fb89864f0069e5",
+    "scenarios567/index1/run/xhttp-server/static/inputs.json": "a3e6ebb3566e5976a9a54653b3bf0eb1c2389ff00fa4e53d50817de42dfbb970",
+    "scenarios567/index1/run/xhttp-server/static/xhttp-server-bench.exe": "db60958f77ca587fd7094fcfa80887871f25517529b02d0bad92f85a2173ff54",
+    "scenarios567/index1/run/xhttp-server/static/capture/report.json": "51aed94af5efbb7c0dd391b1a278c19b86127692bdbc05536bd525c593fb2934",
+    "scenarios567/index1/run/xhttp-server/static/capture/samples.jsonl": "ae46951d8dbe528f3866835139136567b03a919f74a7f1c5a52e51dc3f2377a0",
+    "scenarios567/index1/run/xhttp-server/static/matches/report.json": "023f9fc79b70dedd3c53fb7fde9152cbf16adb501626ec4d8557842805957108",
+    "scenarios567/index1/run/xhttp-server/static/matches/samples.jsonl": "1adf4869ed6c524a7e970a5a1641fb093fb862903eb66d7e94005f735a68dd95",
+    "scenarios567/index1/run/xhttp-server/static/dispatch/report.json": "b5c97c394a26c79ee2b600d64cfeb4a0e00c71d973ad0545c5c619bbfb0f1c5d",
+    "scenarios567/index1/run/xhttp-server/static/dispatch/samples.jsonl": "6e85625583d07acb2f4ed69779ceae871a8829d1a4dbb63a645258ddbb770bd4",
+    "scenarios567/index1/run/xhttp-server/dynamic/inputs.json": "ececda333696fbec1cd15429c367940a93cfd1ddcc50b53c0833732b1e064906",
+    "scenarios567/index1/run/xhttp-server/dynamic/xhttp-server-bench.exe": "de6862dbfbd5146d4175dd88af482201f310c6ee021344b574f9165c326e48d1",
+    "scenarios567/index1/run/xhttp-server/dynamic/capture/report.json": "864bb48c63b1721ee4a8717b43e18af1981c6fd0e745b401629f778750f24e81",
+    "scenarios567/index1/run/xhttp-server/dynamic/capture/samples.jsonl": "b878a6e76269d8b6c77d86e668c18812b2cb6eb787395ae65e1fc5ed15e584c3",
+    "scenarios567/index1/run/xhttp-server/dynamic/matches/report.json": "1fbbda0ac3ee110eb6c91474729ac8a7e275184f09dc00bb4b6ecbdd720160b1",
+    "scenarios567/index1/run/xhttp-server/dynamic/matches/samples.jsonl": "bcc57329b059dacedd176b1ff8032ffc1e5458ca75182a2c5910340eacb6bf91",
+    "scenarios567/index1/run/xhttp-server/dynamic/dispatch/report.json": "2cd39533cadbf5e5647158c4f5ca49987485e822ab699bc68ce22edbd66be259",
+    "scenarios567/index1/run/xhttp-server/dynamic/dispatch/samples.jsonl": "80826fa63903cda28cca5894ec9446c2e646f9e2fee9c31be293e6a4c5cc4e18",
+    "scenarios567/rooms1/run/xws-server/static/dispatch/samples.jsonl": "aa042a309a540cbb02c57c4a209334aa0cc213cce8dc673e49b1932bb74a10b4",
+    "scenarios567/rooms1/run/xws-server/static/dispatch_copy/samples.jsonl": "0355ccf00228d76d9bba8ba3b4aba4fd77be1a7488d4a6996d427b3666cf245f",
+    "scenarios567/rooms1/run/xws-server/static/empty/samples.jsonl": "5a97b76e25c715bc95afaa8ac1f14ba2a4f10db244fa6172a8eb61c795391964",
+    "scenarios567/rooms.py": "d12fd6e87c47403d0cc9aee0c3b4c7c081ab428082b3a97b2de1007efd3c5f02",
+    "scenarios567/rooms1/build.log": "bfeb75bf33db77326022bf127c52a8ceb1c124bc2af8df2df5fda974e418e3ed",
+    "scenarios567/rooms1.err": "db7c78c93c83730c02962999fb8a942aad6685ea626561037bac94c2ddb3d463",
+    "scenarios567/src/tools/check_xhttp_server_bench.py": "2175abf491cc2ce289eca60ef118b64f2d2817d77dad846774895a263b9908a1",
+    "scenarios567/src/tools/check_xrt_bench.py": "970ac5cae5eafa4678d44f701f47a5c7b4c56ed020cd0f5eef30ed970a59114e",
+    "copy562/src/lib/bindings/xhttp-server/bench/index_reference.c": "61fa2db459fd9288403af0ae643c971a1c0f2c2b6a5956fb89d724dec51f5fde",
+    "copy562/src/lib/bindings/xhttp-server/bench/index_workload.xl": "6a583d4872c3f9ee79c900eda0b0f9813857972e29f27c727d28642fce4f021e",
+    "copy562/src/lib/bindings/xws-server/bench/route_workload.xl": "925bf9acc2cc763047b4e6d7e6ece2dedfba06c60c14ced417857b53171d0b96",
+    "copy562/src/lib/bindings/xws-server/bench/reference.c": "1c26ed29907a71e7641f094967f37b5b05eeb61af7ca52a23536a452f4e43ada"
+  }
+}
