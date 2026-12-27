@@ -1,0 +1,104 @@
+import tdengine
+
+func main(...) as int
+    try
+        tdengine.Client("a:b", "test")
+        assert false, "invalid user"
+    catch ValueError problem
+    end
+    try
+        tdengine.Client("a", "test", "db.example")
+        assert false, "plain transport outside loopback"
+    catch ValueError problem
+    end
+    try
+        tdengine.Client("a", "test", database="db/path")
+        assert false, "invalid database"
+    catch ValueError problem
+    end
+    auto db = tdengine.Client("fixture","fixture")
+    try
+        db.query("   ")
+        assert false, "empty query"
+    catch ValueError problem
+    end
+    try
+        db.rangeQuery("a", 1, 1)
+        assert false, "empty range"
+    catch ValueError problem
+    end
+    try
+        db.aggregate("a", "watts", "AVG(watts)", 1000)
+        assert false, "invalid aggregate operation"
+    catch ValueError problem
+    end
+    try
+        db.aggregate("a", "watts", "avg", 0)
+        assert false, "invalid window"
+    catch ValueError problem
+    end
+    try
+        db.createSubtable("bad`table", "meters", [1])
+        assert false, "table name"
+    catch ValueError problem
+    end
+    try
+        db.createSubtable("west", "meters", [])
+        assert false, "empty tags"
+    catch ValueError problem
+    end
+    try
+        db.insert("a", [])
+        assert false, "empty batch"
+    catch ValueError problem
+    end
+    try
+        db.insert("a", [[1,42],[2]])
+        assert false, "missing fields"
+    catch ValueError problem
+    end
+    try
+        db.insert("a", [[1,42],[2,43,44]])
+        assert false, "different widths"
+    catch ValueError problem
+    end
+    try
+        db.insert("a", [["ts", 1]])
+        assert false, "string timestamp"
+    catch ValueError problem
+    end
+    try
+        db.insert("a", [[1, {"no":1}]])
+        assert false, "complex value"
+    catch ValueError problem
+    end
+    try
+        db.insert("a", [[1, "a\0b"]])
+        assert false, "nul in text"
+    catch ValueError problem
+    end
+    auto result = tdengine.Result({"code":0, "column_meta":[["ok","INT",4]], "data":[[42]], "rows":1})
+    try
+        result.column(1)
+        assert false, "invalid column index"
+    catch ValueError problem
+    end
+    try
+        result.get(0,"other")
+        assert false, "missing column"
+    catch ValueError problem
+    end
+    try
+        result.value(1,0)
+        assert false, "invalid row index"
+    catch ValueError problem
+    end
+    db.close()
+    db.close()
+    try
+        db.query("SELECT 1")
+        assert false, "closed client"
+    catch RuntimeError problem
+    end
+    return 0
+end

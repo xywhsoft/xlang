@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 47 个 Windows x64 候选，其中 20 个为纯源码包，27 个携带上游原生库。另 12 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `tdengine` 的时序数据写入、聚合和真实服务验证。
+2026-12-28 已有 48 个 Windows x64 候选，其中 21 个为纯源码包，27 个携带上游原生库。另 11 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `docker` 的容器生命周期与日志读取，在隔离环境中验证。
 
 ### 原生机器学习包设计
 
@@ -119,6 +119,10 @@
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
+
+[tdengine 2.0.0](../lib/bindings/tdengine/README.md) 通过 taosAdapter REST 接口提供超级表与子表、批量写入、半开区间查询和时间窗口聚合。运行 `python -B tools/check_tdengine_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。QEMU 在内存中运行 Ubuntu 22.04.5 用户空间、taosd 与 taosAdapter。
+
+[7 个入口](../dev/release-materials/provenance/core-storage-tdengine-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。真实 TDengine 3.3.6.13 验证两组时序数据、标签分组和跨子表窗口求和，Python 独立检查 8 行的时间戳、数值、大整数、布尔、中文及空值。另测 HTTP 成功状态中的 SQL 错误、无效回执及丢失应答后不重发。两次归档一致。其他客户端平台、远程 TLS、WebSocket 预处理和订阅待验证或开发。
 
 [clickhouse 2.0.0](../lib/bindings/clickhouse/README.md) 支持带类型参数的 SQL 查询、JSONEachRow 批量写入、按列名与序号取值。运行 `python -B tools/check_clickhouse_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。QEMU 在内存中启动临时 Linux 服务，仅向本机转发 HTTP 端口。
 

@@ -1,0 +1,143 @@
+func identifier(string name) as string
+    if name == "" or string.byteLen(name) > 192 then throw ValueError "Expected TDengine identifier" end
+    bool first = true
+    for c in string.bytes(name)
+        bool letter = (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+        if not letter and (first or c < 48 or c > 57) then throw ValueError "Invalid TDengine identifier" end
+        first = false
+    end
+    return name
+end
+
+export func quoteName(string name) as string
+    return "`" + identifier(name) + "`"
+end
+
+// SQL 文字量遵循 TDengine 字符串转义规则。时间戳直接传数据库精度的整数。
+func literal(var value) as string
+    if value == null then return "NULL" end
+    if value is bool
+        if bool(value) then return "TRUE" end
+        return "FALSE"
+    end
+    if value is int then return string(value) end
+    if value is float
+        if not math.isFinite(float(value)) then throw ValueError "Expected finite TDengine number" end
+        return json.stringify(value)
+    end
+    if not (value is string) then throw ValueError "Unsupported TDengine value" end
+    string text = string(value)
+    if string.byteLen(text) > 1048576 or text.contains("\0") then throw ValueError "Invalid TDengine text" end
+    text = string.replace(text, "\\", "\\\\")
+    text = string.replace(text, "'", "\\'")
+    return "'" + text + "'"
+end
+
+func appendSql(Buffer sink, string part)
+    if string.byteLen(part) > 1048576 - sink.length then throw ValueError "TDengine request exceeds 1 MiB" end
+    if not sink.append(part) then throw IOError "Cannot build TDengine query" end
+end
+
+func writeValues(Buffer sink, var values)
+    if not (values is array) or values.length == 0 then throw ValueError "Expected TDengine values" end
+    appendSql(sink, " (")
+    bool first = true
+    for value in values
+        if not first then appendSql(sink, ", ") end
+        appendSql(sink, literal(value))
+        first = false
+    end
+    appendSql(sink, ")")
+end
+
+func parseResponse(Http1Head head, Buffer body) as Result
+    if head.statusCode != 200 then throw IOError "TDengine HTTP " + string(head.statusCode) end
+    auto mime = head.getText("Content-Type")
+    if mime == null or string.lower(string.trim(string.split(mime, ";")[0])) != "application/json"
+        throw IOError "Expected TDengine JSON response"
+    end
+    try
+        string text = body.text()
+        if text.contains("\0") then throw IOError "Invalid TDengine response" end
+        return Result(json.parse(text, {"duplicate":0, "bigInteger":0}))
+    catch ValueError problem
+        throw IOError "Invalid TDengine JSON"
+    end
+end
+
+export class Result
+    private array<string> columns
+    private array<string> types
+    private var rows
+
+    create(var response)
+        // taosAdapter 可在 HTTP 200 的响应中返回 SQL 错误。
+        if not (response is dict) or not (response["code"] is int) then throw IOError "Missing TDengine status" end
+        int code = int(response["code"])
+        if code != 0 then throw IOError "TDengine error " + string(code) end
+        var meta = response["column_meta"]
+        var values = response["data"]
+        if not (meta is array) or not (values is array) or not (response["rows"] is int)
+            throw IOError "Invalid TDengine result"
+        end
+        if meta.length == 0 or int(response["rows"]) != values.length then throw IOError "Invalid TDengine result size" end
+        array<string> names = []
+        array<string> types = []
+        for field in meta
+            if not (field is array) or field.length != 3 or not (field[0] is string) or not (field[1] is string)
+                throw IOError "Invalid TDengine column"
+            end
+            if not (field[2] is int) or int(field[2]) < 0 then throw IOError "Invalid TDengine column length" end
+            names.push(string(field[0]))
+            types.push(string(field[1]))
+        end
+        for row in values
+            if not (row is array) or row.length != names.length then throw IOError "Invalid TDengine row width" end
+        end
+        self.columns = names
+        self.types = types
+        self.rows = values
+    end
+
+    func rowCount() as int
+        return int(self.rows.length)
+    end
+
+    func columnCount() as int
+        return self.columns.length
+    end
+
+    func column(int index) as string
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.columns[index]
+    end
+
+    func columnType(int index) as string
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.types[index]
+    end
+
+    func value(int row, int index) as var
+        if row < 0 or row >= self.rowCount() then throw ValueError "Row index out of range" end
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.rows[row][index]
+    end
+
+    func get(int row, string name) as var
+        int index = 0
+        for column in self.columns
+            if column == name then return self.value(row, index) end
+            index += 1
+        end
+        throw ValueError "No such TDengine column"
+    end
+
+    func affectedRows() as int
+        if self.columnCount() != 1 or self.column(0) != "affected_rows" or self.rowCount() != 1
+            throw IOError "Expected TDengine command response"
+        end
+        var count = self.value(0, 0)
+        if not (count is int) or int(count) < 0 then throw IOError "Invalid TDengine affected rows" end
+        return int(count)
+    end
+end

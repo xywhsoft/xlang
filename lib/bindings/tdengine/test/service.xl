@@ -1,0 +1,47 @@
+import tdengine
+
+func main(...) as int
+    auto db = tdengine.Client("root", file.readText(string(arg[2])), port=int(arg[1]), database="xl_test", timeoutMs=60000)
+    string mode = string(arg[3])
+    int start = int(arg[4])
+    string stable = "meters_" + mode
+    string west = "west_" + mode
+    string east = "east_" + mode
+    string label = "入口 'data' \\图; +? #"
+    try
+        db.execute(tdengine.createStable(stable, "ts TIMESTAMP, watts INT, voltage DOUBLE, ok BOOL, memo NCHAR(80), total BIGINT", "room NCHAR(30), zone INT"))
+        db.createSubtable(west, stable, ["西'区",1])
+        array<var> eastTags = ["东",2]
+        db.createSubtable(east, stable, eastTags)
+        array<var> records = [
+            [start, 10, 211.5, true, label, 9007199254740993],
+            [start+500, 20, 223.0, false, null, 80],
+            [start+1000, 30, 229.5, true, "end", 90]
+        ]
+        assert db.insert(west, records) == 3
+        assert db.insert(east, [[start+250, 40, 204.5, true, "aux", 8]]) == 1
+        auto rows = db.rangeQuery(west, start, start+1000)
+        assert rows.columnCount() == 6 and rows.rowCount() == 2
+        assert rows.column(0) == "ts" and rows.columnType(0) == "TIMESTAMP"
+        assert string(rows.get(0,"memo")) == label and rows.get(1,"memo") == null
+        assert bool(rows.get(0,"ok")) and not bool(rows.get(1,"ok"))
+        assert float(rows.value(0,2)) == 211.5
+        assert int(rows.get(0,"total")) == 9007199254740993
+        assert db.rangeQuery(west, start-500, start).rowCount() == 0
+        auto values = db.aggregate(stable, "watts", "sum", 1000)
+        assert values.rowCount() == 2
+        assert int(values.get(0, "metric")) == 70 and int(values.get(1, "metric")) == 30
+        try
+            db.query("SELECT missing_field FROM " + stable)
+            assert false, "missing field"
+        catch IOError problem
+        end
+        auto summary = db.query("SELECT room, zone, COUNT(*) AS n FROM " + stable + " GROUP BY room, zone ORDER BY zone")
+        assert summary.rowCount() == 2
+        assert string(summary.get(0,"room")) == "西'区" and int(summary.get(0,"n")) == 3
+        assert int(summary.get(1,"n")) == 1
+    finally
+        db.close()
+    end
+    return 0
+end

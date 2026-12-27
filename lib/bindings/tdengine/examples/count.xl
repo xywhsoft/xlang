@@ -1,0 +1,14 @@
+import tdengine
+
+// 统计一个子表的记录数，表名由调用者提供。
+func main(...) as int
+    if arg.length != 6 then throw ValueError "Pass local port, user, password file, database and table" end
+    auto db = tdengine.Client(string(arg[2]), string.trim(file.readText(string(arg[3]))), port=int(arg[1]), database=string(arg[4]))
+    try
+        auto result = db.query("SELECT COUNT(*) AS n FROM " + tdengine.quoteName(string(arg[5])))
+        println(string(result.get(0, "n")))
+    finally
+        db.close()
+    end
+    return 0
+end

@@ -32,6 +32,7 @@ OPENBLAS = "OpenBLAS-0.3.29_x64.zip"
 BLAS_SHA = "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca"
 BLAS_NOTICE_SHA = "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
 EXPECTED = {
+    "tdengine": {"examples/count.xl": "2\n"},
     "clickhouse": {"examples/sum.xl": "66\n"},
     "vault": {"examples/version.xl": "1\n"},
     "clip": {"examples/classify.xl": "cat\n"},

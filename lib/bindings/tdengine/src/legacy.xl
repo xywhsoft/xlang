@@ -1,0 +1,85 @@
+// 兼容原有的 SQL 片段生成函数。参数须作为可信 SQL 文本传入。
+export func createDb(string name, int precision) as string
+    string unit = precisionName(precision)
+    if unit == "UNKNOWN" then unit = "ms" end
+    return "CREATE DATABASE IF NOT EXISTS " + name + " PRECISION '" + unit + "'"
+end
+
+export func createStable(string name, string columns, string tags) as string
+    return "CREATE STABLE IF NOT EXISTS " + name + " (" + columns + ") TAGS (" + tags + ")"
+end
+
+export func createTable(string table, string stable, string tag_values) as string
+    return "CREATE TABLE IF NOT EXISTS " + table + " USING " + stable + " TAGS (" + tag_values + ")"
+end
+
+export func insert(string table, int ts, string values) as string
+    return "INSERT INTO " + table + " VALUES (" + string(ts) + ", " + values + ")"
+end
+
+export func select(string columns, string table, string where) as string
+    string statement = "SELECT " + columns + " FROM " + table
+    if where != "" then statement += " WHERE " + where end
+    return statement
+end
+
+export func timeRange(string table, int start_ts, int end_ts) as string
+    return "SELECT * FROM " + table + " WHERE ts >= " + string(start_ts) + " AND ts < " + string(end_ts)
+end
+
+export func interval(string table, string agg_func, string col, int interval_ms) as string
+    return "SELECT _wstart, " + agg_func + "(" + col + ") FROM " + table + " INTERVAL(" + string(interval_ms) + ")"
+end
+
+export func typeName(int dtype) as string
+    if dtype == 0 then return "TIMESTAMP" end
+    if dtype == 1 then return "INT" end
+    if dtype == 2 then return "BIGINT" end
+    if dtype == 3 then return "FLOAT" end
+    if dtype == 4 then return "DOUBLE" end
+    if dtype == 5 then return "BINARY" end
+    if dtype == 6 then return "NCHAR" end
+    if dtype == 7 then return "BOOL" end
+    if dtype == 8 then return "TINYINT" end
+    if dtype == 9 then return "SMALLINT" end
+    return "UNKNOWN"
+end
+
+export func aggName(int agg) as string
+    if agg == 0 then return "COUNT" end
+    if agg == 1 then return "AVG" end
+    if agg == 2 then return "SUM" end
+    if agg == 3 then return "MIN" end
+    if agg == 4 then return "MAX" end
+    if agg == 5 then return "FIRST" end
+    if agg == 6 then return "LAST" end
+    if agg == 7 then return "STDDEV" end
+    return "UNKNOWN"
+end
+
+export func validDbName(string name) as int
+    if validTableName(name) == 0 then return 0 end
+    int first = string.bytes(name)[0]
+    if first >= 48 and first <= 57 then return 0 end
+    return 1
+end
+
+export func validTableName(string name) as int
+    if name == "" or string.byteLen(name) > 192 then return 0 end
+    return 1
+end
+
+export func port() as int
+    return 6030
+end
+
+export func restPort() as int
+    return 6041
+end
+
+export func precisionName(int prec) as string
+    if prec == 0 then return "ms" end
+    if prec == 1 then return "us" end
+    if prec == 2 then return "ns" end
+    return "UNKNOWN"
+end

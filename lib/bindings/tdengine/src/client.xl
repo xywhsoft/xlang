@@ -1,0 +1,176 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "TDengine request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string authorization
+    private string target
+    private TlsClientContext? security
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string user, string password, string host="127.0.0.1", int port=6041, string database="", TlsClientContext? tls=null, int timeoutMs=30000)
+        if user == "" or user.contains(":") or password == "" or string.byteLen(user) + string.byteLen(password) > 4096
+            throw ValueError "Invalid TDengine credentials"
+        end
+        if user.contains("\0") or password.contains("\0") then throw ValueError "Invalid TDengine credentials" end
+        self.target = "/rest/sql"
+        if database != "" then self.target += "/" + identifier(database) end
+        self.authorization = "Basic " + codec.base64Encode(string.bytes(user + ":" + password))
+        if tls == null and host != "127.0.0.1" and host != "::1" then throw ValueError "TDengine requires TLS outside loopback" end
+        self.security = tls
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid TDengine endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid TDengine timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid TDengine host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.authorization = ""
+        self.security = null
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func request(Buffer body) as Result
+        string verb = "POST"
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "TDengine client is closed" end
+        if resolver == null then throw RuntimeError "TDengine client is closed" end
+        int size = body.length
+        if size > 1048576 then throw ValueError "TDengine request exceeds 1 MiB" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\nAuthorization: " + self.authorization + "\r\n"
+        fields += "Content-Type: text/plain; charset=UTF-8\r\nContent-Length: " + string(size) + "\r\n"
+        auto wire = Buffer(Http1.requestHead(verb, self.target, HttpHeaders.parse(fields)))
+        if not wire.append(body) then throw IOError "Cannot encode TDengine request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        auto tls = self.security
+        if tls != null
+            auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete TDengine TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto head = session.readResponseHead(verb, remaining(deadline))
+                if head == null then throw IOError "Missing TDengine response" end
+                auto data = Buffer()
+                session.readBodyAllInto(data, remaining(deadline))
+                return parseResponse(head, data)
+            finally
+                secure.close()
+            end
+        end
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send TDengine request" end
+            auto session = Http1TcpTransport(stream, limits)
+            auto head = session.readResponseHead(verb, remaining(deadline))
+            if head == null then throw IOError "Missing TDengine response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            return parseResponse(head, data)
+        finally
+            stream.close()
+        end
+    end
+
+    func query(string statement) as Result
+        if string.byteLen(statement) > 1048576 or string.trim(statement) == "" or statement.contains("\0")
+            throw ValueError "Invalid TDengine SQL"
+        end
+        return self.request(Buffer(statement))
+    end
+
+    func execute(string statement) as int
+        return self.query(statement).affectedRows()
+    end
+
+    func createSubtable(string table, string stable, array<var> tags)
+        if tags.length == 0 then throw ValueError "Expected TDengine tags" end
+        auto sql = Buffer("CREATE TABLE IF NOT EXISTS " + quoteName(table) + " USING " + quoteName(stable) + " TAGS (")
+        bool first = true
+        for tag in tags
+            if not first then appendSql(sql, ", ") end
+            appendSql(sql, literal(tag))
+            first = false
+        end
+        appendSql(sql, ")")
+        self.request(sql).affectedRows()
+    end
+
+    // 一次写入同一张表，首列是与库精度一致的时间戳，其他列按表定义顺序提供。
+    func insert(string table, array<var> rows) as int
+        if rows.length == 0 then throw ValueError "Expected TDengine rows" end
+        auto sql = Buffer("INSERT INTO " + quoteName(table) + " VALUES")
+        int width = 0
+        for row in rows
+            if not (row is array) or row.length < 2 or not (row[0] is int)
+                throw ValueError "Expected integer timestamp and fields"
+            end
+            if width == 0 then width = int(row.length) end
+            if row.length != width then throw ValueError "Inconsistent TDengine row width" end
+            writeValues(sql, row)
+        end
+        return self.request(sql).affectedRows()
+    end
+
+    func rangeQuery(string table, int start, int stop, string timestamp="ts") as Result
+        if start >= stop then throw ValueError "Invalid TDengine range" end
+        string ts = quoteName(timestamp)
+        return self.query("SELECT * FROM " + quoteName(table) + " WHERE " + ts + " >= " + string(start) + " AND " + ts + " < " + string(stop) + " ORDER BY " + ts)
+    end
+
+    func aggregate(string table, string column, string operation, int intervalMs) as Result
+        string op = string.upper(operation)
+        if op != "COUNT" and op != "AVG" and op != "SUM" and op != "MIN" and op != "MAX" and op != "FIRST" and op != "LAST" and op != "STDDEV"
+            throw ValueError "Invalid TDengine aggregate"
+        end
+        if intervalMs < 1 then throw ValueError "Invalid TDengine window" end
+        string statement = "SELECT _wstart AS window_start, " + op + "(" + quoteName(column) + ") AS metric"
+        return self.query(statement + " FROM " + quoteName(table) + " INTERVAL(" + string(intervalMs) + "a) ORDER BY _wstart")
+    end
+end
