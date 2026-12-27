@@ -73,12 +73,33 @@ func main(...)
     assert reader.composeBatch(1, keep) == yaml.COMPOSE_MORE
     reader.close()
     auto resolved = yaml.Reader("a: &v 3\nb: *v", yaml.PARSE_RESOLVE_DOCUMENT)
+    assert resolved.composeBatch(3, keep) == yaml.COMPOSE_MORE
+    resolved.reset("ok: true\n---\nnext: *missing")
     try
-        resolved.composeBatch(1, keep)
+        while resolved.composeBatch(1, keep) == yaml.COMPOSE_MORE
+        end
     catch ValueError
         rejected += 1
     end
-    assert rejected == 11 and resolved.composeControlled(keep)
+    assert rejected == 11 and resolved.diagnostics().length > 0
+    resolved.reset("a: &v [3, 4]\nb: *v")
+    assert resolved.composeBatch(2, keep) == yaml.COMPOSE_MORE
+    try
+        resolved.composeBatch(20, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+            if (p.event.text ?? "") == "3" then throw IndexError "cancel replay" end
+            return yaml.PATH_CONTINUE
+        end)
+    catch IndexError
+        rejected += 1
+    end
+    assert rejected == 12
+    resolved.reset("empty: []")
+    assert resolved.composeBatch(99, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        if p.event.kind == yaml.EVENT_SEQUENCE_START then return yaml.PATH_STOP end
+        return yaml.PATH_CONTINUE
+    end) == yaml.COMPOSE_STOPPED
+    resolved.reset("ok")
+    assert resolved.composeBatch(32, keep) == yaml.COMPOSE_FINISHED
     resolved.close()
     println("YAML composition pause lifetime and rollback ok")
 end

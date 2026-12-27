@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.61.0')
+    parser.add_argument('--package-version', default='2.62.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -126,6 +126,7 @@ def main():
              'test/file_input.xl', 'test/file_errors.xl',
              'test/preview.xl', 'test/preview_limits.xl',
              'test/builder.xl', 'test/builder_reset.xl', 'test/diagnostics.xl', 'test/report.xl',
+             'test/compose_resolved_batch.xl',
              'test/compose_batch.xl', 'test/compose_batch_errors.xl',
              'test/compose_skip.xl', 'test/compose_skip_errors.xl',
              'test/compose.xl', 'test/compose_lifetime.xl', 'test/compose_alias.xl',

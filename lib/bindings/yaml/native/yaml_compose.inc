@@ -65,6 +65,8 @@ XL_YAML_API void xl_yaml_path_set_owner(const XlYamlPath *p, int data)
 
 typedef struct XlYamlComposition {
     struct fy_composer *composer;
+    struct fy_document_iterator *iterator;
+    struct fy_document *document;
     XlYamlReader *reader;
     XlYamlVisit visit;
     void *context;
@@ -206,23 +208,56 @@ static void discard_composition(XlYamlReader *reader)
     if (!state) return;
     reader->composition = NULL;
     if (state->composer) fy_composer_destroy(state->composer);
+    if (state->iterator) fy_document_iterator_destroy(state->iterator);
+    if (state->document) fy_parse_document_destroy(reader->parser, state->document);
     free(state);
 }
 
+/* The resolver consumes a document before it can expand anchors and merge
+ * keys. Keep the iterator and that document across pauses, never the user's
+ * callback. The iterator emits the same stream boundaries as fy_parse_compose. */
+static struct fy_event *compose_resolved_next(XlYamlComposition *state)
+{
+    XlYamlReader *reader = state->reader;
+    if (!state->iterator) {
+        state->iterator = fy_document_iterator_create();
+        if (!state->iterator) return NULL;
+        return fy_document_iterator_stream_start(state->iterator);
+    }
+    if (!state->document) {
+        state->document = fy_parse_load_document(reader->parser);
+        if (xl_yaml_reader_failed(reader) || fy_diag_got_error(reader->diag)) return NULL;
+        if (!state->document) return fy_document_iterator_stream_end(state->iterator);
+        return fy_document_iterator_document_start(state->iterator, state->document);
+    }
+    struct fy_event *event = fy_document_iterator_body_next(state->iterator);
+    if (event || fy_document_iterator_get_error(state->iterator)) return event;
+    return fy_document_iterator_document_end(state->iterator);
+}
+
 /* Zero budget is reserved for the original one-shot reader. Charge every
- * parser event, including events whose callbacks are suppressed. */
+ * event passed to the composer, including suppressed callbacks. */
 static int compose_events(XlYamlComposition *state, int budget)
 {
     XlYamlReader *reader = state->reader;
+    bool resolved = fy_parser_get_cfg(reader->parser)->flags & FYPCF_RESOLVE_DOCUMENT;
     for (;;) {
-        struct fy_event *event = fy_parser_parse(reader->parser);
-        if (!event) return 0;
-        bool last = event->type == FYET_STREAM_END;
+        struct fy_event *event = resolved ? compose_resolved_next(state) : fy_parser_parse(reader->parser);
+        if (!event) return resolved ? -1 : 0;
+        enum fy_event_type type = event->type;
         enum fy_composer_return rc = reader->input_error ? FYCR_ERROR :
             fy_composer_process_event(state->composer, event);
-        fy_parser_event_free(reader->parser, event);
+        if (resolved) {
+            fy_document_iterator_event_free(state->iterator, event);
+            if (type == FYET_DOCUMENT_END) {
+                fy_parse_document_destroy(reader->parser, state->document);
+                state->document = NULL;
+            }
+        } else {
+            fy_parser_event_free(reader->parser, event);
+        }
         if (!fy_composer_return_is_ok(rc)) return -1;
-        if (rc != FYCR_OK_CONTINUE || state->status || last) return 0;
+        if (rc != FYCR_OK_CONTINUE || state->status || type == FYET_STREAM_END) return 0;
         if (budget && !--budget) return 2;
     }
 }
@@ -240,8 +275,6 @@ XL_YAML_API int xl_yaml_compose_batch(void *handle, int budget, XlYamlVisit visi
     XlYamlReader *reader = handle;
     if (!reader || !visit || budget < 1 || reader->busy || reader->cursor || reader->builder ||
         reader->event || reader->token || xl_yaml_reader_failed(reader)) return -1;
-    // Resolved aliases require the SDK to build and replay a whole document.
-    if (fy_parser_get_cfg(reader->parser)->flags & FYPCF_RESOLVE_DOCUMENT) return -2;
     reader->busy = true;
     XlYamlComposition *state = reader->composition;
     if (!state) {

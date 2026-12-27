@@ -1,0 +1,31 @@
+import yaml
+
+// Resolve a loading template once per document, then visit a few events per tick.
+func main(...)
+    string input = "standard: &box {units: 12}\nloads: [*box, {units: 5}, *box]\n"
+    auto reader = yaml.Reader(input, yaml.PARSE_RESOLVE_DOCUMENT)
+    int cartons = 0
+    int units = 0
+    int ticks = 0
+    try
+        int status = yaml.COMPOSE_MORE
+        while status == yaml.COMPOSE_MORE
+            status = reader.composeBatch(3, func(yaml.PathEvent p, yaml.PathContext path) as int
+                if p.text == "/standard/" and p.event.kind == yaml.EVENT_MAPPING_START then
+                    return yaml.PATH_SKIP_CHILDREN
+                end
+                if p.inValue and (p.component ?? "") == "units" then
+                    units += int(p.event.text ?? "0")
+                    cartons += 1
+                end
+                return yaml.PATH_CONTINUE
+            end)
+            ticks += 1
+        end
+        assert status == yaml.COMPOSE_FINISHED and ticks > 3
+        assert cartons == 3 and units == 29
+        println(cartons, "cartons", units, "units")
+    finally
+        reader.close()
+    end
+end

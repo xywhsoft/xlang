@@ -1,0 +1,64 @@
+import yaml
+
+func signature(yaml.PathEvent p) as string
+    return p.text + ":" + string(p.event.kind) + ":" + (p.event.text ?? "")
+end
+
+func main(...)
+    string source = "base: &base {qty: 7}\npick: [*base, *base]\n---\n? [x, y]\n: ok\n"
+    auto reader = yaml.Reader(source, yaml.PARSE_RESOLVE_DOCUMENT)
+    array<string> expected = []
+    assert reader.composeControlled(func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        expected.append(signature(p))
+        return yaml.PATH_CONTINUE
+    end)
+    for budget in [1, 2, 5, 1000]
+        reader.reset(source)
+        int status = yaml.COMPOSE_MORE
+        int seen = 0
+        int documents = 0
+        int quantities = 0
+        while status == yaml.COMPOSE_MORE
+            int start = seen
+            status = reader.composeBatch(budget, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+                assert expected[seen] == signature(p)
+                if p.event.kind == yaml.EVENT_DOCUMENT_START then
+                    documents += 1
+                    ctx.setRootData(c_int(documents))
+                end
+                if p.event.kind == yaml.EVENT_SCALAR and (p.event.text ?? "") == "7" then
+                    assert ctx.rootData() == 1
+                    quantities += 1
+                end
+                if (p.event.text ?? "") == "ok" then assert ctx.rootData() == 2 end
+                assert p.event.kind != yaml.EVENT_ALIAS
+                seen += 1
+                return yaml.PATH_CONTINUE
+            end)
+            assert seen > start and seen - start <= budget
+        end
+        assert status == yaml.COMPOSE_FINISHED and seen == expected.length
+        assert quantities == 3 and documents == 2
+    end
+
+    // No input is needed for the synthetic stream start. Closing a suspended
+    // document must not fetch the next document or keep the callback alive.
+    reader.close()
+    int reads = 0
+    auto stream = yaml.Reader("", yaml.PARSE_RESOLVE_DOCUMENT, func(int capacity) as bytes
+        reads += 1
+        if reads == 1 then return string.bytes(source) end
+        return b""
+    end)
+    assert stream.composeBatch(1, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        assert p.event.kind == yaml.EVENT_STREAM_START
+        return yaml.PATH_CONTINUE
+    end) == yaml.COMPOSE_MORE and reads == 0
+    assert stream.composeBatch(2, func(yaml.PathEvent p, yaml.PathContext ctx) as int
+        return yaml.PATH_CONTINUE
+    end) == yaml.COMPOSE_MORE and reads > 0
+    int paused = reads
+    stream.close()
+    assert reads == paused
+    println("YAML resolved batches match document replay")
+end

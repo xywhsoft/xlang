@@ -1489,36 +1489,42 @@ static void check_composition(void)
         probe.reader = xl_yaml_reader_open(source, sizeof(source) - 1, mode ? FYPCF_RESOLVE_DOCUMENT : 0);
         assert(probe.reader && xl_yaml_compose(probe.reader, visit_path, &probe) == 0);
         assert(probe.complex == 1 && probe.count > 10);
-        if (!mode) {
-            const int total = probe.count;
-            for (int boundary = 1; boundary <= total; ++boundary) {
-                assert(!xl_yaml_reader_reset(probe.reader, source, sizeof(source) - 1));
-                probe.count = 0;
-                probe.complex = 0;
-                int rc = xl_yaml_compose_batch(probe.reader, boundary, visit_path, &probe);
-                assert(rc == (boundary == total ? 0 : 2));
-                assert(probe.count == boundary && !xl_yaml_reader_busy(probe.reader));
-                if (rc == 2) {
-                    assert(xl_yaml_compose(probe.reader, visit_path, &probe) < 0);
-                    fail_allocation = call_count + 1;
-                    assert(xl_yaml_reader_reset(probe.reader, "abc", 3) == -1);
-                    fail_allocation = 0;
-                    assert(!xl_yaml_compose_batch(probe.reader, total, visit_path, &probe));
-                }
-                assert(probe.count == total && probe.complex == 1);
-            }
+        const int total = probe.count;
+        for (int boundary = 1; boundary <= total; ++boundary) {
             assert(!xl_yaml_reader_reset(probe.reader, source, sizeof(source) - 1));
-            fail_allocation = call_count + 1;
-            assert(xl_yaml_compose_batch(probe.reader, 1, visit_path, &probe) == -1);
-            fail_allocation = 0;
-            assert(!xl_yaml_reader_busy(probe.reader));
+            probe.count = 0;
+            probe.complex = 0;
+            int rc = xl_yaml_compose_batch(probe.reader, boundary, visit_path, &probe);
+            assert(rc == (boundary == total ? 0 : 2));
+            assert(probe.count == boundary && !xl_yaml_reader_busy(probe.reader));
+            if (rc == 2) {
+                assert(xl_yaml_compose(probe.reader, visit_path, &probe) < 0);
+                fail_allocation = call_count + 1;
+                assert(xl_yaml_reader_reset(probe.reader, "abc", 3) == -1);
+                fail_allocation = 0;
+                assert(!xl_yaml_compose_batch(probe.reader, total, visit_path, &probe));
+            }
+            assert(probe.count == total && probe.complex == 1);
         }
+        assert(!xl_yaml_reader_reset(probe.reader, source, sizeof(source) - 1));
+        fail_allocation = call_count + 1;
+        assert(xl_yaml_compose_batch(probe.reader, 1, visit_path, &probe) == -1);
+        fail_allocation = 0;
+        assert(!xl_yaml_reader_busy(probe.reader));
         const int count = probe.count;
         for (int i = 1; i <= count; i++) {
             assert(!xl_yaml_reader_reset(probe.reader, source, sizeof(source) - 1));
             probe.count = 0;
             probe.stop = i;
             assert(xl_yaml_compose(probe.reader, visit_path, &probe) == 1);
+            assert(probe.count == i && !xl_yaml_reader_busy(probe.reader));
+            assert(!xl_yaml_reader_reset(probe.reader, source, sizeof(source) - 1));
+            probe.count = 0;
+            int status;
+            do {
+                status = xl_yaml_compose_batch(probe.reader, 1, visit_path, &probe);
+            } while (status == 2 && probe.count < i);
+            assert(status == 1);
             assert(probe.count == i && !xl_yaml_reader_busy(probe.reader));
         }
         xl_yaml_reader_close(probe.reader);

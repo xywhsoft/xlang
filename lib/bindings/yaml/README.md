@@ -458,8 +458,14 @@ doc.close()
 - 返回 `COMPOSE_MORE` 时继续调用，路径状态和跳过深度会保留。回调返回 `PATH_STOP` 时得到
   `COMPOSE_STOPPED`，正常结束得到 `COMPOSE_FINISHED`。停止、出错或读完后用 `reset` 更换输入。
 - 每个 `PathContext` 只在当前回调有效。暂停后可以重置或关闭读取器，回调内不能重入。
-  只支持原始解析事件。启用 `PARSE_RESOLVE_DOCUMENT` 时请用 `composeControlled`，
-  这种配置需要整份文档回放，分批接口会在读取前拒绝。
+  默认按原始解析事件分批。启用 `PARSE_RESOLVE_DOCUMENT` 后，预算按展开别名后的事件计算。
+  读取器在返回文档开始事件之前会完整读取并解析该文档，暂停期间持有当前文档。
+  因此即使预算为 1，也不能限制单次读取的输入字节数、耗时或内存。
+
+[按装箱模板合计件数](examples/load_templates.xl)跳过模板定义的子节点，并在装货清单中
+读取两份模板引用和一份临时箱单。每次最多推进 3 个事件，最终合计 3 箱 29 件。
+一份文档回放结束后，读取器释放该文档，再开始读取下一份。回调内的 `PathContext`
+不能跨批次保留。提前停止、回调抛错、重置或关闭都会清理回放状态。
 
 [选择配送路线](examples/dispatch_route.xl)使用 `Reader.composeControlled(visit)` 跳过历史记录，读取后面的当前订单。
 访问器签名为 `func(PathEvent, PathContext) as int`。

@@ -800,11 +800,6 @@ export class Reader
         if self.finished then throw RuntimeError "Reset the YAML reader before composing again" end
         self.finished = true
         auto rc = _composeBatch(reader, c_int(maxEvents), composeControl(visit, self.comments))
-        if rc == -2 then
-            self.mode = 0
-            self.finished = false
-            throw ValueError "Use composeControlled for resolved YAML documents"
-        end
         if rc < 0 then
             self.checkError(reader)
             throw ValueError "Unable to compose YAML paths"
