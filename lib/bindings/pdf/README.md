@@ -108,7 +108,7 @@ image streams that require row alignment.
 
 [印章范例](examples/stamp_coverage.xl)把带透明边缘的勾号画在浅绿色底色上，重新打开 PDF，核对 7 个不透明像素和 8 个半透明像素。运行时可用 `XLANG_PDF_FIXTURE` 指定输出文件。
 
-`image.readImageRgba8(maxBytes)` 返回按行紧密排列的 RGBA 字节，每个像素 4 字节。灰度值复制到三个颜色通道。没有蒙版时透明度为 255。软蒙版和色键都保留原始颜色和独立的透明度，不预乘颜色。返回的数据在文档关闭后仍可读取。
+`image.readImageRgba8(maxBytes)` 返回按行紧密排列的 RGBA 字节，每个像素 4 字节。灰度值复制到三个颜色通道。没有蒙版时透明度为 255。软蒙版、显式蒙版和色键都保留原始颜色和独立的透明度，不预乘颜色。返回的数据在文档关闭后仍可读取。
 
 - 主图支持 1、2、4、8、16 位 `DeviceGray` 或 `DeviceRGB`，还支持下文列出的索引图像。可选的 `SMask` 必须是同尺寸灰度图，位深可独立选择。两者可分别使用未过滤的流或单个 `FlateDecode` 过滤器。
 - `maxBytes` 限制最终像素数据大小，最大为 2147483647 字节。合并时还会暂存主图样本和蒙版。文档一次只打开一个流，读取时不要保留其他打开的流。只需检查主图时可使用逐行接口。
@@ -118,8 +118,29 @@ image streams that require row alignment.
 
 [出库复核单](examples/check_marks.xl)把同一枚白色对勾画在两条不同底色的状态栏上。原图是 9 × 7 的单色位图，`colorKey` 取 `[0 0]`。重读时检查 18 个白色像素，其余 45 个像素透明。
 
-- `createSampledImage`、`createIndexedImage` 和 `createIndexedImageWithPalette` 的可选末参 `colorKey` 接受本文件创建的 `PdfArray`。灰度或索引图传一对整数，RGB 顺序传三对，分别指定每个通道的下限和上限。上下限都包含在内，不能颠倒或超过位深可表示的范围。写入时同时指定 `alpha` 和 `colorKey` 会抛出 `ValueError`。
-- `readImageRgba8` 支持直接或间接引用的 `Mask` 数组。它先比较原始样本，再应用 `Decode`、调色板和八位换算。所有通道都在范围内的像素才透明。索引图比较的是编码值。同一图像已有 `SMask` 时优先使用软蒙版。独立的显式蒙版图像和模板图像尚不支持。规则见 [ISO 32000-1 第 8.9.6.4 节及软蒙版说明](https://opensource.adobe.com/dc-acrobat-sdk-docs/standards/pdfstandards/pdf/PDF32000_2008.pdf#page=222)。
+- `createSampledImage`、`createIndexedImage` 和 `createIndexedImageWithPalette` 的可选参数 `colorKey` 接受本文件创建的 `PdfArray`。灰度或索引图传一对整数，RGB 顺序传三对，分别指定每个通道的下限和上限。上下限都包含在内，不能颠倒或超过位深可表示的范围。写入时同时指定 `alpha` 和 `colorKey` 会抛出 `ValueError`。
+- `readImageRgba8` 支持直接或间接引用的 `Mask` 数组。它先比较原始样本，再应用 `Decode`、调色板和八位换算。所有通道都在范围内的像素才透明。索引图比较的是编码值。同一图像已有 `SMask` 时优先使用软蒙版。单独的模板图像只定义形状，使用下节的透明度接口读取。规则见 [ISO 32000-1 第 8.9.6.4 节及软蒙版说明](https://opensource.adobe.com/dc-acrobat-sdk-docs/standards/pdfstandards/pdf/PDF32000_2008.pdf#page=222)。
+
+## 让两张标签共用一块镂空模板
+
+[包裹竖放标记](examples/parcel_seals.xl)给同一订单的两件货物制作标签。第一张直接用白色绘制箭头，
+第二张用同一块模板裁出双色图案。运行 `xl run examples/parcel_seals.xl`，默认写入
+`parcel-seals.pdf`，也可以用 `XLANG_PDF_FIXTURE` 指定路径。重读后两张标签各有 26 个着色格。
+
+- `doc.createStencil(packed, width, height, paintOne=false, interpolate=false)` 创建
+  `ImageMask` 对象。每行从高位开始，每像素 1 位，行末填充到整字节。默认 0 绘制、1 透明。
+  设 `paintOne=true` 时写入反向映射，1 绘制、0 透明。直接绘制使用当前非描边颜色。
+  取值规则见 [Adobe PDF 参考手册第 4.8.5 节](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.7old.pdf#page=350)。
+- `createSampledImage`、`createIndexedImage` 和 `createIndexedImageWithPalette` 可传
+  `explicitMask=stencil`。请使用同一文档中创建并写好流的模板对象。每幅主图只能选择
+  `alpha`、`colorKey` 和 `explicitMask` 中的一种。底图和模板可以有不同分辨率。
+- `stencil.readStencilAlpha8(maxBytes)` 按模板的原始尺寸返回每像素一个字节的透明度，
+  255 表示绘制，0 表示保留背景。单独的模板没有固定颜色，调用 `readImageRgba8` 会抛出
+  `ValueError`。两种读取方法都接受缺省位深或显式的 1 位，以及直接或间接的 `Decode` 数组。
+- 读取带显式蒙版的主图时，`image.readImageRgba8(maxBytes)` 按主图像素中心取样，
+  位于两个模板格的边界时取右边或下边的格。读回不会模拟渲染器的插值。打包后的模板数据和最终
+  RGBA 数据各自受 `maxBytes` 限制。只支持未过滤或单个 FlateDecode 流，不接受嵌套蒙版。
+  读取失败后仍可读取同一文档的其他对象。
 
 ## 调整灰度、RGB 和透明度
 

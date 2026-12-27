@@ -1,0 +1,74 @@
+import pdf
+
+func title(pdf.WriteStream page, string text, int x, int y, int size)
+    page.beginText()
+    page.setTextFont("Bold", c_double(size))
+    page.moveTextTo(c_double(x), c_double(y))
+    page.showText(text)
+    page.endText()
+end
+
+// Use a one-bit arrow twice. The first label uses the page color.
+// The second one clips a two-color print to the same outline.
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "parcel-seals.pdf"
+    auto writer = pdf.create(path, "Parcel handling labels")
+    bytes arrow = b"\x08\0\x1c\0\x3e\0\x7f\0\x08\0\x08\0\x08\0\0\0\x7f\0"
+    auto stencil = writer.createStencil(arrow, 9, 9, true)
+    auto colors = Buffer()
+    assert colors.resize(81)
+    for i in range(81)
+        if i >= 36 then assert colors.setByte(i, 1) else assert colors.setByte(i, 0) end
+    end
+    auto emblem = writer.createIndexedImage(colors.toBytes(), 9, 9, b"\x00\x7f\x72\x12\x30\x44", explicitMask=stencil)
+    int id = emblem.number()
+    int maskId = stencil.number()
+    auto sheet = writer.createDictionary()
+    sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 432, 232))
+    sheet.addImage("Arrow", stencil)
+    sheet.addImage("Emblem", emblem)
+    sheet.addFont("Bold", writer.createBaseFont("Helvetica-Bold"))
+    auto page = writer.createPage(sheet)
+    page.setFillColorDeviceRGB(0.07, 0.19, 0.27)
+    title(page, "Handling labels", 24, 192, 22)
+    title(page, "DOCK   N12", 348, 195, 10)
+    auto parcels = ["01 / 02", "02 / 02"]
+    for i in range(2)
+        int y = 104 - i * 80
+        if i == 0 then
+            page.setFillColorDeviceRGB(0.07, 0.19, 0.27)
+        else
+            page.setFillColorDeviceRGB(0.88, 0.95, 0.92)
+        end
+        page.rectangle(24, c_double(y), 384, 68)
+        page.fill()
+        if i == 0 then
+            page.setFillColorDeviceGray(1)
+            page.drawImage("Arrow", 40, c_double(y + 12), 45, 45)
+        else
+            page.setFillColorDeviceRGB(0.07, 0.19, 0.27)
+            page.drawImage("Emblem", 40, c_double(y + 12), 45, 45)
+        end
+        title(page, "KEEP UPRIGHT", 108, y + 34, 17)
+        title(page, "ORDER   0042", 108, y + 17, 10)
+        title(page, parcels[i], 336, y + 29, 14)
+    end
+    page.close()
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto saved = reader.findObject(maskId)
+    if saved == null then throw RuntimeError "Missing stencil" end
+    auto alpha = saved.readStencilAlpha8(81)
+    auto logo = reader.findObject(id)
+    if logo == null then throw RuntimeError "Missing handling mark" end
+    auto rgba = logo.readImageRgba8(324)
+    reader.close()
+    int painted = 0
+    for i in range(81)
+        assert rgba[4 * i + 3] == alpha[i]
+        if alpha[i] != 0 then painted += 1 end
+    end
+    assert painted == 26
+    println("Order 0042, two labels, 26 painted cells each")
+end

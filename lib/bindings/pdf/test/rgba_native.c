@@ -190,6 +190,45 @@ static void indexed_decode(void)
     puts("PDF indexed Decode mapping and allocation rollback ok");
 }
 
+static void stencils(void)
+{
+    unsigned char packed[5 * 3];
+    for (size_t i = 0; i < sizeof(packed); ++i) packed[i] = (unsigned char)(0x6d + i * 37);
+    void *out = packed;
+    calls = 0;
+    assert(xl_pdf_stencil_alpha(NULL, 1, 1, 1, 1, 1, false, &out) < 0 && !out);
+    assert(xl_pdf_stencil_alpha(packed, 1, 1, 1, 1, 1, false, NULL) < 0);
+    assert(xl_pdf_stencil_alpha(packed, 1, 0, 1, 1, 1, false, &out) < 0 && !out);
+    assert(xl_pdf_stencil_alpha(packed, 1, 9, 1, 1, 1, false, &out) < 0 && !out);
+    assert(xl_pdf_stencil_alpha(packed, 1, SIZE_MAX, 1, 1, 1, false, &out) < 0 && !out);
+    assert(xl_pdf_stencil_alpha(packed, 1, INT_MAX, INT_MAX, 1, 1, false, &out) < 0 && !out);
+    assert(xl_pdf_stencil_alpha(packed, 1, 1, 1, 1, 0, false, &out) < 0 && !out);
+    assert(xl_pdf_stencil_alpha(packed, 1, 1, 1, INT_MAX, 2, false, &out) < 0 && !out);
+    assert(!calls);
+    refuse = 1;
+    assert(!xl_pdf_stencil_alpha(packed, 1, 1, 1, 1, 1, false, &out) && !out);
+    refuse = 0;
+    for (size_t sw = 1; sw <= 17; ++sw) {
+        size_t stride = (sw + 7) / 8;
+        for (size_t sh = 1; sh <= 5; ++sh)
+            for (size_t dw = 1; dw <= 19; ++dw)
+                for (size_t dh = 1; dh <= 7; ++dh) {
+                    for (unsigned paint = 0; paint < 2; ++paint) {
+                        assert(xl_pdf_stencil_alpha(packed, stride * sh, sw, sh, dw, dh, paint != 0, &out) == 1);
+                        for (size_t y = 0; y < dh; ++y)
+                            for (size_t x = 0; x < dw; ++x) {
+                                size_t row = (size_t)((y + 0.5) * sh / dh);
+                                size_t col = (size_t)((x + 0.5) * sw / dw);
+                                unsigned bit = !!(packed[row * stride + col / 8] & (0x80u >> (col % 8)));
+                                assert(((unsigned char *)out)[y * dw + x] == (bit == paint ? 255 : 0));
+                            }
+                        free(out);
+                    }
+                }
+    }
+    assert(calls == 1 + 17 * 5 * 19 * 7 * 2);
+}
+
 int main(void)
 {
     assert(!xl_pdf_pack_rgba(NULL, 1, NULL, 0, 1));
@@ -215,6 +254,7 @@ int main(void)
     sample_depths();
     indexed();
     color_key();
+    stencils();
     indexed_decode();
     puts("PDF RGBA allocation and plane bounds ok");
     return 0;

@@ -53,6 +53,7 @@ export class PdfObject
     private Document owner
     private _NativePdfObject handle
     private _PdfPendingObject? writeState = null
+    private bool createdStream = false
 
     private create(Document owner, _NativePdfObject handle)
         self.owner = owner
@@ -115,6 +116,7 @@ export class PdfObject
             throw RuntimeError "Unable to create PDF object stream"
         end
         state.pending = false
+        self.createdStream = true
         return self.owner._adoptWriteStream(stream)
     end
 
@@ -244,6 +246,88 @@ export class PdfObject
         return cbytes.take(pixels, rowSamples * height, _freePdfBytes)
     end
 
+    private func imageDecode(Dictionary info, int width, int colors, int bits) as PdfArray?
+        PdfArray? mapping = null
+        if info.typeAt("Decode") != VALUE_NONE then
+            if info.typeAt("Decode") == VALUE_INDIRECT then
+                auto ref = info.objectValue("Decode")
+                if ref != null then mapping = ref.arrayValue() end
+            else
+                mapping = info.arrayValue("Decode")
+            end
+            if mapping == null or not _validDecode(mapping._linked(self.owner), c_size(colors)) then
+                throw ValueError "Invalid PDF image Decode array"
+            end
+        end
+        if info.typeAt("DecodeParms") != VALUE_NONE then
+            auto params = info.dictionary("DecodeParms")
+            if params == null then throw ValueError "Expected PDF image decode options" end
+            bool badWidth = params.typeAt("Columns") != VALUE_NONE and (params.number("Columns") ?? 0.0) != width
+            bool badColors = params.typeAt("Colors") != VALUE_NONE and (params.number("Colors") ?? 0.0) != colors
+            bool badDepth = params.typeAt("BitsPerComponent") != VALUE_NONE and (params.number("BitsPerComponent") ?? 0.0) != bits
+            if badWidth or badColors or badDepth then
+                throw ValueError "Inconsistent PDF image decode options"
+            end
+        end
+        return mapping
+    end
+
+    private func stencilHeader() as (int,int,bool)
+        auto width, height, info = self.imageHeader()
+        if not (info.boolean("ImageMask") ?? false) or info.typeAt("ColorSpace") != VALUE_NONE then
+            throw ValueError "Expected a PDF stencil without a color space"
+        end
+        if info.typeAt("BitsPerComponent") != VALUE_NONE and (info.number("BitsPerComponent") ?? 0.0) != 1 then
+            throw ValueError "A PDF stencil requires one bit per pixel"
+        end
+        for field in ["Mask", "SMask", "Matte"]
+            if info.typeAt(field) != VALUE_NONE then throw ValueError "Invalid nested PDF mask" end
+        end
+        auto mapping = self.imageDecode(info, width, 1, 1)
+        bool paintOne = false
+        if mapping != null then
+            auto first = mapping.number(0) ?? -1.0
+            auto last = mapping.number(1) ?? -1.0
+            if first == 1 and last == 0 then
+                paintOne = true
+            elseif first != 0 or last != 1 then
+                throw ValueError "Invalid PDF stencil Decode array"
+            end
+        end
+        return width, height, paintOne
+    end
+
+    func _checkStencil(Document document)
+        self._linked(document)
+        self.stencilHeader()
+        // PDFio may only resolve Length after reopening the document.
+        // _linked already rejected an open stream on the writer.
+        if not self.createdStream then throw ValueError "Missing PDF stencil stream" end
+    end
+
+    private func stencilAlpha(int maxBytes, int targetWidth, int targetHeight) as cbytes
+        auto width, height, paintOne = self.stencilHeader()
+        if targetWidth == 0 then
+            targetWidth = width
+            targetHeight = height
+        end
+        int stride = (width + 7) / 8
+        if maxBytes > 2147483647 then maxBytes = 2147483647 end
+        if maxBytes < 1 or targetWidth > maxBytes / targetHeight or stride > maxBytes / height then
+            throw ValueError "PDF stencil exceeds byte limit"
+        end
+        auto bits = self.readPlane(stride, height)
+        auto status, alpha = _stencilAlpha(bits, c_size(width), c_size(height), c_size(targetWidth), c_size(targetHeight), paintOne)
+        if status < 0 then throw ValueError "Invalid PDF stencil samples" end
+        if status == 0 then throw RuntimeError "Unable to allocate PDF stencil opacity" end
+        return cbytes.take(alpha, targetWidth * targetHeight, _freePdfBytes)
+    end
+
+    func readStencilAlpha8(int maxBytes) as cbytes
+        self.owner._checkReadStream()
+        return self.stencilAlpha(maxBytes, 0, 0)
+    end
+
     private func imagePlane(bool mask) as (int,int,int,int,int,Dictionary,PdfArray?,PdfArray?)
         auto width, height, info = self.imageHeader()
         bool matte = info.typeAt("Matte") != VALUE_NONE
@@ -280,28 +364,7 @@ export class PdfObject
         elseif space != "DeviceGray" then
             throw ValueError "Expected DeviceGray samples, DeviceRGB or an indexed image"
         end
-        PdfArray? mapping = null
-        if info.typeAt("Decode") != VALUE_NONE then
-            if info.typeAt("Decode") == VALUE_INDIRECT then
-                auto ref = info.objectValue("Decode")
-                if ref != null then mapping = ref.arrayValue() end
-            else
-                mapping = info.arrayValue("Decode")
-            end
-            if mapping == null or not _validDecode(mapping._linked(self.owner), c_size(colors)) then
-                throw ValueError "Invalid PDF image Decode array"
-            end
-        end
-        if info.typeAt("DecodeParms") != VALUE_NONE then
-            auto params = info.dictionary("DecodeParms")
-            if params == null then throw ValueError "Expected PDF image decode options" end
-            bool badWidth = params.typeAt("Columns") != VALUE_NONE and (params.number("Columns") ?? 0.0) != width
-            bool badColors = params.typeAt("Colors") != VALUE_NONE and (params.number("Colors") ?? 0.0) != colors
-            bool badDepth = params.typeAt("BitsPerComponent") != VALUE_NONE and (params.number("BitsPerComponent") ?? 0.0) != bits
-            if badWidth or badColors or badDepth then
-                throw ValueError "Inconsistent PDF image decode options"
-            end
-        end
+        auto mapping = self.imageDecode(info, width, colors, bits)
         int stride = (width * colors * bits + 7) / 8
         if self.imageRowBytes() != c_size(stride) then throw ValueError "Inconsistent PDF image stride" end
         return width, height, stride, bits, colors, info, palette, mapping
@@ -353,7 +416,7 @@ export class PdfObject
         int count = width * height
         bytes alpha = b""
         PdfArray? key = null
-        // A soft mask takes precedence over a color key in the file.
+        // A soft mask takes precedence over either form of Mask.
         if info.typeAt("SMask") != VALUE_NONE then
             auto mask = info.objectValue("SMask")
             if mask == null then throw ValueError "Expected a PDF soft mask object" end
@@ -363,11 +426,17 @@ export class PdfObject
         elseif info.typeAt("Mask") != VALUE_NONE then
             if info.typeAt("Mask") == VALUE_INDIRECT then
                 auto ref = info.objectValue("Mask")
-                if ref != null then key = ref.arrayValue() end
+                if ref != null then
+                    if ref.dictionary() != null then
+                        alpha = ref.stencilAlpha(limit, width, height)
+                    else
+                        key = ref.arrayValue()
+                    end
+                end
             else
                 key = info.arrayValue("Mask")
             end
-            if key == null or not _validColorKey(key._linked(self.owner), c_size(colors), c_size(bits)) then
+            if alpha.length == 0 and (key == null or not _validColorKey(key._linked(self.owner), c_size(colors), c_size(bits))) then
                 throw ValueError "Expected a PDF color key array with valid component ranges"
             end
         end

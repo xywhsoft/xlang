@@ -1316,6 +1316,10 @@ def main():
         cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
                       'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
                       'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
+    if args.name == 'pdf' and 'test/stencils.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/stencils.xl': 'PDF stencils, polarity and mask scaling ok',
+                      'test/stencil_errors.xl': 'PDF stencil errors, limits and recovery ok',
+                      'examples/parcel_seals.xl': 'Order 0042, two labels, 26 painted cells each'})
     if args.name == 'pdf' and 'test/color_key.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/color_key.xl': 'PDF raw color keys and soft mask precedence ok',
                       'test/color_key_errors.xl': 'PDF color key validation and recovery ok',

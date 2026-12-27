@@ -1,0 +1,55 @@
+import pdf
+
+func objectAt(pdf.Document doc, int id) as pdf.PdfObject
+    auto item = doc.findObject(id)
+    if item == null then throw RuntimeError "Missing image" end
+    return item
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "stencils.pdf"
+    auto writer = pdf.create(path)
+    // Ignore the five padding bits at the end of each line.
+    auto raw = writer.createStencil(b"\x5f\xbf", 3, 2)
+    auto flipped = writer.createStencil(b"\x7f", 2, 1, true)
+    int maskId = raw.number()
+    int flippedId = flipped.number()
+    int gray = writer.createSampledImage(b"abcdefABCDEF", 6, 2, 1, 8, explicitMask=raw).number()
+    int rgb = writer.createSampledImage(b"redblu", 2, 1, 3, 8, explicitMask=flipped).number()
+    int indexed = writer.createIndexedImage(b"\0\x01\0\x01", 4, 1, b"abcXYZ", explicitMask=flipped).number()
+    auto palette = writer.createIndexedPalette(b"abcXYZ")
+    int shared = writer.createIndexedImageWithPalette(b"\0\x01\0\x01", 4, 1, palette, explicitMask=flipped).number()
+
+    // The default BitsPerComponent for a stencil is 1. Decode can be indirect.
+    auto decode = writer.createArray()
+    decode.appendNumber(1)
+    decode.appendNumber(0)
+    auto info = writer.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setNumber("Width", 3)
+    info.setNumber("Height", 1)
+    info.setBoolean("ImageMask", true)
+    info.setObject("Decode", writer.createArrayObject(decode))
+    auto custom = writer.createObject(info)
+    auto stream = custom.createStream()
+    stream.write(b"\xa0")
+    stream.close()
+    int customId = custom.number()
+    writer.addTextPage("Image masks")
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto mask = objectAt(reader, maskId)
+    assert mask.readStencilAlpha8(6) == b"\xff\0\xff\0\xff\0"
+    assert objectAt(reader, flippedId).readStencilAlpha8(2) == b"\0\xff"
+    assert objectAt(reader, customId).readStencilAlpha8(3) == b"\xff\0\xff"
+    auto row = objectAt(reader, gray).readImageRgba8(48)
+    assert row == b"aaa\xffbbb\xffccc\0ddd\0eee\xfffff\xffAAA\0BBB\0CCC\xffDDD\xffEEE\0FFF\0"
+    assert objectAt(reader, rgb).readImageRgba8(8) == b"red\0blu\xff"
+    auto retained = objectAt(reader, indexed).readImageRgba8(16)
+    assert objectAt(reader, shared).readImageRgba8(16) == retained
+    reader.close()
+    assert retained == b"abc\0XYZ\0abc\xffXYZ\xff"
+    println("PDF stencils, polarity and mask scaling ok")
+end

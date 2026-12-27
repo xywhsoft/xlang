@@ -1,0 +1,128 @@
+import pdf
+
+func info(pdf.Document writer) as pdf.Dictionary
+    auto header = writer.createDictionary()
+    header.setName("Type", "XObject")
+    header.setName("Subtype", "Image")
+    header.setNumber("Width", 9)
+    header.setNumber("Height", 1)
+    header.setBoolean("ImageMask", true)
+    return header
+end
+
+func custom(pdf.Document writer, string errorKind, bytes raw) as int
+    auto header = info(writer)
+    if errorKind == "depth" then header.setNumber("BitsPerComponent", 2) end
+    if errorKind == "space" then header.setName("ColorSpace", "DeviceGray") end
+    if errorKind == "mask" then header.setArray("Mask", writer.createArray()) end
+    if errorKind == "decode" then
+        auto decode = writer.createArray()
+        decode.appendNumber(0)
+        decode.appendNumber(0)
+        header.setArray("Decode", decode)
+    end
+    auto obj = writer.createObject(header)
+    auto stream = obj.createStream()
+    stream.write(raw)
+    stream.close()
+    return obj.number()
+end
+
+func reject(pdf.Document writer, pdf.PdfObject mask)
+    bool failed = false
+    try
+        writer.createSampledImage(b"x", 1, 1, 1, 8, explicitMask=mask)
+    catch ValueError error
+        failed = true
+    end
+    assert failed
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "stencil-errors.pdf"
+    auto writer = pdf.create(path)
+    auto foreign = pdf.create(path + ".other.pdf")
+    reject(writer, foreign.createStencil(b"\0", 1, 1))
+    foreign.addTextPage("Other")
+    foreign.close()
+    reject(writer, writer.createSampledImage(b"\0", 1, 1, 1, 1))
+    auto empty = writer.createObject(info(writer))
+    reject(writer, empty)
+    empty.finish()
+    reject(writer, empty)
+    auto mask = writer.createStencil(b"\x80\0", 9, 1)
+    int maskId = mask.number()
+    auto rangeKey = writer.createArray()
+    rangeKey.appendNumber(0)
+    rangeKey.appendNumber(0)
+    int rejected = 0
+    try
+        writer.createStencil(b"x", 9, 1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        writer.createStencil(b"x", 0, 1)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        writer.createSampledImage(b"x", 1, 1, 1, 8, b"y", explicitMask=mask)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        writer.createIndexedImage(b"\0", 1, 1, b"red", colorKey=rangeKey, explicitMask=mask)
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 4
+    array<int> bad = []
+    for kind in ["depth", "space", "mask", "decode"]
+        bad.append(custom(writer, kind, b"ab"))
+    end
+    bad.append(custom(writer, "extra", b"abc"))
+    int truncated = custom(writer, "short", b"a")
+    int id = writer.createSampledImage(b"R", 1, 1, 1, 8, explicitMask=mask).number()
+    writer.addTextPage("Errors")
+    writer.close()
+
+    auto reader = pdf.open(path)
+    for number in bad
+        auto obj = reader.findObject(number)
+        if obj == null then throw RuntimeError "Missing malformed mask" end
+        bool invalid = false
+        try
+            obj.readStencilAlpha8(9)
+        catch ValueError error
+            invalid = true
+        end
+        assert invalid
+    end
+    auto shortMask = reader.findObject(truncated)
+    if shortMask == null then throw RuntimeError "Missing short stencil" end
+    auto stencil = reader.findObject(maskId)
+    if stencil == null then throw RuntimeError "Missing valid stencil" end
+    rejected = 0
+    try
+        shortMask.readStencilAlpha8(9)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        stencil.readStencilAlpha8(8)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        stencil.readImageRgba8(36)
+    catch ValueError error
+        rejected += 1
+    end
+    assert rejected == 3
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Missing masked image" end
+    assert image.readImageRgba8(4) == b"RRR\xff"
+    reader.close()
+    println("PDF stencil errors, limits and recovery ok")
+end

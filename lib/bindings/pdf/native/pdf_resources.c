@@ -217,6 +217,31 @@ static unsigned raw_sample(const unsigned char *row, size_t x, size_t bits)
     return (row[bit / 8] >> (8 - bits - bit % 8)) & ((1u << bits) - 1u);
 }
 
+// Both images cover the unit square. Sample at the target pixel center;
+// integer math avoids drift at a boundary and keeps padding out of the image.
+XL_EXPORT int xl_pdf_stencil_alpha(const void *samples, size_t length, size_t width, size_t height,
+                                   size_t target_width, size_t target_height, bool paint_one, void **result)
+{
+    if (!result) return -1;
+    *result = NULL;
+    if (!samples || !width || !height || width > INT_MAX || height > INT_MAX ||
+        !target_width || !target_height || target_width > INT_MAX / target_height) return -1;
+    size_t stride = (width + 7) / 8;
+    if (stride > INT_MAX / height || length != stride * height) return -1;
+    unsigned char *out = malloc(target_width * target_height);
+    if (!out) return 0;
+    for (size_t y = 0; y < target_height; ++y) {
+        size_t sy = ((uint64_t)y * 2 + 1) * height / ((uint64_t)target_height * 2);
+        const unsigned char *row = (const unsigned char *)samples + sy * stride;
+        for (size_t x = 0; x < target_width; ++x) {
+            size_t sx = ((uint64_t)x * 2 + 1) * width / ((uint64_t)target_width * 2);
+            out[y * target_width + x] = raw_sample(row, sx, 1) == (unsigned)paint_one ? 255 : 0;
+        }
+    }
+    *result = out;
+    return 1;
+}
+
 static bool color_ranges(pdfio_array_t *array, size_t colors, size_t bits, unsigned bounds[6])
 {
     double values[6];
