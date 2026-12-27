@@ -1,0 +1,73 @@
+{
+  "scope": "Windows 885 R3 rerun after rebuilding XWORK with the matching session headers and XHTTP with the updated query cursor. Each program was run via JIT and its own standalone image.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-885-r3-work4.zip",
+  "trial": "xrt-trial885-r3-20261227.json",
+  "stageSha256": "8cd6d2702794d472500f6d5b76fd31fd482006a0656b472652a55e644ad97f46",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 95,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 56,
+    "xllm-session": 70,
+    "xmail": 29,
+    "xmqtt": 48,
+    "xoauth2": 11,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "1a09c3d292fc466eb4c5455918649ed88e6791aff0e9c0134aaa3bb60c18c957",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1951,
+    "checkedFiles": 897,
+    "verifiedOutputs": 885,
+    "guide": {
+      "programs": 885,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 885,
+  "reused": 0,
+  "recordedPaths": 1670,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "All 885 cases were rerun from the same staging tree. All JIT and standalone outputs were checked against expected results, including the MQTT payload copy example."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "closure574/stage/report.json": "8cd6d2702794d472500f6d5b76fd31fd482006a0656b472652a55e644ad97f46",
+    "closure574/runs1/report.json": "3dfd842125b8acbc65c95dc08646824b97fed392b81822017192e46206eca7c4",
+    "closure574/ntrial1/trial.json": "8ae958581403df567f67d4d52cca234a486377cfeeace74d722204018a468fd9",
+    "closure574/n-runs-audit.json": "1c14dfbaaebd2d2429ef7658dc8cff2373b07aebde8246e7ad9895ed846f5a09",
+    "closure574/current-runs.json": "3b72509df62b492895e1c535c2e608a1fb7594e84d199dccf3b5c04fb0939ad8",
+    "closure574/check_xrt_sample_runs.py-log.txt": "09fd7c0d7e7d1f82ae4c4596067f70e21ecd66d94f014befdac26d45f5724398",
+    "closure574/proof.py-log.txt": "2d2d8e95575bef963744db0b83a6c420ba2aa7b62dc22037c392bd6278353b24",
+    "closure574/guideverify.py-log.txt": "5e629faa42e0a39a9bcd4e897e0819c5b65884d8e958669d6df3dc0e6699e745",
+    "closure574/recheck1.log": "a88f49f3b3660febe1082d091e3e0b2dc26ab74aa7c89b58c9214d649a29ab4f",
+    "closure574/recheck.py": "fbd0c900ce62ecee7c9c2c7565a834fc8eefee9329657e2787644d1ba8e2e99b",
+    "closure574/guideverify.py": "50382f1497dc4f2ac08aba75e5e7dfc4a76aae6980acb689b7d51f56c992c68d",
+    "closure574/proof.py": "e524d88debe1ed068f40a1c1acded5a908681aaba464386f7ecf7582d3abb117",
+    "closure574/xlang-xrt25-windows-x64-885-r3-work4.zip": "31fa2b3ce92c0b0d196eccd9ffb33e32ca1fe004dd4750571781aa7340a206f2",
+    "closure574/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d"
+  }
+}
