@@ -1,0 +1,79 @@
+export class Client
+    private Gateway gateway
+
+    create(string host="127.0.0.1", int port=2379, int timeoutMs=5000)
+        self.gateway = Gateway(host, port, timeoutMs)
+    end
+
+    func close()
+        self.gateway.close()
+    end
+
+    func put(bytes key, bytes value, int lease=0) as int
+        return revisionOf(self.gateway.request("kv/put", putBody(key, value, lease)))
+    end
+
+    func getRange(bytes key, bytes rangeEnd=b"", int limit=0, int revision=0) as RangeResult
+        if limit < 0 or revision < 0 then throw ValueError "Invalid etcd range options" end
+        if key.length + rangeEnd.length > 3145728 then throw ValueError "Oversized etcd range" end
+        string fields = keyField(key)
+        if rangeEnd.length != 0
+            fields = fields + ",\"range_end\":\"" + codec.base64Encode(rangeEnd) + "\",\"sort_order\":\"ASCEND\",\"sort_target\":\"KEY\""
+        end
+        if limit != 0 then fields = fields + ",\"limit\":\"" + string(limit) + "\"" end
+        if revision != 0 then fields = fields + ",\"revision\":\"" + string(revision) + "\"" end
+        var response = self.gateway.request("kv/range", "{" + fields + "}")
+        auto page = RangeResult(response)
+        if limit > 0 and page.entries.length > limit then throw IOError "etcd range limit exceeded" end
+        if rangeEnd.length == 0
+            if page.count > 1 or page.more then throw IOError "Unexpected etcd single key response" end
+            if page.count == 1 and page.entries[0].key != key then throw IOError "Unexpected etcd key" end
+        end
+        return page
+    end
+
+    func get(bytes key, int revision=0) as KeyValue?
+        auto page = self.getRange(key, revision=revision)
+        if page.count == 0 then return null end
+        return page.entries[0]
+    end
+
+    func getPrefix(bytes prefix, int limit=0, int revision=0) as RangeResult
+        return self.getRange(prefix, prefixEnd(prefix), limit, revision)
+    end
+
+    func remove(bytes key) as int
+        var reply = self.gateway.request("kv/deleterange", "{" + keyField(key) + "}")
+        revisionOf(reply)
+        return number(reply, "deleted")
+    end
+
+    func removePrefix(bytes prefix) as int
+        string payload = "{" + keyField(prefix) + ",\"range_end\":\"" + codec.base64Encode(prefixEnd(prefix)) + "\"}"
+        var reply = self.gateway.request("kv/deleterange", payload)
+        revisionOf(reply)
+        return number(reply, "deleted")
+    end
+
+    // A zero expected revision means the key must not exist. One server-side transaction.
+    func comparePut(bytes key, int expectedRevision, bytes value, int lease=0) as bool
+        if expectedRevision < 0 then throw ValueError "Expected a non-negative etcd revision" end
+        string comparison = keyField(key) + ",\"result\":\"EQUAL\",\"target\":\"MOD\",\"mod_revision\":\"" + string(expectedRevision) + "\""
+        string request = "{\"compare\":[{" + comparison + "}],\"success\":[{\"request_put\":" + putBody(key, value, lease) + "}]}"
+        var reply = self.gateway.request("kv/txn", request)
+        revisionOf(reply)
+        return flag(reply, "succeeded")
+    end
+
+    func grant(int ttlSeconds) as int
+        if ttlSeconds <= 0 then throw ValueError "Expected a positive lease TTL" end
+        var reply = self.gateway.request("lease/grant", "{\"TTL\":\"" + string(ttlSeconds) + "\"}")
+        number(reply, "TTL", true)
+        return number(reply, "ID", true)
+    end
+
+    func revoke(int lease)
+        if lease <= 0 then throw ValueError "Expected a positive lease ID" end
+        self.gateway.request("lease/revoke", "{\"ID\":\"" + string(lease) + "\"}")
+    end
+end

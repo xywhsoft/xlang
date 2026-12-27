@@ -1,0 +1,106 @@
+{
+  "name": "etcd",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/register.xl": "3c5c64658616d9308748a62595b4666218edb7f03d4dad91f532c645a7e81348",
+    "README.md": "9590ad43b91df03b90523bcb6a1f2044e37061bf3b2284a8b856ba5e0404b551",
+    "src/client.xl": "22fbf5156a5762bcf0b266e62d929755f122193984e4b6c69db063f6ffb3b4d2",
+    "src/gateway.xl": "6de4d478afbc9fd197d6ab6aa7ad440d3def7b44eb8408bcb4070a7eece8088d",
+    "src/legacy.xl": "e1aba020dd25f6db236cb3d6ddcaf784d522a9e4ba76df14b3390d008941099d",
+    "src/protocol.xl": "9cb9142312cd9277c968943ae57150e0943c9fdefb1bd0bea6ab5ed29e483bee",
+    "test/errors.xl": "17edbe4b6331c2fab296b6bf92c0bb2732d5b7415dfa4434b85185eb1eeda413",
+    "test/responses.xl": "94d90e0c509bded872bebc31a379ba6ee4b3eaa060d8bca697da736ef5d69af4",
+    "test/store.xl": "bf1816f4952b39b9b69346927c0db1ea6a0fd2fdbf5c663062fdb5ab28e5ac03",
+    "xlang.package.json": "4db018fe5f87fd7de8bb712ae07eaac3070cef0bffd0a3bca9223f2bc039c9a3"
+  },
+  "tests": [
+    {
+      "source": "extlib_etcd.xl",
+      "sha256": "dfec77353cdec67f8bfbd9b02f2cddcd9131cfe93cd1bc9fe059fa466ed5d50d"
+    },
+    {
+      "source": "register.xl",
+      "sha256": "3c5c64658616d9308748a62595b4666218edb7f03d4dad91f532c645a7e81348"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "17edbe4b6331c2fab296b6bf92c0bb2732d5b7415dfa4434b85185eb1eeda413"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "94d90e0c509bded872bebc31a379ba6ee4b3eaa060d8bca697da736ef5d69af4"
+    },
+    {
+      "source": "store.xl",
+      "sha256": "bf1816f4952b39b9b69346927c0db1ea6a0fd2fdbf5c663062fdb5ab28e5ac03"
+    },
+    {
+      "source": "01_round_trip_key_hex.xl",
+      "sha256": "02dc19aed1d47b1ef627efbaf1c16217d4333cbcae976267fa9f1c50cc15434c"
+    },
+    {
+      "source": "02_format_endpoint_address.xl",
+      "sha256": "00a52ce4d90df86f6304fbf93259450cde894bc6641fcde0dd4eb31c10f42586"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/etcd-win_x64-nkhq1f1m/etcd-win_x64.zip",
+  "archiveSha256": "702c651b56d0cfdbb47a78aee839ea3f005852045a662e4aa1bf8071c8fad4b3",
+  "reference": {
+    "version": "v3.6.7",
+    "archiveUrl": "https://storage.googleapis.com/etcd/v3.6.7/etcd-v3.6.7-windows-amd64.zip",
+    "sha256": "ff5afa4051477d415132648e0e0a2a97dae485f37eeefb365edd3c1d269e9343",
+    "etcdSha256": "8d837375d86ecbea8f3cc1f7cbe708336d018c6df8d9e86d1a0547b7cf4e1f22",
+    "etcdctlSha256": "d97ce0de97b6c2f5b4037540a2a3722e75b7aa740800bb2ebbec23a228239ed6",
+    "revisions": {
+      "/seed/aot": {
+        "created": 23,
+        "updated": 24
+      },
+      "/seed/jit": {
+        "created": 6,
+        "updated": 7
+      }
+    },
+    "scriptedRequestsPerMode": [
+      "unavailable",
+      "missing",
+      "badjson",
+      "content",
+      "revision",
+      "base64",
+      "other",
+      "count",
+      "truncated",
+      "invalid",
+      "version",
+      "duplicate",
+      "no-retry",
+      "absent"
+    ]
+  },
+  "builders": {
+    "check_etcd_extlib.py": "240bb0db7f3b2456b9efadadabfa12d7e2afdbfc40e5932f52cb6a282f5106de",
+    "check_ml_extlibs.py": "79ddec3f8dd8fe5336037768f9265c4a46b60b73cd24d2264b76e0d27fd2fdfd",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "isolated etcd and etcdctl cross-check via JSON gateway and gRPC",
+    "binary keys, empty values, past revisions and prefix pagination under concurrent change",
+    "conditional create and update, rejected stale write, lease grant, revoke and rejected reuse",
+    "malformed HTTP responses, wrong keys, invalid metadata, lost write reply without retry",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/etcd-win_x64-repeat-c9k3yo4c/etcd-win_x64.zip",
+    "archiveSha256": "702c651b56d0cfdbb47a78aee839ea3f005852045a662e4aa1bf8071c8fad4b3"
+  }
+}

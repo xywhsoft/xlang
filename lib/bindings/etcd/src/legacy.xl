@@ -1,0 +1,55 @@
+// Historical names and hex helpers. The v3 gateway uses Base64 on the wire.
+func label(array<string> labels, int index, string fallback="UNKNOWN") as string
+    if index < 0 or index >= labels.length then return fallback end
+    return labels[index]
+end
+
+export func methodName(int method) as string
+    return label(["Range", "Put", "DeleteRange", "Txn", "Compact", "LeaseGrant", "LeaseRevoke",
+                  "LeaseKeepAlive", "Watch", "MemberList", "MemberAdd", "MemberRemove", "Status",
+                  "Defragment", "Snapshot"], method, "Unknown")
+end
+
+export func sortOrder(int order) as string
+    return label(["NONE", "ASCEND", "DESCEND"], order)
+end
+
+export func sortTarget(int target) as string
+    return label(["KEY", "VERSION", "CREATE", "MOD", "VALUE"], target)
+end
+
+export func eventType(int type) as string
+    return label(["PUT", "DELETE"], type)
+end
+
+export func compareResult(int result) as string
+    return label(["EQUAL", "GREATER", "LESS", "NOT_EQUAL"], result)
+end
+
+export func compareTarget(int target) as string
+    return label(["VERSION", "CREATE", "MOD", "VALUE", "LEASE"], target)
+end
+
+export func alarmName(int alarm) as string
+    return label(["NONE", "NOSPACE", "CORRUPT"], alarm)
+end
+
+export func encodeKey(string key) as string
+    return Buffer(key).hex()
+end
+
+export func decodeKey(string hex) as string
+    return encoding.decode(codec.hexDecode(hex), bom=0)
+end
+
+export func validKey(string key) as int
+    if key == "" or string.byteLen(key) > 2048 or key.startsWith("\0") then return 0 end
+    return 1
+end
+
+export func endpoint(string host, int port, int tls) as string
+    string prefix = "http://"
+    if tls != 0 then prefix = "https://" end
+    if host.contains(":") and not host.startsWith("[") then host = "[" + host + "]" end
+    return prefix + host + ":" + string(port)
+end

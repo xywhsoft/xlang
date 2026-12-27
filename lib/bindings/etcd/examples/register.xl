@@ -1,0 +1,21 @@
+import etcd
+
+// Use a fresh key on a local test instance. Never overwrite a pre-existing value.
+func main(...) as int
+    auto client = etcd.Client(port=int(arg[1]), timeoutMs=30000)
+    try
+        bytes key = string.bytes(string(arg[2]))
+        int lease = client.grant(300)
+        try
+            if not client.comparePut(key, 0, b"ready", lease) then throw RuntimeError "Key already exists" end
+            auto item = client.get(key)
+            if item == null then throw IOError "Missing service entry" end
+            println(encoding.decodeUtf8(item.value))
+        finally
+            client.revoke(lease)
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

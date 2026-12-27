@@ -1,0 +1,72 @@
+import etcd
+
+func mustGet(etcd.Client client, bytes key, int revision=0) as etcd.KeyValue
+    auto row = client.get(key, revision)
+    if row == null then throw RuntimeError "Missing test key" end
+    return row
+end
+
+func main(...) as int
+    int port = int(arg[1])
+    auto client = etcd.Client(port=port, timeoutMs=30000)
+    auto other = etcd.Client("127.0.0.1", port, 30000)
+    try
+        // Seeded by etcdctl. Its output later confirms the update in the opposite direction.
+        bytes fixture = string.bytes(string(arg[2]))
+        auto seeded = mustGet(client, fixture)
+        assert seeded.value == b"\x00\x01\xfffrom-cli"
+        assert client.comparePut(fixture, seeded.modRevision, b"\xfffrom-xl\x00")
+        assert not other.comparePut(fixture, seeded.modRevision, b"stale")
+        auto latest = mustGet(other, fixture)
+        assert latest.value == b"\xfffrom-xl\x00"
+        assert latest.version == seeded.version + 1 and latest.createRevision == seeded.createRevision
+        assert latest.modRevision > seeded.modRevision
+        assert mustGet(client, fixture, seeded.modRevision).value == seeded.value
+
+        bytes key = b"\x00test/\xff\x00"
+        assert client.get(key) == null
+        assert client.comparePut(key, 0, b"")
+        assert not client.comparePut(key, 0, b"ignored")
+        auto empty = mustGet(client, key)
+        assert empty.value == b"" and empty.key == key and empty.version == 1 and empty.lease == 0
+        int write = client.put(key, b"\0\xfe")
+        assert write > empty.modRevision and mustGet(other, key).modRevision == write
+        assert client.remove(key) == 1 and client.remove(key) == 0
+
+        bytes prefix = b"\x10\xff"
+        client.put(prefix + b"c", b"3")
+        client.put(prefix + b"a", b"1")
+        client.put(prefix + b"b", b"2")
+        client.put(b"\x11", b"outside")
+        auto first = client.getPrefix(prefix, limit=2)
+        assert first.more and first.count == 3 and first.entries.length == 2
+        assert first.entries[0].key == prefix + b"a" and first.entries[1].key == prefix + b"b"
+        other.put(prefix + b"ba", b"new")
+        auto tail = client.getRange(first.entries[1].key + b"\0", b"\x11", revision=first.revision)
+        assert not tail.more and tail.count == 1 and tail.entries[0].value == b"3"
+        assert client.removePrefix(prefix) == 4
+        assert client.getPrefix(prefix).count == 0 and client.remove(b"\x11") == 1
+
+        client.put(b"\xff\xff", b"end")
+        client.put(b"\xff\xff\x00", b"end+1")
+        assert client.getPrefix(b"\xff\xff").count == 2
+        assert client.removePrefix(b"\xff\xff") == 2
+        int lease = client.grant(300)
+        bytes leased = string.bytes("临时/服务")
+        client.put(leased, b"online", lease)
+        assert mustGet(other, leased).lease == lease
+        other.revoke(lease)
+        assert client.get(leased) == null
+        try
+            client.put(leased, b"stale", lease)
+            assert false, "revoked lease accepted"
+        catch IOError caught
+            assert string(caught).contains("etcd HTTP")
+        end
+        assert client.get(leased) == null and mustGet(client, fixture).value == latest.value
+    finally
+        client.close()
+        other.close()
+    end
+    return 0
+end

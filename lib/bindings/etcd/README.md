@@ -1,0 +1,46 @@
+# etcd 2.0.0
+
+纯 xlang 的同步客户端，使用 [etcd v3 JSON 网关](https://etcd.io/docs/v3.6/dev-guide/api_grpc_gateway/) 读写键值、按版本更新和管理租约。无需安装 Go 或原生扩展。使用明文 HTTP，仅适合隔离的本地服务或受保护的可信网络。当前未实现 TLS、认证、Watch、续租或多节点切换。
+
+## 注册一个临时键
+
+[范例](examples/register.xl) 在指定的本机实例上申请租约，仅在键不存在时创建它，读回后撤销租约。选择一个专用测试键。成功时输出 `ready`。无需常驻实例的验证办法见文末。
+
+```powershell
+$env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
+release/win_x64/xl.exe run lib/bindings/etcd/examples/register.xl -- 2379 /demo/services/worker-1
+```
+
+## 一致性与错误处理
+
+`etcd.Client(host="127.0.0.1", port=2379, timeoutMs=5000)` 使用裸主机名或 IP 地址。每个客户端顺序使用，一个调用建立一条连接。无论成功或失败，调用方均应在 finally 中调用 `close()` 释放资源。可重复关闭。
+
+键和值均用 bytes，可包含 NUL 和任意二进制数据。用 `string.bytes(text)` 传入 UTF-8 数据。读取文本前确认值的实际编码。
+
+| 调用 | 含义 |
+| --- | --- |
+| `put(key, value, lease=0)` | 覆盖写入，返回提交修订号。默认不绑定租约 |
+| `get(key, revision=0)` | 返回可空的 `KeyValue`，缺失为 null，存在但值为空时 `value.length` 等于 0 |
+| `getRange(key, rangeEnd=b"", limit=0, revision=0)` | 默认只查一个键。提供上界后查询左闭右开的字节区间，按键升序返回。单字节零值上界表示无上限 |
+| `getPrefix(prefix, limit=0, revision=0)` | 按非空字节前缀查询，处理以 0xff 结束和全为 0xff 的前缀 |
+| `comparePut(key, expectedRevision, value, lease=0)` | 使用一个服务端事务，比较键的 `modRevision` 后写入。传 0 表示仅在键不存在时写入，比较不匹配返回 false |
+| `remove(key)`、`removePrefix(prefix)` | 删除单个键或整个前缀，返回实际删除数。禁止空键和空前缀 |
+| `grant(ttlSeconds)`、`revoke(lease)` | 申请正秒数租约并取得 ID，或撤销租约并删除仍附着在其上的键 |
+
+`KeyValue` 包含 `key`、`value`、`createRevision`、`modRevision`、`version` 和 `lease`。条件更新要使用该键的修改修订号。其他键的写入会改变全局修订号。
+
+范围查询返回 `RangeResult`，含响应头的 `revision`、匹配总数 `count`、是否还有结果 `more` 和当前页 `entries`。limit 为 0 表示不限制条数。revision 为 0 读取最新数据。要分页读取同一快照，保存首次最新查询的修订号，后续用 `getRange`，起点取上一页最后的键追加一个零字节，上界不变，始终指定首次修订号。历史数据可能已被压缩清理。见[并发写入期间的分页测试](test/store.xl)。
+
+单次请求的 JSON 正文上限为 4 MiB，响应正文上限为 16 MiB。服务端限制可能更低。客户端参数无效时抛出 `ValueError`，关闭后使用会抛出 `RuntimeError`。服务错误或响应损坏会抛出异常。超时或连接中断后，写入可能已经生效。客户端不会自动重发，应用应先读取当前状态。
+
+保留 1.0 的 11 个查表、键校验和地址辅助函数。`encodeKey` 与 `decodeKey` 沿用十六进制表示，`validKey` 沿用旧的 2048 字节限制。实际请求自动用 Base64 编码。`endpoint` 生成地址文本，客户端自身只使用明文 HTTP。
+
+## 独立验收
+
+用 Python 3.12 或更新版本在仓库根目录运行。首次下载 [etcd 3.6.7](https://github.com/etcd-io/etcd/releases/tag/v3.6.7) 的发行包并核对固定 SHA-256，已有缓存可去掉 `--fetch`。
+
+```powershell
+python -B tools/check_etcd_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild
+```
+
+脚本在仓库外创建新的数据目录，服务只监听回环地址和临时端口。通过 etcdctl 写入种子值，xlang 读写后由 etcdctl 校验最后的键集合、版本、修订号和二进制正文。另用本地 HTTP 对端验证[响应损坏、截断和写入应答丢失](test/responses.xl)。脚本只关闭自己启动的实例，不连接现有集群。

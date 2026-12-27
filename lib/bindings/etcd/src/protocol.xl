@@ -1,0 +1,116 @@
+func hasField(var object, string field) as bool
+    for key in object
+        if string(key) == field then return true end
+    end
+    return false
+end
+
+// Keep 64-bit revisions and lease IDs exact. Protobuf JSON sends these as decimal strings.
+func number(var object, string field, bool required=false) as int
+    if not hasField(object, field)
+        if required then throw IOError "Missing etcd field " + field end
+        return 0
+    end
+    var raw = object[field]
+    if not (raw is string) then throw IOError "Expected decimal string for " + field end
+    auto ok, n = int.tryParse(string(raw))
+    if not ok or n < 0 or (required and n == 0) then throw IOError "Invalid etcd field " + field end
+    return n
+end
+
+func revisionOf(var response) as int
+    return number(response["header"], "revision", true)
+end
+
+func flag(var object, string name) as bool
+    if not hasField(object, name) then return false end
+    var raw = object[name]
+    if not (raw is bool) then throw IOError "Invalid etcd flag " + name end
+    return bool(raw)
+end
+
+func binary(var object, string field) as bytes
+    if not hasField(object, field) then return b"" end
+    var raw = object[field]
+    if not (raw is string) then throw IOError "Invalid etcd bytes" end
+    string text = string(raw)
+    bytes value = codec.base64Decode(text)
+    if codec.base64Encode(value) != text then throw IOError "Invalid etcd Base64" end
+    return value
+end
+
+func keyField(bytes key) as string
+    if key.length == 0 then throw ValueError "Expected a non-empty etcd key" end
+    if key.length > 3145728 then throw ValueError "Oversized etcd key" end
+    return "\"key\":\"" + codec.base64Encode(key) + "\""
+end
+
+func putBody(bytes key, bytes value, int lease) as string
+    if lease < 0 then throw ValueError "Invalid etcd lease" end
+    if key.length + value.length > 3145728 then throw ValueError "Oversized etcd record" end
+    string fields = keyField(key) + ",\"value\":\"" + codec.base64Encode(value) + "\""
+    if lease != 0 then fields = fields + ",\"lease\":\"" + string(lease) + "\"" end
+    return "{" + fields + "}"
+end
+
+// Compute the exclusive upper bound in byte order. A zero byte means no upper bound.
+func prefixEnd(bytes prefix) as bytes
+    if prefix.length == 0 then throw ValueError "Expected a non-empty etcd prefix" end
+    if prefix.length > 3145728 then throw ValueError "Oversized etcd prefix" end
+    int i = prefix.length - 1
+    while i >= 0
+        if prefix[i] != 255
+            auto endKey = Buffer(prefix)
+            endKey[i] = int(prefix[i]) + 1
+            return endKey.toBytes(i + 1)
+        end
+        i -= 1
+    end
+    return b"\0"
+end
+
+export class KeyValue
+    bytes key
+    bytes value
+    int createRevision
+    int modRevision
+    int version
+    int lease
+
+    create(var item)
+        if not (item is dict) then throw IOError "Expected etcd key-value object" end
+        self.key = binary(item, "key")
+        if self.key.length == 0 then throw IOError "Missing etcd key" end
+        self.value = binary(item, "value")
+        self.createRevision = number(item, "create_revision", true)
+        self.modRevision = number(item, "mod_revision", true)
+        self.version = number(item, "version", true)
+        self.lease = number(item, "lease")
+        if self.createRevision > self.modRevision then throw IOError "Inconsistent etcd key revisions" end
+    end
+end
+
+export class RangeResult
+    int revision
+    int count
+    bool more
+    array<KeyValue> entries = []
+
+    create(var response)
+        self.revision = revisionOf(response)
+        self.count = number(response, "count")
+        self.more = flag(response, "more")
+        if hasField(response, "kvs")
+            var items = response["kvs"]
+            if not (items is array) then throw IOError "Expected etcd key-value array" end
+            for item in items
+                auto kv = KeyValue(item)
+                if kv.modRevision > self.revision then throw IOError "Invalid etcd revision" end
+                self.entries.push(kv)
+            end
+        end
+        if self.count < self.entries.length or (self.count > self.entries.length) != self.more
+            throw IOError "Inconsistent etcd range count"
+        end
+    end
+end

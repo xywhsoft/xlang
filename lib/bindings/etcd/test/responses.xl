@@ -1,0 +1,25 @@
+import etcd
+
+func main(...) as int
+    auto client = etcd.Client(port=int(arg[1]), timeoutMs=15000)
+    try
+        for name in ["unavailable", "missing", "badjson", "content", "revision", "base64",
+                     "other", "count", "truncated", "invalid", "version", "duplicate"]
+            try
+                client.get(string.bytes(name))
+                assert false, "accepted invalid etcd response for " + name
+            catch IOError caught
+                assert string(caught) != ""
+            end
+        end
+        try
+            client.put(b"no-retry", b"once")
+            assert false, "write with missing reply appeared successful"
+        catch IOError caught
+        end
+        assert client.get(b"absent") == null
+    finally
+        client.close()
+    end
+    return 0
+end

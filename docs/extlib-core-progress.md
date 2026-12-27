@@ -37,7 +37,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `etcd` 的键值读写、按版本更新和租约管理。
+2026-12-27 已有 26 个 Windows x64 候选，其中 11 个为纯源码包，15 个携带上游原生库。另 33 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `influxdb` 的时间序列写入、查询和错误恢复。
 
 ### 原生机器学习包设计
 
@@ -81,6 +81,10 @@
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
+
+[etcd 2.0.0](../lib/bindings/etcd/README.md) 通过 v3 JSON 网关进行二进制键值读写、前缀查询和删除、历史版本分页、条件写入、租约申请和撤销。保留原有的 11 个辅助函数。运行 `python -B tools/check_etcd_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-storage-etcd-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。在独立 etcd 3.6.7 单节点上，由 etcdctl 写入和回读，分别核对两种执行方式下的键集合、二进制值、版本和修订号。覆盖空值、并发变更期间的分页、过期修订号写入冲突、租约撤销和失效租约拒写。独立 HTTP 对端在每种执行方式下核对 14 次请求，涵盖错误响应、截断、写入应答丢失不重发及恢复。两份源码归档相同。当前仅支持可信环境的明文连接，Linux、TLS、认证、Watch、续租和多节点切换待验证或开发。
 
 [lmdb 2.0.0](../lib/bindings/lmdb/README.md) 绑定 LMDB 0.9.35，支持默认数据库的二进制键值、读写事务、快照、游标定位与正反向遍历。保留 16 个旧接口，移除记录编解码的固定长度缓冲区，增加异常长度检查。运行 `python -B tools/check_lmdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

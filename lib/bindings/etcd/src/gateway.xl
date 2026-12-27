@@ -1,0 +1,106 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "etcd request timed out" end
+    return int(until - now)
+end
+
+// Connections are single-use. A failed write may already have reached etcd.
+class Gateway
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string host, int port, int timeoutMs)
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid etcd endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid etcd timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid etcd host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    func request(string method, string payload) as var
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "etcd client is closed" end
+        if resolver == null then throw RuntimeError "etcd client is closed" end
+        int size = string.byteLen(payload)
+        if size > 4194304 then throw ValueError "etcd request exceeds 4 MiB" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\nContent-Type: application/json\r\n"
+        fields = fields + "Accept: application/json\r\nContent-Length: " + string(size) + "\r\n"
+        auto wire = Buffer(Http1.requestHead("POST", "/v3/" + method, HttpHeaders.parse(fields)))
+        if not wire.append(payload) then throw IOError "Cannot encode etcd request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(wire.length + 65536))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send etcd request" end
+            auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+            auto session = Http1TcpTransport(stream, limits)
+            auto reply = session.readResponseHead("POST", remaining(deadline))
+            if reply == null then throw IOError "Missing etcd response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            var response = null
+            try
+                string body = data.text()
+                if body.contains("\0") then throw IOError "Invalid etcd JSON" end
+                response = json.parse(body, {"duplicate":0, "bigInteger":0})
+            catch ValueError caught
+                throw IOError "Invalid etcd JSON"
+            end
+            if reply.statusCode != 200
+                string message = "etcd HTTP " + string(reply.statusCode)
+                if response is dict and response["message"] is string then message = message + " " + string(response["message"]) end
+                throw IOError message
+            end
+            auto mime = reply.getText("Content-Type")
+            if mime == null or string.lower(string.trim(string.split(mime, ";")[0])) != "application/json"
+                throw IOError "Expected etcd JSON response"
+            end
+            if not (response is dict) then throw IOError "Invalid etcd JSON" end
+            if not (response["header"] is dict) or hasField(response, "error") then throw IOError "Invalid etcd response" end
+            return response
+        finally
+            stream.close()
+        end
+    end
+end

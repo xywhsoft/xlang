@@ -1,0 +1,75 @@
+import etcd
+
+assert etcd.decodeKey(etcd.encodeKey("茶\0水")) == "茶\0水"
+assert etcd.endpoint("::1", 2379, 0) == "http://[::1]:2379"
+assert etcd.validKey("") == 0 and etcd.validKey("\0test") == 0
+for host in ["", "http://localhost", "localhost\r\nbad", "host:port/test"]
+    try
+        etcd.Client(host)
+        assert false
+    catch ValueError caught
+    end
+end
+try
+    etcd.Client(port=65536)
+    assert false
+catch ValueError caught
+end
+try
+    etcd.Client(timeoutMs=0)
+    assert false
+catch ValueError caught
+end
+auto client = etcd.Client()
+client.close()
+client.close()
+try
+    client.get(b"x")
+    assert false
+catch RuntimeError caught
+end
+try
+    client.put(b"", b"value")
+    assert false
+catch ValueError caught
+end
+try
+    client.removePrefix(b"")
+    assert false
+catch ValueError caught
+end
+try
+    client.remove(b"")
+    assert false
+catch ValueError caught
+end
+try
+    client.getRange(b"key", limit=-1)
+    assert false
+catch ValueError caught
+end
+try
+    client.getPrefix(b"prefix", revision=-1)
+    assert false
+catch ValueError caught
+end
+try
+    client.comparePut(b"key", -1, b"no")
+    assert false
+catch ValueError caught
+end
+try
+    client.put(b"key", b"value", -1)
+    assert false
+catch ValueError caught
+end
+try
+    client.grant(0)
+    assert false
+catch ValueError caught
+end
+try
+    client.revoke(0)
+    assert false
+catch ValueError caught
+end
