@@ -6,7 +6,7 @@
 
 ### Windows 888 试用版
 
-[Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/xlang-xrt25-windows-x64-888-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/xrt25-888.html) · [核验记录](#2026-12-28-windows-888-试用包)
+[Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/xlang-xrt25-windows-x64-888-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/xrt25-888.html) · [核验记录](#2026-12-28-windows-888-试用包) · [模块和迁移](#2026-12-28-windows-888-的模块和旧包迁移)
 
 [IDE 本机预览与操作说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor584/preview/README.md) · [独立范例目录](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor584/preview/lessons) · [语言服务验收](#2026-12-28-windows-888-的-ide-预览和语言服务)
 
@@ -7661,3 +7661,15 @@ Windows 下的 4 个范例和 4 个测试分别经过源码、自动链接、静
 Linux x86_64 客户机用相同的编译器和核心头完成 7 次 JIT、7 次独立程序运行。XOAUTH2 包含 3 个离线范例和 2 个测试。`choose_scope.xl` 输出 `preview profile` 和 `selected email`，客户端重置、授权 URL 构造、分配失败处理和预设约定也通过检查。
 
 XWORK 对照组和候选组都输出 `invalid_argument ready`。候选组的 XWORK 源码和头文件与现行包相符，依赖中的 XHTTP 及 XLLM-Session 仍使用较早快照。这项结果只覆盖智能体定义范例，888 版的整包 Linux 验收另计。
+
+## 2026-12-28 Windows 888 的模块和旧包迁移
+
+[模块与迁移核验](../dev/release-materials/provenance/xrt-upgrade-888-20261228.json) · [试用包和手册](#windows-888-试用版)
+
+重建后的 25 个包通过 3,352 个函数声明、5,370 个字段与 3,064 个常量的核对。联合导入程序通过 JIT 和独立运行。每个包各有静态及动态链接的消费模块，50 个模块均完成两次调用和实际卸载。XACME 的 14 个离线程序和本机证书流程复测了 42 个入口。简写入口 `xrtAcmeClientIssue` 没有直接调用。
+
+在隔离副本中从 218 个包迁移到 224 个包。196 个包原样保留，8 个替换、11 个退役、3 个迁移依赖，另加 17 个。55 个教学程序、联合导入、6 个 HTTP 范例及 4 对 xlang 和 C 程序均通过。迁移后的 Volc 客户端使用专用的本机回环验证环境，13 次运行均得到预期的成功和拒绝响应。
+
+第一次总检查在 C 客户端的第 2 次独立运行中止，输出为空。保留原始日志后，对同一个可执行文件连续复测了 30 次，全部输出 23 行预期结果。又用同一套迁移后的 SDK 重编 4 个 C 程序，每个都通过 JIT 和 10 次独立运行。未定位到空输出的原因，首次检查仍计为失败。
+
+旧 SDK 的 `xge_shape_ex` 仍要求 `_xge_native` 2.0.0、ABI 1，实际是 3.0.0、ABI 2。该问题已在输入中存在，保留了对应文件。正式安装目录未改动。

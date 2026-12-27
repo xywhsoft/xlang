@@ -1,0 +1,288 @@
+{
+  "scope": "Windows x64 888. Clean staged SDK and legacy migration in separate directories. No global installation.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial888-20261228.json",
+  "runtimeSha256": "a783089489a5cc9d1ef2019cb44346f1d9edce1f9c20191ec0dce74bf3cbabed",
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "assertionsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 117,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 172,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "residentXacme": {
+    "programs": 15,
+    "observed": 42,
+    "zero": [
+      "xrtAcmeClientIssue"
+    ]
+  },
+  "volc": {
+    "privateVerifier": true,
+    "runs": 13,
+    "actions": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "manualDeployment": false
+  },
+  "httpClientRetry": {
+    "firstRunPassed": false,
+    "observed": "Empty stdout on the second standalone HTTP C client run, no stderr. No cause established.",
+    "sameBinaryPasses": 30,
+    "rebuiltStandaloneRunsPerExample": 10,
+    "rebuiltCExamples": {
+      "stdlib_url_c": {
+        "source": "2e3952dbc624a15080a766cfa0314c37678f1c7c5146ed5fb09012827dd741e5",
+        "binary": "b6ac60bc1301f32aba41b0ffdfd2bdb1971181b9ba112938c675bcae7cfdfc97",
+        "inputs": "f134cb3616fef38ee6e7a7f34bb69c7e5fbba78c597277f1448c28621726b28d",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6"
+        },
+        "assertions": 1,
+        "repeats": 10
+      },
+      "stdlib_query_c": {
+        "source": "4b2d4ac4a6e2ed8b6660bcba45a615c75b9140e8b3770ff1fc65ab8e696520cf",
+        "binary": "5fb3fa1a4045b3285de347c82a40f62be8a5e40fcd3d8604b20b35708bcdcee8",
+        "inputs": "0a5bf06e01295fa055bf9028fd080742a1db00ec3c3b4afc75885c9f57005db4",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6"
+        },
+        "assertions": 1,
+        "repeats": 10
+      },
+      "stdlib_http_client_c": {
+        "source": "058c4aeb4025e01b42c65b746bd32918971c927d1752b1dc1e7353c30685e25e",
+        "binary": "662f0e48b2057215e9731c950bfad2495624ece564b653c3a23f13c6a7281abe",
+        "inputs": "2e297dfd0b398ee7285540e61b9e914430efa8f05394d6ca5f314313f2bb6737",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6",
+          "xhttp-policy.h": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a",
+          "xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "assertions": 23,
+        "repeats": 10
+      },
+      "stdlib_http_server_c": {
+        "source": "5da728d756485032914660586c9a234c2f9e0d7333dec79288f3075342dc4ac6",
+        "binary": "8083f79f653fb3ef805294fd56256c3b87d6107b320694fa1b5a087cae21da3f",
+        "inputs": "765f4c3d2813c07d882eda2fd18d5fc4a00f12293959638dcfdfe4a52e404025",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6",
+          "xhttp-policy.h": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a",
+          "xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "assertions": 20,
+        "repeats": 10
+      }
+    }
+  },
+  "notes": [
+    "Rebuilt XHTTP for the 888 trial. Module and declaration tests do not establish full behavioral coverage or performance.",
+    "The unrelated XGE dependency issue in the input SDK is recorded and its bytes have been preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "form583/volc.py": "f79f9e08d21ca280a57a15688a5baca9eccef1a3c8b45e9189426fbee3ee11ba",
+    "form583/volc1/report.json": "53e740f4dbc02c381d62dae3b3ba1b6cf8ee0fd4b396a9660eba6cad0502b823",
+    "form583/volc1/inputs.json": "e6365efaa1b07c4eb6525f6cd9e619a93c3248c0e7363acf5665955255606c8f",
+    "form583/volc1/dynamic/inputs.json": "68e171acb5c13f52fb6df5838462e24fc833215fcabb973512074f93d27341da",
+    "form583/upgrade2-stage.txt": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "form583/upgrade2-staged/report.json": "79f78df0ebe5bc381974569d7f0e9fdc50d35c55099fdfa34b3402c07563e8aa",
+    "form583/stage/report.json": "968fbe49a8fd1173cc8c6a7d18c0655dd70beb9f4a56ecf9965d05bb6a1d8ae4",
+    "form583/after.py": "f30ccf6585dbd0f9b7d101906f20f5eedf88623441d912e0780bfcd03b818623",
+    "form583/upgrade2-staged/runtime/extlibs/volc.core/src/volc_core.xl": "08c1c41aca71761caf6279e856e39c7a8564211beb12ee1cb58f34b364ce5180",
+    "form583/upgrade2-staged/runtime/extlibs/volc.core/xlang.package.json": "d795183f17d679a73ce745a9e58c21a164b49e332cb064d42a48880391902dc4",
+    "form583/upgrade2-staged/runtime/extlibs/volc.core/x_volc_core_native.c": "8d97fb7cdb862c66e473ba17101f4e529ed9947253ab964c7b6be4690d42f7ec",
+    "form583/src/tools/stage_xrt_volc.py": "611e0955c65163cdf5d4150e2611e9285161fbdcdfa620945a34d61c9827af2a",
+    "form583/src/tools/test_stage_xrt_volc.py": "185864cee6758ccdfa2d3a308229b3d26b6ea1c535aec717a61bbb830add0c6e",
+    "form583/src/tools/check_xrt_volc_transport.py": "7e00688b4b7740d33d4fc9288f168b99db5c02a76ade8ffa887c28d1d080f878",
+    "form583/src/tools/stage_xrt_upgrade.py": "4d6c2a0599eccc6e70221e1e823a33557462dcb8cb0ef2680ae78a78e514fe24",
+    "form583/src/test/xrt/volc_transport.xl": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "form583/src/test/xrt/volc_test_client.h": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+    "form583/acme1.log": "fd0611adaf9dc57ca86642d07f954409289df5fa857ab9aceca2f8bcda90307b",
+    "form583/acme1/report.json": "525c522b45b179fbd77176f7d09012d3fb6a10c7e8989ab45214dd51b3e8b4ed",
+    "form583/acme1/inputs.json": "db60a67ef788114c83bebe99a280ff7b14ce5390be88f624691305b94402968a",
+    "form583/resident.py": "bbb05ec013f09965ef4b96011837468fbc56cfe1c686b1774ee2585ddccd7a18",
+    "form583/kit/report.json": "650aca14809594b378d476090a8dbc330715f74ea3859b0d2595a19d5f0554a8",
+    "form583/checkall1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "form583/trace1.json": "f6de71e7242b95910a6273508dc9904067a4c022e0b116b27a94279f179e9f9f",
+    "form583/combined1/passed.json": "0d4c21baca6f1b0d50634b2eb5043c75d9408fc19318a3431bd3ba25e0d561f4",
+    "form583/abi1.json": "cc495660766be0142fdc00864dc0873378c8be61c0c57627d5706ea9b9130cbe",
+    "form583/joint1/report.json": "32090c7e769ee59480d98dc60ee48adf4f8c8cbf957ed61a734d66fec915d682",
+    "form583/abi1-check.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "form583/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "form583/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "form583/trace1-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "form583/upgrade2.log": "894210a36afb6ec5575fbd0bb9c036e7d4bb71dcaf1a2c00ac37434452c8a872",
+    "form583/upgrade2.txt": "9ce0648a3bb2732de543228b2d50246ab30c5192321f64bab620f5f4d25d6790",
+    "form583/upgrade2/lessons.json": "9d7bc8b966dc18607128f3302a285168480f9d161cd79cd47a940f017402624b",
+    "form583/upgrade2/combined.json": "8d54ee598581ac4d553e0246992aff0e770e8ced2e1c6705cb70b3d3df5d81f9",
+    "form583/upgrade2/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "form583/upgrade2/http/report.json": "ac38647ad20f3dea6feec8fbf639f24a6073ecf129813e049af163a88b191176",
+    "form583/upgrade2/pairs/results.json": "26bac3bb25bc88cfedea5e28ee52b9d9f2a77c3bfc928be4c33e084542aee41f",
+    "form583/repeat1/http-c/results.json": "c3a2c29c5a7d692094ce00aeb32a5725c2deb410a90df7eca7658c3c2607c626",
+    "form583/upgrade2.err": "23eb886ce9f72593562fe5b733400c2c108379afdc66001ce993b43a8873b797",
+    "form583/repeat1.log": "c8422fac5f62de190f2018843f864dec3cc8666405e846e3e1bac9916c93ef53",
+    "form583/repeat1/repeat.json": "25d48dec6aeda07011bb4daa298be1a6c23e93255a912489fb73e340ae12d552",
+    "form583/repeat.py": "252a21987f84781973ea32a55d5b8c095bf54af73da0844e9b8c6d09fa79b434",
+    "form583/upgrade2/http-c/stdlib_http_client_c.exe": "662f0e48b2057215e9731c950bfad2495624ece564b653c3a23f13c6a7281abe",
+    "form583/upgrade2/http-c/stdlib_http_client_c-inputs.json": "a50de664deb91d6ab74bc97e7bbde7b65512f0a9b9e8b29be61d2ed485363acd",
+    "form583/upgrade2/http-c/stdlib_http_client_c-aot-0.out": "d9803010929260e18cb7378692d649bd68ff68b7c40ea4ac8077a378c15e310b",
+    "form583/upgrade2/http-c/stdlib_http_client_c-aot-1.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "form583/upgrade2/http-c/stdlib_http_client_c-aot-1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "form583/src/tools/check_xrt_http_c.py": "4937f4b4962dddb91e881bbd18382713878299c0c9d077f477dc62b0937f8cdb",
+    "form583/review888.log": "ac3cd7630f5ef68f131a86b0672d08afa71587e6d000883a2729bf2b282fbf7f",
+    "form583/ntrial1/trial.json": "d854945f5e9bd35ace092bd8260a3b0caaf2714972a5eede75903405c3013c58",
+    "form583/unit1.log": "f3d0145afdc5cbf76c30e0dbdc0156d136736a012ede469cc5a47943365f5e94",
+    "form583/unit1.json": "a5a4709fbcbfdc5de5c0a3669230fd448d563122d9f1a3e176346f115c9032fb",
+    "form583/src/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8"
+  }
+}
