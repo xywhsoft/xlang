@@ -1,0 +1,77 @@
+export class Telemetry
+    private Queue traces
+    private Queue logs
+    private Queue metrics
+    private float ratio
+
+    create(string serviceName, string scope="xlang", Attributes? resource=null, float sampleRatio=1.0, int maxRecords=2048, int maxBytes=4194304)
+        nonempty(serviceName)
+        nonempty(scope)
+        if not math.isFinite(sampleRatio) or sampleRatio < 0.0 or sampleRatio > 1.0 then throw ValueError "Invalid sampling ratio" end
+        self.ratio = sampleRatio
+        string attributes = ""
+        if resource == null
+            attributes = Attributes().toJson(serviceName)
+        else
+            attributes = resource.toJson(serviceName)
+        end
+        self.traces = Queue("Spans", "spans", scope, attributes, maxRecords, maxBytes)
+        self.logs = Queue("Logs", "logRecords", scope, attributes, maxRecords, maxBytes)
+        self.metrics = Queue("Metrics", "metrics", scope, attributes, maxRecords, maxBytes)
+    end
+
+    func startSpan(string name, string kind="internal", TraceContext? parent=null, int startNs=0) as Span
+        return Span(self.traces, name, kind, parent, self.ratio, startNs)
+    end
+
+    func log(string body, int severity=9, TraceContext? context=null, Attributes? attributes=null, int timestampNs=0)
+        if severity < 0 or severity > 24 then throw ValueError "Invalid log severity" end
+        string data = "{\"timeUnixNano\":\"" + string(instant(timestampNs)) + "\",\"severityNumber\":" + string(severity)
+        if context != null then data = data + "," + identity(context) + ",\"flags\":" + string(context.flags()) end
+        self.logs.add(data + ",\"body\":{\"stringValue\":" + json.quote(body) + "},\"attributes\":" + tags(attributes) + "}")
+    end
+
+    func gauge(string name, float value, string unit="", Attributes? attributes=null, int timestampNs=0)
+        string head = metricPrefix(name, unit, "gauge", 0, timestampNs, attributes)
+        self.metrics.add(head + "\"asDouble\":" + decimal(value) + "}]}}")
+    end
+
+    func counter(string name, int value, int startNs, string unit="", Attributes? attributes=null, int timestampNs=0)
+        if value < 0 then throw ValueError "Counter must be nonnegative" end
+        string head = metricPrefix(name, unit, "sum", startNs, timestampNs, attributes)
+        self.metrics.add(head + "\"asInt\":\"" + string(value) + "\"}]}}")
+    end
+
+    func histogram(string name, array<float> bounds, array<float> values, int startNs, string unit="", Attributes? attributes=null, int timestampNs=0)
+        string head = metricPrefix(name, unit, "histogram", startNs, timestampNs, attributes)
+        self.metrics.add(head + histogramFields(bounds, values) + "}]}}")
+    end
+
+    private func batch(string signal) as Queue
+        if signal == "traces" then return self.traces end
+        if signal == "logs" then return self.logs end
+        if signal == "metrics" then return self.metrics end
+        throw ValueError "Unknown telemetry signal"
+    end
+
+    func pending(string signal="traces") as int
+        return self.batch(signal).pending()
+    end
+
+    func payload(string signal="traces") as string
+        return self.batch(signal).payload()
+    end
+
+    func clear(string signal="traces")
+        self.batch(signal).clear()
+    end
+
+    func flush(Exporter destination, string signal="traces") as ExportResult
+        auto queue = self.batch(signal)
+        if queue.pending() == 0 then return ExportResult(200, 0, "", "") end
+        auto result = destination.post(signal, queue.payload(), queue.pending())
+        // Do not duplicate records already accepted by the collector.
+        if not result.retryable() then queue.clear() end
+        return result
+    end
+end

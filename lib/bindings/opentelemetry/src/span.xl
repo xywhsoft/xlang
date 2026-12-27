@@ -1,0 +1,125 @@
+func kindCode(string kind) as int
+    for i in range(5)
+        if spanKind(i) == kind then return i + 1 end
+    end
+    throw ValueError "Invalid span kind"
+end
+
+func identity(TraceContext context) as string
+    return "\"traceId\":\"" + context.traceId() + "\",\"spanId\":\"" + context.spanId() + "\""
+end
+
+export class Span
+    private Queue queue
+    private TraceContext trace
+    private string header
+    private int started
+    private uint64 tick
+    private bool ended
+    private int code
+    private string description
+    private Attributes attrs
+    private array<string> events = []
+    private array<string> links = []
+
+    create(Queue queue, string name, string kind, TraceContext? parent, float ratio, int startNs)
+        nonempty(name)
+        int typeCode = kindCode(kind)
+        self.queue = queue
+        self.started = instant(startNs)
+        self.tick = time.monotonic()
+        self.trace = makeContext(parent, ratio)
+        self.attrs = Attributes()
+        self.header = "{" + identity(self.trace) + ",\"name\":" + json.quote(name) + ",\"kind\":" + string(typeCode)
+        int flags = self.trace.flags()
+        if parent != null
+            flags = flags | remoteBits(parent)
+            self.header = self.header + ",\"parentSpanId\":\"" + parent.spanId() + "\""
+            self.header = self.header + ",\"traceState\":" + json.quote(parent.traceState())
+        end
+        self.header = self.header + ",\"flags\":" + string(flags) + ",\"startTimeUnixNano\":\"" + string(self.started) + "\""
+    end
+
+    func context() as TraceContext
+        return self.trace
+    end
+
+    func recording() as bool
+        return not self.ended and self.trace.sampled()
+    end
+
+    private func checkActive()
+        if self.ended then throw RuntimeError "Span has already ended" end
+    end
+
+    private func timestamp(int ns) as int
+        if ns < 0 then throw ValueError "Invalid span timestamp" end
+        if ns != 0 then return ns end
+        // Anchor at wall time once. Clock adjustments cannot make the duration negative.
+        int elapsed = int(time.monotonic() - self.tick)
+        if elapsed > 9223372036854 or self.started > 9223372036854775807 - elapsed * 1000000 then
+            throw ValueError "Span timestamp overflow"
+        end
+        return self.started + elapsed * 1000000
+    end
+
+    func attributes() as Attributes
+        self.checkActive()
+        return self.attrs
+    end
+
+    func status(string value, string message="")
+        self.checkActive()
+        if value == "ok"
+            self.code = 1
+            self.description = ""
+        elseif value == "error"
+            if self.code != 1
+                self.code = 2
+                self.description = message
+            end
+        elseif value != "unset"
+            throw ValueError "Invalid span status"
+        end
+    end
+
+    func event(string name, Attributes? attributes=null, int timestampNs=0)
+        self.checkActive()
+        nonempty(name)
+        if not self.recording() then return end
+        if self.events.length >= 128 then throw ValueError "Too many span events" end
+        string item = "{\"name\":" + json.quote(name) + ",\"timeUnixNano\":\"" + string(self.timestamp(timestampNs))
+        self.events.push(item + "\",\"attributes\":" + tags(attributes) + "}")
+    end
+
+    func exception(string typeName, string message, string stack="", int timestampNs=0)
+        nonempty(typeName)
+        auto data = Attributes().text("exception.type", typeName).text("exception.message", message)
+        if stack != "" then data.text("exception.stacktrace", stack) end
+        self.event("exception", data, timestampNs)
+    end
+
+    func link(TraceContext other, Attributes? attributes=null)
+        self.checkActive()
+        if not self.recording() then return end
+        if self.links.length >= 128 then throw ValueError "Too many span links" end
+        string item = "{" + identity(other) + ",\"traceState\":" + json.quote(other.traceState())
+        item = item + ",\"flags\":" + string(other.flags() | remoteBits(other))
+        self.links.push(item + ",\"attributes\":" + tags(attributes) + "}")
+    end
+
+    func finish(int endNs=0)
+        if self.ended then return end
+        int endTime = self.timestamp(endNs)
+        if endTime < self.started then throw ValueError "Span ends before its start" end
+        if self.trace.sampled()
+            auto data = Buffer(self.header)
+            data.append(",\"endTimeUnixNano\":\"" + string(endTime) + "\",\"attributes\":" + self.attrs.toJson())
+            data.append(",\"events\":[" + string.join(self.events, ",") + "],\"links\":[" + string.join(self.links, ",") + "]")
+            data.append(",\"status\":{\"code\":" + string(self.code) + ",\"message\":" + json.quote(self.description) + "}}")
+            self.queue.add(data.text())
+        end
+        // A full queue leaves the span open so the caller can flush and try again.
+        self.ended = true
+    end
+end

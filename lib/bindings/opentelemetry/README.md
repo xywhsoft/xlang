@@ -1,0 +1,78 @@
+# opentelemetry 2.0.0
+
+用纯 xlang 记录跨度、关联日志和指标快照，通过 OTLP/HTTP JSON 发给 OpenTelemetry Collector。应用不需要安装 Go 或原生扩展。在包内运行 `xl run examples/tracing.xl`，无需启动接收端即可查看本地链路和队列。
+
+## 记录和发送
+
+以下程序需要本机 4318 端口的 Collector 开启 OTLP HTTP 接收器，并配置 traces、logs 和 metrics 三条管道。
+
+```xl
+import opentelemetry
+
+auto app = opentelemetry.Telemetry("tea-shop", "checkout")
+auto span = app.startSpan("POST /orders", "server")
+span.attributes().text("http.request.method", "POST").integer("order.id", 42)
+span.event("accepted")
+app.log("接到订单", context=span.context())
+app.gauge("shop.queue.depth", 2.0, "{order}")
+span.status("ok")
+span.finish()
+
+auto destination = opentelemetry.Exporter()
+try
+    for signal in ["traces", "logs", "metrics"]
+        auto result = app.flush(destination, signal)
+        if not result.ok() then println(result.statusCode, result.rejected, result.message) end
+    end
+finally
+    destination.close()
+end
+```
+
+## 跨服务传递
+
+调用方把 `span.context().traceParent()` 和非空的 `span.context().traceState()` 分别写入 HTTP 的 `traceparent`、`tracestate` 请求头。下游先解析，再把上下文显式传给新跨度。
+
+```xl
+import opentelemetry
+
+auto app = opentelemetry.Telemetry("inventory")
+auto remote = opentelemetry.parseTraceParent("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", "shop=tea")
+auto server = app.startSpan("GET /stock", "server", remote)
+auto query = app.startSpan("read stock", "client", server.context())
+query.finish()
+server.finish()
+println(app.payload())
+```
+
+只接受版本 00、小写十六进制且非全零的链路和跨度 ID。无效输入抛出 ValueError，调用方可按自身策略新建根跨度。只从可信的上游继承采样决定。新 ID 使用 `crypto.randomBytes`。父级的采样位优先于本地根跨度采样比例。即使不采样，仍然可以通过上下文继续传递链路。
+
+## 接口与语义
+
+- `Telemetry(serviceName, scope="xlang", resource=null, sampleRatio=1.0, maxRecords=2048, maxBytes=4194304)` 保存服务名、作用域和资源快照。每种信号各有一份条数和编码后字节数限制，字节上限最高 64 MiB，包含信封。各对象按单线程顺序调用，显式传递上下文，无线程全局活动跨度。
+- `startSpan(name, kind="internal", parent=null, startNs=0)` 还支持 server、client、producer 和 consumer。通过 `attributes()`、`event`、`exception`、`link`、`status` 补充内容。异常事件和错误状态分别记录。状态可用 unset、ok、error，已设 ok 不会被后续错误状态覆盖。必须调用 `finish(endNs=0)` 结束，重复结束不会重复入队。队列满时结束失败，先导出已有记录再重试。结束后的排队记录不受旧属性对象修改影响。
+- `Attributes()` 提供可串接的 `text`、`integer`、`number`、`flag`、`binary`。同名键替换，最多 128 个不同键。每个跨度最多 128 个事件、128 个链接。数值属性使用有限浮点值，整数保留 64 位精度，二进制按 Base64 传输。
+- `log(body, severity=9, context=null, attributes=null, timestampNs=0)` 接受 0 到 24 的严重级别，传入跨度上下文即可关联日志。日志和指标不受根跨度采样比例影响。
+- `gauge(name, value, unit="", attributes=null, timestampNs=0)` 记录当前值。`counter(name, value, startNs, ...)` 接收从指定起点累计的非负整数。`histogram(name, bounds, values, startNs, ...)` 接收累计区间内的非负观测数组，上界严格递增，每个观测只计入一个上界闭合的区间，末尾自动添加超出最大上界的桶。后两项的可选参数与 gauge 相同，由调用方维护累计区间和快照。
+- 显式时间戳为 Unix 纳秒，默认使用系统 UTC 毫秒时间换算为纳秒。默认跨度的结束时间和事件相对起点按单调时钟计算，实际精度为毫秒。短操作的起止时间可相同。
+- `pending(signal)`、`payload(signal)` 和 `clear(signal)` 分别读取条数、查看 JSON 和丢弃待发数据。省略 signal 时操作 traces。不会后台发送，进程退出前由调用方显式导出。
+
+## 传输与错误
+
+`Exporter(host="127.0.0.1", port=4318, timeoutMs=5000)` 使用标准库 TCP 和 HTTP/1.1，按信号 POST 到 `/v1/traces`、`/v1/logs` 或 `/v1/metrics`。仅支持可信网络中的明文 HTTP。响应体上限 4 MiB。使用后调用 `close()`，可以重复关闭。
+
+| 导出结果 | 队列和下一步 |
+| --- | --- |
+| 空队列或 HTTP 200 全部接收 | `ok()` 为 true。空队列不发请求。检查 `message` 是否有服务端警告。 |
+| HTTP 200 部分接收 | `rejected` 给出拒收数量。清除本批，避免重复提交已接受的记录。 |
+| 429、502、503、504 | `retryable()` 为 true，保留批次。读取 `retryAfter` 响应头，调用方决定退避和重试。 |
+| 其他 HTTP 失败 | 返回状态和错误消息，丢弃被拒绝的批次。 |
+| 网络异常、超时或无效成功响应 | 抛出异常，保留批次。对端接收状态可能不确定，重试可能重复。 |
+
+当前未提供 TLS、认证、gRPC、二进制 Protobuf、自动重试、指标后台聚合或持久队列。协议参考 [OTLP 规范](https://opentelemetry.io/docs/specs/otlp/) 和 [W3C Trace Context](https://www.w3.org/TR/trace-context/)。
+
+## 兼容和复核
+
+保留旧的 `signalType`、`spanKind`、`spanStatus`、`exporter`、`sampler`、`propagator`、`semconv` 与 `genTraceId(seed)`。名称表只用于查名称，固定种子函数仅适于可复现的测试数据。
+
+在仓库根目录执行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。脚本在仓库外按摘要校验并解压 [Collector 0.141.0](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.141.0)，使用独立回环端口和文件导出器。对照两个进程之间的父子关系、日志、指标、事件和链接。脚本不连接现有服务，不安装候选包。Windows x64 为本轮验收平台，Linux 仍待实测。

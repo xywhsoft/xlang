@@ -1,0 +1,67 @@
+import opentelemetry
+
+for ratio in [-1.0, 1.1, float.parse("nan")]
+    try
+        opentelemetry.Telemetry("test", sampleRatio=ratio)
+        assert false
+    catch ValueError
+    end
+end
+for host in ["", "localhost:4318/path", "bad\r\nHeader: value", "host\0name", "a b"]
+    try
+        opentelemetry.Exporter(host)
+        assert false
+    catch ValueError
+    end
+end
+auto app = opentelemetry.Telemetry("valid")
+for kind in ["", "invalid"]
+    try
+        app.startSpan("task", kind)
+        assert false
+    catch ValueError
+    end
+end
+try
+    app.log("oops", severity=25)
+    assert false
+catch ValueError
+end
+try
+    app.pending("spans")
+    assert false
+catch ValueError
+end
+try
+    app.gauge("wrong name", 0.0)
+    assert false
+catch ValueError
+end
+try
+    app.gauge("g", float.parse("inf"))
+    assert false
+catch ValueError
+end
+try
+    app.counter("c", -1, 12)
+    assert false
+catch ValueError
+end
+try
+    app.counter("c", 1, 20, timestampNs=10)
+    assert false
+catch ValueError
+end
+for bad in [[1.0, 1.0], [2.0, 1.0], [float.parse("nan")]]
+    try
+        app.histogram("bad", bad, [1.0], 1)
+        assert false
+    catch ValueError
+    end
+end
+try
+    app.histogram("bad", [1.0], [-1.0], 1)
+    assert false
+catch ValueError
+end
+assert app.pending("metrics") == 0 and app.pending("traces") == 0 and app.pending("logs") == 0

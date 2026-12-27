@@ -1,0 +1,14 @@
+import opentelemetry
+
+auto app = opentelemetry.Telemetry("tea-shop", "checkout")
+auto order = app.startSpan("POST /orders", "server")
+order.attributes().text("http.request.method", "POST")
+auto stock = app.startSpan("load stock", "client", order.context())
+stock.event("cache hit")
+stock.finish()
+app.log("order accepted", context=order.context())
+order.status("ok")
+order.finish()
+println(app.pending())
+println(app.pending("logs"))
+println(stock.context().traceId() == order.context().traceId())

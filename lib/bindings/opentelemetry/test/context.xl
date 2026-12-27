@@ -1,0 +1,66 @@
+import opentelemetry
+
+assert opentelemetry.genTraceId(42) == "1be5ee78dea87719c65fc46c5a8f7b93"
+assert opentelemetry.genTraceId(0) == "f418767fe7b7504123d6ab4811ee80a1"
+assert opentelemetry.genTraceId(-1) == "22202daa15783bbb94fba238f6559a1b"
+assert opentelemetry.semconv(7) == "messaging.system"
+assert opentelemetry.spanKind(-1) == "Unknown" and opentelemetry.sampler(4) == "Unknown"
+
+string trace = "4bf92f3577b34da6a3ce929d0e0e4736"
+string header = "00-" + trace + "-00f067aa0ba902b7-03"
+auto remote = opentelemetry.parseTraceParent(header, "42@shop=tea,worker=a b")
+assert remote.traceParent() == header and remote.isRemote() and remote.sampled()
+assert remote.traceId() == trace and remote.spanId() == "00f067aa0ba902b7"
+auto off = opentelemetry.Telemetry("off", sampleRatio=0.0)
+auto ignored = off.startSpan("skip")
+assert not ignored.recording() and not ignored.context().sampled()
+assert string.byteLen(ignored.context().traceParent()) == 55
+ignored.finish()
+assert off.pending() == 0
+auto recording = off.startSpan("included", parent=remote)
+assert recording.recording() and recording.context().flags() == 3
+assert not recording.context().isRemote()
+assert recording.context().traceState() == remote.traceState()
+recording.finish()
+assert off.pending() == 1
+
+auto app = opentelemetry.Telemetry("on")
+auto skip = app.startSpan("not sampled", parent=opentelemetry.parseTraceParent("00-" + trace + "-00f067aa0ba902b7-00"))
+skip.finish()
+assert app.pending() == 0
+dict<int> seen = {}
+for i in range(512)
+    auto root = app.startSpan("root")
+    auto context = root.context()
+    assert context.sampled() and not context.isRemote()
+    assert not seen.contains(context.traceId())
+    seen[context.traceId()] = 1
+    auto child = app.startSpan("child", parent=context)
+    assert child.context().traceId() == context.traceId()
+    assert child.context().spanId() != context.spanId()
+    assert opentelemetry.parseTraceParent(child.context().traceParent()).spanId() == child.context().spanId()
+    child.finish()
+    root.finish()
+    root.finish()
+end
+assert app.pending() == 1024
+assert json.valid(app.payload())
+app.clear()
+assert app.pending() == 0
+
+for bad in ["", "ff-" + trace + "-00f067aa0ba902b7-00", "00-" + trace + "-0000000000000000-01",
+    "00-00000000000000000000000000000000-00f067aa0ba902b7-01", header + "-extra",
+    "00-" + trace + "-00f067aa0ba902b7-zz", string.upper(header), header + "\0"]
+    try
+        opentelemetry.parseTraceParent(bad)
+        assert false
+    catch ValueError
+    end
+end
+for invalid in ["bad", "a=1,a=2", "a=1,b=", "A=1", "a=x\nb=y", "1=b", "x=y=z", "@b=v", "a=1,"]
+    try
+        opentelemetry.parseTraceParent(header, invalid)
+        assert false
+    catch ValueError
+    end
+end

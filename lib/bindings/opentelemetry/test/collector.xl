@@ -1,0 +1,44 @@
+import opentelemetry
+
+func main(...) as int
+    int port = int(arg[1])
+    string mode = string(arg[2])
+    string output = string(arg[3])
+    int t = 1700000000123456789
+    auto resource = opentelemetry.Attributes().text("deployment.environment.name", "test").text("service.name", "ignored")
+    auto app = opentelemetry.Telemetry("shop-" + mode, "checkout", resource)
+    resource.text("deployment.environment.name", "mutated")
+    auto parent = opentelemetry.parseTraceParent("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", "shop=tea")
+    auto order = app.startSpan("POST /orders", "server", parent, t)
+    order.attributes().text("http.request.method", "POST").integer("order.id", 9007199254740993)
+    order.attributes().flag("confirmed", true).number("price", 3.25).binary("raw", b"\0\xff")
+    auto tags = opentelemetry.Attributes().text("region", "茶\"\n区")
+    order.event("validate", tags, t + 1)
+    tags.text("region", "changed")
+    auto child = app.startSpan("check stock", "client", order.context(), t + 2)
+    child.link(parent, tags)
+    child.exception("StockError", "out of stock", "line 1\nline 2", t + 6)
+    child.status("error", "unavailable")
+    app.log("库存不足\0茶", 17, child.context(), tags, t + 7)
+    assert file.writeTextAtomic(output, child.context().traceParent())
+    child.finish(t + 8)
+    order.status("ok")
+    order.finish(t + 9)
+    app.gauge("shop.temperature", -1.25, "Cel", tags, t + 10)
+    app.counter("shop.orders", 9007199254740993, t, "{order}", tags, t + 11)
+    app.histogram("shop.duration", [0.1, 0.5], [0.1, 0.25, 0.5, 1.0], t, "s", tags, t + 12)
+    assert app.pending("traces") == 2 and app.pending("logs") == 1 and app.pending("metrics") == 3
+    auto destination = opentelemetry.Exporter(port=port, timeoutMs=20000)
+    try
+        for signal in ["traces", "logs", "metrics"]
+            assert json.valid(app.payload(signal))
+            auto result = app.flush(destination, signal)
+            if not result.ok() then throw IOError result.message end
+            assert result.statusCode == 200 and app.pending(signal) == 0
+            assert app.flush(destination, signal).ok()
+        end
+    finally
+        destination.close()
+    end
+    return 0
+end

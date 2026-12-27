@@ -1,0 +1,71 @@
+import opentelemetry
+
+auto telemetry = opentelemetry.Telemetry("bounded", maxRecords=1)
+auto first = telemetry.startSpan("first", "producer", startNs=100)
+auto attrs = first.attributes()
+attrs.text("key", "before").integer("count", 2).text("key", "after")
+first.status("ok")
+first.status("error", "ignored")
+first.finish(101)
+string snapshot = telemetry.payload()
+attrs.text("key", "late")
+assert snapshot == telemetry.payload()
+assert not string.contains(snapshot, "before") and not string.contains(snapshot, "ignored")
+assert string.contains(snapshot, "after") and string.contains(snapshot, "\"code\":1")
+bool refused = false
+try
+    first.event("after end")
+catch RuntimeError
+    refused = true
+end
+assert refused and not first.recording()
+auto second = telemetry.startSpan("second", "consumer", startNs=102)
+try
+    second.finish(101)
+    assert false
+catch ValueError
+end
+try
+    second.finish(104)
+    assert false
+catch ValueError
+end
+assert second.recording() and telemetry.payload() == snapshot
+telemetry.clear()
+second.finish(104)
+assert not second.recording() and telemetry.pending() == 1
+telemetry.log("a")
+telemetry.gauge("limit", 3.0)
+assert telemetry.pending("metrics") == 1 and telemetry.pending("logs") == 1
+try
+    telemetry.counter("counter", 1, 10)
+    assert false
+catch ValueError
+end
+telemetry.clear("metrics")
+assert telemetry.pending() == 1 and telemetry.pending("logs") == 1
+auto small = opentelemetry.Telemetry("small", maxBytes=512)
+string value = "中文"
+for i in range(10)
+    value = value + value
+end
+try
+    small.log(value)
+    assert false
+catch ValueError
+end
+assert small.pending("logs") == 0
+small.log("ok")
+assert small.pending("logs") == 1
+auto many = opentelemetry.Attributes()
+for i in range(128)
+    many.integer(string(i), i)
+end
+try
+    many.text("too many", "1")
+    assert false
+catch ValueError
+end
+many.flag("0", true)
+assert many.remove("0")
+many.flag("last", true)

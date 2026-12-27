@@ -1,0 +1,125 @@
+func hexField(string value, int length, bool requireNonzero) as bool
+    if string.byteLen(value) != length then return false end
+    bool nonzero = false
+    for b in string.bytes(value)
+        int c = int(b)
+        if c != 48 then nonzero = true end
+        if c >= 48 and c <= 57 then continue end
+        if c < 97 or c > 102 then return false end
+    end
+    return nonzero or not requireNonzero
+end
+
+func newId(int size) as string
+    for i in range(4)
+        string value = Buffer(crypto.randomBytes(size)).hex()
+        if hexField(value, size * 2, true) then return value end
+    end
+    throw RuntimeError "Could not generate a nonzero trace identifier"
+end
+
+func keyPart(string text, int limit, bool tenant) as bool
+    if text == "" or string.byteLen(text) > limit then return false end
+    for i, b in string.bytes(text)
+        int c = int(b)
+        if c >= 97 and c <= 122 then continue end
+        if (tenant or i > 0) and c >= 48 and c <= 57 then continue end
+        if i == 0 or (c != 95 and c != 45 and c != 42 and c != 47) then return false end
+    end
+    return true
+end
+
+func validateState(string state)
+    if state == "" then return end
+    if string.byteLen(state) > 512 then throw ValueError "tracestate is too long" end
+    for b in string.bytes(state)
+        if int(b) < 32 or int(b) > 126 then throw ValueError "Invalid tracestate character" end
+    end
+    dict<int> keys = {}
+    for item in string.split(state, ",")
+        auto fields = string.split(string.trim(item), "=")
+        if fields.length != 2 or fields[1] == "" or string.byteLen(fields[1]) > 256 then throw ValueError "Invalid tracestate member" end
+        string key = fields[0]
+        auto parts = string.split(key, "@")
+        bool valid = keyPart(key, 256, false)
+        if parts.length == 2 then valid = keyPart(parts[0], 241, true) and keyPart(parts[1], 14, false) end
+        if not valid or keys.contains(key) or keys.length >= 32 then throw ValueError "Invalid or duplicate tracestate key" end
+        keys[key] = 1
+    end
+end
+
+export class TraceContext
+    private string trace
+    private string span
+    private int bits
+    private string state
+    private bool remote
+
+    create(string traceId, string spanId, int flags=1, string traceState="", bool remote=false)
+        if not hexField(traceId, 32, true) or not hexField(spanId, 16, true) then throw ValueError "Invalid trace or span ID" end
+        if flags < 0 or flags > 255 then throw ValueError "Invalid trace flags" end
+        validateState(traceState)
+        self.trace = traceId
+        self.span = spanId
+        self.bits = flags
+        self.state = traceState
+        self.remote = remote
+    end
+
+    func traceId() as string
+        return self.trace
+    end
+
+    func spanId() as string
+        return self.span
+    end
+
+    func sampled() as bool
+        return (self.bits & 1) != 0
+    end
+
+    func isRemote() as bool
+        return self.remote
+    end
+
+    func flags() as int
+        return self.bits
+    end
+
+    func traceState() as string
+        return self.state
+    end
+
+    func traceParent() as string
+        auto flags = Buffer()
+        flags.appendByte(self.bits)
+        return "00-" + self.trace + "-" + self.span + "-" + flags.hex()
+    end
+end
+
+export func parseTraceParent(string header, string traceState="") as TraceContext
+    if string.byteLen(header) != 55 then throw ValueError "Expected W3C traceparent version 00" end
+    auto parts = string.split(header, "-")
+    if parts.length != 4 or parts[0] != "00" or not hexField(parts[3], 2, false) then throw ValueError "Invalid traceparent" end
+    bytes bits = codec.hexDecode(parts[3])
+    return TraceContext(parts[1], parts[2], int(bits[0]), traceState, true)
+end
+
+// A sampled parent always controls descendants, irrespective of the local root ratio.
+func makeContext(TraceContext? parent, float ratio) as TraceContext
+    if parent != null then return TraceContext(parent.traceId(), newId(8), parent.flags(), parent.traceState()) end
+    string trace = newId(16)
+    bytes data = codec.hexDecode(trace)
+    int portion = 0
+    for i in range(6)
+        portion = (portion << 8) | int(data[15 - i])
+    end
+    int flags = 0
+    if float(portion) < ratio * 281474976710656.0 then flags = 1 end
+    return TraceContext(trace, newId(8), flags)
+end
+
+func remoteBits(TraceContext context) as int
+    if context.isRemote() then return 768 end
+    return 256
+end

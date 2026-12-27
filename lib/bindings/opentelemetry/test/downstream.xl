@@ -1,0 +1,19 @@
+import opentelemetry
+
+// The upstream test finishes in a different process before this one begins.
+func main(...) as int
+    string mode = string(arg[2])
+    auto remote = opentelemetry.parseTraceParent(file.readText(string(arg[3])), "shop=tea")
+    auto worker = opentelemetry.Telemetry("stock-" + mode, "inventory", sampleRatio=0.0)
+    auto span = worker.startSpan("read inventory", "server", remote, 1700000000123456792)
+    assert span.recording()
+    span.finish(1700000000123456794)
+    auto destination = opentelemetry.Exporter(port=int(arg[1]), timeoutMs=20000)
+    try
+        assert worker.flush(destination).ok()
+        assert worker.pending() == 0
+    finally
+        destination.close()
+    end
+    return 0
+end

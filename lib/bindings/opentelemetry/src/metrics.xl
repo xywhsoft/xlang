@@ -1,0 +1,62 @@
+func metricPrefix(string name, string unit, string kind, int startNs, int timestampNs, Attributes? attributes) as string
+    if name == "" or string.byteLen(name) > 255 then throw ValueError "Invalid metric name" end
+    for i, b in string.bytes(name)
+        int c = int(b)
+        if c >= 65 and c <= 90 then continue end
+        if c >= 97 and c <= 122 then continue end
+        if i > 0 and ((c >= 48 and c <= 57) or c == 45 or c == 46 or c == 47 or c == 95) then continue end
+        throw ValueError "Invalid metric name"
+    end
+    if string.byteLen(unit) > 63 then throw ValueError "Metric unit is too long" end
+    for b in string.bytes(unit)
+        if int(b) < 32 or int(b) > 126 then throw ValueError "Metric unit must be printable ASCII" end
+    end
+    int stamp = instant(timestampNs)
+    string data = "{\"name\":" + json.quote(name) + ",\"unit\":" + json.quote(unit) + ",\"" + kind + "\":{"
+    if kind != "gauge"
+        if startNs < 1 or startNs > stamp then throw ValueError "Invalid cumulative metric interval" end
+        data = data + "\"aggregationTemporality\":2,"
+        if kind == "sum" then data = data + "\"isMonotonic\":true," end
+    end
+    data = data + "\"dataPoints\":[{\"attributes\":" + tags(attributes) + ",\"timeUnixNano\":\"" + string(stamp) + "\","
+    if kind != "gauge" then data = data + "\"startTimeUnixNano\":\"" + string(startNs) + "\"," end
+    return data
+end
+
+// OTLP uses one count per interval, not the cumulative bucket counts of a text scrape.
+func histogramFields(array<float> bounds, array<float> values) as string
+    array<int> counts = [0]
+    array<string> edges = []
+    for i, bound in bounds
+        if i > 0 and bound <= bounds[i - 1] then throw ValueError "Histogram bounds must increase" end
+        edges.push(decimal(bound))
+        counts.push(0)
+    end
+    float total = 0.0
+    float low = 0.0
+    float high = 0.0
+    for i, value in values
+        if value < 0.0 or not math.isFinite(value) then throw ValueError "Expected nonnegative finite observations" end
+        if i == 0 or value < low then low = value end
+        if i == 0 or value > high then high = value end
+        total = total + value
+        int left = 0
+        int right = bounds.length
+        while left < right
+            int mid = (left + right) >> 1
+            if value > bounds[mid]
+                left = mid + 1
+            else
+                right = mid
+            end
+        end
+        counts[left] = counts[left] + 1
+    end
+    array<string> bins = []
+    for count in counts
+        bins.push("\"" + string(count) + "\"")
+    end
+    string result = "\"count\":\"" + string(values.length) + "\",\"sum\":" + decimal(total)
+    if values.length > 0 then result = result + ",\"min\":" + decimal(low) + ",\"max\":" + decimal(high) end
+    return result + ",\"explicitBounds\":[" + string.join(edges, ",") + "],\"bucketCounts\":[" + string.join(bins, ",") + "]"
+end

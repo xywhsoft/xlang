@@ -1,0 +1,117 @@
+func nonempty(string value)
+    if value == "" then throw ValueError "Expected a nonempty telemetry name" end
+end
+
+func decimal(float value) as string
+    if not math.isFinite(value) then throw ValueError "Expected a finite telemetry number" end
+    return float.toString(value, int(FloatTextFlags.compact))
+end
+
+func instant(int ns) as int
+    if ns < 0 then throw ValueError "Invalid telemetry timestamp" end
+    if ns == 0 then return time.toUnixMs(time.nowUTC()) * 1000000 end
+    return ns
+end
+
+func keyValue(string name, string value) as string
+    return "{\"key\":" + json.quote(name) + ",\"value\":{" + value + "}}"
+end
+
+export class Attributes
+    private dict<string> fields = {}
+
+    private func put(string name, string value)
+        nonempty(name)
+        if self.fields.length >= 128 and not self.fields.contains(name) then throw ValueError "Too many attributes" end
+        self.fields[name] = keyValue(name, value)
+    end
+
+    func text(string name, string value) as Attributes
+        self.put(name, "\"stringValue\":" + json.quote(value))
+        return self
+    end
+
+    func integer(string name, int value) as Attributes
+        self.put(name, "\"intValue\":\"" + string(value) + "\"")
+        return self
+    end
+
+    func number(string name, float value) as Attributes
+        self.put(name, "\"doubleValue\":" + decimal(value))
+        return self
+    end
+
+    func flag(string name, bool value) as Attributes
+        self.put(name, "\"boolValue\":" + string(value))
+        return self
+    end
+
+    func binary(string name, bytes value) as Attributes
+        self.put(name, "\"bytesValue\":" + json.quote(Buffer(value).base64()))
+        return self
+    end
+
+    func remove(string name) as bool
+        return self.fields.remove(name)
+    end
+
+    func toJson(string serviceName="") as string
+        array<string> items = []
+        if serviceName != "" then items.push(keyValue("service.name", "\"stringValue\":" + json.quote(serviceName))) end
+        for name, entry in self.fields
+            if name == "service.name" and serviceName != "" then continue end
+            items.push(entry)
+        end
+        return "[" + string.join(items, ",") + "]"
+    end
+end
+
+func tags(Attributes? values) as string
+    if values == null then return "[]" end
+    return values.toJson()
+end
+
+// Records are immutable JSON snapshots. Limits include the envelope and separators.
+class Queue
+    private string prefix
+    private string suffix = "]}]}]}"
+    private array<string> items = []
+    private int recordLimit
+    private int byteLimit
+    private int overhead
+    private int size
+
+    create(string envelope, string records, string scope, string resource, int maxRecords, int maxBytes)
+        if maxRecords < 1 or maxBytes < 1 or maxBytes > 67108864 then throw ValueError "Invalid telemetry queue limit" end
+        self.prefix = "{\"resource" + envelope + "\":[{\"resource\":{\"attributes\":" + resource
+        self.prefix = self.prefix + "},\"scope" + envelope + "\":[{\"scope\":{\"name\":" + json.quote(scope)
+        self.prefix = self.prefix + "},\"" + records + "\":["
+        self.overhead = string.byteLen(self.prefix) + string.byteLen(self.suffix)
+        if self.overhead > maxBytes then throw ValueError "Telemetry envelope exceeds byte limit" end
+        self.size = self.overhead
+        self.recordLimit = maxRecords
+        self.byteLimit = maxBytes
+    end
+
+    func add(string record)
+        if self.items.length >= self.recordLimit then throw ValueError "Telemetry queue is full" end
+        int size = self.size + string.byteLen(record)
+        if self.items.length > 0 then size = size + 1 end
+        if size > self.byteLimit then throw ValueError "Telemetry byte limit exceeded" end
+        self.items.push(record)
+        self.size = size
+    end
+
+    func pending() as int
+        return self.items.length
+    end
+
+    func payload() as string
+        return self.prefix + string.join(self.items, ",") + self.suffix
+    end
+
+    func clear()
+        self.items.clear()
+        self.size = self.overhead
+    end
+end

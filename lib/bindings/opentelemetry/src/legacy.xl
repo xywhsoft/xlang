@@ -1,0 +1,48 @@
+// Numeric helpers retain the 1.0 API. OTLP's span kind enumeration starts at one.
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func signalType(int id) as string
+    return lookup(["traces", "metrics", "logs"], id)
+end
+
+export func spanKind(int id) as string
+    return lookup(["internal", "server", "client", "producer", "consumer"], id)
+end
+
+export func spanStatus(int id) as string
+    return lookup(["unset", "ok", "error"], id)
+end
+
+export func exporter(int id) as string
+    return lookup(["otlp", "jaeger", "zipkin", "prometheus", "console", "none"], id)
+end
+
+export func sampler(int id) as string
+    return lookup(["always_on", "always_off", "trace_id_ratio", "parent_based"], id)
+end
+
+export func propagator(int id) as string
+    return lookup(["tracecontext", "baggage", "b3", "b3multi", "jaeger", "xray", "ottrace"], id)
+end
+
+export func semconv(int id) as string
+    return lookup(["http.method", "http.url", "http.status_code", "db.system", "db.statement",
+                   "rpc.system", "rpc.method", "messaging.system"], id)
+end
+
+// Historical deterministic fixture generator, deliberately separate from live traces.
+export func genTraceId(int seed) as string
+    uint64 state = uint64(seed)
+    string id = ""
+    for part in range(2)
+        state = state * uint64(6364136223846793005) + uint64(1442695040888963407)
+        for i in range(16)
+            int digit = int((state >> (i * 4)) & uint64(15))
+            id = id + string.slice("0123456789abcdef", digit, 1)
+        end
+    end
+    return id
+end

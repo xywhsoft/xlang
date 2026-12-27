@@ -1,0 +1,52 @@
+import opentelemetry
+
+func main(...) as int
+    auto app = opentelemetry.Telemetry("retry-" + string(arg[2]))
+    auto dest = opentelemetry.Exporter(port=int(arg[1]), timeoutMs=15000)
+    try
+        app.log("first")
+        app.log("second")
+        string original = app.payload("logs")
+        auto status = app.flush(dest, "logs")
+        assert status.statusCode == 429 and status.retryable() and status.retryAfter == "2"
+        assert status.message == "slow down" and app.payload("logs") == original
+        status = app.flush(dest, "logs")
+        assert status.statusCode == 503 and status.retryable()
+        assert app.payload("logs") == original
+        status = app.flush(dest, "logs")
+        assert not status.ok() and not status.retryable() and status.statusCode == 200
+        assert status.rejected == 1 and status.message == "dropped one"
+        assert app.pending("logs") == 0
+        app.log("permanent")
+        status = app.flush(dest, "logs")
+        assert status.statusCode == 400 and not status.ok() and not status.retryable()
+        assert status.rejected == 1 and app.pending("logs") == 0
+        app.gauge("sample", 1.0)
+        auto warning = app.flush(dest, "metrics")
+        assert warning.ok() and warning.message == "deprecated"
+        assert app.pending("metrics") == 0
+        app.startSpan("one").finish()
+        for i in range(4)
+            bool rejected = false
+            try
+                app.flush(dest)
+            catch IOError
+                rejected = true
+            end
+            assert rejected and app.pending() == 1
+        end
+        assert app.flush(dest).ok() and app.pending() == 0
+    finally
+        dest.close()
+    end
+    dest.close()
+    app.log("after")
+    bool closed = false
+    try
+        app.flush(dest, "logs")
+    catch RuntimeError
+        closed = true
+    end
+    assert closed and app.pending("logs") == 1
+    return 0
+end
