@@ -1,0 +1,183 @@
+func validateFormat(int rate, int channels)
+    if rate < 1000 or rate > 384000 or channels < 1 or channels > 8
+        throw ValueError "Expected 1 to 8 channels and a sample rate from 1000 to 384000 Hz"
+    end
+end
+
+func little(Buffer out, int value, int size)
+    int i = 0
+    while i < size
+        if not out.appendByte(value & 255) then throw RuntimeError "Cannot write WAV header" end
+        value = value >> 8
+        i += 1
+    end
+end
+
+// 始终用确定的帧数封装文件。管道输出不依赖 SoX 回写文件头。
+export class Audio
+    private bytes samples
+    private int hz
+    private int count
+
+    create(bytes pcm, int rate, int channels)
+        validateFormat(rate, channels)
+        if pcm.length < 1 or pcm.length > 67108864 or pcm.length % (channels * 2) != 0
+            throw ValueError "Expected complete interleaved PCM16 frames"
+        end
+        self.samples = pcm
+        self.hz = rate
+        self.count = channels
+    end
+
+    func rate() as int
+        return self.hz
+    end
+
+    func channels() as int
+        return self.count
+    end
+
+    func frames() as int
+        return int(self.samples.length / (self.count * 2))
+    end
+
+    func pcm() as bytes
+        return self.samples
+    end
+
+    func wav() as bytes
+        auto out = Buffer()
+        if not out.append(b"RIFF") then throw RuntimeError "Cannot allocate WAV header" end
+        little(out, self.samples.length + 36, 4)
+        if not out.append(b"WAVEfmt ") then throw RuntimeError "Cannot allocate WAV header" end
+        little(out, 16, 4)
+        little(out, 1, 2)
+        little(out, self.count, 2)
+        little(out, self.hz, 4)
+        little(out, self.hz * self.count * 2, 4)
+        little(out, self.count * 2, 2)
+        little(out, 16, 2)
+        if not out.append(b"data") then throw RuntimeError "Cannot allocate WAV header" end
+        little(out, self.samples.length, 4)
+        if not out.append(self.samples) then throw RuntimeError "Cannot allocate WAV data" end
+        return out.toBytes()
+    end
+
+    func saveWav(string filename)
+        if not file.writeBytesAtomic(filename, self.wav()) then throw IOError "Cannot save WAV file" end
+    end
+end
+
+func processAudio(string executable, array<string> args, bytes data, int rate, int channels) as Audio
+    validateFormat(rate, channels)
+    if data.length == 0 or data.length > 67108864 then throw ValueError "Invalid audio payload size" end
+    if executable == "" or executable.contains("\0") then throw ValueError "Invalid SoX executable" end
+    auto command = process.cmd(executable, args)
+    command.removeEnv("SOX_OPTS")
+    auto result = command.run(ProcessRunOptions(60000, 67108864, 262144), data)
+    if result.timedOut then throw RuntimeError "SoX timed out" end
+    if result.stdoutTruncated or result.stderrTruncated then throw RuntimeError "SoX output limit exceeded" end
+    if not result.success
+        string detail = ""
+        if result.stderr.length != 0 then detail = string.trim(result.stderrText()) end
+        throw RuntimeError "SoX exited " + string(result.exitCode) + " " + detail
+    end
+    if result.stdout.length == 0 then throw ValueError "SoX produced no audio" end
+    return Audio(result.stdout, rate, channels)
+end
+
+export func decode(bytes data, string format, int rate, int channels, string executable="sox") as Audio
+    if format != "wav" and format != "flac" and format != "aiff" and format != "ogg" and format != "au"
+        throw ValueError "Unsupported input format"
+    end
+    array<string> args = ["--no-dither", "--single-threaded", "-V1", "-t", format, "-", "-t", "raw", "-e", "signed-integer", "-b", "16", "-L", "-r", string(rate), "-c", string(channels), "-"]
+    return processAudio(executable, args, data, rate, channels)
+end
+
+export func load(string filename, string format, int rate, int channels, string executable="sox") as Audio
+    return decode(file.readBytes(filename), format, rate, channels, executable)
+end
+
+func decibels(float db) as string
+    if not math.isFinite(db) or db < -100.0 or db > 100.0 then throw ValueError "Invalid gain" end
+    return float.format(db, ".6f")
+end
+
+// 整条效果链只启动一次 SoX。使用直接参数，输入和输出均为无文件头的 PCM16。
+export class Effects
+    private array<string> options
+    private int hz
+    private int count
+    private string executable
+
+    create(string executable="sox")
+        self.options = []
+        self.hz = 0
+        self.count = 0
+        self.executable = executable
+    end
+
+    private func add(array<string> values)
+        if values.length + self.options.length > 256 then throw ValueError "Too many effect arguments" end
+        for value in values
+            self.options.push(value)
+        end
+    end
+
+    func gain(float db)
+        self.add(["gain", decibels(db)])
+    end
+
+    func normalize(float peakDb=-1.0)
+        if peakDb > 0.0 then throw ValueError "Expected a non-positive peak" end
+        self.add(["gain", "-n", decibels(peakDb)])
+    end
+
+    func reverse()
+        self.add(["reverse"])
+    end
+
+    func trim(int start, int frames)
+        if start < 0 or start > 33554432 or frames < 1 or frames > 33554432 then throw ValueError "Invalid trim interval" end
+        self.add(["trim", string(start) + "s", string(frames) + "s"])
+    end
+
+    func pad(int before, int after)
+        if before < 0 or after < 0 or before > 33554432 or after > 33554432 then throw ValueError "Invalid padding" end
+        self.add(["pad", string(before) + "s", string(after) + "s"])
+    end
+
+    func resample(int rate)
+        validateFormat(rate, 1)
+        self.add(["rate", "-h", string(rate)])
+        self.hz = rate
+    end
+
+    func channels(int count)
+        validateFormat(8000, count)
+        self.add(["channels", string(count)])
+        self.count = count
+    end
+
+    func lowpass(int frequency)
+        if frequency < 1 or frequency >= 192000 then throw ValueError "Invalid low pass frequency" end
+        self.add(["lowpass", string(frequency)])
+    end
+
+    func highpass(int frequency)
+        if frequency < 1 or frequency >= 192000 then throw ValueError "Invalid high pass frequency" end
+        self.add(["highpass", string(frequency)])
+    end
+
+    func apply(Audio input) as Audio
+        int rate = self.hz
+        int channels = self.count
+        if rate == 0 then rate = input.rate() end
+        if channels == 0 then channels = input.channels() end
+        array<string> args = ["--no-dither", "--single-threaded", "-V1", "-t", "raw", "-r", string(input.rate()), "-c", string(input.channels()), "-e", "signed-integer", "-b", "16", "-L", "-", "-t", "raw", "-b", "16", "-e", "signed-integer", "-L", "-"]
+        for option in self.options
+            args.push(option)
+        end
+        return processAudio(self.executable, args, input.pcm(), rate, channels)
+    end
+end

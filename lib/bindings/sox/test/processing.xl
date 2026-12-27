@@ -1,0 +1,39 @@
+import sox
+
+func main(...) as int
+    string mode = string(arg[1])
+    auto source = sox.load("双声道.wav", "wav", 8000, 2)
+    assert source.frames() == 8192 and source.channels() == 2
+    assert source.pcm() == file.readBytes("source.raw")
+    for kind in ["au", "aiff", "flac"]
+        auto decoded = sox.load("sample." + kind, kind, 8000, 2)
+        assert decoded.pcm() == source.pcm()
+    end
+    auto chain = sox.Effects()
+    chain.trim(211, 2000)
+    chain.reverse()
+    chain.pad(13, 11)
+    auto shortened = chain.apply(source)
+    assert shortened.frames() == 2024
+    shortened.saveWav(mode + "-trim.wav")
+    auto back = sox.decode(shortened.wav(), "wav", 8000, 2)
+    assert back.pcm() == shortened.pcm()
+    auto constant = sox.Audio(file.readBytes("constant.raw"), 8000, 1)
+    auto rate = sox.Effects()
+    rate.resample(16000)
+    rate.channels(2)
+    auto expanded = rate.apply(constant)
+    assert expanded.channels() == 2 and expanded.rate() == 16000
+    assert expanded.frames() == 8000
+    expanded.saveWav(mode + "-rate.wav")
+    auto normalize = sox.Effects()
+    normalize.normalize(-6.0206)
+    normalize.apply(constant).saveWav(mode + "-peak.wav")
+    auto filter = sox.Effects()
+    filter.highpass(200)
+    filter.lowpass(3000)
+    auto result = filter.apply(constant)
+    assert result.frames() == constant.frames()
+    result.saveWav(mode + "-filter.wav")
+    return 0
+end

@@ -1,0 +1,13 @@
+import sox
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Pass an input WAV and an output WAV" end
+    auto source = sox.load(string(arg[1]), "wav", 8000, 2)
+    auto effects = sox.Effects()
+    effects.channels(1)
+    effects.gain(-6.0206)
+    auto result = effects.apply(source)
+    result.saveWav(string(arg[2]))
+    println(result.frames())
+    return 0
+end

@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 39 个 Windows x64 候选，其中 15 个为纯源码包，24 个携带上游原生库。另 20 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `sox` 的音频处理链、采样率转换及文件往返。
+2026-12-27 已有 40 个 Windows x64 候选，其中 16 个为纯源码包，24 个携带上游原生库。另 19 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `mnn` 的模型加载、CPU 推理和数值对照。
 
 ### 原生机器学习包设计
 
@@ -85,6 +85,10 @@
 构建命令增加 `--verify-rebuild` 可重复此检查。脚本固定 ZIP 内文件时间和权限，使用相对 DLL 输出路径，并去掉编译时文件名中的临时目录。Faiss 独立对照程序曾有一次写出文件后超时，现将这个仅处理两条记录的程序限制为单线程，包本身的测试仍使用原环境。
 
 ### 音频处理候选
+
+[sox 2.0.0](../lib/bindings/sox/README.md) 调用本机 SoX 解码、混音、裁剪、归一化、重采样和滤波，支持内存 PCM 与原子写入 WAV。运行 `python -B tools/check_sox_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。运行时需另备 SoX 程序。
+
+[6 个入口](../dev/release-materials/provenance/core-audio-sox-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 SoX 14.4.2 检查 WAV、AU、AIFF、FLAC 解码，对 8192 帧立体声逐帧比较增益和混音，核对反转裁剪、首尾补零、采样率转换、滤波和 WAV 往返。两种方式的输出文件一致，两份独立归档相同。Linux、OGG 和更多效果待验证或开发。
 
 [portaudio 2.0.0](../lib/bindings/portaudio/README.md) 使用上游 19.7.0 枚举设备，查询支持的格式，打开阻塞式 PCM16 流并管理启停。运行 `python -B tools/check_portaudio_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。设备测试只输出静音。
 

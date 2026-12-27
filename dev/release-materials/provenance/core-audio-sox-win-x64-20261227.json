@@ -1,0 +1,102 @@
+{
+  "name": "sox",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/mix.xl": "6bc44762bcb9b57522df8da15021ebb0ea5855ab6d7f3e79459decc9a3b5bf1e",
+    "README.md": "03b975114d97b0d2b15248d404b14f824ee2dd27ed26328b8c1319fd2c71c091",
+    "src/effects.xl": "ea3f419cbb4122e79409a8955eec7c7e5b8ffb4f8ea99aaace9b2d838eb566ea",
+    "src/legacy.xl": "8dd9a6cfd8205b4eea578c1134edd84e603eed4e431a5d25c5fcba1928ee3aef",
+    "test/errors.xl": "7d7f75529555d8888ce5d38815811d2a1bcb6f70a608ec8e2a7b57db1e0ee884",
+    "test/processing.xl": "b9270004722b4e664c0f15e4bb17d48d5f0f7dda81603b6108391b086fb24dda",
+    "xlang.package.json": "eee7a6ea55385e10305cc971c266568200dee1f99fcd8e33b1374382e0016b3a"
+  },
+  "tests": [
+    {
+      "source": "extlib_sox.xl",
+      "sha256": "4776fc12b20100fc79565e43f1c431529fa49493b7e2ee30c2a0b98354254d7c"
+    },
+    {
+      "source": "mix.xl",
+      "sha256": "6bc44762bcb9b57522df8da15021ebb0ea5855ab6d7f3e79459decc9a3b5bf1e"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "7d7f75529555d8888ce5d38815811d2a1bcb6f70a608ec8e2a7b57db1e0ee884"
+    },
+    {
+      "source": "processing.xl",
+      "sha256": "b9270004722b4e664c0f15e4bb17d48d5f0f7dda81603b6108391b086fb24dda"
+    },
+    {
+      "source": "01_check_gain_parameter_range.xl",
+      "sha256": "fa9bf0dda41e49e1b283007601cabd131ff566663d5fcbf20d5736494bcdfe8c"
+    },
+    {
+      "source": "02_label_stereo_measurements.xl",
+      "sha256": "0920f180eb0ebc64f5676884c9611cb4b480e88e34e5ee521a95c71cd78fa013"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/sox-win_x64-adforpbe/sox-win_x64.zip",
+  "archiveSha256": "0b5342efe72d9b861614cbed3260f43803654369154fd762ec5fc567f02348cc",
+  "reference": {
+    "version": "14.4.2",
+    "executable": "e0e3cdc4bcdfbb5b91ac8f53b024964d092f89ba90130ba74b223a1df11b5439",
+    "archive": "8072cc147cf1a3b3713b8b97d6844bb9389e211ab9e1101e432193fad6ae6662",
+    "packaged": false,
+    "input": "0d70fb42e9bbc660174abd49ac925d8066b988f024de470b04664a5b3aa9d0ae",
+    "results": {
+      "jit": {
+        "frames": 8192,
+        "mixError": 0.0,
+        "dcError": 0,
+        "peakError": 0,
+        "filteredDC": 0,
+        "mixed": "7b1de3ae06ef158f288309d05f30d5adc53586c0b527274969251a7b915df92e",
+        "outputs": {
+          "trim": "a50814589b717f270586007beecb5fe6c86205ceadb146923f2924beec647724",
+          "rate": "85004275050bbb8086205183d09f40b457ff7748eeb85b02f2c8d35f95a30fff",
+          "peak": "d042fff13e4ec3fc7328c7ff609516272518b9f5361da9c6905c76935c52b74b",
+          "filter": "266f10693f5598b5bdae5b6814f1663ae2d6f84382d867a0af8387f80e11358d"
+        }
+      },
+      "aot": {
+        "frames": 8192,
+        "mixError": 0.0,
+        "dcError": 0,
+        "peakError": 0,
+        "filteredDC": 0,
+        "mixed": "7b1de3ae06ef158f288309d05f30d5adc53586c0b527274969251a7b915df92e",
+        "outputs": {
+          "trim": "a50814589b717f270586007beecb5fe6c86205ceadb146923f2924beec647724",
+          "rate": "85004275050bbb8086205183d09f40b457ff7748eeb85b02f2c8d35f95a30fff",
+          "peak": "d042fff13e4ec3fc7328c7ff609516272518b9f5361da9c6905c76935c52b74b",
+          "filter": "266f10693f5598b5bdae5b6814f1663ae2d6f84382d867a0af8387f80e11358d"
+        }
+      }
+    }
+  },
+  "builders": {
+    "check_sox_extlib.py": "c2e61562d0ec46568edf792d3c64f6554f1638350f81fc252e2ca859bd22e178",
+    "check_ml_extlibs.py": "ee3c2cd34fa43d7aaf0ea23df54e5a9417b174908218c9dce07b0ecade9ab6ac",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "PCM16 WAV, AU, AIFF and FLAC decoding",
+    "stereo mixing, gain, trimming, padding, reverse and normalization vs Python samples",
+    "sample-rate and channel conversion, DC filtering, WAV round trip, invalid formats and inputs",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/sox-win_x64-repeat-i89cfzl5/sox-win_x64.zip",
+    "archiveSha256": "0b5342efe72d9b861614cbed3260f43803654369154fd762ec5fc567f02348cc"
+  }
+}

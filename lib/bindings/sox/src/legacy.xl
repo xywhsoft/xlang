@@ -1,0 +1,25 @@
+func lookup(array<string> labels, int id, string unknown) as string
+    if id < 0 or id >= labels.length then return unknown end
+    return labels[id]
+end
+
+export func effectName(int id) as string
+    return lookup(["allpass", "band", "bandpass", "bandreject", "bass", "biquad", "chorus", "compand", "contrast", "dcshift", "deemph", "delay", "dither", "downsample", "earwax", "echo", "echos", "equalizer", "fade", "fir", "flanger", "gain", "highpass", "lowpass", "loudness", "mcompand", "noisered", "norm", "overdrive", "pad", "phaser", "pitch", "rate", "remix", "repeat", "reverb", "reverse", "silence", "speed", "stretch", "swap", "tempo", "treble", "tremolo", "trim", "upsample", "vad", "vol"], id, "unknown")
+end
+
+export func encoding(int enc) as string
+    return lookup(["UNSIGNED", "SIGNED", "FLOAT", "DOUBLE", "ULAW", "ALAW", "IMA_ADPCM", "MS_ADPCM", "GSM", "FLAC", "HCOM", "DPCM", "OPUS"], enc, "UNKNOWN")
+end
+
+export func formatHandler(int fmt) as string
+    return lookup(["wav", "aiff", "flac", "ogg", "mp3", "raw", "au", "voc", "w64", "caf", "opus", "amr-nb", "amr-wb"], fmt, "unknown")
+end
+
+export func channelName(int ch) as string
+    return lookup(["Left", "Right", "Center", "LFE", "Left Surround", "Right Surround", "Left Rear", "Right Rear"], ch, "Unknown")
+end
+
+export func validDb(int db_x10) as int
+    if db_x10 >= -1000 and db_x10 <= 1000 then return 1 end
+    return 0
+end

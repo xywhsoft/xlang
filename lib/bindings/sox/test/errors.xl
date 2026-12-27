@@ -1,0 +1,45 @@
+import sox
+
+func main(...) as int
+    for data in [b"", b"a", b"abc"]
+        try
+            sox.Audio(data, 8000, 1)
+            assert false, "invalid PCM data"
+        catch ValueError caught
+        end
+    end
+    auto fx = sox.Effects()
+    try
+        fx.gain(math.inf)
+        assert false, "invalid gain"
+    catch ValueError caught
+    end
+    try
+        fx.channels(0)
+        assert false, "invalid channels"
+    catch ValueError caught
+    end
+    try
+        fx.trim(-1, 2)
+        assert false, "invalid start"
+    catch ValueError caught
+    end
+    try
+        fx.normalize(1.0)
+        assert false, "clipping normalization"
+    catch ValueError caught
+    end
+    try
+        sox.decode(b"abc", "--help", 8000, 1)
+        assert false, "unsupported format"
+    catch ValueError caught
+    end
+    try
+        sox.decode(b"broken", "wav", 8000, 1)
+        assert false, "invalid audio file"
+    catch RuntimeError caught
+    end
+    auto audio = sox.Audio(b"\x00\x80\x1a\x00", 8000, 1)
+    assert fx.apply(audio).pcm() == audio.pcm()
+    return 0
+end
