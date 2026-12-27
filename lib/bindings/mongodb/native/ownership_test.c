@@ -61,6 +61,45 @@ static int grid_test_excess(void *user, void *target, int limit)
     return limit + 1;
 }
 
+static void test_buffer_ownership(void)
+{
+    assert(!xl_bson_storage_new(4));
+    for (int i = 1; i <= 2; ++i) {
+        fail_next = i;
+        assert(!xl_bson_storage_new(32) && !fail_next);
+    }
+    bson_t fields = BSON_INITIALIZER;
+    bson_t snapshot = BSON_INITIALIZER;
+    assert(BSON_APPEND_INT32(&fields, "units", 9));
+    MongoBsonStorage *storage = xl_bson_storage_new(5);
+    assert(storage && xl_bson_storage_used(storage) == 5);
+    assert(xl_bson_storage_required(storage, &fields) == fields.len);
+    assert(!xl_bson_storage_append(storage, &fields));
+    assert(!xl_bson_storage_append(storage, storage->document));
+    assert(xl_bson_storage_reserve(storage, (int)fields.len));
+    assert(xl_bson_storage_append(storage, &fields));
+    assert(!memcmp(storage->bytes, bson_get_data(&fields), fields.len));
+    assert(bson_get_data(storage->document) == storage->bytes);
+
+    uint8_t *previous = storage->bytes;
+    fail_next = 1;
+    assert(!xl_bson_storage_reserve(storage, 1024) && !fail_next);
+    assert(storage->bytes == previous && storage->capacity == fields.len);
+    assert(bson_equal(storage->document, &fields));
+    assert(xl_bson_storage_reserve(storage, 1024));
+    assert(bson_get_data(storage->document) == storage->bytes);
+    assert(bson_equal(storage->document, &fields));
+    assert(!xl_bson_storage_copy(storage, &snapshot));
+    xl_bson_storage_clear(storage);
+    assert(xl_bson_storage_used(storage) == 5 && xl_bson_storage_capacity(storage) == 1024);
+    assert(xl_bson_storage_append(storage, &fields));
+    xl_bson_storage_destroy(storage);
+    assert(bson_equal(&fields, &snapshot));
+    bson_destroy(&fields);
+    bson_destroy(&snapshot);
+    puts("MongoDB caller-owned BSON storage rollback ok");
+}
+
 static void test_wire_transfer(void)
 {
     void *data = (void *)1;
@@ -1246,6 +1285,7 @@ int mongo_test_ownership(void)
     test_input_descriptors();
     test_binary_streams();
     test_grid_callbacks();
+    test_buffer_ownership();
     test_wire_transfer();
     test_bson_vectors();
     const char *uri = getenv("XLANG_MONGODB_URI");

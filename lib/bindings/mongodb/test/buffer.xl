@@ -1,0 +1,52 @@
+import mongodb
+
+func main(...)
+    auto fields = mongodb.Document()
+    fields.appendInt32("units", c_int(24))
+    auto extra = mongodb.Document()
+    extra.appendBinary("mark", b"A\0B")
+    auto expected = fields.copy()
+    expected.concat(extra)
+    int needed = expected.toBytes().length
+
+    auto buffer = mongodb.BsonBuffer(needed - 1)
+    assert buffer.used() == 5 and buffer.capacity() == needed - 1
+    assert buffer.tryAppend(fields)
+    assert buffer.required(extra) == needed
+    auto before = buffer.toBytes()
+    assert before == fields.toBytes() and not buffer.tryAppend(extra)
+    assert buffer.toBytes() == before and buffer.used() == before.length
+    int calls = 0
+    assert buffer.tryAppend(extra, func(int old, int wanted) as int
+        assert old == needed - 1 and wanted == needed
+        calls += 1
+        extra.close()
+        return wanted
+    end)
+    assert buffer.used() == needed and buffer.capacity() == needed
+    assert buffer.tryAppend(mongodb.Document(), func(int old, int wanted) as int
+        calls += 1
+        return 0
+    end)
+    assert calls == 1 and buffer.toBytes() == expected.toBytes()
+    auto saved = buffer.snapshot()
+    buffer.clear()
+    assert buffer.used() == 5 and buffer.capacity() == needed
+    assert buffer.toBytes() == b"\x05\0\0\0\0"
+    buffer.reserve(5)
+    assert buffer.capacity() == needed and buffer.tryAppend(fields)
+    buffer.reserve(4096)
+    assert buffer.capacity() == 4096 and buffer.toBytes() == before
+    // Like bson_concat, preserve both copies of a duplicate key.
+    assert buffer.tryAppend(fields)
+    assert buffer.snapshot().size() == 2
+    buffer.close()
+    buffer.close()
+    fields.close()
+    assert saved.equal(expected)
+    assert saved.requireField("mark").asBinary() == b"A\0B"
+    assert before != expected.toBytes()
+    saved.close()
+    expected.close()
+    println("BSON caller buffer snapshots and exact capacity ok")
+end

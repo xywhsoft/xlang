@@ -5,6 +5,22 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按字节预算组装 BSON
+
+[手持终端包裹记录](examples/parcel_buffer.xl)在 24 字节的起始空间内写入路线。扫码后，扩容策略允许把
+缓冲区增至 64 字节，以便加入件数和含零字节的标签。超出预算的备注被拒绝，已写入的字段仍可发送。
+
+- `BsonBuffer(capacity)` 用 `bson_new_from_buffer` 创建一个 BSON 文档。容量单位是字节，范围为
+  5 到 2147483647。空文档占 5 字节。`used()` 统计当前编码长度，`capacity()` 是保留空间，
+  `required(fields)` 返回追加给定文档全部字段后需要的总字节数。
+- `tryAppend(fields)` 保留字段顺序、类型和重复键。容量不足时返回假，原文档不变。传入可选的
+  `grow(current, needed)` 回调，只在需要增加空间且最终长度可表示时调用。返回 0 拒绝本次操作，
+  返回满足要求的容量允许扩容。无效容量抛出 `ValueError`。
+- 回调期间不能重入同一缓冲区。此时字段已有独立快照，回调可以修改或关闭源文档。回调抛错后可重试。
+  绑定层先申请新空间，成功复制后再替换旧空间。策略回调不直接充当 C 分配器。驱动内部的内存耗尽行为仍依照 libbson。
+- `reserve(capacity)` 只增不减。`clear()` 清空文档并保留空间。`snapshot()` 与 `toBytes()` 生成独立的
+  文档和字节副本。`close()` 可重复调用，已导出的副本仍然有效。
+
 ## 批量插入 BSON 文档
 
 [扫描批次](examples/scan_batch.xl)在离线环境汇总三个装卸口的 42 件货。连接数据库后，可将同一个批次交给

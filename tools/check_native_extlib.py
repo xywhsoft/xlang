@@ -263,6 +263,10 @@ def main():
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
                           'examples/receive_pipe.xl': '2 deliveries, 17 units, 2 rejected'})
+        if 'test/buffer.xl' in metadata['coverage']['tests']:
+            cases.update({'test/buffer.xl': 'BSON caller buffer snapshots and exact capacity ok',
+                          'test/buffer_errors.xl': 'BSON buffer refusal and callback isolation ok',
+                          'examples/parcel_buffer.xl': 'N12 parcel 18 units'})
         if 'test/insert_batch.xl' in metadata['coverage']['tests']:
             cases.update({'test/batch.xl': 'BSON batch moves and snapshots ok',
                           'test/batch_errors.xl': 'BSON batch refusal and reuse ok',

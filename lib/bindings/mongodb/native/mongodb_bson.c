@@ -236,6 +236,94 @@ API int xl_bson_copy_to(const bson_t *source, bson_t *target)
     return result;
 }
 
+// bson_new_from_buffer keeps the addresses of both fields, even when
+// the caller later replaces the byte allocation. Never move this owner.
+typedef struct {
+    uint8_t *bytes;
+    size_t capacity;
+    bson_t *document;
+} MongoBsonStorage;
+
+API void xl_bson_storage_destroy(void *handle)
+{
+    MongoBsonStorage *storage = handle;
+    if (!storage) return;
+    if (storage->document) bson_destroy(storage->document);
+    free(storage->bytes);
+    free(storage);
+}
+
+API void *xl_bson_storage_new(int capacity)
+{
+    if (capacity < 5) return NULL;
+    MongoBsonStorage *storage = calloc(1, sizeof(*storage));
+    if (!storage) return NULL;
+    storage->capacity = (size_t)capacity;
+    storage->bytes = calloc(storage->capacity, 1);
+    if (storage->bytes) {
+        storage->bytes[0] = 5; // Empty document, little-endian length and terminator.
+        storage->document = bson_new_from_buffer(&storage->bytes, &storage->capacity, NULL, NULL);
+    }
+    if (storage->document) return storage;
+    xl_bson_storage_destroy(storage);
+    return NULL;
+}
+
+API int xl_bson_storage_capacity(void *handle)
+{
+    return (int)((MongoBsonStorage *)handle)->capacity;
+}
+
+API int xl_bson_storage_used(void *handle)
+{
+    return (int)((MongoBsonStorage *)handle)->document->len;
+}
+
+API int64_t xl_bson_storage_required(void *handle, const bson_t *fields)
+{
+    return (int64_t)xl_bson_storage_used(handle) + fields->len - 5;
+}
+
+API bool xl_bson_storage_reserve(void *handle, int capacity)
+{
+    MongoBsonStorage *storage = handle;
+    if (!storage || capacity < 5) return false;
+    if ((size_t)capacity <= storage->capacity) return true;
+    // The pinned driver assumes its reallocator always succeeds. Allocate
+    // first, then publish the replacement only after a successful copy.
+    uint8_t *next = calloc((size_t)capacity, 1);
+    if (!next) return false;
+    memcpy(next, storage->bytes, storage->document->len);
+    free(storage->bytes);
+    storage->bytes = next;
+    storage->capacity = (size_t)capacity;
+    return true;
+}
+
+API bool xl_bson_storage_append(void *handle, const bson_t *fields)
+{
+    MongoBsonStorage *storage = handle;
+    if (!storage || !fields || fields == storage->document ||
+        xl_bson_storage_required(storage, fields) > (int64_t)storage->capacity) return false;
+    return bson_concat(storage->document, fields);
+}
+
+API void xl_bson_storage_clear(void *handle)
+{
+    bson_reinit(((MongoBsonStorage *)handle)->document);
+}
+
+API int xl_bson_storage_copy(void *handle, bson_t *out)
+{
+    return replace_contents(out, ((MongoBsonStorage *)handle)->document);
+}
+
+API xbytesview xl_bson_storage_wire(void *handle)
+{
+    MongoBsonStorage *storage = handle;
+    return (xbytesview){storage->bytes, storage->document->len};
+}
+
 // Match libbson's literal, case-sensitive top-level exclusions. The key
 // list is an independent BSON document, never a caller-supplied va_list.
 static void copy_excluding(const bson_t *source, bson_t *output, const char *first, ...)

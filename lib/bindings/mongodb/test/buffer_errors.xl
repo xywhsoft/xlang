@@ -1,0 +1,67 @@
+import mongodb
+
+func main(...)
+    for capacity in [-1, 0, 4, 2147483648]
+        bool rejected = false
+        try
+            auto bad = mongodb.BsonBuffer(capacity)
+            bad.close()
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+    end
+    auto buffer = mongodb.BsonBuffer(5)
+    auto source = mongodb.Document()
+    source.appendString("lane", "T2")
+    auto empty = buffer.toBytes()
+    int required = buffer.required(source)
+    bool blocked = false
+    assert not buffer.tryAppend(source, func(int old, int wanted) as int
+        try
+            buffer.close()
+        catch RuntimeError error
+            blocked = true
+        end
+        return 0
+    end)
+    assert blocked
+    bool failed = false
+    try
+        buffer.tryAppend(source, func(int old, int wanted) as int
+            buffer.clear()
+            return wanted
+        end)
+    catch RuntimeError error
+        failed = true
+    end
+    assert failed and buffer.capacity() == 5 and buffer.toBytes() == empty
+    for offered in [-1, required - 1, 2147483648]
+        bool rejected = false
+        try
+            buffer.tryAppend(source, func(int old, int wanted) as int
+                return offered
+            end)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected and buffer.toBytes() == empty and buffer.capacity() == 5
+    end
+    auto original = source.copy()
+    assert buffer.tryAppend(source, func(int old, int wanted) as int
+        source.appendInt32("extra", c_int(4))
+        return wanted
+    end)
+    assert buffer.snapshot().equal(original) and not source.equal(original)
+    source.close()
+    original.close()
+    buffer.close()
+    bool expired = false
+    try
+        buffer.clear()
+    catch RuntimeError error
+        expired = true
+    end
+    assert expired
+    println("BSON buffer refusal and callback isolation ok")
+end

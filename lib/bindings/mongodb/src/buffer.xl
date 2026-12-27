@@ -1,0 +1,102 @@
+extern "xl_bson_storage_new" @header("mongodb_binding_abi.h") @no_raise func _storageNew(c_int capacity) as point
+extern "xl_bson_storage_destroy" @header("mongodb_binding_abi.h") @no_raise func _storageDestroy(point storage)
+extern "xl_bson_storage_capacity" @header("mongodb_binding_abi.h") @no_raise func _storageCapacity(point storage) as c_int
+extern "xl_bson_storage_used" @header("mongodb_binding_abi.h") @no_raise func _storageUsed(point storage) as c_int
+extern "xl_bson_storage_required" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _storageRequired(point storage, _Bson fields) as int64
+extern "xl_bson_storage_reserve" @header("mongodb_binding_abi.h") @no_raise func _storageReserve(point storage, c_int capacity) as bool
+extern "xl_bson_storage_append" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _storageAppend(point storage, _Bson fields) as bool
+extern "xl_bson_storage_clear" @header("mongodb_binding_abi.h") @no_raise func _storageClear(point storage)
+extern "xl_bson_storage_copy" @header("mongodb_binding_abi.h") @no_raise func _storageCopy(point storage, _Bson out) as c_int
+extern "xl_bson_storage_wire" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _storageWire(point storage) as bytes
+
+// Return a new capacity, or zero to decline growth without changing the document.
+export typedef BsonGrowth = func(int, int) as int
+
+export class BsonBuffer
+    private point handle
+    private bool choosing
+
+    create(int capacity)
+        if capacity < 5 or capacity > 2147483647 then throw ValueError "Invalid BSON buffer capacity" end
+        self.handle = _storageNew(c_int(capacity))
+        if self.handle == null then throw RuntimeError "Cannot allocate BSON buffer" end
+    end
+
+    destroy()
+        _storageDestroy(self.handle)
+    end
+
+    private func checked() as point
+        if self.choosing then throw RuntimeError "BSON buffer growth callback is active" end
+        if self.handle == null then throw RuntimeError "BSON buffer is closed" end
+        return self.handle
+    end
+
+    func close()
+        if self.choosing then throw RuntimeError "BSON buffer growth callback is active" end
+        point old = self.handle
+        self.handle = null
+        _storageDestroy(old)
+    end
+
+    func capacity() as int
+        return int(_storageCapacity(self.checked()))
+    end
+
+    func used() as int
+        return int(_storageUsed(self.checked()))
+    end
+
+    func clear()
+        _storageClear(self.checked())
+    end
+
+    func reserve(int capacity)
+        point storage = self.checked()
+        if capacity < 5 or capacity > 2147483647 then throw ValueError "Invalid BSON buffer capacity" end
+        if not _storageReserve(storage, c_int(capacity)) then throw RuntimeError "Cannot grow BSON buffer" end
+    end
+
+    func required(Document fields) as int
+        return int(_storageRequired(self.checked(), _Bson(fields.nativeHandle())))
+    end
+
+    // A policy can close or edit its source. Keep the fields that were
+    // measured, and never retain a borrowed Document across that callback.
+    func tryAppend(Document fields, BsonGrowth? grow=null) as bool
+        point storage = self.checked()
+        int wanted = self.required(fields)
+        int current = self.capacity()
+        if wanted <= current then return _storageAppend(storage, _Bson(fields.nativeHandle())) end
+        if grow == null or wanted > 2147483647 then return false end
+        auto saved = fields.copy()
+        try
+            int size = 0
+            self.choosing = true
+            try
+                size = grow(current, wanted)
+            finally
+                self.choosing = false
+            end
+            if size == 0 then return false end
+            if size < wanted then throw ValueError "BSON growth policy returned too little space" end
+            self.reserve(size)
+            return _storageAppend(storage, _Bson(saved.nativeHandle()))
+        finally
+            saved.close()
+        end
+    end
+
+    func snapshot() as Document
+        point storage = self.checked()
+        auto result = Document()
+        if _storageCopy(storage, _Bson(result.nativeHandle())) != 0 then
+            throw RuntimeError "Cannot copy BSON buffer"
+        end
+        return result
+    end
+
+    func toBytes() as bytes
+        return _storageWire(self.checked())
+    end
+end

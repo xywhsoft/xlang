@@ -514,6 +514,13 @@ def main():
             'paths': paths,
             'unresolvedAfterExtraction': sorted(remaining - paths.keys()),
         }
+    if 'xl_bson_storage_append' in checked:
+        required = {'bson_new_from_buffer', 'bson_concat', 'bson_reinit', 'bson_get_data', 'bson_destroy'}
+        evidence = report['catalogEvidence']
+        missing = required - set(evidence['nativeOnly'] + evidence['directAndNative'])
+        if missing:
+            raise ValueError(f'Missing BSON storage imports {sorted(missing)}')
+        report['storageImports'] = sorted(required)
     if 'xl_bson_batch_append' in checked:
         required = {'bson_steal', 'bson_copy_to', 'bson_malloc0', 'bson_array_alloc',
                     'bson_aligned_alloc', 'mongoc_collection_insert_many', 'mongoc_collection_count_documents'}

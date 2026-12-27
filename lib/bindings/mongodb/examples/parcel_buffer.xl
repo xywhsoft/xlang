@@ -1,0 +1,34 @@
+import mongodb
+
+// Reserve a small parcel record, then admit a scan only if the complete
+// BSON document fits the handheld terminal's 64-byte record limit.
+func main(...)
+    auto packet = mongodb.BsonBuffer(24)
+    auto route = mongodb.Document()
+    route.appendString("lane", "N12")
+    assert packet.tryAppend(route)
+    auto scan = mongodb.Document()
+    scan.appendInt32("units", c_int(18))
+    scan.appendBinary("tag", b"N\x00\x12")
+    bool accepted = packet.tryAppend(scan, func(int current, int needed) as int
+        if needed > 64 then return 0 end
+        return 64
+    end)
+    if not accepted then throw RuntimeError "Scan exceeded the record budget" end
+    auto note = mongodb.Document()
+    note.appendString("memo", "Leave this carton at the receiving counter")
+    assert not packet.tryAppend(note)
+    auto payload = packet.toBytes()
+    packet.clear()
+    assert packet.used() == 5 and packet.capacity() == 64
+    packet.close()
+
+    auto parcel = mongodb.Document.fromBytes(payload)
+    assert parcel.requireField("tag").asBinary() == b"N\x00\x12"
+    assert parcel.size() == 3 and payload.length <= 64
+    println(parcel.requireField("lane").asString(), "parcel", parcel.requireField("units").asInt32(), "units")
+    parcel.close()
+    route.close()
+    scan.close()
+    note.close()
+end
