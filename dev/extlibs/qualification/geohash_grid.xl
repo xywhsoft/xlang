@@ -1,0 +1,64 @@
+// Run with xl run dev/extlibs/qualification/geohash_grid.xl
+import geohash
+
+// Verify a complete grid through the public language bindings.
+func checkGrid(int digits, int rows, int columns) as int
+    float height = 180.0 / float(rows)
+    float width = 360.0 / float(columns)
+    int missing = 0
+    for row in range(rows)
+        float lat = -90.0 + (float(row) + 0.5) * height
+        for col in range(columns)
+            float lon = -180.0 + (float(col) + 0.5) * width
+            string cell = geohash.encode(lat, lon, digits)
+            assert geohash.precision(cell) == digits
+            assert geohash.decodeLat(cell) == lat
+            assert geohash.decodeLon(cell) == lon
+
+            float eastLon = lon + width
+            float westLon = lon - width
+            if col == columns - 1 then eastLon -= 360.0 end
+            if col == 0 then westLon += 360.0 end
+            assert geohash.east(cell) == geohash.encode(lat, eastLon, digits)
+            assert geohash.west(cell) == geohash.encode(lat, westLon, digits)
+
+            if row == rows - 1 then
+                try
+                    geohash.north(cell)
+                catch ValueError error
+                    missing += 1
+                end
+            else
+                assert geohash.north(cell) == geohash.encode(lat + height, lon, digits)
+            end
+            if row == 0 then
+                try
+                    geohash.south(cell)
+                catch ValueError error
+                    missing += 1
+                end
+            else
+                assert geohash.south(cell) == geohash.encode(lat - height, lon, digits)
+            end
+        end
+    end
+    assert missing == 2 * columns
+    return rows * columns
+end
+
+func main(...) as int
+    int cells = checkGrid(1, 4, 8) + checkGrid(2, 32, 32)
+    assert cells == 1056
+    // The final column and the first column meet at every precision.
+    for i in range(12)
+        int digits = i + 1
+        string eastEdge = geohash.encode(0.0, 180.0, digits)
+        string westEdge = geohash.encode(0.0, -180.0, digits)
+        assert geohash.east(eastEdge) == westEdge
+        assert geohash.west(westEdge) == eastEdge
+        assert geohash.decodeLon(westEdge) < 0.0
+        assert geohash.decodeLon(eastEdge) > 0.0
+    end
+    println(cells)
+    return 0
+end

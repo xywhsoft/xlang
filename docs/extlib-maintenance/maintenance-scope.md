@@ -380,6 +380,11 @@ Windows 已安装工具和指定完整 TCC 头文件目录的重建工具各通�
 
 Windows 已安装和重建工具各通过 43 项检查。19 个教程前后输出一致。Linux x64 离线模拟器中，放宽编译与即时运行时限后，C 内存检查、并发与分配测试、30 个原型和 29 个文本所有权检查、9 条即时与 9 条独立路径通过。列宽仍为单行估算，未验证物理终端或全部字素簇。详见[补丁](../../dev/extlibs/ansi-kana/package.patch)和[结果及输入指纹](../../dev/release-materials/provenance/extlib-maintenance-ansi-kana-20261228.json)。
 
+### Geohash 公开接口的网格回归
+
+新增[网格用例](../../dev/extlibs/qualification/geohash_grid.xl)。从仓库根运行 `release/win_x64/xl.exe run dev/extlibs/qualification/geohash_grid.xl`，预期输出 `1056`。通过公开接口遍历一位和两位的全部 1,056 个格子，核对中心坐标和 4,224 次相邻格查询，其中 80 次应在极点边界抛出错误。另逐精度检查 1 至 12 位的东西经线环绕。现有实现通过，包内容未变。
+Windows 安装版和重建工具各通过 57 项检查，两个教程即时和独立运行结果一致。Linux x64 模拟器放宽工具时限后通过完整包级脚本。两平台都用独立有理数参照核对了 GCC、直接运行的 C 和独立程序各自产生的 2,696 条记录。新用例经 Clang 编译后在 Windows、Linux x64 上实跑通过，Android ARM64 仅编译链接。高精度网格未穷举。详见[结果及输入指纹](../../dev/release-materials/provenance/extlib-maintenance-geohash-grid-20261228.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -486,7 +491,7 @@ Windows 已安装和重建工具各通过 43 项检查。19 个教程前后输�
 | `fix` | FIX 金融报文 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `floatEnv` | 线程浮点环境 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验舍入环境恢复与内部接口访问限制，Linux 待验 |
 | `fuzzy` | 模糊字符串匹配 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验未终止输入、并发及返回值所有权，Linux 待验 |
-| `geohash` | 地理位置编码 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `geohash` | 地理位置编码 | 按公开范围有包级通过记录，升级后需复验。 | Windows 双工具与 Linux x64 模拟环境通过。新增 1,056 格公开接口回归，逐精度核对跨经线操作，Android ARM64 仅编译链接。 |
 | `gettext` | 翻译目录与上下文查询 | 按公开范围有包级通过记录，升级后需复验。 | Windows 70 项通过，已验 PO 解析和空参数传递，Linux 待验 |
 | `graph` | 图结构与图算法 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `ical` | 日历数据 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
