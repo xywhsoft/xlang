@@ -5,8 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from stage_xrt_volc import (BINDING, CLIENT, CORE, DEPENDENTS, HEADER, IMPORT, OLD_COMMENT,
-                            REPLACEMENT, assemble, migrate)
+from stage_xrt_volc import (BINDING, CLIENT, CORE, DEPENDENTS, HEADER, IMPORT, LEGACY_IMPORT,
+                            OLD_COMMENT, REPLACEMENT, assemble, migrate)
 
 
 SOURCE = HEADER + """
@@ -71,8 +71,15 @@ class VolcMigrationTests(unittest.TestCase):
             self.assertEqual((path / BINDING).read_text(), IMPORT + "\n// public API\n")
         self.assertTrue(self.binding.read_text().startswith(OLD_COMMENT))
 
+    def test_legacy_client_import_migrates_without_editing_the_source(self):
+        original = LEGACY_IMPORT + "\n// public API\n"
+        self.binding.write_text(original)
+        migrate(self.legacy, self.packages)
+        self.assertEqual((self.packages / CORE / BINDING).read_text(), IMPORT + "\n// public API\n")
+        self.assertEqual(self.binding.read_text(), original)
+
     def test_custom_binding_requires_review(self):
-        for text in ('import "other"', OLD_COMMENT + "\n" + IMPORT):
+        for text in ('import "other"', OLD_COMMENT + "\n" + IMPORT, LEGACY_IMPORT + "\n" + IMPORT):
             self.binding.write_text(text)
             with self.assertRaisesRegex(ValueError, "Volc imports"):
                 self.stage_custom()
