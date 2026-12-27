@@ -35,6 +35,7 @@
 ./xl run extlibs/xmail/examples/roundtrip_text.xl
 ./xl run extlibs/xmail/examples/inspect_message.xl
 ./xl run extlibs/xmail/examples/inspect_multipart.xl
+./xl run extlibs/xmail/examples/locate_part.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -66,6 +67,7 @@
 
 27. [按字节定位邮件字段](examples/inspect_message.xl)核对字段总数、第二个标签的位置和正文大小。输出 `headers 2 tag bytes 6 body bytes 4`。
 28. [汇总分段邮件](examples/inspect_multipart.xl)统计两段正文，包含零字节与非文本字节。输出 `parts 2 body bytes 7`。
+29. [定位二进制附件](examples/locate_part.xl)读取第二段的末字节，输出 `attachment bytes 4 last byte 255`。
 
 ## 在本机练习发信与收信
 
@@ -133,6 +135,10 @@ bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587)
 ## 只读位置与长度
 
 [统计 MIME 分段](examples/inspect_multipart.xl)使用 `messageMultipartInfo(wire, boundary, maxParts, maxHeaderBytes, maxHeaders)`。传入不含前导 `--` 的分隔符。后三个上限可省略，零表示采用上游默认值。已解析邮件可直接调用 `message.multipartInfo(boundary, maxParts)`。两者都完整遍历当前层，仅在结束分隔线有效后返回。超出上限、字段格式错误或报文截断会抛出异常。
+
+[定位指定分段](examples/locate_part.xl)可调用 `messagePartInfo(wire, boundary, index, maxParts, maxHeaderBytes, maxHeaders)`，或在已解析的邮件上调用 `message.partInfo(boundary, index, maxParts)`。段号从 0 开始，各上限可省略。`maxHeaderBytes` 与 `maxHeaders` 限制外层邮件头。越过最后一段时 `Status` 为 `XMAIL_NEXT_END`，其余字段为零。空段仍返回 `XMAIL_NEXT_ITEM`。
+
+`SourceOffset` 和 `SourceBytes` 标明当前段在整封邮件中的起点和长度。段头从同一位置开始，长度为 `HeaderBytes`。`BodyOffset` 和 `BodyBytes` 标明未解码正文的位置和长度。偏移量从整封邮件开头按字节计算。返回值不保留原始数据，读取时须使用同一份未改动的报文。每次调用都扫描当前层直至结束分隔线。若要依次处理全部分段，使用 `multipartCursor` 一次遍历。
 
 `Parts` 是当前层分段数，`BodyBytes` 是各段未解码正文的字节数之和，不含字段、分隔线、前言和尾声。`PreambleBytes` 与 `EpilogueBytes` 分别记录前言和尾声的字节数。结果只含数字，关闭邮件后仍可使用。需要实际读取各段内容时用 `multipartCursor`。
 

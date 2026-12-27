@@ -85,7 +85,7 @@ class MailSurfaceTests(unittest.TestCase):
             actual = set(mapping["xrtMail" + kind + "CursorInit"]["members"])
             expected = {kind + "Cursor.open", "MessageView." + kind.lower() + "Cursor"}
             if kind == "Multipart":
-                expected.update({"messageMultipartInfo", "MessageView.multipartInfo"})
+                expected.update({"messageMultipartInfo", "MessageView.multipartInfo", "messagePartInfo", "MessageView.partInfo"})
             self.assertEqual(actual, expected)
         self.assertEqual(self.table["functions"].keys(), mapping.keys())
         self.assertEqual(set(mapping["xrtMailNetConfigInit"]["members"]), {"netConfigInit"})
@@ -94,10 +94,22 @@ class MailSurfaceTests(unittest.TestCase):
                               ("ParamFind", "Param.findWrite"), ("MultipartMark", "multipartMarkWrite")):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
 
+    def test_part_offsets_are_relative_to_the_whole_message(self):
+        self.mutate("include/xlang_xmail_message.h", "part.Body.Data - message->Source.Data",
+                    "part.Body.Data - message->Body.Data")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "offset adapter"):
+            mail.language_mapping(self.table)
+
+    def test_part_index_is_distinct_from_the_part_limit(self):
+        self.mutate("include/xlang_xmail_message.h", "maxParts, NULL, index, output",
+                    "index, NULL, maxParts, output")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "offset adapter"):
+            mail.language_mapping(self.table)
+
     def test_multipart_summary_requires_complete_traversal(self):
         mapping, *_ = mail.language_mapping(self.table)
         for name in ("xrtMailMultipartCursorInit", "xrtMailMultipartNext"):
-            self.assertTrue({"messageMultipartInfo", "MessageView.multipartInfo"}
+            self.assertTrue({"messageMultipartInfo", "MessageView.multipartInfo", "messagePartInfo", "MessageView.partInfo"}
                             <= mapping[name]["members"].keys())
         with patch.object(mail, "PACKAGE", self.package):
             self.mutate("include/xlang_xmail_message.h", "bytesInParts += part.Body.Size",
@@ -108,7 +120,7 @@ class MailSurfaceTests(unittest.TestCase):
     def test_message_positions_share_upstream_operations_and_preserve_input_offsets(self):
         mapping, *_ = mail.language_mapping(self.table)
         self.assertEqual(set(mapping["xrtMailMessageParse"]["members"]),
-                         {"MessageView.parse", "messageInfo", "messageHeaderInfo", "messageMultipartInfo"})
+                         {"MessageView.parse", "messageInfo", "messageHeaderInfo", "messageMultipartInfo", "messagePartInfo"})
         self.assertEqual(set(mapping["xrtMailMessageHeader"]["members"]),
                          {"MessageView.header", "messageHeaderInfo", "MessageView.headerInfo"})
         with patch.object(mail, "PACKAGE", self.package):

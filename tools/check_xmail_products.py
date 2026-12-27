@@ -234,6 +234,7 @@ def network_mapping(table, source, adapter, artifact):
 
 INFO_RECORDS = {
     "XL6MailMessageInfo": ("MessageInfo", "HeaderCount HeaderBytes BodyOffset BodyBytes"),
+    "XL6MailPartInfo": ("PartInfo", "Status SourceOffset SourceBytes HeaderBytes BodyOffset BodyBytes"),
     "XL6MailMultipartInfo": ("MultipartInfo", "Parts BodyBytes PreambleBytes EpilogueBytes"),
     "XL6MailHeaderInfo": ("HeaderInfo", "Status NameOffset NameBytes ValueOffset ValueBytes"),
 }
@@ -248,10 +249,18 @@ def message_info_mapping(source, adapter):
             raise ValueError(f"invalid mail offset record {alias}")
     parse = "xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message)"
     for symbol, required in {
-        "xl6MailMultipartInfo": ("xrtMailMultipartCursorInit(&cursor, message->Body, xl6MailAsText(boundary), maxParts)",
-                                "xrtMailMultipartNext(&cursor, &part)", "bytesInParts += part.Body.Size",
-                                "if (status != XMAIL_NEXT_END) return 0",
-                                "cursor.Parts, bytesInParts, cursor.Preamble.Size, cursor.Epilogue.Size"),
+        "xl6MailScanMultipart": (
+            "xrtMailMultipartCursorInit(&cursor, message->Body, xl6MailAsText(boundary), maxParts)",
+            "xrtMailMultipartNext(&cursor, &part)", "bytesInParts += part.Body.Size",
+            "if (selected && cursor.Parts - 1 == index)", "match.Status = XMAIL_NEXT_ITEM",
+            "part.Source.Data - message->Source.Data", "part.Body.Data - message->Source.Data",
+            "match.SourceBytes = part.Source.Size", "match.HeaderBytes = part.Headers.Size",
+            "match.BodyBytes = part.Body.Size", "if (status != XMAIL_NEXT_END) return 0",
+            "cursor.Parts, bytesInParts, cursor.Preamble.Size, cursor.Epilogue.Size",
+            "if (selected) *selected = match"),
+        "xl6MailMultipartInfo": ("xl6MailScanMultipart(message, boundary, maxParts, output, 0, NULL)",),
+        "xl6MailPartInfo": ("xl6MailScanMultipart(message, boundary, maxParts, NULL, index, output)",),
+        "xl6MailMessagePartInfo": (parse, "xl6MailPartInfo(&message, boundary, index, maxParts, output)"),
         "xl6MailMessageMultipartInfo": (parse, "xl6MailMultipartInfo(&message, boundary, maxParts, output)"),
         "xl6MailMessageInfo": (parse, "source.Size - message.Body.Size"),
         "xl6MailHeaderInfo": ("xrtMailMessageHeader(message, name, occurrence, &header)",
@@ -261,12 +270,13 @@ def message_info_mapping(source, adapter):
         body = re.search(rf"\b{symbol}\([^;{{]*\)\s*\{{(.*?)^\}}", adapter, re.S | re.M)
         if not body or any(token not in body[1] for token in required):
             raise ValueError(f"invalid mail offset adapter {symbol}")
-    multipart = {"messageMultipartInfo": "wire summary", "MessageView.multipartInfo": "wire summary"}
+    multipart = {"messageMultipartInfo": "wire summary", "MessageView.multipartInfo": "wire summary",
+                 "messagePartInfo": "part offsets", "MessageView.partInfo": "part offsets"}
     return {
         "xrtMailMultipartCursorInit": {"members": dict(multipart)},
         "xrtMailMultipartNext": {"members": dict(multipart)},
         "xrtMailMessageParse": {"members": {"messageInfo": "wire sizes", "messageHeaderInfo": "checked input",
-                                            "messageMultipartInfo": "checked input"}},
+                                            "messageMultipartInfo": "checked input", "messagePartInfo": "checked input"}},
         "xrtMailMessageHeader": {"members": {"messageHeaderInfo": "wire offsets", "MessageView.headerInfo": "wire offsets"}},
     }
 
@@ -284,6 +294,8 @@ def language_mapping(table):
     pending_info = {"messageInfo": ("xl6MailMessageInfo", "@c_bytes_view(0) @c_output(3,1)"),
                     "messageHeaderInfo": ("xl6MailMessageHeaderInfo", "@c_bytes_view(0) @c_text_view(1) @c_output(5,1)"),
                     "messageMultipartInfo": ("xl6MailMessageMultipartInfo", "@c_bytes_view(0) @c_bytes_view(1) @c_output(5,1)"),
+                    "messagePartInfo": ("xl6MailMessagePartInfo", "@c_bytes_view(0) @c_bytes_view(1) @c_output(6,1)"),
+                    "MessageView.partInfo": ("xl6MailPartInfo", "@c_const(0) @c_bytes_view(0) @c_output(4,1)"),
                     "MessageView.multipartInfo": ("xl6MailMultipartInfo", "@c_const(0) @c_bytes_view(0) @c_output(3,1)"),
                     "MessageView.headerInfo": ("xl6MailHeaderInfo", "@c_const(0) @c_text_view(0) @c_output(3,1)")}
     constants, fields = {}, {}

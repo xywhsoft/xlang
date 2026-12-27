@@ -39,7 +39,7 @@ CASES = {
     "xjwt": Case("workload", ("verify", "header")),
     "xllm": Case("workload", ("text", "message", "messageReset", "messageResetText")),
     "xllm-session": Case("workload", ("state", "configOwner"), dependencies=("xllm",)),
-    "xmail": Case("message", ("inspect", "lookup", "info", "header-info", "multipart", "multipart-info")),
+    "xmail": Case("message", ("inspect", "lookup", "info", "header-info", "multipart", "multipart-info", "part-info")),
     "xmqtt": Case("compat", ("header", "publish", "payload", "payload_range", "reuse", "buffer", "buffer_size"),
                   "compat_reference"),
     "xoauth2": Case("workload", ("defaults", "client")),

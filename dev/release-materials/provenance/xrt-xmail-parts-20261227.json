@@ -1,0 +1,122 @@
+{
+  "scope": "Windows x64 isolated XMAIL source and clean native builds with updated MIME offsets. Linux inputs staged separately.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "programs": 882,
+  "xmailExamples": 29,
+  "mapped": 89,
+  "checks": {
+    "jit": 26,
+    "standalone": 25,
+    "inputs": 62,
+    "outputs": {
+      "message_info": "xmail offsets, empty fields, folds and limits passed",
+      "message_contract": "xmail message, independent cursors and binary parts passed",
+      "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed",
+      "locate_part": "attachment bytes 4 last byte 255",
+      "inspect_multipart": "parts 2 body bytes 7",
+      "read_multipart": "parts 2",
+      "native_binding_contract": "xmail provider rejected ABI and symbol mismatches"
+    }
+  },
+  "units": 79,
+  "bindings": {
+    "distribution": "37976ad6fc879e67c0986ab617f7913c6d6bcc2acb8a7e0b7adb8329b0b78bbb",
+    "locked": "8becf835185241398516d45f3eed10ca232ef4ce6a0908e1d2f690491e3ff6b1",
+    "native": {
+      "platform": "win_x64",
+      "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+      "shared": {
+        "file": "native/xmail_native.dll",
+        "manifestSha256": "d107f7e39328895f94148b4045eb8cd5a4fb6072dd12b2be4b38f654e56b82a9",
+        "sha256": "9042149f7c1e4bb750833ad8179388637972945c724fe53cdf014cf358777aca"
+      },
+      "static": {
+        "file": "native/static/libxmail_native.a",
+        "manifestSha256": "76273d1435648bc839c4f8d6a61cb5a8df8d1dbfdc496b3f5fb119ab4688ed75",
+        "sha256": "937a0d96ee747db27cb9f45b58a2f33780be2b08abc4daaa35d4fdd4890d0c10"
+      }
+    }
+  },
+  "benchmarks": {
+    "static/part-info": {
+      "c": [
+        0.361719,
+        0.0,
+        0.0
+      ],
+      "cAllocationRange": [
+        0.0,
+        0.0
+      ],
+      "xlang": [
+        0.548438,
+        0.0,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        0.0,
+        0.0
+      ]
+    },
+    "dynamic/part-info": {
+      "c": [
+        0.323437,
+        0.0,
+        0.0
+      ],
+      "cAllocationRange": [
+        0.0,
+        0.0
+      ],
+      "xlang": [
+        0.524219,
+        0.0,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "notes": [
+    "Warm rows list median microseconds, allocations and reallocations per iteration. Seven pairs of processes ran 128 warm iterations each.",
+    "Each side reads the second part, checks the same sizes and offsets and validates the entire message level. Inputs were prepared before timing.",
+    "Measurement covers XRT memory counters. It does not imply equal CPU time, and position records do not keep the original bytes alive."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xmail/src/message.xl": "9a72b7b751360c562e3d419f3c969aa858ac71c78768c725b2c3d553ddab5436",
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "1a5ffe318050c380a9d3a5de72692e0925e1cfd429930bd7dc22f5629b60b73c",
+    "lib/bindings/xmail/examples/locate_part.xl": "4db0bf01f74cb43d9d94f035ed93e75318a0293d1069763cdece9ca572b0b6cc",
+    "lib/bindings/xmail/test/message_info.xl": "0d8177655ef31cd50f16bc3334e0847e29f0041ba7f29aa815ae089304698312",
+    "lib/bindings/xmail/bench/message.xl": "d0b8dbcbba2d228649a0e916682fae15174549b5c65cda3fec3bf1443901eee7",
+    "lib/bindings/xmail/bench/reference.c": "d3f270c8342bedcaae1ee2703313233b13aef146a9580c5196b2e98b4e80bc37",
+    "lib/bindings/xmail/bench/reference.h": "783e018022c4c5899fd5f5bb3f00058ebf80255868612668ab26fb78a6690930",
+    "lib/bindings/xmail/README.md": "a8f943bc3cb3d53f73e71ebf098ddf4b4addbaadcd5e0be16822cff2e1fa1dce",
+    "tools/check_xmail_content.py": "cc44be63faccdda5f1558babb04ec6b5a10e80ed6a99fb9d7deba45eb8d1bcde",
+    "tools/check_xmail_products.py": "98a74cd607456df5709e413b3a66a94cde04b168fc5db7c8798209ec93f70804",
+    "tools/test_check_xmail_products.py": "63bd74e20cf834ad3f4ccf8c539b66357c6b311df59c3b42f0157e171a55a152",
+    "tools/check_xmail_bench.py": "b6265847d58e35a76141af57efb2660e1a284cefb002365282930e4eb3c56769",
+    "tools/check_xrt_bench.py": "249bda863de89ad63422ad1011240cb110b791ed067fdd4ea576d58ac2dc6c1f",
+    "dev/extlibs/portable.lock.json": "04f30b09c1c755a5ec7a61b4b7b3ec897d3840609169f33d8246702812cf594d"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mail545/verify.py": "9159a1b73bc1d3f2849c757ce29694da9cebd8b88ac994fe2fadac1ae7c9a26f",
+    "mail545/verify1.log": "5fa372ddfc8d77300356d0b597f4e2490f4a049f1f422d11a3ad0980aec5eaae",
+    "mail545/unit1.log": "ea850368671150fe31ea16f04404d2e63e8590c7ae18351dbe9359310702c5b6",
+    "mail545/verify1/build/build.json": "04c242d0fd76492e376dd99962b7671e54192703a2e76b0169666255995e0e9e",
+    "mail545/verify1/audit/report.json": "bbf3d9995b1bdbaddd30ecc705e669f406cf9b4b6fa91b13cedffd42a29b3f50",
+    "mail545/verify1/pinned.json": "f7d0f21bae3a07629768f3d4ad33979174dc2d1e6e35979cc9a09b306d80261e",
+    "mail545/verify1/source/report.json": "50b2ae84426121512fde66bdb040a96d88ead79befd8eff7823ea8fda918a442",
+    "mail545/verify1/native/report.json": "bb74e03eb27ec70a0650e386050f9827db1c6101a90b93cc16317cab931670e8",
+    "mail545/measure1/report.json": "cae1fe04a699ac97690f49cd85b9cb815cc34a9b3e0a8149f4d9ac18a3bda44a",
+    "mail545/measure1.log": "e88c1618f955e40797a38ce564bae0087483888300206ecafbc7dd08e70a0cb1",
+    "mail545/measure.py": "cac09aa3cd619c9a381c951b7250f30e1a5fc723aafd21405946ab1869ae486f",
+    "ai459/pass25e-419/pinned.json": "2f15a1dd16db7c785991ce9963466149547bc531ac597c5abea49c75db52df4e",
+    "mail545/measure1/xmail/static/part-info/samples.jsonl": "08b0755a7dc734cb4d691a514114ac3764ab3996a352987de20b05e36e71b51a",
+    "mail545/measure1/xmail/static/part-info/report.json": "3103dfd7775f362da2a29cdee20af3a30d321ee4fee89b4f766fd5c01b64060f",
+    "mail545/measure1/xmail/dynamic/part-info/samples.jsonl": "0039226fadec4f83a545bd01d65fdd0c91a8ac8400ed6406fc49d556a6fe721a",
+    "mail545/measure1/xmail/dynamic/part-info/report.json": "b3bedb20ce897d9dea5078f761d8b1a4bf727cc44a23258a6c0ec538c3f613f5"
+  }
+}

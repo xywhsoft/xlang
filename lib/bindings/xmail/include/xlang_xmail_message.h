@@ -23,22 +23,60 @@ typedef struct XL6MailMultipartInfo {
     size_t Parts, BodyBytes, PreambleBytes, EpilogueBytes;
 } XL6MailMultipartInfo;
 
-/* The cursor returns disjoint slices of the wire body, so their sum fits in size_t.
- * Only publish a result after the closing delimiter has been validated. */
-static inline int xl6MailMultipartInfo(const xmailmessageview* message, xbytesview boundary,
-    size_t maxParts, XL6MailMultipartInfo* output)
+typedef struct XL6MailPartInfo {
+    int Status;
+    size_t SourceOffset, SourceBytes, HeaderBytes, BodyOffset, BodyBytes;
+} XL6MailPartInfo;
+
+/* Each part is a slice of the original message. Even after a match, validate
+ * the rest of this level before publishing either offsets or a summary. */
+static inline int xl6MailScanMultipart(const xmailmessageview* message, xbytesview boundary,
+    size_t maxParts, XL6MailMultipartInfo* summary, size_t index, XL6MailPartInfo* selected)
 {
     xmailmultipartcursor cursor;
     xmailmultipartview part;
+    XL6MailPartInfo match = {.Status = XMAIL_NEXT_END};
     size_t bytesInParts = 0;
     if (!xrtMailMultipartCursorInit(&cursor, message->Body, xl6MailAsText(boundary), maxParts)) return 0;
     xmailnext status;
     while ((status = xrtMailMultipartNext(&cursor, &part)) == XMAIL_NEXT_ITEM) {
+        /* The disjoint bodies together fit in message->Source.Size. */
         bytesInParts += part.Body.Size;
+        if (selected && cursor.Parts - 1 == index) {
+            match.Status = XMAIL_NEXT_ITEM;
+            match.SourceOffset = (size_t)(part.Source.Data - message->Source.Data);
+            match.SourceBytes = part.Source.Size;
+            match.HeaderBytes = part.Headers.Size;
+            match.BodyOffset = (size_t)(part.Body.Data - message->Source.Data);
+            match.BodyBytes = part.Body.Size;
+        }
     }
     if (status != XMAIL_NEXT_END) return 0;
-    *output = (XL6MailMultipartInfo){cursor.Parts, bytesInParts, cursor.Preamble.Size, cursor.Epilogue.Size};
+    if (summary) {
+        *summary = (XL6MailMultipartInfo){cursor.Parts, bytesInParts, cursor.Preamble.Size, cursor.Epilogue.Size};
+    }
+    if (selected) *selected = match;
     return 1;
+}
+
+static inline int xl6MailMultipartInfo(const xmailmessageview* message, xbytesview boundary,
+    size_t maxParts, XL6MailMultipartInfo* output)
+{
+    return xl6MailScanMultipart(message, boundary, maxParts, output, 0, NULL);
+}
+
+static inline int xl6MailPartInfo(const xmailmessageview* message, xbytesview boundary,
+    size_t index, size_t maxParts, XL6MailPartInfo* output)
+{
+    return xl6MailScanMultipart(message, boundary, maxParts, NULL, index, output);
+}
+
+static inline int xl6MailMessagePartInfo(xbytesview source, xbytesview boundary, size_t index,
+    size_t maxParts, size_t maxHeaderBytes, size_t maxHeaders, XL6MailPartInfo* output)
+{
+    xmailmessageview message;
+    return xrtMailMessageParse(xl6MailAsText(source), maxHeaderBytes, maxHeaders, &message) &&
+        xl6MailPartInfo(&message, boundary, index, maxParts, output);
 }
 
 static inline int xl6MailMessageMultipartInfo(xbytesview source, xbytesview boundary, size_t maxParts,

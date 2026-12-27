@@ -1,0 +1,18 @@
+import "xmail" as mail
+
+// 邮件包含一段说明和一个二进制附件。已知分隔符和段号时可以直接读取原始字节。
+func main(...) as int
+    bytes wire = b"Content-Type: multipart/mixed; boundary=demo\r\n\r\n--demo\r\n\r\nnote\r\n--demo\r\nContent-Type: application/octet-stream\r\n\r\nA\x00B\xff\r\n--demo--\r\n"
+    auto attachment = mail.messagePartInfo(wire, b"demo", c_size(1))
+    if attachment.Status == mail.XMAIL_NEXT_END then
+        println("missing attachment")
+        return 1
+    end
+
+    // BodyOffset 从整封邮件开头算起，BodyBytes 不包括分隔线前的换行。
+    int start = int(attachment.BodyOffset)
+    int size = int(attachment.BodyBytes)
+    assert size == 4 and wire[start + 1] == 0
+    println("attachment bytes", size, "last byte", int(wire[start + size - 1]))
+    return 0
+end

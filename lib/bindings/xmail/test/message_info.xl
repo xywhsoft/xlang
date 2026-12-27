@@ -62,7 +62,61 @@ func multipartInfo()
     assert zero.PreambleBytes == 0 and zero.EpilogueBytes == 0
 end
 
+func partInfo()
+    bytes wire = b"X: a\r\nY: b\r\n\r\npre\r\n--mix\r\nX: hi\r\n\r\na\x00b\r\n--mix\r\n\r\npart2\r\n--mix--\r\npost"
+    auto first = mail.messagePartInfo(wire, b"mix", c_size(0), c_size(2), c_size(32), c_size(2))
+    assert first.Status == mail.XMAIL_NEXT_ITEM
+    assert first.SourceOffset == 26 and first.HeaderBytes == 5 and first.SourceBytes == 12
+    assert first.BodyOffset == 35 and first.BodyBytes == 3 and wire[int(first.BodyOffset) + 1] == 0
+    auto missing = mail.messagePartInfo(wire, b"mix", c_size(2))
+    assert missing.Status == mail.XMAIL_NEXT_END and missing.HeaderBytes == 0
+    assert missing.SourceOffset == 0 and missing.SourceBytes == 0
+    assert missing.BodyOffset == 0 and missing.BodyBytes == 0
+    assert mail.messagePartInfo(wire, b"mix", ~c_size(0)).Status == mail.XMAIL_NEXT_END
+    assert mail.messagePartInfo(b"X: a\r\n\r\n--m--\r\n", b"m", c_size(0)).Status == mail.XMAIL_NEXT_END
+    auto empty = mail.messagePartInfo(b"X: a\r\n\r\n--m\r\n\r\n--m--\r\n", b"m", c_size(0))
+    assert empty.Status == mail.XMAIL_NEXT_ITEM and empty.SourceOffset == 13 and empty.SourceBytes == 0
+    assert empty.HeaderBytes == 0 and empty.BodyOffset == 13 and empty.BodyBytes == 0
+
+    auto message = mail.MessageView.parse(wire)
+    auto second = message.partInfo(b"mix", c_size(1))
+    try
+        assert second.Status == mail.XMAIL_NEXT_ITEM and second.HeaderBytes == 0
+        assert second.SourceOffset == 47 and second.SourceBytes == 7
+        assert message.partInfo(b"mix", c_size(2)).Status == mail.XMAIL_NEXT_END
+        // 即使已经找到第一段，后续截断、格式错误或超限仍然必须失败。
+        for k in range(8)
+            bool rejected = false
+            try
+                if k == 0 then mail.messagePartInfo(wire, b"", c_size(0)) end
+                if k == 1 then mail.messagePartInfo(wire, b"mix", c_size(0), c_size(1)) end
+                if k == 2 then mail.messagePartInfo(wire, b"mix", c_size(0), c_size(0), c_size(3)) end
+                if k == 3 then mail.messagePartInfo(wire, b"mix", c_size(0), c_size(0), c_size(0), c_size(1)) end
+                if k == 4 then mail.messagePartInfo(b"X: a\r\n\r\n--m\r\n\r\nok\r\n--m\r\n\r\nlost", b"m", c_size(0)) end
+                if k == 5 then message.partInfo(b"wrong", c_size(1)) end
+                if k == 6 then message.partInfo(b"mix", c_size(0), c_size(1)) end
+                if k == 7 then mail.messagePartInfo(b"X: a\r\n\r\n--m\r\n\r\nok\r\n--m\r\nbad\r\n\r\nx\r\n--m--\r\n", b"m", c_size(0)) end
+            catch Error
+                rejected = true
+            end
+            assert rejected
+        end
+        assert message.partInfo(b"mix", c_size(0)).BodyOffset == first.BodyOffset
+    finally
+        message.close()
+    end
+    assert second.BodyOffset == 49 and second.BodyBytes == 5 and wire[int(second.BodyOffset)] == 112
+    bool expired = false
+    try
+        message.partInfo(b"mix", c_size(0))
+    catch Error
+        expired = true
+    end
+    assert expired
+end
+
 func main(...) as int
+    partInfo()
     multipartInfo()
     bytes wire = b"X-Tag: alpha\r\nx-TAG:\t beta  \r\nX-E:\r\nFold: a\r\n b\r\n\r\nA\x00B\xff"
     auto info = mail.messageInfo(wire, c_size(128), c_size(4))
