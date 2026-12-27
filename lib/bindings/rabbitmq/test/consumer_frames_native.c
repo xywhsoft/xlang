@@ -6,8 +6,10 @@
 
 #ifdef _WIN32
 #include <winsock2.h>
+#include <windows.h>
 #else
 #include <sys/time.h>
+#include <time.h>
 #endif
 #include <rabbitmq-c/amqp.h>
 #include <rabbitmq-c/framing.h>
@@ -20,11 +22,31 @@ static int fail_properties;
 static int fail_object;
 static int messages_destroyed;
 
+// Script the monotonic clock alongside the frames. A host scheduling delay
+// must not spend the test's entire read deadline between two scripted frames.
+static uint64_t frame_ms;
+static unsigned frame_cost;
+#ifdef _WIN32
+#define GetTickCount64() (frame_ms)
+#else
+static int clock_failed;
+static int script_clock(clockid_t clock_id, struct timespec *clock)
+{
+    assert(clock_id == CLOCK_MONOTONIC);
+    if (clock_failed) return -1;
+    clock->tv_sec = (time_t)(frame_ms / 1000);
+    clock->tv_nsec = (long)(frame_ms % 1000) * 1000000;
+    return 0;
+}
+#define clock_gettime script_clock
+#endif
+
 static int next_frame(amqp_connection_state_t state, amqp_frame_t *out, const struct timeval *timeout)
 {
     assert(state && timeout);
     if (script_index == script_count) return AMQP_STATUS_TIMEOUT;
     *out = script[script_index++];
+    if (script_index == 3) frame_ms += frame_cost;
     return AMQP_STATUS_OK;
 }
 
@@ -56,6 +78,11 @@ static void destroy_message(amqp_message_t *message)
 #define amqp_destroy_message destroy_message
 #define calloc allocate_object
 #include "../native/rabbitmq_binding.c"
+#ifdef _WIN32
+#undef GetTickCount64
+#else
+#undef clock_gettime
+#endif
 #undef calloc
 #undef amqp_simple_wait_frame_noblock
 #undef amqp_bytes_malloc
@@ -187,6 +214,48 @@ static void check_block_notices(void)
     puts("RabbitMQ alarms, interleaved delivery and pending cleanup ok");
 }
 
+static void check_deadlines(const amqp_frame_t *frames)
+{
+    // The fourth frame is already scripted. An expired deadline must stop
+    // the poll before it consumes that frame, without losing the first two bytes.
+    for (unsigned cost = 99; cost <= 101; ++cost) {
+        RabbitConnection client = {0};
+        RabbitConsumer consumer;
+        void *item = NULL;
+        setup(&client, &consumer);
+        set_script(frames, 4);
+        frame_ms = 995;
+        frame_cost = cost;
+        int status = xl_rabbit_consumer_poll(&consumer, 100, &item);
+        if (cost >= 100) {
+            assert(status == 0 && !item && script_index == 3);
+            assert(client.primary.incoming && client.primary.received == 2);
+            assert(!consumer.deliveries.head);
+            status = xl_rabbit_consumer_poll(&consumer, 100, &item);
+        }
+        assert(status == 1 && item && script_index == 4 && xl_rabbit_tag(item) == 73);
+        assert(!client.primary.incoming && !consumer.deliveries.head);
+        xl_rabbit_dispose(item);
+        disconnect(&client);
+    }
+    frame_cost = 0;
+#ifndef _WIN32
+    RabbitConnection client = {0};
+    RabbitConsumer consumer;
+    void *item = NULL;
+    setup(&client, &consumer);
+    set_script(frames, 4);
+    clock_failed = 1;
+    assert(xl_rabbit_consumer_poll(&consumer, 100, &item) == -1 && !item);
+    assert(!script_index && xl_rabbit_consumer_error(&consumer)[0]);
+    clock_failed = 0;
+    assert(xl_rabbit_consumer_poll(&consumer, 100, &item) == 1 && item);
+    xl_rabbit_dispose(item);
+    disconnect(&client);
+#endif
+    puts("RabbitMQ scripted frame deadlines and retry ok");
+}
+
 int main(void)
 {
     char route[] = "key";
@@ -250,6 +319,7 @@ int main(void)
 
     puts("RabbitMQ consumer frame timeout, ownership and allocation cleanup ok");
     check_block_notices();
+    check_deadlines(frames);
     check_returns();
     return 0;
 }
