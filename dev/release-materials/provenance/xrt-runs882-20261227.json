@@ -1,0 +1,72 @@
+{
+  "scope": "Windows 882-program rerun with MIME part offsets and room matching. Each program was run via JIT and its own standalone image.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-882-work4.zip",
+  "trial": "xrt-trial882-20261227.json",
+  "stageSha256": "2eacf758909c9eed8bf233b8df26921f316bbcb9d7a2b252d89e5f2d9024330a",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 94,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 56,
+    "xllm-session": 69,
+    "xmail": 29,
+    "xmqtt": 47,
+    "xoauth2": 11,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "d201cc303f95044c9d6f2c8434ff9719ae258d171a3465930cbbeae6e45176e6",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1948,
+    "checkedFiles": 894,
+    "verifiedOutputs": 882,
+    "guide": {
+      "programs": 882,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 882,
+  "reused": 0,
+  "recordedPaths": 1667,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "All 882 cases were rerun from the same staging tree. The later 883 trial is tracked separately."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rooms546/stage/report.json": "2eacf758909c9eed8bf233b8df26921f316bbcb9d7a2b252d89e5f2d9024330a",
+    "rooms546/runs1/report.json": "079056313f7da4b8155b4b684b3483ba7a7b15b178bee200dfe32a6691013976",
+    "rooms546/ntrial1/trial.json": "cb8ff2084ccc623e3d9f6cb2794b15ecd44e575b088603ad30694b8f6055fb93",
+    "rooms546/n-runs-audit.json": "532101d0ce36e4244a7a4e3074dce9dca6a165c2da21673982a6a5a4df841b5a",
+    "rooms546/current-runs.json": "66d9d4980cd9587ecf3cdebaad5db8510f33c0a268d8f881ed442160c2ef0505",
+    "rooms546/check_xrt_sample_runs.py-log.txt": "de406e50ed94c09066a0ae5e2a9624a2de14ad7021628cacf5b8b6c22fbd63bc",
+    "rooms546/proof.py-log.txt": "d39e0c35f64fe96b79647c6400b3c676cd320b9c6c0789d57c5fa26f9fd9c3cd",
+    "rooms546/guideverify.py-log.txt": "acdf55e28482f76b7e56771727dca60ca0e3f5e90ac503c77074e43cbc1a954f",
+    "rooms546/recheck1.log": "b9cd66d27629431dd69a4860caa869226b7dd17fd1e6cded39ea7cda21ee59ed",
+    "rooms546/recheck.py": "b2efd341315cafd2534174717eb29229a9a18a1d42456f60195a42d14d1644b7",
+    "rooms546/guideverify.py": "657c93fb3e9776eb918a403cc43d0ff66d86af5fa233494e10af576079a11434",
+    "rooms546/proof.py": "2f9950a46421b858f557084afcaa276deaccb48e9856c863642edc31153872b9",
+    "rooms546/xlang-xrt25-windows-x64-882-work4.zip": "50781f7c019d2c4f4acd3172d50a24ecf417615a2428d3239a2c8a6ab5c0520c"
+  }
+}
