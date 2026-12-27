@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/20_channel_send_timeout.xl
+// 预期逐行输出 true、false、tea。
+// 零毫秒表示只能立即完成。有空位时发送成功，已满时立即返回 false。
+channel<string> orders = channel::<string>(1)
+println(orders.sendTimeout("tea", 0))
+println(orders.sendTimeout("pot", 0))
+auto status, item = orders.recvTimeout(0)
+println(item ?? "missing")
+orders.close()

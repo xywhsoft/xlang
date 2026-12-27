@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/17_fifo.xl
+// 预期逐行输出 tea、pot、0。
+// 两个值由同一段程序依次发送。每次取出一项，最后检查通道里还有多少值。
+channel<string> orders = channel::<string>(2)
+assert orders.trySend("tea")
+assert orders.trySend("pot")
+
+auto firstStatus, first = orders.recvTimeout(0)
+auto nextStatus, next = orders.recvTimeout(0)
+assert firstStatus == channelStatus.ok and nextStatus == channelStatus.ok
+println(first ?? "missing")
+println(next ?? "missing")
+println(orders.count())
+orders.close()

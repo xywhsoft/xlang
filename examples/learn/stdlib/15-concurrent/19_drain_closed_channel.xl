@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/19_drain_closed_channel.xl
+// 预期逐行输出 false、true、tea、true。
+// close 阻止继续发送，已经进入通道的值仍然可以读取。
+channel<string> orders = channel::<string>(1)
+assert orders.trySend("tea")
+orders.close()
+println(orders.trySend("pot"))
+
+auto status, item = orders.recv()
+println(status == channelStatus.ok)
+println(item ?? "missing")
+auto last, missing = orders.recv()
+println(last == channelStatus.closed and missing == null)

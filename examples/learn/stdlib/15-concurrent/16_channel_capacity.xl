@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/16_channel_capacity.xl
+// 预期逐行输出 0、true、1、false、1。
+// 先不创建线程。容量只有一个，第二次 trySend 不会等待，也不会覆盖原值。
+channel<string> inbox = channel::<string>(1)
+println(inbox.count())
+println(inbox.trySend("tea"))
+println(inbox.count())
+println(inbox.trySend("pot"))
+println(inbox.count())
+inbox.close()

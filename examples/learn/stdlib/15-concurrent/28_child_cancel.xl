@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/28_child_cancel.xl
+// 预期逐行输出 true、false。
+// 子源接收父源的取消通知。反过来，取消子源不会把父任务一起停止。
+import concurrent
+
+auto parent = CancellationSource()
+auto child = CancellationSource(parent.token)
+child.cancel()
+println(child.isCancellationRequested)
+println(parent.isCancellationRequested)

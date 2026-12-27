@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/27_cancel_checkpoint.xl
+// 预期逐行输出 ready、cancelled。
+// 工作代码可以在步骤之间检查令牌。第二次检查会抛出 CancelledError。
+import concurrent
+
+auto source = CancellationSource()
+auto token = CancellationToken(source)
+token.throwIfCancelled()
+println("ready")
+source.cancel()
+
+try
+    token.throwIfCancelled()
+catch CancelledError
+    println("cancelled")
+end

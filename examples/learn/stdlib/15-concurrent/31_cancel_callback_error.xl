@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/31_cancel_callback_error.xl
+// 预期逐行输出 cleanup failed、true、cleanup failed。
+// 回调中的错误会传给发出取消请求的一方，也可以通过登记对象再次查看。
+import concurrent
+
+auto source = CancellationSource()
+auto listener = source.token.onCancel(func()
+    throw ValueError("cleanup failed")
+end)
+try
+    source.cancel()
+catch ValueError problem
+    println(problem.message)
+end
+println(listener.hasFailed)
+
+try
+    listener.throwIfFailed()
+catch ValueError saved
+    println(saved.message)
+finally
+    listener.close()
+end

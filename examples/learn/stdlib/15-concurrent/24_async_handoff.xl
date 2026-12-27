@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/24_async_handoff.xl
+// 预期逐行输出 true、true、tea。
+// 容量为零，需要双方配对。先登记异步接收，再发送，最后等待原先的接收任务。
+import concurrent
+
+channel<string> inbox = channel::<string>(0)
+auto pending = inbox.recvAsync()
+auto sent = await inbox.sendAsync("tea")
+println(sent == channelStatus.ok)
+auto result = await pending
+println(result.hasValue)
+println(result.value ?? "missing")
+inbox.close()

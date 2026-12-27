@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/25_async_timeout.xl
+// 预期逐行输出 true、false、missing。
+// 等待结束后先读状态。没有收到值时，给打印结果指定一个替代文字。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto result = await inbox.recvAsyncTimeout(0)
+println(result.status == channelStatus.timeout)
+println(result.hasValue)
+println(result.value ?? "missing")
+inbox.close()

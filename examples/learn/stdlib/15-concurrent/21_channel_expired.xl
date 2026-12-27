@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/21_channel_expired.xl
+// 预期逐行输出 true、7、true。
+// 截止时刻 0 已经过期。发送有空位，第一次接收有数据，只有第二次接收需要等待。
+channel<int> inbox = channel::<int>(1)
+println(inbox.sendUntil(7, 0))
+auto status, item = inbox.recvUntil(0)
+println(item ?? -1)
+auto again, missing = inbox.recvUntil(0)
+println(again == channelStatus.timeout)
+inbox.close()

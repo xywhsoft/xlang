@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/23_drain_total.xl
+// 预期输出 10。
+// 先将所有任务放进有足够容量的通道。关闭后逐项取出，读到 closed 时结束循环。
+array<int> work = [2, 3, 5]
+channel<int> jobs = channel::<int>(work.length)
+for value in work
+    assert jobs.trySend(value)
+end
+jobs.close()
+
+int total = 0
+while true
+    auto status, value = jobs.recv()
+    if status == channelStatus.closed then
+        break
+    end
+    if status != channelStatus.ok or value == null then
+        throw RuntimeError "missing quantity"
+    end
+    total += value
+end
+println(total)

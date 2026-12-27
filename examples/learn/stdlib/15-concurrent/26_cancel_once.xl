@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/26_cancel_once.xl
+// 预期逐行输出 false、true、true、false。
+// 取消源负责发出请求，令牌负责观察。重复调用 cancel 不会再发出一次请求。
+import concurrent
+
+auto source = CancellationSource()
+auto token = source.token
+println(source.isCancellationRequested)
+println(source.cancel())
+println(token.isCancellationRequested)
+println(source.cancel())

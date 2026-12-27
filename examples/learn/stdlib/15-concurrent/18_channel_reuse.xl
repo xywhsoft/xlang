@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/18_channel_reuse.xl
+// 预期逐行输出 false、tea、true、pot。
+// 通道已满时先取走原来的值，再重试刚才没能放进去的值。
+channel<string> orders = channel::<string>(1)
+assert orders.trySend("tea")
+println(orders.trySend("pot"))
+auto firstStatus, first = orders.recv()
+println(first ?? "missing")
+
+println(orders.trySend("pot"))
+auto nextStatus, next = orders.recvTimeout(0)
+println(next ?? "missing")
+orders.close()

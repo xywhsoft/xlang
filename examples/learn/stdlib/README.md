@@ -111,6 +111,8 @@
 
 ## 并发
 
+先在一个线程里[尝试发送两条订单](15-concurrent/16_channel_capacity.xl)，再[读完已关闭通道中的值](15-concurrent/19_drain_closed_channel.xl)和[汇总数量](15-concurrent/23_drain_total.xl)。按[并发章节的学习顺序](15-concurrent/README.md)继续练习等待、取消、回调和工作线程。
+
 ### 线程和共享状态
 
 - [等待工作线程并读取返回值](15-concurrent/03_wait_for_thread.xl)

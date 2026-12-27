@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/30_unsubscribe_cancel.xl
+// 预期逐行输出 0、false、true。
+// 先关闭登记，再请求取消。令牌仍会收到取消状态，已经撤销的回调不会执行。
+import concurrent
+
+auto source = CancellationSource()
+int calls = 0
+auto listener = CancellationRegistration(source.token, func()
+    calls += 1
+end)
+listener.close()
+source.cancel()
+println(calls)
+println(listener.wasTriggered)
+println(source.token.isCancellationRequested)

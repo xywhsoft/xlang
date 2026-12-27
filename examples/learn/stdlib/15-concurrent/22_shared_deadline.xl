@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/22_shared_deadline.xl
+// 预期逐行输出 3、7。
+// 基于单调时钟计算一次绝对时刻，后续操作共享这一秒的时间预算。
+channel<int> inbox = channel::<int>(2)
+uint64 deadline = time.monotonic() + uint64(1000)
+assert inbox.sendUntil(3, deadline)
+assert inbox.sendUntil(7, deadline)
+inbox.close()
+
+for i in range(0, 2)
+    auto status, item = inbox.recvUntil(deadline)
+    if status == channelStatus.ok then
+        println(item ?? -1)
+    end
+end

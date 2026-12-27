@@ -4593,6 +4593,86 @@
       "stdout": "total=10\n"
     },
     {
+      "path": "stdlib/15-concurrent/16_channel_capacity.xl",
+      "title": "观察容量为一的通道何时已满",
+      "stdout": "0\ntrue\n1\nfalse\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/17_fifo.xl",
+      "title": "按发送顺序取出两个值",
+      "stdout": "tea\npot\n0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/18_channel_reuse.xl",
+      "title": "取走一个值后再次尝试发送",
+      "stdout": "false\ntea\ntrue\npot\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/19_drain_closed_channel.xl",
+      "title": "关闭输入后先读完已排队的值",
+      "stdout": "false\ntrue\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/20_channel_send_timeout.xl",
+      "title": "给发送操作设置零毫秒等待时间",
+      "stdout": "true\nfalse\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/21_channel_expired.xl",
+      "title": "到期时先尝试完成已经就绪的操作",
+      "stdout": "true\n7\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/22_shared_deadline.xl",
+      "title": "让几次操作共用一个截止时刻",
+      "stdout": "3\n7\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/23_drain_total.xl",
+      "title": "在单个线程里汇总通道中的数量",
+      "stdout": "10\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/24_async_handoff.xl",
+      "title": "在无缓冲通道上先等待再发送",
+      "stdout": "true\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/25_async_timeout.xl",
+      "title": "异步接收空通道并检查状态",
+      "stdout": "true\nfalse\nmissing\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/26_cancel_once.xl",
+      "title": "把发出取消和观察取消分开",
+      "stdout": "false\ntrue\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/27_cancel_checkpoint.xl",
+      "title": "在开始下一步前主动检查取消",
+      "stdout": "ready\ncancelled\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/28_child_cancel.xl",
+      "title": "只取消子任务并保留父任务",
+      "stdout": "true\nfalse\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/29_cancel_callback.xl",
+      "title": "注册回调并确认只执行一次",
+      "stdout": "1\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/30_unsubscribe_cancel.xl",
+      "title": "在取消前撤销回调",
+      "stdout": "0\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/31_cancel_callback_error.xl",
+      "title": "检查取消回调中产生的错误",
+      "stdout": "cleanup failed\ntrue\ncleanup failed\n"
+    },
+    {
       "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
       "title": "汇总 JSON Lines 工单并输出占比",
       "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",

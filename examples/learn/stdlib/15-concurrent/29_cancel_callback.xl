@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/29_cancel_callback.xl
+// 预期逐行输出 1、true、true。
+// 取消两次，只会触发一次已登记的通知。使用完成后主动关闭登记对象。
+import concurrent
+
+auto source = CancellationSource()
+int calls = 0
+auto listener = source.token.onCancel(func()
+    calls += 1
+end)
+source.cancel()
+source.cancel()
+println(calls)
+println(listener.wasTriggered)
+listener.close()
+println(listener.isClosed)
