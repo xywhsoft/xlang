@@ -1,6 +1,6 @@
-# embeddings 1.2.0
+# embeddings 1.3.0
 
-从本机文本词表按行读取静态向量，支持查词、均值和加权均值池化、L2 归一化。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。运行时不下载权重，也不执行 Transformer 推理。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
+从本机文本或 word2vec 二进制词表逐条读取静态向量，支持查词、均值和加权均值池化、L2 归一化。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。运行时不下载权重，也不执行 Transformer 推理。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
 
 ## 从本地词表检索饮品
 
@@ -68,8 +68,29 @@ end
 
 读取器和加载函数可指定 `maxLineBytes`、`maxRows`、`maxDimensions`。单行默认最多 1048576 字节，后两项默认 0 表示不另设限制。表头有行数声明时会立即检查上限。无表头时逐行检查。文件流只保留当前行和解析所需数据，完整加载仍需容纳全部词向量，子集加载只保存指定词典。
 
+## word2vec 二进制词表
+
+`loadBinary(filename)` 从文件加载全部向量。`loadBinarySubset(filename,tokens,requireAll=false)` 只保留所需词，仍校验全部记录。两者都返回可直接查询、池化的 WordVectors。文件格式参照 [word2vec 的输出](https://github.com/tmikolov/word2vec/blob/master/word2vec.c) 和 [Gensim 的二进制词表](https://radimrehurek.com/gensim/models/keyedvectors.html)。要求带换行的 ASCII 词数和维度表头，每个 UTF-8 词后接一个空格以及指定数量的 **小端 float32** 分量。相邻记录可紧接，也可用 LF 或 CRLF 分隔。词不能包含 ASCII 控制字符或空格。fastText 模型文件和其他同为 .bin 后缀的格式需要先转换。
+
+```xlang
+import embeddings
+
+string work = dir.temp(prefix="word2vec-")
+try
+    string filename = path.join(work,"words.bin")
+    bytes raw = string.bytes("2 1\n茶 ") + b"\x00\x00\x80\x3f" + string.bytes("水 ") + b"\x00\x00\x00\x3f"
+    assert file.writeBytes(filename,raw)
+    auto model = embeddings.loadBinarySubset(filename,["茶","水"],true)
+    assert model.encode(["茶","水"],false)[0] == 0.75
+finally
+    assert dir.delete(work)
+end
+```
+
+逐条处理大文件时使用 `BinaryVectorReader(filename)`，用法与文本迭代器相同。读完或遇到异常自动关闭，提前停止请手动关闭。按块读取时保留 64 KiB 输入缓冲区以及当前词和向量。三个二进制入口均可指定 `maxTokenBytes`、`maxRows` 和 `maxDimensions`。词长上限默认 1 MiB，后两项默认 0 表示不另设限制。加载外部文件时建议按模型设置上限。遇到截断、表头计数不符、非有限分量或尾随数据会报错。
+
 ## 回归
 
-运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[流式读取](test/stream.xl)、[流式异常](test/stream_errors.xl)、[权重与精度](test/weighted.xl)、旧版用例、教学课程和跨包检索。
+运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[流式读取](test/stream.xl)、[流式异常](test/stream_errors.xl)、[二进制边界与错误](test/binary.xl)、[权重与精度](test/weighted.xl)、旧版用例、教学课程和跨包检索。
 
-运行 `python -B tools/check_embeddings_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`，在仓库外解包复验。脚本校验 [Gensim 4.3.3 的两份词向量样本](https://github.com/piskvorky/gensim/tree/4.3.3/gensim/test/test_data)的摘要，逐项对比向量、均值方向、近邻 ID 和余弦得分。另生成 10 万行 16 维词表，在独立进程测量全部加载和只保留 3 个词时的内存。模型数据不随包发布。
+运行 `python -B tools/check_embeddings_extlib.py --work C:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`，在仓库外解包复验。脚本校验 [Gensim 4.3.3 的三份词向量样本](https://github.com/piskvorky/gensim/tree/4.3.3/gensim/test/test_data)的摘要，逐项对比向量、均值方向、近邻 ID 和余弦得分。其中 euclidean_vectors.bin 由独立 Python struct 读取，逐项核对 2,747 个向量的全部分量与三个词的加权池化结果。另生成 10 万行 16 维词表，在独立进程测量全部加载和只保留 3 个词时的内存。模型数据不随包发布。

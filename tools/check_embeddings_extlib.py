@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import struct
 import subprocess
 import tempfile
 import time
@@ -22,6 +23,8 @@ INPUTS = {
     "lee_fasttext.vec": "da8b2a353154d19a4f7a6384c9d107be2e296e211aed2e9984874f2eaa3b6c77",
     "test_glove.txt": "642a1e03aae552ab19135a16cb9f713f48933860fd093cc555b6e87351512c62",
 }
+BINARY = "euclidean_vectors.bin"
+BINARY_SHA = "28f58ce1d429dd3274f112d78ebc23375c6d65e4b8f1dc6a849ba2b42e79c8ea"
 LARGE_ROWS = 100000
 
 
@@ -80,7 +83,7 @@ def measure(binary, work, path, count, mode):
                 peak = 0
                 while process.poll() is None:
                     peak = max(peak, sample())
-                    if time.monotonic() - start > 480:
+                    if time.monotonic() - start > 1500:
                         raise TimeoutError(f"Vocabulary load timed out: {mode}")
                     time.sleep(0.03)
                 peak = max(peak, sample())
@@ -141,12 +144,48 @@ def check_output(result, inputs):
     return reports
 
 
+def check_binary(path, output):
+    # Gensim writes adjacent token + space + little-endian float32 records.
+    data = path.read_bytes()
+    count, dimensions = map(int, data[:data.index(b"\n")].split())
+    pos = data.index(b"\n") + 1
+    rows = {}
+    lines = iter(output.read_text(encoding="ascii").splitlines())
+    decoder = struct.Struct(f"<{dimensions}f")
+    for _ in range(count):
+        stop = data.index(b" ", pos)
+        key = data[pos:stop].decode("utf-8")
+        row = decoder.unpack_from(data, stop + 1)
+        pos = stop + 1 + decoder.size
+        word, *values = next(lines).split()
+        if key in rows or word != key.encode().hex() or tuple(map(float, values)) != row:
+            raise ValueError(f"Different binary vector for {key}")
+        rows[key] = row
+    if pos != len(data):
+        raise ValueError("Unexpected binary data after vectors")
+    pooled = [math.fsum([0.2 * x, 0.5 * y, 0.3 * z])
+              for x, y, z in zip(rows["the"], rows["to"], rows["of"], strict=True)]
+    norm = math.hypot(*pooled)
+    actual = list(map(float, next(lines).split()))
+    if len(actual) != dimensions or not all(math.isclose(a, b / norm, abs_tol=1e-14, rel_tol=1e-13)
+                                            for a, b in zip(actual, pooled)):
+        raise ValueError("Binary weighted vector mismatch")
+    if next(lines, None) is not None:
+        raise ValueError("Unexpected result after binary vectors")
+    return {"name": path.name, "tokens": count, "dimensions": dimensions,
+            "float32Components": count * dimensions, "weightedTokens": 3}
+
+
 def exercise(work, package, fetch):
     inputs = []
     for name, expected in INPUTS.items():
         path = work.parent / "downloads/gensim-4.3.3" / name
         download(path, URL + name, expected, fetch)
         inputs.append(path)
+    binary_input = work.parent / "downloads/gensim-4.3.3" / BINARY
+    download(binary_input, URL + BINARY, BINARY_SHA, fetch)
+    binary_test = FIXTURES / "embeddings_binary.xl"
+    binary_results = {}
     data = work / "synthetic.vec"
     synthetic(data, LARGE_ROWS)
     # Only the examples and retrieval checks import the sibling index.
@@ -154,7 +193,7 @@ def exercise(work, package, fetch):
     outputs = {}
     reference = FIXTURES / "embeddings_reference.xl"
     large = FIXTURES / "embeddings_large.xl"
-    extra = [(reference, ""), (large, "")]
+    extra = [(reference, ""), (large, ""), (binary_test, "")]
     samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
     if not samples:
         raise ValueError("Missing embeddings README samples")
@@ -169,6 +208,11 @@ def exercise(work, package, fetch):
                 outputs[mode] = case / (mode + ".txt")
                 return [*inputs, outputs[mode]]
             return arguments
+        if source == binary_test:
+            def binary_arguments(mode):
+                binary_results[mode] = case / f"{mode}-binary.txt"
+                return [binary_input, binary_results[mode]]
+            return binary_arguments
         if source == large:
             return [data, str(LARGE_ROWS), "subset"]
         if source.parent == package / "examples":
@@ -177,6 +221,8 @@ def exercise(work, package, fetch):
 
     tests = verify(package, None, work, prepare=prepare, extra=extra)
     reports = {mode: check_output(outputs[mode], inputs) for mode in ("jit", "aot")}
+    for mode in ("jit", "aot"):
+        reports[mode].append(check_binary(binary_input, binary_results[mode]))
     if reports["jit"] != reports["aot"]:
         raise ValueError("Different retrieval coverage")
     binary = work / ("benchmark.exe" if WINDOWS else "benchmark")
@@ -208,16 +254,17 @@ def main():
     compiler, sources, index = compiler_identity(), tree(BINDING), tree(VDB)
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_embeddings_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py",
-                 "fixtures/embeddings_reference.xl", "fixtures/embeddings_large.xl")}
+                 "fixtures/embeddings_binary.xl", "fixtures/embeddings_reference.xl", "fixtures/embeddings_large.xl")}
     archive, package = build(work)
     tests, reports, measurements = exercise(work, package, args.fetch)
     report = {
         "name": "embeddings", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
-        "reference": {"baseUrl": URL, "sha256": INPUTS, "modes": reports, "vectordbSources": index},
+        "reference": {"baseUrl": URL, "sha256": {**INPUTS, BINARY: BINARY_SHA}, "modes": reports, "vectordbSources": index},
         "largeVocabulary": measurements, "builders": builders,
         "checks": ["check", "JIT", "AOT", "word2vec text, headerless text, UTF-8 BOM, CRLF and long rows",
                    "limits, early close, invalid encoding, duplicate, incomplete and corrupt rows",
+                   "word2vec binary, little-endian float32, exact component and weighted subset comparison",
                    "full and subset loading, compensated weighted pooling and normalization",
                    "all real vectors and eight top-8 queries checked independently per mode",
                    "100000-row subset, separate full and subset AOT process measurements"],

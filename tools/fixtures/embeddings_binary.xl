@@ -1,0 +1,35 @@
+import embeddings
+
+func main(...) as int
+    string source = string(arg[1])
+    auto reader = embeddings.BinaryVectorReader(source)
+    auto table = embeddings.loadBinary(source)
+    assert table.size() == reader.declaredRows() and table.dimensions() == reader.dimensions()
+    array<string> lines = []
+    try
+        while true
+            auto item = reader.next()
+            if item == null then break end
+            auto row = table.vector(item.token)
+            array<string> fields = [codec.hexEncode(string.bytes(item.token))]
+            for i in range(row.length)
+                assert row[i] == item.values[i]
+                fields.push(float.format(row[i],".17g"))
+            end
+            lines.push(string.join(fields," "))
+        end
+        assert reader.closed() and reader.rowsRead() == table.size()
+    finally
+        reader.close()
+    end
+    auto selected = embeddings.loadBinarySubset(source,["the","to","of"],requireAll=true)
+    assert selected.size() == 3
+    auto pooled = selected.encodeWeighted(["the","to","of"],[0.2,0.5,0.3])
+    array<string> summary = []
+    for value in pooled
+        summary.push(float.format(value,".17g"))
+    end
+    lines.push(string.join(summary," "))
+    assert file.writeText(string(arg[2]),string.join(lines,"\n")+"\n")
+    return 0
+end

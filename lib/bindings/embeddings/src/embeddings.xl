@@ -225,7 +225,7 @@ export class WordVectors
     private int width = 0
 
     create(string source, bool header=true, bool fromFile=false, int maxLineBytes=1048576,
-           int maxRows=0, int maxDimensions=0, array<string>? vocabulary=null, bool requireAll=false)
+           int maxRows=0, int maxDimensions=0, array<string>? vocabulary=null, bool requireAll=false, bool binary=false)
         dict<int> selected = {}
         if vocabulary != null
             int index = 0
@@ -237,22 +237,41 @@ export class WordVectors
             end
             if selected.length == 0 then throw ValueError "Empty requested vocabulary" end
         end
-        auto reader = VectorReader(source, header, maxLineBytes, maxRows, maxDimensions, not fromFile)
-        try
-            self.width = reader.dimensions()
-            while true
-                auto row = reader.next()
-                if row == null then break end
-                if vocabulary != null and not selected.contains(row.token) then continue end
-                if self.rows.contains(row.token) then throw ValueError "Duplicate token: " + row.token end
-                self.rows[row.token] = row.values
+        if binary
+            if not header or not fromFile then throw ValueError "Binary word vectors require a file and header" end
+            auto reader = BinaryVectorReader(source,maxLineBytes,maxRows,maxDimensions)
+            try
+                self.width = reader.dimensions()
+                while true
+                    auto row = reader.next()
+                    if row == null then break end
+                    self.store(row,selected)
+                end
+            finally
+                reader.close()
             end
-            if requireAll and vocabulary != null and self.rows.length != selected.length
-                throw ValueError "Missing requested tokens"
+        else
+            auto reader = VectorReader(source,header,maxLineBytes,maxRows,maxDimensions,not fromFile)
+            try
+                self.width = reader.dimensions()
+                while true
+                    auto row = reader.next()
+                    if row == null then break end
+                    self.store(row,selected)
+                end
+            finally
+                reader.close()
             end
-        finally
-            reader.close()
         end
+        if requireAll and vocabulary != null and self.rows.length != selected.length
+            throw ValueError "Missing requested tokens"
+        end
+    end
+
+    private func store(VectorRow row, dict<int> selected)
+        if selected.length > 0 and not selected.contains(row.token) then return end
+        if self.rows.contains(row.token) then throw ValueError "Duplicate token: " + row.token end
+        self.rows[row.token] = row.values
     end
 
     func dimensions() as int

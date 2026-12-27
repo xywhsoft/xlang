@@ -1,0 +1,92 @@
+import embeddings
+
+func reject(string filename, bytes data)
+    assert file.writeBytes(filename,data)
+    try
+        embeddings.loadBinary(filename)
+        assert false, "invalid binary word vectors"
+    catch ValueError problem
+    end
+    assert file.delete(filename)
+end
+
+func main(...) as int
+    string work = dir.temp(prefix="embeddings-binary-")
+    try
+        string name = path.join(work,"test.bin")
+        bytes words = b"2 2\r\n" + string.bytes("猫 ") + b"\x00\x00\x80\x3F\x00\x00\x00\xBF\n" + string.bytes("犬 ") + b"\x00\x00\x80\xBF\x00\x00\x00\x40\r\n"
+        assert file.writeBytes(name,words)
+        auto all = embeddings.loadBinary(name,3,2,2)
+        assert all.dimensions() == 2 and all.size() == 2
+        auto mean = all.encode(["猫","犬"],false)
+        assert mean[0] == 0.0 and mean[1] == 0.75
+        auto subset = embeddings.loadBinarySubset(name,["犬","犬"],true)
+        assert subset.size() == 1 and subset.vector("犬")[1] == 2.0
+        auto reader = embeddings.BinaryVectorReader(name)
+        assert reader.dimensions() == 2 and reader.declaredRows() == 2
+        auto item = reader.next()
+        assert item != null and item.token == "猫" and reader.rowsRead() == 1
+        reader.close()
+        reader.close()
+        assert reader.closed() and reader.next() == null
+        try
+            embeddings.loadBinarySubset(name,["未知"],true)
+            assert false, "missing token"
+        catch ValueError problem
+        end
+        for i in range(3)
+            try
+                array<int> limits = [3,2,2]
+                limits[i] -= 1
+                embeddings.loadBinary(name,limits[0],limits[1],limits[2])
+                assert false, "resource limit"
+            catch ValueError problem
+            end
+        end
+        assert file.delete(name)
+
+        // The first float straddles the 64 KiB read boundary. Its bytes contain LF.
+        for split in range(1,4)
+            string token = string.repeat("x",65536-5-split)
+            bytes data = string.bytes("2 1\n"+token+" ") + b"\x0a\x00\x00\x00y \xFF\xFF\x7F\x7F"
+            assert file.writeBytes(name,data)
+            auto stream = embeddings.BinaryVectorReader(name)
+            auto first = stream.next()
+            auto second = stream.next()
+            assert first != null and first.token == token and first.values[0] == math.ldexp(10.0,-149)
+            assert second != null and second.token == "y" and second.values[0] == math.ldexp(16777215.0,104)
+            assert stream.next() == null and stream.closed() and stream.rowsRead() == 2
+            assert file.delete(name)
+        end
+
+        reject(name,b"")
+        reject(name,b"0 1\n")
+        reject(name,b"1 2")
+        reject(name,b"1 1\n\xff \x00\x00\x00\x00")
+        reject(name,b"1 1\n \x00\x00\x00\x00")
+        reject(name,b"1 1\na \x00\x00\x00")
+        reject(name,b"1 1\na \x00\x00\x80\x7f")
+        reject(name,b"1 1\na \x00\x00\xc0\x7f")
+        reject(name,b"1 1\na \x00\x00\x00\x00x")
+        reject(name,b"2 1\na \x00\x00\x00\x00")
+        reject(name,b"2 1\na \x00\x00\x00\x00a \x00\x00\x00\x00")
+        assert file.writeBytes(name,b"2 1\na \x00\x00\x80\x3fb \x01")
+        auto corrupt = embeddings.BinaryVectorReader(name)
+        assert corrupt.next() != null
+        try
+            corrupt.next()
+            assert false, "short row"
+        catch ValueError problem
+        end
+        assert corrupt.closed() and corrupt.rowsRead() == 1
+        try
+            embeddings.loadBinarySubset(name,["a"])
+            assert false, "unused rows must still be checked"
+        catch ValueError problem
+        end
+        assert file.delete(name)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

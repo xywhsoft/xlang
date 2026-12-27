@@ -1,0 +1,156 @@
+// Decode a little-endian IEEE 754 binary32 value without rounding through text.
+// All finite binary32 numbers, including subnormals, are exactly representable.
+func decodeF32(int low, int mid, int high, int top) as float
+    int exponent = (top & 127)*2 + (high >> 7)
+    if exponent == 255 then throw ValueError "Non-finite binary word vector component" end
+    int mantissa = low + mid*256 + (high & 127)*65536
+    if exponent == 0
+        exponent = 1
+    else
+        mantissa += 8388608
+    end
+    float value = math.ldexp(float(mantissa),exponent-150)
+    if top >= 128 then return -value end
+    return value
+end
+
+// Original word2vec separates rows with LF. Gensim may concatenate them.
+export class BinaryVectorReader
+    private IoReader? input
+    private bytes block = b""
+    private int pos = 0
+    private int expected = 0
+    private int width = 0
+    private int seen = 0
+    private int tokenLimit
+
+    create(string filename, int maxTokenBytes=1048576, int maxRows=0, int maxDimensions=0)
+        if maxTokenBytes < 1 or maxTokenBytes > 2147483647 or maxRows < 0 or maxDimensions < 0
+            throw ValueError "Invalid binary vector reader limit"
+        end
+        self.tokenLimit = maxTokenBytes
+        self.input = io.openReader(filename)
+        bool ready = false
+        try
+            auto header = Buffer()
+            while true
+                int c = self.take()
+                if c == 10 then break end
+                if header.length >= 64 or (c != 13 and c != 32 and c != 9 and (c < 48 or c > 57))
+                    throw ValueError "Invalid word2vec binary header"
+                end
+                header.appendByte(c)
+            end
+            auto first = fieldsOf(encoding.decode(header.toBytes(),bom=0))
+            if first.length != 2 then throw ValueError "Expected word2vec count and dimensions" end
+            auto validCount, count = int.tryParse(first[0])
+            auto validWidth, width = int.tryParse(first[1])
+            if not validCount or not validWidth or count < 1 or width < 1 or width > 536870911
+                throw ValueError "Invalid word2vec binary shape"
+            end
+            if maxRows > 0 and count > maxRows then throw ValueError "Vocabulary exceeds row limit" end
+            if maxDimensions > 0 and width > maxDimensions then throw ValueError "Vector exceeds dimension limit" end
+            self.expected = count
+            self.width = width
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto input = self.input
+        self.input = null
+        self.block = b""
+        self.pos = 0
+        if input != null then input.close() end
+    end
+
+    func closed() as bool
+        return self.input == null
+    end
+
+    func declaredRows() as int
+        return self.expected
+    end
+
+    func dimensions() as int
+        return self.width
+    end
+
+    func rowsRead() as int
+        return self.seen
+    end
+
+    private func take() as int
+        if self.pos == self.block.length
+            auto reader = self.input
+            if reader == null then throw RuntimeError "Binary word vector reader is closed" end
+            self.block = reader.read(65536)
+            self.pos = 0
+            if self.block.length == 0 then return -1 end
+        end
+        self.pos += 1
+        return int(self.block[self.pos-1])
+    end
+
+    private func component() as float
+        int pos = self.pos
+        if pos+4 <= self.block.length
+            self.pos += 4
+            return decodeF32(int(self.block[pos]),int(self.block[pos+1]),int(self.block[pos+2]),int(self.block[pos+3]))
+        end
+        int a = self.take()
+        int b = self.take()
+        int c = self.take()
+        int d = self.take()
+        if a < 0 or b < 0 or c < 0 or d < 0 then throw ValueError "Truncated binary word vector" end
+        return decodeF32(a,b,c,d)
+    end
+
+    func next() as VectorRow?
+        if self.closed() then return null end
+        bool ready = false
+        try
+            int c = self.take()
+            while c == 10 or c == 13
+                c = self.take()
+            end
+            if self.seen == self.expected
+                if c != -1 then throw ValueError "Unexpected data after binary word vectors" end
+                return null
+            end
+            auto token = Buffer()
+            while c != 32
+                if c <= 32 or c == 127 then throw ValueError "Invalid or missing word2vec token" end
+                if token.length >= self.tokenLimit then throw ValueError "Binary token exceeds byte limit" end
+                token.appendByte(c)
+                c = self.take()
+            end
+            if token.length == 0 then throw ValueError "Empty word2vec token" end
+            string name = encoding.decode(token.toBytes(),bom=0)
+            array<float> values = []
+            while values.length < self.width
+                values.push(self.component())
+            end
+            self.seen += 1
+            ready = true
+            return VectorRow(name,values)
+        finally
+            if not ready then self.close() end
+        end
+    end
+end
+
+export func loadBinary(string filename, int maxTokenBytes=1048576, int maxRows=0, int maxDimensions=0) as WordVectors
+    return WordVectors(filename,true,true,maxTokenBytes,maxRows,maxDimensions,null,false,true)
+end
+
+export func loadBinarySubset(string filename, array<string> tokens, bool requireAll=false,
+                             int maxTokenBytes=1048576, int maxRows=0, int maxDimensions=0) as WordVectors
+    return WordVectors(filename,true,true,maxTokenBytes,maxRows,maxDimensions,tokens,requireAll,true)
+end

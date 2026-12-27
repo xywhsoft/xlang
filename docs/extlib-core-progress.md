@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。已复测 `vectordb` 的标签索引。Linux x64 AOT 已验证 `vectordb`。下一批扩展 `embeddings` 模型读取和 `dataframe` 表操作。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。已复测 `vectordb` 的标签索引。Linux x64 AOT 已验证 `vectordb`。已复测 `embeddings` 的二进制词向量。下一批扩展 `dataframe` 表操作。
 
 ### 原生机器学习包设计
 
@@ -300,6 +300,10 @@
 
 ### 已验证的源码候选
 
+[embeddings 1.3.0](../lib/bindings/embeddings/README.md) 可按条、按词或完整载入 word2vec 二进制词表。支持无分隔和 LF、CRLF 分隔的记录。运行 `python -B tools/check_embeddings_extlib.py --work C:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[17 个入口](../dev/release-materials/provenance/core-data-embeddings-binary-win-x64-20261228.json)通过 Windows x64 检查、JIT 和 AOT。用 Python struct 独立解码 Gensim 4.3.3 二进制样本，逐项核对 2,747 个词的 27,470 个 float32 分量及加权池化。另测 UTF-8、浮点数跨块、非正规数、损坏数据、缺词和关闭。原有两份文本词表和 10 万行内存测试仍通过。两次归档一致，Transformer 语句推理仍待实现。
+
 [vectordb 1.3.0 的 10 个入口](../dev/release-materials/provenance/core-data-vectordb-linux-x64-20261228.json)在 Windows 主机交叉编译为 Linux x64 ELF，在不联网的 Tiny Core 虚拟机内逐一运行。覆盖旧用例、范例、标签索引、快照、异常和独立的四种度量对照。核对返回码及输出字节。复查命令为 `python -B tools/check_core_linux_aot.py vectordb --work C:/xlang-dev-materials/core-extlibs`。需要配套的 Linux x64 Clang 工具链、CorePure64-16.2.iso、QEMU 和 7-Zip，可用 `--vm` 和 `--seven` 指定路径。此项为 Linux AOT 证据，Windows 统计单列。Linux 本机 JIT 未测。
 
 [vectordb 1.3.0](../lib/bindings/vectordb/README.md) 增加可选标签索引。写入、修改标签和删除时同步维护，筛选、批量检索和分页从最小的匹配组开始。快照仍兼容旧格式，重新打开后按需建索引。用 `python -B tools/check_vectordb_extlib.py --work C:/xlang-dev-materials/core-extlibs --verify-rebuild` 复查。
@@ -313,7 +317,7 @@
 | 包 | Windows x64，xlang 0.8.0 | 后续工作 |
 | --- | --- | --- |
 | [vectordb 1.2.0](../lib/bindings/vectordb/README.md) | [11 个入口](../dev/release-materials/provenance/core-data-vectordb-win-x64-20261227.json)通过检查、JIT 及 AOT。覆盖标签、批量更新与检索、阈值、分页、旧版 JSON 和逐行快照。按四种度量分别写入和重载 4097 条 16 维记录。两种执行方式均与 Python 独立核对所有快照记录、480 个命中及分值、184 个分页 ID | 历史版本。标签索引见 1.3.0，仍需优化快照读写 |
-| [embeddings 1.2.0](../lib/bindings/embeddings/README.md) | [14 个入口](../dev/release-materials/provenance/core-data-embeddings-win-x64-20261227.json)通过检查、JIT 及 AOT。逐项核对 fastText 和 GloVe 样本的 1838 个向量，两种执行方式各对照 8 个查询的 64 个近邻与得分。另测空行、UTF-8、跨缓冲区长行、异常关闭和权重精度 | Linux 实跑、神经网络后端、更多预训练模型格式 |
+| [embeddings 1.2.0](../lib/bindings/embeddings/README.md) | [14 个入口](../dev/release-materials/provenance/core-data-embeddings-win-x64-20261227.json)通过检查、JIT 及 AOT。逐项核对 fastText 和 GloVe 样本的 1838 个向量，两种执行方式各对照 8 个查询的 64 个近邻与得分。另测空行、UTF-8、跨缓冲区长行、异常关闭和权重精度 | 历史版本。二进制词表见 1.3.0，仍需神经网络后端 |
 | [dataframe 1.2.0](../lib/bindings/dataframe/README.md) | [11 个入口](../dev/release-materials/provenance/core-data-dataframe-win-x64-20261227.json)通过检查、JIT 及 AOT。支持可空文本、五种填补策略和七种连接，两种执行方式各与 SQLite 逐行核对 3288 行，涵盖单键、复合键、重复键、空值和空字符串。两次独立构建的源码归档相同 | Linux 实跑、类型化数值列、大表内存和性能测量 |
 
 运行 `python -B tools/check_vectordb_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查解包后的 vectordb。单独 AOT 进程按四种度量各处理 25000 条 16 维向量。四轮批量写入、保存、重载、分页与检索合计约 339 秒，峰值工作集约 65.0 MiB。该数据来自本机并行负载下的一次实测。两次独立构建的归档相同。
