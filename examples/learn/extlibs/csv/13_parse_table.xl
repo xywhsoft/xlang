@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/csv/13_parse_table.xl
+// 预期逐行输出 2、tea、7。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 少量数据可以一次解析。先选行，再选列，两个下标都从 0 开始。
+
+import csv
+
+auto table = csv.parse("tea,3\npot,7\n")
+println(table.length)
+println(string(table[0][0]))
+println(string(table[1][1]))

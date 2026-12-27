@@ -1,0 +1,30 @@
+// 运行 xl run examples/learn/extlibs/csv/22_write_dictionary_file.xl
+// 预期逐行输出 tea、3。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 先关闭文件写入器以提交数据，再从同一路径打开读取器。键的填写顺序不改变表头顺序。
+
+import csv
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-stock-csv-")
+    try
+        string target = path.join(work, "stock.csv")
+        auto writer = csv.createDictFile(target, ["name", "qty"])
+        writer.write(dict<string>{"qty": "3", "name": "tea"})
+        writer.close()
+
+        auto reader = csv.openDict(target)
+        try
+            if reader.next() then
+                auto row = reader.row()
+                println(row["name"])
+                println(row["qty"])
+            end
+        finally
+            reader.close()
+        end
+    finally
+        dir.delete(work)
+    end
+    return 0
+end

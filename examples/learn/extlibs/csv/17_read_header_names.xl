@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/csv/17_read_header_names.xl
+// 预期逐行输出 name、qty、1、tea、true。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 第一行用来建立列名，第一条数据的行号为 1。即使末尾没有换行，也要处理这条数据。
+
+import csv
+
+auto reader = csv.openDict(Buffer("name,qty\ntea,3"))
+try
+    auto columns = reader.headers
+    println(columns[0])
+    println(columns[1])
+    if reader.next() then
+        println(reader.rowNumber)
+        auto item = reader.row()
+        println(item["name"])
+        println(reader.eof)
+    end
+finally
+    reader.close()
+end

@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/csv/16_total_column.xl
+// 预期输出 10。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 第一列是商品名，第二列是数量。练习时加入第三行 rice,5，检查总数是否为 15。
+
+import csv
+
+auto reader = csv.open(Buffer("tea,3\npot,7\n"))
+int total = 0
+try
+    while reader.next()
+        if reader.count != 2 then
+            throw ValueError "expected two fields"
+        end
+        total += int(reader.field(1))
+    end
+finally
+    reader.close()
+end
+println(total)

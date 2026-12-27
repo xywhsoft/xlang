@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/csv/18_total_by_name.xl
+// 预期输出 10。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 这次把数量放在名称前面。按列名取值，无需记住 qty 是第几列。
+
+import csv
+
+auto reader = csv.openDict(Buffer("qty,name\n3,tea\n7,pot\n"))
+int total = 0
+try
+    while reader.next()
+        auto item = reader.row()
+        total += int(item["qty"])
+    end
+finally
+    reader.close()
+end
+println(total)

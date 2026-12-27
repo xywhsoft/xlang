@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/csv/20_memory_writer.xl
+// 预期逐行输出 true、tea、pot。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// finish 取出内存结果，随后交给读取器。若只需要字符串，可以改用 finishText，两者选择一种。
+
+import csv
+
+auto writer = csv.create()
+writer.write(["tea", "3"])
+writer.write(["pot", "7"])
+auto data = writer.finish()
+println(data.text() == "tea,3\npot,7\n")
+
+auto reader = csv.open(data)
+try
+    while reader.next()
+        println(reader.field(0))
+    end
+finally
+    reader.close()
+end

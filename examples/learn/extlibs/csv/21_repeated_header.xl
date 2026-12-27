@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/csv/21_repeated_header.xl
+// 预期输出 duplicate header。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 两列都叫 name，同一行无法按名称区分它们。把后一个 name 改成 qty 再试一次。
+
+import csv
+
+try
+    auto reader = csv.openDict(Buffer("name,name\ntea,3\n"))
+    reader.close()
+    println("accepted")
+catch CsvError problem
+    println("duplicate header")
+end

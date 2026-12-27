@@ -21796,6 +21796,126 @@
       }
     },
     {
+      "path": "extlibs/csv/13_parse_table.xl",
+      "title": "一次读取两行并按行列定位",
+      "stdout": "2\ntea\n7\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/14_table_text.xl",
+      "title": "从二维数组生成 CSV 文本",
+      "stdout": "true\nred,tea\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/15_last_record.xl",
+      "title": "保留末尾没有换行的最后一条记录",
+      "stdout": "0\nfalse\ntea\n1\ntrue\npot\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/16_total_column.xl",
+      "title": "逐行把数量列转成整数再求和",
+      "stdout": "10\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/17_read_header_names.xl",
+      "title": "读取表头和第一条数据的行号",
+      "stdout": "name\nqty\n1\ntea\ntrue\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/18_total_by_name.xl",
+      "title": "列序改变后仍按表头求和",
+      "stdout": "10\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/19_missing_column.xl",
+      "title": "让字典行中缺失的列保留空位",
+      "stdout": "qty\ntrue\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/20_memory_writer.xl",
+      "title": "将多次写入的记录交给读取器",
+      "stdout": "true\ntea\npot\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/21_repeated_header.xl",
+      "title": "在打开字典读取器时处理重复列名",
+      "stdout": "duplicate header\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/csv/22_write_dictionary_file.xl",
+      "title": "写入带表头的库存文件并按名称读回",
+      "stdout": "tea\n3\n",
+      "extension": {
+        "name": "csv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/cuckoo/01_record_filter_entries.xl",
       "title": "插入条目并检查指纹命中",
       "stdout": "2\ntrue\n",

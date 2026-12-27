@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/csv/19_missing_column.xl
+// 预期逐行输出 qty、true。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 只写入名称。输出仍保留第二列，空字段与缺少整列有不同含义。
+
+import csv
+
+auto writer = csv.createDict(["name", "qty"])
+auto columns = writer.headers
+println(columns[1])
+writer.write(dict<string>{"name": "tea"})
+string text = writer.finishText()
+println(text == "name,qty\ntea,\n")

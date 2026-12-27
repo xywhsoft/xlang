@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/csv/14_table_text.xl
+// 预期逐行输出 true、red,tea。
+// 需要 Windows x64 发行目录中的 CSV 1.0.0（ABI 1）。
+// 第一个名称含逗号，写出时需要引号。再读回第一项，确认逗号仍然属于名称。
+
+import csv
+
+array<array<string>> rows = [["red,tea", "3"], ["pot", "7"]]
+string text = csv.stringify(rows)
+println(text.startsWith("\"red,tea\",3"))
+auto restored = csv.parse(text)
+println(string(restored[0][0]))
