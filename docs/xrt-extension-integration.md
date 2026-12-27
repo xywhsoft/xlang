@@ -7210,3 +7210,11 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/git/xrt --compare
 Windows 源码模式验证 7 个程序。原生包验证 11 个程序，含 7 个范例和 4 个测试。合计通过 29 次 JIT、40 次独立程序运行和 65 项工具测试。XMQTT 增至 48 个独立范例。Linux 第 428 批已锁定 5 项输入，另记执行结果。
 
 静态和动态各测 8 组，合计 224 个进程。每组 7 对进程，各预热后执行 128 次。动态模式下，取出三个字节并新建独立缓冲区每次约 20.77 微秒，XRT 分配 12 次。复用缓冲区每次约 2.58 微秒，等价手写 C 约 0.15 微秒，两侧均无 XRT 分配或重分配。仅需定位时仍可用 `payloadRange` 省去复制。
+
+## 2026-12-27 XHTTP 查询迭代失败后重读
+
+[快照测试](../lib/bindings/xhttp/test/query_snapshot_contract.xl) · [分配失败测试](../lib/bindings/xhttp/test/url_allocation_failures.xl) · [运行及对照记录](../dev/release-materials/provenance/xrt-http-query-retries-20261227.json)
+
+`for` 遇到无效 UTF-8 名称或值时，捕获 `ValueError` 后可用同一游标的 `nextBytes()` 取回原字段，再继续遍历。测试保留了含零字节的首项，关闭快照后仍能读取。另一个测试逐次注入分配失败，首次成功才停止，核对同名的两个值，防止游标跳项或重复。Windows JIT 单独探测到 18 个失败点。
+
+3 个范例与 2 个测试分别通过源码、静态、动态及自动链接，共 20 次 JIT 和 20 次独立运行。Linux 第 429 批锁定两项测试。四字段快照的动态对照中，原实现、缓存局部变量和分开取字段三种写法每轮均有 123 次 XRT 分配，手写 C 为 3 次。两个实验版本均未采用。

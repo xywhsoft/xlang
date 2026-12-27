@@ -207,6 +207,34 @@ func checkRefill(xhttp.QueryParams query)
     end
 end
 
+func checkItemRetry(xhttp.QueryParams query)
+    // Fail each allocation through text conversion, item creation and cursor advance.
+    for budget in range(64)
+        auto snap = xhttp.QueryParamsIter(query)
+        bool failed = false
+        bool hit = false
+        assert failAfter(uint64(budget))
+        try
+            auto ok, item = snap.__next__()
+        catch Error
+            failed = true
+        finally
+            hit = failureTriggered()
+            clearFailure()
+        end
+        assert failed == hit
+        auto next, retry = snap.__next__()
+        snap.close()
+        assert next and retry.name == "tag"
+        if not hit then
+            assert budget > 0 and (retry.value ?? "") == "hot pot"
+            return
+        end
+        assert (retry.value ?? "") == "tea"
+    end
+    throw RuntimeError "Query item allocation sweep did not finish"
+end
+
 func checkQueryParams()
     check(func()
         auto parsed = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
@@ -248,23 +276,7 @@ func checkQueryParams()
         checkRefill(query)
         checkQueryCursor(query, false)
         checkQueryCursor(query, true)
-        // A failed conversion must leave the next item available for retry.
-        auto snap = xhttp.QueryParamsIter(query)
-        bool failed = false
-        bool hit = false
-        assert(failAfter(uint64(0)))
-        try
-            auto ok, item = snap.__next__()
-        catch Error
-            failed = true
-        finally
-            hit = failureTriggered()
-            clearFailure()
-        end
-        assert(failed and hit)
-        auto next, retry = snap.__next__()
-        assert(next and retry.name == "tag" and (retry.value ?? "") == "tea")
-        snap.close()
+        checkItemRetry(query)
         string original = query.build()
         bool completed = false
         for budget in range(32)

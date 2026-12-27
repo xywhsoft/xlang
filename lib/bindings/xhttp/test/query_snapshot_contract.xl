@@ -75,6 +75,47 @@ func checkBytes()
     q.close()
 end
 
+func checkForRetry()
+    auto query = xhttp.QueryParams.parse("title=A%00B&raw=%ff&%fe=x&flag&end=")
+    auto fields = xhttp.QueryParamsIter(query)
+    query.close()
+    auto saved = xhttp.QueryParam("", null, false)
+    int seen = 0
+    int errors = 0
+    try
+        for field in fields
+            saved = field
+            seen += 1
+        end
+    catch ValueError
+        errors += 1
+    end
+    assert seen == 1 and errors == 1
+    auto state, key, data = fields.nextBytes()
+    assert state == xhttp.XQUERY_NEXT_ITEM and (key ?? b"") == b"raw" and (data ?? b"") == b"\xff"
+
+    // A malformed name must leave the same field available for a second try.
+    for attempt in range(2)
+        try
+            for field in fields
+                throw RuntimeError "Skipped malformed query name"
+            end
+        catch ValueError
+            errors += 1
+        end
+    end
+    assert errors == 3
+    auto next, name, value = fields.nextBytes()
+    assert next == xhttp.XQUERY_NEXT_ITEM and (name ?? b"") == b"\xfe" and (value ?? b"") == b"x"
+    for field in fields
+        if seen == 1 then assert field.name == "flag" and not field.hasValue end
+        if seen == 2 then assert field.name == "end" and (field.value ?? "-") == "" end
+        seen += 1
+    end
+    fields.close()
+    assert seen == 3 and saved.name == "title" and (saved.value ?? "") == "A\0B"
+end
+
 func checkFields()
     auto q = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear&=blank&%E8%8C%B6=A%00B")
     assert(q.length == 6 and q.toString() == q.build())
@@ -392,6 +433,7 @@ func main(...) as int
     checkReplacement()
     checkBuffer()
     checkMixedCursor()
+    checkForRetry()
     checkMatches()
     checkLifetime()
     checkBounds()
