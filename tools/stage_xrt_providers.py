@@ -129,6 +129,9 @@ def verify(package, source, sdk_hash, report):
 
 def build_all(inputs, specs, packages, work, xrt, sdk, clang, *, gcov=False):
     """The compiler supplies XACME. Its source package is already in place."""
+    from stage_xrt_native import hosted_templates
+
+    _, templates = hosted_templates()
     graph = {n: entry["dependencies"] for n, entry in sorted(inputs.items())}
     sdk_hash = digest(member(sdk, "xrt.h"))
     products = {}
@@ -148,9 +151,13 @@ def build_all(inputs, specs, packages, work, xrt, sdk, clang, *, gcov=False):
         report = read(out / ("native-build.json" if name == "xjwt" else "build.json"))
         if report.get("gcov", False) != gcov:
             raise ValueError(f"{name} coverage profile mismatch")
+        if "templates" in report and report["templates"] != templates:
+            raise ValueError(f"{name} built with different XRT host templates")
         native = verify(package, read(source / "xlang.package.json"), sdk_hash, report)
         products[name] = dict(sha256=digest(package), native=native,
                               examples=len(list((package / "examples").rglob("*.xl"))))
+    if hosted_templates()[1] != templates:
+        raise ValueError("XRT host templates changed during native build")
     if digest(sdk / "xrt.h") != sdk_hash:
         raise ValueError("SDK header changed during native build")
     for name, row in products.items():

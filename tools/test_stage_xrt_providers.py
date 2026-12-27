@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import stage_xrt_distribution as kit
+import stage_xrt_native as hosted
 import stage_xrt_providers as native
 import xrt_gcov
 
@@ -134,6 +135,47 @@ class ProviderTests(unittest.TestCase):
             self.assertIn("--coverage", flags)
             self.assertIn("-fprofile-update=atomic", flags)
             self.assertEqual("-fno-inline" in flags, name == "xrudp")
+
+    def test_hosted_template_inputs_are_complete_before_build(self):
+        sources, hashes = hosted.hosted_templates()
+        self.assertEqual(set(sources), {"contract.h", "provider.c", "bootstrap.xl",
+                                        "bootstrap.c", "static_bootstrap.c"})
+        self.assertEqual(hashes, {name + ".in": native.digest(hosted.TEMPLATES / (name + ".in"))
+                                  for name in sources})
+        folder = self.root / "xrt_hosted"
+        folder.mkdir()
+        for name in hashes:
+            (folder / name).write_bytes((hosted.TEMPLATES / name).read_bytes())
+        work = self.root / "work"
+        with patch.object(hosted, "TEMPLATES", folder), patch.object(native.subprocess, "run") as run:
+            for name in hashes:
+                path = folder / name
+                data = path.read_bytes()
+                path.unlink()
+                with self.subTest(name=name), self.assertRaisesRegex(ValueError, name):
+                    native.build_all({"xllm": {"dependencies": []}}, {}, self.root / "packages", work,
+                                     self.root, self.sdk, None)
+                self.assertFalse(work.exists())
+                path.write_bytes(data)
+            run.assert_not_called()
+            path.write_bytes(b" ")
+            with self.assertRaisesRegex(ValueError, "empty XRT host template"):
+                hosted.hosted_templates()
+            path.write_bytes(bytes([255]))
+            with self.assertRaisesRegex(ValueError, "cannot read XRT host template"):
+                hosted.hosted_templates()
+
+    def test_changed_template_report_rejected_before_assembly(self):
+        def fake_run(command, **kwargs):
+            out = command[command.index("--out") + 1]
+            out.mkdir()
+            (out / "build.json").write_text('{"templates": {"contract.h.in": "different"}}')
+
+        spec = {"sha256": native.digest(native.BINDINGS / "xcron", binding=True)}
+        with patch.object(native.subprocess, "run", side_effect=fake_run):
+            with self.assertRaisesRegex(ValueError, "xcron built with different XRT host templates"):
+                native.build_all({"xcron": {"dependencies": []}}, {"xcron": spec}, self.root / "packages",
+                                 self.root / "work", self.root, self.sdk, None)
 
     def test_mismatched_coverage_report_rejected_before_assembly(self):
         for requested in (False, True):

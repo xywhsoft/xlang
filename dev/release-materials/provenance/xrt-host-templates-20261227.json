@@ -1,0 +1,174 @@
+{
+  "scope": "XRT native build input checks. Fail before compilation if the hosted provider templates are absent, empty or undecodable. Read and hash the same bytes, check for drift before returning artifacts.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "windows": {
+    "unitTests": 265,
+    "modules": 29,
+    "rebuild": {
+      "xllm": {
+        "sha256": "1b40fb66994fc53fef44b5bdd05b5a6d760ef0288005a28a47a6e714d1bbbc86",
+        "native": {
+          "platform": "win_x64",
+          "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+          "shared": {
+            "file": "native/xllm_native.dll",
+            "sha256": "96ac45569d82ec2a0ad8c42138c220cf5c2eb38c3dd1b24c919c1384e7da6e96",
+            "manifestSha256": "e05d4736ed199b956385aa17e716c79bba7f06c3831f58b3203316939e81fb19"
+          },
+          "static": {
+            "file": "native/static/libxllm_native.a",
+            "sha256": "940cdd0edfb666697eb18e2f09456282accc13c60b1821f1249b5ecb39ec2488",
+            "manifestSha256": "f74ab07dadea8963f0d1f3ab57796cdbf5363bc53490e8a12c5b858652a41df4"
+          }
+        },
+        "examples": 56
+      },
+      "xllm-session": {
+        "sha256": "51c16bc567d6ce93fb5d87b289bc6b81a7aaf54d77eab74c2cb1cb7387861a6e",
+        "native": {
+          "platform": "win_x64",
+          "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+          "shared": {
+            "file": "native/xllm_session_native.dll",
+            "sha256": "237c90fa004435ada0393872062c2c6c0cb9a115a7e943187dfa30599b78f84a",
+            "manifestSha256": "f36f5da7577142d85c1883a40c77a7706d05d6413618eecfa5b894f7161be393"
+          },
+          "static": {
+            "file": "native/static/libxllm_session_native.a",
+            "sha256": "221fb075547f81c7b6ea5a830333af379351341aa365ba295a5fc2b73d9d6301",
+            "manifestSha256": "a13fa574c9c6ea704f516e9827f3be57ff852afd2e3df7fcaf0bc839e99a6996"
+          }
+        },
+        "examples": 70
+      },
+      "xwork": {
+        "sha256": "3066f9aaf7cf1ff8114c680c98419a9cb85eca61473926f27e6256715abdc4a5",
+        "native": {
+          "platform": "win_x64",
+          "sdkXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+          "shared": {
+            "file": "native/xwork_native.dll",
+            "sha256": "f95dc9da21efd7815a335699acfc1a89d4cc8f21210fdcdbd042702a827f2ac1",
+            "manifestSha256": "7c0ae233a229f7eb40e3f45b25c67f587867ae9d6b74a25c4cac77ffd27ddbf6"
+          },
+          "static": {
+            "file": "native/static/libxwork_native.a",
+            "sha256": "678f8e30d6373ac1b3dbda07fc53ebdbb77a948e096b7b919e8b2720723f4677",
+            "manifestSha256": "bdcc51cfa9e64ef58e849dbaf2c33adfbb01d6113ccf8263d6a385cf00032637"
+          }
+        },
+        "examples": 91
+      }
+    },
+    "programs": {
+      "xllm": {
+        "inputSha256": "8e39b13008c1bf8898735619b4cd2b31ea154c79237879c5b5384cd6bfc16603",
+        "imageSha256": "ce0346cdea92702eade0993423fac6565c067fcbaf7925dc101440cb031077fc",
+        "archiveSha256": "940cdd0edfb666697eb18e2f09456282accc13c60b1821f1249b5ecb39ec2488",
+        "source": "extlibs/xllm/examples/reuse_message.xl",
+        "output": "几点出发？\n八点。"
+      },
+      "xllm-session": {
+        "inputSha256": "5bb94a0a22c66f296ab519f438d98ff23a4f78476cc39fc31e4f882a71830646",
+        "imageSha256": "df473285513234c22658d10be297a4a95547e6c543f3302a513f0e071755d0d8",
+        "archiveSha256": "221fb075547f81c7b6ea5a830333af379351341aa365ba295a5fc2b73d9d6301",
+        "source": "extlibs/xllm-session/examples/state_buffer.xl",
+        "output": "model_in_flight\nidle"
+      },
+      "xwork": {
+        "inputSha256": "348743b3f43b6f6da448aec77c719e52bee6adb5f5d387278674fdbc57522c1a",
+        "imageSha256": "1ce024c9aad709a47ba4861453b7f369ac013e9419d932ed4eb22a685d3bb98d",
+        "archiveSha256": "678f8e30d6373ac1b3dbda07fc53ebdbb77a948e096b7b919e8b2720723f4677",
+        "source": "extlibs/xwork/examples/skill_catalog.xl",
+        "output": "Inspect build alpha"
+      }
+    }
+  },
+  "linuxPreparation": {
+    "failedBatch": 412,
+    "inputs": {
+      "pass25e-426": 9645,
+      "pass25e-430": 9647,
+      "pass25e-431": 3330
+    },
+    "renderedPackages": [
+      "xcron",
+      "ximap",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork"
+    ],
+    "templates": {
+      "tools/xrt_hosted/bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+      "tools/xrt_hosted/bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+      "tools/xrt_hosted/contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+      "tools/xrt_hosted/provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+      "tools/xrt_hosted/static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108"
+    }
+  },
+  "notes": [
+    "Windows used the matched 885 trial compiler and three HTTP packages. The three rebuilt model packages were tested together with this dependency set in isolation.",
+    "The first Windows test harness omitted the three HTTP packages. Its result is not counted.",
+    "Linux directories 426, 430 and 431 retain the original build scripts. Only the five missing templates and the input file lists were updated. The host rendered all five files for each of twelve packages in each directory. No guest success is inferred from preparation."
+  ],
+  "sourceSha256": {
+    "tools/stage_xrt_native.py": "c8f2c07faba6759f9cd8e902eaa17555bedcd1f6e2c12da6c7430b2e10ce4214",
+    "tools/stage_xrt_providers.py": "bf54ad2f275d2649ea784f197ca9b817f52ba6d53a61b404627a41b33667817d",
+    "tools/test_stage_xrt_providers.py": "a1a63faa3667f429087c6a89524c9b8cce9a8527656c9c5fcd5f676d6f8a727c"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/check-hosted430/report.json": "ad1d1302f1cdfba90aa8edd779b284a9546e6a2e86e7d1962f7261651a7a44e8",
+    "ai459/pre430a.log": "67f7d79f7ffa5c021091876e2221f3b2ef54b8713ca5962c397e54b6625ed7cc",
+    "ai459/pre430.py": "f359d912a379510a4070f72b8f450e5bb243898a8de12852a91577a1f8a046bb",
+    "ai459/inspect430b.log": "b3503cb3bbfe23085c9ae78039fcd0341964e34f57f65e432a045afd57e63786",
+    "ai459/pass25e-431/inspect.log": "904f84269234f0ed069cc8d94010a94a9e29443293ffde51537aea94962956c5",
+    "ai459/pass25e-412/vm.log": "2bfc99345328c765e1336b263b0b19f0d805d6cca2150719e009d7ea89ccad21",
+    "ai459/pass25e-412/pinned.json": "aeed1d22962599c86b75b7c6bb011a684fa76981ce1de46fab5770ceada23124",
+    "copy562/stage/report.json": "e87d207faed702fcb6d6cc5f95fa16d7b0b82352605ab706237c8a182473f33d",
+    "copy562/kit/report.json": "cde97f66d08f5a099f2de54f61d90ca5e99f46835a4565e28fc2c2df77f7984b",
+    "linux885-569/preview.log": "6cc7bf3864e36e1cc4db32c68ddfbcdb562ac489c72065daf9b0560a219dd1b7",
+    "linux885-569/linux-885-preview.html": "90d37b2f6ca72cf888cbb9e7d3cfe941d9c3d44a5f637832a08f797e9d4c221b",
+    "ai459/pass25e-430/inputs/smoke.json": "31bf1be5d3ba7ca71ce174ebef21dcb59f5a15b1ac32417a54057108dc7df606",
+    "hosted570/verify3/result.json": "3f11451706a316da89d03cbe3868e8155916485f5997bc928900f4b1bf6bcb3c",
+    "hosted570/verify3/units.log": "bf863cf187784c60ba224faf8c8529e1ac60d9f6053f7f5c18940a4483ba0dc1",
+    "hosted570/verify3.log": "6b37a813f0c1c6baae5d56f5a0e701cd737b51f898aef821c9754f91c907a9c0",
+    "hosted570/model.py": "b88ab11d27a6ea93397ee8c9c9732abd8fe8446b8d12ffaea259b73f71042f38",
+    "hosted570/main.py": "219a61a70f19468ee0410e19c6f9404d03d853d1437d69721c8df38508adef42",
+    "hosted570/main1.log": "a3bd969ff95d5b77e0102829a5b8bc6dd5e992833c26a155cd0c019e10d85ebd",
+    "hosted570/main1.json": "a16f12bd836d7962e9adb59b2b514ab4799680670177883c4cbacff24432e15c",
+    "hosted570/smoke.py": "389f54dfd1a7ac839ba305b50f92897ac023d7e7d73612e7227f873451fe4cab",
+    "hosted570/smoke1.log": "3898e453f021644bda9555b4878fa882085d91d88de9c0a614668fbb27ad596f",
+    "hosted570/smoke1/verified.json": "e1e0e6d8203495f7fd5a77b223c2b04ac8dd42d8f5ce9bc979027952a48ffd7a",
+    "hosted570/src/tools/xrt_hosted/bootstrap.c.in": "10b3c5df412f6ab388ae4d0b72e9eaf9e24de254643d0b2bb408897fd42b1dff",
+    "hosted570/src/tools/xrt_hosted/bootstrap.xl.in": "7b26ece00a3b6f1424632a0d8161ec296b9389ac5f66a0513ce31f8c72df884d",
+    "hosted570/src/tools/xrt_hosted/contract.h.in": "acda3d79d00b936ca22fdb937c5ee1e0361d6e6773a473652167d7a5870b678c",
+    "hosted570/src/tools/xrt_hosted/provider.c.in": "0e3bd988d3bf2b55ddb4aac75a993b5621bf89ee6d1c1c76cf9148e9f7c786c8",
+    "hosted570/src/tools/xrt_hosted/static_bootstrap.c.in": "3b870e433c4a0728006a8ed092af7bb862c43fd3b1eeea7322edec4c210bb108",
+    "ai459/pass25e-426/pinned.json": "b888ae54f9ef2d125883eb2fe736414b97251ce358eef2b9261edc23da68c7fd",
+    "ai459/pass25e-426/before-hosted/pinned.json": "96fb33f4505cd29696f4d03b431642c51289001dd37e0354c9328cc46592f2e9",
+    "ai459/pass25e-426/inputs/inputs.json": "97d316f342d6c6725b3733caf872e7891d3f7d0009bfb3f44b5a446186c01ef2",
+    "ai459/pass25e-430/pinned.json": "90040e91ebccff13f8b632ccc1c4322955915ea17834952f353f542e93283365",
+    "ai459/pass25e-430/before-hosted/pinned.json": "a2163d59e3e140926608e0ad8adc64fd1e4cde83dad2935042ca94700d17beb7",
+    "ai459/pass25e-430/inputs/inputs.json": "5bf1daf66d3633d4c4ab24848de3835e182f14969bc116e11e1543cb566c363e",
+    "ai459/pass25e-431/pinned.json": "d2df66f2cca7430e6d7849717fe98f599059c1a3ab7b2856e838513c7f6d7a23",
+    "ai459/pass25e-431/before-hosted/pinned.json": "aeed1d22962599c86b75b7c6bb011a684fa76981ce1de46fab5770ceada23124",
+    "ai459/pass25e-431/inputs/inputs.json": "1aa0a55c78379768aa454fc8aaf8eb4edfe0091a45fd787aa73560c7ce9f12b1",
+    "hosted570/verify3/build/xllm/build.json": "b9e33b218271d5c61a6e05389d09e91bd9791559193789c438a36c891f198aae",
+    "hosted570/smoke1/xllm/inputs.json": "8e39b13008c1bf8898735619b4cd2b31ea154c79237879c5b5384cd6bfc16603",
+    "hosted570/smoke1/xllm/example.exe": "ce0346cdea92702eade0993423fac6565c067fcbaf7925dc101440cb031077fc",
+    "hosted570/verify3/build/xllm-session/build.json": "1c87b5d4b1b21cbd481fef0d7ad1b595e1d36bd8246a266b663ba4c2a1eb2bc4",
+    "hosted570/smoke1/xllm-session/inputs.json": "5bb94a0a22c66f296ab519f438d98ff23a4f78476cc39fc31e4f882a71830646",
+    "hosted570/smoke1/xllm-session/example.exe": "df473285513234c22658d10be297a4a95547e6c543f3302a513f0e071755d0d8",
+    "hosted570/verify3/build/xwork/build.json": "ff40b503e8e240659aeb7d438c3d8f0d807791e8d1c3b3fb7790e2d35de51d49",
+    "hosted570/smoke1/xwork/inputs.json": "348743b3f43b6f6da448aec77c719e52bee6adb5f5d387278674fdbc57522c1a",
+    "hosted570/smoke1/xwork/example.exe": "1ce024c9aad709a47ba4861453b7f369ac013e9419d932ed4eb22a685d3bb98d"
+  }
+}

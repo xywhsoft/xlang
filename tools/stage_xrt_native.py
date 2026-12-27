@@ -20,6 +20,23 @@ from stage_xrt_source_package import stage
 TEMPLATES = Path(__file__).resolve().parent / "xrt_hosted"
 
 
+def hosted_templates():
+    """Read the full generator input set before starting any compilation."""
+    sources, hashes = {}, {}
+    for name in ("contract.h", "provider.c", "bootstrap.xl", "bootstrap.c", "static_bootstrap.c"):
+        path = TEMPLATES / (name + ".in")
+        try:
+            raw = path.read_bytes()
+            code = raw.decode("utf8").replace("\r\n", "\n")
+        except (OSError, UnicodeDecodeError) as error:
+            raise ValueError(f"cannot read XRT host template {path}: {error}") from error
+        if not code.strip():
+            raise ValueError(f"empty XRT host template {path}")
+        sources[name] = code
+        hashes[path.name] = hashlib.sha256(raw).hexdigest()
+    return sources, hashes
+
+
 def layout(checked, core_records):
     lines = []
     for name, fields in (*core_records.items(), *sorted(checked["codecFields"].items())):
@@ -38,12 +55,10 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         raise ValueError("unexpected native product name")
     stem = product.replace("-", "_")
     upper, title = stem.upper(), "".join(p.capitalize() for p in product.split("-"))
-    templates = {}
+    sources, templates = hosted_templates()
 
     def generate(template, path):
-        src = TEMPLATES / (template + ".in")
-        templates[src.name] = sha256(src)
-        code = src.read_text(encoding="utf8")
+        code = sources[template]
         for key, value in (("@NAME@", stem), ("@TITLE@", title), ("@UPPER@", upper)):
             code = code.replace(key, value)
         write_text(path, code)
@@ -329,6 +344,8 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         raise ValueError("a native input changed during artifact construction")
     if any(sha256(p) != h for p, h in peer_inputs.items()):
         raise ValueError("a dependency header changed during artifact construction")
+    if hosted_templates()[1] != templates:
+        raise ValueError("XRT host templates changed during artifact construction")
     return {**({"staticCrt": crt} if crt else {}),
             **({"linkedImages": {img.name: peer_inputs[img] for img in images}} if images else {}),
             **({"contractInputSha256": contract_sha} if dependencies else {}),
