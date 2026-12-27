@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 58 个 Windows x64 候选，其中 30 个为纯源码包，28 个携带上游原生库。另 1 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `gpio` 的 Linux 设备接口，并在内核模拟芯片上验证。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。另 0 个待建立首份候选。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批回到 `vectordb`、`embeddings`、`dataframe`，按真实应用场景继续完善。
 
 ### 原生机器学习包设计
 
@@ -277,6 +277,10 @@
 [10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
 
 ### 硬件设备候选
+
+[gpio 2.0.0](../lib/bindings/gpio/README.md) 提供 Linux GPIO 字符设备 v2 接口，支持独占申请、输入输出、初始值、低有效、偏置和边沿等待。保留 1.x 模拟器，设备不可用时明确报错。运行 `python -B tools/check_gpio_extlib.py --work C:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[6 个入口](../dev/release-materials/provenance/core-hardware-gpio-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT，覆盖原有模拟器、非法参数和不支持的平台。另用 Linux x64 AOT 在 Fedora 内核 gpio-sim 虚拟芯片上验证设备接口，独立脚本观测低有效输出、改变上拉和下拉并触发双边沿，检查超时、线路冲突和释放重用。两次源码归档一致。真实板卡、Linux 本机 JIT 和其他架构仍待验证。
 
 [canbus 2.0.0](../lib/bindings/canbus/README.md) 通过 socketcand 收发经典 CAN 和 CAN FD 数据帧，保留 1.x 十六进制帧接口。运行 `python -B tools/check_canbus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

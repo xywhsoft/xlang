@@ -1,0 +1,80 @@
+import gpio
+
+// 只由验证器在隔离的 gpio-sim 虚拟机中运行。
+func observed(string step)
+    file.writeText("/tmp/"+step,"ready")
+    uint64 deadline = time.monotonic()+uint64(10000)
+    while not file.exists("/tmp/"+step+".ok")
+        if time.monotonic() >= deadline then throw TimeoutError "No GPIO observer" end
+        time.sleep(10)
+    end
+end
+
+func main(...) as int
+    assert gpio.hasLinuxBackend() and file.exists("/tmp/xlang-gpio-sim")
+    assert gpio.lineCount(0) == 16
+    try
+        auto missing = gpio.input(0,16)
+        missing.close()
+        assert false, "out of range"
+    catch IOError problem
+    end
+    auto line = gpio.output(0,5,1,true)
+    try
+        assert line.read() == 1
+        observed("low")
+        try
+            auto busy = gpio.input(0,5)
+            busy.close()
+            assert false, "second request must fail"
+        catch IOError problem
+        end
+        try
+            line.write(2)
+            assert false, "non-binary value"
+        catch ValueError problem
+        end
+        line.write(0)
+        assert line.read() == 0
+        observed("high")
+        assert line.toggle() == 1 and line.read() == 1
+        try
+            line.waitEdge(0)
+            assert false, "not watching"
+        catch RuntimeError problem
+        end
+    finally
+        line.close()
+        line.close()
+    end
+    try
+        line.read()
+        assert false, "released line"
+    catch RuntimeError problem
+    end
+    auto watcher = gpio.input(0,5,2,false,3)
+    try
+        assert watcher.read() == 0 and watcher.waitEdge(25) == 0
+        try
+            watcher.write(1)
+            assert false, "write to input"
+        catch RuntimeError problem
+        end
+        try
+            watcher.waitEdge(-1)
+            assert false, "negative timeout"
+        catch ValueError problem
+        end
+        file.writeText("/tmp/rise","ready")
+        assert watcher.waitEdge(10000) == 1 and watcher.read() == 1
+        file.writeText("/tmp/fall","ready")
+        assert watcher.waitEdge(10000) == 2 and watcher.read() == 0
+    finally
+        watcher.close()
+    end
+    auto pull = gpio.input(0,5,1)
+    assert pull.read() == 1
+    pull.close()
+    println("GPIO-LINE-OK")
+    return 0
+end

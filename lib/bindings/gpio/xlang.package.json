@@ -1,0 +1,21 @@
+{
+  "format": "xlang-package-1",
+  "name": "gpio",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/simulator.xl",
+      "src/line.xl"
+    ],
+    "cSources": [
+      "native/simulator.c",
+      "native/line.c"
+    ]
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

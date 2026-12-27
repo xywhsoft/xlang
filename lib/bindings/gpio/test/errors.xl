@@ -1,0 +1,51 @@
+import gpio
+
+func main(...) as int
+    auto pins = gpio.init()
+    assert pins.valid and not pins.exportPin(-1) and not pins.exportPin(64)
+    assert pins.exportPin(63) and pins.setOutput(63) and pins.write(63,1)
+    assert pins.setInput(63) and pins.setPullDown(63) and pins.read(63) == 0
+    assert pins.setPullUp(63) and pins.read(63) == 1
+    assert pins.unexportPin(63) and pins.read(63) == -1
+    assert pins.exportPin(63) and pins.read(63) == 0
+    assert not pins.write(63,1)
+    for n in [-1,2147483648]
+        try
+            gpio.lineCount(n)
+            assert false, "bad chip number"
+        catch ValueError problem
+        end
+        try
+            auto bad = gpio.input(0,n)
+            bad.close()
+            assert false, "bad line offset"
+        catch ValueError problem
+        end
+    end
+    try
+        auto bad = gpio.output(0,0,-1)
+        bad.close()
+        assert false, "invalid output value"
+    catch ValueError problem
+    end
+    try
+        auto bad = gpio.input(0,0,4)
+        bad.close()
+        assert false, "invalid bias"
+    catch ValueError problem
+    end
+    try
+        auto bad = gpio.input(0,0,0,false,-1)
+        bad.close()
+        assert false, "invalid edge mode"
+    catch ValueError problem
+    end
+    if not gpio.hasLinuxBackend()
+        try
+            gpio.lineCount(0)
+            assert false, "missing Linux backend"
+        catch RuntimeError problem
+        end
+    end
+    return 0
+end

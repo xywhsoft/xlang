@@ -1,0 +1,100 @@
+extern "xlgpio_supported" func supportedNative() as int
+extern "xlgpio_count" func countNative(int chip) as int
+extern "xlgpio_request" func requestNative(int chip, int offset, int initial, int bias, int inverted, int edges) as int
+extern "xlgpio_read" func readNative(int fd) as int
+extern "xlgpio_write" func writeNative(int fd, int value) as int
+extern "xlgpio_event" func eventNative(int fd, int timeoutMs) as int
+extern "xlgpio_close" func closeNative(int fd)
+
+export func hasLinuxBackend() as bool
+    return supportedNative() == 1
+end
+
+func checkChip(int chip)
+    if chip < 0 or chip > 2147483647 then throw ValueError "Invalid GPIO chip number" end
+    if not hasLinuxBackend() then throw RuntimeError "Linux GPIO character device v2 backend unavailable" end
+end
+
+func checkResult(int result, string operation) as int
+    if result < 0 then throw IOError "GPIO "+operation+" failed, errno "+string(0-result) end
+    return result
+end
+
+export func lineCount(int chip) as int
+    checkChip(chip)
+    return checkResult(countNative(chip),"chip info")
+end
+
+export class Line
+    private int descriptor = -1
+    private bool writable = false
+    private int edges = 0
+
+    // initial 为 -1 表示输入，否则用指定的逻辑值申请输出。
+    create(int chip, int offset, int initial=-1, int bias=0, bool activeLow=false, int edges=0)
+        if offset < 0 or offset > 2147483647 then throw ValueError "Invalid GPIO line offset" end
+        if initial < -1 or initial > 1 then throw ValueError "Invalid GPIO initial value" end
+        if bias < 0 or bias > 3 or edges < 0 or edges > 3 then throw ValueError "Invalid GPIO input settings" end
+        if initial >= 0 and (bias != 0 or edges != 0) then throw ValueError "Input options on output line" end
+        checkChip(chip)
+        int inverted = 0
+        if activeLow then inverted = 1 end
+        self.writable = initial >= 0
+        self.edges = edges
+        int fd = requestNative(chip,offset,initial,bias,inverted,edges)
+        self.descriptor = checkResult(fd,"line request")
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        if self.descriptor >= 0
+            int fd = self.descriptor
+            self.descriptor = -1
+            closeNative(fd)
+        end
+    end
+
+    private func checked() as int
+        if self.descriptor < 0 then throw RuntimeError "GPIO line is closed" end
+        return self.descriptor
+    end
+
+    func read() as int
+        return checkResult(readNative(self.checked()),"read")
+    end
+
+    func write(int value)
+        int fd = self.checked()
+        if not self.writable then throw RuntimeError "Cannot write to GPIO input" end
+        if value != 0 and value != 1 then throw ValueError "Expected GPIO value 0 or 1" end
+        checkResult(writeNative(fd,value),"write")
+    end
+
+    func toggle() as int
+        self.checked()
+        if not self.writable then throw RuntimeError "Cannot toggle GPIO input" end
+        int value = 1-self.read()
+        self.write(value)
+        return value
+    end
+
+    // 0 表示超时，1 是逻辑上升沿，2 是逻辑下降沿。
+    func waitEdge(int timeoutMs) as int
+        int fd = self.checked()
+        if self.edges == 0 then throw RuntimeError "GPIO edge detection is disabled" end
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid GPIO timeout" end
+        return checkResult(eventNative(fd,timeoutMs),"edge wait")
+    end
+end
+
+export func input(int chip, int offset, int bias=0, bool activeLow=false, int edges=0) as Line
+    return Line(chip,offset,-1,bias,activeLow,edges)
+end
+
+export func output(int chip, int offset, int initial, bool activeLow=false) as Line
+    if initial != 0 and initial != 1 then throw ValueError "Expected GPIO initial value 0 or 1" end
+    return Line(chip,offset,initial,0,activeLow)
+end

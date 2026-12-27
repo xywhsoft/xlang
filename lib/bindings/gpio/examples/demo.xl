@@ -1,0 +1,11 @@
+import gpio
+
+// 本例只使用内存模拟器。
+func main(...) as int
+    auto pins = gpio.init()
+    assert pins.valid and pins.exportPin(17)
+    assert pins.setOutput(17) and pins.write(17,1)
+    println(pins.read(17))
+    assert pins.unexportPin(17)
+    return 0
+end
