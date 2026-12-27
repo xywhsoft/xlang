@@ -16,6 +16,7 @@ $utf8 = [Text.UTF8Encoding]::new($false)
 $checks = [Collections.Generic.List[object]]::new()
 $hashes = [ordered]@{}
 $sources = @{}
+$examples = @{argon2='release/win_x64/examples/extlibs/crypto';bloom='release/win_x64/examples/extlibs/algo'}
 
 # 固定宿主与库输入；分配故障只注入独立 C 进程，不改变 xl.dll 的内存策略。
 function InputPaths {
@@ -26,9 +27,9 @@ function InputPaths {
     foreach ($name in @('argon2','bloom')) {
         Get-ChildItem (Join-Path $Root "release/win_x64/extlibs/$name") -Recurse -File |
             ForEach-Object { $_.FullName.Substring($Root.Length + 1).Replace('\','/') }
-        @("test/cases/extlib_$name.xl","release/win_x64/examples/extlibs/$name.xl",
-          "release/win_x64/examples/extlibs/${name}_basic.xl","release/win_x64/examples/extlibs/${name}_c.c",
-          "release/win_x64/examples/extlibs/${name}_basic.expected.txt")
+        @("test/cases/extlib_$name.xl","$($examples[$name])/$name.xl",
+          "$($examples[$name])/${name}_basic.xl","$($examples[$name])/${name}_c.c",
+          "$($examples[$name])/${name}_basic.expected.txt")
     }
 }
 foreach ($name in @('argon2','bloom')) {
@@ -49,7 +50,7 @@ function Check([string]$Name, [string]$Program, [string[]]$Arguments, [int]$Seco
     return $r.stdout.Replace("`r`n","`n").TrimEnd("`n")
 }
 
-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/include')
+$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/include')
 $runtime = Join-Path $work 'runtime.o'
 $links = @($runtime,'-lWs2_32','-lAdvapi32','-lm')
 $objects = @{}
@@ -77,8 +78,8 @@ try {
         $null = Check "$name-c" $exe @()
         $null = Check "$name-c-jit" $xl (@('run',$test) + $sources[$name])
 
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
-        $example = "release/win_x64/examples/extlibs/${name}_c.c"
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "$($examples[$name])/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $example = "$($examples[$name])/${name}_c.c"
         $text = Check "$name-example-c" $xl @('run',$example)
         if ($text -cne $golden) { throw "$name C example differs from golden output" }
         $binary = Join-Path $work "$name-example-c.exe"
@@ -91,7 +92,7 @@ try {
         if ($text -cne $golden) { throw "$name GCC example differs from golden output" }
     }
     $alloc = Join-Path $work 'allocation.exe'
-    $null = Check 'allocation-build' $gcc ($flags + @('test/cases/extlib_argon2_bloom_alloc.c') + $objects.argon2 + $objects.bloom + $links + @('-o',$alloc))
+    $null = Check 'allocation-build' $gcc ($flags + @('-Irelease/win_x64/extlibs/argon2/include','-Irelease/win_x64/extlibs/bloom/include','test/cases/extlib_argon2_bloom_alloc.c') + $objects.argon2 + $objects.bloom + $links + @('-o',$alloc))
     $text = Check 'allocation' $alloc @()
     if ($text -notmatch '^argon2/bloom allocation: rejected=[1-9][0-9]* completed=[1-9][0-9]*$') { throw 'Allocation coverage marker missing' }
 
@@ -164,8 +165,8 @@ try {
         $null = Check "$name-xlang-build" $xl @('build',$case,'-o',$aot)
         $null = Check "$name-xlang-aot" $aot @()
 
-        $golden = [IO.File]::ReadAllText((Join-Path $Root "release/win_x64/examples/extlibs/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
-        $example = "release/win_x64/examples/extlibs/${name}_basic.xl"
+        $golden = [IO.File]::ReadAllText((Join-Path $Root "$($examples[$name])/${name}_basic.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
+        $example = "$($examples[$name])/${name}_basic.xl"
         $text = Check "$name-example-xl" $xl @('run',$example)
         if ($text -cne $golden) { throw "$name XLang example differs from golden output" }
         $binary = Join-Path $work "$name-example-xl.exe"
@@ -174,7 +175,7 @@ try {
         if ($text -cne $golden) { throw "$name XLang AOT example differs from golden output" }
     }
     foreach ($name in @('argon2','bloom')) {
-        $null = Check "$name-tutorial" $xl @('run',"release/win_x64/examples/extlibs/$name.xl") 180
+        $null = Check "$name-tutorial" $xl @('run',"$($examples[$name])/$name.xl") 180
     }
     $ownedCase = 'release/win_x64/extlibs/argon2/test/ownership.xl'
     $null = Check 'argon2-ownership-jit' $xl @('run',$ownedCase)

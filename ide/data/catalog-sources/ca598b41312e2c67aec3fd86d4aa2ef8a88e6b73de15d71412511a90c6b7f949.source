@@ -12,6 +12,7 @@
         "xlSources": [
             "src/bloom.xl"
         ],
+        "nativeLeafDestructors": ["BloomFilter.xbloom_destroy", "CountingBloomFilter.xcounting_bloom_destroy"],
         "xrtModules": [
             "XRT_MODULE_HASH64",
             "XRT_MODULE_TEMP_MEMORY"

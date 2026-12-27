@@ -358,7 +358,7 @@ Linux 独立 C 的 ASan/UBSan/泄漏门禁也通过，包含两个 C 范例。
 38 个分配故障点、XLang JIT/AOT 边界及 C/XLang 基础范例输出通过；
 Scanner 私有构造器的主线权限问题仍是完整发布验收阻断。
 
-从 demo6 目录执行：
+从仓库根目录执行：
 
 ```powershell
 ./tools/check_extlib_aho.ps1
@@ -398,12 +398,17 @@ aho_corasick/
 `- readme.md                    本文档
 ```
 
-完整示例：
+Windows 示例将对象放在 main 内，以兼容尚不支持原生析构声明的安装版。
+在支持该声明的独立编译器中，Automaton 只拥有原生自动机，Scanner
+保存自动机的原生引用和自有分块。脚本回调仅在 feed 与 resume 期间使用。
+声明只覆盖这两个公开类。Linux 对应路径使用 release/linux_x64。
 
-- `release/examples/extlibs/aho_corasick.xl`
-- `release/examples/extlibs/aho_corasick_c.c`
-- `release/examples/extlibs/aho_corasick_basic.xl`
-- `release/extlibs/aho_corasick/examples/basic.c`
+完整示例
 
-最后两个范例的输出均与 `release/examples/extlibs/aho_corasick_basic.expected.txt`
+- `release/win_x64/examples/extlibs/algo/aho_corasick.xl`
+- `release/win_x64/examples/extlibs/algo/aho_corasick_c.c`
+- `release/win_x64/examples/extlibs/algo/aho_corasick_basic.xl`
+- `release/win_x64/extlibs/aho_corasick/examples/basic.c`
+
+最后两个范例的输出均与 `release/win_x64/examples/extlibs/algo/aho_corasick_basic.expected.txt`
 严格对照，展示相同的查询、变换、暂停恢复和 Unicode 遮盖能力。

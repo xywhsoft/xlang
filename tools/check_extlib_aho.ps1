@@ -28,7 +28,7 @@ foreach ($path in @(InputPaths | Sort-Object -Unique)) { $hashes[$path] = (Get-F
 function Check([string]$Name, [string]$Program, [string[]]$Arguments, [int]$Seconds = 120) {
     $r = Invoke-ExtlibSmokeProcess $Program $Arguments $Root $Seconds
     $checks.Add([ordered]@{name=$Name;program=$Program;arguments=$Arguments;status=$r.status;exitCode=$r.exitCode;elapsedMs=$r.elapsedMs;stdout=$r.stdout;stderr=$r.stderr})
-    if ($r.status -ne 'pass') { throw "$Name failed: $($r.stderr)`n$($r.stdout)" }
+    if ($r.status -ne 'pass') { throw "$Name failed: status=$($r.status), exit=$($r.exitCode), elapsedMs=$($r.elapsedMs)`n$($r.stderr)`n$($r.stdout)" }
     Write-Host "[aho] ${Name}: PASS"
     return $r.stdout.Replace("`r`n","`n").TrimEnd("`n")
 }
@@ -95,7 +95,7 @@ try {
     }
 
     foreach ($name in @('aho_corasick','aho_corasick_basic')) {
-        $case = "release/win_x64/examples/extlibs/$name.xl"
+        $case = "release/win_x64/examples/extlibs/algo/$name.xl"
         $jit = Check "$name-example-jit" $xl @('run',$case)
         $binary = Join-Path $work "$name-example.exe"
         $null = Check "$name-example-build" $xl @('build',$case,'-o',$binary)

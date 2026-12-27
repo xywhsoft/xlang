@@ -1,0 +1,400 @@
+--- a/extlibs/aho_corasick/readme.md
++++ b/extlibs/aho_corasick/readme.md
+@@ -358,7 +358,7 @@
+ 38 个分配故障点、XLang JIT/AOT 边界及 C/XLang 基础范例输出通过；
+ Scanner 私有构造器的主线权限问题仍是完整发布验收阻断。
+ 
+-从 demo6 目录执行：
++从仓库根目录执行：
+ 
+ ```powershell
+ ./tools/check_extlib_aho.ps1
+@@ -398,12 +398,17 @@
+ `- readme.md                    本文档
+ ```
+ 
+-完整示例：
+-
+-- `release/examples/extlibs/aho_corasick.xl`
+-- `release/examples/extlibs/aho_corasick_c.c`
+-- `release/examples/extlibs/aho_corasick_basic.xl`
+-- `release/extlibs/aho_corasick/examples/basic.c`
+-
+-最后两个范例的输出均与 `release/examples/extlibs/aho_corasick_basic.expected.txt`
++Windows 示例将对象放在 main 内，以兼容尚不支持原生析构声明的安装版。
++在支持该声明的独立编译器中，Automaton 只拥有原生自动机，Scanner
++保存自动机的原生引用和自有分块。脚本回调仅在 feed 与 resume 期间使用。
++声明只覆盖这两个公开类。Linux 对应路径使用 release/linux_x64。
++
++完整示例
++
++- `release/win_x64/examples/extlibs/algo/aho_corasick.xl`
++- `release/win_x64/examples/extlibs/algo/aho_corasick_c.c`
++- `release/win_x64/examples/extlibs/algo/aho_corasick_basic.xl`
++- `release/win_x64/extlibs/aho_corasick/examples/basic.c`
++
++最后两个范例的输出均与 `release/win_x64/examples/extlibs/algo/aho_corasick_basic.expected.txt`
+ 严格对照，展示相同的查询、变换、暂停恢复和 Unicode 遮盖能力。
+--- a/extlibs/bloom/README.md
++++ b/extlibs/bloom/README.md
+@@ -73,25 +73,29 @@
+ 独立性能基准 `test/bench_bloom.c` 在固定 10 万个短键上各重复 100 轮；
+ 插入轮次之间清空筛选器，清空与键生成不计入耗时，命中和未命中查询
+ 对填充后的筛选器重复采样。它只输出本机吞吐率和误判数，不设机器相关
+-的通过阈值，也不进入日常回归门禁。可在 `demo6` 目录运行：
++的通过阈值，也不进入日常回归门禁。可在 Linux 的仓库根目录运行以下命令。
+ 
+ ```sh
+ mkdir -p build/test
+-gcc -std=c11 -O2 -Ilib/xrt -Irelease/include \
+-  release/extlibs/bloom/test/bench_bloom.c \
+-  release/extlibs/bloom/bloom_native.c \
++gcc -std=c11 -O2 -Ilib/xrt -Irelease/linux_x64/include \
++  release/linux_x64/extlibs/bloom/test/bench_bloom.c \
++  release/linux_x64/extlibs/bloom/bloom_native.c \
+   test/support/extlib_scalar_runtime.c -lm -o build/test/bloom_bench
+ build/test/bloom_bench
+ ```
+ 
+-Windows GCC 链接时另加 `-lWs2_32 -lAdvapi32 -lIphlpapi`，输出可改为
++Windows 将上述路径中的 linux_x64 改成 win_x64，GCC 链接时另加 `-lWs2_32 -lAdvapi32 -lIphlpapi`，输出可改为
+ `build/test/bloom_bench.exe`。该基准不测并发共享、磁盘序列化或跨机器
+ 性能，亦不能替代完整 AOT 验收。
+ 
+-当前包清单仅声明直接使用的 `XRT_MODULE_HASH64`；同一份
++普通和计数筛选器各自拥有原生存储。克隆复制数据，反序列化新建存储。
++支持原生析构声明的独立编译器可清理顶层实例。为兼容旧版编译器，
++请在 main 内创建和使用筛选器。
++
++当前包清单声明 `XRT_MODULE_HASH64` 和 `XRT_MODULE_TEMP_MEMORY`。同一份
+ `test/aot_core.xl` 在 Windows 下由 3,635,200 缩至 660,992 字节，
+-构建和运行通过。可从 `demo6` 运行
+-`xl build release/extlibs/bloom/test/aot_core.xl -o build/test/bloom_aot_core.exe`
++构建和运行通过。可从仓库根目录运行
++`release/win_x64/xl.exe build release/win_x64/extlibs/bloom/test/aot_core.xl -o build/test/bloom_aot_core.exe`
+ 再执行产物。当前完整 `test/cases/extlib_bloom.xl` 的 AOT 已进入
+ 双平台联合门禁，不再以这个最小核心用例代替完整验收。
+ 
+--- a/extlibs/aho_corasick/xlang.package.json
++++ b/extlibs/aho_corasick/xlang.package.json
+@@ -11,6 +11,7 @@
+             "aho_corasick_native.c"
+         ],
+         "xlSources": ["src/aho_corasick.xl"],
++        "nativeLeafDestructors": ["Automaton.xac_destroy", "Scanner.xac_stream_destroy"],
+         "includeDirs": ["include"],
+         "xrtModules": ["XRT_MODULE_ATOMIC", "XRT_MODULE_UNICODE", "XRT_MODULE_IO_BUFFER"]
+     },
+--- a/extlibs/bloom/xlang.package.json
++++ b/extlibs/bloom/xlang.package.json
+@@ -12,6 +12,7 @@
+         "xlSources": [
+             "src/bloom.xl"
+         ],
++        "nativeLeafDestructors": ["BloomFilter.xbloom_destroy", "CountingBloomFilter.xcounting_bloom_destroy"],
+         "xrtModules": [
+             "XRT_MODULE_HASH64",
+             "XRT_MODULE_TEMP_MEMORY"
+--- a/examples/extlibs/algo/bloom_c.c
++++ b/examples/extlibs/algo/bloom_c.c
+@@ -1,5 +1,5 @@
+ /* 与 bloom_basic.xl 同结果；C 显式结束拥有型句柄的生命周期。 */
+-#include "../../extlibs/bloom/bloom_native.c"
++#include "../../../extlibs/bloom/bloom_native.c"
+ #include <stdio.h>
+ 
+ int main(void)
+--- a/examples/extlibs/algo/aho_corasick_c.c
++++ b/examples/extlibs/algo/aho_corasick_c.c
+@@ -1,4 +1,4 @@
+-#include "../../extlibs/aho_corasick/include/xrt_aho_corasick.h"
++#include "../../../extlibs/aho_corasick/include/xrt_aho_corasick.h"
+ 
+ #include <stdio.h>
+ 
+--- a/examples/extlibs/algo/aho_corasick_basic.xl
++++ b/examples/extlibs/algo/aho_corasick_basic.xl
+@@ -1,38 +1,41 @@
+ import aho_corasick
+ from aho_corasick import Match
+ 
+-// 构建一次，重复查询；search 排序与流式回调的顺序分别固定。
+-auto ac = aho_corasick.create(["he", "she", "his", "hers"])
+-println("sorted:")
+-for m in ac.search("ushers")
+-    println(f"{m.pattern}:{m.start}:{m.endPos}")
++func main(...) as int
++    // 构建一次，重复查询；search 排序与流式回调的顺序分别固定。
++    auto ac = aho_corasick.create(["he", "she", "his", "hers"])
++    println("sorted:")
++    for m in ac.search("ushers")
++        println(f"{m.pattern}:{m.start}:{m.endPos}")
++    end
++    auto first = ac.searchFirst("ushers")
++    if first != null then
++        println("first=" + first.pattern)
++    else
++        throw "expected a match"
++    end
++    println("count=" + string(ac.count("ushers")))
++    println("replace=" + ac.replace("ushers", "*"))
++    println("highlight=" + ac.highlight("ushers", "<", ">"))
++    println("mask=" + ac.mask("ushers", "#"))
++
++    // Scanner 复制当前分块；回调 false 暂停，resume 接着交付剩余匹配。
++    println("stream:")
++    auto stream = ac.scanner()
++    assert stream.feed("us", func(Match m) as bool => true)
++    assert not stream.feed("hers", func(Match m) as bool
++        println(f"{m.pattern}:{m.start}:{m.endPos}")
++        return false
++    end)
++    assert stream.resume(func(Match m) as bool
++        println(f"{m.pattern}:{m.start}:{m.endPos}")
++        return true
++    end)
++
++    // Unicode 遮盖按字符数，匹配位置仍按 UTF-8 字节数。
++    auto unicode = aho_corasick.create(["你好", "好世"])
++    println("unicode=" + unicode.mask("甲你好世界"))
++    auto folded = aho_corasick.create(["HTTP"], ignoreCase = true)
++    println("ascii=" + string(folded.count("http")))
++    return 0
+ end
+-auto first = ac.searchFirst("ushers")
+-if first != null then
+-    println("first=" + first.pattern)
+-else
+-    throw "expected a match"
+-end
+-println("count=" + string(ac.count("ushers")))
+-println("replace=" + ac.replace("ushers", "*"))
+-println("highlight=" + ac.highlight("ushers", "<", ">"))
+-println("mask=" + ac.mask("ushers", "#"))
+-
+-// Scanner 复制当前分块；回调 false 暂停，resume 接着交付剩余匹配。
+-println("stream:")
+-auto stream = ac.scanner()
+-assert stream.feed("us", func(Match m) as bool => true)
+-assert not stream.feed("hers", func(Match m) as bool
+-    println(f"{m.pattern}:{m.start}:{m.endPos}")
+-    return false
+-end)
+-assert stream.resume(func(Match m) as bool
+-    println(f"{m.pattern}:{m.start}:{m.endPos}")
+-    return true
+-end)
+-
+-// Unicode 遮盖按字符数，匹配位置仍按 UTF-8 字节数。
+-auto unicode = aho_corasick.create(["你好", "好世"])
+-println("unicode=" + unicode.mask("甲你好世界"))
+-auto folded = aho_corasick.create(["HTTP"], ignoreCase = true)
+-println("ascii=" + string(folded.count("http")))
+--- a/extlibs/aho_corasick/include/aho_corasick_native.h
++++ b/extlibs/aho_corasick/include/aho_corasick_native.h
+@@ -16,27 +16,28 @@
+ extern "C" {
+ #endif
+ 
+-/* 拥有型句柄只交给一个析构者；返回 Buffer 由调用方释放。 */
++/* 对齐 xlang 的 c_longlong / c_ulonglong。LP64 的 int64_t 可能是 long。
++   拥有型句柄只交给一个析构者；返回 Buffer 由调用方释放。 */
+ XAHO_EXPORT const char* xac_last_error(void);
+-XAHO_EXPORT void* xac_create(int ignoreCase, uint64 maxPatterns,
+-    uint64 maxPatternBytes, uint64 maxTotalPatternBytes, uint64 maxNodes,
+-    uint64 maxMatches, uint64 maxInputBytes, uint64 maxOutputBytes);
++XAHO_EXPORT void* xac_create(int ignoreCase, unsigned long long maxPatterns,
++    unsigned long long maxPatternBytes, unsigned long long maxTotalPatternBytes, unsigned long long maxNodes,
++    unsigned long long maxMatches, unsigned long long maxInputBytes, unsigned long long maxOutputBytes);
+ XAHO_EXPORT void xac_destroy(void* handle);
+ XAHO_EXPORT int xac_add_pattern(void* handle, const char* text, size_t size);
+ XAHO_EXPORT int xac_build(void* handle);
+ XAHO_EXPORT int xac_is_built(void* handle);
+-XAHO_EXPORT int64 xac_pattern_count(void* handle);
+-XAHO_EXPORT void* xac_pattern(void* handle, int64 index);
++XAHO_EXPORT long long xac_pattern_count(void* handle);
++XAHO_EXPORT void* xac_pattern(void* handle, long long index);
+ XAHO_EXPORT void* xac_search(void* handle, const char* text, size_t size);
+ XAHO_EXPORT void* xac_search_non_overlapping(void* handle, const char* text, size_t size);
+ XAHO_EXPORT void* xac_find(void* handle, const char* text, size_t size);
+-XAHO_EXPORT int64 xac_result_count(void* result);
+-XAHO_EXPORT void* xac_result_pattern(void* result, int64 index);
+-XAHO_EXPORT int64 xac_result_start(void* result, int64 index);
+-XAHO_EXPORT int64 xac_result_end(void* result, int64 index);
++XAHO_EXPORT long long xac_result_count(void* result);
++XAHO_EXPORT void* xac_result_pattern(void* result, long long index);
++XAHO_EXPORT long long xac_result_start(void* result, long long index);
++XAHO_EXPORT long long xac_result_end(void* result, long long index);
+ XAHO_EXPORT void xac_result_destroy(void* result);
+ XAHO_EXPORT int xac_contains(void* handle, const char* text, size_t size);
+-XAHO_EXPORT int64 xac_count(void* handle, const char* text, size_t size);
++XAHO_EXPORT long long xac_count(void* handle, const char* text, size_t size);
+ 
+ /* 自定义替换器直接追加字节切片，统一执行输出预算，不创建中间字符串。 */
+ XAHO_EXPORT int xac_output_append(void* handle, void* output, const char* text,
+@@ -53,8 +54,8 @@
+ /* scan 借用整个输入；stream 拥有当前分块。next 成功后才有可读匹配。 */
+ XAHO_EXPORT void* xac_scan_begin(void* handle, const char* text, size_t size);
+ XAHO_EXPORT int xac_scan_next(void* scan);
+-XAHO_EXPORT int64 xac_scan_start(void* scan);
+-XAHO_EXPORT int64 xac_scan_end_pos(void* scan);
++XAHO_EXPORT long long xac_scan_start(void* scan);
++XAHO_EXPORT long long xac_scan_end_pos(void* scan);
+ XAHO_EXPORT void* xac_scan_pattern(void* scan);
+ XAHO_EXPORT void xac_scan_end(void* scan);
+ XAHO_EXPORT void* xac_stream_create(void* handle);
+@@ -63,10 +64,10 @@
+ XAHO_EXPORT int xac_stream_enter(void* stream);
+ XAHO_EXPORT void xac_stream_leave(void* stream);
+ XAHO_EXPORT int xac_stream_pending(void* stream);
+-XAHO_EXPORT int64 xac_stream_offset(void* stream);
+-XAHO_EXPORT int64 xac_stream_matches(void* stream);
+-XAHO_EXPORT int64 xac_stream_start(void* stream);
+-XAHO_EXPORT int64 xac_stream_end_pos(void* stream);
++XAHO_EXPORT long long xac_stream_offset(void* stream);
++XAHO_EXPORT long long xac_stream_matches(void* stream);
++XAHO_EXPORT long long xac_stream_start(void* stream);
++XAHO_EXPORT long long xac_stream_end_pos(void* stream);
+ XAHO_EXPORT void* xac_stream_pattern(void* stream);
+ XAHO_EXPORT void xac_stream_reset(void* stream);
+ XAHO_EXPORT void xac_stream_destroy(void* stream);
+--- a/extlibs/aho_corasick/aho_corasick_native.c
++++ b/extlibs/aho_corasick/aho_corasick_native.c
+@@ -69,13 +69,13 @@
+ /* 创建 XLang 自动机句柄。 */
+ XAHO_EXPORT void* xac_create(
+ 	int bIgnoreAsciiCase,
+-	uint64 iMaxPatterns,
+-	uint64 iMaxPatternBytes,
+-	uint64 iMaxTotalPatternBytes,
+-	uint64 iMaxNodes,
+-	uint64 iMaxMatches,
+-	uint64 iMaxInputBytes,
+-	uint64 iMaxOutputBytes
++	unsigned long long iMaxPatterns,
++	unsigned long long iMaxPatternBytes,
++	unsigned long long iMaxTotalPatternBytes,
++	unsigned long long iMaxNodes,
++	unsigned long long iMaxMatches,
++	unsigned long long iMaxInputBytes,
++	unsigned long long iMaxOutputBytes
+ )
+ {
+ 	xrtahooptions Options;
+@@ -133,7 +133,7 @@
+ 
+ 
+ /* 返回模式数量，超出 XLang int 范围时失败。 */
+-XAHO_EXPORT int64 xac_pattern_count(void* pHandle)
++XAHO_EXPORT long long xac_pattern_count(void* pHandle)
+ {
+ 	size_t iCount = xrtAhoPatternCount((const xrtaho*)pHandle);
+ 
+@@ -148,7 +148,7 @@
+ 
+ 
+ /* 返回指定模式的独立 Buffer。 */
+-XAHO_EXPORT void* xac_pattern(void* pHandle, int64 iIndex)
++XAHO_EXPORT void* xac_pattern(void* pHandle, long long iIndex)
+ {
+ 	xstrview Pattern;
+ 	xbytesview Data;
+@@ -260,7 +260,7 @@
+ 
+ 
+ /* 返回结果数量。 */
+-XAHO_EXPORT int64 xac_result_count(void* pHandle)
++XAHO_EXPORT long long xac_result_count(void* pHandle)
+ {
+ 	xaho_native_result* pResult = (xaho_native_result*)pHandle;
+ 	size_t iCount;
+@@ -310,7 +310,7 @@
+ 
+ 
+ /* 返回包含匹配模式的独立 Buffer。 */
+-XAHO_EXPORT void* xac_result_pattern(void* pHandle, int64 iIndex)
++XAHO_EXPORT void* xac_result_pattern(void* pHandle, long long iIndex)
+ {
+ 	xrtahomatch Match;
+ 	xbytesview Data;
+@@ -324,7 +324,7 @@
+ 
+ 
+ /* 返回匹配开始位置。 */
+-XAHO_EXPORT int64 xac_result_start(void* pHandle, int64 iIndex)
++XAHO_EXPORT long long xac_result_start(void* pHandle, long long iIndex)
+ {
+ 	xrtahomatch Match;
+ 
+@@ -335,7 +335,7 @@
+ 
+ 
+ /* 返回匹配结束位置。 */
+-XAHO_EXPORT int64 xac_result_end(void* pHandle, int64 iIndex)
++XAHO_EXPORT long long xac_result_end(void* pHandle, long long iIndex)
+ {
+ 	xrtahomatch Match;
+ 
+@@ -379,7 +379,7 @@
+ 
+ 
+ /* 返回匹配数量，负数表示失败。 */
+-XAHO_EXPORT int64 xac_count(
++XAHO_EXPORT long long xac_count(
+ 	void* pHandle,
+ 	const char* sText,
+ 	size_t iSize
+@@ -621,7 +621,7 @@
+ 
+ 
+ /* 返回当前扫描匹配开始位置。 */
+-XAHO_EXPORT int64 xac_scan_start(void* pHandle)
++XAHO_EXPORT long long xac_scan_start(void* pHandle)
+ {
+ 	xaho_native_scan* pScan = (xaho_native_scan*)pHandle;
+ 
+@@ -632,7 +632,7 @@
+ 
+ 
+ /* 返回当前扫描匹配结束位置。 */
+-XAHO_EXPORT int64 xac_scan_end_pos(void* pHandle)
++XAHO_EXPORT long long xac_scan_end_pos(void* pHandle)
+ {
+ 	xaho_native_scan* pScan = (xaho_native_scan*)pHandle;
+ 
+@@ -780,7 +780,7 @@
+ 
+ 
+ /* 返回增量流累计字节偏移。 */
+-XAHO_EXPORT int64 xac_stream_offset(void* pHandle)
++XAHO_EXPORT long long xac_stream_offset(void* pHandle)
+ {
+ 	xaho_native_stream* pStream = (xaho_native_stream*)pHandle;
+ 	uint64 iOffset = pStream != NULL ? xrtAhoStateOffset(pStream->State) : 0u;
+@@ -796,7 +796,7 @@
+ 
+ 
+ /* 返回增量流累计匹配数。 */
+-XAHO_EXPORT int64 xac_stream_matches(void* pHandle)
++XAHO_EXPORT long long xac_stream_matches(void* pHandle)
+ {
+ 	xaho_native_stream* pStream = (xaho_native_stream*)pHandle;
+ 	uint64 iMatches = pStream != NULL ? xrtAhoStateMatches(pStream->State) : 0u;
+@@ -812,7 +812,7 @@
+ 
+ 
+ /* 返回当前增量流匹配开始位置。 */
+-XAHO_EXPORT int64 xac_stream_start(void* pHandle)
++XAHO_EXPORT long long xac_stream_start(void* pHandle)
+ {
+ 	return xac_scan_start(pHandle);
+ }
+@@ -820,7 +820,7 @@
+ 
+ 
+ /* 返回当前增量流匹配结束位置。 */
+-XAHO_EXPORT int64 xac_stream_end_pos(void* pHandle)
++XAHO_EXPORT long long xac_stream_end_pos(void* pHandle)
+ {
+ 	return xac_scan_end_pos(pHandle);
+ }

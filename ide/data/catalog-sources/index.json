@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "4c180b82cc75b206ac7d74c5768ff0bf8a507ada51263ec4bfe2e732de4cbcae",
+  "catalogSha256": "049e6041d46ab5c22ef7d1ab6b793da616c81d401acf390c9dcf101c2be16e34",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -94,7 +94,7 @@
     },
     {
       "path": "release/win_x64/extlibs/aho_corasick/readme.md",
-      "sha256": "7d32c10c94d75cae2653678d66eebe36c873494cd6c5c6bf123d40f492d1d699",
+      "sha256": "e8f0dd3931608a23fb9db5926f8020116def5f403f04025df736351c9cf8599d",
       "state": "available"
     },
     {
@@ -104,7 +104,7 @@
     },
     {
       "path": "release/win_x64/extlibs/aho_corasick/xlang.package.json",
-      "sha256": "8822209e1d0deb8b359c4519669272b847387fd02a48e1f7cbca33514e600b52",
+      "sha256": "8b3dcb1bb4d50f68cf290d16b346f3d1370ad2ac0b03c8a2031f7671652b3582",
       "state": "available"
     },
     {
@@ -184,7 +184,7 @@
     },
     {
       "path": "release/win_x64/extlibs/bloom/README.md",
-      "sha256": "10d1e8125ec0eb25771fda579093b88444db2ce834993148d1072df240626ee2",
+      "sha256": "d9bcbc1d12bad99a2416fc18ac05c8752dc2afd7ecbf6881413654b59a53f142",
       "state": "available"
     },
     {
@@ -194,7 +194,7 @@
     },
     {
       "path": "release/win_x64/extlibs/bloom/xlang.package.json",
-      "sha256": "ba2edd2705ba70917399da781da33f55cfa6f266e147b90fca413bc255bb41d3",
+      "sha256": "ca598b41312e2c67aec3fd86d4aa2ef8a88e6b73de15d71412511a90c6b7f949",
       "state": "available"
     },
     {

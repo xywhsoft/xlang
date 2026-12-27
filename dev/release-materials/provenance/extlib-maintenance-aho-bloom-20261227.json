@@ -1,0 +1,412 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "aho_corasick": {
+      "regularCases": 17,
+      "learning": 14,
+      "inputOutputSet": "ef448fd7a32379988dba310d58ada490ae1bff2d3c5f60f0cf5c7181328efa05",
+      "tree": "49296b62861a2fca66ff1a88503938881359622bb4b2b971ef30e14b2f333a2d",
+      "beforeTree": "ec76b68284a57b07da9969288dd051e10fae115f2cee503bdbfb198b1287187e",
+      "topLevel": "dev/extlibs/qualification/aho-bloom/aho_top_level.xl",
+      "probeSha256": "68e3de86c33e98ed9940682ee3faf6493b91ee18e75856a7a25323b8ecd7d460",
+      "topLevelExit": {
+        "installedJit": 0,
+        "installedExe": 1,
+        "sourceJit": 0,
+        "sourceExe": 0
+      }
+    },
+    "argon2": {
+      "regularCases": 6,
+      "learning": 2,
+      "inputOutputSet": "aae733b492c83ccc7802122c127b05c02e8ff14067294f5928ec450f8670b95c",
+      "tree": "4acf43c612b8cf1bb02d6c2160decbdae570b43315b90d95faa71ffe078964bb"
+    },
+    "bloom": {
+      "regularCases": 16,
+      "learning": 12,
+      "inputOutputSet": "abc85d6a609dde67bfc6dab73aa957cac6a0f19b9e4f80b3e89343e90872d41a",
+      "tree": "19267e3a6d2e66a0b53f78d62f8a03b966784be16b1dd0445dd79824995f54d5",
+      "beforeTree": "827e8ad150060248495e356c89a7726f1a7dc5078e4df5d57af5a1f5dd79328a",
+      "topLevel": "dev/extlibs/qualification/aho-bloom/bloom_top_level.xl",
+      "probeSha256": "d1b39f9975d7856a6455a911c5b090cf74d4cb376f9c97400657ad4977f37f3c",
+      "topLevelExit": {
+        "installedJit": 0,
+        "installedExe": 1,
+        "sourceJit": 0,
+        "sourceExe": 0
+      }
+    }
+  },
+  "status": "Windows normal cases passed. Two additional top-level probes still fail on installed compiler. Linux Aho JIT and builds passed, remaining platform checks listed separately.",
+  "windows": {
+    "check_extlib_aho": {
+      "script": "tools/check_extlib_aho.ps1",
+      "sha256": "c532db2b9df8fe0810c00a5766794a9598d795e66b6ec267f75fd583cce03507",
+      "report": "5c0fcdaba51cf28a910648f4ad1742ed090cb3311e83ba0ee7cb5e0599c63b0f",
+      "log": "04c14e1784a0c0f6f9f69e5c167b7743fa6542b6c88f4a982c5a2d96f716922e",
+      "checks": 46,
+      "generated": 42,
+      "inputs": 35,
+      "expectedRejections": 5
+    },
+    "check_extlib_argon2_bloom": {
+      "script": "tools/check_extlib_argon2_bloom.ps1",
+      "sha256": "8e1b63aa0cec2dadf45fe388cd0c349ed3877a57b03c899b04fd1cb60221d5cd",
+      "report": "3a345601ef46afb3db95a0de6eb747903417c25c479210df6c3fa74c0bcbb036",
+      "log": "bf63e8f3ae06b619570011345bbd2e92909f00d3bd37d2703bc4434952b0acd0",
+      "checks": 64,
+      "generated": {
+        "argon2": 11,
+        "bloom": 33
+      },
+      "inputs": 58,
+      "expectedRejections": 0
+    }
+  },
+  "linux": {
+    "runtime": "Offline Debian x64, QEMU TCG, network disabled",
+    "compiler": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "cases": {
+      "linux": {
+        "manifest": "707699ea366254fcd85f0dd409b60e4d7082e8cabddfc805f5738adfc0edf99d",
+        "files": 732,
+        "log": "53ed806ed47e9d8b5cb0f5129c6f35bf1d8c8c029598d1a64b3eae768bcbe5f2",
+        "results": {
+          "aho-input-check": {
+            "exit": 37,
+            "report": "024caa5ed8406e48ee7ab296bb5213d4ac85d9a3f506a568bbac721ee1cc868c"
+          },
+          "argon2_bloom-input-check": {
+            "exit": 37,
+            "report": "8d874f536e78f10d07ae7addb822c957553db05a32c47f1e6a034c31421ce076"
+          },
+          "strict-C": [
+            "test/cases/extlib_argon2_bloom_alloc.c",
+            "release/linux_x64/examples/extlibs/algo/aho_corasick_c.c",
+            "release/linux_x64/examples/extlibs/algo/bloom_c.c",
+            "release/linux_x64/examples/extlibs/crypto/argon2_c.c"
+          ],
+          "crypto/argon2_basic.xl": "check",
+          "algo/bloom_basic.xl": {
+            "stdout": "9c4f0455ce12f1d99de2906a3e6b7d5ebce2b73b10532c112f8a3617f7c1319e"
+          },
+          "private_add_pattern_native": 1,
+          "private_feed_native": 1
+        },
+        "exit": 1,
+        "failure": "aho_corasick/include/aho_corasick_native.h:23 incompatible types for xac_create in the Linux TCC JIT."
+      },
+      "linux2": {
+        "manifest": "85fefbc205da4d8e74a8d1d86598927775a0720bf1c76ab3eaa08dd605ec1569",
+        "files": 733,
+        "log": "cdc496c1b7a66cc9b8d3cdce498082e9dee5e599a05ee327fc78b2bc8d8ee342",
+        "results": {
+          "aho-input-check": {
+            "exit": 37,
+            "report": "23dd81df7f1617b9e0c3c1ced2e689548525e4f65a8297db590cac6ce24a7053"
+          },
+          "argon2_bloom-input-check": {
+            "exit": 37,
+            "report": "ddcb0b9d2ecf607f62976b8298faf45c36cd70fd4b6aededa90aab0fd1d79733"
+          },
+          "strict-C": [
+            "abi.c",
+            "release/linux_x64/extlibs/aho_corasick/aho_corasick_native.c",
+            "test/cases/extlib_argon2_bloom_alloc.c",
+            "release/linux_x64/examples/extlibs/algo/aho_corasick_c.c",
+            "release/linux_x64/examples/extlibs/algo/bloom_c.c",
+            "release/linux_x64/examples/extlibs/crypto/argon2_c.c"
+          ],
+          "algo/aho_corasick_basic.xl": {
+            "stdout": "14fb2322632bdde83c9c60bce4f79ecf7b8fa43737ec2d7780a2a2473df6edd3"
+          },
+          "crypto/argon2_basic.xl": "check",
+          "algo/bloom_basic.xl": {
+            "stdout": "9c4f0455ce12f1d99de2906a3e6b7d5ebce2b73b10532c112f8a3617f7c1319e"
+          },
+          "private_add_pattern_native": 1,
+          "private_feed_native": 1,
+          "aho-basic": {
+            "files": 125,
+            "report": "f281f74b895e525909caf1b2cb411502880cec300eb3b774f16d1e666c34998c",
+            "sha256": "4da41be30ff7251a5e15a9ff4e6face38e5aa1e991eaa6949872cb618c6be5ea",
+            "stdout": "14fb2322632bdde83c9c60bce4f79ecf7b8fa43737ec2d7780a2a2473df6edd3"
+          },
+          "aho-boundaries": {
+            "files": 131,
+            "report": "11b75556520ee0cfb8bb3b72bed9dc6d420d6cb868472c12567fb35de48874ce",
+            "sha256": "095514b0bfdacaba38c6993c03c0e58ad249270bf37b16d4340ba1d880ff3125",
+            "stdout": "ecc8f0196639b25d78873f801db6716c93aa0d92effaf8931c1b8f5245388526"
+          }
+        },
+        "exit": 0,
+        "generatedPrototypeCheck": "f68332b1efe63fc5e24abc6a835be8c6a721229a9fd8352ad2aed7da45fa75f1"
+      }
+    },
+    "scope": "Both Bash entry points must hash their Linux package and example inputs. A temporary compiler wrapper forwards --version and deliberately exits 37 at the first runtime compilation. Full sanitizer gates not run. Real GCC strict C syntax checked separately. Actual Linux xl check for three basic XL examples, JIT for Aho and Bloom. Aho positive basic and boundary JIT and local build with input reports, plus two private access rejections."
+  },
+  "trace": {
+    "script": "dev/extlibs/qualification/aho-bloom/check_lifetime.py",
+    "sha256": "d42cd09b178cd8d337f388534c6c85769501d6a9499204e97fc1d7b7937a6691",
+    "counts": {
+      "aho_corasick jit": {
+        "xac_destroy": 3,
+        "xac_stream_destroy": 1
+      },
+      "aho_corasick standalone": {
+        "xac_destroy": 3,
+        "xac_stream_destroy": 1
+      },
+      "bloom jit": {
+        "xbloom_destroy": 3,
+        "xcounting_bloom_destroy": 3
+      },
+      "bloom standalone": {
+        "xbloom_destroy": 3,
+        "xcounting_bloom_destroy": 3
+      }
+    },
+    "generated": {
+      "aho_corasick": {
+        "generatedModule": "444c9a5039e6054898adb341bab540186317a95c4f3b864ac3130e8e90faeaaf",
+        "policyCount": 2,
+        "bindings": [
+          "Automaton.xac_destroy",
+          "Scanner.xac_stream_destroy"
+        ]
+      },
+      "bloom": {
+        "generatedModule": "4634a411c20fc0ea883546f7178f1ab43bf461a1001690a9e76110865ac67d51",
+        "policyCount": 2,
+        "bindings": [
+          "BloomFilter.xbloom_destroy",
+          "CountingBloomFilter.xcounting_bloom_destroy"
+        ]
+      }
+    },
+    "log": "89c550f29d8b3292a6b8c5be33b378c64dc7d0879ac6dbbfb614cd186161e2d3"
+  },
+  "catalog": {
+    "commands": "049e6041d46ab5c22ef7d1ab6b793da616c81d401acf390c9dcf101c2be16e34",
+    "sourceIndex": "1a92dd37a28a9951b7801a24061e87545bcc0d9a69383334c3cf025749cd40cb",
+    "exporter": "3c02e4a20c8ff4c112ae61e21accf51f7f72f6448a8d8406dccf76a12a0d117e",
+    "checkedPackageSources": [
+      "README.md",
+      "xlang.package.json",
+      "src/<name>.xl"
+    ],
+    "publicEntries": {
+      "aho_corasick": [
+        "aho_corasick",
+        "aho_corasick.Match",
+        "aho_corasick.Match.pattern",
+        "aho_corasick.Match.start",
+        "aho_corasick.Match.endPos",
+        "aho_corasick.Match.create",
+        "aho_corasick.Match.length",
+        "aho_corasick.Scanner",
+        "aho_corasick.Scanner.create",
+        "aho_corasick.Scanner.valid",
+        "aho_corasick.Scanner.pending",
+        "aho_corasick.Scanner.offset",
+        "aho_corasick.Scanner.matchCount",
+        "aho_corasick.Scanner.reset",
+        "aho_corasick.Scanner.resume",
+        "aho_corasick.Scanner.feed",
+        "aho_corasick.Automaton",
+        "aho_corasick.Automaton.create",
+        "aho_corasick.Automaton.valid",
+        "aho_corasick.Automaton.patternCount",
+        "aho_corasick.Automaton.built",
+        "aho_corasick.Automaton.pattern",
+        "aho_corasick.Automaton.addPattern",
+        "aho_corasick.Automaton.addPatterns",
+        "aho_corasick.Automaton.build",
+        "aho_corasick.Automaton.search",
+        "aho_corasick.Automaton.searchFirst",
+        "aho_corasick.Automaton.contains",
+        "aho_corasick.Automaton.count",
+        "aho_corasick.Automaton.replace",
+        "aho_corasick.Automaton.replaceWith",
+        "aho_corasick.Automaton.mask",
+        "aho_corasick.Automaton.highlight",
+        "aho_corasick.Automaton.scanner",
+        "aho_corasick.Automaton.scan",
+        "aho_corasick.create"
+      ],
+      "argon2": [
+        "argon2",
+        "argon2.ARGON2D",
+        "argon2.ARGON2I",
+        "argon2.ARGON2ID",
+        "argon2.PROFILE_LOW_MEMORY_TIME",
+        "argon2.PROFILE_LOW_MEMORY_MEMORY",
+        "argon2.PROFILE_LOW_MEMORY_PARALLELISM",
+        "argon2.PROFILE_HIGH_MEMORY_TIME",
+        "argon2.PROFILE_HIGH_MEMORY_MEMORY",
+        "argon2.PROFILE_HIGH_MEMORY_PARALLELISM",
+        "argon2.hash",
+        "argon2.hashRaw",
+        "argon2.verify",
+        "argon2.checkNeedsRehash",
+        "argon2.extractType",
+        "argon2.extractTimeCost",
+        "argon2.extractMemoryCost",
+        "argon2.extractParallelism",
+        "argon2.generateSalt",
+        "argon2.recommendedTime",
+        "argon2.recommendedMemory",
+        "argon2.recommendedParallelism",
+        "argon2.recommendedHashLen",
+        "argon2.recommendedSaltLen"
+      ],
+      "bloom": [
+        "bloom",
+        "bloom.BloomFilter",
+        "bloom.BloomFilter.create",
+        "bloom.BloomFilter.create",
+        "bloom.BloomFilter.create",
+        "bloom.BloomFilter.addNative",
+        "bloom.BloomFilter.containsNative",
+        "bloom.BloomFilter.clearNative",
+        "bloom.BloomFilter.countNative",
+        "bloom.BloomFilter.bitsNative",
+        "bloom.BloomFilter.hashesNative",
+        "bloom.BloomFilter.capacityNative",
+        "bloom.BloomFilter.estimatedFppNative",
+        "bloom.BloomFilter.estimatedCountNative",
+        "bloom.BloomFilter.unionNative",
+        "bloom.BloomFilter.serializeNative",
+        "bloom.BloomFilter.cloneNative",
+        "bloom.BloomFilter.valid",
+        "bloom.BloomFilter.count",
+        "bloom.BloomFilter.bits",
+        "bloom.BloomFilter.hashes",
+        "bloom.BloomFilter.capacity",
+        "bloom.BloomFilter.add",
+        "bloom.BloomFilter.contains",
+        "bloom.BloomFilter.clear",
+        "bloom.BloomFilter.estimatedFpp",
+        "bloom.BloomFilter.estimatedCount",
+        "bloom.BloomFilter.serialize",
+        "bloom.BloomFilter.merge",
+        "bloom.BloomFilter.clone",
+        "bloom.BloomFilter.addAll",
+        "bloom.BloomFilter.containsAll",
+        "bloom.BloomFilter.containsAny",
+        "bloom.CountingBloomFilter",
+        "bloom.CountingBloomFilter.create",
+        "bloom.CountingBloomFilter.create",
+        "bloom.CountingBloomFilter.create",
+        "bloom.CountingBloomFilter.addNative",
+        "bloom.CountingBloomFilter.containsNative",
+        "bloom.CountingBloomFilter.removeNative",
+        "bloom.CountingBloomFilter.clearNative",
+        "bloom.CountingBloomFilter.countNative",
+        "bloom.CountingBloomFilter.slotsNative",
+        "bloom.CountingBloomFilter.hashesNative",
+        "bloom.CountingBloomFilter.capacityNative",
+        "bloom.CountingBloomFilter.estimatedFppNative",
+        "bloom.CountingBloomFilter.estimatedCountNative",
+        "bloom.CountingBloomFilter.unionNative",
+        "bloom.CountingBloomFilter.serializeNative",
+        "bloom.CountingBloomFilter.cloneNative",
+        "bloom.CountingBloomFilter.valid",
+        "bloom.CountingBloomFilter.count",
+        "bloom.CountingBloomFilter.slots",
+        "bloom.CountingBloomFilter.hashes",
+        "bloom.CountingBloomFilter.capacity",
+        "bloom.CountingBloomFilter.add",
+        "bloom.CountingBloomFilter.contains",
+        "bloom.CountingBloomFilter.remove",
+        "bloom.CountingBloomFilter.clear",
+        "bloom.CountingBloomFilter.estimatedFpp",
+        "bloom.CountingBloomFilter.estimatedCount",
+        "bloom.CountingBloomFilter.serialize",
+        "bloom.CountingBloomFilter.merge",
+        "bloom.CountingBloomFilter.clone",
+        "bloom.CountingBloomFilter.addAll",
+        "bloom.CountingBloomFilter.containsAll",
+        "bloom.CountingBloomFilter.containsAny",
+        "bloom.create",
+        "bloom.createCounting",
+        "bloom.deserialize",
+        "bloom.deserializeCounting"
+      ]
+    },
+    "checks": 14
+  },
+  "rebuild": {
+    "path": "build/extlib-maintenance/bson-save/cli/xl.exe",
+    "files": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    },
+    "build": "Local test CLI linked with xrt_single_header_impl and the pinned core. Rebuilt the XRT objects, runtime and compiler resources and the TCC provider using the existing maintenance driver cohort. No product executable or SDK replaced.",
+    "bootstrap": "badfab83b4fea8b1b3d45ddaaeefef025b91165710dcfd3626a092ba5d64ecbd",
+    "providerSource": "c0ff24df275a465b0de888d1d54846d58a25cdcab383ccef9bf27c859378ddc7",
+    "precompiledManifest": "59c234706ad009cd6da5fc3e6d225c808b9aa55441518df2faef490ec422d522",
+    "precompiledObjects": 1664,
+    "staticNative": "9078c7a62119906e20616b96f011a48245941497237a883a7210f00dfcafb7f3",
+    "sharedNative": "6842b9d3b28e25de153e2f990925d2c7fbb32c63caa1ce2478c30d8f39ee5465"
+  },
+  "xrt": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+  "validation": "Both compiler builds ran check, JIT, build and standalone. Aggregate SHA-256 per package over sorted paths with source and stdout hashes, UTF-8 json.dumps(sort_keys=True). Only the random auto-salt line of the central Argon2 test is shape-checked before comparing its final pass line. Regular tests exclude the extra two top-level probes.",
+  "initialFailures": [
+    "Old Windows gate tried uncategorized Aho and Argon2 example paths. Old relative C includes failed under strict GCC for Aho and Bloom. Old Linux scripts mixed platform paths.",
+    "After resolving paths the top-level Aho example printed correct results then exited 1. Same failure in Bloom top-level test. Original manifests failed with both CLIs.",
+    "Parallel interim Windows attempt timed out in Aho threads and Argon2 tutorial. Serial retries with unchanged limits passed."
+  ],
+  "testLayoutSource": {
+    "fixture": "dev/extlibs/qualification/argon2-plist-layout-20261205/joint-test-fixture.patch",
+    "sha256": "232dcafb2869496a34ef5d7065218756ba33f225d7aefdbd4230ef46d81f837c",
+    "application": "Replayed joint fixture against isolated input, preserved line endings. Windows and Linux use the corresponding runtime and include paths. Linux staged checks bind XLANG_PACKAGE_PATH to the stage."
+  },
+  "changedScripts": {
+    "tools/check_extlib_aho.ps1": "c532db2b9df8fe0810c00a5766794a9598d795e66b6ec267f75fd583cce03507",
+    "tools/check_extlib_aho.sh": "ffe25a8a9794720d12351e612ab7c5aa4dcbad8af1293f4e4d00b668b7ca1b0e",
+    "tools/check_extlib_argon2_bloom.ps1": "8e1b63aa0cec2dadf45fe388cd0c349ed3877a57b03c899b04fd1cb60221d5cd",
+    "tools/check_extlib_argon2_bloom.sh": "cb9215e667bac38d0b3bac405325610cdceb7d6246f9f1c4064edbcdf3d8e0a5",
+    "test/cases/extlib_argon2_bloom_alloc.c": "40f5b6271fb6398c70170f9bbbc0bfda589b343fe5fb421017617e7607e49e90"
+  },
+  "terminalCases": {
+    "aho_corasick": {
+      "sha256": "68e3de86c33e98ed9940682ee3faf6493b91ee18e75856a7a25323b8ecd7d460",
+      "before": {
+        "stock": 1,
+        "source": 1
+      }
+    },
+    "bloom": {
+      "sha256": "d1b39f9975d7856a6455a911c5b090cf74d4cb376f9c97400657ad4977f37f3c",
+      "before": {
+        "stock": 1,
+        "source": 1
+      }
+    }
+  },
+  "restore": "Apply package.patch in the platform runtime root. Retain the test and tool files from the matching repository revision. No change to the installed compiler or Argon2 implementation.",
+  "remaining": [
+    "Installed CLI: top-level native destruction in Aho and Bloom fails at standalone exit. Local main examples work.",
+    "Linux default sanitizer runs not completed. Linux Argon2 XL was checked only, Bloom basic ran JIT only.",
+    "No publish or rollout. Global delivery gate tracked separately."
+  ],
+  "patches": {
+    "dev/extlibs/aho-bloom-lifetime/package.patch": "b2cb5b3f6ed982979da0fc234845319174f5449ca2fde522e09caef4a488faff"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

@@ -290,6 +290,24 @@ Windows 完整门禁通过。HCL 包含 77 个表达式用例、213 项标量检
 
 本次未定位更早的 HCL 静默退出，也未重现[历史 Windows GCC 故障和 WSL 中断](../../dev/extlib_blockers/ini_gcc_ice_20261028.md)。Linux 完整检测及 INI 的 Android 实机运行仍待验证。详见[三次客户机记录](../../dev/release-materials/provenance/extlib-maintenance-config-linux-20261227.json)。
 
+### Aho-Corasick、Bloom 和 Argon2 的示例与平台验证
+
+[运行包补丁](../../dev/extlibs/aho-bloom-lifetime/package.patch)修正分类目录下的 C 引用、Aho 的原生类型和两个包的退出清理声明。联合测试按各平台查找头文件及 `algo`、`crypto` 示例目录，沿用[已有联合夹具](../../dev/extlibs/qualification/argon2-plist-layout-20261205/README.md)的目录布局。Argon2 的实现未改。
+
+Windows 下 Aho 的 46 项检查通过，其中 5 项按要求拒绝非法调用。Argon2 与 Bloom 联合检查 64 项通过。初次并发测试中线程用例和教程超时，保持原限时串行复验通过。两套编译器对 Aho 的 17 个、Bloom 的 16 个和 Argon2 的 6 个常规输入分别运行检查、JIT、构建和独立程序。Argon2 中央用例随机生成盐，按格式和内部断言验证。IDE 两份命令目录已同步，14 项目录测试通过。
+
+Aho 的自动机复制模式，扫描器持有独立分块和自动机的原生引用，回调不存入句柄。Bloom 的普通和计数实例分别管理原生位表、计数表。声明仅限以上四个公开使用的句柄类型。保留[原始 Aho 顶层示例](../../dev/extlibs/qualification/aho-bloom/aho_top_level.xl)和[Bloom 顶层对照](../../dev/extlibs/qualification/aho-bloom/bloom_top_level.xl)。两例在安装版可即时运行，但独立程序打印完整输出后仍以 1 退出。发行示例在 main 内管理对象。支持析构声明的源码重建版为每包生成两项注册，两个用例在 JIT 和独立程序中各释放 3 个自动机、1 个扫描器、3 个普通筛选器和 3 个计数筛选器，各原生地址只释放一次。
+
+在仓库根目录用 PowerShell 7 依次运行以下检查。最后一项的 `$sourceCli` 指向支持原生析构声明的源码版 xl.exe，使用其配套的运行库与编译环境。
+
+```powershell
+pwsh -NoProfile -File tools/check_extlib_aho.ps1
+pwsh -NoProfile -File tools/check_extlib_argon2_bloom.ps1
+python -B -X utf8 dev/extlibs/qualification/aho-bloom/check_lifetime.py --cli $sourceCli
+```
+
+离线 Linux x64 上，原 Aho 绑定在 `xac_create` 处出现声明冲突。将导出层的有符号和无符号参数、返回值对齐到绑定生成的 `long long` 与 `unsigned long long`，核心实现继续使用 XRT 类型。复验覆盖 42 项原型、两个访问权限负例、基础示例与边界用例的 JIT 和本机独立程序。Bloom 基础示例通过 JIT，Argon2 基础示例仅完成语言检查。两份 Linux 脚本均验证了输入收集与构建入口，完整检测仍待运行。详见[逐包证据](../../dev/release-materials/provenance/extlib-maintenance-aho-bloom-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -366,8 +384,8 @@ Windows 完整门禁通过。HCL 包含 77 个表达式用例、213 项标量检
 
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
-| `aho_corasick` | 多模式字符串匹配 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
-| `bloom` | 布隆过滤器 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | 待复验 |
+| `aho_corasick` | 多模式字符串匹配 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 46 项及 Linux 基础和边界通过，安装版顶层对象退出与 Linux 完整检测待验 |
+| `bloom` | 布隆过滤器 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 联合 64 项和 Linux 基础 JIT 通过，安装版顶层对象退出与 Linux 完整检测待验 |
 | `chardet` | 字符编码探测 | 限已支持的 Unicode 编码等范围。 | Windows 34 项通过，含借用字符串与 DLL 复用，Linux 待验 |
 | `crc32` | CRC32 校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 原生与中央用例通过，公开示例源码通过，安装版退出仍异常 |
 | `dns` | 系统地址解析、DNS 名称编码 | 本机解析与名称工具可用，完整 DNS 报文客户端、缓存和 IDNA 不在范围内。 | 待复验 |
@@ -382,7 +400,7 @@ Windows 完整门禁通过。HCL 包含 77 个表达式用例、213 项标量检
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
 | `ansi` | 终端 ANSI 转义序列 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
-| `argon2` | 口令派生与 PHC 字符串 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `argon2` | 口令派生与 PHC 字符串 | 按公开范围有包级通过记录，升级后需复验。 | Windows 联合 64 项与 6 个常规输入通过，Linux 基础示例已检查，完整运行待验 |
 | `barcode` | 条形码生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 待复验 |

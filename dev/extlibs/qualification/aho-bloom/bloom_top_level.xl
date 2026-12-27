@@ -1,0 +1,16 @@
+import bloom
+
+// 顶层实例同时覆盖创建、接管克隆及反序列化，验证退出时清理两类原生句柄。
+auto original = bloom.create(100)
+original.add("alpha")
+auto copy = original.clone()
+auto restored = bloom.deserialize(original.serialize())
+assert copy.contains("alpha") and restored.contains("alpha")
+auto counted = bloom.createCounting(100)
+counted.add("beta")
+counted.add("beta")
+auto countedCopy = counted.clone()
+auto revived = bloom.deserializeCounting(counted.serialize())
+countedCopy.remove("beta")
+assert countedCopy.contains("beta") and revived.contains("beta")
+println("Bloom top-level ownership: PASS")

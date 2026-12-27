@@ -73,25 +73,29 @@ C ASan/UBSan、中央和范例 JIT/AOT 及 NUL 键 JIT/AOT 均通过。
 独立性能基准 `test/bench_bloom.c` 在固定 10 万个短键上各重复 100 轮；
 插入轮次之间清空筛选器，清空与键生成不计入耗时，命中和未命中查询
 对填充后的筛选器重复采样。它只输出本机吞吐率和误判数，不设机器相关
-的通过阈值，也不进入日常回归门禁。可在 `demo6` 目录运行：
+的通过阈值，也不进入日常回归门禁。可在 Linux 的仓库根目录运行以下命令。
 
 ```sh
 mkdir -p build/test
-gcc -std=c11 -O2 -Ilib/xrt -Irelease/include \
-  release/extlibs/bloom/test/bench_bloom.c \
-  release/extlibs/bloom/bloom_native.c \
+gcc -std=c11 -O2 -Ilib/xrt -Irelease/linux_x64/include \
+  release/linux_x64/extlibs/bloom/test/bench_bloom.c \
+  release/linux_x64/extlibs/bloom/bloom_native.c \
   test/support/extlib_scalar_runtime.c -lm -o build/test/bloom_bench
 build/test/bloom_bench
 ```
 
-Windows GCC 链接时另加 `-lWs2_32 -lAdvapi32 -lIphlpapi`，输出可改为
+Windows 将上述路径中的 linux_x64 改成 win_x64，GCC 链接时另加 `-lWs2_32 -lAdvapi32 -lIphlpapi`，输出可改为
 `build/test/bloom_bench.exe`。该基准不测并发共享、磁盘序列化或跨机器
 性能，亦不能替代完整 AOT 验收。
 
-当前包清单仅声明直接使用的 `XRT_MODULE_HASH64`；同一份
+普通和计数筛选器各自拥有原生存储。克隆复制数据，反序列化新建存储。
+支持原生析构声明的独立编译器可清理顶层实例。为兼容旧版编译器，
+请在 main 内创建和使用筛选器。
+
+当前包清单声明 `XRT_MODULE_HASH64` 和 `XRT_MODULE_TEMP_MEMORY`。同一份
 `test/aot_core.xl` 在 Windows 下由 3,635,200 缩至 660,992 字节，
-构建和运行通过。可从 `demo6` 运行
-`xl build release/extlibs/bloom/test/aot_core.xl -o build/test/bloom_aot_core.exe`
+构建和运行通过。可从仓库根目录运行
+`release/win_x64/xl.exe build release/win_x64/extlibs/bloom/test/aot_core.xl -o build/test/bloom_aot_core.exe`
 再执行产物。当前完整 `test/cases/extlib_bloom.xl` 的 AOT 已进入
 双平台联合门禁，不再以这个最小核心用例代替完整验收。
 
