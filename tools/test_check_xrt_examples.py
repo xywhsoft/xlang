@@ -100,7 +100,13 @@ class ToolchainStagingTests(unittest.TestCase):
         self.assertRaisesRegex(ValueError, "differs", copy_kit, kit, target, inputs, header)
         self.assertFalse(target.exists())
         archive.write_bytes(b"static")
-        self.assertEqual(copy_kit(kit, target, inputs, header), data)
+        # Even matching provider and SDK hashes cannot qualify XWORK without its five peers.
+        with self.assertRaises(FileNotFoundError):
+            copy_kit(kit, target, inputs, header)
+        self.assertFalse(target.exists())
+        with patch("check_xwork.check_work_contract") as verify_work:
+            self.assertEqual(copy_kit(kit, target, inputs, header), data)
+            verify_work.assert_called_once_with(src / "extlibs")
         self.assertEqual(tree_hash(target), tree_hash(src))
 
     def test_lessons_match_both_mqtt_directories_and_tls_fixture(self):

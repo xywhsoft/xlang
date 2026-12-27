@@ -2614,6 +2614,36 @@ def language_mapping(table, source):
     return mapping, constants, fields
 
 
+def dependency_headers(name, modules, file_hash):
+    paths = [f"vendor/{name}.h", "include/xlang_" + name.replace("-", "_") + ".h"]
+    if name == "xllm":
+        paths.append("include/xllm_time.h")
+    inputs = dict(modules=modules, files={p: file_hash(p) for p in paths})
+    if name == "xhttp":
+        inputs["hostHeader"] = "xhttp_native_host.h"
+    return inputs
+
+
+def verify_work_contract(modules, file_hash, header):
+    """A self-consistent kit can still mix XWORK with newer inline dependency code."""
+    from stage_xrt_native import header_contract_sha256
+
+    inputs = {name: dependency_headers(name, modules[name], lambda key: file_hash(name + "/" + key))
+              for name in DEPENDENCIES}
+    expected = header_contract_sha256(file_hash("xwork/vendor/xwork.h"), inputs)
+    defines = [line for line in header.splitlines()
+               if re.match(r"^\s*#\s*define\s+XL6_XWORK_SHA256\b", line)]
+    if defines != [f'#define XL6_XWORK_SHA256 "{expected}"']:
+        raise ValueError("xwork: stale dependency header contract, rebuild the XWORK provider")
+
+
+def check_work_contract(packages):
+    modules = {name: json.loads((packages / name / "xlang.package.json").read_bytes())["artifact"]["xrtModules"]
+               for name in DEPENDENCIES}
+    header = (packages / "xwork/include/xwork_host_sha.h").read_text(encoding="utf8")
+    verify_work_contract(modules, lambda key: sha256(packages / key), header)
+
+
 def audit(xrt, sdk, out):
     lock = json.loads(BASELINE.read_bytes())
     check_object(xrt, lock["revision"], sdk, out / "objects")
@@ -2645,14 +2675,10 @@ def audit(xrt, sdk, out):
                 raise ValueError("unexpected xwork package identity or dependencies")
             break
         deps.append(dict(name=name, version=data["version"], abiVersion=data["abiVersion"]))
-        paths = [header, "include/xlang_" + name.replace("-", "_") + ".h"]
-        if name == "xllm":
-            paths.append("include/xllm_time.h")
-            if sha256(pkg / paths[-1]) != proof["inputs"]["extlibs/xllm/src/internal/xllm_time.h"]:
-                raise ValueError("stale xllm deadline helpers")
-        headers[name] = dict(modules=data["artifact"]["xrtModules"], files={p: sha256(pkg / p) for p in paths})
-        if name == "xhttp":
-            headers[name]["hostHeader"] = "xhttp_native_host.h"
+        headers[name] = dependency_headers(name, data["artifact"]["xrtModules"], lambda key: sha256(pkg / key))
+        if (name == "xllm" and headers[name]["files"]["include/xllm_time.h"]
+                != proof["inputs"]["extlibs/xllm/src/internal/xllm_time.h"]):
+            raise ValueError("stale xllm deadline helpers")
     feature = oracle / "extlibs/xwork/include/xwork/features.h"
     modules = re.findall(r"^#define (XRT_MODULE_\w+)", feature.read_text(encoding="utf8"), re.M)
     if modules != data["artifact"]["xrtModules"]:
@@ -2692,6 +2718,7 @@ def audit(xrt, sdk, out):
 
 
 def check_installed(root):
+    check_work_contract(root)
     for name in PEERS:
         pkg, original = root / name, BINDINGS / name
         artifacts(pkg)

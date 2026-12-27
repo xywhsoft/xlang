@@ -61,6 +61,9 @@ def copy_kit(kit, runtime, inputs, header):
     if packages.get("xllm-session", {}).get("native"):
         from check_xllm_host import check_session_contract
         check_session_contract(source / "extlibs")
+    if packages.get("xwork", {}).get("native"):
+        from check_xwork import check_work_contract
+        check_work_contract(source / "extlibs")
     shutil.copytree(source, runtime)
     if tree_hash(runtime) != data["runtimeSha256"]:
         raise ValueError("kit changed during staging")

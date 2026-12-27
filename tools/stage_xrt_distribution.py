@@ -190,6 +190,9 @@ def assemble(xrt, out, legacy=None, *, mqtt_sdk=None, native_sdk=None, static_cl
         if products.get("xllm-session", {}).get("native"):
             from check_xllm_host import check_session_contract
             check_session_contract(packages)
+        if products.get("xwork", {}).get("native"):
+            from check_xwork import check_work_contract
+            check_work_contract(packages)
         install_readmes(runtime, products)
         report = dict(revision=inputs["revision"], packages=products, lessons=count, exampleCounts=counts,
                       apps=sorted(APPS), httpC=sorted(HTTP_C), migrated=converted,

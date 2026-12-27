@@ -166,6 +166,9 @@ def upgrade(legacy, kit, out):
     if report["packages"].get("xllm-session", {}).get("native"):
         from check_xllm_host import check_session_contract
         check_session_contract(source / "extlibs")
+    if report["packages"].get("xwork", {}).get("native"):
+        from check_xwork import check_work_contract
+        check_work_contract(source / "extlibs")
     old_root = legacy / "extlibs"
     previous = index(old_root)
     source_hashes = {name: digest(legacy / name) for name in ("examples", "extlibs")}

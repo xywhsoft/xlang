@@ -7,6 +7,44 @@ from check_xwork import PACKAGE, RECORDS, SIGNATURES, language_mapping, provider
 from inventory_xrt_extlibs import inventory
 
 
+class WorkContract(unittest.TestCase):
+    def setUp(self):
+        from stage_xrt_native import header_contract_sha256
+
+        self.modules = {n: [n.upper()] for n in ("xhttp", "xhttp-policy", "xhttp-client", "xllm", "xllm-session")}
+        self.files = {"xwork/vendor/xwork.h": "work"}
+        peers = {}
+        for name, modules in self.modules.items():
+            paths = [f"vendor/{name}.h", f"include/xlang_{name.replace('-', '_')}.h"]
+            if name == "xllm":
+                paths.append("include/xllm_time.h")
+            files = {path: f"{name}/{path}" for path in paths}
+            self.files.update({key: key for key in files.values()})
+            peers[name] = dict(modules=modules, files=files)
+        peers["xhttp"]["hostHeader"] = "xhttp_native_host.h"
+        self.header = '#define XL6_XWORK_SHA256 "' + header_contract_sha256("work", peers) + '"'
+
+    def test_dependencies(self):
+        from check_xwork import verify_work_contract
+
+        verify_work_contract(self.modules, self.files.__getitem__, self.header)
+        for path in self.files:
+            changed = {**self.files, path: "other"}
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "xwork"):
+                verify_work_contract(self.modules, changed.__getitem__, self.header)
+        for name in self.modules:
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "xwork"):
+                verify_work_contract({**self.modules, name: []}, self.files.__getitem__, self.header)
+
+    def test_requires_one_canonical_digest(self):
+        from check_xwork import verify_work_contract
+
+        for bad in ("", self.header[:-2], self.header + "\n" + self.header,
+                    self.header + '\n # define XL6_XWORK_SHA256 "other"'):
+            with self.subTest(header=bad), self.assertRaisesRegex(ValueError, "xwork"):
+                verify_work_contract(self.modules, self.files.__getitem__, bad)
+
+
 class CatalogAllocations(unittest.TestCase):
     def test_split_fixed_cost_and_edits(self):
         from check_xwork_allocations import repeated_catalog_counts

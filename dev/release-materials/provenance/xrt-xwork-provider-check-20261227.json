@@ -1,0 +1,75 @@
+{
+  "scope": "Recompute XWORK native header inputs before staging, upgrading or accepting a portable kit. Windows 884 and original 885 trials are superseded. No installed SDK changed.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "sourceSha256": {
+    "tools/check_xwork.py": "39daf2e7b6772195d74a6cabba9d17a81b3c70809429ab477c8adc4418ec2301",
+    "tools/test_check_xwork.py": "ecc5e9aebd14b50a7c3a993d853229ef6cb3fd1e80f4b0b983aa16f8e3fd3117",
+    "tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d",
+    "tools/check_xrt_examples.py": "79560097aa749419e28de31124b3d27af7f3e1a601dbb3a90d56c0ee4534aff8",
+    "tools/stage_xrt_upgrade.py": "4d6c2a0599eccc6e70221e1e823a33557462dcb8cb0ef2680ae78a78e514fe24",
+    "tools/stage_xrt_distribution.py": "cef725756e3ca15db93c2af23042e17ca5bb9d33cedb77d53a6c8d5b5cdd30db",
+    "tools/test_check_xrt_examples.py": "5745283e470de7b998b31158adf5981028e2a93bbe420d26508be54c56c3ec01"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "closure574/validated.json": "72e7099e1f97dc68f4eea043b39b9a16ed4d6d289034ef33ba819b4bbcffb807",
+    "closure574/unit2.log": "048c5608861a1ec84cb321e6a22da7a417011d311af55f54614d89608603125a",
+    "closure574/native/build.json": "efbc98f3aa8320c5d4fd04f5cb82f96d62b8543b4479c97c92fd28c30042ac58",
+    "closure574/native/audit/report.json": "05a1459ce2ce525a015df69c2a202c0a15521b3ba4676aec26e499b94e85e0a8",
+    "closure574/kit/report.json": "99ba9f02c22b09d3770c0ac1072d13e025934e499513165665a7636b436226e4",
+    "closure574/assemble.py": "973bf3113ce373f67f1c989e3954640cf9800eff34efb6dac69f3920a2dcbb20",
+    "refresh564/preflight1.txt": "865085e5569a73bb363fd257c335cdbd7c6906267fa74a6ccb2ee67c3746f8ad",
+    "value553/ntrial1/trial.json": "af2fe07552db22ede33793677e50407e54f7a61454aa10bb3d8bc6efe00a4441",
+    "state558/ntrial1/trial.json": "dc37b90f8cc9323d460bf69b0c4a3125cd76a7636344e1258b80e39790a840db",
+    "copy562/ntrial1/trial.json": "60e35bb7f49fbdecac01698ea16b9d5f4de9cb3dd7825450cfb1d1da1e68f383"
+  },
+  "unitTests": 84,
+  "changed": [
+    "xllm-session/include/xlang_xllm_session.h"
+  ],
+  "workVendor": "24f268ff0dac061592213686377de0f09dda6d3be0b4d80cd96eb8cd6db36d4d",
+  "previous": "fc0d54bf0920c945cb93b11236267c573eb3b4b8807c8c9a00455554395773b0",
+  "current": "4246bee0d155067d29b2e08cf1730b1bc17c94ca9704e656504aae43a7d6eedd",
+  "checks": [
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/closure574/kit/runtime/extlibs",
+      "result": "passed"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/value553/kit/runtime/extlibs",
+      "result": "passed"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/state558/kit/runtime/extlibs",
+      "result": "xwork: stale dependency header contract, rebuild the XWORK provider"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/copy562/kit/runtime/extlibs",
+      "result": "xwork: stale dependency header contract, rebuild the XWORK provider"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/snapshot573/kit/runtime/extlibs",
+      "result": "xwork: stale dependency header contract, rebuild the XWORK provider"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/refresh564/instrumented/win_x64/extlibs",
+      "result": "passed"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/copy562/xlang-xrt25-windows-x64-885-work4.zip",
+      "result": "xwork: stale dependency header contract, rebuild the XWORK provider",
+      "sha256": "83b6b16a8befe427e52d096109df2ea75b77134f6d6da5175b11af817fa792db"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/state558/xlang-xrt25-windows-x64-884-work4.zip",
+      "result": "xwork: stale dependency header contract, rebuild the XWORK provider",
+      "sha256": "0d1064edf5161fc4d1d364d9bdf07013f3f0b7252cf16b183170f38933a8e645"
+    },
+    {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/value553/xlang-xrt25-windows-x64-883-work4.zip",
+      "result": "passed",
+      "sha256": "4d67c82f1c20fa85a9763d4f485ad1af58411e85fa216fac001c19767972b444"
+    }
+  ],
+  "staleCopyRejectedBeforeWrite": true
+}
