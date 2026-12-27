@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 交接单与共用调度词典
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-handover-terms-20261227.json)覆盖 244 个主套件程序，含 73 个范例，均通过静态检查、JIT 和独立 AOT。
+
+- MongoDB 2.53.0 通过 191 个程序，含 55 个范例。[交接单](../lib/bindings/mongodb/examples/handover.xl)用 BSON 模板提取货位和第一批箱数，拒收缺少货位或箱数类型不符的记录。额外生成 512 组数据，覆盖 21 种 BSON 类型，精确长度、少一个字节、键缺失和类型不符共检查 3,072 次。BCON 只接收固定的迭代器参数，保留括号开头的字面键。
+- Jieba 2.19.0 通过 53 个程序，含 18 个范例。[调度词条](../lib/bindings/jieba/examples/dispatch_terms.xl)让分单和检索共用一份词典，编辑端关闭后两个使用方仍能识别新词。核对 161 个 C++ 接口约定、17 个常量和 186 个独立程序导入符号。原生测试检查词典地址、最后引用释放和构造时 26 处分配失败。视图跟随词条更新，并发读写仍需调用方协调。
+
+[第 130 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-130.json)两轮静态检查覆盖 447 个范例，其中 269 个离线范例通过 JIT 和独立 AOT。逐包主套件合计 1,310 项，含 439 个范例。另 13 个包与第 129 轮逐文件一致，沿用其验收记录。工单查询和发货卡跨库复测单列。新版 Linux 验收另计。
+
 ### Windows x64 装车模板与月台图表
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-egl-replay-20261227.json)覆盖 318 个主套件程序，含 106 个范例，均通过静态检查、JIT 和独立 AOT。
