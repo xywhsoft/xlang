@@ -33,6 +33,16 @@ static void *open_columns(const char *path, int optimistic)
     return xl_rocksdb_txdb_open(path, optimistic, 1, 0, 0, 1, -1, 8, 0, 0, names, 2);
 }
 
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+static int visit_lock(void *context, const char *key, size_t size, uint32_t family,
+                      int exclusive, uint64_t owner)
+{
+    assert(owner != 0 && family != 0 && exclusive && size == 1 && key[0] == 'x');
+    ++*(int *)context;
+    return 79;
+}
+#endif
+
 static void exercise(const char *path, int optimistic)
 {
     for (int allocation = 1; allocation <= 3; ++allocation) {
@@ -95,6 +105,19 @@ static void exercise(const char *path, int optimistic)
     assert(xl_rocksdb_txn_pop_savepoint(txn) == -1);
 #endif
     assert(!xl_rocksdb_txn_put(txn, notes, "x", 1, "a\0b", 3));
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    int visited = 0;
+    assert(xl_rocksdb_txdb_locks(NULL, 1, 1, visit_lock, &visited) == -1);
+    assert(xl_rocksdb_txdb_locks(db, 1, 1, NULL, &visited) == -1);
+    if (optimistic) {
+        assert(xl_rocksdb_txdb_locks(db, 1, 1, visit_lock, &visited) == -1 && visited == 0);
+    } else {
+        assert(xl_rocksdb_txdb_locks(db, 0, 1, visit_lock, &visited) == -2);
+        assert(xl_rocksdb_txdb_locks(db, 1, 0, visit_lock, &visited) == -2 && visited == 0);
+        assert(xl_rocksdb_txdb_locks(db, 1, 1, visit_lock, &visited) == 79 && visited == 1);
+        assert(xl_rocksdb_txdb_locks(db, SIZE_MAX, SIZE_MAX, visit_lock, &visited) == 79 && visited == 2);
+    }
+#endif
     void *index = xl_rocksdb_txn_index(txn);
     assert(index && xl_rocksdb_index_count(index) == 1);
     fail_at = 1;

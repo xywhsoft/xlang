@@ -1,0 +1,65 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default", "items"], false, true, true)
+    auto items = columns[1]
+    bytes key = b"B\0y"
+    assert db.lockOwners(0, 0).length == 0
+    auto first = db.begin()
+    auto second = db.begin()
+    first.setLockTimeout(0)
+    second.setLockTimeout(0)
+    uint64 left = first.metrics().id
+    uint64 right = second.metrics().id
+    assert left != right
+    assert first.getForUpdate(key, items, false) == null
+    assert second.getForUpdate(key, items, false) == null
+    first.put(key, b"default")
+    second.savepoint()
+    second.put(b"", b"empty", items)
+    auto saved = db.lockOwners(4, 9)
+    assert saved.length == 4
+    int found = 0
+    for row in saved
+        if row.familyId == columns[0].id() then
+            assert row.key == key and row.exclusive and row.transactionId == left
+            found += 1
+        elseif row.key == b"" then
+            assert row.familyId == items.id() and row.exclusive and row.transactionId == right
+            found += 10
+        else
+            assert row.familyId == items.id() and row.key == key and not row.exclusive
+            if row.transactionId == left then
+                found += 100
+            else
+                assert row.transactionId == right
+                found += 1000
+            end
+        end
+    end
+    assert found == 1111
+    second.rollbackToSavepoint()
+    assert db.lockOwners().length == 3
+    first.undoGetForUpdate(key, items)
+    assert db.lockOwners().length == 2
+    first.commit()
+    auto last = db.lockOwners()
+    assert last.length == 1 and last[0].transactionId == right
+    assert last[0].key == key and not last[0].exclusive
+    last[0].key = b"changed"
+    assert db.lockOwners()[0].key == key
+    second.rollback()
+    assert db.lockOwners(0, 0).length == 0
+    for column in columns
+        column.close()
+    end
+    db.close()
+    int copies = 0
+    for row in saved
+        if row.key == key then copies += 1 end
+    end
+    assert copies == 3 and saved.length == 4
+    println("RocksDB shared and exclusive lock owners ok")
+end

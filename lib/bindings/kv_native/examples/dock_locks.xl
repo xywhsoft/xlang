@@ -1,0 +1,44 @@
+import rocksdb
+
+// Explain why a dispatcher cannot reserve a dock. Recheck under a lock before writing.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    try
+        auto booking = db.begin()
+        try
+            booking.put(b"A17", b"truck-1")
+            auto probe = db.begin()
+            try
+                probe.setLockTimeout(0)
+                bool busy = false
+                try
+                    probe.getForUpdate(b"A17")
+                catch RuntimeError
+                    auto owners = db.lockOwners()
+                    for row in owners
+                        if row.familyId == uint32(0) and row.key == b"A17" and row.exclusive then
+                            busy = row.transactionId == booking.metrics().id
+                        end
+                    end
+                    if not busy then throw RuntimeError "A17 has no matching owner" end
+                end
+                assert busy
+                if probe.getForUpdate(b"B03") != null then throw RuntimeError "B03 already booked" end
+                probe.put(b"B03", b"truck-2")
+                probe.commit()
+            finally
+                probe.close()
+            end
+            booking.commit()
+        finally
+            booking.close()
+        end
+        assert db.lockOwners().length == 0
+        assert (db.get(b"B03") ?? b"") == b"truck-2"
+        println("A17 held by truck-1, truck-2 booked B03, 0 locks left")
+    finally
+        db.close()
+    end
+end

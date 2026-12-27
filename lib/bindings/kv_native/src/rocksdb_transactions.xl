@@ -57,6 +57,16 @@ export const int TXN_AWAITING_ROLLBACK = 5
 export const int TXN_ROLLED_BACK = 6
 export const int TXN_LOCKS_STOLEN = 7
 
+typedef _LockOwnerVisitor = func(BatchSlice, c_uint, c_int, uint64) as c_int
+extern "xl_rocksdb_txdb_locks" @header("rocksdb_transactions_abi.h") @no_raise @c_sync_callback(3,-1,-16,"first","rocksdb_transactions_abi.h") @c_callback_span(3,0,"const char*","size_t") func _txdbLocks(point db, c_size owners, c_size keyBytes, _LockOwnerVisitor visitor) as c_int
+
+export class LockOwner
+    uint32 familyId
+    bytes key
+    bool exclusive
+    uint64 transactionId
+end
+
 export class TransactionMetrics
     uint64 id
     uint64 trackedKeys
@@ -119,6 +129,29 @@ export class TransactionDatabase
     private func _handle() as point
         if self.native == null then throw RuntimeError "RocksDB transaction database is closed" end
         return self.native
+    end
+
+    // One independent record per holder, including multiple readers of one key.
+    func lockOwners(int maxOwners=65536, int maxKeyBytes=16777216) as array<LockOwner>
+        point db = self._handle()
+        if self.optimistic then throw ValueError "Optimistic RocksDB transactions have no lock table" end
+        if maxOwners < 0 or maxOwners > 2147483647 or maxKeyBytes < 0 or maxKeyBytes > 2147483647 then
+            throw ValueError "Invalid RocksDB lock snapshot limits"
+        end
+        array<LockOwner> rows = []
+        c_int code = _txdbLocks(db, c_size(maxOwners), c_size(maxKeyBytes),
+            func(BatchSlice key, c_uint family, c_int exclusive, uint64 id) as c_int
+                auto row = LockOwner()
+                row.key = key.copy
+                row.familyId = uint32(family)
+                row.exclusive = exclusive != 0
+                row.transactionId = id
+                rows.append(row)
+                return c_int(0)
+            end)
+        if code == -2 then throw ValueError "RocksDB lock snapshot exceeds limit" end
+        if code != 0 then throw RuntimeError "Cannot inspect RocksDB lock owners" end
+        return rows
     end
 
     func put(bytes key, bytes value)

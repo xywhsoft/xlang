@@ -1,11 +1,12 @@
 #include "rocksdb_transaction_metrics.h"
 #include <cstdlib>
 #include <cstring>
+#include <rocksdb/utilities/transaction_db.h>
 #include <rocksdb/utilities/transaction.h>
 #include <rocksdb/utilities/write_batch_with_index.h>
 #include <rocksdb/version.h>
 
-// Both pinned db/c.cc implementations store one borrowed Transaction pointer.
+// The two pinned db/c.cc files use one pointer per opaque handle. Borrow it here.
 // Only use this layout with the exact headers and runtime checked at staging.
 #ifdef _WIN32
 static_assert(ROCKSDB_MAJOR == 11 && ROCKSDB_MINOR == 1 && ROCKSDB_PATCH == 1);
@@ -14,6 +15,7 @@ static_assert(ROCKSDB_MAJOR == 9 && ROCKSDB_MINOR == 11 && ROCKSDB_PATCH == 2);
 #endif
 
 using ROCKSDB_NAMESPACE::Transaction;
+struct rocksdb_transactiondb_t { ROCKSDB_NAMESPACE::TransactionDB *rep; };
 struct rocksdb_transaction_t { Transaction *rep; };
 struct rocksdb_column_family_handle_t {
     ROCKSDB_NAMESPACE::ColumnFamilyHandle *rep;
@@ -24,6 +26,36 @@ static_assert(Transaction::STARTED == 0 && Transaction::AWAITING_PREPARE == 1 &&
               Transaction::PREPARED == 2 && Transaction::AWAITING_COMMIT == 3 &&
               Transaction::COMMITTED == 4 && Transaction::AWAITING_ROLLBACK == 5 &&
               Transaction::ROLLEDBACK == 6 && Transaction::LOCKS_STOLEN == 7);
+
+// The SDK takes its own copy under the lock manager's mutexes. Never call
+// xlang while holding them. Check the entire snapshot before the first copy.
+extern "C" int xl_visit_txn_locks(rocksdb_transactiondb_t *handle, size_t max_owners, size_t max_bytes,
+                                   int (*visit)(void *, const char *, size_t, uint32_t, int, uint64_t),
+                                   void *context)
+{
+    if (!handle || !handle->rep || !visit) return -1;
+    try {
+        const auto locks = handle->rep->GetLockStatusData();
+        for (const auto &entry : locks) {
+            const auto &info = entry.second;
+            size_t owners = info.ids.size();
+            if (!owners) continue;
+            if (owners > max_owners || info.key.size() > max_bytes / owners) return -2;
+            max_owners -= owners;
+            max_bytes -= info.key.size() * owners;
+        }
+        for (const auto &entry : locks) {
+            const auto &info = entry.second;
+            for (auto id : info.ids) {
+                int code = visit(context, info.key.data(), info.key.size(), entry.first, info.exclusive, id);
+                if (code != 0) return code;
+            }
+        }
+        return 0;
+    } catch (...) {
+        return -1;
+    }
+}
 
 extern "C" int xl_read_txn_metrics(rocksdb_transaction_t *handle, XlTxnMetrics *out)
 {

@@ -248,6 +248,7 @@ OFFLINE = {
         'label_archive': 'L0 labels: 1 archived, 1 void removed, 2 unchanged',
         'gate_refresh': 'N12 ready at gate 06',
         'dispatch_seal': 'Seal N12, 12 kg loaded',
+        'dock_locks': 'A17 held by truck-1, truck-2 booked B03, 0 locks left',
         'choose_dock': 'A17 truck-1, B03 truck-2',
         'read_cost': 'Snapshot 2\nRecords 330 bytes\nLabels 80 bytes',
         'read_replica': 'RocksDB secondary report ok',

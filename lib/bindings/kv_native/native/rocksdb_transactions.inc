@@ -137,6 +137,13 @@ int xl_rocksdb_txn_resolved(void *handle)
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
 #include "rocksdb_transaction_metrics.h"
 
+int xl_rocksdb_txdb_locks(void *handle, size_t max_owners, size_t max_bytes,
+                           XlRocksLockVisitor visitor, void *context)
+{
+    XlKvDatabase *db = handle;
+    return xl_visit_txn_locks(db ? db->transaction_db : NULL, max_owners, max_bytes, visitor, context);
+}
+
 int xl_rocksdb_txn_undo_read(void *handle, void *column, const char *key, size_t length)
 {
     XlRocksTransaction *txn = handle;

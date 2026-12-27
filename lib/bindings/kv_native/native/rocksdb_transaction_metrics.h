@@ -13,6 +13,8 @@ typedef struct XlTxnMetrics {
 #ifdef __cplusplus
 extern "C" {
 #endif
+int xl_visit_txn_locks(rocksdb_transactiondb_t *handle, size_t max_owners, size_t max_bytes,
+                       int (*visit)(void *, const char *, size_t, uint32_t, int, uint64_t), void *context);
 int xl_read_txn_metrics(rocksdb_transaction_t *txn, XlTxnMetrics *out);
 int xl_undo_txn_read(rocksdb_transaction_t *txn, rocksdb_column_family_handle_t *column,
                      const char *key, size_t length);

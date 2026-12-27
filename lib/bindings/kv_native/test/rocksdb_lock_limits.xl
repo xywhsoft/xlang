@@ -1,0 +1,51 @@
+import rocksdb
+
+func rejected(rocksdb.TransactionDatabase db, int rows, int bytesLimit)
+    bool failed = false
+    try
+        db.lockOwners(rows, bytesLimit)
+    catch ValueError
+        failed = true
+    end
+    assert failed
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    rejected(db, -1, 0)
+    rejected(db, 0, -1)
+    rejected(db, 2147483648, 0)
+    rejected(db, 0, 2147483648)
+    auto a = db.begin()
+    auto b = db.begin()
+    a.setLockTimeout(0)
+    b.setLockTimeout(0)
+    a.getForUpdate(b"abc", exclusive=false)
+    b.getForUpdate(b"abc", exclusive=false)
+    rejected(db, 1, 6)
+    rejected(db, 2, 5)
+    assert db.lockOwners(2, 6).length == 2
+    a.put(b"x", b"one")
+    rejected(db, 3, 6)
+    assert db.lockOwners(3, 7).length == 3
+    b.rollback()
+    a.rollback()
+    a = db.begin()
+    a.put(b"", b"two")
+    assert db.lockOwners(1, 0).length == 1
+    a.rollback()
+    db.close()
+    bool closed = false
+    try
+        db.lockOwners()
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    auto optimistic = rocksdb.openTransactionDatabase(path + "-optimistic", true)
+    rejected(optimistic, 1, 1)
+    optimistic.close()
+    println("RocksDB lock budgets and lifecycle ok")
+end

@@ -133,6 +133,11 @@ def check_transaction_metrics(package, platform, implementation):
         layout = r'struct rocksdb_transaction_t\s*\{\s*Transaction\s*\*\s*rep\s*;\s*\};'
         if digest(implementation) != _IMPLEMENTATIONS[platform] or len(re.findall(layout, code)) != 1:
             raise ValueError('Expected the pinned RocksDB transaction handle layout in db/c.cc')
+        if 'func _txdbLocks(' in source:
+            database = r'struct rocksdb_transactiondb_t\s*\{\s*TransactionDB\s*\*\s*rep\s*;\s*\};'
+            if len(re.findall(database, code)) != 1:
+                raise ValueError('Expected the pinned RocksDB transaction database layout in db/c.cc')
+            result['checkedDatabaseLayout'] = True
         if 'func _txnUndoRead(' in source:
             column = (r'struct rocksdb_column_family_handle_t\s*\{\s*ColumnFamilyHandle\s*\*\s*rep\s*;'
                       r'\s*bool\s+immortal\s*;\s*(?:/\*[^*]*\*/\s*)?\};')

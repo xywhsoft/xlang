@@ -714,6 +714,27 @@ are eight-byte unsigned little-endian counters. Use `merge(key, operand)`
 on the database or column, or `merge(key, operand, family)` on a transaction
 or write batch. Addition wraps modulo 2^64. See `test/rocksdb_merge.xl`.
 
+### 查询月台被哪个事务占用
+
+在全新的 `XLANG_KV_PATH` 下运行 [月台占用诊断](examples/dock_locks.xl)。
+第一个事务预订 A17 后暂不提交。第二个事务把锁等待设为零，尝试预订
+A17 遇到冲突。程序用 `db.lockOwners()` 查找 A17 上的独占锁，把持有者
+和 `booking.metrics().id` 核对，再锁定 B03、检查空位并写入。两个事务
+提交后，锁表为空。输出为 `A17 held by truck-1, truck-2 booked B03, 0 locks left`。
+
+- 悲观事务库的 `lockOwners(maxOwners=65536, maxKeyBytes=16777216)`
+  调用所配 SDK 的 `TransactionDB::GetLockStatusData()`。每条 `LockOwner`
+  有列族编号 `familyId`、二进制键副本 `key`、独占标志 `exclusive` 和
+  `transactionId`。同一键有两个读者会返回两条记录，顺序未指定。
+  允许空键和含零字节的键。事务结束和数据库关闭不影响已返回的副本。
+- 计数和键字节上限都在 0 到 2147483647 之间。每个持有者各计一次键长。
+  超出任一上限会抛出 `ValueError`，不会返回部分记录。RocksDB 先复制
+  整张锁表，再核对上限。因此上限只能约束交给 xlang 的数据量。
+  乐观事务库没有该锁表，调用会抛出 `ValueError`。句柄已关闭或读取失败
+  会抛出 `RuntimeError`。
+- 诊断结果不包含等待者，查询也不会保留锁。其他事务随时可能释放或
+  取得锁。更新前仍需由自己的事务调用 `getForUpdate` 并检查实际结果。
+
 ### 释放未选中的月台
 
 [月台预约](examples/choose_dock.xl)需要将 `XLANG_KV_PATH` 设为全新的数据库路径。

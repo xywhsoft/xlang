@@ -4,6 +4,10 @@
 #include "rocksdb_columns_abi.h"
 #include <rocksdb/c.h>
 
+typedef int (*XlRocksLockVisitor)(void *context, const char *key, size_t length, uint32_t family,
+                                  int exclusive, uint64_t owner);
+XL_ROCKS_API int xl_rocksdb_txdb_locks(void *handle, size_t max_owners, size_t max_bytes,
+                                       XlRocksLockVisitor visitor, void *context);
 XL_ROCKS_API void xl_rocksdb_txdb_prepared(void *handle, void **out, size_t *count);
 XL_ROCKS_API void *xl_rocksdb_prepared_take(void *handle, size_t index);
 XL_ROCKS_API void xl_rocksdb_prepared_dispose(void *handle, size_t count);

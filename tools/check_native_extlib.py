@@ -1137,6 +1137,10 @@ def main():
             cases.update({'examples/short_codes.xl': 'Pick order Z A2 C7 A12, first two-byte shelf A2',
                           'test/rocksdb_length_order.xl': 'RocksDB length order and version history ok',
                           'test/rocksdb_worker_order.xl': 'RocksDB length order retained in worker output'})
+        if 'test/rocksdb_lock_owners.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_lock_owners.xl': 'RocksDB shared and exclusive lock owners ok',
+                          'test/rocksdb_lock_limits.xl': 'RocksDB lock budgets and lifecycle ok',
+                          'examples/dock_locks.xl': 'A17 held by truck-1, truck-2 booked B03, 0 locks left'})
         if 'test/rocksdb_undo_read.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_undo_read.xl': 'RocksDB balanced read dependencies and transaction locks ok',
                           'test/rocksdb_undo_errors.xl': 'RocksDB read conflict cancellation and lifecycle ok',
