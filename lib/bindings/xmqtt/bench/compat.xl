@@ -28,6 +28,10 @@ func measure(bool native, int scenario, int count, Buffer frame, Buffer payload)
             for i in range(count)
                 assert mqtt.payloadBytes(frame).len() == 3
             end
+        elseif scenario == 7 then
+            for i in range(count)
+                assert mqtt.payloadInto(payload, frame) == 3
+            end
         elseif scenario == 6 then
             for i in range(count)
                 auto body = mqtt.payloadRange(frame)
@@ -63,6 +67,8 @@ func main(...) as int
         scenario = 1
     elseif opts[3] == "payload" then
         scenario = 2
+    elseif opts[3] == "payload_into" then
+        scenario = 7
     elseif opts[3] == "payload_range" then
         scenario = 6
     elseif opts[3] == "reuse" then
@@ -76,7 +82,9 @@ func main(...) as int
     end
     auto frame = Buffer.fromHex("32080001740007610062")
     auto payload = Buffer(b"a\x00b")
+    if scenario == 7 then payload = Buffer.fromHex("a5a5a5") end
     measure(opts[1] == "c", scenario, 1, frame, payload)
     measure(opts[1] == "c", scenario, count, frame, payload)
+    if scenario == 7 and opts[1] == "xlang" then assert payload.hex() == "610062" end
     return 0
 end

@@ -34,6 +34,7 @@ void* xl6MqttPing(void);
 void* xl6MqttDisconnect(void);
 xvalue* xl6MqttParse(void* data, size_t size);
 int xl6MqttPayloadRange(const void* data, size_t size, XL6XmqttByteRange* range);
+int xl6MqttPayloadInto(void* output, size_t capacity, const void* data, size_t size, size_t* written);
 void* xl6MqttPayload(void* data, size_t size);
 int64_t xl6MqttFrameSize(void* data, size_t size);
 

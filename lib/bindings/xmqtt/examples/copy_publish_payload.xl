@@ -1,0 +1,16 @@
+import xmqtt
+
+// 两次采样共用一个缓冲区。先设置可写长度，写入时不会自动扩容。
+auto samples = Buffer()
+assert samples.resize(3)
+auto frame = xmqtt.publishFrame(1, "meter/7", b"\x01\x00\xff", 42)
+auto count = xmqtt.payloadInto(samples, frame)
+assert frame.clear()
+println("first", count, samples.hex())
+
+// 第二帧较短。只处理前 count 个字节，尾部仍保留上次的内容。
+bytes next = b"\x30\x05\x00\x01t\x80\x00"
+count = xmqtt.payloadInto(samples, next)
+assert count == 2
+assert samples.resize(int(count))
+println("next", count, samples.hex())

@@ -1,4 +1,5 @@
 #include "compat_reference.h"
+#include <string.h>
 
 void mqttCompatHeap(CompatHeap* out)
 {
@@ -29,7 +30,7 @@ static bool publish(const xmqttcodecconfig* config, uint8_t* output, xbytesview 
     return ok;
 }
 
-static bool inspect(int scenario, xbytesview wire)
+static bool inspect(int scenario, xbytesview wire, uint8_t* output)
 {
     xmqttwireconfig config;
     xmqttfixedheader header;
@@ -48,6 +49,11 @@ static bool inspect(int scenario, xbytesview wire)
     xmqttpacket packet;
     if (xmqttPacketRead311(wire, XMQTT_CLIENT_TO_SERVER, &codec, NULL, &packet, NULL) != XMQTT_CODEC_DONE)
         return false;
+    if (scenario == 7) {
+        if (packet.Body.Publish.Payload.Size != 3) return false;
+        memmove(output, packet.Body.Publish.Payload.Data, 3);
+        return true;
+    }
     if (scenario == 6)
         return wire.Size - packet.Body.Publish.Payload.Size == 7 && packet.Body.Publish.Payload.Size == 3;
     xbuffer* data = xrtBufferFrom(packet.Body.Publish.Payload);
@@ -61,7 +67,7 @@ double mqttCompatRun(int scenario, size_t count)
 {
     static const uint8_t bytes[] = {0x32, 8, 0, 1, 't', 0, 7, 'a', 0, 'b'};
     xbytesview wire = {bytes, sizeof(bytes)};
-    uint8_t output[sizeof(bytes)];
+    uint8_t output[sizeof(bytes)] = {0};
     uint8_t payload[] = {'a', 0, 'b'};
     xbytesview input = {scenario == 3 ? (cbytes)"a\0b" : payload, sizeof(payload)};
     double start = xrtTimer();
@@ -76,6 +82,8 @@ double mqttCompatRun(int scenario, size_t count)
         return xrtTimer() - start;
     }
     for (size_t i = 0; i < count; ++i)
-        if (!inspect(scenario, wire)) return -1;
-    return xrtTimer() - start;
+        if (!inspect(scenario, wire, output)) return -1;
+    double elapsed = xrtTimer() - start;
+    if (scenario == 7 && memcmp(output, "a\0b", 3)) return -1;
+    return elapsed;
 }

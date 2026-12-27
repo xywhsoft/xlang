@@ -1,0 +1,284 @@
+{
+  "scope": "MQTT 3.1.1 PUBLISH into a reusable buffer. Validate one QoS 0 or 1 frame before copying. Reject self-aliasing and short outputs.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "packageSha256": "4b6e54601a737a83f3e1e3a00cf7734a452b7bb4dd6baa5726624a8354fef93d",
+  "program": "copy_publish_payload",
+  "output": "first 3 0100ff\nnext 2 8000",
+  "distributionPrograms": 885,
+  "xmqttPrograms": 48,
+  "unitTests": 65,
+  "windowsX64": {
+    "source": {
+      "programs": 7,
+      "jit": 7,
+      "standalone": 7
+    },
+    "check": {
+      "programs": 11,
+      "jit": 22,
+      "standalone": 33
+    }
+  },
+  "nativeApi": {
+    "declarations": 228,
+    "reachable": 227,
+    "equivalent": {
+      "xmqttServerCompleteSessionReset": "xmqttServerCompleteSessionCommit"
+    }
+  },
+  "bench": {
+    "processes": 224,
+    "pairs": 7,
+    "warmIterations": 128,
+    "units": [
+      "microseconds",
+      "XRT allocations",
+      "XRT reallocations"
+    ],
+    "warmMedians": {
+      "static/header": {
+        "xlang": [
+          3.722656,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.032031,
+          0.0,
+          0.0
+        ]
+      },
+      "static/publish": {
+        "xlang": [
+          17.589063,
+          14.0,
+          0.0
+        ],
+        "c": [
+          1.550781,
+          2.0,
+          0.0
+        ]
+      },
+      "static/payload": {
+        "xlang": [
+          20.054688,
+          12.0,
+          0.0
+        ],
+        "c": [
+          1.392969,
+          2.0,
+          0.0
+        ]
+      },
+      "static/payload_range": {
+        "xlang": [
+          1.55625,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.111719,
+          0.0,
+          0.0
+        ]
+      },
+      "static/payload_into": {
+        "xlang": [
+          2.54375,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.116406,
+          0.0,
+          0.0
+        ]
+      },
+      "static/reuse": {
+        "xlang": [
+          1.492187,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.124219,
+          0.0,
+          0.0
+        ]
+      },
+      "static/buffer": {
+        "xlang": [
+          2.46875,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.11875,
+          0.0,
+          0.0
+        ]
+      },
+      "static/buffer_size": {
+        "xlang": [
+          1.510156,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.085156,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/header": {
+        "xlang": [
+          3.736719,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.038281,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/publish": {
+        "xlang": [
+          17.890625,
+          14.0,
+          0.0
+        ],
+        "c": [
+          1.739063,
+          2.0,
+          0.0
+        ]
+      },
+      "dynamic/payload": {
+        "xlang": [
+          20.772656,
+          12.0,
+          0.0
+        ],
+        "c": [
+          1.580469,
+          2.0,
+          0.0
+        ]
+      },
+      "dynamic/payload_range": {
+        "xlang": [
+          1.566406,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.146875,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/payload_into": {
+        "xlang": [
+          2.580469,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.151563,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/reuse": {
+        "xlang": [
+          1.501563,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.154687,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/buffer": {
+        "xlang": [
+          2.66875,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.165625,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/buffer_size": {
+        "xlang": [
+          1.369531,
+          0.0,
+          0.0
+        ],
+        "c": [
+          0.110938,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Measured separate operations: return an independent new buffer, return a range, or copy into existing storage. Setup excluded on both sides. Same allocation counts do not imply equal timing.",
+    "Linux run 428 has five pinned cases. No Linux result is claimed here."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xmqtt/src/compat.xl": "292d4054f82b930d6b8bbedfd09be52b6bf6230b7eb3fa0fbbeba299fe57f998",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_compat.h": "5139973310eeb37e2dea880d34c5df1c979a19c5c9816ad712f16cf656910563",
+    "lib/bindings/xmqtt/native/compat.c": "a10b8f0864021dd547445e54c06e93a1ce8b32061902caf53a86201765015dd9",
+    "lib/bindings/xmqtt/examples/copy_publish_payload.xl": "d38be298f3bb106f9addc062df22157511ada81c1ba87f58ea4242bbc5b47a9d",
+    "lib/bindings/xmqtt/test/compat_codec.xl": "40feac6d62265dc204347f816f74913dbcdaac5b3055d341fe729ac4b97f300e",
+    "lib/bindings/xmqtt/test/compat_allocations.xl": "cc86760640a399a1fb681ed0e6260b63970687ffd999ee01c94988724b9409e4",
+    "lib/bindings/xmqtt/README.md": "bdedea0ada8e603fbceefed727846715b4c561eea509f28ea5f36dc676c9d3e2",
+    "lib/bindings/xmqtt/bench/compat.xl": "249cceb130c0b86c0b39b4a3bb3905868b266e0eddc54546e88cc852f141bf64",
+    "lib/bindings/xmqtt/bench/compat_reference.c": "5a37675298c9ab6b1d78678a2a918900342d02b515f49c0a7e0a88e74177317d",
+    "tools/check_xmqtt_wire.py": "2d09ac2639ec7541b8f0b14a78955c9d08083c7c6293fc5cf0024460ccc2a8db",
+    "tools/check_xmqtt_compat_bench.py": "c8774f0a9dec266c013aedd76a4e645ff8527ae5604c8ee1f8a8eac24bf7098f",
+    "tools/check_xrt_bench.py": "a3fe7f973d47d7fc381206784ddc4985e58e8a4d0a8534a907104cb46cbbd364",
+    "dev/extlibs/portable.lock.json": "65f21f129a683f41f5d9cf7cfcdf4fe42198e99b9e3e4f4ad35fe46ff27a861d"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "copy562/native.py": "40b875ed0203d8b61b171c4c170183f2e1c3ec1d853313c86469a33577229212",
+    "copy562/units.py": "f12b21da4643d630ae21e0887ffdc55e39a391cf7bcea96bb1b4bd6f107b528e",
+    "copy562/units1.log": "81e97446e24e46531124944d3bbd215be84ecb08fb5bbca224fad37d4b84d99d",
+    "copy562/native1/pinned.json": "1cc4df6781acc0069cda9f58d645f441960028bd65a88257c16916d82516ec89",
+    "copy562/native1/build/build.json": "5bf8e648b49dcfed1029332f17d523475866841c7184049e8276abc6869f5b5e",
+    "copy562/native1/surface.json": "aa3a0237d5cd3285a155382598a6b815c3d0a00ce0e015646a4a6c9b03f2a32a",
+    "copy562/measure.py": "2910b280dabd85ae33aad472b6541e2789ec45f2c4de56d77d53feb434e97f91",
+    "copy562/bench1.log": "559c127452b329f8d64436e33399efb467775d7961476232395405284d4d71a2",
+    "copy562/bench1/report.json": "aee99b0140a5e9ecb65819a04d9f3665a3e6d001b4932a5dcf63ca5e1adb1a19",
+    "copy562/kit/report.json": "cde97f66d08f5a099f2de54f61d90ca5e99f46835a4565e28fc2c2df77f7984b",
+    "ai459/pass25e-428/pinned.json": "85253b1047e11ed5d48cbf46ebae2b379851d01b015076dedd5d7a2173bc7a58",
+    "ai459/pass25e-428/inputs/cases.json": "95e33a59aa922916bc9ecc671b4fe35d9a3a537fd56787a75b72a1312e8d6b04",
+    "ai459/pass25e-428/inputs/verify.py": "902613fa720afa2e62fbb0223ca43afbee1b16a91c76e7ba73100d60dbb29a15",
+    "ai459/linux_copy428.py": "02719cd333f97639439922033f7b661965a6f31060cdb17527ad061c34819d32",
+    "copy562/bench1/xmqtt/static/payload/report.json": "add062d48b3c2ae4200010672f5940b350e209146280ce7605f6ef24d5cf505a",
+    "copy562/bench1/xmqtt/static/payload/samples.jsonl": "9fae7d8542984d7362570a9ab1036aa917ce76af30639c454f9ea468d0822e82",
+    "copy562/bench1/xmqtt/static/payload_range/report.json": "e02c850c794ee692fb66f77bae7058faa1d62c9f91fa8dd5a427a618c90879e0",
+    "copy562/bench1/xmqtt/static/payload_range/samples.jsonl": "a5c2f3367c8fa1bfe356ec460bbb72287561f4f01dc6f5e6a4be76e371ceaa27",
+    "copy562/bench1/xmqtt/static/payload_into/report.json": "18de0d7435606ebce16e16f7bac8af80e3956d8d65026e6ec355c69cf286c12b",
+    "copy562/bench1/xmqtt/static/payload_into/samples.jsonl": "133a87c20bd2949e22e6880bdac391081338a6920368c59f97dba2dd079d368e",
+    "copy562/bench1/xmqtt/dynamic/payload/report.json": "30cf1714e6aa52b1596effae92ee23e15e99350f27239ce251e432e023939a1f",
+    "copy562/bench1/xmqtt/dynamic/payload/samples.jsonl": "2317746d86c5ffc068efc2350141f8f48a05aabb79dc37099c9035fe65394f08",
+    "copy562/bench1/xmqtt/dynamic/payload_range/report.json": "895b0fb17b9c8a3bc15f068c05fa8593920bca13314dc2a3e54b81a2c2e2d2bc",
+    "copy562/bench1/xmqtt/dynamic/payload_range/samples.jsonl": "2dfbe8c2aa69d778d54ff9c5b3b1fb43abb209f83cd245a9647175e285490fb1",
+    "copy562/bench1/xmqtt/dynamic/payload_into/report.json": "94302dacb83074ab1db77869449357dd7422c4eb048bc9c4a055826173d37558",
+    "copy562/bench1/xmqtt/dynamic/payload_into/samples.jsonl": "6b84ec9502a302023924daa6eb6af0d7dea224eb6c0f9f35ebcff9af2328c8bc",
+    "copy562/native1.log": "614fc95d0882e5308a4a3a496bd5172217e3e22a5b30d87c7dcd142de39e2c18",
+    "copy562/native1/source/report.json": "0d621fefe0a6854c9ddc90d85599d3e284c6073eaa3be0fa1c2bd36173ad219e",
+    "copy562/native1/check/report.json": "bf756fd5f7d9ed0fed5120efe12a1a212aa5ead05f03dae5705f92a5608e4b84"
+  }
+}

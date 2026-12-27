@@ -79,6 +79,10 @@ end
 export extern "xl6MqttPayloadRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2,1) func payloadRange(bytes frame) as ByteRange
 export extern "xl6MqttPayloadRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2,1) func payloadRange(Buffer frame) as ByteRange
 
+// Write only the payload prefix. The output must be separate from the frame.
+export extern "xl6MqttPayloadInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") @c_output(4,1) func payloadInto(Buffer output, bytes frame) as c_size
+export extern "xl6MqttPayloadInto" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"void*","size_t") @c_span(1,"const void*","size_t") @c_output(4,1) func payloadInto(Buffer output, Buffer frame) as c_size
+
 export func payloadBytes(Buffer frame) as Buffer
     return __mq_buffer(__mq_payloadBytes(frame.data(), c_size(frame.len())))
 end

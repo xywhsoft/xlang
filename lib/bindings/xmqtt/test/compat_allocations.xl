@@ -11,6 +11,20 @@ func main(...) as int
     end
     auto sample = mqtt.publishFrame(1, "samples", "a\0b", 7)
     auto payload = Buffer.fromHex("00ff80")
+    // 借用两侧的缓冲区，无需创建中间对象。
+    auto target = Buffer.fromHex("a5a5a5a5")
+    bytes input = b"\x30\x05\x00\x01t\x80\x00"
+    bool hit = false
+    assert failAfter(uint64(0))
+    try
+        assert mqtt.payloadInto(target, sample) == 3
+        assert mqtt.payloadInto(target, input) == 2
+    finally
+        hit = triggered()
+        clearFailure()
+    end
+    assert not hit and target.hex() == "800062a5"
+
     for operation in range(6)
         int failures = 0
         for index in range(192)

@@ -359,6 +359,19 @@ int xl6MqttPayloadRange(const void* data, size_t size, XL6XmqttByteRange* range)
     return 1;
 }
 
+int xl6MqttPayloadInto(void* output, size_t capacity, const void* data, size_t size, size_t* written)
+{
+    xbytesview payload;
+    if (!payload311(data, size, &payload)) return 0;
+    if (output == data)
+        return mqttError(XERR_ARGUMENT, "mqtt: payload output must differ from the input frame");
+    if (payload.Size > capacity)
+        return mqttError(XERR_RANGE, "mqtt: output is too short for the PUBLISH payload");
+    if (payload.Size) memmove(output, payload.Data, payload.Size);
+    *written = payload.Size;
+    return 1;
+}
+
 void* xl6MqttPayload(void* data, size_t size)
 {
     xbytesview payload;

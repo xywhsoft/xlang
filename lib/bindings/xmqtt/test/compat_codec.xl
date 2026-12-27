@@ -126,6 +126,50 @@ func checkBinaryPublish()
     assert out.hex() == mqtt.publishFrame(0, "t", payload).hex()
 end
 
+func rejectCopy(Buffer output, Buffer frame)
+    auto saved = output.hex()
+    auto original = frame.hex()
+    bool rejected = false
+    try
+        mqtt.payloadInto(output, frame)
+    catch Error
+        rejected = true
+    end
+    assert rejected and output.hex() == saved and frame.hex() == original
+end
+
+func checkPayloadInto()
+    auto output = Buffer()
+    assert mqtt.payloadInto(output, b"\x30\x03\x00\x01t") == 0
+    auto frame = mqtt.publishFrame(1, "温度", b"\x00\xff\x80", 65535, true, true)
+    rejectCopy(output, frame)
+    assert output.resize(2, 165)
+    rejectCopy(output, frame)
+    auto alias = frame
+    rejectCopy(alias, frame)
+
+    // 缩短可写长度后不能借用容量中的额外字节。
+    assert output.resize(16, 165) and output.resize(2)
+    rejectCopy(output, frame)
+    assert output.resize(3, 165)
+    auto original = frame.hex()
+    assert mqtt.payloadInto(output, frame) == 3
+    assert frame.hex() == original and frame.clear()
+    assert output.hex() == "00ff80"
+    assert mqtt.payloadInto(output, b"\x30\x05\x00\x01t\x01\x00") == 2
+    assert output.hex() == "010080" and output.len() == 3
+    assert mqtt.payloadInto(output, b"\x30\x03\x00\x01t") == 0
+    assert output.hex() == "010080"
+
+    bool rejected = false
+    try
+        mqtt.payloadInto(output, b"\x30\x04\x00\x01t\x01\xc0\x00")
+    catch Error
+        rejected = true
+    end
+    assert rejected and output.hex() == "010080"
+end
+
 func checkPayloadRange()
     auto span = mqtt.payloadRange(b"\x30\x03\x00\x01t")
     assert span.Offset == 5 and span.Size == 0
@@ -145,6 +189,9 @@ func checkPayloadRange()
     auto body = mqtt.payloadRange(large)
     assert body.Offset == 10 and body.Size == 128
     assert int(body.Offset) + int(body.Size) == large.len()
+    auto output = Buffer()
+    assert output.resize(128) and mqtt.payloadInto(output, large) == 128
+    assert output.hex() == data.hex()
 
     for bad in ["", "c000", "3004000174", "3003000174c000", "300300012b", "32050001740000", "34050001740001"]
         auto input = mqtt.hexToFrame(bad)
@@ -155,12 +202,14 @@ func checkPayloadRange()
             rejected = true
         end
         assert rejected and input.hex() == bad
+        rejectCopy(output, input)
     end
 end
 
 func main(...) as int
     checkReuse()
     checkPayloadRange()
+    checkPayloadInto()
     checkBinaryPublish()
     assert mqtt.connect("demo") == "101000044d5154540402003c000464656d6f"
     auto hello = mqtt.connectFrame("设备", keepalive = 0)
