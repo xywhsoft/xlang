@@ -1,4 +1,4 @@
-# dataframe 1.2.0
+# dataframe 1.3.0
 
 面向能放入内存的文本记录。适合处理从 CSV、数据库或业务代码取得的行。调用方先完成文件解析，再把各字段作为字符串交给表。
 
@@ -90,8 +90,32 @@ assert groups[0].mean == 0.75
 
 兼容原来的名称查询及 `mean(data)`、`median(data)`。这两个函数接受逗号分隔的数值，空输入保留返回零的行为。中位数处理全部分量。
 
+## 稳定排序与分页
+
+单列排序使用 `frame.sort(name,numeric=false,descending=false,nullsFirst=false)`。按文本升序排列，缺失值放最后。设为数值排序时先按有限浮点数解析每个非缺失单元格，空字符串和非法数值会报错。文本排序区分大小写，按原文比较，不按语言习惯折叠。数值相等时保留原来的字符串和输入次序。
+
+用 `orderBy(keys,limit=-1,offset=0)` 为每列指定独立的排序规则。下例先按门店升序，同店内再按销售额从高到低排列，只取前两行。
+
+```xlang
+import dataframe
+
+auto sales = dataframe.Frame(["shop","amount","order"])
+sales.append(["West","12","W"])
+sales.append(["East","2","A"])
+sales.appendNullable(["East",null,"B"])
+sales.append(["East","10","C"])
+auto page = sales.orderBy([dataframe.SortKey("shop"),
+                           dataframe.SortKey("amount",numeric=true,descending=true)],limit=2)
+assert page.value(0,"order") == "C" and page.value(1,"order") == "A"
+assert sales.value(0,"order") == "W"
+```
+
+- 排序返回新表。缺失值位置由每个 SortKey 的 nullsFirst 单独决定，降序不会翻转缺失值规则。若前一列的值相等或都缺失，继续比较下一列。
+- offset 从 0 开始，limit 为 -1 时取剩余全部行。limit 为 0 或起点在末尾之后时返回保留列名的空表。空排序键列表、同列重复、列不存在、offset 为负或 limit 小于 -1 会报错。
+- 先校验全部排序列，再对行号做稳定归并排序，最后截取页面。输入有 n 行、k 个排序键时，最多做 O(k × n × log n) 次字段比较，额外保存 O(k × n) 个字段引用和已解析数值。即使只取一页也需要校验其他行的数值。
+
 ## 验收
 
-运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。SQLite 对照覆盖单键、复合键和笛卡尔积，逐行比较次序及内容。
+运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。SQLite 对照覆盖单键、复合键、笛卡尔积和多列排序，逐行比较次序及内容。
 
-运行 `python -B tools/check_dataframe_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文两段 xlang 示例，比较两次构建摘要并生成验收记录。
+运行 `python -B tools/check_dataframe_extlib.py --work C:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文三段 xlang 示例，比较两次构建摘要并生成验收记录。

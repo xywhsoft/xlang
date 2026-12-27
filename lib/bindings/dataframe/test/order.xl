@@ -1,0 +1,64 @@
+import dataframe
+
+func rejected(dataframe.Frame df, array<dataframe.SortKey> keys, int limit=-1, int offset=0)
+    try
+        df.orderBy(keys,limit,offset)
+        assert false, "invalid sort accepted"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    auto df = dataframe.Frame(["region","price","id"])
+    auto text = dataframe.SortKey("region")
+    auto amount = dataframe.SortKey("price",numeric=true,descending=true)
+    array<dataframe.SortKey> recipe = [text,amount]
+    assert df.orderBy(recipe).count() == 0
+    df.append(["east","2","1"])
+    df.append(["west","10","2"])
+    df.append(["east","2.0","3"])
+    df.appendNullable(["west",null,"4"])
+    df.append(["east","11","5"])
+    df.appendNullable([null,"4","6"])
+    df.append(["","0","7"])
+    auto result = df.orderBy(recipe)
+    assert string.join(result.column("id"),",") == "7,5,1,3,2,4,6"
+    assert result.isMissing(5,"price") and not result.isMissing(0,"region")
+    assert string.join(df.column("id"),",") == "1,2,3,4,5,6,7"
+    assert string.join(df.sort("price",numeric=true,nullsFirst=true).column("id"),",") == "4,7,1,3,6,2,5"
+    assert string.join(df.sort("price",descending=true).column("id"),",") == "6,3,1,5,2,7,4"
+    assert string.join(df.orderBy(recipe,limit=3,offset=1).column("id"),",") == "5,1,3"
+    assert df.orderBy(recipe,limit=0).count() == 0
+    assert df.orderBy(recipe,offset=9223372036854775807).count() == 0
+    assert df.orderBy(recipe,limit=9223372036854775807,offset=6).count() == 1
+    result.append(["north","9","8"])
+    assert df.count() == 7
+    rejected(df,[])
+    rejected(df,[text,text])
+    rejected(df,[dataframe.SortKey("no")])
+    rejected(df,[text],-2)
+    rejected(df,[amount],1,-1)
+    for value in ["","invalid","NaN","1e999"]
+        auto invalid = dataframe.Frame(["price"])
+        invalid.append([value])
+        rejected(invalid,[amount])
+        rejected(invalid,[amount],0,1000)
+    end
+    // Repeated values cross many merge boundaries.
+    auto many = dataframe.Frame(["rank","idx"])
+    for i in range(2053)
+        many.append([string(i%17),string(i)])
+    end
+    auto ordered = many.sort("rank",numeric=true,descending=true)
+    int pos = 0
+    for step in range(17)
+        int expected = 16-step
+        while expected < many.count()
+            assert ordered.value(pos,"idx") == string(expected)
+            pos += 1
+            expected += 17
+        end
+    end
+    assert pos == many.count()
+    return 0
+end

@@ -1,0 +1,121 @@
+{
+  "name": "dataframe",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/inventory.xl": "9879fc5cd67f0166486084778074bd956da23309536c3bde83ea7c95e097164d",
+    "examples/orders.xl": "299d00e6bfa8c3886c78755d6b05e4148a1dd9d80eef56ce679c68d3a65983cd",
+    "README.md": "5129cafb3ff06460b078af5324e69c1e43f9a378a6d79ef62555fed2968a3154",
+    "src/dataframe.xl": "3a8972c4cfa175d4254afd60b19130ac22d89d99659a27cd6d3423184f5b8d16",
+    "test/errors.xl": "6e91cb191d1ab690d54f101fd708b778656f9a0616ae085c156c56785e95537e",
+    "test/joins.xl": "11f45b42ce76c68a7e6321aa93b4f0f13cb970e2ac4bdba56ae482a84010a3bc",
+    "test/missing.xl": "7d5487d9d1611cd29ced933955ed358d8f79393ddeb72695d28aeff326a0a77f",
+    "test/order.xl": "eee5d20d9b6408f9bee79df7d515bedaaf3e1df358112dcfe1809e2edbc333f5",
+    "test/tables.xl": "1433f3e119ac018f2c8182b938abbc234e975ade287ee6b727f4b7b3919ee07d",
+    "xlang.package.json": "fef2862a676085d999420b035e99d4789a040c42fd96dc12f3b2e5bcf2849c15"
+  },
+  "tests": [
+    {
+      "source": "extlib_dataframe.xl",
+      "sha256": "56aa7ef32e89a46dcb9c36992e4a8fd5ef73f1535be484927d7eba5415c4bf8f"
+    },
+    {
+      "source": "inventory.xl",
+      "sha256": "9879fc5cd67f0166486084778074bd956da23309536c3bde83ea7c95e097164d"
+    },
+    {
+      "source": "orders.xl",
+      "sha256": "299d00e6bfa8c3886c78755d6b05e4148a1dd9d80eef56ce679c68d3a65983cd"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "6e91cb191d1ab690d54f101fd708b778656f9a0616ae085c156c56785e95537e"
+    },
+    {
+      "source": "joins.xl",
+      "sha256": "11f45b42ce76c68a7e6321aa93b4f0f13cb970e2ac4bdba56ae482a84010a3bc"
+    },
+    {
+      "source": "missing.xl",
+      "sha256": "7d5487d9d1611cd29ced933955ed358d8f79393ddeb72695d28aeff326a0a77f"
+    },
+    {
+      "source": "order.xl",
+      "sha256": "eee5d20d9b6408f9bee79df7d515bedaaf3e1df358112dcfe1809e2edbc333f5"
+    },
+    {
+      "source": "tables.xl",
+      "sha256": "1433f3e119ac018f2c8182b938abbc234e975ade287ee6b727f4b7b3919ee07d"
+    },
+    {
+      "source": "01_compare_mean_and_median.xl",
+      "sha256": "d3a9bac33b693bda1f1feb7738b83a1f89618674fd74055927929939fc9acadd"
+    },
+    {
+      "source": "sqlite_joins.xl",
+      "sha256": "6a1154cbfe0765fde017bb38aa2ab87ddc5a944f6e0024d1f3a331fc20e13aa1"
+    },
+    {
+      "source": "readme-0.xl",
+      "sha256": "3f935f012ff91b52bd6123c5865d185bb82e1e2c6f5295929b5bb7fedc613c4a"
+    },
+    {
+      "source": "readme-1.xl",
+      "sha256": "5a39c9832a20bf593d7420d211bc8460411df267e58fd69ba28005cf3c49a5ab"
+    },
+    {
+      "source": "readme-2.xl",
+      "sha256": "0cf8d4a9728be0c91593b38c1b959ebb4f0c3f862f26a7996d54b91e7505731c"
+    }
+  ],
+  "installed": false,
+  "archive": "C:/xlang-dev-materials/core-extlibs/dataframe-win_x64-m3efnva4/dataframe-win_x64.zip",
+  "archiveSha256": "366897dd3d02e539b03d73c787b8609fa5c8df45ccb78a9175e5941aa6602bdb",
+  "reference": {
+    "sqlite": "3.55.0",
+    "rows": {
+      "inner-1": 222,
+      "left-1": 230,
+      "right-1": 229,
+      "outer-1": 237,
+      "semi-1": 40,
+      "anti-1": 8,
+      "inner-2": 123,
+      "left-2": 139,
+      "right-2": 134,
+      "outer-2": 150,
+      "semi-2": 32,
+      "anti-2": 16,
+      "cross": 1728,
+      "order-text": 151,
+      "order-amount": 151,
+      "order-both": 151,
+      "order-page": 37
+    },
+    "totalRowsPerMode": 3778
+  },
+  "builders": {
+    "check_dataframe_extlib.py": "e13f2e6536e043d661c753e98ef4af9ae3d505932c278bbd66692509d39ddcea",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "check_ml_extlibs.py": "1c71720588be8135d3989faa1f742abdfe650242b8c6cedbc8017c00560da70c"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy statistics and orders, README examples",
+    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
+    "SQLite ordered result comparison for one and two keys and a cross join",
+    "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
+    "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "C:/xlang-dev-materials/core-extlibs/dataframe-win_x64-repeat-c1fgzsz_/dataframe-win_x64.zip",
+    "archiveSha256": "366897dd3d02e539b03d73c787b8609fa5c8df45ccb78a9175e5941aa6602bdb"
+  }
+}

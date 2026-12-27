@@ -1,4 +1,4 @@
-"""Check nullable dataframe joins against SQLite and verify an unpacked source package."""
+"""Check nullable dataframe joins and stable sorting against SQLite and verify an unpacked source package."""
 import argparse
 import json
 from pathlib import Path
@@ -81,6 +81,32 @@ def sql_reference(work):
         lines += ['println("cross")', 'dump(a.select(["l"]).crossJoin(b.select(["y"])))']
         expected.append("cross")
         expected.extend("|".join(v.encode().hex() for v in row) for row in rows)
+        # Repeated values reveal unstable ties. Include both missing and empty
+        # text, signed zero, embedded NUL, scientific notation and Unicode.
+        labels = ["", "a", "a\0", "a\0b", "b", "茶", "猫", "🥛", None]
+        amounts = ["-0", "0", "2", "2.0", "-10", "10", " 1e2 ", "0.125", None]
+        sales = [(str(i), rng.choice(labels), rng.choice(amounts)) for i in range(151)]
+        db.execute("CREATE TABLE sales(id TEXT, label TEXT, amount TEXT)")
+        db.executemany("INSERT INTO sales VALUES(?,?,?)", sales)
+        lines.append('auto sales = dataframe.Frame(["id","label","amount"])')
+        for row in sales:
+            literal = json.dumps(row, ensure_ascii=False).replace("\\u0000", "\\0")
+            lines.append(f"sales.appendNullable({literal})")
+        for name, command, clause in (
+                ("order-text", 'sales.sort("label")', "label ASC NULLS LAST, rowid"),
+                ("order-amount", 'sales.sort("amount",true,true,true)',
+                 "CAST(amount AS REAL) DESC NULLS FIRST, rowid"),
+                ("order-both", 'sales.orderBy([dataframe.SortKey("label",false,true),'
+                 'dataframe.SortKey("amount",true,false,true)])',
+                 "label DESC NULLS LAST, CAST(amount AS REAL) ASC NULLS FIRST, rowid"),
+                ("order-page", 'sales.orderBy([dataframe.SortKey("amount",true,true),'
+                 'dataframe.SortKey("label",false,false,true)],37,29)',
+                 "CAST(amount AS REAL) DESC NULLS LAST, label ASC NULLS FIRST, rowid LIMIT 37 OFFSET 29")):
+            rows = db.execute("SELECT * FROM sales ORDER BY " + clause).fetchall()
+            counts[name] = len(rows)
+            lines += [f'println("{name}")', f"dump({command})"]
+            expected.append(name)
+            expected.extend("|".join("-" if v is None else v.encode().hex() for v in row) for row in rows)
     finally:
         db.close()
     source.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
@@ -101,6 +127,8 @@ def main():
     work = Path(tempfile.mkdtemp(prefix=f"dataframe-{PLATFORM}-", dir=base))
     print(work, flush=True)
     compiler, sources = compiler_identity(), tree(BINDING)
+    builders = {name: sha(ROOT / "tools" / name) for name in
+                ("check_dataframe_extlib.py", "check_core_extlibs.py", "check_ml_extlibs.py")}
     archive, package = build(work)
     fixture, expected, counts = sql_reference(work)
     extra = [(fixture, expected)]
@@ -116,9 +144,9 @@ def main():
         "name": "dataframe", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": {"sqlite": sqlite3.sqlite_version, "rows": counts, "totalRowsPerMode": sum(counts.values())},
-        "builders": {name: sha(ROOT / "tools" / name) for name in
-                     ("check_dataframe_extlib.py", "check_core_extlibs.py", "check_ml_extlibs.py")},
+        "builders": builders,
         "checks": ["check", "JIT", "AOT", "legacy statistics and orders, README examples",
+                   "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
                    "SQLite ordered result comparison for one and two keys and a cross join",
                    "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
                    "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors"],
@@ -132,6 +160,8 @@ def main():
         report["checks"].append("byte-identical archives built in separate directories")
     if compiler_identity() != compiler or tree(BINDING) != sources:
         raise RuntimeError("Compiler or binding changed during verification")
+    if any(sha(ROOT / "tools" / name) != digest for name, digest in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} cases in {package}")
 

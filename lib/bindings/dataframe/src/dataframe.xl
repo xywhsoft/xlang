@@ -154,6 +154,96 @@ func keyOf(array<string?> row, array<int> positions) as string?
     return key.text()
 end
 
+// Each column controls its own direction and missing-value policy.
+export class SortKey
+    string name
+    bool numeric
+    bool descending
+    bool nullsFirst
+
+    create(string name, bool numeric=false, bool descending=false, bool nullsFirst=false)
+        self.name = name
+        self.numeric = numeric
+        self.descending = descending
+        self.nullsFirst = nullsFirst
+    end
+end
+
+class OrderColumn
+    private SortKey key
+    private array<string?> cells
+    private array<float> numbers = []
+
+    create(SortKey key, array<string?> cells)
+        self.key = key
+        self.cells = cells
+        if key.numeric
+            for cell in cells
+                if cell == null
+                    self.numbers.push(0.0)
+                else
+                    self.numbers.push(number(cell))
+                end
+            end
+        end
+    end
+
+    func compare(int i, int j) as int
+        string? left = self.cells[i]
+        string? right = self.cells[j]
+        if left == null
+            if right == null then return 0 end
+            if self.key.nullsFirst then return -1 end
+            return 1
+        end
+        if right == null
+            if self.key.nullsFirst then return 1 end
+            return -1
+        end
+        int direction = 1
+        if self.key.descending then direction = -1 end
+        if self.key.numeric
+            if self.numbers[i] < self.numbers[j] then return -direction end
+            if self.numbers[i] > self.numbers[j] then return direction end
+        else
+            if left < right then return -direction end
+            if left > right then return direction end
+        end
+        return 0
+    end
+end
+
+func beforeOrEqual(array<OrderColumn> keys, int left, int right) as bool
+    for column in keys
+        int compare = column.compare(left,right)
+        if compare != 0 then return compare < 0 end
+    end
+    return true
+end
+
+// Merge row numbers, preserving the input order for ties.
+func sortRows(array<OrderColumn> keys, array<int> order, array<int> buffer, int start, int stop)
+    if stop-start < 2 then return end
+    int mid = (start+stop) >> 1
+    sortRows(keys,order,buffer,start,mid)
+    sortRows(keys,order,buffer,mid,stop)
+    if beforeOrEqual(keys,order[mid-1],order[mid]) then return end
+    int a = start
+    int b = mid
+    for i in range(start,stop)
+        if b == stop or (a < mid and beforeOrEqual(keys,order[a],order[b]))
+            buffer[i] = order[a]
+            a += 1
+        else
+            buffer[i] = order[b]
+            b += 1
+        end
+    end
+    for i in range(start,stop)
+        order[i] = buffer[i]
+    end
+end
+
 export class Frame
     private array<string> headers = []
     private dict<int> positions = {}
@@ -522,6 +612,38 @@ export class Frame
             end
         end
         return result
+    end
+
+    // Validate and parse every key before sorting, including rows outside the page.
+    func orderBy(array<SortKey> keys, int limit=-1, int offset=0) as Frame
+        if keys.length == 0 then throw ValueError "Expected at least one sort key" end
+        if limit < -1 or offset < 0 then throw ValueError "Invalid page bounds" end
+        array<OrderColumn> columns = []
+        dict<int> seen = {}
+        for key in keys
+            if seen.contains(key.name) then throw ValueError "Duplicate sort key" end
+            seen[key.name] = 1
+            columns.push(OrderColumn(key,self.nullableColumn(key.name)))
+        end
+        auto result = Frame(self.headers)
+        if limit == 0 or offset >= self.count() then return result end
+        int count = self.count()-offset
+        if limit >= 0 and count > limit then count = limit end
+        array<int> order = []
+        array<int> buffer = []
+        for i in range(self.count())
+            order.push(i)
+            buffer.push(0)
+        end
+        sortRows(columns,order,buffer,0,order.length)
+        for i in range(offset,offset+count)
+            result.rows.push(self.rows[order[i]])
+        end
+        return result
+    end
+
+    func sort(string name, bool numeric=false, bool descending=false, bool nullsFirst=false) as Frame
+        return self.orderBy([SortKey(name,numeric,descending,nullsFirst)])
     end
 
     // Emit one summary per key in the order of first appearance.
