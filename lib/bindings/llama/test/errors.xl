@@ -1,0 +1,52 @@
+import llama
+
+func main(...) as int
+    for input in ["0.4,no", "0.5,-0.1", "1.1", "1.0,0.0,x"]
+        try
+            llama.topPIndex(input, 0.9)
+            assert false, "invalid probability"
+        catch ValueError problem
+        end
+    end
+    assert llama.topPIndex("0.6, 0.2, 0.2", 0.75) == 1
+    assert llama.topPIndex("", 0.5) == -1
+    for path in ["missing.gguf", "short.gguf", "invalid.gguf"]
+        try
+            llama.Model(path)
+            assert false, "missing or invalid weights"
+        catch ValueError problem
+        end
+    end
+    auto model = llama.Model(string(arg[1]), 32)
+    for id in [-1, model.vocabSize(), 4294967296]
+        try
+            model.detokenize([id])
+            assert false, "token out of range"
+        catch ValueError problem
+        end
+    end
+    try
+        model.generate("Once upon a time", 32)
+        assert false, "context exhausted"
+    catch ValueError problem
+    end
+    try
+        model.generate("Once", 3, math.inf)
+        assert false, "non-finite temperature"
+    catch ValueError problem
+    end
+    try
+        model.generate("Once", 3, 0.5, 1, 1.01)
+        assert false, "invalid top-p"
+    catch ValueError problem
+    end
+    assert model.generate("Once", 3).tokens.length == 3
+    model.close()
+    model.close()
+    try
+        model.tokenize("closed")
+        assert false, "closed model"
+    catch RuntimeError problem
+    end
+    return 0
+end

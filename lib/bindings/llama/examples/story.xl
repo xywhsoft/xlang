@@ -1,0 +1,14 @@
+import llama
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Pass a local GGUF decoder model" end
+    auto model = llama.Model(string(arg[1]))
+    try
+        string prompt = "Once upon a time"
+        auto answer = model.generate(prompt, 16)
+        println(prompt + answer.text())
+    finally
+        model.close()
+    end
+    return 0
+end

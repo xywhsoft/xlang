@@ -1,0 +1,16 @@
+import llama
+
+func main(...) as int
+    auto model = llama.Model(string(arg[1]), 128)
+    assert model.vocabSize() == 32000 and model.contextSize() == 128
+    string prompt = "Once upon a time"
+    assert model.detokenize(model.tokenize(prompt)) == prompt
+    auto result = model.generate(prompt, 16)
+    assert result.promptTokens == 5 and result.tokens.length == 16
+    assert result.text() == ", there was a little girl named Lily. She loved to play outside and"
+    auto greedy = model.generate(prompt, 16, 0.8, 1, 1.0, 52)
+    assert greedy.data == result.data
+    model.close()
+    assert file.writeTextAtomic(string(arg[2]) + ".json", json.stringify(result.tokens))
+    return 0
+end

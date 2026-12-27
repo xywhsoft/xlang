@@ -1,0 +1,47 @@
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func modelType(int id) as string
+    return lookup(["llama", "mistral", "phi", "gemma", "qwen", "chatglm", "falcon", "mpt"], id)
+end
+
+export func quantType(int id) as string
+    return lookup(["Q4_0", "Q4_1", "Q5_0", "Q5_1", "Q8_0", "F16", "F32"], id)
+end
+
+export func sampler(int id) as string
+    return lookup(["greedy", "top_k", "top_p", "min_p", "temperature", "mirostat"], id)
+end
+
+export func pooling(int id) as string
+    return lookup(["none", "mean", "cls"], id)
+end
+
+export func applyTemperature(float logit, float temp) as float
+    if temp <= 0 then return logit end
+    return logit / temp
+end
+
+// 消耗每一个字段并拒绝不合法的概率，避免解析器遇到非数字时原地循环。
+export func topPIndex(string probs, float p) as int
+    if not math.isFinite(p) or p < 0.0 or p > 1.0 then throw ValueError "Expected p in [0, 1]" end
+    if probs == "" then return -1 end
+    int index = 0
+    int found = -1
+    float total = 0.0
+    for part in string.split(probs, ",")
+        auto ok, value = float.tryParse(string.trim(part))
+        if not ok or not math.isFinite(value) or value < 0.0 or value > 1.0 then throw ValueError "Invalid probability" end
+        total += value
+        if found == -1 and total >= p then found = index end
+        index += 1
+    end
+    if found >= 0 then return found end
+    return index - 1
+end
+
+export func perplexity(float avg_neg_loglik) as float
+    return math.exp(avg_neg_loglik)
+end

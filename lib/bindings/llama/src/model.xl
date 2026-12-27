@@ -1,0 +1,145 @@
+extern "xl_llama_model*" class _Model @header("xl_llama.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_llama_result*" class _Result @header("xl_llama.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_llama_load" @header("xl_llama.h") @no_raise func _load(string path, c_int context, c_int threads) as _Model?
+extern "xl_llama_close" @header("xl_llama.h") @no_raise func _close(_Model? model)
+extern "xl_llama_vocab" @header("xl_llama.h") @no_raise func _vocab(_Model model) as c_int
+extern "xl_llama_context" @header("xl_llama.h") @no_raise func _context(_Model model) as c_int
+extern "xl_llama_encode" @header("xl_llama.h") @no_raise @c_span(1,"const char*","size_t") func _encode(_Model model, bytes text, c_int special) as _Result?
+extern "xl_llama_decode" @header("xl_llama.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func _decode(_Model model, array<c_int> ids, int count) as _Result?
+extern "xl_llama_run" @header("xl_llama.h") @no_raise @c_span(1,"const char*","size_t") func _run(_Model model, bytes text, c_int count, float temperature, c_int topK, float topP, c_int seed) as _Result?
+extern "xl_llama_free" @header("xl_llama.h") @no_raise func _free(_Result? output)
+extern "xl_llama_count" @header("xl_llama.h") @no_raise func _count(_Result output) as c_int
+extern "xl_llama_prompt" @header("xl_llama.h") @no_raise func _prompt(_Result output) as c_int
+extern "xl_llama_stopped" @header("xl_llama.h") @no_raise func _stopped(_Result output) as c_int
+extern "xl_llama_id" @header("xl_llama.h") @no_raise func _id(_Result output, c_int index) as c_int
+extern "xl_llama_bytes" @header("xl_llama.h") @no_raise @c_result("bytes_view") func _bytes(_Result output) as bytes
+
+func collect(_Result output) as array<int>
+    array<int> ids = []
+    int count = int(_count(output))
+    int index = 0
+    while index < count
+        ids.push(int(_id(output, c_int(index))))
+        index += 1
+    end
+    return ids
+end
+
+func consume(_Result? output) as bytes
+    if output == null then throw ValueError "Invalid token data, context limit or inference failure" end
+    try
+        return _bytes(output)
+    finally
+        _free(output)
+    end
+end
+
+// 输出仅包含新生成的部分。保留原始字节，以便处理末尾不完整的 UTF-8 字符。
+export class Completion
+    int promptTokens
+    bool stopped
+    array<int> tokens
+    bytes data
+
+    create(int promptTokens, bool stopped, array<int> tokens, bytes data)
+        self.promptTokens = promptTokens
+        self.stopped = stopped
+        self.tokens = tokens
+        self.data = data
+    end
+
+    func text() as string
+        return Buffer(self.data).text()
+    end
+end
+
+export class Model
+    private _Model? handle
+
+    create(string path, int context=0, int threads=1)
+        if path == "" or path.contains("\0") then throw ValueError "Expected a GGUF file path" end
+        if context < 0 or context > 32768 or threads < 1 or threads > 64 then throw ValueError "Invalid llama context or thread count" end
+        auto model = _load(path, c_int(context), c_int(threads))
+        if model == null then throw ValueError "Cannot load GGUF decoder or allocate context" end
+        self.handle = model
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto model = self.handle
+        self.handle = null
+        _close(model)
+    end
+
+    private func checked() as _Model
+        auto model = self.handle
+        if model == null then throw RuntimeError "llama model is closed" end
+        return model
+    end
+
+    func vocabSize() as int
+        return int(_vocab(self.checked()))
+    end
+
+    func contextSize() as int
+        return int(_context(self.checked()))
+    end
+
+    func tokenize(string text, bool addSpecial=true) as array<int>
+        auto output = _encode(self.checked(), string.bytes(text), c_int(int(addSpecial)))
+        if output == null then throw ValueError "Unable to tokenize input within limits" end
+        try
+            return collect(output)
+        finally
+            _free(output)
+        end
+    end
+
+    func detokenizeBytes(array<int> tokens) as bytes
+        auto model = self.checked()
+        if tokens.length > 32768 then throw ValueError "Too many tokens" end
+        if tokens.length == 0 then return b"" end
+        int vocab = self.vocabSize()
+        array<c_int> ids = []
+        for token in tokens
+            if token < 0 or token >= vocab then throw ValueError "Token ID out of range" end
+            ids.push(c_int(token))
+        end
+        return consume(_decode(model, ids, ids.length))
+    end
+
+    func detokenize(array<int> tokens) as string
+        return Buffer(self.detokenizeBytes(tokens)).text()
+    end
+
+    func nextLogitsF32(string prompt) as bytes
+        return consume(_run(self.checked(), string.bytes(prompt), c_int(0), 0.0, c_int(0), 1.0, c_int(0)))
+    end
+
+    func generate(string prompt, int maxTokens, float temperature=0.0, int topK=40, float topP=0.95, int seed=0) as Completion
+        auto model = self.checked()
+        if maxTokens < 1 or maxTokens > self.contextSize() then throw ValueError "Invalid token budget" end
+        if not math.isFinite(temperature) or temperature < 0.0 or temperature > 100.0 or (temperature > 0.0 and temperature < 0.000001)
+            throw ValueError "Invalid sampling temperature"
+        end
+        if topK < 0 or topK > 2147483647 or not math.isFinite(topP) or topP < 0.000001 or topP > 1.0 or seed < 0 or seed > 2147483647
+            throw ValueError "Invalid top-k, top-p or seed"
+        end
+        auto output = _run(model, string.bytes(prompt), c_int(maxTokens), temperature, c_int(topK), topP, c_int(seed))
+        if output == null then throw ValueError "Prompt and generation exceed context or inference failed" end
+        try
+            return Completion(int(_prompt(output)), int(_stopped(output)) != 0, collect(output), _bytes(output))
+        finally
+            _free(output)
+        end
+    end
+end

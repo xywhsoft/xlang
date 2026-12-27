@@ -39,9 +39,13 @@
 
 ### 本轮进度
 
-2026-12-27 已有 43 个 Windows x64 候选，其中 18 个为纯源码包，25 个携带上游原生库。另 16 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `llama` 的 GGUF 权重加载、分词和文本生成。
+2026-12-27 已有 44 个 Windows x64 候选，其中 18 个为纯源码包，26 个携带上游原生库。另 15 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `clip` 的图文双编码与跨模态检索。
 
 ### 原生机器学习包设计
+
+[llama 2.0.0](../lib/bindings/llama/README.md) 使用 llama.cpp b7551 加载 GGUF 自回归模型并执行 CPU 分词、还原、分数读取与采样续写。使用安装了 NumPy 的 Python 执行 `python -B tools/check_llama_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。两份测试权重均保留在外部目录。
+
+[8 个入口](../dev/release-materials/provenance/core-ml-llama-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。独立用 NumPy 对 stories260K 执行完整前向计算，核对 3 组提示的 1536 个分数，最大绝对误差低于 0.0081，48 个贪心词元均吻合。另测 stories15M Q4_0、长提示分批、固定种子、中文路径、截断权重、非法参数和关闭后调用。两次归档一致。Linux、GPU、聊天模板和流式输出待验证或开发。
 
 [mnn 2.0.0](../lib/bindings/mnn/README.md) 使用 MNN 3.6.2 单线程 CPU 会话执行内嵌权重的固定形状 float32 模型，按名称排列输入和输出。运行 `python -B tools/check_mnn_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

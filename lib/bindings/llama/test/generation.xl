@@ -1,0 +1,39 @@
+import llama
+
+func main(...) as int
+    auto model = llama.Model(string(arg[1]))
+    assert model.vocabSize() == 512 and model.contextSize() == 2048
+    for text in ["Once upon a time", "你好", "Hi!", " A", "  ", ""]
+        for special in [true, false]
+            assert model.detokenize(model.tokenize(text, special)) == text
+        end
+    end
+    auto raw = Buffer()
+    auto records = Buffer()
+    for prompt in ["Once upon a time", "你好", "Hi!"]
+        auto ids = model.tokenize(prompt)
+        bytes scores = model.nextLogitsF32(prompt)
+        assert scores.length == 4 * model.vocabSize() and raw.append(scores)
+        auto output = model.generate(prompt, 16)
+        assert output.promptTokens == ids.length and not output.stopped
+        assert records.append(json.stringify({"input":ids,"tokens":output.tokens}) + "\n")
+    end
+    auto first = model.generate("Hi!", 16, 1.2, 30, 0.95, 47)
+    auto second = model.generate("Hi!", 16, 1.2, 30, 0.95, 48)
+    auto again = model.generate("Hi!", 16, 1.2, 30, 0.95, 47)
+    assert first.data != second.data and first.data == again.data
+    auto longText = Buffer()
+    int i = 0
+    while i < 150
+        assert longText.append(" Once upon a time")
+        i += 1
+    end
+    auto batch = model.generate(longText.text(), 2)
+    assert batch.promptTokens > 512 and batch.tokens.length == 2
+    auto last = model.generate("Once upon a time", 16)
+    model.close()
+    assert last.text() == ", there was a little girl named Lily. She loved to play"
+    assert file.writeBytesAtomic(string(arg[2]) + ".f32", raw.toBytes())
+    assert file.writeBytesAtomic(string(arg[2]) + ".jsonl", records.toBytes())
+    return 0
+end
