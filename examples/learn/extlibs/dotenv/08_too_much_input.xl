@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/dotenv/08_too_much_input.xl
+// 预期逐行输出 too large、tea。
+// 需要 Windows x64 发行目录中的 dotenv 1.0.0（ABI 1）。
+// 给下一次解析设置很小的字节上限。调大到 32 再试，比较两次更新结果。
+
+import dotenv
+
+func main(...) as int
+    auto config = dotenv.parse("SHOP=tea\n")
+    try
+        config.parse("SHOP=rice\n", maxBytes=4)
+    catch RangeError problem
+        println("too large")
+    end
+    println(config.get("SHOP"))
+    return 0
+end

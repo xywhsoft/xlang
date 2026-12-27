@@ -43,13 +43,11 @@ python -X utf8 tools/check_learning_examples.py --package-root lib/bindings --ch
 
 ### dotenv 1.0.0（Windows）
 
-- [读取带空格的 dotenv 值](dotenv/01_read_value.xl)
-- [控制 dotenv 是否覆盖进程环境](dotenv/02_apply_precedence.xl)
+[dotenv 店铺选项](dotenv/README.md)从读取单个值走到重载失败、文件更新和环境变量优先级。
 
 ### JSON5 1.0.0（Windows）
 
-- [读取带注释和尾逗号的配置](json5/01_read_config.xl)
-- [按点号路径读取嵌套数字](json5/02_get_nested_value.xl)
+[JSON5 店铺配置](json5/README.md)从合法性判断走到嵌套字段、数字计算和中文键。
 
 ### JSON Patch 1.0.0
 

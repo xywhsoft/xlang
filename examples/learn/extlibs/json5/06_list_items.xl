@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/json5/06_list_items.xl
+// 预期逐行输出 tea、rice。
+// 需要 Windows x64 发行目录中的 JSON5 1.0.0（ABI 1）。
+// 需要多个字段时只解析一次。先进入 items，再选第几个商品，最后看 name。
+
+import json5
+
+func main(...) as int
+    string source = "{items: [{name: 'tea'}, {name: 'rice'},],}"
+    var shop = json5.parse(source)
+    println(string(shop["items"][0]["name"]))
+    println(string(shop["items"][1]["name"]))
+    return 0
+end

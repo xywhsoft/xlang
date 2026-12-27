@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/json5/07_no_key.xl
+// 预期逐行输出 true、no price。
+// 需要 Windows x64 发行目录中的 JSON5 1.0.0（ABI 1）。
+// 语法合法也可能缺少业务需要的字段。给 item 加上 price 后，观察程序走哪条路径。
+
+import json5
+
+func main(...) as int
+    string source = "{item: {name: 'tea'}}"
+    println(json5.valid(source))
+    try
+        println(json5.getValue(source, "item.price"))
+    catch ValueError problem
+        println("no price")
+    end
+    return 0
+end

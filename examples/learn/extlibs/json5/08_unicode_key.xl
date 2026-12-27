@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/json5/08_unicode_key.xl
+// 预期逐行输出 茶店、tea。
+// 需要 Windows x64 发行目录中的 JSON5 1.0.0（ABI 1）。
+// 原始字符串把反斜杠保留给 JSON5 解析器。转义后的字符和直接写入的字符都能用中文键访问。
+
+import json5
+
+func main(...) as int
+    string source = r"{名称: '\u8336店', 商品: ['tea',]}"
+    var shop = json5.parse(source)
+    println(string(shop["名称"]))
+    println(string(shop["商品"][0]))
+    return 0
+end

@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/dotenv/07_failed_reload.xl
+// 预期逐行输出 2、2、true、tea。
+// 需要 Windows x64 发行目录中的 dotenv 1.0.0（ABI 1）。
+// 第二行的键名含连字符。把 bad-key 改为 GOOD_KEY 后，观察最后一行的店名。
+
+import dotenv
+
+func main(...) as int
+    auto config = dotenv.parse("SHOP=tea\n")
+    try
+        config.parse("SHOP=rice\nbad-key=1\n")
+    catch ConfigError problem
+        println(config.errorCode)
+        println(config.errorLine)
+        println(config.errorText() != "")
+    end
+    println(config.get("SHOP"))
+    return 0
+end

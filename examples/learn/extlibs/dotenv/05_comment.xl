@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/dotenv/05_comment.xl
+// 预期逐行输出 a#b、tea。
+// 需要 Windows x64 发行目录中的 dotenv 1.0.0（ABI 1）。
+// 紧贴在值里的 # 保留下来。第二行用空格把正文和注释隔开。
+
+import dotenv
+
+func main(...) as int
+    auto config = dotenv.parse("CODE=a#b\nNAME=tea # first item\n")
+    println(config.get("CODE"))
+    println(config.get("NAME"))
+    return 0
+end

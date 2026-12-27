@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/json5/03_validate.xl
+// 预期逐行输出 true、false。
+// 需要 Windows x64 发行目录中的 JSON5 1.0.0（ABI 1）。
+// 末尾逗号可以省略，冒号后面的值必须提供。先给第二份输入补上数量。
+
+import json5
+
+func main(...) as int
+    println(json5.valid("{qty: 3,}"))
+    println(json5.valid("{qty: ,}"))
+    return 0
+end

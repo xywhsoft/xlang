@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/dotenv/04_set_option.xl
+// 预期逐行输出 true、0、1、tea。
+// 需要 Windows x64 发行目录中的 dotenv 1.0.0（ABI 1）。
+// valid 表示配置对象可以使用。重复设置同名选项会改写值，键的个数保持不变。
+
+import dotenv
+
+func main(...) as int
+    auto config = dotenv.create()
+    println(config.valid)
+    println(config.count)
+    config.set("SHOP", "rice")
+    config.set("SHOP", "tea")
+    println(config.count)
+    println(config.get("SHOP"))
+    return 0
+end

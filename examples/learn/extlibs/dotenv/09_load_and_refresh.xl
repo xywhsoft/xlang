@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/dotenv/09_load_and_refresh.xl
+// 预期逐行输出 tea、rice。
+// 需要 Windows x64 发行目录中的 dotenv 1.0.0（ABI 1）。
+// dotenv.load 创建配置，实例的 load 更新现有配置。文件只写在本次练习的临时目录中。
+
+import dotenv
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-dotenv-")
+    try
+        string target = path.join(work, "shop.env")
+        assert file.writeText(target, "SHOP=tea\n")
+        auto config = dotenv.load(target)
+        println(config.get("SHOP"))
+        assert file.writeText(target, "SHOP=rice\n")
+        config.load(target)
+        println(config.get("SHOP"))
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

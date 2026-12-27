@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/json5/04_name_by_path.xl
+// 预期输出 shop: tea。
+// 需要 Windows x64 发行目录中的 JSON5 1.0.0（ABI 1）。
+// get 返回字符串，适合直接拼接标签。把 shop.name 改成 shop.city 试试。
+
+import json5
+
+func main(...) as int
+    string source = "{shop: {name: 'tea', city: 'Wuhan'}}"
+    string name = json5.get(source, "shop.name")
+    println("shop: " + name)
+    return 0
+end

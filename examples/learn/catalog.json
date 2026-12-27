@@ -21984,6 +21984,90 @@
       ]
     },
     {
+      "path": "extlibs/dotenv/03_missing_and_empty.xl",
+      "title": "区分空配置和不存在的配置项",
+      "stdout": "true\ntrue\nfalse\nnone\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/04_set_option.xl",
+      "title": "创建配置并两次设置同一个选项",
+      "stdout": "true\n0\n1\ntea\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/05_comment.xl",
+      "title": "区分值内的井号和行尾注释",
+      "stdout": "a#b\ntea\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/06_reload.xl",
+      "title": "成功重载后检查旧键和先前保存的值",
+      "stdout": "rice\nfalse\ntea\n0\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/07_failed_reload.xl",
+      "title": "配置更新失败时找出错误行并保留旧值",
+      "stdout": "2\n2\ntrue\ntea\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/08_too_much_input.xl",
+      "title": "用输入字节上限拒绝过大的更新",
+      "stdout": "too large\ntea\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/dotenv/09_load_and_refresh.xl",
+      "title": "从临时文件首次读取并重新加载店名",
+      "stdout": "tea\nrice\n",
+      "extension": {
+        "name": "dotenv",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/epub/01_build_one_chapter.xl",
       "title": "生成单章 EPUB 并读回元数据",
       "stdout": "application/epub+zip\ntrue\n",
@@ -22761,6 +22845,78 @@
       "path": "extlibs/json5/02_get_nested_value.xl",
       "title": "按点号路径读取嵌套数字",
       "stdout": "8081\n",
+      "extension": {
+        "name": "json5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/03_validate.xl",
+      "title": "先判断配置能否解析",
+      "stdout": "true\nfalse\n",
+      "extension": {
+        "name": "json5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/04_name_by_path.xl",
+      "title": "按路径读取嵌套的名称",
+      "stdout": "shop: tea\n",
+      "extension": {
+        "name": "json5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/05_number_and_label.xl",
+      "title": "分别用数量生成标签和计算总量",
+      "stdout": "boxes: 3\n12\n",
+      "extension": {
+        "name": "json5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/06_list_items.xl",
+      "title": "按数组下标取出商品再访问名称",
+      "stdout": "tea\nrice\n",
+      "extension": {
+        "name": "json5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/07_no_key.xl",
+      "title": "区分合法配置和缺失字段",
+      "stdout": "true\nno price\n",
+      "extension": {
+        "name": "json5",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/json5/08_unicode_key.xl",
+      "title": "用中文键读取带转义的店名",
+      "stdout": "茶店\ntea\n",
       "extension": {
         "name": "json5",
         "version": "1.0.0"

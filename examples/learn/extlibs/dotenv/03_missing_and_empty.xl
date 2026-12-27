@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/dotenv/03_missing_and_empty.xl
+// 预期逐行输出 true、true、false、none。
+// 需要 Windows x64 发行目录中的 dotenv 1.0.0（ABI 1）。
+// EMPTY 已写入空字符串。只有缺少键时才使用默认值。
+
+import dotenv
+
+func main(...) as int
+    auto config = dotenv.parse("EMPTY=\n")
+    println(config.has("EMPTY"))
+    println(config.get("EMPTY", "none") == "")
+    println(config.has("MODE"))
+    println(config.get("MODE", "none"))
+    return 0
+end

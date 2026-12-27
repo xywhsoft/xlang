@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/dotenv/06_reload.xl
+// 预期逐行输出 rice、false、tea、0。
+// 需要 Windows x64 发行目录中的 dotenv 1.0.0（ABI 1）。
+// parse 在同一对象中载入新的一组配置，之前保存到局部变量的字符串仍然可用。
+
+import dotenv
+
+func main(...) as int
+    auto config = dotenv.parse("SHOP=tea\nCITY=Wuhan\n")
+    string saved = config.get("SHOP")
+    config.parse("SHOP=rice\n")
+    println(config.get("SHOP"))
+    println(config.has("CITY"))
+    config.clear()
+    println(saved)
+    println(config.count)
+    return 0
+end

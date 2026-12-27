@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/json5/05_number_and_label.xl
+// 预期逐行输出 boxes: 3、12。
+// 需要 Windows x64 发行目录中的 JSON5 1.0.0（ABI 1）。
+// 第一次取文本来显示，第二次保留数字值来计算。每箱 4 份，共有多少份？
+
+import json5
+
+func main(...) as int
+    string source = "{boxes: 3}"
+    println("boxes: " + json5.get(source, "boxes"))
+    int boxes = int(json5.getValue(source, "boxes"))
+    println(boxes * 4)
+    return 0
+end
