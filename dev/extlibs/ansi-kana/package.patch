@@ -1,0 +1,308 @@
+--- a/extlibs/ansi/README.md
++++ b/extlibs/ansi/README.md
+@@ -55,7 +55,7 @@
+ 
+ `fg` 仅接受 30..37、90..97；`bg` 仅接受 40..47、100..107。无效参数抛 `ValueError`，不再返回空字符串吞掉待输出的文本。所有 XLang 文本入口拒绝内嵌 NUL，避免 C 零结尾接口静默截断。`title` 拒绝控制字符及 U+2028/U+2029 行分隔符，避免标题文本注入额外终端指令。`strip` 识别完整 CSI 与 OSC（BEL 或 ESC `\\` 终止）；畸形、未知或未结束的 ESC 序列会报错，而非静默删除后续文本。
+ 
+-`displayWidth` 忽略 CSI/OSC，按 UTF-8 标量估算**单行**占用列数：常见组合附加符、零宽空格/连接符与变体选择符为零列，东亚宽字符和常见 emoji 为两列。它不是完整 Unicode grapheme/终端排版引擎：ZWJ 复合 emoji、区域旗帜、East Asian Ambiguous 字符及终端实现差异可能与真实显示不同。制表符、换行、U+2028/U+2029、控制字符、U+00AD 软连字符、非法 UTF-8、双向控制符或畸形转义序列报错；标题和 OSC 载荷同样拒绝 Unicode 行分隔符和双向控制符，OSC 载荷中的 DEL/C1 控制字符也拒绝。`strip` 只剥离 ANSI 序列，不负责清洗普通文本里的 Unicode 格式字符。
++`displayWidth` 忽略 CSI/OSC，按 UTF-8 标量估算**单行**占用列数：常见组合附加符（包括假名组合浊点 U+3099 和半浊点 U+309A）、零宽空格/连接符与变体选择符为零列，东亚宽字符和常见 emoji 为两列。例如 `が` 和 `か` 加 U+3099 都占两列，独立占位形式 U+309B、U+309C 仍按两列计。它不是完整 Unicode grapheme/终端排版引擎：ZWJ 复合 emoji、区域旗帜、East Asian Ambiguous 字符及终端实现差异可能与真实显示不同。制表符、换行、U+2028/U+2029、控制字符、U+00AD 软连字符、非法 UTF-8、双向控制符或畸形转义序列报错；标题和 OSC 载荷同样拒绝 Unicode 行分隔符和双向控制符，OSC 载荷中的 DEL/C1 控制字符也拒绝。`strip` 只剥离 ANSI 序列，不负责清洗普通文本里的 Unicode 格式字符。
+ 
+ ## C 互操作
+ 
+@@ -69,14 +69,14 @@
+ 现在拒绝 U+00AD，避免终端换行行为改变列宽。Windows 默认门禁
+ 与 Linux C ASan/UBSan、XLang 边界和双语门禁复验此限制。
+ 
+-- C/XLang 对照：`release/extlibs/ansi/examples/ansi_c.c`、`ansi.xl`。C 范例可直接 `xl run` 单文件执行；普通 C 构建仍独立链接 `ansi_native.c`。
++- C/XLang 对照：`release/win_x64/extlibs/ansi/examples/ansi_c.c`、`ansi.xl`。C 范例可直接 `xl run` 单文件执行；普通 C 构建仍独立链接 `ansi_native.c`。
+ - 对照范例按原始转义字节校验所有公开构件（样式、颜色、光标和屏幕控制），同时展示 UTF-8 宽度与去除转义；验证不依赖终端渲染或颜色配置。
+-- 完整展示：`release/examples/extlibs/ansi.xl`
+-- 边界：`release/extlibs/ansi/test/test_ansi.c`、`test_threads.c`、`boundaries.xl`、`allocations.xl`、`input_budgets.xl`、`input_budgets_c.c`、`owned_probe.xl` 与 `test/cases/extlib_ansi.xl`
++- 完整展示：`release/win_x64/examples/extlibs/data_format/ansi.xl`
++- 边界：`release/win_x64/extlibs/ansi/test/test_ansi.c`、`test_threads.c`、`boundaries.xl`、`allocations.xl`、`input_budgets.xl`、`input_budgets_c.c`、`owned_probe.xl` 与 `test/cases/extlib_ansi.xl`
+ 
+-在 `release` 运行 `xl run extlibs/ansi/test/boundaries.xl`；在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package ansi -Source release/extlibs/ansi/test/test_ansi.c`。2026-10-12 已通过 Windows 严格 GCC、Linux ASan/UBSan、XL JIT 和双语范例对照；2026-10-13 增加四种文本入口的 NUL 红绿用例，复跑 C/XL 主路径与范例。
++在 `release/win_x64` 或 `release/linux_x64` 运行 `xl run extlibs/ansi/test/boundaries.xl`；在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package ansi -Source release/win_x64/extlibs/ansi/test/test_ansi.c`。2026-10-12 已通过 Windows 严格 GCC、Linux ASan/UBSan、XL JIT 和双语范例对照；2026-10-13 增加四种文本入口的 NUL 红绿用例，复跑 C/XL 主路径与范例。
+ 
+-Windows 包级门禁在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/ansi/test/check.ps1`；它编译并运行严格 GCC 的 C 边界、线程测试与范例，运行 XLang 边界和双语范例，并与 `test/ansi.expected.txt` 的八行输出比较。默认独立构建并运行中央核心、包内边界、旧 OOM、新语言预算、接管夹具、新 C 预算、包内 C/XLang 范例及公开范例共九条 AOT 路径；`-SkipAot` 仅供日常快测，不用于签收。Linux 对应门禁为 `bash release/extlibs/ansi/test/check.sh`，包含 C ASan/UBSan 与相同的独立 AOT 路径。
++Windows 包级门禁在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/ansi/test/check.ps1`；它编译并运行严格 GCC 的 C 边界、线程测试与范例，运行 XLang 边界和双语范例，并与 `test/ansi.expected.txt` 的八行输出比较。默认独立构建并运行中央核心、包内边界、旧 OOM、新语言预算、接管夹具、新 C 预算、包内 C/XLang 范例及公开范例共九条 AOT 路径；`-SkipAot` 仅供日常快测，不用于签收。Linux 对应门禁为 `bash release/linux_x64/extlibs/ansi/test/check.sh`，包含 C ASan/UBSan 与相同的独立 AOT 路径。
+ 
+ 两门禁使用本次独占目录和子进程超时，前后核对包/运行库/编译器/公开头/范例等输入指纹；新增或变化的输入使结果无效。Windows 保存同名目录外 JSON（命令、原始输出、状态、输入），Linux 保存 `.report.txt` 与 `.inputs.sha256`，命令失败时另保留工作目录中的 `failure.txt`。成功才删除本次中间产物，失败保留现场；缺编译器会非零退出，不视为跳过。Linux 建议复制所需文件到原生目录执行并核对原位置与快照哈希，避免把 DrvFS 行为误作产品问题。
+ 
+@@ -90,7 +90,7 @@
+ 
+ 同日补 U+2028/U+2029 行分隔符边界：C/XLang 负例先复现标题、OSC 和列宽接口接受非单行文本，再统一拒绝。Windows 严格 GCC/C/XL 包级门禁与 Linux C ASan/UBSan、XLang 双语联合门禁通过；完整 AOT 仍受共享缺符号阻断。
+ 
+-2026-10-19 单文件范例：直接 `xl run release/extlibs/ansi/examples/ansi_c.c`
++2026-10-19 单文件范例：直接 `xl run release/win_x64/extlibs/ansi/examples/ansi_c.c`
+ 原报 `xansi_up` 未解析。现在仅在 TCC 单文件路径包含包实现，GCC
+ 分离编译路径保持不变；Windows/Linux 包门禁均核对两条 C 路径与 XLang
+ 范例同输出，Linux 包括 ASan/UBSan。完整带输出 AOT 阻断未变。
+--- a/extlibs/ansi/test/check.ps1
++++ b/extlibs/ansi/test/check.ps1
+@@ -1,28 +1,28 @@
+ param([switch]$SkipAot)
+ 
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $workParent = Join-Path $root 'build/test/ansi_guard'
+ $work = Join-Path $workParent ('run_' + [guid]::NewGuid().ToString('N'))
+ [IO.Directory]::CreateDirectory($work) | Out-Null
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+ . (Join-Path $root 'tools/extlib_smoke_process.ps1')
+ $checks = [Collections.Generic.List[object]]::new()
+ $hashes = [ordered]@{}
+ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+ $outcome = 'failed'
+ $failure = ''
+-$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/ansi')
++$flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/ansi')
+ $links = @('-lWs2_32','-lAdvapi32','-lIphlpapi','-lm')
+ $golden = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'ansi.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+ 
+ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/ansi') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'release/examples/extlibs/ansi.xl','test/cases/extlib_ansi.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/ansi') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($item in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'release/win_x64/examples/extlibs/data_format/ansi.xl','test/cases/extlib_ansi.xl','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) {
+         Join-Path $root $item
+     }
+     $gcc
+@@ -40,29 +40,29 @@
+ Push-Location $root
+ try {
+     $null = Run 'compiler version' $gcc @('--version')
+-    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/extlibs/ansi/include/ansi_native.h'))
++    $null = Run 'public header' $gcc ($flags + @('-x','c','-fsyntax-only','release/win_x64/extlibs/ansi/include/ansi_native.h'))
+     $null = Run 'manifest C syntax' $gcc ($flags + @('-DXRT_MODULE_STRING','-DXRT_MODULE_STRING_FORMAT',
+-        '-DXRT_MODULE_UNICODE','-fsyntax-only','release/extlibs/ansi/ansi_native.c'))
++        '-DXRT_MODULE_UNICODE','-fsyntax-only','release/win_x64/extlibs/ansi/ansi_native.c'))
+     $runtime = Join-Path $work 'runtime.o'
+     $native = Join-Path $work 'native.o'
+-    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/extlibs/ansi/test/xrt_runtime.c','-o',$runtime))
+-    $null = Run 'native compile' $gcc ($flags + @('-c','release/extlibs/ansi/ansi_native.c','-o',$native))
++    $null = Run 'selected XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/ansi/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'native compile' $gcc ($flags + @('-c','release/win_x64/extlibs/ansi/ansi_native.c','-o',$native))
+     foreach ($name in @('test_ansi','test_threads','input_budgets_c')) {
+         $binary = Join-Path $work ($name+'.exe')
+-        $null = Run "$name compile" $gcc ($flags + @('-DNDEBUG',"release/extlibs/ansi/test/$name.c",$native,$runtime) + $links + @('-o',$binary))
++        $null = Run "$name compile" $gcc ($flags + @('-DNDEBUG',"release/win_x64/extlibs/ansi/test/$name.c",$native,$runtime) + $links + @('-o',$binary))
+         $null = Run $name $binary @()
+     }
+-    $null = Run 'C input budgets direct' $xl @('run','release/extlibs/ansi/test/input_budgets_c.c')
+-    foreach ($source in @('test/cases/extlib_ansi.xl','release/extlibs/ansi/test/boundaries.xl',
+-        'release/extlibs/ansi/test/allocations.xl','release/extlibs/ansi/test/input_budgets.xl',
+-        'release/extlibs/ansi/test/owned_probe.xl')) {
++    $null = Run 'C input budgets direct' $xl @('run','release/win_x64/extlibs/ansi/test/input_budgets_c.c')
++    foreach ($source in @('test/cases/extlib_ansi.xl','release/win_x64/extlibs/ansi/test/boundaries.xl',
++        'release/win_x64/extlibs/ansi/test/allocations.xl','release/win_x64/extlibs/ansi/test/input_budgets.xl',
++        'release/win_x64/extlibs/ansi/test/owned_probe.xl')) {
+         $null = Run "$source JIT" $xl @('run',$source)
+     }
+     $module = Join-Path $work 'module.c'
+-    $null = Run 'full API cgen' $xl @('cgen','release/extlibs/ansi/examples/ansi.xl','--emit',$module)
++    $null = Run 'full API cgen' $xl @('cgen','release/win_x64/extlibs/ansi/examples/ansi.xl','--emit',$module)
+     $text = [IO.File]::ReadAllText($module)
+     $decls = @($text -split "`r?`n" | Where-Object { $_ -match '^extern .*\bxansi_[a-z0-9_]+\(' } | Sort-Object -Unique)
+-    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/ansi/src/ansi.xl'))
++    $sourceText = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/ansi/src/ansi.xl'))
+     $expected = @([regex]::Matches($sourceText,'extern "(xansi_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+     $actual = @([regex]::Matches(($decls -join "`n"),'\bxansi_[a-z0-9_]+(?=\()') | ForEach-Object Value | Sort-Object -Unique)
+     if ($decls.Count -ne 30 -or @(Compare-Object $expected $actual).Count) { throw 'Incomplete ANSI generated ABI coverage' }
+@@ -75,26 +75,26 @@
+         if ([regex]::Matches($text,'\b\w+\.Data\s*=\s*'+$name+'\s*\(').Count -ne 1) { throw "ANSI result not adopted directly: $name" }
+     }
+     $probe = Join-Path $work 'owned_probe.c'
+-    $null = Run 'complete input-return cgen' $xl @('cgen','release/extlibs/ansi/test/owned_probe.xl','--emit',$probe)
++    $null = Run 'complete input-return cgen' $xl @('cgen','release/win_x64/extlibs/ansi/test/owned_probe.xl','--emit',$probe)
+     if ([IO.File]::ReadAllText($probe) -match '=\s*xlir_string_copy\s*\(') { throw 'ANSI validation or return still copies text' }
+ 
+     $example = Join-Path $work 'example.exe'
+-    $null = Run 'C example compile' $gcc ($flags + @('-DNDEBUG','release/extlibs/ansi/examples/ansi_c.c',$native,$runtime) + $links + @('-o',$example))
++    $null = Run 'C example compile' $gcc ($flags + @('-DNDEBUG','release/win_x64/extlibs/ansi/examples/ansi_c.c',$native,$runtime) + $links + @('-o',$example))
+     $cText = Run 'C example' $example @()
+-    $direct = Run 'C example direct' $xl @('run','release/extlibs/ansi/examples/ansi_c.c')
+-    $xlText = Run 'XLang example' $xl @('run','release/extlibs/ansi/examples/ansi.xl')
++    $direct = Run 'C example direct' $xl @('run','release/win_x64/extlibs/ansi/examples/ansi_c.c')
++    $xlText = Run 'XLang example' $xl @('run','release/win_x64/extlibs/ansi/examples/ansi.xl')
+     if ($cText -cne $golden -or $direct -cne $golden -or $xlText -cne $golden) { throw 'ANSI golden output differs' }
+-    $public = Run 'public example' $xl @('run','release/examples/extlibs/ansi.xl')
++    $public = Run 'public example' $xl @('run','release/win_x64/examples/extlibs/data_format/ansi.xl')
+     if (-not $SkipAot) {
+-        foreach ($source in @('test/cases/extlib_ansi.xl','release/extlibs/ansi/test/boundaries.xl',
+-            'release/extlibs/ansi/test/allocations.xl','release/extlibs/ansi/test/input_budgets.xl',
+-            'release/extlibs/ansi/test/owned_probe.xl','release/extlibs/ansi/test/input_budgets_c.c',
+-            'release/extlibs/ansi/examples/ansi.xl','release/extlibs/ansi/examples/ansi_c.c','release/examples/extlibs/ansi.xl')) {
++        foreach ($source in @('test/cases/extlib_ansi.xl','release/win_x64/extlibs/ansi/test/boundaries.xl',
++            'release/win_x64/extlibs/ansi/test/allocations.xl','release/win_x64/extlibs/ansi/test/input_budgets.xl',
++            'release/win_x64/extlibs/ansi/test/owned_probe.xl','release/win_x64/extlibs/ansi/test/input_budgets_c.c',
++            'release/win_x64/extlibs/ansi/examples/ansi.xl','release/win_x64/extlibs/ansi/examples/ansi_c.c','release/win_x64/examples/extlibs/data_format/ansi.xl')) {
+             $binary = Join-Path $work (([guid]::NewGuid().ToString('N'))+'.exe')
+             $null = Run "$source build" $xl @('build',$source,'-o',$binary)
+             $output = Run "$source AOT" $binary @()
+             if ($source -match '/ansi/examples/' -and $output -cne $golden) { throw 'ANSI example AOT output differs' }
+-            if ($source -eq 'release/examples/extlibs/ansi.xl' -and $output -cne $public) { throw 'ANSI public JIT/AOT output differs' }
++            if ($source -eq 'release/win_x64/examples/extlibs/data_format/ansi.xl' -and $output -cne $public) { throw 'ANSI public JIT/AOT output differs' }
+         }
+     }
+     $outcome = 'passed'
+--- a/extlibs/ansi/test/check.sh
++++ b/extlibs/ansi/test/check.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-ansi-XXXXXX")
+ cleanup() {
+@@ -28,71 +28,71 @@
+ cc=${CC:-gcc}
+ cc_path=$(command -v "$cc" || true)
+ input_paths() {
+-    find release/extlibs/ansi release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_ansi.xl release/examples/extlibs/ansi.xl
++    find release/linux_x64/extlibs/ansi release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_ansi.xl release/linux_x64/examples/extlibs/data_format/ansi.xl
+     if [[ -n "$cc_path" ]]; then printf '%s\0' "$cc_path"; fi
+ }
+ mapfile -d '' inputs < <(input_paths | sort -zu)
+ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+ "$cc" --version > "$work/compiler.txt"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/ansi
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/ansi
+        -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+ compile() { timeout 180s "$cc" "${flags[@]}" "$@"; }
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -x c -fsyntax-only release/extlibs/ansi/include/ansi_native.h
+-compile -DXRT_MODULE_STRING -DXRT_MODULE_STRING_FORMAT -DXRT_MODULE_UNICODE -fsyntax-only release/extlibs/ansi/ansi_native.c
+-compile -c release/extlibs/ansi/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/ansi/ansi_native.c -o "$work/native.o"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -x c -fsyntax-only release/linux_x64/extlibs/ansi/include/ansi_native.h
++compile -DXRT_MODULE_STRING -DXRT_MODULE_STRING_FORMAT -DXRT_MODULE_UNICODE -fsyntax-only release/linux_x64/extlibs/ansi/ansi_native.c
++compile -c release/linux_x64/extlibs/ansi/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/ansi/ansi_native.c -o "$work/native.o"
+ objects=("$work/native.o" "$work/runtime.o")
+ for name in test_ansi test_threads input_budgets_c; do
+-    compile -DNDEBUG "release/extlibs/ansi/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
++    compile -DNDEBUG "release/linux_x64/extlibs/ansi/test/$name.c" "${objects[@]}" -no-pie -lm -ldl -o "$work/$name"
+     timeout 90s "$work/$name"
+ done
+-timeout 90s ./release/xl run release/extlibs/ansi/test/input_budgets_c.c
+-for source in test/cases/extlib_ansi.xl release/extlibs/ansi/test/boundaries.xl \
+-    release/extlibs/ansi/test/allocations.xl release/extlibs/ansi/test/input_budgets.xl release/extlibs/ansi/test/owned_probe.xl; do
+-    timeout 90s ./release/xl run "$source"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ansi/test/input_budgets_c.c
++for source in test/cases/extlib_ansi.xl release/linux_x64/extlibs/ansi/test/boundaries.xl \
++    release/linux_x64/extlibs/ansi/test/allocations.xl release/linux_x64/extlibs/ansi/test/input_budgets.xl release/linux_x64/extlibs/ansi/test/owned_probe.xl; do
++    timeout 90s ./release/linux_x64/xl run "$source"
+ done
+-timeout 90s ./release/xl cgen release/extlibs/ansi/examples/ansi.xl --emit "$work/module.c"
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/ansi/examples/ansi.xl --emit "$work/module.c"
+ grep -E '^extern .*xansi_[a-z0-9_]+[(]' "$work/module.c" | sort -u > "$work/abi.decls"
+-grep -oE '"xansi_[a-z0-9_]+"' release/extlibs/ansi/src/ansi.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xansi_[a-z0-9_]+"' release/linux_x64/extlibs/ansi/src/ansi.xl | tr -d '"' | sort -u > "$work/abi.expected"
+ grep -oE 'xansi_[a-z0-9_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/abi.actual"
+ test "$(wc -l < "$work/abi.decls")" -eq 30
+ diff -u "$work/abi.expected" "$work/abi.actual"
+ printf '#include "include/ansi_native.h"\n' > "$work/abi.c"
+ cat "$work/abi.decls" >> "$work/abi.c"
+ compile -fsyntax-only "$work/abi.c"
+-grep -oE '"xansi_[a-z0-9_]+" @owned' release/extlibs/ansi/src/ansi.xl | cut -d '"' -f 2 > "$work/owned.names"
++grep -oE '"xansi_[a-z0-9_]+" @owned' release/linux_x64/extlibs/ansi/src/ansi.xl | cut -d '"' -f 2 > "$work/owned.names"
+ test "$(wc -l < "$work/owned.names")" -eq 29
+ while read -r name; do
+     test "$(grep -Ec "[[:alnum:]_]+\.Data[[:space:]]*=[[:space:]]*$name[[:space:]]*\(" "$work/module.c")" -eq 1
+ done < "$work/owned.names"
+-timeout 90s ./release/xl cgen release/extlibs/ansi/test/owned_probe.xl --emit "$work/owned_probe.c"
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/ansi/test/owned_probe.xl --emit "$work/owned_probe.c"
+ if grep -Eq '= *xlir_string_copy *\(' "$work/owned_probe.c"; then
+     printf 'ANSI input validation or return still copies text\n' >&2
+     exit 1
+ fi
+-compile -DNDEBUG release/extlibs/ansi/examples/ansi_c.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example"
++compile -DNDEBUG release/linux_x64/extlibs/ansi/examples/ansi_c.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example"
+ timeout 30s "$work/example" > "$work/c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/ansi/test/ansi.expected.txt) "$work/c.txt"
+-timeout 90s ./release/xl run release/extlibs/ansi/examples/ansi_c.c > "$work/direct.txt"
+-timeout 90s ./release/xl run release/extlibs/ansi/examples/ansi.xl > "$work/xl.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/ansi/test/ansi.expected.txt) "$work/c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ansi/examples/ansi_c.c > "$work/direct.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/ansi/examples/ansi.xl > "$work/xl.txt"
+ diff -u "$work/c.txt" "$work/direct.txt"
+ diff -u "$work/c.txt" "$work/xl.txt"
+-timeout 90s ./release/xl run release/examples/extlibs/ansi.xl > "$work/public.txt"
+-for source in test/cases/extlib_ansi.xl release/extlibs/ansi/test/boundaries.xl \
+-    release/extlibs/ansi/test/allocations.xl release/extlibs/ansi/test/input_budgets.xl \
+-    release/extlibs/ansi/test/owned_probe.xl release/extlibs/ansi/test/input_budgets_c.c \
+-    release/extlibs/ansi/examples/ansi.xl release/extlibs/ansi/examples/ansi_c.c release/examples/extlibs/ansi.xl; do
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/data_format/ansi.xl > "$work/public.txt"
++for source in test/cases/extlib_ansi.xl release/linux_x64/extlibs/ansi/test/boundaries.xl \
++    release/linux_x64/extlibs/ansi/test/allocations.xl release/linux_x64/extlibs/ansi/test/input_budgets.xl \
++    release/linux_x64/extlibs/ansi/test/owned_probe.xl release/linux_x64/extlibs/ansi/test/input_budgets_c.c \
++    release/linux_x64/extlibs/ansi/examples/ansi.xl release/linux_x64/extlibs/ansi/examples/ansi_c.c release/linux_x64/examples/extlibs/data_format/ansi.xl; do
+     target="$work/$(basename "${source%.*}")-$(basename "$(dirname "$source")")"
+-    timeout 180s ./release/xl build "$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$target"
+     timeout 90s "$target" > "$target.out"
+     case "$source" in
+-        release/extlibs/ansi/examples/*) diff -u "$work/c.txt" "$target.out" ;;
+-        release/examples/extlibs/ansi.xl) diff -u "$work/public.txt" "$target.out" ;;
++        release/linux_x64/extlibs/ansi/examples/*) diff -u "$work/c.txt" "$target.out" ;;
++        release/linux_x64/examples/extlibs/data_format/ansi.xl) diff -u "$work/public.txt" "$target.out" ;;
+     esac
+ done
+ printf 'ansi Linux C ASan/UBSan, 30 actual prototypes, input budgets and bilingual JIT/AOT: PASS\n'
+--- a/extlibs/ansi/ansi_native.c
++++ b/extlibs/ansi/ansi_native.c
+@@ -264,6 +264,8 @@
+         (scalar >= 0x1ab0u && scalar <= 0x1affu) ||
+         (scalar >= 0x1dc0u && scalar <= 0x1dffu) ||
+         (scalar >= 0x20d0u && scalar <= 0x20ffu) ||
++        /* Combining dakuten and handakuten precede the broad CJK range. */
++        scalar == 0x3099u || scalar == 0x309au ||
+         (scalar >= 0xfe00u && scalar <= 0xfe0fu) ||
+         (scalar >= 0xfe20u && scalar <= 0xfe2fu) ||
+         (scalar >= 0xe0100u && scalar <= 0xe01efu) ||
+--- a/extlibs/ansi/test/boundaries.xl
++++ b/extlibs/ansi/test/boundaries.xl
+@@ -17,6 +17,10 @@
+ assert ansi.displayWidth("A中文") == 5
+ assert ansi.displayWidth("e\xcc\x81") == 1
+ assert ansi.displayWidth("😀") == 2
++assert ansi.displayWidth("が") == 2
++assert ansi.displayWidth("か\u3099") == 2
++assert ansi.displayWidth(ansi.bold("ハ\u309a")) == 2
++assert ansi.displayWidth("ハ\u309c") == 4
+ assert ansi.displayWidth("a\xe2\x80\x8bb") == 2
+ assert ansi.displayWidth("a\xe2\x80\x8cb") == 2
+ 
+--- a/extlibs/ansi/test/test_ansi.c
++++ b/extlibs/ansi/test/test_ansi.c
+@@ -59,6 +59,11 @@
+     CHECK(xansi_display_width("A中文") == 5);
+     CHECK(xansi_display_width("e\xcc\x81") == 1);
+     CHECK(xansi_display_width("😀") == 2);
++    /* Combining kana marks take no additional cells. Spacing marks still do. */
++    CHECK(xansi_display_width("か\xe3\x82\x99") == 2);
++    CHECK(xansi_display_width("ハ\xe3\x82\x9a") == 2);
++    CHECK(xansi_display_width("ハ\xe3\x82\x9b") == 4);
++    CHECK(xansi_display_width("ハ\xe3\x82\x9c") == 4);
+     CHECK(xansi_display_width("a\xe2\x80\x8b" "b") == 2);
+     CHECK(xansi_display_width("a\xe2\x80\x8c" "b") == 2);
+     CHECK(xansi_display_width("a\xe2\x81\xa0" "b") == 2);

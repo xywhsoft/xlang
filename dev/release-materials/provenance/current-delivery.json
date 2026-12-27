@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localAnsiKana": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-ansi-kana-20261228.json",
+    "provenanceSha256": "46d70e2f1c87c17d002ca49c53d89f59b55e89acffeb40457c93fb1044a8b539",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSemverRanges": {
     "date": "2026-12-28",
     "platform": "win_x64",

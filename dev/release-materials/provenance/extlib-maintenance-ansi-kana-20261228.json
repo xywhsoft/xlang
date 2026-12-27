@@ -1,0 +1,317 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "build/extlib-maintenance/ansi-maintenance",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "before": "fb05058d5dc28a3a64f7c29eb9f2f2eefe7aa6fa21ca6786c8d70d8f000b4e9f",
+  "after": "ff0f95beb339c2ab6c898f29ca81216e483eb334d2c81892cc2af3e31deacbd4",
+  "pathsOnly": "f64401b85d0edc0420da7b7ab3a148e0364985876a4567249dd57ecd9e8e4c01",
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "release/win_x64/examples/extlibs/data_format/ansi.xl": "8b8bdbd740ddfac30dda3d12e5158b29f53694f8e3c47d0e9508428bc2fe813e",
+    "test/cases/extlib_ansi.xl": "934d87f09cc8241b0006fad9b911ce6b2e217ae9e2e302d6760349ad42eb0b87"
+  },
+  "changed": {
+    "README.md": [
+      "c249fe06c2c3273fe578c045ca8be963f56820b4ed119643bef7cb805f729d4f",
+      "35bb2d77d4a1e63238e4868c534858375177736adc69f9214634944480e1cf7b"
+    ],
+    "test/check.ps1": [
+      "113166fa72fcfe3e1a9289938ce33153530d85358a90a5141a2f4accac3f4587",
+      "f2da8aa07c62a770ca0e54496edacabf8d3e4867b4b3aa54b721038488a00572"
+    ],
+    "test/check.sh": [
+      "ee608c18c8ed54d20bbb1926ef9883b6f713adfcbbd6bf514b9e98d215faae37",
+      "2f4f3eee12ae93d8a40b59d2a823d47004115b5236c6d58dc5921e5a1c447a08"
+    ],
+    "ansi_native.c": [
+      "7d568fc6107958316126bcef4f647d1ba05feb6d7cc64e0a5412247b2d9db43b",
+      "733604c3c57b68b729dc37e4d2eafcb9ac44eb97a55a34b92675f8f9b68adf40"
+    ],
+    "test/boundaries.xl": [
+      "d74f98580aba26eeffb673c81338d6fd90902b07c29e405e5cca6e46dfc0d1bb",
+      "bffd29a147525b0330b95e0a8ad86723ddbdb05021a4b92a79dbfb75830fb78a"
+    ],
+    "test/test_ansi.c": [
+      "e49ed26c4ed86f0ce88ed72e64f91b053c8a3e6586b205d8a94808897f5f3b54",
+      "34b81dbc47a2c004adb8518170ee1f72fdae2709df839f971d2ee006562ad211"
+    ]
+  },
+  "scope": "Correct the test roots and platform-specific example paths. Combining kana marks U+3099 and U+309A previously matched the broad CJK width rule. Count them as zero cells without changing the spacing forms U+309B and U+309C.",
+  "windows": {
+    "windows": {
+      "report": "0453785087ab1749a1afd852d1aff6471d5fa1551c921c65541838ff864195fd",
+      "package": "f64401b85d0edc0420da7b7ab3a148e0364985876a4567249dd57ecd9e8e4c01",
+      "inputs": 2333,
+      "changedInputs": 0,
+      "checks": 43,
+      "standaloneRuns": 9,
+      "log": "92383d457aaf1fbcdcff283ecaba89641a94fdd5d6290ec72a08be154ae5d9ee"
+    },
+    "rebuild": {
+      "report": "d5f3acd68c2eb75f23e4cf84941bd9ffaffd39c263d2971bfa8b33fbc832c45e",
+      "package": "f64401b85d0edc0420da7b7ab3a148e0364985876a4567249dd57ecd9e8e4c01",
+      "inputs": 2333,
+      "changedInputs": 0,
+      "checks": 43,
+      "standaloneRuns": 9,
+      "log": "0d9c65e1e8e9d85c9dbb366b1413b8d48da24be91c3da7025009e942a70ddf33"
+    },
+    "fixed-win": {
+      "report": "38c45772d8bdab9655d05be3d333c696bd53a0809e1de052e37f0a5b2945470b",
+      "package": "ff0f95beb339c2ab6c898f29ca81216e483eb334d2c81892cc2af3e31deacbd4",
+      "inputs": 2333,
+      "changedInputs": 0,
+      "checks": 43,
+      "standaloneRuns": 9,
+      "log": "6c4889756202e640fdac8e5d24553ddc56c67579fcc8ec6ec8443018cf8220b4"
+    },
+    "fixed-rebuilt": {
+      "report": "c5cb08c922fc228f2c548e21a7e30ef7517bcad58e9f45c176f9c3ca4eb68e28",
+      "package": "ff0f95beb339c2ab6c898f29ca81216e483eb334d2c81892cc2af3e31deacbd4",
+      "inputs": 2333,
+      "changedInputs": 0,
+      "checks": 43,
+      "standaloneRuns": 9,
+      "log": "11abf7a88a895dc97698e7d16b58cd262e30dd16f572df57acdfd93c04be9920"
+    },
+    "live": {
+      "report": "79fd0826bf61bb4ab247c8af5a557503dc51a2c9fe5ff4228e71209dfc9b2b76",
+      "package": "ff0f95beb339c2ab6c898f29ca81216e483eb334d2c81892cc2af3e31deacbd4",
+      "inputs": 2333,
+      "changedInputs": 0,
+      "checks": 43,
+      "standaloneRuns": 9,
+      "log": "10579292fe54e1961699eca600817cf61a510e47ed6bfb464395495aa7928d6c"
+    }
+  },
+  "lessons": [
+    {
+      "source": "examples/learn/extlibs/ansi/01_strip_style.xl",
+      "sha256": "89a3934fd0f9c7dfcb276807c00e64bd910c095985f9cb04180316b16b80d82d",
+      "check": true,
+      "jitAndExecutable": "ready\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/02_display_width.xl",
+      "sha256": "60f566507f45453f82fc9f8ea335336711a18e9a6962f668261662020165df19",
+      "check": true,
+      "jitAndExecutable": "3\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/03_check_the_reset_after_bold_text.xl",
+      "sha256": "4e879e068f403a5fb1ff4032c074b39aa3f9808f221e74af013cddd26dfd1b6d",
+      "check": true,
+      "jitAndExecutable": "true\nready\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/04_compare_palette_and_rgb_controls.xl",
+      "sha256": "cbdaebeaf8218d6d6365befe8cdfe8078928dd24c9e8c6b7bfa8de0989b28615",
+      "check": true,
+      "jitAndExecutable": "true\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/05_count_columns_for_a_combining_mark.xl",
+      "sha256": "c69e70f015802c4552285b4eeb54e9d320e92d596fa0f4074f1f1e1ac9ab9932",
+      "check": true,
+      "jitAndExecutable": "3\n1\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/06_align_a_styled_wide_label.xl",
+      "sha256": "63868ea72b320c9d9b4151bb630cb5179c223e2740add9440643a1000f5699cc",
+      "check": true,
+      "jitAndExecutable": "[   A中文]\n8\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/07_remove_a_title_sequence_from_saved_text.xl",
+      "sha256": "98b046e991be0dad8ce1902afe78b7e77c71ec1a8ce00307ed930914c9fb5d18",
+      "check": true,
+      "jitAndExecutable": "ready\n5\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/08_handle_an_out_of_range_palette_index.xl",
+      "sha256": "a3b2d8bbe57fe06eb8e26de7ee2fe010bd876cb4bd8b3f590078f70e101d8bd7",
+      "check": true,
+      "jitAndExecutable": "invalid color\nready\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/09_inspect_a_cursor_move_as_text.xl",
+      "sha256": "bd8e2a2976e4bb48971ca5e53769852e2171fdd5b1e99ab6f38be155c8c3db4c",
+      "check": true,
+      "jitAndExecutable": "true\nrow\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/10_emphasis.xl",
+      "sha256": "a8227aa6a1b7d77ed5907d04f1507ca8f84b19fa79890af0238e20a3d3f2ccff",
+      "check": true,
+      "jitAndExecutable": "note\nnote\nnote\n4\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/11_hidden_content.xl",
+      "sha256": "efe999e1a5fa41e2b08442bb2da22a644ac82acfa2c0541ca5ce4264378b391e",
+      "check": true,
+      "jitAndExecutable": "draft\ndraft\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/12_status_styles.xl",
+      "sha256": "7b340abc6b124d50a6eaceba3960b532e7f3fa861a81a848adc3654a06a55f1c",
+      "check": true,
+      "jitAndExecutable": "active\nwait\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/13_background_color.xl",
+      "sha256": "e95c8d75d19a2e6fbbb3ce573158e53fbe370a32050fbd2662bde84ef7de0fd5",
+      "check": true,
+      "jitAndExecutable": "true\ntrue\ntea\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/14_background_palette.xl",
+      "sha256": "6ef36410fba3a067efb8fa9ac3669e9b0dd279c58e5006b0f4c9d25ca2cdc59a",
+      "check": true,
+      "jitAndExecutable": "true\ntrue\n2\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/15_relative_cursor.xl",
+      "sha256": "27b0954d47f315a02bf3f964c81c7b0f5ce0c0caa0f94784b4295410e41184c9",
+      "check": true,
+      "jitAndExecutable": "true\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/16_move_to_column.xl",
+      "sha256": "677879f75c986301d3efd280867ea71421b889c6d4cc8f7b6855d857add0cdb4",
+      "check": true,
+      "jitAndExecutable": "true\ntrue\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/17_erase_scope.xl",
+      "sha256": "cc27c783fe8137c416de402de513ece056da93fed3fbea18922e6233f818eb65",
+      "check": true,
+      "jitAndExecutable": "true\ntrue\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/18_cursor_pair.xl",
+      "sha256": "d2e91609516a9e7a27ce3602133486193d641a35452c7d88e358fb9ba1d2b317",
+      "check": true,
+      "jitAndExecutable": "true\ntrue\nready\n"
+    },
+    {
+      "source": "examples/learn/extlibs/ansi/19_window_title.xl",
+      "sha256": "13fff8c25ff05c4ea4ef504b368d157633f28b7f871427cc47cfd3e058e09630",
+      "check": true,
+      "jitAndExecutable": "true\nfinished\n"
+    }
+  ],
+  "reference": {
+    "script": "dev/extlibs/qualification/ansi_kana.py",
+    "sha256": "636c2a4aaddee5aaf48a7ae2487068f62351c5eda1277eb4070a69e8a7502b9b",
+    "unicode": "15.0.0",
+    "normalizedPairs": 58,
+    "spacingMarks": 2,
+    "widthsPerPath": 236,
+    "runs": {
+      "oracle-before": {
+        "exit": 1,
+        "mismatchesPerPath": 116,
+        "log": "45803360b6e92f176a776e2e76050698de38d8ba4bb816c4ab41680652a6e4de"
+      },
+      "oracle-after": {
+        "exit": 0,
+        "mismatchesPerPath": 0,
+        "log": "cb031d659ff6313f89f20dfde63beb1d60a72738b0ca49ed3b1ef29438d4f124"
+      },
+      "oracle-live": {
+        "exit": 0,
+        "mismatchesPerPath": 0,
+        "log": "cb031d659ff6313f89f20dfde63beb1d60a72738b0ca49ed3b1ef29438d4f124"
+      }
+    }
+  },
+  "oldScript": {
+    "exit": 1,
+    "log": "23588a0c5d7f084c953a51f3e19dd6e82597de4a6d1f323014d6db3f1d7cf1d5",
+    "issue": "Resolved the helper under release/tools instead of the repository tools directory."
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943",
+    "settings": "XL6_TCC_DLL from the isolated build, XL6_TCC_ROOT and include overrides from the repository SDK."
+  },
+  "probe": {
+    "source": "8e8e9c11ae3d0da7e187ae8a9ee0eaedcb1fbfdc1206893dd91dfb0a14d21f1a",
+    "dataset": "16115437a478ec5824e9bff27a7bfef2e67adc38e060912ac6d90b2b79d14af2",
+    "unicode": "15.0.0",
+    "pairs": 58,
+    "oldWidths": [
+      2,
+      4
+    ],
+    "fixedWidths": [
+      2,
+      2
+    ],
+    "modes": [
+      "JIT",
+      "executable"
+    ],
+    "boundaryTest": "Updated boundaries.xl failed at line 21 in both execution modes on the old code, passed on the corrected code."
+  },
+  "ide": {
+    "catalog": "e2489b9293fa7e36332c34b7184c93b729b432451ed742cd05006275b4124b4c",
+    "index": "b173c2e7bf2857270b34f44b52e59a4571df06c8df97947a867cc27e5344cef8",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/ansi/README.md"
+    ]
+  },
+  "linux": {
+    "environment": "QEMU TCG x86_64 offline",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "driver": "A separate guest copy of test/check.sh raised the C and XL build limits to 600 s and XL JIT and C generation to 300 s under emulation. The package scripts keep their normal limits.",
+    "kanaPairs": 58,
+    "checks": [
+      "GCC ASan/UBSan",
+      "threaded native checks",
+      "30 generated prototypes",
+      "29 owned text results",
+      "allocation budgets",
+      "example output parity"
+    ],
+    "log": "71a37aa97e76ca6ec29e8942feee9a0c23239f647d1c09d9346b94d71b08af67",
+    "manifest": "6430377ba40e314b86d24176b43b14e4d57479a15d145d5b828d7ca1cd5a67f2",
+    "verifier": "4e9ba29a5a751f91f34f585549c35b8e76a83cc055c4159f783d0cca25e7a8eb",
+    "inputs": 681,
+    "jit": 9,
+    "standalone": 9,
+    "elapsedSeconds": 1286.77,
+    "gateExit": 0
+  },
+  "limits": [
+    "Single-line approximation, no general grapheme segmentation or claim of physical terminal rendering.",
+    "Linux x64 emulation with extended tool time limits."
+  ],
+  "patches": {
+    "dev/extlibs/ansi-kana/package.patch": "1321e0c11bba729660b4cf83b29754d341c99e8792f801e15d8a178eb901c8e4"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
