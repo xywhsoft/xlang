@@ -103,8 +103,11 @@ func serve(NetEngine engine, Observed seen, sem closed, sem released) as http.Ht
                 seen.handshake = handshake
                 seen.authorized += 1
                 auto room = params.value("room") ?? b""
+                assert not params.matches("missing", "")
+                assert params.matches("room", "Public") == (room == b"Public")
+                assert params.matches("room", "public") == (room == b"public")
                 if room == b"failed" then throw RuntimeError "authorization failed" end
-                return room == b"public"
+                return params.matches("room", "public")
             end,
             open=func(http.HttpConnection source, ws.ConnectionView connection)
                 seen.connection = connection
@@ -255,6 +258,8 @@ func main(...) as int
             request(engine, port, "/rooms/public", "http://localhost:81", 403)
             request(engine, port, "/rooms/public", "https://localhost", 403)
             request(engine, port, "/rooms/private", "http://localhost", 403)
+            request(engine, port, "/rooms/publicity", "http://localhost", 403)
+            request(engine, port, "/rooms/Public", "http://localhost", 403)
             // A thrown policy is denied by XRT. The host reports the original
             // callback error at the next checked language boundary.
             bool failureReported = false
@@ -277,7 +282,7 @@ func main(...) as int
             end
             drained = true
             service.close()
-            assert seen.authorized == 4 and seen.forbidden == 7 and seen.opened == 2 and seen.negotiated == 2
+            assert seen.authorized == 6 and seen.forbidden == 9 and seen.opened == 2 and seen.negotiated == 2
             checkExpired(seen)
             assert not released.tryWait()
             roundTrip(first, closed)

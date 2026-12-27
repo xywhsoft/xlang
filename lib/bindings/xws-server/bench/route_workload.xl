@@ -13,6 +13,12 @@ extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
 func authorize(http.HttpConnection connection, http.HttpRequestView request,
                http.HttpRouteParams params, websocket.HandshakeView handshake) as bool
+    return params.matches("room", "public")
+end
+
+// 对照组保留取出独立字节再比较的写法。两条路径使用同一个 C 回调。
+func authorizeCopy(http.HttpConnection connection, http.HttpRequestView request,
+                   http.HttpRouteParams params, websocket.HandshakeView handshake) as bool
     return (params.value("room") ?? b"") == b"public"
 end
 
@@ -20,13 +26,15 @@ func greet(http.HttpConnection original, ws.ConnectionView connection)
     assert connection.text("ready") == ws.XNET_RESULT_OK
 end
 
-func registerRoute(http.HttpServerRouter router, bool native, bool callbacks)
+func registerRoute(http.HttpServerRouter router, bool native, bool callbacks, bool copy=false)
     if native then
         assert nativeRoute(router, callbacks)
     else
         auto config = websocket.Server.routeDefaults()
         config.Origin = websocket.XWS_SERVER_ORIGIN_SAME_HOST
-        if callbacks then
+        if callbacks and copy then
+            websocket.Server.route(router, "/rooms/{room}", config, "chat", authorizeCopy, greet)
+        elseif callbacks then
             websocket.Server.route(router, "/rooms/{room}", config, "chat", authorize, greet)
         else
             websocket.Server.route(router, "/rooms/{room}", config, "chat")
@@ -101,13 +109,13 @@ func main(...) as int
         registration(warm, native, args[3] == "register")
         return 0
     end
-    assert args[3] == "dispatch"
+    assert args[3] == "dispatch" or args[3] == "dispatch_copy"
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try
         auto router = http.HttpServerRouter.open(http.HttpServerRouter.defaults())
         try
-            registerRoute(router, native, true)
+            registerRoute(router, native, true, args[3] == "dispatch_copy")
             router.freeze()
             auto service = router.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults())
             try

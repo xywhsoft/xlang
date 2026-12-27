@@ -6,7 +6,7 @@ from check_xhttp_server_bench import measure_installed, run_cli, summarize
 
 BENCH = BINDINGS / "xws-server" / "bench"
 PEERS = ("xhttp", "xhttp-server", "xws", "xws-server")
-WORKLOADS = {"route": ("empty", "register", "dispatch"), "future": ("upgrade",),
+WORKLOADS = {"route": ("empty", "register", "dispatch", "dispatch_copy"), "future": ("upgrade",),
              "preview": ("present", "inspect", "snapshot")}
 
 

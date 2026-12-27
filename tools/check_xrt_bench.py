@@ -54,7 +54,7 @@ CASES = {
     "xws": Case("close_workload", ("snapshot", "visit", "reuse"), "payload_reference", (*HTTP, "xws-client")),
     "xws-client": Case("writer_workload", ("writer",), "writer_reference", WS[:-1]),
     "xws-group": Case("result_workload", ("callback", "status", "reuse", "batch"), dependencies=WS),
-    "xws-server": Case("route_workload", ("empty", "dispatch"), dependencies=("xhttp", "xhttp-server", "xws")),
+    "xws-server": Case("route_workload", ("empty", "dispatch", "dispatch_copy"), dependencies=("xhttp", "xhttp-server", "xws")),
 }
 
 

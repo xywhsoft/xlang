@@ -1,0 +1,178 @@
+{
+  "scope": "Windows x64 XWS-Server route comparison on loopback, using 881 binaries with the updated room example and test sources.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "checks": {
+    "jit": 8,
+    "standalone": 8,
+    "inputs": 325,
+    "outputs": {
+      "route_contract": "xws-server fixed routes, origin, authorization, release and rollback passed",
+      "route_by_room": "403 101 ready"
+    }
+  },
+  "pins": {
+    "example": "ba79e75f4fbb739ea05165b8bfd22b15b7d278d9035f8675ab25e49e18c4115c",
+    "inputs": "dd51c9463d93d2a241b8c9c1c13c9e40fdedfac2666d22ec563e22b4e163c987",
+    "reference": "1c26ed29907a71e7641f094967f37b5b05eeb61af7ca52a23536a452f4e43ada",
+    "staging": "90417f0a2e408abea66a852c1ae31826611d4429309cfacfb58bfbc34fe52e85"
+  },
+  "units": 40,
+  "benchmarks": {
+    "static/empty": {
+      "c": [
+        21.546875,
+        11.0,
+        0.0
+      ],
+      "cAllocationRange": [
+        11.0,
+        11.0
+      ],
+      "xlang": [
+        24.478906,
+        11.0,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        11.0,
+        11.0
+      ]
+    },
+    "static/dispatch": {
+      "c": [
+        472.924218,
+        35.054688,
+        0.0
+      ],
+      "cAllocationRange": [
+        35.0234375,
+        35.125
+      ],
+      "xlang": [
+        634.814062,
+        35.054688,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        35.0078125,
+        35.1171875
+      ]
+    },
+    "static/dispatch_copy": {
+      "c": [
+        553.358595,
+        35.085938,
+        0.0
+      ],
+      "cAllocationRange": [
+        34.96875,
+        35.1015625
+      ],
+      "xlang": [
+        1585.976561,
+        36.0625,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        36.03125,
+        36.109375
+      ]
+    },
+    "dynamic/empty": {
+      "c": [
+        23.117969,
+        11.0,
+        0.0
+      ],
+      "cAllocationRange": [
+        11.0,
+        11.0
+      ],
+      "xlang": [
+        25.49375,
+        11.0,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        11.0,
+        11.0
+      ]
+    },
+    "dynamic/dispatch": {
+      "c": [
+        628.184375,
+        35.054688,
+        0.0
+      ],
+      "cAllocationRange": [
+        35.0078125,
+        35.125
+      ],
+      "xlang": [
+        634.575779,
+        35.085938,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        35.0390625,
+        35.1328125
+      ]
+    },
+    "dynamic/dispatch_copy": {
+      "c": [
+        652.010937,
+        35.070312,
+        0.0
+      ],
+      "cAllocationRange": [
+        35.03125,
+        35.140625
+      ],
+      "xlang": [
+        555.257032,
+        36.070312,
+        0.0
+      ],
+      "xlangAllocationRange": [
+        36.046875,
+        36.109375
+      ]
+    }
+  },
+  "notes": [
+    "dispatch uses matches, dispatch_copy preserves the former byte copy. Both C controls run the same room comparison.",
+    "Warm rows list median microseconds, allocations and reallocations per iteration. Seven pairs of processes each ran 128 warm iterations.",
+    "Counters also include concurrent work and loopback traffic. The small remaining dynamic gap is recorded and not rounded to equality."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xws-server/README.md": "8ec300a2d394bf3eb2f6d4055b63631f79542c425bde8e03886152df709479eb",
+    "lib/bindings/xws-server/bench/route_workload.xl": "925bf9acc2cc763047b4e6d7e6ece2dedfba06c60c14ced417857b53171d0b96",
+    "lib/bindings/xws-server/test/route_contract.xl": "da8c1ff3694005e516c0408a60ec60da920b1a4bf659de4c64e337dab38138f9",
+    "lib/bindings/xws-server/examples/route_by_room.xl": "ba79e75f4fbb739ea05165b8bfd22b15b7d278d9035f8675ab25e49e18c4115c",
+    "tools/check_xrt_bench.py": "2d4f2f69394b926960545b4733919713c33a49657fa0875e28aab0e4ee8ef090",
+    "tools/check_xws_server_bench.py": "1492894946d0a39d998ceb1fdb0956033c0c0285d82438ca79c017455c55e3ea",
+    "dev/extlibs/portable.lock.json": "87b8b7ce314376793fd90bbdfa0fa073726f1027a00f4ed64966443af13954eb"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rooms546/run.py": "b2d199a91346d130abbc6e73a1ea8e5671324727b5f37decdcc4c2c49531d1ee",
+    "rooms546/run1.log": "38833248e1391a22c8f936a9ce13c34541857fbcfc0909b1f254f2e500a0df7b",
+    "rooms546/units1.log": "aa02ae9978836ecf6774613359ee1cf5b4c8609510036f22f60df4bff27a9d63",
+    "rooms546/run1/pinned.json": "9e09693b1ba95561bd9abb6ac9e61e238cc569d5dfd6d882ae5f8037fe44dd13",
+    "rooms546/run1/source/report.json": "1a8986999c65922902f76cade3d3445ddd6a0968af3fc6f651682751ab235850",
+    "rooms546/run1/native/report.json": "3a45f72eb9037157285c495802b1dad7021d4eb2249f510dc427b4fcfda3ba14",
+    "rooms546/measure1/report.json": "5c21eb2a8c5718b76cb79a3b1f8ca6fe019711404be4f3f98493906cac43f867",
+    "rooms546/measure1.log": "035cd6258588a5bb76add025c4589d704f811cfff7cd3d93cc845372b602e508",
+    "rooms546/measure.py": "b5c04531572c9318102718ae5afce151485d0c7ef2d19566598cea0f46769fb6",
+    "ai459/pass25e-420/pinned.json": "2a45eaf8a2a8bb09fd8e244c4e06bbcde7dc5ecaec9728ae0522e1301c35e42d",
+    "rooms546/src/lib/bindings/xws-server/bench/reference.c": "1c26ed29907a71e7641f094967f37b5b05eeb61af7ca52a23536a452f4e43ada",
+    "rooms546/measure1/xws-server/static/dispatch/samples.jsonl": "88b319ce86e5ec94aaf5471dbf660d35ec5c210e359244cb469073ab7e0661b5",
+    "rooms546/measure1/xws-server/static/dispatch/report.json": "9579bd60ff7f66df1862d7468d610b1b4d860e5f813699f8c489fb8d613306d7",
+    "rooms546/measure1/xws-server/static/dispatch_copy/samples.jsonl": "58c0c992b308bbac6d5ba95304ca6c02462b1357b226d7279934175670524bc9",
+    "rooms546/measure1/xws-server/static/dispatch_copy/report.json": "91a1a8ef5bacbc7a60697f75c3409f234460bbfc36f3e75367c6789a817b7dea",
+    "rooms546/measure1/xws-server/dynamic/dispatch/samples.jsonl": "a688b86a80578b422c7481acf9deb4b020847aef6aa9b75811f0d33f9cb77618",
+    "rooms546/measure1/xws-server/dynamic/dispatch/report.json": "1ee656a9eab4b5ece5feb82a5cb4f1f8d481721cb9cc4b4c41469f5750efd46f",
+    "rooms546/measure1/xws-server/dynamic/dispatch_copy/samples.jsonl": "9ee5c4b6f043faa5a8d8dd8ddbee529a1f8bb5843502e8c6700b56941e1c250c",
+    "rooms546/measure1/xws-server/dynamic/dispatch_copy/report.json": "21dcb0b319a78350ece015663705a2876663d6e2cd53f06c571942d98d15f191"
+  }
+}
