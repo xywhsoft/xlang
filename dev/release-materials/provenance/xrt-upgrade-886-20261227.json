@@ -1,0 +1,213 @@
+{
+  "scope": "Windows x64 886. Clean staged SDK and legacy migration in separate directories. No global installation.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial886-20261227.json",
+  "runtimeSha256": "13f1cb376785f7e5c73ae61ef6b4f731637a53b13752a9738c06fe0ceedaa9e8",
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "assertionsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 117,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 172,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "volc": {
+    "privateVerifier": true,
+    "runs": 13,
+    "actions": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "manualDeployment": false
+  },
+  "notes": [
+    "Rebuilt XOAUTH2 for the 886 trial. Module and declaration tests do not establish full behavioral coverage or performance.",
+    "The unrelated XGE dependency issue in the input SDK is recorded and its bytes have been preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "oauth576/volc.py": "f79f9e08d21ca280a57a15688a5baca9eccef1a3c8b45e9189426fbee3ee11ba",
+    "oauth576/volc1/report.json": "e0b99e652fead145a93034cd21b87844a7cd65850dd47617c4566a1666bf519b",
+    "oauth576/volc1/inputs.json": "80f5aa6615e9e467382097a6985f7183fddb80a2c7cbbca8d223fdce3955b4e6",
+    "oauth576/volc1/dynamic/inputs.json": "455ed030c0dbe1c7a6fd8616506ff5d2754a02a2440db38c2e02febe48c3f06f",
+    "oauth576/upgrade2-stage.txt": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "oauth576/upgrade2-staged/report.json": "3cae142617b9e5b0ea3a009f081d780e9d0df8353145bd1e37f3cb56bcd5e7ff",
+    "oauth576/stage/report.json": "607dad8fe813cf041c69c66e980102f83c44ecbc437befb79e7336371ff92050",
+    "oauth576/migrate.py": "d6321ea2cd8c09799cf697a554fad421852b6d6baaa8b9b821de7ce05161d1b9",
+    "oauth576/upgrade2-staged/runtime/extlibs/volc.core/src/volc_core.xl": "08c1c41aca71761caf6279e856e39c7a8564211beb12ee1cb58f34b364ce5180",
+    "oauth576/upgrade2-staged/runtime/extlibs/volc.core/xlang.package.json": "d795183f17d679a73ce745a9e58c21a164b49e332cb064d42a48880391902dc4",
+    "oauth576/upgrade2-staged/runtime/extlibs/volc.core/x_volc_core_native.c": "8d97fb7cdb862c66e473ba17101f4e529ed9947253ab964c7b6be4690d42f7ec",
+    "oauth576/src/tools/stage_xrt_volc.py": "611e0955c65163cdf5d4150e2611e9285161fbdcdfa620945a34d61c9827af2a",
+    "oauth576/src/tools/test_stage_xrt_volc.py": "185864cee6758ccdfa2d3a308229b3d26b6ea1c535aec717a61bbb830add0c6e",
+    "oauth576/src/tools/check_xrt_volc_transport.py": "7e00688b4b7740d33d4fc9288f168b99db5c02a76ade8ffa887c28d1d080f878",
+    "oauth576/src/tools/stage_xrt_upgrade.py": "4d6c2a0599eccc6e70221e1e823a33557462dcb8cb0ef2680ae78a78e514fe24",
+    "oauth576/src/test/xrt/volc_transport.xl": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "oauth576/src/test/xrt/volc_test_client.h": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+    "oauth576/kit/report.json": "99d103669e51d1938a3e23e3ac2b150d52617be9a1a3ddf0cc2d82bca812882c",
+    "oauth576/checkall1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "oauth576/trace1.json": "19fbccd8545ac95ede7a4b02bc4f75ed845f7c3c604246716bc1ae6ab01756e5",
+    "oauth576/combined1/passed.json": "0537e1dadd2421bc5b27a6bf3721fb19177f280c3196f7dba2145c0429641795",
+    "oauth576/abi1.json": "60a8b5f3785d074c59fc5f330020a2ddfb01179196440f44ec4cf56910a18724",
+    "oauth576/joint1/report.json": "8b9a7c2b8d86a6074aa538782523bcb2a8b9deeb39aa481fb99ae65ef67456c2",
+    "oauth576/abi1-check.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "oauth576/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "oauth576/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "oauth576/trace1-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "oauth576/upgrade2.log": "9250417d2a275a6ebd97598cda31eaba5157aeb6d739a94e58ebbb1b95188309",
+    "oauth576/upgrade2.txt": "74cf25a00dbac4bfc3026026e8361712b02c87b0463f21f5968972a40fac83eb",
+    "oauth576/upgrade2/lessons.json": "0730eb530be9f16f9c41b0b5313e1c580b58bb4b943bf104acc547140970817b",
+    "oauth576/upgrade2/combined.json": "6f7e45f1d07ac15d5433ddb9c19afcecd32a55b5f46da8c63be34b2a32232f94",
+    "oauth576/upgrade2/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "oauth576/upgrade2/http/report.json": "d10f20c23d5b36bf769ec92c754be57951fac9e3df8231327cdff54917a66501",
+    "oauth576/upgrade2/pairs/results.json": "56a061e5455f3616a9d741fda8535388a8a79f2156aa469a09147bcc26966c2e",
+    "oauth576/upgrade2/http-c/results.json": "d4d997fc2c2d0c1941843c388f148c6356c26f1c94b0619205e97b5429f7ad1f",
+    "oauth576/review886.log": "0518a9e416b80bca4ada41d21374a754c60264e3d6189fb4a216b3ecf2901452",
+    "oauth576/ntrial1/trial.json": "4d5da2adaede12b6f05076439db54f05bac268ec836a4b68821e065df78adcda",
+    "oauth576/unit1.log": "c71355573ce8f07d763b55a6ebee4d568be34fa4db924b564eb97b930afe29a7",
+    "oauth576/unit1.json": "e902c1c87e6d565fc3651871cfa30c78fbaf321efd12738fc44545d6fa0aca86",
+    "oauth576/src/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8"
+  }
+}
