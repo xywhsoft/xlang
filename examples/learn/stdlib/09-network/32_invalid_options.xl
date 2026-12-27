@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/32_invalid_options.xl
+// 预期逐行输出 invalid wait、100。
+// 先准备能使用的等待时间。尝试设为 0 时捕获错误，再检查原配置是否仍可使用。
+auto options = NetEngineOptions().withIdleWaitMillis(100)
+try
+    auto invalid = options.withIdleWaitMillis(0)
+    println(invalid.idleWaitMillis)
+catch problem
+    println("invalid wait")
+end
+println(options.idleWaitMillis)

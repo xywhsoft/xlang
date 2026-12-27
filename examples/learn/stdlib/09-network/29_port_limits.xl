@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/29_port_limits.xl
+// 预期逐行输出 128、64。
+// 这里的端口指网络后端的事件端口。这两个数限制事件处理资源，与 TCP 端口号无关。
+auto options = NetEngineOptions().withPortPostLimit(128)
+auto changed = options.withPortWatchLimit(64)
+println(changed.portPostLimit)
+println(changed.portWatchLimit)

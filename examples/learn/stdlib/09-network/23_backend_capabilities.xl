@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/09-network/23_backend_capabilities.xl
+// 预期逐行输出 true、true。
+// 能力值中可以同时置位多项。按位与只留下我们关心的那一位。
+auto flags = net.backendCapabilities(net.defaultBackend())
+println((flags & net.capability.wake) != net.capability.none)
+println((flags & net.capability.post) != net.capability.none)

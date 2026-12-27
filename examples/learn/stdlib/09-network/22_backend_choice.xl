@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/22_backend_choice.xl
+// 预期逐行输出 select、true、true。
+// 不同平台的默认后端可能不同。automatic 会采用当前系统选择的具体后端。
+auto chosen = net.defaultBackend()
+println(net.backendName(NetBackend.select))
+println(net.backendCompiled(chosen))
+println(net.backendName(NetBackend.automatic) == net.backendName(chosen))

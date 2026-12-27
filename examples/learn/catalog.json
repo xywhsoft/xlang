@@ -3310,6 +3310,61 @@
       "stdout": "127.0.0.1\nout of range\n"
     },
     {
+      "path": "stdlib/09-network/22_backend_choice.xl",
+      "title": "查看系统会使用哪种网络后端",
+      "stdout": "select\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/23_backend_capabilities.xl",
+      "title": "从能力标记中检查唤醒和投递功能",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/24_worker_settings.xl",
+      "title": "给配置副本指定线程数和后端",
+      "stdout": "0\n1\nselect\n"
+    },
+    {
+      "path": "stdlib/09-network/25_idle_and_batch.xl",
+      "title": "分别设置空闲等待时间和每批事件数",
+      "stdout": "100\n32\n"
+    },
+    {
+      "path": "stdlib/09-network/26_queue_limits.xl",
+      "title": "区分命令队列容量和定时器上限",
+      "stdout": "64\n128\n"
+    },
+    {
+      "path": "stdlib/09-network/27_cache_sizes.xl",
+      "title": "按字节分配缓冲区和节点缓存额度",
+      "stdout": "1048576\n65536\n"
+    },
+    {
+      "path": "stdlib/09-network/28_buffer_class.xl",
+      "title": "只调整第一档缓冲块的缓存数量",
+      "stdout": "true\n8\n"
+    },
+    {
+      "path": "stdlib/09-network/29_port_limits.xl",
+      "title": "区分事件端口的投递和监听上限",
+      "stdout": "128\n64\n"
+    },
+    {
+      "path": "stdlib/09-network/30_operation_cache.xl",
+      "title": "设置事件端口操作数和可复用的缓存数",
+      "stdout": "128\n16\n"
+    },
+    {
+      "path": "stdlib/09-network/31_worker_stack.xl",
+      "title": "为工作线程指定栈大小",
+      "stdout": "1048576\n"
+    },
+    {
+      "path": "stdlib/09-network/32_invalid_options.xl",
+      "title": "捕获无效配置并继续使用原值",
+      "stdout": "invalid wait\n100\n"
+    },
+    {
       "path": "stdlib/10-http/02_read_fixed_body.xl",
       "title": "按 Content-Length 读取 HTTP 消息正文",
       "stdout": "tea\n"

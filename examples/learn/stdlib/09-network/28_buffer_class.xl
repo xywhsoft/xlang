@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/28_buffer_class.xl
+// 预期逐行输出 true、8。
+// 先读取第 0 档的块大小，沿用原大小，只把最多缓存的块数改为 8。
+auto options = NetEngineOptions()
+uint64 blockBytes = options.bufferBlockSize(0)
+auto changed = options.withBufferClass(0, blockBytes, 8)
+println(changed.bufferBlockSize(0) == blockBytes)
+println(changed.bufferCacheLimit(0))

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/26_queue_limits.xl
+// 预期逐行输出 64、128。
+// 命令和定时器各有自己的数量限制。把其中一个值翻倍，再读回另一项。
+auto options = NetEngineOptions().withCommandCapacity(64)
+auto changed = options.withTimerLimit(128)
+println(changed.commandCapacity)
+println(changed.timerLimit)

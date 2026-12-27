@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/25_idle_and_batch.xl
+// 预期逐行输出 100、32。
+// 一个值的单位是毫秒，另一个值的单位是事件数。这里只读回配置，不会实际等待。
+auto options = NetEngineOptions().withIdleWaitMillis(100)
+auto changed = options.withEventBatch(32)
+println(changed.idleWaitMillis)
+println(changed.eventBatch)

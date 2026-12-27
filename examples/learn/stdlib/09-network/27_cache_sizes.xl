@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/27_cache_sizes.xl
+// 预期逐行输出 1048576、65536。
+// 缓冲区用于存放数据，节点用于组织工作。两个额度都按字节设置，下面分别是 1 MiB 和 64 KiB。
+auto options = NetEngineOptions()
+uint64 bufferBudget = uint64(1024 * 1024)
+uint64 nodeBudget = uint64(64 * 1024)
+auto changed = options.withBufferCacheBytes(bufferBudget).withNodeCacheBytes(nodeBudget)
+println(changed.bufferCacheBytes)
+println(changed.nodeCacheBytes)

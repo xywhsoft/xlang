@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/30_operation_cache.xl
+// 预期逐行输出 128、16。
+// 同时允许的操作数和为下次保留的缓存数可以不同。配置值能读回，具体支持取决于所选后端。
+auto options = NetEngineOptions().withPortOperationLimit(128)
+auto changed = options.withPortOperationCache(16)
+println(changed.portOperationLimit)
+println(changed.portOperationCache)

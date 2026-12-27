@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/24_worker_settings.xl
+// 预期逐行输出 0、1、select。
+// 默认线程数 0 表示让运行库选择。with 开头的方法返回新配置，保留原值可供比较。
+auto defaults = NetEngineOptions()
+auto single = defaults.withWorkers(1).withBackend(NetBackend.select)
+println(defaults.workers)
+println(single.workers)
+println(net.backendName(single.backend))
