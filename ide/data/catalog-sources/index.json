@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "e2489b9293fa7e36332c34b7184c93b729b432451ed742cd05006275b4124b4c",
+  "catalogSha256": "c513eea37f1335a10c458436c0d231fe55fc41f035d9d07b49811279c566e510",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -1084,7 +1084,7 @@
     },
     {
       "path": "release/win_x64/extlibs/linalg/README.md",
-      "sha256": "7d95e1324dc5a39cf4bbeb6ec586474156fc07125de09238bf9867f0090be1d9",
+      "sha256": "adc8e18dc274200378727221605290320aa1f27d2827a5458930d360ad92515e",
       "state": "available"
     },
     {

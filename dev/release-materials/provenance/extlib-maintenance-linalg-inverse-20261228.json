@@ -1,0 +1,370 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "build/extlib-maintenance/linalg-limits",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "before": "cd0cd19f6fd684bc08b2d0006d0ac875bc62b2f3ad11038eb009861eb4067ef3",
+  "after": "51d832b78849a99da0849a7e3e6fcada29483091ef9b7d6967d980374c53d322",
+  "pathsOnly": "0ec9e18239469fe556e2aec6410cc5e899d24d9e71b30ab949e415ade925daf2",
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "release/win_x64/examples/extlibs/ai_ml/linalg.xl": "e977bd7e0b494da575f73519c61632fa1180fdf7efd13048c3fb60c33cbec47d",
+    "release/win_x64/examples/extlibs/ai_ml/linalg_c.c": "8faefe9800a3ce1859d51513c9a048a0d533c4f7e1beff93c1d43a8933a86b41",
+    "test/cases/extlib_linalg.xl": "f0a172338c5a4c3a726421281cc8cbe79debffd8c16fba8ab432a325ab28f0c4"
+  },
+  "changed": {
+    "extlibs/linalg/README.md": [
+      "7d95e1324dc5a39cf4bbeb6ec586474156fc07125de09238bf9867f0090be1d9",
+      "adc8e18dc274200378727221605290320aa1f27d2827a5458930d360ad92515e"
+    ],
+    "extlibs/linalg/docs/site.html": [
+      "f36d5970319de9294d5cc3ec8a9fde8cd5f2bc4f0121e121c5ccaf10f19b0bb3",
+      "475030695b5671a6760825a5116834037657b66ec02d4ee05641c48ff219eb74"
+    ],
+    "extlibs/linalg/linalg_native.c": [
+      "556f5ae4a0e4a44efd776a40462a20fda39229488748fcfbc74b3660b029fb0f",
+      "bf073ae82ed81de51c0a5158a5ce37da560b2da40253ec555a9d7ddfa100bd1a"
+    ],
+    "extlibs/linalg/test/exact_inverse.py": [
+      "6115cc64a1aa43a4c17dfd1e98d36583ab4136d07d99763fe685e4354931097b",
+      "4016c5afcc0ba62a0b958314ecf64f801361817ba351095e3e7816c162ed4030"
+    ],
+    "extlibs/linalg/test/numeric_edges_c.c": [
+      "e46b054c3bb9fce5e6ea2720eac31cf322375f121079359a988d627736459e0c",
+      "c590da9eeb0a3f6dad87e396aae4e003e446f94ca4547dd8006adb3d6a178f44"
+    ],
+    "extlibs/linalg/test/numeric_edges.xl": [
+      "b51409582a7267c52f18308ffafced8093872bbed780709ba4c5b19a0b4ae285",
+      "5ed944faf139f072e2b18960dc55dd22c0c841c659876a4e2c630090dbeda0cb"
+    ],
+    "extlibs/linalg/test/check.ps1": [
+      "df349ec236694d7451ae6921caaf38cb6b73ad46112e778860e70c7a4a1439a1",
+      "72af6cdbd07288ae71c0445bc8b0d52ef72db7d6483ee11faf23dbfcae9a1dd3"
+    ],
+    "extlibs/linalg/test/check.sh": [
+      "565557a08fb824e5573d2cd2accc1c8ae9fe9aff1c6ab2182fa246d11aa76084",
+      "d54b0a7b278f5f33aa73bcb340d1a5821965844458b9dd1a07eb36452c56826c"
+    ],
+    "examples/extlibs/ai_ml/linalg_c.c": [
+      "9f20e4ce7b7e08bea17eff99ae3841906d67d88fbbd7e310267be40dd0f85e1a",
+      "8faefe9800a3ce1859d51513c9a048a0d533c4f7e1beff93c1d43a8933a86b41"
+    ]
+  },
+  "scope": "Keep individual binary exponents, align the determinant products, and apply component scales only when producing the inverse. Unchanged relative near-singularity threshold and output validation. Include both extrapolation examples and tests in default gates.",
+  "windows": {
+    "paths-gate": {
+      "report": "d62fb249d1a4a2dd1b2f4ff0d97d19583c1a62c94601a2e56d84dd00a6b3e535",
+      "package": "0ec9e18239469fe556e2aec6410cc5e899d24d9e71b30ab949e415ade925daf2",
+      "inputs": 2341,
+      "changedInputs": 0,
+      "checks": 46,
+      "standaloneRuns": 10,
+      "log": "a05d3a6a4b3ada8890006b8e70a0cb713972e5744eae480736786d7f5de0c538",
+      "oracle": {
+        "cases": 2161,
+        "failures": 0,
+        "maxRelativeError": 2.220446049250313e-16,
+        "examples": []
+      },
+      "numericCases": 177
+    },
+    "fixed-win": {
+      "report": "cce872fd4069402c06020b6f4a6b8d053839824fbc5e2ade1d46e293c9ff0577",
+      "package": "51d832b78849a99da0849a7e3e6fcada29483091ef9b7d6967d980374c53d322",
+      "inputs": 2341,
+      "changedInputs": 0,
+      "checks": 58,
+      "standaloneRuns": 14,
+      "log": "31e943ea6160c34c8cf9d1871dc2ae09f3f5e2e1d9d7e3e6441c0bc91d8c690f",
+      "oracle": {
+        "cases": 2305,
+        "failures": 0,
+        "maxRelativeError": 0.0,
+        "examples": []
+      },
+      "numericCases": 275
+    },
+    "fixed-rebuilt": {
+      "report": "4e0e3dd75b3cc8d99d9821be587b01710aa6b6b81540250b7cdb887dc8c3a74d",
+      "package": "51d832b78849a99da0849a7e3e6fcada29483091ef9b7d6967d980374c53d322",
+      "inputs": 2341,
+      "changedInputs": 0,
+      "checks": 58,
+      "standaloneRuns": 14,
+      "log": "86d9f600a4a11c17ddffa9cffbccd70e0ea810ed0be3fde5433b35db55df763a",
+      "oracle": {
+        "cases": 2305,
+        "failures": 0,
+        "maxRelativeError": 0.0,
+        "examples": []
+      },
+      "numericCases": 275
+    },
+    "live": {
+      "report": "0bf4cdeb2146afdb35e1fac60170099a819f5a14ad72f154b3fa5f164238a2d6",
+      "package": "51d832b78849a99da0849a7e3e6fcada29483091ef9b7d6967d980374c53d322",
+      "inputs": 2341,
+      "changedInputs": 0,
+      "checks": 58,
+      "standaloneRuns": 14,
+      "log": "ce50e0733debab1f8e50138fad010e8e3d460167ffb54270a90d82b7c8a2ffb6",
+      "oracle": {
+        "cases": 2305,
+        "failures": 0,
+        "maxRelativeError": 0.0,
+        "examples": []
+      },
+      "numericCases": 275
+    }
+  },
+  "lessons": [
+    {
+      "source": "examples/learn/extlibs/linalg/01_normalize_direction.xl",
+      "sha256": "d01c2d19abc79c8773d62c4ee7b2380bfd6c3b08d3a5cb134c19db368565e3ff",
+      "check": true,
+      "jitAndExecutable": "0.60\n0.80\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/02_invert_two_by_two_matrix.xl",
+      "sha256": "cfe281176912b692269e6e12df9e69eae28ec65d392cf448822359a206981865",
+      "check": true,
+      "jitAndExecutable": "true\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/03_handle_singular_matrix.xl",
+      "sha256": "0e406547cbaa034d3a55f676632709595d14885e6538de4e6ee6d0445f976c15",
+      "check": true,
+      "jitAndExecutable": "singular\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/04_use_a_dot_product_to_check_perpendicular_vectors.xl",
+      "sha256": "5dd7a9e68e5c72ac51a93c4656976c24b80f26ecc18e3f508ae88c30699b331e",
+      "check": true,
+      "jitAndExecutable": "0\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/05_reverse_the_direction_of_a_cross_product.xl",
+      "sha256": "26e2bd6c827034cac3fbead57560d123d98fbe26beec67977c6d19391aa98605",
+      "check": true,
+      "jitAndExecutable": "1\n-1\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/06_compare_linear_interpolation_and_extrapolation.xl",
+      "sha256": "013586294571e6c1dcb433c6686d0d3998ac9d8bfe8ad68e1bde0c5e281826ee",
+      "check": true,
+      "jitAndExecutable": "25\n50\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/07_handle_the_zero_vector_before_normalizing.xl",
+      "sha256": "4ac1b54257b40d453611e2ffc0965064ff821bda5565ea0ecf8dbe5ae79fe24e",
+      "check": true,
+      "jitAndExecutable": "zero vector\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/08_extrapolate_large_values_before_rescaling.xl",
+      "sha256": "279b374401930b625137783148b5a9a4254a390b52e411fc5a5231a7c29c223f",
+      "check": true,
+      "jitAndExecutable": "-1\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/09_length_345.xl",
+      "sha256": "33eed2d80263bed461b462394616c3bc87111fe5241250e36cda74057e676fe0",
+      "check": true,
+      "jitAndExecutable": "5.00\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/10_distance_two_points.xl",
+      "sha256": "537edc047557f052dea959222ea97d05202f63ae5a4a71ed9d95aeec8ae0fa67",
+      "check": true,
+      "jitAndExecutable": "3\n4\n5.00\ntrue\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/11_angle_radians.xl",
+      "sha256": "6d96ad64433a886b0fd5fa018bec037301dd389c3ce8af1e6177f0bea4ce5f83",
+      "check": true,
+      "jitAndExecutable": "0.00\n1.57\n3.14\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/12_length_in_space.xl",
+      "sha256": "17763382084d63562b18391078c8040611cb166f010ab900b9ccfd47345abe15",
+      "check": true,
+      "jitAndExecutable": "5.00\n13.00\n13.00\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/13_project_height.xl",
+      "sha256": "33f15aa9f46d935f8be977bc0dfa730ec6217876dffd40b7d3499dfbc7cbcef5",
+      "check": true,
+      "jitAndExecutable": "12.00\n-12.00\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/14_matrix_area.xl",
+      "sha256": "11cf96dc07973bc988c4ea25c1485fc22027eab9c2881b26ba5d863bba6b125d",
+      "check": true,
+      "jitAndExecutable": "6.00\n-6.00\n0.00\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/15_matrix_scale.xl",
+      "sha256": "99217e70880ffcae72c4d09069ef6530bc2091885dfc642735962631b87cae32",
+      "check": true,
+      "jitAndExecutable": "2\n0\n0\n3\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/16_halfway_point.xl",
+      "sha256": "69698ebdb39318b5bf5722320b810763267c87fe6f217216a33d59fd8f81cba3",
+      "check": true,
+      "jitAndExecutable": "20\n30\n40\n"
+    },
+    {
+      "source": "examples/learn/extlibs/linalg/17_halfway_distance.xl",
+      "sha256": "a788a80aeb611a5e9d4713615c1f0369cb917cec21659614c9cd5808d420f93c",
+      "check": true,
+      "jitAndExecutable": "3.50\n3.00\n2.50\n"
+    }
+  ],
+  "reference": {
+    "script": "dev/extlibs/qualification/linalg_inverse.py",
+    "sha256": "5be3c99408869eceedd09f8e54483707c0cd71598b5dea89cebc66d58a55bf86",
+    "cases": 10014,
+    "finite": 9819,
+    "overflow": 181,
+    "singularOrNearlySingular": 14,
+    "skipped": 0,
+    "finiteToleranceUlp": 32,
+    "requireUnchangedOutputsOnFailure": true,
+    "runs": {
+      "old": {
+        "extraFailures": 1589,
+        "packageOracleCases": 2305,
+        "packageOracleFailures": 136,
+        "packageOracleOutput": "e3531977400c74b8c3cc941b77ff9dedffd1b38a0e6309b52d083352cc2216f7",
+        "script": "5be3c99408869eceedd09f8e54483707c0cd71598b5dea89cebc66d58a55bf86",
+        "dll": "7a7e27eaee23606dd47a868c25fbbbf2b25abe5a3cc1e815ca1dc32de625acaf",
+        "source": "556f5ae4a0e4a44efd776a40462a20fda39229488748fcfbc74b3660b029fb0f",
+        "log": "fdf8255fade467b9b00c297a8519458ac554aed910b444ac281f2b6cefcf11bc",
+        "exit": 1
+      },
+      "fixed": {
+        "extraFailures": 0,
+        "packageOracleCases": 2305,
+        "packageOracleFailures": 0,
+        "packageOracleOutput": "8bc95891eedb11e041e2bd067e2a5fe2529b2fbb9a683a112a8e6e14c8e873ff",
+        "script": "5be3c99408869eceedd09f8e54483707c0cd71598b5dea89cebc66d58a55bf86",
+        "dll": "eb0f884a30fa50f675a68ccc7b7c39922e15d0795b17e5737472f24b5b327ac5",
+        "source": "bf073ae82ed81de51c0a5158a5ce37da560b2da40253ec555a9d7ddfa100bd1a",
+        "log": "181ca6e4fcc9d707ea984f66d098f8f39b3d6c5e8ca58ffe9fb19227e575e75f",
+        "exit": 0
+      },
+      "live": {
+        "extraFailures": 0,
+        "packageOracleCases": 2305,
+        "packageOracleFailures": 0,
+        "packageOracleOutput": "8bc95891eedb11e041e2bd067e2a5fe2529b2fbb9a683a112a8e6e14c8e873ff",
+        "script": "5be3c99408869eceedd09f8e54483707c0cd71598b5dea89cebc66d58a55bf86",
+        "dll": "5976acb4a888a0af05d518aea48684cd8860f878bd2785af5b5f265e8c3b4686",
+        "source": "bf073ae82ed81de51c0a5158a5ce37da560b2da40253ec555a9d7ddfa100bd1a",
+        "log": "181ca6e4fcc9d707ea984f66d098f8f39b3d6c5e8ca58ffe9fb19227e575e75f",
+        "exit": 0
+      }
+    }
+  },
+  "oldScript": {
+    "exit": 1,
+    "log": "28f9534c0c5b29df3c543697d81d4871d8d26a3af22b3d814158f0a9e1cb5c74",
+    "issue": "Resolved tools under release/ after the platform directory was added."
+  },
+  "exampleChecks": {
+    "before": {
+      "exit": 1,
+      "source": "9f20e4ce7b7e08bea17eff99ae3841906d67d88fbbd7e310267be40dd0f85e1a",
+      "log": "f6f979e40e44a0077c08873cb2a6470b40179fe0a5d3f0172670ad16421e7c0a"
+    },
+    "after": {
+      "exit": 0,
+      "source": "8faefe9800a3ce1859d51513c9a048a0d533c4f7e1beff93c1d43a8933a86b41",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "details": "The old public C example worked with xl run. With only -Ilib/xrt, gcc -std=c11 -fsyntax-only failed on the header. Corrected the paths to reflect the ai_ml subdirectory."
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943",
+    "settings": "Isolated CLI, matching XL6_TCC_DLL and explicit repository TCC include paths."
+  },
+  "probe": {
+    "source": "import linalg\n\nfunc main(...) as int\n    float a = 0.0\n    float b = 0.0\n    float c = 0.0\n    float d = 0.0\n    float large = math.ldexp(1.0, 900)\n    float tiny = math.ldexp(1.0, -400)\n    float small = math.ldexp(1.0, -1000)\n    a, b, c, d = linalg.inverse2(large, tiny, 0.0, small)\n    println(a == math.ldexp(1.0, -900))\n    println(b == -math.ldexp(1.0, -300))\n    println(b == 0.0)\n    println(c == 0.0 and d == math.ldexp(1.0, 1000))\n    a, b, c, d = linalg.inverse2(large, 0.0, large, small)\n    println(c == -math.ldexp(1.0, 1000))\n    return 0\nend\n",
+    "before": "The off-diagonal returned 0 in place of -2^-300 and the second inverse raised ValueError.",
+    "after": "true\ntrue\nfalse\ntrue\ntrue\n",
+    "modes": [
+      "JIT",
+      "executable"
+    ],
+    "regression": "Updated numeric_edges.xl failed at line 25 in both modes with the old implementation."
+  },
+  "ide": {
+    "catalog": "c513eea37f1335a10c458436c0d231fe55fc41f035d9d07b49811279c566e510",
+    "index": "b7822517d24d7425311e40083cd4f19c2808a606136544975d8abd56b13beab5",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/linalg/README.md"
+    ]
+  },
+  "linux": {
+    "environment": "QEMU TCG x86_64 offline",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "driver": "A guest copy raised C and XL compile and Python reference timeouts to 600 s and XL run and cgen to 300 s. Standard script limits remain unchanged in the package.",
+    "checks": [
+      "GCC ASan/UBSan",
+      "275 numerical checks",
+      "13 generated prototypes",
+      "allocation failure recovery",
+      "3 sets of matching bilingual examples",
+      "2305 exact rational cases"
+    ],
+    "log": "e335bac331952382951a38964c1fc040ce74306bd475e263b55917d9e8706fa9",
+    "manifest": "1f0b0b543f45c2d7e86effe6082d0a1c68e59a86bd9306604d7daf86bd0473a1",
+    "verifier": "86c57d81ee7e91a30b7cfce2a853d17d886e8d8b08b634e7369b9f07c4e9b4f4",
+    "inputs": 687,
+    "jit": 13,
+    "standalone": 14,
+    "elapsedSeconds": 2911.26,
+    "gateExit": 0
+  },
+  "limits": [
+    "Binary64 inverse only. Sampled accuracy for well-separated products, not a universal rounding guarantee. Retains the near-singularity criterion. No performance measurement.",
+    "Both additional 10014-case sweeps on the corrected source used Windows GCC, not Linux. Linux tested in emulation with extended tool time limits."
+  ],
+  "windowsGuardParsing": {
+    "script": "dev/extlibs/qualification/check_windows_guards.ps1",
+    "sha256": "fae746d107df189374263346ff6efcae5d6490acd6d09b3fc2e579f92bc54eb9",
+    "inputs": 119,
+    "reports": {
+      "powershell.exe": "c7d48c564891ef906c5eeed071a1f23098f0417f71828b289921c6233c2bbdae",
+      "pwsh.exe": "7400993d6bea03c00379adb4a7bb5b315ae5baeea4c6ced834b58adf487fc98c"
+    }
+  },
+  "patches": {
+    "dev/extlibs/linalg-inverse/package.patch": "9fb04c370c2d4481bb1b4b861b18603ecf8476937d927e3245d98300ebe16d8c"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

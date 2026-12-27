@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localLinalgInverse": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-linalg-inverse-20261228.json",
+    "provenanceSha256": "aefd755600493f0b379e1ae9d8e8b7603f9f51be8a2874ec541cfad4073c9343",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localGeohashGrid": {
     "date": "2026-12-28",
     "platform": "win_x64",

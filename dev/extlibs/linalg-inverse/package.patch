@@ -1,0 +1,513 @@
+--- a/extlibs/linalg/README.md
++++ b/extlibs/linalg/README.md
+@@ -49,8 +49,9 @@
+ 保留近乎平行或反向向量约 `1e-8` 弧度的差异。
+ 求逆边界测试还覆盖元素为 `1e308`、原行列式超出 `double` 范围但
+ 逆矩阵有限的非对角矩阵；不能仅凭直接计算的行列式是否溢出判断可逆性。
+-当归一化后的行列式/余子式进入极端范围时，用 CRT `frexp/ldexp`
+-分离指数后求逆，避免中间商先溢出或次正规舍入；普通范围仍走直接除法。
++`inverse2` 用 `frexp` 分别拆开四个元素的尾数和指数，在计算行列式时对齐两个乘积的指数，
++最后用 `ldexp` 恢复各个结果的量级。即使同行元素的比值小到无法表示，也能保留可表示的余子式贡献。
++例如矩阵 `[[2^900, 2^-400], [0, 2^-1000]]` 的逆矩阵右上角为 `-2^-300`。
+ 这不放宽既有近奇异拒绝阈值，不依赖更宽的 `long double`，也不新增堆分配。
+ 2026-10-25 历史验证：这一边界的 C、XLang JIT 与独立 EXE 在 Windows 通过，
+ Linux 包级 C ASan/UBSan、XLang 和双语门禁通过。Windows 根目录的
+@@ -69,25 +70,25 @@
+ 
+ 聚焦验证：
+ 
+-- `xl run release/examples/extlibs/linalg.xl` 与
+-  `tools/run_extlib_c.ps1 -Package linalg -Source release/examples/extlibs/linalg_c.c`
+-  输出一致；C 范例也可直接 `xl run release/examples/extlibs/linalg_c.c`，
++- `xl run release/win_x64/examples/extlibs/ai_ml/linalg.xl` 与
++  `tools/run_extlib_c.ps1 -Package linalg -Source release/win_x64/examples/extlibs/ai_ml/linalg_c.c`
++  输出一致；C 范例也可直接 `xl run release/win_x64/examples/extlibs/ai_ml/linalg_c.c`，
+   仅在 TCC 单文件路径包含包原生实现，正式包仍由清单分离编译。
+-- `release/extlibs/linalg/test/check.ps1`：Windows 严格 GCC、C/XLang 边界、
++- `release/win_x64/extlibs/linalg/test/check.ps1`：Windows 严格 GCC、C/XLang 边界、
+   实际十三项生成声明与 C 定义，以及 C/GCC、单文件 C、XLang 范例的固定
+-  数值输出；默认还需构建运行核心、边界、OOM、数值新例、中央测试及两组
+-  双语范例，共十条 AOT。范例须匹配固定输出。`-SkipAot`
++  数值输出；默认还需构建运行核心、边界、OOM、数值新例、中央测试及三组
++  双语范例，共十四条 AOT。范例须匹配固定输出。`-SkipAot`
+   仅运行 C/JIT 聚焦门禁，不是发布验收。
+-- `xl run extlibs/linalg/test/boundaries.xl`
++- `xl run release/win_x64/extlibs/linalg/test/boundaries.xl`
+ - `tools/smoke_extlib_catalog.ps1 -Package linalg`：包清单登记的边界、
+   分配故障用例和中央现行接口用例均纳入目录 smoke。迁移到 `math` 的
+   标量函数由 `test/cases/stdlib_math.xl` 单独验证。
+-- `xl run extlibs/linalg/test/allocations.xl`：`normalize2`、`cross3`、`inverse2`、`multiply2` 各自逐点注入多返回值分配失败，核对 `MemoryError` 与解除故障后的再次调用。
+-- `tools/run_extlib_c.ps1 -Package linalg -Source release/extlibs/linalg/test/test_linalg.c`
+-- `bash release/extlibs/linalg/test/check.sh`：Linux 严格 GCC 与 ASan/UBSan C 测试、中央和包内 XLang 用例，以及两组 C/XLang 范例逐字节对照；同样要求十条 AOT。Linux 验证使用原生文件系统快照，不从 DrvFS 编译。
+-- `examples/calibration.xl` 与 `examples/calibration_c.c`：插值到达端点、极端量级的有限逆矩阵，以及单位悬殊的双通道测量校准。两者使用相同输入、公式、容差与三行黄金输出；从仓库根目录可分别 `xl run release/extlibs/linalg/examples/calibration.xl` 和 `xl run release/extlibs/linalg/examples/calibration_c.c`。
+-- `test/numeric_edges_c.c`：177 个独立检查，包含有限端点/有符号零、非有限传播、160 组精确二次幂矩阵的行列置换、次正规中间值精度与内存诊断；不依赖 C `assert`，`NDEBUG` 下照常执行。
+-- 两个门禁在找到 Python 时自动编译供 `ctypes` 使用的测试动态库，由 `test/exact_inverse.py` 的 `Fraction` 独立求真逆，核对 160 组二次幂、一个次正规边界和 2000 组固定种子缩放矩阵。无 Python 时明确记为 SKIP；Python 不是使用本包的运行时依赖。
++- `xl run release/win_x64/extlibs/linalg/test/allocations.xl`：`normalize2`、`cross3`、`inverse2`、`multiply2` 各自逐点注入多返回值分配失败，核对 `MemoryError` 与解除故障后的再次调用。
++- `tools/run_extlib_c.ps1 -Package linalg -Source release/win_x64/extlibs/linalg/test/test_linalg.c`
++- `bash release/linux_x64/extlibs/linalg/test/check.sh`：Linux 严格 GCC 与 ASan/UBSan C 测试、中央和包内 XLang 用例，以及三组 C/XLang 范例逐字节对照；同样要求十四条 AOT。Linux 验证使用原生文件系统快照，不从 DrvFS 编译。
++- `examples/calibration.xl` 与 `examples/calibration_c.c`：插值到达端点、极端量级的有限逆矩阵，以及单位悬殊的双通道测量校准。两者使用相同输入、公式、容差与三行黄金输出；从仓库根目录可分别 `xl run release/win_x64/extlibs/linalg/examples/calibration.xl` 和 `xl run release/win_x64/extlibs/linalg/examples/calibration_c.c`。
++- `test/numeric_edges_c.c`：275 个独立检查，包含有限端点/有符号零、非有限传播、256 组精确二次幂矩阵的行列置换、次正规中间值精度与内存诊断；不依赖 C `assert`，`NDEBUG` 下照常执行。
++- 两个门禁在找到 Python 时自动编译供 `ctypes` 使用的测试动态库，由 `test/exact_inverse.py` 的 `Fraction` 独立求真逆，核对 160 组二次幂、144 组极端比例、一个次正规边界和 2000 组固定种子缩放矩阵。无 Python 时明确记为 SKIP；Python 不是使用本包的运行时依赖。
+ - 边界覆盖极小/极大向量、相差 600 个数量级的矩阵行、奇异/近奇异矩阵、
+   非有限输入、近乎平行/反向角度、失败时输出参数保持不变、XRT `xvalue` 多返回桥及逐点分配失败。
+   异号极值端点的插值与轻微外推也有 C/XLang 回归；C 回归另覆盖失败后八个标量入口的错误状态复位，XLang 回归覆盖捕获异常后的继续调用。
+--- a/extlibs/linalg/docs/site.html
++++ b/extlibs/linalg/docs/site.html
+@@ -18,7 +18,7 @@
+ <main class="extlib-layout" id="main-content">
+   <header class="extlib-head"><p><a href="../extlibs.html">扩展库</a> / linalg</p><h1>linalg</h1>
+     <p class="extlib-lead">二维、三维向量与 2×2 矩阵的轻量计算。</p>
+-    <p>复用 XRT 的稳定长度计算；多返回值适配 XLang，C 提供输出参数。夹角以缩放后的叉积和点积计算，保留微小角度；有限插值端点精确返回，求逆在极端范围拆分指数，避免中间商溢出或次正规舍入。近奇异拒绝阈值不变。2026-10-29 冻结 Windows/Linux x64 发布物的包级门禁均通过；旧 AOT 缺符号阻断已解除。</p>
++    <p>复用 XRT 的稳定长度计算；多返回值适配 XLang，C 提供输出参数。夹角以缩放后的叉积和点积计算，保留微小角度；有限插值端点精确返回，求逆分别保留四个输入的指数，避免按行缩放时丢失很小的元素。近奇异拒绝阈值不变。2026-10-29 冻结 Windows/Linux x64 发布物的包级门禁均通过；旧 AOT 缺符号阻断已解除。</p>
+   </header>
+   <section class="ext-panel active" aria-labelledby="api"><h2 id="api">API</h2>
+     <table class="ext-kv"><thead><tr><th>函数</th><th>用途</th></tr></thead><tbody>
+@@ -37,7 +37,7 @@
+     <h2 id="calibration">双语校准范例</h2>
+     <p>包内 <code>examples/calibration.xl</code> 与 <code>examples/calibration_c.c</code> 用相同输入完成插值端点、极端量级求逆和双通道测量校准；均可直接 <code>xl run</code>，核对同一三行黄金输出。有限端点保留有符号零；NaN/无穷仍按原算术传播，不承诺任意外推有限或通用条件数评估。</p>
+     <p>同号大数外推时，<code>lerp</code> 会在乘积可能溢出时先按半幅计算，避免本可抵消的中间值提前变成无穷大。<code>examples/extrapolate.xl</code> 与 <code>examples/extrapolate_c.c</code> 展示正、反两个方向的外推。最终结果越界时仍可能返回无穷大。</p>
+-    <p>Windows 包级门禁 <code>release/extlibs/linalg/test/check.ps1</code> 与 Linux <code>test/check.sh</code> 核对全部十三项实际生成原型、C/XLang 边界、分配失败、177 项新增数值检查、两组双语固定输出及十条独立程序；Linux 另有 C ASan/UBSan。在 Python 可用时，用标准库有理数独立对照 2161 个矩阵，两平台均为零失败；无 Python 明确标记跳过。输入指纹、超时与失败现场均可追溯，<code>-SkipAot</code> 仅作 Windows 聚焦检查。包级签收不代表全产品回归或其他架构的发布准入。</p>
++    <p>Windows 包级门禁 <code>release/win_x64/extlibs/linalg/test/check.ps1</code> 与 Linux <code>release/linux_x64/extlibs/linalg/test/check.sh</code> 核对全部十三项实际生成原型、C/XLang 边界、分配失败、275 项数值检查、三组双语固定输出及十四条独立程序；Linux 另有 C ASan/UBSan。在 Python 可用时，用标准库有理数独立对照 2305 个矩阵；无 Python 明确标记跳过。输入指纹、超时与失败现场均可追溯，<code>-SkipAot</code> 仅作 Windows 聚焦检查。包级签收不代表全产品回归或其他架构的发布准入。</p>
+   </section>
+ </main>
+ </body>
+--- a/extlibs/linalg/linalg_native.c
++++ b/extlibs/linalg/linalg_native.c
+@@ -107,22 +107,11 @@
+     return a * d - b * c;
+ }
+ 
+-/* 归一化2x2的余子式绝对值<=1、|det|<=2；极端范围拆指数，避免中间溢出或次正规舍入。 */
+-static double xlinalg_inverse_component(double value, double determinant, double scale)
+-{
+-    if (value == 0.0 || (fabs(value) >= 2.0 * DBL_MIN && fabs(determinant) >= DBL_MIN)) {
+-        return (value / determinant) / scale;
+-    }
+-    int value_exp, determinant_exp, scale_exp;
+-    double fraction = frexp(value, &value_exp);
+-    double divisor = frexp(determinant, &determinant_exp) * frexp(scale, &scale_exp);
+-    return ldexp(fraction / divisor, value_exp - determinant_exp - scale_exp);
+-}
+-
+ int xlin_inverse2_into(double a, double b, double c, double d,
+     double* pa, double* pb, double* pc, double* pd)
+ {
+-    double fScale1, fScale2;
++    int ea, eb, ec, ed, exponent;
++    double ad, bc;
+     double fDeterminant;
+     double fProducts;
+     double ra, rb, rc, rd;
+@@ -134,27 +123,38 @@
+         xlinalg_error("inverse2 outputs must be distinct");
+         return 0;
+     }
+-    fScale1 = fmax(fabs(a), fabs(b));
+-    fScale2 = fmax(fabs(c), fabs(d));
+-    if (!(fScale1 > 0.0) || !(fScale2 > 0.0) ||
+-        !isfinite(a) || !isfinite(b) || !isfinite(c) || !isfinite(d)) {
++    if (!isfinite(a) || !isfinite(b) || !isfinite(c) || !isfinite(d) ||
++        (a == 0.0 && b == 0.0) || (c == 0.0 && d == 0.0)) {
+         xlinalg_error("matrix is singular or non-finite");
+         return 0;
+     }
+-    a /= fScale1;
+-    b /= fScale1;
+-    c /= fScale2;
+-    d /= fScale2;
+-    fDeterminant = a * d - b * c;
+-    fProducts = fabs(a * d) + fabs(b * c);
++
++    /* 同行元素的比值可能下溢。分别保留四个指数，只在计算行列式时对齐乘积。 */
++    a = frexp(a, &ea);
++    b = frexp(b, &eb);
++    c = frexp(c, &ec);
++    d = frexp(d, &ed);
++    ad = a * d;
++    bc = b * c;
++    if (ad == 0.0 || (bc != 0.0 && eb + ec > ea + ed)) {
++        exponent = eb + ec;
++    } else {
++        exponent = ea + ed;
++    }
++    ad = ldexp(ad, ea + ed - exponent);
++    bc = ldexp(bc, eb + ec - exponent);
++    fDeterminant = ad - bc;
++    fProducts = fabs(ad) + fabs(bc);
+     if (!(fabs(fDeterminant) > 4.0 * DBL_EPSILON * fProducts)) {
+         xlinalg_error("matrix is singular or numerically unstable");
+         return 0;
+     }
+-    ra = xlinalg_inverse_component(d, fDeterminant, fScale1);
+-    rb = xlinalg_inverse_component(-b, fDeterminant, fScale2);
+-    rc = xlinalg_inverse_component(-c, fDeterminant, fScale1);
+-    rd = xlinalg_inverse_component(a, fDeterminant, fScale2);
++
++    /* 余子式保留原始尾数，直到最后一步才恢复逆矩阵分量的量级。 */
++    ra = ldexp(d / fDeterminant, ed - exponent);
++    rb = ldexp(-b / fDeterminant, eb - exponent);
++    rc = ldexp(-c / fDeterminant, ec - exponent);
++    rd = ldexp(a / fDeterminant, ea - exponent);
+     if (!isfinite(ra) || !isfinite(rb) || !isfinite(rc) || !isfinite(rd)) {
+         xlinalg_error("inverse matrix is not representable");
+         return 0;
+--- a/extlibs/linalg/test/exact_inverse.py
++++ b/extlibs/linalg/test/exact_inverse.py
+@@ -56,6 +56,20 @@
+                     verify([source[(row ^ row_swap) * 2 + (col ^ col_swap)]
+                             for row in range(2) for col in range(2)], 0.0)
+ 
++# A row ratio can underflow even when every inverse component is representable.
++for exponent, small_exponent in ((512, -600), (768, -700), (900, -1000),
++                                 (990, -990), (1023, -1023), (1023, -128)):
++    large = math.ldexp(1.0, exponent)
++    small = math.ldexp(1.0, small_exponent)
++    for sign in (1.0, -1.0):
++        for source in ([large, 0.0, large, sign * small],
++                       [large, sign * small, 0.0, small],
++                       [large, sign * math.ldexp(1.0, -600), 0.0, small]):
++            for row_swap in range(2):
++                for col_swap in range(2):
++                    verify([source[(row ^ row_swap) * 2 + (col ^ col_swap)]
++                            for row in range(2) for col in range(2)], 0.0)
++
+ scale = math.ldexp(1.0, -500)
+ verify([math.ldexp(1.0, -1074), 1.0, 0.75 * scale, scale], 2 * sys.float_info.epsilon)
+ 
+--- a/extlibs/linalg/test/numeric_edges_c.c
++++ b/extlibs/linalg/test/numeric_edges_c.c
+@@ -43,7 +43,7 @@
+ 
+     /* 原矩阵与真逆都用精确二次幂表示，覆盖行列置换和行列式符号。 */
+     static const int scales[] = {512, 768, 990, 1023};
+-    static const int exponents[] = {1022, 1023, 1024, 1048, 1074};
++    static const int exponents[] = {1022, 1023, 1024, 1048, 1074, 1075, 1300, 1500};
+     for (size_t i = 0; i < sizeof(scales) / sizeof(scales[0]); ++i)
+       for (size_t j = 0; j < sizeof(exponents) / sizeof(exponents[0]); ++j)
+         for (unsigned negative = 0; negative < 2; ++negative)
+@@ -75,6 +75,18 @@
+             near(c, 1.0) && near(d, -ldexp(4.0 / 3.0, -574)) && !xrtGetError(),
+             "subnormal intermediate must not lose precision");
+     }
++    {
++        double a, b, c, d;
++        double large = ldexp(1.0, 900);
++        double small = ldexp(1.0, -1000);
++        bool ok = xlin_inverse2_into(large, ldexp(1.0, -400), 0, small, &a, &b, &c, &d) != 0;
++        check(ok && a == ldexp(1.0, -900) && b == -ldexp(1.0, -300) &&
++            c == 0 && d == ldexp(1.0, 1000) && !xrtGetError(), "nonzero inverse off-diagonal");
++        a = 11; b = 22; c = 33; d = 44;
++        ok = xlin_inverse2_into(large, small, large, small, &a, &b, &c, &d) != 0;
++        check(!ok && a == 11 && b == 22 && c == 33 && d == 44 && xrtGetError(),
++            "singular extreme rows leave outputs untouched");
++    }
+     xrtClearError();
+     xrtMemDebugSnapshot(&after);
+     check(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes &&
+--- a/extlibs/linalg/test/numeric_edges.xl
++++ b/extlibs/linalg/test/numeric_edges.xl
+@@ -19,6 +19,13 @@
+     a, b, c, d = linalg.inverse2(math.ldexp(1.0, -1074), 1.0, 0.75 * scale, scale)
+     assert math.abs(a / (-4.0 / 3.0) - 1.0) < 1e-15
+     assert math.abs(d / -math.ldexp(4.0 / 3.0, -574) - 1.0) < 1e-15
++    float largeRow = math.ldexp(1.0, 900)
++    float smallRow = math.ldexp(1.0, -1000)
++    a, b, c, d = linalg.inverse2(largeRow, math.ldexp(1.0, -400), 0.0, smallRow)
++    assert a == math.ldexp(1.0, -900) and b == -math.ldexp(1.0, -300)
++    assert c == 0.0 and d == math.ldexp(1.0, 1000)
++    a, b, c, d = linalg.inverse2(largeRow, 0.0, largeRow, smallRow)
++    assert c == -math.ldexp(1.0, 1000) and d == -c
+     println("linalg numeric edges: PASS")
+     return 0
+ end
+--- a/extlibs/linalg/test/check.ps1
++++ b/extlibs/linalg/test/check.ps1
+@@ -1,29 +1,29 @@
+ param([switch]$SkipAot)
+ 
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $workParent = Join-Path $root 'build/test'
+ $work = Join-Path $workParent ('linalg_guard_' + [guid]::NewGuid().ToString('N'))
+ [IO.Directory]::CreateDirectory($work) | Out-Null
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+ $python = (Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+-$xl = Join-Path $root 'release/xl.exe'
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+ $flags = @('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',
+-    '-Irelease/extlibs/linalg','-Irelease/extlibs/linalg/include')
++    '-Irelease/win_x64/extlibs/linalg','-Irelease/win_x64/extlibs/linalg/include')
+ $links = @('-lWs2_32','-lAdvapi32','-lIphlpapi','-lm')
+ . (Join-Path $root 'tools/extlib_smoke_process.ps1')
+ $checks = [Collections.Generic.List[object]]::new()
+ $hashes = [ordered]@{}
+ $utf8 = [Text.UTF8Encoding]::new($false)
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+ $outcome = 'failed'
+ $failure = ''
+ 
+ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/linalg') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
+-        'release/examples/extlibs/linalg.xl','release/examples/extlibs/linalg_c.c','test/cases/extlib_linalg.xl',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/linalg') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll',
++        'release/win_x64/examples/extlibs/ai_ml/linalg.xl','release/win_x64/examples/extlibs/ai_ml/linalg_c.c','test/cases/extlib_linalg.xl',
+         'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1')) { Join-Path $root $path }
+     $gcc
+     if ($python) { $python }
+@@ -41,13 +41,13 @@
+ Push-Location $root
+ try {
+     $null = Run 'compiler version' $gcc @('--version')
+-    $native = 'release/extlibs/linalg/linalg_native.c'
++    $native = 'release/win_x64/extlibs/linalg/linalg_native.c'
+     $null = Run 'manifest C syntax' $gcc ($flags + @('-DXRT_MODULE_MATH',
+         '-DXRT_MODULE_VALUE_CONTAINER','-fsyntax-only',$native))
+     $generated = Join-Path $work 'module.c'
+-    $null = Run 'generated ABI source' $xl @('cgen','release/extlibs/linalg/test/numeric_edges.xl','--emit',$generated)
++    $null = Run 'generated ABI source' $xl @('cgen','release/win_x64/extlibs/linalg/test/numeric_edges.xl','--emit',$generated)
+     $decls = @(Get-Content -LiteralPath $generated -Encoding UTF8 | Where-Object { $_ -match '^extern .*\bxlin_[a-z0-9_]+\(' } | Sort-Object -Unique)
+-    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/linalg/src/linalg.xl')),'extern "(xlin_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/linalg/src/linalg.xl')),'extern "(xlin_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+     $actual = @([regex]::Matches(($decls -join "`n"),'\bxlin_[a-z0-9_]+(?=\()') | ForEach-Object Value | Sort-Object -Unique)
+     if ($decls.Count -ne 13 -or @(Compare-Object $expected $actual).Count) { throw 'Incomplete linalg generated ABI coverage' }
+     $abi = Join-Path $work 'abi.c'
+@@ -56,12 +56,12 @@
+ 
+     $runtime = Join-Path $work 'xrt.o'
+     $object = Join-Path $work 'native.o'
+-    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/extlibs/linalg/test/xrt_runtime.c','-o',$runtime))
++    $null = Run 'XRT compile' $gcc ($flags + @('-c','release/win_x64/extlibs/linalg/test/xrt_runtime.c','-o',$runtime))
+     $null = Run 'native compile' $gcc ($flags + @('-c',$native,'-o',$object))
+     $test = Join-Path $work 'test.exe'
+-    $null = Run 'C boundaries compile' $gcc ($flags + @('release/extlibs/linalg/test/test_linalg.c',$object,$runtime) + $links + @('-o',$test))
++    $null = Run 'C boundaries compile' $gcc ($flags + @('release/win_x64/extlibs/linalg/test/test_linalg.c',$object,$runtime) + $links + @('-o',$test))
+     $null = Run 'C boundaries' $test @()
+-    $numericSource = 'release/extlibs/linalg/test/numeric_edges_c.c'
++    $numericSource = 'release/win_x64/extlibs/linalg/test/numeric_edges_c.c'
+     $numeric = Join-Path $work 'numeric.exe'
+     $null = Run 'C numeric compile' $gcc ($flags + @('-DNDEBUG',$numericSource,$runtime) + $links + @('-o',$numeric))
+     $null = Run 'C numeric edges' $numeric @()
+@@ -70,39 +70,53 @@
+         $null = Run 'Python version' $python @('--version')
+         $library = Join-Path $work 'oracle.dll'
+         $null = Run 'oracle library compile' $gcc ($flags + @('-shared','-Wl,--export-all-symbols',$object,$runtime) + $links + @('-o',$library))
+-        $oracle = Run 'exact rational oracle' $python @('release/extlibs/linalg/test/exact_inverse.py',$library)
++        $oracle = Run 'exact rational oracle' $python @('release/win_x64/extlibs/linalg/test/exact_inverse.py',$library)
+         $data = $oracle | ConvertFrom-Json
+-        if ($data.cases -ne 2161 -or $data.failures -ne 0) { throw 'Incomplete linalg oracle coverage' }
++        if ($data.cases -ne 2305 -or $data.failures -ne 0) { throw 'Incomplete linalg oracle coverage' }
+     } else { Write-Host '[linalg] optional Python exact oracle: SKIP (Python unavailable)' }
+ 
+     $cExample = Join-Path $work 'example.exe'
+-    $null = Run 'C example compile' $gcc ($flags + @('release/examples/extlibs/linalg_c.c',$object,$runtime) + $links + @('-o',$cExample))
+-    $expectedText = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/linalg/test/linalg.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $null = Run 'C example compile' $gcc ($flags + @('release/win_x64/examples/extlibs/ai_ml/linalg_c.c',$object,$runtime) + $links + @('-o',$cExample))
++    $expectedText = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/linalg/test/linalg.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+     $cText = Run 'C example' $cExample @()
+-    $direct = Run 'C example direct xl run' $xl @('run','release/examples/extlibs/linalg_c.c')
+-    $xlText = Run 'XLang example' $xl @('run','release/examples/extlibs/linalg.xl')
++    $direct = Run 'C example direct xl run' $xl @('run','release/win_x64/examples/extlibs/ai_ml/linalg_c.c')
++    $xlText = Run 'XLang example' $xl @('run','release/win_x64/examples/extlibs/ai_ml/linalg.xl')
+     if ($cText -cne $expectedText -or $direct -cne $expectedText -or $xlText -cne $expectedText) { throw 'Linalg example golden output differs' }
+     $calibration = Join-Path $work 'calibration.exe'
+-    $calibrationC = 'release/extlibs/linalg/examples/calibration_c.c'
++    $calibrationC = 'release/win_x64/extlibs/linalg/examples/calibration_c.c'
+     $null = Run 'C calibration compile' $gcc ($flags + @($calibrationC,$object,$runtime) + $links + @('-o',$calibration))
+     $calibrationText = Run 'C calibration' $calibration @()
+     $calibrationDirect = Run 'C calibration direct xl run' $xl @('run',$calibrationC)
+-    $calibrationXL = Run 'XLang calibration' $xl @('run','release/extlibs/linalg/examples/calibration.xl')
+-    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/extlibs/linalg/examples/calibration.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
++    $calibrationXL = Run 'XLang calibration' $xl @('run','release/win_x64/extlibs/linalg/examples/calibration.xl')
++    $golden = [IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/linalg/examples/calibration.expected.txt')).Replace("`r`n","`n").TrimEnd("`n")
+     if ($calibrationText -cne $golden -or $calibrationDirect -cne $golden -or $calibrationXL -cne $golden) { throw 'Calibration golden output differs' }
+-    foreach ($source in @('test/cases/extlib_linalg.xl','release/extlibs/linalg/test/boundaries.xl',
+-        'release/extlibs/linalg/test/allocations.xl','release/extlibs/linalg/test/numeric_edges.xl')) {
++    foreach ($source in @('test/cases/extlib_linalg.xl','release/win_x64/extlibs/linalg/test/boundaries.xl',
++        'release/win_x64/extlibs/linalg/test/allocations.xl','release/win_x64/extlibs/linalg/test/numeric_edges.xl')) {
+         $null = Run "$source JIT" $xl @('run',$source)
+     }
++    $pkg = 'release/win_x64/extlibs/linalg'
++    $extra = @("$pkg/test/lerp_extrapolation.xl", "$pkg/test/lerp_extrapolation_c.c",
++        "$pkg/examples/extrapolate.xl", "$pkg/examples/extrapolate_c.c")
++    $extraExpected = [IO.File]::ReadAllText((Join-Path $root "$pkg/examples/extrapolate.expected.txt")).Replace("`r`n","`n").TrimEnd("`n")
++    $extraOutputs = @{}
++    foreach ($source in $extra) {
++        $extraOutputs[$source] = Run "$source JIT" $xl @('run',$source)
++        if ($source -like '*/examples/*' -and $extraOutputs[$source] -cne $extraExpected) {
++            throw 'Extrapolation example output differs'
++        }
++    }
+     if (-not $SkipAot) {
+-        foreach ($source in @('release/extlibs/linalg/test/aot_core.xl','release/extlibs/linalg/test/boundaries.xl',
+-            'release/extlibs/linalg/test/allocations.xl','release/extlibs/linalg/test/numeric_edges.xl',
+-            $numericSource,'test/cases/extlib_linalg.xl','release/examples/extlibs/linalg.xl',
+-            'release/examples/extlibs/linalg_c.c','release/extlibs/linalg/examples/calibration.xl',$calibrationC)) {
++        foreach ($source in $extra + @('release/win_x64/extlibs/linalg/test/aot_core.xl','release/win_x64/extlibs/linalg/test/boundaries.xl',
++            'release/win_x64/extlibs/linalg/test/allocations.xl','release/win_x64/extlibs/linalg/test/numeric_edges.xl',
++            $numericSource,'test/cases/extlib_linalg.xl','release/win_x64/examples/extlibs/ai_ml/linalg.xl',
++            'release/win_x64/examples/extlibs/ai_ml/linalg_c.c','release/win_x64/extlibs/linalg/examples/calibration.xl',$calibrationC)) {
+             $target = Join-Path $work ([IO.Path]::GetFileNameWithoutExtension($source)+'.exe')
+             $null = Run "$source build" $xl @('build',$source,'-o',$target)
+             $output = Run "$source AOT" $target @()
+-            if ($source -match '/examples/extlibs/linalg(_c)?\.(xl|c)$' -and $output -cne $expectedText) { throw 'Linalg AOT example output differs' }
++            if ($extraOutputs.ContainsKey($source) -and $output -cne $extraOutputs[$source]) {
++                throw 'Extrapolation JIT/AOT output differs'
++            }
++            if ($source -match '/examples/extlibs/ai_ml/linalg(_c)?\.(xl|c)$' -and $output -cne $expectedText) { throw 'Linalg AOT example output differs' }
+             if ($source -like '*/examples/calibration*' -and $output -cne $golden) { throw 'Calibration AOT golden output differs' }
+         }
+     }
+--- a/extlibs/linalg/test/check.sh
++++ b/extlibs/linalg/test/check.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-linalg-XXXXXX")
+ cleanup() {
+@@ -29,15 +29,15 @@
+ cc_path=$(command -v "$cc" || true)
+ python_path=$(command -v python3 || true)
+ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Irelease/extlibs/linalg -Irelease/extlibs/linalg/include
++       -Ilib/xrt -Irelease/linux_x64/extlibs/linalg -Irelease/linux_x64/extlibs/linalg/include
+        -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+ input_paths() {
+-    { find release/extlibs/linalg release/include -type f -print0
+-      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-          release/examples/extlibs/linalg.xl release/examples/extlibs/linalg_c.c test/cases/extlib_linalg.xl
++    { find release/linux_x64/extlibs/linalg release/linux_x64/include -type f -print0
++      printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++          release/linux_x64/examples/extlibs/ai_ml/linalg.xl release/linux_x64/examples/extlibs/ai_ml/linalg_c.c test/cases/extlib_linalg.xl
+       if [[ -n "$cc_path" ]]; then printf '%s\0' "$cc_path"; fi
+       if [[ -n "$python_path" ]]; then printf '%s\0' "$python_path"; fi
+     }
+@@ -46,61 +46,72 @@
+ sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
+ "$cc" --version > "$work/compiler.txt"
+ compile() { timeout 180s "$cc" "${flags[@]}" "$@"; }
+-native=release/extlibs/linalg/linalg_native.c
++native=release/linux_x64/extlibs/linalg/linalg_native.c
+ compile -DXRT_MODULE_MATH -DXRT_MODULE_VALUE_CONTAINER -fsyntax-only "$native"
+-timeout 90s ./release/xl cgen release/extlibs/linalg/test/numeric_edges.xl --emit "$work/module.c"
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/linalg/test/numeric_edges.xl --emit "$work/module.c"
+ grep -E '^extern .*xlin_[a-z0-9_]+[(]' "$work/module.c" | sort -u > "$work/abi.decls"
+-grep -oE '"xlin_[a-z0-9_]+"' release/extlibs/linalg/src/linalg.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xlin_[a-z0-9_]+"' release/linux_x64/extlibs/linalg/src/linalg.xl | tr -d '"' | sort -u > "$work/abi.expected"
+ grep -oE 'xlin_[a-z0-9_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/abi.actual"
+ test "$(wc -l < "$work/abi.decls")" -eq 13
+ diff -u "$work/abi.expected" "$work/abi.actual"
+ printf '#include "linalg_native.c"\n' > "$work/abi.c"
+ cat "$work/abi.decls" >> "$work/abi.c"
+ compile -fsyntax-only "$work/abi.c"
+-compile -c release/extlibs/linalg/test/xrt_runtime.c -o "$work/xrt.o"
++compile -c release/linux_x64/extlibs/linalg/test/xrt_runtime.c -o "$work/xrt.o"
+ compile -c "$native" -o "$work/native.o"
+ objects=("$work/native.o" "$work/xrt.o")
+-compile release/extlibs/linalg/test/test_linalg.c "${objects[@]}" -no-pie -lm -ldl -o "$work/test_linalg"
++compile release/linux_x64/extlibs/linalg/test/test_linalg.c "${objects[@]}" -no-pie -lm -ldl -o "$work/test_linalg"
+ timeout 90s "$work/test_linalg"
+-numeric=release/extlibs/linalg/test/numeric_edges_c.c
++numeric=release/linux_x64/extlibs/linalg/test/numeric_edges_c.c
+ compile -DNDEBUG "$numeric" "$work/xrt.o" -no-pie -lm -ldl -o "$work/numeric"
+ timeout 90s "$work/numeric"
+-timeout 90s ./release/xl run "$numeric"
++timeout 90s ./release/linux_x64/xl run "$numeric"
+ if [[ -n "$python_path" ]]; then
+     "$python_path" --version > "$work/python.txt"
+     timeout 180s "$cc" -std=c11 -D_GNU_SOURCE -O2 -Wall -Wextra -Werror -fPIC -shared -pthread \
+-        -Ilib/xrt -Irelease/extlibs/linalg "$native" release/extlibs/linalg/test/xrt_runtime.c \
++        -Ilib/xrt -Irelease/linux_x64/extlibs/linalg "$native" release/linux_x64/extlibs/linalg/test/xrt_runtime.c \
+         -lm -ldl -o "$work/oracle.so"
+-    timeout 90s "$python_path" release/extlibs/linalg/test/exact_inverse.py "$work/oracle.so"
++    timeout 90s "$python_path" release/linux_x64/extlibs/linalg/test/exact_inverse.py "$work/oracle.so"
+ else printf '[linalg] optional Python exact oracle: SKIP (Python unavailable)\n'; fi
+-compile release/examples/extlibs/linalg_c.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example_c"
++compile release/linux_x64/examples/extlibs/ai_ml/linalg_c.c "${objects[@]}" -no-pie -lm -ldl -o "$work/example_c"
+ timeout 30s "$work/example_c" > "$work/example_c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/linalg/test/linalg.expected.txt) "$work/example_c.txt"
+-timeout 90s ./release/xl run release/examples/extlibs/linalg_c.c > "$work/direct_c.txt"
+-timeout 90s ./release/xl run release/examples/extlibs/linalg.xl > "$work/example_xl.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/linalg/test/linalg.expected.txt) "$work/example_c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/ai_ml/linalg_c.c > "$work/direct_c.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/ai_ml/linalg.xl > "$work/example_xl.txt"
+ diff -u "$work/example_c.txt" "$work/direct_c.txt"
+ diff -u "$work/example_c.txt" "$work/example_xl.txt"
+-calibration=release/extlibs/linalg/examples/calibration_c.c
++calibration=release/linux_x64/extlibs/linalg/examples/calibration_c.c
+ compile "$calibration" "${objects[@]}" -no-pie -lm -ldl -o "$work/calibration_c"
+ timeout 30s "$work/calibration_c" > "$work/calibration_c.txt"
+-diff -u <(sed 's/\r$//' release/extlibs/linalg/examples/calibration.expected.txt) "$work/calibration_c.txt"
+-timeout 90s ./release/xl run "$calibration" > "$work/calibration_direct.txt"
+-timeout 90s ./release/xl run release/extlibs/linalg/examples/calibration.xl > "$work/calibration_xl.txt"
++diff -u <(sed 's/\r$//' release/linux_x64/extlibs/linalg/examples/calibration.expected.txt) "$work/calibration_c.txt"
++timeout 90s ./release/linux_x64/xl run "$calibration" > "$work/calibration_direct.txt"
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/linalg/examples/calibration.xl > "$work/calibration_xl.txt"
+ diff -u "$work/calibration_c.txt" "$work/calibration_direct.txt"
+ diff -u "$work/calibration_c.txt" "$work/calibration_xl.txt"
+-for source in test/cases/extlib_linalg.xl release/extlibs/linalg/test/boundaries.xl \
+-    release/extlibs/linalg/test/allocations.xl release/extlibs/linalg/test/numeric_edges.xl; do
+-    timeout 90s ./release/xl run "$source"
++for source in test/cases/extlib_linalg.xl release/linux_x64/extlibs/linalg/test/boundaries.xl \
++    release/linux_x64/extlibs/linalg/test/allocations.xl release/linux_x64/extlibs/linalg/test/numeric_edges.xl; do
++    timeout 90s ./release/linux_x64/xl run "$source"
+ done
+-for source in release/extlibs/linalg/test/aot_core.xl release/extlibs/linalg/test/boundaries.xl \
+-    release/extlibs/linalg/test/allocations.xl release/extlibs/linalg/test/numeric_edges.xl \
+-    "$numeric" test/cases/extlib_linalg.xl release/examples/extlibs/linalg.xl \
+-    release/examples/extlibs/linalg_c.c release/extlibs/linalg/examples/calibration.xl "$calibration"; do
++pkg=release/linux_x64/extlibs/linalg
++extra=("$pkg/test/lerp_extrapolation.xl" "$pkg/test/lerp_extrapolation_c.c"
++       "$pkg/examples/extrapolate.xl" "$pkg/examples/extrapolate_c.c")
++sed 's/\r$//' "$pkg/examples/extrapolate.expected.txt" > "$work/extrapolate.expected"
++for source in "${extra[@]}"; do
++    timeout 90s ./release/linux_x64/xl run "$source" > "$work/$(basename "$source").jit"
++    if [[ $source == "$pkg"/examples/* ]]; then
++        diff -u "$work/extrapolate.expected" "$work/$(basename "$source").jit"
++    fi
++done
++for source in "${extra[@]}" release/linux_x64/extlibs/linalg/test/aot_core.xl release/linux_x64/extlibs/linalg/test/boundaries.xl \
++    release/linux_x64/extlibs/linalg/test/allocations.xl release/linux_x64/extlibs/linalg/test/numeric_edges.xl \
++    "$numeric" test/cases/extlib_linalg.xl release/linux_x64/examples/extlibs/ai_ml/linalg.xl \
++    release/linux_x64/examples/extlibs/ai_ml/linalg_c.c release/linux_x64/extlibs/linalg/examples/calibration.xl "$calibration"; do
+     target="$work/$(basename "${source%.*}")"
+-    timeout 180s ./release/xl build "$source" -o "$target"
++    timeout 180s ./release/linux_x64/xl build "$source" -o "$target"
+     timeout 90s "$target" > "$work/$(basename "$source").out"
+     case "$source" in
+-        release/examples/extlibs/linalg*) diff -u "$work/example_c.txt" "$work/$(basename "$source").out" ;;
++        */examples/extrapolate*|*/test/lerp_extrapolation*) diff -u "$work/$(basename "$source").jit" "$work/$(basename "$source").out" ;;
++        release/linux_x64/examples/extlibs/ai_ml/linalg*) diff -u "$work/example_c.txt" "$work/$(basename "$source").out" ;;
+         */examples/calibration*) diff -u "$work/calibration_c.txt" "$work/$(basename "$source").out" ;;
+     esac
+ done
+--- a/examples/extlibs/ai_ml/linalg_c.c
++++ b/examples/extlibs/ai_ml/linalg_c.c
+@@ -1,6 +1,6 @@
+ #define XRT_MODULE_ALL
+ #include "xrt.h"
+-#include "../../extlibs/linalg/include/linalg_native.h"
++#include "../../../extlibs/linalg/include/linalg_native.h"
+ 
+ #include <math.h>
+ #include <stdio.h>
+@@ -36,5 +36,5 @@
+ 
+ /* xl run 单文件执行时，TCC 不会读取扩展库构建清单。 */
+ #ifdef __TINYC__
+-#include "../../extlibs/linalg/linalg_native.c"
++#include "../../../extlibs/linalg/linalg_native.c"
+ #endif

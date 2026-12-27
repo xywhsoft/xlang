@@ -381,3 +381,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/dns-limits/package.patch -text -whitespace
 /dev/extlibs/semver-ranges/package.patch -text -whitespace
 /dev/extlibs/ansi-kana/package.patch -text -whitespace
+/dev/extlibs/linalg-inverse/package.patch -text -whitespace
