@@ -1,0 +1,42 @@
+import sciter
+
+// Keep the text label readable when a host has no EGL drawing handler.
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, false), false)
+    try
+        int loaded = 18
+        int capacity = 24
+        int percent = int(100 * loaded / capacity)
+        string label = "Dock B07 " + string(loaded) + " / " + string(capacity)
+        string bar = "<div style='background:#057568;height:10px;width:" + string(percent) + "%'></div>"
+        window.html("<body><div>" + label + "</div><div style='background:#e0ecf0'>" + bar + "</div></body>")
+        auto status, root = window.rootElement()
+        if status != sciter.SCDOM_OK or root == null then throw RuntimeError "No label document" end
+        try
+            auto lookup, draw = root.eglProcAddress("glDrawArrays")
+            if lookup != sciter.SCDOM_OK and lookup != sciter.UNSUPPORTED then
+                throw RuntimeError "Cannot check drawing support"
+            end
+            bool handled = false
+            if draw != null then
+                auto sent = root.sendEglEvent(sciter.FIRST_APPLICATION_EVENT_CODE + 7, c_uintptr(loaded))
+                if sent == sciter.SCDOM_OK then
+                    handled = true
+                elseif sent != sciter.SCDOM_OK_NOT_HANDLED and sent != sciter.UNSUPPORTED then
+                    throw RuntimeError "Cannot request the load chart"
+                end
+            end
+            if not handled then
+                assert root.requestPaint() == sciter.SCDOM_OK
+            end
+            auto read, title = root.text()
+            assert read == sciter.SCDOM_OK and title != null and string.indexOf(title, label) >= 0
+            println(label, string(percent) + "%")
+        finally
+            root.close()
+        end
+    finally
+        window.close()
+    end
+end

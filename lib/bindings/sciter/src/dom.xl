@@ -805,6 +805,15 @@ export class Element
         return _setElementTimer(self.handle, milliseconds, timerId)
     end
 
+    // Borrowed procedure pointer. The host supplies a compatible, current context.
+    func eglProcAddress(string name) as (c_int,point)
+        return _eglProcAddress(self.handle, name)
+    end
+
+    func sendEglEvent(c_uint sequence, c_uintptr reason=0) as c_int
+        return _sendEglEvent(self.handle, sequence, reason)
+    end
+
     func requestAnimationFrame(c_uint sequence, c_uintptr reason=0) as c_int
         return _requestFrame(self.handle, sequence, reason)
     end

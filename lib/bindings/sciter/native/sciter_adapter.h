@@ -48,6 +48,8 @@ struct SciterEventOperations {
     int (*request_data)(void *element, const char *url, size_t length, unsigned type, void *source);
     int (*http_request)(void *element, unsigned type, unsigned method, const char *const *names, const char *const *values, int count, const char *url, size_t length);
     int (*set_timer)(void *element, unsigned milliseconds, uintptr_t timer_id);
+    int (*egl_proc)(void *element, const char *name, size_t length, void **address);
+    int (*egl_send)(void *element, unsigned command, uintptr_t reason);
     int (*request_frame)(void *element, unsigned command, uintptr_t reason);
     int (*request_paint)(void *element);
     int (*send)(void *element, unsigned command, void *source, uintptr_t reason, int *handled);

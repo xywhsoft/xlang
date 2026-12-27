@@ -482,6 +482,44 @@ int event_http_request(void *opaque, unsigned type, unsigned method, const char 
     });
 }
 
+// The standard SDK exposes EGL entry points without creating a context.
+// Resolve against the live element's engine, leaving ownership with Sciter.
+int event_egl_proc(void *opaque, const char *data, size_t length, void **result)
+{
+    *result = nullptr;
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT) -> int {
+        if (!length || !dom_cstring_valid(data, length)) return XL_SCITER_BAD_INPUT;
+#ifdef SCITER_STANDARD
+        if (!window->api->SciterEGLGetProcAddress) return XL_SCITER_UNSUPPORTED;
+        std::string name;
+        int status = dom_cstring(data, length, name);
+        if (status != SCDOM_OK) return status;
+        proc_ptr_t address = window->api->SciterEGLGetProcAddress(name.c_str());
+        if (address) *result = reinterpret_cast<void *>(address);
+        return SCDOM_OK;
+#else
+        (void)window;
+        return XL_SCITER_UNSUPPORTED;
+#endif
+    });
+}
+
+int event_egl_send(void *opaque, unsigned command, uintptr_t reason)
+{
+    return with_dom<HELEMENT>(opaque, [&](Window *window, HELEMENT element) -> int {
+#ifdef SCITER_STANDARD
+        if (window->api->SciterEGLSendEvent)
+            return window->api->SciterEGLSendEvent(element, command, reason);
+#else
+        (void)window;
+        (void)element;
+        (void)command;
+        (void)reason;
+#endif
+        return XL_SCITER_UNSUPPORTED;
+    });
+}
+
 // Both slots were added to the standard table. Keep handle lifetime
 // checks identical for stale, detached and closed elements on either ABI.
 int event_request_frame(void *opaque, unsigned command, uintptr_t reason)
@@ -559,6 +597,8 @@ const SciterEventOperations event_operations = {
     event_request_data,
     event_http_request,
     event_set_timer,
+    event_egl_proc,
+    event_egl_send,
     event_request_frame,
     event_request_paint,
     event_send,

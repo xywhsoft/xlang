@@ -64,8 +64,13 @@ export func checkEventLoop(bool classic)
     assert observed.named == 0
     assert observed.posted == 0
     assert element.setTimer(100, TIMER_ID) == sciter.SCDOM_OK
-    assert element.setTimer(900, 1) == sciter.SCDOM_OK
+    // Only guard against a stalled loop. Under emulation the first pump
+    // can be delayed long enough for both timers to be due before the posts.
+    assert element.setTimer(30000, 1) == sciter.SCDOM_OK
     window.run()
-    assert not observed.timedOut and observed.posted == 1 and observed.named == 1 and observed.timers == 1, "queued events and one-shot timer"
+    assert not observed.timedOut, "event loop watchdog expired"
+    assert observed.posted == 1, "expected one posted behavior event"
+    assert observed.named == 1, "expected one named event"
+    assert observed.timers == 1, "expected one application timer"
     assert not attached.active()
 end

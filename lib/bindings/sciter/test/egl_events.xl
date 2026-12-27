@@ -1,0 +1,52 @@
+import sciter
+
+const c_uint DRAW = sciter.FIRST_APPLICATION_EVENT_CODE + 75
+const c_uintptr JOB = 4294967361
+
+func verify(bool classic)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    auto window = sciter.Window(sciter.enginePath(engines, classic), classic)
+    try
+        window.html("<body>Preview</body>")
+        auto status, root = window.rootElement()
+        if status != sciter.SCDOM_OK or root == null then throw RuntimeError "No preview root" end
+        auto empty, missing = root.eglProcAddress("")
+        assert empty == sciter.BAD_INPUT and missing == null
+        auto embedded, cut = root.eglProcAddress("glClear\0suffix")
+        assert embedded == sciter.BAD_INPUT and cut == null
+        auto result, address = root.eglProcAddress("glClear")
+        auto unknown, absent = root.eglProcAddress("glUnknownXlangProcedure")
+        assert absent == null
+        auto sent = root.sendEglEvent(DRAW, JOB)
+        if classic then
+            assert result == sciter.UNSUPPORTED and address == null
+            assert unknown == sciter.UNSUPPORTED and sent == sciter.UNSUPPORTED
+        else
+#if XL_OS_WINDOWS
+            assert result == sciter.SCDOM_OK and address != null
+            assert sent == sciter.SCDOM_OK_NOT_HANDLED
+#else
+            assert result == sciter.SCDOM_OK or result == sciter.UNSUPPORTED
+            if result == sciter.UNSUPPORTED then assert address == null end
+            assert sent == sciter.SCDOM_OK_NOT_HANDLED or sent == sciter.UNSUPPORTED or sent == sciter.SCDOM_OK
+#end
+            assert unknown == result
+        end
+        window.html("<body>Replacement</body>")
+        auto stale, staleAddress = root.eglProcAddress("glClear")
+        assert stale == sciter.CLOSED and staleAddress == null
+        assert root.sendEglEvent(DRAW) == sciter.CLOSED
+        root.close()
+        auto closed, after = root.eglProcAddress("glClear")
+        assert closed == sciter.CLOSED and after == null
+        assert root.sendEglEvent(DRAW) == sciter.CLOSED
+    finally
+        window.close()
+    end
+end
+
+func main(...)
+    verify(true)
+    verify(false)
+    println("Sciter EGL procedure and document guards ok")
+end
