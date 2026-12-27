@@ -1,0 +1,62 @@
+import webview
+import concurrent
+
+// The Windows worker runs its own WebView2 loop. Stopping it from a main
+// window callback must leave the main loop able to receive the last post.
+func main(...)
+    auto first, details = webview.Window.createDetailed()
+    if first == null then
+        for problem in details
+            println(problem.code, problem.message)
+        end
+        throw RuntimeError "First WebView unavailable"
+    end
+    auto primary = first
+    auto started = Event()
+    int phase = 0
+    primary.dispatch(func()
+        started.set()
+    end)
+    auto worker = thread(func() as int
+        if not started.wait(30000) then
+            primary.stopStatus()
+            return 1
+        end
+        auto other, errors = webview.Window.createDetailed()
+        if other == null then
+            for problem in errors
+                println(problem.code, problem.message)
+            end
+            primary.stopStatus()
+            return 2
+        end
+        auto secondary = other
+        try
+            secondary.dispatch(func()
+                assert secondary.isOpen() and not primary.isOpen()
+                primary.dispatch(func()
+                    assert primary.isOpen() and not secondary.isOpen()
+                    phase = 1
+                    assert secondary.stopStatus() == webview.WEBVIEW_ERROR_OK
+                end)
+            end)
+            secondary.run()
+        finally
+            secondary.close()
+        end
+        primary.dispatch(func()
+            assert phase == 1
+            phase = 2
+            primary.stop()
+        end)
+        return 0
+    end)
+    try
+        primary.run()
+        assert worker.waitTimeout(30000) and worker.wait() and worker.exitCode() == 0
+        assert phase == 2
+    finally
+        primary.close()
+    end
+    print("WebView independent Windows pumps ok")
+end

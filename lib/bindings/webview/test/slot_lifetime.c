@@ -591,6 +591,62 @@ static void test_replies(void)
     expected_reply = NULL;
 }
 
+static int allocation_detail(void *detail, void *user)
+{
+    assert(xl_webview_detail_code(detail) == WEBVIEW_ERROR_UNSPECIFIED);
+    assert(!strcmp(xl_webview_detail_message(detail), "Unable to allocate WebView session"));
+    ++*(unsigned *)user;
+    return -1;
+}
+
+static void test_admission_failures(void)
+{
+    webview_t w = &instance;
+    const xl_webview_callback_owner owner = {.Hold = hold, .Drop = drop};
+    unsigned reported = 0;
+    out_of_memory = 1;
+    assert(!xl_webview_session_create(0, NULL));
+    assert(!xl_webview_session_create_detailed(0, NULL, allocation_detail, &reported));
+    assert(!xl_webview_session_create_detailed(0, NULL, NULL, NULL));
+    assert(reported == 1);
+    out_of_memory = 0;
+
+    struct webview_session *s = session_allocate();
+    assert(s && !slots && holds == drops && !script_depth);
+    s->window = w;
+    unsigned initial = holds;
+    void *previous = action_token;
+    out_of_memory = 1;
+    assert(xl_webview_session_dispatch(s, action, w, &owner) == WEBVIEW_ERROR_UNSPECIFIED);
+    assert(xl_webview_session_return(s, "id", 0, "null") == WEBVIEW_ERROR_UNSPECIFIED);
+    assert(xl_webview_session_stop(s) == WEBVIEW_ERROR_UNSPECIFIED);
+    out_of_memory = 0;
+    assert(!s->users && !slots && holds == initial && action_token == previous);
+
+    refuse = 1;
+    assert(xl_webview_bind(w, "host", handler, w, &owner) == WEBVIEW_ERROR_UNSPECIFIED);
+    assert(xl_webview_session_dispatch(s, action, w, &owner) == WEBVIEW_ERROR_UNSPECIFIED);
+    refuse = 0;
+    assert(!s->users && !slots && !script_depth && !installations && holds == initial);
+
+    // Deliver the last representable token once. Failed publication after
+    // wrap must release its closure without taking the previous message.
+    next_token = UINTPTR_MAX;
+    assert(!xl_webview_session_dispatch(s, action, w, &owner));
+    void *last = action_token;
+    assert((uintptr_t)last == UINTPTR_MAX && !next_token && holds == initial + 1);
+    assert(xl_webview_session_dispatch(s, action, w, &owner) == WEBVIEW_ERROR_UNSPECIFIED);
+    assert(xl_webview_bind(w, "host", handler, w, &owner) == WEBVIEW_ERROR_UNSPECIFIED);
+    assert(xl_webview_session_return(s, "id", 0, "null") == WEBVIEW_ERROR_UNSPECIFIED);
+    assert(holds == initial + 3 && holds == drops + 1 && action_token == last);
+    unsigned before = calls;
+    action_callback(w, last);
+    action_callback(w, last);
+    assert(calls == before + 1 && !slots && !s->users && holds == drops);
+    assert(!xl_webview_session_close(s, 0));
+    xl_webview_session_drop(s);
+}
+
 int main(void)
 {
     const webview_version_info_t *version = webview_version();
@@ -682,5 +738,7 @@ int main(void)
     test_script_reentry();
     puts("WebView nested script installation guards ok");
     test_replies();
+    test_admission_failures();
+    puts("WebView allocation, hold refusal and last dispatch token ok");
     return 0;
 }

@@ -380,7 +380,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.0', 'pdf': '2.19.0', 'rabbitmq': '2.20.1',
-                        'sciter': '2.43.1', 'webview': '2.15.1', 'mysql': '2.30.0', 'glad': '2.1.7',
+                        'sciter': '2.43.1', 'webview': '2.16.0', 'mysql': '2.30.0', 'glad': '2.1.7',
                         'imgui': '2.33.0', 'mongodb': '2.54.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.15.0' if glad_profile == 'compatibility' else
@@ -751,6 +751,7 @@ def main():
                                               'examples/expand_label.xl',
                                               'examples/batch_signoff.xl', 'test/close_retry.xl',
                                               'examples/packing_preview.xl', 'test/owner_cleanup.xl',
+                                              'examples/stock_balance.xl', 'test/parallel_dispatch.xl',
                                               'examples/stock_report.xl', 'test/worker_close.xl',
                                               'examples/order_preview.xl', 'test/siblings.xl',
                                               'test/sibling_errors.xl', 'examples/shift_handover.xl',
@@ -758,6 +759,10 @@ def main():
                                               'examples/dispatch_manual.xl',
                                               'examples/pick_list.xl', 'test/reply_values.xl',
                                               'examples/shipping_fee.xl', 'test/json_bridge.xl', 'test/json_handler.xl'))
+        if windows:
+            manifest['coverage']['tests'].append('test/two_owners.xl')
+        else:
+            (package / 'test/two_owners.xl').unlink()
     if args.name == 'pdf':
         manifest['artifact']['xlSources'].extend(('src/objects.xl', 'src/containers.xl', 'src/streams.xl',
                                                  'src/writing.xl', 'src/content.xl', 'src/resources.xl', 'src/fonts.xl',

@@ -1504,6 +1504,11 @@ def main():
         if 'test/owner_cleanup.xl' in metadata['coverage']['tests']:
             cases.update({'test/owner_cleanup.xl': 'WebView owner cleanup ok',
                           'examples/packing_preview.xl': '17 pieces in 3 cartons'})
+        if 'test/parallel_dispatch.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/stock_balance.xl': 'N12 closing stock 45',
+                          'test/parallel_dispatch.xl': 'WebView 72 parallel deliveries ok'})
+        if 'test/two_owners.xl' in metadata['coverage']['tests']:
+            cases['test/two_owners.xl'] = 'WebView independent Windows pumps ok'
         if 'test/worker_close.xl' in metadata['coverage']['tests']:
             cases.update({'examples/stock_report.xl': 'WebView stock report ok',
                           'test/worker_close.xl': 'WebView worker close ok'})

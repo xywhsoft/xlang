@@ -1,0 +1,89 @@
+import webview
+import concurrent
+
+// Each lane runs on a worker. Only the window thread updates the page.
+// Pair results by request ID so either lane can finish first.
+func main(...)
+    auto view = webview.Window()
+    auto inbound = Event()
+    auto outbound = Event()
+    string receipts = ""
+    string shipments = ""
+    bool verified = false
+    try
+        view.title("N12 · 库存结算")
+        view.size(460, 270)
+        view.bind("received", func(string id, string args)
+            assert receipts == "" and args == "[]"
+            receipts = id
+            inbound.set()
+        end)
+        view.bind("shipped", func(string id, string args)
+            assert shipments == "" and args == "[]"
+            shipments = id
+            outbound.set()
+        end)
+        view.bind("confirmBalance", func(string id, string args)
+            verified = args == "[17,10,45,true]"
+            view.reply(id)
+            view.stop()
+        end)
+
+        string page = "<meta charset='utf-8'><style>body{margin:24px;color:#173455;font:16px system-ui}"
+        page += "strong{display:block;font-size:34px;color:#116957;margin:10px 0}</style>"
+        page += "<main>N12 · 期初 38 件<strong>正在核对</strong><span></span></main>"
+        page += "<script>window.onload=async()=>{try{const [a,b]=await Promise.all([received(),shipped()]);"
+        page += "const count=38+a-b;const amount=document.querySelector('strong');"
+        page += "amount.textContent='结存 '+count+' 件';"
+        page += "document.querySelector('span').textContent='入库 '+a+' 件 · 出库 '+b+' 件';"
+        page += "confirmBalance(a,b,count,amount.textContent==='结存 45 件');"
+        page += "}catch(e){confirmBalance(false)}};</script>"
+        view.html(page)
+
+        auto receiver = thread(func() as int
+            if not inbound.wait(30000) or receipts == "" then
+                view.stopStatus()
+                return 1
+            end
+            int total = 0
+            for quantity in [12, 5]
+                total += quantity
+            end
+            c_int status = view.returnJsonStatus(receipts, c_int(0), total)
+            if status != webview.WEBVIEW_ERROR_OK then view.stopStatus() end
+            return int(status)
+        end)
+        auto shipper = thread(func() as int
+            if not outbound.wait(30000) or shipments == "" then
+                view.stopStatus()
+                return 1
+            end
+            int total = 0
+            for quantity in [7, 3]
+                total += quantity
+            end
+            c_int status = view.returnJsonStatus(shipments, c_int(0), total)
+            if status != webview.WEBVIEW_ERROR_OK then view.stopStatus() end
+            return int(status)
+        end)
+        try
+            view.run()
+        finally
+            // Wake both lanes if the user closes the window during startup.
+            inbound.set()
+            outbound.set()
+            bool received = receiver.wait()
+            bool shipped = shipper.wait()
+            assert received and shipped
+        end
+        if not verified and not view.isOpen() then
+            print("Stock check cancelled")
+            return
+        end
+        assert receiver.exitCode() == 0 and shipper.exitCode() == 0
+        assert verified and receipts != shipments
+    finally
+        view.close()
+    end
+    print("N12 closing stock 45")
+end

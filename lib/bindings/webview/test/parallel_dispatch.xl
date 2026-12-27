@@ -1,0 +1,77 @@
+import webview
+import concurrent
+
+// Only the owner thread changes the ledger, even when all producers are
+// sending at once. Distinct bits catch duplicate or lost deliveries.
+class Lane
+    int seen
+end
+
+class Ledger
+    int delivered
+end
+
+func post(webview.Window window, Ledger ledger, Lane lane, int index) as c_int
+    return window.dispatchStatus(func()
+        assert window.isOpen() and window.nativeWindow() != null
+        assert window.closeStatus() == webview.WEBVIEW_ERROR_INVALID_STATE
+        int bit = 1 << index
+        assert (lane.seen & bit) == 0
+        lane.seen = lane.seen | bit
+        ledger.delivered += 1
+        if ledger.delivered == 72 then window.stop() end
+    end)
+end
+
+func produce(webview.Window window, Ledger ledger, Lane lane, Event ready) as int
+    if not ready.wait(30000) then
+        window.stopStatus()
+        return 1
+    end
+    for index in range(24)
+        if post(window, ledger, lane, index) != webview.WEBVIEW_ERROR_OK then
+            window.stopStatus()
+            return 2
+        end
+    end
+    return 0
+end
+
+func main(...)
+    auto window = webview.Window()
+    auto ledger = Ledger()
+    auto a = Lane()
+    auto b = Lane()
+    auto c = Lane()
+    auto first = Event()
+    auto second = Event()
+    auto third = Event()
+    window.dispatch(func()
+        first.set()
+        second.set()
+        third.set()
+    end)
+    auto one = thread(func() as int
+        return produce(window, ledger, a, first)
+    end)
+    auto two = thread(func() as int
+        return produce(window, ledger, b, second)
+    end)
+    auto three = thread(func() as int
+        return produce(window, ledger, c, third)
+    end)
+    try
+        window.run()
+    finally
+        bool firstDone = one.wait()
+        bool secondDone = two.wait()
+        bool thirdDone = three.wait()
+        assert firstDone and secondDone and thirdDone
+        window.close()
+    end
+    assert one.exitCode() == 0 and two.exitCode() == 0 and three.exitCode() == 0
+    assert ledger.delivered == 72
+    assert a.seen == 0xffffff and b.seen == 0xffffff and c.seen == 0xffffff
+    assert webview.collectWindows() == 0
+    print("WebView 72 parallel deliveries ok")
+end
