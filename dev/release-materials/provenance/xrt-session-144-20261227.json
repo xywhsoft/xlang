@@ -1,0 +1,101 @@
+{
+  "scope": "Windows 884 XLLM-Session JIT and standalone runs. Compare the inputs of this run and the 880 R2 XLLM run against stage 885.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial884-20261227.json",
+  "model": "xrt-xllm-93-r2-20261227.json",
+  "session": {
+    "changedInputs": [],
+    "controls": 1,
+    "distinctImages": 289,
+    "examples": 70,
+    "inputs": 190,
+    "jit": 431,
+    "newProviders": {
+      "xllm": {
+        "dynamic": "75a341cf112952ce599613cdadf7db16a21390a9760fc7b7ef6bcf9845e6c6cf",
+        "static": "a31f529d115b3cc03160446180499f5e7a374a2c1fde77e8abf34eb39e8e4255"
+      },
+      "xllm-session": {
+        "dynamic": "bd771e197d55a948766b6fad4df6ffda7f0a17aed0f7cb22c8c9ba3331d69aef",
+        "static": "5af3ff0fb7c420045311b2092348ab096881cd5a6c837a7c3147a5bd4293da0d"
+      }
+    },
+    "programs": 144,
+    "providers": {
+      "xllm": {
+        "dynamic": "75a341cf112952ce599613cdadf7db16a21390a9760fc7b7ef6bcf9845e6c6cf",
+        "static": "a31f529d115b3cc03160446180499f5e7a374a2c1fde77e8abf34eb39e8e4255"
+      },
+      "xllm-session": {
+        "dynamic": "bd771e197d55a948766b6fad4df6ffda7f0a17aed0f7cb22c8c9ba3331d69aef",
+        "static": "5af3ff0fb7c420045311b2092348ab096881cd5a6c837a7c3147a5bd4293da0d"
+      }
+    },
+    "standalone": 430,
+    "systemFiles": 3,
+    "tests": 72
+  },
+  "modelComparison": {
+    "changedInputs": [],
+    "controls": 2,
+    "distinctImages": 191,
+    "examples": 56,
+    "inputs": 123,
+    "jit": 278,
+    "newProviders": {
+      "xllm": {
+        "dynamic": "75a341cf112952ce599613cdadf7db16a21390a9760fc7b7ef6bcf9845e6c6cf",
+        "static": "a31f529d115b3cc03160446180499f5e7a374a2c1fde77e8abf34eb39e8e4255"
+      }
+    },
+    "programs": 93,
+    "providers": {
+      "xllm": {
+        "dynamic": "75a341cf112952ce599613cdadf7db16a21390a9760fc7b7ef6bcf9845e6c6cf",
+        "static": "a31f529d115b3cc03160446180499f5e7a374a2c1fde77e8abf34eb39e8e4255"
+      }
+    },
+    "standalone": 277,
+    "systemFiles": 3,
+    "tests": 34
+  },
+  "bindingRejection": {
+    "programs": 1,
+    "jit": [
+      "auto",
+      "dynamic"
+    ],
+    "standalone": [
+      "dynamic"
+    ]
+  },
+  "notes": [
+    "Session results were collected using the 884 installation. The command and native library inputs matched the 885 staging tree.",
+    "No additional execution is counted for matching inputs. The external model services were not exercised by this comparison."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "copy562/stage/report.json": "e87d207faed702fcb6d6cc5f95fa16d7b0b82352605ab706237c8a182473f33d",
+    "copy562/kit/report.json": "cde97f66d08f5a099f2de54f61d90ca5e99f46835a4565e28fc2c2df77f7984b",
+    "state558/stage/report.json": "88ab3016de5b79d246533e504904a2f2804296337ac1b8627e55d4c543f00abb",
+    "state558/ntrial1/trial.json": "dc37b90f8cc9323d460bf69b0c4a3125cd76a7636344e1258b80e39790a840db",
+    "rebuild543/stage/report.json": "ba3a582164b732056de6dd05b6fc193f7fd82c64a7149225ff7f49025db71397",
+    "rebuild543/xllm-audit884.json": "df5ba6b7d7e8623e617bd2f637491d55f1acfa926d0e032e20efd9df843921fb",
+    "state558/xllm-session-audit885.json": "ec214d0db7ad9c990d75b7ce803cdecd829f0b6ca145a43b9579769cf1a524c1",
+    "state558/xllm-session-audit885.log": "0c279677bc7e2af53e157bda82ef7d617cb37a218199d3d40a11b937bfc3a2ae",
+    "state558/models.py": "8d3566ea8b85cd8be0eda81085c0e694348199542dd7ced627d5f993133109f9",
+    "state558/audit885.py": "acaeee65de04412779efd55306d4379bf86100eb50997e6c24a17af6b65d136e",
+    "state558/audit340.py": "4292112e26698cd5465f4cae821d71980a838fdd1622493fe399e0c5936d18de",
+    "state558/models1/pinned.json": "9dd0cbf0e47c6b192fea4f6f659dd18775b7527036ae8bfd451bbdbcf9eb0784",
+    "state558/models1/xllm-session.json": "69fc64be4780580b65d843900f630324371c8ccd75d57367db02397c47e3d0e6",
+    "rebuild543/xllm-audit885.json": "df5ba6b7d7e8623e617bd2f637491d55f1acfa926d0e032e20efd9df843921fb",
+    "rebuild543/xllm-audit885.log": "fd8637de5438ab055962bf8f91a2b50ad2fe47f2a4f87b5c9a963dee3fb08c3c",
+    "rebuild543/models.py": "8d3566ea8b85cd8be0eda81085c0e694348199542dd7ced627d5f993133109f9",
+    "rebuild543/audit885.py": "acaeee65de04412779efd55306d4379bf86100eb50997e6c24a17af6b65d136e",
+    "rebuild543/audit340.py": "e60f1f550bfa0ec79d07fe7bf281546b29c977d43887f3743d414ae335411469",
+    "rebuild543/models1/pinned.json": "ab1de5cb762231459ef21c24e608c92b09bd8c53532622f79641901bb51aadf0",
+    "rebuild543/models1/xllm.json": "3098b1a5f85ffbd7134fd4d60be6815d5c33963de70471f7357277d8aace335c",
+    "state558/models1/xllm-session/state_buffer/report.json": "a20124118189b9c2d0cf9dbb0229e1ee8cad56a6534fa4d0efb9294048ad06c2"
+  }
+}
