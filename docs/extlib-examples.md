@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win136a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win137a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 277 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 278 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -48,9 +48,10 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB 2.40.0 | [刷新闸口屏](../lib/bindings/kv_native/examples/gate_refresh.xl) | 将 `XLANG_KV_PATH` 设为全新目录。保留调度记录的冲突检查，允许显示缓存被并发刷新，提交后核对 N12 和 06 号闸口。 |
 | RocksDB 2.40.0 | [封签装车](../lib/bindings/kv_native/examples/dispatch_seal.xl) | 将 `XLANG_KV_PATH` 设为全新的数据库目录。20 kg 限载下，保留 8 kg 和 4 kg 两箱，撤回 15 kg，输出 `Seal N12, 12 kg loaded`。 |
 | YAML 2.63.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
-| LevelDB 2.26.0 | [库位盘点](../lib/bindings/kv_native/examples/bin_audit.xl) | 从快照中筛选 N12 的两批货，合计 23 箱。排除 N120 和盘点启动后的修改。 |
-| LevelDB 2.26.0 | [合并库位标签](../lib/bindings/kv_native/examples/join_labels.xl) | 将库位和箱数读入同一缓冲区，生成两张标签。默认使用内存，指定全新的 `XLANG_KV_PATH` 可将结果写入磁盘。 |
-| LevelDB 2.26.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
+| LevelDB 2.27.0 | [发货复核](../lib/bindings/kv_native/examples/dispatch_trace.xl) | 设置 `XLANG_KV_PATH` 为一个新数据库路径。只保留最近两条发货记录，批量写入数量和放行结果，输出 `N12 ready 1 earlier record dropped`。 |
+| LevelDB 2.27.0 | [库位盘点](../lib/bindings/kv_native/examples/bin_audit.xl) | 从快照中筛选 N12 的两批货，合计 23 箱。排除 N120 和盘点启动后的修改。 |
+| LevelDB 2.27.0 | [合并库位标签](../lib/bindings/kv_native/examples/join_labels.xl) | 将库位和箱数读入同一缓冲区，生成两张标签。默认使用内存，指定全新的 `XLANG_KV_PATH` 可将结果写入磁盘。 |
+| LevelDB 2.27.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
 | RocksDB 2.40.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
 | RocksDB 2.40.0 | [释放备选月台](../lib/bindings/kv_native/examples/choose_dock.xl) | 另设全新的 `XLANG_KV_PATH`。第一辆车占用 A17 后撤销对 B03 的读锁，第二辆车可在首笔事务提交前占用 B03。 |
 | ImGui 2.33.0 | [出库放行](../lib/bindings/imgui/examples/release_load.xl) | 封签不足时，按钮显示禁用原因。补扫后再次点击，N12 携带 12 个封签放行。无需显示器或输入设备。 |
@@ -79,8 +80,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | ImGui 2.33.0 | [纸箱尺寸](../lib/bindings/imgui/examples/carton.xl) | 在长宽高输入组中修改宽度，以厘米计，从 20 改成 30，重算体积，输出 Carton 40 30 15 cm 18000 cm3。 |
 | ImGui 2.33.0 | [货架编号](../lib/bindings/imgui/examples/bin_label.xl) | 将 `XLANG_IMGUI_PRIMARY` 和 `XLANG_IMGUI_FONT` 分别指向包内 `test/fixtures/metadata_cid.otf` 和 `test/fixtures/metrics_fixture.ttf`。合并后备字体和内置字体，绘制 A-17 到 D-17 四行编号。 |
 | ImGui 2.33.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
-| libusb 2.21.0 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
-| libusb 2.21.0 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
+| libusb 2.21.1 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
+| libusb 2.21.1 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
 | Jieba 2.19.0 | [调度词条](../lib/bindings/jieba/examples/dispatch_terms.xl) | 将 `XLANG_JIEBA_DICT` 指向包内资源目录。分单和检索共用“冷链直送”词条，关闭编辑端后仍能分词和读取标签。 |
 | Jieba 2.19.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
 | Jieba 2.19.0 | [扫描标签](../lib/bindings/jieba/examples/scan_fields.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径，保留 `examples/logistics.utf8`。按竖线切分字段后标注词性，保留货号 A-17 和数量 005 的前导零。 |
@@ -103,17 +104,17 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | FreeType 2.28.0 | [字体菜单](../lib/bindings/freetype/examples/font_menu.xl) | 用同一个字体比较排印名称和传统菜单名称。开启 XLANG_FONT_REPORT=1 显示两组标签。 |
 | FreeType 2.28.0 | [字形来源](../lib/bindings/freetype/examples/glyph_source.xl) | 用 `XLANG_FONT_FIXTURE` 指定随包字体。优先尝试匹配 16 像素的内嵌位图，没有合适位图时渲染轮廓，输出 `A outline at 16 px`。 |
 | YAML 2.63.0 | [分配任务](../lib/bindings/yaml/examples/workers.xl) | 使用内置配置，预读并统计 6 项任务，得到 3 个工作线程。 |
-| LevelDB 2.26.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
-| LevelDB 2.26.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
-| LevelDB 2.26.0 | [补货清单](../lib/bindings/kv_native/examples/restock_table.xl) | 使用全新的 XLANG_KV_PATH。最新库存表已截断，回退后输出 `Previous catalog has 18 tea packs`。 |
-| LevelDB 2.26.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
-| LevelDB 2.26.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
-| LevelDB 2.26.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
-| LevelDB 2.26.0 | [收货备注](../lib/bindings/kv_native/examples/inventory_note.xl) | 根据文件打开状态决定是否记录本次收货。重复处理后只保存一次，输出 B17 24 units saved once。 |
-| LevelDB 2.26.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
-| LevelDB 2.26.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
-| LevelDB 2.26.0 | [只允许盘点读取](../lib/bindings/kv_native/examples/stock_review.xl) | 设置 XLANG_KV_PATH 为全新目录，写入 24 后以受限句柄重新打开，确认尝试清零时仍能读到 24。 |
-| LevelDB 2.26.0 | [收货记录](../lib/bindings/kv_native/examples/receiving_log.xl) | 设置 XLANG_KV_PATH 为全新目录，让应用和数据库共用一个日志，回读 B17 的 24 件收货记录。 |
+| LevelDB 2.27.0 | [初始化目录](../lib/bindings/kv_native/examples/start_catalog.xl) | 使用全新的 `XLANG_KV_PATH`。第一次建库写入版本 1，第二次尝试会保留原有数据。 |
+| LevelDB 2.27.0 | [商品价目表](../lib/bindings/kv_native/examples/price_table.xl) | 使用全新的 `XLANG_KV_PATH`，让两个读者共用缓存，查得牛奶 190 美分、茶叶 240 美分。 |
+| LevelDB 2.27.0 | [补货清单](../lib/bindings/kv_native/examples/restock_table.xl) | 使用全新的 XLANG_KV_PATH。最新库存表已截断，回退后输出 `Previous catalog has 18 tea packs`。 |
+| LevelDB 2.27.0 | [库存交接](../lib/bindings/kv_native/examples/stock_handoff.xl) | 将 `XLANG_KV_PATH` 指向新目录，检查两次开库的锁交接。设置 `XLANG_LEVELDB_REPORT=1` 可查看锁计数和文件操作。 |
+| LevelDB 2.27.0 | [货架索引分界](../lib/bindings/kv_native/examples/index_route.xl) | 将 `XLANG_KV_PATH` 指向新目录，按比较器计算分界键，检查输出 Separator aisle/B left 2 right 3。 |
+| LevelDB 2.27.0 | [库存复核](../lib/bindings/kv_native/examples/inventory_audit.xl) | 将 `XLANG_KV_PATH` 指向新目录。只读视图拒绝写入后，复核货位 A7 的原始数量 48。 |
+| LevelDB 2.27.0 | [收货备注](../lib/bindings/kv_native/examples/inventory_note.xl) | 根据文件打开状态决定是否记录本次收货。重复处理后只保存一次，输出 B17 24 units saved once。 |
+| LevelDB 2.27.0 | [货架查询](../lib/bindings/kv_native/examples/warehouse_cache.xl) | 将 XLANG_KV_PATH 指向新目录。两次查询同一货架的库存，验证块缓存未命中后再次读取成功命中。 |
+| LevelDB 2.27.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
+| LevelDB 2.27.0 | [只允许盘点读取](../lib/bindings/kv_native/examples/stock_review.xl) | 设置 XLANG_KV_PATH 为全新目录，写入 24 后以受限句柄重新打开，确认尝试清零时仍能读到 24。 |
+| LevelDB 2.27.0 | [收货记录](../lib/bindings/kv_native/examples/receiving_log.xl) | 设置 XLANG_KV_PATH 为全新目录，让应用和数据库共用一个日志，回读 B17 的 24 件收货记录。 |
 | RocksDB 2.40.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
 | RocksDB 2.40.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
 | RocksDB 2.40.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
@@ -266,7 +267,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | 扩展库 | 离线范例数 | 批量运行覆盖 |
 | --- | ---: | --- |
 | FreeType | 30 | 字形来源、字体菜单、自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
-| LevelDB | 26 | 合并库位标签、库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
+| LevelDB | 27 | 合并库位标签、库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
 | RocksDB | 40 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 64 | 装车模板、配送路线、换班容量、分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 19 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
@@ -359,7 +360,7 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 
 ## 在 Linux 来宾查询虚拟磁盘
 
-[只读存储查询](../lib/bindings/libusb/examples/storage_inquiry.xl)仅在隔离的 Linux 来宾内用 [QEMU 验收工具](../tools/check_libusb_qemu.py) 的 `--storage` 模式运行。程序校验专用虚拟磁盘的标识和序列号，接收 36 字节的 INQUIRY 回复并检查状态。普通启动只提示所需环境后退出。
+[只读存储查询](../lib/bindings/libusb/examples/storage_inquiry.xl)可以在 Windows 用 [模拟后端](../tools/check_libusb_descriptor_fixture.py) 和参数 `--cli $xl --package-root $packages` 运行。工具会在临时副本中编译模拟后端，验证一次成功查询和 13 种错误路径。需要 GCC。使用包内原厂库时，请在隔离的 Linux 来宾内用 [QEMU 验收工具](../tools/check_libusb_qemu.py) 的 `--storage` 模式运行。程序校验专用虚拟磁盘的标识和序列号，接收 36 字节的 INQUIRY 回复并检查状态。普通启动只提示所需环境后退出。
 
 ## 继续试用
 

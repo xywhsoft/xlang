@@ -8,6 +8,17 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
+## 2026-12-28 进度
+
+### Windows x64 存储查询与后台日志
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-storage-logging-20261228.json)收录 Windows 逐包和专项复测。Linux 两个新版均待验收。
+
+- libusb 2.21.1 通过 21 个常规程序和 26 个模拟后端程序。事件锁程序在两组中各运行一次。[只读存储查询](../lib/bindings/libusb/examples/storage_inquiry.xl)另测 14 种模拟场景。成功路径发送 31 字节的 INQUIRY 命令，异步接收 36 字节数据，再核对 13 字节状态。13 个拒绝场景逐个核对错误和资源释放。原厂运行库另测无设备配置时的退出提示。未使用实体存储设备。
+- LevelDB 2.27.0 通过 62 个程序（含 27 个范例）、8 组原生测试、提供器和后台加载器检查。四个线程写入 4,096 条日志，队列按序保留最后 128 条，记录 3,968 次淘汰。数据库压缩测试覆盖切换选项和关闭日志句柄后的后台写入。[发货复核](../lib/bindings/kv_native/examples/dispatch_trace.xl)把最近两条记录作为一批写入指定数据库。
+
+[第 137 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-137.json)两轮静态检查覆盖 457 个范例，15 个库的 278 个离线范例通过 JIT 和独立 AOT。逐包主套件共 1,341 项，含 449 个范例。另有 8 个 USB 范例通过模拟设备验收，包含存储查询。其余 13 个包与第 136 轮逐文件相同，跨库查询和发货卡单列。
+
 ## 2026-12-27 进度
 
 ### Windows x64 跨线程分派与 BSON 缓冲区

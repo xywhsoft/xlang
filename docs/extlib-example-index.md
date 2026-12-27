@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-136.json)覆盖 456 个范例。其中 277 个在合并目录中离线运行，另有 171 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-137.json)覆盖 457 个范例。其中 278 个在合并目录中离线运行，另有 171 个在各自的包中运行，8 个使用模拟设备。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -24,11 +24,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## LevelDB
 
-版本 2.26.0，共 26 个范例。
+版本 2.27.0，共 27 个范例。
 
-**合并目录离线运行（26）**
+**合并目录离线运行（27）**
 
-[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[bin_audit](../lib/bindings/kv_native/examples/bin_audit.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[inventory_note](../lib/bindings/kv_native/examples/inventory_note.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[join_labels](../lib/bindings/kv_native/examples/join_labels.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[receiving_log](../lib/bindings/kv_native/examples/receiving_log.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[restock_table](../lib/bindings/kv_native/examples/restock_table.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[stock_review](../lib/bindings/kv_native/examples/stock_review.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
+[background](../lib/bindings/kv_native/examples/background.xl)、[basic](../lib/bindings/kv_native/examples/basic.xl.in)、[batch_budget](../lib/bindings/kv_native/examples/batch_budget.xl)、[bin_audit](../lib/bindings/kv_native/examples/bin_audit.xl)、[catalog_filter](../lib/bindings/kv_native/examples/catalog_filter.xl)、[dependencies](../lib/bindings/kv_native/examples/dependencies.xl)、[dispatch_trace](../lib/bindings/kv_native/examples/dispatch_trace.xl)、[environment](../lib/bindings/kv_native/examples/environment.xl)、[index_route](../lib/bindings/kv_native/examples/index_route.xl)、[inventory_audit](../lib/bindings/kv_native/examples/inventory_audit.xl)、[inventory_note](../lib/bindings/kv_native/examples/inventory_note.xl)、[iterators](../lib/bindings/kv_native/examples/iterators.xl)、[join_labels](../lib/bindings/kv_native/examples/join_labels.xl)、[maintenance](../lib/bindings/kv_native/examples/maintenance.xl)、[optional_note](../lib/bindings/kv_native/examples/optional_note.xl)、[preview](../lib/bindings/kv_native/examples/preview.xl)、[price_table](../lib/bindings/kv_native/examples/price_table.xl)、[receiving_log](../lib/bindings/kv_native/examples/receiving_log.xl)、[response_cache](../lib/bindings/kv_native/examples/response_cache.xl)、[restock_table](../lib/bindings/kv_native/examples/restock_table.xl)、[snapshot](../lib/bindings/kv_native/examples/snapshot.xl)、[start_catalog](../lib/bindings/kv_native/examples/start_catalog.xl)、[stock_handoff](../lib/bindings/kv_native/examples/stock_handoff.xl)、[stock_review](../lib/bindings/kv_native/examples/stock_review.xl)、[table](../lib/bindings/kv_native/examples/table.xl)、[tenant_keys](../lib/bindings/kv_native/examples/tenant_keys.xl)、[warehouse_cache](../lib/bindings/kv_native/examples/warehouse_cache.xl)
 
 ## MongoDB
 
@@ -160,7 +160,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## libusb
 
-版本 2.21.0，共 18 个范例。
+版本 2.21.1，共 18 个范例。
 
 **合并目录离线运行（2）**
 
@@ -170,12 +170,8 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 [context_options](../lib/bindings/libusb/examples/context_options.xl)、[control_setup](../lib/bindings/libusb/examples/control_setup.xl)、[devices](../lib/bindings/libusb/examples/devices.xl)、[event_loop](../lib/bindings/libusb/examples/event_loop.xl)、[logging](../lib/bindings/libusb/examples/logging.xl)、[native_transfer](../lib/bindings/libusb/examples/native_transfer.xl)、[shared_default](../lib/bindings/libusb/examples/shared_default.xl)、[topology](../lib/bindings/libusb/examples/topology.xl)
 
-**模拟设备（7）**
+**模拟设备（8）**
 
-[asynchronous](../lib/bindings/libusb/examples/asynchronous.xl)、[bos](../lib/bindings/libusb/examples/bos.xl)、[bulk_streams](../lib/bindings/libusb/examples/bulk_streams.xl)、[descriptor_deadline](../lib/bindings/libusb/examples/descriptor_deadline.xl)、[device_queries](../lib/bindings/libusb/examples/device_queries.xl)、[hotplug](../lib/bindings/libusb/examples/hotplug.xl)、[synchronous](../lib/bindings/libusb/examples/synchronous.xl)
-
-**仅验证启动（1）**
-
-[storage_inquiry](../lib/bindings/libusb/examples/storage_inquiry.xl)
+[asynchronous](../lib/bindings/libusb/examples/asynchronous.xl)、[bos](../lib/bindings/libusb/examples/bos.xl)、[bulk_streams](../lib/bindings/libusb/examples/bulk_streams.xl)、[descriptor_deadline](../lib/bindings/libusb/examples/descriptor_deadline.xl)、[device_queries](../lib/bindings/libusb/examples/device_queries.xl)、[hotplug](../lib/bindings/libusb/examples/hotplug.xl)、[storage_inquiry](../lib/bindings/libusb/examples/storage_inquiry.xl)、[synchronous](../lib/bindings/libusb/examples/synchronous.xl)
 
 使用 `python tools/check_extlib_example_index.py` 复核清单。更换候选记录后加 `--write` 更新本页和运行指南中的离线统计。
