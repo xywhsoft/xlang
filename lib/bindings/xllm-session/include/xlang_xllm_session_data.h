@@ -145,6 +145,13 @@ void xl6SessionClearStyle(xllm_session_config*);
 bool xl6SessionConfigFromProfile(xllm_session_config*, const xllm_model_profile*, xllm_error*);
 int xl6SessionCopyConfig(const xllm_session*, xllm_session_config*, bool*);
 
+/* ConfigInit overwrites all fields. Release the binding-owned string first. */
+static inline void xl6SessionConfigReset(xllm_session_config* config)
+{
+    xl6SessionClearStyle(config);
+    xllmSessionConfigInit(config);
+}
+
 static inline int xl6SessionOpen(xllm_error* error, const xllm_session_config* config, xllm_session** output)
 {
     *output = xllmSessionCreate(config, error);

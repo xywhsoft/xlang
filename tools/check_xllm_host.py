@@ -1158,6 +1158,7 @@ def session_records(table, expected):
             expected.extend([
                 'extern "xl6SessionStyleCopy" @no_raise @c_text_view(0) @c_result("bool_status") func setSummaryStyleCopy(string text)',
                 'extern "xl6SessionClearStyle" @no_raise func clearSummaryStyle()',
+                'extern "xl6SessionConfigReset" @no_raise func reset()',
                 'extern "xl6SessionConfigFromProfile" @no_raise @c_const(1) func initFromProfile(xllm.ModelProfile profile, xllm.ModelError issue) as bool',
                 'extern "xl6SessionConfigFromBuiltin" @no_raise func initFromProfile(xllm.BuiltinProfile profile, xllm.ModelError issue) as bool',
             ])

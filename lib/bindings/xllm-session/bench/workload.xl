@@ -39,6 +39,9 @@ func sessions(int count, c_int scenario)
             auto local = p.SessionConfig.open()
             assert local.maxOutputTokens == 131072
             local.close()
+        elseif scenario == 157 then
+            out.reset()
+            assert out.maxOutputTokens == 131072
         elseif scenario == 4 then
             auto local = p.SessionBudget.open()
             assert local.abiVersion == 1
@@ -877,6 +880,15 @@ func strategyRuns(bool native, int count, c_int scenario)
 end
 
 func measure(bool native, int count, c_int scenario)
+    if scenario == 157 then
+        if native then
+            auto sample = reference(c_size(count), scenario)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        else
+            sessions(count, scenario)
+        end
+        return
+    end
     if scenario == 156 then
         if native then
             auto sample = reference(c_size(count), scenario)
@@ -972,6 +984,7 @@ func main(...) as int
     if name == "safety" then mode = 1 end
     if name == "output" then mode = 2 end
     if name == "configOwner" then mode = 3 end
+    if name == "configReset" then mode = 157 end
     if name == "budgetOwner" then mode = 4 end
     if name == "statsOwner" then mode = 5 end
     if name == "createSession" then mode = 6 end

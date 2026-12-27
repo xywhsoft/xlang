@@ -1,0 +1,335 @@
+{
+  "scope": "Windows x64. Reuse a session config across independent sessions. Compare resetting a previously opened configuration with acquiring a new owner.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "comparison": {
+    "lockedRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "comparedRevision": "cb51b0fa26a87d932ddbd7979ab6d44b75e93cd6",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "704fe72cd0eda1d51d811cfd55433b68d056b7c5d12282940200aed51f014408",
+      "compared": "b9e9d944b0668794ff4d0e37718b862c04b8c9a3003468c49e5e6bc5e625ba30"
+    }
+  },
+  "sourceSha256": {
+    "lib/bindings/xllm-session/include/xlang_xllm_session_data.h": "14908d5663ff478b59f7f67b76f8509efb7b9258b84f5da55105d1c85ef4242c",
+    "lib/bindings/xllm-session/src/xllm_session.xl": "db0d728489a64e34d6cd9152ea508378ddd79204b7fe77b6cd1eef2402e9d13e",
+    "lib/bindings/xllm-session/test/session_allocations.xl": "196ab314d63fff124a070d8415ad7ba5a529d59030590804dfd1ca19f8c0afcb",
+    "lib/bindings/xllm-session/test/session_profiles.xl": "14069d4b35c7e0ca34a5989459a95b11a1ea53ac8e1aa5057df0f4ba99ed4c39",
+    "lib/bindings/xllm-session/examples/reuse_config.xl": "453c6ba643db7a523e687802393275a39f35f93c4ecad9f9cbe90827c33d9dc6",
+    "lib/bindings/xllm-session/bench/reference.c": "37a84a2f5d4706fd620c6fb52f6e785d340228aa345dc3e9972aefe817706e42",
+    "lib/bindings/xllm-session/bench/workload.xl": "23026298e9d7aaa9c3c3b5de5e83050ba571330dd67b6b03232dadec08569d05",
+    "lib/bindings/xllm-session/README.md": "96c4c9338373ae401062e4a79e34df0935d40e20df28ca19f1c7d6349e2fb504",
+    "tools/check_xllm.py": "0cb6b1a14e2606ee89b95c41974a12f64d0bbc7c9bc0814d594ae80849fff871",
+    "tools/check_xllm_host.py": "1efb6203047e987d0548127a0e0584c590ef73bd7eadc6a3433d9a60f25b7164",
+    "tools/check_xllm_bench.py": "6c48372e7b3d5339b384bf66fab798b61cb3f94a9309fe65d76b2317605d6eb0",
+    "tools/test_check_xllm.py": "21064586b340d9ff457a1c627d0b09b85878b27103315f66a34e072a22b72f8e",
+    "dev/extlibs/portable.lock.json": "5fbb5b1a5f1654c028d33c405b17b7ec649a64796d03419fd737e927e7215e53"
+  },
+  "packageSha256": "13a447ef98ac08eb56a0b1dae38365b836ca112a1887f553bca9866dc3b7dc9f",
+  "unitTests": 352,
+  "programs": 10,
+  "jitRuns": 40,
+  "standaloneRuns": 40,
+  "standaloneImages": {
+    "xllm-session/session_allocations": {
+      "source": "2f5b476ad3d79a5d729bf6bd9f74fbf2bb25b539b9d724de7db668698f72c7ba",
+      "auto": "2868d83ffda28f18a27d63721bd83ad71f3fa03823f27c402be8fa7e6b49f854",
+      "dynamic": "42591f8731c58c68fc4f562d4ca0b1586dcade47ded104744f218a07e5df97c6",
+      "static": "07785dcb1783a60e699231762300e1552accdaafe66173e4dd8c20e35fb0bfe5"
+    },
+    "xllm-session/session_profiles": {
+      "source": "443fdd6c1321057ce4f530e983046dccf5569bb7257d8fe26feecf66ce134216",
+      "auto": "2f3f24011a3b2904e7beb4a79b22449f7062063b19293b18f062b8eb6a4fa370",
+      "dynamic": "4f36d524ed64adfeaa37fa79ac8fe1bf97d576d02c339226376d81617c379d6e",
+      "static": "2f3f24011a3b2904e7beb4a79b22449f7062063b19293b18f062b8eb6a4fa370"
+    },
+    "xllm-session/profile_contract": {
+      "source": "636e7b42f543b7738d76607dcaf02b34e764d35f12297f2ab9a58b921e63d52c",
+      "auto": "fe717fd7f370e15aa934f7423de9cccc5d76f3aaf809213e129bdc0f92a703c1",
+      "dynamic": "561bcbab11cdb0f8822708c698f0bed8aff9c1766c362aacfbead11e51cac68f",
+      "static": "fe717fd7f370e15aa934f7423de9cccc5d76f3aaf809213e129bdc0f92a703c1"
+    },
+    "xllm-session/bind_request_contract": {
+      "source": "f6b0e85d1170dc35cd728f5ebae01ea4ddf098e805ebe87dd807609fc197d5da",
+      "auto": "006c94ade4fa98043e52a6c310a2bccef6147bb964152a2b177636a02cbe4ce3",
+      "dynamic": "d62081e3afb33b6bc330208aab0e415913e4e5983330dd4c6af7e4afed92ef8a",
+      "static": "006c94ade4fa98043e52a6c310a2bccef6147bb964152a2b177636a02cbe4ce3"
+    },
+    "xllm-session/reuse_config": {
+      "source": "839ac7dbb9a30b054fb730e0147b0f7bbc5b557457b854227eca1deb5082c542",
+      "auto": "b29629aee3b4c5890596fc4ef9801155e7a958506154f3edeeb978b886ac44f8",
+      "dynamic": "44d6f2083dd7c6d39f127b6b96877271885d8b4624ed931fade6112932a9bc05",
+      "static": "b29629aee3b4c5890596fc4ef9801155e7a958506154f3edeeb978b886ac44f8"
+    },
+    "xllm-session/state_buffer": {
+      "source": "85e5712c7de54b881ed14ece84b2408ba683a8e4744e0317eabbb995c42a6328",
+      "auto": "479f6d1d9eb4d351dc528c0bc3697ac03a8bfc10e0ab9b0a5a4cb4ca0bce9e18",
+      "dynamic": "69e81b0b4ae302a2d9863bff0d8c44f7f2ef4ba0d4c5bae543b9e06a5bb6e8c2",
+      "static": "479f6d1d9eb4d351dc528c0bc3697ac03a8bfc10e0ab9b0a5a4cb4ca0bce9e18"
+    },
+    "xllm-session/output_budget": {
+      "source": "a07468007ffc73b1d9bb19ff8cd572815a714140d16a456d27a4028efefb4951",
+      "auto": "daa0dc97de2e81ca51d521fe01e154d11ea2d36efc902c4d23ca09bd39a6e964",
+      "dynamic": "e4f62a7adfa339ffe6f17bc49b3501d5e2ae3c838d9b19cf7ea6357f55f75e50",
+      "static": "daa0dc97de2e81ca51d521fe01e154d11ea2d36efc902c4d23ca09bd39a6e964"
+    },
+    "xllm-session/bind_request": {
+      "source": "b67d4bf74c63b374f58f6f9df06bd76275555ae4cb94a8f3c74c28c4083c9770",
+      "auto": "5318cdb9258699a064d31ce74c3c0167f31b9c049ba8b7625acd1f68dbd8b9b1",
+      "dynamic": "23d3950d24f1726b13c5f63a044021848994725a31b82eac416475fd486ca5a2",
+      "static": "5318cdb9258699a064d31ce74c3c0167f31b9c049ba8b7625acd1f68dbd8b9b1"
+    },
+    "xwork/draft_recovery": {
+      "source": "20c3e87254c47a0ba76a800bb7acef9b8997d304b38cb9e206c4a6047d2a4112",
+      "auto": "61a866825f03dbab3cb8c8b7d16aa4d8a1557b84bbeec616177c4fa20bf9d9c1",
+      "dynamic": "d587137dfdcbeb59b146aa989cf30fdb92ded94425c725e327532137dff88c7b",
+      "static": "3bdf1361083a3ff6f69b974778948ad0f23898bb3db7909c0db626768b43e6ac"
+    },
+    "xwork/recover_draft": {
+      "source": "a7f14af376a722d2a3c17f45128068aead1b004bd0e589accc477da8d105a4eb",
+      "auto": "52850c95d1d84b08f4b3d6413f2a3f95f909d09b204a01c2c7bfc160d028df40",
+      "dynamic": "aaf78a6f3a7afdca61d56ddc0b331182543f06ce1e982dcfadec16c47daddbfc",
+      "static": "684197a5bff66994dd45a5366773acfd36927e816215021ac5bf31dd516dfb04"
+    }
+  },
+  "linkages": [
+    "source",
+    "auto",
+    "dynamic",
+    "static"
+  ],
+  "benchmark": {
+    "pairs": 7,
+    "warmCalls": 128,
+    "processes": 56,
+    "results": {
+      "static/configOwner": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.014843408280285075,
+          "microsecondsRange": [
+            0.012500095181167126,
+            0.017187630874104798
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 10.12734355754219,
+          "microsecondsRange": [
+            9.625781331124017,
+            10.879687579290476
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "static/configReset": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.016405920177930966,
+          "microsecondsRange": [
+            0.013280896382639185,
+            0.018749688024399802
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 1.5812502169865184,
+          "microsecondsRange": [
+            1.4046877367945854,
+            1.600781615707092
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/configOwner": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.015625118976458907,
+          "microsecondsRange": [
+            0.014843408280285075,
+            0.01718717612675391
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 10.38828122545965,
+          "microsecondsRange": [
+            8.765624897932867,
+            11.644531241472578
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "dynamic/configReset": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.014062607078813016,
+          "microsecondsRange": [
+            0.012500095181167126,
+            0.01718717612675391
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 1.4968750292609911,
+          "microsecondsRange": [
+            1.191406227007974,
+            1.6484373190905899
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    }
+  },
+  "newExample": "examples/reuse_config.xl",
+  "catalog": {
+    "entries": 16277,
+    "signature": "xllm_session.SessionConfig.reset()",
+    "line": 97
+  },
+  "notes": [
+    "The configuration reset releases only the copied summary style. Existing sessions keep their settings. No language or XRT ABI change.",
+    "Seven separate pairs per workload and linkage. Warm samples exclude opening the reusable object. Timings are affected by system load.",
+    "The 891 trial does not include the new binding. The 892 kit and 441 Linux input set are separate from release."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "session595/direct1.log": "e843a6e7057ea7e5a00c7b3b34ec7e3913f2f0525611df0cfc2f201e28bb65b2",
+    "session595/unit2.log": "f40ceb346c2a57b882d43c01555d78a76cd34770e78910f5cf044528c8034640",
+    "session595/unit2.json": "aece308a5ec10af944fa7764bce6b7da0fb1ec6813e3b8a9261119b7c98d4aac",
+    "session595/unit2-audit.json": "e439e0fd7a148cfba5d1f8d461738d6a5069f603975a557e91e025fcf9011f76",
+    "session595/unit.py": "5771dea594f48f5d8c27287db51dcad2f6f66bcfdd4a6414d7b31b9dc8bad202",
+    "session595/providers.py": "bf9f4eb75248ad69bc30f258c32a89033695aa520fd92eda06ff6f4227b29f9c",
+    "session595/proof.py": "85a60ec28a7c35cc4bca8286e4e6e7fc4c11470983f779077cc3006498bd51b1",
+    "session595/probe.py": "0c3c5d6710e2e2582da0ab01aa0863952bae3d9c5cf980c8703e325452019a5b",
+    "session595/sample1.log": "d16489581bdbc4b84913d58463a311ce392d82e290bb9f77e5305591c91e7311",
+    "session595/bench.py": "1e3c3daedb2c20b2b385475c8acb5d6c18a8c2214903954b2bb012dfc6d91352",
+    "session595/bench2.log": "fdcac351f6e45ab8a08da81fbf0c04d841c451ee8d17932d611e83eeb15f3605",
+    "session595/source1.log": "454710b57b8c4b5e06a954c2692890345c16dbf0d1c6331b3bbb8fba642a67a4",
+    "session595/native2.log": "5057b8a9b76db517fbcd1c078885328956e7f3700b1bd7d521b9ccd09cfda65e",
+    "session595/abi1.log": "34689248611eab641cb580c2546f7d588f79e34cce50031461e774731df438f9",
+    "session595/bench2/static/configOwner/report.json": "00108e7fe511075ed80b8b8c329ad0c678bca641e4ce361b1c2a20a24912d1fc",
+    "session595/bench2/static/configOwner/samples.jsonl": "eaacf219376d31b4dbc26f7fcb04f11539479ff8131c63551f063ca48cfcc638",
+    "session595/bench2/static/configReset/report.json": "380a3f98c61c35c91799da8ea6b3d9974b345d7139b95ab14f81bc25c4e4899e",
+    "session595/bench2/static/configReset/samples.jsonl": "09135bc9ad86d7713d7946b72bd10a0a2f06faef799053835c014c91fc696fc0",
+    "session595/bench2/static/inputs.json": "24de97c2df042d8954785b79413a3807580c7b1fab23dacd29357d9ea3afce78",
+    "session595/bench2/dynamic/configOwner/report.json": "5fd7b6f683b2efbb27271e37604dacce039c5c23837ad46d00bbd95ae661d038",
+    "session595/bench2/dynamic/configOwner/samples.jsonl": "09267c35dc035f4e10d60cc640e489f472f1454c9c9650d38b81de9335d6d82b",
+    "session595/bench2/dynamic/configReset/report.json": "f8f8eaa9fe96c07c72646938458982a83b53f7a78ab92d5a874319fd704e8037",
+    "session595/bench2/dynamic/configReset/samples.jsonl": "e8d7f2dc130375036c121cf085c1d6994b2b60685bad366f5c5cbc4cec459fbb",
+    "session595/bench2/dynamic/inputs.json": "cf3b907504489fc37b5a129fb51725d9564d1be35d038659fcbf69432b38b73c",
+    "session595/abi1/native/xllm-session/audit/report.json": "eda2f4d9a9bae59a57c8826088907ae72182271775bf198b7d6a15ff42df5ac1",
+    "session595/abi1/native/xllm-session/build.json": "5edd7350c7a90800fdeac0386d5114b28cc55eb64e2b6cfe5b53611fbd49aeb9",
+    "session595/abi1/xllm-session-native.log": "9b533b0e7c1b587eaaa4dc5525485716b79871c9b9c0f5ee35897358c5f7c3c7",
+    "session595/abi1/native/xwork/audit/report.json": "737c7d9f6b27cff1bd9eba7355d417aa7247ed00c827498cd86c3f1af70cf539",
+    "session595/abi1/native/xwork/build.json": "eea971b3540224945cfe939eaadff933ab371768aea1f908b0b9eaee12c8382b",
+    "session595/abi1/xwork-native.log": "16009f4adcbf193d7d70cc90b1b5ec3214996a99a57d776c6990a21f3b7ce19a",
+    "pass25e-441/pinned.json": "9f234c0201462bcd2c12f17cfa1e46cc2331d99e37260f36dd6eb1992cf941ae",
+    "pass25e-441/inputs/cases.json": "043aeb2b4df55f0cf86d46b7b99ec6434c10c0906ff8fb89e3e07162703cb897",
+    "pass25e-441/inputs/files.json": "1318787a51e82c06dbff7b634bfb1dbfbd1250100ba98f6571eb9cf46528c6bf",
+    "pass25e-441/inputs/verify.py": "d7755e15c41b063cc226cb6ef6bcb3f1faca28d79feba5e09c99d8e5bb69a3a5",
+    "pass25e-441/boot-local.py": "6e05538d11895ccee8b6d44ebc9c8764fa38d2ac336fa441ead0cfa939d18858",
+    "pass25e-441/image-local.py": "48ff62f6cabdb94e446240baa62def6b39a1fc9ac4b0fbf6ee46030afc42c0fa",
+    "session595/source1/xllm-session/report.json": "37d5cb5dc029270cbac959c0ddf5426c36be99f19fdb1de6e741aa3d6f9f3e79",
+    "session595/source1/xllm-session/session_allocations/source/inputs.json": "efb0295af2cd1b4435a95ac12a597847060179ef3faa0bd1eccf2c60f0470087",
+    "session595/source1/xllm-session/session_profiles/source/inputs.json": "17921d8efd425bdd0da356d61162bd1def5b5e5f839f43c1d36b177273822dcc",
+    "session595/source1/xllm-session/profile_contract/source/inputs.json": "f24db3663fa644ff4724b5a51d0242c09e46808ba9361a8b3ee478ea5338e061",
+    "session595/source1/xllm-session/bind_request_contract/source/inputs.json": "5033497454deae543cc0031f6f531f338da96ea6ec6147f17e7a7bf56bc63ee2",
+    "session595/source1/xllm-session/reuse_config/source/inputs.json": "65c39cd6ad447566827e49594830fbf5b365b506df8ade4bbbe5cbdb9d78c9ae",
+    "session595/source1/xllm-session/state_buffer/source/inputs.json": "8f3cac27f833b52042893e5472973119f1157e161beb307b8dc375371d96fd35",
+    "session595/source1/xllm-session/output_budget/source/inputs.json": "5503fc126b7ce2b59db213990d1a14f0d0f6fb9199ead35e1167ff9b7d24abf1",
+    "session595/source1/xllm-session/bind_request/source/inputs.json": "4d2ce55c71c5af3ebce7728833154037426067b98ece1481a890fcdaaee6ba9b",
+    "session595/native2/xllm-session/report.json": "37d315ed7a50bbaca83f358d3a24b5127b040edd064580985e2a314884149361",
+    "session595/native2/xllm-session/session_allocations/auto/inputs.json": "31e7be34ff89a7462ac46e711756e2c714cbd4ef50d26bbe04dc28d14014b21b",
+    "session595/native2/xllm-session/session_allocations/dynamic/inputs.json": "0f681ec8d389b98bf41ff4c9224473f737f2ff6b2930aa7e2bdbf34187b3c10e",
+    "session595/native2/xllm-session/session_allocations/static/inputs.json": "c9928e7af43659da5e8a8c27d2f96749ffa7724f3603f8ac78846dd978a97648",
+    "session595/native2/xllm-session/session_profiles/auto/inputs.json": "8d349c49c34ad78434bc24e2ede33b81f7e8c5d65463f31f7c6afb5e665f0063",
+    "session595/native2/xllm-session/session_profiles/dynamic/inputs.json": "b3e729364d920686f769c1ec8a83e70e16aac4ef515174a51b7949ae9a775d09",
+    "session595/native2/xllm-session/session_profiles/static/inputs.json": "e02b5f2c05b36f5047108130e8f082603610bd43a7010c8922c8734d1486eeb0",
+    "session595/native2/xllm-session/profile_contract/auto/inputs.json": "8fd7189c5bd407bb390014d18d02a84cef9402de87238699987875a1a57518be",
+    "session595/native2/xllm-session/profile_contract/dynamic/inputs.json": "b3065e855611a9bdb3e9121b55db20112fe952ac2c3f8ee64292e7ce2fbdbe31",
+    "session595/native2/xllm-session/profile_contract/static/inputs.json": "320e624e00bbb067bfbe9882f3ebace8ece898ce242521425f21e83fcc498d81",
+    "session595/native2/xllm-session/bind_request_contract/auto/inputs.json": "4dd8ffb54498960d341a23a08fe6d4974fa95c62ab386c585bf626f5a2f3e0fc",
+    "session595/native2/xllm-session/bind_request_contract/dynamic/inputs.json": "91ceb3f7a681fcbe1ba8a78bc1fcc986d55a582a0f5e01e41f8249d4f42d2cef",
+    "session595/native2/xllm-session/bind_request_contract/static/inputs.json": "c147bd42205268bf419feff4f415d02727fce21a122233772d12c54374c81ef7",
+    "session595/native2/xllm-session/reuse_config/auto/inputs.json": "36f698e1c3a439c6ecd0b94f769980954b8a23d6554fc637fa7a52aeb7554002",
+    "session595/native2/xllm-session/reuse_config/dynamic/inputs.json": "600a50327658ee522bbca19bf2cc838cd32cb391d83839adadbd18d7f751a4bc",
+    "session595/native2/xllm-session/reuse_config/static/inputs.json": "09d0d1173fac37ddea4deb2fcb3305793a336345aa39292e8a263ad5be1a58cf",
+    "session595/native2/xllm-session/state_buffer/auto/inputs.json": "1f8f17479bdea654d6b141ba2f714c2f2ef66116c594155a773acf4a21ad996e",
+    "session595/native2/xllm-session/state_buffer/dynamic/inputs.json": "2594c1f63cb96de8901aeb19547c6173802ca919a119c1a533b6483cc20a1d0b",
+    "session595/native2/xllm-session/state_buffer/static/inputs.json": "489f4e86d39480b2a90e3b1e981771bb9c3df3e8092ec243809829c25683fa09",
+    "session595/native2/xllm-session/output_budget/auto/inputs.json": "898f5ada5ea7849d65436b0ccb78f5a87367c1dce6f15bc4eb8e41593011a748",
+    "session595/native2/xllm-session/output_budget/dynamic/inputs.json": "7f0911c44b1d3ff2412d19edb7c322f451eac00b107caec22766d5c11a4b1164",
+    "session595/native2/xllm-session/output_budget/static/inputs.json": "ed600e95481940aef1174d9905c241416d9bcae1991ed6c9311ab1a02232bfbd",
+    "session595/native2/xllm-session/bind_request/auto/inputs.json": "3751db9cb8889a2d88379b9672c41d57212ed5ce6d9e6bbda4901b9ca99b25c5",
+    "session595/native2/xllm-session/bind_request/dynamic/inputs.json": "975f7dece555e87c547a36bb13d21ce3cd765f6529586ee7e8db8ea89b1c0cb5",
+    "session595/native2/xllm-session/bind_request/static/inputs.json": "e5884a32d7bd84556ede3a5b5c21c7c44c5bd7cd2be1ddc0f71b6ea350529411",
+    "session595/source1/xwork/report.json": "2d6a1b9478c10e42ce95182582a8b343fc5a5a25d49bc268e519f07a407a6988",
+    "session595/source1/xwork/draft_recovery/source/inputs.json": "113d534f3152747811f0be9c6e213b3ba23e2ecf3dd48f1b8f504d26d1e0e07f",
+    "session595/source1/xwork/recover_draft/source/inputs.json": "6d070575977cf284eb71a4a31e3f64378744c3091dbf7998d4aa52b1e6e5dcba",
+    "session595/native2/xwork/report.json": "92782900226e2e9cf7272705c831ca91ea12adcd1a9d03185c86c7940138b576",
+    "session595/native2/xwork/draft_recovery/auto/inputs.json": "d1a293b809dd5b1fe428239a6140fc5db4102fe6e7251a8bddd9904631573480",
+    "session595/native2/xwork/draft_recovery/dynamic/inputs.json": "46a752c920ff76fa1a7cce3e44af036be77af91f2a33c0dd0a1f3880111fc3b1",
+    "session595/native2/xwork/draft_recovery/static/inputs.json": "ca083ac04a7ab1113a02b9f3c782be6bd952c7c1de608aee281e09c54d166eed",
+    "session595/native2/xwork/recover_draft/auto/inputs.json": "89e895d0ae62509a889dc9bc4a2ebdfd0a8510cb82a2d8fc6530c21edc3b4cab",
+    "session595/native2/xwork/recover_draft/dynamic/inputs.json": "e1f6fe218ac4c357f1faf4804d025b42dac8fb1c153891d3d8b794b9a3df966e",
+    "session595/native2/xwork/recover_draft/static/inputs.json": "6f2e556750a4b38a47d71e06dc1b8df814c365bd68958b7ed3cba3f829090293",
+    "reset596/comparison-cb51b0fa.json": "0894d7f8116bcf46c576444c77d8222f0608445e6a973a6df8955ec3da99d9b8",
+    "reset596/kit/report.json": "ddcfe38f31af42253423803f69cfbbd5942d7c363cc3fcee2503db647a6962dc",
+    "reset596/sourcekit/report.json": "eff70e879de689efe53ee12eb24d9a33b686f74283e97bf1555d0afc56d3a2af",
+    "reset596/assemble.py": "814969893009ce1b37318306f5f70ed57a7a091da9735de1364d7bc54f906bce",
+    "reset596/nativecat5-catalog/commands.json": "cf663ef948c5e53dc468791d18e94e6b853104fd23ee96e91c28b7cdd2dea6a4",
+    "reset596/nativecat5-catalog/generation-report.json": "a052f3c313aa74babc5a73254b0b1dfd9af6abfeaf105faa91a1f77eae4fa5b0",
+    "reset596/nativecat5-retry-step.log": "4c2310c4390de78deab67523d036b9be0fe81afabbf4be0b3fda5b9502117622"
+  }
+}

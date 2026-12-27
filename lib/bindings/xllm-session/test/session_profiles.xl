@@ -54,6 +54,23 @@ func main(...) as int
     config.maxInputTokens = uint64(200000)
     auto other = s.Session.openForProfile(builtin, issue, config)
     if other == null then throw RuntimeError issue.message end
+    config.setSummaryStyleCopy("general")
+    config.journalMaxBytes = uint64(128)
+    config.summaryMinTokens = c_uint(1)
+    auto alias = config
+    alias.reset()
+    auto defaults = s.SessionConfig.open()
+    assert config.summaryStyle == null
+    assert config.contextWindowTokens == defaults.contextWindowTokens
+    assert config.maxInputTokens == defaults.maxInputTokens
+    assert config.maxOutputTokens == defaults.maxOutputTokens
+    assert config.windowMode == defaults.windowMode
+    assert config.outputReserveTokens == defaults.outputReserveTokens
+    assert config.summaryMinTokens == defaults.summaryMinTokens
+    assert config.journalMaxBytes == defaults.journalMaxBytes
+    defaults.close()
+    assert config.initFromProfile(builtin, issue)
+    config.reset()
     config.close()
     assert other.getBudget(budget) and budget.inputBudgetTokens == 200000
     assert item.getBudget(budget) and budget.inputBudgetTokens == 103000

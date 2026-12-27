@@ -44,6 +44,17 @@ func main(...) as int
         assert (config.summaryStyle ?? "") == "general"
         assert config.maxOutputTokens == 1234
     end
+    // Dropping a copied style and restoring the defaults must not allocate.
+    bool hit = false
+    assert heapFail(uint64(0))
+    try
+        config.reset()
+        config.reset()
+    finally
+        hit = heapHit()
+        heapClear()
+    end
+    assert not hit and config.summaryStyle == null and config.maxOutputTokens == 131072
     assert session.copyConfig(config) and config.maxOutputTokens == 131072
     session.close()
     assert (config.summaryStyle ?? "") == "durable"
@@ -85,6 +96,13 @@ func main(...) as int
     end
     issue.close()
     config.close()
+    bool closed = false
+    try
+        config.reset()
+    catch Error
+        closed = true
+    end
+    assert closed
     println("xllm-session configuration text rollback, NUL and allocation retry passed")
     return 0
 end

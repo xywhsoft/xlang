@@ -1,0 +1,34 @@
+import "xllm" as model
+import "xllm-session" as sessions
+
+// 先创建一个有自定义预算的会话，再用同一份配置创建默认会话。
+func main(...) as int
+    auto issue = model.ModelError.open()
+    auto config = sessions.SessionConfig.open()
+    try
+        config.setSummaryStyleCopy("general")
+        config.maxOutputTokens = c_uint(4096)
+        auto first = sessions.Session.open(issue, config)
+        if first == null then throw RuntimeError issue.message end
+        try
+            // 清除样式和预算覆盖。已经创建的会话保留原来的设置。
+            config.reset()
+            auto second = sessions.Session.open(issue, config)
+            if second == null then throw RuntimeError issue.message end
+            try
+                assert first.copyConfig(config)
+                println(config.summaryStyle ?? "default", int(config.maxOutputTokens))
+                assert second.copyConfig(config)
+                println(config.summaryStyle ?? "default", int(config.maxOutputTokens))
+            finally
+                second.close()
+            end
+        finally
+            first.close()
+        end
+    finally
+        config.close()
+        issue.close()
+    end
+    return 0
+end

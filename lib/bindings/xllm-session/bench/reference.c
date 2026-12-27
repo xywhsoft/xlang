@@ -56,6 +56,9 @@ static int sessionReference(size_t count, int scenario, XllmSessionSample* sampl
             xllm_session_config local;
             xllmSessionConfigInit(&local);
             ok = local.uMaxOutputTokens == 131072;
+        } else if (scenario == 157) {
+            xllmSessionConfigInit(&out);
+            ok = out.uMaxOutputTokens == 131072;
         } else if (scenario == 4) {
             xllm_session_budget local;
             xllmSessionBudgetInit(&local);
@@ -503,6 +506,7 @@ static int viewReference(size_t count, int scenario, XllmSessionSample* sample)
 
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample)
 {
+    if (scenario == 157) return sessionReference(count, scenario, sample);
     if (scenario == 156) {
         char output[15];
         XllmSessionSample before;

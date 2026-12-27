@@ -14,6 +14,12 @@
 
 一次问答由三个对象配合完成。`Session` 保存消息和预算，`Request` 在调用期间借用这段历史，`Client` 负责执行请求。客户端先计算条件，会话再根据条件设置本次输出上限。修改会话前先关闭请求。调用失败时用 `abortModelCall` 结束本次尝试，已写入的提问仍会保留。
 
+## 复用会话配置
+
+[用同一份配置创建两个会话](examples/reuse_config.xl)先把输出上限改为 4096，再调用 `config.reset()` 恢复上游默认值。读回两个会话的设置，依次得到 `general 4096` 和 `default 131072`。其中 `default` 是范例用来表示未指定摘要样式的文字。
+
+`SessionConfig.reset()` 释放配置中复制的样式，并重置所有预算、窗口和日志选项。它会同时影响指向这份配置的其他变量，已经创建的会话保留各自的设置。只想去掉样式时用 `clearSummaryStyle()`。配置用完后仍需调用 `close()`。
+
 ## 记录状态名称
 
 查看状态时可以直接调用 `Session.stateName(item.state)`。日志收集器若已持有可复用的 `Buffer`，可以像 [state_buffer.xl](examples/state_buffer.xl) 那样调用 `Session.stateNameInto(item.state, output)`。

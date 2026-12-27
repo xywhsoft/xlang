@@ -43,12 +43,20 @@ class ModelBenchmarks(unittest.TestCase):
                          [(name, mode) for name, mode in selectors if int(mode) < 25])
         self.assertEqual(bench.WORKLOADS["xllm-session"][:len(core)], core)
 
+    def test_config_reuse_has_its_own_selector_and_keeps_the_owner_case(self):
+        scenarios = bench.WORKLOADS["xllm-session-config"]
+        self.assertEqual(scenarios, ("configOwner", "configReset"))
+        program = (BINDINGS / "xllm-session/bench/workload.xl").read_text(encoding="utf8")
+        for name, mode in zip(scenarios, (3, 157)):
+            self.assertEqual(program.count(f'if name == "{name}" then mode = {mode} end'), 1)
+            self.assertEqual(bench.WORKLOADS["xllm-session"].count(name), 1)
+
     def test_benchmark_source_and_provider_selection(self):
         xl = BINDINGS / "xl"
         for workload, scenarios in bench.WORKLOADS.items():
             package = "xllm-session" if workload in {
                 "xllm-session", "xllm-session-core", "xllm-session-strategy",
-                "xllm-session-events", "xllm-session-files", "xllm-session-states"
+                "xllm-session-events", "xllm-session-files", "xllm-session-states", "xllm-session-config"
             } else "xllm"
             root = BINDINGS / package / "bench"
             peers = PRODUCTS if package == "xllm-session" else ("xllm",)
@@ -86,6 +94,15 @@ class ModelMappings(unittest.TestCase):
             self.assertIn(marker, source)
             with self.subTest(field=marker), self.assertRaises(ValueError):
                 language_mapping("xllm", data, source.replace(marker, marker.split(" as ")[0] + " as uint64"))
+
+    def test_session_reset_requires_the_cleanup_wrapper(self):
+        source, table = self.units["xllm-session"]
+        target = 'extern "xl6SessionConfigReset" @no_raise func reset()'
+        self.assertEqual(source.count(target), 1)
+        for replacement in ("", target.replace("xl6SessionConfigReset", "xllmSessionConfigInit"),
+                            target.replace("reset()", "reset(c_uint flags)")):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                language_mapping("xllm-session", table, source.replace(target, replacement))
 
     def test_session_name_writes_to_a_bounded_span(self):
         source, table = self.units["xllm-session"]
