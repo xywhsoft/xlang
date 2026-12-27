@@ -1,0 +1,82 @@
+{
+  "scope": "Linux x86_64 guest. Pinned model 4.0 source snapshot, including the separate four-program loopback group. No external network.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "earlier": "xrt-work4-linux-model-20261227.json",
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "pinnedInputs": 265,
+  "programs": 233,
+  "jit": 233,
+  "standalone": 233,
+  "groups": [
+    {
+      "verified": 4,
+      "groups": {
+        "xllm/test": 4
+      },
+      "affected": {
+        "extlibs/xllm/include/xlang_xllm_data.h": 4,
+        "extlibs/xllm/src/xllm.xl": 4
+      }
+    },
+    {
+      "verified": 229,
+      "groups": {
+        "xllm-session/examples": 69,
+        "xllm-session/test": 73,
+        "xllm/examples": 55,
+        "xllm/test": 32
+      },
+      "affected": {
+        "extlibs/xllm-session/examples/tool_pause.xl": 1,
+        "extlibs/xllm-session/examples/watch_rounds.xl": 1,
+        "extlibs/xllm/include/xlang_xllm_data.h": 229,
+        "extlibs/xllm/src/xllm.xl": 229,
+        "extlibs/xllm/test/part_message.xl": 1
+      }
+    }
+  ],
+  "changedSinceSnapshot": {
+    "extlibs/xllm-session/examples/tool_pause.xl": "3b9089de4ebb764b80e67d4341ccecaa0564bc4c44be4e2a62cc3a2ab46b8e30",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "c6e7d69fd505cb67a37401560de13e7c58ea8985c64b156ccc373aee7851d2ca",
+    "extlibs/xllm/include/xlang_xllm_data.h": "f59aedace0ca119813e8303420364a4ba670ad1ba544dfba08bc85bf7c3d9eb2",
+    "extlibs/xllm/src/xllm.xl": "0c805587e85dcb9fc903f054660a3b5767cf8950a43cba2a8f88913f1ace34b6",
+    "extlibs/xllm/test/part_message.xl": "0343c972bc3b6bdf4558212792124bb1b875fd2ffd918d6bce28855860d4ee25"
+  },
+  "notes": [
+    "The two sets of program paths are disjoint. The test lists differ and the other pinned files are identical. Image and compiler input hashes were checked inside the VM and audited against its recorded output.",
+    "All these programs predate XLLM Message.reset. Two session examples differ by trailing blank lines. This does not certify the newer CLI package, native variants, allocator fixtures or performance."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "vmcheck556/linux408.py": "b95e13416b222071c6d59783d14dce7af8cc2cbc7fcda57363fdcac2449b5a32",
+    "vmcheck556/linux410.py": "dbaa87d8e77b81cb84e51d406e445f5806cdb685b0edd542f6ddfeaf40271060",
+    "vmcheck556/audit408.json": "d51b017bf5e92268296cdfc382412becb0076c4fd52e03bd7a3ef61ff1d0df49",
+    "vmcheck556/audit410.json": "e079157b156616ecad7c9ce57bea059d36300702411a816e82e7f8cfbc21d4ab",
+    "vmcheck556/audit408.log": "f41628fd6498c87d34f40de80b45d5441411188eb4ebebbca1e558dcd9b04c0b",
+    "vmcheck556/audit410.log": "020886f3c88c6d7295234ed25694ce738e183264a61f3ebb271c0c9f58ee2e45",
+    "ai459/pass25e-408/inputs/files.json": "2200477bfdb52d3b50c2db28998ece861e92ced902120a1aadc9e53f63c1902a",
+    "ai459/pass25e-408/inputs/cases.json": "14d5c87263b5d2007eb7c96b10d375b3be28fd59a2454c059718f6b1776a919e",
+    "ai459/pass25e-408/inputs/verify.py": "be92c5a385554c60e1f0e84c2f453d4f73ceac2b771fd660e72002b70f0d9f6e",
+    "ai459/pass25e-408/inputs/network.py": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "ai459/pass25e-408/start": "f0086b766db38a39dc93b63d1fa975be3b7ea5983bf5e574aea4a00e359642ff",
+    "ai459/pass25e-408/pinned.json": "7222a28f0eefec968556819d1d116812881a5635ad591d7b8fb8560606b26e90",
+    "ai459/pass25e-408/vm.log": "0c898a3801d1c31e39d41365e0ae693f04ec6f6ce96388f7eed9252f0f26a290",
+    "ai459/pass25e-408/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-408/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-410/inputs/files.json": "2200477bfdb52d3b50c2db28998ece861e92ced902120a1aadc9e53f63c1902a",
+    "ai459/pass25e-410/inputs/cases.json": "e33aa9ddf05459e1e098d59d5f1e0d85febfa04095fff7231e4310ea638422b4",
+    "ai459/pass25e-410/inputs/verify.py": "be92c5a385554c60e1f0e84c2f453d4f73ceac2b771fd660e72002b70f0d9f6e",
+    "ai459/pass25e-410/inputs/network.py": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "ai459/pass25e-410/start": "f0086b766db38a39dc93b63d1fa975be3b7ea5983bf5e574aea4a00e359642ff",
+    "ai459/pass25e-410/pinned.json": "6eaeeffb9de625b692a4e928f783437b6d0018a49e6fc6382b23edc82b1ae511",
+    "ai459/pass25e-410/vm.log": "717cdcecf4215c0d0b72c8ad086513cac726c249085b4fa0f477a6bec0f1e0cf",
+    "ai459/pass25e-410/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-410/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78"
+  }
+}
