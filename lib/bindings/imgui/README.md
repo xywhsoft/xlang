@@ -211,6 +211,22 @@ the active context from a callback. Exceptions propagate to the caller.
 - 绑定在回调抛错或切换上下文后恢复原上下文并配对结束弹窗。回调内不能切换本上下文的
   普通窗口、取消帧或销毁上下文。不要在回调中直接调用底层 `EndPopup`。
 
+## 封签齐备后放行
+
+[出库台](examples/release_load.xl)演示两次点击。还差一个封签时，鼠标移到按钮上会显示原因，
+点击不会放行。补扫后再次点击，只发送一次放行通知。程序用 CPU 帧重放输入，无需桌面。
+
+- 在窗口内调用 `ui.disabled(condition, body)`。即使禁用，回调也会执行，以便绘制控件。
+  内层传 `false` 仍继承外层禁用状态。异常会恢复上下文和样式。
+  回调内不能关闭窗口、切换顶层窗口、取消帧或销毁上下文。
+- 提交控件后立即调用 `ui.lastItem(button=0, allowDisabled=false)`。返回值保存当时的
+  ID、屏幕坐标矩形、可见性、悬停、激活、焦点、编辑及结束编辑等状态。鼠标键范围为 0 到 4。
+  `clicked` 表示在控件上按下鼠标，按钮动作仍应使用 `button()` 的返回值。
+  `allowDisabled` 只改变悬停判断，不能让禁用控件响应点击。
+- `ui.itemTooltip(message, allowDisabled=false, immediate=false)` 使用当前样式的提示延时，
+  返回是否显示了提示。传 `true` 给最后一个参数可直接按悬停判断。消息按普通文本显示，
+  包含百分号也无需转义。请先取状态再绘制提示或下一个控件。
+
 ## 滚动到待复核的货箱
 
 [到货复核](examples/locate_carton.xl)把 60 箱货物放在独立的滚动区域里。

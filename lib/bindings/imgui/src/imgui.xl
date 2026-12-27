@@ -70,6 +70,7 @@ export typedef ChildAction = func()
 export typedef TabAction = func()
 export typedef TreeAction = func()
 export typedef MenuAction = func()
+export typedef DisabledAction = func()
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
 extern "xl_imgui_find_font" @no_raise func _findFont(c_uint id, c_int pixels) as point
@@ -757,6 +758,23 @@ func readCommand(ImDrawData frame, c_int list, c_int index) as DrawCommand
     return result
 end
 
+// Copy the last submitted item before another widget replaces it.
+export class ItemState
+    c_uint id
+    ImVec2 minimum
+    ImVec2 maximum
+    bool visible
+    bool hovered
+    bool active
+    bool focused
+    bool clicked
+    bool edited
+    bool activated
+    bool deactivated
+    bool deactivatedAfterEdit
+    bool toggledOpen
+end
+
 export class DrawStats
     int lists
     int vertices
@@ -779,6 +797,7 @@ export class Context
     private int treeDepth
     private int treeCallbacks
     private int menuDepth
+    private int disabledDepth
     private int fontDepth
     private array<c_uint> fontIds
     private array<NamedFont> namedFonts
@@ -804,6 +823,7 @@ export class Context
         if self.tabDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a tab callback" end
         if self.treeCallbacks != 0 then throw RuntimeError "Cannot change ImGui windows during a tree callback" end
         if self.menuDepth != 0 then throw RuntimeError "Cannot change ImGui windows during a menu callback" end
+        if self.disabledDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a disabled callback" end
         if self.fontDepth != 0 then throw RuntimeError "Cannot change ImGui scopes during a font callback" end
         if self.inTable then throw RuntimeError "Cannot change ImGui scopes during a table callback" end
     end
@@ -1258,6 +1278,59 @@ export class Context
 
     private func selectWindow()
         ImGui_SetCurrentContext(ImGuiContext(self.widgetWindow()))
+    end
+
+    // A false inner condition still inherits disabled items from the parent.
+    func disabled(bool condition, DisabledAction body)
+        self.selectWindow()
+        ImGui_BeginDisabled(condition)
+        self.disabledDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_EndDisabled()
+            self.disabledDepth -= 1
+        end
+    end
+
+    func lastItem(int button=0, bool allowDisabled=false) as ItemState
+        self.selectWindow()
+        if button < 0 or button >= ImGuiMouseButton_COUNT then throw ValueError "Invalid ImGui mouse button" end
+        c_int flags = ImGuiHoveredFlags_None
+        if allowDisabled then flags = ImGuiHoveredFlags_AllowWhenDisabled end
+        auto item = ItemState()
+        item.id = ImGui_GetItemID()
+        item.minimum = ImGui_GetItemRectMin()
+        item.maximum = ImGui_GetItemRectMax()
+        item.visible = ImGui_IsItemVisible()
+        item.hovered = ImGui_IsItemHovered(flags)
+        item.active = ImGui_IsItemActive()
+        item.focused = ImGui_IsItemFocused()
+        // AllowWhenDisabled affects hover only. A press is distinct from Button's result.
+        item.clicked = ImGui_IsItemClickedEx(c_int(button))
+        item.edited = ImGui_IsItemEdited()
+        item.activated = ImGui_IsItemActivated()
+        item.deactivated = ImGui_IsItemDeactivated()
+        item.deactivatedAfterEdit = ImGui_IsItemDeactivatedAfterEdit()
+        item.toggledOpen = ImGui_IsItemToggledOpen()
+        return item
+    end
+
+    func itemTooltip(string message, bool allowDisabled=false, bool immediate=false) as bool
+        self.selectWindow()
+        cstring(message)
+        c_int flags = ImGuiHoveredFlags_ForTooltip
+        if immediate then flags = ImGuiHoveredFlags_None end
+        if allowDisabled then flags = flags | ImGuiHoveredFlags_AllowWhenDisabled end
+        if not ImGui_IsItemHovered(flags) then return false end
+        if not ImGui_BeginTooltip() then return false end
+        try
+            self.text(message)
+        finally
+            ImGui_EndTooltip()
+        end
+        return true
     end
 
     private func popupName(string name)

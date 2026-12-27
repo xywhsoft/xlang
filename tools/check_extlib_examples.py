@@ -82,6 +82,7 @@ OFFLINE = {
         'station_colors': 'Station B03 ready RGB 0 255 0 opacity 75%',
         'dock_history': 'Last 20 min 108 accepted, 4 damaged',
         'dock_load': 'Dock 3 8 pallets 144 trays',
+        'release_load': 'Truck N12 released with 12 seals',
         'locate_carton': 'Carton 37 ready for inspection',
         'load_pages': 'N12 ready 3 crates 17 kg',
         'shipment_tree': 'Visible cargo: 2 cartons, 12 kg',

@@ -1,0 +1,88 @@
+import imgui
+
+func rejected(imgui.DisabledAction submit)
+    try
+        submit()
+    catch RuntimeError
+        return
+    end
+    throw ValueError "Expected a scope error"
+end
+
+func invalid(imgui.DisabledAction submit)
+    try
+        submit()
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected invalid input"
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    imgui.DisabledAction callback = func()
+        ui.button("Apply")
+    end
+    rejected(func()
+        ui.lastItem()
+    end)
+    int caught = 0
+    for frame in range(3)
+        ui.newFrame(640, 360)
+        rejected(func()
+            ui.disabled(true, callback)
+        end)
+        ui.beginWindow("Review")
+        auto style = imgui.ImGui_GetStyle()
+        c_float alpha = style.Alpha
+        try
+            ui.disabled(true, func()
+                assert style.Alpha == alpha * style.DisabledAlpha
+                rejected(func()
+                    ui.close()
+                end)
+                rejected(func()
+                    ui.cancelFrame()
+                end)
+                rejected(func()
+                    ui.endWindow()
+                end)
+                rejected(func()
+                    ui.beginWindow("Replace")
+                end)
+                ui.disabled(true, func()
+                    assert style.Alpha == alpha * style.DisabledAlpha
+                    ui.text("Locked")
+                    other.makeCurrent()
+                    throw ValueError "Stop review"
+                end)
+            end)
+        catch ValueError error
+            assert error.message == "Stop review"
+            caught += 1
+        end
+        assert imgui.ImGui_GetFrameCount() == frame + 1
+        assert style.Alpha == alpha
+        ui.disabled(false, callback)
+        invalid(func()
+            ui.lastItem(-1)
+        end)
+        invalid(func()
+            ui.lastItem(5)
+        end)
+        invalid(func()
+            ui.itemTooltip("bad\0value")
+        end)
+        assert ui.lastItem().id == imgui.ImGui_GetID("Apply")
+        ui.endWindow()
+        ui.render()
+    end
+    assert caught == 3
+    other.close()
+    ui.close()
+    rejected(func()
+        ui.itemTooltip("closed")
+    end)
+    println("ImGui disabled scope recovery ok")
+end

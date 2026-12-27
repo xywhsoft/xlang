@@ -1,0 +1,40 @@
+import imgui
+
+// Keep a truck on hold until the final seal is scanned.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    int scanned = 11
+    int expected = 12
+    int releases = 0
+    bool explained = false
+    c_float x = 0
+    c_float y = 0
+    for frame in range(9)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 3 or frame == 6 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 7 then ui.mouseButton(0, false) end
+        if frame == 5 then
+            assert releases == 0 and explained
+            scanned += 1
+        end
+        ui.newFrame(640, 360)
+        ui.beginWindow("Outbound desk", 340, 165)
+        ui.text("Truck N12 / seals " + string(scanned) + " of " + string(expected))
+        ui.disabled(scanned != expected or releases > 0, func()
+            if ui.button("Release truck") then releases += 1 end
+            auto button = ui.lastItem()
+            x = (button.minimum.x + button.maximum.x) / 2
+            y = (button.minimum.y + button.maximum.y) / 2
+            if scanned < expected then
+                if ui.itemTooltip("Scan the remaining seal first", true, true) then explained = true end
+            end
+        end)
+        if releases > 0 then ui.text("Driver notified") end
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert releases == 1
+    println("Truck N12 released with", scanned, "seals")
+end

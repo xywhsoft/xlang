@@ -1,0 +1,63 @@
+import imgui
+
+// Pointer coordinates are measured from the actual checkbox each frame.
+func main(...)
+    auto ui = imgui.Context()
+    ui.focus(true)
+    bool checked = false
+    c_float x = 0
+    c_float y = 0
+    auto saved = imgui.ItemState()
+    int tips = 0
+    for frame in range(12)
+        if frame == 2 then ui.mousePosition(x, y) end
+        if frame == 3 or frame == 7 then ui.mouseButton(0, true) end
+        if frame == 4 or frame == 8 then ui.mouseButton(0, false) end
+        if frame == 9 then ui.mouseButton(1, true) end
+        if frame == 10 then ui.mouseButton(1, false) end
+        ui.newFrame(640, 380)
+        ui.beginWindow("Load verification")
+        ui.disabled(frame < 5, func()
+            ui.disabled(false, func()
+                checked = ui.checkbox("Verified", checked)
+            end)
+        end)
+        auto item = ui.lastItem()
+        assert item.id == imgui.ImGui_GetID("Verified")
+        assert item.visible and item.maximum.x > item.minimum.x and item.maximum.y > item.minimum.y
+        assert not item.toggledOpen
+        x = item.minimum.x + 5
+        y = item.minimum.y + 5
+        if frame == 1 then
+            assert not ui.itemTooltip("No hover", true, true)
+        end
+        if frame >= 2 and frame < 5 then
+            assert not item.hovered and not item.active and not item.clicked and not item.edited
+            auto inspected = ui.lastItem(0, true)
+            assert inspected.hovered and not inspected.clicked
+            assert not ui.itemTooltip("Disabled", false, true)
+            if ui.itemTooltip("Count: 75% / %s / %n", true, true) then tips += 1 end
+        end
+        if frame == 7 then
+            assert item.active and item.activated and item.clicked and item.hovered
+            assert not item.edited and not item.deactivated and not ui.lastItem(1).clicked
+            saved = item
+        end
+        if frame == 8 then
+            assert checked and item.edited and item.deactivated and item.deactivatedAfterEdit
+            assert not item.active and not item.clicked
+        end
+        if frame == 9 then
+            assert not item.clicked and ui.lastItem(1).clicked and not ui.lastItem(4).clicked
+        end
+        assert checked == (frame >= 8)
+        ui.text("Awaiting review")
+        assert ui.lastItem().id == 0
+        ui.endWindow()
+        ui.render()
+    end
+    ui.close()
+    assert saved.active and saved.clicked and saved.activated and saved.minimum.x + 5 == x
+    assert tips == 3
+    println("ImGui item state and disabled hover ok")
+end
