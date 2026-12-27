@@ -1,0 +1,66 @@
+{
+  "scope": "Windows x64, rebuilt 880 R2 XLLM-Session suite. The dependent provider files and all recorded SDK and project inputs were checked against the 881 snapshot.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-session-headers-880r2-20261227.json",
+  "comparedWith": "xrt-trial881-20261227.json",
+  "native": {
+    "changedInputs": [],
+    "controls": 1,
+    "distinctImages": 287,
+    "examples": 69,
+    "inputs": 189,
+    "jit": 428,
+    "newProviders": {
+      "xllm": {
+        "dynamic": "75a341cf112952ce599613cdadf7db16a21390a9760fc7b7ef6bcf9845e6c6cf",
+        "static": "a31f529d115b3cc03160446180499f5e7a374a2c1fde77e8abf34eb39e8e4255"
+      },
+      "xllm-session": {
+        "dynamic": "0781f2c2306ad291f2563a45b9c9caf0dde3090018c8ea16afbf745dcb316f37",
+        "static": "3c10a182a30baa3dbfd766c6eae003e24b6ef3ab5b589e9e869a5e27d659161c"
+      }
+    },
+    "programs": 143,
+    "providers": {
+      "xllm": {
+        "dynamic": "75a341cf112952ce599613cdadf7db16a21390a9760fc7b7ef6bcf9845e6c6cf",
+        "static": "a31f529d115b3cc03160446180499f5e7a374a2c1fde77e8abf34eb39e8e4255"
+      },
+      "xllm-session": {
+        "dynamic": "0781f2c2306ad291f2563a45b9c9caf0dde3090018c8ea16afbf745dcb316f37",
+        "static": "3c10a182a30baa3dbfd766c6eae003e24b6ef3ab5b589e9e869a5e27d659161c"
+      }
+    },
+    "standalone": 427,
+    "systemFiles": 3,
+    "tests": 72
+  },
+  "bindingRejection": {
+    "programs": 1,
+    "jit": [
+      "auto",
+      "dynamic"
+    ],
+    "standalone": [
+      "dynamic"
+    ]
+  },
+  "notes": [
+    "The other 142 programs passed JIT and standalone checks in automatic, dynamic and static modes.",
+    "Verified output, compiler, recorded input and executable hashes for each case. Identical inputs do not constitute a second execution."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rebuild543/models.py": "8d3566ea8b85cd8be0eda81085c0e694348199542dd7ced627d5f993133109f9",
+    "rebuild543/models1/pinned.json": "ab1de5cb762231459ef21c24e608c92b09bd8c53532622f79641901bb51aadf0",
+    "rebuild543/models1/xllm-session.json": "82f31959be7768e95e343f98e7fe0672d622282bf685607f338037f159d5616e",
+    "rebuild543/audit284.py": "e8d7ee32320a796192ad42369fb104b78fd2f4857219376cb7b6671edb22633d",
+    "rebuild543/xllm-session-audit2.json": "db2533f5b5a63e24a51eef7d792bd486316c88cfae3791a01ae6c759d9d8d4f5",
+    "rebuild543/xllm-session-audit2.log": "1521cc8cbff3e3e9085564be57462b47eb319881504e055235bbce1982fed972",
+    "rebuild543/stage/report.json": "ba3a582164b732056de6dd05b6fc193f7fd82c64a7149225ff7f49025db71397",
+    "rebuild543/ntrial1/trial.json": "7fc73fdf88b942e196d4dd12edb35fe99867f4b3eea03eecffa5952f5f8ccc24",
+    "mqtt542/stage/report.json": "f9fef41b96ac543d1ccb803e868f82ea5725fea8ea9d6b98f83870bccc41a48e",
+    "mqtt542/ntrial1/trial.json": "e52ad6c5a73c099277e96cc13dcd521a86d57f234441310f14a5dadbcd29570f"
+  }
+}
