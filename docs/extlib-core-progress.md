@@ -39,9 +39,13 @@
 
 ### 本轮进度
 
-2026-12-27 已有 40 个 Windows x64 候选，其中 16 个为纯源码包，24 个携带上游原生库。另 19 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `mnn` 的模型加载、CPU 推理和数值对照。
+2026-12-27 已有 41 个 Windows x64 候选，其中 16 个为纯源码包，25 个携带上游原生库。另 18 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `minio` 的存储桶、对象读写与列表分页。
 
 ### 原生机器学习包设计
+
+[mnn 2.0.0](../lib/bindings/mnn/README.md) 使用 MNN 3.6.2 单线程 CPU 会话执行内嵌权重的固定形状 float32 模型，按名称排列输入和输出。运行 `python -B tools/check_mnn_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-ml-mnn-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。用上游 schema 生成分类、双输入双输出、图像等模型，分别核对 32 批 192 个分类概率，最大绝对误差低于 8.35×10⁻⁸。覆盖 NCHW 与 NHWC 转换、输入错误后重用、截断文件和模型关闭后的独立结果。两次构建归档一致。Linux、GPU、动态形状与整数端口待验证或开发。
 
 [whisper 2.0.0](../lib/bindings/whisper/README.md) 使用 whisper.cpp 1.9.6 在 CPU 上进行离线语音识别。支持 WAV、原始 PCM16 输入、毫秒分段和 SRT 导出。运行 `python -B tools/check_whisper_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。模型不进入包内。
 

@@ -1,0 +1,106 @@
+{
+  "name": "mnn",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/relu.xl": "9f22142d166a4d3f1aa9500e4e222e897ca144905f5525a44511ce6db33c70ee",
+    "include/xl_mnn.h": "38c41607b9f328a76b263969a2c82252f6c41dc534c4aa5adfabe69c920ce597",
+    "native/binding.cc": "8d7034b5d57c4fb4f9b7887f39e0d2f455a121e941882334eb66ca399f29c238",
+    "README.md": "4f2c501ef2a01c64450ffc29dde8df8eefb41e2afcd4c82bc252538c08155260",
+    "src/legacy.xl": "85fc987c8aed3108ecf5355b0b7965c9a9a2dded2c392d554a30f5297e2d89c9",
+    "src/model.xl": "8754a3e6c50a1713490c4013edfdc2b4dd3f82322e0a81787660d0759a19ce34",
+    "test/errors.xl": "fdfdc22b9f79963783db3242641fb3dc02e29e51bccc0856dc3c92b87fbb586b",
+    "test/image.xl": "9862045768630098afe6df8e08c0a7998205d3c19656f2082cf74dadfdbf017b",
+    "test/inference.xl": "6d480546556aee48a2a0444b89290e30fd0d4898cfb8e6ce90f7c982cf0fb3c2",
+    "test/multi.xl": "9c9ddfcd12bd43db6d7d79e91ddee17a5f8dd891ea79331b3901968793c7478e"
+  },
+  "tests": [
+    {
+      "source": "extlib_mnn.xl",
+      "sha256": "18be34b2336373baef4212423869610556717e4a917d698eb25cf2d0abf1f850"
+    },
+    {
+      "source": "relu.xl",
+      "sha256": "9f22142d166a4d3f1aa9500e4e222e897ca144905f5525a44511ce6db33c70ee"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "fdfdc22b9f79963783db3242641fb3dc02e29e51bccc0856dc3c92b87fbb586b"
+    },
+    {
+      "source": "image.xl",
+      "sha256": "9862045768630098afe6df8e08c0a7998205d3c19656f2082cf74dadfdbf017b"
+    },
+    {
+      "source": "inference.xl",
+      "sha256": "6d480546556aee48a2a0444b89290e30fd0d4898cfb8e6ce90f7c982cf0fb3c2"
+    },
+    {
+      "source": "multi.xl",
+      "sha256": "9c9ddfcd12bd43db6d7d79e91ddee17a5f8dd891ea79331b3901968793c7478e"
+    },
+    {
+      "source": "01_estimate_convolution_operations.xl",
+      "sha256": "0a478b1263d810ca7c3026c4f5149f16b87dd5d45fa63b48116b0bf20db4f3a5"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/mnn-win_x64-luberfb9/mnn-win_x64.zip",
+  "archiveSha256": "916bb78d9d3dfebe14b0433e846f6252daa28fe3922e21b50982aca0001229eb",
+  "upstream": {
+    "version": "3.6.2",
+    "sha256": "3470ee82104c3c2b570ef581030e29956bb38f972c5f6cef51805ba8f41a40e5"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_mnn.dll": "d9530414632b3712732beaa19ef9df59f8c1883b793658ffe600b898d7b63b0c"
+  },
+  "builders": {
+    "check_mnn_extlib.py": "8a78b169123c9d1c492375dbc61838a52ba87ab11a18f20fcf6afeeb1c4ddd5a",
+    "mnn_fixtures.cc": "2cd83a092002305a134145ab6b328c4c8ad8c9982d95c10b9af70e3243fa53d4",
+    "check_ml_extlibs.py": "4c30c676c744a52578b09a8b365d7b239220798759d9a7e27147c5f45f482993",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "graphs": {
+      "classifier.mnn": "e225b6a15c0d8fa163a55c6511bc3f852210c7f4ed81deee3d790d997cc3483c",
+      "dynamic.mnn": "d13b5b617e0e4f1127d22d0d899c335a002811a13a31608a8902fd652f095e4f",
+      "image.mnn": "da785f87f3d535b1d63844b96be8b32b0ef6076869c276d2016d8096a2f63c77",
+      "integers.mnn": "9feefa424a7a6f0c913f7fc3836a6ebd4b9712c98deecb3d27d81c93872f7eef",
+      "ops.mnn": "31dd882c3fda8c83b2bfbf5386321df3733ccfbdd8f3f5ff7c8e2f181d6ef98f",
+      "relu.mnn": "8b93523726142e39a82f32c45c8a0a86cdf84d4ae2592e97f4dc6421ba5eea20"
+    },
+    "batches": 32,
+    "outputs": {
+      "jit": {
+        "values": 192,
+        "maxAbsoluteError": 8.348293156767994e-08,
+        "sha256": "dfe7c3f749737a6bf18b9b120dd9ab74bd359dea875f6b92a920f0a315a1c6cc"
+      },
+      "aot": {
+        "values": 192,
+        "maxAbsoluteError": 8.348293156767994e-08,
+        "sha256": "dfe7c3f749737a6bf18b9b120dd9ab74bd359dea875f6b92a920f0a315a1c6cc"
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "MNN CPU MatMul plus bias broadcast and row Softmax",
+    "two inputs and outputs ordered by name, NHWC Softmax via channel-first host tensors",
+    "truncated models, dynamic or integer inputs, port bounds, non-finite data, output lifetime",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/mnn-win_x64-repeat-zr3alj_j/mnn-win_x64.zip",
+    "archiveSha256": "916bb78d9d3dfebe14b0433e846f6252daa28fe3922e21b50982aca0001229eb"
+  }
+}

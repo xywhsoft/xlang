@@ -1,0 +1,36 @@
+// 保留 1.0 的名称和编号，不能用这些编号选择当前会话的设备。
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func backend(int id) as string
+    return lookup(["CPU", "Metal", "OpenCL", "Vulkan", "OpenGL", "NN"], id)
+end
+
+export func precision(int id) as string
+    return lookup(["Normal", "High", "Low", "Low_BF16"], id)
+end
+
+export func power(int id) as string
+    return lookup(["Normal", "High", "Low"], id)
+end
+
+export func memory(int id) as string
+    return lookup(["Normal", "High", "Low"], id)
+end
+
+export func forwardType(int id) as string
+    return lookup(["AUTO", "METAL", "MPS", "OPENCL", "VULKAN"], id)
+end
+
+export func convFlops(int k, int cin, int cout, int h, int w) as int
+    int total = 2
+    for dim in [k, k, cin, cout, h, w]
+        if dim < 0 or (dim > 0 and total > 9223372036854775807 / dim)
+            throw ValueError "Invalid convolution dimension or FLOP count overflow"
+        end
+        total *= dim
+    end
+    return total
+end

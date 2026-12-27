@@ -1,0 +1,51 @@
+import mnn
+
+func main(...) as int
+    for path in ["integers.mnn", "dynamic.mnn", "short.bin"]
+        try
+            mnn.load(path)
+            assert false, "unsupported or malformed model"
+        catch ValueError caught
+        end
+    end
+    auto model = mnn.load("ops.mnn")
+    array<float> x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+    try
+        model.infer(x)
+        assert false, "missing second input"
+    catch ValueError caught
+    end
+    try
+        model.inferMany([x, [1.0]])
+        assert false, "short second input"
+    catch ValueError caught
+    end
+    try
+        model.inferF32(b"bad")
+        assert false, "wrong input byte count"
+    catch ValueError caught
+    end
+    try
+        model.inferMany([x, [1.0, math.inf, 2.0, 0.0, 0.0, 0.0]])
+        assert false, "infinite input"
+    catch ValueError caught
+    end
+    for i in [-1, 2, 4294967296]
+        try
+            model.inputName(i)
+            assert false, "invalid input index"
+        catch ValueError caught
+        end
+    end
+    assert model.inferMany([x, x]).value(0) == 2.0
+    model.close()
+    for n in [-1, 9223372036854775807]
+        try
+            mnn.convFlops(n, 2, 1, 1, 4)
+            assert false, "invalid convolution dimensions"
+        catch ValueError caught
+        end
+    end
+    assert mnn.backend(19) == "Unknown" and mnn.convFlops(0, 2, 1, 1, 4) == 0
+    return 0
+end

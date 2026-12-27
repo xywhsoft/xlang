@@ -1,0 +1,55 @@
+import mnn
+
+func main(...) as int
+    auto model = mnn.load("ops.mnn")
+    assert model.inputCount() == 2 and model.outputCount() == 2
+    assert model.inputName() == "left" and model.inputName(1) == "right"
+    assert model.outputName() == "add" and model.outputName(1) == "difference"
+    assert model.inputShape(1)[0] == 2 and model.outputShape(1)[1] == 3
+    array<float> x = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
+    array<float> y = [6.0, 7.0, 8.0, 9.0, 10.0, 11.0]
+    auto first = model.inferMany([x, y])
+    assert first.outputCount() == 2 and first.count(1) == 6
+    auto other = model.inferMany([y, x])
+    assert other.value(4, 1) == 6.0
+    other.close()
+    try
+        model.inferF32(file.readBytes("inf.f32"))
+        assert false, "non-finite bytes in second input"
+    catch ValueError caught
+    end
+    auto packed = model.inferF32(file.readBytes("inputs.f32"))
+    model.close()
+    model.close()
+    int i = 0
+    while i < 6
+        assert first.value(i) == x[i] + y[i] and first.value(i, 1) == x[i] - y[i]
+        i += 1
+    end
+    assert packed.bytesF32() == first.bytesF32() and packed.bytesF32(1) == first.bytesF32(1)
+    assert first.values(1)[5] == -6.0 and first.bytesF32().length == 24
+    try
+        model.inputShape()
+        assert false, "closed model"
+    catch RuntimeError caught
+    end
+    try
+        first.value(6)
+        assert false, "invalid element"
+    catch ValueError caught
+    end
+    try
+        first.bytesF32(4294967296)
+        assert false, "invalid port"
+    catch ValueError caught
+    end
+    first.close()
+    first.close()
+    try
+        first.values()
+        assert false, "closed result"
+    catch RuntimeError caught
+    end
+    packed.close()
+    return 0
+end
