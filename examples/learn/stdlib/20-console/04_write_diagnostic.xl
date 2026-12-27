@@ -1,6 +1,6 @@
 // 运行 xl run examples/learn/stdlib/20-console/04_write_diagnostic.xl
-// 预期输出 tea。
-// 标准输出只保留商品名。标准错误应单独得到一行 stock: low。
+// 预期标准输出为 tea，标准错误为 stock: low。
+// error 不换行，接着用 errorLine 写完同一条警告。尝试把两次调用都改为 errorLine。
 console.writeLine("tea")
 console.error("stock: ")
 console.errorLine("low")

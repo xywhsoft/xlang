@@ -1,5 +1,5 @@
 // 运行 xl run examples/learn/stdlib/03-files/99_separate_diagnostics.xl
-// 预期输出 tea。
+// 预期标准输出为 tea，标准错误为 1 row processed。
 // 结果写到标准输出，进度写到标准错误。尝试单独重定向标准输出。
 auto output = io.stdout()
 auto progress = io.stderr()
