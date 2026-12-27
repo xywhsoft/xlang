@@ -1,4 +1,7 @@
 extern "xl_mysql_field_length" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,4,5,6,7) func _fieldLength(bytes row, c_size offset, c_int copy) as (c_int,c_size,uint64,c_ulong,point)
+extern "xl_mysql_thread_enter" @header("mysql_binding_abi.h") @no_raise func _threadEnter() as c_int
+extern "xl_mysql_thread_leave" @header("mysql_binding_abi.h") @no_raise func _threadLeave()
+extern "xl_mysql_thread_depth" @header("mysql_binding_abi.h") @no_raise func _threadDepth() as c_int
 extern "xl_mysql_driver_info" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,0,1,2,3) func _driverInfo() as (c_int,c_int,c_int,c_ulong,c_ulong)
 extern "xl_mysql_metrics" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,1,2,3,4,5,6) func _readMetrics(point client) as (c_int,c_uint,c_ulong,c_ulong,c_ulong,c_size,c_size)
 
@@ -35,6 +38,22 @@ export func readTextField(bytes row, int offset=0) as (bytes?,int)
     if status < 0 then throw RuntimeError "Cannot copy MySQL text field" end
     if status == 0 then return null, int(next) end
     return cbytes.take(data, int(size), _free), int(next)
+end
+
+export typedef DriverTask = func()
+
+// Run synchronously on this thread and release its outermost scope on unwind.
+export func withDriverThread(DriverTask task)
+    if _threadEnter() == 0 then throw RuntimeError "Cannot initialize MySQL client thread" end
+    try
+        task()
+    finally
+        _threadLeave()
+    end
+end
+
+export func driverThreadDepth() as int
+    return int(_threadDepth())
 end
 
 export class DriverInfo

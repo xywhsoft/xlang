@@ -59,11 +59,29 @@ static void test_free(void *address)
     free(address);
 }
 
+static int failed_thread_start, thread_starts, thread_ends;
+
+static my_bool test_thread_init(void)
+{
+    ++thread_starts;
+    return failed_thread_start ? 1 : mysql_thread_init();
+}
+
+static void test_thread_end(void)
+{
+    ++thread_ends;
+    mysql_thread_end();
+}
+
+#define mysql_thread_init test_thread_init
+#define mysql_thread_end test_thread_end
 #define malloc test_malloc
 #define calloc test_calloc
 #define free test_free
 #define mariadb_reconnect test_reconnect_driver
 #include "mysql_binding.c"
+#undef mysql_thread_init
+#undef mysql_thread_end
 #undef mariadb_reconnect
 #undef malloc
 #undef calloc
@@ -983,6 +1001,29 @@ static void test_direct(void *db)
     puts("MySQL direct and metadata allocation recovery ok");
 }
 
+static void test_driver_threads(void)
+{
+    assert(!xl_mysql_thread_depth());
+    failed_thread_start = 1;
+    assert(!xl_mysql_thread_enter() && !xl_mysql_thread_depth());
+    xl_mysql_thread_leave();
+    assert(thread_starts == 1 && thread_ends == 0);
+    failed_thread_start = 0;
+    assert(xl_mysql_thread_enter() && xl_mysql_thread_enter());
+    assert(thread_starts == 2 && xl_mysql_thread_depth() == 2);
+    xl_mysql_thread_leave();
+    assert(!thread_ends && xl_mysql_thread_depth() == 1);
+    xl_mysql_thread_leave();
+    xl_mysql_thread_leave();
+    assert(thread_ends == 1 && !xl_mysql_thread_depth());
+    thread_depth = INT_MAX;
+    assert(!xl_mysql_thread_enter() && thread_depth == INT_MAX);
+    thread_depth = 0;
+    assert(xl_mysql_thread_enter());
+    xl_mysql_thread_leave();
+    assert(thread_starts == 3 && thread_ends == 2);
+}
+
 static void test_metrics(void *db)
 {
     MYSQL empty = {0};
@@ -1005,6 +1046,7 @@ static void test_metrics(void *db)
 
 int main(int argc, char **argv)
 {
+    test_driver_threads();
     check_field_headers();
     check_charset_buffers();
     check_hex_string();

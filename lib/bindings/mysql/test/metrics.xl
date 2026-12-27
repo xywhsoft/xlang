@@ -17,6 +17,15 @@ func checkBlocked(mysql.Connection db)
 end
 
 func main(...)
+    assert mysql.driverThreadDepth() == 0
+    mysql.withDriverThread(func()
+        assert mysql.driverThreadDepth() == 1
+        checkSession()
+    end)
+    assert mysql.driverThreadDepth() == 0
+end
+
+func checkSession()
     auto info = mysql.driverInfo()
     assert info.maxAllowedPacket > 0 and info.netBufferLength > 0
     info.netBufferLength = uint64(0)

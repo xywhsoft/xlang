@@ -1,0 +1,27 @@
+import concurrent
+import mysql
+
+// Plan two export formats with a 240-byte space for the label text.
+func labelLimit(string charset) as int
+    int limit = 0
+    mysql.withDriverThread(func()
+        auto encoding = mysql.characterSetInfo(charset)
+        if encoding == null or encoding.maxBytes < 1 then throw ValueError "Unknown label encoding" end
+        limit = int(240 / encoding.maxBytes)
+    end)
+    return limit
+end
+
+func main(...)
+    auto localLabels = thread(func() as int
+        return labelLimit("latin1")
+    end)
+    auto international = thread(func() as int
+        return labelLimit("utf8mb4")
+    end)
+    assert localLabels.wait() and international.wait()
+    int localLimit = localLabels.exitCode()
+    int globalLimit = international.exitCode()
+    assert localLimit == 240 and globalLimit == 60
+    println("Label limits", localLimit, "local", globalLimit, "international")
+end

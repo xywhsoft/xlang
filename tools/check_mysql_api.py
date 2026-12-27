@@ -49,6 +49,9 @@ def check(sdk, includes, compiler, target, catalog):
         'xl_mysql_async_timeout_seconds': 'int64_t (*)(void *)',
         'xl_mysql_field_length': ('int (*)(const char *, size_t, size_t, int, size_t *, '
                                   'uint64_t *, unsigned long *, void **)'),
+        'xl_mysql_thread_enter': 'int (*)(void)',
+        'xl_mysql_thread_leave': 'void (*)(void)',
+        'xl_mysql_thread_depth': 'int (*)(void)',
         'xl_mysql_driver_info': 'int (*)(int *, int *, unsigned long *, unsigned long *)',
         'xl_mysql_metrics': ('int (*)(void *, unsigned int *, unsigned long *, unsigned long *, '
                              'unsigned long *, size_t *, size_t *)'),

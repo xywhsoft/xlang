@@ -1,0 +1,34 @@
+import mysql
+
+func failNested()
+    assert mysql.driverThreadDepth() == 2
+    throw ValueError "invalid label"
+end
+
+func main(...)
+    for i in range(10)
+        bool caught = false
+        try
+            mysql.withDriverThread(func()
+                assert mysql.driverThreadDepth() == 1
+                bool nested = false
+                try
+                    mysql.withDriverThread(failNested)
+                catch ValueError
+                    nested = true
+                end
+                assert nested and mysql.driverThreadDepth() == 1
+                assert mysql.clientInfo() != ""
+                throw RuntimeError "cancel label job"
+            end)
+        catch RuntimeError
+            caught = true
+        end
+        assert caught and mysql.driverThreadDepth() == 0
+    end
+    mysql.withDriverThread(func()
+        assert mysql.driverThreadDepth() == 1
+    end)
+    assert mysql.driverThreadDepth() == 0
+    println("MySQL driver thread failure and retry ok")
+end

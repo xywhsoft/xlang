@@ -757,6 +757,10 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/thread_scope.xl' in metadata['coverage']['tests']:
+            cases.update({'test/thread_scope.xl': 'MySQL thread scope isolation ok',
+                          'test/thread_errors.xl': 'MySQL driver thread failure and retry ok',
+                          'examples/label_workers.xl': 'Label limits 240 local 60 international'})
         if 'test/metrics.xl' in metadata['coverage']['tests']:
             cases.update({'test/metrics.xl': 'MySQL connection metrics ok',
                           'test/async_metrics.xl': 'MySQL asynchronous metrics ok',

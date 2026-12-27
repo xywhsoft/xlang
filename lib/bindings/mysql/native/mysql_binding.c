@@ -661,6 +661,28 @@ API int xl_mysql_field_length(const char *row, size_t length, size_t offset, int
     return marker == 251 ? 0 : 1;
 }
 
+// One driver scope per native thread, independent of the process-wide
+// library initializer. Nested calls borrow the outer initialization.
+static _Thread_local int thread_depth;
+
+API int xl_mysql_thread_enter(void)
+{
+    if (thread_depth == INT_MAX) return 0;
+    if (!thread_depth && (ensure_library() || mysql_thread_init())) return 0;
+    ++thread_depth;
+    return 1;
+}
+
+API void xl_mysql_thread_leave(void)
+{
+    if (thread_depth && !--thread_depth) mysql_thread_end();
+}
+
+API int xl_mysql_thread_depth(void)
+{
+    return thread_depth;
+}
+
 API int xl_mysql_driver_info(int *thread_safe, int *embedded, unsigned long *packet, unsigned long *buffer)
 {
     *thread_safe = *embedded = 0;

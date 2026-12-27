@@ -14,6 +14,9 @@ void *xl_mysql_async_open_tls(const char *host, unsigned int port, const char *u
                               const char *key, const char *ciphers);
 int xl_mysql_field_length(const char *row, size_t length, size_t offset, int copy,
                           size_t *next, uint64_t *value, unsigned long *raw, void **field);
+int xl_mysql_thread_enter(void);
+void xl_mysql_thread_leave(void);
+int xl_mysql_thread_depth(void);
 int xl_mysql_driver_info(int *thread_safe, int *embedded, unsigned long *packet, unsigned long *buffer);
 int xl_mysql_metrics(void *client, unsigned *status, unsigned long *server, unsigned long *extended,
                      unsigned long *requested, size_t *received, size_t *sent);

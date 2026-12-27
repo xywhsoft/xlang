@@ -1,0 +1,30 @@
+import concurrent
+import mysql
+
+func main(...)
+    assert mysql.driverThreadDepth() == 0
+    mysql.withDriverThread(func()
+        assert mysql.driverThreadDepth() == 1
+        auto other = thread(func() as int
+            if mysql.driverThreadDepth() != 0 then return 1 end
+            for i in range(8)
+                mysql.withDriverThread(func()
+                    assert mysql.driverThreadDepth() == 1
+                    mysql.withDriverThread(func()
+                        assert mysql.driverThreadDepth() == 2
+                        auto charset = mysql.characterSetInfo("utf8mb4")
+                        assert charset != null and charset.maxBytes == 4
+                        assert mysql.driverInfo().threadSafe
+                    end)
+                    assert mysql.driverThreadDepth() == 1
+                end)
+                if mysql.driverThreadDepth() != 0 then return 2 end
+            end
+            return 0
+        end)
+        assert other.wait() and other.exitCode() == 0
+        assert mysql.driverThreadDepth() == 1
+    end)
+    assert mysql.driverThreadDepth() == 0
+    println("MySQL thread scope isolation ok")
+end
