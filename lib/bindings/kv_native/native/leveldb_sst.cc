@@ -1906,6 +1906,112 @@ void xl_leveldb_iterator_new_error(int code, const char *first, size_t size1,
     });
 }
 
+namespace {
+// Own the pair outside both Iterator cleanup lists. A factory can register
+// cleanups that still need the delegate when the custom iterator is deleted.
+class OwnedIterator final : public Iterator {
+    std::unique_ptr<Iterator> delegate;
+    std::unique_ptr<Iterator> custom;
+
+public:
+    OwnedIterator(Iterator *source, std::unique_ptr<Iterator> &&view)
+        : delegate(source), custom(std::move(view)) {}
+
+    bool Valid() const override { return custom->Valid(); }
+    void SeekToFirst() override { custom->SeekToFirst(); }
+    void SeekToLast() override { custom->SeekToLast(); }
+    void Seek(const Slice &key) override { custom->Seek(key); }
+    void Next() override { custom->Next(); }
+    void Prev() override { custom->Prev(); }
+    Slice key() const override { return custom->key(); }
+    Slice value() const override { return custom->value(); }
+    Status status() const override { return custom->status(); }
+};
+
+// No bytewise ordering assumption. A custom comparator can interleave
+// matching and non-matching keys or reverse their normal order.
+class PrefixIterator final : public Iterator {
+    Iterator *source;
+    const std::string prefix;
+
+    void forward()
+    {
+        while (source->Valid() && !source->key().starts_with(prefix)) source->Next();
+    }
+    void backward()
+    {
+        while (source->Valid() && !source->key().starts_with(prefix)) source->Prev();
+    }
+
+public:
+    PrefixIterator(Iterator *iterator, const Slice &bytes) : source(iterator), prefix(bytes.ToString()) {}
+
+    bool Valid() const override { return source->Valid(); }
+    void SeekToFirst() override { source->SeekToFirst(); forward(); }
+    void SeekToLast() override { source->SeekToLast(); backward(); }
+    void Seek(const Slice &key) override { source->Seek(key); forward(); }
+    void Next() override { source->Next(); forward(); }
+    void Prev() override { source->Prev(); backward(); }
+    Slice key() const override { return source->key(); }
+    Slice value() const override { return source->value(); }
+    Status status() const override { return source->status(); }
+};
+
+Iterator *prefix_view(void *state, Iterator *source)
+{
+    return new PrefixIterator(source, *static_cast<const Slice *>(state));
+}
+
+void *wrap_iterator(leveldb_iterator_t *db, TableIterator *table, const XlLevelCppIterator *provider)
+{
+    return capture([&] {
+        Iterator *source = db ? db->rep : table ? table->native.get() : nullptr;
+        if (!source || !provider || !provider->create || source->Valid())
+            return Status::InvalidArgument("Expected an unpositioned iterator and a factory");
+        Iterator *result = provider->create(provider->state, source);
+        if (!result || result == source)
+            return Status::InvalidArgument("Iterator factory must return a new owned iterator");
+        std::unique_ptr<Iterator> view(result);
+        if (view->Valid())
+            return Status::InvalidArgument("Iterator factory returned a positioned iterator");
+        // All throwing work precedes the transfer. A rejected factory leaves
+        // the original handle and any existing cleanup registrations intact.
+        auto *pair = new OwnedIterator(source, std::move(view));
+        if (db) {
+            db->rep = pair;
+        } else {
+            table->native.release();
+            table->native.reset(pair);
+        }
+        return Status::OK();
+    });
+}
+
+void *prefix_iterator(leveldb_iterator_t *db, TableIterator *table, const char *prefix, size_t size)
+{
+    Slice bytes = counted(prefix, size);
+    const XlLevelCppIterator provider{&bytes, prefix_view};
+    return wrap_iterator(db, table, &provider);
+}
+} // namespace
+
+void *xl_leveldb_iterator_wrap(leveldb_iterator_t *iterator, const XlLevelCppIterator *provider)
+{
+    return wrap_iterator(iterator, nullptr, provider);
+}
+void *xl_leveldb_sst_iterator_wrap(void *iterator, const XlLevelCppIterator *provider)
+{
+    return wrap_iterator(nullptr, static_cast<TableIterator *>(iterator), provider);
+}
+void *xl_leveldb_iterator_prefix(leveldb_iterator_t *iterator, const char *prefix, size_t size)
+{
+    return prefix_iterator(iterator, nullptr, prefix, size);
+}
+void *xl_leveldb_sst_iterator_prefix(void *iterator, const char *prefix, size_t size)
+{
+    return prefix_iterator(nullptr, static_cast<TableIterator *>(iterator), prefix, size);
+}
+
 int xl_leveldb_iterator_register_cleanup(void *iterator, void *first, void *second,
                                          XlLevelIteratorCleanup callback, void *context,
                                          const XlLevelCleanupOwner *owner)

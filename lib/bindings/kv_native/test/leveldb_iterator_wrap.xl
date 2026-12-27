@@ -1,0 +1,62 @@
+import leveldb
+
+class IteratorEvents
+    int calls = 0
+end
+
+func main(...)
+    string work = env.get("XLANG_KV_PATH") ?? ""
+    if work == "" then throw ValueError "Set XLANG_KV_PATH to a fresh directory" end
+    assert dir.create(work)
+    auto events = IteratorEvents()
+    auto broken = leveldb.errorIterator(leveldb.STATUS_CORRUPTION, b"bad\0block")
+    broken.registerCleanup(func(point a, point b)
+        events.calls += 1
+    end)
+    assert broken.filterPrefix(b"B").ok()
+    broken.first()
+    broken.seek(b"B")
+    assert not broken.valid() and broken.status().detail == b"Corruption: bad\0block"
+    broken.close()
+    assert events.calls == 1
+
+    string file = path.join(work, "batches.ldb")
+    auto writer = leveldb.WritableFile(file)
+    auto builder = leveldb.TableBuilder(writer)
+    assert builder.add(b"A", b"before").ok()
+    assert builder.add(b"B\0A", b"lot-a").ok()
+    assert builder.add(b"B\0B", b"lot-b").ok()
+    assert builder.add(b"C", b"after").ok()
+    assert builder.finish().ok()
+    auto size = builder.fileSize()
+    builder.close()
+    assert writer.close().ok()
+    auto input = leveldb.RandomAccessFile(file)
+    auto catalog = leveldb.Table(input, size)
+    auto rows = catalog.iterator()
+    rows.registerCleanup(func(point a, point b)
+        events.calls += 1
+    end)
+    input.close()
+    catalog.close()
+    assert rows.filterPrefix(b"B\0").ok()
+    rows.registerCleanup(func(point a, point b)
+        events.calls += 1
+    end)
+    rows.first()
+    assert rows.value() == b"lot-a"
+    assert rows.filterPrefix(b"A").isInvalidArgument() and rows.value() == b"lot-a"
+    rows.last()
+    assert rows.value() == b"lot-b"
+    rows.next()
+    assert not rows.valid() and rows.status().ok()
+    rows.seek(b"A")
+    assert rows.key() == b"B\0A"
+    rows.previous()
+    assert not rows.valid() and rows.status().ok()
+    assert events.calls == 1
+    rows.close()
+    rows.close()
+    assert events.calls == 3
+    println("leveldb decorated table and error cursors ok")
+end

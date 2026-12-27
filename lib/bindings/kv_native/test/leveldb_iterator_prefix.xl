@@ -1,0 +1,76 @@
+import leveldb
+
+class CloseCount
+    int calls = 0
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path, exclusive=true)
+    db.put(b"", b"blank")
+    db.put(b"B", b"short")
+    db.put(b"B\0", b"exact")
+    db.put(b"B\0a", b"first")
+    db.put(b"B\0z", b"last")
+    db.put(b"BA", b"other")
+    db.put(b"C\0a", b"third")
+    auto rows = db.iterator()
+    auto events = CloseCount()
+    rows.registerCleanup(func(point a, point b)
+        events.calls += 1
+    end)
+    auto all = db.iterator()
+    auto absent = db.iterator()
+    db.close()
+
+    assert all.filterPrefix(b"").ok()
+    all.first()
+    assert all.valid() and all.key() == b"" and all.value() == b"blank"
+    all.last()
+    assert all.key() == b"C\0a"
+    all.close()
+    assert absent.filterPrefix(b"D").ok()
+    absent.last()
+    assert not absent.valid() and absent.status().ok()
+    absent.first()
+    assert not absent.valid() and absent.status().ok()
+    absent.close()
+
+    auto alias = rows
+    assert alias.filterPrefix(b"B").ok() and rows.filterPrefix(b"B\0").ok()
+    assert not rows.valid() and events.calls == 0
+    rows.first()
+    assert alias.key() == b"B\0" and rows.value() == b"exact"
+    assert rows.filterPrefix(b"BA").isInvalidArgument()
+    rows.next()
+    assert rows.key() == b"B\0a" and rows.value() == b"first"
+    rows.last()
+    assert rows.key() == b"B\0z" and rows.value() == b"last"
+    rows.previous()
+    assert rows.key() == b"B\0a"
+    rows.seek(b"B\0b")
+    assert rows.key() == b"B\0z"
+    rows.next()
+    assert not rows.valid() and rows.status().ok()
+    rows.seek(b"B")
+    assert rows.key() == b"B\0"
+    rows.previous()
+    assert not rows.valid() and rows.status().ok()
+    rows.seek(b"BA")
+    assert not rows.valid() and rows.status().ok()
+    rows.registerCleanup(func(point a, point b)
+        events.calls += 1
+    end)
+    rows.close()
+    alias.close()
+    assert events.calls == 2
+    bool closed = false
+    try
+        alias.filterPrefix(b"B")
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    println("leveldb binary prefix cursors ok")
+end

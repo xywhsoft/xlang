@@ -1,0 +1,45 @@
+import leveldb
+
+func readCount(bytes label) as int
+    if label.length < 1 or label.length > 6 then throw ValueError "Invalid crate count" end
+    int units = 0
+    for i in range(label.length)
+        int digit = int(label[i]) - 48
+        if digit < 0 or digit > 9 then throw ValueError "Invalid crate count" end
+        units = units * 10 + digit
+    end
+    return units
+end
+
+// Sum the current bin's crate counts without mixing N12 and N120.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = leveldb.open(path, exclusive=true)
+    db.put(b"B07/01", b"20")
+    db.put(b"N12/01", b"8")
+    db.put(b"N12/02", b"15")
+    db.put(b"N120/01", b"30")
+    auto snapshot = db.snapshot()
+    auto rows = snapshot.iterator()
+    try
+        db.put(b"N12/02", b"21")
+        snapshot.close()
+        if not rows.filterPrefix(b"N12/").ok() then throw RuntimeError "Cannot select bin" end
+        int crates = 0
+        int bins = 0
+        rows.seek(b"N12/")
+        while rows.valid()
+            crates += readCount(rows.value())
+            bins += 1
+            rows.next()
+        end
+        rows.checkStatus()
+        assert bins == 2 and crates == 23
+        println("N12", bins, "lots", crates, "crates")
+    finally
+        rows.close()
+        snapshot.close()
+        db.close()
+    end
+end

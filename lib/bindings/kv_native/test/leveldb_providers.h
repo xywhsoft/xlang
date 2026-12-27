@@ -28,6 +28,8 @@ typedef struct XlLevelProviderStats {
 extern "C" {
 #endif
 
+XL_PROVIDER_FIXTURE const XlLevelCppIterator *xl_leveldb_fixture_iterator(int mode);
+XL_PROVIDER_FIXTURE int xl_leveldb_fixture_iterator_stat(int index);
 XL_PROVIDER_FIXTURE const XlLevelCppDatabase *xl_leveldb_fixture_database(int mode);
 XL_PROVIDER_FIXTURE int xl_leveldb_fixture_database_stat(int index);
 XL_PROVIDER_FIXTURE const XlLevelCppCache *xl_leveldb_fixture_cache(int mode);

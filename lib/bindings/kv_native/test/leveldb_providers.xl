@@ -32,6 +32,53 @@ extern "xl_leveldb_fixture_cache_stat" @header("leveldb_providers.h") @no_raise 
 extern "xl_leveldb_fixture_database" @header("leveldb_providers.h") @no_raise func stockDatabase(c_int mode) as leveldb.CppDatabaseProvider
 extern "xl_leveldb_fixture_database_stat" @header("leveldb_providers.h") @no_raise func databaseStat(c_int index) as c_int
 
+extern "xl_leveldb_fixture_iterator" @header("leveldb_providers.h") @no_raise func stockIterator(c_int mode) as leveldb.CppIteratorProvider
+extern "xl_leveldb_fixture_iterator_stat" @header("leveldb_providers.h") @no_raise func iteratorStat(c_int index) as c_int
+
+func customIterator(string path)
+    auto db = leveldb.open(path, exclusive=true)
+    db.put(b"A:1", b"12")
+    db.put(b"A:2", b"13")
+    db.put(b"B:1", b"9")
+    auto cursor = db.iterator()
+    for mode in range(1, 7)
+        auto status = cursor.wrap(stockIterator(c_int(mode)))
+        if mode == 3 then
+            assert status.code == leveldb.STATUS_OUT_OF_MEMORY
+        elseif mode == 4 then
+            assert status.code == leveldb.STATUS_NATIVE_FAILURE
+        else
+            assert status.isInvalidArgument()
+        end
+        assert not cursor.valid() and cursor.status().ok()
+    end
+    assert iteratorStat(0) == 1 and iteratorStat(1) == 1 and iteratorStat(2) == 1
+    cursor.first()
+    assert cursor.value() == b"12"
+    assert cursor.wrap(stockIterator(0)).isInvalidArgument() and iteratorStat(0) == 1
+    cursor.seek(b"Z")
+    assert cursor.wrap(stockIterator(0)).ok()
+    assert cursor.filterPrefix(b"A:").ok()
+    db.close()
+    cursor.last()
+    assert cursor.key() == b"A:2" and cursor.value() == b"sealed"
+    cursor.previous()
+    assert cursor.key() == b"A:1" and cursor.value() == b"sealed"
+    cursor.next()
+    assert cursor.key() == b"A:2" and iteratorStat(3) == 2
+    cursor.close()
+    cursor.close()
+    assert iteratorStat(0) == 2 and iteratorStat(1) == 2 and iteratorStat(2) == 2
+
+    auto empty = leveldb.emptyIterator()
+    assert empty.wrap(stockIterator(1)).isInvalidArgument()
+    assert empty.wrap(stockIterator(0)).ok()
+    empty.first()
+    assert not empty.valid() and empty.status().ok()
+    empty.close()
+    assert iteratorStat(0) == 3 and iteratorStat(1) == 3 and iteratorStat(2) == 3
+end
+
 func customDatabase(string path)
     auto options = leveldb.OpenOptions()
     options.setCreateIfMissing(true)
@@ -318,6 +365,9 @@ func reverseTable(string storage)
     assert rejected
     auto table = leveldb.Table(file, size, dependencies=deps)
     auto cursor = table.iterator()
+    auto filtered = table.iterator()
+    assert filtered.wrap(stockIterator(0)).ok()
+    assert filtered.filterPrefix(b"a").ok()
     deps.setComparator(leveldb.Comparator())
     deps.setFilterPolicy()
     deps.setLogger()
@@ -331,6 +381,13 @@ func reverseTable(string storage)
     assert cursor.valid() and cursor.key() == b"z"
     cursor.seek(b"m")
     assert cursor.valid() and cursor.key() == b"a"
+    filtered.first()
+    assert filtered.valid() and filtered.key() == b"a" and filtered.value() == b"sealed"
+    filtered.seek(b"m")
+    assert filtered.valid() and filtered.key() == b"a"
+    filtered.previous()
+    assert not filtered.valid() and filtered.status().ok()
+    filtered.close()
     cursor.close()
     auto after = providerStats()
     assert after.comparisons > before.comparisons
@@ -416,6 +473,7 @@ func main(...) as int
     assert stats.comparisons > 0 and stats.filters_created > 0 and stats.filters_checked > 0
     assert stats.log_calls > 0 and stats.worker_calls > 0
     assert stats.comparators_destroyed == 1 and stats.filters_destroyed == 1 and stats.loggers_destroyed == 1
+    customIterator(path + "-iterator")
     reverseTable(path + "-ordered.ldb")
     customDatabase(path + "-decorated")
     customCache()

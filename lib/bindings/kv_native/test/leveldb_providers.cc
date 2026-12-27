@@ -1,5 +1,6 @@
 #include "leveldb_providers.h"
 
+#include <leveldb/iterator.h>
 #include <leveldb/db.h>
 #include <leveldb/cache.h>
 #include <leveldb/comparator.h>
@@ -123,6 +124,72 @@ const XlLevelCppDatabase *xl_leveldb_fixture_database(int mode)
 int xl_leveldb_fixture_database_stat(int index)
 {
     return index >= 0 && index < 5 ? database_stats[index].load() : -1;
+}
+
+static std::atomic<int> iterator_stats[4]{};
+
+static void observe_source(void *source, void *)
+{
+    if (static_cast<leveldb::Iterator *>(source)->status().ok()) ++iterator_stats[2];
+}
+
+// Exercise an adjusted base pointer, including a cleanup that uses the
+// original delegate after this object's derived destructor has returned.
+class StockIterator final : public ProviderOwner, public leveldb::Iterator {
+    leveldb::Iterator *source;
+    bool positioned;
+
+public:
+    StockIterator(leveldb::Iterator *it, bool valid) : source(it), positioned(valid)
+    {
+        ++iterator_stats[0];
+        RegisterCleanup(observe_source, it, nullptr);
+    }
+    ~StockIterator() override
+    {
+        if (tag == 17 && source->status().ok()) ++iterator_stats[1];
+    }
+    bool Valid() const override { return positioned || source->Valid(); }
+    void SeekToFirst() override { source->SeekToFirst(); }
+    void SeekToLast() override { source->SeekToLast(); }
+    void Seek(const leveldb::Slice &key) override { source->Seek(key); }
+    void Next() override { source->Next(); }
+    void Prev() override { source->Prev(); }
+    leveldb::Slice key() const override { return source->key(); }
+    leveldb::Slice value() const override
+    {
+        ++iterator_stats[3];
+        return leveldb::Slice("sealed");
+    }
+    leveldb::Status status() const override { return source->status(); }
+};
+
+static leveldb::Iterator *make_stock_iterator(void *state, leveldb::Iterator *source)
+{
+    switch (*static_cast<int *>(state)) {
+        case 1: return nullptr;
+        case 2: return source;
+        case 3: throw std::bad_alloc();
+        case 4: throw 42;
+        case 6: return new StockIterator(source, true);
+        default: return new StockIterator(source, false);
+    }
+}
+
+const XlLevelCppIterator *xl_leveldb_fixture_iterator(int mode)
+{
+    static int modes[] = {0, 1, 2, 3, 4, 5, 6};
+    static const XlLevelCppIterator factories[] = {
+        {modes, make_stock_iterator}, {modes + 1, make_stock_iterator},
+        {modes + 2, make_stock_iterator}, {modes + 3, make_stock_iterator},
+        {modes + 4, make_stock_iterator}, {nullptr, nullptr}, {modes + 6, make_stock_iterator}
+    };
+    return &factories[mode < 0 || mode > 6 ? 5 : mode];
+}
+
+int xl_leveldb_fixture_iterator_stat(int index)
+{
+    return index >= 0 && index < 4 ? iterator_stats[index].load() : -1;
 }
 
 static std::atomic<int> cache_stats[5]{};

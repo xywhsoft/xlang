@@ -41,6 +41,8 @@ end
 
 extern "xl_leveldb_batch_size" @header("leveldb_sst_abi.h") @no_raise @c_const(0) func _batchSize(_NativeBatch batch) as c_size
 extern "xl_leveldb_batch_assign" @header("leveldb_sst_abi.h") @no_raise @c_const(1) func _batchAssign(_NativeBatch destination, _NativeBatch source) as point
+extern "xl_leveldb_iterator_wrap" @header("leveldb_sst_abi.h") @no_raise func _dbIterWrap(_NativeIterator iterator, CppIteratorProvider provider) as point
+extern "xl_leveldb_iterator_prefix" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _dbIterPrefix(_NativeIterator iterator, bytes prefix) as point
 extern "xl_leveldb_iterator_status" @header("leveldb_sst_abi.h") @no_raise @c_const(0) func _databaseIteratorStatus(_NativeIterator iterator) as point
 
 export typedef BatchVisitor = func(BatchSlice, BatchSlice, c_int) as c_int
@@ -305,6 +307,14 @@ export class Iterator
 
     func checkStatus()
         _raise(_iteratorError(self.checkedHandle()))
+    end
+
+    func wrap(CppIteratorProvider provider) as Status
+        return _cppStatus(_dbIterWrap(self.checkedHandle(), provider))
+    end
+
+    func filterPrefix(bytes prefix) as Status
+        return _cppStatus(_dbIterPrefix(self.checkedHandle(), prefix))
     end
 
     func registerCleanup(IteratorCleanup callback, point first = null, point second = null)

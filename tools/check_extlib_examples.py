@@ -132,6 +132,7 @@ OFFLINE = {
         'inventory_note': 'B17 24 units saved once',
         'stock_handoff': 'Stock 48, lock released',
         'price_table': 'Milk 190, tea 240 cents',
+        'bin_audit': 'N12 2 lots 23 crates',
         'join_labels': 'Combined 2 warehouse labels',
         'restock_table': 'Previous catalog has 18 tea packs',
         'table': 'leveldb table ok',

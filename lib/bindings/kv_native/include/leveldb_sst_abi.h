@@ -279,6 +279,12 @@ XL_LEVELDB_SST_API void xl_leveldb_iterator_new_empty(void **iterator, void **st
 XL_LEVELDB_SST_API void xl_leveldb_iterator_new_error(int code, const char *first, size_t first_size,
                                                       const char *second, size_t second_size,
                                                       void **iterator, void **status);
+struct XlLevelCppIterator;
+XL_LEVELDB_SST_API void *xl_leveldb_iterator_wrap(leveldb_iterator_t *iterator,
+                                                  const struct XlLevelCppIterator *provider);
+XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_wrap(void *iterator, const struct XlLevelCppIterator *provider);
+XL_LEVELDB_SST_API void *xl_leveldb_iterator_prefix(leveldb_iterator_t *iterator, const char *prefix, size_t size);
+XL_LEVELDB_SST_API void *xl_leveldb_sst_iterator_prefix(void *iterator, const char *prefix, size_t size);
 XL_LEVELDB_SST_API int xl_leveldb_iterator_register_cleanup(void *iterator, void *first, void *second,
                                                             XlLevelIteratorCleanup callback, void *context,
                                                             const XlLevelCleanupOwner *owner);

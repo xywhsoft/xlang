@@ -508,6 +508,36 @@ Set `XLANG_KV_PATH` to a fresh directory path and run
 `xl run examples/environment.xl` for a binary read/write, lock, and log
 example. It prints `leveldb environment ok`.
 
+## 按二进制前缀盘点
+
+[库位盘点](examples/bin_audit.xl)从快照读取 `N12/` 的两批货物。盘点期间写入的数量只影响新读者。
+程序排除名字相似的 `N120/`，输出 `N12 2 lots 23 crates`。将 `XLANG_KV_PATH` 指向一个不存在的目录，
+运行 `xl run examples/bin_audit.xl`。
+
+数据库、快照和独立表的迭代器以及空迭代器、错误迭代器都支持以下操作。
+
+- `filterPrefix(prefix)` 在当前迭代器上增加一层筛选，复制给定的字节串，返回安装状态。
+  可使用空前缀、含零字节的前缀或叠加多个条件。指向同一迭代器的所有别名都看到筛选结果。
+- 安装时游标必须未定位。`valid()` 为真时返回 `InvalidArgument`，当前位置保持不变。
+  关闭后再调用会抛出异常。安装成功后用 `first()`、`last()` 或 `seek(key)` 定位。
+  `seek` 在原比较顺序中从目标键开始向后找，`previous()` 沿相反方向找。
+  即使比较器将匹配键分散到不同位置也能正确遍历，最坏情况下需扫描所有剩余记录。
+  遍历结束后仍应检查 `status()`。安装成功只表示包装完成，原有读取错误仍可查询。
+
+### 自定义 Iterator
+
+`wrap(provider)` 接受 [CppIteratorProvider](include/leveldb_dependencies_abi.h)。
+[原生工厂](test/leveldb_providers.cc)与[调用范例](test/leveldb_providers.xl)演示如何隐藏每条记录的值。
+请使用与扩展包一致的 LevelDB 1.23、运行库和 C++ ABI。
+
+- `create(state, delegate)` 同步借用工厂状态，返回新分配、未定位的 `leveldb::Iterator` 子类实例。
+  工厂不得移动、发布或释放底层游标。实例若要复用工厂状态，应自行保持它的有效性。
+  虚方法、清理函数、析构函数不得抛出异常。同一游标的调用与关闭须由调用方串行化。
+- 返回空指针、原指针、已定位的实例或工厂异常都以状态报告。失败时原游标和既有清理登记仍归原句柄所有。
+  已交付但被拒绝的新实例由适配层销毁。
+- 成功后，适配层先销毁自定义实例并运行它自己的原生清理函数，再删除底层游标。
+  包装前后登记的语言清理回调均在迭代器关闭时执行一次。表或数据库依赖由原句柄继续保持。
+
 ## Batch copies and iterator cleanup
 
 - `WriteBatch(source)` copies the buffered operations into a fresh native
