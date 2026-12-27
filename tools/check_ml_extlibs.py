@@ -394,7 +394,12 @@ def compare_export(work, case, mode, output):
 
 
 def verify(package, library, work, *, extra=(), prepare=None, companions=()):
+    from check_core_extlibs import require_typed_catches
     from itertools import chain
+
+    for section in ("src", "test", "examples", "integration"):
+        for script in sorted((package / section).rglob("*.xl")):
+            require_typed_catches(script)
 
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
     results = []
