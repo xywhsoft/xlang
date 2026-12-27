@@ -1,0 +1,187 @@
+{
+  "scope": "Windows x64 isolated CLI with 882 programs, XMAIL MIME offsets and XWS-Server room matching.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "decfb6a90",
+  "archive": "xlang-xrt25-windows-x64-882-work4.zip",
+  "bytes": 40037602,
+  "sha256": "50781f7c019d2c4f4acd3172d50a24ecf417615a2428d3239a2c8a6ab5c0520c",
+  "files": 1963,
+  "tree": {
+    "runtimeSha256": "d201cc303f95044c9d6f2c8434ff9719ae258d171a3465930cbbeae6e45176e6",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1948,
+    "guide": {
+      "programs": 882,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 894,
+  "extensionEntries": 16198,
+  "signatures": [
+    "xmail.messagePartInfo(bytes source, bytes boundary, c_size index, c_size maxParts=0, c_size maxHeaderBytes=0, c_size maxHeaders=0) as PartInfo",
+    "xmail.MessageView.partInfo(bytes boundary, c_size index, c_size maxParts=0) as PartInfo"
+  ],
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 94,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 56,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 69,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 29,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 47,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 11,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 91,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+    "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xmail/examples/locate_part.xl",
+    "extlibs/xws-server/examples/route_by_room.xl"
+  ],
+  "notes": [
+    "Checked every lesson download against its installation, including the companion files. The CLI, non-Mail binaries and manifests match 881.",
+    "Validated 14 smoke programs via JIT and both new or modified lesson downloads via JIT and standalone execution. No complete run claim.",
+    "No installed user SDK or prior archive was changed."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "rooms546/xlang-xrt25-windows-x64-882-work4.zip": "50781f7c019d2c4f4acd3172d50a24ecf417615a2428d3239a2c8a6ab5c0520c",
+    "rooms546/xrt25-882.html": "7ca2a0538ae7322cdddb769ef4ac71363dac55b42d031b8babe1a212f79318ce",
+    "rooms546/ntrial1/inputs.json": "6614accc3875ee86e856c05d03f8d126e75313de21c8526b1a49bebaae71edd9",
+    "rooms546/ntrial1/trial.json": "cb8ff2084ccc623e3d9f6cb2794b15ecd44e575b088603ad30694b8f6055fb93",
+    "rooms546/extra1/report.json": "b601cef5320307fe8847b2fd979ff6904dae14f185a5d829e646d9cdec8896ce",
+    "rooms546/extra1-step.log": "75c9226ea88bded1957f0bcf3d9fae52ea7e3b884da65727ad0d6fa02d908356",
+    "rooms546/ntrial1-step.log": "9d6bc3b076b37a292a23a03b5618c4ef2793498881e77f98111555a2b398ce70",
+    "rooms546/stage/report.json": "2eacf758909c9eed8bf233b8df26921f316bbcb9d7a2b252d89e5f2d9024330a",
+    "rooms546/kit/report.json": "fcb413fd3826bf2be0ae48a328786a0aa664b8edf607fe6bba00057c877f7560",
+    "rooms546/nativecat3-catalog/generation-report.json": "b28c7c59de86a7f66d7a538ecfdfd4cbbed14f77b87986b3364b7d515a71ffb5",
+    "rooms546/nativecat3-catalog/frontend/build-report.json": "6fa7c254dc60f9714af00374179798d293b1a24c03e8f445f261943badaa4ea6",
+    "rooms546/nativecat3-catalog/commands.json": "46072b4abd7c53c7c69ec9607f0dbb88a5a7c5298082d04572da108c78622192",
+    "rooms546/nativecat3-changed.json": "27b30e6e89988baa4f06d4b0f43232e77f0d294cc8d427778f787e6ce69d4d08",
+    "rooms546/nativecat3-frontend.log": "728d2b96d45ea6b7504aaa9be6cfb60bb4ee11ff747a319726aa648980e7372f",
+    "rooms546/nativecat3-step.log": "1c0884b7787fbe3e465b2022411ce9083c08c4d8ba8c3f5876e4eaae8b19a88c",
+    "rooms546/nbrowser1.json": "777ad6f1a221b2ddb82fa9f5d68f69c37caba8eff51ad95ddf635164a7977f8e",
+    "rooms546/freshcat.py": "447bcb20c11532628aff02aec2d6816e2f0f246d6b973062d8b5a3a4652e0f4c",
+    "rooms546/browser2.py": "a1fe162fa23da1d214f1e4eda0a847e1acdecd20590611ce761eddfcc105b9fa",
+    "rooms546/pack3.py": "bf4846ceba665c6ba3368ec479107e28f9ccf0d1228482af73b9ad56068d8723",
+    "rooms546/extra.py": "f5226431d9fb8e1f17d03bfbcfb599d060f59953feb4d3264ab15ff93cf0c4af",
+    "rooms546/assemble.py": "afae384466fc725b69adabf8520ee66ee4a2d1a08b902e8da4bccaed91369859",
+    "rooms546/review882.log": "f8ea847b5d3dd2a564a0d12ca2b34140176231199bef53eac64843537659ab10",
+    "rooms546/src/tools/check_xrt_portable.py": "10198aedf943d94af8a363e822a47106c45debd6c705801f4b22012698930cc0",
+    "rooms546/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "rooms546/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "rooms546/deliver1.log": "c6e5c750f8086bda1694182f23549a930031021bcebf03a1bf6032a97ce948cf",
+    "rooms546/deliver.py": "eae97026ab5b2e3635d0c2c69f5cc7b50f756829848999cb000fe7e4ce8a44bc",
+    "mail545/verify1/build/build.json": "04c242d0fd76492e376dd99962b7671e54192703a2e76b0169666255995e0e9e",
+    "rooms546/run1/pinned.json": "9e09693b1ba95561bd9abb6ac9e61e238cc569d5dfd6d882ae5f8037fe44dd13"
+  }
+}
