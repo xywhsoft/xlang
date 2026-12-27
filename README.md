@@ -6,6 +6,8 @@
 
 [Learn xlang with runnable examples](examples/learn/README.md) (Chinese).
 
+Explore [eight xlang applications](examples/showcase/README.md) with build instructions and tests, including a SQLite desktop tool, a multi-user blog, a game with mods, and a compiler and LSP client.
+
 Use [Clang cross compilation](docs/clang-targets.md) for Windows x64, Linux x64 and Android ARM64. Run `xl sdk list` to inspect local toolchains.
 
 The development build supports [macros and conditional compilation](docs/宏与条件编译设计.md). Run `xl run examples/preprocessor/app.xlp` or preview the Linux branch with `xl pp examples/preprocessor/app.xlp --target linux_x64`.

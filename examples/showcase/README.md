@@ -25,7 +25,7 @@ $xl = ".\release\win_x64\xl.exe"
 & $xl run .\examples\showcase\dbdesk\dbdesk.xlp
 $tools = New-Item -ItemType Directory (Join-Path ".\build\showcase" ("tools-" + [guid]::NewGuid().ToString("N")))
 $lens = Join-Path $tools.FullName "xlens.exe"
-& $xl build .\examples\showcase\xlens\xlens.xlp -o $lens
+& $xl build .\examples\showcase\xlens\xlens.xlp -o $lens | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
 & $lens info .\examples\showcase\dbdesk\dbdesk.xlp
 ~~~
@@ -33,6 +33,8 @@ if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
 沿岸、墨页和签收簿需要各自的依赖。月笺、脉冲台和潮灯邮路的构建脚本还会准备字体、器件或游戏素材。启动命令和数据位置见上表的项目链接。
 
 ## 当前进度
+
+八个工程均已完成。Windows x64 统一回归的 24 个步骤全部通过，其中月笺复用刚生成的 ARM64 调试包。另从源码单独执行月笺全流程，包含重新打包的 6 个步骤也全部通过。两轮的工程输入、SDK 和 APK 摘要已复核，脉冲台的实际依赖与登记指纹一致。下一步是在空白 Android 测试设备上复测月笺的旋转、重启和双向同步。
 
 表镜已完成 Windows x64 的数据回归及离屏界面检查。脚本和 Clang 静态程序均正常退出。TCC 动态版使用配套图形库通过，默认 TCC 静态链接的已知限制见[构建说明](dbdesk/README.md)。数据检查包括 203 行三页结果、错误 CSV 回滚、提交与重开、只读与关窗回滚。离屏检查调用真实控件和命令处理器，未自动点击系统窗口。
 
@@ -50,4 +52,31 @@ if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
 
 工尺已在 TCC 与 Clang 下完成工程创建、文件登记、独立程序运行、xlc.dll 快照诊断、语言服务器跨文件跳转与插件回归。语言服务与插件均启动实际子进程。详见[工尺使用说明](xlens/README.md)。
 
-当前正在按八项交付清单复核构建、测试证据与已知限制。
+## 批量回归
+
+在仓库根目录用完整 Windows x64 SDK 执行 [verify.py](verify.py)。可先选表镜和工尺，确认编译器、图形库、语言服务与工具目录可用。每次执行都会生成新的结果目录。
+
+~~~powershell
+$py = ".\release\win_x64\toolchains\apk\python\python.exe"
+$verify = ".\examples\showcase\verify.py"
+& $py -I -B -X utf8 $verify --only dbdesk xlens
+~~~
+
+全部八项还要准备以下本机依赖，脚本不会安装软件或下载模型。
+
+- 按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
+- 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。
+- 月笺使用 gcc.exe 编译隔离剪贴板测试，并使用 SDK 中的 Android 工具链。默认重新生成调试 APK。也可以传入 --apk 和已有 APK 的路径，检查指定包。
+- 准备 [demo2 依赖](circuit/README.md)，用 CIRCUIT_DEMO2 指向它的目录。脚本读取 game 中的器件和引擎。游戏及模组测试仅运行随附脚本。
+- 检查时关闭本目录生成的程序，避免 Windows 占用要重建的 EXE。脚本会更新 build/showcase 中的配套程序和随附资源。测试账本、站点、工作台存档和游戏进度与个人数据分开。
+
+~~~powershell
+# 按各项目说明准备依赖后运行全部项目
+& $py -I -B -X utf8 $verify
+# 也可单独执行办公测试，或指定月笺调试包
+& $py -I -B -X utf8 $verify --only office --python $env:OFFICE_PYTHON
+$apk = Get-ChildItem .\build\showcase\ledger\Yuejian-*.apk | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+& $py -I -B -X utf8 $verify --only ledger --apk $apk.FullName
+~~~
+
+退出码 0 代表选中项目都通过。终端最后一行指向 `build/showcase/verify-<随机编号>/results.json`。文件记录每个步骤的退出码、预期标记、缺失标记、耗时与输入文件摘要。脚本比较每项测试前后的源码摘要和整轮执行前后的 xl.exe、xlc.dll、xlangs.exe 摘要，发现变化会判定失败。sameDemo2Inputs 表示所用游戏依赖是否与验收清单一致。androidDeviceTested 固定为 false，设备复测另按[月笺步骤](ledger/README.md)进行。签收簿样单和两份 HTML 核对报告也保存在本轮独立目录中。

@@ -6,6 +6,8 @@
 
 [从范例学 xlang](examples/learn/README.md) 提供由浅入深的语言、标准库和扩展库课程。
 
+[八个标杆应用](examples/showcase/README.md) 涵盖桌面数据库工具、多用户博客、AI 助手、办公自动化、跨平台记账、数字电路仿真、可扩展游戏和开发工具。每项都附有完整工程、启动步骤和测试。
+
 使用 [Clang 跨平台构建](docs/clang-targets.md) 从 Windows 或 Linux 生成 Windows x64、Linux x64 和 Android ARM64 产物。运行 `xl sdk list` 检查 SDK 配置。
 
 开发版支持 [宏与条件编译](docs/宏与条件编译设计.md)。运行 `xl run examples/preprocessor/app.xlp`，或用 `xl pp examples/preprocessor/app.xlp --target linux_x64` 查看 Linux 分支。
