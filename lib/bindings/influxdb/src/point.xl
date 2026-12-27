@@ -1,0 +1,68 @@
+func singleLine(string value)
+    if value.contains("\n") or value.contains("\r") or value.contains("\0")
+        throw ValueError "Unexpected line break or NUL"
+    end
+end
+
+func identifier(string value)
+    singleLine(value)
+    if value == "" or value.endsWith("\\") or value.contains("\t")
+        throw ValueError "Invalid line protocol identifier"
+    end
+end
+
+export class Point
+    private string name
+    private string suffix = ""
+    private array<string> tags = []
+    private array<string> fields = []
+    private dict<bool> names = {}
+
+    create(string measurement, int? timestamp=null)
+        identifier(measurement)
+        if measurement.startsWith("#") then throw ValueError "Comment instead of measurement" end
+        self.name = escapeMeasurement(measurement)
+        int value = timestamp ?? 0
+        if timestamp != null then self.suffix = " " + string(value) end
+    end
+
+    private func addKey(string key) as string
+        identifier(key)
+        if key == "time" or key == "_field" or key == "_measurement"
+            throw ValueError "Reserved point key"
+        end
+        if self.names.contains(key) then throw ValueError "Duplicate point key" end
+        self.names[key] = true
+        return escapeTag(key) + "="
+    end
+
+    func tag(string key, string value)
+        identifier(value)
+        self.tags.push(self.addKey(key) + escapeTag(value))
+    end
+
+    func stringField(string key, string value)
+        singleLine(value)
+        self.fields.push(self.addKey(key) + quotedField(value))
+    end
+
+    func intField(string key, int value)
+        self.fields.push(self.addKey(key) + string(value) + "i")
+    end
+
+    func floatField(string key, float value)
+        if not math.isFinite(value) then throw ValueError "Non-finite field" end
+        self.fields.push(self.addKey(key) + float.format(value, ".17g"))
+    end
+
+    func boolField(string key, bool value)
+        string text = "false"
+        if value then text = "true" end
+        self.fields.push(self.addKey(key) + text)
+    end
+
+    func encode() as string
+        if self.fields.length == 0 then throw ValueError "Point requires at least one field" end
+        return line(self.name, string.join(self.tags, ","), string.join(self.fields, ","), 0) + self.suffix
+    end
+end

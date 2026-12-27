@@ -1,0 +1,97 @@
+{
+  "name": "influxdb",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/readings.xl": "71a240b4fd89b25da2001bfd6d27fabf124b4013a66594fd2096f319e047119b",
+    "README.md": "616a10ee1a879c8245aac611bcfb9d6196bc22c268de66cd103fdb95b03e1213",
+    "src/client.xl": "5a0accdf22dcb53a36ac8f2deac55ecc6859c95acb24bd8ece232a1dfe855952",
+    "src/flux.xl": "10b12d15a69b6e19254213f2c7abf4f655dfcde2da96045ddd8334eac42066c3",
+    "src/legacy.xl": "ef3e241308682e4c03eba71908e0dec957d51946de4cda8aee7dfd6608adb0de",
+    "src/point.xl": "b15e47f198a1d6f3c1a2d53b83c6e8e3162d1e142fe0611bdf6ed5d65e5075ea",
+    "test/csv.xl": "8a68285d08ab7cd5916b03d250165b41a8ef607b13eb701c53fe9e3a4dc4b331",
+    "test/points.xl": "0985aeb54d9b588e9e09f6f41ed9c120eb650d0a041c0fdba72b662b162f0d49",
+    "test/responses.xl": "5a90942980e7aefbf2f37adc52fd8583f3080c33577a6dfc2c2ac9fe66b7789a",
+    "test/service.xl": "d3e537dcd4d6b63cd2c5fa2b36b5b674a4d8cec8a81ec30db556cba9ca2de9ed",
+    "xlang.package.json": "1eef016fa7d5c07704c1ab51c80b24e2a6ed6a43b9baaf3b0913b1fa9ae80e6e"
+  },
+  "tests": [
+    {
+      "source": "extlib_influxdb.xl",
+      "sha256": "80138ca7472278081f79add9448d0dec99dce9ecc1f17143ba0faba932395798"
+    },
+    {
+      "source": "readings.xl",
+      "sha256": "71a240b4fd89b25da2001bfd6d27fabf124b4013a66594fd2096f319e047119b"
+    },
+    {
+      "source": "csv.xl",
+      "sha256": "8a68285d08ab7cd5916b03d250165b41a8ef607b13eb701c53fe9e3a4dc4b331"
+    },
+    {
+      "source": "points.xl",
+      "sha256": "0985aeb54d9b588e9e09f6f41ed9c120eb650d0a041c0fdba72b662b162f0d49"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "5a90942980e7aefbf2f37adc52fd8583f3080c33577a6dfc2c2ac9fe66b7789a"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "d3e537dcd4d6b63cd2c5fa2b36b5b674a4d8cec8a81ec30db556cba9ca2de9ed"
+    },
+    {
+      "source": "01_build_line_with_typed_fields.xl",
+      "sha256": "558c4875c8bb62c0943986f1139dbcb10e0b458f560c031ca2dfcae97b7f2a58"
+    },
+    {
+      "source": "02_escape_measurement_and_tag.xl",
+      "sha256": "526bc8ffa67bcf5de4b1b14e0e04a4ef7203268094d1b53aaf30f8e3c3bfb3f5"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/influxdb-win_x64-ho1r0bcq/influxdb-win_x64.zip",
+  "archiveSha256": "bf5dd5dccbe1423b04b1325a496f704bbeec1c4c6418313dfb5a94823659b9ac",
+  "reference": {
+    "version": "2.7.12",
+    "url": "https://dl.influxdata.com/influxdb/releases/v2.7.12/influxdb2-2.7.12-windows.zip",
+    "sha256": "adb952c67eaeea742d81899367ec95defa26b47a0fa99dc773ab4de822e9072d",
+    "serverSha256": "a222a5c080019eaf92e527a5a89b2702878c87c4eb41c9438e7530e67de2141c",
+    "checkedFieldValues": 12,
+    "retainedSeeds": 2,
+    "scriptedRequestsPerMode": [
+      "limited",
+      "wrong-type",
+      "in-stream",
+      "truncated",
+      "broken",
+      "ns",
+      "us",
+      "s",
+      "recovered"
+    ]
+  },
+  "builders": {
+    "check_influxdb_extlib.py": "b1573157b4cabb0186d47e4c9f8680ef6e854b60d39603a02877c8784adce594",
+    "check_ml_extlibs.py": "097428b630dadae50e4a1651f7f5e0d26946d982bf629c8037fab05f13063ae5",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "isolated InfluxDB OSS v2, Python HTTP and CSV cross-check",
+    "typed batch, escaping, explicit epoch and negative time, exact large integer and nanoseconds",
+    "Flux aggregation, multiple tables, selective deletion, authentication and query errors",
+    "streamed error, malformed CSV, truncated body, lost write reply without retry and recovery",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/influxdb-win_x64-repeat-0wm729ke/influxdb-win_x64.zip",
+    "archiveSha256": "bf5dd5dccbe1423b04b1325a496f704bbeec1c4c6418313dfb5a94823659b9ac"
+  }
+}

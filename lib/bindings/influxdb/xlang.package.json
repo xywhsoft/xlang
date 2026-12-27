@@ -1,0 +1,20 @@
+{
+  "format": "xlang-package-1",
+  "name": "influxdb",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/legacy.xl",
+      "src/point.xl",
+      "src/flux.xl",
+      "src/client.xl"
+    ],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

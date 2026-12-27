@@ -1,0 +1,38 @@
+import influxdb
+
+func main(...) as int
+    string meta = "#datatype,string,long,string,string\r\n#group,false,false,false,true\r\n#default,fields,,,default\r\n"
+    string header = meta + ",result,table,_value,site\r\n"
+    string rows = ",,0,\"a,b\"\"c\n第二行\",\r\n,,0,001,b\r\n,,1,42,c"
+    auto tables = influxdb.parseCSV(header + rows)
+    assert tables.length == 2
+    assert tables[0].result == "fields" and tables[1].id == 1
+    assert tables[0].rows.length == 2 and tables[1].rows.length == 1
+    assert tables[0].groupColumns[0] == "site" and tables[0].types[1] == "long"
+    assert tables[0].cell(0, "_value") == "a,b\"c\n第二行"
+    assert tables[0].cell(0, "site") == "default"
+    assert tables[0].cell(1, "_value") == "001"
+    assert tables[1].intValue(0) == 42 and tables[1].floatValue(0) == 42.0
+    assert influxdb.parseCSV("\r\n").length == 0
+    try
+        tables[0].boolValue(0)
+        assert false, "invalid boolean"
+    catch ValueError caught
+    end
+    try
+        tables[0].cell(0, "absent")
+        assert false, "missing column"
+    catch ValueError caught
+    end
+    for broken in ["#datatype,string,long\n", meta + ",result,table,site,site", ",result,table,a\n,,0,1",
+                   header + ",,0,f", header + ",,0,f,z,", header + ",,-1,f,z", header + ",,0,\"bad",
+                   header + ",,0,\"a\"b,c", header + ",,0,x\"y,z", header + ",,0,x\0y,z",
+                   header + rows + "\n\n#datatype,string,long\n,error,reference\n,query failed,0"]
+        try
+            influxdb.parseCSV(broken)
+            assert false, "bad CSV accepted"
+        catch IOError caught
+        end
+    end
+    return 0
+end

@@ -1,0 +1,47 @@
+import influxdb
+
+func main(...) as int
+    auto client = influxdb.Client("org +", "bucket &", "fixture", port=int(arg[1]), timeoutMs=30000)
+    try
+        for name in ["limited", "wrong-type", "in-stream", "truncated", "broken"]
+            try
+                client.query(name)
+                assert false, "invalid query reply"
+            catch IOError caught
+            end
+        end
+        auto point = influxdb.Point("probe", 1)
+        point.intField("n", 1)
+        try
+            client.writeBatch([point, influxdb.Point("empty")])
+            assert false, "incomplete batch"
+        catch ValueError caught
+        end
+        try
+            client.write(point, "m")
+            assert false, "bad precision"
+        catch ValueError caught
+        end
+        try
+            client.deleteRange("start", "stop", " ")
+            assert false, "empty predicate"
+        catch ValueError caught
+        end
+        try
+            client.write(point)
+            assert false, "lost reply"
+        catch IOError caught
+        end
+        try
+            client.write(point, "us")
+            assert false, "unexpected write status"
+        catch IOError caught
+        end
+        client.write(point, "s")
+        auto tables = client.query("recovered")
+        assert tables.length == 1 and tables[0].intValue(0) == 42
+    finally
+        client.close()
+    end
+    return 0
+end

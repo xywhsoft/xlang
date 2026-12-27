@@ -37,7 +37,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 26 个 Windows x64 候选，其中 11 个为纯源码包，15 个携带上游原生库。另 33 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `influxdb` 的时间序列写入、查询和错误恢复。
+2026-12-27 已有 27 个 Windows x64 候选，其中 12 个为纯源码包，15 个携带上游原生库。另 32 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `treesitter` 的真实语法解析、查询和增量编辑。
 
 ### 原生机器学习包设计
 
@@ -81,6 +81,10 @@
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
+
+[influxdb 2.0.0](../lib/bindings/influxdb/README.md) 支持带令牌的 InfluxDB 2.x 单点和批量写入、Flux 查询、按条件删除与注释 CSV 多表解析，兼容原有的 14 个辅助接口。运行 `python -B tools/check_influxdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-storage-influxdb-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。在独立 InfluxDB OSS 2.7.12 实例中双向核对数据，Python 独立回读 12 个字段值和删除后保留的 2 个参考点。覆盖 Unicode、整数精度、纪元前及零时间、纳秒与毫秒、聚合、无效令牌和错误查询。每种执行方式另验证 9 个请求，覆盖错误流、截断、应答丢失不重发和后续恢复。两次归档一致。目前限可信环境明文 HTTP 和有界的全量响应，Linux、TLS 和流式读取待验证或开发。
 
 [etcd 2.0.0](../lib/bindings/etcd/README.md) 通过 v3 JSON 网关进行二进制键值读写、前缀查询和删除、历史版本分页、条件写入、租约申请和撤销。保留原有的 11 个辅助函数。运行 `python -B tools/check_etcd_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

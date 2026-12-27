@@ -1,0 +1,70 @@
+// 兼容旧版的预转义片段和时间戳约定。新代码可用 Point 显式写入时间 0。
+export func line(string measurement, string tags, string fields, int timestamp) as string
+    if tags != "" then measurement = measurement + "," + tags end
+    string result = measurement + " " + fields
+    if timestamp > 0 then result = result + " " + string(timestamp) end
+    return result
+end
+
+export func lineNoTags(string measurement, string fields, int timestamp) as string
+    return line(measurement, "", fields, timestamp)
+end
+
+func quotedField(string value) as string
+    return "\"" + string.replace(string.replace(value, "\\", "\\\\"), "\"", "\\\"") + "\""
+end
+
+export func fieldStr(string key, string value) as string
+    return key + "=" + quotedField(value)
+end
+
+export func fieldFloat(string key, float value) as string
+    return key + "=" + float.format(value, ".6f")
+end
+
+export func fieldInt(string key, int value) as string
+    return key + "=" + string(value) + "i"
+end
+
+export func fieldBool(string key, int value) as string
+    if value == 0 then return key + "=false" end
+    return key + "=true"
+end
+
+export func escapeMeasurement(string name) as string
+    return string.replace(string.replace(name, ",", "\\,"), " ", "\\ ")
+end
+
+export func escapeTag(string s) as string
+    return string.replace(escapeMeasurement(s), "=", "\\=")
+end
+
+export func validMeasurement(string name) as int
+    if name == "" or string.byteLen(name) > 255 then return 0 end
+    return 1
+end
+
+export func validTagKey(string key) as int
+    if key.contains(" ") or key.contains(",") or key.contains("=") then return 0 end
+    return validMeasurement(key)
+end
+
+export func httpPort() as int
+    return 8086
+end
+
+export func writeEndpoint(string db) as string
+    return "/api/v2/write?org=my-org&bucket=" + db + "&precision=ns"
+end
+
+export func queryEndpoint() as string
+    return "/api/v2/query?org=my-org"
+end
+
+export func precisionName(int prec) as string
+    if prec == 0 then return "ns" end
+    if prec == 1 then return "us" end
+    if prec == 2 then return "ms" end
+    if prec == 3 then return "s" end
+    return "UNKNOWN"
+end

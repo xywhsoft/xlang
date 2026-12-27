@@ -1,0 +1,146 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "InfluxDB request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string token
+    private string target
+    private string organization
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string org, string bucket, string token, string host="127.0.0.1", int port=8086, int timeoutMs=5000)
+        singleLine(org)
+        singleLine(bucket)
+        if string.trim(org) == "" or string.trim(bucket) == "" then throw ValueError "Expected organization and bucket" end
+        if token == "" or string.byteLen(token) > 4096 then throw ValueError "Expected InfluxDB token" end
+        for c in string.bytes(token)
+            if c < 33 or c > 126 then throw ValueError "Invalid InfluxDB token" end
+        end
+        self.token = token
+        self.organization = "?org=" + codec.percentEncode(org)
+        self.target = self.organization + "&bucket=" + codec.percentEncode(bucket)
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid InfluxDB endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid InfluxDB timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid InfluxDB host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.token = ""
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func post(string path, string payload, string mime, bool query) as string
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "InfluxDB client is closed" end
+        if resolver == null then throw RuntimeError "InfluxDB client is closed" end
+        int size = string.byteLen(payload)
+        if size > 4194304 then throw ValueError "InfluxDB request exceeds 4 MiB" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\nContent-Type: " + mime + "\r\n"
+        fields = fields + "Authorization: Token " + self.token + "\r\nContent-Length: " + string(size) + "\r\n"
+        if query then fields = fields + "Accept: application/csv\r\n" end
+        auto wire = Buffer(Http1.requestHead("POST", "/api/v2/" + path, HttpHeaders.parse(fields)))
+        if not wire.append(payload) then throw IOError "Cannot encode InfluxDB request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(wire.length + 65536))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send InfluxDB request" end
+            auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+            auto session = Http1TcpTransport(stream, limits)
+            auto reply = session.readResponseHead("POST", remaining(deadline))
+            if reply == null then throw IOError "Missing InfluxDB response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            int expected = 204
+            if query then expected = 200 end
+            if reply.statusCode != expected
+                throw IOError "InfluxDB HTTP " + string(reply.statusCode)
+            end
+            if not query then return "" end
+            auto content = reply.getText("Content-Type")
+            if content == null or string.lower(string.trim(string.split(content, ";")[0])) != "text/csv"
+                throw IOError "Expected InfluxDB CSV"
+            end
+            return data.text()
+        finally
+            stream.close()
+        end
+    end
+
+    // 一次写入前先完成全部本地校验，避免发送部分批次。
+    func writeBatch(array<Point> points, string precision="ns")
+        if precision != "ns" and precision != "us" and precision != "ms" and precision != "s"
+            throw ValueError "Unknown time precision"
+        end
+        if points.length == 0 then throw ValueError "Empty point batch" end
+        auto body = Buffer()
+        for i, point in points
+            string row = point.encode()
+            if i > 0 then body.appendByte(10) end
+            if body.length + string.byteLen(row) > 4194304 then throw ValueError "Batch exceeds 4 MiB" end
+            if not body.append(row) then throw IOError "Cannot encode InfluxDB batch" end
+        end
+        self.post("write" + self.target + "&precision=" + precision, body.text(), "text/plain; charset=utf-8", false)
+    end
+
+    func write(Point point, string precision="ns")
+        self.writeBatch([point], precision)
+    end
+
+    func query(string flux) as array<FluxTable>
+        if string.trim(flux) == "" or flux.contains("\0") then throw ValueError "Empty or invalid Flux query" end
+        string body = "{\"type\":\"flux\",\"dialect\":{\"annotations\":[\"datatype\",\"group\",\"default\"]},\"query\":" + json.stringify(flux) + "}"
+        return parseCSV(self.post("query" + self.organization, body, "application/json", true))
+    end
+
+    func deleteRange(string start, string stop, string predicate)
+        if string.trim(start) == "" or string.trim(stop) == "" or string.trim(predicate) == ""
+            throw ValueError "Expected time range and delete predicate"
+        end
+        string body = "{\"start\":" + json.stringify(start) + ",\"stop\":" + json.stringify(stop) + ",\"predicate\":" + json.stringify(predicate) + "}"
+        self.post("delete" + self.target, body, "application/json", false)
+    end
+end

@@ -53,6 +53,7 @@ EXPECTED = {
     "enet": {"examples/echo.xl": "ENet echo OK\n"},
     "ftp": {"examples/download.xl": "reference.bin\n1048579\n"},
     "etcd": {"examples/register.xl": "ready\n"},
+    "influxdb": {"examples/readings.xl": "机房\\ 温度,位置=东区\\,1 摄氏度=21.25,在线=true 1704067200000000001\n"},
     "vectordb": {"examples/search.xl": "tea 0.949\nblend 0.894\n",
                  "examples/catalog.xl": "juice 果汁\ntea 茶\ntea\n"},
     "embeddings": {

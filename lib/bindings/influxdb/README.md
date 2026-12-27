@@ -1,0 +1,53 @@
+# influxdb 2.0.0
+
+这个纯源码扩展连接 InfluxDB OSS 2.x 的 HTTP API，支持行协议批量写入、Flux 查询和按条件删除。客户端不依赖额外 DLL。服务端由使用者独立运行。
+
+## 读写一个点
+
+连接默认使用 127.0.0.1 的 8086 端口。当前为**明文 HTTP**，仅在本机或可信隔离网络使用。示例从受保护的本地文件读取令牌，组织和桶需已创建。运行前替换组织、桶和文件路径。示例会写入一条固定时间的记录。
+
+```xl
+import influxdb
+
+func main(...) as int
+    auto db = influxdb.Client("工厂", "sensors", string.trim(file.readText("token.txt")))
+    try
+        auto p = influxdb.Point("机房 温度", 1704067200000000001)
+        p.tag("位置", "东区,1")
+        p.floatField("摄氏度", 21.25)
+        p.boolField("在线", true)
+        db.write(p)
+        string flux = "from(bucket: \"sensors\") |> range(start: 1704067200, stop: 1704067201)"
+        for table in db.query(flux)
+            for i, row in table.rows
+                println(table.cell(i, "_time"), table.cell(i, "_field"), table.cell(i, "_value"))
+            end
+        end
+    finally
+        db.close()
+    end
+    return 0
+end
+```
+
+[离线示例](examples/readings.xl) 可直接查看编码结果。[服务端用例](test/service.xl) 演示批量写入、聚合、选择性删除和失败后的查询。只在隔离的测试桶内运行服务端用例。
+
+## 接口和限制
+
+- `Point(measurement, timestamp=null)` 省略时间时由服务端定时。显式零表示 Unix 纪元，允许负数。`tag`、`intField`、`floatField`、`boolField`、`stringField` 接收原始值，`encode()` 返回一行。按添加顺序编码，不接受同名键、空标签值、非有限浮点数、换行、NUL 或以反斜杠结尾的标识符。一个点至少要有一个字段。详见[行协议](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/)。
+- `Client(org, bucket, token, host="127.0.0.1", port=8086, timeoutMs=5000)` 对每次请求使用独立连接和网络时间预算。使用完调用 `close()`，可重复关闭。请求体上限 4 MiB，响应体上限 16 MiB。
+- `write(point, precision="ns")` 和 `writeBatch(points, precision="ns")` 支持 ns、us、ms、s。单位作用于整批的时间整数。客户端在发送前校验整批。服务端可能部分写入，连接中断也可能发生在写入生效之后。客户端不自动重试，重新发送前请先查验数据。
+- `query(flux)` 使用组织和令牌执行调用方提供的 Flux，查询的桶由 Flux 指定。仅执行可信查询。返回 `array<FluxTable>`，无结果返回空数组。`parseCSV(text)` 可单独解析[带注释的 CSV](https://docs.influxdata.com/influxdb/v2/reference/syntax/annotated-csv/)，需要 datatype、group、default 和表头。支持共享表头、多结果、引号内换行及转义，遇到流内错误整次失败。最多 4096 列、100 万个单元格和 16384 张表，结果全量保存在内存。
+- 每张表提供 `result`、`id`、`columns`、`types`、`groupColumns` 和 `rows`。用 `cell(行号, 列名)` 读取应用默认值后的文本，行号从 0 开始。保留时间和大整数的原始精度。`intValue`、`floatValue`、`boolValue` 的第二个参数默认是 `_value`。超出有符号整数范围的值请按文本读取。
+- `deleteRange(start, stop, predicate)` 要求 RFC3339 起止时间和非空筛选条件。请先查询确认影响范围。删除不可撤销。参数错误抛出 `ValueError`，已关闭的客户端抛出 `RuntimeError`，服务端拒绝或响应异常抛出 `IOError`，超时可能抛出 `TimeoutError`。
+- 旧版 14 个辅助函数保留。旧 `line` 和 `lineNoTags` 接收预转义片段，非正时间仍表示省略。`fieldStr` 现在转义引号和反斜杠。`fieldFloat` 仍输出六位小数。旧的端点函数固定使用 my-org，客户端按传入的组织与桶构造实际请求。
+
+## 隔离验证
+
+在仓库根目录用 Python 3.12 或以上执行下列命令。工作目录放在仓库外。
+
+```powershell
+python -B tools/check_influxdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild
+```
+
+验证器按 SHA-256 校验 [InfluxDB OSS 2.7.12](https://github.com/influxdata/influxdb/releases/tag/v2.7.12) 服务端，缓存后可省略 `--fetch`。每次在回环地址和新数据目录启动临时实例，生成一次性令牌。通过独立 Python HTTP 请求写入参考数据，检查 JIT 和 AOT 生成的实际记录与删除范围。另用本地 HTTP 对端检查错误流、截断、应答丢失及恢复。最后比较两次独立构建的归档。验证器不安装扩展或修改发布目录。

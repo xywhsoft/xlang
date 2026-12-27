@@ -1,0 +1,10 @@
+import influxdb
+
+func main(...) as int
+    auto reading = influxdb.Point("机房 温度", 1704067200000000001)
+    reading.tag("位置", "东区,1")
+    reading.floatField("摄氏度", 21.25)
+    reading.boolField("在线", true)
+    println(reading.encode())
+    return 0
+end

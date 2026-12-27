@@ -1,0 +1,190 @@
+// CSV 扫描器保留引号内的换行、逗号和双引号。首列标识注释，不属于结果列。
+class CsvReader
+    private bytes data
+    private int offset = 0
+    private int cells = 0
+
+    create(string body)
+        if string.byteLen(body) > 16777216 or body.contains("\0") then throw IOError "Invalid CSV body" end
+        self.data = string.bytes(body)
+    end
+
+    func nextRow() as array<string>
+        auto data = self.data
+        int i = self.offset
+        array<string> row = []
+        auto field = Buffer()
+        bool quoted = false
+        bool closed = false
+        while i < data.length
+            int c = int(data[i])
+            i += 1
+            if quoted
+                if c == 34
+                    if i == data.length or data[i] != 34
+                        quoted = false
+                        closed = true
+                        continue
+                    end
+                    i += 1
+                end
+                field.appendByte(c)
+            elseif c == 44 or c == 10 or c == 13
+                if c == 13
+                    if i == data.length or data[i] != 10 then throw IOError "Expected CSV line feed" end
+                    i += 1
+                end
+                if c != 44 and row.length == 0 and field.length == 0 and not closed then continue end
+                self.cells += 1
+                if row.length >= 4097 or self.cells > 1000000 then throw IOError "CSV cell limit exceeded" end
+                row.push(field.text())
+                if c != 44
+                    self.offset = i
+                    return row
+                end
+                field.clear()
+                closed = false
+            elseif closed
+                throw IOError "Unexpected data after CSV quote"
+            elseif c == 34
+                if field.length > 0 then throw IOError "Unexpected CSV quote" end
+                quoted = true
+            else
+                field.appendByte(c)
+            end
+        end
+        self.offset = i
+        if quoted then throw IOError "Unterminated CSV string" end
+        if row.length > 0 or field.length > 0 or closed then row.push(field.text()) end
+        return row
+    end
+end
+
+export class FluxTable
+    string result
+    int id
+    array<string> columns
+    array<string> types
+    array<string> groupColumns
+    array<array<string>> rows = []
+
+    create(string result, int id, array<string> columns, array<string> types, array<string> groupColumns)
+        self.result = result
+        self.id = id
+        self.columns = columns
+        self.types = types
+        self.groupColumns = groupColumns
+    end
+
+    func cell(int row, string column) as string
+        if row < 0 or row >= self.rows.length then throw ValueError "Invalid Flux row" end
+        for i, name in self.columns
+            if name == column then return self.rows[row][i] end
+        end
+        throw ValueError "Missing Flux column"
+    end
+
+    func intValue(int row, string column="_value") as int
+        auto ok, value = int.tryParse(self.cell(row, column))
+        if not ok then throw ValueError "Expected a Flux integer" end
+        return value
+    end
+
+    func floatValue(int row, string column="_value") as float
+        auto ok, value = float.tryParse(self.cell(row, column))
+        if not ok or not math.isFinite(value) then throw ValueError "Expected a finite Flux number" end
+        return value
+    end
+
+    func boolValue(int row, string column="_value") as bool
+        string value = self.cell(row, column)
+        if value == "true" then return true end
+        if value == "false" then return false end
+        throw ValueError "Expected a Flux boolean"
+    end
+end
+
+class CsvSchema
+    array<string> types = []
+    array<string> defaults = []
+    array<string> groups = []
+    array<string> columns = []
+    array<string> groupColumns = []
+
+    func annotation(string kind, array<string> values)
+        if kind == "#datatype" and self.types.length == 0
+            self.types = values
+        elseif kind == "#group" and self.groups.length == 0
+            self.groups = values
+        elseif kind == "#default" and self.defaults.length == 0
+            self.defaults = values
+        else
+            throw IOError "Unexpected Flux annotation"
+        end
+    end
+
+    func header(array<string> values)
+        int width = values.length
+        if width < 2 or values[0] != "result" or values[1] != "table"
+            throw IOError "Invalid Flux header"
+        end
+        if width != self.types.length or width != self.groups.length or width != self.defaults.length
+            throw IOError "Inconsistent Flux annotations"
+        end
+        dict<bool> seen = {}
+        for i, name in values
+            if name == "" or seen.contains(name) or self.types[i] == "" then throw IOError "Invalid Flux column" end
+            seen[name] = true
+            if self.groups[i] == "true"
+                self.groupColumns.push(name)
+            elseif self.groups[i] != "false"
+                throw IOError "Invalid Flux group"
+            end
+        end
+        self.columns = values
+    end
+end
+
+export func parseCSV(string body) as array<FluxTable>
+    auto reader = CsvReader(body)
+    array<FluxTable> tables = []
+    auto schema = CsvSchema()
+    bool needHeader = false
+    bool first = true
+    while true
+        auto raw = reader.nextRow()
+        if raw.length == 0 then break end
+        if raw.length < 3 then throw IOError "Incomplete Flux row" end
+        array<string> values = []
+        for i, value in raw
+            if i > 0 then values.push(value) end
+        end
+
+        if raw[0] != ""
+            if not needHeader then schema = CsvSchema() end
+            schema.annotation(raw[0], values)
+            needHeader = true
+        elseif needHeader
+            if values[0] == "error" and values[1] == "reference" then throw IOError "Flux query failed in stream" end
+            schema.header(values)
+            needHeader = false
+            first = true
+        else
+            if values.length != schema.columns.length then throw IOError "Invalid Flux row width" end
+            for i, value in values
+                if value == "" then values[i] = schema.defaults[i] end
+            end
+            auto ok, id = int.tryParse(values[1])
+            if not ok or id < 0 then throw IOError "Invalid Flux table number" end
+            int last = tables.length - 1
+            if first or tables[last].id != id or tables[last].result != values[0]
+                if tables.length >= 16384 then throw IOError "Too many Flux tables" end
+                tables.push(FluxTable(values[0], id, schema.columns, schema.types, schema.groupColumns))
+                first = false
+            end
+            tables[tables.length - 1].rows.push(values)
+        end
+    end
+    if needHeader then throw IOError "Missing Flux header" end
+    return tables
+end

@@ -1,0 +1,52 @@
+import influxdb
+
+func main(...) as int
+    auto p = influxdb.Point("sensor, 温度", 0)
+    p.tag("site=", "1,2=3")
+    p.stringField("a b", "他说 \"hi\",a\\b")
+    p.intField("n", -9007199254740993)
+    p.floatField("small", 0.00000001)
+    p.boolField("valid", false)
+    assert p.encode() == "sensor\\,\\ 温度,site\\==1\\,2\\=3 a\\ b=\"他说 \\\"hi\\\",a\\\\b\",n=-9007199254740993i,small=1e-08,valid=false 0"
+    auto serverTime = influxdb.Point("m")
+    serverTime.intField("a", 1)
+    assert serverTime.encode() == "m a=1i"
+    auto before = influxdb.Point("m", -1)
+    before.stringField("a", "")
+    assert before.encode() == "m a=\"\" -1"
+    assert influxdb.fieldFloat("x", 1.5) == "x=1.500000"
+    assert influxdb.fieldStr("a", "b\"c") == "a=\"b\\\"c\""
+    assert influxdb.line("a", "", "x=1", 0) == "a x=1"
+
+    for name in ["", "#comments", "m\nanother", "m\r", "m\0tail", "ab\\"]
+        try
+            influxdb.Point(name)
+            assert false, "bad measurement"
+        catch ValueError caught
+        end
+    end
+    for key in ["", "time", "_measurement", "_field", "site=", "n", " bad\nkey"]
+        try
+            p.intField(key, 3)
+            assert false, "bad field"
+        catch ValueError caught
+        end
+    end
+    try
+        p.stringField("test", "a\nb")
+        assert false, "line break"
+    catch ValueError caught
+    end
+    p.stringField("test", "retry")
+    try
+        influxdb.Point("empty").encode()
+        assert false, "no fields"
+    catch ValueError caught
+    end
+    try
+        influxdb.Client("org", "bucket", "bad\r\ntoken")
+        assert false, "invalid token"
+    catch ValueError caught
+    end
+    return 0
+end
