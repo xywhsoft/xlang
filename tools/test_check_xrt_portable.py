@@ -56,6 +56,10 @@ class PortableTreeTests(unittest.TestCase):
         else:
             with tarfile.open(path, "w:gz") as archive:
                 archive.add(self.runtime, arcname="kit")
+                cli = tarfile.TarInfo("kit/xl")
+                cli.size = 3
+                cli.mode = 0o755
+                archive.addfile(cli, io.BytesIO(b"cli"))
                 if extra:
                     archive.addfile(tarfile.TarInfo(extra), io.BytesIO())
         return path
@@ -93,7 +97,8 @@ class PortableTreeTests(unittest.TestCase):
         other.write_bytes(b"unrelated")
         examples = [[key.split("/")[0], "extlibs/" + key, 0, "", "ok" if key == entry else None, data.decode()]
                     for key, data in files.items()]
-        return files, dict(examples=examples, bundles={"extlibs/" + entry: [list(files), source_archive(files, files)]})
+        return files, dict(platform="linux_x64", revision="rev", examples=examples,
+                           bundles={"extlibs/" + entry: [list(files), source_archive(files, files)]})
 
     @staticmethod
     def html(data):
@@ -108,6 +113,62 @@ class PortableTreeTests(unittest.TestCase):
             with self.subTest(as_zip=kind):
                 report = portable.check_tree(self.archive(kind), "kit", "linux_x64", expected, guide="guide.html")
                 self.assertEqual(report["guide"], dict(programs=1, support=1, multiFile=1))
+
+    def stage(self, expected, cli, examples):
+        root = self.runtime / "extlibs"
+        packages = {name: dict(count=1, manifestSha256=digest(root / name / "xlang.package.json"))
+                    for name in ("xa", "xacme")}
+        packages["xa"]["static"] = dict(file="native/static/libxa.a", sha256=digest(self.static / "libxa.a"),
+                                         manifestSha256=digest(self.static / "xlang.package.json"))
+        return dict(kitSha256=expected, extlibsSha256=digest(root), packages=packages, toolchain={"xl": cli},
+                    combinedImports=dict(passed=True, packages=sorted(packages)),
+                    revision="rev", examples=examples, passed=2, total=2)
+
+    @patch("xrt_example_guide.SUPPORT", {"xacme/examples/peer.xl"})
+    def test_guide_platform_and_revision_must_match(self):
+        files, data = self.guide()
+        for changes in (dict(platform="win_x64"), dict(revision="other")):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, "guide platform|guide revision"):
+                portable.check_downloads(self.html(dict(data, **changes)), files, platform="linux_x64", revision="rev")
+
+    @patch("xrt_example_guide.SUPPORT", {"xacme/examples/peer.xl"})
+    def test_staging_metadata_matches_in_both_formats(self):
+        files, data = self.guide()
+        expected = digest(self.runtime)
+        (self.runtime / "guide.html").write_text(self.html(data), encoding="utf8")
+        examples = {"extlibs/" + k: dict(sha256=hashlib.sha256(v).hexdigest(), passed=True,
+                                          role="support" if "peer" in k else "program")
+                    for k, v in files.items()}
+        stage = self.stage(expected, hashlib.sha256(b"cli").hexdigest(), examples)
+        staged = self.root / "stage.json"
+        packages = stage["packages"]
+        native = packages["xa"]
+        for as_zip in (True, False):
+            archive = self.archive(as_zip)
+
+            def verify(row):
+                staged.write_bytes(json.dumps(row).encode())
+                return portable.check_tree(archive, "kit", "linux_x64", expected,
+                                           guide="guide.html", stage_report=staged)
+
+            self.assertEqual(verify(stage)["checkedFiles"], 2)
+            guide = self.runtime / "guide.html"
+            guide.write_text(self.html(dict(data, platform="win_x64")), encoding="utf8")
+            self.archive(as_zip)
+            with self.assertRaisesRegex(ValueError, "guide platform"):
+                verify(stage)
+            guide.write_text(self.html(data), encoding="utf8")
+            self.archive(as_zip)
+            for changes in (dict(revision="other"), dict(revision=None), dict(extlibsSha256="old"),
+                            dict(combinedImports=dict(passed=False, packages=sorted(packages))),
+                            dict(combinedImports=dict(passed=True, packages=["xa"])),
+                            dict(packages=dict(packages, xacme=dict(packages["xacme"], static={})))):
+                with self.subTest(as_zip=as_zip, changes=changes), self.assertRaises(ValueError):
+                    verify(dict(stage, **changes))
+            for changes in (dict(count=2), dict(manifestSha256="old"), dict(static={}),
+                            *(dict(static=dict(native["static"], **{k: "old"})) for k in native["static"])):
+                with self.subTest(as_zip=as_zip, changes=changes), self.assertRaises(ValueError):
+                    verify(dict(stage, packages=dict(packages, xa=dict(native, **changes))))
 
     def test_missing_or_nested_guide_is_rejected(self):
         for guide in ["guide.html", "../guide.html", "examples/guide.html"]:
@@ -139,8 +200,7 @@ class PortableTreeTests(unittest.TestCase):
                                             role="support" if "peer" in key else "program")
                     for key, source in files.items()}
         cli = hashlib.sha256(b"cli").hexdigest()
-        stage = dict(kitSha256=expected, packages={"xa": {}, "xacme": {}}, toolchain={"xl": cli},
-                     revision="rev", examples=examples, passed=2, total=2)
+        stage = self.stage(expected, cli, examples)
         staged = self.root / "stage.json"
         staged.write_bytes(json.dumps(stage).encode())
         case = dict(example="interop/main", jit="ok", aot="ok", archiveSha256=hashlib.sha256(b"static").hexdigest())

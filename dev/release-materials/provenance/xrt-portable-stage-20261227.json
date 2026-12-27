@@ -1,0 +1,88 @@
+{
+  "scope": "Staged ZIP and tar review. Older guides used a common platform selector. Only enforce the default platform when verifying a specific stage.",
+  "tests": 52,
+  "archives": {
+    "881": {
+      "runtimeSha256": "26c434dabc86c2c31e83e4e917ac7a565f85e91a9d50f6bbbfb0e34ce50acb8a",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1947,
+      "checkedFiles": 893,
+      "verifiedOutputs": 881,
+      "guide": {
+        "programs": 881,
+        "support": 12,
+        "multiFile": 109
+      }
+    },
+    "882": {
+      "runtimeSha256": "d201cc303f95044c9d6f2c8434ff9719ae258d171a3465930cbbeae6e45176e6",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1948,
+      "checkedFiles": 894,
+      "verifiedOutputs": 882,
+      "guide": {
+        "programs": 882,
+        "support": 12,
+        "multiFile": 109
+      }
+    },
+    "883": {
+      "runtimeSha256": "7238fb4e2a3b434cfbafe8fd0297890ef65add15b2e359ee5b998c3a082878b5",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1949,
+      "checkedFiles": 895,
+      "guide": {
+        "programs": 883,
+        "support": 12,
+        "multiFile": 109
+      }
+    },
+    "858": {
+      "runtimeSha256": "80de5433872e5985199fddca0607109da0f16a7bce091ffe9f68e80d5f0612c9",
+      "platform": "linux_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1886,
+      "guide": {
+        "programs": 858,
+        "support": 12,
+        "multiFile": 95
+      }
+    }
+  },
+  "notes": [
+    "881 and 882 include reviewed JIT and standalone results. 883 includes the check report only in this comparison.",
+    "The Linux 858 guide has a Windows command default and a Linux selector. Its unchanged historical bytes were checked without a stage report."
+  ],
+  "sourceSha256": {
+    "tools/check_xrt_portable.py": "9e7cc63864b08d7b4faa40da2ac44f0dd6e0bd09bdb6e9d68cfb3905fedd941b",
+    "tools/test_check_xrt_portable.py": "8d33edfd9467b2b6304fc80fba3bdf683d2093ac84bfc722da73bb2372e6ac7e"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "portable559/run3/tests.txt": "f66eb1b2d32abe7cb8ce02c448537df52f43368fb1af7b3fca30d9c2b077167c",
+    "portable559/run3.log": "41747f01619ce61cab67f89988b05cf364203e8535c7141add18014431213768",
+    "portable559/driver.py": "0da8ff797f28c3c80e943593860a3cf645e1f2e28be8c1c6ea6b893fae534a53",
+    "mqtt542/xlang-xrt25-windows-x64-881-work4.zip": "cb01000382c17bff1af336f76509548b7c416c219bef86b2cf8aff7fc1bd0b65",
+    "mqtt542/stage/report.json": "f9fef41b96ac543d1ccb803e868f82ea5725fea8ea9d6b98f83870bccc41a48e",
+    "portable559/run3/881.json": "13ec2aa614ecd3c9d8d152291dbd39c00fc11ba9bf77a1002ae765206fa4a0eb",
+    "mqtt542/ntrial1/trial.json": "e52ad6c5a73c099277e96cc13dcd521a86d57f234441310f14a5dadbcd29570f",
+    "mqtt542/runs1/report.json": "8e28f59cabff5d567594d179a7a7a42cd27ef61be0f34ee481d24bbb48f611ea",
+    "rooms546/xlang-xrt25-windows-x64-882-work4.zip": "50781f7c019d2c4f4acd3172d50a24ecf417615a2428d3239a2c8a6ab5c0520c",
+    "rooms546/stage/report.json": "2eacf758909c9eed8bf233b8df26921f316bbcb9d7a2b252d89e5f2d9024330a",
+    "portable559/run3/882.json": "ce1572034d485f54239e7e3b19d956930c07172650f5beb5e623b4c5eba21b71",
+    "rooms546/ntrial1/trial.json": "cb8ff2084ccc623e3d9f6cb2794b15ecd44e575b088603ad30694b8f6055fb93",
+    "rooms546/runs1/report.json": "079056313f7da4b8155b4b684b3483ba7a7b15b178bee200dfe32a6691013976",
+    "value553/xlang-xrt25-windows-x64-883-work4.zip": "4d67c82f1c20fa85a9763d4f485ad1af58411e85fa216fac001c19767972b444",
+    "value553/stage/report.json": "562247fb311a3712d496d2fe4cac89e6f622f1aa1d4977375ec250c56caa623c",
+    "portable559/run3/883.json": "a92647b735196fa9ea37d621b98011d70db43f98c9ecf68e2f462b7df814ef46",
+    "value553/ntrial1/trial.json": "af2fe07552db22ede33793677e50407e54f7a61454aa10bb3d8bc6efe00a4441",
+    "trials858/xlang-xrt25-linux-x64-858.tar.gz": "bd1eb605ca0dfad0887524cc74718c6707bd5804efc47d57c4c145c50c48cd7d"
+  }
+}

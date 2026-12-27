@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+from collections import Counter
 import hashlib
 import io
 import json
@@ -14,6 +15,39 @@ import zipfile
 from eco_packages import XRT_BINDINGS
 
 
+def tree_digest(hashes, prefix=""):
+    """Match eco_packages.digest for a runtime or its extlibs subtree."""
+    tree = hashlib.sha256()
+    for key in sorted(hashes):
+        if key.startswith(prefix):
+            tree.update(key.removeprefix(prefix).encode("utf8") + b"\0" + hashes[key])
+    return tree.hexdigest()
+
+
+def check_packages(stage, hashes, sources, manifests):
+    combined = stage.get("combinedImports", {})
+    if (not isinstance(combined, dict) or combined.get("passed") is not True
+            or combined.get("packages") != sorted(XRT_BINDINGS)
+            or stage.get("extlibsSha256") != tree_digest(hashes, "extlibs/")):
+        raise ValueError("incomplete combined imports or stale extlibs tree")
+    counts = Counter(key.split("/", 1)[0] for key in sources)
+    for name, row in stage["packages"].items():
+        base = f"extlibs/{name}/"
+        if (row.get("count") != counts[name]
+                or row.get("manifestSha256") != hashes[base + "xlang.package.json"].hex()):
+            raise ValueError(f"stale staged manifest or example count for {name}")
+        if name == "xacme":
+            if "static" in row:
+                raise ValueError("unexpected static variant for resident XACME")
+            continue
+        key = base + "native/static/xlang.package.json"
+        variant = manifests[key]
+        path = "native/static/" + variant["links"][0].removeprefix("./")
+        expected = dict(file=path, sha256=hashes[base + path].hex(), manifestSha256=hashes[key].hex())
+        if row.get("static") != expected:
+            raise ValueError(f"stale staged static variant for {name}")
+
+
 def check_reports(stage_report, run_report, runtime_sha256, platform, hashes, sources, toolchain, manifests):
     """Bind the archived SDK and guide to the matching check and execution reports."""
     stage_bytes = stage_report.read_bytes()
@@ -22,6 +56,9 @@ def check_reports(stage_report, run_report, runtime_sha256, platform, hashes, so
     if (stage["kitSha256"] != runtime_sha256 or set(stage["packages"]) != set(XRT_BINDINGS)
             or executable not in toolchain or stage["toolchain"] != toolchain):
         raise ValueError("stage report does not match the archived runtime or toolchain")
+    check_packages(stage, hashes, sources, manifests)
+    if not isinstance(stage.get("revision"), str) or not stage["revision"]:
+        raise ValueError("missing stage revision")
     examples = stage["examples"]
     if (stage["passed"] != len(sources) or stage["total"] != len(sources)
             or set(examples) != {"extlibs/" + key for key in sources}):
@@ -35,7 +72,7 @@ def check_reports(stage_report, run_report, runtime_sha256, platform, hashes, so
             _, package, _, entry = path.split("/", 3)
             programs[package + "/" + entry.removesuffix(".xl")] = path
     if run_report is None:
-        return programs, None
+        return programs, None, stage["revision"]
 
     runs = json.loads(run_report.read_bytes())
     if not isinstance(runs, dict):
@@ -62,10 +99,10 @@ def check_reports(stage_report, run_report, runtime_sha256, platform, hashes, so
         if case.get("archiveSha256") != archive:
             raise ValueError(f"execution used a different archive for {key}")
         outputs[path] = case["jit"]
-    return programs, outputs
+    return programs, outputs, stage["revision"]
 
 
-def check_downloads(html, sources, *, staged=None, outputs=None):
+def check_downloads(html, sources, *, staged=None, outputs=None, platform=None, revision=None):
     """Verify example text and self-contained downloads against the installed package sources."""
     from xrt_example_guide import IMPORT, MQTT_SUPPORT, SUPPORT, walk_sources
 
@@ -76,6 +113,10 @@ def check_downloads(html, sources, *, staged=None, outputs=None):
     if not end:
         raise ValueError("unterminated guide data")
     records = json.loads(data)
+    if platform is not None and records.get("platform") != platform:
+        raise ValueError("guide platform does not match archive")
+    if revision is not None and records.get("revision") != revision:
+        raise ValueError("guide revision does not match stage")
     programs = sources.keys() - SUPPORT - MQTT_SUPPORT
     if staged is not None and set(staged.values()) != {"extlibs/" + k for k in programs}:
         raise ValueError("staged program roles differ from the guide")
@@ -195,12 +236,7 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
                 with handle.extractfile(entry) as stream:
                     record(entry.name, stream)
 
-    # Match eco_packages.digest. A top-level package may also have a complete
-    # static manifest. Counting every xlang.package.json counts it twice.
-    tree = hashlib.sha256()
-    for key in sorted(hashes):
-        tree.update(key.encode("utf8") + b"\0" + hashes[key])
-    if tree.hexdigest() != runtime_sha256:
+    if tree_digest(hashes) != runtime_sha256:
         raise ValueError("archive contents differ from the staged runtime")
 
     names = set(XRT_BINDINGS)
@@ -248,14 +284,17 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
     if guide is not None:
         if html is None:
             raise ValueError(f"missing guide in archive: {guide}")
-        staged = outputs = None
+        staged = outputs = revision = None
         if stage_report is not None:
-            staged, outputs = check_reports(stage_report, run_report, runtime_sha256, platform, hashes, sources,
-                                            toolchain, manifests)
+            staged, outputs, revision = check_reports(
+                stage_report, run_report, runtime_sha256, platform, hashes, sources, toolchain, manifests)
             result["checkedFiles"] = len(sources)
             if outputs is not None:
                 result["verifiedOutputs"] = len(outputs)
-        result["guide"] = check_downloads(html, sources, staged=staged, outputs=outputs)
+        # Earlier releases shared one manual with a platform selector. Require the
+        # default commands to match the installed SDK when auditing a specific stage.
+        result["guide"] = check_downloads(html, sources, staged=staged, outputs=outputs,
+                                          platform=platform if stage_report is not None else None, revision=revision)
     return result
 
 
