@@ -98,6 +98,48 @@ class PairedBenchTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "stale"):
                 bench.verify_pair(*args)
 
+    def test_scenario_identity_and_process_arguments(self):
+        image = self.root / "driver"
+        image.write_bytes(b"image")
+        inputs = self.root / "inputs.json"
+        inputs.write_bytes(b"{}")
+        folder = self.root / "payload_into"
+        folder.mkdir()
+        raw = folder / "samples.jsonl"
+        report = folder / "report.json"
+        args = (folder, image, "compiler", "dynamic", 1, 4)
+
+        def record(name, suffix, wrong=None):
+            rows = [dict(pair=1, kind=k, args=[k, "4", *suffix], stdout="1 0.1 1 0\n4 0.2 4 0")
+                    for k in ("c", "xlang")]
+            if wrong is not None:
+                rows[1]["args"] = wrong
+            raw.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            # Use matching hashes and identical measurements in all controls.
+            entry = dict(linkage="dynamic", pairs=1, warm=4, compilerSha256="compiler",
+                         imageSha256=bench.digest(image), inputsSha256=bench.digest(inputs),
+                         samplesSha256=bench.digest(raw), measurements=bench.summarize(raw, 1, 4))
+            if name:
+                entry.update(scenario=name, scenarioArgs=suffix)
+            report.write_text(json.dumps(entry))
+            return entry
+
+        for suffix in ([], [folder.name]):
+            expected = record(folder.name, suffix)
+            self.assertEqual(bench.verify_pair(*args, scenario_args=suffix), expected)
+        record("payload_range", ["payload_range"])
+        with self.assertRaisesRegex(ValueError, "scenario"):
+            bench.verify_pair(*args)
+        for wrong in ([], ["xlang", "4", "payload_range"], ["c", "4", folder.name],
+                      ["xlang", "8", folder.name], ["xlang", "4"]):
+            record(folder.name, [folder.name], wrong)
+            with self.assertRaisesRegex(ValueError, "arguments"):
+                bench.verify_pair(*args, scenario_args=[folder.name])
+        for name in (None, folder.name):
+            record(name, [])
+            with self.assertRaisesRegex(ValueError, "scenario"):
+                bench.verify_pair(*args, scenario_args=[folder.name])
+
     def test_sample_shape_and_order(self):
         raw = self.root / "samples.jsonl"
         for count, order, seconds in ((4, ("xlang", "c"), "1"), (4, ("c",), "1"),
@@ -178,9 +220,11 @@ class PairedBenchTests(unittest.TestCase):
                 folder = work / scenario
                 folder.mkdir()
                 raw = folder / "samples.jsonl"
-                raw.write_text("".join(json.dumps(dict(pair=1, kind=k, stdout=f"1 0.1 1 0\n4 0.2 4 {count}")) + "\n"
-                                       for k, count in (("c", 0), ("xlang", i))))
-                row = dict(linkage=mode, pairs=pairs, warm=warm, compilerSha256=bench.digest(compiler),
+                samples = [dict(pair=1, kind=k, args=[k, str(warm), scenario], stdout=f"1 0.1 1 0\n4 0.2 4 {count}")
+                           for k, count in (("c", 0), ("xlang", i))]
+                raw.write_text("".join(json.dumps(row) + "\n" for row in samples))
+                row = dict(linkage=mode, pairs=pairs, warm=warm, scenario=scenario,
+                           scenarioArgs=[scenario], compilerSha256=bench.digest(compiler),
                            imageSha256=bench.digest(image), inputsSha256=bench.digest(inputs),
                            samplesSha256=bench.digest(raw), measurements=bench.summarize(raw, pairs, warm))
                 (folder / "report.json").write_text(json.dumps(row))
@@ -189,6 +233,7 @@ class PairedBenchTests(unittest.TestCase):
         args = (xl, out, ["xcron"], "static", 1, 4)
         with patch.object(bench, "measure_installed", side_effect=collect):
             result = bench.measure(*args)
+        self.assertEqual(result["schema"], 2)
         report = out / "report.json"
         before = {f: (f.stat().st_mtime_ns, f.read_bytes()) for f in out.rglob("*") if f.is_file()}
         with patch.object(bench, "measure_installed", side_effect=AssertionError("unexpected build")):

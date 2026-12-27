@@ -106,15 +106,22 @@ def verify_sources(inputs, packages, name, case, source, reference, mode):
     return proof
 
 
-def verify_pair(folder, image, compiler, mode, pairs, warm):
+def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=None):
     """Recompute results from raw stdout before publishing a summary."""
     report = read(folder / "report.json")
     raw = folder / "samples.jsonl"
+    # Original reports have no argument trace. New runs identify the scenario
+    # even for drivers that only accept the implementation and iteration count.
+    recorded = report.get("scenarioArgs")
+    if scenario_args is not None or "scenario" in report or "scenarioArgs" in report:
+        if (report.get("scenario") != folder.name or recorded not in ([], [folder.name])
+                or (scenario_args is not None and scenario_args != recorded)):
+            raise ValueError(f"unexpected benchmark scenario at {folder}")
     if (report["linkage"] != mode or report["pairs"] != pairs or report["warm"] != warm
             or report["compilerSha256"] != compiler or report["imageSha256"] != digest(image)
             or report["inputsSha256"] != digest(folder.parent / "inputs.json")
             or report["samplesSha256"] != digest(raw)
-            or report["measurements"] != summarize(raw, pairs, warm)):
+            or report["measurements"] != summarize(raw, pairs, warm, scenario_args=recorded)):
         raise ValueError(f"stale benchmark output at {folder}")
     return report
 
@@ -134,9 +141,11 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
     compiler = chain[xl.name]
     installed = tree_hash(packages)
     results = {}
+    schema = 2
     if verify_only:
         saved = read(out / "report.json")
-        if (saved["schema"] != 1 or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
+        schema = saved["schema"]
+        if (schema not in (1, 2) or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
                 or saved["pairs"] != pairs or saved["warm"] != warm):
             raise ValueError("benchmark SDK or run parameters changed")
         if not isinstance(saved["packages"], dict):
@@ -165,14 +174,16 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
         cases = {}
         for scenario in case.scenarios:
             folder = work / scenario
-            report = verify_pair(folder, image, compiler, mode, pairs, warm)
+            args = [scenario] if len(case.scenarios) > 1 else []
+            report = verify_pair(folder, image, compiler, mode, pairs, warm,
+                                 scenario_args=args if schema == 2 else None)
             cases[scenario] = dict(reportSha256=digest(folder / "report.json"), measurements=report["measurements"])
         results.setdefault(name, {})[mode] = dict(
             sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=digest(image),
             inputsSha256=digest(work / "inputs.json"), scenarios=cases)
     if tree_hash(packages) != installed or toolchain(xl) != chain:
         raise ValueError("the installed kit changed during benchmarking")
-    result = dict(schema=1, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
+    result = dict(schema=schema, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
                   packages=results, scope="Selected workloads. Cold is the first measured call after setup.")
     if verify_only:
         if saved != result:

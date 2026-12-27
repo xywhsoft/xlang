@@ -1,0 +1,98 @@
+{
+  "scope": "Persist and check the arguments actually sent to each child process when collecting paired benchmark samples.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "format": 2,
+  "legacyReplay": {
+    "format": 1,
+    "package": "xmqtt",
+    "scenarios": 16
+  },
+  "fresh": {
+    "xmqtt": 16,
+    "xwsClient": 2,
+    "pairs": 7,
+    "warm": 128,
+    "processes": 252
+  },
+  "controls": [
+    [
+      "static",
+      "payload_into",
+      "scenario"
+    ],
+    [
+      "static",
+      "payload_into",
+      "arguments"
+    ],
+    [
+      "static",
+      "payload_range",
+      "scenario"
+    ],
+    [
+      "static",
+      "payload_range",
+      "arguments"
+    ],
+    [
+      "dynamic",
+      "payload_into",
+      "scenario"
+    ],
+    [
+      "dynamic",
+      "payload_into",
+      "arguments"
+    ],
+    [
+      "dynamic",
+      "payload_range",
+      "scenario"
+    ],
+    [
+      "dynamic",
+      "payload_range",
+      "arguments"
+    ]
+  ],
+  "unitTests": 50,
+  "notes": [
+    "The old schema lacks the original arguments. Replaying a legacy file does not add this missing information.",
+    "Both directions of the payload_range and payload_into swap were rejected for both linkage modes, including after relabelling the per-scenario reports. Tests used separate copies."
+  ],
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "970ac5cae5eafa4678d44f701f47a5c7b4c56ed020cd0f5eef30ed970a59114e",
+    "tools/test_check_xrt_bench.py": "a1e34c1f7cfcb71dd21d1fbf9b8ad164dd4228ebc407b3c8b6fd1f9892dc35d1",
+    "tools/check_xhttp_server_bench.py": "2175abf491cc2ce289eca60ef118b64f2d2817d77dad846774895a263b9908a1"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "scenarios567/verify.py": "ef836011afe1e8ef82ba02876a9f7bf2b2a63009fbf754f887bb076eaf93419a",
+    "scenarios567/control.py": "df302bc22e14cd3501fbe59c62dbd16d3a5bd50bb8ba616c9b6b0d4cb4c9efa7",
+    "scenarios567/run1.log": "58f1322eb5635647267e0088b56beb2d439815363af4594623d3102ea1d0c6ac",
+    "scenarios567/control1.log": "833275dd09c4080edaa129e5595fc9656594ec723e8fd0cd63c16a122618f4f1",
+    "scenarios567/run1/archived.log": "2d7b05c541018c82505bcd603a07960a3f9f1f9b64f798ff3f3f2a9c71a19b62",
+    "scenarios567/run1/tests.log": "c3231f704650db9ece592692894349d4aae493baf3bc9564140c3a8a6660062f",
+    "scenarios567/control1/control.json": "b3417fcb5ef2e0bb4493d6e3d3c6bd76e4c692397edc422af730c07472d7857a",
+    "copy562/bench1/report.json": "aee99b0140a5e9ecb65819a04d9f3665a3e6d001b4932a5dcf63ca5e1adb1a19",
+    "scenarios567/run1/run/report.json": "c75c6e21c189d89f330a7419f86a5c09e3593a7dcff12cbc340693f3b97a5b2f",
+    "scenarios567/run1/build.log": "107b3afab832acf9691fd56e1c7bfe82eb6c5a61258208bbf2108912efd78462",
+    "scenarios567/run1/replay.log": "2d7b05c541018c82505bcd603a07960a3f9f1f9b64f798ff3f3f2a9c71a19b62",
+    "scenarios567/run1/run/xmqtt/static/payload_range/report.json": "94bd440d615d92a6c8405d7de07a6345ab1e2d117c81c9f13bcd50638aeb3a97",
+    "scenarios567/run1/run/xmqtt/static/payload_range/samples.jsonl": "ea072244703b6007ddc8943e1f7ca754cf27166cc59251b99c75fcd8ee70d971",
+    "scenarios567/run1/run/xmqtt/static/payload_into/report.json": "bc253a86334721f0c6b66b5ee8604a78cebdca171a77ffc8d5075bcc78dddc8a",
+    "scenarios567/run1/run/xmqtt/static/payload_into/samples.jsonl": "eee9ef604bc059919ccc864092ac1cd5fb8dd2e49154e961c090a3113a222409",
+    "scenarios567/run1/run/xmqtt/dynamic/payload_range/report.json": "dfeb00c392ccb5921d2b0ea8c422b2807d4ae224d1cd86cc53c8a696d5b52ed7",
+    "scenarios567/run1/run/xmqtt/dynamic/payload_range/samples.jsonl": "ded076051e032e0a4888e67108f0c128557a6f0c005896f99e911826c23509dd",
+    "scenarios567/run1/run/xmqtt/dynamic/payload_into/report.json": "c9ea1ee313e9900415c53bde683e3541e42a55f5f1b0d62b5653076cbb3e10df",
+    "scenarios567/run1/run/xmqtt/dynamic/payload_into/samples.jsonl": "9fa5e7ca034eadd110efbaf8acb65e9b2699ec30a7130f564b8cb2a091246c02",
+    "scenarios567/control1/run/report.json": "e88e927cf8770b3e59d4c97d1e81802b883f102346a96cffa52868d802e1c2bc",
+    "scenarios567/control1/build.log": "5c0838b666cffe6353e361187c69012ba4b32ed325ddef352f675e263d9deeb4",
+    "scenarios567/control1/replay.log": "91a8953aa080333f56c7bfcf0b24201bf5abe887da57a36f455b4ef929f7968f",
+    "scenarios567/control1/run/xws-client/static/writer/report.json": "775b89889200ca5d70f90e4574ff13d1ca4c2e5551e9362f6566d262b0857520",
+    "scenarios567/control1/run/xws-client/static/writer/samples.jsonl": "0bbac714acbb00bb5a7a618855f79a9712007923e62de57cf8084ab7c5add37d",
+    "scenarios567/control1/run/xws-client/dynamic/writer/report.json": "ecfa76074d7661716f9a066f6ecca2c5d8b1935e0c2476a8e94433e1e19ac01f",
+    "scenarios567/control1/run/xws-client/dynamic/writer/samples.jsonl": "1999df9eea301dab4fe4de666d0f50b0a7a66355a61309efc6f3d29f158b0e7c"
+  }
+}

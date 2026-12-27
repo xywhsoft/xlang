@@ -46,12 +46,14 @@ def order(pairs):
             yield pair, kind
 
 
-def summarize(path, pairs, warm):
+def summarize(path, pairs, warm, *, scenario_args=None):
     samples = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     if [(sample["pair"], sample["kind"]) for sample in samples] != list(order(pairs)):
         raise ValueError(f"missing or out-of-order process pairs in {path}")
     data = {phase: {"c": [], "xlang": []} for phase in ("cold", "warm")}
     for sample in samples:
+        if scenario_args is not None and sample.get("args") != [sample["kind"], str(warm), *scenario_args]:
+            raise ValueError(f"unexpected benchmark arguments at pair {sample['pair']} in {path}")
         rows = sample["stdout"].splitlines()
         for phase, n, row in zip(data, (1, warm), rows, strict=True):
             count, elapsed, allocated, reallocated = row.split()
@@ -120,9 +122,11 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
         args = [scenario] if len(scenarios) > 1 else []
         with raw.open("x", encoding="utf-8") as stream:
             for pair, kind in order(pairs):
-                stdout = run([image, kind, str(warm), *args], out, env, timeout=90)
-                print(json.dumps({"pair": pair, "kind": kind, "stdout": stdout}), file=stream, flush=True)
-        report = dict(common, samplesSha256=sha256(raw), measurements=summarize(raw, pairs, warm))
+                command = [image, kind, str(warm), *args]
+                stdout = run(command, out, env, timeout=90)
+                print(json.dumps(dict(pair=pair, kind=kind, args=command[1:], stdout=stdout)), file=stream, flush=True)
+        report = dict(common, scenario=scenario, scenarioArgs=args, samplesSha256=sha256(raw),
+                      measurements=summarize(raw, pairs, warm, scenario_args=args))
         target = directory / "report.json"
         target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(target, flush=True)
