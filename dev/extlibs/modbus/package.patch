@@ -1,0 +1,919 @@
+--- a/extlibs/modbus/modbus_native.c
++++ b/extlibs/modbus/modbus_native.c
+@@ -1,244 +1,154 @@
+-/*
+- * modbus_native.c - MODBUS/TCP (MBAP) frame codec over hex strings.
+- *
+- * buildRead/buildWrite emit request frames with the MBAP header
+- * (transaction, protocol 0, length, unit) plus the function PDU.
+- * parseResponse reads register values, write echoes, and exception
+- * frames. Binary frames cross the xlang boundary as lowercase hex;
+- * bytesToFrame returns a raw buffer pointer the xlang side wraps in
+- * stdlib Buffer, and frameToBytesHex converts received raw memory
+- * back to hex.
+- */
+-#include <stdlib.h>
+-#include <stdint.h>
+-#include <string.h>
+-#include <stdio.h>
++/* Modbus TCP codec. Validate an entire response before allocating its fields. */
++#include "modbus_native.h"
+ 
+-#define XRT_MODULE_BUFFER
+-#define XRT_MODULE_VALUE_CONTAINER
+-#include "xrt.h"
+-
+-#define XM_DOMAIN "xlang.extlib.modbus"
++/* Keep the raw byte conversion limit from the original binding. */
++enum { XM_RAW_MAX = 263 };
+ 
+ static void xm_error(const char *message) {
+-    xrtSetErrorInfo(XERR_VALUE, XM_DOMAIN, 0, message);
++    xrtSetErrorInfo(XERR_VALUE, "xlang.extlib.modbus", 0, message);
+ }
+ 
+-static xvalue *xm_null(void) {
+-    return xrtValueNull();
+-}
+-
+-static int xm_hex_digit(int c) {
+-    if (c >= '0' && c <= '9') return c - '0';
+-    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+-    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
++static int xm_decode(const char *hex, uint8 *bytes) {
++    size_t size, n = 0;
++    if (hex) {
++        while (n <= 2 * XM_RAW_MAX && hex[n]) ++n;
++        if (n <= 2 * XM_RAW_MAX &&
++            xrtHexDecode((xstrview){hex, n}, bytes, XM_RAW_MAX, &size, 0))
++            return (int)size;
++    }
++    xm_error("invalid hex frame");
+     return -1;
+ }
+ 
+-static int xm_hex_to_bytes(const char *hex, unsigned char *out, size_t cap) {
+-    size_t n = strlen(hex);
+-    size_t i;
+-    if (n % 2 != 0 || n / 2 > cap) return -1;
+-    for (i = 0; i < n / 2; i++) {
+-        int hi = xm_hex_digit(hex[i * 2]);
+-        int lo = xm_hex_digit(hex[i * 2 + 1]);
+-        if (hi < 0 || lo < 0) return -1;
+-        out[i] = (unsigned char)((hi << 4) | lo);
+-    }
+-    return (int)(n / 2);
++static int xm_word(const uint8 *p) {
++    return (p[0] << 8) | p[1];
+ }
+ 
+-static void xm_bytes_to_hex(const unsigned char *in, size_t n, char *out) {
+-    static const char *digits = "0123456789abcdef";
+-    size_t i;
+-    for (i = 0; i < n; i++) {
+-        out[i * 2] = digits[in[i] >> 4];
+-        out[i * 2 + 1] = digits[in[i] & 0xF];
++static char *xm_request(int64_t transaction, int64_t unit, int function,
++    int64_t address, int64_t value) {
++    if (transaction < 0 || transaction > 65535 || unit < 0 || unit > 255 ||
++        address < 0 || address > 65535 || value < 0 || value > 65535) {
++        xm_error("request parameters out of range");
++        return NULL;
+     }
+-    out[n * 2] = '\0';
++    uint8 frame[] = {
++        (uint8)(transaction >> 8), (uint8)transaction, 0, 0, 0, 6,
++        (uint8)unit, (uint8)function, (uint8)(address >> 8), (uint8)address,
++        (uint8)(value >> 8), (uint8)value
++    };
++    return xrtHexEncodeNew(frame, sizeof(frame), 0);
+ }
+ 
+-/* Validate MBAP header; returns the declared length or -1. */
+-static int xm_mbap_check(const unsigned char *f, int len) {
+-    int declared;
+-    if (len < 8) return -1;
+-    if (f[2] != 0 || f[3] != 0) return -1;
+-    declared = (f[4] << 8) | f[5];
+-    if (declared < 2 || declared > 254 || 6 + declared != len) return -1;
+-    return declared;
++char *xm_build_read(int64_t transaction, int64_t unit,
++    int64_t startAddr, int64_t quantity, int function) {
++    xrtClearError();
++    if (function < 1 || function > 4 || quantity < 1 ||
++        quantity > (function <= 2 ? 2000 : 125) || startAddr > 65536 - quantity) {
++        xm_error("read parameters out of range");
++        return NULL;
++    }
++    return xm_request(transaction, unit, function, startAddr, quantity);
+ }
+ 
+-const char *xm_build_read(int64_t transaction, int64_t unit,
+-    int64_t startAddr, int64_t quantity, int function) {
+-    static char hex[32];
+-    unsigned char f[12];
+-    if (transaction < 0 || transaction > 0xFFFF || unit < 0 ||
+-        unit > 0xFF || startAddr < 0 || startAddr > 0xFFFF ||
+-        quantity < 1 || quantity > 125) {
+-        xm_error("read parameters out of range");
+-        hex[0] = '\0';
+-        return hex;
+-    }
+-    f[0] = (unsigned char)(transaction >> 8);
+-    f[1] = (unsigned char)(transaction & 0xFF);
+-    f[2] = 0;
+-    f[3] = 0;
+-    f[4] = 0;
+-    f[5] = 6;
+-    f[6] = (unsigned char)unit;
+-    f[7] = (unsigned char)function;
+-    f[8] = (unsigned char)(startAddr >> 8);
+-    f[9] = (unsigned char)(startAddr & 0xFF);
+-    f[10] = (unsigned char)(quantity >> 8);
+-    f[11] = (unsigned char)(quantity & 0xFF);
+-    xm_bytes_to_hex(f, sizeof(f), hex);
+-    return hex;
++char *xm_build_write_single(int64_t transaction, int64_t unit,
++    int64_t addr, int64_t value) {
++    xrtClearError();
++    return xm_request(transaction, unit, 6, addr, value);
+ }
+ 
+-const char *xm_build_write_single(int64_t transaction, int64_t unit,
+-    int64_t addr, int64_t value) {
+-    static char hex[32];
+-    unsigned char f[12];
+-    if (transaction < 0 || transaction > 0xFFFF || unit < 0 ||
+-        unit > 0xFF || addr < 0 || addr > 0xFFFF || value < 0 ||
+-        value > 0xFFFF) {
+-        xm_error("write parameters out of range");
+-        hex[0] = '\0';
+-        return hex;
++static const char *xm_validate(const uint8 *f, int len) {
++    if (len < 9 || len > 260 || xm_word(f + 2) != 0 || xm_word(f + 4) != len - 6)
++        return "invalid MBAP header or frame length";
++
++    int function = f[7];
++    if (function & 0x80) {
++        if (function == 0x80 || len != 9 || !f[8]) return "invalid exception response";
++    } else if (function >= 1 && function <= 4) {
++        int count = f[8];
++        if (!count || count > 250 || len != 9 + count) return "invalid read byte count";
++        if (function >= 3 && (count & 1)) return "odd register byte count";
++    } else if (function == 5 || function == 6 || function == 16) {
++        if (len != 12) return "invalid write response length";
++        int value = xm_word(f + 10);
++        if (function == 5 && value != 0 && value != 0xff00) return "invalid coil state";
++        if (function == 16 && (!value || value > 123 || xm_word(f + 8) + value > 65536))
++            return "invalid write register range";
++    } else {
++        return "unsupported function code in response";
+     }
+-    f[0] = (unsigned char)(transaction >> 8);
+-    f[1] = (unsigned char)(transaction & 0xFF);
+-    f[2] = 0;
+-    f[3] = 0;
+-    f[4] = 0;
+-    f[5] = 6;
+-    f[6] = (unsigned char)unit;
+-    f[7] = 0x06;
+-    f[8] = (unsigned char)(addr >> 8);
+-    f[9] = (unsigned char)(addr & 0xFF);
+-    f[10] = (unsigned char)(value >> 8);
+-    f[11] = (unsigned char)(value & 0xFF);
+-    xm_bytes_to_hex(f, sizeof(f), hex);
+-    return hex;
++    return NULL;
++}
++
++static bool xm_set(xvalue *object, xstrview key, int number) {
++    xvalue *item = xrtValueInt(number);
++    return item && xrtValueObjectSetNew(object, key, item);
+ }
+ 
+ xvalue *xm_parse_response(const char *hex) {
+-    unsigned char f[263];
+-    xvalue *result;
+-    int len = xm_hex_to_bytes(hex, f, sizeof(f));
+-    int function;
+-    if (len < 0 || xm_mbap_check(f, len) < 0) {
+-        xm_error("response is not a valid mbap frame");
+-        return xm_null();
++    uint8 f[XM_RAW_MAX];
++    xrtClearError();
++    int len = xm_decode(hex, f);
++    if (len < 0) return xrtValueNull();
++    const char *error = xm_validate(f, len);
++    if (error) {
++        xm_error(error);
++        return xrtValueNull();
+     }
+-    function = f[7];
+-    result = xrtValueObject();
+-    if (result == NULL) return xm_null();
++
++    int function = f[7];
++    xvalue *values = NULL;
++    xvalue *result = xrtValueObject();
++    if (!result ||
++        !xm_set(result, XRT_STR_LITERAL("transaction"), xm_word(f)) ||
++        !xm_set(result, XRT_STR_LITERAL("unit"), f[6]) ||
++        !xm_set(result, XRT_STR_LITERAL("function"), function) ||
++        !xm_set(result, XRT_STR_LITERAL("exception"), function >> 7)) goto fail;
++    if (function & 0x80) {
++        if (!xm_set(result, XRT_STR_LITERAL("exceptionCode"), f[8])) goto fail;
++    } else if (function <= 4) {
++        int step = function <= 2 ? 1 : 2;
++        values = xrtValueArray();
++        if (!values) goto fail;
++        for (int i = 9; i < len; i += step) {
++            xvalue *item = xrtValueInt(step == 1 ? f[i] : xm_word(f + i));
++            if (!item || !xrtValueArrayAppendNew(values, item)) goto fail;
++        }
++        if (!xrtValueObjectSetTake(result, XRT_STR_LITERAL("values"), &values)) goto fail;
++    } else if (!xm_set(result, XRT_STR_LITERAL("address"), xm_word(f + 8)) ||
++               !xm_set(result, XRT_STR_LITERAL("value"), xm_word(f + 10))) goto fail;
++    return result;
++
++fail:
+     {
+-        xstrview view;
+-        view.Data = "transaction";
+-        view.Size = 11;
+-        xrtValueObjectSetNew(result, view, xrtValueInt((f[0] << 8) | f[1]));
+-        view.Data = "unit";
+-        view.Size = 4;
+-        xrtValueObjectSetNew(result, view, xrtValueInt(f[6]));
+-        view.Data = "function";
+-        view.Size = 8;
+-        xrtValueObjectSetNew(result, view, xrtValueInt(function));
++        xerror *cause = xrtTakeError();
++        if (values) xrtValueRelease(values);
++        if (result) xrtValueRelease(result);
++        xrtSetErrorTake(cause);
++        return xrtValueNull();
+     }
+-    if (function & 0x80) {
+-        xstrview view;
+-        view.Data = "exception";
+-        view.Size = 9;
+-        xrtValueObjectSetNew(result, view, xrtValueInt(1));
+-        view.Data = "exceptionCode";
+-        view.Size = 13;
+-        xrtValueObjectSetNew(result, view, xrtValueInt(len > 8 ? f[8] : 0));
+-        return result;
+-    }
+-    {
+-        xstrview view;
+-        view.Data = "exception";
+-        view.Size = 9;
+-        xrtValueObjectSetNew(result, view, xrtValueInt(0));
+-    }
+-    if (function == 0x01 || function == 0x02 || function == 0x03 ||
+-        function == 0x04) {
+-        xvalue *values = xrtValueArray();
+-        int byteCount = len > 8 ? f[8] : 0;
+-        int i;
+-        xstrview view;
+-        if (values == NULL || 9 + byteCount != len) {
+-            if (values != NULL) xrtValueRelease(values);
+-            xm_error("read response data is truncated");
+-            return xm_null();
+-        }
+-        if ((function == 0x03 || function == 0x04) && byteCount % 2 != 0) {
+-            xrtValueRelease(values);
+-            xm_error("register byte count must be even");
+-            return xm_null();
+-        }
+-        if (function == 0x03 || function == 0x04) {
+-            for (i = 0; i + 1 < byteCount; i += 2) {
+-                xrtValueArrayAppendNew(values,
+-                    xrtValueInt((f[9 + i] << 8) | f[9 + i + 1]));
+-            }
+-        } else {
+-            for (i = 0; i < byteCount; i++) {
+-                xrtValueArrayAppendNew(values, xrtValueInt(f[9 + i]));
+-            }
+-        }
+-        view.Data = "values";
+-        view.Size = 6;
+-        xrtValueObjectSetNew(result, view, values);
+-        return result;
+-    }
+-    if (function == 0x05 || function == 0x06 || function == 0x10) {
+-        xstrview view;
+-        view.Data = "address";
+-        view.Size = 7;
+-        xrtValueObjectSetNew(result, view,
+-            xrtValueInt(len > 10 ? ((f[8] << 8) | f[9]) : 0));
+-        view.Data = "value";
+-        view.Size = 5;
+-        xrtValueObjectSetNew(result, view,
+-            xrtValueInt(len > 11 ? ((f[10] << 8) | f[11]) : 0));
+-        return result;
+-    }
+-    xm_error("unsupported function code in response");
+-    return xm_null();
+ }
+ 
+-/* Convert a hex frame into a fresh buffer; the xlang side wraps the
+-   returned pointer in stdlib Buffer(point) and owns it from then on. */
+ void *xm_hex_to_frame(const char *hex) {
+-    unsigned char bytes[263];
+-    int len = xm_hex_to_bytes(hex, bytes, sizeof(bytes));
+-    xbuffer *buffer;
+-    int i;
+-    if (len < 0) {
+-        xm_error("invalid hex frame");
++    uint8 bytes[XM_RAW_MAX];
++    xrtClearError();
++    int len = xm_decode(hex, bytes);
++    if (len < 0) return NULL;
++    xbuffer *buffer = xrtBufferCreate();
++    if (!buffer) return NULL;
++    if (len && !xrtBufferAppend(buffer, (xbytesview){bytes, (size_t)len})) {
++        xerror *cause = xrtTakeError();
++        xrtBufferDestroy(buffer);
++        xrtSetErrorTake(cause);
+         return NULL;
+-    }
+-    buffer = xrtBufferCreate();
+-    if (buffer == NULL) return NULL;
+-    for (i = 0; i < len; i++) {
+-        if (!xrtBufferAppendByte(buffer, bytes[i])) {
+-            xrtBufferDestroy(buffer);
+-            return NULL;
+-        }
+     }
+     return buffer;
+ }
+ 
+-/* Convert raw received memory [data, data+size) to hex. */
+-const char *xm_frame_to_hex(void *data, int64_t size) {
+-    static char hex[528];
+-    hex[0] = '\0';
+-    if (data == NULL || size < 0 || size > 263) {
+-        xm_error("frameToHex size must be 0-263");
+-        return hex;
++char *xm_frame_to_hex(void *data, int64_t size) {
++    xrtClearError();
++    if ((!data && size) || size < 0 || size > XM_RAW_MAX) {
++        xm_error("frameToHex expects 0-263 bytes");
++        return NULL;
+     }
+-    xm_bytes_to_hex((const unsigned char *)data, (size_t)size, hex);
+-    return hex;
++    return xrtHexEncodeNew(data, (size_t)size, 0);
+ }
+--- a/extlibs/modbus/src/modbus.xl
++++ b/extlibs/modbus/src/modbus.xl
+@@ -1,14 +1,19 @@
+-extern "xm_build_read" func __mb_build_read(int transaction, int unit, int startAddr, int quantity, c_int function) as string
+-extern "xm_build_write_single" func __mb_build_write(int transaction, int unit, int addr, int value) as string
++extern "xm_build_read" @owned func __mb_build_read(int transaction, int unit, int startAddr, int quantity, c_int function) as string
++extern "xm_build_write_single" @owned func __mb_build_write(int transaction, int unit, int addr, int value) as string
+ extern "xm_parse_response" func __mb_parse_response(string hex) as var
+ extern "xm_hex_to_frame" func __mb_hex_to_frame(string hex) as point
+-extern "xm_frame_to_hex" func __mb_frame_to_hex(point data, int size) as string
++extern "xm_frame_to_hex" @owned func __mb_frame_to_hex(point data, int size) as string
+ 
+ 
+ 
+-// 帧编解码（hex 跨 ABI）
++// C 接口使用以零结尾的字符串，避免悄悄截断输入。
++func __mb_check_hex(string hex)
++    if string.byteLen(hex) > 526 or string.indexOf(hex, "\0", false, string.byteLen(hex), 1) >= 0 then
++        throw ValueError "modbus: invalid hex frame"
++    end
++end
+ 
+-// buildReadHolding 构造 FC3 读保持寄存器请求（16 进制 MBAP 帧）
++// buildReadHolding 构造 FC3 读保持寄存器请求，数量 1 至 125，返回小写十六进制帧。
+ export func buildReadHolding(int transaction, int unit, int startAddr, int quantity) as string
+     string frame = __mb_build_read(transaction, unit, startAddr, quantity, 3)
+     if frame == "" then
+@@ -17,7 +22,7 @@
+     return frame
+ end
+ 
+-// buildReadCoils 构造 FC1 读线圈请求
++// buildReadCoils 构造 FC1 读线圈请求，数量 1 至 2000，地址范围不可越过 65535。
+ export func buildReadCoils(int transaction, int unit, int startAddr, int quantity) as string
+     string frame = __mb_build_read(transaction, unit, startAddr, quantity, 1)
+     if frame == "" then
+@@ -36,8 +41,9 @@
+ end
+ 
+ // parseResponse 解析应答帧，返回 {transaction, unit, function, exception, ...}
+-// 读应答含 values 数组；写应答含 address 与 value；异常帧含 exceptionCode
++// FC1/2 的 values 保留打包字节，FC3/4 按寄存器返回。FC5/6/16 含 address 和 value，异常帧含 exceptionCode。
+ export func parseResponse(string hex) as var
++    __mb_check_hex(hex)
+     var r = __mb_parse_response(hex)
+     if r == null then
+         throw ValueError "modbus: response is not a valid mbap frame"
+@@ -47,6 +53,7 @@
+ 
+ // hexToFrame 把 hex 帧包装为 Buffer（用于 sendBytes）
+ export func hexToFrame(string hex) as Buffer
++    __mb_check_hex(hex)
+     return Buffer(__mb_hex_to_frame(hex))
+ end
+ 
+@@ -77,7 +84,9 @@
+         Buffer response = Buffer()
+         __mb_read_exact(stream, response, 6, deadline)
+         int length = int(response.byteAt(4)) * 256 + int(response.byteAt(5))
+-        if length < 2 or length > 254 then throw ValueError "modbus: invalid MBAP length" end
++        if response.byteAt(2) != 0 or response.byteAt(3) != 0 or length < 3 or length > 254 then
++            throw ValueError "modbus: invalid MBAP header"
++        end
+         __mb_read_exact(stream, response, 6 + length, deadline)
+         var parsed = parseResponse(frameToHex(response))
+         if int(parsed["transaction"]) != transaction or int(parsed["unit"]) != unit then
+@@ -101,15 +110,20 @@
+         throw IOError "modbus: send did not drain"
+     end
+ end
++// readHolding 同步读取保持寄存器。每条连接同时只允许一次交换。
+ export func readHolding(TcpStream stream, int unit, int startAddr, int quantity) as var
+     int transaction = __mb_transaction()
+     var parsed = __mb_exchange(stream, buildReadHolding(transaction, unit, startAddr, quantity), transaction, unit, 3)
+     if int(parsed["exception"]) != 0 then
+         throw ValueError "modbus exception " + string(parsed["exceptionCode"])
+     end
+-    if parsed["values"].length != quantity then throw ValueError "modbus: register count does not match" end
++    if parsed["values"].length != quantity then
++        stream.abort()
++        throw ValueError "modbus: register count does not match"
++    end
+     return parsed["values"]
+ end
++// writeSingle 同步写入一个寄存器，校验回显地址和值后返回写入值。
+ export func writeSingle(TcpStream stream, int unit, int addr, int value) as int
+     int transaction = __mb_transaction()
+     var parsed = __mb_exchange(stream, buildWriteSingle(transaction, unit, addr, value), transaction, unit, 6)
+@@ -117,6 +131,7 @@
+         throw ValueError "modbus exception " + string(parsed["exceptionCode"])
+     end
+     if int(parsed["address"]) != addr or int(parsed["value"]) != value then
++        stream.abort()
+         throw ValueError "modbus: write response does not echo the request"
+     end
+     return int(parsed["value"])
+--- a/extlibs/modbus/xlang.package.json
++++ b/extlibs/modbus/xlang.package.json
+@@ -1,30 +1,19 @@
+ ﻿{
+-    "native":  {
+-                   "singleton":  false,
+-                   "loadName":  "",
+-                   "version":  ""
+-               },
+-    "kind":  "demo6-extlib",
+-    "version":  "1.0.0",
+-    "format":  "xlang-package-1",
+-    "dependencies":  [
+-
+-                     ],
+-    "artifact":  {
+-                     "cSources":  [
+-                                      "modbus_native.c"
+-                                  ],
+-                     "xlSources":  [
+-                                       "src/modbus.xl"
+-                                   ],
+-                     "kind":  "source"
+-                 },
+-    "name":  "modbus",
+-    "links":  [
+-
+-              ],
+-    "loadlibs":  [
+-
+-                 ],
+-    "abiVersion":  "1"
++    "format": "xlang-package-1",
++    "name": "modbus",
++    "version": "1.0.0",
++    "abiVersion": "1",
++    "kind": "demo6-extlib",
++    "description": "Modbus TCP frame codec and synchronous holding register client",
++    "artifact": {
++        "kind": "source",
++        "cSources": ["modbus_native.c"],
++        "xlSources": ["src/modbus.xl"],
++        "xrtModules": ["XRT_MODULE_BUFFER", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_CODEC_HEX"]
++    },
++    "links": [],
++    "loadlibs": [],
++    "dependencies": [],
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl"] },
++    "native": { "singleton": false, "loadName": "", "version": "" }
+ }
+--- a/examples/extlibs/net/modbus.xl
++++ b/examples/extlibs/net/modbus.xl
+@@ -19,10 +19,15 @@
+     Buffer frame = modbus.hexToFrame(modbus.buildReadHolding(1, 1, 0, 5))
+     println("frame bytes:", int(frame.len()), "hex back:", modbus.frameToHex(frame))
+ 
+-    // 与真实设备交互：
+-    // TcpStream plc = TcpStream(engine, NetAddress.parse("192.168.1.50", 502))
+-    // var regs = modbus.readHolding(plc, 1, 0, 4)
+-    // modbus.writeSingle(plc, 1, 100, 1234)
++    // 异常应答与非法帧分别处理。先核对头部长度，再读取寄存器。
++    try
++        modbus.parseResponse("00010000000501030412345678")
++        return 1
++    catch ValueError problem
++        println("invalid length rejected")
++    end
++    assert modbus.frameToHex(frame) == "000100000006010300000005"
++    assert err["exceptionCode"] == 2 and r["values"][0] == 4660
+ 
+     println("modbus example: PASS")
+     return 0
+diff --git a/extlibs/modbus/modbus_native.h b/extlibs/modbus/modbus_native.h
+new file mode 100644
+--- /dev/null
++++ b/extlibs/modbus/modbus_native.h
+@@ -0,0 +1,31 @@
++#ifndef XL_MODBUS_NATIVE_H
++#define XL_MODBUS_NATIVE_H
++
++#include <stdint.h>
++
++#ifndef XRT_MODULE_BUFFER
++#define XRT_MODULE_BUFFER
++#endif
++#ifndef XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_VALUE_CONTAINER
++#endif
++#ifndef XRT_MODULE_CODEC_HEX
++#define XRT_MODULE_CODEC_HEX
++#endif
++#include "xrt.h"
++
++/* Inputs are borrowed for this call. On failure check xrtGetError(). */
++/* Release each returned string with xrtFree. Errors return NULL. */
++char *xm_build_read(int64_t transaction, int64_t unit, int64_t startAddr,
++    int64_t quantity, int function);
++char *xm_build_write_single(int64_t transaction, int64_t unit, int64_t addr,
++    int64_t value);
++char *xm_frame_to_hex(void *data, int64_t size);
++
++/* Release the result with xrtValueRelease. Errors return xrtValueNull(). */
++xvalue *xm_parse_response(const char *hex);
++
++/* Returns an owned xbuffer for Buffer(point) or xrtBufferDestroy, NULL on error. */
++void *xm_hex_to_frame(const char *hex);
++
++#endif
+diff --git a/extlibs/modbus/README.md b/extlibs/modbus/README.md
+new file mode 100644
+--- /dev/null
++++ b/extlibs/modbus/README.md
+@@ -0,0 +1,48 @@
++# Modbus TCP
++
++`import modbus` 提供 MBAP 帧编解码和同步保持寄存器客户端。下例使用固定数据，可离线运行。
++
++```xlang
++import modbus
++
++string request = modbus.buildReadHolding(1, 1, 0, 2)
++assert request == "000100000006010300000002"
++var response = modbus.parseResponse("00010000000701030412345678")
++assert response["transaction"] == 1 and response["exception"] == 0
++assert response["values"][0] == 4660 and response["values"][1] == 22136
++```
++
++## 构造请求
++
++前三个参数依次为事务号、单元号和从零开始的地址。事务号和地址取值为 0 至 65535，单元号为 0 至 255。读取区间的末地址不得越过 65535。成功时返回小写十六进制字符串。
++
++| 函数 | 功能码 | 第四个参数 |
++| --- | --- | --- |
++| `buildReadCoils` | 1 | 线圈数量，1 至 2000 |
++| `buildReadHolding` | 3 | 寄存器数量，1 至 125 |
++| `buildWriteSingle` | 6 | 要写入的无符号值，0 至 65535 |
++
++## 处理应答
++
++`parseResponse(hex)` 只接受一个完整的 Modbus TCP 应答。协议号为零，长度字段包含单元号和整个 PDU。返回对象含 `transaction`、`unit`、`function` 和整数标记 `exception`。
++
++- FC1、FC2 的 `values` 是打包字节，每个字节从最低位开始。调用者根据请求数量忽略最后一个字节的填充位。
++- FC3、FC4 的 `values` 是按大端字节序读取的无符号 16 位寄存器值。
++- FC5、FC6、FC16 返回 `address` 和 `value`。FC5 的值为 0 或 65280，FC16 的值表示写入寄存器数量，范围为 1 至 123。
++- 异常帧保留功能码的高位，`exception` 为 1，`exceptionCode` 为设备报告的非零异常码。请在访问普通字段之前检查该标记。
++
++`hexToFrame(hex)` 与 `frameToHex(buffer)` 仅转换原始字节，保留原接口 0 至 263 字节的范围。十六进制输入可混用大小写，必须成对，不接受分隔符或内嵌零字符。完整应答的协议约束由 `parseResponse` 单独验证。非法参数或畸形帧引发 `ValueError`，分配失败引发 `MemoryError`。
++
++## 同步连接
++
++将已建立的 `TcpStream` 传给 `readHolding(stream, unit, startAddr, quantity)` 获取寄存器数组，或传给 `writeSingle(stream, unit, addr, value)` 获取经核对的写入值。连接由调用者建立并关闭，同一条连接上的调用必须串行。只有得到设备授权时才执行写操作。
++
++每次交换共用 5 秒期限。合法设备异常引发带异常码的 `ValueError`，连接仍可复用。协议错误、响应与请求不符、传输失败或超时会中止连接。重新建立连接后再进行后续操作。写请求失败后设备状态可能已经变化，请先核实。未提供 RTU 串口、服务端或自动重试。
++
++## C 接口和验证
++
++`modbus_native.h` 声明了 C 接口。输入仅在调用期间借用。所有返回的字符串由调用者用 `xrtFree` 释放，解析结果用 `xrtValueRelease` 释放，原始缓冲区用 `xrtBufferDestroy` 释放。字符串与缓冲区失败时返回 NULL，解析失败返回 `xrtValueNull()`，错误由 `xrtGetError()` 提供。
++
++示例见运行目录的 `examples/extlibs/net/modbus.xl` 和 `modbus_c.c`。在运行目录用 `xl run extlibs/modbus/test/boundaries.xl` 验证边界。内存调试版 XRT 还可运行 `test/allocations.xl` 和 `test/safety_c.c`。仓库内的 `dev/extlibs/qualification/check_modbus.py` 使用回环地址和临时端口验证读写。
++
++协议参考 [Modbus Application Protocol Specification V1.1b3](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf) 第 6.1 至 6.6 节、第 6.12 节和第 7 节。
+diff --git a/extlibs/modbus/test/boundaries.xl b/extlibs/modbus/test/boundaries.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/modbus/test/boundaries.xl
+@@ -0,0 +1,98 @@
++import modbus
++
++func expectInvalid(string frame)
++    bool rejected = false
++    try
++        modbus.parseResponse(frame)
++    catch ValueError problem
++        rejected = true
++    end
++    assert rejected, frame
++end
++
++func main(...) as int
++    string first = modbus.buildReadHolding(65535, 255, 65411, 125)
++    string coils = modbus.buildReadCoils(0, 0, 63536, 2000)
++    string write = modbus.buildWriteSingle(0, 0, 65535, 65535)
++    assert modbus.buildReadCoils(1, 255, 65535, 1) == "000100000006ff01ffff0001"
++    assert modbus.buildReadHolding(1, 255, 65535, 1) == "000100000006ff03ffff0001"
++    assert modbus.buildWriteSingle(1, 255, 0, 0) == "000100000006ff0600000000"
++    assert first == "ffff00000006ff03ff83007d"
++    assert coils == "0000000000060001f83007d0"
++    assert write == "0000000000060006ffffffff"
++    for option in range(12)
++        bool rejected = false
++        try
++            if option == 0 then modbus.buildReadHolding(-1, 0, 0, 1) end
++            if option == 1 then modbus.buildReadHolding(65536, 0, 0, 1) end
++            if option == 2 then modbus.buildReadHolding(0, -1, 0, 1) end
++            if option == 3 then modbus.buildReadHolding(0, 256, 0, 1) end
++            if option == 4 then modbus.buildReadHolding(0, 0, 0, 0) end
++            if option == 5 then modbus.buildReadHolding(0, 0, 0, 126) end
++            if option == 6 then modbus.buildReadHolding(0, 0, 65535, 2) end
++            if option == 7 then modbus.buildReadCoils(0, 0, 0, 2001) end
++            if option == 8 then modbus.buildReadCoils(0, 0, 63537, 2000) end
++            if option == 9 then modbus.buildWriteSingle(0, 0, 0, -1) end
++            if option == 10 then modbus.buildWriteSingle(0, 0, 0, 65536) end
++            if option == 11 then modbus.buildReadCoils(0, 0, -1, 1) end
++        catch ValueError problem
++            rejected = true
++        end
++        assert rejected, "invalid request accepted"
++    end
++
++    string data = ""
++    for i in range(125)
++        data += "01fF"
++    end
++    for prefix in ["0000000000fd0001fa", "0000000000fd0002fa"]
++        var packed = modbus.parseResponse(prefix + data)
++        assert packed["values"].length == 250 and packed["values"][249] == 255
++    end
++    for prefix in ["ffff000000fdff03fa", "ffff000000fdff04fa"]
++        var regs = modbus.parseResponse(prefix + data)
++        assert regs["transaction"] == 65535 and regs["unit"] == 255
++        assert regs["values"].length == 125 and regs["values"][124] == 511
++    end
++    assert modbus.parseResponse("0001000000060105ffff0000")["value"] == 0
++    assert modbus.parseResponse("0001000000060105ffffff00")["value"] == 65280
++    assert modbus.parseResponse(write)["value"] == 65535
++    assert modbus.parseResponse("0001000000060110ff85007b")["value"] == 123
++    assert modbus.parseResponse("000100000003018602")["exceptionCode"] == 2
++    expectInvalid("0000000000fe0001fb" + data + "00")
++    expectInvalid("0000000000ff0003fc" + data + "0000")
++    for frame in ["", "00", "000100010003018302", "0001000000020183",
++                  "000100000003018002", "000100000003018300", "00010000000401830203",
++                  "0001000000020106", "00010000000701060000000102", "000100000003010300",
++                  "000100000003010100", "000100000006010500000001", "0001000000060110ffff0002",
++                  "000100000006011000000000", "00010000000601100000007c", "000100000006010700000000",
++                  "000100000003018302\0ff", "00010000000301830g", "00010000000301830"]
++        expectInvalid(frame)
++    end
++
++    string full = data + "000102030405060708090a0b0c"
++    assert modbus.frameToHex(modbus.hexToFrame("")) == ""
++    assert modbus.frameToHex(modbus.hexToFrame("00AbCd")) == "00abcd"
++    Buffer raw = modbus.hexToFrame(full)
++    assert raw.len() == 263 and modbus.frameToHex(raw) == string.lower(full)
++    for invalid in ["f", "01G0", "00 1", "00\0ff", full + "00"]
++        bool rejected = false
++        try
++            modbus.hexToFrame(invalid)
++        catch ValueError problem
++            rejected = true
++        end
++        assert rejected, "invalid hex accepted"
++    end
++    raw.appendByte(1)
++    bool tooLong = false
++    try
++        modbus.frameToHex(raw)
++    catch ValueError problem
++        tooLong = true
++    end
++    assert tooLong
++    assert modbus.parseResponse("000100000005010402ffff")["values"][0] == 65535
++    println("modbus boundaries ok")
++    return 0
++end
+diff --git a/extlibs/modbus/test/safety_c.c b/extlibs/modbus/test/safety_c.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/modbus/test/safety_c.c
+@@ -0,0 +1,101 @@
++/* Compile with xl run/build or link with an XRT memory debug build. */
++#define XRT_MODULE_MEMORY_DEBUG
++#include "../modbus_native.c"
++#include <stdio.h>
++#include <string.h>
++
++#define CHECK(ok) do { if (!(ok)) { fprintf(stderr, "failed at %d\n", __LINE__); return 1; } } while (0)
++
++static bool balanced(const xmemdebugsnapshot *a, const xmemdebugsnapshot *b) {
++    return a->LiveCount == b->LiveCount && a->LiveBytes == b->LiveBytes &&
++        a->InvalidFreeCount == b->InvalidFreeCount && a->DoubleFreeCount == b->DoubleFreeCount &&
++        a->OverflowCount == b->OverflowCount && a->UnderflowCount == b->UnderflowCount &&
++        a->UseAfterFreeCount == b->UseAfterFreeCount;
++}
++
++static bool value_error(void) {
++    return xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_VALUE;
++}
++
++int main(void) {
++    const char *invalid[] = {
++        NULL, "0001000000020183", "00010000000401830203", "0001000000020106",
++        "00010000000701060000000102", "000100000003010300", "000100000006010500000001",
++        "0001000000060110ffff0002", "000100000003018300", "00010000000401030101",
++        "000100000003010102", "000100000006010700000000"
++    };
++    const char *replies[] = {
++        "00010000000701030412345678", "000100000006010600010002", "000100000003018302",
++        "000100000005010102ffaa"
++    };
++    xmemdebugsnapshot start, before, after;
++    CHECK(xrtMemDebugEnabled());
++    xrtClearError();
++    xrtMemDebugSnapshot(&start);
++    for (int n = 0; n < 10; ++n) {
++        for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); ++i)
++            CHECK(xm_parse_response(invalid[i]) == xrtValueNull() && value_error());
++        CHECK(!xm_build_read(1, 1, 0, 2, 5) && value_error());
++        CHECK(!xm_build_read(1, 1, INT64_MAX, INT64_MIN, 3) && value_error());
++        CHECK(!xm_build_read(1, 1, 65535, 2, 4) && value_error());
++        CHECK(!xm_build_read(1, 1, 0, 2001, 2) && value_error());
++        CHECK(!xm_hex_to_frame(NULL) && value_error());
++        CHECK(!xm_frame_to_hex(NULL, 1) && value_error());
++        CHECK(!xm_frame_to_hex((void *)"abc", -1) && value_error());
++    }
++    char *first = xm_build_read(1, 1, 0, 2000, 1);
++    char *second = xm_build_read(2, 1, 0, 1, 3);
++    char *a = xm_frame_to_hex((void *)"A", 1);
++    char *b = xm_frame_to_hex(NULL, 0);
++    CHECK(!xrtGetError() && first && second && a && b);
++    CHECK(!strcmp(first, "0001000000060101000007d0") && !strcmp(second, "000200000006010300000001"));
++    CHECK(!strcmp(a, "41") && !strcmp(b, ""));
++    xrtFree(first);
++    xrtFree(second);
++    xrtFree(a);
++    xrtFree(b);
++    xrtMemDebugSnapshot(&after);
++    CHECK(balanced(&start, &after));
++
++    int faults = 0;
++    for (int op = 0; op < 8; ++op) {
++        int budget;
++        for (budget = 0; budget < 128; ++budget) {
++            xbuffer *buf = NULL;
++            char *text = NULL;
++            xvalue *object = NULL;
++            xrtMemDebugSnapshot(&before);
++            CHECK(xrtMemDebugFailAfter((uint64)budget));
++            if (op < 4) object = xm_parse_response(replies[op]);
++            if (op == 4) text = xm_build_read(1, 1, 0, 125, 3);
++            if (op == 5) text = xm_build_write_single(0, 0, 0, 0);
++            if (op == 6) buf = xm_hex_to_frame("00aBcd");
++            if (op == 7) text = xm_frame_to_hex((void *)"ABC", 3);
++            bool fault = xrtMemDebugFailTriggered();
++            bool memory = xrtGetError() && xrtErrorKind(xrtGetError()) == XERR_MEMORY;
++            xrtMemDebugFailClear();
++            if (fault) {
++                ++faults;
++                CHECK(memory && !text && !buf && (!object || object == xrtValueNull()));
++            } else {
++                CHECK(!xrtGetError());
++                if (op < 4) CHECK(object && xrtValueCount(object) == (op == 1 ? 6u : 5u));
++                if (op == 0 || op == 3)
++                    CHECK(xrtValueCount(xrtValueObjectGet(object, XRT_STR_LITERAL("values"))) == 2);
++                if (op == 6) CHECK(buf && xrtBufferView(buf).Size == 3);
++                if (op == 4 || op == 5 || op == 7) CHECK(text && *text);
++            }
++            if (text) xrtFree(text);
++            if (buf) xrtBufferDestroy(buf);
++            if (object) xrtValueRelease(object);
++            xrtClearError();
++            xrtMemDebugSnapshot(&after);
++            CHECK(balanced(&before, &after));
++            if (!fault) break;
++        }
++        CHECK(budget > 0 && budget < 128);
++    }
++    CHECK(balanced(&start, &after));
++    printf("modbus native ok: %d allocation failures, 8 success paths\n", faults);
++    return 0;
++}
+diff --git a/extlibs/modbus/test/allocations.xl b/extlibs/modbus/test/allocations.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/modbus/test/allocations.xl
+@@ -0,0 +1,52 @@
++import modbus
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++func main(...) as int
++    string frame = "00010000000701030412345678"
++    Buffer payload = modbus.hexToFrame(frame)
++    for op in range(6)
++        bool completed = false
++        int failed = 0
++        for budget in range(128)
++            bool memory = false
++            bool wrong = false
++            assert failAfter(uint64(budget))
++            try
++                if op == 0 then
++                    modbus.buildReadHolding(1, 1, 0, 2)
++                elseif op == 1 then
++                    modbus.buildReadCoils(1, 1, 0, 2000)
++                elseif op == 2 then
++                    modbus.buildWriteSingle(1, 1, 0, 42)
++                elseif op == 3 then
++                    modbus.hexToFrame(frame)
++                elseif op == 4 then
++                    modbus.frameToHex(payload)
++                else
++                    modbus.parseResponse(frame)
++                end
++            catch MemoryError problem
++                memory = true
++            catch Error problem
++                wrong = true
++            end
++            bool fault = failTriggered()
++            failClear()
++            if wrong or memory != fault then println("failed at op", op, "budget", budget) end
++            assert not wrong and memory == fault, "expected MemoryError on allocation failure"
++            if not fault then
++                completed = true
++                break
++            end
++            failed += 1
++        end
++        assert completed and failed > 0
++        assert modbus.frameToHex(payload) == frame
++        assert modbus.parseResponse(frame)["values"][1] == 22136
++    end
++    println("modbus allocations ok")
++    return 0
++end
+diff --git a/examples/extlibs/net/modbus_c.c b/examples/extlibs/net/modbus_c.c
+new file mode 100644
+--- /dev/null
++++ b/examples/extlibs/net/modbus_c.c
+@@ -0,0 +1,24 @@
++/* Offline Modbus example. No network I/O. */
++#include "../../../extlibs/modbus/modbus_native.c"
++#include <stdio.h>
++
++int main(void) {
++    int status = 1;
++    char *request = xm_build_read(1, 1, 0, 2, 3);
++    if (!request) return 1;
++    printf("FC3 request: %s\n", request);
++    xrtFree(request);
++
++    xvalue *reply = xm_parse_response("00010000000701030412345678");
++    if (reply == xrtValueNull()) return 1;
++    xvalue *values = xrtValueObjectGet(reply, XRT_STR_LITERAL("values"));
++    int64 first, second;
++    if (values && xrtValueCount(values) == 2 &&
++        xrtValueGetInt(xrtValueArrayGet(values, 0), &first) &&
++        xrtValueGetInt(xrtValueArrayGet(values, 1), &second)) {
++        printf("registers: %d %d\n", (int)first, (int)second);
++        status = first == 4660 && second == 22136 ? 0 : 1;
++    }
++    xrtValueRelease(reply);
++    return status;
++}

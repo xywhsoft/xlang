@@ -1,0 +1,19 @@
+﻿{
+    "format": "xlang-package-1",
+    "name": "modbus",
+    "version": "1.0.0",
+    "abiVersion": "1",
+    "kind": "demo6-extlib",
+    "description": "Modbus TCP frame codec and synchronous holding register client",
+    "artifact": {
+        "kind": "source",
+        "cSources": ["modbus_native.c"],
+        "xlSources": ["src/modbus.xl"],
+        "xrtModules": ["XRT_MODULE_BUFFER", "XRT_MODULE_VALUE_CONTAINER", "XRT_MODULE_CODEC_HEX"]
+    },
+    "links": [],
+    "loadlibs": [],
+    "dependencies": [],
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl"] },
+    "native": { "singleton": false, "loadName": "", "version": "" }
+}

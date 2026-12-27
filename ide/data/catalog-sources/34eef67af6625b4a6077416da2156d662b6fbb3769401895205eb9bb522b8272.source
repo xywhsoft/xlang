@@ -1,0 +1,48 @@
+# Modbus TCP
+
+`import modbus` 提供 MBAP 帧编解码和同步保持寄存器客户端。下例使用固定数据，可离线运行。
+
+```xlang
+import modbus
+
+string request = modbus.buildReadHolding(1, 1, 0, 2)
+assert request == "000100000006010300000002"
+var response = modbus.parseResponse("00010000000701030412345678")
+assert response["transaction"] == 1 and response["exception"] == 0
+assert response["values"][0] == 4660 and response["values"][1] == 22136
+```
+
+## 构造请求
+
+前三个参数依次为事务号、单元号和从零开始的地址。事务号和地址取值为 0 至 65535，单元号为 0 至 255。读取区间的末地址不得越过 65535。成功时返回小写十六进制字符串。
+
+| 函数 | 功能码 | 第四个参数 |
+| --- | --- | --- |
+| `buildReadCoils` | 1 | 线圈数量，1 至 2000 |
+| `buildReadHolding` | 3 | 寄存器数量，1 至 125 |
+| `buildWriteSingle` | 6 | 要写入的无符号值，0 至 65535 |
+
+## 处理应答
+
+`parseResponse(hex)` 只接受一个完整的 Modbus TCP 应答。协议号为零，长度字段包含单元号和整个 PDU。返回对象含 `transaction`、`unit`、`function` 和整数标记 `exception`。
+
+- FC1、FC2 的 `values` 是打包字节，每个字节从最低位开始。调用者根据请求数量忽略最后一个字节的填充位。
+- FC3、FC4 的 `values` 是按大端字节序读取的无符号 16 位寄存器值。
+- FC5、FC6、FC16 返回 `address` 和 `value`。FC5 的值为 0 或 65280，FC16 的值表示写入寄存器数量，范围为 1 至 123。
+- 异常帧保留功能码的高位，`exception` 为 1，`exceptionCode` 为设备报告的非零异常码。请在访问普通字段之前检查该标记。
+
+`hexToFrame(hex)` 与 `frameToHex(buffer)` 仅转换原始字节，保留原接口 0 至 263 字节的范围。十六进制输入可混用大小写，必须成对，不接受分隔符或内嵌零字符。完整应答的协议约束由 `parseResponse` 单独验证。非法参数或畸形帧引发 `ValueError`，分配失败引发 `MemoryError`。
+
+## 同步连接
+
+将已建立的 `TcpStream` 传给 `readHolding(stream, unit, startAddr, quantity)` 获取寄存器数组，或传给 `writeSingle(stream, unit, addr, value)` 获取经核对的写入值。连接由调用者建立并关闭，同一条连接上的调用必须串行。只有得到设备授权时才执行写操作。
+
+每次交换共用 5 秒期限。合法设备异常引发带异常码的 `ValueError`，连接仍可复用。协议错误、响应与请求不符、传输失败或超时会中止连接。重新建立连接后再进行后续操作。写请求失败后设备状态可能已经变化，请先核实。未提供 RTU 串口、服务端或自动重试。
+
+## C 接口和验证
+
+`modbus_native.h` 声明了 C 接口。输入仅在调用期间借用。所有返回的字符串由调用者用 `xrtFree` 释放，解析结果用 `xrtValueRelease` 释放，原始缓冲区用 `xrtBufferDestroy` 释放。字符串与缓冲区失败时返回 NULL，解析失败返回 `xrtValueNull()`，错误由 `xrtGetError()` 提供。
+
+示例见运行目录的 `examples/extlibs/net/modbus.xl` 和 `modbus_c.c`。在运行目录用 `xl run extlibs/modbus/test/boundaries.xl` 验证边界。内存调试版 XRT 还可运行 `test/allocations.xl` 和 `test/safety_c.c`。仓库内的 `dev/extlibs/qualification/check_modbus.py` 使用回环地址和临时端口验证读写。
+
+协议参考 [Modbus Application Protocol Specification V1.1b3](https://www.modbus.org/file/secure/modbusprotocolspecification.pdf) 第 6.1 至 6.6 节、第 6.12 节和第 7 节。

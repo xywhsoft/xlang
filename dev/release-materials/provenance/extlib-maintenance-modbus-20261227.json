@@ -1,0 +1,240 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "modbus": {
+      "version": "1.0.0",
+      "before": "d3a1a6a78b9fa8bccf62acbdf03d8639f3057c14498567778206156b6e8c63c9",
+      "after": "79b5735c2301608e7596efa1486a932f8aec43727fdd43f29263e714b143176b",
+      "files": {
+        "extlibs/modbus/modbus_native.c": "66c5bea2351556d46666dcefdf4324fcc3baf9ebebe10b0ab2f8440a15fdec00",
+        "extlibs/modbus/src/modbus.xl": "050053201e8787028cdfdebfc0ef62a3c8803e7cdc1912eed8c4dc6ab01e23fd",
+        "extlibs/modbus/xlang.package.json": "a25110e25ddda1d38c5df821e33d2ae0057305eb80c7f111d04682d943004895",
+        "examples/extlibs/net/modbus.xl": "f39d8ba3043f8729ef624354aa36c2456f9d666e7fb3323a96242c638e716d3d",
+        "extlibs/modbus/modbus_native.h": "c9b9307d6391028df43d9081c956db2ca86ee12221c34436532f8e1117411425",
+        "extlibs/modbus/README.md": "34eef67af6625b4a6077416da2156d662b6fbb3769401895205eb9bb522b8272",
+        "extlibs/modbus/test/boundaries.xl": "2e70a1ce4846482de518215260f704be5a209c440429585347e6cacf9414d161",
+        "extlibs/modbus/test/safety_c.c": "fea8ddcb56871c68461400413558265bdb76335f75d389a2d34ab87601a6eccc",
+        "extlibs/modbus/test/allocations.xl": "eb6e818bd7f333e0d047636ff3788e2a7febe050de1a1a4d69788d43f1b92e36",
+        "examples/extlibs/net/modbus_c.c": "18499f1fb1b254489f70743c6ddd3d14e5756a4e146787feb5bffb9bd6cae47b"
+      },
+      "originalInputs": {
+        "extlibs/modbus/modbus_native.c": "cc1488583097fb100a56209e3962ca2960a29142b6194dc3b992601bf3c58e17",
+        "extlibs/modbus/src/modbus.xl": "165d65e89a731f5a2801c484d25e33caf072caa5022904240057f0ce56be4f7b",
+        "extlibs/modbus/xlang.package.json": "aed3a5f44aa83637ca5e0bb8fa6664d14e4295820ae53fb0553082c8618bc17e",
+        "examples/extlibs/net/modbus.xl": "0a68dacae80e969a2b0b6f9bba3aeea060718c20f398f01bd7e8d72d2c1c53dd"
+      }
+    }
+  },
+  "status": "Windows x64 runtime and portable SDK verified for Modbus. Linux x64 and Android ARM64 cross-linked. Execution elsewhere pending.",
+  "rebuild": {
+    "path": "build/extlib-maintenance/bson-save/cli/xl.exe",
+    "files": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    },
+    "build": "Local test CLI linked with xrt_single_header_impl and the pinned core. Rebuilt the XRT objects, runtime and compiler resources and the TCC provider using the existing maintenance driver cohort. No product executable or SDK replaced.",
+    "bootstrap": "badfab83b4fea8b1b3d45ddaaeefef025b91165710dcfd3626a092ba5d64ecbd",
+    "providerSource": "c0ff24df275a465b0de888d1d54846d58a25cdcab383ccef9bf27c859378ddc7",
+    "precompiledManifest": "59c234706ad009cd6da5fc3e6d225c808b9aa55441518df2faef490ec422d522",
+    "precompiledObjects": 1664,
+    "staticNative": "9078c7a62119906e20616b96f011a48245941497237a883a7210f00dfcafb7f3",
+    "sharedNative": "6842b9d3b28e25de153e2f990925d2c7fbb32c63caa1ce2478c30d8f39ee5465"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+    "dev/extlibs/qualification/check_modbus.py": "de0ed96fdd627fe93689c0f315375c524e31ada76f213d4e8d56de235ab194b1",
+    "dev/extlibs/qualification/modbus_loopback.xl": "d3a8144296d65f30483090b6dd1e0613a1be9c29e33f329124b48ab194427cdc",
+    "test/cases/extlib_modbus.xl": "0e10effaa9c509ab8f2d1a0ae2a408c4a89a170d5f1853fc40c6bdeb81747c93",
+    "examples/learn/extlibs/modbus/01_build_read_only_request.xl": "e5e822b0a87b51c9acbd5249de588b13315c961b551608d878ee494d4ee42730",
+    "examples/learn/extlibs/modbus/02_decode_register_response.xl": "0ab0474390425146c983c94138890532ea0374d19243880d6faa5854f510945f",
+    "examples/learn/extlibs/modbus/03_read_exception_code.xl": "af032acbb810f1fe7b344447fe9bfb1fbdfdc29665a88b38c34e669bf571996a"
+  },
+  "catalog": {
+    "commands": "114e58922248fb87614ac1649220630b34710dd3712185d2ef939b2a52ef655c",
+    "sourceIndex": "bdf489f82675a9528cb90c1623da54fb4dff6f970e85fa3718fae750f6c35757",
+    "checks": 14,
+    "updated": 9,
+    "added": 0,
+    "removed": 0
+  },
+  "restore": "In the runtime root containing the original inputs, apply the patch below. Export modbus with tools/eco_packages.py and dev/extlibs/portable.lock.json to refresh the common source mirror. Do not replace unrelated SDK packages. Refresh the IDE catalog pair.",
+  "baseline": {
+    "fixture": "72af8c261",
+    "originalSha256": "23ba5a06804a44fe3a64c2f5838b87de703d35511357be27e3bf99bb17e1273f",
+    "observations": [
+      "coils2000=",
+      "wrapped=0001000000060103ffff0002",
+      "alias=1 first=000200000006010300000001",
+      "accepted=8/8 leaked=110 blocks 11160 bytes",
+      "partial=13 faults=17"
+    ],
+    "probeSha256": "764a794c6f492b8ccff1be1054ea7894d4032755a0e7a89726a31fa116d77a31",
+    "probe": "Prior C binding, eight malformed replies then ten odd register byte counts. Walk all allocation failures parsing 00010000000701030412345678. Same results on both CLIs in JIT and standalone."
+  },
+  "portable": {
+    "directory": "toolchains/packages/common/modbus",
+    "oldSha256": "e8f2102f1c17cb3d364e9bab5dc5f4ecc8da8ba53345bd264360d77857b3e73e",
+    "sha256": "62058a0d44cc539a21759dd0499ba9a48af615f926d384b781294f71c08bb503",
+    "targets": {
+      "win_x64": {
+        "modbus_loopback": {
+          "exit": 0,
+          "source": "d3a8144296d65f30483090b6dd1e0613a1be9c29e33f329124b48ab194427cdc",
+          "plan": "363364cd030a8df404c6817716bc3432531628184e5d74e331828b544915ed9d",
+          "image": "be677c95b859b4cd1ce34e1fbe487efeb651507640a708d3e1102b17c6befcb0",
+          "run": {
+            "connections": 14,
+            "requests": 18,
+            "timeoutSeconds": 5.125
+          }
+        },
+        "boundaries": {
+          "exit": 0,
+          "source": "2e70a1ce4846482de518215260f704be5a209c440429585347e6cacf9414d161",
+          "plan": "67bc1f889ae60d94ad40a53b5028c82f02e8f44797d8bcd345bdc46ea248e50c",
+          "image": "1cc193082049a2101336ddfacd98e4ced46932da660db5acaa1d0726fd44b039",
+          "run": 0
+        }
+      },
+      "linux_x64": {
+        "modbus_loopback": {
+          "exit": 0,
+          "source": "d3a8144296d65f30483090b6dd1e0613a1be9c29e33f329124b48ab194427cdc",
+          "plan": "da4788c5566d41534fc4f34e94276da58054bc20c8c0a5ebbeffbcff17674c44",
+          "image": "1651215ce30b3d5503e80110dd6d5ba74a52c1cd6c24ca5138e12d3cebfdaeda"
+        },
+        "boundaries": {
+          "exit": 0,
+          "source": "2e70a1ce4846482de518215260f704be5a209c440429585347e6cacf9414d161",
+          "plan": "a2f27c8a40e19d3b18f07d22e3e17e89116b3c66a59ddd818a830764a2f8abbc",
+          "image": "5d7722cd078e297820c2ed033642cbf5de0c76ea143378d667738e9d590fc3bb"
+        }
+      },
+      "android_arm64": {
+        "modbus_loopback": {
+          "exit": 0,
+          "source": "d3a8144296d65f30483090b6dd1e0613a1be9c29e33f329124b48ab194427cdc",
+          "plan": "719e551a07d5b086ad204dec55875b4cb45cd1a4b6cd3e0e071cf8dbc91f4880",
+          "image": "def07ef97d96ebe2a873bbc0023c98a3a55f70614ac10609a5e2790b67e52063"
+        },
+        "boundaries": {
+          "exit": 0,
+          "source": "2e70a1ce4846482de518215260f704be5a209c440429585347e6cacf9414d161",
+          "plan": "c2b5cd598d21f30ceb5877a79c34df70205e7d60015749e3f42cd69a7dfb58a2",
+          "image": "be5d41f4449acf18c846b99f6904bed053f0160faca724b82e1b83f263ebc1a4"
+        }
+      }
+    },
+    "notes": "Both locks received just the modbus digest. Exported modbus independently and compared installation and common mirror. Existing unrelated differences between locked package sets were not reconciled."
+  },
+  "windows": {
+    "modes": {
+      "xl": [
+        "check",
+        "jit",
+        "build",
+        "standalone"
+      ],
+      "c": [
+        "gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only",
+        "jit",
+        "build",
+        "standalone"
+      ]
+    },
+    "cases": {
+      "test/cases/extlib_modbus.xl": {
+        "sha256": "0e10effaa9c509ab8f2d1a0ae2a408c4a89a170d5f1853fc40c6bdeb81747c93",
+        "stdout": ""
+      },
+      "release/win_x64/examples/extlibs/net/modbus.xl": {
+        "sha256": "f39d8ba3043f8729ef624354aa36c2456f9d666e7fb3323a96242c638e716d3d",
+        "stdout": "FC3 read 2 regs from 0: 000100000006010300000002\nFC6 write 0x1234 to 100: 000700000006020600641234\nFC1 read 10 coils: 00010000000601010000000a\nregisters: 4660 22136\nexception frame, code: 2\nframe bytes: 12 hex back: 000100000006010300000005\ninvalid length rejected\nmodbus example: PASS\n"
+      },
+      "examples/learn/extlibs/modbus/01_build_read_only_request.xl": {
+        "sha256": "e5e822b0a87b51c9acbd5249de588b13315c961b551608d878ee494d4ee42730",
+        "stdout": "002a000000060703000a0002\n12\n"
+      },
+      "examples/learn/extlibs/modbus/02_decode_register_response.xl": {
+        "sha256": "0ab0474390425146c983c94138890532ea0374d19243880d6faa5854f510945f",
+        "stdout": "4660\n22136\n"
+      },
+      "examples/learn/extlibs/modbus/03_read_exception_code.xl": {
+        "sha256": "af032acbb810f1fe7b344447fe9bfb1fbdfdc29665a88b38c34e669bf571996a",
+        "stdout": "2\n"
+      },
+      "release/win_x64/extlibs/modbus/test/boundaries.xl": {
+        "sha256": "2e70a1ce4846482de518215260f704be5a209c440429585347e6cacf9414d161",
+        "stdout": "modbus boundaries ok\n"
+      },
+      "release/win_x64/extlibs/modbus/test/allocations.xl": {
+        "sha256": "eb6e818bd7f333e0d047636ff3788e2a7febe050de1a1a4d69788d43f1b92e36",
+        "stdout": "modbus allocations ok\n"
+      },
+      "modbus/README.md#xlang": {
+        "sha256": "e91724c2a830d193b9beb956c6ecd2b01db8403717cd9a21f0688afdee34e328",
+        "stdout": ""
+      },
+      "release/win_x64/extlibs/modbus/test/safety_c.c": {
+        "sha256": "fea8ddcb56871c68461400413558265bdb76335f75d389a2d34ab87601a6eccc",
+        "stdout": "modbus native ok: 67 allocation failures, 8 success paths\n"
+      },
+      "release/win_x64/examples/extlibs/net/modbus_c.c": {
+        "sha256": "18499f1fb1b254489f70743c6ddd3d14e5756a4e146787feb5bffb9bd6cae47b",
+        "stdout": "FC3 request: 000100000006010300000002\nregisters: 4660 22136\n"
+      }
+    },
+    "results": "Passed all 10 inputs on each CLI. No stderr. Identical JIT and standalone stdout. C example and safety_c additionally built and run with GCC -std=c11 -O2 -Wall -Wextra -Werror and a dedicated XRT implementation object.",
+    "loopback": {
+      "stock": {
+        "exe": {
+          "connections": 14,
+          "requests": 18,
+          "timeoutSeconds": 5.063
+        },
+        "jit": {
+          "connections": 14,
+          "requests": 18,
+          "timeoutSeconds": 5.047
+        }
+      },
+      "source": {
+        "exe": {
+          "connections": 14,
+          "requests": 18,
+          "timeoutSeconds": 5.062
+        },
+        "jit": {
+          "connections": 14,
+          "requests": 18,
+          "timeoutSeconds": 5.062
+        }
+      }
+    },
+    "loopbackVerifier": "dev/extlibs/qualification/check_modbus.py",
+    "loopbackInput": "dev/extlibs/qualification/modbus_loopback.xl",
+    "inputChecks": "Stock build report validated XL source, package manifest, native source and header. The filesystem compiler does not support static VFS input reports. Both checks compare file hashes before and after the run.",
+    "allocationFailures": 67,
+    "originalXlangApiCount": 9,
+    "nativeOwnership": "All returned hex strings are now owned by the caller. Xlang uses @owned. C callers release with xrtFree.",
+    "net": "Synthetic peer on 127.0.0.1 only. Fragmented FC3/6, valid exceptions and reuse, maximum read, mismatched responses, early header rejection, EOF, single deadline with stalled body, reconnect."
+  },
+  "remaining": [
+    "Linux and Android execution pending at this checkpoint",
+    "No physical PLC, no long-running field load",
+    "Full SDK and full delivery not qualified by this isolated check"
+  ],
+  "patches": {
+    "dev/extlibs/modbus/package.patch": "10356f83aceac08021ef40eb40a33539b2192fe169a57439c4a3914718866e97"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

@@ -312,7 +312,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "e8f2102f1c17cb3d364e9bab5dc5f4ecc8da8ba53345bd264360d77857b3e73e",
+      "sha256": "62058a0d44cc539a21759dd0499ba9a48af615f926d384b781294f71c08bb503",
       "version": "1.0.0"
     },
     "money": {

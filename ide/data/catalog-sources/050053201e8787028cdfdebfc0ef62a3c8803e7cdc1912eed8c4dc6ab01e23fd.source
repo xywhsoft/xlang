@@ -1,14 +1,19 @@
-extern "xm_build_read" func __mb_build_read(int transaction, int unit, int startAddr, int quantity, c_int function) as string
-extern "xm_build_write_single" func __mb_build_write(int transaction, int unit, int addr, int value) as string
+extern "xm_build_read" @owned func __mb_build_read(int transaction, int unit, int startAddr, int quantity, c_int function) as string
+extern "xm_build_write_single" @owned func __mb_build_write(int transaction, int unit, int addr, int value) as string
 extern "xm_parse_response" func __mb_parse_response(string hex) as var
 extern "xm_hex_to_frame" func __mb_hex_to_frame(string hex) as point
-extern "xm_frame_to_hex" func __mb_frame_to_hex(point data, int size) as string
+extern "xm_frame_to_hex" @owned func __mb_frame_to_hex(point data, int size) as string
 
 
 
-// 帧编解码（hex 跨 ABI）
+// C 接口使用以零结尾的字符串，避免悄悄截断输入。
+func __mb_check_hex(string hex)
+    if string.byteLen(hex) > 526 or string.indexOf(hex, "\0", false, string.byteLen(hex), 1) >= 0 then
+        throw ValueError "modbus: invalid hex frame"
+    end
+end
 
-// buildReadHolding 构造 FC3 读保持寄存器请求（16 进制 MBAP 帧）
+// buildReadHolding 构造 FC3 读保持寄存器请求，数量 1 至 125，返回小写十六进制帧。
 export func buildReadHolding(int transaction, int unit, int startAddr, int quantity) as string
     string frame = __mb_build_read(transaction, unit, startAddr, quantity, 3)
     if frame == "" then
@@ -17,7 +22,7 @@ export func buildReadHolding(int transaction, int unit, int startAddr, int quant
     return frame
 end
 
-// buildReadCoils 构造 FC1 读线圈请求
+// buildReadCoils 构造 FC1 读线圈请求，数量 1 至 2000，地址范围不可越过 65535。
 export func buildReadCoils(int transaction, int unit, int startAddr, int quantity) as string
     string frame = __mb_build_read(transaction, unit, startAddr, quantity, 1)
     if frame == "" then
@@ -36,8 +41,9 @@ export func buildWriteSingle(int transaction, int unit, int addr, int value) as 
 end
 
 // parseResponse 解析应答帧，返回 {transaction, unit, function, exception, ...}
-// 读应答含 values 数组；写应答含 address 与 value；异常帧含 exceptionCode
+// FC1/2 的 values 保留打包字节，FC3/4 按寄存器返回。FC5/6/16 含 address 和 value，异常帧含 exceptionCode。
 export func parseResponse(string hex) as var
+    __mb_check_hex(hex)
     var r = __mb_parse_response(hex)
     if r == null then
         throw ValueError "modbus: response is not a valid mbap frame"
@@ -47,6 +53,7 @@ end
 
 // hexToFrame 把 hex 帧包装为 Buffer（用于 sendBytes）
 export func hexToFrame(string hex) as Buffer
+    __mb_check_hex(hex)
     return Buffer(__mb_hex_to_frame(hex))
 end
 
@@ -77,7 +84,9 @@ func __mb_exchange(TcpStream stream, string frame, int transaction, int unit, in
         Buffer response = Buffer()
         __mb_read_exact(stream, response, 6, deadline)
         int length = int(response.byteAt(4)) * 256 + int(response.byteAt(5))
-        if length < 2 or length > 254 then throw ValueError "modbus: invalid MBAP length" end
+        if response.byteAt(2) != 0 or response.byteAt(3) != 0 or length < 3 or length > 254 then
+            throw ValueError "modbus: invalid MBAP header"
+        end
         __mb_read_exact(stream, response, 6 + length, deadline)
         var parsed = parseResponse(frameToHex(response))
         if int(parsed["transaction"]) != transaction or int(parsed["unit"]) != unit then
@@ -101,15 +110,20 @@ func __mb_wait_drain(TcpStream stream, uint64 deadline)
         throw IOError "modbus: send did not drain"
     end
 end
+// readHolding 同步读取保持寄存器。每条连接同时只允许一次交换。
 export func readHolding(TcpStream stream, int unit, int startAddr, int quantity) as var
     int transaction = __mb_transaction()
     var parsed = __mb_exchange(stream, buildReadHolding(transaction, unit, startAddr, quantity), transaction, unit, 3)
     if int(parsed["exception"]) != 0 then
         throw ValueError "modbus exception " + string(parsed["exceptionCode"])
     end
-    if parsed["values"].length != quantity then throw ValueError "modbus: register count does not match" end
+    if parsed["values"].length != quantity then
+        stream.abort()
+        throw ValueError "modbus: register count does not match"
+    end
     return parsed["values"]
 end
+// writeSingle 同步写入一个寄存器，校验回显地址和值后返回写入值。
 export func writeSingle(TcpStream stream, int unit, int addr, int value) as int
     int transaction = __mb_transaction()
     var parsed = __mb_exchange(stream, buildWriteSingle(transaction, unit, addr, value), transaction, unit, 6)
@@ -117,6 +131,7 @@ export func writeSingle(TcpStream stream, int unit, int addr, int value) as int
         throw ValueError "modbus exception " + string(parsed["exceptionCode"])
     end
     if int(parsed["address"]) != addr or int(parsed["value"]) != value then
+        stream.abort()
         throw ValueError "modbus: write response does not echo the request"
     end
     return int(parsed["value"])

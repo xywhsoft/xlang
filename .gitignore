@@ -806,6 +806,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-modbus-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-bson-stream-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-bson-rollback-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-volc-http-20261227.json

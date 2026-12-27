@@ -1,0 +1,70 @@
+// Run through check_modbus.py. The only endpoint is its ephemeral IPv4 loopback peer.
+import modbus
+
+func main(...) as int
+    int port = int(env.get("XL_MODBUS_FIXTURE_PORT") ?? "0")
+    assert port > 0 and port <= 65535
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        for scenario in range(14)
+            auto stream = TcpStream(engine, NetAddress.loopback(4, port))
+            assert stream.wait(TcpWait.open, 5000) == NetStatus.ok
+            if scenario == 0 then
+                bool rejected = false
+                try
+                    modbus.readHolding(stream, 17, 65535, 2)
+                catch ValueError problem
+                    rejected = true
+                end
+                assert rejected
+                var regs = modbus.readHolding(stream, 17, 10, 2)
+                assert regs.length == 2 and regs[0] == 4660 and regs[1] == 65535
+                assert modbus.writeSingle(stream, 17, 65535, 43981) == 43981
+                for operation in range(2)
+                    rejected = false
+                    try
+                        if operation == 0 then
+                            modbus.readHolding(stream, 17, 10, 2)
+                        else
+                            modbus.writeSingle(stream, 17, 65535, 43981)
+                        end
+                    catch ValueError problem
+                        rejected = problem.message == "modbus exception 2"
+                    end
+                    assert rejected, "exception code"
+                end
+                var last = modbus.readHolding(stream, 17, 65411, 125)
+                assert last.length == 125 and last[0] == 0 and last[124] == 124
+                stream.close()
+            elseif scenario == 13 then
+                var fresh = modbus.readHolding(stream, 17, 10, 2)
+                assert fresh[1] == 65535
+                stream.close()
+            else
+                bool handled = false
+                try
+                    if scenario == 5 or scenario == 6 then
+                        modbus.writeSingle(stream, 17, 65535, 43981)
+                    else
+                        modbus.readHolding(stream, 17, 10, 2)
+                    end
+                catch ValueError problem
+                    handled = scenario <= 10
+                catch TimeoutError problem
+                    handled = scenario == 12
+                catch IOError problem
+                    handled = scenario == 11
+                end
+                if not handled then println("unexpected exchange outcome", scenario) end
+                assert handled, "expected exact response error"
+                assert stream.wait(TcpWait.close, 1000) != NetStatus.timeout, "broken stream remained open"
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("modbus loopback ok")
+    return 0
+end

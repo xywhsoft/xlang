@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "f4fc181a99719dabea8cdf468ba8262a2ca0d6f2a9dce79557707cd76d84b777",
+  "catalogSha256": "114e58922248fb87614ac1649220630b34710dd3712185d2ef939b2a52ef655c",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -1268,13 +1268,18 @@
       "state": "available"
     },
     {
+      "path": "release/win_x64/extlibs/modbus/README.md",
+      "sha256": "34eef67af6625b4a6077416da2156d662b6fbb3769401895205eb9bb522b8272",
+      "state": "available"
+    },
+    {
       "path": "release/win_x64/extlibs/modbus/src/modbus.xl",
-      "sha256": "165d65e89a731f5a2801c484d25e33caf072caa5022904240057f0ce56be4f7b",
+      "sha256": "050053201e8787028cdfdebfc0ef62a3c8803e7cdc1912eed8c4dc6ab01e23fd",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/modbus/xlang.package.json",
-      "sha256": "aed3a5f44aa83637ca5e0bb8fa6664d14e4295820ae53fb0553082c8618bc17e",
+      "sha256": "a25110e25ddda1d38c5df821e33d2ae0057305eb80c7f111d04682d943004895",
       "state": "available"
     },
     {
