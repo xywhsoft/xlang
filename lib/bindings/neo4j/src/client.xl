@@ -1,0 +1,187 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "Neo4j request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string authorization
+    private string target
+    private string transaction = ""
+    private bool failed = false
+    private TlsClientContext? security
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string user, string password, string host="127.0.0.1", int port=7474, string database="neo4j", TlsClientContext? tls=null, int timeoutMs=30000)
+        if user == "" or user.contains(":") or password == "" or string.byteLen(user) + string.byteLen(password) > 4096
+            throw ValueError "Invalid Neo4j credentials"
+        end
+        if database == "" or database == "." or database == ".." or string.byteLen(database) > 255
+            throw ValueError "Invalid Neo4j database"
+        end
+        for c in string.bytes(database)
+            if c < 33 or c == 47 or c == 92 or c == 127 then throw ValueError "Invalid Neo4j database" end
+        end
+        if tls == null and host != "127.0.0.1" and host != "::1" then throw ValueError "Neo4j requires TLS outside loopback" end
+        self.security = tls
+        self.target = "/db/" + codec.percentEncode(database) + "/query/v2"
+        self.authorization = "Basic " + codec.base64Encode(string.bytes(user + ":" + password))
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid Neo4j endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid Neo4j timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid Neo4j host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        // 销毁时尽力回滚，显式 rollback() 可以获得服务端确认。
+        if self.transaction != ""
+            try
+                self.rollback()
+            catch Error ignored
+            end
+        end
+        self.authorization = ""
+        self.security = null
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func available()
+        if self.engine == null then throw RuntimeError "Neo4j client is closed" end
+        if self.failed then throw RuntimeError "Roll back the failed transaction or close the client" end
+    end
+
+    private func request(string suffix, string body, bool cancel=false) as var
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "Neo4j client is closed" end
+        if resolver == null then throw RuntimeError "Neo4j client is closed" end
+        int size = string.byteLen(body)
+        if size > 4194304 then throw ValueError "Neo4j request exceeds 4 MiB" end
+        string verb = "POST"
+        if cancel then verb = "DELETE" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\nAuthorization: " + self.authorization + "\r\n"
+        fields += "Accept: application/json\r\nContent-Type: application/json\r\nContent-Length: " + string(size) + "\r\n"
+        auto wire = Buffer(Http1.requestHead(verb, self.target + suffix, HttpHeaders.parse(fields)))
+        if not wire.append(body) then throw IOError "Cannot encode Neo4j request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        auto tls = self.security
+        if tls != null
+            auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete Neo4j TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto head = session.readResponseHead(verb, remaining(deadline))
+                if head == null then throw IOError "Missing Neo4j response" end
+                auto data = Buffer()
+                session.readBodyAllInto(data, remaining(deadline))
+                return parseResponse(head, data, cancel)
+            finally
+                secure.close()
+            end
+        end
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send Neo4j request" end
+            auto session = Http1TcpTransport(stream, limits)
+            auto head = session.readResponseHead(verb, remaining(deadline))
+            if head == null then throw IOError "Missing Neo4j response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            return parseResponse(head, data, cancel)
+        finally
+            stream.close()
+        end
+    end
+
+    func inTransaction() as bool
+        return self.transaction != ""
+    end
+
+    func begin()
+        self.available()
+        if self.inTransaction() then throw RuntimeError "Neo4j transaction already active" end
+        self.failed = true
+        self.transaction = transactionId(self.request("/tx", "{}"))
+        self.failed = false
+    end
+
+    func query(string statement, var parameters=null) as Result
+        self.available()
+        if string.trim(statement) == "" or statement.contains("\0") then throw ValueError "Invalid Cypher query" end
+        if parameters != null and not (parameters is dict) then throw ValueError "Expected a parameter dictionary" end
+        string body = "{\"statement\":" + json.stringify(statement) + ",\"includeCounters\":true"
+        if parameters != null then body += ",\"parameters\":" + json.stringify(parameters) end
+        body += "}"
+        if not self.inTransaction() then return Result(self.request("", body)) end
+        self.failed = true
+        var response = self.request("/tx/" + self.transaction, body)
+        if transactionId(response) != self.transaction then throw IOError "Unexpected Neo4j transaction" end
+        auto result = Result(response)
+        self.failed = false
+        return result
+    end
+
+    func commit()
+        self.available()
+        if not self.inTransaction() then throw RuntimeError "No active Neo4j transaction" end
+        // 提交应答丢失时结果未知，不能重发，也不能让后续查询静默切到自动提交。
+        string target = "/tx/" + self.transaction + "/commit"
+        self.transaction = ""
+        self.failed = true
+        confirmCommit(self.request(target, "{}"))
+        self.failed = false
+    end
+
+    func rollback()
+        if not self.inTransaction() then throw RuntimeError "No active Neo4j transaction" end
+        string target = "/tx/" + self.transaction
+        self.transaction = ""
+        self.failed = true
+        self.request(target, "", true)
+        self.failed = false
+    end
+end

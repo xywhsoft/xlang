@@ -1,0 +1,96 @@
+{
+  "name": "neo4j",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/station.xl": "fee0a1ad58273a996eaea11ce33819b2fa76a7dc2c2da4bb7e7ac4acb9edc9b2",
+    "README.md": "bf0a8594cc88a83a470532713875d80128937bb70e14df7caf1ee736e33e4931",
+    "src/client.xl": "9b7a2c8ff8fe09e0dd3bb7052058e2e7e3d9049cc0a71e1982ceb26af2806fe5",
+    "src/legacy.xl": "e670cd0e85ecf76aca08b03b1361e3f93b16519bb9ff58921183f1771e918ba4",
+    "src/protocol.xl": "0c12c7d2d2709b2245ec7cd03305b7d17645b7dc646dc8113a192704675c55f0",
+    "test/errors.xl": "64f8da848cdd01c4a88f0e7948fd9ae82a3932ef2f1c6ad5502e3cbf6b41ad24",
+    "test/responses.xl": "6adce37bdf6ce138c96226421259f1804420029f874f4b30b41ebb973807bc5d",
+    "test/service.xl": "1a5d85a2142a501782af6f93738538b7f8d42cdd4698476c57899e608022ad87",
+    "xlang.package.json": "e58270b057325e07c93b3f3edb0024415079a9813192acafa3f2d6cd8e31725c"
+  },
+  "tests": [
+    {
+      "source": "extlib_neo4j.xl",
+      "sha256": "abc40ca5bfdfb32db64d73476e9114b6fcdf33bf910385c0f57f0a2ba443b580"
+    },
+    {
+      "source": "station.xl",
+      "sha256": "fee0a1ad58273a996eaea11ce33819b2fa76a7dc2c2da4bb7e7ac4acb9edc9b2"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "64f8da848cdd01c4a88f0e7948fd9ae82a3932ef2f1c6ad5502e3cbf6b41ad24"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "6adce37bdf6ce138c96226421259f1804420029f874f4b30b41ebb973807bc5d"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "1a5d85a2142a501782af6f93738538b7f8d42cdd4698476c57899e608022ad87"
+    },
+    {
+      "source": "01_read_host_and_port.xl",
+      "sha256": "594f5d55d090c3fe49eb199c471a0c98295624b78997f3034514fb1623ba8d56"
+    },
+    {
+      "source": "02_label_bolt_result_messages.xl",
+      "sha256": "c14662dbd6c4784b246a5856890798177c4d1e4383df552c43ee0f76f87d683a"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/neo4j-win_x64-aggq0i4n/neo4j-win_x64.zip",
+  "archiveSha256": "0f1263ddc32cf8f023d89419a5273761deeacdf4a9f4e52d513be80db38e97f8",
+  "reference": {
+    "version": "5.26.21",
+    "downloads": {
+      "https://dist.neo4j.org/neo4j-community-5.26.21-windows.zip": "122d68508a5f24762e76c9a40b14f54dc3d1f7fcb4892e8509cc66f172fbf9f6",
+      "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.11%2B10/OpenJDK21U-jre_x64_windows_hotspot_21.0.11_10.zip": "be26677aaa20b39a62edcaab4c8857a8b76673b0f45abc0b6143b142b62717e4"
+    },
+    "nodes": 4,
+    "routes": 2,
+    "uncommittedNodes": 0,
+    "scriptedRequestsPerMode": [
+      "errors",
+      "width",
+      "truncated",
+      "invalid",
+      "redirect",
+      "ok",
+      "begin",
+      "mismatch",
+      "rollback",
+      "begin",
+      "commit"
+    ]
+  },
+  "builders": {
+    "check_neo4j_extlib.py": "dddeee90854c1ecc157d005da9f1f44a07fffad828d61e461c8ac613468f924e",
+    "check_minio_extlib.py": "5c1dfdd43210c5b9ad086199ab19ea69dbb88473badfe203dbfdebd785b8782f",
+    "check_ml_extlibs.py": "637355b3be440414dddd6b1c1dd68343e4a94361c4cb5f80d0a5bb418a86dbf0",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "authenticated Neo4j Community Query API v2 on loopback HTTP and HTTPS",
+    "parameters, exact 64-bit values, nodes, relationships, paths, nulls, counters and Python readback",
+    "explicit commit, rollback, close with uncommitted writes, query error and recovery",
+    "malformed and truncated replies, HTTP 202 with errors, mismatched transaction and lost commit",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/neo4j-win_x64-repeat-ngr07bws/neo4j-win_x64.zip",
+    "archiveSha256": "0f1263ddc32cf8f023d89419a5273761deeacdf4a9f4e52d513be80db38e97f8"
+  }
+}

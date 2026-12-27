@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 42 个 Windows x64 候选，其中 17 个为纯源码包，25 个携带上游原生库。另 17 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `neo4j` 的参数化图查询、事务和读写验证。
+2026-12-27 已有 43 个 Windows x64 候选，其中 18 个为纯源码包，25 个携带上游原生库。另 16 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `llama` 的 GGUF 权重加载、分词和文本生成。
 
 ### 原生机器学习包设计
 
@@ -111,6 +111,10 @@
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
+
+[neo4j 2.0.0](../lib/bindings/neo4j/README.md) 使用 Query API v2 执行参数化 Cypher 查询、读写图数据、读取更新统计及管理显式事务。使用安装了 cryptography 的 Python 执行 `python -B tools/check_neo4j_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-storage-neo4j-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。以启用身份验证的 Neo4j Community 5.26.21 和 Temurin JRE 21.0.11+10 实测 HTTP、HTTPS 与事务。Python 核对 4 个站点、2 条路线与 64 位属性，回滚及关闭的事务均无残留节点。另测 HTTP 202 中的错误、应答丢失和事务编号变化。两次归档一致。集群、原生 Bolt、其他平台待验证或开发。
 
 [minio 2.0.0](../lib/bindings/minio/README.md) 用标准库的 HTTP/1、TLS 与 HMAC 接口访问 MinIO，借助 xml.etree 1.0.0 解析 ListObjectsV2。读取、范围下载、元数据、创建与删除、覆盖及续页均通过真实服务验证。使用安装了 cryptography 的 Python 执行 `python -B tools/check_minio_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

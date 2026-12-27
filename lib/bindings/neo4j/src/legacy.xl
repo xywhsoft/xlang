@@ -1,0 +1,88 @@
+// 保留旧包的消息编号和名称。查询客户端只使用 Query API v2。
+export func msgName(int sig) as string
+    if sig == 0x01 then return "INIT" end
+    if sig == 0x0E then return "ACK_FAILURE" end
+    if sig == 0x0F then return "RESET" end
+    if sig == 0x10 then return "RUN" end
+    if sig == 0x3F then return "DISCARD_ALL" end
+    if sig == 0x2F then return "PULL_ALL" end
+    if sig == 0x70 then return "SUCCESS" end
+    if sig == 0x7E then return "IGNORED" end
+    if sig == 0x7F then return "FAILURE" end
+    if sig == 0x71 then return "RECORD" end
+    if sig == 0x0A then return "HELLO" end
+    if sig == 0x02 then return "GOODBYE" end
+    if sig == 0x39 then return "BEGIN" end
+    if sig == 0x12 then return "COMMIT" end
+    if sig == 0x13 then return "ROLLBACK" end
+    return "UNKNOWN"
+end
+
+export func typeName(int code) as string
+    array<string> names = ["Node", "Relationship", "Path", "Integer", "Float", "String", "Boolean", "Null", "List", "Map", "DateTime", "Point", "Duration", "Bytes"]
+    if code < 0 or code >= names.length then return "Unknown" end
+    return names[code]
+end
+
+export func txState(int state) as string
+    array<string> states = ["disconnected", "ready", "streaming", "tx_ready", "tx_streaming", "failed"]
+    if state < 0 or state >= states.length then return "unknown" end
+    return states[state]
+end
+
+export func accessMode(int mode) as string
+    if mode == 0 then return "write" end
+    if mode == 1 then return "read" end
+    return "unknown"
+end
+
+export func escape(string input) as string
+    return string.replace(string.replace(input, "\\", "\\\\"), "'", "\\'")
+end
+
+export func validLabel(string label) as int
+    if label == "" then return 0 end
+    bool first = true
+    for c in string.bytes(label)
+        if c == 95 or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or (not first and c >= 48 and c <= 57)
+            first = false
+        else
+            return 0
+        end
+    end
+    return 1
+end
+
+export func uriPart(string uri, string part) as string
+    auto scheme = string.split(uri, "://")
+    if scheme.length != 2 then return "" end
+    string prefix = scheme[0]
+    if prefix != "neo4j" and prefix != "bolt" and prefix != "neo4j+s" and prefix != "bolt+s" then return "" end
+    string authority = string.split(string.split(string.split(scheme[1], "/")[0], "?")[0], "#")[0]
+    auto components = string.split(authority, "@")
+    if components.length > 2 then return "" end
+    if part == "user"
+        if components.length == 1 then return "" end
+        return string.split(components[0], ":")[0]
+    end
+    string host = components[components.length - 1]
+    if host == "" then return "" end
+    string port = "7687"
+    if host.startsWith("[")
+        auto address = string.split(host, "]")
+        if address.length != 2 or address[0].length < 2 then return "" end
+        host = string.slice(address[0], 1)
+        if address[1] != ""
+            if not address[1].startsWith(":") then return "" end
+            port = string.slice(address[1], 1)
+        end
+    else
+        auto address = string.split(host, ":")
+        if address.length > 2 then return "" end
+        host = address[0]
+        if address.length > 1 then port = address[1] end
+    end
+    if part == "host" then return host end
+    if part == "port" then return port end
+    return ""
+end

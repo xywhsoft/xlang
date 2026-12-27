@@ -1,0 +1,43 @@
+import neo4j
+
+func main(...) as int
+    assert neo4j.uriPart("neo4j+s://[::1]:8001/db", "host") == "::1"
+    assert neo4j.uriPart("bolt+s://graph.example?region=x:y", "port") == "7687"
+    assert neo4j.uriPart("https://example", "host") == ""
+    assert neo4j.validLabel("Name9") == 1 and neo4j.validLabel("a\0b") == 0
+    assert neo4j.typeName(-2) == "Unknown" and neo4j.txState(6) == "unknown"
+    try
+        neo4j.Client("user", "fixture", "db.example")
+        assert false, "TLS required"
+    catch ValueError problem
+    end
+    try
+        neo4j.Client("user", "fixture", database="a/b")
+        assert false, "invalid database"
+    catch ValueError problem
+    end
+    auto client = neo4j.Client("user", "fixture")
+    try
+        client.query("   ")
+        assert false, "empty statement"
+    catch ValueError problem
+    end
+    try
+        client.query("RETURN 1", [1, 2])
+        assert false, "parameters must be a map"
+    catch ValueError problem
+    end
+    try
+        client.commit()
+        assert false, "commit without transaction"
+    catch RuntimeError problem
+    end
+    try
+        client.rollback()
+        assert false, "rollback without transaction"
+    catch RuntimeError problem
+    end
+    client.close()
+    client.close()
+    return 0
+end

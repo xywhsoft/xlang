@@ -1,0 +1,66 @@
+import neo4j
+
+func main(...) as int
+    int port = int(arg[1])
+    string password = file.readText(string(arg[2]))
+    string mode = string(arg[3])
+    auto client = neo4j.Client("neo4j", password, "127.0.0.1", port)
+    string label = "O'Neil\\图\n$name"
+    var params = {"run":mode, "name":label, "big":9007199254740993}
+    string count = "MATCH (:Stop {run:$run})-[r:ROUTE]->() RETURN count(r) AS total"
+    try
+        assert int(client.query("MATCH (n:Seed {run:$run}) RETURN n.value AS seed", params).get(0, "seed")) == 42
+        client.begin()
+        assert client.inTransaction()
+        try
+            client.begin()
+            assert false, "nested transaction"
+        catch RuntimeError problem
+        end
+        auto saved = client.query("CREATE (a:Stop {run:$run, name:$name, id:$big})-[r:ROUTE {minutes:7}]->(b:Stop {run:$run, name:'西站'}) RETURN a, r, b", params)
+        assert saved.counter("nodesCreated") == 2 and saved.counter("relationshipsCreated") == 1
+        assert saved.rowCount() == 1 and saved.columnCount() == 3 and saved.column(1) == "r"
+        assert string(saved.value(0, 0)["properties"]["name"]) == label
+        assert int(saved.get(0, "a")["properties"]["id"]) == 9007199254740993
+        assert int(saved.get(0, "r")["properties"]["minutes"]) == 7
+        assert int(client.query(count, params).get(0, "total")) == 1
+        client.commit()
+        assert not client.inTransaction()
+
+        client.begin()
+        client.query("MATCH (a:Stop {run:$run})-[r:ROUTE]->() DELETE r", params)
+        assert int(client.query(count, params).value(0, 0)) == 0
+        client.rollback()
+        assert int(client.query(count, params).value(0, 0)) == 1
+
+        auto route = client.query("MATCH p=(:Stop {run:$run})-[:ROUTE]->() RETURN [n IN nodes(p) | n.name] AS names, length(p) AS hops, null AS note", params)
+        assert string(route.get(0, "names")[1]) == "西站" and int(route.get(0, "hops")) == 1
+        assert route.get(0, "note") == null
+        client.begin()
+        client.query("CREATE (:Abandoned {run:$run})", params)
+        try
+            client.query("RETURN missing")
+            assert false, "invalid Cypher"
+        catch IOError problem
+        end
+        try
+            client.query("RETURN 1")
+            assert false, "query in failed transaction"
+        catch RuntimeError problem
+        end
+        client.rollback()
+        assert int(client.query(count, params).get(0, "total")) == 1
+        client.begin()
+        client.query("CREATE (:Abandoned {run:$run})", params)
+        client.close()
+        assert string(saved.get(0, "b")["properties"]["name"]) == "西站"
+        try
+            client.query("RETURN 1")
+            assert false, "closed client"
+        catch RuntimeError problem
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

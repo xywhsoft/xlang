@@ -1,0 +1,53 @@
+import neo4j
+
+func main(...) as int
+    int port = int(arg[1])
+    auto client = neo4j.Client("user", "fixture", "127.0.0.1", port)
+    try
+        for name in ["errors", "width", "truncated", "invalid", "redirect"]
+            try
+                client.query(name)
+                assert false, "unexpected reply"
+            catch IOError problem
+            end
+        end
+        auto result = client.query("ok")
+        assert int(result.value(0, 0)) == 17
+        try
+            result.get(0, "absent")
+            assert false, "unknown column"
+        catch ValueError problem
+        end
+        try
+            result.value(-1, 0)
+            assert false, "bad row"
+        catch ValueError problem
+        end
+        client.begin()
+        try
+            client.query("mismatch")
+            assert false, "transaction changed"
+        catch IOError problem
+        end
+        try
+            client.query("blocked")
+            assert false, "silent auto-commit"
+        catch RuntimeError problem
+        end
+        client.rollback()
+        client.begin()
+        try
+            client.commit()
+            assert false, "missing commit acknowledgement"
+        catch IOError problem
+        end
+        try
+            client.query("blocked")
+            assert false, "unknown commit outcome"
+        catch RuntimeError problem
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

@@ -1,0 +1,19 @@
+import neo4j
+
+// 从调用者提供的信任根验证本机数据库。
+func main(...) as int
+    int port = int(arg[1])
+    string password = file.readText(string(arg[2]))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto client = neo4j.Client("neo4j", password, "127.0.0.1", port, tls=context)
+    try
+        auto result = client.query("RETURN $name AS station, $hops AS hops", {"name":"南站", "hops":2})
+        println(string(result.get(0, "station")))
+        println(int(result.get(0, "hops")))
+    finally
+        client.close()
+    end
+    return 0
+end

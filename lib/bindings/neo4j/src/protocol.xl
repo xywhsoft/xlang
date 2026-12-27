@@ -1,0 +1,123 @@
+// Query API 的错误可能出现在成功的 HTTP 状态之后，必须解析完整响应。
+func parseResponse(Http1Head head, Buffer body, bool cancel) as var
+    int status = head.statusCode
+    if cancel and status == 200 and body.length == 0 then return null end
+    auto mime = head.getText("Content-Type")
+    if mime == null or string.lower(string.trim(string.split(mime, ";")[0])) != "application/json"
+        throw IOError "Expected Neo4j JSON, HTTP " + string(status)
+    end
+    var result = null
+    try
+        string text = body.text()
+        if text.contains("\0") then throw IOError "Invalid Neo4j JSON" end
+        result = json.parse(text, {"duplicate":0, "bigInteger":0})
+    catch ValueError problem
+        throw IOError "Invalid Neo4j JSON"
+    end
+    if not (result is dict) then throw IOError "Expected Neo4j response object" end
+    var errors = result["errors"]
+    if errors != null
+        if not (errors is array) then throw IOError "Invalid Neo4j errors" end
+        if errors.length > 0
+            string code = "Unknown"
+            var first = errors[0]
+            if first is dict and first["code"] is string then code = string(first["code"]) end
+            if cancel and status == 404
+                if code == "Neo.ClientError.Transaction.TransactionNotFound" then return null end
+                // 5.26 的失败语句会终止事务，再次回滚时返回 Request.Invalid。
+                if code == "Neo.ClientError.Request.Invalid" and first["message"] is string
+                    string note = string(first["message"])
+                    if note.startsWith("Transaction with Id: ") and note.contains(" was not found.") then return null end
+                end
+            end
+            // 服务端消息可能回显语句与数据，只向调用者报告错误码。
+            throw IOError "Neo4j HTTP " + string(status) + " " + code
+        end
+    end
+    if cancel or status != 202 then throw IOError "Unexpected Neo4j HTTP " + string(status) end
+    return result
+end
+
+func transactionId(var response) as string
+    var tx = response["transaction"]
+    if not (tx is dict) or not (tx["id"] is string) then throw IOError "Missing Neo4j transaction" end
+    string id = string(tx["id"])
+    if id == "" or string.byteLen(id) > 128 then throw IOError "Invalid Neo4j transaction ID" end
+    for c in string.bytes(id)
+        if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+        if c != 45 and c != 95 then throw IOError "Invalid Neo4j transaction ID" end
+    end
+    return id
+end
+
+func confirmCommit(var response)
+    var bookmarks = response["bookmarks"]
+    if response["transaction"] != null or not (bookmarks is array) or bookmarks.length < 1
+        throw IOError "Missing Neo4j commit acknowledgement"
+    end
+    for bookmark in bookmarks
+        if not (bookmark is string) or string(bookmark) == "" then throw IOError "Invalid Neo4j bookmark" end
+    end
+end
+
+// 保留 Query API 的 JSON 值，节点、关系和路径均可按返回结构访问。
+export class Result
+    private array<string> columns
+    private var rows
+    private var counters
+
+    create(var response)
+        if not (response is dict) or not (response["data"] is dict) then throw IOError "Missing Neo4j data" end
+        var data = response["data"]
+        var names = data["fields"]
+        var values = data["values"]
+        if not (names is array) or not (values is array) then throw IOError "Invalid Neo4j result" end
+        array<string> columns = []
+        for name in names
+            if not (name is string) then throw IOError "Invalid Neo4j column" end
+            columns.push(string(name))
+        end
+        for row in values
+            if not (row is array) or row.length != columns.length then throw IOError "Invalid Neo4j row width" end
+        end
+        if not (response["counters"] is dict) then throw IOError "Missing Neo4j query counters" end
+        self.columns = columns
+        self.rows = values
+        self.counters = response["counters"]
+    end
+
+    func rowCount() as int
+        return int(self.rows.length)
+    end
+
+    func columnCount() as int
+        return self.columns.length
+    end
+
+    func column(int index) as string
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.columns[index]
+    end
+
+    func value(int row, int index) as var
+        if row < 0 or row >= self.rowCount() then throw ValueError "Row index out of range" end
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.rows[row][index]
+    end
+
+    func get(int row, string name) as var
+        int index = 0
+        for column in self.columns
+            if column == name then return self.value(row, index) end
+            index += 1
+        end
+        throw ValueError "No such Neo4j column"
+    end
+
+    func counter(string name) as int
+        var count = self.counters[name]
+        if count == null then throw ValueError "No such Neo4j counter" end
+        if not (count is int) or int(count) < 0 then throw ValueError "Expected a non-negative Neo4j counter" end
+        return int(count)
+    end
+end
