@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/82_encoding_tie.xl
+// 预期逐行输出 true、gzip、deflate。
+// 两个候选项都没有写 q，权重相同。只切换服务端的优先项，看看选择怎样变化。
+auto fields = HttpHeaders.parse("Accept-Encoding: gzip, deflate, identity;q=0\r\n")
+auto choices = HttpAcceptEncoding.fromHeaders(fields)
+println(choices.valid)
+auto available = HttpCoding.gzip | HttpCoding.deflate
+println(http.codingName(choices.select(available, HttpCoding.gzip)))
+println(http.codingName(choices.select(available, HttpCoding.deflate)))

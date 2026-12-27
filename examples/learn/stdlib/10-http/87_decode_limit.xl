@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/10-http/87_decode_limit.xl
+// 预期逐行输出 true、true、tea。
+// 先故意只允许两个字节，观察解码失败。重试时同时重置解码器和输出缓冲区。
+auto fields = HttpHeaders.parse("Content-Encoding: gzip\r\n")
+auto compressed = compress.encode(b"tea")
+auto decoder = HttpContentDecoder(fields, outputLimit=2)
+auto output = Buffer()
+try
+    decoder.write(compressed, output, true)
+catch problem
+    println(decoder.failed)
+end
+
+decoder.reset(fields, outputLimit=3)
+output.clear()
+decoder.write(compressed, output, true)
+println(decoder.done)
+println(output.text())

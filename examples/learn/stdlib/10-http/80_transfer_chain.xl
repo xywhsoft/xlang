@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/80_transfer_chain.xl
+// 预期逐行输出 2、example、level、chunked。
+// 这里只拆解传输编码的声明。最后一项 chunked 表示接收方先要去除分块格式。
+auto chain = HttpTransferCodings.parse("example; level=one, chunked")
+println(chain.length)
+println(chain.nameAt(0))
+println(chain.parametersAt(0).nameAt(0))
+println(chain.nameAt(1))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/10-http/81_encoding_empty.xl
+// 预期逐行输出 1000、0、true、1000。
+// 字段不存在时 gzip 可以使用。明确给出空值时，客户端不希望收到经过内容编码的数据。
+auto choices = HttpAcceptEncoding()
+println(choices.quality(HttpCoding.gzip))
+choices.add("")
+println(choices.quality(HttpCoding.gzip))
+println((choices.flags & HttpAcceptEncodingFlags.present) != HttpAcceptEncodingFlags.none)
+choices.reset()
+println(choices.quality(HttpCoding.gzip))

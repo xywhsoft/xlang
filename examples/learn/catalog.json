@@ -3585,6 +3585,101 @@
       "stdout": "3\nmax-age\ntrue\ntrue\n"
     },
     {
+      "path": "stdlib/10-http/72_expect_extension.xl",
+      "title": "识别附带参数的扩展期望",
+      "stdout": "true\ntrue\ntea\nsize\n"
+    },
+    {
+      "path": "stdlib/10-http/73_connection_status.xl",
+      "title": "比较同一连接上的继续使用和关闭",
+      "stdout": "true\nkeep-alive\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/74_upgrade_list.xl",
+      "title": "分离协议名称和可选的版本号",
+      "stdout": "2\nwebsocket\n1\nexample/1\n"
+    },
+    {
+      "path": "stdlib/10-http/75_write_upgrade.xl",
+      "title": "写入全部升级选项或只写入一项",
+      "stdout": "websocket, example/1\ntrue\nexample/1\n"
+    },
+    {
+      "path": "stdlib/10-http/76_validate_trailer.xl",
+      "title": "判断哪些字段可以放在正文之后",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/77_declare_trailers.xl",
+      "title": "提前声明正文结束后会写出的字段名",
+      "stdout": "X-Count, X-Total\ntrue\n2\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/78_te_counts.xl",
+      "title": "区分 TE 的行数、选项数和传输编码数",
+      "stdout": "1\n2\n1\ngzip\n500\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/79_te_options.xl",
+      "title": "把传输选项的参数和权重分开",
+      "stdout": "true\nlevel\n500\n"
+    },
+    {
+      "path": "stdlib/10-http/80_transfer_chain.xl",
+      "title": "读取实际使用的传输编码顺序",
+      "stdout": "2\nexample\nlevel\nchunked\n"
+    },
+    {
+      "path": "stdlib/10-http/81_encoding_empty.xl",
+      "title": "比较未声明编码偏好和声明空值",
+      "stdout": "1000\n0\ntrue\n1000\n"
+    },
+    {
+      "path": "stdlib/10-http/82_encoding_tie.xl",
+      "title": "在权重相同的编码中指定优先项",
+      "stdout": "true\ngzip\ndeflate\n"
+    },
+    {
+      "path": "stdlib/10-http/83_encoding_order.xl",
+      "title": "按声明顺序查看两层内容编码",
+      "stdout": "1\n2\n2\ngzip\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/84_encoding_unknown.xl",
+      "title": "在转写编码列表前识别未知项",
+      "stdout": "1\ntrue\ngzip, example\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/85_decode_plain.xl",
+      "title": "读取没有内容编码的正文",
+      "stdout": "true\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/86_decode_gzip.xl",
+      "title": "根据 Content-Encoding 还原压缩正文",
+      "stdout": "true\ntrue\n3\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/87_decode_limit.xl",
+      "title": "限制解压后的输出并重置解码器",
+      "stdout": "true\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/88_expectations_from_fields.xl",
+      "title": "从字段集合检查客户端的上传期望",
+      "stdout": "1\n100-continue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/89_read_connection_options.xl",
+      "title": "判断连接选项是否包含升级请求",
+      "stdout": "2\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/90_te_support.xl",
+      "title": "查询某种传输编码的偏好",
+      "stdout": "500\n0\ntrue\n"
+    },
+    {
       "path": "stdlib/11-websocket/01_frame_header.xl",
       "title": "构造并读回 WebSocket 帧头",
       "stdout": "3\n"

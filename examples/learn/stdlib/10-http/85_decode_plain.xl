@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/85_decode_plain.xl
+// 预期逐行输出 true、true、tea。
+// 没有 Content-Encoding 时，输入直接成为输出。最后一个参数 true 表示输入完整。
+auto decoder = HttpContentDecoder(HttpHeaders())
+auto output = Buffer()
+decoder.write(b"tea", output, true)
+println(decoder.mode == HttpDecodeMode.identity)
+println(decoder.done)
+println(output.text())

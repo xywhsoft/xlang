@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/79_te_options.xl
+// 预期逐行输出 true、level、500。
+// 这里的示例编码带有一个参数和一个权重。读取参数列表时，q 已经单独处理。
+auto choices = HttpTe.parse("example; level=one; q=0.5")
+println((choices.flagsAt(0) & HttpTeCodingFlags.hasParameters) != HttpTeCodingFlags.none)
+println(choices.parametersAt(0).nameAt(0))
+println(choices.qualityAt(0))

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/10-http/86_decode_gzip.xl
+// 预期逐行输出 true、true、3、tea。
+// compress.encode 默认生成 gzip 字节。解码器根据字段选择相应的解码方式。
+auto fields = HttpHeaders.parse("Content-Encoding: gzip\r\n")
+auto compressed = compress.encode(b"tea")
+auto decoder = HttpContentDecoder(fields)
+auto output = Buffer()
+decoder.write(compressed, output)
+decoder.finish(output)
+
+println(decoder.mode == HttpDecodeMode.content)
+println(decoder.inputSize == uint64(compressed.length))
+println(decoder.outputSize)
+println(output.text())

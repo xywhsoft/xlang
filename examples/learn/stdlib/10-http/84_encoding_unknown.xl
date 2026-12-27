@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/10-http/84_encoding_unknown.xl
+// 预期逐行输出 1、true、gzip, example、true。
+// 能读出一个编码的名字，仍可能缺少相应的解码器。先检查清单再决定怎样处理正文。
+auto fields = HttpHeaders.parse("Content-Encoding: gzip, example\r\n")
+auto chain = HttpContentEncodings.fromHeaders(fields)
+println(chain.unknownCount)
+println((chain.flags & HttpContentEncodingFlags.unknown) != HttpContentEncodingFlags.none)
+auto output = Buffer()
+chain.writeInto(output)
+println(output.text())
+println(output.text() == chain.toString())

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/88_expectations_from_fields.xl
+// 预期逐行输出 1、100-continue、true。
+// 常用快捷方法只给出处理结果。需要知道原始要求时，先读取期望列表。
+auto fields = HttpHeaders.parse("Expect: 100-continue\r\n")
+auto expects = HttpExpectations.fromHeaders(fields)
+println(expects.length)
+println(expects.nameAt(0))
+println(expects.result == fields.expectations())

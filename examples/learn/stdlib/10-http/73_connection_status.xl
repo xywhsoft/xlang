@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/10-http/73_connection_status.xl
+// 预期逐行输出 true、keep-alive、true。
+// 先找连接选项，再读取综合判断。这里检查的是消息字段，不会创建真实连接。
+auto fields = HttpHeaders.parse("Connection: keep-alive\r\n")
+auto keep = HttpConnection.fromHeaders(fields)
+println(keep.status == HttpConnectionStatus.persist)
+println(keep.optionAt(0))
+
+fields.set("Connection", "close")
+auto stop = HttpConnection.fromHeaders(fields)
+println(stop.status == HttpConnectionStatus.close)

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/74_upgrade_list.xl
+// 预期逐行输出 2、websocket、1、example/1。
+// 斜线后面是版本。取整个元素可以原样看到协议名和版本号。
+auto fields = HttpHeaders.parse("Upgrade: websocket, example/1\r\n")
+auto offers = HttpUpgrades.fromHeaders(fields)
+println(offers.length)
+println(offers.protocolAt(0))
+println(offers.versionAt(1))
+println(offers.elementAt(1))

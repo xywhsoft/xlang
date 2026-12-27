@@ -143,6 +143,44 @@
 - [跳过已知长度的正文并定位下一条消息](53_skip_known_body.xl)
 - [为多步操作计算同一个截止时刻](54_deadline.xl)
 
+## 选读不同字段的实际用途
+
+读完一条完整消息后，可以根据手头的问题挑一组练习。前两组都只看字段，最后一组把字段和正文放到一起。
+
+### 等待上传与协议升级
+
+先从第 22 课的简单判断走到完整的期望列表。然后区分保持连接和升级协议，最后试着只写出自己选择的一项。
+
+- [从字段集合检查客户端的上传期望](88_expectations_from_fields.xl)
+- [识别附带参数的扩展期望](72_expect_extension.xl)
+- [比较同一连接上的继续使用和关闭](73_connection_status.xl)
+- [判断连接选项是否包含升级请求](89_read_connection_options.xl)
+- [分离协议名称和可选的版本号](74_upgrade_list.xl)
+- [写入全部升级选项或只写入一项](75_write_upgrade.xl)
+
+### 传输方式和尾部字段
+
+把第 44 课的 `X-Count` 换成两个字段，先生成声明，再追加实际值。区分接收方通过 `TE` 表达的偏好和发送方用 `Transfer-Encoding` 声明的传输方式。
+
+- [判断哪些字段可以放在正文之后](76_validate_trailer.xl)
+- [提前声明正文结束后会写出的字段名](77_declare_trailers.xl)
+- [区分 TE 的行数、选项数和传输编码数](78_te_counts.xl)
+- [查询某种传输编码的偏好](90_te_support.xl)
+- [把传输选项的参数和权重分开](79_te_options.xl)
+- [读取实际使用的传输编码顺序](80_transfer_chain.xl)
+
+### 内容编码和解码
+
+从客户端可接受的编码开始，再看响应实际使用的编码。最后复习[字节和压缩](../05-bytes/README.md)，尝试调整输出限制，找出能完整还原 `tea` 的最小值。
+
+- [比较未声明编码偏好和声明空值](81_encoding_empty.xl)
+- [在权重相同的编码中指定优先项](82_encoding_tie.xl)
+- [按声明顺序查看两层内容编码](83_encoding_order.xl)
+- [在转写编码列表前识别未知项](84_encoding_unknown.xl)
+- [读取没有内容编码的正文](85_decode_plain.xl)
+- [根据 Content-Encoding 还原压缩正文](86_decode_gzip.xl)
+- [限制解压后的输出并重置解码器](87_decode_limit.xl)
+
 ## 在本机交换消息
 
 最后一课在回环地址建立连接。先读[本机 TCP](../09-network/02_loopback_tcp.xl)，再对照请求和响应两端如何使用前面的知识。

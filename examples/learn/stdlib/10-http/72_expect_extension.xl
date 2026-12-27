@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/10-http/72_expect_extension.xl
+// 预期逐行输出 true、true、tea、size。
+// 能读懂某个扩展的语法，并不表示服务器接受这种要求。
+auto expects = HttpExpectations.parse("item=\"tea\"; size=small")
+println(expects.result == HttpExpectationResult.unsupported)
+println((expects.flagsAt(0) & HttpExpectationFlags.hasParameters) != HttpExpectationFlags.none)
+auto value = expects.valueAt(0)
+if value != null then
+    println(encoding.decodeUtf8(value))
+end
+println(expects.parametersAt(0).nameAt(0))

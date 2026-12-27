@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/90_te_support.xl
+// 预期逐行输出 500、0、true。
+// 这里有 gzip 和 trailers，未列出的 br 得到零权重。
+auto choices = HttpTe.parse("gzip;q=0.5, trailers")
+println(choices.quality("gzip"))
+println(choices.quality("br"))
+println(choices.acceptsTrailers)

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/89_read_connection_options.xl
+// 预期逐行输出 2、true。
+// 升级协议时还要检查 Upgrade 字段。本课只判断 Connection 是否提及它。
+auto fields = HttpHeaders.parse("Connection: keep-alive, Upgrade\r\nUpgrade: websocket\r\n")
+auto connection = HttpConnection.fromHeaders(fields)
+println(connection.length)
+println(connection.contains("upgrade"))

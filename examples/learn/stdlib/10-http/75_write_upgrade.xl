@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/10-http/75_write_upgrade.xl
+// 预期逐行输出 websocket, example/1、true、example/1。
+// 第一个缓冲区保存完整列表，第二个只保存索引 1 的选项。
+auto offers = HttpUpgrades.parse("websocket,example/1")
+auto allItems = Buffer()
+offers.writeInto(allItems)
+println(allItems.text())
+println(allItems.text() == offers.toString())
+
+auto selected = Buffer()
+offers.writeElementInto(1, selected)
+println(selected.text())

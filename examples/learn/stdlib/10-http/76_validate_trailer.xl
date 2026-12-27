@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/76_validate_trailer.xl
+// 预期逐行输出 true、false、true。
+// 消息长度必须在读正文前确定。Content-Length 不能等到结尾才给出。
+println(HttpTrailers.nameValid("X-Count"))
+println(HttpTrailers.nameValid("Content-Length"))
+auto summary = HttpHeaders.parse("X-Count: 1\r\n")
+println(HttpTrailers.sectionValid(summary))

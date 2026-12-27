@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/10-http/83_encoding_order.xl
+// 预期逐行输出 1、2、2、gzip、true。
+// 编码时先 gzip 再 deflate，解码时要倒过来。这里只查看字段，还没有处理正文。
+auto fields = HttpHeaders.parse("Content-Encoding: gzip, deflate\r\n")
+auto chain = HttpContentEncodings.fromHeaders(fields)
+println(chain.fieldCount)
+println(chain.length)
+println(chain.decoderCount)
+println(chain.nameAt(0))
+println(chain.codingAt(1) == HttpCoding.deflate)

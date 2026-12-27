@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/10-http/78_te_counts.xl
+// 预期输出如下，每项各占一行。
+//   1
+//   2
+//   1
+//   gzip
+//   500
+//   true
+// 一行 TE 有两项。trailers 表示可以接收尾部字段，实际的传输编码只有 gzip。
+auto fields = HttpHeaders.parse("TE: gzip;q=0.5, trailers\r\n")
+auto choices = HttpTe.fromHeaders(fields)
+println(choices.fieldCount)
+println(choices.length)
+println(choices.transferCodingCount)
+println(choices.codingAt(0))
+println(choices.qualityAt(0))
+println((choices.flags & HttpTeFlags.acceptsTrailers) != HttpTeFlags.none)

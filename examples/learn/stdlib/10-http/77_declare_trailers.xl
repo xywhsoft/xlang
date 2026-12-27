@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/77_declare_trailers.xl
+// 预期逐行输出 X-Count, X-Total、true、2、true。
+// Trailer 中声明名字，实际数值放入最后的尾部字段。这里用两项已知值演示。
+auto summary = HttpHeaders.parse("X-Count: 2\r\nX-Total: 7\r\n")
+string names = HttpTrailers.names(summary)
+println(names)
+auto output = Buffer()
+HttpTrailers.writeNamesInto(summary, output)
+println(output.text() == names)
+
+auto fields = HttpHeaders()
+fields.add("Transfer-Encoding", "chunked")
+fields.add("Trailer", names)
+println(HttpTrailers.declaredCount(fields))
+println(HttpTrailers.declared(fields, "x-count"))
