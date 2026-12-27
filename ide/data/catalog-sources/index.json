@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "518139844a5c0f6b95179d1ca412432d206725b612ce03dc25fe0c4f00793fde",
+  "catalogSha256": "41c5aba7e89cbde9453e63cf033c16ae3a282d310c1e076c2e3ae3730c2a9921",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2354,12 +2354,12 @@
     },
     {
       "path": "release/win_x64/extlibs/volc.core/README.md",
-      "sha256": "839a4b513ed7eed2e59a4402556df9eb1bbc05877f295fa29aa9d95fcc59dc7c",
+      "sha256": "bc6fcb0be6825780ca9ceb595bacb89807f97428cf200d757b481e2c9d61a77a",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sha256": "fa303bad314163ab8539d8541c26b2e52cbad720783eb4f0b3d4cb5d9d0a17f1",
+      "sha256": "e4e47585a2b49e232ee6f57547a5c3e319a4d8257687f0389f0db8ad63b2c8f0",
       "state": "available"
     },
     {
@@ -2369,12 +2369,12 @@
     },
     {
       "path": "release/win_x64/extlibs/volc.phone/README.md",
-      "sha256": "04fcdcdb8a7252d68f9b3263849174f6b195cfd8da354456085aa4757717730b",
+      "sha256": "2b428c74440450cde17871cd237415693c4e646ebdf796f444b2e5b96e0bba5c",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sha256": "29d694edaeb0c05c9b992dd500f5d899d0ab6f98b886f86f82c9f83ae5f6e7f5",
+      "sha256": "0676cbda046a583d283f2c8c7b2be22384b222d80289a704cfdd804c2a3fa93b",
       "state": "available"
     },
     {
@@ -2389,7 +2389,7 @@
     },
     {
       "path": "release/win_x64/extlibs/volc.sts/README.md",
-      "sha256": "39dd37506e6faf9c23e129bc1edf4c6606a358e034fccfe28ccf50377718adb5",
+      "sha256": "f55e858ba7fa7ac407e4f94c1335e23bcd92e735c7bd6a85e325823479142905",
       "state": "available"
     },
     {
@@ -2994,7 +2994,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/xlang.package.json",
-      "sha256": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e",
+      "sha256": "6cb9e2554d4f6f6cdc8490e860b1b1606bf6446956bb093bb13532c251e00e74",
       "state": "available"
     },
     {

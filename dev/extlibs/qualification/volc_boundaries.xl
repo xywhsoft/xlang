@@ -1,0 +1,52 @@
+import volc.core
+import volc.phone
+import volc.sts
+
+func main(...) as int
+    string stamp = "20240102T030405Z"
+    string text = "A\0中"
+    assert json.parse(volc.core.json_string(text)) == text
+    assert json.parse(volc.phone.pod_body(text, "示例"))["ProductId"] == text
+
+    int rejected = 0
+    try
+        volc.core.sha256_hex(text)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        volc.core.canonical_query("Read", "2020-01-01", text)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        volc.phone.preview_call("demo", "fixture", "", "ListPod", "2023-10-30", text, stamp)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        volc.sts.preview_assume_role("demo", "fixture", "123", text, "testing", 900, stamp)
+    catch ValueError error
+        rejected += 1
+    end
+    try
+        volc.sts.preview_assume_role("demo", "fixture", "123", "demo", "testing", 2147483648, stamp)
+    catch RangeError error
+        rejected += 1
+    end
+    assert rejected == 5
+
+    string body = volc.phone.product_body("prod-1")
+    string direct = volc.phone.preview_call("AKID", "SECRET", "", "ListPod", "2023-10-30", body, stamp)
+    string spec = "action=ListPod\nversion=2023-10-30\naccess_key=AKID\nsecret_key=SECRET\nbody=" + body + "\nx_date=" + stamp
+    assert direct != "" and direct == volc.phone.preview_spec(spec)
+    assert direct == volc.core.sign_preview_acep("ListPod", "2023-10-30", "AKID", "SECRET", "", body, stamp)
+    assert volc.sts.preview_assume_role_spec("duration_seconds=2.5") == ""
+    assert volc.sts.last_error() == "invalid duration_seconds"
+    string sts = volc.sts.preview_assume_role("AKID", "SECRET", "123456789", "demo", "demo-session", 900, stamp)
+    assert sts != "" and volc.sts.last_error() == ""
+    assert sts == volc.core.sign_preview_sts("AKID", "SECRET", "trn:iam::123456789:role/demo", "demo-session", 900, stamp)
+    assert direct != sts and json.parse(direct)["x_date"] == stamp
+    println("Volc text and preview boundaries ok")
+    return 0
+end

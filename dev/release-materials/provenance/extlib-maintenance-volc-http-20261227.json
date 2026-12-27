@@ -1,0 +1,1674 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "volc.core": {
+      "beforeTreeSha256": "f082519ecb21442dc19fa863d95a67f6c951b33dbbdf637f56da83933de6ec02",
+      "treeSha256": "cbbae35221905e55fd0a9a1f03ee1ec899d4baccba17fed7dc868e6a88fedd63",
+      "nativeAndResponseChecks": {
+        "exit": 0,
+        "stdout": "volc.core C smoke: PASS\nvolc.core extlib ok\n",
+        "stderr": ""
+      }
+    },
+    "volc.phone": {
+      "beforeTreeSha256": "48cbe56145483f7a47fdc5f945218bb88cc72ea1fb8e5cd1b7fdd6a0cc081fe9",
+      "treeSha256": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415",
+      "nativeAndResponseChecks": {
+        "exit": 0,
+        "stdout": "volc.phone response JIT/AOT: PASS\nvolc.phone offline gate: PASS (full package import not tested)\n",
+        "stderr": ""
+      }
+    },
+    "volc.sts": {
+      "beforeTreeSha256": "a1ad6099226a462edebec358f4381ea0f0ab0cde9e414c31d8323c5e922070bc",
+      "treeSha256": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+      "nativeAndResponseChecks": {
+        "exit": 0,
+        "stdout": "volc.sts C boundary: PASS\nvolc.sts offline preview: ok\nvolc.sts response JIT/AOT: PASS\n",
+        "stderr": ""
+      }
+    },
+    "xhttp.client": {
+      "beforeTreeSha256": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b",
+      "treeSha256": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+      "nativeAndResponseChecks": null
+    }
+  },
+  "prior": "dev/release-materials/provenance/extlib-maintenance-http-protocol-owners-20261227.json",
+  "priorSha256": "70fdd6a42be55c10c791c81d3186685107911a7b8e4b8c8e9ea8b520e6db57a9",
+  "guard": "dev/extlibs/qualification/check_volc.py",
+  "guardSha256": "24457c62835ce7d586497af429e0ce3aeb9045a97d941e74bc4264232dba3955",
+  "transportGuard": "dev/extlibs/qualification/check_volc_transport.py",
+  "transportGuardSha256": "2ed26141e0e14c919701adf47630eed0c8aed97d9eb4b7251b18cb57a92f49b3",
+  "inputs": {
+    "dev/extlibs/qualification/check_volc.py": "24457c62835ce7d586497af429e0ce3aeb9045a97d941e74bc4264232dba3955",
+    "dev/extlibs/qualification/check_volc_transport.py": "2ed26141e0e14c919701adf47630eed0c8aed97d9eb4b7251b18cb57a92f49b3",
+    "dev/extlibs/qualification/volc_loopback.xl": "370f32192a94b6ba0c719038b650843c0ed054409ebdf2ff6454648235047e0d",
+    "dev/extlibs/qualification/volc_boundaries.xl": "3b6e21e4b43e4d15a71b9c7bcecad53659c053771b46bee5d5a770fbec61bf34",
+    "test/xrt/volc_test_client.h": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+    "test/xrt/volc_transport.xl": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "test/cases/extlib_volc_core.xl": "97a65bb3f02528518af116acf257e91e6506cd4a7257715b6557047c19a323e5",
+    "tools/stage_xrt_volc.py": "611e0955c65163cdf5d4150e2611e9285161fbdcdfa620945a34d61c9827af2a",
+    "tools/test_stage_xrt_volc.py": "185864cee6758ccdfa2d3a308229b3d26b6ea1c535aec717a61bbb830add0c6e",
+    "tools/check_xrt_volc_transport.py": "7e00688b4b7740d33d4fc9288f168b99db5c02a76ade8ffa887c28d1d080f878",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "dev/extlibs/qualification/check_http_compat.py": "96d5824da999d33f12b311f0779e85e39e157c7380dc84056ad8bf987bb75af6",
+    "examples/learn/extlibs/volc-core/01_sort_and_encode_the_canonical_query.xl": "5c23acb4bf4b79a2d3e4997112c4c18554be9be4e3a3febc843356846a1000fe",
+    "examples/learn/extlibs/volc-core/02_inspect_a_signature_previews_body_digest.xl": "19b16781865855fb284e51074664aef0a5f97c55cf4add8701162eba835cbe96",
+    "examples/learn/extlibs/volc-core/03_handle_an_invalid_signing_date.xl": "5fe33196ec2d6527329cbf70b82392874d63f2371d9e489e4d7c2403954d8a39",
+    "examples/learn/extlibs/volc-phone/01_build_a_request_body_for_a_named_instance.xl": "77d4937639a2982e95fa5b8fd9af21b65d06a80320b1fa0fa30048a0a33782b5",
+    "examples/learn/extlibs/volc-phone/02_distinguish_success_and_service_error_responses.xl": "93e4d2b03f8389c5e3e980cdc6b5db0e4a556ef74ae4109ee58e8d96247fe0c6",
+    "examples/learn/extlibs/volc-phone/03_compare_running_and_finished_task_states.xl": "cb36f922ed657758635f0d79b0eabfe97b75e4eb66db7b6bd52f7a52001d5ed9",
+    "examples/learn/extlibs/volc-sts/01_read_the_duration_from_an_assume_role_preview.xl": "8a9537e7ec8a932d05ca6951a9771b9e2ce57585ffa56511d871aae5de157163",
+    "examples/learn/extlibs/volc-sts/02_read_expiry_from_a_fixture_response.xl": "73973a33a1976b1aef2de6d8658dec663ac8aba13569e8a0e9099496b08f5c6f",
+    "examples/learn/extlibs/volc-sts/03_reject_a_missing_session_token.xl": "3d1c7ff12993517ff2244939710f2a3939cc8eefde50b05d958df24a472a3c46"
+  },
+  "changes": {
+    "extlibs/volc.core/x_volc_core_native.c": {
+      "beforeSha256": "c49c26a18d99b2b1d76dfc9528d61999f554d9df3428a35d6414905e4ac56d94",
+      "sha256": "2f2138e0234dffc0e9ebf9837a64bb829bcc8c757acd7a43d8de3193a034ce00"
+    },
+    "extlibs/volc.core/src/volc_core.xl": {
+      "beforeSha256": "fa303bad314163ab8539d8541c26b2e52cbad720783eb4f0b3d4cb5d9d0a17f1",
+      "sha256": "e4e47585a2b49e232ee6f57547a5c3e319a4d8257687f0389f0db8ad63b2c8f0"
+    },
+    "extlibs/volc.phone/src/phone.xl": {
+      "beforeSha256": "29d694edaeb0c05c9b992dd500f5d899d0ab6f98b886f86f82c9f83ae5f6e7f5",
+      "sha256": "0676cbda046a583d283f2c8c7b2be22384b222d80289a704cfdd804c2a3fa93b"
+    },
+    "extlibs/xhttp.client/xlang.package.json": {
+      "beforeSha256": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e",
+      "sha256": "6cb9e2554d4f6f6cdc8490e860b1b1606bf6446956bb093bb13532c251e00e74"
+    },
+    "extlibs/volc.core/README.md": {
+      "beforeSha256": "839a4b513ed7eed2e59a4402556df9eb1bbc05877f295fa29aa9d95fcc59dc7c",
+      "sha256": "bc6fcb0be6825780ca9ceb595bacb89807f97428cf200d757b481e2c9d61a77a"
+    },
+    "extlibs/volc.core/docs/site.html": {
+      "beforeSha256": "efdba9d6b477ba81a7d5cbb50b88338db8adf843001d6362dbba412179ee2847",
+      "sha256": "bbe18d432055257f8ac8f740ab1e0e697fadcb262073ac31d4e1a82c7b1a6687"
+    },
+    "extlibs/volc.core/test/check.ps1": {
+      "beforeSha256": "614b06540e7e70afd76613b96d1404b8ee0bde9ef9dd3498302e1a64d7e375a0",
+      "sha256": "34aad4958b67800813b6030dc7ec997e1f2b07dc5ee643c61b16ad2b25d18c97"
+    },
+    "extlibs/volc.core/test/check.sh": {
+      "beforeSha256": "fc4a1e68ac984f2dd0798e5cb4d4fda0edf7192c15c5618e4db5bc697e291d54",
+      "sha256": "014d6f9bdfbfd21446737e0fb5eb210c4097d22d26bae52b70962259c34b3126"
+    },
+    "extlibs/volc.phone/README.md": {
+      "beforeSha256": "04fcdcdb8a7252d68f9b3263849174f6b195cfd8da354456085aa4757717730b",
+      "sha256": "2b428c74440450cde17871cd237415693c4e646ebdf796f444b2e5b96e0bba5c"
+    },
+    "extlibs/volc.phone/docs/site.html": {
+      "beforeSha256": "a1d5385b2319d0b9b7bce809ce609a247145476a616e3c177acf9bd340c51640",
+      "sha256": "9c548f945c4278f6bf3d1d3d56d8d3dc4326496031b5edf5ddec622f0351d988"
+    },
+    "extlibs/volc.phone/test/check_offline.ps1": {
+      "beforeSha256": "e8be47411458323082945bb3557077d621f8bb3f14d8386787bc4aa69e1f5e00",
+      "sha256": "98fa56948d7cdffeea706b23c03c8df4fffd08cfac870712ef4eb38e7a4d631f"
+    },
+    "extlibs/volc.phone/test/check_offline.sh": {
+      "beforeSha256": "29400df7b95430a7c5ba7d147d69da1d237d59c737342e5b8cf7f0a1914d0913",
+      "sha256": "5540d2eef606f5d655e65a101f57b0feb938f43429f014a197525db00708f02d"
+    },
+    "extlibs/volc.phone/test/check_response.py": {
+      "beforeSha256": "889c09707a12802f20232570060f0aeb19c1d7e65abedc4a14a1b016d8d44f7d",
+      "sha256": "d8c702d35b759dea8453de2767bc0a387255249dcc3ce33ed9aa9c0035af93f5"
+    },
+    "extlibs/volc.sts/README.md": {
+      "beforeSha256": "39dd37506e6faf9c23e129bc1edf4c6606a358e034fccfe28ccf50377718adb5",
+      "sha256": "f55e858ba7fa7ac407e4f94c1335e23bcd92e735c7bd6a85e325823479142905"
+    },
+    "extlibs/volc.sts/docs/site.html": {
+      "beforeSha256": "a839e5aacb6e9f91b205b1658f825e974b632cfbde533a9ff666990ab61f7583",
+      "sha256": "f01e36713ae7cfa1b79a090a79eacab42061d05daf997f56c978ec61da90bc99"
+    },
+    "extlibs/volc.sts/test/check.ps1": {
+      "beforeSha256": "cd8b8fd82bd26faae5f2707ee90fdcc52a14ad8b952ce4c74605fdebf54ebfa1",
+      "sha256": "a05351b0c22aa6c115e99695c6661f60f00847b3d0ddf716f04e077e2a5b9509"
+    },
+    "extlibs/volc.sts/test/check.sh": {
+      "beforeSha256": "b6b3f5a812e07fd087025a7f547aaae041c907866de17bae0c9789333420ea68",
+      "sha256": "d8c9205028c8177162217192f603a8d2b5d95861a66af8b6cdc32c6071a4e6f6"
+    },
+    "extlibs/volc.sts/test/check_response.py": {
+      "beforeSha256": "431f512fb4a2fcb9ad7f7573269b9eaf6539493b2ed0da581effb113e4159061",
+      "sha256": "7f6c4e114d7c2c0edcde188b8f067fe6c9f615e83c9e9576609d449fdc60a38e"
+    }
+  },
+  "transport": "The loopback runner copies the exact package closure and substitutes only the fixed endpoints, test trust store, manifest store support and package marker in the private copy of volc.core. Synthetic requests use real signing and HTTPS, checked independently by the Python peer. It rejects duplicate fields, wrong paths, bodies and authorization. No cloud accounts or external endpoints used.",
+  "platformsPending": [
+    "Linux: bash syntax checked only in this batch, no Linux compiler or execution.",
+    "Cloud service, real account configuration, sustained load and full resource-operation coverage are pending.",
+    "The existing xl.exe delivery fingerprint mismatch remains outside the package changes."
+  ],
+  "migration": {
+    "commit": "1ca75a047a9449d439efd821b8e451f09a04a639",
+    "tests": 8
+  },
+  "reproduced": {
+    "installedCli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "beforeInputs": {
+      "volc.core": "f082519ecb21442dc19fa863d95a67f6c951b33dbbdf637f56da83933de6ec02",
+      "xhttp.client": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b",
+      "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+      "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+      "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+      "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+      "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+      "volc.phone": "48cbe56145483f7a47fdc5f945218bb88cc72ea1fb8e5cd1b7fdd6a0cc081fe9",
+      "volc.sts": "a1ad6099226a462edebec358f4381ea0f0ab0cde9e414c31d8323c5e922070bc"
+    },
+    "checkAndJitPassedBuildFailed": [
+      "test/cases/extlib_volc_core.xl",
+      "examples/learn/extlibs/volc-core/01_sort_and_encode_the_canonical_query.xl",
+      "examples/learn/extlibs/volc-phone/01_build_a_request_body_for_a_named_instance.xl",
+      "examples/learn/extlibs/volc-sts/01_read_the_duration_from_an_assume_role_preview.xl"
+    ],
+    "buildDiagnostic": "xrtMime defined twice",
+    "afterImportOnly": "JIT TLS passed, standalone failed three times. An engine shutdown error could mask the missing TLS record and schedule modules.",
+    "invalidDeclarationAfterHttp400": "Before: invalid declaration and role input returned the previous 400. Now these preflight errors report status 0.",
+    "timeout": "Previously the 11th call raised TimeoutError. The client now sees a transport failure, then the next call succeeds.",
+    "text": "Previously a digest of a string containing a NUL silently used just the prefix. Text-only inputs now reject NUL. JSON encoding preserves the full value."
+  },
+  "diagnosticProbe": {
+    "program": "test/xrt/volc_transport.xl",
+    "notes": "After enabling the legacy client TLS modules and waiting for engine retirement, using an intermediate test copy with a private CA and a diagnostic on transport failure.",
+    "jit": 1,
+    "standalone": 5,
+    "statuses": [
+      200,
+      400
+    ]
+  },
+  "previewParity": {
+    "cSource": "#include \"volc_core_native.h\"\n#include <stdio.h>\n\nint main(void)\n{\n    const char* phone = x_volc_core_sign_preview_acep(\n        \"ListPod\", \"2023-10-30\", \"AKID\", \"SECRET\", \"\", \"{\\\"ProductId\\\":\\\"prod-1\\\"}\", \"20240102T030405Z\");\n    if (!phone || !phone[0]) return 1;\n    puts(x_volc_core_sha256_hex(phone));\n    const char* sts = x_volc_core_sign_preview_sts(\n        \"AKID\", \"SECRET\", \"trn:iam::123456789:role/demo\", \"demo-session\", 900, \"20240102T030405Z\");\n    if (!sts || !sts[0]) return 1;\n    puts(x_volc_core_sha256_hex(sts));\n    return 0;\n}\n",
+    "xlSource": "import volc.core\nimport volc.phone\nimport volc.sts\n\nstring stamp = \"20240102T030405Z\"\nstring phone = volc.phone.preview_call(\"AKID\", \"SECRET\", \"\", \"ListPod\", \"2023-10-30\", volc.phone.product_body(\"prod-1\"), stamp)\nstring sts = volc.sts.preview_assume_role(\"AKID\", \"SECRET\", \"123456789\", \"demo\", \"demo-session\", 900, stamp)\nassert phone != \"\" and sts != \"\"\nprintln(volc.core.sha256_hex(phone))\nprintln(volc.core.sha256_hex(sts))\n",
+    "messages": [
+      "ACEP ListPod",
+      "STS AssumeRole"
+    ],
+    "cSha256": [
+      "c43e858f44acdb21dd69bf4a14e21baa4680952556e95b1b311ce518ac486be6",
+      "6c36d28f702ffdec6149a4908ef4bb5f7f7b0c2a465a126488f6303925e020b0"
+    ],
+    "tool": "tools/run_extlib_c.ps1 -Package volc.core"
+  },
+  "stock": {
+    "isolatedExamplesIdentical": true,
+    "isolatedTlsStepsIdentical": true,
+    "examples": {
+      "inputs": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+          "volc.core": "cbbae35221905e55fd0a9a1f03ee1ec899d4baccba17fed7dc868e6a88fedd63",
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+          "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "volc.core/extlib_volc_core",
+          "sha256": "97a65bb3f02528518af116acf257e91e6506cd4a7257715b6557047c19a323e5",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/volc_boundaries",
+          "sha256": "3b6e21e4b43e4d15a71b9c7bcecad53659c053771b46bee5d5a770fbec61bf34",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "Volc text and preview boundaries ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "Volc text and preview boundaries ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/01_sort_and_encode_the_canonical_query",
+          "sha256": "5c23acb4bf4b79a2d3e4997112c4c18554be9be4e3a3febc843356846a1000fe",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "Action=ListApps&Limit=10&Name=tea%20blend&Version=2020-01-01\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "Action=ListApps&Limit=10&Name=tea%20blend&Version=2020-01-01\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/02_inspect_a_signature_previews_body_digest",
+          "sha256": "19b16781865855fb284e51074664aef0a5f97c55cf4add8701162eba835cbe96",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "20240102T030405Z\n8e30b9228ea2225c404836a28facf22fc09e12de42416dbd81bb88b499997df7\ntrue\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "20240102T030405Z\n8e30b9228ea2225c404836a28facf22fc09e12de42416dbd81bb88b499997df7\ntrue\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/03_handle_an_invalid_signing_date",
+          "sha256": "5fe33196ec2d6527329cbf70b82392874d63f2371d9e489e4d7c2403954d8a39",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "false\ninvalid x_date\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "false\ninvalid x_date\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.phone/01_build_a_request_body_for_a_named_instance",
+          "sha256": "77d4937639a2982e95fa5b8fd9af21b65d06a80320b1fa0fa30048a0a33782b5",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "training-product\nworkshop-pod\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "training-product\nworkshop-pod\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.phone/02_distinguish_success_and_service_error_responses",
+          "sha256": "93e4d2b03f8389c5e3e980cdc6b5db0e4a556ef74ae4109ee58e8d96247fe0c6",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "true\nreq-a\nworkshop-pod\nfalse\nreq-b\nNotFound\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "true\nreq-a\nworkshop-pod\nfalse\nreq-b\nNotFound\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.phone/03_compare_running_and_finished_task_states",
+          "sha256": "cb36f922ed657758635f0d79b0eabfe97b75e4eb66db7b6bd52f7a52001d5ed9",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "running\nsuccess\nfailed\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "running\nsuccess\nfailed\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.sts/01_read_the_duration_from_an_assume_role_preview",
+          "sha256": "8a9537e7ec8a932d05ca6951a9771b9e2ce57585ffa56511d871aae5de157163",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "Action=AssumeRole\nDurationSeconds=900\n20240102T030405Z\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "Action=AssumeRole\nDurationSeconds=900\n20240102T030405Z\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.sts/02_read_expiry_from_a_fixture_response",
+          "sha256": "73973a33a1976b1aef2de6d8658dec663ac8aba13569e8a0e9099496b08f5c6f",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "2030-01-01T00:00:00Z\ntrue\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "2030-01-01T00:00:00Z\ntrue\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.sts/03_reject_a_missing_session_token",
+          "sha256": "3d1c7ff12993517ff2244939710f2a3939cc8eefde50b05d958df24a472a3c46",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "accepted\nmissing field\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "accepted\nmissing field\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    "loopback": {
+      "inputs": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+          "volc.core": "cbbae35221905e55fd0a9a1f03ee1ec899d4baccba17fed7dc868e6a88fedd63",
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+          "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "fixture": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+          "volc.core": "c8c290f5dd0f46b315a7e0e22538951f6d0fe65bccb6739bfa51c23ce8440671",
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+          "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "inputsUnchanged": true,
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "volc loopback ok\n",
+          "stderr": "",
+          "events": [
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "DetailPod",
+              "status": 400,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListHost",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 403,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Binary",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Slow",
+              "status": null,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            }
+          ]
+        },
+        "standalone-1": {
+          "exit": 0,
+          "stdout": "volc loopback ok\n",
+          "stderr": "",
+          "events": [
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "DetailPod",
+              "status": 400,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListHost",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 403,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Binary",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Slow",
+              "status": null,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            }
+          ]
+        },
+        "standalone-2": {
+          "exit": 0,
+          "stdout": "volc loopback ok\n",
+          "stderr": "",
+          "events": [
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "DetailPod",
+              "status": 400,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListHost",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 403,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Binary",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Slow",
+              "status": null,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            }
+          ]
+        }
+      },
+      "programSha256": "370f32192a94b6ba0c719038b650843c0ed054409ebdf2ff6454648235047e0d",
+      "verifierSha256": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+      "passed": true
+    },
+    "httpClient": {
+      "inputs": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "xhttp.client/xhttp_client_request_test",
+          "sha256": "2cf87d54f1a6f79afd1e01dec05f2b2da18317922fd490489ec6187168136122",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "xhttp.client Request package ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "xhttp.client Request package ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.client/xhttp_client_exchange_test",
+          "sha256": "faa4dd0674d2a038bba3a9c3a500609cad0c01906aeeb43c6675d4dc575249f0",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.client/xhttp_client_transport_test",
+          "sha256": "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.client/loopback",
+          "sha256": "b723b30990ffb3557199e94d8761935115b1d9c1b75f95eff4d2a738c62b3637",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "200 hello\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "200 hello\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    "previewParity": {
+      "input": "build\\extlib-maintenance\\volc\\compare_language.xl",
+      "sha256": "44f42e1594280439033f82679d763812f1520cdfff5b1b71f1198dfa1c544a5c",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "c43e858f44acdb21dd69bf4a14e21baa4680952556e95b1b311ce518ac486be6\n6c36d28f702ffdec6149a4908ef4bb5f7f7b0c2a465a126488f6303925e020b0\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "c43e858f44acdb21dd69bf4a14e21baa4680952556e95b1b311ce518ac486be6\n6c36d28f702ffdec6149a4908ef4bb5f7f7b0c2a465a126488f6303925e020b0\n",
+          "stderr": ""
+        }
+      }
+    },
+    "examplesPassed": 11,
+    "requestsPerTree": 36
+  },
+  "source": {
+    "isolatedExamplesIdentical": true,
+    "isolatedTlsStepsIdentical": true,
+    "examples": {
+      "inputs": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+          "volc.core": "cbbae35221905e55fd0a9a1f03ee1ec899d4baccba17fed7dc868e6a88fedd63",
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+          "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "volc.core/extlib_volc_core",
+          "sha256": "97a65bb3f02528518af116acf257e91e6506cd4a7257715b6557047c19a323e5",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/volc_boundaries",
+          "sha256": "3b6e21e4b43e4d15a71b9c7bcecad53659c053771b46bee5d5a770fbec61bf34",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "Volc text and preview boundaries ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "Volc text and preview boundaries ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/01_sort_and_encode_the_canonical_query",
+          "sha256": "5c23acb4bf4b79a2d3e4997112c4c18554be9be4e3a3febc843356846a1000fe",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "Action=ListApps&Limit=10&Name=tea%20blend&Version=2020-01-01\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "Action=ListApps&Limit=10&Name=tea%20blend&Version=2020-01-01\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/02_inspect_a_signature_previews_body_digest",
+          "sha256": "19b16781865855fb284e51074664aef0a5f97c55cf4add8701162eba835cbe96",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "20240102T030405Z\n8e30b9228ea2225c404836a28facf22fc09e12de42416dbd81bb88b499997df7\ntrue\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "20240102T030405Z\n8e30b9228ea2225c404836a28facf22fc09e12de42416dbd81bb88b499997df7\ntrue\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.core/03_handle_an_invalid_signing_date",
+          "sha256": "5fe33196ec2d6527329cbf70b82392874d63f2371d9e489e4d7c2403954d8a39",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "false\ninvalid x_date\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "false\ninvalid x_date\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.phone/01_build_a_request_body_for_a_named_instance",
+          "sha256": "77d4937639a2982e95fa5b8fd9af21b65d06a80320b1fa0fa30048a0a33782b5",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "training-product\nworkshop-pod\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "training-product\nworkshop-pod\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.phone/02_distinguish_success_and_service_error_responses",
+          "sha256": "93e4d2b03f8389c5e3e980cdc6b5db0e4a556ef74ae4109ee58e8d96247fe0c6",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "true\nreq-a\nworkshop-pod\nfalse\nreq-b\nNotFound\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "true\nreq-a\nworkshop-pod\nfalse\nreq-b\nNotFound\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.phone/03_compare_running_and_finished_task_states",
+          "sha256": "cb36f922ed657758635f0d79b0eabfe97b75e4eb66db7b6bd52f7a52001d5ed9",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "running\nsuccess\nfailed\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "running\nsuccess\nfailed\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.sts/01_read_the_duration_from_an_assume_role_preview",
+          "sha256": "8a9537e7ec8a932d05ca6951a9771b9e2ce57585ffa56511d871aae5de157163",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "Action=AssumeRole\nDurationSeconds=900\n20240102T030405Z\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "Action=AssumeRole\nDurationSeconds=900\n20240102T030405Z\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.sts/02_read_expiry_from_a_fixture_response",
+          "sha256": "73973a33a1976b1aef2de6d8658dec663ac8aba13569e8a0e9099496b08f5c6f",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "2030-01-01T00:00:00Z\ntrue\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "2030-01-01T00:00:00Z\ntrue\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "volc.sts/03_reject_a_missing_session_token",
+          "sha256": "3d1c7ff12993517ff2244939710f2a3939cc8eefde50b05d958df24a472a3c46",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "accepted\nmissing field\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "accepted\nmissing field\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    "loopback": {
+      "inputs": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+          "volc.core": "cbbae35221905e55fd0a9a1f03ee1ec899d4baccba17fed7dc868e6a88fedd63",
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+          "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4"
+      },
+      "fixture": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "volc.sts": "49a21917404bef8e543ed4d8272a510fd8f7e4d0da3356a2380c447477c66e3c",
+          "volc.core": "8a99e3e5d0787b36a7f2576d27a8d3968bf27aa7ddb56216619e6da6e63a5285",
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+          "volc.phone": "3537a23f0ce0d124b95d5c7ac5d341a55bcbdcc99fad2dba95518ea52fb9d415"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4"
+      },
+      "inputsUnchanged": true,
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "volc loopback ok\n",
+          "stderr": "",
+          "events": [
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "DetailPod",
+              "status": 400,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListHost",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 403,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Binary",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Slow",
+              "status": null,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            }
+          ]
+        },
+        "standalone-1": {
+          "exit": 0,
+          "stdout": "volc loopback ok\n",
+          "stderr": "",
+          "events": [
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "DetailPod",
+              "status": 400,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListHost",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 403,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Binary",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Slow",
+              "status": null,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            }
+          ]
+        },
+        "standalone-2": {
+          "exit": 0,
+          "stdout": "volc loopback ok\n",
+          "stderr": "",
+          "events": [
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "DetailPod",
+              "status": 400,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListHost",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "AssumeRole",
+              "status": 403,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "GetTaskInfo",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Binary",
+              "status": 200,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "Slow",
+              "status": null,
+              "tls": "TLSv1.3"
+            },
+            {
+              "action": "ListPod",
+              "status": 200,
+              "tls": "TLSv1.3"
+            }
+          ]
+        }
+      },
+      "programSha256": "370f32192a94b6ba0c719038b650843c0ed054409ebdf2ff6454648235047e0d",
+      "verifierSha256": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+      "passed": true
+    },
+    "httpClient": {
+      "inputs": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "xhttp.client": "e08aebfd18e427f26390c4fe54adec8fb7b7efe6058f04a77e013e1d31c6c32d",
+          "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+          "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "xhttp.client/xhttp_client_request_test",
+          "sha256": "2cf87d54f1a6f79afd1e01dec05f2b2da18317922fd490489ec6187168136122",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "xhttp.client Request package ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "xhttp.client Request package ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.client/xhttp_client_exchange_test",
+          "sha256": "faa4dd0674d2a038bba3a9c3a500609cad0c01906aeeb43c6675d4dc575249f0",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.client/xhttp_client_transport_test",
+          "sha256": "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.client/loopback",
+          "sha256": "b723b30990ffb3557199e94d8761935115b1d9c1b75f95eff4d2a738c62b3637",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "200 hello\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "200 hello\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    "previewParity": {
+      "input": "build\\extlib-maintenance\\volc\\compare_language.xl",
+      "sha256": "44f42e1594280439033f82679d763812f1520cdfff5b1b71f1198dfa1c544a5c",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "c43e858f44acdb21dd69bf4a14e21baa4680952556e95b1b311ce518ac486be6\n6c36d28f702ffdec6149a4908ef4bb5f7f7b0c2a465a126488f6303925e020b0\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "c43e858f44acdb21dd69bf4a14e21baa4680952556e95b1b311ce518ac486be6\n6c36d28f702ffdec6149a4908ef4bb5f7f7b0c2a465a126488f6303925e020b0\n",
+          "stderr": ""
+        }
+      }
+    },
+    "examplesPassed": 11,
+    "requestsPerTree": 36
+  },
+  "ide": {
+    "catalogSha256": "41c5aba7e89cbde9453e63cf033c16ae3a282d310c1e076c2e3ae3730c2a9921",
+    "sourceIndexSha256": "00eaf4a3e199b8a7a758926573a3673ebb951571f21f7e8407f3009d10896e8c",
+    "added": 0,
+    "removed": 0,
+    "validatedEntries": 22959,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "patches": {
+    "dev/extlibs/volc-http/package.patch": "fdb6047a79db7f9656dfa405a50c56758bbe0d2eead6625dfd1aeabb095815f1"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

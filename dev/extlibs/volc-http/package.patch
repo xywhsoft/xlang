@@ -1,0 +1,942 @@
+--- a/extlibs/volc.core/x_volc_core_native.c
++++ b/extlibs/volc.core/x_volc_core_native.c
+@@ -97,6 +97,17 @@
+ 		memcpy(state->error, text, len);
+ 	}
+ 	state->error[len] = '\0';
++}
++
++/* Rejecting a declaration or a role before I/O must not retain an older HTTP status. */
++static xvolc_state* xvolc_begin_request(void)
++{
++	xvolc_state* state = xvolc_state_get();
++	if ( state != NULL ) {
++		state->last_status = 0;
++		xvolc_set_error("");
++	}
++	return state;
+ }
+ 
+ static void xvolc_set_errorf(const char* fmt, ...)
+@@ -963,10 +974,8 @@
+ 	const char* p_path = path && path[0] ? path : "/";
+ 	const char* p_content_type = content_type && content_type[0] ? content_type : "application/json";
+ 	const char* p_body = body ? body : "";
+-	xvolc_state* state = xvolc_state_get();
++	xvolc_state* state = xvolc_begin_request();
+ 	if ( state == NULL ) return "";
+-	xvolc_set_error("");
+-	state->last_status = 0;
+ 	xvolc_buf_init(&url);
+ 	query = xvolc_build_canonical_query(action, version, extra_pairs);
+ 	if ( query == NULL ) goto done;
+@@ -1027,12 +1036,23 @@
+ 	call_options.IdleTimeout = timeout;
+ 	result = xrtHttpClientDoSync(client, req, &call_options);
+ 	if ( result == NULL || (resp = xrtHttpResultResponse(result)) == NULL ) {
+-		xvolc_set_error("xrt HTTP request failed");
++		const xerror* error = xrtGetError();
++		if ( error && xrtErrorKind(error) == XERR_TIMEOUT ) {
++			/* Return a normal transport failure to the high-level response wrapper. */
++			xrtClearError();
++			xvolc_set_error("HTTP request timed out");
++		} else {
++			xvolc_set_error("xrt HTTP request failed");
++		}
+ 		goto done;
+ 	}
+ 	state->last_status = (int)xrtHttpResponseStatus(resp);
+ 	{
+ 		xbytesview response_body = xrtHttpResponseBody(resp);
++		if ( response_body.Size && memchr(response_body.Data, 0, response_body.Size) ) {
++			xvolc_set_error("HTTP response contains a NUL byte");
++			goto done;
++		}
+ 		ret = xvolc_return_copy((const char*)response_body.Data, response_body.Size);
+ 	}
+ 	if ( state->last_status < 200 || state->last_status >= 300 ) {
+@@ -1043,8 +1063,14 @@
+ 	if ( req ) xrtHttpRequestDestroy(req);
+ 	if ( client ) xrtHttpClientDestroy(client);
+ 	if ( engine ) {
+-		(void)xrtNetEngineStop(engine);
+-		(void)xrtNetEngineDestroy(engine);
++		/* Let the last network objects retire before joining the workers. */
++		while ( xrtNetEngineTryDestroy(engine) == XNET_RETIRE_BUSY ) {
++			if ( xrtNetEngineState(engine) == XNET_ENGINE_DESTROYING ) {
++				(void)xrtNetEngineDestroy(engine);
++				break;
++			}
++			xrtSleep(1u);
++		}
+ 	}
+ 	if ( query ) xrtFree(query);
+ 	if ( normalized_path ) xrtFree(normalized_path);
+@@ -1099,7 +1125,7 @@
+ {
+ 	xvolc_buf pairs;
+ 	const char* ret = "";
+-	xvolc_set_error("");
++	if ( xvolc_begin_request() == NULL ) return "";
+ 	if ( !xvolc_sts_role_fields_valid(role_trn, role_session_name) ) return ret;
+ 	xvolc_buf_init(&pairs);
+ 	if ( !xvolc_buf_appendf(&pairs, "RoleTrn=%s\nRoleSessionName=%s\nDurationSeconds=%d",
+@@ -1134,6 +1160,7 @@
+ 
+ const char* x_volc_core_request_acep_spec(const char* spec)
+ {
++	if ( xvolc_begin_request() == NULL ) return "";
+ 	char* action = xvolc_spec_get(spec, "action");
+ 	char* version = xvolc_spec_get(spec, "version");
+ 	char* access_key = xvolc_spec_get(spec, "access_key");
+@@ -1196,6 +1223,7 @@
+ 
+ const char* x_volc_core_request_sts_spec(const char* spec)
+ {
++	if ( xvolc_begin_request() == NULL ) return "";
+ 	char* access_key = xvolc_spec_get(spec, "access_key");
+ 	char* secret_key = xvolc_spec_get(spec, "secret_key");
+ 	char* role_trn = xvolc_spec_get(spec, "role_trn");
+--- a/extlibs/volc.core/src/volc_core.xl
++++ b/extlibs/volc.core/src/volc_core.xl
+@@ -1,8 +1,17 @@
+-// HTTP transport is provided by the declared native dependency.
++import xhttp.client
+ 
+ 
+ 
+ // Source package exports. The compiler imports this source file directly.
++
++// C 文本接口只接受以零结尾的字符串。禁止签名、摘要或发送被截断的输入。
++func __volc_core_check_text(string value)
++    if string.contains(value, "\0") then
++        throw ValueError "volc.core text argument contains a NUL byte"
++    end
++end
++
++
+ 
+ func __volc_core_c_int(int value) as c_int
+     if value < -2147483648 or value > 2147483647 then
+@@ -24,6 +33,7 @@
+ extern "xl_x_volc_core_json_string" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_json_string(string text) as string
+ 
+ export func json_string(string text) as string
++    if string.contains(text, "\0") then return json.stringify(text) end
+     return __xl6_native_volc_core_json_string(text)
+ end
+ extern "x_volc_core_last_error" @header("volc_core_native.h") func __xl6_native_volc_core_last_error() as string
+@@ -39,70 +49,131 @@
+ extern "xl_x_volc_core_sha256_hex" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sha256_hex(string text) as string
+ 
+ export func sha256_hex(string text) as string
++    __volc_core_check_text(text)
+     return __xl6_native_volc_core_sha256_hex(text)
+ end
+ extern "xl_x_volc_core_hmac_sha256_hex" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_hmac_sha256_hex(string key, string text) as string
+ 
+ export func hmac_sha256_hex(string key, string text) as string
++    __volc_core_check_text(key)
++    __volc_core_check_text(text)
+     return __xl6_native_volc_core_hmac_sha256_hex(key, text)
+ end
+ extern "xl_x_volc_core_hmac_sha256_hex_key" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_hmac_sha256_hex_key(string hex_key, string text) as string
+ 
+ export func hmac_sha256_hex_key(string hex_key, string text) as string
++    __volc_core_check_text(hex_key)
++    __volc_core_check_text(text)
+     return __xl6_native_volc_core_hmac_sha256_hex_key(hex_key, text)
+ end
+ extern "xl_x_volc_core_canonical_query" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_canonical_query(string action, string version, string extra_pairs) as string
+ 
+ export func canonical_query(string action, string version, string extra_pairs) as string
++    __volc_core_check_text(action)
++    __volc_core_check_text(version)
++    __volc_core_check_text(extra_pairs)
+     return __xl6_native_volc_core_canonical_query(action, version, extra_pairs)
+ end
+ extern "xl_x_volc_core_sign_preview" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, string x_date) as string
+ 
+ export func sign_preview(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, string x_date) as string
++    __volc_core_check_text(method)
++    __volc_core_check_text(host)
++    __volc_core_check_text(path)
++    __volc_core_check_text(service)
++    __volc_core_check_text(region)
++    __volc_core_check_text(action)
++    __volc_core_check_text(version)
++    __volc_core_check_text(access_key)
++    __volc_core_check_text(secret_key)
++    __volc_core_check_text(session_token)
++    __volc_core_check_text(content_type)
++    __volc_core_check_text(extra_pairs)
++    __volc_core_check_text(body)
++    __volc_core_check_text(x_date)
+     return __xl6_native_volc_core_sign_preview(method, host, path, service, region, action, version, access_key, secret_key, session_token, content_type, extra_pairs, body, x_date)
+ end
+ extern "xl_x_volc_core_request" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, c_int timeout_ms) as string
+ 
+ export func request(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, int timeout_ms) as string
++    __volc_core_check_text(method)
++    __volc_core_check_text(host)
++    __volc_core_check_text(path)
++    __volc_core_check_text(service)
++    __volc_core_check_text(region)
++    __volc_core_check_text(action)
++    __volc_core_check_text(version)
++    __volc_core_check_text(access_key)
++    __volc_core_check_text(secret_key)
++    __volc_core_check_text(session_token)
++    __volc_core_check_text(content_type)
++    __volc_core_check_text(extra_pairs)
++    __volc_core_check_text(body)
+     return __xl6_native_volc_core_request(method, host, path, service, region, action, version, access_key, secret_key, session_token, content_type, extra_pairs, body, __volc_core_c_int(timeout_ms))
+ end
+ extern "xl_x_volc_core_request_acep" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_acep(string action, string version, string access_key, string secret_key, string session_token, string body, c_int timeout_ms) as string
+ 
+ export func request_acep(string action, string version, string access_key, string secret_key, string session_token, string body, int timeout_ms) as string
++    __volc_core_check_text(action)
++    __volc_core_check_text(version)
++    __volc_core_check_text(access_key)
++    __volc_core_check_text(secret_key)
++    __volc_core_check_text(session_token)
++    __volc_core_check_text(body)
+     return __xl6_native_volc_core_request_acep(action, version, access_key, secret_key, session_token, body, __volc_core_c_int(timeout_ms))
+ end
+ extern "xl_x_volc_core_sign_preview_acep" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_acep(string action, string version, string access_key, string secret_key, string session_token, string body, string x_date) as string
+ 
+ export func sign_preview_acep(string action, string version, string access_key, string secret_key, string session_token, string body, string x_date) as string
++    __volc_core_check_text(action)
++    __volc_core_check_text(version)
++    __volc_core_check_text(access_key)
++    __volc_core_check_text(secret_key)
++    __volc_core_check_text(session_token)
++    __volc_core_check_text(body)
++    __volc_core_check_text(x_date)
+     return __xl6_native_volc_core_sign_preview_acep(action, version, access_key, secret_key, session_token, body, x_date)
+ end
+ extern "xl_x_volc_core_request_sts" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_sts(string access_key, string secret_key, string role_trn, string role_session_name, c_int duration_seconds, c_int timeout_ms) as string
+ 
+ export func request_sts(string access_key, string secret_key, string role_trn, string role_session_name, int duration_seconds, int timeout_ms) as string
++    __volc_core_check_text(access_key)
++    __volc_core_check_text(secret_key)
++    __volc_core_check_text(role_trn)
++    __volc_core_check_text(role_session_name)
+     return __xl6_native_volc_core_request_sts(access_key, secret_key, role_trn, role_session_name, __volc_core_c_int(duration_seconds), __volc_core_c_int(timeout_ms))
+ end
+ extern "xl_x_volc_core_sign_preview_sts" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_sts(string access_key, string secret_key, string role_trn, string role_session_name, c_int duration_seconds, string x_date) as string
+ 
+ export func sign_preview_sts(string access_key, string secret_key, string role_trn, string role_session_name, int duration_seconds, string x_date) as string
++    __volc_core_check_text(access_key)
++    __volc_core_check_text(secret_key)
++    __volc_core_check_text(role_trn)
++    __volc_core_check_text(role_session_name)
++    __volc_core_check_text(x_date)
+     return __xl6_native_volc_core_sign_preview_sts(access_key, secret_key, role_trn, role_session_name, __volc_core_c_int(duration_seconds), x_date)
+ end
+ extern "xl_x_volc_core_request_acep_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_acep_spec(string spec) as string
+ 
+ export func request_acep_spec(string spec) as string
++    __volc_core_check_text(spec)
+     return __xl6_native_volc_core_request_acep_spec(spec)
+ end
+ extern "xl_x_volc_core_sign_preview_acep_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_acep_spec(string spec) as string
+ 
+ export func sign_preview_acep_spec(string spec) as string
++    __volc_core_check_text(spec)
+     return __xl6_native_volc_core_sign_preview_acep_spec(spec)
+ end
+ extern "xl_x_volc_core_request_sts_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_sts_spec(string spec) as string
+ 
+ export func request_sts_spec(string spec) as string
++    __volc_core_check_text(spec)
+     return __xl6_native_volc_core_request_sts_spec(spec)
+ end
+ extern "xl_x_volc_core_sign_preview_sts_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_sts_spec(string spec) as string
+ 
+ export func sign_preview_sts_spec(string spec) as string
++    __volc_core_check_text(spec)
+     return __xl6_native_volc_core_sign_preview_sts_spec(spec)
+ end
+--- a/extlibs/volc.phone/src/phone.xl
++++ b/extlibs/volc.phone/src/phone.xl
+@@ -354,21 +354,33 @@
+ 	if timeout_ms <= 0 then
+ 		return get_task_info(access_key, secret_key, session_token, product_id, task_id, timeout_ms)
+ 	end
+-	int elapsed = 0
+ 	int interval = poll_interval_ms
+ 	if interval <= 0 then
+ 		interval = 3000
+ 	end
+-	while elapsed <= timeout_ms
+-		string info = get_task_info(access_key, secret_key, session_token, product_id, task_id, interval)
++
++	// 请求和休眠共用一个单调时钟期限。超时后保留最后一次真实响应。
++	uint64 started = time.monotonic()
++	int remaining = timeout_ms
++	string info = ""
++	while remaining > 0
++		info = get_task_info(access_key, secret_key, session_token, product_id, task_id, remaining)
++		int status = volc.core.last_status()
++		if info == "" or status < 200 or status >= 300 then
++			return info
++		end
+ 		string state = task_state(info)
+ 		if state == "success" or state == "failed" then
+ 			return info
+ 		end
++		remaining = timeout_ms - int(time.monotonic() - started)
++		if remaining <= interval then
++			return info
++		end
+ 		time.sleep(interval)
+-		elapsed = elapsed + interval
+-	end
+-	return get_task_info(access_key, secret_key, session_token, product_id, task_id, interval)
++		remaining = timeout_ms - int(time.monotonic() - started)
++	end
++	return info
+ end
+ 
+ export func install_app(string access_key, string secret_key, string session_token, string product_id, string pod_id, string app_id, string version_id, int timeout_ms) as string
+--- a/extlibs/xhttp.client/xlang.package.json
++++ b/extlibs/xhttp.client/xlang.package.json
+@@ -39,6 +39,13 @@
+       "XRT_MODULE_SPIN",
+       "XRT_MODULE_TLS_STREAM_DIAL",
+       "XRT_MODULE_TLS_CLIENT_VERIFY",
++      "XRT_MODULE_TLS_RECORD_AES",
++      "XRT_MODULE_TLS_RECORD_CHACHA",
++      "XRT_MODULE_TLS_SCHEDULE_SHA256",
++      "XRT_MODULE_TLS_SCHEDULE_SHA384",
++      "XRT_MODULE_TLS_KEY_EXCHANGE_X25519",
++      "XRT_MODULE_TLS_KEY_EXCHANGE_P256",
++      "XRT_MODULE_TLS_KEY_EXCHANGE_P384",
+       "XRT_MODULE_X509_STORE_SYSTEM",
+       "XRT_MODULE_IO_BUFFER",
+       "XRT_MODULE_VALUE_CONTAINER",
+--- a/extlibs/volc.core/README.md
++++ b/extlibs/volc.core/README.md
+@@ -1,25 +1,4 @@
+ # volc.core
+-
+-2026-10-26 当前发布版的 `xl check extlibs/volc.core/src/volc_core.xl`
+-仍在独立维护的 `xhttp.client` 失败：`TcpStream`/`TlsStream` 构造、
+-`NetEngine.nativeHandle()` 和 `TlsConfig` 类型均未解析。离线 C
+-门禁不能代替 XLang/在线验收；详细复现和修复边界见
+-`../../../dev/extlib_blockers/volc_phone_import_chain.md`。
+-
+-2026-10-25 从当前源码重建发布版后，旧 `cstring` 未知类型已不再是
+-首个阻断。`xl check` 现在停在独立维护的 `xhttp.client`：
+-`HttpResult.takeTls()` 的 `TlsStream(stream)` 无匹配构造，以及
+-`HttpClient.open()` 调用 `NetEngine.nativeHandle()` 无匹配成员。
+-此外新发布版连 `examples/hello.xl` 的 `xl run` 都在 ownership catalog
+-初始化失败；详见 `dev/extlib_blockers/ownership_catalog_startup_20261025.md`。
+-本包 C 离线门禁仍通过，但 XLang/在线路径不能据此签收。
+-
+-同日修复四个 `*_spec` 入口的字段提取失败路径：任何字段分配失败时，
+-立即返回空文本，`last_error` 为 `out of memory`，并保留 XRT 的
+-`XERR_MEMORY`；不会用缺失字段生成签名或继续发请求。Windows C
+-门禁逐点注入 26 个字段分配失败；Linux 离线 ASan/UBSan 门禁覆盖
+-两种签名预览的 13 个分配点，不链接在线 HTTP 请求路径。成功预览
+-也在故障清除后复测。XLang 调用与真实在线请求仍受上面的主线阻断。
+ 
+ 火山引擎签名与请求的共享基础包。离线能力包括 SHA-256、HMAC-SHA256、规范化查询、JSON 字符串编码和签名预览；在线请求依赖 `xhttp.client`。`volc.phone` 与 `volc.sts` 复用本包。
+ 
+@@ -42,21 +21,15 @@
+ 签名字段中的控制字符仍按原规则拒绝。ACEP 和 STS 离线预览的
+ LF/CRLF 同签名对照已纳入 Windows 与 Linux C 门禁。
+ 
+-2026-10-25 C 红绿回归确认旧解析器会忽略重复、拼错及换行后游离的
+-声明。现在四个入口共用严格字段表；失败返回空文本和 `invalid spec`，
+-并清理旧 XRT 错误。Windows 严格 C、Linux C ASan/UBSan 离线门禁和
+-下游 `volc.sts` 双平台 C 门禁均通过。这个 C 字符串接口本身不携带
+-输入长度；XLang 的内嵌 NUL 边界、在线请求及完整导入仍待依赖链恢复后验收。
++声明解析失败时不会继续签名或发出请求。XLang 的文本签名、摘要、查询和请求参数
++含内嵌零字节时抛出 ValueError，避免 C 字符串只读取前半段。`json_string` 则对
++零字节进行 JSON 转义，解析后可恢复原始文本。
+ 
+ `duration_seconds` 与 `timeout_ms` 只有省略或留空时才采用默认值
+ （分别为 3600 秒和 30000 毫秒）；显式值必须是完整的十进制整数，
+ 且位于 C `int` 范围内。错误文本或越界值返回空结果，并在
+ `last_error` 中报告 `invalid duration_seconds` / `invalid timeout_ms`，
+-不会截断数值、悄悄改用默认值，也不会继续发送请求。合法 `spec`
+-仍沿用原来的签名和请求语义。2026-10-25 C 红绿回归覆盖畸形、空白、
+-超界与缺省；Windows 严格 C、Linux ASan/UBSan 离线门禁及下游
+-`volc.sts` 双平台 C 门禁通过。XLang 导入和真实在线路径仍受上述
+-主线阻断，尚未完成发布验收。
++不会截断数值或继续发送请求。
+ 
+ 直接拼入规范请求或授权头的方法、主机、路径、服务、区域、访问密钥 ID、会话令牌和内容类型不能包含 ASCII 控制字符（含 CR/LF、TAB 和 DEL）；路径报 `invalid path`，其余字段报 `invalid signed field`。请求体仍可包含换行，查询值由百分号编码路径处理。此校验不代替真实服务的凭据和请求参数验证。
+ 
+@@ -70,44 +43,32 @@
+ 直接转交分配；静态失败文本则复制一次。结果统一由 `xrtFree` 释放。旧 C API 的
+ 借用合同不变。在线请求的 XLang 文本包装也直接取走响应结果槽，
+ 不再为整段响应做第二次复制；C 端从 HTTP 借用视图生成独立快照的那一次复制仍必需。
+-当前公开返回仍是 C 字符串文本语义，内嵌 NUL 会截断 XLang 所见内容；
+-不能把它当作二进制响应 API 使用。
++响应正文必须是文本。发现内嵌零字节时，返回空串并报告
++`HTTP response contains a NUL byte`，不能将此接口用于二进制响应。
+ 
+-原生 C 范例在 `examples/signing.c`；XLang 范例在 `release/examples/extlibs/volc_core.xl`。两者以固定日期和测试凭据进行离线签名，不访问火山引擎。
++## 状态与错误
+ 
+-## 当前验证
++进入 C 请求函数时先清零当前线程的 `last_status()`。发送前就被拒绝的声明或角色字段
++不会携带上次的 HTTP 状态。HTTP 非 2xx 响应保留正文和状态码。传输超时返回空串，
++状态码为 0，`last_error()` 返回 `HTTP request timed out`。请在同一线程上、下次调用前
++读取诊断。语言层的参数类型、范围及零字节错误直接抛出异常。
+ 
+-从仓库根目录执行：
++XLang 入口显式加载 `xhttp.client`。仅用 manifest 引入 C 依赖会使独立程序重复链接
++HTTP 实现。不要删去这个导入。每次请求使用自己的网络引擎，先释放请求和客户端，
++待在途网络对象退出后再回收引擎。
++
++原生例子在 `examples/signing.c`。运行 `test/check.ps1` 检查严格 C 编译、分配失败、
++并发隔离和签名预览。Linux 的 `test/check.sh` 使用 ASan 和 UBSan 检查离线路径。
++
++## 在仓库中复验
++
++Windows x64 的完整包测试按实际安装目录加载依赖。分别运行
+ 
+ ```powershell
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/volc.core/test/check.ps1
+-bash release/extlibs/volc.core/test/check.sh
++python -B -X utf8 dev/extlibs/qualification/check_volc.py
++python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py
+ ```
+ 
+-Windows 门禁包含严格 GCC 语法检查、C 边界及离线范例。Linux 门禁
+-以 `-DNDEBUG`、ASan/UBSan 分离编译 C 边界与离线范例，并核对固定输出；
+-链接器仅移除未调用的在线 HTTP 路径，不把该路径算作已验证。
+-C 测试覆盖哈希/HMAC 固定向量、查询编码、签名预览、无效/不存在的日期、日期解析错误不泄漏到 XRT 线程状态、成功调用清理旧错误、查询参数第二次分配失败时的清理、大文本结果槽转移，以及双线程返回缓存、错误和状态隔离。当前发布版 `xl.exe` 在 `xhttp.body` / `xhttp.client` 依赖中首先报未知 `cstring` 类型；最小复现和主线修复建议见 `dev/extlib_blockers/volc_core_import_chain.md`。真实云请求和 XLang 调用链未通过，所以本包**尚未达到发布验收**。
+-
+-2026-10-20：`available` 与 `last_status` 的 C 原型均返回 32 位 `int`，XLang 原声明分别误用 `bool` 和 64 位 `int`。现统一按 `c_int` 接入，再在公开函数边界转换为原有的 `bool`/`int`；C 定向门禁通过。上述 `xhttp.multipart` 导入阻断仍在，故尚不能宣称 XLang ABI 实跑通过。
+-
+-2026-10-22：C 测试的分配故障与线程同步操作位于 `assert` 内；原测试在
+-`-DNDEBUG` 下会删掉实际调用。现于测试入口保持断言启用，Windows
+-门禁额外用发布宏严格编译该测试；预处理复核确认关键调用仍保留，
+-C 边界与离线范例均通过。XLang 导入链仍在 `xhttp.multipart` 的
+-`Buffer.appendBytes` 处失败，不据此签收双语或在线路径。
+-
+-同轮横查发现四个在线/STS 入口的 `timeout_ms`、`duration_seconds` 在 C 侧也是 `int`，XLang extern 原来直接接收 64 位 `int`。现在公开函数保持原签名，传入 C 前检查 `[-2147483648, 2147483647]` 并转换为 `c_int`；超出范围抛 `RangeError`，不会静默截断。`xl parse` 通过，但完整 `xl check` 仍先被上述导入链阻断，恢复后须补 XLang 正常值、上下界和越界调用回归，并验收真实请求路径。
+-
+-2026-10-22：通用签名入口拒绝上述签名字段中的控制字符，防止改变规范请求行结构或授权头；C 离线测试覆盖八个字段的 CR/LF、主机 TAB/DEL，以及含换行请求体的成功恢复。Windows 严格 GCC 和 Linux ASan/UBSan 离线门禁通过；XLang 与在线路径仍未验收。
+-
+-2026-10-22：签名与请求改用同一条规范 URI；C 离线测试及范例固定验证 `/a b/中文` 的授权签名，另测 `%` 二次编码和非绝对路径拒绝。Windows 严格 GCC、Linux ASan/UBSan 离线门禁通过；真实在线 URL 仍待网络验收，XLang 导入阻断未解除。
+-
+-2026-10-24：离线文本结果的 XLang 包装改为直接接管 C 结果槽，消除槽内复制之后的
+-第二次语言字符串复制。C 测试验证原指针转交、轮转后存活和静态文本复制；Windows
+-严格 C 与 Linux ASan/UBSan 离线门禁通过。XLang 导入仍被 `xhttp.multipart` 阻断。
+-
+-2026-10-24：五个在线 `request*` 包装复用同一结果槽接管路径；64 KiB 原生结果
+-转移、接管时无额外分配、槽轮转后的存活测试通过 Windows 严格 C 与
+-Linux ASan/UBSan 离线门禁。
+-发布版 `xl.exe` 的上述 `cstring` 导入阻断仍在，未宣称在线或 XLang 运行验收。
++第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。
++它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。
++测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。
+--- a/extlibs/volc.core/docs/site.html
++++ b/extlibs/volc.core/docs/site.html
+@@ -18,14 +18,14 @@
+ <main class="extlib-layout" id="main-content">
+   <header class="extlib-head"><p><a href="../extlibs.html">扩展库</a> / volc.core</p><h1>volc.core</h1>
+     <p class="extlib-lead">火山引擎签名与请求的共享基础包。</p>
+-    <p>离线哈希、规范化查询和签名预览可由 C 调用。当前 XLang 导入链停在独立维护的 xhttp.client，发布版脚本运行还受 ownership catalog 初始化故障阻断；真实云请求、并发和资源复用尚未验收。本页不代表生产可用。</p>
++    <p>Windows x64 整包已通过离线与本地 HTTPS 测试。传输超时返回空串，状态为 0。文本请求不接受内嵌零字节。真实云服务仍待验收。</p>
+   </header>
+   <section class="ext-panel active" aria-labelledby="api"><h2 id="api">API</h2>
+     <table class="ext-kv"><thead><tr><th>入口</th><th>用途</th></tr></thead><tbody>
+       <tr><td><code>sha256_hex / hmac_sha256_hex</code></td><td>离线摘要与 HMAC</td></tr>
+       <tr><td><code>canonical_query / json_string</code></td><td>签名输入编码</td></tr>
+       <tr><td><code>sign_preview / sign_preview_acep / sign_preview_sts</code></td><td>离线签名预览，不发请求</td></tr>
+-      <tr><td><code>request / request_acep / request_sts</code></td><td>经 xhttp.client 发送在线请求，尚未完成验收</td></tr>
++      <tr><td><code>request / request_acep / request_sts</code></td><td>经 xhttp.client 发送在线请求，已验证本地传输</td></tr>
+     </tbody></table>
+     <h2>示例</h2>
+     <pre><code>import volc.core
+--- a/extlibs/volc.core/test/check.ps1
++++ b/extlibs/volc.core/test/check.ps1
+@@ -1,5 +1,9 @@
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
++$runtime = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
++$root = Split-Path -Parent $runtime
++if (!(Test-Path -LiteralPath (Join-Path $root 'tools/run_extlib_c.ps1'))) {
++    $root = Split-Path -Parent $root
++}
+ $runC = Join-Path $root 'tools/run_extlib_c.ps1'
+ 
+ if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) {
+@@ -10,19 +14,19 @@
+ try {
+     & gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only `
+         -DXRT_MODULE_ALL -DXRUNTIME_MODULE_ALL `
+-        -Ilib/xrt -Ilib/xruntime -Irelease/include -Irelease/extlibs/xhttp/include `
+-        release/extlibs/volc.core/x_volc_core_native.c
++        -Ilib/xrt -Ilib/xruntime "-I$runtime/include" "-I$runtime/extlibs/xhttp/include" `
++        "$runtime/extlibs/volc.core/x_volc_core_native.c"
+     if ($LASTEXITCODE -ne 0) { throw 'volc.core strict GCC check failed' }
+ 
+     & gcc -std=c11 -DNDEBUG -Wall -Wextra -Werror -fsyntax-only `
+-        -Ilib/xrt -Ilib/xruntime -Irelease/include -Irelease/extlibs/xhttp/include `
+-        release/extlibs/volc.core/test/test_volc_core.c
++        -Ilib/xrt -Ilib/xruntime "-I$runtime/include" "-I$runtime/extlibs/xhttp/include" `
++        "$runtime/extlibs/volc.core/test/test_volc_core.c"
+     if ($LASTEXITCODE -ne 0) { throw 'volc.core release-config C test compile failed' }
+ 
+-    & $runC -Package volc.core -Source release/extlibs/volc.core/test/test_volc_core.c
++    & $runC -RuntimeDirectory $runtime -Package volc.core -Source "$runtime/extlibs/volc.core/test/test_volc_core.c"
+     if ($LASTEXITCODE -ne 0) { throw 'volc.core C boundary test failed' }
+ 
+-    & $runC -Package volc.core -Source release/extlibs/volc.core/examples/signing.c
++    & $runC -RuntimeDirectory $runtime -Package volc.core -Source "$runtime/extlibs/volc.core/examples/signing.c"
+     if ($LASTEXITCODE -ne 0) { throw 'volc.core C example failed' }
+ }
+ finally {
+--- a/extlibs/volc.core/test/check.sh
++++ b/extlibs/volc.core/test/check.sh
+@@ -1,31 +1,33 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++runtime=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
++root=$(dirname -- "$runtime")
++if [[ ! -d "$root/lib/xrt" ]]; then root=$(dirname -- "$root"); fi
+ cd "$root"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-volc-core-XXXXXX")
+ trap 'rm -f -- "$work/xrt_runtime.o" "$work/test_volc_core" "$work/signing" "$work/test.out" "$work/signing.out"; rmdir -- "$work"' EXIT
+ cc=${CC:-gcc}
+ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Ilib/xruntime -Irelease/include
+-       -Irelease/extlibs/xhttp.client/include
++       -Ilib/xrt -Ilib/xruntime -I"$runtime/include"
++       -I"$runtime/extlibs/xhttp.client/include"
+        -fsanitize=address,undefined -fno-omit-frame-pointer
+        -fno-pie -no-pie -ffunction-sections -fdata-sections)
+ link=(-Wl,--gc-sections -pthread -lm -ldl)
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+ 
+-"$cc" "${flags[@]}" -c release/extlibs/volc.core/test/xrt_runtime.c \
++"$cc" "${flags[@]}" -c "$runtime/extlibs/volc.core/test/xrt_runtime.c" \
+     -o "$work/xrt_runtime.o"
+ "$cc" "${flags[@]}" -DNDEBUG -DXVOLC_OFFLINE_TEST \
+-    release/extlibs/volc.core/test/test_volc_core.c "$work/xrt_runtime.o" \
++    "$runtime/extlibs/volc.core/test/test_volc_core.c" "$work/xrt_runtime.o" \
+     "${link[@]}" -o "$work/test_volc_core"
+ timeout 90s "$work/test_volc_core" > "$work/test.out"
+ printf 'volc.core C smoke: PASS\n' | diff -u - "$work/test.out"
+ 
+ "$cc" "${flags[@]}" -DXRT_MODULE_ALL \
+-    release/extlibs/volc.core/examples/signing.c \
+-    release/extlibs/volc.core/x_volc_core_native.c "$work/xrt_runtime.o" \
++    "$runtime/extlibs/volc.core/examples/signing.c" \
++    "$runtime/extlibs/volc.core/x_volc_core_native.c" "$work/xrt_runtime.o" \
+     "${link[@]}" -o "$work/signing"
+ timeout 30s "$work/signing" > "$work/signing.out"
+ printf 'volc.core extlib ok\n' | diff -u - "$work/signing.out"
+--- a/extlibs/volc.phone/README.md
++++ b/extlibs/volc.phone/README.md
+@@ -1,61 +1,46 @@
+ # volc.phone
+ 
+-2026-10-27 定型请求收口：`raw_call`、资源操作及 `Client`
+-只经 `volc.core.request_acep` 的定型参数调用，不再把凭据、正文
+-或超时拼成逐行 spec。`raw_spec/call_spec` 只处理调用方显式编写
+-的 spec；预览分别使用 `preview_call/preview_spec`，`timeout_ms=0`
+-不再暗中切换成预览。响应离线使用 `parse_response(action, raw, status)`，
+-`response_json` 也显式接受状态码。`Client` 与 `Response` 已导出。
+-公开离线范例不发网络请求，联网只读范例在
+-`release/examples/extlibs/volc_phone_live.xl`，必须先配置环境变量。
+-Windows/Linux `test/check_offline.ps1/.sh` 均通过 C 签名预览和
+-响应 XLang JIT/AOT；仍不能代替被 `xhttp.client` 阻断的整包导入、
+-在线 mock 和真实服务验收。
++云手机 ACEP 的 XLang 请求与响应接口。依赖 `volc.core`，原生预览范例见
++`examples/preview.c`。以下例子只处理本地数据。
+ 
+-2026-10-27 离线响应边界收口：`Response` 模型与 JSON 解析从网络
+-入口拆出。响应只从 `ResponseMetadata` 读取 `RequestId`、`Error`
+-及其 `Code/CodeN/Message`；`Result` 由 JSON 库序列化，不再截取
+-原文尾部。公开字段助手只读 `Result` 的直接字段，或调用方传入的
+-结果对象直接字段；缺失返回空串/零，类型错误抛 `ValueError`。
+-`task_state` 依据真实整数 `TaskResult` 和元数据错误判定，错误返回
+-`failed`，可让 `wait_task` 结束。Windows/Linux 离线 JIT/AOT 用例
+-见 `test/check_response.py`，覆盖对象模型、转义和畸形输入。
+-整包导入仍在独立维护的 `xhttp.client` 失败，网络、C 对照和完整
+-XLang 运行尚未验收，不能把离线通过记作发布完成。响应结构遵循
+-[云手机 OpenAPI 调用说明](https://docs.volcengine.com/docs/Cloudphone/OpenAPICallInstructions?lang=zh)。
++```xlang
++import volc.phone
+ 
+-2026-10-26 最小导入复验仍停在 `xhttp.client`；除构造器和
+-`NetEngine.nativeHandle()`，还报 `TlsConfig` 未知类型。
+-详见 `../../../dev/extlib_blockers/volc_phone_import_chain.md`。
+-本包尚未进入自身语言与在线验收，不增加包侧兼容回退。
++string body = volc.phone.pod_body("training-product", "workshop-pod")
++string raw = `{"ResponseMetadata":{"RequestId":"example"},"Result":{"PodId":"workshop-pod"}}`
++auto result = volc.phone.parse_response("DetailPod", raw, 200)
++assert result.ok() and result.request_id() == "example"
++```
+ 
+-2026-10-25 当前发布版已越过旧 `cstring` 未知类型诊断，但
+-`xl check dev/extlib_blockers/volc_phone_import_chain.xl` 仍在
+-`xhttp.client` 的 `TlsStream` 构造和 `NetEngine.nativeHandle()` 成员
+-解析处失败。重新构建的 Windows `xl.exe` 已能运行
+-`examples/hello.xl`；全局 ownership catalog 故障不再是当前阻断。
+-该包仍不能进入 XLang 运行验收。
++## 调用与解析
+ 
+-火山引擎云手机 ACEP 的 XLang 客户端草案，复用 `volc.core` 的签名和请求能力。当前提供请求体构造、资源/任务操作、响应查询及 `Client` / `Response` 类；`raw_spec` 和 `call_spec` 接收调用方编写的逐行声明。本包不另造 C 客户端，C 对照范例直接使用 `volc.core` 的公开定型签名接口。
++`client` 或 `client_token` 建立 Client。其请求方法返回 Response。
++`raw_call` 和资源函数通过定型参数发送，`raw_spec` 和 `call_spec` 专用于显式逐行声明。
++`preview_call` 和 `preview_spec` 才是离线预览，超时参数设成 0 仍会发出真实请求。
++请勿将真实凭据写入示例、日志或测试。
+ 
+-## 当前状态
++`parse_response` 和 `response_json` 需要显式状态码。`normalize_response` 读取
++刚完成的同线程请求状态。只有 2xx 且元数据中没有 Error 才成功。服务端错误会保留
++请求编号、错误代码、数字代码与消息。超时返回状态 0 和 `transport_error`。
++非空正文需要有效 JSON 和非空的 ResponseMetadata.RequestId。
++字段助手只读取 Result 或直接传入的结果对象。缺失返回空串或零，类型错误抛出 ValueError。
+ 
+-**未达到发布验收，不应用于生产请求。** 重新构建的 Windows
+-`release/xl.exe` 检查 `import volc.phone`，当前首先在独立维护的
+-`xhttp.client` 中报告 `TlsStream` 构造无匹配重载，以及
+-`NetEngine.nativeHandle()` 成员不可解析。早先的 `cstring`、
+-`xhttp.multipart` / `appendBytes` 诊断均是旧发布物记录。
+-因此现有 XLang 范例、在线请求和 AOT 均未通过。从仓库根目录复现：
++`wait_task` 在成功、失败、非 2xx 或空响应时停止。正超时值限制整个轮询过程，
++包括每次请求的时间。剩余时间不足以再次轮询时返回最后的响应，调用方应检查
++`task_state`，其值可能仍为 `running`。非正超时值执行一次查询。
++
++`test/check_offline.ps1` 和 `test/check_offline.sh` 检查 C 预览和独立响应解析。
++本地模拟服务覆盖列表、详情、声明和轮询。其他资源操作尚未逐项通过服务验收。
++
++## 在仓库中复验
++
++Windows x64 的完整包测试按实际安装目录加载依赖。分别运行
+ 
+ ```powershell
+-.\release\xl.exe check dev\extlib_blockers\volc_phone_import_chain.xl
++python -B -X utf8 dev/extlibs/qualification/check_volc.py
++python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py
+ ```
+ 
+-这个依赖阻断不能通过包内兼容回退掩盖。依赖恢复后，本包还需要完成以下自身问题，才能进入发布验收：
+-
+-- 当前没有联网 mock 或沙箱服务的成功/失败验证；在线入口的完整行为、超时和凭据边界仍待依赖恢复后验收。
+-
+-原有字节偏移切片和进程共享八槽缓存已移除，改用 XLang 字符切片；
+-中文离线用例已添加到范例，待导入链恢复后执行验证。
+-
+-历史问题与当前依赖复现见 [`dev/extlib_blockers/volc_phone_import_and_response.md`](../../../dev/extlib_blockers/volc_phone_import_and_response.md) 和 [`dev/extlib_blockers/volc_phone_import_chain.md`](../../../dev/extlib_blockers/volc_phone_import_chain.md)。公开 [XLang 离线范例](../../examples/extlibs/volc_phone.xl) 因依赖导入阻断尚不能执行；[C 定型预览范例](examples/preview.c) 和独立响应分片已通过两平台离线门禁。mock HTTP 成功/失败、完整包 XLang/C 同输出及真实服务验收尚未完成。测试凭据不得替换为真实密钥并提交到仓库。
++第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。
++它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。
++测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。
+--- a/extlibs/volc.phone/docs/site.html
++++ b/extlibs/volc.phone/docs/site.html
+@@ -18,19 +18,19 @@
+ <main class="extlib-layout" id="main-content">
+   <header class="extlib-head"><p><a href="../extlibs.html">扩展库</a> / volc.phone</p><h1>volc.phone</h1>
+     <p class="extlib-lead">火山引擎云手机 ACEP 客户端草案。</p>
+-    <p><strong>当前不可用于生产请求。</strong> XLang 导入链仍被独立维护的 <code>xhttp.client</code> 构造器及成员解析错误阻断；在线请求和整包 AOT 未验收。响应解析分片的 Windows/Linux 离线 JIT/AOT 已通过。</p>
++    <p>Windows x64 整包已通过离线解析与本地 HTTPS 测试。任务轮询的期限包含请求和等待时间。真实云服务仍待验收。</p>
+   </header>
+   <section class="ext-panel active" aria-labelledby="api"><h2 id="api">当前源码范围</h2>
+     <table class="ext-kv"><thead><tr><th>入口</th><th>用途与状态</th></tr></thead><tbody>
+-      <tr><td><code>Client / Response</code></td><td>请求参数与响应对象草案；当前不可导入运行</td></tr>
+-      <tr><td><code>raw_call / call_spec</code></td><td>定型请求直连 <code>volc.core.request_acep</code>，spec 为显式入口；在线调用未验收</td></tr>
++      <tr><td><code>Client / Response</code></td><td>客户端与响应对象</td></tr>
++      <tr><td><code>raw_call / call_spec</code></td><td>定型请求直连 <code>volc.core.request_acep</code>，spec 为显式入口；已验证本地成功和错误响应</td></tr>
+       <tr><td><code>preview_call / preview_spec</code></td><td>显式离线签名预览，不发送请求</td></tr>
+       <tr><td><code>list_pods / detail_pod / create_pod / wait_task</code></td><td>云手机资源与任务入口；未验证真实服务</td></tr>
+       <tr><td><code>product_body / pod_body / create_pod_body</code></td><td>请求体构造草案；待离线夹具核对</td></tr>
+     </tbody></table>
+     <h2>待完成的边界</h2>
+-    <p>响应助手使用结构化 JSON，仅按 <code>ResponseMetadata</code> 和 <code>Result</code> 的明确层级读取；离线对象、转义和错误输入已测。定型请求不再把值拼入逐行 spec；预览和请求也不再由 <code>timeout_ms=0</code> 隐式切换。C 对照范例复用 <code>volc.core</code> 的公开定型入口，两平台离线门禁已通过。依赖导入恢复后仍须完成在线 mock、完整双语运行和真实服务验收。</p>
+-    <p>复现命令：在仓库根目录运行 <code>release/xl.exe check dev/extlib_blockers/volc_phone_import_chain.xl</code>。详细现状和限制见包内 README；示例代码目前仅作草案，不应填入真实密钥运行。</p>
++    <p>响应助手使用结构化 JSON，仅按 <code>ResponseMetadata</code> 和 <code>Result</code> 的明确层级读取；离线对象、转义和错误输入已测。定型请求不再把值拼入逐行 spec；预览和请求也不再由 <code>timeout_ms=0</code> 隐式切换。C 对照范例复用 <code>volc.core</code> 的公开定型入口，两平台离线门禁已通过。真实服务仍待验收。</p>
++    <p>在仓库根目录执行 <code>python dev/extlibs/qualification/check_volc.py</code> 运行离线示例。模拟服务测试见包内 README。</p>
+   </section>
+ </main>
+ </body>
+--- a/extlibs/volc.phone/test/check_offline.ps1
++++ b/extlibs/volc.phone/test/check_offline.ps1
+@@ -1,12 +1,17 @@
++param([string]$Python = 'python')
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
++$runtime = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
++$root = Split-Path -Parent $runtime
++if (!(Test-Path -LiteralPath (Join-Path $root 'tools/run_extlib_c.ps1'))) {
++    $root = Split-Path -Parent $root
++}
+ Push-Location $root
+ try {
+-    $result = & powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_extlib_c.ps1 -Package volc.core -Source release/extlibs/volc.phone/examples/preview.c
++    $result = & (Join-Path $root 'tools/run_extlib_c.ps1') -RuntimeDirectory $runtime -Package volc.core -Source "$runtime/extlibs/volc.phone/examples/preview.c"
+     if ($LASTEXITCODE -ne 0 -or (($result -join "`n").Trim() -ne 'volc.phone offline example: ok')) {
+         throw 'volc.phone C preview failed'
+     }
+-    & python release/extlibs/volc.phone/test/check_response.py
++    & $Python (Join-Path $PSScriptRoot 'check_response.py')
+     if ($LASTEXITCODE -ne 0) { throw 'volc.phone response JIT/AOT failed' }
+     Write-Output 'volc.phone offline gate: PASS (full package import not tested)'
+ }
+--- a/extlibs/volc.phone/test/check_offline.sh
++++ b/extlibs/volc.phone/test/check_offline.sh
+@@ -1,24 +1,26 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++runtime=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
++root=$(dirname -- "$runtime")
++if [[ ! -d "$root/lib/xrt" ]]; then root=$(dirname -- "$root"); fi
+ cd "$root"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-volc-phone-XXXXXX")
+ trap 'rm -f -- "$work/xrt.o" "$work/preview" "$work/out.txt"; rmdir -- "$work"' EXIT
+ cc=${CC:-gcc}
+ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Ilib/xruntime -Irelease/include
+-       -Irelease/extlibs/xhttp.client/include -Irelease/extlibs/volc.core/include
++       -Ilib/xrt -Ilib/xruntime -I"$runtime/include"
++       -I"$runtime/extlibs/xhttp.client/include" -I"$runtime/extlibs/volc.core/include"
+        -fsanitize=address,undefined -fno-omit-frame-pointer
+        -fno-pie -no-pie -ffunction-sections -fdata-sections)
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-"$cc" "${flags[@]}" -c release/extlibs/volc.core/test/xrt_runtime.c -o "$work/xrt.o"
++"$cc" "${flags[@]}" -c "$runtime/extlibs/volc.core/test/xrt_runtime.c" -o "$work/xrt.o"
+ "$cc" "${flags[@]}" -DXRT_MODULE_ALL \
+-    release/extlibs/volc.phone/examples/preview.c \
+-    release/extlibs/volc.core/x_volc_core_native.c "$work/xrt.o" \
++    "$runtime/extlibs/volc.phone/examples/preview.c" \
++    "$runtime/extlibs/volc.core/x_volc_core_native.c" "$work/xrt.o" \
+     -Wl,--gc-sections -pthread -lm -ldl -o "$work/preview"
+ timeout 30s "$work/preview" > "$work/out.txt"
+ printf 'volc.phone offline example: ok\n' | diff -u - "$work/out.txt"
+-python3 release/extlibs/volc.phone/test/check_response.py
++python3 "$runtime/extlibs/volc.phone/test/check_response.py"
+ printf 'volc.phone Linux offline gate: PASS (full package import not tested)\n'
+--- a/extlibs/volc.phone/test/check_response.py
++++ b/extlibs/volc.phone/test/check_response.py
+@@ -1,4 +1,4 @@
+-"""对包内响应源码执行离线 JIT/AOT 测试，不加载尚有故障的 HTTP 依赖。"""
++"""对包内响应源码执行独立的离线 JIT 和独立程序检查。"""
+ 
+ from pathlib import Path
+ import subprocess
+@@ -6,9 +6,9 @@
+ import tempfile
+ 
+ 
+-ROOT = Path(__file__).resolve().parents[4]
++ROOT = Path(__file__).resolve().parents[3]
+ PACKAGE = Path(__file__).resolve().parents[1]
+-XL = ROOT / "release" / ("xl.exe" if sys.platform == "win32" else "xl")
++XL = ROOT / ("xl.exe" if sys.platform == "win32" else "xl")
+ EXPECTED = "volc.phone response: PASS\n"
+ 
+ 
+--- a/extlibs/volc.sts/README.md
++++ b/extlibs/volc.sts/README.md
+@@ -1,23 +1,8 @@
+ # volc.sts
+-
+-2026-10-27 响应边界收口：`json_string_field` 和凭据投影不再按文本
+-切分 JSON，而是解析后只访问 `Result.Credentials`。转义字符、其他层级
+-的同名键不会误取；必需的 AK/SK/Token 缺失、为空或类型错误会抛
+-`ValueError`，可选时间字段缺失仍输出空串。完整投影只解析一次响应，
+-序列化交给标准 JSON 库。响应实现拆为独立包源码，Windows/Linux
+-离线 JIT/AOT 测试通过，并已加入双平台 C 门禁。整包导入仍先在
+-独立维护的 `xhttp.client` 报构造器/成员解析错误；联网请求、mock
+-和整包 XLang AOT 尚未验收，不能据离线测试签收发布级。
+-
+-2026-10-26 当前发布版检查 `examples/extlibs/volc_sts.xl`，
+-首先在独立维护的 `xhttp.client` 报构造器、
+-`NetEngine.nativeHandle()` 和 `TlsConfig` 解析错误。离线 C
+-签名预览门禁仍不能代替 XLang 导入、在线请求或 AOT 验收；
+-共享复现与修复边界见 `../../../dev/extlib_blockers/volc_phone_import_chain.md`。
+ 
+ `volc.sts` 通过 `volc.core` 提供 AssumeRole 请求和签名预览。预览只计算
+ `Action=AssumeRole`、查询参数和授权头，不发网络请求；示例使用固定日期与假凭据。
+-在线 `assume_role*` 才连接云服务，当前没有完成 mock/沙箱与真实凭据验收。
++在线 `assume_role*` 才连接云服务。
+ 
+ ```xlang
+ import volc.sts
+@@ -46,33 +31,21 @@
+ 
+ ## C 对照
+ 
+-C 调用方包含依赖包的 `volc_core_native.h`，直接调用
+-`x_volc_core_sign_preview_sts` / `x_volc_core_sign_preview_sts_spec`；
+-这是 XLang STS 包使用的同一原生实现，不另造一套签名器。返回字符串由
+-`volc.core` 的当前线程结果槽持有，长期保存或跨线程使用前须复制。
+-`examples/assume_role.c` 展示离线预览，`test/test_sts.c` 验证直参/声明
+-文本结果一致、URL 查询编码、无效日期拒绝与随后成功调用的错误恢复。
++包含依赖包的 `volc_core_native.h` 并调用 `x_volc_core_sign_preview_sts` 或
++`x_volc_core_request_sts`。离线预览见 `examples/assume_role.c`。
++Windows 可运行 `test/check.ps1`，Linux 使用 `test/check.sh`。测试包含 C 参数边界和
++离线响应源码的 JIT 与独立编译。模拟服务另验证 GET 路径、查询编码、签名、成功的
++凭据提取与 403 服务错误。不要在测试输出中打印凭据。
+ 
+-在仓库根目录运行：
++## 在仓库中复验
++
++Windows x64 的完整包测试按实际安装目录加载依赖。分别运行
+ 
+ ```powershell
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/volc.sts/test/check.ps1
++python -B -X utf8 dev/extlibs/qualification/check_volc.py
++python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py
+ ```
+ 
+-该门禁包含 Windows 严格 GCC 语法、C 边界及 C 范例，并用响应源码
+-直接构建运行离线 XLang JIT/AOT 测试；**不发网络请求**。
+-Linux 可运行 `bash release/extlibs/volc.sts/test/check.sh`，以 ASan/UBSan
+-复验同一离线 C 路径及响应 JIT/AOT。Linux 测试宿主为了与 HTTP 依赖头的编译特性一致
+-启用完整 XRT 模块，链接时丢弃未用代码；测试宿主不在包 manifest 中，
+-不增加发布产物的代码量。
+-直参签名和请求入口的换行拒绝、失败后成功预览的恢复已进入 C 边界门禁；
+-2026-10-25 增补非法 `duration_seconds` 的离线 C 负例，Windows 严格
+-C 与 Linux ASan/UBSan 门禁通过；当前没有以此签收真实在线请求。
+-XLang 直参包装改为直接调用定型入口，尚待依赖导入恢复后运行验证。
+-2026-10-24 用现行 `release/xl.exe check release/examples/extlibs/volc_sts.xl`
+-复验，首先在独立维护的 `xhttp.body/src/xlang/xhttp_body.xl:59` 报未知
+-`cstring`，`xhttp.client` 同样不认识该类型；旧记录中的
+-`xhttp.multipart` / `Buffer.appendBytes` 不是当前首个阻断。原始复现见
+-`dev/extlib_blockers/volc_sts_xhttp_multipart_import.md`。依赖修复后还需
+-重跑 XLang 范例、补 mock/沙箱请求、C/XL
+-同输出及完整 AOT。本包尚未达到发布验收。
++第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。
++它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。
++测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。
+--- a/extlibs/volc.sts/docs/site.html
++++ b/extlibs/volc.sts/docs/site.html
+@@ -18,18 +18,18 @@
+ <main class="extlib-layout" id="main-content">
+   <header class="extlib-head"><p><a href="../extlibs.html">扩展库</a> / volc.sts</p><h1>volc.sts</h1>
+     <p class="extlib-lead">AssumeRole 请求与离线签名预览。</p>
+-    <p>C 离线签名调用已验证。XLang 导入链、在线请求和响应解析尚未完成发布验收。</p>
++    <p>Windows x64 的离线预览、响应解析和本地 HTTPS 成功、拒绝路径已通过。真实云服务仍待验收。</p>
+   </header>
+   <section class="ext-panel active" aria-labelledby="api"><h2 id="api">API</h2>
+     <table class="ext-kv"><thead><tr><th>入口</th><th>用途</th></tr></thead><tbody>
+       <tr><td><code>preview_assume_role / preview_assume_role_spec</code></td><td>固定输入下离线预览签名，不联网</td></tr>
+-      <tr><td><code>assume_role / assume_role_trn / assume_role_spec</code></td><td>在线请求，未验收</td></tr>
+-      <tr><td><code>credentials_json / projection_credentials_json</code></td><td>解析 Result.Credentials；必需凭据缺失或类型错误会报错，联网请求未验收</td></tr>
++      <tr><td><code>assume_role / assume_role_trn / assume_role_spec</code></td><td>定型及声明请求，已验证本地传输</td></tr>
++      <tr><td><code>credentials_json / projection_credentials_json</code></td><td>解析 Result.Credentials；必需凭据缺失或类型错误会报错，真实云服务未验收</td></tr>
+     </tbody></table>
+     <h2>示例</h2>
+     <pre><code>import volc.sts
+ string preview = volc.sts.preview_assume_role("AKID", "SECRET", "123456789", "demo", "demo-session", 900, "20240102T030405Z")</code></pre>
+-    <p>直参入口直接传递字段，角色 TRN 与会话名中的换行会在发送前拒绝；自行编写的 <code>*_spec</code> 声明文本没有值转义。声明中的时长/超时只有省略或留空才取默认值，显式坏数字在签名或发送前拒绝。C 对照见 <code>examples/assume_role.c</code>；Windows 与 Linux 门禁分别为 <code>test/check.ps1</code> 和 <code>test/check.sh</code>，均包含离线响应 JIT/AOT。固定测试凭据不会用于联网请求。响应助手使用标准 JSON 解析，只读取 <code>Result.Credentials</code>；完整 STS 导入仍被独立维护的 <code>xhttp.client</code> 阻断，在线请求尚未验收。详细限制见包内 README。</p>
++    <p>直参入口直接传递字段，角色 TRN 与会话名中的换行会在发送前拒绝；自行编写的 <code>*_spec</code> 声明文本没有值转义。声明中的时长/超时只有省略或留空才取默认值，显式坏数字在签名或发送前拒绝。C 对照见 <code>examples/assume_role.c</code>；Windows 与 Linux 门禁分别为 <code>test/check.ps1</code> 和 <code>test/check.sh</code>，均包含离线响应 JIT/AOT。固定测试凭据不会用于联网请求。响应助手使用标准 JSON 解析，只读取 <code>Result.Credentials</code>；本地服务同时检查请求和响应。详细限制见包内 README。</p>
+   </section>
+ </main>
+ </body>
+--- a/extlibs/volc.sts/test/check.ps1
++++ b/extlibs/volc.sts/test/check.ps1
+@@ -1,7 +1,12 @@
++param([string]$Python = 'python')
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\..')).Path
++$runtime = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
++$root = Split-Path -Parent $runtime
++if (!(Test-Path -LiteralPath (Join-Path $root 'tools/run_extlib_c.ps1'))) {
++    $root = Split-Path -Parent $root
++}
+ $runC = Join-Path $root 'tools/run_extlib_c.ps1'
+-$coreInclude = Join-Path $root 'release/extlibs/volc.core/include'
++$coreInclude = Join-Path $runtime 'extlibs/volc.core/include'
+ 
+ if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) {
+     throw 'gcc is required for the volc.sts C gate'
+@@ -11,17 +16,17 @@
+ try {
+     & gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only `
+         "-I$(Join-Path $root 'lib/xrt')" "-I$coreInclude" `
+-        release/extlibs/volc.sts/test/test_sts.c `
+-        release/extlibs/volc.sts/examples/assume_role.c
++        "$runtime/extlibs/volc.sts/test/test_sts.c" `
++        "$runtime/extlibs/volc.sts/examples/assume_role.c"
+     if ($LASTEXITCODE -ne 0) { throw 'volc.sts strict GCC check failed' }
+ 
+-    & $runC -Package volc.sts -Source release/extlibs/volc.sts/test/test_sts.c
++    & $runC -RuntimeDirectory $runtime -Package volc.sts -Source "$runtime/extlibs/volc.sts/test/test_sts.c"
+     if ($LASTEXITCODE -ne 0) { throw 'volc.sts C boundary test failed' }
+ 
+-    & $runC -Package volc.sts -Source release/extlibs/volc.sts/examples/assume_role.c
++    & $runC -RuntimeDirectory $runtime -Package volc.sts -Source "$runtime/extlibs/volc.sts/examples/assume_role.c"
+     if ($LASTEXITCODE -ne 0) { throw 'volc.sts C example failed' }
+ 
+-    & python release/extlibs/volc.sts/test/check_response.py
++    & $Python (Join-Path $PSScriptRoot 'check_response.py')
+     if ($LASTEXITCODE -ne 0) { throw 'volc.sts response JIT/AOT failed' }
+ }
+ finally {
+--- a/extlibs/volc.sts/test/check.sh
++++ b/extlibs/volc.sts/test/check.sh
+@@ -1,27 +1,29 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++runtime=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
++root=$(dirname -- "$runtime")
++if [[ ! -d "$root/lib/xrt" ]]; then root=$(dirname -- "$root"); fi
+ cd "$root"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-volc-sts-XXXXXX")
+ trap 'rm -rf -- "$work"' EXIT
+ cc=${CC:-gcc}
+ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror
+-       -Ilib/xrt -Ilib/xruntime -Irelease/include
+-       -Irelease/extlibs/volc.core/include
++       -Ilib/xrt -Ilib/xruntime -I"$runtime/include"
++       -I"$runtime/extlibs/volc.core/include"
+        -fsanitize=address,undefined -fno-omit-frame-pointer
+        -ffunction-sections -fdata-sections -fno-pie -no-pie -pthread)
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+ 
+-"$cc" "${flags[@]}" -c release/extlibs/volc.sts/test/xrt_runtime.c -o "$work/xrt.o"
++"$cc" "${flags[@]}" -c "$runtime/extlibs/volc.sts/test/xrt_runtime.c" -o "$work/xrt.o"
+ "$cc" "${flags[@]}" -DXRT_MODULE_ALL -DXRUNTIME_MODULE_ALL \
+-    -c release/extlibs/volc.core/x_volc_core_native.c -o "$work/core.o"
++    -c "$runtime/extlibs/volc.core/x_volc_core_native.c" -o "$work/core.o"
+ for name in test/test_sts examples/assume_role; do
+     output="$work/$(basename "$name")"
+-    "$cc" "${flags[@]}" "release/extlibs/volc.sts/$name.c" \
++    "$cc" "${flags[@]}" "$runtime/extlibs/volc.sts/$name.c" \
+         "$work/core.o" "$work/xrt.o" -Wl,--gc-sections -lm -ldl -o "$output"
+     timeout 60s "$output"
+ done
+-python3 release/extlibs/volc.sts/test/check_response.py
++python3 "$runtime/extlibs/volc.sts/test/check_response.py"
+ printf 'volc.sts Linux ASan/UBSan and response JIT/AOT gate: PASS\n'
+--- a/extlibs/volc.sts/test/check_response.py
++++ b/extlibs/volc.sts/test/check_response.py
+@@ -1,4 +1,4 @@
+-"""直接测试包内响应源码，不依赖尚未修复的网络导入链。"""
++"""对包内响应源码执行独立的离线 JIT 和独立程序检查。"""
+ 
+ from pathlib import Path
+ import subprocess
+@@ -6,9 +6,9 @@
+ import tempfile
+ 
+ 
+-ROOT = Path(__file__).resolve().parents[4]
++ROOT = Path(__file__).resolve().parents[3]
+ PACKAGE = Path(__file__).resolve().parents[1]
+-XL = ROOT / "release" / ("xl.exe" if sys.platform == "win32" else "xl")
++XL = ROOT / ("xl.exe" if sys.platform == "win32" else "xl")
+ EXPECTED = "volc.sts response: PASS\n"
+ 
+ 

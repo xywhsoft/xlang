@@ -1,8 +1,17 @@
-// HTTP transport is provided by the declared native dependency.
+import xhttp.client
 
 
 
 // Source package exports. The compiler imports this source file directly.
+
+// C 文本接口只接受以零结尾的字符串。禁止签名、摘要或发送被截断的输入。
+func __volc_core_check_text(string value)
+    if string.contains(value, "\0") then
+        throw ValueError "volc.core text argument contains a NUL byte"
+    end
+end
+
+
 
 func __volc_core_c_int(int value) as c_int
     if value < -2147483648 or value > 2147483647 then
@@ -24,6 +33,7 @@ end
 extern "xl_x_volc_core_json_string" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_json_string(string text) as string
 
 export func json_string(string text) as string
+    if string.contains(text, "\0") then return json.stringify(text) end
     return __xl6_native_volc_core_json_string(text)
 end
 extern "x_volc_core_last_error" @header("volc_core_native.h") func __xl6_native_volc_core_last_error() as string
@@ -39,70 +49,131 @@ end
 extern "xl_x_volc_core_sha256_hex" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sha256_hex(string text) as string
 
 export func sha256_hex(string text) as string
+    __volc_core_check_text(text)
     return __xl6_native_volc_core_sha256_hex(text)
 end
 extern "xl_x_volc_core_hmac_sha256_hex" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_hmac_sha256_hex(string key, string text) as string
 
 export func hmac_sha256_hex(string key, string text) as string
+    __volc_core_check_text(key)
+    __volc_core_check_text(text)
     return __xl6_native_volc_core_hmac_sha256_hex(key, text)
 end
 extern "xl_x_volc_core_hmac_sha256_hex_key" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_hmac_sha256_hex_key(string hex_key, string text) as string
 
 export func hmac_sha256_hex_key(string hex_key, string text) as string
+    __volc_core_check_text(hex_key)
+    __volc_core_check_text(text)
     return __xl6_native_volc_core_hmac_sha256_hex_key(hex_key, text)
 end
 extern "xl_x_volc_core_canonical_query" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_canonical_query(string action, string version, string extra_pairs) as string
 
 export func canonical_query(string action, string version, string extra_pairs) as string
+    __volc_core_check_text(action)
+    __volc_core_check_text(version)
+    __volc_core_check_text(extra_pairs)
     return __xl6_native_volc_core_canonical_query(action, version, extra_pairs)
 end
 extern "xl_x_volc_core_sign_preview" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, string x_date) as string
 
 export func sign_preview(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, string x_date) as string
+    __volc_core_check_text(method)
+    __volc_core_check_text(host)
+    __volc_core_check_text(path)
+    __volc_core_check_text(service)
+    __volc_core_check_text(region)
+    __volc_core_check_text(action)
+    __volc_core_check_text(version)
+    __volc_core_check_text(access_key)
+    __volc_core_check_text(secret_key)
+    __volc_core_check_text(session_token)
+    __volc_core_check_text(content_type)
+    __volc_core_check_text(extra_pairs)
+    __volc_core_check_text(body)
+    __volc_core_check_text(x_date)
     return __xl6_native_volc_core_sign_preview(method, host, path, service, region, action, version, access_key, secret_key, session_token, content_type, extra_pairs, body, x_date)
 end
 extern "xl_x_volc_core_request" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, c_int timeout_ms) as string
 
 export func request(string method, string host, string path, string service, string region, string action, string version, string access_key, string secret_key, string session_token, string content_type, string extra_pairs, string body, int timeout_ms) as string
+    __volc_core_check_text(method)
+    __volc_core_check_text(host)
+    __volc_core_check_text(path)
+    __volc_core_check_text(service)
+    __volc_core_check_text(region)
+    __volc_core_check_text(action)
+    __volc_core_check_text(version)
+    __volc_core_check_text(access_key)
+    __volc_core_check_text(secret_key)
+    __volc_core_check_text(session_token)
+    __volc_core_check_text(content_type)
+    __volc_core_check_text(extra_pairs)
+    __volc_core_check_text(body)
     return __xl6_native_volc_core_request(method, host, path, service, region, action, version, access_key, secret_key, session_token, content_type, extra_pairs, body, __volc_core_c_int(timeout_ms))
 end
 extern "xl_x_volc_core_request_acep" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_acep(string action, string version, string access_key, string secret_key, string session_token, string body, c_int timeout_ms) as string
 
 export func request_acep(string action, string version, string access_key, string secret_key, string session_token, string body, int timeout_ms) as string
+    __volc_core_check_text(action)
+    __volc_core_check_text(version)
+    __volc_core_check_text(access_key)
+    __volc_core_check_text(secret_key)
+    __volc_core_check_text(session_token)
+    __volc_core_check_text(body)
     return __xl6_native_volc_core_request_acep(action, version, access_key, secret_key, session_token, body, __volc_core_c_int(timeout_ms))
 end
 extern "xl_x_volc_core_sign_preview_acep" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_acep(string action, string version, string access_key, string secret_key, string session_token, string body, string x_date) as string
 
 export func sign_preview_acep(string action, string version, string access_key, string secret_key, string session_token, string body, string x_date) as string
+    __volc_core_check_text(action)
+    __volc_core_check_text(version)
+    __volc_core_check_text(access_key)
+    __volc_core_check_text(secret_key)
+    __volc_core_check_text(session_token)
+    __volc_core_check_text(body)
+    __volc_core_check_text(x_date)
     return __xl6_native_volc_core_sign_preview_acep(action, version, access_key, secret_key, session_token, body, x_date)
 end
 extern "xl_x_volc_core_request_sts" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_sts(string access_key, string secret_key, string role_trn, string role_session_name, c_int duration_seconds, c_int timeout_ms) as string
 
 export func request_sts(string access_key, string secret_key, string role_trn, string role_session_name, int duration_seconds, int timeout_ms) as string
+    __volc_core_check_text(access_key)
+    __volc_core_check_text(secret_key)
+    __volc_core_check_text(role_trn)
+    __volc_core_check_text(role_session_name)
     return __xl6_native_volc_core_request_sts(access_key, secret_key, role_trn, role_session_name, __volc_core_c_int(duration_seconds), __volc_core_c_int(timeout_ms))
 end
 extern "xl_x_volc_core_sign_preview_sts" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_sts(string access_key, string secret_key, string role_trn, string role_session_name, c_int duration_seconds, string x_date) as string
 
 export func sign_preview_sts(string access_key, string secret_key, string role_trn, string role_session_name, int duration_seconds, string x_date) as string
+    __volc_core_check_text(access_key)
+    __volc_core_check_text(secret_key)
+    __volc_core_check_text(role_trn)
+    __volc_core_check_text(role_session_name)
+    __volc_core_check_text(x_date)
     return __xl6_native_volc_core_sign_preview_sts(access_key, secret_key, role_trn, role_session_name, __volc_core_c_int(duration_seconds), x_date)
 end
 extern "xl_x_volc_core_request_acep_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_acep_spec(string spec) as string
 
 export func request_acep_spec(string spec) as string
+    __volc_core_check_text(spec)
     return __xl6_native_volc_core_request_acep_spec(spec)
 end
 extern "xl_x_volc_core_sign_preview_acep_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_acep_spec(string spec) as string
 
 export func sign_preview_acep_spec(string spec) as string
+    __volc_core_check_text(spec)
     return __xl6_native_volc_core_sign_preview_acep_spec(spec)
 end
 extern "xl_x_volc_core_request_sts_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_request_sts_spec(string spec) as string
 
 export func request_sts_spec(string spec) as string
+    __volc_core_check_text(spec)
     return __xl6_native_volc_core_request_sts_spec(spec)
 end
 extern "xl_x_volc_core_sign_preview_sts_spec" @header("volc_core_owned.h") @owned func __xl6_native_volc_core_sign_preview_sts_spec(string spec) as string
 
 export func sign_preview_sts_spec(string spec) as string
+    __volc_core_check_text(spec)
     return __xl6_native_volc_core_sign_preview_sts_spec(spec)
 end

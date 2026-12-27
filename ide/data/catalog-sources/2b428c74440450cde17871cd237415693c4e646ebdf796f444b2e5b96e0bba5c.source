@@ -1,0 +1,46 @@
+# volc.phone
+
+云手机 ACEP 的 XLang 请求与响应接口。依赖 `volc.core`，原生预览范例见
+`examples/preview.c`。以下例子只处理本地数据。
+
+```xlang
+import volc.phone
+
+string body = volc.phone.pod_body("training-product", "workshop-pod")
+string raw = `{"ResponseMetadata":{"RequestId":"example"},"Result":{"PodId":"workshop-pod"}}`
+auto result = volc.phone.parse_response("DetailPod", raw, 200)
+assert result.ok() and result.request_id() == "example"
+```
+
+## 调用与解析
+
+`client` 或 `client_token` 建立 Client。其请求方法返回 Response。
+`raw_call` 和资源函数通过定型参数发送，`raw_spec` 和 `call_spec` 专用于显式逐行声明。
+`preview_call` 和 `preview_spec` 才是离线预览，超时参数设成 0 仍会发出真实请求。
+请勿将真实凭据写入示例、日志或测试。
+
+`parse_response` 和 `response_json` 需要显式状态码。`normalize_response` 读取
+刚完成的同线程请求状态。只有 2xx 且元数据中没有 Error 才成功。服务端错误会保留
+请求编号、错误代码、数字代码与消息。超时返回状态 0 和 `transport_error`。
+非空正文需要有效 JSON 和非空的 ResponseMetadata.RequestId。
+字段助手只读取 Result 或直接传入的结果对象。缺失返回空串或零，类型错误抛出 ValueError。
+
+`wait_task` 在成功、失败、非 2xx 或空响应时停止。正超时值限制整个轮询过程，
+包括每次请求的时间。剩余时间不足以再次轮询时返回最后的响应，调用方应检查
+`task_state`，其值可能仍为 `running`。非正超时值执行一次查询。
+
+`test/check_offline.ps1` 和 `test/check_offline.sh` 检查 C 预览和独立响应解析。
+本地模拟服务覆盖列表、详情、声明和轮询。其他资源操作尚未逐项通过服务验收。
+
+## 在仓库中复验
+
+Windows x64 的完整包测试按实际安装目录加载依赖。分别运行
+
+```powershell
+python -B -X utf8 dev/extlibs/qualification/check_volc.py
+python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py
+```
+
+第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。
+它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。
+测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。

@@ -195,6 +195,23 @@ Windows x64 下用 `python -B -X utf8 dev/extlibs/qualification/check_http_compa
 
 在 PowerShell 中执行 `./tools/check_extlib_protocol_abi.ps1 -Package @('xhttp.protocol','xhttp.body') -WorkDirectory build/test/http-protocol-owners`，复跑需换用空闲目录。[联合检查](../../tools/check_extlib_protocol_abi.ps1)核对 50 个协议声明和 26 个正文声明，GCC 拒绝两份返回类型错误的析构声明。原生用例通过 96 次分配尝试、错误保留及数据块租约检查。[二进制拼接用例](../../test/cases/extlib_http_body_bytes.xl)在两版 JIT 和独立程序中通过。Linux 和持续负载仍待验证。详见[结果与交付指纹](../../dev/release-materials/provenance/extlib-maintenance-http-protocol-owners-20261227.json)。
 
+### Volc 旧版 HTTP 依赖与服务模拟
+
+[运行包补丁](../../dev/extlibs/volc-http/package.patch)针对三个 Volc 包及旧版 xhttp.client。核心包显式导入客户端，修复独立构建时 xrtMime 重复定义。客户端声明所需的 TLS 模块，避免只在宿主带齐模块的 JIT 中工作。每次请求等网络对象释放后再回收引擎。迁移工具兼容原声明和新的显式导入，8 项测试通过。
+
+- volc.core 在 C 请求入口清零线程状态，参数被拒绝时不会沿用上次 HTTP 状态。传输超时返回空正文与明确诊断。签名、摘要和请求拒绝含零字节的文本参数，JSON 编码保留完整字符串。含零字节的响应报错，不返回截断结果。
+- volc.phone 的 wait_task 把请求与休眠时间都计入期限。回环服务核对了正常响应、服务拒绝、任务完成、仍在处理、任务失败、超时和恢复。其他资源操作尚未逐项核实。
+- volc.sts 的定型调用和声明调用都通过本地 GET 请求，核对查询编码、成功结果提取、拒绝响应以及无效时长、超时和角色字段。手机服务和 STS 的固定签名预览在 C、两版 JIT 和独立程序中摘要一致。
+
+Windows x64 安装版、源码版在隔离副本和本地安装目录分别运行以下两项检查。
+
+```powershell
+python -B -X utf8 dev/extlibs/qualification/check_volc.py
+python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py --repeats 2
+```
+
+[离线检查](../../dev/extlibs/qualification/check_volc.py)每组 11/11，覆盖中央用例、输入边界和九个公开示例。[HTTPS 检查](../../dev/extlibs/qualification/check_volc_transport.py)仅在临时副本替换固定服务地址和测试信任配置，并校验测试标记。每组 JIT 一次、独立程序两次，共 36 次请求，逐次核对请求参数、正文与签名。运行需要 OpenSSL，可通过 `--openssl` 指定。另复验包内 Windows 脚本、两套编译器各 4 项 xhttp.client 用例以及 IDE 目录。Linux 仅检查 Bash 语法，整包运行、真实云服务与持续负载仍待验证。详见[验收记录](../../dev/release-materials/provenance/extlib-maintenance-volc-http-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -239,9 +256,9 @@ Windows x64 下用 `python -B -X utf8 dev/extlibs/qualification/check_http_compa
 | `tabulate` | 表格输出 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `toml` | TOML 编解码 | 语言字典作为根对象时发生类型错误。 | 写出器已更新，Windows 源码版 95 项通过，安装版空字典比较失败，Linux 待验 |
 | `trie` | 前缀树 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
-| `volc.core` | 火山引擎请求签名 | 本次单包导入通过，完整传输依赖旧 xhttp.client，尚缺端到端验证。 | 待复验 |
-| `volc.phone` | 手机号服务 | 本次单包导入通过，传输链与服务模拟验收仍缺。 | 待复验 |
-| `volc.sts` | 临时凭证服务 | 本次单包导入通过，需补齐依赖和模拟服务验证。 | 待复验 |
+| `volc.core` | 火山引擎请求签名 | 本次单包导入通过，完整传输依赖旧 xhttp.client，尚缺端到端验证。 | Windows 两版导入、签名、HTTPS 与错误恢复通过，Linux、真实服务和持续负载待验 |
+| `volc.phone` | 手机号服务 | 本次单包导入通过，传输链与服务模拟验收仍缺。 | Windows 两版通过示例、响应解析、模拟请求与轮询，其他操作、Linux 和真实服务待验 |
+| `volc.sts` | 临时凭证服务 | 本次单包导入通过，需补齐依赖和模拟服务验证。 | Windows 两版通过定型和声明请求、C 预览对照及模拟服务，Linux 和真实服务待验 |
 | `watch` | 文件和目录监视 | 顶层对象退出异常，历史记录另有 Linux 路径解析风险。 | M2 源码通过，安装版退出仍异常 |
 | `xml.dom` | XML DOM 树 | 外部引用 Node 类型的正例未通过。 | Node 隔离候选通过，待匹配编译器与联合验收 |
 | `xml.etree` | XML 元素树 | 外部引用 Element 类型的正例未通过。 | Element 隔离候选通过，待匹配编译器与联合验收 |
@@ -338,7 +355,7 @@ Windows x64 下用 `python -B -X utf8 dev/extlibs/qualification/check_http_compa
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
 | `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | Windows 两版通过文件接管、示例、未读与部分读取退出检查，Linux 和持续负载待验 |
-| `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | Windows 两版均通过 4 项，TLS 与升级流类型已更新，Linux 和长时间负载待验 |
+| `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | Windows 两版各 4 项通过，Volc 独立程序已验证 TLS 依赖，Linux 和持续负载待验 |
 | `xhttp.multipart` | 分段报文构建和解析 | 可导入，但 boundaries.xl 第 76 行找不到 Buffer.appendRaw。隔离升级已并入 xhttp。 | 已修复长度参数，Windows 两版各 2 项通过，待其他环境复验 |
 | `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 两版通过正文、二进制拼接、回调释放及 26 个 C 声明核对，Linux 和持续负载待验 |
 | `xhttp.body_async` | 异步正文读取 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过异步读取和独立程序退出检查，Linux 和持续负载待验 |

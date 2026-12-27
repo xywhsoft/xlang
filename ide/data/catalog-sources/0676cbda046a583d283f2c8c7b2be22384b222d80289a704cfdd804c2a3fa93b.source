@@ -354,21 +354,33 @@ export func wait_task(string access_key, string secret_key, string session_token
 	if timeout_ms <= 0 then
 		return get_task_info(access_key, secret_key, session_token, product_id, task_id, timeout_ms)
 	end
-	int elapsed = 0
 	int interval = poll_interval_ms
 	if interval <= 0 then
 		interval = 3000
 	end
-	while elapsed <= timeout_ms
-		string info = get_task_info(access_key, secret_key, session_token, product_id, task_id, interval)
+
+	// 请求和休眠共用一个单调时钟期限。超时后保留最后一次真实响应。
+	uint64 started = time.monotonic()
+	int remaining = timeout_ms
+	string info = ""
+	while remaining > 0
+		info = get_task_info(access_key, secret_key, session_token, product_id, task_id, remaining)
+		int status = volc.core.last_status()
+		if info == "" or status < 200 or status >= 300 then
+			return info
+		end
 		string state = task_state(info)
 		if state == "success" or state == "failed" then
 			return info
 		end
+		remaining = timeout_ms - int(time.monotonic() - started)
+		if remaining <= interval then
+			return info
+		end
 		time.sleep(interval)
-		elapsed = elapsed + interval
+		remaining = timeout_ms - int(time.monotonic() - started)
 	end
-	return get_task_info(access_key, secret_key, session_token, product_id, task_id, interval)
+	return info
 end
 
 export func install_app(string access_key, string secret_key, string session_token, string product_id, string pod_id, string app_id, string version_id, int timeout_ms) as string

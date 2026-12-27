@@ -1,0 +1,51 @@
+# volc.sts
+
+`volc.sts` 通过 `volc.core` 提供 AssumeRole 请求和签名预览。预览只计算
+`Action=AssumeRole`、查询参数和授权头，不发网络请求；示例使用固定日期与假凭据。
+在线 `assume_role*` 才连接云服务。
+
+```xlang
+import volc.sts
+
+string preview = volc.sts.preview_assume_role(
+    "AKID", "SECRET", "123456789", "demo", "demo-session",
+    900, "20240102T030405Z")
+```
+
+`preview_assume_role_spec` / `assume_role_spec` 使用逐行 `key=value` 声明；
+`preview_assume_role` / `assume_role` 根据账号和角色名构造角色 TRN；
+`assume_role_trn` 接收完整 TRN。请求失败原因由 `last_error()` 查询。
+直参接口直接调用 `volc.core` 的定型 STS 入口，不再把值重新拼成声明文本；
+角色 TRN 和会话名中的 CR/LF 在发请求或签名前拒绝，避免生成额外查询项。
+`*_spec` 入口仍是调用方自行编写的逐行声明，不适合拼接未经验证的值。
+`duration_seconds` 省略或留空时为 3600；显式填写的非十进制或超出
+C `int` 范围的值会在签名前返回空结果，`last_error()` 为
+`invalid duration_seconds`，不会默默使用默认时长。在线 `timeout_ms`
+遵循 `volc.core` 相同的严格解析规则；错误值在发请求前拒绝。
+`json_string_field(raw, key)` 只读取 `Result.Credentials` 下的字符串字段；
+缺失返回空串，字段存在但不是字符串则报 `ValueError`。结构缺失或 JSON
+畸形也报错。`credentials_json` / `projection_credentials_json` 要求
+`AccessKeyId`、`SecretAccessKey`、`SessionToken` 为非空字符串，
+`ExpiredTime` 与 `CurrentTime` 可省略；结果由标准 JSON 库转义。
+这只验证响应形状，不替代联网服务、凭据安全存储与过期检查。
+
+## C 对照
+
+包含依赖包的 `volc_core_native.h` 并调用 `x_volc_core_sign_preview_sts` 或
+`x_volc_core_request_sts`。离线预览见 `examples/assume_role.c`。
+Windows 可运行 `test/check.ps1`，Linux 使用 `test/check.sh`。测试包含 C 参数边界和
+离线响应源码的 JIT 与独立编译。模拟服务另验证 GET 路径、查询编码、签名、成功的
+凭据提取与 403 服务错误。不要在测试输出中打印凭据。
+
+## 在仓库中复验
+
+Windows x64 的完整包测试按实际安装目录加载依赖。分别运行
+
+```powershell
+python -B -X utf8 dev/extlibs/qualification/check_volc.py
+python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py
+```
+
+第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。
+它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。
+测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。

@@ -1,0 +1,63 @@
+// Only run with check_volc_transport.py and its private packages.
+import volc.core
+import volc.phone
+import volc.sts
+
+func main(...) as int
+    if volc.core.version() != "0.1.0-loopback" then
+        throw ValueError "volc transport test requires the loopback fixture"
+    end
+
+    auto client = volc.phone.client_token("fixture-id", "fixture-key", "fixture-token", "茶")
+    auto pods = client.list_pods()
+    assert pods.ok() and pods.status() == 200 and pods.action() == "ListPod"
+    assert pods.request_id() == "one" and volc.phone.last_error() == ""
+    assert volc.phone.json_string_field(pods.result_json(), "PodId") == "示例"
+    auto invalid = volc.phone.call_spec("action=bad\naction=duplicate")
+    assert not invalid.ok() and invalid.status() == 0 and invalid.code() == "transport_error"
+    assert invalid.message() == "invalid spec"
+
+    auto rejected = client.detail_pod("pod-1")
+    assert not rejected.ok() and rejected.status() == 400
+    assert rejected.code() == "InvalidParameter" and rejected.code_n() == 42
+    assert rejected.message() == "请重试" and rejected.request_id() == "two"
+    assert volc.core.last_error() == "HTTP returned status 400"
+    assert volc.sts.assume_role_spec("timeout_ms=bad") == ""
+    assert volc.core.last_status() == 0 and volc.sts.last_error() == "invalid timeout_ms"
+
+    string reply = volc.sts.assume_role("fixture-id", "fixture-key", "123", "demo", "work shop", 900, 10000)
+    assert volc.core.last_status() == 200 and volc.sts.last_error() == ""
+    assert volc.sts.session_token(reply) == "fixture-session"
+    assert volc.sts.expired_time(reply) == "2030-01-01T00:00:00Z"
+    assert volc.sts.assume_role_trn("a", "b", "role", "bad\nline", 900, 5000) == ""
+    assert volc.core.last_status() == 0 and volc.sts.last_error() == "invalid STS role field"
+
+    string spec = "action=ListHost\nversion=2023-10-30\naccess_key=fixture-id\nsecret_key=fixture-key\nbody={}"
+    auto hosts = volc.phone.call_spec(spec)
+    assert hosts.ok() and hosts.request_id() == "four"
+    string denied = volc.sts.assume_role_spec("access_key=fixture-id\nsecret_key=fixture-key\nrole_trn=trn:iam::123:role/demo\nrole_session_name=work shop")
+    assert volc.core.last_status() == 403 and volc.sts.last_error() == "HTTP returned status 403"
+    assert string.contains(denied, "Denied")
+
+    auto done = client.wait_task("finished", 10000, 30)
+    assert done.ok() and volc.phone.task_state(done.raw_json()) == "success"
+    auto pending = client.wait_task("pending", 2500, 5000)
+    assert pending.ok() and volc.phone.task_state(pending.raw_json()) == "running"
+    auto failed = client.wait_task("failed", 10000, 30)
+    assert not failed.ok() and failed.code() == "TaskFailed" and failed.status() == 200
+
+    auto binary = client.call_default("Binary", "{}")
+    assert not binary.ok() and binary.raw_json() == "" and binary.status() == 200
+    assert binary.message() == "HTTP response contains a NUL byte"
+    assert client.set_timeout(1500)
+    auto slow = client.call_default("Slow", "{}")
+    assert not slow.ok() and slow.status() == 0 and slow.code() == "transport_error"
+    assert slow.message() == "HTTP request timed out"
+
+    assert client.set_timeout(10000)
+    auto again = client.list_pods()
+    assert again.ok() and again.request_id() == "last" and volc.phone.last_error() == ""
+    assert pods.request_id() == "one" and rejected.code() == "InvalidParameter"
+    println("volc loopback ok")
+    return 0
+end

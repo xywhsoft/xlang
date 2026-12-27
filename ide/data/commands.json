@@ -1908,11 +1908,11 @@
     },
     {
       "path": "release/win_x64/extlibs/volc.core/README.md",
-      "sha256": "839a4b513ed7eed2e59a4402556df9eb1bbc05877f295fa29aa9d95fcc59dc7c"
+      "sha256": "bc6fcb0be6825780ca9ceb595bacb89807f97428cf200d757b481e2c9d61a77a"
     },
     {
       "path": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sha256": "fa303bad314163ab8539d8541c26b2e52cbad720783eb4f0b3d4cb5d9d0a17f1"
+      "sha256": "e4e47585a2b49e232ee6f57547a5c3e319a4d8257687f0389f0db8ad63b2c8f0"
     },
     {
       "path": "release/win_x64/extlibs/volc.core/xlang.package.json",
@@ -1920,11 +1920,11 @@
     },
     {
       "path": "release/win_x64/extlibs/volc.phone/README.md",
-      "sha256": "04fcdcdb8a7252d68f9b3263849174f6b195cfd8da354456085aa4757717730b"
+      "sha256": "2b428c74440450cde17871cd237415693c4e646ebdf796f444b2e5b96e0bba5c"
     },
     {
       "path": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sha256": "29d694edaeb0c05c9b992dd500f5d899d0ab6f98b886f86f82c9f83ae5f6e7f5"
+      "sha256": "0676cbda046a583d283f2c8c7b2be22384b222d80289a704cfdd804c2a3fa93b"
     },
     {
       "path": "release/win_x64/extlibs/volc.phone/src/response.xl",
@@ -1936,7 +1936,7 @@
     },
     {
       "path": "release/win_x64/extlibs/volc.sts/README.md",
-      "sha256": "39dd37506e6faf9c23e129bc1edf4c6606a358e034fccfe28ccf50377718adb5"
+      "sha256": "f55e858ba7fa7ac407e4f94c1335e23bcd92e735c7bd6a85e325823479142905"
     },
     {
       "path": "release/win_x64/extlibs/volc.sts/src/response.xl",
@@ -2452,7 +2452,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/xlang.package.json",
-      "sha256": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e"
+      "sha256": "6cb9e2554d4f6f6cdc8490e860b1b1606bf6446956bb093bb13532c251e00e74"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.form_data/README.md",
@@ -276687,7 +276687,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 16,
+      "sourceLine": 25,
       "sections": [
         "package:volc.core"
       ]
@@ -276708,7 +276708,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 21,
+      "sourceLine": 30,
       "sections": [
         "package:volc.core"
       ]
@@ -276737,7 +276737,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 26,
+      "sourceLine": 35,
       "sections": [
         "package:volc.core"
       ]
@@ -276758,7 +276758,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 31,
+      "sourceLine": 41,
       "sections": [
         "package:volc.core"
       ]
@@ -276779,7 +276779,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 36,
+      "sourceLine": 46,
       "sections": [
         "package:volc.core"
       ]
@@ -276808,7 +276808,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 41,
+      "sourceLine": 51,
       "sections": [
         "package:volc.core"
       ]
@@ -276844,7 +276844,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 46,
+      "sourceLine": 57,
       "sections": [
         "package:volc.core"
       ]
@@ -276880,7 +276880,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 51,
+      "sourceLine": 64,
       "sections": [
         "package:volc.core"
       ]
@@ -276923,7 +276923,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 56,
+      "sourceLine": 71,
       "sections": [
         "package:volc.core"
       ]
@@ -277043,7 +277043,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 61,
+      "sourceLine": 79,
       "sections": [
         "package:volc.core"
       ]
@@ -277163,7 +277163,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 66,
+      "sourceLine": 98,
       "sections": [
         "package:volc.core"
       ]
@@ -277234,7 +277234,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 71,
+      "sourceLine": 116,
       "sections": [
         "package:volc.core"
       ]
@@ -277305,7 +277305,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 76,
+      "sourceLine": 127,
       "sections": [
         "package:volc.core"
       ]
@@ -277369,7 +277369,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 81,
+      "sourceLine": 139,
       "sections": [
         "package:volc.core"
       ]
@@ -277433,7 +277433,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 86,
+      "sourceLine": 148,
       "sections": [
         "package:volc.core"
       ]
@@ -277462,7 +277462,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 91,
+      "sourceLine": 158,
       "sections": [
         "package:volc.core"
       ]
@@ -277491,7 +277491,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 96,
+      "sourceLine": 164,
       "sections": [
         "package:volc.core"
       ]
@@ -277520,7 +277520,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 101,
+      "sourceLine": 170,
       "sections": [
         "package:volc.core"
       ]
@@ -277549,7 +277549,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.core",
       "source": "release/win_x64/extlibs/volc.core/src/volc_core.xl",
-      "sourceLine": 106,
+      "sourceLine": 176,
       "sections": [
         "package:volc.core"
       ]
@@ -282113,7 +282113,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 374,
+      "sourceLine": 386,
       "sections": [
         "package:volc.phone"
       ]
@@ -282184,7 +282184,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 378,
+      "sourceLine": 390,
       "sections": [
         "package:volc.phone"
       ]
@@ -282255,7 +282255,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 382,
+      "sourceLine": 394,
       "sections": [
         "package:volc.phone"
       ]
@@ -282326,7 +282326,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 386,
+      "sourceLine": 398,
       "sections": [
         "package:volc.phone"
       ]
@@ -282397,7 +282397,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 390,
+      "sourceLine": 402,
       "sections": [
         "package:volc.phone"
       ]
@@ -282482,7 +282482,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 394,
+      "sourceLine": 406,
       "sections": [
         "package:volc.phone"
       ]
@@ -282546,7 +282546,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 398,
+      "sourceLine": 410,
       "sections": [
         "package:volc.phone"
       ]
@@ -282575,7 +282575,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 402,
+      "sourceLine": 414,
       "sections": [
         "package:volc.phone"
       ]
@@ -282604,7 +282604,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 462,
+      "sourceLine": 474,
       "sections": [
         "package:volc.phone"
       ]
@@ -282633,7 +282633,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 469,
+      "sourceLine": 481,
       "sections": [
         "package:volc.phone"
       ]
@@ -282662,7 +282662,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 473,
+      "sourceLine": 485,
       "sections": [
         "package:volc.phone"
       ]
@@ -282740,7 +282740,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 479,
+      "sourceLine": 491,
       "sections": [
         "package:volc.phone"
       ]
@@ -282818,7 +282818,7 @@
       "version": "0.1.0",
       "requiredImport": "volc.phone",
       "source": "release/win_x64/extlibs/volc.phone/src/phone.xl",
-      "sourceLine": 483,
+      "sourceLine": 495,
       "sections": [
         "package:volc.phone"
       ]
@@ -808839,21 +808839,21 @@
     {
       "id": "package:volc.core",
       "title": "volc.core 使用说明",
-      "markdown": "# volc.core\n\n2026-10-26 当前发布版的 `xl check extlibs/volc.core/src/volc_core.xl`\n仍在独立维护的 `xhttp.client` 失败：`TcpStream`/`TlsStream` 构造、\n`NetEngine.nativeHandle()` 和 `TlsConfig` 类型均未解析。离线 C\n门禁不能代替 XLang/在线验收；详细复现和修复边界见\n`../../../dev/extlib_blockers/volc_phone_import_chain.md`。\n\n2026-10-25 从当前源码重建发布版后，旧 `cstring` 未知类型已不再是\n首个阻断。`xl check` 现在停在独立维护的 `xhttp.client`：\n`HttpResult.takeTls()` 的 `TlsStream(stream)` 无匹配构造，以及\n`HttpClient.open()` 调用 `NetEngine.nativeHandle()` 无匹配成员。\n此外新发布版连 `examples/hello.xl` 的 `xl run` 都在 ownership catalog\n初始化失败；详见 `dev/extlib_blockers/ownership_catalog_startup_20261025.md`。\n本包 C 离线门禁仍通过，但 XLang/在线路径不能据此签收。\n\n同日修复四个 `*_spec` 入口的字段提取失败路径：任何字段分配失败时，\n立即返回空文本，`last_error` 为 `out of memory`，并保留 XRT 的\n`XERR_MEMORY`；不会用缺失字段生成签名或继续发请求。Windows C\n门禁逐点注入 26 个字段分配失败；Linux 离线 ASan/UBSan 门禁覆盖\n两种签名预览的 13 个分配点，不链接在线 HTTP 请求路径。成功预览\n也在故障清除后复测。XLang 调用与真实在线请求仍受上面的主线阻断。\n\n火山引擎签名与请求的共享基础包。离线能力包括 SHA-256、HMAC-SHA256、规范化查询、JSON 字符串编码和签名预览；在线请求依赖 `xhttp.client`。`volc.phone` 与 `volc.sts` 复用本包。\n\n```xlang\nimport volc.core\n\nstring query = volc.core.canonical_query(\"ListApps\", \"2020-01-01\", \"Limit=10\\nName=x lang\")\nstring preview = volc.core.sign_preview_acep(\n    \"ListApps\", \"2020-01-01\", \"AKID\", \"SECRET\", \"\", \"{}\", \"20240102T030405Z\")\n```\n\n`extra_pairs` 是逐行 `key=value` 文本，规范化时按键和值排序并对 UTF-8 字节做百分号编码。`x_date` 为空时使用 XRT 当前 UTC 时间；显式指定时必须是有效的 `YYYYMMDDTHHMMSSZ`，无效日期直接报错，不静默改用当前时间。预览返回含 `query`、`x_date`、`x_content_sha256`、`signed_headers`、`authorization` 的 JSON 字符串，不发网络请求。预览中的凭据只应使用测试值；真实授权头不应写入日志。\n\n`*_spec` 的逐行 `key=value` 声明接受 LF 或 CRLF；CRLF 的行尾 `\\r`\n不会进入字段值。重复字段、未知字段、空行和不含 `=` 的行都报\n`invalid spec`，不再默默使用第一条或丢弃其余内容。请求入口只接受\n`timeout_ms`，预览入口只接受 `x_date`；其余字段按 ACEP/STS 各自声明。\n逐行格式不能表示含换行的字段值，尤其是格式化的 JSON 请求体；\n此时须使用已有的定型请求/签名函数，而不是把正文直接拼进 spec。\n签名字段中的控制字符仍按原规则拒绝。ACEP 和 STS 离线预览的\nLF/CRLF 同签名对照已纳入 Windows 与 Linux C 门禁。\n\n2026-10-25 C 红绿回归确认旧解析器会忽略重复、拼错及换行后游离的\n声明。现在四个入口共用严格字段表；失败返回空文本和 `invalid spec`，\n并清理旧 XRT 错误。Windows 严格 C、Linux C ASan/UBSan 离线门禁和\n下游 `volc.sts` 双平台 C 门禁均通过。这个 C 字符串接口本身不携带\n输入长度；XLang 的内嵌 NUL 边界、在线请求及完整导入仍待依赖链恢复后验收。\n\n`duration_seconds` 与 `timeout_ms` 只有省略或留空时才采用默认值\n（分别为 3600 秒和 30000 毫秒）；显式值必须是完整的十进制整数，\n且位于 C `int` 范围内。错误文本或越界值返回空结果，并在\n`last_error` 中报告 `invalid duration_seconds` / `invalid timeout_ms`，\n不会截断数值、悄悄改用默认值，也不会继续发送请求。合法 `spec`\n仍沿用原来的签名和请求语义。2026-10-25 C 红绿回归覆盖畸形、空白、\n超界与缺省；Windows 严格 C、Linux ASan/UBSan 离线门禁及下游\n`volc.sts` 双平台 C 门禁通过。XLang 导入和真实在线路径仍受上述\n主线阻断，尚未完成发布验收。\n\n直接拼入规范请求或授权头的方法、主机、路径、服务、区域、访问密钥 ID、会话令牌和内容类型不能包含 ASCII 控制字符（含 CR/LF、TAB 和 DEL）；路径报 `invalid path`，其余字段报 `invalid signed field`。请求体仍可包含换行，查询值由百分号编码路径处理。此校验不代替真实服务的凭据和请求参数验证。\n\n通用 `sign_preview` / `request` 的 `path` 是**未编码、以 `/` 开头**的绝对路径；空值按 `/` 处理。签名和请求 URL 共用按路径片段编码的结果，保留 `/`，将空格、非 ASCII 字节和已有 `%` 分别编码；调用方不要预先对路径做百分号编码。非绝对路径报 `invalid path`。此规则与[火山引擎官方 Go SDK 的规范 URI 处理](https://github.com/volcengine/volc-sdk-golang/blob/main/base/sign.go)一致；包内 C 测试固定了含空格和中文路径的完整签名向量。\n\n## C 接口\n\n声明见 `include/volc_core_native.h`。返回的 `const char*` 由包持有，调用方不得释放；需要跨线程或长期保存时应立即复制。返回槽及 `last_error`/`last_status` 使用 XRT 原生线程局部键，线程退出时清理；不同线程的诊断与返回缓存不会互相覆盖。**这只是离线签名层的线程隔离验证，不是在线客户端的并发认证。**在线 `request*` 会创建并销毁一个 XRT 网络引擎及 HTTP 客户端，尚未验收连接复用、并发和真实服务行为。\n\n`x_volc_core_take_result` 供语言桥接显式消费结果槽：若指针属于当前线程的槽，\n直接转交分配；静态失败文本则复制一次。结果统一由 `xrtFree` 释放。旧 C API 的\n借用合同不变。在线请求的 XLang 文本包装也直接取走响应结果槽，\n不再为整段响应做第二次复制；C 端从 HTTP 借用视图生成独立快照的那一次复制仍必需。\n当前公开返回仍是 C 字符串文本语义，内嵌 NUL 会截断 XLang 所见内容；\n不能把它当作二进制响应 API 使用。\n\n原生 C 范例在 `examples/signing.c`；XLang 范例在 `release/examples/extlibs/volc_core.xl`。两者以固定日期和测试凭据进行离线签名，不访问火山引擎。\n\n## 当前验证\n\n从仓库根目录执行：\n\n```powershell\npowershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/volc.core/test/check.ps1\nbash release/extlibs/volc.core/test/check.sh\n```\n\nWindows 门禁包含严格 GCC 语法检查、C 边界及离线范例。Linux 门禁\n以 `-DNDEBUG`、ASan/UBSan 分离编译 C 边界与离线范例，并核对固定输出；\n链接器仅移除未调用的在线 HTTP 路径，不把该路径算作已验证。\nC 测试覆盖哈希/HMAC 固定向量、查询编码、签名预览、无效/不存在的日期、日期解析错误不泄漏到 XRT 线程状态、成功调用清理旧错误、查询参数第二次分配失败时的清理、大文本结果槽转移，以及双线程返回缓存、错误和状态隔离。当前发布版 `xl.exe` 在 `xhttp.body` / `xhttp.client` 依赖中首先报未知 `cstring` 类型；最小复现和主线修复建议见 `dev/extlib_blockers/volc_core_import_chain.md`。真实云请求和 XLang 调用链未通过，所以本包**尚未达到发布验收**。\n\n2026-10-20：`available` 与 `last_status` 的 C 原型均返回 32 位 `int`，XLang 原声明分别误用 `bool` 和 64 位 `int`。现统一按 `c_int` 接入，再在公开函数边界转换为原有的 `bool`/`int`；C 定向门禁通过。上述 `xhttp.multipart` 导入阻断仍在，故尚不能宣称 XLang ABI 实跑通过。\n\n2026-10-22：C 测试的分配故障与线程同步操作位于 `assert` 内；原测试在\n`-DNDEBUG` 下会删掉实际调用。现于测试入口保持断言启用，Windows\n门禁额外用发布宏严格编译该测试；预处理复核确认关键调用仍保留，\nC 边界与离线范例均通过。XLang 导入链仍在 `xhttp.multipart` 的\n`Buffer.appendBytes` 处失败，不据此签收双语或在线路径。\n\n同轮横查发现四个在线/STS 入口的 `timeout_ms`、`duration_seconds` 在 C 侧也是 `int`，XLang extern 原来直接接收 64 位 `int`。现在公开函数保持原签名，传入 C 前检查 `[-2147483648, 2147483647]` 并转换为 `c_int`；超出范围抛 `RangeError`，不会静默截断。`xl parse` 通过，但完整 `xl check` 仍先被上述导入链阻断，恢复后须补 XLang 正常值、上下界和越界调用回归，并验收真实请求路径。\n\n2026-10-22：通用签名入口拒绝上述签名字段中的控制字符，防止改变规范请求行结构或授权头；C 离线测试覆盖八个字段的 CR/LF、主机 TAB/DEL，以及含换行请求体的成功恢复。Windows 严格 GCC 和 Linux ASan/UBSan 离线门禁通过；XLang 与在线路径仍未验收。\n\n2026-10-22：签名与请求改用同一条规范 URI；C 离线测试及范例固定验证 `/a b/中文` 的授权签名，另测 `%` 二次编码和非绝对路径拒绝。Windows 严格 GCC、Linux ASan/UBSan 离线门禁通过；真实在线 URL 仍待网络验收，XLang 导入阻断未解除。\n\n2026-10-24：离线文本结果的 XLang 包装改为直接接管 C 结果槽，消除槽内复制之后的\n第二次语言字符串复制。C 测试验证原指针转交、轮转后存活和静态文本复制；Windows\n严格 C 与 Linux ASan/UBSan 离线门禁通过。XLang 导入仍被 `xhttp.multipart` 阻断。\n\n2026-10-24：五个在线 `request*` 包装复用同一结果槽接管路径；64 KiB 原生结果\n转移、接管时无额外分配、槽轮转后的存活测试通过 Windows 严格 C 与\nLinux ASan/UBSan 离线门禁。\n发布版 `xl.exe` 的上述 `cstring` 导入阻断仍在，未宣称在线或 XLang 运行验收。\n",
+      "markdown": "# volc.core\n\n火山引擎签名与请求的共享基础包。离线能力包括 SHA-256、HMAC-SHA256、规范化查询、JSON 字符串编码和签名预览；在线请求依赖 `xhttp.client`。`volc.phone` 与 `volc.sts` 复用本包。\n\n```xlang\nimport volc.core\n\nstring query = volc.core.canonical_query(\"ListApps\", \"2020-01-01\", \"Limit=10\\nName=x lang\")\nstring preview = volc.core.sign_preview_acep(\n    \"ListApps\", \"2020-01-01\", \"AKID\", \"SECRET\", \"\", \"{}\", \"20240102T030405Z\")\n```\n\n`extra_pairs` 是逐行 `key=value` 文本，规范化时按键和值排序并对 UTF-8 字节做百分号编码。`x_date` 为空时使用 XRT 当前 UTC 时间；显式指定时必须是有效的 `YYYYMMDDTHHMMSSZ`，无效日期直接报错，不静默改用当前时间。预览返回含 `query`、`x_date`、`x_content_sha256`、`signed_headers`、`authorization` 的 JSON 字符串，不发网络请求。预览中的凭据只应使用测试值；真实授权头不应写入日志。\n\n`*_spec` 的逐行 `key=value` 声明接受 LF 或 CRLF；CRLF 的行尾 `\\r`\n不会进入字段值。重复字段、未知字段、空行和不含 `=` 的行都报\n`invalid spec`，不再默默使用第一条或丢弃其余内容。请求入口只接受\n`timeout_ms`，预览入口只接受 `x_date`；其余字段按 ACEP/STS 各自声明。\n逐行格式不能表示含换行的字段值，尤其是格式化的 JSON 请求体；\n此时须使用已有的定型请求/签名函数，而不是把正文直接拼进 spec。\n签名字段中的控制字符仍按原规则拒绝。ACEP 和 STS 离线预览的\nLF/CRLF 同签名对照已纳入 Windows 与 Linux C 门禁。\n\n声明解析失败时不会继续签名或发出请求。XLang 的文本签名、摘要、查询和请求参数\n含内嵌零字节时抛出 ValueError，避免 C 字符串只读取前半段。`json_string` 则对\n零字节进行 JSON 转义，解析后可恢复原始文本。\n\n`duration_seconds` 与 `timeout_ms` 只有省略或留空时才采用默认值\n（分别为 3600 秒和 30000 毫秒）；显式值必须是完整的十进制整数，\n且位于 C `int` 范围内。错误文本或越界值返回空结果，并在\n`last_error` 中报告 `invalid duration_seconds` / `invalid timeout_ms`，\n不会截断数值或继续发送请求。\n\n直接拼入规范请求或授权头的方法、主机、路径、服务、区域、访问密钥 ID、会话令牌和内容类型不能包含 ASCII 控制字符（含 CR/LF、TAB 和 DEL）；路径报 `invalid path`，其余字段报 `invalid signed field`。请求体仍可包含换行，查询值由百分号编码路径处理。此校验不代替真实服务的凭据和请求参数验证。\n\n通用 `sign_preview` / `request` 的 `path` 是**未编码、以 `/` 开头**的绝对路径；空值按 `/` 处理。签名和请求 URL 共用按路径片段编码的结果，保留 `/`，将空格、非 ASCII 字节和已有 `%` 分别编码；调用方不要预先对路径做百分号编码。非绝对路径报 `invalid path`。此规则与[火山引擎官方 Go SDK 的规范 URI 处理](https://github.com/volcengine/volc-sdk-golang/blob/main/base/sign.go)一致；包内 C 测试固定了含空格和中文路径的完整签名向量。\n\n## C 接口\n\n声明见 `include/volc_core_native.h`。返回的 `const char*` 由包持有，调用方不得释放；需要跨线程或长期保存时应立即复制。返回槽及 `last_error`/`last_status` 使用 XRT 原生线程局部键，线程退出时清理；不同线程的诊断与返回缓存不会互相覆盖。**这只是离线签名层的线程隔离验证，不是在线客户端的并发认证。**在线 `request*` 会创建并销毁一个 XRT 网络引擎及 HTTP 客户端，尚未验收连接复用、并发和真实服务行为。\n\n`x_volc_core_take_result` 供语言桥接显式消费结果槽：若指针属于当前线程的槽，\n直接转交分配；静态失败文本则复制一次。结果统一由 `xrtFree` 释放。旧 C API 的\n借用合同不变。在线请求的 XLang 文本包装也直接取走响应结果槽，\n不再为整段响应做第二次复制；C 端从 HTTP 借用视图生成独立快照的那一次复制仍必需。\n响应正文必须是文本。发现内嵌零字节时，返回空串并报告\n`HTTP response contains a NUL byte`，不能将此接口用于二进制响应。\n\n## 状态与错误\n\n进入 C 请求函数时先清零当前线程的 `last_status()`。发送前就被拒绝的声明或角色字段\n不会携带上次的 HTTP 状态。HTTP 非 2xx 响应保留正文和状态码。传输超时返回空串，\n状态码为 0，`last_error()` 返回 `HTTP request timed out`。请在同一线程上、下次调用前\n读取诊断。语言层的参数类型、范围及零字节错误直接抛出异常。\n\nXLang 入口显式加载 `xhttp.client`。仅用 manifest 引入 C 依赖会使独立程序重复链接\nHTTP 实现。不要删去这个导入。每次请求使用自己的网络引擎，先释放请求和客户端，\n待在途网络对象退出后再回收引擎。\n\n原生例子在 `examples/signing.c`。运行 `test/check.ps1` 检查严格 C 编译、分配失败、\n并发隔离和签名预览。Linux 的 `test/check.sh` 使用 ASan 和 UBSan 检查离线路径。\n\n## 在仓库中复验\n\nWindows x64 的完整包测试按实际安装目录加载依赖。分别运行\n\n```powershell\npython -B -X utf8 dev/extlibs/qualification/check_volc.py\npython -B -X utf8 dev/extlibs/qualification/check_volc_transport.py\n```\n\n第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。\n它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。\n测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。\n",
       "source": "release/win_x64/extlibs/volc.core/README.md",
       "sourceLine": 1
     },
     {
       "id": "package:volc.phone",
       "title": "volc.phone 使用说明",
-      "markdown": "# volc.phone\n\n2026-10-27 定型请求收口：`raw_call`、资源操作及 `Client`\n只经 `volc.core.request_acep` 的定型参数调用，不再把凭据、正文\n或超时拼成逐行 spec。`raw_spec/call_spec` 只处理调用方显式编写\n的 spec；预览分别使用 `preview_call/preview_spec`，`timeout_ms=0`\n不再暗中切换成预览。响应离线使用 `parse_response(action, raw, status)`，\n`response_json` 也显式接受状态码。`Client` 与 `Response` 已导出。\n公开离线范例不发网络请求，联网只读范例在\n`release/examples/extlibs/volc_phone_live.xl`，必须先配置环境变量。\nWindows/Linux `test/check_offline.ps1/.sh` 均通过 C 签名预览和\n响应 XLang JIT/AOT；仍不能代替被 `xhttp.client` 阻断的整包导入、\n在线 mock 和真实服务验收。\n\n2026-10-27 离线响应边界收口：`Response` 模型与 JSON 解析从网络\n入口拆出。响应只从 `ResponseMetadata` 读取 `RequestId`、`Error`\n及其 `Code/CodeN/Message`；`Result` 由 JSON 库序列化，不再截取\n原文尾部。公开字段助手只读 `Result` 的直接字段，或调用方传入的\n结果对象直接字段；缺失返回空串/零，类型错误抛 `ValueError`。\n`task_state` 依据真实整数 `TaskResult` 和元数据错误判定，错误返回\n`failed`，可让 `wait_task` 结束。Windows/Linux 离线 JIT/AOT 用例\n见 `test/check_response.py`，覆盖对象模型、转义和畸形输入。\n整包导入仍在独立维护的 `xhttp.client` 失败，网络、C 对照和完整\nXLang 运行尚未验收，不能把离线通过记作发布完成。响应结构遵循\n[云手机 OpenAPI 调用说明](https://docs.volcengine.com/docs/Cloudphone/OpenAPICallInstructions?lang=zh)。\n\n2026-10-26 最小导入复验仍停在 `xhttp.client`；除构造器和\n`NetEngine.nativeHandle()`，还报 `TlsConfig` 未知类型。\n详见 `../../../dev/extlib_blockers/volc_phone_import_chain.md`。\n本包尚未进入自身语言与在线验收，不增加包侧兼容回退。\n\n2026-10-25 当前发布版已越过旧 `cstring` 未知类型诊断，但\n`xl check dev/extlib_blockers/volc_phone_import_chain.xl` 仍在\n`xhttp.client` 的 `TlsStream` 构造和 `NetEngine.nativeHandle()` 成员\n解析处失败。重新构建的 Windows `xl.exe` 已能运行\n`examples/hello.xl`；全局 ownership catalog 故障不再是当前阻断。\n该包仍不能进入 XLang 运行验收。\n\n火山引擎云手机 ACEP 的 XLang 客户端草案，复用 `volc.core` 的签名和请求能力。当前提供请求体构造、资源/任务操作、响应查询及 `Client` / `Response` 类；`raw_spec` 和 `call_spec` 接收调用方编写的逐行声明。本包不另造 C 客户端，C 对照范例直接使用 `volc.core` 的公开定型签名接口。\n\n## 当前状态\n\n**未达到发布验收，不应用于生产请求。** 重新构建的 Windows\n`release/xl.exe` 检查 `import volc.phone`，当前首先在独立维护的\n`xhttp.client` 中报告 `TlsStream` 构造无匹配重载，以及\n`NetEngine.nativeHandle()` 成员不可解析。早先的 `cstring`、\n`xhttp.multipart` / `appendBytes` 诊断均是旧发布物记录。\n因此现有 XLang 范例、在线请求和 AOT 均未通过。从仓库根目录复现：\n\n```powershell\n.\\release\\xl.exe check dev\\extlib_blockers\\volc_phone_import_chain.xl\n```\n\n这个依赖阻断不能通过包内兼容回退掩盖。依赖恢复后，本包还需要完成以下自身问题，才能进入发布验收：\n\n- 当前没有联网 mock 或沙箱服务的成功/失败验证；在线入口的完整行为、超时和凭据边界仍待依赖恢复后验收。\n\n原有字节偏移切片和进程共享八槽缓存已移除，改用 XLang 字符切片；\n中文离线用例已添加到范例，待导入链恢复后执行验证。\n\n历史问题与当前依赖复现见 [`dev/extlib_blockers/volc_phone_import_and_response.md`](../../../dev/extlib_blockers/volc_phone_import_and_response.md) 和 [`dev/extlib_blockers/volc_phone_import_chain.md`](../../../dev/extlib_blockers/volc_phone_import_chain.md)。公开 [XLang 离线范例](../../examples/extlibs/volc_phone.xl) 因依赖导入阻断尚不能执行；[C 定型预览范例](examples/preview.c) 和独立响应分片已通过两平台离线门禁。mock HTTP 成功/失败、完整包 XLang/C 同输出及真实服务验收尚未完成。测试凭据不得替换为真实密钥并提交到仓库。\n",
+      "markdown": "# volc.phone\n\n云手机 ACEP 的 XLang 请求与响应接口。依赖 `volc.core`，原生预览范例见\n`examples/preview.c`。以下例子只处理本地数据。\n\n```xlang\nimport volc.phone\n\nstring body = volc.phone.pod_body(\"training-product\", \"workshop-pod\")\nstring raw = `{\"ResponseMetadata\":{\"RequestId\":\"example\"},\"Result\":{\"PodId\":\"workshop-pod\"}}`\nauto result = volc.phone.parse_response(\"DetailPod\", raw, 200)\nassert result.ok() and result.request_id() == \"example\"\n```\n\n## 调用与解析\n\n`client` 或 `client_token` 建立 Client。其请求方法返回 Response。\n`raw_call` 和资源函数通过定型参数发送，`raw_spec` 和 `call_spec` 专用于显式逐行声明。\n`preview_call` 和 `preview_spec` 才是离线预览，超时参数设成 0 仍会发出真实请求。\n请勿将真实凭据写入示例、日志或测试。\n\n`parse_response` 和 `response_json` 需要显式状态码。`normalize_response` 读取\n刚完成的同线程请求状态。只有 2xx 且元数据中没有 Error 才成功。服务端错误会保留\n请求编号、错误代码、数字代码与消息。超时返回状态 0 和 `transport_error`。\n非空正文需要有效 JSON 和非空的 ResponseMetadata.RequestId。\n字段助手只读取 Result 或直接传入的结果对象。缺失返回空串或零，类型错误抛出 ValueError。\n\n`wait_task` 在成功、失败、非 2xx 或空响应时停止。正超时值限制整个轮询过程，\n包括每次请求的时间。剩余时间不足以再次轮询时返回最后的响应，调用方应检查\n`task_state`，其值可能仍为 `running`。非正超时值执行一次查询。\n\n`test/check_offline.ps1` 和 `test/check_offline.sh` 检查 C 预览和独立响应解析。\n本地模拟服务覆盖列表、详情、声明和轮询。其他资源操作尚未逐项通过服务验收。\n\n## 在仓库中复验\n\nWindows x64 的完整包测试按实际安装目录加载依赖。分别运行\n\n```powershell\npython -B -X utf8 dev/extlibs/qualification/check_volc.py\npython -B -X utf8 dev/extlibs/qualification/check_volc_transport.py\n```\n\n第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。\n它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。\n测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。\n",
       "source": "release/win_x64/extlibs/volc.phone/README.md",
       "sourceLine": 1
     },
     {
       "id": "package:volc.sts",
       "title": "volc.sts 使用说明",
-      "markdown": "# volc.sts\n\n2026-10-27 响应边界收口：`json_string_field` 和凭据投影不再按文本\n切分 JSON，而是解析后只访问 `Result.Credentials`。转义字符、其他层级\n的同名键不会误取；必需的 AK/SK/Token 缺失、为空或类型错误会抛\n`ValueError`，可选时间字段缺失仍输出空串。完整投影只解析一次响应，\n序列化交给标准 JSON 库。响应实现拆为独立包源码，Windows/Linux\n离线 JIT/AOT 测试通过，并已加入双平台 C 门禁。整包导入仍先在\n独立维护的 `xhttp.client` 报构造器/成员解析错误；联网请求、mock\n和整包 XLang AOT 尚未验收，不能据离线测试签收发布级。\n\n2026-10-26 当前发布版检查 `examples/extlibs/volc_sts.xl`，\n首先在独立维护的 `xhttp.client` 报构造器、\n`NetEngine.nativeHandle()` 和 `TlsConfig` 解析错误。离线 C\n签名预览门禁仍不能代替 XLang 导入、在线请求或 AOT 验收；\n共享复现与修复边界见 `../../../dev/extlib_blockers/volc_phone_import_chain.md`。\n\n`volc.sts` 通过 `volc.core` 提供 AssumeRole 请求和签名预览。预览只计算\n`Action=AssumeRole`、查询参数和授权头，不发网络请求；示例使用固定日期与假凭据。\n在线 `assume_role*` 才连接云服务，当前没有完成 mock/沙箱与真实凭据验收。\n\n```xlang\nimport volc.sts\n\nstring preview = volc.sts.preview_assume_role(\n    \"AKID\", \"SECRET\", \"123456789\", \"demo\", \"demo-session\",\n    900, \"20240102T030405Z\")\n```\n\n`preview_assume_role_spec` / `assume_role_spec` 使用逐行 `key=value` 声明；\n`preview_assume_role` / `assume_role` 根据账号和角色名构造角色 TRN；\n`assume_role_trn` 接收完整 TRN。请求失败原因由 `last_error()` 查询。\n直参接口直接调用 `volc.core` 的定型 STS 入口，不再把值重新拼成声明文本；\n角色 TRN 和会话名中的 CR/LF 在发请求或签名前拒绝，避免生成额外查询项。\n`*_spec` 入口仍是调用方自行编写的逐行声明，不适合拼接未经验证的值。\n`duration_seconds` 省略或留空时为 3600；显式填写的非十进制或超出\nC `int` 范围的值会在签名前返回空结果，`last_error()` 为\n`invalid duration_seconds`，不会默默使用默认时长。在线 `timeout_ms`\n遵循 `volc.core` 相同的严格解析规则；错误值在发请求前拒绝。\n`json_string_field(raw, key)` 只读取 `Result.Credentials` 下的字符串字段；\n缺失返回空串，字段存在但不是字符串则报 `ValueError`。结构缺失或 JSON\n畸形也报错。`credentials_json` / `projection_credentials_json` 要求\n`AccessKeyId`、`SecretAccessKey`、`SessionToken` 为非空字符串，\n`ExpiredTime` 与 `CurrentTime` 可省略；结果由标准 JSON 库转义。\n这只验证响应形状，不替代联网服务、凭据安全存储与过期检查。\n\n## C 对照\n\nC 调用方包含依赖包的 `volc_core_native.h`，直接调用\n`x_volc_core_sign_preview_sts` / `x_volc_core_sign_preview_sts_spec`；\n这是 XLang STS 包使用的同一原生实现，不另造一套签名器。返回字符串由\n`volc.core` 的当前线程结果槽持有，长期保存或跨线程使用前须复制。\n`examples/assume_role.c` 展示离线预览，`test/test_sts.c` 验证直参/声明\n文本结果一致、URL 查询编码、无效日期拒绝与随后成功调用的错误恢复。\n\n在仓库根目录运行：\n\n```powershell\npowershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/volc.sts/test/check.ps1\n```\n\n该门禁包含 Windows 严格 GCC 语法、C 边界及 C 范例，并用响应源码\n直接构建运行离线 XLang JIT/AOT 测试；**不发网络请求**。\nLinux 可运行 `bash release/extlibs/volc.sts/test/check.sh`，以 ASan/UBSan\n复验同一离线 C 路径及响应 JIT/AOT。Linux 测试宿主为了与 HTTP 依赖头的编译特性一致\n启用完整 XRT 模块，链接时丢弃未用代码；测试宿主不在包 manifest 中，\n不增加发布产物的代码量。\n直参签名和请求入口的换行拒绝、失败后成功预览的恢复已进入 C 边界门禁；\n2026-10-25 增补非法 `duration_seconds` 的离线 C 负例，Windows 严格\nC 与 Linux ASan/UBSan 门禁通过；当前没有以此签收真实在线请求。\nXLang 直参包装改为直接调用定型入口，尚待依赖导入恢复后运行验证。\n2026-10-24 用现行 `release/xl.exe check release/examples/extlibs/volc_sts.xl`\n复验，首先在独立维护的 `xhttp.body/src/xlang/xhttp_body.xl:59` 报未知\n`cstring`，`xhttp.client` 同样不认识该类型；旧记录中的\n`xhttp.multipart` / `Buffer.appendBytes` 不是当前首个阻断。原始复现见\n`dev/extlib_blockers/volc_sts_xhttp_multipart_import.md`。依赖修复后还需\n重跑 XLang 范例、补 mock/沙箱请求、C/XL\n同输出及完整 AOT。本包尚未达到发布验收。\n",
+      "markdown": "# volc.sts\n\n`volc.sts` 通过 `volc.core` 提供 AssumeRole 请求和签名预览。预览只计算\n`Action=AssumeRole`、查询参数和授权头，不发网络请求；示例使用固定日期与假凭据。\n在线 `assume_role*` 才连接云服务。\n\n```xlang\nimport volc.sts\n\nstring preview = volc.sts.preview_assume_role(\n    \"AKID\", \"SECRET\", \"123456789\", \"demo\", \"demo-session\",\n    900, \"20240102T030405Z\")\n```\n\n`preview_assume_role_spec` / `assume_role_spec` 使用逐行 `key=value` 声明；\n`preview_assume_role` / `assume_role` 根据账号和角色名构造角色 TRN；\n`assume_role_trn` 接收完整 TRN。请求失败原因由 `last_error()` 查询。\n直参接口直接调用 `volc.core` 的定型 STS 入口，不再把值重新拼成声明文本；\n角色 TRN 和会话名中的 CR/LF 在发请求或签名前拒绝，避免生成额外查询项。\n`*_spec` 入口仍是调用方自行编写的逐行声明，不适合拼接未经验证的值。\n`duration_seconds` 省略或留空时为 3600；显式填写的非十进制或超出\nC `int` 范围的值会在签名前返回空结果，`last_error()` 为\n`invalid duration_seconds`，不会默默使用默认时长。在线 `timeout_ms`\n遵循 `volc.core` 相同的严格解析规则；错误值在发请求前拒绝。\n`json_string_field(raw, key)` 只读取 `Result.Credentials` 下的字符串字段；\n缺失返回空串，字段存在但不是字符串则报 `ValueError`。结构缺失或 JSON\n畸形也报错。`credentials_json` / `projection_credentials_json` 要求\n`AccessKeyId`、`SecretAccessKey`、`SessionToken` 为非空字符串，\n`ExpiredTime` 与 `CurrentTime` 可省略；结果由标准 JSON 库转义。\n这只验证响应形状，不替代联网服务、凭据安全存储与过期检查。\n\n## C 对照\n\n包含依赖包的 `volc_core_native.h` 并调用 `x_volc_core_sign_preview_sts` 或\n`x_volc_core_request_sts`。离线预览见 `examples/assume_role.c`。\nWindows 可运行 `test/check.ps1`，Linux 使用 `test/check.sh`。测试包含 C 参数边界和\n离线响应源码的 JIT 与独立编译。模拟服务另验证 GET 路径、查询编码、签名、成功的\n凭据提取与 403 服务错误。不要在测试输出中打印凭据。\n\n## 在仓库中复验\n\nWindows x64 的完整包测试按实际安装目录加载依赖。分别运行\n\n```powershell\npython -B -X utf8 dev/extlibs/qualification/check_volc.py\npython -B -X utf8 dev/extlibs/qualification/check_volc_transport.py\n```\n\n第一条检查离线示例和输入边界。第二条需要 OpenSSL 命令行，可用 `--openssl` 指定路径。\n它只在临时副本中改写服务地址并使用独立测试根证书，服务仅监听 127.0.0.1。\n测试使用虚构数据，不修改系统信任库。真实云服务、持续并发与 Linux 整包运行仍待复验。\n",
       "source": "release/win_x64/extlibs/volc.sts/README.md",
       "sourceLine": 1
     },
@@ -815386,14 +815386,14 @@
       "release/win_x64/extlibs/vcard/xlang.package.json": "464a5a1e6ab13eb3b91173c8075b2b703aa8e48048af1508588ac6db36c1831a",
       "release/win_x64/extlibs/vectordb/src/vectordb.xl": "09e4c934b339b0c1e170c7213811954aef2d05a4555ec89036876d36622b323b",
       "release/win_x64/extlibs/vectordb/xlang.package.json": "307c09acd59e301b10ab855bcceaf7a1cc8295f1365d6d9baaa6af20d864c56a",
-      "release/win_x64/extlibs/volc.core/README.md": "839a4b513ed7eed2e59a4402556df9eb1bbc05877f295fa29aa9d95fcc59dc7c",
-      "release/win_x64/extlibs/volc.core/src/volc_core.xl": "fa303bad314163ab8539d8541c26b2e52cbad720783eb4f0b3d4cb5d9d0a17f1",
+      "release/win_x64/extlibs/volc.core/README.md": "bc6fcb0be6825780ca9ceb595bacb89807f97428cf200d757b481e2c9d61a77a",
+      "release/win_x64/extlibs/volc.core/src/volc_core.xl": "e4e47585a2b49e232ee6f57547a5c3e319a4d8257687f0389f0db8ad63b2c8f0",
       "release/win_x64/extlibs/volc.core/xlang.package.json": "0a5b4f15b6e4592a6136b82762762a3a72d24eb400ea634b6b9612d8a6789578",
-      "release/win_x64/extlibs/volc.phone/README.md": "04fcdcdb8a7252d68f9b3263849174f6b195cfd8da354456085aa4757717730b",
-      "release/win_x64/extlibs/volc.phone/src/phone.xl": "29d694edaeb0c05c9b992dd500f5d899d0ab6f98b886f86f82c9f83ae5f6e7f5",
+      "release/win_x64/extlibs/volc.phone/README.md": "2b428c74440450cde17871cd237415693c4e646ebdf796f444b2e5b96e0bba5c",
+      "release/win_x64/extlibs/volc.phone/src/phone.xl": "0676cbda046a583d283f2c8c7b2be22384b222d80289a704cfdd804c2a3fa93b",
       "release/win_x64/extlibs/volc.phone/src/response.xl": "40ab1b501bd65164ed3f39a0720299609ea2827d6d78ac6acb974c495e89b56c",
       "release/win_x64/extlibs/volc.phone/xlang.package.json": "435650b13abc7890f8bcf050c3adb6f7e3ca03f230c43f64bba6c8d40b90cb81",
-      "release/win_x64/extlibs/volc.sts/README.md": "39dd37506e6faf9c23e129bc1edf4c6606a358e034fccfe28ccf50377718adb5",
+      "release/win_x64/extlibs/volc.sts/README.md": "f55e858ba7fa7ac407e4f94c1335e23bcd92e735c7bd6a85e325823479142905",
       "release/win_x64/extlibs/volc.sts/src/response.xl": "4f00769173dbbd6aae06dbdc3575f44c8d293e1ca8d4278d5eec5ec9be6a2936",
       "release/win_x64/extlibs/volc.sts/src/sts.xl": "6ed794a07ccb98308a8579bc093e78ef503676e399e380c66caba343b151c37f",
       "release/win_x64/extlibs/volc.sts/xlang.package.json": "ab1d65d854f261691ec17549ad801200fa1499f7411e0fe63d5dc4cd817d257d",
@@ -815556,7 +815556,7 @@
       "release/win_x64/extlibs/xhttp.body_stream/xlang.package.json": "95317fee71d1d66b83cdc187b8e74515c528edcdbc21041982c5226b73a91914",
       "release/win_x64/extlibs/xhttp.client/README.md": "344f5a57b8ecc7ccd529c7d09d2530b90272df5731cda86501e0a968009f12ac",
       "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl": "be9ff3767e37f2ba94a9276d0a7032989826c33a7e8298dfa6e768a6326b3b02",
-      "release/win_x64/extlibs/xhttp.client/xlang.package.json": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e",
+      "release/win_x64/extlibs/xhttp.client/xlang.package.json": "6cb9e2554d4f6f6cdc8490e860b1b1606bf6446956bb093bb13532c251e00e74",
       "release/win_x64/extlibs/xhttp.form_data/README.md": "f77f7a871e7862b532a09d020501e1fe09d0a3e093c5383589dc1bc5126f3496",
       "release/win_x64/extlibs/xhttp.form_data/src/xlang/xhttp_form_data.xl": "2b23a2073113b36aa7c3c8d599dfc85e6e06796bb5b05e3f1e0feaf6477cf032",
       "release/win_x64/extlibs/xhttp.form_data/xlang.package.json": "4a0ad84094205d8193bf656559a2af1fd2d309ff018a890d5fbf9764142a8661",
