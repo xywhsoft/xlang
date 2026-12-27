@@ -282,6 +282,14 @@ pwsh -NoProfile -File release/win_x64/extlibs/ini/test/check.ps1
 
 Windows 完整门禁通过。HCL 包含 77 个表达式用例、213 项标量检查和 39 个分配故障点。INI 通过 109 项。发行版与源码重建版各自对 HCL 的 24 个、INI 的 28 个输入运行检查、JIT、构建和独立程序，输出一致。IDE 目录 14 项测试通过，两个目录的编译器指纹与 49 项相关公开条目核对通过。INI 普通包、可移植副本和单包导出一致，两个用例通过 Android ARM64 链接与架构检查。详见[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-config-hcl-ini-20261227.json)。
 
+### HCL 和 INI 的 Linux x64 复验
+
+离线 Debian 虚拟机执行 HCL 表达式边界、标量故障注入，INI 更新恢复、插值深度和拥有型返回值。五组 JIT 和本机构建的独立程序均与 Windows 输出一致，构建输入报告逐项核对。三个 Clang 交叉编译程序也通过。INI 的两个 C 测试经 Linux 本机 xl 构建执行，插值用例指定 256 层，通过 51 项检查，覆盖 3 个分配失败点。
+
+首轮运行总状态为失败，保留了两项独立复查。精简客户机缺少 `/dev/fd`，Bash 在读取输入清单时退出。仅在客户机内补齐到 `/proc/self/fd` 的链接后，未改动的 HCL 诊断脚本验证了静默退出 37 和缺少编译器退出 127。另一次检查把 GCC 退出 0 时的列跟踪提示当成失败。按原选项复编四个 C 翻译单元，GCC 12.2 均无警告、无错误。该项只验证启用 ASan 和 UBSan 时的编译。
+
+本次未定位更早的 HCL 静默退出，也未重现[历史 Windows GCC 故障和 WSL 中断](../../dev/extlib_blockers/ini_gcc_ice_20261028.md)。Linux 完整检测及 INI 的 Android 实机运行仍待验证。详见[三次客户机记录](../../dev/release-materials/provenance/extlib-maintenance-config-linux-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -343,9 +351,9 @@ Windows 完整门禁通过。HCL 包含 77 个表达式用例、213 项标量检
 | --- | --- | --- | --- |
 | `bson` | BSON 编解码 | Windows 锁定目标时原子保存可能留下临时文件。 | Windows 顺序编码和帧检查已更新，源码版 113 项通过，安装版锁定回滚与 Linux 待验 |
 | `cbor` | CBOR 编解码 | 包级行为已验证，IDE 命令目录与编译器版本绑定待确认。 | IDE 绑定匹配，Windows 75 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
-| `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 修复表达式漏检，Windows 完整门禁和 IDE 复验通过，Linux 诊断待核 |
+| `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 表达式、标量、诊断、Windows 完整门禁和 IDE 通过，Linux 完整检测及历史静默退出待核 |
 | `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | 待复验 |
-| `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | 修复查询恢复、内存错误和插值分配，Windows 109 项通过，Linux 与 Android 实机待核 |
+| `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | Windows 109 项、Linux 三组语言和两组 C 用例通过，历史工具链、Linux 完整检测和 Android 实机待核 |
 | `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | Windows 回环通过，待实服复验 |
 | `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 与离线 Linux 通过帧、内存和回环，Android 已链接，设备与长期负载待验 |
 | `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | IDE 绑定匹配，Windows 78 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |

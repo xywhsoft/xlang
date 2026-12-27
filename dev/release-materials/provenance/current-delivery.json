@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localConfigLinux": {
+    "date": "2026-12-27",
+    "platform": "linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-config-linux-20261227.json",
+    "provenanceSha256": "6fdea213f11248fd6db93bf45391bcb6a090480c2e8f3941926b5b6d1893e4ad",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localConfigHclIni": {
     "date": "2026-12-27",
     "platform": "win_x64",

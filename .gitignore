@@ -815,6 +815,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-config-linux-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-config-hcl-ini-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-cbor-msgpack-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-modbus-linux-20261227.json

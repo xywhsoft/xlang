@@ -1,0 +1,110 @@
+{
+  "date": "2026-12-27",
+  "platform": "linux_x64",
+  "runtime": "Offline Debian x86_64 QEMU TCG, one CPU, no network. Separate boots with the same immutable package and tool inputs.",
+  "source": "dev/release-materials/provenance/extlib-maintenance-config-hcl-ini-20261227.json",
+  "sourceSha256": "e470332b269989b383aa68d2e0da135f626727cb38a393e9f616726fcdfa7dc4",
+  "packageTrees": {
+    "hcl": "56243044bf678d0679b1d4366d8f31223adafd75c808e023a249db280ed8077a",
+    "ini": "be7c32ca0b7bd5b86be21342709d2c198ceff3d21238fe38be1ebb3f0a7934d0"
+  },
+  "tools": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+  },
+  "includeXrt": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "nativeXrt": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+  "runs": {
+    "linux": {
+      "manifest": "79b79914c2e981f7a651be0cf2d0c42ead1df5adcae8c1003e0749d2dce1a394",
+      "log": "ffb719a00acbb4357e9d6b7d4a2f888af5c3f1988adb4d9d5d81cb89701667b4",
+      "files": 738,
+      "exit": 1,
+      "checks": {
+        "cross-hcl-boundaries": "hcl boundaries: ok\n",
+        "cross-ini-updates": "ini language overwrite and write-back: PASS\n",
+        "cross-ini-interpolation_depth": "ini deep interpolation and recovery: PASS\n",
+        "extlibs/hcl/test/boundaries.xl-jit": "hcl boundaries: ok\n",
+        "extlibs/hcl/test/boundaries.xl-exe": {
+          "inputs": 120,
+          "manifest": "985ff2eac5ae8207dcc79585b897a0ea721ebff9d83aa3e4269a0375e5bda8ab",
+          "out": "hcl boundaries: ok\n",
+          "sha256": "0f207d40d8a2f8d7e6d598d3a627bd092b0e2234daad704ed29cab91d19a104a"
+        },
+        "extlibs/hcl/test/scalar_values.xl-jit": "HCL scalar values: PASS\n",
+        "extlibs/hcl/test/scalar_values.xl-exe": {
+          "inputs": 121,
+          "manifest": "23d2db5983222d2742ee242b5805abecee1cf7a1536eb788e7a934374be962d9",
+          "out": "HCL scalar values: PASS\n",
+          "sha256": "f468eae366a76e08bbc749bb53420b9f8f4dbbde2bee995e5c3922abfd5eabb0"
+        },
+        "extlibs/ini/test/updates.xl-jit": "ini language overwrite and write-back: PASS\n",
+        "extlibs/ini/test/updates.xl-exe": {
+          "inputs": 125,
+          "manifest": "09a56da11a824ab48edbd947067b5a256f77f0ccb508baa4d64adc587ee9b321",
+          "out": "ini language overwrite and write-back: PASS\n",
+          "sha256": "bc445303e11365bbb5cea90c3a060f290347b2500e4a0914cc3ae0312a1a2171"
+        },
+        "extlibs/ini/test/interpolation_depth.xl-jit": "ini deep interpolation and recovery: PASS\n",
+        "extlibs/ini/test/interpolation_depth.xl-exe": {
+          "inputs": 119,
+          "manifest": "bd3750692739ca2aec3937cc707a683ddd9fcc894885c792e648f9048d8cacd9",
+          "out": "ini deep interpolation and recovery: PASS\n",
+          "sha256": "cb77f77c2aa003c9d1b4810bd586af0d1a27f3062cfe0e7a500902c08c8eef00"
+        },
+        "extlibs/ini/test/owned_results.xl-jit": "ini owned text and default snapshots: PASS\n",
+        "extlibs/ini/test/owned_results.xl-exe": {
+          "inputs": 128,
+          "manifest": "463651dcc1dcc06971705ea27f6a05cff21d34d6bfad91648d90c714f8d03d41",
+          "out": "ini owned text and default snapshots: PASS\n",
+          "sha256": "1d56f0c663d6cb5b1e2d3a3d9282131e9786aa86025ff3f6184ee500440be656"
+        },
+        "ini-native": {
+          "test_interpolation_depth": "INI interpolation depth begin: 256\nINI interpolation heap frames: 51 checks, 3 OOM, 0 failures\n",
+          "test_owned_text": "ini C scalar text views: PASS\nini parser allocation budget: 19\nini C owned text budgets: PASS\n"
+        }
+      },
+      "unresolvedAtExit": [
+        "diagnostic setup was missing /dev/fd",
+        "GCC exited 0 with a column tracking note. Initial runner rejected any stderr."
+      ]
+    },
+    "linux-diag": {
+      "manifest": "46e793af9dc6882f0140b115a3ad596dc7a984b25ac44291861923d9339dfbe9",
+      "log": "3db452cb764d0199288b9f3e7ff7ec2574c6eba353c1cecdf6e76762bd460c6f",
+      "files": 738,
+      "exit": 0,
+      "diagnostics": "Reproduced setup failure. In the isolated guest only, link /dev/fd to /proc/self/fd. Unmodified HCL gate verified silent exit 37 and missing compiler exit 127 twice."
+    },
+    "linux-gcc": {
+      "manifest": "344fb835c0a4b762c92ae511cca39d968be3bad8c7c2d0f82f09915c609d9c93",
+      "log": "71b4d0f5849200883b55182c4712b96af026dee3fa1e859ec839853ec79158fb",
+      "files": 738,
+      "exit": 0,
+      "compilation": {
+        "gcc": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+        "objects": [
+          "5884458043a2d8ed360ea38ef6555e296a4cc108e8a9b86a49ad0c9d5fc4e9d7",
+          "09c386b2ffe7b85f97b69b1029aaeddb21143af009dca7ebb1a05a2a363c17a3",
+          "521874744bbd22cb927594297857d940c2607cab2a4b685b16fd2af93c22b1ed",
+          "ecae8258122df3013e1ecfdca408e3e2811de56f1cd815da4fb8488d119016ab"
+        ]
+      },
+      "inputs": [
+        "ini/test/test_owned_text.c",
+        "ini/test/test_interpolation_depth.c",
+        "hcl/hcl_native.c",
+        "hcl/test/test_hcl.c"
+      ],
+      "flags": "-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Iextlibs/ini -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread -c",
+      "diagnostic": "Only a column tracking note allowed. No warnings or errors. Compile only."
+    }
+  },
+  "remaining": [
+    "Historical HCL silent failure not independently attributed",
+    "Windows GCC 16.2.0 ICE in historical full XRT input, WSL mounted paths",
+    "Complete Linux sanitizer executions and Android device run for INI"
+  ],
+  "externalPublishPerformed": false
+}
