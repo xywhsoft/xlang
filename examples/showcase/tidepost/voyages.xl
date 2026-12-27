@@ -1,0 +1,211 @@
+import "./ocean.xl" as ocean
+import "./cargo.xl" as cargo
+
+// 用可重复执行的航步记录当前航线与最佳成绩。任何更换规则的尝试都要重新核对。
+class Page
+    derive value
+    string rules = ""
+    string trail = ""
+    string best = ""
+end
+
+class Log
+    derive value
+    int format = 1
+    int selected = 0
+    array<Page> pages = []
+end
+
+func signature(ocean.Chart chart) as string
+    return chart.grid+"/"+chart.cycle+"/"+string(chart.supply)+"/"+string(chart.fuel)
+end
+
+func blankLog(cargo.Atlas atlas) as Log
+    auto log = Log()
+    for chart in atlas.charts
+        auto page = Page()
+        page.rules = signature(chart)
+        log.pages.push(page)
+    end
+    return log
+end
+
+func checkLog(cargo.Atlas atlas, string filename) as Log
+    if file.size(filename) > uint64(65536) then throw ValueError "存档过大" end
+    string text = file.readText(filename)
+    if not json.valid(text) then throw ValueError "进度文件格式错误" end
+    var data = json.parse(text)
+    if not (data is dict) then throw ValueError "进度必须是对象" end
+    if not ("format" in data) or not (data["format"] is int) then throw ValueError "缺少格式版本" end
+    if not ("selected" in data) or not (data["selected"] is int) then throw ValueError "缺少当前航线" end
+    if not ("pages" in data) or not (data["pages"] is array) then throw ValueError "缺少航程记录" end
+    for entry in data["pages"]
+        if not (entry is dict) then throw ValueError "航程记录类型有误" end
+        for field in ["rules","trail","best"]
+            if not (field in entry) or not (entry[field] is string) then throw ValueError "航程记录字段无效" end
+        end
+    end
+    auto log = json.parse::<Log>(text)
+    if log.format != 1 or log.pages.length != atlas.charts.length or log.selected < 0 or log.selected >= log.pages.length then
+        throw ValueError "海图与进度不匹配"
+    end
+    for i in range(log.pages.length)
+        auto page = log.pages[i]
+        auto chart = atlas.charts[i]
+        if page.rules != signature(chart) then throw ValueError "航线规则已改变" end
+        auto run = ocean.replay(chart,page.trail)
+        if page.best != "" then
+            auto record = ocean.replay(chart,page.best)
+            if not record.won then throw ValueError "无效的最佳成绩" end
+        end
+        if run.won and (page.best == "" or string.len(page.best) > run.turn) then throw ValueError "航程记录不一致" end
+    end
+    return log
+end
+
+export class Session
+    cargo.Atlas atlas
+    string filename
+    private Log log
+    ocean.Voyage boat
+    bool protected = false
+    bool pending = false
+    string note = ""
+
+    create(cargo.Atlas atlas, string folder)
+        self.atlas = atlas
+        auto pack = atlas.book
+        self.filename = path.join(folder,"tide-"+pack.id+"-v"+string(pack.version)+".json")
+        self.log = blankLog(atlas)
+        if file.exists(self.filename) then
+            try
+                self.log = checkLog(atlas,self.filename)
+            catch error
+                self.protected = true
+            end
+        end
+        self.boat = ocean.replay(atlas.charts[self.log.selected],self.log.pages[self.log.selected].trail)
+    end
+
+    func index() as int
+        return self.log.selected
+    end
+
+    func best() as int
+        return string.len(self.log.pages[self.index()].best)
+    end
+
+    func medals() as int
+        int done = 0
+        for page in self.log.pages
+            if page.best != "" then done += 1 end
+        end
+        return done
+    end
+
+    // 写入失败时仍保留内存进度，禁止直接切换海域丢掉这局。
+    func save() as bool
+        if self.protected then return false end
+        self.pending = true
+        try
+            dir.createAll(path.dir(self.filename))
+            if not file.writeTextAtomic(self.filename,json.stringify(self.log)) then return false end
+            self.pending = false
+            return true
+        catch error
+            return false
+        end
+    end
+
+    // 不兼容的原件只有在玩家明确请求重新开局并备份成功后才能替换。
+    private func backup() as bool
+        try
+            string copy = self.filename+path.random(".old-",".bak",12)
+            if not file.copy(self.filename,copy,false) then return false end
+            self.protected = false
+            self.note = "旧进度已备份"
+            return true
+        catch error
+            return false
+        end
+    end
+
+    func act(string command)
+        self.note = ""
+        if self.protected and (command != "again" or not self.backup()) then return end
+        auto run = self.boat
+        auto page = self.log.pages[self.index()]
+        if command == "prev" or command == "next" then
+            int count = self.atlas.charts.length
+            int offset = 1
+            if command == "prev" then offset = count-1 end
+            self.log.selected = (self.index()+offset)%count
+            self.boat = ocean.replay(self.atlas.charts[self.index()],self.log.pages[self.index()].trail)
+        elseif command == "again" then
+            self.boat = ocean.Voyage(run.chart)
+            page.trail = ""
+        elseif command == "undo" then
+            if run.turn == 0 then return end
+            page.trail = string.slice(page.trail,0,run.turn-1)
+            self.boat = ocean.replay(run.chart,page.trail)
+        elseif command == "hint" then
+            if run.won then return end
+            string hint = run.hint()
+            if hint == "" then
+                self.note = "余油不足以返港，试试撤销"
+            else
+                self.note = "建议下一步  "+ocean.direction(hint)
+            end
+            return
+        else
+            int before = run.lit
+            if not run.play(command) then
+                self.note = "这条航道无法通过"
+                return
+            end
+            page.trail = run.trail
+            if run.won and (page.best == "" or run.turn < string.len(page.best)) then
+                page.best = run.trail
+            elseif run.lit > before then
+                self.note = "已送达 "+string(run.lit)+" 号灯塔"
+                if run.chart.supply > 0 then self.note += "   补给 +"+string(run.chart.supply) end
+            end
+        end
+        self.save()
+    end
+end
+
+export class Fleet
+    private string base
+    private string mod
+    private string compiler
+    private string folder
+    Session session
+    bool enabled = false
+
+    create(string base, string mod, string compiler, string folder)
+        self.base = path.abs(base)
+        self.mod = path.abs(mod)
+        self.compiler = compiler
+        self.folder = path.abs(folder)
+        self.session = Session(cargo.load(self.base),self.folder)
+    end
+
+    // 验证全部资源与航线后再替换当前海域，失败时保持原对象和当前位置。
+    func switchPack(bool trusted) as bool
+        if self.session.pending and not self.session.save() then return false end
+        try
+            if self.enabled then
+                self.session = Session(cargo.load(self.base),self.folder)
+            else
+                auto next = cargo.load(self.base,self.mod,self.compiler,trusted)
+                self.session = Session(next,self.folder)
+            end
+            self.enabled = not self.enabled
+            return true
+        catch error
+            self.session.note = "加载失败，已保留航程"
+            return false
+        end
+    end
+end

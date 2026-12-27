@@ -1,0 +1,55 @@
+{
+  "boat": [
+    ".......W.......",
+    "......WW.......",
+    ".....WAW.......",
+    "....WWAW.......",
+    "...WWWAW.W.....",
+    "..WWWWAW.WW....",
+    ".WWWWWAW.WWW...",
+    ".......W.......",
+    "AAABBBBBBBBBAAA",
+    ".AAAAAAAAAAAA..",
+    "..BBBBBBBBBB...",
+    "....TTTTTT....."
+  ],
+  "tower": [
+    ".......A.......",
+    "......AAA......",
+    ".....AAAAA.....",
+    "....BBBBBBB....",
+    ".....WAAAW.....",
+    ".....WAAAW.....",
+    "....BBBBBBB....",
+    ".....WWWWW.....",
+    ".....WAAAW.....",
+    "....WAAAAAW....",
+    "....WWWWWWW....",
+    "....WWWBWWW....",
+    "...AWWWBWWWA...",
+    "..BBBBBBBBBBB.."
+  ],
+  "reef": [
+    ".....B.........",
+    "....BTB..T.....",
+    "...BTTB.TWB....",
+    "...BTWBBTTB....",
+    "..BWWTTBTTWB...",
+    ".BTWTTTBTTTTB..",
+    "BTTBBBBTTBBBTB.",
+    "BBBBBBBBBBBBBBB",
+    "...TT...TTTT..."
+  ],
+  "home": [
+    ".......A.......",
+    ".....AAAAA.....",
+    "...AAAAAAAAA...",
+    ".AAAAAAAAAAAAA.",
+    "..WBBWWWWWBBW..",
+    "..WTTWWBWWTTW..",
+    "..WTTWBBBWTTW..",
+    "..WWWWBBBWWWW..",
+    "..BBBBBBBBBBB..",
+    ".TTTTTTTTTTTTT."
+  ]
+}

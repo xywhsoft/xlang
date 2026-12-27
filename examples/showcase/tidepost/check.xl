@@ -1,0 +1,155 @@
+import "./ocean.xl" as ocean
+import "./cargo.xl" as cargo
+import "./voyages.xl" as game
+
+// 固定答案独立于游戏内的搜索函数，同时检查最优步数与首步提示。
+func solveAll(cargo.Atlas atlas, array<string> paths)
+    assert atlas.charts.length == paths.length
+    for i in range(paths.length)
+        auto chart = atlas.charts[i]
+        string path = paths[i]
+        assert chart.par == string.len(path)
+        auto fromFile = ocean.replay(chart,path)
+        assert fromFile.won and fromFile.left() >= 0
+        assert not fromFile.play("W")
+        string suggestion = chart.solve(chart.port,0,0)
+        auto fromSearch = ocean.replay(chart,suggestion)
+        assert fromSearch.won and fromSearch.turn == chart.par
+        println(chart.name,chart.par,fromFile.left())
+    end
+end
+
+func navigation(cargo.Atlas atlas)
+    solveAll(atlas,["RRRLLL","RLULULRWRURDLDD","RUURDRUUDDLUULLLLDDDRRR",
+                    "RRWULLLLLDRLDDRRRRRUULL","RRLRWDRLLRRRUDRWRUURRLLDDRDDLLWULWLULL"])
+    auto tutorial = atlas.charts[0]
+    auto boat = ocean.Voyage(tutorial)
+    assert boat.hint() == "R"
+    assert not boat.play("U") and boat.turn == 0
+    assert boat.play("L") and not boat.play("L") and boat.turn == 1
+    for i in range(9)
+        assert boat.play("W")
+    end
+    assert boat.left() == 0 and not boat.won and not boat.play("R")
+    assert boat.hint() == ""
+
+    auto coast = atlas.charts[1]
+    assert coast.land(24,"R",0) == 26
+    assert coast.land(24,"R",1) == 32
+    assert coast.land(24,"R",3) == 18
+    assert coast.land(9,"R",3) == -1
+    assert coast.land(25,"W",0) == 25
+    assert coast.deliver(12,0) == 0
+    bool rejected = false
+    try
+        ocean.replay(tutorial,"RRRLLLW")
+    catch error
+        rejected = true
+    end
+    assert rejected
+end
+
+func switching(string base, string mod, string compiler, string folder)
+    auto fleet = game.Fleet(base,mod,compiler,folder)
+    auto original = fleet.session
+    navigation(original.atlas)
+    for direction in ["R","R","R","L","L","L"]
+        original.act(direction)
+    end
+    assert original.boat.won and original.best() == 6 and original.medals() == 1
+    original.act("undo")
+    assert original.boat.turn == 5 and not original.boat.won and original.best() == 6
+    original.act("next")
+    original.act("R")
+    string before = file.readText(original.filename)
+    assert not fleet.switchPack(false)
+    assert not fleet.enabled and fleet.session.boat.cell == 26
+    assert fleet.switchPack(true)
+    auto extra = fleet.session
+    assert fleet.enabled and extra.atlas.book.id == "aurora"
+    assert extra.atlas.book.cycle == "RRDDLLUU" and extra.atlas.book.supply == 2
+    assert extra.atlas.sprites.boat[2] == original.atlas.sprites.boat[2]
+    assert extra.filename != original.filename
+    solveAll(extra.atlas,["UURLDDDLUDULLRRDRURRDULLDLLLDUR","LDLLRRRRUUULLLLLDDRRRDRRLLUL",
+                          "RRUDWWUULRDLLLLUWWDURRLRRRRULRUDLRDLLLLUWWDDDUURR"])
+    extra.act("next")
+    extra.act("L")
+    assert extra.boat.trail == "L"
+    assert fleet.switchPack(false) and not fleet.enabled
+    assert fleet.session.index() == 1 and fleet.session.boat.cell == 26
+    assert file.readText(fleet.session.filename) == before
+    fleet.session.act("prev")
+    assert fleet.session.best() == 6 and fleet.session.boat.trail == "RRRLL"
+    assert fleet.switchPack(true) and fleet.session.index() == 1 and fleet.session.boat.trail == "L"
+    println("switch OK")
+end
+
+// 同一资源目录下改动规则、损坏内容或不可执行的航步都不能静默覆盖旧记录。
+func preservation(string base, string folder)
+    auto atlas = cargo.load(base)
+    auto first = game.Session(atlas,folder)
+    first.act("L")
+    assert first.boat.won
+    assert first.boat.turn == 6
+    string previous = file.readText(first.filename)
+    string bad = string.replace(previous,"RRRLLL","LLLLLL")
+    assert bad != previous
+    for text in [bad,"{","{}","null","42","[]","{\"pages\":0}","{\"format\":\"hey\"}",string.replace(previous,"RDLU","DDDD")]
+        assert file.writeText(first.filename,text)
+        auto safe = game.Session(atlas,folder)
+        assert safe.protected
+        safe.act("R")
+        assert safe.boat.turn == 0 and file.readText(first.filename) == text
+    end
+    int count = dir.files(folder).length
+    auto clean = game.Session(atlas,folder)
+    clean.act("again")
+    assert not clean.protected and not clean.pending
+    assert dir.files(folder).length == count+1
+    auto opened = game.Session(atlas,folder)
+    assert not opened.protected and opened.boat.turn == 0
+    println("save OK")
+end
+
+func errors(string base, string mod, string compiler, string folder)
+    string work = path.join(folder,"bad")
+    assert dir.create(work)
+    string pack = file.readText(path.join(mod,"survey.json"))
+    assert file.writeText(path.join(work,"survey.json"),pack)
+    auto fleet = game.Fleet(base,work,compiler,folder)
+    fleet.session.act("R")
+    assert not fleet.switchPack(true)
+    assert file.writeText(path.join(work,"tides.xl"),"println(\"URDX 2\")\n")
+    assert not fleet.switchPack(true)
+    assert not fleet.enabled and fleet.session.boat.turn == 1
+    assert file.writeText(path.join(work,"survey.json"),string.replace(pack,"aurora","harbor"))
+    assert not fleet.switchPack(true) and fleet.session.boat.turn == 1
+    bool impossible = false
+    try
+        auto route = fleet.session.atlas.book.routes[0]
+        route.fuel = 1
+        auto chart = ocean.Chart(route,"R",0)
+        println(chart.par)
+    catch error
+        impossible = true
+    end
+    assert impossible
+    println("rollback OK")
+end
+
+func main(...) as int
+    if arg.length != 3 then throw RuntimeError "Expected assets and xl executable" end
+    string base = path.join(string(arg[1]),"base")
+    string mod = path.join(string(arg[1]),"aurora")
+    string compiler = string(arg[2])
+    string folder = dir.temp(prefix="tidepost-")
+    try
+        switching(base,mod,compiler,folder)
+        preservation(base,folder)
+        errors(base,mod,compiler,folder)
+        println("tidepost OK")
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

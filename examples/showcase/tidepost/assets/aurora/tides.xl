@@ -1,0 +1,10 @@
+import "./tidekit.xl" as tidekit
+
+// 极光海域每两拍转一次向，转满一圈后从东方重新开始。
+for quarter in range(4)
+    int direction = (quarter+1)%4
+    tidekit.tide(direction)
+    tidekit.tide(direction)
+end
+tidekit.supply(2)
+tidekit.publish()

@@ -1,0 +1,27 @@
+// 给脚本提供收集和发布计划的接口。
+string schedule = ""
+int refill = 0
+bool invalid = false
+
+// 按顺时针方向登记一拍海流。0 北、1 东、2 南、3 西。
+export func tide(int direction)
+    if direction < 0 or direction > 3 or string.len(schedule) >= 12 then
+        invalid = true
+        return
+    end
+    schedule += string.slice("URDL",direction,1)
+end
+
+// 每点亮一座新灯塔获得的额外航程。
+export func supply(int turns)
+    if turns < 0 or turns > 3 then
+        invalid = true
+        return
+    end
+    refill = turns
+end
+
+export func publish()
+    if invalid or schedule == "" then throw ValueError "Invalid tide plan" end
+    println(schedule+" "+string(refill))
+end

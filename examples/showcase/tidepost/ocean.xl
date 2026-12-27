@@ -1,0 +1,214 @@
+// 只用整格和回合数推演。界面、存档和最短航线共用同一条移动规则。
+export class Route
+    derive value
+    string name = ""
+    int fuel = 0
+    array<string> rows = []
+end
+
+export class Survey
+    derive value
+    int format = 0
+    string id = ""
+    string title = ""
+    int version = 0
+    string theme = ""
+    bool scripted = false
+    string cycle = ""
+    int supply = 0
+    array<Route> routes = []
+end
+
+export func checkPlan(string cycle, int supply)
+    if string.len(cycle) < 1 or string.len(cycle) > 12 or supply < 0 or supply > 3 then
+        throw ValueError "海流周期或补给超出范围"
+    end
+    for i in range(string.len(cycle))
+        if not string.contains("URDL",string.slice(cycle,i,1)) then throw ValueError "无效的海流方向" end
+    end
+end
+
+export func direction(string command) as string
+    if command == "W" then return "停泊" end
+    if command == "U" then return "向北" end
+    if command == "D" then return "向南" end
+    if command == "L" then return "向西" end
+    if command == "R" then return "向东" end
+    return ""
+end
+
+class Candidate
+    int cell
+    int lit
+    string trail
+
+    create(int cell, int lit, string trail)
+        self.cell = cell
+        self.lit = lit
+        self.trail = trail
+    end
+end
+
+export class Chart
+    string name
+    string grid
+    string cycle
+    int port = -1
+    int count = 0
+    int fuel
+    int supply
+    int par = 0
+
+    create(Route route, string cycle, int supply)
+        checkPlan(cycle,supply)
+        self.name = route.name
+        self.fuel = route.fuel
+        self.cycle = cycle
+        self.supply = supply
+        if string.len(self.name) < 1 or string.len(self.name) > 10 or self.fuel < 1 or self.fuel > 96 then
+            throw ValueError "航线名或燃料无效"
+        end
+        if route.rows.length != 5 then throw ValueError "海图必须有五行" end
+        for row in route.rows
+            if string.len(row) != 7 then throw ValueError "海图必须有七列" end
+        end
+        self.grid = string.join(route.rows,"")
+        string found = ""
+        for cell in range(35)
+            string tile = self.tile(cell)
+            if not string.contains(".#~H1234",tile) then throw ValueError "海图上有未知地形" end
+            if tile == "H" then
+                if self.port != -1 then throw ValueError "海图只能有一个母港" end
+                self.port = cell
+            elseif string.contains("1234",tile) then
+                if string.contains(found,tile) then throw ValueError "灯塔编号重复" end
+                found += tile
+                self.count += 1
+            end
+        end
+        if self.port < 0 or self.count == 0 then throw ValueError "缺少母港或灯塔" end
+        for i in range(self.count)
+            if not string.contains(found,string(i+1)) then throw ValueError "灯塔编号必须从 1 连续递增" end
+        end
+        self.par = string.len(self.solve(self.port,0,0))
+        if self.par == 0 then throw ValueError "燃料耗尽前无法完成航线" end
+    end
+
+    func tile(int cell) as string
+        return string.slice(self.grid,cell,1)
+    end
+
+    func current(int turn) as string
+        return string.slice(self.cycle,turn%string.len(self.cycle),1)
+    end
+
+    func remaining(int lit, int turn) as int
+        return self.fuel + self.supply*lit - turn
+    end
+
+    // 绝不允许水平移动绕到另一行。
+    func neighbor(int cell, string command) as int
+        int next = cell
+        if command == "U" then
+            next -= 7
+        elseif command == "D" then
+            next += 7
+        elseif command == "L" and cell%7 > 0 then
+            next -= 1
+        elseif command == "R" and cell%7 < 6 then
+            next += 1
+        else
+            return -1
+        end
+        if next < 0 or next >= 35 or self.tile(next) == "#" then return -1 end
+        return next
+    end
+
+    // 每次主动驶入流区仅推一格。停泊可以等潮，不会被二次推动。
+    func land(int cell, string command, int turn) as int
+        if command == "W" then return cell end
+        int target = self.neighbor(cell,command)
+        if target >= 0 and self.tile(target) == "~" then
+            target = self.neighbor(target,self.current(turn))
+        end
+        return target
+    end
+
+    func deliver(int cell, int lit) as int
+        if self.tile(cell) == string(lit+1) then return lit+1 end
+        return lit
+    end
+
+    // 广度优先。相同位置、灯数和潮相下，先到者的剩余油量总是更多。
+    func solve(int start, int lit, int turn) as string
+        int period = string.len(self.cycle)
+        array<int> seen = []
+        for i in range(35*(self.count+1)*period)
+            seen.push(0)
+        end
+        array<Candidate> queue = [Candidate(start,lit,"")]
+        int cursor = 0
+        while cursor < queue.length
+            auto node = queue[cursor]
+            cursor += 1
+            int now = turn + string.len(node.trail)
+            if self.remaining(node.lit,now) <= 0 then continue end
+            for action in ["U","R","D","L","W"]
+                int target = self.land(node.cell,action,now)
+                if target < 0 then continue end
+                int done = self.deliver(target,node.lit)
+                if target == self.port and done == self.count then return node.trail+action end
+                int key = (done*35+target)*period+(now+1)%period
+                if seen[key] == 0 then
+                    seen[key] = 1
+                    queue.push(Candidate(target,done,node.trail+action))
+                end
+            end
+        end
+        return ""
+    end
+end
+
+export class Voyage
+    Chart chart
+    int cell
+    int lit = 0
+    int turn = 0
+    string trail = ""
+    bool won = false
+
+    create(Chart chart)
+        self.chart = chart
+        self.cell = chart.port
+    end
+
+    func left() as int
+        return self.chart.remaining(self.lit,self.turn)
+    end
+
+    func play(string action) as bool
+        if self.won or self.left() <= 0 then return false end
+        int target = self.chart.land(self.cell,action,self.turn)
+        if target < 0 then return false end
+        self.cell = target
+        self.lit = self.chart.deliver(self.cell,self.lit)
+        self.turn += 1
+        self.trail += action
+        self.won = self.cell == self.chart.port and self.lit == self.chart.count
+        return true
+    end
+
+    func hint() as string
+        return string.slice(self.chart.solve(self.cell,self.lit,self.turn),0,1)
+    end
+end
+
+// 存档只保存操作。读档或撤销时重新执行，拒绝非法移动与胜利后的多余步骤。
+export func replay(Chart chart, string trail) as Voyage
+    if string.len(trail) > 108 then throw ValueError "航行记录过长" end
+    auto voyage = Voyage(chart)
+    for i in range(string.len(trail))
+        if not voyage.play(string.slice(trail,i,1)) then throw ValueError "记录中有不可执行的航步" end
+    end
+    return voyage
+end

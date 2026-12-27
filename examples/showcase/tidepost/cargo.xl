@@ -1,0 +1,151 @@
+import "./ocean.xl" as ocean
+
+export class Art
+    derive value
+    array<string> boat = []
+    array<string> tower = []
+    array<string> reef = []
+    array<string> home = []
+end
+
+func checkSprite(array<string> rows)
+    if rows.length < 1 or rows.length > 15 then throw ValueError "图案高度超出范围" end
+    for row in rows
+        if string.len(row) != 15 then throw ValueError "图案宽度必须是 15" end
+        for column in range(15)
+            if not string.contains(".ABTW",string.slice(row,column,1)) then throw ValueError "未知的图案颜色" end
+        end
+    end
+end
+
+// 限定模组 ID 的字符集。它只用作固定前缀和数字版本之间的文件名片段。
+func validate(ocean.Survey pack, bool custom)
+    if pack.format != 1 or pack.version < 1 or pack.version > 99999 then throw ValueError "海图版本无效" end
+    if pack.title == "" or string.len(pack.title) > 10 or string.len(pack.id) < 1 or string.len(pack.id) > 24 then
+        throw ValueError "海域名称或标识过长"
+    end
+    for i in range(string.len(pack.id))
+        if not string.contains("abcdefghijklmnopqrstuvwxyz0123456789-",string.slice(pack.id,i,1)) then
+            throw ValueError "海域标识只允许小写字母、数字和短横线"
+        end
+    end
+    if (pack.id == "harbor") == custom then throw ValueError "原版海域专用标识" end
+    if pack.theme != "plum" and pack.theme != "lagoon" then throw ValueError "未知海图配色" end
+    if pack.routes.length < 1 or pack.routes.length > 12 then throw ValueError "请提供 1 至 12 张海图" end
+end
+
+// 只接收一行方向序列和补给值。所有规则最终都在宿主中校验和推演。
+export func applyPlan(ocean.Survey pack, string plan)
+    auto pair = string.split(string.trim(plan)," ")
+    if pair.length != 2 then throw ValueError "脚本需要输出一行海流与补给" end
+    int amount = string.indexOf("0123",pair[1])
+    if string.len(pair[1]) != 1 then throw ValueError "补给需要是 0 至 3 的整数" end
+    ocean.checkPlan(pair[0],amount)
+    pack.cycle = pair[0]
+    pack.supply = amount
+end
+
+// 只有显式信任的目录才能运行本机代码。独立进程提供等待与输出限制，不提供沙箱。
+func runScript(ocean.Survey pack, string folder, string compiler, bool trusted)
+    if not trusted or folder == "" then throw ValueError "需要先信任本地模组" end
+    if compiler == "" or not file.exists(compiler) then throw FileError "脚本需要本机 xlang SDK" end
+    string script = path.join(folder,"tides.xl")
+    if not file.exists(script) then throw FileError "缺少 tides.xl" end
+    auto child = process.cmd(compiler,["run",path.abs(script)])
+    child.hideWindow(true)
+    auto result = child.run(ProcessRunOptions(30000,256,4096,overflow=1))
+    if not result.success or result.stdoutTruncated or result.stderrTruncated then
+        throw RuntimeError "模组脚本失败、超时或输出过长"
+    end
+    applyPlan(pack,result.stdoutText())
+end
+
+// 先检查动态节点的形状，再构造强类型对象。残缺 JSON 不能进入解码路径。
+func picture(var art, string key) as array<string>
+    if not (key in art) or not (art[key] is array) then throw ValueError "缺少图案" end
+    array<string> rows = []
+    for item in art[key]
+        if not (item is string) then throw ValueError "图案每行应为字符串" end
+        rows.push(string(item))
+    end
+    checkSprite(rows)
+    return rows
+end
+
+func parseArt(string text) as Art
+    if not json.valid(text) then throw ValueError "图案文件格式有误" end
+    var data = json.parse(text)
+    if not (data is dict) then throw ValueError "图案必须是对象" end
+    auto art = Art()
+    art.boat = picture(data,"boat")
+    art.tower = picture(data,"tower")
+    art.reef = picture(data,"reef")
+    art.home = picture(data,"home")
+    return art
+end
+
+func parseBook(string text) as ocean.Survey
+    if not json.valid(text) then throw ValueError "海图文件格式有误" end
+    var data = json.parse(text)
+    if not (data is dict) then throw ValueError "海图必须是对象" end
+    for key in ["id","title","theme","cycle"]
+        if not (key in data) or not (data[key] is string) then throw ValueError "海图文字字段缺失或无效" end
+    end
+    for key in ["format","version","supply"]
+        if not (key in data) or not (data[key] is int) then throw ValueError "海图数字字段缺失或无效" end
+    end
+    if not ("scripted" in data) or not (data["scripted"] is bool) then throw ValueError "缺少脚本声明" end
+    if not ("routes" in data) or not (data["routes"] is array) then throw ValueError "缺少航线表" end
+    for route in data["routes"]
+        if not (route is dict) then throw ValueError "错误的航线" end
+        if not ("name" in route) or not (route["name"] is string) then throw ValueError "航线名无效" end
+        if not ("fuel" in route) or not (route["fuel"] is int) then throw ValueError "燃料格式无效" end
+        if not ("rows" in route) or not (route["rows"] is array) then throw ValueError "航线地图无效" end
+        for row in route["rows"]
+            if not (row is string) then throw ValueError "航线每行应为字符串" end
+        end
+    end
+    return json.parse::<ocean.Survey>(text)
+end
+
+export class Atlas
+    ocean.Survey book
+    Art sprites
+    array<ocean.Chart> charts = []
+
+    create(string survey, string artwork, string mod, string compiler, bool trusted)
+        self.book = parseBook(survey)
+        self.sprites = parseArt(artwork)
+        validate(self.book,mod != "")
+        if self.book.scripted then runScript(self.book,mod,compiler,trusted) end
+        for route in self.book.routes
+            self.charts.push(ocean.Chart(route,self.book.cycle,self.book.supply))
+        end
+    end
+end
+
+// 同名资源以模组为先，未覆盖的图案仍然来自原版。挂载只持续到读取完成。
+export func load(string base, string mod="", string compiler="", bool trusted=false) as Atlas
+    auto storage = vfs.create()
+    auto original = storage.mount("/sea",vfs.disk(base),0)
+    string survey = ""
+    string art = ""
+    try
+        if mod == "" then
+            survey = encoding.decodeUtf8(storage.readBytes("/sea/survey.json"))
+            art = encoding.decodeUtf8(storage.readBytes("/sea/sprites.json"))
+        else
+            if not file.exists(path.join(mod,"survey.json")) then throw FileError "模组缺少海图" end
+            auto layer = storage.mount("/sea",vfs.disk(mod),10)
+            try
+                survey = encoding.decodeUtf8(storage.readBytes("/sea/survey.json"))
+                art = encoding.decodeUtf8(storage.readBytes("/sea/sprites.json"))
+            finally
+                layer.unmount()
+            end
+        end
+    finally
+        original.unmount()
+    end
+    return Atlas(survey,art,mod,compiler,trusted)
+end
