@@ -1441,6 +1441,10 @@ def main():
             cases.update({'test/open_options.xl': 'FreeType name selection and sbix override ok',
                           'test/open_options_errors.xl': 'FreeType open parameter errors and recovery ok',
                           'examples/font_menu.xl': 'FreeType compared two font menu labels'})
+        if 'test/incremental.xl' in metadata['coverage']['tests']:
+            cases.update({'test/incremental.xl': 'FreeType incremental composite leases ok',
+                          'test/incremental_errors.xl': 'FreeType incremental metrics and recovery ok',
+                          'examples/receipt_width.xl': 'Receipt AVA uses 1920 font units'})
         if 'test/font_stream.xl' in metadata['coverage']['tests']:
             cases.update({'examples/font_slice.xl': 'FreeType rendered A from an asset slice',
                           'test/font_stream.xl': 'FreeType lazy reader and lifetime ok',

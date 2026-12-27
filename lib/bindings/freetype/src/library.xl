@@ -240,6 +240,16 @@ export class Library
         return Face.fromLibrary(_glyphOwner(self.checked()), data, index, options)
     end
 
+    func openIncremental(string path, IncrementalProvider provider, bool metrics=false, c_long index=0, c_uint options=0) as (c_int,Face?)
+        if path == "" or string.indexOf(path, "\0") >= 0 then throw ValueError "Invalid font path" end
+        return Face.fromIncremental(_glyphOwner(self.checked()), path, null, provider, metrics, index, options)
+    end
+
+    func openIncremental(bytes data, IncrementalProvider provider, bool metrics=false, c_long index=0, c_uint options=0) as (c_int,Face?)
+        if data.length == 0 then throw ValueError "Empty font data" end
+        return Face.fromIncremental(_glyphOwner(self.checked()), "", data, provider, metrics, index, options)
+    end
+
     // The face retains both callbacks. FreeType can request data after opening.
     func openStream(c_ulong length, AttachmentReader reader, AttachmentCloser closer, c_long index=0, c_uint options=0) as (c_int,Face?)
         return Face.fromStream(_glyphOwner(self.checked()), length, reader, closer, index, options)

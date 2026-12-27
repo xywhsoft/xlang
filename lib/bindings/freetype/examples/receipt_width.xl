@@ -1,0 +1,32 @@
+import freetype
+
+// Reserve three fixed-width cells for the cashier code on a receipt.
+func main(...)
+    string path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto original = freetype.Face(path)
+    auto outlines = freetype.TrueTypeGlyphs(original)
+    original.close()
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "FreeType unavailable" end
+    auto opened, face = library.openIncremental(path, func(freetype.IncrementalRequest part) as c_int
+        if part.event() == freetype.GLYPH_REQUEST_DATA then return outlines.supply(part) end
+        if part.event() == freetype.GLYPH_REQUEST_METRICS and part.vertical() == 0 then
+            return part.setMetrics(part.metric(freetype.INCREMENTAL_BEARING_X), 0, 640, 0)
+        end
+        return c_int(0)
+    end, metrics=true)
+    library.close()
+    if opened != 0 or face == null then throw RuntimeError "Cannot open label font" end
+    try
+        int width = 0
+        for scalar in [65, 86, 65]
+            assert face.glyphIndex(scalar) > 0
+            assert face.loadChar(c_ulong(scalar), freetype.FT_LOAD_NO_SCALE) == 0
+            width += int(face.glyphMetrics().horiAdvance)
+        end
+        assert width == 1920 and face.takeIncrementalError() == 0
+        println("Receipt AVA uses", width, "font units")
+    finally
+        face.close()
+    end
+end

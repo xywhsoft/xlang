@@ -70,6 +70,34 @@ export class Face
         return status, face
     end
 
+    static func fromIncremental(_GlyphOwner library, string path, bytes? data,
+        IncrementalProvider provider, bool metrics, c_long index, c_uint options) as (c_int,Face?)
+        if index < 0 or index > 2147483647 then throw ValueError "Invalid FreeType face index" end
+        if options > 7 then return FT_Err_Invalid_Argument, null end
+        auto face = Face()
+        auto status, handle = _newIncremental(library, c_int(int(metrics)), provider)
+        if status != 0 then return status, null end
+        face.handle = handle
+        face.sharedLibrary = true
+        bool opened = false
+        try
+            if data == null then
+                status = _incrementalPath(handle, path, index, options)
+            else
+                status = _incrementalMemory(handle, data, index, options)
+            end
+            if status != 0 then return status, null end
+            opened = true
+            return status, face
+        finally
+            if not opened then face.close() end
+        end
+    end
+
+    func takeIncrementalError() as c_int
+        return _takeIncrementalError(self.checked())
+    end
+
     static func fromStream(_GlyphOwner library, c_ulong length, AttachmentReader reader,
         AttachmentCloser closer, c_long index, c_uint options=0) as (c_int,Face?)
         if length == 0 or index < 0 or index > 2147483647 then throw ValueError "Invalid font stream length or face index" end
@@ -148,7 +176,7 @@ export class Face
     private func checkCallbacks()
         if self.attachingStream then throw RuntimeError "FreeType attachment callback is active" end
         if self.sharedLibrary and _svgOwnerBusy(self.handle) != 0 then
-            throw RuntimeError "FreeType stream or SVG callback is active"
+            throw RuntimeError "FreeType stream, incremental glyph or SVG callback is active"
         end
     end
 

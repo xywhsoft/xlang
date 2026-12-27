@@ -62,6 +62,75 @@ static FT_Error prepare(Source *src, void **out)
     return xl_ft_reader_new(src->library, src->length, provide, src, &owner, finish, src, &owner, out);
 }
 
+static FT_Error glyph_event(xl_ft_incremental_request *request, void *user)
+{
+    Source *src = user;
+    assert(src->refs == 1 && xl_ft_svg_owner_busy(src->library));
+    assert(xl_ft_incremental_index(request) != 0);
+    switch (xl_ft_incremental_event(request)) {
+    case 1:
+        ++src->reads;
+        assert(xl_ft_incremental_update(request, 0, 0, 0, 0) == FT_Err_Invalid_Argument);
+        assert(xl_ft_incremental_supply(request, NULL, 1, 0, 1) == FT_Err_Invalid_Argument);
+        assert(xl_ft_incremental_supply(request, src->data, src->length, SIZE_MAX, 1) == FT_Err_Invalid_Argument);
+        assert(!xl_ft_incremental_supply(request, NULL, 0, 0, 0));
+        assert(xl_ft_incremental_supply(request, NULL, 0, 0, 0) == FT_Err_Invalid_Argument);
+        return src->error;
+    case 2:
+        assert(!xl_ft_incremental_length(request));
+        assert(xl_ft_incremental_supply(request, NULL, 0, 0, 0) == FT_Err_Invalid_Argument);
+        ++src->closes;
+        return FT_Err_Ok;
+    case 3:
+        ++src->seeks;
+        assert(!xl_ft_incremental_update(request, -3, 4, 721, 920));
+        assert(xl_ft_incremental_metric(request, 0) == -3);
+        assert(xl_ft_incremental_metric(request, 1) == 4);
+        assert(xl_ft_incremental_metric(request, 2) == 721);
+        assert(xl_ft_incremental_metric(request, 3) == 920);
+        return FT_Err_Ok;
+    default:
+        return FT_Err_Invalid_Argument;
+    }
+}
+
+static void incremental_ownership(Source src)
+{
+    const xl_ft_reader_owner owner = {.Hold = retain_source, .Drop = release_source};
+    void *font = NULL;
+    assert(xl_ft_incremental_new(src.library, 0, NULL, &src, &owner, &font) == FT_Err_Invalid_Argument);
+    assert(!font && !src.holds && !src.refs);
+
+    src.fail = 1;
+    assert(xl_ft_incremental_new(src.library, 1, glyph_event, &src, &owner, &font) == FT_Err_Out_Of_Memory);
+    assert(!font && src.holds == 1 && !src.refs);
+    assert(!xl_ft_incremental_new(src.library, 1, glyph_event, &src, &owner, &font));
+    assert(src.refs == 1 && src.holds == 2);
+    assert(xl_ft_incremental_path(font, "", 0, 0) == FT_Err_Invalid_Argument);
+    assert(xl_ft_incremental_memory(font, src.data, src.length, -1, 0) == FT_Err_Invalid_Argument);
+    assert(xl_ft_incremental_memory(font, src.data, src.length, 0, 8) == FT_Err_Invalid_Argument);
+    assert(!xl_ft_incremental_memory(font, src.data, src.length, 0, 0));
+    assert(xl_ft_incremental_memory(font, src.data, src.length, 0, 0) == FT_Err_Invalid_Argument);
+    FT_Face face = xl_ft_face(font);
+
+    src.error = FT_Err_Invalid_Table;
+    assert(FT_Load_Char(face, 65, FT_LOAD_NO_SCALE) != 0);
+    assert(xl_ft_incremental_take_error(font) == src.error && !xl_ft_incremental_take_error(font));
+    assert(src.reads == 1 && !src.closes);
+    src.error = 0;
+    assert(!FT_Load_Char(face, 65, FT_LOAD_NO_SCALE));
+    assert(src.reads == 2 && src.closes == 1 && src.seeks);
+    assert(face->glyph->metrics.horiAdvance == 721);
+    xl_ft_close(font);
+    assert(!src.refs && src.holds == 2 && src.closes == 1);
+
+    assert(!xl_ft_incremental_new(src.library, 0, glyph_event, &src, &owner, &font));
+    assert(xl_ft_incremental_memory(font, src.data, 1, 0, 0));
+    assert(xl_ft_incremental_memory(font, src.data, src.length, 0, 0) == FT_Err_Invalid_Argument);
+    xl_ft_close(font);
+    assert(!src.refs && src.holds == 3);
+}
+
 int main(int argc, char **argv)
 {
     assert(argc == 2);
@@ -73,6 +142,7 @@ int main(int argc, char **argv)
     assert(src.data && fread(src.data, 1, (size_t)size, file) == (size_t)size);
     fclose(file);
     assert(!xl_ft_library_new(&src.library));
+    incremental_ownership(src);
 
     void *font = NULL;
     for (unsigned i = 1; i <= 2; ++i) {

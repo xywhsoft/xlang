@@ -39,6 +39,7 @@ OFFLINE = {
         'face': 'FreeType face example ok',
         'glyph': 'FreeType rendered a glyph',
         'glyph_image': 'FreeType glyph image example ok',
+        'receipt_width': 'Receipt AVA uses 1920 font units',
         'font_slice': 'FreeType rendered A from an asset slice',
         'glyph_source': 'A outline at 16 px',
         'font_menu': 'FreeType compared two font menu labels',

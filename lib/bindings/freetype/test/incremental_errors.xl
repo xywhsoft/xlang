@@ -1,0 +1,77 @@
+import freetype
+
+class Settings
+    int mode
+    int released
+    int horizontal
+    int vertical
+end
+
+func main(...)
+    string path = env.get("XLANG_FONT_FIXTURE") ?? ""
+    auto source = freetype.Face(path)
+    auto outlines = freetype.TrueTypeGlyphs(source)
+    int index = source.glyphIndex(65)
+    assert index > 0
+    source.close()
+    auto state = Settings()
+    auto provider = func(freetype.IncrementalRequest request) as c_int
+        if request.event() == freetype.GLYPH_REQUEST_DATA then
+            if state.mode == 1 then return c_int(0) end
+            c_int status = outlines.supply(request)
+            if state.mode == 2 then return freetype.FT_Err_Invalid_Glyph_Index end
+            if state.mode == 3 then throw ValueError "Missing outline chunk" end
+            return status
+        end
+        if request.event() == freetype.GLYPH_RELEASE_DATA then
+            state.released += 1
+            if state.mode == 4 then return freetype.FT_Err_Invalid_Table end
+            return c_int(0)
+        end
+        assert request.event() == freetype.GLYPH_REQUEST_METRICS
+        assert request.supply(b"", 0, 0) == freetype.FT_Err_Invalid_Argument
+        if request.vertical() != 0 then
+            state.vertical += 1
+            return c_int(0)
+        end
+        state.horizontal += 1
+        assert request.setMetrics(0, 0, 745, 0) == 0
+        assert request.metric(freetype.INCREMENTAL_ADVANCE) == 745
+        if state.mode == 5 then return freetype.FT_Err_Invalid_Argument end
+        return c_int(0)
+    end
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    auto invalid, missing = library.openIncremental(path, provider, options=8)
+    assert invalid == freetype.FT_Err_Invalid_Argument and missing == null
+    auto broken, junk = library.openIncremental(b"bad", provider)
+    assert broken != 0 and junk == null
+    auto openStatus, face = library.openIncremental(path, provider, metrics=true)
+    if openStatus != 0 or face == null then throw RuntimeError "No face" end
+    for mode in range(1, 6)
+        state.mode = mode
+        int before = state.released
+        bool caught = false
+        try
+            c_int result = face.loadGlyph(c_uint(index), freetype.FT_LOAD_NO_SCALE)
+            if mode == 1 or mode == 2 then assert result != 0 end
+        catch ValueError error
+            caught = true
+        end
+        assert caught == (mode == 3)
+        if mode <= 3 then assert state.released == before end
+        c_int code = face.takeIncrementalError()
+        if mode == 1 or mode == 5 then assert code == freetype.FT_Err_Invalid_Argument end
+        if mode == 2 then assert code == freetype.FT_Err_Invalid_Glyph_Index end
+        if mode == 3 then assert code == freetype.FT_Err_Invalid_Stream_Operation end
+        if mode == 4 then assert code == freetype.FT_Err_Invalid_Table end
+        assert face.takeIncrementalError() == 0
+        state.mode = 0
+        assert face.loadGlyph(c_uint(index), freetype.FT_LOAD_NO_SCALE) == 0
+        assert face.glyphMetrics().horiAdvance == 745 and face.takeIncrementalError() == 0
+    end
+    assert state.horizontal >= 5 and state.vertical >= 5
+    face.close()
+    library.close()
+    println("FreeType incremental metrics and recovery ok")
+end

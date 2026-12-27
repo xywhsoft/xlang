@@ -24,6 +24,7 @@
 #include "freetype_read_request.h"
 
 typedef struct FontReader FontReader;
+typedef struct IncrementalSource IncrementalSource;
 typedef struct Font Font;
 struct Font {
     FT_Library library;
@@ -31,6 +32,7 @@ struct Font {
     BudgetUse *budget;
     SvgHooks *svg_hooks;
     FontReader *reader;
+    IncrementalSource *incremental;
     FT_Bool in_reader;
     FT_Face face;
     FT_Error error;
@@ -109,6 +111,8 @@ static Font *make_font(void)
     return font;
 }
 
+#include "freetype_incremental.h"
+
 /* These three open parameters carry no data. FreeType consumes the list
  * during FT_Open_Face, including when opening a lazily read stream. */
 enum {
@@ -118,7 +122,9 @@ enum {
 
 static FT_Error open_face_args(Font *font, FT_Open_Args args, FT_Long index, FT_UInt options)
 {
-    FT_Parameter params[3];
+    FT_Parameter params[4];
+    if (font->incremental)
+        params[args.num_params++] = (FT_Parameter){FT_PARAM_TAG_INCREMENTAL, &font->incremental->interface_record};
     if (options & IGNORE_FAMILY)
         params[args.num_params++] = (FT_Parameter){FT_PARAM_TAG_IGNORE_TYPOGRAPHIC_FAMILY, NULL};
     if (options & IGNORE_STYLE)
@@ -140,7 +146,7 @@ static FT_Error open_font_path(Font *font, const char *path, FT_Long index, FT_U
     if (status) return status;
     FT_Open_Args args = {.flags = FT_OPEN_STREAM, .stream = &font->stream};
 #else
-    if (!options) return FT_New_Face(font->library, path, index, &font->face);
+    if (!options && !font->incremental) return FT_New_Face(font->library, path, index, &font->face);
     FT_Open_Args args = {.flags = FT_OPEN_PATHNAME, .pathname = (FT_String *)path};
 #endif
     return open_face_args(font, args, index, options);
@@ -169,7 +175,7 @@ static FT_Error open_font_memory(Font *font, const uint8_t *data, size_t size, F
     font->memory = malloc(size);
     if (!font->memory) return FT_Err_Out_Of_Memory;
     memcpy(font->memory, data, size);
-    if (!options)
+    if (!options && !font->incremental)
         return FT_New_Memory_Face(font->library, font->memory, (FT_Long)size, index, &font->face);
     FT_Open_Args args = {.flags = FT_OPEN_MEMORY, .memory_base = font->memory,
                          .memory_size = (FT_Long)size};
@@ -262,6 +268,10 @@ API void xl_ft_close(void *handle)
     Font *font = handle;
     if (!font) return;
     if (font->face) FT_Done_Face(font->face);
+    if (font->incremental) {
+        release_incremental(font->incremental);
+        font->incremental = NULL;
+    }
     if (font->reader) {
         release_reader(font->reader);
         font->reader = NULL;
@@ -394,6 +404,58 @@ static FT_Error new_library_face(void *owner, Font **out)
     font->references = 1;
     *out = font;
     return FT_Err_Ok;
+}
+
+API FT_Error xl_ft_incremental_new(void *library, int metrics, xl_ft_incremental_callback callback,
+    void *user, const xl_ft_reader_owner *owner, void **out)
+{
+    if (!out) return FT_Err_Invalid_Argument;
+    *out = NULL;
+    if (!callback || !user || !owner || !owner->Hold || !owner->Drop)
+        return FT_Err_Invalid_Argument;
+    Font *font;
+    FT_Error status = new_library_face(library, &font);
+    if (status) return status;
+    IncrementalSource *source = calloc(1, sizeof(*source));
+    if (!source || !owner->Hold(user)) {
+        free(source);
+        xl_ft_close(font);
+        return FT_Err_Out_Of_Memory;
+    }
+    source->callback = callback;
+    source->user = user;
+    source->owner = *owner;
+    source->library = library;
+    source->funcs.get_glyph_data = incremental_get;
+    source->funcs.free_glyph_data = incremental_free;
+    if (metrics) source->funcs.get_glyph_metrics = incremental_metrics;
+    source->interface_record.funcs = &source->funcs;
+    source->interface_record.object = (FT_Incremental)source;
+    font->incremental = source;
+    *out = font;
+    return FT_Err_Ok;
+}
+
+static int incremental_start(Font *font, FT_Long index, FT_UInt options)
+{
+    if (!font || !font->incremental || font->incremental->started || index < 0 ||
+        (options & ~OPEN_OPTIONS) || xl_ft_svg_owner_busy(font)) return 0;
+    font->incremental->started = 1;
+    return 1;
+}
+
+API FT_Error xl_ft_incremental_path(void *handle, const char *path, FT_Long index, FT_UInt options)
+{
+    if (!path || !*path || !incremental_start(handle, index, options)) return FT_Err_Invalid_Argument;
+    return open_font_path(handle, path, index, options);
+}
+
+API FT_Error xl_ft_incremental_memory(void *handle, const uint8_t *data, size_t size,
+                                      FT_Long index, FT_UInt options)
+{
+    if (!data || !size || size > LONG_MAX || !incremental_start(handle, index, options))
+        return FT_Err_Invalid_Argument;
+    return open_font_memory(handle, data, size, index, options);
 }
 
 /* Create the handle before starting the first callback. The xlang owner

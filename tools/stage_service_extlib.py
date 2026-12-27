@@ -379,7 +379,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.27.0', 'libusb': '2.21.0', 'pdf': '2.19.0', 'rabbitmq': '2.20.1',
+    default_versions = {'freetype': '2.28.0', 'libusb': '2.21.0', 'pdf': '2.19.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.43.0', 'webview': '2.15.1', 'mysql': '2.30.0', 'glad': '2.1.7',
                         'imgui': '2.33.0', 'mongodb': '2.54.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
@@ -699,7 +699,7 @@ def main():
                                                   'src/variation.xl', 'src/sfnt.xl', 'src/sfnt_constants.xl',
                                                   'src/cache.xl', 'src/svg.xl', 'src/library.xl',
                                                   'src/metadata.xl', 'src/metadata_constants.xl', 'src/metrics.xl',
-                                                  'src/computations.xl', 'src/lcd.xl', 'src/attachment.xl',
+                                                  'src/computations.xl', 'src/lcd.xl', 'src/attachment.xl', 'src/incremental.xl',
                                                   'src/sizes.xl', 'src/validation.xl', 'src/compressed_stream.xl', 'src/list.xl',
                                                   'src/native.xl'))
         manifest['coverage']['tests'].extend(('examples/face.xl', 'test/face.xl',
@@ -728,6 +728,8 @@ def main():
                                               'test/budget.xl', 'examples/price_label.xl',
                                               'test/driver_properties.xl', 'test/driver_errors.xl',
                                               'examples/label_weight.xl', 'examples/font_slice.xl',
+                                              'test/incremental.xl', 'test/incremental_errors.xl',
+                                              'examples/receipt_width.xl',
                                               'test/font_stream.xl', 'test/font_stream_errors.xl',
                                               'test/face_predicates.xl', 'test/sbix_pixels.xl',
                                               'test/wws_names.xl', 'examples/glyph_source.xl',

@@ -28,7 +28,39 @@ FreeType still chooses names according to the font's other records and flags.
 To switch between bitmap strikes and outlines, reopen the font with a new
 mask. Unknown bits return `FT_Err_Invalid_Argument` and a null face. For a
 stream this happens before taking ownership of either callback. No closer
-runs on that path. The options do not provide incremental glyph callbacks.
+runs on that path.
+
+### Supplying glyphs on demand
+
+[receipt_width.xl](examples/receipt_width.xl) sets the advance of each
+letter of a cashier code to 640 font units. It checks the resulting width
+of `AVA` with `FT_LOAD_NO_SCALE`. Use `Library.openIncremental(path, provider)`
+or pass font bytes in place of the path. The face keeps the library and the
+provider alive until it closes. The original font still supplies its header,
+character map and other tables. Pass the usual face index and options by name.
+
+The provider takes one `IncrementalRequest`, valid only during the callback.
+Return zero for success or a FreeType error code. Avoid calls back into the
+same library or its faces while a provider is running.
+
+* For `GLYPH_REQUEST_DATA`, call `supply(data, offset, count)` once. It copies
+  a complete glyph, which may have length zero. Composite glyphs can hold
+  multiple independent copies at the same time. If the callback fails,
+  the binding frees its copy immediately.
+* For `GLYPH_RELEASE_DATA`, `glyphIndex()` and `length()` identify the copy
+  being released. FreeType cannot return an error from its release hook.
+  Use `face.takeIncrementalError()` after a load to read and clear the first
+  pending provider error, including one from a release hook.
+* With `metrics=true`, the driver may send `GLYPH_REQUEST_METRICS`. Inspect
+  `vertical()` and the `INCREMENTAL_*` fields with `metric(field)`. To override
+  the metrics, call `setMetrics(x, y, advance, advanceV)` in font units.
+  Returning success without calling it keeps the driver's values.
+
+`TrueTypeGlyphs(face)` copies the source's `loca` and `glyf` tables, so the
+source face can close before loading the first glyph. It handles both short
+and long offsets and validates the requested slice before copying. Other
+formats, including CFF, need a provider for their own glyph representation.
+Support for the incremental interface depends on the FreeType build and driver.
 
 ### Reading a font from an asset file
 

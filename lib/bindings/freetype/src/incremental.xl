@@ -1,0 +1,77 @@
+export const c_int GLYPH_REQUEST_DATA = 1
+export const c_int GLYPH_RELEASE_DATA = 2
+export const c_int GLYPH_REQUEST_METRICS = 3
+
+export const c_int INCREMENTAL_BEARING_X = 0
+export const c_int INCREMENTAL_BEARING_Y = 1
+export const c_int INCREMENTAL_ADVANCE = 2
+export const c_int INCREMENTAL_ADVANCE_V = 3
+
+export extern "xl_ft_incremental_request*" class IncrementalRequest @header("freetype_library_abi.h") @lifetime("callback")
+    native point handle
+    extern "xl_ft_incremental_event" @no_raise @c_const(0) func event() as c_int
+    extern "xl_ft_incremental_index" @no_raise @c_const(0) func glyphIndex() as c_uint
+    extern "xl_ft_incremental_length" @no_raise @c_const(0) func length() as c_uint
+    extern "xl_ft_incremental_supply" @no_raise @c_span(0,"const uint8_t*","size_t") func supply(bytes data, c_size offset, c_size count) as c_int
+    extern "xl_ft_incremental_vertical" @no_raise @c_const(0) func vertical() as c_int
+    extern "xl_ft_incremental_metric" @no_raise @c_const(0) func metric(c_int field) as c_long
+    extern "xl_ft_incremental_update" @no_raise func setMetrics(c_long x, c_long y, c_long advance, c_long advanceV) as c_int
+end
+
+export typedef IncrementalProvider = func(IncrementalRequest) as c_int
+
+extern "xl_ft_incremental_new" @header("freetype_library_abi.h") @no_raise @c_owned_callback(2,-1,"xl_ft_reader_owner",85) @c_outputs(-1,5) func _newIncremental(_GlyphOwner library, c_int metrics, IncrementalProvider provider) as (c_int,point)
+extern "xl_ft_incremental_path" @header("freetype_library_abi.h") @c_cstr(1) func _incrementalPath(point handle, string path, c_long index, c_uint options) as c_int
+extern "xl_ft_incremental_memory" @header("freetype_library_abi.h") @c_span(1,"const uint8_t*","size_t") func _incrementalMemory(point handle, bytes data, c_long index, c_uint options) as c_int
+extern "xl_ft_incremental_take_error" @header("freetype_library_abi.h") @no_raise func _takeIncrementalError(point handle) as c_int
+
+// Copy the two tables needed to supply complete TrueType glyphs. Read the
+// index lazily so a large font does not need an array of language objects.
+export class TrueTypeGlyphs
+    private bytes offsets
+    private bytes outlines
+    private int width
+    private int count
+
+    create(Face face)
+        auto headStatus, head = face.loadSfntTable(TTAG_head)
+        auto maxStatus, maximum = face.loadSfntTable(TTAG_maxp)
+        auto locaStatus, loca = face.loadSfntTable(TTAG_loca)
+        auto dataStatus, data = face.loadSfntTable(TTAG_glyf)
+        if headStatus != 0 or maxStatus != 0 or locaStatus != 0 or dataStatus != 0 then
+            throw ValueError "TrueType glyph tables are unavailable"
+        end
+        if head == null or maximum == null or loca == null or data == null then
+            throw ValueError "Missing TrueType glyph tables"
+        end
+        if head.length < 54 or maximum.length < 6 then throw ValueError "Truncated TrueType header" end
+        int format = int(head[50]) * 256 + int(head[51])
+        if format > 1 then throw ValueError "Invalid TrueType location format" end
+        self.width = 2 + 2 * format
+        self.count = int(maximum[4]) * 256 + int(maximum[5])
+        if loca.length < (self.count + 1) * self.width then throw ValueError "Truncated TrueType locations" end
+        self.offsets = loca
+        self.outlines = data
+    end
+
+    func size() as int
+        return self.count
+    end
+
+    private func location(int index) as int
+        int offset = index * self.width
+        int high = int(self.offsets[offset]) * 256 + int(self.offsets[offset + 1])
+        if self.width == 2 then return high * 2 end
+        return high * 65536 + int(self.offsets[offset + 2]) * 256 + int(self.offsets[offset + 3])
+    end
+
+    func supply(IncrementalRequest request) as c_int
+        if request.event() != GLYPH_REQUEST_DATA then return FT_Err_Invalid_Argument end
+        int index = int(request.glyphIndex())
+        if index >= self.count then return FT_Err_Invalid_Glyph_Index end
+        int start = self.location(index)
+        int stop = self.location(index + 1)
+        if start > stop or stop > self.outlines.length then return FT_Err_Invalid_Table end
+        return request.supply(self.outlines, c_size(start), c_size(stop - start))
+    end
+end

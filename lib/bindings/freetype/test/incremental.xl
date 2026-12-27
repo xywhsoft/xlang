@@ -1,0 +1,79 @@
+import freetype
+
+class Activity
+    int pending
+    int high
+    int acquired
+    int released
+    int metrics
+    bool blocked
+    freetype.IncrementalRequest? old
+end
+
+func main(...)
+    string path = env.get("XLANG_METRICS_FIXTURE") ?? ""
+    auto source = freetype.Face(path)
+    auto glyphs = freetype.TrueTypeGlyphs(source)
+    assert glyphs.size() == 5
+    assert source.loadGlyph(4, freetype.FT_LOAD_NO_SCALE) == 0
+    auto original = source.glyphMetrics()
+    source.close()
+
+    auto status, library = freetype.Library.open()
+    if status != 0 or library == null then throw RuntimeError "No library" end
+    auto siblingStatus, sibling = library.openFace(path)
+    if siblingStatus != 0 or sibling == null then throw RuntimeError "No sibling" end
+    auto activity = Activity()
+    auto result, face = library.openIncremental(file.readBytes(path), func(freetype.IncrementalRequest part) as c_int
+        if not activity.blocked then
+            try
+                sibling.close()
+            catch RuntimeError error
+                activity.blocked = true
+            end
+        end
+        activity.old = part
+        if part.event() == freetype.GLYPH_REQUEST_DATA then
+            assert part.length() == 0
+            assert part.supply(b"x", c_size(1), c_size(1)) == freetype.FT_Err_Invalid_Argument
+            assert part.setMetrics(0, 0, 0, 0) == freetype.FT_Err_Invalid_Argument
+            c_int code = glyphs.supply(part)
+            if code != 0 then return code end
+            assert glyphs.supply(part) == freetype.FT_Err_Invalid_Argument
+            activity.pending += 1
+            activity.acquired += 1
+            if activity.pending > activity.high then activity.high = activity.pending end
+        elseif part.event() == freetype.GLYPH_RELEASE_DATA then
+            assert glyphs.supply(part) == freetype.FT_Err_Invalid_Argument
+            activity.pending -= 1
+            activity.released += 1
+        else
+            activity.metrics += 1
+        end
+        return c_int(0)
+    end, options=3)
+    if result != 0 or face == null then throw RuntimeError "Cannot open composite font" end
+    assert face.loadGlyph(4, freetype.FT_LOAD_NO_SCALE) == 0
+    auto actual = face.glyphMetrics()
+    assert original.width == actual.width and original.height == actual.height
+    assert activity.acquired >= 3 and activity.high >= 2
+    assert activity.released == activity.acquired and activity.pending == 0
+    assert activity.metrics == 0 and activity.blocked and sibling.isOpen()
+    auto stale = activity.old
+    if stale == null then throw RuntimeError "Expected callback" end
+    bool expired = false
+    try
+        stale.event()
+    catch RuntimeError error
+        expired = true
+    end
+    assert expired
+    sibling.close()
+    library.close()
+    assert face.loadGlyph(0, freetype.FT_LOAD_NO_SCALE) == 0
+    assert face.takeIncrementalError() == 0 and activity.pending == 0
+    face.close()
+    face.close()
+    assert activity.released == activity.acquired
+    println("FreeType incremental composite leases ok")
+end
