@@ -6981,3 +6981,13 @@ Windows x64 上对源码和重新构建的原生包核验 26 次 JIT 和 25 次�
 XACME 常驻宿主。取 14 个程序的编译器生成代码，分别链接带计数器的宿主，与常规独立程序核对预期输出。43 个公开函数均有计数器，28 个实际进入，15 个在本次离线测试中未调用。计数包含库内调用，与 24 个动态库的 JIT 结果分开记录。用原始数据重算和 41 个工具测试均通过。
 
 复验时用匹配的 SDK 头文件目录和新的输出目录运行 `python tools/check_xacme_calls.py --xl <xl.exe> --sdk <include> --out <目录>`，再用相同参数加 `--verify-only` 核查原始计数、产物和输入摘要。
+
+## 2026-12-27 XACME 本机证书流程
+
+[逐函数记录](../dev/release-materials/provenance/xrt-acme-loopback-20261227.json) · [完整测试程序](../lib/bindings/xacme/test/flow.xl)
+
+在 Windows 上分别通过 JIT、独立编译和插桩独立程序运行。每次启动独立的本机模拟 CA、DNS 服务和证书仓库，验证普通签发、指定备选证书链、按需签发与复用、续期判断、吊销、账户密钥轮换、停用和清理。未使用公网服务或真实账户。
+
+14 个离线程序的计数与上批逐项一致。本机流程另外触发 14 个入口，合计观测到 42/43 个。唯一的零计数是 `xrtAcmeClientIssue`。上游用 `false` 转调 `xrtAcmeClientIssueEx`，xlang 的 `Issue` 直接走相同路径。本次实际执行了 `Issue` 和 `IssueEx`，仍将未进入的 C 函数单列。
+
+在离线核验命令中另选一个输出目录并追加 `--xrt <本地 XRT 仓库>` 即可复现。运行时需要 Python 的 `cryptography` 包。加 `--verify-only` 可回放原始数据。输出目录含模拟服务用的临时密钥，应仅保存在本机。

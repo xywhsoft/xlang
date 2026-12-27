@@ -53,6 +53,27 @@ class AcmeProfiles(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected profile"):
             calls.counters(*args)
 
+    def test_only_endpoints_from_the_current_loopback_service(self):
+        ca = self.root / "ca.pem"
+        ca.write_bytes(b"fixture")
+        info = dict(acme=8123, chall=8124, dns=8125, ca_pem=str(ca), directory="https://127.0.0.1:8123/dir")
+        key = self.root / "rollover.pem"
+        env = calls.flow_environment({"GCOV_PREFIX": "raw"}, info, self.root, key)
+        self.assertEqual(env["XACME_MOCK_CHALL"], "http://127.0.0.1:8124")
+        self.assertEqual(env["XACME_MOCK_RESOLVER"], "127.0.0.1:8125")
+        self.assertEqual(env["XACME_MOCK_DIRECTORY"], info["directory"])
+        self.assertEqual(env["GCOV_PREFIX"], "raw")
+        for bad in (dict(acme=0), dict(chall=True), dict(dns=65536), dict(ca_pem=__file__),
+                    dict(directory="https://example.test:8123/dir"), dict(directory="https://127.0.0.1:9999/dir")):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                calls.flow_environment({}, info | bad, self.root, key)
+
+    def test_flow_is_opt_in(self):
+        self.assertNotIn(calls.FLOW, calls.PROGRAMS)
+        self.assertTrue((calls.SOURCE_PACKAGE / calls.FLOW).is_file())
+        self.assertTrue(calls.DNS.is_file())
+        self.assertTrue(calls.DNS.with_name("test_numeric_arg.h").is_file())
+
     def test_distinguish_no_hits_from_incomplete_data(self):
         result = calls.summarize({"first": {"a": 2, "b": 0}, "second": {"a": 1, "b": 0}}, {"a", "b"})
         self.assertEqual(result["declared"], 2)

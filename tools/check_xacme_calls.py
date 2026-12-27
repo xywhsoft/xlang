@@ -1,16 +1,20 @@
-"""Measure the resident XACME implementation in isolated, offline xlang programs.
+"""Measure the resident XACME implementation in isolated xlang programs.
 
 The normal compiler produces a standalone program and saves its generated C.
 Link that same C with a separately profiled resident component and compare both
 outputs with the lesson's expected output. Keep these counters separate from
-the JIT shared-library runs in check_xrt_calls.py.
+the JIT shared-library runs in check_xrt_calls.py. With --xrt, also test the
+certificate lifecycle with the upstream loopback CA and DNS mock.
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 
 from check_xacme import ROOT, SOURCE_PACKAGE, native_sources
 from check_xacme_offline import CASES, verify_package
@@ -35,10 +39,12 @@ ownership_domain_dynamic_fields ownership_domain_error_value
 ownership_domain_execution_failures ownership_domain_execution_net_engine
 ownership_domain_execution_source ownership_domain_list ownership_domain_sequence
 ownership_domain_sequence_future ownership_domain_set ownership_plan sequence
-set set_graph set_key_policy slot static_module string_type string_value
+set set_graph set_key_policy slot static_module string_type string_value text_binary
 value_admission value_copy_collections value_index_read value_index_write value_named_read value_named_write
 value_object_fields value_text
 """.split()
+FLOW = "test/flow.xl"
+DNS = ROOT / "test/cases/xlir_xacme_mock_dns.c"
 PROGRAMS = {
     **CASES,
     "test/basic.xl": "xacme basic: registry\nxacme basic: builtin\nxacme basic: callback\nxacme basic ok",
@@ -104,18 +110,78 @@ def output(path, expected):
     return stdout
 
 
-def build_program(relative, expected, xl, package, sdk, objects, folder, timeout):
+def flow_environment(base, info, directory, keyfile):
+    """Keep the DNS sidecar and the ACME endpoint on this mock only."""
+    url = info["directory"]
+    require(url == f"https://127.0.0.1:{info['acme']}/dir" and
+            all(type(info[key]) is int and 0 < info[key] < 65536 for key in ("acme", "dns", "chall")),
+            "expected local mock addresses")
+    ca = Path(info["ca_pem"]).resolve()
+    require(ca.is_relative_to(directory) and ca.is_file(), "expected mock CA from this run")
+    return base | {"XACME_LANGUAGE_ROOT": str(directory / "store"),
+                   "XACME_MOCK_DIRECTORY": url, "XACME_MOCK_CA": str(ca),
+                   "XACME_MOCK_CHALL": f"http://127.0.0.1:{info['chall']}",
+                   "XACME_MOCK_RESOLVER": f"127.0.0.1:{info['dns']}",
+                   "XACME_ROLLOVER_KEY": str(keyfile)}
+
+
+def run_flow(server, folder, tag, args, timeout, expected, base):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    directory = folder / (tag + "-mock")
+    directory.mkdir()
+    keyfile = directory / "rollover.pem"
+    keyfile.write_bytes(ec.generate_private_key(ec.SECP256R1()).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+    with (directory / "server.err").open("xb") as log:
+        process = subprocess.Popen([sys.executable, "-B", "-u", server, "--workdir", directory],
+                                   cwd=directory, env=environment(), stdout=subprocess.PIPE, stderr=log)
+        try:
+            # Limit the startup wait even if the fixture never prints its port.
+            with ThreadPoolExecutor(1) as workers:
+                ready = workers.submit(process.stdout.readline)
+                try:
+                    line = ready.result(timeout=min(60, timeout))
+                except TimeoutError:
+                    process.kill()
+                    raise ValueError("mock did not report its address in time")
+            require(line, f"mock failed to start in {directory}")
+            env = flow_environment(base, json.loads(line), directory, keyfile)
+            command(folder, tag, args, timeout, env=env)
+            output(folder / tag, expected)
+            require(process.poll() is None, "mock quit during test")
+        finally:
+            if process.poll() is None:
+                process.terminate()
+            try:
+                process.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+            process.stdout.close()
+
+
+def build_program(relative, expected, xl, package, sdk, objects, folder, timeout, server):
     folder.mkdir(parents=True)
     src = member(SOURCE_PACKAGE if relative.startswith("test/") else package, relative)
     suffix = ".exe" if os.name == "nt" else ""
     normal = folder / ("normal" + suffix)
     profiled = folder / ("profiled" + suffix)
-    out, err = command(folder, "build", [xl, "build", src, "--save-temps", "-o", normal], timeout)
+    sidecars = [DNS] if relative == FLOW else []
+    out, err = command(folder, "build", [xl, "build", src, *sidecars, "--save-temps", "-o", normal], timeout)
     module = generated_source(xl.parent, out, err)
-    # Stores created by the two copies must not affect one another.
-    command(folder, "normal", [normal], timeout,
-            env=environment() | {"XACME_LANGUAGE_ROOT": str(folder / "normal-store")})
-    output(folder / "normal", expected)
+    # Each client gets an independent service, account, DNS state and store.
+    if relative == FLOW:
+        run_flow(server, folder, "jit", [xl, "run", src, DNS], timeout, expected, environment())
+        run_flow(server, folder, "normal", [normal], timeout, expected, environment())
+        sidecar = folder / "dns.o"
+        command(folder, "dns", [*compiler_flags(sdk), "-c", DNS, "-o", sidecar], timeout)
+        objects = [sidecar, *objects]
+    else:
+        command(folder, "normal", [normal], timeout,
+                env=environment() | {"XACME_LANGUAGE_ROOT": str(folder / "normal-store")})
+        output(folder / "normal", expected)
     obj = folder / "module.o"
     command(folder, "compile", [*compiler_flags(sdk), "-c", module, "-o", obj], timeout)
     libs = (["-lWs2_32", "-lAdvapi32", "-lIphlpapi", "-lBcrypt", "-lCrypt32", "-lUser32",
@@ -126,8 +192,11 @@ def build_program(relative, expected, xl, package, sdk, objects, folder, timeout
     raw.mkdir()
     env = environment() | {"XACME_LANGUAGE_ROOT": str(folder / "measured-store"),
                            "GCOV_PREFIX": str(raw), "GCOV_PREFIX_STRIP": "100", "GCOV_EXIT_AT_ERROR": "1"}
-    command(folder, "profiled", [profiled], timeout, env=env)
-    output(folder / "profiled", expected)
+    if relative == FLOW:
+        run_flow(server, folder, "profiled", [profiled], timeout, expected, env)
+    else:
+        command(folder, "profiled", [profiled], timeout, env=env)
+        output(folder / "profiled", expected)
     print(f"Passed {relative}", flush=True)
 
 
@@ -140,18 +209,22 @@ def toolchain_inputs(xl, sdk):
     return {p.name: digest(p) for p in files}
 
 
-def inputs(xl, sdk):
+def inputs(xl, sdk, server):
     # Record the actual source snapshot, not just the upstream XRT revision.
     package = xl.parent / "extlibs/xacme"
     paths = {ROOT / item for item in sources()}
-    paths.update(SOURCE_PACKAGE / k for k in PROGRAMS)
+    programs = PROGRAMS.copy()
+    if server:
+        programs[FLOW] = "xacme language mock flow ok"
+        paths.update([DNS, DNS.with_name("test_numeric_arg.h")])
+    paths.update(SOURCE_PACKAGE / k for k in programs)
     paths.update([ROOT / "src/api/xl_foreign_error.c", Path(__file__).resolve(),
                   ROOT / "tools/check_xacme.py", ROOT / "tools/check_xacme_offline.py",
                   ROOT / "tools/check_xrt_calls.py", ROOT / "tools/xrt_gcov.py"])
     for name in ("src/runtime", "src/api", "src/common", "lib/xruntime", "lib/bindings/xacme"):
         paths.update(p for p in (ROOT / name).rglob("*") if p.suffix in (".h", ".inc", ".c", ".xl"))
     return dict(toolchain=toolchain_inputs(xl, sdk),
-                programs=PROGRAMS,
+                programs=programs, mockSha256=digest(server) if server else None,
                 compilers={tool: digest(Path(shutil.which(tool))) for tool in ("gcc", "gcov")},
                 sources={p.relative_to(ROOT).as_posix(): digest(p) for p in sorted(paths)},
                 headers={p.relative_to(sdk).as_posix(): digest(p) for p in sorted(sdk.rglob("*.h"))},
@@ -197,27 +270,31 @@ def replay(out, original, timeout):
     artifacts = {note, *(objects / (Path(path).stem + ".o") for path in sources())}
     rows = {}
     suffix = ".exe" if os.name == "nt" else ""
-    for key, expected in PROGRAMS.items():
+    for key, expected in original["programs"].items():
         folder = case_folder(out, key)
         generated = generated_source(runtime, (folder / "build.out").read_text(encoding="utf8"),
                                      (folder / "build.err").read_text(encoding="utf8"))
         artifacts.update([generated, folder / "module.o", folder / "raw/xl6_xacme.gcda"])
+        if key == FLOW:
+            output(folder / "jit", expected)
+            artifacts.update([folder / "dns.o", folder / "jit.out", folder / "jit.err"])
         for mode in ("normal", "profiled"):
             output(folder / mode, expected)
             artifacts.update([folder / (mode + ext) for ext in (suffix, ".out", ".err")])
         rows[key] = counters(notes, objects, folder, names, timeout)
     require(not list(objects.glob("*.gcda")), "counters escaped the per-program directory")
-    return dict(scope="Offline generated C relinked with a profiled resident XACME. Includes internal calls.",
+    scope = "Offline plus loopback" if FLOW in rows else "Offline"
+    return dict(scope=scope + " generated C relinked with a profiled resident XACME. Includes internal calls.",
                 revision=mapping["upstreamRevision"], inputsSha256=digest(out / "inputs.json"),
                 artifacts={p.relative_to(out).as_posix(): digest(p) for p in sorted(artifacts)},
                 cases=rows, summary=summarize(rows, names))
 
 
-def check(xl, sdk, out, timeout, verify_only):
+def check(xl, sdk, out, timeout, verify_only, server=None):
     require(timeout > 0 and not out.is_relative_to(xl.parent) and not out.is_relative_to(sdk)
             and not out.is_relative_to(SOURCE_PACKAGE), "use a separate output directory and a positive timeout")
     require(shutil.which("gcc") and shutil.which("gcov"), "GCC and gcov are required")
-    original = inputs(xl, sdk)
+    original = inputs(xl, sdk, server)
     report = out / "report.json"
     if verify_only:
         require(read(out / "inputs.json") == original, "XACME input mismatch")
@@ -229,10 +306,10 @@ def check(xl, sdk, out, timeout, verify_only):
         package = runtime / "extlibs/xacme"
         shutil.copytree(xl.parent / "extlibs/xacme", package)
         objects = build_runtime(sdk, out / "objects", timeout)
-        for key, expected in PROGRAMS.items():
-            build_program(key, expected, runtime / xl.name, package, sdk, objects, case_folder(out, key), timeout)
+        for key, expected in original["programs"].items():
+            build_program(key, expected, runtime / xl.name, package, sdk, objects, case_folder(out, key), timeout, server)
     result = replay(out, original, timeout)
-    require(inputs(xl, sdk) == original, "XACME inputs changed during verification")
+    require(inputs(xl, sdk, server) == original, "XACME inputs changed during verification")
     if verify_only:
         require(result == read(report), "XACME artifacts or counters changed")
     else:
@@ -245,14 +322,16 @@ def main():
     parser.add_argument("--xl", type=Path, required=True, help="CLI with installed extlibs/xacme")
     parser.add_argument("--sdk", type=Path, required=True, help="matching include directory with __xl_runtime")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--xrt", type=Path, help="run the loopback fixture from this XRT checkout (requires cryptography)")
     parser.add_argument("--timeout", type=int, default=600)
     parser.add_argument("--verify-only", action="store_true", help="replay the original raw profiles")
     args = parser.parse_args()
     try:
-        result = check(args.xl.resolve(), args.sdk.resolve(), args.out.resolve(), args.timeout, args.verify_only)
-    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
+        server = args.xrt.resolve() / "tools/acme_mock_server.py" if args.xrt else None
+        result = check(args.xl.resolve(), args.sdk.resolve(), args.out.resolve(), args.timeout, args.verify_only, server)
+    except (OSError, ValueError, KeyError, ImportError, subprocess.TimeoutExpired) as exc:
         parser.exit(1, f"XACME resident coverage failed: {exc}\n")
-    print(f"{len(PROGRAMS)} programs, {result['observed']}/{result['declared']} XACME functions observed")
+    print(f"{len(PROGRAMS) + int(bool(server))} programs, {result['observed']}/{result['declared']} XACME functions observed")
 
 
 if __name__ == "__main__":

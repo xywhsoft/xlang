@@ -20,6 +20,8 @@ func main(...) as int
     auto client = xacme.Client.Create(config)
     try
         assert xacme.Store.SaveAccount(root, config.Account.DirectoryUrl, client.AccountPem())
+        auto directChain, directKey = client.Issue(["example.test"], dns)
+        assert string.byteLen(directChain) > 500 and string.byteLen(directKey) > 100
         auto chain, key = client.IssueEx(["example.test", "*.example.test",
             "example.test", "*.example.test", "example.test", "*.example.test",
             "example.test", "*.example.test", "example.test", "*.example.test",
@@ -28,6 +30,7 @@ func main(...) as int
         assert string.byteLen(chain) > 500 and string.byteLen(key) > 100
         auto storedChain, storedKey, first = client.IssueStored(["example.test", "*.example.test"], dns, root, 30)
         assert first and string.byteLen(storedChain) > 500
+        assert not xacme.Store.NeedRenew(root, "example.test", 30)
         auto againChain, againKey, second = client.IssueStored(["example.test", "*.example.test"], dns, root, 30)
         assert not second and againChain == storedChain and againKey == storedKey
         auto obtain = xacme.ObtainConfig()
