@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/44_select_cancel_time.xl
+// 预期逐行输出 true、true。
+// 首次选择没有请求取消，零等待会超时。第二次选择时已有取消请求，结果带有取消状态。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+array<ChannelCase> options = [ChannelCase.receive(inbox)]
+auto source = CancellationSource()
+auto first = ChannelSelection.selectTimeoutCancel(options, 0, source.token)
+println(first.status == channelStatus.timeout)
+
+source.cancel()
+auto second = ChannelSelection.selectUntilCancel(options, 0, source.token)
+println(second.status == channelStatus.cancelled)
+inbox.close()

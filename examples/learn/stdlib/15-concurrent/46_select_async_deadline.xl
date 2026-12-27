@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/46_select_async_deadline.xl
+// 预期逐行输出 tea、true。
+// 第一次选择允许等一秒，第二次只看有没有已经就绪的操作。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto readItem = ChannelCase.receive(inbox)
+auto pending = ChannelSelection.selectAsyncTimeout([readItem], 1000)
+assert inbox.trySend("tea")
+auto first = await pending
+if first.status == channelStatus.ok then
+    println(first.value(readItem, inbox))
+end
+
+auto next = await ChannelSelection.selectAsyncUntil([readItem], uint64(0))
+println(next.status == channelStatus.timeout)
+inbox.close()

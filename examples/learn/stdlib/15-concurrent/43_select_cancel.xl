@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/43_select_cancel.xl
+// 预期逐行输出 true、-1。
+// 两个接收操作都没有消息可取。只要一个令牌就可以结束整次等待。
+import concurrent
+
+channel<int> left = channel::<int>(1)
+channel<int> right = channel::<int>(1)
+array<ChannelCase> options = [ChannelCase.receive(left), ChannelCase.receive(right)]
+auto source = CancellationSource()
+source.cancel()
+auto chosen = ChannelSelection.selectCancel(options, source.token)
+println(chosen.status == channelStatus.cancelled)
+println(chosen.index)
+left.close()
+right.close()

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/40_select_send.xl
+// 预期逐行输出 true、1、tea。
+// 创建发送选项还没有真正入队。选中它后，再用普通接收检查发送的内容。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto sendTea = ChannelCase.send(inbox, "tea")
+auto chosen = ChannelSelection.trySelect([sendTea])
+println(chosen.status == channelStatus.ok)
+println(inbox.count())
+
+auto status, value = inbox.recvTimeout(0)
+println(value ?? "missing")
+inbox.close()

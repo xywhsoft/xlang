@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/42_select_until.xl
+// 预期逐行输出 true、7。
+// 使用同一个已过期的截止时刻。没有数据可读则超时，有现成的数据仍可以取出。
+import concurrent
+
+channel<int> inbox = channel::<int>(1)
+auto readItem = ChannelCase.receive(inbox)
+auto empty = ChannelSelection.selectUntil([readItem], 0)
+println(empty.status == channelStatus.timeout)
+
+assert inbox.trySend(7)
+auto ready = ChannelSelection.selectUntil([readItem], 0)
+if ready.status == channelStatus.ok then
+    println(ready.value(readItem, inbox))
+end
+inbox.close()

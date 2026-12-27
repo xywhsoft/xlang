@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/38_try_channel_case.xl
+// 预期逐行输出 true、-1。
+// ChannelCase 只描述希望做什么。trySelect 立即查看有没有能完成的操作。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto receive = ChannelCase.receive(inbox)
+auto selected = ChannelSelection.trySelect([receive])
+println(selected.status == channelStatus.timeout)
+println(selected.index)
+inbox.close()

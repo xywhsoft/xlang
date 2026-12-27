@@ -47,6 +47,40 @@
 - [在取消前撤销回调](30_unsubscribe_cancel.xl)
 - [检查取消回调中产生的错误](31_cancel_callback_error.xl)
 
+## 一个操作有几个可能结果
+
+队列有空位就能发送，已经有值就能接收。需要等待时才会遇到超时或取消。第 33 课把两种状态放进同一个程序里，先收到已入队的订单，然后观察下一次等待的结果。
+
+- [对照超时和主动取消](32_channel_cancel_states.xl)
+- [取消后仍然可以取走已经就绪的值](33_ready_before_cancel.xl)
+- [在满通道上区分超时和取消发送](34_full_cancel.xl)
+- [异步发送和接收共享截止时刻](35_async_deadline.xl)
+- [取消一个还在等待空位的发送](36_cancel_pending_send.xl)
+- [在有限等待中辨认取消与成功](37_async_cancel_limits.xl)
+
+## 在多个操作中选择
+
+### 先学会读取选择结果
+
+先把一次接收描述成一个 `ChannelCase`，再交给 `ChannelSelection` 选择。没有选中时下标为 -1。收到值时要用对应的选项和原通道来取值。第 41 课只让一个通道有数据，因此每次都能预测结果。
+
+- [尝试从空通道选择一个接收操作](38_try_channel_case.xl)
+- [从选中的操作取出原类型的值](39_read_selected_case.xl)
+- [用发送选项放入一条订单](40_select_send.xl)
+- [从两条通道中选择有数据的一条](41_select_two_channels.xl)
+
+### 为整个选择设定时限
+
+先练同步等待，再比较提前登记的异步选择。在设有等待上限的第 46 课中，把 `await pending` 移到发送前，先预测此时谁能把订单放进通道。可以在等待后打印 `first.status == channelStatus.timeout` 核对。
+
+- [对照到期时的空队列和已有的消息](42_select_until.xl)
+- [给多个待选操作统一发出取消请求](43_select_cancel.xl)
+- [给同一组操作设置等待时间和取消令牌](44_select_cancel_time.xl)
+- [先登记选择再异步接收](45_select_async.xl)
+- [用有限等待取第一条消息并检查是否还有下一条](46_select_async_deadline.xl)
+- [在异步选择开始后取消等待](47_select_async_cancel.xl)
+- [比较异步选择的超时与主动取消](48_select_async_limits.xl)
+
 ## 线程和共享状态
 
 先等待一个线程返回。需要在多个线程之间共享状态时，可以按场景选择通知、互斥锁或原子计数。

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/45_select_async.xl
+// 预期逐行输出 true、tea。
+// 先保留等待结果，再写入消息，最后用 await 等待选择完成。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto readItem = ChannelCase.receive(inbox)
+auto pending = ChannelSelection.selectAsync([readItem])
+assert inbox.trySend("tea")
+auto chosen = await pending
+println(chosen.status == channelStatus.ok)
+if chosen.status == channelStatus.ok then
+    println(chosen.value(readItem, inbox))
+end
+inbox.close()

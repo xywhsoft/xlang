@@ -4673,6 +4673,91 @@
       "stdout": "cleanup failed\ntrue\ncleanup failed\n"
     },
     {
+      "path": "stdlib/15-concurrent/32_channel_cancel_states.xl",
+      "title": "对照超时和主动取消",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/33_ready_before_cancel.xl",
+      "title": "取消后仍然可以取走已经就绪的值",
+      "stdout": "true\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/34_full_cancel.xl",
+      "title": "在满通道上区分超时和取消发送",
+      "stdout": "true\ntrue\ntrue\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/35_async_deadline.xl",
+      "title": "异步发送和接收共享截止时刻",
+      "stdout": "true\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/36_cancel_pending_send.xl",
+      "title": "取消一个还在等待空位的发送",
+      "stdout": "true\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/37_async_cancel_limits.xl",
+      "title": "在有限等待中辨认取消与成功",
+      "stdout": "true\ntrue\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/38_try_channel_case.xl",
+      "title": "尝试从空通道选择一个接收操作",
+      "stdout": "true\n-1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/39_read_selected_case.xl",
+      "title": "从选中的操作取出原类型的值",
+      "stdout": "0\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/40_select_send.xl",
+      "title": "用发送选项放入一条订单",
+      "stdout": "true\n1\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/41_select_two_channels.xl",
+      "title": "从两条通道中选择有数据的一条",
+      "stdout": "1\npot\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/42_select_until.xl",
+      "title": "对照到期时的空队列和已有的消息",
+      "stdout": "true\n7\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/43_select_cancel.xl",
+      "title": "给多个待选操作统一发出取消请求",
+      "stdout": "true\n-1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/44_select_cancel_time.xl",
+      "title": "给同一组操作设置等待时间和取消令牌",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/45_select_async.xl",
+      "title": "先登记选择再异步接收",
+      "stdout": "true\ntea\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/46_select_async_deadline.xl",
+      "title": "用有限等待取第一条消息并检查是否还有下一条",
+      "stdout": "tea\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/47_select_async_cancel.xl",
+      "title": "在异步选择开始后取消等待",
+      "stdout": "true\n-1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/48_select_async_limits.xl",
+      "title": "比较异步选择的超时与主动取消",
+      "stdout": "true\ntrue\n"
+    },
+    {
       "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
       "title": "汇总 JSON Lines 工单并输出占比",
       "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",

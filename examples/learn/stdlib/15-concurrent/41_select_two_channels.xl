@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/41_select_two_channels.xl
+// 预期逐行输出 1、pot。
+// 只给第二条通道放入数据，使结果只由输入决定。改为给第一条发送，观察下标。
+import concurrent
+
+channel<string> tea = channel::<string>(1)
+channel<string> tools = channel::<string>(1)
+assert tools.trySend("pot")
+auto drink = ChannelCase.receive(tea)
+auto kitchen = ChannelCase.receive(tools)
+auto chosen = ChannelSelection.selectTimeout([drink, kitchen], 1000)
+println(chosen.index)
+
+if chosen.status == channelStatus.ok then
+    if chosen.index == 0 then
+        println(chosen.value(drink, tea))
+    else
+        println(chosen.value(kitchen, tools))
+    end
+end
+tea.close()
+tools.close()

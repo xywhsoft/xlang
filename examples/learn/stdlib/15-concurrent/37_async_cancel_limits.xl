@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/37_async_cancel_limits.xl
+// 预期逐行输出 true、true、tea、true。
+// 空通道需要等，先给它一个已取消的令牌。随后发送、取值都能立即完成，再次读取则需要等待。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto source = CancellationSource()
+source.cancel()
+auto empty = await inbox.recvAsyncTimeoutCancel(1000, source.token)
+println(empty.status == channelStatus.cancelled)
+
+auto sent = await inbox.sendAsyncUntilCancel("tea", uint64(0), source.token)
+println(sent == channelStatus.ok)
+auto item = await inbox.recvAsyncUntilCancel(uint64(0), source.token)
+println(item.value ?? "missing")
+auto again = await inbox.recvAsyncUntilCancel(uint64(0), source.token)
+println(again.status == channelStatus.cancelled)
+inbox.close()

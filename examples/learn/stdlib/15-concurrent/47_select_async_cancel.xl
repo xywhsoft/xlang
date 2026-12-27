@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/47_select_async_cancel.xl
+// 预期逐行输出 true、-1。
+// 等待已经发起，通道仍然为空。在另一条语句中发出取消，再确认没有选中任何一项。
+import concurrent
+
+channel<int> inbox = channel::<int>(1)
+auto source = CancellationSource()
+auto option = ChannelCase.receive(inbox)
+auto pending = ChannelSelection.selectAsyncCancel([option], source.token)
+source.cancel()
+auto chosen = await pending
+println(chosen.status == channelStatus.cancelled)
+println(chosen.index)
+inbox.close()

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/33_ready_before_cancel.xl
+// 预期逐行输出 true、tea、true。
+// 消息已经在队列里，立即可读。读完后再次等待，才会观察到取消状态。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto source = CancellationSource()
+assert inbox.sendCancel("tea", source.token) == channelStatus.ok
+source.cancel()
+
+auto status, first = inbox.recvUntilCancel(0, source.token)
+println(status == channelStatus.ok)
+println(first ?? "missing")
+auto stopped, next = inbox.recvUntilCancel(0, source.token)
+println(stopped == channelStatus.cancelled)
+inbox.close()

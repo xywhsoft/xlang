@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/34_full_cancel.xl
+// 预期逐行输出 true、true、true、1。
+// 对满通道追加数据时才需要等待。比较三次发送所返回的状态，最后检查实际入队数量。
+import concurrent
+
+channel<int> inbox = channel::<int>(1)
+auto source = CancellationSource()
+println(inbox.sendTimeoutCancel(3, 0, source.token) == channelStatus.ok)
+println(inbox.sendUntilCancel(7, 0, source.token) == channelStatus.timeout)
+source.cancel()
+println(inbox.sendCancel(7, source.token) == channelStatus.cancelled)
+println(inbox.count())
+inbox.close()

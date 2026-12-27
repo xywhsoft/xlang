@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/35_async_deadline.xl
+// 预期逐行输出 true、tea、true。
+// 只计算一次截止时刻。完成一次配对后，最后一行让空通道立即超时。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+uint64 deadline = time.monotonic() + uint64(1000)
+auto sent = await inbox.sendAsyncUntil("tea", deadline)
+println(sent == channelStatus.ok)
+auto order = await inbox.recvAsyncUntil(deadline)
+println(order.value ?? "missing")
+auto empty = await inbox.recvAsyncUntil(uint64(0))
+println(empty.status == channelStatus.timeout)
+inbox.close()

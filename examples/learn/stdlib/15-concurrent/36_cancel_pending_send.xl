@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/36_cancel_pending_send.xl
+// 预期逐行输出 true、true、tea。
+// 先把唯一的空位占满。取消第二次异步发送后，队列里仍然只有原先的订单。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+auto source = CancellationSource()
+auto sent = await inbox.sendAsyncTimeout("tea", 1000)
+println(sent == channelStatus.ok)
+
+auto pending = inbox.sendAsyncCancel("pot", source.token)
+source.cancel()
+auto result = await pending
+println(result == channelStatus.cancelled)
+auto original = await inbox.recvAsyncTimeout(0)
+println(original.value ?? "missing")
+inbox.close()

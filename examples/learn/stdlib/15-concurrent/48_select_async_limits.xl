@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/48_select_async_limits.xl
+// 预期逐行输出 true、true。
+// 第一次给相对超时，第二次给绝对时刻。只有中间调用了 cancel，第二次才是取消结果。
+import concurrent
+
+channel<int> inbox = channel::<int>(1)
+auto source = CancellationSource()
+array<ChannelCase> options = [ChannelCase.receive(inbox)]
+auto first = await ChannelSelection.selectAsyncTimeoutCancel(options, 0, source.token)
+println(first.status == channelStatus.timeout)
+source.cancel()
+
+auto next = await ChannelSelection.selectAsyncUntilCancel(options, uint64(0), source.token)
+println(next.status == channelStatus.cancelled)
+inbox.close()

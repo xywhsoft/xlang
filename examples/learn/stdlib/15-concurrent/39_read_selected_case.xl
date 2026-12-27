@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/39_read_selected_case.xl
+// 预期逐行输出 0、tea。
+// 构造接收项时要记住它和对应的通道。取值时再次提供这两项，得到原来的字符串。
+import concurrent
+
+channel<string> inbox = channel::<string>(1)
+assert inbox.trySend("tea")
+auto receive = ChannelCase.receive(inbox)
+auto chosen = ChannelSelection.select([receive])
+println(chosen.index)
+if chosen.status == channelStatus.ok then
+    println(chosen.value(receive, inbox))
+end
+inbox.close()

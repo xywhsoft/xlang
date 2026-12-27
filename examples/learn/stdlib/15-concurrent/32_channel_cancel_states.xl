@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/32_channel_cancel_states.xl
+// 预期逐行输出 true、true、true。
+// 通道为空时先做一次零等待，再请求取消。最后一次等待可以区分超时和取消。
+import concurrent
+
+channel<int> inbox = channel::<int>(1)
+auto source = CancellationSource()
+auto status, first = inbox.recvTimeoutCancel(0, source.token)
+println(status == channelStatus.timeout)
+
+source.cancel()
+auto stopped, second = inbox.recvCancel(source.token)
+println(stopped == channelStatus.cancelled)
+println(second == null)
+inbox.close()
