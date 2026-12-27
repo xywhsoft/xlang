@@ -1,0 +1,171 @@
+func finite(float value) as float
+    if not math.isFinite(value) then throw ValueError "Expected a finite number" end
+    return value
+end
+
+// Neumaier 补偿求和。保留相加时被舍掉的低位。
+class Accumulator
+    private float total = 0.0
+    private float correction = 0.0
+
+    func add(float value)
+        float next = self.total + value
+        if math.abs(self.total) >= math.abs(value)
+            self.correction += (self.total - next) + value
+        else
+            self.correction += (value - next) + self.total
+        end
+        self.total = next
+    end
+
+    func result() as float
+        return self.total + self.correction
+    end
+end
+
+export func sum(array<float> values) as float
+    auto acc = Accumulator()
+    for value in values
+        acc.add(finite(value))
+    end
+    return finite(acc.result())
+end
+
+export func mean(array<float> values) as float
+    if values.length == 0 then throw ValueError "Mean requires data" end
+    auto acc = Accumulator()
+    float n = float(values.length)
+    for value in values
+        acc.add(finite(value))
+    end
+    if math.isFinite(acc.result()) then return acc.result() / n end
+
+    // 总和超出浮点范围时，先除以样本数再累加。
+    auto scaled = Accumulator()
+    for value in values
+        scaled.add(value / n)
+    end
+    return finite(scaled.result())
+end
+
+// 二次中心化处理均值舍入。按最大偏差缩放，避免直接平方过大或过小。
+func spread(array<float> values, bool sample, bool root) as float
+    int count = values.length
+    int divisor = count
+    if sample then divisor -= 1 end
+    if divisor < 1 then throw ValueError "Insufficient observations" end
+    float center = mean(values)
+    float scale = 0.0
+    for value in values
+        scale = math.max(scale, math.abs(value - center))
+    end
+    if scale == 0.0 then return 0.0 end
+    bool rescale = not math.isFinite(scale)
+    if rescale
+        scale = 0.0
+        for value in values
+            scale = math.max(scale, math.abs(value))
+        end
+    end
+    auto offsets = Accumulator()
+    auto squares = Accumulator()
+    for value in values
+        float offset = 0.0
+        if rescale
+            offset = value / scale - center / scale
+        else
+            offset = (value - center) / scale
+        end
+        offsets.add(offset)
+        squares.add(offset * offset)
+    end
+    float shift = offsets.result()
+    float squared = math.max(0.0, squares.result() - shift * shift / float(count)) / float(divisor)
+    if root then return finite(scale * math.sqrt(squared)) end
+    return finite(scale * squared * scale)
+end
+
+export func variance(array<float> values, bool sample=false) as float
+    return spread(values, sample, false)
+end
+
+export func stddev(array<float> values, bool sample=false) as float
+    return spread(values, sample, true)
+end
+
+// 同号数取差值，异号数按比例加权。两端符号相反时直接计算差值可能溢出。
+func interpolate(float start, float stop, float t) as float
+    if t == 0.0 then return start end
+    if t == 1.0 then return stop end
+    if (start < 0.0) != (stop < 0.0) then return start * (1.0 - t) + stop * t end
+    return start + (stop - start) * t
+end
+
+func sift(array<float> values, int index, int endIndex)
+    while index * 2 + 1 < endIndex
+        int child = index * 2 + 1
+        if child + 1 < endIndex and values[child] < values[child + 1] then child += 1 end
+        if values[index] >= values[child] then break end
+        float temp = values[index]
+        values[index] = values[child]
+        values[child] = temp
+        index = child
+    end
+end
+
+export func quantile(array<float> values, float probability) as float
+    if values.length == 0 or not math.isFinite(probability) or probability < 0.0 or probability > 1.0
+        throw ValueError "Expected data and a probability from zero to one"
+    end
+    array<float> sorted = []
+    for value in values
+        sorted.push(finite(value))
+    end
+    int i = int(sorted.length / 2)
+    while i > 0
+        i -= 1
+        sift(sorted, i, sorted.length)
+    end
+    i = sorted.length - 1
+    while i > 0
+        float last = sorted[i]
+        sorted[i] = sorted[0]
+        sorted[0] = last
+        sift(sorted, 0, i)
+        i -= 1
+    end
+    float position = probability * float(sorted.length - 1)
+    int index = int(math.floor(position))
+    if index == sorted.length - 1 then return sorted[index] end
+    return interpolate(sorted[index], sorted[index + 1], position - float(index))
+end
+
+export func median(array<float> values) as float
+    return quantile(values, 0.5)
+end
+
+export func dot(array<float> left, array<float> right) as float
+    if left.length != right.length then throw ValueError "Mismatched vector dimensions" end
+    auto acc = Accumulator()
+    for i, value in left
+        acc.add(finite(value * right[i]))
+    end
+    return finite(acc.result())
+end
+
+export func norm(array<float> values) as float
+    float length = 0.0
+    for value in values
+        length = math.hypot(length, finite(value))
+    end
+    return finite(length)
+end
+
+export func distance(array<float> left, array<float> right) as float
+    if left.length != right.length then throw ValueError "Mismatched vector dimensions" end
+    float length = 0.0
+    for i, value in left
+        length = math.hypot(length, finite(value - right[i]))
+    end
+    return finite(length)
+end

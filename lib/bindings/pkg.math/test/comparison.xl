@@ -1,0 +1,29 @@
+import pkg.math
+
+func column(var data) as array<float>
+    array<float> result = []
+    for value in data
+        result.push(float(string(value)))
+    end
+    return result
+end
+
+func main(...) as int
+    var inputs = json.parse(file.readText("inputs.json"))
+    array<string> lines = []
+    for row in inputs
+        auto x = column(row[0])
+        auto y = column(row[1])
+        array<float> values = [pkg.math.sum(x), pkg.math.mean(x), pkg.math.variance(x),
+            pkg.math.variance(x, true), pkg.math.stddev(x), pkg.math.stddev(x, true),
+            pkg.math.median(x), pkg.math.quantile(x, 0.25), pkg.math.quantile(x, 0.75),
+            pkg.math.dot(x, y), pkg.math.norm(x), pkg.math.distance(x, y)]
+        array<string> fields = []
+        for value in values
+            fields.push(float.format(value, ".17g"))
+        end
+        lines.push(string.join(fields, ","))
+    end
+    assert file.writeBytesAtomic(string(arg[1]), string.bytes(string.join(lines, "\n")))
+    return 0
+end

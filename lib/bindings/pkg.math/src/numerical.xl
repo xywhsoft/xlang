@@ -1,0 +1,66 @@
+export func linspace(float start, float stop, int count) as array<float>
+    finite(start)
+    finite(stop)
+    if count < 1 or count > 1000000 then throw ValueError "Invalid grid size" end
+    array<float> values = [start]
+    int i = 1
+    while i < count
+        values.push(interpolate(start, stop, float(i) / float(count - 1)))
+        i += 1
+    end
+    return values
+end
+
+// 二分求根。以区间半宽为绝对误差界，不将很小的函数值误认为零。
+export func bisect(func(float) as float f, float start, float stop, float tolerance=1.0e-12, int maxIterations=128) as float
+    finite(start)
+    finite(stop)
+    if start >= stop or not math.isFinite(tolerance) or tolerance <= 0.0 or maxIterations < 1 or maxIterations > 4096
+        throw ValueError "Invalid bisection interval or tolerance"
+    end
+    float first = finite(f(start))
+    if first == 0.0 then return start end
+    float last = finite(f(stop))
+    if last == 0.0 then return stop end
+    if (first < 0.0) == (last < 0.0) then throw ValueError "Root is not bracketed" end
+    int i = 0
+    while i < maxIterations
+        float mid = interpolate(start, stop, 0.5)
+        float value = finite(f(mid))
+        if value == 0.0 or math.max(mid - start, stop - mid) <= tolerance then return mid end
+        if mid == start or mid == stop then break end
+        if (first < 0.0) == (value < 0.0)
+            start = mid
+        else
+            stop = mid
+        end
+        i += 1
+    end
+    throw RuntimeError "Bisection did not reach the requested tolerance"
+end
+
+// 复合 Simpson 公式，支持反向积分。先按区间长度归一化权重。
+export func integrate(func(float) as float f, float start, float stop, int intervals=1024) as float
+    finite(start)
+    finite(stop)
+    if intervals < 2 or intervals > 1000000 or intervals % 2 != 0 then throw ValueError "Expected an even interval count" end
+    if start == stop then return 0.0 end
+    float divisor = 3.0 * float(intervals)
+    auto acc = Accumulator()
+    int i = 0
+    while i <= intervals
+        float x = interpolate(start, stop, float(i) / float(intervals))
+        float weight = 2.0
+        if i == 0 or i == intervals
+            weight = 1.0
+        elseif i % 2 != 0
+            weight = 4.0
+        end
+        acc.add(finite(f(x)) * (weight / divisor))
+        i += 1
+    end
+    float average = finite(acc.result())
+    float width = stop - start
+    if not math.isFinite(width) then return finite(average * stop - average * start) end
+    return finite(average * width)
+end

@@ -1,0 +1,28 @@
+import pkg.math
+
+func main(...) as int
+    assert pkg.math.version() == "2.0.0"
+    assert pkg.math.available_export() and pkg.math.add_one_export(5) == 6
+    assert pkg.math.sum([]) == 0.0 and pkg.math.norm([]) == 0.0
+    assert pkg.math.sum([1.0e16, 1.0, -1.0e16]) == 1.0
+    assert pkg.math.mean([1.0e308, 1.0e308]) == 1.0e308
+    assert pkg.math.stddev([1.0e308, -1.0e308]) == 1.0e308
+    assert pkg.math.stddev([1.0e-240, -1.0e-240]) == 1.0e-240
+    assert pkg.math.variance([1.0e16, 10000000000000002.0]) == 1.0
+    array<float> data = [5.0, 1.0, 4.0, 3.0, 2.0]
+    assert pkg.math.mean(data) == 3.0
+    assert pkg.math.variance(data) == 2.0
+    assert pkg.math.variance(data, sample=true) == 2.5
+    assert pkg.math.variance([1.0]) == 0.0
+    assert pkg.math.quantile(data, 0.0) == 1.0 and pkg.math.quantile(data, 1.0) == 5.0
+    assert pkg.math.quantile(data, 0.125) == 1.5 and pkg.math.median(data) == 3.0
+    assert data[0] == 5.0 and data[1] == 1.0
+    assert pkg.math.median([-1.0e308, 1.0e308]) == 0.0
+    assert pkg.math.dot([1.0, -2.0], [3.0, 4.0]) == -5.0
+    assert pkg.math.distance([3.0, 4.0], [0.0, 0.0]) == 5.0
+    assert math.abs(pkg.math.norm([3.0e280, 4.0e280]) / 5.0e280 - 1.0) < 1.0e-14
+    auto grid = pkg.math.linspace(1.0e308, -1.0e308, 3)
+    assert grid[0] == 1.0e308 and grid[1] == 0.0 and grid[2] == -1.0e308
+    assert pkg.math.linspace(4.0, 2.0, 1)[0] == 4.0
+    return 0
+end

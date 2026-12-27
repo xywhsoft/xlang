@@ -1,0 +1,90 @@
+{
+  "name": "pkg.math",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/measurements.xl": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc",
+    "README.md": "3e394fce6a40a3dd1611ace3e163967d38a4c2b599435c61367325e747f6c9b3",
+    "src/legacy.xl": "8764ecb1605897196433a481310c5d6a4a3007b965102ad5d8b04c763be76f3a",
+    "src/numerical.xl": "864beef43b545dc23361d962bf2da4ef3a93026efa60f665545988dbec575bba",
+    "src/statistics.xl": "79ff9f59dbb44946ea5844ccee9b776ff79446e535948a844f8cb50e057c8ed4",
+    "test/comparison.xl": "e406c966f7d87f62e71872997b6d70b6156c03719ba407a5f65fa77409d1b4d7",
+    "test/errors.xl": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897",
+    "test/numerical.xl": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6",
+    "test/statistics.xl": "ab91dabc379e4ae30616dca04e2663d3d3fd29ab754856048482a90958b94d58",
+    "xlang.package.json": "7c880962d6c70939b66580ae1cbdfe621ab518aad2f4425274fff39e67c1835d"
+  },
+  "tests": [
+    {
+      "source": "extlib_pkg_math.xl",
+      "sha256": "79bf05da2945befa7daaf4fc098044ab71f9b6a7a4710166c8f047c276626535"
+    },
+    {
+      "source": "measurements.xl",
+      "sha256": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc"
+    },
+    {
+      "source": "comparison.xl",
+      "sha256": "e406c966f7d87f62e71872997b6d70b6156c03719ba407a5f65fa77409d1b4d7"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897"
+    },
+    {
+      "source": "numerical.xl",
+      "sha256": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6"
+    },
+    {
+      "source": "statistics.xl",
+      "sha256": "ab91dabc379e4ae30616dca04e2663d3d3fd29ab754856048482a90958b94d58"
+    },
+    {
+      "source": "01_call_dotted_package.xl",
+      "sha256": "62cf746f7e4bac5d0ad59f978a5ec33c9e9352d452fd454acd649f9faea7c90c"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/pkg.math-win_x64-a8t42bsb/pkg.math-win_x64.zip",
+  "archiveSha256": "36457abdce128353b848ba255a963db0da93aa834ad63ea944eb70af285b69ee",
+  "reference": {
+    "python": "3.12.16",
+    "inputs": 70,
+    "inputsSha256": "c7278d9d19dd56e9dd80fcab0edaa65447096f883e40503b7eb04b20055a4904",
+    "results": {
+      "jit": {
+        "comparisons": 840,
+        "maxRelativeError": 9.041133609651482e-16,
+        "sha256": "14ea35065761d8f257759789c2843dabebe516f06a98069dd99d66c02b7ade4a"
+      },
+      "aot": {
+        "comparisons": 840,
+        "maxRelativeError": 9.041133609651482e-16,
+        "sha256": "14ea35065761d8f257759789c2843dabebe516f06a98069dd99d66c02b7ade4a"
+      }
+    }
+  },
+  "builders": {
+    "check_pkg_math_extlib.py": "8751eb1b280bb9b7f69fed96d33691cc4f5f530ed8093ed48c8d684f5ff6c2a9",
+    "check_ml_extlibs.py": "e7b38ce26787faf404c9a705fc7f18031a0bc465a48d4c3f304be2af4dfcea42",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "statistics and vectors against Python statistics, math.fsum, hypot and dist",
+    "cancellation, tiny data, high offsets and large finite magnitudes",
+    "Simpson integration and bisection, invalid callback results, convergence and domain errors",
+    "dotted import, legacy default arguments and exports",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/pkg.math-win_x64-repeat-qvbtx1r6/pkg.math-win_x64.zip",
+    "archiveSha256": "36457abdce128353b848ba255a963db0da93aa834ad63ea944eb70af285b69ee"
+  }
+}

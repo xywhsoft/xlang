@@ -44,6 +44,7 @@ EXPECTED = {
     "treesitter": {"examples/rename.xl": "square\nsquared\n"},
     "html5": {"examples/links.xl": "茶 & 水\n/a\n"},
     "pptx": {"examples/harvest.xl": "1\n"},
+    "pkg.math": {"examples/measurements.xl": "4.00\n3.50\n1.414214\n0.333333\n"},
     "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
     "pcap": {"examples/records.xl": "ETHERNET\n125000000\n14\n60\n"},
     "harfbuzz": {"examples/shape.xl": "ltr Latn\n7\n8135\n"},
@@ -370,7 +371,8 @@ processor.close()
 
 
 def fixtures(package, work):
-    yield ROOT / f"test/cases/extlib_{package.name}.xl", ""
+    case_name = package.name.replace(".", "_")
+    yield ROOT / f"test/cases/extlib_{case_name}.xl", ""
     for part in ("examples", "test"):
         for source in sorted((package / part).glob("*.xl")):
             key = source.relative_to(package).as_posix()

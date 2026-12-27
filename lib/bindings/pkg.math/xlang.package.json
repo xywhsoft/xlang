@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "pkg.math",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/legacy.xl",
+      "src/statistics.xl",
+      "src/numerical.xl"
+    ],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

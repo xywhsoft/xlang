@@ -1,0 +1,18 @@
+import pkg.math
+
+func square(float x) as float
+    return x * x
+end
+
+func crossing(float x) as float
+    return square(x) - 2.0
+end
+
+func main(...) as int
+    array<float> samples = [7.0, 2.0, 3.0, 4.0]
+    println(float.format(pkg.math.mean(samples), ".2f"))
+    println(float.format(pkg.math.median(samples), ".2f"))
+    println(float.format(pkg.math.bisect(crossing, 0.0, 2.0), ".6f"))
+    println(float.format(pkg.math.integrate(square, 0.0, 1.0), ".6f"))
+    return 0
+end

@@ -1,0 +1,54 @@
+import pkg.math
+
+func cubic(float x) as float
+    return x * x * x - 3.0 * x + 1.0
+end
+
+func negative(float x) as float
+    return -x
+end
+
+func shifted(float x) as float
+    return (x - 0.3) * 1.0e-200
+end
+
+func undefinedAtZero(float x) as float
+    if x == 0.0 then return math.nan end
+    return x
+end
+
+func main(...) as int
+    assert math.abs(pkg.math.integrate(cubic, 0.0, 2.0, 2)) < 1.0e-14
+    assert math.abs(pkg.math.integrate(math.sin, 0.0, math.pi, 512) - 2.0) < 1.0e-9
+    assert math.abs(pkg.math.integrate(math.sin, math.pi, 0.0) + 2.0) < 1.0e-9
+    assert pkg.math.integrate(undefinedAtZero, 0.0, 0.0) == 0.0
+    assert math.abs(pkg.math.bisect(shifted, 0.0, 1.0) - 0.3) < 1.0e-12
+    assert pkg.math.bisect(negative, 0.0, 1.0) == 0.0
+    assert pkg.math.bisect(negative, -1.0e308, 1.0e308) == 0.0
+    try
+        pkg.math.bisect(shifted, 0.0, 1.0, maxIterations=1)
+        assert false, "no convergence"
+    catch RuntimeError caught
+    end
+    try
+        pkg.math.bisect(negative, 1.0, 2.0)
+        assert false, "no bracket"
+    catch ValueError caught
+    end
+    try
+        pkg.math.bisect(undefinedAtZero, -1.0, 1.0)
+        assert false, "undefined midpoint"
+    catch ValueError caught
+    end
+    try
+        pkg.math.integrate(negative, 0.0, 1.0, 3)
+        assert false, "odd count"
+    catch ValueError caught
+    end
+    try
+        pkg.math.integrate(undefinedAtZero, -1.0, 1.0, 2)
+        assert false, "undefined sample"
+    catch ValueError caught
+    end
+    return 0
+end

@@ -1,0 +1,70 @@
+import pkg.math
+
+func main(...) as int
+    try
+        pkg.math.add_one(9223372036854775807)
+        assert false, "expected invalid add_one"
+    catch ValueError caught
+    end
+    try
+        pkg.math.mean([])
+        assert false, "expected invalid mean"
+    catch ValueError caught
+    end
+    try
+        pkg.math.sum([math.nan])
+        assert false, "expected invalid sum"
+    catch ValueError caught
+    end
+    try
+        pkg.math.mean([math.inf])
+        assert false, "expected invalid mean"
+    catch ValueError caught
+    end
+    try
+        pkg.math.variance([1.0], true)
+        assert false, "expected invalid variance"
+    catch ValueError caught
+    end
+    try
+        pkg.math.variance([-1.0e308, 1.0e308])
+        assert false, "expected invalid variance"
+    catch ValueError caught
+    end
+    try
+        pkg.math.median([])
+        assert false, "expected invalid median"
+    catch ValueError caught
+    end
+    try
+        pkg.math.quantile([1.0], math.nan)
+        assert false, "expected invalid quantile"
+    catch ValueError caught
+    end
+    try
+        pkg.math.quantile([1.0], 1.1)
+        assert false, "expected invalid quantile"
+    catch ValueError caught
+    end
+    try
+        pkg.math.dot([1.0], [])
+        assert false, "expected invalid dot"
+    catch ValueError caught
+    end
+    try
+        pkg.math.distance([], [0.0])
+        assert false, "expected invalid distance"
+    catch ValueError caught
+    end
+    try
+        pkg.math.norm([math.inf])
+        assert false, "expected invalid norm"
+    catch ValueError caught
+    end
+    try
+        pkg.math.linspace(2.0, 3.0, 0)
+        assert false, "expected invalid linspace"
+    catch ValueError caught
+    end
+    return 0
+end

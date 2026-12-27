@@ -37,7 +37,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 30 个 Windows x64 候选，其中 13 个为纯源码包，17 个携带上游原生库。另 29 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `pkg.math` 的稳定数值运算、统计和边界校验。
+2026-12-27 已有 31 个 Windows x64 候选，其中 14 个为纯源码包，17 个携带上游原生库。另 28 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `ggml` 的 CPU 张量计算、图执行和权重验证。
 
 ### 原生机器学习包设计
 
@@ -93,6 +93,12 @@
 [lmdb 2.0.0](../lib/bindings/lmdb/README.md) 绑定 LMDB 0.9.35，支持默认数据库的二进制键值、读写事务、快照、游标定位与正反向遍历。保留 16 个旧接口，移除记录编解码的固定长度缓冲区，增加异常长度检查。运行 `python -B tools/check_lmdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-storage-lmdb-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
+
+### 数值计算候选
+
+[pkg.math 2.0.0](../lib/bindings/pkg.math/README.md) 增加补偿求和、均值、总体和样本方差及标准差、分位数、中位数、点积、范数、距离、等距网格、二分求根与复合 Simpson 积分。保留原有带点包名、默认参数和导出名。运行 `python -B tools/check_pkg_math_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-numeric-pkg-math-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。每种执行方式分别用 70 组数据与 Python 参考结果做 840 次比较。另测大数相消、极小标准差、非法参数、回调返回非有限值和求根不收敛。两次扩展归档相同。仅支持有限浮点输入，Linux 和更大规模的性能验证待补。
 
 ### 文档与网页候选
 
