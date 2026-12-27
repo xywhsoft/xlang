@@ -37,6 +37,24 @@
 找到相关操作后仍保留原条目，直到确认其语义及限制。新出现且不符合规则的名称进入
 `unclassified`，不会自动标记通过。
 
+## 2.56.0 带检查的迭代器和 ObjectId 读取
+
+[原生对照程序](../lib/bindings/mongodb/test/checked_accessors.c)只对经过验证且
+类型匹配的值调用免检查版本。Windows x64 使用候选包原有的 libbson 2.5.10，
+分别以 `-O1` 和 `-O2` 编译。每次读取 630 份文档中的 5,670 个字段，
+比较 36 对 ObjectId。Linux x64 仍待运行。
+
+| 对照项 | 数量 | 核对范围 |
+| --- | ---: | --- |
+| 迭代器 | 13 | 键、字段类型、布尔值、有符号整数边界、双精度位型、Decimal128 双字、日期的秒和微秒、代码、UTF-8 长度及借用指针、ObjectId 指针 |
+| ObjectId | 6 | 24 位十六进制串的大小写、复制、相等性、顺序、散列、创建时间 |
+
+两个 UTF-8 入口共用 `bson_iter_utf8`，共对应 18 个已有的带检查入口。
+文档包含空串、多字节字符及嵌入零字节的值。负毫秒转换按锁定 SDK 的
+截断商和带符号余数比较。错误类型只传给带检查的函数。
+这 19 项仍归在 `checkedVariant` 组，记录为合法输入上的对照结果，
+不增加导入数。上游的免检查入口不会直接暴露给 xlang。
+
 ## 复核方法
 
 用同一份 SDK、头文件目录清单、候选包和运行时头文件重做接口检查。以下命令中，
@@ -47,6 +65,8 @@
 ```powershell
 python tools/check_mongodb_api.py --sdk-root $sdk --package-root $packages --runtime-include $runtimeInclude --catalog $catalog --receipt api.json
 python tools/review_mongodb_api.py --sdk-root $sdk --package-root $packages --catalog $catalog --api api.json --receipt review.json
+python tools/check_mongodb_accessors.py --package-root $packages --headers "$sdk/include" --api api.json --review review.json --receipt accessors.json
+python -m unittest discover -s tools -p "test_check_mongodb_accessors.py"
 python -m unittest discover -s tools -p "test_*mongodb_api.py"
 ```
 
