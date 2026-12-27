@@ -4903,6 +4903,51 @@
       "stdout": "true\ntrue\n1\n1\n"
     },
     {
+      "path": "stdlib/15-concurrent/78_pool_start.xl",
+      "title": "观察工作池在启动前后的变化",
+      "stdout": "false\ntrue\n2\n8\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/79_pool_result.xl",
+      "title": "把一个计算交给工作池",
+      "stdout": "12\n1\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/80_pool_no_result.xl",
+      "title": "等待一个没有返回值的工作",
+      "stdout": "1\ntrue\n0\n0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/81_pool_task_error.xl",
+      "title": "在单个任务的结果中处理错误",
+      "stdout": "missing order\n1\n0\nfalse\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/82_pool_cancel_before_start.xl",
+      "title": "为提交的工作附带已取消的令牌",
+      "stdout": "true\n1\n0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/83_pool_orderly_stop.xl",
+      "title": "确认已经完成的退出优先于取消等待",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/84_pool_cancel_queue.xl",
+      "title": "保留正在运行的任务并取消排队项",
+      "stdout": "3\ntrue\ntrue\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/85_pool_queue_full.xl",
+      "title": "队列已满时处理提交失败",
+      "stdout": "busy\n1\n2\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/86_group_with_pool.xl",
+      "title": "用任务组等待工作池产生的结果",
+      "stdout": "7\n1\n1\n"
+    },
+    {
       "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
       "title": "汇总 JSON Lines 工单并输出占比",
       "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",

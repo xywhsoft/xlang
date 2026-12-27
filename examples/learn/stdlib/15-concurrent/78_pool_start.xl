@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/78_pool_start.xl
+// 预期逐行输出 false、true、2、8。
+// 创建工作池后先读取快照。两个工作线程共用八个排队位置，读取配置本身不会启动线程。
+import concurrent
+
+auto pool = TaskPool(2, 8)
+println(pool.snapshot().initialized)
+pool.start()
+try
+    auto stats = pool.snapshot()
+    println(stats.initialized)
+    println(stats.threads)
+    println(stats.queueLimit)
+finally
+    pool.close()
+    assert pool.wait(10000)
+end

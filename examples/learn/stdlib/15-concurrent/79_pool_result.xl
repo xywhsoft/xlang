@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/79_pool_result.xl
+// 预期逐行输出 12、1、1。
+// 不显式 start 时，首次提交会启动工作池。close 停止接收新工作，已有任务仍能完成。
+import concurrent
+
+auto pool = TaskPool(1, 4)
+auto area = pool.submit(func() as int
+    return 3 * 4
+end)
+pool.close()
+assert pool.wait(10000)
+
+println(await area)
+auto stats = pool.snapshot()
+println(stats.submitted)
+println(stats.succeeded)

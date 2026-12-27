@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/80_pool_no_result.xl
+// 预期逐行输出 1、true、0、0。
+// 没有返回值的任务也有完成信号。等待工作池关闭后检查排队数和运行数。
+import concurrent
+
+auto calls = AtomicInt64()
+auto pool = TaskPool(1, 4)
+auto job = pool.submit(func()
+    calls.fetchAdd(1)
+end)
+pool.close()
+assert pool.wait(10000)
+await job
+
+println(calls.load())
+auto stats = pool.snapshot()
+println(stats.closed)
+println(stats.queued)
+println(stats.running)

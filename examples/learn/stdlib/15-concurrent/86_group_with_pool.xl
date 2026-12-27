@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/86_group_with_pool.xl
+// 预期逐行输出 7、1、1。
+// 工作池负责运行闭包，任务组持有提交返回的 Future。两边都需要完成各自的收尾。
+import concurrent
+
+auto pool = TaskPool(1, 4)
+auto group = TaskGroup(1)
+auto count = pool.submit(func() as int
+    return 7
+end)
+assert group.add(count)
+pool.close()
+assert group.joinTimeout(10000)
+assert pool.wait(10000)
+
+println(await count)
+println(group.snapshot().completed)
+println(pool.snapshot().completed)

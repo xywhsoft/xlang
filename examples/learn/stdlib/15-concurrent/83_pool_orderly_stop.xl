@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/83_pool_orderly_stop.xl
+// 预期逐行输出 true、true、true。
+// 第一次等待已经确认线程退出。再次检查时，即使截止时刻已过或令牌已取消，也能确认退出。
+import concurrent
+
+auto pool = TaskPool(1, 4)
+pool.start()
+pool.close()
+assert pool.wait(10000)
+
+auto source = CancellationSource()
+source.cancel()
+println(pool.waitUntil(uint64(0)))
+println(pool.waitCancel(source.token, 0))
+println(pool.waitUntilCancel(uint64(0), source.token))

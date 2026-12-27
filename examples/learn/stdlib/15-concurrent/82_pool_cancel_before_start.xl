@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/82_pool_cancel_before_start.xl
+// 预期逐行输出 true、1、0。
+// 先请求取消，再提交工作。任务不需要执行正文即可结束，工作池会单独统计这一项。
+import concurrent
+
+auto source = CancellationSource()
+source.cancel()
+auto pool = TaskPool(1, 4)
+auto pending = pool.submitCancel(func() as int
+    return 7
+end, source.token)
+
+pool.close()
+assert pool.wait(10000)
+println(pending.isCancelled())
+println(pool.snapshot().cancelled)
+println(pool.snapshot().succeeded)

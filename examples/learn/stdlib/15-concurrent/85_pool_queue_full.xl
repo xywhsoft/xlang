@@ -1,0 +1,31 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/85_pool_queue_full.xl
+// 预期逐行输出 busy、1、2。
+// 一个任务占用工作线程，一个任务占用队列中唯一的位置。第三次提交会被拒绝。
+import concurrent
+
+auto started = Event(true)
+auto resume = Event(true)
+auto pool = TaskPool(1, 1)
+auto first = pool.submit(func()
+    started.set()
+    assert resume.wait(10000)
+end)
+assert started.wait(10000)
+auto second = pool.submit(func() as int
+    return 2
+end)
+
+try
+    auto third = pool.submit(func() as int
+        return 3
+    end)
+catch BusyError
+    println("busy")
+finally
+    resume.set()
+    pool.close()
+    assert pool.wait(10000)
+end
+await first
+println(pool.snapshot().rejected)
+println(await second)

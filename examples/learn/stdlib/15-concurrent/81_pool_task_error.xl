@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/81_pool_task_error.xl
+// 预期逐行输出 missing order、1、0、false。
+// 任务正文里的异常通过对应的 Future 报告。工作线程退出时的清理错误另有计数。
+import concurrent
+
+auto pool = TaskPool(1, 4)
+auto order = pool.submit(func() as int
+    throw ValueError "missing order"
+end)
+pool.close()
+assert pool.wait(10000)
+try
+    println(await order)
+catch ValueError problem
+    println(problem.message)
+end
+
+println(pool.snapshot().failed)
+pool.throwIfFailed()
+println(pool.exitFailureCount)
+println(pool.exitFailureSaturated)

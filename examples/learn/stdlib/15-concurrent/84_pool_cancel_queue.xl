@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/84_pool_cancel_queue.xl
+// 预期逐行输出 3、true、true、1。
+// 用两个事件固定先后顺序。第一个任务报告已经开始，然后一直等到主线程允许继续。
+import concurrent
+
+auto started = Event(true)
+auto resume = Event(true)
+auto pool = TaskPool(1, 4)
+auto first = pool.submit(func() as int
+    started.set()
+    assert resume.wait(10000)
+    return 3
+end)
+assert started.wait(10000)
+
+// 只有一个工作线程，所以第二项仍在排队。取消之后要放行第一个任务。
+auto second = pool.submit(func() as int
+    return 7
+end)
+pool.cancel()
+resume.set()
+assert pool.wait(10000)
+println(await first)
+println(second.isCancelled())
+println(pool.snapshot().cancelling)
+println(pool.snapshot().cancelled)
