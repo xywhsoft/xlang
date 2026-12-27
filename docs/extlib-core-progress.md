@@ -98,7 +98,7 @@
 
 [ntp 2.0.0](../lib/bindings/ntp/README.md) 用纯 xlang 实现 NTP v3/v4 单播查询，支持 IPv4、IPv6、对端和原始时间戳匹配、跨纪元时间还原、往返延迟和时钟偏差估算。保留 3 个旧接口。运行 `python -B tools/check_ntp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-network-ntp-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各核对 512 组独立时间向量和 8 个 UDP 回环场景，覆盖错误来源、过期应答、RATE 拒绝、未同步、超时及后续恢复。固定报文覆盖 2036 年回绕和负 Unix 时间。两份源码归档相同。当前只处理未认证的 48 字节基本报文，按毫秒采集本机时间，不调整系统时钟。后续验证 Linux、独立时间服务和多源筛选。
+[8 个入口](../dev/release-materials/provenance/core-network-ntp-doc-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各核对 512 组独立时间向量和 8 个 UDP 回环场景，覆盖错误来源、过期应答、RATE 拒绝、未同步、超时及后续恢复。固定报文覆盖 2036 年回绕和负 Unix 时间。修正 README 中的异常处理示例后，已从解包目录单独编译检查该示例，两份重建归档相同。当前只处理未认证的 48 字节基本报文，按毫秒采集本机时间，不调整系统时钟。后续验证 Linux、独立时间服务和多源筛选。
 
 [coap 2.0.0](../lib/bindings/coap/README.md) 用纯 xlang 实现单播报文编解码、URI 路径与查询选项、四种基本方法、捎带响应、独立应答和超时重传。保留 12 个旧接口，修复路径选项增量和长度编码。运行 `python -B tools/check_coap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

@@ -15,8 +15,6 @@ try
     println(result.offsetNs)
     println(result.delayNs)
     println(result.correctedNs)
-catch TimeoutError
-    println("时间服务器未在期限内应答")
 catch e
     println(string(e))
 end

@@ -2,6 +2,7 @@
 import argparse
 from contextlib import ExitStack, contextmanager
 import json
+import os
 from pathlib import Path
 import platform
 import random
@@ -11,7 +12,7 @@ import tempfile
 import threading
 import time
 
-from check_ml_extlibs import PLATFORM, ROOT, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import PLATFORM, ROOT, XL, archive_package, command, compiler_identity, sha, tree, verify
 
 
 BINDING = ROOT / "lib/bindings/ntp"
@@ -143,6 +144,14 @@ def vector_file(work):
 
 
 def exercise(work, package):
+    snippets = (package / "README.md").read_text(encoding="utf-8").split("```xl\n")[1:]
+    if not snippets:
+        raise ValueError("Missing NTP usage example")
+    for index, snippet in enumerate(snippets):
+        source = work / f"readme-{index}.xl"
+        source.write_text(snippet.split("```", 1)[0], encoding="utf-8")
+        command([XL, "check", source], work, dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent)))
+
     scenarios = {}
     with ExitStack() as peers:
         def prepare(case, source):
@@ -184,7 +193,8 @@ def main():
                       "vectors": 512, "vectorsSha256": sha(work / "vectors.txt")},
         "builders": {name: sha(ROOT / "tools" / name)
                      for name in ("check_ntp_extlib.py", "check_ml_extlibs.py")},
-        "checks": ["check", "JIT", "AOT", "legacy request and decoder, independent UDP request inspection",
+        "checks": ["check", "JIT", "AOT", "xl check README samples from the unpacked archive",
+                   "legacy request and decoder, independent UDP request inspection",
                    "SNTP v3/v4 timestamps, offset and delay, 2036 era rollover, negative Unix time",
                    "source and origin filtering, truncated and oversized packets, RATE, LI, stratum and reversal",
                    "bounded timeout and successful follow-up query"],
