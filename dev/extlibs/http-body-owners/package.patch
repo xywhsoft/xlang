@@ -1,0 +1,638 @@
+--- a/extlibs/xhttp.body/README.md
++++ b/extlibs/xhttp.body/README.md
+@@ -10,7 +10,13 @@
+ - `Body.readAll`：有显式总字节上限的同步便利入口。
+ 
+ `nativeHandle()`、`BodyChunk.data()` 和 `BodyChunk.size` 保留底层路径；语言抽象不会强迫
+-高性能调用方复制 Chunk。异步正文、文件正文与压缩变换将在独立依赖层接入。
++高性能调用方复制 Chunk。异步正文、文件正文与压缩变换由独立分包接入。
++
++## 生命周期
++
++赋值只增加语言对象别名。`share()` 会为同一正文增加独立的原生引用。`BodyReader` 可以先于已返回的 `BodyChunk` 销毁，块持有的数据租约在最后一个别名释放前仍然可读。读取前后拼接的文本按字节长度传递，包含零字节时仍能读回完整内容。
++
++应用通常无需操作 `handle`。读取该属性只借用桥接地址。给它赋 null 会立即释放当前引用，所有别名都能观察到清空。只有新取得的同类所有者才能转交给另一个对象，不能把借用地址当作新所有者。特别是 Reader 的 `nativeHandle()` 返回底层读取器，不能用它替换桥接对象。
+ 
+ ## 同步
+ 
+@@ -21,7 +27,9 @@
+ 
+ ## 测试
+ 
++在仓库根目录执行以下命令，覆盖行为、边界以及对象释放次数。
++
+ ```text
+-release\xl.exe run release\extlibs\xhttp.body\test\xhttp_body_test.xl
+-release\xl.exe build release\extlibs\xhttp.body\test\xhttp_body_test.xl -o out\xhttp_body_test.exe
++python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body
++python -B -X utf8 dev/extlibs/qualification/check_http_body_owners.py
+ ```
+--- a/extlibs/xhttp.body/xlang.package.json
++++ b/extlibs/xhttp.body/xlang.package.json
+@@ -22,7 +22,7 @@
+     "dependencies": [],
+     "coverage": {
+         "mode": "suite",
+-        "tests": ["test/xhttp_body_test.xl"]
++        "tests": ["test/xhttp_body_test.xl", "test/owners.xl"]
+     },
+     "native": { "singleton": false, "loadName": "", "version": "" }
+ }
+--- a/extlibs/xhttp.body/src/xlang/xhttp_body.xl
++++ b/extlibs/xhttp.body/src/xlang/xhttp_body.xl
+@@ -1,3 +1,34 @@
++// 每个语言对象接管一份原生引用。析构只释放，不写回正在退役的对象。
++extern "xhttp_body_create_empty" func __xhttp_body_create_empty() as point
++extern "xhttp_body_create_text" func __xhttp_body_create_text(string text, c_size size) as point
++extern "xhttp_body_destroy_abi" func __xhttp_body_destroy_abi(point raw)
++extern "xhttp_body_native" func __xhttp_body_native(point raw) as point
++extern "xhttp_body_ref" func __xhttp_body_ref(point raw) as point
++extern "xhttp_body_length" func __xhttp_body_length(point raw) as c_longlong
++extern "xhttp_body_flags" func __xhttp_body_flags(point raw) as c_ulonglong
++extern "xhttp_body_replayable" func __xhttp_body_replayable(point raw) as bool
++extern "xhttp_body_view" func __xhttp_body_view(point raw) as point
++extern "xhttp_body_read_all" func __xhttp_body_read_all(point raw, c_ulonglong maxBytes) as point
++extern "xhttp_body_concat" func __xhttp_body_concat(point raw, point other) as point
++extern "xhttp_body_with_text" func __xhttp_body_with_text(point raw, cstring text, bool prepend) as point
++extern "xhttp_body_with_bytes" func __xhttp_body_with_bytes(point raw, point data, c_size size, bool prepend) as point
++
++
++extern "xhttp_body_open" func __xhttp_body_open(point body) as point
++extern "xhttp_body_reader_destroy_abi" func __xhttp_body_reader_destroy_abi(point raw)
++extern "xhttp_body_reader_native" func __xhttp_body_reader_native(point raw) as point
++extern "xhttp_body_reader_next" func __xhttp_body_reader_next(point raw, c_size maxBytes) as point
++extern "xhttp_body_reader_status" func __xhttp_body_reader_status(point raw) as c_longlong
++extern "xhttp_body_reader_bytes" func __xhttp_body_reader_bytes(point raw) as c_ulonglong
++
++
++extern "xhttp_body_chunk_destroy_abi" func __xhttp_body_chunk_destroy_abi(point raw)
++extern "xhttp_body_chunk_native" func __xhttp_body_chunk_native(point raw) as point
++extern "xhttp_body_chunk_data" func __xhttp_body_chunk_data(point raw) as point
++extern "xhttp_body_chunk_size" func __xhttp_body_chunk_size(point raw) as c_ulonglong
++extern "xhttp_body_chunk_copy" func __xhttp_body_chunk_copy(point raw) as point
++
++
+ extern "xhttp_body_last_error" func __xhttp_body_error_native() as point
+ extern "xhttp_body_create_copy" func __xhttp_body_copy(
+     point data, c_size size) as point
+@@ -42,23 +73,79 @@
+ 
+ // Body 是不可变正文源，可由固定字节、自定义流或组合正文实现。
+ export class Body
+-    native point handle
+-    extern "xhttp_body_create_empty" create()
+-    extern "xhttp_body_create_text" create(string text, c_size size)
+-    extern "xhttp_body_wrap" create(point handle)
+-    extern "xhttp_body_destroy_abi" destroy()
+-    extern "xhttp_body_native" func nativeHandle() as point
+-    extern "xhttp_body_ref" func refNative() as point
+-    extern "xhttp_body_length" func lengthNative() as c_longlong
+-    extern "xhttp_body_flags" func flagsNative() as c_ulonglong
+-    extern "xhttp_body_replayable" func replayableNative() as bool
+-    extern "xhttp_body_view" func viewNative() as point
+-    extern "xhttp_body_read_all" func readAllNative(
+-        c_ulonglong maxBytes) as point
+-    extern "xhttp_body_concat" func concatNative(point other) as point
+-    extern "xhttp_body_with_text" func withTextNative(cstring text, bool prepend) as point
+-    extern "xhttp_body_with_bytes" func withBytesNative(
+-        point data, c_size size, bool prepend) as point
++    private point owner
++
++    create()
++        self.owner = __xhttp_body_create_empty()
++    end
++
++    create(string text, c_size size)
++        self.owner = __xhttp_body_create_text(text, size)
++    end
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_body_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_body_destroy_abi(previous)
++        end
++    end
++
++    func nativeHandle() as point
++        return __xhttp_body_native(self.owner)
++    end
++
++    func refNative() as point
++        return __xhttp_body_ref(self.owner)
++    end
++
++    func lengthNative() as c_longlong
++        return __xhttp_body_length(self.owner)
++    end
++
++    func flagsNative() as c_ulonglong
++        return __xhttp_body_flags(self.owner)
++    end
++
++    func replayableNative() as bool
++        return __xhttp_body_replayable(self.owner)
++    end
++
++    func viewNative() as point
++        return __xhttp_body_view(self.owner)
++    end
++
++    func readAllNative(c_ulonglong maxBytes) as point
++        return __xhttp_body_read_all(self.owner, maxBytes)
++    end
++
++    func concatNative(point other) as point
++        return __xhttp_body_concat(self.owner, other)
++    end
++
++    func withTextNative(string text, bool prepend) as point
++        return __xhttp_body_with_text(self.owner, text, prepend)
++    end
++
++    func withBytesNative(point data, c_size size, bool prepend) as point
++        return __xhttp_body_with_bytes(self.owner, data, size, prepend)
++    end
+ 
+     static func empty() as Body
+         return Body()
+@@ -149,14 +236,47 @@
+ 
+ // BodyReader 是单消费状态机，lastStatus 区分 EOF、AGAIN 和错误。
+ export class BodyReader
+-    native point handle
+-    extern "xhttp_body_open" create(point body)
+-    extern "xhttp_body_reader_destroy_abi" destroy()
+-    extern "xhttp_body_reader_native" func nativeHandle() as point
+-    extern "xhttp_body_reader_next" func nextNative(
+-        c_size maxBytes) as point
+-    extern "xhttp_body_reader_status" func statusNative() as c_longlong
+-    extern "xhttp_body_reader_bytes" func bytesNative() as c_ulonglong
++    private point owner
++
++    create(point body)
++        self.owner = __xhttp_body_open(body)
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_body_reader_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_body_reader_destroy_abi(previous)
++        end
++    end
++
++    func nativeHandle() as point
++        return __xhttp_body_reader_native(self.owner)
++    end
++
++    func nextNative(c_size maxBytes) as point
++        return __xhttp_body_reader_next(self.owner, maxBytes)
++    end
++
++    func statusNative() as c_longlong
++        return __xhttp_body_reader_status(self.owner)
++    end
++
++    func bytesNative() as c_ulonglong
++        return __xhttp_body_reader_bytes(self.owner)
++    end
+ 
+     get lastStatus() as int
+         return int(self.statusNative())
+@@ -185,13 +305,47 @@
+ 
+ // BodyChunk 直接持有一次零复制数据租约，销毁时归还来源引用。
+ export class BodyChunk
+-    native point handle
+-    extern "xhttp_body_chunk_wrap" create(point handle)
+-    extern "xhttp_body_chunk_destroy_abi" destroy()
+-    extern "xhttp_body_chunk_native" func nativeHandle() as point
+-    extern "xhttp_body_chunk_data" func data() as point
+-    extern "xhttp_body_chunk_size" func sizeNative() as c_ulonglong
+-    extern "xhttp_body_chunk_copy" func copyNative() as point
++    private point owner
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_body_chunk_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_body_chunk_destroy_abi(previous)
++        end
++    end
++
++    func nativeHandle() as point
++        return __xhttp_body_chunk_native(self.owner)
++    end
++
++    func data() as point
++        return __xhttp_body_chunk_data(self.owner)
++    end
++
++    func sizeNative() as c_ulonglong
++        return __xhttp_body_chunk_size(self.owner)
++    end
++
++    func copyNative() as point
++        return __xhttp_body_chunk_copy(self.owner)
++    end
+ 
+     get size() as int
+         return int(self.sizeNative())
+--- a/extlibs/xhttp.body_stream/README.md
++++ b/extlibs/xhttp.body_stream/README.md
+@@ -9,10 +9,23 @@
+ - `share()` 创建并发生产端引用，最后一个生产端释放时自动发布 EOF。
+ - `info()` 返回一致状态快照；`close()` 排空后 EOF，`fail()` 丢弃待处理队列并传播 Cause。
+ 
+-同步与测试：
++## 生命周期
++
++`share()` 返回独立生产端，普通赋值只创建别名。最后一个生产端释放后，排空待处理数据的读取者会收到 EOF。快照保留取样时的数据。单槽管道中，在等待下一块或等待可写之前应先释放上一块及其别名。
++
++一般只需要 `close()` 和自动析构。给 `handle` 赋 null 会立即释放本生产端，所有别名同步失效。该属性指向桥接对象，不能用 `nativeHandle()` 借出的底层流地址替换它。
++
++## 同步
+ 
+ ```text
+-python tools\sync_xhttp_body_stream_package.py --sync --xrt-root <xrt-root>
+-release\xl.exe run release\extlibs\xhttp.body_stream\test\xhttp_body_stream_test.xl
+-release\xl.exe build release\extlibs\xhttp.body_stream\test\xhttp_body_stream_test.xl -o out\xhttp_body_stream_test.exe
++python tools/sync_xhttp_body_stream_package.py --sync --xrt-root <xrt-root>
+ ```
++
++## 测试
++
++在仓库根目录执行以下命令，覆盖行为、边界以及对象释放次数。
++
++```text
++python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body_stream
++python -B -X utf8 dev/extlibs/qualification/check_http_body_owners.py
++```
+--- a/extlibs/xhttp.body_stream/xlang.package.json
++++ b/extlibs/xhttp.body_stream/xlang.package.json
+@@ -24,7 +24,7 @@
+     ],
+     "coverage": {
+         "mode": "suite",
+-        "tests": ["test/xhttp_body_stream_test.xl"]
++        "tests": ["test/xhttp_body_stream_test.xl", "test/owners.xl"]
+     },
+     "native": { "singleton": false, "loadName": "", "version": "" }
+ }
+--- a/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl
++++ b/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl
+@@ -3,6 +3,33 @@
+ from xhttp.body import Body, BodyChunk
+ from xhttp.body_async import AsyncBodyReader
+ 
++
++
++// 每个语言对象接管一份原生引用。析构只释放，不写回正在退役的对象。
++extern "xhttp_body_stream_info_destroy" func __xhttp_body_stream_info_destroy(point raw)
++extern "xhttp_body_stream_info_pending_bytes" func __xhttp_body_stream_info_pending_bytes(point raw) as c_ulonglong
++extern "xhttp_body_stream_info_pending_chunks" func __xhttp_body_stream_info_pending_chunks(point raw) as c_ulonglong
++extern "xhttp_body_stream_info_written_bytes" func __xhttp_body_stream_info_written_bytes(point raw) as c_ulonglong
++extern "xhttp_body_stream_info_read_bytes" func __xhttp_body_stream_info_read_bytes(point raw) as c_ulonglong
++extern "xhttp_body_stream_info_opened" func __xhttp_body_stream_info_opened(point raw) as bool
++extern "xhttp_body_stream_info_input_closed" func __xhttp_body_stream_info_input_closed(point raw) as bool
++extern "xhttp_body_stream_info_consumer_closed" func __xhttp_body_stream_info_consumer_closed(point raw) as bool
++extern "xhttp_body_stream_info_failed" func __xhttp_body_stream_info_failed(point raw) as bool
++
++
++extern "xhttp_body_stream_create" func __xhttp_body_stream_create(c_ulonglong maxBytes, c_ulonglong maxChunks) as point
++extern "xhttp_body_stream_destroy" func __xhttp_body_stream_destroy(point raw)
++extern "xhttp_body_stream_share" func __xhttp_body_stream_share(point raw) as point
++extern "xhttp_body_stream_body" func __xhttp_body_stream_body(point raw) as point
++extern "xhttp_body_stream_native" func __xhttp_body_stream_native(point raw) as point
++extern "xhttp_body_stream_write" func __xhttp_body_stream_write(point raw, point data, c_size size) as c_longlong
++extern "xhttp_body_stream_write_text" func __xhttp_body_stream_write_text(point raw, string text, c_size size) as c_longlong
++extern "xhttp_body_stream_write_take" func __xhttp_body_stream_write_take(point raw, point buffer) as c_longlong
++extern "xhttp_body_stream_last_write" func __xhttp_body_stream_last_write(point raw) as c_longlong
++extern "xhttp_body_stream_wait_writable" func __xhttp_body_stream_wait_writable(point raw) as future<null>
++extern "xhttp_body_stream_close" func __xhttp_body_stream_close(point raw) as bool
++extern "xhttp_body_stream_fail" func __xhttp_body_stream_fail(point raw, string message, c_int code) as bool
++extern "xhttp_body_stream_info" func __xhttp_body_stream_info(point raw) as point
+ 
+ 
+ export const int STREAM_ERROR = -1
+@@ -16,17 +43,63 @@
+ 
+ // BodyStreamInfo 是一次一致的并发状态快照，不借用流内部存储。
+ export class BodyStreamInfo
+-    native point handle
+-    extern "xhttp_body_stream_info_wrap" create(point handle)
+-    extern "xhttp_body_stream_info_destroy" destroy()
+-    extern "xhttp_body_stream_info_pending_bytes" func pendingBytesNative() as c_ulonglong
+-    extern "xhttp_body_stream_info_pending_chunks" func pendingChunksNative() as c_ulonglong
+-    extern "xhttp_body_stream_info_written_bytes" func writtenBytesNative() as c_ulonglong
+-    extern "xhttp_body_stream_info_read_bytes" func readBytesNative() as c_ulonglong
+-    extern "xhttp_body_stream_info_opened" func openedNative() as bool
+-    extern "xhttp_body_stream_info_input_closed" func inputClosedNative() as bool
+-    extern "xhttp_body_stream_info_consumer_closed" func consumerClosedNative() as bool
+-    extern "xhttp_body_stream_info_failed" func failedNative() as bool
++    private point owner
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_body_stream_info_destroy(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_body_stream_info_destroy(previous)
++        end
++    end
++
++    func pendingBytesNative() as c_ulonglong
++        return __xhttp_body_stream_info_pending_bytes(self.owner)
++    end
++
++    func pendingChunksNative() as c_ulonglong
++        return __xhttp_body_stream_info_pending_chunks(self.owner)
++    end
++
++    func writtenBytesNative() as c_ulonglong
++        return __xhttp_body_stream_info_written_bytes(self.owner)
++    end
++
++    func readBytesNative() as c_ulonglong
++        return __xhttp_body_stream_info_read_bytes(self.owner)
++    end
++
++    func openedNative() as bool
++        return __xhttp_body_stream_info_opened(self.owner)
++    end
++
++    func inputClosedNative() as bool
++        return __xhttp_body_stream_info_input_closed(self.owner)
++    end
++
++    func consumerClosedNative() as bool
++        return __xhttp_body_stream_info_consumer_closed(self.owner)
++    end
++
++    func failedNative() as bool
++        return __xhttp_body_stream_info_failed(self.owner)
++    end
+ 
+     get pendingBytes() as int
+         return int(self.pendingBytesNative())
+@@ -65,26 +138,79 @@
+ 
+ // BodyStream 是并发生产端，body() 暴露唯一的一次性异步消费源。
+ export class BodyStream
+-    native point handle
+-    extern "xhttp_body_stream_create" create(
+-        c_ulonglong maxBytes, c_ulonglong maxChunks)
+-    extern "xhttp_body_stream_wrap" create(point handle)
+-    extern "xhttp_body_stream_destroy" destroy()
+-    extern "xhttp_body_stream_share" func shareNative() as point
+-    extern "xhttp_body_stream_body" func bodyNative() as point
+-    extern "xhttp_body_stream_native" func nativeHandle() as point
+-    extern "xhttp_body_stream_write" func writeNative(
+-        point data, c_size size) as c_longlong
+-    extern "xhttp_body_stream_write_text" func writeTextNative(
+-        string text, c_size size) as c_longlong
+-    extern "xhttp_body_stream_write_take" func writeTakeNative(
+-        point buffer) as c_longlong
+-    extern "xhttp_body_stream_last_write" func lastWriteNative() as c_longlong
+-    extern "xhttp_body_stream_wait_writable" func waitWritableNative() as future<null>
+-    extern "xhttp_body_stream_close" func close() as bool
+-    extern "xhttp_body_stream_fail" func failNative(
+-        string message, c_int code) as bool
+-    extern "xhttp_body_stream_info" func infoNative() as point
++    private point owner
++
++    create(c_ulonglong maxBytes, c_ulonglong maxChunks)
++        self.owner = __xhttp_body_stream_create(maxBytes, maxChunks)
++    end
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_body_stream_destroy(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_body_stream_destroy(previous)
++        end
++    end
++
++    func shareNative() as point
++        return __xhttp_body_stream_share(self.owner)
++    end
++
++    func bodyNative() as point
++        return __xhttp_body_stream_body(self.owner)
++    end
++
++    func nativeHandle() as point
++        return __xhttp_body_stream_native(self.owner)
++    end
++
++    func writeNative(point data, c_size size) as c_longlong
++        return __xhttp_body_stream_write(self.owner, data, size)
++    end
++
++    func writeTextNative(string text, c_size size) as c_longlong
++        return __xhttp_body_stream_write_text(self.owner, text, size)
++    end
++
++    func writeTakeNative(point buffer) as c_longlong
++        return __xhttp_body_stream_write_take(self.owner, buffer)
++    end
++
++    func lastWriteNative() as c_longlong
++        return __xhttp_body_stream_last_write(self.owner)
++    end
++
++    func waitWritableNative() as future<null>
++        return __xhttp_body_stream_wait_writable(self.owner)
++    end
++
++    func close() as bool
++        return __xhttp_body_stream_close(self.owner)
++    end
++
++    func failNative(string message, c_int code) as bool
++        return __xhttp_body_stream_fail(self.owner, message, code)
++    end
++
++    func infoNative() as point
++        return __xhttp_body_stream_info(self.owner)
++    end
+ 
+     static func open(
+         int maxBytes = STREAM_BYTES_DEFAULT,
+diff --git a/extlibs/xhttp.body/test/owners.xl b/extlibs/xhttp.body/test/owners.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body/test/owners.xl
+@@ -0,0 +1,42 @@
++import xhttp.body
++from xhttp.body import Body, BodyReader, BodyChunk
++
++
++
++// 普通赋值共享同一个所有者，share 取得独立引用。
++Body source = Body.fromText("a\0b")
++Body alias = source
++Body shared = source.share()
++assert alias.handle == source.nativeHandle()
++assert shared.nativeHandle() == source.nativeHandle()
++source.handle = source.handle
++assert source.length == 3
++alias.handle = null
++assert source.handle == null
++alias.handle = null
++assert shared.text() == "a\0b"
++
++Body combined = shared.prependText("前\0").appendText("\0后")
++assert combined.text() == "前\0a\0b\0后"
++assert combined.length == string.byteLen("前\0a\0b\0后")
++assert Body.empty().readAll(0).len() == 0
++
++// 分块租约在正文及 Reader 先释放时仍有效。
++BodyReader reader = shared.open()
++BodyChunk? block = reader.next(2)
++if block == null then throw RuntimeError "missing lease" end
++assert reader.bytesRead == 2
++reader.handle = null
++shared.handle = null
++assert block.size == 2
++assert block.text() == "a\0"
++assert combined.text() == "前\0a\0b\0后"
++
++bool rejected = false
++try
++    combined.readAll(-1)
++catch ValueError error
++    rejected = true
++end
++assert rejected and combined.text() == "前\0a\0b\0后"
++println("HTTP body owners ok")
+diff --git a/extlibs/xhttp.body_stream/test/owners.xl b/extlibs/xhttp.body_stream/test/owners.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body_stream/test/owners.xl
+@@ -0,0 +1,49 @@
++import xhttp.body
++from xhttp.body import BodyChunk
++import xhttp.body_stream
++from xhttp.body_stream import BodyStream, BodyStreamInfo
++import xhttp.body_async
++from xhttp.body_async import AsyncBodyReader
++
++
++
++// 归还上一块后再等可写，避免等待自己持有的单槽。
++async func checkLease(BodyStream stream, AsyncBodyReader reader) as string
++    BodyChunk? chunk = await reader.nextAsync(3)
++    if chunk == null then throw RuntimeError "missing stream chunk" end
++    assert stream.writeText("z") == xhttp.body_stream.STREAM_AGAIN
++    return chunk.text()
++end
++
++
++
++// 最后一个生产端释放时，正在等待的消费者必须能观察到 EOF。
++async func endOnDrop()
++    auto producer = BodyStream.open(8, 1)
++    auto reader = producer.reader()
++    auto pending = reader.nextAsync(1)
++    producer.handle = null
++    assert await pending == null
++end
++
++
++
++BodyStream producer = BodyStream.open(3, 1)
++BodyStream alias = producer
++BodyStream second = producer.share()
++assert producer.handle != second.handle
++assert producer.nativeHandle() == second.nativeHandle()
++AsyncBodyReader reader = producer.reader()
++assert producer.writeText("x\0y") == xhttp.body_stream.STREAM_OK
++BodyStreamInfo snapshot = producer.info()
++assert snapshot.pendingChunks == 1 and snapshot.pendingBytes == 3
++alias.handle = null
++assert producer.handle == null
++assert await checkLease(second, reader) == "x\0y"
++await second.waitWritable()
++assert second.info().pendingBytes == 0
++assert second.close()
++assert await reader.nextAsync() == null
++assert snapshot.pendingBytes == 3 and not snapshot.inputClosed
++await endOnDrop()
++println("HTTP stream owners ok")

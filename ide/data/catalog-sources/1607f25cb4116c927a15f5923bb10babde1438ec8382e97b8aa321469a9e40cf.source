@@ -1,0 +1,35 @@
+# xhttp.body
+
+`xhttp.body` 是可独立裁剪的 HTTP 正文源与 Reader 层，不依赖 URL、Header、客户端、
+服务器、文件系统或网络运行时。
+
+- `Body`：不可变、引用计数的固定字节或自定义正文源。
+- `BodyReader`：明确区分 DATA、EOF、AGAIN、ERROR 的单消费状态机。
+- `BodyChunk`：直接持有零复制数据租约，同时提供按需复制到 `Buffer` 的便利路径。
+- `Body.concat/append/prepend`：基于 XRT 组合正文，不提前展开子正文。
+- `Body.readAll`：有显式总字节上限的同步便利入口。
+
+`nativeHandle()`、`BodyChunk.data()` 和 `BodyChunk.size` 保留底层路径；语言抽象不会强迫
+高性能调用方复制 Chunk。异步正文、文件正文与压缩变换由独立分包接入。
+
+## 生命周期
+
+赋值只增加语言对象别名。`share()` 会为同一正文增加独立的原生引用。`BodyReader` 可以先于已返回的 `BodyChunk` 销毁，块持有的数据租约在最后一个别名释放前仍然可读。读取前后拼接的文本按字节长度传递，包含零字节时仍能读回完整内容。
+
+应用通常无需操作 `handle`。读取该属性只借用桥接地址。给它赋 null 会立即释放当前引用，所有别名都能观察到清空。只有新取得的同类所有者才能转交给另一个对象，不能把借用地址当作新所有者。特别是 Reader 的 `nativeHandle()` 返回底层读取器，不能用它替换桥接对象。
+
+## 同步
+
+```text
+python tools\sync_xhttp_body_package.py --sync --xrt-root <xrt-root>
+python tools\sync_xhttp_body_package.py --xrt-root <xrt-root>
+```
+
+## 测试
+
+在仓库根目录执行以下命令，覆盖行为、边界以及对象释放次数。
+
+```text
+python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body
+python -B -X utf8 dev/extlibs/qualification/check_http_body_owners.py
+```

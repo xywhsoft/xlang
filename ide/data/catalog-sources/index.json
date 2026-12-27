@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "fad713a3c35f2d50f3bb9f29fa06048e0917459249a20e92fc0cabd7ade274d3",
+  "catalogSha256": "e9171bd349206146fa2d2ae6478da133b9bd4374876e949da44a4be90a27695b",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2894,17 +2894,17 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body/README.md",
-      "sha256": "98ee4a8c8e85382d2bae104e92737d2ecd47ffaacfda58d3382d4f5a0abd0eb8",
+      "sha256": "1607f25cb4116c927a15f5923bb10babde1438ec8382e97b8aa321469a9e40cf",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sha256": "2832f4096373b8b0429c64a1cd748e998df73f64d609a0bc1128479138860738",
+      "sha256": "dbb3053acf8313e112e58ec705add66a5b96e62d3b1cf2861cece0e0ebbeb1a8",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body/xlang.package.json",
-      "sha256": "ea75f6edbdfa10903d57231f59a4ba3e8167a79037a3a573f806a96429c36ce3",
+      "sha256": "6ccd6b691663910486c133f29565cc7c2117f7679f7dd0f2a24e50eb84e06d12",
       "state": "available"
     },
     {
@@ -2969,17 +2969,17 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_stream/README.md",
-      "sha256": "d0d1bcdbb93abd74739a80748e6057b9ae78fa6377c29194e0b1df6c860c8446",
+      "sha256": "ef2488503ccf3cf9ff8e8840839263773b67cc4181734f678ffb3299a2adbf01",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sha256": "678d9b5dc11bf5d2e02dc2047075eeb46743acaf3097212663b9bde9390458b7",
+      "sha256": "a21507567421adb6d5b0d91a43c6daa4cf0afdc91c78db0dab8232d96cf193d1",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_stream/xlang.package.json",
-      "sha256": "1874039f1a68f4e057f397b5863007d4ea73c4e16c8dd1dd15480fd6f53560f0",
+      "sha256": "95317fee71d1d66b83cdc187b8e74515c528edcdbc21041982c5226b73a91914",
       "state": "available"
     },
     {

@@ -14,7 +14,10 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 RUNTIME = ROOT / "release/win_x64"
 CASES = {
-    "xhttp.body": {"xhttp_body_test": "xhttp.body package ok"},
+    "xhttp.body": {
+        "owners": "HTTP body owners ok",
+        "xhttp_body_test": "xhttp.body package ok",
+    },
     "xhttp.body_async": {"xhttp_body_async_test": "xhttp.body_async package ok"},
     "xhttp.body_codec": {"xhttp_body_codec_test": "xhttp.body_codec package ok"},
     "xhttp.body_decode": {"xhttp_body_decode_test": "xhttp.body_decode package ok"},
@@ -22,7 +25,10 @@ CASES = {
         "boundaries": "xhttp.body_file boundaries ok",
         "xhttp_body_file_test": "xhttp.body_file package ok",
     },
-    "xhttp.body_stream": {"xhttp_body_stream_test": "xhttp.body_stream package ok"},
+    "xhttp.body_stream": {
+        "owners": "HTTP stream owners ok",
+        "xhttp_body_stream_test": "xhttp.body_stream package ok",
+    },
     "xhttp.client": {
         "xhttp_client_request_test": "xhttp.client Request package ok",
         "xhttp_client_exchange_test": "xhttp.client HTTP/1 plan, exchange and response ok",
@@ -102,7 +108,7 @@ def cases(packages, names, joint=False):
             yield name, GLOBALS, "HTTP protocol global lifetime: PASS"
 
 
-def run_case(item, cli, packages, base):
+def run_case(item, cli, packages, base, *, validate_output=None):
     name, source, expected = item
     key = name + "/" + source.stem
     directory = base / key
@@ -137,9 +143,12 @@ def run_case(item, cli, packages, base):
             if stage != "jit":
                 return result
             passed = False
-        if stage in ("jit", "exe") and proc.stdout != expected + "\n":
-            steps[stage]["expected"] = expected + "\n"
-            passed = False
+        if stage in ("jit", "exe"):
+            matches = (proc.stdout == expected + "\n" if validate_output is None
+                       else validate_output(proc.stdout, expected))
+            if not matches:
+                steps[stage]["expected"] = expected + "\n" if validate_output is None else expected
+                passed = False
     result["passed"] = passed
     return result
 

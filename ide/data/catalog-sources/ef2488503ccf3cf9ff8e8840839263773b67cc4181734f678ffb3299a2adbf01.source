@@ -1,0 +1,31 @@
+# xhttp.body_stream
+
+`xhttp.body_stream` 是有界、多生产者、单消费者的 HTTP 正文管道。它在 XRT 硬预算和 Future 契约上提供语言级对象，不把流、锁或 Future 带入固定正文包。
+
+- `BodyStream.body()` 返回未知长度、不可重放的一次性 `Body`。
+- `reader()` 直接返回 `AsyncBodyReader`。
+- `write()` 安全复制；`writeTake()` 成功时把 `Buffer` 连续内存零拷贝转移给流。
+- `STREAM_AGAIN` 表示硬背压；`waitWritable()` 与 `writeAsync()` 提供等待路径。
+- `share()` 创建并发生产端引用，最后一个生产端释放时自动发布 EOF。
+- `info()` 返回一致状态快照；`close()` 排空后 EOF，`fail()` 丢弃待处理队列并传播 Cause。
+
+## 生命周期
+
+`share()` 返回独立生产端，普通赋值只创建别名。最后一个生产端释放后，排空待处理数据的读取者会收到 EOF。快照保留取样时的数据。单槽管道中，在等待下一块或等待可写之前应先释放上一块及其别名。
+
+一般只需要 `close()` 和自动析构。给 `handle` 赋 null 会立即释放本生产端，所有别名同步失效。该属性指向桥接对象，不能用 `nativeHandle()` 借出的底层流地址替换它。
+
+## 同步
+
+```text
+python tools/sync_xhttp_body_stream_package.py --sync --xrt-root <xrt-root>
+```
+
+## 测试
+
+在仓库根目录执行以下命令，覆盖行为、边界以及对象释放次数。
+
+```text
+python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body_stream
+python -B -X utf8 dev/extlibs/qualification/check_http_body_owners.py
+```

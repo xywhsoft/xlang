@@ -2372,15 +2372,15 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body/README.md",
-      "sha256": "98ee4a8c8e85382d2bae104e92737d2ecd47ffaacfda58d3382d4f5a0abd0eb8"
+      "sha256": "1607f25cb4116c927a15f5923bb10babde1438ec8382e97b8aa321469a9e40cf"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sha256": "2832f4096373b8b0429c64a1cd748e998df73f64d609a0bc1128479138860738"
+      "sha256": "dbb3053acf8313e112e58ec705add66a5b96e62d3b1cf2861cece0e0ebbeb1a8"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body/xlang.package.json",
-      "sha256": "ea75f6edbdfa10903d57231f59a4ba3e8167a79037a3a573f806a96429c36ce3"
+      "sha256": "6ccd6b691663910486c133f29565cc7c2117f7679f7dd0f2a24e50eb84e06d12"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_async/README.md",
@@ -2432,15 +2432,15 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_stream/README.md",
-      "sha256": "d0d1bcdbb93abd74739a80748e6057b9ae78fa6377c29194e0b1df6c860c8446"
+      "sha256": "ef2488503ccf3cf9ff8e8840839263773b67cc4181734f678ffb3299a2adbf01"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sha256": "678d9b5dc11bf5d2e02dc2047075eeb46743acaf3097212663b9bde9390458b7"
+      "sha256": "a21507567421adb6d5b0d91a43c6daa4cf0afdc91c78db0dab8232d96cf193d1"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_stream/xlang.package.json",
-      "sha256": "1874039f1a68f4e057f397b5863007d4ea73c4e16c8dd1dd15480fd6f53560f0"
+      "sha256": "95317fee71d1d66b83cdc187b8e74515c528edcdbc21041982c5226b73a91914"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/README.md",
@@ -3631,7 +3631,7 @@
     "categories": {
       "language": 171,
       "standard": 6017,
-      "extension": 22939
+      "extension": 22949
     },
     "issues": []
   },
@@ -438611,7 +438611,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 7,
+      "sourceLine": 38,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438632,7 +438632,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 8,
+      "sourceLine": 39,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438653,7 +438653,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 9,
+      "sourceLine": 40,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438674,7 +438674,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 10,
+      "sourceLine": 41,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438695,7 +438695,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 11,
+      "sourceLine": 42,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438716,7 +438716,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 37,
+      "sourceLine": 68,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438737,7 +438737,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 44,
+      "sourceLine": 75,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438758,7 +438758,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 46,
+      "sourceLine": 78,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438794,7 +438794,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 47,
+      "sourceLine": 82,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438823,7 +438823,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 48,
+      "sourceLine": 86,
+      "sections": [
+        "package:xhttp.body"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body.Body.handle:6dceada9861be01e",
+      "name": "xhttp.body.Body.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body",
+      "kind": "method",
+      "signature": "get xhttp.body.Body.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body.Body.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body",
+      "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
+      "sourceLine": 97,
+      "sections": [
+        "package:xhttp.body"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body.Body.handle:fdc3aaecc2e1d0ba",
+      "name": "xhttp.body.Body.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body",
+      "kind": "method",
+      "signature": "let xhttp.body.Body.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body.Body.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body",
+      "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
+      "sourceLine": 101,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438844,7 +438894,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 50,
+      "sourceLine": 110,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438865,7 +438915,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 51,
+      "sourceLine": 114,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438886,7 +438936,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 52,
+      "sourceLine": 118,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438907,7 +438957,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 53,
+      "sourceLine": 122,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438928,7 +438978,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 54,
+      "sourceLine": 126,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438949,7 +438999,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 55,
+      "sourceLine": 130,
       "sections": [
         "package:xhttp.body"
       ]
@@ -438978,7 +439028,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 56,
+      "sourceLine": 134,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439007,23 +439057,23 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 58,
+      "sourceLine": 138,
       "sections": [
         "package:xhttp.body"
       ]
     },
     {
-      "id": "extension:xhttp.body.Body.withTextNative:192ec40377d2676b",
+      "id": "extension:xhttp.body.Body.withTextNative:20a4dc74bf94be70",
       "name": "xhttp.body.Body.withTextNative",
       "language": "xlang",
       "category": "extension",
       "module": "xhttp.body",
       "kind": "method",
-      "signature": "xhttp.body.Body.withTextNative(cstring text, bool prepend) as point",
+      "signature": "xhttp.body.Body.withTextNative(string text, bool prepend) as point",
       "parameters": [
         {
           "name": "text",
-          "type": "cstring",
+          "type": "string",
           "optional": false,
           "default": "",
           "description": ""
@@ -439043,7 +439093,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 59,
+      "sourceLine": 142,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439086,7 +439136,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 60,
+      "sourceLine": 146,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439107,7 +439157,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 63,
+      "sourceLine": 150,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439136,7 +439186,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 67,
+      "sourceLine": 154,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439165,7 +439215,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 71,
+      "sourceLine": 158,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439186,7 +439236,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 76,
+      "sourceLine": 163,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439207,7 +439257,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 80,
+      "sourceLine": 167,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439228,7 +439278,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 84,
+      "sourceLine": 171,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439249,7 +439299,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 88,
+      "sourceLine": 175,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439270,7 +439320,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 92,
+      "sourceLine": 179,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439291,7 +439341,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 96,
+      "sourceLine": 183,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439312,7 +439362,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 104,
+      "sourceLine": 191,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439341,7 +439391,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 108,
+      "sourceLine": 195,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439370,7 +439420,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 116,
+      "sourceLine": 203,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439399,7 +439449,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 120,
+      "sourceLine": 207,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439428,7 +439478,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 125,
+      "sourceLine": 212,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439457,7 +439507,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 130,
+      "sourceLine": 217,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439486,7 +439536,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 134,
+      "sourceLine": 221,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439515,7 +439565,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 139,
+      "sourceLine": 226,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439544,7 +439594,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 143,
+      "sourceLine": 230,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439565,7 +439615,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 151,
+      "sourceLine": 238,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439594,7 +439644,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 153,
+      "sourceLine": 241,
+      "sections": [
+        "package:xhttp.body"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body.BodyReader.handle:4fbfa92a2b0eaf8f",
+      "name": "xhttp.body.BodyReader.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body",
+      "kind": "method",
+      "signature": "get xhttp.body.BodyReader.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body.BodyReader.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body",
+      "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
+      "sourceLine": 252,
+      "sections": [
+        "package:xhttp.body"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body.BodyReader.handle:5f7579a64567d2e2",
+      "name": "xhttp.body.BodyReader.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body",
+      "kind": "method",
+      "signature": "let xhttp.body.BodyReader.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body.BodyReader.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body",
+      "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
+      "sourceLine": 256,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439615,7 +439715,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 155,
+      "sourceLine": 265,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439644,7 +439744,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 156,
+      "sourceLine": 269,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439665,7 +439765,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 158,
+      "sourceLine": 273,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439686,7 +439786,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 159,
+      "sourceLine": 277,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439707,7 +439807,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 161,
+      "sourceLine": 281,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439728,7 +439828,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 165,
+      "sourceLine": 285,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439757,7 +439857,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 169,
+      "sourceLine": 289,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439778,7 +439878,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 187,
+      "sourceLine": 307,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439807,7 +439907,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 189,
+      "sourceLine": 310,
+      "sections": [
+        "package:xhttp.body"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body.BodyChunk.handle:69b33f2451bc86f9",
+      "name": "xhttp.body.BodyChunk.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body",
+      "kind": "method",
+      "signature": "get xhttp.body.BodyChunk.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body.BodyChunk.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body",
+      "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
+      "sourceLine": 321,
+      "sections": [
+        "package:xhttp.body"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body.BodyChunk.handle:d23b7b134a96942d",
+      "name": "xhttp.body.BodyChunk.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body",
+      "kind": "method",
+      "signature": "let xhttp.body.BodyChunk.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body.BodyChunk.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body",
+      "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
+      "sourceLine": 325,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439828,7 +439978,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 191,
+      "sourceLine": 334,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439849,7 +439999,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 192,
+      "sourceLine": 338,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439870,7 +440020,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 193,
+      "sourceLine": 342,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439891,7 +440041,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 194,
+      "sourceLine": 346,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439912,7 +440062,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 196,
+      "sourceLine": 350,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439933,7 +440083,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 200,
+      "sourceLine": 354,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439954,7 +440104,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 204,
+      "sourceLine": 358,
       "sections": [
         "package:xhttp.body"
       ]
@@ -439975,7 +440125,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body",
       "source": "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl",
-      "sourceLine": 208,
+      "sourceLine": 362,
       "sections": [
         "package:xhttp.body"
       ]
@@ -442152,7 +442302,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 8,
+      "sourceLine": 35,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442173,7 +442323,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 9,
+      "sourceLine": 36,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442194,7 +442344,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 10,
+      "sourceLine": 37,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442215,7 +442365,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 11,
+      "sourceLine": 38,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442236,7 +442386,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 12,
+      "sourceLine": 39,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442257,7 +442407,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 13,
+      "sourceLine": 40,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442278,7 +442428,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 18,
+      "sourceLine": 45,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442307,7 +442457,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 20,
+      "sourceLine": 48,
+      "sections": [
+        "package:xhttp.body_stream"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body_stream.BodyStreamInfo.handle:129319813ee000ef",
+      "name": "xhttp.body_stream.BodyStreamInfo.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body_stream",
+      "kind": "method",
+      "signature": "get xhttp.body_stream.BodyStreamInfo.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body_stream.BodyStreamInfo.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body_stream",
+      "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
+      "sourceLine": 59,
+      "sections": [
+        "package:xhttp.body_stream"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body_stream.BodyStreamInfo.handle:fbc70fc23a6ed845",
+      "name": "xhttp.body_stream.BodyStreamInfo.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body_stream",
+      "kind": "method",
+      "signature": "let xhttp.body_stream.BodyStreamInfo.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body_stream.BodyStreamInfo.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body_stream",
+      "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
+      "sourceLine": 63,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442328,7 +442528,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 22,
+      "sourceLine": 72,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442349,7 +442549,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 23,
+      "sourceLine": 76,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442370,7 +442570,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 24,
+      "sourceLine": 80,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442391,7 +442591,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 25,
+      "sourceLine": 84,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442412,7 +442612,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 26,
+      "sourceLine": 88,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442433,7 +442633,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 27,
+      "sourceLine": 92,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442454,7 +442654,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 28,
+      "sourceLine": 96,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442475,7 +442675,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 29,
+      "sourceLine": 100,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442496,7 +442696,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 31,
+      "sourceLine": 104,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442517,7 +442717,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 35,
+      "sourceLine": 108,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442538,7 +442738,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 39,
+      "sourceLine": 112,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442559,7 +442759,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 43,
+      "sourceLine": 116,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442580,7 +442780,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 47,
+      "sourceLine": 120,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442601,7 +442801,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 51,
+      "sourceLine": 124,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442622,7 +442822,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 55,
+      "sourceLine": 128,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442643,7 +442843,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 59,
+      "sourceLine": 132,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442664,7 +442864,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 67,
+      "sourceLine": 140,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442700,7 +442900,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 69,
+      "sourceLine": 143,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442729,7 +442929,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 71,
+      "sourceLine": 147,
+      "sections": [
+        "package:xhttp.body_stream"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body_stream.BodyStream.handle:3263a56e106a681b",
+      "name": "xhttp.body_stream.BodyStream.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body_stream",
+      "kind": "method",
+      "signature": "get xhttp.body_stream.BodyStream.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body_stream.BodyStream.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body_stream",
+      "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
+      "sourceLine": 158,
+      "sections": [
+        "package:xhttp.body_stream"
+      ]
+    },
+    {
+      "id": "extension:xhttp.body_stream.BodyStream.handle:1a32e88744395784",
+      "name": "xhttp.body_stream.BodyStream.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.body_stream",
+      "kind": "method",
+      "signature": "let xhttp.body_stream.BodyStream.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.body_stream.BodyStream.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.body_stream",
+      "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
+      "sourceLine": 162,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442750,7 +443000,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 73,
+      "sourceLine": 171,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442771,7 +443021,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 74,
+      "sourceLine": 175,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442792,7 +443042,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 75,
+      "sourceLine": 179,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442828,7 +443078,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 76,
+      "sourceLine": 183,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442864,7 +443114,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 78,
+      "sourceLine": 187,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442893,7 +443143,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 80,
+      "sourceLine": 191,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442914,7 +443164,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 82,
+      "sourceLine": 195,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442935,7 +443185,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 83,
+      "sourceLine": 199,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442956,7 +443206,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 84,
+      "sourceLine": 203,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -442992,7 +443242,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 85,
+      "sourceLine": 207,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443013,7 +443263,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 87,
+      "sourceLine": 211,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443049,7 +443299,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 89,
+      "sourceLine": 215,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443070,7 +443320,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 99,
+      "sourceLine": 225,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443091,7 +443341,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 103,
+      "sourceLine": 229,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443112,7 +443362,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 111,
+      "sourceLine": 237,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443133,7 +443383,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 119,
+      "sourceLine": 245,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443162,7 +443412,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 123,
+      "sourceLine": 249,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443191,7 +443441,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 130,
+      "sourceLine": 256,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443220,7 +443470,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 138,
+      "sourceLine": 264,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443241,7 +443491,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 145,
+      "sourceLine": 271,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443277,7 +443527,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 152,
+      "sourceLine": 278,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443306,7 +443556,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 173,
+      "sourceLine": 299,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443342,7 +443592,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 189,
+      "sourceLine": 315,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -443363,7 +443613,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.body_stream",
       "source": "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl",
-      "sourceLine": 193,
+      "sourceLine": 319,
       "sections": [
         "package:xhttp.body_stream"
       ]
@@ -808437,7 +808687,7 @@
     {
       "id": "package:xhttp.body",
       "title": "xhttp.body 使用说明",
-      "markdown": "# xhttp.body\n\n`xhttp.body` 是可独立裁剪的 HTTP 正文源与 Reader 层，不依赖 URL、Header、客户端、\n服务器、文件系统或网络运行时。\n\n- `Body`：不可变、引用计数的固定字节或自定义正文源。\n- `BodyReader`：明确区分 DATA、EOF、AGAIN、ERROR 的单消费状态机。\n- `BodyChunk`：直接持有零复制数据租约，同时提供按需复制到 `Buffer` 的便利路径。\n- `Body.concat/append/prepend`：基于 XRT 组合正文，不提前展开子正文。\n- `Body.readAll`：有显式总字节上限的同步便利入口。\n\n`nativeHandle()`、`BodyChunk.data()` 和 `BodyChunk.size` 保留底层路径；语言抽象不会强迫\n高性能调用方复制 Chunk。异步正文、文件正文与压缩变换将在独立依赖层接入。\n\n## 同步\n\n```text\npython tools\\sync_xhttp_body_package.py --sync --xrt-root <xrt-root>\npython tools\\sync_xhttp_body_package.py --xrt-root <xrt-root>\n```\n\n## 测试\n\n```text\nrelease\\xl.exe run release\\extlibs\\xhttp.body\\test\\xhttp_body_test.xl\nrelease\\xl.exe build release\\extlibs\\xhttp.body\\test\\xhttp_body_test.xl -o out\\xhttp_body_test.exe\n```\n",
+      "markdown": "# xhttp.body\n\n`xhttp.body` 是可独立裁剪的 HTTP 正文源与 Reader 层，不依赖 URL、Header、客户端、\n服务器、文件系统或网络运行时。\n\n- `Body`：不可变、引用计数的固定字节或自定义正文源。\n- `BodyReader`：明确区分 DATA、EOF、AGAIN、ERROR 的单消费状态机。\n- `BodyChunk`：直接持有零复制数据租约，同时提供按需复制到 `Buffer` 的便利路径。\n- `Body.concat/append/prepend`：基于 XRT 组合正文，不提前展开子正文。\n- `Body.readAll`：有显式总字节上限的同步便利入口。\n\n`nativeHandle()`、`BodyChunk.data()` 和 `BodyChunk.size` 保留底层路径；语言抽象不会强迫\n高性能调用方复制 Chunk。异步正文、文件正文与压缩变换由独立分包接入。\n\n## 生命周期\n\n赋值只增加语言对象别名。`share()` 会为同一正文增加独立的原生引用。`BodyReader` 可以先于已返回的 `BodyChunk` 销毁，块持有的数据租约在最后一个别名释放前仍然可读。读取前后拼接的文本按字节长度传递，包含零字节时仍能读回完整内容。\n\n应用通常无需操作 `handle`。读取该属性只借用桥接地址。给它赋 null 会立即释放当前引用，所有别名都能观察到清空。只有新取得的同类所有者才能转交给另一个对象，不能把借用地址当作新所有者。特别是 Reader 的 `nativeHandle()` 返回底层读取器，不能用它替换桥接对象。\n\n## 同步\n\n```text\npython tools\\sync_xhttp_body_package.py --sync --xrt-root <xrt-root>\npython tools\\sync_xhttp_body_package.py --xrt-root <xrt-root>\n```\n\n## 测试\n\n在仓库根目录执行以下命令，覆盖行为、边界以及对象释放次数。\n\n```text\npython -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body\npython -B -X utf8 dev/extlibs/qualification/check_http_body_owners.py\n```\n",
       "source": "release/win_x64/extlibs/xhttp.body/README.md",
       "sourceLine": 1
     },
@@ -808472,7 +808722,7 @@
     {
       "id": "package:xhttp.body_stream",
       "title": "xhttp.body_stream 使用说明",
-      "markdown": "# xhttp.body_stream\n\n`xhttp.body_stream` 是有界、多生产者、单消费者的 HTTP 正文管道。它在 XRT 硬预算和 Future 契约上提供语言级对象，不把流、锁或 Future 带入固定正文包。\n\n- `BodyStream.body()` 返回未知长度、不可重放的一次性 `Body`。\n- `reader()` 直接返回 `AsyncBodyReader`。\n- `write()` 安全复制；`writeTake()` 成功时把 `Buffer` 连续内存零拷贝转移给流。\n- `STREAM_AGAIN` 表示硬背压；`waitWritable()` 与 `writeAsync()` 提供等待路径。\n- `share()` 创建并发生产端引用，最后一个生产端释放时自动发布 EOF。\n- `info()` 返回一致状态快照；`close()` 排空后 EOF，`fail()` 丢弃待处理队列并传播 Cause。\n\n同步与测试：\n\n```text\npython tools\\sync_xhttp_body_stream_package.py --sync --xrt-root <xrt-root>\nrelease\\xl.exe run release\\extlibs\\xhttp.body_stream\\test\\xhttp_body_stream_test.xl\nrelease\\xl.exe build release\\extlibs\\xhttp.body_stream\\test\\xhttp_body_stream_test.xl -o out\\xhttp_body_stream_test.exe\n```\n",
+      "markdown": "# xhttp.body_stream\n\n`xhttp.body_stream` 是有界、多生产者、单消费者的 HTTP 正文管道。它在 XRT 硬预算和 Future 契约上提供语言级对象，不把流、锁或 Future 带入固定正文包。\n\n- `BodyStream.body()` 返回未知长度、不可重放的一次性 `Body`。\n- `reader()` 直接返回 `AsyncBodyReader`。\n- `write()` 安全复制；`writeTake()` 成功时把 `Buffer` 连续内存零拷贝转移给流。\n- `STREAM_AGAIN` 表示硬背压；`waitWritable()` 与 `writeAsync()` 提供等待路径。\n- `share()` 创建并发生产端引用，最后一个生产端释放时自动发布 EOF。\n- `info()` 返回一致状态快照；`close()` 排空后 EOF，`fail()` 丢弃待处理队列并传播 Cause。\n\n## 生命周期\n\n`share()` 返回独立生产端，普通赋值只创建别名。最后一个生产端释放后，排空待处理数据的读取者会收到 EOF。快照保留取样时的数据。单槽管道中，在等待下一块或等待可写之前应先释放上一块及其别名。\n\n一般只需要 `close()` 和自动析构。给 `handle` 赋 null 会立即释放本生产端，所有别名同步失效。该属性指向桥接对象，不能用 `nativeHandle()` 借出的底层流地址替换它。\n\n## 同步\n\n```text\npython tools/sync_xhttp_body_stream_package.py --sync --xrt-root <xrt-root>\n```\n\n## 测试\n\n在仓库根目录执行以下命令，覆盖行为、边界以及对象释放次数。\n\n```text\npython -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body_stream\npython -B -X utf8 dev/extlibs/qualification/check_http_body_owners.py\n```\n",
       "source": "release/win_x64/extlibs/xhttp.body_stream/README.md",
       "sourceLine": 1
     },
@@ -815036,9 +815286,9 @@
       "release/win_x64/extlibs/xhttp-server/src/host_bootstrap.xl": "1ce1e7b6deae955667ce031fcdb2d03fc1586b240185853b9e31b844fcc43b73",
       "release/win_x64/extlibs/xhttp-server/src/server.xl": "4760ed42d80db8f6cdde73b4ab864d1f14a8a3919835d3178d945dd650bfcae9",
       "release/win_x64/extlibs/xhttp-server/xlang.package.json": "cf0243c24a7b1c1e80f80b8ab30402f7d20c03db0ac5f243b9ea5de1abb9fc4a",
-      "release/win_x64/extlibs/xhttp.body/README.md": "98ee4a8c8e85382d2bae104e92737d2ecd47ffaacfda58d3382d4f5a0abd0eb8",
-      "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl": "2832f4096373b8b0429c64a1cd748e998df73f64d609a0bc1128479138860738",
-      "release/win_x64/extlibs/xhttp.body/xlang.package.json": "ea75f6edbdfa10903d57231f59a4ba3e8167a79037a3a573f806a96429c36ce3",
+      "release/win_x64/extlibs/xhttp.body/README.md": "1607f25cb4116c927a15f5923bb10babde1438ec8382e97b8aa321469a9e40cf",
+      "release/win_x64/extlibs/xhttp.body/src/xlang/xhttp_body.xl": "dbb3053acf8313e112e58ec705add66a5b96e62d3b1cf2861cece0e0ebbeb1a8",
+      "release/win_x64/extlibs/xhttp.body/xlang.package.json": "6ccd6b691663910486c133f29565cc7c2117f7679f7dd0f2a24e50eb84e06d12",
       "release/win_x64/extlibs/xhttp.body_async/README.md": "fe3d1f93e28d8e908a6309b1720e5f07d2c3ebbec4e05ecd10ab2c67e8986212",
       "release/win_x64/extlibs/xhttp.body_async/src/xlang/xhttp_body_async.xl": "dad91cd631cf97fbd0ec4ebab407cf230274c5adb3ec95ffe7260e27641da3fb",
       "release/win_x64/extlibs/xhttp.body_async/xlang.package.json": "0d003121340f5bad1f4c38466070f7feab7bf925033d9b05cf1b66af872cfb54",
@@ -815051,9 +815301,9 @@
       "release/win_x64/extlibs/xhttp.body_file/readme.md": "133e2bee3761e112844f38ee5a6879ad1c114bdc199e717479c1e4785a3d2194",
       "release/win_x64/extlibs/xhttp.body_file/src/xlang/xhttp_body_file.xl": "008e79cfc720b1e5ce528e01bd3cf89015cd973614b167ac7dafb66d951150e5",
       "release/win_x64/extlibs/xhttp.body_file/xlang.package.json": "829fd5e1396e39843a865ca173669c1ae93fa0310e2c5761066772ea08940ad5",
-      "release/win_x64/extlibs/xhttp.body_stream/README.md": "d0d1bcdbb93abd74739a80748e6057b9ae78fa6377c29194e0b1df6c860c8446",
-      "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl": "678d9b5dc11bf5d2e02dc2047075eeb46743acaf3097212663b9bde9390458b7",
-      "release/win_x64/extlibs/xhttp.body_stream/xlang.package.json": "1874039f1a68f4e057f397b5863007d4ea73c4e16c8dd1dd15480fd6f53560f0",
+      "release/win_x64/extlibs/xhttp.body_stream/README.md": "ef2488503ccf3cf9ff8e8840839263773b67cc4181734f678ffb3299a2adbf01",
+      "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl": "a21507567421adb6d5b0d91a43c6daa4cf0afdc91c78db0dab8232d96cf193d1",
+      "release/win_x64/extlibs/xhttp.body_stream/xlang.package.json": "95317fee71d1d66b83cdc187b8e74515c528edcdbc21041982c5226b73a91914",
       "release/win_x64/extlibs/xhttp.client/README.md": "344f5a57b8ecc7ccd529c7d09d2530b90272df5731cda86501e0a968009f12ac",
       "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl": "be9ff3767e37f2ba94a9276d0a7032989826c33a7e8298dfa6e768a6326b3b02",
       "release/win_x64/extlibs/xhttp.client/xlang.package.json": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e",
@@ -816647,13 +816897,13 @@
     "publicAstKinds": {
       "class": 833,
       "field": 4009,
-      "create": 147,
-      "get": 1156,
-      "native_extern_special": 131,
-      "func": 1406,
+      "create": 155,
+      "get": 1161,
+      "native_extern_special": 123,
+      "func": 1443,
       "export_func": 1995,
       "export_const": 4086,
-      "native_extern_func": 7408,
+      "native_extern_func": 7371,
       "extern_func": 631,
       "enum": 2,
       "enum_variant": 9,
@@ -816662,7 +816912,7 @@
       "C record": 508,
       "protocol": 1,
       "async_func": 88,
-      "let": 49
+      "let": 54
     }
   }
 }

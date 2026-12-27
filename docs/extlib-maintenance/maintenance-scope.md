@@ -175,7 +175,15 @@ Windows x64 上，九个旧分包单独使用时保留各自实现。与新版 `
 
 在仓库根目录运行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.client`。Windows x64 安装版和源码版在检查、JIT、独立构建及执行四个阶段均通过请求、报文交换、传输与回环示例。传输用例覆盖同步和异步 HTTP、私有根证书验证的 HTTPS、拒绝不兼容的 ALPN、TCP 与 TLS 升级、读取超时后重试和二进制发送。独立程序另连续运行 8 次。原生 C 用例、GCC 严格检查和 IDE 两处目录复核通过。
 
-省略 `--package` 后覆盖全部十个旧分包。安装版通过 16/22，源码版通过 18/22。原 18 项结果不变。两版仍有四项正文退出清理失败，安装版另有两项协议对象退出失败。Linux 和长时间负载尚待验证。详见[逐项结果与交付指纹](../../dev/release-materials/provenance/extlib-maintenance-http-client-20261227.json)。
+客户端刚接入时，十个旧分包共 22 项，安装版通过 16 项，源码版通过 18 项。原 18 项结果不变。两版仍有四项正文退出清理失败，安装版另有两项协议对象退出失败。Linux 和长时间负载尚待验证。详见[逐项结果与交付指纹](../../dev/release-materials/provenance/extlib-maintenance-http-client-20261227.json)。
+
+### 旧版 HTTP 正文所有权与退出清理
+
+[正文补丁](../../dev/extlibs/http-body-owners/package.patch)让 Body、BodyReader、BodyChunk、BodyStream、BodyStreamInfo 各自持有一份原生引用。更换 handle 会释放旧引用。对象退出时调用原有 C 析构入口，不再回写正在销毁的对象。Body.withTextNative 的语言参数改为 string，C 入口仍接收 cstring。测试覆盖中文与内嵌零字节。
+
+Windows x64 下执行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --jobs 2`。安装版通过 22/24，源码版通过 24/24，隔离副本和安装目录结果相同。四项原有正文用例和两项新增所有权用例均通过检查、JIT、独立构建与运行。其余 18 项结果不变。安装版仍有 xhttp.protocol 的 boundaries 和 http_protocol_globals 在独立程序退出时失败。
+
+另运行 `python -B -X utf8 dev/extlibs/qualification/check_http_body_owners.py`，两版都通过 3/3。[专用检查](../../dev/extlibs/qualification/check_http_body_owners.py)在临时副本记录全局对象退出和主动清空句柄时的析构次数、外部回调次数及顺序，另用未插桩包验证未读文件、部分读取的文件与保留数据块一同退出。Linux 和持续负载尚待验证。详见[逐项结果与交付指纹](../../dev/release-materials/provenance/extlib-maintenance-http-body-owners-20261227.json)。
 
 ## 维护边界
 
@@ -319,13 +327,13 @@ Windows x64 上，九个旧分包单独使用时保留各自实现。与新版 `
 
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
-| `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | 已恢复导入与文件接管，两版边界及示例通过，顶层正文退出失败 |
+| `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | Windows 两版通过文件接管、示例、未读与部分读取退出检查，Linux 和持续负载待验 |
 | `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | Windows 两版均通过 4 项，TLS 与升级流类型已更新，Linux 和长时间负载待验 |
 | `xhttp.multipart` | 分段报文构建和解析 | 可导入，但 boundaries.xl 第 76 行找不到 Buffer.appendRaw。隔离升级已并入 xhttp。 | 已修复长度参数，Windows 两版各 2 项通过，待其他环境复验 |
-| `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 安装版和源码版包内用例通过，待其他环境复验 |
-| `xhttp.body_async` | 异步正文读取 | 可导入。隔离升级已并入 xhttp。 | Windows 两版 JIT 通过，独立程序正文通过后退出 1，待修复 |
-| `xhttp.body_codec` | 正文压缩编解码 | 可导入。隔离升级已并入 xhttp。 | Windows 两版 JIT 通过，独立程序正文通过后退出 1，待修复 |
+| `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 两版通过正文、句柄替换与回调释放检查，Linux 和持续负载待验 |
+| `xhttp.body_async` | 异步正文读取 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过异步读取和独立程序退出检查，Linux 和持续负载待验 |
+| `xhttp.body_codec` | 正文压缩编解码 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过编解码和独立程序退出检查，Linux 和持续负载待验 |
 | `xhttp.body_decode` | 正文解码 | 可导入。隔离升级已并入 xhttp。 | Windows 安装版和源码版包内用例通过，待其他环境复验 |
-| `xhttp.body_stream` | 流式正文 | 可导入。隔离升级已并入 xhttp。 | Windows 两版 JIT 通过，独立程序正文通过后退出 1，待修复 |
+| `xhttp.body_stream` | 流式正文 | 可导入。隔离升级已并入 xhttp。 | Windows 两版通过流、读取器与数据块退出检查，Linux 和持续负载待验 |
 | `xhttp.form_data` | 表单数据构建和解析 | 可导入。隔离升级已并入 xhttp。 | Windows 安装版和源码版包内用例通过，待其他环境复验 |
 | `xhttp.protocol` | HTTP 标头与协议工具 | 可导入。隔离升级已并入 xhttp。 | Windows 源码版 5 项通过，安装版 2 项顶层退出失败 |

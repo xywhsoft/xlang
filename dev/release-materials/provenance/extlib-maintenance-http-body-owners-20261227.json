@@ -1,0 +1,746 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "xhttp.body": {
+      "beforeTreeSha256": "bab8c94daf5f819afdcaf561fd28570a3d50ffdf115cc121e97dc8a5457b6b22",
+      "treeSha256": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+      "snapshotSha256": "6be664589a620074d1a724525b64541aaa4d692c492a9ae68e52c6d18849ca12",
+      "unchangedSnapshotFiles": 7
+    },
+    "xhttp.body_stream": {
+      "beforeTreeSha256": "1c3ec27c5bfc5ec8f2821038ed6d35f53f4e1e3c241652ad0770daf7528b93a4",
+      "treeSha256": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053",
+      "snapshotSha256": "9b4b9442bd569a6ef9c98a87e60d97932e9516091e81ca95871782cce89f06d1",
+      "unchangedSnapshotFiles": 7
+    }
+  },
+  "prior": "dev/release-materials/provenance/extlib-maintenance-http-client-20261227.json",
+  "priorSha256": "42976323e6a3d322ee3308110002fa36976bc06b895e40c4f0fc67eed5aee99f",
+  "guard": "dev/extlibs/qualification/check_http_compat.py",
+  "guardSha256": "9d842f1d9326a6263b5164d009776ebd42393bf066910d3795fb94045c23942b",
+  "ownersGuard": "dev/extlibs/qualification/check_http_body_owners.py",
+  "ownersGuardSha256": "10ac93f3f9882125fe458330a1fa1292299e6c7f3c9c4a8b1eb0f12ec623d958",
+  "changes": {
+    "extlibs/xhttp.body/README.md": {
+      "beforeSha256": "98ee4a8c8e85382d2bae104e92737d2ecd47ffaacfda58d3382d4f5a0abd0eb8",
+      "sha256": "1607f25cb4116c927a15f5923bb10babde1438ec8382e97b8aa321469a9e40cf"
+    },
+    "extlibs/xhttp.body/xlang.package.json": {
+      "beforeSha256": "ea75f6edbdfa10903d57231f59a4ba3e8167a79037a3a573f806a96429c36ce3",
+      "sha256": "6ccd6b691663910486c133f29565cc7c2117f7679f7dd0f2a24e50eb84e06d12"
+    },
+    "extlibs/xhttp.body/src/xlang/xhttp_body.xl": {
+      "beforeSha256": "2832f4096373b8b0429c64a1cd748e998df73f64d609a0bc1128479138860738",
+      "sha256": "dbb3053acf8313e112e58ec705add66a5b96e62d3b1cf2861cece0e0ebbeb1a8"
+    },
+    "extlibs/xhttp.body_stream/README.md": {
+      "beforeSha256": "d0d1bcdbb93abd74739a80748e6057b9ae78fa6377c29194e0b1df6c860c8446",
+      "sha256": "ef2488503ccf3cf9ff8e8840839263773b67cc4181734f678ffb3299a2adbf01"
+    },
+    "extlibs/xhttp.body_stream/xlang.package.json": {
+      "beforeSha256": "1874039f1a68f4e057f397b5863007d4ea73c4e16c8dd1dd15480fd6f53560f0",
+      "sha256": "95317fee71d1d66b83cdc187b8e74515c528edcdbc21041982c5226b73a91914"
+    },
+    "extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl": {
+      "beforeSha256": "678d9b5dc11bf5d2e02dc2047075eeb46743acaf3097212663b9bde9390458b7",
+      "sha256": "a21507567421adb6d5b0d91a43c6daa4cf0afdc91c78db0dab8232d96cf193d1"
+    },
+    "extlibs/xhttp.body/test/owners.xl": {
+      "beforeSha256": null,
+      "sha256": "e461af582c9f9f7c9685dca39ae55d20e1e4f9be0d9e0f341fcc73a048569347"
+    },
+    "extlibs/xhttp.body_stream/test/owners.xl": {
+      "beforeSha256": null,
+      "sha256": "1f9cfcd77c618aa6d1a2d481382d59bf8636a0a154a49cae4a62398946bf2486"
+    }
+  },
+  "ownership": "Five language classes own their native references. Explicit handle replacement releases the displaced reference after transfer. Teardown calls the existing destructor without writing back to a retiring object. No extra leaf policy grants.",
+  "compatibility": "The handle property maintains borrowed access to the bridge address. Body.withTextNative accepts string at the language boundary. Its C call still uses cstring (xstrview) including embedded NUL bytes.",
+  "verification": "Per-case stages run in order: check, JIT, build, standalone execution. Two probes instrument C entry points in private copies and record the final release of a referenced body. The file probe runs unmodified packages with globals still holding file owners and a chunk.",
+  "limitations": [
+    "The installed Windows compiler still fails two xhttp.protocol global retirement cases.",
+    "Windows x64 results only. Linux and extended load testing are pending.",
+    "The pre-existing xl.exe delivery fingerprint mismatch is outside this change."
+  ],
+  "stock": {
+    "inputs": {
+      "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "trees": {
+        "xhttp.protocol": "c3326aa078bcac2a87af87a05a15b70e0582d9c49695a2248e982d0c352efde1",
+        "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+        "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+        "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+        "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053",
+        "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+        "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+        "xhttp.body_decode": "79a4e8636451559485f865929db36f752bb1314f43bce86a1430f5cbda127d79",
+        "xhttp.body_codec": "cb8dcab4d4e8c6b0542d1860e7073d678041ebd3f79e6d4535a8e856773c2940",
+        "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+        "xhttp.client": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+      "joint": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f"
+    },
+    "unchangedInputs": true,
+    "fullExit": 1,
+    "fullReportSha256": "6e68b9c31786e2e907c38f388a1aac29d5b438a2b0bf34b7f438e2ff6b1f7d52",
+    "totalCases": 24,
+    "passing": 22,
+    "failures": [
+      "xhttp.protocol/boundaries",
+      "xhttp.protocol/http_protocol_globals"
+    ],
+    "unaffectedCasesIdentical": 18,
+    "earlierExits": {
+      "xhttp.body_async/xhttp_body_async_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_codec/xhttp_body_codec_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_file/xhttp_body_file_test": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "xhttp.body_stream/xhttp_body_stream_test": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "updatedCases": [
+      {
+        "case": "xhttp.body/owners",
+        "sha256": "e461af582c9f9f7c9685dca39ae55d20e1e4f9be0d9e0f341fcc73a048569347",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP body owners ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP body owners ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_async/xhttp_body_async_test",
+        "sha256": "73cbbd8f4e13b006fb26e24ed9b8cfca61c0ac466fa624ac70a9ce1966e1ad58",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_async package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_async package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_codec/xhttp_body_codec_test",
+        "sha256": "4d70a8c9713ca608098f1ae4c59734caa333a287bca560ba24f47c15e6db2e09",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_codec package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_codec package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_file/xhttp_body_file_test",
+        "sha256": "6d237d1623d438e31fa3602de94683511e4ddc08ba1f6282eaf7cd95d227587f",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_stream/owners",
+        "sha256": "1f9cfcd77c618aa6d1a2d481382d59bf8636a0a154a49cae4a62398946bf2486",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP stream owners ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP stream owners ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_stream/xhttp_body_stream_test",
+        "sha256": "12e0561488e5bcf439452ae474316ca7a7dee35f459b3ae36b263f3009248054",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_stream package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_stream package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ],
+    "ownershipProbeExit": 0,
+    "ownershipProbes": {
+      "inputs": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+          "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "traceInputs": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+          "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+          "xhttp.body": "c9875976e33b4b1a7a3dafdd119599342fa4b720f2de7c44f5474e3c2a8a9444",
+          "xhttp.body_stream": "40c93a8f139dbf4f91762e48883ed6c5ffdc468b7a23c97f118b7ede92b84f82"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "owners/global",
+          "sha256": "575c98a50b608c9be8b035215e8182b1d10aa5991408880aa166c1a6c8581dee",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "top-level owners alive\ndrop Info\ndrop Stream\ndrop Stream\ndrop BodyChunk\ndrop Reader\ndrop Body\ndrop Body\nrelease lease\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "top-level owners alive\ndrop Info\ndrop Stream\ndrop Stream\ndrop BodyChunk\ndrop Reader\ndrop Body\ndrop Body\nrelease lease\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "owners/early",
+          "sha256": "a301df86c709a8aab863de90ea70df31448c99e3a38244b87e085d2a80959c1a",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "drop Body\ndrop Body\ndrop Reader\nlease after close\ndrop Stream\ndrop Stream\ntop-level owners alive\ndrop Info\ndrop BodyChunk\nrelease lease\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "drop Body\ndrop Body\ndrop Reader\nlease after close\ndrop Stream\ndrop Stream\ntop-level owners alive\ndrop Info\ndrop BodyChunk\nrelease lease\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "owners/files",
+          "sha256": "cf472ce9c4367405bb53908b02e511da5134f2e4e2bd45275388b5d033f067e2",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "file leases ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "file leases ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    }
+  },
+  "source": {
+    "inputs": {
+      "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+      "trees": {
+        "xhttp.protocol": "c3326aa078bcac2a87af87a05a15b70e0582d9c49695a2248e982d0c352efde1",
+        "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+        "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+        "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+        "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053",
+        "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+        "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+        "xhttp.body_decode": "79a4e8636451559485f865929db36f752bb1314f43bce86a1430f5cbda127d79",
+        "xhttp.body_codec": "cb8dcab4d4e8c6b0542d1860e7073d678041ebd3f79e6d4535a8e856773c2940",
+        "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+        "xhttp.client": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+      "joint": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f"
+    },
+    "unchangedInputs": true,
+    "fullExit": 0,
+    "fullReportSha256": "32a5a8d8970803893e13889e0b60b79f8d836f794bb2e6dcb933f58192ac9907",
+    "totalCases": 24,
+    "passing": 24,
+    "failures": [],
+    "unaffectedCasesIdentical": 18,
+    "earlierExits": {
+      "xhttp.body_async/xhttp_body_async_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_codec/xhttp_body_codec_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_file/xhttp_body_file_test": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "xhttp.body_stream/xhttp_body_stream_test": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "updatedCases": [
+      {
+        "case": "xhttp.body/owners",
+        "sha256": "e461af582c9f9f7c9685dca39ae55d20e1e4f9be0d9e0f341fcc73a048569347",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP body owners ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP body owners ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_async/xhttp_body_async_test",
+        "sha256": "73cbbd8f4e13b006fb26e24ed9b8cfca61c0ac466fa624ac70a9ce1966e1ad58",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_async package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_async package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_codec/xhttp_body_codec_test",
+        "sha256": "4d70a8c9713ca608098f1ae4c59734caa333a287bca560ba24f47c15e6db2e09",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_codec package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_codec package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_file/xhttp_body_file_test",
+        "sha256": "6d237d1623d438e31fa3602de94683511e4ddc08ba1f6282eaf7cd95d227587f",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_stream/owners",
+        "sha256": "1f9cfcd77c618aa6d1a2d481382d59bf8636a0a154a49cae4a62398946bf2486",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP stream owners ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP stream owners ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_stream/xhttp_body_stream_test",
+        "sha256": "12e0561488e5bcf439452ae474316ca7a7dee35f459b3ae36b263f3009248054",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_stream package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_stream package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ],
+    "ownershipProbeExit": 0,
+    "ownershipProbes": {
+      "inputs": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+          "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+          "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+          "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4"
+      },
+      "traceInputs": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+          "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+          "xhttp.body": "c9875976e33b4b1a7a3dafdd119599342fa4b720f2de7c44f5474e3c2a8a9444",
+          "xhttp.body_stream": "40c93a8f139dbf4f91762e48883ed6c5ffdc468b7a23c97f118b7ede92b84f82"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "owners/global",
+          "sha256": "575c98a50b608c9be8b035215e8182b1d10aa5991408880aa166c1a6c8581dee",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "top-level owners alive\ndrop Info\ndrop Stream\ndrop Stream\ndrop BodyChunk\ndrop Reader\ndrop Body\ndrop Body\nrelease lease\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "top-level owners alive\ndrop Info\ndrop Stream\ndrop Stream\ndrop BodyChunk\ndrop Reader\ndrop Body\ndrop Body\nrelease lease\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "owners/early",
+          "sha256": "a301df86c709a8aab863de90ea70df31448c99e3a38244b87e085d2a80959c1a",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "drop Body\ndrop Body\ndrop Reader\nlease after close\ndrop Stream\ndrop Stream\ntop-level owners alive\ndrop Info\ndrop BodyChunk\nrelease lease\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "drop Body\ndrop Body\ndrop Reader\nlease after close\ndrop Stream\ndrop Stream\ntop-level owners alive\ndrop Info\ndrop BodyChunk\nrelease lease\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "owners/files",
+          "sha256": "cf472ce9c4367405bb53908b02e511da5134f2e4e2bd45275388b5d033f067e2",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "file leases ok\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "file leases ok\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    }
+  },
+  "ide": {
+    "catalogSha256": "e9171bd349206146fa2d2ae6478da133b9bd4374876e949da44a4be90a27695b",
+    "sourceIndexSha256": "5447daf164031e59cc4ec916746eaf2764b03ad7ea5df33ccdb2e32f1d691d8e",
+    "added": 11,
+    "removed": 1,
+    "validatedEntries": 22949,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "patches": {
+    "dev/extlibs/http-body-owners/package.patch": "0e6f4b1f11a593b8d25c2f92d482f5242791da750e20f8733cfce1fc7e43b062"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

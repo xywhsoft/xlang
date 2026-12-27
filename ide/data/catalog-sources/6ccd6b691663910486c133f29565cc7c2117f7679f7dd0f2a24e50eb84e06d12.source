@@ -22,7 +22,7 @@
     "dependencies": [],
     "coverage": {
         "mode": "suite",
-        "tests": ["test/xhttp_body_test.xl"]
+        "tests": ["test/xhttp_body_test.xl", "test/owners.xl"]
     },
     "native": { "singleton": false, "loadName": "", "version": "" }
 }
