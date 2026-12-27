@@ -498,7 +498,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1014 个、Linux x64 有 1012 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1079 个、Linux x64 有 1077 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -506,7 +506,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 | 扩展库 | 候选版本与验收记录 | Windows x64 | Linux x64 |
 | --- | --- | ---: | ---: |
-| YAML | [2.39.0](../dev/release-materials/provenance/extlib-api-parity-yaml-node-diagnostic-20261222.json) | 124 | 124 |
+| YAML | [2.61.0](../dev/release-materials/provenance/extlib-api-parity-yaml-composition-batches-20261227.json) | 189 | 189 |
 | LevelDB | [2.24.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-table-status-20261226.json) | 54 | 54 |
 | MongoDB | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json) | 105 | 105 |
 | MySQL | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mysql-227-paired-20261225.json) | 94 | 94 |
@@ -525,6 +525,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
+
+## YAML 2.61.0 双端分批处理验收
+
+[双端记录](../dev/release-materials/provenance/extlib-api-parity-yaml-composition-batches-20261227.json)覆盖每端 189 个程序，其中有 62 个范例。与 2.39.0 的对照表相比，两端各增加 65 个程序，原有用例均保留。另有 4 组原生检查，包括 256 个常量。Linux 在无网卡虚拟机内运行，原生分配失败测试通过 ASan、UBSan 和泄漏检查。
+
+[分批清点](../lib/bindings/yaml/examples/manifest_slices.xl)跳过归档记录，每批最多处理四个原始事件，得到 12 箱有效货物。批次上限控制事件数，无法保证耗时。两端源码与原生检查文件的哈希一致。按 2.61.0 的映射表复核了 513 个声明和 124 个关联测试文件，其中仍有 48 个声明标为受限。2.62.0 的别名解析验收另计。
 
 ## PostgreSQL 2.20.0 双端文本长度验收
 
