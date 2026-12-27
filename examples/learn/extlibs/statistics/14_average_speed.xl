@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/statistics/14_average_speed.xl
+// 预期逐行输出 40.0、45.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 去程与返程各 60 千米，速度分别为 30 和 60 千米每小时。
+
+import statistics
+
+// 总计 120 千米，用时 3 小时。若两段用时相同才取算术平均。
+var speeds = [30, 60]
+println(statistics.harmmean(speeds))
+println(statistics.mean(speeds))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/statistics/05_most_common.xl
+// 预期逐行输出 4.0、5.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 众数是出现最频繁的值。这里 4 出现了三次，均值却是 5。
+
+import statistics
+
+var sizes = [2, 4, 4, 4, 5, 5, 7, 9]
+println(statistics.mode(sizes))
+println(statistics.mean(sizes))

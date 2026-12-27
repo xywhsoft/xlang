@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/statistics/18_match_pairs.xl
+// 预期逐行输出 different lengths、constant column。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 两列必须能逐项配对。还要确保每一列内部都有变化。
+
+import statistics
+
+try
+    println(statistics.correlation([1, 2], [2, 4, 6]))
+catch ValueError problem
+    println("different lengths")
+end
+try
+    println(statistics.correlation([1, 1, 1], [2, 4, 6]))
+catch ValueError problem
+    println("constant column")
+end

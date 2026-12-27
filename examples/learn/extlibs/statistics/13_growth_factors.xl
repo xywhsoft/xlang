@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/statistics/13_growth_factors.xl
+// 预期逐行输出 4.0、16.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 先变成两倍，再变成八倍。用相同倍数连续增长两次，结果也应是十六倍。
+
+import statistics
+
+var factors = [2, 8]
+float growth = statistics.geomean(factors)
+println(growth)
+println(growth * growth)

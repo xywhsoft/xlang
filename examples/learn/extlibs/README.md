@@ -828,8 +828,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ### Statistics 1.0.0
 
-- [比较平均数和中位数](statistics/01_mean_and_median.xl)
-- [读取一组有序样本的分位值](statistics/02_read_percentiles.xl)
+先[统计次数和总和](statistics/03_count_and_sum.xl)，再比较[均值与中位数](statistics/01_mean_and_median.xl)。[描述统计完整路线](statistics/README.md)还包括分位数、直方图、样本方差和两列数据的线性关系。
 
 ## 集合、空间网格与图
 

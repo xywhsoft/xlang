@@ -169,7 +169,7 @@
 | `algo/rtree.xl` | [查找区域](rtree/01_search_area.xl)、[观察相接边界](rtree/02_touching_edges.xl) | `scene.xl` 演示物体移动、大 ID 与结果快照。 |
 | `algo/consistent_hash.xl` | [为键查找节点](consistent-hash/01_route_key.xl)、[新增节点](consistent-hash/02_add_node.xl) | `routing_changes.xl` 演示扩容后再删除节点和空环。 |
 | `algo/hyperloglog.xl` | [估计去重数](hyperloglog/01_estimate_unique.xl)、[合并计数](hyperloglog/02_merge_estimates.xl) | `shard_union.xl` 演示重叠分片和重复合并。 |
-| `algo/statistics.xl` | [均值与中位数](statistics/01_mean_and_median.xl)、[分位值](statistics/02_read_percentiles.xl) | `distribution.xl` 演示方差、四分位距与协方差等统计量。 |
+| `algo/statistics.xl` | [均值与中位数](statistics/01_mean_and_median.xl)、[分位值](statistics/02_read_percentiles.xl) | 可接着练习[四分位距](statistics/07_interquartile_range.xl)、[方差](statistics/10_variance.xl)和[协方差](statistics/15_covariance.xl)，再读 `distribution.xl`。 |
 | `data_format/xml_dom.xl` | [读节点](xml-dom/01_read_node.xl)、[从空文档生成 XML](xml-dom/06_escape_text_when_building_a_document.xl)、[保存后读回](xml-dom/12_save_and_reload_an_xml_document.xl) | 原版构造带标识的书籍元素并打印格式化 XML。包内的 `move_nodes.xl` 另演示节点移动。 |
 | `data_format/xml_sax.xl` | [读开始事件](xml-sax/01_read_start_events.xl)、[拼合正文](xml-sax/07_collect_text_with_an_event_callback.xl)、[提前关闭](xml-sax/08_stop_reading_before_the_last_event.xl) | 原版打印目录的元素名和书名，随后验证提前关闭结束读取。 |
 | `data_format/rss.xl` | [生成 RSS](rss/02_build_feed.xl)、[生成 Atom](rss/07_build_an_atom_feed.xl)、[生成一份筛选后的订阅源](rss/10_build_a_feed_from_selected_xml_records.xl) | 原版先生成多条 RSS 条目，再以同一批记录构建 Atom。 |

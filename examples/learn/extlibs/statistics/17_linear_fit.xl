@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/statistics/17_linear_fit.xl
+// 预期逐行输出 2.0、3.0、11.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 订单重量依次为 1、2、3 千克，费用依次为 5、7、9 元。
+
+import statistics
+
+var weight = [1, 2, 3]
+var fee = [5, 7, 9]
+auto slope, intercept = statistics.linearFit(weight, fee)
+println(slope)
+println(intercept)
+// 假设同一计费规则继续适用，4 千克对应 2 × 4 + 3 元。
+println(slope * 4 + intercept)

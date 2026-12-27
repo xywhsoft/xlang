@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/statistics/03_count_and_sum.xl
+// 预期逐行输出 4、32.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 与平均数一课使用同一组数据。先预测总和除以次数会得到什么。
+
+import statistics
+
+var samples = [2, 4, 6, 20]
+println(statistics.count(samples))
+println(statistics.sum(samples))

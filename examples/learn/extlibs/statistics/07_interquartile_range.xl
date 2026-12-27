@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/statistics/07_interquartile_range.xl
+// 预期逐行输出 1.75、2.5、3.25、1.5、true。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 一次接收三个返回值。中间一半的跨度等于上四分位数减去下四分位数。
+
+import statistics
+
+var samples = [1, 2, 3, 4]
+auto lower, middle, upper = statistics.quartiles(samples)
+println(lower)
+println(middle)
+println(upper)
+float spread = statistics.iqr(samples)
+println(spread)
+println(spread == upper - lower)

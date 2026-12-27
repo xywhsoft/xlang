@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/statistics/10_variance.xl
+// 预期逐行输出 1.0、2.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 两个值相对均值 2 的偏差为 -1 和 1，平方和为 2。
+
+import statistics
+
+var samples = [1, 3]
+// 把这两个值当作全部数据，分母是 2。
+println(statistics.variance(samples))
+// 用它们估计总体方差，分母是 2 - 1。
+println(statistics.varianceSample(samples))

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/statistics/16_correlation.xl
+// 预期逐行输出 1.00、-1.00。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 一列翻倍，另一列递减。系数的正负反映方向，单位不影响这里的结果。
+
+import statistics
+
+var x = [1, 2, 3, 4]
+var rising = [2, 4, 6, 8]
+var falling = [8, 6, 4, 2]
+println(float.format(statistics.correlation(x, rising), ".2f"))
+println(float.format(statistics.correlation(x, falling), ".2f"))

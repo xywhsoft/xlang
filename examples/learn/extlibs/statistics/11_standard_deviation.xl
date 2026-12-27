@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/statistics/11_standard_deviation.xl
+// 预期逐行输出 4.0、2.0、2.14。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 如果原数据按秒记录，方差的单位为秒的平方，标准差的单位仍然是秒。
+
+import statistics
+
+var seconds = [2, 4, 4, 4, 5, 5, 7, 9]
+println(statistics.variance(seconds))
+println(statistics.stdev(seconds))
+println(float.format(statistics.stdevSample(seconds), ".2f"))

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/statistics/09_mean_absolute_deviation.xl
+// 预期逐行输出 6.0、5.6。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 先算平均数 6。五个绝对偏差分别是 5、4、3、2、14。
+
+import statistics
+
+var samples = [1, 2, 3, 4, 20]
+println(statistics.mean(samples))
+println(statistics.mad(samples))

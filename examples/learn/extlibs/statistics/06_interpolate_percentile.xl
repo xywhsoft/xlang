@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/statistics/06_interpolate_percentile.xl
+// 预期逐行输出 1.0、1.75、4.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 四个样本之间有三个等距下标区间。25% 落在第一段的 3/4 处。
+
+import statistics
+
+var samples = [1, 2, 3, 4]
+println(statistics.percentile(samples, 0))
+println(statistics.percentile(samples, 25))
+println(statistics.percentile(samples, 100))

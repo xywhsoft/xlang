@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/statistics/12_sample_size.xl
+// 预期逐行输出 0.0、need two samples。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 一个数与自身均值的差为零。估计样本方差还需要更多数据。
+
+import statistics
+
+var samples = [5]
+println(statistics.variance(samples))
+try
+    println(statistics.varianceSample(samples))
+catch ValueError problem
+    println("need two samples")
+end

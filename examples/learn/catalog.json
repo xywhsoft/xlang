@@ -22459,6 +22459,150 @@
       }
     },
     {
+      "path": "extlibs/statistics/03_count_and_sum.xl",
+      "title": "先数测量次数，再求总和",
+      "stdout": "4\n32.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/04_endpoints.xl",
+      "title": "读取最大值、最小值与极差",
+      "stdout": "2.0\n20.0\n18.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/05_most_common.xl",
+      "title": "找出出现次数最多的数值",
+      "stdout": "4.0\n5.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/06_interpolate_percentile.xl",
+      "title": "理解两个样本之间的分位值",
+      "stdout": "1.0\n1.75\n4.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/07_interquartile_range.xl",
+      "title": "比较四分位数与中间一半的跨度",
+      "stdout": "1.75\n2.5\n3.25\n1.5\ntrue\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/08_histogram.xl",
+      "title": "用等宽区间统计各组的数量",
+      "stdout": "3\n1\n1\n5\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/09_mean_absolute_deviation.xl",
+      "title": "计算每个值到平均数的平均距离",
+      "stdout": "6.0\n5.6\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/10_variance.xl",
+      "title": "分清总体方差和样本方差",
+      "stdout": "1.0\n2.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/11_standard_deviation.xl",
+      "title": "把方差换算回原来的单位",
+      "stdout": "4.0\n2.0\n2.14\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/12_sample_size.xl",
+      "title": "处理只有一次测量的情况",
+      "stdout": "0.0\nneed two samples\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/13_growth_factors.xl",
+      "title": "用几何平均数比较连续增长倍数",
+      "stdout": "4.0\n16.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/14_average_speed.xl",
+      "title": "用调和平均数求等距离往返的平均速度",
+      "stdout": "40.0\n45.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/15_covariance.xl",
+      "title": "观察两列数据是否同向变化",
+      "stdout": "4.0\n5.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/16_correlation.xl",
+      "title": "比较完全同向和完全反向的线性关系",
+      "stdout": "1.00\n-1.00\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/17_linear_fit.xl",
+      "title": "从运费数据读出固定费用和单价",
+      "stdout": "2.0\n3.0\n11.0\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/statistics/18_match_pairs.xl",
+      "title": "检查两列观测数据是否配对",
+      "stdout": "different lengths\nconstant column\n",
+      "extension": {
+        "name": "statistics",
+        "version": "1.0.0"
+      }
+    },
+    {
       "path": "extlibs/stb-image-resize2/01_resize_grayscale.xl",
       "title": "把灰度图缩为一个像素",
       "stdout": "1\n32\n",

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/statistics/08_histogram.xl
+// 预期逐行输出 3、1、1、5。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 最小值 1，最大值 7。三个区间依次为 [1,3)、[3,5)、[5,7]。
+
+import statistics
+
+var samples = [1, 2, 2, 3, 7]
+var bins = statistics.histogram(samples, 3)
+int total = 0
+for count in bins
+    println(int(count))
+    total += int(count)
+end
+// 分组只改变组织方式，数量之和仍应为 5。
+println(total)

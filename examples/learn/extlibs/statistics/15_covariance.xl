@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/statistics/15_covariance.xl
+// 预期逐行输出 4.0、5.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 每个位置表示同一天。销售额是订单数的两倍，两列一起上升。
+
+import statistics
+
+var orders = [1, 2, 3, 4, 5]
+var sales = [2, 4, 6, 8, 10]
+// 仍然区分以 n 和 n - 1 为分母的两种计算。
+println(statistics.covariance(orders, sales))
+println(statistics.covarianceSample(orders, sales))

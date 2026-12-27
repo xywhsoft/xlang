@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/statistics/04_endpoints.xl
+// 预期逐行输出 2.0、20.0、18.0。
+// 需要发行目录中的 Statistics 1.0.0（ABI 1）。
+// 数据可以无序。极差只用到两端，试着把中间的 4 改成 10。
+
+import statistics
+
+var samples = [6, 2, 20, 4]
+println(statistics.min(samples))
+println(statistics.max(samples))
+println(statistics.range(samples))
