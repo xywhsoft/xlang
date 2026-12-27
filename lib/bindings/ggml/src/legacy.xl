@@ -1,0 +1,36 @@
+// 保留 1.0 辅助枚举的编号。它们与上游原生枚举值相互独立。
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func dtype(int id) as string
+    return lookup(["F32", "F16", "Q4_0", "Q4_1", "Q5_0", "Q5_1", "Q8_0", "Q8_1", "I8", "I16", "I32"], id)
+end
+
+export func op(int id) as string
+    return lookup(["ADD", "MUL", "MATMUL", "RELU", "GELU", "SOFTMAX", "RESHAPE", "TRANSPOSE", "NORM"], id)
+end
+
+export func relu(float x) as float
+    if x > 0.0 then return x end
+    return 0.0
+end
+
+export func gelu(float x) as float
+    if x >= 10.0 then return x end
+    if x <= -10.0 then return 0.0 end
+    float y = 0.7978845608 * (x + 0.044715 * x * x * x)
+    return x / (1.0 + math.exp(-2.0 * y))
+end
+
+export func typeSize(int type_id) as int
+    if type_id == 0 or type_id == 10 then return 4 end
+    if type_id == 1 or type_id == 9 then return 2 end
+    if type_id == 2 or type_id == 3 or type_id == 6 or type_id == 8 then return 1 end
+    return 0
+end
+
+export func backend(int id) as string
+    return lookup(["cpu", "cuda", "metal", "vulkan", "sycl"], id)
+end

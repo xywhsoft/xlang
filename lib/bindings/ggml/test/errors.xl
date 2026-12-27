@@ -1,0 +1,108 @@
+import ggml
+
+func main(...) as int
+    auto g = ggml.Graph(1)
+    auto peer = ggml.Graph(1)
+    auto a = g.tensor(1, 2, [1.0, 2.0])
+    auto b = g.tensor(1, 2, [1.0, 3.0])
+    auto other = peer.tensor(1, 2, [4.0, 5.0])
+    try
+        ggml.Graph(0)
+        assert false, "invalid operation 1"
+    catch ValueError caught
+    end
+    try
+        ggml.Graph(1, 33)
+        assert false, "invalid operation 2"
+    catch ValueError caught
+    end
+    try
+        g.tensor(0, 1, [])
+        assert false, "invalid operation 3"
+    catch ValueError caught
+    end
+    try
+        g.tensor(4294967297, 1, [1.0])
+        assert false, "invalid operation 4"
+    catch ValueError caught
+    end
+    try
+        g.tensor(2, 2, [1.0])
+        assert false, "invalid operation 5"
+    catch ValueError caught
+    end
+    try
+        g.tensor(1, 1, [math.nan])
+        assert false, "invalid operation 6"
+    catch ValueError caught
+    end
+    try
+        g.tensor(1, 1, [1.0e100])
+        assert false, "invalid operation 7"
+    catch ValueError caught
+    end
+    try
+        g.loadGGUF(b"bad", "x")
+        assert false, "invalid operation 8"
+    catch ValueError caught
+    end
+    try
+        g.loadGGUF(b"GGUF", "bad\0name")
+        assert false, "invalid operation 9"
+    catch ValueError caught
+    end
+    try
+        a.add(other)
+        assert false, "invalid operation 10"
+    catch ValueError caught
+    end
+    try
+        a.matmul(b)
+        assert false, "invalid operation 11"
+    catch ValueError caught
+    end
+    try
+        a.reshape(2, 3)
+        assert false, "invalid operation 12"
+    catch ValueError caught
+    end
+    try
+        a.norm(0.0)
+        assert false, "invalid operation 13"
+    catch ValueError caught
+    end
+    try
+        a.assign([0.0])
+        assert false, "invalid operation 14"
+    catch ValueError caught
+    end
+    try
+        a.relu().assign([1.0, 2.0])
+        assert false, "invalid operation 15"
+    catch ValueError caught
+    end
+    array<float> data = []
+    int i = 0
+    while i < 1024
+        data.push(1.0)
+        i += 1
+    end
+    auto column = g.tensor(1024, 1, data)
+    int used = g.usedBytes()
+    try
+        column.linear(column)
+        assert false, "arena exceeded"
+    catch RuntimeError caught
+    end
+    assert g.usedBytes() == used and a.add(b).values()[1] == 5.0
+    g.close()
+    g.close()
+    try
+        a.values()
+        assert false, "closed graph"
+    catch RuntimeError caught
+    end
+    assert other.values()[0] == 4.0
+    peer.close()
+    return 0
+end

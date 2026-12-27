@@ -1,0 +1,16 @@
+import ggml
+
+func main(...) as int
+    auto g = ggml.Graph()
+    try
+        auto input = g.tensor(1, 2, [2.0, 1.0])
+        auto weights = g.tensor(2, 2, [1.0, -1.0, -1.0, 1.0])
+        auto output = input.linear(weights).softmax()
+        println(float.format(output.values()[0], ".4f"))
+        input.assign([1.0, 2.0])
+        println(float.format(output.values()[0], ".4f"))
+    finally
+        g.close()
+    end
+    return 0
+end

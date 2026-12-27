@@ -1,0 +1,44 @@
+import ggml
+
+func main(...) as int
+    bytes model = file.readBytes("tiny.gguf")
+    auto g = ggml.Graph(2, 2)
+    auto out = Buffer()
+    try
+        auto weights = g.loadGGUF(model, "hidden.weight")
+        auto bias = g.loadGGUF(model, "hidden.bias")
+        auto finalWeights = g.loadGGUF(model, "output.weight")
+        auto finalBias = g.loadGGUF(model, "output.bias")
+        assert weights.rows() == 4 and weights.cols() == 3
+        assert bias.rows() == 1 and bias.cols() == 4
+        assert weights.values()[1] == -0.5
+        try
+            g.loadGGUF(model, "absent")
+            assert false, "missing weight"
+        catch ValueError caught
+        end
+        auto input = g.tensor(4, 3, [0.0,0.0,0.0, 0.0,0.0,0.0, 0.0,0.0,0.0, 0.0,0.0,0.0])
+        auto layer = input.linear(weights).add(bias).relu()
+        auto probabilities = layer.linear(finalWeights).add(finalBias).softmax()
+        assert probabilities.rows() == 4 and probabilities.cols() == 2
+        int used = g.usedBytes()
+        int step = 0
+        while step < 32
+            array<float> batch = []
+            for row in [0, 1, 2, 3]
+                batch.push(float(step - 16) / 8.0)
+                batch.push(float(row - 2) / 4.0)
+                batch.push(float(step + row) / 16.0)
+            end
+            input.assign(batch)
+            bytes data = probabilities.bytesF32()
+            assert data.length == 32 and out.append(data)
+            assert g.usedBytes() == used
+            step += 1
+        end
+    finally
+        g.close()
+    end
+    assert file.writeBytesAtomic(string(arg[1]), out.toBytes())
+    return 0
+end

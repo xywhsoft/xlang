@@ -1,0 +1,93 @@
+{
+  "name": "ggml",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/classifier.xl": "2109da80736f789e3c86efebf7d02b19e130ac64d42b6b1cd34a0da1c517feed",
+    "include/xl_ggml.h": "3ad459174c2de73fda5548638d2456010dd3baa575f7d035242d9d4d5910b494",
+    "native/binding.cc": "eeec693a3b8e941fd4ef03b1ccbca415076e6d1dc4dd704ffc6c1f44643d87a4",
+    "README.md": "61c3a98244fc00e5b8cb82699ad5c094d7e8b3315e08262523d2e273743e1967",
+    "src/graph.xl": "3514ec7efb4ba0b12d080bc6270aa84c396dc724ee7c06a8eeb2843814c70818",
+    "src/legacy.xl": "21bcaa9924faa6cca68364dad5f1bb852116474f3d0357a75e5ea9d93e62406e",
+    "test/errors.xl": "b8f2f65f337f4cb379924f67f641cd6aba5987973eb355aafaa838e345f13bd6",
+    "test/inference.xl": "a12af8cf87fee06483d24189d50da70f0d81ed6402f0730cd0758ff65afcd9e1",
+    "test/ops.xl": "b113b170b7cf7bde2a20b15eaa91534e4ab8ac955890a166126dea8489cdbe06"
+  },
+  "tests": [
+    {
+      "source": "extlib_ggml.xl",
+      "sha256": "7f1b1c9df429f91430f6454d7a39c55963e9df1c31352102388faf24d517fc70"
+    },
+    {
+      "source": "classifier.xl",
+      "sha256": "2109da80736f789e3c86efebf7d02b19e130ac64d42b6b1cd34a0da1c517feed"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "b8f2f65f337f4cb379924f67f641cd6aba5987973eb355aafaa838e345f13bd6"
+    },
+    {
+      "source": "inference.xl",
+      "sha256": "a12af8cf87fee06483d24189d50da70f0d81ed6402f0730cd0758ff65afcd9e1"
+    },
+    {
+      "source": "ops.xl",
+      "sha256": "b113b170b7cf7bde2a20b15eaa91534e4ab8ac955890a166126dea8489cdbe06"
+    },
+    {
+      "source": "01_apply_relu_to_scores.xl",
+      "sha256": "eb81671d9c0dcee432d69918eba08e836d3348d994c9084a04de534c55034004"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/ggml-win_x64-h2g6jg0z/ggml-win_x64.zip",
+  "archiveSha256": "bbbf761cbe782f3f65cfeacbc405f2578d905b2d6f819d3056fe863ee2114b53",
+  "upstream": {
+    "version": "1.3.0",
+    "sha256": "23607509b44d9a6ced6f0ebfbc19505c014a47395e8edd1082b1a9fc61322832"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_ggml.dll": "1bc9b73ad6d331b09fb5695cbf57bf7e7d76c045b8094b5e529f53a63c8a87db"
+  },
+  "builders": {
+    "check_ggml_extlib.py": "8a0a622f5c25eacb893ca7478c7280a1eeea4a42317ab6d5401d4f8b6e0a1e46",
+    "check_ml_extlibs.py": "50841bd102241a056b218ac83e92b87f50a115215c17a1105e25e9a02480662b",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "modelSha256": "dd0974dd3a72b3667c4773977d763dbf540d68c9062c4455dc59c307fd69def8",
+    "batches": 32,
+    "outputs": {
+      "jit": {
+        "values": 256,
+        "maxAbsoluteError": 4.1103089765126555e-08,
+        "sha256": "3508de4560a6d0d047be6f26212adf0b253ac37804cd2469ab811b5765fcf17f"
+      },
+      "aot": {
+        "values": 256,
+        "maxAbsoluteError": 4.1103089765126555e-08,
+        "sha256": "3508de4560a6d0d047be6f26212adf0b253ac37804cd2469ab811b5765fcf17f"
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "GGUF v3 with F16 and F32 weights vs independent Python inference",
+    "matrix multiplication, broadcasting, activations, transpose, reshape and normalization",
+    "closed and mixed contexts, arena exhaustion, invalid dimensions and failed updates",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/ggml-win_x64-repeat-8mwhwx4a/ggml-win_x64.zip",
+    "archiveSha256": "bbbf761cbe782f3f65cfeacbc405f2578d905b2d6f819d3056fe863ee2114b53"
+  }
+}

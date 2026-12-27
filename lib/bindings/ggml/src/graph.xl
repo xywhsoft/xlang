@@ -1,0 +1,190 @@
+extern "xl_ggml_graph*" class _Graph @header("xl_ggml.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ggml_create" @header("xl_ggml.h") @no_raise @c_outputs(-1,2) func _create(c_int memory, c_int threads) as (c_int,_Graph?)
+extern "xl_ggml_free" @header("xl_ggml.h") @no_raise func _free(_Graph? g)
+extern "xl_ggml_used" @header("xl_ggml.h") @no_raise func _used(_Graph g) as c_int
+extern "xl_ggml_input" @header("xl_ggml.h") @no_raise @c_array_group(3,3,1,"int",4) @c_array_input(3,0,"const float*","value") func _input(_Graph g, c_int rows, c_int cols, array<c_float> data, int count) as c_int
+extern "xl_ggml_load" @header("xl_ggml.h") @no_raise @c_span(1,"const char*","size_t") func _load(_Graph g, bytes data, string name) as c_int
+extern "xl_ggml_set" @header("xl_ggml.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const float*","value") func _set(_Graph g, c_int id, array<c_float> data, int count) as c_int
+extern "xl_ggml_rows" @header("xl_ggml.h") @no_raise func _rows(_Graph g, c_int id) as c_int
+extern "xl_ggml_cols" @header("xl_ggml.h") @no_raise func _cols(_Graph g, c_int id) as c_int
+extern "xl_ggml_unary" @header("xl_ggml.h") @no_raise func _unary(_Graph g, c_int id, c_int op, c_int rows, c_int cols, float eps) as c_int
+extern "xl_ggml_binary" @header("xl_ggml.h") @no_raise func _binary(_Graph g, c_int id, _Graph other, c_int rhs, c_int op) as c_int
+extern "xl_ggml_compute" @header("xl_ggml.h") @no_raise func _compute(_Graph g, c_int id) as c_int
+extern "xl_ggml_value" @header("xl_ggml.h") @no_raise func _value(_Graph g, c_int id, c_int index) as float
+extern "xl_ggml_bytes" @header("xl_ggml.h") @no_raise @c_result("bytes_view") func _bytes(_Graph g, c_int id) as bytes
+
+func checkStatus(c_int code)
+    int value = int(code)
+    if value == -1 then throw ValueError "Invalid tensor shape, graph or operation" end
+    if value == -2 then throw RuntimeError "Graph memory or node limit exceeded" end
+    if value == -4 then throw ValueError "Missing or unsupported GGUF tensor" end
+    if value == -5 then throw ValueError "Non-finite tensor value" end
+    if value < 0 then throw RuntimeError "ggml computation failed" end
+end
+
+func checkShape(int rows, int cols)
+    if rows < 1 or cols < 1 or cols > 16777216 or rows > 16777216 / cols
+        throw ValueError "Invalid tensor dimensions"
+    end
+end
+
+func floats(array<float> values, int count) as array<c_float>
+    if values.length != count then throw ValueError "Invalid tensor size" end
+    array<c_float> result = []
+    for x in values
+        if not math.isFinite(x) or math.abs(x) > 3.4028234663852886e38 then throw ValueError "Expected float32 values" end
+        result.push(c_float(x))
+    end
+    return result
+end
+
+class Owner
+    private _Graph? handle
+
+    create(int memoryMiB, int threads)
+        if memoryMiB < 1 or memoryMiB > 512 or threads < 1 or threads > 32 then throw ValueError "Invalid ggml configuration" end
+        auto code, handle = _create(c_int(memoryMiB), c_int(threads))
+        checkStatus(code)
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _free(handle)
+    end
+
+    func checked() as _Graph
+        auto handle = self.handle
+        if handle == null then throw RuntimeError "Graph is closed" end
+        return handle
+    end
+end
+
+export class Tensor
+    private Owner owner
+    private c_int id
+
+    create(Owner owner, c_int id)
+        checkStatus(id)
+        self.owner = owner
+        self.id = id
+    end
+
+    func rows() as int
+        return int(_rows(self.owner.checked(), self.id))
+    end
+
+    func cols() as int
+        return int(_cols(self.owner.checked(), self.id))
+    end
+
+    func assign(array<float> values)
+        auto data = floats(values, self.rows() * self.cols())
+        checkStatus(_set(self.owner.checked(), self.id, data, data.length))
+    end
+
+    private func unary(int op, int rows=0, int cols=0, float epsilon=0.0) as Tensor
+        return Tensor(self.owner, _unary(self.owner.checked(), self.id, c_int(op), c_int(rows), c_int(cols), epsilon))
+    end
+
+    private func binary(Tensor other, int op) as Tensor
+        return Tensor(self.owner, _binary(self.owner.checked(), self.id, other.owner.checked(), other.id, c_int(op)))
+    end
+
+    func add(Tensor other) as Tensor
+        return self.binary(other, 0)
+    end
+
+    func multiply(Tensor other) as Tensor
+        return self.binary(other, 1)
+    end
+
+    func matmul(Tensor other) as Tensor
+        return self.binary(other, 2)
+    end
+
+    func linear(Tensor weights) as Tensor
+        return self.binary(weights, 9)
+    end
+
+    func relu() as Tensor
+        return self.unary(3)
+    end
+
+    func gelu() as Tensor
+        return self.unary(4)
+    end
+
+    func softmax() as Tensor
+        return self.unary(5)
+    end
+
+    func transpose() as Tensor
+        return self.unary(6)
+    end
+
+    func reshape(int rows, int cols) as Tensor
+        checkShape(rows, cols)
+        return self.unary(7, rows, cols)
+    end
+
+    func norm(float epsilon=1.0e-5) as Tensor
+        return self.unary(8, epsilon=epsilon)
+    end
+
+    func values() as array<float>
+        auto g = self.owner.checked()
+        checkStatus(_compute(g, self.id))
+        int count = self.rows() * self.cols()
+        array<float> result = []
+        int i = 0
+        while i < count
+            result.push(_value(g, self.id, c_int(i)))
+            i += 1
+        end
+        return result
+    end
+
+    func bytesF32() as bytes
+        auto g = self.owner.checked()
+        checkStatus(_compute(g, self.id))
+        return _bytes(g, self.id)
+    end
+end
+
+export class Graph
+    private Owner owner
+
+    create(int memoryMiB=16, int threads=1)
+        self.owner = Owner(memoryMiB, threads)
+    end
+
+    func close()
+        self.owner.close()
+    end
+
+    func usedBytes() as int
+        return int(_used(self.owner.checked()))
+    end
+
+    func tensor(int rows, int cols, array<float> values) as Tensor
+        auto g = self.owner.checked()
+        checkShape(rows, cols)
+        auto data = floats(values, rows * cols)
+        return Tensor(self.owner, _input(g, c_int(rows), c_int(cols), data, data.length))
+    end
+
+    func loadGGUF(bytes data, string name) as Tensor
+        auto g = self.owner.checked()
+        if name == "" or name.contains("\0") then throw ValueError "Expected a GGUF tensor name" end
+        return Tensor(self.owner, _load(g, data, name))
+    end
+end
