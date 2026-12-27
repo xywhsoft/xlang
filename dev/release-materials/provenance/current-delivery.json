@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localHttpProtocolOwners": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-http-protocol-owners-20261227.json",
+    "provenanceSha256": "70fdd6a42be55c10c791c81d3186685107911a7b8e4b8c8e9ea8b520e6db57a9",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localHttpBodyOwners": {
     "date": "2026-12-27",
     "platform": "win_x64",

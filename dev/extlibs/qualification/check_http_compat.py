@@ -44,6 +44,7 @@ CASES = {
     },
     "xhttp.protocol": {
         "boundaries": "HTTP protocol binding boundaries: PASS",
+        "owners": "HTTP protocol owners ok",
         "xhttp_protocol_cookie_test": "xhttp.protocol Cookie package ok",
         "xhttp_protocol_headers_test": "xhttp.protocol Headers package ok",
         "xhttp_protocol_mime_test": "xhttp.protocol MIME package ok",

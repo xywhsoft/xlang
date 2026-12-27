@@ -362,3 +362,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/http-joint/package.patch -text -whitespace
 /dev/extlibs/http-client/package.patch -text -whitespace
 /dev/extlibs/http-body-owners/package.patch -text -whitespace
+/dev/extlibs/http-protocol-owners/package.patch -text -whitespace

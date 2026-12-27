@@ -2480,15 +2480,15 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.protocol/README.md",
-      "sha256": "646b04fde41a46f443707ec23d481653b301bbe4a4b3daed74b7a2148a2efd3b"
+      "sha256": "59730f0cc5afb287938ed7a4475ac985f08ff0506cb5780eb0124b510045c3de"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sha256": "753188fdd3bf8d05f7c638b24d44d43e4a3202ba9f2354355f64bf34743004a8"
+      "sha256": "d5c16ec331eee58dcad6310e72217ca13bcd6614ceda252205c24dd7a248d24b"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.protocol/xlang.package.json",
-      "sha256": "29de38d5ee512590f643c89a3fba4b0ec14fbc3f9ca6ac2fd5811d31cf592103"
+      "sha256": "312da9210411e055c2620fa365a064fa900a5d54c8a32a24ffe3de6b5907a7ce"
     },
     {
       "path": "release/win_x64/extlibs/xhttp/README.md",
@@ -3631,7 +3631,7 @@
     "categories": {
       "language": 171,
       "standard": 6017,
-      "extension": 22949
+      "extension": 22959
     },
     "issues": []
   },
@@ -456571,7 +456571,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 23,
+      "sourceLine": 91,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456592,7 +456592,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 24,
+      "sourceLine": 92,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456613,7 +456613,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 26,
+      "sourceLine": 94,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456634,7 +456634,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 27,
+      "sourceLine": 95,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456655,7 +456655,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 28,
+      "sourceLine": 96,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456676,7 +456676,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 29,
+      "sourceLine": 97,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456697,7 +456697,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 30,
+      "sourceLine": 98,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456718,7 +456718,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 31,
+      "sourceLine": 99,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456739,7 +456739,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 32,
+      "sourceLine": 100,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456760,7 +456760,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 33,
+      "sourceLine": 101,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456781,7 +456781,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 34,
+      "sourceLine": 102,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456802,7 +456802,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 36,
+      "sourceLine": 104,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456823,7 +456823,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 37,
+      "sourceLine": 105,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456844,7 +456844,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 38,
+      "sourceLine": 106,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456865,7 +456865,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 39,
+      "sourceLine": 107,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456886,7 +456886,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 41,
+      "sourceLine": 109,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456907,7 +456907,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 42,
+      "sourceLine": 110,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456928,7 +456928,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 43,
+      "sourceLine": 111,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456949,7 +456949,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 44,
+      "sourceLine": 112,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456970,7 +456970,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 86,
+      "sourceLine": 154,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -456991,7 +456991,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 93,
+      "sourceLine": 161,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457012,7 +457012,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 94,
+      "sourceLine": 162,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457033,7 +457033,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 95,
+      "sourceLine": 163,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457069,7 +457069,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 97,
+      "sourceLine": 165,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457090,7 +457090,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 106,
+      "sourceLine": 174,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457111,7 +457111,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 108,
+      "sourceLine": 177,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457147,7 +457147,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 109,
+      "sourceLine": 181,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457176,7 +457176,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 111,
+      "sourceLine": 185,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.Headers.handle:fa32681b2d64dadd",
+      "name": "xhttp.protocol.Headers.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "get xhttp.protocol.Headers.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.Headers.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 196,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.Headers.handle:a4ab1f5c64b8f793",
+      "name": "xhttp.protocol.Headers.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "let xhttp.protocol.Headers.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.Headers.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 200,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457197,7 +457247,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 113,
+      "sourceLine": 209,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457218,7 +457268,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 114,
+      "sourceLine": 213,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457247,7 +457297,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 115,
+      "sourceLine": 217,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457268,7 +457318,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 117,
+      "sourceLine": 221,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457304,7 +457354,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 118,
+      "sourceLine": 225,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457325,7 +457375,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 120,
+      "sourceLine": 229,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457382,7 +457432,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 121,
+      "sourceLine": 233,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457425,7 +457475,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 125,
+      "sourceLine": 237,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457461,7 +457511,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 127,
+      "sourceLine": 241,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457504,7 +457554,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 129,
+      "sourceLine": 245,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457540,7 +457590,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 131,
+      "sourceLine": 249,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457561,7 +457611,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 133,
+      "sourceLine": 253,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457590,7 +457640,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 135,
+      "sourceLine": 257,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457611,7 +457661,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 139,
+      "sourceLine": 261,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457632,7 +457682,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 143,
+      "sourceLine": 265,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457653,7 +457703,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 147,
+      "sourceLine": 269,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457689,7 +457739,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 151,
+      "sourceLine": 273,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457725,7 +457775,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 158,
+      "sourceLine": 280,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457761,7 +457811,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 164,
+      "sourceLine": 286,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457790,7 +457840,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 170,
+      "sourceLine": 292,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457819,7 +457869,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 175,
+      "sourceLine": 297,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457848,7 +457898,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 180,
+      "sourceLine": 302,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457877,7 +457927,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 185,
+      "sourceLine": 307,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457906,7 +457956,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 193,
+      "sourceLine": 315,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457935,7 +457985,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 201,
+      "sourceLine": 323,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -457971,7 +458021,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 205,
+      "sourceLine": 327,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458000,7 +458050,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 217,
+      "sourceLine": 339,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458029,7 +458079,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 231,
+      "sourceLine": 353,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458050,7 +458100,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 235,
+      "sourceLine": 357,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458071,7 +458121,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 239,
+      "sourceLine": 361,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458092,7 +458142,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 243,
+      "sourceLine": 365,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458121,7 +458171,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 247,
+      "sourceLine": 369,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458142,7 +458192,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 251,
+      "sourceLine": 373,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458163,7 +458213,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 255,
+      "sourceLine": 377,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458184,7 +458234,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 263,
+      "sourceLine": 385,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458205,7 +458255,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 265,
+      "sourceLine": 387,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458234,7 +458284,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 266,
+      "sourceLine": 389,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.HeadersIter.handle:f4fa2c891deff226",
+      "name": "xhttp.protocol.HeadersIter.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "get xhttp.protocol.HeadersIter.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.HeadersIter.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 400,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.HeadersIter.handle:928d94639b0bb163",
+      "name": "xhttp.protocol.HeadersIter.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "let xhttp.protocol.HeadersIter.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.HeadersIter.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 404,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458263,7 +458363,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 268,
+      "sourceLine": 413,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458299,7 +458399,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 270,
+      "sourceLine": 417,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458320,7 +458420,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 273,
+      "sourceLine": 421,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458349,7 +458449,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 277,
+      "sourceLine": 425,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458370,7 +458470,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 285,
+      "sourceLine": 433,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458391,7 +458491,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 298,
+      "sourceLine": 446,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458412,7 +458512,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 299,
+      "sourceLine": 447,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458433,7 +458533,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 300,
+      "sourceLine": 448,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458469,7 +458569,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 302,
+      "sourceLine": 450,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458490,7 +458590,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 311,
+      "sourceLine": 459,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458526,7 +458626,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 313,
+      "sourceLine": 462,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458555,7 +458655,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 315,
+      "sourceLine": 466,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.Cookies.handle:9de9184da8bcef7b",
+      "name": "xhttp.protocol.Cookies.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "get xhttp.protocol.Cookies.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.Cookies.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 477,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.Cookies.handle:7605f869a44240a0",
+      "name": "xhttp.protocol.Cookies.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "let xhttp.protocol.Cookies.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.Cookies.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 481,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458576,7 +458726,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 317,
+      "sourceLine": 490,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458597,7 +458747,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 318,
+      "sourceLine": 494,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458618,7 +458768,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 319,
+      "sourceLine": 498,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458639,7 +458789,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 320,
+      "sourceLine": 502,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458675,7 +458825,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 321,
+      "sourceLine": 506,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458718,7 +458868,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 323,
+      "sourceLine": 510,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458739,7 +458889,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 325,
+      "sourceLine": 514,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458768,7 +458918,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 327,
+      "sourceLine": 518,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458797,7 +458947,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 331,
+      "sourceLine": 522,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458818,7 +458968,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 340,
+      "sourceLine": 531,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458839,7 +458989,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 344,
+      "sourceLine": 535,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458868,7 +459018,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 348,
+      "sourceLine": 539,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458897,7 +459047,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 356,
+      "sourceLine": 547,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458926,7 +459076,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 364,
+      "sourceLine": 555,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458962,7 +459112,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 368,
+      "sourceLine": 559,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -458983,7 +459133,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 380,
+      "sourceLine": 571,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459004,7 +459154,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 384,
+      "sourceLine": 575,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459025,7 +459175,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 388,
+      "sourceLine": 579,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459054,7 +459204,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 392,
+      "sourceLine": 583,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459075,7 +459225,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 396,
+      "sourceLine": 587,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459096,7 +459246,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 400,
+      "sourceLine": 591,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459117,7 +459267,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 408,
+      "sourceLine": 599,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459138,7 +459288,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 410,
+      "sourceLine": 601,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459159,7 +459309,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 412,
+      "sourceLine": 603,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459188,7 +459338,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 418,
+      "sourceLine": 609,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459209,7 +459359,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 422,
+      "sourceLine": 613,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459230,7 +459380,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 436,
+      "sourceLine": 627,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459251,7 +459401,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 437,
+      "sourceLine": 628,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459272,7 +459422,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 438,
+      "sourceLine": 629,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459293,7 +459443,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 439,
+      "sourceLine": 630,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459336,7 +459486,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 441,
+      "sourceLine": 632,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459357,7 +459507,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 451,
+      "sourceLine": 642,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459393,7 +459543,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 453,
+      "sourceLine": 645,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459422,7 +459572,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 455,
+      "sourceLine": 649,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.SetCookie.handle:e6229df6851100fe",
+      "name": "xhttp.protocol.SetCookie.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "get xhttp.protocol.SetCookie.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.SetCookie.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 660,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.SetCookie.handle:c49afd9376c2261e",
+      "name": "xhttp.protocol.SetCookie.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "let xhttp.protocol.SetCookie.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.SetCookie.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 664,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459443,7 +459643,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 457,
+      "sourceLine": 673,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459464,7 +459664,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 458,
+      "sourceLine": 677,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459493,7 +459693,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 459,
+      "sourceLine": 681,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459522,7 +459722,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 461,
+      "sourceLine": 685,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459543,7 +459743,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 463,
+      "sourceLine": 689,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459579,7 +459779,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 464,
+      "sourceLine": 693,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459608,7 +459808,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 466,
+      "sourceLine": 697,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459637,7 +459837,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 469,
+      "sourceLine": 701,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459666,7 +459866,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 473,
+      "sourceLine": 705,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459779,7 +459979,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 478,
+      "sourceLine": 710,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459800,7 +460000,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 504,
+      "sourceLine": 736,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459821,7 +460021,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 508,
+      "sourceLine": 740,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459842,7 +460042,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 512,
+      "sourceLine": 744,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459863,7 +460063,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 516,
+      "sourceLine": 748,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459884,7 +460084,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 520,
+      "sourceLine": 752,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459905,7 +460105,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 524,
+      "sourceLine": 756,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459926,7 +460126,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 528,
+      "sourceLine": 760,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459947,7 +460147,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 532,
+      "sourceLine": 764,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459968,7 +460168,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 536,
+      "sourceLine": 768,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -459989,7 +460189,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 540,
+      "sourceLine": 772,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460010,7 +460210,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 544,
+      "sourceLine": 776,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460031,7 +460231,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 548,
+      "sourceLine": 780,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460052,7 +460252,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 552,
+      "sourceLine": 784,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460073,7 +460273,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 556,
+      "sourceLine": 788,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460094,7 +460294,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 560,
+      "sourceLine": 792,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460115,7 +460315,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 564,
+      "sourceLine": 796,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460136,7 +460336,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 568,
+      "sourceLine": 800,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460157,7 +460357,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 572,
+      "sourceLine": 804,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460178,7 +460378,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 576,
+      "sourceLine": 808,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460199,7 +460399,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 580,
+      "sourceLine": 812,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460220,7 +460420,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 584,
+      "sourceLine": 816,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460249,7 +460449,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 588,
+      "sourceLine": 820,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460270,7 +460470,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 605,
+      "sourceLine": 837,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460291,7 +460491,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 609,
+      "sourceLine": 841,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460312,7 +460512,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 617,
+      "sourceLine": 849,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460333,7 +460533,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 618,
+      "sourceLine": 850,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460354,7 +460554,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 619,
+      "sourceLine": 851,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460375,7 +460575,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 620,
+      "sourceLine": 852,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460418,7 +460618,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 622,
+      "sourceLine": 854,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460439,7 +460639,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 632,
+      "sourceLine": 864,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460475,7 +460675,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 634,
+      "sourceLine": 867,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460504,7 +460704,57 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 636,
+      "sourceLine": 871,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.MediaType.handle:a80a82b5f2d49add",
+      "name": "xhttp.protocol.MediaType.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "get xhttp.protocol.MediaType.handle() as point",
+      "parameters": [],
+      "returns": "point",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.MediaType.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 882,
+      "sections": [
+        "package:xhttp.protocol"
+      ]
+    },
+    {
+      "id": "extension:xhttp.protocol.MediaType.handle:6721183f6980f024",
+      "name": "xhttp.protocol.MediaType.handle",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.protocol",
+      "kind": "method",
+      "signature": "let xhttp.protocol.MediaType.handle(point value)",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "point",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.protocol.MediaType.handle",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.protocol",
+      "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
+      "sourceLine": 886,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460525,7 +460775,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 638,
+      "sourceLine": 895,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460546,7 +460796,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 639,
+      "sourceLine": 899,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460575,7 +460825,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 640,
+      "sourceLine": 903,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460625,7 +460875,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 642,
+      "sourceLine": 907,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460646,7 +460896,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 645,
+      "sourceLine": 911,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460682,7 +460932,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 646,
+      "sourceLine": 915,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460718,7 +460968,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 648,
+      "sourceLine": 919,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460739,7 +460989,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 650,
+      "sourceLine": 923,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460768,7 +461018,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 652,
+      "sourceLine": 927,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460797,7 +461047,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 656,
+      "sourceLine": 931,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460818,7 +461068,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 661,
+      "sourceLine": 936,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460839,7 +461089,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 665,
+      "sourceLine": 940,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460860,7 +461110,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 669,
+      "sourceLine": 944,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460881,7 +461131,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 673,
+      "sourceLine": 948,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460902,7 +461152,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 677,
+      "sourceLine": 952,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460923,7 +461173,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 681,
+      "sourceLine": 956,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460959,7 +461209,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 685,
+      "sourceLine": 960,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -460988,7 +461238,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 691,
+      "sourceLine": 966,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -461009,7 +461259,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 707,
+      "sourceLine": 982,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -461030,7 +461280,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 711,
+      "sourceLine": 986,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -461051,7 +461301,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 715,
+      "sourceLine": 990,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -461072,7 +461322,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 723,
+      "sourceLine": 998,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -461101,7 +461351,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 724,
+      "sourceLine": 999,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -461130,7 +461380,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.protocol",
       "source": "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl",
-      "sourceLine": 729,
+      "sourceLine": 1004,
       "sections": [
         "package:xhttp.protocol"
       ]
@@ -808750,7 +809000,7 @@
     {
       "id": "package:xhttp.protocol",
       "title": "xhttp.protocol 使用说明",
-      "markdown": "# xhttp.protocol\n\n`xhttp.protocol` 是可独立裁剪的 HTTP 协议对象层，不依赖 `xhttp` 的 URL/Query\n基础包，也不引入客户端、服务器或网络运行时。\n\n当前包含：\n\n- `Headers`：拥有型、可重复、大小写不敏感查询的 Header 容器；迭代器持有快照。\n- `Cookies`：拥有 Cookie 请求字段原文和连续 `xcookiepair` 视图。\n- `SetCookie`：按用户代理接收算法解析，保留原文、已知属性和未知扩展属性。\n- `MediaType`：严格 Content-Type 解析、参数、结构化后缀和可压缩性判断。\n- `Mime`：按扩展名或路径查询内置 MIME 类型。\n\n每个拥有型对象都公开 `nativeHandle()`；原始 Header/Cookie 文本也可以直接读取或\n写出。语言对象只负责所有权和常用操作，不替代 XRT 的无分配 C API。\n\n## 同步\n\n```text\npython tools\\sync_xhttp_protocol_package.py --sync --xrt-root <xrt-root>\npython tools\\sync_xhttp_protocol_package.py --xrt-root <xrt-root>\n```\n\n## 测试\n\n```text\nrelease\\xl.exe run release\\extlibs\\xhttp.protocol\\test\\xhttp_protocol_headers_test.xl\nrelease\\xl.exe run release\\extlibs\\xhttp.protocol\\test\\xhttp_protocol_cookie_test.xl\nrelease\\xl.exe run release\\extlibs\\xhttp.protocol\\test\\xhttp_protocol_mime_test.xl\npwsh -NoProfile -File tools\\run_extlib_c.ps1 -Package xhttp.protocol -Source release\\extlibs\\xhttp.protocol\\test\\buffer_transfer.c\n```\n\n文本结果优先转交原生 Buffer 的分配，含内嵌 NUL 的字段仍按长度复制，\n不将二进制字段截成 C 字符串。\n",
+      "markdown": "# xhttp.protocol\n\n`xhttp.protocol` 是可独立裁剪的 HTTP 协议对象层，不依赖 `xhttp` 的 URL/Query\n基础包，也不引入客户端、服务器或网络运行时。\n\n当前包含：\n\n- `Headers`：拥有型、可重复、大小写不敏感查询的 Header 容器；迭代器持有快照。\n- `Cookies`：拥有 Cookie 请求字段原文和连续 `xcookiepair` 视图。\n- `SetCookie`：按用户代理接收算法解析，保留原文、已知属性和未知扩展属性。\n- `MediaType`：严格 Content-Type 解析、参数、结构化后缀和可压缩性判断。\n- `Mime`：按扩展名或路径查询内置 MIME 类型。\n\nHeaders、Cookies、SetCookie、MediaType 通过 `nativeHandle()` 借出底层视图，\n视图只在原对象有效时使用。HeadersIter 构造时复制标头，源容器可以独立清空。\n\n五类对象各自接管一份桥接句柄。读取 `handle` 时只借用地址。写入不同的地址\n会释放旧句柄，写入 null 可提前释放。只传入同类未被接管的独立句柄，例如\n`cloneNative()` 的成功返回值。不要把借出的视图或其他对象持有的地址转交给它。\n通常直接调用 `clone()` 即可。未主动释放的对象在作用域结束或程序退出时清理。\n\n## 同步\n\n```text\npython tools\\sync_xhttp_protocol_package.py --sync --xrt-root <xrt-root>\npython tools\\sync_xhttp_protocol_package.py --xrt-root <xrt-root>\n```\n\n## 测试\n\n```text\nrelease\\win_x64\\xl.exe run release\\win_x64\\extlibs\\xhttp.protocol\\test\\owners.xl\nrelease\\win_x64\\xl.exe run release\\win_x64\\extlibs\\xhttp.protocol\\test\\xhttp_protocol_headers_test.xl\nrelease\\win_x64\\xl.exe run release\\win_x64\\extlibs\\xhttp.protocol\\test\\xhttp_protocol_cookie_test.xl\nrelease\\win_x64\\xl.exe run release\\win_x64\\extlibs\\xhttp.protocol\\test\\xhttp_protocol_mime_test.xl\npwsh -NoProfile -File tools\\run_extlib_c.ps1 -Package xhttp.protocol -Source release\\win_x64\\extlibs\\xhttp.protocol\\test\\buffer_transfer.c\n```\n\n文本结果优先转交原生 Buffer 的分配，含内嵌 NUL 的字段仍按长度复制，\n不将二进制字段截成 C 字符串。\n",
       "source": "release/win_x64/extlibs/xhttp.protocol/README.md",
       "sourceLine": 1
     },
@@ -815313,9 +815563,9 @@
       "release/win_x64/extlibs/xhttp.multipart/README.md": "a78b6f69b64f6709cd914f0f4e2f1c1883646796a16535b07d0d3d98383206dc",
       "release/win_x64/extlibs/xhttp.multipart/src/xlang/xhttp_multipart.xl": "85c4a31c64c25266f5b6f0ae668bac4983a36ca31c4cbb7c2765f5f8beb2f3b3",
       "release/win_x64/extlibs/xhttp.multipart/xlang.package.json": "cefbc77e08f6e844981c8b9b5651312f839ccf93d9fbcda9a7cf19e3f249da39",
-      "release/win_x64/extlibs/xhttp.protocol/README.md": "646b04fde41a46f443707ec23d481653b301bbe4a4b3daed74b7a2148a2efd3b",
-      "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl": "753188fdd3bf8d05f7c638b24d44d43e4a3202ba9f2354355f64bf34743004a8",
-      "release/win_x64/extlibs/xhttp.protocol/xlang.package.json": "29de38d5ee512590f643c89a3fba4b0ec14fbc3f9ca6ac2fd5811d31cf592103",
+      "release/win_x64/extlibs/xhttp.protocol/README.md": "59730f0cc5afb287938ed7a4475ac985f08ff0506cb5780eb0124b510045c3de",
+      "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl": "d5c16ec331eee58dcad6310e72217ca13bcd6614ceda252205c24dd7a248d24b",
+      "release/win_x64/extlibs/xhttp.protocol/xlang.package.json": "312da9210411e055c2620fa365a064fa900a5d54c8a32a24ffe3de6b5907a7ce",
       "release/win_x64/extlibs/xmail/README.md": "0358b6043f2591eccd1f073d45ecea0dffba84a5fb612b49fe529cb35ae7b6dd",
       "release/win_x64/extlibs/xmail/src/xlang/xmail.xl": "3518c12f8274fb5bf4a3923bac6d0689c439287478a610c514b1276474059cdf",
       "release/win_x64/extlibs/xmail/xlang.package.json": "f04c085395d28fc8bd1460a92dcaf7cd2be7dbdd5d0e5a9d25b87a271139a23a",
@@ -816897,13 +817147,13 @@
     "publicAstKinds": {
       "class": 833,
       "field": 4009,
-      "create": 155,
-      "get": 1161,
-      "native_extern_special": 123,
-      "func": 1443,
+      "create": 165,
+      "get": 1166,
+      "native_extern_special": 113,
+      "func": 1479,
       "export_func": 1995,
       "export_const": 4086,
-      "native_extern_func": 7371,
+      "native_extern_func": 7335,
       "extern_func": 631,
       "enum": 2,
       "enum_variant": 9,
@@ -816912,7 +817162,7 @@
       "C record": 508,
       "protocol": 1,
       "async_func": 88,
-      "let": 54
+      "let": 59
     }
   }
 }

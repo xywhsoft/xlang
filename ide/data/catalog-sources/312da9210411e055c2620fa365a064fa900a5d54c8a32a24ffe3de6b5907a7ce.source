@@ -6,7 +6,6 @@
     "kind": "demo6-extlib",
     "artifact": {
         "kind": "source",
-        "nativeLeafDestructors": ["Headers.xhttp_protocol_headers_destroy_abi", "HeadersIter.xhttp_protocol_headers_destroy_abi", "Cookies.xhttp_protocol_cookies_destroy_abi", "SetCookie.xhttp_protocol_set_cookie_destroy_abi", "MediaType.xhttp_protocol_media_destroy_abi"],
         "cSources": [
             "src/compat/xhttp_protocol_standalone.c",
             "src/xlang/xhttp_protocol_native_common.c",
@@ -31,7 +30,8 @@
             "test/xhttp_protocol_headers_test.xl",
             "test/xhttp_protocol_cookie_test.xl",
             "test/xhttp_protocol_mime_test.xl",
-            "test/boundaries.xl"
+            "test/boundaries.xl",
+            "test/owners.xl"
         ]
     },
     "native": { "singleton": false, "loadName": "", "version": "" }

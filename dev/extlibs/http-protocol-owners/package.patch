@@ -1,0 +1,606 @@
+--- a/extlibs/xhttp.protocol/README.md
++++ b/extlibs/xhttp.protocol/README.md
+@@ -11,8 +11,13 @@
+ - `MediaType`：严格 Content-Type 解析、参数、结构化后缀和可压缩性判断。
+ - `Mime`：按扩展名或路径查询内置 MIME 类型。
+ 
+-每个拥有型对象都公开 `nativeHandle()`；原始 Header/Cookie 文本也可以直接读取或
+-写出。语言对象只负责所有权和常用操作，不替代 XRT 的无分配 C API。
++Headers、Cookies、SetCookie、MediaType 通过 `nativeHandle()` 借出底层视图，
++视图只在原对象有效时使用。HeadersIter 构造时复制标头，源容器可以独立清空。
++
++五类对象各自接管一份桥接句柄。读取 `handle` 时只借用地址。写入不同的地址
++会释放旧句柄，写入 null 可提前释放。只传入同类未被接管的独立句柄，例如
++`cloneNative()` 的成功返回值。不要把借出的视图或其他对象持有的地址转交给它。
++通常直接调用 `clone()` 即可。未主动释放的对象在作用域结束或程序退出时清理。
+ 
+ ## 同步
+ 
+@@ -24,10 +29,11 @@
+ ## 测试
+ 
+ ```text
+-release\xl.exe run release\extlibs\xhttp.protocol\test\xhttp_protocol_headers_test.xl
+-release\xl.exe run release\extlibs\xhttp.protocol\test\xhttp_protocol_cookie_test.xl
+-release\xl.exe run release\extlibs\xhttp.protocol\test\xhttp_protocol_mime_test.xl
+-pwsh -NoProfile -File tools\run_extlib_c.ps1 -Package xhttp.protocol -Source release\extlibs\xhttp.protocol\test\buffer_transfer.c
++release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\owners.xl
++release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\xhttp_protocol_headers_test.xl
++release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\xhttp_protocol_cookie_test.xl
++release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\xhttp_protocol_mime_test.xl
++pwsh -NoProfile -File tools\run_extlib_c.ps1 -Package xhttp.protocol -Source release\win_x64\extlibs\xhttp.protocol\test\buffer_transfer.c
+ ```
+ 
+ 文本结果优先转交原生 Buffer 的分配，含内嵌 NUL 的字段仍按长度复制，
+--- a/extlibs/xhttp.protocol/xlang.package.json
++++ b/extlibs/xhttp.protocol/xlang.package.json
+@@ -6,7 +6,6 @@
+     "kind": "demo6-extlib",
+     "artifact": {
+         "kind": "source",
+-        "nativeLeafDestructors": ["Headers.xhttp_protocol_headers_destroy_abi", "HeadersIter.xhttp_protocol_headers_destroy_abi", "Cookies.xhttp_protocol_cookies_destroy_abi", "SetCookie.xhttp_protocol_set_cookie_destroy_abi", "MediaType.xhttp_protocol_media_destroy_abi"],
+         "cSources": [
+             "src/compat/xhttp_protocol_standalone.c",
+             "src/xlang/xhttp_protocol_native_common.c",
+@@ -31,7 +30,8 @@
+             "test/xhttp_protocol_headers_test.xl",
+             "test/xhttp_protocol_cookie_test.xl",
+             "test/xhttp_protocol_mime_test.xl",
+-            "test/boundaries.xl"
++            "test/boundaries.xl",
++            "test/owners.xl"
+         ]
+     },
+     "native": { "singleton": false, "loadName": "", "version": "" }
+--- a/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl
++++ b/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl
+@@ -1,3 +1,71 @@
++// 每个语言对象接管一份原生引用。析构只释放，不写回正在退役的对象。
++extern "xhttp_protocol_headers_create" func __xhttp_protocol_headers_create() as point
++extern "xhttp_protocol_headers_parse" func __xhttp_protocol_headers_parse(string text, c_size size) as point
++extern "xhttp_protocol_headers_destroy_abi" func __xhttp_protocol_headers_destroy_abi(point raw)
++extern "xhttp_protocol_headers_native" func __xhttp_protocol_headers_native(point raw) as point
++extern "xhttp_protocol_headers_clone" func __xhttp_protocol_headers_clone(point raw) as point
++extern "xhttp_protocol_headers_value" func __xhttp_protocol_headers_value(
++    point raw, c_longlong field) as c_ulonglong
++extern "xhttp_protocol_headers_clear" func __xhttp_protocol_headers_clear(point raw)
++extern "xhttp_protocol_headers_reserve" func __xhttp_protocol_headers_reserve(
++    point raw, c_size fields, c_size bytes) as bool
++extern "xhttp_protocol_headers_compact" func __xhttp_protocol_headers_compact(point raw) as bool
++extern "xhttp_protocol_headers_write" func __xhttp_protocol_headers_write(
++    point raw, string name, c_size nameSize, string value, c_size valueSize, bool set) as bool
++extern "xhttp_protocol_headers_name" func __xhttp_protocol_headers_name(
++    point raw, string name, c_size size, c_longlong operation) as c_ulonglong
++extern "xhttp_protocol_headers_at_text" func __xhttp_protocol_headers_at_text(
++    point raw, c_ulonglong index, c_longlong field) as point
++extern "xhttp_protocol_headers_get" func __xhttp_protocol_headers_get(
++    point raw, string name, c_size size, c_ulonglong occurrence) as point
++extern "xhttp_protocol_headers_add_block" func __xhttp_protocol_headers_add_block(
++    point raw, string text, c_size size) as bool
++extern "xhttp_protocol_headers_build_owned" func __xhttp_protocol_headers_build_owned(point raw) as point
++
++
++extern "xhttp_protocol_cookies_parse" func __xhttp_protocol_cookies_parse(string text, c_size size) as point
++extern "xhttp_protocol_cookies_destroy_abi" func __xhttp_protocol_cookies_destroy_abi(point raw)
++extern "xhttp_protocol_cookies_native" func __xhttp_protocol_cookies_native(point raw) as point
++extern "xhttp_protocol_cookies_clone" func __xhttp_protocol_cookies_clone(point raw) as point
++extern "xhttp_protocol_cookies_count" func __xhttp_protocol_cookies_count(point raw) as c_ulonglong
++extern "xhttp_protocol_cookies_text" func __xhttp_protocol_cookies_text(point raw) as point
++extern "xhttp_protocol_cookies_at_text" func __xhttp_protocol_cookies_at_text(
++    point raw, c_ulonglong index, c_longlong field) as point
++extern "xhttp_protocol_cookies_get" func __xhttp_protocol_cookies_get(
++    point raw, string name, c_size size, c_ulonglong occurrence) as point
++extern "xhttp_protocol_cookies_build_owned" func __xhttp_protocol_cookies_build_owned(point raw) as point
++
++
++extern "xhttp_protocol_set_cookie_parse" func __xhttp_protocol_set_cookie_parse(string text, c_size size) as point
++extern "xhttp_protocol_set_cookie_destroy_abi" func __xhttp_protocol_set_cookie_destroy_abi(point raw)
++extern "xhttp_protocol_set_cookie_native" func __xhttp_protocol_set_cookie_native(point raw) as point
++extern "xhttp_protocol_set_cookie_clone" func __xhttp_protocol_set_cookie_clone(point raw) as point
++extern "xhttp_protocol_set_cookie_text" func __xhttp_protocol_set_cookie_text(point raw, c_longlong field) as point
++extern "xhttp_protocol_set_cookie_value" func __xhttp_protocol_set_cookie_value(
++    point raw, c_longlong field) as c_longlong
++extern "xhttp_protocol_set_cookie_attribute_count" func __xhttp_protocol_set_cookie_attribute_count(
++    point raw) as c_ulonglong
++extern "xhttp_protocol_set_cookie_attribute_text" func __xhttp_protocol_set_cookie_attribute_text(
++    point raw, c_ulonglong index, c_longlong field) as point
++extern "xhttp_protocol_set_cookie_attribute_value" func __xhttp_protocol_set_cookie_attribute_value(
++    point raw, c_ulonglong index) as bool
++
++
++extern "xhttp_protocol_media_parse" func __xhttp_protocol_media_parse(string text, c_size size) as point
++extern "xhttp_protocol_media_destroy_abi" func __xhttp_protocol_media_destroy_abi(point raw)
++extern "xhttp_protocol_media_native" func __xhttp_protocol_media_native(point raw) as point
++extern "xhttp_protocol_media_clone" func __xhttp_protocol_media_clone(point raw) as point
++extern "xhttp_protocol_media_text" func __xhttp_protocol_media_text(point raw, c_longlong field) as point
++extern "xhttp_protocol_media_equal" func __xhttp_protocol_media_equal(
++    point raw, string type, c_size typeSize, string subtype, c_size subtypeSize) as bool
++extern "xhttp_protocol_media_compressible" func __xhttp_protocol_media_compressible(point raw) as bool
++extern "xhttp_protocol_media_param_flags" func __xhttp_protocol_media_param_flags(
++    point raw, string name, c_size size) as c_longlong
++extern "xhttp_protocol_media_param_text" func __xhttp_protocol_media_param_text(
++    point raw, string name, c_size size) as point
++extern "xhttp_protocol_media_build_owned" func __xhttp_protocol_media_build_owned(point raw) as point
++
++
+ extern "xhttp_protocol_last_error" func __xhttp_protocol_error_native() as point
+ extern "xhttp_protocol_cookie_count" func __xhttp_cookie_count(
+     string text, c_size size) as c_longlong
+@@ -104,33 +172,87 @@
+ 
+ // Headers 是大小写不敏感查询、允许重复字段的拥有型容器。
+ export class Headers
+-    native point handle
+-    extern "xhttp_protocol_headers_create" create()
+-    extern "xhttp_protocol_headers_parse" create(
+-        string text, c_size size)
+-    extern "xhttp_protocol_headers_wrap" create(point handle)
+-    extern "xhttp_protocol_headers_destroy_abi" destroy()
+-    extern "xhttp_protocol_headers_native" func nativeHandle() as point
+-    extern "xhttp_protocol_headers_clone" func cloneNative() as point
+-    extern "xhttp_protocol_headers_value" func valueNative(
+-        c_longlong field) as c_ulonglong
+-    extern "xhttp_protocol_headers_clear" func clear()
+-    extern "xhttp_protocol_headers_reserve" func reserveNative(
+-        c_size fields, c_size bytes) as bool
+-    extern "xhttp_protocol_headers_compact" func compact() as bool
+-    extern "xhttp_protocol_headers_write" func writeNative(
+-        string name, c_size nameSize,
+-        string value, c_size valueSize,
+-        bool set) as bool
+-    extern "xhttp_protocol_headers_name" func nameNative(
+-        string name, c_size size, c_longlong operation) as c_ulonglong
+-    extern "xhttp_protocol_headers_at_text" func atTextNative(
+-        c_ulonglong index, c_longlong field) as point
+-    extern "xhttp_protocol_headers_get" func getNative(
+-        string name, c_size size, c_ulonglong occurrence) as point
+-    extern "xhttp_protocol_headers_add_block" func addBlockNative(
+-        string text, c_size size) as bool
+-    extern "xhttp_protocol_headers_build_owned" func buildNative() as point
++    private point owner
++
++    create()
++        self.owner = __xhttp_protocol_headers_create()
++    end
++
++    create(string text, c_size size)
++        self.owner = __xhttp_protocol_headers_parse(text, size)
++    end
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_protocol_headers_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_protocol_headers_destroy_abi(previous)
++        end
++    end
++
++    func nativeHandle() as point
++        return __xhttp_protocol_headers_native(self.owner)
++    end
++
++    func cloneNative() as point
++        return __xhttp_protocol_headers_clone(self.owner)
++    end
++
++    func valueNative(c_longlong field) as c_ulonglong
++        return __xhttp_protocol_headers_value(self.owner, field)
++    end
++
++    func clear()
++        __xhttp_protocol_headers_clear(self.owner)
++    end
++
++    func reserveNative(c_size fields, c_size bytes) as bool
++        return __xhttp_protocol_headers_reserve(self.owner, fields, bytes)
++    end
++
++    func compact() as bool
++        return __xhttp_protocol_headers_compact(self.owner)
++    end
++
++    func writeNative(string name, c_size nameSize, string value, c_size valueSize, bool set) as bool
++        return __xhttp_protocol_headers_write(self.owner, name, nameSize, value, valueSize, set)
++    end
++
++    func nameNative(string name, c_size size, c_longlong operation) as c_ulonglong
++        return __xhttp_protocol_headers_name(self.owner, name, size, operation)
++    end
++
++    func atTextNative(c_ulonglong index, c_longlong field) as point
++        return __xhttp_protocol_headers_at_text(self.owner, index, field)
++    end
++
++    func getNative(string name, c_size size, c_ulonglong occurrence) as point
++        return __xhttp_protocol_headers_get(self.owner, name, size, occurrence)
++    end
++
++    func addBlockNative(string text, c_size size) as bool
++        return __xhttp_protocol_headers_add_block(self.owner, text, size)
++    end
++
++    func buildNative() as point
++        return __xhttp_protocol_headers_build_owned(self.owner)
++    end
+ 
+     static func parse(string text) as Headers
+         return Headers(text, c_size(string.byteLen(text)))
+@@ -261,14 +383,40 @@
+ 
+ // HeadersIter 持有深复制快照，外部修改和销毁不会破坏迭代状态。
+ export class HeadersIter
+-    native point handle
++    private point owner
+     int index
+-    extern "xhttp_protocol_headers_clone" create(point source)
+-    extern "xhttp_protocol_headers_destroy_abi" destroy()
+-    extern "xhttp_protocol_headers_value" func valueNative(
+-        c_longlong field) as c_ulonglong
+-    extern "xhttp_protocol_headers_at_text" func atTextNative(
+-        c_ulonglong index, c_longlong field) as point
++
++    create(point source)
++        self.owner = __xhttp_protocol_headers_clone(source)
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_protocol_headers_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_protocol_headers_destroy_abi(previous)
++        end
++    end
++
++    func valueNative(c_longlong field) as c_ulonglong
++        return __xhttp_protocol_headers_value(self.owner, field)
++    end
++
++    func atTextNative(c_ulonglong index, c_longlong field) as point
++        return __xhttp_protocol_headers_at_text(self.owner, index, field)
++    end
+ 
+     get count() as int
+         return int(self.valueNative(c_longlong(0)))
+@@ -309,20 +457,63 @@
+ 
+ // Cookies 拥有原始字段文本及全部解析 pair，允许重复名称。
+ export class Cookies
+-    native point handle
+-    extern "xhttp_protocol_cookies_parse" create(
+-        string text, c_size size)
+-    extern "xhttp_protocol_cookies_wrap" create(point handle)
+-    extern "xhttp_protocol_cookies_destroy_abi" destroy()
+-    extern "xhttp_protocol_cookies_native" func nativeHandle() as point
+-    extern "xhttp_protocol_cookies_clone" func cloneNative() as point
+-    extern "xhttp_protocol_cookies_count" func countNative() as c_ulonglong
+-    extern "xhttp_protocol_cookies_text" func textNative() as point
+-    extern "xhttp_protocol_cookies_at_text" func atTextNative(
+-        c_ulonglong index, c_longlong field) as point
+-    extern "xhttp_protocol_cookies_get" func getNative(
+-        string name, c_size size, c_ulonglong occurrence) as point
+-    extern "xhttp_protocol_cookies_build_owned" func buildNative() as point
++    private point owner
++
++    create(string text, c_size size)
++        self.owner = __xhttp_protocol_cookies_parse(text, size)
++    end
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_protocol_cookies_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_protocol_cookies_destroy_abi(previous)
++        end
++    end
++
++    func nativeHandle() as point
++        return __xhttp_protocol_cookies_native(self.owner)
++    end
++
++    func cloneNative() as point
++        return __xhttp_protocol_cookies_clone(self.owner)
++    end
++
++    func countNative() as c_ulonglong
++        return __xhttp_protocol_cookies_count(self.owner)
++    end
++
++    func textNative() as point
++        return __xhttp_protocol_cookies_text(self.owner)
++    end
++
++    func atTextNative(c_ulonglong index, c_longlong field) as point
++        return __xhttp_protocol_cookies_at_text(self.owner, index, field)
++    end
++
++    func getNative(string name, c_size size, c_ulonglong occurrence) as point
++        return __xhttp_protocol_cookies_get(self.owner, name, size, occurrence)
++    end
++
++    func buildNative() as point
++        return __xhttp_protocol_cookies_build_owned(self.owner)
++    end
+ 
+     static func parse(string text) as Cookies
+         return Cookies(text, c_size(string.byteLen(text)))
+@@ -449,22 +640,63 @@
+ 
+ // SetCookie 拥有原始字段文本并公开 RFC 接收算法的结构化结果。
+ export class SetCookie
+-    native point handle
+-    extern "xhttp_protocol_set_cookie_parse" create(
+-        string text, c_size size)
+-    extern "xhttp_protocol_set_cookie_wrap" create(point handle)
+-    extern "xhttp_protocol_set_cookie_destroy_abi" destroy()
+-    extern "xhttp_protocol_set_cookie_native" func nativeHandle() as point
+-    extern "xhttp_protocol_set_cookie_clone" func cloneNative() as point
+-    extern "xhttp_protocol_set_cookie_text" func textNative(
+-        c_longlong field) as point
+-    extern "xhttp_protocol_set_cookie_value" func valueNative(
+-        c_longlong field) as c_longlong
+-    extern "xhttp_protocol_set_cookie_attribute_count" func attributeCountNative() as c_ulonglong
+-    extern "xhttp_protocol_set_cookie_attribute_text" func attributeTextNative(
+-        c_ulonglong index, c_longlong field) as point
+-    extern "xhttp_protocol_set_cookie_attribute_value" func attributeHasValueNative(
+-        c_ulonglong index) as bool
++    private point owner
++
++    create(string text, c_size size)
++        self.owner = __xhttp_protocol_set_cookie_parse(text, size)
++    end
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_protocol_set_cookie_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_protocol_set_cookie_destroy_abi(previous)
++        end
++    end
++
++    func nativeHandle() as point
++        return __xhttp_protocol_set_cookie_native(self.owner)
++    end
++
++    func cloneNative() as point
++        return __xhttp_protocol_set_cookie_clone(self.owner)
++    end
++
++    func textNative(c_longlong field) as point
++        return __xhttp_protocol_set_cookie_text(self.owner, field)
++    end
++
++    func valueNative(c_longlong field) as c_longlong
++        return __xhttp_protocol_set_cookie_value(self.owner, field)
++    end
++
++    func attributeCountNative() as c_ulonglong
++        return __xhttp_protocol_set_cookie_attribute_count(self.owner)
++    end
++
++    func attributeTextNative(c_ulonglong index, c_longlong field) as point
++        return __xhttp_protocol_set_cookie_attribute_text(self.owner, index, field)
++    end
++
++    func attributeHasValueNative(c_ulonglong index) as bool
++        return __xhttp_protocol_set_cookie_attribute_value(self.owner, index)
++    end
+ 
+     static func parse(string text) as SetCookie
+         return SetCookie(text, c_size(string.byteLen(text)))
+@@ -630,24 +862,67 @@
+ 
+ // MediaType 拥有 Content-Type 原文并公开严格解析后的组件。
+ export class MediaType
+-    native point handle
+-    extern "xhttp_protocol_media_parse" create(
+-        string text, c_size size)
+-    extern "xhttp_protocol_media_wrap" create(point handle)
+-    extern "xhttp_protocol_media_destroy_abi" destroy()
+-    extern "xhttp_protocol_media_native" func nativeHandle() as point
+-    extern "xhttp_protocol_media_clone" func cloneNative() as point
+-    extern "xhttp_protocol_media_text" func textNative(
+-        c_longlong field) as point
+-    extern "xhttp_protocol_media_equal" func isNative(
+-        string type, c_size typeSize,
+-        string subtype, c_size subtypeSize) as bool
+-    extern "xhttp_protocol_media_compressible" func compressibleNative() as bool
+-    extern "xhttp_protocol_media_param_flags" func paramFlagsNative(
+-        string name, c_size size) as c_longlong
+-    extern "xhttp_protocol_media_param_text" func paramTextNative(
+-        string name, c_size size) as point
+-    extern "xhttp_protocol_media_build_owned" func buildNative() as point
++    private point owner
++
++    create(string text, c_size size)
++        self.owner = __xhttp_protocol_media_parse(text, size)
++    end
++
++    create(point handle)
++        self.owner = handle
++    end
++
++    destroy()
++        if self.owner != null then
++            __xhttp_protocol_media_destroy_abi(self.owner)
++        end
++    end
++
++    // handle 只借出桥接地址。写入不同的地址时，接管新引用并释放原引用。
++    get handle() as point
++        return self.owner
++    end
++
++    let handle(point value)
++        point previous = self.owner
++        if previous == value then return end
++        self.owner = value
++        if previous != null then
++            __xhttp_protocol_media_destroy_abi(previous)
++        end
++    end
++
++    func nativeHandle() as point
++        return __xhttp_protocol_media_native(self.owner)
++    end
++
++    func cloneNative() as point
++        return __xhttp_protocol_media_clone(self.owner)
++    end
++
++    func textNative(c_longlong field) as point
++        return __xhttp_protocol_media_text(self.owner, field)
++    end
++
++    func isNative(string type, c_size typeSize, string subtype, c_size subtypeSize) as bool
++        return __xhttp_protocol_media_equal(self.owner, type, typeSize, subtype, subtypeSize)
++    end
++
++    func compressibleNative() as bool
++        return __xhttp_protocol_media_compressible(self.owner)
++    end
++
++    func paramFlagsNative(string name, c_size size) as c_longlong
++        return __xhttp_protocol_media_param_flags(self.owner, name, size)
++    end
++
++    func paramTextNative(string name, c_size size) as point
++        return __xhttp_protocol_media_param_text(self.owner, name, size)
++    end
++
++    func buildNative() as point
++        return __xhttp_protocol_media_build_owned(self.owner)
++    end
+ 
+     static func parse(string text) as MediaType
+         return MediaType(text, c_size(string.byteLen(text)))
+diff --git a/extlibs/xhttp.protocol/test/owners.xl b/extlibs/xhttp.protocol/test/owners.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.protocol/test/owners.xl
+@@ -0,0 +1,66 @@
++import xhttp.protocol
++from xhttp.protocol import Headers, HeadersIter, Cookies, SetCookie, MediaType
++
++// 拒绝无效输入后仍能继续解析。空包装不持有资源。
++func checkFailures()
++    int rejected = 0
++    try
++        Headers.parse("bad")
++    catch ValueError err
++        rejected += 1
++    end
++    try
++        Cookies.parse("no-equals")
++    catch ValueError err
++        rejected += 1
++    end
++    try
++        MediaType.parse("bad")
++    catch ValueError err
++        rejected += 1
++    end
++    try
++        HeadersIter(null)
++    catch ValueError err
++        rejected += 1
++    end
++    assert rejected == 4
++    Headers empty = Headers(point(null))
++    assert not empty.valid
++    empty.handle = null
++end
++
++checkFailures()
++
++// 别名指向同一个容器。替换时接管独立克隆，迭代器仍持有自己的快照。
++Headers fields = Headers()
++Headers alias = fields
++assert fields.add("X-Name", "one")
++HeadersIter saved = HeadersIter(fields.nativeHandle())
++alias.handle = fields.handle
++point copy = fields.cloneNative()
++assert copy != null and copy != fields.handle
++fields.clear()
++assert alias.count == 0
++alias.handle = copy
++assert (fields.get("x-name") ?? "") == "one"
++fields.handle = null
++alias.handle = null
++assert not alias.valid and saved.count == 1 and saved.at(0).value == "one"
++
++// nativeHandle 借出的底层视图与接管的桥接句柄有不同的生命周期。
++Cookies cookies = Cookies.parse("a=first; a=second")
++Cookies cookieCopy = cookies.clone()
++cookies.handle = null
++assert (cookieCopy.get("a", 1) ?? "") == "second"
++
++SetCookie reply = SetCookie.parse("sid=new; Path=/; HttpOnly")
++SetCookie replyCopy = reply.clone()
++reply.handle = null
++assert replyCopy.name() == "sid" and replyCopy.httpOnly
++
++MediaType media = MediaType.parse("text/plain; charset=utf-8")
++MediaType mediaCopy = media.clone()
++media.handle = null
++assert mediaCopy.matches("text", "plain") and mediaCopy.param("charset") != null
++println("HTTP protocol owners ok")

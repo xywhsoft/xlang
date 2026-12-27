@@ -1,0 +1,769 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "xhttp.protocol": {
+      "beforeTreeSha256": "c3326aa078bcac2a87af87a05a15b70e0582d9c49695a2248e982d0c352efde1",
+      "treeSha256": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+      "snapshotSha256": "c43b29c99a5d7de69e09308cd74b9dfa3929f1c00f63ea3b36fcc467b67dd68a",
+      "unchangedSnapshotFiles": 12
+    }
+  },
+  "prior": "dev/release-materials/provenance/extlib-maintenance-http-body-owners-20261227.json",
+  "priorSha256": "4adc21c956ae9dd14017f70a02947a0a5da0efc904de9eebe2eeff589d278fc3",
+  "guard": "dev/extlibs/qualification/check_http_compat.py",
+  "guardSha256": "96d5824da999d33f12b311f0779e85e39e157c7380dc84056ad8bf987bb75af6",
+  "ownersGuard": "dev/extlibs/qualification/check_http_protocol_owners.py",
+  "ownersGuardSha256": "f63f04f91bc0dc12a4ef6d54d0f0ebbb21dd6c6b9107980573644e62414153e0",
+  "changes": {
+    "extlibs/xhttp.protocol/README.md": {
+      "beforeSha256": "646b04fde41a46f443707ec23d481653b301bbe4a4b3daed74b7a2148a2efd3b",
+      "sha256": "59730f0cc5afb287938ed7a4475ac985f08ff0506cb5780eb0124b510045c3de"
+    },
+    "extlibs/xhttp.protocol/xlang.package.json": {
+      "beforeSha256": "29de38d5ee512590f643c89a3fba4b0ec14fbc3f9ca6ac2fd5811d31cf592103",
+      "sha256": "312da9210411e055c2620fa365a064fa900a5d54c8a32a24ffe3de6b5907a7ce"
+    },
+    "extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl": {
+      "beforeSha256": "753188fdd3bf8d05f7c638b24d44d43e4a3202ba9f2354355f64bf34743004a8",
+      "sha256": "d5c16ec331eee58dcad6310e72217ca13bcd6614ceda252205c24dd7a248d24b"
+    },
+    "extlibs/xhttp.protocol/test/owners.xl": {
+      "beforeSha256": null,
+      "sha256": "b59d60af8ffa2f2962262c412ddee6294aac1484542c2d2413cb4b99f5f7db59"
+    }
+  },
+  "ownership": "Headers, HeadersIter, Cookies, SetCookie and MediaType own each bridge pointer in a language object. Replacement releases the previous pointer. Shutdown uses the original C ABI without writing into a retiring object. The five nativeLeafDestructors entries no longer apply.",
+  "compatibility": "handle property access remains available. nativeHandle borrows a view, not an independently transferable owner. HeadersIter still clones its source and shares the Headers destructor.",
+  "verification": "check, JIT, build and standalone exit and stdout checked independently. Each full report and each instrumented probe exactly matched between the isolated and installed trees. The private C trace requires one release per owning slot and checks that the snapshot survives replacement of the original handle.",
+  "limitations": [
+    "Windows x64 only. Linux and sustained load testing remain open.",
+    "Pre-existing delivery mismatch for the installed xl.exe remains outside these changes."
+  ],
+  "stock": {
+    "inputs": {
+      "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "trees": {
+        "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+        "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+        "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+        "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+        "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053",
+        "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+        "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+        "xhttp.body_decode": "79a4e8636451559485f865929db36f752bb1314f43bce86a1430f5cbda127d79",
+        "xhttp.body_codec": "cb8dcab4d4e8c6b0542d1860e7073d678041ebd3f79e6d4535a8e856773c2940",
+        "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+        "xhttp.client": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+      "joint": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f"
+    },
+    "unchangedInputs": true,
+    "fullExit": 0,
+    "fullReportSha256": "ac324162f4a2648179a9dd1df15084ecc2a82f70eb3627c399044f75dab6402a",
+    "totalCases": 25,
+    "passing": 25,
+    "failures": [],
+    "unaffectedCasesIdentical": 22,
+    "earlierExits": {
+      "xhttp.protocol/boundaries": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.protocol/http_protocol_globals": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "protocolCases": [
+      {
+        "case": "xhttp.protocol/boundaries",
+        "sha256": "cd303b66297d5878ce5263735ba5a1b2312631c72971bf25577d4dbeeb9cf84d",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP protocol binding boundaries: PASS\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP protocol binding boundaries: PASS\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/owners",
+        "sha256": "b59d60af8ffa2f2962262c412ddee6294aac1484542c2d2413cb4b99f5f7db59",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP protocol owners ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP protocol owners ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/xhttp_protocol_cookie_test",
+        "sha256": "f22fa4e7b5ac3630ddfab90e369eb39eb692a3ab85729ce5be2014cf6cf5e3cf",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Cookie package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Cookie package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/xhttp_protocol_headers_test",
+        "sha256": "7f48cd4518de5e3fd83a004eb11752567f3d8afdf2adcbfd4fdd034263f70e36",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Headers package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Headers package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/xhttp_protocol_mime_test",
+        "sha256": "26141d8c11af3a824b8f1c39e61cb01c689354cda743e392b08f12d6a0876029",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.protocol MIME package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.protocol MIME package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/http_protocol_globals",
+        "sha256": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP protocol global lifetime: PASS\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP protocol global lifetime: PASS\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ],
+    "ownershipProbeExit": 0,
+    "ownershipProbes": {
+      "inputs": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+        "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+      },
+      "traceInputs": {
+        "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "trees": {
+          "xhttp.protocol": "caa295960e3c55f0093cd516665afcc0d21fcb3477bd0b1f0e6c15206045aaf2"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+        "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "xhttp.protocol/owners",
+          "sha256": "b59d60af8ffa2f2962262c412ddee6294aac1484542c2d2413cb4b99f5f7db59",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "drop headers\ndrop headers\ndrop cookies\ndrop set_cookie\ndrop media\nHTTP protocol owners ok\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "drop headers\ndrop headers\ndrop cookies\ndrop set_cookie\ndrop media\nHTTP protocol owners ok\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.protocol/http_protocol_globals",
+          "sha256": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "HTTP protocol global lifetime: PASS\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\ndrop headers\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "HTTP protocol global lifetime: PASS\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\ndrop headers\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    "repeatedLocalOwnership": {
+      "input": "build\\extlib-maintenance\\http\\protocol-owners\\repeat.xl",
+      "sha256": "d5dc0ff032d4708c2f87a7ac36c7eca705eab035bd0d50741feb3532820f197f",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "2048 protocol ownership rounds ok\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "2048 protocol ownership rounds ok\n",
+          "stderr": ""
+        }
+      }
+    },
+    "binaryBodyComposition": {
+      "input": "test\\cases\\extlib_http_body_bytes.xl",
+      "sha256": "b60625cf1e758da954ff1e18a0cfc1eb96c30e7150e5db4a2a1db081a89dc5cc",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "HTTP binary body composition ok\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "HTTP binary body composition ok\n",
+          "stderr": ""
+        }
+      }
+    }
+  },
+  "source": {
+    "inputs": {
+      "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+      "trees": {
+        "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d",
+        "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+        "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+        "xhttp.body": "09367c5e5cf166e35a7271b8591ad34e94ad1dcecde5f03e1847167f49d1c624",
+        "xhttp.body_stream": "482368ab7c28358e855168309b03a425b894edcd20ceb5795c1b5176e42ca053",
+        "xhttp.body_async": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+        "xhttp.body_file": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+        "xhttp.body_decode": "79a4e8636451559485f865929db36f752bb1314f43bce86a1430f5cbda127d79",
+        "xhttp.body_codec": "cb8dcab4d4e8c6b0542d1860e7073d678041ebd3f79e6d4535a8e856773c2940",
+        "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14",
+        "xhttp.client": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+      "joint": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f"
+    },
+    "unchangedInputs": true,
+    "fullExit": 0,
+    "fullReportSha256": "6ff1c84447508c306efacf506ac6424621922fe0b3539cc1ef9257f556c11b74",
+    "totalCases": 25,
+    "passing": 25,
+    "failures": [],
+    "unaffectedCasesIdentical": 24,
+    "earlierExits": {},
+    "protocolCases": [
+      {
+        "case": "xhttp.protocol/boundaries",
+        "sha256": "cd303b66297d5878ce5263735ba5a1b2312631c72971bf25577d4dbeeb9cf84d",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP protocol binding boundaries: PASS\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP protocol binding boundaries: PASS\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/owners",
+        "sha256": "b59d60af8ffa2f2962262c412ddee6294aac1484542c2d2413cb4b99f5f7db59",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP protocol owners ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP protocol owners ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/xhttp_protocol_cookie_test",
+        "sha256": "f22fa4e7b5ac3630ddfab90e369eb39eb692a3ab85729ce5be2014cf6cf5e3cf",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Cookie package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Cookie package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/xhttp_protocol_headers_test",
+        "sha256": "7f48cd4518de5e3fd83a004eb11752567f3d8afdf2adcbfd4fdd034263f70e36",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Headers package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.protocol Headers package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/xhttp_protocol_mime_test",
+        "sha256": "26141d8c11af3a824b8f1c39e61cb01c689354cda743e392b08f12d6a0876029",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.protocol MIME package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.protocol MIME package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.protocol/http_protocol_globals",
+        "sha256": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "HTTP protocol global lifetime: PASS\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "HTTP protocol global lifetime: PASS\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ],
+    "ownershipProbeExit": 0,
+    "ownershipProbes": {
+      "inputs": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "xhttp.protocol": "d8231831a43a297b6f8913d1e7525b55eba009659cabd110e38df3772df9c82d"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+        "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+      },
+      "traceInputs": {
+        "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+        "trees": {
+          "xhttp.protocol": "caa295960e3c55f0093cd516665afcc0d21fcb3477bd0b1f0e6c15206045aaf2"
+        },
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+        "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+      },
+      "inputsUnchanged": true,
+      "results": [
+        {
+          "case": "xhttp.protocol/owners",
+          "sha256": "b59d60af8ffa2f2962262c412ddee6294aac1484542c2d2413cb4b99f5f7db59",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "drop headers\ndrop headers\ndrop cookies\ndrop set_cookie\ndrop media\nHTTP protocol owners ok\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "drop headers\ndrop headers\ndrop cookies\ndrop set_cookie\ndrop media\nHTTP protocol owners ok\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        },
+        {
+          "case": "xhttp.protocol/http_protocol_globals",
+          "sha256": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+          "steps": {
+            "check": {
+              "exit": 0,
+              "stdout": "ok\n",
+              "stderr": ""
+            },
+            "jit": {
+              "exit": 0,
+              "stdout": "HTTP protocol global lifetime: PASS\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\ndrop headers\n",
+              "stderr": ""
+            },
+            "build": {
+              "exit": 0,
+              "stdout": "",
+              "stderr": ""
+            },
+            "exe": {
+              "exit": 0,
+              "stdout": "HTTP protocol global lifetime: PASS\ndrop media\ndrop set_cookie\ndrop cookies\ndrop headers\ndrop headers\n",
+              "stderr": ""
+            }
+          },
+          "passed": true
+        }
+      ]
+    },
+    "repeatedLocalOwnership": {
+      "input": "build\\extlib-maintenance\\http\\protocol-owners\\repeat.xl",
+      "sha256": "d5dc0ff032d4708c2f87a7ac36c7eca705eab035bd0d50741feb3532820f197f",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "2048 protocol ownership rounds ok\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "2048 protocol ownership rounds ok\n",
+          "stderr": ""
+        }
+      }
+    },
+    "binaryBodyComposition": {
+      "input": "test\\cases\\extlib_http_body_bytes.xl",
+      "sha256": "b60625cf1e758da954ff1e18a0cfc1eb96c30e7150e5db4a2a1db081a89dc5cc",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "HTTP binary body composition ok\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "HTTP binary body composition ok\n",
+          "stderr": ""
+        }
+      }
+    }
+  },
+  "negativeTraceChecks": {
+    "rejected": 200,
+    "construction": "Remove, duplicate or replace each individual event with null drop, then rotate the sequence. Includes both cases, both compilers and both execution modes."
+  },
+  "repeatSource": "import xhttp.protocol\nfrom xhttp.protocol import Headers, HeadersIter, Cookies, SetCookie, MediaType\n\n// 拒绝无效输入后仍能继续解析。空包装不持有资源。\nfunc checkFailures()\n    int rejected = 0\n    try\n        Headers.parse(\"bad\")\n    catch ValueError err\n        rejected += 1\n    end\n    try\n        Cookies.parse(\"no-equals\")\n    catch ValueError err\n        rejected += 1\n    end\n    try\n        MediaType.parse(\"bad\")\n    catch ValueError err\n        rejected += 1\n    end\n    try\n        HeadersIter(null)\n    catch ValueError err\n        rejected += 1\n    end\n    assert rejected == 4\n    Headers empty = Headers(point(null))\n    assert not empty.valid\n    empty.handle = null\nend\n\ncheckFailures()\n\nfunc roundTrip()\n    // 别名指向同一个容器。替换时接管独立克隆，迭代器仍持有自己的快照。\n    Headers fields = Headers()\n    Headers alias = fields\n    assert fields.add(\"X-Name\", \"one\")\n    HeadersIter saved = HeadersIter(fields.nativeHandle())\n    alias.handle = fields.handle\n    point copy = fields.cloneNative()\n    assert copy != null and copy != fields.handle\n    fields.clear()\n    assert alias.count == 0\n    alias.handle = copy\n    assert (fields.get(\"x-name\") ?? \"\") == \"one\"\n    fields.handle = null\n    alias.handle = null\n    assert not alias.valid and saved.count == 1 and saved.at(0).value == \"one\"\n\n    // nativeHandle 借出的底层视图与接管的桥接句柄有不同的生命周期。\n    Cookies cookies = Cookies.parse(\"a=first; a=second\")\n    Cookies cookieCopy = cookies.clone()\n    cookies.handle = null\n    assert (cookieCopy.get(\"a\", 1) ?? \"\") == \"second\"\n\n    SetCookie reply = SetCookie.parse(\"sid=new; Path=/; HttpOnly\")\n    SetCookie replyCopy = reply.clone()\n    reply.handle = null\n    assert replyCopy.name() == \"sid\" and replyCopy.httpOnly\n\n    MediaType media = MediaType.parse(\"text/plain; charset=utf-8\")\n    MediaType mediaCopy = media.clone()\n    media.handle = null\n    assert mediaCopy.matches(\"text\", \"plain\") and mediaCopy.param(\"charset\") != null\nend\n\nfor i in range(2048)\n    roundTrip()\nend\nprintln(\"2048 protocol ownership rounds ok\")\n",
+  "ide": {
+    "catalogSha256": "518139844a5c0f6b95179d1ca412432d206725b612ce03dc25fe0c4f00793fde",
+    "sourceIndexSha256": "d91367fb05d51eefc5cec8204f96a5372e3ce2924ae31593d8435ff1b6ca2c7d",
+    "added": 10,
+    "removed": 0,
+    "validatedEntries": 22959,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "nativeContract": {
+    "tool": "tools/check_extlib_protocol_abi.ps1",
+    "files": {
+      "tools/check_extlib_protocol_abi.ps1": "943d4860278269735b0d9ca1754513ed57040ad115b330270023be265ff7cf81",
+      "test/cases/extlib_protocol_native_contract.c": "5cfd3f3a4f25c617666e7a9e8eba2db6d3bfec5d0730c8689e9eae8fcf5d3ad5",
+      "test/cases/extlib_http_body_bytes.xl": "b60625cf1e758da954ff1e18a0cfc1eb96c30e7150e5db4a2a1db081a89dc5cc"
+    },
+    "commit": "88e19c82c27b4315d1d6ef69b2f42cf039e22a5c",
+    "selected": [
+      "xhttp.protocol",
+      "xhttp.body"
+    ],
+    "checks": 54,
+    "outcome": "passed-scoped",
+    "changedInputs": [],
+    "generated": [
+      {
+        "package": "xhttp.protocol",
+        "generatedDeclarations": 50,
+        "destructor": "xhttp_protocol_headers_destroy_abi",
+        "headerSha256": "62153D79C0C3B8081674205C377B2A8A93803B576D278ECD4D09F5C72251B8C8",
+        "negativeSha256": "1FC418B2A8473375DD583C7DE1CCC40C6D540AD60A20A84B023EDEB20BB72A31"
+      },
+      {
+        "package": "xhttp.body",
+        "generatedDeclarations": 26,
+        "destructor": "xhttp_body_destroy_abi",
+        "headerSha256": "295AB9D08592082178FC24901E2A53E9276A4723054D483F34041585DA3BDE74",
+        "negativeSha256": "ABDA5E9AB1FDB51F5462718F8E4A031C5187A41DA5FC04AF1128CE718D480E11"
+      }
+    ],
+    "negativeControl": "Both int64_t replacements for void destructors rejected by GCC with a conflicting types diagnostic.",
+    "nativeResult": "HTTP C native contract: predicate, 96 allocation attempts and independent chunk lifetime PASS",
+    "fullReportSha256": "55bdf45f78b4cec7a683457293466456318a6a575448a92ea05cab4bc9c335cb",
+    "bufferTransfer": {
+      "exit": 0,
+      "sha256": "d77cd1833008906bfbb8e4b51106036b3c6b213e5d28a44cf7a3b64e385d9721"
+    }
+  },
+  "patches": {
+    "dev/extlibs/http-protocol-owners/package.patch": "530ae677f0eeefc6e6bd7a22f886cef460f561cad8fefa1c140990c7800c1c0c"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

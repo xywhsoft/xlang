@@ -1,0 +1,40 @@
+# xhttp.protocol
+
+`xhttp.protocol` 是可独立裁剪的 HTTP 协议对象层，不依赖 `xhttp` 的 URL/Query
+基础包，也不引入客户端、服务器或网络运行时。
+
+当前包含：
+
+- `Headers`：拥有型、可重复、大小写不敏感查询的 Header 容器；迭代器持有快照。
+- `Cookies`：拥有 Cookie 请求字段原文和连续 `xcookiepair` 视图。
+- `SetCookie`：按用户代理接收算法解析，保留原文、已知属性和未知扩展属性。
+- `MediaType`：严格 Content-Type 解析、参数、结构化后缀和可压缩性判断。
+- `Mime`：按扩展名或路径查询内置 MIME 类型。
+
+Headers、Cookies、SetCookie、MediaType 通过 `nativeHandle()` 借出底层视图，
+视图只在原对象有效时使用。HeadersIter 构造时复制标头，源容器可以独立清空。
+
+五类对象各自接管一份桥接句柄。读取 `handle` 时只借用地址。写入不同的地址
+会释放旧句柄，写入 null 可提前释放。只传入同类未被接管的独立句柄，例如
+`cloneNative()` 的成功返回值。不要把借出的视图或其他对象持有的地址转交给它。
+通常直接调用 `clone()` 即可。未主动释放的对象在作用域结束或程序退出时清理。
+
+## 同步
+
+```text
+python tools\sync_xhttp_protocol_package.py --sync --xrt-root <xrt-root>
+python tools\sync_xhttp_protocol_package.py --xrt-root <xrt-root>
+```
+
+## 测试
+
+```text
+release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\owners.xl
+release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\xhttp_protocol_headers_test.xl
+release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\xhttp_protocol_cookie_test.xl
+release\win_x64\xl.exe run release\win_x64\extlibs\xhttp.protocol\test\xhttp_protocol_mime_test.xl
+pwsh -NoProfile -File tools\run_extlib_c.ps1 -Package xhttp.protocol -Source release\win_x64\extlibs\xhttp.protocol\test\buffer_transfer.c
+```
+
+文本结果优先转交原生 Buffer 的分配，含内嵌 NUL 的字段仍按长度复制，
+不将二进制字段截成 C 字符串。

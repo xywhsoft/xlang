@@ -776,6 +776,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-http-protocol-owners-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-http-body-owners-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-http-client-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-http-joint-20261227.json
