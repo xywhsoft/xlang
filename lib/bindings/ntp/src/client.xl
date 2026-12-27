@@ -1,0 +1,62 @@
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "ntp: query timed out" end
+    return int(deadline - now)
+end
+
+func exchange(UdpSocket channel, NetAddress address, int version, uint64 deadline) as Sample
+    auto status = channel.wait(UdpWait.open, remaining(deadline))
+    if status == NetStatus.timeout then throw TimeoutError "ntp: UDP open timed out" end
+    if status != NetStatus.ok then throw IOError "ntp: UDP open failed" end
+    // Randomize the sub-millisecond part so same-tick requests have distinct origins.
+    int noise = word(crypto.randomBytes(4), 0) % 1000000
+    uint64 start = time.monotonic()
+    int sentNs = time.toUnixMs(time.nowUTC()) * 1000000 + noise
+    bytes wire = timedRequest(sentNs, version)
+    remaining(deadline)
+    if channel.send(wire) != NetStatus.ok then throw IOError "ntp: UDP send failed" end
+    while true
+        auto datagram = channel.recv(remaining(deadline))
+        uint64 finish = time.monotonic()
+        if finish >= deadline then throw TimeoutError "ntp: query timed out" end
+        if datagram.truncated or datagram.length != 48 then continue end
+        if not datagram.remote.equals(address) then continue end
+        bytes packet = datagram.bytes()
+        if not matches(packet, sentNs) then continue end
+        return Sample(packet, sentNs, sentNs + int(finish - start) * 1000000)
+    end
+end
+
+func validate(int port, int timeoutMs, int version)
+    if port < 1 or port > 65535 then throw ValueError "ntp: invalid port" end
+    if timeoutMs < 1 or timeoutMs > 86400000 then throw ValueError "ntp: invalid timeout" end
+    checkVersion(version)
+end
+
+export func queryAddress(NetAddress address, int timeoutMs=3000, int version=4) as Sample
+    validate(address.port, timeoutMs, version)
+    uint64 deadline = time.monotonic() + uint64(timeoutMs)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    try
+        engine.start()
+        auto channel = udp.connect(engine, address)
+        try
+            return exchange(channel, address, version, deadline)
+        finally
+            channel.close()
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end
+
+// Synchronous host lookup precedes the UDP deadline. Use queryAddress to pre-resolve.
+export func query(string host, int port=123, int timeoutMs=3000, int version=4) as Sample
+    validate(port, timeoutMs, version)
+    if host == "" or string.byteLen(host) > 253 then throw ValueError "ntp: invalid host" end
+    for c in string.bytes(host)
+        if int(c) <= 32 or int(c) == 127 then throw ValueError "ntp: invalid host" end
+    end
+    return queryAddress(net.resolve(host, port), timeoutMs, version)
+end

@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 21 个 Windows x64 候选，其中 7 个为纯源码包，14 个携带上游原生库。另 38 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `ntp` 的实际 UDP 校时查询、响应匹配与时间偏差计算。
+2026-12-27 已有 22 个 Windows x64 候选，其中 8 个为纯源码包，14 个携带上游原生库。另 37 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `coap` 的消息编解码、UDP 请求应答、重传和独立对端互操作。
 
 ### 原生机器学习包设计
 
@@ -95,6 +95,10 @@
 [pcap 2.0.0](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [9 个入口](../dev/release-materials/provenance/core-network-pcap-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏和写入取消。两次源码归档相同。后续验证 Linux、较大文件性能和更多 PCAPNG 选项的保留。
+
+[ntp 2.0.0](../lib/bindings/ntp/README.md) 用纯 xlang 实现 NTP v3/v4 单播查询，支持 IPv4、IPv6、对端和原始时间戳匹配、跨纪元时间还原、往返延迟和时钟偏差估算。保留 3 个旧接口。运行 `python -B tools/check_ntp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-network-ntp-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各核对 512 组独立时间向量和 8 个 UDP 回环场景，覆盖错误来源、过期应答、RATE 拒绝、未同步、超时及后续恢复。固定报文覆盖 2036 年回绕和负 Unix 时间。两份源码归档相同。当前只处理未认证的 48 字节基本报文，按毫秒采集本机时间，不调整系统时钟。后续验证 Linux、独立时间服务和多源筛选。
 
 ### 文字与国际化候选
 

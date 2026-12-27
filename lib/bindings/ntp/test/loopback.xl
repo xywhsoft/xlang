@@ -1,0 +1,38 @@
+import ntp
+
+func main(...) as int
+    int port = int(arg[1])
+    int v6 = int(arg[2])
+    auto a = ntp.query("127.0.0.1", port, 30000)
+    assert a.version == 4 and a.stratum == 2 and a.leapIndicator == 0
+    assert a.serverReceivedNs == a.sentNs + 500000000
+    assert a.serverSentNs == a.serverReceivedNs
+    assert a.delayNs == a.receivedNs - a.sentNs and a.delayNs >= 0
+    assert a.offsetNs == 500000000 - a.delayNs / 2
+    assert a.correctedNs == a.receivedNs + a.offsetNs
+    auto b = ntp.queryAddress(NetAddress.loopback(6, v6), 30000, 3)
+    assert b.version == 3 and b.stratum == 1 and b.leapIndicator == 2
+    assert b.serverReceivedNs == b.sentNs - 250000000
+    assert b.offsetNs == -250000000 - b.delayNs / 2
+    try
+        ntp.query("127.0.0.1", port, 30000)
+        assert false
+    catch e
+        assert string(e).contains("Kiss-o'-Death RATE"), string(e)
+    end
+    for i in range(3)
+        try
+            ntp.query("127.0.0.1", port, 30000)
+            assert false
+        catch ValueError
+        end
+    end
+    try
+        ntp.query("127.0.0.1", port, 1500)
+        assert false
+    catch TimeoutError
+    end
+    auto after = ntp.query("127.0.0.1", port, 30000)
+    assert after.stratum == 3 and after.serverSentNs == after.sentNs
+    return 0
+end

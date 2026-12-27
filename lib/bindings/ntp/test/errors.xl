@@ -1,0 +1,74 @@
+import ntp
+
+func reject(bytes wire, int sent, int received)
+    try
+        ntp.Sample(wire, sent, received)
+        assert false
+    catch ValueError
+    end
+end
+
+int t = 1700000000000000000
+string zero = string.repeat("00", 8)
+string stamp = "e8fe6f8000000000"
+string fields = string.repeat("00", 22)
+string base = "2402" + fields
+string times = stamp + stamp + stamp
+bytes good = codec.hexDecode(base + times)
+reject(b"", t, t)
+reject(codec.hexDecode(base + times + "00"), t, t)
+reject(good, t + 1, t + 1)
+reject(good, t, t - 1)
+reject(good, t, t + 86400000000001)
+reject(good, -9223372036854775807, t)
+reject(good, 9223372036854775807, t)
+for head in ["2302", "2502", "1402", "2c02", "e402", "2410", "24ff"]
+    reject(codec.hexDecode(head + fields + times), t, t)
+end
+for invalid in [zero + stamp + stamp, stamp + zero + stamp, stamp + stamp + zero,
+                stamp + "e8fe6f8080000000" + stamp, stamp + stamp + "e8fe6f8080000000"]
+    reject(codec.hexDecode(base + invalid), t, t)
+end
+for text in ["zz" + string.repeat("00", 47), "2 " + string.repeat("00", 47),
+             string.repeat("00", 49), string.repeat("00", 46) + "茶0"]
+    try
+        ntp.parseResponse(text)
+        assert false
+    catch ValueError
+    end
+end
+for badTime in [-2208988800000000001, -2208988800000000000, 2085978496000000000, 7000000000000000001]
+    try
+        ntp.timedRequest(badTime)
+        assert false
+    catch ValueError
+    end
+end
+for host in ["", "a b", "a\0b", "a\nb", string.repeat("a", 254)]
+    try
+        ntp.query(host)
+        assert false
+    catch ValueError
+    end
+end
+for port in [-1, 0, 65536]
+    try
+        ntp.query("127.0.0.1", port)
+        assert false
+    catch ValueError
+    end
+end
+for limit in [0, -1, 86400001]
+    try
+        ntp.queryAddress(NetAddress.loopback(4, 123), limit)
+        assert false
+    catch ValueError
+    end
+end
+for version in [2, 5]
+    try
+        ntp.timedRequest(t, version)
+        assert false
+    catch ValueError
+    end
+end

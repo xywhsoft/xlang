@@ -1,0 +1,147 @@
+// Network byte order. Keep the wire fraction as an integer until conversion.
+func word(bytes packet, int pos) as int
+    int value = 0
+    for i in range(4)
+        value = (value << 8) | int(packet[pos + i])
+    end
+    return value
+end
+
+func putWord(Buffer target, int value)
+    for i in range(4)
+        target.appendByte((value >> (24 - i * 8)) & 255)
+    end
+end
+
+export func unixOffset() as int
+    return 2208988800
+end
+
+// Legacy 1.0 packet and era-zero decoder. This is not validation of a live reply.
+export func buildRequest() as string
+    return "23" + string.repeat("00", 47)
+end
+
+export func parseResponse(string hex) as var
+    if string.byteLen(hex) != 96 then throw ValueError "ntp: expected 48 bytes of hex" end
+    for b in string.bytes(hex)
+        int c = int(b)
+        if c >= 48 and c <= 57 then continue end
+        if c >= 65 and c <= 70 then continue end
+        if c < 97 or c > 102 then throw ValueError "ntp: invalid hex" end
+    end
+    bytes packet = codec.hexDecode(hex)
+    int head = int(packet[0])
+    int seconds = word(packet, 40)
+    float unix = float(seconds - unixOffset()) + float(word(packet, 44)) / 4294967296.0
+    return {"leapIndicator": head >> 6, "version": (head >> 3) & 7, "mode": head & 7,
+            "stratum": int(packet[1]), "ntpSeconds": seconds, "unixSeconds": unix}
+end
+
+// Keep a half era of headroom on either side of the client clock.
+func checkClock(int ns)
+    if ns < -2208988800000000000 or ns > 7000000000000000000 then throw ValueError "ntp: client time out of range" end
+    if secondsPart(ns) == 0 and fractionPart(ns) == 0 then throw ValueError "ntp: zero transmit timestamp" end
+end
+
+func secondsPart(int ns) as int
+    int seconds = ns / 1000000000
+    if ns % 1000000000 < 0 then seconds = seconds - 1 end
+    return (seconds + unixOffset()) & 4294967295
+end
+
+func fractionPart(int ns) as int
+    int part = ns % 1000000000
+    if part < 0 then part = part + 1000000000 end
+    return (part * 4294967296 + 500000000) / 1000000000
+end
+
+func checkVersion(int version)
+    if version != 3 and version != 4 then throw ValueError "ntp: expected version 3 or 4" end
+end
+
+export func timedRequest(int sentNs, int version=4) as bytes
+    checkClock(sentNs)
+    checkVersion(version)
+    int seconds = secondsPart(sentNs)
+    int fraction = fractionPart(sentNs)
+    auto wire = Buffer()
+    wire.appendByte((version << 3) | 3)
+    wire.append(string.repeat("\0", 39))
+    putWord(wire, seconds)
+    putWord(wire, fraction)
+    return wire.toBytes()
+end
+
+func matches(bytes packet, int sentNs) as bool
+    return word(packet, 24) == secondsPart(sentNs) and word(packet, 28) == fractionPart(sentNs)
+end
+
+// Reconstruct the era nearest the client. Unfold each server timestamp separately.
+func unfold(bytes packet, int pos, int sentNs) as int
+    int seconds = word(packet, pos)
+    int fraction = word(packet, pos + 4)
+    if seconds == 0 and fraction == 0 then throw ValueError "ntp: missing server timestamp" end
+    int base = sentNs / 1000000000
+    if sentNs % 1000000000 < 0 then base = base - 1 end
+    int delta = ((seconds - secondsPart(sentNs) + 2147483648) & 4294967295) - 2147483648
+    if delta == -2147483648 and fraction < fractionPart(sentNs) then delta = 2147483648 end
+    int nanos = (fraction * 1000000000 + 2147483648) / 4294967296
+    return (base + delta) * 1000000000 + nanos
+end
+
+func kissCode(bytes packet) as string
+    auto code = Buffer()
+    for i in range(4)
+        int c = int(packet[12 + i])
+        if c < 32 or c > 126 then return "unknown" end
+        code.appendByte(c)
+    end
+    return code.text()
+end
+
+export class Sample
+    int version
+    int leapIndicator
+    int stratum
+    int rootDelayNs
+    int rootDispersionNs
+    int sentNs
+    int serverReceivedNs
+    int serverSentNs
+    int receivedNs
+    int offsetNs
+    int delayNs
+    int correctedNs
+
+    create(bytes packet, int sentNs, int receivedNs)
+        checkClock(sentNs)
+        if receivedNs < sentNs or receivedNs > sentNs + 86400000000000 then throw ValueError "ntp: invalid local interval" end
+        if packet.length != 48 then throw ValueError "ntp: expected a 48-byte reply" end
+        int head = int(packet[0])
+        self.version = (head >> 3) & 7
+        checkVersion(self.version)
+        if (head & 7) != 4 then throw ValueError "ntp: expected a server reply" end
+        if not matches(packet, sentNs) then throw ValueError "ntp: origin mismatch" end
+        self.leapIndicator = head >> 6
+        self.stratum = int(packet[1])
+        if self.stratum == 0 then throw IOError "ntp: Kiss-o'-Death " + kissCode(packet) end
+        if self.stratum > 15 or self.leapIndicator == 3 then throw ValueError "ntp: unsynchronized server" end
+        int delay = word(packet, 4)
+        if delay >= 2147483648 then delay = delay - 4294967296 end
+        self.rootDelayNs = (delay * 1000000000) / 65536
+        self.rootDispersionNs = (word(packet, 8) * 1000000000) / 65536
+        self.sentNs = sentNs
+        self.receivedNs = receivedNs
+        self.serverReceivedNs = unfold(packet, 32, sentNs)
+        self.serverSentNs = unfold(packet, 40, sentNs)
+        int processing = self.serverSentNs - self.serverReceivedNs
+        if processing < 0 then throw ValueError "ntp: reversed server timestamps" end
+        self.delayNs = (receivedNs - sentNs) - processing
+        // A local monotonic millisecond tick can quantize a short trip to zero.
+        if self.delayNs < -1000000 then throw ValueError "ntp: impossible server processing time" end
+        if self.delayNs < 0 then self.delayNs = 0 end
+        self.offsetNs = ((self.serverReceivedNs - sentNs) + (self.serverSentNs - receivedNs)) / 2
+        self.correctedNs = receivedNs + self.offsetNs
+    end
+end

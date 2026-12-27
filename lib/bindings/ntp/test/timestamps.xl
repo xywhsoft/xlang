@@ -1,0 +1,47 @@
+import ntp
+
+int t = 1700000000000000000
+string empty = string.repeat("00", 39)
+assert Buffer(ntp.timedRequest(t + 500000000)).hex() == "23" + empty + "e8fe6f8080000000"
+assert Buffer(ntp.timedRequest(t + 1, 3)).hex() == "1b" + empty + "e8fe6f8000000004"
+assert Buffer(ntp.timedRequest(-500000000)).hex() == "23" + empty + "83aa7e7f80000000"
+assert Buffer(ntp.timedRequest(t - 1)).hex() == "23" + empty + "e8fe6f7ffffffffc"
+
+string header = "640f00ff" + "ffff8000" + "00004000" + string.repeat("00", 12)
+bytes wire = codec.hexDecode(header + "e8fe6f8000000000" + "e8fe6f8040000000" + "e8fe6f8060000000")
+auto m = ntp.Sample(wire, t, t + 375000000)
+assert m.leapIndicator == 1 and m.stratum == 15 and m.version == 4
+assert m.rootDelayNs == -500000000 and m.rootDispersionNs == 250000000
+assert m.sentNs == t and m.receivedNs == t + 375000000
+assert m.serverReceivedNs == t + 250000000 and m.serverSentNs == t + 375000000
+assert m.offsetNs == 125000000 and m.delayNs == 250000000
+assert m.correctedNs == t + 500000000
+var old = ntp.parseResponse(string.upper(Buffer(wire).hex()))
+assert old["leapIndicator"] == 1 and old["mode"] == 4
+assert old["unixSeconds"] == 1700000000.375
+
+// The server crosses the NTP seconds rollover between receipt and send.
+int boundary = 2085978496000000000
+bytes wrap = codec.hexDecode(header + "ffffffff80000000" + "ffffffffc0000000" + "0000000040000000")
+auto next = ntp.Sample(wrap, boundary - 500000000, boundary + 500000000)
+assert next.serverReceivedNs == boundary - 250000000 and next.serverSentNs == boundary + 250000000
+assert next.offsetNs == 0 and next.delayNs == 500000000
+assert Buffer(ntp.timedRequest(boundary + 1)).hex() == "23" + empty + "0000000000000004"
+
+bytes past = codec.hexDecode(header + "0000000100000000" + "ffffffff80000000" + "ffffffff80000000")
+auto early = ntp.Sample(past, boundary + 1000000000, boundary + 1000000010)
+assert early.offsetNs == -1500000005 and early.delayNs == 10
+assert early.correctedNs == boundary - 499999995
+
+// Check rounding up to the next second, including immediately before Unix epoch.
+bytes neg = codec.hexDecode(header + "83aa7e7f80000000" + "83aa7e7ffffffffc" + "83aa7e7fffffffff")
+auto oldClock = ntp.Sample(neg, -500000000, 0)
+assert oldClock.serverReceivedNs == -1 and oldClock.serverSentNs == 0
+assert oldClock.delayNs == 499999999 and oldClock.offsetNs == 249999999
+
+bytes tick = codec.hexDecode(header + "e8fe6f8000000000" + "e8fe6f8000000000" + "e8fe6f8000200000")
+assert ntp.Sample(tick, t, t).delayNs == 0
+
+// A fraction of a second determines the nearer era at the half-era boundary.
+bytes half = codec.hexDecode(header + "e8fe6f8080000000" + "68fe6f8000000000" + "68fe6f8000000000")
+assert ntp.Sample(half, t + 500000000, t + 500000000).offsetNs == 2147483647500000000

@@ -1,0 +1,22 @@
+import ntp
+
+// With no arguments, replay a fixed exchange. Pass a host and optional port for a live query.
+func main(...) as int
+    if arg.length > 1
+        int port = 123
+        if arg.length > 2 then port = int(arg[2]) end
+        auto value = ntp.query(string(arg[1]), port)
+        println("stratum = " + string(value.stratum))
+        println("offset (ms) = " + string(float(value.offsetNs) / 1000000.0))
+        println("delay (ms) = " + string(float(value.delayNs) / 1000000.0))
+        println("estimated Unix time (ns) = " + string(value.correctedNs))
+        return 0
+    end
+    int sent = 1700000000000000000
+    string header = "2402" + string.repeat("00", 22)
+    bytes reply = codec.hexDecode(header + "e8fe6f8000000000" + "e8fe6f8040000000" + "e8fe6f8060000000")
+    auto sample = ntp.Sample(reply, sent, sent + 375000000)
+    println(sample.offsetNs)
+    println(sample.delayNs)
+    return 0
+end

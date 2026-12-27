@@ -1,0 +1,206 @@
+"""Check the xlang NTP client against independent local IPv4 and IPv6 UDP peers."""
+import argparse
+from contextlib import ExitStack, contextmanager
+import json
+from pathlib import Path
+import platform
+import random
+import shutil
+import socket
+import tempfile
+import threading
+import time
+
+from check_ml_extlibs import PLATFORM, ROOT, archive_package, compiler_identity, sha, tree, verify
+
+
+BINDING = ROOT / "lib/bindings/ntp"
+
+
+def build(work):
+    package = work / "extlibs/ntp"
+    shutil.copytree(BINDING, package)
+    return archive_package(package, work)
+
+
+SCENARIOS = ["filter", "v3-ipv6", "rate", "unsynced", "stratum16", "reversed", "timeout", "recovery"]
+
+
+def timestamp(value):
+    return (value & ((1 << 64) - 1)).to_bytes(8, "big")
+
+
+def reply(head, stratum, request, received, sent, code=b"LOCL"):
+    return bytes([head, stratum, 6, 0xec]) + bytes(8) + code + timestamp(received - (1 << 32)) + \
+        request[40:] + timestamp(received) + timestamp(sent)
+
+
+@contextmanager
+def scripted_peer(mode):
+    completed = []
+    errors = []
+    stop = threading.Event()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as ipv4, \
+            socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as ipv6, \
+            socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as other:
+        ipv4.bind(("127.0.0.1", 0))
+        ipv6.bind(("::1", 0))
+        other.bind(("127.0.0.1", 0))
+        ipv4.settimeout(0.25)
+        ipv6.settimeout(0.25)
+
+        def serve():
+            previous = set()
+            for name in SCENARIOS:
+                v6 = name == "v3-ipv6"
+                endpoint = ipv6 if v6 else ipv4
+                while not stop.is_set():
+                    try:
+                        request, addr = endpoint.recvfrom(65535)
+                        break
+                    except socket.timeout:
+                        continue
+                else:
+                    return
+                prefix = bytes([0x1b if v6 else 0x23]) + bytes(39)
+                if len(request) != 48 or request[:40] != prefix:
+                    raise ValueError(f"Unexpected {name} request: {request.hex()}")
+                t = int.from_bytes(request[40:], "big")
+                if not t or t in previous:
+                    raise ValueError("Zero or reused transmit timestamp")
+                previous.add(t)
+                local = time.time() + 2208988800
+                delta = ((t / (1 << 32) - local + (1 << 31)) % (1 << 32)) - (1 << 31)
+                if abs(delta) > 120:
+                    raise ValueError(f"Transmit time differs from local UTC by {delta} seconds")
+                if name in ("filter", "timeout"):
+                    target = t + (1 << 31)
+                    good = reply(0x24, 2, request, target, target)
+                    other.sendto(reply(0x24, 7, request, t, t), addr)
+                    endpoint.sendto(good[:-1], addr)
+                    endpoint.sendto(good + bytes(4), addr)
+                    stale = good[:24] + timestamp(t ^ 1) + good[32:]
+                    endpoint.sendto(stale, addr)
+                    if name == "filter":
+                        endpoint.sendto(good, addr)
+                elif name == "v3-ipv6":
+                    target = t - (1 << 30)
+                    endpoint.sendto(reply(0x9c, 1, request, target, target), addr)
+                elif name == "rate":
+                    endpoint.sendto(reply(0xe4, 0, request, 0, 0, b"RATE"), addr)
+                elif name == "unsynced":
+                    endpoint.sendto(reply(0xe4, 2, request, t, t), addr)
+                elif name == "stratum16":
+                    endpoint.sendto(reply(0x24, 16, request, t, t), addr)
+                elif name == "reversed":
+                    endpoint.sendto(reply(0x24, 2, request, t, t - (1 << 30)), addr)
+                elif name == "recovery":
+                    endpoint.sendto(reply(0x24, 3, request, t, t), addr)
+                completed.append(name)
+
+        def worker():
+            try:
+                serve()
+            except Exception as error:
+                errors.append(error)
+
+        thread = threading.Thread(target=worker, daemon=True)
+        thread.start()
+        try:
+            yield [str(ipv4.getsockname()[1]), str(ipv6.getsockname()[1])], completed
+        finally:
+            stop.set()
+            thread.join(timeout=5)
+            if thread.is_alive():
+                raise RuntimeError(f"{mode} UDP peer did not stop")
+            if errors:
+                raise errors[0]
+
+
+def vector_file(work):
+    def stamp(ns):
+        return (((ns + 2208988800 * 10**9) << 32) + 500_000_000) // 10**9
+
+    rng = random.Random(5905)
+    data = []
+    for i in range(512):
+        version = 3 + i % 2
+        sent = rng.randrange(-2208988800000000000, 7000000000000000001)
+        error = rng.randrange(-10000000000000, 10000000000000)
+        outbound, inbound = rng.randrange(10**9), rng.randrange(10**9)
+        processing = rng.randrange(10**8)
+        remote = sent + outbound + error
+        received = sent + outbound + processing + inbound
+        request = bytes([version * 8 + 3]) + bytes(39) + timestamp(stamp(sent))
+        response = reply(version * 8 + 4, 2, request, stamp(remote), stamp(remote + processing))
+        twice = 2 * error + outbound - inbound
+        offset = abs(twice) // 2 * (-1 if twice < 0 else 1)
+        data.append(f"{sent} {received} {version} {request.hex()} {response.hex()} "
+                    f"{remote} {remote + processing} {offset} {outbound + inbound}\n")
+    path = work / "vectors.txt"
+    path.write_bytes("".join(data).encode("ascii"))
+    return path
+
+
+def exercise(work, package):
+    scenarios = {}
+    with ExitStack() as peers:
+        def prepare(case, source):
+            if source.name == "vectors.xl":
+                return [str(vector_file(work))]
+
+            def arguments(mode):
+                ports, completed = peers.enter_context(scripted_peer(mode))
+                scenarios[mode] = completed
+                return ports
+            return arguments if source.name == "loopback.xl" else []
+
+        tests = verify(package, None, work, prepare=prepare)
+    if scenarios != {"jit": SCENARIOS, "aot": SCENARIOS}:
+        raise ValueError(f"Incomplete UDP scenarios: {scenarios}")
+    return tests, scenarios
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--verify-rebuild", action="store_true")
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if base.is_relative_to(ROOT):
+        parser.error("Use an external work directory")
+    if platform.system() not in ("Windows", "Linux") or platform.machine().lower() not in ("amd64", "x86_64"):
+        parser.error("Use Windows or Linux x64")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"ntp-{PLATFORM}-", dir=base))
+    print(work, flush=True)
+    compiler, sources = compiler_identity(), tree(BINDING)
+    archive, package = build(work)
+    tests, scenarios = exercise(work, package)
+    report = {
+        "name": "ntp", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
+        "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "reference": {"peer": "local Python UDP IPv4 and IPv6", "scenarios": scenarios,
+                      "vectors": 512, "vectorsSha256": sha(work / "vectors.txt")},
+        "builders": {name: sha(ROOT / "tools" / name)
+                     for name in ("check_ntp_extlib.py", "check_ml_extlibs.py")},
+        "checks": ["check", "JIT", "AOT", "legacy request and decoder, independent UDP request inspection",
+                   "SNTP v3/v4 timestamps, offset and delay, 2036 era rollover, negative Unix time",
+                   "source and origin filtering, truncated and oversized packets, RATE, LI, stratum and reversal",
+                   "bounded timeout and successful follow-up query"],
+    }
+    if args.verify_rebuild:
+        other = Path(tempfile.mkdtemp(prefix=f"ntp-{PLATFORM}-repeat-", dir=base))
+        second, _ = build(other)
+        if sha(archive) != sha(second):
+            raise ValueError(f"Rebuild differs: {second}")
+        report["rebuild"] = {"archive": second.as_posix(), "archiveSha256": sha(second)}
+        report["checks"].append("byte-identical source archive in another directory")
+    if compiler_identity() != compiler or tree(BINDING) != sources:
+        raise RuntimeError("Compiler or binding changed during verification")
+    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(tests)} cases in {package}")
+
+
+if __name__ == "__main__":
+    main()

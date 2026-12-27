@@ -1,0 +1,22 @@
+import ntp
+
+// Independent Python integer arithmetic supplies the wire bytes and four timestamps.
+func main(...) as int
+    int count = 0
+    for line in string.split(file.readText(string(arg[1])), "\n")
+        if line == "" then continue end
+        auto row = string.split(line, " ")
+        int sent = int(row[0])
+        int received = int(row[1])
+        int version = int(row[2])
+        assert Buffer(ntp.timedRequest(sent, version)).hex() == row[3]
+        auto value = ntp.Sample(codec.hexDecode(row[4]), sent, received)
+        assert value.sentNs == sent and value.receivedNs == received and value.version == version
+        assert value.serverReceivedNs == int(row[5]) and value.serverSentNs == int(row[6])
+        assert value.offsetNs == int(row[7]) and value.delayNs == int(row[8])
+        assert value.correctedNs == received + int(row[7])
+        count = count + 1
+    end
+    assert count == 512
+    return 0
+end
