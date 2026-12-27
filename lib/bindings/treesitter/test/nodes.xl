@@ -1,0 +1,39 @@
+import treesitter
+
+func main(...) as int
+    auto tree = treesitter.Tree("json", "{\"茶\":1,\"n\":2}")
+    auto root = tree.root()
+    assert root.kind == "document" and root.named and not root.hasError
+    assert root.text == tree.source() and root.span.endByte == 15
+    auto pairs = tree.query("(pair key: (string) @key value: (number) @value)")
+    assert pairs.length == 4 and pairs[0].capture == "key" and pairs[1].capture == "value"
+    assert pairs[0].matchId == pairs[1].matchId and pairs[0].matchId != pairs[2].matchId
+    assert pairs[0].patternIndex == 0 and pairs[0].text == "\"茶\""
+    assert pairs[1].span.startByte == 7 and pairs[1].span.endByte == 8
+    assert tree.descendant(7, 8).kind == "number"
+    assert not tree.descendant(6, 7, false).named
+
+    auto changes = tree.edit(7, 8, "[3,\n  4]")
+    assert changes.length == 1 and changes[0].startByte == 7 and changes[0].endByte == 15
+    assert changes[0].endRow == 1 and changes[0].endColumn == 4
+    auto values = tree.query("(number) @num")
+    assert values.length == 3 and values[1].text == "4" and values[2].text == "2"
+    assert values[1].span.startRow == 1 and values[1].span.startColumn == 2
+    assert tree.query("(true) @flag").length == 0
+    tree.close()
+    tree.close()
+    assert pairs[1].text == "1" and root.text == "{\"茶\":1,\"n\":2}"
+    assert values[0].text == "3" and changes[0].startByte == 7
+
+    auto c = treesitter.Tree("c", "int main(void) { return 0 }")
+    assert c.hasError() and c.root().hasError
+    auto missing = c.query("(MISSING \";\") @absent")
+    assert missing.length == 1 and missing[0].missing and missing[0].text == ""
+    int pos = missing[0].span.startByte
+    c.edit(pos, pos, ";")
+    assert not c.hasError()
+    c.edit(pos, pos + 1, "")
+    assert c.hasError()
+    c.close()
+    return 0
+end

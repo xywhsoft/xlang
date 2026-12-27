@@ -1,0 +1,173 @@
+extern "xl_ts_tree*" class _Tree @header("xl_treesitter.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ts_open" @header("xl_treesitter.h") @no_raise @c_outputs(-1,2) func _open(c_int grammar, string source) as (c_int,_Tree?)
+extern "xl_ts_close" @header("xl_treesitter.h") @no_raise func _close(_Tree? doc)
+extern "xl_ts_source" @header("xl_treesitter.h") @no_raise func _source(_Tree doc) as string
+extern "xl_ts_has_error" @header("xl_treesitter.h") @no_raise func _hasError(_Tree doc) as c_int
+extern "xl_ts_edit" @header("xl_treesitter.h") @no_raise func _edit(_Tree doc, c_int start, c_int stop, string replacement) as c_int
+extern "xl_ts_changed" @header("xl_treesitter.h") @no_raise func _changed(_Tree doc, c_int index)
+extern "xl_ts_select" @header("xl_treesitter.h") @no_raise func _select(_Tree doc, c_int start, c_int stop, c_int named) as c_int
+extern "xl_ts_query" @header("xl_treesitter.h") @no_raise @c_outputs(-1,2) func _query(_Tree doc, string pattern) as (c_int,c_int)
+extern "xl_ts_next" @header("xl_treesitter.h") @no_raise func _next(_Tree doc) as c_int
+extern "xl_ts_finish" @header("xl_treesitter.h") @no_raise func _finish(_Tree doc)
+extern "xl_ts_kind" @header("xl_treesitter.h") @no_raise func _kind(_Tree doc) as string
+extern "xl_ts_capture" @header("xl_treesitter.h") @no_raise func _capture(_Tree doc) as string
+extern "xl_ts_text" @header("xl_treesitter.h") @no_raise func _text(_Tree doc) as string
+extern "xl_ts_flags" @header("xl_treesitter.h") @no_raise @c_outputs(-1,1,2) func _flags(_Tree doc) as (c_int,c_int,c_int)
+extern "xl_ts_span" @header("xl_treesitter.h") @no_raise @c_outputs(1,2,3,4,5,6) func _span(_Tree doc) as (c_int,c_int,c_int,c_int,c_int,c_int)
+
+func checkStatus(int code)
+    if code == -1 then throw ValueError "Invalid Tree-sitter argument or UTF-8 boundary" end
+    if code == -3 then throw ValueError "Tree-sitter size or match limit exceeded" end
+    if code == -4 then throw ValueError "Query predicates are not supported" end
+    if code < 0 then throw RuntimeError "Tree-sitter operation failed" end
+end
+
+func checkText(string source)
+    if string.byteLen(source) > 8388608 or source.contains("\0") then throw ValueError "Invalid source text" end
+end
+
+func checkRange(int startByte, int endByte)
+    if startByte < 0 or startByte > endByte or endByte > 8388608 then throw ValueError "Invalid byte range" end
+end
+
+export class Span
+    int startByte
+    int endByte
+    int startRow
+    int startColumn
+    int endRow
+    int endColumn
+
+    create(_Tree doc)
+        auto start, stop, row, column, lastRow, lastColumn = _span(doc)
+        self.startByte = int(start)
+        self.endByte = int(stop)
+        self.startRow = int(row)
+        self.startColumn = int(column)
+        self.endRow = int(lastRow)
+        self.endColumn = int(lastColumn)
+    end
+end
+
+// 所有字段都在本次操作内复制，编辑或关闭语法树不会使节点失效。
+export class Node
+    Span span
+    string kind
+    string text
+    string capture
+    int patternIndex
+    int matchId
+    bool named
+    bool hasError
+    bool isError
+    bool missing
+
+    create(_Tree doc)
+        self.span = Span(doc)
+        self.kind = _kind(doc)
+        self.text = _text(doc)
+        self.capture = _capture(doc)
+        auto flags, pattern, groupId = _flags(doc)
+        self.patternIndex = int(pattern)
+        self.matchId = int(groupId)
+        self.named = (int(flags) & 1) != 0
+        self.hasError = (int(flags) & 2) != 0
+        self.isError = (int(flags) & 4) != 0
+        self.missing = (int(flags) & 8) != 0
+    end
+end
+
+export class Tree
+    private _Tree? handle
+
+    create(string language, string source)
+        int grammar = 0
+        if language == "json"
+            grammar = 12
+        elseif language != "c"
+            throw ValueError "Expected c or json"
+        end
+        checkText(source)
+        auto code, handle = _open(c_int(grammar), source)
+        checkStatus(int(code))
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto doc = self.handle
+        self.handle = null
+        _close(doc)
+    end
+
+    private func checked() as _Tree
+        auto doc = self.handle
+        if doc == null then throw RuntimeError "Tree is closed" end
+        return doc
+    end
+
+    func source() as string
+        return _source(self.checked())
+    end
+
+    func hasError() as bool
+        return int(_hasError(self.checked())) != 0
+    end
+
+    func root() as Node
+        auto doc = self.checked()
+        checkStatus(int(_select(doc, c_int(-1), c_int(-1), c_int(0))))
+        return Node(doc)
+    end
+
+    func descendant(int startByte, int endByte, bool named=true) as Node
+        auto doc = self.checked()
+        checkRange(startByte, endByte)
+        checkStatus(int(_select(doc, c_int(startByte), c_int(endByte), c_int(named))))
+        return Node(doc)
+    end
+
+    func edit(int startByte, int endByte, string replacement) as array<Span>
+        auto doc = self.checked()
+        checkRange(startByte, endByte)
+        checkText(replacement)
+        int count = int(_edit(doc, c_int(startByte), c_int(endByte), replacement))
+        checkStatus(count)
+        array<Span> changes = []
+        int i = 0
+        while i < count
+            _changed(doc, c_int(i))
+            changes.push(Span(doc))
+            i += 1
+        end
+        return changes
+    end
+
+    func query(string pattern, int limit=10000) as array<Node>
+        auto doc = self.checked()
+        if pattern.contains("\0") or string.byteLen(pattern) > 65536 then throw ValueError "Invalid query" end
+        if limit < 1 or limit > 100000 then throw ValueError "Invalid query limit" end
+        array<Node> results = []
+        try
+            auto code, offset = _query(doc, pattern)
+            if int(code) <= -10 then throw ValueError "Invalid Tree-sitter query at byte " + string(int(offset)) end
+            checkStatus(int(code))
+            while true
+                int found = int(_next(doc))
+                if found == 0 then break end
+                checkStatus(found)
+                if results.length >= limit then throw ValueError "Too many captures" end
+                results.push(Node(doc))
+            end
+        finally
+            _finish(doc)
+        end
+        return results
+    end
+end

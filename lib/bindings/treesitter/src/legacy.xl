@@ -1,0 +1,46 @@
+// 这些名称只用于兼容旧接口。支持的实际语法由 Tree 构造函数检查。
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func language(int id) as string
+    return lookup(["c", "cpp", "python", "javascript", "typescript", "rust", "go", "java",
+                   "ruby", "php", "html", "css", "json", "yaml", "toml", "markdown"], id)
+end
+
+export func nodeType(int id) as string
+    return lookup(["source_file", "function_definition", "class_definition", "expression_statement",
+                   "identifier", "string", "number", "comment", "error", "block"], id)
+end
+
+export func editType(int id) as string
+    return lookup(["insert", "delete", "replace"], id)
+end
+
+export func queryCapture(int id) as string
+    return lookup(["@function", "@class", "@variable", "@string", "@number", "@comment",
+                   "@keyword", "@operator", "@type", "@constant"], id)
+end
+
+export func maxDepth(string expr) as int
+    int depth = 0
+    int maximum = 0
+    for c in string.bytes(expr)
+        if c == 40 or c == 91 or c == 123
+            depth += 1
+            if depth > maximum then maximum = depth end
+        elseif depth > 0 and (c == 41 or c == 93 or c == 125)
+            depth -= 1
+        end
+    end
+    return maximum
+end
+
+export func inputEncoding(int id) as string
+    return lookup(["UTF-8", "UTF-16"], id)
+end
+
+export func logType(int id) as string
+    return lookup(["parse", "lex"], id)
+end

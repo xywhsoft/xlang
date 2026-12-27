@@ -41,6 +41,7 @@ EXPECTED = {
     "libsndfile": {"examples/blocks.xl": "WAV PCM_16\n16000\n4\n0.50 -0.50\n"},
     "taglib": {"examples/inspect.xl": "原题\nArtist\n48000\n2\n"},
     "lmdb": {"examples/ledger.xl": "2\n80\n20\n"},
+    "treesitter": {"examples/rename.xl": "square\nsquared\n"},
     "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
     "pcap": {"examples/records.xl": "ETHERNET\n125000000\n14\n60\n"},
     "harfbuzz": {"examples/shape.xl": "ltr Latn\n7\n8135\n"},

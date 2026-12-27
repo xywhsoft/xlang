@@ -1,0 +1,98 @@
+{
+  "name": "treesitter",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/rename.xl": "5ca013b61e5a022470179ff3dc2bbf978465a492b3e0dbcc5e76b59086a66161",
+    "include/xl_treesitter.h": "5267cc283f3ec82d9f0686a411d9aabf59af052325821acbb24838770ca11863",
+    "native/binding.cc": "37b2c5d46e3368d6925a8b2a77e1a27fba1091f6062a91a02f9e50df1b70ee01",
+    "native/reference.c": "69678eb1c544dadca1463ff70111338aa167ae0b7731d9638429f822119639f0",
+    "README.md": "0d61432fffc74867b8ee4e9d9826567cd991748bbfff4620b12a084ecdd9ca88",
+    "src/legacy.xl": "4d2825e82a42fd6ccec82e887de7c7297242cf95f1defcdf877401346c28c5b0",
+    "src/tree.xl": "56c89b9a2a2442ebe5598c2df03f2f38510b801316eacc8ed5dd04401bf07f19",
+    "test/errors.xl": "75fac269e39a938f56c844ef55202b6137615fd0243d9476e79e59aafd9cf223",
+    "test/nodes.xl": "1cd15a0d232713b95a81686dd171e81ba0ab65bd4232c3e13789424b234fbdd3",
+    "test/replay.xl": "45fc93b5a63acc18a5e36d7d7b4af774e71a13e796276dc4b60eecb1bbb3e002"
+  },
+  "tests": [
+    {
+      "source": "extlib_treesitter.xl",
+      "sha256": "4584cef93b13e324d81e894d294d581f3915d77db8600ffd1d4303915973cfe1"
+    },
+    {
+      "source": "rename.xl",
+      "sha256": "5ca013b61e5a022470179ff3dc2bbf978465a492b3e0dbcc5e76b59086a66161"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "75fac269e39a938f56c844ef55202b6137615fd0243d9476e79e59aafd9cf223"
+    },
+    {
+      "source": "nodes.xl",
+      "sha256": "1cd15a0d232713b95a81686dd171e81ba0ab65bd4232c3e13789424b234fbdd3"
+    },
+    {
+      "source": "replay.xl",
+      "sha256": "45fc93b5a63acc18a5e36d7d7b4af774e71a13e796276dc4b60eecb1bbb3e002"
+    },
+    {
+      "source": "01_count_bracket_nesting.xl",
+      "sha256": "849eb95bb70625451f09ccdc72af38e1dfe831b8a411704bcc0e696fe0caf251"
+    },
+    {
+      "source": "02_observe_quoted_bracket_counting.xl",
+      "sha256": "6776bc8b6238aa0cc4f6b14e371b48073eb9e1a6e15572423dea3fdfe6a710c3"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/treesitter-win_x64-w69i9l4_/treesitter-win_x64.zip",
+  "archiveSha256": "9f77ab811391ca6a8e02ec5349ebd30324d6a31c6890a9aa960771081c21028b",
+  "upstream": {
+    "tree-sitter": {
+      "version": "0.25.10",
+      "sha256": "ad5040537537012b16ef6e1210a572b927c7cdc2b99d1ee88d44a7dcdc3ff44c"
+    },
+    "tree-sitter-c": {
+      "version": "0.24.1",
+      "sha256": "25dd4bb3dec770769a407e0fc803f424ce02c494a56ce95fedc525316dcf9b48"
+    },
+    "tree-sitter-json": {
+      "version": "0.24.8",
+      "sha256": "acf6e8362457e819ed8b613f2ad9a0e1b621a77556c296f3abea58f7880a9213"
+    }
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "native": {
+    "xlang_treesitter.dll": "a759329471e0f71cd4b3550769f3ad5711c088a35671df21673b5b0f84f5f60e"
+  },
+  "builders": {
+    "check_treesitter_extlib.py": "58de8e9e11e8033b6a19ccb21d9d2b89fb494ebf18fb5d674aada874f3f2336e",
+    "check_ml_extlibs.py": "8baf8bc854ffb9f1cc2261a3272d0d3655301d132d98970069ef420adb99516d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "versionsPerMode": {
+      "json": 21,
+      "c": 21
+    },
+    "oracleSha256": "e88b844be326f8e1ff1a121edbc66d6d219266ea48fa4a7b7a318217f7a57af4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "incremental parses vs independent full parses and tree cursor traversal",
+    "JSON and C captures, byte ranges and points, missing nodes, error recovery and snapshot lifetime",
+    "UTF-8 boundaries, invalid queries, unsupported predicates and capture limits",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/treesitter-win_x64-repeat-6sqi9js9/treesitter-win_x64.zip",
+    "archiveSha256": "9f77ab811391ca6a8e02ec5349ebd30324d6a31c6890a9aa960771081c21028b"
+  }
+}

@@ -1,0 +1,35 @@
+import treesitter
+
+// 对照程序逐版从零解析、遍历整棵树生成 .ref。这里每版只替换改动的片段。
+func checkVersions(string grammar, string pattern)
+    auto t = treesitter.Tree(grammar, file.readText(grammar + "0.src"))
+    try
+        int i = 0
+        int versions = int(file.readText(grammar + ".count"))
+        while i < versions
+            string path = grammar + string(i)
+            if i > 0
+                auto offsets = string.split(file.readText(path + ".range"), ",")
+                t.edit(int(offsets[0]), int(offsets[1]), file.readText(path + ".patch"))
+            end
+            assert t.source() == file.readText(path + ".src"), "incremental source"
+            array<string> lines = ["ok"]
+            if t.hasError() then lines[0] = "broken" end
+            for node in t.query(pattern)
+                auto s = node.span
+                lines.push(string.join([string(s.startByte), string(s.endByte), string(s.startRow),
+                                        string(s.startColumn), string(s.endRow), string(s.endColumn), node.text], " "))
+            end
+            assert string.join(lines, "\n") + "\n" == file.readText(path + ".ref"), "fresh parse mismatch"
+            i += 1
+        end
+    finally
+        t.close()
+    end
+end
+
+func main(...) as int
+    checkVersions("json", "(number) @number")
+    checkVersions("c", "(identifier) @identifier")
+    return 0
+end

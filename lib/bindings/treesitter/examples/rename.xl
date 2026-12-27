@@ -1,0 +1,15 @@
+import treesitter
+
+func main(...) as int
+    auto tree = treesitter.Tree("c", "int square(int x) { return x * x; }")
+    try
+        string pattern = "(function_definition declarator: (function_declarator declarator: (identifier) @name))"
+        auto name = tree.query(pattern)[0]
+        println(name.text)
+        tree.edit(name.span.startByte, name.span.endByte, "squared")
+        println(tree.query(pattern)[0].text)
+    finally
+        tree.close()
+    end
+    return 0
+end

@@ -37,7 +37,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 27 个 Windows x64 候选，其中 12 个为纯源码包，15 个携带上游原生库。另 32 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `treesitter` 的真实语法解析、查询和增量编辑。
+2026-12-27 已有 28 个 Windows x64 候选，其中 12 个为纯源码包，16 个携带上游原生库。另 31 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `html5` 的 DOM 构建、元素查询和文本提取。
 
 ### 原生机器学习包设计
 
@@ -93,6 +93,12 @@
 [lmdb 2.0.0](../lib/bindings/lmdb/README.md) 绑定 LMDB 0.9.35，支持默认数据库的二进制键值、读写事务、快照、游标定位与正反向遍历。保留 16 个旧接口，移除记录编解码的固定长度缓冲区，增加异常长度检查。运行 `python -B tools/check_lmdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-storage-lmdb-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
+
+### 开发工具候选
+
+[treesitter 2.0.0](../lib/bindings/treesitter/README.md) 通过 Tree-sitter 0.25.10 解析 C 和 JSON，支持字节范围定位、结构查询、增量编辑、结构变化范围和错误恢复。原有 7 个名称或计数接口保留。运行 `python -B tools/check_treesitter_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-tools-treesitter-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。每种执行方式下，两套语法各对照 21 版输入，独立 C 程序从零解析后遍历语法树，与扩展增量查询的节点文本、字节范围、行列及错误状态逐项核对。覆盖中文、多行编辑、缺失节点、无效边界、捕获上限和关闭后的节点快照。两份含动态库和许可的归档相同。Linux、更多语法、查询谓词和指令待验证或开发。
 
 ### 数据序列化候选
 
