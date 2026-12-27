@@ -1,0 +1,65 @@
+func decimal(string text, int digits) as int
+    bytes raw = string.bytes(text)
+    if raw.length < 1 or raw.length > digits then return -1 end
+    int n = 0
+    for b in raw
+        if b < 48 or b > 57 then return -1 end
+        n = n * 10 + int(b) - 48
+    end
+    return n
+end
+
+func pasvParts(string text) as array<int>
+    int start = string.indexOf(text, "(")
+    int stop = string.indexOf(text, ")")
+    if start < 0 or stop <= start + 1 then return [] end
+    auto parts = string.split(string.slice(text, start + 1, stop - start - 1), ",")
+    if parts.length != 6 then return [] end
+    array<int> numbers = []
+    for part in parts
+        int n = decimal(string.trim(part), 3)
+        if n < 0 or n > 255 then return [] end
+        numbers.push(n)
+    end
+    if numbers[4] == 0 and numbers[5] == 0 then return [] end
+    return numbers
+end
+
+export func parsePasv(string response) as string
+    auto parts = pasvParts(response)
+    if parts.length == 0 then return "" end
+    return string(parts[0]) + "." + string(parts[1]) + "." + string(parts[2]) + "." + string(parts[3]) + ":" + string(parts[4]*256 + parts[5])
+end
+
+// RFC 2428 permits any ASCII delimiter from 33 through 126.
+export func parseEpsv(string response) as int
+    int at = string.indexOf(response, "(")
+    if at < 0 then return 0 end
+    string rest = string.slice(response, at + 1)
+    if rest.length < 6 then return 0 end
+    string mark = string.slice(rest, 0, 1)
+    bytes data = string.bytes(mark)
+    if data.length != 1 or data[0] < 33 or data[0] > 126 or not rest.startsWith(mark + mark + mark) then return 0 end
+    string body = string.slice(rest, 3)
+    int stop = string.indexOf(body, mark + ")")
+    if stop < 1 then return 0 end
+    int port = decimal(string.slice(body, 0, stop), 5)
+    if port < 1 or port > 65535 then return 0 end
+    return port
+end
+
+func safeArgument(string value)
+    if value == "" or string.contains(value, "\r") or string.contains(value, "\n") or string.contains(value, "\0")
+        throw ValueError "Expected a non-empty single-line FTP argument"
+    end
+end
+
+export class Reply
+    int code
+    string text
+
+    create(int code, string text)
+        self.code = code
+        self.text = text
+    end
+end

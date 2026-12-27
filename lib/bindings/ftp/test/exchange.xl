@@ -1,0 +1,77 @@
+import ftp
+
+func roundTrip(int port, string filename)
+    auto client = ftp.Client("127.0.0.1", port, 20000)
+    try
+        try
+            client.login("local", "invalid")
+            assert false, "bad password accepted"
+        catch IOError error
+        end
+        assert not client.connected()
+        client.login("local", "fixture")
+        assert client.connected() and client.pwd() == "/"
+        client.makeDir("test 目录")
+        client.changeDir("test 目录")
+        assert client.pwd() == "/test 目录"
+        assert client.listNames().length == 0
+        client.upload("empty", b"")
+        assert client.download("empty") == b""
+        client.remove("empty")
+        bytes payload = b"\x00ab\xff\r\n\x00\x01"
+        client.upload("bytes", payload)
+        client.rename("bytes", "数据.bin")
+        auto listing = client.listNames()
+        assert listing.length == 1 and listing[0] == "数据.bin"
+        assert client.download("数据.bin") == payload
+        client.remove("数据.bin")
+        client.uploadFile("large", filename)
+        string target = filename + ".out"
+        assert file.writeText(target, "previous")
+        try
+            client.downloadFile("missing", target)
+            assert false, "missing download succeeded"
+        catch IOError error
+        end
+        assert file.readText(target) == "previous" and client.connected()
+        client.downloadFile("large", target)
+        client.remove("large")
+        client.changeDir("/")
+        client.removeDir("test 目录")
+        client.quit()
+        assert not client.connected()
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    int port = int(arg[1])
+    string filename = string(arg[3])
+    roundTrip(port, filename + ".epsv")
+    roundTrip(int(arg[2]), filename + ".pasv")
+    auto client = ftp.Client("127.0.0.1", port, 10000, 3)
+    try
+        client.login("local", "fixture")
+        try
+            client.upload("oversized", b"1234")
+            assert false
+        catch ValueError error
+        end
+        assert client.connected()
+        string path = filename + ".preserve"
+        assert file.writeText(path, "unchanged")
+        try
+            client.downloadFile("reference.bin", path)
+            assert false
+        catch ValueError error
+        end
+        assert not client.connected() and file.readText(path) == "unchanged"
+        client.login("local", "fixture")
+        assert client.pwd() == "/"
+        client.quit()
+    finally
+        client.close()
+    end
+    return 0
+end

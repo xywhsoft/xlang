@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 24 个 Windows x64 候选，其中 9 个为纯源码包，15 个携带上游原生库。另 35 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先补齐 `ftp` 登录、目录和二进制传输，并对接本地测试服务。
+2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先复核各包的异常捕获与失败断言。
 
 ### 原生机器学习包设计
 
@@ -91,6 +91,10 @@
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
+
+[ftp 2.0.0](../lib/bindings/ftp/README.md) 用纯 xlang 连接被动模式 FTP 服务。保留六个辅助接口，增加登录、目录操作、列表、重命名、删除和二进制收发。优先使用 EPSV，IPv4 回退 PASV 时仍连接控制通道对端。运行 `python -B tools/check_ftp_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可在本机复查。
+
+[8 个入口](../dev/release-materials/provenance/core-network-ftp-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。通过 pyftpdlib 2.2.0 分别用 EPSV、PASV 完成 1048579 字节的上传和下载，两种执行方式共校验 4 次服务端写入和 4 次本地下载哈希。另测空文件、登录失败、限额、超时、错误应答、传输中断及下载失败保留原文件。两次独立构建的归档相同。仅支持明文 FTP 和 UTF-8 路径，Linux 与 IPv6 传输待实跑。
 
 [pcap 2.0.0](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

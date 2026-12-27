@@ -1,0 +1,30 @@
+import ftp
+
+func main(...) as int
+    int port = int(arg[1])
+    for mode in ["abort", "drop", "invalid", "timeout"]
+        int timeout = 5000
+        if mode == "timeout" then timeout = 500 end
+        auto client = ftp.Client("127.0.0.1", port, timeout)
+        string filename = string(arg[2]) + mode
+        assert file.writeText(filename, "old")
+        bool transferring = false
+        try
+            client.login(mode, "")
+            if mode == "invalid" or mode == "timeout" then assert false end
+            assert client.pwd() == "/test\"path"
+            transferring = true
+            client.downloadFile("partial", filename)
+            assert false, "incomplete transfer accepted"
+        catch TimeoutError error
+            assert mode == "timeout" and not client.connected()
+        catch IOError error
+            assert mode != "timeout" and not client.connected()
+            assert transferring == (mode == "abort" or mode == "drop")
+        finally
+            client.close()
+        end
+        assert not client.connected() and file.readText(filename) == "old"
+    end
+    return 0
+end

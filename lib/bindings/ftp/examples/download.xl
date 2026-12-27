@@ -1,0 +1,18 @@
+import ftp
+
+// Read a sample from an anonymous FTP server on this machine.
+func main(...) as int
+    auto client = ftp.Client("127.0.0.1", int(arg[1]))
+    try
+        client.login("anonymous", "example@localhost")
+        for name in client.listNames()
+            println(name)
+        end
+        bytes data = client.download("reference.bin")
+        println(data.length)
+        client.quit()
+    finally
+        client.close()
+    end
+    return 0
+end

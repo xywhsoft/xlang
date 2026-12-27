@@ -1,0 +1,70 @@
+// Historical lookup helpers. Client operations check command-specific completion codes.
+export func replyCategory(int code) as string
+    if code < 100 or code >= 600 then return "Unknown" end
+    array<string> names = ["Positive Preliminary", "Positive Completion", "Positive Intermediate", "Transient Negative", "Permanent Negative"]
+    return names[code / 100 - 1]
+end
+
+export func isPositive(int code) as int
+    if code >= 100 and code < 400 then return 1 end
+    return 0
+end
+
+export func replyText(int code) as string
+    if code == 120 then return "Service ready in nnn minutes" end
+    if code == 125 then return "Data connection already open" end
+    if code == 150 then return "File status okay; about to open data connection" end
+    if code == 200 then return "Command okay" end
+    if code == 202 then return "Command not implemented" end
+    if code == 211 then return "System status" end
+    if code == 212 then return "Directory status" end
+    if code == 213 then return "File status" end
+    if code == 214 then return "Help message" end
+    if code == 215 then return "System type" end
+    if code == 220 then return "Service ready for new user" end
+    if code == 221 then return "Service closing control connection" end
+    if code == 225 then return "Data connection open; no transfer in progress" end
+    if code == 226 then return "Closing data connection" end
+    if code == 227 then return "Entering Passive Mode" end
+    if code == 229 then return "Entering Extended Passive Mode" end
+    if code == 230 then return "User logged in" end
+    if code == 234 then return "Security data exchange complete" end
+    if code == 250 then return "Requested file action okay" end
+    if code == 257 then return "PATHNAME created" end
+    if code == 331 then return "User name okay, need password" end
+    if code == 332 then return "Need account for login" end
+    if code == 350 then return "Requested file action pending further information" end
+    if code == 421 then return "Service not available" end
+    if code == 425 then return "Can't open data connection" end
+    if code == 426 then return "Connection closed; transfer aborted" end
+    if code == 450 then return "Requested file action not taken" end
+    if code == 451 then return "Requested action aborted" end
+    if code == 452 then return "Requested action not taken (insufficient storage)" end
+    if code == 500 then return "Syntax error, command unrecognized" end
+    if code == 501 then return "Syntax error in parameters" end
+    if code == 502 then return "Command not implemented" end
+    if code == 503 then return "Bad sequence of commands" end
+    if code == 504 then return "Command not implemented for that parameter" end
+    if code == 530 then return "Not logged in" end
+    if code == 532 then return "Need account for storing files" end
+    if code == 550 then return "Requested action not taken (file unavailable)" end
+    if code == 551 then return "Requested action aborted (page type unknown)" end
+    if code == 552 then return "Requested file action aborted (exceeded storage)" end
+    if code == 553 then return "Requested action not taken (file name not allowed)" end
+    return "Unknown"
+end
+
+export func cmdName(int cmd) as string
+    array<string> names = ["USER", "PASS", "CWD", "CDUP", "PWD", "LIST", "NLST", "RETR", "STOR",
+                          "APPE", "DELE", "MKD", "RMD", "RNFR", "RNTO", "TYPE", "PASV", "PORT",
+                          "EPSV", "EPRT", "QUIT", "NOOP", "SYST", "FEAT", "OPTS", "SIZE", "MDTM",
+                          "REST", "ABOR", "STAT", "AUTH"]
+    if cmd < 0 or cmd >= names.length then return "UNKNOWN" end
+    return names[cmd]
+end
+
+export func transferType(int type) as string
+    array<string> names = ["ASCII", "Binary (Image)", "EBCDIC"]
+    if type < 0 or type >= names.length then return "Unknown" end
+    return names[type]
+end

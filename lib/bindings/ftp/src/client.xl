@@ -1,0 +1,337 @@
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "FTP operation timed out" end
+    return int(deadline - now)
+end
+
+func expectReply(Reply reply, int code)
+    if reply.code != code then throw IOError "Unexpected FTP reply " + string(reply.code) end
+end
+
+export class Client
+    private string host
+    private int port
+    private int timeout
+    private int limit
+    private NetEngine? engine
+    private TcpStream? control
+    private NetLineFramer lines = NetLineFramer("\r\n", 8192)
+
+    create(string host, int port=21, int timeoutMs=15000, int maxBytes=67108864)
+        safeArgument(host)
+        if port < 1 or port > 65535 then throw ValueError "Invalid FTP port" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid FTP timeout" end
+        if maxBytes < 1 then throw ValueError "Expected a positive FTP transfer limit" end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        self.limit = maxBytes
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func connected() as bool
+        return self.control != null
+    end
+
+    func close()
+        auto stream = self.control
+        self.control = null
+        if stream != null then stream.close() end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+        self.lines.clear()
+    end
+
+    private func checked() as TcpStream
+        auto stream = self.control
+        if stream == null then throw RuntimeError "FTP client is not connected" end
+        return stream
+    end
+
+    private func deadline() as uint64
+        return time.monotonic() + uint64(self.timeout)
+    end
+
+    private func readLine(uint64 until) as string
+        auto stream = self.checked()
+        while true
+            auto frame = self.lines.next()
+            if frame.ready
+                string line = frame.text()
+                if string.contains(line, "\0") or string.contains(line, "\n") or string.contains(line, "\r")
+                    throw IOError "Invalid FTP reply line"
+                end
+                return line
+            end
+            if stream.recvInto(self.lines, 8192, remaining(until)) == 0 then throw IOError "FTP control connection closed" end
+        end
+    end
+
+    // Only the original code followed by a space terminates a multi-line reply.
+    private func reply(uint64 until) as Reply
+        string line = self.readLine(until)
+        if line.length < 3 then throw IOError "Short FTP reply" end
+        string prefix = string.slice(line, 0, 3)
+        int code = decimal(prefix, 3)
+        if code < 100 or code >= 600 then throw IOError "Invalid FTP reply code" end
+        if line.startsWith(prefix + "-")
+            int total = string.byteLen(line)
+            while true
+                line = self.readLine(until)
+                total += string.byteLen(line) + 2
+                if total > 65536 then throw IOError "FTP reply too long" end
+                if line.startsWith(prefix + " ") then break end
+            end
+        elseif line.length > 3 and not line.startsWith(prefix + " ")
+            throw IOError "Invalid FTP reply separator"
+        end
+        if code == 421 then throw IOError "FTP server closed the session" end
+        if line.length == 3 then return Reply(code, "") end
+        return Reply(code, string.slice(line, 4))
+    end
+
+    private func command(string request, uint64 until) as Reply
+        safeArgument(request)
+        if string.byteLen(request) > 8190 then throw ValueError "FTP request too long" end
+        auto stream = self.checked()
+        bool complete = false
+        try
+            if stream.send(request + "\r\n") != NetStatus.ok then throw IOError "FTP command send failed" end
+            if stream.wait(TcpWait.drain, remaining(until)) != NetStatus.ok then throw IOError "FTP command drain failed" end
+            auto result = self.reply(until)
+            complete = true
+            return result
+        finally
+            if not complete then self.close() end
+        end
+    end
+
+    func login(string user, string password)
+        safeArgument(user)
+        if password != "" then safeArgument(password) end
+        self.close()
+        bool ready = false
+        try
+            auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+            self.engine = engine
+            engine.start()
+            auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            uint64 until = self.deadline()
+            try
+                auto dial = TcpDialOptions().withTimeoutMillis(remaining(until))
+                self.control = tcp.dial(engine, resolver, self.host, self.port, dial)
+            finally
+                resolver.close()
+                resolver.wait(5000)
+            end
+            auto greeting = self.reply(until)
+            if greeting.code == 120 then greeting = self.reply(until) end
+            expectReply(greeting, 220)
+            auto auth = self.command("USER " + user, until)
+            if auth.code == 331 then auth = self.command("PASS " + password, until) end
+            expectReply(auth, 230)
+            expectReply(self.command("TYPE I", until), 200)
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    func quit()
+        if not self.connected() then return end
+        try
+            expectReply(self.command("QUIT", self.deadline()), 221)
+        finally
+            self.close()
+        end
+    end
+
+    func pwd() as string
+        auto result = self.command("PWD", self.deadline())
+        expectReply(result, 257)
+        string text = result.text
+        if not text.startsWith("\"") then throw IOError "Invalid FTP pathname" end
+        int pos = 1
+        while pos < text.length
+            if string.slice(text, pos, 1) == "\""
+                if pos + 1 >= text.length or string.slice(text, pos + 1, 1) != "\""
+                    return string.replace(string.slice(text, 1, pos - 1), "\"\"", "\"")
+                end
+                pos += 1
+            end
+            pos += 1
+        end
+        throw IOError "Unterminated FTP pathname"
+    end
+
+    func changeDir(string remote)
+        safeArgument(remote)
+        expectReply(self.command("CWD " + remote, self.deadline()), 250)
+    end
+
+    func makeDir(string remote)
+        safeArgument(remote)
+        expectReply(self.command("MKD " + remote, self.deadline()), 257)
+    end
+
+    func removeDir(string remote)
+        safeArgument(remote)
+        expectReply(self.command("RMD " + remote, self.deadline()), 250)
+    end
+
+    func remove(string remote)
+        safeArgument(remote)
+        expectReply(self.command("DELE " + remote, self.deadline()), 250)
+    end
+
+    func rename(string source, string target)
+        safeArgument(source)
+        safeArgument(target)
+        uint64 until = self.deadline()
+        expectReply(self.command("RNFR " + source, until), 350)
+        expectReply(self.command("RNTO " + target, until), 250)
+    end
+
+    private func passive(uint64 until) as TcpStream
+        auto engine = self.engine
+        if engine == null then throw RuntimeError "FTP client is not connected" end
+        auto peer = self.checked().remoteAddress()
+        auto reply = self.command("EPSV", until)
+        int port = 0
+        if reply.code == 229
+            port = parseEpsv(reply.text)
+        elseif peer.family == 4 and (reply.code == 500 or reply.code == 501 or reply.code == 502 or reply.code == 504 or reply.code == 522)
+            auto fallback = self.command("PASV", until)
+            expectReply(fallback, 227)
+            auto fields = pasvParts(fallback.text)
+            if fields.length == 6 then port = fields[4] * 256 + fields[5] end
+        else
+            throw IOError "FTP passive mode unavailable"
+        end
+        if port == 0 then throw IOError "Invalid FTP data port" end
+        // Never follow an address supplied in a PASV payload.
+        auto options = TcpStreamOptions().withWriteWatermarks(65536, 32768, 1048576)
+        auto stream = TcpStream(engine, peer.withPort(port), options)
+        bool ready = false
+        try
+            if stream.wait(TcpWait.open, remaining(until)) != NetStatus.ok then throw IOError "Cannot open FTP data connection" end
+            ready = true
+            return stream
+        finally
+            if not ready then stream.close() end
+        end
+    end
+
+    // Do not reuse the command channel if we fail between the preliminary and final replies.
+    private func transfer(string request, IoReader? source, File? target) as bytes
+        uint64 until = self.deadline()
+        auto data = self.passive(until)
+        auto collected = Buffer()
+        bool pending = false
+        try
+            auto first = self.command(request, until)
+            if first.code != 125 and first.code != 150
+                pending = first.code < 200 or (first.code >= 300 and first.code < 400)
+                throw IOError "FTP transfer refused " + string(first.code)
+            end
+            pending = true
+            int total = 0
+            if source != null
+                int expected = source.size()
+                while true
+                    bytes part = source.read(65536)
+                    if part.length == 0 then break end
+                    total += part.length
+                    if total > self.limit then throw ValueError "FTP upload exceeds transfer limit" end
+                    if data.send(part) != NetStatus.ok then throw IOError "FTP upload failed" end
+                    if data.wait(TcpWait.drain, remaining(until)) != NetStatus.ok then throw IOError "FTP upload drain failed" end
+                end
+                if total != expected then throw IOError "FTP upload source size changed" end
+                data.shutdownWrite()
+            else
+                while true
+                    bytes part = data.recv(65536, remaining(until))
+                    if part.length == 0 then break end
+                    total += part.length
+                    if total > self.limit then throw ValueError "FTP download exceeds transfer limit" end
+                    if target != null
+                        if target.writeAll(part) != part.length then throw IOError "FTP file write failed" end
+                    elseif not collected.append(part)
+                        throw IOError "FTP receive buffer failed"
+                    end
+                end
+            end
+            auto last = self.reply(until)
+            if last.code != 226 and last.code != 250 then throw IOError "FTP transfer incomplete " + string(last.code) end
+            pending = false
+            return collected.toBytes()
+        finally
+            data.close()
+            if pending then self.close() end
+        end
+    end
+
+    func listNames(string remote="") as array<string>
+        string request = "NLST"
+        if remote != ""
+            safeArgument(remote)
+            request = request + " " + remote
+        end
+        string text = encoding.decodeUtf8(self.transfer(request, null, null))
+        array<string> names = []
+        for name in string.split(text, "\r\n")
+            if name != "" then names.push(name) end
+        end
+        return names
+    end
+
+    func download(string remote) as bytes
+        safeArgument(remote)
+        return self.transfer("RETR " + remote, null, null)
+    end
+
+    func downloadFile(string remote, string localPath)
+        safeArgument(remote)
+        string target = path.abs(localPath)
+        auto output = file.temp(path.dir(target), "ftp-", ".tmp")
+        string staging = output.tempPath
+        bool published = false
+        try
+            self.transfer("RETR " + remote, null, output)
+            if not output.keep() or not output.close() then throw IOError "Cannot close FTP download" end
+            if not file.replace(staging, target) then throw IOError "Cannot publish FTP download" end
+            published = true
+        finally
+            if not published
+                output.close()
+                if file.exists(staging) then file.delete(staging) end
+            end
+        end
+    end
+
+    private func store(string remote, IoReader source)
+        try
+            if source.size() > self.limit then throw ValueError "FTP upload exceeds transfer limit" end
+            self.transfer("STOR " + remote, source, null)
+        finally
+            source.close()
+        end
+    end
+
+    func upload(string remote, bytes data)
+        safeArgument(remote)
+        self.store(remote, io.fromBytes(data))
+    end
+
+    func uploadFile(string remote, string localPath)
+        safeArgument(remote)
+        self.store(remote, io.openReader(localPath))
+    end
+end
