@@ -1,0 +1,47 @@
+import ratatui
+
+func main(...) as int
+    for bad in [0, 513, -1, 4294967326]
+        try
+            ratatui.Frame(bad, 2)
+            assert false, "invalid buffer size"
+        catch ValueError caught
+        end
+    end
+    auto f = ratatui.Frame(20, 5)
+    for bad in ["injected\x1b[31m", "line\rbreak", "ab\0cd"]
+        try
+            f.paragraph(f.area(), bad)
+            assert false, "unsupported control characters"
+        catch ValueError caught
+        end
+    end
+    try
+        f.list(f.area(), ["first", "second"], 2)
+        assert false, "invalid selection"
+    catch ValueError caught
+    end
+    try
+        f.table(f.area(), [["a", "b"], ["c"]])
+        assert false, "non-rectangular table"
+    catch ValueError caught
+    end
+    try
+        f.block(ratatui.Rect(10, 0, 11, 3))
+        assert false, "invalid area"
+    catch ValueError caught
+    end
+    f.close()
+    f.close()
+    try
+        f.snapshot()
+        assert false, "closed frame"
+    catch RuntimeError caught
+    end
+    try
+        ratatui.Terminal()
+        assert false, "terminal must reject redirected stdio"
+    catch RuntimeError caught
+    end
+    return 0
+end

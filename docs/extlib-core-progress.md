@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 37 个 Windows x64 候选，其中 15 个为纯源码包，22 个携带上游原生库。另 22 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `ratatui` 的组件渲染、终端交互及资源恢复。
+2026-12-27 已有 38 个 Windows x64 候选，其中 15 个为纯源码包，23 个携带上游原生库。另 21 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `portaudio` 的设备查询、音频输出流和资源关闭。
 
 ### 原生机器学习包设计
 
@@ -203,6 +203,12 @@
 [opentelemetry 2.0.0](../lib/bindings/opentelemetry/README.md) 用纯 xlang 实现 W3C 上下文传递、父级采样、跨度生命周期、事件、异常、链接和关联日志。支持仪表、累计计数器和显式分桶直方图，通过 OTLP HTTP JSON 分信号导出。保留 8 个辅助接口。运行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
+
+### 终端交互候选
+
+[ratatui 2.0.0](../lib/bindings/ratatui/README.md) 通过 Ratatui 0.29.0 和 Crossterm 0.28.1 渲染边框、段落、列表、表格、进度条和选项卡。支持离屏快照、交互式终端绘制、键盘和尺寸变化事件。运行 `python -B tools/check_ratatui_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-ui-ratatui-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。核对组合字符、中文宽度、非法内容和重定向。在伪终端启动范例、发送选择键与回车、核对进度变化和光标恢复。锁定 Rust 依赖并保留声明，两份独立归档相同。Linux、动态调整尺寸回归和鼠标支持待验证或开发。
 
 ### 已验证的源码候选
 

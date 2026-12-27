@@ -1,0 +1,199 @@
+extern "xl_tui_frame*" class _Frame @header("xl_ratatui.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_tui_terminal*" class _Terminal @header("xl_ratatui.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_tui_new" @header("xl_ratatui.h") @no_raise func _new(c_int width, c_int height) as _Frame?
+extern "xl_tui_free" @header("xl_ratatui.h") @no_raise func _free(_Frame? frame)
+extern "xl_tui_clear" @header("xl_ratatui.h") @no_raise func _clear(_Frame frame)
+extern "xl_tui_draw" @header("xl_ratatui.h") @no_raise func _draw(_Frame frame, c_int kind, c_int x, c_int y, c_int width, c_int height, string content, c_int option, c_int color, c_int modifier) as c_int
+extern "xl_tui_row" @header("xl_ratatui.h") @no_raise func _row(_Frame frame, c_int index) as string
+extern "xl_tui_open" @header("xl_ratatui.h") @no_raise func _open() as _Terminal?
+extern "xl_tui_close" @header("xl_ratatui.h") @no_raise func _close(_Terminal? term)
+extern "xl_tui_size" @header("xl_ratatui.h") @no_raise func _size(_Terminal term) as c_int
+extern "xl_tui_present" @header("xl_ratatui.h") @no_raise func _present(_Terminal term, _Frame frame) as c_int
+extern "xl_tui_read" @header("xl_ratatui.h") @no_raise func _read(_Terminal term, c_int timeout) as string
+
+export class Rect
+    int x
+    int y
+    int width
+    int height
+
+    create(int x, int y, int width, int height)
+        self.x = x
+        self.y = y
+        self.width = width
+        self.height = height
+    end
+
+    func inner(int margin=1) as Rect
+        if margin < 0 or margin > 256 or self.width <= margin * 2 or self.height <= margin * 2
+            throw ValueError "Invalid inset"
+        end
+        return Rect(self.x + margin, self.y + margin, self.width - 2 * margin, self.height - 2 * margin)
+    end
+end
+
+func lines(array<string> items, string separator) as string
+    if items.length < 1 or items.length > 4096 then throw ValueError "Invalid item count" end
+    for item in items
+        if item.contains("\n") or item.contains("\t") then throw ValueError "Expected one line per item" end
+    end
+    return string.join(items, separator)
+end
+
+export class Frame
+    private _Frame? handle
+    private int columns
+    private int rows
+
+    create(int width, int height)
+        if width < 1 or height < 1 or width > 512 or height > 256 or width * height > 65535
+            throw ValueError "Invalid terminal dimensions"
+        end
+        auto frame = _new(c_int(width), c_int(height))
+        if frame == null then throw RuntimeError "Cannot allocate Ratatui buffer" end
+        self.handle = frame
+        self.columns = width
+        self.rows = height
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _free(handle)
+    end
+
+    private func checked() as _Frame
+        auto frame = self.handle
+        if frame == null then throw RuntimeError "Frame is closed" end
+        return frame
+    end
+
+    func area() as Rect
+        self.checked()
+        return Rect(0, 0, self.columns, self.rows)
+    end
+
+    func clear()
+        _clear(self.checked())
+    end
+
+    private func paint(Rect area, int kind, string content, int option, int fg, int modifier)
+        auto frame = self.checked()
+        if area.x < 0 or area.y < 0 or area.width < 1 or area.height < 1 or area.x > self.columns - area.width or area.y > self.rows - area.height
+            throw ValueError "Widget outside the frame"
+        end
+        if content.contains("\0") or string.byteLen(content) > 65536 or fg < -1 or fg > 255 or modifier < 0 or modifier > 4 or option < -1 or option > 4096
+            throw ValueError "Invalid widget text, style or selection"
+        end
+        if int(_draw(frame, c_int(kind), c_int(area.x), c_int(area.y), c_int(area.width), c_int(area.height), content, c_int(option), c_int(fg), c_int(modifier))) != 1
+            throw ValueError "Cannot render Ratatui widget"
+        end
+    end
+
+    func block(Rect area, string title="", int border=1, int fg=-1)
+        if area.width < 2 or area.height < 2 then throw ValueError "Block too small" end
+        self.paint(area, 0, title, border, fg, 0)
+    end
+
+    func paragraph(Rect area, string text, int fg=-1, int modifier=0)
+        self.paint(area, 1, text, 0, fg, modifier)
+    end
+
+    func list(Rect area, array<string> items, int selected=-1, int fg=-1)
+        self.paint(area, 2, lines(items, "\n"), selected, fg, 0)
+    end
+
+    func table(Rect area, array<array<string>> items, int selected=-1, int fg=-1)
+        if items.length < 1 or items.length > 4096 then throw ValueError "Invalid table height" end
+        array<string> data = []
+        for row in items
+            if row.length > 64 or row.length != items[0].length then throw ValueError "Invalid table row" end
+            data.push(lines(row, "\t"))
+        end
+        self.paint(area, 3, string.join(data, "\n"), selected, fg, 0)
+    end
+
+    func gauge(Rect area, float value, float maximum, string label="", int fg=6)
+        int percent = int(gaugePct(value, maximum) + 0.5)
+        self.paint(area, 4, label, percent, fg, 0)
+    end
+
+    func tabs(Rect area, array<string> labels, int selected=0, int fg=-1)
+        self.paint(area, 5, lines(labels, "\n"), selected, fg, 0)
+    end
+
+    func row(int index) as string
+        auto frame = self.checked()
+        if index < 0 or index >= self.rows then throw ValueError "Invalid row" end
+        return _row(frame, c_int(index))
+    end
+
+    func snapshot() as string
+        array<string> result = []
+        int i = 0
+        while i < self.rows
+            result.push(self.row(i))
+            i += 1
+        end
+        return string.join(result, "\n")
+    end
+
+    func present(_Terminal term) as bool
+        int result = int(_present(term, self.checked()))
+        if result < 0 then throw RuntimeError "Terminal draw failed" end
+        return result != 0
+    end
+end
+
+export class Terminal
+    private _Terminal? handle
+
+    create()
+        auto term = _open()
+        if term == null then throw RuntimeError "Expected an available interactive terminal" end
+        self.handle = term
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto term = self.handle
+        self.handle = null
+        _close(term)
+    end
+
+    private func checked() as _Terminal
+        auto term = self.handle
+        if term == null then throw RuntimeError "Terminal is closed" end
+        return term
+    end
+
+    func frame() as Frame
+        int size = int(_size(self.checked()))
+        if size <= 0 then throw RuntimeError "Unsupported terminal size" end
+        return Frame(size % 65536, int(size / 65536))
+    end
+
+    func draw(Frame frame) as bool
+        return frame.present(self.checked())
+    end
+
+    func readKey(int timeoutMs=1000) as string
+        if timeoutMs < 0 or timeoutMs > 60000 then throw ValueError "Invalid terminal timeout" end
+        string key = _read(self.checked(), c_int(timeoutMs))
+        if key == "" then throw RuntimeError "Terminal input failed" end
+        return key
+    end
+end

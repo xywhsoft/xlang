@@ -1,0 +1,34 @@
+// 用真实伪终端启动范例。看到应用绘制的文字后再发送按键。
+func main(...) as int
+    array<string> args = []
+    if string(arg[2]) != "aot"
+        args.push("run")
+        args.push(string(arg[2]))
+        args.push("--")
+    end
+    args.push("--check")
+    auto command = process.cmd(string(arg[1]), args)
+    command.terminal()
+    command.terminalSize(42, 10)
+    auto child = command.start()
+    auto input = child.stdinWriter()
+    auto output = child.stdoutReader()
+    bytes received = b""
+    while not encoding.decodeUtf8(received, 1).contains("Jasmine")
+        bytes chunk = output.read(1024)
+        assert chunk.length != 0, "child ended before drawing"
+        received = received + chunk
+        assert received.length < 32768
+    end
+    input.writeAll(b"j\r")
+    input.flush()
+    received = received + output.readAll(65536)
+    auto status = child.wait(10000)
+    input.close()
+    output.close()
+    assert status != null
+    if status != null then assert status.code == 0 end
+    assert file.writeBytesAtomic(string(arg[3]), received)
+    assert encoding.decodeUtf8(received, 1).contains("selected=Sencha")
+    return 0
+end

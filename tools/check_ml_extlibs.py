@@ -32,6 +32,15 @@ OPENBLAS = "OpenBLAS-0.3.29_x64.zip"
 BLAS_SHA = "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca"
 BLAS_NOTICE_SHA = "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
 EXPECTED = {
+    "ratatui": {"examples/choose.xl": (
+        "╭ Tea picker ──────────────────╮\n"
+        "│ > Jasmine                    │\n"
+        "│   Sencha                     │\n"
+        "│   Oolong                     │\n"
+        "│ █████████   33%              │\n"
+        "│                              │\n"
+        "│ j/k move  Enter select       │\n"
+        "╰──────────────────────────────╯\n")},
     "whisper": {"examples/transcribe.xl": "00:00:00.000  And so my fellow Americans ask not what your country can do for you\n"
                                          "00:00:07.740  ask what you can do for your country.\n"},
     "pdfium": {"examples/preview.xl": "3\n576 x 360\n"},

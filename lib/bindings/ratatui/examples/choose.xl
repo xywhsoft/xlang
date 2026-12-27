@@ -1,0 +1,45 @@
+import ratatui
+
+func paint(ratatui.Frame frame, int selected)
+    auto area = frame.area()
+    if area.width < 28 or area.height < 8
+        frame.paragraph(area, "Resize to 28 x 8")
+        return
+    end
+    frame.block(area, " Tea picker ", 1, 6)
+    frame.list(ratatui.Rect(2, 1, area.width - 4, 3), ["Jasmine", "Sencha", "Oolong"], selected)
+    frame.gauge(ratatui.Rect(2, 4, area.width - 4, 1), float(selected + 1), 3.0, "", 2)
+    frame.paragraph(ratatui.Rect(2, area.height - 2, area.width - 4, 1), "j/k move  Enter select", 7, 1)
+end
+
+func main(...) as int
+    if arg.length > 1 and string(arg[1]) == "--snapshot"
+        auto preview = ratatui.Frame(32, 8)
+        paint(preview, 0)
+        println(preview.snapshot())
+        preview.close()
+        return 0
+    end
+    int selected = 0
+    auto term = ratatui.Terminal()
+    try
+        while true
+            auto frame = term.frame()
+            paint(frame, selected)
+            bool shown = term.draw(frame)
+            frame.close()
+            if not shown then continue end
+            string key = term.readKey(10000)
+            if key == "timeout" and arg.length > 1 and string(arg[1]) == "--check" then return 2 end
+            if key == "enter" then break end
+            if key == "q" or key == "esc" or key == "ctrl+c" then return 0 end
+            if key == "j" or key == "down" then selected = (selected + 1) % 3 end
+            if key == "k" or key == "up" then selected = (selected + 2) % 3 end
+        end
+    finally
+        term.close()
+    end
+    array<string> drinks = ["Jasmine", "Sencha", "Oolong"]
+    println("selected=" + drinks[selected])
+    return 0
+end

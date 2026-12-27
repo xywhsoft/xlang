@@ -1,0 +1,27 @@
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func widget(int id) as string
+    return lookup(["Block", "Paragraph", "List", "Table", "Gauge", "Tabs"], id)
+end
+
+export func style(int id) as string
+    return lookup(["Reset", "Bold", "Italic", "Underlined", "Reversed"], id)
+end
+
+export func color(int id) as string
+    return lookup(["Black", "Red", "Green", "Yellow", "Blue", "Magenta", "Cyan", "White"], id)
+end
+
+export func border(int id) as string
+    return lookup(["Plain", "Rounded", "Double", "Thick"], id)
+end
+
+export func gaugePct(float value, float max_val) as float
+    if not math.isFinite(value) or not math.isFinite(max_val) then throw ValueError "Expected finite gauge values" end
+    if max_val <= 0.0 or value <= 0.0 then return 0.0 end
+    if value >= max_val then return 100.0 end
+    return value / max_val * 100.0
+end

@@ -1,0 +1,96 @@
+{
+  "name": "ratatui",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/choose.xl": "03bbbf7f18d06bde8161009c0e00ff8c71ce940f1336c97772c49a66bbd907d4",
+    "include/xl_ratatui.h": "5e0479ed17ef5d321895f0607d28bf819900a9ae23e655f83e686f62c004bea9",
+    "integration/driver.xl": "03c2eae9417bd6049420e173606bda4bbe0250c26e965e415584bb8e426c1271",
+    "native/binding.rs": "ad58d853cdd6f49d065d093a62d06daae6db690bf50e45f1b81f972004db88d4",
+    "native/Cargo.lock": "6d826619245c40b8c4a3508094095cac61f7664ca393a0841bc342e3dbbaa3c1",
+    "native/Cargo.toml": "7701ddc8b5c0e6713eae4cd6c000f5a59facabad74da4f8a7f3da06afa13eaea",
+    "README.md": "874ee82595f7a2197f50eb17d852d9714e92bf0243771b828b62eb04a62eb6f4",
+    "src/legacy.xl": "55f8e5d7552483782c1b91ee594237fd3c2d1b3a8ed574d5d6c67ca9c27829f8",
+    "src/ui.xl": "29017ea6d48251f57276d77eca85a0b0d6a58e12f70aa74ec2c4b741cb1a7745",
+    "test/errors.xl": "4f3098b4f88338270920d386261cdf417276ca9a3c267810fc263b0b96b74a94",
+    "test/widgets.xl": "d90d14fea9a48337fbd89442340de944167301a3ffea8e2759263bc894a03bd5"
+  },
+  "tests": [
+    {
+      "source": "extlib_ratatui.xl",
+      "sha256": "2d8406329ad63700ef2757674e2b09858de7db7834e963047572a28f19920877"
+    },
+    {
+      "source": "choose.xl",
+      "sha256": "03bbbf7f18d06bde8161009c0e00ff8c71ce940f1336c97772c49a66bbd907d4"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "4f3098b4f88338270920d386261cdf417276ca9a3c267810fc263b0b96b74a94"
+    },
+    {
+      "source": "widgets.xl",
+      "sha256": "d90d14fea9a48337fbd89442340de944167301a3ffea8e2759263bc894a03bd5"
+    },
+    {
+      "source": "01_compute_a_bounded_progress_percentage.xl",
+      "sha256": "2c74f403e5f5660cae91571730bec6587e864d05d730944d2339fcd6c43ef2b9"
+    },
+    {
+      "source": "02_label_progress_when_total_is_unknown.xl",
+      "sha256": "b8b146608d20f373a0a554915df337c20584376a55d787b2bdd2eee084b3bdfd"
+    },
+    {
+      "source": "driver.xl",
+      "sha256": "03c2eae9417bd6049420e173606bda4bbe0250c26e965e415584bb8e426c1271"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/ratatui-win_x64-r80_1rix/ratatui-win_x64.zip",
+  "archiveSha256": "92dc2225fa102e54b6e484d14b28fb7e50a2862070ad1a17733d2d32a54abeb1",
+  "upstream": {
+    "version": "0.29.0",
+    "lock": "6d826619245c40b8c4a3508094095cac61f7664ca393a0841bc342e3dbbaa3c1"
+  },
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)",
+  "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+  "native": {
+    "xlang_ratatui.dll": "358378d4f2bb013825bc78b647ecd9d6fc4a2b931121733e0753f49c4c129528"
+  },
+  "builders": {
+    "check_ratatui_extlib.py": "75d2b402ecf758c30d4e77dd4d76b9869f380868ebe652fcfcd9cf29def86bcb",
+    "check_ml_extlibs.py": "a8b679fd66f5ea83e223fd7b86b0a28312ff530e12467600dc40366985688fec",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "jit": {
+      "snapshot": "6b9cd6297284825c1865f394d1b62e1176be4727b4e65e24523debdd512e9549",
+      "terminal": "c42773f9d104f520b5b2a4a66c7153175dc24a120d94b18b6ad680aac3bf1d9a",
+      "bytes": 926,
+      "selected": "Sencha"
+    },
+    "aot": {
+      "snapshot": "6b9cd6297284825c1865f394d1b62e1176be4727b4e65e24523debdd512e9549",
+      "terminal": "a466180c9cbe00e4f1624788b89dae8c333e5fb2ea58e85b372057bacf14b9b0",
+      "bytes": 966,
+      "selected": "Sencha"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Ratatui widgets, Unicode widths and combiner positioning",
+    "pseudoterminal redraw, key input, menu selection and terminal cursor restoration",
+    "invalid control characters, dimensions, selections and closed frame",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/ratatui-win_x64-repeat-0k5dmdlx/ratatui-win_x64.zip",
+    "archiveSha256": "92dc2225fa102e54b6e484d14b28fb7e50a2862070ad1a17733d2d32a54abeb1"
+  }
+}
