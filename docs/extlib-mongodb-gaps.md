@@ -1,0 +1,55 @@
+# MongoDB C 驱动接口复核
+
+按 MongoDB C Driver 2.5.10 的当前头文件目录复核。统计单位是不同的函数名，含内联辅助函数。
+同一个名称只进入一个分组。下表是 Windows x64 候选包的接口证据，不替代服务、回调或错误语义测试。
+
+| 证据 | 2.55.0 | 2.56.0 |
+| --- | ---: | ---: |
+| xlang 直接声明或原生适配器导入 | 854 | 855 |
+| 另行编译得到的内联调用路径 | 36 | 36 |
+| 仍有待核事项 | 231 | 230 |
+| 合计 | 1121 | 1121 |
+
+本次差异只有 `mongoc_client_pool_pop`。2.55.0 的报告将它留在 `unclassified`，
+2.56.0 的适配器增加了该导入。两个版本都保留 `mongoc_client_pool_try_pop`。
+36 项内联证据来自 32 个向量、3 个数值和 1 个 BCON 辅助函数。工具逐组核对路径起点、
+终点和剩余名称，避免把同一条声明重复计入。
+
+## 2.56.0 待核事项
+
+| 项目 | 名称数 | 下一步要验证的行为 |
+| --- | ---: | --- |
+| SDK 配置关闭的客户端加密功能 | 105 | 记录 SDK 构建开关。单独检查各平台能否调用以及禁用时返回的状态，不能据此推断符号缺失。 |
+| OIDC 回调 | 18 | 调用时机、超时、取消和回调上下文的释放。 |
+| 迭代器和对象标识的非检查版 | 19 | 对照已有带检查函数的合法输入值、长度和借用关系。保留不安全入口的限制。 |
+| 相关操作 | 10 | 对照客户端创建、数据库枚举、文档初始化、数组构造和读取器的参数、错误和资源所有权。 |
+| 游标兼容别名 | 2 | 目标函数已有导入，仍需比较旧名称和服务器编号接口的行为。 |
+| BCON 类型检查 | 23 | 区分调用宏时的类型约束与可独立调用的函数。 |
+| BCON 构造和上下文 | 10 | 比较分段构造、嵌套状态和失败时的回滚。 |
+| TLS 流和配置 | 7 | 检查连接状态、超时、握手失败和底层流的归属。 |
+| 客户端生命周期与钩子 | 4 | 确认重置、流创建和休眠钩子的作用域。 |
+| BSON 读取器回调 | 2 | 验证读取过程中替换回调时，旧上下文何时销毁。 |
+| 内存、断言和字节序 | 13 | 核对进程级设置、编译器替代实现和异常边界。 |
+| 时间、字符串、错误等辅助函数 | 17 | 检查平台差异、可选值和缓冲区容量。 |
+
+报告的 `reviewGroups` 列出逐项名称，`relatedCalls` 给出有证据的相关目标。
+例如 `bson_iter_utf8_len_unsafe` 可对照 `bson_iter_utf8` 的长度输出。
+找到相关操作后仍保留原条目，直到确认其语义及限制。新出现且不符合规则的名称进入
+`unclassified`，不会自动标记通过。
+
+## 复核方法
+
+用同一份 SDK、头文件目录清单、候选包和运行时头文件重做接口检查。以下命令中，
+`$sdk` 是包含 `bson-2.5.10` 和 `mongoc-2.5.10` 的 include 目录，
+`$packages` 是包含 `mongodb` 的父目录，`$catalog` 是
+[头文件扫描工具](../tools/catalog_extlib_header.py)生成的 JSON 文件。
+
+```powershell
+python tools/check_mongodb_api.py --sdk-root $sdk --package-root $packages --runtime-include $runtimeInclude --catalog $catalog --receipt api.json
+python tools/review_mongodb_api.py --sdk-root $sdk --package-root $packages --catalog $catalog --api api.json --receipt review.json
+python -m unittest discover -s tools -p "test_*mongodb_api.py"
+```
+
+复核工具校验清单、两份入口头文件和原生库的 SHA-256，记录实际读取的
+`mongoc-config.h`、包清单及接口报告的哈希。构建选项来自指定 SDK 的配置头，
+报告不据此证明运行库的实际功能。Linux 需使用对应平台的 SDK 和包分别生成报告。
