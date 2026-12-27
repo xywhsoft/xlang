@@ -7806,3 +7806,15 @@ Linux x86_64 第 436 批验证了 3 个范例、4 个测试的 JIT 和独立运�
 复用旧包时，首份 891 候选的 20 份 README 重复插入了入门说明。现在会对照原始文档验证已经生成的指南。重复组装不会改变结果，原始内容改变后会报告需要更新。原生 MQTT 指南会将教学链接定位到随包安装的 `examples`，源码版保留源文件参考路径。
 
 逐项核对 25 份源码包指南与 25 份 Windows 原生套件指南。修正后的运行树只有这 20 份 README 与初次组装不同，其余 1,937 个文件内容一致。再次生成后的运行树摘要保持不变。348 项工具测试通过。
+
+## 2026-12-28 模型与邮件的编辑器支持
+
+[语言服务核对工具](../tools/check_xrt_editor.py) · [回归测试](../tools/test_check_xrt_editor.py) · [通信记录和摘要](../dev/release-materials/provenance/xrt-editor-members-20261228.json)
+
+在 Windows 891 暂存目录中，25 个包共完成 54 组语言服务检查。每组都从范例源文件检查定义、悬停和补全，删除部分成员名，再应用语言服务器返回的编辑。恢复后的代码逐字一致，重新检查和跳转均通过。核对了 51 个方法调用的参数提示和 3 个只读属性的类型。350 项工具测试通过。
+
+- [读取未完成流的诊断信息](../lib/bindings/xllm/examples/stream_receipt.xl)时，响应状态、最后有效进度类型和时间分别补全为 `c_ushort`、`c_uchar`、`c_uint`。跳转目标都属于 `ModelError`。
+- [启用草稿恢复](../lib/bindings/xwork/examples/recover_draft.xl)时，输入第一个参数和逗号后，参数提示指向控制工具参数纠正的 `bool`。
+- [读取邮件段位置](../lib/bindings/xmail/examples/list_part_ranges.xl)时，`cursor.nextInfo()` 的返回类型保留了导入别名 `mail.PartInfo`。
+
+本次通过标准输入输出直接调用 `xlangs.exe`。IDE 窗口运行和压缩包另行验证。

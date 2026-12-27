@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 from check_xrt_editor import (CASES, check_buffer_signature, check_http_signatures, check_publish_signature,
-                              completion, http_fields, location, publish_overloads, query_overloads, reconnect)
+                              completion, http_fields, lesson_members, location, publish_overloads, query_overloads, reconnect)
 from eco_packages import XRT_BINDINGS
 
 
@@ -31,6 +31,30 @@ class EditorTests(unittest.TestCase):
                     location(root, "one", dict(row, source="release/win_x64/extlibs/" + path), "field")
             with self.assertRaises(ValueError):
                 location(root, "one", dict(row, sourceLine=0), "field")
+
+    def test_getter_location_is_distinct_from_a_method(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "win_x64"
+            source = root / "extlibs/xllm/props.xl"
+            source.parent.mkdir(parents=True)
+            source.write_text('extern "🌏" get status() as c_ushort\nfunc status() as int\n', "utf8")
+            row = dict(source="release/win_x64/extlibs/xllm/props.xl", sourceLine=1,
+                       signature="get xllm.ModelError.status() as c_ushort")
+            result = location(root, "xllm", row, "status")
+            self.assertEqual(result["range"], dict(start=dict(line=0, character=16), end=dict(line=0, character=22)))
+            with self.assertRaises(ValueError):
+                location(root, "xllm", dict(row, sourceLine=2), "status")
+            with self.assertRaises(ValueError):
+                location(root, "xllm", dict(row, signature="status() as int"), "status")
+
+    def test_error_status_requires_one_unsigned_short_getter(self):
+        key = ("xllm", "xllm.ModelError.diagnosticResponseStatus")
+        row = dict(signature="get " + key[1] + "() as c_ushort", returns="c_ushort", parameters=[])
+        for records in ([], [row, row], [dict(row, returns="c_uint")],
+                        [dict(row, signature=row["signature"][4:])],
+                        [dict(row, parameters=[dict(type="c_uint", name="other")])]):
+            with self.subTest(records=records), self.assertRaisesRegex(ValueError, "catalog"):
+                lesson_members(None, {key: records}, None, None)
 
     def test_completion_must_have_correct_span_and_declaration(self):
         span = dict(start=5, end=7)

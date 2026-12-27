@@ -60,7 +60,8 @@ def location(runtime, package, row, name):
     lines = target.read_text("utf8").splitlines()
     require(0 <= number < len(lines), f"bad source line for {name}")
     text = lines[number]
-    token = text.index("func " + name + "(") + len("func ")
+    keyword = "get " if row.get("signature", "").startswith("get ") else "func "
+    token = text.index(keyword + name + "(") + len(keyword)
     start = position(text, token)
     start["line"] = number
     end = dict(start, character=start["character"] + len(name))
@@ -88,7 +89,8 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
           http_signature=None):
     body = entry.read_text("utf8")
     word = row["name"].split(".")[-1]
-    offset = body.index(call + typed) + len(call) - 1
+    getter = row["signature"].startswith("get ")
+    offset = body.index(call + typed) + len(call) - (0 if getter else 1)
     start = offset - len(word)
     span = dict(start=position(body, start), end=position(body, offset))
     document = dict(uri=entry.as_uri())
@@ -107,23 +109,33 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
     hover = cursor("hover", span["start"])
     require(hover["range"] == span and word in hover["contents"]["value"], f"incorrect hover for {word}")
     detail = completion(cursor("completion", span["start"]), word, span, target, alternatives)
-    help_result = cursor("signatureHelp", position(body, offset + 1 + len(typed)))
-    active = help_result["signatures"][help_result["activeSignature"]]
-    require(active["label"].startswith(call) and len(active["parameters"]) == len(row["parameters"]),
-            f"signature mismatch for {word}")
+    if getter:
+        signature = f"get {word}() as {row['returns']}"
+        require(signature in hover["contents"]["value"] and detail == row["returns"],
+                f"incorrect property type for {word}")
+    else:
+        help_result = cursor("signatureHelp", position(body, offset + 1 + len(typed)))
+        active = help_result["signatures"][help_result["activeSignature"]]
+        require(active["label"].startswith(call) and len(active["parameters"]) == len(row["parameters"]),
+                f"signature mismatch for {word}")
 
-    if http_signature:
-        check_http_signatures(help_result, call, detail, *http_signature)
-    elif payload:
-        check_publish_signature(row, active, help_result["activeParameter"], detail, payload)
-    elif alternatives:
-        types = [p["type"] for p in row["parameters"]]
-        require([p["label"] for p in active["parameters"]] == types and
-                help_result["activeParameter"] == 1 and detail == f"func({','.join(types)}) as int",
-                f"incorrect active overload for {word}")
+        if row["name"] == "xwork.ModelRoute.enableDraftRecovery":
+            require(help_result["activeParameter"] == 1 and
+                    [p["label"] for p in active["parameters"]] == ["c_uint", "bool"],
+                    "expected the tool argument correction switch")
+        elif http_signature:
+            check_http_signatures(help_result, call, detail, *http_signature)
+        elif payload:
+            check_publish_signature(row, active, help_result["activeParameter"], detail, payload)
+        elif alternatives:
+            types = [p["type"] for p in row["parameters"]]
+            require([p["label"] for p in active["parameters"]] == types and
+                    help_result["activeParameter"] == 1 and detail == f"func({','.join(types)}) as int",
+                    f"incorrect active overload for {word}")
 
-    if buffer_output:
-        check_buffer_signature(row, active, help_result["activeParameter"], detail)
+        if buffer_output:
+            check_buffer_signature(row, active, help_result["activeParameter"], detail)
+        signature = active["label"]
 
     # Delete the end of the identifier, then apply the language server edit.
     cut = start + min(2, len(word) - 1)
@@ -140,7 +152,7 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
     check(3)
     require(cursor("definition", span["start"], 3) == target, f"stale definition for {word}")
     return dict(example=entry.name, sourceSha256=digest(entry), catalogId=row["id"], symbol=row["name"],
-                definition=row["source"], line=row["sourceLine"], signature=active["label"], completion=detail)
+                definition=row["source"], line=row["sourceLine"], signature=signature, completion=detail)
 
 
 def check_http_signatures(result, call, detail, kinds, result_type, variants):
@@ -337,6 +349,44 @@ def query_overloads(runtime, rows, out, run_probe):
     return result
 
 
+def lesson_members(runtime, rows, out, run_probe):
+    """Check properties on an error, a callback method and a mail cursor result."""
+    cases = {}
+    members = [
+        ("xllm.ModelError.diagnosticResponseStatus", "stream_receipt", "issue", "c_ushort"),
+        ("xllm.ModelError.diagnosticLastProgressKind", "stream_receipt", "issue", "c_uchar"),
+        ("xllm.ModelError.diagnosticLastProgressMs", "stream_receipt", "issue", "c_uint"),
+        ("xwork.ModelRoute.enableDraftRecovery", "recover_draft", "route", "bool"),
+        ("xmail.MultipartCursor.nextInfo", "list_part_ranges", "cursor", "PartInfo"),
+    ]
+    for symbol, lesson, receiver, result in members:
+        package, owner, name = symbol.split(".")
+        found = rows.get((package, symbol), [])
+        require(len(found) == 1, f"expected one catalog item for {symbol}")
+        row = found[0]
+        getter = owner == "ModelError"
+        recovery = owner == "ModelRoute"
+        parameters = [("streamRetryLimit", "c_uint"), ("correctArguments", "bool")] if recovery else []
+        require(row["signature"].startswith("get ") == getter and row["returns"] == result and
+                [(p["name"], p["type"]) for p in row["parameters"]] == parameters,
+                f"incorrect catalog for {symbol}")
+        work = out / "members" / name
+        work.mkdir(parents=True)
+        entry = work / (lesson + ".xl")
+        shutil.copyfile(runtime / "extlibs" / package / "examples" / entry.name, entry)
+        call = f"{receiver}.{name}" + ("" if getter else "(")
+        target = location(runtime, package, row, name)
+        case = run_probe(work, entry, call, row, target, typed="c_uint(1), " if recovery else "")
+        if not getter:
+            types = [t for _, t in parameters]
+            label = result if recovery else "mail.PartInfo"
+            require(case["completion"] == f"func({','.join(types)}) as {label}" and
+                    case["signature"] == f"{call}{', '.join(types)}) as {label}",
+                    f"incorrect signature for {symbol}")
+        cases[symbol] = case
+    return cases
+
+
 def verify(server, runtime, catalog, out):
     compiler = runtime / ("xl.exe" if os.name == "nt" else "xl")
     packages = runtime / "extlibs"
@@ -386,10 +436,13 @@ def verify(server, runtime, catalog, out):
     publish = publish_overloads(runtime, rows, out, run_probe)
     fields = http_fields(runtime, rows, out, run_probe)
     model = reconnect(runtime, rows, out, run_probe)
+    members = lesson_members(runtime, rows, out, run_probe)
     require(inputs() == original, "server, runtime or catalog changed during validation")
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
                   publishOverloads=publish, httpFields=fields, modelReconnect=model,
-                  scope="One call per package, 14 XHTTP, nine MQTT and one XWORK probe via stdio. No GUI validation.")
+                  lessonMembers=members,
+                  scope="One call per package, 14 XHTTP, nine MQTT, two XWORK, three XLLM and one XMAIL "
+                        "probe via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 
