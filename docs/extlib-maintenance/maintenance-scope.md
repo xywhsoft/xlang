@@ -267,6 +267,21 @@ Windows 两版均与 cbor2 6.1.5 和 msgpack 1.2.3 双向互读。C 和 xlang �
 
 两个包的边界用例在 Windows x64、Linux x64、Android ARM64 三个目标均通过 Clang 链接和架构检查。Windows 和离线 Linux 已执行这些产物。Linux 客户机另用本机编译器分别运行边界与分配故障用例，4 组 JIT 和独立程序均通过。Linux 完整检测、Linux Python 互读和 Android 实机仍待验证。详见[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-cbor-msgpack-20261227.json)。
 
+### HCL 表达式边界和 INI 查询恢复
+
+[运行包补丁](../../dev/extlibs/config-hcl-ini/queries-20261227/package.patch)包含实现、示例和回归测试。HCL 在引号外保留反斜杠，不再跳过括号、未闭合引号或换行。即使前面已经找到属性，也必须检查后文。故障注入分别检查有效标量解码、无效值产生的错误及可选源码位置。追加位置失败时仍须保留原有错误域和精确消息。
+
+INI 的存在性查询、枚举和缺键默认值正常返回后会清除旧诊断。底层类型转换及生成转换诊断时的分配失败会传出内存错误。插值只为当前键数和深度上限中较小的数量分配帧，逻辑上仍按用户深度限制检查。两键配置在深度上限为 4294967295 时，拦截分配请求的探针记录从 4294967295 帧降为 2 帧，旧请求没有实际分配。回归同时覆盖 8192 层链、缺键和循环的区别。
+
+在仓库根用 PowerShell 7 执行以下检查。
+
+```powershell
+pwsh -NoProfile -File release/win_x64/extlibs/hcl/test/check.ps1
+pwsh -NoProfile -File release/win_x64/extlibs/ini/test/check.ps1
+```
+
+Windows 完整门禁通过。HCL 包含 77 个表达式用例、213 项标量检查和 39 个分配故障点。INI 通过 109 项。发行版与源码重建版各自对 HCL 的 24 个、INI 的 28 个输入运行检查、JIT、构建和独立程序，输出一致。IDE 目录 14 项测试通过，两个目录的编译器指纹与 49 项相关公开条目核对通过。INI 普通包、可移植副本和单包导出一致，两个用例通过 Android ARM64 链接与架构检查。详见[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-config-hcl-ini-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -328,9 +343,9 @@ Windows 两版均与 cbor2 6.1.5 和 msgpack 1.2.3 双向互读。C 和 xlang �
 | --- | --- | --- | --- |
 | `bson` | BSON 编解码 | Windows 锁定目标时原子保存可能留下临时文件。 | Windows 顺序编码和帧检查已更新，源码版 113 项通过，安装版锁定回滚与 Linux 待验 |
 | `cbor` | CBOR 编解码 | 包级行为已验证，IDE 命令目录与编译器版本绑定待确认。 | IDE 绑定匹配，Windows 75 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
-| `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 待复验 |
+| `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 修复表达式漏检，Windows 完整门禁和 IDE 复验通过，Linux 诊断待核 |
 | `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | 待复验 |
-| `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | 待复验 |
+| `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | 修复查询恢复、内存错误和插值分配，Windows 109 项通过，Linux 与 Android 实机待核 |
 | `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | Windows 回环通过，待实服复验 |
 | `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 与离线 Linux 通过帧、内存和回环，Android 已链接，设备与长期负载待验 |
 | `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | IDE 绑定匹配，Windows 78 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |

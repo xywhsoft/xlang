@@ -1,0 +1,279 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "hcl": {
+      "before": "2177968c9092ee3f2274b93b99bcf7471cc00cde7d6d6c929b6c328c1faa0b53",
+      "after": "56243044bf678d0679b1d4366d8f31223adafd75c808e023a249db280ed8077a",
+      "windows": {
+        "external": 18,
+        "examples": 2,
+        "regressions": 4,
+        "eachCompiler": 24,
+        "outputsSha256": "47788872ed173f0cb2e1eeabe7d11ed20ec0b717de174c8f50c7b64d444e16cd"
+      },
+      "gate": "ecdd50729d69c7a61e7183ebd870784508d2b44b9e60776005b5e3b4c160ffd3",
+      "stockGate": {
+        "exit": 1,
+        "log": "7f74093b430ce4deee87e5246168422348e958e49a3f6b0805322898ffed1d28",
+        "reason": "scalar_values.xl:66:17"
+      },
+      "liveGate": {
+        "exit": 0,
+        "log": "2ecc2878e5de1bb0204ed1852c8999e37358dbf3f29839ef764280de610e5e3c",
+        "expressionCases": 77,
+        "scalarChecks": 213,
+        "scalarFaults": 39
+      },
+      "beforeFailure": "Both compilers accepted a malformed tail after a matching key and lost an attribute after a trailing backslash. Existing scalar_values failed when optional location attachment was the only failed allocation.",
+      "afterChecks": "Both compilers reject malformed tails and keep the following attribute. Separate sweeps check valid escaped values and exact invalid-value diagnostics with and without optional locations. No runtime error code was modified."
+    },
+    "ini": {
+      "before": "d933baf9619374f712b97e7adf5aa63e29a8ece3f086f9f70e167e4dc166e468",
+      "after": "be7c32ca0b7bd5b86be21342709d2c198ceff3d21238fe38be1ebb3f0a7934d0",
+      "windows": {
+        "external": 18,
+        "examples": 3,
+        "regressions": 7,
+        "eachCompiler": 28,
+        "outputsSha256": "7398780776c64bed01464dd3dcb3e1a5fc39fc3c25966b6c6b96ca0d2b01a635"
+      },
+      "gate": "e6c153083fe48a3d4fcc33e017be8005b8050cf21d658fe77221274b59ee2f4c",
+      "stockGate": {
+        "exit": 0,
+        "checks": 109,
+        "log": "adcc82f66577ce800cda10df2e73ae218a635de85e3941142baa97aa2e856c62",
+        "report": "fff2444814a3ce7bd5f506fe3211f928ba97d6d4566eb7f071f0510c9b2a8171"
+      },
+      "liveGate": {
+        "exit": 0,
+        "checks": 109,
+        "log": "adcc82f66577ce800cda10df2e73ae218a635de85e3941142baa97aa2e856c62",
+        "report": "c14bb0550bedf445e694a68efc186569b7ce368d3160152ce05489644744f425"
+      },
+      "beforeFailure": "Stale conversion diagnostic after has, hasSection, names, keys, getOr. Integer and float parser allocation failures reported as conversion errors. Allocated by requested depth regardless of actual keys.",
+      "frameProbe": {
+        "maxDepth": 4294967295,
+        "keys": 2,
+        "requestedBefore": 4294967295,
+        "requestedAfter": 2,
+        "method": "Test-only replacement of xrtCalloc in model with recording wrapper refusing counts above 4096. No large allocation. Caller uses a pointing to b via interpolation. Checked xl run and standalone.",
+        "beforeLog": "bfaf0c2d0c92378d4417b734f82320b4075dd1ba94d342e624bcb89c48dbb892",
+        "afterLog": "a55be55583b37633f3bd5515bece2a06608e34bd5eba15ea3155c3a782ddab63"
+      },
+      "conversionProbe": "Five injected allocation failures across integer, float and bool diagnostics. All five now preserve both the config memory code and the XRT error kind.",
+      "portableBefore": "f9ebb8da5fbda05a8bb89e4052e6ce6e87d1e6d4d2c152038bc6371291c65078",
+      "portableAfter": "bdb42302f5e8b4b0a41246c0a76a5c2609d435f33b2ac9c2404d6e9167666738"
+    }
+  },
+  "catalog": {
+    "commands": "4c180b82cc75b206ac7d74c5768ff0bf8a507ada51263ec4bfe2e732de4cbcae",
+    "sourceIndex": "4f16a8ca76898bc8cec1a305bedd449f0398cd5a2942d0e6e8f014ef8f695603",
+    "exporter": "3c02e4a20c8ff4c112ae61e21accf51f7f72f6448a8d8406dccf76a12a0d117e",
+    "checkedPackageSources": [
+      "README.md",
+      "xlang.package.json",
+      "src/<name>.xl"
+    ],
+    "publicEntries": {
+      "hcl": [
+        "hcl",
+        "hcl.get",
+        "hcl.getRaw",
+        "hcl.getInt",
+        "hcl.getFloat",
+        "hcl.getBool",
+        "hcl.has",
+        "hcl.countBlocks",
+        "hcl.blockLabel",
+        "hcl.blockLabelCount",
+        "hcl.blockLabelAt",
+        "hcl.validate",
+        "hcl.countAttrs"
+      ],
+      "ini": [
+        "ini",
+        "ini.Config",
+        "ini.Config.create",
+        "ini.Config.create",
+        "ini.Config.create",
+        "ini.Config.valid",
+        "ini.Config.errorText",
+        "ini.Config.errorCode",
+        "ini.Config.errorLine",
+        "ini.Config.errorColumn",
+        "ini.Config.errorOffset",
+        "ini.Config.sectionNames",
+        "ini.Config.hasSection",
+        "ini.Config.keys",
+        "ini.Config.has",
+        "ini.Config.has",
+        "ini.Config.get",
+        "ini.Config.get",
+        "ini.Config.getOr",
+        "ini.Config.getOr",
+        "ini.Config.getInt",
+        "ini.Config.getInt",
+        "ini.Config.getFloat",
+        "ini.Config.getFloat",
+        "ini.Config.getBool",
+        "ini.Config.getBool",
+        "ini.Config.set",
+        "ini.Config.set",
+        "ini.Config.remove",
+        "ini.Config.remove",
+        "ini.Config.removeSection",
+        "ini.Config.stringify",
+        "ini.Config.save",
+        "ini.create",
+        "ini.parse",
+        "ini.load"
+      ]
+    },
+    "checks": 14
+  },
+  "cross": {
+    "hcl": {
+      "boundaries": {
+        "win_x64": {
+          "exit": 0,
+          "source": "767f944ee7def489232502c19e53e6642518e1b53907d527b704f0f9bc249161",
+          "plan": "f3fca2f84c3599258274cc621b55f25b8d833e4256d112cd0511b92bfd06ed33",
+          "image": "f98a5e1a0575759b17957037d7da92f4a3f690f78b57175ad344bb84673cee04",
+          "run": 0,
+          "stdout": "hcl boundaries: ok\n",
+          "stderr": ""
+        },
+        "linux_x64": {
+          "exit": 0,
+          "source": "767f944ee7def489232502c19e53e6642518e1b53907d527b704f0f9bc249161",
+          "plan": "ae37caf26d7609dd26c1e6fbdf16abb4c9e0f962424c5a6791cf6ac1dfe378cb",
+          "image": "406f55c309a6e49775662214026cd05e5760eb447b8728acd2fc58c2558ad524"
+        }
+      }
+    },
+    "ini": {
+      "updates": {
+        "win_x64": {
+          "exit": 0,
+          "source": "f8d933085ba7487f12a50563d7c32de13d7b53e198ad051ef9fc1a799e0d8dc0",
+          "plan": "8c4a8e4903963474c6c543a173cbfd77c8fc1e35e72fb28a79c31f8af4828617",
+          "image": "516ec7252a9f13e700c92315cc57578894ca1bcf0ad7973d790c35350d2367f1",
+          "run": 0,
+          "stdout": "ini language overwrite and write-back: PASS\n",
+          "stderr": ""
+        },
+        "linux_x64": {
+          "exit": 0,
+          "source": "f8d933085ba7487f12a50563d7c32de13d7b53e198ad051ef9fc1a799e0d8dc0",
+          "plan": "7f9a5d90074c63f96f3f584f88adac9e9b964558e43dacf03a04fcadddf80c3b",
+          "image": "4efe3a950eab47a8ff9f530b609b7ac18c7f8da20d1d3abd7178c9f491b40ec2"
+        },
+        "android_arm64": {
+          "exit": 0,
+          "source": "f8d933085ba7487f12a50563d7c32de13d7b53e198ad051ef9fc1a799e0d8dc0",
+          "plan": "11aa221b304fe70894700840147df8445e6d4c1b2f3dd01e43494bfab3d51be5",
+          "image": "ab0906d6d1e7405f8e6f26f74a970679ddc1e9290732f8984562837f5937ba05"
+        }
+      },
+      "interpolation_depth": {
+        "win_x64": {
+          "exit": 0,
+          "source": "9c626e94970784674a93bfe864d574775c6ddfc8477c8261d07624deea267ad0",
+          "plan": "4208959b134605a5909ba7d2293c65060ee7cdd7f98fd3f1bf16e9ca0383d623",
+          "image": "3c086066871a95acc60754805ee3d7966a9788a6752b0556c4c6dba059af8208",
+          "run": 0,
+          "stdout": "ini deep interpolation and recovery: PASS\n",
+          "stderr": ""
+        },
+        "linux_x64": {
+          "exit": 0,
+          "source": "9c626e94970784674a93bfe864d574775c6ddfc8477c8261d07624deea267ad0",
+          "plan": "7660d81e26efca6b3de0632403493d6f0a823fa97758098499cacbd853613dcb",
+          "image": "400c30076296ec78ee46c84412da20cce6f30c83b55b3a71aa8ab104ae00d1c4"
+        },
+        "android_arm64": {
+          "exit": 0,
+          "source": "9c626e94970784674a93bfe864d574775c6ddfc8477c8261d07624deea267ad0",
+          "plan": "72c63d564deaee70d8202906195bb057a41a0dc443f6f0decc50e66b8c2d09bc",
+          "image": "34b9fd52ba3b3d895a5d2369f9b7d8a52d0841678fed76194ca4609e79a81f3d"
+        }
+      }
+    }
+  },
+  "rebuild": {
+    "path": "build/extlib-maintenance/bson-save/cli/xl.exe",
+    "files": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    },
+    "build": "Local test CLI linked with xrt_single_header_impl and the pinned core. Rebuilt the XRT objects, runtime and compiler resources and the TCC provider using the existing maintenance driver cohort. No product executable or SDK replaced.",
+    "bootstrap": "badfab83b4fea8b1b3d45ddaaeefef025b91165710dcfd3626a092ba5d64ecbd",
+    "providerSource": "c0ff24df275a465b0de888d1d54846d58a25cdcab383ccef9bf27c859378ddc7",
+    "precompiledManifest": "59c234706ad009cd6da5fc3e6d225c808b9aa55441518df2faef490ec422d522",
+    "precompiledObjects": 1664,
+    "staticNative": "9078c7a62119906e20616b96f011a48245941497237a883a7210f00dfcafb7f3",
+    "sharedNative": "6842b9d3b28e25de153e2f990925d2c7fbb32c63caa1ce2478c30d8f39ee5465"
+  },
+  "inputs": {
+    "examples/learn/extlibs/hcl/01_read_integer_or_default.xl": "418c6e208d9ca1f50287feb438b05037dcd25fab8e340da3705c595045b51902",
+    "examples/learn/extlibs/hcl/02_compare_expression_and_source.xl": "566e849023c695ccde8c87a1410dfd1dd22fcd6b5ef191b57f57d857113e6873",
+    "examples/learn/extlibs/hcl/03_distinguish_zero_from_a_missing_integer.xl": "695b8a47505432ec2dead3b86d4ed17e300c9247241ec9468535b88352447d1f",
+    "examples/learn/extlibs/hcl/04_preserve_an_explicit_false_instead_of_using_a_fallback.xl": "7cfb26eb3a452199969f027294cf283a943f8a6432c5711e260386cc89bba19f",
+    "examples/learn/extlibs/hcl/05_read_empty_text_and_reject_it_as_a_number.xl": "f027b52f274f1bc46fc790f9da6a09c6f4e62881f8d338c202dd0389232520e2",
+    "examples/learn/extlibs/hcl/06_decode_unicode_escapes_in_a_single_quoted_value.xl": "c9d92682da8877b0fc7f355e45822053ab4ad85120dca18196e6d40cbd931808",
+    "examples/learn/extlibs/hcl/07_read_a_quoted_decimal_with_an_escaped_digit.xl": "0800e17fbd43fe2ffdc232abff417b8232a0d3560510295c9fb935f11c28d2c6",
+    "examples/learn/extlibs/hcl/08_query_an_attribute_with_inline_comments.xl": "e10da00c6596e3608b43dcc434f3373ea8dc0ac0577141e23f478dd53be86d1e",
+    "examples/learn/extlibs/hcl/09_keep_a_comment_inside_a_list_expression.xl": "2406f9debfa7f2ef2d6ea61782673587f69462bcc97a51c9d286d2c7f8886276",
+    "examples/learn/extlibs/hcl/10_count_blocks_by_their_type.xl": "d5d3da45ed30f584fcc11419e074b9eba1dea503ed3504d60e6bdd86c2ece74d",
+    "examples/learn/extlibs/hcl/11_read_each_label_of_a_resource_block.xl": "59d3520e49271cb235ae0ef59a9c84fd98703cb28e2c4ddc69c15fa71a1a1548",
+    "examples/learn/extlibs/hcl/12_count_attributes_inside_nested_blocks.xl": "bb93a8993f3c1095d85c91786d60a0dad49555555cc98580dcfb66ef6ca5fdcb",
+    "examples/learn/extlibs/hcl/13_reject_a_bad_tail_after_finding_an_attribute.xl": "69c6e02027882c6950d17875fcf05a99d7d1448608412f38a7de2633ae257ce9",
+    "examples/learn/extlibs/hcl/14_validate_the_nesting_order_of_expression_delimiters.xl": "dbe4a4987394a8aaae5215484ed759c3c668627c165f00e16ba1cb5a88079c32",
+    "examples/learn/extlibs/hcl/15_reject_leading_whitespace_inside_a_quoted_integer.xl": "0af32802cc4eb9eccb64310b2a0c6db246c2b82fcbebcda14690f545b6f6cf79",
+    "examples/learn/extlibs/hcl/16_use_a_newline_escape_instead_of_a_physical_line_break.xl": "11aa362786b5ede5ff3826d26ea0be3b11276314cc390a776aed46dbeabb9a6f",
+    "release/win_x64/examples/extlibs/data_format/hcl.xl": "8db15aa5d1b91f46c1dda70e0ede3340ec8166fa467054372a6764e3348acbee",
+    "test/cases/extlib_hcl.xl": "5d05f505b3023e60cf1508c17d35a12bacd843a0a5fffed2cd14bf3ecf061a01",
+    "examples/learn/extlibs/ini/01_read_port.xl": "8ebe932480c3c058cd63b54fb62e7258a65c32dc00adc079387b49c0148724dc",
+    "examples/learn/extlibs/ini/02_default_value.xl": "c22b4c12c012c311d1268e94ba677a002045af67ef1e5f126985bee553d0a829",
+    "examples/learn/extlibs/ini/03_read_global_and_section_values.xl": "0a9d2c29c95091180a87b854b4c6b2c6af6daba025301b87945fc2918f8e624e",
+    "examples/learn/extlibs/ini/04_list_keys_in_a_section.xl": "8387cef26fbf12266474d54c59ed626f821a291f96e6ced64e41236aa3db138a",
+    "examples/learn/extlibs/ini/05_choose_case_sensitive_lookup.xl": "2e1457a951a3e8ef1e9132fc15b2d29f59ce2ad91c14bbe93e71f93d0537fb95",
+    "examples/learn/extlibs/ini/06_allow_an_explicit_override.xl": "916b69c87319bfe376e5e243a49955fc98a993ac4cb87a0275308aaa5fa720fe",
+    "examples/learn/extlibs/ini/07_read_a_boolean_and_handle_invalid_text.xl": "1333f4ac5cf89ce3f780258d91ddd164433c927b0a4b1f20e0466ec46d2f4fde",
+    "examples/learn/extlibs/ini/08_expand_a_reference_in_the_same_section.xl": "456b42ddaafa54625fbf85cc32ff309efc63c91d33deed384fd02efa40d258fe",
+    "examples/learn/extlibs/ini/09_reference_global_and_other_sections.xl": "846c7133d97f3486788342ec3fa0c78b572d9d246cbc9bbe551d424b479e96df",
+    "examples/learn/extlibs/ini/10_recover_from_an_interpolation_cycle.xl": "497aa5be6ef205d08628a550f598ba247ed32996e2a802e996357d59725c2739",
+    "examples/learn/extlibs/ini/11_recompute_a_value_after_setting_a_key.xl": "296ba98c2d4cc0ee17c9875955ae268e34c340d39ec3324d4a3b044867172f07",
+    "examples/learn/extlibs/ini/12_preserve_a_value_after_a_bounded_update.xl": "075c79645fa78c404e3013ceefa0273615a4e28865d86f0caad975da6f3f8cb2",
+    "examples/learn/extlibs/ini/13_round_trip_an_indented_continuation.xl": "4301ad0e942f0b3ec9cd64044aa4fb3524e580b8adaf1eb074a90567e060e6f8",
+    "examples/learn/extlibs/ini/14_save_and_reload_a_configuration_file.xl": "5439c4d739ecb2a3386f015f699bf4a21d2cf0f76d69f5ac5b1da0d01b0d25ef",
+    "examples/learn/extlibs/ini/15_remove_a_key_and_use_a_default.xl": "2fac42f9814c7e55b20d36cea178ae1550439da528208284d935f880ee1cabe5",
+    "examples/learn/extlibs/ini/16_read_a_decimal_with_a_dot.xl": "426cab6902e37b1414884ffa9884051320351c6b1901f93197f627a048e03598",
+    "release/win_x64/examples/extlibs/data_format/ini.xl": "fc38b0039f50eaf9341a7facd41270a895f1b67c2a53916ba432dd2d21b640a4",
+    "test/cases/extlib_ini.xl": "f8d9e843ecbc0d871cc8b5959448ebb757f6b0fd412862dfaf147de0a8567b87"
+  },
+  "xrt": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+  "status": "Windows checks passed. No claim of full platform sign-off.",
+  "validation": "Unmodified full test/check.ps1 (pwsh 7, installed CLI, no SkipAot). Both CLIs also ran xl check, run, build and EXE for each manifest test, all package XL examples, one central case, one runtime example and 16 learning examples per package. Exact stdout after CRLF normalization, no stderr. External outputs unchanged. Strict GCC syntax and separate C JIT and standalone regression pairs for INI.",
+  "crossMethod": "Clang -O0. tools/check_cross.py check_binary for every image. Windows images executed. HCL via explicit extlibs, INI via default portable selection. Android targets for INI only.",
+  "restore": "Apply the package patch at the platform root including extlibs. Export ini using tools/eco_packages.py with the repository portable lock. Update only the INI portable directory and its digest in the local lock. Refresh the matched IDE catalog.",
+  "remaining": [
+    "Linux runtime and diagnostic follow-up recorded separately",
+    "Historical GNU compiler ICE and WSL mounted-filesystem behavior remain unclassified",
+    "Android ARM64 device execution for INI",
+    "Global delivery state is independently tracked"
+  ],
+  "patches": {
+    "dev/extlibs/config-hcl-ini/queries-20261227/package.patch": "b3e383559f47d8241b7b77a6daf1272a71a09e6582415a92245366f2f4fe981b"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

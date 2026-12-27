@@ -134,7 +134,7 @@ Windows PowerShell 5.1 与 PowerShell 7 均验证旧 Run 缺少启动失败记�
 默认包门禁会自动运行该自测，也可从仓库根目录独立执行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/ini/test/check_gate_diagnostics.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/ini/test/check_gate_diagnostics.ps1
 ```
 
 成功后保留 build/test/ini_guard_*.report.json，临时 EXE 等仍只在本次
@@ -250,11 +250,11 @@ WSL 挂载盘构建耗时风险；未重建主线或替换 XRT，基线仍见
 在仓库根目录运行：
 
 ```text
-./release/xl.exe run release/extlibs/ini/examples/profiles.xl
-./release/xl.exe run release/extlibs/ini/examples/profiles_c.c
+./release/win_x64/xl.exe run release/win_x64/extlibs/ini/examples/profiles.xl
+./release/win_x64/xl.exe run release/win_x64/extlibs/ini/examples/profiles_c.c
 ```
 
-Linux 使用 `./release/xl`。两份的预期输出完全一致：
+Linux 对应使用 `./release/linux_x64/xl` 和 `release/linux_x64/extlibs/ini/examples/`。两份的预期输出完全一致：
 
 ```text
 http://localhost:9090
@@ -323,6 +323,8 @@ INI 配置解析与写入库。C 端公开 `xrtIni*` API；XLang 端提供 `Conf
 解析器拒绝内嵌 NUL 字节，避免 C 字符串模型静默截断；XLang 的节名、键名、
 值和路径在进入原生 API 前也会拒绝内嵌 NUL。资源限额不接受负数，
 `maxDepth` 须落在 `uint32` 范围内。
+插值深度按当前引用链计算，根键占一层。堆栈分配只取配置深度上限和
+现有键数中较小的一个。缺失引用、循环和深度超限仍按各自原因报告。
 `parse(string)` 直接把 UTF-8 数据及其字节长度传给原生解析器，不额外创建
 XLang Buffer 副本；原生读取器在复制正文前检查 `maxInput`，并继续拒绝内嵌 NUL。
 向新节写入失败会撤销本次创建的节，保留原配置与错误信息。
@@ -334,8 +336,8 @@ XLang Buffer 副本；原生读取器在复制正文前检查 `maxInput`，并�
 C 的 0 表示不限，XLang 参数 0 仍表示使用默认限额，不是解除限额。
 包内 `examples/bounded_updates.xl` / `bounded_updates_c.c` 成对演示：
 六字节中文值成功、超限覆盖保留旧值、继续修改与同限额写回读取，四行输出一致。
-在仓库根目录运行 `release/xl.exe run release/extlibs/ini/examples/bounded_updates.xl`
-或把文件名替换为 `bounded_updates_c.c`；Linux 使用 `release/xl`。
+在仓库根目录运行 `release/win_x64/xl.exe run release/win_x64/extlibs/ini/examples/bounded_updates.xl`
+或把文件名替换为 `bounded_updates_c.c`；Linux 对应使用 `release/linux_x64/xl` 和 `release/linux_x64/extlibs/ini/examples/`。
 `set()` 可以在限额内保留任意合法 UTF-8 文本；`stringify()` / `save()`
 只写当前 INI 语法能无损表示的内容。节名、键名及值含换行或首尾空白等
 歧义时，明确报 `XRT_INI_ERROR_FORMAT`（XLang 抛 `ConfigError`），
@@ -367,6 +369,9 @@ XLang 以普通 `string` 直接接管，避免再经 `Buffer.text()` 复制；�
 字节偏移，`errorColumn` 从 BOM 后的正文起算；单独 CR 和 CRLF 都只计一行。
 `getFloat` 固定按点号十进制解析，不受进程 `LC_NUMERIC` 影响；逗号小数
 不是合法浮点文本。一次转换失败后，下一次成功操作会清除旧错误状态。
+读取错误码、位置和错误文本会保留诊断。存在性查询正常返回 false、枚举
+返回空列表、getOr 返回默认值都算成功操作。类型转换时若解析器或诊断
+本身分配失败，抛出 MemoryError，普通格式错误仍抛出 ConfigError。
 `getInt` 使用 XRT 的严格十进制整数解析，必须消耗整个值；前导空白
 不会被 CRT `strtoll` 悄悄接受。需要宽容输入时先明确清理文本。
 `Config` 的 `*Native` 成员仅供类内部使用，包外应走上述公开方法，由包装层检查文本并接管原生结果。`test/private_native.xl` 是预期编译失败的访问权限负例。
@@ -406,8 +411,8 @@ OptionsInit 将倍率置零，显式设置这些字段会返回 `XRT_INI_ERROR_A
 在仓库根目录运行定向验证：
 
 ```text
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/ini/test/check.ps1
-bash release/extlibs/ini/test/check.sh
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/ini/test/check.ps1
+bash release/linux_x64/extlibs/ini/test/check.sh
 ```
 
 2026-10-24 使用更新后的 Windows 发布版复验，默认门禁通过严格 GCC、
@@ -415,7 +420,7 @@ C/XLang 边界、双语同输出范例、边界 AOT 和公开文件范例 AOT；
 C ASan/UBSan 与 XLang 双语门禁也通过。旧发布版的共享缺符号阻断已解除。
 语言限额负例不再依赖固定的第 14 次分配位置；超限错误与逐点分配
 故障分别验证，避免编译器调用路径变化使测试误报。
-`release/examples/extlibs/ini.xl` 和 `ini_c.c` 还在独占临时目录里成对展示
+`release/win_x64/examples/extlibs/data_format/ini.xl` 和 `ini_c.c` 还在独占临时目录里成对展示
 `create`、`save`、`load` 的文件往返，并验证加载后的值；GCC、TCC 和
 XLang 输出一致，范例结束时删除该目录。
 门禁每次使用独占构建目录，成功清理本次产物，失败保留现场；不会复用

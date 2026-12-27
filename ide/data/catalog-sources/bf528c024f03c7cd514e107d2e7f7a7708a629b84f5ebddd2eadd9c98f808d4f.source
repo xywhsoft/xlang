@@ -157,8 +157,8 @@ assert hcl.getInt(config, "port") == 8080
 未闭合括号或 `/*` 都只是注释文本，不会使合法表达式的 `get` 失败。
 包内 `examples/query_comments.xl` / `query_comments_c.c` 演示同一网络配置的
 标量、块标签和含注释列表表达式查询，两者各自断言并使用相同六行输出。
-在发布目录执行 `xl run extlibs/hcl/examples/query_comments.xl`，
-或将文件名换为 `query_comments_c.c`；Linux 将 `release/xl.exe` 换为 `release/xl`。
+在 `release/win_x64` 或 `release/linux_x64` 目录中，用当前平台的 `xl` 执行
+`run extlibs/hcl/examples/query_comments.xl`，也可将文件名换为 `query_comments_c.c`。
 `getFloat` 使用 XRT 严格十进制解析，固定以 `.` 为小数点，不受进程
 `LC_NUMERIC` 影响；十六进制浮点和逗号小数均报 `ValueError`。
 `getInt` 同样使用 XRT 严格十进制解析，必须消耗完整值；引号内的
@@ -179,6 +179,10 @@ XL 公开函数的 HCL 正文、属性名和块类型在进入 C 字符串接口
 嵌入 NUL，避免把有效前缀误当成完整输入。
 C 解析入口也会在顶层遍历前校验整份 HCL 文本的 UTF-8；引号或注释内的
 无效字节不会被当成有效配置，返回失败并设置 XRT `XERR_VALUE`。
+引号外的反斜杠按表达式原字节保留，不会转义下一个括号、引号或换行。
+例如第一行以 `path\` 结尾时，下一行的 `port = 8080` 仍是独立属性。
+即使只查询前面的属性，文档尾部多余的右括号或未闭合引号仍会触发
+`ValueError`。此处只检查表达式结构，不验证完整的 Terraform 表达式语法。
 双引号内的真实 LF、CR、FF（包括反斜杠后紧跟的真实换行）同样报
 `ValueError`；需要换行字符时写 HCL 转义 `\n`，不要把字符串跨物理行。
 未知、缺位或越界的 Unicode 转义同样拒绝；`\u0000` 在 `validate()` 和
@@ -259,7 +263,7 @@ ASan/UBSan 与双语包门禁通过。该有限矩阵验证公开入口一致性
 `dev/extlib_blockers/text_snapshot_link.md`；尚未完成发布验收。
 包 manifest 仅带入原生源码实际使用的 XRT 缓冲、字符集和浮点数模块；
 新增无输出 `test/aot_core.xl`，覆盖校验、块计数、整数和浮点查询。
-从 `release` 执行 `.\xl.exe build extlibs/hcl/test/aot_core.xl -o ../build/test/hcl_core.exe`
+从 `release/win_x64` 执行 `.\xl.exe build extlibs/hcl/test/aot_core.xl -o ../../build/test/hcl_core.exe`
 后运行产物；同一用例从 3,565,568 缩至 590,848 字节并通过。
 完整边界 AOT 的共享快照缺符号问题仍未解除。
 

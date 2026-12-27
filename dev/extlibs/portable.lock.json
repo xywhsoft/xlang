@@ -242,7 +242,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "f9ebb8da5fbda05a8bb89e4052e6ce6e87d1e6d4d2c152038bc6371291c65078",
+      "sha256": "bdb42302f5e8b4b0a41246c0a76a5c2609d435f33b2ac9c2404d6e9167666738",
       "version": "1.0.0"
     },
     "json.patch": {

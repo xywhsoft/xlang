@@ -368,3 +368,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/bson-stream/package.patch -text -whitespace
 /dev/extlibs/modbus/package.patch -text -whitespace
 /dev/extlibs/cbor-msgpack/package.patch -text -whitespace
+/dev/extlibs/config-hcl-ini/queries-20261227/package.patch -text -whitespace

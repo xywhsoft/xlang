@@ -1,0 +1,515 @@
+--- a/extlibs/hcl/examples/query_comments.xl
++++ b/extlibs/hcl/examples/query_comments.xl
+@@ -16,6 +16,10 @@
+     assert hcl.has(config, "port") and not hcl.has(config, "por") and not hcl.has(config, "ports")
+     assert hcl.countBlocks(config, "resourc") == 0 and hcl.countBlocks(config, "resources") == 0
+     assert hcl.countBlocks(config, "Resource") == 0
++    // 原始表达式以反斜杠结尾时，下一行仍是独立属性。
++    string separate = "prefix = path\\\nport = 8080\n"
++    assert hcl.getRaw(separate, "prefix") == "path\\"
++    assert hcl.getInt(separate, "port") == 8080
+     println("port: 8080")
+     println(hcl.get(config, "hosts"))
+     println("HCL query comments: OK")
+--- a/extlibs/hcl/hcl_native.c
++++ b/extlibs/hcl/hcl_native.c
+@@ -361,10 +361,7 @@
+             if (!xhcl_skip_string(Input, &i)) return false;
+             continue;
+         }
+-        if (cValue == '\\') {
+-            i += i + 1u < End ? 2u : 1u;
+-            continue;
+-        }
++        /* 只有引号内部处理转义。原始表达式中的反斜杠不能屏蔽结构字符。 */
+         if (cValue == '(' || cValue == '[' || cValue == '{') {
+             if (iDepth == XHCL_MAX_DEPTH) {
+                 xhcl_error(XERR_RANGE, "HCL expression nesting exceeds 64 levels");
+--- a/extlibs/hcl/README.md
++++ b/extlibs/hcl/README.md
+@@ -157,8 +157,8 @@
+ 未闭合括号或 `/*` 都只是注释文本，不会使合法表达式的 `get` 失败。
+ 包内 `examples/query_comments.xl` / `query_comments_c.c` 演示同一网络配置的
+ 标量、块标签和含注释列表表达式查询，两者各自断言并使用相同六行输出。
+-在发布目录执行 `xl run extlibs/hcl/examples/query_comments.xl`，
+-或将文件名换为 `query_comments_c.c`；Linux 将 `release/xl.exe` 换为 `release/xl`。
++在 `release/win_x64` 或 `release/linux_x64` 目录中，用当前平台的 `xl` 执行
++`run extlibs/hcl/examples/query_comments.xl`，也可将文件名换为 `query_comments_c.c`。
+ `getFloat` 使用 XRT 严格十进制解析，固定以 `.` 为小数点，不受进程
+ `LC_NUMERIC` 影响；十六进制浮点和逗号小数均报 `ValueError`。
+ `getInt` 同样使用 XRT 严格十进制解析，必须消耗完整值；引号内的
+@@ -179,6 +179,10 @@
+ 嵌入 NUL，避免把有效前缀误当成完整输入。
+ C 解析入口也会在顶层遍历前校验整份 HCL 文本的 UTF-8；引号或注释内的
+ 无效字节不会被当成有效配置，返回失败并设置 XRT `XERR_VALUE`。
++引号外的反斜杠按表达式原字节保留，不会转义下一个括号、引号或换行。
++例如第一行以 `path\` 结尾时，下一行的 `port = 8080` 仍是独立属性。
++即使只查询前面的属性，文档尾部多余的右括号或未闭合引号仍会触发
++`ValueError`。此处只检查表达式结构，不验证完整的 Terraform 表达式语法。
+ 双引号内的真实 LF、CR、FF（包括反斜杠后紧跟的真实换行）同样报
+ `ValueError`；需要换行字符时写 HCL 转义 `\n`，不要把字符串跨物理行。
+ 未知、缺位或越界的 Unicode 转义同样拒绝；`\u0000` 在 `validate()` 和
+@@ -259,7 +263,7 @@
+ `dev/extlib_blockers/text_snapshot_link.md`；尚未完成发布验收。
+ 包 manifest 仅带入原生源码实际使用的 XRT 缓冲、字符集和浮点数模块；
+ 新增无输出 `test/aot_core.xl`，覆盖校验、块计数、整数和浮点查询。
+-从 `release` 执行 `.\xl.exe build extlibs/hcl/test/aot_core.xl -o ../build/test/hcl_core.exe`
++从 `release/win_x64` 执行 `.\xl.exe build extlibs/hcl/test/aot_core.xl -o ../../build/test/hcl_core.exe`
+ 后运行产物；同一用例从 3,565,568 缩至 590,848 字节并通过。
+ 完整边界 AOT 的共享快照缺符号问题仍未解除。
+ 
+--- a/extlibs/hcl/test/boundaries.xl
++++ b/extlibs/hcl/test/boundaries.xl
+@@ -208,6 +208,23 @@
+     end
+     assert rejected, "HCL block type must not be treated as a prefix"
+ 
++    // 引号外的反斜杠是普通表达式字节，不能吞掉结构字符或换行。
++    for tail in ["bad = \\)\n", "bad = \\\"oops\n", "bad = \\[\n", "nested { bad = \\] }\n"]
++        string broken = "wanted = 1\n" + tail
++        expectInvalidExpression(broken)
++        bool failed = false
++        try
++            hcl.getInt(broken, "wanted")
++        catch ValueError error
++            failed = true
++        end
++        assert failed, "matching an earlier key must not hide a broken tail"
++    end
++    string lines = "bad = path\\\nnext = 2\n"
++    assert hcl.countAttrs(lines) == 2 and hcl.getInt(lines, "next") == 2
++    assert hcl.getRaw(lines, "bad") == "path\\"
++    assert hcl.validate("name = \"quoted \\\" ) text\" // \\]\nother = (1 /* \\) */)\n")
++
+     string atLimit = string.repeat(" ", 8 * 1024 * 1024)
+     assert hcl.validate(atLimit)
+     rejected = false
+--- a/extlibs/hcl/test/scalar_values.xl
++++ b/extlibs/hcl/test/scalar_values.xl
+@@ -45,30 +45,71 @@
+     assert hcl.getFloat("value = \"1.\\u0032\\u0035\"", "value") == 1.25
+     assert hcl.getBool("value = \"tr\\u0075e\"", "value")
+ 
+-    // 转义值需解码，分配失败不能伪装成无效值或成功的零值。
++    // 有效标量只有成功或解码失败两条路径，不能静默返回零值。
++    for operation in range(3)
++        int failures = 0
++        int successes = 0
++        for budget in range(16)
++            bool memoryCaught = false
++            bool correct = false
++            assert failAfter(uint64(budget))
++            try
++                if operation == 0 then
++                    correct = hcl.getInt("value = \"4\\u0032\"", "value") == 42
++                elseif operation == 1 then
++                    correct = hcl.getFloat("value = \"1.\\u0032\\u0035\"", "value") == 1.25
++                else
++                    correct = hcl.getBool("value = \"tr\\u0075e\"", "value")
++                end
++            catch MemoryError error
++                memoryCaught = true
++            end
++            bool triggered = failTriggered()
++            failClear()
++            assert memoryCaught == triggered and correct != triggered
++            if triggered then failures += 1 else successes += 1 end
++            assert hcl.getInt("value = \"4\\u0032\"", "value") == 42
++        end
++        assert failures > 0 and successes > 0
++    end
++
++    // 无效标量已经生成 ValueError 后，运行时给错误附加源码位置可能单独失败。
++    array<string> messages = ["HCL attribute is not an integer",
++        "HCL attribute is not a float", "HCL attribute is not a bool"]
+     for source in ["value = \"\\u0020\"", "value = \"\\n\\t\""]
+         for operation in range(3)
+             int failures = 0
+-            int successes = 0
++            int unlocated = 0
++            int located = 0
+             for budget in range(16)
+-                bool memoryCaught = false
+-                bool valueCaught = false
++                bool rejected = false
+                 assert failAfter(uint64(budget))
+                 try
+                     readScalar(source, operation)
+                 catch MemoryError error
+-                    memoryCaught = true
++                    bool hit = failTriggered()
++                    failClear()
++                    assert hit
++                    failures += 1
++                    rejected = true
+                 catch ValueError error
+-                    valueCaught = true
++                    bool hit = failTriggered()
++                    failClear()
++                    assert error.domain == "xlang.extlib.hcl" and error.message == messages[operation]
++                    if hit then
++                        assert error.file == "" and error.line == 0 and error.column == 0
++                        unlocated += 1
++                    else
++                        assert string.contains(error.file, "hcl.xl") and error.line > 0 and error.column > 0
++                        located += 1
++                    end
++                    rejected = true
+                 end
+-                bool triggered = failTriggered()
+                 failClear()
+-                assert memoryCaught == triggered
+-                assert valueCaught != triggered
+-                if triggered then failures += 1 else successes += 1 end
++                assert rejected
+                 rejectEmpty(source)
+             end
+-            assert failures > 0 and successes > 0
++            assert failures > 0 and unlocated > 0 and located > 0
+         end
+     end
+     println("HCL scalar values: PASS")
+--- a/extlibs/hcl/test/test_hcl.c
++++ b/extlibs/hcl/test/test_hcl.c
+@@ -536,6 +536,17 @@
+         xhcl_validate("resource \"bad\" { name = \"unterminated }") ) {
+         return fail("syntax-aware queries");
+     }
++    if (xhcl_validate("bad = \\)\n") || xrtErrorKind(xrtGetError()) != XERR_VALUE)
++        return fail("backslash masked mismatched delimiter");
++    xrtClearError();
++    if (xhcl_get_int("wanted = 1\nbad = \\\"open\n", "wanted") != 0 ||
++        xrtErrorKind(xrtGetError()) != XERR_VALUE)
++        return fail("backslash masked an unterminated string after a matching key");
++    xrtClearError();
++    if (xhcl_count_attrs("a = path\\\nb = 2\n") != 2 ||
++        !ownedEquals(xhcl_get_raw("a = path\\\nb = 2\n", "a"), "path\\") ||
++        !xhcl_validate("x = \"quoted \\\" ) text\" // \\]\ny = (1 /* \\) */)\n"))
++        return fail("line boundary or quoted delimiter");
+     if (testAllocationFailures() != 0 || testDocumentMutations() != 0) return 1;
+     puts("hcl C smoke: PASS");
+     return 0;
+--- a/extlibs/ini/examples/interpolation_chain.xl
++++ b/extlibs/ini/examples/interpolation_chain.xl
+@@ -17,6 +17,9 @@
+         rejected = config.errorCode == 9
+     end
+     assert rejected
++    // 先查看上一次错误，再用允许缺省的独立查询继续读取。
++    assert not config.valid and config.errorCode == 9
++    assert config.getOr("service", "region", "local") == "local" and config.valid
+     println("cycle: rejected")
+     config.set("service", "host", "localhost")
+     assert config.get("service", "api") == "http://localhost:9090/v1"
+--- a/extlibs/ini/ini_native.c
++++ b/extlibs/ini/ini_native.c
+@@ -118,6 +118,7 @@
+ 
+ XINI_EXPORT int64 xini_section_count(void* pValue)
+ {
++	__xrtIniClearError((xrtiniconfig*)pValue);
+ 	return (int64)xrtIniSectionCount((xrtiniconfig*)pValue);
+ }
+ 
+@@ -130,11 +131,13 @@
+ 
+ XINI_EXPORT bool xini_has_section(void* pValue, cstr sSection)
+ {
++	__xrtIniClearError((xrtiniconfig*)pValue);
+ 	return xrtIniHasSection((xrtiniconfig*)pValue, xini_borrowed(sSection));
+ }
+ 
+ XINI_EXPORT int64 xini_key_count(void* pValue, cstr sSection)
+ {
++	__xrtIniClearError((xrtiniconfig*)pValue);
+ 	return (int64)xrtIniKeyCount((xrtiniconfig*)pValue, xini_borrowed(sSection));
+ }
+ 
+@@ -147,6 +150,7 @@
+ 
+ XINI_EXPORT bool xini_has(void* pValue, cstr sSection, cstr sKey)
+ {
++	__xrtIniClearError((xrtiniconfig*)pValue);
+ 	return xrtIniHas((xrtiniconfig*)pValue, xini_borrowed(sSection), xini_borrowed(sKey));
+ }
+ 
+--- a/extlibs/ini/README.md
++++ b/extlibs/ini/README.md
+@@ -134,7 +134,7 @@
+ 默认包门禁会自动运行该自测，也可从仓库根目录独立执行：
+ 
+ ```powershell
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/ini/test/check_gate_diagnostics.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/ini/test/check_gate_diagnostics.ps1
+ ```
+ 
+ 成功后保留 build/test/ini_guard_*.report.json，临时 EXE 等仍只在本次
+@@ -250,11 +250,11 @@
+ 在仓库根目录运行：
+ 
+ ```text
+-./release/xl.exe run release/extlibs/ini/examples/profiles.xl
+-./release/xl.exe run release/extlibs/ini/examples/profiles_c.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/ini/examples/profiles.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/ini/examples/profiles_c.c
+ ```
+ 
+-Linux 使用 `./release/xl`。两份的预期输出完全一致：
++Linux 对应使用 `./release/linux_x64/xl` 和 `release/linux_x64/extlibs/ini/examples/`。两份的预期输出完全一致：
+ 
+ ```text
+ http://localhost:9090
+@@ -323,6 +323,8 @@
+ 解析器拒绝内嵌 NUL 字节，避免 C 字符串模型静默截断；XLang 的节名、键名、
+ 值和路径在进入原生 API 前也会拒绝内嵌 NUL。资源限额不接受负数，
+ `maxDepth` 须落在 `uint32` 范围内。
++插值深度按当前引用链计算，根键占一层。堆栈分配只取配置深度上限和
++现有键数中较小的一个。缺失引用、循环和深度超限仍按各自原因报告。
+ `parse(string)` 直接把 UTF-8 数据及其字节长度传给原生解析器，不额外创建
+ XLang Buffer 副本；原生读取器在复制正文前检查 `maxInput`，并继续拒绝内嵌 NUL。
+ 向新节写入失败会撤销本次创建的节，保留原配置与错误信息。
+@@ -334,8 +336,8 @@
+ C 的 0 表示不限，XLang 参数 0 仍表示使用默认限额，不是解除限额。
+ 包内 `examples/bounded_updates.xl` / `bounded_updates_c.c` 成对演示：
+ 六字节中文值成功、超限覆盖保留旧值、继续修改与同限额写回读取，四行输出一致。
+-在仓库根目录运行 `release/xl.exe run release/extlibs/ini/examples/bounded_updates.xl`
+-或把文件名替换为 `bounded_updates_c.c`；Linux 使用 `release/xl`。
++在仓库根目录运行 `release/win_x64/xl.exe run release/win_x64/extlibs/ini/examples/bounded_updates.xl`
++或把文件名替换为 `bounded_updates_c.c`；Linux 对应使用 `release/linux_x64/xl` 和 `release/linux_x64/extlibs/ini/examples/`。
+ `set()` 可以在限额内保留任意合法 UTF-8 文本；`stringify()` / `save()`
+ 只写当前 INI 语法能无损表示的内容。节名、键名及值含换行或首尾空白等
+ 歧义时，明确报 `XRT_INI_ERROR_FORMAT`（XLang 抛 `ConfigError`），
+@@ -367,6 +369,9 @@
+ 字节偏移，`errorColumn` 从 BOM 后的正文起算；单独 CR 和 CRLF 都只计一行。
+ `getFloat` 固定按点号十进制解析，不受进程 `LC_NUMERIC` 影响；逗号小数
+ 不是合法浮点文本。一次转换失败后，下一次成功操作会清除旧错误状态。
++读取错误码、位置和错误文本会保留诊断。存在性查询正常返回 false、枚举
++返回空列表、getOr 返回默认值都算成功操作。类型转换时若解析器或诊断
++本身分配失败，抛出 MemoryError，普通格式错误仍抛出 ConfigError。
+ `getInt` 使用 XRT 的严格十进制整数解析，必须消耗整个值；前导空白
+ 不会被 CRT `strtoll` 悄悄接受。需要宽容输入时先明确清理文本。
+ `Config` 的 `*Native` 成员仅供类内部使用，包外应走上述公开方法，由包装层检查文本并接管原生结果。`test/private_native.xl` 是预期编译失败的访问权限负例。
+@@ -406,8 +411,8 @@
+ 在仓库根目录运行定向验证：
+ 
+ ```text
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/ini/test/check.ps1
+-bash release/extlibs/ini/test/check.sh
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/ini/test/check.ps1
++bash release/linux_x64/extlibs/ini/test/check.sh
+ ```
+ 
+ 2026-10-24 使用更新后的 Windows 发布版复验，默认门禁通过严格 GCC、
+@@ -415,7 +420,7 @@
+ C ASan/UBSan 与 XLang 双语门禁也通过。旧发布版的共享缺符号阻断已解除。
+ 语言限额负例不再依赖固定的第 14 次分配位置；超限错误与逐点分配
+ 故障分别验证，避免编译器调用路径变化使测试误报。
+-`release/examples/extlibs/ini.xl` 和 `ini_c.c` 还在独占临时目录里成对展示
++`release/win_x64/examples/extlibs/data_format/ini.xl` 和 `ini_c.c` 还在独占临时目录里成对展示
+ `create`、`save`、`load` 的文件往返，并验证加载后的值；GCC、TCC 和
+ XLang 输出一致，范例结束时删除该目录。
+ 门禁每次使用独占构建目录，成功清理本次产物，失败保留现场；不会复用
+--- a/extlibs/ini/test/owned_results.xl
++++ b/extlibs/ini/test/owned_results.xl
+@@ -59,6 +59,38 @@
+             end
+             assert config.get(section, key) == "value"
+         end
++    end
++
++    // 底层数值转换和错误文本的分配失败都应穿过语言边界。
++    for operation in range(3)
++        int faults = 0
++        int invalid = 0
++        for budget in range(20)
++            bool caught = false
++            bool memoryCaught = false
++            assert failAfter(uint64(budget))
++            try
++                if operation == 0 then config.getInt(section, key) end
++                if operation == 1 then config.getFloat(section, key) end
++                if operation == 2 then config.getBool(section, key) end
++            catch MemoryError error
++                memoryCaught = true
++            catch ConfigError error
++                caught = true
++            end
++            bool hit = failTriggered()
++            failClear()
++            assert caught != memoryCaught
++            if memoryCaught then
++                assert hit
++                faults += 1
++            else
++                assert config.errorCode == 8 and string.contains(config.errorText(), "value")
++                invalid += 1
++            end
++            assert config.get(section, key) == "value" and config.valid
++        end
++        assert faults > 0 and invalid > 0
+     end
+ 
+     // 已返回的值、默认值和名称列表必须独立于后续修改与诊断槽。
+--- a/extlibs/ini/test/test_interpolation_depth.c
++++ b/extlibs/ini/test/test_interpolation_depth.c
+@@ -49,6 +49,25 @@
+         if (!xrtIniSet(config, (str)"s", key, value)) { xrtIniDestroy(config); return NULL; }
+     }
+     return config;
++}
++
++static void testShallow(void)
++{
++    // 深度是上限；两个键不应按 65536 帧预分配。先于深链测试测量峰值。
++    xrtiniconfig* config = chain(2, 65536);
++    check(config != NULL, "create shallow chain");
++    if (!config) return;
++    xmemdebugsnapshot before, after;
++    xrtMemDebugSnapshot(&before);
++    check(value(config, "k00000", "OK", XRT_INI_OK), "shallow chain at large depth limit");
++    xrtMemDebugSnapshot(&after);
++    check(after.PeakBytes <= before.PeakBytes + 65536u, "allocated full depth for two keys");
++    check(xrtIniSet(config, (str)"s", (str)"k00001", (str)"${k00000}") &&
++        value(config, "k00000", NULL, XRT_INI_ERROR_INTERPOLATION) &&
++        strstr(xrtIniError(config)->sMessage, "cycle"), "capacity must not mask a cycle");
++    check(xrtIniSet(config, (str)"s", (str)"k00001", (str)"${missing}") &&
++        value(config, "k00000", NULL, XRT_INI_ERROR_NOT_FOUND), "capacity must not mask a missing key");
++    xrtIniDestroy(config);
+ }
+ 
+ static void testDeep(unsigned count)
+@@ -145,6 +164,7 @@
+     if (!(xrtMemDebugEnabled() || xrtMemDebugEnable(true))) return 1;
+     xrtSetErrorInfo(XERR_VALUE, "ini.test", 0, "warmup");
+     xrtClearError();
++    testShallow();
+     testDeep(count);
+     testLimits();
+     testBranches();
+--- a/extlibs/ini/test/test_owned_text.c
++++ b/extlibs/ini/test/test_owned_text.c
+@@ -84,6 +84,30 @@
+         CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_NOT_FOUND);
+         CHECK(!xrtIniGetFloat(config, (str)"server", (str)"empty", &real) && real == -9.0);
+         CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_CONVERSION);
++        // 数值解析及生成转换诊断都可能分配失败，不能覆盖成普通配置错误。
++        for (unsigned type = 0; type < 3; ++type) {
++            unsigned faults = 0, rejected = 0;
++            for (unsigned budget = 0; budget < 5; ++budget) {
++                CHECK(xrtMemDebugFailAfter(budget));
++                bool ok = type == 0 ? xrtIniGetInt(config, (str)"server", (str)"empty", &number) :
++                    type == 1 ? xrtIniGetFloat(config, (str)"server", (str)"empty", &real) :
++                    xrtIniGetBool(config, (str)"server", (str)"empty", &flag);
++                bool hit = xrtMemDebugFailTriggered();
++                xrtMemDebugFailClear();
++                CHECK(!ok && number == -9 && real == -9.0 && !flag);
++                if (hit) {
++                    ++faults;
++                    CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_MEMORY);
++                    CHECK(xrtErrorKind(xrtGetError()) == XERR_MEMORY);
++                } else {
++                    ++rejected;
++                    CHECK(xrtIniError(config)->iCode == XRT_INI_ERROR_CONVERSION);
++                }
++                CHECK(xrtIniGetBool(config, (str)"server", (str)"zero", &flag) && !flag);
++                CHECK(xrtIniError(config)->iCode == XRT_INI_OK && !xrtGetError());
++            }
++            CHECK(faults && rejected);
++        }
+         if (mode) {
+             CHECK(!xrtIniGetBool(config, (str)"server", (str)"badAlias", &flag) && !flag);
+             CHECK(strcmp(xrtIniError(config)->sMessage, "INI value is not a valid bool: not-a-scalar") == 0);
+--- a/extlibs/ini/test/updates.xl
++++ b/extlibs/ini/test/updates.xl
+@@ -40,6 +40,29 @@
+         end
+         assert rejected
+     end
++    // 读取诊断保留首因。存在性查询、枚举及正常返回的默认值都开始一次新操作。
++    auto probe = ini.parse("[s]\nnumber=123\nbad=text\n")
++    for op in range(9)
++        bool failed = false
++        try
++            probe.getInt("s", "bad")
++        catch ConfigError error
++            failed = true
++            assert not probe.valid and probe.errorCode == 8
++            assert string.contains(probe.errorText(), "text") and probe.errorCode == 8
++        end
++        assert failed
++        if op == 0 then assert probe.has("s", "number") end
++        if op == 1 then assert not probe.has("s", "missing") end
++        if op == 2 then assert probe.hasSection("s") end
++        if op == 3 then assert not probe.hasSection("absent") end
++        if op == 4 then assert probe.keys("s").length == 2 end
++        if op == 5 then assert probe.keys("absent").length == 0 end
++        if op == 6 then assert probe.sectionNames().length == 1 end
++        if op == 7 then assert probe.getOr("s", "missing", "fallback") == "fallback" end
++        if op == 8 then assert probe.getInt("s", "number") == 123 end
++        assert probe.valid and probe.errorCode == 0
++    end
+     println("ini language overwrite and write-back: PASS")
+     return 0
+ end
+--- a/extlibs/ini/xrt_ini_internal.h
++++ b/extlibs/ini/xrt_ini_internal.h
+@@ -54,6 +54,7 @@
+ };
+ 
+ bool __xrtIniCopyOptions(xrtinioptions* pOutput, const xrtinioptions* pInput);
++void __xrtIniClearError(xrtiniconfig* pConfig);
+ void __xrtIniSetError(xrtiniconfig* pConfig, int iCode, uint64 iLine,
+ 	uint64 iColumn, uint64 iOffset, const char* sFormat, ...);
+ bool __xrtIniNameEqual(const xrtiniconfig* pConfig, const char* sLeft, const char* sRight);
+--- a/extlibs/ini/xrt_ini_model.c
++++ b/extlibs/ini/xrt_ini_model.c
+@@ -63,7 +63,7 @@
+ 		pConfig->Error.sMessage);
+ }
+ 
+-static void __xrtIniClearError(xrtiniconfig* pConfig)
++void __xrtIniClearError(xrtiniconfig* pConfig)
+ {
+ 	if ( pConfig == NULL ) { return; }
+ 	xrtIniErrorInit(&pConfig->Error);
+@@ -467,6 +467,7 @@
+ 	const xrt_ini_entry* pEntry;
+ 	xrt_ini_reference* pStack;
+ 	uint32 iMaxDepth;
++	uint64 iEntries;
+ 	bool bResolved;
+ 	if ( pConfig == NULL || sKey == NULL ) { return Empty; }
+ 	__xrtIniClearError(pConfig);
+@@ -491,8 +492,11 @@
+ 	}
+ 	iMaxDepth = pConfig->Options.tLimits.iMaxDepth != 0u ?
+ 		pConfig->Options.tLimits.iMaxDepth : 64u;
+-	/* Calloc 由 XRT 检查 count*size 溢出，不在这里重复写分配器保护。 */
+-	pStack = (xrt_ini_reference*)xrtCalloc(iMaxDepth, sizeof(*pStack));
++	/* 入栈前已按条目身份排除循环，栈上至多每键一帧。
++	   只收紧分配量，保留原深度上限，以免把缺键或循环误报为超限。 */
++	iEntries = pConfig->Nodes - pConfig->Count;
++	pStack = (xrt_ini_reference*)xrtCalloc(iEntries < iMaxDepth ?
++		(size_t)iEntries : (size_t)iMaxDepth, sizeof(*pStack));
+ 	if ( pStack == NULL || !xrtBufferReserve(pOutput, 256u) ) {
+ 		xrtFree(pStack);
+ 		__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
+@@ -528,9 +532,15 @@
+ {
+ 	/* 展开缓冲不以 NUL 结尾，诊断只读实际文本范围。 */
+ 	size_t iLimit = sizeof(pConfig->Error.sMessage) - 1u;
+-	__xrtIniSetError(pConfig, XRT_INI_ERROR_CONVERSION, 0u, 0u, 0u,
+-		"INI value is not a valid %s: %.*s", sType,
+-		(int)(Value.Size < iLimit ? Value.Size : iLimit), Value.Data);
++	/* 数值解析和构造转换诊断都可能失败，不能让适配器吞掉内存错误。 */
++	if ( xrtErrorKind(xrtGetError()) != XERR_MEMORY ) {
++		__xrtIniSetError(pConfig, XRT_INI_ERROR_CONVERSION, 0u, 0u, 0u,
++			"INI value is not a valid %s: %.*s", sType,
++			(int)(Value.Size < iLimit ? Value.Size : iLimit), Value.Data);
++		if ( xrtErrorKind(xrtGetError()) != XERR_MEMORY ) { return; }
++	}
++	__xrtIniSetError(pConfig, XRT_INI_ERROR_MEMORY, 0u, 0u, 0u,
++		"cannot allocate INI conversion diagnostic");
+ }
+ 
+ XRT_API bool xrtIniGetInt(const xrtiniconfig* pConst, str sSection, str sKey, int64* pValue)
