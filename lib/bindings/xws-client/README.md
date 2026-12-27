@@ -40,7 +40,7 @@
 
 [同步连接](examples/connect_synchronously.xl)输出 `online`。`Client.connectSync` 直接返回 `ConnectResult`。调用同步连接和阻塞等待时请避开网络 Worker。
 
-[取出响应与连接](examples/inspect_result.xl)直接用 URL 发起同步连接，再分别取出 HTTP 响应和 WebSocket 连接。关闭握手结果后读取状态码与子协议，输出 `101 events.v1`，并通过连接向回环对端发送消息。
+[取出响应与连接](examples/inspect_result.xl)直接用 URL 发起同步连接，再分别取出 HTTP 响应和 WebSocket 连接。关闭握手结果后读取状态码与子协议，向回环对端发送消息。对端确认收到消息后才输出 `101 events.v1`。本例和[同步握手](examples/connect_synchronously.xl)都会在对端任务失败时读取 `server.error()`，将原因传回主线程。
 
 ## 观察和取走资源
 

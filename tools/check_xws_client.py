@@ -1,6 +1,8 @@
 """Verify the xws-client stack with the real xlang toolchain."""
 
 import argparse
+import os
+import shutil
 from pathlib import Path
 import subprocess
 
@@ -28,6 +30,34 @@ EXAMPLES = {
 }
 
 
+def check_peer_failure(xl, out, source, timeout):
+    """A failed peer must surface its diagnostic before any success line."""
+    env = dict(os.environ)
+    env.pop("XLANG_PACKAGE_PATH", None)
+    folder = BINDINGS if source else xl.parent / "extlibs"
+    if source:
+        env["XLANG_PACKAGE_PATH"] = str(folder)
+    examples = folder / "xws-client" / "examples"
+    for lesson, message in (("inspect_result", "joined"), ("connect_synchronously", "online")):
+        case = out / "peer_failure" / lesson
+        case.mkdir(parents=True)
+        shutil.copyfile(examples / "loopback_peer.xl", case / "loopback_peer.xl")
+        probe = case / f"{lesson}.xl"
+        original = (examples / probe.name).read_text(encoding="utf-8")
+        send = f'connection.textAsync("{message}")'
+        if original.count(send) != 1:
+            raise ValueError(f"{lesson} no longer has one expected send")
+        probe.write_text(original.replace(send, 'connection.textAsync("wrong")'), encoding="utf-8")
+        linkage = [] if source else ["--native-linkage", "dynamic"]
+        result = subprocess.run([xl, "run", probe, *linkage], cwd=case, env=env,
+                                capture_output=True, timeout=timeout)
+        (case / "stderr.txt").write_bytes(result.stderr)
+        expected = f"RuntimeError: loopback peer expected {message}".encode()
+        if not result.returncode or result.stdout or expected not in result.stderr:
+            raise ValueError(f"{lesson} lost peer failure: {result.stdout!r} {result.stderr!r}")
+        print(f"{lesson} peer failure verified", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", required=True, type=Path)
@@ -39,6 +69,7 @@ def main():
         verify(args.xl.resolve(), args.out.resolve(), args.source, args.timeout,
                source_root=BINDINGS / "xws-client", peers=PEERS,
                contracts=CONTRACTS, examples=EXAMPLES)
+        check_peer_failure(args.xl.resolve(), args.out.resolve(), args.source, args.timeout)
     except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"xws-client verification failed: {error}\n")
     print(args.out / "report.json")

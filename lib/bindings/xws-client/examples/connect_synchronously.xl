@@ -9,7 +9,7 @@ func serve(TcpListener listener) as int
     auto peer = listener.accept(5000)
     try
         assert peer.send(switchProtocol(requestHead(peer), "events.v1")) == NetStatus.ok
-        assert receive(peer, WsOpcode.text) == b"online"
+        assert receive(peer, WsOpcode.text) == b"online", "loopback peer expected online"
     finally
         peer.close()
     end
@@ -34,7 +34,12 @@ func exchange(http.HttpClient client, TcpListener listener)
             finally
                 sent.close()
             end
-            assert server.wait()
+            // 等待对端确认收到消息。对端任务抛错时，保留它给出的原因。
+            if not server.wait() then
+                auto failure = server.error()
+                if failure != null then throw RuntimeError failure.message end
+                throw RuntimeError "loopback task did not complete"
+            end
             println("online")
         finally
             if connection.state != ws.XWS_CONN_CLOSED then connection.abort() end

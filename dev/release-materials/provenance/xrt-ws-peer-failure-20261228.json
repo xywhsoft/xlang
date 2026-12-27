@@ -1,0 +1,85 @@
+{
+  "scope": "Windows x64 XWS-Client. Confirm the peer has accepted the text before reporting success in both synchronous examples.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "providers": {
+    "xhttp": {
+      "dynamic": "7d4251b88770a2375aed98d970c34fde78828085b046b07315e94fded654257b",
+      "static": "331115282226aa46eb911251d7653575615025884629d0303fe122dc96efbb6e"
+    },
+    "xhttp-policy": {
+      "dynamic": "6fa19701c2d68c268cd1da1097c9779dc325dee041db40630bacd6704ef56209",
+      "static": "4ab0e663f738d03a58d290ee99abfb9fed100a7769b793153ed297f76f4e55d9"
+    },
+    "xhttp-client": {
+      "dynamic": "8d35444a19ae35c6a4f82445b6ed8b63418709a31092707e154f414693d2dd6a",
+      "static": "a3f4af820086c737b579bc6b7afa0a567fef0fdcca9aa9f308192e39a11c63f7"
+    },
+    "xws": {
+      "dynamic": "5fd219ffb5a0c93c76d36b195d042d00c4cfcc9f40d987618d85afc40913f8bc",
+      "static": "3d4d68bd5ebbcedca6fb8b3daa464c4f51e842197166da9ee53592aa529572a5"
+    },
+    "xws-client": {
+      "dynamic": "e833de94d4c7ea6ea010de312799906263e08c4ffd26c6dead1a846ef28311da",
+      "static": "79d8cb0053b8ba87c0fa5f7470cb5e13bd97633724df776b0a8cc8306ca79138"
+    }
+  },
+  "jit": 58,
+  "standalone": 57,
+  "negativeProbes": 4,
+  "expected": {
+    "attach_upgraded_stream": "chat.v1 ready",
+    "verify_upgrade": "tea.v1",
+    "connect_with_future": "101 ready",
+    "inspect_result": "101 events.v1",
+    "connect_synchronously": "online",
+    "connect_over_loopback": "101 tea",
+    "send_fragments": "hello, WebSocket",
+    "attach_contract": "xws-client TCP and TLS upgrade, retained early bytes and transfer rollback passed",
+    "future_contract": "xws-client sync, Future, shared result, cancellation and failure passed",
+    "handshake_contract": "xws-client request cloning, handshake selection and rollback passed",
+    "connection_contract": "xws-client WSS handoff, callback scope and clean close passed",
+    "connect_failures": "xws-client invalid Upgrade, callback errors, cancellation and allocation rollback passed",
+    "writer_contract": "xws Writer framing, UTF-8, compression, rollback and callback lifetime passed",
+    "take_contract": "xws Buffer transfer, rollback and alias reuse passed",
+    "native_binding_contract": "xws-client provider rejected ABI and symbol mismatches"
+  },
+  "notes": [
+    "A wrong payload reproduces misleading output in inspect_result and loss of the peer diagnostic in both original examples. This does not establish what caused the earlier transient failure under load.",
+    "Seven examples and seven contracts passed four modes each. The ABI rejection case adds two JIT and one standalone checks. The wrong-payload tests run separately with source and dynamic linkage.",
+    "The Windows 889 trial predates these changes."
+  ],
+  "packageSha256": "9312dad7bfa18147787df258d5fae18de10566eb26a3b0db401b7e08ae696e71",
+  "sourceSha256": {
+    "lib/bindings/xws-client/examples/inspect_result.xl": "91ab113d97bc349fd08400a434f64bd2126acfd19fd1f073bc2ee95db0dbc48e",
+    "lib/bindings/xws-client/examples/connect_synchronously.xl": "24bab6889c8edb2de9bd3bf993c243bcc520d571cade56861c0bcd56e94bed81",
+    "lib/bindings/xws-client/README.md": "108e902037eb02ed305bb6a649efb2479ee7f9ac56c971ec7a1fe258d2afd89b",
+    "tools/check_xws_client.py": "e231b3ed7fda792a8f605e236972b29a4eae0f106fcf4125f59ed336e6903896",
+    "dev/extlibs/portable.lock.json": "24f19c1720d8c42f75b1b9e273f9f0f87791e1979b4b1c4934ef78fe959dc3e3"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ws589/quality1.log": "b52ee3dffe34c0f726e8cc5de516f98b939755b9d0566f4eb65bfb24e4c5c61d",
+    "ws589/trial3.log": "1c6f76386665e313f6fdc1eb4371d46e4ffe417847bf4d9b62731c0ce1c09440",
+    "ws589/probe.py": "0a7e79d9d36214cf9b9986786076f6b8a85f54ad331c85ebb3fcd5c0a53a3269",
+    "ws589/verify.py": "b6095201003ecdc1727abab5883ebd327d65cf64781bc1c38ec9a36c75c5bad2",
+    "ws589/quality1/source/report.json": "2799cdf3d2eea052a8b88defc7a60d39e611d402500ff71bdb00c300b24ba759",
+    "ws589/quality1/source/peer_failure/inspect_result/stderr.txt": "efbd12c59c9eb84a226a9270a5ccf40cada1195a0d5c2f22e234dfbcd700c73d",
+    "ws589/quality1/source/peer_failure/inspect_result/inspect_result.xl": "3ebeb51e12376ab4533b80844e0bb91b4d3668569288c82c2339241e54ec5296",
+    "ws589/quality1/source/peer_failure/connect_synchronously/stderr.txt": "052759a0afc8b51b74908e31b2db9d3918e0bb0aeec6fa321e0b16ba796ac9cf",
+    "ws589/quality1/source/peer_failure/connect_synchronously/connect_synchronously.xl": "d4cb2ca0ca8a3023d3c4214eaba85dd010c96609a5559cddb3be425313243a08",
+    "ws589/quality1/native/report.json": "6d71de9403e8b280cfc27983c195302b5e18bebc12aec313b46de0738685ef6a",
+    "ws589/quality1/native/peer_failure/inspect_result/stderr.txt": "bd0b9992177c3fbebd7ece4697e298a1007481114c2bbe088507d3a5f3350061",
+    "ws589/quality1/native/peer_failure/inspect_result/inspect_result.xl": "3ebeb51e12376ab4533b80844e0bb91b4d3668569288c82c2339241e54ec5296",
+    "ws589/quality1/native/peer_failure/connect_synchronously/stderr.txt": "abdd96da25810ac8a46e55eaa9c1ffa5235aa28012fa56d8e5c7320bff859df4",
+    "ws589/quality1/native/peer_failure/connect_synchronously/connect_synchronously.xl": "d4cb2ca0ca8a3023d3c4214eaba85dd010c96609a5559cddb3be425313243a08",
+    "ws589/trial3/negative/inspect_result/original.out": "58bc543589c7e4c9951995a9d640be731e137d797142e81d6686ddebc9fec244",
+    "ws589/trial3/negative/inspect_result/original.err": "34ffd37b3371907c9975c9475af622e2c803ab8fce3d2cd0262caea1da2fa5fa",
+    "ws589/trial3/negative/inspect_result/candidate.err": "ed44e4be65c07df3400eb5336adf69f8769d08c4d9a59de0a097f5ff9e550f28",
+    "ws589/trial3/negative/inspect_result/candidate.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ws589/trial3/negative/connect_synchronously/original.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ws589/trial3/negative/connect_synchronously/original.err": "51c824035afe2270889b2a42f2f898d66c9473e2152c63aecb64a67f8c3695e8",
+    "ws589/trial3/negative/connect_synchronously/candidate.err": "2db49a3657508d1506df9a6ba80f99b75b27b3906639cb72db6e79c79e64ece8",
+    "ws589/trial3/negative/connect_synchronously/candidate.out": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+}
