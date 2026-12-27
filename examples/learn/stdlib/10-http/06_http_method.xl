@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/10-http/06_http_method.xl
+// 预期逐行输出 true、false、true。
+// 方法名区分大小写，字段名不区分。两个位置适用的规则不同。
+println(http.methodCode("GET") == HttpMethod.get)
+println(http.methodEqual("GET", "get"))
+println(http.fieldNameEqual("Host", "host"))

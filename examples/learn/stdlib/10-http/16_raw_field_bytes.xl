@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/10-http/16_raw_field_bytes.xl
+// 预期逐行输出 X-Item、true、true、tea。
+// 已知数据是 ASCII 文本时可以读为字符串。需要精确内容时比较字节。
+auto headers = HttpHeaders()
+headers.add("X-Item", b"tea")
+println(headers.nameAt(0))
+println(headers.valueAt(0) == b"tea")
+auto raw = headers.getBytes("X-Item")
+if raw != null then
+    println(raw == b"tea")
+end
+Buffer copy = Buffer()
+headers.copyValueInto(0, copy)
+println(copy.text())

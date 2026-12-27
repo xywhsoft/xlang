@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/10_header_token.xl
+// 预期逐行输出 true、false、true、true。
+// 字段名使用 token 语法。字段值中的普通空格则可以保留。
+println(http.tokenValid("X-Item"))
+println(http.tokenValid("red tea"))
+println(http.fieldValueValid("red tea"))
+println(http.tokenEqual("GZip", "gzip"))

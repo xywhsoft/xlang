@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/10-http/15_change_fields.xl
+// 预期逐行输出 2、1、black、1、false。
+// set 把同名字段替换为一个新值。remove 返回删除的条数。
+auto headers = HttpHeaders()
+headers.add("X-Tag", "red")
+headers.add("X-Tag", "green")
+println(headers.count("X-Tag"))
+headers.set("X-Tag", "black")
+println(headers.count("X-Tag"))
+println(headers.getText("X-Tag"))
+println(headers.remove("X-Tag"))
+println(headers.contains("X-Tag"))

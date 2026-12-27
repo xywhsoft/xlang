@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/10-http/08_response_content.xl
+// 预期逐行输出 true、false、false。
+// 先固定状态码，再改变请求方法。最后观察 204 No Content。
+println(http.responseContentAllowed("GET", 200))
+println(http.responseContentAllowed("HEAD", 200))
+println(http.responseContentAllowed("GET", 204))

@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/10-http/22_expect_continue.xl
+// Expect 用于声明客户端的预期。这里只读取字段，没有发送请求正文。
+auto headers = HttpHeaders()
+headers.add("Expect", "100-continue")
+println(headers.expectations() == HttpExpectationResult.continue100)

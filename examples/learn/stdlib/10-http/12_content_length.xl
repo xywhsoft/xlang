@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/10-http/12_content_length.xl
+// 预期逐行输出 3、true。
+// Content-Length 按字节计算。在 UTF-8 中，单个“茶”占 3 字节。
+uint64 count = http.contentLength("3")
+println(count)
+println(count == uint64(string.byteLen("茶")))

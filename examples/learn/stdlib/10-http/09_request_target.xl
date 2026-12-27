@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/10-http/09_request_target.xl
+// 预期逐行输出 true、false、true。
+// 只检查请求行中的目标部分。空格可以用百分号编码表示。
+println(http1.targetValid("/stock?item=tea"))
+println(http1.targetValid("/stock?item=red tea"))
+println(http1.targetValid("/stock?item=red%20tea"))

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/10-http/18_header_copy.xl
+// 预期逐行输出 3、2、0、tea。
+// clone 保留全部字段，select 只保留同名的几项。
+auto headers = HttpHeaders()
+headers.add("X-Item", "tea")
+headers.add("X-Tag", "red")
+headers.add("X-Tag", "hot")
+auto saved = headers.clone()
+auto tags = headers.select("X-Tag")
+headers.clear()
+println(saved.length)
+println(tags.length)
+println(headers.length)
+println(saved.getText("X-Item"))

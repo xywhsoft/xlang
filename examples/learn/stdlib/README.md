@@ -174,10 +174,9 @@
 
 ## HTTP
 
-- [从 HTTP 请求头读取方法和目标](10-http/01_parse_request.xl)
-- [按 Content-Length 读取 HTTP 消息正文](10-http/02_read_fixed_body.xl)
-- [按块读取 HTTP 响应正文](10-http/03_read_chunked_body.xl)
-- [在本机 TCP 连接上完成一次 HTTP 请求和响应](10-http/04_loopback_exchange.xl)
+从[请求方法](10-http/06_http_method.xl)和[请求目标](10-http/09_request_target.xl)开始，[读一条请求](10-http/01_parse_request.xl)，再了解[字段](10-http/13_add_fields.xl)和[定长正文](10-http/02_read_fixed_body.xl)。
+
+[HTTP 完整路线](10-http/README.md)包含字段操作、内容编码和本机消息交换。
 
 ## WebSocket
 

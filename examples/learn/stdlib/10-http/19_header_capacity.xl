@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/19_header_capacity.xl
+// 预期逐行输出 true、0、1。
+// reserve 只为将来添加字段准备空间。length 才表示当前字段数。
+auto headers = HttpHeaders(0)
+headers.reserve(8)
+println(headers.capacity >= 8)
+println(headers.length)
+headers.add("Host", "example.test")
+println(headers.length)

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/10-http/17_unique_field.xl
+// 预期逐行输出 true、tea、ambiguous。
+// 缺少字段会得到 null，只有一项时可以取值，多项时需要显式处理。
+auto headers = HttpHeaders()
+println(headers.getUniqueBytes("X-Item") == null)
+headers.add("X-Item", "tea")
+auto single = headers.getUniqueBytes("X-Item")
+if single != null then
+    println(encoding.decodeUtf8(single))
+end
+headers.add("X-Item", "rice")
+try
+    headers.getUniqueBytes("X-Item")
+catch problem
+    println("ambiguous")
+end

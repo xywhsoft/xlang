@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/14_duplicate_fields.xl
+// 预期逐行输出 2、0、1、red、green。
+// 同名字段可以多次加入。从第一次命中的下一个位置继续找。
+auto headers = HttpHeaders()
+headers.add("X-Tag", "red")
+headers.add("X-Tag", "green")
+println(headers.count("X-Tag"))
+int first = headers.find("X-Tag")
+int second = headers.find("X-Tag", first + 1)
+println(first)
+println(second)
+if first >= 0 and second >= 0 then
+    println(headers.textAt(first))
+    println(headers.textAt(second))
+end

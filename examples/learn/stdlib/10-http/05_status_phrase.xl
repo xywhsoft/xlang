@@ -1,0 +1,5 @@
+// 运行 xl run examples/learn/stdlib/10-http/05_status_phrase.xl
+// 预期逐行输出 OK、Not Found。
+// 数字适合程序判断，说明文字适合显示给读者。试试 201。
+println(http.statusText(200))
+println(http.statusText(404))

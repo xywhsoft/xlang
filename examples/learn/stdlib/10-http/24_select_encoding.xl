@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/24_select_encoding.xl
+// 预期逐行输出 true、deflate。
+// 提供方可以使用两种编码，按客户端给出的 q 值选择。
+auto headers = HttpHeaders()
+headers.add("Accept-Encoding", "gzip;q=0.5, deflate;q=1, identity;q=0")
+auto available = HttpCoding.gzip | HttpCoding.deflate
+auto selected = headers.selectEncoding(available)
+println(selected == http.coding("deflate"))
+println(http.codingName(selected))

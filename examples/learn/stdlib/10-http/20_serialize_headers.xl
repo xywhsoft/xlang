@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/10-http/20_serialize_headers.xl
+// 预期逐行输出 true、true、tea。
+// 每个字段都以回车换行结束。这里只写字段，不写请求起始行。
+auto headers = HttpHeaders()
+headers.add("X-Item", "tea")
+Buffer output = Buffer()
+int count = headers.writeInto(output)
+println(headers.toBytes() == output.toBytes())
+
+auto parsed = HttpHeaders.parse(output)
+println(parsed.parsedBytes == count)
+println(parsed.getText("X-Item"))

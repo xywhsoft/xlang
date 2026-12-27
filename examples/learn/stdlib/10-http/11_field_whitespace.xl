@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/10-http/11_field_whitespace.xl
+// 预期逐行输出 red tea、true、false。
+// OWS 是可选的空格或水平制表符，单词中间的空格不会消失。
+println(http.trimOws(" \tred tea\t "))
+println(http.fieldValueValid(b"red\ttea"))
+println(http.fieldValueValid(b"red\0tea"))

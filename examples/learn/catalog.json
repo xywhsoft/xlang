@@ -3250,6 +3250,111 @@
       "stdout": "/tea\n200\nready\n"
     },
     {
+      "path": "stdlib/10-http/05_status_phrase.xl",
+      "title": "从状态码查找常见说明",
+      "stdout": "OK\nNot Found\n"
+    },
+    {
+      "path": "stdlib/10-http/06_http_method.xl",
+      "title": "辨认方法并检查大小写",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/07_safe_and_idempotent.xl",
+      "title": "区分安全方法和幂等方法",
+      "stdout": "true\nfalse\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/10-http/08_response_content.xl",
+      "title": "判断响应能否携带正文",
+      "stdout": "true\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/10-http/09_request_target.xl",
+      "title": "检查请求目标中能否直接放空格",
+      "stdout": "true\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/10_header_token.xl",
+      "title": "区分字段名与字段值允许的文字",
+      "stdout": "true\nfalse\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/11_field_whitespace.xl",
+      "title": "只修剪字段值两端的可选空白",
+      "stdout": "red tea\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/10-http/12_content_length.xl",
+      "title": "将长度字段读为整数并与正文字节数比较",
+      "stdout": "3\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/13_add_fields.xl",
+      "title": "新增字段并读取存在或缺少的值",
+      "stdout": "2\ntea\nmissing\n"
+    },
+    {
+      "path": "stdlib/10-http/14_duplicate_fields.xl",
+      "title": "读取同名字段的不同位置",
+      "stdout": "2\n0\n1\nred\ngreen\n"
+    },
+    {
+      "path": "stdlib/10-http/15_change_fields.xl",
+      "title": "对照追加、替换和移除字段",
+      "stdout": "2\n1\nblack\n1\nfalse\n"
+    },
+    {
+      "path": "stdlib/10-http/16_raw_field_bytes.xl",
+      "title": "区分字段原始字节和解码后的文字",
+      "stdout": "X-Item\ntrue\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/17_unique_field.xl",
+      "title": "要求指定字段至多出现一次",
+      "stdout": "true\ntea\nambiguous\n"
+    },
+    {
+      "path": "stdlib/10-http/18_header_copy.xl",
+      "title": "复制与筛选字段后清空原表",
+      "stdout": "3\n2\n0\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/19_header_capacity.xl",
+      "title": "比较预留容量和已经添加的字段数",
+      "stdout": "true\n0\n1\n"
+    },
+    {
+      "path": "stdlib/10-http/20_serialize_headers.xl",
+      "title": "将字段写为字节再解析回来",
+      "stdout": "true\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/21_connection_tokens.xl",
+      "title": "在逗号分隔的连接选项中查找名称",
+      "stdout": "2\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/22_expect_continue.xl",
+      "title": "识别等待继续上传的请求",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/10-http/23_quality_values.xl",
+      "title": "把偏好值转换为整数千分数",
+      "stdout": "0\n125\n1000\n"
+    },
+    {
+      "path": "stdlib/10-http/24_select_encoding.xl",
+      "title": "从客户端支持的内容编码中选择一项",
+      "stdout": "true\ndeflate\n"
+    },
+    {
+      "path": "stdlib/10-http/25_transfer_preferences.xl",
+      "title": "分别读取传输编码偏好和尾部字段支持",
+      "stdout": "500\ntrue\n"
+    },
+    {
       "path": "stdlib/11-websocket/01_frame_header.xl",
       "title": "构造并读回 WebSocket 帧头",
       "stdout": "3\n"

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/25_transfer_preferences.xl
+// 预期逐行输出 500、true。
+// TE 说明可接受的传输编码，trailers 表示可以接收尾部字段。
+auto headers = HttpHeaders()
+headers.add("TE", "gzip;q=0.5, trailers")
+println(headers.teQuality("gzip"))
+println(headers.teAcceptsTrailers())

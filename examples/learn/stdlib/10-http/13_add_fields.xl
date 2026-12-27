@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/13_add_fields.xl
+// 预期逐行输出 2、tea、missing。
+// getText 没找到字段时返回 null，可以单独为它提供默认值。
+auto headers = HttpHeaders()
+headers.add("X-Item", "tea")
+headers.add("X-Stock", "3")
+println(headers.length)
+println(headers.getText("x-item") ?? "missing")
+println(headers.getText("X-Price") ?? "missing")

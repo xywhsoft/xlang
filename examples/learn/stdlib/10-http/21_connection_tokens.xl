@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/21_connection_tokens.xl
+// 预期逐行输出 2、true、true。
+// 一个字段里有两个选项，字段个数和选项个数不同。
+auto headers = HttpHeaders()
+headers.add("Connection", "keep-alive, Upgrade")
+println(headers.tokenCount("Connection"))
+println(headers.hasToken("Connection", "upgrade"))
+println(headers.connectionStatus() == HttpConnectionStatus.persist)

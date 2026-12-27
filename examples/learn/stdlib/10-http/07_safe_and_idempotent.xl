@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/07_safe_and_idempotent.xl
+// 安全方法的语义是读取信息。幂等方法重复执行同一请求时预期效果相同。
+println(http.methodSafe("GET"))
+println(http.methodSafe("PUT"))
+// PUT 可以修改资源，但同一份内容重复写入仍可得到同样的目标状态。
+println(http.methodIdempotent("PUT"))
+println(http.methodIdempotent("POST"))

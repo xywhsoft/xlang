@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/10-http/23_quality_values.xl
+// 预期逐行输出 0、125、1000。
+// q 越大，偏好越高。将 0.125 换成 0.5，预测第二行。
+println(http.quality("0"))
+println(http.quality("0.125"))
+println(http.quality("1"))
