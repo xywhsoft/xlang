@@ -1,0 +1,73 @@
+{
+  "scope": "Windows 887 rerun with the new HTTP header and trailer editing example. Each program was run via JIT and its own standalone image.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-887-work4.zip",
+  "trial": "xrt-trial887-20261228.json",
+  "stageSha256": "077487b49dc48042e883dddcc1278e75f10d916425bb2a3b3df788717437aaa4",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 96,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 56,
+    "xllm-session": 70,
+    "xmail": 29,
+    "xmqtt": 48,
+    "xoauth2": 12,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "7733404ae5ae364e1cc3acd4b0ef70e5af295a360a9cd0b61b7c50060cb1e5b0",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1953,
+    "checkedFiles": 899,
+    "verifiedOutputs": 887,
+    "guide": {
+      "programs": 887,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 887,
+  "reused": 0,
+  "recordedPaths": 1672,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "All 887 cases were rerun from the same staging tree. All JIT and standalone outputs were checked against expected results, including HTTP request header and trailer editing."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "headers581/stage/report.json": "077487b49dc48042e883dddcc1278e75f10d916425bb2a3b3df788717437aaa4",
+    "headers581/runs1/report.json": "79b5975e940103589e0e9e2b5ca89b0a3123d86649e20e707b391390b2559f23",
+    "headers581/ntrial1/trial.json": "1af1763102d443585e3c51d514b41a567e777ed84ef9f4922531ca331260010d",
+    "headers581/n-runs-audit.json": "808b2a56372809418b76284b016621a4c4e170e3ff87da897073d70a5372f9fb",
+    "headers581/current-runs.json": "5c58e059c363db05f3a2f488742d1668fee78badcd52fb1d60ebff4c2c05deae",
+    "headers581/check_xrt_sample_runs.py-log.txt": "aca624572934c6bf093b3da71cf1f4343ea06016d31b3c5fe900a0ff6d9ceaba",
+    "headers581/proof.py-log.txt": "716a83ff819841b660f6beda1a0815e8a3cd3b687ba209d1b669fd2799add706",
+    "headers581/guideverify.py-log.txt": "33bad871a73dda9b80db6eb21c13187468412023d400e3fb8a270f2072ba1797",
+    "headers581/recheck1.log": "bb356d9f5e4ea07202732c8f05448cd4f18cbfaca8ea2ca1a2dab555ffc291af",
+    "headers581/recheck.py": "21ad82a73d05fc20daf3abc85fffed8da55ec17e4a9ea7d89deae980912d667c",
+    "headers581/guideverify.py": "e826428809a553a4e0987217dd89410b62fae9dc384589dc5db936a6ad67b770",
+    "headers581/proof.py": "c9251dd2fe28cb5ea7517daf623bc4ef1253dd0f456f3de35eeff1586e1516ec",
+    "headers581/xlang-xrt25-windows-x64-887-work4.zip": "692d178574311812e54f345454ea2e2500660b49a54f6f0cc5143d42a8b4735b",
+    "headers581/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d"
+  }
+}
