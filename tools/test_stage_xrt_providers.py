@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import stage_xhttp_server_native as server
 import stage_xrt_distribution as kit
 import stage_xrt_native as hosted
 import stage_xrt_providers as native
@@ -23,6 +24,40 @@ class ProviderTests(unittest.TestCase):
         (self.sdk / "xrt.h").write_bytes(b"header")
         self.header = kit.digest(self.sdk / "xrt.h")
         self.platform = "win_x64" if os.name == "nt" else "linux_x64"
+
+    def test_server_preflight_before_building_dependencies(self):
+        inputs = {"xhttp": {"dependencies": []}, "xhttp-server": {"dependencies": ["xhttp"]}}
+        path = self.root / "preflight.json"
+        work = self.root / "work"
+        baseline, expected = server.server_baseline()
+        self.assertEqual(expected, native.digest(server.BASELINE))
+        with patch.object(server, "BASELINE", path), patch.object(native.subprocess, "run") as run:
+            for invalid in (None, b"{", [], dict(baseline, product="xhttp"),
+                            dict(baseline, status="pending"), dict(baseline, api={}),
+                            dict(baseline, matchedXhttpImports=["xrtA", "xrtA"]),
+                            dict(baseline, matchedXhttpImports=[{}])):
+                if isinstance(invalid, bytes):
+                    path.write_bytes(invalid)
+                elif invalid is not None:
+                    kit.save(path, invalid)
+                with self.subTest(invalid=type(invalid)), self.assertRaisesRegex(ValueError, "xhttp-server"):
+                    native.build_all(inputs, {}, self.root / "packages", work, self.root, self.sdk, None)
+                self.assertFalse(work.exists())
+                run.assert_not_called()
+
+    def test_reject_server_built_with_another_preflight(self):
+        work = self.root / "work"
+        specs = {"xhttp-server": {"sha256": native.digest(native.BINDINGS / "xhttp-server", binding=True)}}
+
+        def different_report(*args, **kwargs):
+            out = work / "xhttp-server"
+            out.mkdir()
+            kit.save(out / "build.json", {"preflightSha256": "0" * 64})
+
+        with patch.object(native.subprocess, "run", side_effect=different_report):
+            with self.assertRaisesRegex(ValueError, "different native preflight"):
+                native.build_all({"xhttp-server": {"dependencies": []}}, specs, self.root / "packages",
+                                 work, self.root, self.sdk, None)
 
     def fixture(self, name="xwork"):
         self.package = self.root / name

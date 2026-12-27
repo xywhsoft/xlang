@@ -2,6 +2,7 @@
 
 import argparse
 from copy import deepcopy
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -24,6 +25,25 @@ HOSTED = ROOT / "lib/bindings/xhttp-server/hosted"
 BASELINE = ROOT / "dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json"
 
 
+def server_baseline():
+    """Read the same interface list at bundle preflight and in the native builder."""
+    try:
+        raw = BASELINE.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError) as error:
+        raise ValueError(f"cannot read xhttp-server native preflight {BASELINE}: {error}") from error
+    if (not isinstance(data, dict) or data.get("product") != NAME
+            or data.get("format") != "xrt-xlang-extension-native-preflight-1"
+            or data.get("status") != "native-object-qualified"):
+        raise ValueError(f"unexpected xhttp-server native preflight {BASELINE}")
+    api, imports = data.get("api"), data.get("matchedXhttpImports")
+    if (not isinstance(api, dict) or not api or not isinstance(imports, list) or not imports
+            or not all(isinstance(key, str) and re.fullmatch(r"xrt\w+", key) for key in (*api, *imports))
+            or len(imports) != len(set(imports))):
+        raise ValueError(f"invalid xhttp-server native symbol lists in {BASELINE}")
+    return data, hashlib.sha256(raw).hexdigest()
+
+
 def build(package, sdk, root, out, *, gcov=False):
     out.mkdir(parents=True)
     manifest_path = package / MANIFEST
@@ -33,7 +53,7 @@ def build(package, sdk, root, out, *, gcov=False):
     windows = os.name == "nt"
     platform = "win_x64" if windows else "linux_x64"
     env = dict(os.environ)
-    baseline = json.loads(BASELINE.read_bytes())
+    baseline, baseline_sha = server_baseline()
     xrt = sdk / "xrt.h"
     vendor = package / "vendor/xhttp-server.h"
     sdk_sha, server_sha = sha256(xrt), sha256(vendor)
@@ -127,10 +147,13 @@ def build(package, sdk, root, out, *, gcov=False):
                           "variants": {"static": variant.relative_to(package).as_posix()}}
     entry.unlink()
     write_text(manifest_path, json.dumps(manifest, indent=2) + "\n")
+    if sha256(BASELINE) != baseline_sha:
+        raise ValueError("xhttp-server native preflight changed during staging")
     if (sha256(xrt), sha256(vendor)) != (sdk_sha, server_sha) or dependency(
             root, requirements, platform, sdk_sha, consumer=NAME) != peer:
         raise ValueError("a pinned input changed during xhttp-server staging")
     return {"platform": platform, "compiler": run(["gcc", "--version"], out, env).splitlines()[0],
+            "preflightSha256": baseline_sha,
             "sdkSha256": sdk_sha, "sourceSha256": server_sha, "exports": exports, **checksums,
             "residentImports": sorted(resident), "dependencyImports": {"xhttp": sorted(peer_imports)},
             "dependencySha256": {"xhttp": {"source": peer["sourceSha256"], **peer["hashes"]}},

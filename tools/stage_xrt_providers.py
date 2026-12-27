@@ -132,6 +132,11 @@ def build_all(inputs, specs, packages, work, xrt, sdk, clang, *, gcov=False):
     from stage_xrt_native import hosted_templates
 
     _, templates = hosted_templates()
+    # A source-only kit does not require the archived native interface list.
+    if "xhttp-server" in inputs:
+        from stage_xhttp_server_native import server_baseline
+
+        _, server_sha = server_baseline()
     graph = {n: entry["dependencies"] for n, entry in sorted(inputs.items())}
     sdk_hash = digest(member(sdk, "xrt.h"))
     products = {}
@@ -149,6 +154,8 @@ def build_all(inputs, specs, packages, work, xrt, sdk, clang, *, gcov=False):
         subprocess.run(command, check=True, cwd=ROOT)
         package = packages / name
         report = read(out / ("native-build.json" if name == "xjwt" else "build.json"))
+        if name == "xhttp-server" and report.get("preflightSha256") != server_sha:
+            raise ValueError("xhttp-server built with a different native preflight")
         if report.get("gcov", False) != gcov:
             raise ValueError(f"{name} coverage profile mismatch")
         if "templates" in report and report["templates"] != templates:
@@ -156,6 +163,8 @@ def build_all(inputs, specs, packages, work, xrt, sdk, clang, *, gcov=False):
         native = verify(package, read(source / "xlang.package.json"), sdk_hash, report)
         products[name] = dict(sha256=digest(package), native=native,
                               examples=len(list((package / "examples").rglob("*.xl"))))
+    if "xhttp-server" in inputs and server_baseline()[1] != server_sha:
+        raise ValueError("xhttp-server native preflight changed during native build")
     if hosted_templates()[1] != templates:
         raise ValueError("XRT host templates changed during native build")
     if digest(sdk / "xrt.h") != sdk_hash:

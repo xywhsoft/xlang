@@ -1,0 +1,135 @@
+{
+  "scope": "Check the archived XHTTP-Server API and matched HTTP import list before starting a native kit. Preserve the actual input digest through the provider build.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "required": "dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json",
+  "preflightSha256": "39e68ac95d2cb6400e446fca1332e7e10462069607f127cea46fb8cf82cc6a4d",
+  "exports": 141,
+  "imports": 92,
+  "toolTests": 275,
+  "windowsReplyExit": {
+    "control-static-jit": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "control-static-standalone": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "control-dynamic-jit": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "control-dynamic-standalone": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "afb062b8114f3576897c18fe79aba1f8b1705948667e07a1a40e84fabf7df092",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "main-static-jit": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "main-static-standalone": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "main-dynamic-jit": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "main-dynamic-standalone": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "d9ae3a8f3e305f8427485fa4aa021776952d61b80bd419ab8b6b0e9c5b499bc5",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "worker-static-jit": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "worker-static-standalone": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "worker-dynamic-jit": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    },
+    "worker-dynamic-standalone": {
+      "exit": 0,
+      "completed": true,
+      "sourceSha256": "3d7617eb0550b9a62415ecac710e165fd84cd8717372c1039f442c14cd2393b4",
+      "logSha256": "0f34d30481f55687e0fde4ddee9ac86343bd164d5ea86aa9ce37f576f9482e15"
+    }
+  },
+  "linuxInputs": {
+    "430": {
+      "files": 9648,
+      "sha256": "0dd70a25de2694c6a3d3816bec3b9e2fe0826292e908999af78828da6c7b15f7",
+      "added": "dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json"
+    },
+    "434": {
+      "files": 9649,
+      "sha256": "bed0b17e1e4274d04330f56f410d70d36038a506369c83a972fd68f3bda631e0",
+      "added": "dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json"
+    }
+  },
+  "notes": [
+    "Linux guest 426 stopped before the HTTP server build. Its original logs and the initial inputs of the waiting guests are preserved.",
+    "The host checked both new inventories. These are preparation checks and do not represent completed Linux builds."
+  ],
+  "sourceSha256": {
+    "tools/stage_xhttp_server_native.py": "7e53bc3d9c0c2658d7c3f5953936d3fabac7a97db7beb70026535c4fa7449e04",
+    "tools/stage_xrt_providers.py": "b976192876e8514ca9eb5b5ac6b3784062b5b54cf35be72c5f3db00a2adec6f1",
+    "tools/test_stage_xrt_providers.py": "f106e6ebbe9912314a8c428555cdcf3fb2d4016bc9151e9bcca2f73b40276d19"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "preflight578/unit1.log": "29ce6a28d46fe6a35222dbb42bc3af9b594dc16c8a5fd7a1acb9f74dd9a2eca2",
+    "preflight578/main1.log": "dc049f12c35c5b7cffb94cf47221fb317e167f84a3067c4882cf05516fef0167",
+    "preflight578/main1.json": "0da9e51ac8d0115526e390c12f17352cdb3409fe0eb4c34c8cfd1a4869639433",
+    "preflight578/main.py": "cdc1ec7e4275dc2418cfce996cb95873b01724cf3b84882523f0f67f8d33f120",
+    "preflight578/rebuild.py": "8a1701e5eef648a7349a4f1b5b77f2db74842bc2cc6b416146d13620a35a4ecd",
+    "preflight578/run1.log": "cdccb07a5b6ac64b7357fb9102de563aac829708402547dfec0e963306622ed4",
+    "preflight578/run1/products.json": "e292571b0e2619b932029172507a33d48dee3109329bd25e27e88b9bebc1ccf4",
+    "preflight578/run1/reply/report.json": "2b7a942b189361a7376490269a8975a97d3e6c9810bc23f050218d62cce14f13",
+    "preflight578/run1/build/xhttp/build.json": "1801b0a14124d4009a30e31969fd1ef221f8931741b2a92db4ccdedc43159886",
+    "preflight578/run1/build/xhttp-server/build.json": "9fb9187c6ff3e71d64f7ae665a1b592c6a3eb5398081d1f825223acf0f08765a",
+    "preflight578/repin.py": "fb945c2e2588256b7a82f0b01ea5f69778f004807f0fc9605f80b1f7b3f432fc",
+    "ai459/pass25e-426/vm.log": "334e67fcc1d9701b811b37fff140708544c77db5e6929587f8a55f1384bb9b10",
+    "ai459/pass25e-426/pinned.json": "b888ae54f9ef2d125883eb2fe736414b97251ce358eef2b9261edc23da68c7fd",
+    "preflight578/src/dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json": "39e68ac95d2cb6400e446fca1332e7e10462069607f127cea46fb8cf82cc6a4d",
+    "preflight578/fix430/pinned.json": "0dd70a25de2694c6a3d3816bec3b9e2fe0826292e908999af78828da6c7b15f7",
+    "preflight578/fix430/inputs.json": "ea0e32a90ac9276f903b8e67a27f55264a148f7e905400ba10fc0ddb52ac73ab",
+    "preflight578/fix430/original-inputs.json": "5bf1daf66d3633d4c4ab24848de3835e182f14969bc116e11e1543cb566c363e",
+    "preflight578/fix430/original-pinned.json": "90040e91ebccff13f8b632ccc1c4322955915ea17834952f353f542e93283365",
+    "preflight578/fix430/inspection-before.log": "b3503cb3bbfe23085c9ae78039fcd0341964e34f57f65e432a045afd57e63786",
+    "preflight578/fix430/inspection-after.log": "50bde43e6e89003d995075433661620ecaf74a81d4f7b7202b05918f2745b8b2",
+    "preflight578/fix430.log": "f03d245f9624f4f2d546fd470a9c7a5f5353f26ffad56a2a331e6c880273a2e8",
+    "preflight578/fix434/pinned.json": "bed0b17e1e4274d04330f56f410d70d36038a506369c83a972fd68f3bda631e0",
+    "preflight578/fix434/inputs.json": "c8962e87376a7805b9cef5b3a05154fe562a3b572da018f92fa0faf25e7329d7",
+    "preflight578/fix434/original-inputs.json": "193b73d8287985fd14e32c1d44af1eac2e37e72989f5c023834c1ba4435c4783",
+    "preflight578/fix434/original-pinned.json": "ff35534a1504c1f8e6df378e75ff24c82327adacf3c93da92bf7576eef9ebd5c",
+    "preflight578/fix434/inspection-before.log": "ce9fe65dfd82905f66645c7730e602991fa7229e5f0044e82f6b0d08a5dbf73a",
+    "preflight578/fix434/inspection-after.log": "5c2b070c39f28ea88bcc6b74818e179e12e773d7abd431eb8a549776445e9ed4",
+    "preflight578/fix434.log": "588aaf5779efde879e2ac6377ea9e2693d3cce602ef645e845c5b461c8a14371"
+  }
+}

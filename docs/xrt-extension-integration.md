@@ -272,6 +272,8 @@ python tools/check_xws_server.py --xl $xl --xhttp-build $xhttpBuild --out "$repo
 
 ### 在请求回调中创建 HttpReply 的退出问题
 
+以下为早期故障记录。修复后通过了[双平台复验](#2026-12-21-linux-http-迁移和双平台工作线程退出复验)和[Windows 重建复验](#2026-12-27-xhttp-server-原生构建前检查)。
+
 2026-12-21 复测通过。使用配套核心和新原生包重跑下方原始程序，Windows 和 Linux x86_64 各 12 次均出现完成标记并正常退出。下方的超时描述保留为历史记录，复测未单独定位哪次修改消除了超时。详见[复测结果](../dev/release-materials/provenance/xrt-linux-http-20261221.json)。
 
 Windows 上的[最小复现](../dev/extlibs/xrt-integration/xhttp-server-reply-20261214/worker.xl) 在回调内创建并关闭一个 `HttpReply`，实际的 202 响应由 `connection.reply` 发出。客户端收到正文，服务关停且 `engine.wait` 成功后，程序打印完成标志，进程仍未退出。静态与动态 JIT、独立 AOT 均可复现。移除这两行或将它们移到主线程，四种组合均正常退出。
@@ -7498,3 +7500,13 @@ Linux x64 虚拟机内的两份源码快照均通过 JIT 和独立程序测试�
 重建 XOAUTH2 后，25 个包联合导入、24 个静态归档联合检查通过。检查了 886 个程序和 12 个配套文件。逐项校验了 1,967 个归档文件及 886 份手册下载，其中 109 份含配套文件。调用 21 个 JIT 范例，再从手册取出新增范例，分别用 JIT 和独立程序核对两行输出。273 项工具测试通过。
 
 原有 897 个范例及配套文件和其他 24 个包与 885 R3 保持一致。对应 XRT `23540685` 的 50 个扩展头与锁定版一致，核心头另有变化，试用包继续使用与编译器匹配的 SDK。正式运行目录未修改。全量运行和性能对照另计。
+
+## 2026-12-27 XHTTP-Server 原生构建前检查
+
+[验证和输入记录](../dev/release-materials/provenance/xrt-server-preflight-20261227.json) · [接口基线](../dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json)
+
+Linux 第 426 批在准备 XHTTP-Server 时缺少接口基线，构建中止。跨机复制原生构建输入时，除源码和宿主模板外，还要带上 `dev/release-materials/provenance/xrt-xhttp-server-native-preflight-20261206.json`。该文件用于比对 141 个接口和 92 个 XHTTP 依赖导入，只在构建时使用。
+
+构建包含 XHTTP-Server 的原生套件时，会在编译首个依赖前读取并检查文件。单包构建记录实际读取的摘要，组包时复核摘要和文件内容是否发生变化。275 项工具测试通过。Windows 重新构建两个包后，在请求回调创建并关闭 HttpReply、在主线程执行同一操作、不创建 Reply 三组程序，均通过静态与动态的 JIT 和独立运行，12 次均正常退出。
+
+排队中的 Linux 第 430、434 批各补入同一文件，其余构建输入维持原摘要。两批均已重新通过宿主端检查。第 426 批保留原始失败记录，Linux 虚拟机内的构建结果另计。
