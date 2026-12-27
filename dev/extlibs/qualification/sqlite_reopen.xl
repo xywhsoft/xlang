@@ -1,0 +1,69 @@
+// 验证保存点回滚后重用语句、带 NUL 的文本与 BLOB 落盘及延迟关闭。
+import sqlite
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-sqlite-reopen-")
+    try
+        string filename = path.join(work, "测试 库.db")
+        int id = 9007199254740993
+        Buffer content = Buffer.fromHex("e4b8ad00e69687")
+        Buffer blob = Buffer.fromHex("00ff0080")
+        auto db = sqlite.open(filename)
+        assert db.execute("create table events(id integer primary key, note text, payload blob)")
+        auto insert = db.prepare("insert into events values(?, ?, ?)")
+        assert db.begin()
+        assert insert.bind(1, id) == sqlite.SQLITE_OK
+        assert insert.bind_text_bytes(2, content) == sqlite.SQLITE_OK
+        assert insert.bind(3, blob) == sqlite.SQLITE_OK
+        assert insert.step() == sqlite.SQLITE_DONE
+        assert db.last_insert_rowid() == id
+        assert insert.reset() == sqlite.SQLITE_OK
+
+        // 重复主键失败，reset 返回该错误。保存点回滚后仍可使用原语句。
+        assert db.execute("savepoint batch")
+        assert insert.step() == sqlite.SQLITE_CONSTRAINT
+        assert insert.reset() == sqlite.SQLITE_CONSTRAINT
+        assert db.execute("rollback to batch")
+        assert db.execute("release batch")
+        assert insert.clear_bindings() == sqlite.SQLITE_OK
+        assert insert.bind(1, id + 1) == sqlite.SQLITE_OK
+        assert insert.bind(2, "保留") == sqlite.SQLITE_OK
+        assert insert.bind_null(3) == sqlite.SQLITE_OK
+        assert insert.step() == sqlite.SQLITE_DONE
+        assert insert.finalize() == sqlite.SQLITE_OK
+        assert db.commit()
+        assert db.close() == sqlite.SQLITE_OK
+
+        auto reader = sqlite.open_v2(filename, sqlite.SQLITE_OPEN_READONLY, "")
+        bool rejected = false
+        try
+            reader.query("select note from events order by id")
+        catch ValueError e
+            rejected = true
+        end
+        // query 转换失败后应自动结束内部语句，普通 close 无需重试。
+        assert rejected and reader.close() == sqlite.SQLITE_OK
+
+        auto reopened = sqlite.open_v2(filename, sqlite.SQLITE_OPEN_READONLY, "")
+        auto cursor = reopened.prepare("select id, note, payload from events order by id")
+        assert cursor.step() == sqlite.SQLITE_ROW
+        assert cursor.column_int(0) == id
+        Buffer savedText = cursor.column_text_bytes(1)
+        Buffer savedBlob = cursor.column_blob(2)
+        assert reopened.close() == sqlite.SQLITE_BUSY
+        assert reopened.valid()
+        assert reopened.close_v2() == sqlite.SQLITE_OK
+        assert not reopened.valid()
+        assert cursor.step() == sqlite.SQLITE_ROW
+        assert cursor.column_int(0) == id + 1 and cursor.column_text(1) == "保留"
+        assert cursor.column_type(2) == sqlite.SQLITE_NULL
+        assert cursor.step() == sqlite.SQLITE_DONE
+        assert cursor.finalize() == sqlite.SQLITE_OK
+        assert savedText == content and savedBlob == blob
+        assert file.delete(filename)
+    finally
+        assert dir.delete(work)
+    end
+    println("sqlite reopen: PASS")
+    return 0
+end

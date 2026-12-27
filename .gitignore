@@ -836,6 +836,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-sqlite-reopen-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-sqlite-pe-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-image-pipeline-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-aho-bloom-20261227.json

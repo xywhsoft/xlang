@@ -15,7 +15,7 @@ input_paths() {
     { find "$pkg" "$runtime/include" -type f -print0
       printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h "$runtime/xl" "$runtime/libxl.so" "$runtime/libxlc.so" \
           test/support/extlib_sqlite_runtime.c tools/check_extlib_sqlite.sh \
-          test/cases/extlib_sqlite.xl "$examples/sqlite.xl" \
+          test/cases/extlib_sqlite.xl dev/extlibs/qualification/sqlite_reopen.xl "$examples/sqlite.xl" \
           "$examples/sqlite_basic.xl" "$examples/sqlite_basic.expected.txt"
       compiler=$(command -v "$cc" || true)
       if [[ -f $compiler ]]; then printf '%s\0' "$compiler"; fi
@@ -95,7 +95,8 @@ run basic-c-direct 90 "$xl" run "$pkg/examples/basic.c"
 golden "$examples/sqlite_basic.expected.txt" "$work/basic-c-direct.stdout"
 
 for source in test/cases/extlib_sqlite.xl "$pkg/test/boundaries.xl" \
-    "$pkg/test/file.xl" "$pkg/test/nul_inputs.xl" "$pkg/test/owned_results.xl"; do
+    "$pkg/test/file.xl" "$pkg/test/nul_inputs.xl" "$pkg/test/owned_results.xl" \
+    dev/extlibs/qualification/sqlite_reopen.xl; do
     name=$(basename "$source" .xl)
     run "$name-jit" 90 "$xl" run "$source"
     run "$name-build" 120 "$xl" build "$source" -o "$work/$name"

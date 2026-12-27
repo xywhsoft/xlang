@@ -1,0 +1,445 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "sqlite": {
+      "before": "7466c7240309cd148afcbf2cbc05f74fc4fd3e77ce4fef5b57cd765d9d8bede8",
+      "after": "1eff4691c26010fd3dfb48d8e11c1e8150cf50ecd240406b998aded951d532c4",
+      "version": "0.1.0",
+      "vendorUnchanged": true
+    }
+  },
+  "catalog": {
+    "commands": "27a33ff35f68745c1becaf192c3baaf21d6738f0a9ae1bf0e68906e6b359f39c",
+    "sourceIndex": "7d87dcb7cb218a2d1fb2886632514161bdd31db5dc0f98c71c5320338578b3e6",
+    "exporter": "3c02e4a20c8ff4c112ae61e21accf51f7f72f6448a8d8406dccf76a12a0d117e",
+    "checkedPackageSources": [
+      "README.md",
+      "xlang.package.json",
+      "src/<name>.xl"
+    ],
+    "publicEntries": {
+      "sqlite": 143
+    },
+    "checks": 14
+  },
+  "evidenceRoot": "D:\\git\\x-lang\\build\\extlib-maintenance\\sqlite-library",
+  "installedCompilerUpdated": false,
+  "relatedWriterEvidence": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-sqlite-pe-20261228.json",
+    "provenanceSha256": "36917dbaf31fb3e2d253b3558e03b55bccdb97f82a588b15927eb4751e3a3e01",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
+  "portable": {
+    "package": "sqlite",
+    "digest": "2b968574def4330f55e7950c3a674d3957aeed1843a4707725ebd3e55f76937d",
+    "assembly": "b6dad883812bce96165c524c646399a4dbbe882b790938a995faba934c991c7d"
+  },
+  "inputs": {
+    "tools/check_extlib_sqlite.ps1": "7af25f4e0e2de3511160271ba7d90424bf5b2464b58f96bdc8c1361dc07afe32",
+    "tools/check_extlib_sqlite.sh": "0dfb75951f846a4d485be2ca2a7de30c5fd2074875b5a4a28c33f44b72c3f6d7",
+    "tools/check_sqlite_pe_output.py": "0702774fa64b75f54898c62b4df8b54c10ca83744bd9b1046b097b052b5e3ef9",
+    "tools/sqlite_pe_artifact.ps1": "9421f12e54771932c07783cdba75d4288a104612e9622850ae264d583d3cd49b",
+    "examples/learn/extlibs/sqlite/01_open_memory.xl": "df21c741bc7f80e6fdb22f1a48f7b5367a03aee93f825afffc4a2c6ead2cc2f7",
+    "examples/learn/extlibs/sqlite/02_read_query.xl": "ecc5004728b76e774b7d83c4dc4cb04732448a57d03481cfd6022d5fbd875a63",
+    "examples/learn/extlibs/sqlite/03_bind_parameter.xl": "48b814dfbc2c408a1995ce1ab8c68f7bea662e882642595dcc0f3b03ac86153d",
+    "examples/learn/extlibs/sqlite/04_commit_and_reopen.xl": "2dc12235f88f8edabd5a2bf295aee92323f45a5e7a0024903212dcd5c190d53e",
+    "examples/learn/extlibs/sqlite/05_rollback_to_savepoint.xl": "ad23713139b51bf8a5e2cf7ae802afb7dc8455c4688db3b362d3d3812145d08c",
+    "examples/learn/extlibs/sqlite/06_rollback_after_duplicate_key.xl": "90665299e16a1d8745eee40b22b344aa4a47cd7bd8af8f5274302a2e4b26b8fa",
+    "examples/learn/extlibs/sqlite/07_group_stock_totals.xl": "b955dfd598754ff1822355d3049daa0a9d02807b8b6ab20ca7ed736d26436739",
+    "examples/learn/extlibs/sqlite/08_keep_rows_without_a_match.xl": "814c826fd21e04fdc1f885077cd7ece987aa0a8b453e084389888d705aa831a7",
+    "examples/learn/extlibs/sqlite/09_bind_limit_and_offset.xl": "dacef61b34613f3d44cf2a2bf8fa98dbc88650db039378a0ad19deb3bebaa8b2",
+    "examples/learn/extlibs/sqlite/10_library_version.xl": "b560ee51c0aa4f237a52694b7d1a7e8624f972bbe9c65f58a50ca6052f07fd76",
+    "examples/learn/extlibs/sqlite/11_memory_connection.xl": "4e875aae17e03e56a39d86681064b283122d208d21dd7f7261306c3430a1a6ca",
+    "examples/learn/extlibs/sqlite/12_query_one_row.xl": "5ebcea6ad41d67ae60e2ffb74d70be059287f19a8edadb0efdae9971fc163068",
+    "examples/learn/extlibs/sqlite/13_insert_one_item.xl": "2ea927d00139ab3c8ef860eabb77e8dcd4b4cf8a51eca626b1ebd5fcad39cbdc",
+    "examples/learn/extlibs/sqlite/14_filter_and_order.xl": "5ab7183b337bc4248ca5e6a432b87a125e83a8cd9029746e02e7b33d601e3ffd",
+    "examples/learn/extlibs/sqlite/15_row_identifier.xl": "db4712081661bf744baf1b7951ad5cb6d1bd6f7a00e72757c6765fc5aeb0248e",
+    "examples/learn/extlibs/sqlite/16_count_changes.xl": "d5fda78159600cb07d19044bc8295ecb86d6aa5c473556d93bf41f835eca137f",
+    "examples/learn/extlibs/sqlite/17_bind_text.xl": "24e5a37360cc46dc9c90c4d603b8c318c23f568367e3ed9bb3f2de71a18cdba5",
+    "examples/learn/extlibs/sqlite/18_bind_numbers.xl": "ccf06c8cc9d6c49354c2f2479a58bc7db11aa5ffb57167415f43e4439d1de759",
+    "examples/learn/extlibs/sqlite/19_column_names.xl": "9e663a1abd8935d28cd48af7343396667fe032275592d6012718b402eb0a0652",
+    "examples/learn/extlibs/sqlite/20_null_or_empty.xl": "8715708303e9f8abc49e40c24811b3cf8def10b1756487dfdd4f7d1965138caa",
+    "examples/learn/extlibs/sqlite/21_walk_rows.xl": "69d9a2bf4ead7a2cd18a693d9638905be4b9fad567d1a69a1df7444b5f52fce6",
+    "examples/learn/extlibs/sqlite/22_reuse_statement.xl": "5a29c47be892d5daef74bd7cddfe9a4cbcb17dab953ebfa64567220dd71b6092",
+    "examples/learn/extlibs/sqlite/23_clear_parameters.xl": "ab236cf3f1f163ef54e225047aabf98f993cfa412cb5166c2b8a411f883ef0b1",
+    "examples/learn/extlibs/sqlite/24_blob_with_zero.xl": "071eb5197de2364f02cb1afd9f8c27d747db7d44fa6c0e3ff8884ce66183bece",
+    "examples/learn/extlibs/sqlite/25_text_bytes.xl": "a436f727744cf451b5bdf156cd851599d31ae13b3c675b1b053f2d44aaeb5eb5",
+    "examples/learn/extlibs/sqlite/26_text_as_blob.xl": "4188946846bdb1d0d8b6f99bee177937162a74a65de89084ad654ed816325f95",
+    "examples/learn/extlibs/sqlite/27_database_error.xl": "b49a27024a547647ca8a4ddd07fca658106456cc4bdc493eb6c36f59cf56e8cc",
+    "examples/learn/extlibs/sqlite/28_statement_error.xl": "959c5ef1240a7ebc953059a9533c53acfabece8cad939f32e3c29e05dcb9e3d9",
+    "examples/learn/extlibs/sqlite/29_open_flags.xl": "c62e5738739a123d3304f5769384a6be66aafbe557dbaf5322863936f10fefb8",
+    "examples/learn/extlibs/sqlite/30_rollback_one_change.xl": "11dbb1d8b2aae3184dd45a760ade4897a9ab0b8bf406ba391cf5cad3ec173515",
+    "examples/learn/extlibs/sqlite/31_native_open_options.xl": "e952914671944ea862955895554800108cb92c95cf2668f1911133048c3daa89",
+    "examples/learn/extlibs/sqlite/32_native_changes.xl": "ed0614f148c7c408ceb6fbc6aadc33c2ca670192df6ee89941b0bdf8555ff0c0",
+    "examples/learn/extlibs/sqlite/33_parameter_count.xl": "771a81c503fb5b850dfe42d797b3df2ab2ba9074c4cc88d46a10751b4bf9bf32",
+    "examples/learn/extlibs/sqlite/34_wide_integer.xl": "97c7ee0210955cd815f6c7fa1ee5d81a5590a1993aee29216c0dbc837f73127a",
+    "examples/learn/extlibs/sqlite/35_native_double.xl": "41e328d5dd7b90d33f896f4154d499dbb3673b2a024d92db4181ad251cb70b14",
+    "examples/learn/extlibs/sqlite/36_native_null.xl": "386f315f93ec006a5a4d98cf6805e5583b18cc24b9ce9cb1121157547e7deb28",
+    "examples/learn/extlibs/sqlite/37_native_reuse.xl": "a2fd5908eee2d97a6d8d81a9fe4c1c0d02f37856da5e63bdf141e4ee6ce2aebf",
+    "examples/learn/extlibs/sqlite/38_native_blob.xl": "2fe7f32667acd13246a4e0ee6db592ad3d9e0cc46306dfd6777bbe1346a34229",
+    "examples/learn/extlibs/sqlite/39_native_text_bytes.xl": "d7b5dc20d59b819db8c5581c560f5daf975cad938f329c05ca44c693a3e01be3",
+    "examples/learn/extlibs/sqlite/40_native_blob_text.xl": "e7e6da18510a62d6ec22b6eba00db42dc4e1917260294295303439d46c586c23",
+    "examples/learn/extlibs/sqlite/41_native_database_error.xl": "f82141aab7a2f05c77f196045a39cb517718feb58f831301130ba95859884a64",
+    "examples/learn/extlibs/sqlite/42_native_statement_error.xl": "7446df3be70bae28f88c9fc4ca52235d1edd91ab4e1bc070892eeebefb97797e",
+    "examples/learn/extlibs/sqlite/43_failed_prepare.xl": "0fcc3b39912f0ff9bb92c260a82d48600b4c16ed2a3b42aaa7cf7a0be16d770f",
+    "examples/learn/extlibs/sqlite/44_initial_state.xl": "3be2f98755d8681d83291994e0322d17f1a9366d68fae84128d799386a61662c",
+    "test/cases/extlib_sqlite.xl": "a85b993daf8b917a325bf37328b66dd2ebcdb89b7ede4f34c6b570d32d487ebd",
+    "release/win_x64/examples/extlibs/database/sqlite.xl": "2b35722eed46f619af2a16ab3a2eec10240442b5190c676bd7e314c658fcbb9d",
+    "release/win_x64/examples/extlibs/database/sqlite_basic.expected.txt": "eeca0aa74df20cc8930827d033246abe8c4e5afb795d03b64f9b3d4813c16102",
+    "release/win_x64/examples/extlibs/database/sqlite_basic.xl": "21bc92bad4b19a321bf84688c5d36fbfd51bd5df583aa97c4b17d226275e440a",
+    "lib/xrt/xrt.h": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/support/extlib_sqlite_runtime.c": "a7ee35373e276dbd5a7d7ce96672b890a10a1d7b768b5c2a90694660ef67a829",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "test/suites/12_phase1_extlibs.bat": "04890c92ac1bf85ff10d05c30babd3e015d46915f7b461433582b7e8b524b4d9",
+    "test/phase1_extlibs.json": "f536a44b5e0701c8bcfaacbf46d5ea00ded033d09d9975fa47cfbc8a2cf82e50",
+    "dev/extlibs/qualification/sqlite_reopen.xl": "d379500130530a38ba10fc0ecac7187188bd5ba34e5683479b3708f87f574c04",
+    "release/win_x64/extlibs/sqlite/README.md": "f2695c6306ec9a83e4f34fd7978a0e4e11dc548ad880fd7c0c9ba8cebb0cba97",
+    "release/win_x64/extlibs/sqlite/sqlite_native.c": "e1ce0f7efce2f15f7806038e387dcb0eadd27f5a1134f950c3fc31281c62cfe1"
+  },
+  "windows": {
+    "installed": {
+      "compiler": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "report": "a8ccdb7627c5d37b38f45c0fa4c08fe928564a15fb81a608c769d2fb34c0949a",
+      "checks": 86,
+      "artifacts": 17,
+      "negativeControls": 3,
+      "prototypes": 44,
+      "constants": 45,
+      "threadJitMs": 101685,
+      "allocatorFaults": 149,
+      "fileOutput": {
+        "bytes": 2775552,
+        "sha256": "ea1917e3af182bc08b17ffa5b26af15330b6b6444eebf32b7ce58a498f0d2a2c"
+      }
+    },
+    "rebuilt": {
+      "compiler": "e564c29793e05e773cadc62129fde9562a44a3ea73763602a93894a8883b52b2",
+      "report": "1ae7e8e5570640e6f072441a19151a599a48004be1ba03e387baefa724b240b9",
+      "checks": 86,
+      "artifacts": 17,
+      "negativeControls": 3,
+      "prototypes": 44,
+      "constants": 45,
+      "threadJitMs": 87912,
+      "allocatorFaults": 149,
+      "fileOutput": {
+        "bytes": 2781184,
+        "sha256": "e85653200fd61deee4635559ef04f946858ef1ccbce9bf2ce2577f2220122f57"
+      }
+    },
+    "normalPaths": [
+      "check",
+      "run",
+      "build",
+      "standalone"
+    ],
+    "lessonsExpectedLines": {
+      "01_open_memory": [
+        "opened"
+      ],
+      "02_read_query": [
+        "42"
+      ],
+      "03_bind_parameter": [
+        "tea"
+      ],
+      "04_commit_and_reopen": [
+        "7"
+      ],
+      "05_rollback_to_savepoint": [
+        "2",
+        "1"
+      ],
+      "06_rollback_after_duplicate_key": [
+        "false",
+        "0"
+      ],
+      "07_group_stock_totals": [
+        "rice=5",
+        "tea=7"
+      ],
+      "08_keep_rows_without_a_match": [
+        "rice=unassigned",
+        "tea=North"
+      ],
+      "09_bind_limit_and_offset": [
+        "rice",
+        "beans"
+      ],
+      "10_library_version": [
+        "true",
+        "true",
+        "true"
+      ],
+      "11_memory_connection": [
+        "true",
+        "false"
+      ],
+      "12_query_one_row": [
+        "1",
+        "tea",
+        "3"
+      ],
+      "13_insert_one_item": [
+        "tea",
+        "3"
+      ],
+      "14_filter_and_order": [
+        "tea",
+        "rice"
+      ],
+      "15_row_identifier": [
+        "1",
+        "1",
+        "2"
+      ],
+      "16_count_changes": [
+        "2",
+        "1",
+        "3"
+      ],
+      "17_bind_text": [
+        "chef's tea"
+      ],
+      "18_bind_numbers": [
+        "3",
+        "2.5",
+        "7.5"
+      ],
+      "19_column_names": [
+        "2",
+        "name",
+        "quantity",
+        "tea",
+        "3"
+      ],
+      "20_null_or_empty": [
+        "true",
+        "true",
+        "true"
+      ],
+      "21_walk_rows": [
+        "tea",
+        "rice"
+      ],
+      "22_reuse_statement": [
+        "2",
+        "rice"
+      ],
+      "23_clear_parameters": [
+        "tea",
+        "tea",
+        "true"
+      ],
+      "24_blob_with_zero": [
+        "true",
+        "3",
+        "true"
+      ],
+      "25_text_bytes": [
+        "true",
+        "3",
+        "true"
+      ],
+      "26_text_as_blob": [
+        "true",
+        "tea"
+      ],
+      "27_database_error": [
+        "true",
+        "true"
+      ],
+      "28_statement_error": [
+        "true",
+        "true"
+      ],
+      "29_open_flags": [
+        "true",
+        "true"
+      ],
+      "30_rollback_one_change": [
+        "1",
+        "0"
+      ],
+      "31_native_open_options": [
+        "true",
+        "true"
+      ],
+      "32_native_changes": [
+        "1",
+        "2",
+        "1",
+        "3"
+      ],
+      "33_parameter_count": [
+        "2",
+        "3",
+        "units",
+        "7",
+        "14"
+      ],
+      "34_wide_integer": [
+        "5000000000"
+      ],
+      "35_native_double": [
+        "true",
+        "2.5"
+      ],
+      "36_native_null": [
+        "1",
+        "0"
+      ],
+      "37_native_reuse": [
+        "tea",
+        "none"
+      ],
+      "38_native_blob": [
+        "3",
+        "true"
+      ],
+      "39_native_text_bytes": [
+        "true",
+        "4",
+        "true"
+      ],
+      "40_native_blob_text": [
+        "true",
+        "tea"
+      ],
+      "41_native_database_error": [
+        "true",
+        "true",
+        "true",
+        "true"
+      ],
+      "42_native_statement_error": [
+        "true",
+        "true"
+      ],
+      "43_failed_prepare": [
+        "true",
+        "true",
+        "true"
+      ],
+      "44_initial_state": [
+        "true",
+        "tea",
+        "false"
+      ]
+    },
+    "timing": "The original test_sqlite_threads-jit timed out once at the 120 second limit, then passed separately and in all subsequent complete gates without a timeout increase. No cause attributed."
+  },
+  "cross": {
+    "win_x64": {
+      "exit": 0,
+      "source": "d379500130530a38ba10fc0ecac7187188bd5ba34e5683479b3708f87f574c04",
+      "artifact": "fa47aa44f8f2b2433652bd6bbef6f1fad2e9ab2ffbb62903765fcac5d09f9dbc",
+      "plan": "443fe884d1b5916216906e422b35c71750a5c58d1dfa1116c262cb13f581b89d",
+      "executed": true
+    },
+    "linux_x64": {
+      "exit": 0,
+      "source": "d379500130530a38ba10fc0ecac7187188bd5ba34e5683479b3708f87f574c04",
+      "artifact": "3f1254dc5be902d33f3a0e97bdb48643057943f53f809b564283552b82f5e9e8",
+      "plan": "1a0df8fe59591b9248f68e5166557c6c0a556247b9ec7a98bf7b9292fb9fe2c5",
+      "executed": false
+    },
+    "android_arm64": {
+      "exit": 0,
+      "source": "d379500130530a38ba10fc0ecac7187188bd5ba34e5683479b3708f87f574c04",
+      "artifact": "fa9b7bb1f98986bff482dceea184e9562a6a2f3718cbc0931c0b9e8c6b343b89",
+      "plan": "66b0d35a472029a4234beded66f277af3ad15957f090ef3919a13daf0e8fa2e7",
+      "executed": false
+    }
+  },
+  "linux": {
+    "environment": "Debian x86_64 in offline QEMU TCG. Linux tools and staged package bytes are pinned. No installation on a published host.",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "log": "5983e0e250217f53f6a78b9dedca025d43cc341e79ca99f4f9ba7bbd7f91a153",
+    "manifest": "485b67de856e10a354a256b7740b4dfd974740a7f4f2f31ceae846fccdf34593",
+    "fileCount": 697,
+    "runner": "9d0c06ee5840ab6ca2e321797da7b04c64eb1779992ef05e8c37c42fab413f16",
+    "observations": {
+      "silent-exit": {
+        "report": "7ba2c0fbbdee620a38caea0c9951984385fd838186d1b5bf13de95b8f144e4a3",
+        "stage": "vendor-compile",
+        "status": 37
+      },
+      "test/cases/extlib_sqlite.xl": {
+        "files": 133,
+        "program": "c634fc776acc040fba57a8d726183e4c429f0767d765ee8075a98387c891bb84",
+        "report": "27a77bd7bccf8225113734a2ab8b9d9d3f4fd407dd4b739eb1451f9943258f71",
+        "stdout": "74e531c63d646eaf01c3dbed0a53e65dcefb7090be342820b26f380e7d41a88a"
+      },
+      "dev/extlibs/qualification/sqlite_reopen.xl": {
+        "files": 126,
+        "program": "785ea7fd96bcf709e3de345d6a0e483a03ec7c48ef36b11e3b8601e7d8da501e",
+        "report": "6e97d522c37e1a88f51757dbde3bbf6ad0f306c897b4c62d5c45d339fbcab1a2",
+        "stdout": "48c9b8289d4761913d68b984f7f8b7bb503ba40bb2804541e7bfada79cb6dda9"
+      },
+      "release/linux_x64/examples/extlibs/database/sqlite_basic.xl": {
+        "stdout": "eeca0aa74df20cc8930827d033246abe8c4e5afb795d03b64f9b3d4813c16102"
+      },
+      "release/linux_x64/extlibs/sqlite/test/file.xl": {
+        "files": 128,
+        "program": "ed0a9fa2cc566824cae1fbad0390de0ff112e9b8c16b216babce18a91c58f281",
+        "report": "b89fc52c59f9ba3f335fd52c90c1adc92cda98e131fa3753ccda0fc1fdfc92d5",
+        "stdout": "f91b89dce7272f298e79c886bb975911543992e0def333b015978ec6a9556e06"
+      },
+      "release/linux_x64/extlibs/sqlite/test/boundaries.xl": {
+        "stdout": "30ebf4dfeb6fc6c7f238a0a3f09b9f2c1e63f658ce904b129b6f6a73b9600a28"
+      },
+      "release/linux_x64/extlibs/sqlite/test/nul_inputs.xl": {
+        "files": 128,
+        "program": "c581870d2c890551633e5cceae901fcc6e09d59e06aa81c466d8677758ba9a7d",
+        "report": "13420d59d785fcbf1dd90cdf20ded7e0191c257df834813897c8aed3138e0e55",
+        "stdout": "952f298599e2b7e85df4cf6575922791e551a790cc94b336c6ba98ecd597e2c4"
+      },
+      "release/linux_x64/extlibs/sqlite/test/owned_results.xl": {
+        "stdout": "d828a33033981e602acff234373e9ae4e0cc0ba36c1c94af2c021940d206b4ee"
+      },
+      "release/linux_x64/extlibs/sqlite/examples/wal_snapshots.xl": {
+        "files": 128,
+        "program": "d54c6e4aa171205c60a0eb562ad0bc309c7cf6256a5a4b35bb1efc850428b1a6",
+        "report": "5a73a8fe61a2d13781bf7a9ca0f08a15a62034586118b8c882aaf6c37aa0b90a",
+        "stdout": "00005473f48e2318643f2214290bbd5c97d28cef93ee57a476d5824c60f8280c"
+      },
+      "release/linux_x64/extlibs/sqlite/examples/wal_snapshots_c.c": {
+        "stdout": "00005473f48e2318643f2214290bbd5c97d28cef93ee57a476d5824c60f8280c"
+      },
+      "release/linux_x64/extlibs/sqlite/examples/transactions.xl": {
+        "stdout": "b7e19705b588f8e9da09450babefc3ece36750750d1ce820f43390dd26915503"
+      },
+      "release/linux_x64/extlibs/sqlite/examples/transactions_c.c": {
+        "stdout": "b7e19705b588f8e9da09450babefc3ece36750750d1ce820f43390dd26915503"
+      }
+    }
+  },
+  "remaining": [
+    "Current installed xlc.dll accepts an interrupted output stream. Only the isolated source rebuild carries the fix. The original Windows disk truncation trigger and Linux silent exit have no conclusive explanation.",
+    "Linux evidence covers selected paths, not the full sanitizer gate. The intentional silent process exit verifies diagnostics, not the original exit trigger. No Android device execution.",
+    "Delivery bytes changed: release/win_x64/xl.exe. No external publication."
+  ],
+  "patches": {
+    "dev/extlibs/sqlite-reopen/package.patch": "c103b02c4db1ac529565bd428943666046ee2019eaabdc8185b1542d4181ee0b"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

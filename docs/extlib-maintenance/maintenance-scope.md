@@ -328,6 +328,16 @@ Windows 安装版和隔离源码版均通过 20 个教学示例及四库联测�
 
 Clang 三平台各构建 3 个产物，Windows 和 Linux 实际运行通过，Android arm64 仅检查产物。解码、缩放和写图使用默认便携包，四库联测显式指定包含 imagehash 的扩展库目录。未替换已安装编译器。详见[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-image-pipeline-20261227.json)。
 
+### SQLite 文件恢复、诊断和独立程序
+
+[Windows 写出复验](../../dev/extlibs/sqlite/pe-output.md)证实安装版 xlc.dll 遇到管道短写仍会把失败报为成功。源码修复在隔离编译器中生效，8 种故障下构建均返回 1，已有 EXE 保持不变。尚未替换发布编译器。不能由这个复现推断旧磁盘文件的截断原因。
+
+[新增回归](../../dev/extlibs/qualification/sqlite_reopen.xl)在中文路径创建文件，写入超过浮点精确整数范围的行号、含 NUL 的文本和 BLOB，重复主键失败后回滚到保存点，重用语句并提交。重开时检查转换异常能释放内部语句，普通关闭报告忙，延迟关闭后已有语句能继续读完。回归已接入两端的 SQLite 验证脚本。[运行包补丁](../../dev/extlibs/sqlite-reopen/package.patch)修正现行示例入口并补充关闭语义，供应商源文件和公开接口不变。
+
+Windows 安装版和隔离源码版各通过 86 项，含 44 个生成原型、45 个常量、149 个分配故障点、17 个独立产物完整性检查及 3 个截断对照。首次线程 JIT 超时，按原 120 秒上限单独复跑及后续整套检查通过。两套编译器各验证 44 个教学示例的检查、JIT、独立构建及运行，输出与示例预期相符。Clang 默认便携包在 Windows x64、Linux x64 和 Android arm64 构建成功，Windows 产物运行通过。开发和运行目录已同步，14 项 IDE 目录测试通过。
+
+离线 Linux x64 实测 11 个 JIT 入口，包括事务和 WAL 的 C 与 XLang 示例。中央用例、文件锁、数据库重开、NUL 输入和 WAL 的 XLang 入口还通过本机独立构建与运行，按输入报告核对了包源码、SQLite 源码和产物摘要。模拟无输出退出 37 时，脚本保留正确的失败阶段、退出码和输入指纹。历史无诊断退出原因、当前 Linux 完整 ASan 和 UBSan 检测及 Android 设备运行仍待核实。详见[逐项记录](../../dev/release-materials/provenance/extlib-maintenance-sqlite-reopen-20261228.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -396,7 +406,7 @@ Clang 三平台各构建 3 个产物，Windows 和 Linux 实际运行通过，An
 | `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 与离线 Linux 通过帧、内存和回环，Android 已链接，设备与长期负载待验 |
 | `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | IDE 绑定匹配，Windows 78 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
 | `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 待复验 |
-| `sqlite` | SQLite 数据库 | 双平台有完整通过记录，历史产物截断、异常退出仍待核清。 | 待复验 |
+| `sqlite` | SQLite 数据库 | 双平台有完整通过记录，历史产物截断、异常退出仍待核清。 | Windows 两版各 86 项、Linux 11 个即时及 5 个独立用例通过，写出修复待交付，历史原因与 Linux 完整检测待核 |
 | `stb_image_resize2` | 图像缩放 | 自身验收通过，依赖 stb_image 的构造器边界和旧挂载风险需复核。 | Windows 43 项、Linux 40 种行布局及四库联测通过，Linux 完整检测待验 |
 | `tar` | TAR 打包与解包 | 覆盖提取和低内存回滚风险未关闭。 | Windows 默认测试通过，已修复关闭后低内存回滚。覆盖解压与 Linux 待验 |
 

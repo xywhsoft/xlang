@@ -371,3 +371,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/config-hcl-ini/queries-20261227/package.patch -text -whitespace
 /dev/extlibs/aho-bloom-lifetime/package.patch -text -whitespace
 /dev/extlibs/image-pipeline/package.patch -text -whitespace
+/dev/extlibs/sqlite-reopen/package.patch -text -whitespace

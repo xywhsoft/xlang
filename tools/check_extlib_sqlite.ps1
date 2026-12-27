@@ -20,7 +20,8 @@ $hashes = [ordered]@{}
 $pkg = 'release/win_x64/extlibs/sqlite'
 $sources = @("$pkg/sqlite_native.c", "$pkg/third_party/sqlite3.c")
 $cases = @('test/cases/extlib_sqlite.xl', "$pkg/test/boundaries.xl", "$pkg/test/file.xl",
-    "$pkg/test/nul_inputs.xl", "$pkg/test/owned_results.xl")
+    "$pkg/test/nul_inputs.xl", "$pkg/test/owned_results.xl",
+    'dev/extlibs/qualification/sqlite_reopen.xl')
 function InputPaths {
     @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h','lib/xruntime/xruntime.h',
       'release/win_x64/include/xrt_decl.h','release/win_x64/include/xruntime_decl.h','release/win_x64/include/xl_extlib_abi.h',
@@ -28,6 +29,7 @@ function InputPaths {
       'tools/sqlite_pe_artifact.ps1',
       'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/run_extlib_c.ps1',
       'test/phase1_extlibs.json','test/suites/12_phase1_extlibs.bat','test/cases/extlib_sqlite.xl',
+      'dev/extlibs/qualification/sqlite_reopen.xl',
       'release/win_x64/examples/extlibs/database/sqlite.xl','release/win_x64/examples/extlibs/database/sqlite_basic.xl',
       'release/win_x64/examples/extlibs/database/sqlite_basic.expected.txt')
     Get-ChildItem (Join-Path $Root $pkg) -Recurse -File |

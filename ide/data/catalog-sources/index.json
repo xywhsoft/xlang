@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "3df792b1a41b63c87bf43aa9a4a92c87167fdfed3f89402656eafcfde91a1bd7",
+  "catalogSha256": "27a33ff35f68745c1becaf192c3baaf21d6738f0a9ae1bf0e68906e6b359f39c",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2019,7 +2019,7 @@
     },
     {
       "path": "release/win_x64/extlibs/sqlite/README.md",
-      "sha256": "e9c9c8476236bcf75c62d1c888bebd155c5bd5aba84a8abb2d408693481e116c",
+      "sha256": "f2695c6306ec9a83e4f34fd7978a0e4e11dc548ad880fd7c0c9ba8cebb0cba97",
       "state": "available"
     },
     {

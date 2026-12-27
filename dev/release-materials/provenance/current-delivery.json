@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localSqliteReopen": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-sqlite-reopen-20261228.json",
+    "provenanceSha256": "10a2548b31e4da89ccb4f07cb293a0092b995e67706c984f09b7d8273c7444fc",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSqlitePe": {
     "date": "2026-12-28",
     "platform": "win_x64",
