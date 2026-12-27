@@ -8,6 +8,15 @@
 #include "xlang_xhttp_url.h"
 
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpRequestPolicy;
+extern const XL6_ForeignViewDescriptorV1 xl6XhttpRequestFieldsPolicy;
+
+typedef struct XL6XhttpRequestCall {
+    xhttprequest* Request;
+} XL6XhttpRequestCall;
+
+typedef struct XL6XhttpRequestFieldWatch {
+    const xhttpheaders* Fields;
+} XL6XhttpRequestFieldWatch;
 
 static inline int xl6XhttpRequestCreate(xstrview method, xstrview url, xhttprequest** output)
 {

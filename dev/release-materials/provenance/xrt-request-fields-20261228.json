@@ -1,0 +1,107 @@
+{
+  "scope": "Borrow request headers and trailers with the existing owner view mechanism. Windows x64 source and native configurations.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "installedExample": "xhttp/examples/edit_request_fields.xl",
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "providers": {
+    "xhttp": {
+      "dynamic": "84833df932bf99051a220589d30eddfabd9e3636803be260e6dd933d4d46421c",
+      "static": "91418520787b6e682599f10e563d80cb0cfb9047b7a94b72cdb5f4a6c777abfa"
+    }
+  },
+  "expected": {
+    "examples": {
+      "build_client_request": "POST /items\napplication/json",
+      "build_form_request": "/search?lang=zh-CN\nq=green+tea",
+      "build_http1_server_reply": "200 tea",
+      "edit_request_fields": "2 1\nready",
+      "evaluate_conditional_request": "GET 304\nPUT 412",
+      "parse_http1_server_request": "POST /catalog tea",
+      "prepare_chunked_request": "POST /upload HTTP/1.1\nHost: example.test\nTransfer-Encoding: chunked\nTrailer: X-Result\n\n\n0\nX-Result: ok",
+      "prepare_http1_request": "POST /items HTTP/1.1\nHost: example.test\nContent-Length: 3",
+      "read_request_origin": "same origin https://app.example",
+      "request_text": "retained bytes 7",
+      "serve_http1_over_loopback": "server 200 tea",
+      "write_multipart_request": "/readings\nmultipart/form-data true"
+    },
+    "tests": {
+      "request_allocation_failures": "xhttp request allocation rollback and heap balance passed",
+      "request_contract": "xhttp request URL, header limits and ownership passed",
+      "request_parameters_contract": "xhttp request query and urlencoded form passed",
+      "request_plan_allocation_failures": "xhttp HTTP/1 preparation rollback and heap balance passed",
+      "request_plan_contract": "xhttp HTTP/1 target forms, snapshots and framing validation passed",
+      "request_text_contract": "xhttp request text and type rollback passed",
+      "request_trailers_contract": "xhttp HTTP/1 TE and frozen chunked trailers passed",
+      "server_core_contract": "xhttp server request, reply and response state passed"
+    }
+  },
+  "negativeChecks": {
+    "positive": 0,
+    "editor_close": 1,
+    "readonly_set": 1,
+    "readonly_close": 1
+  },
+  "packageSha256": "3840660e1f74ce1a610e980be1057c95baa9a7d05e132ff41278cc74b3856b84",
+  "linkages": [
+    "source",
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "jit": 80,
+  "standalone": 80,
+  "catalogPrograms": 887,
+  "trace": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "notes": [
+    "Headers and trailers have stable addresses. The root uses the existing scope and delays destruction until the last active call completes. No compiler or runtime changes.",
+    "The installed source and native configurations each exercised edits, invalidation, clones, allocation failures and the frozen HTTP/1 plan.",
+    "Linux batch 435 has seven pinned inputs. This report does not count it as passed. Only the xhttp hash is changed in the live portable lock."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/request.xl": "d232adfedd74d8964725c8930c5b9eb2b702dd27d681e6bf1038b9abf68b5972",
+    "lib/bindings/xhttp/native/request.c": "b36a1a9e0a14f98d9d3e464640fa45b1000c50bdf219ff24a1cef7cd3ffec311",
+    "lib/bindings/xhttp/include/xlang_xhttp_request.h": "8d4d59526ed44c1e64b143eba2082c76b6047a28f96f8ccff7b3ee17d9d688b9",
+    "lib/bindings/xhttp/test/request_contract.xl": "d83a29cdcf4b3251dd1522b15e641625da03540ae9b94efa1eabe33a731b35d6",
+    "lib/bindings/xhttp/test/request_trailers_contract.xl": "a135f097343fdb5238fa03c08c00893ab9fd197fdecb6898a25e5604746a6fc7",
+    "lib/bindings/xhttp/test/request_allocation_failures.xl": "13c7b7843a4254caec85e6b22ac357ff15154a2d1bd18f8d47f1222f65662439",
+    "lib/bindings/xhttp/examples/edit_request_fields.xl": "7349f2fd9fb1d233cefa88d7feb7d2243fed8b965358a837d991c0f1b2d920ce",
+    "lib/bindings/xhttp/README.md": "c4adecc767b14b754fd187409288894680f7788d735d136a8d3070d75c9c32ec",
+    "tools/check_xhttp_url.py": "7ba9c95fc928a3887e51b2382e1fb933df86df2cf619ee89b56c0e6d543fe5aa",
+    "tools/check_xhttp_native.py": "1f10fb42b3e25ed60f57e3a1bc662b9d58aac2e489795d5df369203a7dda73a9",
+    "dev/extlibs/portable.lock.json": "c56bdfaef2be957821bb1a5e8c534540f71dd8ce74e274933a930b195a0fa2c2"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "headers581/fast.py": "2b0b4719a351b51da61d295f618f30d4d3ea6d56e3d48f52005004e23b992d0f",
+    "headers581/fast3.log": "ab4687d3beafa2790b9e8429f1c4d544fd97b0aa28b10e13f6453bfaf94d9e7b",
+    "headers581/run.py": "cc2ee88d46ca28a527017865c42ca5723418a5e2f43d90499b9ba9e2c36d13cd",
+    "headers581/run1.log": "d66e9e9f21714d595eb60d0b74c3537714a3f75533213f37f0f971b85aef1112",
+    "headers581/run1/source/report.json": "5bf3ead13f48db13d08a528bb1e7e867d98a6b42fcce571731b69975473dd63b",
+    "headers581/run1/native/report.json": "3022cdba5c6b72b4a21b8abbba3fcfc272f177bf835745a980df1c6a774fcbe0",
+    "headers581/run1/build/build.json": "f94af8be300ea8d5175a7f6de22141338d473ac9158651236e6af9fff7ed88cd",
+    "headers581/run1/expected.json": "9d57c99339bea3809a2cabc49917ac69a164bc4c2e4d09ca000aca74dccac06a",
+    "headers581/run1/pinned.json": "7a6914ed6eda3cb8ac1117df8e2aeca52fb5a7e16f549b525edb5bd4439e1075",
+    "headers581/kit/report.json": "5a992ed93d5a5c97c6ec7eb79f685058ca912c36bcf0e2fcfa84450f892b03e3",
+    "headers581/native/build.json": "16987760f1889c148569ceb3bbcc355c0094702878f1e675301ecfcac13a05e5",
+    "headers581/trace1.json": "89e3681ccb2019cf883343d5be5d801346991425f72270a3d0df851536d6b261",
+    "headers581/negative.py": "0c1de1ba9af645bbc9e3ea3148608ef71f5491550a49e2d89dba770d62d1048a",
+    "headers581/negative1.log": "c3df5933a940ba734eaa4b871e6fe9a955f7590617afbf7b51cb62a5843e9e52",
+    "headers581/negative1/results.json": "fd70992d5118c1bcc5b57f4a472df85cee553950b91b8369f941d4b8f3690ac9",
+    "headers581/src/dev/extlibs/portable.lock.json": "c56bdfaef2be957821bb1a5e8c534540f71dd8ce74e274933a930b195a0fa2c2",
+    "headers581/negative1/editor_close.xl": "4c35760454c83c6a4900b55ab8f408ff656d6dd46a3157e3c0df6bf9985a2add",
+    "headers581/negative1/positive.xl": "a8b18eef33ae188c85e0cafc61b5bd925212753ae6b37c7557ee681d4fcde71e",
+    "headers581/negative1/readonly_close.xl": "1966b2d0e54fa45b17bb42f9856135fc09131ee549bd9d6acbb485f80e58a516",
+    "headers581/negative1/readonly_set.xl": "788eee6982e5de3eab175d938741cff10e085bc77e9253929c0329b686b23a11",
+    "ai459/pass25e-435/pinned.json": "ceb88b4a0822103d3104714d0c5c6849e726f78ea0597de728479da7d357dd38",
+    "ai459/pass25e-435/inputs/cases.json": "4b5211216921a273e002b7f593e7e5de0e675a65e3b3ae018e96a3791151ae0f",
+    "ai459/pass25e-435/inputs/verify.py": "d55eeda022def739c07173bd2bdd54e446e86d68b9e9e1fee3eab9ae12af2b65",
+    "ai459/pass25e-435/inputs/files.json": "0ce5548b9519af25a08fe2699ec3ca00c34db0948e96841d03f2cf9f089c3203"
+  }
+}

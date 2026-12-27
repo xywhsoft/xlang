@@ -74,6 +74,7 @@ end
 func checkMutation(xhttp.HttpRequest previous, func(xhttp.HttpRequest) as bool update)
     for budget in range(64)
         auto request = previous.clone()
+        auto fields = request.editHeaders()
         try
             bool failed = false
             bool injected = false
@@ -93,6 +94,7 @@ func checkMutation(xhttp.HttpRequest previous, func(xhttp.HttpRequest) as bool u
             end
             assert request.urlText() == "https://example.test/submit?old=1#note"
             assert (request.header("Content-Type") ?? b"") == b"text/plain"
+            assert (fields.firstValue("Content-Type") ?? b"") == b"text/plain"
             assert (retainBodyBytes(request) ?? b"") == b"original"
         finally
             request.close()
@@ -134,6 +136,18 @@ func main(...) as int
                 url.close()
                 auto body = clone.body()
                 if body != null then body.close() end
+            finally
+                clone.close()
+            end
+        end)
+        measure(func()
+            auto clone = request.clone()
+            try
+                auto editor = clone.editHeaders()
+                auto fields = clone.editTrailers()
+                assert fields.add(b"X-Result", b"ok") and clone.trailers() != null
+                auto copy = editor.clone()
+                copy.close()
             finally
                 clone.close()
             end

@@ -78,6 +78,7 @@ MESSAGE_EXAMPLES = {
     "decode_content_encoding.xl": "hello from HTTP",
     "choose_response_encoding.xl": "Content-Encoding: gzip\nVary: Accept-Encoding",
     "inspect_content_encodings.xl": "gzip\ndeflate\nbr\n1",
+    "edit_request_fields.xl": "2 1\nready",
     "build_client_request.xl": "POST /items\napplication/json",
     "upload_sizes.xl": "2 files 5 bytes",
     "build_form_request.xl": "/search?lang=zh-CN\nq=green+tea",

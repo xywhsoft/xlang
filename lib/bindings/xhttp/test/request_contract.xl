@@ -81,6 +81,48 @@ func checkOwnership()
     end
 end
 
+func checkFieldEditor()
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/items")
+    auto first = request.editHeaders()
+    auto second = request.editHeaders()
+    assert first.reserve(c_size(4), c_size(96))
+    assert first.add(b"X-Tag", b"first") and second.add(b"x-tag", b"second")
+    assert request.headerCount == 2 and first.countName("X-Tag") == 2
+    auto status, key, value = second.at(c_size(1))
+    assert (key ?? b"") == b"x-tag" and (value ?? b"") == b"second"
+    auto saved = second.clone()
+    try
+        assert request.setHeader(b"X-Tag", b"merged") and first.count == 1
+        assert (second.firstValue("x-tag") ?? b"") == b"merged"
+        assert request.setBytes(b"tea", b"text/plain")
+        assert (first.firstValue("content-type") ?? b"") == b"text/plain"
+        assert second.set(b"X-Tag", b"") and first.compact()
+        assert (request.header("x-tag") ?? b"missing") == b""
+        assert first.remove("X-Tag") == 1 and request.headerCount == 1
+        second.clear()
+        assert request.headerCount == 0 and first.count == 0
+        request.close()
+        bool expired = false
+        try
+            first.set(b"X-Tag", b"late")
+        catch detail
+            expired = true
+        end
+        assert expired
+        expired = false
+        try
+            auto size = second.count
+        catch detail
+            expired = true
+        end
+        assert expired and saved.countName("x-tag") == 2
+        assert (value ?? b"") == b"second"
+    finally
+        request.close()
+        saved.close()
+    end
+end
+
 func checkHeaderLimits()
     auto limits = xhttp.HttpHeaders.defaults()
     limits.InitialFields = c_size(1)
@@ -104,6 +146,7 @@ func main(...) as int
     checkParts()
     checkOwnership()
     checkHeaderLimits()
+    checkFieldEditor()
     println("xhttp request URL, header limits and ownership passed")
     return 0
 end

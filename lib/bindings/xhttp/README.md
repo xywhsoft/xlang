@@ -282,7 +282,9 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `setQueryParams()` 替换查询组件并保留 URL 片段，空参数表表达显式空查询。`setForm()` 按上游规则设置 URL 编码正文和唯一的 `Content-Type`。`setBytes()` 复制字节并按需设置类型，`setBody()` 保留正文引用，省略参数可清除正文。发送阶段的分帧属于后续 HTTP/1 准备层。 [构建查询与表单请求](examples/build_form_request.xl)
 
-借用的 URL、连续头字段数组和可变头字段对象由原生请求持有。语言层可直接修改请求字段，并在需要长期保存或交给其他 API 时取得拥有型快照。跨调用借用可变头字段对象的映射仍待完成。
+[编辑请求头和 Trailer](examples/edit_request_fields.xl) 先输出 `2 1`，再输出 `ready`。`request.editHeaders()` 返回 `HttpRequestFieldEditor`。在编辑器上追加两个同名字段后，通过请求合并它们。编辑器能看到这次修改，提前调用 `clone()` 得到的副本仍有两个字段。
+
+编辑器可以跨调用复用。`reserve` 预留空间，`countName` 统计同名字段，`firstValue` 和 `at` 返回字段的字节副本。`add`、`set`、`remove`、`clear` 和 `compact` 直接作用于请求。不要单独关闭编辑器。关闭请求后再使用编辑器会抛错。需要长期保留整个容器时可用 `clone()` 或 `request.copyHeaders()`，用完后关闭副本。
 
 ## HTTP/1 线路准备与 Trailer
 
@@ -292,7 +294,9 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 `addTrailer()`、`setTrailer()` 和 `removeTrailer()` 修改请求 Trailer。生成的 chunked 计划冻结 Trailer 声明与 `endChunk()` 的终块字节。定长正文附带 Trailer 时也可生成 chunked 线路。非 chunked 计划的 `endChunk()` 返回空字节。`acceptTrailers()` 原子地补齐接受响应 Trailer 所需的 `TE` 和 `Connection`，重复调用保持幂等。 [准备带 Trailer 的 chunked 请求](examples/prepare_chunked_request.xl)
 
-计划生成接口向 C 提供最终目标处的字段回调。语言侧的回调写入和跨调用借用可变 Trailer 容器仍待映射。
+`request.trailers()` 返回只读的 `HttpRequestFields?`。尚未创建容器时返回 `null`。`request.editTrailers()` 在首次调用时创建容器并返回可写编辑器。`clearTrailers()` 清空内容后，已有视图仍可复用。关闭请求会同时结束读写视图的借用。已经通过 `prepare()` 生成的计划不受后续修改影响。
+
+计划生成接口向 C 提供最终目标处的字段回调。语言侧的回调写入仍待映射。
 
 ## 通过传输驱动 HTTP/1 交换
 

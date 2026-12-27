@@ -36,6 +36,49 @@ func checkTrailerSnapshot()
     end
 end
 
+func checkTrailerViews()
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/upload")
+    assert request.trailers() == null and request.copyTrailers() == null
+    auto editor = request.editTrailers()
+    assert editor.count == 0 and request.setBytes(b"tea")
+    auto fields = request.trailers()
+    assert fields != null
+    if fields != null then
+        assert editor.add(b"X-Result", b"first") and fields.countName("x-result") == 1
+        auto saved = fields.clone()
+        auto plan = request.prepare()
+        try
+            request.clearTrailers()
+            assert editor.count == 0 and fields.count == 0
+            assert request.addTrailer(b"X-Result", b"second")
+            assert (fields.firstValue("x-result") ?? b"") == b"second"
+            assert editor.set(b"X-Result", b"third")
+            assert (request.trailer("x-result") ?? b"") == b"third"
+            request.close()
+            bool expired = false
+            try
+                editor.clear()
+            catch detail
+                expired = true
+            end
+            assert expired
+            expired = false
+            try
+                auto size = fields.count
+            catch detail
+                expired = true
+            end
+            assert expired
+            assert (saved.firstValue("X-Result") ?? b"") == b"first"
+            assert plan.endChunk() == b"0\r\nX-Result: first\r\n\r\n"
+        finally
+            plan.close()
+            saved.close()
+        end
+    end
+    request.close()
+end
+
 func checkUnknownBody()
     auto source, producer = xhttp.openBodyStream()
     auto request = xhttp.HttpRequest.open("POST", "https://example.test/upload")
@@ -69,6 +112,7 @@ end
 func main(...) as int
     checkTrailerSnapshot()
     checkUnknownBody()
+    checkTrailerViews()
     println("xhttp HTTP/1 TE and frozen chunked trailers passed")
     return 0
 end

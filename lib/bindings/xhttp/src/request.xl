@@ -18,7 +18,7 @@ export const c_int XHTTP_REQUEST_ERROR_FORM_DATA = 17
 
 extern "xrtHttpRequestDestroy" @header("xlang_xhttp_request.h") @no_raise @nonblocking @c_result("local_drop") func _dropHttpRequest(HttpRequest request)
 
-export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h") @lifetime("owned") @policy("xl6XhttpRequestPolicy")
+export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h") @lifetime("owned") @policy("xl6XhttpRequestPolicy") @scope("XL6XhttpRequestCall")
     native point handle
     static extern "xl6XhttpRequestCreate" @no_raise @c_text_view(0) @c_text_view(1) @c_result("owned_view") @factory(2,0,_dropHttpRequest) func open(string method, string url) as HttpRequest
     static extern "xl6XhttpRequestCreateFromUrl" @no_raise @c_text_view(0) @c_const(1) @c_result("owned_view") @factory(2,0,_dropHttpRequest) func open(string method, Url url) as HttpRequest
@@ -45,6 +45,7 @@ export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h")
     extern "xl6XhttpRequestTrailerDataAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerDataAt(c_size index) as (bytes?,bytes?)
     extern "xl6XhttpRequestReserveTrailers" @no_raise func reserveTrailers(c_size fields, c_size bytes) as bool
     extern "xl6XhttpRequestHeaderAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func headerAt(c_size index) as (bytes?,bytes?)
+    extern "xrtHttpRequestHeaders" @no_raise @c_result("owner_view",0) func editHeaders() as HttpRequestFieldEditor
     extern "xl6XhttpRequestCopyHeaders" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyHeaders() as HttpHeaders
 
     extern "xl6XhttpRequestSetAuth" @header("xlang_xhttp_client_auth.h") @no_raise @c_bytes_view(0) @c_bytes_view(1) func setAuth(bytes scheme, bytes data=b"") as bool
@@ -76,6 +77,8 @@ export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h")
     extern "xl6XhttpRequestTrailerValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func trailer(string name) as bytes?
     extern "xrtHttpRequestTrailerCount" @no_raise @c_const(0) get trailerCount() as c_size
     extern "xl6XhttpRequestTrailerAt" @no_raise @c_const(0) @c_outputs(2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func trailerAt(c_size index) as (bytes?,bytes?)
+    extern "xrtHttpRequestTrailers" @no_raise @c_const(0) @c_result("owner_view",0) func trailers() as HttpRequestFields?
+    extern "xrtHttpRequestEditTrailers" @no_raise @c_result("owner_view",0) func editTrailers() as HttpRequestFieldEditor
     extern "xl6XhttpRequestCopyTrailers" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func copyTrailers() as HttpHeaders?
     extern "xrtHttpBridgeRequestClearTrailers" @no_raise func clearTrailers()
 
@@ -83,4 +86,31 @@ export extern "xhttprequest*" class HttpRequest @header("xlang_xhttp_request.h")
     extern "xl6XhttpRequestPrepare" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttp1RequestPlan) func prepare() as Http1RequestPlan
     extern "xl6XhttpRequestPrepareForm" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_result("owned_view") @factory(2,0,_dropHttp1RequestPlan) func prepare(c_uint targetForm) as Http1RequestPlan
     extern "xl6XhttpRequestPrepareTarget" @header("xlang_xhttp_request_plan.h") @no_raise @c_const(0) @c_bytes_view(1) @c_result("owned_view") @factory(3,0,_dropHttp1RequestPlan) func prepare(c_uint targetForm, bytes customTarget) as Http1RequestPlan
+end
+
+// Views borrow the container. Individual fields and explicit clones are independent copies.
+export extern "const xhttpheaders*" class HttpRequestFields @header("xlang_xhttp_request.h") @lifetime("owner") @owner(HttpRequest) @policy("xl6XhttpRequestFieldsPolicy") @watch("XL6XhttpRequestFieldWatch")
+    native point handle
+    extern "xrtHttpHeadersCount" @no_raise get count() as c_size
+    extern "xrtHttpHeadersBytes" @no_raise get bytes() as c_size
+    extern "xrtHttpHeadersCountName" @no_raise @c_text_view(0) func countName(string name) as c_size
+    extern "xl6XhttpHeaderFirstValue" @no_raise @c_text_view(0) @c_result("bytes_view") func firstValue(string name) as bytes?
+    extern "xl6XhttpHeaderAt" @no_raise @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func at(c_size index) as (c_int,bytes?,bytes?)
+    extern "xl6XhttpCloneHeaders" @no_raise @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func clone() as HttpHeaders
+end
+
+export extern "xhttpheaders*" class HttpRequestFieldEditor @header("xlang_xhttp_request.h") @lifetime("owner") @owner(HttpRequest) @policy("xl6XhttpRequestFieldsPolicy") @watch("XL6XhttpRequestFieldWatch")
+    native point handle
+    extern "xrtHttpHeadersCount" @no_raise @c_const(0) get count() as c_size
+    extern "xrtHttpHeadersBytes" @no_raise @c_const(0) get bytes() as c_size
+    extern "xrtHttpHeadersCountName" @no_raise @c_const(0) @c_text_view(0) func countName(string name) as c_size
+    extern "xl6XhttpHeaderFirstValue" @no_raise @c_const(0) @c_text_view(0) @c_result("bytes_view") func firstValue(string name) as bytes?
+    extern "xl6XhttpHeaderAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"bytes") @c_output_view(4,"bytes") func at(c_size index) as (c_int,bytes?,bytes?)
+    extern "xl6XhttpCloneHeaders" @no_raise @c_const(0) @c_result("owned_view") @factory(1,0,_dropHttpHeaders) func clone() as HttpHeaders
+    extern "xrtHttpHeadersClear" @no_raise func clear()
+    extern "xrtHttpHeadersReserve" @no_raise func reserve(c_size fields, c_size bytes) as bool
+    extern "xrtHttpHeadersCompact" @no_raise func compact() as bool
+    extern "xl6XhttpHeadersAdd" @no_raise @c_bytes_view(0) @c_bytes_view(1) func add(bytes name, bytes value) as bool
+    extern "xl6XhttpHeadersSet" @no_raise @c_bytes_view(0) @c_bytes_view(1) func set(bytes name, bytes value) as bool
+    extern "xrtHttpHeadersRemove" @no_raise @c_text_view(0) func remove(string name) as c_size
 end

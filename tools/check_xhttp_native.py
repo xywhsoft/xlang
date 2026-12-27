@@ -142,6 +142,7 @@ def check(xl, out, timeout, selected=None):
         "request": (test / "request_contract.xl", [], "xhttp request URL, header limits and ownership passed"),
         "request-parameters": (test / "request_parameters_contract.xl", [], "xhttp request query and urlencoded form passed"),
         "request-oom": (test / "request_allocation_failures.xl", [], "xhttp request allocation rollback and heap balance passed"),
+        "edit-request-fields": (examples / "edit_request_fields.xl", [], "2 1\nready"),
         "build-client-request": (examples / "build_client_request.xl", [], "POST /items\napplication/json"),
         "build-form-request": (examples / "build_form_request.xl", [], "/search?lang=zh-CN\nq=green+tea"),
         "request-plan": (test / "request_plan_contract.xl", [], "xhttp HTTP/1 target forms, snapshots and framing validation passed"),

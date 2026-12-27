@@ -1,0 +1,34 @@
+// xl run lib/bindings/xhttp/examples/edit_request_fields.xl
+// 在本地组装请求，比较正在编辑的字段和独立副本。预期输出 2 1 和 ready。
+import xhttp
+
+func prepareUpload() as bytes
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/items")
+    try
+        auto headers = request.editHeaders()
+        assert headers.add(b"X-Tag", b"tea")
+        assert headers.add(b"X-Tag", b"coffee")
+        auto saved = headers.clone()
+        try
+            // 请求上的修改也会出现在编辑器里，副本保留原来的两个值。
+            assert request.setHeader(b"X-Tag", b"preview")
+            println(saved.countName("X-Tag"), headers.countName("X-Tag"))
+        finally
+            saved.close()
+        end
+
+        assert request.setBytes(b"tea", b"text/plain")
+        assert request.trailers() == null
+        auto trailer = request.editTrailers()
+        assert trailer.set(b"X-Result", b"ready")
+        // 字节值已复制，可以在请求关闭后使用。
+        return request.trailer("X-Result") ?? b""
+    finally
+        request.close()
+    end
+end
+
+func main(...) as int
+    println(encoding.decodeUtf8(prepareUpload()))
+    return 0
+end
