@@ -1,0 +1,241 @@
+{
+  "scope": "Windows x64 885 R3 with a rebuilt XWORK provider for the current XLLM-Session and a shared XHTTP query cursor.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "c95ad93a1",
+  "archive": "xlang-xrt25-windows-x64-885-r3-work4.zip",
+  "bytes": 40056772,
+  "sha256": "31fa2b3ce92c0b0d196eccd9ffb33e32ca1fe004dd4750571781aa7340a206f2",
+  "files": 1966,
+  "tree": {
+    "runtimeSha256": "1a09c3d292fc466eb4c5455918649ed88e6791aff0e9c0134aaa3bb60c18c957",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1951,
+    "guide": {
+      "programs": 885,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 897,
+  "extensionEntries": 16209,
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 95,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 56,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 70,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 29,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 48,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 11,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 91,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xmqtt/examples/copy_publish_payload.xl": "first 3 0100ff\nnext 2 8000",
+    "extlibs/xllm-session/examples/state_buffer.xl": "model_in_flight\nidle",
+    "extlibs/xhttp/examples/query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
+    "extlibs/xhttp/examples/query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "extlibs/xhttp/examples/query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
+    "extlibs/xhttp/examples/query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+    "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xhttp/examples/query_buffer.xl",
+    "extlibs/xhttp/examples/query_mixed_fields.xl",
+    "extlibs/xhttp/examples/query_snapshot.xl"
+  ],
+  "upstreamComparison": {
+    "added": [],
+    "changed": {},
+    "comparedRevision": "2bb68396e30b0263be385ce0fc606df36802add5",
+    "coreHeaderSha256": {
+      "compared": "14968ec2ee919c4e2d3d674b71051a9f0d0f5531598963aa5b77d7b59227e63c",
+      "locked": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43"
+    },
+    "extensionsMatch": true,
+    "lockedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "matchingHeaders": 50,
+    "matchingProducts": 25,
+    "removed": [],
+    "sharedChanges": []
+  },
+  "frontendInputs": 1204,
+  "frontendXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "workContract": "4246bee0d155067d29b2e08cf1730b1bc17c94ca9704e656504aae43a7d6eedd",
+  "supersedes": [
+    "xrt-trial884-20261227.json",
+    "xrt-trial885-20261227.json"
+  ],
+  "changedSinceOriginal885": [
+    "README.md",
+    "extlibs/xhttp/README.md",
+    "extlibs/xhttp/include/xlang_xhttp_query_params.h",
+    "extlibs/xhttp/native/query_params.c",
+    "extlibs/xhttp/native/static/libxhttp_native.a",
+    "extlibs/xhttp/native/static/xlang.package.json",
+    "extlibs/xhttp/native/xhttp_native.dll",
+    "extlibs/xhttp/src/query_params.xl",
+    "extlibs/xhttp/xlang.package.json",
+    "extlibs/xwork/include/xwork_host_sha.h",
+    "extlibs/xwork/native/static/libxwork_native.a",
+    "extlibs/xwork/native/static/xlang.package.json",
+    "extlibs/xwork/native/xwork_native.dll",
+    "extlibs/xwork/xlang.package.json",
+    "xrt25-885.html"
+  ],
+  "unitTests": 267,
+  "notes": [
+    "All 885 downloads checked with 12 support files. All 897 lesson inputs match the previous 885 kit. All other packages outside XHTTP and XWORK are unchanged.",
+    "20 JIT smoke cases. Three lessons downloaded from the guide also ran as standalone executables. Full execution, migration and performance are qualified separately.",
+    "Catalog generated with the matched compiler and header. Release was not modified."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "closure574/xlang-xrt25-windows-x64-885-r3-work4.zip": "31fa2b3ce92c0b0d196eccd9ffb33e32ca1fe004dd4750571781aa7340a206f2",
+    "closure574/xrt25-885.html": "80a18f13fa3c7e116f7a65100131b110a3bab24d6918a0950b7c23186baea17c",
+    "closure574/ntrial1/inputs.json": "297779d03aa384ee7fedf03f900df62c316d24bfb71633e94baa31ac4875d110",
+    "closure574/ntrial1/trial.json": "8ae958581403df567f67d4d52cca234a486377cfeeace74d722204018a468fd9",
+    "closure574/extra1/report.json": "339b8fee9a5acc1043210ca15defdf1c74e78eb1beaec792ced8b03de1209876",
+    "closure574/extra1-step.log": "499f175306b04ee174bdad8c910c8891d90fbc4b8c257a7d2e2adf9eb19815c7",
+    "closure574/ntrial1-step.log": "fe9ff239d487ea1b95dfee3f4d9cc62c0ce466c431de7bc824019b03c018bda9",
+    "closure574/stage/report.json": "8cd6d2702794d472500f6d5b76fd31fd482006a0656b472652a55e644ad97f46",
+    "closure574/kit/report.json": "99ba9f02c22b09d3770c0ac1072d13e025934e499513165665a7636b436226e4",
+    "closure574/nativecat5-catalog/generation-report.json": "15fee179b29a71f963b3d8afad7d650af98c09f4bc3d807ea7628430dfae485d",
+    "closure574/nativecat5-catalog/frontend/build-report.json": "78cbdf53def6d9ef6666558be36ed72f5f7ffbe681dd7f7da58178c5fb90ddb8",
+    "closure574/nativecat5-catalog/commands.json": "ac666e6e057a1a169ae74da63fb6709f334f08420e01fbdbaac9bc4bb3d74bd3",
+    "closure574/nativecat5-pin.json": "d67023f9bf362944ec6f05c472c8f5b0f6dbb5520e74e437107e62070f97c1ad",
+    "closure574/nativecat5-frontend.log": "7d40ab6be5f9ec6e14c1d49b43cfdaec4a5713a7c0387bbbfdcd4809255de6cd",
+    "closure574/nativecat5-step.log": "e4ea2f9708067b0f64ad0c0441b571dec5bf7b2947c08c0edcad461dc548e3ce",
+    "closure574/nbrowser1.json": "e30e0e52f311fd3435bf090071f6589b35c8080dac5f06bdf52fa90bb7b60f48",
+    "closure574/freshcat5.py": "afd47230c9f98bb638630119491251d86d84f42620795e0109be9413d1bd7fe0",
+    "closure574/browser5.py": "5cbde90da573f06a465b865e3844ba64f349be4c5f207b6442cabc481ee09c5a",
+    "closure574/pack3.py": "97dbc3f5ed352b19e387733cd97f43f7a074cb6592c50f725621681ff1f1bf41",
+    "closure574/extra.py": "d2f1b6a7b06a2fc7d4d4570f301f2e0981273a382aadcbfbb4755fa83ee76c86",
+    "closure574/assemble.py": "973bf3113ce373f67f1c989e3954640cf9800eff34efb6dac69f3920a2dcbb20",
+    "closure574/review885.log": "b0f25215b75b1d9fdfb60beae0961508c02b487ff44f528cdd7084b0f782cee4",
+    "closure574/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d",
+    "closure574/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "closure574/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "closure574/deliver3.log": "ede3e034a5aaefba3bfe02e662b230c8ee1d7e67c5ccfcc69351c3d37a1af4ba",
+    "closure574/deliver3.py": "312519686d350e8c1ae7220c6961d6807610db8cd6995e334a2e25f0d9f4c15a",
+    "closure574/native/build.json": "efbc98f3aa8320c5d4fd04f5cb82f96d62b8543b4479c97c92fd28c30042ac58",
+    "snapshot573/native/build.json": "dcf1f5f0eb00f8a29d19172273bf6e9c58ef917e7578374523f1c26cc2aac96f",
+    "closure574/validated.json": "72e7099e1f97dc68f4eea043b39b9a16ed4d6d289034ef33ba819b4bbcffb807",
+    "closure574/native/audit/report.json": "05a1459ce2ce525a015df69c2a202c0a15521b3ba4676aec26e499b94e85e0a8",
+    "copy562/ntrial1/inputs.json": "b2a9418c90dde138ca7555fd207049b3d5e74e3a0c4a59ae7ef951a70372964e",
+    "closure574/catalog-src/lib/xrt/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "closure574/combined1/passed.json": "db3663659947f5f220cd77bbbb345b2ef513b55dce413cb01728677d04267d22",
+    "closure574/comparison-2bb68396e3.json": "84287ece492d8b641ba5540da6bc5c0772432f50b45a167108586bb45588d063",
+    "closure574/mainline1.json": "1a900106fd23b3b6e701f24dbf1a45df6030928d7fd8e9ffc48f6e6d108eff9d",
+    "closure574/mainline1.log": "4202938ee5277bc5125f9c770309e0bf2c33925bff2bcbd29a49d1953ff46505",
+    "closure574/main.py": "78853f61a7060bb1924e9fa26e050061cb9c56b0a22b4e30aec4c1109fed606e",
+    "closure574/src/tools/snapshot_xrt_extlibs.py": "b89681e3bc9d86fb4cb499d759e2d2521b6f2557ddd51857904bd61bc5733b65",
+    "closure574/trace1.json": "5030576631e9731d5f3cbec28f36b843827b33d476227ec1e90505b00d67810b"
+  }
+}
