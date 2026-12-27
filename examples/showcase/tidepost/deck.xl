@@ -1,0 +1,303 @@
+import xui
+import xge
+import "./pixels.xl" as pix
+import "./voyages.xl" as game
+import "./ocean.xl" as ocean
+
+class Button
+    string action = ""
+    xui.Button widget
+
+    create(xui.Button widget)
+        self.widget = widget
+    end
+end
+
+export class Deck
+    game.Fleet fleet
+    pix.Brush pen
+    bool confirm = false
+    bool loading = false
+    private string queued = ""
+    private array<Button> buttons = []
+    private int used = 0
+    private float elapsed = 0
+
+    create(xui.Context ui, xui.Widget root, game.Fleet fleet, xui.Font regular, xui.Font small, xui.Font title)
+        self.fleet = fleet
+        self.pen = pix.Brush(ui,root,regular,small,title)
+        for i in range(24)
+            auto item = Button(ui.buttonNative())
+            item.widget.setBorder(0,0)
+            item.widget.setRadius(3)
+            item.widget.setVisible(0)
+            assert root.addChild(item.widget) == 0
+            self.bind(item)
+            self.buttons.push(item)
+        end
+    end
+
+    private func bind(Button item)
+        item.widget.setClick(func(xui.Widget source)
+            self.queue(item.action)
+        end)
+    end
+
+    func queue(string action)
+        if self.queued == "" then self.queued = action end
+    end
+
+    private func key(string title, string action, int x, int y, int w, int h, int style=0)
+        auto slot = self.buttons[self.used]
+        self.used += 1
+        slot.action = action
+        auto button = slot.widget
+        button.setRect(pix.rect(x,y,w,h))
+        button.setVisible(1)
+        button.setText(title)
+        button.setTextColor(pix.snow)
+        if style == 1 then
+            button.setColors(pix.sun,0xFFD891FF,0xF39C52FF,pix.sun,pix.dark)
+            button.setTextColor(pix.dark)
+        elseif style == 2 then
+            button.setColors(0x00000000,0xCCFFF527,0xCCFFF54A,0,0)
+        elseif style == 3 then
+            button.setColors(self.pen.accent(),0xF1ECFFFF,0x53BFB8FF,pix.mint,pix.dark)
+            button.setTextColor(pix.dark)
+        else
+            button.setColors(0x28506CFF,0x336A86FF,0x18354FFF,0x28506CFF,pix.dark)
+        end
+    end
+
+    private func tile(int cell)
+        auto b = self.pen
+        auto s = self.fleet.session
+        auto v = s.boat
+        auto art = s.atlas.sprites
+        int x = pix.cx(cell)
+        int y = pix.cy(cell)
+        string tile = v.chart.tile(cell)
+        b.water(cell,tile)
+        if tile == "#" then
+            b.stamp(art.reef,x,y,5,pix.sun,0x7294A3FF,0x335277FF)
+        elseif tile == "~" then
+            b.arrow(x,y,v.chart.current(v.turn),b.accent(),5)
+        elseif tile == "H" then
+            if v.cell != cell then
+                b.stamp(art.home,x,y-5,4)
+                b.text("母港",x-44,y+20,88,27,pix.snow,-1,1)
+            end
+            if v.lit == v.chart.count then b.box(x-48,y-48,96,96,pix.sun,3) end
+        elseif tile != "." then
+            int number = string.indexOf("01234",tile)
+            c_uint beacon = 0x739DAEFF
+            if number <= v.lit then beacon = pix.mint end
+            if number == v.lit+1 then
+                beacon = pix.sun
+                b.dot(x,y-15,31,0xFFCE5331)
+                b.box(x-48,y-48,96,96,pix.sun,3)
+            end
+            if v.cell != cell then
+                b.stamp(art.tower,x,y-8,4,beacon)
+                b.text(tile,x-25,y+20,50,30,beacon,0,1)
+            end
+        end
+        if cell == v.cell then
+            int bob = [0,1,2,1,0,-1,-2,-1][b.pulse%8]
+            b.dot(x,y,43,0x06162982)
+            b.stamp(art.boat,x,y-6+bob,5,pix.sun,pix.snow,b.accent())
+            string label = "邮船"
+            if tile == "H" then label = "母港" end
+            if tile == "~" then label = "流区" end
+            if string.contains("1234",tile) then label = "灯塔 "+tile end
+            b.text(label,x-46,y+24,92,25,pix.snow,-1,1)
+        end
+    end
+
+    private func controls()
+        auto b = self.pen
+        auto s = self.fleet.session
+        auto v = s.boat
+        b.stamp(s.atlas.sprites.tower,64,42,4)
+        b.text("潮灯邮路",108,8,152,43,pix.snow,1)
+        b.text("T I D E   P O S T",110,44,152,29,pix.sun,-1)
+        b.text(s.atlas.book.title,810,9,196,38,b.accent())
+        b.text("已完成  "+string(s.medals())+" / "+string(s.atlas.charts.length),811,43,190,30,pix.quiet,-1)
+        if self.fleet.enabled then
+            self.key("停用模组","pack",1014,19,146,46)
+        else
+            self.key("载入模组","pack",1014,19,146,46)
+        end
+
+        string marker = string(s.index()+1)
+        if s.index() < 9 then marker = "0"+marker end
+        b.text(marker,46,97,54,55,pix.sun,1)
+        b.text(v.chart.name,112,97,310,55,pix.snow,1)
+        string record = "—"
+        if s.best() > 0 then record = string(s.best()) end
+        b.text("最佳 "+record+"   最短 "+string(v.chart.par),398,103,182,44,pix.quiet,-1,2)
+        self.key("上一关","prev",598,104,82,43)
+        self.key("下一关","next",692,104,82,43)
+
+        string target = "前往 "+string(v.lit+1)+" 号灯塔"
+        if v.lit == v.chart.count then target = "返回母港" end
+        if v.won then target = "投递完成" end
+        if v.left() == 0 and not v.won then target = "燃料耗尽" end
+        b.text(target,828,122,303,50,pix.snow,1)
+        b.text("信件  "+string(v.lit)+" / "+string(v.chart.count),829,170,145,36,b.accent())
+        b.text("第 "+string(v.turn)+" 步",972,170,160,36,pix.quiet,0,2)
+
+        b.text("余油  "+string(v.left()),829,216,150,35,pix.sun)
+        if v.chart.supply > 0 then b.text("每站 +"+string(v.chart.supply),974,216,158,35,pix.quiet,-1,2) end
+        b.block(830,261,301,9,pix.dark)
+        int fuel = int(301*v.left()/(v.chart.fuel+v.lit*v.chart.supply))
+        if fuel > 0 then b.block(830,261,fuel,9,pix.sun) end
+        b.text("本拍潮向",829,295,150,34,pix.snow)
+        b.text("后续 4 拍",975,295,157,34,pix.quiet,-1,2)
+        for i in range(5)
+            int x = 854+i*63
+            c_uint color = pix.quiet
+            b.block(x-24,342,48,48,pix.night)
+            if i == 0 then
+                color = b.accent()
+                b.box(x-24,342,48,48,color)
+            end
+            b.arrow(x,366,v.chart.current(v.turn+i),color,4)
+        end
+        b.text("进入流区后，顺本拍潮向再走一格。",820,397,322,34,pix.quiet,-1,1)
+        b.block(828,446,306,2,0x295069FF)
+        self.key("北","U",934,465,94,45)
+        self.key("西","L",829,519,94,45)
+        self.key("停泊","W",934,519,94,45,3)
+        self.key("东","R",1039,519,94,45)
+        self.key("南","D",934,573,94,45)
+        self.key("撤销","undo",829,636,94,42)
+        self.key("重开","again",934,636,94,42)
+        self.key("提示","hint",1039,636,94,42,1)
+    end
+
+    private func finish()
+        auto b = self.pen
+        auto s = self.fleet.session
+        auto v = s.boat
+        b.block(44,170,728,520,0x071526A0)
+        b.block(159,310,498,240,pix.navy)
+        b.box(159,310,498,240,pix.sun)
+        string headline = "燃料用尽"
+        string detail = "撤销几步或重新规划航线"
+        if v.won then
+            headline = "信件全部送达！"
+            detail = "平安返港   "+string(v.turn)+" 步"
+            if v.turn == v.chart.par then detail += "    最短航线" end
+            if s.medals() == s.atlas.charts.length then headline = "群岛全线通航！" end
+        end
+        b.text(headline,177,336,462,55,pix.sun,1,1)
+        b.text(detail,177,391,462,42,pix.snow,0,1)
+        self.key("再航一次","again",253,462,145,50)
+        if v.won then
+            self.key("下一关","next",418,462,145,50,1)
+        else
+            self.key("撤销","undo",418,462,145,50,1)
+        end
+    end
+
+    private func modal()
+        self.used = 0
+        auto b = self.pen
+        b.block(0,0,1200,784,0x071221D6)
+        b.block(306,228,588,328,pix.navy)
+        b.box(306,228,588,328,b.accent())
+        if self.loading then
+            b.text("正在读取海图与潮汐计划…",320,310,560,150,pix.snow,1,1)
+            return
+        end
+        b.text("载入本地模组",330,248,540,56,pix.snow,1,1)
+        b.text(self.fleet.source(),322,301,556,33,b.accent(),-1,1)
+        b.text("模组可以运行本地 xlang 脚本。",322,335,556,40,pix.snow,0,1)
+        b.text("脚本拥有你的系统权限，只启用你信任的来源。",322,375,556,40,pix.sun,0,1)
+        self.key("取消","cancel",397,454,180,54)
+        self.key("信任并启用","accept",621,454,180,54,3)
+    end
+
+    // 必须等 XGE 帧开始并建好渲染目标后再绘制第一张图。
+    func paint()
+        auto b = self.pen
+        auto s = self.fleet.session
+        auto v = s.boat
+        b.plum = s.atlas.book.theme == "plum"
+        self.used = 0
+        b.skyline()
+        for cell in range(35)
+            self.tile(cell)
+        end
+        self.controls()
+        if v.won or v.left() <= 0 then
+            self.finish()
+        else
+            for command in ["U","R","D","L"]
+                int cell = v.chart.neighbor(v.cell,command)
+                if cell < 0 or v.chart.land(v.cell,command,v.turn) < 0 then continue end
+                int x = pix.cx(cell)-49
+                int y = pix.cy(cell)-49
+                b.box(x,y,98,98,0xA4F1EA96)
+                self.key("",command,x,y,98,98,2)
+            end
+        end
+        string guide = "点击相邻海格或按方向键航行，按空格停泊。"
+        if v.lit == v.chart.count then guide = "信件送完了，返回母港就能通关。" end
+        if s.note != "" then guide = s.note end
+        if v.won then guide = "已完成本关。换一条航线，或重开挑战最佳成绩。" end
+        if v.left() == 0 and not v.won then guide = "可等潮或借海流缩短航程。" end
+        if s.pending then guide = "写入失败。进度暂存在内存，下次操作会再试。" end
+        if s.protected then guide = "进度与海图不符。点「重开」先备份再开局。" end
+        b.text(guide,44,714,745,48,pix.snow)
+        b.text("Z 撤销     H 提示     R 重开",804,714,354,48,pix.quiet,-1,1)
+        if self.confirm or self.loading then self.modal() end
+        for i in range(self.used,self.buttons.length)
+            self.buttons[i].widget.setVisible(0)
+        end
+    end
+
+    func keyboard()
+        if self.loading then return end
+        if self.confirm then
+            if xge.keyPressed(xge.XGE_KEY_ESCAPE) != 0 then self.queue("cancel") end
+            return
+        end
+        if xge.keyPressed(xge.XGE_KEY_UP) != 0 then self.queue("U") end
+        if xge.keyPressed(xge.XGE_KEY_RIGHT) != 0 then self.queue("R") end
+        if xge.keyPressed(xge.XGE_KEY_DOWN) != 0 then self.queue("D") end
+        if xge.keyPressed(xge.XGE_KEY_LEFT) != 0 then self.queue("L") end
+        if xge.keyPressed(xge.XGE_KEY_SPACE) != 0 then self.queue("W") end
+        if xge.keyPressed(90) != 0 then self.queue("undo") end
+        if xge.keyPressed(82) != 0 then self.queue("again") end
+        if xge.keyPressed(72) != 0 then self.queue("hint") end
+    end
+
+    // 触点派发后处理操作，先画出等待界面，再开始一次有时间上限的脚本加载。
+    func tick(float delta)
+        self.elapsed += delta
+        string action = self.queued
+        self.queued = ""
+        if self.loading then
+            self.fleet.switchPack(true)
+            self.loading = false
+        elseif action != "" then
+            if self.confirm then
+                self.confirm = false
+                self.loading = action == "accept"
+            elseif action == "pack" then
+                if self.fleet.enabled then self.fleet.switchPack(false) else self.confirm = true end
+            else
+                self.fleet.session.act(action)
+            end
+        elseif self.elapsed < 0.15 then
+            return
+        end
+        if self.elapsed >= 0.15 then
+            self.elapsed = 0
+            self.pen.pulse = (self.pen.pulse+1)%48
+        end
+        self.paint()
+    end
+end

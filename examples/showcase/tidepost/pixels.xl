@@ -1,0 +1,168 @@
+import xui
+
+export const c_uint night = 0x0B192CFF
+export const c_uint navy = 0x112B44FF
+export const c_uint snow = 0xFFF0D4FF
+export const c_uint quiet = 0xA7C2D8FF
+export const c_uint sun = 0xFFBA61FF
+export const c_uint mint = 0x60E6CBFF
+export const c_uint dark = 0x08142AFF
+
+export func rect(int x, int y, int w, int h) as xui.Rect
+    auto r = xui.Rect()
+    r.fX = c_int(x)
+    r.fY = c_int(y)
+    r.fW = c_int(w)
+    r.fH = c_int(h)
+    return r
+end
+
+export func cx(int cell) as int
+    return 96 + (cell%7)*104
+end
+
+export func cy(int cell) as int
+    return 222 + int(cell/7)*104
+end
+
+export class Brush
+    xui.Canvas canvas
+    xui.Font regular
+    xui.Font small
+    xui.Font title
+    bool plum = false
+    int pulse = 0
+
+    create(xui.Context ui, xui.Widget root, xui.Font regular, xui.Font small, xui.Font title)
+        self.regular = regular
+        self.small = small
+        self.title = title
+        self.canvas = ui.canvas()
+        assert root.addChild(self.canvas) == 0
+        self.canvas.setRect(rect(0,0,1200,784))
+        self.canvas.setCanvasSize(1200,784)
+    end
+
+    func accent() as c_uint
+        if self.plum then return 0xDEAEFFFF end
+        return mint
+    end
+
+    func block(int x, int y, int w, int h, c_uint color)
+        self.canvas.drawRectFill(rect(x,y,w,h),color)
+    end
+
+    func box(int x, int y, int w, int h, c_uint color, int width=2)
+        self.canvas.drawRectStroke(rect(x,y,w,h),c_float(width),color)
+    end
+
+    func dot(int x, int y, int radius, c_uint color)
+        self.canvas.drawCircleFill(c_float(x),c_float(y),c_float(radius),color)
+    end
+
+    func text(string value, int x, int y, int w, int h, c_uint color=snow, int size=0, int align=0)
+        auto font = self.regular
+        if size < 0 then font = self.small end
+        if size > 0 then font = self.title end
+        self.canvas.drawText(font,value,rect(x,y,w,h),color,c_uint(272+align))
+    end
+
+    // 同色相邻像素合并成横条，模组换图时无需改绘图代码。
+    func stamp(array<string> rows, int x, int y, int scale, c_uint warm=sun, c_uint light=snow, c_uint blue=mint)
+        int left = x-int(15*scale/2)
+        int top = y-int(rows.length*scale/2)
+        for row in range(rows.length)
+            string mask = rows[row]
+            int column = 0
+            while column < 15
+                int first = column
+                string pixel = string.slice(mask,column,1)
+                column += 1
+                while column < 15 and string.slice(mask,column,1) == pixel
+                    column += 1
+                end
+                if pixel == "." then continue end
+                c_uint ink = dark
+                if pixel == "A" then ink = warm end
+                if pixel == "W" then ink = light end
+                if pixel == "T" then ink = blue end
+                self.block(left+first*scale,top+row*scale,(column-first)*scale,scale,ink)
+            end
+        end
+    end
+
+    func arrow(int x, int y, string direction, c_uint color, int pitch)
+        int dx = 0
+        int dy = 0
+        if direction == "L" then dx = -1 end
+        if direction == "R" then dx = 1 end
+        if direction == "D" then dy = 1 end
+        if direction == "U" then dy = -1 end
+        for i in range(-3,4)
+            self.block(x+dx*i*pitch-2,y+dy*i*pitch-2,pitch,pitch,color)
+        end
+        for i in range(1,4)
+            for side in [-1,1]
+                int a = (dx*(3-i)+side*dy*i)*pitch
+                int b = (dy*(3-i)+side*dx*i)*pitch
+                self.block(x+a-2,y+b-2,pitch,pitch,color)
+            end
+        end
+    end
+
+    // 用分层天际线、星光和云带表现两处不同的海域。
+    func skyline()
+        self.canvas.clear(night)
+        c_uint dusk = 0x254768FF
+        c_uint far = 0x316380FF
+        if self.plum then
+            dusk = 0x3B295BFF
+            far = 0x855884FF
+        end
+        self.block(0,0,1200,88,navy)
+        self.block(262,10,520,78,dusk)
+        self.block(262,45,520,43,far)
+        self.block(262,70,520,18,0xFFA06EFF)
+        self.dot(599,51,31,0xFFBF6560)
+        self.dot(599,51,24,0xFFCF7FFF)
+        for i in range(28)
+            int a = (i*79+9)%517
+            int b = (i*13+5)%37
+            self.block(262+a,11+b,2,2,snow)
+        end
+        for i in range(10)
+            int x = (i*83+int(self.pulse/3))%452
+            self.block(270+x,40+i*17%32,32+i%4*7,3,0xFFDAC482)
+        end
+        for i in range(65)
+            int height = 6+(i*5)%9
+            if i < 19 then height += 40-i*2 end
+            if i > 50 then height += (i-50)*3 end
+            if i >= 22 and i < 32 then height += 22-(i-27)*(i-27) end
+            self.block(262+i*8,88-height,8,height,navy)
+        end
+        self.block(0,84,1200,4,dark)
+        self.block(39,162,738,534,dark)
+        self.block(802,104,358,592,navy)
+    end
+
+    func water(int cell, string tile)
+        int x = cx(cell)
+        int y = cy(cell)
+        c_uint color = 0x174B66FF
+        if cell%2 == 0 then color = 0x194F69FF end
+        if tile == "~" then color = 0x1C687AFF end
+        if self.plum then
+            color = 0x41386AFF
+            if cell%2 == 0 then color = 0x463D71FF end
+            if tile == "~" then color = 0x685281FF end
+        end
+        self.block(x-51,y-51,102,102,color)
+        for i in range(4)
+            int shift = (cell*41+i*31+int(self.pulse/2))%75
+            int offset = (cell*7+19*i)%86
+            self.block(x-44+shift,y-42+offset,12,3,0xD3FAFF30)
+            self.block(x-34+shift,y-45+offset,6,3,0xD3FAFF28)
+        end
+    end
+end

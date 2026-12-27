@@ -191,6 +191,12 @@ export class Fleet
         self.session = Session(cargo.load(self.base),self.folder)
     end
 
+    func source() as string
+        string name = path.name(self.mod)
+        if string.len(name) > 28 then name = "…"+string.slice(name,string.len(name)-27) end
+        return name
+    end
+
     // 验证全部资源与航线后再替换当前海域，失败时保持原对象和当前位置。
     func switchPack(bool trusted) as bool
         if self.session.pending and not self.session.save() then return false end

@@ -1,0 +1,144 @@
+import xge
+import xui
+from xui import Surface
+import "./voyages.xl" as game
+import "./pixels.xl" as pix
+import "./deck.xl" as view
+import "./exercise.xl" as checks
+
+// 保持原画面比例，输入与绘制共用这个目标区域。
+func destination(int width, int height) as xui.Rect
+    int w = width
+    int h = int(w*784/1200)
+    if h > height
+        h = height
+        w = int(h*1200/784)
+    end
+    return pix.rect(int((width-w)/2),int((height-h)/2),w,h)
+end
+
+// 仅在回归入口要求时读回真正渲染的离屏图像。
+func capture(xui.Surface surface, string output, string name)
+    assert xge.flush() == 0
+    auto pixels = Buffer()
+    assert pixels.resize(1200*784*4)
+    xui.readSurfaceRGBA(surface,pixels)
+    assert file.writeBytes(path.join(output,name+".rgba"),pixels.toBytes())
+end
+
+// 共用同一套窗口、布局与帧循环，离屏模式由测试入口提供操作序列。
+export func run(game.Fleet fleet, int count=0, string output="")
+    c_int flags = xge.XGE_INIT_RESIZABLE
+    if count > 0 then flags = xge.XGE_INIT_OFFSCREEN end
+    xge.init(1200,784,"Tide Post  /  潮灯邮路",flags)
+    try
+        auto ui = xui.create()
+        try
+            string filename = path.join(app.resourceDir(),"assets","fonts","NotoSansMonoCJKsc-Regular.otf")
+            auto normal = ui.loadFont(filename,24,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            auto small = ui.loadFont(filename,20,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            auto bold = ui.loadFont(filename,34,c_uint(xui.XUI_FONT_FORMAT_TTF))
+            xui.Surface? surface = null
+            try
+                ui.setDefaultFont(normal)
+                auto root = ui.widget()
+                assert ui.setRootWidget(root) == 0
+                auto panel = view.Deck(ui,root,fleet,normal,small,bold)
+                int frames = 0
+                xge.run(func() as c_int
+                    assert xge.begin() == 0
+                    int w = int(xge.getWidth())
+                    int h = int(xge.getHeight())
+                    if w <= 0 or h <= 0
+                        xge.nativeEnd()
+                        return 0
+                    end
+                    if surface == null
+                        surface = ui.createSurfaceRGBA(1200,784,flags=c_uint(xui.XUI_SURFACE_USAGE_TARGET))
+                        ui.setViewportSize(1200,784)
+                        assert root.setRect(pix.rect(0,0,1200,784)) == 0
+                        panel.paint()
+                        assert ui.layout() == 0
+                    end
+                    auto target = destination(w,h)
+                    string name = ""
+                    if count > 0
+                        name = checks.frame(ui,panel,frames)
+                    else
+                        assert ui.pumpInputRect(target) == 0
+                        assert ui.dispatchPendingEvents() == 0
+                        panel.keyboard()
+                        panel.tick(float(xge.getDelta()))
+                    end
+                    assert ui.layout() == 0
+                    assert ui.update(xge.getDelta()) == 0
+                    ui.clearSurface(surface,0x0B192CFF)
+                    assert ui.invalidateAll() == 0
+                    ui.render(surface as Surface)
+                    if count > 0
+                        assert ui.getRenderStats().iRecoveredErrors == 0
+                        if output != "" then capture(surface as Surface,output,name) end
+                    end
+                    xge.clear(0x0B192CFF)
+                    ui.drawSurface(surface as Surface,pix.rect(0,0,1200,784),target,0xFFFFFFFF,c_uint(xui.XUI_SURFACE_DRAW_SCREEN_SPACE))
+                    assert xge.nativeEnd() == 0
+                    frames += 1
+                    if count > 0 and frames >= count then return 1 end
+                    return 0
+                end)
+                if count > 0 then assert frames == count end
+            finally
+                xge.setFrameCallback(null)
+                if surface != null
+                    auto previous = surface as Surface
+                    previous.close()
+                end
+                ui.close()
+                bold.close()
+                small.close()
+                normal.close()
+            end
+        finally
+            ui.close()
+        end
+    finally
+        xge.unit()
+    end
+end
+
+// 原版仅依赖随程序带的 assets。模组脚本可用本机 SDK 或 XLANG_HOME 指定的 SDK。
+func compiler(string home) as string
+    string sdk = os.env("XLANG_HOME","")
+    if sdk == "" then sdk = path.join(home,"../../../../release/win_x64") end
+    return path.abs(path.join(sdk,"xl.exe"))
+end
+
+func main(...) as int
+    string home = app.resourceDir()
+    string base = path.join(home,"assets","base")
+    string mod = path.join(home,"assets","aurora")
+    string xl = compiler(home)
+    string folder = path.join(app.dataDir(true),"save")
+    string output = ""
+    int count = 0
+    if arg.length == 4 and string(arg[1]) == "check-ui" then
+        output = path.abs(string(arg[2]))
+        xl = path.abs(string(arg[3]))
+        if path.exists(output) or not dir.create(output) then throw FileError "Expected a new folder" end
+        folder = path.join(output,"sample")
+        count = 9
+    elseif arg.length == 3 and string(arg[1]) == "--mod" then
+        mod = path.abs(string(arg[2]))
+    elseif arg.length != 1 then
+        throw RuntimeError "Tide Post [--mod directory]"
+    end
+    auto fleet = game.Fleet(base,mod,xl,folder)
+    run(fleet,count,output)
+    if count > 0 then
+        auto after = game.Fleet(base,mod,xl,folder)
+        assert after.session.index() == 1 and after.session.boat.cell == 26
+        assert after.session.medals() == 1 and not after.enabled
+        println("tidepost UI OK")
+    end
+    return 0
+end

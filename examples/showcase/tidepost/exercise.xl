@@ -1,0 +1,80 @@
+import xui
+import "./deck.xl" as view
+import "./pixels.xl" as pix
+
+func tap(xui.Context ui, view.Deck deck, int x, int y)
+    assert ui.layout() == 0
+    ui.inputPointerDownEx(uint64(1),xui.XUI_POINTER_TYPE_TOUCH,c_int(x),c_int(y),1,1)
+    ui.inputPointerUpEx(uint64(1),xui.XUI_POINTER_TYPE_TOUCH,c_int(x),c_int(y),1,0)
+    assert ui.dispatchPendingEvents() == 0
+    deck.tick(0)
+    assert not deck.fleet.session.pending
+end
+
+// 每帧是一张可复核的实际海图。不调用模拟器的 play 或切换海域函数。
+export func frame(xui.Context ui, view.Deck deck, int number) as string
+    auto fleet = deck.fleet
+    auto s = fleet.session
+    if number == 0 then
+        assert s.boat.cell == 15
+        return "start"
+    elseif number == 1 then
+        tap(ui,deck,1082,658)
+        assert string.contains(s.note,"向东")
+        for cell in [16,17,18]
+            tap(ui,deck,pix.cx(cell),pix.cy(cell))
+        end
+        assert s.boat.lit == 1 and s.boat.cell == 18
+        return "mail"
+    elseif number == 2 then
+        for i in range(3)
+            tap(ui,deck,871,541)
+        end
+        assert s.boat.won and s.best() == 6
+        return "won"
+    elseif number == 3 then
+        tap(ui,deck,493,488)
+        assert s.index() == 1
+        tap(ui,deck,pix.cx(25),pix.cy(25))
+        assert s.boat.cell == 26
+        tap(ui,deck,981,541)
+        assert s.boat.turn == 2
+        tap(ui,deck,873,657)
+        assert s.boat.turn == 1
+        return "current"
+    elseif number == 4 then
+        tap(ui,deck,1080,44)
+        assert deck.confirm and not fleet.enabled
+        tap(ui,deck,480,482)
+        assert not deck.confirm and not fleet.enabled
+        tap(ui,deck,1080,44)
+        return "trust"
+    elseif number == 5 then
+        tap(ui,deck,708,482)
+        assert deck.loading and not fleet.enabled
+        return "loading"
+    elseif number == 6 then
+        deck.tick(0)
+        assert fleet.enabled and fleet.session.boat.chart.supply == 2
+        tap(ui,deck,984,486)
+        assert fleet.session.boat.turn == 1
+        return "aurora"
+    elseif number == 7 then
+        tap(ui,deck,1083,43)
+        assert not fleet.enabled and fleet.session.boat.cell == 26
+        tap(ui,deck,642,124)
+        tap(ui,deck,979,657)
+        for i in range(10)
+            tap(ui,deck,978,543)
+        end
+        assert fleet.session.boat.left() == 0 and not fleet.session.boat.won
+        return "dry"
+    end
+    tap(ui,deck,481,486)
+    assert s.boat.left() == 1
+    tap(ui,deck,731,125)
+    assert s.index() == 1 and s.boat.cell == 26
+    tap(ui,deck,1083,656)
+    assert string.contains(s.note,"建议")
+    return "hint"
+end
