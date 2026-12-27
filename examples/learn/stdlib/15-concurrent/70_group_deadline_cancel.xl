@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/70_group_deadline_cancel.xl
+// 预期逐行输出 false、true。
+// 先在未完成时中止等待，再用同一个令牌检查已经完成的组。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+auto source = CancellationSource()
+source.cancel()
+uint64 deadline = time.monotonic() + uint64(1000)
+println(group.joinUntilCancel(deadline, source.token))
+
+assert order.tryResolve(7)
+println(group.joinUntilCancel(deadline, source.token))

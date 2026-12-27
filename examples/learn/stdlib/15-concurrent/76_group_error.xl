@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/76_group_error.xl
+// 预期逐行输出 true、0、true、missing quantity。
+// 第一个登记的成员下标为零。等待结束后检查失败位置，再用 throwIfFailed 取得原始错误。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+try
+    throw ValueError "missing quantity"
+catch ValueError problem
+    assert order.tryReject(problem)
+end
+
+assert group.join()
+auto stats = group.snapshot()
+println(stats.hasFirst)
+println(stats.firstIndex)
+println(stats.firstState == taskGroupState.failed)
+try
+    group.throwIfFailed()
+catch ValueError problem
+    println(problem.message)
+end

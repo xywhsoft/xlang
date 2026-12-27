@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/75_closed_result.xl
+// 预期逐行输出 1、0、0。
+// 关闭 Promise 不会产生正常返回值。分别观察已关闭、已取消和失败的成员数。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+order.close()
+assert group.join()
+auto result = group.snapshot()
+println(result.closed)
+println(result.cancelled)
+println(result.failed)

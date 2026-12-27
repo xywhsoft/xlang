@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/72_parent_cancels_group.xl
+// 预期逐行输出 false、true。
+// 将上级令牌交给构造函数。其他代码可以通过组自己的令牌观察取消请求。
+import concurrent
+
+auto parent = CancellationSource()
+auto group = TaskGroup(parent.token)
+auto token = group.cancellationToken()
+println(token.isCancellationRequested)
+parent.cancel()
+println(token.isCancellationRequested)
+assert group.join()

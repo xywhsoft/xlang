@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/67_join_deadline.xl
+// 预期逐行输出 false、true、7。
+// 零等待不会替生产者完成任务。等实际结果交付后，再用截止时刻检查同一个组。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+println(group.joinTimeout(0))
+
+assert order.tryResolve(7)
+println(group.joinUntil(uint64(0)))
+println(await order.future)

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/63_group_capacity.xl
+// 预期逐行输出 true、false、1、1。
+// 第一项还没有完成，容量为一的组无法接收第二项。被拒绝的交付端仍由调用方负责。
+import concurrent
+
+auto group = TaskGroup(1)
+auto first = Promise::<int>()
+auto second = Promise::<int>()
+println(group.add(first.future))
+println(group.add(second.future))
+auto stats = group.snapshot()
+println(stats.added)
+println(stats.rejected)
+
+assert first.tryResolve(3)
+second.close()
+assert group.joinTimeout(1000)

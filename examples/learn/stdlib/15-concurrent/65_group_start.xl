@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/65_group_start.xl
+// 预期逐行输出 true、3。
+// start 接受一个启动函数。等组内工作结束，再从返回的 Future 读取结果。
+import concurrent
+
+async func countTea() as int
+    return 3
+end
+
+auto group = task.group()
+auto tea = group.start(countTea)
+println(group.joinTimeout(5000))
+println(await tea)

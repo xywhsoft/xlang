@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/71_group_cancel.xl
+// 预期逐行输出 true、true、1。
+// 任务组先发出请求，生产者再确认取消。最后核对已经进入取消状态的任务数。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+println(group.cancel())
+println(order.isCancellationRequested)
+assert order.tryCancel()
+assert group.join()
+println(group.snapshot().cancelled)

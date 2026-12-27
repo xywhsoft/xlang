@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/64_group_before_after.xl
+// 预期逐行输出 1、0、1、1。
+// 记录开始和结束两个时间点。只读取快照本身，就可以在结束后比较当初的活动项数。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+auto before = group.snapshot()
+
+assert order.tryResolve(7)
+assert group.join()
+auto after = group.snapshot()
+println(before.active)
+println(after.active)
+println(after.completed)
+println(after.succeeded)

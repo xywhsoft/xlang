@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/74_group_parent_future.xl
+// 预期逐行输出 true、true、7。
+// bindParent 建立与上级 Future 的关系。它不会把上级结果当作组内成员加入。
+import concurrent
+
+auto parent = Promise::<int>()
+auto group = task.group()
+println(group.bindParent(parent.future))
+println(group.count == 0)
+assert parent.tryResolve(7)
+assert group.join()
+println(await parent.future)

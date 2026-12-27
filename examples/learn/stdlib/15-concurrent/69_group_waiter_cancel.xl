@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/69_group_waiter_cancel.xl
+// 预期逐行输出 false、false、false、true。
+// waiter 只控制本次等待。中止等待后，组和生产者都可以继续完成工作。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+auto waiter = CancellationSource()
+waiter.cancel()
+println(group.joinCancel(waiter.token))
+println(group.cancellationToken().isCancellationRequested)
+println(order.isCancellationRequested)
+
+assert order.tryResolve(7)
+println(group.joinTimeoutCancel(0, waiter.token))

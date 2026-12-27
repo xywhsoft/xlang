@@ -4818,6 +4818,91 @@
       "stdout": "order-count\ntrue\ntrue\n"
     },
     {
+      "path": "stdlib/15-concurrent/61_group_new.xl",
+      "title": "查看新任务组能否接收工作",
+      "stdout": "true\n0\ntrue\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/62_track_future.xl",
+      "title": "将已有的结果登记到任务组",
+      "stdout": "true\n1\n1\n7\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/63_group_capacity.xl",
+      "title": "达到任务组容量后处理拒绝",
+      "stdout": "true\nfalse\n1\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/64_group_before_after.xl",
+      "title": "比较交付处理前后的任务组快照",
+      "stdout": "1\n0\n1\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/65_group_start.xl",
+      "title": "让任务组启动一个返回结果的函数",
+      "stdout": "true\n3\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/66_join_async.xl",
+      "title": "用异步等待把任务组接入后续计算",
+      "stdout": "1\n1\n0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/67_join_deadline.xl",
+      "title": "首次等待超时后继续交付并重试",
+      "stdout": "false\ntrue\n7\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/68_group_wait.xl",
+      "title": "分别用相对时间和绝对时刻等待",
+      "stdout": "false\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/69_group_waiter_cancel.xl",
+      "title": "只取消等待者并保留组内任务",
+      "stdout": "false\nfalse\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/70_group_deadline_cancel.xl",
+      "title": "给等待者同时设置截止时刻和令牌",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/71_group_cancel.xl",
+      "title": "让任务组向交付端请求取消",
+      "stdout": "true\ntrue\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/72_parent_cancels_group.xl",
+      "title": "让外部取消源控制任务组",
+      "stdout": "false\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/73_group_child.xl",
+      "title": "把子组当作父组的一项工作",
+      "stdout": "1\ntrue\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/74_group_parent_future.xl",
+      "title": "为任务组登记上级任务",
+      "stdout": "true\ntrue\n7\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/75_closed_result.xl",
+      "title": "统计没有交付值就关闭的成员",
+      "stdout": "1\n0\n0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/76_group_error.xl",
+      "title": "定位任务组中第一个失败的成员",
+      "stdout": "true\n0\ntrue\nmissing quantity\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/77_group_cancel_on_error.xl",
+      "title": "一个成员失败时通知其他成员停止",
+      "stdout": "true\ntrue\n1\n1\n"
+    },
+    {
       "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
       "title": "汇总 JSON Lines 工单并输出占比",
       "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",

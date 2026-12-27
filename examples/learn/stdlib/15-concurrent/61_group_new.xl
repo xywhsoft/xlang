@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/61_group_new.xl
+// 预期逐行输出 true、0、true、true、false。
+// 空组一开始接受任务。关闭接收后再查看状态，没有任务需要等待时可以立即结束。
+import concurrent
+
+auto group = task.group()
+println(group.valid)
+println(group.count)
+println(group.snapshot().accepting)
+println(group.close())
+println(group.snapshot().accepting)
+assert group.join()

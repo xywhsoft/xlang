@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/68_group_wait.xl
+// 预期逐行输出 false、true、true。
+// 任务仍在进行时，立即检查会返回 false。手动交付后就可以等待整组完成。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+println(group.waitTimeout(0))
+
+assert order.tryResolve(3)
+uint64 deadline = time.monotonic() + uint64(1000)
+println(group.waitUntil(deadline))
+println(group.wait())

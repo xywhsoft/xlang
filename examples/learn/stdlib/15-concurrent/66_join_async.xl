@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/66_join_async.xl
+// 预期逐行输出 1、1、0。
+// 等待整组结束后可以回收已完成项。第二次回收没有新完成项，所以结果是零。
+import concurrent
+
+auto group = task.group()
+auto order = Promise::<int>()
+assert group.add(order.future)
+assert order.tryResolve(7)
+await group.joinAsync()
+println(group.snapshot().succeeded)
+println(group.reapCompleted())
+println(group.reapCompleted())

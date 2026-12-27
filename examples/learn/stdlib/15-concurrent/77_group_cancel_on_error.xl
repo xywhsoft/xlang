@@ -1,0 +1,28 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/77_group_cancel_on_error.xl
+// 预期逐行输出 true、true、1、1。
+// 将失败设为取消其他成员的条件。先报告第一项失败，再让第二项显式确认收到的请求。
+import concurrent
+
+auto group = TaskGroup(0, taskGroupCancelOn.failed)
+auto first = Promise::<int>()
+auto second = Promise::<int>()
+assert group.add(first.future)
+assert group.add(second.future)
+try
+    throw ValueError "order unavailable"
+catch ValueError problem
+    assert first.tryReject(problem)
+end
+
+println(group.snapshot().cancelling)
+println(second.isCancellationRequested)
+assert second.tryCancel()
+assert group.join()
+auto result = group.snapshot()
+println(result.failed)
+println(result.cancelled)
+try
+    group.throwIfFailed()
+catch ValueError problem
+    assert problem.message == "order unavailable"
+end

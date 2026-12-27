@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/62_track_future.xl
+// 预期逐行输出 true、1、1、7。
+// add 让任务组观察一个已有的 Future。组负责等待，具体结果仍由原来的 Future 提供。
+import concurrent
+
+auto group = TaskGroup()
+auto order = Promise::<int>()
+auto result = order.future
+println(group.add(result))
+println(group.count)
+
+assert order.tryResolve(7)
+assert group.join()
+println(group.snapshot().completed)
+println(await result)

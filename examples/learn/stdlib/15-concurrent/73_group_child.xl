@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/73_group_child.xl
+// 预期逐行输出 1、true、1。
+// 一个子组在父组中占一个位置。子组没有未完成任务，关闭后父组便可结束。
+import concurrent
+
+auto parent = task.group()
+auto child = parent.child()
+println(parent.count)
+assert child.close()
+println(parent.joinTimeout(1000))
+println(parent.reapCompleted())
