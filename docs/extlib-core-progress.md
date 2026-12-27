@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 48 个 Windows x64 候选，其中 21 个为纯源码包，27 个携带上游原生库。另 11 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `docker` 的容器生命周期与日志读取，在隔离环境中验证。
+2026-12-28 已有 49 个 Windows x64 候选，其中 22 个为纯源码包，27 个携带上游原生库。另 10 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `kubernetes` 的资源读写、分页与版本冲突处理，使用隔离的 API 服务器验证。
 
 ### 原生机器学习包设计
 
@@ -231,6 +231,10 @@
 [8 个入口](../dev/release-materials/provenance/core-message-nsq-eof-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 nsqd 1.3.0 交换 1 MiB 二进制消息，核对六个主题的 16 条发布记录。两种运行方式各观察到一次主动重新入队、一次断线后超时重投，最终无积压、在途或延迟消息。独立 TCP 对端检查心跳、发布应答丢失和 9 类错误输入。收到帧的前 13 字节后，真实超时允许续读。对端关闭则抛出 IOError，拒绝复用旧会话，显式重连后可收取并确认完整消息。两份源码归档相同。后续验证 Linux、并发消费和服务发现，当前仅适用于可信环境中的明文连接。
 
 ### 云原生与运维候选
+
+[docker 2.0.0](../lib/bindings/docker/README.md) 支持 Engine API v1.48，涵盖本地镜像列表、容器创建、启停、检查、等待、日志和移除。运行 `python -B tools/check_docker_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用 QEMU 内存 Linux、自建 BusyBox 镜像和临时 HTTPS 代理。代理与 Docker 28.5.2 之间使用双向 TLS。
+
+[6 个入口](../dev/release-materials/provenance/core-ops-docker-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。共创建 6 个真实容器，验证重名、重复启停、删除后查询、终端和分通道日志。Python 直连引擎复查 2 个退出码及各自的标准输出和错误流。另测无效帧、跨帧中文、重定向及失去回执后不重试。两次归档一致。其他平台、命名管道、Unix 套接字、客户端直连双向 TLS 和持续日志流待验证或开发。
 
 [vault 2.0.0](../lib/bindings/vault/README.md) 通过 KV v2 API 提供带版本读写、条件写入、目录枚举、元数据、软删除与恢复。运行 `python -B tools/check_vault_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用临时 TLS 开发实例，无需现有 Vault 令牌。
 

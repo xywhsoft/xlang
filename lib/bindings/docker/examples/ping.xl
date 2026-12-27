@@ -1,0 +1,18 @@
+import docker
+
+// 仅检查服务状态，不创建或修改容器。
+func main(...) as int
+    if arg.length != 4 then throw ValueError "Pass local HTTPS port, token file and DER root" end
+    int port = int(arg[1])
+    string token = file.readText(string(arg[2]))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto engine = docker.Client("127.0.0.1", port, context, token, 90000)
+    try
+        if engine.ping() then println("OK") end
+    finally
+        engine.close()
+    end
+    return 0
+end

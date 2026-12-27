@@ -1,0 +1,74 @@
+import docker
+
+func main(...) as int
+    assert docker.parsePort("127.0.0.1:8443:443/tcp") == 443
+    assert docker.parsePort("invalid") == 0 and docker.parsePort("70000") == 0
+    // 跨帧分割 UTF-8，夹入含 NUL 的 stderr 和长度为零的帧。
+    bytes frames = codec.hexDecode("0100000000000001e40200000000000002002301000000000000000100000000000002b8ad")
+    auto logs = docker.Logs(frames)
+    assert Buffer(logs.stdout).text() == "中"
+    assert Buffer(logs.stderr).hex() == "0023"
+    for hex in ["01", "0300000000000000", "0101000000000000", "0100000000000001", "02000000ffffffff"]
+        try
+            docker.Logs(codec.hexDecode(hex))
+            assert false, "invalid log frame"
+        catch IOError problem
+        end
+    end
+    try
+        docker.Client("engine.invalid", 2375)
+        assert false, "plain remote"
+    catch ValueError problem
+    end
+    try
+        docker.Client("127.0.0.1", 2375, bearer="x")
+        assert false, "plain bearer"
+    catch ValueError problem
+    end
+    try
+        docker.Client("127.0.0.1", 0)
+        assert false, "invalid port"
+    catch ValueError problem
+    end
+    auto engine = docker.Client("127.0.0.1", 2375)
+    try
+        engine.createContainer("empty", "", [])
+        assert false, "missing image"
+    catch ValueError problem
+    end
+    try
+        engine.createContainer("test", "busybox", ["a\0b"])
+        assert false, "invalid argument"
+    catch ValueError problem
+    end
+    try
+        engine.createContainer("test", "busybox", [], network="invalid")
+        assert false, "network mode"
+    catch ValueError problem
+    end
+    try
+        engine.logs("test", -1)
+        assert false, "tail"
+    catch ValueError problem
+    end
+    try
+        engine.stop("test", -1)
+        assert false, "stop timeout"
+    catch ValueError problem
+    end
+    for name in ["", ".", "..", "_bad", "a/b", "a%20b", "name?", "job\r\n"]
+        try
+            engine.inspect(name)
+            assert false, "invalid container name"
+        catch ValueError problem
+        end
+    end
+    engine.close()
+    engine.close()
+    try
+        engine.images()
+        assert false, "closed client"
+    catch RuntimeError problem
+    end
+    return 0
+end

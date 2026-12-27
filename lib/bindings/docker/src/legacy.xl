@@ -1,0 +1,74 @@
+// 保留 1.x 的编号与查表接口。
+export func containerState(int id) as string
+    if id == 0 then return "created" end
+    if id == 1 then return "running" end
+    if id == 2 then return "paused" end
+    if id == 3 then return "restarting" end
+    if id == 4 then return "removing" end
+    if id == 5 then return "exited" end
+    if id == 6 then return "dead" end
+    return "Unknown"
+end
+
+export func networkMode(int id) as string
+    if id == 0 then return "bridge" end
+    if id == 1 then return "host" end
+    if id == 2 then return "none" end
+    if id == 3 then return "overlay" end
+    if id == 4 then return "macvlan" end
+    return "Unknown"
+end
+
+export func restartPolicy(int id) as string
+    if id == 0 then return "no" end
+    if id == 1 then return "always" end
+    if id == 2 then return "on-failure" end
+    if id == 3 then return "unless-stopped" end
+    return "Unknown"
+end
+
+export func volumeDriver(int id) as string
+    if id == 0 then return "local" end
+    if id == 1 then return "nfs" end
+    if id == 2 then return "tmpfs" end
+    if id == 3 then return "azurefile" end
+    if id == 4 then return "gce-pd" end
+    return "Unknown"
+end
+
+export func apiEndpoint(int id) as string
+    if id == 0 then return "/containers/json" end
+    if id == 1 then return "/images/json" end
+    if id == 2 then return "/networks" end
+    if id == 3 then return "/volumes" end
+    if id == 4 then return "/info" end
+    if id == 5 then return "/version" end
+    if id == 6 then return "/events" end
+    if id == 7 then return "/system/df" end
+    return "Unknown"
+end
+
+export func logDriver(int id) as string
+    if id == 0 then return "json-file" end
+    if id == 1 then return "syslog" end
+    if id == 2 then return "journald" end
+    if id == 3 then return "gelf" end
+    if id == 4 then return "fluentd" end
+    if id == 5 then return "awslogs" end
+    if id == 6 then return "none" end
+    return "Unknown"
+end
+
+// 从端口或主机映射中取容器端口，忽略协议后缀。
+export func parsePort(string mapping) as int
+    auto parts = string.split(mapping, ":")
+    string last = parts[parts.length - 1]
+    int number = 0
+    for c in string.bytes(last)
+        if c == 47 then break end
+        if c < 48 or c > 57 then return 0 end
+        number = number * 10 + (c - 48)
+        if number > 65535 then return 0 end
+    end
+    return number
+end

@@ -1,0 +1,208 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "Docker request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string bearer
+    private TlsClientContext? security
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string host, int port, TlsClientContext? tls=null, string bearer="", int timeoutMs=30000)
+        if tls == null and bearer != "" then throw ValueError "Docker bearer token requires TLS" end
+        if string.byteLen(bearer) > 4096 then throw ValueError "Oversized Docker bearer token" end
+        for c in string.bytes(bearer)
+            if c < 33 or c > 126 then throw ValueError "Invalid Docker bearer token" end
+        end
+        self.bearer = bearer
+        if tls == null and host != "127.0.0.1" and host != "::1" then throw ValueError "Docker requires TLS outside loopback" end
+        self.security = tls
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid Docker endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid Docker timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid Docker host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.bearer = ""
+        self.security = null
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func request(string verb, string path, int expected=200, string body="", bool unchanged=false) as Reply
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "Docker client is closed" end
+        if resolver == null then throw RuntimeError "Docker client is closed" end
+        int size = string.byteLen(body)
+        if size > 1048576 then throw ValueError "Docker request exceeds 1 MiB" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\n"
+        if self.bearer != "" then fields += "Authorization: Bearer " + self.bearer + "\r\n" end
+        if size > 0 then fields += "Content-Type: application/json\r\n" end
+        fields += "Content-Length: " + string(size) + "\r\n"
+        auto wire = Buffer(Http1.requestHead(verb, path, HttpHeaders.parse(fields)))
+        if size > 0 and not wire.append(body) then throw IOError "Cannot encode Docker request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        auto tls = self.security
+        if tls != null
+            auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete Docker TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto head = session.readResponseHead(verb, remaining(deadline))
+                if head == null then throw IOError "Missing Docker response" end
+                auto data = Buffer()
+                session.readBodyAllInto(data, remaining(deadline))
+                return Reply(head, data, expected, unchanged)
+            finally
+                secure.close()
+            end
+        end
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send Docker request" end
+            auto session = Http1TcpTransport(stream, limits)
+            auto head = session.readResponseHead(verb, remaining(deadline))
+            if head == null then throw IOError "Missing Docker response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            return Reply(head, data, expected, unchanged)
+        finally
+            stream.close()
+        end
+    end
+
+    func ping() as bool
+        auto reply = self.request("GET", "/_ping")
+        if reply.body.text() != "OK" then throw IOError "Invalid Docker ping response" end
+        return true
+    end
+
+    func version() as var
+        var obj = self.request("GET", "/version").decode()
+        if not (obj["ApiVersion"] is string) or not (obj["Version"] is string) then throw IOError "Invalid Docker version" end
+        return obj
+    end
+
+    func images() as var
+        var items = self.request("GET", "/v1.48/images/json").decode(true)
+        for item in items
+            if not (item is dict) or not (item["Id"] is string) then throw IOError "Invalid Docker image" end
+        end
+        return items
+    end
+
+    func listContainers(bool all=false) as var
+        string path = "/v1.48/containers/json"
+        if all then path += "?all=1" end
+        var items = self.request("GET", path).decode(true)
+        for item in items
+            containerId(item)
+        end
+        return items
+    end
+
+    func inspect(string name) as var
+        var item = self.request("GET", containerPath(name) + "/json").decode()
+        containerId(item)
+        if not (item["State"] is dict) or not (item["State"]["Status"] is string)
+            throw IOError "Invalid Docker state"
+        end
+        return item
+    end
+
+    // 仅使用本地镜像。直接传递命令参数数组，默认关闭容器网络。
+    func createContainer(string name, string image, array<string> command, bool tty=false, string network="none") as string
+        string path = "/v1.48/containers/create?name=" + containerName(name)
+        if string.byteLen(name) < 2 then throw ValueError "Container name too short" end
+        if image == "" or string.byteLen(image) > 512 then throw ValueError "Invalid Docker image" end
+        for c in string.bytes(image)
+            if c < 33 or c > 126 then throw ValueError "Invalid Docker image" end
+        end
+        if network != "none" and network != "bridge" then throw ValueError "Invalid Docker network mode" end
+        for part in command
+            if part.contains("\0") then throw ValueError "Invalid Docker argument" end
+        end
+        string body = "{\"Image\":" + json.stringify(image) + ",\"Tty\":" + json.stringify(tty)
+        if command.length > 0 then body += ",\"Cmd\":" + json.stringify(command) end
+        body += ",\"HostConfig\":{\"NetworkMode\":" + json.stringify(network) + "}}"
+        return containerId(self.request("POST", path, 201, body).decode())
+    end
+
+    func start(string name) as bool
+        return self.request("POST", containerPath(name) + "/start", 204, unchanged=true).status == 204
+    end
+
+    func stop(string name, int seconds=10) as bool
+        if seconds < 0 or seconds > 86400 then throw ValueError "Invalid Docker stop timeout" end
+        string path = containerPath(name) + "/stop?t=" + string(seconds)
+        return self.request("POST", path, 204, unchanged=true).status == 204
+    end
+
+    func wait(string name) as int
+        var result = self.request("POST", containerPath(name) + "/wait?condition=not-running").decode()
+        if result["Error"] != null or not (result["StatusCode"] is int) or int(result["StatusCode"]) < 0
+            throw IOError "Invalid Docker wait result"
+        end
+        return int(result["StatusCode"])
+    end
+
+    func logs(string name, int tail=1000) as Logs
+        if tail < 0 or tail > 1000000 then throw ValueError "Invalid Docker log tail" end
+        string path = containerPath(name) + "/logs?stdout=1&stderr=1&tail=" + string(tail)
+        auto reply = self.request("GET", path)
+        if reply.mime == "application/vnd.docker.raw-stream" then return Logs(reply.body.toBytes(), true) end
+        if reply.mime != "application/vnd.docker.multiplexed-stream" then throw IOError "Invalid Docker log type" end
+        return Logs(reply.body.toBytes())
+    end
+
+    // 不强制终止运行中的容器，不删除卷。
+    func remove(string name)
+        self.request("DELETE", containerPath(name), 204)
+    end
+end

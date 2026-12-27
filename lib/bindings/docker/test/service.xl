@@ -1,0 +1,66 @@
+import docker
+
+func main(...) as int
+    int port = int(arg[1])
+    string token = file.readText(string(arg[2]))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto engine = docker.Client("127.0.0.1", port, context, token, 90000)
+    string prefix = "xl-" + string(arg[4])
+    string image = "xl-busybox:local"
+    try
+        var info = engine.version()
+        assert string(info["Version"]) == "28.5.2"
+        var images = engine.images()
+        assert images.length == 1 and string(images[0]["RepoTags"][0]) == image
+
+        string job = prefix + "-report"
+        string line = "echo '传感器 23'; echo warning >&2; exit 7"
+        string id = engine.createContainer(job, image, ["/bin/sh", "-c", line])
+        var initial = engine.inspect(id)
+        assert string(initial["State"]["Status"]) == "created"
+        try
+            engine.createContainer(job, image, ["/bin/busybox", "true"])
+            assert false, "name already in use"
+        catch IOError problem
+        end
+        assert engine.start(id)
+        assert engine.wait(id) == 7
+        auto output = engine.logs(id)
+        assert not output.tty
+        assert Buffer(output.stdout).text() == "传感器 23\n"
+        assert Buffer(output.stderr).text() == "warning\n"
+        assert not engine.stop(id, 0)
+
+        string timer = engine.createContainer(prefix + "-timer", image, ["/bin/busybox", "sleep", "180"])
+        assert engine.start(timer)
+        assert not engine.start(timer)
+        var live = engine.listContainers()
+        assert live.length == 1 and string(live[0]["Id"]) == timer
+        assert bool(engine.inspect(timer)["State"]["Running"])
+        assert engine.stop(timer, 1)
+        assert not bool(engine.inspect(timer)["State"]["Running"])
+        engine.remove(timer)
+        try
+            engine.inspect(timer)
+            assert false, "removed container"
+        catch IOError problem
+        end
+
+        string terminal = engine.createContainer(prefix + "-terminal", image, ["/bin/busybox","echo","ok"], tty=true)
+        assert engine.start(terminal)
+        assert engine.wait(terminal) == 0
+        auto raw = engine.logs(terminal)
+        assert raw.tty and string.trim(Buffer(raw.stdout).text()) == "ok" and raw.stderr.length == 0
+        engine.remove(terminal)
+        bool found = false
+        for item in engine.listContainers(true)
+            if string(item["Id"]) == id and string(item["State"]) == "exited" then found = true end
+        end
+        assert found
+    finally
+        engine.close()
+    end
+    return 0
+end

@@ -1,0 +1,102 @@
+func containerName(string name) as string
+    if name == "" or string.byteLen(name) > 255 then throw ValueError "Invalid Docker container name" end
+    bool first = true
+    for c in string.bytes(name)
+        bool simple = (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
+        if not simple and (first or (c != 45 and c != 46 and c != 95)) then throw ValueError "Invalid Docker name" end
+        first = false
+    end
+    return name
+end
+
+func containerPath(string name) as string
+    return "/v1.48/containers/" + containerName(name)
+end
+
+func containerId(var obj) as string
+    if not (obj is dict) or not (obj["Id"] is string) then throw IOError "Missing Docker container ID" end
+    string id = string(obj["Id"])
+    if string.byteLen(id) != 64 then throw IOError "Invalid Docker container ID" end
+    for c in string.bytes(id)
+        if (c < 48 or c > 57) and (c < 97 or c > 102) then throw IOError "Invalid Docker container ID" end
+    end
+    return id
+end
+
+class Reply
+    int status
+    string mime = ""
+    Buffer body
+
+    create(Http1Head head, Buffer data, int expected, bool unchanged)
+        int code = head.statusCode
+        if code != expected and not (unchanged and code == 304)
+            throw IOError "Docker Engine HTTP " + string(code)
+        end
+        if expected == 204 and data.length != 0 then throw IOError "Unexpected Docker response body" end
+        self.status = code
+        auto header = head.getText("Content-Type")
+        if header != null then self.mime = string.lower(string.trim(string.split(header, ";")[0])) end
+        self.body = data
+    end
+
+    func decode(bool list=false) as var
+        if self.mime != "application/json" then throw IOError "Expected Docker JSON" end
+        var result = null
+        try
+            string text = self.body.text()
+            if text.contains("\0") then throw IOError "Invalid Docker JSON" end
+            result = json.parse(text, {"duplicate":0, "bigInteger":0})
+        catch ValueError problem
+            throw IOError "Invalid Docker JSON"
+        end
+        if list
+            if not (result is array) then throw IOError "Expected Docker list" end
+        else
+            if not (result is dict) then throw IOError "Expected Docker object" end
+        end
+        return result
+    end
+end
+
+// 非终端模式由 8 字节帧头区分 stdout/stderr。按字节合并，保留跨帧字符和二进制内容。
+export class Logs
+    bytes stdout
+    bytes stderr
+    bool tty
+
+    create(bytes data, bool tty=false)
+        self.tty = tty
+        if tty
+            self.stdout = data
+            self.stderr = b""
+            return
+        end
+        auto input = NetBytes(data)
+        auto output = Buffer()
+        auto errors = Buffer()
+        int pos = 0
+        while pos < data.length
+            if data.length - pos < 8 then throw IOError "Truncated Docker log header" end
+            int channel = int(data[pos])
+            if channel != 1 and channel != 2 then throw IOError "Unknown Docker log stream" end
+            if data[pos+1] != 0 or data[pos+2] != 0 or data[pos+3] != 0 then throw IOError "Invalid Docker log header" end
+            int size = 0
+            for i in range(4)
+                size = (size << 8) | int(data[pos+4+i])
+            end
+            pos += 8
+            if size > data.length - pos then throw IOError "Truncated Docker log payload" end
+            if size == 0 then continue end
+            bytes frame = input.toBytes(size, pos)
+            if channel == 1
+                if not output.append(frame) then throw IOError "Cannot collect Docker stdout" end
+            else
+                if not errors.append(frame) then throw IOError "Cannot collect Docker stderr" end
+            end
+            pos += size
+        end
+        self.stdout = output.toBytes()
+        self.stderr = errors.toBytes()
+    end
+end

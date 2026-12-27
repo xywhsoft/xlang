@@ -1,0 +1,28 @@
+import docker
+
+func main(...) as int
+    auto engine = docker.Client("127.0.0.1", int(arg[1]))
+    try
+        for name in ["badjson","partial","wrongid","nostate","denied","redirect","mime"]
+            try
+                engine.inspect(name)
+                assert false, "invalid Docker inspection"
+            catch IOError problem
+            end
+        end
+        try
+            engine.wait("failure")
+            assert false, "wait returned an error"
+        catch IOError problem
+        end
+        try
+            engine.createContainer("lost","xl-test",["one","two"])
+            assert false, "missing acknowledgement"
+        catch IOError problem
+        end
+        assert engine.ping()
+    finally
+        engine.close()
+    end
+    return 0
+end

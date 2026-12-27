@@ -1,0 +1,100 @@
+{
+  "name": "docker",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/ping.xl": "e692ed687d69fcd0d8190bd7e2f327bab8009395e871f420ce0cc32f77156ab7",
+    "README.md": "12ec57f0c0f7d0e5bb419ae6ab5d9c85004612ee9f5640bf9eee1919a585e4f0",
+    "src/client.xl": "caa3b753410d5c8eeebd332d5bf05ea03aa95fae43387c2829a23b1d1053723c",
+    "src/legacy.xl": "7dfb12149d278717a373c39a5402fe856745f20bcbf0c9e0ae5f3200ab2610e0",
+    "src/protocol.xl": "380edf79b5caf20eb4c3177baecb3816e7ff3a175f7ed84fbff66a5a7afacbc2",
+    "test/errors.xl": "cb81e911c0c062c89d73a32d0ccc15549217e41e66084bca366086960f829dae",
+    "test/responses.xl": "3d927a5002ef0b544f45eb910db7d7ecbd449af151d0486b7b2d5fd762633b17",
+    "test/service.xl": "dacf9dc3caef6a947fc9285a05aa251741f20427c5fd4b1f25135ff5515b9d5c",
+    "xlang.package.json": "d0337b527d2795877f00507900534c1b8a693e084a71c218b24c381cf355d369"
+  },
+  "tests": [
+    {
+      "source": "extlib_docker.xl",
+      "sha256": "975a401653172d566f4fb034d64174aa61432f177fdab46043e59f519993564a"
+    },
+    {
+      "source": "ping.xl",
+      "sha256": "e692ed687d69fcd0d8190bd7e2f327bab8009395e871f420ce0cc32f77156ab7"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "cb81e911c0c062c89d73a32d0ccc15549217e41e66084bca366086960f829dae"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "3d927a5002ef0b544f45eb910db7d7ecbd449af151d0486b7b2d5fd762633b17"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "dacf9dc3caef6a947fc9285a05aa251741f20427c5fd4b1f25135ff5515b9d5c"
+    },
+    {
+      "source": "01_read_container_side_port.xl",
+      "sha256": "fcab28604a354478021c7013c0f01c03f216ae9c68494e249edef93109422122"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/docker-win_x64-hgmttsfx/docker-win_x64.zip",
+  "archiveSha256": "9741c91a1a85599bbd18125af8f60a0413533355f5876eacfefb8b82a708becb",
+  "reference": {
+    "version": "28.5.2",
+    "url": "https://download.docker.com/linux/static/stable/x86_64/docker-28.5.2.tgz",
+    "sha256": "ea90cfd12e1eeb12aa1c971741adb8bd4ed88e2a574eaac13f5029a1dbc6300d",
+    "guest": {
+      "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+      "iso": "CorePure64-16.2.iso",
+      "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+      "bootSha256": {
+        "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+        "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+      }
+    },
+    "api": "1.48",
+    "engineSha256": "f5662c71aa5fb15316a212c6888e0379661685f86e8a52aaadc116442e57b509",
+    "created": 6,
+    "checkedReports": 2,
+    "gatewayRequests": 50,
+    "scriptedRequestsPerMode": [
+      "badjson",
+      "partial",
+      "wrongid",
+      "nostate",
+      "denied",
+      "redirect",
+      "mime",
+      "failure",
+      "lost",
+      "_ping"
+    ]
+  },
+  "builders": {
+    "check_docker_extlib.py": "e62735e6dca579568d62f30666ffe41ecfc8abdda76b242e1d191d1789fdecaf",
+    "core_linux_guest.py": "a3f86b82236160cae44d540276043fcc1214743b19ccb5b0505856a4cc49d286",
+    "check_ml_extlibs.py": "9c8c503f1f0c8123933eb2e94325b5c79cafe6a9dbec0be95a2834fec7998edd",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Engine API 1.48 via HTTPS loopback gateway and mTLS to RAM-only dockerd",
+    "local image, create, inspect, start, wait, list, stop, logs and remove",
+    "direct Python readback of exited jobs, stdout and stderr, TTY and multiplexed logs",
+    "already started/stopped, name conflict, missing container, malformed replies and lost ACK",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/docker-win_x64-repeat-qeue88_0/docker-win_x64.zip",
+    "archiveSha256": "9741c91a1a85599bbd18125af8f60a0413533355f5876eacfefb8b82a708becb"
+  }
+}
