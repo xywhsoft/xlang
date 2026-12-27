@@ -1,0 +1,49 @@
+import "xacme" as acme
+
+// 只检查配置、标识和释放，不申请证书，也不修改 DNS 记录。
+func verify(acme.DnsProvider provider, string expected)
+    try
+        assert provider.Validate()
+        assert provider.Id == expected
+    finally
+        assert provider.Unit()
+    end
+    assert provider.Unit()
+    bool closed = false
+    try
+        provider.Validate()
+    catch Error
+        closed = true
+    end
+    assert closed
+end
+
+func main(...) as int
+    auto ali = acme.AliConfig()
+    ali.AccessKeyId = "example-id"
+    ali.AccessKeySecret = "example-secret"
+    verify(acme.DnsProvider.Ali(ali), "ali")
+
+    auto cf = acme.CfConfig()
+    cf.ApiToken = "example-token"
+    verify(acme.DnsProvider.Cf(cf), "cf")
+
+    auto tencent = acme.TencentConfig()
+    tencent.SecretId = "example-id"
+    tencent.SecretKey = "example-key"
+    verify(acme.DnsProvider.Tencent(tencent), "tencent")
+
+    auto aws = acme.AwsConfig()
+    aws.AccessKeyId = "example-id"
+    aws.SecretAccessKey = "example-key"
+    aws.Region = "us-east-1"
+    verify(acme.DnsProvider.Aws(aws), "aws")
+
+    auto huawei = acme.HuaweiConfig()
+    huawei.AccessKey = "example-id"
+    huawei.SecretKey = "example-key"
+    verify(acme.DnsProvider.Huawei(huawei), "huawei")
+    assert acme.CleanupPending() == 0
+    println("five DNS providers validated and released offline")
+    return 0
+end

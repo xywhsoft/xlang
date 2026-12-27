@@ -23,6 +23,7 @@ CASES = {
     "examples/account_store.xl": "true\ntrue",
     "test/store_versions.xl": "xacme store versions passed",
     "test/callback_retry.xl": "xacme callback retry passed",
+    "test/providers.xl": "five DNS providers validated and released offline",
     "test/registry.xl": "xacme allocation and retry passed",
 }
 

@@ -1,0 +1,179 @@
+{
+  "scope": "Windows x64 XACME resident functions. Offline, one isolated store and one raw profile per generated program. Calls include internal C calls.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial882-20261227.json",
+  "normal": {
+    "installed": 11,
+    "source": 11,
+    "modes": [
+      "JIT",
+      "standalone"
+    ]
+  },
+  "profiled": {
+    "programs": 14,
+    "artifacts": 212,
+    "inputsSha256": "a9bd92578da310d45c648d117b9253e8118d0ff28387839095fbded79008e956",
+    "declared": 43,
+    "hits": {
+      "xrtAcmeCleanupPending": {
+        "test/basic.xl": 2,
+        "test/callback_retry.xl": 1,
+        "test/providers.xl": 6,
+        "test/retirement.xl": 1
+      },
+      "xrtAcmeDnsAli": {
+        "test/basic.xl": 1,
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsAliConfigInit": {
+        "test/basic.xl": 1,
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsAliProviderUnit": {
+        "test/basic.xl": 1,
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsAws": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsAwsConfigInit": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsAwsProviderUnit": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsCf": {
+        "test/providers.xl": 1,
+        "test/retirement.xl": 1
+      },
+      "xrtAcmeDnsCfConfigInit": {
+        "test/providers.xl": 1,
+        "test/retirement.xl": 1
+      },
+      "xrtAcmeDnsCfProviderUnit": {
+        "test/providers.xl": 1,
+        "test/retirement.xl": 1
+      },
+      "xrtAcmeDnsHuawei": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsHuaweiConfigInit": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsHuaweiProviderUnit": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsProviderCount": {
+        "examples/registry.xl": 6,
+        "test/basic.xl": 2,
+        "test/registry.xl": 86
+      },
+      "xrtAcmeDnsProviderId": {
+        "examples/registry.xl": 5,
+        "test/basic.xl": 1,
+        "test/registry.xl": 69
+      },
+      "xrtAcmeDnsProviderValidate": {
+        "examples/local_callback.xl": 1,
+        "examples/propagation.xl": 2,
+        "test/basic.xl": 2,
+        "test/callback_retry.xl": 2,
+        "test/providers.xl": 5,
+        "test/retirement.xl": 2
+      },
+      "xrtAcmeDnsTencent": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsTencentConfigInit": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeDnsTencentProviderUnit": {
+        "test/providers.xl": 1
+      },
+      "xrtAcmeGrantUnit": {
+        "examples/local_callback.xl": 1,
+        "examples/propagation.xl": 1,
+        "examples/update_grant.xl": 2,
+        "test/basic.xl": 3,
+        "test/callback_retry.xl": 1,
+        "test/providers.xl": 10,
+        "test/retirement.xl": 3,
+        "test/store_versions.xl": 2
+      },
+      "xrtAcmeStoreListDomains": {
+        "examples/update_grant.xl": 1,
+        "test/store_versions.xl": 2
+      },
+      "xrtAcmeStoreLoadAccount": {
+        "examples/account_store.xl": 2
+      },
+      "xrtAcmeStoreLoadCert": {
+        "examples/cert_origin.xl": 1,
+        "test/store_versions.xl": 2
+      },
+      "xrtAcmeStoreLoadCertCa": {
+        "examples/cert_origin.xl": 2,
+        "test/provenance.xl": 3,
+        "test/store_versions.xl": 2
+      },
+      "xrtAcmeStoreLoadGrant": {
+        "examples/update_grant.xl": 2,
+        "test/store_versions.xl": 2
+      },
+      "xrtAcmeStoreSaveAccount": {
+        "examples/account_store.xl": 3
+      },
+      "xrtAcmeStoreSaveCert": {
+        "examples/cert_origin.xl": 2,
+        "test/provenance.xl": 2
+      },
+      "xrtAcmeStoreSaveGrant": {
+        "examples/update_grant.xl": 2,
+        "test/store_versions.xl": 3
+      }
+    },
+    "observed": 28,
+    "zero": [
+      "xrtAcmeAccountConfigInit",
+      "xrtAcmeClientAccountPem",
+      "xrtAcmeClientCleanup",
+      "xrtAcmeClientConfigInit",
+      "xrtAcmeClientCreate",
+      "xrtAcmeClientDeactivate",
+      "xrtAcmeClientDestroy",
+      "xrtAcmeClientIssue",
+      "xrtAcmeClientIssueEx",
+      "xrtAcmeClientIssueStored",
+      "xrtAcmeClientRevoke",
+      "xrtAcmeClientRollover",
+      "xrtAcmeObtain",
+      "xrtAcmeObtainConfigInit",
+      "xrtAcmeStoreNeedRenew"
+    ]
+  },
+  "unitTests": 41,
+  "notes": [
+    "No remote DNS calls or certificate requests. Provider configuration uses dummy values.",
+    "Separate from JIT coverage for the 24 dynamic libraries. A zero means no observed call in this workload."
+  ],
+  "sourceSha256": {
+    "tools/check_xacme_calls.py": "e1b9fe4f1483da3e425779b0f717f960c7cdfaf21b1b5517db9b0ddf1cd700e7",
+    "tools/test_check_xacme_calls.py": "a979425708591c6ccb161a9682a35152a4725a2abc8c87f2eaa5f70dd18be858",
+    "tools/check_xacme_offline.py": "aa90b35cbdc05b1bdf9cd197055a5e5e1cfddc9dea3e54ae2257233a5685d24d",
+    "lib/bindings/xacme/test/providers.xl": "157b891744687bebb63b0d26341e108ce51191d61813eadbf16542639138a721",
+    "dev/extlibs/portable.lock.json": "063ee1992f1fda615256e720e560d2ddf6ba0a2b6946822f738819e851b78f03"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "dns549/offline.py": "531d8c5ca87e95c2af1fc3aefab159ef3eb9fd373927f888256f12de82b03016",
+    "dns549/offline1.log": "f21fdc35c79291d269ca95fa0e16ebbe6f364bb42468c1663a2238a09811c3e9",
+    "dns549/run.py": "73cdc5ad93b89834d7292771a319345cec121daf88abe330090d00a8c91ddaff",
+    "dns549/programs1.log": "fd0611adaf9dc57ca86642d07f954409289df5fa857ab9aceca2f8bcda90307b",
+    "dns549/units2.log": "6e4267918f854e27de214cfa4decbc386535fdecc8fa9dd2ae391f25880cbe9a",
+    "dns549/programs1/inputs.json": "a9bd92578da310d45c648d117b9253e8118d0ff28387839095fbded79008e956",
+    "dns549/programs1/report.json": "95ddccb8adba73f19cf1ff1265a7eff06972e741cc0e1bd78eafa20a0ac6521a",
+    "dns549/source1/report.json": "3e119f740d49b257e1e7db26d4acc0973ab90792ba1d06090f55cbca93b03918",
+    "dns549/installed1/report.json": "361031dc8c6b888e3b8bd0e740b7ff150a6825afca8211ff802e564f19a9b720"
+  }
+}
