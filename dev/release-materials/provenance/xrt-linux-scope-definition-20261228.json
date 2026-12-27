@@ -1,0 +1,138 @@
+{
+  "scope": "Linux x86_64 QEMU source SDK. Two XWORK snapshots in guest 415 and XOAUTH2 in guest 433.",
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "programs": {
+    "xwork-control": {
+      "snapshot": 415,
+      "pinnedFiles": 405,
+      "programs": {
+        "xwork/examples/agent_definition.xl": {
+          "compiled": 628.73,
+          "image": "440c52f095ad79dcfcc86486ead4b37df2a2ada3abf85079047b064e2c3a32ac",
+          "inputs": "873937cdd9045fd50bca88464167e03fe01c69dfbdf1bba9cf96eb8bf524c916",
+          "jit": "invalid_argument ready",
+          "runtime": 0.52,
+          "standalone": "invalid_argument ready",
+          "inputsInSnapshot": 193
+        }
+      },
+      "xwork": {
+        "src/xwork.xl": "b06b717f1a5baca91a8039d40f9cd187f7eaf2951df9135fb5bc2676de50cd09",
+        "vendor/xwork.h": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502",
+        "native/data.c": "08260912e6bc9e2c3b3a5d56008bbfe8114e6f1c4bbeaca57339c2106e4a281f",
+        "include/xlang_xwork_agent.h": "63d17d972c39dc551d9899124bccdec1cb7564f62441a6018e00edb53c9dade1"
+      }
+    },
+    "xwork-current": {
+      "snapshot": 415,
+      "pinnedFiles": 408,
+      "programs": {
+        "xwork/examples/agent_definition.xl": {
+          "compiled": 432.3,
+          "image": "010c6f490d2ad434334e303064abf14eea4497901f9f4fb5f6a6b3e992c8982e",
+          "inputs": "bff02e1ea882b022197c1e59f976999255cbfb6ab769376057acc72c0764f76b",
+          "jit": "invalid_argument ready",
+          "runtime": 0.53,
+          "standalone": "invalid_argument ready",
+          "inputsInSnapshot": 193
+        }
+      },
+      "xwork": {
+        "src/xwork.xl": "ceff3372e3bbea65564e66f3df621012f7424ad481866ac9abf5bd556215767d",
+        "vendor/xwork.h": "24f268ff0dac061592213686377de0f09dda6d3be0b4d80cd96eb8cd6db36d4d",
+        "native/data.c": "d91ea1e1f4ec2d91f16fd74b90f4f965fa3472a38c77077477e82f009d8a68f5",
+        "include/xlang_xwork_agent.h": "b646f02489fb2e5c0287ffab0424e72ed809ff521b5139ee80456fd1bee6b46c"
+      }
+    },
+    "xoauth2": {
+      "snapshot": 433,
+      "pinnedFiles": 683,
+      "programs": {
+        "xoauth2/examples/build_authorization_url.xl": {
+          "compiled": 197.81,
+          "image": "c13ead03ad21b66e43ace780e2378523f06f713ff45a8413d905ffa65cd70ab2",
+          "inputs": "dc050713237fbd68be560ae5e22373893faf1cde66fbc7dac72ff40e8f8afbe8",
+          "jit": "Authorization URL includes PKCE, state and nonce",
+          "runtime": 0.25,
+          "standalone": "Authorization URL includes PKCE, state and nonce",
+          "inputsInSnapshot": 143
+        },
+        "xoauth2/examples/choose_scope.xl": {
+          "compiled": 136.98,
+          "image": "033b62da8509b83b0aeec2d580c1bd31e8d48f2cf1409ed328af18dcf8066c7e",
+          "inputs": "1fcd18b5313567ea66ed487fa48a0fe6f4151fc90f0c636505d86fb2a6180f5b",
+          "jit": "preview profile\nselected email",
+          "runtime": 0.14,
+          "standalone": "preview profile\nselected email",
+          "inputsInSnapshot": 143
+        },
+        "xoauth2/examples/reset_client.xl": {
+          "compiled": 91.05,
+          "image": "97411b5b59c4888cf2dcf2682b78064af9289f560bbb3e434fac49b6879ccf6d",
+          "inputs": "5023ddc7c0c84d117f90606dbbc1e898e213bfb942dde50cd07fc8be8ea0770d",
+          "jit": "Client reset and configured for a new provider",
+          "runtime": 0.13,
+          "standalone": "Client reset and configured for a new provider",
+          "inputsInSnapshot": 143
+        },
+        "xoauth2/test/preset_allocation_failures.xl": {
+          "compiled": 102.72,
+          "image": "ccc10b2538522f4d8d5cfb5f45a161c5d90213ddb4ec5ff55ab6d79b8629359d",
+          "inputs": "b9d294b03861d060f04ecf03c19aa7760e710406d5dee6050f966bbd9ca92f35",
+          "jit": "xoauth2 allocation checks passed",
+          "runtime": 0.15,
+          "standalone": "xoauth2 allocation checks passed",
+          "inputsInSnapshot": 141
+        },
+        "xoauth2/test/preset_contract.xl": {
+          "compiled": 104.39,
+          "image": "2ee143410a86b94181171cc53399ecd982d5f4f0830a3787fddc7f8592796990",
+          "inputs": "be4ba3c7d6dcdb60e3d519e2869b0475f3b97a049bd6a0e92e1aa2a93931a7e5",
+          "jit": "xoauth2 preset contract checks passed",
+          "runtime": 0.16,
+          "standalone": "xoauth2 preset contract checks passed",
+          "inputsInSnapshot": 140
+        }
+      }
+    }
+  },
+  "jitRuns": 7,
+  "standaloneRuns": 7,
+  "notes": [
+    "Independent guest boots, XWORK ran its two cases in one guest. AOT programs and input reports were validated in the guest. They are identified by hashes in the logs.",
+    "The XWORK candidate header, language binding and native data unit match the current XWORK package. It used the earlier XLLM-Session binding from 444e90329 and earlier HTTP dependencies, not the full 888 package set.",
+    "Uses an offline OAuth client without live credentials. Guest timing under contention is unsuitable for benchmarking."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/pass25e-415/inputs/control/cases.json": "f43e940fda0d3f6be349dc80661547ce8f164d3538e80267bcec2769ec48a636",
+    "ai459/pass25e-415/inputs/control/files.json": "07ffa6a6cb8b6d1ecfbeb6d6f81292ed84afcd122d5445b07f9976aeb8acbadd",
+    "ai459/pass25e-415/inputs/control/verify.py": "5c90e878b4cbbd9935f484b1bc612fb428e0f368868a52e8e03286f1ca581379",
+    "ai459/pass25e-415/inputs/current/cases.json": "f43e940fda0d3f6be349dc80661547ce8f164d3538e80267bcec2769ec48a636",
+    "ai459/pass25e-415/inputs/current/files.json": "fbe65cff5e615fb9942c7479efed68d2dab21dc06ad578fb7eb1e953d9aaf337",
+    "ai459/pass25e-415/inputs/current/verify.py": "d273bbb3a842155be4551abc100cfe5015ef734c93ea3ffec6a182b2632846e9",
+    "ai459/pass25e-415/vm.log": "8565105e5c493bf9df431bebba1978042407ae19d2b791276553e0fe131e877c",
+    "ai459/pass25e-415/pinned.json": "515ffc6f007e4b8726ca81afc65f2d5fc16dade55d7e02333e5dab49ddaaa0e1",
+    "ai459/pass25e-415/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-415/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-415/start": "219cd418652450a1c6e6ed8929c365d10c9a84f35e2c0d56803a6e50466a0bc8",
+    "ai459/linux_definition415.py": "ab3b8f2054417950c4cc0e6373ce4f59a6d5fead5e102703a1cd0975de1ada95",
+    "ai459/definition415.log": "6ec8c141dfc497b4e98b1d17be2866faba96cd8275862de7fb08ee59a3f3a673",
+    "ai459/pass25e-433/inputs/cases.json": "e75f6bfc5fcad122a7d94588524c86b9e3be5ce9e36746408516a9bb841a50ff",
+    "ai459/pass25e-433/inputs/files.json": "2bc896f71fc06720fd77c6d4a89a0ea4e29d4f203d9104c4c5f8577dd477ee3b",
+    "ai459/pass25e-433/inputs/verify.py": "a69e93059f170002d531762d0d18bd311f9816d0f14ce2b08a53f1c6d0d1799a",
+    "ai459/pass25e-433/vm.log": "62a61207a099abcf92b4a1d15f782a8a690f89fe644fa3ceffc6769805c24d3e",
+    "ai459/pass25e-433/pinned.json": "66db46c852543b981acecf42608aab356b234599fc0ff55511985fb09a778389",
+    "ai459/pass25e-433/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-433/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-433/start": "812e6e25ddcfd0847e4986af116a9d372c92cb083940336447469927e5cf1e2a",
+    "ai459/linux_scope433.py": "45194d7df3d112407ce1bf52232fe1ebeee0b841229c4db87ea34367ab19f316",
+    "ai459/scope433.log": "01b2553f6c9b2fbbba2c9862f441d3ffb22528c0d45fb158ef08cec6b0b8e0cf"
+  }
+}

@@ -7653,3 +7653,11 @@ Windows 下的 4 个范例和 4 个测试分别经过源码、自动链接、静
 `measure(input)` 中的 `input` 是 Buffer。跳转到第 60 行的 Buffer 重载时，参数提示仍会列出全部 4 项并默认显示 string。语言服务暂时忽略正在编辑的实参。添加逗号并输入 `limits` 后，提示分别选中对应的 string 或 Buffer 重载。
 
 首次 GUI 检查里，XACME 程序返回 0，IDE 进程返回 1。这里的语言服务结果不计入 GUI 通过数。
+
+## 2026-12-28 Linux 下选择授权范围和检查智能体定义
+
+[两次虚拟机运行记录](../dev/release-materials/provenance/xrt-linux-scope-definition-20261228.json) · [选择授权范围](../lib/bindings/xoauth2/examples/choose_scope.xl) · [智能体定义](../lib/bindings/xwork/examples/agent_definition.xl)
+
+Linux x86_64 客户机用相同的编译器和核心头完成 7 次 JIT、7 次独立程序运行。XOAUTH2 包含 3 个离线范例和 2 个测试。`choose_scope.xl` 输出 `preview profile` 和 `selected email`，客户端重置、授权 URL 构造、分配失败处理和预设约定也通过检查。
+
+XWORK 对照组和候选组都输出 `invalid_argument ready`。候选组的 XWORK 源码和头文件与现行包相符，依赖中的 XHTTP 及 XLLM-Session 仍使用较早快照。这项结果只覆盖智能体定义范例，888 版的整包 Linux 验收另计。
