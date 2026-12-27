@@ -1,0 +1,78 @@
+import mongodb
+
+func endOfData(int limit) as bytes
+    return b""
+end
+
+func main(...)
+    auto plain = mongodb.BsonReader(b"\x05\0\0\0\0")
+    int rejected = 0
+    try
+        plain.setInput(endOfData)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        plain.setCloseHandler(null)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 2 and plain.next() != null
+    plain.close()
+
+    auto reader = mongodb.BsonReader(null, endOfData, 5)
+    reader.setInput(func(int capacity) as bytes
+        try
+            reader.setInput(endOfData)
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            reader.setCloseHandler(null)
+        catch RuntimeError
+            rejected += 1
+        end
+        return b""
+    end)
+    assert reader.next() == null and rejected == 4
+    reader.setInput(func(int capacity) as bytes
+        return b"\x06\0\0\0"
+    end)
+    try
+        reader.next()
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 5 and reader.tell() == 0
+    try
+        reader.setInput(endOfData)
+    catch RuntimeError
+        rejected += 1
+    end
+    int runs = 0
+    reader.setCloseHandler(func()
+        runs += 1
+        reader.close()
+        try
+            reader.setInput(endOfData)
+        catch RuntimeError
+            rejected += 1
+        end
+        throw ValueError "close notification"
+    end)
+    try
+        reader.close()
+    catch ValueError failure
+        assert failure.message == "close notification"
+        rejected += 1
+    end
+    reader.close()
+    assert rejected == 8 and runs == 1
+    try
+        reader.setCloseHandler(null)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 9
+    println("MongoDB BSON handoff guards and cleanup errors ok")
+end

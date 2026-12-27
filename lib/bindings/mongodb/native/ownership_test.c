@@ -32,6 +32,57 @@ static void *test_calloc(size_t n, size_t size)
 #include "mongodb_vector.c"
 #undef calloc
 
+typedef struct {
+    MongoBsonInput *input;
+    const uint8_t *bytes;
+    size_t length;
+    int calls;
+} ReaderPart;
+
+static int read_part(void *state, void *target, int wanted)
+{
+    ReaderPart *part = state;
+    assert(wanted > 0 && part->input->user == state && part->input->read == read_part);
+    assert(!xl_bson_reader_switch(part->input));
+    ++part->calls;
+    if (!part->length) return 0;
+    *(uint8_t *)target = *part->bytes++;
+    --part->length;
+    return 1;
+}
+
+static void test_reader_handoff(void)
+{
+    xbytesview empty = {0};
+    bson_t out = BSON_INITIALIZER;
+    const uint8_t packet[] = {5, 0, 0, 0, 0};
+    assert(!xl_bson_reader_switch(NULL));
+    MongoBsonInput *input = xl_bson_reader_open(empty, 0, 5);
+    assert(input && !xl_bson_reader_switch(input));
+    xl_bson_reader_close(input);
+    input = xl_bson_reader_open(empty, 1, 5);
+    assert(input && xl_bson_reader_switch(input));
+    for (int round = 0; round < 64; ++round) {
+        ReaderPart part = {input, packet, sizeof(packet), 0};
+        assert(xl_bson_reader_next(input, &out, read_part, &part) == 1);
+        assert(part.calls == 5 && !part.length && !input->read && !input->user);
+        assert(input->reader && bson_empty(&out));
+        assert(xl_bson_reader_tell(input) == (round + 1) * 5);
+        if (round % 2) {
+            assert(xl_bson_reader_next(input, &out, read_part, &part) == 0);
+            assert(part.calls == 6 && !input->read && !input->user);
+        }
+        assert(xl_bson_reader_switch(input) && !input->reader);
+        assert(xl_bson_reader_tell(input) == (round + 1) * 5);
+    }
+    ReaderPart short_part = {input, packet, 2, 0};
+    assert(xl_bson_reader_next(input, &out, read_part, &short_part) < 0);
+    assert(!input->read && !input->user && !xl_bson_reader_switch(input));
+    assert(xl_bson_reader_tell(input) == 320);
+    xl_bson_reader_close(input);
+    bson_destroy(&out);
+}
+
 static void test_pool_wait(const char *uri)
 {
     mongoc_uri_t *bounded = mongoc_uri_new(uri);
@@ -68,6 +119,7 @@ int main(void)
 {
     const char *uri = getenv("XLANG_MONGODB_URI");
     assert(uri && *uri && mongo_initialize());
+    test_reader_handoff();
     test_pool_wait(uri);
     return 0;
 }
@@ -914,6 +966,7 @@ static void test_binary_streams(void)
     MongoBsonInput *disk = xl_bson_reader_open(empty, 1, 4096);
     assert(disk);
     disk->file = tmpfile();
+    assert(!xl_bson_reader_switch(disk));
     assert(disk->file && fwrite(batch.Data, 1, batch.Size, disk->file) == batch.Size);
     assert(!mongo_stream_position(disk->file, (int64_t)batch.Size + 1));
     assert(mongo_stream_position(disk->file, 0));
@@ -1324,6 +1377,7 @@ int mongo_test_ownership(void)
     test_field_edits();
     test_json_streams();
     test_input_descriptors();
+    test_reader_handoff();
     test_binary_streams();
     test_grid_callbacks();
     test_buffer_ownership();

@@ -1,4 +1,5 @@
 export typedef BsonInput = func(int) as bytes
+export typedef BsonCleanup = func()
 typedef _BsonRead = func(point, c_int) as c_int
 extern "xl_bson_reader_open" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _readerOpen(bytes source, c_int streaming, c_int limit) as point
 extern "xl_bson_reader_file" @header("mongodb_binding_abi.h") @no_raise func _readerFile(string path, c_int limit, int64 offset) as point
@@ -7,6 +8,7 @@ extern "xl_bson_reader_close" @header("mongodb_binding_abi.h") @no_raise func _r
 extern "xl_bson_input_copy" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _readerCopy(point buffer, c_int capacity, bytes data) as c_int
 extern "xl_bson_reader_next" @header("mongodb_binding_abi.h") @c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h") func _readerNext(point reader, point target, _BsonRead callback) as c_int
 extern "xl_bson_reader_tell" @header("mongodb_binding_abi.h") @no_raise func _readerTell(point reader) as int64
+extern "xl_bson_reader_switch" @header("mongodb_binding_abi.h") @no_raise func _readerSwitch(point reader) as bool
 extern "xl_bson_reader_reset" @header("mongodb_binding_abi.h") @no_raise func _readerReset(point reader) as bool
 extern "xl_bson_writer_open" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _writerOpen(c_int capacity, bytes prefix) as point
 extern "xl_bson_writer_close" @header("mongodb_binding_abi.h") @no_raise func _writerClose(point writer)
@@ -18,6 +20,7 @@ extern "xl_bson_writer_reset" @header("mongodb_binding_abi.h") @no_raise func _w
 export class BsonReader
     private point handle
     private BsonInput? input
+    private BsonCleanup? cleanup
     private bool active
     private bool failed
     private bool ended
@@ -59,15 +62,38 @@ export class BsonReader
     end
 
     destroy()
-        _readerClose(self.handle)
+        try
+            self.close()
+        catch ignored
+            // Only explicit close propagates a cleanup exception.
+        end
     end
 
     func close()
         if self.active then throw RuntimeError "Cannot close BSON reader in an input callback" end
         point old = self.handle
+        if old == null then return end
         self.handle = null
+        auto release = self.cleanup
+        self.cleanup = null
         self.input = null
         _readerClose(old)
+        if release != null then release() end
+    end
+
+    // Switch between complete documents, including after a clean EOF.
+    func setInput(BsonInput input)
+        point reader = self.checked()
+        if self.input == null then throw ValueError "Expected a callback BSON reader" end
+        if self.failed or not _readerSwitch(reader) then throw RuntimeError "Cannot switch a failed BSON reader" end
+        self.input = input
+        self.ended = false
+    end
+
+    func setCloseHandler(BsonCleanup? handler)
+        self.checked()
+        if self.input == null then throw ValueError "Expected a callback BSON reader" end
+        self.cleanup = handler
     end
 
     private func checked() as point

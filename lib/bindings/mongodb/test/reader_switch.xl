@@ -1,0 +1,67 @@
+import mongodb
+
+func packet(int units) as mongodb.BsonInput
+    int part = 0
+    return func(int maxBytes) as bytes
+        part += 1
+        if part == 1 then return b"\x10\0\0\0" end
+        if part == 2 then return b"\x10units\0" end
+        if part == 3 then
+            if units == 7 then return b"\x07\0\0\0\0" end
+            return b"\x0B\0\0\0\0"
+        end
+        return b""
+    end
+end
+
+class Tracker
+    int closed
+end
+
+func scoped(Tracker state)
+    auto reader = mongodb.BsonReader(null, packet(7))
+    reader.setCloseHandler(func()
+        state.closed += 1
+    end)
+    assert reader.next() != null
+end
+
+func main(...)
+    auto state = Tracker()
+    scoped(state)
+    assert state.closed == 1
+    auto reader = mongodb.BsonReader(null, packet(11))
+    reader.setCloseHandler(func()
+        state.closed += 100
+    end)
+    reader.setInput(packet(7))
+    auto first = reader.next()
+    assert first != null and reader.tell() == 16
+    reader.setInput(packet(11))
+    assert reader.tell() == 16
+    auto second = reader.next()
+    assert second != null and reader.tell() == 32
+    assert reader.next() == null and reader.next() == null
+    reader.setCloseHandler(null)
+    reader.setInput(packet(7))
+    assert reader.tell() == 32
+    auto third = reader.next()
+    assert third != null and reader.tell() == 48 and reader.next() == null
+    assert state.closed == 1
+    reader.setCloseHandler(func()
+        state.closed += 1
+    end)
+    reader.close()
+    reader.close()
+    assert state.closed == 2
+    assert first != null and first.requireField("units").asInt32() == 7
+    assert second != null and second.requireField("units").asInt32() == 11
+    assert third != null and first != null and third.equal(first)
+    auto never = mongodb.BsonReader(null, packet(7))
+    never.setCloseHandler(func()
+        state.closed += 1
+    end)
+    never.close()
+    assert state.closed == 3
+    println("MongoDB BSON callback handoff and cumulative position ok")
+end

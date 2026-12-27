@@ -123,13 +123,23 @@ typedef struct {
     uint8_t length[4];
 } MongoBsonInput;
 
+/* libbson borrows this state. Retire only the owned native stream, including
+ * the duplicated descriptor. Managed functions stay outside this destructor. */
+static void mongo_stream_release(void *handle)
+{
+    MongoBsonInput *input = handle;
+    if (input->fd >= 0) mongo_input_close_fd(input->fd);
+    if (input->file) fclose(input->file);
+    input->fd = -1;
+    input->file = NULL;
+}
+
 API void xl_bson_reader_close(void *handle)
 {
     MongoBsonInput *input = handle;
     if (!input) return;
     if (input->reader) bson_reader_destroy(input->reader);
-    if (input->fd >= 0) mongo_input_close_fd(input->fd);
-    if (input->file) fclose(input->file);
+    else mongo_stream_release(input); /* never read, or construction failed */
     free(input->owned);
     free(input);
 }
@@ -240,6 +250,28 @@ static ssize_t mongo_stream_fill(void *handle, void *data, size_t length)
     return got;
 }
 
+/* A libbson handle may outlive the synchronous callback and its userdata. */
+static ssize_t mongo_stream_detached(void *handle, void *data, size_t length)
+{
+    (void)handle;
+    (void)data;
+    (void)length;
+    return -1;
+}
+
+API bool xl_bson_reader_switch(void *handle)
+{
+    MongoBsonInput *input = handle;
+    if (!input || input->owned || input->file || input->fd >= 0 || input->read ||
+        input->error || input->remaining || input->prefix || input->received != input->consumed)
+        return false;
+    /* The upstream handle caches EOF. A fresh one starts on the next read.
+     * The adapter owns the cumulative byte position and document limit. */
+    if (input->reader) bson_reader_destroy(input->reader);
+    input->reader = NULL;
+    return true;
+}
+
 API int xl_bson_reader_next(void *handle, void *target, XlBsonRead read, void *user)
 {
     MongoBsonInput *input = handle;
@@ -249,10 +281,16 @@ API int xl_bson_reader_next(void *handle, void *target, XlBsonRead read, void *u
     // callback before constructing the reader and forget it on every return.
     input->read = read;
     input->user = user;
-    if (!input->reader)
+    if (!input->reader) {
         input->reader = bson_reader_new_from_handle(input, mongo_stream_fill, NULL);
+        if (input->reader) bson_reader_set_destroy_func(input->reader, mongo_stream_release);
+    } else if (!input->owned) {
+        bson_reader_set_read_func(input->reader, mongo_stream_fill);
+    }
     bool eof = false;
     const bson_t *doc = input->reader ? bson_reader_read(input->reader, &eof) : NULL;
+    if (input->reader && !input->owned)
+        bson_reader_set_read_func(input->reader, mongo_stream_detached);
     input->read = NULL;
     input->user = NULL;
     if (input->error) return input->error;
@@ -271,7 +309,7 @@ API int64_t xl_bson_reader_tell(void *handle)
 {
     MongoBsonInput *input = handle;
     // off_t may be 32-bit. Keep the last complete, validated byte offset on failure.
-    if (!input->file && input->fd < 0 && input->reader && !input->error && input->consumed <= INT_MAX)
+    if (input->owned && input->reader && !input->error && input->consumed <= INT_MAX)
         return (int64_t)bson_reader_tell(input->reader);
     return input->consumed;
 }

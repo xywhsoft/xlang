@@ -352,6 +352,10 @@ def main():
             cases.update({'test/bson_files.xl': 'MongoDB BSON files and checkpoints ok',
                           'test/bson_file_errors.xl': 'MongoDB BSON file guards ok',
                           'examples/resume_import.xl': 'A17 received 18 after resume'})
+        if 'test/reader_switch.xl' in metadata['coverage']['tests']:
+            cases.update({'test/reader_switch.xl': 'MongoDB BSON callback handoff and cumulative position ok',
+                          'test/reader_switch_errors.xl': 'MongoDB BSON handoff guards and cleanup errors ok',
+                          'examples/shift_handoff.xl': 'Two shifts, 18 units in 32 BSON bytes'})
         if 'test/bson_streams.xl' in metadata['coverage']['tests']:
             cases.update({'examples/bson_batches.xl': '5 records in 3 batches',
                           'test/bson_streams.xl': 'MongoDB BSON streams ok',

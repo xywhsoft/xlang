@@ -681,6 +681,28 @@ format is a sequence of BSON documents with no array or JSON envelope.
   32-bit length. Close readers and writers when finished. Retained results
   and byte snapshots stay valid.
 
+## 在两班之间切换 BSON 输入
+
+[交班汇总](examples/shift_handoff.xl)逐块接收两台扫码器的数据。早班 7 件，
+晚班 11 件，两份 BSON 文档共 32 字节。程序离线运行。每次读取最多返回
+输入回调收到的字节数，空字节串表示该班次结束。
+
+- 由 `BsonReader(null, input)` 创建的读取器可以用 `setInput(input)`
+  更换输入回调。可在首次读取前、两份完整文档之间或正常读到末尾后切换。
+  更换时不会继续读取旧来源，也不会提前调用新来源。已返回的文档仍然有效。
+  `tell()` 累计各来源中已验证的文档字节数，单份文档上限保持不变。
+- 用 `setCloseHandler(handler)` 登记一个不带参数的清理函数。传入 `null` 可取消。
+  替换回调和更换输入时都不会调用旧清理函数。若两班各有独立的外部资源，
+  调用方应在交接时释放上一个来源，或让最终的清理函数统一释放它们。
+- `close()` 先将读取器标记为关闭并释放原生状态，再调用最后登记的清理函数，
+  最多一次。即使还没读取任何文档也会清理。清理函数的异常从显式
+  `close()` 传出。自动析构只尝试清理并忽略清理异常。需要观察错误时
+  请显式关闭。回调若持有读取器本身，应在 `finally` 中关闭以解除引用。
+- 文件、描述符和内存读取器不接受这两个设置。读回调不能重入同一个
+  读取器、关闭它或替换回调。读取失败后必须关闭回调读取器，
+  不能用切换来源跳过截断或长度错误。原生层只在同步读取期间借用回调状态，
+  关闭文件或描述符时释放自身打开的文件或复制的描述符。
+
 ## BSON 向量
 
 [一周库存预测](examples/demand_vector.xl)把 7 天的预测需求保存为浮点向量，读回后与到货量比较，用压缩位记录需要补货的日期。运行 `xl run examples/demand_vector.xl` 可离线验证，共有 3 天缺货。向量操作只使用本地 libbson。

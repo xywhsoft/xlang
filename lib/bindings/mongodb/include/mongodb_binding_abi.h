@@ -268,6 +268,7 @@ void xl_bson_reader_close(void *);
 int xl_bson_input_copy(void *, int, xbytesview);
 int xl_bson_reader_next(void *, void *, XlBsonRead, void *);
 int64_t xl_bson_reader_tell(void *);
+bool xl_bson_reader_switch(void *);
 bool xl_bson_reader_reset(void *);
 void *xl_json_reader_open(const char *, size_t, bool, int);
 void *xl_json_reader_file(const char *);

@@ -1,0 +1,45 @@
+import mongodb
+
+// Each scanner delivers a BSON document as short packets. Keep the length
+// prefix and value separate to respect the reader's requested byte count.
+func scanner(bytes units) as mongodb.BsonInput
+    array<bytes> packets = [b"\x10\0\0\0", b"\x10units\0", units, b"\0"]
+    int part = 0
+    return func(int capacity) as bytes
+        if part == packets.length then return b"" end
+        bytes chunk = packets[part]
+        if chunk.length > capacity then throw ValueError "Unexpected packet size" end
+        part += 1
+        return chunk
+    end
+end
+
+func countShift(mongodb.BsonReader reader) as int
+    int units = 0
+    while true
+        auto row = reader.next()
+        if row == null then break end
+        units += int(row.requireField("units").asInt32())
+    end
+    return units
+end
+
+func main(...)
+    auto reader = mongodb.BsonReader(null, scanner(b"\x07\0\0\0"))
+    int total = 0
+    int consumed = 0
+    bool closed = false
+    reader.setCloseHandler(func()
+        closed = true
+    end)
+    try
+        total = countShift(reader)
+        reader.setInput(scanner(b"\x0B\0\0\0"))
+        total += countShift(reader)
+        consumed = reader.tell()
+    finally
+        reader.close()
+    end
+    assert total == 18 and consumed == 32 and closed
+    println("Two shifts, 18 units in 32 BSON bytes")
+end

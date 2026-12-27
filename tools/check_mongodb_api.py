@@ -749,6 +749,11 @@ def main():
         if not required <= (names & available):
             raise ValueError(f'BSON stream import mismatch: {sorted(required - (names & available))}')
         report['streamImports'] = sorted(required)
+        if 'xl_bson_reader_switch' in checked:
+            hooks = {'bson_reader_set_read_func', 'bson_reader_set_destroy_func'}
+            if not hooks <= (names & available):
+                raise ValueError('BSON reader switch must bind both native callback setters')
+            report['readerCallbackImports'] = sorted(hooks)
         if 'xl_bson_reader_file' in checked:
             if not {'bson_reader_new_from_file', 'bson_reader_new_from_handle'} <= names:
                 raise ValueError('Missing libbson file or stream constructor')
