@@ -20472,6 +20472,96 @@
       }
     },
     {
+      "path": "extlibs/ansi/10_emphasis.xl",
+      "title": "对照三种文字强调方式",
+      "stdout": "note\nnote\nnote\n4\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/11_hidden_content.xl",
+      "title": "辨认隐藏和删除线样式中的原文",
+      "stdout": "draft\ndraft\ntrue\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/12_status_styles.xl",
+      "title": "从反色和闪烁的提示中提取明文",
+      "stdout": "active\nwait\ntrue\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/13_background_color.xl",
+      "title": "区分文字颜色和背景颜色",
+      "stdout": "true\ntrue\ntea\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/14_background_palette.xl",
+      "title": "用调色板编号或 RGB 指定背景",
+      "stdout": "true\ntrue\n2\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/15_relative_cursor.xl",
+      "title": "按行和列相对移动光标",
+      "stdout": "true\ntrue\ntrue\ntrue\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/16_move_to_column.xl",
+      "title": "比较换行并回到行首和指定列",
+      "stdout": "true\ntrue\ntrue\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/17_erase_scope.xl",
+      "title": "区分清除行尾、整行和屏幕",
+      "stdout": "true\ntrue\ntrue\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/18_cursor_pair.xl",
+      "title": "给一次状态更新配对隐藏和恢复光标的指令",
+      "stdout": "true\ntrue\nready\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
+      "path": "extlibs/ansi/19_window_title.xl",
+      "title": "把窗口标题与另存的日志内容分开",
+      "stdout": "true\nfinished\n",
+      "extension": {
+        "name": "ansi",
+        "version": "1.0.0"
+      }
+    },
+    {
       "path": "extlibs/bloom/01_screen_missing_keys.xl",
       "title": "用过滤器排除不在集合中的键",
       "stdout": "tea: maybe\nsoup: missing\n",

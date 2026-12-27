@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ansi/14_background_palette.xl
+// 预期逐行输出 true、true、2。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 背景控制以 48 开始。5 表示后面是调色板编号，2 表示后面是红、绿、蓝三个分量。
+
+import ansi
+
+string palette = ansi.bg256("茶", 17)
+string rgb = ansi.bgTrue("茶", 1, 2, 3)
+println(palette == "\x1b[48;5;17m茶" + ansi.reset())
+println(rgb == "\x1b[48;2;1;2;3m茶" + ansi.reset())
+println(ansi.displayWidth(rgb))

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/ansi/19_window_title.xl
+// 预期逐行输出 true、finished。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 标题指令中含有终端控制字符。存日志时只保留任务的实际输出。
+
+import ansi
+
+string title = ansi.title("Orders")
+println(title == "\x1b]0;Orders\a")
+string message = title + ansi.bold("finished")
+println(ansi.strip(message))

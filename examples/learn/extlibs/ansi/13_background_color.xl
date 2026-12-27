@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ansi/13_background_color.xl
+// 预期逐行输出 true、true、tea。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 绿色前景色使用 32，绿色背景色使用 42。先检查序列，再把不含样式的文字留下。
+
+import ansi
+
+string label = ansi.fg("tea", 32)
+string cell = ansi.bg("tea", 42)
+println(label == "\x1b[32mtea" + ansi.reset())
+println(cell == "\x1b[42mtea" + ansi.reset())
+println(ansi.strip(cell))

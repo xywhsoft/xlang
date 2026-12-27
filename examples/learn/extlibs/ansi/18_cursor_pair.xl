@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/ansi/18_cursor_pair.xl
+// 预期逐行输出 true、true、ready。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 先组合成一个字符串。只输出去掉控制序列的结果，避免把自己的光标留在隐藏状态。
+
+import ansi
+
+string hide = ansi.hideCursor()
+string show = ansi.showCursor()
+println(hide == "\x1b[?25l")
+println(show == "\x1b[?25h")
+string update = hide + "ready" + show
+println(ansi.strip(update))

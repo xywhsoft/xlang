@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ansi/15_relative_cursor.xl
+// 预期逐行输出 true、true、true、true。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// A、B、C、D 分别表示上、下、右、左。只比较字符串，光标不会实际移动。
+
+import ansi
+
+int step = 3
+println(ansi.up(step) == "\x1b[3A")
+println(ansi.down(step) == "\x1b[3B")
+println(ansi.right(step) == "\x1b[3C")
+println(ansi.left(step) == "\x1b[3D")

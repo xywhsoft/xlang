@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/ansi/16_move_to_column.xl
+// 预期逐行输出 true、true、true。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// nextLine 和 prevLine 移到目标行的开头，column 在当前行指定目标列。
+
+import ansi
+
+string forward = ansi.nextLine(2)
+string back = ansi.prevLine(2)
+string atColumn = ansi.column(5)
+println(forward == "\x1b[2E")
+println(back == "\x1b[2F")
+println(atColumn == "\x1b[5G")

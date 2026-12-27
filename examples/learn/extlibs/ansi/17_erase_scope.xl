@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/ansi/17_erase_scope.xl
+// 预期逐行输出 true、true、true。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 比较控制序列中的数字与末尾字母。程序只输出判断结果，不向终端发送清除命令。
+
+import ansi
+
+println(ansi.clearToEnd() == "\x1b[K")
+println(ansi.clearLine() == "\x1b[2K")
+println(ansi.clearScreen() == "\x1b[2J")

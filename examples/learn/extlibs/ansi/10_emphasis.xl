@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/ansi/10_emphasis.xl
+// 预期逐行输出 note、note、note、4。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 同一个单词分别变暗、倾斜和加下划线。去掉样式后文字相同，显示列宽也没有增加。
+
+import ansi
+
+string note = "note"
+println(ansi.strip(ansi.dim(note)))
+println(ansi.strip(ansi.italic(note)))
+string marked = ansi.underline(note)
+println(ansi.strip(marked))
+println(ansi.displayWidth(marked))

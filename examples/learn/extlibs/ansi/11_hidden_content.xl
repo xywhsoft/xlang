@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ansi/11_hidden_content.xl
+// 预期逐行输出 draft、draft、true。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 隐藏效果只影响终端显示，原文仍然存在。不要用这种方式遮盖日志里的敏感信息。
+
+import ansi
+
+string hidden = ansi.hidden("draft")
+string removed = ansi.strike("draft")
+println(ansi.strip(hidden))
+println(ansi.strip(removed))
+println(hidden.contains("draft"))

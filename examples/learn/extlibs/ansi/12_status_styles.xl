@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/ansi/12_status_styles.xl
+// 预期逐行输出 active、wait、true。
+// 需要发行目录中的 ANSI 1.0.0（ABI 1）。
+// 有些终端不支持闪烁。这里把控制序列保存在变量里，只检查文本和复位标记。
+
+import ansi
+
+string current = ansi.inverse("active")
+string pending = ansi.blink("wait")
+println(ansi.strip(current))
+println(ansi.strip(pending))
+println(pending == "\x1b[5mwait" + ansi.reset())
