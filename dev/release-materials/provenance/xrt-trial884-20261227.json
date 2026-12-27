@@ -1,0 +1,188 @@
+{
+  "scope": "Windows x64 isolated CLI with 884 programs, XLLM-Session state name output.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "c243ec95d",
+  "archive": "xlang-xrt25-windows-x64-884-work4.zip",
+  "bytes": 40042516,
+  "sha256": "0d1064edf5161fc4d1d364d9bdf07013f3f0b7252cf16b183170f38933a8e645",
+  "files": 1965,
+  "tree": {
+    "runtimeSha256": "3ae41c52feac2a28aa699e87d06c76e3ac71d444ab296f673ed0860e6bd4cfca",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1950,
+    "guide": {
+      "programs": 884,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 896,
+  "extensionEntries": 16207,
+  "signatures": [
+    "static xllm_session.Session.stateNameInto(c_uint state, Buffer output) as c_size"
+  ],
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 95,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 56,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 70,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 29,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 47,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 11,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 91,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xllm-session/examples/state_buffer.xl": "model_in_flight\nidle",
+    "extlibs/xhttp/examples/query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
+    "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+    "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xllm-session/examples/state_buffer.xl"
+  ],
+  "notes": [
+    "Checked every lesson download against its installation, including the companion files. The CLI, unchanged packages and manifests outside XLLM-Session match 883.",
+    "Validated 16 smoke programs via JIT and the new state buffer lesson download via JIT and standalone execution. No complete run claim.",
+    "No installed user SDK or prior archive was changed."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "state558/xlang-xrt25-windows-x64-884-work4.zip": "0d1064edf5161fc4d1d364d9bdf07013f3f0b7252cf16b183170f38933a8e645",
+    "state558/xrt25-884.html": "df3b407a121e0937a781b22c7a4b9871f3d5c498cadeb4e74e2210e1d5177bc3",
+    "state558/ntrial1/inputs.json": "28669456b6e8439a284d591be0c63a711c950dc785e1c4ab3d12d58170a63ebb",
+    "state558/ntrial1/trial.json": "dc37b90f8cc9323d460bf69b0c4a3125cd76a7636344e1258b80e39790a840db",
+    "state558/extra1/report.json": "7fce23bd1b2995af510e3c39ff944a67882b1e2855c52b5b9ac13255cd9d0119",
+    "state558/extra1-step.log": "d3b5d265da7bd40525807a3e357c0e6c6eca98cce8b7ab3931d7c916cf355f26",
+    "state558/ntrial1-step.log": "6a781e162f116474951240b97c4e69c99b6e472b3069c5e86f5ba13f73a9b23a",
+    "state558/stage/report.json": "88ab3016de5b79d246533e504904a2f2804296337ac1b8627e55d4c543f00abb",
+    "state558/kit/report.json": "77fe15c337186c6fe266e822fbb33396e14bba15f2b413d9daf0ba598ebb33e2",
+    "state558/nativecat3-catalog/generation-report.json": "09e6459061391a8dbddee1d9ec78eb17784df058010b1f391c534a84389825f5",
+    "state558/nativecat3-catalog/frontend/build-report.json": "5f3003d946b25839eb8a14ac778c60427cece96953b5ca1db5cf32d44b24dc39",
+    "state558/nativecat3-catalog/commands.json": "3be032837d5ae1c078cb97f053670c2a2f0602f08bf7e02cac2aefe258f5b120",
+    "state558/nativecat3-changed.json": "27b30e6e89988baa4f06d4b0f43232e77f0d294cc8d427778f787e6ce69d4d08",
+    "state558/nativecat3-frontend.log": "df1f81160a8a88b06185342f7b869609df072fded6e3d7875b46b98b6b2f9540",
+    "state558/nativecat3-step.log": "b86e1ca1fb315c4998223cc02c38d492a9efee4a7468eb63aab0654b2a837bbf",
+    "state558/nbrowser1.json": "8af79f3146ebfaeb68f4e5f8e7c1cafcbbdbf6a008f818a692cfaeca962e5c8b",
+    "state558/freshcat.py": "447bcb20c11532628aff02aec2d6816e2f0f246d6b973062d8b5a3a4652e0f4c",
+    "state558/browser2.py": "b2d20a93fc8f85b8d563806c52573924fa6cd3af8875e628d04406c1fdf9d535",
+    "state558/pack3.py": "30b272f3484afb37e2155ff876bdc3e21093247017b463671aa315ea5581bf76",
+    "state558/extra.py": "5a4a7fd87bdc984f010fa955f6c0dc37a260edaf406cf74d05e81cd47059575f",
+    "state558/assemble.py": "d6a113f032426312456126f504b4913e2ae6e2b461bbf601ba09a95be82a2e53",
+    "state558/review884.log": "286ef66735dca1b9a6b8dcf71e3496fa2633c34b919e305f778fbd232bc551d2",
+    "state558/src/tools/check_xrt_portable.py": "10198aedf943d94af8a363e822a47106c45debd6c705801f4b22012698930cc0",
+    "state558/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "state558/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "state558/deliver1.log": "1b800708e46c7d6bd2a73f198046fd9fdef4dd7886dfd76c2e76727f00bf6487",
+    "state558/deliver.py": "ddb139fdec3f771caa3733d20bd807a7a91409fda166a89296c775abcc0e47cb",
+    "state558/native/build.json": "59485b140f736c5c29be0a44fb5708b836627b1cca250ed5b97817e74d078496",
+    "state558/verify2/native/report.json": "22c32bb2de3d477f53c74860cf1b5749f7f72c4bcc8967884a70a9e9d7acedc8",
+    "portable559/src/tools/check_xrt_portable.py": "9e7cc63864b08d7b4faa40da2ac44f0dd6e0bd09bdb6e9d68cfb3905fedd941b"
+  }
+}
