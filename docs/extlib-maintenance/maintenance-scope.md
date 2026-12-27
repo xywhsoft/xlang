@@ -347,6 +347,17 @@ Windows 安装版和隔离源码版各通过 86 项，含 44 个生成原型、4
 
 Linux x64 离线环境中，严格 GCC 及 ASan/UBSan 通过同一份 C 测试。6 个 XLang 入口通过 JIT 和独立运行。**现有 Windows 和 Linux 编译器的 C 直接运行及独立程序仍各失败 48 项**，只更新包文件无法替换已编译的 XRT。尚需重建交付工具链并在带 OpenSSL、xxd 的 Linux 环境运行完整门禁。升级 XRT 时需保留或重新验证本次修复。详见[逐项结果](../../dev/release-materials/provenance/extlib-maintenance-pkcs-oid-20261228.json)。
 
+### RapidOCR 的 Windows x64 原生推理
+
+原包 C 入口可以处理模型输出，完整推理依赖额外 DLL。现在有[桥接源码](../../dev/extlibs/rapidocr/files/native/provider.c)、[构建脚本](../../dev/extlibs/rapidocr/files/native/build.ps1)和[调用示例](../../dev/extlibs/rapidocr/files/examples/inference_c.c)。
+在仓库根运行 `./release/win_x64/extlibs/rapidocr/native/build.ps1 -Output build/ocr/rapidocr_xlang.dll`，将 `RAPIDOCR_XLANG_DLL` 设为生成文件的绝对路径，然后从 `release/win_x64` 启动程序。使用相邻包的 OpenCV、ONNX Runtime 和原有模型。未设置桥接时仍可使用原有 XLang 默认路径。
+用[还原脚本](../../dev/extlibs/rapidocr/stage.py)从改动前的包重放补丁和新增文件，18 个文件及最终整包指纹一致。
+
+修复显式模型路径被忽略、参数修改未传给桥接、可视化只绘制前 16 个框以及无效框仍写文件的问题。Windows 压力门禁 52 项检查通过。真实模型验证包含空白图、缺图、缺模型、字典快照、同引擎复用、并行冷启动、输出独立释放和两种检测尺寸。4 个教程在两条路径的即时和独立运行输出一致。
+本机运行目录下的 C 示例通过即时运行及独立编译，默认输出 `HELLO123`，示例配置分两行输出 `HELLO` 和 `123`。缺图返回 1 和明确诊断。
+
+Linux C 检查通过，语言负例在合并门禁超时，单独复跑通过（600 秒上限）。 此桥接按框顺序识别，不提供词级框或分阶段计时。固定样图不能证明其他语料的识别率与长时间稳定性。详见[结果及输入指纹](../../dev/release-materials/provenance/extlib-maintenance-rapidocr-bridge-20261228.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -377,7 +388,7 @@ Linux x64 离线环境中，严格 GCC 及 ASan/UBSan 通过同一份 C 测试�
 | `money` | 金额与分摊 | 常规计算通过，分摊结果的跨来源数组比较失败。 | Windows 源码编译器通过原分摊比较和包级 54 项，待安装版与 Linux 复验 |
 | `netrc` | 网络凭据配置解析 | 语言构造的字典写出用例失败。 | Windows 安装版通过 94 项，原字典写出与保存复验通过，待 Linux 复验 |
 | `progress` | 终端进度显示 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
-| `rapidocr` | OCR 文字识别 | 已有 xlang 实际推理和 C 后处理记录，缺完整 C 推理桥接。 | 待复验 |
+| `rapidocr` | OCR 文字识别 | 已有 xlang 实际推理和 C 后处理记录，缺完整 C 推理桥接。 | Windows x64 已补 C 真实推理，52 项检查通过，4 个教程双路径一致。Linux C 检查通过，语言负例在合并门禁超时，单独复跑通过（600 秒上限）。 |
 | `roaring` | Roaring 位图 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `rtree` | 空间索引 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `sharedmem` | 共享内存 | 顶层对象退出异常，私有构造器限制仍需验证。 | M2、M3 源码通过，安装版待修复 |

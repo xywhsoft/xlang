@@ -15,6 +15,7 @@ extern "rapidocr_available_native" func rapidocr_available_native() as c_int
 extern "rapidocr_backend_native" func rapidocr_backend_native() as string
 extern "rapidocr_last_error_native" func rapidocr_last_error_native() as string
 extern "rapidocr_extlib_path_native" @owned func rapidocr_extlib_path_native(string relative) as string?
+extern "rapidocr_set_option_native" func rapidocr_set_option_native(point handle, string key, float a, float b) as c_int
 extern "rapidocr_create_native" func rapidocr_create_native(string config_path) as point
 extern "rapidocr_release_native" func rapidocr_release_native(point handle) as c_int
 extern "rapidocr_call_native" func rapidocr_call_native(point handle, string img, c_int use_det, c_int use_cls, c_int use_rec, c_int return_word_box) as point
@@ -63,6 +64,11 @@ extern "rapidocr_boxes_release_native" func rapidocr_boxes_release_native(point 
 extern "rapidocr_boxes_count_handle_native" func rapidocr_boxes_count_handle_native(point handle) as c_int
 extern "rapidocr_boxes_coord_native" func rapidocr_boxes_coord_native(point handle, c_int index, c_int coordinate) as float
 extern "rapidocr_boxes_rec_target_width_native" func rapidocr_boxes_rec_target_width_native(point handle, c_int index, c_int rec_img_w, c_int rec_img_h) as c_int
+
+func rapidocr_flag(bool value) as float
+	if value then return 1.0 end
+	return 0.0
+end
 
 func rapidocr_to_c_int(int value) as c_int
 	if value < -2147483648 or value > 2147483647 then
@@ -875,12 +881,11 @@ export class RapidOCREngine
 		self.cls_model_path = cls_model_path
 		self.rec_model_path = rec_model_path
 		self.keys_path = keys_path
-		bool needed = rapidocr_available_native() == 0
-		self.charset_handle = null
-		if needed then self.charset_handle = rapidocr_charset_open_native(self.keys_path) end
-		self.det_session = rapidocr_open_session(self.det_model_path, needed)
-		self.cls_session = rapidocr_open_session(self.cls_model_path, needed)
-		self.rec_session = rapidocr_open_session(self.rec_model_path, needed)
+		// Explicit model paths belong to these sessions, even when a bridge is installed.
+		self.charset_handle = rapidocr_charset_open_native(self.keys_path)
+		self.det_session = rapidocr_open_session(self.det_model_path, true)
+		self.cls_session = rapidocr_open_session(self.cls_model_path, true)
+		self.rec_session = rapidocr_open_session(self.rec_model_path, true)
 		self.det_threshold = 0.3
 		self.box_thresh = 0.5
 		self.unclip_ratio = 1.6
@@ -894,7 +899,6 @@ export class RapidOCREngine
 		self.rec_img_w = 320
 		self.rec_img_h = 48
 		self.handle = null
-		if not needed then self.handle = rapidocr_create_native("") end
 	end
 
 	func release() as bool
@@ -928,8 +932,8 @@ export class RapidOCREngine
 	end
 
 	func valid() as bool
-		if rapidocr_available_native() != 0 then
-			return self.handle != null
+		if self.handle != null then
+			return true
 		end
 		return self.config_path == "" and self.charset_handle != null and self.det_session.valid() and self.cls_session.valid() and self.rec_session.valid()
 	end
@@ -938,6 +942,7 @@ export class RapidOCREngine
 		if value <= 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "det_threshold", value, 0.0) == 0 then return false end
 		self.det_threshold = value
 		return true
 	end
@@ -954,6 +959,7 @@ export class RapidOCREngine
 		if value < 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "box_thresh", value, 0.0) == 0 then return false end
 		self.box_thresh = value
 		return true
 	end
@@ -962,6 +968,7 @@ export class RapidOCREngine
 		if value <= 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "unclip_ratio", value, 0.0) == 0 then return false end
 		self.unclip_ratio = value
 		return true
 	end
@@ -970,11 +977,13 @@ export class RapidOCREngine
 		if value < 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "cls_thresh", value, 0.0) == 0 then return false end
 		self.cls_thresh = value
 		return true
 	end
 
 	func set_det_use_dilation(bool value) as bool
+		if self.handle != null and rapidocr_set_option_native(self.handle, "det_use_dilation", rapidocr_flag(value), 0.0) == 0 then return false end
 		self.det_use_dilation = value
 		return true
 	end
@@ -983,11 +992,13 @@ export class RapidOCREngine
 		if value <= 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "small_box_filter", rapidocr_flag(self.filter_small_boxes), float(value)) == 0 then return false end
 		self.min_box_size = value
 		return true
 	end
 
 	func set_filter_small_boxes(bool value) as bool
+		if self.handle != null and rapidocr_set_option_native(self.handle, "small_box_filter", rapidocr_flag(value), float(self.min_box_size)) == 0 then return false end
 		self.filter_small_boxes = value
 		return true
 	end
@@ -996,6 +1007,7 @@ export class RapidOCREngine
 		if min_size <= 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "small_box_filter", rapidocr_flag(value), float(min_size)) == 0 then return false end
 		self.filter_small_boxes = value
 		self.min_box_size = min_size
 		return true
@@ -1005,6 +1017,7 @@ export class RapidOCREngine
 		if width <= 0 or height <= 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "cls_image_shape", float(width), float(height)) == 0 then return false end
 		self.cls_img_w = width
 		self.cls_img_h = height
 		return true
@@ -1014,6 +1027,7 @@ export class RapidOCREngine
 		if width <= 0 or height <= 0 then
 			return false
 		end
+		if self.handle != null and rapidocr_set_option_native(self.handle, "rec_image_shape", float(width), float(height)) == 0 then return false end
 		self.rec_img_w = width
 		self.rec_img_h = height
 		return true
@@ -1024,12 +1038,14 @@ export class RapidOCREngine
 		if not self.valid() then
 			return RapidOCROutput("RapidOCR model sessions are unavailable")
 		end
-		if rapidocr_available_native() == 0 then
+		if self.handle == null then
 			return rapidocr_run_xlang_pipeline(img, true, true, true, self.det_session, self.cls_session, self.rec_session, self.charset_handle, self.det_threshold, self.box_thresh, self.unclip_ratio, self.det_use_dilation, self.min_box_size, self.filter_small_boxes, self.cls_thresh, self.text_score, self.cls_img_w, self.cls_img_h, self.rec_img_w, self.rec_img_h)
 		end
 		point output = rapidocr_call_native(self.handle, img, 1, 1, 1, 0)
 		if output == null then return RapidOCROutput(rapidocr_last_error_native()) end
-		return RapidOCROutput(output)
+		auto result = RapidOCROutput(output)
+		result.text_score = self.text_score
+		return result
 	end
 
 	func op_call(string img, bool use_det, bool use_cls, bool use_rec) as RapidOCROutput
@@ -1049,12 +1065,14 @@ export class RapidOCREngine
 		if use_rec then
 			rec = 1
 		end
-		if rapidocr_available_native() == 0 then
+		if self.handle == null then
 			return rapidocr_run_xlang_pipeline(img, use_det, use_cls, use_rec, self.det_session, self.cls_session, self.rec_session, self.charset_handle, self.det_threshold, self.box_thresh, self.unclip_ratio, self.det_use_dilation, self.min_box_size, self.filter_small_boxes, self.cls_thresh, self.text_score, self.cls_img_w, self.cls_img_h, self.rec_img_w, self.rec_img_h)
 		end
 		point output = rapidocr_call_native(self.handle, img, rapidocr_to_c_int(det), rapidocr_to_c_int(cls), rapidocr_to_c_int(rec), 0)
 		if output == null then return RapidOCROutput(rapidocr_last_error_native()) end
-		return RapidOCROutput(output)
+		auto result = RapidOCROutput(output)
+		result.text_score = self.text_score
+		return result
 	end
 end
 

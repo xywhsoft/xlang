@@ -1,5 +1,7 @@
 # RapidOCR 扩展库
 
+Windows x64 已提供可选的 [C 推理桥接](#windows-x64-的-c-推理)。默认 XLang 路径仍可独立工作。
+
 2026-10-27 路径结果所有权：`rapidocr_extlib_path_native` 的 C 返回
 明确为需 `xrtFree` 的独立 `char*`；XLang 内部路径函数以
 `@owned string?` 直接接管，删除 `point/takeCstr` 中转。
@@ -9,10 +11,10 @@
 完整/残缺桥接、真实模型与失败路径、独立 EXE 均通过；Linux
 `test/check.sh` 的 C 桥接与语言失败路径也退出 0。
 
-2026-10-26 当前 Windows 默认门禁退出 0：真实模型的 XLang 推理、
+2026-10-26 历史记录。Windows 默认门禁退出 0：真实模型的 XLang 推理、
 失败路径、自动句柄清理及其独立 EXE 均通过，完整/残缺测试桥接的
 C/XLang 调用穿透也通过。C 公开后处理入口可用，但 C 端完整推理
-尚无对应桥接，因此仅确认现有公开调用链，不签收双语完整能力。
+当时尚无包内桥接。现在可按下文构建 Windows x64 版本。
 
 此包通过 OpenCV 和 ONNX Runtime 提供图片文字识别。Windows 发布目录包含默认检测、方向分类、识别模型与字典。当前 **XLang 默认模型路径已有真实识别能力，但包尚未完成发布签收**。
 
@@ -49,9 +51,61 @@ XLang 的配置、模型、字典、输入图片和可视化输出路径均拒�
 
 `models/download_models.ps1` 是刷新工具，不是正常运行前置步骤。XLang 在可选 `rapidocr_xlang` 原生桥接层缺失时，使用包内 OpenCV/ONNX 推理链路。此链路支持检测、方向分类、识别与批处理；不能仅凭包名宣称与 Python RapidOCR 的所有后处理、精度和配置完全等价。当前仅原生桥接层处理配置文件；在只有 XLang 链路时传入非空配置路径会得到无效引擎，不会静默忽略配置。
 
-## C 边界
+## Windows x64 的 C 推理
 
-`include/rapidocr.h` 是本包的 C 入口，`include/rapidocr_xlang_c_api.h` 则是可选原生桥接 DLL 的协议。C 用户可直接使用后处理函数，示例见 `examples/postprocess_c.c`；XLang 对照见 `examples/postprocess.xl`。**这不等于 C 端完整 OCR 推理已可用**：当前机器没有 `rapidocr_xlang` 桥接层，`rapidocr_available_native()` 返回 0；`rapidocr_create_native` / `rapidocr_call_native` 明确返回 `NULL`，错误可从 `rapidocr_last_error_native()` 读取，不再制造伪引擎或空 JSON。桥接 DLL 必须提供全部公开操作；显式 `RAPIDOCR_XLANG_DLL` 指向残缺 DLL 时直接拒绝，不回退搜索。C 端完整推理依赖独立桥接插件；本机没有该插件源码，因此当前只验收公开装载、调用、错误和所有权链路，不把测试桥接 DLL 当作真实 C 推理能力，也不要求本包重写插件内部。XLang 无桥接时仍走已有的 OpenCV/ONNX 模型链路。
+`include/rapidocr.h` 提供推理和后处理入口。只用后处理时可直接参考
+`examples/postprocess_c.c` 和 `examples/postprocess.xl`。运行完整推理需加载符合
+`include/rapidocr_xlang_c_api.h` 的 DLL。本包的 `native/provider.c` 用 OpenCV 和
+ONNX Runtime 实现检测、方向分类、逐框识别和结果组装，使用包内模型与字典。
+
+从仓库根目录用 PowerShell 和 64 位 MinGW GCC 构建。程序运行时以
+`release/win_x64` 为工作目录，保留相邻的 `opencv`、`onnxruntime` 和
+`rapidocr` 三个包。在新进程首次调用前指定 DLL 的绝对路径。下例中把
+`C:\data\scan.png` 换成自己的图片。环境变量仅影响当前终端及其子进程。
+
+```powershell
+$provider = Join-Path $PWD 'build/ocr/rapidocr_xlang.dll'
+& ./release/win_x64/extlibs/rapidocr/native/build.ps1 -Output $provider
+$env:RAPIDOCR_XLANG_DLL = $provider
+$env:RAPIDOCR_IMAGE = 'C:\data\scan.png'
+Push-Location ./release/win_x64
+try {
+    ./xl.exe run extlibs/rapidocr/examples/inference_c.c
+    ./xl.exe build extlibs/rapidocr/examples/inference_c.c -o ../../build/ocr/read.exe
+    ../../build/ocr/read.exe
+} finally {
+    Pop-Location
+}
+```
+
+独立程序也可接收图片路径和可选配置路径两个命令行参数。单独用 GCC 构建调用方时，
+将示例与 `src/rapidocr_artifact.c`、`src/rapidocr_json.c` 及匹配的 XRT 链接，
+参数见 `test/check.ps1`。仅加载 DLL 不会验证模型文件。使用
+`rapidocr_create_native(NULL)` 检查默认模型能否打开。返回空句柄时立即读取
+`rapidocr_last_error_native()`。可复用同一引擎顺序处理多张图片，并行识别时每个
+工作线程各用一个引擎。每个输出都独立拥有数据，输出中的字符串借用到
+`rapidocr_output_release_native` 为止。释放引擎用 `rapidocr_release_native`。
+可视化会重新读取源图，源图在绘制时仍需存在。
+
+- 默认将短边不足 736 的图片按比例放大，再对齐到 32 的倍数。检测输入最多
+  4,194,304 像素，单次最多 256 个框。开启识别但关闭检测时整图视为一行。
+  空白图检测成功会返回空列表。读图失败会返回空句柄。
+- 配置路径指向不超过 64 KiB 的 UTF-8 JSON 对象，示例见
+  `models/rapidocr_config.example.json`。相对路径基于配置所在目录解析，
+  省略的模型路径使用 `model_dir` 下的默认文件名。配置和调用参数中的
+  `use_det`、`use_cls`、`use_rec` 同时开启才会执行对应阶段。关闭检测和
+  识别两者的调用会被拒绝。方向分类只在识别时生效。
+- `det_limit_side_len` 支持 32 至 2048，`rec_img_h` 为 48，
+  `rec_img_w` 支持 1 至 2048。示例配置的短边为 960，分框可能与默认值不同。
+  暂不提供词级框和分阶段耗时，`return_word_box` 必须关闭。总耗时以秒计。
+- `rapidocr_set_option_native` 的键包括 `det_threshold`、`box_thresh`、
+  `unclip_ratio`（大于 0 且不超过 100）、`cls_thresh`、`det_use_dilation`、
+  `small_box_filter`（开关、最小边长）、`cls_image_shape`（192、48）和
+  `rec_image_shape`（宽、48）。单值的第二参数传 0，开关用 0 或 1。
+  不支持参数设置的旧 DLL 仍可推理，修改参数时返回失败。显式传入四个模型和
+  字典路径的 XLang 构造函数始终使用指定文件。文本分数阈值由 XLang 输出对象处理。
+- 未加载完整 DLL 时，C 的创建和推理入口返回空句柄。XLang 默认构造函数
+  仍可使用原有的 OpenCV 和 ONNX Runtime 批处理路径。
 
 `rapidocr_assemble_result*_native` 已改为 XRT 严格 JSON 解析和序列化。四种组装入口均返回独立缓冲，C 调用方以 `xrtFree(result)` 释放，XLang 包装层自动接管；非法 JSON、非数组 boxes、超过 256 条识别结果或单段超过 4 MiB 时明确失败，不再静默截断。C 测试覆盖引号/反斜杠、超过旧 1 KiB 文本和 64 KiB 总缓冲的结果、连续调用与错误输入。
 
@@ -78,22 +132,22 @@ C 端可用 `rapidocr_charset_open_native(path)` 读取拥有型字典句柄，�
 从仓库根目录运行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/rapidocr/test/check.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/rapidocr/test/check.ps1
 ```
 
-默认门禁生成固定 `HELLO 123` PNG，验证真实识别为 `HELLO123`、`text()`/JSON、缺图/缺模型、C `int` 越界、严格 GCC C 测试、独立检测框/识别解码边界与 C/XLang 后处理同输出。检测框测试验证连续结果互不覆写，256 框且超过旧 32 KiB 容量时不截断。OpenCV/ONNX 包的独立范例由各自门禁负责；`-Stress` 才运行后端 16 线程冷装载、3 次引擎创建、9 次真实识别、预热后的双引擎识别、XLang 双线程冷路径探针和双引擎冷启动真实识别。Windows 每次在 `build/test/rapidocr/run_<id>` 独占子目录生成图片和二进制并在退出时仅清理该目录；Linux C 门禁使用独占系统临时目录。既有 `build/test/rapidocr` 文件不被覆盖或清理。
+默认门禁生成固定 `HELLO 123` PNG，验证真实识别为 `HELLO123`、`text()`/JSON、缺图/缺模型、C `int` 越界、严格 GCC C 测试、独立检测框/识别解码边界与 C/XLang 后处理同输出。检测框测试验证连续结果互不覆写，256 框且超过旧 32 KiB 容量时不截断。OpenCV/ONNX 包的独立范例由各自门禁负责；`-Stress` 才运行后端 16 线程冷装载、3 次引擎创建、9 次真实识别、预热后的双引擎识别、XLang 双线程冷路径探针和双引擎冷启动真实识别。Windows 每次在 `build/test/rapidocr/run_<id>` 独占子目录生成图片和二进制，成功后仅清理该目录，失败时保留现场；Linux C 门禁使用独占系统临时目录。既有 `build/test/rapidocr` 文件不被覆盖或清理。
 
 路径负例曾先复现后修复；当前默认门禁包含真实模型 JIT/AOT、完整测试
 桥接层 JIT/AOT 及双语后处理对照。
 测试专用完整桥接层还验证 C/XLang 成功调用、失败诊断、再次成功与结果释放；
 残缺桥接层在 Windows C/XLang 和 Linux C 中均被拒绝。这里验证的是包的
-ABI 转发和所有权，不替代真实桥接插件的算法与构建验收；后者由插件维护方负责。
+ABI 转发和所有权。Windows 门禁随后另行编译包内真实 DLL。
 旧构建曾在完整 AOT 链接处缺少 `xl6ValueDataSnapshotV1`；当前
 Windows 发布版默认门禁已构建并运行真实推理与隐式清理 AOT。
-当前 C 公共入口仅承诺后处理，不宣称没有可选桥接 DLL 时能直接完成
-推理；模型精度与桥接内部问题交后端独立维护。
+真实 DLL 测试使用包内模型和教学样图，比对多框、空白图、错误恢复、
+独立程序以及配置切换。通过固定样图不能推断所有图片的准确率。
 
-Linux 独立 C 后处理门禁可运行 `sh release/extlibs/rapidocr/test/check.sh`；它不包含 ONNX 模型推理与 XLang 验收。
+Linux 独立 C 后处理门禁可运行 `sh release/linux_x64/extlibs/rapidocr/test/check.sh`；另有 XLang 错误路径检查。Linux 入口不运行真实模型。
 
 2026-10-21：修正包级门禁对固定 `build/test/rapidocr` 的复用；真实模型
 XLang 用例通过 `RAPIDOCR_TEST_DIR`/`RAPIDOCR_TEST_IMAGE` 获取本次夹具，

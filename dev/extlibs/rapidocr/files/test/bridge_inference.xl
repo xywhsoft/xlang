@@ -1,0 +1,30 @@
+import rapidocr
+from "../../../examples/learn/extlibs/rapidocr/ocr_fixture.xl" import writeOcrSamples
+
+// Run only with the provider built by native/build.ps1.
+func main(...) as int
+    string work = env.get("RAPIDOCR_TEST_DIR") ?? ""
+    assert work != ""
+    writeOcrSamples(work)
+    string fields = path.join(work, "test123.png")
+    auto engine = rapidocr.RapidOCR()
+    assert engine.valid()
+    assert !engine.set_cls_image_shape(191, 48)
+    assert !engine.set_rec_image_shape(320, 32)
+    assert engine.set_det_threshold(1.1)
+    auto suppressed = engine.op_call(fields)
+    assert suppressed.ok() and suppressed.text() == ""
+    assert engine.set_det_threshold(0.3)
+    assert engine.set_text_score(1.1)
+    auto output = engine.op_call(fields)
+    assert output.ok(), output.error()
+    assert output.text() == "TEST\n123"
+    assert output.to_ocr_json() == "[]"
+    var items = json.parse(output.to_ocr_json(0.5))
+    assert items.length == 2
+    assert output.release()
+    assert suppressed.release()
+    assert engine.release()
+    println("rapidocr real provider settings: PASS")
+    return 0
+end

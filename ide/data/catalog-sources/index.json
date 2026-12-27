@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "806b2d94a6100c70acded8d714cd8b21c79e79380c7fbf823fd007e9cc477ccd",
+  "catalogSha256": "9005fa10084a50ba48f6272a4d1d7182e7fee8594b4b1891f4fd5097a7b1b946",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -1704,12 +1704,12 @@
     },
     {
       "path": "release/win_x64/extlibs/rapidocr/README.md",
-      "sha256": "e143c38018e673b85c667cc56118727fa529b0521614bcb32124b58d6dcbcbf7",
+      "sha256": "7d37773cf8352e17fb2aa96693ce7a87021f73a99d3d7338f3af2f30e64f205d",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sha256": "c7cf9477c84fb4bf73ca2bd7af9b4a7ae947ef11309ba943e3aa6fa12d3ae97d",
+      "sha256": "0abdbee88c5979b2e66b281537b74c3fe4ffec23c0186fd919da809ddec4d8ce",
       "state": "available"
     },
     {

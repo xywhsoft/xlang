@@ -1,0 +1,802 @@
+--- a/extlibs/rapidocr/README.md
++++ b/extlibs/rapidocr/README.md
+@@ -1,4 +1,6 @@
+ # RapidOCR 扩展库
++
++Windows x64 已提供可选的 [C 推理桥接](#windows-x64-的-c-推理)。默认 XLang 路径仍可独立工作。
+ 
+ 2026-10-27 路径结果所有权：`rapidocr_extlib_path_native` 的 C 返回
+ 明确为需 `xrtFree` 的独立 `char*`；XLang 内部路径函数以
+@@ -9,10 +11,10 @@
+ 完整/残缺桥接、真实模型与失败路径、独立 EXE 均通过；Linux
+ `test/check.sh` 的 C 桥接与语言失败路径也退出 0。
+ 
+-2026-10-26 当前 Windows 默认门禁退出 0：真实模型的 XLang 推理、
++2026-10-26 历史记录。Windows 默认门禁退出 0：真实模型的 XLang 推理、
+ 失败路径、自动句柄清理及其独立 EXE 均通过，完整/残缺测试桥接的
+ C/XLang 调用穿透也通过。C 公开后处理入口可用，但 C 端完整推理
+-尚无对应桥接，因此仅确认现有公开调用链，不签收双语完整能力。
++当时尚无包内桥接。现在可按下文构建 Windows x64 版本。
+ 
+ 此包通过 OpenCV 和 ONNX Runtime 提供图片文字识别。Windows 发布目录包含默认检测、方向分类、识别模型与字典。当前 **XLang 默认模型路径已有真实识别能力，但包尚未完成发布签收**。
+ 
+@@ -49,9 +51,61 @@
+ 
+ `models/download_models.ps1` 是刷新工具，不是正常运行前置步骤。XLang 在可选 `rapidocr_xlang` 原生桥接层缺失时，使用包内 OpenCV/ONNX 推理链路。此链路支持检测、方向分类、识别与批处理；不能仅凭包名宣称与 Python RapidOCR 的所有后处理、精度和配置完全等价。当前仅原生桥接层处理配置文件；在只有 XLang 链路时传入非空配置路径会得到无效引擎，不会静默忽略配置。
+ 
+-## C 边界
++## Windows x64 的 C 推理
+ 
+-`include/rapidocr.h` 是本包的 C 入口，`include/rapidocr_xlang_c_api.h` 则是可选原生桥接 DLL 的协议。C 用户可直接使用后处理函数，示例见 `examples/postprocess_c.c`；XLang 对照见 `examples/postprocess.xl`。**这不等于 C 端完整 OCR 推理已可用**：当前机器没有 `rapidocr_xlang` 桥接层，`rapidocr_available_native()` 返回 0；`rapidocr_create_native` / `rapidocr_call_native` 明确返回 `NULL`，错误可从 `rapidocr_last_error_native()` 读取，不再制造伪引擎或空 JSON。桥接 DLL 必须提供全部公开操作；显式 `RAPIDOCR_XLANG_DLL` 指向残缺 DLL 时直接拒绝，不回退搜索。C 端完整推理依赖独立桥接插件；本机没有该插件源码，因此当前只验收公开装载、调用、错误和所有权链路，不把测试桥接 DLL 当作真实 C 推理能力，也不要求本包重写插件内部。XLang 无桥接时仍走已有的 OpenCV/ONNX 模型链路。
++`include/rapidocr.h` 提供推理和后处理入口。只用后处理时可直接参考
++`examples/postprocess_c.c` 和 `examples/postprocess.xl`。运行完整推理需加载符合
++`include/rapidocr_xlang_c_api.h` 的 DLL。本包的 `native/provider.c` 用 OpenCV 和
++ONNX Runtime 实现检测、方向分类、逐框识别和结果组装，使用包内模型与字典。
++
++从仓库根目录用 PowerShell 和 64 位 MinGW GCC 构建。程序运行时以
++`release/win_x64` 为工作目录，保留相邻的 `opencv`、`onnxruntime` 和
++`rapidocr` 三个包。在新进程首次调用前指定 DLL 的绝对路径。下例中把
++`C:\data\scan.png` 换成自己的图片。环境变量仅影响当前终端及其子进程。
++
++```powershell
++$provider = Join-Path $PWD 'build/ocr/rapidocr_xlang.dll'
++& ./release/win_x64/extlibs/rapidocr/native/build.ps1 -Output $provider
++$env:RAPIDOCR_XLANG_DLL = $provider
++$env:RAPIDOCR_IMAGE = 'C:\data\scan.png'
++Push-Location ./release/win_x64
++try {
++    ./xl.exe run extlibs/rapidocr/examples/inference_c.c
++    ./xl.exe build extlibs/rapidocr/examples/inference_c.c -o ../../build/ocr/read.exe
++    ../../build/ocr/read.exe
++} finally {
++    Pop-Location
++}
++```
++
++独立程序也可接收图片路径和可选配置路径两个命令行参数。单独用 GCC 构建调用方时，
++将示例与 `src/rapidocr_artifact.c`、`src/rapidocr_json.c` 及匹配的 XRT 链接，
++参数见 `test/check.ps1`。仅加载 DLL 不会验证模型文件。使用
++`rapidocr_create_native(NULL)` 检查默认模型能否打开。返回空句柄时立即读取
++`rapidocr_last_error_native()`。可复用同一引擎顺序处理多张图片，并行识别时每个
++工作线程各用一个引擎。每个输出都独立拥有数据，输出中的字符串借用到
++`rapidocr_output_release_native` 为止。释放引擎用 `rapidocr_release_native`。
++可视化会重新读取源图，源图在绘制时仍需存在。
++
++- 默认将短边不足 736 的图片按比例放大，再对齐到 32 的倍数。检测输入最多
++  4,194,304 像素，单次最多 256 个框。开启识别但关闭检测时整图视为一行。
++  空白图检测成功会返回空列表。读图失败会返回空句柄。
++- 配置路径指向不超过 64 KiB 的 UTF-8 JSON 对象，示例见
++  `models/rapidocr_config.example.json`。相对路径基于配置所在目录解析，
++  省略的模型路径使用 `model_dir` 下的默认文件名。配置和调用参数中的
++  `use_det`、`use_cls`、`use_rec` 同时开启才会执行对应阶段。关闭检测和
++  识别两者的调用会被拒绝。方向分类只在识别时生效。
++- `det_limit_side_len` 支持 32 至 2048，`rec_img_h` 为 48，
++  `rec_img_w` 支持 1 至 2048。示例配置的短边为 960，分框可能与默认值不同。
++  暂不提供词级框和分阶段耗时，`return_word_box` 必须关闭。总耗时以秒计。
++- `rapidocr_set_option_native` 的键包括 `det_threshold`、`box_thresh`、
++  `unclip_ratio`（大于 0 且不超过 100）、`cls_thresh`、`det_use_dilation`、
++  `small_box_filter`（开关、最小边长）、`cls_image_shape`（192、48）和
++  `rec_image_shape`（宽、48）。单值的第二参数传 0，开关用 0 或 1。
++  不支持参数设置的旧 DLL 仍可推理，修改参数时返回失败。显式传入四个模型和
++  字典路径的 XLang 构造函数始终使用指定文件。文本分数阈值由 XLang 输出对象处理。
++- 未加载完整 DLL 时，C 的创建和推理入口返回空句柄。XLang 默认构造函数
++  仍可使用原有的 OpenCV 和 ONNX Runtime 批处理路径。
+ 
+ `rapidocr_assemble_result*_native` 已改为 XRT 严格 JSON 解析和序列化。四种组装入口均返回独立缓冲，C 调用方以 `xrtFree(result)` 释放，XLang 包装层自动接管；非法 JSON、非数组 boxes、超过 256 条识别结果或单段超过 4 MiB 时明确失败，不再静默截断。C 测试覆盖引号/反斜杠、超过旧 1 KiB 文本和 64 KiB 总缓冲的结果、连续调用与错误输入。
+ 
+@@ -78,22 +132,22 @@
+ 从仓库根目录运行：
+ 
+ ```powershell
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/rapidocr/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/rapidocr/test/check.ps1
+ ```
+ 
+-默认门禁生成固定 `HELLO 123` PNG，验证真实识别为 `HELLO123`、`text()`/JSON、缺图/缺模型、C `int` 越界、严格 GCC C 测试、独立检测框/识别解码边界与 C/XLang 后处理同输出。检测框测试验证连续结果互不覆写，256 框且超过旧 32 KiB 容量时不截断。OpenCV/ONNX 包的独立范例由各自门禁负责；`-Stress` 才运行后端 16 线程冷装载、3 次引擎创建、9 次真实识别、预热后的双引擎识别、XLang 双线程冷路径探针和双引擎冷启动真实识别。Windows 每次在 `build/test/rapidocr/run_<id>` 独占子目录生成图片和二进制并在退出时仅清理该目录；Linux C 门禁使用独占系统临时目录。既有 `build/test/rapidocr` 文件不被覆盖或清理。
++默认门禁生成固定 `HELLO 123` PNG，验证真实识别为 `HELLO123`、`text()`/JSON、缺图/缺模型、C `int` 越界、严格 GCC C 测试、独立检测框/识别解码边界与 C/XLang 后处理同输出。检测框测试验证连续结果互不覆写，256 框且超过旧 32 KiB 容量时不截断。OpenCV/ONNX 包的独立范例由各自门禁负责；`-Stress` 才运行后端 16 线程冷装载、3 次引擎创建、9 次真实识别、预热后的双引擎识别、XLang 双线程冷路径探针和双引擎冷启动真实识别。Windows 每次在 `build/test/rapidocr/run_<id>` 独占子目录生成图片和二进制，成功后仅清理该目录，失败时保留现场；Linux C 门禁使用独占系统临时目录。既有 `build/test/rapidocr` 文件不被覆盖或清理。
+ 
+ 路径负例曾先复现后修复；当前默认门禁包含真实模型 JIT/AOT、完整测试
+ 桥接层 JIT/AOT 及双语后处理对照。
+ 测试专用完整桥接层还验证 C/XLang 成功调用、失败诊断、再次成功与结果释放；
+ 残缺桥接层在 Windows C/XLang 和 Linux C 中均被拒绝。这里验证的是包的
+-ABI 转发和所有权，不替代真实桥接插件的算法与构建验收；后者由插件维护方负责。
++ABI 转发和所有权。Windows 门禁随后另行编译包内真实 DLL。
+ 旧构建曾在完整 AOT 链接处缺少 `xl6ValueDataSnapshotV1`；当前
+ Windows 发布版默认门禁已构建并运行真实推理与隐式清理 AOT。
+-当前 C 公共入口仅承诺后处理，不宣称没有可选桥接 DLL 时能直接完成
+-推理；模型精度与桥接内部问题交后端独立维护。
++真实 DLL 测试使用包内模型和教学样图，比对多框、空白图、错误恢复、
++独立程序以及配置切换。通过固定样图不能推断所有图片的准确率。
+ 
+-Linux 独立 C 后处理门禁可运行 `sh release/extlibs/rapidocr/test/check.sh`；它不包含 ONNX 模型推理与 XLang 验收。
++Linux 独立 C 后处理门禁可运行 `sh release/linux_x64/extlibs/rapidocr/test/check.sh`；另有 XLang 错误路径检查。Linux 入口不运行真实模型。
+ 
+ 2026-10-21：修正包级门禁对固定 `build/test/rapidocr` 的复用；真实模型
+ XLang 用例通过 `RAPIDOCR_TEST_DIR`/`RAPIDOCR_TEST_IMAGE` 获取本次夹具，
+--- a/extlibs/rapidocr/docs/site.html
++++ b/extlibs/rapidocr/docs/site.html
+@@ -47,13 +47,13 @@
+       <tr><td><code>output.to_ocr_json() / rapidocr.to_ocr_items_json(result_json)</code></td><td>将结果转换为 OCR 条目 JSON；支持文字和置信度阈值。</td></tr>
+       <tr><td><code>release()</code></td><td>提前释放引擎或结果；对象析构也会释放原生资源。</td></tr>
+     </tbody></table>
+-    <p>C 头文件 <code>extlibs/rapidocr/include/rapidocr.h</code> 当前提供后处理与可选原生桥接层入口。缺少或残缺桥接层时 C 创建与调用明确返回空句柄及错误，不再制造伪引擎或空 JSON；显式桥接路径失败不回退搜索。公开的 XLang 后处理入口遇到坏张量、缺字典或无效结果句柄会抛带诊断的 <code>RuntimeError</code>；合法无检测框仍返回 <code>[]</code>。XLang 无桥接时仍可使用包内 OpenCV/ONNX 模型链路。C 不能独立完成整套 OCR 推理，不能把 C 后处理范例当作 C OCR 成品。</p>
++    <p>Windows x64 的 C 调用方可以使用 <code>extlibs/rapidocr/native/build.ps1</code> 构建可选 DLL。设置 <code>RAPIDOCR_XLANG_DLL</code> 后运行 <code>examples/inference_c.c</code>，完整步骤见包内 README。推理入口为 <code>rapidocr_create_native</code> 和 <code>rapidocr_call_native</code>。空句柄表示失败，错误由 <code>rapidocr_last_error_native</code> 返回。输出与引擎需要分别释放。默认 XLang 路径和 C 后处理可独立使用。</p>
+   </section>
+   <section id="verify">
+     <h2>验证与现状</h2>
+     <pre><code>powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/rapidocr/test/check.ps1 -SkipAot</code></pre>
+     <p>固定测试图已真实识别为 <code>HELLO123</code>；当前 Windows 默认门禁通过严格 GCC、缺图/缺模型、真实推理 JIT/AOT、回退流水线与测试桥接的隐式句柄清理 JIT/AOT，以及 C/XLang 后处理对照。XLang 的路径与传入原生接口的 JSON 均拒绝内嵌 NUL。结果组装、三条检测框路径、识别与分类解码、字符表信息和 OCR 条目转换入口返回独立的 XRT 字符串，C 调用方以 <code>xrtFree</code> 释放；长文本、转义字符与错误输入已有定向测试。资源定位与可选 DLL 加载支持 UTF-8 路径；检测框几何使用结构化 JSON 解析。包级错误按线程隔离，可选后端首次加载使用 once。测试专用完整桥接层验证 C/XLang 成功、失败、恢复和释放，残缺桥接层被拒绝；这只证明公开 ABI 转发。包内 OpenCV/ONNX 调用链已验证；桥接实现与压力矩阵由插件独立维护。C 完整推理仍需真实桥接层。</p>
+-    <p>2026-10-21：Windows 门禁将图片、测试 DLL 和可执行文件写入每次独占的 <code>build/test/rapidocr/run_&lt;id&gt;</code> 并在退出时清理；Linux C 门禁使用独占系统临时目录。既有固定目录文件不再被覆盖。Windows 真实模型 <code>HELLO123</code>、完整/残缺测试桥接调用和 Linux C 公开调用均复验通过；本轮未重跑压力模式，当时完整 AOT 未签收；2026-10-26 当前 Windows 默认门禁的真实 XLang 推理与句柄清理 AOT 已通过，C 完整推理桥接仍待补。</p>
++    <p>2026-10-21：Windows 门禁将图片、测试 DLL 和可执行文件写入每次独占的 <code>build/test/rapidocr/run_&lt;id&gt;</code> 并在退出时清理；Linux C 门禁使用独占系统临时目录。既有固定目录文件不再被覆盖。Windows 真实模型 <code>HELLO123</code>、完整/残缺测试桥接调用和 Linux C 公开调用均复验通过；本轮未重跑压力模式，当时完整 AOT 未签收；2026-10-26 当前 Windows 默认门禁的真实 XLang 推理与句柄清理 AOT 已通过，当时的 C 测试仅覆盖后处理与模拟桥接。</p>
+   </section>
+ </main>
+ <script src="../main.js"></script>
+--- a/extlibs/rapidocr/include/rapidocr.h
++++ b/extlibs/rapidocr/include/rapidocr.h
+@@ -70,6 +70,8 @@
+ /* 可选原生桥接层入口；缺失或符号不全时 create/call 返回 NULL，不创建伪结果。 */
+ void* rapidocr_create_native(const char* config_path);
+ int rapidocr_release_native(void* handle);
++/* Optional provider settings. Unsupported changes return 0 and set last_error. */
++int rapidocr_set_option_native(void* handle, const char* key, double a, double b);
+ void* rapidocr_call_native(void* handle, const char* image_path,
+     int use_det, int use_cls, int use_rec, int return_word_box);
+ int rapidocr_output_release_native(void* handle);
+--- a/extlibs/rapidocr/include/rapidocr_xlang_c_api.h
++++ b/extlibs/rapidocr/include/rapidocr_xlang_c_api.h
+@@ -12,6 +12,8 @@
+ const char* rapidocr_xl_last_error(void);
+ RapidOCRHandle rapidocr_xl_create(const char* config_path);
+ void rapidocr_xl_release(RapidOCRHandle handle);
++/* Optional. Older providers may omit this symbol. */
++int rapidocr_xl_set_option(RapidOCRHandle handle, const char *key, double a, double b);
+ RapidOCROutput rapidocr_xl_call(
+ 	RapidOCRHandle handle,
+ 	const char* img,
+--- a/extlibs/rapidocr/models/rapidocr_config.example.json
++++ b/extlibs/rapidocr/models/rapidocr_config.example.json
+@@ -1,9 +1,9 @@
+ {
+-  "model_dir": "models",
+-  "det_model_path": "models\\ch_PP-OCRv4_det_infer.onnx",
+-  "cls_model_path": "models\\ch_ppocr_mobile_v2.0_cls_infer.onnx",
+-  "rec_model_path": "models\\ch_PP-OCRv4_rec_infer.onnx",
+-  "keys_path": "models\\ppocr_keys_v1.txt",
++  "model_dir": ".",
++  "det_model_path": "ch_PP-OCRv4_det_infer.onnx",
++  "cls_model_path": "ch_ppocr_mobile_v2.0_cls_infer.onnx",
++  "rec_model_path": "ch_PP-OCRv4_rec_infer.onnx",
++  "keys_path": "ppocr_keys_v1.txt",
+   "use_det": true,
+   "use_cls": true,
+   "use_rec": true,
+--- a/extlibs/rapidocr/src/rapidocr_artifact.c
++++ b/extlibs/rapidocr/src/rapidocr_artifact.c
+@@ -14,7 +14,7 @@
+ #include <math.h>
+ #include <limits.h>
+ #include "xrt.h"
+-#include "rapidocr.h"
++#include "../include/rapidocr.h"
+ #include "rapidocr_json_private.h"
+ 
+ #if defined(_WIN32) || defined(_WIN64)
+@@ -51,6 +51,7 @@
+ 	RapidAvailableFn available;
+ 	RapidReleaseFn release;
+ 	RapidCallFn call;
++	int (*set_option)(void*, const char*, double, double);
+ 	RapidReleaseFn output_release;
+ 	RapidOkFn output_ok;
+ 	RapidTextFn output_json;
+@@ -239,6 +240,7 @@
+ 	if ( path == NULL || path[0] == '\0' ) return 0;
+ 	g_rapid.module = rapid_open_module(path);
+ 	if ( g_rapid.module == NULL ) return 0;
++	g_rapid.set_option = (int (*)(void*, const char*, double, double))rapid_sym("rapidocr_xl_set_option");
+ 	g_rapid.create = (RapidCreateFn)rapid_sym("rapidocr_xl_create");
+ 	g_rapid.available = (RapidAvailableFn)rapid_sym("rapidocr_xl_available");
+ 	g_rapid.release = (RapidReleaseFn)rapid_sym("rapidocr_xl_release");
+@@ -475,15 +477,13 @@
+ 	return rapid_parse_box_rect_at(boxes_json, 0, out_x1, out_y1, out_x2, out_y2);
+ }
+ 
+-static int rapid_parse_box_rect_at(const char* boxes_json, int target_index, int* out_x1, int* out_y1, int* out_x2, int* out_y2)
+-{
+-	double points[8];
++static int rapid_rect_from_points(const double* points, int* out_x1, int* out_y1, int* out_x2, int* out_y2)
++{
+ 	int i;
+ 	int min_x, min_y, max_x, max_y;
+ 	if ( out_x1 == NULL || out_y1 == NULL || out_x2 == NULL || out_y2 == NULL ) return 0;
+-	if ( !rapidocr_json_box_points_at(boxes_json, target_index, points) ) return 0;
+ 	for ( i = 0; i < 8; ++i ) {
+-		if ( points[i] < (double)INT_MIN || points[i] > (double)INT_MAX ) return 0;
++		if ( !isfinite(points[i]) || points[i] < (double)INT_MIN || points[i] > (double)INT_MAX ) return 0;
+ 	}
+ 	min_x = max_x = (int)points[0];
+ 	min_y = max_y = (int)points[1];
+@@ -502,6 +502,13 @@
+ 	return 1;
+ }
+ 
++static int rapid_parse_box_rect_at(const char* boxes_json, int target_index, int* out_x1, int* out_y1, int* out_x2, int* out_y2)
++{
++	double points[8];
++	return rapidocr_json_box_points_at(boxes_json, target_index, points) &&
++		rapid_rect_from_points(points, out_x1, out_y1, out_x2, out_y2);
++}
++
+ static int rapid_box_count(const char* boxes_json)
+ {
+ 	return rapidocr_json_box_count(boxes_json);
+@@ -515,43 +522,50 @@
+ 
+ XL_EXPORT int rapidocr_vis_image_native(const char* source_path, const char* boxes_json, const char* save_path)
+ {
+-	void* image;
+-	void* current;
+-	int ok;
+-	int count;
++	RapidJsonGeometry* geometry;
++	void* current = NULL;
++	const char* error = NULL;
+ 	int i;
+ 	if ( source_path == NULL || source_path[0] == '\0' || save_path == NULL || save_path[0] == '\0' ) {
+ 		rapid_set_error("invalid visualization paths");
+ 		return 0;
+ 	}
+ 	if ( !rapid_cv_load() ) return 0;
+-	image = g_cv.imread(source_path, 1);
+-	if ( image == NULL ) {
+-		rapid_set_error("failed to load visualization source image");
++	geometry = rapidocr_json_geometry_open(boxes_json);
++	if ( geometry == NULL ) {
++		rapid_set_error("invalid visualization geometry or out of memory");
+ 		return 0;
+ 	}
+-	current = image;
+-	count = rapid_box_count(boxes_json);
+-	if ( count > 16 ) count = 16;
+-	if ( g_cv.rectangle != NULL ) {
+-		for ( i = 0; i < count; ++i ) {
+-			int x1 = 0;
+-			int y1 = 0;
+-			int x2 = 0;
+-			int y2 = 0;
+-			void* next;
+-			if ( !rapid_parse_box_rect_at(boxes_json, i, &x1, &y1, &x2, &y2) ) continue;
+-			next = g_cv.rectangle(current, x1, y1, x2, y2, 0.0, 255.0, 0.0, 0.0, 2);
+-			if ( next == NULL ) continue;
+-			if ( current != image ) g_cv.release(current);
+-			current = next;
+-		}
+-	}
+-	ok = g_cv.imwrite(save_path, current);
+-	if ( current != image ) g_cv.release(current);
+-	g_cv.release(image);
+-	rapid_set_error(ok ? "" : "failed to write visualization image");
+-	return ok ? 1 : 0;
++	if ( geometry->count > 0 && g_cv.rectangle == NULL ) {
++		error = "OpenCV drawing support is unavailable";
++		goto done;
++	}
++	current = g_cv.imread(source_path, 1);
++	if ( current == NULL ) {
++		error = "failed to load visualization source image";
++		goto done;
++	}
++	for ( i = 0; i < geometry->count; ++i ) {
++		int x1, y1, x2, y2;
++		void* next;
++		if ( !rapid_rect_from_points(geometry->points + i * 8, &x1, &y1, &x2, &y2) ) {
++			error = "visualization coordinate out of range";
++			goto done;
++		}
++		next = g_cv.rectangle(current, x1, y1, x2, y2, 0.0, 255.0, 0.0, 0.0, 2);
++		if ( next == NULL ) {
++			error = "failed to draw visualization rectangle";
++			goto done;
++		}
++		g_cv.release(current);
++		current = next;
++	}
++	if ( !g_cv.imwrite(save_path, current) ) error = "failed to write visualization image";
++done:
++	if ( current != NULL ) g_cv.release(current);
++	xrtFree(geometry);
++	rapid_set_error(error != NULL ? error : "");
++	return error == NULL;
+ }
+ 
+ XL_EXPORT int rapidocr_first_box_x_native(const char* boxes_json)
+@@ -672,6 +686,25 @@
+ 	if ( result == NULL ) rapid_bridge_error("rapidocr engine creation failed");
+ 	else rapid_set_error("");
+ 	return result;
++}
++
++XL_EXPORT int rapidocr_set_option_native(void* handle, const char* key, double a, double b)
++{
++	if ( !rapid_load() ) return 0;
++	if ( handle == NULL || key == NULL || !isfinite(a) || !isfinite(b) ) {
++		rapid_set_error("invalid rapidocr option");
++		return 0;
++	}
++	if ( g_rapid.set_option == NULL ) {
++		rapid_set_error("rapidocr provider does not support option changes");
++		return 0;
++	}
++	if ( !g_rapid.set_option(handle, key, a, b) ) {
++		rapid_bridge_error("rapidocr option change failed");
++		return 0;
++	}
++	rapid_set_error("");
++	return 1;
+ }
+ 
+ XL_EXPORT int rapidocr_release_native(void* handle)
+--- a/extlibs/rapidocr/src/rapidocr_json.c
++++ b/extlibs/rapidocr/src/rapidocr_json.c
+@@ -3,7 +3,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include "xrt.h"
+-#include "rapidocr.h"
++#include "../include/rapidocr.h"
+ #include "rapidocr_json_private.h"
+ 
+ #if defined(_WIN32) || defined(_WIN64)
+--- a/extlibs/rapidocr/src/rapidocr.xl
++++ b/extlibs/rapidocr/src/rapidocr.xl
+@@ -15,6 +15,7 @@
+ extern "rapidocr_backend_native" func rapidocr_backend_native() as string
+ extern "rapidocr_last_error_native" func rapidocr_last_error_native() as string
+ extern "rapidocr_extlib_path_native" @owned func rapidocr_extlib_path_native(string relative) as string?
++extern "rapidocr_set_option_native" func rapidocr_set_option_native(point handle, string key, float a, float b) as c_int
+ extern "rapidocr_create_native" func rapidocr_create_native(string config_path) as point
+ extern "rapidocr_release_native" func rapidocr_release_native(point handle) as c_int
+ extern "rapidocr_call_native" func rapidocr_call_native(point handle, string img, c_int use_det, c_int use_cls, c_int use_rec, c_int return_word_box) as point
+@@ -63,6 +64,11 @@
+ extern "rapidocr_boxes_count_handle_native" func rapidocr_boxes_count_handle_native(point handle) as c_int
+ extern "rapidocr_boxes_coord_native" func rapidocr_boxes_coord_native(point handle, c_int index, c_int coordinate) as float
+ extern "rapidocr_boxes_rec_target_width_native" func rapidocr_boxes_rec_target_width_native(point handle, c_int index, c_int rec_img_w, c_int rec_img_h) as c_int
++
++func rapidocr_flag(bool value) as float
++	if value then return 1.0 end
++	return 0.0
++end
+ 
+ func rapidocr_to_c_int(int value) as c_int
+ 	if value < -2147483648 or value > 2147483647 then
+@@ -875,12 +881,11 @@
+ 		self.cls_model_path = cls_model_path
+ 		self.rec_model_path = rec_model_path
+ 		self.keys_path = keys_path
+-		bool needed = rapidocr_available_native() == 0
+-		self.charset_handle = null
+-		if needed then self.charset_handle = rapidocr_charset_open_native(self.keys_path) end
+-		self.det_session = rapidocr_open_session(self.det_model_path, needed)
+-		self.cls_session = rapidocr_open_session(self.cls_model_path, needed)
+-		self.rec_session = rapidocr_open_session(self.rec_model_path, needed)
++		// Explicit model paths belong to these sessions, even when a bridge is installed.
++		self.charset_handle = rapidocr_charset_open_native(self.keys_path)
++		self.det_session = rapidocr_open_session(self.det_model_path, true)
++		self.cls_session = rapidocr_open_session(self.cls_model_path, true)
++		self.rec_session = rapidocr_open_session(self.rec_model_path, true)
+ 		self.det_threshold = 0.3
+ 		self.box_thresh = 0.5
+ 		self.unclip_ratio = 1.6
+@@ -894,7 +899,6 @@
+ 		self.rec_img_w = 320
+ 		self.rec_img_h = 48
+ 		self.handle = null
+-		if not needed then self.handle = rapidocr_create_native("") end
+ 	end
+ 
+ 	func release() as bool
+@@ -928,8 +932,8 @@
+ 	end
+ 
+ 	func valid() as bool
+-		if rapidocr_available_native() != 0 then
+-			return self.handle != null
++		if self.handle != null then
++			return true
+ 		end
+ 		return self.config_path == "" and self.charset_handle != null and self.det_session.valid() and self.cls_session.valid() and self.rec_session.valid()
+ 	end
+@@ -938,6 +942,7 @@
+ 		if value <= 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "det_threshold", value, 0.0) == 0 then return false end
+ 		self.det_threshold = value
+ 		return true
+ 	end
+@@ -954,6 +959,7 @@
+ 		if value < 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "box_thresh", value, 0.0) == 0 then return false end
+ 		self.box_thresh = value
+ 		return true
+ 	end
+@@ -962,6 +968,7 @@
+ 		if value <= 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "unclip_ratio", value, 0.0) == 0 then return false end
+ 		self.unclip_ratio = value
+ 		return true
+ 	end
+@@ -970,11 +977,13 @@
+ 		if value < 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "cls_thresh", value, 0.0) == 0 then return false end
+ 		self.cls_thresh = value
+ 		return true
+ 	end
+ 
+ 	func set_det_use_dilation(bool value) as bool
++		if self.handle != null and rapidocr_set_option_native(self.handle, "det_use_dilation", rapidocr_flag(value), 0.0) == 0 then return false end
+ 		self.det_use_dilation = value
+ 		return true
+ 	end
+@@ -983,11 +992,13 @@
+ 		if value <= 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "small_box_filter", rapidocr_flag(self.filter_small_boxes), float(value)) == 0 then return false end
+ 		self.min_box_size = value
+ 		return true
+ 	end
+ 
+ 	func set_filter_small_boxes(bool value) as bool
++		if self.handle != null and rapidocr_set_option_native(self.handle, "small_box_filter", rapidocr_flag(value), float(self.min_box_size)) == 0 then return false end
+ 		self.filter_small_boxes = value
+ 		return true
+ 	end
+@@ -996,6 +1007,7 @@
+ 		if min_size <= 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "small_box_filter", rapidocr_flag(value), float(min_size)) == 0 then return false end
+ 		self.filter_small_boxes = value
+ 		self.min_box_size = min_size
+ 		return true
+@@ -1005,6 +1017,7 @@
+ 		if width <= 0 or height <= 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "cls_image_shape", float(width), float(height)) == 0 then return false end
+ 		self.cls_img_w = width
+ 		self.cls_img_h = height
+ 		return true
+@@ -1014,6 +1027,7 @@
+ 		if width <= 0 or height <= 0 then
+ 			return false
+ 		end
++		if self.handle != null and rapidocr_set_option_native(self.handle, "rec_image_shape", float(width), float(height)) == 0 then return false end
+ 		self.rec_img_w = width
+ 		self.rec_img_h = height
+ 		return true
+@@ -1024,12 +1038,14 @@
+ 		if not self.valid() then
+ 			return RapidOCROutput("RapidOCR model sessions are unavailable")
+ 		end
+-		if rapidocr_available_native() == 0 then
++		if self.handle == null then
+ 			return rapidocr_run_xlang_pipeline(img, true, true, true, self.det_session, self.cls_session, self.rec_session, self.charset_handle, self.det_threshold, self.box_thresh, self.unclip_ratio, self.det_use_dilation, self.min_box_size, self.filter_small_boxes, self.cls_thresh, self.text_score, self.cls_img_w, self.cls_img_h, self.rec_img_w, self.rec_img_h)
+ 		end
+ 		point output = rapidocr_call_native(self.handle, img, 1, 1, 1, 0)
+ 		if output == null then return RapidOCROutput(rapidocr_last_error_native()) end
+-		return RapidOCROutput(output)
++		auto result = RapidOCROutput(output)
++		result.text_score = self.text_score
++		return result
+ 	end
+ 
+ 	func op_call(string img, bool use_det, bool use_cls, bool use_rec) as RapidOCROutput
+@@ -1049,12 +1065,14 @@
+ 		if use_rec then
+ 			rec = 1
+ 		end
+-		if rapidocr_available_native() == 0 then
++		if self.handle == null then
+ 			return rapidocr_run_xlang_pipeline(img, use_det, use_cls, use_rec, self.det_session, self.cls_session, self.rec_session, self.charset_handle, self.det_threshold, self.box_thresh, self.unclip_ratio, self.det_use_dilation, self.min_box_size, self.filter_small_boxes, self.cls_thresh, self.text_score, self.cls_img_w, self.cls_img_h, self.rec_img_w, self.rec_img_h)
+ 		end
+ 		point output = rapidocr_call_native(self.handle, img, rapidocr_to_c_int(det), rapidocr_to_c_int(cls), rapidocr_to_c_int(rec), 0)
+ 		if output == null then return RapidOCROutput(rapidocr_last_error_native()) end
+-		return RapidOCROutput(output)
++		auto result = RapidOCROutput(output)
++		result.text_score = self.text_score
++		return result
+ 	end
+ end
+ 
+--- a/extlibs/rapidocr/test/test_rapidocr.c
++++ b/extlibs/rapidocr/test/test_rapidocr.c
+@@ -111,7 +111,11 @@
+ 
+ static int check_decode(void)
+ {
+-    const char* keys = "release/extlibs/rapidocr/test/charset_special.txt";
++#ifdef _WIN32
++    const char* keys = "release/win_x64/extlibs/rapidocr/test/charset_special.txt";
++#else
++    const char* keys = "release/linux_x64/extlibs/rapidocr/test/charset_special.txt";
++#endif
+     void* info = rapidocr_charset_info_native(keys);
+     xvalue* details = info != NULL ? xrtJsonParse(xrtStrView(info)) : NULL;
+     xvalue* count = details != NULL ? xrtValueObjectGet(details, xrtStrView("count")) : NULL;
+--- a/extlibs/rapidocr/test/complete_probe.c
++++ b/extlibs/rapidocr/test/complete_probe.c
+@@ -11,6 +11,8 @@
+         return 1;
+     engine = rapidocr_create_native(NULL);
+     if (engine == NULL) return 1;
++    if (rapidocr_set_option_native(engine, "det_threshold", 0.6, 0) ||
++        !strstr(rapidocr_last_error_native(), "does not support")) return 1;
+ 
+     output = rapidocr_call_native(engine, "ok.png", 1, 1, 1, 0);
+     if (output == NULL || !rapidocr_output_ok_native(output) ||
+--- a/extlibs/rapidocr/test/check.ps1
++++ b/extlibs/rapidocr/test/check.ps1
+@@ -1,10 +1,10 @@
+ param([switch]$SkipAot, [switch]$Stress)
+ 
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
+ $workParent = Join-Path $root 'build/test/rapidocr'
+ $work = Join-Path $workParent ('run_' + [guid]::NewGuid().ToString('N'))
+-$release = Join-Path $root 'release'
++$release = Join-Path $root 'release/win_x64'
+ $xl = Join-Path $release 'xl.exe'
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+ [void][IO.Directory]::CreateDirectory($work)
+@@ -14,7 +14,7 @@
+ $env:RAPIDOCR_TEST_IMAGE = Join-Path $work 'hello.png'
+ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+     '-DXRT_MODULE_VALUE_CONTAINER', '-DXRT_MODULE_JSON', '-DXRT_MODULE_BUFFER', '-DXRT_MODULE_FILE_WHOLE', '-DXRT_MODULE_PATH_SYSTEM', '-DXRT_MODULE_ENVIRONMENT', '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-DXRT_MODULE_DIR',
+-    '-Ilib/xrt', '-Irelease/extlibs/rapidocr/include', '-Irelease/extlibs/rapidocr/src')
++    '-Ilib/xrt', '-Irelease/win_x64/extlibs/rapidocr/include', '-Irelease/win_x64/extlibs/rapidocr/src')
+ $links = @('-lws2_32', '-ladvapi32', '-liphlpapi', '-lm')
+ 
+ function Run([string]$label, [string]$program, [string[]]$arguments) {
+@@ -31,33 +31,43 @@
+     return ($output -join "`n").Replace("`r", '').TrimEnd("`n")
+ }
+ 
++$previousImage = $env:RAPIDOCR_IMAGE
++$previousProvider = $env:RAPIDOCR_XLANG_DLL
++$previousPackages = $env:XLANG_PACKAGE_PATH
++$previousCv = $env:OPENCV_XLANG_DLL
++$previousOrt = $env:ONNXRUNTIME_XLANG_DLL
++$passed = $false
++$env:RAPIDOCR_XLANG_DLL = Join-Path $work 'no_provider.dll'
++$env:XLANG_PACKAGE_PATH = Join-Path $release 'extlibs'
++$env:OPENCV_XLANG_DLL = Join-Path $release 'extlibs/opencv/bin/opencv_xlang.dll'
++$env:ONNXRUNTIME_XLANG_DLL = Join-Path $release 'extlibs/onnxruntime/bin/onnxruntime_xlang.dll'
+ Push-Location $root
+ try {
+     $null = Run 'fixture' 'powershell' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+-        'release/extlibs/rapidocr/test/make_fixture.ps1', '-Target', $env:RAPIDOCR_TEST_IMAGE)
++        'release/win_x64/extlibs/rapidocr/test/make_fixture.ps1', '-Target', $env:RAPIDOCR_TEST_IMAGE)
+     $runtime = Join-Path $work 'runtime.o'
+-    $runtimeSource = Join-Path $root 'release/extlibs/rapidocr/test/runtime.c'
++    $runtimeSource = Join-Path $root 'release/win_x64/extlibs/rapidocr/test/runtime.c'
+     $xrtHeader = Join-Path $root 'lib/xrt/xrt.h'
+     if (!(Test-Path -LiteralPath $runtime) -or
+         (Get-Item -LiteralPath $runtime).LastWriteTimeUtc -lt (Get-Item -LiteralPath $runtimeSource).LastWriteTimeUtc -or
+         (Get-Item -LiteralPath $runtime).LastWriteTimeUtc -lt (Get-Item -LiteralPath $xrtHeader).LastWriteTimeUtc) {
+         $null = Run 'XRT runtime build' $gcc @('-std=c11', '-O2', '-Ilib/xrt', '-c',
+-            'release/extlibs/rapidocr/test/runtime.c', '-o', $runtime)
++            'release/win_x64/extlibs/rapidocr/test/runtime.c', '-o', $runtime)
+     }
+     $binary = Join-Path $work 'test_rapidocr.exe'
+     $null = Run 'strict C build' $gcc ($flags + @(
+-        'release/extlibs/rapidocr/src/rapidocr_artifact.c',
+-        'release/extlibs/rapidocr/src/rapidocr_json.c',
+-        'release/extlibs/rapidocr/test/test_rapidocr.c', $runtime) + $links + @('-o', $binary))
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_artifact.c',
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_json.c',
++        'release/win_x64/extlibs/rapidocr/test/test_rapidocr.c', $runtime) + $links + @('-o', $binary))
+     $null = Run 'C smoke' $binary @()
+     $partial = Join-Path $work 'partial_rapidocr.dll'
+     $probe = Join-Path $work 'partial_probe.exe'
+     $null = Run 'partial shim build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra',
+-        '-Werror', '-shared', 'release/extlibs/rapidocr/test/partial_shim.c', '-o', $partial)
++        '-Werror', '-shared', 'release/win_x64/extlibs/rapidocr/test/partial_shim.c', '-o', $partial)
+     $null = Run 'partial probe build' $gcc ($flags + @(
+-        'release/extlibs/rapidocr/src/rapidocr_artifact.c',
+-        'release/extlibs/rapidocr/src/rapidocr_json.c',
+-        'release/extlibs/rapidocr/test/partial_probe.c', $runtime) + $links + @('-o', $probe))
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_artifact.c',
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_json.c',
++        'release/win_x64/extlibs/rapidocr/test/partial_probe.c', $runtime) + $links + @('-o', $probe))
+     $previousShim = $env:RAPIDOCR_XLANG_DLL
+     try {
+         $env:RAPIDOCR_XLANG_DLL = $partial
+@@ -75,12 +85,12 @@
+     $complete = Join-Path $work 'complete_rapidocr.dll'
+     $completeProbe = Join-Path $work 'complete_probe.exe'
+     $null = Run 'complete shim build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra',
+-        '-Werror', '-shared', '-Irelease/extlibs/rapidocr/include',
+-        'release/extlibs/rapidocr/test/complete_shim.c', '-o', $complete)
++        '-Werror', '-shared', '-Irelease/win_x64/extlibs/rapidocr/include',
++        'release/win_x64/extlibs/rapidocr/test/complete_shim.c', '-o', $complete)
+     $null = Run 'complete probe build' $gcc ($flags + @(
+-        'release/extlibs/rapidocr/src/rapidocr_artifact.c',
+-        'release/extlibs/rapidocr/src/rapidocr_json.c',
+-        'release/extlibs/rapidocr/test/complete_probe.c', $runtime) + $links + @('-o', $completeProbe))
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_artifact.c',
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_json.c',
++        'release/win_x64/extlibs/rapidocr/test/complete_probe.c', $runtime) + $links + @('-o', $completeProbe))
+     $previousShim = $env:RAPIDOCR_XLANG_DLL
+     try {
+         $env:RAPIDOCR_XLANG_DLL = $complete
+@@ -106,26 +116,26 @@
+     if ($Stress) {
+         $cold = Join-Path $work 'cold_load_c.exe'
+         $null = Run 'cold loader C build' $gcc ($flags + @('-DXRT_MODULE_CHARSET',
+-            '-DXRT_MODULE_STRING', 'release/extlibs/opencv/opencv_artifact.c',
+-            'release/extlibs/onnxruntime/src/onnxruntime_artifact.c',
+-            'release/extlibs/rapidocr/test/cold_load_runtime.c',
+-            'release/extlibs/rapidocr/test/cold_load_c.c') + $links + @('-o', $cold))
++            '-DXRT_MODULE_STRING', 'release/win_x64/extlibs/opencv/opencv_artifact.c',
++            'release/win_x64/extlibs/onnxruntime/src/onnxruntime_artifact.c',
++            'release/win_x64/extlibs/rapidocr/test/cold_load_runtime.c',
++            'release/win_x64/extlibs/rapidocr/test/cold_load_c.c') + $links + @('-o', $cold))
+         Push-Location $release
+         try { $null = Run 'cold loader C threads' $cold @() } finally { Pop-Location }
+     }
+     $cExample = Join-Path $work 'postprocess_c.exe'
+     $null = Run 'C example build' $gcc ($flags + @(
+-        'release/extlibs/rapidocr/src/rapidocr_artifact.c',
+-        'release/extlibs/rapidocr/src/rapidocr_json.c',
+-        'release/extlibs/rapidocr/examples/postprocess_c.c', $runtime) + $links + @('-o', $cExample))
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_artifact.c',
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_json.c',
++        'release/win_x64/extlibs/rapidocr/examples/postprocess_c.c', $runtime) + $links + @('-o', $cExample))
+     $cOutput = Run 'C example' $cExample @()
+ 
+     Push-Location $release
+     try {
+-        $null = Run 'XLang API smoke' $xl @('run', 'examples/extlibs/rapidocr.xl')
++        $null = Run 'XLang API smoke' $xl @('run', 'examples/extlibs/ai_ml/rapidocr.xl')
+         $generated = Join-Path $work 'owned_resource_path.c'
+         $null = Run 'resource path cgen' $xl @('cgen',
+-            'examples/extlibs/rapidocr.xl', '--emit', $generated)
++            'examples/extlibs/ai_ml/rapidocr.xl', '--emit', $generated)
+         $generatedText = [IO.File]::ReadAllText($generated)
+         $ownedTextFunctions = @(
+             'rapidocr_extlib_path_native',
+@@ -176,8 +186,67 @@
+     } finally {
+         Pop-Location
+     }
++
++    # Build the real provider outside the installed package. Keep fallback and protocol probes separate.
++    $provider = Join-Path $work 'real_provider.dll'
++    $null = Run 'real provider build' 'powershell' @('-NoProfile','-ExecutionPolicy','Bypass','-File',
++        'release/win_x64/extlibs/rapidocr/native/build.ps1','-Output',$provider)
++    $consumer = Join-Path $work 'real_consumer.exe'
++    $null = Run 'strict C provider consumer build' $gcc ($flags + @(
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_artifact.c',
++        'release/win_x64/extlibs/rapidocr/src/rapidocr_json.c',
++        'release/win_x64/extlibs/rapidocr/test/real_provider.c',$runtime) + $links + @('-o',$consumer))
++    $invalid = Join-Path $work 'invalid.json'
++    [IO.File]::WriteAllText($invalid, '{"det_model_path":"bad\u0000hidden"}')
++    $env:RAPIDOCR_XLANG_DLL = $provider
++    $env:RAPIDOCR_IMAGE = $env:RAPIDOCR_TEST_IMAGE
++    Push-Location $release
++    try {
++        $null = Run 'provider settings and fields' $xl @('run','extlibs/rapidocr/test/bridge_inference.xl')
++        $null = Run 'real provider via C API' $consumer @(
++            $env:RAPIDOCR_IMAGE,(Join-Path $work 'test123.png'),(Join-Path $work 'test456.png'),
++            (Join-Path $work 'blank.png'),(Join-Path $work 'visualization.png'),
++            'extlibs/rapidocr/models/rapidocr_config.example.json',$invalid,(Join-Path $work 'many.png'))
++        Add-Type -AssemblyName System.Drawing
++        $visual = [Drawing.Bitmap]::new((Join-Path $work 'many.png'))
++        try {
++            $pixel = $visual.GetPixel(300,45)
++            if ($pixel.G -ne 255 -or $pixel.R -ne 0 -or $pixel.B -ne 0) { throw 'Last rectangle is missing' }
++        } finally {
++            $visual.Dispose()
++        }
++        Write-Host '[rapidocr] seventeenth rectangle: PASS'
++        $null = Run 'provider explicit model paths' $xl @('run','extlibs/rapidocr/test/real_inference.xl')
++        $sample = 'extlibs/rapidocr/examples/inference_c.c'
++        $text = Run 'provider direct C example' $xl @('run',$sample)
++        if ($text -cne 'HELLO123') { throw "Unexpected direct C recognition: $text" }
++        if ($Stress) {
++            $null = Run 'provider reuse' $xl @('run','extlibs/rapidocr/test/repeat_inference.xl')
++            $null = Run 'provider parallel startup' $xl @('run','extlibs/rapidocr/test/parallel_inference.xl','--','--cold')
++        }
++        if (!$SkipAot) {
++            $compiled = Join-Path $work 'provider_c.exe'
++            $null = Run 'provider C example AOT build' $xl @('build',$sample,'-o',$compiled)
++            $actual = Run 'provider C example AOT' $compiled @()
++            if ($actual -cne $text) { throw "C JIT and AOT differ: $actual" }
++            foreach ($case in @('real_inference','bridge_inference','implicit_engine_cleanup')) {
++                $program = Join-Path $work ("provider_$case.exe")
++                $null = Run "provider $case AOT build" $xl @('build',"extlibs/rapidocr/test/$case.xl",'-o',$program)
++                $null = Run "provider $case AOT" $program @()
++            }
++        }
++    } finally {
++        Pop-Location
++    }
++    $passed = $true
++    Write-Host '[rapidocr] package gate: PASS'
+ } finally {
+     Pop-Location
++    $env:RAPIDOCR_IMAGE = $previousImage
++    $env:RAPIDOCR_XLANG_DLL = $previousProvider
++    $env:XLANG_PACKAGE_PATH = $previousPackages
++    $env:OPENCV_XLANG_DLL = $previousCv
++    $env:ONNXRUNTIME_XLANG_DLL = $previousOrt
+     $env:RAPIDOCR_TEST_DIR = $previousTestDir
+     $env:RAPIDOCR_TEST_IMAGE = $previousTestImage
+     $parentPath = [IO.Path]::GetFullPath($workParent).TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+@@ -185,5 +254,9 @@
+     if (-not $workPath.StartsWith($parentPath, [StringComparison]::OrdinalIgnoreCase)) {
+         throw "rapidocr temporary work path escaped build/test: $workPath"
+     }
+-    Remove-Item -LiteralPath $workPath -Recurse -Force
++    if ($passed) {
++        Remove-Item -LiteralPath $workPath -Recurse -Force
++    } else {
++        Write-Warning "RapidOCR test files retained in $workPath"
++    }
+ }
+--- a/extlibs/rapidocr/test/check.sh
++++ b/extlibs/rapidocr/test/check.sh
+@@ -1,32 +1,32 @@
+ #!/bin/sh
+ set -eu
+ 
+-root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++root=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-rapidocr-XXXXXX")
+ trap 'rm -rf -- "$work"' EXIT
+ cd "$root"
+ 
+ cc=${CC:-cc}
+ flags='-std=c11 -O2 -Wall -Wextra -Werror -DXRT_MODULE_VALUE_CONTAINER -DXRT_MODULE_JSON -DXRT_MODULE_BUFFER -DXRT_MODULE_FILE_WHOLE -DXRT_MODULE_PATH_SYSTEM -DXRT_MODULE_ENVIRONMENT -DXRT_MODULE_ONCE -DXRT_MODULE_THREAD_KEY -DXRT_MODULE_DIR'
+-includes='-Ilib/xrt -Irelease/extlibs/rapidocr/include -Irelease/extlibs/rapidocr/src'
+-sources='release/extlibs/rapidocr/src/rapidocr_artifact.c release/extlibs/rapidocr/src/rapidocr_json.c release/extlibs/rapidocr/test/runtime.c'
++includes='-Ilib/xrt -Irelease/linux_x64/extlibs/rapidocr/include -Irelease/linux_x64/extlibs/rapidocr/src'
++sources='release/linux_x64/extlibs/rapidocr/src/rapidocr_artifact.c release/linux_x64/extlibs/rapidocr/src/rapidocr_json.c release/linux_x64/extlibs/rapidocr/test/runtime.c'
+ 
+-# 仅验证 C API；XLang 与真实模型门禁在 Windows 的 check.ps1 中。
+-$cc $flags $includes $sources release/extlibs/rapidocr/test/test_rapidocr.c \
++# 验证 C 后处理、桥接协议及 XLang 错误路径。Windows 的 check.ps1 另测真实模型。
++$cc $flags $includes $sources release/linux_x64/extlibs/rapidocr/test/test_rapidocr.c \
+     -ldl -pthread -lm -o "$work/test_rapidocr_linux"
+ "$work/test_rapidocr_linux"
+ $cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared \
+-    release/extlibs/rapidocr/test/partial_shim.c -o "$work/partial_rapidocr.so"
+-$cc $flags $includes $sources release/extlibs/rapidocr/test/partial_probe.c \
++    release/linux_x64/extlibs/rapidocr/test/partial_shim.c -o "$work/partial_rapidocr.so"
++$cc $flags $includes $sources release/linux_x64/extlibs/rapidocr/test/partial_probe.c \
+     -ldl -pthread -lm -o "$work/partial_probe_linux"
+ RAPIDOCR_XLANG_DLL="$work/partial_rapidocr.so" "$work/partial_probe_linux"
+ $cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared \
+-    -Irelease/extlibs/rapidocr/include \
+-    release/extlibs/rapidocr/test/complete_shim.c -o "$work/complete_rapidocr.so"
+-$cc $flags $includes $sources release/extlibs/rapidocr/test/complete_probe.c \
++    -Irelease/linux_x64/extlibs/rapidocr/include \
++    release/linux_x64/extlibs/rapidocr/test/complete_shim.c -o "$work/complete_rapidocr.so"
++$cc $flags $includes $sources release/linux_x64/extlibs/rapidocr/test/complete_probe.c \
+     -ldl -pthread -lm -o "$work/complete_probe_linux"
+ RAPIDOCR_XLANG_DLL="$work/complete_rapidocr.so" "$work/complete_probe_linux"
+-$cc $flags $includes $sources release/extlibs/rapidocr/examples/postprocess_c.c \
++$cc $flags $includes $sources release/linux_x64/extlibs/rapidocr/examples/postprocess_c.c \
+     -ldl -pthread -lm -o "$work/postprocess_c_linux"
+ "$work/postprocess_c_linux"
+-(cd "$root/release" && timeout 90s ./xl run extlibs/rapidocr/test/native_failures.xl)
++(cd "$root/release/linux_x64" && timeout 90s ./xl run extlibs/rapidocr/test/native_failures.xl)

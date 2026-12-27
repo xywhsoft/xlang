@@ -1388,11 +1388,11 @@
     },
     {
       "path": "release/win_x64/extlibs/rapidocr/README.md",
-      "sha256": "e143c38018e673b85c667cc56118727fa529b0521614bcb32124b58d6dcbcbf7"
+      "sha256": "7d37773cf8352e17fb2aa96693ce7a87021f73a99d3d7338f3af2f30e64f205d"
     },
     {
       "path": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sha256": "c7cf9477c84fb4bf73ca2bd7af9b4a7ae947ef11309ba943e3aa6fa12d3ae97d"
+      "sha256": "0abdbee88c5979b2e66b281537b74c3fe4ffec23c0186fd919da809ddec4d8ce"
     },
     {
       "path": "release/win_x64/extlibs/rapidocr/xlang.package.json",
@@ -249777,7 +249777,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 392,
+      "sourceLine": 398,
       "sections": [
         "package:rapidocr"
       ]
@@ -249798,7 +249798,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 393,
+      "sourceLine": 399,
       "sections": [
         "package:rapidocr"
       ]
@@ -249819,7 +249819,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 394,
+      "sourceLine": 400,
       "sections": [
         "package:rapidocr"
       ]
@@ -249840,7 +249840,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 395,
+      "sourceLine": 401,
       "sections": [
         "package:rapidocr"
       ]
@@ -249861,7 +249861,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 396,
+      "sourceLine": 402,
       "sections": [
         "package:rapidocr"
       ]
@@ -249882,7 +249882,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 397,
+      "sourceLine": 403,
       "sections": [
         "package:rapidocr"
       ]
@@ -249903,7 +249903,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 398,
+      "sourceLine": 404,
       "sections": [
         "package:rapidocr"
       ]
@@ -249924,7 +249924,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 399,
+      "sourceLine": 405,
       "sections": [
         "package:rapidocr"
       ]
@@ -249945,7 +249945,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 400,
+      "sourceLine": 406,
       "sections": [
         "package:rapidocr"
       ]
@@ -249966,7 +249966,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 401,
+      "sourceLine": 407,
       "sections": [
         "package:rapidocr"
       ]
@@ -249987,7 +249987,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 402,
+      "sourceLine": 408,
       "sections": [
         "package:rapidocr"
       ]
@@ -250008,7 +250008,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 403,
+      "sourceLine": 409,
       "sections": [
         "package:rapidocr"
       ]
@@ -250029,7 +250029,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 404,
+      "sourceLine": 410,
       "sections": [
         "package:rapidocr"
       ]
@@ -250058,7 +250058,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 405,
+      "sourceLine": 411,
       "sections": [
         "package:rapidocr"
       ]
@@ -250136,7 +250136,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 420,
+      "sourceLine": 426,
       "sections": [
         "package:rapidocr"
       ]
@@ -250221,7 +250221,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 435,
+      "sourceLine": 441,
       "sections": [
         "package:rapidocr"
       ]
@@ -250313,7 +250313,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 450,
+      "sourceLine": 456,
       "sections": [
         "package:rapidocr"
       ]
@@ -250342,7 +250342,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 465,
+      "sourceLine": 471,
       "sections": [
         "package:rapidocr"
       ]
@@ -250363,7 +250363,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 480,
+      "sourceLine": 486,
       "sections": [
         "package:rapidocr"
       ]
@@ -250384,7 +250384,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 495,
+      "sourceLine": 501,
       "sections": [
         "package:rapidocr"
       ]
@@ -250405,7 +250405,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 502,
+      "sourceLine": 508,
       "sections": [
         "package:rapidocr"
       ]
@@ -250426,7 +250426,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 509,
+      "sourceLine": 515,
       "sections": [
         "package:rapidocr"
       ]
@@ -250447,7 +250447,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 516,
+      "sourceLine": 522,
       "sections": [
         "package:rapidocr"
       ]
@@ -250468,7 +250468,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 523,
+      "sourceLine": 529,
       "sections": [
         "package:rapidocr"
       ]
@@ -250497,7 +250497,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 530,
+      "sourceLine": 536,
       "sections": [
         "package:rapidocr"
       ]
@@ -250526,7 +250526,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 537,
+      "sourceLine": 543,
       "sections": [
         "package:rapidocr"
       ]
@@ -250547,7 +250547,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 788,
+      "sourceLine": 794,
       "sections": [
         "package:rapidocr"
       ]
@@ -250568,7 +250568,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 789,
+      "sourceLine": 795,
       "sections": [
         "package:rapidocr"
       ]
@@ -250589,7 +250589,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 790,
+      "sourceLine": 796,
       "sections": [
         "package:rapidocr"
       ]
@@ -250610,7 +250610,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 791,
+      "sourceLine": 797,
       "sections": [
         "package:rapidocr"
       ]
@@ -250631,7 +250631,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 792,
+      "sourceLine": 798,
       "sections": [
         "package:rapidocr"
       ]
@@ -250652,7 +250652,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 793,
+      "sourceLine": 799,
       "sections": [
         "package:rapidocr"
       ]
@@ -250673,7 +250673,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 794,
+      "sourceLine": 800,
       "sections": [
         "package:rapidocr"
       ]
@@ -250694,7 +250694,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 795,
+      "sourceLine": 801,
       "sections": [
         "package:rapidocr"
       ]
@@ -250715,7 +250715,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 796,
+      "sourceLine": 802,
       "sections": [
         "package:rapidocr"
       ]
@@ -250736,7 +250736,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 797,
+      "sourceLine": 803,
       "sections": [
         "package:rapidocr"
       ]
@@ -250757,7 +250757,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 798,
+      "sourceLine": 804,
       "sections": [
         "package:rapidocr"
       ]
@@ -250778,7 +250778,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 799,
+      "sourceLine": 805,
       "sections": [
         "package:rapidocr"
       ]
@@ -250799,7 +250799,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 800,
+      "sourceLine": 806,
       "sections": [
         "package:rapidocr"
       ]
@@ -250820,7 +250820,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 801,
+      "sourceLine": 807,
       "sections": [
         "package:rapidocr"
       ]
@@ -250841,7 +250841,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 802,
+      "sourceLine": 808,
       "sections": [
         "package:rapidocr"
       ]
@@ -250862,7 +250862,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 803,
+      "sourceLine": 809,
       "sections": [
         "package:rapidocr"
       ]
@@ -250883,7 +250883,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 804,
+      "sourceLine": 810,
       "sections": [
         "package:rapidocr"
       ]
@@ -250904,7 +250904,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 805,
+      "sourceLine": 811,
       "sections": [
         "package:rapidocr"
       ]
@@ -250925,7 +250925,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 806,
+      "sourceLine": 812,
       "sections": [
         "package:rapidocr"
       ]
@@ -250946,7 +250946,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 807,
+      "sourceLine": 813,
       "sections": [
         "package:rapidocr"
       ]
@@ -250967,7 +250967,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 808,
+      "sourceLine": 814,
       "sections": [
         "package:rapidocr"
       ]
@@ -250988,7 +250988,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 809,
+      "sourceLine": 815,
       "sections": [
         "package:rapidocr"
       ]
@@ -251009,7 +251009,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 810,
+      "sourceLine": 816,
       "sections": [
         "package:rapidocr"
       ]
@@ -251030,7 +251030,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 811,
+      "sourceLine": 817,
       "sections": [
         "package:rapidocr"
       ]
@@ -251059,7 +251059,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 839,
+      "sourceLine": 845,
       "sections": [
         "package:rapidocr"
       ]
@@ -251109,7 +251109,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 868,
+      "sourceLine": 874,
       "sections": [
         "package:rapidocr"
       ]
@@ -251130,7 +251130,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 900,
+      "sourceLine": 904,
       "sections": [
         "package:rapidocr"
       ]
@@ -251151,7 +251151,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 930,
+      "sourceLine": 934,
       "sections": [
         "package:rapidocr"
       ]
@@ -251180,7 +251180,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 937,
+      "sourceLine": 941,
       "sections": [
         "package:rapidocr"
       ]
@@ -251209,7 +251209,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 945,
+      "sourceLine": 950,
       "sections": [
         "package:rapidocr"
       ]
@@ -251238,7 +251238,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 953,
+      "sourceLine": 958,
       "sections": [
         "package:rapidocr"
       ]
@@ -251267,7 +251267,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 961,
+      "sourceLine": 967,
       "sections": [
         "package:rapidocr"
       ]
@@ -251296,7 +251296,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 969,
+      "sourceLine": 976,
       "sections": [
         "package:rapidocr"
       ]
@@ -251325,7 +251325,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 977,
+      "sourceLine": 985,
       "sections": [
         "package:rapidocr"
       ]
@@ -251354,7 +251354,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 982,
+      "sourceLine": 991,
       "sections": [
         "package:rapidocr"
       ]
@@ -251383,7 +251383,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 990,
+      "sourceLine": 1000,
       "sections": [
         "package:rapidocr"
       ]
@@ -251419,7 +251419,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 995,
+      "sourceLine": 1006,
       "sections": [
         "package:rapidocr"
       ]
@@ -251455,7 +251455,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1004,
+      "sourceLine": 1016,
       "sections": [
         "package:rapidocr"
       ]
@@ -251491,7 +251491,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1013,
+      "sourceLine": 1026,
       "sections": [
         "package:rapidocr"
       ]
@@ -251520,7 +251520,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1022,
+      "sourceLine": 1036,
       "sections": [
         "package:rapidocr"
       ]
@@ -251570,7 +251570,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1035,
+      "sourceLine": 1051,
       "sections": [
         "package:rapidocr"
       ]
@@ -251591,7 +251591,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1274,
+      "sourceLine": 1292,
       "sections": [
         "package:rapidocr"
       ]
@@ -251620,7 +251620,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1277,
+      "sourceLine": 1295,
       "sections": [
         "package:rapidocr"
       ]
@@ -251670,7 +251670,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1280,
+      "sourceLine": 1298,
       "sections": [
         "package:rapidocr"
       ]
@@ -251691,7 +251691,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1283,
+      "sourceLine": 1301,
       "sections": [
         "package:rapidocr"
       ]
@@ -251712,7 +251712,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1286,
+      "sourceLine": 1304,
       "sections": [
         "package:rapidocr"
       ]
@@ -251733,7 +251733,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1289,
+      "sourceLine": 1307,
       "sections": [
         "package:rapidocr"
       ]
@@ -251754,7 +251754,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1292,
+      "sourceLine": 1310,
       "sections": [
         "package:rapidocr"
       ]
@@ -251775,7 +251775,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1295,
+      "sourceLine": 1313,
       "sections": [
         "package:rapidocr"
       ]
@@ -251796,7 +251796,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1298,
+      "sourceLine": 1316,
       "sections": [
         "package:rapidocr"
       ]
@@ -251817,7 +251817,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1301,
+      "sourceLine": 1319,
       "sections": [
         "package:rapidocr"
       ]
@@ -251860,7 +251860,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1304,
+      "sourceLine": 1322,
       "sections": [
         "package:rapidocr"
       ]
@@ -251910,7 +251910,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1307,
+      "sourceLine": 1325,
       "sections": [
         "package:rapidocr"
       ]
@@ -251939,7 +251939,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1310,
+      "sourceLine": 1328,
       "sections": [
         "package:rapidocr"
       ]
@@ -251975,7 +251975,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1313,
+      "sourceLine": 1331,
       "sections": [
         "package:rapidocr"
       ]
@@ -252011,7 +252011,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1316,
+      "sourceLine": 1334,
       "sections": [
         "package:rapidocr"
       ]
@@ -252040,7 +252040,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1319,
+      "sourceLine": 1337,
       "sections": [
         "package:rapidocr"
       ]
@@ -252069,7 +252069,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1322,
+      "sourceLine": 1340,
       "sections": [
         "package:rapidocr"
       ]
@@ -252105,7 +252105,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1325,
+      "sourceLine": 1343,
       "sections": [
         "package:rapidocr"
       ]
@@ -252134,7 +252134,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1328,
+      "sourceLine": 1346,
       "sections": [
         "package:rapidocr"
       ]
@@ -252170,7 +252170,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1331,
+      "sourceLine": 1349,
       "sections": [
         "package:rapidocr"
       ]
@@ -252206,7 +252206,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1334,
+      "sourceLine": 1352,
       "sections": [
         "package:rapidocr"
       ]
@@ -252242,7 +252242,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1337,
+      "sourceLine": 1355,
       "sections": [
         "package:rapidocr"
       ]
@@ -252278,7 +252278,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1340,
+      "sourceLine": 1358,
       "sections": [
         "package:rapidocr"
       ]
@@ -252321,7 +252321,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1343,
+      "sourceLine": 1361,
       "sections": [
         "package:rapidocr"
       ]
@@ -252364,7 +252364,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1346,
+      "sourceLine": 1364,
       "sections": [
         "package:rapidocr"
       ]
@@ -252407,7 +252407,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1349,
+      "sourceLine": 1367,
       "sections": [
         "package:rapidocr"
       ]
@@ -252443,7 +252443,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1352,
+      "sourceLine": 1370,
       "sections": [
         "package:rapidocr"
       ]
@@ -252486,7 +252486,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1355,
+      "sourceLine": 1373,
       "sections": [
         "package:rapidocr"
       ]
@@ -252529,7 +252529,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1358,
+      "sourceLine": 1376,
       "sections": [
         "package:rapidocr"
       ]
@@ -252579,7 +252579,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1361,
+      "sourceLine": 1379,
       "sections": [
         "package:rapidocr"
       ]
@@ -252636,7 +252636,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1364,
+      "sourceLine": 1382,
       "sections": [
         "package:rapidocr"
       ]
@@ -252700,7 +252700,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1367,
+      "sourceLine": 1385,
       "sections": [
         "package:rapidocr"
       ]
@@ -252721,7 +252721,7 @@
       "version": "0.1.0",
       "requiredImport": "rapidocr",
       "source": "release/win_x64/extlibs/rapidocr/src/rapidocr.xl",
-      "sourceLine": 1370,
+      "sourceLine": 1388,
       "sections": [
         "package:rapidocr"
       ]
@@ -808623,7 +808623,7 @@
     {
       "id": "package:rapidocr",
       "title": "rapidocr 使用说明",
-      "markdown": "# RapidOCR 扩展库\n\n2026-10-27 路径结果所有权：`rapidocr_extlib_path_native` 的 C 返回\n明确为需 `xrtFree` 的独立 `char*`；XLang 内部路径函数以\n`@owned string?` 直接接管，删除 `point/takeCstr` 中转。\n生成 C 门禁固定直接保存原生指针；仍需一次 `strlen` 取得长度，\n不声称文件系统查找本身零开销。失败时继续抛原有 `RuntimeError`，\n不改变公开 API 或推理插件内部行为。Windows 默认门禁的严格 C、\n完整/残缺桥接、真实模型与失败路径、独立 EXE 均通过；Linux\n`test/check.sh` 的 C 桥接与语言失败路径也退出 0。\n\n2026-10-26 当前 Windows 默认门禁退出 0：真实模型的 XLang 推理、\n失败路径、自动句柄清理及其独立 EXE 均通过，完整/残缺测试桥接的\nC/XLang 调用穿透也通过。C 公开后处理入口可用，但 C 端完整推理\n尚无对应桥接，因此仅确认现有公开调用链，不签收双语完整能力。\n\n此包通过 OpenCV 和 ONNX Runtime 提供图片文字识别。Windows 发布目录包含默认检测、方向分类、识别模型与字典。当前 **XLang 默认模型路径已有真实识别能力，但包尚未完成发布签收**。\n\n```xlang\nimport rapidocr\n\nauto engine = rapidocr.RapidOCR()\nassert engine.valid()\nauto output = engine.op_call(\"picture.png\")\nif output.ok() then\n    println(output.text())\nelse\n    println(output.error())\nend\nengine.release()\n```\n\n`RapidOCREngine`、`RapidOCROutput`、OpenCV `Image` 以及 ONNX Runtime 的会话、Tensor、Result 等包装类现有显式 `release()`，并在对象析构时释放仍持有的原生句柄。重复释放返回 `false`；`valid()` 对默认 XLang 路径检查三个模型会话，不再把占位 C 句柄当成模型可用。推理成功但没有文字时 `ok()` 仍为 `true`，`text()` 返回空字符串；打不开图片或模型运行失败时 `ok()` 为 `false`，原因从结果对象的 `error()` 读取。\n\nXLang 的配置、模型、字典、输入图片和可视化输出路径均拒绝内嵌 NUL，\n不会把前缀误作另一个有效文件。检查位于导出类构造器及实际使用入口，\n直接构造 `RapidOCREngine` 与调用 `rapidocr.RapidOCR(...)` 遵守相同规则。\n传给原生 C 接口的检测框、识别输出及结果 JSON 同样拒绝内嵌 NUL，\n避免合法前缀后的无效内容被静默忽略；包装层抛出 `ValueError`。\n\n## 模型与后端\n\n默认模型位于 `models/`：\n\n- `ch_PP-OCRv4_det_infer.onnx`\n- `ch_ppocr_mobile_v2.0_cls_infer.onnx`\n- `ch_PP-OCRv4_rec_infer.onnx`\n- `ppocr_keys_v1.txt`\n\n`models/download_models.ps1` 是刷新工具，不是正常运行前置步骤。XLang 在可选 `rapidocr_xlang` 原生桥接层缺失时，使用包内 OpenCV/ONNX 推理链路。此链路支持检测、方向分类、识别与批处理；不能仅凭包名宣称与 Python RapidOCR 的所有后处理、精度和配置完全等价。当前仅原生桥接层处理配置文件；在只有 XLang 链路时传入非空配置路径会得到无效引擎，不会静默忽略配置。\n\n## C 边界\n\n`include/rapidocr.h` 是本包的 C 入口，`include/rapidocr_xlang_c_api.h` 则是可选原生桥接 DLL 的协议。C 用户可直接使用后处理函数，示例见 `examples/postprocess_c.c`；XLang 对照见 `examples/postprocess.xl`。**这不等于 C 端完整 OCR 推理已可用**：当前机器没有 `rapidocr_xlang` 桥接层，`rapidocr_available_native()` 返回 0；`rapidocr_create_native` / `rapidocr_call_native` 明确返回 `NULL`，错误可从 `rapidocr_last_error_native()` 读取，不再制造伪引擎或空 JSON。桥接 DLL 必须提供全部公开操作；显式 `RAPIDOCR_XLANG_DLL` 指向残缺 DLL 时直接拒绝，不回退搜索。C 端完整推理依赖独立桥接插件；本机没有该插件源码，因此当前只验收公开装载、调用、错误和所有权链路，不把测试桥接 DLL 当作真实 C 推理能力，也不要求本包重写插件内部。XLang 无桥接时仍走已有的 OpenCV/ONNX 模型链路。\n\n`rapidocr_assemble_result*_native` 已改为 XRT 严格 JSON 解析和序列化。四种组装入口均返回独立缓冲，C 调用方以 `xrtFree(result)` 释放，XLang 包装层自动接管；非法 JSON、非数组 boxes、超过 256 条识别结果或单段超过 4 MiB 时明确失败，不再静默截断。C 测试覆盖引号/反斜杠、超过旧 1 KiB 文本和 64 KiB 总缓冲的结果、连续调用与错误输入。\n\n本包的拥有型文本入口统一返回 `char*`，由 XRT 分配，C 调用方使用 `xrtFree`；XLang 通过 `@owned ... as string?` 接管，不再先包装为 `point` 再转换。生成代码仍需扫描一次字符串长度，但不额外复制字符。真实模型 JIT/AOT 与 C/XLang 后处理对照纳入包级门禁，覆盖检测框文本传入后续批量识别时的生命周期。\n\n公开的检测框、字典信息、识别/分类解码及 OCR 条目转换接口中，C 返回 `NULL` 表示操作失败，XLang 现在抛带原生诊断的 `RuntimeError`，不再把坏张量、缺字典或无效句柄伪装为 `[]`/`{}`。合法的无检测框仍返回 `[]`；完整推理的无文字结果仍由 `RapidOCROutput.ok()` 和空 `text()` 表达。推理内部的分批分类/识别失败继续汇入结果对象的 `error()`，不伪装为成功数据。无模型负例见 `test/native_failures.xl`，由 Windows/Linux 包级门禁运行。\n\n默认资源目录解析失败同样抛 `RuntimeError`，不会让空路径进入模型配置。`test/native_failures.xl` 扫描分配故障点，检查路径结果非空或明确失败，并验证故障清除后的恢复。\n\nC 端可用 `rapidocr_charset_open_native(path)` 读取拥有型字典句柄，以 `rapidocr_rec_decode_result_at_charset_native(result, charset, index)` 复用，最后调用 `rapidocr_charset_release_native(charset)`。句柄是只读快照，公开 ABI 用 `void*` 与 XLang `point` 保持一致；不得在释放后继续使用。按路径的独立解码入口仍保留，每次调用读取指定文件。\n\n多框几何的 C 快路径用 `rapidocr_boxes_open_native(boxes_json)` 一次解析并复制最多 256 个框，以 `rapidocr_boxes_count_handle_native`、`rapidocr_boxes_coord_native`、`rapidocr_boxes_rec_target_width_native` 按索引读取，最后调用 `rapidocr_boxes_release_native`。源 JSON 在打开后即可释放；示例见 `examples/postprocess_c.c`。XLang 的 OCR 管线使用同一快照，并由内部类析构释放；公开的 `rapidocr.box_x(boxes_json, index)` 等单次查询接口仍按调用解析输入。\n\n检测框的原始 JSON、typed 简单和 typed DB 三个入口，与识别/分类解码器、字符表信息及 OCR 条目转换入口一样，返回独立的 XRT 字符串；C 调用方使用 `xrtFree` 释放，XLang 包装层自动接管。三个检测路径共用一套框结果序列化，输出不再受旧 32 KiB 共享缓冲限制。typed 检测图上限为 4M 点，先检查乘法溢出与非有限值；超限会明确失败。`rapidocr.to_ocr_items_json(result_json[, text_score])` 与 `RapidOCROutput.to_ocr_json()` 使用同一转换逻辑。OCR 条目按 `boxes`、`txts`、`scores` 的根数组结构化读取，输出 `Ratio/Text/cx/cy/h/w/x/y`；文字中的引号、反斜杠和超过旧 1 KiB 上限的内容不会截断或破坏 JSON。C 侧输入无效时返回 `NULL` 并设置 `last_error`；XLang 包装返回 `[]`，可用 `rapidocr.last_error()` 查看原因。真实推理中的检测后处理失败则产生失败结果对象，不会伪装为空检测。\n\n识别文本通过 XRT JSON 序列化，引号、反斜杠和超过旧 4 KiB 上限的文本不会截断；输入数据不足、非有限浮点数、超过 4 MiB 的文本及含 NUL 字节的字符表会明确失败。原始检测/识别张量从 JSON 根对象严格读取 `shape` 和 `data`，检查数值类型、维度积与数组长度，拒绝嵌套同名字段和超大尺寸；ONNX 输出的 shape 也按严格数组解析。字符表读取使用 XRT 文件 API，支持 Windows UTF-8 路径。分类结果的方向判断从 JSON 根对象读取字段；嵌套的同名字段不再影响判断。\n\n资源文件定位已改用 XRT 的 UTF-8 路径接口，调用方拥有返回的路径字符串并以 `xrtFree` 释放；可选 DLL 的环境变量也按 UTF-8 读取，Windows 使用宽字符 API 加载。缺少必需符号时会关闭已打开的模块。检测框几何读取使用 XRT JSON 解析，仅接受根数组中的四个二维点；无效坐标、非有限值及整数宽度溢出不再按文本扫描出错误结果。C 公开头文件包含这些几何入口。\n\n包级错误信息已由 XRT 线程局部键保存，三个可选后端的首次探测由 XRT once 串行化。C 门禁让 8 个线程同时首次加载、交替产生不同错误并检查主线程错误隔离；Windows/Linux 和 Linux ASan/UBSan 通过。XLang 引擎创建时将字符表读取为一块只读数据及行指针，批次结果不再重复读文件；测试在引擎创建后删除字典副本，真实识别仍返回 `HELLO123`。独立按路径解码仍逐次读取。预热后两个独立引擎的并发真实识别通过。冷启动失败已定位到其依赖的 OpenCV/ONNX 包装层：旧装载器在首次 DLL 装载结束前置位 `attempted`，并发线程因此误报不可用。两个包装层已改用 XRT `xrtOnce`；ONNX 包装层错误槽也改为线程局部。修复前 5 轮冷推理失败 3 轮，修复后 5/5 冷推理、5/5 最小路径探针、16 线程 C 冷装载及整套 `-SkipAot -Stress` 均通过。这些短轮次数据不代表后端内部的长期稳定性；可选桥接 DLL 的源码、内部算法和长时压测交其独立维护。C 独立构建还需链接 XRT；`test/check.ps1` 展示了仅编译所需模块的做法。\n\n## 验证\n\n从仓库根目录运行：\n\n```powershell\npowershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/rapidocr/test/check.ps1\n```\n\n默认门禁生成固定 `HELLO 123` PNG，验证真实识别为 `HELLO123`、`text()`/JSON、缺图/缺模型、C `int` 越界、严格 GCC C 测试、独立检测框/识别解码边界与 C/XLang 后处理同输出。检测框测试验证连续结果互不覆写，256 框且超过旧 32 KiB 容量时不截断。OpenCV/ONNX 包的独立范例由各自门禁负责；`-Stress` 才运行后端 16 线程冷装载、3 次引擎创建、9 次真实识别、预热后的双引擎识别、XLang 双线程冷路径探针和双引擎冷启动真实识别。Windows 每次在 `build/test/rapidocr/run_<id>` 独占子目录生成图片和二进制并在退出时仅清理该目录；Linux C 门禁使用独占系统临时目录。既有 `build/test/rapidocr` 文件不被覆盖或清理。\n\n路径负例曾先复现后修复；当前默认门禁包含真实模型 JIT/AOT、完整测试\n桥接层 JIT/AOT 及双语后处理对照。\n测试专用完整桥接层还验证 C/XLang 成功调用、失败诊断、再次成功与结果释放；\n残缺桥接层在 Windows C/XLang 和 Linux C 中均被拒绝。这里验证的是包的\nABI 转发和所有权，不替代真实桥接插件的算法与构建验收；后者由插件维护方负责。\n旧构建曾在完整 AOT 链接处缺少 `xl6ValueDataSnapshotV1`；当前\nWindows 发布版默认门禁已构建并运行真实推理与隐式清理 AOT。\n当前 C 公共入口仅承诺后处理，不宣称没有可选桥接 DLL 时能直接完成\n推理；模型精度与桥接内部问题交后端独立维护。\n\nLinux 独立 C 后处理门禁可运行 `sh release/extlibs/rapidocr/test/check.sh`；它不包含 ONNX 模型推理与 XLang 验收。\n\n2026-10-21：修正包级门禁对固定 `build/test/rapidocr` 的复用；真实模型\nXLang 用例通过 `RAPIDOCR_TEST_DIR`/`RAPIDOCR_TEST_IMAGE` 获取本次夹具，\nC 测试使用测试程序所在目录保存字符表与 UTF-8 路径夹具。Windows\n`test/check.ps1 -SkipAot` 的严格 C、完整/残缺测试桥接层调用、XLang\n后处理与真实 `HELLO123` 推理通过；Linux `test/check.sh` 的 C 公开调用\n通过，两边本次目录均已清理。未重跑 `-Stress`，也未将测试桥接层视为\n真实 C 端推理或插件内部验收；完整 AOT 的主线阻断仍未关闭。\n\n2026-10-24：`RapidOCREngine`、`RapidBoxGeometry` 和 `RapidOCROutput`\n的析构曾在原生资源释放后写退役对象字段。有效引擎直接退出、XLang\n流水线的检测框几何清理以及完整测试桥接的原生输出清理分别红绿验证；\n仅移除析构写回，显式 `release()` 仍在对象有效期内清句柄。\n默认 Windows 门禁现完整通过，包含真实图片 `HELLO123`、回退流水线、\n测试桥接、两条隐式清理 JIT/AOT 及 C/XLang 后处理对照。Linux C 门禁\n通过后处理与完整测试桥接调用；它不验证 Linux XLang 模型推理。\n过去记录的 AOT 缺符号只对应旧构建。桥接插件内部算法仍由其维护者负责。\n",
+      "markdown": "# RapidOCR 扩展库\n\nWindows x64 已提供可选的 [C 推理桥接](#windows-x64-的-c-推理)。默认 XLang 路径仍可独立工作。\n\n2026-10-27 路径结果所有权：`rapidocr_extlib_path_native` 的 C 返回\n明确为需 `xrtFree` 的独立 `char*`；XLang 内部路径函数以\n`@owned string?` 直接接管，删除 `point/takeCstr` 中转。\n生成 C 门禁固定直接保存原生指针；仍需一次 `strlen` 取得长度，\n不声称文件系统查找本身零开销。失败时继续抛原有 `RuntimeError`，\n不改变公开 API 或推理插件内部行为。Windows 默认门禁的严格 C、\n完整/残缺桥接、真实模型与失败路径、独立 EXE 均通过；Linux\n`test/check.sh` 的 C 桥接与语言失败路径也退出 0。\n\n2026-10-26 历史记录。Windows 默认门禁退出 0：真实模型的 XLang 推理、\n失败路径、自动句柄清理及其独立 EXE 均通过，完整/残缺测试桥接的\nC/XLang 调用穿透也通过。C 公开后处理入口可用，但 C 端完整推理\n当时尚无包内桥接。现在可按下文构建 Windows x64 版本。\n\n此包通过 OpenCV 和 ONNX Runtime 提供图片文字识别。Windows 发布目录包含默认检测、方向分类、识别模型与字典。当前 **XLang 默认模型路径已有真实识别能力，但包尚未完成发布签收**。\n\n```xlang\nimport rapidocr\n\nauto engine = rapidocr.RapidOCR()\nassert engine.valid()\nauto output = engine.op_call(\"picture.png\")\nif output.ok() then\n    println(output.text())\nelse\n    println(output.error())\nend\nengine.release()\n```\n\n`RapidOCREngine`、`RapidOCROutput`、OpenCV `Image` 以及 ONNX Runtime 的会话、Tensor、Result 等包装类现有显式 `release()`，并在对象析构时释放仍持有的原生句柄。重复释放返回 `false`；`valid()` 对默认 XLang 路径检查三个模型会话，不再把占位 C 句柄当成模型可用。推理成功但没有文字时 `ok()` 仍为 `true`，`text()` 返回空字符串；打不开图片或模型运行失败时 `ok()` 为 `false`，原因从结果对象的 `error()` 读取。\n\nXLang 的配置、模型、字典、输入图片和可视化输出路径均拒绝内嵌 NUL，\n不会把前缀误作另一个有效文件。检查位于导出类构造器及实际使用入口，\n直接构造 `RapidOCREngine` 与调用 `rapidocr.RapidOCR(...)` 遵守相同规则。\n传给原生 C 接口的检测框、识别输出及结果 JSON 同样拒绝内嵌 NUL，\n避免合法前缀后的无效内容被静默忽略；包装层抛出 `ValueError`。\n\n## 模型与后端\n\n默认模型位于 `models/`：\n\n- `ch_PP-OCRv4_det_infer.onnx`\n- `ch_ppocr_mobile_v2.0_cls_infer.onnx`\n- `ch_PP-OCRv4_rec_infer.onnx`\n- `ppocr_keys_v1.txt`\n\n`models/download_models.ps1` 是刷新工具，不是正常运行前置步骤。XLang 在可选 `rapidocr_xlang` 原生桥接层缺失时，使用包内 OpenCV/ONNX 推理链路。此链路支持检测、方向分类、识别与批处理；不能仅凭包名宣称与 Python RapidOCR 的所有后处理、精度和配置完全等价。当前仅原生桥接层处理配置文件；在只有 XLang 链路时传入非空配置路径会得到无效引擎，不会静默忽略配置。\n\n## Windows x64 的 C 推理\n\n`include/rapidocr.h` 提供推理和后处理入口。只用后处理时可直接参考\n`examples/postprocess_c.c` 和 `examples/postprocess.xl`。运行完整推理需加载符合\n`include/rapidocr_xlang_c_api.h` 的 DLL。本包的 `native/provider.c` 用 OpenCV 和\nONNX Runtime 实现检测、方向分类、逐框识别和结果组装，使用包内模型与字典。\n\n从仓库根目录用 PowerShell 和 64 位 MinGW GCC 构建。程序运行时以\n`release/win_x64` 为工作目录，保留相邻的 `opencv`、`onnxruntime` 和\n`rapidocr` 三个包。在新进程首次调用前指定 DLL 的绝对路径。下例中把\n`C:\\data\\scan.png` 换成自己的图片。环境变量仅影响当前终端及其子进程。\n\n```powershell\n$provider = Join-Path $PWD 'build/ocr/rapidocr_xlang.dll'\n& ./release/win_x64/extlibs/rapidocr/native/build.ps1 -Output $provider\n$env:RAPIDOCR_XLANG_DLL = $provider\n$env:RAPIDOCR_IMAGE = 'C:\\data\\scan.png'\nPush-Location ./release/win_x64\ntry {\n    ./xl.exe run extlibs/rapidocr/examples/inference_c.c\n    ./xl.exe build extlibs/rapidocr/examples/inference_c.c -o ../../build/ocr/read.exe\n    ../../build/ocr/read.exe\n} finally {\n    Pop-Location\n}\n```\n\n独立程序也可接收图片路径和可选配置路径两个命令行参数。单独用 GCC 构建调用方时，\n将示例与 `src/rapidocr_artifact.c`、`src/rapidocr_json.c` 及匹配的 XRT 链接，\n参数见 `test/check.ps1`。仅加载 DLL 不会验证模型文件。使用\n`rapidocr_create_native(NULL)` 检查默认模型能否打开。返回空句柄时立即读取\n`rapidocr_last_error_native()`。可复用同一引擎顺序处理多张图片，并行识别时每个\n工作线程各用一个引擎。每个输出都独立拥有数据，输出中的字符串借用到\n`rapidocr_output_release_native` 为止。释放引擎用 `rapidocr_release_native`。\n可视化会重新读取源图，源图在绘制时仍需存在。\n\n- 默认将短边不足 736 的图片按比例放大，再对齐到 32 的倍数。检测输入最多\n  4,194,304 像素，单次最多 256 个框。开启识别但关闭检测时整图视为一行。\n  空白图检测成功会返回空列表。读图失败会返回空句柄。\n- 配置路径指向不超过 64 KiB 的 UTF-8 JSON 对象，示例见\n  `models/rapidocr_config.example.json`。相对路径基于配置所在目录解析，\n  省略的模型路径使用 `model_dir` 下的默认文件名。配置和调用参数中的\n  `use_det`、`use_cls`、`use_rec` 同时开启才会执行对应阶段。关闭检测和\n  识别两者的调用会被拒绝。方向分类只在识别时生效。\n- `det_limit_side_len` 支持 32 至 2048，`rec_img_h` 为 48，\n  `rec_img_w` 支持 1 至 2048。示例配置的短边为 960，分框可能与默认值不同。\n  暂不提供词级框和分阶段耗时，`return_word_box` 必须关闭。总耗时以秒计。\n- `rapidocr_set_option_native` 的键包括 `det_threshold`、`box_thresh`、\n  `unclip_ratio`（大于 0 且不超过 100）、`cls_thresh`、`det_use_dilation`、\n  `small_box_filter`（开关、最小边长）、`cls_image_shape`（192、48）和\n  `rec_image_shape`（宽、48）。单值的第二参数传 0，开关用 0 或 1。\n  不支持参数设置的旧 DLL 仍可推理，修改参数时返回失败。显式传入四个模型和\n  字典路径的 XLang 构造函数始终使用指定文件。文本分数阈值由 XLang 输出对象处理。\n- 未加载完整 DLL 时，C 的创建和推理入口返回空句柄。XLang 默认构造函数\n  仍可使用原有的 OpenCV 和 ONNX Runtime 批处理路径。\n\n`rapidocr_assemble_result*_native` 已改为 XRT 严格 JSON 解析和序列化。四种组装入口均返回独立缓冲，C 调用方以 `xrtFree(result)` 释放，XLang 包装层自动接管；非法 JSON、非数组 boxes、超过 256 条识别结果或单段超过 4 MiB 时明确失败，不再静默截断。C 测试覆盖引号/反斜杠、超过旧 1 KiB 文本和 64 KiB 总缓冲的结果、连续调用与错误输入。\n\n本包的拥有型文本入口统一返回 `char*`，由 XRT 分配，C 调用方使用 `xrtFree`；XLang 通过 `@owned ... as string?` 接管，不再先包装为 `point` 再转换。生成代码仍需扫描一次字符串长度，但不额外复制字符。真实模型 JIT/AOT 与 C/XLang 后处理对照纳入包级门禁，覆盖检测框文本传入后续批量识别时的生命周期。\n\n公开的检测框、字典信息、识别/分类解码及 OCR 条目转换接口中，C 返回 `NULL` 表示操作失败，XLang 现在抛带原生诊断的 `RuntimeError`，不再把坏张量、缺字典或无效句柄伪装为 `[]`/`{}`。合法的无检测框仍返回 `[]`；完整推理的无文字结果仍由 `RapidOCROutput.ok()` 和空 `text()` 表达。推理内部的分批分类/识别失败继续汇入结果对象的 `error()`，不伪装为成功数据。无模型负例见 `test/native_failures.xl`，由 Windows/Linux 包级门禁运行。\n\n默认资源目录解析失败同样抛 `RuntimeError`，不会让空路径进入模型配置。`test/native_failures.xl` 扫描分配故障点，检查路径结果非空或明确失败，并验证故障清除后的恢复。\n\nC 端可用 `rapidocr_charset_open_native(path)` 读取拥有型字典句柄，以 `rapidocr_rec_decode_result_at_charset_native(result, charset, index)` 复用，最后调用 `rapidocr_charset_release_native(charset)`。句柄是只读快照，公开 ABI 用 `void*` 与 XLang `point` 保持一致；不得在释放后继续使用。按路径的独立解码入口仍保留，每次调用读取指定文件。\n\n多框几何的 C 快路径用 `rapidocr_boxes_open_native(boxes_json)` 一次解析并复制最多 256 个框，以 `rapidocr_boxes_count_handle_native`、`rapidocr_boxes_coord_native`、`rapidocr_boxes_rec_target_width_native` 按索引读取，最后调用 `rapidocr_boxes_release_native`。源 JSON 在打开后即可释放；示例见 `examples/postprocess_c.c`。XLang 的 OCR 管线使用同一快照，并由内部类析构释放；公开的 `rapidocr.box_x(boxes_json, index)` 等单次查询接口仍按调用解析输入。\n\n检测框的原始 JSON、typed 简单和 typed DB 三个入口，与识别/分类解码器、字符表信息及 OCR 条目转换入口一样，返回独立的 XRT 字符串；C 调用方使用 `xrtFree` 释放，XLang 包装层自动接管。三个检测路径共用一套框结果序列化，输出不再受旧 32 KiB 共享缓冲限制。typed 检测图上限为 4M 点，先检查乘法溢出与非有限值；超限会明确失败。`rapidocr.to_ocr_items_json(result_json[, text_score])` 与 `RapidOCROutput.to_ocr_json()` 使用同一转换逻辑。OCR 条目按 `boxes`、`txts`、`scores` 的根数组结构化读取，输出 `Ratio/Text/cx/cy/h/w/x/y`；文字中的引号、反斜杠和超过旧 1 KiB 上限的内容不会截断或破坏 JSON。C 侧输入无效时返回 `NULL` 并设置 `last_error`；XLang 包装返回 `[]`，可用 `rapidocr.last_error()` 查看原因。真实推理中的检测后处理失败则产生失败结果对象，不会伪装为空检测。\n\n识别文本通过 XRT JSON 序列化，引号、反斜杠和超过旧 4 KiB 上限的文本不会截断；输入数据不足、非有限浮点数、超过 4 MiB 的文本及含 NUL 字节的字符表会明确失败。原始检测/识别张量从 JSON 根对象严格读取 `shape` 和 `data`，检查数值类型、维度积与数组长度，拒绝嵌套同名字段和超大尺寸；ONNX 输出的 shape 也按严格数组解析。字符表读取使用 XRT 文件 API，支持 Windows UTF-8 路径。分类结果的方向判断从 JSON 根对象读取字段；嵌套的同名字段不再影响判断。\n\n资源文件定位已改用 XRT 的 UTF-8 路径接口，调用方拥有返回的路径字符串并以 `xrtFree` 释放；可选 DLL 的环境变量也按 UTF-8 读取，Windows 使用宽字符 API 加载。缺少必需符号时会关闭已打开的模块。检测框几何读取使用 XRT JSON 解析，仅接受根数组中的四个二维点；无效坐标、非有限值及整数宽度溢出不再按文本扫描出错误结果。C 公开头文件包含这些几何入口。\n\n包级错误信息已由 XRT 线程局部键保存，三个可选后端的首次探测由 XRT once 串行化。C 门禁让 8 个线程同时首次加载、交替产生不同错误并检查主线程错误隔离；Windows/Linux 和 Linux ASan/UBSan 通过。XLang 引擎创建时将字符表读取为一块只读数据及行指针，批次结果不再重复读文件；测试在引擎创建后删除字典副本，真实识别仍返回 `HELLO123`。独立按路径解码仍逐次读取。预热后两个独立引擎的并发真实识别通过。冷启动失败已定位到其依赖的 OpenCV/ONNX 包装层：旧装载器在首次 DLL 装载结束前置位 `attempted`，并发线程因此误报不可用。两个包装层已改用 XRT `xrtOnce`；ONNX 包装层错误槽也改为线程局部。修复前 5 轮冷推理失败 3 轮，修复后 5/5 冷推理、5/5 最小路径探针、16 线程 C 冷装载及整套 `-SkipAot -Stress` 均通过。这些短轮次数据不代表后端内部的长期稳定性；可选桥接 DLL 的源码、内部算法和长时压测交其独立维护。C 独立构建还需链接 XRT；`test/check.ps1` 展示了仅编译所需模块的做法。\n\n## 验证\n\n从仓库根目录运行：\n\n```powershell\npowershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/rapidocr/test/check.ps1\n```\n\n默认门禁生成固定 `HELLO 123` PNG，验证真实识别为 `HELLO123`、`text()`/JSON、缺图/缺模型、C `int` 越界、严格 GCC C 测试、独立检测框/识别解码边界与 C/XLang 后处理同输出。检测框测试验证连续结果互不覆写，256 框且超过旧 32 KiB 容量时不截断。OpenCV/ONNX 包的独立范例由各自门禁负责；`-Stress` 才运行后端 16 线程冷装载、3 次引擎创建、9 次真实识别、预热后的双引擎识别、XLang 双线程冷路径探针和双引擎冷启动真实识别。Windows 每次在 `build/test/rapidocr/run_<id>` 独占子目录生成图片和二进制，成功后仅清理该目录，失败时保留现场；Linux C 门禁使用独占系统临时目录。既有 `build/test/rapidocr` 文件不被覆盖或清理。\n\n路径负例曾先复现后修复；当前默认门禁包含真实模型 JIT/AOT、完整测试\n桥接层 JIT/AOT 及双语后处理对照。\n测试专用完整桥接层还验证 C/XLang 成功调用、失败诊断、再次成功与结果释放；\n残缺桥接层在 Windows C/XLang 和 Linux C 中均被拒绝。这里验证的是包的\nABI 转发和所有权。Windows 门禁随后另行编译包内真实 DLL。\n旧构建曾在完整 AOT 链接处缺少 `xl6ValueDataSnapshotV1`；当前\nWindows 发布版默认门禁已构建并运行真实推理与隐式清理 AOT。\n真实 DLL 测试使用包内模型和教学样图，比对多框、空白图、错误恢复、\n独立程序以及配置切换。通过固定样图不能推断所有图片的准确率。\n\nLinux 独立 C 后处理门禁可运行 `sh release/linux_x64/extlibs/rapidocr/test/check.sh`；另有 XLang 错误路径检查。Linux 入口不运行真实模型。\n\n2026-10-21：修正包级门禁对固定 `build/test/rapidocr` 的复用；真实模型\nXLang 用例通过 `RAPIDOCR_TEST_DIR`/`RAPIDOCR_TEST_IMAGE` 获取本次夹具，\nC 测试使用测试程序所在目录保存字符表与 UTF-8 路径夹具。Windows\n`test/check.ps1 -SkipAot` 的严格 C、完整/残缺测试桥接层调用、XLang\n后处理与真实 `HELLO123` 推理通过；Linux `test/check.sh` 的 C 公开调用\n通过，两边本次目录均已清理。未重跑 `-Stress`，也未将测试桥接层视为\n真实 C 端推理或插件内部验收；完整 AOT 的主线阻断仍未关闭。\n\n2026-10-24：`RapidOCREngine`、`RapidBoxGeometry` 和 `RapidOCROutput`\n的析构曾在原生资源释放后写退役对象字段。有效引擎直接退出、XLang\n流水线的检测框几何清理以及完整测试桥接的原生输出清理分别红绿验证；\n仅移除析构写回，显式 `release()` 仍在对象有效期内清句柄。\n默认 Windows 门禁现完整通过，包含真实图片 `HELLO123`、回退流水线、\n测试桥接、两条隐式清理 JIT/AOT 及 C/XLang 后处理对照。Linux C 门禁\n通过后处理与完整测试桥接调用；它不验证 Linux XLang 模型推理。\n过去记录的 AOT 缺符号只对应旧构建。桥接插件内部算法仍由其维护者负责。\n",
       "source": "release/win_x64/extlibs/rapidocr/README.md",
       "sourceLine": 1
     },
@@ -815285,8 +815285,8 @@
       "release/win_x64/extlibs/rabbitmq/README.md": "9e26a0cf8a37af747eaefe0f4bada1e5eb604dc49f0d86f54a877ad186ee0861",
       "release/win_x64/extlibs/rabbitmq/src/rabbitmq.xl": "834410409b82d29b45f1d9862260620329cad1a74ebeb82039332c79ee601677",
       "release/win_x64/extlibs/rabbitmq/xlang.package.json": "26e178008c1efe6cefcf540ca397d9dc677984519530834b69dc114f6177c4db",
-      "release/win_x64/extlibs/rapidocr/README.md": "e143c38018e673b85c667cc56118727fa529b0521614bcb32124b58d6dcbcbf7",
-      "release/win_x64/extlibs/rapidocr/src/rapidocr.xl": "c7cf9477c84fb4bf73ca2bd7af9b4a7ae947ef11309ba943e3aa6fa12d3ae97d",
+      "release/win_x64/extlibs/rapidocr/README.md": "7d37773cf8352e17fb2aa96693ce7a87021f73a99d3d7338f3af2f30e64f205d",
+      "release/win_x64/extlibs/rapidocr/src/rapidocr.xl": "0abdbee88c5979b2e66b281537b74c3fe4ffec23c0186fd919da809ddec4d8ce",
       "release/win_x64/extlibs/rapidocr/xlang.package.json": "b138a7ca0e2fc52c266be07bd171bcee85f8e6891ff0a55aeb2bc599af7333ee",
       "release/win_x64/extlibs/ratatui/src/ratatui.xl": "0e2556c754b280175c9445c3f7056c67bffe027afeb184cde85376a91796c7e5",
       "release/win_x64/extlibs/ratatui/xlang.package.json": "4020d3c0035d3ea0c2e179447ff35c0c1fed030a82c7ce97ec3cf1ae97227830",

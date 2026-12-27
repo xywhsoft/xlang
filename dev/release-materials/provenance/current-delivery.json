@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localRapidocrBridge": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-rapidocr-bridge-20261228.json",
+    "provenanceSha256": "41d81e7cbe2a28852ef3464239e798ecd634b220fbd9fa73a4f12a195b3ef4fd",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localPkcsOid": {
     "date": "2026-12-28",
     "platform": "win_x64",

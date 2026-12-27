@@ -374,3 +374,7 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/sqlite-reopen/package.patch -text -whitespace
 /dev/extlibs/pkcs-oid/package.patch -text -whitespace
 /dev/extlibs/pkcs-oid/xrt-source.patch -text -whitespace
+/dev/extlibs/rapidocr/package.patch -text -whitespace
+/dev/extlibs/rapidocr/files/** text eol=lf
+/dev/extlibs/rapidocr/sources.json text eol=lf
+/dev/extlibs/rapidocr/stage.py text eol=lf

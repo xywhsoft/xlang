@@ -1,0 +1,71 @@
+{
+  "files": {
+    "README.md": {
+      "after": "7d37773cf8352e17fb2aa96693ce7a87021f73a99d3d7338f3af2f30e64f205d",
+      "before": "e143c38018e673b85c667cc56118727fa529b0521614bcb32124b58d6dcbcbf7"
+    },
+    "docs/site.html": {
+      "after": "12f014fdac46e40a3a9c5c390d09083a8c0a4b93e5877c1d9a603bbcfdf4c594",
+      "before": "332acd88dda6fea91c2567e3e1d8326717daa527f8cb2e64f1ead1b1385836ee"
+    },
+    "examples/inference_c.c": {
+      "after": "8cbce080af48234db015c9313a214aa0efd572cae95ffadc4096424ef91c4cb5"
+    },
+    "include/rapidocr.h": {
+      "after": "854168aeeb3850b8636934551049f3a379428909b335904b8dec5a7f7ca3beb3",
+      "before": "b92195d37513a794a7a0dd0afcf98db9c231c343695ea03e390f94b1c3c83f40"
+    },
+    "include/rapidocr_xlang_c_api.h": {
+      "after": "08c5ca0e3f62a66b0422a153e41f5913cb10bf443333f5dc41815b935c64b859",
+      "before": "cc868e12cb45d5393634f347e3f5b5ac8e0980fdab0e424e5d275fec77186dcb"
+    },
+    "models/rapidocr_config.example.json": {
+      "after": "dfd1edec1f5a0798742db6ff8c16208c1705dc7bc886c5bacbf9a71feae4cb96",
+      "before": "950b4544bd2c9c739a62528731ffafd8fdca0585f0044089bb79a32351a7bc0d"
+    },
+    "native/build.ps1": {
+      "after": "5a097569ec895431a5c8723c7788284be096bcd35a9b34ee6122ef74a6a0c5f6"
+    },
+    "native/provider.c": {
+      "after": "01453ef1b5db9e2f2b9b4a6b089d1aface1bf4be4b110160ea4fd3964358ec22"
+    },
+    "native/runtime.c": {
+      "after": "bbe9caa894dc9f62a05b5aa0d32785dbeac5e2cc28b57c275125b23d91f4db45"
+    },
+    "src/rapidocr.xl": {
+      "after": "0abdbee88c5979b2e66b281537b74c3fe4ffec23c0186fd919da809ddec4d8ce",
+      "before": "c7cf9477c84fb4bf73ca2bd7af9b4a7ae947ef11309ba943e3aa6fa12d3ae97d"
+    },
+    "src/rapidocr_artifact.c": {
+      "after": "3b43308da74edba950cc4e624dbfaf7ed80f1c5163587be7a21575685a1f415a",
+      "before": "beab00d6b4ea4bcc9bb0ec8a6d08b3beefbb42651875f0bac52fa187c6e389d0"
+    },
+    "src/rapidocr_json.c": {
+      "after": "66665b1ef9b2c0b8da296c817798645de507c62420bc0df197726f0c769427fd",
+      "before": "a1f526e5e695884462c136676f489971ba9477b808d440ffdaa3f50cf0974221"
+    },
+    "test/bridge_inference.xl": {
+      "after": "5365638a55b1ad53913c1dc31358a55b9f1c20cba30392fc81351f823fadf9d7"
+    },
+    "test/check.ps1": {
+      "after": "750ac2caa3443a0c31974316d579d8caa619fee2dec081204e33a3d2be225283",
+      "before": "6595ee5b3617371dadfb876efc3823f8b6adc0bc32d5673f4b46b1f391cb43db"
+    },
+    "test/check.sh": {
+      "after": "96fcac98891c689a4aaaa64bdb3b8c7d8cd8fbcc8ad33481e8c5f25f36a5a438",
+      "before": "2f3aa60c14d63bdc610a9030e657ee43f2165d73d31ab872caa6f2fe0c09a3cc"
+    },
+    "test/complete_probe.c": {
+      "after": "edcc6d21f8ba41bb86a3ee1793e66cf2a9a9aa3b923ee1a71b34ed0d5625acf3",
+      "before": "a707c73fbb6649f469fc467565df8be6b463cc2a135f76898e16534b7aec2063"
+    },
+    "test/real_provider.c": {
+      "after": "3b3c4cccbd23ebdbfa6ce49fc9ce9cae525569105d4f0c9cd2f32a133ceb8f65"
+    },
+    "test/test_rapidocr.c": {
+      "after": "1e159ab5a7c7dc0a4c34fa8d0f03bfe955d01c02cda4372c5bcd79cf0060ecc7",
+      "before": "7c86a5f72a87c6450f6e5b0f508b5aed1023e86f96a33945d2df744cfdcfdd91"
+    }
+  },
+  "patch": "51cf69741cb24a3252ac6414ba454c8cef63131b92d5df1c5d75ed7470533f6d"
+}

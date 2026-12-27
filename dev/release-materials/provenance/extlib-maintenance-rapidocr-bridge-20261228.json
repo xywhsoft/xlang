@@ -1,0 +1,326 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "package": "rapidocr",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "evidenceRoot": "build/extlib-maintenance/rapidocr-bridge",
+  "before": {
+    "rapidocr": "255cda7f842a79ada2fb289f50aa1a03c1eeaf194de1aaec29cd04a9c52cdc0c",
+    "opencv": "10a674f0af3a7553f7571a96af25863cff23d24603a82637569335ff2699f74c",
+    "onnxruntime": "6445427189c99f04e9c78a0cc6b98855c2aad21b8d27ee5b55bfa7611e9c6968"
+  },
+  "after": "e7c5c071d4c6fd37da5dac12be86975262a0d560173cf445ef0291f74c9183bf",
+  "scope": "Optional Windows x64 C inference provider using the packaged OpenCV and ONNX Runtime adapters, default XLang pipeline, explicit paths, visualization and ownership. No edits to either dependency. No xbot integration.",
+  "source": {
+    "manifest": "dev/extlibs/rapidocr/sources.json",
+    "manifestSha256": "e5c0c95c6ba896133527dff3fcf3e7be791ed029a343cadd68c35aa382c7a7e2",
+    "rebuild": "dev/extlibs/rapidocr/stage.py",
+    "rebuildSha256": "8e4356fe39dcde88481510c66a21325594e0e936bd77a0f6977fbd97f1c9ec90",
+    "files": 18,
+    "overlay": {
+      "examples/inference_c.c": "8cbce080af48234db015c9313a214aa0efd572cae95ffadc4096424ef91c4cb5",
+      "native/build.ps1": "5a097569ec895431a5c8723c7788284be096bcd35a9b34ee6122ef74a6a0c5f6",
+      "native/provider.c": "01453ef1b5db9e2f2b9b4a6b089d1aface1bf4be4b110160ea4fd3964358ec22",
+      "native/runtime.c": "bbe9caa894dc9f62a05b5aa0d32785dbeac5e2cc28b57c275125b23d91f4db45",
+      "test/bridge_inference.xl": "5365638a55b1ad53913c1dc31358a55b9f1c20cba30392fc81351f823fadf9d7",
+      "test/real_provider.c": "3b3c4cccbd23ebdbfa6ce49fc9ce9cae525569105d4f0c9cd2f32a133ceb8f65"
+    },
+    "verification": {
+      "exit": 0,
+      "stdout": "6307fe28cd3bababde094e717143b85646f1cc6c274ab6624a578cf5b138a322",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "release/win_x64/extlibs/rapidocr/xlang.package.json": "b138a7ca0e2fc52c266be07bd171bcee85f8e6891ff0a55aeb2bc599af7333ee",
+    "release/win_x64/extlibs/rapidocr/README.md": "7d37773cf8352e17fb2aa96693ce7a87021f73a99d3d7338f3af2f30e64f205d",
+    "release/win_x64/extlibs/rapidocr/docs/site.html": "12f014fdac46e40a3a9c5c390d09083a8c0a4b93e5877c1d9a603bbcfdf4c594",
+    "release/win_x64/extlibs/rapidocr/include/rapidocr.h": "854168aeeb3850b8636934551049f3a379428909b335904b8dec5a7f7ca3beb3",
+    "release/win_x64/extlibs/rapidocr/include/rapidocr_xlang_c_api.h": "08c5ca0e3f62a66b0422a153e41f5913cb10bf443333f5dc41815b935c64b859",
+    "release/win_x64/extlibs/rapidocr/models/rapidocr_config.example.json": "dfd1edec1f5a0798742db6ff8c16208c1705dc7bc886c5bacbf9a71feae4cb96",
+    "release/win_x64/extlibs/rapidocr/src/rapidocr_artifact.c": "3b43308da74edba950cc4e624dbfaf7ed80f1c5163587be7a21575685a1f415a",
+    "release/win_x64/extlibs/rapidocr/src/rapidocr_json.c": "66665b1ef9b2c0b8da296c817798645de507c62420bc0df197726f0c769427fd",
+    "release/win_x64/extlibs/rapidocr/src/rapidocr.xl": "0abdbee88c5979b2e66b281537b74c3fe4ffec23c0186fd919da809ddec4d8ce",
+    "release/win_x64/extlibs/rapidocr/test/test_rapidocr.c": "1e159ab5a7c7dc0a4c34fa8d0f03bfe955d01c02cda4372c5bcd79cf0060ecc7",
+    "release/win_x64/extlibs/rapidocr/test/complete_probe.c": "edcc6d21f8ba41bb86a3ee1793e66cf2a9a9aa3b923ee1a71b34ed0d5625acf3",
+    "release/win_x64/extlibs/rapidocr/test/check.ps1": "750ac2caa3443a0c31974316d579d8caa619fee2dec081204e33a3d2be225283",
+    "release/win_x64/extlibs/rapidocr/test/check.sh": "96fcac98891c689a4aaaa64bdb3b8c7d8cd8fbcc8ad33481e8c5f25f36a5a438",
+    "release/win_x64/extlibs/rapidocr/examples/inference_c.c": "8cbce080af48234db015c9313a214aa0efd572cae95ffadc4096424ef91c4cb5",
+    "release/win_x64/extlibs/rapidocr/native/build.ps1": "5a097569ec895431a5c8723c7788284be096bcd35a9b34ee6122ef74a6a0c5f6",
+    "release/win_x64/extlibs/rapidocr/native/provider.c": "01453ef1b5db9e2f2b9b4a6b089d1aface1bf4be4b110160ea4fd3964358ec22",
+    "release/win_x64/extlibs/rapidocr/native/runtime.c": "bbe9caa894dc9f62a05b5aa0d32785dbeac5e2cc28b57c275125b23d91f4db45",
+    "release/win_x64/extlibs/rapidocr/test/bridge_inference.xl": "5365638a55b1ad53913c1dc31358a55b9f1c20cba30392fc81351f823fadf9d7",
+    "release/win_x64/extlibs/rapidocr/test/real_provider.c": "3b3c4cccbd23ebdbfa6ce49fc9ce9cae525569105d4f0c9cd2f32a133ceb8f65",
+    "release/win_x64/extlibs/rapidocr/models/ch_PP-OCRv4_det_infer.onnx": "d2a7720d45a54257208b1e13e36a8479894cb74155a5efe29462512d42f49da9",
+    "release/win_x64/extlibs/rapidocr/models/ch_PP-OCRv4_rec_infer.onnx": "48fc40f24f6d2a207a2b1091d3437eb3cc3eb6b676dc3ef9c37384005483683b",
+    "release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+    "release/win_x64/extlibs/rapidocr/models/ppocrv5_dict.txt": "1ea29636956177e400af712d9782e7693f3fb25f98617bed10479d2965a836fd",
+    "release/win_x64/extlibs/rapidocr/models/ppocr_keys_v1.txt": "d917d7489d2c20d2e4cee8c17068f8ac54f6ee406a04bf5ac3b1ff5dc38e1e52",
+    "release/win_x64/extlibs/onnxruntime/bin/onnxruntime.dll": "8a1aad8d59d02a5337d4e3f5bbd1158c3f7bf84fe3b3f0052f957dd3e75a91cb",
+    "release/win_x64/extlibs/onnxruntime/bin/onnxruntime_providers_shared.dll": "0f5c775b4aef13b2ef1679b4313b25e65061e58ef7aa95a318e340be8725cf86",
+    "release/win_x64/extlibs/onnxruntime/bin/onnxruntime_xlang.dll": "ca1cfb222148bf8cd9c54dcc0e8a512414cc4b7f5fd344a64452ee1b3ab49b70",
+    "release/win_x64/extlibs/opencv/bin/opencv_world4130.dll": "d6ad6fcc7908e8e90625fa8614d0480b111d7cc887054ed01a3ed2ad5f872d79",
+    "release/win_x64/extlibs/opencv/bin/opencv_xlang.dll": "c2efce14624afc879dc20cfab9e4f46603244bf9c827acb9a9861e61b5f6053f",
+    "release/win_x64/extlibs/rapidocr/test/make_fixture.ps1": "fce2806ff22464f147cea8188e5bb31619e77f72abe089d3ce622e35359574f7",
+    "release/win_x64/extlibs/rapidocr/test/real_inference.xl": "77c4bf219a60ca36b90b18070623bfe35a5e38ab951db69ad5a1e02b2c747e23",
+    "examples/learn/extlibs/rapidocr/ocr_fixture.xl": "4a26082d4e1cc779ea5c0cfda2f27a1f1db90ffc9ad696115521fedcb17b8aa7",
+    "release/win_x64/examples/extlibs/ai_ml/rapidocr.xl": "a3f0378ad33098858f5d06ed7924a61356ba8e18a0733f75efb25e75a2670680"
+  },
+  "red": {
+    "logs": {
+      "initial": {
+        "exit": 1,
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "174aa8c3315a0711c81dc3a6f384a6c3f9f9e23b68ad47b233590df26f142afd"
+      },
+      "correct-paths": {
+        "exit": 1,
+        "stdout": "6aa6e4511eaba6c90f2d01255aa8c1bf0d8d9a8e93af15c706ce3c99f17b853c",
+        "stderr": "906714c2dff99e4fecbfe00c7a1f7d2f75bceb323fda2e3c9f5e3ce8c8af69c2"
+      },
+      "before-xl/jit": {
+        "exit": 1,
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "3d22ff47e58f5512297f494c10f3ccc27b37ba4797ad60ecd08637181de64e10"
+      },
+      "public-1": {
+        "exit": 1,
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "3835d237ef3d2ddca4e9914d3e1e193cf5ac96987c247c9e2e3e4129c04629d0"
+      },
+      "public-2": {
+        "exit": 1,
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "e0a4b78710085fce00d2c9a181a88e257c4d3e5191993a63f1b279d8448ba365"
+      },
+      "candidate-windows": {
+        "exit": 1,
+        "stdout": "42395f910e8223b0165c3579366160027e1dda021ddc0ffcb5affddf471a756b",
+        "stderr": "0267601520271180b2f0599fd9d5a699d4724e8ed83ee1e99fcce2d495a8f031"
+      }
+    },
+    "findings": {
+      "initial": "Old platform root failed to find make_fixture.ps1.",
+      "correct-paths": "Old path to the charset fixture persisted in the C test.",
+      "before-xl/jit": "With a provider active, the four-path XLang constructor accepted missing models by opening a default engine. Both JIT and executable now reject this.",
+      "public-1": "Original test assumed one box at both detector sizes. Measured 736 and 960 separately and checked text as well as geometry.",
+      "public-2": "The original renderer silently stopped after 16 boxes and accepted a malformed box. On the white fixture the sentinel at (300,45) changed from white to green.",
+      "candidate-windows": "The default parameter expression could not resolve PSScriptRoot in Windows PowerShell. Moved path resolution into the script body and validated with both PowerShell versions."
+    }
+  },
+  "gate": {
+    "exit": 0,
+    "stdout": "66506cb40acdcc2e2ee56709191aae9722e0e0262d37714e915c6602b17ff907",
+    "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "command": "pwsh -NoProfile -NonInteractive -File release/win_x64/extlibs/rapidocr/test/check.ps1 -Stress",
+    "environment": "Isolated copy of the Windows compiler, input packages, examples and source headers. Compared SHA256 with the live installation. The final summary line is excluded from the check count.",
+    "count": 52,
+    "checks": [
+      "fixture",
+      "XRT runtime build",
+      "strict C build",
+      "C smoke",
+      "partial shim build",
+      "partial probe build",
+      "partial shim rejected",
+      "XLang fallback with partial shim",
+      "complete shim build",
+      "complete probe build",
+      "complete C shim call-through",
+      "complete XLang shim call-through",
+      "complete XLang shim implicit cleanup",
+      "complete shim cleanup AOT build",
+      "complete shim cleanup AOT",
+      "cold loader C build",
+      "cold loader C threads",
+      "C example build",
+      "C example",
+      "XLang API smoke",
+      "resource path cgen",
+      "owned text direct adoption",
+      "XLang decoder boundaries",
+      "XLang native failure boundaries",
+      "XLang example",
+      "real model and failure paths",
+      "real model implicit cleanup",
+      "repeated inference",
+      "parallel inference",
+      "cold loader XLang threads",
+      "cold parallel inference",
+      "AOT build",
+      "AOT inference",
+      "real model cleanup AOT build",
+      "real model cleanup AOT",
+      "real provider build",
+      "strict C provider consumer build",
+      "provider settings and fields",
+      "real provider via C API",
+      "seventeenth rectangle",
+      "provider explicit model paths",
+      "provider direct C example",
+      "provider reuse",
+      "provider parallel startup",
+      "provider C example AOT build",
+      "provider C example AOT",
+      "provider real_inference AOT build",
+      "provider real_inference AOT",
+      "provider bridge_inference AOT build",
+      "provider bridge_inference AOT",
+      "provider implicit_engine_cleanup AOT build",
+      "provider implicit_engine_cleanup AOT"
+    ]
+  },
+  "installedRun": {
+    "compiler": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    "stages": {
+      "live-host/jit": {
+        "exit": 0,
+        "stdout": "a0089a21f6128dfb0790966ce01eaebfae8c853eef52877fc3d93b4c62a1ff6c",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "live-host/build": {
+        "exit": 0,
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "live-host/exe": {
+        "exit": 0,
+        "stdout": "a0089a21f6128dfb0790966ce01eaebfae8c853eef52877fc3d93b4c62a1ff6c",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "live-host/config": {
+        "exit": 0,
+        "stdout": "27b51a415839c5f51dbab6515cdb5156b45aeef707f90b6987c58c9b93d90cd2",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "live-host/missing": {
+        "exit": 1,
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "f8a3bc82b42fe9b007d7ec7e2578d99daeb0aa7e4ec4fea2cbb83f9c6a23dfde"
+      },
+      "live-model/jit": {
+        "exit": 0,
+        "stdout": "8d191066459fd91f59c7e90f24a7fc0b7ea34c468cf2ecd60df20d08008da9a8",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "live-model/build": {
+        "exit": 0,
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "live-model/exe": {
+        "exit": 0,
+        "stdout": "8d191066459fd91f59c7e90f24a7fc0b7ea34c468cf2ecd60df20d08008da9a8",
+        "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "provider": "87d552835c9a2ba8a3a235828be63f1fafb058437fd6ce5bddab012c8aa101f7",
+    "providerBuild": "Windows PowerShell 5.1, native/build.ps1 with GCC, external DLL selected using RAPIDOCR_XLANG_DLL. No DLL installed automatically.",
+    "inputReport": "2ba1ac11dc5fdd9f796046a878f5c4990320e30912769604e717afc3e50de3de",
+    "standalone": "edcf518eaec71e1989ffbc340935632636a0df3b8972a41f85f50c590f3d3b74",
+    "packageInputs": [
+      "examples/inference_c.c",
+      "include/rapidocr.h",
+      "src/rapidocr_artifact.c",
+      "src/rapidocr_json_private.h",
+      "src/rapidocr_json.c"
+    ],
+    "cExample": "HELLO123",
+    "configuration": "HELLO\n123",
+    "missingImage": "exit 1 with explicit message"
+  },
+  "tutorials": {
+    "01_recognize_two_printed_fields.xl": {
+      "sha256": "9aa49caebefb729abacd358c1c9967c2c18d78f022b7cb4c73e9d6d1fdf8ed94",
+      "output": "TEST\n123",
+      "provider": "a95e862baf8c653709ac206cc0679888869aef61afdc7007dd56794e2bdd1770",
+      "fallback": "a95e862baf8c653709ac206cc0679888869aef61afdc7007dd56794e2bdd1770"
+    },
+    "02_inspect_recognized_items_and_positions.xl": {
+      "sha256": "d53b0ccdeeb9033c7250d8a0ed09528d205d34635a42cf55235df11494e52364",
+      "output": "2\nTEST\n123\ntrue",
+      "provider": "858ea57601d27c765c9016ed48f2c398e3f80f592968771c48be2a1f042c3166",
+      "fallback": "858ea57601d27c765c9016ed48f2c398e3f80f592968771c48be2a1f042c3166"
+    },
+    "03_distinguish_blank_image_from_read_failure.xl": {
+      "sha256": "44bdec87b34fb89abb686db0667a77a450bb57bf41c8b5926a4d5234cc9098b7",
+      "output": "true\n0\nfalse\ntrue",
+      "provider": "80105f71f5c6456ce99645e9b877e8229cc30e01cb297ed069d831269d4b9607",
+      "fallback": "80105f71f5c6456ce99645e9b877e8229cc30e01cb297ed069d831269d4b9607"
+    },
+    "04_reuse_loaded_engine_for_a_second_image.xl": {
+      "sha256": "4257355487bf01f0a53ea8bc8e1dd3e3f48124aeac46d71afa0a81b875f2fd29",
+      "output": "123\n456",
+      "provider": "3aca20260485aae0e3120b7c9922b9d81414c2ab80281d266fdaf8e796763667",
+      "fallback": "3aca20260485aae0e3120b7c9922b9d81414c2ab80281d266fdaf8e796763667"
+    }
+  },
+  "tutorialEvidence": "All four shipped tutorials in the isolated platform, with and without the provider. Verified JIT and built EXE stdout line for line, including a blank image and a missing file.",
+  "catalog": {
+    "catalog": "9005fa10084a50ba48f6272a4d1d7182e7fee8594b4b1891f4fd5097a7b1b946",
+    "index": "c67121f254e15b7e058a0b37d737c633fdbc40fa86aaaeda988d89c3afde737f",
+    "tests": 14,
+    "idsAdded": 0,
+    "idsRemoved": 0,
+    "modulesChanged": [
+      "rapidocr"
+    ],
+    "changedSources": [
+      "release/win_x64/extlibs/rapidocr/README.md",
+      "release/win_x64/extlibs/rapidocr/src/rapidocr.xl"
+    ]
+  },
+  "limitations": [
+    "Use the build script with MinGW GCC. Set RAPIDOCR_XLANG_DLL to the full DLL path before first use and run in the platform directory with the three packages together. No binary or model payload is in Git.",
+    "No word-level boxes or per-stage timings. Sequential crops inside each engine. Use separate engines for concurrent inference.",
+    "Only the bundled Windows models and named fixtures were measured. No corpus-wide accuracy or long-running stability claim. Linux model inference is not part of this provider.",
+    "Linux 合并门禁需复验，未测试 Linux 模型推理。"
+  ],
+  "linux": {
+    "platform": "x86_64 offline Linux guest, QEMU TCG",
+    "compiler": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "files": 719,
+    "boots": [
+      {
+        "manifest": "0aacb368f6d6fea65f929724641be5055bd661a649409e5823b621d4285f525b",
+        "driver": "cf90117f26530b60ca667d5e9438512fb254c92d4a1d59333066b2a66cf8a3ae",
+        "log": "492a09d16659c3ac248fa65ee7024caa543cffab2018d2ba0c53ebcc548f68d1"
+      },
+      {
+        "manifest": "dc3075fe746d246400c6a8da765f6b1e660ef446ec91b04e6f99479dd18acb23",
+        "driver": "ea49d2ec262540d89176d4fb97a25417f8b3a9f3d667975ec134c97df26dee5f",
+        "log": "b5da6a4b1f19430fffd55c2674d9ba140b57eb81b8d8f94ba4024be053b9ed73"
+      }
+    ],
+    "gateExit": 124,
+    "c": "C smoke, incomplete-provider rejection, complete mock and postprocessing example passed. Shell reached its last command.",
+    "nativeFailures": [
+      {
+        "limit": 90,
+        "exit": 124,
+        "seconds": 90.26
+      },
+      {
+        "limit": 600,
+        "exit": 0,
+        "seconds": 150.8
+      }
+    ],
+    "scope": "Reran xl run extlibs/rapidocr/test/native_failures.xl in the same guest image, with identical package, runtime, tool and header fingerprints. This does not constitute an uninterrupted Linux gate pass. No Linux model inference tested."
+  },
+  "patches": {
+    "dev/extlibs/rapidocr/package.patch": "51cf69741cb24a3252ac6414ba454c8cef63131b92d5df1c5d75ed7470533f6d"
+  },
+  "patchVerification": "Run python dev/extlibs/rapidocr/stage.py <original-extlibs/rapidocr> <new-platform>. Applies package.patch and installs six files from files/. Replayed 18 files and compared the complete package tree to the live copy.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
