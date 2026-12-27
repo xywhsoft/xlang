@@ -553,8 +553,8 @@ func _newLogger(LoggerProvider provider) as point
     return logger
 end
 
-// Hold a successful provider until the FileLogger constructor takes ownership.
-class _PendingFileLog
+// Hold a successful provider until the logger constructor takes ownership.
+class _PendingLogger
     point handle
 
     create()
@@ -573,7 +573,7 @@ class _PendingFileLog
 end
 
 export class Logger extends _LevelResource
-    protected create(_PendingFileLog pending)
+    protected create(_PendingLogger pending)
         base(pending.take())
     end
 
@@ -591,5 +591,51 @@ export class Logger extends _LevelResource
             throw ValueError "A LevelDB log message cannot contain NUL"
         end
         return _cppStatus(_loggerWrite(_dependencyNative(logger), message))
+    end
+end
+
+export extern "XlLevelLogActivity" struct LogActivity @header("leveldb_sst_abi.h")
+    uint64 received
+    uint64 evicted
+    uint64 truncated
+    uint64 rejected
+    c_size pending
+end
+
+extern "xl_leveldb_memory_logger" @header("leveldb_sst_abi.h") @no_raise @c_outputs(2,3) func _memoryLogProvider(c_size records, c_size limit) as (point,point)
+extern "xl_leveldb_log_activity" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2) func _logActivity(point logger) as (LogActivity,point)
+extern "xl_leveldb_log_take" @header("leveldb_sst_abi.h") @no_raise @c_outputs(1,2,3,4,5) func _logTake(point logger) as (point,c_size,uint64,c_int,point)
+
+func _newMemoryLogger(int records, int limit) as _PendingLogger
+    if records < 1 or records > 65536 or limit < 1 or limit > 65536 or records * limit > 16777216 then
+        throw ValueError "Invalid LevelDB log capacity"
+    end
+    auto pending = _PendingLogger()
+    auto provider, error = _memoryLogProvider(c_size(records), c_size(limit))
+    _cppThrow(error)
+    pending.handle = _loggerAdopt(provider)
+    return pending
+end
+
+// LevelDB formats each entry on the calling thread. Only the reader enters
+// xlang, so background compactions do not need an xlang callback context.
+export class MemoryLogger extends Logger
+    create(int records=128, int limit=1024)
+        base(_newMemoryLogger(records, limit))
+    end
+
+    func activity() as LogActivity
+        auto snapshot, error = _logActivity(_dependencyNative(self.nativeHandle()))
+        _cppThrow(error)
+        return snapshot
+    end
+
+    // A null byte string means no unread entry. An empty line is still a record.
+    func take() as (bytes?,uint64,bool)
+        auto data, length, number, clipped, error = _logTake(_dependencyNative(self.nativeHandle()))
+        _cppThrow(error)
+        if data == null then return null, uint64(0), false end
+        bytes record = _ownedSstBytes(data, length)
+        return record, number, clipped != 0
     end
 end

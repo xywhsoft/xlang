@@ -176,6 +176,29 @@ the database and prints `leveldb dependencies ok`. Use
 to build the matched C++ test provider and verify callback delivery and final
 release in JIT and standalone AOT.
 
+## 读取后台压缩日志
+
+`MemoryLogger(records=128, limit=1024)` 将 LevelDB 的诊断消息留在内存中。
+[发货复核](examples/dispatch_trace.xl)只保留最近两条记录，
+再将数量和放行结果成批存入 `XLANG_KV_PATH` 指定的新数据库。
+[压缩测试](test/leveldb_log_compaction.xl)演示如何通过 `options.setLogger(log)`
+接收数据库的后台日志。先指定日志，再打开数据库。后续替换选项只影响新开的数据库。
+
+- `records` 是保留的条数，`limit` 是单条消息的字节上限。两者均为 1 到
+  65,536 的整数，乘积不超过 16 MiB。除此之外还有每条的元数据、结束符及
+  一个用于格式化的备用位置。初始化时分配，队列满后淘汰最早的未读记录。
+- `writeLine(message)` 原样写入文本。百分号无需转义。含零字节的输入会抛出
+  `ValueError`。引擎通过 C++ 的 `Logv` 回调写入，后台线程不调用 xlang。
+- `take()` 返回消息字节副本、从 1 开始的序号和截断标记，并移除最早的未读记录。
+  空队列返回 `null, 0, false`，空消息仍有序号。消息没有额外时间戳和换行。
+  截断按字节计算，可能落在多字节字符中间。原生复制分配失败时保留原记录。
+- `activity()` 返回快照。`received` 累计成功入队的条数，
+  `pending` 是当前未读条数，`evicted`、`truncated` 和 `rejected` 分别累计
+  淘汰、截短和原生写入失败的次数。读取快照不会清零。
+- 数据库和打开选项持有独立引用。需要收齐后台消息时，先关闭数据库及其游标和
+  快照，再读完剩余记录，最后关闭日志。不要并发关闭正在使用的 xlang 句柄。
+  从日志取出的字节副本可在关闭后继续使用。
+
 ## Key order and filter policies
 
 - `Comparator()` selects the SDK bytewise order. Its `name()`, `compare(a,b)`,

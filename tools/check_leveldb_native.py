@@ -15,7 +15,7 @@ from check_native_extlib import sha256
 
 BINDING = Path(__file__).resolve().parents[1] / 'lib/bindings/kv_native'
 LINUX_LEVELDB = '206b839f3af990d8afd4c5471d9ac0cb7b99bea881cab6f3035ab7e27db52e88'
-CASES = ('batch_status', 'cache', 'db_status', 'memory', 'policies', 'table_dependencies', 'observe')
+CASES = ('batch_status', 'cache', 'db_status', 'memory', 'policies', 'table_dependencies', 'observe', 'logging')
 
 
 def main():
@@ -72,6 +72,7 @@ def main():
     if args.receipt:
         record = {'platform': 'win_x64' if windows else 'linux_x64', 'cases': results,
                   'adapterSha256': sha256(BINDING / 'native/leveldb_sst.cc'),
+                  'adapterIncludes': {p.name: sha256(p) for p in sorted((BINDING / 'native').glob('leveldb_*.inc'))},
                   'nativeSha256': hashes, 'sanitizedAdapter': not windows,
                   'sanitizedVendor': False}
         args.receipt.write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8')

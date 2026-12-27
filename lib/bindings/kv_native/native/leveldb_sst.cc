@@ -350,12 +350,18 @@ public:
 
 // The C adapter shares the provider between the public handle, options
 // and open databases. Destroy the Logger before releasing its environment.
-struct FileLogProvider {
+struct LogProviderOwner {
     EnvironmentLease lease;
     leveldb_logger_t handle{};
     XlLevelLoggerProvider provider{};
 
-    ~FileLogProvider() { delete handle.rep; }
+    ~LogProviderOwner() { delete handle.rep; }
+
+    XlLevelLoggerProvider *publish() noexcept
+    {
+        provider = {&handle, this, [](void *state) { delete static_cast<LogProviderOwner *>(state); }};
+        return &provider;
+    }
 };
 
 struct RandomFile {
@@ -1331,15 +1337,12 @@ void xl_leveldb_env_file_logger(void *environment, void *lease, const char *path
 {
     *provider = nullptr;
     *error = env_path(environment, path, [&](leveldb::Env *env, const char *local) {
-        std::unique_ptr<FileLogProvider> owner(new FileLogProvider);
+        std::unique_ptr<LogProviderOwner> owner(new LogProviderOwner);
         owner->lease.hold(static_cast<XlLevelEnvWrapper *>(lease));
         Status status = env->NewLogger(local, &owner->handle.rep);
         if (!status.ok()) return status;
         if (!owner->handle.rep) return Status::IOError("LevelDB environment returned no logger");
-        owner->provider = {&owner->handle, owner.get(), [](void *state) {
-            delete static_cast<FileLogProvider *>(state);
-        }};
-        *provider = &owner.release()->provider;
+        *provider = owner.release()->publish();
         return Status::OK();
     });
 }
@@ -2220,5 +2223,6 @@ void *xl_leveldb_cpp_write(void *handle, void *settings, leveldb_writebatch_t *b
     return capture([&] { return db->rep->Write(options->rep, &batch->rep); });
 }
 
+#include "leveldb_logging.inc"
 #include "leveldb_cache.inc"
 #include "leveldb_policy.inc"

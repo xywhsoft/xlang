@@ -119,13 +119,13 @@ export class FileLock
 end
 
 export class FileLogger extends Logger
-    private create(_PendingFileLog pending)
+    private create(_PendingLogger pending)
         base(pending)
     end
 
     static func openStatus(string path, Environment? environment=null) as (Status,FileLogger?)
         _checkPath(path)
-        auto pending = _PendingFileLog()
+        auto pending = _PendingLogger()
         auto provider, error = _fileLogProvider(_environmentHandle(environment), _environmentLease(environment), path)
         if error != null then return _cppStatus(error), null end
         pending.handle = _loggerAdopt(provider)

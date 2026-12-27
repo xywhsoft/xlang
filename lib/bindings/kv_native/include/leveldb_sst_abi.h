@@ -177,6 +177,19 @@ XL_LEVELDB_SST_API void xl_leveldb_env_children_in(void *environment, const char
 XL_LEVELDB_SST_API void *xl_leveldb_env_write_file_in(void *environment, const char *path, const char *data, size_t size);
 XL_LEVELDB_SST_API void xl_leveldb_env_read_file_in(void *environment, const char *path, void **data, size_t *size, void **error);
 XL_LEVELDB_SST_API void xl_leveldb_env_lock_in(void *environment, const char *path, void **result, void **error);
+typedef struct XlLevelLogActivity {
+    uint64_t received;
+    uint64_t evicted;
+    uint64_t truncated;
+    uint64_t rejected;
+    size_t pending;
+} XlLevelLogActivity;
+
+XL_LEVELDB_SST_API void xl_leveldb_memory_logger(size_t records, size_t limit, void **provider, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_log_activity(void *logger, XlLevelLogActivity *result, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_log_take(void *logger, void **data, size_t *length, uint64_t *sequence,
+                                           int *truncated, void **error);
+
 XL_LEVELDB_SST_API void xl_leveldb_env_file_logger(void *environment, void *lease, const char *path, void **provider, void **error);
 XL_LEVELDB_SST_API void *xl_leveldb_logger_write(void *logger, const char *message);
 XL_LEVELDB_SST_API void xl_leveldb_env_logger_in(void *environment, const char *path, void **result, void **error);

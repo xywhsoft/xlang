@@ -172,7 +172,8 @@ def main():
                                                'examples/restock_table.xl', 'test/leveldb_table_status.xl',
                                                'test/leveldb_read_into.xl', 'examples/join_labels.xl',
                                                'test/leveldb_iterator_prefix.xl', 'test/leveldb_iterator_wrap.xl',
-                                               'examples/bin_audit.xl',
+                                               'examples/bin_audit.xl', 'examples/dispatch_trace.xl',
+                                               'test/leveldb_memory_log.xl', 'test/leveldb_log_compaction.xl',
                                                'test/leveldb_table_status_errors.xl',
                                                'examples/start_catalog.xl', 'test/leveldb_open_status.xl',
                                                'test/leveldb_manage_status.xl')})
@@ -359,7 +360,8 @@ def main():
                       'examples/restock_table.xl', 'test/leveldb_table_status.xl',
                       'test/leveldb_read_into.xl', 'examples/join_labels.xl',
                       'test/leveldb_iterator_prefix.xl', 'test/leveldb_iterator_wrap.xl',
-                      'examples/bin_audit.xl',
+                      'examples/bin_audit.xl', 'examples/dispatch_trace.xl',
+                      'test/leveldb_memory_log.xl', 'test/leveldb_log_compaction.xl',
                       'test/leveldb_table_status_errors.xl',
                       'examples/start_catalog.xl', 'test/leveldb_open_status.xl', 'test/leveldb_manage_status.xl'))
         links.extend((f'native/{library.name}', f'native/{sst}'))
@@ -451,7 +453,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.26.0' if leveldb else '2.40.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.27.0' if leveldb else '2.40.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

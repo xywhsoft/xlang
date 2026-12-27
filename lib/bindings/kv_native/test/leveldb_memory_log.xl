@@ -1,0 +1,71 @@
+import leveldb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Use a fresh directory" end
+    auto log = leveldb.MemoryLogger(2, 8)
+    auto none, zero, emptyFlag = log.take()
+    assert none == null and zero == uint64(0) and not emptyFlag
+    assert log.writeLine("12345678").ok()
+    auto saved, first, full = log.take()
+    assert (saved ?? b"") == b"12345678" and first == uint64(1) and not full
+    assert log.writeLine("discard").ok()
+    assert log.writeLine("").ok()
+    assert log.writeLine("90% %s %n").ok()
+    auto state = log.activity()
+    assert state.received == uint64(4) and state.pending == c_size(2)
+    assert state.evicted == uint64(1) and state.truncated == uint64(1)
+    assert state.rejected == uint64(0)
+    auto blank, third, clipped = log.take()
+    assert blank != null and blank == b"" and not clipped and third == uint64(3)
+    auto text, fourth, cut = log.take()
+    assert (text ?? b"") == b"90% %s %" and cut and fourth == uint64(4)
+    assert log.activity().pending == c_size(0) and state.pending == c_size(2)
+    int rejected = 0
+    try
+        log.writeLine("bad\0message")
+    catch ValueError
+        rejected += 1
+    end
+    assert log.activity().received == uint64(4)
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setLogger(log)
+    auto db = leveldb.open(path, options)
+    options.close()
+    db.put(b"saved", saved ?? b"")
+    assert (db.get(b"saved") ?? b"") == b"12345678"
+    db.close()
+    log.close()
+    log.close()
+    assert (saved ?? b"") == b"12345678" and (text ?? b"") == b"90% %s %"
+    try
+        log.take()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        log.activity()
+    catch RuntimeError
+        rejected += 1
+    end
+    for n in [0, -1, 65537, 65536]
+        try
+            auto invalid = leveldb.MemoryLogger(n, 257)
+            invalid.close()
+        catch ValueError
+            rejected += 1
+        end
+    end
+    for limit in [0, -1, 65537]
+        try
+            auto invalid = leveldb.MemoryLogger(1, limit)
+            invalid.close()
+        catch ValueError
+            rejected += 1
+        end
+    end
+    assert rejected == 10
+    println("leveldb memory logger bounds ok")
+end

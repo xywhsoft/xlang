@@ -1,0 +1,58 @@
+import leveldb
+
+func main(...)
+    string name = env.get("XLANG_KV_PATH") ?? ""
+    if name == "" then throw ValueError "Provide a fresh directory" end
+    auto log = leveldb.MemoryLogger(128, 2048)
+    auto other = leveldb.MemoryLogger()
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setLogger(log)
+    auto db = leveldb.open(name, options)
+    try
+        options.setLogger(other)
+        options.close()
+        db.put(b"lane", b"18")
+        db.compact()
+        assert (db.get(b"lane") ?? b"") == b"18"
+        assert other.activity().received == uint64(0)
+    finally
+        db.close()
+        other.close()
+    end
+
+    // LevelDB 1.23 logs the immutable table it creates during compaction.
+    bool sawTable = false
+    uint64 seen = uint64(0)
+    auto marker = leveldb.Slice(b"Level-0 table")
+    while true
+        auto entry, sequence, clipped = log.take()
+        if entry == null then break end
+        seen += uint64(1)
+        assert sequence == seen and not clipped
+        auto record = leveldb.Slice(entry)
+        if record.startsWith(marker) then sawTable = true end
+    end
+    auto stats = log.activity()
+    assert sawTable and stats.received == seen and stats.pending == c_size(0)
+    assert stats.rejected == uint64(0) and stats.evicted == uint64(0)
+    log.close()
+
+    // A database keeps the provider alive even when every public logger
+    // and option handle has been closed.
+    auto late = leveldb.MemoryLogger(1, 8)
+    auto reopen = leveldb.OpenOptions()
+    reopen.setLogger(late)
+    auto again = leveldb.open(name, reopen)
+    late.close()
+    reopen.close()
+    try
+        again.put(b"lane", b"19")
+        again.compact()
+        assert (again.get(b"lane") ?? b"") == b"19"
+    finally
+        again.close()
+    end
+    println("leveldb compaction logger retention ok")
+end

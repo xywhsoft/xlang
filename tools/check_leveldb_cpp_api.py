@@ -20,7 +20,7 @@ ROUTES = {
     'FileLock': 'Environment.lockFile, lockFileStatus and FileLock.release.',
     'FilterPolicy': 'FilterPolicy, FilterProvider and CppFilterProvider expose createFilter and keyMayMatch. Only the C provider requires a nonempty key set.',
     'Iterator': 'Iterator, cleanup registration, TableIterator, empty/error factories, CppIteratorProvider decorators and counted prefix filtering.',
-    'Logger': 'Logger.writeLine uses a literal %s with Logv. FileLogger.openStatus preserves errors. LoggerProvider '
+    'Logger': 'Logger.writeLine uses a literal %s with Logv. FileLogger.openStatus preserves errors. MemoryLogger collects counted Logv output with sequence numbers, truncation and eviction counters. LoggerProvider '
               'instances can be shared with OpenOptions.setLogger. Raw variadic formatting is not public.',
     'RandomAccessFile': 'RandomAccessFile.openStatus, read and close.',
     'SequentialFile': 'SequentialFile.openStatus, read, skip and close.',

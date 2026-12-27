@@ -1,0 +1,34 @@
+import leveldb
+
+// Retain the two latest dispatch decisions for a small operator console.
+// The reader can tell that an earlier record has already rolled out.
+func main(...)
+    string target = env.get("XLANG_KV_PATH") ?? ""
+    if target == "" then throw ValueError "Use a fresh database directory" end
+    auto db = leveldb.open(target, exclusive=true)
+    auto log = leveldb.MemoryLogger(2, 48)
+    try
+        for message in ["N12 received", "N12 count 18", "N12 ready"]
+            if not log.writeLine(message).ok() then throw RuntimeError "Cannot record dispatch" end
+        end
+        auto stats = log.activity()
+        auto count, first, clippedCount = log.take()
+        auto state, second, clippedState = log.take()
+        if clippedCount or clippedState then throw RuntimeError "Incomplete dispatch record" end
+        assert first == uint64(2) and second == uint64(3)
+        if (count ?? b"") != b"N12 count 18" or (state ?? b"") != b"N12 ready" then
+            throw RuntimeError "Dispatch not confirmed"
+        end
+        // Persist both lines together so the next shift sees a consistent pair.
+        auto batch = leveldb.WriteBatch()
+        batch.put(b"N12/count", count ?? b"")
+        batch.put(b"N12/decision", state ?? b"")
+        db.write(batch)
+        batch.close()
+        assert (db.get(b"N12/decision") ?? b"") == b"N12 ready"
+        println("N12 ready", int(stats.evicted), "earlier record dropped")
+    finally
+        log.close()
+        db.close()
+    end
+end

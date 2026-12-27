@@ -1763,6 +1763,10 @@ def main():
             cases.update({'examples/stock_handoff.xl': 'Stock 48, lock released',
                           'test/leveldb_observe.xl': 'leveldb nested environments ok',
                           'test/leveldb_observe_lifetime.xl': 'leveldb observer dependency pins ok'})
+        if 'test/leveldb_memory_log.xl' in tests:
+            cases.update({'examples/dispatch_trace.xl': 'N12 ready 1 earlier record dropped',
+                          'test/leveldb_memory_log.xl': 'leveldb memory logger bounds ok',
+                          'test/leveldb_log_compaction.xl': 'leveldb compaction logger retention ok'})
         if 'test/leveldb_iterator_prefix.xl' in tests:
             cases.update({'examples/bin_audit.xl': 'N12 2 lots 23 crates',
                           'test/leveldb_iterator_prefix.xl': 'leveldb binary prefix cursors ok',
