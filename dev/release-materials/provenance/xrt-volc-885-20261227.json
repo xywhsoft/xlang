@@ -1,0 +1,235 @@
+{
+  "scope": "Migrated Windows Volc consumer on the 885 package set and a private HTTPS peer. No account or external service.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial885-20261227.json",
+  "migrationFix": "1ca75a047",
+  "legacyBinding": "e4e47585a2b49e232ee6f57547a5c3e319a4d8257687f0389f0db8ad63b2c8f0",
+  "stagedBinding": "08c1c41aca71761caf6279e856e39c7a8564211beb12ee1cb58f34b364ce5180",
+  "originalTransport": "8d97fb7cdb862c66e473ba17101f4e529ed9947253ab964c7b6be4690d42f7ec",
+  "toolTests": 15,
+  "connections": 26,
+  "jitModes": [
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "standaloneRuns": 10,
+  "transport": {
+    "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "source": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "native": "06c64c0b1c9619448010f6424072cb52ae51fa27ce0cd389c78bb7ba6e68fe92",
+    "inputs": "a3905bebee1070d32468a759441e55d0bb60e55cfa9a7c40a38a02cd96d2d156",
+    "binding": "08c1c41aca71761caf6279e856e39c7a8564211beb12ee1cb58f34b364ce5180",
+    "binary": "eec7ecad0e4815c119656d76190944d74ee711d3cec2f677969e76048ab0bab7",
+    "privateWindowsVerifier": true,
+    "packages": {
+      "volc.core": "fa39515983218993113874a9f041f5f040a67f14c61497a717300f49b8c46399",
+      "xhttp-client": "9fa0aa898b3e55c5f42d44078b398a7753e6a9c281cc140f998d90908d64fbdf",
+      "xhttp-policy": "34fd4f54e5e50e76f8c5208e7985a148f47a4e8f40ab253e0b9e78ae83c15e16",
+      "xhttp": "123f3f140fc39a24a980ee633e44dd0b83ed92a77b91b6624ec6e6b30cf0699b"
+    },
+    "archives": {
+      "xhttp-client": "a3f4af820086c737b579bc6b7afa0a567fef0fdcca9aa9f308192e39a11c63f7",
+      "xhttp-policy": "4ab0e663f738d03a58d290ee99abfb9fed100a7769b793153ed297f76f4e55d9",
+      "xhttp": "b4f76bd41ea2309fec99845e62ee6190be1c81df28b6553cdf1c4729834c4583"
+    },
+    "jit": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "standalone": [
+      [
+        {
+          "action": "Read",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "Reject",
+          "status": 400,
+          "tls": "TLSv1.3"
+        }
+      ],
+      [
+        {
+          "action": "Read",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "Reject",
+          "status": 400,
+          "tls": "TLSv1.3"
+        }
+      ],
+      [
+        {
+          "action": "Read",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "Reject",
+          "status": 400,
+          "tls": "TLSv1.3"
+        }
+      ],
+      [
+        {
+          "action": "Read",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "Reject",
+          "status": 400,
+          "tls": "TLSv1.3"
+        }
+      ],
+      [
+        {
+          "action": "Read",
+          "status": 200,
+          "tls": "TLSv1.3"
+        },
+        {
+          "action": "Reject",
+          "status": 400,
+          "tls": "TLSv1.3"
+        }
+      ]
+    ],
+    "staticJit": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "dynamicJit": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "dynamic": {
+      "inputs": "e43ced12441e60bb50be4a0507d3e0d6282b826338d6b5556e0eb35b133df015",
+      "binary": "7156260d2dba6ed4d470ceaeb60272cefcbd39ab47579bed9ce8e7e410833afd",
+      "providers": {
+        "xhttp-client": "8d35444a19ae35c6a4f82445b6ed8b63418709a31092707e154f414693d2dd6a",
+        "xhttp-policy": "6fa19701c2d68c268cd1da1097c9779dc325dee041db40630bacd6704ef56209",
+        "xhttp": "7aa90875fe3b430bf1574de9ffd10e08900fc501209312b984775291a33c3dd5"
+      },
+      "standalone": [
+        [
+          {
+            "action": "Read",
+            "status": 200,
+            "tls": "TLSv1.3"
+          },
+          {
+            "action": "Reject",
+            "status": 400,
+            "tls": "TLSv1.3"
+          }
+        ],
+        [
+          {
+            "action": "Read",
+            "status": 200,
+            "tls": "TLSv1.3"
+          },
+          {
+            "action": "Reject",
+            "status": 400,
+            "tls": "TLSv1.3"
+          }
+        ],
+        [
+          {
+            "action": "Read",
+            "status": 200,
+            "tls": "TLSv1.3"
+          },
+          {
+            "action": "Reject",
+            "status": 400,
+            "tls": "TLSv1.3"
+          }
+        ],
+        [
+          {
+            "action": "Read",
+            "status": 200,
+            "tls": "TLSv1.3"
+          },
+          {
+            "action": "Reject",
+            "status": 400,
+            "tls": "TLSv1.3"
+          }
+        ],
+        [
+          {
+            "action": "Read",
+            "status": 200,
+            "tls": "TLSv1.3"
+          },
+          {
+            "action": "Reject",
+            "status": 400,
+            "tls": "TLSv1.3"
+          }
+        ]
+      ]
+    }
+  },
+  "notes": [
+    "The unchanged legacy SDK uses import xhttp.client. Only the first line of its language binding changes in the migration.",
+    "The Windows fixture adds a file-based trust verifier to a disposable copy of the migrated package. The file and trust root were not installed in the staged or user SDK.",
+    "The first staging attempt detected an unsupported legacy import. The repeat used the reviewed migration script from 1ca75a047."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "copy562/volc.py": "9e8589ec24f0c4592395d35c16f0aa33638cd83f88832b312201c6032d3cbcec",
+    "copy562/volc1.log": "5386eb80df4d89ecbdb2a46fdb6965022927bfa462bf59d96fc3dc15da2ba569",
+    "copy562/volc1/report.json": "163987d57db8779694db0957d7c9337b9b1d45e256a909373ef7b51b17f1515a",
+    "copy562/volc1/inputs.json": "a3905bebee1070d32468a759441e55d0bb60e55cfa9a7c40a38a02cd96d2d156",
+    "copy562/volc1/dynamic/inputs.json": "e43ced12441e60bb50be4a0507d3e0d6282b826338d6b5556e0eb35b133df015",
+    "copy562/upgrade2-tests.txt": "e6dc66817d4b062d0ef08f717e5394f7461b4b174ffb1835ad5f7879251cd48c",
+    "copy562/upgrade2-stage.txt": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "copy562/upgrade1-stage.txt": "3e9b1e1fb949f1e6bf9a1bd104b891e036d3ecf22cea16658ac3707478333efc",
+    "copy562/upgrade2-staged/report.json": "cb806fe8d7a08b89db9000cb3d57bd1a758c9177ebf07add2638c6d514bd9f0b",
+    "copy562/stage/report.json": "e87d207faed702fcb6d6cc5f95fa16d7b0b82352605ab706237c8a182473f33d",
+    "copy562/refresh.py": "e149bd99b1e0b89973933a21fe9bdb49274357a96bcc43443d3250ab06fef4ca",
+    "copy562/upgrade2-staged/runtime/extlibs/volc.core/src/volc_core.xl": "08c1c41aca71761caf6279e856e39c7a8564211beb12ee1cb58f34b364ce5180",
+    "copy562/upgrade2-staged/runtime/extlibs/volc.core/xlang.package.json": "d795183f17d679a73ce745a9e58c21a164b49e332cb064d42a48880391902dc4",
+    "copy562/upgrade2-staged/runtime/extlibs/volc.core/x_volc_core_native.c": "8d97fb7cdb862c66e473ba17101f4e529ed9947253ab964c7b6be4690d42f7ec",
+    "refresh564/src/tools/stage_xrt_volc.py": "611e0955c65163cdf5d4150e2611e9285161fbdcdfa620945a34d61c9827af2a",
+    "refresh564/src/tools/test_stage_xrt_volc.py": "185864cee6758ccdfa2d3a308229b3d26b6ea1c535aec717a61bbb830add0c6e",
+    "refresh564/src/tools/check_xrt_volc_transport.py": "7e00688b4b7740d33d4fc9288f168b99db5c02a76ade8ffa887c28d1d080f878",
+    "refresh564/src/tools/stage_xrt_upgrade.py": "9527b5b66f8c9bcf738004271448deb55cc648006f8dbf6e675addc3e3e365fa",
+    "refresh564/src/test/xrt/volc_transport.xl": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "refresh564/src/test/xrt/volc_test_client.h": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401"
+  }
+}
