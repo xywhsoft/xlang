@@ -6,7 +6,7 @@
 
 ### Windows 885 R3 试用版
 
-[Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/closure574/xlang-xrt25-windows-x64-885-r3-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/closure574/xrt25-885.html) · [文件和运行核验](#2026-12-27-windows-885-r3-试用包) · [模块和迁移](#2026-12-27-windows-885-r3-的模块和旧包迁移)
+[Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/closure574/xlang-xrt25-windows-x64-885-r3-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/closure574/xrt25-885.html) · [文件和运行核验](#2026-12-27-windows-885-r3-试用包) · [模块和迁移](#2026-12-27-windows-885-r3-的模块和旧包迁移) · [性能对照](#2026-12-27-windows-885-r3-的-156-组性能对照)
 
 此版按当前会话头文件重建了 XWORK，也包含 XHTTP 查询快照的游标优化。请解压到新目录，在包内根目录运行以下范例。示例使用本地数据，不需要 HTTP 服务。
 
@@ -276,9 +276,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 885 版装包清单](../dev/release-materials/provenance/xrt-trial885-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-885-版的-156-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、205 个 `.xl` 文件，包含辅助代码。
+独立范例按 [Windows 885 R3 装包清单](../dev/release-materials/provenance/xrt-trial885-r3-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-885-r3-的-156-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、205 个 `.xl` 文件，包含辅助代码。
 
-用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-885-20261227.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
+用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-885-r3-20261227.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -7460,3 +7460,11 @@ Linux x64 虚拟机内的两份源码快照均通过 JIT 和独立程序测试�
 在隔离副本中从 218 个包迁移到 224 个包。196 个包原样保留，8 个替换、11 个退役、3 个迁移依赖，另加 17 个。55 个教学程序、联合导入、6 个 HTTP 范例、4 个 C 程序及 4 对 xlang 和 C 程序均通过。迁移后的 Volc 客户端使用专用的本机回环验证环境，13 次运行均得到预期的成功和拒绝响应。
 
 旧 SDK 的 `xge_shape_ex` 仍要求 `_xge_native` 2.0.0、ABI 1，实际是 3.0.0、ABI 2。该问题已在输入中存在，保留了对应文件。正式安装目录未改动。
+
+## 2026-12-27 Windows 885 R3 的 156 组性能对照
+
+[逐项数据和原始文件索引](../dev/release-materials/provenance/xrt-bench-885-r3-20261227.json) · [试用包](#windows-885-r3-试用版) · [各包统计](#产品与首轮工作顺序)
+
+49 个程序覆盖 25 个包的 156 组对照。每组运行 7 对独立进程，每个进程执行一次初始调用和 128 次热调用。按原始输出复算 2,184 份进程记录后，107 组 XRT 分配与重分配中位数均与 C 一致，48 组有额外分配。另有一组 XWS-Server 静态分发平均每次约少 0.016 次分配，受本机回环调度影响，未计入一致组。分配数相同也不能证明耗时相同。
+
+相对初版 885，XHTTP 在两种链接方式下的三种快照遍历均少 5 次分配。其余分配中位数变化集中在 XWS-Server 的 4 组回环测试。对照数据按版本保留，R3 的数字均来自重建后的安装树。
