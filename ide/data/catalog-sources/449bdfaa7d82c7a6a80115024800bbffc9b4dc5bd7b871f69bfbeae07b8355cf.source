@@ -9,9 +9,10 @@
         "cSources": [
             "xrt_toml_types.c",
             "xrt_toml_parser.c",
-            "xrt_toml_writer.c",
+            "toml_writer_xl.c",
             "toml_native.c"
         ],
+        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadObjectIterBeginV1", "xlValueReadObjectIterNextV1"],
         "xlSources": ["src/toml.xl"],
         "xrtModules": [
             "XRT_MODULE_BUFFER",
@@ -30,7 +31,7 @@
     },
     "links": [],
     "loadlibs": [],
-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/calendar.xl", "examples/output_limit.xl"] },
+    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/language_writer.xl", "test/allocations.xl", "test/calendar.xl", "examples/output_limit.xl"] },
     "dependencies": [
         {
             "name": "_tomlc17",

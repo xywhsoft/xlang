@@ -1,5 +1,26 @@
 # toml
 
+## 从语言字典写入 TOML
+
+写出器按插入顺序读取字典和数组，分别输出标量、子表和表数组。
+日期时间保留原有类型，包含同名字段的普通表仍然是表。写出期间请勿
+并发修改输入。独立 C 继续编译 xrt_toml_writer.c，只依赖原有 C 依赖项。
+
+示例覆盖语言构造的字典和本地日期。
+
+~~~xl
+import toml
+
+var data = {"title": "demo", "created": toml.localDate(2026, 7, 16)}
+var result = toml.parse(toml.stringify(data))
+assert toml.isLocalDate(result["created"])
+assert result["title"] == "demo"
+~~~
+
+完整验证还需要支持跨来源字典比较的编译器。下文中 M1 的历史记录
+描述原始写出器。可用 test/language_writer.xl 检查四类日期时间、
+嵌套集合、失败后的再次写入及保存路径。
+
 ## 2026-12-04 成段写出引号文本
 
 键名和字符串共享转义写出逻辑，包含 UTF-8 的普通连续段一次追加。

@@ -1,0 +1,685 @@
+--- a/extlibs/toml/README.md
++++ b/extlibs/toml/README.md
+@@ -1,4 +1,25 @@
+ # toml
++
++## 从语言字典写入 TOML
++
++写出器按插入顺序读取字典和数组，分别输出标量、子表和表数组。
++日期时间保留原有类型，包含同名字段的普通表仍然是表。写出期间请勿
++并发修改输入。独立 C 继续编译 xrt_toml_writer.c，只依赖原有 C 依赖项。
++
++示例覆盖语言构造的字典和本地日期。
++
++~~~xl
++import toml
++
++var data = {"title": "demo", "created": toml.localDate(2026, 7, 16)}
++var result = toml.parse(toml.stringify(data))
++assert toml.isLocalDate(result["created"])
++assert result["title"] == "demo"
++~~~
++
++完整验证还需要支持跨来源字典比较的编译器。下文中 M1 的历史记录
++描述原始写出器。可用 test/language_writer.xl 检查四类日期时间、
++嵌套集合、失败后的再次写入及保存路径。
+ 
+ ## 2026-12-04 成段写出引号文本
+ 
+--- a/extlibs/toml/xlang.package.json
++++ b/extlibs/toml/xlang.package.json
+@@ -9,9 +9,10 @@
+         "cSources": [
+             "xrt_toml_types.c",
+             "xrt_toml_parser.c",
+-            "xrt_toml_writer.c",
++            "toml_writer_xl.c",
+             "toml_native.c"
+         ],
++        "runtimeSymbols": ["xlValueBorrowV1", "xlValueReadBeginV1", "xlValueReadEndV1", "xlValueReadAtV1", "xlValueReadObjectIterBeginV1", "xlValueReadObjectIterNextV1"],
+         "xlSources": ["src/toml.xl"],
+         "xrtModules": [
+             "XRT_MODULE_BUFFER",
+@@ -30,7 +31,7 @@
+     },
+     "links": [],
+     "loadlibs": [],
+-    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/allocations.xl", "test/calendar.xl", "examples/output_limit.xl"] },
++    "coverage": { "mode": "suite", "tests": ["test/boundaries.xl", "test/language_writer.xl", "test/allocations.xl", "test/calendar.xl", "examples/output_limit.xl"] },
+     "dependencies": [
+         {
+             "name": "_tomlc17",
+--- a/extlibs/toml/xrt_toml_writer.c
++++ b/extlibs/toml/xrt_toml_writer.c
+@@ -1,4 +1,5 @@
+ #include "xrt_toml_internal.h"
++#include "toml_read.h"
+ 
+ bool __xrtTomlAppend(xbuffer* pOutput, const void* pData, size_t iSize,
+ 	xrt_toml_context* pContext)
+@@ -28,11 +29,11 @@
+ 		pContext);
+ }
+ 
+-static bool __xrtTomlLimitEntries(const xvalue* pValue,
++static bool __xrtTomlLimitEntries(size_t iCount,
+ 	xrt_toml_context* pContext, const char* sKind)
+ {
+ 	uint64 iLimit = pContext->Options.tLimits.iMaxEntries;
+-	if ( iLimit == 0u || (uint64)xrtValueCount(pValue) <= iLimit ) { return true; }
++	if ( iLimit == 0u || (uint64)iCount <= iLimit ) { return true; }
+ 	__xrtTomlSetError(pContext->Error, XRT_TOML_ERROR_LIMIT, 0u, 0u, 0u,
+ 		"TOML %s exceeds the configured entry limit", sKind);
+ 	return false;
+@@ -120,17 +121,35 @@
+ 	return xrtTomlIsDateTimeValue(pValue, NULL);
+ }
+ 
+-static bool __xrtTomlArrayIsTables(const xvalue* pValue)
++/* Keep the original date reference. All other containers are traversed only
++ * while their parent remains pinned, including across the three table passes. */
++static bool __xrtTomlOpen(TomlValue Item, TomlRead* Read, xrt_toml_context* pContext)
++{
++	if ( Item.kind == XVALUE_OBJECT && __xrtTomlIsDateTime(Item.ref) ) { return true; }
++	if ( Item.kind != XVALUE_HANDLE && Item.kind != XVALUE_ARRAY &&
++		Item.kind != XVALUE_OBJECT ) { return true; }
++	if ( tomlBegin(Item, Read) ) { return true; }
++	__xrtTomlSetError(pContext->Error, XRT_TOML_ERROR_TYPE, 0u, 0u, 0u,
++		"cannot read TOML array or table");
++	return false;
++}
++
++static bool __xrtTomlArrayIsTables(const TomlRead* Array, bool* Tables,
++	xrt_toml_context* pContext)
+ {
+ 	size_t i;
+-	size_t iCount = xrtValueCount(pValue);
+-	if ( iCount == 0u ) { return false; }
+-	for ( i = 0u; i < iCount; ++i ) {
+-		xvalue* pItem = xrtValueArrayGet(pValue, i);
+-		if ( xrtValueType(pItem) != XVALUE_OBJECT || __xrtTomlIsDateTime(pItem) ) {
+-			return false;
+-		}
+-	}
++	*Tables = false;
++	if ( !__xrtTomlLimitEntries(Array->count, pContext, "array") ) { return false; }
++	for ( i = 0u; i < Array->count; ++i ) {
++		TomlValue Item = tomlAt(Array, i, NULL);
++		TomlRead Child = {0};
++		bool Table;
++		if ( !__xrtTomlOpen(Item, &Child, pContext) ) { return false; }
++		Table = Child.kind == XVALUE_OBJECT;
++		if ( !tomlEnd(&Child) ) { return false; }
++		if ( !Table ) { return true; }
++	}
++	*Tables = Array->count != 0u;
+ 	return true;
+ }
+ 
+@@ -150,83 +169,59 @@
+ 	return __xrtTomlAppendText(pOutput, sText, pContext);
+ }
+ 
+-bool __xrtTomlEncodeValue(xbuffer* pOutput, const xvalue* pValue,
++static bool __xrtTomlEncodeItem(xbuffer* pOutput, TomlValue Item,
+ 	xrt_toml_context* pContext, uint32 iDepth, bool bInline);
+ 
+-static bool __xrtTomlEncodeObjectInline(xbuffer* pOutput, const xvalue* pObject,
++static bool __xrtTomlEncodeObjectInline(xbuffer* pOutput, const TomlRead* Object,
+ 	xrt_toml_context* pContext, uint32 iDepth)
+ {
+-	xvalueiter Iterator;
+-	xvaluekey Key;
+-	xvalue* pItem;
++	TomlIterator Iterator = {0};
++	xstrview Key;
++	TomlValue Item;
++	xvalueiterresult Step;
+ 	bool bFirst = true;
+-	bool bResult = true;
+-
+-	if ( !__xrtTomlLimitEntries(pObject, pContext, "table") ) { return false; }
+-	memset(&Iterator, 0, sizeof(Iterator));
+-	if ( !xrtValueIterBegin(pObject, &Iterator) ) { return false; }
+-	/* 快照取得后，连起始符写出失败也必须结束迭代。 */
+-	if ( !__xrtTomlAppendText(pOutput, "{", pContext) ) {
+-		xrtValueIterEnd(&Iterator);
+-		return false;
+-	}
+-	while ( (pItem = xrtValueIterNext(&Iterator, &Key)) != NULL ) {
+-		if ( Key.Type != XVALUE_KEY_STRING ||
+-			(!bFirst && !__xrtTomlAppendText(pOutput, ", ", pContext)) ||
+-			!__xrtTomlAppendKey(pOutput, Key.String, pContext) ||
++
++	if ( !__xrtTomlLimitEntries(Object->count, pContext, "table") ||
++		!tomlFirst(Object, &Iterator) ||
++		!__xrtTomlAppendText(pOutput, "{", pContext) ) { return false; }
++	while ( (Step = tomlNext(&Iterator, &Item, &Key)) == XVALUE_ITER_ITEM ) {
++		if ( (!bFirst && !__xrtTomlAppendText(pOutput, ", ", pContext)) ||
++			!__xrtTomlAppendKey(pOutput, Key, pContext) ||
+ 			!__xrtTomlAppendText(pOutput, " = ", pContext) ||
+-			!__xrtTomlEncodeValue(pOutput, pItem, pContext, iDepth + 1u, true) ) {
+-			bResult = false;
+-			break;
++			!__xrtTomlEncodeItem(pOutput, Item, pContext, iDepth + 1u, true) ) {
++			return false;
+ 		}
+ 		bFirst = false;
+ 	}
+-	xrtValueIterEnd(&Iterator);
+-	return bResult && __xrtTomlAppendText(pOutput, "}", pContext);
+-}
+-
+-bool __xrtTomlEncodeValue(xbuffer* pOutput, const xvalue* pValue,
++	return Step == XVALUE_ITER_END && __xrtTomlAppendText(pOutput, "}", pContext);
++}
++
++static bool __xrtTomlEmitItem(xbuffer* pOutput, TomlValue Item, const TomlRead* Read,
+ 	xrt_toml_context* pContext, uint32 iDepth, bool bInline)
+ {
+-	xvaluetype Type;
++	xvaluetype Type = Read->kind != XVALUE_NULL ? Read->kind : Item.kind;
+ 	char sNumber[128];
+-	if ( pValue == NULL || !__xrtTomlLimitNode(pContext, iDepth, 0u, 0u) ) {
+-		return false;
+-	}
+-	if ( __xrtTomlIsDateTime(pValue) ) {
++	if ( !__xrtTomlLimitNode(pContext, iDepth, 0u, 0u) ) { return false; }
++	if ( Item.kind == XVALUE_OBJECT && Read->kind == XVALUE_NULL ) {
+ 		xrttomldatetime DateTime;
+ 		str sText;
+-		if ( !xrtTomlGetDateTime(pValue, &DateTime) ||
+-			(sText = xrtTomlDateTimeToString(&DateTime)) == NULL ) {
+-			return false;
+-		}
+-		{
+-			bool bResult = __xrtTomlAppendText(pOutput, sText, pContext);
+-			xrtFree(sText);
+-			return bResult;
+-		}
+-	}
+-	Type = xrtValueType(pValue);
++		bool bResult;
++		if ( !xrtTomlGetDateTime(Item.ref, &DateTime) ||
++			(sText = xrtTomlDateTimeToString(&DateTime)) == NULL ) { return false; }
++		bResult = __xrtTomlAppendText(pOutput, sText, pContext);
++		xrtFree(sText);
++		return bResult;
++	}
+ 	switch ( Type ) {
+ 	case XVALUE_BOOL:
+-	{
+-		bool bValue;
+-		return xrtValueGetBool(pValue, &bValue) && __xrtTomlAppendText(pOutput,
+-			bValue ? "true" : "false", pContext);
+-	}
++		return __xrtTomlAppendText(pOutput, Item.data.boolean ? "true" : "false", pContext);
+ 	case XVALUE_INT:
+-	{
+-		int64 iValue;
+-		if ( !xrtValueGetInt(pValue, &iValue) ) { return false; }
+-		snprintf(sNumber, sizeof(sNumber), "%lld", (long long)iValue);
++		snprintf(sNumber, sizeof(sNumber), "%lld", (long long)Item.data.integer);
+ 		return __xrtTomlAppendText(pOutput, sNumber, pContext);
+-	}
+ 	case XVALUE_FLOAT:
+ 	{
+-		double fValue;
+ 		size_t iSize;
+-		if ( !xrtValueGetFloat(pValue, &fValue) ) { return false; }
+-		if ( !xrtNumWrite(fValue, sNumber, sizeof(sNumber), &iSize, 0u) ) {
++		if ( !xrtNumWrite(Item.data.number, sNumber, sizeof(sNumber), &iSize, 0u) ) {
+ 			__xrtTomlSetError(pContext->Error, XRT_TOML_ERROR_TYPE, 0u, 0u, 0u,
+ 				"cannot format TOML float");
+ 			return false;
+@@ -234,36 +229,28 @@
+ 		return __xrtTomlAppend(pOutput, sNumber, iSize, pContext);
+ 	}
+ 	case XVALUE_STRING:
+-	{
+-		xstrview Text;
+-		return xrtValueGetString(pValue, &Text) &&
+-			__xrtTomlAppendString(pOutput, Text, pContext);
+-	}
++		return __xrtTomlAppendString(pOutput, Item.data.text, pContext);
+ 	case XVALUE_TIME:
+ 	{
+ 		xtime Time;
+-		return xrtValueGetTime(pValue, &Time) &&
++		return xrtValueGetTime(Item.ref, &Time) &&
+ 			__xrtTomlEncodeTime(pOutput, Time, pContext);
+ 	}
+ 	case XVALUE_ARRAY:
+ 	{
+ 		size_t i;
+-		if ( !__xrtTomlLimitEntries(pValue, pContext, "array") ) {
+-			return false;
+-		}
+-		if ( !__xrtTomlAppendText(pOutput, "[", pContext) ) { return false; }
+-		for ( i = 0u; i < xrtValueCount(pValue); ++i ) {
+-			if ( (i != 0u && !__xrtTomlAppendText(pOutput, ", ", pContext)) ||
+-				!__xrtTomlEncodeValue(pOutput, xrtValueArrayGet(pValue, i),
+-					pContext, iDepth + 1u, true) ) {
+-				return false;
+-			}
++		if ( !__xrtTomlLimitEntries(Read->count, pContext, "array") ||
++			!__xrtTomlAppendText(pOutput, "[", pContext) ) { return false; }
++		for ( i = 0u; i < Read->count; ++i ) {
++			if ( (i && !__xrtTomlAppendText(pOutput, ", ", pContext)) ||
++				!__xrtTomlEncodeItem(pOutput, tomlAt(Read, i, NULL),
++					pContext, iDepth + 1u, true) ) { return false; }
+ 		}
+ 		return __xrtTomlAppendText(pOutput, "]", pContext);
+ 	}
+ 	case XVALUE_OBJECT:
+ 		if ( bInline ) {
+-			return __xrtTomlEncodeObjectInline(pOutput, pValue, pContext, iDepth);
++			return __xrtTomlEncodeObjectInline(pOutput, Read, pContext, iDepth);
+ 		}
+ 		break;
+ 	default:
+@@ -272,6 +259,23 @@
+ 	__xrtTomlSetError(pContext->Error, XRT_TOML_ERROR_TYPE, 0u, 0u, 0u,
+ 		"xvalue type %d cannot be encoded as TOML", (int)Type);
+ 	return false;
++}
++
++static bool __xrtTomlEncodeItem(xbuffer* pOutput, TomlValue Item,
++	xrt_toml_context* pContext, uint32 iDepth, bool bInline)
++{
++	TomlRead Read = {0};
++	bool bResult;
++	if ( !__xrtTomlOpen(Item, &Read, pContext) ) { return false; }
++	bResult = __xrtTomlEmitItem(pOutput, Item, &Read, pContext, iDepth, bInline);
++	return tomlEnd(&Read) && bResult;
++}
++
++bool __xrtTomlEncodeValue(xbuffer* pOutput, const xvalue* pValue,
++	xrt_toml_context* pContext, uint32 iDepth, bool bInline)
++{
++	return pValue != NULL && __xrtTomlEncodeItem(pOutput, tomlBorrow(pValue),
++		pContext, iDepth, bInline);
+ }
+ 
+ static xbuffer* __xrtTomlChildPath(const xbuffer* pPath, xstrview Key,
+@@ -289,84 +293,77 @@
+ 	return pResult;
+ }
+ 
+-static bool __xrtTomlEncodeTableBody(xbuffer* pOutput, const xvalue* pTable,
++static bool __xrtTomlEncodeTableBody(xbuffer* pOutput, const TomlRead* Table,
+ 	const xbuffer* pPath, xrt_toml_context* pContext, uint32 iDepth);
+ 
+-static bool __xrtTomlEncodeTablePass(xbuffer* pOutput, const xvalue* pTable,
+-	const xbuffer* pPath, xrt_toml_context* pContext, uint32 iDepth, int iPass)
+-{
+-	xvalueiter Iterator;
+-	xvaluekey Key;
+-	xvalue* pValue;
+-	bool bResult = true;
+-
+-	memset(&Iterator, 0, sizeof(Iterator));
+-	if ( !xrtValueIterBegin(pTable, &Iterator) ) { return false; }
+-	while ( (pValue = xrtValueIterNext(&Iterator, &Key)) != NULL ) {
+-		xvaluetype Type = xrtValueType(pValue);
+-		bool bTable = Type == XVALUE_OBJECT && !__xrtTomlIsDateTime(pValue);
+-		bool bArrayTable = Type == XVALUE_ARRAY && __xrtTomlArrayIsTables(pValue);
+-		xbuffer* pChildPath;
+-		size_t i;
+-		if ( Key.Type != XVALUE_KEY_STRING ) { bResult = false; break; }
+-		if ( iPass == 0 ) {
+-			if ( bTable || bArrayTable ) { continue; }
+-			if ( !__xrtTomlAppendKey(pOutput, Key.String, pContext) ||
+-				!__xrtTomlAppendText(pOutput, " = ", pContext) ||
+-				!__xrtTomlEncodeValue(pOutput, pValue, pContext, iDepth + 1u,
+-					false) || !__xrtTomlAppendText(pOutput, "\n", pContext) ) {
+-				bResult = false;
+-				break;
+-			}
+-			continue;
+-		}
+-		if ( (iPass == 1 && !bTable) || (iPass == 2 && !bArrayTable) ) {
+-			continue;
+-		}
+-		if ( iPass == 2 &&
+-			(!__xrtTomlLimitNode(pContext, iDepth + 1u, 0u, 0u) ||
+-			 !__xrtTomlLimitEntries(pValue, pContext, "array")) ) {
+-			bResult = false;
+-			break;
+-		}
+-		pChildPath = __xrtTomlChildPath(pPath, Key.String, pContext);
+-		if ( pChildPath == NULL ) { bResult = false; break; }
+-		if ( iPass == 1 ) {
+-			bResult = __xrtTomlAppendText(pOutput, "\n[", pContext) &&
+-				__xrtTomlAppend(pOutput, pChildPath->Data, pChildPath->Size,
+-					pContext) && __xrtTomlAppendText(pOutput, "]\n", pContext) &&
+-				__xrtTomlEncodeTableBody(pOutput, pValue, pChildPath, pContext,
+-					iDepth + 1u);
+-		} else {
+-			for ( i = 0u; bResult && i < xrtValueCount(pValue); ++i ) {
+-				bResult = __xrtTomlAppendText(pOutput, "\n[[", pContext) &&
+-					__xrtTomlAppend(pOutput, pChildPath->Data, pChildPath->Size,
+-						pContext) && __xrtTomlAppendText(pOutput, "]]\n", pContext) &&
+-					__xrtTomlEncodeTableBody(pOutput, xrtValueArrayGet(pValue, i),
+-						pChildPath, pContext, iDepth + 2u);
+-			}
+-		}
+-		xrtBufferDestroy(pChildPath);
+-		if ( !bResult ) { break; }
+-	}
+-	xrtValueIterEnd(&Iterator);
++static bool __xrtTomlEncodeEntry(xbuffer* pOutput, xstrview Key, TomlValue Item,
++	const TomlRead* Child, const xbuffer* pPath, xrt_toml_context* pContext,
++	uint32 iDepth, int iPass)
++{
++	bool bTable = Child->kind == XVALUE_OBJECT;
++	bool bArrayTable = false;
++	bool bResult;
++	xbuffer* pChildPath;
++	size_t i;
++	if ( iPass == 1 && !bTable ) { return true; }
++	if ( Child->kind == XVALUE_ARRAY &&
++		!__xrtTomlArrayIsTables(Child, &bArrayTable, pContext) ) { return false; }
++	if ( iPass == 0 ) {
++		if ( bTable || bArrayTable ) { return true; }
++		return __xrtTomlAppendKey(pOutput, Key, pContext) &&
++			__xrtTomlAppendText(pOutput, " = ", pContext) &&
++			__xrtTomlEmitItem(pOutput, Item, Child, pContext, iDepth + 1u, false) &&
++			__xrtTomlAppendText(pOutput, "\n", pContext);
++	}
++	if ( iPass == 2 ) {
++		if ( !bArrayTable ) { return true; }
++		if ( !__xrtTomlLimitNode(pContext, iDepth + 1u, 0u, 0u) ) { return false; }
++	}
++	pChildPath = __xrtTomlChildPath(pPath, Key, pContext);
++	if ( pChildPath == NULL ) { return false; }
++	if ( iPass == 1 ) {
++		bResult = __xrtTomlAppendText(pOutput, "\n[", pContext) &&
++			__xrtTomlAppend(pOutput, pChildPath->Data, pChildPath->Size, pContext) &&
++			__xrtTomlAppendText(pOutput, "]\n", pContext) &&
++			__xrtTomlEncodeTableBody(pOutput, Child, pChildPath, pContext, iDepth + 1u);
++	} else {
++		bResult = true;
++		for ( i = 0u; bResult && i < Child->count; ++i ) {
++			TomlRead Row = {0};
++			TomlValue Value = tomlAt(Child, i, NULL);
++			bResult = __xrtTomlOpen(Value, &Row, pContext) && Row.kind == XVALUE_OBJECT &&
++				__xrtTomlAppendText(pOutput, "\n[[", pContext) &&
++				__xrtTomlAppend(pOutput, pChildPath->Data, pChildPath->Size, pContext) &&
++				__xrtTomlAppendText(pOutput, "]]\n", pContext) &&
++				__xrtTomlEncodeTableBody(pOutput, &Row, pChildPath, pContext, iDepth + 2u);
++			if ( !tomlEnd(&Row) ) { bResult = false; }
++		}
++	}
++	xrtBufferDestroy(pChildPath);
+ 	return bResult;
+ }
+ 
+-static bool __xrtTomlEncodeTableBody(xbuffer* pOutput, const xvalue* pTable,
++static bool __xrtTomlEncodeTableBody(xbuffer* pOutput, const TomlRead* Table,
+ 	const xbuffer* pPath, xrt_toml_context* pContext, uint32 iDepth)
+ {
+ 	int iPass;
+-	if ( xrtValueType(pTable) != XVALUE_OBJECT || __xrtTomlIsDateTime(pTable) ||
+-		!__xrtTomlLimitNode(pContext, iDepth, 0u, 0u) ||
+-		!__xrtTomlLimitEntries(pTable, pContext, "table") ) {
+-		return false;
+-	}
++	if ( !__xrtTomlLimitNode(pContext, iDepth, 0u, 0u) ||
++		!__xrtTomlLimitEntries(Table->count, pContext, "table") ) { return false; }
+ 	for ( iPass = 0; iPass < 3; ++iPass ) {
+-		if ( !__xrtTomlEncodeTablePass(pOutput, pTable, pPath, pContext,
+-			iDepth, iPass) ) {
+-			return false;
+-		}
++		TomlIterator Iterator = {0};
++		TomlValue Item;
++		xstrview Key;
++		xvalueiterresult Step;
++		if ( !tomlFirst(Table, &Iterator) ) { return false; }
++		while ( (Step = tomlNext(&Iterator, &Item, &Key)) == XVALUE_ITER_ITEM ) {
++			TomlRead Child = {0};
++			bool bResult;
++			if ( !__xrtTomlOpen(Item, &Child, pContext) ) { return false; }
++			bResult = __xrtTomlEncodeEntry(pOutput, Key, Item, &Child, pPath,
++				pContext, iDepth, iPass);
++			if ( !tomlEnd(&Child) || !bResult ) { return false; }
++		}
++		if ( Step != XVALUE_ITER_END ) { return false; }
+ 	}
+ 	return true;
+ }
+@@ -376,6 +373,8 @@
+ {
+ 	xrttomlerror tLocalError;
+ 	xrt_toml_context tContext;
++	TomlRead Root = {0};
++	bool bEncoded;
+ 	xbuffer* pOutput;
+ 	xbuffer* pPath;
+ 	if ( pError == NULL ) { pError = &tLocalError; }
+@@ -385,16 +384,19 @@
+ 	if ( !__xrtTomlResolveOptions(pOptions, &tContext.Options, pError) ) {
+ 		return NULL;
+ 	}
+-	if ( xrtValueType(pValue) != XVALUE_OBJECT || __xrtTomlIsDateTime(pValue) ) {
++	if ( !__xrtTomlOpen(tomlBorrow(pValue), &Root, &tContext) ||
++		Root.kind != XVALUE_OBJECT ) {
++		tomlEnd(&Root);
+ 		__xrtTomlSetError(pError, XRT_TOML_ERROR_TYPE, 0u, 0u, 0u,
+ 			"TOML document root must be a dict");
+ 		return NULL;
+ 	}
+ 	pOutput = xrtBufferCreate();
+ 	pPath = xrtBufferCreate();
+-	if ( pOutput == NULL || pPath == NULL || !xrtBufferReserve(pOutput, 1024u) ||
+-		!xrtBufferReserve(pPath, 64u) ||
+-		!__xrtTomlEncodeTableBody(pOutput, pValue, pPath, &tContext, 1u) ) {
++	bEncoded = pOutput != NULL && pPath != NULL && xrtBufferReserve(pOutput, 1024u) &&
++		xrtBufferReserve(pPath, 64u) &&
++		__xrtTomlEncodeTableBody(pOutput, &Root, pPath, &tContext, 1u);
++	if ( !tomlEnd(&Root) || !bEncoded ) {
+ 		if ( pError->iCode == XRT_TOML_OK ) {
+ 			__xrtTomlSetError(pError, XRT_TOML_ERROR_MEMORY, 0u, 0u, 0u,
+ 				"cannot allocate TOML encoder state");
+--- a/extlibs/toml/test/check.ps1
++++ b/extlibs/toml/test/check.ps1
+@@ -56,7 +56,7 @@
+     $vendor=[IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/_tomlc17/VENDOR.md'))
+     if($vendor -notmatch ('Local `src/tomlc17.c` SHA-256 \(canonical LF\): `'+(Get-FileHash 'release/win_x64/extlibs/_tomlc17/src/tomlc17.c').Hash+'`')){throw 'Vendor checksum differs'}
+     $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/toml/include/xrt_toml.h'))
+-    foreach($source in $manifest.artifact.cSources){$null=Run "$source manifest syntax" $gcc ($flags+$modules+@('-fsyntax-only',('release/win_x64/extlibs/toml/'+$source)))}
++    foreach($source in $manifest.artifact.cSources){$null=Run "$source manifest syntax" $gcc ($flags+$modules+@('-Irelease/win_x64/include','-fsyntax-only',('release/win_x64/extlibs/toml/'+$source)))}
+     $null=Run 'legacy ABI contract' $gcc ($flags+@('-fsyntax-only','release/win_x64/extlibs/toml/test/abi_contract.c'))
+     $manifestProbe=Join-Path $work 'manifest.exe'
+     $null=Run 'manifest-only XRT and native bridge compile' $gcc ($flags+$modules+@('-DXRT_IMPLEMENTATION','release/win_x64/extlibs/toml/test/manifest_probe.c')+$links+@('-o',$manifestProbe))
+@@ -139,7 +139,7 @@
+     }
+     # 原语言创建的字典保持必过；从 parse 得到的配置可写回不能代替 M1。
+     foreach($input in @('test/cases/extlib_toml.xl','release/win_x64/extlibs/toml/test/root_argument_repro.xl',
+-        'release/win_x64/extlibs/toml/test/boundaries.xl','release/win_x64/extlibs/toml/test/allocations.xl',
++        'release/win_x64/extlibs/toml/test/language_writer.xl','release/win_x64/extlibs/toml/test/boundaries.xl','release/win_x64/extlibs/toml/test/allocations.xl',
+         'release/win_x64/extlibs/toml/test/aot_core.xl','release/win_x64/examples/extlibs/data_format/toml.xl')){
+         $output=Run "$input complete JIT" $xl @('run',$input)
+         if($input -eq 'release/win_x64/examples/extlibs/data_format/toml.xl' -and $output -cne $goldens['release/win_x64/examples/extlibs/data_format/toml_c.c']){throw 'Complete bilingual output differs'}
+--- a/extlibs/toml/test/check.sh
++++ b/extlibs/toml/test/check.sh
+@@ -54,7 +54,7 @@
+ export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+ run 10 "$python" -c 'import json,pathlib,re,hashlib; p=pathlib.Path("release/linux_x64/extlibs/toml"); a=json.loads((p/"xlang.package.json").read_text())["artifact"]["xrtModules"]; b=re.findall(r"^#define (XRT_MODULE_[A-Z_]+)\s*$",(p/"xrt_toml_internal.h").read_text(),re.M); assert len(a)==12 and sorted(a)==sorted(b); q=pathlib.Path("release/linux_x64/extlibs/_tomlc17"); h=hashlib.sha256((q/"src/tomlc17.c").read_bytes()).hexdigest().upper(); assert "Local `src/tomlc17.c` SHA-256 (canonical LF): `"+h+"`" in (q/"VENDOR.md").read_text()'
+ compile -x c -fsyntax-only release/linux_x64/extlibs/toml/include/xrt_toml.h
+-for source in xrt_toml_types.c xrt_toml_parser.c xrt_toml_writer.c toml_native.c; do compile -fsyntax-only "release/linux_x64/extlibs/toml/$source"; done
++for source in xrt_toml_types.c xrt_toml_parser.c xrt_toml_writer.c toml_writer_xl.c toml_native.c; do compile -Irelease/linux_x64/include -fsyntax-only "release/linux_x64/extlibs/toml/$source"; done
+ compile -fsyntax-only release/linux_x64/extlibs/toml/test/abi_contract.c
+ mapfile -t modules < <("$python" -c 'import json; print("\n".join("-D"+x for x in json.load(open("release/linux_x64/extlibs/toml/xlang.package.json"))["artifact"]["xrtModules"]))')
+ compile "${modules[@]}" -DXRT_IMPLEMENTATION release/linux_x64/extlibs/toml/test/manifest_probe.c -no-pie -lm -ldl -o "$work/manifest"
+@@ -130,7 +130,7 @@
+     esac
+ done
+ # 语言字典写出及原文件互通仍是必过项，不用 parse 结果替代。
+-for source in test/cases/extlib_toml.xl release/linux_x64/extlibs/toml/test/root_argument_repro.xl \
++for source in test/cases/extlib_toml.xl release/linux_x64/extlibs/toml/test/root_argument_repro.xl release/linux_x64/extlibs/toml/test/language_writer.xl \
+     release/linux_x64/extlibs/toml/test/boundaries.xl release/linux_x64/extlibs/toml/test/allocations.xl \
+     release/linux_x64/extlibs/toml/test/aot_core.xl release/linux_x64/examples/extlibs/data_format/toml.xl; do
+     run 120 ./release/linux_x64/xl run "$source" > "$work/complete.txt"
+diff --git a/extlibs/toml/toml_read.h b/extlibs/toml/toml_read.h
+new file mode 100644
+--- /dev/null
++++ b/extlibs/toml/toml_read.h
+@@ -0,0 +1,79 @@
++#ifndef XRT_TOML_READ_H
++#define XRT_TOML_READ_H
++
++/* Values never outlive their enclosing read scope. Preserve ref on native
++ * TOML dates: a table with the same fields does not carry their type id. */
++#ifdef XTOML_LANGUAGE_READER
++#include <xl_value_read.h>
++typedef XL_ValueBorrowV1 TomlValue;
++typedef XL_ValueReadV1 TomlRead;
++typedef XL_ValueReadObjectIterV1 TomlIterator;
++#define tomlBorrow xlValueBorrowV1
++#define tomlBegin xlValueReadBeginV1
++#define tomlEnd xlValueReadEndV1
++#define tomlFirst xlValueReadObjectIterBeginV1
++#define tomlNext xlValueReadObjectIterNextV1
++#define tomlAt xlValueReadAtV1
++#else
++/* Public C builds need only XRT. */
++typedef struct {
++	xvaluetype kind;
++	const xvalue* ref;
++	union { bool boolean; int64 integer; double number; xstrview text; } data;
++} TomlValue;
++typedef struct {
++	xvalueviewv1 wire;
++	xvaluetype kind;
++	size_t count;
++} TomlRead;
++typedef xvalueviewobjectiterv1 TomlIterator;
++
++static TomlValue tomlBorrow(const xvalue* Source)
++{
++	TomlValue Item = {0};
++	if ( Source == NULL ) { return Item; }
++	Item.ref = Source;
++	Item.kind = xrtValueType(Source);
++	switch ( Item.kind ) {
++	case XVALUE_BOOL: xrtValueGetBool(Source, &Item.data.boolean); break;
++	case XVALUE_INT: xrtValueGetInt(Source, &Item.data.integer); break;
++	case XVALUE_FLOAT: xrtValueGetFloat(Source, &Item.data.number); break;
++	case XVALUE_STRING: xrtValueGetString(Source, &Item.data.text); break;
++	default: break;
++	}
++	return Item;
++}
++
++static bool tomlBegin(TomlValue Value, TomlRead* Read)
++{
++	if ( (Value.kind != XVALUE_OBJECT && Value.kind != XVALUE_ARRAY) ||
++		!xrtValueViewBeginV1(Value.ref, &Read->wire) ) { return false; }
++	Read->kind = Value.kind;
++	Read->count = Read->wire.Count;
++	return true;
++}
++
++static bool tomlEnd(TomlRead* Read)
++{
++	return xrtValueViewEndV1(&Read->wire);
++}
++
++static bool tomlFirst(const TomlRead* Read, TomlIterator* Iterator)
++{
++	return xrtValueViewObjectIterBeginV1(&Read->wire, Iterator);
++}
++
++static xvalueiterresult tomlNext(TomlIterator* Iterator, TomlValue* Item, xstrview* Key)
++{
++	const xvalue* Source = NULL;
++	xvalueiterresult Step = xrtValueViewObjectIterNextV1(Iterator, &Source, Key);
++	if ( Step == XVALUE_ITER_ITEM ) { *Item = tomlBorrow(Source); }
++	return Step;
++}
++
++static TomlValue tomlAt(const TomlRead* Read, size_t Index, xstrview* Key)
++{
++	return tomlBorrow(xrtValueViewAtV1(&Read->wire, Index, Key));
++}
++#endif
++#endif
+diff --git a/extlibs/toml/toml_writer_xl.c b/extlibs/toml/toml_writer_xl.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/toml/toml_writer_xl.c
+@@ -0,0 +1,2 @@
++#define XTOML_LANGUAGE_READER
++#include "xrt_toml_writer.c"
+diff --git a/extlibs/toml/test/language_writer.xl b/extlibs/toml/test/language_writer.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/toml/test/language_writer.xl
+@@ -0,0 +1,65 @@
++import toml
++
++func main(...) as int
++    var decimals = toml.parse(toml.stringify({"value": 1.0, "zero": -0.0}))
++    assert type(decimals["value"]) == float and type(decimals["zero"]) == float
++    var parsed = toml.parse("when = 2026-07-16\n")
++    var date = toml.localDate(2026, 7, 16)
++    var clock = toml.localTime(7, 8, 9, 123456)
++    var local = toml.localDateTime(2026, 7, 16, 7, 8, 9)
++    var zoned = toml.offsetDateTime(2026, 7, 16, 7, 8, 9, 0, 480)
++    var plain = {"__toml_type": "date", "year": 2026, "month": 7, "day": 16, "hour": 0, "minute": 0, "second": 0, "microsecond": 0, "offsetMinutes": 0}
++    assert not toml.isLocalDate(plain)
++    assert date != plain and plain != date
++
++    array<int> ports = [80, 443]
++    dict<string> names = {"first": "甲", "second": "乙"}
++    var nested = {"time": clock, "local": local, "stamp": zoned, "ports": ports}
++    var rows = [{"name": "first", "created": date}, {"name": "second", "created": parsed["when"]}]
++    array<var> mixed = [1, {"time": clock}, true]
++    var value = {"name": "demo", "created": date, "parsed": parsed, "dates": [date, parsed["when"]], "nested": nested, "plain": plain, "labels": names, "rows": rows, "mixed": mixed}
++    string encoded = toml.stringify(value)
++    var again = toml.parse(encoded)
++    assert toml.isLocalDate(again["created"])
++    assert toml.isLocalDate(again["parsed"]["when"])
++    assert toml.isLocalDate(again["dates"][1])
++    assert toml.isLocalTime(again["nested"]["time"])
++    assert toml.isLocalDateTime(again["nested"]["local"])
++    assert toml.isOffsetDateTime(again["nested"]["stamp"])
++    assert toml.dateTimeText(again["nested"]["stamp"]) == toml.dateTimeText(zoned)
++    assert not toml.isLocalDate(again["plain"])
++    assert again["plain"]["__toml_type"] == "date"
++    assert again["rows"].length == 2 and toml.isLocalDate(again["rows"][1]["created"])
++    assert again["labels"]["first"] == "甲" and again["nested"]["ports"][1] == 443
++    assert toml.isLocalTime(again["mixed"][1]["time"])
++
++    bool rejected = false
++    try
++        toml.stringify(value, maxDepth = 2)
++    catch RangeError error
++        rejected = true
++    end
++    assert rejected
++    ports[0] = 81
++    assert toml.parse(toml.stringify(value))["nested"]["ports"][0] == 81
++    ports[0] = 80
++    assert toml.stringify(value) == encoded
++
++    string root = dir.temp("", "toml-language-writer-", "")
++    try
++        string target = path.join(root, "sample.toml")
++        toml.save(target, value)
++        assert file.readText(target) == encoded
++        assert toml.isOffsetDateTime(toml.load(target)["nested"]["stamp"])
++        rejected = false
++        try
++            toml.save(target, value, maxOutput = 1)
++        catch RangeError error
++            rejected = true
++        end
++        assert rejected and file.readText(target) == encoded
++    finally
++        assert dir.delete(root)
++    end
++    return 0
++end

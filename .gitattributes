@@ -355,3 +355,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/static-native-leaves/package.patch -text -whitespace
 /dev/extlibs/xml-public-types/candidate.patch -text -whitespace
 /dev/extlibs/netrc/package.patch -text -whitespace
+/dev/extlibs/toml/package.patch -text -whitespace

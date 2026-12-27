@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "96d8209b8404e3e3d607d5490517c918e134de1e82cd54fb2b312a288645645a",
+  "catalogSha256": "a864e5a02d398e7fee8c28618036fb5aba85652ac8823e0bc0a820b7d1c6e77e",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2209,7 +2209,7 @@
     },
     {
       "path": "release/win_x64/extlibs/toml/README.md",
-      "sha256": "e03c0ae593809a9327ae4be30ecf2422df028a26e48ef2eccb1e61086b84389b",
+      "sha256": "5a2c94aff7b3b95e1fe8ec31a94bd6781839b39229229168efe4d7e7527dcf7c",
       "state": "available"
     },
     {
@@ -2219,7 +2219,7 @@
     },
     {
       "path": "release/win_x64/extlibs/toml/xlang.package.json",
-      "sha256": "46438dfd1c7b43944271f4ad954a1f14d6e3287041f3d7d1194c64f34fc1d5f3",
+      "sha256": "449bdfaa7d82c7a6a80115024800bbffc9b4dc5bd7b871f69bfbeae07b8355cf",
       "state": "available"
     },
     {

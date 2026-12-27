@@ -1,0 +1,344 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "installed": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "compilerFix": "9d997fc821b7673a7a19dbf183c55f181a6a24df",
+  "package": "toml",
+  "version": "1.0.0",
+  "before": "Language dictionary roots were rejected. The public date object retains its type only when read directly.",
+  "changes": {
+    "extlibs/toml/README.md": {
+      "beforeSha256": "e03c0ae593809a9327ae4be30ecf2422df028a26e48ef2eccb1e61086b84389b",
+      "sha256": "5a2c94aff7b3b95e1fe8ec31a94bd6781839b39229229168efe4d7e7527dcf7c"
+    },
+    "extlibs/toml/xlang.package.json": {
+      "beforeSha256": "46438dfd1c7b43944271f4ad954a1f14d6e3287041f3d7d1194c64f34fc1d5f3",
+      "sha256": "449bdfaa7d82c7a6a80115024800bbffc9b4dc5bd7b871f69bfbeae07b8355cf"
+    },
+    "extlibs/toml/xrt_toml_writer.c": {
+      "beforeSha256": "c6dee3b08ae265c11e5802cc2121d045564d580b6277784258e79a94475397bf",
+      "sha256": "4af294343bfb5df0d185224a125478f8b638f96f78dd28ac6002eaf638642528"
+    },
+    "extlibs/toml/test/check.ps1": {
+      "beforeSha256": "99aed8580142c75b1454f60a22e33562c6381c6061a54e732ce2779f717e3e6d",
+      "sha256": "5a0d342d04dca4885c415c31040eaf14cb4c37758ac2a436c98ea187ced17903"
+    },
+    "extlibs/toml/test/check.sh": {
+      "beforeSha256": "5f679f49ce2714bb9e2f3a4d2b8d7264ed49d0d059ff078b104a9a68a4f00940",
+      "sha256": "bd11df17580f92ac503c6b45e9d829a9a99483793aacf411d78bde15d8e83542"
+    },
+    "extlibs/toml/toml_read.h": {
+      "beforeSha256": null,
+      "sha256": "b5a6162c1cb6256262b4653369a1ed22acaf9e193b46dc366154356529dec973"
+    },
+    "extlibs/toml/toml_writer_xl.c": {
+      "beforeSha256": null,
+      "sha256": "90cc89fb68d6555252decb51f199c365818df1767569e17b165c2175fc22fc51"
+    },
+    "extlibs/toml/test/language_writer.xl": {
+      "beforeSha256": null,
+      "sha256": "82be840201b2b3f4a20b381b2e8e4580657c3257fef348ab3e55189e0f78824c"
+    }
+  },
+  "installedWriter": {
+    "guard": {
+      "result": "failed",
+      "passed": 80,
+      "aotSkipped": false,
+      "changedInputs": [],
+      "reportSha256": "0d31516c7be1f798e436694e1158893e245cf2d6d99debdd9f01b834a34e7fb2",
+      "treeSha256": "a9861a34e2061a68fc944c82e8846e1aaa8956bf33a6d09ed15ac835da2df3fa",
+      "files": 38,
+      "checks": null,
+      "failedAt": "test/boundaries.xl:63:5, mixed empty dictionary equality"
+    },
+    "logSha256": "76766c67e8ad231de9c87bed3e87337fce5f57cdb878b2780392618be58ba3ce",
+    "cases": {
+      "release/win_x64/extlibs/toml/test/root_argument_repro.xl": {
+        "sha256": "db7c194fdde6dca728f992d3b3005d65b49be3c9747eb6deef320da98b580673",
+        "exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jitEqualsExe": true
+      },
+      "test/cases/extlib_toml.xl": {
+        "sha256": "c8d9cd4fd7313603486b4781d7e02f68d5ea015b325ccf3076e21f68b630e101",
+        "exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jitEqualsExe": true
+      },
+      "release/win_x64/extlibs/toml/test/language_writer.xl": {
+        "sha256": "82be840201b2b3f4a20b381b2e8e4580657c3257fef348ab3e55189e0f78824c",
+        "exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jitEqualsExe": true
+      },
+      "release/win_x64/extlibs/toml/test/calendar.xl": {
+        "sha256": "12f29197f0e41c6053d4ed7f9a7c3c7e9a66519616f6fc8574ff0b3b2ba62a67",
+        "exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jitEqualsExe": true
+      },
+      "release/win_x64/extlibs/toml/test/allocations.xl": {
+        "sha256": "00984f80b6f5999984534ec3242be57473387ea774e59991e33c43fd5f44ab6f",
+        "exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jitEqualsExe": true
+      },
+      "release/win_x64/extlibs/toml/test/aot_core.xl": {
+        "sha256": "b6355ae5562b957caf7e335ee711db347dd51cef8b8d556d3e1fac66edc8bf25",
+        "exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jitEqualsExe": true
+      },
+      "README.md example": {
+        "sha256": "4461f7b663012f3c045eda9e98c59be293591979fc084f615dcb8ab782f3be6e",
+        "exits": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "jitEqualsExe": true
+      }
+    },
+    "boundary": {
+      "check": 0,
+      "run": 1,
+      "build": 0,
+      "exe": 1
+    }
+  },
+  "candidate": {
+    "kind": "Private Windows public-source driver and CLI shell with matched test-only TinyCC provider. No compiler installation.",
+    "prior": "extlib-maintenance-mixed-arrays-20261227.json",
+    "compiler": {
+      "xl.exe": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+      "leaf_driver.exe": "eebf43966aeb74971057c2b438939d0d9a06f3ff58ef47184c175055db010211"
+    },
+    "precompiledManifest": "1a2cd09b85427ea2d10d2815ce4486e8e4c9246df6f964bc21d76b2a957a1cf6",
+    "objectCount": 1664,
+    "vfs": "c854ef248582677032bdba08ec1f4ea2999a96f2a5a07163a9a7e0a8f11b0be2",
+    "source": "e0f6a3f58b32f6a5bac098d05b29005cada651190fb7dabf9ea3f50283a3bc51",
+    "fullGuards": {
+      "money": {
+        "result": "passed",
+        "passed": 54,
+        "aotSkipped": false,
+        "changedInputs": [],
+        "reportSha256": "73c0babdb8f25a462b2e94e69d478c72cfe572da58a9f745768bbd6f708ad719",
+        "treeSha256": "e45eb8940d70d9dc63d98794d77334a41ca5437c47821e60962256352a92978f",
+        "files": 22
+      },
+      "shellwords": {
+        "result": "passed",
+        "passed": 81,
+        "aotSkipped": false,
+        "changedInputs": [],
+        "reportSha256": "e6b565b909c36a2aae2faa96d2aa474ac5cd636b69987bef226b6e95f0d9eab6",
+        "treeSha256": "34e0ba1414067165cccc8731ca02c88f5b59ae0845c6aee44570b67d0d3ab3a4",
+        "files": 30
+      },
+      "netrc": {
+        "result": "passed",
+        "passed": 94,
+        "aotSkipped": false,
+        "changedInputs": [],
+        "reportSha256": "d8d719aa8a9b5b85f71da580417d2a3d5fc9088dec8faf37b5bdee137c02513a",
+        "treeSha256": "e98345979d01040e591e6972ae6d1b3c275d6b0081e96c28e44afd69209c30a0",
+        "files": 39
+      },
+      "toml": {
+        "result": "passed",
+        "passed": 95,
+        "aotSkipped": false,
+        "changedInputs": [],
+        "reportSha256": "74189d96305b87b8c22ea06a9a507f9540d57107b3a99587599366f6d6fbf012",
+        "treeSha256": "a9861a34e2061a68fc944c82e8846e1aaa8956bf33a6d09ed15ac835da2df3fa",
+        "files": 38,
+        "checks": [
+          "compiler version",
+          "Python tomllib",
+          "public header",
+          "xrt_toml_types.c manifest syntax",
+          "xrt_toml_parser.c manifest syntax",
+          "toml_writer_xl.c manifest syntax",
+          "toml_native.c manifest syntax",
+          "legacy ABI contract",
+          "manifest-only XRT and native bridge compile",
+          "manifest-only native bridge",
+          "selected XRT compile",
+          "test_toml compile",
+          "test_toml",
+          "ownership_bounds_c compile",
+          "ownership_bounds_c",
+          "inline_cleanup_c compile",
+          "inline_cleanup_c",
+          "GCC cold 0",
+          "GCC cold 1",
+          "GCC cold 2",
+          "GCC cold 3",
+          "gcc calendar records",
+          "gcc independent calendar oracle",
+          "Python nested table oracle",
+          "ownership matrix direct C",
+          "TCC cold 0",
+          "TCC cold 1",
+          "TCC cold 2",
+          "TCC cold 3",
+          "tcc calendar records",
+          "tcc independent calendar oracle",
+          "legacy core direct C",
+          "inline cleanup direct C",
+          "basic C compile",
+          "basic GCC",
+          "basic direct C",
+          "calendar_guard C compile",
+          "calendar_guard GCC",
+          "calendar_guard direct C",
+          "output_limit C compile",
+          "output_limit GCC",
+          "output_limit direct C",
+          "calendar XLang golden",
+          "output limit XLang golden",
+          "XLang calendar boundaries",
+          "complete API cgen",
+          "sixteen actual prototypes",
+          "release/win_x64/extlibs/toml/test/ownership_bounds_c.c build",
+          "release/win_x64/extlibs/toml/test/ownership_bounds_c.c AOT",
+          "AOT cold 0",
+          "AOT cold 1",
+          "AOT cold 2",
+          "AOT cold 3",
+          "aot calendar records",
+          "aot independent calendar oracle",
+          "release/win_x64/extlibs/toml/test/test_toml.c build",
+          "release/win_x64/extlibs/toml/test/test_toml.c AOT",
+          "release/win_x64/extlibs/toml/test/inline_cleanup_c.c build",
+          "release/win_x64/extlibs/toml/test/inline_cleanup_c.c AOT",
+          "release/win_x64/extlibs/toml/test/calendar.xl build",
+          "release/win_x64/extlibs/toml/test/calendar.xl AOT",
+          "release/win_x64/extlibs/toml/examples/calendar_guard.xl build",
+          "release/win_x64/extlibs/toml/examples/calendar_guard.xl AOT",
+          "release/win_x64/extlibs/toml/examples/output_limit.xl build",
+          "release/win_x64/extlibs/toml/examples/output_limit.xl AOT",
+          "release/win_x64/examples/extlibs/data_format/toml_c.c build",
+          "release/win_x64/examples/extlibs/data_format/toml_c.c AOT",
+          "release/win_x64/extlibs/toml/examples/calendar_guard_c.c build",
+          "release/win_x64/extlibs/toml/examples/calendar_guard_c.c AOT",
+          "release/win_x64/extlibs/toml/examples/output_limit_c.c build",
+          "release/win_x64/extlibs/toml/examples/output_limit_c.c AOT",
+          "test/cases/extlib_toml.xl complete JIT",
+          "test/cases/extlib_toml.xl complete build",
+          "test/cases/extlib_toml.xl complete AOT",
+          "release/win_x64/extlibs/toml/test/root_argument_repro.xl complete JIT",
+          "release/win_x64/extlibs/toml/test/root_argument_repro.xl complete build",
+          "release/win_x64/extlibs/toml/test/root_argument_repro.xl complete AOT",
+          "release/win_x64/extlibs/toml/test/language_writer.xl complete JIT",
+          "release/win_x64/extlibs/toml/test/language_writer.xl complete build",
+          "release/win_x64/extlibs/toml/test/language_writer.xl complete AOT",
+          "release/win_x64/extlibs/toml/test/boundaries.xl complete JIT",
+          "release/win_x64/extlibs/toml/test/boundaries.xl complete build",
+          "release/win_x64/extlibs/toml/test/boundaries.xl complete AOT",
+          "release/win_x64/extlibs/toml/test/allocations.xl complete JIT",
+          "release/win_x64/extlibs/toml/test/allocations.xl complete build",
+          "release/win_x64/extlibs/toml/test/allocations.xl complete AOT",
+          "release/win_x64/extlibs/toml/test/aot_core.xl complete JIT",
+          "release/win_x64/extlibs/toml/test/aot_core.xl complete build",
+          "release/win_x64/extlibs/toml/test/aot_core.xl complete AOT",
+          "release/win_x64/examples/extlibs/data_format/toml.xl complete JIT",
+          "release/win_x64/examples/extlibs/data_format/toml.xl complete build",
+          "release/win_x64/examples/extlibs/data_format/toml.xl complete AOT",
+          "C file example",
+          "XLang file example",
+          "Python file interop"
+        ],
+        "failedAt": null
+      }
+    },
+    "logSha256": "c32143abd965617b815a32aa29e87ae316312810f75af7ce40f159770c6ba43f",
+    "boundary": {
+      "check": 0,
+      "run": 0,
+      "build": 0,
+      "exe": 0
+    }
+  },
+  "comparisons": {
+    "gate": "dev/extlibs/qualification/check_mixed_arrays.py",
+    "gateSha256": "fd14c2a9262f7c9b11481f6bcd4be8df6c2c7a90edd5c23c902540b5790d1621",
+    "cases": 13,
+    "logSha256": "a381bac3e1ba6dadd59969633bdf149b534a5f992d0749fc4d801d3f970079d8",
+    "nativeHost": "test/support/mixed_array_equality.c",
+    "hostOutput": "mixed container pins, depth, nominal types and allocation failure PASS",
+    "installedDictionary": {
+      "check": 0,
+      "run": 1,
+      "build": 0,
+      "exe": 1
+    },
+    "sourceDictionary": {
+      "check": 0,
+      "run": 0,
+      "build": 0,
+      "exe": 0
+    },
+    "candidateCliDictionary": {
+      "check": 0,
+      "run": 0,
+      "build": 0,
+      "exe": 0
+    }
+  },
+  "pending": [
+    "Installed compiler still fails the original mixed-dictionary comparison. The new writer is usable, but full installed Windows qualification is pending.",
+    "Linux runtime not present. Only GNU Bash syntax was checked.",
+    "Pre-existing release record mismatch for xl.exe."
+  ],
+  "ide": {
+    "catalogSha256": "a864e5a02d398e7fee8c28618036fb5aba85652ac8823e0bc0a820b7d1c6e77e",
+    "sourceIndexSha256": "dbf4a524c2bedb03ce8b782bafae8bd7a64219512c6ebb0fb219e3408b12f4da",
+    "added": 0,
+    "removed": 0,
+    "validatedEntries": 22930,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "patches": {
+    "dev/extlibs/toml/package.patch": "28961b201a4773e1f82caeacd6f2769b6d99454e14be4921d10369f372f808f2"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

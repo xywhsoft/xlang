@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localToml": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-toml-20261227.json",
+    "provenanceSha256": "a9475cfaf0fd49230e44539b7598fb6af76b42666929cbf07f4da91c8072e526",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localNetrc": {
     "date": "2026-12-27",
     "platform": "win_x64",
