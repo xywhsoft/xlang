@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/20-console/04_write_diagnostic.xl
+// 预期输出 tea。
+// 标准输出只保留商品名。标准错误应单独得到一行 stock: low。
+console.writeLine("tea")
+console.error("stock: ")
+console.errorLine("low")
+console.flush()

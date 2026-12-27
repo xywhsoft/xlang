@@ -28,8 +28,9 @@
 
 ## 终端输出
 
-- [分别写入标准输出与标准错误](20-console/01_choose_output_stream.xl)
-- [在支持的终端中用命名常量设置样式](20-console/02_apply_named_style.xl)
+先练习[分段输出](20-console/03_write_parts.xl)和[读取一行](20-console/05_read_line.xl)，再比较[空行与输入结束](20-console/07_blank_or_eof.xl)。
+
+[终端输入与输出完整路线](20-console/README.md)还包括错误流、管道输入、逐字符读取、颜色与会话。
 
 ## 日期和时间
 

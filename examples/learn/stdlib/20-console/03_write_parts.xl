@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/20-console/03_write_parts.xl
+// 预期逐行输出 stock: 3、ready。
+// write 不换行。第一处 writeLine 接着写数量，第二处从下一行开始。
+console.write("stock: ")
+console.writeLine("3")
+console.writeLine("ready")
+console.flush()

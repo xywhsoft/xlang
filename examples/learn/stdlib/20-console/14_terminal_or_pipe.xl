@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/20-console/14_terminal_or_pipe.xl
+// 预期输出 ready。
+// isTerminal 默认检查标准输出。重定向时直接写普通文字。
+if console.isTerminal() then
+    auto options = ConsoleOptions()
+    options.raw = false
+    options.mouse = false
+    options.paste = false
+    options.alternateScreen = false
+    try
+        auto session = console.openSession(options)
+        try
+            session.write("ready")
+            session.flush()
+        finally
+            session.close()
+        end
+        console.writeLine()
+    catch NotImplementedError problem
+        // 能显示文字的终端也可能缺少会话支持。
+        console.writeLine("ready")
+    end
+else
+    console.writeLine("ready")
+end

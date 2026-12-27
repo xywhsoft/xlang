@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/20-console/05_read_line.xl
+// 预期输出 hello, tea。
+// 输入两个空格、tea、两个空格，再按回车。readLine 不保留行尾。
+auto line = console.readLine()
+if line != null then
+    string name = string.trim(line)
+    console.writeLine("hello, " + name)
+end

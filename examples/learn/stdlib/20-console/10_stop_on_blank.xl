@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/20-console/10_stop_on_blank.xl
+// 预期逐行输出 tea、rice、2。
+// 依次输入 tea、rice，再按一次空回车。文件提前结束时也要离开循环。
+int count = 0
+while true
+    auto line = console.readLine()
+    if line == null then
+        break
+    end
+    if line == "" then
+        break
+    end
+    println(line)
+    count += 1
+end
+println(count)

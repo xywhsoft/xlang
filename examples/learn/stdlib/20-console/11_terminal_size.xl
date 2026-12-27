@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/20-console/11_terminal_size.xl
+// 预期逐行输出 true、true。
+// 窗口大小会变化。试打印实际数字，再把标准输出重定向到文件比较。
+auto columns, rows = console.size()
+println(columns >= 0)
+println(rows >= 0)

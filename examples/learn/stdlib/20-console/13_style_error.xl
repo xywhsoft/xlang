@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/20-console/13_style_error.xl
+// 预期标准错误为 low stock。即使去掉样式，提示本身仍然清楚。
+auto warning = ConsoleStyle()
+warning.attributes = console.styleBold
+console.errorStyled("low stock", warning)
+console.errorLine()
+console.writeLine("checked")
+console.flush()

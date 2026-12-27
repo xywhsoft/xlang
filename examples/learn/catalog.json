@@ -18331,6 +18331,85 @@
       ]
     },
     {
+      "path": "stdlib/20-console/03_write_parts.xl",
+      "title": "接着上一段文字输出并换行",
+      "stdout": "stock: 3\nready\n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/04_write_diagnostic.xl",
+      "title": "把诊断分段写到标准错误",
+      "stdout": "tea\n",
+      "stderr": "stock: low\n"
+    },
+    {
+      "path": "stdlib/20-console/05_read_line.xl",
+      "title": "读一行文字并清理两端空白",
+      "stdout": "hello, tea\n",
+      "stdin": "  tea  \n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/06_read_two_lines.xl",
+      "title": "从两行输入拼出一条库存记录",
+      "stdout": "tea=3\n",
+      "stdin": "tea\n3\n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/07_blank_or_eof.xl",
+      "title": "区分空行与输入结束",
+      "stdout": "blank\nend\n",
+      "stdin": "\n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/08_default_at_eof.xl",
+      "title": "输入一开始就结束时使用默认文字",
+      "stdout": "guest\n",
+      "stdin": "",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/09_read_character.xl",
+      "title": "逐个读取两个不同字节长度的字符",
+      "stdout": "true\ntrue\n",
+      "stdin": "茶A\n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/10_stop_on_blank.xl",
+      "title": "循环读取多行直到遇到空行",
+      "stdout": "tea\nrice\n2\n",
+      "stdin": "tea\nrice\n\n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/11_terminal_size.xl",
+      "title": "查看输出区域的列数和行数",
+      "stdout": "true\ntrue\n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/12_color_and_text.xl",
+      "title": "选择前景色并在重定向时保留纯文字",
+      "stdout": "ready\n",
+      "stderr": ""
+    },
+    {
+      "path": "stdlib/20-console/13_style_error.xl",
+      "title": "在错误流上强调提示文字",
+      "stdout": "checked\n",
+      "stderr": "low stock\n"
+    },
+    {
+      "path": "stdlib/20-console/14_terminal_or_pipe.xl",
+      "title": "按终端能力选择会话或普通文本输出",
+      "stdout": "ready\n",
+      "stdin": "",
+      "stderr": ""
+    },
+    {
       "path": "stdlib/19-identifiers/02_compact_text.xl",
       "title": "只需要一段标识符文本时",
       "stdout": "32\ntrue\n"

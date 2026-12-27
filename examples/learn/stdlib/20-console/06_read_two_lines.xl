@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/20-console/06_read_two_lines.xl
+// 预期输出 tea=3。
+// 第一行输入 tea，第二行输入 3。连续两次 readLine 会各读一行。
+auto product = console.readLine()
+auto stock = console.readLine()
+if product != null and stock != null then
+    console.writeLine(product + "=" + stock)
+else
+    console.writeLine("incomplete record")
+end

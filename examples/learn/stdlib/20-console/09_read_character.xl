@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/20-console/09_read_character.xl
+// 预期逐行输出 true、true。
+// 输入 茶A 再按回车。一个汉字与一个英文字母各需要一次读取。
+auto first = console.readChar()
+auto second = console.readChar()
+if first != null and second != null then
+    println(first == '茶')
+    println(second == 'A')
+end

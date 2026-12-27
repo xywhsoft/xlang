@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/20-console/08_default_at_eof.xl
+// 预期输出 guest。
+// 不输入名字，直接结束输入。Windows 按 Ctrl+Z 再回车，Linux 按 Ctrl+D。
+// ?? 只在左侧为 null 时使用右侧的默认值，输入空行会怎样？
+string name = console.readLine() ?? "guest"
+println(name)

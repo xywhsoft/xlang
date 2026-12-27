@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/20-console/12_color_and_text.xl
+// 预期输出 ready。
+// 终端不支持颜色时依旧输出同一个单词，颜色不承载必要信息。
+auto style = ConsoleStyle()
+if console.colorMode() > 0 then
+    style.foreground = console.rgb(30, 160, 90)
+end
+console.writeStyled("ready", style)
+console.writeLine()
+console.flush()

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/20-console/07_blank_or_eof.xl
+// 预期逐行输出 blank、end。
+// 先按一次回车，再结束输入。Windows 在空行按 Ctrl+Z 再回车，Linux 按 Ctrl+D。
+auto first = console.readLine()
+if first != null then
+    if first == "" then
+        println("blank")
+    end
+end
+// 第二次读取没有下一行，结果是 null。
+if console.readLine() == null then
+    println("end")
+end
