@@ -1,0 +1,520 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "xhttp.body": {
+      "beforeTreeSha256": "6e3a56575bc5fd98284dc9a02981710472d22a4eceab2f9e1073b97a28570b83",
+      "treeSha256": "bab8c94daf5f819afdcaf561fd28570a3d50ffdf115cc121e97dc8a5457b6b22",
+      "snapshotSha256": "6be664589a620074d1a724525b64541aaa4d692c492a9ae68e52c6d18849ca12",
+      "unchangedSnapshotFiles": 7
+    },
+    "xhttp.body_async": {
+      "beforeTreeSha256": "5bdf052168dc8f4a3acd71208e643c6651491527b881b16597adf61e6fa7b3b2",
+      "treeSha256": "15a869f3844b4ad419ebbd80b1e5917bf416a54353139a0ed37f2e027768f259",
+      "snapshotSha256": "24c632c8cc937bbc954d820b7ce7ccdec74951b967a2ba3808994ee820c741de",
+      "unchangedSnapshotFiles": 5
+    },
+    "xhttp.body_codec": {
+      "beforeTreeSha256": "56ccbc2ded57fc90d6204af8f7ed32a365917c9507159d8cfcc3d45ac627a495",
+      "treeSha256": "cb8dcab4d4e8c6b0542d1860e7073d678041ebd3f79e6d4535a8e856773c2940",
+      "snapshotSha256": "b01675f7ebf61213a0272cfdcd5dd5d5d844dd58e6a421347354dd0703fa32e5",
+      "unchangedSnapshotFiles": 9
+    },
+    "xhttp.body_decode": {
+      "beforeTreeSha256": "181f6f8fad05e7860d23de0973dfdf615277c93be2a6f043fbf422d29c8648c5",
+      "treeSha256": "79a4e8636451559485f865929db36f752bb1314f43bce86a1430f5cbda127d79",
+      "snapshotSha256": "54eab3528f74320cd76cc4cb55112eef567c96c86263a8620ba1a72369617cdf",
+      "unchangedSnapshotFiles": 7
+    },
+    "xhttp.body_file": {
+      "beforeTreeSha256": "8afced0a5fabace282f4fe204540c36765fefe28ad9e5cdccff271dc4b4d3961",
+      "treeSha256": "28d1659179324400e2f6ffc059af88558ef61f1111de8ec57446f7c988e2328b",
+      "snapshotSha256": "51561aed0b3671461f40ed3b3525d3eb544f5e358c21c95e6a717ba1838edc2d",
+      "unchangedSnapshotFiles": 7
+    },
+    "xhttp.body_stream": {
+      "beforeTreeSha256": "59284441d0e1f788587fd2e9b14ca2c16ce58210b292c068d6c315086db862dd",
+      "treeSha256": "1c3ec27c5bfc5ec8f2821038ed6d35f53f4e1e3c241652ad0770daf7528b93a4",
+      "snapshotSha256": "9b4b9442bd569a6ef9c98a87e60d97932e9516091e81ca95871782cce89f06d1",
+      "unchangedSnapshotFiles": 7
+    },
+    "xhttp.form_data": {
+      "beforeTreeSha256": "16ccf237b9203261a88123fb2478e9f6b5a0edfe0443288b6ef1389554ad4b73",
+      "treeSha256": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+      "snapshotSha256": "a7faff3ba920593675e60a4f6a8ba612dab384f13a7a56a1c74f8adf8dbf00f8",
+      "unchangedSnapshotFiles": 6
+    },
+    "xhttp.multipart": {
+      "beforeTreeSha256": "21513c051bbb100b96ffb308b0c59038fe34d90485e82fd87693b7b8d46a4b0c",
+      "treeSha256": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+      "snapshotSha256": "d9447bdf222ef53ce00ecb7c266fba249cdf2a2460e5c62a9617559e912d5cbd",
+      "unchangedSnapshotFiles": 15
+    },
+    "xhttp.protocol": {
+      "beforeTreeSha256": "49aaf5b4f6b63af88cc03a42b5cd00d2be07f03ec7f3af4698e3df065276f34f",
+      "treeSha256": "c3326aa078bcac2a87af87a05a15b70e0582d9c49695a2248e982d0c352efde1",
+      "snapshotSha256": "c43b29c99a5d7de69e09308cd74b9dfa3929f1c00f63ea3b36fcc467b67dd68a",
+      "unchangedSnapshotFiles": 12
+    }
+  },
+  "stock": {
+    "inputs": {
+      "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+      "joint": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f"
+    },
+    "reportSha256": "6f8fa3084ed9ae206d4cb09501451474e5675db2e327b82367dd8042a7343fb4",
+    "combinedGateExit": 1,
+    "unchangedInputs": true,
+    "passing": 12,
+    "failures": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_file/xhttp_body_file_test",
+      "xhttp.body_stream/xhttp_body_stream_test",
+      "xhttp.protocol/boundaries",
+      "xhttp.protocol/http_protocol_globals"
+    ],
+    "unchangedEarlierCases": 17,
+    "joint": {
+      "case": "http_joint/http_joint",
+      "sha256": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "HTTP joint import: PASS\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "HTTP joint import: PASS\n",
+          "stderr": ""
+        }
+      },
+      "passed": true
+    },
+    "exitCodes": {
+      "http_joint/http_joint": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body/xhttp_body_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_async/xhttp_body_async_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_codec/xhttp_body_codec_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_decode/xhttp_body_decode_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_file/boundaries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_file/xhttp_body_file_test": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "xhttp.body_file/read_range": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_stream/xhttp_body_stream_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.form_data/boundaries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.form_data/xhttp_form_data_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.multipart/boundaries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.multipart/xhttp_multipart_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/boundaries": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.protocol/xhttp_protocol_cookie_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/xhttp_protocol_headers_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/xhttp_protocol_mime_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/http_protocol_globals": [
+        0,
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "source": {
+    "inputs": {
+      "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+      "joint": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f"
+    },
+    "reportSha256": "f346789da5b80108ad4b4cc207fcd461ec7d1c17ee4bcbb672218b5504a9d146",
+    "combinedGateExit": 1,
+    "unchangedInputs": true,
+    "passing": 14,
+    "failures": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_file/xhttp_body_file_test",
+      "xhttp.body_stream/xhttp_body_stream_test"
+    ],
+    "unchangedEarlierCases": 17,
+    "joint": {
+      "case": "http_joint/http_joint",
+      "sha256": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f",
+      "steps": {
+        "check": {
+          "exit": 0,
+          "stdout": "ok\n",
+          "stderr": ""
+        },
+        "jit": {
+          "exit": 0,
+          "stdout": "HTTP joint import: PASS\n",
+          "stderr": ""
+        },
+        "build": {
+          "exit": 0,
+          "stdout": "",
+          "stderr": ""
+        },
+        "exe": {
+          "exit": 0,
+          "stdout": "HTTP joint import: PASS\n",
+          "stderr": ""
+        }
+      },
+      "passed": true
+    },
+    "exitCodes": {
+      "http_joint/http_joint": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body/xhttp_body_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_async/xhttp_body_async_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_codec/xhttp_body_codec_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.body_decode/xhttp_body_decode_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_file/boundaries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_file/xhttp_body_file_test": [
+        0,
+        1,
+        0,
+        1
+      ],
+      "xhttp.body_file/read_range": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.body_stream/xhttp_body_stream_test": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "xhttp.form_data/boundaries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.form_data/xhttp_form_data_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.multipart/boundaries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.multipart/xhttp_multipart_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/boundaries": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/xhttp_protocol_cookie_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/xhttp_protocol_headers_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/xhttp_protocol_mime_test": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "xhttp.protocol/http_protocol_globals": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "guard": "dev/extlibs/qualification/check_http_compat.py",
+  "guardSha256": "0a4c0a0bb493f4b900669daaa5b60290642d59a993ac8be818351617e9dd86c4",
+  "jointTest": "dev/extlibs/qualification/http_joint.xl",
+  "jointTestSha256": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f",
+  "priorReportSha256": "13b8d9bca1d4cbb7d5b722bddc5752053162136dcae55b54ac0b5f104004206e",
+  "readonlyDependency": {
+    "name": "xhttp",
+    "unchangedTreeSha256": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14"
+  },
+  "beforeJoint": {
+    "case": "http_joint/http_joint",
+    "sha256": "7d44b95ab7f1f7553d02c686595eb42a749b210a5fab06b47c4276bd2aeddb1f",
+    "steps": {
+      "check": {
+        "exit": 0,
+        "stdout": "ok\n",
+        "stderr": ""
+      },
+      "jit": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "tcc: In file included from __xlvfs__/csrc_0.c:277:\nIn file included from D:/git/x-lang/release/win_x64/extlibs/xhttp.body/src/http/http_body.c:1:\nIn file included from D:/git/x-lang/release/win_x64/extlibs/xhttp.body/src/http/../internal/xrt_http_body.h:4:\nD:/git/x-lang/release/win_x64/extlibs/xhttp.body/src/http/../internal/xhttp_internal.h:14: error: redefinition of '__xhttpErrorSetInvalidArgument'\n",
+        "expected": "HTTP joint import: PASS\n"
+      },
+      "build": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "tcc: In file included from __xlvfs__/csrc_1.c:277:\nIn file included from D:/git/x-lang/release/win_x64/extlibs/xhttp.body/src/http/http_body.c:1:\nIn file included from D:/git/x-lang/release/win_x64/extlibs/xhttp.body/src/http/../internal/xrt_http_body.h:4:\nD:/git/x-lang/release/win_x64/extlibs/xhttp.body/src/http/../internal/xhttp_internal.h:14: error: redefinition of '__xhttpErrorSetInvalidArgument'\n"
+      }
+    },
+    "passed": false
+  },
+  "changes": {
+    "extlibs/xhttp.body/xlang.package.json": {
+      "beforeSha256": "ace51c033cec581d0baeb19bcbad6382dfc9a8a314c43586d10e1ee2bc1aa1e6",
+      "sha256": "ea75f6edbdfa10903d57231f59a4ba3e8167a79037a3a573f806a96429c36ce3"
+    },
+    "extlibs/xhttp.body_async/xlang.package.json": {
+      "beforeSha256": "3b914d61561a9b5892765592c4afb7073d31198fabd8c4c51bfbb7d1b6f1c3ff",
+      "sha256": "0d003121340f5bad1f4c38466070f7feab7bf925033d9b05cf1b66af872cfb54"
+    },
+    "extlibs/xhttp.body_codec/xlang.package.json": {
+      "beforeSha256": "e92e245e2d7b9ccdd4521744cfd78bd48379f1b729c7d9691a55d7d8129c8c8f",
+      "sha256": "3d48ef12c88d2b193410ad26451429d9e833dd09d80ea4128245f5a4aca1d915"
+    },
+    "extlibs/xhttp.body_decode/xlang.package.json": {
+      "beforeSha256": "f5f2c5eca39385831a48fc69d875ed1ed2ccfd599d4f9c9765e532a60efd14ff",
+      "sha256": "7f098ebb5d6b00e2b2a516b20d701bc721e87969ff3d72daadf305929a9ef763"
+    },
+    "extlibs/xhttp.body_file/include/xhttp_body_file_package.h": {
+      "beforeSha256": "572d258c4ea96472b0ec2495b119302022349a1082d58079c12fabbc884de33e",
+      "sha256": "6e910951af67d63ae157e38391246ac4d31a9b3c8c2c72ccfa0937a2cedf8983"
+    },
+    "extlibs/xhttp.body_stream/xlang.package.json": {
+      "beforeSha256": "71c2435729fddb4ca0c709ba2ab2d1ff011d844ccdcbff7d28c59bc0f19f79f4",
+      "sha256": "1874039f1a68f4e057f397b5863007d4ea73c4e16c8dd1dd15480fd6f53560f0"
+    },
+    "extlibs/xhttp.form_data/xlang.package.json": {
+      "beforeSha256": "a003efac3652a4680e8fd9b1b27dd2b0fe5285dd4dcf19114054600801861568",
+      "sha256": "4a0ad84094205d8193bf656559a2af1fd2d309ff018a890d5fbf9764142a8661"
+    },
+    "extlibs/xhttp.multipart/xlang.package.json": {
+      "beforeSha256": "54bdc8d5c92681bad497a84f18c96876c4a6d7647f356bf194acfe4a64549ad1",
+      "sha256": "cefbc77e08f6e844981c8b9b5651312f839ccf93d9fbcda9a7cf19e3f249da39"
+    },
+    "extlibs/xhttp.protocol/xlang.package.json": {
+      "beforeSha256": "edc56426d62b8eaf14c1d92bbcac92af543e095a296cae80b7268305f866d093",
+      "sha256": "29de38d5ee512590f643c89a3fba4b0ec14fbc3f9ca6ac2fd5811d31cf592103"
+    },
+    "extlibs/xhttp.body/src/compat/xhttp_body_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "db3e12e570a2fc51f9db5509297cd7eed73cb51c48a9071ed74cdc5ff853da45"
+    },
+    "extlibs/xhttp.body_async/src/compat/xhttp_body_async_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "c02a581c67a754c5c705ed48c4d46f4154cb56c049e02613441eaf9a9ddb73ce"
+    },
+    "extlibs/xhttp.body_codec/src/compat/xhttp_body_codec_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "3fb555d42645d9881198d9c576474c0f16c36292db44a2aeaab027f86a679b03"
+    },
+    "extlibs/xhttp.body_decode/src/compat/xhttp_body_decode_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "3f5de5d6b322bbac1b22d11791faf6a2d9bc781491062a98e45a03256c338b39"
+    },
+    "extlibs/xhttp.body_stream/src/compat/xhttp_body_stream_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "b4f14e9d4a03c8aa0c881adbcb7df6426d4fb71def42fb24318e6a9e708c3c3d"
+    },
+    "extlibs/xhttp.form_data/src/compat/xhttp_form_data_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "1c231ffc8f2330c6215ca8c0e785b77d450d4de59cee2406ee9e9eb4d962a2e9"
+    },
+    "extlibs/xhttp.multipart/src/compat/xhttp_multipart_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "6de016518b3977eb0e2d4186c10a50d8926317f8ff3664f3401aeb588e027b8c"
+    },
+    "extlibs/xhttp.protocol/src/compat/xhttp_protocol_standalone.c": {
+      "beforeSha256": null,
+      "sha256": "8ed2ffbe7e93ccdd74e40efd8baf6a3d255f943913076e215e0b3784a6fee1e8"
+    }
+  },
+  "approach": "Compile the eight standalone protocol implementations only when the shared xhttp provider is absent. File bodies keep their implementation and use the common support helpers when present. No dependency snapshot or upstream file changed.",
+  "native": {
+    "gccFlags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fsyntax-only"
+    ],
+    "isolatedTranslationUnits": 9,
+    "gccExit": 0,
+    "installedBufferTransferExit": 0,
+    "command": "pwsh -NoProfile -File tools/run_extlib_c.ps1 -Package xhttp.protocol -Source release/win_x64/extlibs/xhttp.protocol/test/buffer_transfer.c"
+  },
+  "limitations": [
+    "Legacy singleton lifetime failures still keep both aggregate gates red. The new combined probe uses function-local owners.",
+    "xhttp.client transport is qualified separately. Linux is pending.",
+    "Previous delivery fingerprint mismatch for xl.exe is outside this change."
+  ],
+  "ide": {
+    "catalogSha256": "928997a5ee33173c02df4391c3be7df8580dab619b0f5bd1a7759872e2b435c1",
+    "sourceIndexSha256": "2af1c72ea679a186ae469aa030013c8fa1cb4808797f7787e5ccd1d5b81ea337",
+    "added": 0,
+    "removed": 0,
+    "validatedEntries": 22930,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true,
+    "changedManifestHashes": 8
+  },
+  "patches": {
+    "dev/extlibs/http-joint/package.patch": "7f4b9bb4340d26ab369fdea44cc407cd24d0deb43c42fb0f0d54c3b775af2866"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

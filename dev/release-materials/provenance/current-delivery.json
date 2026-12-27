@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localHttpJoint": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-http-joint-20261227.json",
+    "provenanceSha256": "ca5aac9f775440ef3d3fe45093144eba8a8985672d30cc57da7c12e5ef1bfdf6",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localHttpBodyFile": {
     "date": "2026-12-27",
     "platform": "win_x64",

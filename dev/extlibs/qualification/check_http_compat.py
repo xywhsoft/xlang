@@ -39,13 +39,15 @@ CASES = {
     },
 }
 GLOBALS = HERE / "http_protocol_globals.xl"
+JOINT = HERE / "http_joint.xl"
+JOINT_PACKAGES = frozenset(CASES)
 
 
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inputs(cli, packages, names):
+def inputs(cli, packages, names, joint=False):
     result = {"cli": sha256(cli), "trees": {}}
     for dll in ("xl.dll", "xlc.dll"):
         path = cli.parent / dll
@@ -56,11 +58,15 @@ def inputs(cli, packages, names):
 
     # Include transitive imports even when running a single package.
     pending = list(names)
+    if joint:
+        # Read-only dependency. Its dynamic and static providers own the shared symbols.
+        result["joint"] = sha256(JOINT)
+        pending.extend(sorted(JOINT_PACKAGES | {"xhttp"}))
     while pending:
         name = pending.pop()
         if name in result["trees"]:
             continue
-        if name not in CASES:
+        if name not in CASES and name != "xhttp":
             raise ValueError(f"unexpected dependency {name}")
         package = packages / name
         manifest = json.loads((package / "xlang.package.json").read_bytes())
@@ -73,7 +79,9 @@ def inputs(cli, packages, names):
     return result
 
 
-def cases(packages, names):
+def cases(packages, names, joint=False):
+    if joint:
+        yield "http_joint", JOINT, "HTTP joint import: PASS"
     for name in names:
         directory = packages / name / "test"
         found = {p.stem for p in directory.glob("*.xl")}
@@ -133,13 +141,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cli", type=Path, default=RUNTIME / "xl.exe")
     parser.add_argument("--packages", type=Path, default=RUNTIME / "extlibs")
-    parser.add_argument("--package", choices=CASES, action="append")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--package", choices=CASES, action="append")
+    target.add_argument("--joint", action="store_true", help="Only exercise modern and legacy imports together")
     parser.add_argument("--jobs", type=int, choices=(1, 2, 3, 4), default=1)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     cli, packages = args.cli.resolve(), args.packages.resolve()
-    names = list(dict.fromkeys(args.package or CASES))
-    before = inputs(cli, packages, names)
+    names = [] if args.joint else list(dict.fromkeys(args.package or CASES))
+    joint = not args.package
+    before = inputs(cli, packages, names, joint)
     work = ROOT / "build/test"
     work.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="compat-http-", dir=work) as temp:
@@ -151,8 +162,8 @@ def main():
             return result
 
         with ThreadPoolExecutor(args.jobs) as pool:
-            results = list(pool.map(exercise, cases(packages, names)))
-    stable = before == inputs(cli, packages, names)
+            results = list(pool.map(exercise, cases(packages, names, joint)))
+    stable = before == inputs(cli, packages, names, joint)
     report = {"inputs": before, "inputsUnchanged": stable, "results": results}
     if args.report:
         args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

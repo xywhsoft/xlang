@@ -7,8 +7,7 @@
     "artifact": {
         "kind": "source",
         "cSources": [
-            "src/http/http_body.c",
-            "src/http/http_body_compose.c",
+            "src/compat/xhttp_body_standalone.c",
             "src/xlang/xhttp_body_native_common.c",
             "src/xlang/xhttp_body_native.c"
         ],

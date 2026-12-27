@@ -7,9 +7,7 @@
     "artifact": {
         "kind": "source",
         "cSources": [
-            "src/http/http_body_transform.c",
-            "src/http/http_body_deflate.c",
-            "src/http/http_body_inflate.c",
+            "src/compat/xhttp_body_codec_standalone.c",
             "src/xlang/xhttp_body_codec_native.c"
         ],
         "xlSources": ["src/xlang/xhttp_body_codec.xl"],

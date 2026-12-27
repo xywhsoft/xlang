@@ -159,6 +159,14 @@ Windows x64 的 [文件正文绑定](../../dev/extlibs/http-body-file/package.pa
 
 在仓库根目录运行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body_file`。详见[分包指纹和逐阶段退出码](../../dev/release-materials/provenance/extlib-maintenance-http-body-file-20261227.json)。
 
+### 新旧 HTTP 包联合导入
+
+Windows x64 上，九个旧分包单独使用时保留各自实现。与新版 `xhttp` 同时导入时，[编译入口](../../dev/extlibs/http-joint/package.patch)改用其动态库或静态库提供的同名函数。文件正文保留自身实现并复用公共辅助函数。九份快照及其登记的文件保持原样。新版 `xhttp` 只作为只读依赖。
+
+[联合用例](../../dev/extlibs/qualification/http_joint.xl)覆盖 URL、标头、压缩与解码、表单、随机边界、文件区间和单槽流。读取下一块之前须释放当前借出的流数据块。原版因重复定义无法运行。两套编译器均已通过联合用例的检查、JIT、独立编译和执行。GCC 严格检查了九个编译单元，协议包的原生缓冲区测试通过。IDE 仅替换八份包清单指纹。
+
+单独复验可运行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --joint`。省略 `--joint` 时，安装版通过 12/18，源码版通过 14/18。原 17 项各阶段输出和退出码均未改变。顶层生命周期仍有失败，客户端传输和 Linux 待验。详见[逐包指纹及结果](../../dev/release-materials/provenance/extlib-maintenance-http-joint-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。

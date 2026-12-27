@@ -1,0 +1,73 @@
+// 一次加载新版 xhttp 和九个旧协议及正文包，覆盖两种链接方式。
+import xhttp
+from xhttp import Url
+import xhttp.body
+from xhttp.body import Body
+import xhttp.body_async
+from xhttp.body_async import AsyncBodyReader
+import xhttp.body_file
+import xhttp.body_decode
+import xhttp.body_codec
+import xhttp.body_stream
+from xhttp.body_stream import BodyStream
+import xhttp.protocol
+from xhttp.protocol import Headers
+import xhttp.multipart
+from xhttp.multipart import MultipartBoundary
+import xhttp.form_data
+from xhttp.form_data import FormData
+
+
+
+func checkFields()
+    assert Url.parse("https://example.test/api?q=1").host() == "example.test"
+    auto headers = Headers()
+    assert headers.add("Content-Encoding", "gzip")
+    auto gzip = xhttp.body_codec.deflate(Body.fromText("payload"))
+    auto decoded = xhttp.body_decode.decode(gzip, headers)
+    assert decoded.applied and decoded.body.text() == "payload"
+    auto form = FormData()
+    form.append("field", decoded.body)
+    assert form.count("field") == 1
+    assert MultipartBoundary.random().valid
+end
+
+
+
+// 单槽管道须先归还借出的块，才会通知下一个读取者 EOF。
+async func readChunk(AsyncBodyReader consumer) as string
+    auto chunk = await consumer.nextAsync(3)
+    if chunk == null then throw RuntimeError "missing stream bytes" end
+    return chunk.text()
+end
+
+
+
+async func checkStream(string path)
+    auto body = await xhttp.body_file.openRange(path, 1, 3)
+    auto reader = AsyncBodyReader(body)
+    auto data = await reader.nextAsync(3)
+    if data == null then throw RuntimeError "missing file bytes" end
+    assert data.text() == "abc"
+    assert await reader.nextAsync(1) == null
+
+    auto stream = BodyStream.open(8, 1)
+    auto consumer = stream.reader()
+    assert stream.writeText(data.text()) == xhttp.body_stream.STREAM_OK
+    assert stream.close()
+    assert await readChunk(consumer) == "abc"
+    assert await consumer.nextAsync(1) == null
+end
+
+
+
+checkFields()
+string path = "http-joint.tmp"
+assert not file.exists(path)
+assert file.writeText(path, "-abc-")
+try
+    await checkStream(path)
+finally
+    assert file.delete(path)
+end
+println("HTTP joint import: PASS")

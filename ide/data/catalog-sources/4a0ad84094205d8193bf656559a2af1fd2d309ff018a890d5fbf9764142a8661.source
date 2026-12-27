@@ -7,9 +7,7 @@
     "artifact": {
         "kind": "source",
         "cSources": [
-            "src/http/form_data.c",
-            "src/http/form_data_multipart.c",
-            "src/http/form_data_parse.c",
+            "src/compat/xhttp_form_data_standalone.c",
             "src/xlang/xhttp_form_data_native_common.c",
             "src/xlang/xhttp_form_data_native.c",
             "src/xlang/xhttp_form_data_native_parse.c"

@@ -1,0 +1,212 @@
+--- a/extlibs/xhttp.body/xlang.package.json
++++ b/extlibs/xhttp.body/xlang.package.json
+@@ -7,8 +7,7 @@
+     "artifact": {
+         "kind": "source",
+         "cSources": [
+-            "src/http/http_body.c",
+-            "src/http/http_body_compose.c",
++            "src/compat/xhttp_body_standalone.c",
+             "src/xlang/xhttp_body_native_common.c",
+             "src/xlang/xhttp_body_native.c"
+         ],
+--- a/extlibs/xhttp.body_async/xlang.package.json
++++ b/extlibs/xhttp.body_async/xlang.package.json
+@@ -7,7 +7,7 @@
+     "artifact": {
+         "kind": "source",
+         "cSources": [
+-            "src/http/http_body_async.c",
++            "src/compat/xhttp_body_async_standalone.c",
+             "src/xlang/xhttp_body_async_native.c"
+         ],
+         "xlSources": ["src/xlang/xhttp_body_async.xl"],
+--- a/extlibs/xhttp.body_codec/xlang.package.json
++++ b/extlibs/xhttp.body_codec/xlang.package.json
+@@ -7,9 +7,7 @@
+     "artifact": {
+         "kind": "source",
+         "cSources": [
+-            "src/http/http_body_transform.c",
+-            "src/http/http_body_deflate.c",
+-            "src/http/http_body_inflate.c",
++            "src/compat/xhttp_body_codec_standalone.c",
+             "src/xlang/xhttp_body_codec_native.c"
+         ],
+         "xlSources": ["src/xlang/xhttp_body_codec.xl"],
+--- a/extlibs/xhttp.body_decode/xlang.package.json
++++ b/extlibs/xhttp.body_decode/xlang.package.json
+@@ -7,7 +7,7 @@
+     "artifact": {
+         "kind": "source",
+         "cSources": [
+-            "src/http/http_body_decode.c",
++            "src/compat/xhttp_body_decode_standalone.c",
+             "src/xlang/xhttp_body_decode_native.c"
+         ],
+         "xlSources": ["src/xlang/xhttp_body_decode.xl"],
+--- a/extlibs/xhttp.body_file/include/xhttp_body_file_package.h
++++ b/extlibs/xhttp.body_file/include/xhttp_body_file_package.h
+@@ -12,6 +12,11 @@
+ #include <xruntime.h>
+ #include <xl_extlib_abi.h>
+ 
++/* 新版协议头已定义同名的错误和视图辅助函数。 */
++#if defined(XHTTP_DETAIL_SUPPORT_H) && !defined(XHTTP_INTERNAL_H)
++	#define XHTTP_INTERNAL_H
++#endif
++
+ #include "xrt/http_body.h"
+ #include "xrt/http_body_file.h"
+ 
+--- a/extlibs/xhttp.body_stream/xlang.package.json
++++ b/extlibs/xhttp.body_stream/xlang.package.json
+@@ -7,7 +7,7 @@
+     "artifact": {
+         "kind": "source",
+         "cSources": [
+-            "src/http/http_body_stream.c",
++            "src/compat/xhttp_body_stream_standalone.c",
+             "src/xlang/xhttp_body_stream_native.c"
+         ],
+         "xlSources": ["src/xlang/xhttp_body_stream.xl"],
+--- a/extlibs/xhttp.form_data/xlang.package.json
++++ b/extlibs/xhttp.form_data/xlang.package.json
+@@ -7,9 +7,7 @@
+     "artifact": {
+         "kind": "source",
+         "cSources": [
+-            "src/http/form_data.c",
+-            "src/http/form_data_multipart.c",
+-            "src/http/form_data_parse.c",
++            "src/compat/xhttp_form_data_standalone.c",
+             "src/xlang/xhttp_form_data_native_common.c",
+             "src/xlang/xhttp_form_data_native.c",
+             "src/xlang/xhttp_form_data_native_parse.c"
+--- a/extlibs/xhttp.multipart/xlang.package.json
++++ b/extlibs/xhttp.multipart/xlang.package.json
+@@ -7,13 +7,7 @@
+     "artifact": {
+         "kind": "source",
+         "cSources": [
+-            "src/http/http_language_common.c",
+-            "src/http/http_ext_value.c",
+-            "src/http/http_content_disposition.c",
+-            "src/http/multipart.c",
+-            "src/http/multipart_write.c",
+-            "src/http/multipart_stream.c",
+-            "src/http/multipart_random.c",
++            "src/compat/xhttp_multipart_standalone.c",
+             "src/xlang/xhttp_multipart_native_common.c",
+             "src/xlang/xhttp_multipart_native_parser.c",
+             "src/xlang/xhttp_multipart_native_writer.c",
+--- a/extlibs/xhttp.protocol/xlang.package.json
++++ b/extlibs/xhttp.protocol/xlang.package.json
+@@ -8,11 +8,7 @@
+         "kind": "source",
+         "nativeLeafDestructors": ["Headers.xhttp_protocol_headers_destroy_abi", "HeadersIter.xhttp_protocol_headers_destroy_abi", "Cookies.xhttp_protocol_cookies_destroy_abi", "SetCookie.xhttp_protocol_set_cookie_destroy_abi", "MediaType.xhttp_protocol_media_destroy_abi"],
+         "cSources": [
+-            "src/http/http_headers.c",
+-            "src/http/cookie.c",
+-            "src/http/set_cookie.c",
+-            "src/http/mime.c",
+-            "src/http/mime_types.c",
++            "src/compat/xhttp_protocol_standalone.c",
+             "src/xlang/xhttp_protocol_native_common.c",
+             "src/xlang/xhttp_protocol_native_headers.c",
+             "src/xlang/xhttp_protocol_native_cookie.c",
+diff --git a/extlibs/xhttp.body/src/compat/xhttp_body_standalone.c b/extlibs/xhttp.body/src/compat/xhttp_body_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body/src/compat/xhttp_body_standalone.c
+@@ -0,0 +1,6 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/http_body.c"
++#include "../http/http_body_compose.c"
++#endif
+diff --git a/extlibs/xhttp.body_async/src/compat/xhttp_body_async_standalone.c b/extlibs/xhttp.body_async/src/compat/xhttp_body_async_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body_async/src/compat/xhttp_body_async_standalone.c
+@@ -0,0 +1,5 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/http_body_async.c"
++#endif
+diff --git a/extlibs/xhttp.body_codec/src/compat/xhttp_body_codec_standalone.c b/extlibs/xhttp.body_codec/src/compat/xhttp_body_codec_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body_codec/src/compat/xhttp_body_codec_standalone.c
+@@ -0,0 +1,7 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/http_body_transform.c"
++#include "../http/http_body_deflate.c"
++#include "../http/http_body_inflate.c"
++#endif
+diff --git a/extlibs/xhttp.body_decode/src/compat/xhttp_body_decode_standalone.c b/extlibs/xhttp.body_decode/src/compat/xhttp_body_decode_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body_decode/src/compat/xhttp_body_decode_standalone.c
+@@ -0,0 +1,5 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/http_body_decode.c"
++#endif
+diff --git a/extlibs/xhttp.body_stream/src/compat/xhttp_body_stream_standalone.c b/extlibs/xhttp.body_stream/src/compat/xhttp_body_stream_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body_stream/src/compat/xhttp_body_stream_standalone.c
+@@ -0,0 +1,5 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/http_body_stream.c"
++#endif
+diff --git a/extlibs/xhttp.form_data/src/compat/xhttp_form_data_standalone.c b/extlibs/xhttp.form_data/src/compat/xhttp_form_data_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.form_data/src/compat/xhttp_form_data_standalone.c
+@@ -0,0 +1,7 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/form_data.c"
++#include "../http/form_data_multipart.c"
++#include "../http/form_data_parse.c"
++#endif
+diff --git a/extlibs/xhttp.multipart/src/compat/xhttp_multipart_standalone.c b/extlibs/xhttp.multipart/src/compat/xhttp_multipart_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.multipart/src/compat/xhttp_multipart_standalone.c
+@@ -0,0 +1,11 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/http_language_common.c"
++#include "../http/http_ext_value.c"
++#include "../http/http_content_disposition.c"
++#include "../http/multipart.c"
++#include "../http/multipart_write.c"
++#include "../http/multipart_stream.c"
++#include "../http/multipart_random.c"
++#endif
+diff --git a/extlibs/xhttp.protocol/src/compat/xhttp_protocol_standalone.c b/extlibs/xhttp.protocol/src/compat/xhttp_protocol_standalone.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.protocol/src/compat/xhttp_protocol_standalone.c
+@@ -0,0 +1,9 @@
++/* 单独导入旧分包时编译本包的协议实现。与新版 xhttp 一同导入时，
++ * 由其动态库或静态库提供实现，避免在同一个程序内混用两份同名符号。 */
++#ifndef XHTTP_SINGLE_HEADER_H
++#include "../http/http_headers.c"
++#include "../http/cookie.c"
++#include "../http/set_cookie.c"
++#include "../http/mime.c"
++#include "../http/mime_types.c"
++#endif

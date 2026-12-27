@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "7748e4eb1689f7ae8cea38635cd8a57362a02ff5f5f025ea9a739f4b03de1e5c",
+  "catalogSha256": "928997a5ee33173c02df4391c3be7df8580dab619b0f5bd1a7759872e2b435c1",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2904,7 +2904,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body/xlang.package.json",
-      "sha256": "ace51c033cec581d0baeb19bcbad6382dfc9a8a314c43586d10e1ee2bc1aa1e6",
+      "sha256": "ea75f6edbdfa10903d57231f59a4ba3e8167a79037a3a573f806a96429c36ce3",
       "state": "available"
     },
     {
@@ -2919,7 +2919,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_async/xlang.package.json",
-      "sha256": "3b914d61561a9b5892765592c4afb7073d31198fabd8c4c51bfbb7d1b6f1c3ff",
+      "sha256": "0d003121340f5bad1f4c38466070f7feab7bf925033d9b05cf1b66af872cfb54",
       "state": "available"
     },
     {
@@ -2934,7 +2934,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_codec/xlang.package.json",
-      "sha256": "e92e245e2d7b9ccdd4521744cfd78bd48379f1b729c7d9691a55d7d8129c8c8f",
+      "sha256": "3d48ef12c88d2b193410ad26451429d9e833dd09d80ea4128245f5a4aca1d915",
       "state": "available"
     },
     {
@@ -2949,7 +2949,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_decode/xlang.package.json",
-      "sha256": "f5f2c5eca39385831a48fc69d875ed1ed2ccfd599d4f9c9765e532a60efd14ff",
+      "sha256": "7f098ebb5d6b00e2b2a516b20d701bc721e87969ff3d72daadf305929a9ef763",
       "state": "available"
     },
     {
@@ -2979,7 +2979,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.body_stream/xlang.package.json",
-      "sha256": "71c2435729fddb4ca0c709ba2ab2d1ff011d844ccdcbff7d28c59bc0f19f79f4",
+      "sha256": "1874039f1a68f4e057f397b5863007d4ea73c4e16c8dd1dd15480fd6f53560f0",
       "state": "available"
     },
     {
@@ -3009,7 +3009,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.form_data/xlang.package.json",
-      "sha256": "a003efac3652a4680e8fd9b1b27dd2b0fe5285dd4dcf19114054600801861568",
+      "sha256": "4a0ad84094205d8193bf656559a2af1fd2d309ff018a890d5fbf9764142a8661",
       "state": "available"
     },
     {
@@ -3024,7 +3024,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.multipart/xlang.package.json",
-      "sha256": "54bdc8d5c92681bad497a84f18c96876c4a6d7647f356bf194acfe4a64549ad1",
+      "sha256": "cefbc77e08f6e844981c8b9b5651312f839ccf93d9fbcda9a7cf19e3f249da39",
       "state": "available"
     },
     {
@@ -3039,7 +3039,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.protocol/xlang.package.json",
-      "sha256": "edc56426d62b8eaf14c1d92bbcac92af543e095a296cae80b7268305f866d093",
+      "sha256": "29de38d5ee512590f643c89a3fba4b0ec14fbc3f9ca6ac2fd5811d31cf592103",
       "state": "available"
     },
     {
