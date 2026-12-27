@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "storage_fixture.h"
 
 #ifdef _WIN32
 #define API __declspec(dllexport)
@@ -168,6 +169,7 @@ API int LIBUSB_CALL libusb_init_context(libusb_context **ctx, const struct libus
         }
     }
     assert(context.log);
+    storage_init();
     context.active = 1;
     visible_child = &devices[1];
     next_scan_fails = 0;
@@ -213,6 +215,7 @@ API void LIBUSB_CALL libusb_exit(libusb_context *ctx)
     if (fixture_heap) FreeLibrary(fixture_heap);
     fixture_heap = NULL;
 #endif
+    storage_exit();
     context.active = 0;
     context.log = NULL;
 }
@@ -297,11 +300,18 @@ API int LIBUSB_CALL libusb_get_device_descriptor(libusb_device *device, struct l
         .idVendor = 0x4567, .idProduct = device == &replacement ? 0x89ac : 0x89ab, .bcdDevice = 0x0123,
         .iManufacturer = 1, .iProduct = 2, .iSerialNumber = 3, .bNumConfigurations = 1
     };
+    if (storage.phase && device->index) {
+        dest->idVendor = storage_is("vendor") ? 0x4567 : 0x46f4;
+        dest->idProduct = 1;
+    }
     return 0;
 }
 
 API uint8_t LIBUSB_CALL libusb_get_bus_number(libusb_device *device) { (void)device; return 8; }
-API uint8_t LIBUSB_CALL libusb_get_device_address(libusb_device *device) { return (uint8_t)(9 + device->index); }
+API uint8_t LIBUSB_CALL libusb_get_device_address(libusb_device *device)
+{
+    return storage.phase && device->index ? 254 : (uint8_t)(9 + device->index);
+}
 API uint8_t LIBUSB_CALL libusb_get_port_number(libusb_device *device) { return device->index ? 4 : 0; }
 API int LIBUSB_CALL libusb_get_device_speed(libusb_device *device)
 {
@@ -426,6 +436,16 @@ API int LIBUSB_CALL libusb_get_config_descriptor(libusb_device *device, uint8_t 
         .bLength = 7, .bDescriptorType = LIBUSB_DT_ENDPOINT, .bEndpointAddress = 0x04,
         .bmAttributes = 2, .wMaxPacketSize = 512
     };
+    if (storage.phase) {
+        fixture->interface.num_altsetting = 1;
+        fixture->settings[0].bInterfaceClass = 8;
+        fixture->settings[0].bInterfaceSubClass = 6;
+        fixture->settings[0].bInterfaceProtocol = storage_is("protocol") ? 0 : 80;
+        fixture->settings[0].bNumEndpoints = 2;
+        fixture->settings[0].endpoint = fixture->endpoints;
+        fixture->endpoints[0].bmAttributes = storage_is("endpoint") ? 3 : 2;
+        fixture->endpoints[0].wMaxPacketSize = 512;
+    }
     ++configurations;
     *out = &fixture->config;
     return 0;
@@ -670,6 +690,7 @@ static int open_handle(libusb_device *device, libusb_device_handle **handle, int
     if (!*handle) return LIBUSB_ERROR_NO_MEM;
     (*handle)->device = libusb_ref_device(device);
     (*handle)->configuration = 8;
+    if (storage_is("bound")) (*handle)->kernel_driver = 1;
     (*handle)->wrapped = wrapped;
     wrapped_handles += (unsigned)wrapped;
     if (poll_added) poll_added(31, 5, poll_userdata);
@@ -699,7 +720,7 @@ API int LIBUSB_CALL libusb_wrap_sys_device(libusb_context *ctx, intptr_t system_
 
 API void LIBUSB_CALL libusb_close(libusb_device_handle *handle)
 {
-    assert(!handle->streams && !handle->dma);
+    assert(!handle->streams && !handle->dma && !storage.claimed);
     if (poll_removed) poll_removed(31, poll_userdata);
     if (handle->wrapped) {
         assert(wrapped_handles == 1 && wrapped_device.refs == 1 && !queued);
@@ -738,6 +759,11 @@ API int LIBUSB_CALL libusb_claim_interface(libusb_device_handle *handle, int ind
     assert(context.active && handle->device->index == 1 && handle->device->refs);
     if (index != 2) return LIBUSB_ERROR_NOT_FOUND;
     if (handle->kernel_driver && !handle->auto_detach) return LIBUSB_ERROR_BUSY;
+    if (storage.phase) {
+        assert(!storage.claimed && !strcmp(storage.phase, "serial"));
+        storage.claimed = true;
+        storage.phase = "claim";
+    }
     if (handle->auto_detach) handle->kernel_driver = 0;
     return 0;
 }
@@ -745,6 +771,10 @@ API int LIBUSB_CALL libusb_claim_interface(libusb_device_handle *handle, int ind
 API int LIBUSB_CALL libusb_release_interface(libusb_device_handle *handle, int index)
 {
     assert(context.active && handle->device->refs);
+    if (storage.phase) {
+        assert(storage.claimed && index == 2 && !queued && !allocated_transfers);
+        storage.claimed = false;
+    }
     return index == 2 ? 0 : LIBUSB_ERROR_NOT_FOUND;
 }
 
@@ -816,6 +846,7 @@ API int LIBUSB_CALL libusb_bulk_transfer(libusb_device_handle *handle, unsigned 
 {
     *actual = 0;
     assert(context.active && handle->device->refs && (data || length == 0));
+    if (storage.phase) return storage_bulk(endpoint, data, length, actual, timeout);
     if ((endpoint == 0x83 || endpoint == 4) && length == 0 && timeout == 0) return 0;
     if (endpoint == 0x83 && length == 8 && timeout == 21) {
         memcpy(data, "B\0", 2);
@@ -877,6 +908,7 @@ API int LIBUSB_CALL libusb_control_transfer(libusb_device_handle *handle, uint8_
             return 4;
         }
         if (value == 0x0303 && index == 0x0409 && size >= 4) {
+            if (storage.phase) return storage_serial(data, size);
             memcpy(data, "\x04\x03\x00\xd8", 4);
             return 4;
         }
@@ -1065,6 +1097,10 @@ API unsigned xl_usb_fixture_live_transfers(void)
 API int LIBUSB_CALL libusb_submit_transfer(struct libusb_transfer *transfer)
 {
     assert(context.active && transfer->dev_handle->device->refs && transfer->buffer);
+    if (storage.phase) {
+        int status = storage_submit(transfer);
+        if (status) return status;
+    }
     if (transfer->timeout == 123) assert(uses_dma(transfer));
     if (transfer->dev_handle->raw_io && transfer->endpoint == 131 &&
         (transfer->length % 4 || transfer->length > 65536)) return LIBUSB_ERROR_INVALID_PARAM;
@@ -1255,6 +1291,11 @@ API void LIBUSB_CALL libusb_free_pollfds(const struct libusb_pollfd **list)
 static void fill_completion(Pending request)
 {
     struct libusb_transfer *transfer = request.transfer;
+    if (storage.phase) {
+        assert(!request.cancelled);
+        storage_complete(transfer);
+        return;
+    }
     if (transfer->type == LIBUSB_TRANSFER_TYPE_ISOCHRONOUS) {
         const bool uniform = transfer->timeout == 66;
         const bool reused = transfer->timeout == 67;

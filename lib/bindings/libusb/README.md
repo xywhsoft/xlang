@@ -184,6 +184,17 @@ The device management declarations link directly to its public C functions.
   hotplug test pass `--storage` to the host driver
   `tools/run_libusb_hotplug_qemu.py` as well, with a guest that runs the
   checker using `--hotplug --storage` and exports `hotplug.json`.
+- For offline coverage, run `tools/check_libusb_descriptor_fixture.py`
+  with `--cli` and `--package-root`. It runs the same storage example with
+  a private backend at mock address 254. The backend accepts exactly the
+  31-byte INQUIRY request. It returns 36 valid bytes in a 64-byte buffer
+  and a matching 13-byte status. The other 13 scenarios reject a wrong
+  device, protocol, endpoint, serial or driver state, a short command,
+  failed submission, short data, timeout, wrong tag, nonzero residue,
+  failed status or a short status packet. The checker verifies the error
+  and release of transfers, interfaces and device references in each run.
+  These checks exercise the binding and example, without testing a host
+  driver or replacing the separate QEMU run.
 - An active transfer returns `ERROR_BUSY` from `close()`. Call `cancel()`
   and handle events until its terminal completion before closing. Dropping
   an active xlang handle requests cancellation. A native reference retains

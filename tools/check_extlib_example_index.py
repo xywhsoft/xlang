@@ -8,6 +8,11 @@ from pathlib import Path
 import re
 from collections import Counter
 
+if __package__:
+    from .libusb_storage_evidence import INQUIRY_SOURCE, verify_inquiry
+else:
+    from libusb_storage_evidence import INQUIRY_SOURCE, verify_inquiry
+
 
 ROOT = Path(__file__).resolve().parents[1]
 LABELS = {
@@ -45,7 +50,8 @@ def classify(report):
     require(report['platform'] == 'win_x64', 'Expected a Windows receipt')
     regular = report['individualWindowsSuites']
     simulated = report['additionalSimulatedDeviceExamples']
-    startup = report['windowsStartupOnly']
+    inquiry = simulated.get('storageInquiry')
+    startup = report['windowsStorageGuard' if inquiry is not None else 'windowsStartupOnly']
     packages = regular['packages']
     require(packages.keys() == LABELS.keys(), 'Unexpected package set')
     require(all(map(passed, (regular, simulated, startup))), 'Missing check, JIT or AOT results')
@@ -75,8 +81,13 @@ def classify(report):
     for path in simulated['examples']:
         require(path.startswith('libusb/'), f'Unexpected simulated device case {path}')
         add(path, 2)
-    require(startup['source'] == 'libusb/examples/storage_inquiry.xl', 'Unexpected startup case')
-    add(startup['source'], 3)
+    require(startup['source'] == 'libusb/' + INQUIRY_SOURCE, 'Unexpected startup case')
+    if inquiry is None:
+        add(startup['source'], 3)
+    else:
+        require('windowsStartupOnly' not in report, 'Ambiguous USB storage classification')
+        verify_inquiry(inquiry, startup['sha256'])
+        require(startup['source'] in simulated['examples'], 'Missing simulated USB storage example')
     require(len(rows) == report['checkedExamples'], 'Combined example count mismatch')
     return rows
 
@@ -106,10 +117,13 @@ def render(root, report_path, report, guide):
                                guide, flags=re.M)
         require(count == 1, f'Missing or duplicate offline row for {label}')
 
+    device_summary = f'{totals[2]} 个使用模拟设备'
+    if totals[3]:
+        device_summary += f'，{totals[3]} 个只检查启动后提示退出'
     lines = ['# 十五个扩展库的范例索引', '',
              f'[Windows x64 合并目录记录](../{report_path})覆盖 {len(rows)} 个范例。'
              f'其中 {totals[0]} 个在合并目录中离线运行，另有 {totals[1]} 个在各自的包中运行，'
-             f'{totals[2]} 个使用模拟设备，{totals[3]} 个只检查启动后提示退出。', '',
+             f'{device_summary}。', '',
              '按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。'
              'Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。', '',
              '在[配置好候选目录](extlib-examples.md#先跑离线范例)后，可按下列命令运行单个离线范例。'

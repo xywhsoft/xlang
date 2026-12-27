@@ -6,10 +6,42 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 
 from check_native_extlib import check_output, run, sha256
+from libusb_storage_evidence import INQUIRY_SCENARIOS, INQUIRY_SOURCE
+
+
+def check_storage(cli, clone, environ, deploy, timeout):
+    source = clone / INQUIRY_SOURCE
+    native = clone / 'native'
+    exe = native / ('inquiry.exe' if os.name == 'nt' else 'inquiry')
+    run([cli, 'check', source], environ, cli.parent, timeout)
+    run([cli, 'build', source, '-o', exe], environ, cli.parent, timeout)
+    outcomes = {}
+    for scenario, (phase, error) in INQUIRY_SCENARIOS.items():
+        # The mock is the only device with an address outside the USB range.
+        target = dict(XLANG_QEMU_STORAGE='XLANG-LAB-01', XLANG_USB_BUS='8',
+                      XLANG_USB_ADDRESS='254', XLANG_LIBUSB_FIXTURE_INQUIRY=scenario)
+        for mode, command, config, cwd in (('jit', [cli, 'run', source], environ, cli.parent),
+                                            ('aot', [exe], deploy, native)):
+            result = subprocess.run(command, env=dict(config, **target), cwd=cwd,
+                                    capture_output=True, timeout=timeout)
+            output = result.stdout.decode('utf-8', 'replace').splitlines()
+            lines = result.stderr.decode('utf-8', 'replace').splitlines()
+            expected = [] if error else ['QEMU storage inquiry verified, 36 bytes']
+            released = f'storage fixture released after {phase}'
+            if (result.returncode != int(error is not None) or output != expected or
+                    lines.count(released) != 1 or
+                    (error and f'uncaught xlang error: RuntimeError: {error}' not in lines) or
+                    (not error and lines != [released])):
+                raise RuntimeError(f'USB storage {mode} {scenario} returned {result.returncode}, '
+                                   f'stdout={output[:2]}, stderr={lines[:3]}')
+        outcomes[scenario] = dict(releasedAfter=phase, error=error)
+    return dict(case=INQUIRY_SOURCE, scope='simulated-usb', sha256=sha256(source),
+                check=True, jit=True, aot=True, scenarios=outcomes)
 
 
 def main():
@@ -67,6 +99,8 @@ def main():
         supplemental = (clone / 'src/supplemental_descriptors.xl').is_file()
         environ = {**os.environ, 'XLANG_PACKAGE_PATH': str(work),
                    'XLANG_USB_BUS': '8', 'XLANG_USB_ADDRESS': '10'}
+        environ.pop('XLANG_LIBUSB_FIXTURE_INQUIRY', None)
+        environ.pop('XLANG_QEMU_STORAGE', None)
         libraries = []
         if supplemental:
             lines = ['BOS length 93, capabilities 7']
@@ -122,6 +156,11 @@ def main():
                                     **{case: sha256(clone / case) for case in cases}},
                   'cases': list(cases),
                   'check': True, 'jit': True, 'aot': True}
+        storage = clone / 'test/storage_fixture.h'
+        if storage.is_file():
+            report['storageInquiry'] = check_storage(cli, clone, environ, deploy, args.timeout)
+            for path in (storage, clone / report['storageInquiry']['case']):
+                report['source_sha256'][path.relative_to(clone).as_posix()] = sha256(path)
         if supplemental:
             report['decoder_vendor_sha256'] = sha256(real)
         if device_queries and windows:

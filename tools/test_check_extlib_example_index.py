@@ -8,8 +8,10 @@ import unittest
 
 if __package__:
     from . import check_extlib_example_index as index
+    from .libusb_storage_evidence import INQUIRY_SCENARIOS
 else:
     import check_extlib_example_index as index
+    from libusb_storage_evidence import INQUIRY_SCENARIOS
 
 
 class ExampleIndexTests(unittest.TestCase):
@@ -23,7 +25,33 @@ class ExampleIndexTests(unittest.TestCase):
         self.assertEqual(index.verify(), (self.report['checkedExamples'], len(self.report['offline'])))
         rows = index.classify(self.report)
         self.assertEqual(rows['rocksdb/examples/basic.xl'][3], rows['leveldb/examples/basic.xl'][3])
-        self.assertEqual(rows['libusb/examples/storage_inquiry.xl'][2], 3)
+        kind = 3 if 'windowsStartupOnly' in self.report else 2
+        self.assertEqual(rows['libusb/examples/storage_inquiry.xl'][2], kind)
+
+    def test_storage_scenarios_qualify_one_example(self):
+        simulated = self.report['additionalSimulatedDeviceExamples']
+        if 'windowsStartupOnly' in self.report:
+            guard = self.report.pop('windowsStartupOnly')
+            self.report['windowsStorageGuard'] = guard
+            simulated['examples'].append(guard['source'])
+            simulated['storageInquiry'] = dict(
+                case=index.INQUIRY_SOURCE, scope='simulated-usb', sha256=guard['sha256'],
+                check=True, jit=True, aot=True, scenarios={
+                    name: dict(releasedAfter=phase, error=error)
+                    for name, (phase, error) in INQUIRY_SCENARIOS.items()})
+        guard = self.report['windowsStorageGuard']
+        evidence = simulated['storageInquiry']
+        rows = index.classify(self.report)
+        self.assertEqual(rows[guard['source']][2], 2)
+        self.assertEqual(len(rows), self.report['checkedExamples'])
+        self.assertEqual(len(evidence['scenarios']), 14)
+        evidence['scenarios']['residue']['releasedAfter'] = 'command'
+        with self.assertRaisesRegex(ValueError, 'inquiry evidence'):
+            index.classify(self.report)
+        evidence['scenarios']['residue']['releasedAfter'] = 'status'
+        evidence['sha256'] = '0' * 64
+        with self.assertRaisesRegex(ValueError, 'inquiry evidence'):
+            index.classify(self.report)
 
     def test_simulator_overlap(self):
         case = self.report['additionalSimulatedDeviceExamples']['examples'][0].split('/', 1)[1]

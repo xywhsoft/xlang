@@ -4,9 +4,11 @@ import json
 import unittest
 
 if __package__:
-    from .assemble_extlib_candidates import check_test_programs, digest, verified_hashes
+    from .assemble_extlib_candidates import check_test_programs, digest, examples_for, verified_hashes
+    from .libusb_storage_evidence import INQUIRY_SCENARIOS, INQUIRY_SOURCE
 else:
-    from assemble_extlib_candidates import check_test_programs, digest, verified_hashes
+    from assemble_extlib_candidates import check_test_programs, digest, examples_for, verified_hashes
+    from libusb_storage_evidence import INQUIRY_SCENARIOS, INQUIRY_SOURCE
 
 
 class PackageLinksTest(unittest.TestCase):
@@ -105,6 +107,41 @@ class SupplementalTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.check('libusb', probe, suite)
         self.check('libusb', probe, suite, selected=True, checked=True)
+
+
+class StorageInquiryTest(unittest.TestCase):
+    def test_guard_simulation_and_guest_stay_distinct(self):
+        code = {INQUIRY_SOURCE: b'func main(...) end'}
+        fixture = dict(cases=[], source_sha256={INQUIRY_SOURCE: digest(code[INQUIRY_SOURCE])})
+        usb = dict(fixture=fixture, results=[dict(case='test/run.xl', check=True, jit=True, aot=True)])
+        report = dict(qualification={'win_x64': usb, 'linux_x64': usb})
+
+        def category(platform):
+            result = examples_for('libusb', platform, report, code, code, code.__getitem__)
+            return result[INQUIRY_SOURCE]['suite']
+
+        usb['storageGuard'] = dict(cases=[INQUIRY_SOURCE])
+        self.assertEqual(category('win_x64'), 'storage-startup-only')
+        fixture['cases'].append(INQUIRY_SOURCE)
+        with self.assertRaisesRegex(ValueError, 'inquiry evidence'):
+            category('win_x64')
+        fixture['cases'].clear()
+        fixture['storageInquiry'] = dict(
+            case=INQUIRY_SOURCE, scope='simulated-usb', sha256=digest(code[INQUIRY_SOURCE]),
+            check=True, jit=True, aot=True, scenarios={
+                name: dict(releasedAfter=phase, error=error)
+                for name, (phase, error) in INQUIRY_SCENARIOS.items()})
+        self.assertEqual(category('win_x64'), 'simulated-usb')
+        del usb['storageGuard']
+        usb['qemu'] = dict(cases=[INQUIRY_SOURCE], storage=dict(serial='XLANG-LAB-01'))
+        self.assertEqual(category('linux_x64'), 'qemu-storage')
+        fixture['storageInquiry']['aot'] = False
+        with self.assertRaisesRegex(ValueError, 'inquiry evidence'):
+            category('linux_x64')
+        fixture['storageInquiry']['aot'] = True
+        del fixture['storageInquiry']['scenarios']['timeout']
+        with self.assertRaisesRegex(ValueError, 'inquiry evidence'):
+            category('win_x64')
 
 
 if __name__ == '__main__':

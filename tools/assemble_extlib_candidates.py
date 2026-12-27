@@ -11,8 +11,10 @@ import tempfile
 import zipfile
 
 if __package__:
+    from .libusb_storage_evidence import INQUIRY_SOURCE, verify_inquiry
     from .check_extlib_parity_progress import PACKAGES, PLATFORMS, ROOT, verify, xlang_cases
 else:
+    from libusb_storage_evidence import INQUIRY_SOURCE, verify_inquiry
     from check_extlib_parity_progress import PACKAGES, PLATFORMS, ROOT, verify, xlang_cases
 
 
@@ -155,9 +157,14 @@ def verified_hashes(name, platform, entry, report, files, read):
         for member, expected in fixture['source_sha256'].items():
             if hashes.setdefault(member, expected) != expected:
                 raise ValueError(f'Conflicting simulated USB hash for {member}')
+        if 'test/storage_fixture.h' in files or 'storageInquiry' in fixture:
+            required = {'test/storage_fixture.h', 'test/descriptor_fixture.c', INQUIRY_SOURCE}
+            if not required <= fixture['source_sha256'].keys():
+                raise ValueError('Missing USB storage fixture input hashes')
+            verify_inquiry(fixture.get('storageInquiry'), hashes[INQUIRY_SOURCE])
         if 'storageGuard' in suite:
             guard = suite['storageGuard']
-            storage_case = 'examples/storage_inquiry.xl'
+            storage_case = INQUIRY_SOURCE
             if (platform != 'win_x64' or guard['scope'] != 'storage-startup-only' or
                     guard['cases'] != [storage_case] or
                     not all(guard[mode] is True for mode in ('check', 'jit', 'aot'))):
@@ -211,7 +218,13 @@ def examples_for(name, platform, report, members, checked, read):
     startup = set()
     if name == 'libusb':
         usb = report['qualification'][platform]
-        simulated.update(usb['fixture']['cases'])
+        fixture = usb['fixture']
+        simulated.update(fixture['cases'])
+        if INQUIRY_SOURCE in simulated:
+            raise ValueError('Storage queries require separate inquiry evidence')
+        if 'storageInquiry' in fixture:
+            verify_inquiry(fixture['storageInquiry'], fixture['source_sha256'].get(INQUIRY_SOURCE))
+            simulated.add(INQUIRY_SOURCE)
         guest.update(usb.get('qemu', {}).get('cases', []))
         startup.update(usb.get('storageGuard', {}).get('cases', []))
     examples = {}
@@ -224,11 +237,11 @@ def examples_for(name, platform, report, members, checked, read):
         suite = 'main' if path in main else 'simulated-usb'
         if path in guest:
             suite = 'simulated-usb+qemu' if path in simulated else 'qemu'
-            if path == 'examples/storage_inquiry.xl':
+            if path == INQUIRY_SOURCE:
                 if usb['qemu'].get('storage', {}).get('serial') != 'XLANG-LAB-01':
                     raise ValueError('Missing isolated QEMU storage fixture')
                 suite = 'qemu-storage'
-        elif path in startup:
+        elif path in startup and path not in simulated:
             suite = 'storage-startup-only'
         examples[path] = {
             'suite': suite,
