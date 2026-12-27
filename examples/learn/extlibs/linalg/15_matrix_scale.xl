@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/linalg/15_matrix_scale.xl
+// 预期逐行输出 2、0、0、3。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 第一个矩阵只把横轴伸长两倍，第二个只把纵轴伸长三倍。结果仍按行展开。
+
+import linalg
+
+auto a, b, c, d = linalg.multiply2(2.0, 0.0, 0.0, 1.0,
+                                  1.0, 0.0, 0.0, 3.0)
+println(int(a))
+println(int(b))
+println(int(c))
+println(int(d))

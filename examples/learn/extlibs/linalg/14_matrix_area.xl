@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/linalg/14_matrix_area.xl
+// 预期逐行输出 6.00、-6.00、0.00。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 对角线上两个数分别缩放水平和竖直方向。负号表示方向翻转，零表示面积被压缩为零。
+
+import linalg
+
+float scaled = linalg.det2(2.0, 0.0, 0.0, 3.0)
+float flipped = linalg.det2(-2.0, 0.0, 0.0, 3.0)
+float flat = linalg.det2(2.0, 0.0, 0.0, 0.0)
+println(float.format(scaled, ".2"))
+println(float.format(flipped, ".2"))
+println(float.format(flat, ".2"))

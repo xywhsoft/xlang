@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/linalg/10_distance_two_points.xl
+// 预期逐行输出 3、4、5.00、true。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 先用终点减起点得到位移，再把位移长度与两点距离对照。起点无需在原点。
+
+import linalg
+
+float x1 = 2.0
+float y1 = 1.0
+float x2 = 5.0
+float y2 = 5.0
+float dx = x2 - x1
+float dy = y2 - y1
+println(int(dx))
+println(int(dy))
+
+float distance = linalg.dist2(x1, y1, x2, y2)
+println(float.format(distance, ".2"))
+println(math.abs(distance - linalg.mag2(dx, dy)) < 0.000001)

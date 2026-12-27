@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/linalg/09_length_345.xl
+// 预期输出 5.00。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 从原点向右走 3，再向上走 4。直线长度为平方和 9 + 16 的平方根。试着换成 5 和 12。
+
+import linalg
+
+float dx = 3.0
+float dy = 4.0
+float length = linalg.mag2(dx, dy)
+println(float.format(length, ".2"))

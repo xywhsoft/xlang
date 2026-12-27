@@ -19751,6 +19751,96 @@
       ]
     },
     {
+      "path": "extlibs/linalg/09_length_345.xl",
+      "title": "从直角三角形算出向量长度",
+      "stdout": "5.00\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/10_distance_two_points.xl",
+      "title": "从起点和终点算出移动距离",
+      "stdout": "3\n4\n5.00\ntrue\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/11_angle_radians.xl",
+      "title": "读出同向、垂直和反向的夹角",
+      "stdout": "0.00\n1.57\n3.14\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/12_length_in_space.xl",
+      "title": "把平面距离扩展到三维",
+      "stdout": "5.00\n13.00\n13.00\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/13_project_height.xl",
+      "title": "用三维点积提取沿竖直方向的位移",
+      "stdout": "12.00\n-12.00\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/14_matrix_area.xl",
+      "title": "用行列式检查面积缩放和方向",
+      "stdout": "6.00\n-6.00\n0.00\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/15_matrix_scale.xl",
+      "title": "组合两次坐标轴缩放",
+      "stdout": "2\n0\n0\n3\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/16_halfway_point.xl",
+      "title": "先从一个端点走到中点",
+      "stdout": "20\n30\n40\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/linalg/17_halfway_distance.xl",
+      "title": "用同一进度插值两个坐标并检查路程",
+      "stdout": "3.50\n3.00\n2.50\n",
+      "extension": {
+        "name": "linalg",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
       "path": "stdlib/24-runtime-foundations/16_resource_directory.xl",
       "title": "比较资源目录与可移植数据目录",
       "stdout": "true\ntrue\n"

@@ -849,7 +849,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ## 线性代数
 
-[Linalg 向量与矩阵](linalg/README.md)在 Windows 和 Linux 上练习归一化、点积、叉积、矩阵求逆、插值和外推。
+[Linalg 向量与矩阵](linalg/README.md)从三角形边长出发，练习距离、方向、夹角、三维投影、矩阵乘积和沿直线插值。
 
 ## 单位与数值计算（Windows）
 

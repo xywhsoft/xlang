@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/linalg/11_angle_radians.xl
+// 预期逐行输出 0.00、1.57、3.14。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 始终从向右的向量出发。angle2 返回弧度，直角约为 1.57，平角约为 3.14。
+
+import linalg
+
+float same = linalg.angle2(1.0, 0.0, 1.0, 0.0)
+float up = linalg.angle2(1.0, 0.0, 0.0, 1.0)
+float back = linalg.angle2(1.0, 0.0, -1.0, 0.0)
+println(float.format(same, ".2"))
+println(float.format(up, ".2"))
+println(float.format(back, ".2"))

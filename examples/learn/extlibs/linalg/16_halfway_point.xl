@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/linalg/16_halfway_point.xl
+// 预期逐行输出 20、30、40。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 进度取 0、0.5、1，分别对应起点、中点和终点。把起点和终点对调，中点会改变吗？
+
+import linalg
+
+float start = 20.0
+float stop = 40.0
+println(int(linalg.lerp(start, stop, 0.0)))
+println(int(linalg.lerp(start, stop, 0.5)))
+println(int(linalg.lerp(start, stop, 1.0)))

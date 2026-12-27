@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/linalg/17_halfway_distance.xl
+// 预期逐行输出 3.50、3.00、2.50。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 从 (2, 1) 走到 (5, 5)，总路程为 5。沿直线走一半，距离起点应为 2.5。
+
+import linalg
+
+float progress = 0.5
+float x = linalg.lerp(2.0, 5.0, progress)
+float y = linalg.lerp(1.0, 5.0, progress)
+float travelled = linalg.dist2(2.0, 1.0, x, y)
+println(float.format(x, ".2"))
+println(float.format(y, ".2"))
+println(float.format(travelled, ".2"))

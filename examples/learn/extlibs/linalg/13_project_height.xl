@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/linalg/13_project_height.xl
+// 预期逐行输出 12.00、-12.00。
+// 需要发行目录中的 Linalg 1.0.0（ABI 1）。
+// 这里把第三个轴当作竖直方向。点乘向上的单位向量会保留高度，换成向下则符号相反。
+
+import linalg
+
+float up = linalg.dot3(3.0, 4.0, 12.0, 0.0, 0.0, 1.0)
+float down = linalg.dot3(3.0, 4.0, 12.0, 0.0, 0.0, -1.0)
+println(float.format(up, ".2"))
+println(float.format(down, ".2"))
