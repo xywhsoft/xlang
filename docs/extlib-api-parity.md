@@ -489,7 +489,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1012 个、Linux x64 有 1010 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1014 个、Linux x64 有 1012 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -501,7 +501,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | LevelDB | [2.24.0](../dev/release-materials/provenance/extlib-api-parity-leveldb-table-status-20261226.json) | 54 | 54 |
 | MongoDB | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mongodb-field-conversions-20261222.json) | 105 | 105 |
 | MySQL | [2.27.0](../dev/release-materials/provenance/extlib-api-parity-mysql-227-paired-20261225.json) | 94 | 94 |
-| PostgreSQL | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-prepared-stream-20261225.json) | 50 | 50 |
+| PostgreSQL | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-postgresql-text-lengths-20261227.json) | 52 | 52 |
 | RabbitMQ | [2.19.0](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-block-notices-20261225.json) | 53 | 53 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.26.0](../dev/release-materials/provenance/extlib-api-parity-freetype-predicates-20261226.json) | 68 | 68 |
@@ -516,6 +516,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
+
+## PostgreSQL 2.20.0 双端文本长度验收
+
+[双端记录](../dev/release-materials/provenance/extlib-api-parity-postgresql-text-lengths-20261227.json)覆盖每端 52 个程序，其中有 21 个范例，均通过静态检查、JIT 和独立 AOT。两端各核对了 102 个常量和 10 组原生测试。[扫描标签](../lib/bindings/postgresql/examples/scanner_labels.xl)区分普通标签、含零字节的标签和 NULL，避免本地构造的结果在第一个零字节处截断。服务端的文本输入限制保持不变。
+
+Windows 使用 libpq 18.7，Linux 使用 libpq 18.6，两端分别连接隔离的 PostgreSQL 18.6 服务。Linux 在无网卡的 QEMU 虚拟机内运行，额外验证了 glibc 分配失败。OAuth 使用测试验证器，未接入外部身份提供商或 GSS 服务。
 
 ## 2026-12-27 第三十二批本地候选包
 
