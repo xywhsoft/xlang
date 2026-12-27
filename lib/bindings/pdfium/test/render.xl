@@ -1,0 +1,28 @@
+import pdfium
+
+func main(...) as int
+    string mode = string(arg[1])
+    auto doc = pdfium.Document(file.readBytes("样张.pdf"))
+    auto other = pdfium.load("样张.pdf")
+    assert doc.pageCount() == 3
+    assert doc.width(0) == 288.0 and doc.height(0) == 180.0
+    assert doc.width(1) == 210.0 and doc.height(1) == 260.0
+    assert doc.text(2) == ""
+    assert file.writeBytesAtomic(mode + "-0.txt", encoding.encodeUtf8(doc.text(0)))
+    assert file.writeBytesAtomic(mode + "-1.txt", encoding.encodeUtf8(doc.text(1)))
+    auto color = doc.render(0, 144, false)
+    assert color.width() == 576 and color.height() == 360
+    assert color.bgra().length == 576 * 360 * 4
+    assert color.bmp().length == color.bgra().length + 54
+    doc.close()
+    auto gray = other.render(1, 108, false, true)
+    assert gray.width() == 315 and gray.height() == 390
+    assert other.text(0).contains("茶园")
+    other.close()
+    gray.save(mode + "-1.bmp")
+    color.save(mode + "-0.bmp")
+    assert file.writeBytesAtomic(mode + ".bgra", color.bgra())
+    gray.close()
+    color.close()
+    return 0
+end

@@ -1,0 +1,19 @@
+import pdfium
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Pass a PDF path and an output BMP path" end
+    auto doc = pdfium.load(string(arg[1]))
+    try
+        println(doc.pageCount())
+        auto image = doc.render(0, 144)
+        try
+            image.save(string(arg[2]))
+            println(string(image.width()) + " x " + string(image.height()))
+        finally
+            image.close()
+        end
+    finally
+        doc.close()
+    end
+    return 0
+end

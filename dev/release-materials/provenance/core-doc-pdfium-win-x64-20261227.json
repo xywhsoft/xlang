@@ -1,0 +1,126 @@
+{
+  "name": "pdfium",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/preview.xl": "fb257c39840e8159d8f5d72c411aba918e250a460e005d3fa62f266d11a72dea",
+    "include/xl_pdfium.h": "7d83a03c8a325394859765c20d0df7da22d090b7d9f34ed677d50c98d8bfacb0",
+    "native/binding.cc": "04760e3d6eb9a937ba6044ae6cab9d6870bc78d5cad75a940141c432260e0d4b",
+    "README.md": "e25351ac177a5e832b5f576e9df2dec2a212fc2645ebac8976b0eab2cfb4991e",
+    "src/document.xl": "5adce1258bdcda0caf9cc9246dc1394100c955aa39f7400d1b827686cb526f6a",
+    "src/legacy.xl": "9390f2bee5d749b4e6c42853e3cface9f3123c6f339a5ee4d8f0a89267bb7b14",
+    "test/errors.xl": "8bf20dd36fff0864371e6c86b07cb2d874ba16aa8126a488b54524a411e8da89",
+    "test/render.xl": "849ed616537cee7a0593dd4528b0ff2cf879d8de2b7843ca86bd5b550fcb5c41"
+  },
+  "tests": [
+    {
+      "source": "extlib_pdfium.xl",
+      "sha256": "9e647d05a72d091e4423b35f5ad9b4b5f796dc82efad63a886fe3e1014257f34"
+    },
+    {
+      "source": "preview.xl",
+      "sha256": "fb257c39840e8159d8f5d72c411aba918e250a460e005d3fa62f266d11a72dea"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "8bf20dd36fff0864371e6c86b07cb2d874ba16aa8126a488b54524a411e8da89"
+    },
+    {
+      "source": "render.xl",
+      "sha256": "849ed616537cee7a0593dd4528b0ff2cf879d8de2b7843ca86bd5b550fcb5c41"
+    },
+    {
+      "source": "01_estimate_page_pixel_width.xl",
+      "sha256": "08cf398ff11353ef79222c3dd310a9002e5e7fe05fd1580e8926306e825a8430"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/pdfium-win_x64-s4dx0uun/pdfium-win_x64.zip",
+  "archiveSha256": "6dc4b9178304ae7eeff888c6927ebaf8f888d343e6f06347fe8fe9f42e608a60",
+  "upstream": {
+    "version": "162.0.8230.0",
+    "url": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8230/pdfium-win-x64.tgz",
+    "sha256": "87e9e231c61305fb571cd18e2fa19f9d95a2f3604bd2214a82153da9bfaebdfa"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "native": {
+    "pdfium.dll": "1e87882fd4e480fc1ced12d6fb5c1b39f0d920f00a228832422cc8bbc128cb8f",
+    "xlang_pdfium.dll": "b5d57705acb47fe3b101552b2a954da2e726c18fc319ab3ff03f583678243b6d"
+  },
+  "builders": {
+    "check_pdfium_extlib.py": "aa26766d56ab3bf5fe5d23a78d0697c8eb4f111d77956ded83f8c61da1035d8d",
+    "check_ml_extlibs.py": "cb99172f06ab9c1999d8e9c398ea20647cbf47477e29800fc3f10adacde1f8d4",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "sample": "2058ac1abd977a47720e80c4338934d4dbf8e5a64c167111eb40f3e4633ed685",
+    "font": "e051009b42b454352a90ae0c9b8adb58bbdbcd168768750b35bc3357510de141",
+    "reportlab": "4.4.10",
+    "pypdf": "6.21.4",
+    "pillow": "13.0.0",
+    "poppler": "pdftoppm version 26.11.0",
+    "pages": {
+      "jit": [
+        {
+          "pixels": [
+            576,
+            360
+          ],
+          "meanAbsoluteChannelError": 0.19329346707818928,
+          "bmp": "91769b20a916eaba5d6cf3a928f95d578cfaf45ebb2413200ba98e3e954492f9",
+          "text": "f8298b4ac3fae2d370f07ec9d3c445b68875d7d96d2bc2d5220bccd325361a48",
+          "poppler": "4c9201452304d70a2ddfba52c217be5a0e9ba5c4f9e6874ab6e21402a2599595"
+        },
+        {
+          "pixels": [
+            315,
+            390
+          ],
+          "meanAbsoluteChannelError": 1.84004884004884,
+          "bmp": "e71cf193faca1ddb1da926bb403b71a3eb7691422e7f463190193d3688a4cdb1",
+          "text": "e7e855aec745bbab08e375baf7dbe81819ea58f79570a4e2eb49df92dbcca311",
+          "poppler": "ac48066fc18384389e702472f96c241efa31df6dd6141c3619ae5883641ed505"
+        }
+      ],
+      "aot": [
+        {
+          "pixels": [
+            576,
+            360
+          ],
+          "meanAbsoluteChannelError": 0.19329346707818928,
+          "bmp": "91769b20a916eaba5d6cf3a928f95d578cfaf45ebb2413200ba98e3e954492f9",
+          "text": "f8298b4ac3fae2d370f07ec9d3c445b68875d7d96d2bc2d5220bccd325361a48",
+          "poppler": "4c9201452304d70a2ddfba52c217be5a0e9ba5c4f9e6874ab6e21402a2599595"
+        },
+        {
+          "pixels": [
+            315,
+            390
+          ],
+          "meanAbsoluteChannelError": 1.84004884004884,
+          "bmp": "e71cf193faca1ddb1da926bb403b71a3eb7691422e7f463190193d3688a4cdb1",
+          "text": "e7e855aec745bbab08e375baf7dbe81819ea58f79570a4e2eb49df92dbcca311",
+          "poppler": "ac48066fc18384389e702472f96c241efa31df6dd6141c3619ae5883641ed505"
+        }
+      ]
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Unicode text vs pypdf ignoring whitespace and blank page",
+    "144 DPI color, 108 DPI grayscale vs Poppler, top-down BGRA vs decoded BMP",
+    "invalid PDF and indices, supplied password, empty page, oversized images, handle lifetime",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/pdfium-win_x64-repeat-bvya2old/pdfium-win_x64.zip",
+    "archiveSha256": "6dc4b9178304ae7eeff888c6927ebaf8f888d343e6f06347fe8fe9f42e608a60"
+  }
+}

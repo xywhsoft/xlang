@@ -1,0 +1,33 @@
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func objectType(int id) as string
+    return lookup(["unknown", "boolean", "number", "string", "name", "array", "dictionary", "stream", "null", "reference"], id)
+end
+
+export func pageObject(int id) as string
+    return lookup(["text", "path", "image", "shading", "form"], id)
+end
+
+export func annotation(int id) as string
+    return lookup(["text", "link", "freetext", "line", "square", "circle", "highlight", "underline", "stamp", "widget"], id)
+end
+
+export func formField(int id) as string
+    return lookup(["unknown", "pushbutton", "checkbox", "radiobutton", "combobox", "listbox", "textfield", "signature"], id)
+end
+
+export func renderFlag(int id) as string
+    return lookup(["annotation", "printing", "no_smoothpath", "no_smoothimage", "no_smoothtype", "grayscale", "lcd_text"], id)
+end
+
+export func errorCode(int code) as string
+    return lookup(["success", "unknown error", "file not found", "file format error", "password error", "security error", "page not found"], code)
+end
+
+export func dpiScaleX1000(int dpi) as int
+    if dpi < 0 or dpi > 9223372036854775 then throw ValueError "Invalid PDF resolution" end
+    return int(dpi * 1000 / 72)
+end

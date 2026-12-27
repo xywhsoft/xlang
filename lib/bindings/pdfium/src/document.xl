@@ -1,0 +1,139 @@
+extern "xl_pdf_doc*" class _Doc @header("xl_pdfium.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_pdf_data*" class _Data @header("xl_pdfium.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_pdf_open" @header("xl_pdfium.h") @no_raise @c_span(0,"const char*","size_t") func _open(bytes data, string password) as _Doc?
+extern "xl_pdf_close" @header("xl_pdfium.h") @no_raise func _close(_Doc? doc)
+extern "xl_pdf_count" @header("xl_pdfium.h") @no_raise func _count(_Doc doc) as c_int
+extern "xl_pdf_extent" @header("xl_pdfium.h") @no_raise func _extent(_Doc doc, c_int page, c_int height) as float
+extern "xl_pdf_text" @header("xl_pdfium.h") @no_raise func _text(_Doc doc, c_int page) as _Data?
+extern "xl_pdf_render" @header("xl_pdfium.h") @no_raise func _render(_Doc doc, c_int page, c_int dpi, c_int annotations, c_int gray) as _Data?
+extern "xl_pdf_dim" @header("xl_pdfium.h") @no_raise func _dim(_Data data, c_int height) as c_int
+extern "xl_pdf_bytes" @header("xl_pdfium.h") @no_raise @c_result("bytes_view") func _bytes(_Data data, c_int raw) as bytes
+extern "xl_pdf_release" @header("xl_pdfium.h") @no_raise func _release(_Data? data)
+
+// 页面像素独立于文档。行从上到下排列，每个像素四个字节。
+export class Bitmap
+    private _Data? handle
+
+    create(_Data? data)
+        if data == null then throw ValueError "PDF rendering failed or bitmap too large" end
+        self.handle = data
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto data = self.handle
+        self.handle = null
+        _release(data)
+    end
+
+    private func checked() as _Data
+        auto data = self.handle
+        if data == null then throw RuntimeError "PDF bitmap is closed" end
+        return data
+    end
+
+    func width() as int
+        return int(_dim(self.checked(), c_int(0)))
+    end
+
+    func height() as int
+        return int(_dim(self.checked(), c_int(1)))
+    end
+
+    func bgra() as bytes
+        return _bytes(self.checked(), c_int(1))
+    end
+
+    func bmp() as bytes
+        return _bytes(self.checked(), c_int(0))
+    end
+
+    func save(string filename)
+        if not file.writeBytesAtomic(filename, self.bmp()) then throw IOError "Cannot write PDF bitmap" end
+    end
+end
+
+export class Document
+    private _Doc? handle
+
+    create(bytes data, string password="")
+        if password.contains("\0") then throw ValueError "Invalid PDF password" end
+        auto doc = _open(data, password)
+        if doc == null then throw ValueError "Cannot load PDF document" end
+        self.handle = doc
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto doc = self.handle
+        self.handle = null
+        _close(doc)
+    end
+
+    private func checked() as _Doc
+        auto doc = self.handle
+        if doc == null then throw RuntimeError "PDF document is closed" end
+        return doc
+    end
+
+    func pageCount() as int
+        return int(_count(self.checked()))
+    end
+
+    private func index(int page) as c_int
+        int count = self.pageCount()
+        if page < 0 or page >= count then throw ValueError "Invalid PDF page number" end
+        return c_int(page)
+    end
+
+    private func extent(int page, int vertical) as float
+        float points = _extent(self.checked(), self.index(page), c_int(vertical))
+        if points <= 0.0 then throw RuntimeError "Cannot read PDF page size" end
+        return points
+    end
+
+    func width(int page) as float
+        return self.extent(page, 0)
+    end
+
+    func height(int page) as float
+        return self.extent(page, 1)
+    end
+
+    func text(int page) as string
+        auto result = _text(self.checked(), self.index(page))
+        if result == null then throw RuntimeError "Cannot extract PDF text" end
+        try
+            bytes text = _bytes(result, c_int(0))
+            if text.length == 0 then return "" end
+            return encoding.decodeUtf16LE(text)
+        finally
+            _release(result)
+        end
+    end
+
+    func render(int page, int dpi=96, bool annotations=true, bool grayscale=false) as Bitmap
+        if dpi < 1 or dpi > 2400 then throw ValueError "Expected PDF resolution from 1 to 2400 DPI" end
+        int flags = 0
+        int gray = 0
+        if annotations then flags = 1 end
+        if grayscale then gray = 1 end
+        return Bitmap(_render(self.checked(), self.index(page), c_int(dpi), c_int(flags), c_int(gray)))
+    end
+end
+
+export func load(string filename, string password="") as Document
+    return Document(file.readBytes(filename), password)
+end

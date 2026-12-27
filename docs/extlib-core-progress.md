@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 35 个 Windows x64 候选，其中 15 个为纯源码包，20 个携带上游原生库。另 24 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `pdfium` 的文档读取、文字提取和页面渲染。
+2026-12-27 已有 36 个 Windows x64 候选，其中 15 个为纯源码包，21 个携带上游原生库。另 23 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `whisper` 的离线语音转写、时间戳及模型验证。
 
 ### 原生机器学习包设计
 
@@ -115,6 +115,10 @@
 [7 个入口](../dev/release-materials/provenance/core-numeric-pkg-math-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。每种执行方式分别用 70 组数据与 Python 参考结果做 840 次比较。另测大数相消、极小标准差、非法参数、回调返回非有限值和求根不收敛。两次扩展归档相同。仅支持有限浮点输入，Linux 和更大规模的性能验证待补。
 
 ### 文档与网页候选
+
+[pdfium 2.0.0](../lib/bindings/pdfium/README.md) 使用 PDFium 162.0.8230.0，从文件或内存读取文档、查询页数和尺寸、提取文字、按分辨率渲染彩色或灰度页面，提供独立的 BGRA 数据和 BMP 文件。运行 `python -B tools/check_pdfium_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[5 个入口](../dev/release-materials/provenance/core-doc-pdfium-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 pypdf 对照中文文字，使用 Poppler 分别对照 144 DPI 彩色页和 108 DPI 灰度页，并核对 BMP 与 BGRA 的方向和颜色。覆盖空白页、受口令保护的文档、非法页码、超限尺寸和资源释放。两份独立归档相同。Linux、编辑和交互式表单待验证或开发。
 
 [pptx 2.0.0](../lib/bindings/pptx/README.md) 生成多页演示文档，支持可编辑文本、预设形状、PNG 嵌入、自定义页面尺寸和原子保存。保留原有 8 个辅助接口。运行 `python -B tools/check_pptx_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
