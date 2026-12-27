@@ -71,6 +71,13 @@ function Add-PackageSources([string]$name) {
     }
     foreach ($item in @($manifest.links)) {
         $link = ([string]$item).Trim()
+        # Resolve paths against the package declaring them. Leave system library names unchanged.
+        if ($link -match '[\\/]' -and -not [System.IO.Path]::IsPathRooted($link) -and -not $link.StartsWith('-')) {
+            $candidate = Join-Path $packageDir $link
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+                $link = (Resolve-Path -LiteralPath $candidate).Path
+            }
+        }
         if ($link.Length -ne 0 -and -not $links.Contains($link)) {
             $links.Add($link)
         }
