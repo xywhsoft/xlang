@@ -1,0 +1,125 @@
+"""Audit Windows x64 candidate evidence linked from docs/extlib-core-progress.md."""
+import argparse
+from collections import defaultdict
+import hashlib
+import json
+from pathlib import Path
+import re
+import zipfile
+
+from check_core_extlibs import require_typed_catches
+from check_ml_extlibs import ROOT, sha, tree
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def inventory(text):
+    table = text.split("## 范围", 1)[1].split("## 进度与验收", 1)[0]
+    names = [name for row in table.splitlines() if row.startswith("|")
+             for name in re.findall(r"`([a-z0-9.]+)`", row.split("|")[2])]
+    require(names and len(set(names)) == len(names), "Missing or duplicate package in scope")
+    counts = re.findall(r"已有 (\d+) 个 Windows x64 候选，其中 (\d+) 个为纯源码包，(\d+) 个携带上游原生库。另 (\d+) 个待", text)
+    require(len(counts) == 1, "Expected one Windows x64 progress line")
+    return names, tuple(map(int, counts[0]))
+
+
+def reports(root, text):
+    records = defaultdict(list)
+    links = re.findall(r"\]\(\.\./dev/release-materials/provenance/([\w.-]+\.json)\)", text)
+    for name in sorted(set(links)):
+        path = root / "dev/release-materials/provenance" / name
+        report = json.loads(path.read_text(encoding="utf-8-sig"))
+        if report.get("platform") != "win_x64":
+            continue
+        items = report["packages"] if "packages" in report else {report["name"]: report}
+        for package, data in items.items():
+            # Supplementary build-only reports have no source snapshot or test list.
+            if "sources" in data:
+                records[package].append((name, report, data))
+    return records
+
+
+def check_zip(name, data, native):
+    archive, repeat = Path(data["archive"]), data["rebuild"]
+    second = Path(repeat if isinstance(repeat, str) else repeat["archive"])
+    require(archive.resolve() != second.resolve(), f"{name}: the same archive was recorded twice")
+    for path in (archive, second):
+        require(sha(path) == data["archiveSha256"], f"{name}: bad archive hash for {path}")
+
+    prefix = f"extlibs/{name}/"
+    with zipfile.ZipFile(archive) as z:
+        files = set(z.namelist())
+        require(len(files) == len(z.namelist()), f"{name}: duplicate archive member")
+        manifest = json.loads(z.read(prefix + "xlang.package.json"))
+        require(manifest["name"] == name, f"{name}: wrong manifest name")
+        for relative, digest in data["sources"].items():
+            if relative.endswith(".xl") and relative.startswith(("src/", "examples/", "test/", "integration/")):
+                require(hashlib.sha256(z.read(prefix + relative)).hexdigest() == digest,
+                        f"{name}: stale packaged source {relative}")
+        lib = manifest.get("native", {})
+        binary = lib.get("loadName")
+        require(bool(binary) == native, f"{name}: inconsistent native dependency")
+        if binary:
+            entry = data.get("native", {})
+            expected = data.get("nativeSha256") or entry.get(binary) or entry.get("sha256")
+            actual = hashlib.sha256(z.read(prefix + "native/" + binary)).hexdigest()
+            require(actual == expected == lib.get("sha256"), f"{name}: native library hash differs")
+
+
+def verify(root=ROOT, archives=False):
+    text = (root / "docs/extlib-core-progress.md").read_text(encoding="utf-8-sig")
+    names, recorded = inventory(text)
+    indexed = reports(root, text)
+    require(set(indexed) <= set(names), f"Unlisted packages: {sorted(set(indexed) - set(names))}")
+    native_count = 0
+    checked = {}
+    for name, candidates in indexed.items():
+        folder = root / "lib/bindings" / name
+        sources = tree(folder)
+        # A later grouped retest can supersede the original package-specific report.
+        current = [item for item in candidates if item[2]["sources"] == sources]
+        require(sources and len(current) == 1, f"{name}: expected one report matching current sources")
+        link, report, data = current[0]
+        require(report["installed"] is False, f"{name}: expected an uninstalled candidate")
+        require({"check", "JIT", "AOT"} <= set(report["checks"]), f"{name}: missing execution mode")
+        tested = {(Path(t["source"]).name, t["sha256"]) for t in report["tests"]}
+        case = root / "test/cases" / ("extlib_" + name.replace(".", "_") + ".xl")
+        require((case.name, sha(case)) in tested, f"{name}: legacy test has changed or is unverified")
+        for path in folder.rglob("*.xl"):
+            require_typed_catches(path)
+            if path.relative_to(folder).parts[0] in ("test", "examples"):
+                require((path.name, sha(path)) in tested, f"{name}: unverified {path.name}")
+
+        digest = data["archiveSha256"]
+        require(re.fullmatch("[a-f0-9]{64}", digest), f"{name}: invalid archive hash")
+        repeat = data["rebuild"]
+        if isinstance(repeat, dict):
+            require(repeat["archiveSha256"] == digest, f"{name}: repeat hash differs")
+        native = bool(data.get("native") or data.get("nativeSha256"))
+        if archives:
+            check_zip(name, data, native)
+        native_count += int(native)
+        checked[link] = len(report["tests"])
+
+    actual = len(indexed), len(indexed) - native_count, native_count, len(names) - len(indexed)
+    require(recorded == actual, f"Progress mismatch: recorded {recorded}, verified {actual}")
+    return actual, sum(checked.values()), [name for name in names if name not in indexed]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archives", action="store_true", help="Also check original and rebuilt local ZIP files")
+    args = parser.parse_args()
+    counts, cases, pending = verify(archives=args.archives)
+    count, pure, native, todo = counts
+    print(f"Verified {count} Windows x64 candidates ({pure} source, {native} native), {cases} test entries")
+    if args.archives:
+        print(f"Compared {count} pairs of archives with the reported source and library hashes")
+    print(f"Pending ({todo}): {', '.join(pending)}")
+
+
+if __name__ == "__main__":
+    main()
