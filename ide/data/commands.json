@@ -452,7 +452,7 @@
     },
     {
       "path": "release/win_x64/extlibs/dns/README.md",
-      "sha256": "1645c81fc82c60e92a284cc19b3786595413e70134727dc043e1ea2a424f50c6"
+      "sha256": "cdabfb234f3e2e932fc08f1548415c8b57c63014785f5671358f7d5b7a53dfa8"
     },
     {
       "path": "release/win_x64/extlibs/dns/src/dns.xl",
@@ -808259,7 +808259,7 @@
     {
       "id": "package:dns",
       "title": "dns 使用说明",
-      "markdown": "# dns\n\nDNS 主机名辅助与系统地址解析。`encodeName` 将 ASCII 主机名编码为 DNS\n标签序列的十六进制文本；`resolve` 委托 XRT 的系统解析器，不提供 DNS\n报文客户端、服务器、缓存或 IDNA 转换。测试只解析本机 `localhost`，\n不依赖公网 DNS，也不假定地址列表顺序。\n\n## XLang\n\n```xlang\nimport dns\n\nprintln(dns.encodeName(\"example.com\"))  // 076578616d706c6503636f6d00\nprintln(dns.typeName(1))                  // A\narray<string> ips = dns.resolve(\"localhost\", 4)\n```\n\n`typeName`、`className`、`rcodeName`、`opcodeName` 返回已知 DNS 代码名称，\n未知值返回 `UNKNOWN`。`validName` 仅验证 ASCII 主机名标签，允许末尾根点，\n返回 `1` 或 `0`；不验证任意 DNS 资源记录名称，也不把 Unicode 自动转成\nPunycode。`encodeName` 对无效主机名抛 `ValueError`，不会返回空字符串。\n\n`isIpv4` 对合法数字 IPv4 返回 `1`，对无效文本或 IPv6 返回 `0`，\n不会把普通验证失败抛为异常。`resolve(host, family = 0)` 的 `family`\n可为 `0`（任意）、`4`（IPv4）或 `6`（IPv6）；结果为字符串数组，\n顺序由系统解析器决定。无效族值或不可解析主机名会抛异常。\n所有接收 C 字符串的语言入口都检查内嵌 NUL：验证函数返回 `0`，\n编码与解析入口抛 `ValueError`，不会按截断后的前缀处理。\n\n## C 与所有权\n\n`include/dns_native.h` 声明公开 C 接口。名称映射返回静态借用文本；\n`xdns_encode_name` 返回 XRT 分配的 `char*`，使用 `xrtFree` 释放；\n`xdns_resolve` 返回 `xvalue*`，使用 `xrtValueRelease` 释放。\nXLang 的编码入口以 `@owned string` 直接接管 `char*`，不再通过私有\n`void*` 桥；接管时仍需扫描终止符确定长度。\n\n双语范例：`release/examples/extlibs/dns.xl` 与 `examples/basic.c`。\n固定输出在 `examples/basic.expected.txt`。\n\n## 验证\n\n从 `demo6` 目录运行：\n\n```text\npowershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/dns/test/check.ps1\nbash release/extlibs/dns/test/check.sh\n```\n\n门禁覆盖原生边界、逐点分配失败与恢复、语言负例、生成 C 的所有权声明、C/XLang 同输出范例、\n独立 EXE，以及 Linux ASan/UBSan。`localhost` 是唯一解析目标；长期\n网络压力、第三方 DNS 服务和不受支持的平台不在此次验收范围内。\n",
+      "markdown": "# dns\n\nDNS 主机名辅助与系统地址解析。`encodeName` 将 ASCII 主机名编码为 DNS\n标签序列的十六进制文本；`resolve` 委托 XRT 的系统解析器，不提供 DNS\n报文客户端、服务器、缓存或 IDNA 转换。测试只解析本机 `localhost`，\n不依赖公网 DNS，也不假定地址列表顺序。\n\n## XLang\n\n```xlang\nimport dns\n\nprintln(dns.encodeName(\"example.com\"))  // 076578616d706c6503636f6d00\nprintln(dns.typeName(1))                  // A\narray<string> ips = dns.resolve(\"localhost\", 4)\n```\n\n`typeName`、`className`、`rcodeName`、`opcodeName` 返回已知 DNS 代码名称，\n未知值返回 `UNKNOWN`。`validName` 仅验证 ASCII 主机名标签，允许一个末尾根点，\n返回 `1` 或 `0`；不验证任意 DNS 资源记录名称，也不把 Unicode 自动转成\nPunycode。每个标签为 1 到 63 个 ASCII 字节，首尾不允许连字符。\n去掉可选根点后，含标签分隔点的名称总长度最多为 253 字节。满长名称带根点\n时可写成 254 字节，编码仍为 255 字节（510 个十六进制字符）。\n`a.` 和 `a` 的编码都是 `016100`，`a..`、`a..b` 和单独的根点均无效。\n`encodeName` 对无效主机名抛 `ValueError`，不会返回空字符串。\n\n`isIpv4` 对合法数字 IPv4 返回 `1`，对无效文本或 IPv6 返回 `0`，\n不会把普通验证失败抛为异常。`resolve(host, family = 0)` 的 `family`\n可为 `0`（任意）、`4`（IPv4）或 `6`（IPv6）；结果为字符串数组，\n顺序由系统解析器决定。无效族值或不可解析主机名会抛异常。\n所有接收 C 字符串的语言入口都检查内嵌 NUL：验证函数返回 `0`，\n编码与解析入口抛 `ValueError`，不会按截断后的前缀处理。\n\n## C 与所有权\n\n`include/dns_native.h` 声明公开 C 接口。名称映射返回静态借用文本；\n`xdns_encode_name` 返回 XRT 分配的 `char*`，使用 `xrtFree` 释放；\n`xdns_resolve` 返回 `xvalue*`，使用 `xrtValueRelease` 释放。\nXLang 的编码入口以 `@owned string` 直接接管 `char*`，不再通过私有\n`void*` 桥；接管时仍需扫描终止符确定长度。\n\n双语范例：`release/win_x64/examples/extlibs/net/dns.xl` 与 `examples/basic.c`。\n固定输出在 `examples/basic.expected.txt`。\n\n## 验证\n\n从仓库根目录运行：\n\n```text\npowershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/dns/test/check.ps1\nbash release/linux_x64/extlibs/dns/test/check.sh\n```\n\n门禁覆盖原生边界、逐点分配失败与恢复、语言负例、生成 C 的所有权声明、C/XLang 同输出范例、\n独立 EXE，以及 Linux ASan/UBSan。`localhost` 是唯一解析目标；长期\n网络压力、第三方 DNS 服务和不受支持的平台不在此次验收范围内。\n",
       "source": "release/win_x64/extlibs/dns/README.md",
       "sourceLine": 1
     },
@@ -815051,7 +815051,7 @@
       "release/win_x64/extlibs/dinov3/README.md": "f001b4c8fa665904eefdae364aae6e363dd60aeb02741473daee88be21080056",
       "release/win_x64/extlibs/dinov3/src/dinov3.xl": "75cf7672ffaab6886887047187f43332f855a6de6bddf5d5a22fe2cacb3a42df",
       "release/win_x64/extlibs/dinov3/xlang.package.json": "59621f3de175d5437a05a2bd00a56e624ef4dd950a336e91e2519869aa8bd7c8",
-      "release/win_x64/extlibs/dns/README.md": "1645c81fc82c60e92a284cc19b3786595413e70134727dc043e1ea2a424f50c6",
+      "release/win_x64/extlibs/dns/README.md": "cdabfb234f3e2e932fc08f1548415c8b57c63014785f5671358f7d5b7a53dfa8",
       "release/win_x64/extlibs/dns/src/dns.xl": "794fd4968f11c3e0bb5b69ba6b2796a0fed3885a8165e5a88d64a3f391b37bea",
       "release/win_x64/extlibs/dns/xlang.package.json": "a72a8248a5443a03e952d17e6a3d44e3005eb2c8f5527592014ca6f915e53af4",
       "release/win_x64/extlibs/docker/src/docker.xl": "510454949d011c00a912148904795675b2ffc0763072566b071004c776e3eb87",

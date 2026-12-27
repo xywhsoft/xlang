@@ -172,7 +172,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "1046f0b58d633a73d9f14e96e3934db4f0bc1df1f85d0d5ad155fd64894ecd37",
+      "sha256": "9d0988eb62ec902624e2a95e51fc7bc421299df6d3ff7fd3917ce8f059c98eb9",
       "version": "1.0.0"
     },
     "dotenv": {

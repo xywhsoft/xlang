@@ -16,9 +16,13 @@ array<string> ips = dns.resolve("localhost", 4)
 ```
 
 `typeName`、`className`、`rcodeName`、`opcodeName` 返回已知 DNS 代码名称，
-未知值返回 `UNKNOWN`。`validName` 仅验证 ASCII 主机名标签，允许末尾根点，
+未知值返回 `UNKNOWN`。`validName` 仅验证 ASCII 主机名标签，允许一个末尾根点，
 返回 `1` 或 `0`；不验证任意 DNS 资源记录名称，也不把 Unicode 自动转成
-Punycode。`encodeName` 对无效主机名抛 `ValueError`，不会返回空字符串。
+Punycode。每个标签为 1 到 63 个 ASCII 字节，首尾不允许连字符。
+去掉可选根点后，含标签分隔点的名称总长度最多为 253 字节。满长名称带根点
+时可写成 254 字节，编码仍为 255 字节（510 个十六进制字符）。
+`a.` 和 `a` 的编码都是 `016100`，`a..`、`a..b` 和单独的根点均无效。
+`encodeName` 对无效主机名抛 `ValueError`，不会返回空字符串。
 
 `isIpv4` 对合法数字 IPv4 返回 `1`，对无效文本或 IPv6 返回 `0`，
 不会把普通验证失败抛为异常。`resolve(host, family = 0)` 的 `family`
@@ -35,16 +39,16 @@ Punycode。`encodeName` 对无效主机名抛 `ValueError`，不会返回空字�
 XLang 的编码入口以 `@owned string` 直接接管 `char*`，不再通过私有
 `void*` 桥；接管时仍需扫描终止符确定长度。
 
-双语范例：`release/examples/extlibs/dns.xl` 与 `examples/basic.c`。
+双语范例：`release/win_x64/examples/extlibs/net/dns.xl` 与 `examples/basic.c`。
 固定输出在 `examples/basic.expected.txt`。
 
 ## 验证
 
-从 `demo6` 目录运行：
+从仓库根目录运行：
 
 ```text
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/dns/test/check.ps1
-bash release/extlibs/dns/test/check.sh
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/dns/test/check.ps1
+bash release/linux_x64/extlibs/dns/test/check.sh
 ```
 
 门禁覆盖原生边界、逐点分配失败与恢复、语言负例、生成 C 的所有权声明、C/XLang 同输出范例、
