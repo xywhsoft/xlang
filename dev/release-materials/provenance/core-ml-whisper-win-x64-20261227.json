@@ -1,0 +1,118 @@
+{
+  "name": "whisper",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/transcribe.xl": "ed2dc4cdbb0c3df900f9beb1ab98e27e07b5d71bc2ed3b7ac4b7e4f4474ddc74",
+    "include/xl_whisper.h": "fc814fdd609140d35087a279c4d33e8651e2a15c7f7c1387524418fd69c1427c",
+    "native/binding.cc": "834eedabfc1bf030867823d41f9da8d44ff43617c5df8dc1ae925225899afb77",
+    "README.md": "54e057d6b7d47fb347a4593f67bb2bb7b895a64843d54c70826c892ede41abdf",
+    "src/legacy.xl": "5ed8bc004a151fddd374f398fa8b41b84aa584ffd59c5bf4e20e7f074077aa85",
+    "src/model.xl": "5a5dcef47f201303e9901dafb64660a5d66af2549aca2571130941860cea7d1f",
+    "test/errors.xl": "ea0f276aa67a4ca5b07259855bd3386dcf0a1b7714eb66b9f0f7a7856f6e50c9",
+    "test/speech.xl": "7de99fa29588b09a00d5d39f825cfc940ccf7797bf2a7fb1cb0bf0b7c0a855eb"
+  },
+  "tests": [
+    {
+      "source": "extlib_whisper.xl",
+      "sha256": "495a07c98060c211d45444b20f3bd024aaffbd59adf1a40181b59ab0181100f2"
+    },
+    {
+      "source": "transcribe.xl",
+      "sha256": "ed2dc4cdbb0c3df900f9beb1ab98e27e07b5d71bc2ed3b7ac4b7e4f4474ddc74"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "ea0f276aa67a4ca5b07259855bd3386dcf0a1b7714eb66b9f0f7a7856f6e50c9"
+    },
+    {
+      "source": "speech.xl",
+      "sha256": "7de99fa29588b09a00d5d39f825cfc940ccf7797bf2a7fb1cb0bf0b7c0a855eb"
+    },
+    {
+      "source": "01_format_a_segment_crossing_a_minute.xl",
+      "sha256": "69aa2997e04b5f480e1645535eeec4a2e43c24a5280fef0c4e96c6a7516ed41b"
+    },
+    {
+      "source": "02_label_language_and_task_options.xl",
+      "sha256": "cf7a5fb553d043ebd81d5a3fe918a8e16beac9977a77e951d27a7107690be521"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/whisper-win_x64-8bndnhw_/whisper-win_x64.zip",
+  "archiveSha256": "e887d80c38336b898e511be1187c14792412524282fe4ce2a1b8108a2827cedb",
+  "upstream": {
+    "version": "1.9.6",
+    "sha256": "7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_whisper.dll": "7a468bdfe0b9483d71dda3265728463d5b471cf5fa68e0574a9c8d100180429c"
+  },
+  "builders": {
+    "check_whisper_extlib.py": "3029d25aefb02903ee55b14ef07ae5a6c9baa351082d6da3826fa6479df7666d",
+    "check_ml_extlibs.py": "ec07a5f263739a94b04145ca4140cd17004d2e83e7d70134a08da7b0eb361146",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "model": {
+    "name": "ggml-tiny.en-q5_1.bin",
+    "url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.en-q5_1.bin",
+    "sha256": "c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b",
+    "packaged": false
+  },
+  "reference": {
+    "audio": "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e",
+    "pcm": "a29462b8ebd467318000e683b9117ade46230d3255ed2024e7db894abd9b38c9",
+    "results": {
+      "jit": {
+        "text": "9f8e19cfc179e7b33762d18d6f394cf31f5b09f004a220dff3b28734748a7d5d",
+        "srt": "a731520c848b64cb4be5435f609abf5c278242f77a8894dbfa0e1e175e9607e3",
+        "words": 22,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ]
+        ]
+      },
+      "aot": {
+        "text": "9f8e19cfc179e7b33762d18d6f394cf31f5b09f004a220dff3b28734748a7d5d",
+        "srt": "a731520c848b64cb4be5435f609abf5c278242f77a8894dbfa0e1e175e9607e3",
+        "words": 22,
+        "segmentsMs": [
+          [
+            0,
+            7740
+          ],
+          [
+            7740,
+            10580
+          ]
+        ]
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "CPU English recognition of 11 seconds of upstream speech",
+    "all words vs reference, segment order, millisecond bounds, SRT and WAV vs PCM",
+    "truncated weights, missing tensors, invalid WAV and unsupported language, model lifetime",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/whisper-win_x64-repeat-va2nal5q/whisper-win_x64.zip",
+    "archiveSha256": "e887d80c38336b898e511be1187c14792412524282fe4ce2a1b8108a2827cedb"
+  }
+}

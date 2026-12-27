@@ -1,0 +1,15 @@
+import whisper
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Pass whisper.cpp weights and a mono 16 kHz PCM16 WAV" end
+    auto model = whisper.load(string(arg[1]))
+    try
+        auto result = model.transcribeFile(string(arg[2]))
+        for part in result.segments
+            println(whisper.timestamp(part.startMs) + "  " + string.trim(part.text))
+        end
+    finally
+        model.close()
+    end
+    return 0
+end

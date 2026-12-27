@@ -1,0 +1,128 @@
+extern "xl_whisper_model*" class _Model @header("xl_whisper.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_whisper_result*" class _Result @header("xl_whisper.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_whisper_load" @header("xl_whisper.h") @no_raise @c_span(0,"const char*","size_t") func _load(bytes data) as _Model?
+extern "xl_whisper_close" @header("xl_whisper.h") @no_raise func _close(_Model? model)
+extern "xl_whisper_multilingual" @header("xl_whisper.h") @no_raise func _multi(_Model model) as c_int
+extern "xl_whisper_run" @header("xl_whisper.h") @no_raise @c_span(1,"const char*","size_t") func _run(_Model model, bytes audio, c_int wave, string language, c_int translate, c_int threads) as _Result?
+extern "xl_whisper_free" @header("xl_whisper.h") @no_raise func _free(_Result? result)
+extern "xl_whisper_count" @header("xl_whisper.h") @no_raise func _count(_Result result) as c_int
+extern "xl_whisper_language" @header("xl_whisper.h") @no_raise func _language(_Result result) as string
+extern "xl_whisper_text" @header("xl_whisper.h") @no_raise func _text(_Result result, c_int index) as string
+extern "xl_whisper_time" @header("xl_whisper.h") @no_raise func _time(_Result result, c_int index, c_int finish) as c_int
+
+export class Segment
+    int startMs
+    int endMs
+    string text
+
+    create(int startMs, int endMs, string text)
+        self.startMs = startMs
+        self.endMs = endMs
+        self.text = text
+    end
+end
+
+// 在下一次解码前把语言、文字和时间戳复制为普通 xlang 值。
+export class Transcript
+    string language
+    string text
+    array<Segment> segments
+
+    create(_Result? result)
+        if result == null then throw ValueError "Invalid 16 kHz mono audio, unsupported language or decode failure" end
+        try
+            self.language = _language(result)
+            self.segments = []
+            string joined = ""
+            int count = int(_count(result))
+            int i = 0
+            while i < count
+                string part = _text(result, c_int(i))
+                int start = int(_time(result, c_int(i), c_int(0)))
+                int finish = int(_time(result, c_int(i), c_int(1)))
+                self.segments.push(Segment(start, finish, part))
+                joined = joined + part
+                i += 1
+            end
+            self.text = string.trim(joined)
+        finally
+            _free(result)
+        end
+    end
+
+    func srt() as string
+        int n = 1
+        string output = ""
+        for part in self.segments
+            string content = string.trim(part.text)
+            if content != "" and part.endMs > part.startMs
+                string start = string.replace(timestamp(part.startMs), ".", ",")
+                string finish = string.replace(timestamp(part.endMs), ".", ",")
+                output = output + string(n) + "\n" + start + " --> " + finish + "\n" + content + "\n\n"
+                n += 1
+            end
+        end
+        return output
+    end
+end
+
+export class Model
+    private _Model? handle
+
+    create(bytes data)
+        auto model = _load(data)
+        if model == null then throw ValueError "Invalid or unsupported whisper.cpp weights" end
+        self.handle = model
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto model = self.handle
+        self.handle = null
+        _close(model)
+    end
+
+    private func checked() as _Model
+        auto model = self.handle
+        if model == null then throw RuntimeError "Whisper model is closed" end
+        return model
+    end
+
+    func multilingual() as bool
+        return int(_multi(self.checked())) != 0
+    end
+
+    private func decode(bytes data, int wave, string lang, int threads, bool translate) as Transcript
+        auto model = self.checked()
+        if lang == "" or lang.contains("\0") or threads < 1 or threads > 32 then throw ValueError "Invalid Whisper options" end
+        int target = 0
+        if translate then target = 1 end
+        return Transcript(_run(model, data, c_int(wave), lang, c_int(target), c_int(threads)))
+    end
+
+    func transcribe(bytes wav, string lang="auto", int threads=2, bool translate=false) as Transcript
+        return self.decode(wav, 1, lang, threads, translate)
+    end
+
+    func transcribePCM(bytes pcm, string lang="auto", int threads=2, bool translate=false) as Transcript
+        return self.decode(pcm, 0, lang, threads, translate)
+    end
+
+    func transcribeFile(string filename, string lang="auto", int threads=2, bool translate=false) as Transcript
+        self.checked()
+        return self.transcribe(file.readBytes(filename), lang, threads, translate)
+    end
+end
+
+export func load(string filename) as Model
+    return Model(file.readBytes(filename))
+end

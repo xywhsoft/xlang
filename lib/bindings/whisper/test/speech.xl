@@ -1,0 +1,52 @@
+import whisper
+
+func main(...) as int
+    auto model = whisper.load(string(arg[1]))
+    assert not model.multilingual()
+    auto wav = file.readBytes("语音.wav")
+    for name in ["rate.wav", "stereo.wav", "truncated.wav", "bad-size.wav"]
+        try
+            model.transcribeFile(name)
+            assert false, "invalid WAV format"
+        catch ValueError caught
+        end
+    end
+    try
+        model.transcribePCM(b"abc")
+        assert false, "invalid PCM size"
+    catch ValueError caught
+    end
+    for lang in ["zh", "xx-invalid", "", "en\0de"]
+        try
+            model.transcribe(wav, lang)
+            assert false, "invalid language"
+        catch ValueError caught
+        end
+    end
+    try
+        model.transcribe(wav, threads=4294967298)
+        assert false, "invalid thread count"
+    catch ValueError caught
+    end
+    auto first = model.transcribe(wav)
+    auto raw = model.transcribePCM(file.readBytes("sample.pcm"), "en")
+    model.close()
+    model.close()
+    assert first.language == "en" and first.segments.length > 0
+    assert first.text == raw.text and first.srt() == raw.srt()
+    int last = 0
+    for part in first.segments
+        assert part.startMs >= last and part.endMs > part.startMs and part.endMs <= 11000
+        assert string.trim(part.text) != ""
+        last = part.endMs
+    end
+    assert last > 8000
+    assert file.writeBytesAtomic(string(arg[2]) + ".txt", encoding.encodeUtf8(first.text))
+    assert file.writeBytesAtomic(string(arg[2]) + ".srt", encoding.encodeUtf8(first.srt()))
+    try
+        model.transcribe(wav)
+        assert false, "use after close"
+    catch RuntimeError caught
+    end
+    return 0
+end

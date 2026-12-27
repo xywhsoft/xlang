@@ -1,0 +1,241 @@
+"""Build whisper.cpp and verify English WAV and PCM recognition and timed subtitles."""
+import argparse
+import json
+from pathlib import Path
+import wave
+import os
+import platform
+import re
+import shutil
+import subprocess
+import struct
+import sys
+import tarfile
+import tempfile
+
+from check_ml_extlibs import (ROOT, PLATFORM, WINDOWS, XL, archive_package, command, compiler_identity,
+                              download, sha, tree, verify)
+
+
+BINDING = ROOT / "lib/bindings/whisper"
+LIBRARY = "xlang_whisper.dll" if WINDOWS else "libxlang_whisper.so"
+VERSION = "1.9.6"
+DIGEST = "7ab15dc88022d2425ad94dcffd8abbf1b6d7018089b4e48d6b40780738e0b445"
+MODEL = "ggml-tiny.en-q5_1.bin"
+MODEL_URL = ("https://huggingface.co/ggerganov/whisper.cpp/resolve/"
+             "5359861c739e955e79d9a303bcbc70fb988958b1/" + MODEL)
+MODEL_SHA = "c77c5766f1cef09b6b7d47f21b546cbddd4157886b3b5d6d4f709e91e66c7c2b"
+AUDIO_SHA = "59dfb9a4acb36fe2a2affc14bacbee2920ff435cb13cc314a08c13f66ba7860e"
+
+
+def compile_whisper(work, args):
+    src = Path(f"whisper.cpp-{VERSION}")
+    cmd = ["cmake", "-S", src, "-B", "build", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_SHARED_LIBS=OFF",
+           "-DCMAKE_POSITION_INDEPENDENT_CODE=ON", f"-DCMAKE_C_COMPILER={args.cc}",
+           f"-DCMAKE_CXX_COMPILER={args.cxx}", "-DGGML_NATIVE=OFF", "-DGGML_OPENMP=OFF",
+           "-DGGML_BUILD_EXAMPLES=OFF", "-DGGML_BUILD_TESTS=OFF", "-DGGML_LLAMAFILE=OFF",
+           "-DGGML_AVX=OFF", "-DGGML_AVX2=OFF", "-DGGML_FMA=OFF", "-DGGML_F16C=OFF",
+           "-DGGML_BMI2=OFF", "-DGGML_SSE42=OFF", "-DGGML_BLAS=OFF", "-DGGML_BACKEND_DL=OFF",
+           "-DGGML_CCACHE=OFF", "-DWHISPER_BUILD_TESTS=OFF", "-DWHISPER_BUILD_EXAMPLES=OFF",
+           "-DWHISPER_BUILD_SERVER=OFF", "-DWHISPER_CURL=OFF", "-DWHISPER_BUILD_IS_DEV=OFF"]
+    remap = f"-ffile-prefix-map={work.as_posix()}=."
+    cmd.extend(["-DCMAKE_C_FLAGS=" + remap, "-DCMAKE_CXX_FLAGS=" + remap])
+    if WINDOWS:
+        cmd += ["-G", "MinGW Makefiles"]
+    for step in [cmd, ["cmake", "--build", "build", "--target", "whisper", "--parallel", str(args.jobs)]]:
+        with (work / "compile.log").open("ab") as log:
+            result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=2100,
+                                    env=dict(os.environ, SOURCE_DATE_EPOCH="946684800"))
+        if result.returncode:
+            raise RuntimeError(f"whisper.cpp build failed. See {log.name}")
+    archives = []
+    for name in ("whisper", "ggml", "ggml-cpu", "ggml-base"):
+        archives.append(next(p for p in (work / "build").rglob("*.a") if p.name in (f"lib{name}.a", f"{name}.a")))
+    return archives
+
+
+def link_package(work, cxx, archives):
+    package = work / "extlibs/whisper"
+    lib = package / "native" / LIBRARY
+    lib.parent.mkdir(parents=True)
+    for part in ("src", "include", "examples", "test"):
+        shutil.copytree(BINDING / part, package / part)
+    shutil.copy2(BINDING / "README.md", package)
+    for name in ("LICENSE", "AUTHORS"):
+        shutil.copy2(work / f"whisper.cpp-{VERSION}" / name, package)
+    link = ["-Wl,--start-group", *archives, "-Wl,--end-group"]
+    if WINDOWS:
+        exports = re.findall(r"\b(xl_whisper_\w+)\(", (package / "include/xl_whisper.h").read_text())
+        (work / "binding.def").write_text("EXPORTS\n" + "\n".join(exports) + "\n", encoding="ascii")
+        link.extend(["-static", "-Wl,--no-insert-timestamp", "binding.def"])
+    else:
+        (work / "binding.map").write_text("{ global: xl_whisper_*; local: *; };\n", encoding="ascii")
+        link.extend(["-Wl,--version-script=binding.map", "-ldl", "-pthread"])
+    command([cxx, "-std=c++17", "-O2", "-DNDEBUG", "-Wall", "-Wextra", "-shared", "-s",
+             "-I", package / "include", "-I", XL.parent / "include", "-I", f"whisper.cpp-{VERSION}/include",
+             "-I", f"whisper.cpp-{VERSION}/ggml/include",
+             BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
+    spec = "native/" + LIBRARY
+    manifest = {
+        "name": "whisper", "version": "2.0.0", "format": "xlang-package-1",
+        "kind": "demo6-extlib", "abiVersion": "1",
+        "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/model.xl"], "includeDirs": ["include"]},
+        "links": [spec], "loadlibs": [spec], "dependencies": [],
+        "native": {"singleton": True, "loadName": lib.name, "version": VERSION,
+                   "linkage": "dynamic", "platform": PLATFORM, "sha256": sha(lib)},
+    }
+    (package / "xlang.package.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return archive_package(package, work)
+
+
+def build(work, args):
+    path = work.parent / "downloads" / f"whisper-{VERSION}.tar.gz"
+    url = f"https://codeload.github.com/ggml-org/whisper.cpp/tar.gz/refs/tags/v{VERSION}"
+    download(path, url, DIGEST, args.fetch)
+    with tarfile.open(path) as tar:
+        tar.extractall(work, filter="data")
+    archive = compile_whisper(work, args)
+    return link_package(work, args.cxx, archive)
+
+
+def fixtures(case, model, audio, errors=False):
+    if errors:
+        # A complete vocabulary without any tensor records is an upstream test stub.
+        data = model.read_bytes()
+        offset = 56 + 4 * 80 * 201
+        count, = struct.unpack_from("<I", data, offset)
+        offset += 4
+        for _ in range(count):
+            offset += 4 + struct.unpack_from("<I", data, offset)[0]
+        (case / "empty.bin").write_bytes(data[:offset])
+        (case / "truncated.bin").write_bytes(data[:-1])
+        return
+    with wave.open(str(audio), "rb") as sample:
+        if (sample.getnchannels(), sample.getframerate(), sample.getsampwidth()) != (1, 16000, 2):
+            raise ValueError("Expected mono 16 kHz PCM16")
+        (case / "sample.pcm").write_bytes(sample.readframes(sample.getnframes()))
+    data = audio.read_bytes()
+    (case / "语音.wav").write_bytes(data)
+    (case / "truncated.wav").write_bytes(data[:-1])
+    for name, offset, value in [("rate", 24, 8000), ("stereo", 22, 2), ("bad-size", 16, 0xffffffff)]:
+        invalid = bytearray(data)
+        struct.pack_into("<H" if name == "stereo" else "<I", invalid, offset, value)
+        (case / f"{name}.wav").write_bytes(invalid)
+
+
+REFERENCE = ("and so my fellow americans ask not what your country can do for you "
+             "ask what you can do for your country").split()
+
+
+def words(text):
+    return re.findall("[a-z]+", text.lower())
+
+
+def compare(case, mode):
+    plain = case / (mode + ".txt")
+    srt = case / (mode + ".srt")
+    text = plain.read_text(encoding="utf-8")
+    if words(text) != REFERENCE:
+        raise ValueError(f"Transcript differs from reference: {text!r}")
+    segments, contents = [], []
+
+    def milliseconds(stamp):
+        h, m, s, fraction = map(int, re.split("[:,]", stamp))
+        return ((h * 60 + m) * 60 + s) * 1000 + fraction
+
+    for i, block in enumerate(srt.read_text(encoding="utf-8").strip().split("\n\n"), 1):
+        number, interval, content = block.split("\n", 2)
+        if str(i) != number or not re.fullmatch(r"\d\d:\d\d:\d\d,\d{3} --> \d\d:\d\d:\d\d,\d{3}", interval):
+            raise ValueError(f"Malformed SRT entry {block!r}")
+        start, end = map(milliseconds, interval.split(" --> "))
+        if not (segments[-1][1] if segments else 0) <= start < end <= 11000 or not content.strip():
+            raise ValueError("Invalid speech segment")
+        segments.append([start, end])
+        contents.extend(words(content))
+    if contents != REFERENCE or segments[0][0] > 1000 or segments[-1][1] < 9000:
+        raise ValueError("Missing speech or incorrect timing")
+    return {"text": sha(plain), "srt": sha(srt), "words": len(contents), "segmentsMs": segments}
+
+
+def exercise(work, package, model):
+    audio = work / f"whisper.cpp-{VERSION}/samples/jfk.wav"
+    if sha(audio) != AUDIO_SHA:
+        raise ValueError("Unexpected upstream speech sample")
+    cases = []
+
+    def prepare(case, source):
+        if source.name == "transcribe.xl":
+            return [str(model), str(audio)]
+        if source.name == "errors.xl":
+            fixtures(case, model, audio, errors=True)
+        if source.name == "speech.xl":
+            fixtures(case, model, audio)
+            cases.append(case)
+            return lambda mode: [str(model), mode]
+        return []
+
+    tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare)
+    case, = cases
+    results = {mode: compare(case, mode) for mode in ("jit", "aot")}
+    if results["jit"] != results["aot"] or sha(model) != MODEL_SHA:
+        raise ValueError("Transcription or weights changed")
+    return tests, {"audio": AUDIO_SHA, "pcm": sha(case / "sample.pcm"), "results": results}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--cc", default="gcc")
+    parser.add_argument("--cxx", default="g++")
+    parser.add_argument("--jobs", type=int, default=4)
+    parser.add_argument("--fetch", action="store_true")
+    parser.add_argument("--verify-rebuild", action="store_true")
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if base.is_relative_to(ROOT) or sys.version_info < (3, 12):
+        parser.error("Choose an external work directory and Python 3.12+")
+    if platform.system() not in ("Windows", "Linux") or platform.machine().lower() not in ("amd64", "x86_64"):
+        parser.error("Use Windows or Linux x64")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"whisper-{PLATFORM}-", dir=base))
+    print(work, flush=True)
+    compiler, sources = compiler_identity(), tree(BINDING)
+    builders = {name: sha(ROOT / "tools" / name) for name in
+                ("check_whisper_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
+    if not 1 <= args.jobs <= 32:
+        parser.error("Choose 1 to 32 compiler jobs")
+    model = base / "downloads" / MODEL
+    download(model, MODEL_URL, MODEL_SHA, args.fetch)
+    archive, package = build(work, args)
+    tests, reference = exercise(work, package, model)
+    report = {
+        "name": "whisper", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
+        "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "upstream": {"version": VERSION, "sha256": DIGEST},
+        "cc": command([args.cc, "--version"], work).splitlines()[0],
+        "cxx": command([args.cxx, "--version"], work).splitlines()[0],
+        "cmake": command(["cmake", "--version"], work).splitlines()[0],
+        "native": tree(package / "native"), "builders": builders,
+        "model": {"name": MODEL, "url": MODEL_URL, "sha256": MODEL_SHA, "packaged": False},
+        "reference": reference,
+        "checks": ["check", "JIT", "AOT", "CPU English recognition of 11 seconds of upstream speech",
+                   "all words vs reference, segment order, millisecond bounds, SRT and WAV vs PCM",
+                   "truncated weights, missing tensors, invalid WAV and unsupported language, model lifetime"],
+    }
+    if args.verify_rebuild:
+        other = Path(tempfile.mkdtemp(prefix=f"whisper-{PLATFORM}-repeat-", dir=base))
+        second, _ = build(other, args)
+        if sha(archive) != sha(second):
+            raise ValueError(f"Rebuild differs: {second}")
+        report["rebuild"] = {"archive": second.as_posix(), "archiveSha256": sha(second)}
+        report["checks"].append("byte-identical archives built in separate directories")
+    if compiler_identity() != compiler or tree(BINDING) != sources:
+        raise RuntimeError("Compiler or bindings changed during verification")
+    if any(sha(ROOT / "tools" / name) != digest for name, digest in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
+    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(tests)} cases in {package}")
+
+
+if __name__ == "__main__":
+    main()

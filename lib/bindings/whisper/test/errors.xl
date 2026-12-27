@@ -1,0 +1,25 @@
+import whisper
+
+func main(...) as int
+    for invalid in [b"", b"lmgg", b"not a model"]
+        try
+            whisper.Model(invalid)
+            assert false, "missing weights"
+        catch ValueError caught
+        end
+    end
+    for filename in ["truncated.bin", "empty.bin"]
+        try
+            whisper.load(filename)
+            assert false, "invalid weight records"
+        catch ValueError caught
+        end
+    end
+    assert whisper.timestamp(360001234) == "100:00:01.234"
+    try
+        whisper.timestamp(-1)
+        assert false, "negative timestamp"
+    catch ValueError caught
+    end
+    return 0
+end

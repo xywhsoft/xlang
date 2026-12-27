@@ -39,9 +39,13 @@
 
 ### 本轮进度
 
-2026-12-27 已有 36 个 Windows x64 候选，其中 15 个为纯源码包，21 个携带上游原生库。另 23 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `whisper` 的离线语音转写、时间戳及模型验证。
+2026-12-27 已有 37 个 Windows x64 候选，其中 15 个为纯源码包，22 个携带上游原生库。另 22 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `ratatui` 的组件渲染、终端交互及资源恢复。
 
 ### 原生机器学习包设计
+
+[whisper 2.0.0](../lib/bindings/whisper/README.md) 使用 whisper.cpp 1.9.6 在 CPU 上进行离线语音识别。支持 WAV、原始 PCM16 输入、毫秒分段和 SRT 导出。运行 `python -B tools/check_whisper_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。模型不进入包内。
+
+[6 个入口](../dev/release-materials/provenance/core-ml-whisper-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。使用 tiny.en Q5_1 权重和 11 秒英文样本，分别核对 22 个单词、分段时间和 SRT 文本。覆盖 WAV 与原始 PCM 复用模型、截断模型、无张量的测试模型、非法音频和关闭后访问。两份独立归档相同。Linux、多语模型、翻译与 GPU 待验证或开发。
 
 [openvino 2.0.0](../lib/bindings/openvino/README.md) 随包保留 OpenVINO 2025.4.1 CPU 插件、IR 和 ONNX 前端及许可。支持固定形状 F32 输入输出、模型编译复用、端口查询、多输入推理和独立结果。运行 `python -B tools/check_openvino_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

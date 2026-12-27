@@ -1,0 +1,41 @@
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func model(int id) as string
+    return lookup(["tiny", "base", "small", "medium", "large", "tiny.en", "base.en", "small.en"], id)
+end
+
+export func language(int id) as string
+    return lookup(["en", "zh", "ja", "ko", "fr", "de", "es", "ru"], id)
+end
+
+export func task(int id) as string
+    return lookup(["transcribe", "translate"], id)
+end
+
+export func strategy(int id) as string
+    return lookup(["greedy", "beam_search"], id)
+end
+
+export func params(int model_id) as int
+    array<int> counts = [39, 74, 244, 769, 1550, 39, 74, 244]
+    if model_id < 0 or model_id >= counts.length then return 0 end
+    return counts[model_id]
+end
+
+func digits(int value, int width) as string
+    string text = string(value)
+    while text.length < width
+        text = "0" + text
+    end
+    return text
+end
+
+export func timestamp(int ms) as string
+    if ms < 0 then throw ValueError "Negative timestamp" end
+    int seconds = int(ms / 1000)
+    int minutes = int(seconds / 60)
+    return digits(int(minutes / 60), 2) + ":" + digits(minutes % 60, 2) + ":" + digits(seconds % 60, 2) + "." + digits(ms % 1000, 3)
+end
