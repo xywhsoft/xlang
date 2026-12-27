@@ -784,6 +784,7 @@
 !/dev/release-materials/provenance/xrt-acme-dns-linux-20261227.json
 !/dev/release-materials/provenance/xrt-mqtt-copy-linux-20261227.json
 !/dev/release-materials/provenance/xrt-host-templates-20261227.json
+!/dev/release-materials/provenance/xrt-all-calls-883-20261227.json
 !/dev/release-materials/provenance/xrt-workloads-856-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-query-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-buffer-20261225.json
