@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/68_quote_parameter.xl
+// 预期逐行输出 true、true、true。
+// 引号本身也会出现在值中。让库处理转义，避免直接在两端拼接双引号。
+string label = "red \"tea\""
+string quoted = HttpParameters.quote(label)
+println(HttpParameters.quotedValid(quoted))
+println(quoted == "\"red \\\"tea\\\"\"")
+println(HttpParameters.unquote(quoted) == b"red \"tea\"")

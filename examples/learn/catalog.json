@@ -3500,6 +3500,91 @@
       "stdout": "true\ntrue\n"
     },
     {
+      "path": "stdlib/10-http/55_host_spelling.xl",
+      "title": "区分主机名和两种数字地址",
+      "stdout": "true\ntrue\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/10-http/56_host_and_port.xl",
+      "title": "分别取出主机名、端口文字和端口数值",
+      "stdout": "shop.example.test:8080\nshop.example.test\n8080\n8081\n"
+    },
+    {
+      "path": "stdlib/10-http/57_default_port.xl",
+      "title": "区分省略的端口和超出范围的端口",
+      "stdout": "true\nfalse\n443\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/10-http/58_bracketed_address.xl",
+      "title": "识别带方括号的 IPv6 地址",
+      "stdout": "2001:db8::1\n8443\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/59_path_and_query.xl",
+      "title": "将订单查询拆成路径和查询字符串",
+      "stdout": "GET\n/orders?item=tea\n/orders\nitem=tea\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/60_resolve_target_host.xl",
+      "title": "从请求目标或 Host 字段取得主机",
+      "stdout": "true\nhttps\nshop.example.test:8443\n8443\nshop.example.test\n"
+    },
+    {
+      "path": "stdlib/10-http/61_special_targets.xl",
+      "title": "辨认 CONNECT 和 OPTIONS 的特殊目标",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/62_parse_tokens.xl",
+      "title": "忽略逗号之间的空项并按位置读取",
+      "stdout": "3\ndeflate\ntrue\ngzip, deflate, identity\n"
+    },
+    {
+      "path": "stdlib/10-http/63_combine_token_fields.xl",
+      "title": "把多行相同字段合并为一个选项列表",
+      "stdout": "2\ntrue\nred, green\n"
+    },
+    {
+      "path": "stdlib/10-http/64_weighted_choices.xl",
+      "title": "对照显式权重和默认权重",
+      "stdout": "2\ngzip\n500\n1000\n"
+    },
+    {
+      "path": "stdlib/10-http/65_quoted_list.xl",
+      "title": "保留双引号内的逗号",
+      "stdout": "2\ntrue\ncoffee\n"
+    },
+    {
+      "path": "stdlib/10-http/66_parameter_by_name.xl",
+      "title": "从分号分隔的参数中查找名称",
+      "stdout": "2\ncharset\n1\n-1\nutf-8\n"
+    },
+    {
+      "path": "stdlib/10-http/67_parameter_value_kind.xl",
+      "title": "根据用途检查标记和主机参数",
+      "stdout": "true\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/68_quote_parameter.xl",
+      "title": "给含引号的文字加上转义再还原",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/69_raw_parameter.xl",
+      "title": "对照保留转义符和已经解码的参数值",
+      "stdout": "true\nred \\\"tea\\\"\n9\nred \"tea\"\n"
+    },
+    {
+      "path": "stdlib/10-http/70_build_parameters.xl",
+      "title": "生成单个参数再拼成参数列表",
+      "stdout": "charset=utf-8\n2\nformat\n"
+    },
+    {
+      "path": "stdlib/10-http/71_cache_directives.xl",
+      "title": "读取逗号分隔的缓存指令",
+      "stdout": "3\nmax-age\ntrue\ntrue\n"
+    },
+    {
       "path": "stdlib/11-websocket/01_frame_header.xl",
       "title": "构造并读回 WebSocket 帧头",
       "stdout": "3\n"

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/10-http/61_special_targets.xl
+// 预期逐行输出 true、true。
+// CONNECT 可以只带主机和端口，OPTIONS 的星号表示询问整个服务器。这里只解析文字。
+string input = "shop.example.test:443"
+if not http1.targetValid(input) then
+    throw ValueError "invalid request target"
+end
+
+auto tunnel = HttpTarget.parse("CONNECT", input)
+auto options = HttpTarget.parse("OPTIONS", "*")
+println(tunnel.form == HttpTargetForm.authority)
+println(options.form == HttpTargetForm.asterisk)

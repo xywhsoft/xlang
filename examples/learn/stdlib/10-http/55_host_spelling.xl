@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/55_host_spelling.xl
+// 预期逐行输出 true、true、true、false。
+// 先去掉输入两端的空白。下面只检查文字格式，不查询域名或建立连接。
+string host = " shop.example.test ".trim()
+println(HttpAuthority.hostValid(host))
+println(HttpAuthority.ipv4Valid("127.0.0.1"))
+println(HttpAuthority.ipv6Valid("::1"))
+println(HttpAuthority.ipv4Valid("127.0.0.1:80"))

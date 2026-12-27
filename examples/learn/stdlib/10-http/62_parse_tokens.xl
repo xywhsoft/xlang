@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/62_parse_tokens.xl
+// 预期逐行输出 3、deflate、true、gzip, deflate, identity。
+// 这类列表只包含简单标记。试着删去连续的逗号，观察结果是否改变。
+auto choices = HttpTokens.parse(" gzip, , deflate , identity ")
+println(choices.length)
+println(choices.at(1))
+println(choices.contains("GZIP"))
+println(choices.toString())

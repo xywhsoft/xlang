@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/58_bracketed_address.xl
+// 预期逐行输出 2001:db8::1、8443、true。
+// 方括号把地址自身的冒号与端口分隔符区分开。host 属性只保留括号内的内容。
+string input = " [2001:db8::1]:8443 "
+auto address = HttpAuthority.parse(input.trim())
+println(address.host)
+println(address.port())
+println((address.flags & HttpAuthorityFlags.ipLiteral) != HttpAuthorityFlags.none)

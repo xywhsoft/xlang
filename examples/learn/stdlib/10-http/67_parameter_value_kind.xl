@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/67_parameter_value_kind.xl
+// 预期逐行输出 true、true、true、true。
+// 参数的语法由使用它的字段决定。本例把第一项当作标记，第二项当作主机名。
+auto params = HttpParameters.parse("charset=utf-8; host=shop.example.test; public")
+println(params.tokenValidAt(0))
+println(params.tokenEqualAt(0, "UTF-8"))
+println(params.hostValidAt(1))
+println(params.valueAt(2) == null)

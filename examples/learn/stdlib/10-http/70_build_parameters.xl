@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/70_build_parameters.xl
+// 预期逐行输出 charset=utf-8、2、format。
+// 先生成两项独立的名称和值，再决定中间的分隔符。59 是分号的 ASCII 编码。
+string first = HttpParameters.build("charset", "utf-8")
+string second = HttpParameters.build("format", "plain")
+println(first)
+auto params = HttpParameters.nameValues(first + "; " + second, 59)
+println(params.length)
+println(params.nameAt(1))

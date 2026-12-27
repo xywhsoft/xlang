@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/10-http/71_cache_directives.xl
+// 预期逐行输出 3、max-age、true、true。
+// public 可以单独出现。带引号的扩展值中即使出现逗号，也只是一条指令。
+auto rules = HttpParameters.directives("max-age=60, public, ext=\"a,b\"")
+println(rules.length)
+println(rules.nameAt(0))
+println(rules.valueAt(1) == null)
+auto extra = rules.valueAt(2)
+if extra != null then
+    println(extra == b"a,b")
+end

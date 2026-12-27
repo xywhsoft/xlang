@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/10-http/60_resolve_target_host.xl
+// 预期输出如下，每项各占一行。
+//   true
+//   https
+//   shop.example.test:8443
+//   8443
+//   shop.example.test
+// 完整地址自带主机和端口。只有路径时，调用方可以从 Host 字段补齐主机。
+string input = "https://shop.example.test:8443/orders"
+if not http1.targetValid(input) then
+    throw ValueError "invalid request target"
+end
+
+auto full = HttpTarget.parse("GET", input)
+println(full.form == HttpTargetForm.absolute)
+println(full.scheme)
+println(full.authorityText)
+println(full.authority().port())
+
+auto local = HttpTarget.parse("GET", "/orders")
+println(local.authority("shop.example.test").host)

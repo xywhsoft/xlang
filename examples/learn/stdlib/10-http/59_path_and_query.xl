@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/10-http/59_path_and_query.xl
+// 预期逐行输出 GET、/orders?item=tea、/orders、item=tea、true。
+// 问号是分隔符。去掉 ?item=tea 再看 query 和最后的标志位。
+string input = "/orders?item=tea"
+if not http1.targetValid(input) then
+    throw ValueError "invalid request target"
+end
+
+auto target = HttpTarget.parse("GET", input)
+println(target.method)
+println(target.text)
+println(target.path)
+println(target.query)
+println((target.flags & HttpTargetFlags.hasQuery) != HttpTargetFlags.none)

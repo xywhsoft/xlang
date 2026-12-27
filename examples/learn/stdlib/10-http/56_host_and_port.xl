@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/10-http/56_host_and_port.xl
+// 预期输出如下，每项各占一行。
+//   shop.example.test:8080
+//   shop.example.test
+//   8080
+//   8081
+// 去掉两端空白，再拆开主机和端口。portText 是文字，port() 返回可参与运算的整数。
+string input = " shop.example.test:8080 "
+auto address = HttpAuthority.parse(input.trim())
+println(address.text)
+println(address.host)
+println(address.portText)
+println(address.port() + 1)

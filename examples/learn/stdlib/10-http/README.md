@@ -13,6 +13,20 @@
 - [区分安全方法和幂等方法](07_safe_and_idempotent.xl)
 - [判断响应能否携带正文](08_response_content.xl)
 
+## 地址和请求目标
+
+先在纸上圈出 `shop.example.test:8080` 的主机和端口，再试着圈出 `[2001:db8::1]:8443` 的相同部分。两者都能由 `HttpAuthority` 读取。第 55 到 58 课先清理输入两端的空白。接下来再看如何从请求目标中分离路径和查询参数。
+
+使用当前 Windows 版 0.8.0 独立编译时，若把前置输入处理删到只剩地址解析，可能出现 `xrtUtf8Count` 链接错误。保留示例中的去空白或目标校验步骤即可按课内说明运行。
+
+- [区分主机名和两种数字地址](55_host_spelling.xl)
+- [分别取出主机名、端口文字和端口数值](56_host_and_port.xl)
+- [区分省略的端口和超出范围的端口](57_default_port.xl)
+- [识别带方括号的 IPv6 地址](58_bracketed_address.xl)
+- [将订单查询拆成路径和查询字符串](59_path_and_query.xl)
+- [从请求目标或 Host 字段取得主机](60_resolve_target_host.xl)
+- [辨认 CONNECT 和 OPTIONS 的特殊目标](61_special_targets.xl)
+
 ## 字段名和字段值
 
 先区分名字和内容，再把几个字段放入 `HttpHeaders`。同一个名字可以出现多次。取值时要想清楚，自己要读的是某一项、唯一一项，还是保留全部。
@@ -33,6 +47,30 @@
 - [区分字段原始字节和解码后的文字](16_raw_field_bytes.xl)
 - [比较预留容量和已经添加的字段数](19_header_capacity.xl)
 - [将字段写为字节再解析回来](20_serialize_headers.xl)
+
+## 字段里的列表和参数
+
+只想先收发请求，可以直接去[读写消息头](#写入和读回消息头)。需要拆开字段值时，再根据分隔符和引号选择解析方式。
+
+### 逗号列表
+
+尝试用 `HttpTokens` 处理简单选项。遇到每项带权重的列表用 `HttpWeightedTokens`，有引号包裹的逗号时参考 `HttpList`。
+
+- [忽略逗号之间的空项并按位置读取](62_parse_tokens.xl)
+- [把多行相同字段合并为一个选项列表](63_combine_token_fields.xl)
+- [对照显式权重和默认权重](64_weighted_choices.xl)
+- [保留双引号内的逗号](65_quoted_list.xl)
+
+### 名称和值
+
+先练 `charset=utf-8`，再读含空格和转义符的值。最后把分号分隔的参数和逗号分隔的缓存指令放在一起比较。
+
+- [从分号分隔的参数中查找名称](66_parameter_by_name.xl)
+- [根据用途检查标记和主机参数](67_parameter_value_kind.xl)
+- [给含引号的文字加上转义再还原](68_quote_parameter.xl)
+- [对照保留转义符和已经解码的参数值](69_raw_parameter.xl)
+- [生成单个参数再拼成参数列表](70_build_parameters.xl)
+- [读取逗号分隔的缓存指令](71_cache_directives.xl)
 
 ## 从字段读取偏好
 

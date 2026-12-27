@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/10-http/57_default_port.xl
+// 预期逐行输出 true、false、443、true、false。
+// 相同主机名的大小写可以不同。输入省略端口时，由调用者指定默认端口。
+string host = "SHOP.example.test"
+auto shop = HttpAuthority.parse(host.trim())
+println(HttpAuthority.hostEqual(shop.host, "shop.example.test"))
+println(shop.hasPort)
+println(shop.port(443))
+
+// 输入写了端口，还要检查数值是否在允许范围内。
+auto tooLarge = HttpAuthority.parse("shop.example.test:999999")
+println(tooLarge.hasPort)
+println(tooLarge.hasPortValue)

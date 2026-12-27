@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/65_quoted_list.xl
+// 预期逐行输出 2、true、coffee。
+// 直接按逗号切割会得到三段。列表解析器识别引号，因此第一项仍然完整。
+auto items = HttpList.parse("flavor=\"red,green\", coffee")
+println(items.length)
+println(items.at(0) == b"flavor=\"red,green\"")
+println(items.textAt(1))

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/10-http/63_combine_token_fields.xl
+// 预期逐行输出 2、true、red, green。
+// 只有定义为标记列表的字段才适合这样合并。写回时统一使用逗号和空格分隔。
+auto fields = HttpHeaders()
+fields.add("X-Colors", "red")
+fields.add("X-Colors", "green")
+auto colors = HttpTokens.fromHeaders(fields, "X-Colors")
+println(colors.length)
+
+auto output = Buffer()
+int count = colors.writeInto(output)
+println(count == output.length)
+println(output.text())

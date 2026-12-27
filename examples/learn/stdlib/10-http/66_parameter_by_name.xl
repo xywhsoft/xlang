@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/10-http/66_parameter_by_name.xl
+// 预期逐行输出 2、charset、1、-1、utf-8。
+// find 找不到名称时返回 -1。valueAt 返回可空字节串，确认有值后再解码。
+auto params = HttpParameters.parse("charset=utf-8; format=plain")
+println(params.length)
+println(params.nameAt(0))
+println(params.find("FORMAT"))
+println(params.find("missing"))
+
+auto value = params.valueAt(0)
+if value != null then
+    println(encoding.decodeUtf8(value))
+end

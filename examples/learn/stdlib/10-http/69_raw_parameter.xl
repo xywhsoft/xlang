@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/10-http/69_raw_parameter.xl
+// 预期逐行输出 true、red \"tea\"、9、red "tea"。
+// rawValueAt 去掉外层引号，仍然保留转义符。复制解码后的值时，每个转义引号只占一个字节。
+auto params = HttpParameters.parse("name=\"red \\\"tea\\\"\"")
+println((params.flagsAt(0) & HttpParameterFlags.quoted) != HttpParameterFlags.none)
+auto raw = params.rawValueAt(0)
+if raw != null then
+    println(encoding.decodeUtf8(raw))
+end
+
+auto output = Buffer()
+println(params.copyValueInto(0, output))
+println(output.text())

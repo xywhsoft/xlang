@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/64_weighted_choices.xl
+// 预期逐行输出 2、gzip、500、1000。
+// 每项的权重用千分数表示。未指定 q 的选项默认权重为 1000。
+auto choices = HttpWeightedTokens.parse("gzip;q=0.5, identity")
+println(choices.length)
+println(choices.at(0))
+println(choices.qualityAt(0))
+println(choices.qualityAt(1))
