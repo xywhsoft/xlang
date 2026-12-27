@@ -1,0 +1,73 @@
+{
+  "scope": "Windows 886 rerun with the new OAuth scope selection example. Each program was run via JIT and its own standalone image.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-886-work4.zip",
+  "trial": "xrt-trial886-20261227.json",
+  "stageSha256": "607dad8fe813cf041c69c66e980102f83c44ecbc437befb79e7336371ff92050",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 95,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 56,
+    "xllm-session": 70,
+    "xmail": 29,
+    "xmqtt": 48,
+    "xoauth2": 12,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "13f1cb376785f7e5c73ae61ef6b4f731637a53b13752a9738c06fe0ceedaa9e8",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1952,
+    "checkedFiles": 898,
+    "verifiedOutputs": 886,
+    "guide": {
+      "programs": 886,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 886,
+  "reused": 0,
+  "recordedPaths": 1671,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "All 886 cases were rerun from the same staging tree. All JIT and standalone outputs were checked against expected results, including the MQTT payload copy example."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "oauth576/stage/report.json": "607dad8fe813cf041c69c66e980102f83c44ecbc437befb79e7336371ff92050",
+    "oauth576/runs1/report.json": "f803fe9424aa344a27fa8b891044176a4e3d66d41a7d6b87f704db6ae068687d",
+    "oauth576/ntrial1/trial.json": "4d5da2adaede12b6f05076439db54f05bac268ec836a4b68821e065df78adcda",
+    "oauth576/n-runs-audit.json": "67bc1fbafe35658d65b68d192669e7571152774f4f7ad13161224f569eebe356",
+    "oauth576/current-runs.json": "c1de9d2b1643a4391b04a618033817b57965cf3e382810183b19e68ea9374979",
+    "oauth576/check_xrt_sample_runs.py-log.txt": "b8b8775204d56e878c1aa4d1911ad64e83a8c98bba3eefe0de56ff5db4e53fda",
+    "oauth576/proof.py-log.txt": "71b638f54ab5b78844f11e45dbe5039d15532eab8673c31e2b8d8a429ce93fdf",
+    "oauth576/guideverify.py-log.txt": "0aadc1e80dac15e6014613ffe74214666436516c1ea5e31ff4b866f683846be9",
+    "oauth576/recheck1.log": "38982f9f057a20546b121358dd450b66ab1e2cec604cc5b4227d70158626f0ae",
+    "oauth576/recheck.py": "2093d9097bcfd25d096a5694e246fd9d1802bb1857ced919791ccd45cffdb554",
+    "oauth576/guideverify.py": "28eb709b444faf891147e2c477cdfef09f6d03bd2f59f152055f73d7b1582e34",
+    "oauth576/proof.py": "606d49b3bb7ab1fafa0b245033af3d2ff7ef28b76bb8860e9b2faddf7709dd7e",
+    "oauth576/xlang-xrt25-windows-x64-886-work4.zip": "f0e21ffd9e116b333afad307c5895b221bdf0ecd6e1fde0b3aaebcf6aa2d8048",
+    "oauth576/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d"
+  }
+}
