@@ -1,0 +1,97 @@
+{
+  "scope": "Linux x64 XMQTT 3.1.1 PUBLISH. Reuse of the destination buffer, frame bounds, binary data, invalid input and allocation recovery. Local byte streams only.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "windows": "xrt-mqtt-payload-into-20261227.json",
+  "linux": {
+    "platform": "linux_x64",
+    "vm": 428,
+    "emulator": "QEMU TCG",
+    "network": "none",
+    "inputs": 120,
+    "filesCheckedInGuest": 117,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "cases": {
+      "xmqtt/examples/compat_publish.xl": {
+        "compiled": 137.87,
+        "image": "f2d563208ca1f0b7c2642529f2416a4607894bc33aa4d33735ac252af25831af",
+        "inputs": "1b463b16e9b9e1e04e940859c8df5f9d94e5f61260336010a29f532ddf2f5d96",
+        "jit": "meter/7 0100ff\n4002002a",
+        "runtime": 0.17,
+        "standalone": "meter/7 0100ff\n4002002a",
+        "jitSeconds": 63.05,
+        "trackedFiles": 41
+      },
+      "xmqtt/examples/copy_publish_payload.xl": {
+        "compiled": 152.45,
+        "image": "f2a5cba27c9981372d39de1db61712162da7a260ff339d4c12a6cc40e339204a",
+        "inputs": "7453a83160ea4e303df7aa03f6d5fddd7b878e62398142b6766b79e4c0e953a1",
+        "jit": "first 3 0100ff\nnext 2 8000",
+        "runtime": 0.18,
+        "standalone": "first 3 0100ff\nnext 2 8000",
+        "jitSeconds": 32.1,
+        "trackedFiles": 41
+      },
+      "xmqtt/examples/inspect_publish_payload.xl": {
+        "compiled": 107.64,
+        "image": "6b398fd7a99a9a211d996f9c863b82842b688a68a7283ae7394fc6326d7d1fdc",
+        "inputs": "a540364ff0f931cfce35533459abaf598346b7c131e7674ae72cb6f0f49aba37",
+        "jit": "7 2 256",
+        "runtime": 0.11,
+        "standalone": "7 2 256",
+        "jitSeconds": 38.82,
+        "trackedFiles": 41
+      },
+      "xmqtt/test/compat_allocations.xl": {
+        "compiled": 206.95,
+        "image": "7cc7a51a83e6c77e066ff0fabd20cbbc5e9733ae2a0fe4ae686dee02859a277e",
+        "inputs": "6e3292d1c9dfa7e577c3191c19b086d7b9c7e43069ec6a4f08197f4ba1334516",
+        "jit": "xmqtt legacy allocation recovery passed",
+        "runtime": 0.76,
+        "standalone": "xmqtt legacy allocation recovery passed",
+        "jitSeconds": 61.01,
+        "trackedFiles": 41
+      },
+      "xmqtt/test/compat_codec.xl": {
+        "compiled": 193.62,
+        "image": "98655cd65389e9c741ee3c28a9e8a86c6020897e478251f11444569d534d122b",
+        "inputs": "d9095d92052046f70341ac114a0cb3f6ebdd6870dfd0c6367a21942e30ba317c",
+        "jit": "xmqtt legacy fields, subscriptions and binary copies passed",
+        "runtime": 1.41,
+        "standalone": "xmqtt legacy fields, subscriptions and binary copies passed",
+        "jitSeconds": 68.74,
+        "trackedFiles": 41
+      }
+    }
+  },
+  "notes": [
+    "The host pinned the whole staging directory, including the test script, case definitions and the guest input list. The guest verified its 117 listed files before compiling.",
+    "Each standalone manifest contains the compatibility source, header, native implementation and main program. No broker was contacted."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/copy428.log": "73a51900c13587a5027273ea8a918ea7e54a858dc4008e562ba7f9ecd84e293c",
+    "ai459/pass25e-428/vm.log": "1f507cfaa2d3aa36861000b9cddc39dbd913e1ce0327218a48de7e0682e8531b",
+    "ai459/linux_copy428.py": "02719cd333f97639439922033f7b661965a6f31060cdb17527ad061c34819d32",
+    "ai459/pass25e-428/pinned.json": "85253b1047e11ed5d48cbf46ebae2b379851d01b015076dedd5d7a2173bc7a58",
+    "ai459/pass25e-428/start": "c2a58a973b1a65d0b1616be804fa857e0f0efc3e1a4de4e2f608ac1b38e5f376",
+    "ai459/pass25e-428/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-428/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-428/inputs/files.json": "0f7feb5a96bab0f009a504eec66c40257937769dd0f343d369bddae79b3e6477",
+    "ai459/pass25e-428/inputs/cases.json": "95e33a59aa922916bc9ecc671b4fe35d9a3a537fd56787a75b72a1312e8d6b04",
+    "ai459/pass25e-428/inputs/verify.py": "902613fa720afa2e62fbb0223ca43afbee1b16a91c76e7ba73100d60dbb29a15",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/examples/compat_publish.xl": "79df0392b6ed952cddf36b37b738a982f76de45a75f6acc853be0513ba7c11b4",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/examples/copy_publish_payload.xl": "d38be298f3bb106f9addc062df22157511ada81c1ba87f58ea4242bbc5b47a9d",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/examples/inspect_publish_payload.xl": "faee723b305b19f2d2f14681118391e226d39d1b6ea784329392f81c2d4fd55b",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/test/compat_allocations.xl": "cc86760640a399a1fb681ed0e6260b63970687ffd999ee01c94988724b9409e4",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/test/compat_codec.xl": "40feac6d62265dc204347f816f74913dbcdaac5b3055d341fe729ac4b97f300e",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/src/compat.xl": "292d4054f82b930d6b8bbedfd09be52b6bf6230b7eb3fa0fbbeba299fe57f998",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/native/compat.c": "a10b8f0864021dd547445e54c06e93a1ce8b32061902caf53a86201765015dd9",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/include/xlang_xmqtt_compat.h": "5139973310eeb37e2dea880d34c5df1c979a19c5c9816ad712f16cf656910563",
+    "ai459/pass25e-428/inputs/extlibs/xmqtt/upstream.json": "e45d1c124306ac7ea0c9e48de004aed3204d230c6497e1dd614fc49ab41acaba"
+  }
+}
