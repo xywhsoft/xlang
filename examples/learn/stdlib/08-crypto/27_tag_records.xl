@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/27_tag_records.xl
+// 预期逐行输出 true、true、true。
+// 复制一份只写入类别前缀的状态，再分别追加数量。重置后可以从另一条完整记录开始。
+bytes key = crypto.randomBytes(32)
+auto first = HmacSha256(key)
+first.update("tea:")
+auto second = first.clone()
+first.update("3")
+second.update("7")
+println(crypto.timingSafeEqual(first.final(), crypto.hmacSha256(key, b"tea:3")))
+println(crypto.timingSafeEqual(second.final(), crypto.hmacSha256(key, b"tea:7")))
+
+first.reset()
+first.update("pot:1")
+bytes actual = codec.hexDecode(first.hex())
+println(crypto.timingSafeEqual(actual, crypto.hmacSha256(key, b"pot:1")))

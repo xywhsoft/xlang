@@ -44,7 +44,7 @@
 | `process/stdlib_process_support.xl` | [验证无效启动目标](07-process/08_reject_invalid_open_target.xl) | 再练习[查询伪终端能力](07-process/44_check_terminal.xl)。 |
 | `process/stdlib_signal_core.xl` | [查询信号支持与名称](07-process/09_read_signal_name.xl) | 继续练习[读取事件](07-process/48_read_signal.xl)和[忽略后恢复](07-process/53_ignore_and_restore.xl)。 |
 | `process/stdlib_signal.xl` | [分派一次性信号回调](07-process/10_dispatch_one_signal_callback.xl) | 再试[通道已满时重试](07-process/55_signal_channel_full.xl)和[请求任务组取消](07-process/56_signal_cancel.xl)。 |
-| `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 分块摘要、消息认证与加解密。 |
+| `crypto/stdlib_crypto.xl` | [SHA-256 摘要](08-crypto/01_sha256.xl) | 先练习[分段摘要](08-crypto/17_digest_parts.xl)和[消息认证](08-crypto/24_message_tag.xl)，再阅读原版的加解密。 |
 | `core/stdlib_hash.xl` | [散列文本键](08-crypto/02_hash_lookup_key.xl) | 对照[固定种子](08-crypto/06_seeded_lookup.xl)和[64 位键](08-crypto/07_hash64_key.xl)。 |
 | `core/stdlib_hash_buffer.xl` | [散列缓冲区前缀](08-crypto/03_hash_buffer_prefix.xl) | 原版还对照种子和超出缓冲区的长度参数。 |
 | `core/stdlib_siphash.xl` | [分段计算 SipHash](08-crypto/04_stream_keyed_hash.xl) | 接着[处理缓冲区](08-crypto/12_siphash_buffer.xl)和[复制计算状态](08-crypto/14_siphash_clone.xl)。原版还核对空输入的固定结果。 |

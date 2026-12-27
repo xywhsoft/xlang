@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/28_digest_byte_sizes.xl
+// 预期逐行输出 28、32、48、64、32。
+// 同一个输入在不同格式中可能要用不同算法。读写固定长度记录前，先核对协议要求的字节数。
+bytes item = b"tea"
+println(crypto.sha224(item).length)
+println(crypto.sha256(item).length)
+println(crypto.sha384(item).length)
+println(crypto.sha512(item).length)
+println(crypto.sha512_256(item).length)

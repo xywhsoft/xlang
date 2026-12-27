@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/35_tag_buffer_formats.xl
+// 预期逐行输出 true、true。
+// 检查两种标签的缓冲区写法。文本解码后，应该与对应的二进制值一致。
+auto record = Buffer(b"tea\0pot")
+bytes keyA = crypto.randomBytes(48)
+bytes keyB = crypto.randomBytes(64)
+bytes first = crypto.hmacSha384Buffer(keyA, record)
+bytes second = crypto.hmacSha512Buffer(keyB, record)
+
+bytes parsedA = codec.hexDecode(crypto.hmacSha384BufferHex(keyA, record))
+bytes parsedB = codec.hexDecode(crypto.hmacSha512BufferHex(keyB, record))
+println(crypto.timingSafeEqual(first, parsedA))
+println(crypto.timingSafeEqual(second, parsedB))

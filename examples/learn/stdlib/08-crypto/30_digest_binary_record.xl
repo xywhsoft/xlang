@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/30_digest_binary_record.xl
+// 预期逐行输出 true、true、true、true。
+// 缓冲区保存的是原始字节。对照同一段包含零值的字节串，检查四种记录格式的读取结果。
+bytes data = b"a\0b"
+auto record = Buffer(data)
+println(crypto.sha224Buffer(record) == crypto.sha224(data))
+println(crypto.sha384Buffer(record) == crypto.sha384(data))
+println(crypto.sha512Buffer(record) == crypto.sha512(data))
+println(crypto.sha512_256Buffer(record) == crypto.sha512_256(data))

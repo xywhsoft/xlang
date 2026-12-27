@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/36_tag_buffer_chunks.xl
+// 预期逐行输出 true、true。
+// 两种格式都按收到的顺序处理前缀和数量。比较分段计算与整条记录的结果。
+bytes keyA = crypto.randomBytes(48)
+bytes keyB = crypto.randomBytes(64)
+auto first = crypto.hmacSha384Stream(keyA)
+auto second = crypto.hmacSha512Stream(keyB)
+auto quantity = Buffer("3")
+first.update("tea:")
+first.updateBuffer(quantity)
+second.update("tea:")
+second.updateBuffer(quantity)
+
+println(crypto.timingSafeEqual(first.final(), crypto.hmacSha384(keyA, b"tea:3")))
+println(crypto.timingSafeEqual(second.final(), crypto.hmacSha512(keyB, b"tea:3")))

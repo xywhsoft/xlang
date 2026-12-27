@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/25_tag_buffer.xl
+// 预期逐行输出 true、64、true。
+// 十六进制便于存放在文本记录中。验证前还原为字节，再和本地计算的标签比较。
+bytes key = crypto.randomBytes(32)
+auto record = Buffer("tea:3")
+string text = crypto.hmacSha256BufferHex(key, record)
+bytes expected = crypto.hmacSha256Buffer(key, record)
+println(crypto.timingSafeEqual(codec.hexDecode(text), expected))
+println(text.length)
+string typed = crypto.hmacSha256Hex(key, b"tea:3")
+println(crypto.timingSafeEqual(codec.hexDecode(typed), expected))

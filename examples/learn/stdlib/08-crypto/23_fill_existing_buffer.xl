@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/23_fill_existing_buffer.xl
+// 预期逐行输出 8、8。
+// 缓冲区已有八个占位字节。fillRandomBytes 在原有长度内填充，可以复用这块空间。
+auto block = Buffer(b"00000000")
+println(block.length)
+crypto.fillRandomBytes(block)
+println(block.length)

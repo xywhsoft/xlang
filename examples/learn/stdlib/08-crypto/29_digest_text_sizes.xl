@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/29_digest_text_sizes.xl
+// 预期逐行输出 56、64、96、128、64。
+// 与上一课的字节长度相对照。每个字节都写成两位十六进制，便于规划文本字段长度。
+bytes item = b"tea"
+println(crypto.sha224Hex(item).length)
+println(crypto.sha256Hex(item).length)
+println(crypto.sha384Hex(item).length)
+println(crypto.sha512Hex(item).length)
+println(crypto.sha512_256Hex(item).length)

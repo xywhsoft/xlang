@@ -3280,6 +3280,86 @@
       "stdout": "true\n4\n"
     },
     {
+      "path": "stdlib/08-crypto/21_random_byte_count.xl",
+      "title": "为一条消息准备随机字节",
+      "stdout": "32\n16\n"
+    },
+    {
+      "path": "stdlib/08-crypto/22_random_hex_count.xl",
+      "title": "区分随机字节数和输出字符数",
+      "stdout": "32\n16\n12\n"
+    },
+    {
+      "path": "stdlib/08-crypto/23_fill_existing_buffer.xl",
+      "title": "用随机数据填充已有缓冲区",
+      "stdout": "8\n8\n"
+    },
+    {
+      "path": "stdlib/08-crypto/24_message_tag.xl",
+      "title": "为消息计算认证标签并在接收端核对",
+      "stdout": "32\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/08-crypto/25_tag_buffer.xl",
+      "title": "从缓冲区生成认证标签并转换显示形式",
+      "stdout": "true\n64\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/26_tag_in_parts.xl",
+      "title": "按接收顺序分段计算认证标签",
+      "stdout": "32\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/27_tag_records.xl",
+      "title": "对照复制共同前缀和重新开始一条记录",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/28_digest_byte_sizes.xl",
+      "title": "按数据格式核对不同摘要的字节长度",
+      "stdout": "28\n32\n48\n64\n32\n"
+    },
+    {
+      "path": "stdlib/08-crypto/29_digest_text_sizes.xl",
+      "title": "检查十六进制摘要需要多少字符",
+      "stdout": "56\n64\n96\n128\n64\n"
+    },
+    {
+      "path": "stdlib/08-crypto/30_digest_binary_record.xl",
+      "title": "在带有零值的记录上核对缓冲区输入",
+      "stdout": "true\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/31_digest_prefix_text.xl",
+      "title": "只把记录中有效的字节写入摘要清单",
+      "stdout": "true\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/32_digest_parallel_formats.xl",
+      "title": "一次遍历为两种清单准备摘要",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/33_digest_buffer_streams.xl",
+      "title": "从复用的缓冲区逐段读取两种记录",
+      "stdout": "64\n32\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/34_tag_formats.xl",
+      "title": "检查两种认证标签的长度与表示",
+      "stdout": "48\n64\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/35_tag_buffer_formats.xl",
+      "title": "从同一段记录分别写出二进制和文本标签",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/08-crypto/36_tag_buffer_chunks.xl",
+      "title": "交替处理文本和字节片段并核对标签",
+      "stdout": "true\ntrue\n"
+    },
+    {
       "path": "stdlib/09-network/02_loopback_tcp.xl",
       "title": "只通过本机 TCP 发送和读取字节",
       "stdout": "tea\n"

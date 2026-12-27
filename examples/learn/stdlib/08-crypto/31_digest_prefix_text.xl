@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/31_digest_prefix_text.xl
+// 预期逐行输出 true、true、true、true。
+// 记录最后还有换行。下面几种清单格式都约定只使用正文的三个字节，输出十六进制摘要。
+auto record = Buffer("tea\n")
+println(crypto.sha224BufferHex(record, 3) == crypto.sha224Hex("tea"))
+println(crypto.sha384BufferHex(record, 3) == crypto.sha384Hex("tea"))
+println(crypto.sha512BufferHex(record, 3) == crypto.sha512Hex("tea"))
+println(crypto.sha512_256BufferHex(record, 3) == crypto.sha512_256Hex("tea"))

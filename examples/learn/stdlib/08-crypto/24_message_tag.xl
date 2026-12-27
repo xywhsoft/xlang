@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/24_message_tag.xl
+// 预期逐行输出 32、true、false。
+// 在同一程序里模拟共享密钥的双方。只有消息和密钥都一致时，才应接受收到的标签。
+bytes key = crypto.randomBytes(32)
+bytes tag = crypto.hmacSha256(key, b"tea:3")
+println(tag.length)
+
+bytes expected = crypto.hmacSha256(key, b"tea:3")
+println(crypto.timingSafeEqual(tag, expected))
+bytes edited = crypto.hmacSha256(key, b"tea:7")
+println(crypto.timingSafeEqual(tag, edited))

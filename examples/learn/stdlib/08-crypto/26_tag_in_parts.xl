@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/26_tag_in_parts.xl
+// 预期逐行输出 32、true。
+// 接收方可能分两次拿到记录。两次更新之间不重置状态，整条记录收齐后再核对。
+bytes key = crypto.randomBytes(32)
+auto tag = crypto.hmacSha256Stream(key)
+tag.update(b"tea:")
+tag.updateBuffer(Buffer("3"))
+bytes actual = tag.final()
+println(actual.length)
+bytes expected = crypto.hmacSha256(key, b"tea:3")
+println(crypto.timingSafeEqual(actual, expected))

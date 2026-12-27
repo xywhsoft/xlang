@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/21_random_byte_count.xl
+// 预期逐行输出 32、16。
+// 在内存中生成两份独立随机数据。只打印长度，避免把随机内容写入日志。
+bytes key = crypto.randomBytes(32)
+bytes extra = crypto.randomBytes(16)
+println(key.length)
+println(extra.length)

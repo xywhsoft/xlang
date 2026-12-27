@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/34_tag_formats.xl
+// 预期逐行输出 48、64、true、true。
+// 按接收格式选择对应的认证算法。两份随机密钥彼此独立，只输出结果长度和核对状态。
+bytes keyA = crypto.randomBytes(48)
+bytes keyB = crypto.randomBytes(64)
+bytes record = b"tea:3"
+bytes first = crypto.hmacSha384(keyA, record)
+bytes second = crypto.hmacSha512(keyB, record)
+println(first.length)
+println(second.length)
+
+bytes parsedA = codec.hexDecode(crypto.hmacSha384Hex(keyA, record))
+bytes parsedB = codec.hexDecode(crypto.hmacSha512Hex(keyB, record))
+println(crypto.timingSafeEqual(first, parsedA))
+println(crypto.timingSafeEqual(second, parsedB))

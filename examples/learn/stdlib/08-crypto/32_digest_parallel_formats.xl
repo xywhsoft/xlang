@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/32_digest_parallel_formats.xl
+// 预期逐行输出 true、true。
+// 每读到一个片段，同时更新两份状态。最后两份清单都会覆盖完整的 teapot。
+auto small = crypto.sha224Stream()
+auto large = crypto.sha384Stream()
+for part in ["tea", "pot"]
+    small.update(part)
+    large.update(part)
+end
+println(small.hex() == crypto.sha224Hex("teapot"))
+println(large.hex() == crypto.sha384Hex("teapot"))

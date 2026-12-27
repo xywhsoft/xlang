@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/22_random_hex_count.xl
+// 预期逐行输出 32、16、12。
+// randomHex 的参数是字节数，randomString 的参数是字符数。十六进制每两个字符表示一个字节。
+string label = crypto.randomHex(16)
+println(label.length)
+println(codec.hexDecode(label).length)
+string code = crypto.randomString(12)
+println(code.length)

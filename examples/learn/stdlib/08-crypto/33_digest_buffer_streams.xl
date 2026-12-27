@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/08-crypto/33_digest_buffer_streams.xl
+// 预期逐行输出 64、32、true、true。
+// 复用同一个输入缓冲区。每次改写它之前都先让两个摘要对象读取当前片段。
+auto first = crypto.sha512Stream()
+auto second = crypto.sha512_256Stream()
+auto buffer = Buffer("tea")
+first.updateBuffer(buffer)
+second.updateBuffer(buffer)
+buffer.clear()
+buffer.append("pot")
+first.updateBuffer(buffer)
+second.updateBuffer(buffer)
+
+auto full = first.final()
+auto compact = second.final()
+println(full.length)
+println(compact.length)
+println(full == crypto.sha512(b"teapot"))
+println(compact == crypto.sha512_256(b"teapot"))
