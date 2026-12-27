@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/10-http/37_copy_message_body.xl
+// 预期逐行输出 3、true。
+// b"\0" 占一个字节。按消息长度复制，可以保留正文中间的零值。
+auto wire = Buffer("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n")
+wire.append(b"a\0b")
+auto message = Http1Message.response(wire)
+if message != null then
+    auto body = Buffer()
+    println(message.copyBodyInto(body))
+    println(body.toBytes() == b"a\0b")
+end

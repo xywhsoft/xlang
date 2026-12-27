@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/10-http/30_request_bytes.xl
+// 预期逐行输出 true、true、true、true。
+// 请求目标中的 %20 仍是三个 ASCII 字符。解析消息头不会把它变成空格。
+auto wire = b"GET /red%20tea HTTP/1.1\r\nHost: example.test\r\n\r\n"
+auto head = Http1Head.request(wire)
+if head != null then
+    println(head.targetBytes() == b"/red%20tea")
+    println(head.fieldValue(0) == b"example.test")
+    auto host = head.getBytes("Host")
+    if host != null then
+        println(host == b"example.test")
+    end
+    println(head.wire() == wire)
+end

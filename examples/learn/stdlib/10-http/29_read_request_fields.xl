@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/10-http/29_read_request_fields.xl
+// 预期逐行输出 2、Host、example.test、tea、true。
+// 顺序浏览用索引，已知字段名时直接查找。把两行字段换个顺序试试。
+auto head = Http1Head.request("GET /orders HTTP/1.1\r\nHost: example.test\r\nX-Item: tea\r\n\r\n")
+if head == null then
+    throw ValueError "missing request head"
+end
+
+println(head.fieldCount)
+println(head.fieldName(0))
+println(head.fieldText(0))
+println(head.getText("x-item") ?? "missing")
+println(head.headers().contains("Host"))

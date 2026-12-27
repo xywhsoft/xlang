@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/10-http/26_request_head.xl
+// 预期输出 true。
+// 两个连续的行尾表示字段结束。这里查看字节，避免把换行符打印成空行。
+auto fields = HttpHeaders()
+fields.add("Host", "example.test")
+auto wire = http1.requestHead("GET", "/orders", fields)
+println(wire == b"GET /orders HTTP/1.1\r\nHost: example.test\r\n\r\n")

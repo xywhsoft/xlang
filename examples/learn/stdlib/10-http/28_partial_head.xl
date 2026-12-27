@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/10-http/28_partial_head.xl
+// 预期逐行输出 true、/orders、true。
+// 第一次只收到 Host 的前半段。解析器返回 null，暂时保留全部输入。
+auto pending = Buffer("GET /orders HTTP/1.1\r\nHost: example.")
+println(Http1Head.request(pending) == null)
+
+pending.append("test\r\n\r\n")
+auto head = Http1Head.request(pending)
+if head != null then
+    println(head.target)
+    println(head.headerBytes == pending.length)
+end

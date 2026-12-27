@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/10-http/38_keep_next_request.xl
+// 预期逐行输出 tea、true、/stock。
+// wireBytes 包含请求头和正文。只移除 bodyBytes 会让下一次解析从错误的位置开始。
+auto wire = Buffer("POST /orders HTTP/1.1\r\nHost: example.test\r\nContent-Length: 3\r\n\r\ntea")
+wire.append("GET /stock HTTP/1.1\r\nHost: example.test\r\n\r\n")
+auto first = Http1Message.request(wire)
+if first == null then
+    throw ValueError "missing order"
+end
+
+println(encoding.decodeUtf8(first.body()))
+println(first.wireBytes == first.head().headerBytes + first.bodyBytes)
+wire.remove(0, first.wireBytes)
+auto next = Http1Message.request(wire)
+if next != null then
+    println(next.head().target)
+end

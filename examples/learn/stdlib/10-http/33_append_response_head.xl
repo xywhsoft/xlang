@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/33_append_response_head.xl
+// 预期逐行输出 true、true。
+// 比较两个 API 产生的字节。需要继续追加正文时，可以直接复用 output。
+auto fields = HttpHeaders.parse("Content-Length: 3\r\n")
+auto output = Buffer()
+int count = http1.writeResponseHead(200, "OK", fields, output)
+auto wire = http1.responseHead(200, "OK", fields)
+println(count == wire.length)
+println(output.toBytes() == wire)

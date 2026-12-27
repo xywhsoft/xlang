@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/10-http/27_read_start_line.xl
+// 预期逐行输出 true、true、/orders、true。
+// 已知这是一条完整请求。网络中收到的片段还可能缺少最后的空行。
+auto fields = HttpHeaders.parse("Host: example.test\r\n")
+auto wire = http1.requestHead("GET", "/orders", fields)
+auto head = Http1Head.request(wire)
+if head == null then
+    throw ValueError "missing request head"
+end
+
+println(head.kind == HttpMessageKind.request)
+println(head.methodCode == HttpMethod.get)
+println(head.target)
+println(head.version == HttpVersion.v11)

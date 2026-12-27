@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/10-http/34_fixed_body_plan.xl
+// 预期逐行输出 true、3、true、true。
+// 先检查标志位，再读长度。即使明确写了长度 0，字段仍然存在。
+auto head = Http1Head.response("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n")
+if head != null then
+    println((head.flags & HttpHeadFlags.contentLength) != HttpHeadFlags.none)
+    println(head.contentLength)
+    auto plan = head.bodyPlan()
+    println(plan.mode == HttpBodyMode.fixed)
+    println(plan.length == head.contentLength)
+end

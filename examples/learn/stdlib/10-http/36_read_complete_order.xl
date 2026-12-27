@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/10-http/36_read_complete_order.xl
+// 预期逐行输出 /orders、3、tea、true。
+// 已经有了完整请求时，一次读取头和正文。试着去掉最后一个字母，观察结果。
+auto wire = Buffer("POST /orders HTTP/1.1\r\nHost: example.test\r\nContent-Length: 3\r\n\r\n")
+wire.append("tea")
+auto order = Http1Message.request(wire)
+if order == null then
+    println("waiting")
+else
+    println(order.head().target)
+    println(order.bodyBytes)
+    println(encoding.decodeUtf8(order.body()))
+    println(order.bodyPlan().mode == HttpBodyMode.fixed)
+end

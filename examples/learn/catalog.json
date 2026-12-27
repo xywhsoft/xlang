@@ -3355,6 +3355,71 @@
       "stdout": "500\ntrue\n"
     },
     {
+      "path": "stdlib/10-http/26_request_head.xl",
+      "title": "为订单查询生成完整请求头",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/10-http/27_read_start_line.xl",
+      "title": "从请求起始行区分方法、目标和版本",
+      "stdout": "true\ntrue\n/orders\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/28_partial_head.xl",
+      "title": "分两次收到同一个请求头",
+      "stdout": "true\n/orders\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/29_read_request_fields.xl",
+      "title": "按位置和名字读取请求字段",
+      "stdout": "2\nHost\nexample.test\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/30_request_bytes.xl",
+      "title": "核对目标、字段和完整请求头的原始字节",
+      "stdout": "true\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/31_append_request_head.xl",
+      "title": "将请求头和正文依次写入同一缓冲区",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/32_response_head.xl",
+      "title": "生成订单创建成功的响应头",
+      "stdout": "true\n201\nCreated\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/33_append_response_head.xl",
+      "title": "比较写入缓冲区和直接返回响应头",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/34_fixed_body_plan.xl",
+      "title": "从长度字段推导定长读取计划",
+      "stdout": "true\n3\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/35_head_method_plan.xl",
+      "title": "对照 GET 和 HEAD 的响应正文规则",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/36_read_complete_order.xl",
+      "title": "一次解析带定长正文的订单请求",
+      "stdout": "/orders\n3\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/37_copy_message_body.xl",
+      "title": "把包含零字节的正文复制到缓冲区",
+      "stdout": "3\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/38_keep_next_request.xl",
+      "title": "取出第一条请求并留下下一条请求",
+      "stdout": "tea\ntrue\n/stock\n"
+    },
+    {
       "path": "stdlib/11-websocket/01_frame_header.xl",
       "title": "构造并读回 WebSocket 帧头",
       "stdout": "3\n"

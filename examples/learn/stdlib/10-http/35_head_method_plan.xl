@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/35_head_method_plan.xl
+// 预期逐行输出 true、true。
+// HEAD 也能告诉我们 GET 会返回多少字节，但客户端不用继续等那段正文。
+auto head = Http1Head.response("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n")
+if head != null then
+    println(head.bodyMode("GET") == HttpBodyMode.fixed)
+    println(head.bodyMode("HEAD") == HttpBodyMode.none)
+end

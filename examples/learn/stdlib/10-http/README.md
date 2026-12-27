@@ -44,9 +44,32 @@
 - [从客户端支持的内容编码中选择一项](24_select_encoding.xl)
 - [分别读取传输编码偏好和尾部字段支持](25_transfer_preferences.xl)
 
-## 读取正文
+## 写入和读回消息头
 
-先根据 Content-Length 读固定长度，再处理分块编码。两课都使用准备好的字节。
+先写一条查询订单的请求，再读回它的起始行和字段。第 28 课故意把字段分成两次送达。想一想，第一次返回空值时为什么要保留已经收到的字节？
+
+- [为订单查询生成完整请求头](26_request_head.xl)
+- [从请求起始行区分方法、目标和版本](27_read_start_line.xl)
+- [分两次收到同一个请求头](28_partial_head.xl)
+- [按位置和名字读取请求字段](29_read_request_fields.xl)
+- [核对目标、字段和完整请求头的原始字节](30_request_bytes.xl)
+- [将请求头和正文依次写入同一缓冲区](31_append_request_head.xl)
+- [生成订单创建成功的响应头](32_response_head.xl)
+- [比较写入缓冲区和直接返回响应头](33_append_response_head.xl)
+
+## 定长正文和消息边界
+
+先读消息头确定正文的长度，再把一条完整消息交给 `Http1Message`。第 38 课将两条请求放在一起，试着画出第一个请求头、正文和第二个请求头的分界。
+
+- [从长度字段推导定长读取计划](34_fixed_body_plan.xl)
+- [对照 GET 和 HEAD 的响应正文规则](35_head_method_plan.xl)
+- [一次解析带定长正文的订单请求](36_read_complete_order.xl)
+- [把包含零字节的正文复制到缓冲区](37_copy_message_body.xl)
+- [取出第一条请求并留下下一条请求](38_keep_next_request.xl)
+
+## 逐步读取正文
+
+下面的定长读取器可以分批接受输入。学会定长读取后再练习分块编码。
 
 - [按 Content-Length 读取 HTTP 消息正文](02_read_fixed_body.xl)
 - [按块读取 HTTP 响应正文](03_read_chunked_body.xl)
