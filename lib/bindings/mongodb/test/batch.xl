@@ -1,0 +1,64 @@
+import mongodb
+
+func main(...)
+    auto batch = mongodb.BsonBatch(55)
+    auto small = mongodb.Document()
+    small.appendInt32("dock", 7)
+    batch.append(small)
+    small.clear()
+    small.appendString("container", "N12")
+    auto alias = small
+    batch.take(small)
+    int closed = 0
+    try
+        alias.toBytes()
+    catch RuntimeError error
+        closed += 1
+    end
+    assert closed == 1
+    alias.close()
+    small.close()
+    assert batch.at(0).requireField("dock").asInt32() == 7
+    assert batch.at(1).requireField("container").asString() == "N12"
+
+    // Growing the pointer table must not invalidate heap-backed bson_t values.
+    string large = "seal"
+    for i in range(9)
+        large += large
+    end
+    for i in range(52)
+        auto doc = mongodb.Document()
+        doc.appendString("note", large)
+        doc.appendInt32("index", c_int(i))
+        doc.appendBinary("tag", b"\x00\xffA")
+        auto wire = doc.toBytes()
+        auto field = doc.requireField("index")
+        if i % 2 == 0 then
+            batch.take(doc)
+        else
+            batch.append(doc)
+            doc.clear()
+        end
+        doc.close()
+        assert field.asInt32() == i
+        assert batch.at(i + 2).toBytes() == wire
+    end
+    assert batch.size() == 54
+    for i in range(52)
+        auto doc = batch.at(i + 2)
+        assert doc.requireField("note").asString() == large
+        assert doc.requireField("tag").asBinary() == b"\x00\xffA"
+        assert doc.requireField("index").asInt32() == i
+        doc.clear()
+        assert batch.at(i + 2).has("index")
+    end
+    auto saved = batch.at(53)
+    batch.clear()
+    assert batch.size() == 0
+    batch.take(mongodb.Document())
+    assert batch.size() == 1 and batch.at(0).toBytes().length == 5
+    batch.close()
+    batch.close()
+    assert saved.requireField("index").asInt32() == 51
+    println("BSON batch moves and snapshots ok")
+end

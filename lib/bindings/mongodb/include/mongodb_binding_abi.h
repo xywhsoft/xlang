@@ -62,6 +62,14 @@ void bson_iter_timestamp(const bson_iter_t *, uint32_t *, uint32_t *);
 
 int xl_bson_replace_json(bson_t *, const char *, size_t, unsigned int *, unsigned int *, void **);
 int xl_bson_replace_bytes(bson_t *, xbytesview, unsigned int *, unsigned int *, void **);
+void *xl_bson_batch_new(int);
+void xl_bson_batch_destroy(void *);
+void xl_bson_batch_clear(void *);
+int xl_bson_batch_count(void *);
+int xl_bson_batch_append(void *, bson_t *, bool);
+int xl_bson_batch_copy(void *, int, bson_t *);
+int64_t xl_mongo_count_matching(void *, const char *, const char *, const bson_t *, const char *);
+void *xl_mongo_insert_batch(void *, const char *, const char *, void *, const char *);
 int xl_bson_copy_to(const bson_t *, bson_t *);
 bson_t *xl_bson_parse(const char *, size_t);
 int xl_bson_ascii_integer(const char *text, int base, int64_t *value, int64_t *consumed);

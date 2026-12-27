@@ -381,7 +381,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.27.0', 'libusb': '2.21.0', 'pdf': '2.19.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.43.0', 'webview': '2.15.1', 'mysql': '2.29.0', 'glad': '2.1.7',
-                        'imgui': '2.33.0', 'mongodb': '2.53.0', 'jieba': '2.19.0'}
+                        'imgui': '2.33.0', 'mongodb': '2.54.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.15.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -440,7 +440,7 @@ def main():
         manifest['links'].append(bson_spec)
         manifest['loadlibs'].append(bson_spec)
         manifest['artifact']['xlSources'].extend(('src/uri.xl', 'src/cursor.xl', 'src/utf8.xl', 'src/numbers.xl', 'src/object_id.xl', 'src/document.xl', 'src/gridfs.xl', 'src/grid_store.xl',
-                                                  'src/bulk.xl',
+                                                  'src/bulk.xl', 'src/batch.xl',
                                                   'src/policy.xl', 'src/streams.xl', 'src/socket.xl',
                                                   'src/socket_stream.xl',
                                                   'src/monitor.xl', 'src/structured_log.xl',
@@ -470,6 +470,8 @@ def main():
                                               'test/classic_logs.xl', 'test/classic_log_errors.xl',
                                               'examples/scale_alerts.xl', 'examples/dispatch_packet.xl',
                                               'test/wire_transfer.xl', 'test/wire_guards.xl',
+                                              'test/batch.xl', 'test/batch_errors.xl', 'test/insert_batch.xl',
+                                              'examples/scan_batch.xl',
                                               'test/extract.xl', 'test/extract_errors.xl', 'examples/handover.xl',
                                               'test/indexed_array.xl', 'test/indexed_array_errors.xl',
                                               'examples/scale_slots.xl',

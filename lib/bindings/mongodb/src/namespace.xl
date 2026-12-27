@@ -392,6 +392,11 @@ export class Collection
         return _reply(result, c, _insertDocument(c, "", "", doc, options))
     end
 
+    func insertBatch(BsonBatch batch, string options="{}") as Reply
+        _validate(options)
+        return batch._insert(self.nativeHandle(), "", "", options)
+    end
+
     func insertMany(string documents, string options="{}") as Reply
         _validate(documents)
         _validate(options)
@@ -441,6 +446,14 @@ export class Collection
         point c = self.nativeHandle()
         auto result = Reply()
         return _reply(result, c, _deleteMany(c, "", "", filter, options))
+    end
+
+    func countMatching(Document filter, string options="{}") as Reply
+        _validate(options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        result.count = _countMatching(c, "", "", _Bson(filter.nativeHandle()), options)
+        return _reply(result, c, null)
     end
 
     func countDocuments(string filter="{}", string options="{}") as Reply

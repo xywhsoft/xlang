@@ -5,6 +5,27 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 批量插入 BSON 文档
+
+[扫描批次](examples/scan_batch.xl)在离线环境汇总三个装卸口的 42 件货。连接数据库后，可将同一个批次交给
+`collection.insertBatch(scans)`，也可调用 `connection.insertBatch(database, collection, scans)`。
+两者都直接使用 `mongoc_collection_insert_many`，保留二进制、时间戳和整型宽度。选项仍使用 JSON 字符串。
+
+- `BsonBatch(limit=256)` 按追加顺序保存文档，按需增长。容量范围为 1 至 2147483647。
+  `size()` 返回当前文档数，`at(index)` 按零起始下标返回独立副本。修改副本不影响批次。
+- `append(doc)` 复制文档，原文档仍可读写。`take(doc)` 调用 `bson_steal` 转交所有权。
+  成功后原文档及它的别名均已关闭。小文档会复制内联字节，大文档会转交驱动分配的缓冲区。
+  借用中的子文档和正在写入子项的父文档不能转交。批次已满或已关闭时，原文档仍归调用者。
+- 空批次不能提交。写入成功或返回失败的 `Reply` 后，批次都保留原内容。
+  将写入错误交给调用者处理，批量写入可能已部分生效。重试前先核对已写入的记录。
+  `clear()` 释放已保存的文档并复用容量，`close()` 释放整个批次。提交期间禁止重入和关闭。
+- `collection.countMatching(filter, options)` 和 `connection.countMatching(database, collection, filter, options)`
+  直接接收 BSON 查询。可用 `writeDocument` 写入 `$type` 等查询运算符，避开旧版 Extended JSON
+  的类型标记歧义。过滤文档仍归调用者，计数放在返回值的 `count` 字段，出错时先检查 `ok()`。
+- [数据库测试](test/insert_batch.xl)使用独立测试集合，覆盖两种提交入口、二进制类型、
+  错误选项、重复主键及清空后再提交。不要在多个线程同时操作同一个批次。
+  驱动内存分配器耗尽时仍遵循 libbson 的终止约定，容量限制只约束文档数量。
+
 ## 按类型提取交接单
 
 运行 `xl run examples/handover.xl`。[交接单范例](examples/handover.xl)只取货位和第一批箱数。

@@ -285,6 +285,12 @@ export class Document
         return target
     end
 
+    // The driver releases the original bson_t only after accepting the move.
+    func _moveInto(BsonBatch batch)
+        batch._append(self.replacementTarget(), true)
+        self.data = null
+    end
+
     func copyTo(Document target)
         if _copyTo(self.checked(), target.replacementTarget()) != 0 then
             throw RuntimeError "Unable to reserve BSON destination buffer"

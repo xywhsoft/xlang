@@ -1,0 +1,66 @@
+import mongodb
+
+typedef Attempt = func()
+
+func reject(Attempt action, bool value)
+    try
+        action()
+    catch ValueError error
+        assert value
+        return
+    catch RuntimeError error
+        assert not value
+        return
+    end
+    throw RuntimeError "Expected BSON batch error"
+end
+
+func main(...)
+    reject(func()
+        auto empty = mongodb.BsonBatch(0)
+    end, true)
+    reject(func()
+        auto huge = mongodb.BsonBatch(2147483648)
+    end, true)
+    auto batch = mongodb.BsonBatch(1)
+    auto original = mongodb.Document()
+    original.appendString("id", "N12")
+    batch.append(original)
+    reject(func()
+        batch.at(-1)
+    end, true)
+    reject(func()
+        batch.at(4294967296)
+    end, true)
+    reject(func()
+        batch.take(original)
+    end, true)
+    assert batch.size() == 1 and original.equal(batch.at(0))
+    batch.clear()
+    original.writeDocument("detail", func(mongodb.Document borrowed)
+        borrowed.appendInt32("n", 7)
+        reject(func()
+            batch.take(borrowed)
+        end, false)
+        reject(func()
+            batch.take(original)
+        end, false)
+        assert borrowed.requireField("n").asInt32() == 7
+    end)
+    assert batch.size() == 0 and original.has("detail")
+    batch.take(original)
+    batch.clear()
+    reject(func()
+        batch.take(original)
+    end, false)
+    auto preserved = mongodb.Document()
+    batch.close()
+    reject(func()
+        batch.take(preserved)
+    end, false)
+    reject(func()
+        batch.clear()
+    end, false)
+    assert preserved.toBytes().length == 5
+    println("BSON batch refusal and reuse ok")
+end

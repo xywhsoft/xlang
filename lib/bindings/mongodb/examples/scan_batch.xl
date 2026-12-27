@@ -1,0 +1,25 @@
+import mongodb
+
+// Build a batch offline. A connected collection accepts the same batch.
+func main(...)
+    auto scans = mongodb.BsonBatch(3)
+    array<string> docks = ["N12", "B07", "C03"]
+    array<int> units = [18, 12, 12]
+    for i in range(docks.length)
+        auto event = mongodb.Document()
+        event.appendString("dock", docks[i])
+        event.appendInt32("units", c_int(units[i]))
+        scans.take(event)
+    end
+
+    int total = 0
+    for i in range(scans.size())
+        auto scan = scans.at(i)
+        assert scan.requireField("dock").asString() == docks[i]
+        total += int(scan.requireField("units").asInt32())
+        scan.close()
+    end
+    assert total == 42
+    println("Loaded", scans.size(), "scans with", total, "items")
+    scans.close()
+end

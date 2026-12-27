@@ -1,0 +1,80 @@
+extern "xl_bson_batch_new" @header("mongodb_binding_abi.h") @no_raise func _batchNew(c_int limit) as point
+extern "xl_bson_batch_destroy" @header("mongodb_binding_abi.h") @no_raise func _batchDestroy(point batch)
+extern "xl_bson_batch_clear" @header("mongodb_binding_abi.h") @no_raise func _batchClear(point batch)
+extern "xl_bson_batch_count" @header("mongodb_binding_abi.h") @no_raise func _batchCount(point batch) as c_int
+extern "xl_bson_batch_append" @header("mongodb_binding_abi.h") @no_raise func _batchAppend(point batch, _Bson doc, bool transfer) as c_int
+extern "xl_bson_batch_copy" @header("mongodb_binding_abi.h") @no_raise func _batchCopy(point batch, c_int index, _Bson target) as c_int
+extern "xl_mongo_insert_batch" @header("mongodb_binding_abi.h") @no_raise func _insertBatch(point connection, string database, string collection, point batch, string options) as point
+
+// An ordered set of independent BSON documents for a single insert_many call.
+export class BsonBatch
+    private point handle
+    private bool busy
+
+    create(int limit=256)
+        if limit < 1 or limit > 2147483647 then throw ValueError "Invalid BSON batch limit" end
+        self.handle = _batchNew(c_int(limit))
+        if self.handle == null then throw RuntimeError "Cannot allocate a BSON batch" end
+    end
+
+    destroy()
+        _batchDestroy(self.handle)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "BSON batch is closed" end
+        if self.busy then throw RuntimeError "BSON batch is in use" end
+        return self.handle
+    end
+
+    func close()
+        if self.busy then throw RuntimeError "BSON batch is in use" end
+        point old = self.handle
+        self.handle = null
+        _batchDestroy(old)
+    end
+
+    func clear()
+        _batchClear(self.checked())
+    end
+
+    func size() as int
+        return int(_batchCount(self.checked()))
+    end
+
+    func _append(_Bson doc, bool transfer)
+        c_int status = _batchAppend(self.checked(), doc, transfer)
+        if status == 0 then throw ValueError "BSON batch is full" end
+        if status < 0 then throw RuntimeError "Cannot move this BSON document" end
+    end
+
+    func append(Document doc)
+        self._append(_Bson(doc.nativeHandle()), false)
+    end
+
+    func take(Document doc)
+        doc._moveInto(self)
+    end
+
+    func at(int index) as Document
+        point batch = self.checked()
+        if index < 0 or index >= int(_batchCount(batch)) then throw ValueError "Invalid BSON batch index" end
+        auto result = Document()
+        if _batchCopy(batch, c_int(index), _Bson(result.nativeHandle())) != 0 then
+            throw RuntimeError "Cannot copy a BSON batch item"
+        end
+        return result
+    end
+
+    func _insert(point connection, string database, string collection, string options) as Reply
+        point batch = self.checked()
+        if _batchCount(batch) == 0 then throw ValueError "Cannot insert an empty BSON batch" end
+        auto result = Reply()
+        self.busy = true
+        try
+            return _reply(result, connection, _insertBatch(connection, database, collection, batch, options))
+        finally
+            self.busy = false
+        end
+    end
+end

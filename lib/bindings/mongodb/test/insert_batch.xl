@@ -1,0 +1,64 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Expected isolated MongoDB settings" end
+    auto client = mongodb.connect(uri)
+    auto db = client.database(name)
+    auto coll = db.createCollection(table)
+    try
+        auto batch = mongodb.BsonBatch()
+        int invalid = 0
+        try
+            coll.insertBatch(batch)
+        catch ValueError error
+            invalid += 1
+        end
+        assert invalid == 1
+        for i in range(3)
+            auto doc = mongodb.Document()
+            doc.appendInt32("_id", c_int(i + 1))
+            doc.appendBinary("tag", b"\x00\xff")
+            batch.take(doc)
+        end
+        assert not coll.insertBatch(batch, "invalid json").ok()
+        assert batch.size() == 3 and coll.countDocuments().count == 0
+        assert client.insertBatch(name, table, batch).ok()
+        assert coll.countDocuments().count == 3
+        // BSON keeps the query operator literal instead of parsing legacy Extended JSON.
+        auto filter = mongodb.Document()
+        filter.writeDocument("tag", func(mongodb.Document child)
+            child.appendString("$type", "binData")
+        end)
+        assert coll.countMatching(filter).count == 3
+        assert client.countMatching(name, table, filter, "{\"limit\":2}").count == 2
+        assert not coll.countMatching(filter, "invalid json").ok()
+        auto rows = coll.findDocuments(filter)
+        filter.close()
+        try
+            for i in range(3)
+                auto item = rows.next()
+                assert item.ok() and item.document != null
+                auto saved = mongodb.Document(item.document ?? "")
+                assert saved.requireField("tag").asBinary() == b"\x00\xff"
+            end
+            auto last = rows.next()
+            assert last.ok() and last.document == null
+        finally
+            rows.close()
+        end
+        assert not coll.insertBatch(batch).ok()
+        assert batch.size() == 3 and batch.at(1).requireField("_id").asInt32() == 2
+        batch.clear()
+        batch.take(mongodb.Document("{\"_id\":4}"))
+        assert coll.insertBatch(batch, "{\"ordered\":false}").ok()
+        batch.close()
+        assert coll.countDocuments().count == 4
+    finally
+        assert coll.drop().ok()
+        client.close()
+    end
+    println("MongoDB native batch insert and duplicate recovery ok")
+end

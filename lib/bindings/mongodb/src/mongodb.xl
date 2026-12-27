@@ -23,6 +23,7 @@ extern "xl_mongo_command_opts" @no_raise func _command(point connection, string 
 extern "xl_mongo_insert_opts" @no_raise func _insert(point connection, string database, string collection, string document, string options) as point
 extern "xl_mongo_insert_document" @no_raise func _insertDocument(point connection, string database, string collection, point document, string options) as point
 extern "xl_mongo_insert_many" @no_raise func _insertMany(point connection, string database, string collection, string documents, string options) as point
+extern "xl_mongo_count_matching" @header("mongodb_binding_abi.h") @no_raise @c_const(3) func _countMatching(point connection, string database, string collection, _Bson filter, string options) as int64
 extern "xl_mongo_count" @no_raise func _count(point connection, string database, string collection, string filter, string options) as int64
 extern "xl_mongo_estimate" @no_raise func _estimate(point connection, string database, string collection, string options) as int64
 extern "xl_mongo_update_one" @no_raise func _updateOne(point connection, string database, string collection, string filter, string document, string options) as point
@@ -452,6 +453,11 @@ export class Connection
         return _reply(result, c, _insertDocument(c, database, collection, doc, options))
     end
 
+    func insertBatch(string database, string collection, BsonBatch batch, string options="{}") as Reply
+        _request(database, collection, "{}", options)
+        return batch._insert(self.nativeHandle(), database, collection, options)
+    end
+
     func insertMany(string database, string collection, string documents, string options="{}") as Reply
         _request(database, collection, documents, options)
         point c = self.nativeHandle()
@@ -495,6 +501,14 @@ export class Connection
         point c = self.nativeHandle()
         auto result = Reply()
         return _reply(result, c, _deleteMany(c, database, collection, filter, options))
+    end
+
+    func countMatching(string database, string collection, Document filter, string options="{}") as Reply
+        _request(database, collection, "{}", options)
+        point c = self.nativeHandle()
+        auto result = Reply()
+        result.count = _countMatching(c, database, collection, _Bson(filter.nativeHandle()), options)
+        return _reply(result, c, null)
     end
 
     func countDocuments(string database, string collection, string filter="{}", string options="{}") as Reply

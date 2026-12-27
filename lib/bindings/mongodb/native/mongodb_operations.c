@@ -108,6 +108,96 @@ API void *xl_mongo_insert_many(void *handle, const char *db, const char *name, c
     return complete(&r, c, ok, &reply);
 }
 
+/* Move only the pointer table on growth. Each bson_t keeps its own address
+ * and is initialized in place by bson_copy_to or bson_steal. */
+typedef struct {
+    const bson_t **items;
+    size_t count, allocated, limit;
+} DocumentBatch;
+
+API void *xl_bson_batch_new(int limit)
+{
+    if (limit <= 0) return NULL;
+    DocumentBatch *batch = bson_malloc0(sizeof(*batch));
+    batch->limit = (size_t)limit;
+    return batch;
+}
+
+API void xl_bson_batch_clear(void *handle)
+{
+    DocumentBatch *batch = handle;
+    while (batch->count) {
+        bson_t *item = (bson_t *)batch->items[--batch->count];
+        bson_destroy(item);
+        bson_free(item);
+    }
+}
+
+API void xl_bson_batch_destroy(void *handle)
+{
+    DocumentBatch *batch = handle;
+    if (!batch) return;
+    xl_bson_batch_clear(batch);
+    bson_free(batch->items);
+    bson_free(batch);
+}
+
+API int xl_bson_batch_count(void *handle)
+{
+    return (int)((DocumentBatch *)handle)->count;
+}
+
+API int xl_bson_batch_append(void *handle, bson_t *document, bool transfer)
+{
+    DocumentBatch *batch = handle;
+    if (batch->count == batch->limit) return 0;
+    if (batch->count == batch->allocated) {
+        size_t next = batch->allocated ? batch->allocated * 2 : 8;
+        if (next > batch->limit) next = batch->limit;
+        const bson_t **items = bson_array_alloc(next, sizeof(*items));
+        if (batch->count) memcpy(items, batch->items, batch->count * sizeof(*items));
+        bson_free(batch->items);
+        batch->items = items;
+        batch->allocated = next;
+    }
+    bson_t *slot = BSON_ALIGNED_ALLOC(bson_t);
+    if (transfer) {
+        if (!bson_steal(slot, document)) {
+            // The pinned driver initializes the destination even on refusal.
+            bson_destroy(slot);
+            bson_free(slot);
+            return -1;
+        }
+    } else {
+        bson_copy_to(document, slot);
+    }
+    batch->items[batch->count++] = slot;
+    return 1;
+}
+
+API int xl_bson_batch_copy(void *handle, int index, bson_t *target)
+{
+    DocumentBatch *batch = handle;
+    if (index < 0 || (size_t)index >= batch->count) return -1;
+    return xl_bson_copy_to(batch->items[index], target);
+}
+
+API void *xl_mongo_insert_batch(void *handle, const char *db, const char *name, void *input, const char *opts)
+{
+    MongoConnection *c = handle;
+    DocumentBatch *batch = input;
+    Request r;
+    if (!request(&r, c, db, name, NULL, opts)) return NULL;
+    if (!batch || !batch->count) {
+        mongo_report(c, "insertBatch expects a non-empty BSON batch");
+        finish(&r);
+        return NULL;
+    }
+    bson_t reply = BSON_INITIALIZER;
+    bool ok = mongoc_collection_insert_many(r.collection, batch->items, batch->count, r.options, &reply, &c->error);
+    return complete(&r, c, ok, &reply);
+}
+
 #define DEFINE_UPDATE(operation) \
     API void *xl_mongo_##operation(void *handle, const char *db, const char *name, const char *filter, \
                                    const char *document, const char *options) \
@@ -141,17 +231,29 @@ DEFINE_UPDATE(replace_one)
 DEFINE_DELETE(delete_one)
 DEFINE_DELETE(delete_many)
 
-API int64_t xl_mongo_count(void *handle, const char *db, const char *name, const char *filter, const char *options)
+static int64_t count_matching(MongoConnection *c, Request *r, const bson_t *filter)
 {
-    MongoConnection *c = handle;
-    Request r;
-    if (!request(&r, c, db, name, filter, options)) return -1;
     bson_t reply = BSON_INITIALIZER;
-    int64_t n = mongoc_collection_count_documents(r.collection, r.filter, r.options, NULL, &reply, &c->error);
+    int64_t n = mongoc_collection_count_documents(r->collection, filter, r->options, NULL, &reply, &c->error);
     if (n < 0) mongo_result(c, false, &reply);
     bson_destroy(&reply);
-    finish(&r);
+    finish(r);
     return n;
+}
+
+API int64_t xl_mongo_count(void *handle, const char *db, const char *name, const char *filter, const char *options)
+{
+    Request r;
+    if (!request(&r, handle, db, name, filter, options)) return -1;
+    return count_matching(handle, &r, r.filter);
+}
+
+API int64_t xl_mongo_count_matching(void *handle, const char *db, const char *name,
+                                    const bson_t *filter, const char *options)
+{
+    Request r;
+    if (!request(&r, handle, db, name, NULL, options)) return -1;
+    return count_matching(handle, &r, filter);
 }
 
 API int64_t xl_mongo_estimate(void *handle, const char *db, const char *name, const char *options)

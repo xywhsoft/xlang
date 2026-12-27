@@ -13,6 +13,12 @@ class FieldRangesTest(unittest.TestCase):
         self.assertEqual(signature('@c_const(0) @c_outputs(1,2)', '_Iter field', '(point,c_uint)'),
                          'void (*)(const bson_iter_t*, void**, unsigned int*)')
 
+    def test_bson_batch(self):
+        self.assertEqual(signature('', 'point batch, _Bson doc, bool transfer', 'c_int'),
+                         'int (*)(void*, bson_t*, bool)')
+        self.assertEqual(signature('', 'point batch, c_int index, _Bson target', 'c_int'),
+                         'int (*)(void*, int, bson_t*)')
+
     def test_bcon_extraction(self):
         self.assertEqual(signature('@c_const(1)', '_Bson source, _Bson shape, _Bson target, c_uint limit', 'c_int'),
                          'int (*)(bson_t*, const bson_t*, bson_t*, unsigned int)')
