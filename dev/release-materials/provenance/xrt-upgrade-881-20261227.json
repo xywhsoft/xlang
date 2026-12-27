@@ -1,0 +1,178 @@
+{
+  "scope": "Windows x64 881. Clean staged SDK and legacy migration in separate directories. No global installation.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial881-20261227.json",
+  "runtimeSha256": "26c434dabc86c2c31e83e4e917ac7a565f85e91a9d50f6bbbfb0e34ce50acb8a",
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "assertionsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 117,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 172,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "notes": [
+    "Rechecked modules and migration with the new MQTT range API. Module and declaration tests do not establish full behavioral coverage or performance.",
+    "The unrelated XGE dependency issue in the input SDK is recorded and its bytes have been preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mqtt542/kit/report.json": "8e7cd205a90b67100152759560d97ad935a133edb64683cae0445f85c1e01a51",
+    "mqtt542/stage/report.json": "f9fef41b96ac543d1ccb803e868f82ea5725fea8ea9d6b98f83870bccc41a48e",
+    "mqtt542/checkall1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "mqtt542/trace1.json": "6438f5f9a0caf153172c7bf3fb225e9c0e186888ee1cba3ed560a8578330d384",
+    "mqtt542/combined1/passed.json": "aed5d035059c23474e21446c944058f5a0c2d97d4bc6eb3d30e36eaa17384242",
+    "mqtt542/abi1.json": "a8db9a0335128253b5d6cf49525c0485d2acf4a34d7c5a7c23777f111ed049b9",
+    "mqtt542/joint1/report.json": "a924461aca04002e3d2026df4f0fbbd250a085133c7b7715eb357e7bbaac040e",
+    "mqtt542/abi1-check.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "mqtt542/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "mqtt542/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "mqtt542/trace1-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "mqtt542/upgrade1.log": "4b56e424482ee611f7f9e4d76f317d7389e986047171dc5ce94429455bc7f4d1",
+    "mqtt542/upgrade1.txt": "74cf25a00dbac4bfc3026026e8361712b02c87b0463f21f5968972a40fac83eb",
+    "mqtt542/upgrade1-staged/report.json": "7dfe7c5ed4185fc6207fbed25e724acb53dc9c847d29d6e1854cd7b89da88dae",
+    "mqtt542/upgrade1/lessons.json": "a7d67894d079b67a1bf665b3edca25ee0a3f1ca76fb65e1a334ce88ed0ed340c",
+    "mqtt542/upgrade1/combined.json": "fdefff3d46050686a7d827215a3c77a79cd789ad1ac086c9c1837cb935f2b363",
+    "mqtt542/upgrade1/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "mqtt542/upgrade1/http/report.json": "3df456b1d775ac6826f57054e98a3208d04964b24b61254c1dc82889886af454",
+    "mqtt542/upgrade1/pairs/results.json": "5daa453fb7fbc55e02b6171e0c4c6937b954a51c6798e1c19332ee176d124e91",
+    "mqtt542/upgrade1/http-c/results.json": "1ea4fd68d8361fac1ae67d84fe7d0be7ed535b795661e50006bf34c236e70cf4",
+    "mqtt542/review881.log": "8c37c569190170c159aafebd95f19c874bc2c0ef8beac47c156fc619a2d14fac",
+    "mqtt542/ntrial1/trial.json": "e52ad6c5a73c099277e96cc13dcd521a86d57f234441310f14a5dadbcd29570f"
+  }
+}
