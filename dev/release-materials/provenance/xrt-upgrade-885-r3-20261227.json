@@ -1,0 +1,217 @@
+{
+  "scope": "Windows x64 885 R3. Clean staged SDK and legacy migration in separate directories. No global installation.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial885-r3-20261227.json",
+  "runtimeSha256": "1a09c3d292fc466eb4c5455918649ed88e6791aff0e9c0134aaa3bb60c18c957",
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "assertionsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 117,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 172,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "instrumented": {
+    "coverageProviders": 24,
+    "matchingPackages": 25
+  },
+  "volc": {
+    "privateVerifier": true,
+    "runs": 13,
+    "actions": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "manualDeployment": false
+  },
+  "notes": [
+    "Rebuilt XWORK and XHTTP, verified matching provider inputs. Module and declaration tests do not establish full behavioral coverage or performance.",
+    "The unrelated XGE dependency issue in the input SDK is recorded and its bytes have been preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "closure574/volc.py": "f79f9e08d21ca280a57a15688a5baca9eccef1a3c8b45e9189426fbee3ee11ba",
+    "closure574/volc1/report.json": "c1e9407930600abd37cc34ffc42dffcd1bb0bb430506eeb22e5f14e1c347ee73",
+    "closure574/volc1/inputs.json": "95057292691932cb4872d33bebf473c1d978624e6e1670e16a140a47ef8814d0",
+    "closure574/volc1/dynamic/inputs.json": "22ba36b0ff2d3f6fb38b755469785f616bdf188a4c12fd348603b7a32968dcd6",
+    "closure574/upgrade2-stage.txt": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "closure574/upgrade2-staged/report.json": "933af90c1648ff2f3dd6d1c402d1f865e43215eeb95a62f6e6c2f958d09e4063",
+    "closure574/stage/report.json": "8cd6d2702794d472500f6d5b76fd31fd482006a0656b472652a55e644ad97f46",
+    "closure574/migrate.py": "d6321ea2cd8c09799cf697a554fad421852b6d6baaa8b9b821de7ce05161d1b9",
+    "closure574/upgrade2-staged/runtime/extlibs/volc.core/src/volc_core.xl": "08c1c41aca71761caf6279e856e39c7a8564211beb12ee1cb58f34b364ce5180",
+    "closure574/upgrade2-staged/runtime/extlibs/volc.core/xlang.package.json": "d795183f17d679a73ce745a9e58c21a164b49e332cb064d42a48880391902dc4",
+    "closure574/upgrade2-staged/runtime/extlibs/volc.core/x_volc_core_native.c": "8d97fb7cdb862c66e473ba17101f4e529ed9947253ab964c7b6be4690d42f7ec",
+    "closure574/src/tools/stage_xrt_volc.py": "611e0955c65163cdf5d4150e2611e9285161fbdcdfa620945a34d61c9827af2a",
+    "closure574/src/tools/test_stage_xrt_volc.py": "185864cee6758ccdfa2d3a308229b3d26b6ea1c535aec717a61bbb830add0c6e",
+    "closure574/src/tools/check_xrt_volc_transport.py": "7e00688b4b7740d33d4fc9288f168b99db5c02a76ade8ffa887c28d1d080f878",
+    "closure574/src/tools/stage_xrt_upgrade.py": "4d6c2a0599eccc6e70221e1e823a33557462dcb8cb0ef2680ae78a78e514fe24",
+    "closure574/src/test/xrt/volc_transport.xl": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "closure574/src/test/xrt/volc_test_client.h": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+    "closure574/kit/report.json": "99ba9f02c22b09d3770c0ac1072d13e025934e499513165665a7636b436226e4",
+    "closure574/checkall1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "closure574/trace1.json": "5030576631e9731d5f3cbec28f36b843827b33d476227ec1e90505b00d67810b",
+    "closure574/combined1/passed.json": "db3663659947f5f220cd77bbbb345b2ef513b55dce413cb01728677d04267d22",
+    "closure574/abi1.json": "68c2575914ad553497e0a6d6e7d8000c4c08de163dac551952eec6dca258d223",
+    "closure574/joint1/report.json": "7c21b77773c63d4496bdd2c388a579ba1e3d642fe52505a7cae800da1921b22d",
+    "closure574/abi1-check.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "closure574/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "closure574/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "closure574/trace1-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "closure574/upgrade2.log": "9250417d2a275a6ebd97598cda31eaba5157aeb6d739a94e58ebbb1b95188309",
+    "closure574/upgrade2.txt": "74cf25a00dbac4bfc3026026e8361712b02c87b0463f21f5968972a40fac83eb",
+    "closure574/upgrade2/lessons.json": "791ed5d973049880fb4a9b96976ef9d1cac912816d1f038c38a289238aa46389",
+    "closure574/upgrade2/combined.json": "1d89db8844fc54a9de1ace76902d76cd0e44a272b375751f4fe838c7a35056fc",
+    "closure574/upgrade2/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "closure574/upgrade2/http/report.json": "0df6d9d4bf2f8a41db111022bea2a2fb0718a5c5ea2f39b9ca4903b7938a1738",
+    "closure574/upgrade2/pairs/results.json": "2cda1b615405cefa7a5f697098f20c9ae7ecbcd7f93d56bb38b1a54e55bfdeb9",
+    "closure574/upgrade2/http-c/results.json": "da138ea7d7f9b123d328fdec04492d876a3ea79dca45c617cd87b4525b7ef814",
+    "closure574/review885.log": "b0f25215b75b1d9fdfb60beae0961508c02b487ff44f528cdd7084b0f782cee4",
+    "closure574/ntrial1/trial.json": "8ae958581403df567f67d4d52cca234a486377cfeeace74d722204018a468fd9",
+    "calls575/preflight1.json": "2296bccbc15942ee1473279278fc468a7d03662940a57d635e56e9ab3b8e98ee",
+    "calls575/instrumented/providers.json": "294f86aae4a8e709ad9f12d7fde6a7dd581361c790ac159423de8dc3f9a99dd6",
+    "closure574/src/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8"
+  }
+}
