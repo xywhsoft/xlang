@@ -1,0 +1,25 @@
+import upnp
+
+func main(...) as int
+    auto client = upnp.Client("127.0.0.1",int(arg[1]),30000)
+    try
+        auto device = client.describe("/desc/device.xml")
+        auto service = device.service("urn:upnp-org:serviceId:SwitchPower.1")
+        array<string> inputs = ["1"]
+        service.controlPath = "http://example.invalid/do"
+        try
+            client.invoke(service,"SetTarget",inputs)
+            assert false, "cross-origin control"
+        catch ValueError problem
+        end
+        service.controlPath = "/lost"
+        try
+            client.invoke(service,"SetTarget",inputs)
+            assert false, "lost action reply"
+        catch IOError problem
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

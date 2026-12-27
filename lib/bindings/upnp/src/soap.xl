@@ -1,0 +1,135 @@
+import xml.etree
+
+export class Action
+    string name
+    array<string> inputs
+    array<string> outputs
+
+    create(string name)
+        checkName(name)
+        self.name = name
+        self.inputs = []
+        self.outputs = []
+    end
+end
+
+func readAction(Node element) as Action
+    auto action = Action(element.value("name"))
+    auto list = element.optional("argumentList",serviceNs())
+    if list == null then return action end
+    bool hasOutput = false
+    array<string> seen = []
+    for item in list.children
+        if item.name != "argument" or item.ns != serviceNs() then continue end
+        string name = item.value("name")
+        checkName(name)
+        if seen.length >= 128 then throw ValueError "Too many action arguments" end
+        for prior in seen
+            if name == prior then throw ValueError "Duplicate action argument" end
+        end
+        seen.push(name)
+        string direction = item.value("direction")
+        if direction == "out"
+            action.outputs.push(name)
+            hasOutput = true
+        elseif direction == "in" and not hasOutput
+            action.inputs.push(name)
+        else
+            throw ValueError "Invalid argument order or direction"
+        end
+    end
+    return action
+end
+
+export func parseActions(string xmlText) as array<Action>
+    auto root = document(xmlText,"scpd",serviceNs())
+    auto list = root.optional("actionList",serviceNs())
+    array<Action> actions = []
+    if list == null then return actions end
+    for element in list.children
+        if element.ns != serviceNs() or element.name != "action" then continue end
+        if actions.length >= 256 then throw ValueError "Too many UPnP actions" end
+        auto action = readAction(element)
+        for other in actions
+            if other.name == action.name then throw ValueError "Duplicate UPnP action" end
+        end
+        actions.push(action)
+    end
+    return actions
+end
+
+func actionBody(string serviceType, Action action, array<string> values) as bytes
+    checkServiceType(serviceType)
+    checkName(action.name)
+    if values.length != action.inputs.length then throw ValueError "Wrong action argument count" end
+    string text = "<?xml version=\"1.0\" encoding=\"utf-8\"?><s:Envelope xmlns:s=\"" + soapNs() + "\""
+    text += " s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body><u:" + action.name
+    text += " xmlns:u=\"" + serviceType + "\">"
+    auto out = Buffer(string.bytes(text))
+    for i in range(values.length)
+        checkName(action.inputs[i])
+        string value = values[i]
+        if string.byteLen(value) > 131072 then throw ValueError "UPnP argument too long" end
+        for c in string.bytes(value)
+            if c < 32 and c != 9 and c != 10 and c != 13 then throw ValueError "Invalid SOAP text" end
+        end
+        auto argNode = xml.etree.create(action.inputs[i])
+        argNode.text = value
+        out.append(string.bytes(argNode.stringify()))
+        if out.length > 524288 then throw ValueError "UPnP body too large" end
+    end
+    out.append(string.bytes("</u:" + action.name + "></s:Body></s:Envelope>"))
+    return out.toBytes()
+end
+
+export class Result
+    int errorCode
+    string errorDescription
+    array<string> names
+    array<string> values
+
+    create(int errorCode, string errorDescription)
+        self.errorCode = errorCode
+        self.errorDescription = errorDescription
+        self.names = []
+        self.values = []
+    end
+
+    func value(string name) as string
+        if self.errorCode != 0 then throw RuntimeError "UPnP action failed" end
+        for i in range(self.names.length)
+            if self.names[i] == name then return self.values[i] end
+        end
+        throw ValueError "Unknown action output"
+    end
+end
+
+func parseResult(string text, string serviceType, Action action, int status) as Result
+    auto root = document(text,"Envelope",soapNs())
+    auto body = root.one("Body",soapNs())
+    if body.children.length != 1 then throw ValueError "Invalid SOAP body" end
+    auto reply = body.children[0]
+    if status == 500 and reply.ns == soapNs() and reply.name == "Fault"
+        auto detail = reply.one("detail","")
+        auto error = detail.one("UPnPError","urn:schemas-upnp-org:control-1-0")
+        auto valid, code = int.tryParse(error.value("errorCode"))
+        if not valid or code < 400 or code > 899 then throw ValueError "Invalid UPnP fault code" end
+        auto description = error.optional("errorDescription",error.ns)
+        if description == null then return Result(code,"") end
+        return Result(code,description.text)
+    end
+    if status != 200 or reply.ns != serviceType or reply.name != action.name + "Response"
+        throw ValueError "Unexpected SOAP response"
+    end
+    if reply.children.length != action.outputs.length then throw ValueError "Unexpected action output count" end
+    auto result = Result(0,"")
+    for i in range(action.outputs.length)
+        auto child = reply.children[i]
+        if child.name != action.outputs[i] or (child.ns != "" and child.ns != serviceType) or child.children.length != 0
+            throw ValueError "Mismatched SOAP output"
+        end
+        result.names.push(child.name)
+        result.values.push(child.text)
+    end
+    return result
+end

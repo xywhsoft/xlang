@@ -1,0 +1,13 @@
+import upnp
+
+// 读取已配置的 UPnP 设备名称。
+func main(...) as int
+    auto client = upnp.Client(string(arg[1]),int(arg[2]))
+    try
+        auto device = client.describe(string(arg[3]))
+        println(device.friendlyName)
+    finally
+        client.close()
+    end
+    return 0
+end

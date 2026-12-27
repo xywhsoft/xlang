@@ -1,0 +1,150 @@
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "UPnP request timed out" end
+    return int(deadline-now)
+end
+
+class Reply
+    int status
+    string text
+
+    create(int status, string text)
+        self.status = status
+        self.text = text
+    end
+end
+
+// 只与显式配置的设备通讯。不跟随重定向，不自动重发可能改变设备状态的动作。
+export class Client
+    private string host
+    private int port
+    private string authority
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+    private string cachedPath = ""
+    private array<Action> cachedActions = []
+
+    create(string ip, int port, int timeoutMs=15000)
+        if port < 1 or port > 65535 or timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid UPnP endpoint" end
+        auto address = NetAddress.parse(ip,port)
+        self.host = address.text()
+        self.port = port
+        self.authority = address.endpointText()
+        self.timeout = timeoutMs
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ok = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.cachedPath = ""
+        self.cachedActions = []
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func request(string path, string action="", bytes body=b"") as Reply
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "Closed UPnP client" end
+        if resolver == null then throw RuntimeError "Closed UPnP client" end
+        string target = resolvePath(self.authority,"/",path)
+        string verb = "GET"
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\n"
+        if action != ""
+            verb = "POST"
+            fields += "Content-Type: text/xml; charset=\"utf-8\"\r\nSOAPAction: \"" + action + "\"\r\n"
+            fields += "Content-Length: " + string(body.length) + "\r\n"
+        end
+        auto wire = Buffer(Http1.requestHead(verb,target,HttpHeaders.parse(fields)))
+        if body.length > 0 and not wire.append(body) then throw IOError "Cannot encode SOAP body" end
+        uint64 deadline = time.monotonic()+uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536,32768,uint64(2097152))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto stream = tcp.dial(engine,resolver,self.host,self.port,dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send UPnP request" end
+            auto limits = Http1Limits(32768,8192,8192,100,1048576,8192,16384,8192,32,32768)
+            auto session = Http1TcpTransport(stream,limits)
+            auto head = session.readResponseHead(verb,remaining(deadline))
+            if head == null then throw IOError "Missing UPnP response" end
+            if head.statusCode != 200 and not (verb == "POST" and head.statusCode == 500)
+                throw IOError "UPnP HTTP status " + string(head.statusCode)
+            end
+            auto data = Buffer()
+            session.readBodyAllInto(data,remaining(deadline))
+            return Reply(head.statusCode,encoding.decode(data.toBytes(),bom=0))
+        finally
+            stream.close()
+        end
+    end
+
+    func describe(string path) as Device
+        string target = resolvePath(self.authority,"/",path)
+        auto reply = self.request(target)
+        return parseDevice(reply.text,self.authority,target)
+    end
+
+    // 只保留最近一份成功解析的 SCPD，不缓存设备状态或动作结果。
+    private func schema(Service service, bool refresh) as array<Action>
+        if self.engine == null then throw RuntimeError "Closed UPnP client" end
+        string path = resolvePath(self.authority,"/",service.descriptionPath)
+        if refresh or self.cachedPath != path
+            self.cachedPath = ""
+            auto actions = parseActions(self.request(path).text)
+            self.cachedActions = actions
+            self.cachedPath = path
+        end
+        return self.cachedActions
+    end
+
+    func actions(Service service, bool refresh=false) as array<Action>
+        array<Action> result = []
+        for action in self.schema(service,refresh)
+            auto copy = Action(action.name)
+            for name in action.inputs
+                copy.inputs.push(name)
+            end
+            for name in action.outputs
+                copy.outputs.push(name)
+            end
+            result.push(copy)
+        end
+        return result
+    end
+
+    func invoke(Service service, string name, array<string> inputs) as Result
+        checkName(name)
+        checkServiceType(service.serviceType)
+        string target = resolvePath(self.authority,"/",service.controlPath)
+        for action in self.schema(service,false)
+            if action.name != name then continue end
+            bytes body = actionBody(service.serviceType,action,inputs)
+            auto reply = self.request(target,service.serviceType+"#"+name,body)
+            return parseResult(reply.text,service.serviceType,action,reply.status)
+        end
+        throw ValueError "Action not present in service description"
+    end
+end

@@ -32,6 +32,7 @@ OPENBLAS = "OpenBLAS-0.3.29_x64.zip"
 BLAS_SHA = "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca"
 BLAS_NOTICE_SHA = "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
 EXPECTED = {
+    "upnp": {"examples/name.xl": "测试 & Lamp\n"},
     "socks": {"examples/echo.xl": "ping\n"},
     "snmp": {"examples/read.xl": "42\n"},
     "mdns": {"examples/resolve.xl": "127.0.0.1:17653\n"},

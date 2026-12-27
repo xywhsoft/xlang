@@ -1,0 +1,204 @@
+import xml.etree
+
+func deviceNs() as string
+    return "urn:schemas-upnp-org:device-1-0"
+end
+
+func serviceNs() as string
+    return "urn:schemas-upnp-org:service-1-0"
+end
+
+func soapNs() as string
+    return "http://schemas.xmlsoap.org/soap/envelope/"
+end
+
+// XML 库的 Element 类型只在其包内声明。按命名空间和局部名投影需要的字段。
+class Node
+    string name
+    string ns
+    string text
+    array<Node> children
+
+    create(var element)
+        self.name = string(element.localName)
+        self.ns = string(element.namespaceUri)
+        self.text = string(element.text)
+        self.children = []
+        for i in range(int(element.childCount))
+            self.children.push(Node(element.child(i)))
+        end
+    end
+
+    func optional(string name, string ns) as Node?
+        Node? found = null
+        for child in self.children
+            if child.name == name and child.ns == ns
+                if found != null then throw ValueError "Duplicate UPnP element " + name end
+                found = child
+            end
+        end
+        return found
+    end
+
+    func one(string name, string ns) as Node
+        auto child = self.optional(name,ns)
+        if child == null then throw ValueError "Missing UPnP element " + name end
+        return child
+    end
+
+    func value(string name) as string
+        auto child = self.one(name,self.ns)
+        string value = string.trim(child.text)
+        if value == "" or child.children.length != 0 then throw ValueError "Expected UPnP text in " + name end
+        return value
+    end
+end
+
+func document(string text, string name, string ns) as Node
+    if string.byteLen(text) > 1048576 or text.contains("\0") or text.contains("<!DOCTYPE") or text.contains("<!ENTITY")
+        throw ValueError "Invalid UPnP XML document"
+    end
+    auto root = xml.etree.parse(text,1048576,2097152,262144,16384,16384,32)
+    if root.localName != name or root.namespaceUri != ns then throw ValueError "Unexpected UPnP XML root" end
+    return Node(root)
+end
+
+func checkName(string name)
+    if name == "" or string.byteLen(name) > 128 then throw ValueError "Invalid UPnP name length" end
+    bool first = true
+    for c in string.bytes(name)
+        bool alpha = (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+        bool extra = (c >= 48 and c <= 57) or c == 45 or c == 46
+        if not alpha and (first or not extra) then throw ValueError "Invalid UPnP name" end
+        first = false
+    end
+end
+
+func checkServiceType(string name)
+    if string.byteLen(name) > 512 then throw ValueError "UPnP service type too long" end
+    auto parts = string.split(name,":")
+    if parts.length != 5 or parts[0] != "urn" or parts[2] != "service" then throw ValueError "Invalid service type" end
+    checkName(parts[1])
+    checkName(parts[3])
+    if parts[4] == "" then throw ValueError "Missing service version" end
+    for c in string.bytes(parts[4])
+        if c < 48 or c > 57 then throw ValueError "Invalid service version" end
+    end
+end
+
+// 只在用户指定的 HTTP 来源内解析路径，设备文档不能替换连接目标。
+func resolvePath(string authority, string base, string path) as string
+    if path == "" or string.byteLen(path) > 4096 then throw ValueError "Invalid UPnP path length" end
+    for c in string.bytes(path)
+        if c <= 32 or c >= 127 or c == 35 or c == 92 then throw ValueError "Invalid UPnP path" end
+    end
+    string prefix = "http://" + authority
+    if authority.endsWith(":80")
+        string short = string.slice(prefix,0,string.byteLen(prefix)-3)
+        if path == short or path.startsWith(short+"/") then prefix = short end
+    end
+    if path == prefix then path = "/" end
+    if path.startsWith(prefix+"/") then path = string.slice(path,string.byteLen(prefix)) end
+    string mainPath = string.split(path,"?")[0]
+    if mainPath.contains(":") or mainPath.startsWith("//") then throw ValueError "Expected same-origin device URL" end
+    string query = string.slice(path,string.byteLen(mainPath))
+    string basePath = string.split(base,"?")[0]
+    array<string> parts = []
+    if mainPath == ""
+        mainPath = basePath
+    elseif not mainPath.startsWith("/")
+        auto names = string.split(basePath,"/")
+        if names.length < 2 then throw ValueError "Invalid UPnP base URL" end
+        names.pop()
+        mainPath = string.join(names,"/") + "/" + mainPath
+    end
+    for item in string.split(mainPath,"/")
+        if item == "" or item == "." then continue end
+        if item == ".."
+            if parts.length == 0 then throw ValueError "Invalid parent path" end
+            parts.pop()
+        else
+            parts.push(item)
+        end
+    end
+    string resolved = "/" + string.join(parts,"/")
+    if parts.length > 0 and (mainPath.endsWith("/") or mainPath.endsWith("/.") or mainPath.endsWith("/.."))
+        resolved += "/"
+    end
+    if string.byteLen(resolved)+string.byteLen(query) > 4096 then throw ValueError "UPnP URL too long" end
+    return resolved + query
+end
+
+export class Service
+    string id
+    string serviceType
+    string deviceId
+    string descriptionPath
+    string controlPath
+
+    create(string id, string serviceType, string deviceId, string descriptionPath, string controlPath)
+        checkServiceType(serviceType)
+        self.id = id
+        self.serviceType = serviceType
+        self.deviceId = deviceId
+        self.descriptionPath = descriptionPath
+        self.controlPath = controlPath
+    end
+end
+
+export class Device
+    string friendlyName
+    string deviceType
+    string udn
+    array<Service> services
+
+    create(string name, string deviceType, string udn)
+        self.friendlyName = name
+        self.deviceType = deviceType
+        self.udn = udn
+        self.services = []
+    end
+
+    func service(string id, string deviceId="") as Service
+        Service? result = null
+        for item in self.services
+            if item.id == id and (deviceId == "" or deviceId == item.deviceId)
+                if result != null then throw ValueError "Ambiguous UPnP service ID" end
+                result = item
+            end
+        end
+        if result == null then throw ValueError "Unknown UPnP service" end
+        return result
+    end
+end
+
+func collect(Device result, Node device, string authority, string base)
+    string udn = device.value("UDN")
+    auto list = device.optional("serviceList",deviceNs())
+    if list != null
+        for child in list.children
+            if child.name != "service" or child.ns != deviceNs() then continue end
+            if result.services.length >= 256 then throw ValueError "Too many UPnP services" end
+            string description = resolvePath(authority,base,child.value("SCPDURL"))
+            string control = resolvePath(authority,base,child.value("controlURL"))
+            result.services.push(Service(child.value("serviceId"),child.value("serviceType"),udn,description,control))
+        end
+    end
+    auto embedded = device.optional("deviceList",deviceNs())
+    if embedded != null
+        for child in embedded.children
+            if child.name == "device" and child.ns == deviceNs() then collect(result,child,authority,base) end
+        end
+    end
+end
+
+export func parseDevice(string xmlText, string authority, string path) as Device
+    auto root = document(xmlText,"root",deviceNs())
+    string base = resolvePath(authority,"/",path)
+    auto url = root.optional("URLBase",deviceNs())
+    if url != null then base = resolvePath(authority,base,string.trim(url.text)) end
+    auto device = root.one("device",deviceNs())
+    auto result = Device(device.value("friendlyName"),device.value("deviceType"),device.value("UDN"))
+    collect(result,device,authority,base)
+    return result
+end

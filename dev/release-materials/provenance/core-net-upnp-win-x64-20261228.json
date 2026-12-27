@@ -1,0 +1,134 @@
+{
+  "name": "upnp",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/name.xl": "b356f217a3611b922b1c78d7e40c80e0ef62dd6d4f98a0672a84e20a5e8b96a3",
+    "README.md": "fdf324d4c83b6c4647257190bb53fee397b5bc570ef5b254f14363cd646ec35f",
+    "src/client.xl": "0a1e0cb0bd904ae31899ce66de7a516ebf40e3f607cef5d4010b344242489483",
+    "src/description.xl": "e16413164ff203f8412cce9abc2e8f0f923d0c1c7eabc70087525b4f52de8505",
+    "src/soap.xl": "e716716c69491947bfb4e42c638c1d4a7687ce90c3ea952fa62fdc1c5af17bbf",
+    "src/ssdp.xl": "67c7b007a415ad60fd96780e6a5dc715085254fa808eaec5fd46b801618c3027",
+    "test/errors.xl": "6ad2dc57b326d49735823a317acce4cc382ff37a6f8f671ac29a288bc519cad5",
+    "test/lost.xl": "e22682880c65b676ac368922d14be122e026a3073bd51a63b601932c78c623c8",
+    "test/service.xl": "b31dfc52b9cd01973aedd240fa893a18a3a6ad45d1b3bed613f14bafb3125b06",
+    "xlang.package.json": "2bd627ffb5afa8a243e3a35d7e48a8b547cbdf59030caad75aec2eaa0fc10e2e"
+  },
+  "tests": [
+    {
+      "source": "extlib_upnp.xl",
+      "sha256": "6073510aa63284ebfda7edd5baaa45c3fa10f29385a6245731e156d5c484fb9c"
+    },
+    {
+      "source": "name.xl",
+      "sha256": "b356f217a3611b922b1c78d7e40c80e0ef62dd6d4f98a0672a84e20a5e8b96a3"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "6ad2dc57b326d49735823a317acce4cc382ff37a6f8f671ac29a288bc519cad5"
+    },
+    {
+      "source": "lost.xl",
+      "sha256": "e22682880c65b676ac368922d14be122e026a3073bd51a63b601932c78c623c8"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "b31dfc52b9cd01973aedd240fa893a18a3a6ad45d1b3bed613f14bafb3125b06"
+    },
+    {
+      "source": "01_read_ssdp_search_target.xl",
+      "sha256": "012ee2541d0193766977af4be7d9c86c05dc849c3ac8b085c2aa8665a38e764d"
+    },
+    {
+      "source": "02_read_simulated_discovery_reply.xl",
+      "sha256": "0b07cb48e4ef4a8a0b06e6e7a565a621aebe71fde9b06e122ffa6e634bb6d563"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/upnp-win_x64-zxqj299x/upnp-win_x64.zip",
+  "archiveSha256": "b6275e2af4ec38c6d10edc1192fb0ad7671fec3f6b95c46e953aaa52c808e9df",
+  "reference": {
+    "provider": "loopback Python HTTPServer and ElementTree",
+    "service": "urn:schemas-upnp-org:service:SwitchPower:1",
+    "events": [
+      "lost",
+      "lost",
+      "GetStatus",
+      "SetTarget1",
+      "GetStatus",
+      "fault",
+      "X_Echo",
+      "SetTarget0",
+      "X_Wrong",
+      "GetStatus",
+      "SetTarget1",
+      "GetStatus",
+      "fault",
+      "X_Echo",
+      "SetTarget0",
+      "X_Wrong"
+    ],
+    "reads": [
+      "device",
+      "device",
+      "device",
+      "scpd",
+      "device",
+      "scpd",
+      "device",
+      "scpd",
+      "scpd",
+      "redirect",
+      "device",
+      "scpd",
+      "scpd",
+      "redirect"
+    ],
+    "finalState": "0"
+  },
+  "builders": {
+    "check_upnp_extlib.py": "19ed1105c814826fdf49c5a5d57185acd425f76992f7cb50559ffcd6def91786",
+    "check_ml_extlibs.py": "307f41dc41f428a10dac8c752c322c1afc96f53d52c7a5a49f5d99e2341b3f1c",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "dependencies": {
+    "xml.etree": {
+      "docs/site.html": "40c2fabaf32b84acb0f26fff750ff9674d0ba5c1acdf751c65c80583ad0989f5",
+      "examples/pretty_space.expected.txt": "11a7786bd8c1dce4bb7691697737609e56196791c53969d35207e82570bfea3f",
+      "examples/pretty_space.xl": "fdfc8286616baa21dd4e265800ccfde1dc358c0e8b42d7e550ec47f7b51c9447",
+      "examples/pretty_space_c.c": "95cb8d8e2450fef0b8d46b6addc1653bdc50309eb82fd5e38805cb375d276746",
+      "include/xrt_xml_etree.h": "25cf6c1f6a0dae74be67068a2739572b5cdfe4eeb298a83efaed5871387510a4",
+      "README.md": "4ce1c4897619eb37069fd9398b6b8d28daae0a816f2a3ef8b29521c80c9d3697",
+      "src/etree.xl": "efe0f6f9ecfb57822f3a2fbcd0df4565669478bd7f877f57ca79ea69e4d8e76e",
+      "test/allocations.xl": "840621f612115abb4e8cb4a2b01a057f4660ee48a4c26744f4fe9f6df2c7263b",
+      "test/boundaries.xl": "766d34e6acf1103a126aa587c73e90f4021f823b56fe5629f070e5794eec1970",
+      "test/constructor_access_negative.xl": "b7d5be3ad4121e83ec2043625e53281e3c1fbc986a0a9384317f6711fe7acf41",
+      "test/private_native_negative.xl": "adb533516e0247fb5dc9c42301487374fd4764a1a45cdf0442d01ff839a12bce",
+      "test/private_pointer_negative.xl": "f947d9a22240b8fbfa2c47c941650338be9cba2dca7fd5b81261b251a005f72b",
+      "test/test_xml_etree.c": "538688443eda7f18986471e9f4817ca43d450d88136d39337ded52a22091b0a7",
+      "xlang.package.json": "92564fd5cff1e353c665947fc1089d572c868e0441b78670d9c059e2f7ac1d98",
+      "xml_etree_native.c": "9b893b6cbf0f074ca285b0e49307935a657a5214b1fdc7e46c3d4f9ea5824777",
+      "xrt_xml_etree_internal.h": "ddb8bb69a2e9c48a0bfc19da1b885dc7eb6abca730ed02ece96f4d634a011e70",
+      "xrt_xml_etree_parser.c": "15f1024e360973bf56b5421df41fe929192316df170bfcf4031fbaf73594a086",
+      "xrt_xml_etree_tree.c": "10235a2cf13d31f374633cfab7e2a70ea1588f09fd444ebb31c388ff48172df1",
+      "xrt_xml_etree_writer.c": "ca7c44ecda3ec0d7c744d8a17c4fde9174172d7d0206960cb613d60b95f45c43"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "explicit loopback HTTP device, embedded service and chunked SCPD",
+    "SOAP actions, XML escaping, input order, state readback and fault 402",
+    "cached schema, explicit refresh, cross-origin rejection, invalid replies, lost POST and redirects",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/upnp-win_x64-repeat-l4dfw7r3/upnp-win_x64.zip",
+    "archiveSha256": "b6275e2af4ec38c6d10edc1192fb0ad7671fec3f6b95c46e953aaa52c808e9df"
+  }
+}

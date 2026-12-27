@@ -1,0 +1,47 @@
+import upnp
+
+func invalidDocument(string text)
+    try
+        upnp.parseDevice(text,"127.0.0.1:80","/device.xml")
+        assert false, "invalid description"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    string search = upnp.buildMSearch()
+    assert upnp.parseHeader(search,"st") == "ssdp:all"
+    string notify = upnp.buildNotify("uuid:local","http://127.0.0.1/device.xml","upnp:rootdevice")
+    assert upnp.getUsn(notify) == "uuid:local"
+    assert upnp.parseHeader(notify,"nTs") == "ssdp:alive"
+    assert upnp.parseHeader("HTTP/1.1 200 OK\r\nX-ST: not-st\r\n\r\nST: body\r\n","ST") == ""
+    assert upnp.getLocation("HTTP/1.1 200 OK\r\nLocation: one\r\nLOCATION: two\r\n\r\n") == ""
+    try
+        upnp.buildMSearch("bad\r\nExtra: field")
+        assert false, "line break"
+    catch ValueError problem
+    end
+
+    string root = "<d:root xmlns:d='urn:schemas-upnp-org:device-1-0'>"
+    string device = "<d:device><d:deviceType>urn:schemas-upnp-org:device:Basic:1</d:deviceType><d:friendlyName>测试</d:friendlyName><d:UDN>uuid:1</d:UDN>"
+    string endDevice = "</d:device></d:root>"
+    string first = "<d:serviceList><d:service><d:serviceType>urn:schemas-upnp-org:service:SwitchPower:1</d:serviceType><d:serviceId>lamp</d:serviceId><d:SCPDURL>switch.xml</d:SCPDURL><d:controlURL>"
+    string last = "</d:controlURL></d:service></d:serviceList>"
+    invalidDocument(root + device + "<d:UDN>uuid:2</d:UDN>" + endDevice)
+    invalidDocument("<!DOCTYPE root>" + root + device + endDevice)
+    invalidDocument("<root/>")
+    invalidDocument("<root>")
+    for target in ["http://127.0.0.1:81/action","//elsewhere/action","../above","https://example.invalid/"]
+        invalidDocument(root + device + first + target + last + endDevice)
+    end
+    string base = "<d:URLBase>http://127.0.0.1/app/</d:URLBase>"
+    auto lamp = upnp.parseDevice(root + base + device + first + "ctrl" + last + endDevice,"127.0.0.1:80","/device.xml")
+    assert lamp.service("lamp").controlPath == "/app/ctrl"
+    assert lamp.service("lamp").descriptionPath == "/app/switch.xml"
+    try
+        upnp.parseActions("<scpd xmlns='urn:schemas-upnp-org:service-1-0'><actionList><action><name>Bad Name</name></action></actionList></scpd>")
+        assert false, "bad XML action name"
+    catch ValueError problem
+    end
+    return 0
+end

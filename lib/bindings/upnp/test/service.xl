@@ -1,0 +1,60 @@
+import upnp
+
+func main(...) as int
+    auto client = upnp.Client("127.0.0.1",int(arg[1]),30000)
+    array<string> empty = []
+    try
+        auto device = client.describe("/desc/device.xml")
+        assert device.friendlyName == "测试 & Lamp" and device.udn == "uuid:root"
+        assert device.services.length == 1
+        auto service = device.service("urn:upnp-org:serviceId:SwitchPower.1","uuid:lamp")
+        assert service.descriptionPath == "/desc/power.xml" and service.controlPath == "/control?key=power"
+        auto actions = client.actions(service)
+        assert actions.length == 4 and actions[0].name == "SetTarget"
+        assert actions[0].inputs[0] == "NewTargetValue" and actions[1].outputs[0] == "ResultStatus"
+        assert client.invoke(service,"GetStatus",empty).value("ResultStatus") == "0"
+        array<string> on = ["1"]
+        auto result = client.invoke(service,"SetTarget",on)
+        assert result.errorCode == 0 and result.values.length == 0
+        assert client.invoke(service,"GetStatus",empty).value("ResultStatus") == "1"
+        array<string> bad = ["2"]
+        auto fault = client.invoke(service,"SetTarget",bad)
+        assert fault.errorCode == 402 and fault.errorDescription == "Invalid Args"
+        array<string> texts = ["灯 < 1 & 2","末尾"]
+        assert client.invoke(service,"X_Echo",texts).value("Text") == "灯 < 1 & 2 / 末尾"
+        try
+            client.invoke(service,"Missing",empty)
+            assert false, "undeclared action"
+        catch ValueError problem
+        end
+        try
+            client.invoke(service,"GetStatus",on)
+            assert false, "argument count"
+        catch ValueError problem
+        end
+        actions[0].inputs[0] = "Changed"
+        assert client.actions(service)[0].inputs[0] == "NewTargetValue"
+        assert client.actions(service,true).length == 4
+        array<string> off = ["0"]
+        assert client.invoke(service,"SetTarget",off).errorCode == 0
+        try
+            client.invoke(service,"X_Wrong",empty)
+            assert false, "mismatched response"
+        catch ValueError problem
+        end
+        try
+            client.describe("/redirect")
+            assert false, "redirect refused"
+        catch IOError problem
+        end
+    finally
+        client.close()
+        client.close()
+    end
+    try
+        client.describe("/desc/device.xml")
+        assert false, "closed client"
+    catch RuntimeError problem
+    end
+    return 0
+end

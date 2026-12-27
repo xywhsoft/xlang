@@ -1,0 +1,68 @@
+export func ssdpAddr() as string
+    return "239.255.255.250"
+end
+
+export func ssdpPort() as int
+    return 1900
+end
+
+export func typeRoot() as string
+    return "upnp:rootdevice"
+end
+
+export func typeIgd() as string
+    return "urn:schemas-upnp-org:device:InternetGatewayDevice:1"
+end
+
+func headerValue(string value)
+    if value == "" or string.byteLen(value) > 2048 then throw ValueError "Invalid SSDP header length" end
+    for c in string.bytes(value)
+        if c < 32 or c == 127 then throw ValueError "Invalid SSDP header value" end
+    end
+end
+
+export func buildMSearch(string target="ssdp:all") as string
+    headerValue(target)
+    return "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 3\r\nST: " + target + "\r\n\r\n"
+end
+
+export func buildNotify(string usn, string location, string nt) as string
+    headerValue(usn)
+    headerValue(location)
+    headerValue(nt)
+    string data = "NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nCACHE-CONTROL: max-age=1800\r\n"
+    data += "LOCATION: " + location + "\r\nNT: " + nt + "\r\nNTS: ssdp:alive\r\n"
+    return data + "SERVER: xlang/1.0 UPnP/1.1\r\nUSN: " + usn + "\r\n\r\n"
+end
+
+// 兼容历史调用中的前导换行和末尾冒号，按完整字段名匹配。
+export func parseHeader(string response, string header) as string
+    if string.byteLen(response) > 65535 or string.byteLen(header) > 256 then return "" end
+    string key = string.lower(string.trim(header))
+    if key.endsWith(":") then key = string.slice(key,0,string.byteLen(key)-1) end
+    if key == "" or key.contains(":") then return "" end
+    string result = ""
+    bool found = false
+    for line in string.splitLines(response)
+        if line == "" then break end
+        if string.lower(line).startsWith(key+":")
+            if found then return "" end
+            found = true
+            result = string.trim(string.slice(line,string.byteLen(key)+1))
+        end
+    end
+    return result
+end
+
+export func getLocation(string response) as string
+    return parseHeader(response,"LOCATION")
+end
+
+export func getUsn(string response) as string
+    return parseHeader(response,"USN")
+end
+
+export func validResponse(string response) as bool
+    if not response.startsWith("HTTP/1.1 200 ") or getLocation(response) == "" then return false end
+    return parseHeader(response,"ST") != "" or parseHeader(response,"NT") != ""
+end
