@@ -1,0 +1,50 @@
+import xhttp
+
+extern "FormIndexHeap" struct Heap @header("form_index_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "formIndexHeap" @header("form_index_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "formIndexReset" @header("form_index_reference.h") @no_raise @c_span(0,"void*","size_t") func reset(Buffer input) as bool
+extern "formIndexReference" @header("form_index_reference.h") @no_raise @c_span(0,"void*","size_t") func reference(Buffer input, c_size count, bool measure) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func sample(bool native, bool sizing, int count)
+    auto input = Buffer(b"name=hot+tea&sample=%00%FF")
+    auto fields = xhttp.FormIndex.open(c_size(2))
+    try
+        auto before = heap()
+        auto start = now()
+        if native then
+            assert reference(input, c_size(count), sizing)
+        elseif sizing then
+            for i in range(count)
+                assert xhttp.FormCodec.measure(input) == 2
+            end
+        else
+            for i in range(count)
+                assert reset(input) and fields.parseInPlace(input) == 2
+                auto value = fields.at(c_size(1))
+                int offset = int(value.ValueOffset)
+                assert value.ValueBytes == 2 and input[offset] == 0 and input[offset + 1] == 255
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        fields.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count > 0 and count <= 100000
+    assert args[3] == "measure" or args[3] == "reuse"
+    sample(args[1] == "c", args[3] == "measure", 1)
+    sample(args[1] == "c", args[3] == "measure", count)
+    return 0
+end

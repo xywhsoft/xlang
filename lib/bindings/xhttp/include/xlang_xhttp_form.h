@@ -4,6 +4,25 @@
 #include "xlang_xhttp.h"
 #include <__xl_runtime/xl6_foreign_view.h>
 
+typedef struct XL6XhttpFormIndex XL6XhttpFormIndex;
+typedef struct XL6XhttpFormRange {
+    size_t NameOffset, NameBytes;
+    size_t ValueOffset, ValueBytes;
+} XL6XhttpFormRange;
+
+extern const XL6_ForeignViewDescriptorV1 xl6XhttpFormIndexPolicy;
+int xl6XhttpCreateFormIndex(size_t capacity, XL6XhttpFormIndex** output);
+void xl6XhttpFreeFormIndex(XL6XhttpFormIndex* index);
+size_t xl6XhttpFormIndexCount(const XL6XhttpFormIndex* index);
+int xl6XhttpFormIndexAt(const XL6XhttpFormIndex* index, size_t position, XL6XhttpFormRange* range);
+int xl6XhttpFormParseInPlace(XL6XhttpFormIndex* index, void* input, size_t size,
+    const xformlimits* limits, size_t* count);
+
+static inline int xl6XhttpFormMeasureBuffer(void* data, size_t size, const xformlimits* limits, size_t* count)
+{
+    return xrtFormParse(data, size, NULL, 0, count, limits);
+}
+
 typedef struct XL6XhttpFormFields XL6XhttpFormFields;
 extern const XL6_ForeignViewDescriptorV1 xl6XhttpFormFieldsPolicy;
 

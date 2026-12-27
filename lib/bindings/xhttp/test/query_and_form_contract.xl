@@ -126,10 +126,86 @@ func checkForm()
     assert(invalid and sentinel.text() == "stay")
 end
 
+func checkInPlace()
+    auto data = Buffer(b"%41=hot+tea&A=%00%FF&flag&empty=")
+    xhttp.FormLimits limits
+    limits.MaxFields = c_size(4)
+    assert xhttp.FormCodec.measure(data, limits) == 4
+    assert data.toBytes() == b"%41=hot+tea&A=%00%FF&flag&empty="
+    auto fields = xhttp.FormIndex.open(c_size(4))
+    try
+        assert fields.count == 0 and fields.parseInPlace(data, limits) == 4
+        auto first = fields.at(c_size(0))
+        auto second = fields.at(c_size(1))
+        assert first.NameOffset == 0 and first.NameBytes == 1 and data[0] == 65
+        assert first.ValueOffset == 4 and first.ValueBytes == 7 and data[7] == 32
+        assert second.NameOffset == 12 and second.NameBytes == 1 and data[12] == 65
+        assert second.ValueOffset == 14 and second.ValueBytes == 2
+        assert data[14] == 0 and data[15] == 255
+        auto flag = fields.at(c_size(2))
+        auto empty = fields.at(c_size(3))
+        assert flag.ValueBytes == 0 and empty.ValueBytes == 0
+        assert flag.ValueOffset == 25 and empty.ValueOffset == c_size(data.len())
+        bool rejected = false
+        try
+            auto beyond = fields.at(fields.count)
+        catch Error
+            rejected = true
+        end
+        assert rejected and fields.count == 4
+
+        auto malformed = Buffer(b"name=hot+tea&bad=%Q0")
+        rejected = false
+        try
+            fields.parseInPlace(malformed)
+        catch Error
+            rejected = true
+        end
+        assert rejected and fields.count == 0
+        assert malformed.toBytes() == b"name=hot+tea&bad=%Q0"
+
+        auto many = Buffer(b"a=%41&b=2&c=3&d=4&e=5")
+        rejected = false
+        try
+            fields.parseInPlace(many)
+        catch Error
+            rejected = true
+        end
+        assert rejected and fields.count == 0 and many.toBytes() == b"a=%41&b=2&c=3&d=4&e=5"
+        assert xhttp.FormCodec.measure(many) == 5
+        limits.MaxValue = c_size(1)
+        auto longer = Buffer(b"x=++")
+        rejected = false
+        try
+            fields.parseInPlace(longer, limits)
+        catch Error
+            rejected = true
+        end
+        assert rejected and longer.toBytes() == b"x=++"
+        assert fields.parseInPlace(longer) == 1 and fields.count == 1
+        assert longer.toBytes() == b"x=  "
+        assert fields.parseInPlace(Buffer(b"")) == 0 and fields.count == 0
+        assert data.resize(1)
+        fields.close()
+        assert second.NameOffset == 12 and second.ValueBytes == 2
+        auto closedInput = Buffer(b"x=%41")
+        rejected = false
+        try
+            fields.parseInPlace(closedInput)
+        catch Error
+            rejected = true
+        end
+        assert rejected and closedInput.toBytes() == b"x=%41"
+    finally
+        fields.close()
+    end
+end
+
 func main(...) as int
     checkQueryRead()
     checkQueryWrite()
     checkForm()
+    checkInPlace()
     println("xhttp query and form codec checks passed")
     return 0
 end

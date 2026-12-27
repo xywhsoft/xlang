@@ -301,6 +301,31 @@ func checkQueryParams()
     end
 end
 
+func checkReusableIndex()
+    auto index = xhttp.FormIndex.open(c_size(2))
+    auto first = Buffer(b"name=hot+tea&sample=%00%FF")
+    auto next = Buffer(b"x=%7F")
+    bool injected = false
+    try
+        assert failAfter(uint64(0))
+        try
+            assert xhttp.FormCodec.measure(first) == 2
+            assert index.parseInPlace(first) == 2
+            auto entry = index.at(c_size(1))
+            assert entry.ValueBytes == 2
+            assert index.parseInPlace(next) == 1
+            auto last = index.at(c_size(0))
+            assert last.ValueBytes == 1
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert not injected
+    finally
+        index.close()
+    end
+end
+
 func checkCodecs()
     array<bytes> names = [b"tag", b"flag"]
     array<bytes> values = [b"hot pot", b""]
@@ -308,6 +333,10 @@ func checkCodecs()
     check(func()
         string encoded = xhttp.Query.build(names, values, flags)
         assert(encoded == "tag=hot%20pot&flag")
+    end)
+    check(func()
+        auto index = xhttp.FormIndex.open(c_size(2))
+        index.close()
     end)
     check(func()
         auto fields = xhttp.FormCodec.parse("tag=hot+pot&payload=%00%FF")
@@ -363,6 +392,7 @@ func main(...) as int
     end
     checkQueryParams()
     checkCodecs()
+    checkReusableIndex()
     checkParameters()
     println("xhttp allocation failure checks passed")
     return 0

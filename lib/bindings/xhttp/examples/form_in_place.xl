@@ -1,0 +1,19 @@
+import xhttp
+
+// 先按原始字节计算字段数，再在同一个 Buffer 中解码表单。
+func main(...) as int
+    auto input = Buffer(b"name=hot+tea&sample=%00%FF")
+    auto fields = xhttp.FormIndex.open(xhttp.FormCodec.measure(input))
+    try
+        assert fields.parseInPlace(input) == 2
+        auto name = fields.at(c_size(0))
+        auto sample = fields.at(c_size(1))
+        // 解码后的值可能比原来短。按偏移和长度读取，不能把整个输入当作解码结果。
+        println("space", input[int(name.ValueOffset) + 3])
+        int start = int(sample.ValueOffset)
+        println("sample", sample.ValueBytes, input[start], input[start + 1])
+    finally
+        fields.close()
+    end
+    return 0
+end

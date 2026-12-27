@@ -1,0 +1,250 @@
+{
+  "scope": "XHTTP form-urlencoded. Decode caller storage using a reusable offset index with no retained Buffer pointers. Windows x64.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "example": "xhttp/examples/form_in_place.xl",
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "providers": {
+    "xhttp": {
+      "dynamic": "7a166c3f77d246ddc191e5c432cb4e7eb3e951bc23b6ee4a98e2ef69995e8589",
+      "static": "7efe3ff794a562433eb089b941d97e2478262a0f98ad85c267252b10dc4cb626"
+    }
+  },
+  "expected": {
+    "examples": {
+      "form_in_place": "space 32\nsample 2 0 255",
+      "query_and_form_encoding": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
+      "query_buffer": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+      "query_values": "sample 2 255\nflag\nempty\nsample 1 127"
+    },
+    "tests": {
+      "query_and_form_contract": "xhttp query and form codec checks passed",
+      "query_params_contract": "xhttp query parameter checks passed",
+      "query_snapshot_contract": "xhttp query snapshot checks passed",
+      "url_allocation_failures": "xhttp allocation failure checks passed"
+    }
+  },
+  "jit": 32,
+  "standalone": 32,
+  "linkages": [
+    "source",
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "catalogPrograms": 888,
+  "packageSha256": "5d5dc30ba72013dffcb4c3114b5d1473d230101c9c8ea239f09fadbc36d46474",
+  "toolTests": 278,
+  "benchmark": {
+    "warm": 128,
+    "pairs": 7,
+    "processes": 140,
+    "units": [
+      "microseconds",
+      "allocations",
+      "reallocations"
+    ],
+    "order": [
+      "C",
+      "xlang"
+    ],
+    "warmResults": {
+      "form_info/static/info": [
+        [
+          0.170313,
+          0.0,
+          0.0
+        ],
+        [
+          1.621875,
+          0.0,
+          0.0
+        ]
+      ],
+      "form_info/static/text": [
+        [
+          0.169531,
+          0.0,
+          0.0
+        ],
+        [
+          1.489062,
+          0.0,
+          0.0
+        ]
+      ],
+      "form_info/static/full": [
+        [
+          0.159375,
+          0.0,
+          0.0
+        ],
+        [
+          29.419531,
+          10.0,
+          0.0
+        ]
+      ],
+      "form_info/dynamic/info": [
+        [
+          0.165625,
+          0.0,
+          0.0
+        ],
+        [
+          1.553125,
+          0.0,
+          0.0
+        ]
+      ],
+      "form_info/dynamic/text": [
+        [
+          0.153906,
+          0.0,
+          0.0
+        ],
+        [
+          1.499219,
+          0.0,
+          0.0
+        ]
+      ],
+      "form_info/dynamic/full": [
+        [
+          0.158594,
+          0.0,
+          0.0
+        ],
+        [
+          29.592187,
+          10.0,
+          0.0
+        ]
+      ],
+      "form_index/static/measure": [
+        [
+          1.180469,
+          0.0,
+          0.0
+        ],
+        [
+          2.5125,
+          0.0,
+          0.0
+        ]
+      ],
+      "form_index/static/reuse": [
+        [
+          2.280469,
+          0.0,
+          0.0
+        ],
+        [
+          7.595313,
+          0.0,
+          0.0
+        ]
+      ],
+      "form_index/dynamic/measure": [
+        [
+          1.146094,
+          0.0,
+          0.0
+        ],
+        [
+          2.433594,
+          0.0,
+          0.0
+        ]
+      ],
+      "form_index/dynamic/reuse": [
+        [
+          2.216406,
+          0.0,
+          0.0
+        ],
+        [
+          7.299218,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "notes": [
+    "The new measure and reuse pairs reset and check the same input semantics. Index creation is outside the measured interval. Form info scenarios exercise the existing multipart benchmark.",
+    "The allocation failure test exercises two parses with failure armed after zero allocations. Equal XRT allocation counts do not imply equal latency.",
+    "Seven Linux cases are pinned separately under batch 436. No Linux results claimed here."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/form.xl": "022a22d54e739f8bde6058de3e2ed90add2bb030e7535db0edb6a292a7c99b40",
+    "lib/bindings/xhttp/include/xlang_xhttp_form.h": "08e9bc0b353a7b62710087a67547fd38d72c4fd2842f6ea14917255b8ef1d4cd",
+    "lib/bindings/xhttp/native/form.c": "f59eb3f8a070b02d03559a63a24d60f19ee46f04d7a9905eb737363851ff8eb2",
+    "lib/bindings/xhttp/test/query_and_form_contract.xl": "f336e23f69e742899e12b7a7a9b0f8075c67448c71090ab66fa1e3b3e07f61db",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "764ec99e5c03270e97839f0ee95ecd543b2a45214537c281b8f777c3d37edfa5",
+    "lib/bindings/xhttp/README.md": "29358f882b6961a2db60b475dce2795e93afd0c45e40369559b38e14bc4a56c1",
+    "lib/bindings/xhttp/examples/form_in_place.xl": "5b343c353956954be4e11eee79606f794094fc34760cbfa9e7dbe924274d9254",
+    "tools/check_xhttp_url.py": "65be1ab1cba5772dbb8761d928768d7fbdb401272e4864d81ade389445cc9de1",
+    "tools/check_xhttp_native.py": "079b1dffafca4cbd92b9db954a01935f6edd75f94939e7a348c3b026d1eff0b9",
+    "dev/extlibs/portable.lock.json": "2bdd7f55dbf1505c9b35d16bee0a9cb9cbb0aba8a3c820c53fc54f2670f5fd1a",
+    "lib/bindings/xhttp/bench/form_index.xl": "ea4d041cf7c0575db731c681c6eeb18e4de71db5a769fc101fa81918d2e06825",
+    "lib/bindings/xhttp/bench/form_index_reference.c": "3d1924156422bcd8d095a4f5a4d307b2a02d4f5314a0deb79406dcae0260e9fd",
+    "lib/bindings/xhttp/bench/form_index_reference.h": "8a1e7d0cfc019866ed6b43203d1d4f048142fb1bd95961f453a9974afc461698",
+    "tools/check_xhttp_form_info_bench.py": "00f4bb25371d0857d3d0d449ddb507d90af3c401fbd07ea16b0c02ab006c1bcc"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "form583/bench.py": "a0a5e1c8d86c511f2c3e34bca724327fb42172fd32abd9b83ab366e6e58a38ef",
+    "form583/bench1.log": "3bb983320ff7d89c13d4ca202a9cc772c0fef7d59375022ff5f76047e63ba1a5",
+    "form583/run1/native/report.json": "abbb5597851940935010e8c1a1475f4b3ef762e9f3e1d9698575a793592f21e4",
+    "form583/run1/pinned.json": "0d3721a3b1b67cba5e08acc20633c443da84d24723b5523c821d7c93ed7dfb19",
+    "form583/src/tools/check_xrt_bench.py": "b309deb9dd780ec0d9f3abcb90da44c1de2df7bde5f680fe4a3ee5d177dce1da",
+    "form583/src/tools/check_xhttp_server_bench.py": "80dfe84901f1cc6c3af8da50428c5391e40e063a327b3dbd1ce6a3b5624f5324",
+    "form583/bench1/form_info/static/inputs.json": "b21ad2ac08d33cc724767d9649c669e7c2c89999d517064ca7560b5bfe59e668",
+    "form583/bench1/form_info/static/form_info-bench.exe": "8d757131cb40a9b2fefdaac818454c75a197476602e6f44c6cde9e3b3ef2b538",
+    "form583/bench1/form_info-static.txt": "38b72323eb7691b8d308f19e04281992f0d0f16da78e08dd13aa815f9ab37112",
+    "form583/bench1/form_info/static/info/report.json": "a04c1f9beae8f9d704b82d249c9da17bb939ecc14008050c6b6d1941558f74e5",
+    "form583/bench1/form_info/static/info/samples.jsonl": "d9ce1d5a7a13ccbbef0c9d6fafb7915c03b87462dce06a75a64dcce02753a3de",
+    "form583/bench1/form_info/static/text/report.json": "1fa45d6f75c247cf916ec2bfc1a8a81e531bd1fa2b13f6bcfdf63ffc6c89ef7f",
+    "form583/bench1/form_info/static/text/samples.jsonl": "f098c9969633c7f683aa10153abf3f4f710974821415cdc4d61210fe80fbb618",
+    "form583/bench1/form_info/static/full/report.json": "9edb68be07a20887e4fc0c11dda30cf2f0e147bf15d923f02ebb8cddd9778e15",
+    "form583/bench1/form_info/static/full/samples.jsonl": "59dffa45dd155a989fd666d5d28a0f672b862b34caf8d159e132f8ae1baef9bf",
+    "form583/bench1/form_info/dynamic/inputs.json": "b4367cecf4417799b43781fe446271f27610734dffef72144cfbebee4574f034",
+    "form583/bench1/form_info/dynamic/form_info-bench.exe": "f46c84cd8be37836ceda2d7250fbfecfe8f7d1bd727b83dae005316938c43f33",
+    "form583/bench1/form_info-dynamic.txt": "8ab21f2e2d4a1071e9740e867f96f04eb379fcd1abf5b6bfd3b3b31ab46e22e2",
+    "form583/bench1/form_info/dynamic/info/report.json": "f84fcfc2431e75ec7c0127e9ff1172d84483a6d996795451828eca46ad172d83",
+    "form583/bench1/form_info/dynamic/info/samples.jsonl": "319236bbdd7e5f42c8b5af2a361573efe6a86119e55494ecc10c2fae51106efd",
+    "form583/bench1/form_info/dynamic/text/report.json": "200b3024bef38c07b766d68bbc5f30cd7bc1962255996700c32a9cee814d0e97",
+    "form583/bench1/form_info/dynamic/text/samples.jsonl": "367866926aa5fa8c50b3b3c64f946cef57e57e851784a31b31806d65fe3ab3e1",
+    "form583/bench1/form_info/dynamic/full/report.json": "30f98d8b1b623b9b2cd027cc6612afb071a227e012bce849108e0f173ee9c8eb",
+    "form583/bench1/form_info/dynamic/full/samples.jsonl": "5101606f154e76f5015bc20e1f9161fa1100bc528c6cad7b127b86e985cb9995",
+    "form583/bench1/form_index/static/inputs.json": "8606a2388987438cbef59e315cdfb47e7af241d19f4aeb40477d334f0ebe24a8",
+    "form583/bench1/form_index/static/form_index-bench.exe": "3d7c3f473a9bc11bddee6cceafd39c51840b1d0f5d8b4918e8d9cd087583ed34",
+    "form583/bench1/form_index-static.txt": "75ed61543172476948eb462528d103b6cbbee432e443ab5528568f13bc9c735b",
+    "form583/bench1/form_index/static/measure/report.json": "4a283e2d3abc6d6ed063e8928a932645b68389f6cd82953010860eda8deba1cc",
+    "form583/bench1/form_index/static/measure/samples.jsonl": "81ea6fef8bf63365377434340ebc9629aa90ae65727455084372f5b6a269d228",
+    "form583/bench1/form_index/static/reuse/report.json": "c6c1c318ef382faf99998764b6e410870119f8e43a1aa6ef85545e69de99a261",
+    "form583/bench1/form_index/static/reuse/samples.jsonl": "aaefc45741ea689e99fe54cc722f58320932a3357bad082bcc6637d464ea9211",
+    "form583/bench1/form_index/dynamic/inputs.json": "997927c3493e9a6251a16ed029eb1f1a30c5faef3992cdb5aaef85cde633c03c",
+    "form583/bench1/form_index/dynamic/form_index-bench.exe": "406cc097a26457dba1febc3665522456c01d7095571adcab577dfb6b58ddfc0a",
+    "form583/bench1/form_index-dynamic.txt": "61f433de73380bfbbd5865c780fddf750b481f8e4be766515a16355fa9c32693",
+    "form583/bench1/form_index/dynamic/measure/report.json": "f8dcb0f53ca64bb36014d5b05a9ce5be98cdb744b6b0d1c55a82e2b591cd63ef",
+    "form583/bench1/form_index/dynamic/measure/samples.jsonl": "51dee37a5a978117b098085a72c0f1fad9c8fba2abd200efafe65146f6840a65",
+    "form583/bench1/form_index/dynamic/reuse/report.json": "0f39a96f5ea3ed801ccce04d8c79938c74f1c77864348b650cbe4b5e94f10e12",
+    "form583/bench1/form_index/dynamic/reuse/samples.jsonl": "bdc6a00e7ec7c6dbfb00525cce20cfc0fd77abcd59fc7b749c429a44b754789e",
+    "form583/fast.py": "f00271b1ee5e3fe1692a63aa445a785060787b9143accf24710e3405063f4804",
+    "form583/fast3.log": "c578f9b96ba8c94a8cac8de1f5099be7c4c2d8c6ee021d4e8dfc5434515e71f9",
+    "form583/run.py": "00d1b3808d6500d7fe249e0ca05f0be745fbd13449c3afaccf4e474989c99d13",
+    "form583/run1.log": "68e064291f6f9fcca2c7de3fe561b8126d540a4ce37e3987d6af9d9095935707",
+    "form583/run1/source/report.json": "6277df7b1a1be06c545fbd7fb5851a9c042267dda3bd047ea67d046ca9f0e6a6",
+    "form583/run1/build/build.json": "867649c587b93d6512471ef52eddcc004ea13fe3aa80dd1c90f939cd4e94e5cb",
+    "form583/run1/expected.json": "94e876c1af80d266678cd7822820928cdadf11c93bae782229373113e74c1473",
+    "form583/src/dev/extlibs/portable.lock.json": "4fbaf5466e03f9569994b83436095c8d2b393149b1cc484ef3dbadaadea50da1",
+    "ai459/pass25e-436/pinned.json": "d93b14e4faa791eec1039a680ab9f059fced54dad280ecba721bf2c530ab0f86",
+    "ai459/pass25e-436/inputs/verify.py": "0c06ca81663343d67bb05183de4dfadd54cc5a2c88bf7e05e794aa6830c17c9b",
+    "ai459/pass25e-436/inputs/files.json": "7254ee879e20a7712d21a80e382a512c38887df4b810236f6431e9f7331e0915",
+    "ai459/pass25e-436/inputs/cases.json": "54b6c042ede0d30e8bebaf57b2be8984e462de2bde161575a80fa2bb94924ae3",
+    "form583/unit1.json": "a5a4709fbcbfdc5de5c0a3669230fd448d563122d9f1a3e176346f115c9032fb",
+    "form583/unit1.log": "f3d0145afdc5cbf76c30e0dbdc0156d136736a012ede469cc5a47943365f5e94",
+    "form583/main.py": "64067454e09888909f7c0b74183e408422767e66893772943059dd70efb8270f"
+  }
+}

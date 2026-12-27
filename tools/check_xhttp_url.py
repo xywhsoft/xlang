@@ -32,6 +32,7 @@ URL_EXAMPLES = {
     "query_fields.xl": "compact\nreverse\nformat=[]",
     "query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
     "repeated_query_params.xl": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2",
+    "form_in_place.xl": "space 32\nsample 2 0 255",
     "query_and_form_encoding.xl": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
     "http_parameter_reference.xl": "../items?limit=2",
 }

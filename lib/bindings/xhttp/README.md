@@ -159,11 +159,19 @@
 | `xrtQueryWrite`、`xrtQueryBuild` | `Query.writeInto`、`Query.build` 使用 RFC 3986 查询编码和重复项顺序。空格编码为 `%20` |
 | `xrtFormEncode`、`xrtFormEncodeNew` | `FormCodec.encodeInto` 写入调用方缓冲区，`encode` 接受文本、字节或 `Buffer` 并接管输出。空格编码为 `+` |
 | `xrtFormDecode`、`xrtFormDecodeNew` | `FormCodec.decodeInto` 写入调用方缓冲区，`decodeBytes` 和 `decode` 接管含精确长度的原生分配，`decodeText` 执行 UTF-8 转换 |
-| `xrtFormParse` | `FormCodec.measure` 查询字段数。`parse` 支持 `FormLimits`，在拥有型 `FormFields` 的内部缓冲区完成原位解码。调用方缓冲区的原位契约待映射 |
+| `xrtFormParse` | `FormCodec.measure` 查询字段数。`parse` 支持 `FormLimits`，在拥有型 `FormFields` 的内部缓冲区完成原位解码。`FormIndex.parseInPlace` 直接解码调用方的 `Buffer` |
 | `xrtFormFind` | `FormCodec.findSize`、`FormCodec.findInto` 保留原生查找状态、后续偏移与解码长度 |
 | `xrtFormWrite`、`xrtFormBuild` | `FormCodec.writeInto`、`FormCodec.build` 按顺序组装字段，可保留重复名称和空值 |
 
 四种写入方法接收按列排列的名称、值和适用的查询 flags。`count=-1` 要求各列等长。显式数量在现有投影规则下选取可用前缀。编译器为非空输入分配一个原生记录数组并逐项写入指针和长度，字段内容由调用范围保活。查询额外扫描记录，将无等号项的空值转换为上游要求的空指针，必要时另分配并复制记录数组。
+
+[原位解码表单](examples/form_in_place.xl) 先用 `FormCodec.measure(input)` 预检可写缓冲区并计算字段数，不修改输入。用这个数量创建 `FormIndex.open(capacity)` 后，`parseInPlace(input)` 在原来的字节位置解码，返回字段数。这两步都可再传入 `FormLimits`。示例输出 `space 32` 和 `sample 2 0 255`。
+
+`at(i)` 返回 `FormRange`，其中 `NameOffset`、`NameBytes`、`ValueOffset`、`ValueBytes` 都按字节计算。加号解码为空格，百分号编码解码后可能缩短。缓冲区总长不变，空隙里可能残留原始字节。只读取返回的范围。索引不持有输入，修改或复用缓冲区后，旧范围不再代表原内容。
+
+使用 `tools/check_xhttp_form_info_bench.py --workload form_index` 可复测字段计数和复用索引。两侧在每轮原位解析前都恢复输入，解析后核对同一对二进制字节。
+
+索引可以重复使用，`close()` 释放索引。字段过多、格式错误或超出限额会抛错，输入保持原样，索引计数清零。需要保留编码原文时可以用下方的复制方式。
 
 `FormCodec.parse` 先查询字段数，再分配一块连续内存保存原生记录和输入副本，随后调用原生解析。`FormFields.at` 复制键和值，可以在 `close` 后读取已取得的字节。分配式字节输出由语言对象接管，`decode` 为 `Buffer` 创建描述记录并转交原生数据指针。跨调用的桥接成本仍待用同版本手写 C 对照测量。
 

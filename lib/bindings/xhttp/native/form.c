@@ -1,6 +1,84 @@
 #include "xlang_xhttp_form.h"
 #include <string.h>
 
+/* The native parse borrows the buffer for one call only. Reuse each slot
+ * for byte offsets before the Buffer span can be resized or released. */
+struct XL6XhttpFormIndex {
+    size_t capacity;
+    size_t count;
+    xformfield slots[];
+};
+
+_Static_assert(sizeof(XL6XhttpFormRange) == sizeof(xformfield), "form index slot size");
+
+int xl6XhttpCreateFormIndex(size_t capacity, XL6XhttpFormIndex** output)
+{
+    *output = NULL;
+    if (capacity > (SIZE_MAX - sizeof(XL6XhttpFormIndex)) / sizeof(xformfield)) {
+        xrtSetErrorKind(XERR_RANGE);
+        return -1;
+    }
+    XL6XhttpFormIndex* index = xrtMalloc(sizeof(*index) + capacity * sizeof(xformfield));
+    if (!index) return -1;
+    index->capacity = capacity;
+    index->count = 0;
+    *output = index;
+    return 0;
+}
+
+void xl6XhttpFreeFormIndex(XL6XhttpFormIndex* index)
+{
+    xrtFree(index);
+}
+
+static bool destroyFormIndex(void* raw)
+{
+    xl6XhttpFreeFormIndex(raw);
+    return true;
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XhttpFormIndexPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1),
+    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xhttp.form_index",
+    .watchAlignment = 1,
+    .callAlignment = 1,
+    .Destroy = destroyFormIndex
+};
+
+int xl6XhttpFormParseInPlace(XL6XhttpFormIndex* index, void* input, size_t size,
+    const xformlimits* limits, size_t* count)
+{
+    index->count = 0;
+    if (!xrtFormParse(input, size, index->slots, index->capacity, count, limits)) return 0;
+    const uint8* base = input;
+    for (size_t i = 0; i < *count; ++i) {
+        const xformfield* item = &index->slots[i];
+        XL6XhttpFormRange range = {
+            (size_t)(item->Name.Data - base), item->Name.Size,
+            (size_t)(item->Value.Data - base), item->Value.Size
+        };
+        memcpy(&index->slots[i], &range, sizeof(range));
+    }
+    index->count = *count;
+    return 1;
+}
+
+size_t xl6XhttpFormIndexCount(const XL6XhttpFormIndex* index)
+{
+    return index->count;
+}
+
+int xl6XhttpFormIndexAt(const XL6XhttpFormIndex* index, size_t position, XL6XhttpFormRange* range)
+{
+    if (position >= index->count) {
+        xrtSetErrorKind(XERR_RANGE);
+        return 0;
+    }
+    memcpy(range, &index->slots[position], sizeof(*range));
+    return 1;
+}
+
 struct XL6XhttpFormFields {
     size_t count;
     xformfield fields[];
