@@ -48,7 +48,7 @@
 python -X utf8 tools/learning_api_index.py --chapter stdlib/01-text stdlib/05-bytes --report build/learning-examples/text-index.json --markdown build/learning-examples/text-api.md
 ```
 
-每个名称最多推荐三课。索引只包含本次成功分析的课程，JSON 文件还会列出未能分析的文件及原因。
+每个名称最多推荐三课。上方的用法表只包含成功分析的课程。遇到索引超限或平台不符时，可在导览末尾的“按章节补查范例”中搜索目录和课名，打开源码查看。JSON 报告保留具体诊断。
 
 ## 原版范例
 

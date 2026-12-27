@@ -189,7 +189,7 @@ def markdown_index(report, lessons, destination):
             sizes[path] = (SOURCE / path).stat().st_size
         return sizes[path], path
 
-    def lesson_link(path, number):
+    def lesson_link(path, number=None):
         source = SOURCE / path
         try:
             relative = Path(os.path.relpath(source, destination.parent)).as_posix()
@@ -198,6 +198,8 @@ def markdown_index(report, lessons, destination):
             href = source.resolve().as_uri()
         title = ' '.join(by_path[path]['title'].split())
         title = re.sub(r'([\\\[\]|])', r'\\\1', title)
+        if number is None:
+            return f'[{title}]({href})'
         return f'[{title}（第 {number} 行）]({href}#L{number})'
 
     for key, data in sorted(report['groups'].items()):
@@ -219,6 +221,34 @@ def markdown_index(report, lessons, destination):
         lines.append('')
     if not any(data['found'] for data in report['groups'].values()):
         lines.append('本次范围内没有匹配到公开名称。')
+    # Keep discovery separate from semantic evidence. No call is inferred from
+    # an example title, its imports, or a name in the diagnostic text.
+    unavailable = set(report['errors']) | set(report['otherPlatform'])
+    chapters = defaultdict(list)
+    for path in by_path:
+        if path in unavailable:
+            chapters[Path(path).parent.as_posix()].append(path)
+    if chapters:
+        lines.extend(['## 按章节补查范例', '',
+                      '下列课程未计入上面的 API 用法。可在本页搜索章节目录或课名，'
+                      '打开源码查看。索引失败的具体诊断见同次生成的 JSON 报告。', ''])
+    for chapter, paths in sorted(chapters.items()):
+        lines.extend([f'### `{chapter}`', ''])
+        for path in paths:
+            item = by_path[path]
+            if path in report['errors']:
+                reason = ('语义索引超出大小限制'
+                          if report['errors'][path] == 'semantic index exceeds byte limit'
+                          else '未能索引')
+            else:
+                reason = '适用平台 ' + '、'.join(item.get('platforms') or ['其他平台'])
+            notes = [reason]
+            if item.get('graphics'):
+                notes.append('需要图形环境')
+            if item.get('localService'):
+                notes.append('需要本地服务 ' + item['localService'])
+            lines.append(f"- {lesson_link(path)}（{'，'.join(notes)}）")
+        lines.append('')
     return '\n'.join(lines).rstrip() + '\n'
 
 

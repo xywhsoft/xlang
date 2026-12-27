@@ -157,6 +157,26 @@ class IndexTests(unittest.TestCase):
         self.assertNotIn('%231.xl#L8', page)
         self.assertLess(page.index('d.xl#L8'), page.index('c.xl#L8'))
 
+    def test_unindexed_sources_link_to_lessons_without_claiming_api_usage(self):
+        paths = ['extlibs/ui/first #1.xl', 'extlibs/ui/second.xl', 'stdlib/io/other.xl']
+        lessons = [dict(path=paths[0], title='绘制 [图形]', graphics='desktop'),
+                   dict(path=paths[1], title='取回数据', localService='db'),
+                   dict(path=paths[2], title='读取文件', platforms=['linux_x64'])]
+        report = dict(platform='win_x64', checked=[], otherPlatform=[paths[2]],
+                      errors={paths[1]: 'sensitive diagnostic', paths[0]: 'semantic index exceeds byte limit'},
+                      groups={'extension.function': dict(found={})})
+        with patch.object(api, 'SOURCE', self.root):
+            page = api.markdown_index(report, lessons, self.root / 'out' / 'guide.md')
+        self.assertEqual(page.count('### `extlibs/ui`'), 1)
+        self.assertLess(page.index('绘制'), page.index('取回'))
+        self.assertIn(r'[绘制 \[图形\]](../extlibs/ui/first%20%231.xl)', page)
+        self.assertIn('语义索引超出大小限制，需要图形环境', page)
+        self.assertIn('未能索引，需要本地服务 db', page)
+        self.assertIn('适用平台 linux_x64', page)
+        self.assertNotIn('sensitive diagnostic', page)
+        self.assertNotIn('#L', page)
+        self.assertIn('没有匹配到公开名称', page)
+
     def test_empty_markdown_still_reports_index_errors(self):
         report = dict(platform='linux_x64', checked=[], otherPlatform=[], errors={'a.xl': 'limit'},
                       groups={'standard.field': dict(found={})})
