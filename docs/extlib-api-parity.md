@@ -10,6 +10,12 @@
 
 ## 2026-12-27 进度
 
+### 第 128 轮 Windows x64 范例压缩包
+
+[本地压缩包复核](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-128.json)对应 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-128.zip`。从解压目录重建的 ZIP 与原件逐字节相同，SHA-256 均为 `98b3374872976b0ed34012a1e7c4752f6b77a4aad445c28a1a63d02a734d8d8f`。核对了 2,039 个文件和 461 个相对链接。15 个包共 443 个范例，其中 266 个离线范例在解压后重新通过 JIT 和独立 AOT。全部范例通过两轮静态检查。
+
+拣货单、工单查询和发货卡三个跨库范例在验收工具链和本机发布版工具链上都通过了静态检查、JIT 和独立 AOT。两种 PDF 各有四份输出，按文档类型逐页核对后，文字和两倍分辨率下的渲染像素一致。压缩包不含编译器，未替换本机运行时，未对外发布。
+
 ### 独立 WebView 2.15.1 双平台验收
 
 [验收记录](../dev/release-materials/provenance/extlib-api-parity-webview-reentry-20261227.json)合并了 Windows 隔离桌面上的 WebView2 记录与本次 Linux Xvfb 下的 WebKitGTK 记录。两端各通过 29 个主程序和 4 个宿主程序，含 12 个范例。每个程序都通过静态检查、JIT 和独立 AOT。两端分别按锁定的头文件核对 17 个 C 函数、21 个常量和 6 个版本字段。
