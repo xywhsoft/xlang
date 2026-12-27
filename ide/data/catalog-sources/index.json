@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "2e452fbacfe8dfb5689c54ed52e14adfba891a00dae92120e7a8ed85836d5625",
+  "catalogSha256": "bafb49f69533508281dbdc3779c823d00f743a8e814ca533432822c23686c131",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -3039,7 +3039,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.protocol/xlang.package.json",
-      "sha256": "acbfcb924ae291486e8f7a6908dda3c24faa6b3acf6b61a24aff6683ca182177",
+      "sha256": "edc56426d62b8eaf14c1d92bbcac92af543e095a296cae80b7268305f866d093",
       "state": "available"
     },
     {

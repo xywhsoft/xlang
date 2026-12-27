@@ -1,0 +1,21 @@
+--- a/extlibs/xhttp.multipart/test/boundaries.xl
++++ b/extlibs/xhttp.multipart/test/boundaries.xl
+@@ -74,5 +74,9 @@
+                 assert event.data() != null and event.size > 0
+                 Buffer view = Buffer()
+-                assert view.appendRaw(event.data(), c_size(event.size))
++                assert view.appendRaw(event.data(), event.size)
++                assert view.len() == event.size
++                for i in range(view.len())
++                    assert view.byteAt(i) == binary.byteAt((bytes + i) % binary.len())
++                end
+                 bytes += view.len()
+             end
+--- a/extlibs/xhttp.protocol/xlang.package.json
++++ b/extlibs/xhttp.protocol/xlang.package.json
+@@ -7,4 +7,5 @@
+     "artifact": {
+         "kind": "source",
++        "nativeLeafDestructors": ["Headers.xhttp_protocol_headers_destroy_abi", "HeadersIter.xhttp_protocol_headers_destroy_abi", "Cookies.xhttp_protocol_cookies_destroy_abi", "SetCookie.xhttp_protocol_set_cookie_destroy_abi", "MediaType.xhttp_protocol_media_destroy_abi"],
+         "cSources": [
+             "src/http/http_headers.c",

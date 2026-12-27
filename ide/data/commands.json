@@ -2488,7 +2488,7 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.protocol/xlang.package.json",
-      "sha256": "acbfcb924ae291486e8f7a6908dda3c24faa6b3acf6b61a24aff6683ca182177"
+      "sha256": "edc56426d62b8eaf14c1d92bbcac92af543e095a296cae80b7268305f866d093"
     },
     {
       "path": "release/win_x64/extlibs/xhttp/README.md",
@@ -814792,7 +814792,7 @@
       "release/win_x64/extlibs/xhttp.multipart/xlang.package.json": "54bdc8d5c92681bad497a84f18c96876c4a6d7647f356bf194acfe4a64549ad1",
       "release/win_x64/extlibs/xhttp.protocol/README.md": "646b04fde41a46f443707ec23d481653b301bbe4a4b3daed74b7a2148a2efd3b",
       "release/win_x64/extlibs/xhttp.protocol/src/xlang/xhttp_protocol.xl": "753188fdd3bf8d05f7c638b24d44d43e4a3202ba9f2354355f64bf34743004a8",
-      "release/win_x64/extlibs/xhttp.protocol/xlang.package.json": "acbfcb924ae291486e8f7a6908dda3c24faa6b3acf6b61a24aff6683ca182177",
+      "release/win_x64/extlibs/xhttp.protocol/xlang.package.json": "edc56426d62b8eaf14c1d92bbcac92af543e095a296cae80b7268305f866d093",
       "release/win_x64/extlibs/xmail/README.md": "0358b6043f2591eccd1f073d45ecea0dffba84a5fb612b49fe529cb35ae7b6dd",
       "release/win_x64/extlibs/xmail/src/xlang/xmail.xl": "3518c12f8274fb5bf4a3923bac6d0689c439287478a610c514b1276474059cdf",
       "release/win_x64/extlibs/xmail/xlang.package.json": "f04c085395d28fc8bd1460a92dcaf7cd2be7dbdd5d0e5a9d25b87a271139a23a",

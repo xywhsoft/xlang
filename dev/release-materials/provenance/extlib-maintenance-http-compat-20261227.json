@@ -1,0 +1,343 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "xhttp.body": {
+      "treeSha256": "6e3a56575bc5fd98284dc9a02981710472d22a4eceab2f9e1073b97a28570b83",
+      "version": "1.0.0",
+      "snapshotSha256": "6be664589a620074d1a724525b64541aaa4d692c492a9ae68e52c6d18849ca12",
+      "existingSnapshotDifferences": {
+        "src/internal/xhttp_internal.h": {
+          "recorded": "d89ba78c49ff3e656da6fd70d2f3924935fe2b6fafd544cd452357e2d44f79c8",
+          "current": "e45d0a178efb8a73783bb291c499fef13affc4d88f4719e3688a2a28434e8a3b"
+        }
+      }
+    },
+    "xhttp.body_async": {
+      "treeSha256": "5bdf052168dc8f4a3acd71208e643c6651491527b881b16597adf61e6fa7b3b2",
+      "version": "1.0.0",
+      "snapshotSha256": "24c632c8cc937bbc954d820b7ce7ccdec74951b967a2ba3808994ee820c741de",
+      "existingSnapshotDifferences": {
+        "src/internal/xhttp_internal.h": {
+          "recorded": "4d15121dd96c989ca122646fce2037203e76234c0887bb1d3674d0a8850b5f0a",
+          "current": "70e2a5562cba800121b496b61643e7a4fa12ccbf6e2adf81e94a0efa869ab2b3"
+        }
+      }
+    },
+    "xhttp.body_codec": {
+      "treeSha256": "56ccbc2ded57fc90d6204af8f7ed32a365917c9507159d8cfcc3d45ac627a495",
+      "version": "1.0.0",
+      "snapshotSha256": "b01675f7ebf61213a0272cfdcd5dd5d5d844dd58e6a421347354dd0703fa32e5",
+      "existingSnapshotDifferences": {
+        "src/internal/xhttp_internal.h": {
+          "recorded": "9d43808ce65e26005b7f7a3f465a47f663cb3993c29235486c9688be925adc67",
+          "current": "23ac20b289efd61ad2d0618f58ce623bd102d10843742fefeca6f41ae219af21"
+        }
+      }
+    },
+    "xhttp.body_decode": {
+      "treeSha256": "181f6f8fad05e7860d23de0973dfdf615277c93be2a6f043fbf422d29c8648c5",
+      "version": "1.0.0",
+      "snapshotSha256": "54eab3528f74320cd76cc4cb55112eef567c96c86263a8620ba1a72369617cdf",
+      "existingSnapshotDifferences": {
+        "src/internal/xhttp_internal.h": {
+          "recorded": "79b584fc99f794a1836b800ac8f4ea3ff5a32466aedc08f0445501c4279f4176",
+          "current": "ef0208993c94e88d0c4e8acbc39f4899bead91a14e65eec6b30b034f5e9b194e"
+        }
+      }
+    },
+    "xhttp.body_stream": {
+      "treeSha256": "59284441d0e1f788587fd2e9b14ca2c16ce58210b292c068d6c315086db862dd",
+      "version": "1.0.0",
+      "snapshotSha256": "9b4b9442bd569a6ef9c98a87e60d97932e9516091e81ca95871782cce89f06d1",
+      "existingSnapshotDifferences": {
+        "src/internal/xhttp_internal.h": {
+          "recorded": "7da8a15be8d39ba438cc422817c24d1fb93f28280216b3ce9f7e942f5fc823d9",
+          "current": "b71f297ae07ae194bfebd4168be475a6246dc1bf997573f71ccc067cbf03f742"
+        }
+      }
+    },
+    "xhttp.form_data": {
+      "treeSha256": "16ccf237b9203261a88123fb2478e9f6b5a0edfe0443288b6ef1389554ad4b73",
+      "version": "1.0.0",
+      "snapshotSha256": "a7faff3ba920593675e60a4f6a8ba612dab384f13a7a56a1c74f8adf8dbf00f8",
+      "existingSnapshotDifferences": {}
+    },
+    "xhttp.multipart": {
+      "treeSha256": "21513c051bbb100b96ffb308b0c59038fe34d90485e82fd87693b7b8d46a4b0c",
+      "version": "1.0.0",
+      "snapshotSha256": "d9447bdf222ef53ce00ecb7c266fba249cdf2a2460e5c62a9617559e912d5cbd",
+      "existingSnapshotDifferences": {
+        "src/internal/xhttp_internal.h": {
+          "recorded": "24c7ae695ca0e5902af57fada79fa4ba471efbe44cb8374a8794857d969e5b7e",
+          "current": "17d47486c5e40a4b151f4d0a3aeccf7efb0906823350508f4ebf5a37705ac664"
+        }
+      }
+    },
+    "xhttp.protocol": {
+      "treeSha256": "49aaf5b4f6b63af88cc03a42b5cd00d2be07f03ec7f3af4698e3df065276f34f",
+      "version": "1.0.0",
+      "snapshotSha256": "c43b29c99a5d7de69e09308cd74b9dfa3929f1c00f63ea3b36fcc467b67dd68a",
+      "existingSnapshotDifferences": {
+        "src/internal/xhttp_internal.h": {
+          "recorded": "a07fce0e51087bdccbe1336122cf399691eb016b0bd718688a7760e3b0390579",
+          "current": "f612d2244af2cf8a4fd20d67c91bc287bbc4f3a26cff1eb904ac4a34318bc71f"
+        }
+      }
+    }
+  },
+  "group": "http-compat",
+  "verification": "dev/extlibs/qualification/check_http_compat.py",
+  "verificationSha256": "9aa8a3e334f36e671ff73c3955ecc76e16c527125efc330962fe0e7ea5915ffc",
+  "changes": {
+    "release/win_x64/extlibs/xhttp.multipart/test/boundaries.xl": {
+      "beforeSha256": "d604fa80e3fc72c757895faf64750dc0f6b1f4c9c6eef35e2671848726deac7a",
+      "sha256": "08bbfac2b73961dad55e451896c9065b63d79e846cd4ea97840a14a45916ca50"
+    },
+    "release/win_x64/extlibs/xhttp.protocol/xlang.package.json": {
+      "beforeSha256": "acbfcb924ae291486e8f7a6908dda3c24faa6b3acf6b61a24aff6683ca182177",
+      "sha256": "edc56426d62b8eaf14c1d92bbcac92af543e095a296cae80b7268305f866d093"
+    }
+  },
+  "protocol": {
+    "registered": [
+      "Headers.xhttp_protocol_headers_destroy_abi",
+      "HeadersIter.xhttp_protocol_headers_destroy_abi",
+      "Cookies.xhttp_protocol_cookies_destroy_abi",
+      "SetCookie.xhttp_protocol_set_cookie_destroy_abi",
+      "MediaType.xhttp_protocol_media_destroy_abi"
+    ],
+    "audit": "Headers and HeadersIter own header arrays and contiguous storage. Cookies, SetCookie and MediaType own text, pairs and parsed views of that text. No managed callbacks or tasks. The iterator owns its own deep copy.",
+    "sourceGate": {
+      "sourceSha256": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+      "leafPolicies": 5,
+      "leafTraces": 5,
+      "output": "HTTP protocol global lifetime: PASS\n",
+      "driverSha256": "eebf43966aeb74971057c2b438939d0d9a06f3ff58ef47184c175055db010211"
+    },
+    "isolatedSame": true,
+    "beforeCandidateManifest": {
+      "exit": 1,
+      "stdout": "HTTP protocol global lifetime: PASS\n",
+      "stderr": "uncaught xlang error: RuntimeError: operation is not valid in the current state\n"
+    },
+    "afterCandidateManifest": {
+      "exit": 0,
+      "stdout": "HTTP protocol global lifetime: PASS\n",
+      "stderr": ""
+    }
+  },
+  "multipart": "Pass the declared int length to Buffer.appendRaw. Compare every returned byte, including 00 and ff, across four parts and both reader passes.",
+  "deferred": [
+    "xhttp.body_file: AsyncFile.detach and nativeHandle are not language APIs of this runtime.",
+    "xhttp.client: QueryParams.nativeHandle no longer exists.",
+    "Body accepts native custom release/close procedures. BodyStream stores read/write futures. No static leaf assertion is made for those types.",
+    "Linux runtime unavailable. Existing delivery check has unrelated xl.exe drift."
+  ],
+  "initialCheck": {
+    "cases": 17,
+    "failures": {
+      "xhttp.body_file/test/xhttp_body_file_test.xl": "63cbc498b8b5eec04790bef382493a71290abc002c921326f18b7b4c17e06f2d",
+      "xhttp.client/test/xhttp_client_exchange_test.xl": "98f8b0b9edbde054d627b18c61f0f697786ce2b8bdee2fbbb7bc741b6606c7e0",
+      "xhttp.client/test/xhttp_client_request_test.xl": "17756356badacd123d9a19a833278dfdf2c17db3220aab5b3154eaaf13fff02f",
+      "xhttp.client/test/xhttp_client_transport_test.xl": "e4804f2ef25649eb9293be1d375fa6b0255c0d51e84c902c8178baa0b9646215",
+      "xhttp.multipart/test/boundaries.xl": "d604fa80e3fc72c757895faf64750dc0f6b1f4c9c6eef35e2671848726deac7a"
+    }
+  },
+  "cli-source": {
+    "cliSha256": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+    "xlDLL": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlcDLL": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+    "inputsUnchanged": true,
+    "passed": 11,
+    "failed": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_stream/xhttp_body_stream_test"
+    ],
+    "reportSha256": "6653cc8a89cde3ba7cfef709b09084e565e117c7c00616ab2860534dbe8ce22c",
+    "cases": {
+      "xhttp.body/xhttp_body_test": {
+        "sourceSha256": "e8f5488bfbb3dba3378b36839994b9af620562a6174d260b823009ef8eaf8d9a",
+        "output": "xhttp.body package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.body_async/xhttp_body_async_test": {
+        "sourceSha256": "73cbbd8f4e13b006fb26e24ed9b8cfca61c0ac466fa624ac70a9ce1966e1ad58",
+        "output": "xhttp.body_async package ok",
+        "standaloneExit": 1
+      },
+      "xhttp.body_codec/xhttp_body_codec_test": {
+        "sourceSha256": "4d70a8c9713ca608098f1ae4c59734caa333a287bca560ba24f47c15e6db2e09",
+        "output": "xhttp.body_codec package ok",
+        "standaloneExit": 1
+      },
+      "xhttp.body_decode/xhttp_body_decode_test": {
+        "sourceSha256": "4c859a9e083898c9bc855ff411792d0ed47d9baf2630013b2e6b1c751156731b",
+        "output": "xhttp.body_decode package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.body_stream/xhttp_body_stream_test": {
+        "sourceSha256": "12e0561488e5bcf439452ae474316ca7a7dee35f459b3ae36b263f3009248054",
+        "output": "xhttp.body_stream package ok",
+        "standaloneExit": 1
+      },
+      "xhttp.form_data/boundaries": {
+        "sourceSha256": "65030a0360ed23cf189869482e9842f09ad2d51e19f412fb8f5adb9c6cf3374f",
+        "output": "HTTP form data binding boundaries: PASS",
+        "standaloneExit": 0
+      },
+      "xhttp.form_data/xhttp_form_data_test": {
+        "sourceSha256": "dfec5106b8983aee4989c0f8c1e4de9463fba245fe836da13fbb7ff909cf561e",
+        "output": "xhttp.form_data package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.multipart/boundaries": {
+        "sourceSha256": "08bbfac2b73961dad55e451896c9065b63d79e846cd4ea97840a14a45916ca50",
+        "output": "HTTP multipart binding boundaries: PASS",
+        "standaloneExit": 0
+      },
+      "xhttp.multipart/xhttp_multipart_test": {
+        "sourceSha256": "8207952cb1dbb28cc3e842599f9bf0964fa62df77f73d61db72a51dfc431f89c",
+        "output": "xhttp.multipart package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/boundaries": {
+        "sourceSha256": "cd303b66297d5878ce5263735ba5a1b2312631c72971bf25577d4dbeeb9cf84d",
+        "output": "HTTP protocol binding boundaries: PASS",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/xhttp_protocol_cookie_test": {
+        "sourceSha256": "f22fa4e7b5ac3630ddfab90e369eb39eb692a3ab85729ce5be2014cf6cf5e3cf",
+        "output": "xhttp.protocol Cookie package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/xhttp_protocol_headers_test": {
+        "sourceSha256": "7f48cd4518de5e3fd83a004eb11752567f3d8afdf2adcbfd4fdd034263f70e36",
+        "output": "xhttp.protocol Headers package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/xhttp_protocol_mime_test": {
+        "sourceSha256": "26141d8c11af3a824b8f1c39e61cb01c689354cda743e392b08f12d6a0876029",
+        "output": "xhttp.protocol MIME package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/http_protocol_globals": {
+        "sourceSha256": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+        "output": "HTTP protocol global lifetime: PASS",
+        "standaloneExit": 0
+      }
+    }
+  },
+  "cli-stock": {
+    "cliSha256": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlDLL": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlcDLL": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "inputsUnchanged": true,
+    "passed": 9,
+    "failed": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_stream/xhttp_body_stream_test",
+      "xhttp.protocol/boundaries",
+      "xhttp.protocol/http_protocol_globals"
+    ],
+    "reportSha256": "dcb6385f350b3e71a41e892b51505ef10627a9344918e3ef949539fc6333b294",
+    "cases": {
+      "xhttp.body/xhttp_body_test": {
+        "sourceSha256": "e8f5488bfbb3dba3378b36839994b9af620562a6174d260b823009ef8eaf8d9a",
+        "output": "xhttp.body package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.body_async/xhttp_body_async_test": {
+        "sourceSha256": "73cbbd8f4e13b006fb26e24ed9b8cfca61c0ac466fa624ac70a9ce1966e1ad58",
+        "output": "xhttp.body_async package ok",
+        "standaloneExit": 1
+      },
+      "xhttp.body_codec/xhttp_body_codec_test": {
+        "sourceSha256": "4d70a8c9713ca608098f1ae4c59734caa333a287bca560ba24f47c15e6db2e09",
+        "output": "xhttp.body_codec package ok",
+        "standaloneExit": 1
+      },
+      "xhttp.body_decode/xhttp_body_decode_test": {
+        "sourceSha256": "4c859a9e083898c9bc855ff411792d0ed47d9baf2630013b2e6b1c751156731b",
+        "output": "xhttp.body_decode package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.body_stream/xhttp_body_stream_test": {
+        "sourceSha256": "12e0561488e5bcf439452ae474316ca7a7dee35f459b3ae36b263f3009248054",
+        "output": "xhttp.body_stream package ok",
+        "standaloneExit": 1
+      },
+      "xhttp.form_data/boundaries": {
+        "sourceSha256": "65030a0360ed23cf189869482e9842f09ad2d51e19f412fb8f5adb9c6cf3374f",
+        "output": "HTTP form data binding boundaries: PASS",
+        "standaloneExit": 0
+      },
+      "xhttp.form_data/xhttp_form_data_test": {
+        "sourceSha256": "dfec5106b8983aee4989c0f8c1e4de9463fba245fe836da13fbb7ff909cf561e",
+        "output": "xhttp.form_data package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.multipart/boundaries": {
+        "sourceSha256": "08bbfac2b73961dad55e451896c9065b63d79e846cd4ea97840a14a45916ca50",
+        "output": "HTTP multipart binding boundaries: PASS",
+        "standaloneExit": 0
+      },
+      "xhttp.multipart/xhttp_multipart_test": {
+        "sourceSha256": "8207952cb1dbb28cc3e842599f9bf0964fa62df77f73d61db72a51dfc431f89c",
+        "output": "xhttp.multipart package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/boundaries": {
+        "sourceSha256": "cd303b66297d5878ce5263735ba5a1b2312631c72971bf25577d4dbeeb9cf84d",
+        "output": "HTTP protocol binding boundaries: PASS",
+        "standaloneExit": 1
+      },
+      "xhttp.protocol/xhttp_protocol_cookie_test": {
+        "sourceSha256": "f22fa4e7b5ac3630ddfab90e369eb39eb692a3ab85729ce5be2014cf6cf5e3cf",
+        "output": "xhttp.protocol Cookie package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/xhttp_protocol_headers_test": {
+        "sourceSha256": "7f48cd4518de5e3fd83a004eb11752567f3d8afdf2adcbfd4fdd034263f70e36",
+        "output": "xhttp.protocol Headers package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/xhttp_protocol_mime_test": {
+        "sourceSha256": "26141d8c11af3a824b8f1c39e61cb01c689354cda743e392b08f12d6a0876029",
+        "output": "xhttp.protocol MIME package ok",
+        "standaloneExit": 0
+      },
+      "xhttp.protocol/http_protocol_globals": {
+        "sourceSha256": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285",
+        "output": "HTTP protocol global lifetime: PASS",
+        "standaloneExit": 1
+      }
+    }
+  },
+  "method": "All 14 passed check, JIT and standalone build in both runs. Each standalone printed its JIT output. Failures then reported RuntimeError: operation is not valid in the current state and exited 1. Both full gates returned 1.",
+  "sourceCompiler": "Isolated public-source CLI and test provider from the TOML run. No installation or redistribution.",
+  "precompiledManifestSha256": "1a2cd09b85427ea2d10d2815ce4486e8e4c9246df6f964bc21d76b2a957a1cf6",
+  "ide": {
+    "catalogSha256": "bafb49f69533508281dbdc3779c823d00f743a8e814ca533432822c23686c131",
+    "sourceIndexSha256": "53db5964a8186fb3dbb971c5b03033c6607c0f4797b6280b4dd0ccbf4a8de7a2",
+    "added": 0,
+    "removed": 0,
+    "validatedEntries": 22930,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "patches": {
+    "dev/extlibs/http-compat/package.patch": "59979e2b43a4eee71e6f46c7bd403de64c8d35c5bd3a7f9f31dc93e7d63b53e8"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

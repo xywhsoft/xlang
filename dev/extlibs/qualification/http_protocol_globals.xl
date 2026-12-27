@@ -1,0 +1,18 @@
+import xhttp.protocol
+from xhttp.protocol import Headers, HeadersIter, Cookies, SetCookie, MediaType
+
+// 保留五个顶层对象到独立程序退出，覆盖两个类共用同一 C 析构函数的情况。
+Headers fields = Headers()
+assert fields.add("X-Mode", "original")
+HeadersIter saved = HeadersIter(fields.nativeHandle())
+fields.clear()
+assert fields.count == 0 and saved.count == 1
+assert saved.at(0).name == "X-Mode" and saved.at(0).value == "original"
+
+Cookies requestCookies = Cookies.parse("sid=first; sid=second")
+SetCookie replyCookie = SetCookie.parse("sid=new; Path=/; HttpOnly")
+MediaType contentType = MediaType.parse("text/plain; charset=utf-8")
+assert (requestCookies.get("sid", 1) ?? "") == "second"
+assert replyCookie.name() == "sid" and replyCookie.httpOnly
+assert contentType.param("charset") != null
+println("HTTP protocol global lifetime: PASS")

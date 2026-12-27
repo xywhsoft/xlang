@@ -6,6 +6,7 @@
     "kind": "demo6-extlib",
     "artifact": {
         "kind": "source",
+        "nativeLeafDestructors": ["Headers.xhttp_protocol_headers_destroy_abi", "HeadersIter.xhttp_protocol_headers_destroy_abi", "Cookies.xhttp_protocol_cookies_destroy_abi", "SetCookie.xhttp_protocol_set_cookie_destroy_abi", "MediaType.xhttp_protocol_media_destroy_abi"],
         "cSources": [
             "src/http/http_headers.c",
             "src/http/cookie.c",

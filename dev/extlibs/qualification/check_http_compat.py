@@ -1,0 +1,150 @@
+"""Exercise the offline legacy HTTP packages with the same CLI in JIT and AOT modes."""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+RUNTIME = ROOT / "release/win_x64"
+CASES = {
+    "xhttp.body": {"xhttp_body_test": "xhttp.body package ok"},
+    "xhttp.body_async": {"xhttp_body_async_test": "xhttp.body_async package ok"},
+    "xhttp.body_codec": {"xhttp_body_codec_test": "xhttp.body_codec package ok"},
+    "xhttp.body_decode": {"xhttp_body_decode_test": "xhttp.body_decode package ok"},
+    "xhttp.body_stream": {"xhttp_body_stream_test": "xhttp.body_stream package ok"},
+    "xhttp.form_data": {
+        "boundaries": "HTTP form data binding boundaries: PASS",
+        "xhttp_form_data_test": "xhttp.form_data package ok",
+    },
+    "xhttp.multipart": {
+        "boundaries": "HTTP multipart binding boundaries: PASS",
+        "xhttp_multipart_test": "xhttp.multipart package ok",
+    },
+    "xhttp.protocol": {
+        "boundaries": "HTTP protocol binding boundaries: PASS",
+        "xhttp_protocol_cookie_test": "xhttp.protocol Cookie package ok",
+        "xhttp_protocol_headers_test": "xhttp.protocol Headers package ok",
+        "xhttp_protocol_mime_test": "xhttp.protocol MIME package ok",
+    },
+}
+GLOBALS = HERE / "http_protocol_globals.xl"
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def inputs(cli, packages, names):
+    result = {"cli": sha256(cli), "trees": {}}
+    for dll in ("xl.dll", "xlc.dll"):
+        path = cli.parent / dll
+        if path.is_file():
+            result[dll] = sha256(path)
+    if "xhttp.protocol" in names:
+        result["protocolGlobals"] = sha256(GLOBALS)
+
+    # Include transitive imports even when running a single package.
+    pending = list(names)
+    while pending:
+        name = pending.pop()
+        if name in result["trees"]:
+            continue
+        if name not in CASES:
+            raise ValueError(f"unexpected dependency {name}")
+        package = packages / name
+        manifest = json.loads((package / "xlang.package.json").read_bytes())
+        if manifest["name"] != name:
+            raise ValueError(f"package name mismatch in {package}")
+        pending.extend(dep["name"] for dep in manifest["dependencies"])
+        paths = sorted(p.relative_to(package).as_posix() for p in package.rglob("*") if p.is_file())
+        rows = "".join(f"{sha256(package / p)}  {p}\n" for p in paths)
+        result["trees"][name] = hashlib.sha256(rows.encode()).hexdigest()
+    return result
+
+
+def cases(packages, names):
+    for name in names:
+        directory = packages / name / "test"
+        found = {p.stem for p in directory.glob("*.xl")}
+        if found != set(CASES[name]):
+            raise ValueError(f"{name} test inventory changed: {sorted(found ^ set(CASES[name]))}")
+        for stem, output in CASES[name].items():
+            yield name, directory / (stem + ".xl"), output
+        if name == "xhttp.protocol":
+            yield name, GLOBALS, "HTTP protocol global lifetime: PASS"
+
+
+def run_case(item, cli, packages, base):
+    name, source, expected = item
+    key = name + "/" + source.stem
+    directory = base / key
+    directory.mkdir(parents=True)
+    exe = directory / ("test.exe" if os.name == "nt" else "test")
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(packages), TMP=str(directory),
+               TEMP=str(directory), TMPDIR=str(directory),
+               PATH=str(cli.parent) + os.pathsep + os.environ.get("PATH", ""))
+    steps = {}
+    result = {"case": key, "sha256": sha256(source), "steps": steps, "passed": False}
+    for stage, command in (
+        ("check", [cli, "check", source]),
+        ("jit", [cli, "run", source]),
+        ("build", [cli, "build", source, "-o", exe]),
+        ("exe", [exe]),
+    ):
+        try:
+            proc = subprocess.run(command, cwd=directory, env=env, timeout=240, capture_output=True,
+                                  text=True, encoding="utf-8", errors="replace")
+        except (subprocess.TimeoutExpired, OSError) as error:
+            steps[stage] = {"exit": None, "error": str(error)[:800]}
+            return result
+        steps[stage] = {"exit": proc.returncode, "stdout": proc.stdout[:400], "stderr": proc.stderr[:800]}
+        if proc.returncode or proc.stderr:
+            return result
+        if stage in ("jit", "exe") and proc.stdout != expected + "\n":
+            steps[stage]["expected"] = expected + "\n"
+            return result
+    result["passed"] = True
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cli", type=Path, default=RUNTIME / "xl.exe")
+    parser.add_argument("--packages", type=Path, default=RUNTIME / "extlibs")
+    parser.add_argument("--package", choices=CASES, action="append")
+    parser.add_argument("--jobs", type=int, choices=(1, 2, 3, 4), default=1)
+    parser.add_argument("--report", type=Path)
+    args = parser.parse_args()
+    cli, packages = args.cli.resolve(), args.packages.resolve()
+    names = list(dict.fromkeys(args.package or CASES))
+    before = inputs(cli, packages, names)
+    work = ROOT / "build/test"
+    work.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="compat-http-", dir=work) as temp:
+        def exercise(item):
+            result = run_case(item, cli, packages, Path(temp))
+            print("PASS" if result["passed"] else "FAIL", result["case"], flush=True)
+            if not result["passed"]:
+                print(json.dumps(result["steps"], ensure_ascii=False), flush=True)
+            return result
+
+        with ThreadPoolExecutor(args.jobs) as pool:
+            results = list(pool.map(exercise, cases(packages, names)))
+    stable = before == inputs(cli, packages, names)
+    report = {"inputs": before, "inputsUnchanged": stable, "results": results}
+    if args.report:
+        args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if not stable:
+        raise RuntimeError("Compiler or package inputs changed during verification")
+    return int(any(not r["passed"] for r in results))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
