@@ -1,0 +1,464 @@
+--- a/extlibs/bson/test/check.ps1
++++ b/extlibs/bson/test/check.ps1
+@@ -1,8 +1,8 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot, [switch]$External, [string]$Cli)
+ 
+ $ErrorActionPreference='Stop'
+-$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$pkg=Join-Path $root 'release/extlibs/bson'
++$root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$pkg=Join-Path $root 'release/win_x64/extlibs/bson'
+ $workRoot=Join-Path $root 'build/test/bson_guard'
+ $work=Join-Path $workRoot ('run_'+[guid]::NewGuid().ToString('N'))
+ [IO.Directory]::CreateDirectory($work)|Out-Null
+@@ -12,22 +12,25 @@
+ $interpreter=if($env:PYTHON){$env:PYTHON}else{'python'}
+ $command=Get-Command $interpreter -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
+ $python=if($command){$command.Source}else{$interpreter}
+-$xl=Join-Path $root 'release/xl.exe'
++$xl=if($Cli){(Resolve-Path -LiteralPath $Cli).Path}else{Join-Path $root 'release/win_x64/xl.exe'}
++$toolDir=Split-Path -Parent $xl
+ . (Join-Path $root 'tools/extlib_smoke_process.ps1')
+ $utf8=[Text.UTF8Encoding]::new($false)
+ $checks=[Collections.Generic.List[object]]::new()
+ $hashes=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/extlibs'}
+-$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/extlibs/bson')
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs'}
++$flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/bson')
+ $links=@('-lWs2_32','-lAdvapi32','-lm')
+ $outcome='failed'
+ $failure=''
+ function Normalize([string]$value){$value.Replace("`r`n","`n").TrimEnd("`n")}
+ function InputPaths {
+-    Get-ChildItem -LiteralPath $pkg,(Join-Path $root 'release/include') -Recurse -File|ForEach-Object FullName
+-    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/xl.exe','release/xl.dll','release/xlc.dll',
++    Get-ChildItem -LiteralPath $pkg,(Join-Path $toolDir 'include') -Recurse -File|ForEach-Object FullName
++    $xl
++    foreach($dll in @('xl.dll','xlc.dll')){Join-Path $toolDir $dll}
++    foreach($path in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h',
+         'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1',
+-        'test/cases/extlib_bson.xl','release/examples/extlibs/bson.xl')){Join-Path $root $path}
++        'test/cases/extlib_bson.xl','release/win_x64/examples/extlibs/data_format/bson.xl')){Join-Path $root $path}
+     foreach($tool in @($gcc,$python)){if(Test-Path -LiteralPath $tool -PathType Leaf){$tool}}
+ }
+ foreach($path in @(InputPaths|Sort-Object -Unique)){$hashes[$path]=(Get-FileHash -LiteralPath $path).Hash}
+@@ -43,19 +46,19 @@
+ Push-Location $root
+ try {
+     $null=Run 'compiler version' $gcc @('--version')
+-    $null=Run 'C integer ABI' $gcc ($flags+@('-fsyntax-only','release/extlibs/bson/test/abi_contract.c'))
+-    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/extlibs/bson/bson_native.h'))
++    $null=Run 'C integer ABI' $gcc ($flags+@('-fsyntax-only','release/win_x64/extlibs/bson/test/abi_contract.c'))
++    $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/bson/bson_native.h'))
+     $manifest=Get-Content -LiteralPath (Join-Path $pkg 'xlang.package.json') -Raw|ConvertFrom-Json
+     $modules=@($manifest.artifact.xrtModules|ForEach-Object{"-D$_"})
+-    $nativeSource='release/extlibs/bson/bson_native.c'
++    $nativeSource='release/win_x64/extlibs/bson/bson_native.c'
+     $null=Run 'manifest syntax' $gcc ($flags+$modules+@('-fsyntax-only',$nativeSource))
+     $runtime=Join-Path $work 'runtime.o'
+     $native=Join-Path $work 'native.o'
+-    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/extlibs/bson/test/xrt_runtime.c','-o',$runtime))
++    $null=Run 'selected XRT compile' $gcc ($flags+@('-c','release/win_x64/extlibs/bson/test/xrt_runtime.c','-o',$runtime))
+     $null=Run 'native compile' $gcc ($flags+@('-c',$nativeSource,'-o',$native))
+     $numericExpected='bson numeric reads: 1080 vectors, 72 OOM paths, 0 failures'
+     foreach($name in @('test_bson_smoke','test_boundaries','numeric_reads_c','date_epochs_c')){
+-        $source="release/extlibs/bson/test/$name.c"
++        $source="release/win_x64/extlibs/bson/test/$name.c"
+         $binary=Join-Path $work ($name+'.exe')
+         $objects=@($runtime)
+         if($name -notin @('numeric_reads_c','date_epochs_c')){$objects+=$native}
+@@ -66,20 +69,20 @@
+         if($name -eq 'date_epochs_c'){
+             $records=Join-Path $work 'dates.tsv'
+             [IO.File]::WriteAllText($records,$output+"`n",$utf8)
+-            $null=Run 'independent Date oracle' $python @('release/extlibs/bson/test/check_date_epochs.py',$records)
+-        }
+-    }
+-    $numeric='release/extlibs/bson/test/numeric_reads_c.c'
++            $null=Run 'independent Date oracle' $python @('release/win_x64/extlibs/bson/test/check_date_epochs.py',$records)
++        }
++    }
++    $numeric='release/win_x64/extlibs/bson/test/numeric_reads_c.c'
+     $output=Run 'numeric vectors direct C' $xl @('run',$numeric)
+     if($output -cne $numericExpected){throw 'TCC numeric vectors incomplete'}
+-    $dateSource='release/extlibs/bson/test/date_epochs_c.c'
++    $dateSource='release/win_x64/extlibs/bson/test/date_epochs_c.c'
+     $dateRecords=Run 'Date vectors direct C' $xl @('run',$dateSource)
+     [IO.File]::WriteAllText((Join-Path $work 'tcc-dates.tsv'),$dateRecords+"`n",$utf8)
+-    $null=Run 'direct Date oracle' $python @('release/extlibs/bson/test/check_date_epochs.py',(Join-Path $work 'tcc-dates.tsv'))
++    $null=Run 'direct Date oracle' $python @('release/win_x64/extlibs/bson/test/check_date_epochs.py',(Join-Path $work 'tcc-dates.tsv'))
+     $examples=@(@('bson_c.c','basic'),@('numeric_fields_c.c','numeric_fields'))
+     $goldens=@{}
+     foreach($pair in $examples){
+-        $source='release/extlibs/bson/examples/'+$pair[0]
++        $source='release/win_x64/extlibs/bson/examples/'+$pair[0]
+         $expected=Normalize ([IO.File]::ReadAllText((Join-Path $pkg ("examples/$($pair[1]).expected.txt"))))
+         $goldens[$source]=$expected
+         $binary=Join-Path $work ($pair[1]+'.exe')
+@@ -93,19 +96,19 @@
+     $null=Run 'C example write failure' $basic @((Join-Path $work 'missing/output.bson')) 30 1
+     $cFile=Join-Path $work 'c.bson'
+     $output=Run 'C save/load example' $basic @($cFile)
+-    if($output -cne ($goldens['release/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or !(Test-Path -LiteralPath $cFile)){
++    if($output -cne ($goldens['release/win_x64/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or !(Test-Path -LiteralPath $cFile)){
+         throw 'C save/load output or file missing'
+     }
+-    $language='release/extlibs/bson/examples/numeric_fields.xl'
+-    $goldens[$language]=$goldens['release/extlibs/bson/examples/numeric_fields_c.c']
++    $language='release/win_x64/extlibs/bson/examples/numeric_fields.xl'
++    $goldens[$language]=$goldens['release/win_x64/extlibs/bson/examples/numeric_fields_c.c']
+     $output=Run 'numeric XLang example' $xl @('run',$language)
+     if($output -cne $goldens[$language]){throw 'Bilingual numeric golden differs'}
+-    $paths='release/extlibs/bson/test/numeric_reads.xl'
++    $paths='release/win_x64/extlibs/bson/test/numeric_reads.xl'
+     $null=Run 'XLang numeric boundaries' $xl @('run',$paths)
+     $probe=Join-Path $work 'probe.c'
+     $null=Run 'complete API cgen' $xl @('cgen',$language,'--emit',$probe)
+     $text=[IO.File]::ReadAllText($probe)
+-    $null=Run 'three direct owned result paths' $python @('release/extlibs/bson/test/check_owned_codegen.py',$probe)
++    $null=Run 'three direct owned result paths' $python @('release/win_x64/extlibs/bson/test/check_owned_codegen.py',$probe)
+     $decls=@($text -split "`r?`n"|Where-Object{$_ -match '^extern .*\bxbson_[a-z_]+\('}|Sort-Object -Unique)
+     $actual=@([regex]::Matches(($decls -join "`n"),'\bxbson_[a-z_]+(?=\()')|ForEach-Object Value|Sort-Object -Unique)
+     $binding=[IO.File]::ReadAllText((Join-Path $pkg 'src/bson.xl'))
+@@ -116,7 +119,7 @@
+     $null=Run 'fifteen actual prototypes' $gcc ($flags+@('-fsyntax-only',$abi))
+     if(-not $SkipAot){
+         $sources=@($numeric,$dateSource,$paths,$language)
+-        foreach($pair in $examples){$sources+='release/extlibs/bson/examples/'+$pair[0]}
++        foreach($pair in $examples){$sources+='release/win_x64/extlibs/bson/examples/'+$pair[0]}
+         foreach($source in $sources){
+             $binary=Join-Path $work (([guid]::NewGuid().ToString('N'))+'.exe')
+             $null=Run "$source build" $xl @('build',$source,'-o',$binary)
+@@ -127,35 +130,91 @@
+         }
+     }
+     # 原始语言字典始终必过；外部 bytes 解码成功不代替语言字典编码能力。
+-    foreach($source in @('test/cases/extlib_bson.xl','release/extlibs/bson/test/aot_core.xl',
+-        'release/extlibs/bson/test/boundaries.xl','release/extlibs/bson/test/bson_test.xl',
+-        'release/extlibs/bson/test/allocations.xl','release/extlibs/bson/test/owned_text.xl',
+-        'release/extlibs/bson/test/date_epochs.xl','release/extlibs/bson/examples/bson.xl','release/examples/extlibs/bson.xl')){
++    foreach($source in @('test/cases/extlib_bson.xl','release/win_x64/extlibs/bson/test/aot_core.xl',
++        'release/win_x64/extlibs/bson/test/boundaries.xl','release/win_x64/extlibs/bson/test/bson_test.xl',
++        'release/win_x64/extlibs/bson/test/allocations.xl','release/win_x64/extlibs/bson/test/owned_text.xl',
++        'release/win_x64/extlibs/bson/test/date_epochs.xl','release/win_x64/extlibs/bson/examples/bson.xl','release/win_x64/examples/extlibs/data_format/bson.xl')){
+         $output=Run "$source complete JIT" $xl @('run',$source)
+-        if($source -eq 'release/extlibs/bson/examples/bson.xl' -and $output -cne $goldens['release/extlibs/bson/examples/bson_c.c']){
++        if($source -eq 'release/win_x64/extlibs/bson/examples/bson.xl' -and $output -cne $goldens['release/win_x64/extlibs/bson/examples/bson_c.c']){
+             throw 'Complete bilingual output differs'
+         }
+         if(-not $SkipAot){
+             $binary=Join-Path $work (([guid]::NewGuid().ToString('N'))+'.exe')
+             $null=Run "$source complete build" $xl @('build',$source,'-o',$binary)
+-            $null=Run "$source complete AOT" $binary @()
++            $aot=Run "$source complete AOT" $binary @()
++            if($source -eq 'release/win_x64/extlibs/bson/examples/bson.xl' -and $aot -cne $output){throw 'AOT bilingual output differs'}
++            if($source -eq 'release/win_x64/examples/extlibs/data_format/bson.xl' -and !$aot.EndsWith('bson example: PASS')){
++                throw 'Comprehensive standalone example did not complete'
++            }
+         }
+     }
+     $xlFile=Join-Path $work 'xlang.bson'
+-    $output=Run 'XLang save/load example' $xl @('run','release/extlibs/bson/examples/bson.xl','--',$xlFile)
+-    if($output -cne ($goldens['release/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or
++    $output=Run 'XLang save/load example' $xl @('run','release/win_x64/extlibs/bson/examples/bson.xl','--',$xlFile)
++    if($output -cne ($goldens['release/win_x64/extlibs/bson/examples/bson_c.c']+"`nfile=ok") -or
+         (Get-FileHash -LiteralPath $cFile).Hash -cne (Get-FileHash -LiteralPath $xlFile).Hash){throw 'Saved bilingual files differ'}
+     $empty=Join-Path $work 'empty-cwd'
+     [IO.Directory]::CreateDirectory($empty)|Out-Null
+-    $output=Run 'comprehensive example in empty cwd' $xl @('run',(Join-Path $root 'release/examples/extlibs/bson.xl')) 120 0 $empty
++    $output=Run 'comprehensive example in empty cwd' $xl @('run',(Join-Path $root 'release/win_x64/examples/extlibs/data_format/bson.xl')) 120 0 $empty
+     if(!$output.EndsWith('bson example: PASS') -or @(Get-ChildItem -LiteralPath $empty -Force).Count){
+         throw 'Comprehensive example did not complete or wrote into the caller directory'
+     }
++    if($External){
++        $pythonFile=Join-Path $work 'python.bson'
++        $null=Run 'PyMongo wire and Date interop' $python @((Join-Path $pkg 'test/check_external.py'),$cFile,$xlFile,$pythonFile,$records)
++        $reader=Join-Path $work 'external-reader.exe'
++        $null=Run 'Python fixture C compile' $gcc ($flags+@((Join-Path $pkg 'test/external_python_c.c'),$runtime,$native)+$links+@('-o',$reader))
++        $null=Run 'Python fixture C' $reader @($pythonFile)
++        $source=Join-Path $pkg 'test/external_python.xl'
++        $null=Run 'Python fixture JIT' $xl @('run',$source,'--',$pythonFile)
++        if(-not $SkipAot){
++            $binary=Join-Path $work 'external-xlang.exe'
++            $null=Run 'Python fixture build' $xl @('build',$source,'-o',$binary)
++            $null=Run 'Python fixture AOT' $binary @($pythonFile)
++        }
++    }
+     # 关闭后的发布失败 + OOM 仍必须清理临时文件，不降为预期失败以换取绿灯。
++    $cleanupSource='release/win_x64/extlibs/bson/test/save_cleanup_c.c'
+     $cleanup=Join-Path $work 'save-cleanup.exe'
+-    $null=Run 'save cleanup C compile' $gcc ($flags+@('release/extlibs/bson/test/save_cleanup_c.c',$runtime)+$links+@('-o',$cleanup))
++    $null=Run 'save cleanup C compile' $gcc ($flags+@($cleanupSource,$runtime)+$links+@('-o',$cleanup))
+     $null=Run 'ordinary save allocation cleanup' $cleanup @()
+     $null=Run 'locked publish allocation cleanup' $cleanup @('--locked')
++    $direct=Join-Path $work 'xrt-cleanup.exe'
++    $null=Run 'XRT cleanup C compile' $gcc ($flags+@('-DBSON_TEST_XRT_ONLY',$cleanupSource,$runtime)+$links+@('-o',$direct))
++    $null=Run 'ordinary cleanup XRT only' $direct @()
++    $null=Run 'locked cleanup XRT only' $direct @('--locked')
++    $null=Run 'ordinary save cleanup JIT' $xl @('run',$cleanupSource)
++    $null=Run 'locked save cleanup JIT' $xl @('run',$cleanupSource,'--','--locked')
++    if(-not $SkipAot){
++        $standalone=Join-Path $work 'save-standalone.exe'
++        $null=Run 'save cleanup build' $xl @('build',$cleanupSource,'-o',$standalone)
++        $null=Run 'ordinary save cleanup AOT' $standalone @()
++        $null=Run 'locked save cleanup AOT' $standalone @('--locked')
++    }
++    # 子进程只共享读写。每轮故障后检查目录，释放句柄后复用同一路径。
++    $lockedSource=Join-Path $pkg 'test/locked_save.xl'
++    foreach($mode in @('JIT','AOT')){
++        if($mode -eq 'AOT' -and $SkipAot){continue}
++        $folder=Join-Path $work ("保存-"+$mode)
++        [IO.Directory]::CreateDirectory($folder)|Out-Null
++        $target=Join-Path $folder '保留.bson'
++        [IO.File]::WriteAllText($target,'keep',$utf8)
++        $program=$xl
++        $options=@('run',$lockedSource,'--')
++        if($mode -eq 'AOT'){
++            $program=Join-Path $work 'locked-save.exe'
++            $options=@()
++            $null=Run 'locked XLang build' $xl @('build',$lockedSource,'-o',$program)
++        }
++        $held=[IO.File]::Open($target,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::ReadWrite)
++        try{
++            $null=Run "locked XLang $mode" $program ($options+@($folder,'locked'))
++            if([IO.File]::ReadAllText($target) -cne 'keep' -or @(Get-ChildItem -LiteralPath $folder -Force).Count -ne 1){
++                throw "Locked $mode changed the file or left a temporary file"
++            }
++        }finally{$held.Dispose()}
++        $null=Run "unlocked XLang $mode" $program ($options+@($folder,'recover'))
++        if(@(Get-ChildItem -LiteralPath $folder -Force).Count -ne 1){throw "Unlocked $mode left a temporary file"}
++    }
+     $outcome='passed'
+ } catch {$failure=$_.Exception.Message;throw} finally {
+     Pop-Location
+@@ -163,7 +222,7 @@
+     $changed+=@(InputPaths|Where-Object{!$hashes.Contains($_)})
+     if($changed.Count){$outcome='invalid-input-change'}
+     [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
+-        aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
++        aotSkipped=[bool]$SkipAot;external=[bool]$External;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
+     Write-Host "[bson] report: $work.json"
+     $base=[IO.Path]::GetFullPath($workRoot).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
+     $resolved=[IO.Path]::GetFullPath($work)
+--- a/extlibs/bson/test/check.sh
++++ b/extlibs/bson/test/check.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-bson-XXXXXX")
+ cc=${CC:-gcc}
+@@ -10,9 +10,9 @@
+ python_path=$(command -v "$python" || true)
+ sequence=0
+ input_paths() {
+-    find release/extlibs/bson release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_bson.xl release/examples/extlibs/bson.xl
++    find release/linux_x64/extlibs/bson release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_bson.xl release/linux_x64/examples/extlibs/data_format/bson.xl
+     if [[ -n "$cc_path" ]]; then printf '%s\0' "$cc_path"; fi
+     if [[ -n "$python_path" ]]; then printf '%s\0' "$python_path"; fi
+ }
+@@ -51,44 +51,44 @@
+     return "$result"
+ }
+ run 10 "$cc" --version > "$work/compiler.txt"
+-flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/extlibs/bson
++flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt -Irelease/linux_x64/extlibs/bson
+        -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -pthread)
+ compile() { run 180 "$cc" "${flags[@]}" "$@"; }
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
+-compile -fsyntax-only release/extlibs/bson/test/abi_contract.c
+-compile -x c -fsyntax-only release/extlibs/bson/bson_native.h
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
++compile -fsyntax-only release/linux_x64/extlibs/bson/test/abi_contract.c
++compile -x c -fsyntax-only release/linux_x64/extlibs/bson/bson_native.h
+ compile -DXRT_MODULE_VALUE_CONTAINER -DXRT_MODULE_FILE_WHOLE -DXRT_MODULE_TIME -DXRT_MODULE_UNICODE \
+-    -DXRT_MODULE_RANDOM_SECURE -fsyntax-only release/extlibs/bson/bson_native.c
+-compile -c release/extlibs/bson/test/xrt_runtime.c -o "$work/runtime.o"
+-compile -c release/extlibs/bson/bson_native.c -o "$work/native.o"
++    -DXRT_MODULE_RANDOM_SECURE -fsyntax-only release/linux_x64/extlibs/bson/bson_native.c
++compile -c release/linux_x64/extlibs/bson/test/xrt_runtime.c -o "$work/runtime.o"
++compile -c release/linux_x64/extlibs/bson/bson_native.c -o "$work/native.o"
+ for name in test_bson_smoke test_boundaries numeric_reads_c date_epochs_c; do
+     objects=("$work/runtime.o"); links=(); arguments=()
+     if [[ $name != numeric_reads_c && $name != date_epochs_c ]]; then objects+=("$work/native.o"); fi
+     if [[ $name == test_boundaries ]]; then links+=(-Wl,--wrap=clock_gettime); arguments=("$work"); fi
+-    compile "release/extlibs/bson/test/$name.c" "${objects[@]}" "${links[@]}" -no-pie -lm -ldl -o "$work/$name"
++    compile "release/linux_x64/extlibs/bson/test/$name.c" "${objects[@]}" "${links[@]}" -no-pie -lm -ldl -o "$work/$name"
+     run 120 "$work/$name" "${arguments[@]}" > "$work/$name.txt"
+     cat "$work/$name.txt"
+ done
+ printf 'bson numeric reads: 1080 vectors, 72 OOM paths, 0 failures\n' > "$work/numeric.expected"
+ diff -u "$work/numeric.expected" "$work/numeric_reads_c.txt"
+-run 30 "$python" release/extlibs/bson/test/check_date_epochs.py "$work/date_epochs_c.txt"
+-date_source=release/extlibs/bson/test/date_epochs_c.c
+-run 120 ./release/xl run "$date_source" > "$work/dates.direct"
+-run 30 "$python" release/extlibs/bson/test/check_date_epochs.py "$work/dates.direct"
++run 30 "$python" release/linux_x64/extlibs/bson/test/check_date_epochs.py "$work/date_epochs_c.txt"
++date_source=release/linux_x64/extlibs/bson/test/date_epochs_c.c
++run 120 ./release/linux_x64/xl run "$date_source" > "$work/dates.direct"
++run 30 "$python" release/linux_x64/extlibs/bson/test/check_date_epochs.py "$work/dates.direct"
+ diff -u "$work/date_epochs_c.txt" "$work/dates.direct"
+-numeric=release/extlibs/bson/test/numeric_reads_c.c
+-run 120 ./release/xl run "$numeric" > "$work/numeric.direct"
++numeric=release/linux_x64/extlibs/bson/test/numeric_reads_c.c
++run 120 ./release/linux_x64/xl run "$numeric" > "$work/numeric.direct"
+ diff -u "$work/numeric.expected" "$work/numeric.direct"
+ for name in bson numeric_fields; do
+     golden=$name
+     if [[ $name == bson ]]; then golden=basic; fi
+-    sed 's/\r$//' "release/extlibs/bson/examples/$golden.expected.txt" > "$work/$name.expected"
+-    source="release/extlibs/bson/examples/${name}_c.c"
++    sed 's/\r$//' "release/linux_x64/extlibs/bson/examples/$golden.expected.txt" > "$work/$name.expected"
++    source="release/linux_x64/extlibs/bson/examples/${name}_c.c"
+     compile "$source" "$work/runtime.o" -no-pie -lm -ldl -o "$work/$name"
+     run 90 "$work/$name" > "$work/$name.c.txt"
+-    run 90 ./release/xl run "$source" > "$work/$name.direct.txt"
++    run 90 ./release/linux_x64/xl run "$source" > "$work/$name.direct.txt"
+     diff -u "$work/$name.expected" "$work/$name.c.txt"
+     diff -u "$work/$name.expected" "$work/$name.direct.txt"
+ done
+@@ -97,27 +97,27 @@
+ run 90 "$work/bson" "$work/c.bson" > "$work/c-file.txt"
+ { cat "$work/bson.expected"; printf 'file=ok\n'; } > "$work/file.expected"
+ diff -u "$work/file.expected" "$work/c-file.txt"
+-language=release/extlibs/bson/examples/numeric_fields.xl
+-run 90 ./release/xl run "$language" > "$work/numeric_fields.xl.txt"
++language=release/linux_x64/extlibs/bson/examples/numeric_fields.xl
++run 90 ./release/linux_x64/xl run "$language" > "$work/numeric_fields.xl.txt"
+ diff -u "$work/numeric_fields.expected" "$work/numeric_fields.xl.txt"
+-paths=release/extlibs/bson/test/numeric_reads.xl
+-run 120 ./release/xl run "$paths"
+-run 90 ./release/xl cgen "$language" --emit "$work/probe.c"
+-run 30 "$python" release/extlibs/bson/test/check_owned_codegen.py "$work/probe.c"
++paths=release/linux_x64/extlibs/bson/test/numeric_reads.xl
++run 120 ./release/linux_x64/xl run "$paths"
++run 90 ./release/linux_x64/xl cgen "$language" --emit "$work/probe.c"
++run 30 "$python" release/linux_x64/extlibs/bson/test/check_owned_codegen.py "$work/probe.c"
+ grep -E '^extern .*xbson_[a-z_]+[(]' "$work/probe.c" | sort -u > "$work/abi.decls"
+ grep -oE 'xbson_[a-z_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/abi.actual"
+-sed -nE 's/^extern "(xbson_[A-Za-z0-9_]+)".*/\1/p' release/extlibs/bson/src/bson.xl | sort -u > "$work/abi.expected"
++sed -nE 's/^extern "(xbson_[A-Za-z0-9_]+)".*/\1/p' release/linux_x64/extlibs/bson/src/bson.xl | sort -u > "$work/abi.expected"
+ test "$(wc -l < "$work/abi.decls")" -eq 15
+ diff -u "$work/abi.expected" "$work/abi.actual"
+ printf '#include "bson_native.c"\n' > "$work/abi.c"
+ cat "$work/abi.decls" >> "$work/abi.c"
+ compile -fsyntax-only "$work/abi.c"
+-sources=("$numeric" "$date_source" "$paths" "$language" release/extlibs/bson/examples/bson_c.c release/extlibs/bson/examples/numeric_fields_c.c)
++sources=("$numeric" "$date_source" "$paths" "$language" release/linux_x64/extlibs/bson/examples/bson_c.c release/linux_x64/extlibs/bson/examples/numeric_fields_c.c)
+ index=0
+ for source in "${sources[@]}"; do
+     index=$((index+1))
+     binary="$work/aot-$index"
+-    run 120 ./release/xl build "$source" -o "$binary"
++    run 120 ./release/linux_x64/xl build "$source" -o "$binary"
+     run 90 "$binary" > "$work/aot-$index.txt"
+     case "$source" in
+         */numeric_reads_c.c) diff -u "$work/numeric.expected" "$work/aot-$index.txt" ;;
+@@ -127,23 +127,27 @@
+     esac
+ done
+ # 原始语言字典编码、完整范例和双语文件比较保留为必过正例，不降为预期失败。
+-for source in test/cases/extlib_bson.xl release/extlibs/bson/test/aot_core.xl \
+-    release/extlibs/bson/test/boundaries.xl release/extlibs/bson/test/bson_test.xl \
+-    release/extlibs/bson/test/allocations.xl release/extlibs/bson/test/owned_text.xl \
+-    release/extlibs/bson/test/date_epochs.xl release/extlibs/bson/examples/bson.xl release/examples/extlibs/bson.xl; do
+-    run 120 ./release/xl run "$source" > "$work/complete.txt"
+-    if [[ $source == release/extlibs/bson/examples/bson.xl ]]; then diff -u "$work/bson.expected" "$work/complete.txt"; fi
+-    run 120 ./release/xl build "$source" -o "$work/complete"
++for source in test/cases/extlib_bson.xl release/linux_x64/extlibs/bson/test/aot_core.xl \
++    release/linux_x64/extlibs/bson/test/boundaries.xl release/linux_x64/extlibs/bson/test/bson_test.xl \
++    release/linux_x64/extlibs/bson/test/allocations.xl release/linux_x64/extlibs/bson/test/owned_text.xl \
++    release/linux_x64/extlibs/bson/test/date_epochs.xl release/linux_x64/extlibs/bson/examples/bson.xl release/linux_x64/examples/extlibs/data_format/bson.xl; do
++    run 120 ./release/linux_x64/xl run "$source" > "$work/complete.txt"
++    if [[ $source == release/linux_x64/extlibs/bson/examples/bson.xl ]]; then diff -u "$work/bson.expected" "$work/complete.txt"; fi
++    run 120 ./release/linux_x64/xl build "$source" -o "$work/complete"
+     run 90 "$work/complete"
+ done
+-run 120 ./release/xl run release/extlibs/bson/examples/bson.xl -- "$work/xlang.bson" > "$work/xl-file.txt"
++run 120 ./release/linux_x64/xl run release/linux_x64/extlibs/bson/examples/bson.xl -- "$work/xlang.bson" > "$work/xl-file.txt"
+ diff -u "$work/file.expected" "$work/xl-file.txt"
+ cmp "$work/c.bson" "$work/xlang.bson"
+ mkdir "$work/empty-cwd"
+ run 90 bash -c 'cd -- "$1" || exit 125; exec "$2" run "$3"' _ \
+-    "$work/empty-cwd" "$root/release/xl" "$root/release/examples/extlibs/bson.xl" > "$work/empty-cwd.txt"
++    "$work/empty-cwd" "$root/release/linux_x64/xl" "$root/release/linux_x64/examples/extlibs/data_format/bson.xl" > "$work/empty-cwd.txt"
+ test "$(tail -n 1 "$work/empty-cwd.txt")" = 'bson example: PASS'
+ test -z "$(find "$work/empty-cwd" -mindepth 1 -print -quit)"
+-compile release/extlibs/bson/test/save_cleanup_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/save-cleanup"
++compile release/linux_x64/extlibs/bson/test/save_cleanup_c.c "$work/runtime.o" -no-pie -lm -ldl -o "$work/save-cleanup"
+ run 90 "$work/save-cleanup"
++cleanup_source=release/linux_x64/extlibs/bson/test/save_cleanup_c.c
++run 90 ./release/linux_x64/xl run "$cleanup_source"
++run 120 ./release/linux_x64/xl build "$cleanup_source" -o "$work/save-standalone"
++run 90 "$work/save-standalone"
+ printf 'bson Linux sanitizer, numeric framing, actual ABI and bilingual JIT/AOT: PASS\n'
+diff --git a/extlibs/bson/test/locked_save.xl b/extlibs/bson/test/locked_save.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/bson/test/locked_save.xl
+@@ -0,0 +1,54 @@
++// 由 Windows 测试进程持有目标文件，禁止替换，结束后再用同一路径验证恢复。
++import bson
++
++extern "xrtMemDebugFailAfter" func failAfter(uint64 count) as c_bool
++extern "xrtMemDebugFailTriggered" func failTriggered() as c_bool
++extern "xrtMemDebugFailClear" func failClear()
++
++func main(...) as int
++    assert arg.length == 3
++    string folder = string(arg[1])
++    string target = path.join(folder, "保留.bson")
++    var document = {"name": "恢复", "n": 7}
++    if string(arg[2]) == "recover" then
++        assert bson.save(target, document) > 0
++        assert bson.load(target)["name"] == "恢复"
++        println("bson unlocked save: PASS")
++        return 0
++    end
++    assert string(arg[2]) == "locked"
++    bool denied = false
++    try
++        bson.save(target, document)
++    catch FileError error
++        denied = true
++    end
++    assert denied and dir.list(folder).length == 1
++    int failures = 0
++    bool complete = false
++    for allocation in range(128)
++        bool memoryCaught = false
++        bool fileCaught = false
++        assert failAfter(uint64(allocation))
++        try
++            bson.save(target, document)
++        catch MemoryError error
++            memoryCaught = true
++        catch FileError error
++            fileCaught = true
++        end
++        bool triggered = failTriggered()
++        failClear()
++        assert memoryCaught or fileCaught
++        assert dir.list(folder).length == 1, "failed save left a temporary file"
++        if not triggered then
++            assert fileCaught
++            complete = true
++            break
++        end
++        if memoryCaught then failures += 1 end
++    end
++    assert complete and failures > 0
++    println("bson locked save exceptions and cleanup: PASS")
++    return 0
++end

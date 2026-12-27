@@ -212,6 +212,18 @@ python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py --repeats 2
 
 [离线检查](../../dev/extlibs/qualification/check_volc.py)每组 11/11，覆盖中央用例、输入边界和九个公开示例。[HTTPS 检查](../../dev/extlibs/qualification/check_volc_transport.py)仅在临时副本替换固定服务地址和测试信任配置，并校验测试标记。每组 JIT 一次、独立程序两次，共 36 次请求，逐次核对请求参数、正文与签名。运行需要 OpenSSL，可通过 `--openssl` 指定。另复验包内 Windows 脚本、两套编译器各 4 项 xhttp.client 用例以及 IDE 目录。Linux 仅检查 Bash 语法，整包运行、真实云服务与持续负载仍待验证。详见[验收记录](../../dev/release-materials/provenance/extlib-maintenance-volc-http-20261227.json)。
 
+### BSON 原子保存与锁定回滚
+
+Windows 拒绝替换已锁定的文件后，旧代码清理临时文件时再次分配内存转换路径。分配失败会留下临时文件，目标仍保留原内容。[原始阻断记录](../../dev/extlib_blockers/bson_atomic_save_cleanup.md)保留历史复现数据。
+
+XRT 的本地分支 `fix/bson-atomic-cleanup-a0423366` 从 xlang 使用的 a0423366 基线修复文件事务。8bcad033 让写入和复制保留创建临时文件时的 UTF-16 路径，回滚不再分配路径缓冲。xlang 在 6f5692af1 同步快照。公开声明未变，未修改排除的扩展包。单独更新宿主后 JIT 通过，独立程序仍失败。重建编译器内置对象和资源后，两条路径全部通过。
+
+- Windows x64 源码验证版通过 95 项。GCC、JIT、独立程序各通过 24 组普通保存和 12 组锁定保存。直接调用 XRT 的对照通过 20 组普通和 10 组锁定测试。语言层逐次注入分配故障，检查异常和目录，解锁后重新保存并读取。
+- 安装版和源码验证版各有 28 项常规用例通过检查、JIT、独立编译和执行，含 18 个学习示例，输出一致。两版均通过 PyMongo 4.10.1 双向读写和 14 个日期向量。
+- 安装版完整验收在第 87 项锁定保存处失败。独立复测也确认安装版生成的程序留下一个临时文件。保留原有发布程序和 SDK，等待配套更新后复验。Linux x64 本轮仅检查了 Bash 脚本语法。Windows 包尚未合入历史映射顺序、序列和帧检查候选。
+
+[包测试补丁](../../dev/extlibs/bson-rollback/package.patch)修正了平台目录与综合示例路径。在仓库根目录执行 `pwsh -File release/win_x64/extlibs/bson/test/check.ps1`。默认验收要求通过锁定回滚。指定 `-Cli` 可检验独立的编译器目录。安装测试目录中 requirements-external.txt 的依赖后加 `-External` 可运行互操作对照。[逐项证据和输入摘要](../../dev/release-materials/provenance/extlib-maintenance-bson-rollback-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -271,7 +283,7 @@ python -B -X utf8 dev/extlibs/qualification/check_volc_transport.py --repeats 2
 
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
-| `bson` | BSON 编解码 | Windows 锁定目标时原子保存可能留下临时文件。 | 待复验 |
+| `bson` | BSON 编解码 | Windows 锁定目标时原子保存可能留下临时文件。 | Windows 源码版 95 项通过，安装版 JIT 和独立程序仍有锁定回滚残留，Linux 待复验 |
 | `cbor` | CBOR 编解码 | 包级行为已验证，IDE 命令目录与编译器版本绑定待确认。 | 待复验 |
 | `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 待复验 |
 | `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | 待复验 |

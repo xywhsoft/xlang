@@ -1,0 +1,464 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "bson": {
+      "version": "3.0.0",
+      "before": "362fa9d697693e6df962e77a867b0cdfcba8590828a33d319f2dda2d82ec09bb",
+      "after": "366eae1891336e163c52c637acd949f35e9bb5feceea4b2df5683ca848ed61ce",
+      "runtimeCodeChanged": false,
+      "files": {
+        "extlibs/bson/test/check.ps1": "777cffb0b9d2b7556c2af9843dbc2113975069f7dcd02507333f6f89c315b99b",
+        "extlibs/bson/test/check.sh": "7cbeea17cb69f50bb14aa7521214aa67affa5846e2604f163476b38afc921bdf",
+        "extlibs/bson/test/locked_save.xl": "22989e910407688630d2aec8857ab90eda7e3c493a67de30ccd102d4cfc5ea8d"
+      },
+      "installedGate": {
+        "report": "build/test/bson_guard/run_8e66cae61d884f35a267547cf6b48d5e.json",
+        "reportSha256": "c4739063ae08ba094711b13b7ed4286af424c80c2ff08ab1e1af7b9342da4a09",
+        "outcome": "failed",
+        "stagesRun": 87,
+        "mismatchedStages": [
+          "locked save cleanup JIT"
+        ],
+        "inputsUnchanged": true,
+        "lockedAndNormal": {
+          "ordinary save allocation cleanup": {
+            "cases": 24,
+            "allocationFailures": 22,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "locked publish allocation cleanup": {
+            "cases": 12,
+            "allocationFailures": 11,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "ordinary cleanup XRT only": {
+            "cases": 20,
+            "allocationFailures": 18,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "locked cleanup XRT only": {
+            "cases": 10,
+            "allocationFailures": 9,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "ordinary save cleanup JIT": {
+            "cases": 25,
+            "allocationFailures": 23,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "locked save cleanup JIT": {
+            "cases": 14,
+            "allocationFailures": 13,
+            "failures": 1,
+            "unexpectedDirectoryEntries": [
+              "save existing=1 budget=12 fault=1 extra=1 kind=10 correct=1 balanced=1"
+            ]
+          }
+        }
+      },
+      "rebuiltGate": {
+        "report": "build/test/bson_guard/run_1d8cee2ee5904aa79743121675c5f7ae.json",
+        "reportSha256": "3f95a93abfa71d7ac76101e30380a21568dff7580a72b93effc05d8621552753",
+        "outcome": "passed",
+        "stagesRun": 95,
+        "mismatchedStages": [],
+        "inputsUnchanged": true,
+        "lockedAndNormal": {
+          "ordinary save allocation cleanup": {
+            "cases": 24,
+            "allocationFailures": 22,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "locked publish allocation cleanup": {
+            "cases": 12,
+            "allocationFailures": 11,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "ordinary cleanup XRT only": {
+            "cases": 20,
+            "allocationFailures": 18,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "locked cleanup XRT only": {
+            "cases": 10,
+            "allocationFailures": 9,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "ordinary save cleanup JIT": {
+            "cases": 24,
+            "allocationFailures": 22,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "locked save cleanup JIT": {
+            "cases": 12,
+            "allocationFailures": 11,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "ordinary save cleanup AOT": {
+            "cases": 24,
+            "allocationFailures": 22,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          },
+          "locked save cleanup AOT": {
+            "cases": 12,
+            "allocationFailures": 11,
+            "failures": 0,
+            "unexpectedDirectoryEntries": []
+          }
+        }
+      }
+    }
+  },
+  "status": "source-verified-installation-still-fails",
+  "initial": {
+    "tcc-normal": {
+      "cases": 23,
+      "allocationFailures": 21,
+      "failures": 0,
+      "unexpectedDirectoryEntries": []
+    },
+    "tcc-locked": {
+      "cases": 13,
+      "allocationFailures": 12,
+      "failures": 1,
+      "unexpectedDirectoryEntries": [
+        "save existing=1 budget=11 fault=1 extra=1 kind=10 correct=1 balanced=1"
+      ]
+    },
+    "gcc-bson-normal": {
+      "cases": 23,
+      "allocationFailures": 21,
+      "failures": 0,
+      "unexpectedDirectoryEntries": []
+    },
+    "gcc-bson-locked": {
+      "cases": 13,
+      "allocationFailures": 12,
+      "failures": 1,
+      "unexpectedDirectoryEntries": [
+        "save existing=1 budget=11 fault=1 extra=1 kind=10 correct=1 balanced=1"
+      ]
+    },
+    "gcc-xrt-normal": {
+      "cases": 19,
+      "allocationFailures": 17,
+      "failures": 0,
+      "unexpectedDirectoryEntries": []
+    },
+    "gcc-xrt-locked": {
+      "cases": 11,
+      "allocationFailures": 10,
+      "failures": 1,
+      "unexpectedDirectoryEntries": [
+        "save existing=1 budget=9 fault=1 extra=1 kind=10 correct=1 balanced=1"
+      ]
+    },
+    "sdk-bson-normal": {
+      "cases": 23,
+      "allocationFailures": 21,
+      "failures": 0,
+      "unexpectedDirectoryEntries": []
+    },
+    "sdk-bson-locked": {
+      "cases": 13,
+      "allocationFailures": 12,
+      "failures": 1,
+      "unexpectedDirectoryEntries": [
+        "save existing=1 budget=11 fault=1 extra=1 kind=10 correct=1 balanced=1"
+      ]
+    },
+    "sdk-xrt-normal": {
+      "cases": 19,
+      "allocationFailures": 17,
+      "failures": 0,
+      "unexpectedDirectoryEntries": []
+    },
+    "sdk-xrt-locked": {
+      "cases": 11,
+      "allocationFailures": 10,
+      "failures": 1,
+      "unexpectedDirectoryEntries": [
+        "save existing=1 budget=9 fault=1 extra=1 kind=10 correct=1 balanced=1"
+      ]
+    }
+  },
+  "initialLegend": "tcc: installed xl run. gcc: pre-fix lib/xrt. sdk: installed include. xrt: BSON_TEST_XRT_ONLY. Allocation counts vary with path length.",
+  "core": {
+    "previous": "a04233666c22b2ad936eb785b99d6e65e5797aed",
+    "before": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "repository": "xrt",
+    "branch": "fix/bson-atomic-cleanup-a0423366",
+    "revision": "8bcad033df9a4e9bb59a87544244cdf5c5ae2bb3",
+    "xlangSync": "6f5692af12ba436e37a86f041dc516d40480a03b",
+    "after": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+    "snapshotSha256": "c33d95dd9279c98a93a3d05550318e2ff4bd49911b90ef78cddd382e8df2030e",
+    "upstreamSha256": "6bc340285f647164072766223364364ebf39532858e16fda9e66ecf68413dc4e",
+    "publicDeclarationsChanged": false,
+    "sourceTests": [
+      "test_file_whole",
+      "test_file_whole_oom",
+      "test_file_temp",
+      "test_file_temp_oom",
+      "test_single_file_whole"
+    ],
+    "control": "[FAIL] locked publish left a temporary file",
+    "checks": [
+      "tools/amalgamate.py --check",
+      "tools/check_release_maturity.py",
+      "tools/sync_xrt_snapshot.py --check",
+      "tools/gen_xrt_symbol_table.py --check"
+    ]
+  },
+  "installedSdkHeader": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d",
+  "sourceCli": {
+    "path": "build/extlib-maintenance/bson-save/cli/xl.exe",
+    "files": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    },
+    "build": "Local test CLI linked with xrt_single_header_impl and the pinned core. Rebuilt the XRT objects, runtime and compiler resources and the TCC provider using the existing maintenance driver cohort. No product executable or SDK replaced.",
+    "bootstrap": "badfab83b4fea8b1b3d45ddaaeefef025b91165710dcfd3626a092ba5d64ecbd",
+    "providerSource": "c0ff24df275a465b0de888d1d54846d58a25cdcab383ccef9bf27c859378ddc7",
+    "precompiledManifest": "59c234706ad009cd6da5fc3e6d225c808b9aa55441518df2faef490ec422d522",
+    "precompiledObjects": 1664,
+    "staticNative": "9078c7a62119906e20616b96f011a48245941497237a883a7210f00dfcafb7f3",
+    "sharedNative": "6842b9d3b28e25de153e2f990925d2c7fbb32c63caa1ce2478c30d8f39ee5465"
+  },
+  "lockedControl": {
+    "stock": {
+      "jit": {
+        "cases": 14,
+        "allocationFailures": 13,
+        "failures": 1,
+        "unexpectedDirectoryEntries": [
+          "save existing=1 budget=12 fault=1 extra=1 kind=10 correct=1 balanced=1"
+        ]
+      },
+      "exe": {
+        "cases": 14,
+        "allocationFailures": 13,
+        "failures": 1,
+        "unexpectedDirectoryEntries": [
+          "save existing=1 budget=12 fault=1 extra=1 kind=10 correct=1 balanced=1"
+        ]
+      }
+    },
+    "prior": {
+      "jit": {
+        "cases": 14,
+        "allocationFailures": 13,
+        "failures": 1,
+        "unexpectedDirectoryEntries": [
+          "save existing=1 budget=12 fault=1 extra=1 kind=10 correct=1 balanced=1"
+        ]
+      },
+      "exe": {
+        "cases": 14,
+        "allocationFailures": 13,
+        "failures": 1,
+        "unexpectedDirectoryEntries": [
+          "save existing=1 budget=12 fault=1 extra=1 kind=10 correct=1 balanced=1"
+        ]
+      }
+    },
+    "compiled": {
+      "jit": {
+        "cases": 12,
+        "allocationFailures": 11,
+        "failures": 0,
+        "unexpectedDirectoryEntries": []
+      },
+      "exe": {
+        "cases": 14,
+        "allocationFailures": 13,
+        "failures": 1,
+        "unexpectedDirectoryEntries": [
+          "save existing=1 budget=12 fault=1 extra=1 kind=10 correct=1 balanced=1"
+        ]
+      }
+    },
+    "paired": {
+      "jit": {
+        "cases": 12,
+        "allocationFailures": 11,
+        "failures": 0,
+        "unexpectedDirectoryEntries": []
+      },
+      "exe": {
+        "cases": 12,
+        "allocationFailures": 11,
+        "failures": 0,
+        "unexpectedDirectoryEntries": []
+      }
+    }
+  },
+  "controlLegend": "stock: installed CLI. prior: previous development CLI. compiled: new host core with previous compiler resources. paired: rebuilt host and compiler resources. JIT + built C program, both --locked.",
+  "lockedLanguage": {
+    "stockJit": {
+      "temporaryFiles": 1,
+      "originalKept": true,
+      "retryAfterUnlock": true
+    },
+    "stockStandalone": {
+      "temporaryFiles": 1,
+      "originalKept": true,
+      "retryAfterUnlock": true
+    },
+    "sourceJit": {
+      "temporaryFiles": 0,
+      "originalKept": true,
+      "retryAfterUnlock": true
+    },
+    "sourceStandalone": {
+      "temporaryFiles": 0,
+      "originalKept": true,
+      "retryAfterUnlock": true
+    }
+  },
+  "languageCases": {
+    "release/win_x64/extlibs/bson/test/boundaries.xl": {
+      "sha256": "dc987bd06a3a67730e8a107b3fc010e6d9cf26d1c719a70175c10684d93db7f2",
+      "output": ""
+    },
+    "release/win_x64/extlibs/bson/test/bson_test.xl": {
+      "sha256": "6638f4564e612510dad1a77e1c3eb095769f1aa18441cb9dfc611cf995c6fb66",
+      "output": "bson integration: PASS"
+    },
+    "release/win_x64/extlibs/bson/test/allocations.xl": {
+      "sha256": "78fd5c56cdb663284dc8460461c8bc589ea28ac42291a9e06e2e0b4e6096f970",
+      "output": "bson allocation: PASS"
+    },
+    "release/win_x64/extlibs/bson/test/numeric_reads.xl": {
+      "sha256": "ef642bf8b9657b1ba4e875918688552cce61b31c60babc3845b76db49d6904a1",
+      "output": "bson numeric paths: 56 truncations, OOM recovery, PASS"
+    },
+    "release/win_x64/extlibs/bson/test/owned_text.xl": {
+      "sha256": "21684d81fcf606823d85a6b17f7472e1fbf795f444341d9a94ac5138526faeff",
+      "output": "bson owned text: 3 paths, OOM recovery, retained results, PASS"
+    },
+    "release/win_x64/extlibs/bson/test/date_epochs.xl": {
+      "sha256": "0956bf069d04aa0f5060f785e5d7ee5a437c89e2d2d043831369a7d9851f7c24",
+      "output": "bson date epochs: 12 time roundtrips, overflow rejected, PASS"
+    },
+    "release/win_x64/extlibs/bson/test/aot_core.xl": {
+      "sha256": "23df154d37a52d9776e039fd881c656cef5e3718b5b3050698e98b130b2ac1a7",
+      "output": ""
+    },
+    "release/win_x64/extlibs/bson/examples/bson.xl": {
+      "sha256": "95fec358ea9a5b6229d11ab53d527b51357724ab5790742eb9f29817a8a0f94b",
+      "output": "name=xlang\ncount=7\nbytes=32\nhexPrefix=20000000\nstream=2\noidEpoch=0\nobjectId=ok"
+    },
+    "release/win_x64/extlibs/bson/examples/numeric_fields.xl": {
+      "sha256": "acf898459ea17b783fb82ec4525d162d8562a647f8c9c9d3411d373d112db6be",
+      "output": "small=123\nlarge=2147483648\nratio=1.25\nnegative_date=true\nbytes=60"
+    },
+    "test/cases/extlib_bson.xl": {
+      "sha256": "1a4c34e936d9645bc227c3385ca9c899d5732a8f1e4ddfebbd5582c05566eb68",
+      "output": ""
+    },
+    "examples/learn/extlibs/bson/01_encode_document.xl": {
+      "sha256": "4cf92b25b06648e8234ad5d8f86f7817a420606c16f2415223a5ab39e99aa281",
+      "output": "tea"
+    },
+    "examples/learn/extlibs/bson/02_decode_documents.xl": {
+      "sha256": "e117a73bc7b9c1d720429f2eadd5e4a8ea0c5f59b547a003869b66f3a65005b6",
+      "output": "tea\nrice"
+    },
+    "examples/learn/extlibs/bson/03_read_the_little_endian_document_length.xl": {
+      "sha256": "f026162145cb3e2c2496da4b653fd35ce59415bfa3524423e8798b1abdd84a9f",
+      "output": "12\n0c000000\n0c0000001078000700000000"
+    },
+    "examples/learn/extlibs/bson/04_read_a_field_inside_a_nested_document.xl": {
+      "sha256": "01496b24df9c4a7ad6d505d74e1d8b1ea2fd91568ae16a69fe6423891aed0217",
+      "output": "west\ntrue"
+    },
+    "examples/learn/extlibs/bson/05_read_an_array_and_a_null_field.xl": {
+      "sha256": "dfc39de9d9de0e03677e375d4f3bd26c0a61fc9a4eeacdc31c6da6b0deb01e3a",
+      "output": "2\nfresh\ntrue"
+    },
+    "examples/learn/extlibs/bson/06_compare_int32_and_int64_encodings.xl": {
+      "sha256": "248dbfa038299f085d183f39874d83bbfca526c822c62681974121d43442ccf4",
+      "output": "10\n12\n2147483648"
+    },
+    "examples/learn/extlibs/bson/07_decode_a_known_double_field.xl": {
+      "sha256": "d62052b95c7c923bf30c02559e721995ba5599ab081e94c97db50158b48a60ae",
+      "output": "1.5\ntrue"
+    },
+    "examples/learn/extlibs/bson/08_preserve_a_date_before_the_unix_epoch.xl": {
+      "sha256": "413994c7606cc212e76f7966d99e182ba0c59dc1618c549e8c05c3b7eb65e2f6",
+      "output": "09\n-500"
+    },
+    "examples/learn/extlibs/bson/09_round_trip_a_binary_field_with_zero_bytes.xl": {
+      "sha256": "131868003811d0057aa5a5861a869b3ac3e41a74660cf96e5f3a5b4cc4a8f0e0",
+      "output": "3\n00ff41"
+    },
+    "examples/learn/extlibs/bson/10_preserve_a_nul_inside_a_text_value.xl": {
+      "sha256": "fd71f9260ef268b70ce76d26b2b0a3dccd97e554fc98561c8824ec26bc0ddae5",
+      "output": "3\ntrue"
+    },
+    "examples/learn/extlibs/bson/11_reject_a_nul_inside_a_document_key.xl": {
+      "sha256": "38876837f3b1ca095960b2f160f8bc3f6ef60f9830b5c48566ca6799361f04eb",
+      "output": "invalid key"
+    },
+    "examples/learn/extlibs/bson/12_check_a_document_envelope_before_decoding.xl": {
+      "sha256": "c19b94db0695877aafa7cb9d06cf6299efdaaf70109437edf9f92b2ec7515e26",
+      "output": "8\nbody rejected"
+    },
+    "examples/learn/extlibs/bson/13_choose_between_one_document_and_a_document_stream.xl": {
+      "sha256": "6c0473d38980b881bdad22511bb4cd4c108e995123df9b98dd33cb8ad128f442",
+      "output": "trailing document\n2"
+    },
+    "examples/learn/extlibs/bson/14_read_the_seconds_from_an_object_id.xl": {
+      "sha256": "5dad171235cd1c29907f296b09ab7277c9f1893edb10c2e3d1e168a6ce0d45c5",
+      "output": "100"
+    },
+    "examples/learn/extlibs/bson/15_observe_the_string_projection_of_an_object_id.xl": {
+      "sha256": "6e869903a32e9b5b16d287225e62cc33229c8213246290a86828e596c51e7b75",
+      "output": "000000640102030405060708\n02"
+    },
+    "examples/learn/extlibs/bson/16_save_and_load_a_bson_document.xl": {
+      "sha256": "c954e5d31beddb4ce715ca76ddc800ac34311eae0e9c880460358372b43269cb",
+      "output": "true\n7"
+    },
+    "examples/learn/extlibs/bson/17_handle_a_missing_file_then_read_the_saved_document.xl": {
+      "sha256": "ef473c46acb022d7a73427f5f6312230fcd67587a7e1944b71c9b7cca2199eed",
+      "output": "missing file\ntea"
+    },
+    "examples/learn/extlibs/bson/18_replace_an_existing_bson_file.xl": {
+      "sha256": "96e7858900ff05d1bebeff399bd41a56c6eb9c2b442c8eea9660c6ef904bc4d7",
+      "output": "tea\nyes\ntrue"
+    }
+  },
+  "coverage": "28 language cases including 18 learning examples ran with both the installed and the rebuilt CLI. Check, run, build and EXE exited 0 and all four program outputs matched per case. Locked-save regressions are separate.",
+  "interop": "PyMongo 4.10.1, 14 Date wire vectors, byte-identical C and XLang output, C and XLang JIT/AOT reading Python fixture. No database connection.",
+  "remaining": [
+    "Installed xl.exe and SDK still use previous core bytes. Release and matched SDK integration require separate validation.",
+    "No Linux x64 runtime present. Bash syntax checked only.",
+    "December map, sequence and framing candidates are not included in the Windows package."
+  ],
+  "patches": {
+    "dev/extlibs/bson-rollback/package.patch": "324c6380caba84619b89919ca853da13c9fd76595579780d0ebfba5dce62c661"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
