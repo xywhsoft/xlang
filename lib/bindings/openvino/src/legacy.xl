@@ -1,0 +1,35 @@
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func device(int id) as string
+    return lookup(["CPU", "GPU", "NPU", "AUTO", "MULTI", "HETERO"], id)
+end
+
+export func precision(int id) as string
+    return lookup(["FP32", "FP16", "INT8", "INT4", "BF16"], id)
+end
+
+export func layout(int id) as string
+    return lookup(["NCHW", "NHWC", "NC", "C"], id)
+end
+
+export func perfMode(int id) as string
+    return lookup(["LATENCY", "THROUGHPUT", "CUMULATIVE_THROUGHPUT"], id)
+end
+
+export func modelFormat(int id) as string
+    return lookup(["IR", "ONNX", "PaddlePaddle", "TensorFlow", "PyTorch"], id)
+end
+
+export func tensorBytes(int n, int c, int h, int w, int elem_size) as int
+    int total = 1
+    for dim in [n, c, h, w, elem_size]
+        if dim < 0 or (dim > 0 and total > 9223372036854775807 / dim)
+            throw ValueError "Invalid tensor extent or byte count overflow"
+        end
+        total *= dim
+    end
+    return total
+end

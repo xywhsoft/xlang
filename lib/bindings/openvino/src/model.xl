@@ -1,0 +1,179 @@
+extern "xl_ov_model*" class _Model @header("xl_openvino.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ov_result*" class _Result @header("xl_openvino.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ov_load" @header("xl_openvino.h") @no_raise @c_span(0,"const char*","size_t") @c_span(1,"const char*","size_t") func _load(bytes graph, bytes weights) as _Model?
+extern "xl_ov_close" @header("xl_openvino.h") @no_raise func _close(_Model? model)
+extern "xl_ov_ports" @header("xl_openvino.h") @no_raise func _ports(_Model model, c_int output) as c_int
+extern "xl_ov_dim" @header("xl_openvino.h") @no_raise func _dim(_Model model, c_int output, c_int port, c_int axis) as c_int
+extern "xl_ov_name" @header("xl_openvino.h") @no_raise func _name(_Model model, c_int output, c_int port) as string
+extern "xl_ov_infer" @header("xl_openvino.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _infer(_Model model, array<c_float> data, int count) as _Result?
+extern "xl_ov_infer_bytes" @header("xl_openvino.h") @no_raise @c_span(1,"const char*","size_t") func _inferBytes(_Model model, bytes data) as _Result?
+extern "xl_ov_release" @header("xl_openvino.h") @no_raise func _release(_Result? result)
+extern "xl_ov_outputs" @header("xl_openvino.h") @no_raise func _outputs(_Result result) as c_int
+extern "xl_ov_size" @header("xl_openvino.h") @no_raise func _size(_Result result, c_int port) as c_int
+extern "xl_ov_value" @header("xl_openvino.h") @no_raise func _value(_Result result, c_int port, c_int index) as float
+extern "xl_ov_bytes" @header("xl_openvino.h") @no_raise @c_result("bytes_view") func _bytes(_Result result, c_int port) as bytes
+
+// 保存本轮所有输出。后续调用不会改写已返回的数据。
+export class Result
+    private _Result? handle
+
+    create(_Result? result)
+        if result == null then throw ValueError "OpenVINO inference failed or tensor data is invalid" end
+        self.handle = result
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto result = self.handle
+        self.handle = null
+        _release(result)
+    end
+
+    private func checked() as _Result
+        auto result = self.handle
+        if result == null then throw RuntimeError "OpenVINO result is closed" end
+        return result
+    end
+
+    func outputCount() as int
+        return int(_outputs(self.checked()))
+    end
+
+    func count(int port=0) as int
+        auto result = self.checked()
+        if port < 0 or port >= self.outputCount() then throw ValueError "Invalid output port" end
+        return int(_size(result, c_int(port)))
+    end
+
+    func value(int index, int port=0) as float
+        int size = self.count(port)
+        if index < 0 or index >= size then throw ValueError "Invalid output index" end
+        return _value(self.checked(), c_int(port), c_int(index))
+    end
+
+    func values(int port=0) as array<float>
+        int size = self.count(port)
+        auto result = self.checked()
+        array<float> data = []
+        int i = 0
+        while i < size
+            data.push(_value(result, c_int(port), c_int(i)))
+            i += 1
+        end
+        return data
+    end
+
+    func bytesF32(int port=0) as bytes
+        self.count(port)
+        return _bytes(self.checked(), c_int(port))
+    end
+end
+
+export class Model
+    private _Model? handle
+
+    create(bytes graph, bytes weights=b"")
+        auto model = _load(graph, weights)
+        if model == null then throw ValueError "Cannot compile OpenVINO CPU model with static float32 ports" end
+        self.handle = model
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto model = self.handle
+        self.handle = null
+        _close(model)
+    end
+
+    private func checked() as _Model
+        auto model = self.handle
+        if model == null then throw RuntimeError "OpenVINO model is closed" end
+        return model
+    end
+
+    func inputCount() as int
+        return int(_ports(self.checked(), c_int(0)))
+    end
+
+    func outputCount() as int
+        return int(_ports(self.checked(), c_int(1)))
+    end
+
+    private func checkedPort(int output, int port) as _Model
+        auto model = self.checked()
+        if port < 0 or port >= int(_ports(model, c_int(output))) then throw ValueError "Invalid OpenVINO port" end
+        return model
+    end
+
+    func inputName(int port=0) as string
+        return _name(self.checkedPort(0, port), c_int(0), c_int(port))
+    end
+
+    func outputName(int port=0) as string
+        return _name(self.checkedPort(1, port), c_int(1), c_int(port))
+    end
+
+    private func shape(int output, int port) as array<int>
+        auto model = self.checkedPort(output, port)
+        int rank = int(_dim(model, c_int(output), c_int(port), c_int(-1)))
+        array<int> axes = []
+        int i = 0
+        while i < rank
+            axes.push(int(_dim(model, c_int(output), c_int(port), c_int(i))))
+            i += 1
+        end
+        return axes
+    end
+
+    func inputShape(int port=0) as array<int>
+        return self.shape(0, port)
+    end
+
+    func outputShape(int port=0) as array<int>
+        return self.shape(1, port)
+    end
+
+    func inferMany(array<array<float>> inputs) as Result
+        auto model = self.checked()
+        if inputs.length != self.inputCount() then throw ValueError "Wrong number of OpenVINO inputs" end
+        array<c_float> data = []
+        int i = 0
+        for values in inputs
+            if values.length != int(_dim(model, c_int(0), c_int(i), c_int(-2)))
+                throw ValueError "Wrong input tensor length"
+            end
+            for value in values
+                if not math.isFinite(value) or math.abs(value) > 3.4028234663852886e38 then throw ValueError "Expected finite float32 input" end
+                data.push(c_float(value))
+            end
+            i += 1
+        end
+        return Result(_infer(model, data, data.length))
+    end
+
+    func infer(array<float> values) as Result
+        return self.inferMany([values])
+    end
+
+    // 多个输入按端口顺序拼接，避免逐元素构造浮点数组。
+    func inferF32(bytes data) as Result
+        return Result(_inferBytes(self.checked(), data))
+    end
+end
+
+export func load(string path, string weightsPath="") as Model
+    if weightsPath == "" then return Model(file.readBytes(path)) end
+    return Model(file.readBytes(path), file.readBytes(weightsPath))
+end

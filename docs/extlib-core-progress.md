@@ -39,9 +39,13 @@
 
 ### 本轮进度
 
-2026-12-27 已有 33 个 Windows x64 候选，其中 14 个为纯源码包，19 个携带上游原生库。另 26 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `openvino` 的模型编译、输入输出和 CPU 执行。
+2026-12-27 已有 34 个 Windows x64 候选，其中 14 个为纯源码包，20 个携带上游原生库。另 25 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `git` 的本地仓库操作、历史查询和真实对象 ID。
 
 ### 原生机器学习包设计
+
+[openvino 2.0.0](../lib/bindings/openvino/README.md) 随包保留 OpenVINO 2025.4.1 CPU 插件、IR 和 ONNX 前端及许可。支持固定形状 F32 输入输出、模型编译复用、端口查询、多输入推理和独立结果。运行 `python -B tools/check_openvino_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[6 个入口](../dev/release-materials/provenance/core-ml-openvino-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。每种执行方式核对 IR 分类器 32 批、共 192 个概率。ONNX 用例同时验证双输入加减、两个结果、字节与数组输入。覆盖权重截断、错误精度、动态形状、非有限输入、失败后重试和关闭。两次独立构建的归档相同。Linux、GPU、NPU 和动态形状待验证或开发。
 
 [ncnn 2.0.0](../lib/bindings/ncnn/README.md) 使用上游 20261020 加载文本参数和二进制权重。支持单输入 CPU F32 推理、按名称获取多个输出、CHW 通道对齐处理和独立结果对象。保留 5 个原辅助接口。运行 `python -B tools/check_ncnn_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

@@ -32,6 +32,7 @@ OPENBLAS = "OpenBLAS-0.3.29_x64.zip"
 BLAS_SHA = "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca"
 BLAS_NOTICE_SHA = "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
 EXPECTED = {
+    "openvino": {"examples/relu.xl": "0.0\n0.5\n3.0\n"},
     "libsvm": {"examples/classify.xl": "-1\n1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
     "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n"},
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
