@@ -1,0 +1,77 @@
+import xml.etree
+
+export class ObjectInfo
+    string key
+    int size
+    string etag
+    string lastModified
+    string contentType
+
+    create(string key, int size, string etag, string lastModified, string contentType="")
+        self.key = key
+        self.size = size
+        self.etag = etag
+        self.lastModified = lastModified
+        self.contentType = contentType
+    end
+end
+
+export class ObjectPage
+    array<ObjectInfo> items
+    string nextToken
+
+    create(array<ObjectInfo> items, string token)
+        self.items = items
+        self.nextToken = token
+    end
+end
+
+func decimalSize(string text) as int
+    if text == "" then throw IOError "Missing MinIO size" end
+    for c in string.bytes(text)
+        if c < 48 or c > 57 then throw IOError "Invalid MinIO size" end
+    end
+    auto ok, value = int.tryParse(text)
+    if not ok or value < 0 then throw IOError "Invalid MinIO size" end
+    return value
+end
+
+func parsePage(bytes body, string bucket, string prefix, string token, int limit) as ObjectPage
+    try
+        auto root = xml.etree.parse(Buffer(body).text(), 8388608, 16777216, 32768, 65536, 65536, 16)
+        for name in ["Name", "EncodingType", "KeyCount", "IsTruncated"]
+            if root.findAll(name).length != 1 then throw IOError "Expected one MinIO field " + name end
+        end
+        if root.name != "ListBucketResult" or root.find("Name").text != bucket or root.find("EncodingType").text != "url"
+            throw IOError "Unexpected MinIO list response"
+        end
+        string more = root.find("IsTruncated").text
+        string nextToken = ""
+        if more == "true"
+            if root.findAll("NextContinuationToken").length != 1 then throw IOError "Missing MinIO continuation token" end
+            nextToken = root.find("NextContinuationToken").text
+            if nextToken == "" or nextToken == token or string.byteLen(nextToken) > 4096
+                throw IOError "Invalid MinIO continuation token"
+            end
+        elseif more != "false"
+            throw IOError "Invalid MinIO truncation flag"
+        end
+        array<ObjectInfo> items = []
+        for item in root.findAll("Contents")
+            for name in ["Key", "Size", "ETag", "LastModified"]
+                if item.findAll(name).length != 1 then throw IOError "Expected one MinIO field " + name end
+            end
+            // MinIO 的 URL 编码把空格写为 +，字面量 + 则写为 %2B。
+            string encoded = string.replace(item.find("Key").text, "+", "%20")
+            string key = Buffer(codec.percentDecode(encoded)).text()
+            if validKey(key) != 1 or not key.startsWith(prefix) or items.length >= limit
+                throw IOError "Unexpected MinIO key or page length"
+            end
+            items.push(ObjectInfo(key, decimalSize(item.find("Size").text), item.find("ETag").text, item.find("LastModified").text))
+        end
+        if decimalSize(root.find("KeyCount").text) != items.length then throw IOError "Invalid MinIO key count" end
+        return ObjectPage(items, nextToken)
+    catch ValueError problem
+        throw IOError "Invalid MinIO list encoding"
+    end
+end

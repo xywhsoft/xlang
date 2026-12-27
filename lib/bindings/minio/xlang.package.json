@@ -1,0 +1,26 @@
+{
+  "format": "xlang-package-1",
+  "name": "minio",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/legacy.xl",
+      "src/sign.xl",
+      "src/list.xl",
+      "src/client.xl"
+    ],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": [
+    {
+      "name": "xml.etree",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+import minio
+
+func exercise(int port, string secret, string mode, string cert, string payload)
+    string bucket = "xlang-" + mode
+    TlsClientContext? context = null
+    if cert != "-"
+        auto trust = TrustStore()
+        assert trust.add(Certificate.fromDer(file.readBytes(cert)))
+        context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    end
+    auto client = minio.Client("xlangfixture", secret, "127.0.0.1", port, context)
+    try
+        assert not client.bucketExists(bucket)
+        client.createBucket(bucket)
+        assert client.bucketExists(bucket)
+        assert client.listObjects(bucket).items.length == 0
+        client.deleteBucket(bucket)
+        assert not client.bucketExists(bucket)
+        client.createBucket(bucket)
+        string key = "目录/a +#&%文.bin"
+        assert not client.objectExists(bucket, key)
+        string tag = client.putObject(bucket, key, b"\x00abc\xffxyz", "application/x-binary")
+        assert client.objectExists(bucket, key)
+        auto info = client.statObject(bucket, key)
+        assert info.size == 8 and info.etag == tag and info.contentType == "application/x-binary"
+        assert client.getObject(bucket, key) == b"\x00abc\xffxyz"
+        assert client.getRange(bucket, key, 2, 3) == b"bc\xff"
+        assert client.getRange(bucket, key, 6, 9) == b"yz"
+        client.putObject(bucket, "目录/b", b"")
+        client.putObject(bucket, "elsewhere", b"first")
+        client.putObject(bucket, "elsewhere", b"keep")
+        auto page = client.listObjects(bucket, "目录/", 1)
+        assert page.items.length == 1 and page.items[0].key == key and page.nextToken != ""
+        auto last = client.listObjects(bucket, "目录/", 1, page.nextToken)
+        assert last.items.length == 1 and last.items[0].key == "目录/b" and last.nextToken == ""
+        assert client.getObject(bucket, "目录/b").length == 0
+        client.deleteObject(bucket, "目录/b")
+        try
+            client.getObject(bucket, "目录/b")
+            assert false, "deleted object still visible"
+        catch IOError problem
+        end
+        assert client.listObjects(bucket).items.length == 2
+        bytes large = file.readBytes(payload)
+        client.putObject(bucket, "large", large)
+        assert client.statObject(bucket, "large").size == large.length
+        assert client.getObject(bucket, "large") == large
+        client.deleteObject(bucket, "large")
+        try
+            client.deleteBucket(bucket)
+            assert false, "non-empty bucket deletion"
+        catch IOError problem
+        end
+        assert client.bucketExists(bucket)
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    string mode = string(arg[1])
+    string payload = string(arg[2])
+    exercise(int(arg[3]), file.readText(string(arg[4])), mode, "-", payload)
+    exercise(int(arg[5]), file.readText(string(arg[6])), mode, string(arg[7]), payload)
+    return 0
+end

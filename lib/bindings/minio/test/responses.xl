@@ -1,0 +1,35 @@
+import minio
+
+func main(...) as int
+    auto client = minio.Client("fixture", "testing-only", "127.0.0.1", int(arg[1]))
+    try
+        try
+            client.putObject("items", "lost", b"abc")
+            assert false, "lost acknowledgement"
+        catch IOError problem
+        end
+        for key in ["truncated", "denied", "redirect"]
+            try
+                client.getObject("items", key)
+                assert false, "invalid response"
+            catch IOError problem
+            end
+        end
+        try
+            client.getRange("items", "wrong", 3, 2)
+            assert false, "unexpected range"
+        catch IOError problem
+        end
+        for prefix in ["malformed", "size", "loop"]
+            try
+                client.listObjects("items", prefix, 1, "same")
+                assert false, "invalid list response"
+            catch IOError problem
+            end
+        end
+        assert client.getObject("items", "ok?") == b"ok"
+    finally
+        client.close()
+    end
+    return 0
+end

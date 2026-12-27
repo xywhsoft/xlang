@@ -1,0 +1,218 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "MinIO request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string access
+    private string secret
+    private string region
+    private TlsClientContext? security
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string accessKey, string secretKey, string host="127.0.0.1", int port=9000, TlsClientContext? tls=null, string region="us-east-1", int timeoutMs=10000)
+        printable(accessKey, 128)
+        printable(secretKey, 512)
+        printable(region, 64)
+        if accessKey.contains("/") or accessKey.contains(",") then throw ValueError "Invalid MinIO access key" end
+        for c in string.bytes(region)
+            if c != 45 and (c < 48 or c > 57) and (c < 97 or c > 122) then throw ValueError "Invalid MinIO region" end
+        end
+        if tls == null and host != "127.0.0.1" and host != "::1" then throw ValueError "MinIO requires TLS outside loopback" end
+        self.security = tls
+        self.access = accessKey
+        self.secret = secretKey
+        self.region = region
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid MinIO endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid MinIO timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid MinIO host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.secret = ""
+        self.access = ""
+        self.security = null
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func request(string verb, string path, int expected, bytes body=b"", string query="", string mime="", string interval="", bool missing=false) as Reply
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "MinIO client is closed" end
+        if resolver == null then throw RuntimeError "MinIO client is closed" end
+        if body.length > 16777216 then throw ValueError "MinIO object exceeds 16 MiB" end
+        if mime != "" then printable(mime, 255) end
+        string fields = signRequest(self.access, self.secret, self.region, self.authority, verb, path, query, body, mime, interval)
+        fields += "Connection: close\r\nContent-Length: " + string(body.length) + "\r\n"
+        if query != "" then path += "?" + query end
+        auto wire = Buffer(Http1.requestHead(verb, path, HttpHeaders.parse(fields)))
+        if not wire.append(body) then throw IOError "Cannot encode MinIO request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        auto tls = self.security
+        if tls != null
+            auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete MinIO TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto head = session.readResponseHead(verb, remaining(deadline))
+                if head == null then throw IOError "Missing MinIO response" end
+                auto data = Buffer()
+                session.readBodyAllInto(data, remaining(deadline))
+                return Reply(head, data.toBytes(), expected, missing)
+            finally
+                secure.close()
+            end
+        end
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send MinIO request" end
+            auto session = Http1TcpTransport(stream, limits)
+            auto head = session.readResponseHead(verb, remaining(deadline))
+            if head == null then throw IOError "Missing MinIO response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            return Reply(head, data.toBytes(), expected, missing)
+        finally
+            stream.close()
+        end
+    end
+
+    func createBucket(string bucket)
+        checkBucket(bucket)
+        bytes payload = b""
+        if self.region != "us-east-1"
+            string xmlBody = "<CreateBucketConfiguration xmlns=\"http://s3.amazonaws.com/doc/2006-03-01/\">"
+            xmlBody += "<LocationConstraint>" + self.region + "</LocationConstraint></CreateBucketConfiguration>"
+            payload = Buffer(xmlBody).toBytes()
+        end
+        self.request("PUT", "/" + bucket, 200, payload)
+    end
+
+    func bucketExists(string bucket) as bool
+        checkBucket(bucket)
+        return self.request("HEAD", "/" + bucket, 200, missing=true).head.statusCode == 200
+    end
+
+    func deleteBucket(string bucket)
+        checkBucket(bucket)
+        self.request("DELETE", "/" + bucket, 204)
+    end
+
+    func putObject(string bucket, string key, bytes data, string mime="application/octet-stream") as string
+        auto reply = self.request("PUT", objectPath(bucket, key), 200, data, mime=mime)
+        return reply.header("ETag")
+    end
+
+    func getObject(string bucket, string key) as bytes
+        return self.request("GET", objectPath(bucket, key), 200).body
+    end
+
+    func getRange(string bucket, string key, int offset, int count) as bytes
+        if offset < 0 or count < 1 or count > 16777216 or offset > 9223372036854775807 - (count - 1)
+            throw ValueError "Invalid MinIO range"
+        end
+        string interval = "bytes=" + string(offset) + "-" + string(offset + (count - 1))
+        auto reply = self.request("GET", objectPath(bucket, key), 206, interval=interval)
+        if reply.body.length < 1 or reply.body.length > count then throw IOError "Unexpected MinIO range size" end
+        string span = "bytes " + string(offset) + "-" + string(offset + (reply.body.length - 1)) + "/"
+        string rangeHeader = reply.header("Content-Range")
+        if not rangeHeader.startsWith(span) then throw IOError "Unexpected MinIO content range" end
+        int size = decimalSize(string.slice(rangeHeader, span.length))
+        int available = size - offset
+        if available < reply.body.length or (reply.body.length < count and available != reply.body.length)
+            throw IOError "Unexpected MinIO range end"
+        end
+        return reply.body
+    end
+
+    func objectExists(string bucket, string key) as bool
+        return self.request("HEAD", objectPath(bucket, key), 200, missing=true).head.statusCode == 200
+    end
+
+    func statObject(string bucket, string key) as ObjectInfo
+        auto reply = self.request("HEAD", objectPath(bucket, key), 200)
+        return ObjectInfo(key, decimalSize(reply.header("Content-Length")), reply.header("ETag"), reply.header("Last-Modified"), reply.header("Content-Type"))
+    end
+
+    func deleteObject(string bucket, string key)
+        self.request("DELETE", objectPath(bucket, key), 204)
+    end
+
+    // 每次只请求一页，续页令牌由服务端解释。
+    func listObjects(string bucket, string prefix="", int limit=1000, string token="") as ObjectPage
+        checkBucket(bucket)
+        if limit < 1 or limit > 1000 or string.byteLen(prefix) > 1024 or string.byteLen(token) > 4096
+            throw ValueError "Invalid MinIO list parameters"
+        end
+        string query = ""
+        if token != "" then query = "continuation-token=" + codec.percentEncode(token) + "&" end
+        query += "encoding-type=url&list-type=2&max-keys=" + string(limit) + "&prefix=" + codec.percentEncode(prefix)
+        auto reply = self.request("GET", "/" + bucket, 200, query=query)
+        return parsePage(reply.body, bucket, prefix, token, limit)
+    end
+end
+
+class Reply
+    Http1Head head
+    bytes body
+
+    create(Http1Head head, bytes body, int expected, bool missing)
+        if head.statusCode != expected and not (missing and head.statusCode == 404)
+            throw IOError "MinIO HTTP " + string(head.statusCode)
+        end
+        self.head = head
+        self.body = body
+    end
+
+    func header(string name) as string
+        auto value = self.head.getText(name)
+        if value == null or value == "" then throw IOError "Missing MinIO header " + name end
+        return value
+    end
+end

@@ -1,0 +1,52 @@
+import minio
+
+func main(...) as int
+    assert minio.methodName(-1) == "UNKNOWN" and minio.storageClass(7) == "UNKNOWN"
+    assert minio.aclName(6) == "unknown" and minio.statusName(-1) == "Unknown"
+    assert minio.contentType("photo.JPEG") == "image/jpeg"
+    for name in ["", "ab", ".abc", "abc.", "a..b", "-xyz", "a-.b", "127.0.0.1", "名.字", "a\0b"]
+        assert minio.validBucket(name) == 0
+    end
+    assert minio.validKey("a\0b") == 0
+    try
+        minio.Client("example", "testing", "storage.example")
+        assert false, "explicit TLS required"
+    catch ValueError problem
+    end
+    try
+        minio.Client("example\r\nX", "testing")
+        assert false, "invalid access ID"
+    catch ValueError problem
+    end
+    auto client = minio.Client("example", "testing")
+    for key in ["", "a\0b", "../b", "x/./a"]
+        try
+            client.getObject("valid", key)
+            assert false, "invalid key"
+        catch ValueError problem
+        end
+    end
+    try
+        client.putObject("valid", "item", b"", "text/plain\r\nX: 123")
+        assert false, "invalid content type"
+    catch ValueError problem
+    end
+    try
+        client.listObjects("valid", "", 1001)
+        assert false, "invalid page limit"
+    catch ValueError problem
+    end
+    try
+        client.getRange("valid", "item", 9223372036854775807, 2)
+        assert false, "range overflow"
+    catch ValueError problem
+    end
+    client.close()
+    client.close()
+    try
+        client.bucketExists("valid")
+        assert false, "closed client"
+    catch RuntimeError problem
+    end
+    return 0
+end

@@ -1,0 +1,92 @@
+// 兼容 1.0 的查询和地址拼接函数。
+export func methodName(int method) as string
+    if method < 0 or method > 4 then return "UNKNOWN" end
+    array<string> verbs = ["GET", "PUT", "DELETE", "HEAD", "POST"]
+    return verbs[method]
+end
+
+export func storageClass(int cls) as string
+    if cls < 0 or cls > 6 then return "UNKNOWN" end
+    array<string> names = ["STANDARD", "REDUCED_REDUNDANCY", "GLACIER", "STANDARD_IA", "ONEZONE_IA", "INTELLIGENT_TIERING", "DEEP_ARCHIVE"]
+    return names[cls]
+end
+
+export func aclName(int acl) as string
+    if acl < 0 or acl > 5 then return "unknown" end
+    array<string> names = ["private", "public-read", "public-read-write", "authenticated-read", "bucket-owner-read", "bucket-owner-full-control"]
+    return names[acl]
+end
+
+export func validBucket(string name) as int
+    if string.byteLen(name) < 3 or string.byteLen(name) > 63 then return 0 end
+    int dots = 0
+    bool numeric = true
+    for part in string.split(name, ".")
+        if part == "" or part.startsWith("-") or part.endsWith("-") then return 0 end
+        for c in string.bytes(part)
+            if c >= 48 and c <= 57 then continue end
+            if c != 45 and (c < 97 or c > 122) then return 0 end
+            numeric = false
+        end
+        dots += 1
+    end
+    if numeric and dots == 4 then return 0 end
+    return 1
+end
+
+export func validKey(string key) as int
+    if key == "" or string.byteLen(key) > 1024 or key.contains("\0") then return 0 end
+    return 1
+end
+
+export func endpoint(string host, int port, int tls) as string
+    string scheme = "http://"
+    if tls != 0 then scheme = "https://" end
+    if port == 0 then return scheme + host end
+    return scheme + host + ":" + string(port)
+end
+
+export func objectUrl(string endpoint, string bucket, string key) as string
+    return endpoint + "/" + bucket + "/" + key
+end
+
+export func statusName(int code) as string
+    if code == 200 then return "OK" end
+    if code == 204 then return "NoContent" end
+    if code == 206 then return "PartialContent" end
+    if code == 301 then return "MovedPermanently" end
+    if code == 304 then return "NotModified" end
+    if code == 400 then return "BadRequest" end
+    if code == 403 then return "Forbidden" end
+    if code == 404 then return "NotFound" end
+    if code == 409 then return "Conflict" end
+    if code == 412 then return "PreconditionFailed" end
+    if code == 416 then return "RangeNotSatisfiable" end
+    if code == 500 then return "InternalError" end
+    if code == 501 then return "NotImplemented" end
+    if code == 503 then return "ServiceUnavailable" end
+    return "Unknown"
+end
+
+export func contentType(string filename) as string
+    auto parts = string.split(filename, ".")
+    if parts.length < 2 then return "application/octet-stream" end
+    string ext = string.lower(parts[parts.length - 1])
+    if ext == "txt" then return "text/plain" end
+    if ext == "html" then return "text/html" end
+    if ext == "css" then return "text/css" end
+    if ext == "js" then return "application/javascript" end
+    if ext == "json" then return "application/json" end
+    if ext == "xml" then return "application/xml" end
+    if ext == "png" then return "image/png" end
+    if ext == "jpg" or ext == "jpeg" then return "image/jpeg" end
+    if ext == "gif" then return "image/gif" end
+    if ext == "svg" then return "image/svg+xml" end
+    if ext == "pdf" then return "application/pdf" end
+    if ext == "zip" then return "application/zip" end
+    if ext == "gz" then return "application/gzip" end
+    if ext == "mp4" then return "video/mp4" end
+    if ext == "mp3" then return "audio/mpeg" end
+    if ext == "csv" then return "text/csv" end
+    return "application/octet-stream"
+end

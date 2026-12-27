@@ -1,0 +1,20 @@
+import minio
+
+// 读取回环地址上已有的对象。第二个参数是存放密钥的文件路径。
+func main(...) as int
+    if arg.length != 6 then throw ValueError "Expected accessKey secretFile port bucket key" end
+    string access = string(arg[1])
+    string secret = string.trim(file.readText(string(arg[2])))
+    auto client = minio.Client(access, secret, "127.0.0.1", int(arg[3]))
+    try
+        string bucket = string(arg[4])
+        string key = string(arg[5])
+        auto info = client.statObject(bucket, key)
+        bytes data = client.getObject(bucket, key)
+        assert info.size == data.length
+        println(crypto.sha256Hex(data))
+    finally
+        client.close()
+    end
+    return 0
+end

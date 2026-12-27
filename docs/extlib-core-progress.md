@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 41 个 Windows x64 候选，其中 16 个为纯源码包，25 个携带上游原生库。另 18 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `minio` 的存储桶、对象读写与列表分页。
+2026-12-27 已有 42 个 Windows x64 候选，其中 17 个为纯源码包，25 个携带上游原生库。另 17 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `neo4j` 的参数化图查询、事务和读写验证。
 
 ### 原生机器学习包设计
 
@@ -111,6 +111,10 @@
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
+
+[minio 2.0.0](../lib/bindings/minio/README.md) 用标准库的 HTTP/1、TLS 与 HMAC 接口访问 MinIO，借助 xml.etree 1.0.0 解析 ListObjectsV2。读取、范围下载、元数据、创建与删除、覆盖及续页均通过真实服务验证。使用安装了 cryptography 的 Python 执行 `python -B tools/check_minio_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-storage-minio-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。在两个独立的本机 MinIO 实例上验证 HTTP、HTTPS、临时信任根与 2,097,408 字节往返。Python 独立写入一个示例对象并复读两种协议下共 8 个对象。另测错误 XML、令牌、范围、截断响应和写入失去应答时不重试。两次打包归档一致。单次传输上限 16 MiB，分片上传、临时会话令牌与其他平台待验证或开发。
 
 [influxdb 2.0.0](../lib/bindings/influxdb/README.md) 支持带令牌的 InfluxDB 2.x 单点和批量写入、Flux 查询、按条件删除与注释 CSV 多表解析，兼容原有的 14 个辅助接口。运行 `python -B tools/check_influxdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

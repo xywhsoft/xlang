@@ -1,0 +1,52 @@
+func checkBucket(string bucket)
+    if validBucket(bucket) != 1 then throw ValueError "Invalid MinIO bucket" end
+end
+
+// 对 UTF-8 字节编码，保留路径分隔符，避免解释键中的加号、问号和百分号。
+func objectPath(string bucket, string key) as string
+    checkBucket(bucket)
+    if validKey(key) != 1 then throw ValueError "Invalid MinIO key" end
+    for part in string.split(key, "/")
+        if part == "." or part == ".." then throw ValueError "Relative path in MinIO key" end
+    end
+    return "/" + bucket + "/" + string.replace(codec.percentEncode(key), "%2F", "/")
+end
+
+func printable(string field, int limit)
+    if field == "" or string.byteLen(field) > limit then throw ValueError "Invalid MinIO field length" end
+    for c in string.bytes(field)
+        if c < 33 or c > 126 then throw ValueError "Invalid MinIO field" end
+    end
+end
+
+// 只接收由客户端构造的规范路径、排序过的查询串和受检查的字段。
+func signRequest(string access, string secret, string region, string host, string verb, string path, string query, bytes body, string mime, string interval) as string
+    time utc = time.nowUTC()
+    string date = time.format(utc, "%Y%m%d")
+    string stamp = time.format(utc, "%Y%m%dT%H%M%SZ")
+    string digest = crypto.sha256Hex(body)
+    string headers = ""
+    string names = ""
+    if mime != ""
+        headers = "content-type:" + mime + "\n"
+        names = "content-type;"
+    end
+    headers += "host:" + host + "\n"
+    names += "host;"
+    if interval != ""
+        headers += "range:" + interval + "\n"
+        names += "range;"
+    end
+    headers += "x-amz-content-sha256:" + digest + "\nx-amz-date:" + stamp + "\n"
+    names += "x-amz-content-sha256;x-amz-date"
+    string canonical = verb + "\n" + path + "\n" + query + "\n" + headers + "\n" + names + "\n" + digest
+    string scope = date + "/" + region + "/s3/aws4_request"
+    string request = "AWS4-HMAC-SHA256\n" + stamp + "\n" + scope + "\n" + crypto.sha256Hex(Buffer(canonical).toBytes())
+    bytes dayKey = crypto.hmacSha256(Buffer("AWS4" + secret).toBytes(), Buffer(date).toBytes())
+    bytes regionKey = crypto.hmacSha256(dayKey, Buffer(region).toBytes())
+    bytes serviceKey = crypto.hmacSha256(regionKey, b"s3")
+    bytes signingKey = crypto.hmacSha256(serviceKey, b"aws4_request")
+    string signature = crypto.hmacSha256Hex(signingKey, Buffer(request).toBytes())
+    string auth = "AWS4-HMAC-SHA256 Credential=" + access + "/" + scope + ", SignedHeaders=" + names + ", Signature=" + signature
+    return string.replace(headers, "\n", "\r\n") + "Authorization: " + auth + "\r\n"
+end

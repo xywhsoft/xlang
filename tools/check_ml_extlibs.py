@@ -32,6 +32,7 @@ OPENBLAS = "OpenBLAS-0.3.29_x64.zip"
 BLAS_SHA = "b42a74d1c9c77bdab2cf2688031b9bc4a322ade71c549427f4950d85fd590fca"
 BLAS_NOTICE_SHA = "190b5a9c8d9723fe958ad33916bd7346d96fab3c5ea90832bb02d854f620fcff"
 EXPECTED = {
+    "minio": {"examples/fingerprint.xl": "a2c5159f5880c6f23cf35aa70ce750b1033f804821d0124fb7e4591d0eb46c6b\n"},
     "mnn": {"examples/relu.xl": "0.0\n0.5\n3.0\n"},
     "sox": {"examples/mix.xl": "8192\n"},
     "portaudio": {"examples/devices.xl": "4096\n"},
