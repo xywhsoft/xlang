@@ -1,0 +1,271 @@
+{
+  "schema": "xlang-extlib-parity-windows-locks-canvas-v1",
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "baseRevision": "3c77759b43673697393800188d22c6258fd78bdd",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64 only. Main suites include examples. CPU-only, focused checks and native groups are recorded separately.",
+  "packages": {
+    "imgui": {
+      "version": "2.35.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/im235c/imgui",
+      "receipts": {
+        "im235c-main.json": "5fa84edaf86ecc2d33a9570cee729bcfb00aa9e29ef42753b7c4a29f2e599f46"
+      },
+      "files": 153,
+      "manifest": "b975303b150de2f0b392cd71be13b3c41ab2ba08b188439b09c63a3e3bbda6dc",
+      "treeSha256": "8f4315e7a81b2bc43dde2022607fc2c9f00b948d18ec489945d00ed6f9ddfd78",
+      "treeFiles": 162,
+      "suiteCases": 142,
+      "examples": [
+        "examples/aisle_sign.xl",
+        "examples/bay_preview.xl",
+        "examples/bin_label.xl",
+        "examples/carton.xl",
+        "examples/command.xl",
+        "examples/confirm_dispatch.xl",
+        "examples/controller_monitor.xl",
+        "examples/desktop.xl",
+        "examples/dispatch.xl",
+        "examples/dispatch_board.xl",
+        "examples/dispatch_menu.xl",
+        "examples/dock_history.xl",
+        "examples/dock_load.xl",
+        "examples/frame.xl",
+        "examples/icon_strip.xl",
+        "examples/inspection_sample.xl",
+        "examples/label_clip.xl",
+        "examples/lane_pick.xl",
+        "examples/load_pages.xl",
+        "examples/loading_bay.xl",
+        "examples/locate_carton.xl",
+        "examples/packing_layout.xl",
+        "examples/packing_proof.xl",
+        "examples/palette.xl",
+        "examples/paste_order.xl",
+        "examples/preview_size.xl",
+        "examples/price_fit.xl",
+        "examples/product_picker.xl",
+        "examples/recount.xl",
+        "examples/release_load.xl",
+        "examples/replenishment.xl",
+        "examples/route_heatmap.xl",
+        "examples/shipment_tree.xl",
+        "examples/shipping_labels.xl",
+        "examples/station_colors.xl",
+        "examples/widgets.xl",
+        "examples/work_note.xl",
+        "examples/zone_font.xl",
+        "examples/zone_sign.xl"
+      ],
+      "revision": "3c77759b43673697393800188d22c6258fd78bdd",
+      "frozenFiles": 163,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/im235c.gz",
+        "sha256": "829d5c1bb3dd9c6c77979c7f1a7fa8e1087688349f2cef3b79bb5fcdf602cf5e"
+      },
+      "sample": "examples/loading_bay.xl",
+      "desktopSample": "examples/bay_preview.xl",
+      "qualification": {
+        "desktop": {
+          "exports": 744,
+          "declarations": 1144,
+          "fields": 592,
+          "constants": 733,
+          "jit": true,
+          "standalone": true
+        },
+        "cpuOnly": {
+          "results": 112,
+          "examples": 30,
+          "api": {
+            "exports": 744,
+            "declarations": 1144,
+            "fields": 592,
+            "constants": 733,
+            "jit": true,
+            "standalone": true
+          },
+          "sameSource": true
+        },
+        "nativeBuilds": [
+          "-O1",
+          "-O2"
+        ],
+        "polygonVariantsPerBuild": 88
+      },
+      "behavior": [
+        "The CPU sample produced a 192 by 100 clipped mesh with a concave obstacle, open line and arrow. The desktop sample rendered both the direct route and detour.",
+        "Validated local coordinates, preserved source order, skipped invisible paint, rejected degenerate or intersecting polygons, switched contexts, and restored the clip stack after an exception.",
+        "On a private Windows desktop, GLFW and OpenGL3 tested green pixels in both arms, non-green pixels in the notch and outside the canvas and a blue line pixel.",
+        "Both native builds checked every cyclic rotation, direction and reflection of four contours, plus repeated points, null input and a count greater than 512."
+      ],
+      "howToRepeat": "Run tools/check_native_extlib.py imgui and tools/check_imgui_api.py on both packages. Build test/draw_native.c with the pinned Dear Bindings headers.",
+      "limitations": [
+        "CPU and desktop results overlap. Only the desktop suite is counted in the combined tree. Simple polygons only, no holes or support for arbitrary draw callbacks. Linux pending."
+      ]
+    },
+    "rocksdb": {
+      "version": "2.41.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/rk242a/rocksdb",
+      "receipts": {
+        "rk242a-main.json": "14b4bc1da90bd46de5f92ed350c9b99e1b33cde214d7ef44b0ef7260bed1814d"
+      },
+      "files": 203,
+      "manifest": "04056b804c2aea910554a615fd5d5b447da65e99b53b1cd041a3f52d87f20bef",
+      "treeSha256": "d83ec0ffc23b8628af69dd5b20c8edd8834c667bbed9af0f5ec8bed6b38226c5",
+      "treeFiles": 216,
+      "suiteCases": 139,
+      "examples": [
+        "examples/archive_picks.xl",
+        "examples/archive_routes.xl",
+        "examples/audit_compaction.xl",
+        "examples/basic.xl",
+        "examples/batches.xl",
+        "examples/cache.xl",
+        "examples/check_buffers.xl",
+        "examples/choose_dock.xl",
+        "examples/closing_stock.xl",
+        "examples/column_families.xl",
+        "examples/compact_stock.xl",
+        "examples/compact_tracking.xl",
+        "examples/compaction_plan.xl",
+        "examples/dispatch_book.xl",
+        "examples/dispatch_changes.xl",
+        "examples/dispatch_seal.xl",
+        "examples/dock_locks.xl",
+        "examples/flush_health.xl",
+        "examples/gate_refresh.xl",
+        "examples/import_log.xl",
+        "examples/indexed.xl",
+        "examples/ingest.xl",
+        "examples/label_archive.xl",
+        "examples/label_buffer.xl",
+        "examples/parcel_route.xl",
+        "examples/prune_catalog.xl",
+        "examples/read_cost.xl",
+        "examples/read_replica.xl",
+        "examples/recover_stock.xl",
+        "examples/recovery.xl",
+        "examples/retire_bins.xl",
+        "examples/retire_labels.xl",
+        "examples/route_cleanup.xl",
+        "examples/scan.xl",
+        "examples/short_codes.xl",
+        "examples/stock_events.xl",
+        "examples/stop_indexer.xl",
+        "examples/transactions.xl",
+        "examples/tuning.xl",
+        "examples/wal_replay.xl",
+        "examples/warehouse_scan.xl"
+      ],
+      "revision": "19fb639e535058d2e6915e3cc25770ebef1fc02b",
+      "frozenFiles": 321,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/rk242a.gz",
+        "sha256": "83b35a1b4a3871dbd0996867efa6c2e4b7cc0388c295a8028d74b5842bc1218f"
+      },
+      "sample": "examples/dock_locks.xl",
+      "qualification": {
+        "nativeGroups": 9,
+        "publicCFunctions": 1049,
+        "directlyReferencedOrImported": 1044,
+        "transactionABI": {
+          "states": 8,
+          "checkedHandleLayout": true,
+          "checkedDatabaseLayout": true,
+          "checkedColumnLayout": true
+        },
+        "cpp": [
+          "TransactionDB::GetLockStatusData"
+        ]
+      },
+      "behavior": [
+        "A real non-blocking lock conflict on A17 was matched to the owning transaction. The other transaction reserved B03. Both committed, leaving no owners.",
+        "Two readers shared the same binary key. Another column held it exclusively. Empty keys, savepoint rollback, undo, commit and rollback were verified. Returned keys survived database teardown.",
+        "Native tests checked invalid handles, null callbacks, counts, key byte budgets and stopping a visitor without mutating lock state."
+      ],
+      "howToRepeat": "Run tools/check_native_extlib.py rocksdb, tools/check_rocksdb_native.py and tools/check_rocksdb_api.py with db/c.cc from the matched 11.1.1 source.",
+      "limitations": [
+        "The SDK materializes a full point-lock snapshot before xlang output limits are enforced. It is not a list of waiters. Optimistic databases have no lock table. Linux pending.",
+        "The five unresolved direct names remain documented in the RocksDB API review. This C++ method does not increase the C symbol count."
+      ]
+    }
+  },
+  "supplementalMongoDB": {
+    "revision": "6ef928ed1e728fe99e882cbf4049c34a96af9ee8",
+    "receipt": {
+      "apiSha256": "1c4654700f0168f4ead682cdf645dd80a6a16bc25b5f3549ab9687ab65d4c279",
+      "builds": {
+        "-O1": {
+          "binarySha256": "e4b09415ac0e2ef00d9afa20f07daf6b2eb6909f508abb09dcf5bbad5c2138cb",
+          "output": "BSON accessors ok: 630 documents, 5670 fields, 36 ObjectId pairs"
+        },
+        "-O2": {
+          "binarySha256": "834f14b4efa5b6e49839b3dd77610ce9921bd404324700d751f40b32835cc193",
+          "output": "BSON accessors ok: 630 documents, 5670 fields, 36 ObjectId pairs"
+        }
+      },
+      "checkedVariants": {
+        "bson_iter_bool_unsafe": "bson_iter_bool",
+        "bson_iter_code_unsafe": "bson_iter_code",
+        "bson_iter_decimal128_unsafe": "bson_iter_decimal128",
+        "bson_iter_double_unsafe": "bson_iter_double",
+        "bson_iter_int32_unsafe": "bson_iter_int32",
+        "bson_iter_int64_unsafe": "bson_iter_int64",
+        "bson_iter_key_unsafe": "bson_iter_key",
+        "bson_iter_oid_unsafe": "bson_iter_oid",
+        "bson_iter_time_t_unsafe": "bson_iter_time_t",
+        "bson_iter_timeval_unsafe": "bson_iter_timeval",
+        "bson_iter_type_unsafe": "bson_iter_type",
+        "bson_iter_utf8_len_unsafe": "bson_iter_utf8",
+        "bson_iter_utf8_unsafe": "bson_iter_utf8",
+        "bson_oid_compare_unsafe": "bson_oid_compare",
+        "bson_oid_copy_unsafe": "bson_oid_copy",
+        "bson_oid_equal_unsafe": "bson_oid_equal",
+        "bson_oid_get_time_t_unsafe": "bson_oid_get_time_t",
+        "bson_oid_hash_unsafe": "bson_oid_hash",
+        "bson_oid_init_from_string_unsafe": "bson_oid_init_from_string"
+      },
+      "documentsPerRun": 630,
+      "fieldsPerRun": 5670,
+      "fixtureSha256": "2a228a708f9a5f10a6c7280a8bc56ae062daa364f4d556539b366b1125ded939",
+      "headersSha256": {
+        "bson-iter.h": "35af1bc7076a4f7f04777599bf60576ed70c00e977fc5764864f2f10c201adf4",
+        "bson-oid.h": "c5ed17f400620bee57afbe1e03e28bfbba9d3958be4a7fd258d73b09713522ad"
+      },
+      "manifestSha256": "33a192a9082586f5283de161488ffb295274fbb478041ad939819b5be1415c7f",
+      "oidPairsPerRun": 36,
+      "platform": "win_x64",
+      "reviewSha256": "24977885ce602ea0dc1f146b754637147aedcc410ed2cffdc4c56e648001b61f",
+      "runtimeSha256": "2ce13a82887f31ed23bd6e936adec2b5b0152cb0d7aa1b346eb2064084ae7525",
+      "schema": "xlang-mongodb-accessors-v1",
+      "scope": "Valid typed inputs only. No unchecked call on a mismatch. No new public entry or import.",
+      "toolSha256": "ba85335a6cc76af973828f6827683b0009a3e5347483dc26f8f59c395ec93745",
+      "version": "2.56.0"
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/im235b-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+    "E:/xlang-ext15-20261221/continuation25/im235b-main.json": "3d3a4612552c23d850b32abbe3782e3d69ba23901ec6c88837c6bdebfe0c2031",
+    "E:/xlang-ext15-20261221/continuation25/im235c-api.json": "632159f8964dcff40df30a1997848acc489aca8066f2ead125e26a07fc2eba01",
+    "E:/xlang-ext15-20261221/continuation25/im235c-main.json": "5fa84edaf86ecc2d33a9570cee729bcfb00aa9e29ef42753b7c4a29f2e599f46",
+    "E:/xlang-ext15-20261221/continuation25/rk242a-api.json": "67c6cd52fe95c993ee425759d7bd520e5046551a6822a2e8debe312e0d6a3945",
+    "E:/xlang-ext15-20261221/continuation25/rk242a-main.json": "14b4bc1da90bd46de5f92ed350c9b99e1b33cde214d7ef44b0ef7260bed1814d",
+    "E:/xlang-ext15-20261221/continuation25/rk242a-frozen.json": "1e518c8e101045fe3f3ac49106add9d3fa855fe895ba4723f90609e30929724b",
+    "E:/xlang-ext15-20261221/continuation25/im235c-frozen.json": "e8525e9150f57b6880a883cf22d06187d9adfb78784fc9a3f5d505829e79ffe4",
+    "E:/xlang-ext15-20261221/continuation25/imgui235/draw-native/proof.json": "b6d459a482caa6e63caa4c8378915baecde4503a6617b53c70bd2f88e028e782",
+    "E:/xlang-ext15-20261221/continuation25/rk242a-native/receipt.json": "491364b09400bb46bbd13f14b7edfb1fc9d30c3bb9edee8bcae9f0c6883badde",
+    "E:/xlang-ext15-20261221/continuation25/rocksdb-11.1.1-c.cc": "3e513ee412f140da8aa7d7a6d8fc92b69bb03a774829532073e9610673399b13",
+    "E:/xlang-ext15-20261221/continuation25/sdk-rocks/rocksdb-11.1.1/include/rocksdb/utilities/transaction_db.h": "031317adb863c8bc6b4b2efe4753c554976c400fcccc18b29cf13d3159c0d616",
+    "E:/xlang-ext15-20261221/continuation25/sdk-rocks/rocksdb-11.1.1/include/rocksdb/utilities/transaction.h": "230bffffa9e10cda7507ec6714c41aa9912061f606c6f7c4047fbe2fb134db6f",
+    "E:/xlang-ext15-20261221/continuation25/mongo244/accessors256/windows.json": "56ab775c87e5e5330d189dc21f2df05c0b3ad854a2878aaf9fb773961acc5584",
+    "E:/xlang-ext15-20261221/continuation25/mongo244/mg256b-review.json": "24977885ce602ea0dc1f146b754637147aedcc410ed2cffdc4c56e648001b61f",
+    "E:/xlang-ext15-20261221/continuation25/mongo244/mg256b-api.json": "1c4654700f0168f4ead682cdf645dd80a6a16bc25b5f3549ab9687ab65d4c279",
+    "E:/xlang-ext15-20261221/continuation25/mg256c-frozen.json": "17dc5d51413aa68b33332f67a5e3f47eff97b269b56f278bfc62fe4b37d6970e",
+    "E:/xlang-ext15-20261221/continuation25/linux/mg256c.gz": "6e5db48f4f14e8064270cd42935dd0df497b9372fedd0db4e52df2fd7e66b341"
+  }
+}

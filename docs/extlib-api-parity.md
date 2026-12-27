@@ -10,6 +10,16 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 事务锁和自定义画布
+
+[两库验收记录和 BSON 对照结果](../dev/release-materials/provenance/extlib-api-parity-windows-locks-canvas-20261228.json)涵盖 281 个主程序，其中 80 个是范例。主程序均通过静态检查、JIT 和独立 AOT，Linux 新版仍待验收。
+
+- RocksDB 2.41.0 通过 139 项，另测 9 组原生用例。[月台占用诊断](../lib/bindings/kv_native/examples/dock_locks.xl)遇到锁冲突后核对持有者，改订 B03。另测同键多名读者、不同列族、空键、撤销读取、保存点回滚、限额和关闭后的副本。新增查询调用 C++ 的 `GetLockStatusData`，计数上限只约束返回给 xlang 的数据。公开 C 函数中有 1,044/1,049 个直接声明或导入。
+- ImGui 2.35.0 桌面版通过 142 项，另测 CPU 版 112 项，不重复计入。两版均检查了 744 个导出函数。[安全间距预览](../lib/bindings/imgui/examples/bay_preview.xl)按间距选择直行或绕行。独立桌面上的 OpenGL 测试检查了凹形两翼、缺口、裁剪边界和折线共 5 个像素。两种优化构建各核对了 88 个轮廓变体。
+- MongoDB 2.56.0 的包未改动。[19 个 BSON 读取入口](extlib-mongodb-gaps.md)各与已有的带检查调用对照，两个优化级别分别读取 630 份文档、5,670 个字段并比较 36 对 ObjectId。仅在已验证且类型匹配的数据上比较，单独记录，不增加导入数。
+
+[第 140 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-140.json)两轮静态检查覆盖 464 个范例。15 个库的 283 个离线范例通过 JIT 和独立 AOT。逐包主套件共 1,362 项，含 456 个范例。另有 8 个使用模拟设备的 USB 范例。其余 13 个包与第 139 轮逐文件相同。
+
 ### Windows x64 字体图集和显式蒙版
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-textures-stencils-20261228.json)包含 192 个程序，其中 57 个是范例。全部通过静态检查、JIT 和独立 AOT，Linux 新版仍待验收。
