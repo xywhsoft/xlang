@@ -40,6 +40,16 @@
 4. 综合练习把命令行、文件和文本处理用在同一个小工具里。可以[汇总库存](stdlib/12-inventory/README.md)、[统计开放工单](stdlib/16-jsonl-report/README.md)，再走进[综合应用路线](stdlib/22-applications/README.md)，从验证选项到保存待办状态。
 5. [网络服务实战](../network/README.md)包含 24 个主题。从 TCP、HTTP、WebSocket 出发，用 xweb 实现带登录的 SQLite 应用，再运行多站点宿主、热重载和博客后台。首次使用请按课程首页安装配套依赖。
 
+## 按 API 查范例
+
+已经知道函数名时，可以在仓库根目录为一组课程生成可点击的索引。例如查找字符串或缓冲区的用法，可以运行下面的命令，然后打开 `build/learning-examples/text-api.md` 搜索 `string.format` 或 `Buffer.append`。生成过程需要 Python 及本机的 xlang 发行目录。
+
+```sh
+python -X utf8 tools/learning_api_index.py --chapter stdlib/01-text stdlib/05-bytes --report build/learning-examples/text-index.json --markdown build/learning-examples/text-api.md
+```
+
+每个名称最多推荐三课。索引只包含本次成功分析的课程，JSON 文件还会列出未能分析的文件及原因。
+
 ## 原版范例
 
 Windows 发布目录的三个 `foundation` 脚本可按平台查询、内存诊断和对象生命周期三条路线预习。 [运行基础原版范例对照](stdlib/24-runtime-foundations/legacy-windows.md)

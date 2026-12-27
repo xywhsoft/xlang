@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from urllib.parse import quote
 
 from check_learning_examples import ROOT, SOURCE, TRACKS, load_catalog
 from runtime_layout import runtime_directory
@@ -169,6 +170,58 @@ def build_index(runtime, lessons, catalog, *, package_root=None):
     return report
 
 
+def markdown_index(report, lessons, destination):
+    """Link each public name to up to three short examples, once per source."""
+    by_path = {item['path']: item for item in lessons}
+    sizes = {}
+    labels = {'standard': '标准库', 'extension': '扩展库',
+              'function': '函数', 'method': '方法和属性', 'field': '字段'}
+    lines = ['# 按 API 查找范例', '',
+             f"平台 `{report['platform']}`，已索引 {len(report['checked'])} 课，"
+             f"其他平台 {len(report['otherPlatform'])} 课，未能索引 {len(report['errors'])} 课。", '',
+             '搜索名称后打开课程链接。每个名称最多列出三课，优先选同类库中较短的例子。'
+             '数字标明该课第一次使用这个名称的源码行。', '',
+             '同名重载合并统计。索引只记录入口源码中识别出的用法，'
+             '无法据此判断每个分支是否执行过。未列出的名称也可能出现在未能索引的课程中。', '']
+
+    def short_example(path):
+        if path not in sizes:
+            sizes[path] = (SOURCE / path).stat().st_size
+        return sizes[path], path
+
+    def lesson_link(path, number):
+        source = SOURCE / path
+        try:
+            relative = Path(os.path.relpath(source, destination.parent)).as_posix()
+            href = quote(relative, safe='/')
+        except ValueError:  # Different Windows drives cannot share a relative path.
+            href = source.resolve().as_uri()
+        title = ' '.join(by_path[path]['title'].split())
+        title = re.sub(r'([\\\[\]|])', r'\\\1', title)
+        return f'[{title}（第 {number} 行）]({href}#L{number})'
+
+    for key, data in sorted(report['groups'].items()):
+        if not data['found']:
+            continue
+        library, kind = key.split('.')
+        lines.extend([f"## {labels[library]}{labels[kind]}", '',
+                      '| API | 推荐范例 |', '| --- | --- |'])
+        for name, locations in sorted(data['found'].items()):
+            first = {}
+            for location in locations:
+                path, number = location.rsplit(':', 1)
+                line = int(number)
+                first[path] = min(line, first.get(path, line))
+            track = 'stdlib/' if library == 'standard' else 'extlibs/'
+            selected = sorted(first, key=lambda p: (not p.startswith(track), short_example(p)))[:3]
+            links = '、'.join(lesson_link(path, first[path]) for path in selected)
+            lines.append(f'| `{name}` | {links} |')
+        lines.append('')
+    if not any(data['found'] for data in report['groups'].values()):
+        lines.append('本次范围内没有匹配到公开名称。')
+    return '\n'.join(lines).rstrip() + '\n'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path)
@@ -177,7 +230,10 @@ def main():
     parser.add_argument('--chapter', action='extend', nargs='+', default=[], metavar='TRACK/CHAPTER')
     parser.add_argument('--track', choices=TRACKS, action='append')
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--markdown', type=Path, help='Also write a linked API lesson guide')
     args = parser.parse_args()
+    if args.markdown and args.markdown.resolve() == args.report.resolve():
+        parser.error('--markdown and --report must name different files')
     runtime = (args.runtime or runtime_directory(ROOT)).resolve(strict=True)
     catalog = args.catalog or runtime / 'data/commands.json'
     lessons = [item for item in load_catalog(args.chapter)
@@ -190,6 +246,10 @@ def main():
                          package_root=args.package_root.resolve() if args.package_root else None)
     args.report.parent.mkdir(parents=True, exist_ok=True)
     args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    if args.markdown:
+        page = markdown_index(report, lessons, args.markdown)
+        args.markdown.parent.mkdir(parents=True, exist_ok=True)
+        args.markdown.write_text(page, encoding='utf-8')
     print(f"{len(report['checked'])} indexed, {len(report['otherPlatform'])} for other platforms, "
           f"{len(report['errors'])} errors")
     for group, data in report['groups'].items():

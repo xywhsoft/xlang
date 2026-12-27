@@ -134,6 +134,36 @@ class IndexTests(unittest.TestCase):
         self.assertEqual(self.scan(source, nodes),
                          [('extension.function', 'csv.open', 2)])
 
+    def test_markdown_prefers_short_lessons_and_links_the_first_use(self):
+        paths = ['stdlib/tea #1.xl', 'extlibs/short.xl', 'stdlib/b.xl', 'stdlib/c.xl', 'stdlib/d.xl']
+        for path, size in zip(paths, [9, 1, 20, 14, 12]):
+            source = self.root / path
+            source.parent.mkdir(exist_ok=True)
+            source.write_bytes(b'x' * size)
+        lessons = [dict(path=path, title='短课 [a] | b' if i == 0 else path)
+                   for i, path in enumerate(paths)]
+        calls = [path + ':8' for path in reversed(paths)] + [paths[0] + ':3']
+        report = dict(platform='win_x64', checked=paths, otherPlatform=['elsewhere.xl'],
+                      errors={'large.xl': 'too large'},
+                      groups={'standard.method': dict(found={'Reader.next': calls}),
+                              'extension.function': dict(found={'csv.open': [paths[1] + ':5']})})
+        with patch.object(api, 'SOURCE', self.root):
+            page = api.markdown_index(report, lessons, self.root / 'out' / 'api.md')
+        self.assertIn('已索引 5 课，其他平台 1 课，未能索引 1 课', page)
+        self.assertIn(r'短课 \[a\] \| b（第 3 行）](../stdlib/tea%20%231.xl#L3)', page)
+        self.assertIn('../extlibs/short.xl#L5', page)
+        self.assertNotIn('short.xl#L8', page)
+        self.assertNotIn('b.xl#L8', page)
+        self.assertNotIn('%231.xl#L8', page)
+        self.assertLess(page.index('d.xl#L8'), page.index('c.xl#L8'))
+
+    def test_empty_markdown_still_reports_index_errors(self):
+        report = dict(platform='linux_x64', checked=[], otherPlatform=[], errors={'a.xl': 'limit'},
+                      groups={'standard.field': dict(found={})})
+        page = api.markdown_index(report, [], self.root / 'api.md')
+        self.assertIn('未能索引 1 课', page)
+        self.assertIn('没有匹配到公开名称', page)
+
     def test_partial_index_identifies_failed_and_skipped_sources(self):
         lessons = [dict(path='a.xl'), dict(path='b.xl'), dict(path='c.xl', platforms=[])]
         with patch.object(api, 'inspect_lesson', side_effect=[

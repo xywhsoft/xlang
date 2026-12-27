@@ -38,13 +38,15 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 在仓库根目录用当前的 `xl` 和对应发行目录的 `data/commands.json` 建立索引。先选一组课程试跑。可重复指定 `--track`，也可用 `--chapter` 限定范围。需要另选同版本命令目录时传入 `--catalog`。
 
 ```powershell
-python -X utf8 tools/learning_api_index.py --chapter stdlib/01-text stdlib/05-bytes --report build/learning-examples/text-index.json
+python -X utf8 tools/learning_api_index.py --chapter stdlib/01-text stdlib/05-bytes --report build/learning-examples/text-index.json --markdown build/learning-examples/text-api.md
 $index = Get-Content -Raw -Encoding UTF8 build/learning-examples/text-index.json | ConvertFrom-Json
 $index.groups.'standard.function'.found.'string.format'
 $index.groups.'standard.method'.found.'Utf8Validator.feed'
 ```
 
-输出位置相对于 `examples/learn/`，末尾数字是源码行号。报告分别列出标准库和扩展库的函数、方法与字段，按公开名称合并同名重载。工具只统计编译器语义索引能识别的入口源码调用、属性读取和字段访问。命令目录中以 `类型.字段 as 类型` 声明的成员单列到 `field` 组，读写均计入，带取值函数的属性保留在 `method` 组。可以识别有明确类型和目标符号的构造调用与静态方法，例如 `Buffer(16)` 记作 `Buffer.create`，`Buffer.fromHex("41")` 记作 `Buffer.fromHex`。辅助模块、通过别名或函数值进行的间接调用等可能未计入。常量、类型和语言关键字不在统计范围内。
+用编辑器打开生成的 `text-api.md`，查找 `string.format`，点击课名即可阅读范例。`--markdown` 是可选项，每个名称最多列三份入口文件。优先选择对应库的课程，再按文件字节数从小到大排序。同一课的多个位置只显示最早一行。编辑器若不支持 `#L` 行号跳转，可按链接中写明的行号查找。
+
+JSON 报告保留全部匹配位置，路径相对于 `examples/learn/`，末尾数字是源码行号。报告分别列出标准库和扩展库的函数、方法与字段，按公开名称合并同名重载。工具只统计编译器语义索引能识别的入口源码调用、属性读取和字段访问。命令目录中以 `类型.字段 as 类型` 声明的成员单列到 `field` 组，读写均计入，带取值函数的属性保留在 `method` 组。可以识别有明确类型和目标符号的构造调用与静态方法，例如 `Buffer(16)` 记作 `Buffer.create`，`Buffer.fromHex("41")` 记作 `Buffer.fromHex`。辅助模块、通过别名或函数值进行的间接调用等可能未计入。常量、类型和语言关键字不在统计范围内。
 
 `unmatched` 表示已分析的课程里未匹配到该名称。先看 `checked`、`otherPlatform` 和 `errors` 确认范围。遇到编译失败或语义索引超出编译器大小上限时，工具保留其他课程的结果，并返回非零状态。选出缺少的用法后，仍须通过课程验收器核对实际运行结果。索引不证明分支执行情况或各重载都已运行。
 
