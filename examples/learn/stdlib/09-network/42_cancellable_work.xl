@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/09-network/42_cancellable_work.xl
+// 预期逐行输出 3、7。
+// 取消源创建后并未自动取消。两个不同的提交方法都能接受它提供的令牌。
+auto engine = net.engine(1)
+engine.start()
+try
+    auto source = CancellationSource()
+    auto first = engine.submitCancel(func() as int
+        return 3
+    end, source.token)
+    auto second = engine.submitUntilCancel(0, func() as int
+        return 7
+    end, source.token)
+
+    println(await first)
+    println(await second)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

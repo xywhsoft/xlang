@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/09-network/37_engine_snapshot.xl
+// 预期逐行输出 true、true、1。
+// 快照记录取样那一刻的状态。引擎停止后仍能读取之前保存的值。
+func runningStats(NetEngine engine) as NetEngineStats
+    engine.start()
+    try
+        return engine.snapshot()
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+end
+
+auto engine = net.engine(1)
+auto before = runningStats(engine)
+auto after = net.stats(engine)
+println(before.state == NetEngineState.running)
+println(after.state == NetEngineState.stopped)
+println(after.workers)

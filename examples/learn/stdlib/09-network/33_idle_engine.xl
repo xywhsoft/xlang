@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/09-network/33_idle_engine.xl
+// 预期逐行输出 true、1、1。
+// 工厂函数只创建引擎。启动前就能查看配置和工作线程数，这里不投递任务。
+auto engine = net.engine(1)
+try
+    println(engine.state == NetEngineState.stopped)
+    println(engine.configuration().workers)
+    println(engine.workerCount)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/09-network/40_delay_result.xl
+// 预期输出 ready。
+// 第一个参数是相对延迟，单位为毫秒。用 await 等待实际完成，避免依靠猜测的睡眠时间。
+auto engine = net.engine(1)
+engine.start()
+try
+    auto task = engine.submitAfter(2, func() as string
+        return "ready"
+    end)
+    println(await task)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

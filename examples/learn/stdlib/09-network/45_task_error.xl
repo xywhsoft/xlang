@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/stdlib/09-network/45_task_error.xl
+// 预期输出 missing item。
+// 提交成功与任务执行成功是两步。等待结果时可以捕获任务抛出的原始错误。
+auto engine = net.engine(1)
+engine.start()
+try
+    auto task = engine.submit(func() as int
+        throw ValueError("missing item")
+    end)
+    try
+        println(await task)
+    catch ValueError problem
+        println(problem.message)
+    end
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

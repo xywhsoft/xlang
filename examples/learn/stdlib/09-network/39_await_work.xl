@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/09-network/39_await_work.xl
+// 预期输出 10。
+// submit 返回任务，await 取回它的结果。可以替换加法里的两个数量，核对新合计。
+auto engine = net.engine(1)
+engine.start()
+try
+    auto total = engine.submit(func() as int
+        return 3 + 7
+    end)
+    println(await total)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

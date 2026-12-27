@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/09-network/43_cancel_delayed_work.xl
+// 预期逐行输出 true、true。
+// 延时设为一分钟是为了留出充足的取消时间。调用 cancel 后立即等待任务结束。
+auto engine = net.engine(1)
+engine.start()
+try
+    auto source = CancellationSource()
+    auto pending = engine.submitAfterCancel(60000, func() as int
+        return 10
+    end, source.token)
+    println(source.cancel())
+
+    try
+        println(await pending)
+    catch problem
+        println(pending.isCancelled())
+    end
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

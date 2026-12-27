@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/09-network/35_stop_restart.xl
+// 预期逐行输出 true、true。
+// stop 等待工作线程停止，之后仍可以重新启动。最终退出时再 close 并 wait。
+auto engine = net.engine(1)
+engine.start()
+try
+    engine.stop()
+    println(engine.state == NetEngineState.stopped)
+
+    engine.start()
+    println(engine.state == NetEngineState.running)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

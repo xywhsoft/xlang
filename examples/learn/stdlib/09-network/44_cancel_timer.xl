@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/09-network/44_cancel_timer.xl
+// 预期逐行输出 1、1、0。
+// after 返回定时器编号。取消请求被接受后，先停止引擎，再查看已经完成的取消次数。
+auto engine = net.engine(1)
+engine.start()
+try
+    auto timer = engine.after(60000, func()
+        println("timer fired")
+    end)
+    engine.cancelTimer(timer)
+    engine.stop()
+
+    auto stats = engine.snapshot()
+    println(stats.timersAccepted)
+    println(stats.timersCancelled)
+    println(stats.timersFired)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

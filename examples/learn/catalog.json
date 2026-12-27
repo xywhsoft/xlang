@@ -3365,6 +3365,81 @@
       "stdout": "invalid wait\n100\n"
     },
     {
+      "path": "stdlib/09-network/33_idle_engine.xl",
+      "title": "先看尚未启动的网络引擎",
+      "stdout": "true\n1\n1\n"
+    },
+    {
+      "path": "stdlib/09-network/34_live_backend.xl",
+      "title": "核对工作线程实际采用的后端",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/35_stop_restart.xl",
+      "title": "停止后再次启动同一个引擎",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/36_try_stop.xl",
+      "title": "尝试立即停止并处理尚未完成的情况",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/09-network/37_engine_snapshot.xl",
+      "title": "对照关闭前后的状态快照",
+      "stdout": "true\ntrue\n1\n"
+    },
+    {
+      "path": "stdlib/09-network/38_post_work.xl",
+      "title": "投递一次不需要返回值的工作",
+      "stdout": "1\n1\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/39_await_work.xl",
+      "title": "等待工作线程返回一个合计",
+      "stdout": "10\n"
+    },
+    {
+      "path": "stdlib/09-network/40_delay_result.xl",
+      "title": "在短暂延迟后取得结果",
+      "stdout": "ready\n"
+    },
+    {
+      "path": "stdlib/09-network/41_due_task.xl",
+      "title": "提交到期时间已经过去的工作",
+      "stdout": "now\n"
+    },
+    {
+      "path": "stdlib/09-network/42_cancellable_work.xl",
+      "title": "为两个任务传递同一份取消令牌",
+      "stdout": "3\n7\n"
+    },
+    {
+      "path": "stdlib/09-network/43_cancel_delayed_work.xl",
+      "title": "在定时工作执行前取消并确认结果",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/44_cancel_timer.xl",
+      "title": "用定时器编号取消回调",
+      "stdout": "1\n1\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/45_task_error.xl",
+      "title": "在等待返回值的位置处理任务错误",
+      "stdout": "missing item\n"
+    },
+    {
+      "path": "stdlib/09-network/46_post_error.xl",
+      "title": "在关闭时检查无返回值工作的错误",
+      "stdout": "missing item\n1\nfalse\nmissing item\n"
+    },
+    {
+      "path": "stdlib/09-network/47_socket_buffer_sizes.xl",
+      "title": "在启动引擎前检查 TCP 缓冲区大小",
+      "stdout": "invalid size\ntrue\n"
+    },
+    {
       "path": "stdlib/10-http/02_read_fixed_body.xl",
       "title": "按 Content-Length 读取 HTTP 消息正文",
       "stdout": "tea\n"

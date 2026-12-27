@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/09-network/36_try_stop.xl
+// 预期输出 true。
+// tryStop 返回 false 表示这次还没有完成。本例没有活动的套接字，可以转用 stop 等待。
+auto engine = net.engine(1)
+engine.start()
+try
+    bool stopped = engine.tryStop()
+    if not stopped then
+        engine.stop()
+    end
+    println(engine.state == NetEngineState.stopped)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

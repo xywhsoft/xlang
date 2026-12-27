@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/09-network/46_post_error.xl
+// 预期逐行输出 missing item、1、false、missing item。
+// post 没有提供可等待的结果。关闭引擎后，从 wait 接收工作线程报告的第一个错误。
+auto engine = net.engine(1)
+engine.start()
+try
+    engine.post(func()
+        throw ValueError("missing item")
+    end)
+finally
+    engine.close()
+    try
+        assert engine.wait(5000)
+    catch ValueError problem
+        println(problem.message)
+    end
+end
+
+// 计数和第一个错误会保留。再次检查可以取得同一条错误信息。
+println(engine.failureCount)
+println(engine.failureCountSaturated)
+try
+    engine.throwIfFailed()
+catch ValueError saved
+    println(saved.message)
+end

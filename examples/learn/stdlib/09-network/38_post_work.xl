@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/09-network/38_post_work.xl
+// 预期逐行输出 1、1、0。
+// post 立即交回控制权。在完成关闭之后统计，避免任务还没开始就读取结果。
+auto engine = net.engine(1)
+engine.start()
+try
+    engine.post(func()
+        assert 3 + 7 == 10
+    end)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end
+auto stats = engine.snapshot()
+println(stats.postsAccepted)
+println(stats.postsExecuted)
+println(stats.postsRejected)

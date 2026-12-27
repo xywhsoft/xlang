@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/09-network/34_live_backend.xl
+// 预期逐行输出 true、true、true。
+// 引擎启动后，才能向指定工作线程查询后端。这里只有一个线程，索引从 0 开始。
+auto engine = net.engine(1)
+engine.start()
+try
+    println(engine.state == NetEngineState.running)
+    auto backend = engine.backend(0)
+    println(backend == net.defaultBackend())
+    println(engine.capabilities(0) == net.backendCapabilities(backend))
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

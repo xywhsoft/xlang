@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/09-network/47_socket_buffer_sizes.xl
+// 预期逐行输出 invalid size、true。
+// 先演示负数被拒绝，再设定发送和接收缓冲区。这里只配置引擎，不会建立连接。
+auto engine = net.engine(1)
+try
+    try
+        engine.setTcpSocketBuffers(-1, 8192)
+    catch RangeError
+        println("invalid size")
+    end
+    engine.setTcpSocketBuffers(4096, 8192)
+    println(engine.state == NetEngineState.stopped)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end

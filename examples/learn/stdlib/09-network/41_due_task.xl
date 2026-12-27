@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/09-network/41_due_task.xl
+// 预期输出 now。
+// submitUntil 接受绝对时刻。用 0 表示该时刻已经过去，观察最终返回值。
+auto engine = net.engine(1)
+engine.start()
+try
+    auto task = engine.submitUntil(0, func() as string
+        return "now"
+    end)
+    println(await task)
+finally
+    engine.close()
+    assert engine.wait(5000)
+end
