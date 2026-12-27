@@ -1,0 +1,31 @@
+import pptx
+
+func main(...) as int
+    string fileName = string(arg[1])
+    bytes image = file.readBytes(string(arg[2]))
+    auto deck = pptx.Presentation(720, 540)
+    auto first = deck.addSlide("F1F5F4")
+    first.addText("北坡 & 南坡\r\n茶园 <秋季> \"记录\"", 36, 40, 648, 140, 30, "205147", true, "center")
+    first.addShape("ellipse", 296, 218, 128, 128, "18695C")
+    first.addText("120 kg", 288, 370, 144, 60, align="center")
+    auto second = deck.addSlide()
+    second.addText("样本 A", 36, 40, 648, 80, size=28, font="Calibri")
+    second.addPNG(image, 90, 142, 300, 200, "样本 A & B")
+    second.addPNG(image, 420, 142, 150, 100)
+    assert second.pictureCount() == 2 and second.picture(0) == image
+    assert deck.count() == 2
+    deck.save(fileName)
+    bytes saved = file.readBytes(fileName)
+    try
+        deck.save(fileName)
+        assert false, "existing file"
+    catch IOError caught
+    end
+    assert file.readBytes(fileName) == saved
+    auto last = deck.addSlide("125342")
+    last.addText("记录完毕", 60, 196, 600, 80, 36, "FFFFFF", align="right")
+    last.addPNG(image, 60, 324, 240, 160)
+    deck.save(fileName, overwrite=true)
+    assert deck.count() == 3
+    return 0
+end

@@ -1,0 +1,105 @@
+{
+  "name": "pptx",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/harvest.xl": "b1be8e80301f5ac0c91d51059df8a2a18e271c0c6fbdf98931bc3bc9519e7fc2",
+    "README.md": "c2744314d66f32f9a2f938f7d99ef6c3344facba820de3ab2a98d80658b398f6",
+    "src/legacy.xl": "3ed73897b7de8e490bb607756805bc8d23e1cb88e1d93bf003261291c0f48d06",
+    "src/parts.xl": "32faf80ba4f0b23590b091851bf0b3677990386b51e6c61034151aa74733bf31",
+    "src/presentation.xl": "46720e5e1db36345a090170e4299b5652fd95c1f215a346acf192d3c99e2d9e0",
+    "src/slide.xl": "b8323ea45516acbe89a80340072074d85e79738f19f0c0c7e965fdc2861ba5aa",
+    "test/errors.xl": "6a0f8b704c15fa5cfa3379e9a8ff7f100e0bb0996308fa8525850e9b92828156",
+    "test/roundtrip.xl": "1342b0dc368a039cfedf53cb0ad77423e51519e3c4fd83bceec87893dae1db32",
+    "xlang.package.json": "e71f47a8d0e1fd0b8519e344cd904efa77f4495cfc872b49728d24cbf00bd027"
+  },
+  "tests": [
+    {
+      "source": "extlib_pptx.xl",
+      "sha256": "e752b2c6c8a7d376a66c8bae1a0e5c5189dc9724d459bcdcfa3b770490260b8c"
+    },
+    {
+      "source": "harvest.xl",
+      "sha256": "b1be8e80301f5ac0c91d51059df8a2a18e271c0c6fbdf98931bc3bc9519e7fc2"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "6a0f8b704c15fa5cfa3379e9a8ff7f100e0bb0996308fa8525850e9b92828156"
+    },
+    {
+      "source": "roundtrip.xl",
+      "sha256": "1342b0dc368a039cfedf53cb0ad77423e51519e3c4fd83bceec87893dae1db32"
+    },
+    {
+      "source": "01_convert_shape_position.xl",
+      "sha256": "e0956f1a4c96c048f67ff664375a0d1a6a9d7cc8096460af0ebd65d3d62a488b"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/pptx-win_x64-inojs6l6/pptx-win_x64.zip",
+  "archiveSha256": "fa4fe065a21b73f07b1979a451280510d455cee884766b1bab3886debccd5b00",
+  "reference": {
+    "python-pptx": "1.0.2",
+    "lxml": "6.1.1",
+    "outputs": {
+      "harvest.xl/jit": {
+        "sha256": "0e71f19a13c9da5cddea7b624e8854ab57abc06655ddf4cc675bbf113c390bca",
+        "slides": 1,
+        "validatedXmlParts": 5
+      },
+      "harvest.xl/aot": {
+        "sha256": "67a196377e145ed0b9c0095a2c5249cbf0b8a51f441cc2e69d8e26d9ff200b93",
+        "slides": 1,
+        "validatedXmlParts": 5
+      },
+      "roundtrip.xl/jit": {
+        "sha256": "81d9a506ca0f6de7bfd267fc18059864e8694df766b8012c63e0e1e504166f4f",
+        "slides": 3,
+        "validatedXmlParts": 7
+      },
+      "roundtrip.xl/aot": {
+        "sha256": "b2ecaef88ef1dba65ccebf4f5e808eb0526d158e157b4156256b4b8dfb8faadf",
+        "slides": 3,
+        "validatedXmlParts": 7
+      }
+    },
+    "schema": "ECMA-376-4_5th_edition_december_2016.zip",
+    "sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd"
+  },
+  "builders": {
+    "check_pptx_extlib.py": "594c9d5db4aa3f502f6d54212a41b63a83c19c895db89133763f204c46d728b9",
+    "check_ml_extlibs.py": "4045bb04448d11ab28480a62a27f00b8fce11c2bf51f79463bb137a47a1e7bba",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "runtime": {
+    "zip": {
+      "version": "1.0.0",
+      "treeSha256": "71b2bab576f0fb84fd7118f16846b440e4dddef023d26d8e5909d89be79be6f3"
+    },
+    "_libzip": {
+      "version": "1.11.4",
+      "treeSha256": "506340bc7d03192f9cc49bc03545e4a068f4b4345b17e9d05c9ae7667ff1e5aa"
+    },
+    "_zlib": {
+      "version": "1.3.2",
+      "treeSha256": "591bf82299d4d9a27816fc39a63a3959217e31254b485015172ca2c57db25b9a"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "ZIP integrity, part reachability, XML schema and relationship references",
+    "independent readback of Unicode paragraphs, colors, font, geometry, positions and image bytes",
+    "invalid content and bounds, default overwrite prevention and explicit replacement",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/pptx-win_x64-repeat-r9k7ih9t/pptx-win_x64.zip",
+    "archiveSha256": "fa4fe065a21b73f07b1979a451280510d455cee884766b1bab3886debccd5b00"
+  }
+}

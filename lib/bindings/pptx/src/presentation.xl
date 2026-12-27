@@ -1,0 +1,75 @@
+import zip
+
+export class Presentation
+    private int width
+    private int height
+    private array<Slide> slides = []
+
+    create(int width=960, int height=540)
+        if width < 72 or width > 4032 or height < 72 or height > 4032 then throw ValueError "Slide size outside 1 to 56 inches" end
+        self.width = width
+        self.height = height
+    end
+
+    func addSlide(string background="FFFFFF") as Slide
+        if self.slides.length >= 1000 then throw ValueError "Too many slides" end
+        auto slide = Slide(self.width, self.height, background)
+        self.slides.push(slide)
+        return slide
+    end
+
+    func count() as int
+        return self.slides.length
+    end
+
+    func encode() as bytes
+        if self.slides.length == 0 then throw ValueError "No slides to save" end
+        int used = 0
+        for slide in self.slides
+            used += slide.payloadSize()
+            if used > 134217728 then throw ValueError "Presentation exceeds size limit" end
+        end
+        auto archive = zip.create()
+        try
+            archive.add("[Content_Types].xml", contentTypes(self.count()))
+            archive.add("_rels/.rels", relationships(relationship(1, "officeDocument", "ppt/presentation.xml")))
+            archive.add("ppt/theme/theme1.xml", themePart())
+            archive.add("ppt/slideMasters/slideMaster1.xml", masterPart())
+            string master = relationship(1, "slideLayout", "../slideLayouts/slideLayout1.xml") + relationship(2, "theme", "../theme/theme1.xml")
+            archive.add("ppt/slideMasters/_rels/slideMaster1.xml.rels", relationships(master))
+            archive.add("ppt/slideLayouts/slideLayout1.xml", layoutPart())
+            archive.add("ppt/slideLayouts/_rels/slideLayout1.xml.rels", relationships(relationship(1, "slideMaster", "../slideMasters/slideMaster1.xml")))
+
+            array<string> links = [relationship(1, "slideMaster", "slideMasters/slideMaster1.xml")]
+            array<string> ids = []
+            for i, slide in self.slides
+                string fileName = "slide" + string(i + 1) + ".xml"
+                archive.add("ppt/slides/" + fileName, slide.slideXML())
+                array<string> refs = [relationship(1, "slideLayout", "../slideLayouts/slideLayout1.xml")]
+                int j = 0
+                while j < slide.pictureCount()
+                    string path = "media/image" + string(i + 1) + "_" + string(j + 1) + ".png"
+                    archive.add("ppt/" + path, Buffer(slide.picture(j)))
+                    refs.push(relationship(j + 2, "image", "../" + path))
+                    j += 1
+                end
+                archive.add("ppt/slides/_rels/" + fileName + ".rels", relationships(string.join(refs, "")))
+                links.push(relationship(i + 2, "slide", "slides/slide" + string(i + 1) + ".xml"))
+                ids.push("<p:sldId id='" + string(256 + i) + "' r:id='rId" + string(i + 2) + "'/>")
+            end
+            archive.add("ppt/_rels/presentation.xml.rels", relationships(string.join(links, "")))
+            string xml = "<p:presentation" + namespaces() + "><p:sldMasterIdLst><p:sldMasterId id='2147483648' r:id='rId1'/></p:sldMasterIdLst>"
+            xml = xml + "<p:sldIdLst>" + string.join(ids, "") + "</p:sldIdLst><p:sldSz cx='" + string(self.width * 12700) + "' cy='" + string(self.height * 12700) + "'/>"
+            archive.add("ppt/presentation.xml", xml + "<p:notesSz cx='6858000' cy='9144000'/></p:presentation>")
+            return archive.finish().toBytes()
+        finally
+            archive.close()
+        end
+    end
+
+    func save(string path, bool overwrite=false)
+        if path == "" or path.contains("\0") then throw ValueError "Invalid output path" end
+        if not overwrite and file.exists(path) then throw IOError "Output already exists" end
+        if not file.writeBytesAtomic(path, self.encode()) then throw IOError "Cannot save presentation" end
+    end
+end

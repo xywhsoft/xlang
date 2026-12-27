@@ -1,0 +1,39 @@
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func slideLayout(int id) as string
+    return lookup(["Title Slide", "Title and Content", "Section Header", "Two Content", "Comparison",
+                   "Title Only", "Blank", "Content with Caption", "Picture with Caption"], id)
+end
+
+export func transition(int id) as string
+    return lookup(["none", "fade", "push", "wipe", "split", "cut", "cover", "uncover", "zoom", "morph"], id)
+end
+
+export func animType(int id) as string
+    return lookup(["appear", "fade in", "fly in", "float in", "wipe", "zoom", "bounce", "spin", "grow/shrink", "pulse"], id)
+end
+
+export func chartType(int id) as string
+    return lookup(["column", "bar", "line", "pie", "area", "scatter", "bubble", "radar", "stock", "surface"], id)
+end
+
+export func shapeType(int id) as string
+    return lookup(["rectangle", "rounded rectangle", "ellipse", "triangle", "diamond", "pentagon",
+                   "hexagon", "arrow right", "star 5", "cloud"], id)
+end
+
+// 兼容 1.0 返回整数毫米的约定，避免先乘 10 溢出。
+export func emuToCm(int emu) as int
+    return int(emu / 36000)
+end
+
+export func colorScheme(int id) as string
+    return lookup(["Office Theme", "Grayscale", "Apex", "Aspect", "Civic", "Concourse", "Equity", "Flow"], id)
+end
+
+export func bulletStyle(int id) as string
+    return lookup(["none", "disc", "circle", "square", "dash", "arrow", "check", "diamond"], id)
+end

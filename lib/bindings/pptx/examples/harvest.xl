@@ -1,0 +1,12 @@
+import pptx
+
+func main(...) as int
+    auto deck = pptx.Presentation()
+    auto slide = deck.addSlide("F3F7F5")
+    slide.addText("秋茶采收记录", 60, 58, 840, 68, 40, "125342", true)
+    slide.addText("北坡茶园", 62, 224, 800, 46, 26)
+    slide.addText("十月共采收 120 公斤鲜叶", 62, 288, 800, 60, 30)
+    deck.save(string(arg[1]))
+    println(deck.count())
+    return 0
+end

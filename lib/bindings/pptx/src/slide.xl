@@ -1,0 +1,139 @@
+func xmlText(string value) as string
+    if string.byteLen(value) > 1048576 or value.contains("￾") or value.contains("￿") then throw ValueError "Invalid XML text" end
+    for c in string.bytes(value)
+        if c < 32 and c != 9 and c != 10 and c != 13 then throw ValueError "Invalid XML control character" end
+    end
+    string text = string.replace(value, "&", "&amp;")
+    text = string.replace(text, "<", "&lt;")
+    text = string.replace(text, ">", "&gt;")
+    text = string.replace(text, "\"", "&quot;")
+    return string.replace(text, "'", "&apos;")
+end
+
+func solid(string rgb) as string
+    if string.byteLen(rgb) != 6 then throw ValueError "Expected RRGGBB" end
+    for c in string.bytes(rgb)
+        if (c >= 48 and c <= 57) or (c >= 65 and c <= 70) or (c >= 97 and c <= 102) then continue end
+        throw ValueError "Invalid RGB color"
+    end
+    return "<a:solidFill><a:srgbClr val='" + rgb + "'/></a:solidFill>"
+end
+
+func geometry(string kind) as string
+    for name in ["rect", "roundRect", "ellipse", "triangle", "diamond", "pentagon", "hexagon", "rightArrow", "star5", "cloud"]
+        if kind == name then return "<a:prstGeom prst='" + kind + "'><a:avLst/></a:prstGeom>" end
+    end
+    throw ValueError "Unsupported shape"
+end
+
+func paragraphs(string text, string font, int size, string color, bool bold, string align) as string
+    if font == "" or string.byteLen(font) > 128 or size < 1 or size > 400 then throw ValueError "Invalid font or size" end
+    string alignment = "l"
+    if align == "center"
+        alignment = "ctr"
+    elseif align == "right"
+        alignment = "r"
+    elseif align != "left"
+        throw ValueError "Invalid text alignment"
+    end
+    string typeface = xmlText(font)
+    string style = "<a:rPr lang='zh-CN' sz='" + string(size * 100) + "'"
+    if bold then style = style + " b='1'" end
+    style = style + ">" + solid(color) + "<a:latin typeface='" + typeface + "'/><a:ea typeface='" + typeface + "'/></a:rPr>"
+    string cleaned = string.replace(string.replace(xmlText(text), "\r\n", "\n"), "\r", "\n")
+    auto lines = string.split(cleaned, "\n")
+    if lines.length > 1000 then throw ValueError "Too many text paragraphs" end
+    array<string> result = ["<p:txBody><a:bodyPr wrap='square' lIns='0' tIns='0' rIns='0' bIns='0' anchor='t'><a:noAutofit/></a:bodyPr><a:lstStyle/>"]
+    for line in lines
+        result.push("<a:p><a:pPr algn='" + alignment + "'/><a:r>" + style + "<a:t>" + line + "</a:t></a:r></a:p>")
+    end
+    return string.join(result, "") + "</p:txBody>"
+end
+
+func checkPNG(bytes image)
+    if image.length < 45 or image.length > 8388608 then throw ValueError "Invalid PNG size" end
+    bytes signature = b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR"
+    for i, c in signature
+        if image[i] != c then throw ValueError "Expected PNG header" end
+    end
+    bytes tail = b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"
+    for i, c in tail
+        if image[image.length - tail.length + i] != c then throw ValueError "Expected PNG end" end
+    end
+end
+
+export class Slide
+    private int width
+    private int height
+    private string background
+    private array<string> shapes = []
+    private array<bytes> pictures = []
+    private int used = 0
+
+    create(int width, int height, string background)
+        self.width = width
+        self.height = height
+        self.background = solid(background)
+    end
+
+    private func transform(int x, int y, int width, int height) as string
+        if x < 0 or y < 0 or width < 1 or height < 1 or x > self.width - width or y > self.height - height
+            throw ValueError "Object outside slide bounds"
+        end
+        string offset = "<a:off x='" + string(x * 12700) + "' y='" + string(y * 12700) + "'/>"
+        return "<a:xfrm>" + offset + "<a:ext cx='" + string(width * 12700) + "' cy='" + string(height * 12700) + "'/></a:xfrm>"
+    end
+
+    private func appendShape(string xml, int extra=0)
+        int count = string.byteLen(xml) + extra
+        if self.shapes.length >= 10000 or self.used + count > 33554432 then throw ValueError "Slide exceeds size limit" end
+        self.shapes.push(xml)
+        self.used += count
+    end
+
+    private func shape(string properties, string body)
+        string id = string(self.shapes.length + 2)
+        string nv = "<p:cNvSpPr/>"
+        if body != "" then nv = "<p:cNvSpPr txBox='1'/>" end
+        string xml = "<p:sp><p:nvSpPr><p:cNvPr id='" + id + "' name='Shape " + id + "'/>" + nv + "<p:nvPr/></p:nvSpPr>"
+        self.appendShape(xml + "<p:spPr>" + properties + "<a:ln><a:noFill/></a:ln></p:spPr>" + body + "</p:sp>")
+    end
+
+    func addText(string text, int x, int y, int width, int height, int size=24, string color="182835", bool bold=false, string align="left", string font="Microsoft YaHei")
+        string props = self.transform(x, y, width, height) + geometry("rect") + "<a:noFill/>"
+        self.shape(props, paragraphs(text, font, size, color, bold, align))
+    end
+
+    func addShape(string kind, int x, int y, int width, int height, string color)
+        self.shape(self.transform(x, y, width, height) + geometry(kind) + solid(color), "")
+    end
+
+    func addPNG(bytes image, int x, int y, int width, int height, string description="")
+        checkPNG(image)
+        if string.byteLen(description) > 1024 then throw ValueError "Image description too long" end
+        string id = string(self.shapes.length + 2)
+        string rel = string(self.pictures.length + 2)
+        string xml = "<p:pic><p:nvPicPr><p:cNvPr id='" + id + "' name='Picture " + id + "' descr='" + xmlText(description) + "'/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>"
+        xml = xml + "<p:blipFill><a:blip r:embed='rId" + rel + "'/><a:stretch><a:fillRect/></a:stretch></p:blipFill>"
+        self.appendShape(xml + "<p:spPr>" + self.transform(x, y, width, height) + geometry("rect") + "</p:spPr></p:pic>", image.length)
+        self.pictures.push(image)
+    end
+
+    func payloadSize() as int
+        return self.used
+    end
+
+    func slideXML() as string
+        string xml = "<p:sld" + namespaces() + "><p:cSld><p:bg><p:bgPr>" + self.background + "</p:bgPr></p:bg>"
+        return xml + shapeTree(string.join(self.shapes, "")) + "</p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>"
+    end
+
+    func pictureCount() as int
+        return self.pictures.length
+    end
+
+    func picture(int index) as bytes
+        if index < 0 or index >= self.pictures.length then throw ValueError "Invalid picture index" end
+        return self.pictures[index]
+    end
+end

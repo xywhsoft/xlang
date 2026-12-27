@@ -37,7 +37,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 29 个 Windows x64 候选，其中 12 个为纯源码包，17 个携带上游原生库。另 30 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `pptx` 的演示文档生成和独立读取验证。
+2026-12-27 已有 30 个 Windows x64 候选，其中 13 个为纯源码包，17 个携带上游原生库。另 29 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `pkg.math` 的稳定数值运算、统计和边界校验。
 
 ### 原生机器学习包设计
 
@@ -95,6 +95,10 @@
 [8 个入口](../dev/release-materials/provenance/core-storage-lmdb-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
 
 ### 文档与网页候选
+
+[pptx 2.0.0](../lib/bindings/pptx/README.md) 生成多页演示文档，支持可编辑文本、预设形状、PNG 嵌入、自定义页面尺寸和原子保存。保留原有 8 个辅助接口。运行 `python -B tools/check_pptx_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[5 个入口](../dev/release-materials/provenance/core-documents-pptx-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。分别生成单页和三页文件，检查 ZIP、关系、部件可达性和 ECMA-376 XML 架构，再用 python-pptx 读取页序、尺寸、文本、样式、形状和原始图片字节。覆盖越界、非法输入和覆盖保护。两份扩展源码归档相同。依赖运行目录的 `zip`、`_libzip` 和 `_zlib`。Linux、桌面阅读器渲染、导入已有文档和图表编辑待验证或开发。
 
 [html5 2.0.0](../lib/bindings/html5/README.md) 使用 Lexbor 3.0.0 解析 HTML、查找 CSS 选择器匹配的元素、遍历 DOM、提取文本和属性、修改属性并序列化。保留原有 7 个接口，去掉转义结果约 500 字节的截断。运行 `python -B tools/check_html5_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

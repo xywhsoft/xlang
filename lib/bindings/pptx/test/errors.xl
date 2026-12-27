@@ -1,0 +1,53 @@
+import pptx
+
+func main(...) as int
+    for size in [0, 71, 4033, 1000000000]
+        try
+            pptx.Presentation(width=size)
+            assert false, "dimensions"
+        catch ValueError caught
+        end
+    end
+    auto deck = pptx.Presentation()
+    try
+        deck.encode()
+        assert false, "empty presentation"
+    catch ValueError caught
+    end
+    auto slide = deck.addSlide()
+    for rgb in ["#112233", "FFFFF", "G00000", ""]
+        try
+            slide.addShape("rect", 0, 0, 50, 50, rgb)
+            assert false, "invalid color"
+        catch ValueError caught
+        end
+    end
+    for offset in [-1, 901, 9223372036854775807]
+        try
+            slide.addShape("rect", offset, 0, 60, 60, "FFFFFF")
+            assert false, "outside slide"
+        catch ValueError caught
+        end
+    end
+    try
+        slide.addShape("invalid", 0, 0, 10, 10, "FFFFFF")
+        assert false, "unknown shape"
+    catch ValueError caught
+    end
+    for text in ["x\0y", "x\x01z"]
+        try
+            slide.addText(text, 10, 10, 20, 20)
+            assert false, "invalid XML"
+        catch ValueError caught
+        end
+    end
+    try
+        slide.addPNG(b"not a png", 10, 10, 40, 30)
+        assert false, "invalid PNG"
+    catch ValueError caught
+    end
+    assert slide.payloadSize() == 0 and slide.pictureCount() == 0
+    slide.addText("ok", 30, 30, 400, 70)
+    assert deck.encode().length > 1000
+    return 0
+end

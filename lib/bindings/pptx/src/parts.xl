@@ -1,0 +1,63 @@
+// Open Packaging Conventions。此处的路径、类型和关系标识都由包内代码生成。
+func relationship(int id, string kind, string target) as string
+    return "<Relationship Id='rId" + string(id) + "' Type='http://schemas.openxmlformats.org/officeDocument/2006/relationships/" + kind + "' Target='" + target + "'/>"
+end
+
+func relationships(string entries) as string
+    return "<Relationships xmlns='http://schemas.openxmlformats.org/package/2006/relationships'>" + entries + "</Relationships>"
+end
+
+func contentType(string path, string kind) as string
+    return "<Override PartName='/ppt/" + path + "' ContentType='application/vnd.openxmlformats-officedocument." + kind + "+xml'/>"
+end
+
+func contentTypes(int count) as string
+    array<string> parts = ["<Types xmlns='http://schemas.openxmlformats.org/package/2006/content-types'>",
+        "<Default Extension='rels' ContentType='application/vnd.openxmlformats-package.relationships+xml'/>",
+        "<Default Extension='xml' ContentType='application/xml'/>", "<Default Extension='png' ContentType='image/png'/>",
+        contentType("presentation.xml", "presentationml.presentation.main"),
+        contentType("slideMasters/slideMaster1.xml", "presentationml.slideMaster"),
+        contentType("slideLayouts/slideLayout1.xml", "presentationml.slideLayout"),
+        contentType("theme/theme1.xml", "theme")]
+    int i = 1
+    while i <= count
+        parts.push(contentType("slides/slide" + string(i) + ".xml", "presentationml.slide"))
+        i += 1
+    end
+    return string.join(parts, "") + "</Types>"
+end
+
+func namespaces() as string
+    return " xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main' xmlns:r='http://schemas.openxmlformats.org/officeDocument/2006/relationships' xmlns:p='http://schemas.openxmlformats.org/presentationml/2006/main'"
+end
+
+func shapeTree(string shapes) as string
+    return "<p:spTree><p:nvGrpSpPr><p:cNvPr id='1' name=''/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>" + shapes + "</p:spTree>"
+end
+
+func masterPart() as string
+    string xml = "<p:sldMaster" + namespaces() + "><p:cSld>" + shapeTree("") + "</p:cSld>"
+    xml = xml + "<p:clrMap bg1='lt1' tx1='dk1' bg2='lt2' tx2='dk2' accent1='accent1' accent2='accent2' accent3='accent3' accent4='accent4' accent5='accent5' accent6='accent6' hlink='hlink' folHlink='folHlink'/>"
+    return xml + "<p:sldLayoutIdLst><p:sldLayoutId id='2147483649' r:id='rId1'/></p:sldLayoutIdLst></p:sldMaster>"
+end
+
+func layoutPart() as string
+    string xml = "<p:sldLayout" + namespaces() + " type='blank' preserve='1'><p:cSld name='Blank'>" + shapeTree("") + "</p:cSld>"
+    return xml + "<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>"
+end
+
+func themePart() as string
+    string xml = "<a:theme xmlns:a='http://schemas.openxmlformats.org/drawingml/2006/main' name='xlang'><a:themeElements><a:clrScheme name='Office'>"
+    array<string> names = ["dk1", "lt1", "dk2", "lt2", "accent1", "accent2", "accent3", "accent4", "accent5", "accent6", "hlink", "folHlink"]
+    array<string> colors = ["182835", "FFFFFF", "324D59", "EAF2F3", "13776E", "B44A32", "576B9A", "D19024", "6B4F89", "38659C", "1164A3", "6B4F89"]
+    for i, name in names
+        xml = xml + "<a:" + name + "><a:srgbClr val='" + colors[i] + "'/></a:" + name + ">"
+    end
+    string font = "<a:latin typeface='Calibri'/><a:ea typeface='Microsoft YaHei'/><a:cs typeface='Arial'/>"
+    xml = xml + "</a:clrScheme><a:fontScheme name='Default'><a:majorFont>" + font + "</a:majorFont><a:minorFont>" + font + "</a:minorFont></a:fontScheme>"
+    string fill = "<a:solidFill><a:schemeClr val='phClr'/></a:solidFill>"
+    string stroke = "<a:ln w='12700'>" + fill + "</a:ln>"
+    string effect = "<a:effectStyle><a:effectLst/></a:effectStyle>"
+    xml = xml + "<a:fmtScheme name='Default'><a:fillStyleLst>" + fill + fill + fill + "</a:fillStyleLst><a:lnStyleLst>" + stroke + stroke + stroke + "</a:lnStyleLst>"
+    return xml + "<a:effectStyleLst>" + effect + effect + effect + "</a:effectStyleLst><a:bgFillStyleLst>" + fill + fill + fill + "</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>"
+end
