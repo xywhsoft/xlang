@@ -583,6 +583,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 Windows 使用 libpq 18.7，Linux 使用 libpq 18.6，两端分别连接隔离的 PostgreSQL 18.6 服务。Linux 在无网卡的 QEMU 虚拟机内运行，额外验证了 glibc 分配失败。OAuth 使用测试验证器，未接入外部身份提供商或 GSS 服务。
 
+## 2026-12-27 第三十五批本地候选包
+
+[第三十五批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261227-35.json)对应 Windows 1,081 项、Linux 1,079 项。本批将 RabbitMQ 更新到两端均通过验收的 2.20.1，其余 14 个包与第三十四批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261227-35/`。每端核对了 371 个范例和 386 个本地链接。两次独立组装的 ZIP、文件索引及验收清单逐字节相同。
+
+Windows 合并目录的 371 个范例均通过静态检查。14 个库的 219 个离线范例通过 JIT 和独立 AOT，包括 [RabbitMQ 包裹消息头](../lib/bindings/rabbitmq/examples/parcel_headers.xl)。Linux 归档沿用逐库验收记录。Windows 有 7 个、Linux 有 6 个 USB 范例仅在模拟后端运行。本批存储查询在 Linux 使用 QEMU，Windows 只检查未指定设备时的退出提示。两端均未验收实体硬件。未替换安装目录或对外发布。
+
 ## 2026-12-27 第三十四批本地候选包
 
 [第三十四批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261227-34.json)对应 Windows 1,079 项、Linux 1,077 项。本批将 YAML 更新到双端验收过的 2.61.0，其余 14 个包与上一批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261227-34/`，每端均核对 370 个范例和 385 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
