@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/17-collections/22_overwrite_field.xl
+// 预期逐行输出 3、7、1。
+// 先保存原数量，再修改记录。副本和更新后的值可以用来显示本次变化。
+auto order = DynamicFields()
+assert order.set("qty", 3)
+var previous = order.copy("qty")
+assert order.set("qty", 7)
+println(previous)
+println(order.get("qty"))
+println(order.length)

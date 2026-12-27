@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/17-collections/29_field_capacity.xl
+// 预期逐行输出 true、0、1、0。
+// 容量是可以容纳的数量，长度是实际字段数。预留空间时长度保持不变。
+auto order = DynamicFields()
+assert order.reserve(12)
+println(order.capacity >= 12)
+println(order.length)
+assert order.set("item", "tea")
+println(order.length)
+assert order.clear()
+assert order.trim()
+println(order.length)

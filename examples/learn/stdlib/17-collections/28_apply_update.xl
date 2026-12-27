@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/17-collections/28_apply_update.xl
+// 预期逐行输出 tea、7。
+// 本次修订只改数量。省去第二个参数时同名字段会被覆盖，原有商品名仍在。
+auto order = DynamicFields()
+assert order.set("item", "tea")
+assert order.set("qty", 3)
+auto update = DynamicFields()
+assert update.set("qty", 7)
+assert order.merge(update)
+println(order.get("item"))
+println(order.get("qty"))

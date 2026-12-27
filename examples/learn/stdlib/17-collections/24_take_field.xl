@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/17-collections/24_take_field.xl
+// 预期逐行输出 SAVE5、true、SAVE5、false。
+// get 只读取。take 把值交给调用者并从记录里删除，适合只应处理一次的字段。
+auto order = DynamicFields()
+assert order.set("coupon", "SAVE5")
+println(order.get("coupon"))
+println(order.has("coupon"))
+println(order.take("coupon"))
+println(order.has("coupon"))

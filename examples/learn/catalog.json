@@ -20282,6 +20282,56 @@
       "stdout": "true\nfalse\ntea\ntrue\nfalse\n"
     },
     {
+      "path": "stdlib/17-collections/21_one_field.xl",
+      "title": "写入一件商品并按字段名读回",
+      "stdout": "0\ntea\n1\n"
+    },
+    {
+      "path": "stdlib/17-collections/22_overwrite_field.xl",
+      "title": "修改同一个数量字段而不增加字段数",
+      "stdout": "3\n7\n1\n"
+    },
+    {
+      "path": "stdlib/17-collections/23_missing_field.xl",
+      "title": "检查可选备注并尝试两次删除",
+      "stdout": "true\ntrue\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/17-collections/24_take_field.xl",
+      "title": "比较查看和取走同一张优惠券",
+      "stdout": "SAVE5\ntrue\nSAVE5\nfalse\n"
+    },
+    {
+      "path": "stdlib/17-collections/25_field_views.xl",
+      "title": "分别读取字段名、值和成对的条目",
+      "stdout": "item\ntea\nitem\ntea\n"
+    },
+    {
+      "path": "stdlib/17-collections/26_edit_draft.xl",
+      "title": "复制一份订单并单独修改草稿",
+      "stdout": "3\n5\n"
+    },
+    {
+      "path": "stdlib/17-collections/27_fill_defaults.xl",
+      "title": "合并默认字段时保留已选的数量",
+      "stdout": "3\ncup\n2\n"
+    },
+    {
+      "path": "stdlib/17-collections/28_apply_update.xl",
+      "title": "合并修订时只覆盖同名字段",
+      "stdout": "tea\n7\n"
+    },
+    {
+      "path": "stdlib/17-collections/29_field_capacity.xl",
+      "title": "为一批字段预留空间并在处理后清空",
+      "stdout": "true\n0\n1\n0\n"
+    },
+    {
+      "path": "stdlib/17-collections/30_dynamic_record.xl",
+      "title": "将字段集合交给接收动态值的代码",
+      "stdout": "tea\n3\ntea\n"
+    },
+    {
       "path": "extlibs/aho-corasick/02_scan_across_chunks.xl",
       "title": "在跨分块的文本中继续匹配",
       "stdout": "tea [6,9)\n",

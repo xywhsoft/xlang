@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/17-collections/25_field_views.xl
+// 预期逐行输出 item、tea、item、tea。
+// 用只有一个字段的记录看清返回结构。items 中的每一项都包含名字和值。
+auto order = DynamicFields()
+assert order.set("item", "tea")
+var names = order.keys()
+var values = order.values()
+var pairs = order.items()
+println(names[0])
+println(values[0])
+println(pairs[0][0])
+println(pairs[0][1])

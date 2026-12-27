@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/17-collections/23_missing_field.xl
+// 预期逐行输出 true、true、false、false。
+// 备注为空字符串时字段仍然存在。删除一次后，再删同名字段会返回 false。
+auto order = DynamicFields()
+assert order.set("note", "")
+println(order.has("note"))
+println(order.remove("note"))
+println(order.has("note"))
+println(order.remove("note"))

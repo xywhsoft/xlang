@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/17-collections/27_fill_defaults.xl
+// 预期逐行输出 3、cup、2。
+// 默认值只补缺项。第二个参数传 false，保留订单上已经填写的数量。
+auto order = DynamicFields()
+assert order.set("qty", 3)
+auto defaults = DynamicFields()
+assert defaults.set("qty", 1)
+assert defaults.set("unit", "cup")
+assert order.merge(defaults, false)
+println(order.get("qty"))
+println(order.get("unit"))
+println(order.length)

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/17-collections/21_one_field.xl
+// 预期逐行输出 0、tea、1。
+// 空记录的字段数是零。把 item 这个名字交给 set 写入，再交给 get 读取。
+auto order = DynamicFields()
+println(order.length)
+assert order.set("item", "tea")
+println(order.get("item"))
+println(order.length)

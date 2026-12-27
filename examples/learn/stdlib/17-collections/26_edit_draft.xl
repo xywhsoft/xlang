@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/17-collections/26_edit_draft.xl
+// 预期逐行输出 3、5。
+// 记录中的数量是整数。只对草稿重新赋值，再分别读取两份记录。
+auto order = DynamicFields()
+assert order.set("qty", 3)
+auto draft = order.clone()
+assert draft.set("qty", 5)
+println(order.get("qty"))
+println(draft.get("qty"))

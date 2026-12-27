@@ -65,6 +65,26 @@
 - [在有序数组中二分查找](17-collections/03_search_sorted_array.xl)
 - [在重复的排序结果中找第一个位置](17-collections/10_first_duplicate.xl)
 
+### 动态订单字段
+
+已经知道名字时，用 `get` 读取或用 `take` 取走。观察取走前后的 `has` 结果。需要处理所有字段时，先看一个条目的结构。
+
+- [写入一件商品并按字段名读回](17-collections/21_one_field.xl)
+- [修改同一个数量字段而不增加字段数](17-collections/22_overwrite_field.xl)
+- [检查可选备注并尝试两次删除](17-collections/23_missing_field.xl)
+- [比较查看和取走同一张优惠券](17-collections/24_take_field.xl)
+- [分别读取字段名、值和成对的条目](17-collections/25_field_views.xl)
+
+试着给一份订单补齐默认值，再把顾客的修改合并进去。第 27、28 课的区别是遇到相同字段时保留哪一边。最后把订单交给按字段名读取动态值的代码。
+
+- [复制一份订单并单独修改草稿](17-collections/26_edit_draft.xl)
+- [合并默认字段时保留已选的数量](17-collections/27_fill_defaults.xl)
+- [合并修订时只覆盖同名字段](17-collections/28_apply_update.xl)
+- [将字段集合交给接收动态值的代码](17-collections/30_dynamic_record.xl)
+- [为一批字段预留空间并在处理后清空](17-collections/29_field_capacity.xl)
+
+第 30 课传给构造器的是 `toValue()` 的返回值。普通字典字面量可以从[混合记录的删除练习](17-collections/07_remove_from_dynamic_dict.xl)开始。
+
 ### 撤销栈
 
 先按后入先出的顺序撤销两步操作，再考虑容量有限、没有记录和需要保留副本的情况。
