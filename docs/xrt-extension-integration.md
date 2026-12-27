@@ -5615,6 +5615,8 @@ python tools/check_xrt_workloads.py run --stage $instrumented --out $suites --ti
 python tools/check_xrt_workloads.py join --stage $instrumented --kit $kit --abi $abi --surfaces $paths --calls $hits --contracts $contracts --suites $suites --out $union --timeout 900
 ```
 
+需要同时核对 XACME 时，参阅[宿主与动态库的联合核验](#2026-12-27-联合核对宿主与动态库调用记录)。
+
 ## 2026-12-25 扩展包的编辑器补全
 
 在 XCRON 的 `describe_local.xl` 中把 `crontab.isValid` 删到 `crontab.is`，旧服务把 `is` 当作关键字，无法补全。现在仅在光标查询时识别 `.` 和 `?.` 后面的关键字前缀。选择 `isValid` 恰好替换两个字符。普通代码的语法与错误诊断保持原样。
@@ -7510,3 +7512,11 @@ Linux 第 426 批在准备 XHTTP-Server 时缺少接口基线，构建中止。�
 构建包含 XHTTP-Server 的原生套件时，会在编译首个依赖前读取并检查文件。单包构建记录实际读取的摘要，组包时复核摘要和文件内容是否发生变化。275 项工具测试通过。Windows 重新构建两个包后，在请求回调创建并关闭 HttpReply、在主线程执行同一操作、不创建 Reply 三组程序，均通过静态与动态的 JIT 和独立运行，12 次均正常退出。
 
 排队中的 Linux 第 430、434 批各补入同一文件，其余构建输入维持原摘要。两批均已重新通过宿主端检查。第 426 批保留原始失败记录，Linux 虚拟机内的构建结果另计。
+
+## 2026-12-27 联合核对宿主与动态库调用记录
+
+[核验记录](../dev/release-materials/provenance/xrt-acme-resident-join-20261227.json) · [886 试用包](#windows-886-试用版) · [本机证书流程](#2026-12-27-xacme-本机证书流程)
+
+执行 `check_xrt_workloads.py join` 时可增加 `--resident <XACME 计数目录> --sdk <配套 include 目录>`。若该批包括本机模拟服务，再加 `--xrt <XRT 仓库>`。工具重新读取原始计数，核对编译器、SDK、XACME 包、声明名、上游版本与报告摘要。在新输出的 `residentXacme` 中查看宿主计数。动态库的统计口径保持不变。
+
+回放 883 版的全部动态库记录后，除新增的宿主部分外，报告与原结果逐项一致。使用 886 版编译器和安装包重新运行 14 个离线程序与本机证书流程，每个程序对每个声明的计数均与原宿主记录一致。43 个入口中观察到 42 个，`xrtAcmeClientIssue` 仍为零。此处的动态库记录仅对应 883 版。

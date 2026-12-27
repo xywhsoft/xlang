@@ -9,6 +9,67 @@ from check_xrt_calls import summarize
 from check_xrt_package_inputs import digest
 
 
+class ResidentTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        package = self.root / "runtime/extlibs/xacme"
+        package.mkdir(parents=True)
+        (package / "api-map.json").write_bytes(b"api")
+        self.provider = self.root / "providers.json"
+        self.provider.write_text(json.dumps({"toolchain": {"xl": "compiler"}}), encoding="utf8")
+        self.inputs = dict(toolchain={"xl": "compiler"}, headers={"xrt.h": "sdk"},
+                           package={"api-map.json": digest(package / "api-map.json")})
+        self.evidence = dict(inputsSha256={"providers": digest(self.provider)}, platform="linux_x64",
+                             sdkSha256="sdk", revision="revision",
+                             packages={"xacme": {"functions": {"called": {}, "unused": {}}}})
+        self.summary = dict(declared=2, observed=1, hits={"called": {"lesson": 2}}, zero=["unused"])
+
+    def replay(self, revision="revision"):
+        path = self.root / "inputs.json"
+        path.write_text(json.dumps(self.inputs), encoding="utf8")
+        result = dict(revision=revision, cases={"lesson": {}}, scope="resident",
+                      inputsSha256=digest(path), summary=self.summary)
+        (self.root / "report.json").write_text(json.dumps(result), encoding="utf8")
+        return workloads.resident_evidence(self.evidence, self.root, self.root, self.root,
+                                           self.root / "sdk", None, 30)
+
+    @patch("check_xacme_calls.check")
+    def test_separate_coverage_and_verified_raw_profiles(self, check):
+        check.return_value = self.summary
+        row = self.replay()
+        self.assertEqual(row["summary"], self.summary)
+        self.assertEqual(row["programs"], 1)
+        self.assertEqual(row["reportSha256"], digest(self.root / "report.json"))
+        check.assert_called_once_with(self.root / "runtime/xl", self.root / "sdk", self.root, 30,
+                                      verify_only=True, server=None)
+        check.side_effect = ValueError("changed counters")
+        with self.assertRaisesRegex(ValueError, "changed counters"):
+            self.replay()
+
+    @patch("check_xacme_calls.check")
+    def test_reject_inputs_from_another_kit(self, check):
+        for bucket, key, error in (("toolchain", "xl", "compiler"), ("headers", "xrt.h", "SDK"),
+                                   ("package", "api-map.json", "package")):
+            with self.subTest(field=bucket), patch.dict(self.inputs[bucket], {key: "other"}):
+                with self.assertRaisesRegex(ValueError, error):
+                    self.replay()
+        self.provider.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "providers"):
+            self.replay()
+        check.assert_not_called()
+
+    @patch("check_xacme_calls.check")
+    def test_require_same_declaration_names_and_revision(self, check):
+        check.return_value = self.summary
+        with self.assertRaisesRegex(ValueError, "revision"):
+            self.replay("old")
+        self.summary["zero"] = ["other"]
+        with self.assertRaisesRegex(ValueError, "declarations"):
+            self.replay()
+
+
 class WorkloadTests(unittest.TestCase):
     def setUp(self):
         self.rows = {

@@ -189,10 +189,44 @@ def observations(evidence, tests, extra, manifest):
     return dict(summary=dict(totals), packages=products)
 
 
+def resident_evidence(evidence, kit, stage, folder, sdk, server, timeout):
+    """Replay the resident program counters without counting them as provider hits."""
+    from check_xacme_calls import check
+
+    providers = stage / "providers.json"
+    inputs = folder / "inputs.json"
+    result = folder / "report.json"
+    require(digest(providers) == evidence["inputsSha256"]["providers"], "different coverage providers")
+    toolchain = read(providers)["toolchain"]
+    recorded = read(inputs)
+    for key, value in recorded["toolchain"].items():
+        require(toolchain.get(key) == value, f"different resident compiler input: {key}")
+    require(recorded["headers"]["xrt.h"] == evidence["sdkSha256"], "different resident SDK")
+    package = kit / "runtime/extlibs/xacme"
+    require(recorded["package"] == {p.relative_to(package).as_posix(): digest(p)
+                                    for p in package.rglob("*") if p.is_file()}, "different resident XACME package")
+    xl = folder / "runtime" / ("xl.exe" if evidence["platform"] == "win_x64" else "xl")
+    before = digest(result)
+    summary = check(xl, sdk, folder, timeout, verify_only=True, server=server)
+    data = read(result)
+    require(before == digest(result) and data["summary"] == summary and recorded == read(inputs)
+            and data["inputsSha256"] == digest(inputs), "resident measurements changed during replay")
+    require(data["revision"] == evidence["revision"], "different resident XRT revision")
+    names = evidence["packages"]["xacme"]["functions"].keys()
+    require(set(summary["hits"]) | set(summary["zero"]) == names and summary["declared"] == len(names),
+            "different resident declarations")
+    return dict(scope=data["scope"], reportSha256=before, inputsSha256=data["inputsSha256"],
+                programs=len(data["cases"]), summary=summary)
+
+
 def audit(args):
     evidence = join(args.kit, args.abi, args.surfaces, args.stage, args.calls, args.timeout)
     tests, extra, manifest = checked_profiles(args.stage, args.contracts, args.suites, args.timeout)
     report = observations(evidence, tests, extra, manifest)
+    if args.resident:
+        server = args.xrt.resolve() / "tools/acme_mock_server.py" if args.xrt else None
+        report["residentXacme"] = resident_evidence(evidence, args.kit, args.stage, args.resident.resolve(),
+                                                    args.sdk.resolve(), server, args.timeout)
     inputs = dict(evidence["inputsSha256"], contracts=digest(args.contracts / "contracts.json"),
                   suites=digest(args.suites / "suites.json"))
     return dict(schema=1, revision=evidence["revision"], platform=evidence["platform"], inputsSha256=inputs,
@@ -211,6 +245,9 @@ def main():
     inputs = ("kit", "abi", "surfaces", "calls", "contracts", "suites")
     for name in inputs:
         verify.add_argument("--" + name, type=Path, required=True)
+    verify.add_argument("--resident", type=Path, help="also replay a separate check_xacme_calls.py result")
+    verify.add_argument("--sdk", type=Path, help="matched include directory used for --resident")
+    verify.add_argument("--xrt", type=Path, help="XRT checkout for a resident loopback run")
     for cmd in (run, verify):
         cmd.add_argument("--stage", type=Path, required=True)
         cmd.add_argument("--out", type=Path, required=True)
@@ -222,6 +259,9 @@ def main():
         roots = [args.stage, ROOT / "release", BINDINGS]
         if args.mode == "join":
             roots.extend(getattr(args, key).resolve() for key in inputs)
+            require(bool(args.resident) == bool(args.sdk) and (not args.xrt or args.resident),
+                    "--resident and --sdk must be used together, with --xrt only for loopback")
+            roots.extend(path.resolve() for path in (args.resident, args.sdk, args.xrt) if path)
         require(not out.exists() and not any(out.is_relative_to(p) for p in roots),
                 "choose a fresh output outside runtime, measurements and packages")
         require(args.timeout > 0 and getattr(args, "jobs", 1) > 0, "expected positive jobs and timeout")
@@ -234,6 +274,9 @@ def main():
                 json.dump(result, stream, sort_keys=True, indent=2)
                 stream.write("\n")
             print(json.dumps(result["summary"], sort_keys=True))
+            if "residentXacme" in result:
+                counts = result["residentXacme"]["summary"]
+                print(f"XACME resident coverage (separate): {counts['observed']}/{counts['declared']}")
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as error:
         parser.exit(1, f"XRT workload verification failed: {error}\n")
 

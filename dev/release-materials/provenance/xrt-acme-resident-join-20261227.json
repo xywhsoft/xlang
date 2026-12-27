@@ -1,0 +1,231 @@
+{
+  "scope": "Optional resident coverage on the verified 883 aggregate, plus a fresh XACME capture with the 886 CLI. Dynamic provider observations and resident gcov stay separate.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial886-20261227.json",
+  "toolTests": 278,
+  "cliRejections": 3,
+  "priorProfiles": "xrt-all-calls-883-20261227.json",
+  "providerSummary": {
+    "additionalContracts": 561,
+    "additionalSuites": 66,
+    "declared": 3352,
+    "equivalentZero": 9,
+    "examples": 2671,
+    "noCounter": 45,
+    "observed": 3298,
+    "unobserved": 0
+  },
+  "resident": {
+    "inputsSha256": "db60a67ef788114c83bebe99a280ff7b14ce5390be88f624691305b94402968a",
+    "programs": 15,
+    "reportSha256": "b1d1c7ea65a114996db6615c3d48b0a93f2432547e93e4fe904352c2b4961f89",
+    "scope": "Offline plus loopback generated C relinked with a profiled resident XACME. Includes internal calls.",
+    "summary": {
+      "declared": 43,
+      "hits": {
+        "xrtAcmeAccountConfigInit": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeCleanupPending": {
+          "test/basic.xl": 2,
+          "test/callback_retry.xl": 1,
+          "test/flow.xl": 3,
+          "test/providers.xl": 6,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeClientAccountPem": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeClientCleanup": {
+          "test/flow.xl": 3
+        },
+        "xrtAcmeClientConfigInit": {
+          "test/flow.xl": 3
+        },
+        "xrtAcmeClientCreate": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeClientDeactivate": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeClientDestroy": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeClientIssueEx": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeClientIssueStored": {
+          "test/flow.xl": 3
+        },
+        "xrtAcmeClientRevoke": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeClientRollover": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeDnsAli": {
+          "test/basic.xl": 1,
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAliConfigInit": {
+          "test/basic.xl": 1,
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAliProviderUnit": {
+          "test/basic.xl": 1,
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAws": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAwsConfigInit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAwsProviderUnit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsCf": {
+          "test/providers.xl": 1,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeDnsCfConfigInit": {
+          "test/providers.xl": 1,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeDnsCfProviderUnit": {
+          "test/providers.xl": 1,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeDnsHuawei": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsHuaweiConfigInit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsHuaweiProviderUnit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsProviderCount": {
+          "examples/registry.xl": 6,
+          "test/basic.xl": 2,
+          "test/registry.xl": 86
+        },
+        "xrtAcmeDnsProviderId": {
+          "examples/registry.xl": 5,
+          "test/basic.xl": 1,
+          "test/registry.xl": 69
+        },
+        "xrtAcmeDnsProviderValidate": {
+          "examples/local_callback.xl": 1,
+          "examples/propagation.xl": 2,
+          "test/basic.xl": 2,
+          "test/callback_retry.xl": 2,
+          "test/flow.xl": 4,
+          "test/providers.xl": 5,
+          "test/retirement.xl": 2
+        },
+        "xrtAcmeDnsTencent": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsTencentConfigInit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsTencentProviderUnit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeGrantUnit": {
+          "examples/local_callback.xl": 1,
+          "examples/propagation.xl": 1,
+          "examples/update_grant.xl": 2,
+          "test/basic.xl": 3,
+          "test/callback_retry.xl": 1,
+          "test/flow.xl": 9,
+          "test/providers.xl": 10,
+          "test/retirement.xl": 3,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeObtain": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeObtainConfigInit": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeStoreListDomains": {
+          "examples/update_grant.xl": 1,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreLoadAccount": {
+          "examples/account_store.xl": 2,
+          "test/flow.xl": 1
+        },
+        "xrtAcmeStoreLoadCert": {
+          "examples/cert_origin.xl": 1,
+          "test/flow.xl": 4,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreLoadCertCa": {
+          "examples/cert_origin.xl": 2,
+          "test/provenance.xl": 3,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreLoadGrant": {
+          "examples/update_grant.xl": 2,
+          "test/flow.xl": 2,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreNeedRenew": {
+          "test/flow.xl": 4
+        },
+        "xrtAcmeStoreSaveAccount": {
+          "examples/account_store.xl": 3,
+          "test/flow.xl": 2
+        },
+        "xrtAcmeStoreSaveCert": {
+          "examples/cert_origin.xl": 2,
+          "test/provenance.xl": 2
+        },
+        "xrtAcmeStoreSaveGrant": {
+          "examples/update_grant.xl": 2,
+          "test/flow.xl": 1,
+          "test/store_versions.xl": 3
+        }
+      },
+      "observed": 42,
+      "zero": [
+        "xrtAcmeClientIssue"
+      ]
+    }
+  },
+  "artifactsPerResidentRun": 225,
+  "notes": [
+    "The existing 883 aggregate excluding the new optional section reproduces the previous JSON. No 886 provider run is claimed here.",
+    "Two raw XACME replays and the fresh host run agree on every declaration count per program. Inputs cover compiler, package, SDK, and local fixture.",
+    "The zero value for xrtAcmeClientIssue is retained even though the public entry reaches the Ex variant."
+  ],
+  "sourceSha256": {
+    "tools/check_xrt_workloads.py": "a33bb58bef03b09e33a24e04c939770cb9d6c95305cd0de9b2e2fd4b5c233d55",
+    "tools/test_check_xrt_workloads.py": "e0dc951c3f8720e6e4dc1256cd250ec11956c78e6724c5339fad682512bdf94c"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "resident579/verify.py": "a575fc97a098cd758377bc793ad0995b83d65a96ecbb949f61b8ff3710d1c85b",
+    "resident579/resident1.json": "1c31c56478fd29fee47961723db62cf74fc5a394f6bf2741c982d6f2ed9cd01d",
+    "resident579/resident1.log": "01b6dab81f4ed89c967c04bf6f009025186d1fb79f716e0f5a88c26d373acd02",
+    "resident579/unit1.log": "777c4f274ab9b3d89b5e134d30be62f4ad27fe9875c750989c8a2abaaff8d237",
+    "resident579/negative1.json": "be29551a231516b23f540a626ed3a10d57976c0db79faf7184b04a65782d004f",
+    "calls555/all1.json": "a35d711ed15b43d9b666442a9e24859d165fd49e0cda69cb9c4cf00884752782",
+    "calls555/instrumented/providers.json": "1873dc08b017d7039139521f5f9d47b5e6072ec2065c69e74fb27ac03e829df4",
+    "value553/kit/report.json": "133e2c8919395312a1babd0b7983e955748283b70f8a17863af0812a91a0bddb",
+    "loop551/programs1/report.json": "b1d1c7ea65a114996db6615c3d48b0a93f2432547e93e4fe904352c2b4961f89",
+    "loop551/programs1/inputs.json": "db60a67ef788114c83bebe99a280ff7b14ce5390be88f624691305b94402968a",
+    "oauth576/acme1/report.json": "b10d956d1c04155cbee130929ef5151edcc33ec77a35d4de31df792f0c1dea68",
+    "oauth576/acme1/inputs.json": "db60a67ef788114c83bebe99a280ff7b14ce5390be88f624691305b94402968a",
+    "oauth576/acme1.log": "fd0611adaf9dc57ca86642d07f954409289df5fa857ab9aceca2f8bcda90307b",
+    "oauth576/acme.py": "4589029f31ec1e7bbc485600c633c92f97ba72a1d8a97b68461b0851bfa2ec46",
+    "oauth576/stage/report.json": "607dad8fe813cf041c69c66e980102f83c44ecbc437befb79e7336371ff92050",
+    "oauth576/kit/report.json": "99d103669e51d1938a3e23e3ac2b150d52617be9a1a3ddf0cc2d82bca812882c",
+    "calls580/units1.log": "e82fc61308a5c96f1a541d8b4a498f3d8d0a13d1f4be299a8eb725d796f70c04",
+    "calls580/units1.json": "bf020c6e0ef0b2cc903bb64b0aeebda3474c47f00ccbfc6971859cd263d5dcf4",
+    "calls580/main.py": "0f7ad5528240724c1a74afe98f384e45bdf61c7ef3b54ff1a844ca2175208e5e"
+  }
+}
