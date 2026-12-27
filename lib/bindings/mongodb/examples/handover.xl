@@ -1,0 +1,33 @@
+import mongodb
+
+// Reject incomplete records before printing the first batch for handover.
+func main(...)
+    auto shape = mongodb.Document("{\"bay\":\"\",\"batches\":[{\"cartons\":0}]}")
+    array<string> rows = [
+        "{\"bay\":\"B07\",\"batches\":[{\"cartons\":18,\"kg\":80},{\"cartons\":6}]}",
+        "{\"bay\":\"A03\",\"batches\":[{\"cartons\":\"4\"}]}",
+        "{\"batches\":[{\"cartons\":2}]}"
+    ]
+    int rejected = 0
+    string bay = ""
+    int cartons = 0
+    for line in rows
+        auto source = mongodb.Document(line)
+        auto label = source.extract(shape)
+        source.close()
+        if label == null then
+            rejected += 1
+            continue
+        end
+        bay = label.requireField("bay").asString()
+        auto batches = label.requireField("batches").asDocument()
+        auto first = batches.requireField("0").asDocument()
+        cartons = int(first.requireField("cartons").asInt32())
+        first.close()
+        batches.close()
+        label.close()
+    end
+    shape.close()
+    assert bay == "B07" and cartons == 18 and rejected == 2
+    println("Handover", bay, cartons, "cartons rejected", rejected)
+end

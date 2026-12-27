@@ -57,6 +57,7 @@ extern "xl_bson_replace_json" @header("mongodb_binding_abi.h") @no_raise @c_span
 extern "xl_bson_replace_bytes" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) @c_outputs(-1,2,3,4) func _replaceBytes(_Bson doc, bytes wire) as (c_int,c_uint,c_uint,point)
 extern "xl_bson_copy_to" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _copyTo(_Bson source, _Bson target) as c_int
 extern "xl_bson_parse" @header("mongodb_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") func _parseDoc(string json) as _Bson?
+extern "xl_bson_extract" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _extract(_Bson source, _Bson shape, _Bson target, c_uint limit) as c_int
 extern "xl_bson_copy_excluding" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_const(1) func _copyExcluding(_Bson source, _Bson? keys) as _Bson?
 extern "xl_bson_decode" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _decodeDoc(bytes wire) as _Bson?
 extern "xl_bson_wire" @header("mongodb_binding_abi.h") @no_raise @c_const(0) @c_result("bytes_view") func _wire(_Bson doc) as bytes
@@ -302,6 +303,21 @@ export class Document
         auto status, domain, code, message = _replaceBytes(self.replacementTarget(), wire)
         if status == -3 then throw RuntimeError "Unable to reserve BSON destination buffer" end
         return checkedValidation(status, domain, code, 0, message)
+    end
+
+    // Extract the fields selected by a typed BSON example. Values in the
+    // example are placeholders. Nested arrays select a positional prefix.
+    func extract(Document pattern, int maxBytes=16777216) as Document?
+        auto input = self.checked()
+        auto shape = pattern.checked()
+        if maxBytes < 5 or maxBytes > 2147483647 then throw ValueError "Invalid BSON extraction limit" end
+        auto result = Document()
+        auto status = _extract(input, shape, result.checked(), c_uint(maxBytes))
+        if status == 1 then return result end
+        result.close()
+        if status == 0 then return null end
+        if status == -1 then throw ValueError "BSON extraction exceeds size or nesting limit" end
+        throw RuntimeError "Unable to extract BSON fields"
     end
 
     func copyExcluding(array<string> keys) as Document

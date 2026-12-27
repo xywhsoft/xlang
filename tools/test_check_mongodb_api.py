@@ -13,6 +13,10 @@ class FieldRangesTest(unittest.TestCase):
         self.assertEqual(signature('@c_const(0) @c_outputs(1,2)', '_Iter field', '(point,c_uint)'),
                          'void (*)(const bson_iter_t*, void**, unsigned int*)')
 
+    def test_bcon_extraction(self):
+        self.assertEqual(signature('@c_const(1)', '_Bson source, _Bson shape, _Bson target, c_uint limit', 'c_int'),
+                         'int (*)(bson_t*, const bson_t*, bson_t*, unsigned int)')
+
     def test_indexed_array_writer(self):
         attr = '@c_sync_callback(3,-1,-1,"first","mongodb_binding_abi.h")'
         self.assertEqual(signature(attr, '_Bson? target, _ArrayNative? parent, string key, _BsonVisitor write', 'bool'),

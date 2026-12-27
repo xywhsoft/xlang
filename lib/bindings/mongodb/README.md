@@ -5,6 +5,23 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 按类型提取交接单
+
+运行 `xl run examples/handover.xl`。[交接单范例](examples/handover.xl)只取货位和第一批箱数。
+一条记录把箱数写成字符串，另一条缺少货位，都不进入交接单。无需启动数据库。
+
+- `source.extract(pattern, maxBytes=16777216)` 以 `Document` 为模板，按模板字段顺序返回一份独立文档。
+  模板里的标量只指定 BSON 类型。例如整数 0 接受同为 int32 的 18，不接受 int64、浮点数或字符串。
+  二进制值匹配 BSON binary 类型，保留源数据及子类型。BSON null 必须对应实际的 null 字段。
+- 键名区分大小写，点号、括号都是普通字符。源中有重名键时取第一个，模板中重复列出会重复输出。
+  子文档递归提取，数组按下标提取指定长度的前缀。空模板、空子文档和空数组都只提取空容器。
+  未选中的字段不写入结果。缺少字段、类型不同或数组太短时返回 `null`，不会留下部分结果。
+- `maxBytes` 包含 BSON 长度和末尾零字节，取值 5 到 2147483647。遇到容量不足或嵌套层数
+  超过 100 层（含根）时抛出 `ValueError`。检查按模板顺序进行。已关闭的文档不能参与提取。
+  长度上限只约束结果，检查输入所需的时间取决于查找次数和输入大小。
+- 实现使用固定签名调用 libbson BCON，遇到以 `{}` 或 `[]` 中任一字符开头的键时改用字面查询，
+  避免被解释为结构标记。没有开放任意 C 可变参数调用。
+
 ## 按设备下标导入 BSON 数组
 
 运行 `xl run examples/scale_slots.xl`。离线[称重台范例](examples/scale_slots.xl)会拒绝缺少 1 号秤的记录，

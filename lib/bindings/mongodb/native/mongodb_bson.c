@@ -577,6 +577,86 @@ static bool array_indexes(const bson_t *array)
     return true;
 }
 
+static bool extract_field(bson_t *source, const char *key, bson_iter_t *found)
+{
+    // libbson treats every string starting with a delimiter as syntax,
+    // including keys such as "[rack". Never pass those to its varargs parser.
+    if (key[0] && strchr("{}[]", key[0])) return bson_iter_init_find(found, source, key);
+    return bcon_extract(source, key, BCONE_ITER(*found), (void *)NULL);
+}
+
+// Match by BSON type, not by example value. A dry run first sizes the complete
+// result. Copy scalar encodings verbatim, including explicit lengths, subtypes
+// and embedded zeros. Only container lengths and terminators need rebuilding.
+static int extract_shape(bson_t *source, const bson_t *shape, bool array, unsigned depth,
+                         uint8_t *output, uint32_t capacity, uint32_t *written)
+{
+    if (depth >= BCON_STACK_MAX || capacity < 5) return -1;
+    bson_iter_t spec, item;
+    if (!bson_iter_init(&spec, shape)) return -2;
+    if (array && (!array_indexes(shape) || !bson_iter_init(&item, source))) return 0;
+    uint32_t size = 5;
+    while (bson_iter_next(&spec)) {
+        const char *key = bson_iter_key(&spec);
+        if (array) {
+            if (!bson_iter_next(&item) || strcmp(bson_iter_key(&item), key)) return 0;
+        } else if (!extract_field(source, key, &item)) {
+            return 0;
+        }
+        bson_type_t type = bson_iter_type(&spec);
+        if (type != bson_iter_type(&item)) return 0;
+        bool nested = type == BSON_TYPE_DOCUMENT || type == BSON_TYPE_ARRAY;
+        uint32_t begin = bson_iter_offset(&item);
+        uint32_t end = nested ? item.d1 : item.next_off;
+        if (begin >= end || end >= item.len) return -2;
+        if (end - begin > capacity - size) return -1;
+        if (output) memcpy(output + size - 1, item.raw + begin, end - begin);
+        size += end - begin;
+        if (!nested) continue;
+
+        bson_t value, pattern;
+        uint32_t length, child_size;
+        const uint8_t *data;
+        bool list = type == BSON_TYPE_ARRAY;
+        if (list) bson_iter_array(&item, &length, &data);
+        else bson_iter_document(&item, &length, &data);
+        if (!bson_init_static(&value, data, length)) return -2;
+        if (list) bson_iter_array(&spec, &length, &data);
+        else bson_iter_document(&spec, &length, &data);
+        if (!bson_init_static(&pattern, data, length)) {
+            bson_destroy(&value);
+            return -2;
+        }
+        int result = extract_shape(&value, &pattern, list, depth + 1,
+                                   output ? output + size - 1 : NULL, capacity - size, &child_size);
+        bson_destroy(&pattern);
+        bson_destroy(&value);
+        if (result != 1) return result;
+        size += child_size;
+    }
+    if (output) {
+        uint32_t encoded = BSON_UINT32_TO_LE(size);
+        memcpy(output, &encoded, sizeof(encoded));
+        output[size - 1] = 0;
+    }
+    *written = size;
+    return 1;
+}
+
+API int xl_bson_extract(bson_t *source, const bson_t *shape, bson_t *target, unsigned int limit)
+{
+    if (!source || !shape || !target || target == source || target == shape || limit > INT_MAX) return -2;
+    uint32_t size, written;
+    int result = extract_shape(source, shape, false, 0, NULL, limit, &size);
+    if (result != 1) return result;
+    uint8_t *output = bson_reserve_buffer(target, size);
+    if (!output) return -2;
+    // The target is a fresh private document, never observed after failure.
+    if (extract_shape(source, shape, false, 0, output, size, &written) != 1 || size != written)
+        return -2;
+    return 1;
+}
+
 API bool xl_bson_append_array(bson_t *doc, const char *key, const bson_t *array)
 {
     return array_indexes(array) && bson_append_array(doc, key, -1, array);

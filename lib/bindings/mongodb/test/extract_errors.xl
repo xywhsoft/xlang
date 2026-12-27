@@ -1,0 +1,76 @@
+import mongodb
+
+func nest(int levels) as mongodb.Document
+    auto doc = mongodb.Document()
+    doc.appendBool("ok", true)
+    while levels > 1
+        auto parent = mongodb.Document()
+        parent.appendDocument("inner", doc)
+        doc.close()
+        doc = parent
+        levels -= 1
+    end
+    return doc
+end
+
+func main(...)
+    auto source = mongodb.Document("{\"id\":\"P1\",\"qty\":10,\"rows\":[1,\"A\"],\"info\":{\"kg\":20}}")
+    bytes before = source.toBytes()
+    for shape in ["{\"id\":\"\",\"note\":null}", "{\"qty\":false}", "{\"qty\":0.0}", "{\"ID\":\"\"}", "{\"rows\":{}}", "{\"rows\":[0,0]}", "{\"rows\":[0,\"\",0]}", "{\"info\":{\"kg\":null}}"]
+        assert source.extract(mongodb.Document(shape)) == null
+    end
+    auto wide = mongodb.Document()
+    wide.appendInt64("qty", 10)
+    assert source.extract(wide) == null
+    auto duplicates = mongodb.Document()
+    duplicates.appendNull("qty")
+    duplicates.appendInt32("qty", 10)
+    assert duplicates.extract(mongodb.Document("{\"qty\":0}")) == null
+
+    int rejected = 0
+    for limit in [-1, 4, 2147483648, before.length - 1]
+        try
+            source.extract(source, limit)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    assert rejected == 4
+    auto exact = source.extract(source, before.length)
+    assert exact != null and exact.toBytes() == before
+    assert source.toBytes() == before
+    auto allowed = nest(100)
+    auto copy = allowed.extract(allowed)
+    assert copy != null and copy.equal(allowed)
+    auto tooDeep = nest(101)
+    try
+        tooDeep.extract(tooDeep)
+    catch ValueError
+        rejected += 1
+    end
+    wide.close()
+    try
+        source.extract(wide)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        wide.extract(source)
+    catch RuntimeError
+        rejected += 1
+    end
+    source.writeDocument("borrowed", func(mongodb.Document row)
+        row.appendInt32("qty", 18)
+        auto snapshot = row.extract(row)
+        assert snapshot != null and snapshot.equal(row)
+        try
+            source.extract(row)
+        catch RuntimeError
+            rejected += 1
+        end
+    end)
+    assert rejected == 8
+    auto saved = source.requireField("borrowed").asDocument()
+    assert saved.requireField("qty").asInt32() == 18
+    println("BSON extraction limits and rollback ok")
+end

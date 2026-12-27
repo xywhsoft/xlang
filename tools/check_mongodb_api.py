@@ -497,6 +497,23 @@ def main():
             'paths': paths,
             'unresolvedAfterNumericCalls': sorted(pending - paths.keys()),
         }
+    if 'xl_bson_extract' in checked:
+        required = {'bcon_extract', 'bson_bcone_magic'}
+        evidence = report['catalogEvidence']
+        if not required <= set(evidence['nativeOnly'] + evidence['directAndNative']):
+            raise ValueError('Missing BSON BCON extraction imports')
+        remaining = set(report['numericInlineEvidence']['unresolvedAfterNumericCalls'])
+        helper = 'bcon_ensure_bson_iter_ptr'
+        paths = inline_call_paths(cmd, numeric_source, {'xl_bson_extract'}, {helper} & remaining)
+        if helper not in paths:
+            raise ValueError('Missing BCONE_ITER storage check in the extraction path')
+        report['bconExtraction'] = {
+            'scope': 'Fixed BCON iterator extraction. Local helper path from a separate non-inlined build.',
+            'imports': sorted(required),
+            'headerSha256': sha(sdk / 'bson-2.5.10/bson/bson-bcon.h'),
+            'paths': paths,
+            'unresolvedAfterExtraction': sorted(remaining - paths.keys()),
+        }
     if 'xl_bson_write_indexed' in checked:
         required = {'bson_append_array_unsafe_begin', 'bson_append_array_end', 'bson_array_builder_append_iter'}
         if not required <= (names & imported):
