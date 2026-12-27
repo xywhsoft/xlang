@@ -108,15 +108,55 @@ def collect(repository, ref):
     }
 
 
+def compare_inputs(repository, locked, candidate):
+    """Compare committed extension inputs separately from changes to the core header."""
+    revision = locked["revision"]
+    if collect(repository, revision) != locked:
+        raise ValueError(f"XRT baseline does not describe its recorded revision {revision}")
+
+    before, after = locked["products"], candidate["products"]
+    common = before.keys() & after.keys()
+    changed = {}
+    for name in sorted(common):
+        left, right = before[name], after[name]
+        fields = [k for k in sorted(left.keys() | right.keys()) if left.get(k) != right.get(k)]
+        if fields:
+            changed[name] = fields
+    shared = [k for k in sorted(locked.keys() | candidate.keys())
+              if k not in {"revision", "products"} and locked.get(k) != candidate.get(k)]
+    headers = ("implementationHeader", "declarationHeader")
+    matching = sum(before[n][key] == after[n][key] for n in common for key in headers)
+
+    def core(ref):
+        path = "single/xrt.h"
+        return hashlib.sha256(read_blobs(repository, ref, [path])[path]).hexdigest()
+
+    return dict(lockedRevision=revision, comparedRevision=candidate["revision"],
+                extensionsMatch=not shared and not changed and before.keys() == after.keys(),
+                matchingProducts=len(common) - len(changed), matchingHeaders=matching,
+                sharedChanges=shared, added=sorted(after.keys() - before.keys()),
+                removed=sorted(before.keys() - after.keys()), changed=changed,
+                coreHeaderSha256=dict(locked=core(revision), compared=core(candidate["revision"])))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xrt", type=Path, required=True, help="path to the XRT Git repository")
     parser.add_argument("--ref", default="HEAD", help="XRT Git ref or commit to record")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--check", action="store_true", help="verify the existing baseline")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify the existing baseline")
+    mode.add_argument("--compare", action="store_true",
+                      help="compare the locked extension inputs to --ref without writing; report core separately")
     args = parser.parse_args()
     try:
         baseline = collect(args.xrt, args.ref)
+        if args.compare:
+            result = compare_inputs(args.xrt, json.loads(args.out.read_bytes()), baseline)
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+            if not result["extensionsMatch"]:
+                parser.exit(1)
+            return
         rendered = json.dumps(baseline, indent=2, ensure_ascii=False) + "\n"
         if args.check:
             if args.out.read_text(encoding="utf-8") != rendered:
@@ -124,7 +164,7 @@ def main():
         else:
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(rendered, encoding="utf-8", newline="\n")
-    except (KeyError, OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (KeyError, OSError, TypeError, ValueError, subprocess.CalledProcessError) as error:
         parser.exit(1, f"Could not read the XRT baseline: {error}\n")
     print(f"XRT {baseline['revision']}: {len(baseline['products'])} products")
 

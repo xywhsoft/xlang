@@ -1,0 +1,88 @@
+{
+  "scope": "Committed Git extension product trees, declared headers, manifests and licenses. Report single/xrt.h outside the extension comparison.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "compared": {
+    "lockedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "comparedRevision": "b68a2cc54795d1a2db26e10c43304f1df9d47fcf",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43",
+      "compared": "37a012957aecf2d4779d1134ce0ca6b76c17ff2bfbf9a9e74ffcf684b5038842"
+    }
+  },
+  "control": {
+    "lockedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "comparedRevision": "140bd17993ee17779da9618e9357fd234bc01e61",
+    "extensionsMatch": false,
+    "matchingProducts": 22,
+    "matchingHeaders": 44,
+    "sharedChanges": [
+      "coreManifest"
+    ],
+    "added": [],
+    "removed": [],
+    "changed": {
+      "xllm": [
+        "declarationHeader",
+        "implementationHeader",
+        "manifest",
+        "tree"
+      ],
+      "xllm-session": [
+        "declarationHeader",
+        "implementationHeader",
+        "manifest",
+        "tree"
+      ],
+      "xwork": [
+        "declarationHeader",
+        "implementationHeader",
+        "manifest",
+        "tree"
+      ]
+    },
+    "coreHeaderSha256": {
+      "locked": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43",
+      "compared": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+    }
+  },
+  "same": {
+    "lockedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "comparedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43",
+      "compared": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43"
+    }
+  },
+  "tests": 6,
+  "notes": [
+    "The SDK in an existing kit keeps the headers it was built with. Core header hashes here are Git blobs, not installed SDK hashes.",
+    "The comparison first reconstructs the exact locked snapshot. The negative control is the older 858 version."
+  ],
+  "sourceSha256": {
+    "tools/snapshot_xrt_extlibs.py": "b89681e3bc9d86fb4cb499d759e2d2521b6f2557ddd51857904bd61bc5733b65",
+    "tools/test_snapshot_xrt_extlibs.py": "b3b3997901509c3cd1d60675f68afb1a0d4aaac2f3bfc8d7b12827763f6c5061"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "upstream560/latest1.json": "24485be9f78488a3250afa6b69011c262e9cd9a19321349b3049060f71d88be2",
+    "upstream560/before1.json": "527118e3ad005152864902935dd5db19de5acbaf5b84c0c03f9edce10c48a900",
+    "upstream560/same1.json": "c8c0a1520595c52627d25f0bcdc336b5a1e6b62f0e264b2973932af28b856798",
+    "upstream560/strict1.txt": "018f69ee3ec7d6524aeef72c199c9ae7d5eab6513c84ee0d779e02ffe2442205",
+    "upstream560/tests1.txt": "98a4a171bde963f6222a41b39e4428c3b55aafc45030c70afc85c1d53211afff",
+    "upstream560/src/dev/extlibs/xrt-integration/upstream.json": "f76a969385221fe1c270bc4e513179077cfba07aa8fe0302fe6d84ff41d1ea90"
+  }
+}
