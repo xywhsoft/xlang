@@ -1,0 +1,155 @@
+extern "xl_ncnn_model*" class _Model @header("xl_ncnn.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ncnn_output*" class _Output @header("xl_ncnn.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_ncnn_load" @header("xl_ncnn.h") @no_raise @c_span(1,"const char*","size_t") func _load(string param, bytes weights) as _Model?
+extern "xl_ncnn_close" @header("xl_ncnn.h") @no_raise func _close(_Model? model)
+extern "xl_ncnn_input" @header("xl_ncnn.h") @no_raise func _input(_Model model) as string
+extern "xl_ncnn_count" @header("xl_ncnn.h") @no_raise func _count(_Model model) as c_int
+extern "xl_ncnn_name" @header("xl_ncnn.h") @no_raise func _name(_Model model, c_int index) as string
+extern "xl_ncnn_infer" @header("xl_ncnn.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _infer(_Model model, array<c_float> data, int count, c_int width, c_int height, c_int channels, string output) as _Output?
+extern "xl_ncnn_release" @header("xl_ncnn.h") @no_raise func _release(_Output? result)
+extern "xl_ncnn_dim" @header("xl_ncnn.h") @no_raise func _dim(_Output result, c_int axis) as c_int
+extern "xl_ncnn_value" @header("xl_ncnn.h") @no_raise func _value(_Output result, c_int index) as float
+extern "xl_ncnn_bytes" @header("xl_ncnn.h") @no_raise @c_result("bytes_view") func _bytes(_Output result) as bytes
+
+// 输出独立拥有数据。下一次推理和模型关闭都不会覆盖已有结果。
+export class Output
+    private _Output? handle
+
+    create(_Output? result)
+        if result == null then throw ValueError "ncnn rejected the input shape, output name or result" end
+        self.handle = result
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto result = self.handle
+        self.handle = null
+        _release(result)
+    end
+
+    private func checked() as _Output
+        auto result = self.handle
+        if result == null then throw RuntimeError "ncnn output is closed" end
+        return result
+    end
+
+    func rank() as int
+        return int(_dim(self.checked(), c_int(0)))
+    end
+
+    func width() as int
+        return int(_dim(self.checked(), c_int(1)))
+    end
+
+    func height() as int
+        return int(_dim(self.checked(), c_int(2)))
+    end
+
+    func channels() as int
+        return int(_dim(self.checked(), c_int(3)))
+    end
+
+    func count() as int
+        return int(_dim(self.checked(), c_int(4)))
+    end
+
+    func value(int index) as float
+        if index < 0 or index >= self.count() then throw ValueError "Invalid output index" end
+        return _value(self.checked(), c_int(index))
+    end
+
+    func values() as array<float>
+        auto result = self.checked()
+        int size = self.count()
+        array<float> data = []
+        int i = 0
+        while i < size
+            data.push(_value(result, c_int(i)))
+            i += 1
+        end
+        return data
+    end
+
+    func bytesF32() as bytes
+        return _bytes(self.checked())
+    end
+end
+
+export class Model
+    private _Model? handle
+
+    create(string parameters, bytes weights=b"")
+        if parameters.contains("\0") or string.byteLen(parameters) > 8388608 or string.trim(parameters) == "" or weights.length > 268435456
+            throw ValueError "Invalid ncnn model data"
+        end
+        auto handle = _load(parameters, weights)
+        if handle == null then throw ValueError "Cannot load single-input ncnn model" end
+        self.handle = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto model = self.handle
+        self.handle = null
+        _close(model)
+    end
+
+    private func checked() as _Model
+        auto model = self.handle
+        if model == null then throw RuntimeError "ncnn model is closed" end
+        return model
+    end
+
+    func inputName() as string
+        return _input(self.checked())
+    end
+
+    func outputNames() as array<string>
+        auto model = self.checked()
+        int count = int(_count(model))
+        array<string> names = []
+        int i = 0
+        while i < count
+            names.push(_name(model, c_int(i)))
+            i += 1
+        end
+        return names
+    end
+
+    func infer(array<float> values, int width, int height=0, int channels=0, string output="") as Output
+        auto model = self.checked()
+        if width < 1 or width > 16777216 or height < 0 or channels < 0 or (height == 0 and channels > 0)
+            throw ValueError "Invalid input dimensions"
+        end
+        int count = width
+        for extent in [height, channels]
+            if extent > 0
+                if extent > 16777216 / count then throw ValueError "ncnn input too large" end
+                count *= extent
+            end
+        end
+        if count != values.length or output.contains("\0") then throw ValueError "Invalid ncnn input or output name" end
+        array<c_float> data = []
+        for value in values
+            if not math.isFinite(value) or math.abs(value) > 3.4028234663852886e38 then throw ValueError "Expected finite float32 input" end
+            data.push(c_float(value))
+        end
+        return Output(_infer(model, data, count, c_int(width), c_int(height), c_int(channels), output))
+    end
+end
+
+export func load(string paramPath, string weightsPath) as Model
+    return Model(file.readText(paramPath), file.readBytes(weightsPath))
+end

@@ -46,6 +46,7 @@ EXPECTED = {
     "pptx": {"examples/harvest.xl": "1\n"},
     "pkg.math": {"examples/measurements.xl": "4.00\n3.50\n1.414214\n0.333333\n"},
     "ggml": {"examples/classifier.xl": "0.8808\n0.1192\n"},
+    "ncnn": {"examples/probabilities.xl": "0.0900\n0.2447\n0.6652\n"},
     "flatbuffers": {"examples/order.xl": "ORDR\ntrue\n"},
     "pcap": {"examples/records.xl": "ETHERNET\n125000000\n14\n60\n"},
     "harfbuzz": {"examples/shape.xl": "ltr Latn\n7\n8135\n"},

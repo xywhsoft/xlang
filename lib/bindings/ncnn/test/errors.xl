@@ -1,0 +1,67 @@
+import ncnn
+
+func main(...) as int
+    string param = "7767517\n2 2\nInput source 0 1 x 0=3\nReLU relu 1 1 x y\n"
+    for broken in ["", "bad", "7767517\n2 2\n", param + "\0x"]
+        try
+            ncnn.Model(broken)
+            assert false, "invalid parameter file"
+        catch ValueError caught
+        end
+    end
+    try
+        ncnn.Model(param, b"extra")
+        assert false, "leftover weights"
+    catch ValueError caught
+    end
+    auto model = ncnn.Model(param)
+    assert model.inputName() == "x" and model.outputNames()[0] == "y"
+    array<float> x = [-1.0, 0.125, 2.0]
+    auto result = model.infer(x, 3)
+    for width in [0, -1, 2, 4294967299]
+        try
+            model.infer(x, width)
+            assert false, "invalid width"
+        catch ValueError caught
+        end
+    end
+    try
+        model.infer([0.0, math.inf, 0.0], 3)
+        assert false, "infinite value"
+    catch ValueError caught
+    end
+    try
+        model.infer(x, 3, output="missing")
+        assert false, "unknown output"
+    catch ValueError caught
+    end
+    try
+        ncnn.convOutput(10, 2, 0, 0)
+        assert false, "zero stride"
+    catch ValueError caught
+    end
+    auto later = model.infer([1.0, 2.0, 3.0], 3)
+    model.close()
+    model.close()
+    assert result.values()[0] == 0.0 and result.value(1) == 0.125 and result.value(2) == 2.0
+    assert later.value(0) == 1.0 and result.bytesF32().length == 12
+    try
+        model.infer(x, 3)
+        assert false, "closed model"
+    catch RuntimeError caught
+    end
+    try
+        result.value(3)
+        assert false, "invalid output index"
+    catch ValueError caught
+    end
+    result.close()
+    result.close()
+    try
+        result.bytesF32()
+        assert false, "closed result"
+    catch RuntimeError caught
+    end
+    later.close()
+    return 0
+end

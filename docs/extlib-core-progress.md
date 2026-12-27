@@ -39,9 +39,13 @@
 
 ### 本轮进度
 
-2026-12-27 已有 32 个 Windows x64 候选，其中 14 个为纯源码包，18 个携带上游原生库。另 27 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `ncnn` 的模型加载、张量推理和错误处理。
+2026-12-27 已有 33 个 Windows x64 候选，其中 14 个为纯源码包，19 个携带上游原生库。另 26 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `openvino` 的模型编译、输入输出和 CPU 执行。
 
 ### 原生机器学习包设计
+
+[ncnn 2.0.0](../lib/bindings/ncnn/README.md) 使用上游 20261020 加载文本参数和二进制权重。支持单输入 CPU F32 推理、按名称获取多个输出、CHW 通道对齐处理和独立结果对象。保留 5 个原辅助接口。运行 `python -B tools/check_ncnn_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[5 个入口](../dev/release-materials/provenance/core-ml-ncnn-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。Python 独立生成卷积和全连接权重，对每种执行方式核对 24 份输入的 504 个卷积特征与分类概率。覆盖截断文件、非法形状、错误输出名、重复调用和关闭后访问。两次独立构建的归档相同。Linux、Vulkan、多输入和二进制参数文件待验证或开发。
 
 [ggml 2.0.0](../lib/bindings/ggml/README.md) 使用上游 ggml 1.3.0 执行 CPU F32 二维计算图，支持 F16/F32 权重读取、矩阵乘法、线性层、行广播、激活、归一化、变形和重复推理，保留原有 6 个辅助接口。运行 `python -B tools/check_ggml_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

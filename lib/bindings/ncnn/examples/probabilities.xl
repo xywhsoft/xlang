@@ -1,0 +1,15 @@
+import ncnn
+
+func main(...) as int
+    string param = "7767517\n3 3\nInput in 0 1 x 0=3\nReLU relu 1 1 x positive\nSoftmax prob 1 1 positive y 0=0 1=1\n"
+    auto model = ncnn.Model(param)
+    try
+        auto output = model.infer([-3.0, 1.0, 2.0], 3)
+        for value in output.values()
+            println(float.format(value, ".4f"))
+        end
+    finally
+        model.close()
+    end
+    return 0
+end

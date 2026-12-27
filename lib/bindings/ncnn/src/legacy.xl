@@ -1,0 +1,29 @@
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func layer(int id) as string
+    return lookup(["Convolution", "Pooling", "ReLU", "InnerProduct", "Softmax", "Concat", "Split", "Dropout", "BatchNorm"], id)
+end
+
+export func vulkanDevice(int id) as string
+    return lookup(["default", "integrated", "discrete"], id)
+end
+
+export func convOutput(int w, int k, int p, int s) as int
+    if w < 1 or k < 1 or p < 0 or s < 1 or p > (9223372036854775807 - w) / 2
+        throw ValueError "Invalid convolution dimensions"
+    end
+    int padded = w + 2 * p
+    if k > padded then throw ValueError "Kernel larger than input" end
+    return int((padded - k) / s) + 1
+end
+
+export func poolOutput(int w, int k, int s) as int
+    return convOutput(w, k, 0, s)
+end
+
+export func param(int id) as string
+    return lookup(["num_output", "kernel_w", "stride_w", "pad_w", "dilation_w", "group"], id)
+end

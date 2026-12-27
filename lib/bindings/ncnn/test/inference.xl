@@ -1,0 +1,49 @@
+import ncnn
+
+func main(...) as int
+    auto model = ncnn.load("卷积.param", "卷积.bin")
+    assert model.inputName() == "pixels"
+    auto names = model.outputNames()
+    assert names.length == 2
+    assert (names[0] == "raw" and names[1] == "prob") or (names[0] == "prob" and names[1] == "raw")
+    try
+        ncnn.load("卷积.param", "short.bin")
+        assert false, "truncated model"
+    catch ValueError caught
+    end
+    auto data = Buffer()
+    int step = 0
+    while step < 24
+        int i = 0
+        array<float> input = []
+        while i < 16
+            input.push(float((i * 3 + step * 7) % 31 - 15) / 8.0)
+            i += 1
+        end
+        if step == 0
+            try
+                model.infer(input, 4, 4, 1)
+                assert false, "multiple outputs need an explicit name"
+            catch ValueError caught
+            end
+            try
+                model.infer(input, 8, 2, 1, "raw")
+                assert false, "mismatched model shape"
+            catch ValueError caught
+            end
+        end
+        auto features = model.infer(input, 4, 4, 1, "raw")
+        auto probs = model.infer(input, 4, 4, 1, "prob")
+        assert features.rank() == 3 and features.width() == 3 and features.height() == 3
+        assert features.channels() == 2 and features.count() == 18
+        assert probs.rank() == 1 and probs.count() == 3
+        assert math.abs(probs.value(0) + probs.value(1) + probs.value(2) - 1.0) < 0.00001
+        assert data.append(features.bytesF32()) and data.append(probs.bytesF32())
+        features.close()
+        probs.close()
+        step += 1
+    end
+    model.close()
+    assert file.writeBytesAtomic(string(arg[1]), data.toBytes())
+    return 0
+end
