@@ -1,0 +1,7 @@
+import socks
+Buffer methods = Buffer()
+for i in range(30)
+    methods.appendByte(i)
+end
+assert string.byteLen(socks.greeting(methods.toBytes())) == 64
+assert string.byteLen(socks.connectDomain(string.repeat("a",255),443)) == 524

@@ -1,0 +1,14 @@
+import socks
+
+func main(...) as int
+    for i in range(3)
+        auto proxy = NetProxy(NetProxyType.socks5,"127.0.0.1",int(arg[i+1]))
+        try
+            auto link = socks.Connection(proxy,"127.0.0.1",int(arg[4]))
+            link.close()
+            assert false, "expected SOCKS5 negotiation failure"
+        catch NetworkError problem
+        end
+    end
+    return 0
+end

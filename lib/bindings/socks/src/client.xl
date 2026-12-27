@@ -1,0 +1,113 @@
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "SOCKS5 I/O timed out" end
+    return int(deadline-now)
+end
+
+func validate(NetProxy proxy, string host, int port, int timeoutMs)
+    if proxy.type != NetProxyType.socks5 then throw ValueError "Expected a SOCKS5 proxy" end
+    checkHost(host)
+    if port < 1 or port > 65535 then throw ValueError "Invalid target port" end
+    if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid SOCKS5 timeout" end
+end
+
+// 复用已有引擎。传输连接和 SOCKS5 握手统一交给标准库管理。
+export func dial(NetEngine engine, NetResolver resolver, NetProxy proxy, string host, int port, int timeoutMs=15000) as TcpStream
+    validate(proxy,host,port,timeoutMs)
+    auto transport = TcpDialOptions().withTimeoutMillis(timeoutMs)
+    auto options = TcpProxyDialOptions().withTransportOptions(transport).withTimeoutMillis(timeoutMs)
+    return TcpStream.dialProxy(engine,resolver,proxy,host,port,options)
+end
+
+export class Connection
+    private NetEngine? engine
+    private NetResolver? resolver
+    private TcpStream? stream
+    private int timeout
+
+    create(NetProxy proxy, string host, int port, int timeoutMs=15000)
+        validate(proxy,host,port,timeoutMs)
+        self.timeout = timeoutMs
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ok = false
+        try
+            engine.start()
+            auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            self.resolver = resolver
+            self.stream = dial(engine,resolver,proxy,host,port,timeoutMs)
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto stream = self.stream
+        self.stream = null
+        if stream != null then stream.close() end
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    func send(bytes data)
+        auto stream = self.stream
+        if stream == null then throw RuntimeError "Closed SOCKS5 connection" end
+        bool ok = false
+        try
+            uint64 deadline = time.monotonic()+uint64(self.timeout)
+            int pos = 0
+            auto source = NetBytes(data)
+            while pos < data.length
+                int n = data.length-pos
+                if n > 32768 then n = 32768 end
+                remaining(deadline)
+                if stream.send(source.toBytes(n,pos)) != NetStatus.ok then throw IOError "SOCKS5 stream send failed" end
+                auto status = stream.wait(TcpWait.drain,remaining(deadline))
+                if status == NetStatus.timeout then throw TimeoutError "SOCKS5 stream send timed out" end
+                if status != NetStatus.ok then throw IOError "SOCKS5 stream drain failed" end
+                pos += n
+            end
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    func readExact(int count) as bytes
+        auto stream = self.stream
+        if stream == null then throw RuntimeError "Closed SOCKS5 connection" end
+        if count < 0 or count > 16777216 then throw ValueError "Invalid SOCKS5 read size" end
+        if count == 0 then return b"" end
+        auto out = Buffer()
+        bool ok = false
+        try
+            uint64 deadline = time.monotonic()+uint64(self.timeout)
+            while out.length < count
+                int size = count-out.length
+                if size > 65536 then size = 65536 end
+                bytes part = stream.recv(size,remaining(deadline))
+                if part.length == 0 then throw IOError "Unexpected SOCKS5 stream EOF" end
+                if not out.append(part) then throw IOError "SOCKS5 receive buffer failed" end
+            end
+            ok = true
+            return out.toBytes()
+        finally
+            if not ok then self.close() end
+        end
+    end
+end

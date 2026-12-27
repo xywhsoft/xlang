@@ -1,0 +1,122 @@
+// 保留 1.x 的十六进制帧接口和 30 字节方法列表上限。
+export func greeting(var methods) as string
+    auto out = Buffer(b"\x05")
+    if methods is bytes
+        bytes data = bytes(methods)
+        if data.length < 1 or data.length > 30 then throw ValueError "Expected 1 to 30 method bytes" end
+        out.appendByte(data.length)
+        out.append(data)
+    else
+        if not (methods is array) then throw ValueError "Expected SOCKS5 method array or bytes" end
+        int count = int(methods.length)
+        if count < 1 or count > 30 then throw ValueError "Expected 1 to 30 method bytes" end
+        out.appendByte(count)
+        for i in range(count)
+            var value = methods[i]
+            if not (value is int) then throw ValueError "Expected integer SOCKS5 method" end
+            int n = int(value)
+            if n < 0 or n > 255 then throw ValueError "Invalid SOCKS5 method" end
+            out.appendByte(n)
+        end
+    end
+    return codec.hexEncode(out.toBytes())
+end
+
+func unpack(string hex, int minBytes, int maxBytes) as bytes
+    int n = string.byteLen(hex)
+    if n < 2*minBytes or n > 2*maxBytes or n % 2 != 0 then throw ValueError "Invalid SOCKS5 frame length" end
+    for c in string.bytes(hex)
+        if (c >= 48 and c <= 57) or (c >= 65 and c <= 70) or (c >= 97 and c <= 102) then continue end
+        throw ValueError "Invalid SOCKS5 hex data"
+    end
+    bytes data = codec.hexDecode(hex)
+    if data[0] != 5 then throw ValueError "Expected SOCKS5" end
+    return data
+end
+
+export func parseChoice(string hex) as var
+    bytes data = unpack(hex,2,2)
+    var choice = {"method":int(data[1])}
+    return choice
+end
+
+func appendPort(Buffer out, int port) as string
+    if port < 0 or port > 65535 then throw ValueError "Invalid SOCKS5 port" end
+    out.appendByte(port >> 8)
+    out.appendByte(port & 255)
+    return codec.hexEncode(out.toBytes())
+end
+
+func checkHost(string host)
+    if host == "" or string.byteLen(host) > 255 then throw ValueError "Invalid SOCKS5 host length" end
+    for c in string.bytes(host)
+        if c <= 32 or c == 127 then throw ValueError "Invalid SOCKS5 host" end
+    end
+end
+
+export func connectDomain(string host, int port) as string
+    checkHost(host)
+    auto out = Buffer(b"\x05\x01\x00\x03")
+    out.appendByte(string.byteLen(host))
+    out.append(string.bytes(host))
+    return appendPort(out,port)
+end
+
+export func connectIpv4(string ip, int port) as string
+    if string.byteLen(ip) > 15 then throw ValueError "Invalid IPv4 address" end
+    auto parts = string.split(ip,".")
+    if parts.length != 4 then throw ValueError "Expected four IPv4 components" end
+    auto out = Buffer(b"\x05\x01\x00\x01")
+    for part in parts
+        bytes chars = string.bytes(part)
+        if chars.length < 1 or chars.length > 3 then throw ValueError "Invalid IPv4 component" end
+        int n = 0
+        for c in chars
+            if c < 48 or c > 57 then throw ValueError "Invalid IPv4 digit" end
+            n = n*10+int(c)-48
+        end
+        if n > 255 then throw ValueError "Invalid IPv4 component" end
+        out.appendByte(n)
+    end
+    return appendPort(out,port)
+end
+
+export func connectIpv6(string ip, int port) as string
+    checkHost(ip)
+    if ip.contains("%") then throw ValueError "Scope not supported by SOCKS5" end
+    auto address = NetAddress.parse(ip)
+    if address.family != 6 then throw ValueError "Expected IPv6 address" end
+    auto out = Buffer(b"\x05\x01\x00\x04")
+    out.append(address.bytes())
+    return appendPort(out,port)
+end
+
+export func parseReply(string hex) as var
+    bytes data = unpack(hex,8,262)
+    if data[2] != 0 then throw ValueError "Unexpected SOCKS5 reserved byte" end
+    string host = ""
+    if data[3] == 1
+        if data.length != 10 then throw ValueError "Invalid SOCKS5 IPv4 reply" end
+        for i in range(4)
+            if i > 0 then host += "." end
+            host += string(int(data[i+4]))
+        end
+    elseif data[3] == 3
+        int size = int(data[4])
+        if size == 0 or data.length != size+7 then throw ValueError "Invalid SOCKS5 domain reply" end
+        host = encoding.decode(NetBytes(data).toBytes(size,5),bom=0)
+        checkHost(host)
+    elseif data[3] == 4
+        if data.length != 22 then throw ValueError "Invalid SOCKS5 IPv6 reply" end
+        for i in range(8)
+            if i > 0 then host += ":" end
+            host += string.slice(hex,8+i*4,4)
+        end
+        host = NetAddress.parse(host).text()
+    else
+        throw ValueError "Invalid SOCKS5 address type"
+    end
+    int port = (int(data[data.length-2]) << 8) | int(data[data.length-1])
+    var reply = {"status":int(data[1]),"bindAddress":host,"bindPort":port}
+    return reply
+end

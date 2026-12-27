@@ -1,0 +1,15 @@
+import socks
+
+// 回环样例的服务先发四字节问候，再回显长度前缀后的数据。
+func main(...) as int
+    auto proxy = NetProxy(NetProxyType.socks5,"127.0.0.1",int(arg[1]))
+    auto link = socks.Connection(proxy,"127.0.0.1",int(arg[2]))
+    try
+        assert link.readExact(4) == b"hi\x00!"
+        link.send(b"\x00\x00\x00\x04ping")
+        println(encoding.decode(link.readExact(4),bom=0))
+    finally
+        link.close()
+    end
+    return 0
+end

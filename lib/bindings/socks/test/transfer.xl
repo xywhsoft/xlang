@@ -1,0 +1,28 @@
+import socks
+
+func main(...) as int
+    auto proxy = NetProxy(NetProxyType.socks5,"127.0.0.1",int(arg[1]))
+    auto link = socks.Connection(proxy,"localhost",int(arg[2]),30000)
+    try
+        assert link.readExact(0) == b""
+        assert link.readExact(2) == b"hi" and link.readExact(2) == b"\x00!"
+        auto data = Buffer()
+        for i in range(4096)
+            data.append(b"\x00\xffabcdefghijklmn")
+        end
+        bytes payload = data.toBytes()
+        assert payload.length == 65536
+        link.send(b"\x00\x01\x00\x00")
+        link.send(payload)
+        assert link.readExact(payload.length) == payload
+    finally
+        link.close()
+        link.close()
+    end
+    try
+        link.send(b"closed")
+        assert false, "closed connection"
+    catch RuntimeError problem
+    end
+    return 0
+end

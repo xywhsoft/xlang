@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 54 个 Windows x64 候选，其中 27 个为纯源码包，27 个携带上游原生库。另 5 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `socks` 的客户端连接与回环互通。
+2026-12-28 已有 55 个 Windows x64 候选，其中 28 个为纯源码包，27 个携带上游原生库。另 4 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `upnp` 的设备描述读取和回环服务调用。
 
 ### 原生机器学习包设计
 
@@ -185,6 +185,10 @@
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
+
+[socks 2.0.0](../lib/bindings/socks/README.md) 复用标准库的 SOCKS5 CONNECT 拨号，增加连接管理、二进制收发和 IPv6 帧，保留原有方法列表和帧接口。运行 `python -B tools/check_socks_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
+
+[10 个入口](../dev/release-materials/provenance/core-net-socks-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。固定回环对端仅连接本次创建的 TCP 回显服务，核对 IPv4 和域名请求、拆分应答与首段数据合并到达、64 KiB 二进制回显、协商拒绝和截断。两次归档一致。独立代理实现、IPv6 实际连接及其他平台仍待验证。
 
 [snmp 2.0.0](../lib/bindings/snmp/README.md) 增加只读 SNMPv2c GET、批量读取、应答生成和 BER 边界处理。运行 `python -B tools/check_snmp_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

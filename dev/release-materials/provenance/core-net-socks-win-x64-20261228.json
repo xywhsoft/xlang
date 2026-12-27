@@ -1,0 +1,103 @@
+{
+  "name": "socks",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/echo.xl": "ab7a7b9bb97bc58ff5369f6006ec10a69f0485ee5d67c4e2e70317382a99c23a",
+    "README.md": "9997f110bef6570d62210813570a725d9acfd48af5b7e104d0bc4482e456649e",
+    "src/client.xl": "80df1de6fcf2e36981950f22a7af495338adf9742393052235d48f9ae548c932",
+    "src/frames.xl": "acb8485bdae986eec406a81a9aa0356d5abda71acf76b033bad0440a47357eb2",
+    "test/bytes_boundaries.xl": "d34606bec2cd3d5697a7c4a0e25d153c2cd2e602863ff07bf76d9d59b1563229",
+    "test/errors.xl": "5cdd0310be8d67d98ac71c3fb47b60704e19402c0f196dfd26a20590447f77e5",
+    "test/failures.xl": "74d35f9a402097c8596d713de19fb533e02faf9b20b39a313fcc3ae9f72af81b",
+    "test/transfer.xl": "ad26b5b95544c4edc7ffbbd04f038879c3a73abb70dfadee661ab9a7fc8dc93c",
+    "xlang.package.json": "6aaa425aa378eee99b88ec4b3bf7b57195ceb2a9644d1c8b809c9f62e47a91d2"
+  },
+  "tests": [
+    {
+      "source": "extlib_socks.xl",
+      "sha256": "4f90980a99d20a32416040998374dd7fedcbd3b6be090720671fbfcd8cc68475"
+    },
+    {
+      "source": "echo.xl",
+      "sha256": "ab7a7b9bb97bc58ff5369f6006ec10a69f0485ee5d67c4e2e70317382a99c23a"
+    },
+    {
+      "source": "bytes_boundaries.xl",
+      "sha256": "d34606bec2cd3d5697a7c4a0e25d153c2cd2e602863ff07bf76d9d59b1563229"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "5cdd0310be8d67d98ac71c3fb47b60704e19402c0f196dfd26a20590447f77e5"
+    },
+    {
+      "source": "failures.xl",
+      "sha256": "74d35f9a402097c8596d713de19fb533e02faf9b20b39a313fcc3ae9f72af81b"
+    },
+    {
+      "source": "transfer.xl",
+      "sha256": "ad26b5b95544c4edc7ffbbd04f038879c3a73abb70dfadee661ab9a7fc8dc93c"
+    },
+    {
+      "source": "01_encode_offered_methods_and_read_the_choice.xl",
+      "sha256": "d22c2faa40e5957b4d95b38fc3edad4f3435b0c893cb48156a2f42cd0ce9087d"
+    },
+    {
+      "source": "02_compare_domain_and_ipv4_connect_frames.xl",
+      "sha256": "5f2dd3e5da90229929ed666e0b91b12cc04786f62e2afa4bbf50acaf8dfc9292"
+    },
+    {
+      "source": "03_check_reply_status_before_using_bound_address.xl",
+      "sha256": "2a0a2c962690463e093bd4a2fdc24bc1ad310b46bfc0a793dfabdbad7453e889"
+    },
+    {
+      "source": "04_exchange_fixed_frames_on_loopback.xl",
+      "sha256": "e2e4d875c03c020bc9164c8b16bf16a0d946b95ffc37e718196e21a5f23329ef"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/socks-win_x64-vb8_pynq/socks-win_x64.zip",
+  "archiveSha256": "c87640c2356cd18b2c6dc6f066e75d8b44a6fe359819318d65729a157e8704d3",
+  "reference": {
+    "fixedTarget": "127.0.0.1",
+    "addressTypes": [
+      "ipv4",
+      "ipv4",
+      "domain",
+      "domain"
+    ],
+    "echoedBytes": [
+      4,
+      4,
+      65536,
+      65536
+    ],
+    "failureModes": [
+      "decline",
+      "unsupported",
+      "truncated"
+    ]
+  },
+  "builders": {
+    "check_socks_extlib.py": "8fb776b70b1b943a81c77b07a67329a70c866709a9f35459c86cb82667c40e58",
+    "check_ml_extlibs.py": "3c08dfcdd2e2d8874ff6ffdd0935631f1f149f2860f3c909012e6346fb28f30f",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "fixed loopback TCP target, IPv4 and domain SOCKS5 CONNECT",
+    "fragmented negotiation, coalesced initial application data, 64 KiB binary echo",
+    "IPv6 frame round trip, long domain, declined, unsupported and truncated negotiation",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/socks-win_x64-repeat-mfy4w723/socks-win_x64.zip",
+    "archiveSha256": "c87640c2356cd18b2c6dc6f066e75d8b44a6fe359819318d65729a157e8704d3"
+  }
+}
