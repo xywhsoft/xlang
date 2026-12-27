@@ -1,0 +1,83 @@
+{
+  "scope": "Linux x64 XACME offline provider configuration, registry, callback and failure recovery via the resident host.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "linux": {
+    "platform": "linux_x64",
+    "vm": 423,
+    "emulator": "QEMU TCG",
+    "network": "none",
+    "inputs": 683,
+    "filesCheckedInGuest": 682,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "cases": {
+      "xacme/examples/registry.xl": {
+        "compiled": 69.63,
+        "image": "fc17d8063e67cc3c8bd736fb043286a6a78a7062e7a5b7bc0e21f82c6d348e25",
+        "inputs": "ce883b152aa2ed1a0be3ff8fa4e7ba25f586fed70698d6c7dad68db07fa9c1e6",
+        "jit": "5\nali\ncf\ntencent\naws\nhuawei",
+        "runtime": 0.1,
+        "standalone": "5\nali\ncf\ntencent\naws\nhuawei",
+        "jitSeconds": 11.19,
+        "trackedFiles": 116
+      },
+      "xacme/test/basic.xl": {
+        "compiled": 83.94,
+        "image": "48e49e2f1d0a5f40bb9ef62979efdaa73c6a9002b255c3a1107fe3b1b9fde86d",
+        "inputs": "4a933cd5734bc91b3423abc8f7025b14b36ad2677dae5ad4d3d1277783253ce5",
+        "jit": "xacme basic: registry\nxacme basic: builtin\nxacme basic: callback\nxacme basic ok",
+        "runtime": 0.77,
+        "standalone": "xacme basic: registry\nxacme basic: builtin\nxacme basic: callback\nxacme basic ok",
+        "jitSeconds": 11.35,
+        "trackedFiles": 117
+      },
+      "xacme/test/providers.xl": {
+        "compiled": 109.47,
+        "image": "10d887b0fc8638ddbe46a6f21954f3434bddd604ff164acd0f4ddd3778d9dc48",
+        "inputs": "9af98d2175dade4c7fb0e9af0d6dfa7b3f226276820d669219d2c21a734f5d2a",
+        "jit": "five DNS providers validated and released offline",
+        "runtime": 2.61,
+        "standalone": "five DNS providers validated and released offline",
+        "jitSeconds": 18.8,
+        "trackedFiles": 116
+      },
+      "xacme/test/registry.xl": {
+        "compiled": 74.39,
+        "image": "9ff5ecc2287d255ceccf30c8f408a099ca79e39f1768e0f91408d964f8fe96da",
+        "inputs": "ebffb1b3947fb69fc89330f6f869b960ff1ef4fbac8b0ef5a7bf67e50df7b51d",
+        "jit": "xacme allocation and retry passed",
+        "runtime": 0.1,
+        "standalone": "xacme allocation and retry passed",
+        "jitSeconds": 8.97,
+        "trackedFiles": 122
+      }
+    }
+  },
+  "notes": [
+    "The host verified the complete input set, including the guest file list. All four cases used both JIT and independent standalone compilation.",
+    "Only local configuration and lifecycle checks. No public CA, external DNS or issuance result is implied."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/dns423.log": "f5b8cb4701c45d9626d674496cd84c85a32ff23ae6af79ffe995c50caa16c9e3",
+    "ai459/pass25e-423/vm.log": "a3e22003da16103f2bdd5efc33c4807c6de62e40299047d226aa799179b9fa80",
+    "ai459/linux_dns423.py": "b21494f6fe8432919855ae762f1fde815580c7912982e2361ef4f3f0a2739233",
+    "ai459/pass25e-423/pinned.json": "a359fb6ff348599a3accc5b03909eccd19a81838959f68ed8af73c090b87ad4c",
+    "ai459/pass25e-423/start": "424f48e3418dec6a031b339e9417ed7050368d65b39a463086454566bad9b5a8",
+    "ai459/pass25e-423/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-423/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-423/inputs/files.json": "cab8139d2d1a5d22d856d67921690f06455f4715c555ca6f8fbd3a4a75368e2e",
+    "ai459/pass25e-423/inputs/cases.json": "d84e6d76f641ba6df321e631932a9dbbd944e9cb43b9b8be18b44cbe577f5ea6",
+    "ai459/pass25e-423/inputs/verify.py": "845343b5c891d50c4fd81313d1c88955f86e4d6fa3beb41dea69d969a70bf559",
+    "ai459/pass25e-423/inputs/extlibs/xacme/examples/registry.xl": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d",
+    "ai459/pass25e-423/inputs/extlibs/xacme/test/basic.xl": "d0d7513ad6979b69d57027be7a7d7d6e37aa180c8b3f57c0bbbf3d007cd2fd2f",
+    "ai459/pass25e-423/inputs/extlibs/xacme/test/providers.xl": "157b891744687bebb63b0d26341e108ce51191d61813eadbf16542639138a721",
+    "ai459/pass25e-423/inputs/extlibs/xacme/test/registry.xl": "d245bbad326868037dd0236a77c2c74a59aeade24055869dbd8bb68451cae6cf",
+    "ai459/pass25e-423/inputs/extlibs/xacme/src/xacme.xl": "d0102214c7b33ab55865e3a719785f77482030fe2041f48460d045dce7c1f30f",
+    "ai459/pass25e-423/inputs/extlibs/xacme/upstream.json": "cf11af72d16618bc10bd6446360c031458c808c9e995781e0e96e55885961384"
+  }
+}

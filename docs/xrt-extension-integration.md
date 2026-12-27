@@ -7347,3 +7347,11 @@ Windows 885 版的 XWS-Server 回环测试测量从发出请求到收到 101 响
 批量测试短连接时，`tools/check_xrt_bench.py` 可以在启动每个 C 或 xlang 采样进程前等待指定毫秒数。用 `--package xws-server --pairs 2 --warm 512 --sample-delay-ms 4500` 可以复现本次的采样设置。等待发生在进程外，不进入程序内计时。默认不等。使用 `--verify-only` 时传入与采集时相同的参数，工具会检查总表与各场景记录的间隔。
 
 在 Windows 上重建并回放了 XWS-Server 和 XMQTT 的 22 组对照，共 248 个进程。另回放原有 156 组无间隔记录和单独的 XMQTT 归档。28 个测试模块共 255 项通过，包含交替启动顺序、间隔不匹配和单组记录缺失的检查。
+
+## 2026-12-27 Linux 离线核对五个 XACME 服务商
+
+[Linux 第 423 批](../dev/release-materials/provenance/xrt-acme-dns-linux-20261227.json) · [服务商清单范例](../lib/bindings/xacme/examples/registry.xl) · [配置和释放测试](../lib/bindings/xacme/test/providers.xl)
+
+Linux x64 断网环境中，服务商清单范例、基础回调、五种配置及注册表分配失败重试共 4 个程序均通过 JIT 和独立编译运行。清单依次返回 `ali`、`cf`、`tencent`、`aws`、`huawei`。每个服务商使用示例配置检查标识，连续释放两次，确认关闭后拒绝访问，最后没有待清理项。
+
+主机复核了 683 个文件。虚拟机核对清单内 682 个文件及每个独立程序的输入和输出。XACME 使用常驻宿主，本批未向外部服务申请证书或修改 DNS 记录。
