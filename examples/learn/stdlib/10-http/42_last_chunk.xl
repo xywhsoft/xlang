@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/10-http/42_last_chunk.xl
+// 预期逐行输出 true、5、true。
+// 零长度行后可以跟尾部字段。如果没有字段，直接用一个空行结束。
+auto trailers = HttpHeaders()
+auto last = http1.chunkEnd(trailers)
+println(last == b"0\r\n\r\n")
+
+auto output = Buffer()
+println(http1.writeChunkEnd(trailers, output))
+println(output.toBytes() == last)

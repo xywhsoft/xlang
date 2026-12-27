@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/40_one_chunk.xl
+// 预期逐行输出 true、3、8。
+// 长度行占三个字节，正文占三个，正文后的行尾再占两个。
+auto text = b"tea"
+auto chunk = http1.chunk(text)
+println(chunk == b"3\r\ntea\r\n")
+println(text.length)
+println(chunk.length)

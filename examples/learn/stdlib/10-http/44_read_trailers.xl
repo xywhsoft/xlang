@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/44_read_trailers.xl
+// 预期逐行输出 tea、1、true。
+// 传完正文后才能确定份数，先在 Trailer 中列出将要附带的字段名。
+auto fields = HttpHeaders.parse("Transfer-Encoding: chunked\r\nTrailer: X-Count\r\n")
+auto wire = Buffer(http1.responseHead(200, "OK", fields))
+wire.append(http1.chunk(b"tea"))
+auto summary = HttpHeaders.parse("X-Count: 1\r\n")
+wire.append(http1.chunkEnd(summary))
+
+auto message = Http1Message.response(wire)
+if message != null then
+    println(encoding.decodeUtf8(message.body()))
+    println(message.trailers().getText("X-Count"))
+    println(message.wireBytes > message.head().headerBytes + message.bodyBytes)
+end

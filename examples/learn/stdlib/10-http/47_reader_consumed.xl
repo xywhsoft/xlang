@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/47_reader_consumed.xl
+// 预期逐行输出 1、2、3、tea、true。
+// 最后一次收到的字节里夹着下一条消息的开头。只从缓冲区删去本次消耗的部分。
+auto reader = Http1BodyReader(HttpBodyPlan(HttpBodyMode.fixed, uint64(3)))
+auto output = Buffer()
+reader.readInto(b"t", output)
+println(reader.consumed)
+
+auto pending = Buffer("eaGET")
+reader.readInto(pending, output)
+println(reader.consumed)
+println(reader.wireBytes)
+pending.remove(0, reader.consumed)
+println(output.text())
+println(pending.text() == "GET")

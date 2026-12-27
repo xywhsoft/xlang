@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/10-http/53_skip_known_body.xl
+// 预期逐行输出 true、true。
+// 已确认这条正文占三个字节。只想前进到下一条消息时，无需另外分配正文缓冲区。
+auto incoming = NetBuffer()
+incoming.append("teaGET")
+auto reader = Http1BodyReader(HttpBodyPlan(HttpBodyMode.fixed, uint64(3)))
+reader.discardFromNetBuffer(incoming)
+println(reader.done)
+println(incoming.peek() == b"GET")

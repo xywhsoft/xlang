@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/10-http/49_early_eof.xl
+// 预期逐行输出 2、true。
+// 已经知道还缺两个字节，报告输入结束就会触发异常。不要把部分结果当成完整订单。
+auto reader = Http1BodyReader(HttpBodyPlan(HttpBodyMode.fixed, uint64(3)))
+auto output = Buffer()
+reader.readInto(b"t", output)
+println(reader.remaining)
+
+try
+    reader.readInto(b"", output, endOfStream=true)
+catch problem
+    println(reader.failed)
+end

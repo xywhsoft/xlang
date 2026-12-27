@@ -3420,6 +3420,86 @@
       "stdout": "tea\ntrue\n/stock\n"
     },
     {
+      "path": "stdlib/10-http/39_chunk_size_line.xl",
+      "title": "把块长写成十六进制的一行",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/40_one_chunk.xl",
+      "title": "把一小段正文包装成数据块",
+      "stdout": "true\n3\n8\n"
+    },
+    {
+      "path": "stdlib/10-http/41_build_one_chunk.xl",
+      "title": "比较手工分步写块和一次写块",
+      "stdout": "3\n8\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/42_last_chunk.xl",
+      "title": "用零长度块结束分块正文",
+      "stdout": "true\n5\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/43_wait_for_last_chunk.xl",
+      "title": "补上结束块再读取分块响应",
+      "stdout": "true\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/44_read_trailers.xl",
+      "title": "从结束块取出尾部字段",
+      "stdout": "tea\n1\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/45_response_until_eof.xl",
+      "title": "用输入结束标记确定响应的边界",
+      "stdout": "true\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/46_fixed_body_progress.xl",
+      "title": "观察两次读取后还缺多少字节",
+      "stdout": "1\n2\nfalse\n3\ntrue\ntea\n"
+    },
+    {
+      "path": "stdlib/10-http/47_reader_consumed.xl",
+      "title": "区分本次消耗和累计读取的字节数",
+      "stdout": "1\n2\n3\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/48_reader_reset.xl",
+      "title": "复用读取器时分别清理状态和输出",
+      "stdout": "true\ntea\n0\npot\n"
+    },
+    {
+      "path": "stdlib/10-http/49_early_eof.xl",
+      "title": "在定长正文收齐前遇到输入结束",
+      "stdout": "2\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/50_chunked_reader.xl",
+      "title": "分开读取数据块和尾部字段",
+      "stdout": "true\ntrue\ntea\n3\n1\n"
+    },
+    {
+      "path": "stdlib/10-http/51_peek_request_head.xl",
+      "title": "在网络缓冲区中等齐请求头",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/52_net_buffer_body.xl",
+      "title": "从网络缓冲区取正文并保留下一条响应",
+      "stdout": "true\ntea\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/53_skip_known_body.xl",
+      "title": "跳过已知长度的正文并定位下一条消息",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/10-http/54_deadline.xl",
+      "title": "为多步操作计算同一个截止时刻",
+      "stdout": "true\ntrue\n"
+    },
+    {
       "path": "stdlib/11-websocket/01_frame_header.xl",
       "title": "构造并读回 WebSocket 帧头",
       "stdout": "3\n"

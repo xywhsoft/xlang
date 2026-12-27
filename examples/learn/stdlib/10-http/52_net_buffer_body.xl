@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/52_net_buffer_body.xl
+// 预期逐行输出 true、tea、true。
+// 消息头需要显式 consume，正文读取器则会移动 NetBuffer 的读位置。
+auto incoming = NetBuffer()
+incoming.append("HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nteaHTTP/1.1")
+auto head = Http1Head.responseFromNetBuffer(incoming)
+if head != null then
+    incoming.consume(head.headerBytes)
+    auto reader = Http1BodyReader(head)
+    auto body = Buffer()
+    reader.readFromNetBuffer(incoming, body)
+    println(reader.done)
+    println(body.text())
+    println(incoming.peek() == b"HTTP/1.1")
+end

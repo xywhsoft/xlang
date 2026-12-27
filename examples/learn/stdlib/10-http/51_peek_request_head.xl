@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/51_peek_request_head.xl
+// 预期逐行输出 true、true、true。
+// NetBuffer 在内存中就可以练习。解析头不会自动取走数据，成功后再明确消耗头部。
+auto incoming = NetBuffer()
+incoming.append("POST /orders HTTP/1.1\r\nHost: example.")
+println(Http1Head.requestFromNetBuffer(incoming) == null)
+
+incoming.append("test\r\nContent-Length: 3\r\n\r\ntea")
+int before = incoming.length
+auto head = Http1Head.requestFromNetBuffer(incoming)
+if head != null then
+    println(before == incoming.length)
+    incoming.consume(head.headerBytes)
+    println(incoming.peek() == b"tea")
+end

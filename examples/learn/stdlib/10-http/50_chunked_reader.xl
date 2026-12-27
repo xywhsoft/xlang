@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/10-http/50_chunked_reader.xl
+// 预期逐行输出 true、true、tea、3、1。
+// 分块模式会去掉长度行和分隔符。received 只计算交给应用的正文字节。
+auto reader = Http1BodyReader(HttpBodyPlan(HttpBodyMode.chunked))
+auto body = Buffer()
+println(reader.readInto(b"3\r\ntea", body) == HttpBodyStatus.data)
+println(reader.readInto(b"\r\n0\r\nX-Count: 1\r\n\r\n", body) == HttpBodyStatus.done)
+println(body.text())
+println(reader.received)
+println(reader.trailers().getText("X-Count"))

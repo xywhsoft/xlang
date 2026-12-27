@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/10-http/48_reader_reset.xl
+// 预期逐行输出 true、tea、0、pot。
+// reset 重置读取进度。缓冲区由调用方持有，读取第二条消息前单独清空。
+auto plan = HttpBodyPlan(HttpBodyMode.fixed, uint64(3))
+auto reader = Http1BodyReader(plan)
+auto output = Buffer()
+println(reader.mode == HttpBodyMode.fixed)
+reader.readInto(b"tea", output)
+println(output.text())
+
+reader.reset(plan)
+println(reader.received)
+output.clear()
+reader.readInto(b"pot", output)
+println(output.text())

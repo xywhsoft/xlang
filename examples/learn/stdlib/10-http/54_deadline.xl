@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/10-http/54_deadline.xl
+// 预期逐行输出 true、true。
+// 参数单位为毫秒。先计算一次截止时刻，再把它传给后续步骤，避免每一步都重新开始计时。
+uint64 start = http1.deadline(0)
+uint64 limit = http1.deadline(1000)
+println(limit > start)
+// 默认参数表示没有设定超时。练习只比较数值，不实际等待。
+println(http1.deadline() > limit)

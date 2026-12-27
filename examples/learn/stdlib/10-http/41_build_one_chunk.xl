@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/10-http/41_build_one_chunk.xl
+// 预期逐行输出 3、8、true。
+// 仅写长度行时，还要自己追加正文和行尾。对比两种写法最后得到的字节。
+auto piece = b"tea"
+auto steps = Buffer()
+println(http1.writeChunkLine(uint64(piece.length), "", steps))
+steps.append(piece)
+steps.append("\r\n")
+
+auto direct = Buffer()
+println(http1.writeChunk(piece, direct))
+println(steps.toBytes() == direct.toBytes())

@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/10-http/43_wait_for_last_chunk.xl
+// 预期逐行输出 true、tea。
+// 单个数据块已经完整，但后面还可能有新块。收到结束块才知道整条消息已到齐。
+auto wire = Buffer("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n")
+wire.append(http1.chunk(b"tea"))
+println(Http1Message.response(wire) == null)
+
+wire.append(http1.chunkEnd(HttpHeaders()))
+auto message = Http1Message.response(wire)
+if message != null then
+    println(encoding.decodeUtf8(message.body()))
+end

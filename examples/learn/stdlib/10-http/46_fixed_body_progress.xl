@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/stdlib/10-http/46_fixed_body_progress.xl
+// 预期输出如下，每项各占一行。
+//   1
+//   2
+//   false
+//   3
+//   true
+//   tea
+// 已知正文为三个字节。received 累计已经收到的量，remaining 表示仍需读取的量。
+auto plan = HttpBodyPlan(HttpBodyMode.fixed, uint64(3))
+auto reader = Http1BodyReader(plan)
+auto output = Buffer()
+reader.readInto(b"t", output)
+println(reader.received)
+println(reader.remaining)
+println(reader.done)
+
+reader.readInto(b"ea", output)
+println(reader.received)
+println(reader.done)
+println(output.text())
