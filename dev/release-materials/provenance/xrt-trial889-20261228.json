@@ -1,0 +1,261 @@
+{
+  "scope": "Windows x64 889. Rebuilt XMAIL and the three mail clients for MultipartCursor.nextInfo.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "95547bc16",
+  "archive": "xlang-xrt25-windows-x64-889-work4.zip",
+  "bytes": 40056235,
+  "sha256": "c297aae0fae87433fc8ff670a2f0c545081dee2f4437f0c14985000d0f3587cd",
+  "files": 1970,
+  "tree": {
+    "runtimeSha256": "ccd808f441453c525ce6f73cfff81adef8830fb04489918d82de2192e255cba3",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1955,
+    "guide": {
+      "programs": 889,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 901,
+  "extensionEntries": 16247,
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 97,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 56,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 70,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 30,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 48,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 12,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 91,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xmail/examples/list_part_ranges.xl": "bytes 3 first 116\nbytes 2 first 0",
+    "extlibs/xhttp/examples/form_in_place.xl": "space 32\nsample 2 0 255",
+    "extlibs/xhttp/examples/edit_request_fields.xl": "2 1\nready",
+    "extlibs/xoauth2/examples/choose_scope.xl": "preview profile\nselected email",
+    "extlibs/xmqtt/examples/copy_publish_payload.xl": "first 3 0100ff\nnext 2 8000",
+    "extlibs/xllm-session/examples/state_buffer.xl": "model_in_flight\nidle",
+    "extlibs/xhttp/examples/query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
+    "extlibs/xhttp/examples/query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "extlibs/xhttp/examples/query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
+    "extlibs/xhttp/examples/query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+    "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xmail/examples/list_part_ranges.xl"
+  ],
+  "upstreamComparison": {
+    "lockedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "comparedRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "extensionsMatch": false,
+    "matchingProducts": 23,
+    "matchingHeaders": 46,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {
+      "xllm": [
+        "declarationHeader",
+        "implementationHeader",
+        "tree"
+      ],
+      "xwork": [
+        "declarationHeader",
+        "implementationHeader",
+        "tree"
+      ]
+    },
+    "coreHeaderSha256": {
+      "locked": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43",
+      "compared": "704fe72cd0eda1d51d811cfd55433b68d056b7c5d12282940200aed51f014408"
+    }
+  },
+  "frontendInputs": 1204,
+  "frontendXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "changedSince888": [
+    "README.md",
+    "examples/README.md",
+    "examples/packages/xmail.md",
+    "extlibs/ximap/native/static/libximap_native.a",
+    "extlibs/ximap/native/static/xlang.package.json",
+    "extlibs/ximap/native/ximap_native.dll",
+    "extlibs/ximap/xlang.package.json",
+    "extlibs/xmail/README.md",
+    "extlibs/xmail/examples/list_part_ranges.xl",
+    "extlibs/xmail/include/xlang_xmail_message.h",
+    "extlibs/xmail/native/static/libxmail_native.a",
+    "extlibs/xmail/native/static/xlang.package.json",
+    "extlibs/xmail/native/xmail_native.dll",
+    "extlibs/xmail/src/message.xl",
+    "extlibs/xmail/xlang.package.json",
+    "extlibs/xpop3/native/static/libxpop3_native.a",
+    "extlibs/xpop3/native/static/xlang.package.json",
+    "extlibs/xpop3/native/xpop3_native.dll",
+    "extlibs/xpop3/xlang.package.json",
+    "extlibs/xsmtp/native/static/libxsmtp_native.a",
+    "extlibs/xsmtp/native/static/xlang.package.json",
+    "extlibs/xsmtp/native/xsmtp_native.dll",
+    "extlibs/xsmtp/xlang.package.json",
+    "xrt25-888.html",
+    "xrt25-889.html"
+  ],
+  "unitTests": 334,
+  "notes": [
+    "All 889 downloads checked with 12 support files. All 900 existing lesson inputs match the 888 kit. All packages outside the mail family are unchanged.",
+    "24 JIT smoke cases. The new downloaded lesson was also executed as a standalone program. Full rerun and benchmarks are separate.",
+    "New MultipartCursor.nextInfo location and existing XHTTP overloads were checked against the catalog and downloadable source. The installed SDK was not changed."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mail588/xlang-xrt25-windows-x64-889-work4.zip": "c297aae0fae87433fc8ff670a2f0c545081dee2f4437f0c14985000d0f3587cd",
+    "mail588/xrt25-889.html": "4faca43f730ffe814c379e8fc43c0c1fa2f9930a571a9ab3c0b46e222eab633c",
+    "mail588/ntrial1/inputs.json": "e4d014405fa2af303bfc6039261c52e075596811833841ad947b9af97fa48e23",
+    "mail588/ntrial1/trial.json": "ad6ad96b06d67771279967e429bc2836872728bbd0de9c09492026abf3c3152b",
+    "mail588/extra1/report.json": "9d58404e365afe210679ec2026372e2509e40945d17f850b79f951d405975eab",
+    "mail588/extra1-step.log": "b76f76b8bf888ebaea1ccba352bab99f1466bc7354287b637400b2ac3b647c82",
+    "mail588/ntrial1-step.log": "5b903074b1caaaba12fa9906bdaa3f68a8ce3efcb6f13d061253debb76389910",
+    "mail588/stage/report.json": "81f6034715f3d3c48f648061308e3f38fce3b11124a5963f523da6f5d239334f",
+    "mail588/kit/report.json": "441d642e3863bf0599bfaf9693c76ada2466c376fb0fcbc6c859f4dfeca35d1c",
+    "mail588/nativecat5-catalog/generation-report.json": "495af6778ef03c7982297cbda47471916eee939dd08c27472aef8f075ae948d9",
+    "mail588/nativecat5-catalog/frontend/build-report.json": "16dc8d82ac19f81a835698f8498d952539e1bddf3120badfe4075f89e1183d61",
+    "mail588/nativecat5-catalog/commands.json": "354110f332a5070ad5a7d5192cd24d0795c4bc45dcf2cf556fdcf81099ea2932",
+    "mail588/nativecat5-pin.json": "f597811bf516d9c746c23084ae05fb382e946dcbbff4128f77668eb3c4dddf33",
+    "mail588/nativecat5-frontend.log": "d884ae7242aa330e4d57baa75569fefdff01b87bda50ce8b9b7e056394e73ee9",
+    "mail588/nativecat5-step.log": "971937d1274e7796c550af676242f5778f000ad951327ff334645cf06d4eff7e",
+    "mail588/nbrowser1.json": "842b232252af094b732e3372c274fb10991e2dcac823514b6813f0378b4a15fd",
+    "mail588/freshcat5.py": "993316ad9bcd92d209f46478ed2fff89440ead9a81b965687b8b1c17f8d10261",
+    "mail588/browser5.py": "826048bfbadfa9357edaf20c3dadf2c8e102fc7c921d59e36618b44c7367a12d",
+    "mail588/pack3.py": "0e92fe72fc4a027c9e7da7d3b2e29da47bc516a0f79197d660ee3a7ff70f3490",
+    "mail588/extra.py": "1441a2ff4905d84351b1eb697d411d9564a3373449b98db36112b86a71121a1d",
+    "mail588/assemble.py": "347282fa81d7b2e82c7e4e6b37d51285251ae518e90f60970432cf0f46f7af4b",
+    "mail588/review889.log": "e40f4a3cedfe41595ca8ce2f89153a108e77584d8fb042c412ca36a1696a60a6",
+    "mail588/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d",
+    "mail588/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "mail588/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "mail588/deliver3.log": "0a2bc77d3e8bd9a417c70e86077d1dee35570a0b6a243cc4e871d2e6def6a3f3",
+    "mail588/deliver3.py": "06e08ee8ed1c8434a064e56690b0e753244b9075eead26e3ad38b9ca197c0e4c",
+    "mail588/native/xmail/build.json": "7997f69febd3bd955872a66b69b102904cc020ec80a85ed46020c19dd6213685",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/native/build.json": "01f9d5d4ca42679f7dcd2368082403ea412287cd2e9bc01741eecb3708b8cd8c",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/closure574/validated.json": "72e7099e1f97dc68f4eea043b39b9a16ed4d6d289034ef33ba819b4bbcffb807",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/ntrial1/inputs.json": "2e6c998d19f4d55b0a4e5d274ba8d51ba34d050f55f3b7376ab32451c4a6855c",
+    "mail588/catalog-src/lib/xrt/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ranges587/unit1.json": "c4c85f08c4c8a27ca1402d53c72e69a3c6a31d18e78b7e7d71dab3844b38fe22",
+    "mail588/comparison-ea48ba0e.json": "9ae0643799b4b69c41be336c907bb99725b492da812cc27d46b4cf75a267fa50",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/ranges587/unit1.log": "c5b25a95d57683db7abd7d26ef26c38c13e2773273f05d99d17570a0f1e145bd",
+    "mail588/src/tools/snapshot_xrt_extlibs.py": "b89681e3bc9d86fb4cb499d759e2d2521b6f2557ddd51857904bd61bc5733b65",
+    "mail588/trace1.json": "df2ab8dd3b7e949518c0c917c3034fd258047bdc93e2d2461f877c2ae87a4b18",
+    "mail588/combined1/passed.json": "e8388f8df3c5427d1cf537d12ef0e605c8a7a95ad105277038e091bd3e188786",
+    "mail588/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "mail588/native/ximap/build.json": "6deccd1d59ff1163a8acde1acd3961d114210325cd316bc9977b5d3b36cd1845",
+    "mail588/native/xpop3/build.json": "fe6ca4b8977d368bf5043fd88f1d93160f2450cbd4d9b3d58b0960fa5fb91e40",
+    "mail588/native/xsmtp/build.json": "171da3ca04dbf67050e7f5c579d65617cc8c6e61e626b7efa47237d030fb17b4"
+  }
+}
