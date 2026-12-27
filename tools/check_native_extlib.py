@@ -80,6 +80,19 @@ LEVELDB_ADMIN = {
 FREETYPE_TRACES = {'test/computations.xl': 41, 'test/lcd.xl': 43}
 
 
+def qualify_parallel(qualify, cases, jobs):
+    """Report every failed case from the pool, preserving suite order."""
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        pending = [(key, pool.submit(qualify, (key, value))) for key, value in cases.items()]
+    # The executor has already waited for all jobs. Gather their case names
+    # even if the first failure was early in a long emulated run.
+    failures = [key for key, future in pending if future.exception() is not None]
+    if len(failures) > 1:
+        first = next(future.exception() for _, future in pending if future.exception() is not None)
+        raise RuntimeError(f'{len(failures)} failed programs: {", ".join(failures)}') from first
+    return [future.result() for _, future in pending]
+
+
 def sha256(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
@@ -2228,8 +2241,7 @@ def main():
         if args.jobs > 1:
             if len({executable_name(case).casefold() for case in cases}) != len(cases):
                 raise RuntimeError('Concurrent cases need unique executable names and database paths')
-            with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-                completed = list(pool.map(qualify, cases.items()))
+            completed = qualify_parallel(qualify, cases, args.jobs)
         else:
             completed = map(qualify, cases.items())
         for case, executable in completed:
