@@ -51,6 +51,8 @@ EXPECTED = {
     "ntp": {"examples/query.xl": "125000000\n250000000\n"},
     "coap": {"examples/temperature.xl": "420112346162b773656e736f72730474656d70\n2.05 Content\n25.5\n"},
     "enet": {"examples/echo.xl": "ENet echo OK\n"},
+    "vectordb": {"examples/search.xl": "tea 0.949\nblend 0.894\n",
+                 "examples/catalog.xl": "juice 果汁\ntea 茶\ntea\n"},
     "embeddings": {
         "examples/drinks.xl": "茶 牛奶 -> 奶茶\n咖啡 牛奶 -> 拿铁\n茶 -> 绿茶\n",
         "examples/index.xl": "奶茶\n牛奶\n",

@@ -1,0 +1,191 @@
+"""Verify an unpacked vectordb package, snapshots and exact filtered nearest neighbors."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tempfile
+import time
+
+from check_core_extlibs import reference_case
+from check_embeddings_extlib import peak_reader
+from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, XL, archive_package, command, compiler_identity,
+                              sha, tree, verify)
+
+
+BINDING = ROOT / "lib/bindings/vectordb"
+REFERENCE = ROOT / "tools/fixtures/vectordb_reference.xl"
+ROWS = 4097
+LARGE_ROWS = 25000
+
+
+def build(work):
+    package = work / "extlibs/vectordb"
+    shutil.copytree(BINDING, package)
+    return archive_package(package, work)
+
+
+def vector(i):
+    return [((i * (i * (j + 1) + j + 13) + 29 * j**2) % (1009 + 2*j) - 500) / 8 for j in range(16)]
+
+
+def score(metric, row, query):
+    if metric == "euclidean":
+        return math.dist(row, query)
+    if metric == "manhattan":
+        return math.fsum(abs(a - b) for a, b in zip(row, query))
+    dot = math.fsum(a * b for a, b in zip(row, query))
+    return dot if metric == "dot" else dot / (math.hypot(*row) * math.hypot(*query))
+
+
+def check_snapshot(path, metric, rows):
+    seen = set()
+    with path.open(encoding="utf-8") as data:
+        if next(data) != "XLVDB2\n" or json.loads(next(data)) != {
+                "count": len(rows), "measure": metric, "dimensions": 16}:
+            raise ValueError(f"Unexpected header in {path}")
+        for line in data:
+            record = json.loads(line)
+            key = record["id"]
+            i = int(key[1:])
+            if key in seen or record["tags"] != {"group": str(i % 7), "area": str(i % 3)}:
+                raise ValueError(f"Duplicate key or incorrect metadata: {key}")
+            seen.add(key)
+            expected = rows[key]
+            divisor = math.hypot(*expected) if metric == "cosine" else 1
+            if len(record["values"]) != 16 or not all(
+                    math.isclose(a, b / divisor, rel_tol=1e-13, abs_tol=1e-15)
+                    for a, b in zip(record["values"], expected)):
+                raise ValueError(f"Vector mismatch in {path}: {key}")
+        if len(seen) != len(rows):
+            raise ValueError(f"Missing rows in {path}")
+
+
+def check_output(output, count):
+    rows = {f"r{i}": vector(i) for i in range(count)}
+    filtered = sorted(key for key in rows if int(key[1:]) % 7 == 2 and int(key[1:]) % 3 == 1)
+    lines = iter(output.read_text(encoding="utf-8").splitlines())
+    snapshots = {}
+    for metric in ("cosine", "dot", "euclidean", "manhattan"):
+        path = output.with_name(output.name + f".{metric}.vdb")
+        check_snapshot(path, metric, rows)
+        snapshots[metric] = path.stat().st_size
+        if next(lines) != f"{metric} {len(filtered)}":
+            raise ValueError(f"{metric}: unexpected filtered count")
+        for key in filtered[:46]:
+            if next(lines) != f"{key} 2 1":
+                raise ValueError(f"{metric}: wrong page at {key}")
+        sign = 1 if metric in ("euclidean", "manhattan") else -1
+        for keys in (rows, filtered):
+            for delta in (17, 26, 41):
+                query = vector(count + delta)
+                hits = sorted((sign * score(metric, rows[key], query), key) for key in keys)
+                for value, key in hits[:20]:
+                    name, actual = next(lines).split()
+                    if name != key or not math.isclose(float(actual), sign * value, rel_tol=1e-12, abs_tol=1e-14):
+                        raise ValueError(f"{metric}: expected {key} {sign*value}, got {name} {actual}")
+    if next(lines, None) is not None:
+        raise ValueError("Extra results")
+    return {"rowsPerMetric": count, "dimensions": 16, "filteredRows": len(filtered),
+            "queries": 24, "hitsChecked": 480, "pageIdsChecked": 184, "snapshotBytes": snapshots}
+
+
+def exercise(work, package):
+    outputs = {}
+    extra = [reference_case(work), (REFERENCE, "")]
+    samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
+    if not samples:
+        raise ValueError("Missing vectordb README example")
+    for index, sample in enumerate(samples):
+        example = work / f"readme-{index}.xl"
+        example.write_text(sample.split("```", 1)[0], encoding="utf-8")
+        extra.append((example, ""))
+
+    def prepare(case, source):
+        if source == REFERENCE:
+            def arguments(mode):
+                outputs[mode] = case / (mode + ".txt")
+                return [str(ROWS), outputs[mode]]
+            return arguments
+        return []
+
+    tests = verify(package, None, work, prepare=prepare, extra=extra)
+    reference = {mode: check_output(output, ROWS) for mode, output in outputs.items()}
+    if reference["jit"] != reference["aot"]:
+        raise ValueError("JIT and AOT differ")
+    binary = work / ("benchmark.exe" if WINDOWS else "benchmark")
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
+    command([XL, "build", REFERENCE, "-o", binary], work, env)
+    output = work / "large.txt"
+    start = time.monotonic()
+    with subprocess.Popen([binary, str(LARGE_ROWS), output], cwd=work) as proc:
+        try:
+            sample = peak_reader(proc)
+            peak = 0
+            while proc.poll() is None:
+                peak = max(peak, sample())
+                if time.monotonic() - start > 480:
+                    raise TimeoutError("Large vector index run timed out")
+                time.sleep(0.02)
+            peak = max(peak, sample())
+            if proc.returncode:
+                raise RuntimeError(f"AOT run failed with {proc.returncode}")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+    duration = time.monotonic() - start
+    large = check_output(output, LARGE_ROWS)
+    large.update(elapsedSeconds=round(duration, 3), peakResidentBytes=peak or None)
+    print(large, flush=True)
+    return tests, reference, large
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--verify-rebuild", action="store_true")
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if base.is_relative_to(ROOT):
+        parser.error("Use an external work directory")
+    if platform.system() not in ("Windows", "Linux") or platform.machine().lower() not in ("amd64", "x86_64"):
+        parser.error("Use Windows or Linux x64")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"vectordb-{PLATFORM}-", dir=base))
+    print(work, flush=True)
+    compiler, sources = compiler_identity(), tree(BINDING)
+    builders = {name: sha(ROOT / "tools" / name) for name in
+                ("check_vectordb_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py",
+                 "fixtures/vectordb_reference.xl", "check_embeddings_extlib.py")}
+    archive, package = build(work)
+    tests, reports, measurements = exercise(work, package)
+    report = {
+        "name": "vectordb", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
+        "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "reference": reports, "largeIndexAot": measurements, "builders": builders,
+        "checks": ["check", "JIT", "AOT", "legacy JSON and row-oriented snapshots with tags",
+                   "invalid batches, filters, limits, interrupted snapshots and invalid field types",
+                   "Python snapshot validation and independent top-k scoring with and without filters",
+                   "ID pagination, deterministic ties and inclusive thresholds",
+                   "25000 vectors per metric, four build/save/load/query cycles in a separate AOT process"],
+    }
+    if args.verify_rebuild:
+        other = Path(tempfile.mkdtemp(prefix=f"vectordb-{PLATFORM}-repeat-", dir=base))
+        second, _ = build(other)
+        if sha(archive) != sha(second):
+            raise ValueError(f"Rebuild differs: {second}")
+        report["rebuild"] = {"archive": second.as_posix(), "archiveSha256": sha(second)}
+        report["checks"].append("byte-identical archives built in separate directories")
+    if compiler_identity() != compiler or tree(BINDING) != sources:
+        raise RuntimeError("Compiler or bindings changed during verification")
+    if any(sha(ROOT / "tools" / name) != digest for name, digest in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
+    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(tests)} cases in {package}")
+
+
+if __name__ == "__main__":
+    main()

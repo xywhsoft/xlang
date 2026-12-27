@@ -1,0 +1,77 @@
+import vectordb
+
+func rejected(string filename, int maxLineBytes=4096, int maxRows=0)
+    try
+        vectordb.load(filename, maxLineBytes, maxRows)
+        assert false, "invalid snapshot accepted"
+    catch ValueError
+    end
+    assert file.delete(filename)
+end
+
+func invalid(string filename, string content)
+    assert file.writeTextAtomic(filename, content)
+    rejected(filename)
+end
+
+string work = dir.temp(prefix="vectordb-stream-")
+try
+    string filename = path.join(work, "data.vdb")
+    auto index = vectordb.Index(2, "manhattan")
+    index.save(filename, true)
+    assert vectordb.load(filename).count() == 0
+    string key = "water\n水\0a"
+    dict<string> tags = {"产地":"杭州\t西湖\n龙井", "empty":"", "label":"\\\"x\""}
+    index.upsert(key, [1.25, -3.0], tags)
+    index.upsert("tea", [1.0, 2.0])
+    index.save(filename)
+    string saved = file.readText(filename)
+    assert saved.startsWith("XLVDB2\n")
+    auto restored = vectordb.load(filename, maxRows=2)
+    assert restored.metricName() == "manhattan" and restored.count() == 2
+    assert restored.get(key).tags["产地"] == tags["产地"]
+    assert restored.get(key).tags["label"] == tags["label"]
+    assert restored.search([1.25, -3.0], 2, {"empty":""})[0].score == 0.0
+    assert restored.get("tea").tags.length == 0
+    index.upsert("other", [1.0, 2.0])
+    try
+        index.save(filename, maxLineBytes=64)
+        assert false, "line limit ignored"
+    catch ValueError
+    end
+    assert file.readText(filename) == saved and vectordb.load(filename).count() == 2
+    rejected(filename, maxRows=1)
+    index.save(filename)
+    rejected(filename, 64)
+    index.setTags(key, {})
+    index.save(filename)
+    assert file.readText(filename).startsWith("{")
+    assert vectordb.load(filename).get(key).values[0] == 1.25
+    rejected(filename, maxRows=2)
+    index.save(filename, true)
+    assert vectordb.load(filename).count() == 3
+    rejected(filename, maxRows=-1)
+    string magic = "XLVDB2\n"
+    string head = magic + "{\"dimensions\":2,\"measure\":\"dot\",\"count\":2}\n"
+    string row = "{\"id\":\"a\",\"values\":[1,2],\"tags\":{}}\n"
+    invalid(filename, "{")
+    invalid(filename, "")
+    invalid(filename, "[]")
+    invalid(filename, "{\"version\":1,\"dimensions\":1,\"measure\":\"dot\",\"rows\":{\"a\":[true]}}")
+    invalid(filename, "{\"version\":1,\"dimensions\":1,\"measure\":\"dot\",\"rows\":{\"a\":[1],\"a\":[2]}}")
+    invalid(filename, magic)
+    invalid(filename, head + row)
+    invalid(filename, head + row + row)
+    invalid(filename, head + row + "{")
+    invalid(filename, head + row + "{\"id\":\"b\",\"values\":[1],\"tags\":{}}\n")
+    invalid(filename, head + row + "{\"id\":3,\"values\":[1,2],\"tags\":{}}\n")
+    invalid(filename, head + row + "{\"id\":\"b\",\"values\":[1,null],\"tags\":{}}\n")
+    invalid(filename, head + row + "{\"id\":\"b\",\"values\":[1,2],\"tags\":{\"k\":4}}\n")
+    invalid(filename, head + row + "{\"id\":\"b\",\"values\":[1,2],\"tags\":[]}\n")
+    invalid(filename, head + row + "{\"id\":\"b\",\"values\":[1,2],\"tags\":{\"\":\"bad\"}}\n")
+    invalid(filename, magic + "{\"dimensions\":2,\"measure\":\"dot\",\"count\":0}\n" + row)
+    invalid(filename, magic + "{\"dimensions\":2,\"measure\":\"dot\"}\n")
+    invalid(filename, magic + "{\"dimensions\":2,\"measure\":\"dot\",\"count\":-1}\n")
+finally
+    assert dir.delete(work)
+end

@@ -1,0 +1,23 @@
+import vectordb
+
+auto catalog = vectordb.Index(2)
+catalog.upsertMany([
+    vectordb.Record("tea", [3.0, 4.0], {"category":"drink","name":"茶"}),
+    vectordb.Record("orange", [4.0, 3.0], {"category":"fruit","name":"橙子"}),
+    vectordb.Record("juice", [1.0, 0.0], {"category":"drink","name":"果汁"})
+])
+
+string work = dir.temp(prefix="vector-catalog-")
+try
+    string filename = path.join(work, "catalog.vdb")
+    catalog.save(filename)
+    auto restored = vectordb.load(filename)
+    dict<string> drinks = {"category":"drink"}
+    for hit in restored.search([1.0, 0.0], 3, drinks, 0.5)
+        println(hit.id, restored.get(hit.id).tags["name"])
+    end
+    auto page = restored.scroll(1, filters=drinks)
+    println(restored.scroll(1, page[0].id, drinks)[0].id)
+finally
+    assert dir.delete(work)
+end

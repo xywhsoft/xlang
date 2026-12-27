@@ -86,6 +86,86 @@ func euclideanDistance(array<float> a, array<float> b) as float
     return math.sqrt(squares)
 end
 
+func retain(array<Hit> heap, int k, string id, float score, bool distance)
+    if heap.length < k
+        int pos = heap.length
+        auto hit = Hit(id, score)
+        heap.push(hit)
+        while pos > 0
+            int parent = (pos - 1) >> 1
+            Hit above = heap[parent]
+            if not better(above.score, above.id, hit, distance) then break end
+            heap[pos] = above
+            heap[parent] = hit
+            pos = parent
+        end
+    elseif better(score, id, heap[0], distance)
+        heap[0] = Hit(id, score)
+        sink(heap, heap.length, distance)
+    end
+end
+
+func ranked(array<Hit> heap, bool distance) as array<Hit>
+    int size = heap.length
+    while size > 1
+        size -= 1
+        Hit worst = heap[0]
+        heap[0] = heap[size]
+        heap[size] = worst
+        sink(heap, size, distance)
+    end
+    return heap
+end
+
+func copyTags(dict<string>? source) as dict<string>
+    dict<string> result = {}
+    if source == null then return result end
+    dict<string> fields = source
+    for name, value in fields
+        if name == "" then throw ValueError "Expected a non-empty tag name" end
+        result[name] = value
+    end
+    return result
+end
+
+export class Record
+    string id
+    array<float> values
+    dict<string> tags
+
+    create(string id, array<float> values, dict<string>? tags=null)
+        self.id = id
+        self.values = values
+        self.tags = copyTags(tags)
+    end
+end
+
+class StreamHeader
+    derive json
+
+    int dimensions = 0
+    int count = -1
+    string measure = ""
+end
+
+class StreamRow
+    derive json
+
+    string id = ""
+    array<float> values = []
+    dict<string> tags = {}
+end
+
+func validateLimit(int maxLineBytes)
+    if maxLineBytes < 1 or maxLineBytes > 2147483647 then throw ValueError "Invalid snapshot line limit" end
+end
+
+func writeLine(File output, string line, int maxLineBytes)
+    bytes data = string.bytes(line + "\n")
+    if data.length - 1 > maxLineBytes then throw ValueError "Snapshot line too long" end
+    if output.writeAll(data) != data.length then throw IOError "Short vector snapshot write" end
+end
+
 class Snapshot
     derive json
 
@@ -99,11 +179,12 @@ export class Index
     private int width
     private string measure
     private dict<array<float>> rows = {}
+    private dict<dict<string>> metadata = {}
 
     create(int dimensions, string measure = "cosine")
         if dimensions <= 0 then throw ValueError "Expected positive dimensions" end
-        if measure != "cosine" and measure != "dot" and measure != "euclidean" then
-            throw ValueError "Expected cosine, dot or euclidean"
+        if measure != "cosine" and measure != "dot" and measure != "euclidean" and measure != "manhattan" then
+            throw ValueError "Expected cosine, dot, euclidean or manhattan"
         end
         self.width = dimensions
         self.measure = measure
@@ -124,6 +205,7 @@ export class Index
     func remove(string id) as bool
         if not self.rows.contains(id) then return false end
         self.rows.remove(id)
+        self.metadata.remove(id)
         return true
     end
 
@@ -154,75 +236,292 @@ export class Index
         return result
     end
 
-    func upsert(string id, array<float> values)
+    func metricName() as string
+        return self.measure
+    end
+
+    func get(string id) as Record
+        if not self.contains(id) then throw ValueError "Unknown vector ID" end
+        array<float> copy = []
+        for value in self.rows[id]
+            copy.push(value)
+        end
+        if self.metadata.contains(id) then return Record(id, copy, self.metadata[id]) end
+        return Record(id, copy)
+    end
+
+    private func store(string id, array<float> values, dict<string> tags)
+        self.rows[id] = values
+        if tags.length == 0
+            self.metadata.remove(id)
+        else
+            self.metadata[id] = tags
+        end
+    end
+
+    func upsert(string id, array<float> values, dict<string>? tags=null)
         if id == "" then throw ValueError "Expected a non-empty vector ID" end
-        array<float> copy = self.prepare(values)
-        self.rows[id] = copy
+        auto prepared = self.prepare(values)
+        self.store(id, prepared, copyTags(tags))
     end
 
-    func search(array<float> query, int k) as array<Hit>
-        if k <= 0 then throw ValueError "Expected positive k" end
-        array<float> q = self.prepare(query)
+    // Validate the complete batch before replacing any existing records.
+    func upsertMany(array<Record> records)
+        array<Record> prepared = []
+        dict<int> seen = {}
+        for item in records
+            if item.id == "" or seen.contains(item.id) then throw ValueError "Expected distinct non-empty vector IDs" end
+            seen[item.id] = 1
+            prepared.push(Record(item.id, self.prepare(item.values), item.tags))
+        end
+        for row in prepared
+            self.store(row.id, row.values, row.tags)
+        end
+    end
+
+    func setTags(string id, dict<string> tags)
+        if not self.contains(id) then throw ValueError "Unknown vector ID" end
+        auto fields = copyTags(tags)
+        if fields.length == 0
+            self.metadata.remove(id)
+        else
+            self.metadata[id] = fields
+        end
+    end
+
+    func removeMany(array<string> ids) as int
+        for id in ids
+            if id == "" then throw ValueError "Expected a non-empty vector ID" end
+        end
+        int removed = 0
+        for id in ids
+            if self.remove(id) then removed += 1 end
+        end
+        return removed
+    end
+
+    private func matches(string id, dict<string> filters) as bool
+        if not self.metadata.contains(id) then return false end
+        auto tags = self.metadata[id]
+        for key, value in filters
+            if not tags.contains(key) or tags[key] != value then return false end
+        end
+        return true
+    end
+
+    func countWhere(dict<string> filters) as int
+        auto fields = copyTags(filters)
+        if fields.length == 0 then return self.count() end
+        int count = 0
+        for id, tags in self.metadata
+            if self.matches(id, fields) then count += 1 end
+        end
+        return count
+    end
+
+    // An empty cursor starts at the first ID. Only the page's records are copied.
+    func scroll(int limit, string after="", dict<string>? filters=null) as array<Record>
+        if limit < 1 then throw ValueError "Expected a positive page size" end
+        auto fields = copyTags(filters)
         array<Hit> heap = []
-        bool distance = self.measure == "euclidean"
         for id, row in self.rows
-            float score = 0.0
-            if distance then
-                score = euclideanDistance(q, row)
-            else
-                int i = 0
-                while i < self.width
-                    score += q[i] * row[i]
-                    i += 1
-                end
-            end
-            if not math.isFinite(score) then throw ValueError "Score out of range" end
-            if heap.length < k then
-                int pos = heap.length
-                Hit hit = Hit(id, score)
-                heap.push(hit)
-                while pos > 0
-                    int parent = (pos - 1) >> 1
-                    Hit above = heap[parent]
-                    if not better(above.score, above.id, hit, distance) then break end
-                    heap[pos] = above
-                    heap[parent] = hit
-                    pos = parent
-                end
-            elseif better(score, id, heap[0], distance) then
-                heap[0] = Hit(id, score)
-                sink(heap, heap.length, distance)
-            end
+            if id <= after then continue end
+            if fields.length > 0 and not self.matches(id, fields) then continue end
+            retain(heap, limit, id, 0.0, false)
         end
-        int size = heap.length
-        while size > 1
-            size -= 1
-            Hit worst = heap[0]
-            heap[0] = heap[size]
-            heap[size] = worst
-            sink(heap, size, distance)
+        array<Record> result = []
+        for hit in ranked(heap, false)
+            result.push(self.get(hit.id))
         end
-        return heap
+        return result
     end
 
-    func save(string filename)
-        Snapshot data = Snapshot()
-        data.version = 1
-        data.dimensions = self.width
-        data.measure = self.measure
-        data.rows = self.rows
-        if not file.writeTextAtomic(filename, json.stringify(data)) then
-            throw RuntimeError "Cannot save vector index"
+    private func score(array<float> q, array<float> row) as float
+        if self.measure == "euclidean" then return euclideanDistance(q, row) end
+        float total = 0.0
+        int i = 0
+        if self.measure == "manhattan"
+            while i < self.width
+                total += math.abs(q[i] - row[i])
+                i += 1
+            end
+        else
+            while i < self.width
+                total += q[i] * row[i]
+                i += 1
+            end
+        end
+        return total
+    end
+
+    func search(array<float> query, int k, dict<string>? filters=null, float? threshold=null) as array<Hit>
+        return self.searchMany([query], k, filters, threshold)[0]
+    end
+
+    // Check each row's tags once for the entire batch, with one bounded heap per query.
+    func searchMany(array<array<float>> queries, int k, dict<string>? filters=null, float? threshold=null) as array<array<Hit>>
+        if k <= 0 then throw ValueError "Expected positive k" end
+        if threshold != null and not math.isFinite(threshold) then throw ValueError "Expected a finite threshold" end
+        auto fields = copyTags(filters)
+        array<array<float>> prepared = []
+        array<array<Hit>> results = []
+        for q in queries
+            prepared.push(self.prepare(q))
+            array<Hit> heap = []
+            results.push(heap)
+        end
+        if queries.length == 0 then return results end
+        bool distance = self.measure == "euclidean" or self.measure == "manhattan"
+        for id, row in self.rows
+            if fields.length > 0 and not self.matches(id, fields) then continue end
+            int i = 0
+            while i < prepared.length
+                float value = self.score(prepared[i], row)
+                if not math.isFinite(value) then throw ValueError "Score out of range" end
+                if threshold == null or (distance and value <= threshold) or (not distance and value >= threshold)
+                    retain(results[i], k, id, value, distance)
+                end
+                i += 1
+            end
+        end
+        for heap in results
+            ranked(heap, distance)
+        end
+        return results
+    end
+
+    func save(string filename, bool stream=false, int maxLineBytes=67108864)
+        validateLimit(maxLineBytes)
+        if not stream and self.metadata.length == 0
+            Snapshot data = Snapshot()
+            data.version = 1
+            data.dimensions = self.width
+            data.measure = self.measure
+            data.rows = self.rows
+            if not file.writeTextAtomic(filename, json.stringify(data)) then
+                throw RuntimeError "Cannot save vector index"
+            end
+            return
+        end
+
+        string target = path.abs(filename)
+        auto output = file.temp(path.dir(target), "vectors-", ".tmp")
+        string staging = output.tempPath
+        bool published = false
+        try
+            auto header = StreamHeader()
+            header.dimensions = self.width
+            header.count = self.count()
+            header.measure = self.measure
+            writeLine(output, "XLVDB2", maxLineBytes)
+            writeLine(output, json.stringify(header), maxLineBytes)
+            for id, values in self.rows
+                auto row = StreamRow()
+                row.id = id
+                row.values = values
+                if self.metadata.contains(id) then row.tags = self.metadata[id] end
+                writeLine(output, json.stringify(row), maxLineBytes)
+            end
+            if not output.keep() or not output.close() then throw IOError "Cannot finish vector snapshot" end
+            if not file.replace(staging, target) then throw IOError "Cannot publish vector snapshot" end
+            published = true
+        finally
+            if not published
+                output.close()
+                if file.exists(staging) then file.delete(staging) end
+            end
         end
     end
 end
 
-export func load(string filename) as Index
-    Snapshot data = json.parse::<Snapshot>(file.readText(filename))
-    if data.version != 1 then throw ValueError "Unsupported vector snapshot" end
-    Index index = Index(data.dimensions, data.measure)
-    for id, row in data.rows
-        index.upsert(id, row)
+// Decode data as untrusted values. Typed JSON decoding can terminate on a field type mismatch.
+func readObject(bytes data) as var
+    string text = encoding.decodeUtf8(data)
+    if string.contains(text, "\0") then throw ValueError "Invalid snapshot JSON" end
+    var value = json.parse(text, {"duplicate":0, "bigInteger":0})
+    if not (value is dict) then throw ValueError "Expected a vector snapshot object" end
+    return value
+end
+
+func makeIndex(var header) as Index
+    var dimensions = header["dimensions"]
+    var measure = header["measure"]
+    if not (dimensions is int) or not (measure is string) then throw ValueError "Invalid vector snapshot header" end
+    return Index(int(dimensions), string(measure))
+end
+
+func vectorValues(var values) as array<float>
+    if not (values is array) then throw ValueError "Expected a vector array" end
+    array<float> result = []
+    for item in values
+        if item is int
+            result.push(float(int(item)))
+        elseif item is float
+            result.push(float(item))
+        else
+            throw ValueError "Expected a numeric vector component"
+        end
+    end
+    return result
+end
+
+func readStream(IoLineReader input, int maxRows) as Index
+    if not input.advance() then throw ValueError "Missing vector snapshot header" end
+    var header = readObject(input.lineBytes())
+    var count = header["count"]
+    if not (count is int) then throw ValueError "Missing snapshot count" end
+    int expected = int(count)
+    if expected < 0 or (maxRows > 0 and expected > maxRows) then throw ValueError "Invalid snapshot count" end
+    auto index = makeIndex(header)
+    while input.advance()
+        if index.count() >= expected then throw ValueError "Unexpected vector record" end
+        var row = readObject(input.lineBytes())
+        var key = row["id"]
+        var fields = row["tags"]
+        if not (key is string) or not (fields is dict) then throw ValueError "Invalid vector record" end
+        string id = string(key)
+        if index.contains(id) then throw ValueError "Duplicate vector ID" end
+        dict<string> tags = {}
+        for name, value in fields
+            if not (value is string) then throw ValueError "Expected a string tag value" end
+            tags[string(name)] = string(value)
+        end
+        index.upsert(id, vectorValues(row["values"]), tags)
+    end
+    if index.count() != expected then throw ValueError "Incomplete vector snapshot" end
+    return index
+end
+
+func readLegacy(bytes data, int maxRows) as Index
+    var snapshot = readObject(data)
+    var version = snapshot["version"]
+    var rows = snapshot["rows"]
+    if not (version is int) or int(version) != 1 then throw ValueError "Unsupported vector snapshot" end
+    if not (rows is dict) then throw ValueError "Expected vector snapshot rows" end
+    if maxRows > 0 and rows.length > maxRows then throw ValueError "Snapshot exceeds row limit" end
+    auto index = makeIndex(snapshot)
+    for id, values in rows
+        index.upsert(string(id), vectorValues(values))
     end
     return index
+end
+
+export func load(string filename, int maxLineBytes=67108864, int maxRows=0) as Index
+    validateLimit(maxLineBytes)
+    if maxRows < 0 then throw ValueError "Invalid row limit" end
+    auto reader = io.openReader(filename)
+    try
+        if reader.read(7) == b"XLVDB2\n"
+            auto input = io.lines(reader, maxLineBytes)
+            try
+                return readStream(input, maxRows)
+            finally
+                input.close()
+            end
+        end
+        reader.seek(0)
+        return readLegacy(reader.readAll(reader.size()), maxRows)
+    finally
+        reader.close()
+    end
 end

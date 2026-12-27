@@ -1,0 +1,108 @@
+import vectordb
+
+func invalidBatch(vectordb.Index index, array<vectordb.Record> batch)
+    try
+        index.upsertMany(batch)
+        assert false, "invalid batch accepted"
+    catch ValueError
+    end
+    assert index.count() == 4
+    assert index.get("a").values[0] == 1.0 and index.countWhere({"kind":"tea"}) == 3
+end
+
+auto index = vectordb.Index(2, "manhattan")
+dict<string> tags = {"kind":"tea", "area":"西湖"}
+array<float> values = [1.0, 2.0]
+auto a = vectordb.Record("a", values, tags)
+index.upsertMany([vectordb.Record("z", [2.0, -1.0], {"kind":"tea", "area":""}),
+                  vectordb.Record("b", [2.0, 1.0], {"kind":"tea"}), a,
+                  vectordb.Record("c", [0.0, 0.0])])
+tags["kind"] = "changed"
+a.tags["kind"] = "changed"
+values[0] = 8.0
+auto found = index.get("a")
+assert found.tags["area"] == "西湖" and found.values[0] == 1.0
+found.values[0] = 10.0
+found.tags["area"] = "other"
+assert index.metricName() == "manhattan" and index.countWhere({}) == 4
+assert index.countWhere({"kind":"tea", "area":"西湖"}) == 1
+assert index.countWhere({"area":""}) == 1 and index.get("a").values[0] == 1.0
+auto replacement = vectordb.Record("a", [5.0, 2.0])
+invalidBatch(index, [replacement, vectordb.Record("d", [math.inf, 1.0])])
+invalidBatch(index, [replacement, vectordb.Record("d", [1.0])])
+invalidBatch(index, [replacement, vectordb.Record("", [0.0, 1.0])])
+invalidBatch(index, [replacement, a])
+auto bad = vectordb.Record("d", [1.0, 1.0])
+bad.tags[""] = "unknown"
+invalidBatch(index, [replacement, bad])
+
+array<float> origin = [0.0, 0.0]
+auto first = index.scroll(2, filters={"kind":"tea"})
+assert first.length == 2 and first[0].id == "a" and first[1].id == "b"
+first[0].tags["kind"] = "other"
+auto last = index.scroll(2, first[1].id, {"kind":"tea"})
+assert last.length == 1 and last[0].id == "z"
+assert index.scroll(1, "z").length == 0 and index.scroll(1, "bb")[0].id == "c"
+auto pair = index.searchMany([origin, [2.0, -1.0]], 2, {"kind":"tea"}, 3.0)
+assert pair.length == 2 and pair[0].length == 2 and pair[1].length == 2
+assert pair[0][0].id == "a" and pair[0][1].id == "b" and pair[0][1].score == 3.0
+assert pair[1][0].id == "z" and pair[1][0].score == 0.0 and pair[1][1].id == "b"
+assert index.search(origin, 4, {"kind":"tea"}, 2.99).length == 0
+assert index.search(origin, 1, {"area":""})[0].id == "z"
+assert index.search(origin, 1, {"kind":"soda"}).length == 0
+assert index.searchMany([], 4).length == 0
+
+try
+    index.get("unknown")
+    assert false
+catch ValueError
+end
+try
+    index.scroll(0)
+    assert false
+catch ValueError
+end
+try
+    index.removeMany(["a", ""])
+    assert false
+catch ValueError
+end
+try
+    index.search(origin, 1, threshold=math.nan)
+    assert false
+catch ValueError
+end
+try
+    index.setTags("unknown", {})
+    assert false
+catch ValueError
+end
+try
+    index.setTags("a", {"":"bad"})
+    assert false
+catch ValueError
+end
+try
+    index.search(origin, 1, {"":"bad"})
+    assert false
+catch ValueError
+end
+assert index.countWhere({"kind":"tea"}) == 3
+index.upsert("z", origin)
+assert index.get("z").tags.length == 0
+index.setTags("b", tags)
+tags["kind"] = "other"
+assert index.get("b").tags["kind"] == "changed"
+index.setTags("b", {})
+assert index.removeMany(["a", "a", "unknown"]) == 1
+index.upsert("a", origin)
+assert index.countWhere({"kind":"tea"}) == 0
+auto cosine = vectordb.Index(2)
+cosine.upsert("v", [3.0, 4.0])
+assert cosine.get("v").values[0] == 0.6
+assert cosine.search([1.0, 0.0], 3, threshold=0.6).length == 1
+assert cosine.search([1.0, 0.0], 3, threshold=0.61).length == 0
+auto dot = vectordb.Index(1, "dot")
+dot.upsert("v", [-2.0])
+assert dot.search([1.0], 1, threshold=-2.0).length == 1
+assert dot.search([1.0], 1, threshold=-1.0).length == 0

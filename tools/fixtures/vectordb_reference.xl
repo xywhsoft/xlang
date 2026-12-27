@@ -1,0 +1,64 @@
+import vectordb
+
+func vector(int i) as array<float>
+    array<float> row = []
+    for j in range(16)
+        int value = (i * (j + 13) + i * i * (j + 1) + j * j * 29) % (1009 + 2 * j)
+        row.push(float(value - 500) / 8.0)
+    end
+    return row
+end
+
+func build(string metric, int count, string snapshot)
+    auto index = vectordb.Index(16, metric)
+    array<vectordb.Record> batch = []
+    for i in range(count)
+        dict<string> tags = {"group":string(i % 7), "area":string(i % 3)}
+        batch.push(vectordb.Record("r" + string(i), vector(i), tags))
+        if batch.length == 256
+            index.upsertMany(batch)
+            batch = []
+        end
+    end
+    index.upsertMany(batch)
+    assert index.count() == count
+    index.save(snapshot)
+end
+
+func query(string snapshot, string metric, int count, array<string> lines)
+    auto index = vectordb.load(snapshot, maxRows=count)
+    assert index.count() == count and index.metricName() == metric
+    array<array<float>> queries = [vector(count+17), vector(count+26), vector(count+41)]
+    dict<string> fields = {"group":"2", "area":"1"}
+    lines.push(metric + " " + string(index.countWhere(fields)))
+    string cursor = ""
+    for i in range(2)
+        for item in index.scroll(23, cursor, fields)
+            lines.push(item.id + " " + item.tags["group"] + " " + item.tags["area"])
+            cursor = item.id
+        end
+    end
+    for hits in index.searchMany(queries, 20)
+        for hit in hits
+            lines.push(hit.id + " " + float.format(hit.score, ".17g"))
+        end
+    end
+    for hits in index.searchMany(queries, 20, fields)
+        for hit in hits
+            lines.push(hit.id + " " + float.format(hit.score, ".17g"))
+        end
+    end
+end
+
+func main(...) as int
+    int count = int(arg[1])
+    string output = string(arg[2])
+    array<string> lines = []
+    for metric in ["cosine", "dot", "euclidean", "manhattan"]
+        string snapshot = output + "." + metric + ".vdb"
+        build(metric, count, snapshot)
+        query(snapshot, metric, count, lines)
+    end
+    assert file.writeText(output, string.join(lines, "\n") + "\n")
+    return 0
+end

@@ -34,11 +34,13 @@ def reference_case(work):
 
     lines = ["import vectordb"]
     expected = []
-    for name, score in [("dot", dot), ("euclidean", lambda r: math.dist(r, query)), ("cosine", cosine)]:
+    for name, score in [("dot", dot), ("euclidean", lambda r: math.dist(r, query)), ("cosine", cosine),
+                        ("manhattan", lambda r: sum(abs(a - b) for a, b in zip(r, query)))]:
         lines.append(f'auto {name} = vectordb.Index(7, "{name}")')
         for key, row in rows.items():
             lines.append(f'{name}.upsert("{key}", {vector(row)})')
-        order = sorted(rows, key=lambda key: (score(rows[key]) * (1 if name == "euclidean" else -1), key))
+        sign = 1 if name in ("euclidean", "manhattan") else -1
+        order = sorted(rows, key=lambda key: (score(rows[key]) * sign, key))
         for k in [1, 7, 32, 50]:
             lines.extend([f"for hit in {name}.search({vector(query)}, {k})", "    println(hit.id)", "end"])
             expected.extend(order[:k])
@@ -58,9 +60,10 @@ def vector_cases(work):
     for path, expected in EXPECTED["embeddings"].items():
         yield embeddings / path, expected, embeddings / "examples/drinks.vec"
     yield ROOT / "test/cases/extlib_vectordb.xl", ""
-    yield db / "test/index.xl", ""
-    yield db / "test/persistence.xl", ""
-    yield db / "examples/search.xl", "tea 0.949\nblend 0.894\n"
+    for source in sorted((db / "test").glob("*.xl")):
+        yield source, ""
+    for path, expected in EXPECTED["vectordb"].items():
+        yield db / path, expected
     yield reference_case(work)
 
 

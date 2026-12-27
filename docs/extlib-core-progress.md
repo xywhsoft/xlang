@@ -29,13 +29,13 @@
 
 ### 首批设计
 
-1. `vectordb` 提供定长向量的本地精确检索。按字符串 ID 覆盖、删除和查询，支持余弦相似度、内积、欧氏距离。按得分和 ID 确定结果次序。保存后可重建索引。原有召回估计仅作兼容。
+1. `vectordb` 提供定长向量的本地精确检索。按字符串 ID 批量写入、删除、分页和查询，支持余弦相似度、内积、欧氏距离和曼哈顿距离。可用字符串标签筛选并限定分数范围。按得分和 ID 确定结果次序。保存后可重建索引。原有召回估计仅作兼容。
 2. `embeddings` 流式读取带表头或无表头的词向量文本，支持按词筛选、查词、均值与加权均值池化和单位化。用教学词表与真实词向量样本联测文本检索。此范围不包含 Transformer 推理。
 3. `dataframe` 接收有列名的矩形文本表，复制输入，按列投影、筛选、连接、处理独立的缺失值，对指定列做严格数值解析并分组统计。验收覆盖订单分类汇总和库存全外连接。CSV 方言交给专门的文件解析库。
 
 ### 本轮进度
 
-2026-12-27 已有 24 个 Windows x64 候选，其中 9 个为纯源码包，15 个携带上游原生库。另 35 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先改进 `vectordb` 的条件检索、批量操作、快照和大表性能验证。
+2026-12-27 已有 24 个 Windows x64 候选，其中 9 个为纯源码包，15 个携带上游原生库。另 35 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先补齐 `ftp` 登录、目录和二进制传输，并对接本地测试服务。
 
 ### 原生机器学习包设计
 
@@ -148,9 +148,11 @@
 
 | 包 | Windows x64，xlang 0.8.0 | 后续工作 |
 | --- | --- | --- |
-| [vectordb 1.1.0](../lib/bindings/vectordb/README.md) | 原接口、增删改查、快照、检索范例和独立排序对照均通过检查、JIT 及 AOT。对照涵盖 33 条 7 维记录、3 种度量和 4 个 k 值 | Linux 实跑、较大数据集的性能与内存测量 |
+| [vectordb 1.2.0](../lib/bindings/vectordb/README.md) | [11 个入口](../dev/release-materials/provenance/core-data-vectordb-win-x64-20261227.json)通过检查、JIT 及 AOT。覆盖标签、批量更新与检索、阈值、分页、旧版 JSON 和逐行快照。按四种度量分别写入和重载 4097 条 16 维记录。两种执行方式均与 Python 独立核对所有快照记录、480 个命中及分值、184 个分页 ID | Linux 实跑、优化大表扫描和保存加载的开销 |
 | [embeddings 1.2.0](../lib/bindings/embeddings/README.md) | [14 个入口](../dev/release-materials/provenance/core-data-embeddings-win-x64-20261227.json)通过检查、JIT 及 AOT。逐项核对 fastText 和 GloVe 样本的 1838 个向量，两种执行方式各对照 8 个查询的 64 个近邻与得分。另测空行、UTF-8、跨缓冲区长行、异常关闭和权重精度 | Linux 实跑、神经网络后端、更多预训练模型格式 |
 | [dataframe 1.2.0](../lib/bindings/dataframe/README.md) | [11 个入口](../dev/release-materials/provenance/core-data-dataframe-win-x64-20261227.json)通过检查、JIT 及 AOT。支持可空文本、五种填补策略和七种连接，两种执行方式各与 SQLite 逐行核对 3288 行，涵盖单键、复合键、重复键、空值和空字符串。两次独立构建的源码归档相同 | Linux 实跑、类型化数值列、大表内存和性能测量 |
+
+运行 `python -B tools/check_vectordb_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查解包后的 vectordb。单独 AOT 进程按四种度量各处理 25000 条 16 维向量。四轮批量写入、保存、重载、分页与检索合计约 339 秒，峰值工作集约 65.0 MiB。该数据来自本机并行负载下的一次实测。两次独立构建的归档相同。
 
 运行 `python -B tools/check_dataframe_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查解包后的 dataframe，包括 README 示例与 SQLite 对照。该版本延续首批候选的包名，未重复计数。
 

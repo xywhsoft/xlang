@@ -1,35 +1,57 @@
-# vectordb 1.1.0
+# vectordb 1.2.0
 
-在本机内存里按字符串 ID 保存向量。适用于小型资料库的精确检索和近似索引的对照测试。仅依赖 xlang 标准库。
+在本机内存里按字符串 ID 保存定长向量和字符串标签。适用于小型资料库的精确检索和近似索引的对照测试。仅依赖 xlang 标准库。
 
-在仓库根目录用 PowerShell 运行[检索范例](examples/search.xl)。包搜索路径只需对当前测试进程生效。
+在仓库根目录用 PowerShell 运行[精确检索](examples/search.xl)和[带标签的商品目录](examples/catalog.xl)。包搜索路径只需对当前测试进程生效。
 
 ```powershell
 $env:XLANG_PACKAGE_PATH = (Resolve-Path lib/bindings).Path
 release/win_x64/xl.exe run lib/bindings/vectordb/examples/search.xl
+release/win_x64/xl.exe run lib/bindings/vectordb/examples/catalog.xl
 ```
+
+下面只查找饮料，排除相似度低于 0.8 的结果。查询向量与水果完全相同，水果仍会被过滤掉。
 
 ```xlang
 import vectordb
 
 auto items = vectordb.Index(2, "cosine")
-items.upsert("tea", [1.0, 0.0])
-items.upsert("juice", [0.0, 1.0])
-items.save("drinks.json")
-auto catalog = vectordb.load("drinks.json")
-auto best = catalog.search([3.0, 1.0], 1)
-println(best[0].id)
+items.upsert("tea", [1.0, 0.0], {"category":"drink"})
+items.upsert("juice", [0.0, 1.0], {"category":"drink"})
+items.upsert("apple", [3.0, 1.0], {"category":"fruit"})
+auto best = items.search([3.0, 1.0], 5, {"category":"drink"}, 0.8)
+assert best.length == 1 and best[0].id == "tea"
 ```
+
+## 写入、读取和删除
 
 | 操作 | 行为 |
 | --- | --- |
-| `Index(dimensions, measure)` | 正维度，默认 `cosine`。另可选 `dot` 或 `euclidean` |
-| `upsert(id, values)` | 复制并验证所有分量后，插入或替换非空 ID。余弦模式存单位向量 |
-| `count()`、`dimensions()`、`contains(id)` | 读取当前条数、维度和 ID 是否存在 |
-| `remove(id)` | 删除成功返回 true，缺失返回 false |
-| `search(query, k)` | 返回至多 k 个独立的 `Hit`，含 `id` 和 `score`。相似度及内积降序，欧氏距离升序，得分相等按 ID 升序 |
-| `save(filename)`、`load(filename)` | 原子写入版本 1 JSON 快照，加载到独立索引。只用可信的本地文件，快照完整读入内存 |
+| `Index(dimensions, measure)` | 正维度，默认 `cosine`。另可选 `dot`、`euclidean`、`manhattan` |
+| `upsert(id, values, tags)` | 复制并验证向量和标签，插入或替换整条记录。ID 不能为空。省略标签会清空旧标签 |
+| `upsertMany(records)` | 接收 `array<vectordb.Record>`，通过 `vectordb.Record(id, values, tags)` 构造。先检查整批，再更新索引。同批 ID 重复或数据无效时原记录保持不变 |
+| `setTags(id, tags)` | 仅替换标签，传入空字典即可清空。ID 必须存在 |
+| `get(id)` | 取得独立的记录副本。余弦模式返回单位向量。ID 缺失时抛出 `ValueError` |
+| `count()`、`dimensions()`、`metricName()`、`contains(id)` | 读取条数、维度、度量和 ID 是否存在 |
+| `remove(id)`、`removeMany(ids)` | 单个删除返回是否存在。批量删除先检查 ID 非空，再返回实际删除条数，重复和缺失的 ID 不多计 |
 
-维度不符、非有限数、余弦零向量、无效度量、得分超出范围或 k 非正会抛出错误。全表扫描使用有界堆，n 条 d 维向量的检索时间为 O(n × d + n × log(k+1))，查询额外空间为 O(d + min(n, k))。多线程访问需要调用方同步。没有后台持久化、事务或远程服务。旧的名称查询和 `recallEstimate` 保留兼容，后者仅为历史估算。
+## 检索与分页
 
-从仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`。脚本通过临时目录执行兼容用例、[增删查改](test/index.xl)、[快照](test/persistence.xl)、范例与独立 Python 排序对照。
+- `search(query, k, filters, threshold)` 返回至多 k 个独立的 `Hit`，含 `id` 和 `score`。余弦相似度和内积降序，欧氏距离和曼哈顿距离升序，得分相等按 ID 升序。可选阈值含边界，相似度及内积指定最小值，距离指定最大值。欧氏距离已开平方。
+- `searchMany(queries, k, filters, threshold)` 按查询输入顺序返回多组结果。整批只遍历索引一次，每条记录只检查一次标签。
+- `filters` 可省略。标签与筛选条件均为 `dict<string>`，键不能为空。多个条件须全部精确匹配。空字典匹配所有记录，空字符串值只匹配明确存有空值的标签。`countWhere(filters)` 返回匹配条数。
+- `scroll(limit, after, filters)` 按 ID 升序返回至多 limit 条记录副本。首批省略 after，下一批传入上一页最后一条记录的 ID，排除该 ID。空数组表示已到末尾。每页重新扫描当前索引，分页期间的增删会影响后续结果。
+
+维度不符、非有限数、余弦零向量、无效度量、得分超出范围或 k 和页大小非正时会抛出错误。单次无过滤查询使用有界堆，n 条 d 维向量的检索时间为 O(n × d + n × log(k+1))，额外空间为 O(d + min(n, k))。批量查询为每个查询保留各自的堆。多线程访问需要调用方同步。没有后台持久化、事务或远程服务。旧的名称查询和 `recallEstimate` 保留兼容，后者仅为历史估算。
+
+## 快照
+
+- `index.save(filename)` 在没有标签时沿用版本 1 JSON。旧包只支持旧的三种度量。带标签时自动写版本 2，也可用 `index.save(filename, stream=true)` 强制逐行保存。流式保存先写同目录临时文件，关闭成功后替换目标。
+- 版本 2 以 `XLVDB2` 和 LF 开头，下一行是含维度、度量和总数的 JSON 对象，之后每行包含 `id`、`values`、`tags`。保留标签需要使用支持版本 2 的读取端。
+- `vectordb.load(filename, maxLineBytes=67108864, maxRows=0)` 自动识别格式并创建独立索引。版本 2 的读写可指定每行字节上限，默认 64 MiB，不含 LF。读取时 maxRows 为 0 表示无限制，正数限制总条数。版本 1 会先把整份 JSON 读入内存再检查条数。建议只打开可信的本地快照，按需要限制大小。两个版本都将恢复后的全部向量保存在内存中。
+
+## 验证
+
+在仓库根目录运行 `python -B tools/check_core_extlibs.py --suite vectors`，覆盖兼容用例、[索引](test/index.xl)、[标签与批处理](test/records.xl)、[旧快照](test/persistence.xl)、[流式快照及错误恢复](test/stream.xl)、范例与独立排序对照。
+
+运行 `python -B tools/check_vectordb_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可在仓库外解包复测。脚本使用 Python 逐条核对四种度量的快照、分页、命中 ID 和分数，另记录单独 AOT 进程完成批量写入、保存、恢复和检索的耗时及峰值内存。
