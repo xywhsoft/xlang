@@ -1,0 +1,46 @@
+{
+  "scope": "Verify native artifact selection in compiler inputs and local dynamic copies before accepting paired measurements.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "windows884": {
+    "images": 49,
+    "staticReferences": 55,
+    "dynamicCopies": 55,
+    "copiesRejected": 3
+  },
+  "xmqtt": {
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "cases": 16,
+    "pairs": 7,
+    "warm": 128,
+    "originalReplay": true,
+    "freshBuildAndReplay": true
+  },
+  "tests": 49,
+  "notes": [
+    "Negative checks changed one byte at a time in separate copies of the three xhttp-client providers. Nothing ran from those copies.",
+    "Checks tie files present during verification to compiler inputs. They cannot reconstruct which file the loader used in the past."
+  ],
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "0c7c6f0cdb0272fc48caa84c1d7dd6dd31e3af5f41510d18ade663cfc11f655c",
+    "tools/test_check_xrt_bench.py": "a7a1cffaa4053e1fef6163399fd9781e7182cc1d4b6b8cd5ef89fd304566ed53"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "providers566/audit.py": "51f5a79d2b41813304c395e236841f28101ebe2a6c2422ca4c052a7195c84f03",
+    "providers566/audit884.log": "251404e4f321c3c6d6bfcf743ee9487889d62fff286b520bb32f1ac621223c21",
+    "providers566/audit884/report.json": "7f395e894326fc23c17407c1072b0e442963835e98e610e31283c93e06bf40c0",
+    "providers566/verify.py": "40c8fd6b29d8e463e8974f4bebdd5c7b4f423804fb4ebad95ad54a3fd39ba2f4",
+    "providers566/run1.log": "58f1322eb5635647267e0088b56beb2d439815363af4594623d3102ea1d0c6ac",
+    "providers566/run1/tests.log": "0213d1013d820a11e84f161f0d4cea460bc16830d688d5d7390b1eff2342e8b4",
+    "providers566/run1/build.log": "855519fb2b50b22632856c80a7df84253f171482c6404f36f85f8b668aee2010",
+    "providers566/run1/archived.log": "2d7b05c541018c82505bcd603a07960a3f9f1f9b64f798ff3f3f2a9c71a19b62",
+    "providers566/run1/replay.log": "2d7b05c541018c82505bcd603a07960a3f9f1f9b64f798ff3f3f2a9c71a19b62",
+    "providers566/run1/run/report.json": "d069d259656e4ab2e887ff3210dc2fc5b580b5ec9297f42766718538e852c909",
+    "state558/full1/report.json": "156e5cdaadb5f3551b0a7b473df3beb8b6d3a5904bea74bd53fcbd226e57bb51",
+    "state558/stage/report.json": "88ab3016de5b79d246533e504904a2f2804296337ac1b8627e55d4c543f00abb",
+    "copy562/bench1/report.json": "aee99b0140a5e9ecb65819a04d9f3665a3e6d001b4932a5dcf63ca5e1adb1a19"
+  }
+}

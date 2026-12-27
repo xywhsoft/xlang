@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 
+from check_xhttp_policy import artifacts
 from check_xhttp_server_bench import measure_installed, summarize
 from check_xrt_package_inputs import BINDINGS, ROOT, digest, read
 from eco_packages import XRT_BINDINGS, digest as tree_hash
@@ -76,7 +77,7 @@ def toolchain(xl):
     return {name: digest(xl.parent / name) for name in (xl.name, *libraries, "include/xrt.h")}
 
 
-def verify_sources(inputs, packages, name, case, source, reference):
+def verify_sources(inputs, packages, name, case, source, reference, mode):
     proof = read(inputs)
     if not proof["complete"] or proof.get("XLANG_PACKAGE_PATH"):
         raise ValueError("incomplete or overridden benchmark inputs")
@@ -90,6 +91,18 @@ def verify_sources(inputs, packages, name, case, source, reference):
     for path in required:
         if files.get(path) != digest(path):
             raise ValueError(f"missing or changed benchmark input: {path}")
+    # A dynamic run uses copies beside the benchmark. Verify them against
+    # the compiler inputs even when replaying an existing run.
+    if mode != "resident":
+        for peer in (*case.dependencies, name):
+            provider = artifacts(packages / peer)[mode]
+            expected = files.get(provider)
+            if expected != digest(provider):
+                raise ValueError(f"missing or changed {mode} benchmark provider: {provider}")
+            if mode == "dynamic":
+                local = inputs.parent / provider.name
+                if local.is_symlink() or not local.is_file() or digest(local) != expected:
+                    raise ValueError(f"missing or changed benchmark library copy: {local}")
     return proof
 
 
@@ -144,7 +157,7 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
             print(f"Building {name} ({mode})", flush=True)
             measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
                               peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build)
-        proof = verify_sources(work / "inputs.json", packages, name, case, source, ref)
+        proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode)
         image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
         artifact = proof["artifact"]
         if Path(artifact["path"]).resolve() != image.resolve() or artifact["sha256"].lower() != digest(image):

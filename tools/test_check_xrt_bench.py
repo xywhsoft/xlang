@@ -57,7 +57,7 @@ class PairedBenchTests(unittest.TestCase):
             path.write_bytes(b"original")
             files.append(dict(path=str(path), sha256=bench.digest(path)))
         inputs = self.root / "inputs.json"
-        args = (inputs, packages, "xacme", bench.CASES["xacme"], source, ref)
+        args = (inputs, packages, "xacme", bench.CASES["xacme"], source, ref, "resident")
         inputs.write_text(json.dumps(dict(complete=True, files=files)))
         bench.verify_sources(*args)
         for item in (source, ref, decl):
@@ -108,12 +108,61 @@ class PairedBenchTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 bench.summarize(raw, 1, 4)
 
+    def native_package(self, folder):
+        folder.mkdir(parents=True)
+        name = folder.name
+        dynamic = folder / (name + (".dll" if os.name == "nt" else ".so"))
+        static = folder / (name + ".a")
+        dynamic.write_bytes((name + " dynamic").encode())
+        static.write_bytes((name + " static").encode())
+        variant = folder / "static.json"
+        variant.write_text(json.dumps(dict(links=[static.name], native=dict(sha256=bench.digest(static)))))
+        manifest = folder / "xlang.package.json"
+        manifest.write_text(json.dumps(dict(links=[dynamic.name], native=dict(
+            sha256=bench.digest(dynamic), variants=dict(static=variant.name)))))
+        return manifest, dynamic, static
+
+    def test_replay_checks_provider_and_dependency_copies(self):
+        packages = self.root / "extlibs"
+        work = self.root / "run"
+        work.mkdir()
+        source, ref = self.root / "example.xl", self.root / "reference.c"
+        source.write_bytes(b"program")
+        ref.write_bytes(b"reference")
+        case = bench.CASES["xhttp-policy"]
+        files = [source, ref]
+        copies = []
+        for name in (*case.dependencies, "xhttp-policy"):
+            manifest, dynamic, static = self.native_package(packages / name)
+            files.extend((manifest, dynamic))
+            local = work / dynamic.name
+            local.write_bytes(dynamic.read_bytes())
+            copies.append(local)
+        self.assertEqual(len(copies), 2)
+        inputs = work / "inputs.json"
+        args = (inputs, packages, "xhttp-policy", case, source, ref, "dynamic")
+        rows = [dict(path=str(p), sha256=bench.digest(p)) for p in files]
+        inputs.write_text(json.dumps(dict(complete=True, files=rows)))
+        bench.verify_sources(*args)
+        for local in copies:
+            saved = local.read_bytes()
+            local.write_bytes(b"different provider")
+            with self.assertRaisesRegex(ValueError, "library copy"):
+                bench.verify_sources(*args)
+            local.unlink()
+            with self.assertRaisesRegex(ValueError, "library copy"):
+                bench.verify_sources(*args)
+            local.write_bytes(saved)
+        inputs.write_text(json.dumps(dict(complete=True, files=rows[:-1])))
+        with self.assertRaisesRegex(ValueError, "dynamic benchmark provider"):
+            bench.verify_sources(*args)
+
     def test_replay_verifies_the_whole_run_without_building_or_rewriting(self):
         xl = self.root / "sdk" / ("xl.exe" if os.name == "nt" else "xl")
         packages = xl.parent / "extlibs"
-        manifest = packages / "xcron/xlang.package.json"
+        manifest, _, static = self.native_package(packages / "xcron")
         lib = ("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")
-        for path in (xl, manifest, xl.parent / "include/xrt.h", *(xl.parent / k for k in lib)):
+        for path in (xl, xl.parent / "include/xrt.h", *(xl.parent / k for k in lib)):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b"test")
 
@@ -121,7 +170,7 @@ class PairedBenchTests(unittest.TestCase):
             work.mkdir(parents=True)
             image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
             image.write_bytes(b"build")
-            files = [dict(path=str(p), sha256=bench.digest(p)) for p in (source, reference, manifest)]
+            files = [dict(path=str(p), sha256=bench.digest(p)) for p in (source, reference, manifest, static)]
             artifact = dict(path=str(image), sha256=bench.digest(image))
             inputs = work / "inputs.json"
             inputs.write_text(json.dumps(dict(complete=True, files=files, artifact=artifact)))
