@@ -479,31 +479,37 @@ static void pe_set_datadir(struct pe_header *hdr, int dir, DWORD addr, DWORD siz
     hdr->opthdr.DataDirectory[dir].Size = size;
 }
 
-static int pe_fwrite(struct pe_info *pe, const void *data, int len)
+static int pe_fwrite(struct pe_info *pe, const void *data, size_t len)
 {
     const WORD *p = data;
     DWORD sum;
-    int ret, i;
-    pe->pos += (ret = fwrite(data, 1, len, pe->op));
+    size_t i;
+    if (!len)
+        return 0;
+    errno = 0;
+    if (fwrite(data, 1, len, pe->op) != len || ferror(pe->op))
+        return -1;
+    pe->pos += len;
     sum = pe->sum;
-    for (i = len; i > 0; i -= 2) {
-        sum += (i >= 2) ? *p++ : *(BYTE*)p;
+    for (i = 0; i < len; i += 2) {
+        sum += (i + 1 < len) ? *p++ : *(BYTE*)p;
         sum = (sum + (sum >> 16)) & 0xFFFF;
     }
     pe->sum = sum;
-    return len == ret ? 0 : -1;
+    return 0;
 }
 
-static void pe_fpad(struct pe_info *pe, DWORD new_pos)
+static int pe_fpad(struct pe_info *pe, DWORD new_pos)
 {
-    char buf[256];
-    int n, diff = new_pos - pe->pos;
-    memset(buf, 0, sizeof buf);
-    while (diff > 0) {
-        diff -= n = umin(diff, sizeof buf);
-        fwrite(buf, n, 1, pe->op);
+    static const BYTE zeros[256] = {0};
+    while (pe->pos < new_pos) {
+        DWORD n = umin(new_pos - pe->pos, sizeof zeros);
+        errno = 0;
+        if (fwrite(zeros, 1, n, pe->op) != n || ferror(pe->op))
+            return -1;
+        pe->pos += n;
     }
-    pe->pos = new_pos;
+    return 0;
 }
 
 /*----------------------------------------------------------------------------*/
@@ -767,10 +773,6 @@ static int pe_write(struct pe_info *pe)
     if (s1->do_debug)
         pe_add_coffsym(pe);
 
-    pe->op = fopen(pe->filename, "wb");
-    if (NULL == pe->op)
-        return tcc_error_noabort("could not write '%s': %s", pe->filename, strerror(errno));
-
     pe->sizeofheaders = pe_file_align(pe,
         sizeof (struct pe_header)
         + pe->sec_count * sizeof (IMAGE_SECTION_HEADER)
@@ -885,9 +887,25 @@ static int pe_write(struct pe_info *pe)
             = pe->coffsym->data_offset / sizeof (struct syment);
     }
 
-    pe_fwrite(pe, &pe_header, sizeof pe_header);
-    for (i = 0; i < pe->sec_count; ++i)
-        pe_fwrite(pe, &pe->sec_info[i]->ish, sizeof(IMAGE_SECTION_HEADER));
+    /* All layout work is complete. In particular no section allocations
+       can longjmp out of the file transaction below. */
+#ifdef _WIN32
+    TCCPeOutput output = {0};
+    pe->op = tcc_utf8_pe_open(&output, pe->filename);
+#else
+    pe->op = fopen(pe->filename, "wb");
+#endif
+    if (!pe->op)
+        return tcc_error_noabort("could not write '%s': %s", pe->filename, strerror(errno));
+
+    int error = 0;
+    errno = 0;
+    if (pe_fwrite(pe, &pe_header, sizeof pe_header))
+        goto write_failed;
+    for (i = 0; i < pe->sec_count; ++i) {
+        if (pe_fwrite(pe, &pe->sec_info[i]->ish, sizeof(IMAGE_SECTION_HEADER)))
+            goto write_failed;
+    }
 
     file_offset = pe->sizeofheaders;
     for (i = 0; i < pe->sec_count; ++i) {
@@ -896,26 +914,40 @@ static int pe_write(struct pe_info *pe)
         if (!si->data_size)
             continue;
         for (s = si->sec; s; s = s->prev) {
-            pe_fpad(pe, file_offset);
-            pe_fwrite(pe, s->data, s->data_offset);
+            if (pe_fpad(pe, file_offset) || pe_fwrite(pe, s->data, s->data_offset))
+                goto write_failed;
             if (s->prev)
                 file_offset += s->prev->sh_addr - s->sh_addr;
         }
         file_offset = si->ish.PointerToRawData + si->ish.SizeOfRawData;
-        pe_fpad(pe, file_offset);
+        if (pe_fpad(pe, file_offset))
+            goto write_failed;
     }
 
     if (pe->coffsym) {
-        pe_fwrite(pe, pe->coffsym->data, pe->coffsym->data_offset);
-        pe_fwrite(pe, pe->coffstr->data, pe->coffstr->data_offset);
+        if (pe_fwrite(pe, pe->coffsym->data, pe->coffsym->data_offset) ||
+            pe_fwrite(pe, pe->coffstr->data, pe->coffstr->data_offset))
+            goto write_failed;
         file_offset = pe->pos;
     }
 
     pe->sum += file_offset;
-    fseek(pe->op, offsetof(struct pe_header, opthdr.CheckSum), SEEK_SET);
-    pe_fwrite(pe, &pe->sum, sizeof (DWORD));
-
-    fclose (pe->op);
+    if (fflush(pe->op) || ferror(pe->op) ||
+        fseek(pe->op, offsetof(struct pe_header, opthdr.CheckSum), SEEK_SET) ||
+        pe_fwrite(pe, &pe->sum, sizeof(DWORD)) ||
+        fflush(pe->op) || ferror(pe->op)) {
+write_failed:
+        error = errno ? errno : EIO;
+    }
+    errno = 0;
+    if (fclose(pe->op) && !error)
+        error = errno ? errno : EIO;
+    pe->op = NULL;
+#ifdef _WIN32
+    error = tcc_utf8_pe_finish(&output, error);
+#endif
+    if (error)
+        return tcc_error_noabort("could not write '%s': %s", pe->filename, strerror(error));
 #ifndef _WIN32
     chmod(pe->filename, 0777);
 #endif
@@ -2256,6 +2288,7 @@ static void pe_set_options(TCCState * s1, struct pe_info *pe)
 ST_FUNC int pe_output_file(TCCState *s1, const char *filename)
 {
     struct pe_info pe;
+    int result = 0;
 
     memset(&pe, 0, sizeof pe);
     pe.filename = filename;
@@ -2290,7 +2323,7 @@ ST_FUNC int pe_output_file(TCCState *s1, const char *filename)
             (get_sym_addr(s1, pe.start_symbol, 1, 1) - pe.imagebase);
         if (s1->nb_errors)
             goto done;
-        pe_write(&pe);
+        result = pe_write(&pe);
     } else {
         /* -run */
 #ifdef TCC_IS_NATIVE
@@ -2309,7 +2342,7 @@ done:
     if (g_debug & 8)
         pe_print_sections(s1, "tcc.log");
 #endif
-    return s1->nb_errors ? -1 : 0;
+    return s1->nb_errors ? -1 : result;
 }
 
 /* ------------------------------------------------------------- */

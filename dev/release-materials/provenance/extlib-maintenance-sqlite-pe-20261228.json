@@ -1,0 +1,143 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "sqlite": {
+      "version": "0.1.0",
+      "tree": "7466c7240309cd148afcbf2cbc05f74fc4fd3e77ce4fef5b57cd765d9d8bede8"
+    }
+  },
+  "evidenceRoot": "D:\\git\\x-lang\\build\\extlib-maintenance\\sqlite-library",
+  "files": {
+    "lib/tcc/tccpe.c": "152531c60e13633b232d0680218822e9d4a8b03e3898bfff08cbcfd1d6160007",
+    "lib/tcc/tcc_utf8_io.c": "c3783756cf466f4f0bad1af3d5177f7f55dd2d9df4d12482d1a22e0da35972d6",
+    "lib/tcc/tcc_utf8_io.h": "bc958bb10787031e98378e11f6342e2fff255a22341c3d102e6a60b46f41de70",
+    "tools/check_sqlite_pe_output.py": "0702774fa64b75f54898c62b4df8b54c10ca83744bd9b1046b097b052b5e3ef9",
+    "test/support/tcc_pe_faults.c": "34494d5c2f943fe14be8595c7153bbf4412dbe1aaf73aa90fe4b07261b5886e3",
+    "test/support/tcc_pe_short_write_probe.c": "383846c0f7a6d0f9337ad4af630ce0a1932493587d278529f6f65b87e4bbdc46",
+    "dev/extlib_blockers/sqlite_windows_aot_truncated_20261030.md": "b311149ddf08ec3951a07eef35d2bb2a8d13130e1f1ca4ac24d03feecea91d7b",
+    "release/win_x64/extlibs/sqlite/test/file.xl": "9aa73c5426b03387ad07db7e30929b24be2cb5d3cbc33dea8fe042ed8f015f78",
+    "lib/tcc/include/tccdefs.h": "03fe4c1dc456a37fcec4ff59af5a0ccbe80a8975bb22835eb343e474856b24ed",
+    "lib/tcc/libtcc.c": "676c376fb22882470a2bbe01306ce95176fa9591597c92100433cd8a46ab666b",
+    "lib/tcc/tcc_builtin_vfs.c": "e727c7d7784df8151d334ee6e1857640f9dbf1aff3f7beb9d143b06038f81928"
+  },
+  "original": {
+    "lib/tcc/tccpe.c": "7de979cf33fd094a83ff6be182dc5e9533595f94c7c55f16ba195f637262b9a1",
+    "lib/tcc/tcc_utf8_io.c": "01946f37a667893e4a3ff7de5ce80e6e8153bb824d6b08a6b0559a7cabe5e985",
+    "lib/tcc/tcc_utf8_io.h": "c5d4ba90c8c06f9ad62d0c0cdda10a0c62a2b32fc482cfacbbe150763cedb75a"
+  },
+  "installedCompilerUpdated": false,
+  "historicalCauseProven": false,
+  "driverBase": "dev/release-materials/provenance/extlib-maintenance-bson-stream-20261227.json",
+  "rebuild": {
+    "cli": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+    "runtime": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "resource": "c0ff24df275a465b0de888d1d54846d58a25cdcab383ccef9bf27c859378ddc7",
+    "compilerLibrary": "e564c29793e05e773cadc62129fde9562a44a3ea73763602a93894a8883b52b2",
+    "faultLibrary": "14597a781f8033e9dcb60fde583c9dd0fb1f69776d5e729ac6a2721a66fb497a",
+    "gcc": "30aa58f4e1e6c7dac000fc701d54d10dc0932c1701cc7ae6b87d68db38f61113"
+  },
+  "probe": {
+    "stock": {
+      "probe": "383846c0f7a6d0f9337ad4af630ce0a1932493587d278529f6f65b87e4bbdc46",
+      "binary": "e623234dfb650c7468628aa9127aa5e3c7483e5a8d1f81652f27440cba242cfe",
+      "dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "exit": 1,
+      "log": "20c5938f33bfef4888cbe9f37fbfc7c56b8f7f90d9957af3001ae511d59b12c9",
+      "bytes": 2098688,
+      "artifact": "245fabb5f6e493d8143f32a60dc31653f744d65b5c2ba607f35bafde3463e54e",
+      "observation": "normal bytes=2098688; received before disconnect=512; tcc_output_file=0; diagnostics=0"
+    },
+    "rebuilt": {
+      "probe": "383846c0f7a6d0f9337ad4af630ce0a1932493587d278529f6f65b87e4bbdc46",
+      "binary": "e623234dfb650c7468628aa9127aa5e3c7483e5a8d1f81652f27440cba242cfe",
+      "dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b",
+      "exit": 1,
+      "log": "20c5938f33bfef4888cbe9f37fbfc7c56b8f7f90d9957af3001ae511d59b12c9",
+      "bytes": 2098688,
+      "artifact": "245fabb5f6e493d8143f32a60dc31653f744d65b5c2ba607f35bafde3463e54e",
+      "observation": "normal bytes=2098688; received before disconnect=512; tcc_output_file=0; diagnostics=0"
+    },
+    "release-repro": {
+      "probe": "383846c0f7a6d0f9337ad4af630ce0a1932493587d278529f6f65b87e4bbdc46",
+      "binary": "e623234dfb650c7468628aa9127aa5e3c7483e5a8d1f81652f27440cba242cfe",
+      "dll": "e564c29793e05e773cadc62129fde9562a44a3ea73763602a93894a8883b52b2",
+      "exit": 0,
+      "log": "b266c2a466e3957ccb5dee2a086ce42414a0d5e47c10bd41ddb8341ba19a5f3d",
+      "bytes": 2098688,
+      "artifact": "245fabb5f6e493d8143f32a60dc31653f744d65b5c2ba607f35bafde3463e54e",
+      "observation": "normal bytes=2098688; received before disconnect=512; tcc_output_file=-1; diagnostics=1"
+    }
+  },
+  "faults": {
+    "pipe": "normal bytes=2098688; received before disconnect=512; tcc_output_file=-1; diagnostics=1",
+    "faults": [
+      "header",
+      "padding",
+      "section",
+      "flush",
+      "seek",
+      "checksum",
+      "final-flush",
+      "close"
+    ],
+    "freshAndExisting": 16,
+    "lockedTarget": true,
+    "replaced": true,
+    "output": "7c878fa30a7c05d9836b43badb468d8ed2582f673a9be73efef43a74b3c1d5bc"
+  },
+  "integration": {
+    "command": "xl build release/win_x64/extlibs/sqlite/test/file.xl -o <private-dir>/数据库程序.exe",
+    "summary": "028091d2940ee6b4f8c91302a79196e322a2dda29f2e7f3d0ae9c6acce0a3fcb",
+    "controlExe": "f47fde1675f96f10c58ef15ed4057c52df8b52e53021dbad962dd910e74d2afb",
+    "failedBuilds": 8,
+    "exit": 1,
+    "allExistingExecutablesPreserved": true
+  },
+  "originalGates": {
+    "stock2": {
+      "compiler": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "report": "95de9381f0b23b0e5ce2d00aed76fd48a6b28a3adcf5b862124381c1d3733faa",
+      "checks": 82,
+      "artifacts": 16,
+      "negativeControls": 3,
+      "prototypes": 44,
+      "constants": 45,
+      "threadJitMs": 4561,
+      "allocatorFaults": 149,
+      "fileOutput": {
+        "bytes": 2775552,
+        "sha256": "ea1917e3af182bc08b17ffa5b26af15330b6b6444eebf32b7ce58a498f0d2a2c"
+      }
+    },
+    "full": {
+      "compiler": "e564c29793e05e773cadc62129fde9562a44a3ea73763602a93894a8883b52b2",
+      "report": "44d41845da6d06acd32414181a3a5fe17dab6cfef3779d3edcedf2d0edbcfb5a",
+      "checks": 82,
+      "artifacts": 16,
+      "negativeControls": 3,
+      "prototypes": 44,
+      "constants": 45,
+      "threadJitMs": 14459,
+      "allocatorFaults": 149,
+      "fileOutput": {
+        "bytes": 2781184,
+        "sha256": "e85653200fd61deee4635559ef04f946858ef1ccbce9bf2ce2577f2220122f57"
+      }
+    },
+    "initial": {
+      "failedStep": "test_sqlite_threads-jit",
+      "reason": "timeout",
+      "report": "ffc2cf5b03819ccdac09ac5bb1fd4a6012508971fa47ff7b6b3a0927c97284df",
+      "sameLimitIsolatedRerun": "sqlite threads: 4 independent connections, text lifetime and error isolation passed"
+    }
+  },
+  "scope": "Windows PE image writer. Regular destinations are published after all I/O succeeds. Existing read-only destinations and reparse points are refused. Named pipes are checked as streams. Export definition sidecars are separate from the PE image transaction.",
+  "remaining": "Installed xlc.dll still reports success for an interrupted stream. The historical disk truncation trigger and the old Linux exit have not been identified."
+}
