@@ -102,6 +102,15 @@ API void *xl_mongo_open(const char *text)
     return c;
 }
 
+static void initialize_pool(MongoPool *pool, const mongoc_uri_t *uri)
+{
+    /* Read the same option as mongoc_client_pool_pop before releasing
+     * the URI. The driver takes its own snapshot at pool construction. */
+    int32_t ms = mongoc_uri_get_option_as_int32(uri, MONGOC_URI_WAITQUEUETIMEOUTMS, -1);
+    pool->wait_ms = ms > 0 ? ms : 0;
+    pool->pool = mongoc_client_pool_new_with_error(uri, &pool->error);
+}
+
 API void *xl_mongo_pool_open(const char *text)
 {
     MongoPool *pool = calloc(1, sizeof(*pool));
@@ -109,7 +118,7 @@ API void *xl_mongo_pool_open(const char *text)
     pool->references = 1;
     mongoc_uri_t *uri = parse_uri(text, &pool->error);
     if (uri) {
-        pool->pool = mongoc_client_pool_new_with_error(uri, &pool->error);
+        initialize_pool(pool, uri);
         mongoc_uri_destroy(uri);
     }
     return pool;
@@ -250,18 +259,35 @@ API void xl_mongo_pool_close(void *handle)
     free(pool);
 }
 
-API void *xl_mongo_try_pop(void *handle)
+API int xl_mongo_pool_wait_ms(void *handle)
 {
     MongoPool *pool = handle;
+    return pool && pool->pool ? pool->wait_ms : 0;
+}
+
+static MongoConnection *checkout_client(MongoPool *pool, bool wait)
+{
+    /* Zero and missing timeouts would block forever on the single owner. */
+    if (!pool || !pool->pool || (wait && !pool->wait_ms)) return NULL;
     MongoConnection *c = new_connection();
     if (!c) return NULL;
     pool->used = true;
-    c->client = mongoc_client_pool_try_pop(pool->pool);
+    c->client = wait ? mongoc_client_pool_pop(pool->pool) : mongoc_client_pool_try_pop(pool->pool);
     if (c->client) {
         ++pool->references;
         c->pool = pool;
     }
     return c;
+}
+
+API void *xl_mongo_try_pop(void *handle)
+{
+    return checkout_client(handle, false);
+}
+
+API void *xl_mongo_pop(void *handle)
+{
+    return checkout_client(handle, true);
 }
 
 API void xl_mongo_pool_max_size(void *handle, unsigned int size)

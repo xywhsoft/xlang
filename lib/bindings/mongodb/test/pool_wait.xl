@@ -1,0 +1,31 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    auto settings = mongodb.Uri(uri)
+    assert settings.setInt32(mongodb.MONGOC_URI_WAITQUEUETIMEOUTMS, 35)
+    auto pool = settings.pool()
+    assert settings.setInt32(mongodb.MONGOC_URI_WAITQUEUETIMEOUTMS, 0)
+    settings.close()
+    assert pool.waitQueueTimeoutMs() == 35
+    pool.maxSize(1)
+    auto reader = pool.acquire()
+    if reader == null then throw RuntimeError "Expected an available client" end
+    auto cursor = reader.find(name, "pool_missing")
+    reader.close()
+    assert pool.acquire() == null
+    assert pool.tryAcquire() == null
+    assert cursor.next().ok()
+    cursor.close()
+    auto resumed = pool.acquire()
+    if resumed == null then throw RuntimeError "Expected the returned client" end
+    resumed.close()
+    auto again = pool.tryAcquire()
+    if again == null then throw RuntimeError "Expected non-blocking checkout" end
+    pool.close()
+    assert again.command("admin", "{\"ping\":1}").ok()
+    again.close()
+    println("MongoDB bounded pool checkout ok")
+end

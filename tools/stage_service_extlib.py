@@ -381,7 +381,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.19.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.43.1', 'webview': '2.16.0', 'mysql': '2.30.0', 'glad': '2.1.7',
-                        'imgui': '2.33.0', 'mongodb': '2.55.0', 'jieba': '2.19.0'}
+                        'imgui': '2.33.0', 'mongodb': '2.56.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.15.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -449,6 +449,7 @@ def main():
                                                   'src/modify.xl', 'src/vector.xl', 'src/array_builder.xl', 'src/session.xl',
                                                   'src/server_api.xl'))
         manifest['coverage']['tests'].extend(('examples/aggregate.xl', 'test/crud.xl', 'test/pool.xl',
+                                              'test/pool_wait.xl', 'test/pool_wait_errors.xl', 'examples/packing_lane.xl',
                                               'test/cursors.xl', 'test/sessions.xl', 'test/changes.xl',
                                               'examples/bson.xl', 'test/bson.xl', 'test/documents.xl', 'test/gridfs.xl',
                                               'test/lifetime.xl', 'examples/bulk_inventory.xl', 'test/bulk.xl',

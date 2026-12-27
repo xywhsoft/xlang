@@ -609,6 +609,11 @@ def main():
         if symbol not in names or not re.search(rb'\bmongoc_handshake_data_append\b', symbols):
             raise ValueError('MongoDB global metadata must use the process handshake API')
         report['processHandshakeImport'] = symbol
+    if 'test/pool_wait.xl' in metadata['coverage']['tests']:
+        required = {'mongoc_client_pool_' + name for name in ('pop', 'try_pop', 'push')}
+        if not {'xl_mongo_pop', 'xl_mongo_pool_wait_ms'} <= set(checked) or not required <= set(report['catalogEvidence']['nativeOnly']):
+            raise ValueError('Incomplete bounded pool checkout or return imports')
+        report['poolCheckoutImports'] = sorted(required)
     if 'xl_mongo_set_socket_timeout' in checked:
         symbol = 'mongoc_client_set_sockettimeoutms'
         if symbol not in names or not re.search(rb'\bmongoc_client_set_sockettimeoutms\b', symbols):

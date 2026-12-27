@@ -22,6 +22,7 @@ typedef struct {
     mongoc_client_pool_t *pool;
     struct MongoMonitor *monitor, *logs;
     bool used;
+    int wait_ms;
     bson_error_t error;
     size_t references;
 } MongoPool;

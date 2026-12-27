@@ -257,6 +257,10 @@ def main():
                  'test/cursors.xl': 'MongoDB cursors ok', 'examples/bson.xl': 'MongoDB BSON example ok',
                  'test/bson.xl': 'MongoDB BSON ok', 'test/documents.xl': 'MongoDB documents ok',
                  'test/gridfs.xl': 'MongoDB GridFS ok', 'test/lifetime.xl': 'MongoDB lifetime ok'}
+        if 'test/pool_wait.xl' in metadata['coverage']['tests']:
+            cases.update({'test/pool_wait.xl': 'MongoDB bounded pool checkout ok',
+                          'test/pool_wait_errors.xl': 'MongoDB pool timeout guards ok',
+                          'examples/packing_lane.xl': 'Packing lane deferred 1, resumed 1'})
         if 'test/bulk.xl' in metadata['coverage']['tests']:
             cases.update({'examples/bulk_inventory.xl': 'MongoDB inventory bulk ok',
                           'test/bulk.xl': 'MongoDB cross-collection models ok',

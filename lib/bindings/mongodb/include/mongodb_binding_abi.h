@@ -388,6 +388,8 @@ bool xl_mongo_uri_set_utf8(void *handle, const char *key, const char *value);
 
 void *xl_mongo_open_api(const char *text, void *api);
 void *xl_mongo_pool_open_api(const char *text, void *api);
+int xl_mongo_pool_wait_ms(void *handle);
+void *xl_mongo_pop(void *handle);
 const char *xl_mongo_library_version(bool bson);
 int xl_mongo_library_components(bool bson, unsigned int *minor, unsigned int *micro);
 bool xl_mongo_library_check(bool bson, int major, int minor, int micro);

@@ -800,6 +800,14 @@ An acquired client returns to the driver pool after it and all dependent
 sessions, buckets and cursors are released. Closing a pool prevents further
 checkout and leaves active clients usable.
 
+[包装台复核](examples/packing_lane.xl)演示只有一个连接时如何推迟复核任务。设置
+`XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 后运行 `xl run examples/packing_lane.xl`。
+范例只读取指定数据库的 `packing_lane` 集合，空集合也可运行，输出 `Packing lane deferred 1, resumed 1`。
+
+- 在创建池前调用 `settings.setInt32(mongodb.MONGOC_URI_WAITQUEUETIMEOUTMS, 40)`，或在连接字符串中设置同名选项。`pool.waitQueueTimeoutMs()` 给出建池时保存的毫秒数。之后修改或关闭 `Uri` 不影响池。
+- `pool.acquire()` 有可用连接就立即返回，否则同步等待驱动分配空位。等待超时返回 `null`。省略超时或设为零意味着驱动可以无限等待，单线程无法同时归还连接，因此本方法抛出 `ValueError`。此时仍可用 `tryAcquire()`。池已关闭或句柄分配失败会抛出 `RuntimeError`。
+- 关闭客户端后，仍存活的游标或会话会继续占用名额。在当前线程需要先释放这些对象才能重试。超时仅约束等待空位的时间，不约束服务器选择和命令执行。不要从多个线程共用包装对象。
+
 `client.startSession()` returns a session-bound connection. Issue operations on
 that object, including `startTransaction()`, `commitTransaction()` and
 `abortTransaction()`. A parent client does not implicitly join the session.

@@ -11,6 +11,8 @@ extern "xl_mongo_pool_open" @no_raise func _poolOpen(string uri) as point
 extern "xl_mongo_pool_error" @no_raise @c_result("cstring") func _poolError(point pool) as string?
 extern "xl_mongo_pool_close" @no_raise func _poolClose(point pool)
 extern "xl_mongo_try_pop" @no_raise func _tryPop(point pool) as point
+extern "xl_mongo_pool_wait_ms" @header("mongodb_binding_abi.h") @no_raise func _poolWaitMs(point pool) as c_int
+extern "xl_mongo_pop" @header("mongodb_binding_abi.h") @no_raise func _pop(point pool) as point
 extern "xl_mongo_pool_max_size" @no_raise func _poolMaxSize(point pool, c_uint size)
 extern "xl_mongo_session" @no_raise func _session(point connection) as point
 extern "xl_mongo_session_id" @no_raise func _sessionId(point connection) as point
@@ -211,8 +213,20 @@ export class Pool
         return self.handle
     end
 
+    func waitQueueTimeoutMs() as int
+        return int(_poolWaitMs(self.nativeHandle()))
+    end
+
     func tryAcquire() as Connection?
-        auto client = Connection("", self)
+        return self.checkout(false)
+    end
+
+    func acquire() as Connection?
+        return self.checkout(true)
+    end
+
+    private func checkout(bool waitForSlot) as Connection?
+        auto client = Connection("", self, waitForSlot=waitForSlot)
         if not client.isOpen() then
             client.close()
             return null
@@ -239,14 +253,20 @@ export class Connection
     private point handle
     private bool runningBody = false
 
-    create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null, ServerApi? api=null, DriverOptions? driver=null)
+    create(string uri, Pool? pool=null, Connection? sessionOf=null, SessionOptions? options=null, ServerApi? api=null, DriverOptions? driver=null, bool waitForSlot=false)
+        if waitForSlot and pool == null then throw ValueError "Waiting for a connection requires a pool" end
         if driver != null and (pool != null or sessionOf != null) then throw ValueError "Configure driver options on the parent" end
         if api != null and (pool != null or sessionOf != null) then throw ValueError "Configure the server API on the parent client or pool" end
         if options != null and sessionOf == null then throw ValueError "Session options require a session parent" end
         point connection = null
         if pool != null then
             if uri != "" or sessionOf != null then throw ValueError "Conflicting MongoDB sources" end
-            connection = _tryPop(pool.nativeHandle())
+            if waitForSlot then
+                if pool.waitQueueTimeoutMs() == 0 then throw ValueError "Set a positive waitQueueTimeoutMS before creating the pool" end
+                connection = _pop(pool.nativeHandle())
+            else
+                connection = _tryPop(pool.nativeHandle())
+            end
         elseif sessionOf != null then
             if uri != "" then throw ValueError "A session uses its parent client" end
             if options == null then

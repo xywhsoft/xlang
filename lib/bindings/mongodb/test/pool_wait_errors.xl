@@ -1,0 +1,37 @@
+import mongodb
+
+func checkUnset(mongodb.Pool pool)
+    assert pool.waitQueueTimeoutMs() == 0
+    bool refused = false
+    try
+        pool.acquire()
+    catch ValueError error
+        refused = true
+    end
+    assert refused
+    pool.close()
+    bool closed = false
+    try
+        pool.acquire()
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+end
+
+func main(...)
+    auto settings = mongodb.Uri()
+    checkUnset(settings.pool())
+    assert settings.setInt32(mongodb.MONGOC_URI_WAITQUEUETIMEOUTMS, 0)
+    checkUnset(settings.pool())
+    settings.close()
+
+    bool invalid = false
+    try
+        mongodb.Connection("", waitForSlot=true)
+    catch ValueError error
+        invalid = true
+    end
+    assert invalid
+    println("MongoDB pool timeout guards ok")
+end

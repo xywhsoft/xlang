@@ -46,7 +46,7 @@ API void *xl_mongo_uri_pool(void *handle, void *api)
     MongoPool *pool = calloc(1, sizeof(*pool));
     if (!pool) return NULL;
     pool->references = 1;
-    pool->pool = mongoc_client_pool_new_with_error(handle, &pool->error);
+    initialize_pool(pool, handle);
     return configure_pool_api(pool, api);
 }
 

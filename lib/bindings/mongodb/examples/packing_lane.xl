@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    if uri == "" or name == "" then throw ValueError "Set the MongoDB URI and test database" end
+    // 包装台只允许一个在途查询。超时的复核任务退回队列。
+    auto options = mongodb.Uri(uri)
+    if not options.setInt32(mongodb.MONGOC_URI_WAITQUEUETIMEOUTMS, 40) then
+        throw ValueError "Cannot set checkout timeout"
+    end
+    auto pool = options.pool()
+    options.close()
+    pool.maxSize(1)
+    auto scanner = pool.tryAcquire()
+    if scanner == null then throw RuntimeError "Scanner unavailable" end
+    auto cartons = scanner.find(name, "packing_lane", "{}", "{\"limit\":1}")
+    scanner.close()
+
+    // 扫描游标仍占用连接。完成扫描并释放游标后再执行复核。
+    int deferred = 0
+    auto review = pool.acquire()
+    if review == null then deferred += 1 end
+    if not cartons.next().ok() then throw RuntimeError "Packing scan failed" end
+    cartons.close()
+    int resumed = 0
+    if review == null then
+        review = pool.acquire()
+        resumed += 1
+    end
+    if review == null then throw RuntimeError "Packing review still pending" end
+    auto check = review.find(name, "packing_lane", "{\"status\":\"ready\"}", "{\"limit\":1}")
+    if not check.next().ok() then throw RuntimeError "Packing review failed" end
+    check.close()
+    review.close()
+    pool.close()
+    println("Packing lane deferred " + string(deferred) + ", resumed " + string(resumed))
+end

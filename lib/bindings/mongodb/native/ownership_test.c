@@ -1,5 +1,6 @@
-/* Linux-only sanitizer fixture. Build as a separate shared object and a
- * small executable so process initialization follows the normal loader path. */
+/* Linux sanitizer fixture. Build as a separate shared object and a
+ * small executable so process initialization follows the normal loader path.
+ * On Windows, XL_MONGO_TEST_POOL_ONLY builds a standalone checkout test. */
 #ifdef XL_MONGO_TEST_MAIN
 int mongo_test_ownership(void);
 int main(void) { return mongo_test_ownership(); }
@@ -31,6 +32,46 @@ static void *test_calloc(size_t n, size_t size)
 #include "mongodb_vector.c"
 #undef calloc
 
+static void test_pool_wait(const char *uri)
+{
+    mongoc_uri_t *bounded = mongoc_uri_new(uri);
+    assert(bounded && mongoc_uri_set_option_as_int32(bounded, MONGOC_URI_WAITQUEUETIMEOUTMS, 40));
+    MongoPool *queue = xl_mongo_uri_pool(bounded, NULL);
+    assert(mongoc_uri_set_option_as_int32(bounded, MONGOC_URI_WAITQUEUETIMEOUTMS, 0));
+    MongoPool *unbounded = xl_mongo_uri_pool(bounded, NULL);
+    mongoc_uri_destroy(bounded);
+    assert(unbounded && !xl_mongo_pool_error(unbounded) && !xl_mongo_pool_wait_ms(unbounded));
+    assert(!xl_mongo_pop(unbounded) && !unbounded->used && unbounded->references == 1);
+    xl_mongo_pool_close(unbounded);
+    assert(queue && xl_mongo_pool_wait_ms(queue) == 40);
+    xl_mongo_pool_max_size(queue, 1);
+    fail_next = 1;
+    assert(!xl_mongo_pop(queue) && !fail_next && !queue->used && queue->references == 1);
+    MongoConnection *reader = xl_mongo_pop(queue);
+    assert(xl_mongo_ready(reader) && queue->references == 2 && queue->used);
+    int64_t before_wait = bson_get_monotonic_time();
+    MongoConnection *expired = xl_mongo_pop(queue);
+    assert(bson_get_monotonic_time() - before_wait >= 20000);
+    assert(expired && !xl_mongo_ready(expired) && queue->references == 2);
+    xl_mongo_close(expired);
+    xl_mongo_close(reader);
+    assert(queue->references == 1);
+    MongoConnection *resumed = xl_mongo_pop(queue);
+    assert(xl_mongo_ready(resumed) && queue->references == 2);
+    xl_mongo_pool_close(queue);
+    xl_mongo_close(resumed);
+    puts("MongoDB bounded pool ownership ok");
+}
+
+#ifdef XL_MONGO_TEST_POOL_ONLY
+int main(void)
+{
+    const char *uri = getenv("XLANG_MONGODB_URI");
+    assert(uri && *uri && mongo_initialize());
+    test_pool_wait(uri);
+    return 0;
+}
+#else
 typedef struct {
     const uint8_t *bytes;
     size_t remaining;
@@ -1295,6 +1336,7 @@ int mongo_test_ownership(void)
     assert(!xl_mongo_open(uri));
     fail_next = 1;
     assert(!xl_mongo_pool_open(uri));
+    test_pool_wait(uri);
     MongoPool *pool = xl_mongo_pool_open(uri);
     assert(pool && !xl_mongo_pool_error(pool));
     fail_next = 2;
@@ -1470,4 +1512,5 @@ int mongo_test_ownership(void)
     puts("MongoDB native ownership ok");
     return 0;
 }
+#endif /* XL_MONGO_TEST_POOL_ONLY */
 #endif
