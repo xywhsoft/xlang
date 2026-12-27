@@ -493,6 +493,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
 
+## 2026-12-27 第三十二批本地候选包
+
+[第三十二批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261227-32.json)对应 Windows 1,012 项、Linux 1,010 项。本批将独立 WebView 更新到双端验收过的 2.15.1，其余 14 个包与上一批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261227-32/`，每端均核对 347 个范例和 362 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
+
+Windows 合并目录的 347 个范例通过静态检查，14 个库的 195 个离线范例通过 JIT 和独立 AOT。新增的批次签收范例需要图形环境，已在两个平台的独立 WebView 套件中运行。Linux 包使用逐库验收记录，本批没有重跑合并目录。Windows 有 7 个、Linux 有 6 个 USB 范例仅在模拟设备上通过。只读存储查询在 Linux 使用 QEMU，Windows 仅检查无设备时的退出提示。两端均未完成实体硬件验收。未替换安装目录或对外发布。
+
 ## 2026-12-27 第三十一批本地候选包
 
 [第三十一批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261227-31.json)对应 Windows 1,010 项、Linux 1,008 项。本批将 Jieba 更新到双端验收过的 2.18.0，其余 14 个包与上一批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261227-31/`，每端均核对 346 个范例和 361 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
