@@ -7798,3 +7798,11 @@ Windows 下 17 个程序分别通过源码、自动、静态和动态链接验�
 [离线测试记录](../dev/release-materials/provenance/xrt-linux-form-buffer-20261228.json) · [在原始缓冲区解码](../lib/bindings/xhttp/examples/form_in_place.xl) · [查询项和表单测试](../lib/bindings/xhttp/test/query_and_form_contract.xl)
 
 Linux x86_64 第 436 批验证了 3 个范例、4 个测试的 JIT 和独立运行，全部通过。原地解码范例输出 `space 32` 和 `sample 2 0 255`，验证了加号转为空格和二进制值中的零字节。其余用例覆盖查询与表单编码差异、重复键、查询快照和分配失败。校验了 860 份输入，独立程序和编译清单在客户机中按摘要核对。未采用模拟器耗时作性能结论。
+
+## 2026-12-28 重复组装扩展包指南
+
+[生成工具](../tools/xrt_runtime_readme.py) · [回归测试](../tools/test_xrt_runtime_readme.py) · [逐包核对](../dev/release-materials/provenance/xrt-runtime-guides-20261228.json)
+
+复用旧包时，首份 891 候选的 20 份 README 重复插入了入门说明。现在会对照原始文档验证已经生成的指南。重复组装不会改变结果，原始内容改变后会报告需要更新。原生 MQTT 指南会将教学链接定位到随包安装的 `examples`，源码版保留源文件参考路径。
+
+逐项核对 25 份源码包指南与 25 份 Windows 原生套件指南。修正后的运行树只有这 20 份 README 与初次组装不同，其余 1,937 个文件内容一致。再次生成后的运行树摘要保持不变。348 项工具测试通过。

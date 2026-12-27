@@ -47,6 +47,26 @@ class RuntimeReadmeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "missing SDK path"):
             docs.check_readme(self.package, original, native=True)
 
+    def test_repeated_assembly_preserves_one_guide_and_checks_original(self):
+        original = self.runtime.parent / "bindings/xmqtt"
+        original.mkdir(parents=True)
+        body = b"# xmqtt\n\n[tests](test/local.xl)\n"
+        (original / "README.md").write_bytes(body)
+        self.readme.write_bytes(body)
+        products = {"xmqtt": {"sha256": docs.digest(self.package), "native": True}}
+        with patch.object(docs, "BINDINGS", original.parent):
+            docs.install_readmes(self.runtime, products)
+            installed = self.readme.read_bytes()
+            digest = products["xmqtt"]["sha256"]
+            docs.install_readmes(self.runtime, products)
+            self.assertEqual(self.readme.read_bytes(), installed)
+            self.assertEqual(products["xmqtt"]["sha256"], digest)
+            docs.check_readme(self.package, original, native=True)
+            (original / "README.md").write_bytes(body + b"changed\n")
+            with self.assertRaisesRegex(ValueError, "stale xmqtt lessons"):
+                docs.install_readmes(self.runtime, products)
+            self.assertEqual(self.readme.read_bytes(), installed)
+
     def test_offline_guide_and_development_references(self):
         self.readme.write_text("# xmqtt\n\n[test](test/local.xl) [duplicate](test/local.xl) [bench](bench/local.c)\n"
                     "[peer](../xhttp/test/unit.xl) [details](../../../docs/README.md)\n"
@@ -86,6 +106,9 @@ class RuntimeReadmeTests(unittest.TestCase):
             self.render(native, True)
         (self.package / "examples/online.xl").touch()
         self.assertIn(native, self.render(native, True))
+        self.assertEqual(self.render(body, True), self.render(native, True))
+        self.assertIn("[TCP](examples/online.xl#demo)",
+                      self.render("[TCP](hosted/examples/online.xl#demo)", True))
 
     def test_rebuilt_chapter_has_its_own_anchor_set(self):
         chapter = self.runtime / "examples/learn/extlibs/http/README.md"

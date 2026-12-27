@@ -43,7 +43,8 @@ def check_path(root, parent, path):
 
 def render(runtime, name, native, *, source=None):
     package = f"extlibs/{name}"
-    if source is None:
+    staged = source is None
+    if staged:
         source = runtime / package / "README.md"
     title, _, body = source.read_text(encoding="utf-8-sig").partition("\n")
     if not title.startswith("# "):
@@ -62,6 +63,15 @@ def render(runtime, name, native, *, source=None):
         "下文涉及 `lib/bindings`、`tools` 和开发验收材料的路径以 xlang 源码仓库为根目录。"
         "使用安装包时无需设置 `XLANG_PACKAGE_PATH`。", "",
     ]
+    # An incremental kit can contain a mix of raw and already installed
+    # READMEs. Validate a generated guide against its unmodified source
+    # before keeping it. Reprocessing it would duplicate the introduction.
+    if staged and body.startswith("\n".join(lines[1:])):
+        original = BINDINGS / name / "README.md"
+        expected = render(runtime, name, native, source=original)
+        if source.read_bytes() != expected.encode("utf8"):
+            raise ValueError(f"stale {name} lessons")
+        return expected
     refs = {}
 
     def link(match):
@@ -74,7 +84,12 @@ def render(runtime, name, native, *, source=None):
             target = path.removeprefix("../")
             check_path(runtime, package, target)
             return f"[{label}]({target})"
-        hosted = name == "xmqtt" and not native and path.startswith("hosted/examples/")
+        hosted = name == "xmqtt" and path.startswith("hosted/examples/")
+        if hosted and native:
+            # Native MQTT installs the hosted examples beside the other lessons.
+            target = path.removeprefix("hosted/")
+            check_path(runtime, package, target)
+            return f"[{label}]({url.removeprefix('hosted/')})"
         if hosted:
             member(BINDINGS / name, path)
         dev = (path.startswith(("../../../dev/", "../../../docs/", "../../../tools/",

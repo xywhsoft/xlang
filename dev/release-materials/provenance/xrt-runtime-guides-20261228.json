@@ -1,0 +1,60 @@
+{
+  "scope": "Verify repeated assembly of package README files and native MQTT links. Source and Windows-native kits contain 25 packages each.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "checks": {
+    "after": "42d81112b58421c457dc6f3f9570ae5de6803d2ed7792feb9186738800d994b4",
+    "before": "1075b4b0327fd224222b29084f122dde3e7c56cf3ec68b5d21195275df1f2d34",
+    "files": 1957,
+    "fixed": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xmail",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xws",
+      "xws-group",
+      "xws-server"
+    ],
+    "native": 25,
+    "repeat": true,
+    "source": 25,
+    "unchanged": 1937
+  },
+  "unitTests": 348,
+  "notes": [
+    "Reusing old packages and rendering every installed README again had duplicated 20 introductions in the first 891 build. That build remains a diagnostic input. The new candidate is identified by its runtime hash.",
+    "The rendered MQTT manual maps hosted/examples to examples in a native kit. The source kit still keeps source references and excludes native-only commands."
+  ],
+  "sourceSha256": {
+    "tools/xrt_runtime_readme.py": "91dbdf3bcc092aa8e10b7e03c9cdea44191e776625ac920808bbbf1f36e62e76",
+    "tools/test_xrt_runtime_readme.py": "22005e1e9673d8457df6e52a3113cbfb4522cec877ff8c4ce2c85049d7eaae2e"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guide593/unit1-audit.json": "6179037a2b6723c5c41071c47b737ba7aa16da6e2e1eb8d06eb58171d7f20ca2",
+    "guide593/unit1.json": "79a659c129dd459d06d506a33f8731eb9534cb22597106eedf1704d7276b13c4",
+    "guide593/unit1.log": "ddb4afcaa97744bf4cecd3d433f2c7bb77c3a80a4b35d0481806136dc5973409",
+    "guide593/unit.py": "9022fbf28bd034be0c9e83eda0fe763c066bb26bdb3e3d23a7abc5379d1939aa",
+    "guide593/before.log": "9ede153ffbca16a33982ec9aacfc4c2e593fdd546ac5ffcf68744402a06aab0a",
+    "guide593/after2.log": "6a20613e9b07180a23aa75a2ffdc0f3846f2b62d062a6587d486d1a53b748b5e",
+    "guide593/kit2.err": "33e62c5456452771817e8c30878f59f14db54a0f426e3bb203ba958799bce8e2",
+    "guide593/assemble2.py": "9e129a6174e1af9c4ec8ed27bf069fc513458d47c2c4eb6fac4633601fb4b073",
+    "guide593/continue3.py": "65a7bfdc61e1f841fb6cc5fe9f1a6d17395f39015b11f272154785594a7d7593",
+    "guide593/verified-guides.json": "acec1b3b0c43ca306879daa76525d558de62b9c5dde87be5eaeb81ebb740b55c",
+    "guide593/kit/report.json": "2b094ef135f18a6fd71eabbad6452a92b20793361f567b30402600216119443e",
+    "draft592/kit/report.json": "e36f6120179156533505bb3cbf788d50cb2e5259562f8d5bf664f9373947d36d",
+    "draft592/sourcekit/report.json": "53b35e0bb203dab408b27cb7f0aec08ac97d0aac8393c8172d3f200ccfc31703"
+  }
+}
