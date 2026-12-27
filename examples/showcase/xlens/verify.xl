@@ -1,0 +1,115 @@
+// 用目标 EXE 作为黑盒，像编辑器任务一样核对标准输出、退出码与磁盘副作用。
+class Driver
+    string tool
+    string sdk
+    string root
+    string spec
+
+    create(string tool, string sdk, string root)
+        self.tool = tool
+        self.sdk = sdk
+        self.root = root
+        self.spec = path.join(root,"project.xlp")
+    end
+
+    func call(array<string> args, int expected=0) as string
+        auto cmd = process.cmd(self.tool,args)
+        cmd.workDir(path.dir(self.root))
+        cmd.env("XLANG_HOME",self.sdk)
+        cmd.hideWindow(true)
+        auto result = cmd.run(ProcessRunOptions(180000,4194304,524288))
+        if result.timedOut or result.exitCode != expected then
+            println(string.join(args," | "))
+            println("exit",result.exitCode,"expected",expected)
+            println(result.stdoutText())
+            println(result.stderrText())
+            throw RuntimeError "子命令验收失败"
+        end
+        return string.trim(result.stdoutText())
+    end
+
+    func project()
+        self.call(["new",self.root,"山茶"])
+        string original = file.readText(self.spec)
+        self.call(["new",self.root],2)
+        assert original == file.readText(self.spec)
+        var manifest = json.parse(original)
+        manifest["ide"]["description"] = "手工描述"
+        string before = json.stringify(manifest)
+        assert file.writeText(self.spec,before)
+        string user = path.join(self.root,"weather.xl")
+        string existing = "export func label() as string\n    return \"晴\"\nend\n"
+        assert file.writeText(user,existing)
+        self.call(["add",self.spec,"weather"])
+        assert file.readText(user) == existing
+        bool found = false
+        for filename in dir.files(self.root)
+            if path.ext(filename) == ".bak" then
+                found = file.readText(path.join(self.root,filename)) == before
+            end
+        end
+        assert found
+        self.call(["add",self.spec,"maths"])
+        string current = file.readText(self.spec)
+        var changed = json.parse(current)
+        assert changed["ide"]["description"] == "手工描述" and changed["ide"]["files"].length == 4
+        self.call(["add",self.spec,"../escape"],2)
+        self.call(["add",self.spec,"WEATHER"],2)
+        assert file.readText(self.spec) == current and not path.exists(path.join(path.dir(self.root),"escape.xl"))
+        assert string.contains(self.call(["info",self.spec]),"maths.xl")
+        println("project OK")
+    end
+
+    func checks()
+        var index = json.parse(self.call(["index",self.spec]))
+        assert index["ok"] == true and index["apiOk"] == true
+        assert index["loaded"].length == 2 and index["definitions"].length >= 2
+        assert index["loaded"][1]["path"] == "greeting.xl"
+        string helper = path.join(self.root,"greeting.xl")
+        string good = file.readText(helper)
+        string bad = "export func hello(string who) as string\n    return 42\nend\n"
+        string other = path.join(self.root,"draft.txt")
+        assert file.writeText(other,bad)
+        var draft = json.parse(self.call(["index",self.spec,"greeting.xl",other],1))
+        assert draft["ok"] == false and draft["apiOk"] == false
+        assert draft["loadedScope"] == "disk-baseline" and draft["definitions"].length == 0
+        assert draft["draft"] == "greeting.xl" and draft["apiDiagnostics"][0]["line"] == 2
+        var issue = draft["diagnostics"][0]
+        assert int(issue["line"]) == 2 and string.contains(string(issue["file"]),"greeting.xl")
+        assert file.readText(helper) == good
+        self.call(["check",self.spec,"maths.xl",other],2)
+        assert file.writeText(helper,bad)
+        string message = self.call(["check",self.spec],1)
+        assert string.contains(message,"greeting.xl:2:")
+        assert file.writeText(helper,good)
+        self.call(["check",self.spec])
+        println("API OK")
+    end
+
+    func execute()
+        assert self.call(["run",self.spec,"张 三"]) == "山茶 / 张 三"
+        string app = path.join(self.root,"新建 程序.exe")
+        self.call(["build",self.spec,app])
+        self.call(["build",self.spec,app],2)
+        auto cmd = process.cmd(app,["星辰"])
+        cmd.hideWindow(true)
+        auto result = cmd.run(ProcessRunOptions(10000,8192,8192))
+        assert result.success and string.trim(result.stdoutText()) == "山茶 / 星辰"
+        println("run and build OK")
+    end
+end
+
+func main(...) as int
+    if arg.length != 3 then throw RuntimeError "verify.xl expects xlens.exe and the SDK directory" end
+    string folder = dir.temp(prefix="xlens-verify-")
+    try
+        auto driver = Driver(path.abs(string(arg[1])),path.abs(string(arg[2])),path.join(folder,"中文 工程"))
+        driver.project()
+        driver.checks()
+        driver.execute()
+        println("xlens OK")
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

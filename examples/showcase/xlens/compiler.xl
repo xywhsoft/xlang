@@ -1,0 +1,23 @@
+// 同名 C 文件只处理动态装载和编译器上下文的寿命。
+extern "lens_index" @c_cstr(0) @c_cstr(1) @c_cstr(2) @c_cstr(3) @c_cstr(4) @c_cstr(5) func query(string dll, string root, string entry, string target, string text, string report, c_int withIndex) as c_int
+extern "lens_error" @c_result("cstring") func detail() as string
+
+export func inspect(string sdk, string root, string entry, string target="", string draft="", bool withIndex=true) as var
+    if string.contains(draft,"\0") then throw ValueError "快照不能含有零字节" end
+    string work = dir.temp(prefix="xlens-index-")
+    try
+        string dest = path.join(work,"report.json")
+        int status = int(query(path.join(sdk,"xlc.dll"),root,entry,target,draft,dest,c_int(withIndex)))
+        if status < 0 or not file.exists(dest) then
+            throw RuntimeError "无法调用编译器 API  "+detail()
+        end
+        if file.size(dest) > uint64(67108864) then throw ValueError "编译器报告超过 64 MiB" end
+        string text = file.readText(dest)
+        if not json.valid(text) then throw ValueError "编译器返回了无效的 JSON" end
+        var report = json.parse(text)
+        if bool(report["ok"]) != (status == 1) then throw ValueError "编译器状态与报告不符" end
+        return report
+    finally
+        dir.delete(work)
+    end
+end

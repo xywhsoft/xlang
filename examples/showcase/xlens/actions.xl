@@ -1,0 +1,160 @@
+import "./projects.xl" as project
+import "./compiler.xl" as api
+
+export func sdkRoot() as string
+    string sdk = os.env("XLANG_HOME","")
+    if sdk == "" then
+        sdk = app.resourceDir()
+        if not file.exists(path.join(sdk,"xl.exe")) then
+            sdk = path.join(sdk,"../../../release/win_x64")
+        end
+    end
+    sdk = path.abs(sdk)
+    if not file.exists(path.join(sdk,"xl.exe")) then throw FileError "请设置 XLANG_HOME 指向当前 xlang SDK 目录" end
+    return sdk
+end
+
+export func tool(string sdk) as string
+    return path.join(sdk,"xl.exe")
+end
+
+// 传递独立参数，子程序与清单位于同一个工作目录。两个输出通道保持分开。
+func execute(project.Project p, string sdk, array<string> args) as int
+    auto command = process.cmd(tool(sdk),args)
+    command.workDir(p.root)
+    command.hideWindow(true)
+    auto result = command.run(ProcessRunOptions(300000,8388608,2097152,overflow=1))
+    auto output = io.stdout()
+    auto errors = io.stderr()
+    try
+        if result.stdout.length > 0 then output.writeAll(result.stdout) end
+        if result.stderr.length > 0 then errors.writeAll(result.stderr) end
+        output.flush()
+        errors.flush()
+    finally
+        output.close()
+        errors.close()
+    end
+    if result.timedOut then throw RuntimeError "运行超过 300 秒" end
+    if result.stdoutTruncated or result.stderrTruncated then throw RuntimeError "输出超过上限，显示内容已截断" end
+    if result.success then return 0 end
+    if result.exitCode == 0 then return 1 end
+    return int(result.exitCode)
+end
+
+export func run(project.Project p, string sdk, array<string> argv) as int
+    array<string> args = ["run",p.manifest,"--"]
+    for value in argv
+        args.push(value)
+    end
+    return execute(p,sdk,args)
+end
+
+export func build(project.Project p, string sdk, string output) as int
+    string dest = path.abs(output)
+    if path.exists(dest) or string.lower(path.ext(dest)) != ".exe" then throw FileError "请指定未被占用的 .exe 输出路径" end
+    if not dir.exists(path.dir(dest)) then throw FileError "输出目录不存在" end
+    int code = execute(p,sdk,["build",p.manifest,"-o",dest])
+    if code == 0 then
+        if not file.exists(dest) then throw FileError "未找到构建产物" end
+        println(dest)
+    end
+    return code
+end
+
+func same(string a, string b) as bool
+    return string.lower(path.abs(a)) == string.lower(path.abs(b))
+end
+
+// xlcAddSourceFile 接收 .xl 源文件。清单选项由 CLI 解释，不能把 .xlp 当成字典源码检查。
+func configured(project.Project p, string sdk, string target, string snapshot) as var
+    array<string> args = ["check",p.manifest,"--json"]
+    if target != "" then
+        args.push("--source-overlay")
+        args.push(target)
+        args.push(snapshot)
+    end
+    auto command = process.cmd(tool(sdk),args)
+    command.workDir(p.root)
+    command.hideWindow(true)
+    auto result = command.run(ProcessRunOptions(120000,8388608,524288,overflow=1))
+    if result.timedOut or result.stdoutTruncated then throw RuntimeError "工程检查超时或诊断过长" end
+    string text = result.stdoutText()
+    if not json.valid(text) then throw RuntimeError "工程检查未返回 JSON  "+result.stderrText() end
+    var report = json.parse(text)
+    if bool(report["ok"]) != result.success then throw RuntimeError "工程检查的退出码与诊断不一致" end
+    return report
+end
+
+// 将编译器报告缩减为有版本的插件输入。避免把完整源码和庞大的语法树交给插件。
+export func summary(project.Project p, string sdk, string logical="", string snapshot="") as var
+    string target = ""
+    string text = ""
+    if logical != "" then
+        target = project.child(p.root,logical)
+        if string.lower(path.ext(target)) != ".xl" then throw ValueError "仅支持 .xl 草稿" end
+        snapshot = path.abs(snapshot)
+        text = project.readUtf8(snapshot)
+    end
+    // 当前 SDK 对导入草稿同时记录磁盘与内存，会拒绝合并两份来源报告。
+    // 先用磁盘索引确认引用关系，再单独通过 xlcCheck 校验整个替换后的程序。
+    bool imported = target != "" and not same(target,p.entry)
+    string scope = "disk"
+    var indexed = null
+    var analysis = null
+    if imported then
+        scope = "disk-baseline"
+        indexed = api.inspect(sdk,p.root,p.entry)
+        analysis = api.inspect(sdk,p.root,p.entry,target,text,false)
+    else
+        if target != "" then scope = "overlay" end
+        indexed = api.inspect(sdk,p.root,p.entry,target,text)
+        analysis = indexed
+    end
+    var checked = configured(p,sdk,target,snapshot)
+    if target != "" and project.readUtf8(snapshot) != text then throw FileError "检查期间草稿发生变化，请重试" end
+    var loaded = []
+    bool visited = target == ""
+    for source in indexed["sourceReport"]["files"]
+        string fileName = string(source["path"])
+        if target != "" and same(fileName,target) and (imported or source["origin"] == "overlay") then visited = true end
+        loaded.append({"path":path.rel(p.root,fileName),"origin":source["origin"]})
+    end
+    if not visited then throw ValueError "此快照未出现在入口的加载清单中" end
+    var definitions = []
+    var index = indexed["semanticIndex"]
+    if not imported and index is dict and index["complete"] == true then
+        for node in index["nodes"]
+            var selection = node["selectionRange"]
+            if selection == null or node["kind"] == "name" then continue end
+            int sourceId = int(node["selectionSourceId"])
+            if sourceId < 1 or sourceId > loaded.length then continue end
+            definitions.append({"file":loaded[sourceId-1]["path"],"kind":node["kind"],
+                "line":selection["startLine"],"column":selection["startColumn"]})
+        end
+    end
+    var listed = []
+    for name in p.listed
+        listed.append({"path":name,"exists":file.exists(path.join(p.root,name))})
+    end
+    return {"protocol":1,"project":p.name,"entry":path.rel(p.root,p.entry),"files":listed,
+            "loaded":loaded,"loadedScope":scope,"draft":logical,"definitions":definitions,"apiOk":analysis["ok"],
+            "apiDiagnostics":analysis["diagnostics"],"ok":checked["ok"],"diagnostics":checked["diagnostics"]}
+end
+
+export func show(project.Project p, var report) as int
+    println(p.name," / ",p.manifest)
+    println("xlc.dll  入口加载文件",report["loaded"].length,"  语义位置",report["definitions"].length)
+    if report["loadedScope"] == "disk-baseline" then println("导入草稿已检查，加载清单来自磁盘基线，无草稿语义索引。") end
+    if report["apiOk"] != report["ok"] then
+        println("入口默认选项与工程检查结果不同，以下显示工程诊断。请用 index 查看两组结果。")
+    end
+    for diagnostic in report["diagnostics"]
+        println(string(diagnostic["file"])+":"+string(diagnostic["line"])+":"+string(diagnostic["column"])+"  "+string(diagnostic["message"]))
+    end
+    if report["ok"] == true then
+        println("工程检查通过")
+        return 0
+    end
+    return 1
+end

@@ -1,0 +1,95 @@
+import "./projects.xl" as projects
+import "./actions.xl" as actions
+
+func usage()
+    println("XLens  /  工尺     Windows x64")
+    println("  xlens new DIR [NAME]                  在新目录创建两文件工程")
+    println("  xlens info PROJECT.xlp                检查入口和 IDE 登记文件")
+    println("  xlens add PROJECT.xlp UNIT            登记或新建 UNIT.xl，备份清单")
+    println("  xlens check PROJECT.xlp [FILE DRAFT]  编译检查，可选择一份未保存的源码")
+    println("  xlens index PROJECT.xlp [FILE DRAFT]  输出编译器索引摘要 JSON")
+    println("  xlens build PROJECT.xlp OUTPUT.exe    构建到新的文件")
+    println("  xlens run PROJECT.xlp [ARGS...]       从工程目录执行，保留参数边界")
+end
+
+func dispatch(array<string> args) as int
+    int count = args.length
+    if count == 0 or args[0] == "--help" or args[0] == "help" then
+        usage()
+        return 0
+    end
+    if count < 2 then throw ValueError "缺少工程参数" end
+    string command = args[0]
+    if command == "new" and count <= 3 then
+        string folder = path.abs(args[1])
+        string name = path.name(folder)
+        if count == 3 then name = args[2] end
+        println(projects.createProject(folder,name))
+        return 0
+    end
+    auto p = projects.Project(args[1])
+    if command == "add" and count == 3 then
+        string saved = p.add(args[2])
+        println("已登记",args[2]+".xl")
+        println("原清单",saved)
+        return 0
+    end
+    if command == "info" and count == 2 then
+        println(p.name,p.manifest)
+        println("入口",p.entry)
+        int missing = 0
+        if not file.exists(p.entry) then missing += 1 end
+        for name in p.listed
+            if file.exists(path.join(p.root,name)) then
+                println("  +",name)
+            else
+                println("  ?",name)
+                missing += 1
+            end
+        end
+        if missing > 0 then return 1 end
+        return 0
+    end
+    string sdk = actions.sdkRoot()
+    if (command == "check" or command == "index") and (count == 2 or count == 4) then
+        string source = ""
+        string draft = ""
+        if count == 4 then
+            source = args[2]
+            draft = args[3]
+        end
+        var report = actions.summary(p,sdk,source,draft)
+        if command == "check" then return actions.show(p,report) end
+        println(json.stringify(report))
+        if report["ok"] == true then return 0 end
+        return 1
+    end
+    if command == "run" then
+        array<string> tail = []
+        for i in range(2,count)
+            tail.push(args[i])
+        end
+        return actions.run(p,sdk,tail)
+    end
+    if command == "build" and count == 3 then return actions.build(p,sdk,args[2]) end
+    throw ValueError "命令或参数不匹配，请使用 xlens help"
+end
+
+func main(...) as int
+    try
+        array<string> args = []
+        for i in range(1,arg.length)
+            args.push(string(arg[i]))
+        end
+        return dispatch(args)
+    catch error
+        auto errors = io.stderr()
+        try
+            errors.writeAll("xlens  "+error.message+"\n")
+            errors.flush()
+        finally
+            errors.close()
+        end
+        return 2
+    end
+end

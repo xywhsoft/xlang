@@ -1,0 +1,135 @@
+// 所有项目命令显式指定 .xlp 清单。路径相对清单，子进程也从该目录启动。
+export func readUtf8(string fileName) as string
+    if not file.exists(fileName) then throw FileError "文件不存在  "+fileName end
+    if file.size(fileName) > uint64(8388608) then throw ValueError "文件超过 8 MiB  "+fileName end
+    return encoding.decodeUtf8(file.readBytes(fileName),bom=encoding.stripBom)
+end
+
+export func child(string root, string name) as string
+    if name == "" or not path.isLocal(name) or string.contains(name,"\0") or string.contains(name,":") then
+        throw ValueError "需要工程内的相对路径  "+name
+    end
+    return path.abs(path.join(root,name))
+end
+
+func pretty(var data) as string
+    return json.stringify(data,{"pretty":true,"indent":4})+"\n"
+end
+
+func fileItem(string id, string filename) as var
+    return {"id":id,"path":filename,"kind":"xlang"}
+end
+
+// 在临时文件写好后排他复制，目标已存在时不覆盖。
+func makeFile(string destination, string text)
+    string work = dir.temp(prefix="xlens-add-")
+    try
+        string source = path.join(work,"source")
+        if not file.writeText(source,text) or not file.copy(source,destination,false) then
+            throw FileError "无法新建文件  "+destination
+        end
+    finally
+        dir.delete(work)
+    end
+end
+
+export func createProject(string root, string name) as string
+    if name == "" or string.len(name) > 80 then throw ValueError "请给工程起一个 1 到 80 字的名字" end
+    if path.exists(root) or not dir.create(root) then throw FileError "请指定尚不存在的工程目录" end
+    string filename = path.join(root,"project.xlp")
+    string welcome = "export func hello(string who) as string\n    return "+json.stringify(name+" / ")+" + who\nend\n"
+    string source = "import \"./greeting.xl\" as greeting\n\nfunc main(...) as int\n    string who = \"xlang\"\n    if arg.length > 1 then who = string(arg[1]) end\n    println(greeting.hello(who))\n    return 0\nend\n"
+    var files = [fileItem("entry","main.xl"),fileItem("greeting","greeting.xl")]
+    var ide = {"format":"xlang-ide-project-1","name":name,"files":files}
+    var data = {"format":"xlang-project-1","kind":"exe","entry":"main.xl","ide":ide}
+    makeFile(path.join(root,"greeting.xl"),welcome)
+    makeFile(path.join(root,"main.xl"),source)
+    makeFile(filename,pretty(data))
+    return filename
+end
+
+func validateId(string name)
+    if string.len(name) == 0 or string.len(name) > 60 then throw ValueError "模块名长度应为 1 到 60" end
+    for i in range(string.len(name))
+        string ch = string.slice(string.lower(name),i,1)
+        if string.contains("abcdefghijklmnopqrstuvwxyz_",ch) then continue end
+        if i == 0 or not string.contains("0123456789",ch) then throw ValueError "请使用字母、数字和下划线命名模块" end
+    end
+    string id = string.lower(name)
+    if id in ["con","prn","aux","nul"] or (string.len(id) == 4 and string.slice(id,0,3) in ["com","lpt"] and string.contains("0123456789",string.slice(id,3))) then
+        throw ValueError "请避开 Windows 设备名"
+    end
+end
+
+export class Project
+    string manifest
+    string root
+    string entry
+    string name
+    string raw
+    var data
+    array<string> listed = []
+
+    create(string filename)
+        self.manifest = path.abs(filename)
+        self.root = path.dir(self.manifest)
+        if string.lower(path.ext(filename)) != ".xlp" then throw ValueError "请指定 .xlp 工程文件" end
+        self.raw = readUtf8(self.manifest)
+        if not json.valid(self.raw) then throw ValueError "工程清单不是有效的 JSON" end
+        var spec = json.parse(self.raw)
+        if not (spec is dict) or spec["format"] != "xlang-project-1" or not (spec["entry"] is string) then
+            throw ValueError "仅支持带有 entry 的 xlang-project-1 工程"
+        end
+        self.data = spec
+        self.entry = child(self.root,string(spec["entry"]))
+        if string.lower(path.ext(self.entry)) != ".xl" then throw ValueError "工程入口必须是 xlang 源文件" end
+        self.name = path.stem(filename)
+        if "ide" in spec then
+            var ide = spec["ide"]
+            if not (ide is dict) then throw ValueError "无效的 IDE 工程设置" end
+            if "name" in ide and ide["name"] is string then self.name = string(ide["name"]) end
+            if "files" in ide then
+                if not (ide["files"] is array) then throw ValueError "无效的文件列表" end
+                for item in ide["files"]
+                    if not (item is dict) or not (item["path"] is string) then throw ValueError "文件列表缺少 path" end
+                    self.listed.push(string(item["path"]))
+                end
+            end
+        end
+    end
+
+    // 登记已有源码或创建新模块。保留额外的配置键，原清单会单独备份。
+    func add(string unit) as string
+        validateId(unit)
+        string filename = unit+".xl"
+        string target = child(self.root,filename)
+        var data = self.data
+        if not ("ide" in data) then
+            data["ide"] = {"format":"xlang-ide-project-1","name":self.name}
+        end
+        var ide = data["ide"]
+        if not ("files" in ide) then
+            ide["files"] = [fileItem("entry",string(data["entry"]))]
+        end
+        var files = ide["files"]
+        for item in files
+            string full = path.abs(path.join(self.root,string(item["path"])))
+            if string.lower(full) == string.lower(target) then throw ValueError "模块已登记  "+filename end
+            if "id" in item and item["id"] == "src-"+unit then throw ValueError "模块 ID 重复" end
+        end
+        files.append(fileItem("src-"+unit,filename))
+        string text = pretty(data)
+        if readUtf8(self.manifest) != self.raw then throw FileError "工程文件已变更，请重新打开" end
+        string backup = self.manifest+path.random(".before-",".bak",10)
+        if not file.copy(self.manifest,backup,false) then throw FileError "无法备份清单" end
+        if not file.exists(target) then
+            makeFile(target,"export func value() as int\n    return 42\nend\n")
+        end
+        if readUtf8(self.manifest) != self.raw or not file.writeTextAtomic(self.manifest,text) then
+            throw FileError "清单更新失败，已保留源文件和备份  "+backup
+        end
+        self.raw = text
+        self.listed.push(filename)
+        return backup
+    end
+end
