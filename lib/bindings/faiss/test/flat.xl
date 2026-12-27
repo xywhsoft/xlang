@@ -25,7 +25,7 @@ assert hits[0][0].score == 25.0
 try
     index.count()
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 assert faiss.l2Distance("0,0", "3,4") == 5.0
 assert faiss.innerProduct("1,-2", "1,2") == -3.0

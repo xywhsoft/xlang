@@ -3,82 +3,82 @@ import libsvm
 try
     libsvm.Model(0)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     libsvm.Model(1, cost = math.inf)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     libsvm.Model(1, kernel = "unknown")
     assert false
-catch ValueError
+catch ValueError caught
 end
 auto model = libsvm.Model(1)
 try
     model.predict([1.0])
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     model.add(1.5, [1.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     model.add(1.0, [1.0, 2.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     model.add(1.0, [math.nan])
     assert false
-catch ValueError
+catch ValueError caught
 end
 model.add(1.0, [1.0])
 model.add(1.0, [2.0])
 try
     model.train()
     assert false
-catch ValueError
+catch ValueError caught
 end
 model.add(-1.0, [-1.0])
 model.train()
 try
     model.add(-1.0, [-2.0])
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     model.train()
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     model.save("a\0b")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     model.predict([1.0, 2.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 model.close()
 model.close()
 try
     model.predict([1.0])
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     libsvm.linearKernel("1,2", "1")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     libsvm.rbfKernel("1,bad", "1,2", 0.1)
     assert false
-catch ValueError
+catch ValueError caught
 end

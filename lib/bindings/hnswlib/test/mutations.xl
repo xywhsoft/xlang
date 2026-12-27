@@ -19,7 +19,7 @@ assert index.search([0.0, 0.0], 2)[0].id == 0
 try
     index.upsert(1, [1.0, 0.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 index.upsert(big, [2.0, 0.0])
 assert index.contains(big)
@@ -36,7 +36,7 @@ assert old[1].distance == 49.0 and hits[1].distance == 4.0
 try
     index.count()
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 
 auto cosine = hnswlib.Index(2, 3, space = "cosine")

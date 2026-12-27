@@ -5,17 +5,17 @@ assert not index.trained()
 try
     index.add(0, [1.0, 3.0])
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     index.search([0.0, 0.0], 1)
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     index.train([[1.0, 1.0]])
     assert false
-catch ValueError
+catch ValueError caught
 end
 array<array<float>> data = []
 int i = 0
@@ -33,7 +33,7 @@ assert index.trained()
 try
     index.train(data)
     assert false
-catch ValueError
+catch ValueError caught
 end
 index.addBatch([10, 20, 30], [[100.0, 1.0], [-100.0, 2.0], [100.0, 4.0]])
 index.setProbes(1)

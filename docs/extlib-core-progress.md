@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。已修正五个网络与消息包的运行时异常处理。网络、运维、文字、音频、存储和序列化候选包已复验异常路径，剩余五个原生机器学习包待复核。
+2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `etcd` 的键值读写、按版本更新和租约管理。
 
 ### 原生机器学习包设计
 
@@ -52,15 +52,15 @@
 
 | 包 | Windows x64 验收 | 后续工作 |
 | --- | --- | --- |
-| [libsvm 2.0.0](../lib/bindings/libsvm/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-libsvm-win-x64-20261226.json)通过。用上游 svm-predict 复核 JIT 和 AOT 导出的非线性模型 | 模型加载、更多训练选项、Linux 实跑 |
-| [hnswlib 2.0.0](../lib/bindings/hnswlib/README.md) | [6 个入口](../dev/release-materials/provenance/core-ml-hnswlib-win-x64-20261226.json)通过。检查更新、逻辑删除、扩容和标签恢复。96 个点中删去 1 个，三种度量的 12 次高 ef 查询均与独立穷举的前 5 个标签一致 | 索引持久化、规模化召回与性能评测、Linux 实跑 |
-| [faiss 2.0.0](../lib/bindings/faiss/README.md) | [9 个入口](../dev/release-materials/provenance/core-ml-faiss-win-x64-20261227.json)通过。与原生 Faiss 双向交换索引，核对中文路径和覆盖保存。Flat 和扫描全部分区的 IVFFlat 各用平方 L2 与内积，在删除 1 条记录后共 96 次查询的前 5 个 ID 和分数均与独立穷举一致 | 部分分区召回和性能评测、Linux 实跑 |
-| [sentencepiece 2.0.0](../lib/bindings/sentencepiece/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-sentencepiece-win-x64-20261227.json)通过。两份上游模型各用 8 条输入，与 spm_encode 和 spm_decode 核对 ID、词片及两种解码方式。另测原文位置、长文本、中文路径、空字符和错误输入 | 更多模型类型、训练与采样、Linux 实跑 |
-| [tokenizers 2.0.0](../lib/bindings/tokenizers/README.md) | [10 个入口](../dev/release-materials/provenance/core-ml-tokenizers-win-x64-20261227.json)通过。使用 BERT、GPT-2 和两个小词表，核对 4 种模型各 10 组输入及重叠窗口。官方 Python 包读回 8 个导出文件并复查词表、编码与解码。共享依赖缓存的双目录重建归档一致 | 训练与动态扩词、批量编码、Linux 实跑 |
+| [libsvm 2.0.0](../lib/bindings/libsvm/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-libsvm-typed-win-x64-20261227.json)通过。用上游 svm-predict 复核 JIT 和 AOT 导出的非线性模型 | 模型加载、更多训练选项、Linux 实跑 |
+| [hnswlib 2.0.0](../lib/bindings/hnswlib/README.md) | [6 个入口](../dev/release-materials/provenance/core-ml-hnswlib-typed-win-x64-20261227.json)通过。检查更新、逻辑删除、扩容和标签恢复。96 个点中删去 1 个，三种度量的 12 次高 ef 查询均与独立穷举的前 5 个标签一致 | 索引持久化、规模化召回与性能评测、Linux 实跑 |
+| [faiss 2.0.0](../lib/bindings/faiss/README.md) | [9 个入口](../dev/release-materials/provenance/core-ml-faiss-typed-win-x64-20261227.json)通过。与原生 Faiss 双向交换索引，核对中文路径和覆盖保存。Flat 和扫描全部分区的 IVFFlat 各用平方 L2 与内积，在删除 1 条记录后共 96 次查询的前 5 个 ID 和分数均与独立穷举一致 | 部分分区召回和性能评测、Linux 实跑 |
+| [sentencepiece 2.0.0](../lib/bindings/sentencepiece/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-sentencepiece-typed-win-x64-20261227.json)通过。两份上游模型各用 8 条输入，与 spm_encode 和 spm_decode 核对 ID、词片及两种解码方式。另测原文位置、长文本、中文路径、空字符和错误输入 | 更多模型类型、训练与采样、Linux 实跑 |
+| [tokenizers 2.0.0](../lib/bindings/tokenizers/README.md) | [10 个入口](../dev/release-materials/provenance/core-ml-tokenizers-typed-win-x64-20261227.json)通过。使用 BERT、GPT-2 和两个小词表，核对 4 种模型各 10 组输入及重叠窗口。官方 Python 包读回 8 个导出文件并复查词表、编码与解码。共享依赖缓存的双目录重建归档一致 | 训练与动态扩词、批量编码、Linux 实跑 |
 
 ### 原生包重复构建
 
-2026-12-27 在同一 Windows x64 主机、相同工具链和已校验的依赖缓存下，将每个包的源码重新解到第二个目录，再编译绑定并打包。两次生成的 ZIP 按包逐字节一致。最新候选路径、两个归档的共同 SHA-256 和对应验证记录见[四包复查记录](../dev/release-materials/provenance/core-ml-rebuild-win-x64-20261227.json)。上表首次验收的归档和记录保留。此结果仅覆盖本机环境，仍需单独验证冷缓存和跨平台构建。
+2026-12-27 在同一 Windows x64 主机、相同工具链和已校验的依赖缓存下，将每个包的源码重新解到第二个目录，再编译绑定并打包。两次生成的 ZIP 按包逐字节一致。早期候选路径和归档摘要见[四包复查记录](../dev/release-materials/provenance/core-ml-rebuild-win-x64-20261227.json)。上表链接指向异常测试收紧后的五份复验报告，均在不同目录重复构建并核对哈希。Faiss 还验证了保存到已有目录时抛出 FileError、原内容完整且不遗留临时文件。此结果仅覆盖本机环境，仍需单独验证冷缓存和跨平台构建。
 
 构建命令增加 `--verify-rebuild` 可重复此检查。脚本固定 ZIP 内文件时间和权限，使用相对 DLL 输出路径，并去掉编译时文件名中的临时目录。Faiss 独立对照程序曾有一次写出文件后超时，现将这个仅处理两条记录的程序限制为单线程，包本身的测试仍使用原环境。
 

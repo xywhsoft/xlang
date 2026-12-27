@@ -3,92 +3,98 @@ import faiss
 try
     faiss.Index(0)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     faiss.Index(2, "cosine")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     faiss.Index(2, lists = -1)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     faiss.Index("")
     assert false
-catch ValueError
+catch ValueError caught
 end
 auto index = faiss.Index(2)
 index.add(5, [0.0, 1.0])
 try
     index.addBatch([6, 6], [[0.0, 1.0], [1.0, 0.0]])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.addBatch([6, 5], [[0.0, 1.0], [1.0, 0.0]])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.addBatch([6], [[1.0, 0.0], [2.0, 0.0]])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.add(-1, [0.0, 1.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.add(6, [math.inf, 0.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.search([1e300, 0.0], 1)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.search([1.0], 1)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.search([1.0, 1.0], 0)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.setProbes(1)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.save("prefix\0junk")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     faiss.innerProduct("1,2", "bad,3")
     assert false
-catch ValueError
+catch ValueError caught
 end
 string work = dir.temp(prefix = "faiss-errors-")
 try
     try
         faiss.Index(path.join(work, "absent"))
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
+    string folder = path.join(work, "occupied")
+    assert dir.create(folder)
+    string original = path.join(folder, "keep.txt")
+    assert file.writeText(original, "unchanged")
     try
-        index.save(work)
-        assert false
-    catch RuntimeError
+        index.save(folder)
+        assert false, "directory was replaced by an index"
+    catch FileError caught
     end
+    assert file.readText(original) == "unchanged"
+    assert dir.list(work).length == 1
 finally
     assert dir.delete(work)
 end
