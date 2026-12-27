@@ -1,0 +1,27 @@
+import clip
+
+func main(...) as int
+    auto model = clip.Model(string(arg[1]), string(arg[2]), string(arg[3]))
+    array<array<float>> text = []
+    array<array<float>> images = []
+    auto output = Buffer()
+    for prompt in ["a photo of a cup of coffee", "a photo of a cat", "a photo of a rocket"]
+        auto feature = model.encodeText(prompt)
+        assert feature.length == 512 and output.append(json.stringify(feature) + "\n")
+        text.push(feature)
+    end
+    for path in ["coffee.png", "chelsea.png", "rocket.jpg"]
+        auto feature = model.encodeImage(file.readBytes(path))
+        assert feature.length == 512 and output.append(json.stringify(feature) + "\n")
+        images.push(feature)
+    end
+    auto raw = model.encodeRgb(file.readBytes("coffee.rgb"), 600, 400)
+    model.close()
+    assert clip.similarity(raw, images[0]) > 0.99999
+    for i in [0, 1, 2]
+        assert clip.bestMatch(text[i], images) == i
+        assert clip.bestMatch(images[i], text) == i
+    end
+    assert file.writeBytesAtomic(string(arg[4]), output.toBytes())
+    return 0
+end

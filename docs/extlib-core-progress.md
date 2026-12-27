@@ -39,9 +39,13 @@
 
 ### 本轮进度
 
-2026-12-27 已有 44 个 Windows x64 候选，其中 18 个为纯源码包，26 个携带上游原生库。另 15 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `clip` 的图文双编码与跨模态检索。
+2026-12-27 已有 45 个 Windows x64 候选，其中 18 个为纯源码包，27 个携带上游原生库。另 14 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `vault` 的 KV v2 版本读写、并发条件及失败恢复。
 
 ### 原生机器学习包设计
+
+[clip 2.0.0](../lib/bindings/clip/README.md) 配合 tokenizers 2.0.0 使用 ONNX Runtime 1.24.1 在 CPU 上运行 CLIP ViT-B/32，支持图像和文本编码、余弦相似度与双向检索。使用安装了 NumPy、Pillow 的 Python 3.12 执行 `python -B tools/check_clip_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。模型、分词配置、测试照片均保留在外部目录。
+
+[7 个入口](../dev/release-materials/provenance/core-ml-clip-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。三张照片与三段文字双向首选均正确，核对 3072 个特征分量。相对 Python 参考实现，文本和 PNG 余弦相似度均高于 0.99999，JPEG 高于 0.995。另测 RGB8、模型端口不匹配、无效图像、文本截断和资源释放。两次归档一致。当前仅验证上述模型和平台。
 
 [llama 2.0.0](../lib/bindings/llama/README.md) 使用 llama.cpp b7551 加载 GGUF 自回归模型并执行 CPU 分词、还原、分数读取与采样续写。使用安装了 NumPy 的 Python 执行 `python -B tools/check_llama_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。两份测试权重均保留在外部目录。
 

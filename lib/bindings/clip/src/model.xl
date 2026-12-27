@@ -1,0 +1,97 @@
+import tokenizers
+
+extern "xl_clip_model*" class _Model @header("xl_clip.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_clip_feature*" class _Feature @header("xl_clip.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_clip_load" @header("xl_clip.h") @no_raise func _load(string textPath, string imagePath, c_int threads) as _Model?
+extern "xl_clip_close" @header("xl_clip.h") @no_raise func _close(_Model? model)
+extern "xl_clip_text" @header("xl_clip.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func _text(_Model model, array<c_int> tokens, int count) as _Feature?
+extern "xl_clip_image" @header("xl_clip.h") @no_raise @c_span(1,"const char*","size_t") func _image(_Model model, bytes data, c_int width, c_int height) as _Feature?
+extern "xl_clip_value" @header("xl_clip.h") @no_raise func _value(_Feature feature, c_int index) as float
+extern "xl_clip_free" @header("xl_clip.h") @no_raise func _free(_Feature? feature)
+
+func vector(_Feature? feature) as array<float>
+    if feature == null then throw ValueError "Invalid CLIP input or encoder failure" end
+    try
+        array<float> values = []
+        int i = 0
+        while i < 512
+            values.push(_value(feature, c_int(i)))
+            i += 1
+        end
+        return values
+    finally
+        _free(feature)
+    end
+end
+
+export class Model
+    private _Model? handle
+    private tokenizers.Tokenizer? vocab
+
+    create(string textPath, string imagePath, string tokenizerPath, int threads=1)
+        for path in [textPath, imagePath, tokenizerPath]
+            if path == "" or path.contains("\0") then throw ValueError "Invalid CLIP model path" end
+        end
+        if threads < 1 or threads > 64 then throw ValueError "Invalid CLIP thread count" end
+        auto vocab = tokenizers.Tokenizer(tokenizerPath)
+        if vocab.vocabSize() != 49408 or vocab.tokenToId("<|startoftext|>") != 49406 or vocab.tokenToId("<|endoftext|>") != 49407
+            throw ValueError "Expected a CLIP ViT-B/32 tokenizer"
+        end
+        vocab.setTruncation(77)
+        vocab.setPadding(77, 49407)
+        auto model = _load(textPath, imagePath, c_int(threads))
+        if model == null then throw ValueError "Expected separate CLIP text and image ONNX encoders" end
+        self.handle = model
+        self.vocab = vocab
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = null
+        _close(handle)
+        auto vocab = self.vocab
+        self.vocab = null
+        if vocab != null then vocab.close() end
+    end
+
+    private func checked() as _Model
+        auto model = self.handle
+        if model == null then throw RuntimeError "CLIP model is closed" end
+        return model
+    end
+
+    func encodeText(string text) as array<float>
+        auto model = self.checked()
+        auto vocab = self.vocab
+        if vocab == null then throw RuntimeError "CLIP tokenizer is closed" end
+        if string.byteLen(text) > 65536 then throw ValueError "CLIP text exceeds 64 KiB" end
+        auto encoded = vocab.encode(text)
+        if encoded.ids.length != 77 or encoded.ids[76] != 49407 then throw ValueError "Invalid CLIP tokenizer output" end
+        array<c_int> ids = []
+        for id in encoded.ids
+            ids.push(c_int(id))
+        end
+        return vector(_text(model, ids, ids.length))
+    end
+
+    func encodeImage(bytes data) as array<float>
+        return vector(_image(self.checked(), data, c_int(0), c_int(0)))
+    end
+
+    func encodeRgb(bytes pixels, int width, int height) as array<float>
+        if width < 1 or height < 1 or width > 32768 or height > 32768 or pixels.length != width * height * 3
+            throw ValueError "Expected contiguous RGB8 pixels"
+        end
+        return vector(_image(self.checked(), pixels, c_int(width), c_int(height)))
+    end
+end

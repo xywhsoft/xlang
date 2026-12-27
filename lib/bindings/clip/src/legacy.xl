@@ -1,0 +1,84 @@
+func lookup(array<string> names, int id) as string
+    if id < 0 or id >= names.length then return "Unknown" end
+    return names[id]
+end
+
+export func model(int id) as string
+    return lookup(["ViT-B/32", "ViT-B/16", "ViT-L/14", "ViT-L/14@336px", "RN50", "RN101"], id)
+end
+
+export func preprocess(int id) as string
+    return lookup(["resize", "center_crop", "normalize", "to_tensor"], id)
+end
+
+export func embedDim(int model_id) as int
+    array<int> sizes = [512, 512, 768, 768, 1024, 512]
+    if model_id < 0 or model_id >= sizes.length then return 0 end
+    return sizes[model_id]
+end
+
+export func tokenizer(int id) as string
+    return lookup(["bpe", "simple"], id)
+end
+
+func numbers(string text) as array<float>
+    array<float> values = []
+    if text == "" then return values end
+    for field in string.split(text, ",")
+        auto ok, n = float.tryParse(string.trim(field))
+        if not ok or not math.isFinite(n) then throw ValueError "Invalid CLIP vector" end
+        values.push(n)
+    end
+    return values
+end
+
+func scale(array<float> values) as float
+    float largest = 0.0
+    for value in values
+        if not math.isFinite(value) then throw ValueError "Expected finite CLIP features" end
+        if math.abs(value) > largest then largest = math.abs(value) end
+    end
+    return largest
+end
+
+// 先缩放，避免原始分量平方时溢出。
+export func similarity(array<float> left, array<float> right) as float
+    if left.length != right.length or left.length == 0 then throw ValueError "Expected two equal non-empty vectors" end
+    float a = scale(left)
+    float b = scale(right)
+    if a == 0.0 or b == 0.0 then return 0.0 end
+    float dot = 0.0
+    float xx = 0.0
+    float yy = 0.0
+    int i = 0
+    while i < left.length
+        float x = left[i] / a
+        float y = right[i] / b
+        dot += x * y
+        xx += x * x
+        yy += y * y
+        i += 1
+    end
+    return dot / math.sqrt(xx * yy)
+end
+
+export func cosineSimilarity(string a, string b) as float
+    if a == "" or b == "" then return 0.0 end
+    return similarity(numbers(a), numbers(b))
+end
+
+export func bestMatch(array<float> query, array<array<float>> choices) as int
+    if choices.length == 0 then throw ValueError "Expected at least one candidate" end
+    int best = 0
+    float score = similarity(query, choices[0])
+    int i = 1
+    while i < choices.length
+        float current = similarity(query, choices[i])
+        if current > score
+            best = i
+            score = current
+        end
+        i += 1
+    end
+    return best
+end

@@ -1,0 +1,19 @@
+import clip
+
+// 参数依次为文本模型、视觉模型、分词器配置和待分类的图像。
+func main(...) as int
+    if arg.length != 5 then throw ValueError "Pass text.onnx, vision.onnx, tokenizer.json and an image" end
+    auto model = clip.Model(string(arg[1]), string(arg[2]), string(arg[3]))
+    try
+        array<string> labels = ["coffee", "cat", "rocket"]
+        array<array<float>> vectors = []
+        for name in labels
+            vectors.push(model.encodeText("a photo of a " + name))
+        end
+        auto pixels = model.encodeImage(file.readBytes(string(arg[4])))
+        println(labels[clip.bestMatch(pixels, vectors)])
+    finally
+        model.close()
+    end
+    return 0
+end

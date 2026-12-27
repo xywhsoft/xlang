@@ -1,0 +1,169 @@
+{
+  "name": "clip",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/classify.xl": "715d0285d68114d65c1673dc40c6b2eb773ffe1c034a0e3d0c06cc9774abce01",
+    "include/xl_clip.h": "e57c5a88069d1909a1946fa9d4ca9366887df24959db805f51ae131cb1290825",
+    "native/binding.cc": "e23fb0eeccef2b36558c1aa28c90b62c5a76c03e4e406f805376eedc34131713",
+    "README.md": "7a6c4a5ef7e7db3e2b498a320aebd6067d9a1989ae1cc1b13a6f2caed0fc910d",
+    "src/legacy.xl": "17aafdd00df5d927cf6965325fa6af938e0bd14464d9060ca75aba9b6c942e6a",
+    "src/model.xl": "89757449c3da8e07179fd7eb168fc0106a1a7a5e7a6222b0eb15bd94518b7672",
+    "test/errors.xl": "7f5066b28e8df69bbcdf815fed0d7b507aa3c9e938cc0f4e17cf42cec253ec9f",
+    "test/matching.xl": "2251e0fd765844cebfe7cf3037f65916aa2a5b2332af0ca997053fe24bcd8c98"
+  },
+  "tests": [
+    {
+      "source": "extlib_clip.xl",
+      "sha256": "da08bb5309b9e2ad4cc951297b7b60b0f92ba14827375f2805fb6ac76687f284"
+    },
+    {
+      "source": "classify.xl",
+      "sha256": "715d0285d68114d65c1673dc40c6b2eb773ffe1c034a0e3d0c06cc9774abce01"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "7f5066b28e8df69bbcdf815fed0d7b507aa3c9e938cc0f4e17cf42cec253ec9f"
+    },
+    {
+      "source": "matching.xl",
+      "sha256": "2251e0fd765844cebfe7cf3037f65916aa2a5b2332af0ca997053fe24bcd8c98"
+    },
+    {
+      "source": "01_compare_embedding_sizes_in_the_catalog.xl",
+      "sha256": "11e79132348adc078ac35920e482558329323f66334d2348d032d060c90fd9f3"
+    },
+    {
+      "source": "02_compare_integer_vector_directions.xl",
+      "sha256": "6d00c6eea098231a99c29e71c109d09106eb02e7f893122ae0a7e605a85fd79d"
+    },
+    {
+      "source": "03_read_preprocessing_step_names.xl",
+      "sha256": "aa835a0094df89e9178732efe823c6756183b4e6977cc59e844c2858b44a45a0"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/clip-win_x64-d3xn5m4l/clip-win_x64.zip",
+  "archiveSha256": "61d568cf743ad3c4383d95270249f969ed19007cf881417bf5d15c09c26b58c1",
+  "upstream": {
+    "version": "1.24.1",
+    "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.24.1/onnxruntime-win-x64-1.24.1.zip",
+    "sha256": "c72736c16442cad417ee4f45e3e2fbd10778e70a0fc1cb0e86f028d766e525af"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "native": {
+    "xlang_clip.dll": "e879bfc0856f54e95c90b2ffc8bdcd03b9457b17c81dfe99d9e6e1439308864f",
+    "xlang_clip_ort.dll": "8a1aad8d59d02a5337d4e3f5bbd1158c3f7bf84fe3b3f0052f957dd3e75a91cb"
+  },
+  "builders": {
+    "check_clip_extlib.py": "46a41c959d3d962a415559f898b3e6f79dab333e005834c7554ff17c35505111",
+    "check_ml_extlibs.py": "0fedf81c369818572553b3391ea4cf74d3a727a4877ed54c916ef1ea21c0fd5e",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "dependency": {
+    "name": "tokenizers",
+    "version": "2.0.0",
+    "archiveSha256": "3d9ac9ea7d6a94e94256fc4c7d7246820a2a536d2ad4dbd6e75fc91088f0755b"
+  },
+  "models": {
+    "url": "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6b7c523703ae26e39be4b03774966f8571c7f523/",
+    "sha256": {
+      "onnx/text_model_quantized.onnx": "73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a",
+      "onnx/vision_model_quantized.onnx": "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299",
+      "tokenizer.json": "f7f3b7af117d467b58374797691a6438d3e6b9e9cef800dfd5dced7f697a90cd",
+      "preprocessor_config.json": "6f638fb9401a6d6296feff533ee7efe657b787c49f954f82f5906b36ef2a1b1f"
+    },
+    "packaged": false
+  },
+  "reference": {
+    "wheels": {
+      "ff/37/5beb65270864037d5c8fb25cfe6b23c48b618d1f4d06022d425cbf29bd9c/onnxruntime-1.24.1-cp312-cp312-win_amd64.whl": "df0af2f1cfcfff9094971c7eb1d1dfae7ccf81af197493c4dc4643e4342c0946",
+      "65/71/0670843133a43d43070abeb1949abfdef12a86d490bea9cd9e18e37c5ff7/tokenizers-0.22.2-cp39-abi3-win_amd64.whl": "c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48"
+    },
+    "pillow": "13.0.0",
+    "numpy": "2.3.5",
+    "photos": {
+      "coffee.png": "cc02f8ca188b167c775a7101b5d767d1e71792cf762c33d6fa15a4599b5a8de7",
+      "chelsea.png": "596aa1e7cb875eb79f437e310381d26b338a81c2da23439704a73c4651e8c4bb",
+      "rocket.jpg": "c2dd0de7c538df8d111e479619b129464d0269d0ae5fd18ca91d33a7fdfea95c"
+    },
+    "source": "https://raw.githubusercontent.com/scikit-image/scikit-image/v0.23.2/skimage/data/",
+    "outputs": {
+      "jit": {
+        "features": 3072,
+        "cosines": [
+          1.0000000405175054,
+          0.9999999251528687,
+          0.9999999619369303,
+          1.0000000315807829,
+          0.9999999842343213,
+          0.9954310895156926
+        ],
+        "imageTextScores": [
+          [
+            0.29639799550722057,
+            0.2199577679613492,
+            0.21594631815107013
+          ],
+          [
+            0.20827165376816373,
+            0.26946008060002513,
+            0.21847072140083898
+          ],
+          [
+            0.1605078087841554,
+            0.17470661302208493,
+            0.27131312915252515
+          ]
+        ],
+        "sha256": "e3f6376e61a52d7d7c6551b72cf4a5ce94c469bfe0b3ecd2c6334d427713f21c"
+      },
+      "aot": {
+        "features": 3072,
+        "cosines": [
+          1.0000000405175054,
+          0.9999999251528687,
+          0.9999999619369303,
+          1.0000000315807829,
+          0.9999999842343213,
+          0.9954310895156926
+        ],
+        "imageTextScores": [
+          [
+            0.29639799550722057,
+            0.2199577679613492,
+            0.21594631815107013
+          ],
+          [
+            0.20827165376816373,
+            0.26946008060002513,
+            0.21847072140083898
+          ],
+          [
+            0.1605078087841554,
+            0.17470661302208493,
+            0.27131312915252515
+          ]
+        ],
+        "sha256": "e3f6376e61a52d7d7c6551b72cf4a5ce94c469bfe0b3ecd2c6334d427713f21c"
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "CLIP ViT-B/32 CPU text and image features vs Python ONNX Runtime",
+    "Pillow preprocessing, WIC PNG and JPEG, raw RGB8 and both retrieval directions",
+    "swapped graphs, bad dimensions, invalid image, tokenizer truncation and resource lifetime",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/clip-win_x64-repeat-qmfzl3om/clip-win_x64.zip",
+    "archiveSha256": "61d568cf743ad3c4383d95270249f969ed19007cf881417bf5d15c09c26b58c1"
+  }
+}

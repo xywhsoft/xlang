@@ -1,0 +1,54 @@
+import clip
+
+func main(...) as int
+    assert clip.cosineSimilarity(" -1.25,2", "1.25,-2.0") < -0.99999
+    assert clip.similarity([1.0e300, 0.0], [2.0, 0.0]) == 1.0
+    assert clip.cosineSimilarity("0,0", "0,1") == 0.0
+    for value in ["1", "1,2,3", "text,1"]
+        try
+            clip.cosineSimilarity("1,2", value)
+            assert false, "invalid vectors"
+        catch ValueError problem
+        end
+    end
+    try
+        clip.bestMatch([1.0], [])
+        assert false, "no candidates"
+    catch ValueError problem
+    end
+    try
+        clip.Model(string(arg[2]), string(arg[1]), string(arg[3]))
+        assert false, "swapped model signatures"
+    catch ValueError problem
+    end
+    auto model = clip.Model(string(arg[1]), string(arg[2]), string(arg[3]))
+    try
+        model.encodeRgb(b"123", 4294967297, 1)
+        assert false, "overflowing dimensions"
+    catch ValueError problem
+    end
+    try
+        model.encodeRgb(b"123", 1, 2)
+        assert false, "incomplete RGB image"
+    catch ValueError problem
+    end
+    try
+        model.encodeImage(b"invalid image")
+        assert false, "corrupt image"
+    catch ValueError problem
+    end
+    string prompt = "图像 "
+    for i in range(0, 8)
+        prompt = prompt + prompt
+    end
+    assert model.encodeText(prompt).length == 512
+    assert model.encodeRgb(b"\xff\x55\x00", 1, 1).length == 512
+    model.close()
+    model.close()
+    try
+        model.encodeText("closed")
+        assert false, "closed CLIP model"
+    catch RuntimeError problem
+    end
+    return 0
+end
