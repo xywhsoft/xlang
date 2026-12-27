@@ -67,6 +67,33 @@ bool queryIndexReference(const xqueryparams* params, size_t count)
     return true;
 }
 
+bool queryValueCheck(const void* output, size_t capacity, size_t size, size_t next)
+{
+    if (!output || size > capacity) return false;
+    return (next == 1 && size == 5 && !memcmp(output, "apple", 5)) ||
+           (next == 4 && size == 4 && !memcmp(output, "pear", 4));
+}
+
+bool queryValueReference(const xqueryparams* params, void* output, size_t capacity, size_t count)
+{
+    xstrview name = xrtStrView("fruit");
+    for (size_t i = 0; i < count; ++i) {
+        size_t next = 0;
+        xquerypair pair;
+        for (int item = 0; item < 2; ++item) {
+            if (xrtQueryParamsFind(params, name, &next, &pair) != XQUERY_NEXT_ITEM ||
+                    !(pair.Flags & XQUERY_HAS_VALUE) || pair.Value.Size > capacity)
+                return false;
+            if (pair.Value.Size) memcpy(output, pair.Value.Data, pair.Value.Size);
+            if (next != (item ? 4 : 1) || !queryValueCheck(output, capacity, pair.Value.Size, next))
+                return false;
+        }
+        if (xrtQueryParamsFind(params, name, &next, &pair) != XQUERY_NEXT_END)
+            return false;
+    }
+    return true;
+}
+
 bool queryBufferCheck(const void* storage, size_t capacity, size_t nameSize,
     size_t valueSize, bool hasValue, size_t index)
 {

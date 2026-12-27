@@ -6,6 +6,8 @@ extern "QueryHeap" struct Heap @header("query_reference.h")
 end
 
 extern "queryHeap" @header("query_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "queryValueReference" @header("query_reference.h") @no_raise @c_const(0) @c_span(1,"void*","size_t") func valueReference(xhttp.QueryParams params, Buffer output, c_size count) as bool
+extern "queryValueCheck" @header("query_reference.h") @no_raise @c_span(0,"const void*","size_t") func valueCheck(Buffer output, c_size size, c_size next) as bool
 extern "queryIndexReference" @header("query_reference.h") @no_raise @c_const(0) func indexReference(xhttp.QueryParams params, c_size count) as bool
 extern "queryFlagsReference" @header("query_reference.h") @no_raise @c_const(0) func flagsReference(xhttp.QueryParams params, c_size count) as bool
 extern "queryReference" @header("query_reference.h") @no_raise @c_const(0) func reference(xhttp.QueryParams params, bool snapshot, c_size count) as bool
@@ -88,6 +90,30 @@ func measureIndex(xhttp.QueryParams input, bool native, bool copyFields, bool ra
             assert first == 0
             int second = input.indexOf("fruit", first + 1)
             assert second == 3 and input.indexOf("fruit", second + 1) == -1
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measureValue(xhttp.QueryParams input, bool native, int count)
+    auto output = Buffer(5)
+    assert output.resize(5)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert valueReference(input, output, c_size(count))
+    else
+        for i in range(count)
+            auto first = input.findValueInto("fruit", output)
+            assert first.Written and first.HasValue and first.Next == 1
+            assert valueCheck(output, first.ValueBytes, first.Next)
+            auto second = input.findValueInto("fruit", output, first.Next)
+            assert second.Written and second.HasValue and second.Next == 4
+            assert valueCheck(output, second.ValueBytes, second.Next)
+            auto last = input.findValueInto("fruit", output, second.Next)
+            assert not last.Found
         end
     end
     auto elapsed = now() - start
@@ -271,11 +297,15 @@ func main(...) as int
     bool findIndex = args[3] == "find_fields" or args[3] == "find_index" or args[3] == "find_bytes"
     bool buffered = args[3] == "buffer" or args[3] == "snapshot_buffer" or args[3] == "clone_buffer"
     bool reuse = args[3] == "reuse_buffer"
-    assert reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool value = args[3] == "find_value"
+    assert value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if reuse then
+    if value then
+        measureValue(input, native, 1)
+        measureValue(input, native, int(args[2]))
+    elseif reuse then
         measureReuse(input, native, 1)
         measureReuse(input, native, int(args[2]))
     elseif buffered then

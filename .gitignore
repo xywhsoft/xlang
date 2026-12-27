@@ -736,6 +736,7 @@
 !/dev/release-materials/provenance/xrt-bench-882-20261227.json
 !/dev/release-materials/provenance/xrt-acme-calls-20261227.json
 !/dev/release-materials/provenance/xrt-acme-loopback-20261227.json
+!/dev/release-materials/provenance/xrt-http-query-values-20261227.json
 !/dev/release-materials/provenance/xrt-workloads-856-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-query-20261225.json
 !/dev/release-materials/provenance/xrt-workloads-buffer-20261225.json

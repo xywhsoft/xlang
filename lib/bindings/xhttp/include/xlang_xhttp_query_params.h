@@ -43,6 +43,44 @@ typedef struct XL6XhttpQueryFieldInfo {
     bool Written;
 } XL6XhttpQueryFieldInfo;
 
+typedef struct XL6XhttpQueryValueInfo {
+    size_t Next;
+    size_t ValueBytes;
+    bool Found;
+    bool HasValue;
+    bool Written;
+} XL6XhttpQueryValueInfo;
+
+/* Advance only after the full value fits. A flag (no '=') and an empty
+   value are both successful zero-byte reads, distinguished by HasValue. */
+static inline int xl6XhttpQueryValueInto(const xqueryparams* params,
+    xstrview name, void* output, size_t capacity, size_t start,
+    XL6XhttpQueryValueInfo* info)
+{
+    size_t next = start;
+    xquerypair pair;
+    *info = (XL6XhttpQueryValueInfo){.Next = start};
+    xquerynext status = xrtQueryParamsFind(params, name, &next, &pair);
+    if (status == XQUERY_NEXT_ERROR) return 0;
+    if (status == XQUERY_NEXT_END) return 1;
+    info->Found = true;
+    info->HasValue = (pair.Flags & XQUERY_HAS_VALUE) != 0;
+    info->ValueBytes = info->HasValue ? pair.Value.Size : 0;
+    if (info->ValueBytes > capacity) return 1;
+    if (info->ValueBytes) memcpy(output, pair.Value.Data, info->ValueBytes);
+    info->Written = true;
+    info->Next = next;
+    return 1;
+}
+
+static inline int xl6XhttpQueryValueIntoBytes(const xqueryparams* params,
+    xbytesview name, void* output, size_t capacity, size_t start,
+    XL6XhttpQueryValueInfo* info)
+{
+    return xl6XhttpQueryValueInto(params, xl6XhttpBytesAsTextView(name),
+        output, capacity, start, info);
+}
+
 /* Copy both decoded spans or neither. Empty fields still consume a position.
    Validate the lengths separately to avoid wrapping their sum. */
 static inline void xl6XhttpQueryParamsAtInto(const xqueryparams* params,

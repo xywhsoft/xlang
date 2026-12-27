@@ -347,7 +347,48 @@ func checkReplacement()
     saved.close()
 end
 
+func checkFindValue()
+    auto q = xhttp.QueryParams.parse("x=skip&%74ag=A%00%FF&tag&Tag=z&tag=&%FF=%FE&=ok")
+    auto buffer = Buffer(2)
+    assert buffer.resize(2)
+    auto fill = q.findValueInto("", buffer)
+    assert fill.Found and fill.Written and fill.HasValue and fill.Next == 7
+    assert buffer.toBytes() == b"ok"
+    auto short = q.findValueInto("tag", buffer)
+    assert short.Found and short.HasValue and not short.Written
+    assert short.ValueBytes == 3 and short.Next == 0 and buffer.toBytes() == b"ok"
+    assert buffer.resize(3)
+    auto first = q.findValueInto(b"tag", buffer, short.Next)
+    assert first.Written and first.Next == 2 and first.ValueBytes == 3
+    assert buffer.toBytes() == b"A\x00\xff"
+    auto flag = q.findValueInto("tag", buffer, first.Next)
+    assert flag.Found and flag.Written and not flag.HasValue and flag.Next == 3 and flag.ValueBytes == 0
+    auto empty = q.findValueInto("tag", buffer, flag.Next)
+    assert empty.Found and empty.Written and empty.HasValue and empty.Next == 5 and empty.ValueBytes == 0
+    auto missing = q.findValueInto("tag", buffer, empty.Next)
+    assert not missing.Found and not missing.Written and not missing.HasValue and missing.ValueBytes == 0
+    assert missing.Next == 5 and buffer.toBytes() == b"A\x00\xff"
+    auto endItem = q.findValueInto("tag", buffer, q.count)
+    assert not endItem.Found and endItem.Next == 7
+    auto binary = q.findValueInto(b"\xff", buffer)
+    assert binary.Found and binary.Written and binary.Next == 6 and binary.ValueBytes == 1
+    int errors = 0
+    try
+        q.findValueInto("tag", buffer, c_size(8))
+    catch Error
+        errors += 1
+    end
+    q.close()
+    try
+        q.findValueInto(b"tag", buffer)
+    catch Error
+        errors += 1
+    end
+    assert errors == 2 and buffer.toBytes() == b"\xfe\x00\xff"
+end
+
 func main(...) as int
+    checkFindValue()
     checkReplacement()
     checkBuffer()
     checkMixedCursor()

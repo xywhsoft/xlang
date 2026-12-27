@@ -56,6 +56,13 @@
 
 此方法会清除旧备份。容量不足时自动扩容，若扩容失败或某项超过目标限制则抛出异常，目标为空，可以重试。若需保留上一次成功的结果，先用 `query.clone()` 创建独立对象，成功后再替换。
 
+[按名称读出重复的二进制值](examples/query_values.xl)时，调用 `query.findValueInto(name, output, start)`。名称接受字符串或字节，按解码后的字节区分大小写。起点默认为 0，超过字段数会报错。只把值写入缓冲区，名称不占空间。
+
+* `Found` 为假时停止。每次成功后用 `Next` 继续查找同名项。
+* 已找到但 `Written` 为假时，按 `ValueBytes` 扩容后重试。原缓冲区和起点均保持不变。
+* 写入成功时只读取前 `ValueBytes` 个字节。无等号的 `sample` 和显式空值 `sample=` 均占零字节，前者的 `HasValue` 为假，后者为真。
+* 遍历期间保持查询内容不变。需要在修改后保留旧值时，先复制查询或保存所需数据。
+
 [复用查询字段缓冲区](examples/query_buffer.xl)用 `params.atInto(index, output)` 随机读取，或用 `entries.nextInto(output)` 顺序读取快照。两者都返回 `QueryFieldInfo`。名称和值是已经解码的原始字节，无需有效 UTF-8。输出从位置 0 开始，先写名称的 `NameBytes` 个字节，紧跟值的 `ValueBytes` 个字节，中间没有等号，末尾不补零。只读取本次写入的范围，后面的旧数据会保留。
 
 - `Found` 为假表示没有这一项。字段存在时，`HasValue` 可区分没有等号的 `flag` 与值为空的 `flag=`。

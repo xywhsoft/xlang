@@ -30,7 +30,7 @@ CASES = {
     "xcron": Case("workload", ("compile", "match")),
     "xhttp": Case("query", ("direct", "match", "snapshot", "snapshot_cursor",
                             "snapshot_text", "snapshot_match",
-                            "find_fields", "find_index", "find_bytes",
+                            "find_fields", "find_index", "find_bytes", "find_value",
                             "buffer", "snapshot_buffer", "clone_buffer", "reuse_buffer"), "query_reference"),
     "xhttp-client": Case("client_workload", ("open", "open-tls", "stats"), "client_reference", HTTP[:-1]),
     "xhttp-policy": Case("guard_workload", ("replay", "cache"), "guard_reference", ("xhttp",)),

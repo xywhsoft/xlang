@@ -1,0 +1,33 @@
+import xhttp
+
+// 只读取名为 sample 的原始数据。忽略其他字段，不把二进制值转成字符串。
+func main(...) as int
+    auto query = xhttp.QueryParams.parse("sample=%00%FF&unit=mV&sample&sample=&sample=%7F")
+    try
+        auto output = Buffer(1)
+        assert output.resize(1)
+        c_size start = 0
+        while true
+            auto value = query.findValueInto("sample", output, start)
+            if not value.Found then break end
+            if not value.Written then
+                // 空间不足时不移动起点，扩容后重读同一项。
+                assert output.resize(int(value.ValueBytes))
+                continue
+            end
+            start = value.Next
+            if not value.HasValue then
+                println("flag")
+            elseif value.ValueBytes == 0 then
+                println("empty")
+            else
+                // 缓冲区可比当前值长，只有前 ValueBytes 个字节有效。
+                auto data = output.toBytes()
+                println("sample", int(value.ValueBytes), int(data[int(value.ValueBytes) - 1]))
+            end
+        end
+    finally
+        query.close()
+    end
+    return 0
+end

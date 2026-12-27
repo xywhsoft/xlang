@@ -1,0 +1,100 @@
+{
+  "scope": "Windows x64 XHTTP repeated query values, source and fresh native package. Query tests are local.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "package": "xhttp",
+  "program": "examples/query_values.xl",
+  "exampleCount": 883,
+  "programs": {
+    "match_query_fields": "true false true\ntrue true",
+    "query_values": "sample 2 255\nflag\nempty\nsample 1 127",
+    "query_buffer": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "reuse_query_snapshot": "2 true false\n1 false true",
+    "query_mixed_fields": "hot tea\ndata bytes 2\npreview false",
+    "query_fields": "compact\nreverse\nformat=[]",
+    "query_snapshot": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "repeated_query_params": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2",
+    "query_and_form_encoding": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
+    "query_snapshot_contract": "xhttp query snapshot checks passed",
+    "query_params_contract": "xhttp query parameter checks passed",
+    "query_and_form_contract": "xhttp query and form codec checks passed"
+  },
+  "checks": {
+    "jit": 48,
+    "standalone": 48,
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "toolTests": 69
+  },
+  "bench": {
+    "workload": "find_value",
+    "pairs": 7,
+    "warm": 128,
+    "units": "microseconds per iteration of two value copies and a final miss",
+    "warmMedians": {
+      "bench1/static": {
+        "c": 0.1219,
+        "xlang": 7.8883
+      },
+      "bench1/dynamic": {
+        "c": 0.1359,
+        "xlang": 7.3969
+      },
+      "bench2/static": {
+        "c": 0.132,
+        "xlang": 7.632
+      },
+      "bench2/dynamic": {
+        "c": 0.1359,
+        "xlang": 8.0664
+      }
+    },
+    "allocations": 0,
+    "reallocations": 0,
+    "notes": [
+      "bench1 uses the 882 XHTTP provider with new language and inline C bindings. bench2 uses newly compiled native and adapter libraries.",
+      "Seven cold and warm pairs for each variant. XRT counters are not a measure of total allocations. Concurrent builds can affect elapsed time."
+    ]
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/src/query_params.xl": "9fa5ea4e07a0154de8230996da0db5891783d2baaa9dc6c0c4bbb2fdb4d23046",
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "fa3d588fce7c6dde7ac62fb14a2796c31c3e07304e3da9d7a26cab8aa69b6b8d",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "fd3b78bf826b85f2f1ae93a001c2d9511fde75d89ec5802c725d0b741f21dbde",
+    "lib/bindings/xhttp/examples/query_values.xl": "d9c3d0ad45dbf54f7f96d5cc95f808905cb877cc8f0748cb6e014655b9233568",
+    "lib/bindings/xhttp/bench/query.xl": "95dbe1d7852838d21cd33aebc2bdf3e1cf14a571d4081880e8d5de01d91b881d",
+    "lib/bindings/xhttp/bench/query_reference.h": "fa1c729151533387f2904fef0187f5b5dd2a0340a28f715a5d44268edeb36fa4",
+    "lib/bindings/xhttp/bench/query_reference.c": "1ca1c6b3687dfe2e7426bb555d4f97dd6e0e98bacde3bc46a92b2baaa229046a",
+    "lib/bindings/xhttp/README.md": "e917c9ff75f24ce8b1ee11d5bfe17bb647fde5d164d5e99523e20efdd39f0ecb",
+    "tools/check_xhttp_url.py": "acfacf1b4f1a4d1a2363e5d62fa7fdd83474ec983de1f27841d9189fe056c3b4",
+    "tools/check_xhttp_query_bench.py": "f40e15fdf5c09d845957fe0c87f8116c2161a0a1d5d58f258aff6f07e0fb7ae1",
+    "tools/check_xrt_bench.py": "4694327070cb3adc56fd956d5b2669563d810e4014027970866a548072d52a17",
+    "dev/extlibs/portable.lock.json": "22efd93fc3f598faf4bd3ae49cba110e43eb12b0486673a2323c0cd32db01835"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "value553/run.py": "da5135349ea2dc3a5fb65674644d489c3fa495997d0531de851cd1fac25e4247",
+    "value553/verify1.log": "ef9c2caf2011a2d30203bc2625de4a1e8034c75829ba26249d5780ed5b2c7a84",
+    "value553/verify1/pinned.json": "e3a8f16ce47762a6a83bdacb994a3175bf8569c75521dbfecfb2f3b613498c55",
+    "value553/verify1/source/report.json": "ffd89316e4f222d3b829bfaba61c7c927104ac72c94aefa756d6f235be225a0f",
+    "value553/verify1/native/report.json": "3f3ad18b508ba8b189260652b14a2e8539643b426be9e4cc0917fb7793b95609",
+    "value553/verify1/build/build.json": "6011f227745d45920bd30cb9fd72249e725eb0334cd707369ba3caa2c529e224",
+    "value553/measure.py": "6d01a06649c2b369d581abdf734f8db42ef14e8ca66aaf51f95130d9a80fbaac",
+    "value553/rebuild.py": "62afe26c3a3dc5f17c31410231d9de0434517c76d2805c9117a347d764622eb1",
+    "value553/units1.log": "6ed2fab2d86ab1bad5e89eb01aad2635f34309179f6e45c39e17a18db1c064d9",
+    "value553/bench1.log": "6dbbb69143f388c49642eca7df0e3b5ac2307e9d92517998b8285a958d9cdcae",
+    "value553/bench1/report.json": "811b318afc728ea92412d0bcd94c071e612acac11a7b3ef7fcd4a9385a0ad70b",
+    "value553/bench2.log": "fd1180e9387562c5ee927f3fde3c688873e74e3de029d9ba0e6121d60e1142f5",
+    "value553/bench2/report.json": "d9fca8df551ac349da9012394a27ba01e9a2b4736032af8a7a8e9c72c71206e7",
+    "value553/bench1/xhttp/static/find_value/report.json": "ce0df0644523a1a55129a879063cb0e679b88ce6ccf07ef78a74da7d83d94592",
+    "value553/bench1/xhttp/static/find_value/samples.jsonl": "6c8299b9ba591f0a2244e8b6bdd3b1cb8a5d174c60208be1ba6e12b5567eb387",
+    "value553/bench1/xhttp/dynamic/find_value/report.json": "ad615d574f6539600a26acd4b0e11382f238bb2c06832034fda9e997015890de",
+    "value553/bench1/xhttp/dynamic/find_value/samples.jsonl": "2e41bcba730ceeb60e7af8ab6cd4bfe0ea31f66644e2ff73fa3f9568bc921bc1",
+    "value553/bench2/xhttp/static/find_value/report.json": "e01fe7b700b8c74110791ca70b6506f31b9088c3c954bc1591779d81c93b6740",
+    "value553/bench2/xhttp/static/find_value/samples.jsonl": "338276a2fc7650e733669d3e050ffc63187e7caa081e92d5ff2e3e9daafb1236",
+    "value553/bench2/xhttp/dynamic/find_value/report.json": "834b4e65c777905620d7a265a29b730a0342630ed6a7af54a0f7fb54d8202667",
+    "value553/bench2/xhttp/dynamic/find_value/samples.jsonl": "159922f6117196e49f8ebbe697f57de98d854d638623326684e863d273f7a226"
+  }
+}
