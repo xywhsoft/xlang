@@ -46,42 +46,42 @@ for how in ["left", "right", "inner", "outer", "semi", "anti"]
     try
         a.joinOn(b, keys, how, 1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     a.joinOn(b, ["id", "id"])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     a.joinOn(b, [], "inner")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     a.joinOn(b, keys, "invalid")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     a.joinOn(b, keys, "cross")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     a.joinOn(b, keys, "inner", -2)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     a.crossJoin(c, 24)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     a.join(b, "id", "left")
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert a.count() == 5 and b.count() == 5

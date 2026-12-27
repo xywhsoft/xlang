@@ -60,45 +60,45 @@ assert extremes.fill("n", "interpolate").value(1, "n") == "0"
 try
     table.row(0)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.column("note")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.groupBy("site", "reading")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.appendNullable([null])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.fill("note", "interpolate")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.fill("reading", "other")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.filterMissing("missing")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.at(99, "site")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     table.dropMissing([])
     assert false
-catch ValueError
+catch ValueError caught
 end

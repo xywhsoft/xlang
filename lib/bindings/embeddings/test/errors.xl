@@ -4,7 +4,7 @@ func invalidModel(string source)
     try
         embeddings.WordVectors(source)
         assert false, "accepted invalid word vectors"
-    catch ValueError
+    catch ValueError caught
     end
 end
 
@@ -23,33 +23,33 @@ func main(...) as int
     try
         words.vector("missing")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         words.encodeText("up missing")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         words.encodeText("missing", true, true)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         words.encodeText("up down")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         embeddings.unit([1.0, math.inf])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     for text in ["1,,2", ",2", "1,", "bad", "2,NaN"]
         try
             embeddings.normalize(text)
             assert false, "accepted invalid CSV"
-        catch ValueError
+        catch ValueError caught
         end
     end
     return 0

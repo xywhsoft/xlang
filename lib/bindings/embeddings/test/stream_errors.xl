@@ -30,13 +30,13 @@ func main(...) as int
     try
         stream.next()
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert stream.closed() and stream.rowsRead() == 1 and stream.next() == null
     try
         embeddings.loadSubset(source, ["x"])
         assert false, "must check unused rows"
-    catch ValueError
+    catch ValueError caught
     end
     assert file.delete(source)
 
@@ -44,29 +44,29 @@ func main(...) as int
     try
         embeddings.loadSubset(source, ["x"])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert file.delete(source)
     assert file.writeText(source, "2 2\nx 1 2\ny 3 4")
     try
         embeddings.VectorReader(source, maxRows=1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         embeddings.VectorReader(source, maxDimensions=1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         embeddings.VectorReader(source, maxRows=-1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         embeddings.VectorReader(source, maxLineBytes=0)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     auto limited = embeddings.VectorReader(source, maxLineBytes=4)
     bool rejected = false
@@ -79,24 +79,24 @@ func main(...) as int
     try
         embeddings.loadSubset(source, ["absent"], requireAll=true)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         embeddings.loadSubset(source, [])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         embeddings.loadSubset(source, [""])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert file.delete(source)
     assert file.writeText(source, "a 1\nb 2")
     try
         embeddings.load(source, header=false, maxRows=1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert file.delete(source)
     return 0

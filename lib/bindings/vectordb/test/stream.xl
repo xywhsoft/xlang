@@ -4,7 +4,7 @@ func rejected(string filename, int maxLineBytes=4096, int maxRows=0)
     try
         vectordb.load(filename, maxLineBytes, maxRows)
         assert false, "invalid snapshot accepted"
-    catch ValueError
+    catch ValueError caught
     end
     assert file.delete(filename)
 end
@@ -37,7 +37,7 @@ try
     try
         index.save(filename, maxLineBytes=64)
         assert false, "line limit ignored"
-    catch ValueError
+    catch ValueError caught
     end
     assert file.readText(filename) == saved and vectordb.load(filename).count() == 2
     rejected(filename, maxRows=1)

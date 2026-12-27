@@ -4,7 +4,7 @@ func invalidBatch(vectordb.Index index, array<vectordb.Record> batch)
     try
         index.upsertMany(batch)
         assert false, "invalid batch accepted"
-    catch ValueError
+    catch ValueError caught
     end
     assert index.count() == 4
     assert index.get("a").values[0] == 1.0 and index.countWhere({"kind":"tea"}) == 3
@@ -55,37 +55,37 @@ assert index.searchMany([], 4).length == 0
 try
     index.get("unknown")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.scroll(0)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.removeMany(["a", ""])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.search(origin, 1, threshold=math.nan)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.setTags("unknown", {})
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.setTags("a", {"":"bad"})
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     index.search(origin, 1, {"":"bad"})
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert index.countWhere({"kind":"tea"}) == 3
 index.upsert("z", origin)

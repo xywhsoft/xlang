@@ -4,7 +4,7 @@ func badVector(vectordb.Index index, string id, array<float> values)
     try
         index.upsert(id, values)
         assert false, "invalid vector accepted"
-    catch ValueError
+    catch ValueError caught
     end
 end
 
@@ -35,22 +35,22 @@ func main(...) as int
     try
         index.search([0.0, 0.0], 1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         index.search([1.0, 0.0], 0)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         vectordb.Index(2, "unknown")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         vectordb.Index(0)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 
     auto points = vectordb.Index(2, "euclidean")

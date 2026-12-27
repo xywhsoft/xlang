@@ -5,7 +5,7 @@ func invalid(string filename, string source)
     try
         vectordb.load(filename)
         assert false, "bad snapshot accepted"
-    catch ValueError
+    catch ValueError caught
     end
 end
 

@@ -148,6 +148,8 @@
 
 ### 已验证的源码候选
 
+2026-12-27 复查了 dataframe、embeddings 和 vectordb 的错误用例。xlang 中单独写 `catch ValueError` 会把 ValueError 当作接收任意异常的变量名，可能掩盖失败断言。三个包的 65 处测试已使用带变量的类型捕获。运行 `python -B tools/check_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs` 可检查该模式并分别解包复测。[28 个入口](../dev/release-materials/provenance/core-data-typed-errors-win-x64-20261227.json)通过静态检查、JIT 和 AOT，三份归档分别重复构建一致。本次只更新测试和验证工具。下表的单包报告保留原始包和专项测试记录，最新测试文件哈希以本次报告为准。
+
 在仓库根目录运行 `python -B tools/check_core_extlibs.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。可加 `--suite vectors` 或 `--suite dataframe` 单独验证。
 
 | 包 | Windows x64，xlang 0.8.0 | 后续工作 |

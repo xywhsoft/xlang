@@ -21,26 +21,26 @@ for bad in [-1.0, math.inf, float.parse("NaN")]
     try
         words.encodeWeighted(["tea"], [bad])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     words.encodeWeighted(["milk"], [])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     words.encodeWeighted(["tea", "milk"], [0.0, 0.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     words.encodeWeighted(["tea", "other"], [1.0, 1.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     words.encodeWeighted(["tea", "unknown"], [0.0, 1.0], true, true)
     assert false
-catch ValueError
+catch ValueError caught
 end
