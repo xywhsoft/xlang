@@ -10,6 +10,12 @@
 
 ## 2026-12-27 进度
 
+### 第 130 轮 Windows x64 范例压缩包
+
+[本地压缩包复核](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-130.json)对应 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-130.zip`。从解压目录重建的 ZIP 与原件逐字节相同，核对了 2,050 个文件和 465 个相对链接。15 个包共 447 个范例，其中 269 个离线范例在解压后重新通过 JIT 和独立 AOT。全部范例通过两轮静态检查。
+
+拣货单、工单查询和发货卡三个跨库范例在验收工具链和本机发布版工具链上都通过了静态检查、JIT 和独立 AOT。两种 PDF 各有四份输出，按文档类型逐页核对后，文字和两倍分辨率下的渲染像素一致。压缩包不含编译器，未替换本机运行时，未对外发布。
+
 ### Windows x64 交接单与共用调度词典
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-handover-terms-20261227.json)覆盖 244 个主套件程序，含 73 个范例，均通过静态检查、JIT 和独立 AOT。
