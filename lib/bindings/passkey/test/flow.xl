@@ -1,0 +1,57 @@
+import passkey
+
+// 本地验证器从公用选项生成独立测试响应，私钥只在验证器内存中。
+func response(passkey.Ceremony request, string prefix, string step) as string
+    string path = prefix + "-" + step
+    file.writeText(path+".options",request.options())
+    file.writeText(path+".ready","ready")
+    uint64 deadline = time.monotonic()+uint64(60000)
+    while not file.exists(path+".json")
+        if time.monotonic() >= deadline then throw TimeoutError "Fixture did not reply" end
+        time.sleep(30)
+    end
+    return file.readText(path+".json")
+end
+
+func refused(passkey.Ceremony request, string prefix, string step)
+    try
+        request.finish(response(request,prefix,step))
+        assert false, "invalid WebAuthn response"
+    catch ValueError problem
+    end
+    try
+        request.options()
+        assert false, "failed request must be consumed"
+    catch RuntimeError problem
+    end
+end
+
+func main(...) as int
+    string prefix = string(arg[1])
+    auto rp = passkey.RelyingParty("example.test","https://example.test","示例")
+    bytes uid = b"\x01\x02\x00xl"
+    auto reg = rp.register(uid,"test","测试用户")
+    auto saved = reg.finish(response(reg,prefix,"create"))
+    assert saved.signCount == 1 and saved.id != "" and saved.record != ""
+    try
+        reg.finish("{}")
+        assert false, "finished request"
+    catch RuntimeError problem
+    end
+    try
+        auto wrong = rp.login(b"another",saved.record)
+        assert false, "account binding"
+    catch ValueError problem
+    end
+    for step in ["origin","unverified","different-key"]
+        refused(rp.login(uid,saved.record),prefix,step)
+    end
+    auto first = rp.login(uid,saved.record)
+    auto next = first.finish(response(first,prefix,"first"))
+    assert next.id == saved.id and next.signCount == 2 and next.record != saved.record
+    refused(rp.login(uid,next.record),prefix,"counter")
+    auto last = rp.login(uid,next.record)
+    auto finalRecord = last.finish(response(last,prefix,"second"))
+    assert finalRecord.id == saved.id and finalRecord.signCount == 3
+    return 0
+end

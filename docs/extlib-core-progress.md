@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 56 个 Windows x64 候选，其中 29 个为纯源码包，27 个携带上游原生库。另 3 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `passkey` 的 WebAuthn 注册及登录验证。
+2026-12-28 已有 57 个 Windows x64 候选，其中 29 个为纯源码包，28 个携带上游原生库。另 2 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `canbus` 和 `gpio` 的设备通信及回环验证。
 
 ### 原生机器学习包设计
 
@@ -275,6 +275,12 @@
 [opentelemetry 2.0.0](../lib/bindings/opentelemetry/README.md) 用纯 xlang 实现 W3C 上下文传递、父级采样、跨度生命周期、事件、异常、链接和关联日志。支持仪表、累计计数器和显式分桶直方图，通过 OTLP HTTP JSON 分信号导出。保留 8 个辅助接口。运行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
+
+### 身份认证候选
+
+[passkey 2.0.0](../lib/bindings/passkey/README.md) 通过 go-webauthn v0.18.2 实现 WebAuthn 服务端注册和指定账户登录。提供单次挑战、ES256 签名验证、用户验证和凭据记录更新。运行 `python -B tools/check_passkey_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-other-passkey-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。独立的 python-fido2 软件认证器完成注册及两次登录，计数依次为 1、2、3。另验错误来源、未验证用户、密钥不符、计数回退或重复及单次会话释放。两次归档一致。尚需真实浏览器与硬件认证器互通、生产安全评审、无用户名登录及跨平台验证。
 
 ### 终端交互候选
 

@@ -1,0 +1,139 @@
+export func fmtName(string fmt) as string
+    if fmt == "none" then return "None" end
+    if fmt == "packed" then return "Packed" end
+    if fmt == "fido-u2f" then return "FIDO U2F" end
+    if fmt == "android-key" then return "Android Key" end
+    if fmt == "android-safetynet" then return "Android SafetyNet" end
+    if fmt == "apple" then return "Apple" end
+    if fmt == "tpm" then return "TPM" end
+    return "Unknown"
+end
+
+export func coseAlgo(int algo_id) as string
+    if algo_id == -7 then return "ES256" end
+    if algo_id == -8 then return "EdDSA" end
+    if algo_id == -35 then return "ES384" end
+    if algo_id == -36 then return "ES512" end
+    if algo_id == -257 then return "RS256" end
+    if algo_id == -258 then return "RS384" end
+    if algo_id == -259 then return "RS512" end
+    if algo_id == -65535 then return "ECDH-ES" end
+    return "Unknown"
+end
+
+export func coseKty(int kty) as string
+    if kty == 1 then return "OKP" end
+    if kty == 2 then return "EC2" end
+    if kty == 3 then return "RSA" end
+    return "Unknown"
+end
+
+export func coseCurve(int crv) as string
+    if crv == 1 then return "P-256" end
+    if crv == 2 then return "P-384" end
+    if crv == 3 then return "P-521" end
+    if crv == 4 then return "X25519" end
+    if crv == 5 then return "X448" end
+    if crv == 6 then return "Ed25519" end
+    if crv == 7 then return "Ed448" end
+    return "Unknown"
+end
+
+export func transportName(int transport) as string
+    if transport == 0 then return "usb" end
+    if transport == 1 then return "nfc" end
+    if transport == 2 then return "ble" end
+    if transport == 3 then return "internal" end
+    if transport == 4 then return "hybrid" end
+    return "unknown"
+end
+
+export func uvName(int uv) as string
+    if uv == 0 then return "discouraged" end
+    if uv == 1 then return "preferred" end
+    if uv == 2 then return "required" end
+    return "unknown"
+end
+
+export func rkName(int rk) as string
+    if rk == 0 then return "discouraged" end
+    if rk == 1 then return "preferred" end
+    if rk == 2 then return "required" end
+    return "unknown"
+end
+
+export func attestationName(int att) as string
+    if att == 0 then return "none" end
+    if att == 1 then return "indirect" end
+    if att == 2 then return "direct" end
+    if att == 3 then return "enterprise" end
+    return "unknown"
+end
+
+export func flagsStr(int flags) as string
+    string text = ""
+    if (flags & 1) != 0 then text += "U" end
+    if (flags & 4) != 0 then text += "V" end
+    if (flags & 64) != 0 then text += "A" end
+    if (flags & 128) != 0 then text += "E" end
+    return text
+end
+
+// 只供旧测试复算固定向量。真实 WebAuthn 请求始终由服务端库产生挑战。
+export func genChallenge(int seed, int len) as string
+    if len < 1 then len = 32 end
+    if len > 64 then len = 64 end
+    auto out = Buffer()
+    uint64 state = uint64(seed)
+    for i in range(len)
+        state = state * uint64(6364136223846793005) + uint64(1442695040888963407)
+        out.appendByte(int((state >> 33) & uint64(255)))
+    end
+    return codec.hexEncode(out.toBytes())
+end
+
+// 历史接口只检查名称和来源的语法关系，不替代服务器配置和签名校验。
+export func validRpId(string rpid) as int
+    if rpid == "" or string.byteLen(rpid) > 253 then return 0 end
+    if string.lower(rpid) == "localhost" then return 1 end
+    if not rpid.contains(".") then return 0 end
+    bool letter = false
+    for label in string.split(rpid,".")
+        if label == "" or string.byteLen(label) > 63 or label.startsWith("-") or label.endsWith("-") then return 0 end
+        for c in string.bytes(label)
+            if (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
+                letter = true
+            elseif c != 45 and (c < 48 or c > 57)
+                return 0
+            end
+        end
+    end
+    if not letter then return 0 end
+    return 1
+end
+
+export func originMatches(string origin, string rpid) as int
+    if validRpId(rpid) != 1 or string.byteLen(origin) > 300 then return 0 end
+    string domain = string.lower(rpid)
+    string value = string.lower(origin)
+    string authority = ""
+    if value.startsWith("https://")
+        authority = string.slice(value,8)
+    elseif value.startsWith("http://") and domain == "localhost"
+        authority = string.slice(value,7)
+    else
+        return 0
+    end
+    auto parts = string.split(authority,":")
+    if parts.length == 0 or parts.length > 2 or validRpId(parts[0]) != 1 then return 0 end
+    if parts.length == 2
+        if parts[1] == "" or string.byteLen(parts[1]) > 5 then return 0 end
+        for c in string.bytes(parts[1])
+            if c < 48 or c > 57 then return 0 end
+        end
+        auto valid, port = int.tryParse(parts[1])
+        if not valid or port < 1 or port > 65535 then return 0 end
+    end
+    if parts[0] == domain or parts[0].endsWith("." + domain) then return 1 end
+    return 0
+end

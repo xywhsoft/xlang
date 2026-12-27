@@ -1,0 +1,211 @@
+{
+  "name": "passkey",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/options.xl": "6407f7e37827db7de7a14c58635a4684231bab2afb91bc671e43fca6d5be2ee7",
+    "include/xl_passkey.h": "5c650fdeb3a48fa2df93ba8f1f6c53556acf9311eee0a477efcc26ea9d36ec9c",
+    "native/main.go": "e3b2616b47dc50cb8b52e115dbc087f02fbbb4bd74654ef3f601969638e00034",
+    "native/modules.json": "5c13e884e0df5f455a88d22d08bc0959b9bf4fe4a80154ef15a165e5b5478f88",
+    "README.md": "10dc22e6af189f132722c649892a92c1089a27cccf33a5b45eedd8332c4ad272",
+    "src/ceremony.xl": "134077d27f6476408543963bb46de32f6320f3f3635fbe27018b24ef7e9f7c73",
+    "src/legacy.xl": "8c3389ba405b15989ff8d4531bb3ada38aa006e09e8052f8f616e27b3139f2f1",
+    "test/errors.xl": "63c5330ba9143b0935e0fd413e10300abae85721a7b3621dcdf9c73760d151e4",
+    "test/flow.xl": "4852f94ef204d4efba1812d442441dadf945b7d0aa41c50fef3204231ea3f011"
+  },
+  "tests": [
+    {
+      "source": "extlib_passkey.xl",
+      "sha256": "66415c711d41fc38e4ae48f99a6044c33506c7b770ca7a61845a6f49b14bd36b"
+    },
+    {
+      "source": "options.xl",
+      "sha256": "6407f7e37827db7de7a14c58635a4684231bab2afb91bc671e43fca6d5be2ee7"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "63c5330ba9143b0935e0fd413e10300abae85721a7b3621dcdf9c73760d151e4"
+    },
+    {
+      "source": "flow.xl",
+      "sha256": "4852f94ef204d4efba1812d442441dadf945b7d0aa41c50fef3204231ea3f011"
+    },
+    {
+      "source": "01_read_cose_algorithm_and_key_type.xl",
+      "sha256": "01662de9a17759e7944d3f38ebfe8f26b317a5fa68ead85f8587086d729fe388"
+    },
+    {
+      "source": "02_compare_presence_and_verification_flags.xl",
+      "sha256": "9bb1c494a44c0dd340bcbe7fabee8c9f760e1fc562f8fef22560b61f450424b6"
+    },
+    {
+      "source": "03_read_user_verification_preference.xl",
+      "sha256": "e367f7097850740348d70c863380ee4e1610e9dfe34d53121e4ff0a1f9c966e0"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/passkey-win_x64-y6j1vvmh/passkey-win_x64.zip",
+  "archiveSha256": "b787b78380296a1c9c65a5357a86624245f03e5404675e60c2bd7b99efdb5cb1",
+  "reference": {
+    "provider": "python-fido2",
+    "version": "2.3.0",
+    "sha256": "5fccd1751dcee50a27c2d437c5469b92eaaabc85611a7b63eb51e605247014ad",
+    "cryptography": "51.0.1",
+    "stepsPerMode": [
+      "create",
+      "origin",
+      "unverified",
+      "different-key",
+      "first",
+      "counter",
+      "second"
+    ],
+    "credentialType": "ES256",
+    "acceptedCounters": [
+      1,
+      2,
+      3
+    ]
+  },
+  "builders": {
+    "check_passkey_extlib.py": "952f39ea75bda0811747f6c94a430c90b1ed8f24fd577484b2b8cae375ddff86",
+    "passkey_cc.py": "9aa832131759d466141f63bce1501143ca167dc0360f553c1ba4210d1178c94d",
+    "check_ml_extlibs.py": "bd9f47bb9e648c1a2ef3638b323aa3865f1d761bba2372db85af6832a255bd5e",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "upstreamVersion": "v0.18.2",
+  "nativeSha256": "c0522bbc017cde1ceeffda4b051865011ecc5709e25f68e7087fe01cebcbd6da",
+  "imports": [
+    "kernel32.dll",
+    "msvcrt.dll"
+  ],
+  "go": {
+    "archive": "go1.27.5.windows-amd64.zip",
+    "sha256": "d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847"
+  },
+  "modules": [
+    {
+      "module": "github.com/go-webauthn/webauthn",
+      "version": "v0.18.2",
+      "repository": "go-webauthn/webauthn",
+      "sha256": "43e1fb7ba669bdff17719ece01a68adbcc29742a4ee69333ef86548b88cef8b8"
+    },
+    {
+      "module": "github.com/fxamacker/cbor/v2",
+      "version": "v2.9.4",
+      "repository": "fxamacker/cbor",
+      "sha256": "a10cd78c4e9f1e96f7598d9a966f43478c59384a6778f4e9777d27bdde49a089"
+    },
+    {
+      "module": "github.com/go-viper/mapstructure/v2",
+      "version": "v2.5.0",
+      "repository": "go-viper/mapstructure",
+      "sha256": "048dd6e8138c721420257e7297df41bf485788282e5ed6a3b9ec0f31ee7f3cf7"
+    },
+    {
+      "module": "github.com/go-webauthn/x",
+      "version": "v0.3.1",
+      "repository": "go-webauthn/x",
+      "sha256": "0fa47c498fd5025d04fcf612f0a3c625ab2c06ae6dbea360fe58f343fdd2dae7"
+    },
+    {
+      "module": "github.com/golang-jwt/jwt/v5",
+      "version": "v5.3.1",
+      "repository": "golang-jwt/jwt",
+      "sha256": "f2bd55a9ca0cdba0317b0646ace86473378b708d7b349a918331ef28b8502143"
+    },
+    {
+      "module": "github.com/google/go-tpm",
+      "version": "v0.9.8",
+      "repository": "google/go-tpm",
+      "sha256": "cfcb6fb63f9d190eb7d3361130f1b39ac552233e3e6d11136ec8293be0a219c0"
+    },
+    {
+      "module": "github.com/google/uuid",
+      "version": "v1.6.0",
+      "repository": "google/uuid",
+      "sha256": "975e03ba59248e3f27317a32e3801e67de49bec37eef2005fd327b0f0a41631f"
+    },
+    {
+      "module": "github.com/tinylib/msgp",
+      "version": "v1.6.4",
+      "repository": "tinylib/msgp",
+      "sha256": "a816988b63f893d578c744b1942b4087818fb2075250d3939be871201ef6a79d"
+    },
+    {
+      "module": "github.com/philhofer/fwd",
+      "version": "v1.2.0",
+      "repository": "philhofer/fwd",
+      "sha256": "084e19c156c6db5493f3044cf2b4b0ade725ea75b004cbd59a135c9739c7d88d"
+    },
+    {
+      "module": "github.com/x448/float16",
+      "version": "v0.8.4",
+      "repository": "x448/float16",
+      "sha256": "17505f09817e9dbe32897ab59e9083aa8b04ad9e50f118cc72667ba13865377d"
+    },
+    {
+      "module": "golang.org/x/crypto",
+      "version": "v0.57.0",
+      "repository": "golang/crypto",
+      "sha256": "03278509943cff1e078f351d976f6b0dccc6fd86c2c994ef4b1dcfe194b72d1d"
+    },
+    {
+      "module": "golang.org/x/sys",
+      "version": "v0.48.0",
+      "repository": "golang/sys",
+      "sha256": "baea64ad055f0660182979989a0881e7328dfd6074cc0246f7210ed2f18c4173"
+    }
+  ],
+  "toolchain": {
+    "gcc": {
+      "version": "gcc (GCC) 15.2.0",
+      "sha256": "30aa58f4e1e6c7dac000fc701d54d10dc0932c1701cc7ae6b87d68db38f61113"
+    },
+    "objcopy": {
+      "version": "GNU objcopy (GNU Binutils) 2.45",
+      "sha256": "c38c9eb84c2e4bebc4ab298309a9232a14919094958ba22359ad293086061fe7"
+    },
+    "objdump": {
+      "version": "GNU objdump (GNU Binutils) 2.45",
+      "sha256": "5274bdd9839fb64104ae5c28b1334cfb7ea35e60bd4ce3a9533fc143475059f7"
+    }
+  },
+  "notices": {
+    "COPYING.MinGW-w64-runtime.txt": "9ac4176f91a5bddbaac7b57b4a981cdc3d1ad06b37e1abf5e978f98b8cf9f8c6",
+    "fxamacker-cbor-LICENSE": "78cad457d5ea7318230f3d969d4cdf29cef45524a1fc8ca3a97646da1ad7a841",
+    "go-LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+    "go-PATENTS": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+    "go-viper-mapstructure-LICENSE": "22adc4abdece712a737573672f082fd61ac2b21df878efb87ffcff4354a07f26",
+    "go-webauthn-webauthn-LICENSE": "5e0435d30b066b2e518bc6e7b6980147f454044123bdc18fbe6a6c599160531c",
+    "go-webauthn-x-LICENSE": "3b6f3112ab7231f5b47b7c6c2c626d0ed0622b787b508e732d2cecc4e448a463",
+    "golang-crypto-LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+    "golang-crypto-PATENTS": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+    "golang-jwt-jwt-LICENSE": "fe26ca41577b9b2b4448050a24b25e5753af66b5d5945d5d36094e7790bfcb2f",
+    "golang-sys-LICENSE": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+    "golang-sys-PATENTS": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+    "google-go-tpm-LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "google-uuid-LICENSE": "0a8d61ed3cbfd5312326e8126c31ce9c627a283adc99131b56896d29ada04b2d",
+    "modules.json": "5c13e884e0df5f455a88d22d08bc0959b9bf4fe4a80154ef15a165e5b5478f88",
+    "philhofer-fwd-LICENSE.md": "430da36bd967b28fc662f05e9245306da10941e93911052114a20ef10e4410f8",
+    "tinylib-msgp-LICENSE": "17df22e31ef6a84f70909eed5185f41443a03dd05b14e8dec319d5c2bd7d7b3b",
+    "x448-float16-LICENSE": "a555f1194fdac34da70fb416968f7e2217b02352c26c1eac2fa45fcb4290ae8d"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "go-webauthn, ephemeral independent FIDO2 ES256 authenticator",
+    "registration, two successful user-verified assertions and persisted counter updates",
+    "origin, account binding, user verification, signature, counter, single-use and malformed replies",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/passkey-win_x64-repeat-v7tgcl3u/passkey-win_x64.zip",
+    "archiveSha256": "b787b78380296a1c9c65a5357a86624245f03e5404675e60c2bd7b99efdb5cb1"
+  }
+}

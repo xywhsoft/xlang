@@ -1,0 +1,85 @@
+extern "xl_pk_begin" @header("xl_passkey.h") @no_raise @c_span(0,"const char*","size_t") func _begin(string config) as c_size
+extern "xl_pk_finish" @header("xl_passkey.h") @no_raise @c_span(1,"const char*","size_t") func _finish(c_size handle, string reply) as c_int
+extern "xl_pk_field" @header("xl_passkey.h") @no_raise func _field(c_size handle, c_int which) as string
+extern "xl_pk_count" @no_raise func _count(c_size handle) as c_longlong
+extern "xl_pk_close" @no_raise func _close(c_size handle)
+
+// 用户标识应来自服务端账户记录，与显示名、登录名分离。
+export class Credential
+    string id
+    string record
+    int signCount
+
+    create(string id, string record, int count)
+        self.id = id
+        self.record = record
+        self.signCount = count
+    end
+end
+
+// 每次请求独占一次会话。验证成功、失败或主动取消后都不可复用。
+export class Ceremony
+    private c_size handle = 0
+
+    create(string rpid, string origin, string site, bytes userId, string name, string display, string record, bool login)
+        if validRpId(rpid) != 1 or originMatches(origin,rpid) != 1 then throw ValueError "Invalid RP or origin" end
+        if userId.length < 1 or userId.length > 64 then throw ValueError "Invalid passkey user ID" end
+        if string.byteLen(site) > 128 or string.byteLen(name) > 256 or string.byteLen(display) > 256 or string.byteLen(record) > 524288
+            throw ValueError "Oversized passkey configuration"
+        end
+        var input = {"RP":rpid,"Origin":origin,"Site":site,"UserHex":codec.hexEncode(userId),"Name":name,"Display":display,"Record":record,"Login":login}
+        self.handle = _begin(json.stringify(input))
+        if self.handle == 0 then throw ValueError "Cannot start WebAuthn ceremony" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto handle = self.handle
+        self.handle = 0
+        if handle != 0 then _close(handle) end
+    end
+
+    func options() as string
+        if self.handle == 0 then throw RuntimeError "Closed WebAuthn ceremony" end
+        return _field(self.handle,0)
+    end
+
+    func finish(string responseJson) as Credential
+        auto handle = self.handle
+        if handle == 0 then throw RuntimeError "Closed WebAuthn ceremony" end
+        self.handle = 0
+        try
+            if _finish(handle,responseJson) != 1 then throw ValueError "WebAuthn verification failed" end
+            return Credential(_field(handle,2),_field(handle,1),int(_count(handle)))
+        finally
+            _close(handle)
+        end
+    end
+end
+
+export class RelyingParty
+    private string rpid
+    private string origin
+    private string site
+
+    create(string rpid, string origin, string site)
+        if validRpId(rpid) != 1 or originMatches(origin,rpid) != 1 or rpid != string.lower(rpid)
+            throw ValueError "Invalid RP or origin"
+        end
+        if site == "" or string.byteLen(site) > 128 then throw ValueError "Invalid RP display name" end
+        self.rpid = rpid
+        self.origin = origin
+        self.site = site
+    end
+
+    func register(bytes userId, string name, string display) as Ceremony
+        return Ceremony(self.rpid,self.origin,self.site,userId,name,display,"",false)
+    end
+
+    func login(bytes userId, string savedRecord) as Ceremony
+        return Ceremony(self.rpid,self.origin,self.site,userId,"","",savedRecord,true)
+    end
+end

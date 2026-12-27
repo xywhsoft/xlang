@@ -1,0 +1,55 @@
+import passkey
+
+func main(...) as int
+    assert passkey.genChallenge(42,16) == "7652d21f560cd996bebd881662722c35"
+    assert passkey.validRpId("a..test") == 0
+    assert passkey.validRpId("-name.test") == 0
+    assert passkey.originMatches("https://example.test/path","example.test") == 0
+    assert passkey.originMatches("https://example.test:443","example.test") == 1
+    assert passkey.originMatches("http://example.test","example.test") == 0
+    try
+        auto insecure = passkey.RelyingParty("example.test","http://example.test","test")
+        assert false, "HTTPS required"
+    catch ValueError problem
+    end
+    try
+        auto mismatch = passkey.RelyingParty("example.test","https://shop.example.test","test")
+        mismatch.register(b"account","test","test")
+        assert false, "expected exact origin"
+    catch ValueError problem
+    end
+    auto rp = passkey.RelyingParty("example.test","https://example.test","test")
+    try
+        rp.register(b"","test","test")
+        assert false, "empty user ID"
+    catch ValueError problem
+    end
+    try
+        rp.login(b"account","{}")
+        assert false, "invalid store record"
+    catch ValueError problem
+    end
+    auto first = rp.register(b"account","test","test")
+    auto second = rp.register(b"account","test","test")
+    var left = json.parse(first.options())
+    var right = json.parse(second.options())
+    assert string(left["publicKey"]["challenge"]) != string(right["publicKey"]["challenge"])
+    first.close()
+    first.close()
+    try
+        first.options()
+        assert false, "closed registration"
+    catch RuntimeError problem
+    end
+    try
+        second.finish("{}")
+        assert false, "missing credential response"
+    catch ValueError problem
+    end
+    try
+        second.finish("{}")
+        assert false, "consumed registration"
+    catch RuntimeError problem
+    end
+    return 0
+end

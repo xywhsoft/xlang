@@ -1,0 +1,14 @@
+import passkey
+
+// 将字符串返回给同一用户的浏览器。服务器保留 ceremony，收到响应后调用 finish。
+func main(...) as int
+    auto rp = passkey.RelyingParty("example.test","https://example.test","示例应用")
+    auto ceremony = rp.register(b"sample-account","sample","示例用户")
+    try
+        var options = json.parse(ceremony.options())
+        println(string(options["publicKey"]["rp"]["id"]))
+    finally
+        ceremony.close()
+    end
+    return 0
+end

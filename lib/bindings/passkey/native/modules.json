@@ -1,0 +1,74 @@
+[
+  {
+    "module": "github.com/go-webauthn/webauthn",
+    "version": "v0.18.2",
+    "repository": "go-webauthn/webauthn",
+    "sha256": "43e1fb7ba669bdff17719ece01a68adbcc29742a4ee69333ef86548b88cef8b8"
+  },
+  {
+    "module": "github.com/fxamacker/cbor/v2",
+    "version": "v2.9.4",
+    "repository": "fxamacker/cbor",
+    "sha256": "a10cd78c4e9f1e96f7598d9a966f43478c59384a6778f4e9777d27bdde49a089"
+  },
+  {
+    "module": "github.com/go-viper/mapstructure/v2",
+    "version": "v2.5.0",
+    "repository": "go-viper/mapstructure",
+    "sha256": "048dd6e8138c721420257e7297df41bf485788282e5ed6a3b9ec0f31ee7f3cf7"
+  },
+  {
+    "module": "github.com/go-webauthn/x",
+    "version": "v0.3.1",
+    "repository": "go-webauthn/x",
+    "sha256": "0fa47c498fd5025d04fcf612f0a3c625ab2c06ae6dbea360fe58f343fdd2dae7"
+  },
+  {
+    "module": "github.com/golang-jwt/jwt/v5",
+    "version": "v5.3.1",
+    "repository": "golang-jwt/jwt",
+    "sha256": "f2bd55a9ca0cdba0317b0646ace86473378b708d7b349a918331ef28b8502143"
+  },
+  {
+    "module": "github.com/google/go-tpm",
+    "version": "v0.9.8",
+    "repository": "google/go-tpm",
+    "sha256": "cfcb6fb63f9d190eb7d3361130f1b39ac552233e3e6d11136ec8293be0a219c0"
+  },
+  {
+    "module": "github.com/google/uuid",
+    "version": "v1.6.0",
+    "repository": "google/uuid",
+    "sha256": "975e03ba59248e3f27317a32e3801e67de49bec37eef2005fd327b0f0a41631f"
+  },
+  {
+    "module": "github.com/tinylib/msgp",
+    "version": "v1.6.4",
+    "repository": "tinylib/msgp",
+    "sha256": "a816988b63f893d578c744b1942b4087818fb2075250d3939be871201ef6a79d"
+  },
+  {
+    "module": "github.com/philhofer/fwd",
+    "version": "v1.2.0",
+    "repository": "philhofer/fwd",
+    "sha256": "084e19c156c6db5493f3044cf2b4b0ade725ea75b004cbd59a135c9739c7d88d"
+  },
+  {
+    "module": "github.com/x448/float16",
+    "version": "v0.8.4",
+    "repository": "x448/float16",
+    "sha256": "17505f09817e9dbe32897ab59e9083aa8b04ad9e50f118cc72667ba13865377d"
+  },
+  {
+    "module": "golang.org/x/crypto",
+    "version": "v0.57.0",
+    "repository": "golang/crypto",
+    "sha256": "03278509943cff1e078f351d976f6b0dccc6fd86c2c994ef4b1dcfe194b72d1d"
+  },
+  {
+    "module": "golang.org/x/sys",
+    "version": "v0.48.0",
+    "repository": "golang/sys",
+    "sha256": "baea64ad055f0660182979989a0881e7328dfd6074cc0246f7210ed2f18c4173"
+  }
+]
