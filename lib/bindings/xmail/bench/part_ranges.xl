@@ -1,0 +1,67 @@
+import "xmail" as mail
+
+extern "MailSample" struct Sample @header("reference.h")
+    c_double Elapsed
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "MailHeap" struct Heap @header("reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xmailBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xmailRangeReference" @header("reference.h") @no_raise @c_bytes_view(0) @c_output(3,1) func reference(bytes wire, c_size count, bool copy) as Sample
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+// Measure one advance per part. Exclude construction of the body and cursor.
+func measure(bool native, int count, bool copy)
+    string body = ""
+    for i in range(count)
+        body += "--m\r\n\r\none\r\n"
+    end
+    bytes wire = encoding.encodeUtf8(body + "--m--\r\n")
+    if native then
+        auto sample = reference(wire, c_size(count), copy)
+        println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        return
+    end
+
+    auto cursor = mail.MultipartCursor.open(wire, b"m", c_size(count))
+    try
+        auto before = heap()
+        c_double start = now()
+        if copy then
+            for i in range(count)
+                assert cursor.next() == mail.XMAIL_NEXT_ITEM
+                auto value = cursor.body() ?? b""
+                assert value.length == 3 and value[0] == 111
+            end
+        else
+            for i in range(count)
+                auto part = cursor.nextInfo()
+                assert part.Status == mail.XMAIL_NEXT_ITEM and part.BodyBytes == 3
+                assert part.SourceOffset == c_size(i * 12 + 5) and part.BodyOffset == c_size(i * 12 + 7)
+                assert wire[int(part.BodyOffset)] == 111
+            end
+        end
+        c_double elapsed = now() - start
+        auto after = heap()
+        assert cursor.next() == mail.XMAIL_NEXT_END
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    finally
+        cursor.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "ranges" or args[3] == "copy"
+    int count = int(args[2])
+    assert count > 0 and count <= 1000
+    measure(args[1] == "c", 1, args[3] == "copy")
+    measure(args[1] == "c", count, args[3] == "copy")
+    return 0
+end

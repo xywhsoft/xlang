@@ -1,0 +1,161 @@
+{
+  "scope": "Windows x64 XMAIL. Read part offsets from an existing multipart cursor, retaining the original input and copying no body in nextInfo.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "example": "xmail/examples/list_part_ranges.xl",
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "providers": {
+    "xmail": {
+      "dynamic": "bcb11a5314477afc52d09f6732845af4af42db565d7ee19684d840f5cd735c5f",
+      "static": "aab404ad40fd1e263fd72453981a64cdd4e60cd18125fd2c2c32c50004b9ea5f"
+    }
+  },
+  "expected": {
+    "examples": {
+      "inspect_multipart": "parts 2 body bytes 7",
+      "list_part_ranges": "bytes 3 first 116\nbytes 2 first 0",
+      "locate_part": "attachment bytes 4 last byte 255",
+      "read_multipart": "parts 2"
+    },
+    "tests": {
+      "message_contract": "xmail message, independent cursors and binary parts passed",
+      "message_failures": "xmail malformed fields, limits, closure and allocation recovery passed",
+      "message_info": "xmail offsets, empty fields, folds and limits passed"
+    }
+  },
+  "jit": 28,
+  "standalone": 28,
+  "linkages": [
+    "source",
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "catalogPrograms": 889,
+  "packageSha256": "315349568173525c960458c245f19ce8d72e5fb6805f832f16a42d2c5f1f9d15",
+  "installedSourceSha256": "642df693a2997fd6a9eb3c91ad73565f56d622300e63c91168ed1f36648ae0ea",
+  "toolTests": 334,
+  "benchmark": {
+    "warm": 128,
+    "pairs": 7,
+    "processes": 56,
+    "units": [
+      "microseconds",
+      "allocations",
+      "reallocations"
+    ],
+    "order": [
+      "C",
+      "xlang"
+    ],
+    "warmResults": {
+      "part_ranges/static/ranges": [
+        [
+          0.040625,
+          0.0,
+          0.0
+        ],
+        [
+          2.810156,
+          0.0,
+          0.0
+        ]
+      ],
+      "part_ranges/static/copy": [
+        [
+          1.020313,
+          1.0,
+          0.0
+        ],
+        [
+          2.425,
+          1.0,
+          0.0
+        ]
+      ],
+      "part_ranges/dynamic/ranges": [
+        [
+          0.042187,
+          0.0,
+          0.0
+        ],
+        [
+          2.704687,
+          0.0,
+          0.0
+        ]
+      ],
+      "part_ranges/dynamic/copy": [
+        [
+          1.067187,
+          1.0,
+          0.0
+        ],
+        [
+          2.624219,
+          1.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "notes": [
+    "Parsing a message preserves original byte positions. A standalone cursor measures from the start of its input. A cursor advances incrementally and cannot validate later parts beforehand.",
+    "The benchmark runs 128 advances per warm sample on a prebuilt body. Setup, cursor creation and the final end-of-input check are excluded. The copy control constructs and releases one owned byte value per step.",
+    "Only benchmark sources were added to the tested package after building the providers. Runtime control and lesson inputs are byte identical.",
+    "Seven Linux cases are pinned under batch 437. No Linux results claimed here."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xmail/include/xlang_xmail_message.h": "0b1d960bf7aa738331ca46f5f40f129da2735cbb1ed2ddb7ee5c068e428848b9",
+    "lib/bindings/xmail/src/message.xl": "2f9500c4a822d8c18f0b4510d0c682fbe01d32a2acee6db03ba3c951201a754e",
+    "lib/bindings/xmail/examples/list_part_ranges.xl": "43ae0df64daf24c288721257c2f097a748050b822f4841a4c41f98a521d3578a",
+    "lib/bindings/xmail/test/message_contract.xl": "d0304ad0bd709c27c7276a4cf0130b4bb0c893f78821ef3de5672a563a1056b8",
+    "lib/bindings/xmail/test/message_failures.xl": "b082c85e683fa3c47a0fec68d1dd283f86a7294e78ce69f43f62df1f54bcdbb0",
+    "lib/bindings/xmail/README.md": "b2c5527aa852d2a68d597e143985a9f7295801c4495d7b2cc0e8766ec2dd21a6",
+    "tools/check_xmail_content.py": "ef2e967a3fd8db3cd38a668c2b69baeb3fd287f27ac048e18f22daa6924faae4",
+    "tools/check_xmail_products.py": "f0c069eeb4909af564bd3c2917868e73748973dfa6a8e389ed4f80c1cf4e26d1",
+    "tools/test_check_xmail_products.py": "b18ea734edbc2d802ea1b5310a1377b897aeb2ac37dbdbb89445aae142317dc4",
+    "lib/bindings/xmail/bench/part_ranges.xl": "8f4a46f4457fcc270b81cc9edf8f87a4f01aaf8f2f1db49aaa5d00e1c8134366",
+    "lib/bindings/xmail/bench/reference.h": "c5d1c7789e97020821995f46b17ba4cdd6b102c3e66cdba2c562a47af903eee2",
+    "lib/bindings/xmail/bench/reference.c": "c9e43a44e0c27e32b8a6277332f75328294ea5eab0e2aa8c8aa375a746375060",
+    "tools/check_xmail_bench.py": "7aa5cb573076bcc816437a997fba6ee8961b3c74fe0fca2977e7fcab901bdcc8",
+    "dev/extlibs/portable.lock.json": "9a94b00a651f66417b1f651d8119a6e9d4e033d4882ddea2a123e1a710660c8c"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ranges587/timing.py": "395eca6b924e5f408fead19e43a58efc38f84a49eaa0820cb087b2bc5613609f",
+    "ranges587/bench1.log": "4e74f6db38d1c5374540273830a7a6debe4e314cb58a4ff7a01c907b9261577d",
+    "parts586/run3/native/report.json": "68b6a1f757421ba35e844e33472d541e098fc2655dae2229e3a10dc103e7cf86",
+    "parts586/run3/pinned.json": "cfe0bfc65f650af6322bcf3ae31a962b6e7bb1ed6f08b9cbd7a3705e4318782b",
+    "ranges587/src/tools/check_xrt_bench.py": "b309deb9dd780ec0d9f3abcb90da44c1de2df7bde5f680fe4a3ee5d177dce1da",
+    "ranges587/src/tools/check_xhttp_server_bench.py": "80dfe84901f1cc6c3af8da50428c5391e40e063a327b3dbd1ce6a3b5624f5324",
+    "ranges587/bench1/part_ranges/static/inputs.json": "a2160b3003b8f853b7fc608d56355fe30294930e7ea6e37ae1792291ed3d93d7",
+    "ranges587/bench1/part_ranges/static/part_ranges-bench.exe": "26519d773d8e1462606c2ae8f2e822ae192248d3b8e6d4091c34a23f1255b3da",
+    "ranges587/bench1/part_ranges-static.txt": "32328e6d2064d1c42826a044e90e59ccce3bfbb95554e269498f0b02c45c6991",
+    "ranges587/bench1/part_ranges/static/ranges/report.json": "9b52c7a4ad189eebb28617a7c9bf220c1f01e44f9e3e4a4cf7e8b62887b77571",
+    "ranges587/bench1/part_ranges/static/ranges/samples.jsonl": "9179bd2751763c8f6e8092b25c6149e745a49548a5de788729134300f148e87f",
+    "ranges587/bench1/part_ranges/static/copy/report.json": "cd64c1e2a2e2c3eafadf0776d3f9a327fbd95c5e8097cbbd497d67740a569c46",
+    "ranges587/bench1/part_ranges/static/copy/samples.jsonl": "e9b380bb09dd2047e4915c036e256358d99291403172bdbcb6059988814b86aa",
+    "ranges587/bench1/part_ranges/dynamic/inputs.json": "e4956a18a52516190539f4e69c72860ab08e3f8338cfc3ae2aa1ae53e52d372f",
+    "ranges587/bench1/part_ranges/dynamic/part_ranges-bench.exe": "4358abb6d5e6d39050994121b1379fb6d26f0528f9d358ff31d2789e90cbfb2b",
+    "ranges587/bench1/part_ranges-dynamic.txt": "48acf92a0d35240576ae8d068396545a2b98d094d4fa33ba4b5ec08de74b390d",
+    "ranges587/bench1/part_ranges/dynamic/ranges/report.json": "97d372df26ebd75a0f6818e54b0523840649a4c3cc7f215e4ee79db5349d2b58",
+    "ranges587/bench1/part_ranges/dynamic/ranges/samples.jsonl": "2cacea5a4ae819a046c130284969bdbbc9a9c5a194253abdf4b0cea9fcd7f7dc",
+    "ranges587/bench1/part_ranges/dynamic/copy/report.json": "e593ae240dae65c684e29b95345131fe7cf7ba3890837b80b6706b4ad2e4604f",
+    "ranges587/bench1/part_ranges/dynamic/copy/samples.jsonl": "d5b7247583ee07d45149ebb8098403aac320ed0b03c3a676acf363d02f96731a",
+    "parts586/run3.py": "72ae690a3c897a71892d0d1cab3eb4659ff45cd87b1f8775b432ac8f27ddf64c",
+    "parts586/run3.log": "f714ceb4f712147470cd018dcee50454ea2f59039f96638da1b48b985dd68b94",
+    "parts586/run3/source/report.json": "cd88c366a7e7c2d79c4c9568de6400d63489afd10edfa21a18d1bf77466b8d91",
+    "parts586/run3/build/build.json": "3ca2b0a372f3a91644b96f8cd393dd0eeb9b30042a3633fe368576384e78ba06",
+    "parts586/run3/build/audit/report.json": "ee743cda2c4b2b7ae51abd31789f044eb40a01ee48309e56462cc40311bac872",
+    "parts586/run3/expected.json": "76cbbf4a4ff8deb629b651bf729b1793b72f75167578911951864da81a7f4c8c",
+    "parts586/src/dev/extlibs/portable.lock.json": "f9d4002f8b279994e4d00c58a45872316aef59b562be019ec739501adae670ec",
+    "ai459/pass25e-437/pinned.json": "58125bfdf7988a6bcd9a117e264ee28d97e067cb79f747d83870ceca99b475a0",
+    "ai459/pass25e-437/inputs/verify.py": "b4355580777066b386f841e0ec6e89e26f12dcb9638b9cb6273af1bf1c89d210",
+    "ai459/pass25e-437/inputs/files.json": "03a2cb383b4f3c3adef7584ba0276e1e21d9afbbe8932113132393c1e432faed",
+    "ai459/pass25e-437/inputs/cases.json": "e76703062355ce82d7eec8843c67dd748ec57b42f6b0a562e07033d091b9d7df",
+    "ranges587/unit1.json": "c4c85f08c4c8a27ca1402d53c72e69a3c6a31d18e78b7e7d71dab3844b38fe22",
+    "ranges587/unit1.log": "c5b25a95d57683db7abd7d26ef26c38c13e2773273f05d99d17570a0f1e145bd",
+    "ranges587/unit.py": "b15fe3388ab57d9a67b9d3fd3eba86a3cff36b0d01281d6dc31b643e3d66bc6d",
+    "ranges587/src/dev/extlibs/portable.lock.json": "e19a54f6bf6be64bd0d4d11eb5af0f0011d6d0bf551d0b6d5969dd8310d8f991"
+  }
+}

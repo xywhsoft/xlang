@@ -28,6 +28,18 @@ typedef struct XL6MailPartInfo {
     size_t SourceOffset, SourceBytes, HeaderBytes, BodyOffset, BodyBytes;
 } XL6MailPartInfo;
 
+static inline XL6MailPartInfo xl6MailDescribePart(xstrview source, const xmailmultipartview* part)
+{
+    return (XL6MailPartInfo){
+        .Status = XMAIL_NEXT_ITEM,
+        .SourceOffset = (size_t)(part->Source.Data - source.Data),
+        .SourceBytes = part->Source.Size,
+        .HeaderBytes = part->Headers.Size,
+        .BodyOffset = (size_t)(part->Body.Data - source.Data),
+        .BodyBytes = part->Body.Size
+    };
+}
+
 /* Each part is a slice of the original message. Even after a match, validate
  * the rest of this level before publishing either offsets or a summary. */
 static inline int xl6MailScanMultipart(const xmailmessageview* message, xbytesview boundary,
@@ -43,12 +55,7 @@ static inline int xl6MailScanMultipart(const xmailmessageview* message, xbytesvi
         /* The disjoint bodies together fit in message->Source.Size. */
         bytesInParts += part.Body.Size;
         if (selected && cursor.Parts - 1 == index) {
-            match.Status = XMAIL_NEXT_ITEM;
-            match.SourceOffset = (size_t)(part.Source.Data - message->Source.Data);
-            match.SourceBytes = part.Source.Size;
-            match.HeaderBytes = part.Headers.Size;
-            match.BodyOffset = (size_t)(part.Body.Data - message->Source.Data);
-            match.BodyBytes = part.Body.Size;
+            match = xl6MailDescribePart(message->Source, &part);
         }
     }
     if (status != XMAIL_NEXT_END) return 0;
@@ -406,6 +413,20 @@ static inline int xl6MailMultipartNext(XL6MailMultipartCursor* owner, int* statu
     *status = xrtMailMultipartNext(&owner->Cursor, &owner->Current);
     if (*status == XMAIL_NEXT_ERROR) return -1;
     if (*status == XMAIL_NEXT_END) owner->Current = (xmailmultipartview){0};
+    return 0;
+}
+
+/* Use the retained input, not the multipart body, so a cursor created from a
+ * message reports offsets from the beginning of the complete message. */
+static inline int xl6MailMultipartNextInfo(XL6MailMultipartCursor* owner, XL6MailPartInfo* output)
+{
+    xbytesview source;
+    int status;
+    *output = (XL6MailPartInfo){.Status = XMAIL_NEXT_END};
+    if (!xrtValueGetBytes(owner->Input, &source)) return -1;
+    if (xl6MailMultipartNext(owner, &status) != 0) return -1;
+    if (status == XMAIL_NEXT_ITEM)
+        *output = xl6MailDescribePart(xl6MailAsText(source), &owner->Current);
     return 0;
 }
 

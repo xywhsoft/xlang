@@ -89,7 +89,47 @@ func multipart()
     end
 end
 
+func partRanges()
+    bytes wire = b"X: 1\r\n\r\npre\r\n--m\r\nX: hi\r\n\r\na\x00b\r\n--m\r\n\r\n\r\n--m--\r\npost"
+    auto expected = mail.messagePartInfo(wire, b"m", c_size(0))
+    auto message = mail.MessageView.parse(wire)
+    auto parts = message.multipartCursor(b"m", c_size(2))
+    message.close()
+    auto first = parts.nextInfo()
+    try
+        assert first.Status == mail.XMAIL_NEXT_ITEM and parts.parts == c_size(1)
+        assert first.SourceOffset == expected.SourceOffset and first.SourceBytes == expected.SourceBytes
+        assert first.HeaderBytes == 5 and first.BodyOffset == expected.BodyOffset and first.BodyBytes == 3
+        assert (parts.body() ?? b"") == b"a\x00b"
+        auto empty = parts.nextInfo()
+        assert empty.Status == mail.XMAIL_NEXT_ITEM and empty.BodyBytes == 0 and empty.HeaderBytes == 0
+        assert empty.BodyOffset > first.BodyOffset and parts.parts == c_size(2)
+        assert parts.next() == mail.XMAIL_NEXT_END and parts.body() == null
+        auto absent = parts.nextInfo()
+        assert absent.Status == mail.XMAIL_NEXT_END and absent.SourceOffset == 0 and absent.SourceBytes == 0
+        assert absent.HeaderBytes == 0 and absent.BodyOffset == 0 and absent.BodyBytes == 0
+        assert parts.done and (parts.epilogue() ?? b"") == b"post"
+    finally
+        parts.close()
+    end
+    assert wire[int(first.BodyOffset) + 1] == 0
+
+    bytes body = b"--m\r\n\r\none\r\n--m\r\n\r\ntwo\r\n--m--\r\n"
+    auto direct = mail.MultipartCursor.open(body, b"m")
+    try
+        assert direct.next() == mail.XMAIL_NEXT_ITEM
+        auto last = direct.nextInfo()
+        assert last.Status == mail.XMAIL_NEXT_ITEM and last.BodyBytes == 3
+        assert last.SourceOffset == 17 and last.BodyOffset == 19 and body[int(last.BodyOffset)] == 116
+        assert (direct.body() ?? b"") == b"two"
+        assert direct.nextInfo().Status == mail.XMAIL_NEXT_END and direct.body() == null
+    finally
+        direct.close()
+    end
+end
+
 func main(...) as int
+    partRanges()
     message()
     multipart()
     println("xmail message, independent cursors and binary parts passed")

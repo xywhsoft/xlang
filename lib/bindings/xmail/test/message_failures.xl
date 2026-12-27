@@ -95,7 +95,7 @@ func malformedCursors()
                 rejected += 1
             end
             try
-                parts.next()
+                if attempt == 0 then parts.next() else parts.nextInfo() end
             catch Error failure
                 assert failure.code == mail.XMAIL_ERROR_LIMIT
                 rejected += 1
@@ -115,6 +115,30 @@ func malformedCursors()
         closed = true
     end
     assert closed
+    closed = false
+    try
+        parts.nextInfo()
+    catch Error
+        closed = true
+    end
+    assert closed
+end
+
+func allocationFreePart()
+    auto parts = mail.MultipartCursor.open(b"--m\r\n\r\none\r\n--m--\r\n", b"m")
+    try
+        assert failAfter(uint64(0))
+        try
+            auto one = parts.nextInfo()
+            auto last = parts.nextInfo()
+            assert one.Status == mail.XMAIL_NEXT_ITEM and one.BodyOffset == 7 and one.BodyBytes == 3
+            assert last.Status == mail.XMAIL_NEXT_END and not failureTriggered()
+        finally
+            clearFailure()
+        end
+    finally
+        parts.close()
+    end
 end
 
 func badTransfer(bytes source)
@@ -203,6 +227,7 @@ end
 func main(...) as int
     malformedFields()
     malformedCursors()
+    allocationFreePart()
     badTransfer(b"Content-Transfer-Encoding: fake\r\n\r\n")
     badTransfer(b"Content-Transfer-Encoding: base64\r\nContent-Transfer-Encoding: 7bit\r\n\r\n")
     failures()

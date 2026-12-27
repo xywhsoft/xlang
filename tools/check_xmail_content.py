@@ -30,6 +30,7 @@ CONTRACTS = {
              "stream_allocations": "xmail stream callback allocation recovery passed"}
 NATIVE_CONTROLS = {"write_controls": ("write_peer.c", "mail native write controls passed")}
 EXAMPLES = {
+    "list_part_ranges": "bytes 3 first 116\nbytes 2 first 0",
     "locate_part": "attachment bytes 4 last byte 255",
     "inspect_multipart": "parts 2 body bytes 7",
     "inspect_message": "headers 2 tag bytes 6 body bytes 4",

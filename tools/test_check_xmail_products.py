@@ -95,8 +95,27 @@ class MailSurfaceTests(unittest.TestCase):
             self.assertIn(method, mapping["xrtMail" + entry + "Write"]["members"])
 
     def test_part_offsets_are_relative_to_the_whole_message(self):
-        self.mutate("include/xlang_xmail_message.h", "part.Body.Data - message->Source.Data",
-                    "part.Body.Data - message->Body.Data")
+        self.mutate("include/xlang_xmail_message.h", "xl6MailDescribePart(message->Source, &part)",
+                    "xl6MailDescribePart(message->Body, &part)")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "offset adapter"):
+            mail.language_mapping(self.table)
+
+    def test_cursor_offsets_follow_the_retained_input(self):
+        mapping, *_ = mail.language_mapping(self.table)
+        self.assertIn("MultipartCursor.nextInfo", mapping["xrtMailMultipartNext"]["members"])
+        self.assertNotIn("MultipartCursor.nextInfo", mapping["xrtMailMultipartCursorInit"]["members"])
+        self.mutate("include/xlang_xmail_message.h", "xrtValueGetBytes(owner->Input, &source)",
+                    "xrtValueGetBytes(owner->Boundary, &source)")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "offset adapter"):
+            mail.language_mapping(self.table)
+
+    def test_cursor_rejects_the_wrong_output_convention(self):
+        self.mutate("src/message.xl", "@c_output(1,0) func nextInfo()", "@c_output(1,1) func nextInfo()")
+        with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "offset entry"):
+            mail.language_mapping(self.table)
+
+    def test_part_body_offset_uses_the_body_not_the_part_header(self):
+        self.mutate("include/xlang_xmail_message.h", "part->Body.Data - source.Data", "part->Source.Data - source.Data")
         with patch.object(mail, "PACKAGE", self.package), self.assertRaisesRegex(ValueError, "offset adapter"):
             mail.language_mapping(self.table)
 

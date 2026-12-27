@@ -35,7 +35,7 @@ export extern "XL6MailMultipartInfo" struct MultipartInfo @header("xlang_xmail_m
     c_size EpilogueBytes
 end
 
-// 分段的起点也是本段字段块的起点。所有位置都相对于整封邮件。
+// 位置相对于原始输入。消息游标从整封邮件开头计数，直接打开的游标从传入的正文开头计数。
 export extern "XL6MailPartInfo" struct PartInfo @header("xlang_xmail_message.h")
     c_int Status
     c_size SourceOffset
@@ -155,6 +155,7 @@ export extern "XL6MailMultipartCursor*" class MultipartCursor @header("xlang_xma
 
     static extern "xl6MailMultipartCursorInit" @no_raise @c_result("owned_view") @factory(3,0,_dropMultipartCursor) func open(bytes source, bytes boundary, c_size maxParts=0) as MultipartCursor
     extern "xl6MailMultipartNext" @no_raise @c_output(1,0) func next() as c_int
+    extern "xl6MailMultipartNextInfo" @no_raise @c_output(1,0) func nextInfo() as PartInfo
     extern "xl6MailMultipartSource" @no_raise @c_const(0) @c_result("bytes_view") func source() as bytes?
     extern "xl6MailMultipartHeaders" @no_raise @c_const(0) @c_result("bytes_view") func headers() as bytes?
     extern "xl6MailMultipartBody" @no_raise @c_const(0) @c_result("bytes_view") func body() as bytes?

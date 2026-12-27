@@ -1,0 +1,26 @@
+import "xmail" as mail
+
+// 一次遍历列出每段的正文长度和首字节。原始字节保留在 wire 中。
+func main(...) as int
+    bytes wire = b"Subject: demo\r\n\r\n--mix\r\n\r\ntea\r\n--mix\r\nX: raw\r\n\r\n\x00\xff\r\n--mix--\r\n"
+    auto message = mail.MessageView.parse(wire)
+    try
+        auto cursor = message.multipartCursor(b"mix", c_size(2))
+        try
+            while true
+                auto part = cursor.nextInfo()
+                if part.Status == mail.XMAIL_NEXT_END then break end
+                int size = int(part.BodyBytes)
+                if size > 0 then
+                    // 位置从整封邮件开头算起，二进制正文中的零字节也可直接读取。
+                    println("bytes", size, "first", int(wire[int(part.BodyOffset)]))
+                end
+            end
+        finally
+            cursor.close()
+        end
+    finally
+        message.close()
+    end
+    return 0
+end

@@ -36,6 +36,7 @@
 ./xl run extlibs/xmail/examples/inspect_message.xl
 ./xl run extlibs/xmail/examples/inspect_multipart.xl
 ./xl run extlibs/xmail/examples/locate_part.xl
+./xl run extlibs/xmail/examples/list_part_ranges.xl
 ```
 
 1. [展开字段](examples/compose_header.xl)先验证名称和值，再把折行还原成一行。输出 `Weekly report`。生成的新字段包含末尾的 CRLF。
@@ -135,6 +136,10 @@ bool valid = mail.netConfigValid(engine, resolver, "mail.example", c_ushort(587)
 ## 只读位置与长度
 
 [统计 MIME 分段](examples/inspect_multipart.xl)使用 `messageMultipartInfo(wire, boundary, maxParts, maxHeaderBytes, maxHeaders)`。传入不含前导 `--` 的分隔符。后三个上限可省略，零表示采用上游默认值。已解析邮件可直接调用 `message.multipartInfo(boundary, maxParts)`。两者都完整遍历当前层，仅在结束分隔线有效后返回。超出上限、字段格式错误或报文截断会抛出异常。
+
+[逐段读取位置](examples/list_part_ranges.xl)时用 `cursor.nextInfo()`。每次调用前进一段，和 `next()` 共用同一个游标。`Status` 为 `XMAIL_NEXT_ITEM` 时，按 `BodyOffset` 和 `BodyBytes` 从原始字节串读取正文。由 `message.multipartCursor` 创建的游标从整封邮件开头计数，直接用 `MultipartCursor.open` 时从传入的字节串开头计数。返回值只记录数字，关闭游标后仍然可用。请保留对应的原始输入。
+
+遇到结尾时返回 `XMAIL_NEXT_END`，各位置和长度均为零。达到分段上限或格式错误时会抛出异常，之前读取到的段不保证后续内容有效。需要先确认整层有效时，可以先调用 `messageMultipartInfo`。
 
 [定位指定分段](examples/locate_part.xl)可调用 `messagePartInfo(wire, boundary, index, maxParts, maxHeaderBytes, maxHeaders)`，或在已解析的邮件上调用 `message.partInfo(boundary, index, maxParts)`。段号从 0 开始，各上限可省略。`maxHeaderBytes` 与 `maxHeaders` 限制外层邮件头。越过最后一段时 `Status` 为 `XMAIL_NEXT_END`，其余字段为零。空段仍返回 `XMAIL_NEXT_ITEM`。
 

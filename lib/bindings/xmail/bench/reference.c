@@ -122,6 +122,40 @@ bool xmailBenchMultipart(xbytesview source, xbytesview boundary)
     return status == XMAIL_NEXT_END && cursor.Done && count == 2;
 }
 
+int xmailRangeReference(xbytesview wire, size_t count, bool copy, MailSample* sample)
+{
+    xmailmultipartcursor cursor;
+    xmailmultipartview part;
+    xstrview input = asText(wire);
+    if (!xrtMailMultipartCursorInit(&cursor, input, xrtStrView("m"), count)) return 0;
+    MailHeap before, after;
+    xmailBenchHeap(&before);
+    double start = xrtTimer();
+    if (copy) {
+        for (size_t i = 0; i < count; ++i) {
+            if (xrtMailMultipartNext(&cursor, &part) != XMAIL_NEXT_ITEM) return 0;
+            xvalue* owner = xrtValueBytes((xbytesview){(const unsigned char*)part.Body.Data, part.Body.Size});
+            if (!owner) return 0;
+            xbytesview body;
+            bool ok = xrtValueGetBytes(owner, &body) && body.Size == 3 && ((const unsigned char*)body.Data)[0] == 111;
+            xrtValueRelease(owner);
+            if (!ok) return 0;
+        }
+    } else {
+        for (size_t i = 0; i < count; ++i) {
+            if (xrtMailMultipartNext(&cursor, &part) != XMAIL_NEXT_ITEM || part.Body.Size != 3 ||
+                (size_t)(part.Source.Data - input.Data) != i * 12 + 5 ||
+                (size_t)(part.Body.Data - input.Data) != i * 12 + 7 ||
+                part.Body.Data[0] != 111) return 0;
+        }
+    }
+    sample->Elapsed = xrtTimer() - start;
+    xmailBenchHeap(&after);
+    sample->Allocations = after.Allocations - before.Allocations;
+    sample->Reallocations = after.Reallocations - before.Reallocations;
+    return xrtMailMultipartNext(&cursor, &part) == XMAIL_NEXT_END;
+}
+
 int xmailBufferReference(size_t count, bool query, MailSample* sample)
 {
     const unsigned char data[] = {65, 0, 66, 255};
