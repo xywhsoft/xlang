@@ -14,8 +14,8 @@ func main(...) as int
     // FC1 读线圈
     assert modbus.buildReadCoils(1, 1, 0, 10) == "00010000000601010000000a", "fc1 frame"
 
-    // 读应答：字节数 4，寄存器值 0x1234、0x5678
-    var r = modbus.parseResponse("00010000000501030412345678")
+    // MBAP 长度包括单元号、功能码、字节数和 4 个数据字节。
+    var r = modbus.parseResponse("00010000000701030412345678")
     assert r["transaction"] == 1, "transaction echo"
     assert r["unit"] == 1, "unit echo"
     assert r["function"] == 3, "function echo"
@@ -28,10 +28,14 @@ func main(...) as int
     assert r["address"] == 100, "write address echo"
     assert r["value"] == 4660, "write value echo"
 
-    // 线圈应答按字节
+    // 线圈与离散输入保留按字节打包的值。
+    r = modbus.parseResponse("0001000000050101020105")
+    assert r["function"] == 1
+    assert r["values"][0] == 1 and r["values"][1] == 5
     r = modbus.parseResponse("0001000000050102020105")
-    assert r["values"][0] == 1, "coil byte 0x01"
-    assert r["values"][1] == 5, "coil byte 0x05"
+    assert r["function"] == 2
+    assert r["values"][0] == 1, "discrete inputs byte 0x01"
+    assert r["values"][1] == 5, "discrete inputs byte 0x05"
 
     // 异常帧：FC3 + 0x83，代码 2（非法地址）
     r = modbus.parseResponse("000100000003018302")
@@ -60,13 +64,18 @@ func main(...) as int
     end
     assert raised == 1, "malformed frame raises"
 
-    raised = 0
-    try
-        modbus.parseResponse("000100000005010305123456")
-    catch e
-        raised = 1
+    // 区分外层长度错误、数据长度不符和寄存器数据为奇数字节。
+    for frameHex in ["00010000000501030412345678", "000100000005010305123456",
+                     "000100000006010305123456", "000100000006010303123456"]
+        raised = 0
+        try
+            modbus.parseResponse(frameHex)
+        catch ValueError error
+            raised = 1
+        end
+        assert raised == 1, "inconsistent response length must fail"
     end
-    assert raised == 1, "odd byte count raises"
+    assert modbus.parseResponse("00010000000701030412345678")["values"][1] == 22136
 
     return 0
 end
