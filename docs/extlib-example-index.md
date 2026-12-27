@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-130.json)覆盖 447 个范例。其中 269 个在合并目录中离线运行，另有 170 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-131.json)覆盖 448 个范例。其中 270 个在合并目录中离线运行，另有 170 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -68,7 +68,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## RabbitMQ
 
-版本 2.20.0，共 21 个范例。
+版本 2.20.1，共 21 个范例。
 
 **合并目录离线运行（5）**
 
@@ -108,11 +108,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## ImGui
 
-版本 2.32.0，共 35 个范例。
+版本 2.33.0，共 36 个范例。
 
-**合并目录离线运行（27）**
+**合并目录离线运行（28）**
 
-[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[carton](../lib/bindings/imgui/examples/carton.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[confirm_dispatch](../lib/bindings/imgui/examples/confirm_dispatch.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[dispatch_menu](../lib/bindings/imgui/examples/dispatch_menu.xl)、[dock_history](../lib/bindings/imgui/examples/dock_history.xl)、[dock_load](../lib/bindings/imgui/examples/dock_load.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[load_pages](../lib/bindings/imgui/examples/load_pages.xl)、[locate_carton](../lib/bindings/imgui/examples/locate_carton.xl)、[packing_layout](../lib/bindings/imgui/examples/packing_layout.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[recount](../lib/bindings/imgui/examples/recount.xl)、[shipment_tree](../lib/bindings/imgui/examples/shipment_tree.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[station_colors](../lib/bindings/imgui/examples/station_colors.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
+[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[carton](../lib/bindings/imgui/examples/carton.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[confirm_dispatch](../lib/bindings/imgui/examples/confirm_dispatch.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[dispatch_menu](../lib/bindings/imgui/examples/dispatch_menu.xl)、[dock_history](../lib/bindings/imgui/examples/dock_history.xl)、[dock_load](../lib/bindings/imgui/examples/dock_load.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[load_pages](../lib/bindings/imgui/examples/load_pages.xl)、[locate_carton](../lib/bindings/imgui/examples/locate_carton.xl)、[packing_layout](../lib/bindings/imgui/examples/packing_layout.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[recount](../lib/bindings/imgui/examples/recount.xl)、[release_load](../lib/bindings/imgui/examples/release_load.xl)、[shipment_tree](../lib/bindings/imgui/examples/shipment_tree.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[station_colors](../lib/bindings/imgui/examples/station_colors.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
 
 **逐包运行（8）**
 

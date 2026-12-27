@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 禁用控件和消息帧超时
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-item-state-deadlines-20261227.json)包括源码版本、逐项结果和原生测试证据。
+
+- ImGui 2.33.0 桌面包通过 133 个程序，含 36 个范例。另用纯 CPU 包验证其中 106 个程序。[出库放行](../lib/bindings/imgui/examples/release_load.xl)在封签未齐时阻止点击并显示原因，补齐后只放行一次。测试还覆盖嵌套禁用、按键和编辑状态、跨上下文异常恢复。
+- RabbitMQ 2.20.1 通过 55 个程序，含 21 个范例。[包裹路由](../lib/bindings/rabbitmq/examples/parcel_headers.xl)展示了如何在同一缓冲区中逐条读写字段表。本次仅调整了脚本帧测试使用的时钟，实机服务仍使用系统时钟。100 毫秒超时边界的 99、100、101 毫秒三个分支分别在两种优化级别下重复验证 8 次。服务套件通过后，关闭命令超时。已确认服务退出，并单独停止了测试用 EPMD。
+
+[第 131 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-131.json)两轮静态检查覆盖 448 个范例，其中 270 个离线范例通过 JIT 和独立 AOT。逐包主套件合计 1,313 项，含 440 个范例。另 13 个包与第 130 轮逐文件一致，沿用其验收记录。工单查询和发货卡跨库复测单列。新版 Linux 验收另计。
+
 ### 第 130 轮 Windows x64 范例压缩包
 
 [本地压缩包复核](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-130.json)对应 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-130.zip`。从解压目录重建的 ZIP 与原件逐字节相同，核对了 2,050 个文件和 465 个相对链接。15 个包共 447 个范例，其中 269 个离线范例在解压后重新通过 JIT 和独立 AOT。全部范例通过两轮静态检查。
