@@ -1,0 +1,164 @@
+func checkTarget(string value)
+    if value == "" or string.byteLen(value) > 2048 then throw ValueError "Invalid RTMP stream path" end
+    for c in string.bytes(value)
+        if c < 32 or c == 127 then throw ValueError "Invalid RTMP stream path" end
+    end
+end
+
+func expectCommand(ChunkReader reader, int transaction, string expected, uint64 deadline) as int
+    while true
+        auto msg = reader.read(deadline)
+        if msg.kind != 20 and msg.kind != 17 then continue end
+        auto cmd = CommandReader(msg.payload,msg.kind == 17)
+        string name = cmd.name()
+        if name == "_error" then throw IOError "RTMP command refused" end
+        if name != "_result" and name != "onStatus" then continue end
+        int id = cmd.number()
+        if name == "_result" and id == transaction and transaction == 2
+            cmd.value()
+            int stream = cmd.number()
+            if stream == 0 then throw IOError "Missing RTMP stream ID" end
+            return stream
+        end
+        while cmd.more()
+            cmd.value()
+        end
+        if cmd.status == expected and (name == "onStatus" or id == transaction) then return 0 end
+        if name == "onStatus" and cmd.status == "NetStream.Play.Reset" then continue end
+        if name == "onStatus" or id == transaction then throw IOError "RTMP stream request refused" end
+    end
+end
+
+func openStream(Wire wire, ChunkReader reader, string url, string app, string name, bool publish, uint64 deadline) as int
+    wire.handshake(deadline)
+    sendMessage(wire,2,1,0,0,b"\x00\x00\x04\x00",128,deadline)
+    sendMessage(wire,3,20,0,0,connectCommand(app,url),1024,deadline)
+    expectCommand(reader,1,"NetConnection.Connect.Success",deadline)
+    auto createCmd = command("createStream",2)
+    createCmd.appendByte(5)
+    sendMessage(wire,3,20,0,0,createCmd.toBytes(),1024,deadline)
+    int id = expectCommand(reader,2,"",deadline)
+    if publish
+        auto cmd = command("publish",0)
+        cmd.appendByte(5)
+        amfText(cmd,name)
+        amfText(cmd,"live")
+        sendMessage(wire,5,20,id,0,cmd.toBytes(),1024,deadline)
+        expectCommand(reader,0,"NetStream.Publish.Start",deadline)
+    else
+        auto cmd = command("play",0)
+        cmd.appendByte(5)
+        amfText(cmd,name)
+        sendMessage(wire,5,20,id,0,cmd.toBytes(),1024,deadline)
+        expectCommand(reader,0,"NetStream.Play.Start",deadline)
+    end
+    return id
+end
+
+export class Session
+    private Wire? wire
+    private ChunkReader? reader
+    private bool publisher
+    private int streamId
+    private int timeout
+
+    create(string host, int port, string app, string name, bool publish, TlsClientContext? tls=null, int timeoutMs=15000)
+        checkTarget(app)
+        checkTarget(name)
+        if port < 1 or port > 65535 or host == "" or string.byteLen(host) > 253 then throw ValueError "Invalid RTMP endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid RTMP timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid RTMP host" end
+        end
+        string scheme = "rtmp://"
+        if tls != null then scheme = "rtmps://" end
+        string authority = host
+        if host.contains(":") then authority = "[" + host + "]" end
+        string url = scheme + authority + ":" + string(port) + "/" + app
+        self.timeout = timeoutMs
+        self.publisher = publish
+        uint64 deadline = time.monotonic() + uint64(timeoutMs)
+        auto wire = Wire(host,port,tls,deadline)
+        self.wire = wire
+        bool ok = false
+        try
+            auto reader = ChunkReader(wire)
+            self.reader = reader
+            self.streamId = openStream(wire,reader,url,app,name,publish,deadline)
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.reader = null
+        auto wire = self.wire
+        self.wire = null
+        if wire != null then wire.close() end
+    end
+
+    func write(Tag tag)
+        auto wire = self.wire
+        if wire == null or not self.publisher then throw RuntimeError "Expected an open RTMP publisher" end
+        if not validTag(tag.kind) or tag.timestamp < 0 or tag.timestamp > 4294967295 then throw ValueError "Invalid RTMP tag" end
+        if tag.payload.length < 1 or tag.payload.length > 16777215 then throw ValueError "Invalid RTMP payload size" end
+        int id = 5
+        if tag.kind == 8 then id = 4 end
+        if tag.kind == 9 then id = 6 end
+        bool ok = false
+        try
+            auto reader = self.reader
+            if reader == null then throw RuntimeError "Closed RTMP publisher" end
+            uint64 deadline = time.monotonic()+uint64(self.timeout)
+            reader.pump(deadline)
+            sendMessage(wire,id,tag.kind,self.streamId,tag.timestamp,tag.payload,1024,deadline)
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    func read() as Tag
+        auto reader = self.reader
+        if reader == null or self.publisher then throw RuntimeError "Expected an open RTMP player" end
+        bool ok = false
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        try
+            while true
+                auto msg = reader.read(deadline)
+                if msg.stream != self.streamId then continue end
+                if validTag(msg.kind)
+                    if msg.payload.length == 0 then throw IOError "Empty RTMP media" end
+                    auto tag = Tag(msg.kind,msg.stamp,msg.payload)
+                    ok = true
+                    return tag
+                end
+                if msg.kind == 20 or msg.kind == 17
+                    auto cmd = CommandReader(msg.payload,msg.kind == 17)
+                    string name = cmd.name()
+                    if name == "_error" then throw IOError "RTMP stream error" end
+                    if name == "onStatus"
+                        while cmd.more()
+                            cmd.value()
+                        end
+                        string code = cmd.status
+                        if code == "NetStream.Play.Stop" or code == "NetStream.Play.Complete" or code == "NetStream.Play.UnpublishNotify"
+                            throw IOError "RTMP stream stopped"
+                        end
+                        if code == "NetStream.Play.Failed" or code == "NetStream.Play.StreamNotFound" or code == "NetStream.Play.FileStructureInvalid"
+                            throw IOError "RTMP playback failed"
+                        end
+                    end
+                end
+            end
+        finally
+            if not ok then self.close() end
+        end
+    end
+end

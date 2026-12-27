@@ -1,0 +1,106 @@
+// 保留 1.x 消息编号与 URL 协议前缀判断。
+export func msgType(int type) as string
+    if type == 1 then return "Set Chunk Size" end
+    if type == 2 then return "Abort Message" end
+    if type == 3 then return "Acknowledgement" end
+    if type == 4 then return "User Control Message" end
+    if type == 5 then return "Window Acknowledgement Size" end
+    if type == 6 then return "Set Peer Bandwidth" end
+    if type == 8 then return "Audio Message" end
+    if type == 9 then return "Video Message" end
+    if type == 15 then return "AMF3 Data Message" end
+    if type == 16 then return "AMF3 Shared Object Message" end
+    if type == 17 then return "AMF3 Command Message" end
+    if type == 18 then return "AMF0 Data Message" end
+    if type == 19 then return "AMF0 Shared Object Message" end
+    if type == 20 then return "AMF0 Command Message" end
+    if type == 22 then return "Aggregate Message" end
+    return "Unknown"
+end
+
+export func csidName(int csid) as string
+    if csid == 2 then return "Protocol Control" end
+    if csid == 3 then return "Command (invoke)" end
+    if csid == 4 then return "Audio" end
+    if csid == 5 then return "Video" end
+    if csid == 6 then return "Data" end
+    return "Application"
+end
+
+export func ucmEvent(int event) as string
+    if event == 0 then return "Stream Begin" end
+    if event == 1 then return "Stream EOF" end
+    if event == 2 then return "Stream Dry" end
+    if event == 3 then return "Set Buffer Length" end
+    if event == 4 then return "Stream Is Recorded" end
+    if event == 6 then return "Ping Request" end
+    if event == 7 then return "Ping Response" end
+    if event == 31 then return "Buffer Empty" end
+    if event == 32 then return "Buffer Ready" end
+    return "Unknown"
+end
+
+export func audioCodec(int codec) as string
+    if codec == 0 then return "Linear PCM (platform endian)" end
+    if codec == 1 then return "ADPCM" end
+    if codec == 2 then return "MP3" end
+    if codec == 3 then return "Linear PCM (little endian)" end
+    if codec == 4 then return "Nellymoser 16kHz" end
+    if codec == 5 then return "Nellymoser 8kHz" end
+    if codec == 6 then return "Nellymoser" end
+    if codec == 7 then return "G.711 A-law" end
+    if codec == 8 then return "G.711 mu-law" end
+    if codec == 10 then return "AAC" end
+    if codec == 11 then return "Speex" end
+    if codec == 14 then return "MP3 8kHz" end
+    if codec == 15 then return "Device-specific" end
+    return "Unknown"
+end
+
+export func videoCodec(int codec) as string
+    if codec == 1 then return "JPEG" end
+    if codec == 2 then return "Sorenson H.263" end
+    if codec == 3 then return "Screen Video" end
+    if codec == 4 then return "On2 VP6" end
+    if codec == 5 then return "On2 VP6 with Alpha" end
+    if codec == 6 then return "Screen Video v2" end
+    if codec == 7 then return "AVC (H.264)" end
+    if codec == 12 then return "HEVC (H.265)" end
+    if codec == 13 then return "AV1" end
+    return "Unknown"
+end
+
+export func frameType(int type) as string
+    if type == 1 then return "Keyframe" end
+    if type == 2 then return "Inter frame" end
+    if type == 3 then return "Disposable inter frame" end
+    if type == 4 then return "Generated keyframe" end
+    if type == 5 then return "Video info/command frame" end
+    return "Unknown"
+end
+
+export func commandName(int cmd) as string
+    if cmd == 0 then return "connect" end
+    if cmd == 1 then return "createStream" end
+    if cmd == 2 then return "play" end
+    if cmd == 3 then return "publish" end
+    if cmd == 4 then return "deleteStream" end
+    if cmd == 5 then return "closeStream" end
+    if cmd == 6 then return "receiveAudio" end
+    if cmd == 7 then return "receiveVideo" end
+    if cmd == 8 then return "pause" end
+    if cmd == 9 then return "seek" end
+    if cmd == 10 then return "getStreamLength" end
+    if cmd == 11 then return "FCPublish" end
+    if cmd == 12 then return "FCUnpublish" end
+    if cmd == 13 then return "releaseStream" end
+    if cmd == 14 then return "FCSubscribe" end
+    return "Unknown"
+end
+
+export func validUrl(string url) as int
+    for prefix in ["rtmp://", "rtmps://", "rtmpt://", "rtmpe://", "rtmpte://"]
+        if url.startsWith(prefix) then return 1 end
+    end
+    return 0
+end

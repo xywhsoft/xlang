@@ -1,0 +1,96 @@
+{
+  "name": "rtmp",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/inspect.xl": "0495c6c3b3191ababf7a5af863e00766fdd493426e6a694a43805e399e1c0ad3",
+    "README.md": "32c3d55d7fb10ac3ff90bff1812d67c1dda3a096d303ce888bf84edf7eeae705",
+    "src/amf.xl": "5ea4f285c9a42318ae44317616caf2a5b607773a055bb03c75ed36cb231e653a",
+    "src/chunks.xl": "33b74b6adcf1e0dc2ad29bcba7bdcbb5181cb1f06ab10d5a03702c05b6eb678f",
+    "src/client.xl": "ba7b14c3f98b13dfa5fa34dd140be135e69afe792d4e2dbcb4e711a3a2fbba82",
+    "src/legacy.xl": "6e405fc9ca9faae0c3498ed8023811258245337e14bd3abcc844ae73a6691603",
+    "src/media.xl": "23d4a0fb2699d71067895074c0fe4316e736b6f3b82de82cbbe0bb123602202f",
+    "src/wire.xl": "1ff05cba4d4e2e7b51dda5791bff558a96e9a7aab484af78d47b9ddee30d6e96",
+    "test/errors.xl": "f138b1483f6e0c8b50934eb525e5a058c62778fc2919ff842fd2f6ea1fbfc78a",
+    "test/play.xl": "de13840c296ac521efcccc7f39fcbd0f6938a8905e3bf72e298fd03019d77e93",
+    "test/publish.xl": "a3e65fef667dc883408e80dbd69487c9bc7cd684f1eb31069f1a778525cfe008",
+    "test/responses.xl": "900c86b68e8e2ac19401f88af02349bf8498cc9184a86c9b7cd4529b32365372",
+    "xlang.package.json": "c38128e95cd887bde00f98514dac7d9924c1bd34dd9b5da30f3d1618bd04d28b"
+  },
+  "tests": [
+    {
+      "source": "extlib_rtmp.xl",
+      "sha256": "c0b779972fc299d5c448ba6d1fef1bc39ed88bf5e1c8b5bc82d88d21bab9dd58"
+    },
+    {
+      "source": "inspect.xl",
+      "sha256": "0495c6c3b3191ababf7a5af863e00766fdd493426e6a694a43805e399e1c0ad3"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "f138b1483f6e0c8b50934eb525e5a058c62778fc2919ff842fd2f6ea1fbfc78a"
+    },
+    {
+      "source": "play.xl",
+      "sha256": "de13840c296ac521efcccc7f39fcbd0f6938a8905e3bf72e298fd03019d77e93"
+    },
+    {
+      "source": "publish.xl",
+      "sha256": "a3e65fef667dc883408e80dbd69487c9bc7cd684f1eb31069f1a778525cfe008"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "900c86b68e8e2ac19401f88af02349bf8498cc9184a86c9b7cd4529b32365372"
+    },
+    {
+      "source": "01_read_control_audio_and_video_message_types.xl",
+      "sha256": "873b998e8400306af72ad566aec792e5335450ef87b7e0c8bc939242ebd5109a"
+    },
+    {
+      "source": "02_choose_the_codec_table_by_media_kind.xl",
+      "sha256": "0751fcc2e9e926239cbb5213d17a731b58839932df7ad74b39697d3b826362a8"
+    },
+    {
+      "source": "03_read_a_user_control_event_field.xl",
+      "sha256": "2958053d6fe344c71aad39478210f49eeba3672f05608d810060ca3c13e27dc7"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/rtmp-win_x64-w5z0t50n/rtmp-win_x64.zip",
+  "archiveSha256": "4cd6c05c410f73fab9f5fbe982c188c72ed1c2132d0172114262af82af4146a5",
+  "reference": {
+    "mediaMTX": "1.16.1",
+    "mediaMTXSha256": "d323902028c2c0062a0ae336132c38802d55319bc953ec04227dff470f8331cc",
+    "ffmpeg": "7.1",
+    "wheelSha256": "02fa47c83703c37df6bfe4896aab339013f62bf02c5ebf2dce6da56af04ffc0a",
+    "frameSha256": "d32e353d874e6fd11942135926c4a40492d0fe56c93bf6796836327eaad7735f",
+    "perMode": {
+      "playedFrames": 10,
+      "publishedFramesReadBack": 6,
+      "scriptedSessions": 7
+    }
+  },
+  "builders": {
+    "check_rtmp_extlib.py": "7cd859cbef388a76f4bb359cec52d76dc07809a1e10c560b28c1c3dfdaca6b98",
+    "check_ml_extlibs.py": "ab76fc84862680963fb8e677ed555416399c255bb2233665708ddb48dc9edc67",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "MediaMTX loopback with temporary TLS identity, FFmpeg H.264 color bars",
+    "RTMP publish and RTMPS play, independent raw video comparison in both directions",
+    "FLV sizes and timestamps, chunk formats 0-3, interleaved messages, ping and acknowledgement",
+    "wrong handshake, refusal, invalid chunks and truncated AMF",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/rtmp-win_x64-repeat-h_erihnw/rtmp-win_x64.zip",
+    "archiveSha256": "4cd6c05c410f73fab9f5fbe982c188c72ed1c2132d0172114262af82af4146a5"
+  }
+}

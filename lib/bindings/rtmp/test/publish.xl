@@ -1,0 +1,29 @@
+import rtmp
+
+func main(...) as int
+    auto tags = rtmp.decodeFlv(file.readBytes(string(arg[2])))
+    auto stream = rtmp.Session("127.0.0.1",int(arg[1]),"live",string(arg[3]),true,timeoutMs=30000)
+    try
+        try
+            stream.read()
+            assert false, "publisher cannot play"
+        catch RuntimeError problem
+        end
+        for tag in tags
+            if tag.kind == 9 and tag.payload.length > 1 and tag.payload[1] == 0 then stream.write(tag) end
+        end
+        int stamp = 0
+        for i in range(5)
+            for tag in tags
+                if tag.kind != 9 or tag.payload.length < 2 or tag.payload[1] != 1 then continue end
+                stream.write(rtmp.Tag(tag.kind,stamp,tag.payload))
+                stamp += 100
+                time.sleep(100)
+            end
+        end
+        assert stamp == 10000
+    finally
+        stream.close()
+    end
+    return 0
+end

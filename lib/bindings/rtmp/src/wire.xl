@@ -1,0 +1,139 @@
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "RTMP operation timed out" end
+    return int(deadline - now)
+end
+
+// 每个连接独立缓存。按 RTMP 字段取字节，不假设 TCP 段与分块对齐。
+class Wire
+    private NetEngine? engine
+    private NetResolver? resolver
+    private TcpStream? plain
+    private TlsStream? secure
+    private NetBytes cached = NetBytes(b"")
+    private int pos = 0
+    private int endPos = 0
+    int count = 0
+
+    create(string host, int port, TlsClientContext? tls, uint64 deadline)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ok = false
+        try
+            engine.start()
+            auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            self.resolver = resolver
+            auto opts = TcpStreamOptions().withWriteWatermarks(65536,32768,uint64(33554432))
+            auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+            if tls == null
+                self.plain = tcp.dial(engine,resolver,host,port,dial)
+            else
+                auto limits = TlsStreamOptions().withAsyncLimits(uint64(33554432),128)
+                auto config = TlsDialOptions().withTransport(dial).withStream(limits).withVerifyName(host)
+                self.secure = TlsStream.dial(engine,resolver,host,port,tls,config,-1,remaining(deadline))
+            end
+            ok = true
+        finally
+            if not ok then self.close() end
+        end
+    end
+
+    func close()
+        auto secure = self.secure
+        self.secure = null
+        if secure != null then secure.close() end
+        auto plain = self.plain
+        self.plain = null
+        if plain != null then plain.close() end
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    func readable() as bool
+        if self.pos < self.endPos then return true end
+        auto plain = self.plain
+        if plain != null then return plain.available > 0 end
+        auto secure = self.secure
+        if secure != null then return secure.available > 0 end
+        return false
+    end
+
+    private func refill(uint64 deadline)
+        auto plain = self.plain
+        bytes block = b""
+        if plain != null
+            block = plain.recv(65536,remaining(deadline))
+        else
+            auto secure = self.secure
+            if secure == null then throw RuntimeError "Closed RTMP session" end
+            block = secure.recv(65536,remaining(deadline))
+        end
+        if block.length == 0 then throw IOError "RTMP peer closed the connection" end
+        self.cached = NetBytes(block)
+        self.pos = 0
+        self.endPos = block.length
+    end
+
+    func read(int size, uint64 deadline) as bytes
+        if size == 0 then return b"" end
+        self.count += size
+        if self.pos == self.endPos then self.refill(deadline) end
+        if self.endPos - self.pos >= size
+            int start = self.pos
+            self.pos += size
+            return self.cached.toBytes(size,start)
+        end
+        auto buffer = Buffer()
+        while size > 0
+            if self.pos == self.endPos then self.refill(deadline) end
+            int n = self.endPos - self.pos
+            if n > size then n = size end
+            append(buffer, self.cached.toBytes(n,self.pos))
+            self.pos += n
+            size -= n
+        end
+        return buffer.toBytes()
+    end
+
+    func word(int size, uint64 deadline) as int
+        return readWord(self.read(size,deadline),0,size)
+    end
+
+    func send(Buffer output, uint64 deadline)
+        auto plain = self.plain
+        if plain != null
+            if plain.send(output) != NetStatus.ok then throw IOError "RTMP write failed" end
+            if plain.wait(TcpWait.drain,remaining(deadline)) != NetStatus.ok then throw IOError "RTMP drain failed" end
+        else
+            auto secure = self.secure
+            if secure == null then throw RuntimeError "Closed RTMP session" end
+            if secure.send(output,-1,remaining(deadline)) != output.length then throw IOError "RTMPS write failed" end
+        end
+    end
+
+    func handshake(uint64 deadline)
+        auto hello = Buffer()
+        hello.appendByte(3)
+        writeWord(hello,int(time.monotonic()) & 0xffffffff,4)
+        writeWord(hello,0,4)
+        bytes random = crypto.randomBytes(1528)
+        append(hello, random)
+        self.send(hello,deadline)
+        if self.word(1,deadline) != 3 then throw IOError "Expected RTMP version 3" end
+        bytes s1 = self.read(1536,deadline)
+        self.send(Buffer(s1),deadline)
+        self.read(8,deadline)
+        if self.read(1528,deadline) != random then throw IOError "Invalid RTMP handshake echo" end
+        self.count = 0
+    end
+end

@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 51 个 Windows x64 候选，其中 24 个为纯源码包，27 个携带上游原生库。另 8 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `rtmp` 的实际会话、媒体分块和本机推拉流验证。
+2026-12-28 已有 52 个 Windows x64 候选，其中 25 个为纯源码包，27 个携带上游原生库。另 7 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `mdns` 的指定服务解析和本机互通验证。
 
 ### 原生机器学习包设计
 
@@ -185,6 +185,10 @@
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
+
+[rtmp 2.0.0](../lib/bindings/rtmp/README.md) 增加 RTMP v3 直播会话、分块、AMF0 命令、心跳确认和 FLV 标签读写。运行 `python -B tools/check_rtmp_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[9 个入口](../dev/release-materials/provenance/core-net-rtmp-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。MediaMTX 1.16.1 仅监听回环地址，每种模式分别用 FFmpeg 7.1 核对 RTMPS 拉取的 10 帧、RTMP 发布后读回的 6 帧 H.264 无声色条。另以 7 个脚本会话验证交错分块、扩展时间戳、握手与命令错误等。两次归档一致。真实音视频同步、长连接、其他服务端与平台待验证。
 
 [ldap 2.0.0](../lib/bindings/ldap/README.md) 支持 LDAPS 绑定、按 DN 读取、属性等值查询、添加、替换属性、删除和 Unbind。运行 `python -B tools/check_ldap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。UnboundID LDAP SDK 7.0.7 在回环地址启动隔离的内存目录服务。
 

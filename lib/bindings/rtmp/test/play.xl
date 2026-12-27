@@ -1,0 +1,30 @@
+import rtmp
+
+func main(...) as int
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto stream = rtmp.Session("127.0.0.1",int(arg[1]),"live","input",false,tls,30000)
+    array<rtmp.Tag> frames = []
+    try
+        int count = 0
+        while count < 10
+            auto tag = stream.read()
+            if tag.kind == 9
+                frames.push(tag)
+                if tag.payload.length > 1 and tag.payload[1] == 1 then count += 1 end
+            end
+        end
+        try
+            stream.write(frames[0])
+            assert false, "player cannot publish"
+        catch RuntimeError problem
+        end
+    finally
+        stream.close()
+    end
+    assert frames.length == 11 and frames[0].payload[1] == 0
+    assert frames[10].timestamp - frames[1].timestamp == 900
+    file.writeBytes(string(arg[2]), rtmp.encodeFlv(frames))
+    return 0
+end

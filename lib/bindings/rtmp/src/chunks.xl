@@ -1,0 +1,212 @@
+// 出站使用完整首块头，后续块使用格式 3。消息流 ID 是小端字段。
+func sendMessage(Wire wire, int csid, int kind, int stream, int stamp, bytes data, int chunkSize, uint64 deadline)
+    if data.length > 16777215 then throw ValueError "Oversized RTMP message" end
+    auto output = Buffer()
+    output.appendByte(csid)
+    bool extended = stamp >= 0xffffff
+    if extended
+        writeWord(output,0xffffff,3)
+    else
+        writeWord(output,stamp,3)
+    end
+    writeWord(output,data.length,3)
+    output.appendByte(kind)
+    for i in range(4)
+        output.appendByte((stream >> (8*i)) & 255)
+    end
+    if extended then writeWord(output,stamp,4) end
+    if data.length <= chunkSize
+        append(output,data)
+    else
+        auto src = NetBytes(data)
+        int pos = 0
+        while pos < data.length
+            if pos > 0
+                output.appendByte(192 | csid)
+                if extended then writeWord(output,stamp,4) end
+            end
+            int count = data.length-pos
+            if count > chunkSize then count = chunkSize end
+            append(output,src.toBytes(count,pos))
+            pos += count
+        end
+    end
+    wire.send(output,deadline)
+end
+
+class Channel
+    int id
+    int kind = -1
+    int stream = 0
+    int stamp = 0
+    int delta = 0
+    bool extended = false
+    int size = 0
+    Buffer body = Buffer()
+
+    create(int id)
+        self.id = id
+    end
+end
+
+class Message
+    int kind
+    int stream
+    int stamp
+    bytes payload
+
+    create(Channel ch)
+        self.kind = ch.kind
+        self.stream = ch.stream
+        self.stamp = ch.stamp
+        self.payload = ch.body.toBytes()
+    end
+end
+
+// 每个 chunk stream 独立继承前一个消息头，允许不同通道交错。
+class ChunkReader
+    private Wire wire
+    private array<Channel> channels
+    private int chunkSize = 128
+    private int reserved = 0
+    private int window = 0
+    private int acknowledged = 0
+
+    create(Wire wire)
+        self.wire = wire
+        self.channels = []
+    end
+
+    private func channel(int id) as Channel
+        for ch in self.channels
+            if ch.id == id then return ch end
+        end
+        if self.channels.length >= 64 then throw IOError "Too many RTMP chunk streams" end
+        auto ch = Channel(id)
+        self.channels.push(ch)
+        return ch
+    end
+
+    private func next(uint64 deadline) as Message
+        auto wire = self.wire
+        while true
+            remaining(deadline)
+            int basic = wire.word(1,deadline)
+            int fmt = basic >> 6
+            int id = basic & 63
+            if id == 0
+                id = 64 + wire.word(1,deadline)
+            elseif id == 1
+                id = 64 + wire.word(1,deadline)
+                id += wire.word(1,deadline) << 8
+            end
+            auto ch = self.channel(id)
+            bool partial = ch.body.length > 0
+            if fmt != 0 and ch.kind < 0 then throw IOError "Missing RTMP chunk header" end
+            if partial and fmt != 3 then throw IOError "Interrupted RTMP message" end
+            if fmt < 3
+                ch.delta = wire.word(3,deadline)
+                ch.extended = ch.delta == 0xffffff
+                if fmt < 2
+                    ch.size = wire.word(3,deadline)
+                    ch.kind = wire.word(1,deadline)
+                    if fmt == 0
+                        bytes field = wire.read(4,deadline)
+                        ch.stream = 0
+                        for i in range(4)
+                            ch.stream = ch.stream | (int(field[i]) << (8*i))
+                        end
+                    end
+                end
+                if ch.extended then ch.delta = wire.word(4,deadline) end
+            elseif ch.extended
+                wire.read(4,deadline)
+            end
+            if not partial
+                self.reserved += ch.size
+                if self.reserved > 33554432 then throw IOError "Too many incomplete RTMP messages" end
+                if fmt == 0
+                    ch.stamp = ch.delta
+                else
+                    ch.stamp = (ch.stamp + ch.delta) & 0xffffffff
+                end
+            end
+            int n = ch.size - ch.body.length
+            if n > self.chunkSize then n = self.chunkSize end
+            append(ch.body, wire.read(n,deadline))
+            if self.window > 0 and wire.count - self.acknowledged >= self.window
+                auto ack = Buffer()
+                writeWord(ack,wire.count,4)
+                sendMessage(wire,2,3,0,0,ack.toBytes(),128,deadline)
+                self.acknowledged = wire.count
+            end
+            if ch.body.length == ch.size
+                auto msg = Message(ch)
+                ch.body = Buffer()
+                self.reserved -= ch.size
+                return msg
+            end
+        end
+    end
+
+    private func control(Message msg, uint64 deadline) as bool
+        bytes data = msg.payload
+        if msg.kind == 1
+            if data.length != 4 then throw IOError "Invalid RTMP chunk size" end
+            self.chunkSize = readWord(data,0,4)
+            if self.chunkSize == 0 or self.chunkSize > 0x7fffffff then throw IOError "Invalid RTMP chunk size" end
+        elseif msg.kind == 2
+            if data.length != 4 then throw IOError "Invalid RTMP abort" end
+            auto ch = self.channel(readWord(data,0,4))
+            if ch.body.length > 0 then self.reserved -= ch.size end
+            ch.body = Buffer()
+        elseif msg.kind == 3
+            if data.length != 4 then throw IOError "Invalid RTMP acknowledgement" end
+        elseif msg.kind == 4
+            int event = readWord(data,0,2)
+            if event == 6
+                if data.length != 6 then throw IOError "Invalid RTMP ping" end
+                auto pong = Buffer()
+                writeWord(pong,7,2)
+                writeWord(pong,readWord(data,2,4),4)
+                sendMessage(self.wire,2,4,0,0,pong.toBytes(),128,deadline)
+            end
+        elseif msg.kind == 5
+            if data.length != 4 then throw IOError "Invalid RTMP acknowledgement window" end
+            self.window = readWord(data,0,4)
+        elseif msg.kind == 6
+            if data.length != 5 then throw IOError "Invalid RTMP bandwidth" end
+        else
+            return false
+        end
+        return true
+    end
+
+    func read(uint64 deadline) as Message
+        while true
+            auto msg = self.next(deadline)
+            if not self.control(msg,deadline) then return msg end
+        end
+    end
+
+    // 发布端在帧间处理已经到达的控制消息，避免长推流忽略心跳。
+    func pump(uint64 deadline)
+        while self.wire.readable()
+            auto msg = self.next(deadline)
+            if self.control(msg,deadline) then continue end
+            if msg.kind != 20 and msg.kind != 17 then continue end
+            auto cmd = CommandReader(msg.payload,msg.kind == 17)
+            string name = cmd.name()
+            if name == "_error" then throw IOError "RTMP publisher error" end
+            if name == "onStatus"
+                while cmd.more()
+                    cmd.value()
+                end
+                string code = cmd.status
+                if code == "NetStream.Publish.BadName" or code == "NetStream.Publish.Failed" or code == "NetStream.Unpublish.Success"
+                    throw IOError "RTMP publication ended"
+                end
+            end
+        end
+    end
+end

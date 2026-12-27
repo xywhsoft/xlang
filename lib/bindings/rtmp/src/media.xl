@@ -1,0 +1,89 @@
+func writeWord(Buffer target, int value, int width)
+    for i in range(width)
+        target.appendByte((value >> (8 * (width - 1 - i))) & 255)
+    end
+end
+
+func readWord(bytes data, int start, int width) as int
+    if start < 0 or width < 1 or width > data.length - start then throw IOError "Truncated RTMP integer" end
+    int result = 0
+    for i in range(width)
+        result = (result << 8) | int(data[start + i])
+    end
+    return result
+end
+
+func append(Buffer target, bytes data)
+    if data.length > 0 and not target.append(data) then throw IOError "Cannot encode RTMP data" end
+end
+
+func validTag(int kind) as bool
+    return kind == 8 or kind == 9 or kind == 18
+end
+
+// payload 保留 FLV 音视频包内的编解码标记、配置和帧数据。
+export class Tag
+    int kind
+    int timestamp
+    bytes payload
+
+    create(int kind, int timestamp, bytes payload)
+        if not validTag(kind) or timestamp < 0 or timestamp > 4294967295 then throw ValueError "Invalid FLV tag" end
+        if payload.length == 0 or payload.length > 16777215 then throw ValueError "Invalid FLV payload size" end
+        self.kind = kind
+        self.timestamp = timestamp
+        self.payload = payload
+    end
+end
+
+export func decodeFlv(bytes fileData) as array<Tag>
+    if fileData.length < 13 or fileData.length > 67108864 or readWord(fileData,0,4) != 0x464c5601
+        throw ValueError "Expected FLV version 1"
+    end
+    int pos = readWord(fileData,5,4)
+    if pos < 9 or pos > fileData.length - 4 or readWord(fileData,pos,4) != 0 then throw ValueError "Invalid FLV header" end
+    pos += 4
+    auto data = NetBytes(fileData)
+    array<Tag> tags = []
+    while pos < fileData.length
+        if tags.length >= 100000 or fileData.length - pos < 15 then throw ValueError "Invalid FLV boundary" end
+        int kind = int(fileData[pos])
+        int size = readWord(fileData,pos+1,3)
+        int stamp = (int(fileData[pos+7]) << 24) | readWord(fileData,pos+4,3)
+        if size == 0 or size > fileData.length - pos - 15 or readWord(fileData,pos+8,3) != 0
+            throw ValueError "Invalid FLV data size or stream ID"
+        end
+        if readWord(fileData,pos+11+size,4) != size+11 then throw ValueError "Invalid FLV previous tag size" end
+        tags.push(Tag(kind,stamp,data.toBytes(size,pos+11)))
+        pos += size+15
+    end
+    return tags
+end
+
+export func encodeFlv(array<Tag> tags) as bytes
+    if tags.length > 100000 then throw ValueError "Too many FLV tags" end
+    int flags = 0
+    for tag in tags
+        if tag.kind == 8 then flags = flags | 4 end
+        if tag.kind == 9 then flags = flags | 1 end
+    end
+    auto out = Buffer(b"FLV\x01")
+    out.appendByte(flags)
+    writeWord(out,9,4)
+    writeWord(out,0,4)
+    for tag in tags
+        int size = tag.payload.length
+        if not validTag(tag.kind) or size == 0 or size > 16777215 or size + 15 > 67108864 - out.length
+            throw ValueError "Invalid or oversized FLV tag"
+        end
+        if tag.timestamp < 0 or tag.timestamp > 4294967295 then throw ValueError "Invalid FLV timestamp" end
+        out.appendByte(tag.kind)
+        writeWord(out,size,3)
+        writeWord(out,tag.timestamp,3)
+        out.appendByte(tag.timestamp >> 24)
+        writeWord(out,0,3)
+        append(out,tag.payload)
+        writeWord(out,size + 11,4)
+    end
+    return out.toBytes()
+end

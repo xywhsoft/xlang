@@ -1,0 +1,14 @@
+import rtmp
+
+// 统计 FLV 中 AVC 的视频数据包，跳过配置包和结束标志。
+func main(...) as int
+    auto tags = rtmp.decodeFlv(file.readBytes(string(arg[1])))
+    int frames = 0
+    for tag in tags
+        if tag.kind == 9 and tag.payload.length >= 5 and (tag.payload[0] & 15) == 7 and tag.payload[1] == 1
+            frames += 1
+        end
+    end
+    println(frames)
+    return 0
+end

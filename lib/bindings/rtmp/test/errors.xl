@@ -1,0 +1,53 @@
+import rtmp
+
+func invalidFile(bytes data)
+    try
+        rtmp.decodeFlv(data)
+        assert false, "expected invalid FLV"
+    catch ValueError problem
+    end
+end
+
+func invalidTag(int kind, int stamp, bytes payload)
+    try
+        auto tag = rtmp.Tag(kind,stamp,payload)
+        assert false, "expected invalid tag"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    array<rtmp.Tag> tags = [rtmp.Tag(18,0,b"\x00ab"),rtmp.Tag(8,0x1000000,b"\xaf\x00"),rtmp.Tag(9,4294967295,b"\x17\x00\xff")]
+    bytes data = rtmp.encodeFlv(tags)
+    assert data[4] == 5
+    auto decoded = rtmp.decodeFlv(data)
+    assert decoded.length == 3
+    for i in range(3)
+        assert decoded[i].kind == tags[i].kind and decoded[i].timestamp == tags[i].timestamp
+        assert decoded[i].payload == tags[i].payload
+    end
+    assert rtmp.encodeFlv(decoded) == data
+    invalidFile(b"")
+    invalidFile(b"FLV\x02\x01\x00\x00\x00\x09\x00\x00\x00\x00")
+    invalidFile(b"FLV\x01\x01\x00\x00\x00\x09\x00\x00\x00\x01")
+    invalidFile(NetBytes(data).toBytes(data.length-1,0))
+    auto bad = Buffer(NetBytes(data).toBytes(data.length-1,0))
+    bad.appendByte(0)
+    invalidFile(bad.toBytes())
+    invalidTag(20,0,b"a")
+    invalidTag(8,-1,b"a")
+    invalidTag(9,4294967296,b"a")
+    invalidTag(18,0,b"")
+    tags[1].timestamp = -1
+    try
+        rtmp.encodeFlv(tags)
+        assert false, "invalid mutated tag"
+    catch ValueError problem
+    end
+    try
+        auto badStream = rtmp.Session("127.0.0.1",1935,"live","bad\nname",true)
+        assert false, "bad stream name"
+    catch ValueError problem
+    end
+    return 0
+end

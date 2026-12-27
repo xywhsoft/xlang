@@ -1,0 +1,45 @@
+import rtmp
+
+func main(...) as int
+    int port = int(arg[1])
+    auto reader = rtmp.Session("127.0.0.1",port,"live","script",false)
+    try
+        auto a = reader.read()
+        assert a.kind == 8 and a.timestamp == 5 and a.payload == b"aa"
+        auto v = reader.read()
+        assert v.kind == 9 and v.timestamp == 0x1000000 and v.payload == b"abcde"
+        auto d = reader.read()
+        assert d.timestamp == 0x1000007 and d.payload == b"fg"
+        auto e = reader.read()
+        assert e.timestamp == 0x1000010 and e.payload == b"hi"
+        auto f = reader.read()
+        assert f.timestamp == 0x1000019 and f.payload == b"jk"
+        try
+            reader.read()
+            assert false, "invalid chunk size"
+        catch IOError problem
+        end
+        try
+            reader.read()
+            assert false, "failure must close session"
+        catch RuntimeError problem
+        end
+    finally
+        reader.close()
+        reader.close()
+    end
+    for name in ["version","echo","refused","chunk","command"]
+        try
+            auto stream = rtmp.Session("127.0.0.1",port,"live",name,false)
+            assert false, "invalid server reply"
+        catch IOError problem
+        end
+    end
+    auto publisher = rtmp.Session("127.0.0.1",port,"live","control",true)
+    try
+        publisher.write(rtmp.Tag(9,0x1000000,b"abcde"))
+    finally
+        publisher.close()
+    end
+    return 0
+end

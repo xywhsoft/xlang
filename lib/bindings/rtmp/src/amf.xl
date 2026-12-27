@@ -1,0 +1,140 @@
+func amfText(Buffer out, string text, bool key=false)
+    int n = string.byteLen(text)
+    if n > 65535 then throw ValueError "RTMP string too long" end
+    if not key then out.appendByte(2) end
+    writeWord(out, n, 2)
+    append(out, string.bytes(text))
+end
+
+// AMF0 使用双精度编码事务号和消息流编号，二者都是非负整数。
+func amfNumber(Buffer out, int n)
+    if n < 0 or n > 4294967295 then throw ValueError "Invalid RTMP number" end
+    out.appendByte(0)
+    if n == 0
+        writeWord(out, 0, 8)
+        return
+    end
+    int exp = 0
+    while (n >> exp) > 1
+        exp += 1
+    end
+    int bits = ((exp + 1023) << 52) | ((n - (1 << exp)) << (52 - exp))
+    writeWord(out, bits, 8)
+end
+
+func command(string name, int transaction) as Buffer
+    auto out = Buffer()
+    amfText(out, name)
+    amfNumber(out, transaction)
+    return out
+end
+
+func connectCommand(string app, string url) as bytes
+    auto out = command("connect", 1)
+    out.appendByte(3)
+    amfText(out,"app",true)
+    amfText(out,app)
+    amfText(out,"tcUrl",true)
+    amfText(out,url)
+    amfText(out,"flashVer",true)
+    amfText(out,"FMLE/3.0 (xlang)")
+    amfText(out,"objectEncoding",true)
+    amfNumber(out,0)
+    writeWord(out,9,3)
+    return out.toBytes()
+end
+
+class CommandReader
+    private bytes data
+    private NetBytes input
+    private int pos = 0
+    private int fields = 0
+    string status = ""
+
+    create(bytes data, bool wrapped)
+        self.data = data
+        self.input = NetBytes(data)
+        if wrapped and self.take(1) != 0 then throw IOError "Unsupported RTMP command encoding" end
+    end
+
+    private func take(int size) as int
+        int n = readWord(self.data,self.pos,size)
+        self.pos += size
+        return n
+    end
+
+    private func skip(int size)
+        if size > self.data.length - self.pos then throw IOError "Truncated AMF field" end
+        self.pos += size
+    end
+
+    private func text() as string
+        int n = self.take(2)
+        int start = self.pos
+        self.skip(n)
+        if n == 0 then return "" end
+        return encoding.decode(self.input.toBytes(n,start),bom=0)
+    end
+
+    func name() as string
+        if self.take(1) != 2 then throw IOError "Expected AMF command name" end
+        return self.text()
+    end
+
+    func number() as int
+        if self.take(1) != 0 then throw IOError "Expected AMF number" end
+        int bits = self.take(8)
+        if bits == 0 then return 0 end
+        int exp = (bits >> 52) - 1023
+        if exp < 0 or exp > 31 then throw IOError "Invalid AMF identifier" end
+        int n = (bits & 0xfffffffffffff) | (1 << 52)
+        int result = n >> (52 - exp)
+        if (result << (52 - exp)) != n then throw IOError "Fractional AMF identifier" end
+        return result
+    end
+
+    func more() as bool
+        return self.pos < self.data.length
+    end
+
+    // 跳过服务器附加字段，只收集状态对象的 code 字符串。
+    func value(int depth=0)
+        self.fields += 1
+        if depth > 24 or self.fields > 4096 then throw IOError "AMF object exceeds limits" end
+        int tag = self.take(1)
+        if tag == 0
+            self.skip(8)
+        elseif tag == 1
+            self.skip(1)
+        elseif tag == 2
+            self.text()
+        elseif tag == 3 or tag == 8
+            if tag == 8 then self.skip(4) end
+            while true
+                string key = self.text()
+                if key == ""
+                    if self.take(1) != 9 then throw IOError "Invalid AMF terminator" end
+                    break
+                end
+                if key == "code" and depth == 0
+                    self.status = self.name()
+                else
+                    self.value(depth+1)
+                end
+            end
+        elseif tag == 10
+            int length = self.take(4)
+            if length > 4096 then throw IOError "AMF array exceeds limits" end
+            for i in range(length)
+                self.value(depth + 1)
+            end
+        elseif tag == 11
+            self.skip(10)
+        elseif tag == 12
+            int length = self.take(4)
+            self.skip(length)
+        elseif tag != 5 and tag != 6
+            throw IOError "Unsupported AMF type"
+        end
+    end
+end

@@ -1,0 +1,22 @@
+{
+  "format": "xlang-package-1",
+  "name": "rtmp",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/legacy.xl",
+      "src/media.xl",
+      "src/amf.xl",
+      "src/wire.xl",
+      "src/chunks.xl",
+      "src/client.xl"
+    ],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}
