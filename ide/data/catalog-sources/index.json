@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "928997a5ee33173c02df4391c3be7df8580dab619b0f5bd1a7759872e2b435c1",
+  "catalogSha256": "fad713a3c35f2d50f3bb9f29fa06048e0917459249a20e92fc0cabd7ade274d3",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -2984,17 +2984,17 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/README.md",
-      "sha256": "44479fbe1d153e3b69fa420fe2a8c626cb0ef9558d2916326d3b150f9423e6d4",
+      "sha256": "344f5a57b8ecc7ccd529c7d09d2530b90272df5731cda86501e0a968009f12ac",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sha256": "cb5d2fab0877bd5e502760a96ce31070886265a114103959764ea886625b965c",
+      "sha256": "be9ff3767e37f2ba94a9276d0a7032989826c33a7e8298dfa6e768a6326b3b02",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/xlang.package.json",
-      "sha256": "37b6420aece045082edde9c24aef1eca18766da4f48f414aae9553faa3bb0db5",
+      "sha256": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e",
       "state": "available"
     },
     {

@@ -1,0 +1,1343 @@
+--- a/extlibs/xhttp.client/README.md
++++ b/extlibs/xhttp.client/README.md
+@@ -1,30 +1,48 @@
+ # xhttp.client
+ 
+-`xhttp.client` 提供 HTTP 客户端的请求对象与后续传输层。当前第一阶段已经完成
+-拥有型 `Request`：方法、URL、Header、Trailer、正文、查询参数、urlencoded
+-表单和 `multipart/form-data` 使用同一套失败原子契约。
++这个兼容分包支持 HTTP/1.1 请求构建、报文交换、同步和异步调用、HTTPS 以及 101 协议升级。依赖同一交付目录的 `xhttp`、`xhttp.protocol`、`xhttp.body`、`xhttp.multipart` 和 `xhttp.form_data`。
+ 
+-`Request.headers()` 与 `trailers()` 返回独立快照；`body()` 返回新的不可变正文
+-引用。设置 `Body` 或 FormData 时不强制把流式正文拼接到连续缓冲，保留 XRT 的
+-高性能组合路径。
++## 构建请求
+ 
+ ```xlang
++import xhttp
++from xhttp import QueryParams
+ import xhttp.client
+ from xhttp.client import Request
+ 
+-Request request = Request.make("POST", "https://example.test/items")
+-request.setHeader("Accept", "application/json")
+-request.setBody("{\"name\":\"xrt\"}", "application/json")
++func main(...) as int
++    auto request = Request.make("GET", "https://example.test/items")
++    auto query = QueryParams.createEmpty()
++    assert query.append("q", "xrt runtime")
++    request.setQuery(query)
++    query.close()
++    println(request.prepare().target)
++    return 0
++end
+ ```
+ 
+-方法、URL、目标、主机、原因短语和 Header 文本优先转交原生 Buffer 的分配；
+-含内嵌 NUL 的结果保留按长度转换，响应正文不走零结尾文本快路。
++`setQuery` 和 `setForm` 仅在调用期间借用参数。方法、URL 和字段设置失败时保留原值。`headers()` 与 `trailers()` 返回独立快照。`body()` 返回新的正文引用。设置 Body 或 FormData 时保留流式路径。二进制内容使用 Buffer。
+ 
+-定向 C 测试：
++## 发送与关闭
++
++先启动 `NetEngine`，用 `HttpClient.open(engine)` 建立客户端。默认配置使用系统信任库。自定义证书验证使用 `HttpClient.open(engine, context)`，其中 `context` 是 `TlsClientContext`。仅支持 HTTP/1.1，不能指定 h2 或附加恢复会话。设置明确的超时和响应正文上限可使用 `HttpCallOptions(8000, 8000, 1048576)`。
++
++`execute` 返回 HttpResult，`executeAsync` 返回可等待的 Future。调用 `result.takeResponse()` 取走响应。在关闭网络引擎之前调用 `client.drain()` 并等待 `client.waitClosed()`。可运行 `examples/loopback.xl` 验证一次完整请求。
++
++## 处理升级
++
++响应码为 101 且 `result.upgraded` 为真时，按传输类型使用 `result.takeTcp()` 或 `result.takeTls()`。返回类型为 `HttpUpgradeStream?`，旧代码中的显式 TcpStream 或 TlsStream 类型标注需要更新。选错类型、重复获取或普通响应均返回 null。流由新所有者独占。
++
++- `peek(limit)` 返回当前预读块的独立副本，`consume(count)` 确认相应的字节数。超出该块时返回 false，读取位置不变。
++- `recv(limit, timeoutMs)` 先交付尚未消费的预读字节。读取超时后可以重试，尚未完成的读取由流持有。默认上限 65536 字节，默认超时 8000 毫秒。
++- `send(text)` 或 `send(buffer)` 提交一段数据，`drain(timeoutMs)` 等待发送队列排空。TCP 队列已满时可稍后重试。TLS 发送确认超时会中止连接，避免重复提交同一帧。
++- 顺序执行各项操作，结束时调用 `close()`。放弃尚未关闭的流会中止连接。
++
++## 本地验证
++
++在仓库根目录执行以下命令。传输测试仅监听回环地址，使用项目自带的离线测试证书、私有测试根和固定校验时间。
+ 
+ ```text
+-pwsh -NoProfile -File tools\run_extlib_c.ps1 -Package xhttp.client -Source release\extlibs\xhttp.client\test\buffer_transfer.c
++python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.client
++pwsh -NoProfile -File tools/run_extlib_c.ps1 -Package xhttp.client -Source release/win_x64/extlibs/xhttp.client/test/buffer_transfer.c
+ ```
+-
+-当前 XLang `check` 仍先被依赖包 `xhttp.multipart` 的 `Buffer.appendBytes` 语义错误
+-阻断；通过上述 C 边界测试不等于客户端全链路验收。
+--- a/extlibs/xhttp.client/include/xhttp_client_package.h
++++ b/extlibs/xhttp.client/include/xhttp_client_package.h
+@@ -38,6 +38,12 @@
+ #ifndef XRT_MODULE_FUTURE_BRIDGE
+ 	#define XRT_MODULE_FUTURE_BRIDGE
+ #endif
++#ifndef XRT_MODULE_NET_TCP_FUTURE
++	#define XRT_MODULE_NET_TCP_FUTURE
++#endif
++#ifndef XRT_MODULE_TLS_STREAM_FUTURE
++	#define XRT_MODULE_TLS_STREAM_FUTURE
++#endif
+ #ifndef XRT_MODULE_NET_TCP_DIAL
+ 	#define XRT_MODULE_NET_TCP_DIAL
+ #endif
+@@ -56,8 +62,8 @@
+ #ifndef XRT_MODULE_IO_BUFFER
+ 	#define XRT_MODULE_IO_BUFFER
+ #endif
+-#ifndef XRT_MODULE_VALUE
+-	#define XRT_MODULE_VALUE
++#ifndef XRT_MODULE_VALUE_CONTAINER
++	#define XRT_MODULE_VALUE_CONTAINER
+ #endif
+ #ifndef XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+ 	#define XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE
+@@ -83,4 +89,15 @@
+ #include "xrt/http_client_runtime.h"
+ #include "xrt/http_client_future.h"
+ 
++/* 新版 xhttp 持有 Exchange 的内部布局。传输层只调用其公开桥接接口。 */
++#ifdef XHTTP_SINGLE_HEADER_H
++	#define XRT_INTERNAL_HTTP_EXCHANGE_H
+ #endif
++
++/* 纯 C 调用方没有预先导入语言头，也必须链接同一份公开实现。 */
++#define __xrtHttp1ExchangeConfigValid xrtHttpBridge1ExchangeConfigValid
++#define __xrtHttpResponseSetRedirects xrtHttpBridgeResponseSetRedirects
++#define __xrtHttpResponseSetBuffered xrtHttpBridgeResponseSetBuffered
++#define __xrtHttpResponseBufferDeliveredBody xrtHttpBridgeResponseBufferDeliveredBody
++
++#endif
+--- a/extlibs/xhttp.client/src/xlang/xhttp_client.xl
++++ b/extlibs/xhttp.client/src/xlang/xhttp_client.xl
+@@ -11,6 +11,8 @@
+ 
+ 
+ 
++extern "xhttp_client_params_borrow" @header("legacy_client_params.h") @no_raise @c_const(1) func __xhttp_request_params(
++    point request, QueryParams params, bool form) as bool
+ extern "xhttp_client_last_error" func __xhttp_client_error_native() as point
+ extern "xhttp_client_request_create" func __xhttp_client_request_create(
+     string method, c_size methodSize,
+@@ -18,10 +20,6 @@
+ extern "xhttp_client_plan_prepare" func __xhttp_client_plan_prepare(
+     point request, c_longlong targetForm,
+     string customTarget, c_size customTargetSize) as point
+-extern "xl6_xrt_tls_stream_adopt" func __xhttp_client_tls_stream_adopt(
+-    point stream) as point
+-extern "xhttp_client_tls_stream_discard" func __xhttp_client_tls_stream_discard(
+-    point stream)
+ extern "xhttp_client_buffer_take_cstr" func __xhttp_client_buffer_take_cstr(point handle) as point
+ 
+ 
+@@ -306,13 +304,13 @@
+     end
+ 
+     func setQuery(QueryParams params)
+-        if not self.setParamsNative(params.nativeHandle(), false) then
++        if not __xhttp_request_params(self.nativeHandle(), params, false) then
+             throw ValueError __xhttp_client_error()
+         end
+     end
+ 
+     func setForm(QueryParams params)
+-        if not self.setParamsNative(params.nativeHandle(), true) then
++        if not __xhttp_request_params(self.nativeHandle(), params, true) then
+             throw ValueError __xhttp_client_error()
+         end
+     end
+@@ -690,20 +688,12 @@
+ 
+ 
+ 
+-extern "xhttp_client_create" func __xhttp_client_create(
+-    point engine, c_longlong timeoutMs,
++extern "xhttp_client_open_engine" func __xhttp_client_create(
++    NetEngine engine, c_longlong timeoutMs,
+     c_longlong idleTimeoutMs, bool systemTrust) as point
+-extern "xhttp_client_create_tls" func __xhttp_client_create_tls(
+-    point engine, point tlsContext, point tlsVerifier,
++extern "xhttp_client_open_context" func __xhttp_client_create_tls(
++    NetEngine engine, TlsClientContext context,
+     c_longlong timeoutMs, c_longlong idleTimeoutMs) as point
+-extern "xl6ExtlibTlsLeaseCreateHandle" func __xhttp_client_tls_lease_create(
+-    point tlsConfig) as point
+-extern "xl6ExtlibTlsLeaseReleaseHandle" func __xhttp_client_tls_lease_release(
+-    point lease)
+-extern "xl6ExtlibTlsLeaseContextHandle" func __xhttp_client_tls_lease_context(
+-    point lease) as point
+-extern "xl6ExtlibTlsLeaseShareVerifierHandle" func __xhttp_client_tls_lease_share_verifier(
+-    point lease) as point
+ extern "xhttp_client_result_ref" func __xhttp_client_result_ref(
+     point handle) as point
+ 
+@@ -881,26 +871,12 @@
+         return Response(__xhttp_client_handle(self.takeResponseNative()))
+     end
+ 
+-    func takeTcp() as TcpStream?
+-        point stream = self.takeTcpNative()
+-        if stream == null then
+-            return null
+-        end
+-        return TcpStream(stream)
+-    end
+-
+-    func takeTls() as TlsStream?
+-        point nativeStream = self.takeTlsNative()
+-        point stream
+-        if nativeStream == null then
+-            return null
+-        end
+-        stream = __xhttp_client_tls_stream_adopt(nativeStream)
+-        if stream == null then
+-            __xhttp_client_tls_stream_discard(nativeStream)
+-            return null
+-        end
+-        return TlsStream(stream)
++    func takeTcp() as HttpUpgradeStream?
++        return HttpUpgradeStream.take(self, false)
++    end
++
++    func takeTls() as HttpUpgradeStream?
++        return HttpUpgradeStream.take(self, true)
+     end
+ end
+ 
+@@ -943,38 +919,30 @@
+         HttpClientConfig config
+     ) as HttpClient
+         point created = __xhttp_client_create(
+-            engine.nativeHandle(),
++            engine,
+             c_longlong(config.timeoutMs),
+-			c_longlong(config.idleTimeoutMs),
+-			config.systemTrust
+-		)
+-		return HttpClient(__xhttp_client_handle(created))
+-	end
+-
+-	static func open(
+-		NetEngine engine,
+-		TlsConfig tlsConfig
+-	) as HttpClient
+-		return HttpClient.open(engine, tlsConfig, HttpClientConfig())
+-	end
+-
+-	static func open(
+-		NetEngine engine,
+-		TlsConfig tlsConfig,
+-		HttpClientConfig config
+-	) as HttpClient
+-		point lease = __xhttp_client_tls_lease_create(
+-			tlsConfig.nativeHandle())
+-		point created = __xhttp_client_create_tls(
+-			engine.nativeHandle(),
+-			__xhttp_client_tls_lease_context(lease),
+-			__xhttp_client_tls_lease_share_verifier(lease),
+-			c_longlong(config.timeoutMs),
+-			c_longlong(config.idleTimeoutMs)
+-		)
+-		__xhttp_client_tls_lease_release(lease)
+-		return HttpClient(__xhttp_client_handle(created))
+-	end
++            c_longlong(config.idleTimeoutMs),
++            config.systemTrust
++        )
++        return HttpClient(__xhttp_client_handle(created))
++    end
++
++    static func open(
++        NetEngine engine,
++        TlsClientContext tlsConfig
++    ) as HttpClient
++        return HttpClient.open(engine, tlsConfig, HttpClientConfig())
++    end
++
++    static func open(
++        NetEngine engine,
++        TlsClientContext tlsConfig,
++        HttpClientConfig config
++    ) as HttpClient
++        point created = __xhttp_client_create_tls(
++            engine, tlsConfig, c_longlong(config.timeoutMs), c_longlong(config.idleTimeoutMs))
++        return HttpClient(__xhttp_client_handle(created))
++    end
+ 
+     get valid() as bool
+         return self.nativeHandle() != null
+@@ -1025,3 +993,54 @@
+         )
+     end
+ end
++
++
++
++extern "xhttp_client_upgrade_take" func __xhttp_client_upgrade_take(point result, bool secure) as point
++
++
++
++// 升级流由调用方独占，读取和发送不能与另一项操作并发执行。
++// peek 返回独立副本，consume 只接受未消费的预读字节数。
++export class HttpUpgradeStream
++    private native point handle
++    private extern "xhttp_client_upgrade_wrap" create(point handle)
++    extern "xhttp_client_upgrade_drop" destroy()
++    extern "xhttp_client_upgrade_close" func close() as bool
++    private extern "xhttp_client_upgrade_consume" func consumeNative(c_longlong count) as bool
++    private extern "xhttp_client_upgrade_read" func readNative(c_longlong limit, c_longlong timeout, bool peek) as point
++    private extern "xhttp_client_upgrade_send" func sendNative(string data, c_size size, c_longlong timeout) as bool
++    private extern "xhttp_client_upgrade_drain" func drainNative(c_longlong timeout) as bool
++
++    private extern "xhttp_client_upgrade_send_buffer" func sendBufferNative(point data, c_size size, c_longlong timeout) as bool
++
++    static func take(HttpResult result, bool secure) as HttpUpgradeStream?
++        point owned = __xhttp_client_upgrade_take(result.nativeHandle(), secure)
++        if owned == null then return null end
++        return HttpUpgradeStream(owned)
++    end
++
++    func peek(int limit = 65536) as Buffer
++        return Buffer(__xhttp_client_handle(self.readNative(c_longlong(limit), c_longlong(8000), true)))
++    end
++
++    func consume(int count) as bool
++        return self.consumeNative(c_longlong(count))
++    end
++
++    func recv(int limit = 65536, int timeoutMs = 8000) as Buffer
++        return Buffer(__xhttp_client_handle(self.readNative(c_longlong(limit), c_longlong(timeoutMs), false)))
++    end
++
++    func send(string data, int timeoutMs = 8000) as bool
++        return self.sendNative(data, c_size(string.byteLen(data)), c_longlong(timeoutMs))
++    end
++
++    func send(Buffer data, int timeoutMs = 8000) as bool
++        return self.sendBufferNative(data.data(), c_size(data.len()), c_longlong(timeoutMs))
++    end
++
++    func drain(int timeoutMs = 8000) as bool
++        return self.drainNative(c_longlong(timeoutMs))
++    end
++end
+--- a/extlibs/xhttp.client/src/xlang/xhttp_client_native_transport.c
++++ b/extlibs/xhttp.client/src/xlang/xhttp_client_native_transport.c
+@@ -1,4 +1,5 @@
+ #include "xhttp_client_native_internal.h"
++#include <xl_foreign_net.h>
+ 
+ 
+ 
+@@ -641,3 +642,64 @@
+ {
+     (void)xhttp_client_result_destroy(handle);
+ }
++
++
++typedef struct xhttp_client_open_args {
++	long long Timeout;
++	long long Idle;
++	bool SystemTrust;
++	xhttpclient* Client;
++} xhttp_client_open_args;
++
++/* 只在引擎和可选 TLS 句柄均被运行时固定时建立独立的客户端。 */
++static bool xhttpClientOpenVisit(xnetengine* engine, const xtlsclientconfig* tls, void* data)
++{
++	xhttp_client_open_args* args = (xhttp_client_open_args*)data;
++	if (tls && (tls->Resume || tls->ResumeOnly ||
++		tls->ResumeLimit != XTLS_CLIENT_RESUME_LIMIT_DEFAULT ||
++		(tls->ProtocolCount && (tls->ProtocolCount != 1 ||
++		 tls->Protocols[0].Size != 8 || memcmp(tls->Protocols[0].Data, "http/1.1", 8))))) {
++		xhttpClientNativeError(XERR_ARGUMENT, "http-client-tls",
++			"HTTP/1.1 requires compatible ALPN and its own session cache");
++		return false;
++	}
++	args->Client = xhttpClientCreateConfigured(engine, args->Timeout, args->Idle,
++		args->SystemTrust, tls ? tls->Context : NULL, tls ? tls->Verifier : NULL);
++	return args->Client != NULL;
++}
++
++static void* xhttpClientOpenWith(xvalue* engine, xvalue* tls,
++	long long timeout, long long idle, bool systemTrust)
++{
++	xhttp_client_open_args args = {timeout, idle, systemTrust, NULL};
++	xstrview key = {"handle", 6};
++	xvalue* net = xrtValueObjectGet(engine, key);
++	if (!net) return NULL;
++	xvalue* secure = tls ? xrtValueObjectGet(tls, key) : NULL;
++	if (tls && !secure) return NULL;
++	if (!xl6ForeignNetClientVisitV1(net, secure, xhttpClientOpenVisit, &args)) {
++		if (args.Client) {
++			xerror* error = xrtTakeError();
++			xrtHttpClientDestroy(args.Client);
++			xrtSetErrorTake(error);
++		}
++		return NULL;
++	}
++	return args.Client;
++}
++
++XLANG_XHTTP_CLIENT_EXPORT void* xhttp_client_open_engine(
++	xvalue* engine, long long timeout, long long idle, bool systemTrust)
++{
++	return xhttpClientOpenWith(engine, NULL, timeout, idle, systemTrust);
++}
++
++XLANG_XHTTP_CLIENT_EXPORT void* xhttp_client_open_context(
++	xvalue* engine, xvalue* tls, long long timeout, long long idle)
++{
++	if (!tls) {
++		xrtSetErrorKind(XERR_ARGUMENT);
++		return NULL;
++	}
++	return xhttpClientOpenWith(engine, tls, timeout, idle, false);
++}
+--- a/extlibs/xhttp.client/test/xhttp_client_exchange_test.xl
++++ b/extlibs/xhttp.client/test/xhttp_client_exchange_test.xl
+@@ -129,7 +129,7 @@
+     bool invalidTarget = false
+     try
+         request.prepare(5, "/bad target")
+-    catch RuntimeError error
++    catch ValueError error
+         invalidTarget = true
+     end
+     assert invalidTarget
+--- a/extlibs/xhttp.client/test/xhttp_client_request_test.xl
++++ b/extlibs/xhttp.client/test/xhttp_client_request_test.xl
+@@ -62,16 +62,18 @@
+     assert string.contains(request.header("TE") ?? "", "trailers")
+     assert string.contains(request.header("Connection") ?? "", "TE")
+ 
+-    QueryParams query = QueryParams()
++    QueryParams query = QueryParams.createEmpty()
+     assert query.append("q", "xrt runtime")
+     assert query.append("page", "2")
+     request.setQuery(query)
++    query.close()
+     assert string.contains(request.url, "q=xrt+runtime")
+     assert string.contains(request.url, "page=2")
+ 
+-    QueryParams form = QueryParams()
++    QueryParams form = QueryParams.createEmpty()
+     assert form.append("name", "xlang")
+     request.setForm(form)
++    form.close()
+     assert (request.header("Content-Type") ?? "") == "application/x-www-form-urlencoded"
+     Body? formBodyMaybe = request.body()
+     assert formBodyMaybe != null
+--- a/extlibs/xhttp.client/test/xhttp_client_transport_test.xl
++++ b/extlibs/xhttp.client/test/xhttp_client_transport_test.xl
+@@ -1,305 +1,219 @@
+ import xhttp.client
+-from xhttp.client import HttpCallOptions, HttpClient, HttpClientConfig, HttpResult, Request, Response
+-
+-
+-
+-// 接收一个请求并返回有界的普通 HTTP/1.1 响应。
+-async func serveResponse(TcpServer server, string body) as int
+-    TcpStream stream = await server.acceptAsync()
+-    string request = stream.recv(8000, 65536)
+-
+-    assert request != "", "HTTP test server did not receive a request"
+-    string response = "HTTP/1.1 200 OK\r\nContent-Length: "
+-    response = response + int.format(string.byteLen(body))
+-    response = response + "\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n"
+-    response = response + body
+-	assert stream.send(response), "HTTP test server could not send a response"
+-	stream.shutdownWrite()
+-	stream.close()
+-	return 0
+-end
+-
+-
+-
+-// 完成 101 握手并验证升级后的双向 TCP 所有权已经交给调用方。
+-async func serveUpgrade(TcpServer server) as int
+-    TcpStream stream = await server.acceptAsync()
+-    string request = stream.recv(8000, 65536)
+-
+-    assert request != "", "HTTP upgrade server did not receive a request"
+-    string response = "HTTP/1.1 101 Switching Protocols\r\n"
+-    response = response + "Connection: Upgrade\r\n"
+-    response = response + "Upgrade: websocket\r\n\r\nxyz"
+-    assert stream.send(response), "HTTP upgrade server could not send the handshake"
+-    assert stream.recv(8000, 16) == "done", "upgraded TCP stream is not writable"
+-    stream.close()
++from xhttp.client import HttpClient, HttpClientConfig, HttpCallOptions, Request
++
++async func serve(TcpListener listener) as int
++    auto peer = await listener.acceptAsync()
++    try
++        auto request = Buffer()
++        while not string.contains(request.text(), "\r\n\r\n")
++            bytes part = peer.recv(128, 5000)
++            assert part.length > 0 and request.append(part)
++        end
++        assert string.startsWith(request.text(), "GET /sync HTTP/1.1\r\n")
++        assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\nConnection: close\r\n\r\nsync-body") == NetStatus.ok
++        assert peer.wait(TcpWait.drain, 8000) == NetStatus.ok
++    finally
++        peer.close()
++    end
+     return 0
+ end
+ 
+-
+-
+-// 接收完整 TLS 请求头，允许握手后的应用数据被拆成多个记录。
+-async func recvTlsRequest(TlsStream stream) as string
+-	string request = ""
+-	while not string.contains(request, "\r\n\r\n")
+-		NetBytes chunk = await stream.recvBytesAsync(65536)
+-		if chunk.len() == 0 then
+-			break
+-		end
+-		request = request + chunk.text()
+-	end
+-	return request
+-end
+-
+-
+-
+-// 通过真实 TLS Stream 返回普通 HTTPS 响应。
+-async func serveTlsResponse(TlsServer server, string body) as int
+-	TlsStream stream = await server.acceptAsync()
+-	string request = await recvTlsRequest(stream)
+-
+-	assert request != "", "HTTPS test server did not receive a request"
+-	string response = "HTTP/1.1 200 OK\r\nContent-Length: "
+-	response = response + int.format(string.byteLen(body))
+-	response = response + "\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n"
+-	response = response + body
+-	assert stream.send(response, 8000), "HTTPS test server could not send a response"
+-	assert stream.drain(8000), "HTTPS test server could not drain its response"
+-	stream.close()
+-	return 0
+-end
+-
+-
+-
+-// 完成 HTTPS Upgrade，并验证移交后的 TLS Stream 仍可双向通信。
+-async func serveTlsUpgrade(TlsServer server) as int
+-	TlsStream stream = await server.acceptAsync()
+-	string request = await recvTlsRequest(stream)
+-
+-	assert request != "", "HTTPS upgrade server did not receive a request"
+-	string response = "HTTP/1.1 101 Switching Protocols\r\n"
+-	response = response + "Connection: Upgrade\r\n"
+-	response = response + "Upgrade: websocket\r\n\r\ntls"
+-	assert stream.send(response, 8000), "HTTPS upgrade server could not send the handshake"
+-	assert stream.recvOwned(8000, 16).text() == "done", "upgraded TLS stream is not writable"
+-	stream.close()
+-	return 0
+-end
+-
+-
+-
+-// 为本地监听器生成绝对 HTTP URL。
+-func localUrl(TcpServer server, string path) as string
+-	return "http://127.0.0.1:" + int.format(int(server.port())) + path
+-end
+-
+-
+-
+-// 为本地 TLS 监听器生成绝对 HTTPS URL。
+-func localTlsUrl(TlsServer server, string path) as string
+-	return "https://127.0.0.1:" + int.format(server.port) + path
+-end
+-
+-
+-
+-// 显式关闭 Listener，避免异步协程帧把底层对象保留到运行库清理阶段。
+-func closeServer(TcpServer server) as bool
+-	if not server.close() and server.state != 2 then
+-		return false
+-	end
+-	for attempt in range(0, 500)
+-		if server.state == 2 then
+-			return true
+-		end
+-		time.sleep(1)
+-	end
+-	return false
+-end
+-
+-
+-
+-// 等待 TLS Listener 完成异步关闭，避免全局网络引擎退出时仍有持有者。
+-func closeTlsServer(TlsServer server) as bool
+-	if not server.close() and server.state != 2 then
+-		return false
+-	end
+-	for attempt in range(0, 500)
+-		if server.state == 2 then
+-			return true
+-		end
+-		time.sleep(1)
+-	end
+-	return false
+-end
+-
+-
+-
+-// 同步调用场景在返回前释放 Listener、请求、结果和响应。
+-async func testSync(HttpClient client) as int
+-	TcpServer syncServer = tcp.listen(0)
+-	future<int> syncServing = serveResponse(syncServer, "sync-body")
+-	Request syncRequest = Request.make("GET", localUrl(syncServer, "/sync"))
+-	HttpResult syncResult = client.execute(syncRequest)
+-	Response syncResponse = syncResult.takeResponse()
+-    assert syncResponse.status == 200, "synchronous HTTP status is invalid"
+-    assert syncResponse.text() == "sync-body", "synchronous HTTP body is invalid"
+-	assert syncResult.state == xhttp.client.CALL_SUCCEEDED, "synchronous HTTP call did not reach success"
+-	assert syncResult.responseBodyBytes == 9, "synchronous HTTP diagnostics lost body bytes"
+-	assert await syncServing == 0, "synchronous HTTP server failed"
+-	assert closeServer(syncServer), "synchronous HTTP listener did not close"
+-	return 0
+-end
+-
+-
+-
+-// 异步场景验证 Future 类型映射、正文读取和诊断时间线。
+-async func testAsync(HttpClient client) as int
+-	TcpServer asyncServer = tcp.listen(0)
+-	future<int> asyncServing = serveResponse(asyncServer, "async-body")
+-    Request asyncRequest = Request.make("GET", localUrl(asyncServer, "/async"))
+-    HttpCallOptions asyncOptions = HttpCallOptions(8000, 8000, 1024)
+-	future<HttpResult> pending = client.executeAsync(asyncRequest, asyncOptions)
+-	HttpResult asyncResult = await pending
+-	Response asyncResponse = asyncResult.takeResponse()
+-    assert asyncResponse.status == 200, "asynchronous HTTP status is invalid"
+-	assert asyncResponse.text() == "async-body", "asynchronous HTTP body is invalid"
+-	assert asyncResult.completedAt >= asyncResult.submittedAt, "asynchronous HTTP timing snapshot is invalid"
+-	assert await asyncServing == 0, "asynchronous HTTP server failed"
+-	assert closeServer(asyncServer), "asynchronous HTTP listener did not close"
+-	return 0
+-end
+-
+-
+-
+-// Upgrade 场景验证 101 后缀保留与底层 TCP 所有权转移。
+-async func testUpgrade(HttpClient client) as int
+-	TcpServer upgradeServer = tcp.listen(0)
+-	future<int> upgrading = serveUpgrade(upgradeServer)
+-    Request upgradeRequest = Request.make(
+-        "GET", localUrl(upgradeServer, "/upgrade"))
+-    upgradeRequest.setHeader("Connection", "Upgrade")
+-	upgradeRequest.setHeader("Upgrade", "websocket")
+-	HttpResult upgradeResult = await client.executeAsync(upgradeRequest)
+-	Response upgradeResponse = upgradeResult.takeResponse()
+-    assert upgradeResponse.status == 101 and upgradeResult.upgraded, "HTTP upgrade result is invalid"
+-    assert upgradeResult.bufferedBytes == 3, "HTTP upgrade prefix length was not preserved"
+-    TcpStream? optionalTransport = upgradeResult.takeTcp()
+-    assert optionalTransport != null, "HTTP upgrade TCP transport is missing"
+-    TcpStream transport = optionalTransport as TcpStream
+-    assert transport.peek().text() == "xyz", "HTTP upgrade prefix is corrupted"
+-    assert transport.consume(3), "HTTP upgrade prefix could not be consumed"
+-    assert transport.send("done"), "HTTP upgrade transport could not send"
+-	assert await upgrading == 0, "HTTP upgrade server failed"
+-	transport.close()
+-	assert closeServer(upgradeServer), "HTTP Upgrade listener did not close"
+-	return 0
+-end
+-
+-
+-
+-// HTTPS 场景验证 TlsConfig 快照、私有验证策略和安全结果标记。
+-async func testHttps(HttpClient client) as int
+-	TlsConfig serverConfig = TlsConfig()
+-	assert serverConfig.certificate(
+-		"release/examples/fixtures/tls_cert.pem",
+-		"release/examples/fixtures/tls_key.pem"
+-	), "HTTPS server identity could not be loaded"
+-	assert serverConfig.alpn("http/1.1"), "HTTPS server ALPN could not be configured"
+-	TlsServer server = tls.listen(0, serverConfig)
+-	assert server.state == 0 and server.port > 0, "HTTPS listener could not start"
+-	future<int> serving = serveTlsResponse(server, "secure-body")
+-	Request request = Request.make("GET", localTlsUrl(server, "/secure"))
+-	HttpCallOptions options = HttpCallOptions(8000, 8000, 1024)
+-	HttpResult result = await client.executeAsync(
+-		request,
+-		options
+-	)
+-	Response response = result.takeResponse()
+-
+-	assert response.status == 200, "HTTPS response status is invalid"
+-	assert response.text() == "secure-body", "HTTPS response body is invalid"
+-	assert result.secure, "HTTPS result lost its secure transport marker"
+-	assert await serving == 0, "HTTPS server failed"
+-	assert closeTlsServer(server), "HTTPS listener did not close"
+-	return 0
+-end
+-
+-
+-
+-// 安全 Upgrade 场景验证 101 后的 TLS 所有权和缓冲前缀移交。
+-async func testHttpsUpgrade(HttpClient client) as int
+-	TlsConfig serverConfig = TlsConfig()
+-	assert serverConfig.certificate(
+-		"release/examples/fixtures/tls_cert.pem",
+-		"release/examples/fixtures/tls_key.pem"
+-	), "HTTPS upgrade identity could not be loaded"
+-	assert serverConfig.alpn("http/1.1"), "HTTPS upgrade ALPN could not be configured"
+-	TlsServer server = tls.listen(0, serverConfig)
+-	assert server.state == 0 and server.port > 0, "HTTPS upgrade listener could not start"
+-	future<int> serving = serveTlsUpgrade(server)
+-	Request request = Request.make("GET", localTlsUrl(server, "/upgrade"))
+-	request.setHeader("Connection", "Upgrade")
+-	request.setHeader("Upgrade", "websocket")
+-	HttpCallOptions options = HttpCallOptions(8000, 8000, 1024)
+-	HttpResult result = await client.executeAsync(
+-		request,
+-		options
+-	)
+-	Response response = result.takeResponse()
+-
+-	assert response.status == 101 and result.upgraded, "HTTPS Upgrade result is invalid"
+-	assert result.secure and result.bufferedBytes == 3, "HTTPS Upgrade transport metadata is invalid"
+-	TlsStream? optionalTransport = result.takeTls()
+-	assert optionalTransport != null, "HTTPS Upgrade TLS transport is missing"
+-	TlsStream transport = optionalTransport as TlsStream
+-	assert transport.peek().text() == "tls", "HTTPS Upgrade prefix is corrupted"
+-	assert transport.consume(3), "HTTPS Upgrade prefix could not be consumed"
+-	assert transport.send("done", 8000), "HTTPS Upgrade transport could not send"
+-	assert await serving == 0, "HTTPS Upgrade server failed"
+-	transport.close()
+-	assert closeTlsServer(server), "HTTPS Upgrade listener did not close"
+-	return 0
+-end
+-
+-
+-
+-async func run() as int
+-	NetEngine engine = NetEngine(2)
+-	assert engine.start(), "HTTP client network engine could not start"
+-	HttpClient client = HttpClient.open(
+-		engine,
+-		HttpClientConfig(30000, 30000, true)
+-	)
+-	assert client.valid, "HTTP client could not be created"
+-	assert await testSync(client) == 0, "synchronous HTTP scenario failed"
+-	assert await testAsync(client) == 0, "asynchronous HTTP scenario failed"
+-	assert await testUpgrade(client) == 0, "HTTP Upgrade scenario failed"
+-
+-	assert client.drain(), "HTTP client could not begin draining"
+-    await client.waitClosed()
+-    assert int(client.state) == xhttp.client.CLIENT_CLOSED, "HTTP client did not close after draining"
+-
+-	TlsConfig tlsConfig = TlsConfig()
+-	tlsConfig.verifyPeer(false)
+-	assert tlsConfig.alpn("http/1.1"), "HTTPS client ALPN could not be configured"
+-	HttpClient secureClient = HttpClient.open(
+-		engine,
+-		tlsConfig,
+-		HttpClientConfig(30000, 30000, false)
+-	)
+-	assert secureClient.valid, "HTTPS client could not be created"
+-	assert await testHttps(secureClient) == 0, "HTTPS scenario failed"
+-	assert await testHttpsUpgrade(secureClient) == 0, "HTTPS Upgrade scenario failed"
+-	assert secureClient.drain(), "HTTPS client could not begin draining"
+-	await secureClient.waitClosed()
+-	assert int(secureClient.state) == xhttp.client.CLIENT_CLOSED, "HTTPS client did not close after draining"
+-
+-    engine.stop()
+-    return 0
+-end
+-
+-
+-
+-int exitCode = await run()
+-assert exitCode == 0
++async func syncCase(NetEngine engine, HttpClient client)
++    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
++    try
++        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/sync"
++        auto serving = serve(listener)
++        auto request = Request.make("GET", url)
++        auto result = client.execute(request, HttpCallOptions(8000, 8000, 1024))
++        auto response = result.takeResponse()
++        assert response.status == 200 and response.text() == "sync-body"
++        assert result.state == xhttp.client.CALL_SUCCEEDED
++        assert result.responseBodyBytes == 9
++        assert await serving == 0
++    finally
++        listener.close()
++    end
++end
++
++
++// 复用同一客户端执行普通请求和升级请求。服务只监听本机的临时端口。
++async func testTcp(NetEngine engine, HttpClient client, bool upgrade)
++    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
++    try
++        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/async"
++        auto req = Request.make("GET", url)
++        if upgrade then
++            req.setHeader("Connection", "Upgrade")
++            req.setHeader("Upgrade", "xrt-test")
++        end
++        auto pending = client.executeAsync(req, HttpCallOptions(8000, 8000, 1024))
++        auto peer = listener.accept(8000)
++        try
++            auto request = Buffer()
++            while not string.contains(request.text(), "\r\n\r\n")
++                auto part = peer.recv(128, 5000)
++                assert part.length > 0 and request.append(part)
++            end
++            assert string.startsWith(request.text(), "GET /async HTTP/1.1\r\n")
++            if upgrade then
++                assert peer.send(b"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\nxyz") == NetStatus.ok
++            else
++                assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\nConnection: close\r\n\r\nasync-body") == NetStatus.ok
++            end
++            assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
++            auto result = await pending
++            assert result.completedAt >= result.submittedAt
++            assert not result.secure and result.upgraded == upgrade
++            auto response = result.takeResponse()
++            if not upgrade then
++                assert response.status == 200 and response.text() == "async-body"
++                assert result.responseBodyBytes == 10
++                assert result.takeTcp() == null and result.takeTls() == null
++            else
++                assert response.status == 101 and result.bufferedBytes == 3
++                assert result.takeTls() == null
++                auto stream = result.takeTcp()
++                if stream == null then throw RuntimeError "missing TCP upgrade" end
++                assert result.takeTcp() == null
++                auto copy = stream.peek()
++                assert copy.text() == "xyz"
++                assert not stream.consume(-1) and not stream.consume(4)
++                assert stream.peek(2).text() == "xy"
++                assert stream.consume(1)
++                assert stream.recv(2).text() == "yz" and copy.text() == "xyz"
++                assert stream.send("done") and stream.drain()
++                assert peer.recv(4, 8000) == b"done"
++                bool timedOut = false
++                try
++                    stream.recv(3, 25)
++                catch TimeoutError error
++                    timedOut = true
++                end
++                assert timedOut
++                assert peer.send(b"end") == NetStatus.ok
++                assert stream.recv(3).text() == "end"
++                assert stream.send(Buffer(b"a\0b")) and stream.drain()
++                assert peer.recv(3, 8000) == b"a\0b"
++                assert stream.close()
++            end
++        finally
++            peer.close()
++        end
++    finally
++        listener.close()
++    end
++end
++
++
++
++// 测试证书来自 test/cases/stdlib_http1_tls_transport.xl，使用固定验证时间。
++// 只信任测试根证书，验证 localhost 主机名和 HTTP/1.1 协议。
++func makeClient() as TlsClientContext
++ auto store=TrustStore()
++ assert store.add(Certificate.fromDer(b"\x30\x82\x01\x8d\x30\x82\x01\x33\xa0\x03\x02\x01\x02\x02\x01\x01\x30\x0a\x06\x08\x2a\x86\x48\xce\x3d\x04\x03\x02\x30\x1c\x31\x1a\x30\x18\x06\x03\x55\x04\x03\x0c\x11\x6f\x66\x66\x6c\x69\x6e\x65\x20\x70\x32\x35\x36\x20\x72\x6f\x6f\x74\x30\x1e\x17\x0d\x32\x30\x30\x31\x30\x31\x30\x30\x30\x30\x30\x30\x5a\x17\x0d\x34\x30\x30\x31\x30\x31\x30\x30\x30\x30\x30\x30\x5a\x30\x1c\x31\x1a\x30\x18\x06\x03\x55\x04\x03\x0c\x11\x6f\x66\x66\x6c\x69\x6e\x65\x20\x70\x32\x35\x36\x20\x72\x6f\x6f\x74\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x60\xfe\xd4\xba\x25\x5a\x9d\x31\xc9\x61\xeb\x74\xc6\x35\x6d\x68\xc0\x49\xb8\x92\x3b\x61\xfa\x6c\xe6\x69\x62\x2e\x60\xf2\x9f\xb6\x79\x03\xfe\x10\x08\xb8\xbc\x99\xa4\x1a\xe9\xe9\x56\x28\xbc\x64\xf2\xf1\xb2\x0c\x2d\x7e\x9f\x51\x77\xa3\xc2\x94\xd4\x46\x22\x99\xa3\x66\x30\x64\x30\x12\x06\x03\x55\x1d\x13\x01\x01\xff\x04\x08\x30\x06\x01\x01\xff\x02\x01\x02\x30\x1d\x06\x03\x55\x1d\x0e\x04\x16\x04\x14\x1a\x95\x69\x57\x9b\xce\x32\x9a\x94\x2d\x07\x69\xc9\xc0\xb5\x64\x31\x56\x37\x10\x30\x1f\x06\x03\x55\x1d\x23\x04\x18\x30\x16\x80\x14\x1a\x95\x69\x57\x9b\xce\x32\x9a\x94\x2d\x07\x69\xc9\xc0\xb5\x64\x31\x56\x37\x10\x30\x0e\x06\x03\x55\x1d\x0f\x01\x01\xff\x04\x04\x03\x02\x01\x86\x30\x0a\x06\x08\x2a\x86\x48\xce\x3d\x04\x03\x02\x03\x48\x00\x30\x45\x02\x20\x49\xdd\x8f\xad\x65\xbd\xa7\xdb\x7b\x5a\x02\x9d\x79\x10\x8b\x23\x81\x85\x66\xe5\x7a\x9b\xa8\x51\xc5\xef\x8d\xcc\x88\x16\x6f\x9d\x02\x21\x00\xd3\x9d\x8d\x2c\xf4\x02\xc8\x2a\xa9\x31\x57\xdb\x42\xa6\x2d\x6b\x2a\xcc\xd5\x09\xaa\x95\x18\xf8\xa1\x36\xdd\x59\x55\xe8\x9a\xa4"))
++ auto verifier=TlsVerifier(store.snapshot(),TlsVerificationPolicy().withTime(time.fromUnixMs(1893456000000)))
++ return TlsClientContext(verifier)
++end
++func makeServer() as TlsServerContext
++ array<Certificate> chain=[Certificate.fromDer(b"\x30\x82\x01\xba\x30\x82\x01\x5f\xa0\x03\x02\x01\x02\x02\x01\x03\x30\x0a\x06\x08\x2a\x86\x48\xce\x3d\x04\x03\x02\x30\x24\x31\x22\x30\x20\x06\x03\x55\x04\x03\x0c\x19\x6f\x66\x66\x6c\x69\x6e\x65\x20\x70\x32\x35\x36\x20\x69\x6e\x74\x65\x72\x6d\x65\x64\x69\x61\x74\x65\x30\x1e\x17\x0d\x32\x30\x30\x31\x30\x31\x30\x30\x30\x30\x30\x30\x5a\x17\x0d\x34\x30\x30\x31\x30\x31\x30\x30\x30\x30\x30\x30\x5a\x30\x19\x31\x17\x30\x15\x06\x03\x55\x04\x03\x0c\x0e\x6f\x66\x66\x6c\x69\x6e\x65\x20\x74\x61\x72\x67\x65\x74\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x60\xfe\xd4\xba\x25\x5a\x9d\x31\xc9\x61\xeb\x74\xc6\x35\x6d\x68\xc0\x49\xb8\x92\x3b\x61\xfa\x6c\xe6\x69\x62\x2e\x60\xf2\x9f\xb6\x79\x03\xfe\x10\x08\xb8\xbc\x99\xa4\x1a\xe9\xe9\x56\x28\xbc\x64\xf2\xf1\xb2\x0c\x2d\x7e\x9f\x51\x77\xa3\xc2\x94\xd4\x46\x22\x99\xa3\x81\x8c\x30\x81\x89\x30\x0c\x06\x03\x55\x1d\x13\x01\x01\xff\x04\x02\x30\x00\x30\x1d\x06\x03\x55\x1d\x0e\x04\x16\x04\x14\x1a\x95\x69\x57\x9b\xce\x32\x9a\x94\x2d\x07\x69\xc9\xc0\xb5\x64\x31\x56\x37\x10\x30\x1f\x06\x03\x55\x1d\x23\x04\x18\x30\x16\x80\x14\x1a\x95\x69\x57\x9b\xce\x32\x9a\x94\x2d\x07\x69\xc9\xc0\xb5\x64\x31\x56\x37\x10\x30\x0e\x06\x03\x55\x1d\x0f\x01\x01\xff\x04\x04\x03\x02\x07\x80\x30\x14\x06\x03\x55\x1d\x11\x04\x0d\x30\x0b\x82\x09\x6c\x6f\x63\x61\x6c\x68\x6f\x73\x74\x30\x13\x06\x03\x55\x1d\x25\x04\x0c\x30\x0a\x06\x08\x2b\x06\x01\x05\x05\x07\x03\x01\x30\x0a\x06\x08\x2a\x86\x48\xce\x3d\x04\x03\x02\x03\x49\x00\x30\x46\x02\x21\x00\xe6\x5b\x12\x12\x3e\x0a\xeb\xd7\x88\x70\xbf\xd3\xd6\xc7\x6c\x2e\x5e\xe9\x19\xf3\x5a\x8c\x95\x8c\xf7\x88\xb8\xf4\x99\x88\x36\x93\x02\x21\x00\xff\xe3\x65\x32\xe4\x8d\x33\xf6\x46\x68\x36\xb4\xbe\x20\x0a\x72\x9c\x81\xdb\x8b\xcf\xcf\x95\x84\x7e\x66\x88\x50\x55\x57\x71\x3f"),Certificate.fromDer(b"\x30\x82\x01\x96\x30\x82\x01\x3b\xa0\x03\x02\x01\x02\x02\x01\x02\x30\x0a\x06\x08\x2a\x86\x48\xce\x3d\x04\x03\x02\x30\x1c\x31\x1a\x30\x18\x06\x03\x55\x04\x03\x0c\x11\x6f\x66\x66\x6c\x69\x6e\x65\x20\x70\x32\x35\x36\x20\x72\x6f\x6f\x74\x30\x1e\x17\x0d\x32\x30\x30\x31\x30\x31\x30\x30\x30\x30\x30\x30\x5a\x17\x0d\x34\x30\x30\x31\x30\x31\x30\x30\x30\x30\x30\x30\x5a\x30\x24\x31\x22\x30\x20\x06\x03\x55\x04\x03\x0c\x19\x6f\x66\x66\x6c\x69\x6e\x65\x20\x70\x32\x35\x36\x20\x69\x6e\x74\x65\x72\x6d\x65\x64\x69\x61\x74\x65\x30\x59\x30\x13\x06\x07\x2a\x86\x48\xce\x3d\x02\x01\x06\x08\x2a\x86\x48\xce\x3d\x03\x01\x07\x03\x42\x00\x04\x60\xfe\xd4\xba\x25\x5a\x9d\x31\xc9\x61\xeb\x74\xc6\x35\x6d\x68\xc0\x49\xb8\x92\x3b\x61\xfa\x6c\xe6\x69\x62\x2e\x60\xf2\x9f\xb6\x79\x03\xfe\x10\x08\xb8\xbc\x99\xa4\x1a\xe9\xe9\x56\x28\xbc\x64\xf2\xf1\xb2\x0c\x2d\x7e\x9f\x51\x77\xa3\xc2\x94\xd4\x46\x22\x99\xa3\x66\x30\x64\x30\x12\x06\x03\x55\x1d\x13\x01\x01\xff\x04\x08\x30\x06\x01\x01\xff\x02\x01\x02\x30\x1d\x06\x03\x55\x1d\x0e\x04\x16\x04\x14\x1a\x95\x69\x57\x9b\xce\x32\x9a\x94\x2d\x07\x69\xc9\xc0\xb5\x64\x31\x56\x37\x10\x30\x1f\x06\x03\x55\x1d\x23\x04\x18\x30\x16\x80\x14\x1a\x95\x69\x57\x9b\xce\x32\x9a\x94\x2d\x07\x69\xc9\xc0\xb5\x64\x31\x56\x37\x10\x30\x0e\x06\x03\x55\x1d\x0f\x01\x01\xff\x04\x04\x03\x02\x01\x86\x30\x0a\x06\x08\x2a\x86\x48\xce\x3d\x04\x03\x02\x03\x49\x00\x30\x46\x02\x21\x00\xe9\x9f\x32\x8b\xed\xc6\xb3\x54\x99\xe1\xc2\xba\x0a\x49\x23\x52\xfb\x75\xa2\xda\x6c\x7b\x5a\xb4\xea\xac\xb6\x01\x41\xbf\xe3\x9c\x02\x21\x00\xdb\x5b\xd4\xd2\x1d\x1b\xae\x16\xb7\x55\xe8\x58\x68\xdb\xb2\x89\xda\xcd\x45\x6b\x47\x1d\x45\x2e\x15\x55\x1e\x7c\x16\x69\xb4\x4a")]
++ auto identity=TlsIdentity.fromP256(chain,P256Key(b"\xc9\xaf\xa9\xd8\x45\xba\x75\x16\x6b\x5c\x21\x57\x67\xb1\xd6\x93\x4e\x50\xc3\xdb\x36\xe8\x9b\x12\x7b\x8a\x62\x2b\x12\x0f\x67\x21"))
++ return TlsServerContext(identity)
++end
++
++async func testTls(NetEngine engine, HttpClient client, bool upgrade)
++    auto context = makeServer().withProtocols([b"http/1.1"], true)
++    auto server = TlsServer(engine, TcpListenOptions(NetAddress.loopback(4, 0)), context)
++    try
++        string url = "https://localhost:" + string(server.local().port) + "/secure"
++        auto req = Request.make("GET", url)
++        if upgrade then
++            req.setHeader("Connection", "Upgrade")
++            req.setHeader("Upgrade", "xrt-test")
++        end
++        auto pending = client.executeAsync(req, HttpCallOptions(8000, 8000, 1024))
++        auto peer = await server.acceptAsyncTimeout(10000)
++        try
++            auto request = Buffer()
++            while not string.contains(request.text(), "\r\n\r\n")
++                assert await peer.waitAsyncTimeout(1, 8000)
++                auto chunk = await peer.recvOwnedAsync(512)
++                assert chunk.toBytes().length > 0 and request.append(chunk.toBytes())
++            end
++            assert string.startsWith(request.text(), "GET /secure HTTP/1.1\r\n")
++            auto wire = Buffer()
++            if upgrade then
++                assert wire.append("HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: xrt-test\r\n\r\ntls")
++            else
++                assert wire.append("HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\nsecure-body")
++            end
++            assert await peer.sendAsync(wire) == wire.length
++            auto result = await pending
++            auto response = result.takeResponse()
++            assert result.secure and result.upgraded == upgrade
++            if not upgrade then
++                assert response.status == 200 and response.text() == "secure-body"
++                assert result.takeTcp() == null and result.takeTls() == null
++            else
++                assert response.status == 101 and result.bufferedBytes == 3
++                assert result.takeTcp() == null
++                auto stream = result.takeTls()
++                if stream == null then throw RuntimeError "missing TLS upgrade" end
++                assert result.takeTls() == null
++                assert stream.peek().text() == "tls"
++                assert not stream.consume(4)
++                assert stream.consume(1)
++                assert stream.peek().text() == "ls"
++                assert stream.recv(2).text() == "ls"
++                assert stream.send("done", 8000) and stream.drain()
++                assert await peer.waitAsyncTimeout(1, 8000)
++                auto data = await peer.recvOwnedAsync(4)
++                assert data.toBytes() == b"done"
++                assert await peer.sendAsync(Buffer(b"end")) == 3
++                assert stream.recv(3).text() == "end"
++                assert stream.close()
++            end
++        finally
++            peer.close()
++        end
++    finally
++        server.close()
++    end
++end
++
++
++
++async func testAll()
++    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
++    engine.start()
++    try
++        auto client = HttpClient.open(engine, HttpClientConfig(8000, 8000, true))
++        assert client.valid
++        await syncCase(engine, client)
++        await testTcp(engine, client, false)
++        await testTcp(engine, client, true)
++        assert client.drain()
++        await client.waitClosed()
++        assert int(client.state) == xhttp.client.CLIENT_CLOSED
++
++        auto tls = makeClient()
++        bool invalid = false
++        try
++            HttpClient.open(engine, tls.withProtocols([b"h2"]))
++        catch ValueError error
++            invalid = true
++        end
++        assert invalid
++        auto secure = HttpClient.open(engine, tls.withProtocols([b"http/1.1"]), HttpClientConfig(8000, 8000, false))
++        assert secure.valid
++        await testTls(engine, secure, false)
++        await testTls(engine, secure, true)
++        assert secure.drain()
++        await secure.waitClosed()
++        assert int(secure.state) == xhttp.client.CLIENT_CLOSED
++    finally
++        engine.close()
++    end
++end
++
++await testAll()
+ println("xhttp.client HTTP, HTTPS, Future and Upgrade package ok")
+--- a/extlibs/xhttp.client/xlang.package.json
++++ b/extlibs/xhttp.client/xlang.package.json
+@@ -7,17 +7,6 @@
+   "artifact": {
+     "kind": "source",
+     "cSources": [
+-      "src/http/http_client_request.c",
+-      "src/http/http_client_request_trailers.c",
+-      "src/http/http_client_request_te.c",
+-      "src/http/http_client_request_query.c",
+-      "src/http/http_client_request_form.c",
+-      "src/http/http_client_request_form_data.c",
+-      "src/http/http_client_prepare.c",
+-      "src/http/http_client_response.c",
+-      "src/http/http_client_exchange.c",
+-      "src/http/http_client_exchange_output.c",
+-      "src/http/http_client_exchange_input.c",
+       "src/http/http_client_stream.c",
+       "src/http/http_client_runtime.c",
+       "src/http/http_client_tcp.c",
+@@ -27,8 +16,10 @@
+       "src/xlang/xhttp_client_native_request.c",
+       "src/xlang/xhttp_client_native_response.c",
+       "src/xlang/xhttp_client_native_exchange.c",
+-      "src/xlang/xhttp_client_native_transport.c"
++      "src/xlang/xhttp_client_native_transport.c",
++      "src/xlang/xhttp_client_upgrade.c"
+     ],
++    "includeDirs": ["include"],
+     "xlSources": [
+       "src/xlang/xhttp_client.xl"
+     ],
+@@ -43,15 +34,18 @@
+       "XRT_MODULE_CANCEL",
+       "XRT_MODULE_FUTURE_BRIDGE",
+       "XRT_MODULE_NET_TCP_DIAL",
++      "XRT_MODULE_NET_TCP_FUTURE",
++      "XRT_MODULE_TLS_STREAM_FUTURE",
+       "XRT_MODULE_SPIN",
+       "XRT_MODULE_TLS_STREAM_DIAL",
+       "XRT_MODULE_TLS_CLIENT_VERIFY",
+       "XRT_MODULE_X509_STORE_SYSTEM",
+       "XRT_MODULE_IO_BUFFER",
+-      "XRT_MODULE_VALUE",
++      "XRT_MODULE_VALUE_CONTAINER",
+       "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
+     ],
+     "runtimeSymbols": [
++      "xl6ForeignNetClientVisitV1",
+       "xl6FutureDestroy",
+       "xl6FutureLinkCancel",
+       "xl6FutureThenOwned"
+diff --git a/extlibs/xhttp.client/examples/loopback.xl b/extlibs/xhttp.client/examples/loopback.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.client/examples/loopback.xl
+@@ -0,0 +1,53 @@
++// 仅访问本进程临时监听的回环地址，预期输出 200 hello。
++import xhttp.client
++from xhttp.client import HttpClient, HttpClientConfig, Request
++
++
++
++async func fetch(NetEngine engine, HttpClient client) as string
++    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
++    try
++        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/hello"
++        auto pending = client.executeAsync(Request.make("GET", url))
++        auto peer = listener.accept(8000)
++        try
++            auto head = Buffer()
++            while not string.contains(head.text(), "\r\n\r\n")
++                bytes part = peer.recv(128, 5000)
++                assert part.length > 0 and head.append(part)
++            end
++            assert string.startsWith(head.text(), "GET /hello HTTP/1.1\r\n")
++            assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello") == NetStatus.ok
++            assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
++            auto result = await pending
++            auto response = result.takeResponse()
++            return string(response.status) + " " + response.text()
++        finally
++            peer.close()
++        end
++    finally
++        listener.close()
++    end
++end
++
++
++
++async func example()
++    auto engine = NetEngine(NetEngineOptions().withWorkers(2))
++    engine.start()
++    try
++        auto client = HttpClient.open(engine, HttpClientConfig(8000, 8000, true))
++        try
++            println(await fetch(engine, client))
++        finally
++            assert client.drain()
++            await client.waitClosed()
++        end
++    finally
++        engine.close()
++    end
++end
++
++
++
++await example()
+diff --git a/extlibs/xhttp.client/include/legacy_client_params.h b/extlibs/xhttp.client/include/legacy_client_params.h
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.client/include/legacy_client_params.h
+@@ -0,0 +1,11 @@
++#ifndef XL_HTTP_COMPAT_PARAMS_H
++#define XL_HTTP_COMPAT_PARAMS_H
++#include <stdbool.h>
++struct xqueryparams;
++bool xhttp_client_request_set_params(void*, void*, bool);
++static inline bool xhttp_client_params_borrow(
++        void* request, const struct xqueryparams* params, bool form)
++{
++    return xhttp_client_request_set_params(request, (void*)params, form);
++}
++#endif
+diff --git a/extlibs/xhttp.client/src/xlang/xhttp_client_upgrade.c b/extlibs/xhttp.client/src/xlang/xhttp_client_upgrade.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.client/src/xlang/xhttp_client_upgrade.c
+@@ -0,0 +1,261 @@
++#include "xhttp_client_native_internal.h"
++
++
++
++/* 一个结果只能交出一次所有权。保留正在读取的 Future，使超时后的重试
++ * 以及多次 peek 都能看到同一段字节。TCP 和 TLS 的内部队列由 Worker 持有。 */
++typedef struct xhttp_client_upgrade {
++	xnetstream* Tcp;
++	xtlsstream* Tls;
++	xfuture* Read;
++	size_t Offset;
++	xatomic32 Busy;
++	bool Closed;
++} xhttp_client_upgrade;
++
++
++
++/* 在取走原始流之前先分配所有者。错误的传输类型不能消耗另一种连接。 */
++XLANG_XHTTP_CLIENT_EXPORT void* xhttp_client_upgrade_take(void* raw, bool secure)
++{
++	xhttpresult* result = (xhttpresult*)raw;
++	if (!result || (secure ? !xrtHttpResultTls(result) : !xrtHttpResultTcp(result))) {
++		return NULL;
++	}
++	xhttp_client_upgrade* owner = xrtCalloc(1, sizeof(*owner));
++	if (!owner) return NULL;
++	xrtAtomic32Init(&owner->Busy, 0);
++	if (secure) owner->Tls = xrtHttpResultTakeTls(result);
++	else owner->Tcp = xrtHttpResultTakeTcp(result);
++	if (!owner->Tls && !owner->Tcp) {
++		xrtFree(owner);
++		return NULL;
++	}
++	return owner;
++}
++
++
++
++/* 语言对象接管唯一引用。 */
++XLANG_XHTTP_CLIENT_EXPORT void* xhttp_client_upgrade_wrap(void* raw)
++{
++	return raw;
++}
++
++
++
++/* 避免在所属 Worker 上等待自身，拒绝并发改变同一个读取游标。 */
++static bool upgradeEnter(xhttp_client_upgrade* owner, long long timeout)
++{
++	if (!owner || timeout < -1) {
++		xrtSetErrorKind(XERR_ARGUMENT);
++		return false;
++	}
++	uint32 idle = 0;
++	if (!xrtAtomic32CompareExchange(&owner->Busy, &idle, 1, XMEMORY_ACQUIRE, XMEMORY_RELAXED)) {
++		xrtSetErrorKind(XERR_STATE);
++		return false;
++	}
++	xnetstream* stream = owner->Tcp ? owner->Tcp : xrtTlsStreamTransport(owner->Tls);
++	if (owner->Closed || !stream || xrtNetWorkerIsCurrent(xrtNetStreamWorker(stream))) {
++		xrtAtomic32Store(&owner->Busy, 0, XMEMORY_RELEASE);
++		xrtSetErrorKind(XERR_STATE);
++		return false;
++	}
++	return true;
++}
++
++
++
++static void upgradeLeave(xhttp_client_upgrade* owner)
++{
++	xrtAtomic32Store(&owner->Busy, 0, XMEMORY_RELEASE);
++}
++
++
++
++/* 显式 close 按协议排空，放弃未关闭的对象时中止连接。 */
++XLANG_XHTTP_CLIENT_EXPORT void xhttp_client_upgrade_drop(void* raw)
++{
++	xhttp_client_upgrade* owner = raw;
++	if (!owner) return;
++	xerror* saved = xrtTakeError();
++	if (owner->Read) {
++		if (xrtFutureState(owner->Read) == XFUTURE_PENDING) (void)xrtFutureCancel(owner->Read);
++		xrtFutureDestroy(owner->Read);
++	}
++	if (owner->Tls) {
++		if (!owner->Closed) (void)xrtTlsStreamAbort(owner->Tls);
++		xrtTlsStreamDestroy(owner->Tls);
++	} else {
++		if (!owner->Closed) (void)xrtNetStreamAbort(owner->Tcp);
++		xrtNetStreamDestroy(owner->Tcp);
++	}
++	xrtFree(owner);
++	xrtClearError();
++	xrtSetErrorTake(saved);
++}
++
++
++
++XLANG_XHTTP_CLIENT_EXPORT bool xhttp_client_upgrade_close(void* raw)
++{
++	xhttp_client_upgrade* owner = raw;
++	if (!upgradeEnter(owner, 0)) return false;
++	bool ok = owner->Tls ? xrtTlsStreamClose(owner->Tls) : xrtNetStreamClose(owner->Tcp);
++	owner->Closed = ok;
++	upgradeLeave(owner);
++	return ok;
++}
++
++
++
++/* Future 失败时保留原始原因，等待超时单独报告。 */
++static bool upgradeWait(xfuture* pending, long long timeout)
++{
++	if (!pending) return false;
++	xwaitresult wait = timeout == -1 ? xrtFutureWait(pending) : xrtFutureWaitFor(pending, timeout);
++	if (wait != XWAIT_OK) {
++		if (wait == XWAIT_TIMEOUT) xrtSetErrorKind(XERR_TIMEOUT);
++		else if (!xrtGetError()) xrtSetErrorKind(XERR_STATE);
++		return false;
++	}
++	if (xrtFutureState(pending) == XFUTURE_RESOLVED) return true;
++	const xerror* cause = xrtFutureError(pending);
++	if (cause) xrtSetError(cause);
++	else xrtSetErrorKind(XERR_CANCELLED);
++	return false;
++}
++
++
++
++/* 已完成读取持有字节到完全消费为止。 */
++static bool upgradeConsume(xhttp_client_upgrade* owner, size_t count)
++{
++	if (!count) return true;
++	if (!owner->Read || xrtFutureState(owner->Read) != XFUTURE_RESOLVED) return false;
++	xnetbytes* bytes = xrtFutureValue(owner->Read);
++	if (!bytes) return false;
++	xbytesview view = xrtNetBytesView(bytes);
++	if (count > view.Size - owner->Offset) return false;
++	owner->Offset += count;
++	if (owner->Offset == view.Size) {
++		xrtFutureDestroy(owner->Read);
++		owner->Read = NULL;
++		owner->Offset = 0;
++	}
++	return true;
++}
++
++
++
++XLANG_XHTTP_CLIENT_EXPORT bool xhttp_client_upgrade_consume(void* raw, long long count)
++{
++	xhttp_client_upgrade* owner = raw;
++	if (count < 0 || (uint64)count > SIZE_MAX || !upgradeEnter(owner, 0)) return false;
++	bool ok = upgradeConsume(owner, (size_t)count);
++	upgradeLeave(owner);
++	return ok;
++}
++
++
++
++/* peek 只请求已到达的字节。等待超时不丢弃在途读取，复制失败也不移动游标。 */
++static xbuffer* upgradeRead(xhttp_client_upgrade* owner, size_t limit, long long timeout, bool peek)
++{
++	if (peek && owner->Read && xrtFutureState(owner->Read) == XFUTURE_PENDING) {
++		return xrtBufferFrom((xbytesview){NULL, 0});
++	}
++	if (!owner->Read) {
++		if (peek) {
++			size_t available = owner->Tls ? xrtTlsStreamAvailable(owner->Tls) :
++				xrtNetStreamAvailable(owner->Tcp);
++			if (!available) return xrtBufferFrom((xbytesview){NULL, 0});
++			if (available < limit) limit = available;
++		}
++		owner->Read = owner->Tls ? xrtTlsStreamRecvAsync(owner->Tls, limit) :
++			xrtNetStreamRecvAsync(owner->Tcp, limit);
++	}
++	if (!upgradeWait(owner->Read, timeout)) return NULL;
++	xnetbytes* bytes = xrtFutureValue(owner->Read);
++	if (!bytes) return xrtBufferFrom((xbytesview){NULL, 0});
++	xbytesview view = xrtNetBytesView(bytes);
++	if (owner->Offset) view.Data += owner->Offset;
++	view.Size -= owner->Offset;
++	if (view.Size > limit) view.Size = limit;
++	xbuffer* copy = xhttpClientNativeBytes(view);
++	if (copy && !peek) (void)upgradeConsume(owner, view.Size);
++	return copy;
++}
++
++
++
++XLANG_XHTTP_CLIENT_EXPORT void* xhttp_client_upgrade_read(
++	void* raw, long long limit, long long timeout, bool peek)
++{
++	xhttp_client_upgrade* owner = raw;
++	if (limit <= 0 || (uint64)limit > SIZE_MAX) {
++		xrtSetErrorKind(XERR_ARGUMENT);
++		return NULL;
++	}
++	if (!upgradeEnter(owner, timeout)) return NULL;
++	xbuffer* copy = upgradeRead(owner, (size_t)limit, timeout, peek);
++	upgradeLeave(owner);
++	return copy;
++}
++
++
++
++/* TLS 发送如在期限内未能确认则中止，避免调用方重试后重复提交同一帧。 */
++XLANG_XHTTP_CLIENT_EXPORT bool xhttp_client_upgrade_send(
++	void* raw, const char* data, size_t size, long long timeout)
++{
++	xhttp_client_upgrade* owner = raw;
++	if (!upgradeEnter(owner, timeout)) return false;
++	bool ok;
++	if (owner->Tls) {
++		xfuture* pending = xrtTlsStreamSendAsync(owner->Tls, data, size);
++		ok = upgradeWait(pending, timeout);
++		if (pending) {
++			if (!ok) {
++				xerror* saved = xrtTakeError();
++				(void)xrtFutureCancel(pending);
++				(void)xrtTlsStreamAbort(owner->Tls);
++				owner->Closed = true;
++				xrtSetErrorTake(saved);
++			}
++			xrtFutureDestroy(pending);
++		}
++	} else {
++		ok = xrtNetStreamSend(owner->Tcp, data, size) == XNET_RESULT_OK;
++	}
++	upgradeLeave(owner);
++	return ok;
++}
++
++
++
++/* 按有效长度发送任意二进制内容。 */
++XLANG_XHTTP_CLIENT_EXPORT bool xhttp_client_upgrade_send_buffer(
++	void* raw, void* data, size_t size, long long timeout)
++{
++	return xhttp_client_upgrade_send(raw, (const char*)data, size, timeout);
++}
++
++
++
++XLANG_XHTTP_CLIENT_EXPORT bool xhttp_client_upgrade_drain(void* raw, long long timeout)
++{
++	xhttp_client_upgrade* owner = raw;
++	if (!upgradeEnter(owner, timeout)) return false;
++	xfuture* pending = owner->Tls ?
++		xrtTlsStreamWaitAsync(owner->Tls, XTLS_STREAM_WAIT_DRAIN) :
++		xrtNetStreamWaitAsync(owner->Tcp, XNET_STREAM_WAIT_DRAIN);
++	bool ok = upgradeWait(pending, timeout);
++	if (pending) {
++		if (!ok) (void)xrtFutureCancel(pending);
++		xrtFutureDestroy(pending);
++	}
++	upgradeLeave(owner);
++	return ok;
++}

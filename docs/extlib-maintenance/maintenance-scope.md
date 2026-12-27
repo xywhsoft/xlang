@@ -165,7 +165,17 @@ Windows x64 上，九个旧分包单独使用时保留各自实现。与新版 `
 
 [联合用例](../../dev/extlibs/qualification/http_joint.xl)覆盖 URL、标头、压缩与解码、表单、随机边界、文件区间和单槽流。读取下一块之前须释放当前借出的流数据块。原版因重复定义无法运行。两套编译器均已通过联合用例的检查、JIT、独立编译和执行。GCC 严格检查了九个编译单元，协议包的原生缓冲区测试通过。IDE 仅替换八份包清单指纹。
 
-单独复验可运行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --joint`。省略 `--joint` 时，安装版通过 12/18，源码版通过 14/18。原 17 项各阶段输出和退出码均未改变。顶层生命周期仍有失败，客户端传输和 Linux 待验。详见[逐包指纹及结果](../../dev/release-materials/provenance/extlib-maintenance-http-joint-20261227.json)。
+单独复验可运行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --joint`。引入客户端之前，九包共 18 项，安装版通过 12 项，源码版通过 14 项。原 17 项各阶段输出和退出码均未改变。当时顶层生命周期仍有失败，后续客户端结果见下节。详见[逐包指纹及结果](../../dev/release-materials/provenance/extlib-maintenance-http-joint-20261227.json)。
+
+### 旧版 HTTP 客户端
+
+[客户端补丁](../../dev/extlibs/http-client/package.patch)恢复 `xhttp.client` 导入。请求在调用期间借用 QueryParams，参数关闭后仍可使用已构建的 URL 和表单。网络引擎与 TLS 上下文通过运行时校验，客户端独立持有运行期间需要的资源。原生 C 脚本按声明包解析相对库路径。保留原包的 26 个快照文件。
+
+调用方需要核对两处类型变化。自定义 TLS 配置改用 `TlsClientContext`。`HttpResult.takeTcp()` 和 `takeTls()` 返回可空的 `HttpUpgradeStream`，支持预读、消费、收发、排空和关闭。获取时检查传输种类，同一连接只能取走一次。
+
+在仓库根目录运行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.client`。Windows x64 安装版和源码版在检查、JIT、独立构建及执行四个阶段均通过请求、报文交换、传输与回环示例。传输用例覆盖同步和异步 HTTP、私有根证书验证的 HTTPS、拒绝不兼容的 ALPN、TCP 与 TLS 升级、读取超时后重试和二进制发送。独立程序另连续运行 8 次。原生 C 用例、GCC 严格检查和 IDE 两处目录复核通过。
+
+省略 `--package` 后覆盖全部十个旧分包。安装版通过 16/22，源码版通过 18/22。原 18 项结果不变。两版仍有四项正文退出清理失败，安装版另有两项协议对象退出失败。Linux 和长时间负载尚待验证。详见[逐项结果与交付指纹](../../dev/release-materials/provenance/extlib-maintenance-http-client-20261227.json)。
 
 ## 维护边界
 
@@ -310,7 +320,7 @@ Windows x64 上，九个旧分包单独使用时保留各自实现。与新版 `
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
 | `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | 已恢复导入与文件接管，两版边界及示例通过，顶层正文退出失败 |
-| `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | 待复验 |
+| `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | Windows 两版均通过 4 项，TLS 与升级流类型已更新，Linux 和长时间负载待验 |
 | `xhttp.multipart` | 分段报文构建和解析 | 可导入，但 boundaries.xl 第 76 行找不到 Buffer.appendRaw。隔离升级已并入 xhttp。 | 已修复长度参数，Windows 两版各 2 项通过，待其他环境复验 |
 | `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 安装版和源码版包内用例通过，待其他环境复验 |
 | `xhttp.body_async` | 异步正文读取 | 可导入。隔离升级已并入 xhttp。 | Windows 两版 JIT 通过，独立程序正文通过后退出 1，待修复 |

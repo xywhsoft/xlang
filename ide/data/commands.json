@@ -2444,15 +2444,15 @@
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/README.md",
-      "sha256": "44479fbe1d153e3b69fa420fe2a8c626cb0ef9558d2916326d3b150f9423e6d4"
+      "sha256": "344f5a57b8ecc7ccd529c7d09d2530b90272df5731cda86501e0a968009f12ac"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sha256": "cb5d2fab0877bd5e502760a96ce31070886265a114103959764ea886625b965c"
+      "sha256": "be9ff3767e37f2ba94a9276d0a7032989826c33a7e8298dfa6e768a6326b3b02"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.client/xlang.package.json",
-      "sha256": "37b6420aece045082edde9c24aef1eca18766da4f48f414aae9553faa3bb0db5"
+      "sha256": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e"
     },
     {
       "path": "release/win_x64/extlibs/xhttp.form_data/README.md",
@@ -3631,7 +3631,7 @@
     "categories": {
       "language": 171,
       "standard": 6017,
-      "extension": 22930
+      "extension": 22939
     },
     "issues": []
   },
@@ -443405,7 +443405,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 29,
+      "sourceLine": 27,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443426,7 +443426,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 30,
+      "sourceLine": 28,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443447,7 +443447,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 31,
+      "sourceLine": 29,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443468,7 +443468,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 32,
+      "sourceLine": 30,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443489,7 +443489,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 33,
+      "sourceLine": 31,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443510,7 +443510,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 34,
+      "sourceLine": 32,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443531,7 +443531,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 36,
+      "sourceLine": 34,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443552,7 +443552,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 37,
+      "sourceLine": 35,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443573,7 +443573,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 38,
+      "sourceLine": 36,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443594,7 +443594,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 40,
+      "sourceLine": 38,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443615,7 +443615,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 41,
+      "sourceLine": 39,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443636,7 +443636,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 42,
+      "sourceLine": 40,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443657,7 +443657,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 43,
+      "sourceLine": 41,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443678,7 +443678,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 44,
+      "sourceLine": 42,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443699,7 +443699,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 46,
+      "sourceLine": 44,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443720,7 +443720,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 47,
+      "sourceLine": 45,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443741,7 +443741,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 48,
+      "sourceLine": 46,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443762,7 +443762,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 49,
+      "sourceLine": 47,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443783,7 +443783,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 50,
+      "sourceLine": 48,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443804,7 +443804,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 52,
+      "sourceLine": 50,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443825,7 +443825,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 53,
+      "sourceLine": 51,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443846,7 +443846,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 54,
+      "sourceLine": 52,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443867,7 +443867,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 100,
+      "sourceLine": 98,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443888,7 +443888,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 107,
+      "sourceLine": 105,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443917,7 +443917,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 109,
+      "sourceLine": 107,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443938,7 +443938,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 111,
+      "sourceLine": 109,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443959,7 +443959,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 112,
+      "sourceLine": 110,
       "sections": [
         "package:xhttp.client"
       ]
@@ -443988,7 +443988,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 113,
+      "sourceLine": 111,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444031,7 +444031,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 115,
+      "sourceLine": 113,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444095,7 +444095,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 117,
+      "sourceLine": 115,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444138,7 +444138,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 121,
+      "sourceLine": 119,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444181,7 +444181,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 123,
+      "sourceLine": 121,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444210,7 +444210,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 125,
+      "sourceLine": 123,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444239,7 +444239,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 127,
+      "sourceLine": 125,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444268,7 +444268,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 129,
+      "sourceLine": 127,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444297,7 +444297,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 131,
+      "sourceLine": 129,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444318,7 +444318,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 133,
+      "sourceLine": 131,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444354,7 +444354,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 134,
+      "sourceLine": 132,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444404,7 +444404,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 136,
+      "sourceLine": 134,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444425,7 +444425,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 139,
+      "sourceLine": 137,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444446,7 +444446,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 140,
+      "sourceLine": 138,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444482,7 +444482,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 141,
+      "sourceLine": 139,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444518,7 +444518,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 143,
+      "sourceLine": 141,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444554,7 +444554,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 146,
+      "sourceLine": 144,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444575,7 +444575,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 153,
+      "sourceLine": 151,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444596,7 +444596,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 157,
+      "sourceLine": 155,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444617,7 +444617,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 162,
+      "sourceLine": 160,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444638,7 +444638,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 167,
+      "sourceLine": 165,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444659,7 +444659,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 171,
+      "sourceLine": 169,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444680,7 +444680,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 175,
+      "sourceLine": 173,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444701,7 +444701,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 179,
+      "sourceLine": 177,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444730,7 +444730,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 183,
+      "sourceLine": 181,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444759,7 +444759,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 190,
+      "sourceLine": 188,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444795,7 +444795,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 197,
+      "sourceLine": 195,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444831,7 +444831,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 205,
+      "sourceLine": 203,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444860,7 +444860,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 213,
+      "sourceLine": 211,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444889,7 +444889,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 218,
+      "sourceLine": 216,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444910,7 +444910,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 223,
+      "sourceLine": 221,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444931,7 +444931,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 227,
+      "sourceLine": 225,
       "sections": [
         "package:xhttp.client"
       ]
@@ -444967,7 +444967,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 231,
+      "sourceLine": 229,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445003,7 +445003,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 239,
+      "sourceLine": 237,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445032,7 +445032,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 247,
+      "sourceLine": 245,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445061,7 +445061,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 252,
+      "sourceLine": 250,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445082,7 +445082,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 257,
+      "sourceLine": 255,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445103,7 +445103,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 261,
+      "sourceLine": 259,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445132,7 +445132,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 265,
+      "sourceLine": 263,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445168,7 +445168,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 271,
+      "sourceLine": 269,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445204,7 +445204,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 279,
+      "sourceLine": 277,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445225,7 +445225,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 288,
+      "sourceLine": 286,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445246,7 +445246,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 294,
+      "sourceLine": 292,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445267,7 +445267,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 302,
+      "sourceLine": 300,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445296,7 +445296,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 308,
+      "sourceLine": 306,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445325,7 +445325,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 314,
+      "sourceLine": 312,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445361,7 +445361,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 320,
+      "sourceLine": 318,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445390,7 +445390,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 327,
+      "sourceLine": 325,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445426,7 +445426,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 333,
+      "sourceLine": 331,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445447,7 +445447,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 347,
+      "sourceLine": 345,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445476,7 +445476,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 349,
+      "sourceLine": 347,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445497,7 +445497,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 351,
+      "sourceLine": 349,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445526,7 +445526,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 352,
+      "sourceLine": 350,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445555,7 +445555,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 354,
+      "sourceLine": 352,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445576,7 +445576,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 356,
+      "sourceLine": 354,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445597,7 +445597,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 357,
+      "sourceLine": 355,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445618,7 +445618,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 359,
+      "sourceLine": 357,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445639,7 +445639,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 363,
+      "sourceLine": 361,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445660,7 +445660,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 368,
+      "sourceLine": 366,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445681,7 +445681,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 373,
+      "sourceLine": 371,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445702,7 +445702,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 378,
+      "sourceLine": 376,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445723,7 +445723,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 383,
+      "sourceLine": 381,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445744,7 +445744,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 388,
+      "sourceLine": 386,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445765,7 +445765,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 393,
+      "sourceLine": 391,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445786,7 +445786,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 397,
+      "sourceLine": 395,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445807,7 +445807,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 401,
+      "sourceLine": 399,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445828,7 +445828,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 405,
+      "sourceLine": 403,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445849,7 +445849,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 409,
+      "sourceLine": 407,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445870,7 +445870,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 413,
+      "sourceLine": 411,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445891,7 +445891,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 417,
+      "sourceLine": 415,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445912,7 +445912,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 425,
+      "sourceLine": 423,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445933,7 +445933,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 433,
+      "sourceLine": 431,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445954,7 +445954,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 434,
+      "sourceLine": 432,
       "sections": [
         "package:xhttp.client"
       ]
@@ -445975,7 +445975,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 435,
+      "sourceLine": 433,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446011,7 +446011,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 437,
+      "sourceLine": 435,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446032,7 +446032,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 442,
+      "sourceLine": 440,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446053,7 +446053,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 450,
+      "sourceLine": 448,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446074,7 +446074,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 451,
+      "sourceLine": 449,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446095,7 +446095,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 452,
+      "sourceLine": 450,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446131,7 +446131,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 454,
+      "sourceLine": 452,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446152,7 +446152,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 463,
+      "sourceLine": 461,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446181,7 +446181,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 465,
+      "sourceLine": 463,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446202,7 +446202,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 467,
+      "sourceLine": 465,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446231,7 +446231,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 468,
+      "sourceLine": 466,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446252,7 +446252,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 470,
+      "sourceLine": 468,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446281,7 +446281,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 471,
+      "sourceLine": 469,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446324,7 +446324,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 473,
+      "sourceLine": 471,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446353,7 +446353,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 475,
+      "sourceLine": 473,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446374,7 +446374,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 477,
+      "sourceLine": 475,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446395,7 +446395,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 479,
+      "sourceLine": 477,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446416,7 +446416,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 483,
+      "sourceLine": 481,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446437,7 +446437,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 487,
+      "sourceLine": 485,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446458,7 +446458,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 491,
+      "sourceLine": 489,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446479,7 +446479,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 495,
+      "sourceLine": 493,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446500,7 +446500,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 499,
+      "sourceLine": 497,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446521,7 +446521,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 504,
+      "sourceLine": 502,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446542,7 +446542,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 508,
+      "sourceLine": 506,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446563,7 +446563,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 512,
+      "sourceLine": 510,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446584,7 +446584,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 516,
+      "sourceLine": 514,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446605,7 +446605,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 520,
+      "sourceLine": 518,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446626,7 +446626,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 525,
+      "sourceLine": 523,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446647,7 +446647,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 529,
+      "sourceLine": 527,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446676,7 +446676,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 533,
+      "sourceLine": 531,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446705,7 +446705,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 538,
+      "sourceLine": 536,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446726,7 +446726,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 543,
+      "sourceLine": 541,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446747,7 +446747,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 547,
+      "sourceLine": 545,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446768,7 +446768,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 551,
+      "sourceLine": 549,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446789,7 +446789,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 555,
+      "sourceLine": 553,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446810,7 +446810,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 563,
+      "sourceLine": 561,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446839,7 +446839,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 565,
+      "sourceLine": 563,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446860,7 +446860,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 567,
+      "sourceLine": 565,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446889,7 +446889,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 568,
+      "sourceLine": 566,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446910,7 +446910,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 570,
+      "sourceLine": 568,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446939,7 +446939,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 571,
+      "sourceLine": 569,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446960,7 +446960,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 573,
+      "sourceLine": 571,
       "sections": [
         "package:xhttp.client"
       ]
@@ -446989,7 +446989,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 574,
+      "sourceLine": 572,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447010,7 +447010,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 576,
+      "sourceLine": 574,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447053,7 +447053,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 577,
+      "sourceLine": 575,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447074,7 +447074,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 579,
+      "sourceLine": 577,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447095,7 +447095,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 580,
+      "sourceLine": 578,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447116,7 +447116,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 581,
+      "sourceLine": 579,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447145,7 +447145,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 582,
+      "sourceLine": 580,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447166,7 +447166,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 585,
+      "sourceLine": 583,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447187,7 +447187,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 589,
+      "sourceLine": 587,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447208,7 +447208,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 593,
+      "sourceLine": 591,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447229,7 +447229,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 597,
+      "sourceLine": 595,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447250,7 +447250,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 601,
+      "sourceLine": 599,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447271,7 +447271,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 605,
+      "sourceLine": 603,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447292,7 +447292,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 609,
+      "sourceLine": 607,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447313,7 +447313,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 613,
+      "sourceLine": 611,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447342,7 +447342,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 617,
+      "sourceLine": 615,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447371,7 +447371,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 632,
+      "sourceLine": 630,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447400,7 +447400,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 641,
+      "sourceLine": 639,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447421,7 +447421,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 650,
+      "sourceLine": 648,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447442,7 +447442,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 656,
+      "sourceLine": 654,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447463,7 +447463,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 662,
+      "sourceLine": 660,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447499,7 +447499,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 668,
+      "sourceLine": 666,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447520,7 +447520,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 678,
+      "sourceLine": 676,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447541,7 +447541,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 682,
+      "sourceLine": 680,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447562,7 +447562,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 686,
+      "sourceLine": 684,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447583,7 +447583,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 712,
+      "sourceLine": 702,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447604,7 +447604,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 713,
+      "sourceLine": 703,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447625,7 +447625,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 714,
+      "sourceLine": 704,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447646,7 +447646,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 715,
+      "sourceLine": 705,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447667,7 +447667,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 717,
+      "sourceLine": 707,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447688,7 +447688,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 718,
+      "sourceLine": 708,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447709,7 +447709,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 719,
+      "sourceLine": 709,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447730,7 +447730,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 720,
+      "sourceLine": 710,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447751,7 +447751,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 721,
+      "sourceLine": 711,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447772,7 +447772,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 722,
+      "sourceLine": 712,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447793,7 +447793,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 723,
+      "sourceLine": 713,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447814,7 +447814,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 725,
+      "sourceLine": 715,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447835,7 +447835,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 726,
+      "sourceLine": 716,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447856,7 +447856,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 727,
+      "sourceLine": 717,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447877,7 +447877,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 728,
+      "sourceLine": 718,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447898,7 +447898,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 729,
+      "sourceLine": 719,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447919,7 +447919,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 730,
+      "sourceLine": 720,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447940,7 +447940,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 731,
+      "sourceLine": 721,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447961,7 +447961,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 732,
+      "sourceLine": 722,
       "sections": [
         "package:xhttp.client"
       ]
@@ -447982,7 +447982,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 737,
+      "sourceLine": 727,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448003,7 +448003,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 738,
+      "sourceLine": 728,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448024,7 +448024,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 739,
+      "sourceLine": 729,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448045,7 +448045,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 740,
+      "sourceLine": 730,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448088,7 +448088,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 742,
+      "sourceLine": 732,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448109,7 +448109,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 759,
+      "sourceLine": 749,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448130,7 +448130,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 760,
+      "sourceLine": 750,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448151,7 +448151,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 761,
+      "sourceLine": 751,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448172,7 +448172,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 762,
+      "sourceLine": 752,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448215,7 +448215,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 764,
+      "sourceLine": 754,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448236,7 +448236,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 784,
+      "sourceLine": 774,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448265,7 +448265,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 786,
+      "sourceLine": 776,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448286,7 +448286,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 788,
+      "sourceLine": 778,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448307,7 +448307,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 789,
+      "sourceLine": 779,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448328,7 +448328,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 790,
+      "sourceLine": 780,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448349,7 +448349,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 791,
+      "sourceLine": 781,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448370,7 +448370,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 792,
+      "sourceLine": 782,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448399,7 +448399,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 793,
+      "sourceLine": 783,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448420,7 +448420,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 796,
+      "sourceLine": 786,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448441,7 +448441,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 800,
+      "sourceLine": 790,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448462,7 +448462,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 804,
+      "sourceLine": 794,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448483,7 +448483,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 808,
+      "sourceLine": 798,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448504,7 +448504,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 812,
+      "sourceLine": 802,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448525,7 +448525,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 816,
+      "sourceLine": 806,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448546,7 +448546,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 820,
+      "sourceLine": 810,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448567,7 +448567,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 824,
+      "sourceLine": 814,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448588,7 +448588,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 828,
+      "sourceLine": 818,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448609,7 +448609,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 832,
+      "sourceLine": 822,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448630,7 +448630,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 836,
+      "sourceLine": 826,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448651,7 +448651,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 840,
+      "sourceLine": 830,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448672,7 +448672,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 844,
+      "sourceLine": 834,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448693,7 +448693,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 848,
+      "sourceLine": 838,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448714,7 +448714,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 852,
+      "sourceLine": 842,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448735,7 +448735,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 856,
+      "sourceLine": 846,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448756,7 +448756,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 860,
+      "sourceLine": 850,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448777,7 +448777,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 864,
+      "sourceLine": 854,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448798,7 +448798,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 868,
+      "sourceLine": 858,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448819,7 +448819,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 872,
+      "sourceLine": 862,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448840,7 +448840,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 876,
+      "sourceLine": 866,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448861,49 +448861,49 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 880,
+      "sourceLine": 870,
       "sections": [
         "package:xhttp.client"
       ]
     },
     {
-      "id": "extension:xhttp.client.HttpResult.takeTcp:a2eeb527eab63e92",
+      "id": "extension:xhttp.client.HttpResult.takeTcp:c12b85fd2ede4ab9",
       "name": "xhttp.client.HttpResult.takeTcp",
       "language": "xlang",
       "category": "extension",
       "module": "xhttp.client",
       "kind": "method",
-      "signature": "xhttp.client.HttpResult.takeTcp() as TcpStream?",
+      "signature": "xhttp.client.HttpResult.takeTcp() as HttpUpgradeStream?",
       "parameters": [],
-      "returns": "TcpStream?",
+      "returns": "HttpUpgradeStream?",
       "description": "",
       "example": "",
       "insert": "xhttp.client.HttpResult.takeTcp",
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 884,
+      "sourceLine": 874,
       "sections": [
         "package:xhttp.client"
       ]
     },
     {
-      "id": "extension:xhttp.client.HttpResult.takeTls:91b7029016604851",
+      "id": "extension:xhttp.client.HttpResult.takeTls:0d774dae92332c49",
       "name": "xhttp.client.HttpResult.takeTls",
       "language": "xlang",
       "category": "extension",
       "module": "xhttp.client",
       "kind": "method",
-      "signature": "xhttp.client.HttpResult.takeTls() as TlsStream?",
+      "signature": "xhttp.client.HttpResult.takeTls() as HttpUpgradeStream?",
       "parameters": [],
-      "returns": "TlsStream?",
+      "returns": "HttpUpgradeStream?",
       "description": "",
       "example": "",
       "insert": "xhttp.client.HttpResult.takeTls",
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 892,
+      "sourceLine": 878,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448924,7 +448924,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 918,
+      "sourceLine": 894,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448953,7 +448953,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 920,
+      "sourceLine": 896,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448974,7 +448974,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 922,
+      "sourceLine": 898,
       "sections": [
         "package:xhttp.client"
       ]
@@ -448995,7 +448995,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 923,
+      "sourceLine": 899,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449016,7 +449016,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 924,
+      "sourceLine": 900,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449037,7 +449037,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 925,
+      "sourceLine": 901,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449058,7 +449058,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 926,
+      "sourceLine": 902,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449108,7 +449108,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 927,
+      "sourceLine": 903,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449165,7 +449165,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 931,
+      "sourceLine": 907,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449194,7 +449194,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 937,
+      "sourceLine": 913,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449230,19 +449230,19 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 941,
+      "sourceLine": 917,
       "sections": [
         "package:xhttp.client"
       ]
     },
     {
-      "id": "extension:xhttp.client.HttpClient.open:a67547075a5f5c3c",
+      "id": "extension:xhttp.client.HttpClient.open:e87dde2a6f505381",
       "name": "xhttp.client.HttpClient.open",
       "language": "xlang",
       "category": "extension",
       "module": "xhttp.client",
       "kind": "method",
-      "signature": "static xhttp.client.HttpClient.open(NetEngine engine, TlsConfig tlsConfig) as HttpClient",
+      "signature": "static xhttp.client.HttpClient.open(NetEngine engine, TlsClientContext tlsConfig) as HttpClient",
       "parameters": [
         {
           "name": "engine",
@@ -449253,7 +449253,7 @@
         },
         {
           "name": "tlsConfig",
-          "type": "TlsConfig",
+          "type": "TlsClientContext",
           "optional": false,
           "default": "",
           "description": ""
@@ -449266,19 +449266,19 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 954,
+      "sourceLine": 930,
       "sections": [
         "package:xhttp.client"
       ]
     },
     {
-      "id": "extension:xhttp.client.HttpClient.open:debda6c789749ac1",
+      "id": "extension:xhttp.client.HttpClient.open:2246f3da34462132",
       "name": "xhttp.client.HttpClient.open",
       "language": "xlang",
       "category": "extension",
       "module": "xhttp.client",
       "kind": "method",
-      "signature": "static xhttp.client.HttpClient.open(NetEngine engine, TlsConfig tlsConfig, HttpClientConfig config) as HttpClient",
+      "signature": "static xhttp.client.HttpClient.open(NetEngine engine, TlsClientContext tlsConfig, HttpClientConfig config) as HttpClient",
       "parameters": [
         {
           "name": "engine",
@@ -449289,7 +449289,7 @@
         },
         {
           "name": "tlsConfig",
-          "type": "TlsConfig",
+          "type": "TlsClientContext",
           "optional": false,
           "default": "",
           "description": ""
@@ -449309,7 +449309,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 961,
+      "sourceLine": 937,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449330,7 +449330,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 979,
+      "sourceLine": 947,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449359,7 +449359,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 983,
+      "sourceLine": 951,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449395,7 +449395,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 987,
+      "sourceLine": 955,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449424,7 +449424,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 999,
+      "sourceLine": 967,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449460,7 +449460,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 1003,
+      "sourceLine": 971,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449489,7 +449489,7 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 1010,
+      "sourceLine": 978,
       "sections": [
         "package:xhttp.client"
       ]
@@ -449525,7 +449525,280 @@
       "version": "1.0.0",
       "requiredImport": "xhttp.client",
       "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
-      "sourceLine": 1014,
+      "sourceLine": 982,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream:ccdaf950777b8b5d",
+      "name": "xhttp.client.HttpUpgradeStream",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "type",
+      "signature": "class xhttp.client.HttpUpgradeStream",
+      "parameters": [],
+      "returns": "",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1005,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.close:2c44cb15f13e9e29",
+      "name": "xhttp.client.HttpUpgradeStream.close",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "xhttp.client.HttpUpgradeStream.close() as bool",
+      "parameters": [],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.close",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1009,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.take:f733a173fa0e0911",
+      "name": "xhttp.client.HttpUpgradeStream.take",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "static xhttp.client.HttpUpgradeStream.take(HttpResult result, bool secure) as HttpUpgradeStream?",
+      "parameters": [
+        {
+          "name": "result",
+          "type": "HttpResult",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "secure",
+          "type": "bool",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "HttpUpgradeStream?",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.take",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1017,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.peek:1fd20783f3b657d7",
+      "name": "xhttp.client.HttpUpgradeStream.peek",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "xhttp.client.HttpUpgradeStream.peek(int limit = 65536) as Buffer",
+      "parameters": [
+        {
+          "name": "limit",
+          "type": "int",
+          "optional": true,
+          "default": "65536",
+          "description": ""
+        }
+      ],
+      "returns": "Buffer",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.peek",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1023,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.consume:0f237c9d59c087ca",
+      "name": "xhttp.client.HttpUpgradeStream.consume",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "xhttp.client.HttpUpgradeStream.consume(int count) as bool",
+      "parameters": [
+        {
+          "name": "count",
+          "type": "int",
+          "optional": false,
+          "default": "",
+          "description": ""
+        }
+      ],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.consume",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1027,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.recv:3f9031983e01c43c",
+      "name": "xhttp.client.HttpUpgradeStream.recv",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "xhttp.client.HttpUpgradeStream.recv(int limit = 65536, int timeoutMs = 8000) as Buffer",
+      "parameters": [
+        {
+          "name": "limit",
+          "type": "int",
+          "optional": true,
+          "default": "65536",
+          "description": ""
+        },
+        {
+          "name": "timeoutMs",
+          "type": "int",
+          "optional": true,
+          "default": "8000",
+          "description": ""
+        }
+      ],
+      "returns": "Buffer",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.recv",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1031,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.send:76228473ec95a30a",
+      "name": "xhttp.client.HttpUpgradeStream.send",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "xhttp.client.HttpUpgradeStream.send(string data, int timeoutMs = 8000) as bool",
+      "parameters": [
+        {
+          "name": "data",
+          "type": "string",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "timeoutMs",
+          "type": "int",
+          "optional": true,
+          "default": "8000",
+          "description": ""
+        }
+      ],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.send",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1035,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.send:1e8c5cef119900fb",
+      "name": "xhttp.client.HttpUpgradeStream.send",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "xhttp.client.HttpUpgradeStream.send(Buffer data, int timeoutMs = 8000) as bool",
+      "parameters": [
+        {
+          "name": "data",
+          "type": "Buffer",
+          "optional": false,
+          "default": "",
+          "description": ""
+        },
+        {
+          "name": "timeoutMs",
+          "type": "int",
+          "optional": true,
+          "default": "8000",
+          "description": ""
+        }
+      ],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.send",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1039,
+      "sections": [
+        "package:xhttp.client"
+      ]
+    },
+    {
+      "id": "extension:xhttp.client.HttpUpgradeStream.drain:b3d5d06a85e581d1",
+      "name": "xhttp.client.HttpUpgradeStream.drain",
+      "language": "xlang",
+      "category": "extension",
+      "module": "xhttp.client",
+      "kind": "method",
+      "signature": "xhttp.client.HttpUpgradeStream.drain(int timeoutMs = 8000) as bool",
+      "parameters": [
+        {
+          "name": "timeoutMs",
+          "type": "int",
+          "optional": true,
+          "default": "8000",
+          "description": ""
+        }
+      ],
+      "returns": "bool",
+      "description": "",
+      "example": "",
+      "insert": "xhttp.client.HttpUpgradeStream.drain",
+      "version": "1.0.0",
+      "requiredImport": "xhttp.client",
+      "source": "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl",
+      "sourceLine": 1043,
       "sections": [
         "package:xhttp.client"
       ]
@@ -808206,7 +808479,7 @@
     {
       "id": "package:xhttp.client",
       "title": "xhttp.client 使用说明",
-      "markdown": "# xhttp.client\n\n`xhttp.client` 提供 HTTP 客户端的请求对象与后续传输层。当前第一阶段已经完成\n拥有型 `Request`：方法、URL、Header、Trailer、正文、查询参数、urlencoded\n表单和 `multipart/form-data` 使用同一套失败原子契约。\n\n`Request.headers()` 与 `trailers()` 返回独立快照；`body()` 返回新的不可变正文\n引用。设置 `Body` 或 FormData 时不强制把流式正文拼接到连续缓冲，保留 XRT 的\n高性能组合路径。\n\n```xlang\nimport xhttp.client\nfrom xhttp.client import Request\n\nRequest request = Request.make(\"POST\", \"https://example.test/items\")\nrequest.setHeader(\"Accept\", \"application/json\")\nrequest.setBody(\"{\\\"name\\\":\\\"xrt\\\"}\", \"application/json\")\n```\n\n方法、URL、目标、主机、原因短语和 Header 文本优先转交原生 Buffer 的分配；\n含内嵌 NUL 的结果保留按长度转换，响应正文不走零结尾文本快路。\n\n定向 C 测试：\n\n```text\npwsh -NoProfile -File tools\\run_extlib_c.ps1 -Package xhttp.client -Source release\\extlibs\\xhttp.client\\test\\buffer_transfer.c\n```\n\n当前 XLang `check` 仍先被依赖包 `xhttp.multipart` 的 `Buffer.appendBytes` 语义错误\n阻断；通过上述 C 边界测试不等于客户端全链路验收。\n",
+      "markdown": "# xhttp.client\n\n这个兼容分包支持 HTTP/1.1 请求构建、报文交换、同步和异步调用、HTTPS 以及 101 协议升级。依赖同一交付目录的 `xhttp`、`xhttp.protocol`、`xhttp.body`、`xhttp.multipart` 和 `xhttp.form_data`。\n\n## 构建请求\n\n```xlang\nimport xhttp\nfrom xhttp import QueryParams\nimport xhttp.client\nfrom xhttp.client import Request\n\nfunc main(...) as int\n    auto request = Request.make(\"GET\", \"https://example.test/items\")\n    auto query = QueryParams.createEmpty()\n    assert query.append(\"q\", \"xrt runtime\")\n    request.setQuery(query)\n    query.close()\n    println(request.prepare().target)\n    return 0\nend\n```\n\n`setQuery` 和 `setForm` 仅在调用期间借用参数。方法、URL 和字段设置失败时保留原值。`headers()` 与 `trailers()` 返回独立快照。`body()` 返回新的正文引用。设置 Body 或 FormData 时保留流式路径。二进制内容使用 Buffer。\n\n## 发送与关闭\n\n先启动 `NetEngine`，用 `HttpClient.open(engine)` 建立客户端。默认配置使用系统信任库。自定义证书验证使用 `HttpClient.open(engine, context)`，其中 `context` 是 `TlsClientContext`。仅支持 HTTP/1.1，不能指定 h2 或附加恢复会话。设置明确的超时和响应正文上限可使用 `HttpCallOptions(8000, 8000, 1048576)`。\n\n`execute` 返回 HttpResult，`executeAsync` 返回可等待的 Future。调用 `result.takeResponse()` 取走响应。在关闭网络引擎之前调用 `client.drain()` 并等待 `client.waitClosed()`。可运行 `examples/loopback.xl` 验证一次完整请求。\n\n## 处理升级\n\n响应码为 101 且 `result.upgraded` 为真时，按传输类型使用 `result.takeTcp()` 或 `result.takeTls()`。返回类型为 `HttpUpgradeStream?`，旧代码中的显式 TcpStream 或 TlsStream 类型标注需要更新。选错类型、重复获取或普通响应均返回 null。流由新所有者独占。\n\n- `peek(limit)` 返回当前预读块的独立副本，`consume(count)` 确认相应的字节数。超出该块时返回 false，读取位置不变。\n- `recv(limit, timeoutMs)` 先交付尚未消费的预读字节。读取超时后可以重试，尚未完成的读取由流持有。默认上限 65536 字节，默认超时 8000 毫秒。\n- `send(text)` 或 `send(buffer)` 提交一段数据，`drain(timeoutMs)` 等待发送队列排空。TCP 队列已满时可稍后重试。TLS 发送确认超时会中止连接，避免重复提交同一帧。\n- 顺序执行各项操作，结束时调用 `close()`。放弃尚未关闭的流会中止连接。\n\n## 本地验证\n\n在仓库根目录执行以下命令。传输测试仅监听回环地址，使用项目自带的离线测试证书、私有测试根和固定校验时间。\n\n```text\npython -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.client\npwsh -NoProfile -File tools/run_extlib_c.ps1 -Package xhttp.client -Source release/win_x64/extlibs/xhttp.client/test/buffer_transfer.c\n```\n",
       "source": "release/win_x64/extlibs/xhttp.client/README.md",
       "sourceLine": 1
     },
@@ -814781,9 +815054,9 @@
       "release/win_x64/extlibs/xhttp.body_stream/README.md": "d0d1bcdbb93abd74739a80748e6057b9ae78fa6377c29194e0b1df6c860c8446",
       "release/win_x64/extlibs/xhttp.body_stream/src/xlang/xhttp_body_stream.xl": "678d9b5dc11bf5d2e02dc2047075eeb46743acaf3097212663b9bde9390458b7",
       "release/win_x64/extlibs/xhttp.body_stream/xlang.package.json": "1874039f1a68f4e057f397b5863007d4ea73c4e16c8dd1dd15480fd6f53560f0",
-      "release/win_x64/extlibs/xhttp.client/README.md": "44479fbe1d153e3b69fa420fe2a8c626cb0ef9558d2916326d3b150f9423e6d4",
-      "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl": "cb5d2fab0877bd5e502760a96ce31070886265a114103959764ea886625b965c",
-      "release/win_x64/extlibs/xhttp.client/xlang.package.json": "37b6420aece045082edde9c24aef1eca18766da4f48f414aae9553faa3bb0db5",
+      "release/win_x64/extlibs/xhttp.client/README.md": "344f5a57b8ecc7ccd529c7d09d2530b90272df5731cda86501e0a968009f12ac",
+      "release/win_x64/extlibs/xhttp.client/src/xlang/xhttp_client.xl": "be9ff3767e37f2ba94a9276d0a7032989826c33a7e8298dfa6e768a6326b3b02",
+      "release/win_x64/extlibs/xhttp.client/xlang.package.json": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e",
       "release/win_x64/extlibs/xhttp.form_data/README.md": "f77f7a871e7862b532a09d020501e1fe09d0a3e093c5383589dc1bc5126f3496",
       "release/win_x64/extlibs/xhttp.form_data/src/xlang/xhttp_form_data.xl": "2b23a2073113b36aa7c3c8d599dfc85e6e06796bb5b05e3f1e0feaf6477cf032",
       "release/win_x64/extlibs/xhttp.form_data/xlang.package.json": "4a0ad84094205d8193bf656559a2af1fd2d309ff018a890d5fbf9764142a8661",
@@ -816372,15 +816645,15 @@
       "_zlib"
     ],
     "publicAstKinds": {
-      "class": 832,
+      "class": 833,
       "field": 4009,
       "create": 147,
       "get": 1156,
       "native_extern_special": 131,
-      "func": 1399,
+      "func": 1406,
       "export_func": 1995,
       "export_const": 4086,
-      "native_extern_func": 7407,
+      "native_extern_func": 7408,
       "extern_func": 631,
       "enum": 2,
       "enum_variant": 9,

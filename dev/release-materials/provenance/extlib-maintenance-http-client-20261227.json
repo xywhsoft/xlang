@@ -1,0 +1,423 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "package": "xhttp.client",
+  "version": "1.0.0",
+  "beforeTreeSha256": "7165b7e728a1eee71f076ecc2760eb493a7e47327a785e7cca324e74ab59e8ce",
+  "treeSha256": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b",
+  "previous": "extlib-maintenance-http-joint-20261227.json",
+  "snapshotSha256": "2b24e9aa7a12442e2598e1ef2acd20be0e8274ee3a9ba109e5dfec0efe314b4c",
+  "unchangedSnapshotFiles": 26,
+  "guard": "dev/extlibs/qualification/check_http_compat.py",
+  "guardSha256": "44defdd84bf54524b35f4604f12e46cbf7bc07371250dd87062dba986bad6255",
+  "changes": {
+    "extlibs/xhttp.client/README.md": {
+      "beforeSha256": "44479fbe1d153e3b69fa420fe2a8c626cb0ef9558d2916326d3b150f9423e6d4",
+      "sha256": "344f5a57b8ecc7ccd529c7d09d2530b90272df5731cda86501e0a968009f12ac"
+    },
+    "extlibs/xhttp.client/include/xhttp_client_package.h": {
+      "beforeSha256": "5d2680a7e4003fd4cdd09133ddcb28d90592001170c6918a1947624224996aea",
+      "sha256": "911c2f901085b86623709bffc63d168b41d710e86d2afaad870c005898b8d2e5"
+    },
+    "extlibs/xhttp.client/src/xlang/xhttp_client.xl": {
+      "beforeSha256": "cb5d2fab0877bd5e502760a96ce31070886265a114103959764ea886625b965c",
+      "sha256": "be9ff3767e37f2ba94a9276d0a7032989826c33a7e8298dfa6e768a6326b3b02"
+    },
+    "extlibs/xhttp.client/src/xlang/xhttp_client_native_transport.c": {
+      "beforeSha256": "4cfb0336b2a590a044aedac8bb09d5f0f0a659556cbefef63242538648806c7f",
+      "sha256": "0c309fb547f673bc8fe2f7f40f80fa2c54146cecb50895a68bdefa5e71ec111f"
+    },
+    "extlibs/xhttp.client/test/xhttp_client_exchange_test.xl": {
+      "beforeSha256": "98f8b0b9edbde054d627b18c61f0f697786ce2b8bdee2fbbb7bc741b6606c7e0",
+      "sha256": "faa4dd0674d2a038bba3a9c3a500609cad0c01906aeeb43c6675d4dc575249f0"
+    },
+    "extlibs/xhttp.client/test/xhttp_client_request_test.xl": {
+      "beforeSha256": "17756356badacd123d9a19a833278dfdf2c17db3220aab5b3154eaaf13fff02f",
+      "sha256": "2cf87d54f1a6f79afd1e01dec05f2b2da18317922fd490489ec6187168136122"
+    },
+    "extlibs/xhttp.client/test/xhttp_client_transport_test.xl": {
+      "beforeSha256": "e4804f2ef25649eb9293be1d375fa6b0255c0d51e84c902c8178baa0b9646215",
+      "sha256": "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47"
+    },
+    "extlibs/xhttp.client/xlang.package.json": {
+      "beforeSha256": "37b6420aece045082edde9c24aef1eca18766da4f48f414aae9553faa3bb0db5",
+      "sha256": "3f87b427e94e5d96b4c6354d14e6153476df5f5078bc3c034c39cf09c08db11e"
+    },
+    "extlibs/xhttp.client/examples/loopback.xl": {
+      "beforeSha256": null,
+      "sha256": "b723b30990ffb3557199e94d8761935115b1d9c1b75f95eff4d2a738c62b3637"
+    },
+    "extlibs/xhttp.client/include/legacy_client_params.h": {
+      "beforeSha256": null,
+      "sha256": "fccb4d5693f0f0be29cbe847938982c30981903c49fb3a7430795e325a6d67a4"
+    },
+    "extlibs/xhttp.client/src/xlang/xhttp_client_upgrade.c": {
+      "beforeSha256": null,
+      "sha256": "1cc4d071651a9f9f53d2a0e9007cdb9d21f97a220cab9409f1ba34e01d2de955"
+    }
+  },
+  "baseline": {
+    "checkFailures": {
+      "import.xl": 1,
+      "xhttp_client_request_test.xl": 1,
+      "xhttp_client_exchange_test.xl": 1,
+      "xhttp_client_transport_test.xl": 1
+    },
+    "firstDiagnostic": "Unresolved QueryParams.nativeHandle at xhttp_client.xl:309,315. The standard TCP/TLS raw constructors and legacy TLS engine accessors also changed.",
+    "beforeCwdDependentLinkExit": 1
+  },
+  "protocolProvider": "The current xhttp package provides the shared protocol and query symbols. Neither that package nor xrt has been edited. The request copies values while a typed QueryParams view is borrowed.",
+  "transport": "The runtime pins managed NetEngine and TlsClientContext inputs for a synchronous visit. The client pins its own engine and retains context and verifier. Tests bind only loopback addresses and verify localhost with an offline test CA and fixed fixture time.",
+  "compatibility": [
+    "HttpClient.open accepts TlsClientContext where older clients used TlsConfig. HTTP/1.1 ALPN only, with no caller-provided resume configuration.",
+    "HttpResult.takeTcp and takeTls now return HttpUpgradeStream? instead of TcpStream? and TlsStream?. One owner at a time. A timeout leaves an unfinished receive pending for a later call."
+  ],
+  "native": {
+    "gccFlags": [
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fsyntax-only"
+    ],
+    "units": 11,
+    "gccExit": 0,
+    "bufferTransferExit": 0,
+    "command": "pwsh -NoProfile -File tools/run_extlib_c.ps1 -Package xhttp.client -Source release/win_x64/extlibs/xhttp.client/test/buffer_transfer.c",
+    "runnerSha256": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818"
+  },
+  "readmeExample": {
+    "check": {
+      "exit": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "jit": {
+      "exit": 0,
+      "stdout": "/items?q=xrt+runtime\n",
+      "stderr": ""
+    },
+    "build": {
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "exe": {
+      "exit": 0,
+      "stdout": "/items?q=xrt+runtime\n",
+      "stderr": ""
+    }
+  },
+  "repeatedStandalone": {
+    "exe": "9cf083ed2c28ee7179b89864e6c9f7b89e79d2321b227fa33eb32478ad86ad68",
+    "test": "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47",
+    "runs": 8,
+    "exit": 0,
+    "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n"
+  },
+  "limitations": [
+    "Windows x64 only. Linux, external network deployments and extended load are pending.",
+    "Shared retirement failures still keep the full HTTP suite red.",
+    "The pre-existing xl.exe delivery mismatch remains outside this change."
+  ],
+  "stock": {
+    "inputs": {
+      "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "trees": {
+        "xhttp.client": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b",
+        "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+        "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+        "xhttp.protocol": "c3326aa078bcac2a87af87a05a15b70e0582d9c49695a2248e982d0c352efde1",
+        "xhttp.body": "bab8c94daf5f819afdcaf561fd28570a3d50ffdf115cc121e97dc8a5457b6b22",
+        "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+    },
+    "clientExit": 0,
+    "fullExit": 1,
+    "clientCases": [
+      {
+        "case": "xhttp.client/xhttp_client_request_test",
+        "sha256": "2cf87d54f1a6f79afd1e01dec05f2b2da18317922fd490489ec6187168136122",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.client Request package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.client Request package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.client/xhttp_client_exchange_test",
+        "sha256": "faa4dd0674d2a038bba3a9c3a500609cad0c01906aeeb43c6675d4dc575249f0",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.client/xhttp_client_transport_test",
+        "sha256": "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.client/loopback",
+        "sha256": "b723b30990ffb3557199e94d8761935115b1d9c1b75f95eff4d2a738c62b3637",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "200 hello\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "200 hello\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ],
+    "unchangedInputs": true,
+    "fullGateReportSha256": "b0151946b38c0cc5c068249547d458486e7ed31001bdf99107af1c776f4f9273",
+    "earlierCasesIdentical": 18,
+    "totalCases": 22,
+    "passing": 16,
+    "failures": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_file/xhttp_body_file_test",
+      "xhttp.body_stream/xhttp_body_stream_test",
+      "xhttp.protocol/boundaries",
+      "xhttp.protocol/http_protocol_globals"
+    ]
+  },
+  "source": {
+    "inputs": {
+      "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+      "trees": {
+        "xhttp.client": "a87c96b15b2374d1c69c1c19becaa94be0c1f7acd32be02c446428023396d97b",
+        "xhttp.form_data": "69d15e76045b4ac26a9896832447013fe7dfb112bb2434c9271af001bd9d5135",
+        "xhttp.multipart": "bc5931beb2d9bcd1cba65205ee86a5cc093171eb6aeb61e5b47dc01f76c29e5c",
+        "xhttp.protocol": "c3326aa078bcac2a87af87a05a15b70e0582d9c49695a2248e982d0c352efde1",
+        "xhttp.body": "bab8c94daf5f819afdcaf561fd28570a3d50ffdf115cc121e97dc8a5457b6b22",
+        "xhttp": "03e3ac2666e57d0f70ee10f7cb7363c92e83697399bb8515e7ac11cfec5c3a14"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4"
+    },
+    "clientExit": 0,
+    "fullExit": 1,
+    "clientCases": [
+      {
+        "case": "xhttp.client/xhttp_client_request_test",
+        "sha256": "2cf87d54f1a6f79afd1e01dec05f2b2da18317922fd490489ec6187168136122",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.client Request package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.client Request package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.client/xhttp_client_exchange_test",
+        "sha256": "faa4dd0674d2a038bba3a9c3a500609cad0c01906aeeb43c6675d4dc575249f0",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP/1 plan, exchange and response ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.client/xhttp_client_transport_test",
+        "sha256": "5706d14083dc6cfc76ffdac1814821ac5732cf454e27ed37a6780099a6692a47",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.client/loopback",
+        "sha256": "b723b30990ffb3557199e94d8761935115b1d9c1b75f95eff4d2a738c62b3637",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "200 hello\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "200 hello\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ],
+    "unchangedInputs": true,
+    "fullGateReportSha256": "0f3a6b595f1b7bfaecc614268f2137a991d03ec0a08637fc0295f4545f9ed86f",
+    "earlierCasesIdentical": 18,
+    "totalCases": 22,
+    "passing": 18,
+    "failures": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_file/xhttp_body_file_test",
+      "xhttp.body_stream/xhttp_body_stream_test"
+    ]
+  },
+  "ide": {
+    "catalogSha256": "fad713a3c35f2d50f3bb9f29fa06048e0917459249a20e92fc0cabd7ade274d3",
+    "sourceIndexSha256": "94d2f38fde70c5094bee44b41214e627fab9efc4e210c37cd1c8bdb2e4af73ff",
+    "added": 13,
+    "removed": 4,
+    "validatedEntries": 22939,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "patches": {
+    "dev/extlibs/http-client/package.patch": "bb1b3dbae50188719a0909d11aedae2cc2aa7295610942f04492e064bfe02bbd"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

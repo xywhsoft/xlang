@@ -11,6 +11,8 @@ from xhttp.form_data import FormData
 
 
 
+extern "xhttp_client_params_borrow" @header("legacy_client_params.h") @no_raise @c_const(1) func __xhttp_request_params(
+    point request, QueryParams params, bool form) as bool
 extern "xhttp_client_last_error" func __xhttp_client_error_native() as point
 extern "xhttp_client_request_create" func __xhttp_client_request_create(
     string method, c_size methodSize,
@@ -18,10 +20,6 @@ extern "xhttp_client_request_create" func __xhttp_client_request_create(
 extern "xhttp_client_plan_prepare" func __xhttp_client_plan_prepare(
     point request, c_longlong targetForm,
     string customTarget, c_size customTargetSize) as point
-extern "xl6_xrt_tls_stream_adopt" func __xhttp_client_tls_stream_adopt(
-    point stream) as point
-extern "xhttp_client_tls_stream_discard" func __xhttp_client_tls_stream_discard(
-    point stream)
 extern "xhttp_client_buffer_take_cstr" func __xhttp_client_buffer_take_cstr(point handle) as point
 
 
@@ -306,13 +304,13 @@ export class Request
     end
 
     func setQuery(QueryParams params)
-        if not self.setParamsNative(params.nativeHandle(), false) then
+        if not __xhttp_request_params(self.nativeHandle(), params, false) then
             throw ValueError __xhttp_client_error()
         end
     end
 
     func setForm(QueryParams params)
-        if not self.setParamsNative(params.nativeHandle(), true) then
+        if not __xhttp_request_params(self.nativeHandle(), params, true) then
             throw ValueError __xhttp_client_error()
         end
     end
@@ -690,20 +688,12 @@ end
 
 
 
-extern "xhttp_client_create" func __xhttp_client_create(
-    point engine, c_longlong timeoutMs,
+extern "xhttp_client_open_engine" func __xhttp_client_create(
+    NetEngine engine, c_longlong timeoutMs,
     c_longlong idleTimeoutMs, bool systemTrust) as point
-extern "xhttp_client_create_tls" func __xhttp_client_create_tls(
-    point engine, point tlsContext, point tlsVerifier,
+extern "xhttp_client_open_context" func __xhttp_client_create_tls(
+    NetEngine engine, TlsClientContext context,
     c_longlong timeoutMs, c_longlong idleTimeoutMs) as point
-extern "xl6ExtlibTlsLeaseCreateHandle" func __xhttp_client_tls_lease_create(
-    point tlsConfig) as point
-extern "xl6ExtlibTlsLeaseReleaseHandle" func __xhttp_client_tls_lease_release(
-    point lease)
-extern "xl6ExtlibTlsLeaseContextHandle" func __xhttp_client_tls_lease_context(
-    point lease) as point
-extern "xl6ExtlibTlsLeaseShareVerifierHandle" func __xhttp_client_tls_lease_share_verifier(
-    point lease) as point
 extern "xhttp_client_result_ref" func __xhttp_client_result_ref(
     point handle) as point
 
@@ -881,26 +871,12 @@ export class HttpResult
         return Response(__xhttp_client_handle(self.takeResponseNative()))
     end
 
-    func takeTcp() as TcpStream?
-        point stream = self.takeTcpNative()
-        if stream == null then
-            return null
-        end
-        return TcpStream(stream)
+    func takeTcp() as HttpUpgradeStream?
+        return HttpUpgradeStream.take(self, false)
     end
 
-    func takeTls() as TlsStream?
-        point nativeStream = self.takeTlsNative()
-        point stream
-        if nativeStream == null then
-            return null
-        end
-        stream = __xhttp_client_tls_stream_adopt(nativeStream)
-        if stream == null then
-            __xhttp_client_tls_stream_discard(nativeStream)
-            return null
-        end
-        return TlsStream(stream)
+    func takeTls() as HttpUpgradeStream?
+        return HttpUpgradeStream.take(self, true)
     end
 end
 
@@ -943,38 +919,30 @@ export class HttpClient
         HttpClientConfig config
     ) as HttpClient
         point created = __xhttp_client_create(
-            engine.nativeHandle(),
+            engine,
             c_longlong(config.timeoutMs),
-			c_longlong(config.idleTimeoutMs),
-			config.systemTrust
-		)
-		return HttpClient(__xhttp_client_handle(created))
-	end
+            c_longlong(config.idleTimeoutMs),
+            config.systemTrust
+        )
+        return HttpClient(__xhttp_client_handle(created))
+    end
 
-	static func open(
-		NetEngine engine,
-		TlsConfig tlsConfig
-	) as HttpClient
-		return HttpClient.open(engine, tlsConfig, HttpClientConfig())
-	end
+    static func open(
+        NetEngine engine,
+        TlsClientContext tlsConfig
+    ) as HttpClient
+        return HttpClient.open(engine, tlsConfig, HttpClientConfig())
+    end
 
-	static func open(
-		NetEngine engine,
-		TlsConfig tlsConfig,
-		HttpClientConfig config
-	) as HttpClient
-		point lease = __xhttp_client_tls_lease_create(
-			tlsConfig.nativeHandle())
-		point created = __xhttp_client_create_tls(
-			engine.nativeHandle(),
-			__xhttp_client_tls_lease_context(lease),
-			__xhttp_client_tls_lease_share_verifier(lease),
-			c_longlong(config.timeoutMs),
-			c_longlong(config.idleTimeoutMs)
-		)
-		__xhttp_client_tls_lease_release(lease)
-		return HttpClient(__xhttp_client_handle(created))
-	end
+    static func open(
+        NetEngine engine,
+        TlsClientContext tlsConfig,
+        HttpClientConfig config
+    ) as HttpClient
+        point created = __xhttp_client_create_tls(
+            engine, tlsConfig, c_longlong(config.timeoutMs), c_longlong(config.idleTimeoutMs))
+        return HttpClient(__xhttp_client_handle(created))
+    end
 
     get valid() as bool
         return self.nativeHandle() != null
@@ -1023,5 +991,56 @@ export class HttpClient
             c_longlong(options.responseBodyLimit),
             boxer
         )
+    end
+end
+
+
+
+extern "xhttp_client_upgrade_take" func __xhttp_client_upgrade_take(point result, bool secure) as point
+
+
+
+// 升级流由调用方独占，读取和发送不能与另一项操作并发执行。
+// peek 返回独立副本，consume 只接受未消费的预读字节数。
+export class HttpUpgradeStream
+    private native point handle
+    private extern "xhttp_client_upgrade_wrap" create(point handle)
+    extern "xhttp_client_upgrade_drop" destroy()
+    extern "xhttp_client_upgrade_close" func close() as bool
+    private extern "xhttp_client_upgrade_consume" func consumeNative(c_longlong count) as bool
+    private extern "xhttp_client_upgrade_read" func readNative(c_longlong limit, c_longlong timeout, bool peek) as point
+    private extern "xhttp_client_upgrade_send" func sendNative(string data, c_size size, c_longlong timeout) as bool
+    private extern "xhttp_client_upgrade_drain" func drainNative(c_longlong timeout) as bool
+
+    private extern "xhttp_client_upgrade_send_buffer" func sendBufferNative(point data, c_size size, c_longlong timeout) as bool
+
+    static func take(HttpResult result, bool secure) as HttpUpgradeStream?
+        point owned = __xhttp_client_upgrade_take(result.nativeHandle(), secure)
+        if owned == null then return null end
+        return HttpUpgradeStream(owned)
+    end
+
+    func peek(int limit = 65536) as Buffer
+        return Buffer(__xhttp_client_handle(self.readNative(c_longlong(limit), c_longlong(8000), true)))
+    end
+
+    func consume(int count) as bool
+        return self.consumeNative(c_longlong(count))
+    end
+
+    func recv(int limit = 65536, int timeoutMs = 8000) as Buffer
+        return Buffer(__xhttp_client_handle(self.readNative(c_longlong(limit), c_longlong(timeoutMs), false)))
+    end
+
+    func send(string data, int timeoutMs = 8000) as bool
+        return self.sendNative(data, c_size(string.byteLen(data)), c_longlong(timeoutMs))
+    end
+
+    func send(Buffer data, int timeoutMs = 8000) as bool
+        return self.sendBufferNative(data.data(), c_size(data.len()), c_longlong(timeoutMs))
+    end
+
+    func drain(int timeoutMs = 8000) as bool
+        return self.drainNative(c_longlong(timeoutMs))
     end
 end

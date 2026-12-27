@@ -23,6 +23,11 @@ CASES = {
         "xhttp_body_file_test": "xhttp.body_file package ok",
     },
     "xhttp.body_stream": {"xhttp_body_stream_test": "xhttp.body_stream package ok"},
+    "xhttp.client": {
+        "xhttp_client_request_test": "xhttp.client Request package ok",
+        "xhttp_client_exchange_test": "xhttp.client HTTP/1 plan, exchange and response ok",
+        "xhttp_client_transport_test": "xhttp.client HTTP, HTTPS, Future and Upgrade package ok",
+    },
     "xhttp.form_data": {
         "boundaries": "HTTP form data binding boundaries: PASS",
         "xhttp_form_data_test": "xhttp.form_data package ok",
@@ -40,7 +45,7 @@ CASES = {
 }
 GLOBALS = HERE / "http_protocol_globals.xl"
 JOINT = HERE / "http_joint.xl"
-JOINT_PACKAGES = frozenset(CASES)
+JOINT_PACKAGES = frozenset(CASES) - {"xhttp.client"}
 
 
 def sha256(path):
@@ -89,6 +94,8 @@ def cases(packages, names, joint=False):
             raise ValueError(f"{name} test inventory changed: {sorted(found ^ set(CASES[name]))}")
         for stem, output in CASES[name].items():
             yield name, directory / (stem + ".xl"), output
+        if name == "xhttp.client":
+            yield name, packages / name / "examples/loopback.xl", "200 hello"
         if name == "xhttp.body_file":
             yield name, packages / name / "examples/read_range.xl", "payload"
         if name == "xhttp.protocol":

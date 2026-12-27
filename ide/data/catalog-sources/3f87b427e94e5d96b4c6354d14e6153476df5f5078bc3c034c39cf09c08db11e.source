@@ -7,17 +7,6 @@
   "artifact": {
     "kind": "source",
     "cSources": [
-      "src/http/http_client_request.c",
-      "src/http/http_client_request_trailers.c",
-      "src/http/http_client_request_te.c",
-      "src/http/http_client_request_query.c",
-      "src/http/http_client_request_form.c",
-      "src/http/http_client_request_form_data.c",
-      "src/http/http_client_prepare.c",
-      "src/http/http_client_response.c",
-      "src/http/http_client_exchange.c",
-      "src/http/http_client_exchange_output.c",
-      "src/http/http_client_exchange_input.c",
       "src/http/http_client_stream.c",
       "src/http/http_client_runtime.c",
       "src/http/http_client_tcp.c",
@@ -27,8 +16,10 @@
       "src/xlang/xhttp_client_native_request.c",
       "src/xlang/xhttp_client_native_response.c",
       "src/xlang/xhttp_client_native_exchange.c",
-      "src/xlang/xhttp_client_native_transport.c"
+      "src/xlang/xhttp_client_native_transport.c",
+      "src/xlang/xhttp_client_upgrade.c"
     ],
+    "includeDirs": ["include"],
     "xlSources": [
       "src/xlang/xhttp_client.xl"
     ],
@@ -43,15 +34,18 @@
       "XRT_MODULE_CANCEL",
       "XRT_MODULE_FUTURE_BRIDGE",
       "XRT_MODULE_NET_TCP_DIAL",
+      "XRT_MODULE_NET_TCP_FUTURE",
+      "XRT_MODULE_TLS_STREAM_FUTURE",
       "XRT_MODULE_SPIN",
       "XRT_MODULE_TLS_STREAM_DIAL",
       "XRT_MODULE_TLS_CLIENT_VERIFY",
       "XRT_MODULE_X509_STORE_SYSTEM",
       "XRT_MODULE_IO_BUFFER",
-      "XRT_MODULE_VALUE",
+      "XRT_MODULE_VALUE_CONTAINER",
       "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
     ],
     "runtimeSymbols": [
+      "xl6ForeignNetClientVisitV1",
       "xl6FutureDestroy",
       "xl6FutureLinkCancel",
       "xl6FutureThenOwned"

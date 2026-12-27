@@ -1,0 +1,48 @@
+# xhttp.client
+
+这个兼容分包支持 HTTP/1.1 请求构建、报文交换、同步和异步调用、HTTPS 以及 101 协议升级。依赖同一交付目录的 `xhttp`、`xhttp.protocol`、`xhttp.body`、`xhttp.multipart` 和 `xhttp.form_data`。
+
+## 构建请求
+
+```xlang
+import xhttp
+from xhttp import QueryParams
+import xhttp.client
+from xhttp.client import Request
+
+func main(...) as int
+    auto request = Request.make("GET", "https://example.test/items")
+    auto query = QueryParams.createEmpty()
+    assert query.append("q", "xrt runtime")
+    request.setQuery(query)
+    query.close()
+    println(request.prepare().target)
+    return 0
+end
+```
+
+`setQuery` 和 `setForm` 仅在调用期间借用参数。方法、URL 和字段设置失败时保留原值。`headers()` 与 `trailers()` 返回独立快照。`body()` 返回新的正文引用。设置 Body 或 FormData 时保留流式路径。二进制内容使用 Buffer。
+
+## 发送与关闭
+
+先启动 `NetEngine`，用 `HttpClient.open(engine)` 建立客户端。默认配置使用系统信任库。自定义证书验证使用 `HttpClient.open(engine, context)`，其中 `context` 是 `TlsClientContext`。仅支持 HTTP/1.1，不能指定 h2 或附加恢复会话。设置明确的超时和响应正文上限可使用 `HttpCallOptions(8000, 8000, 1048576)`。
+
+`execute` 返回 HttpResult，`executeAsync` 返回可等待的 Future。调用 `result.takeResponse()` 取走响应。在关闭网络引擎之前调用 `client.drain()` 并等待 `client.waitClosed()`。可运行 `examples/loopback.xl` 验证一次完整请求。
+
+## 处理升级
+
+响应码为 101 且 `result.upgraded` 为真时，按传输类型使用 `result.takeTcp()` 或 `result.takeTls()`。返回类型为 `HttpUpgradeStream?`，旧代码中的显式 TcpStream 或 TlsStream 类型标注需要更新。选错类型、重复获取或普通响应均返回 null。流由新所有者独占。
+
+- `peek(limit)` 返回当前预读块的独立副本，`consume(count)` 确认相应的字节数。超出该块时返回 false，读取位置不变。
+- `recv(limit, timeoutMs)` 先交付尚未消费的预读字节。读取超时后可以重试，尚未完成的读取由流持有。默认上限 65536 字节，默认超时 8000 毫秒。
+- `send(text)` 或 `send(buffer)` 提交一段数据，`drain(timeoutMs)` 等待发送队列排空。TCP 队列已满时可稍后重试。TLS 发送确认超时会中止连接，避免重复提交同一帧。
+- 顺序执行各项操作，结束时调用 `close()`。放弃尚未关闭的流会中止连接。
+
+## 本地验证
+
+在仓库根目录执行以下命令。传输测试仅监听回环地址，使用项目自带的离线测试证书、私有测试根和固定校验时间。
+
+```text
+python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.client
+pwsh -NoProfile -File tools/run_extlib_c.ps1 -Package xhttp.client -Source release/win_x64/extlibs/xhttp.client/test/buffer_transfer.c
+```
