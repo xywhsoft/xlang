@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/09-network/101_resolver_lifetime.xl
+// 预期逐行输出 false、1、1、true、true。
+// close 发出关闭请求，wait 等待完成。先观察配置和实际工作线程数，再核对关闭状态。
+auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+try
+    println(resolver.closed)
+    println(resolver.configuration().workers)
+    println(resolver.snapshot().workers)
+finally
+    resolver.close()
+    println(resolver.closed)
+    println(resolver.wait(5000))
+end

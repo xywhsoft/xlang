@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/09-network/104_cache_hit.xl
+// 预期输出如下，每项各占一行。
+//   8080
+//   8081
+//   2
+//   1
+//   1
+//   1
+// 先等待第一次查询结束，再提交同一主机的请求。只换端口，观察未命中、命中和实际查询次数。
+auto resolver = NetResolver(NetResolverOptions().withCacheEntries(8).withSuccessTtlMillis(60000))
+try
+    auto first = await resolver.resolveAsync("127.0.0.1", 8080, net.familyIPv4)
+    auto second = await resolver.resolveAsync("127.0.0.1", 8081, net.familyIPv4)
+    println(first.port(0))
+    println(second.port(0))
+
+    auto stats = resolver.snapshot()
+    println(stats.submitted)
+    println(stats.cacheMisses)
+    println(stats.cacheHits)
+    println(stats.queriesStarted)
+finally
+    resolver.close()
+    assert resolver.wait(5000)
+end

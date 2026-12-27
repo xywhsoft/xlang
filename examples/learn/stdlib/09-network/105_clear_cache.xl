@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/09-network/105_clear_cache.xl
+// 预期逐行输出 1、0、8080。
+// 清空的是解析器的缓存。局部变量中保存的结果仍可使用。
+auto resolver = NetResolver(NetResolverOptions().withCacheEntries(8).withSuccessTtlMillis(60000))
+try
+    auto result = await resolver.resolveAsync("127.0.0.1", 8080, net.familyIPv4)
+    println(resolver.snapshot().cachedResults)
+    resolver.clearCache()
+    println(resolver.snapshot().cachedResults)
+    println(result.port(0))
+finally
+    resolver.close()
+    assert resolver.wait(5000)
+end

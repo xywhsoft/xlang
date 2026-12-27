@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/09-network/98_lookup_limits.xl
+// 预期逐行输出 64、16。
+// 多次请求可能复用相同的查询。分别给两个环节设置上限，并按名称读回。
+auto options = NetResolverOptions().withRequestLimit(64).withQueryLimit(16)
+println(options.requestLimit)
+println(options.queryLimit)

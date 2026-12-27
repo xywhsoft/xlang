@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/97_resolver_options.xl
+// 预期逐行输出 1、3。
+// 用相同起点比较两个配置。这里只创建选项，直到构造解析器时才会启用工作线程。
+auto single = NetResolverOptions().withWorkers(1)
+auto triple = single.withWorkers(3)
+println(single.workers)
+println(triple.workers)

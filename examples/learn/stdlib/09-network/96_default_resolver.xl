@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/96_default_resolver.xl
+// 预期逐行输出 8080、true。
+// 先记下提交数。数字地址无需外部域名查询，但异步请求仍会计入解析器统计。
+auto before = net.resolverStats()
+auto list = await net.resolveAsync("127.0.0.1", 8080, net.familyIPv4)
+println(list.port(0))
+auto after = net.resolverStats()
+println(after.submitted == before.submitted + 1)

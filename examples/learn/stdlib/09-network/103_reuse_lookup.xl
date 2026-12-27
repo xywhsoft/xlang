@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/stdlib/09-network/103_reuse_lookup.xl
+// 预期逐行输出 true、80、8080。
+// query 先返回操作对象，等待结束后才能取结果。端口在读取结果时指定。
+auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+try
+    auto lookup = resolver.query("127.0.0.1", net.familyIPv4)
+    await lookup.waitAsync()
+    println(lookup.done)
+    println(lookup.result(80).port(0))
+    println(lookup.result(8080).port(0))
+finally
+    resolver.close()
+    assert resolver.wait(5000)
+end

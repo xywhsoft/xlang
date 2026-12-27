@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/stdlib/09-network/106_idle_resolver.xl
+// 预期逐行输出 0、0、0、0、0。
+// 新建的解析器还没有收到请求。先看未完成请求与活动查询，再分别看排队、运行和等待回调的数量。
+auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+try
+    auto idle = resolver.snapshot()
+    println(idle.outstanding)
+    println(idle.activeQueries)
+    println(idle.queuedQueries)
+    println(idle.runningQueries)
+    println(idle.readyCallbacks)
+finally
+    resolver.close()
+    assert resolver.wait(5000)
+end

@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/09-network/102_resolve_one.xl
+// 预期逐行输出 1、8080、1。
+// 只提交一个数字地址。取出结果的端口，与已经完成的请求数量对照。
+auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+try
+    auto addresses = await resolver.resolveAsync("127.0.0.1", 8080, net.familyIPv4)
+    println(addresses.count())
+    println(addresses.port(0))
+    println(resolver.snapshot().resolved)
+finally
+    resolver.close()
+    assert resolver.wait(5000)
+end

@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/09-network/99_lookup_resources.xl
+// 预期逐行输出 128、1048576。
+// 一个限制针对主机名，另一个针对线程栈。第二个数字是以字节表示的 1 MiB。
+auto options = NetResolverOptions().withHostLimit(128).withThreadStack(1048576)
+println(options.hostLimit)
+println(options.threadStackBytes)

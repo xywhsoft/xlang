@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/100_cache_policy.xl
+// 预期逐行输出 20、30000、1500。
+// 容量按条目计算，保留时间按毫秒计算。试着把成功结果的保留时间从 30 秒改为 1 分钟。
+auto cache = NetResolverOptions().withCacheEntries(20)
+auto policy = cache.withSuccessTtlMillis(30000).withFailureTtlMillis(1500)
+println(policy.cacheEntries)
+println(policy.successTtlMillis)
+println(policy.failureTtlMillis)

@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/09-network/108_cancel_lookup.xl
+// 预期逐行输出 cancelled、0。
+// 在调用解析器前先取消，避免依赖两个线程谁先运行。取消的请求不进入队列。
+import concurrent
+
+auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+try
+    auto source = CancellationSource()
+    assert source.cancel()
+    try
+        auto addresses = await resolver.resolveAsyncCancel("127.0.0.1", source.token)
+        println(addresses.count())
+    catch CancelledError problem
+        println("cancelled")
+    end
+    println(resolver.snapshot().submitted)
+finally
+    resolver.close()
+    assert resolver.wait(5000)
+end

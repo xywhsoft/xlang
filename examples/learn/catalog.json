@@ -3835,6 +3835,71 @@
       "stdout": "true\n512\n16\n32768\ntrue\n"
     },
     {
+      "path": "stdlib/09-network/96_default_resolver.xl",
+      "title": "比较默认解析器在一次请求前后的计数",
+      "stdout": "8080\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/97_resolver_options.xl",
+      "title": "给解析器配置副本选择不同线程数",
+      "stdout": "1\n3\n"
+    },
+    {
+      "path": "stdlib/09-network/98_lookup_limits.xl",
+      "title": "分开设置请求上限和查询上限",
+      "stdout": "64\n16\n"
+    },
+    {
+      "path": "stdlib/09-network/99_lookup_resources.xl",
+      "title": "分别限制主机名和工作线程栈",
+      "stdout": "128\n1048576\n"
+    },
+    {
+      "path": "stdlib/09-network/100_cache_policy.xl",
+      "title": "为成功与失败结果配置不同的保留时间",
+      "stdout": "20\n30000\n1500\n"
+    },
+    {
+      "path": "stdlib/09-network/101_resolver_lifetime.xl",
+      "title": "启动一个解析器并等待工作线程退出",
+      "stdout": "false\n1\n1\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/102_resolve_one.xl",
+      "title": "在独立解析器中等待一个地址列表",
+      "stdout": "1\n8080\n1\n"
+    },
+    {
+      "path": "stdlib/09-network/103_reuse_lookup.xl",
+      "title": "同一查询结果分别配上两个端口",
+      "stdout": "true\n80\n8080\n"
+    },
+    {
+      "path": "stdlib/09-network/104_cache_hit.xl",
+      "title": "观察两次请求如何复用同一个查询",
+      "stdout": "8080\n8081\n2\n1\n1\n1\n"
+    },
+    {
+      "path": "stdlib/09-network/105_clear_cache.xl",
+      "title": "清空缓存后继续读取已经取得的结果",
+      "stdout": "1\n0\n8080\n"
+    },
+    {
+      "path": "stdlib/09-network/106_idle_resolver.xl",
+      "title": "区分等待处理的请求与正在运行的查询",
+      "stdout": "0\n0\n0\n0\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/107_query_outcomes.xl",
+      "title": "区分成功、失败、取消与提交被拒绝",
+      "stdout": "1\n0\n0\n0\n0\n"
+    },
+    {
+      "path": "stdlib/09-network/108_cancel_lookup.xl",
+      "title": "提交前取消请求并核对提交数",
+      "stdout": "cancelled\n0\n"
+    },
+    {
       "path": "stdlib/10-http/02_read_fixed_body.xl",
       "title": "按 Content-Length 读取 HTTP 消息正文",
       "stdout": "tea\n"

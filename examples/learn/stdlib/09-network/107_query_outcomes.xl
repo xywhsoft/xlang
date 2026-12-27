@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/09-network/107_query_outcomes.xl
+// 预期逐行输出 1、0、0、0、0。
+// 单次成功请求没有其他请求可合并。运行后按顺序核对各种结果和合并计数。
+auto resolver = NetResolver(NetResolverOptions().withWorkers(1))
+try
+    auto addresses = await resolver.resolveAsync("127.0.0.1", 80, net.familyIPv4)
+    assert addresses.port(0) == 80
+    auto stats = resolver.snapshot()
+    println(stats.resolved)
+    println(stats.failed)
+    println(stats.cancelled)
+    println(stats.rejected)
+    println(stats.coalesced)
+finally
+    resolver.close()
+    assert resolver.wait(5000)
+end
