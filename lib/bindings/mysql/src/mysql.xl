@@ -60,6 +60,8 @@ extern "xl_mysql_change_user" @header("mysql_binding_abi.h") @no_raise @c_cstr(1
 extern "xl_mysql_reconnect" @header("mysql_binding_abi.h") @no_raise func _reconnect(point connection) as c_int
 extern "xl_mysql_reset_connection" @header("mysql_binding_abi.h") @no_raise func _resetConnection(point connection) as c_int
 extern "xl_mysql_statistics" @header("mysql_binding_abi.h") @no_raise @c_result("cstring") func _serverStatistics(point connection) as string?
+extern "mysql_dump_debug_info" @no_raise func _client_debugInfo(point client) as c_int
+extern "mysql_refresh" @no_raise func _client_refresh(point client, c_uint options) as c_int
 extern "mysql_ping" @no_raise func _client_ping(point client) as c_int
 extern "mysql_commit" @no_raise func _client_commit(point client) as c_char
 extern "mysql_rollback" @no_raise func _client_rollback(point client) as c_char
@@ -243,6 +245,21 @@ end
 
 // A statement keeps this session alive if the Connection goes out of scope.
 // Explicit close invalidates all native statements immediately.
+// Connector/C encodes COM_REFRESH options in one byte.
+export const int REFRESH_GRANT = 1
+export const int REFRESH_LOG = 2
+export const int REFRESH_TABLES = 4
+export const int REFRESH_HOSTS = 8
+export const int REFRESH_STATUS = 16
+export const int REFRESH_THREADS = 32
+export const int REFRESH_SLAVE = 64
+export const int REFRESH_MASTER = 128
+
+func _refreshMask(int options) as c_int
+    if options < 0 or options > 255 then throw ValueError "MySQL refresh options must fit in one byte" end
+    return c_int(options)
+end
+
 class _Session
     point handle
 
@@ -451,6 +468,18 @@ export class Connection
         auto statistics = _serverStatistics(self.session.checked())
         if statistics == null then throw RuntimeError self.errorMessage() end
         return statistics
+    end
+
+    func dumpDebugInfo() as bool
+        return _client_debugInfo(self.session.client()) == 0
+    end
+
+    func refresh(int options) as bool
+        return _client_refresh(self.session.client(), c_uint(_refreshMask(options))) == 0
+    end
+
+    func reload() as bool
+        return self.refresh(REFRESH_GRANT)
     end
 
     func ping() as bool

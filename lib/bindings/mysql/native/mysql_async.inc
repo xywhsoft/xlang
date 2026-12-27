@@ -19,7 +19,7 @@ typedef enum {
     ASYNC_RESET_CONNECTION = 24, ASYNC_STATISTICS = 25,
     ASYNC_SEND = 26, ASYNC_READ_REPLY = 27,
     ASYNC_MULTI_STATEMENTS = 28, ASYNC_LIST_FIELDS = 29, ASYNC_QUERY_TEXT = 30,
-    ASYNC_CHANGE_USER = 31
+    ASYNC_CHANGE_USER = 31, ASYNC_DUMP_DEBUG = 32, ASYNC_REFRESH = 33
 } MysqlAsyncOp;
 
 typedef struct {
@@ -122,6 +122,12 @@ static int async_call(MysqlAsync *a, int events)
     case ASYNC_RESET_CONNECTION:
         return events ? mysql_reset_connection_cont(&a->rc, c, events)
                       : mysql_reset_connection_start(&a->rc, c);
+    case ASYNC_DUMP_DEBUG:
+        return events ? mysql_dump_debug_info_cont(&a->rc, c, events)
+                      : mysql_dump_debug_info_start(&a->rc, c);
+    case ASYNC_REFRESH:
+        return events ? mysql_refresh_cont(&a->rc, c, events)
+                      : mysql_refresh_start(&a->rc, c, (unsigned int)a->enabled);
     case ASYNC_STATISTICS:
         return events ? mysql_stat_cont(&a->statistics_input, c, events)
                       : mysql_stat_start(&a->statistics_input, c);
@@ -387,6 +393,8 @@ API int xl_mysql_async_start(void *handle, int command, const char *text, size_t
     } else if (command == ASYNC_RESET_CONNECTION) {
         if (a->statement) return -3;
         a->prepared_result = 0;
+    } else if (command == ASYNC_REFRESH || command == ASYNC_DUMP_DEBUG) {
+        if (length || enabled < 0 || enabled > 255 || (command == ASYNC_DUMP_DEBUG && enabled)) return -6;
     } else if (command == ASYNC_STATISTICS) {
         free(a->statistics);
         a->statistics = NULL;

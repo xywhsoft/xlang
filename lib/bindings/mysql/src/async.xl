@@ -147,7 +147,12 @@ export class AsyncConnection
     end
 
     private func start(int op, string input = "", bool enabled = false)
-        int rc = int(_asyncStart(self.checked(), c_int(op), input, c_int(int(enabled))))
+        self.startValue(op, input, c_int(int(enabled)))
+    end
+
+    private func startValue(int op, string input, c_int value)
+        int rc = int(_asyncStart(self.checked(), c_int(op), input, value))
+        if rc == -6 then throw ValueError "Invalid MySQL maintenance options" end
         if rc == -5 then throw ValueError "MySQL text contains an embedded NUL" end
         if rc == -4 then throw ValueError "Invalid MySQL field list request" end
         if rc == -3 then throw RuntimeError "Close all prepared MySQL statements before resetting the connection" end
@@ -416,6 +421,18 @@ export class AsyncConnection
 
     func resetConnection()
         self.start(24)
+    end
+
+    func dumpDebugInfo()
+        self.start(32)
+    end
+
+    func refresh(int options)
+        self.startValue(33, "", _refreshMask(options))
+    end
+
+    func reload()
+        self.refresh(REFRESH_GRANT)
     end
 
     func requestStatistics()

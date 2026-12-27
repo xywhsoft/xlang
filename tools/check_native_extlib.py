@@ -187,6 +187,8 @@ def main():
     parser.add_argument('--rocksdb-imports', action='store_true',
                         help='Record direct RocksDB option imports of the standalone option tests')
     mysql_subset = parser.add_mutually_exclusive_group()
+    mysql_subset.add_argument('--mysql-maintenance-only', choices=('allow', 'deny'),
+                              help='Send COM_DEBUG and refresh global status on a disposable server, expecting success or denial')
     mysql_subset.add_argument('--mysql-tls-only', action='store_true',
                               help='Check the TLS options, TCP service and TLS example only')
     mysql_subset.add_argument('--mysql-metrics-only', action='store_true',
@@ -211,6 +213,8 @@ def main():
     option_imports = {}
     configuration_imports = {}
     storage_imports = {}
+    if args.mysql_maintenance_only and args.name != 'mysql':
+        parser.error('--mysql-maintenance-only only applies to MySQL')
     if args.mysql_tls_only and args.name != 'mysql':
         parser.error('--mysql-tls-only only applies to MySQL')
     if args.mysql_metrics_only and args.name != 'mysql':
@@ -874,6 +878,10 @@ def main():
             cases.update({'test/change_user.xl': 'MySQL user switch and session guards ok',
                           'test/async_change_user.xl': 'MySQL async user switch and pending guards ok',
                           'examples/counter_handoff.xl': 'Next operator 5 items'})
+        if 'test/maintenance.xl' in metadata['coverage']['tests']:
+            cases.update({'test/maintenance.xl': 'MySQL maintenance command guards and recovery ok',
+                          'test/async_maintenance.xl': 'MySQL asynchronous maintenance and recovery ok',
+                          'examples/service_report.xl': 'Server statistics ready'})
         if 'test/reset_connection.xl' in metadata['coverage']['tests']:
             cases.update({'test/reset_connection.xl': 'MySQL reset and statistics ok',
                           'test/async_reset_connection.xl': 'MySQL async reset and statistics ok',
@@ -906,6 +914,11 @@ def main():
                 cases['test/async_stream_groups.xl'] = 'MySQL async stream groups ok'
             if 'test/async_statement.xl' in metadata['coverage']['tests']:
                 cases['test/async_statement_groups.xl'] = 'MySQL async statement groups ok'
+    if args.mysql_maintenance_only:
+        names = ('test/maintenance.xl', 'test/async_maintenance.xl')
+        if not set(names) <= cases.keys():
+            parser.error('This package does not include the maintenance cases')
+        cases = {key: cases[key] for key in names}
     if args.mysql_metrics_only:
         names = ('test/metrics.xl', 'test/async_metrics.xl',
                  'examples/driver_profile.xl', 'examples/query_budget.xl')
@@ -2245,6 +2258,10 @@ def main():
             case, expected = item
             # Each case needs its own environment, even during the restart test.
             run_env, program_env = environ.copy(), deploy_env.copy()
+            if args.name == 'mysql':
+                for env in (run_env, program_env):
+                    env.pop('XLANG_MYSQL_DUMP_DEBUG', None)
+                    env['XLANG_MYSQL_TEST_MAINTENANCE'] = args.mysql_maintenance_only or ''
             apply_mysql_tls_profile(case, tls_profile, run_env, program_env)
             source = package / case
             executable = work / (executable_name(case) + ('.exe' if windows else ''))
@@ -2363,6 +2380,8 @@ def main():
         report['mysql_tls_other_ca'] = bool(os.environ.get('XLANG_MYSQL_TLS_OTHER_CA'))
         if tls_profile:
             report['mysql_dedicated_tls_profile'] = True
+    if args.mysql_maintenance_only:
+        report['mysql_maintenance_only'] = args.mysql_maintenance_only
     if args.mysql_metrics_only:
         report['mysql_metrics_only'] = True
     if args.mysql_encoding_only:

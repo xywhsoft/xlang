@@ -1,0 +1,27 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Read server status by default. An operator can explicitly request a server log entry.
+func main(...)
+    auto db = connectDb()
+    try
+        if not db.ping() or string.byteLen(db.serverStatistics()) == 0 then
+            throw RuntimeError "Cannot read server statistics"
+        end
+        if (env.get("XLANG_MYSQL_DUMP_DEBUG") ?? "") == "1" then
+            if not db.dumpDebugInfo() then
+                throw RuntimeError "Diagnostic request failed, SQLSTATE " + db.sqlState()
+            end
+            println("Server diagnostics requested")
+        else
+            println("Server statistics ready")
+        end
+    finally
+        db.close()
+    end
+end

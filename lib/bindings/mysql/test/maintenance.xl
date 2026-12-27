@@ -1,0 +1,63 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func checkResponse(mysql.Connection db, bool ok, bool allowed)
+    assert ok == allowed
+    if not ok then
+        assert db.errorCode() != 0 and db.errorMessage() != "" and db.sqlState() != ""
+    end
+    assert db.ping()
+end
+
+func main(...)
+    auto db = connectDb()
+    int blocked = 0
+    try
+        for value in [-1, 256, 16384, 32768, 4294967297]
+            try
+                db.refresh(value)
+            catch ValueError
+                blocked += 1
+            end
+        end
+        assert blocked == 5
+        auto rows = db.rows("SELECT 1 UNION ALL SELECT 2")
+        try
+            db.dumpDebugInfo()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            db.refresh(mysql.REFRESH_STATUS)
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            db.reload()
+        catch RuntimeError
+            blocked += 1
+        end
+        rows.close()
+        assert blocked == 8 and db.ping()
+        string mode = env.get("XLANG_MYSQL_TEST_MAINTENANCE") ?? ""
+        if mode == "allow" or mode == "deny" then
+            checkResponse(db, db.dumpDebugInfo(), mode == "allow")
+            checkResponse(db, db.refresh(mysql.REFRESH_STATUS), mode == "allow")
+        end
+        assert db.query("SELECT 1").ok()
+    finally
+        db.close()
+    end
+    try
+        db.dumpDebugInfo()
+    catch RuntimeError
+        blocked += 1
+    end
+    assert blocked == 9
+    println("MySQL maintenance command guards and recovery ok")
+end

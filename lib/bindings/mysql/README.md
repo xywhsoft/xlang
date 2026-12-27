@@ -22,6 +22,31 @@ end
 - 绑定在连接前调用 [mysql_ssl_set](https://mariadb.com/docs/connectors/mariadb-connector-c/api-functions/mysql_ssl_set)，并显式启用[服务端证书验证](https://mariadb.com/docs/connectors/mariadb-connector-c/api-functions/mysql_optionsv)。锁定的 Windows Connector/C 3.4.11 在本地连接上采用专门的校验规则，回环测试只验证了对指定 CA 的信任。远程主机名、双向 TLS 和各平台后端兼容性需要单独验收。
 - `tools/check_native_extlib.py mysql --mysql-tls-only` 配合 `--cli`、`--package-root` 和 `--receipt` 复测本组。可将 `XLANG_MYSQL_TLS_OTHER_CA` 设为无关 CA 文件的绝对路径，额外检查两种连接都会拒绝它。测试期间不要连接生产库。
 
+## 收集服务器诊断和刷新状态
+
+[服务检查](examples/service_report.xl)默认只检查连接和读取服务器统计。
+需要服务器日志中的诊断信息时，可在专用测试实例上设置
+`XLANG_MYSQL_DUMP_DEBUG=1` 后运行。诊断内容由服务器写入自己的日志，
+客户端只收到命令结果。生产环境请先核实权限与日志策略。
+
+- `Connection.dumpDebugInfo()` 发出诊断请求，`refresh(options)` 请求
+  刷新指定的全局状态。`reload()` 等价于 `refresh(mysql.REFRESH_GRANT)`。
+  成功返回 `true`，失败返回 `false`。下一条命令前检查 `errorCode()`、
+  `sqlState()` 和 `errorMessage()`。读取行或有未处理的回复时不能发送。
+- `AsyncConnection` 的同名方法只发起操作。等待 `pending()` 结束后，
+  用 `errorCode()` 检查结果。这些操作不产生行集。之前的行集和后续结果组
+  必须已处理完毕。服务器拒绝操作后可以用 `ping()` 检查连接。
+- 锁定的 Connector/C 只将一个字节发给服务器。`refresh` 拒绝超出
+  0 到 255 的掩码，避免高位丢失。SDK 的 `REFRESH_GRANT`、`REFRESH_LOG`、
+  `REFRESH_TABLES`、`REFRESH_HOSTS`、`REFRESH_STATUS`、`REFRESH_THREADS`、
+  `REFRESH_SLAVE` 和 `REFRESH_MASTER` 都是服务器级选项。实际支持情况和所需权限
+  取决于服务器。部分选项会重置复制状态或删除二进制日志。请勿把未知掩码传给服务器。
+- 常规测试不执行诊断转储和全局刷新。对一次性实例使用
+  `tools/check_native_extlib.py mysql --mysql-maintenance-only allow`
+  才会实际发送诊断和 `REFRESH_STATUS`，要求两项都成功。
+  参数 `deny` 也会发送这两个请求，要求服务器拒绝。两个模式都需要正常的
+  MySQL 测试连接配置。它们不会尝试修改权限，也不会操作复制或二进制日志。
+
 ## 同一连接交给下一位操作员
 
 [收银台交接](examples/counter_handoff.xl)先放入 9 件商品并保存小票号，在同一连接上重新登录，再建立同名临时表。下一位操作员只能看到新放入的 2 件和 3 件。预期输出为 `Next operator 5 items`。
