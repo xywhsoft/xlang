@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win133a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win134a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 273 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 275 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -43,15 +43,16 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | YAML 2.63.0 | [批次分拣](../lib/bindings/yaml/examples/sort_lots.xl) | 读出混合标签中的批次号和分拣道，向 A 道发送两批货，另有一条损坏的标签待复核。 |
 | YAML 2.63.0 | [末班取件时间](../lib/bindings/yaml/examples/pickup_cutoff.xl) | 更新模板副本中取件时间的两处注释，核对原模板、到达提示和取件时间 17:30。 |
 | YAML 2.63.0 | [冷链温度](../lib/bindings/yaml/examples/cold_chain.xl) | 读取四条温度记录，保留峰值 5.129，显示 5.13 ℃。超过 5 ℃ 后暂扣 N12。 |
-| RocksDB 2.39.0 | [出库标签归档](../lib/bindings/kv_native/examples/label_archive.xl) | 在第 0 层压缩时移除作废标签、归档出库标签，保留退货和待处理标签。 |
-| RocksDB 2.39.0 | [刷新闸口屏](../lib/bindings/kv_native/examples/gate_refresh.xl) | 将 `XLANG_KV_PATH` 设为全新目录。保留调度记录的冲突检查，允许显示缓存被并发刷新，提交后核对 N12 和 06 号闸口。 |
-| RocksDB 2.39.0 | [封签装车](../lib/bindings/kv_native/examples/dispatch_seal.xl) | 将 `XLANG_KV_PATH` 设为全新的数据库目录。20 kg 限载下，保留 8 kg 和 4 kg 两箱，撤回 15 kg，输出 `Seal N12, 12 kg loaded`。 |
+| RocksDB 2.40.0 | [分拣路线变更](../lib/bindings/kv_native/examples/route_cleanup.xl) | 取消草案，安装核准的压缩过滤器工厂，确认只有 N12 的路线发生改变。 |
+| RocksDB 2.40.0 | [出库标签归档](../lib/bindings/kv_native/examples/label_archive.xl) | 在第 0 层压缩时移除作废标签、归档出库标签，保留退货和待处理标签。 |
+| RocksDB 2.40.0 | [刷新闸口屏](../lib/bindings/kv_native/examples/gate_refresh.xl) | 将 `XLANG_KV_PATH` 设为全新目录。保留调度记录的冲突检查，允许显示缓存被并发刷新，提交后核对 N12 和 06 号闸口。 |
+| RocksDB 2.40.0 | [封签装车](../lib/bindings/kv_native/examples/dispatch_seal.xl) | 将 `XLANG_KV_PATH` 设为全新的数据库目录。20 kg 限载下，保留 8 kg 和 4 kg 两箱，撤回 15 kg，输出 `Seal N12, 12 kg loaded`。 |
 | YAML 2.63.0 | [按区域选择服务](../lib/bindings/yaml/examples/region.xl) | 内置三地配置，只构造 west 的文档。 |
 | LevelDB 2.26.0 | [库位盘点](../lib/bindings/kv_native/examples/bin_audit.xl) | 从快照中筛选 N12 的两批货，合计 23 箱。排除 N120 和盘点启动后的修改。 |
 | LevelDB 2.26.0 | [合并库位标签](../lib/bindings/kv_native/examples/join_labels.xl) | 将库位和箱数读入同一缓冲区，生成两张标签。默认使用内存，指定全新的 `XLANG_KV_PATH` 可将结果写入磁盘。 |
 | LevelDB 2.26.0 | [客户备注](../lib/bindings/kv_native/examples/optional_note.xl) | 将 `XLANG_KV_PATH` 指向未使用的路径。依次验证继承、隐藏、自定义、重置。 |
-| RocksDB 2.39.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
-| RocksDB 2.39.0 | [释放备选月台](../lib/bindings/kv_native/examples/choose_dock.xl) | 另设全新的 `XLANG_KV_PATH`。第一辆车占用 A17 后撤销对 B03 的读锁，第二辆车可在首笔事务提交前占用 B03。 |
+| RocksDB 2.40.0 | [读取成本](../lib/bindings/kv_native/examples/read_cost.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中分别读取十次，返回值合计为 330 和 80 字节。该指标不计磁盘实际读取量。 |
+| RocksDB 2.40.0 | [释放备选月台](../lib/bindings/kv_native/examples/choose_dock.xl) | 另设全新的 `XLANG_KV_PATH`。第一辆车占用 A17 后撤销对 B03 的读锁，第二辆车可在首笔事务提交前占用 B03。 |
 | ImGui 2.33.0 | [出库放行](../lib/bindings/imgui/examples/release_load.xl) | 封签不足时，按钮显示禁用原因。补扫后再次点击，N12 携带 12 个封签放行。无需显示器或输入设备。 |
 | ImGui 2.33.0 | [到货复核](../lib/bindings/imgui/examples/locate_carton.xl) | 在有 60 箱货物的滚动区域定位第 37 箱，确认该行可见。无需显示器或输入设备。 |
 | ImGui 2.33.0 | [按车次分页](../lib/bindings/imgui/examples/load_pages.xl) | 选择 N12 页，统计车上 3 箱货物共 17 千克。 |
@@ -112,28 +113,28 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | LevelDB 2.26.0 | [等待后台写入](../lib/bindings/kv_native/examples/background.xl) | 将 XLANG_KV_PATH 指向新目录。等到回调返回并释放资源，读取生成的文件，检查内容为 generated。 |
 | LevelDB 2.26.0 | [只允许盘点读取](../lib/bindings/kv_native/examples/stock_review.xl) | 设置 XLANG_KV_PATH 为全新目录，写入 24 后以受限句柄重新打开，确认尝试清零时仍能读到 24。 |
 | LevelDB 2.26.0 | [收货记录](../lib/bindings/kv_native/examples/receiving_log.xl) | 设置 XLANG_KV_PATH 为全新目录，让应用和数据库共用一个日志，回读 B17 的 24 件收货记录。 |
-| RocksDB 2.39.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
-| RocksDB 2.39.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
-| RocksDB 2.39.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
-| RocksDB 2.39.0 | [日结库存](../lib/bindings/kv_native/examples/closing_stock.xl) | 同步刷盘后保存检查点。副本保留 24 件，原库剩余 21 件。使用全新的 XLANG_KV_PATH 和同级的 -reports 目录。 |
-| RocksDB 2.39.0 | [包裹轨迹](../lib/bindings/kv_native/examples/parcel_route.xl) | 对一个包裹追加三条记录，中间刷盘，再按原顺序读回收件、分拣和发货状态。 |
-| RocksDB 2.39.0 | [订单发货台账](../lib/bindings/kv_native/examples/dispatch_book.xl) | 同时创建订单和配送两个列族，再用一个写入批次保存 71 号订单的付款状态和配送城市。 |
-| RocksDB 2.39.0 | [分仓出货清单](../lib/bindings/kv_native/examples/warehouse_scan.xl) | 用分隔符扫描 west 仓库的两条记录，排除名字相近的 westlake 仓库。 |
-| RocksDB 2.39.0 | [库存压缩计划](../lib/bindings/kv_native/examples/compaction_plan.xl) | 刷盘三次后在本地压缩，确认库存为 18，再从队列读取手动压缩请求的输入字节数。 |
-| RocksDB 2.39.0 | [恢复库存副本](../lib/bindings/kv_native/examples/recover_stock.xl) | 将 `XLANG_KV_PATH` 指向新路径，另留出同名加 `-recovery` 后缀的检查点路径。恢复操作会永久删除副本中过晚的版本。核对副本为 18，原库仍为 81。 |
-| RocksDB 2.39.0 | [进程间压缩](../lib/bindings/kv_native/examples/compact_stock.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，允许启动本机子进程。父进程安装子进程生成的压缩结果，再核对两个货位的库存分别为 17 和 12。 |
-| RocksDB 2.39.0 | [短货号优先拣货](../lib/bindings/kv_native/examples/short_codes.xl) | 设置 XLANG_KV_PATH 为新目录。按字节数再按无符号字节排列货号，并定位到第一个两字节货号。 |
-| RocksDB 2.39.0 | [检查装运单刷盘](../lib/bindings/kv_native/examples/flush_health.xl) | 设置 XLANG_KV_PATH 为新目录，写入 A17 后检查刷盘完成、事件丢弃和错误重置计数。 |
-| RocksDB 2.39.0 | [只归档已完成批次](../lib/bindings/kv_native/examples/archive_picks.xl) | 用全新路径设置 XLANG_KV_PATH。关闭源库后仍能导入 B17 的 24 件记录，目标库不含 B18。 |
-| RocksDB 2.39.0 | [停用库位](../lib/bindings/kv_native/examples/retire_bins.xl) | 用全新路径设置 XLANG_KV_PATH。复用删除标记收集器并刷盘，停用 B01 和 B02，保留 B03。 |
-| RocksDB 2.39.0 | [订单状态变更](../lib/bindings/kv_native/examples/dispatch_changes.xl) | 用全新路径设置 XLANG_KV_PATH。三次状态更新涉及两个订单，在提交前读取操作次数和持锁键数。 |
-| RocksDB 2.39.0 | [分区路由](../lib/bindings/kv_native/examples/audit_compaction.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，核对工作端子任务的开始与完成事件，再读取 A:17 和 B:26 的装货口。 |
-| RocksDB 2.39.0 | [包裹跟踪](../lib/bindings/kv_native/examples/compact_tracking.xl) | 将 `XLANG_KV_PATH` 指向不存在的数据库，在工作端合并三次扫码结果、移除过期条目、更新分拣口，主库安装结果后读回。 |
-| RocksDB 2.39.0 | [归档线路](../lib/bindings/kv_native/examples/archive_routes.xl) | 将 `XLANG_KV_PATH` 指向不存在的目录。关闭环境和日志配置后运行压缩任务，核对 R-17 最终分配给 C 装货口。 |
-| RocksDB 2.39.0 | [清理过期标签](../lib/bindings/kv_native/examples/retire_labels.xl) | 选择新的数据库目录。在默认和退货两个列族共用一条规则，核对过滤器创建一次、删除两张过期标签。 |
-| RocksDB 2.39.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
-| RocksDB 2.39.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
-| RocksDB 2.39.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
+| RocksDB 2.40.0 | [复用读取缓冲区](../lib/bindings/kv_native/examples/label_buffer.xl) | 另设全新的 `XLANG_KV_PATH`。在同一快照中重试过长的标签，区分空值和缺失。 |
+| RocksDB 2.40.0 | [查看后台任务](../lib/bindings/kv_native/examples/stock_events.xl) | 另设全新的 `XLANG_KV_PATH`。库存最后为 18，收到三次刷盘和至少一次压缩完成的通知。 |
+| RocksDB 2.40.0 | [整理商品目录](../lib/bindings/kv_native/examples/prune_catalog.xl) | 在新的 XLANG_KV_PATH 写入重叠记录，手动压缩时移除一条过期记录并更新一件商品的价格。过滤器会影响快照可见的数据。 |
+| RocksDB 2.40.0 | [日结库存](../lib/bindings/kv_native/examples/closing_stock.xl) | 同步刷盘后保存检查点。副本保留 24 件，原库剩余 21 件。使用全新的 XLANG_KV_PATH 和同级的 -reports 目录。 |
+| RocksDB 2.40.0 | [包裹轨迹](../lib/bindings/kv_native/examples/parcel_route.xl) | 对一个包裹追加三条记录，中间刷盘，再按原顺序读回收件、分拣和发货状态。 |
+| RocksDB 2.40.0 | [订单发货台账](../lib/bindings/kv_native/examples/dispatch_book.xl) | 同时创建订单和配送两个列族，再用一个写入批次保存 71 号订单的付款状态和配送城市。 |
+| RocksDB 2.40.0 | [分仓出货清单](../lib/bindings/kv_native/examples/warehouse_scan.xl) | 用分隔符扫描 west 仓库的两条记录，排除名字相近的 westlake 仓库。 |
+| RocksDB 2.40.0 | [库存压缩计划](../lib/bindings/kv_native/examples/compaction_plan.xl) | 刷盘三次后在本地压缩，确认库存为 18，再从队列读取手动压缩请求的输入字节数。 |
+| RocksDB 2.40.0 | [恢复库存副本](../lib/bindings/kv_native/examples/recover_stock.xl) | 将 `XLANG_KV_PATH` 指向新路径，另留出同名加 `-recovery` 后缀的检查点路径。恢复操作会永久删除副本中过晚的版本。核对副本为 18，原库仍为 81。 |
+| RocksDB 2.40.0 | [进程间压缩](../lib/bindings/kv_native/examples/compact_stock.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，允许启动本机子进程。父进程安装子进程生成的压缩结果，再核对两个货位的库存分别为 17 和 12。 |
+| RocksDB 2.40.0 | [短货号优先拣货](../lib/bindings/kv_native/examples/short_codes.xl) | 设置 XLANG_KV_PATH 为新目录。按字节数再按无符号字节排列货号，并定位到第一个两字节货号。 |
+| RocksDB 2.40.0 | [检查装运单刷盘](../lib/bindings/kv_native/examples/flush_health.xl) | 设置 XLANG_KV_PATH 为新目录，写入 A17 后检查刷盘完成、事件丢弃和错误重置计数。 |
+| RocksDB 2.40.0 | [只归档已完成批次](../lib/bindings/kv_native/examples/archive_picks.xl) | 用全新路径设置 XLANG_KV_PATH。关闭源库后仍能导入 B17 的 24 件记录，目标库不含 B18。 |
+| RocksDB 2.40.0 | [停用库位](../lib/bindings/kv_native/examples/retire_bins.xl) | 用全新路径设置 XLANG_KV_PATH。复用删除标记收集器并刷盘，停用 B01 和 B02，保留 B03。 |
+| RocksDB 2.40.0 | [订单状态变更](../lib/bindings/kv_native/examples/dispatch_changes.xl) | 用全新路径设置 XLANG_KV_PATH。三次状态更新涉及两个订单，在提交前读取操作次数和持锁键数。 |
+| RocksDB 2.40.0 | [分区路由](../lib/bindings/kv_native/examples/audit_compaction.xl) | 将 `XLANG_KV_PATH` 指向新库的绝对路径，核对工作端子任务的开始与完成事件，再读取 A:17 和 B:26 的装货口。 |
+| RocksDB 2.40.0 | [包裹跟踪](../lib/bindings/kv_native/examples/compact_tracking.xl) | 将 `XLANG_KV_PATH` 指向不存在的数据库，在工作端合并三次扫码结果、移除过期条目、更新分拣口，主库安装结果后读回。 |
+| RocksDB 2.40.0 | [归档线路](../lib/bindings/kv_native/examples/archive_routes.xl) | 将 `XLANG_KV_PATH` 指向不存在的目录。关闭环境和日志配置后运行压缩任务，核对 R-17 最终分配给 C 装货口。 |
+| RocksDB 2.40.0 | [清理过期标签](../lib/bindings/kv_native/examples/retire_labels.xl) | 选择新的数据库目录。在默认和退货两个列族共用一条规则，核对过滤器创建一次、删除两张过期标签。 |
+| RocksDB 2.40.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
+| RocksDB 2.40.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
+| RocksDB 2.40.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
 | Jieba 2.19.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
 | Jieba 2.19.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
 | Jieba 2.19.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
@@ -254,8 +255,9 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RabbitMQ 2.20.1 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.20.0 | [扫描标签](../lib/bindings/postgresql/examples/scanner_labels.xl) | 在本地检查三条扫描记录，分别统计可用条码、含零字节的待复核条码和缺失值。无需数据库服务。 |
 | PostgreSQL 2.20.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
-| MySQL 2.29.0 | [开班检查](../lib/bindings/mysql/examples/dock_health.xl) | 将 `XLANG_MYSQL_TLS_CA` 指向受信任的 CA 文件，用 TCP 连接专用测试库，检查 TLS 密码套件和连接状态。 |
-| MySQL 2.29.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
+| MySQL 2.30.0 | [标签容量](../lib/bindings/mysql/examples/label_workers.xl) | 用两个线程计算 240 字节标签栏在两种编码下能保证容纳的字符数。 |
+| MySQL 2.30.0 | [开班检查](../lib/bindings/mysql/examples/dock_health.xl) | 将 `XLANG_MYSQL_TLS_CA` 指向受信任的 CA 文件，用 TCP 连接专用测试库，检查 TLS 密码套件和连接状态。 |
+| MySQL 2.30.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。完整的离线运行清单见[范例索引](extlib-example-index.md)。较早版本的候选目录只运行其中存在的范例。
 
@@ -263,14 +265,14 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | --- | ---: | --- |
 | FreeType | 29 | 字形来源、字体菜单、自动提示、字形、字体表、字距、轮廓、可变字体、SVG 和内存预算 |
 | LevelDB | 26 | 合并库位标签、库存表回退、文件状态、批量写入、快照、迭代器、后台任务、独立表和缓存 |
-| RocksDB | 39 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
+| RocksDB | 40 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 64 | 装车模板、配送路线、换班容量、分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 19 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
 | Jieba | 18 | 调度词条、扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 28 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 5 | 包裹路由、离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 32 | 交接单、发货报文、称重预警、回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |
-| MySQL | 4 | 文本行解码、批次连接属性、客户端缓冲区和标签净载荷预算 |
+| MySQL | 5 | 文本行解码、批次连接属性、客户端缓冲区和标签净载荷预算 |
 | PostgreSQL | 3 | 构造结果、复核扫描标签和验证线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
 | GLAD | 1 | 查询渲染入口和编译宏 |
@@ -295,26 +297,26 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | 库与版本 | 范例 | 前提和行为 |
 | --- | --- | --- |
 | MongoDB 2.54.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
-| MySQL 2.29.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
-| MySQL 2.29.0 | [传感器读数](../lib/bindings/mysql/examples/sensor_rows.xl) | 建临时表，按设备汇总最高读数和标签数量。MariaDB 使用固定行距的批量写入，MySQL 使用单行写入。 |
-| MySQL 2.29.0 | [库存预览](../lib/bindings/mysql/examples/stock_preview.xl) | 模拟慢查询，只等一次 50 毫秒轮询。超过等待预算时关闭连接并显示缓存库存 42。 |
-| MySQL 2.29.0 | [分批打印装运标签](../lib/bindings/mysql/examples/shipment_pages.xl) | 连接测试库。每页读取两行，三张标签分两页输出 2 sheets A17 B21 / C04。 |
-| MySQL 2.29.0 | [检查会话可见性](../lib/bindings/mysql/examples/session_visibility.xl) | 连接测试库并检查当前连接 ID，成功时只输出 Current session visible。 |
-| MySQL 2.29.0 | [装箱计划](../lib/bindings/mysql/examples/carton_plan.xl) | 连接测试库，流式读取固定查询，按每箱容量向上取整，输出 A17 x 3, B21 x 2。 |
-| MySQL 2.29.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
-| MySQL 2.29.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
-| MySQL 2.29.0 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
-| MySQL 2.29.0 | [库存汇总](../lib/bindings/mysql/examples/warehouse_totals.xl) | 在两条连接上发送只读查询，反向取回结果。北仓 19 件，南仓 23 件，合计 42 件。 |
-| MySQL 2.29.0 | [可发货数量](../lib/bindings/mysql/examples/async_warehouse.xl) | 分别异步读取库存和预留量，得到可发货数量 42。 |
-| MySQL 2.29.0 | [送货单导入检查](../lib/bindings/mysql/examples/delivery_columns.xl) | 在会话临时表上异步核对商品编号、数量和装卸区的列名及顺序。 |
-| MySQL 2.29.0 | [到货单 CSV](../lib/bindings/mysql/examples/inbound_csv.xl) | 连接允许本地导入的测试库，用内存中的三行 CSV 填充临时表，汇总 AV-10 和 AV-12 的数量，分别为 13 和 4。 |
-| MySQL 2.29.0 | [批次标记](../lib/bindings/mysql/examples/batch_tags.xl) | 离线复用连接属性，输出 `Receiving B-14` 和 `Packing B-15`。 |
-| MySQL 2.29.0 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
-| MySQL 2.29.0 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
-| MySQL 2.29.0 | [拣货单](../lib/bindings/mysql/examples/pick_ticket.xl) | 离线读取文本行中的库位和数量，检查空标签与缺失备注，输出 A17 24 units no note。 |
-| MySQL 2.29.0 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
-| MySQL 2.29.0 | [收银台交接](../lib/bindings/mysql/examples/counter_handoff.xl) | 同一连接重新登录后，小票号和临时表均已清空，下一单共 5 件。要验证不同账号，另设 `XLANG_MYSQL_NEXT_USER` 和 `XLANG_MYSQL_NEXT_PASSWORD`，两个账号都需要在测试库创建临时表的权限。 |
-| MySQL 2.29.0 | [换班装箱](../lib/bindings/mysql/examples/shift_change.xl) | 在测试库显式重连，检查连接编号已变且上一班的会话变量已清空。每箱装 12 件，85 件共需 8 箱。 |
+| MySQL 2.30.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
+| MySQL 2.30.0 | [传感器读数](../lib/bindings/mysql/examples/sensor_rows.xl) | 建临时表，按设备汇总最高读数和标签数量。MariaDB 使用固定行距的批量写入，MySQL 使用单行写入。 |
+| MySQL 2.30.0 | [库存预览](../lib/bindings/mysql/examples/stock_preview.xl) | 模拟慢查询，只等一次 50 毫秒轮询。超过等待预算时关闭连接并显示缓存库存 42。 |
+| MySQL 2.30.0 | [分批打印装运标签](../lib/bindings/mysql/examples/shipment_pages.xl) | 连接测试库。每页读取两行，三张标签分两页输出 2 sheets A17 B21 / C04。 |
+| MySQL 2.30.0 | [检查会话可见性](../lib/bindings/mysql/examples/session_visibility.xl) | 连接测试库并检查当前连接 ID，成功时只输出 Current session visible。 |
+| MySQL 2.30.0 | [装箱计划](../lib/bindings/mysql/examples/carton_plan.xl) | 连接测试库，流式读取固定查询，按每箱容量向上取整，输出 A17 x 3, B21 x 2。 |
+| MySQL 2.30.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
+| MySQL 2.30.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
+| MySQL 2.30.0 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
+| MySQL 2.30.0 | [库存汇总](../lib/bindings/mysql/examples/warehouse_totals.xl) | 在两条连接上发送只读查询，反向取回结果。北仓 19 件，南仓 23 件，合计 42 件。 |
+| MySQL 2.30.0 | [可发货数量](../lib/bindings/mysql/examples/async_warehouse.xl) | 分别异步读取库存和预留量，得到可发货数量 42。 |
+| MySQL 2.30.0 | [送货单导入检查](../lib/bindings/mysql/examples/delivery_columns.xl) | 在会话临时表上异步核对商品编号、数量和装卸区的列名及顺序。 |
+| MySQL 2.30.0 | [到货单 CSV](../lib/bindings/mysql/examples/inbound_csv.xl) | 连接允许本地导入的测试库，用内存中的三行 CSV 填充临时表，汇总 AV-10 和 AV-12 的数量，分别为 13 和 4。 |
+| MySQL 2.30.0 | [批次标记](../lib/bindings/mysql/examples/batch_tags.xl) | 离线复用连接属性，输出 `Receiving B-14` 和 `Packing B-15`。 |
+| MySQL 2.30.0 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
+| MySQL 2.30.0 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
+| MySQL 2.30.0 | [拣货单](../lib/bindings/mysql/examples/pick_ticket.xl) | 离线读取文本行中的库位和数量，检查空标签与缺失备注，输出 A17 24 units no note。 |
+| MySQL 2.30.0 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
+| MySQL 2.30.0 | [收银台交接](../lib/bindings/mysql/examples/counter_handoff.xl) | 同一连接重新登录后，小票号和临时表均已清空，下一单共 5 件。要验证不同账号，另设 `XLANG_MYSQL_NEXT_USER` 和 `XLANG_MYSQL_NEXT_PASSWORD`，两个账号都需要在测试库创建临时表的权限。 |
+| MySQL 2.30.0 | [换班装箱](../lib/bindings/mysql/examples/shift_change.xl) | 在测试库显式重连，检查连接编号已变且上一班的会话变量已清空。每箱装 12 件，85 件共需 8 箱。 |
 | PostgreSQL 2.20.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
 | PostgreSQL 2.20.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
 | PostgreSQL 2.20.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |

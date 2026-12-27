@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 压缩过滤器工厂和数据库工作线程
+
+[Windows 专项记录](../dev/release-materials/provenance/extlib-api-parity-windows-factories-threads-20261227.json)核对了两个包的源码、锁定 SDK、测试回执和原生用例。
+
+- RocksDB 2.40.0 通过 136 个主程序（含 40 个范例）和 9 组原生检查。[分拣路线变更](../lib/bindings/kv_native/examples/route_cleanup.xl)先取消草案，再把核准的工厂交给数据库选项。压缩后 N12 改走东线，B07 保持南线。测试覆盖重复转移、拒绝安装、异常及释放。压缩过滤可能影响已有快照读取。
+- MySQL 2.30.0 通过 103 个主程序（含 32 个范例）、55 次专项复测、两种原生模式和独立的 TLS 拒绝测试。[标签容量](../lib/bindings/mysql/examples/label_workers.xl)用两个工作线程计算字符数上限。最外层调用配对初始化和清理，内层复用上下文。锁定的 Windows 驱动中该对函数为空操作，失败分支由原生测试注入。连接仍须由使用方正确管理。
+
+[第 134 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-134.json)两轮静态检查覆盖 453 个范例，15 个库的 275 个离线范例均通过 JIT 和独立 AOT。逐包主套件合计 1,329 项，含 445 个范例。其余 13 个包与第 133 轮逐文件相同，沿用原验收记录。跨库工单查询及发货卡单列。新版 Linux 验收另计。
+
 ### Windows x64 自定义 LevelDB 迭代器
 
 [LevelDB 2.26.0](../dev/release-materials/provenance/extlib-api-parity-windows-leveldb-iterator-20261227.json)通过 59 个主程序，含 26 个范例。另通过自定义 C++ 实现、动态库卸载和 7 组原生检查。[库位盘点](../lib/bindings/kv_native/examples/bin_audit.xl)从快照核对 N12 的两批货物，共 23 箱，排除了名称相近的 N120。前缀筛选保留原比较器顺序，最坏情况下需扫描全部剩余记录。原生实现测试覆盖工厂拒绝、异常、倒序表和清理阶段对底层游标的访问。Windows 原生检查没有启用内存检测器。
