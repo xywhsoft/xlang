@@ -52,6 +52,45 @@ class WorkloadTests(unittest.TestCase):
         self.assertEqual(result["packages"]["p"]["functions"]["fallback"]["state"], "additionalSuites")
         self.assertNotIn("equivalentZero", result["summary"])
 
+    def shared_rows(self):
+        owner = self.rows["example"]
+        owner["language"].update(package="p", path=["Entry.method", "example"])
+        owner["declarations"] = [dict(declaration="void example(void);", line=1)]
+        shared = self.row(kind="shared", missing=True)
+        shared["language"].update(package="p", path=["Entry.method", "example"])
+        shared["declarations"] = [dict(declaration="void example(void);", line=9)]
+        self.evidence["packages"]["other"] = {"functions": {"example": shared}}
+        self.tests.update(self.group("other", {"example": 8, "contract": 0}))
+        self.manifest["packages"] = summarize({"p": self.rows, "other": {"example": shared}}, self.tests)
+        return shared
+
+    def test_consumer_calls_at_provider_do_not_inflate_total(self):
+        self.shared_rows()
+        result = self.report()
+        shared = result["packages"]["other"]["functions"]["example"]
+        self.assertEqual(shared["state"], "noCounter")
+        self.assertEqual(shared["sharedProviderHits"], {"examples": 1, "contracts": 8})
+        self.assertEqual(result["summary"]["observed"], 3)
+        self.assertEqual(result["summary"]["declared"], 7)
+        self.assertNotIn("sharedProviderHits", result["packages"]["p"]["functions"]["example"])
+
+    def test_unrelated_callers_cannot_supply_shared_evidence(self):
+        self.shared_rows()
+        self.rows["example"]["callsByExamplePackage"] = {"p": 44}
+        self.tests["other"]["providers"]["p"]["calls"]["example"] = 0
+        del self.manifest["packages"]["p"]["hits"]["example"]["other"]
+        row = self.report()["packages"]["other"]["functions"]["example"]
+        self.assertNotIn("sharedProviderHits", row)
+
+    def test_shared_evidence_requires_matching_provider_path_and_signature(self):
+        shared = self.shared_rows()
+        for record, field, value in ((shared, "provider", "unknown"), (shared["language"], "path", ["wrong"]),
+                                     (shared["declarations"][0], "declaration", "int example(void);"),
+                                     (self.rows["example"]["callsByExamplePackage"], "other", -1)):
+            with self.subTest(field=field), patch.dict(record, {field: value}):
+                with self.assertRaisesRegex(ValueError, "shared"):
+                    self.report()
+
     def test_mixed_contract_summary_is_rejected(self):
         self.manifest["packages"]["p"]["hits"]["contract"]["contract"] = 0
         with self.assertRaisesRegex(ValueError, "contract summary"):

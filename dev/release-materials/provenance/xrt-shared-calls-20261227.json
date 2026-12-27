@@ -1,0 +1,45 @@
+{
+  "scope": "Replay of 880 R2 raw profiles. Only calls from the consuming package are cross-referenced, without counting the same implementation twice.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "baseline": "xrt-all-calls-880r2-20261227.json",
+  "consumer": "xllm-session",
+  "provider": "xllm",
+  "counts": {
+    "xllmEstimateMessageTokens": {
+      "contracts": 401,
+      "examples": 159
+    },
+    "xllmEstimateTextTokens": {
+      "contracts": 1798,
+      "examples": 712
+    }
+  },
+  "toolTests": 37,
+  "summary": {
+    "additionalContracts": 561,
+    "additionalSuites": 66,
+    "declared": 3352,
+    "equivalentZero": 9,
+    "examples": 2671,
+    "noCounter": 45,
+    "observed": 3298,
+    "unobserved": 0
+  },
+  "sourceSha256": {
+    "tools/check_xrt_workloads.py": "78ed2f7a9554d3b284d3617c29c961dae900c8520a57739ac34f6b122fe0396a",
+    "tools/test_check_xrt_workloads.py": "b2006273bcf5bc5f0c05a0ec27f6d065e112b3c69627e96362e1094f6de934d5"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "shared554/replay.py": "6856ad931c7cb84200844f86d2801839b35a61466eba03c4a0baf873abd2b753",
+    "shared554/verify1.log": "5cdcda272159625d816addc550e9d2298c420e130ff0acbb37c156852732a220",
+    "shared554/verify1/all.json": "97852f11d97cc8dd9b4c20184638db6d3e7fe5b79ad48c78fbaa3e28ccbd30b6",
+    "shared554/units1.log": "ed1e27fd7df51b8beaae9fa6a0e2451d54b22c4b6da31fcbd29c194b48ba690e",
+    "calls540/all1.json": "b39dd343449c0ac11ff2bfee0a412adfbdca7a281830feaf4186dec55c1b3e3e",
+    "calls540/join1.json": "78b9ed54abb8fa9a1546fec40a9b762824f5dec33fe908e8a76cfe6ee6ae8141",
+    "calls540/examples1/xllm-session/counts.json": "7bb7b1455b329f15a21416d13df2cfeed3340183c312aadbf5915b9f07cc8d5e",
+    "calls540/contracts1/xllm-session/counts.json": "cc1abd893f400f5eff9b00c162cf25dffa2e76a5aee9998abe1f5aec80c3c539",
+    "calls540/contracts1/contracts.json": "1171b624b0d61623e46cb75f0338c276d6a8b4c246d66c0402039350c5917270",
+    "calls540/suites1/suites.json": "5c54ebe13fe96ce89d2d1f354ab2e12f0839b4ef0dc0174c07926b5df2bb5b0d"
+  }
+}

@@ -126,6 +126,28 @@ def checked_profiles(stage, contracts, suites, timeout):
     return tests, extra, manifest
 
 
+def shared_provider_hits(package, symbol, row, declarations, contracts):
+    """Report the consumer's own groups at the owner, without counting a second hit."""
+    provider = row["provider"]
+    owner = declarations.get(provider, {}).get(symbol)
+    mapping = row["language"]
+    require(provider != package and provider == mapping["package"] and owner is not None
+            and owner["provider"] == provider and owner["language"]["package"] == provider
+            and owner["language"]["kind"] == "paths" and owner["language"]["path"] == mapping["path"],
+            f"{package}/{symbol}: inconsistent shared provider")
+    signatures = {item["declaration"] for item in row["declarations"]}
+    require(signatures and signatures == {item["declaration"] for item in owner["declarations"]},
+            f"{package}/{symbol}: different shared declarations")
+    hits = {}
+    for kind, origins in (("examples", owner["callsByExamplePackage"]),
+                          ("contracts", contracts[provider]["hits"].get(symbol, {}))):
+        if package in origins:
+            value = origins[package]
+            require(type(value) is int and value > 0, f"{package}/{symbol}: invalid shared count")
+            hits[kind] = value
+    return hits
+
+
 def observations(evidence, tests, extra, manifest):
     """Classify each package declaration once. Retain all observed origins."""
     declarations = {k: v["functions"] for k, v in evidence["packages"].items()}
@@ -155,6 +177,10 @@ def observations(evidence, tests, extra, manifest):
             counts[state] += 1
             functions[symbol] = dict(state=state, kind=kind, provider=row["provider"], examples=sorted(own),
                                      contracts=sorted(cases.get(symbol, {})), suites=sorted(suites.get(symbol, {})))
+            if state == "noCounter" and kind == "shared":
+                hits = shared_provider_hits(name, symbol, row, declarations, contracts)
+                if hits:
+                    functions[symbol]["sharedProviderHits"] = hits
         counts["declared"] = len(rows)
         counts["observed"] = counts["examples"] + counts["additionalContracts"] + counts["additionalSuites"]
         totals.update(counts)
