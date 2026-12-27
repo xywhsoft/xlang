@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/units/03_bytes_display.xl
+// 预期逐行输出 1.50 KiB、1.50 kB。
+// 需要 Windows x64 发行目录中的 Units 1.0.0（ABI 1）。
+// 先算 1536 除以 1024 和 1500 除以 1000。数值都显示 1.50，右侧单位不同。
+
+import units
+
+func main(...) as int
+    println(units.bytes(1536))
+    println(units.bytesDecimal(1500))
+    return 0
+end

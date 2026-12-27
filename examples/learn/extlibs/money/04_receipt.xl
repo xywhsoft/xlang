@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/money/04_receipt.xl
+// 预期逐行输出 500、625、$6.25。
+// 需要 Windows x64 发行目录中的 Money 1.0.0（ABI 1）。
+// 所有输入都以美分为单位。先算两杯茶的小计，再加点心，最后才转换为显示文本。
+
+import money
+
+func main(...) as int
+    int tea = 250
+    int snack = 125
+    int subtotal = money.mul(tea, 2)
+    int total = money.add(subtotal, snack)
+    println(subtotal)
+    println(total)
+    println(money.format(total, "USD"))
+    return 0
+end

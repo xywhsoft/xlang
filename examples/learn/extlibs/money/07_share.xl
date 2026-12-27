@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/money/07_share.xl
+// 预期逐行输出 34、33、33、100。
+// 需要 Windows x64 发行目录中的 Money 1.0.0（ABI 1）。
+// 先看多出的一美分分到哪一份，再把三份相加，核对是否仍为原金额。
+
+import money
+
+func main(...) as int
+    var shares = money.split(100, 3)
+    int total = 0
+    for i in range(0, 3)
+        int part = int(shares[i])
+        println(part)
+        total = money.add(total, part)
+    end
+    println(total)
+    return 0
+end

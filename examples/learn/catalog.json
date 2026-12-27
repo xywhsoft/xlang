@@ -19751,6 +19751,84 @@
       ]
     },
     {
+      "path": "extlibs/units/03_bytes_display.xl",
+      "title": "把两种字节数显示成相同的倍数",
+      "stdout": "1.50 KiB\n1.50 kB\n",
+      "extension": {
+        "name": "units",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/units/04_storage_limit.xl",
+      "title": "统一成字节后判断文件能否放入缓存",
+      "stdout": "1536\n1500\nfalse\n",
+      "extension": {
+        "name": "units",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/units/05_interval.xl",
+      "title": "把同一段时长显示成文字和计时器",
+      "stdout": "1h 1m 1s\n1:01:01\n1:30\n",
+      "extension": {
+        "name": "units",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/units/06_counts.xl",
+      "title": "缩写数量并保留原始计数",
+      "stdout": "1.2K\n1.0M\n1001200\n",
+      "extension": {
+        "name": "units",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/units/07_buffer_size.xl",
+      "title": "检查缓冲区容量是否为二的幂",
+      "stdout": "true\nfalse\nfalse\n",
+      "extension": {
+        "name": "units",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/units/08_bad_duration.xl",
+      "title": "在时长单位写错时给出提示",
+      "stdout": "invalid duration\n",
+      "extension": {
+        "name": "units",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/linalg/09_length_345.xl",
       "title": "从直角三角形算出向量长度",
       "stdout": "5.00\n",
@@ -23151,6 +23229,78 @@
       ]
     },
     {
+      "path": "extlibs/money/03_currency_info.xl",
+      "title": "读取货币符号和小数位数",
+      "stdout": "$\n2\n0\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/money/04_receipt.xl",
+      "title": "计算两杯茶和一份点心的总额",
+      "stdout": "500\n625\n$6.25\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/money/05_service_fee.xl",
+      "title": "按给定费率计算附加费用",
+      "stdout": "100\n$13.50\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/money/06_half_cent.xl",
+      "title": "观察正负金额在半个最小单位处怎样舍入",
+      "stdout": "3\n-3\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/money/07_share.xl",
+      "title": "三人分摊一美元并核对合计",
+      "stdout": "34\n33\n33\n100\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/money/08_invalid_fraction.xl",
+      "title": "比例分母为零时停止结算",
+      "stdout": "invalid ratio\n",
+      "extension": {
+        "name": "money",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/mongodb/01_ping.xl",
       "title": "发出 ping 命令并检查应答",
       "stdout": "ping ok\n",
@@ -23922,6 +24072,66 @@
       "path": "extlibs/semver/02_check_range.xl",
       "title": "检查稳定版和预发布版是否符合版本范围",
       "stdout": "true\nfalse\nfalse\n",
+      "extension": {
+        "name": "semver",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/semver/03_validate.xl",
+      "title": "检查三个数字段是否齐全",
+      "stdout": "true\nfalse\nfalse\n",
+      "extension": {
+        "name": "semver",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/semver/04_parts.xl",
+      "title": "分别取出主版本、次版本和补丁号",
+      "stdout": "1\n10\n3\n",
+      "extension": {
+        "name": "semver",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/semver/05_clean_tag.xl",
+      "title": "清理标签前后空白和版本前缀",
+      "stdout": "false\n1.2.3\ntrue\n",
+      "extension": {
+        "name": "semver",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/semver/06_candidate.xl",
+      "title": "区分预发布标识和构建信息",
+      "stdout": "rc.2\nbuild.5\ntrue\ntrue\n",
+      "extension": {
+        "name": "semver",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/semver/07_best_match.xl",
+      "title": "从候选列表中挑出符合范围的较新稳定版",
+      "stdout": "1.10.0\n",
       "extension": {
         "name": "semver",
         "version": "1.0.0"

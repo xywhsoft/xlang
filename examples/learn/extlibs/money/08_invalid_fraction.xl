@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/money/08_invalid_fraction.xl
+// 预期输出 invalid ratio。
+// 需要 Windows x64 发行目录中的 Money 1.0.0（ABI 1）。
+// 分母为零时没有可用金额。把分母换成 2，对比正常结算的输出。
+
+import money
+
+func main(...) as int
+    try
+        println(money.scale(100, 1, 0))
+    catch ValueError problem
+        println("invalid ratio")
+    end
+    return 0
+end

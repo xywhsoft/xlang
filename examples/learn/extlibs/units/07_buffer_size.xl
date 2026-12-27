@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/units/07_buffer_size.xl
+// 预期逐行输出 true、false、false。
+// 需要 Windows x64 发行目录中的 Units 1.0.0（ABI 1）。
+// 1 KiB 是 1024 字节。改成 2 KiB 或 3 KiB，先猜哪一个仍然是 2 的幂。
+
+import units
+
+func main(...) as int
+    int size = int(units.parseBytes("1KiB"))
+    println(units.isPow2(size))
+    println(units.isPow2(1000))
+    println(units.isPow2(0))
+    return 0
+end

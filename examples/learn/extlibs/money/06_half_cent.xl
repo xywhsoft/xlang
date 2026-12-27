@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/extlibs/money/06_half_cent.xl
+// 预期逐行输出 3、-3。
+// 需要 Windows x64 发行目录中的 Money 1.0.0（ABI 1）。
+// 只缩放一次，比较收款和退款。改成正负 6 美分，结果就不需要舍入了。
+
+import money
+
+func main(...) as int
+    println(money.scale(5, 1, 2))
+    println(money.scale(-5, 1, 2))
+    return 0
+end

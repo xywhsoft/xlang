@@ -70,8 +70,7 @@ python -X utf8 tools/check_learning_examples.py --package-root lib/bindings --ch
 
 ### SemVer 1.0.0（Windows）
 
-- [比较两个版本并选出较新的版本](semver/01_compare_versions.xl)
-- [检查稳定版和预发布版是否符合版本范围](semver/02_check_range.xl)
+[版本号与范围](semver/README.md)从格式检查走到预发布标识和候选版本筛选。
 
 ## 开发工具与本地状态
 
@@ -850,7 +849,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ## 单位与数值计算（Windows）
 
-- Units 1.0.0：[对照 KiB 与 kB](units/01_compare_binary_and_decimal_sizes.xl)，[把混合时间单位换算成秒](units/02_parse_deadline_duration.xl)。
+- Units 1.0.0 提供[容量、时长和数量练习](units/README.md)，包括缓存容量判断和计时器显示。
 - FloatEnv 1.0.0：[恢复线程的舍入模式](floatEnv/01_restore_rounding_mode.xl)，[保存、清除并恢复浮点标志](floatEnv/02_hold_and_restore_flags.xl)。
 - DataFrame 1.0.0：[比较均值与中位数](dataframe/01_compare_mean_and_median.xl)。
 - pkg.math 1.0.0：[用完整包名调用函数并观察默认参数](pkg.math/01_call_dotted_package.xl)。
@@ -884,8 +883,7 @@ xvfb-run -a -s '-screen 0 800x600x24' env LIBGL_ALWAYS_SOFTWARE=1 python3 -X utf
 
 ### Money 1.0.0（Windows）
 
-- [按币种显示最小单位金额](money/01_format_minor_units.xl)
-- [用整数比例计算折扣金额](money/02_scale_minor_units.xl)
+[用最小货币单位结算](money/README.md)从小票合计走到折扣、服务费和三人分摊。
 
 ### SRT 1.0.0
 

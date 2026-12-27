@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/units/05_interval.xl
+// 预期逐行输出 1h 1m 1s、1:01:01、1:30。
+// 需要 Windows x64 发行目录中的 Units 1.0.0（ABI 1）。
+// 计时器会省去为零的小时。把最后的 90 换成 3600，观察多出来的一段。
+
+import units
+
+func main(...) as int
+    float seconds = units.parseDuration("1h1m1s")
+    println(units.duration(seconds))
+    println(units.durationShort(seconds))
+    println(units.durationShort(90))
+    return 0
+end

@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/semver/06_candidate.xl
+// 预期逐行输出 rc.2、build.5、true、true。
+// 需要 Windows x64 发行目录中的 SemVer 1.0.0（ABI 1）。
+// 连字符后是预发布标识，加号后是构建信息。只改构建信息不会改变版本优先级。
+
+import semver
+
+func main(...) as int
+    string release = "1.2.3-rc.2+build.5"
+    println(semver.prerelease(release))
+    println(semver.build(release))
+    println(semver.compare(release, "1.2.3") < 0)
+    println(semver.compare(release, "1.2.3-rc.2+build.6") == 0)
+    return 0
+end

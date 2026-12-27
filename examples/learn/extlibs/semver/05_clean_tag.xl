@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/semver/05_clean_tag.xl
+// 预期逐行输出 false、1.2.3、true。
+// 需要 Windows x64 发行目录中的 SemVer 1.0.0（ABI 1）。
+// 标签常带 v 前缀。保留原始输入，清理后再验证，只有通过检查才继续比较。
+
+import semver
+
+func main(...) as int
+    string tag = " v1.2.3 "
+    println(semver.valid(tag))
+    string version = semver.clean(tag)
+    println(version)
+    println(semver.valid(version))
+    return 0
+end

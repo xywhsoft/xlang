@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/semver/07_best_match.xl
+// 预期输出 1.10.0。
+// 需要 Windows x64 发行目录中的 SemVer 1.0.0（ABI 1）。
+// 先用范围过滤，再按版本优先级比较。去掉 1.10.0 之后，结果应该是哪一项？
+
+import semver
+
+func main(...) as int
+    string best = ""
+    for version in ["1.9.0", "2.0.0", "1.10.0", "1.11.0-rc.1", "1.2.3"]
+        if semver.satisfies(version, "^1.2.0") then
+            if best == "" or semver.compare(version, best) > 0 then
+                best = version
+            end
+        end
+    end
+    println(best)
+    return 0
+end

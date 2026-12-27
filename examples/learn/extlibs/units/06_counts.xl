@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/units/06_counts.xl
+// 预期逐行输出 1.2K、1.0M、1001200。
+// 需要 Windows x64 发行目录中的 Units 1.0.0（ABI 1）。
+// count 接受浮点数。显示时转换类型，核算总数时仍用原来的整数。
+
+import units
+
+func main(...) as int
+    int morning = 1200
+    int evening = 1000000
+    println(units.count(float(morning)))
+    println(units.count(float(evening)))
+    println(morning + evening)
+    return 0
+end

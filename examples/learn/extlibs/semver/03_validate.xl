@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/semver/03_validate.xl
+// 预期逐行输出 true、false、false。
+// 需要 Windows x64 发行目录中的 SemVer 1.0.0（ABI 1）。
+// 先按严格的版本号格式检查。试着给第二个输入补上补丁号，给第三个去掉开头的 v。
+
+import semver
+
+func main(...) as int
+    println(semver.valid("1.2.0"))
+    println(semver.valid("1.2"))
+    println(semver.valid("v1.2.0"))
+    return 0
+end

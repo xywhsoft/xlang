@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/semver/04_parts.xl
+// 预期逐行输出 1、10、3。
+// 需要 Windows x64 发行目录中的 SemVer 1.0.0（ABI 1）。
+// 每段按数字读。把次版本改为 11，观察哪一行输出变化。
+
+import semver
+
+func main(...) as int
+    string version = "1.10.3"
+    println(semver.major(version))
+    println(semver.minor(version))
+    println(semver.patch(version))
+    return 0
+end

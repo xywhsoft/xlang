@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/money/03_currency_info.xl
+// 预期逐行输出 $、2、0。
+// 需要 Windows x64 发行目录中的 Money 1.0.0（ABI 1）。
+// 同样的整数在不同币种中可能代表不同金额。USD 以美分计，JPY 以日元计。
+
+import money
+
+func main(...) as int
+    println(money.symbol("USD"))
+    println(money.exponent("USD"))
+    println(money.exponent("JPY"))
+    return 0
+end

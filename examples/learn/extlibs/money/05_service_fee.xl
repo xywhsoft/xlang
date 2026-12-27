@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/money/05_service_fee.xl
+// 预期逐行输出 100、$13.50。
+// 需要 Windows x64 发行目录中的 Money 1.0.0（ABI 1）。
+// 假设服务费率为 8%，0.08 表示每 100 美分收取 8 美分。用整数比例再验算一次。
+
+import money
+
+func main(...) as int
+    int bill = 1250
+    int service = money.rate(bill, 0.08)
+    assert service == money.scale(bill, 8, 100)
+    println(service)
+    println(money.format(money.add(bill, service), "USD"))
+    return 0
+end
