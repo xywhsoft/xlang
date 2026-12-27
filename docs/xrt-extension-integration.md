@@ -6,6 +6,8 @@
 
 ### 884 程序试用版
 
+[25 包进度表](#产品与首轮工作顺序) · [模块与升级](#2026-12-27-windows-884-版的模块和旧包迁移) · [154 组性能对照](#2026-12-27-windows-884-版的-154-组性能对照)
+
 [Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/state558/xlang-xrt25-windows-x64-884-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/state558/xrt25-884.html) · [压缩包核对记录](#2026-12-27-windows-884-程序试用版)
 
 将压缩包解压到新目录，在包内根目录打开 PowerShell 运行以下命令。
@@ -240,9 +242,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 883 版装包清单](../dev/release-materials/provenance/xrt-trial883-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-883-版的-154-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、205 个 `.xl` 文件，包含辅助代码。
+独立范例按 [Windows 884 版装包清单](../dev/release-materials/provenance/xrt-trial884-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-884-版的-154-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、205 个 `.xl` 文件，包含辅助代码。
 
-用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-883-20261227.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
+用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-884-20261227.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -271,7 +273,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | [xssh](../lib/bindings/xssh/README.md) |  | 586 | 146 | 4/4 | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
 | 4 | [xtp](../lib/bindings/xtp/README.md) | `xws`, `xrudp` | 42 | 27 | 4/4 | 已映射 42/42 个原生函数、6 个内联函数、72 个常量。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | [xllm](../lib/bindings/xllm/README.md) |  | 78 | 56 | 6/8 | 4.0 支持[本机交换回调](../lib/bindings/xllm/examples/offline_exchange.xl)、[预算与请求条件](../lib/bindings/xllm/examples/request_conditions.xl)和[检查点](../lib/bindings/xllm/examples/checkpoint.xl)。模型客户端负责提交请求。 |
-| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 94 | 69 | 0/4 | 4.0 有 92 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
+| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 94 | 70 | 0/4 | 4.0 有 92 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
 | 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 217 | 91 | 4/4 | 4.0 支持[工具执行器](../lib/bindings/xwork/examples/executor_session.xl)、[技能目录](../lib/bindings/xwork/examples/skill_catalog.xl)、[中断恢复](../lib/bindings/xwork/examples/finish_interrupted.xl)和[模型重连](../lib/bindings/xwork/examples/reconnect_model.xl)。 |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
@@ -7175,3 +7177,20 @@ python tools/snapshot_xrt_extlibs.py --xrt D:/git/xrt --compare
 工具先按版本锁重新读取 Git 内容，核实锁内记录，再与指定的已提交版本比较。省略 `--ref` 时使用本地 XRT 的 HEAD。若扩展库输入改变，命令输出涉及的库名及变化字段并返回非零。比较不会改写版本锁。原有 `--check` 仍要求提交号和版本清单都一致。
 
 对照锁定的 `e4fc359f` 与 `b68a2cc5`，25 个扩展库和 50 个头文件全部相同。核心库 `single/xrt.h` 有变化，报告单列两份摘要，试用包继续使用编译时配套的 SDK。反向核对 858 版的 `140bd179` 时，工具识别出 XLLM、XLLM-Session 和 XWORK 的变化以及核心模块清单的差异。6 项工具测试通过。
+
+## 2026-12-27 Windows 884 版的 154 组性能对照
+
+[逐项数据](../dev/release-materials/provenance/xrt-bench-884-20261227.json) · [试用包](#884-程序试用版) · [分包进度](#产品与首轮工作顺序)
+
+使用与上一版相同的 154 组操作，重新构建 49 个对照程序。每组运行 7 对进程，每个进程先调用一次，再连续调用 128 次。已用原始输出复算 2,156 份进程记录。XRT 分配和重分配中位数均与 C 相同的有 106 组，12 个包的 47 组存在额外分配。另有 1 组静态房间分派的 xlang 分配次数略低。
+
+与 883 版对比，分配中位数的变化集中在 WebSocket 房间分派的并发请求中。下表列出每轮 XRT 分配次数。末列用 xlang 减去手写 C，微小差异也计入不一致组。
+
+| 操作 | 链接 | 手写 C | xlang | 差值 |
+| --- | --- | ---: | ---: | ---: |
+| 直接匹配房间名 | 静态 | 35.0625 | 35.0312 | -0.0312 |
+| 复制房间名后比较 | 静态 | 35.0391 | 36.0312 | +0.9922 |
+| 直接匹配房间名 | 动态 | 35.0312 | 35.0312 | +0.0000 |
+| 复制房间名后比较 | 动态 | 35.0234 | 36.0391 | +1.0156 |
+
+[会话状态缓冲区](#2026-12-27-xllm-session-状态名称写入缓冲区)在单独的对照中验证，未并入这 154 组。分配次数相同仍可能存在参数检查、调用和复制耗时。
