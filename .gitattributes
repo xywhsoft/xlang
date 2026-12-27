@@ -367,3 +367,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/bson-rollback/package.patch -text -whitespace
 /dev/extlibs/bson-stream/package.patch -text -whitespace
 /dev/extlibs/modbus/package.patch -text -whitespace
+/dev/extlibs/cbor-msgpack/package.patch -text -whitespace

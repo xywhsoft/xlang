@@ -1,5 +1,19 @@
 # MessagePack 扩展库
 
+## 运行与验证
+
+从仓库根目录运行 Windows x64 示例。运行目录内的 C 示例已经包含原生实现，单独运行即可。
+
+```powershell
+./release/win_x64/xl.exe run release/win_x64/extlibs/msgpack/examples/msgpack.xl
+./release/win_x64/xl.exe run release/win_x64/extlibs/msgpack/examples/msgpack_c.c
+```
+
+2026-12-27 的 Windows 安装版通过 78 项检查，包括 JIT、独立程序、GCC 和错误路径。
+IDE 与运行目录的命令资料匹配同一组编译器文件。下文按日期保留旧版本的故障记录。
+互操作测试使用临时目录分别验证 C 与 xlang 的 JIT 和独立程序，两个方向都与 Python 对照。
+
+
 ## 字典键解码
 
 键和值共用计长的 UTF-8 文本帧解析。字典键只在解码期间借用输入，
@@ -15,7 +29,7 @@
 
 2026-12-03：两端各 78 阶段、15 个独立程序通过，Linux 含
 ASan/UBSan；Windows 两语例用固定报文与 Python MessagePack 1.2.3
-独立对照。现有包已更新，公开签名未变；全局目录编译器绑定仍红。
+独立对照。当时的全局 IDE 目录与编译器不匹配。
 
 ## 顺序字典编码与计长 HEX
 
@@ -114,9 +128,9 @@ GCC、TCC 直跑、TCC 独立程序的帧、值及最短编码逐字一致。
 从仓库根目录运行：
 
 ```powershell
-./release/xl.exe run release/extlibs/msgpack/examples/timestamp_frames.xl
-./release/xl.exe run release/extlibs/msgpack/examples/timestamp_frames_c.c
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/msgpack/test/check.ps1
+./release/win_x64/xl.exe run release/win_x64/extlibs/msgpack/examples/timestamp_frames.xl
+./release/win_x64/xl.exe run release/win_x64/extlibs/msgpack/examples/timestamp_frames_c.c
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/msgpack/test/check.ps1
 ```
 
 默认门禁先跑C、标量/扩展和拥有型字符串，再验收原语言容器正例；
@@ -165,8 +179,8 @@ C 侧包含 `msgpack_native.h`，返回的 `xbuffer*` 用 `xrtBufferDestroy`，�
 在仓库根目录运行：
 
 ```powershell
-./release/xl.exe run release/extlibs/msgpack/examples/msgpack_c.c
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/msgpack/test/check.ps1 -SkipAot
+./release/win_x64/xl.exe run release/win_x64/extlibs/msgpack/examples/msgpack_c.c
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/msgpack/test/check.ps1 -SkipAot
 ```
 
 C 教学范例包含包内原生实现，可由 `xl run` 单文件执行；正式包仍由
@@ -174,7 +188,7 @@ manifest 单独编译该实现。范例在参数错误、解码失败或文件�
 统一释放已持有的值和缓冲，不留下半成品。Windows/Linux 包门禁将
 直跑与严格 C 编译输出逐字比较；Linux ASan 还执行两条失败出口。
 
-Linux 包级门禁：`bash release/extlibs/msgpack/test/check.sh`，对 C 核心和边界用例
+Linux 包级门禁：`bash release/linux_x64/extlibs/msgpack/test/check.sh`，对 C 核心和边界用例
 启用 ASan/UBSan 与泄漏检查，执行同等独立时间戳参照、实际生成 C 原型、
 双语范例及完整语言容器正例，共构建运行十二个独立程序。
 2026-10-13 复现并修复 map 键分配失败被误报为
@@ -185,15 +199,9 @@ C/XLang 边界和 Linux sanitizer 均通过。
 与 [MessagePack 官方 Python 实现](https://github.com/msgpack/msgpack-python) 的双向互操作可选验证：C/xlang 保存的文件字节一致且 Python 可解码；Python 写出的 UTF-8、64 位整数、嵌套值及 `bin` 原始字节，C/xlang 均可读取。可加第四个记录文件参数，额外与官方实现逐条核对530个时间点的1599帧；最终实跑结果见本轮报告。Python 包只安装在 `build/test` 的隔离环境，不进入发布包。从仓库根目录运行：
 
 ```powershell
-python -m venv build\test\msgpack\venv
-.\build\test\msgpack\venv\Scripts\python.exe -m pip install msgpack==1.2.3
-.\release\xl.exe run release\extlibs\msgpack\examples\msgpack.xl -- build\test\msgpack_example_xl.bin
-.\release\xl.exe build release\extlibs\msgpack\examples\msgpack_c.c --inc-path lib\xrt -o build\test\msgpack_example.exe
-.\build\test\msgpack_example.exe build\test\msgpack_example_c.bin
-.\build\test\msgpack\venv\Scripts\python.exe release\extlibs\msgpack\test\check_external.py build\test\msgpack_example_c.bin build\test\msgpack_example_xl.bin build\test\msgpack_python.bin
-.\release\xl.exe run release\extlibs\msgpack\test\external_python.xl -- build\test\msgpack_python.bin
-.\release\xl.exe build release\extlibs\msgpack\test\external_python_c.c release\extlibs\msgpack\msgpack_native.c --inc-path lib\xrt -o build\test\msgpack_external_c.exe
-.\build\test\msgpack_external_c.exe build\test\msgpack_python.bin
+python -m venv build/test/msgpack/venv
+./build/test/msgpack/venv/Scripts/python.exe -m pip install -r release/win_x64/extlibs/msgpack/test/requirements-external.txt
+./build/test/msgpack/venv/Scripts/python.exe dev/extlibs/qualification/check_cbor_msgpack.py --package msgpack
 ```
 
 范例的文件路径参数只用于保留互操作产物；不传路径时输出示例字段。双语范例写出毫秒时间，Python 独立实现读取；Python 写出的负时间戳又由 C/XLang 读回。此项只验收上述公开子集，不意味着支持其他 MessagePack ext。

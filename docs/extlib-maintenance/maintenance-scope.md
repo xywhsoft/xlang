@@ -251,6 +251,22 @@ python -B -X utf8 dev/extlibs/qualification/check_modbus.py
 
 [Linux 运行复验](../../dev/release-materials/provenance/extlib-maintenance-modbus-linux-20261227.json)使用项目的离线 Debian x64 环境，只启用虚拟机内部回环。先校验 669 个输入，再运行两个交叉编译产物。Linux 源码版编译器对回环、帧边界、分配失败和原生内存检查各执行一次 JIT 和一次独立程序。共核对 54 次回环请求，原生检查覆盖 67 个分配失败点。尚待 Android 实机、真实设备和长期负载验证。
 
+### CBOR 和 MessagePack 的目录与互操作
+
+[运行包补丁](../../dev/extlibs/cbor-msgpack/package.patch)修正旧版目录命令，保留编解码实现。普通包与可移植目录逐文件一致。两份 IDE 目录均匹配当前安装版的 `xl.exe`、`xl.dll` 和 `xlc.dll`。每包核对清单、源文件和 README 三份输入，命令目录各含包入口和 6 个函数。14 项目录测试通过，命令签名未变。
+
+Windows 安装版在文档更新前后完整运行包内 `test/check.ps1`，CBOR 两次均通过 75 项，MessagePack 两次均通过 78 项。安装版和源码测试版分别对 CBOR 的 16 个输入和 MessagePack 的 18 个输入运行检查、JIT、构建及独立程序，输出一致。两包各含一个中央用例和一个运行示例，其余为学习示例。
+
+在安装了两包各自 `test/requirements-external.txt` 的隔离环境中，从仓库根目录运行[双向互操作检查](../../dev/extlibs/qualification/check_cbor_msgpack.py)。
+
+```powershell
+python -B -X utf8 dev/extlibs/qualification/check_cbor_msgpack.py
+```
+
+Windows 两版均与 cbor2 6.1.5 和 msgpack 1.2.3 双向互读。C 和 xlang 的 JIT 与独立程序写出相同字节，再读取 Python 写出的 UTF-8、无符号整数、二进制、嵌套结构及时间值。
+
+两个包的边界用例在 Windows x64、Linux x64、Android ARM64 三个目标均通过 Clang 链接和架构检查。Windows 和离线 Linux 已执行这些产物。Linux 客户机另用本机编译器分别运行边界与分配故障用例，4 组 JIT 和独立程序均通过。Linux 完整检测、Linux Python 互读和 Android 实机仍待验证。详见[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-cbor-msgpack-20261227.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -311,13 +327,13 @@ python -B -X utf8 dev/extlibs/qualification/check_modbus.py
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
 | `bson` | BSON 编解码 | Windows 锁定目标时原子保存可能留下临时文件。 | Windows 顺序编码和帧检查已更新，源码版 113 项通过，安装版锁定回滚与 Linux 待验 |
-| `cbor` | CBOR 编解码 | 包级行为已验证，IDE 命令目录与编译器版本绑定待确认。 | 待复验 |
+| `cbor` | CBOR 编解码 | 包级行为已验证，IDE 命令目录与编译器版本绑定待确认。 | IDE 绑定匹配，Windows 75 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
 | `hcl` | HCL 配置解析 | 全局目录一致性与历史无诊断退出仍需复核。 | 待复验 |
 | `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | 待复验 |
 | `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | 待复验 |
 | `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | Windows 回环通过，待实服复验 |
 | `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 与离线 Linux 通过帧、内存和回环，Android 已链接，设备与长期负载待验 |
-| `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | 待复验 |
+| `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | IDE 绑定匹配，Windows 78 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
 | `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 待复验 |
 | `sqlite` | SQLite 数据库 | 双平台有完整通过记录，历史产物截断、异常退出仍待核清。 | 待复验 |
 | `stb_image_resize2` | 图像缩放 | 自身验收通过，依赖 stb_image 的构造器边界和旧挂载风险需复核。 | 待复验 |

@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCborMsgpack": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-cbor-msgpack-20261227.json",
+    "provenanceSha256": "4d5af94f428a6e886cb311923ee67c6ac8621ecfcee529393825a487fcca1654",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localModbusLinux": {
     "date": "2026-12-27",
     "platform": "linux_x64",

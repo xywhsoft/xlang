@@ -1,0 +1,252 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "cbor": {
+      "before": "3fe3c9de01c9051bb885a7a39e37b9dc6b90867573095915793b156c5be479ed",
+      "after": "52c6838a6b3a4b6790abff82dbe3d8d46cd155d25c520332a7b339e9183798d6",
+      "oldReadme": "3d30d258d60072967c0501f53dbcdf3c279d64df1adeeb38051056355bb39223",
+      "readme": "a24417b79418c27073b5ca7f80ebe45e05eb3160f256f6df552b86935f85a4fd",
+      "guardSha256": "0dd93e9d98341acf0a0cbaa02609cb54fab5df51571674f03be608c831bba374",
+      "fullGate": 75,
+      "fullGateReportSha256": "769a3e5448f4bb0ab7280824675f0326f617a254a3c8ba04c52eda5107fb2c05",
+      "originalReportSha256": "ee9ed15630b9ee889f60c43c3af65b365a284c917862ad58e254d3b3cf9f68b5",
+      "changedInputs": [],
+      "exampleCountPerCli": 16,
+      "python": {
+        "dependency": "cbor2",
+        "fromPython": "0675c15baebf76411ac0ec6ac7d3d42c4e16ee9c89ec2f59c03da014e7838c6f",
+        "toPython": "1763af8b36f30ef14a98b7288f1ee51d34bbf7807b0d4f4d89ae249a53d01664",
+        "version": "6.1.5"
+      },
+      "readmeCommands": {
+        "release/win_x64/extlibs/cbor/examples/cbor.xl": "0f127a5a6b61ed10f5cc4bfa2bf26b68ca83da7e178d3f23020d40dd9846cdcf",
+        "release/win_x64/extlibs/cbor/examples/cbor_c.c": "0f127a5a6b61ed10f5cc4bfa2bf26b68ca83da7e178d3f23020d40dd9846cdcf",
+        "release/win_x64/extlibs/cbor/examples/validate_wire.xl": "3f5ab0546f025945c9f0e61ba3029d1d62a76d6df9132f56b3a08ad71c86f071",
+        "release/win_x64/extlibs/cbor/examples/validate_wire_c.c": "3f5ab0546f025945c9f0e61ba3029d1d62a76d6df9132f56b3a08ad71c86f071"
+      },
+      "oldPortable": "f4c85630cf71c5928151195c6d0397f8bdfc26fb1d4c5edeb8d249ac11178727",
+      "portable": "105f022c862d0e004da3d4b55ee13c57414eebf6d4426153003f05e22c66e5e3"
+    },
+    "msgpack": {
+      "before": "6b6169145eff586fc7b8406011b41dcd5ec6c1c367c9a9391ed8650e6d8cff01",
+      "after": "91e111a7f9cbf95819ff443b4cdf1a50e5e083b23f0c25766cc847cc87d09eb8",
+      "oldReadme": "fe78fe5fa830e0ce2126ec2925fd236c9f43aac4101f0cbdcc6bc87d33bc1dcc",
+      "readme": "4c76cd600923b2ad3183d912da9320fd1b3de442f1370b4004a4e2a18843e24b",
+      "guardSha256": "7f4e1b6ba74423f52ebddf27c91d3be2c21549ca84463993aa6a951f56772b4b",
+      "fullGate": 78,
+      "fullGateReportSha256": "afbdae5813feab4d5a926626f4fb9a4abdba91a2d5248884acfdcfbf1505310a",
+      "originalReportSha256": "d8154c4f9d3d6e63f97fc9387426414dbd2d6da881b2a73b690d8727e49c765e",
+      "changedInputs": [],
+      "exampleCountPerCli": 18,
+      "python": {
+        "dependency": "msgpack",
+        "fromPython": "2a05cc525aad4759ce745ca955554eea64b9fbc7738ff98178f2cd4c5b536722",
+        "toPython": "187030d4a564bc551d44095f0b5b5a9c01420cdb0dafeaee48c28e2bcd5d6863",
+        "version": "1.2.3"
+      },
+      "readmeCommands": {
+        "release/win_x64/extlibs/msgpack/examples/msgpack.xl": "14446125c7c398d95a0d3e3834f1a7e95d5c64c629b4fe47f937ece2a1a372d3",
+        "release/win_x64/extlibs/msgpack/examples/msgpack_c.c": "14446125c7c398d95a0d3e3834f1a7e95d5c64c629b4fe47f937ece2a1a372d3",
+        "release/win_x64/extlibs/msgpack/examples/timestamp_frames.xl": "a381e1c707ff5230634dade7b802a7946ae01890fd77ce9265ec7710bc9204c0",
+        "release/win_x64/extlibs/msgpack/examples/timestamp_frames_c.c": "a381e1c707ff5230634dade7b802a7946ae01890fd77ce9265ec7710bc9204c0"
+      },
+      "oldPortable": "bb807927be864ea35014da002d5dd457a57dc08794f295c753a150b3d1faf8c8",
+      "portable": "ac080775da2ad567554a04574e842f406f586c6b37a8c7e65e760977b3daade0"
+    }
+  },
+  "status": "Windows reference suites and interop passed. Linux source JIT and standalone boundary and allocation pairs passed. Android ABI checked after cross-link, no Android execution.",
+  "catalog": {
+    "commands": "3d744cc95ee848b1a738318300298b40cec6fe1d3add56dc2043c5c4d97f1e05",
+    "sourceIndex": "dc934a0cb62c1ae645a86c0bfd9e44fc1d6ec052f9bda24504f5d6481765c0f5",
+    "exporter": "3c02e4a20c8ff4c112ae61e21accf51f7f72f6448a8d8406dccf76a12a0d117e",
+    "checkedPackageSources": [
+      "README.md",
+      "xlang.package.json",
+      "src/<name>.xl"
+    ],
+    "publicEntries": {
+      "cbor": [
+        "cbor",
+        "cbor.encode",
+        "cbor.decode",
+        "cbor.encodeBytes",
+        "cbor.decodeBytes",
+        "cbor.toHex",
+        "cbor.fromHex"
+      ],
+      "msgpack": [
+        "msgpack",
+        "msgpack.encode",
+        "msgpack.decode",
+        "msgpack.encodeBytes",
+        "msgpack.decodeBytes",
+        "msgpack.toHex",
+        "msgpack.fromHex"
+      ]
+    },
+    "checks": 14
+  },
+  "portable": {
+    "cbor": {
+      "win_x64": {
+        "exit": 0,
+        "source": "e65b00c7dfc028e227aa96055c7e5c981931584aef7ed3734a22b5e366122e8a",
+        "plan": "d9a2a4b0600dd4cc5d80a711f2f0c2e1ffba1963256b4649d249e29693a0a866",
+        "image": "35ea6dba49859d349e6fe7fe0f41dc90e352fc90b427be0593f0d4f1d105a6b8",
+        "run": 0
+      },
+      "linux_x64": {
+        "exit": 0,
+        "source": "e65b00c7dfc028e227aa96055c7e5c981931584aef7ed3734a22b5e366122e8a",
+        "plan": "39556bd989137bf497f44eb8bc82ff4233f0c29d1c9bac2fb0503f73f957c3d0",
+        "image": "b80d6afbb8afa99f8f7b3074c84fbb45536affbb17011905f9755708878b8259"
+      },
+      "android_arm64": {
+        "exit": 0,
+        "source": "e65b00c7dfc028e227aa96055c7e5c981931584aef7ed3734a22b5e366122e8a",
+        "plan": "ce1ef5fa9097013d4b64b39bcb53edc3bd052e93afb35ae7196913e9203bce37",
+        "image": "43d849d1c86e2c96d166f54508860d06dabeef894bc4b233521177424e961a36"
+      }
+    },
+    "msgpack": {
+      "win_x64": {
+        "exit": 0,
+        "source": "2c0b4e3e52bdfb9df39b89c83e96c7f15f924863af915b2a5a627cced86a331c",
+        "plan": "83ebf908b32d411dd4c39a81d3a606d9623a167dd88c302ef79712d4bb2fdc1c",
+        "image": "0986672f7a1322662d147e71f13de45a077f3f102ef0ad746b53eae40c1be0ba",
+        "run": 0
+      },
+      "linux_x64": {
+        "exit": 0,
+        "source": "2c0b4e3e52bdfb9df39b89c83e96c7f15f924863af915b2a5a627cced86a331c",
+        "plan": "133fabb292e2ce0a844f72f5d8588783b0871e51ae10d6c29dd757895193b585",
+        "image": "629ce2ba3fc118a076184827d5767503980a026f0515d4557e0b4cea29587a11"
+      },
+      "android_arm64": {
+        "exit": 0,
+        "source": "2c0b4e3e52bdfb9df39b89c83e96c7f15f924863af915b2a5a627cced86a331c",
+        "plan": "0cdc5504f22c9565dd8df959421d15f248ad300dc782eb73bd50225dea8a84ea",
+        "image": "4ad4815dab6b756a7f0564a6b587555f2a27407907d9291673aa126ffafb97c5"
+      }
+    }
+  },
+  "linux": {
+    "platform": "linux_x64",
+    "mode": "Offline Debian x64 QEMU TCG. No network. Source CLI, two cross-linked programs and four JIT / local build pairs.",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "manifest": "07dc125e29db53269d44c93ef18abf38317177730513eb7bd4272eb39f7457f5",
+    "pinnedFiles": 730,
+    "xrt": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "log": "9fccc1c748116cbd0f16d6ee14cd0b3297c197c0a92670dcf16accb97d90834b",
+    "cases": {
+      "cross-cbor": "",
+      "cross-msgpack": "",
+      "extlibs/cbor/test/boundaries.xl-jit": "",
+      "extlibs/cbor/test/boundaries.xl-exe": {
+        "inputs": 130,
+        "manifest": "4a0e527f1f967e28329318050df2df69d73c26643df7c317bdda4a5b44bc4800",
+        "out": "",
+        "sha256": "8e8a6b47b364094256ebf71879533ebba7de984c93b7d32bd50be23f1fefa550"
+      },
+      "extlibs/cbor/test/allocations.xl-jit": "cbor allocation: PASS\n",
+      "extlibs/cbor/test/allocations.xl-exe": {
+        "inputs": 123,
+        "manifest": "2252489cf0c136ba5bc276fbe8f4ab1b9ded149ae966707598b34d6dfc826c61",
+        "out": "cbor allocation: PASS\n",
+        "sha256": "78e8d7f129c58fb741ea2e9cd570d9d8803ddf4fdac6822d6f9ffb251fd8bc18"
+      },
+      "extlibs/msgpack/test/boundaries.xl-jit": "",
+      "extlibs/msgpack/test/boundaries.xl-exe": {
+        "inputs": 132,
+        "manifest": "3465a36a3b5ceab5043dee1ee7da56c416250d1f5aba0345c2a46577fd20850c",
+        "out": "",
+        "sha256": "7a40e0b96be73e687cae93dc43352fccd2c428093946604edf607a51d8ec6458"
+      },
+      "extlibs/msgpack/test/allocations.xl-jit": "msgpack allocation: PASS\n",
+      "extlibs/msgpack/test/allocations.xl-exe": {
+        "inputs": 123,
+        "manifest": "aaf8622d7b9b94d2f08139bb5c359171c12c860497064b1313fd588e6a45cd1c",
+        "out": "msgpack allocation: PASS\n",
+        "sha256": "c12cd13d7da8312e21d1bda3f3889562d0823e0486b2677fcbafb783a85ed0de"
+      }
+    }
+  },
+  "rebuild": {
+    "path": "build/extlib-maintenance/bson-save/cli/xl.exe",
+    "files": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    },
+    "build": "Local test CLI linked with xrt_single_header_impl and the pinned core. Rebuilt the XRT objects, runtime and compiler resources and the TCC provider using the existing maintenance driver cohort. No product executable or SDK replaced.",
+    "bootstrap": "badfab83b4fea8b1b3d45ddaaeefef025b91165710dcfd3626a092ba5d64ecbd",
+    "providerSource": "c0ff24df275a465b0de888d1d54846d58a25cdcab383ccef9bf27c859378ddc7",
+    "precompiledManifest": "59c234706ad009cd6da5fc3e6d225c808b9aa55441518df2faef490ec422d522",
+    "precompiledObjects": 1664,
+    "staticNative": "9078c7a62119906e20616b96f011a48245941497237a883a7210f00dfcafb7f3",
+    "sharedNative": "6842b9d3b28e25de153e2f990925d2c7fbb32c63caa1ce2478c30d8f39ee5465"
+  },
+  "inputs": {
+    "examples/learn/extlibs/cbor/01_encode_integer.xl": "a6857a6bff0a5245738145a1b4b3da2949fc3da5e9cdc720ab28840461f914ad",
+    "examples/learn/extlibs/cbor/02_reject_short_input.xl": "b91e82d555df59ebf9f8ae6d183b68c1a378fe129123777ea6d5a49269eb079e",
+    "examples/learn/extlibs/cbor/03_compare_the_encoding_of_23_and_24.xl": "edc7e3c12e2fc1b3c392ce3a1783ed574974373eeacbc79cd79cc13229c0d00a",
+    "examples/learn/extlibs/cbor/04_encode_two_negative_integers.xl": "2b40527ff79507aea3cf359825dd1a1628dd7a5cf896f157607e4e38bceac6b4",
+    "examples/learn/extlibs/cbor/05_preserve_the_maximum_unsigned_integer.xl": "f962d06624020c86aefbd209b89d0ca2832fe7d91227065b8ac17a8f3946a3b7",
+    "examples/learn/extlibs/cbor/06_relate_text_length_to_utf8_bytes.xl": "0a14504b2ecfc4bb3f81ae8e4bc78211d3fd80d17cb193ae7fe93f78b4515821",
+    "examples/learn/extlibs/cbor/07_round_trip_a_message_with_a_list.xl": "1aa04577b0d6f903540ff3f9c21fb265dbb27f5ce0ad701c7f53bb615af45bff",
+    "examples/learn/extlibs/cbor/08_round_trip_bytes_without_text_conversion.xl": "6f2c406ca73aa5aa2735d6ede908f3f65568d3e0ded7960642541426c5a8802e",
+    "examples/learn/extlibs/cbor/09_distinguish_hex_input_from_cbor_input.xl": "3e1e9e330b4512f151186035317530c3000d30a5122c5be3ae8cf7fa3bf8eb56",
+    "examples/learn/extlibs/cbor/10_reject_trailing_bytes_after_one_item.xl": "100a815f1fe7cf98b75c5d8daba308b41675e07d8decd367eaf8ba15ec06dc6a",
+    "examples/learn/extlibs/cbor/11_decode_an_indefinite_length_array.xl": "2b44fdd7c94412af4843eaa550f982c7ebee8c6d1202d2940c7cbbfa968513b4",
+    "examples/learn/extlibs/cbor/12_reject_a_repeated_map_key.xl": "55ed1e615f0c5035b8c1a7758c7c57843d45b41056434ba6eccc78c959d24998",
+    "examples/learn/extlibs/cbor/13_compare_malformed_and_unsupported_items.xl": "cbbbd9e3fd37189b68b6e09f8034c13c8a5fedbd30cc3bd2dd2e6d2209554dbc",
+    "examples/learn/extlibs/cbor/14_read_a_valid_null_after_a_decode_error.xl": "7977c40f17ad4975e083de700fb1b6867bfd6a8d322c19732868f3668d92385c",
+    "release/win_x64/examples/extlibs/data_format/cbor.xl": "15b48f8e17cf735fd3cf56fd05be1c210961d4bd0ba53a230342291f6b1abc24",
+    "test/cases/extlib_cbor.xl": "e25ee2cdddef10182d46942608c686b12e41af9da9d5b6b7d5304799b80901e0",
+    "examples/learn/extlibs/msgpack/01_encode_array.xl": "b01c1f8b51b113d74b36a73340c5ac87019cee2fcff8ef00d91dd86dc1208c9c",
+    "examples/learn/extlibs/msgpack/02_decode_binary.xl": "474f93c0118ba7138a00e1248ef0076e6216491ccaeca36b5179e7f9316608ac",
+    "examples/learn/extlibs/msgpack/03_cross_the_positive_fixint_boundary.xl": "2c3a9211f2fffeef8f800cee3f49aeac1a85cf495a6b65a9db994bc6ada0ecc9",
+    "examples/learn/extlibs/msgpack/04_distinguish_utf8_text_from_binary.xl": "5367779c39bab622c3907a5621f47d4bfdb35ef10f9e34965c6f4bc1508d0f26",
+    "examples/learn/extlibs/msgpack/05_read_a_nested_message_after_round_trip.xl": "78716b1c60784d173453251f6b69b6b85242bf68db6cf8c5bc6fccdab3338d00",
+    "examples/learn/extlibs/msgpack/06_observe_map_write_order.xl": "17794db3427430ed07a7f8fefe7778a1021aede41986d9d74d5feb576b2b1514",
+    "examples/learn/extlibs/msgpack/07_handle_bad_hex_before_decoding.xl": "047d76de3b30147dcbbd2707c242c8569acf2a55f4160160c4faa91e34d34b20",
+    "examples/learn/extlibs/msgpack/08_reject_extra_bytes_after_one_value.xl": "10a0d9b267c10da110a1465399d1cec26352e5f943e972ca3137df00d750be1d",
+    "examples/learn/extlibs/msgpack/09_distinguish_truncated_and_unknown_extensions.xl": "512ba04a56e469458d644c435228d196045bca736f995ac637bd3b3c494bb1a5",
+    "examples/learn/extlibs/msgpack/10_encode_a_whole_second_timestamp.xl": "c8af9079802839424663f4d4a038a6c6205198197f16aba7a9513163e4bdc627",
+    "examples/learn/extlibs/msgpack/11_keep_milliseconds_in_a_timestamp.xl": "714cd9375ac514da31f052d3e70208156210cf5ebc1bfbf8e80dd39815eecd4f",
+    "examples/learn/extlibs/msgpack/12_encode_a_time_before_the_unix_epoch.xl": "14796bc7900e9aec720db960dd4349be81d36b6c1282e1663473932287d067f5",
+    "examples/learn/extlibs/msgpack/13_reject_sub_millisecond_timestamp_precision.xl": "2a8f4cad1ca543a4acca85c1abff530963be06f624acc5992622c39ab044f0d1",
+    "examples/learn/extlibs/msgpack/14_read_a_timestamp_with_a_longer_extension_header.xl": "0d9b6c8fc6b37376121a49a295461123cf9303d3e6d4c464d3d87e129aa3e817",
+    "examples/learn/extlibs/msgpack/15_decode_two_length_prefixed_records.xl": "2f135f1cd5a2281ca63f145bf00d7d9cdcea7c7589a2f6d0500c19a8d4736773",
+    "examples/learn/extlibs/msgpack/16_wait_for_a_complete_record_before_decoding.xl": "66d42a5e9b590c54b7c5c47dc635d4d2985eb362d1333fecd1f6a549be2c805a",
+    "release/win_x64/examples/extlibs/data_format/msgpack.xl": "0237df716a814fc5130c86cab8b15e282f9cd7121a5b86e739e4df652468b3e3",
+    "test/cases/extlib_msgpack.xl": "38210d50e765e4c71c1c01ecb85f5f39fbb4f64f07c8a3f6cb8e39d4d79faf82"
+  },
+  "xrt": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+  "interopGuard": "dev/extlibs/qualification/check_cbor_msgpack.py",
+  "interopGuardSha256": "6dfdf8d2095be410f7dfd262fee0f64ffc7a2d8c90aa650ca107cf107a06b1f3",
+  "environment": "Python 3.12.16, packages in an isolated test folder. C and xlang samples each written and read with JIT and standalone. Writer bytes checked across languages and modes before independent Python decoding. Python output verified by both readers.",
+  "validation": "Full installed test/check.ps1 without SkipAot before and after README updates. Central case, runtime sample and tracked learning examples: xl check, run, build, standalone and exact output comparison with both CLIs. Clang plans must select toolchains/packages/common. Validate target files with tools/check_cross.py.",
+  "remaining": [
+    "Android ARM64 execution on device",
+    "Full Linux sanitizer suites and Python interoperability on Linux",
+    "Global delivery status is independent of these isolated checks"
+  ],
+  "restore": "Apply the package patch in the runtime root. Export cbor and msgpack using tools/eco_packages.py with dev/extlibs/portable.lock.json and refresh the matched portable mirror and IDE documents. No codec implementation was replaced.",
+  "patches": {
+    "dev/extlibs/cbor-msgpack/package.patch": "c933de1d26c3ceab3ebc40a859b19e70c94f5f99b51673149203b96ab8180cac"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

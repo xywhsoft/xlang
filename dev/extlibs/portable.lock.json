@@ -123,7 +123,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "f4c85630cf71c5928151195c6d0397f8bdfc26fb1d4c5edeb8d249ac11178727",
+      "sha256": "105f022c862d0e004da3d4b55ee13c57414eebf6d4426153003f05e22c66e5e3",
       "version": "1.0.0"
     },
     "coap": {
@@ -326,7 +326,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "bb807927be864ea35014da002d5dd457a57dc08794f295c753a150b3d1faf8c8",
+      "sha256": "ac080775da2ad567554a04574e842f406f586c6b37a8c7e65e760977b3daade0",
       "version": "1.0.0"
     },
     "nsq": {

@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "114e58922248fb87614ac1649220630b34710dd3712185d2ef939b2a52ef655c",
+  "catalogSha256": "3d744cc95ee848b1a738318300298b40cec6fe1d3add56dc2043c5c4d97f1e05",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -269,7 +269,7 @@
     },
     {
       "path": "release/win_x64/extlibs/cbor/README.md",
-      "sha256": "3d30d258d60072967c0501f53dbcdf3c279d64df1adeeb38051056355bb39223",
+      "sha256": "a24417b79418c27073b5ca7f80ebe45e05eb3160f256f6df552b86935f85a4fd",
       "state": "available"
     },
     {
@@ -1314,7 +1314,7 @@
     },
     {
       "path": "release/win_x64/extlibs/msgpack/README.md",
-      "sha256": "fe78fe5fa830e0ce2126ec2925fd236c9f43aac4101f0cbdcc6bc87d33bc1dcc",
+      "sha256": "4c76cd600923b2ad3183d912da9320fd1b3de442f1370b4004a4e2a18843e24b",
       "state": "available"
     },
     {

@@ -1,5 +1,19 @@
 # cbor
 
+## 运行与验证
+
+从仓库根目录运行 Windows x64 示例。运行目录内的 C 示例已经包含原生实现，单独运行即可。
+
+```powershell
+./release/win_x64/xl.exe run release/win_x64/extlibs/cbor/examples/cbor.xl
+./release/win_x64/xl.exe run release/win_x64/extlibs/cbor/examples/cbor_c.c
+```
+
+2026-12-27 的 Windows 安装版通过 75 项检查，包括 JIT、独立程序、GCC 和错误路径。
+IDE 与运行目录的命令资料匹配同一组编译器文件。下文按日期保留旧版本的故障记录。
+互操作测试使用临时目录分别验证 C 与 xlang 的 JIT 和独立程序，两个方向都与 Python 对照。
+
+
 ## 字典键解码
 
 定长文本键直接借用输入；不定长键逐块校验 UTF-8、拼接后交给字典，
@@ -16,7 +30,7 @@
 
 2026-12-03：两端各 75 阶段、16 个独立程序通过，含原格式/浮点
 校验、Linux ASan/UBSan、10 个分块键分配故障点和双语样例。
-两端包已更新，公开 API 与 ABI 未改；全局 IDE 目录绑定仍未通过。
+当时的全局 IDE 目录与编译器不匹配。
 
 ## 字典编码
 
@@ -99,8 +113,8 @@ binary16位形；有限值、无穷和负零比较精确binary64位，2,046种Na
 从仓库根目录可直接运行：
 
 ```text
-xl run release/extlibs/cbor/examples/validate_wire.xl
-xl run release/extlibs/cbor/examples/validate_wire_c.c
+./release/win_x64/xl.exe run release/win_x64/extlibs/cbor/examples/validate_wire.xl
+./release/win_x64/xl.exe run release/win_x64/extlibs/cbor/examples/validate_wire_c.c
 ```
 
 默认门禁先执行新旧C边界/OOM、独立浮点对照、字节/标量及新双语
@@ -153,31 +167,23 @@ C 接口见 `cbor_native.h`：编码和 `decodeBytes` 返回调用方拥有的 `
 原生 `xcbor_from_hex` 在读取 C 文本终止符时最多扫描 128 MiB 加一个字节；
 超限返回 `XERR_RANGE`，不会先对不可信长度调用无界 `strlen`。
 
-范例：`release/extlibs/cbor/examples/cbor.xl` 与 `cbor_c.c`，以及 `release/examples/extlibs/cbor.xl`。在仓库根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/cbor/test/check.ps1 -SkipAot` 跑包级 C/JIT 门禁；去掉 `-SkipAot` 加测 AOT。
-在 `release` 下可直接运行 C 范例：`./xl run extlibs/cbor/examples/cbor_c.c`。
+范例：`release/win_x64/extlibs/cbor/examples/cbor.xl` 与 `cbor_c.c`，以及 `release/win_x64/examples/extlibs/data_format/cbor.xl`。在仓库根目录执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/cbor/test/check.ps1 -SkipAot` 跑包级 C/JIT 门禁；去掉 `-SkipAot` 加测 AOT。
+在 `release/win_x64` 下可直接运行 C 范例：`./xl run extlibs/cbor/examples/cbor_c.c`。
 该单文件范例包含 `cbor_native.c`；正式扩展库仍通过包清单独立编译
 原生源码，不要在同一范例构建命令中重复加入。
-Linux 可执行 `wsl bash release/extlibs/cbor/test/check.sh`；脚本以严格 GCC、ASan/UBSan
+Linux 可执行 `wsl bash release/linux_x64/extlibs/cbor/test/check.sh`；脚本以严格 GCC、ASan/UBSan
 运行 C smoke、边界用例和 C 范例，同时运行 XLang 边界和范例并逐字节核对双语输出，不依赖发布目录中的临时文件。
-当前正式 `xl.exe` 的完整门禁已复跑：包级 C/JIT 通过，但首个核心 AOT 构建缺少
-`xl6NativeHandleTraceLeaf`；独立 `Buffer` 最小复现同样失败，见
-`dev/extlib_blockers/native_handle_trace_aot.md`。此前边界 AOT 还曾缺
-`xl6ValueIndexReadCopyV1`，需在首个阻断修复后重新验证；本包不添加绕过。
-包 manifest 与原生源码的七项 XRT 模块声明现已一致；同一
-`test/aot_core.xl` 从 3,624,960 缩至 661,504 字节，运行结果不变。
-完整 AOT 的共享缺符号阻断仍需另行解决。
+早期版本的独立程序曾缺少 `xl6NativeHandleTraceLeaf` 和 `xl6ValueIndexReadCopyV1`。
+旧版故障记录见 `dev/extlib_blockers/native_handle_trace_aot.md`。本次复验已覆盖
+`test/aot_core.xl` 和边界用例。早期模块裁剪验证中，原生源码与包清单的七项模块声明一致，
+该用例的产物从 3,624,960 缩至 661,504 字节。
+
 可选的 [cbor2](https://pypi.org/project/cbor2/) 6.1.5 双向互操作检查：C/xlang 范例输出同字节、外部库可读取；外部库写出普通容器、`bytes`、RFC 3339 tag 0 与带小数秒的 epoch tag 1，C/xlang 均可读取，其中 C 侧核对到XRT毫秒精度。`cbor2` 只安装在 `build/test` 的隔离环境，不进入发布包。从仓库根目录运行：
 
 ```powershell
-python -m venv build\test\cbor\venv
-.\build\test\cbor\venv\Scripts\python.exe -m pip install cbor2==6.1.5
-.\release\xl.exe run release\extlibs\cbor\examples\cbor.xl -- build\test\cbor_example_xl.bin
-.\release\xl.exe build release\extlibs\cbor\examples\cbor_c.c --inc-path lib\xrt -o build\test\cbor_example.exe
-.\build\test\cbor_example.exe build\test\cbor_example_c.bin
-.\build\test\cbor\venv\Scripts\python.exe release\extlibs\cbor\test\check_external.py build\test\cbor_example_c.bin build\test\cbor_example_xl.bin build\test\cbor_python.bin
-.\release\xl.exe run release\extlibs\cbor\test\external_python.xl -- build\test\cbor_python.bin
-.\release\xl.exe build release\extlibs\cbor\test\external_python_c.c release\extlibs\cbor\cbor_native.c --inc-path lib\xrt -o build\test\cbor_external_c.exe
-.\build\test\cbor_external_c.exe build\test\cbor_python.bin
+python -m venv build/test/cbor/venv
+./build/test/cbor/venv/Scripts/python.exe -m pip install -r release/win_x64/extlibs/cbor/test/requirements-external.txt
+./build/test/cbor/venv/Scripts/python.exe dev/extlibs/qualification/check_cbor_msgpack.py --package cbor
 ```
 
 范例的路径参数只用于保留测试产物；不传路径时输出不变。单个简单范例字节相同不代表承诺 CBOR 确定性编码。
