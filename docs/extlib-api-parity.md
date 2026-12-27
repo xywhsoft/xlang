@@ -10,6 +10,12 @@
 
 ## 2026-12-28 进度
 
+### MySQL 套接字和 TLS 连接分开验收
+
+[连接配置复测](../dev/release-materials/provenance/extlib-api-parity-mysql-tls-profile-20261228.json)使用 MySQL 2.30.0 的 Windows 包。两个独立临时实例分别使用原配置和专用 TCP 配置。TLS 选项、连接测试和[发货前连接检查](../lib/bindings/mysql/examples/dock_health.xl)两轮均通过静态检查、JIT 和独立 AOT，包括错误 CA 的拒绝路径。同一程序只计一次。
+
+普通用例可以使用本地套接字。若 TLS 连接需要单独的地址与账号，运行 `tools/check_native_extlib.py mysql` 时同时设置 `XLANG_MYSQL_TLS_HOST`、`XLANG_MYSQL_TLS_PORT`、`XLANG_MYSQL_TLS_USER` 和 `XLANG_MYSQL_TLS_PASSWORD`。工具只为 TLS 连接测试和发货前检查切换这四项，保留原有 CA 设置。单跑 TLS 组可加 `--mysql-tls-only`。不提供上述四项时沿用原配置。Linux 临时实例首次在 TLS 连接时拒绝了客户端地址，复测尚未通过，双平台版本不变。
+
 ### Windows x64 存储查询与后台日志
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-storage-logging-20261228.json)收录 Windows 逐包和专项复测。Linux 两个新版均待验收。

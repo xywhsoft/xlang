@@ -1,0 +1,100 @@
+{
+  "schema": "xlang-mysql-tls-fixture-v1",
+  "date": "2026-12-28",
+  "package": "mysql",
+  "version": "2.30.0",
+  "scope": "Windows x64 TLS subset only. The same three programs were run twice. These are not six additional programs. No paired package update.",
+  "runnerSha256": "184d23afc9e5644f44b3b832b32dab2cd2830cc3aee3744f905ae0f7d2ebd37d",
+  "regressionSha256": "40d2d1c139f3dc83be427148d1b5d2dab9b8b77efefcb98932d6cda21f893b45",
+  "runnerTests": 5,
+  "manifestSha256": "b2b9e35c373230cb61810522212f471a05673af091734c92998679c73e91f40c",
+  "native": {
+    "libmariadb.dll": "bd8f8303076be45535a7d0db8eccbda4c322a769555892197766636f024c5483",
+    "xlang_mysql.dll": "7079a78cf0bebb1853619dfbcc45d2479fd4aabf05c0f49600358265ec0b54f8"
+  },
+  "sources": {
+    "src/async.xl": "21cf219926396b8876fbd9c7b86964a1df4fa97131920ccc8d4fe7b1389cda00",
+    "src/attributes.xl": "f1a19dbe9fe8cd5c3cc28e667d3027dbcc7b8521c49f962ea9a8a2a3b8acd077",
+    "src/charset.xl": "9e8120df83a4e4615693d0567288e0d840831fd70ee5be36cca0c181126164d4",
+    "src/fields.xl": "9c726ebad96fccfe0f486674e2ff63696501d18dae4e2973d519121ad40de1f4",
+    "src/metrics.xl": "cb0ea1e872c7c78a036b8854d46aeb5eecd990ddfcbe0661facd783558c6cb95",
+    "src/mysql.xl": "0d9dccbf17c7677d738a4bcbb5b438859bbfc0e836a4b2733ffabf00d3f6c0f5",
+    "src/rows.xl": "d2c7936a435da0b4beaa649a06ba2cea869c9ba97aef69251b88f8faccac8137",
+    "src/statement.xl": "cccf812a093aa41730ae1d45a242d7191ed0fb72fc55ef0817a6665665bdf263",
+    "test/tls_options.xl": "6c5cbdefa5c9e4dc3d6170d25c0a9847444254c9a91137815e705570577dc466",
+    "test/tls_connection.xl": "f82581cfb7ec1df03ea7bcec2d5f17433dc238f90265d24c1e846b03ed975021",
+    "examples/dock_health.xl": "51980ca2419b218a96420f5780e140a9101fd67af95e7223d577d7b43fa4c1d0"
+  },
+  "runs": [
+    {
+      "dedicatedTcpProfile": true,
+      "otherCa": true,
+      "receipt": "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial22/tls.json",
+      "sha256": "33790a1f847a77edaef785c69529b4503f5066cab3ab862634cfee803d2a73a4",
+      "fixtureSha256": "c4f8bae7c670312d170ceee6bb3fce174a6d9062ac4879c97d5fac56e27e9ee0",
+      "loopbackOnly": true,
+      "dedicatedDataDirectory": true,
+      "windowsService": false,
+      "results": [
+        {
+          "case": "test/tls_options.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/tls_connection.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dock_health.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    },
+    {
+      "dedicatedTcpProfile": false,
+      "otherCa": true,
+      "receipt": "E:/xlang-ext15-20261221/continuation25/mysql-win-run/trial23/tls.json",
+      "sha256": "a75cf63cac928dc60f1dfc7098d109a1eea250f6e9207e95a5f071efa3785afa",
+      "fixtureSha256": "c4f8bae7c670312d170ceee6bb3fce174a6d9062ac4879c97d5fac56e27e9ee0",
+      "loopbackOnly": true,
+      "dedicatedDataDirectory": true,
+      "windowsService": false,
+      "results": [
+        {
+          "case": "test/tls_options.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "test/tls_connection.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        },
+        {
+          "case": "examples/dock_health.xl",
+          "check": true,
+          "jit": true,
+          "aot": true
+        }
+      ]
+    }
+  ],
+  "verification": "For each of two fresh local Windows servers with its own data directory, run check_native_extlib.py mysql --mysql-tls-only against the same 2.30.0 package. Use an independent CA for the rejection path. One run uses the dedicated profile alone and the other uses the ordinary settings.",
+  "linux": {
+    "qualified": false,
+    "firstFailure": "test/tls_connection.xl received a server refusal for the client address. Successful ordinary socket connections did not qualify the TCP tests.",
+    "retry": "A fresh guest with no external network adapter creates a TLS-only account limited to the guest address and requiring no table access. The TCP subset runs separately before the complete suite.",
+    "overlay": "E:/xlang-ext15-20261221/continuation25/linux/my230b.gz",
+    "overlaySha256": "5c16f9155fdf5cc57f76b243409dbaf01396a95d7a37846e1ffc50b3110a02ae",
+    "frozenSha256": "3bddb538865aff0afbc15ebaf15e13abe380c5d8b0a3c3fd20177216575e2994"
+  },
+  "published": false
+}

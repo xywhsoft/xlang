@@ -1,10 +1,46 @@
 import unittest
 from threading import Event
 
-from check_native_extlib import qualify_parallel
+from check_native_extlib import apply_mysql_tls_profile, mysql_tls_profile, qualify_parallel
 
 
 class NativeQualificationTests(unittest.TestCase):
+    def test_dedicated_mysql_tls_profile_is_case_local(self):
+        fields = ('HOST', 'PORT', 'USER', 'PASSWORD')
+        settings = {'XLANG_MYSQL_TLS_' + key: object() for key in fields}
+        ordinary = {'XLANG_MYSQL_' + key: object() for key in fields}
+        ordinary['XLANG_MYSQL_SOCKET'] = object()
+        ordinary['XLANG_MYSQL_TLS_CA'] = object()
+        environ = {**ordinary, **settings}
+        profile = mysql_tls_profile(environ, True)
+        self.assertEqual(environ, ordinary)
+        jit, aot = environ.copy(), environ.copy()
+        apply_mysql_tls_profile('test/tls_options.xl', profile, jit, aot)
+        self.assertEqual(jit, ordinary)
+        self.assertEqual(aot, ordinary)
+        apply_mysql_tls_profile('test/tls_connection.xl', profile, jit, aot)
+        for runtime in (jit, aot):
+            self.assertNotIn('XLANG_MYSQL_SOCKET', runtime)
+            self.assertIs(runtime['XLANG_MYSQL_TLS_CA'], ordinary['XLANG_MYSQL_TLS_CA'])
+            for key in fields:
+                self.assertIs(runtime['XLANG_MYSQL_' + key], settings['XLANG_MYSQL_TLS_' + key])
+        self.assertEqual(environ, ordinary)
+        example = ordinary.copy()
+        apply_mysql_tls_profile('examples/dock_health.xl', profile, example)
+        self.assertEqual(jit, example)
+
+    def test_mysql_tls_profile_has_no_partial_fallback(self):
+        with self.assertRaisesRegex(ValueError, 'all four'):
+            mysql_tls_profile({'XLANG_MYSQL_TLS_HOST': object()}, True)
+        settings = {'XLANG_MYSQL_TLS_PASSWORD': object()}
+        self.assertFalse(mysql_tls_profile(settings, False))
+        self.assertFalse(settings)
+        self.assertFalse(mysql_tls_profile({}, True))
+        ordinary = {'XLANG_MYSQL_SOCKET': object()}
+        jit = ordinary.copy()
+        apply_mysql_tls_profile('test/tls_connection.xl', {}, jit)
+        self.assertEqual(ordinary, jit)
+
     def test_results_follow_suite_order(self):
         second = Event()
 

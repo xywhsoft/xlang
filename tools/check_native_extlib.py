@@ -160,6 +160,24 @@ def sciter_window_fixtures(env, directory, windows):
     env['XLANG_SCITER_WINDOW_BASE_URL'] = url + '/'
 
 
+def mysql_tls_profile(environment, selected):
+    """Keep a socket-based suite's ordinary settings out of its optional TCP profile."""
+    keys = ('HOST', 'PORT', 'USER', 'PASSWORD')
+    values = {k: environment.pop('XLANG_MYSQL_TLS_' + k, None) for k in keys}
+    if not selected or all(value is None for value in values.values()):
+        return {}
+    if not all(values.values()):
+        raise ValueError('Provide all four XLANG_MYSQL_TLS_ connection settings for a dedicated TCP test')
+    return {'XLANG_MYSQL_' + key: value for key, value in values.items()}
+
+
+def apply_mysql_tls_profile(case, profile, *environments):
+    if case in ('test/tls_connection.xl', 'examples/dock_health.xl') and profile:
+        for environment in environments:
+            environment.pop('XLANG_MYSQL_SOCKET', None)
+            environment.update(profile)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('name', choices=CASES)
@@ -215,6 +233,8 @@ def main():
         parser.error('--timeout must be positive')
     cli = args.cli.resolve(strict=True)
     for key in REQUIRED_ENV.get(args.name, ()):
+        if args.mysql_tls_only and key == 'XLANG_MYSQL_USER' and os.environ.get('XLANG_MYSQL_TLS_USER'):
+            continue  # The dedicated profile is validated as a complete group below.
         if not os.environ.get(key):
             parser.error(f'Set {key} for the dedicated test service')
     package_root = args.package_root.resolve(strict=True) if args.package_root else cli.parent / 'extlibs'
@@ -2061,6 +2081,10 @@ def main():
              *(package / case for case in cases)]
     hashes = {file: sha256(file) for file in files}
     environ = os.environ.copy()
+    try:
+        tls_profile = mysql_tls_profile(environ, args.name == 'mysql' and 'test/tls_connection.xl' in cases)
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.mysql_bulk_only:
         environ['XLANG_MYSQL_REQUIRE_BATCH'] = '1'
     if args.name == 'imgui':
@@ -2192,6 +2216,7 @@ def main():
             case, expected = item
             # Each case needs its own environment, even during the restart test.
             run_env, program_env = environ.copy(), deploy_env.copy()
+            apply_mysql_tls_profile(case, tls_profile, run_env, program_env)
             source = package / case
             executable = work / (executable_name(case) + ('.exe' if windows else ''))
             run([cli, 'check', source], run_env, cli.parent, timeout=args.timeout)
@@ -2307,6 +2332,8 @@ def main():
         report['mysql_tls_only'] = True
     if args.name == 'mysql' and 'test/tls_connection.xl' in cases:
         report['mysql_tls_other_ca'] = bool(os.environ.get('XLANG_MYSQL_TLS_OTHER_CA'))
+        if tls_profile:
+            report['mysql_dedicated_tls_profile'] = True
     if args.mysql_metrics_only:
         report['mysql_metrics_only'] = True
     if args.mysql_encoding_only:
