@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/toml/16_read_rows.xl
+// 预期逐行输出 tea、pot、10。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 双层方括号为表数组新增一项，每项都可以使用相同的字段名。
+
+import toml
+
+string first = "[[items]]\nname='tea'\ncount=3\n"
+string second = "[[items]]\nname='pot'\ncount=7\n"
+var config = toml.parse(first + second)
+var items = config["items"]
+println(string(items[0]["name"]))
+println(string(items[1]["name"]))
+println(int(items[0]["count"]) + int(items[1]["count"]))

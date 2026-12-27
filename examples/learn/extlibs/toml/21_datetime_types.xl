@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/extlibs/toml/21_datetime_types.xl
+// 预期逐行输出 0、1、2、3、4。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// dateTimeKind 将普通值记为 0，四种日期时间依次为日期、时间、本地日期时间、带偏移的日期时间。
+
+import toml
+
+var config = toml.parse("label = '2026-03-04'\nday = 2026-03-04\n")
+println(toml.dateTimeKind(config["label"]))
+println(toml.dateTimeKind(config["day"]))
+println(toml.dateTimeKind(toml.localTime(9, 30)))
+println(toml.dateTimeKind(toml.localDateTime(2026, 3, 4, 9, 30)))
+println(toml.dateTimeKind(toml.offsetDateTime(2026, 3, 4, 9, 30, offsetMinutes=480)))

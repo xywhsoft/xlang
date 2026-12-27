@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/toml/19_local_stamp.xl
+// 预期逐行输出 2026-03-04T09:30:00、true、false。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 这里记录店内墙上时钟的读数，尚未指定它相对 UTC 的偏移量。
+
+import toml
+
+var opening = toml.localDateTime(2026, 3, 4, 9, 30)
+println(toml.dateTimeText(opening))
+println(toml.isLocalDateTime(opening))
+println(toml.isOffsetDateTime(opening))

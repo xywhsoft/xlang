@@ -35,7 +35,7 @@ python -X utf8 tools/check_learning_examples.py --package-root lib/bindings --ch
 
 ### TOML 1.0.0（Windows）
 
-[TOML 字段、日期时间和文件往返](toml/README.md)从读取表走到四种日期时间、解析诊断和受限写出。
+[TOML 配置、日期时间和文件往返](toml/README.md)从读取单个字段走到表数组、四种日期时间、解析诊断和受限写出。
 
 ### INI 1.0.0
 

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/toml/14_read_name.xl
+// 预期逐行输出 tea、7。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 带引号的是文字，不带引号的 7 是整数。读取后分别按目标类型转换。
+
+import toml
+
+var item = toml.parse("name = \"tea\"\ncount = 7\n")
+println(string(item["name"]))
+println(int(item["count"]))

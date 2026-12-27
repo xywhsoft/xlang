@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/toml/18_local_clock.xl
+// 预期逐行输出 09:30:00、9、30。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 省略秒时默认为零。dateTimePart 的第 3、4 项分别是时、分。
+
+import toml
+
+var opening = toml.localTime(9, 30)
+println(toml.dateTimeText(opening))
+println(toml.dateTimePart(opening, 3))
+println(toml.dateTimePart(opening, 4))

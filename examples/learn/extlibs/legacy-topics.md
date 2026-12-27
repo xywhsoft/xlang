@@ -21,7 +21,7 @@
 | `data_format/csv.xl` | [读取跨行字段](csv/04_read_a_quoted_field_across_lines.xl)、[按表头写字典行](csv/05_write_dictionary_columns_in_header_order.xl) | 原版写出含中文、引号和换行的记录后按列名读回。 |
 | `data_format/csv_basic.xl` | [按表头写入](csv/05_write_dictionary_columns_in_header_order.xl)、[保留含制表符的字段](csv/06_quote_a_tab_inside_a_tsv_field.xl)、[处理未闭合引号](csv/08_handle_an_unterminated_csv_field.xl) | 原版在一份程序中比较逐行处理、整表写出和语法错误。 |
 | `data_format/csv_files.xl` | [放弃写入](csv/09_leave_an_existing_csv_file_intact_when_abandoning_a_writer.xl)、[提交并读回](csv/10_commit_a_csv_file_before_reading_it_back.xl) | 原版在临时目录中验证放弃和提交，最后逐行合计数量。 |
-| `data_format/toml.xl` | [读取日期](toml/03_read_a_toml_local_date.xl)、[读取时差](toml/07_read_an_offset_date_time_in_minutes.xl)、[从文件读回日期时间](toml/12_save_a_toml_file_and_load_its_date_time.xl) | 原版在同一份配置中往返四类日期时间，可用参数指定保存路径。 |
+| `data_format/toml.xl` | [读取日期](toml/03_read_a_toml_local_date.xl)、[读取时差](toml/07_read_an_offset_date_time_in_minutes.xl)、[从文件读回日期时间](toml/12_save_a_toml_file_and_load_its_date_time.xl) | 先[在内存中往返四类日期时间](toml/22_datetime_round_trip.xl)，再运行能指定保存路径的原版。 |
 | `ui/ratatui.xl` | [限制进度范围](ratatui/01_compute_a_bounded_progress_percentage.xl)、[显示总数未知](ratatui/02_label_progress_when_total_is_unknown.xl) | 原版还查询控件、样式和边框名称。 |
 | `ui/imgui.xl` | [生成文字帧](imgui/01_build_a_frame_with_text.xl)、[把鼠标输入交给按钮](imgui/05_click_a_button_across_input_frames.xl) | 2.0 原版在同一窗口提交文字和按钮，再核对绘制顶点。 |
 | `ui/sciter.xl` | [运行整数表达式](sciter/01_open_a_window_and_run_an_integer_expression.xl)、[读取页面里的数字](sciter/03_read_an_integer_from_the_page.xl) | 2.0 原版在 Sciter JS 引擎中加载 HTML，然后求值并核对整数结果。 |

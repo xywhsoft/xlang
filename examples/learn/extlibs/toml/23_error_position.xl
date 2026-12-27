@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/toml/23_error_position.xl
+// 预期逐行输出 true、2、0、4。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 诊断针对最近一次操作。先保存错误编号、行号和偏移量，再解析修正后的文本。
+
+import toml
+
+try
+    toml.parse("name='tea'\nworkers =\n")
+catch ValueError problem
+    int code = toml.errorCode()
+    int line = toml.errorLine()
+    int offset = toml.errorOffset()
+    println(code != 0)
+    println(line)
+    println(offset)
+end
+
+var config = toml.parse("name='tea'\nworkers = 4\n")
+println(int(config["workers"]))

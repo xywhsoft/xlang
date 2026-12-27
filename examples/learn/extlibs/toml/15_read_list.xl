@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/extlibs/toml/15_read_list.xl
+// 预期逐行输出 tea、pot。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 方括号中用逗号分隔多项。下标从 0 开始，试着交换两个名称。
+
+import toml
+
+var config = toml.parse("names = ['tea', 'pot']\n")
+var names = config["names"]
+println(string(names[0]))
+println(string(names[1]))

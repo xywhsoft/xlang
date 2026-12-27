@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/toml/24_input_limit.xl
+// 预期逐行输出 too long、4。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 输入完全合法，只是超过了第一次设置的字节上限。提高上限后使用同样的文本。
+
+import toml
+
+string text = "workers = 4\n"
+try
+    toml.parse(text, maxInput=5)
+catch RangeError problem
+    println("too long")
+end
+var config = toml.parse(text, maxInput=32)
+println(int(config["workers"]))

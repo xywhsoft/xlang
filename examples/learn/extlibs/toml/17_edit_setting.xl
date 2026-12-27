@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/toml/17_edit_setting.xl
+// 预期逐行输出 4、6。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 增加工作线程数量后重新解析输出。用字段值核对结果，避免依赖空格或排版。
+
+import toml
+
+var config = toml.parse("workers = 4\n")
+int before = int(config["workers"])
+config["workers"] = before + 2
+string text = toml.stringify(config)
+
+var restored = toml.parse(text)
+println(before)
+println(int(restored["workers"]))

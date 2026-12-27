@@ -25062,6 +25062,138 @@
       }
     },
     {
+      "path": "extlibs/toml/14_read_name.xl",
+      "title": "区分 TOML 字符串和整数",
+      "stdout": "tea\n7\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/15_read_list.xl",
+      "title": "按位置读取配置中的两个名称",
+      "stdout": "tea\npot\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/16_read_rows.xl",
+      "title": "从两个同名的表中读取库存",
+      "stdout": "tea\npot\n10\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/17_edit_setting.xl",
+      "title": "改动一个字段并读回生成的文本",
+      "stdout": "4\n6\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/18_local_clock.xl",
+      "title": "从时和分构造本地时间",
+      "stdout": "09:30:00\n9\n30\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/19_local_stamp.xl",
+      "title": "把日期和开门时间组合为本地日期时间",
+      "stdout": "2026-03-04T09:30:00\ntrue\nfalse\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/20_stamp_offset.xl",
+      "title": "将八小时的偏移量换算成分钟",
+      "stdout": "2026-03-04T09:30:00+08:00\n480\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/21_datetime_types.xl",
+      "title": "对照引号内的文字和四种日期时间值",
+      "stdout": "0\n1\n2\n3\n4\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/22_datetime_round_trip.xl",
+      "title": "把四种日期时间一起写出并按类型读回",
+      "stdout": "true\ntrue\ntrue\ntrue\n480\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/23_error_position.xl",
+      "title": "在重试前保留错误编号和定位信息",
+      "stdout": "true\n2\n0\n4\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/toml/24_input_limit.xl",
+      "title": "区分输入大小超限和配置语法错误",
+      "stdout": "too long\n4\n",
+      "extension": {
+        "name": "toml",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/trie/01_check_word_and_prefix.xl",
       "title": "区分查整词和查前缀",
       "stdout": "false\ntrue\n",

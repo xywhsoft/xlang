@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/toml/22_datetime_round_trip.xl
+// 预期逐行输出 true、true、true、true、480。
+// 需要Windows x64 发行目录中的 TOML 1.0.0（ABI 1）。
+// 先在内存中完成往返。写入后检查每种类型，再单独核对最后一项的偏移量。
+
+import toml
+
+var plan = toml.parse("name = 'tea'\n")
+plan["day"] = toml.localDate(2026, 3, 4)
+plan["opening"] = toml.localTime(9, 30)
+plan["local"] = toml.localDateTime(2026, 3, 4, 9, 30)
+plan["review"] = toml.offsetDateTime(2026, 3, 4, 9, 30, offsetMinutes=480)
+
+var saved = toml.parse(toml.stringify(plan))
+println(toml.isLocalDate(saved["day"]))
+println(toml.isLocalTime(saved["opening"]))
+println(toml.isLocalDateTime(saved["local"]))
+println(toml.isOffsetDateTime(saved["review"]))
+println(toml.dateTimePart(saved["review"], 7))
