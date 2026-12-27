@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/32_temporary_storage.xl
+// 预期输出 true。
+// 临时空间可能已经被重置。比较同一时刻记录的两个值，避免把不同时间点的读数混在一起。
+
+import memory
+
+auto snapshot = memory.debugSnapshot()
+println(snapshot.tempCurrentBytes <= snapshot.tempPeakBytes)

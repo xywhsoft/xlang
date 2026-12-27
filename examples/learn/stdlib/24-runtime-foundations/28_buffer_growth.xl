@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/28_buffer_growth.xl
+// 预期逐行输出 tea and rice、true、true。
+// 让内容超过初始容量。内部可能已有富余空间，重新分配次数不一定增加。
+
+import memory
+
+func main(...) as int
+    bool original = memory.statsEnabled()
+    memory.enableStats(true)
+    try
+        auto before = memory.stats()
+        auto receipt = Buffer(4)
+        assert receipt.append("tea")
+        assert receipt.append(" and rice")
+        auto after = memory.stats()
+
+        println(receipt.text())
+        println(after.reallocCalls >= before.reallocCalls)
+        println(after.reallocBytes >= before.reallocBytes)
+    finally
+        memory.enableStats(original)
+    end
+    return 0
+end

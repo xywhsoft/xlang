@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/27_measure_calls.xl
+// 预期逐行输出 true、true。
+// 分配次数和累计字节是两个不同的计数。增大容量后，可以把比较式改成两次快照的差值。
+
+import memory
+
+func main(...) as int
+    bool original = memory.statsEnabled()
+    memory.enableStats(true)
+    try
+        auto before = memory.stats()
+        auto receipt = Buffer(128)
+        assert receipt.append("tea,3")
+        auto after = memory.stats()
+
+        println(after.blockAllocCalls > before.blockAllocCalls)
+        println(after.blockAllocBytes > before.blockAllocBytes)
+    finally
+        memory.enableStats(original)
+    end
+    return 0
+end

@@ -20058,6 +20058,41 @@
       ]
     },
     {
+      "path": "stdlib/24-runtime-foundations/27_measure_calls.xl",
+      "title": "比较分配次数和累计分配字节数",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/28_buffer_growth.xl",
+      "title": "给缓冲区追加内容并观察重新分配",
+      "stdout": "tea and rice\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/29_allocation_paths.xl",
+      "title": "对照内存池和直接分配路径",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/30_size_class.xl",
+      "title": "定位大小类表的第一项和最后一项",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/31_debug_peak.xl",
+      "title": "比较当前分配与峰值的关系",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/32_temporary_storage.xl",
+      "title": "在同一份快照中比较临时空间的用量与峰值",
+      "stdout": "true\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/33_memory_diagnostics.xl",
+      "title": "区分调试未启用和启用后没有错误",
+      "stdout": "true\n"
+    },
+    {
       "path": "stdlib/20-console/03_write_parts.xl",
       "title": "接着上一段文字输出并换行",
       "stdout": "stock: 3\nready\n",

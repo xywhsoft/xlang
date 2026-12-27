@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/30_size_class.xl
+// 预期逐行输出 true、true。
+// 先检查类数，再用类数减一定位最后一项。读取区间内的调用次数和字节数时不要把类数当下标。
+
+import memory
+
+func main(...) as int
+    bool original = memory.statsEnabled()
+    memory.enableStats(true)
+    try
+        auto before = memory.stats()
+        auto receipt = Buffer(128)
+        assert receipt.append("tea,3")
+        auto after = memory.stats()
+
+        assert before.classCount > 0
+        int last = int(before.classCount) - 1
+        println(after.classCalls(0) >= before.classCalls(0))
+        println(after.classBytes(last) >= before.classBytes(last))
+    finally
+        memory.enableStats(original)
+    end
+    return 0
+end

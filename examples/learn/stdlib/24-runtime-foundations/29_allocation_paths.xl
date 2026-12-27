@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/29_allocation_paths.xl
+// 预期逐行输出 true、true。
+// 分别观察两条路径的累计次数和字节数。某条路径没有被使用时，它的计数允许保持不变。
+
+import memory
+
+func main(...) as int
+    bool original = memory.statsEnabled()
+    memory.enableStats(true)
+    try
+        auto before = memory.stats()
+        auto small = Buffer(32)
+        auto large = Buffer(65536)
+        assert small.append("a")
+        assert large.append("b")
+        auto after = memory.stats()
+
+        bool pooled = after.pooledAllocCalls >= before.pooledAllocCalls
+        bool direct = after.directAllocCalls >= before.directAllocCalls
+        println(pooled and after.pooledAllocBytes >= before.pooledAllocBytes)
+        println(direct and after.directAllocBytes >= before.directAllocBytes)
+    finally
+        memory.enableStats(original)
+    end
+    return 0
+end

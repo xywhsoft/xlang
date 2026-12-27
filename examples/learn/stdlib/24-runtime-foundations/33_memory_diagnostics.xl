@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/33_memory_diagnostics.xl
+// 预期输出 true。
+// 未启用调试时无法根据零计数推断程序没有问题。只有启用时才检查当前快照里的异常计数。
+
+import memory
+
+func checkSession() as bool
+    auto snapshot = memory.debugSnapshot()
+    if not snapshot.enabled then
+        // 本次只检查调试状态是否与宿主一致。
+        return not memory.debugEnabled()
+    end
+
+    bool badRelease = snapshot.doubleFreeCount > 0 or snapshot.invalidFreeCount > 0
+    bool outOfBounds = snapshot.overflowCount > 0 or snapshot.underflowCount > 0
+    return not badRelease and not outOfBounds and snapshot.useAfterFreeCount == 0
+end
+
+println(checkSession())

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/31_debug_peak.xl
+// 预期逐行输出 true、true。
+// 当前仍然存活的块数和字节数都不应超过各自的峰值。调试关闭时，计数可能都为零。
+
+import memory
+
+auto snapshot = memory.debugSnapshot()
+println(snapshot.liveCount <= snapshot.peakCount)
+println(snapshot.liveBytes <= snapshot.peakBytes)
