@@ -538,6 +538,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 
 Windows 使用 libpq 18.7，Linux 使用 libpq 18.6，两端分别连接隔离的 PostgreSQL 18.6 服务。Linux 在无网卡的 QEMU 虚拟机内运行，额外验证了 glibc 分配失败。OAuth 使用测试验证器，未接入外部身份提供商或 GSS 服务。
 
+## 2026-12-27 第三十四批本地候选包
+
+[第三十四批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261227-34.json)对应 Windows 1,079 项、Linux 1,077 项。本批将 YAML 更新到双端验收过的 2.61.0，其余 14 个包与上一批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261227-34/`，每端均核对 370 个范例和 385 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
+
+Windows 合并目录的 370 个范例通过静态检查，14 个库的 218 个离线范例通过 JIT 和独立 AOT。本批新增的 22 个 YAML 范例均已纳入离线复测。Linux 包使用逐库验收记录，本批没有重跑合并目录。Windows 有 7 个、Linux 有 6 个 USB 范例仅在模拟设备上通过。只读存储查询在 Linux 使用 QEMU，Windows 仅检查无设备时的退出提示。两端均未完成实体硬件验收。未替换安装目录或对外发布。
+
 ## 2026-12-27 第三十三批本地候选包
 
 [第三十三批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261227-33.json)对应 Windows 1,014 项、Linux 1,012 项。本批将 PostgreSQL 更新到双端验收过的 2.20.0，其余 14 个包与上一批逐文件相同。两个 ZIP 和各自的 `EXAMPLES.md` 位于 `E:/xlang-ext15-20261221/candidates-20261227-33/`，每端均核对 348 个范例和 363 个本地链接。两次组装得到的压缩包、文件索引和验收清单逐字节一致。
