@@ -21,9 +21,10 @@ def inventory(text):
     names = [name for row in table.splitlines() if row.startswith("|")
              for name in re.findall(r"`([a-z0-9.]+)`", row.split("|")[2])]
     require(names and len(set(names)) == len(names), "Missing or duplicate package in scope")
-    counts = re.findall(r"已有 (\d+) 个 Windows x64 候选，其中 (\d+) 个为纯源码包，(\d+) 个携带上游原生库。另 (\d+) 个待", text)
+    counts = re.findall(r"已有 (\d+) 个 Windows x64 候选，其中 (\d+) 个为纯源码包，(\d+) 个携带上游原生库。"
+                        r"(?:另 (\d+) 个待|清单已全部覆盖。)", text)
     require(len(counts) == 1, "Expected one Windows x64 progress line")
-    return names, tuple(map(int, counts[0]))
+    return names, tuple(int(x or 0) for x in counts[0])
 
 
 def reports(root, text):
@@ -56,7 +57,8 @@ def check_zip(name, data, native):
         manifest = json.loads(z.read(prefix + "xlang.package.json"))
         require(manifest["name"] == name, f"{name}: wrong manifest name")
         for relative, digest in data["sources"].items():
-            if relative.endswith(".xl") and relative.startswith(("src/", "examples/", "test/", "integration/")):
+            if not native or (relative.endswith(".xl") and relative.startswith(
+                    ("src/", "examples/", "test/", "integration/"))):
                 require(hashlib.sha256(z.read(prefix + relative)).hexdigest() == digest,
                         f"{name}: stale packaged source {relative}")
         lib = manifest.get("native", {})
@@ -67,6 +69,28 @@ def check_zip(name, data, native):
             expected = data.get("nativeSha256") or entry.get(binary) or entry.get("sha256")
             actual = hashlib.sha256(z.read(prefix + "native/" + binary)).hexdigest()
             require(actual == expected == lib.get("sha256"), f"{name}: native library hash differs")
+
+
+def package_tests(name, report):
+    """Avoid counting superseded siblings when a package leaves a joint retest."""
+    packages = report.get("packages", {})
+    if len(packages) <= 1:
+        return report["tests"]
+    # Generated cases in the original three-package report had no path prefix.
+    generated = {"reference.xl": "vectordb", "sqlite_joins.xl": "dataframe"}
+    tests = []
+    for item in report["tests"]:
+        path = item["source"]
+        owner = generated.get(path)
+        if not owner:
+            owner = next((package for package in packages if (
+                path.startswith((package + "/", "examples/learn/extlibs/" + package + "/"))
+                or path == "test/cases/extlib_" + package.replace(".", "_") + ".xl"
+            )), None)
+        require(owner in packages, f"Unknown owner of joint test {path}")
+        if owner == name:
+            tests.append(item)
+    return tests
 
 
 def verify(root=ROOT, archives=False):
@@ -85,7 +109,8 @@ def verify(root=ROOT, archives=False):
         link, report, data = current[0]
         require(report["installed"] is False, f"{name}: expected an uninstalled candidate")
         require({"check", "JIT", "AOT"} <= set(report["checks"]), f"{name}: missing execution mode")
-        tested = {(Path(t["source"]).name, t["sha256"]) for t in report["tests"]}
+        tests = package_tests(name, report)
+        tested = {(Path(t["source"]).name, t["sha256"]) for t in tests}
         case = root / "test/cases" / ("extlib_" + name.replace(".", "_") + ".xl")
         require((case.name, sha(case)) in tested, f"{name}: legacy test has changed or is unverified")
         for path in folder.rglob("*.xl"):
@@ -102,7 +127,7 @@ def verify(root=ROOT, archives=False):
         if archives:
             check_zip(name, data, native)
         native_count += int(native)
-        checked[link] = len(report["tests"])
+        checked[name] = len(tests)
 
     actual = len(indexed), len(indexed) - native_count, native_count, len(names) - len(indexed)
     require(recorded == actual, f"Progress mismatch: recorded {recorded}, verified {actual}")
@@ -118,7 +143,7 @@ def main():
     print(f"Verified {count} Windows x64 candidates ({pure} source, {native} native), {cases} test entries")
     if args.archives:
         print(f"Compared {count} pairs of archives with the reported source and library hashes")
-    print(f"Pending ({todo}): {', '.join(pending)}")
+    print(f"Pending ({todo}): {', '.join(pending)}" if pending else "All listed packages have candidate reports")
 
 
 if __name__ == "__main__":

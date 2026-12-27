@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import zipfile
 
-from check_core_progress import verify
+from check_core_progress import package_tests, verify
 from check_ml_extlibs import sha, tree
 
 
@@ -67,6 +67,34 @@ class EvidenceTests(unittest.TestCase):
         self.report.write_text(json.dumps(self.data), encoding="utf8")
         with self.assertRaisesRegex(ValueError, "execution mode"):
             verify(self.root)
+
+    def test_joint_report_excludes_other_packages(self):
+        self.data["packages"]["vectordb"] = {"sources": {"old": "superseded"}}
+        self.data["tests"][0]["source"] = "pkg.math/test/works.xl"
+        self.data["tests"][1]["source"] = "test/cases/extlib_pkg_math.xl"
+        self.data["tests"].append({"source": "reference.xl", "sha256": "generated"})
+        self.data["tests"].append({"source": "vectordb/test/works.xl", "sha256": "other"})
+        self.assertEqual(package_tests("pkg.math", self.data), self.data["tests"][:2])
+        self.assertEqual(package_tests("vectordb", self.data), self.data["tests"][2:])
+        self.data["tests"].append({"source": "orphan.xl", "sha256": "orphan"})
+        with self.assertRaisesRegex(ValueError, "Unknown owner"):
+            package_tests("pkg.math", self.data)
+
+    def test_complete_list_and_packaged_c_sources(self):
+        self.doc.write_text(self.doc.read_text("utf8").replace("、`other`", "").replace(
+            "另 1 个待复核。", "清单已全部覆盖。"), encoding="utf8")
+        self.assertEqual(verify(self.root), ((1, 1, 0, 0), 2, []))
+        source = self.pkg / "helper.c"
+        source.write_text("int helper(void) { return 1; }", encoding="utf8")
+        package = self.data["packages"]["pkg.math"]
+        package["sources"] = tree(self.pkg)
+        with zipfile.ZipFile(package["archive"], "a") as z:
+            z.writestr("extlibs/pkg.math/helper.c", "stale")
+        shutil.copyfile(package["archive"], self.repeat)
+        package["archiveSha256"] = sha(self.repeat)
+        self.report.write_text(json.dumps(self.data), encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "stale packaged source helper.c"):
+            verify(self.root, archives=True)
 
     def test_local_archive_check_is_explicit(self):
         self.repeat.write_bytes(b"modified")
