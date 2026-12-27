@@ -1,5 +1,21 @@
 {
-    "format": "xlang-project-1",
-    "kind": "exe",
-    "entry": "main.xl"
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "墨页",
+		"files": [
+			{ "id": "assistant-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "assistant-check-library", "path": "check_library.xl", "kind": "xlang" },
+			{ "id": "assistant-check-mcp", "path": "check_mcp.xl", "kind": "xlang" },
+			{ "id": "assistant-check-session", "path": "check_session.xl", "kind": "xlang" },
+			{ "id": "assistant-check-stream", "path": "check_stream.xl", "kind": "xlang" },
+			{ "id": "assistant-counter", "path": "counter.xl", "kind": "xlang" },
+			{ "id": "assistant-library", "path": "library.xl", "kind": "xlang" },
+			{ "id": "assistant-mcp", "path": "mcp.xl", "kind": "xlang" },
+			{ "id": "assistant-session", "path": "session.xl", "kind": "xlang" },
+			{ "id": "assistant-workspace", "path": "workspace.xl", "kind": "xlang" }
+		]
+	}
 }

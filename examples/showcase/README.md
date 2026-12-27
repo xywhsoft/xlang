@@ -13,6 +13,25 @@
 | 07 | [潮灯邮路 · 可扩展的原创游戏](tidepost/README.md) | 通过 XGE 逐岛投递并返港，装载资源、脚本和示例模组，验证启停和存档兼容性 | Windows x64 已验收，脚本模组需要本机 SDK |
 | 08 | [工尺 · xlang 开发工具](xlens/README.md) | 创建和管理工程，接入编译器 API 与 LSP，定位诊断、运行程序并启用示例插件 | Windows x64 已验收 |
 
+## 打开工程
+
+每个目录里都有一个可单独打开的 .xlp 工程。八份清单共登记了 68 个 xlang 和 C 文件，包括独立的测试入口、模组脚本和工尺插件。编译时从 main.xl 加载依赖。登记独立入口只为方便在 IDE 中查看源码。
+
+从仓库根目录运行以下命令即可打开表镜的内存示例。随后可以在工尺中查看表镜的文件登记。构建工尺时使用一个新目录。
+
+~~~powershell
+if (($env:PATHEXT -split ";") -notcontains ".EXE") { $env:PATHEXT = ".EXE;" + $env:PATHEXT }
+$xl = ".\release\win_x64\xl.exe"
+& $xl run .\examples\showcase\dbdesk\dbdesk.xlp
+$tools = New-Item -ItemType Directory (Join-Path ".\build\showcase" ("tools-" + [guid]::NewGuid().ToString("N")))
+$lens = Join-Path $tools.FullName "xlens.exe"
+& $xl build .\examples\showcase\xlens\xlens.xlp -o $lens
+if ($LASTEXITCODE -ne 0) { throw "XLens build failed" }
+& $lens info .\examples\showcase\dbdesk\dbdesk.xlp
+~~~
+
+沿岸、墨页和签收簿需要各自的依赖。月笺、脉冲台和潮灯邮路的构建脚本还会准备字体、器件或游戏素材。启动命令和数据位置见上表的项目链接。
+
 ## 当前进度
 
 表镜已完成 Windows x64 的数据回归及离屏界面检查。脚本和 Clang 静态程序均正常退出。TCC 动态版使用配套图形库通过，默认 TCC 静态链接的已知限制见[构建说明](dbdesk/README.md)。数据检查包括 203 行三页结果、错误 CSV 回滚、提交与重开、只读与关窗回滚。离屏检查调用真实控件和命令处理器，未自动点击系统窗口。

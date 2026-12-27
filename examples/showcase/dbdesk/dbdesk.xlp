@@ -1,5 +1,15 @@
 {
-    "format": "xlang-project-1",
-    "kind": "exe",
-    "entry": "main.xl"
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "表镜",
+		"files": [
+			{ "id": "dbdesk-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "dbdesk-check", "path": "check.xl", "kind": "xlang" },
+			{ "id": "dbdesk-desk", "path": "desk.xl", "kind": "xlang" },
+			{ "id": "dbdesk-workspace", "path": "workspace.xl", "kind": "xlang" }
+		]
+	}
 }

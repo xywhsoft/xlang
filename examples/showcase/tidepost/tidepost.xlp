@@ -1,5 +1,21 @@
 {
-    "format": "xlang-project-1",
-    "kind": "exe",
-    "entry": "main.xl"
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "潮灯邮路",
+		"files": [
+			{ "id": "tidepost-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "tidepost-assets-aurora-tidekit", "path": "assets/aurora/tidekit.xl", "kind": "xlang" },
+			{ "id": "tidepost-assets-aurora-tides", "path": "assets/aurora/tides.xl", "kind": "xlang" },
+			{ "id": "tidepost-cargo", "path": "cargo.xl", "kind": "xlang" },
+			{ "id": "tidepost-check", "path": "check.xl", "kind": "xlang" },
+			{ "id": "tidepost-deck", "path": "deck.xl", "kind": "xlang" },
+			{ "id": "tidepost-exercise", "path": "exercise.xl", "kind": "xlang" },
+			{ "id": "tidepost-ocean", "path": "ocean.xl", "kind": "xlang" },
+			{ "id": "tidepost-pixels", "path": "pixels.xl", "kind": "xlang" },
+			{ "id": "tidepost-voyages", "path": "voyages.xl", "kind": "xlang" }
+		]
+	}
 }

@@ -1,5 +1,20 @@
 {
-    "format": "xlang-project-1",
-    "kind": "exe",
-    "entry": "main.xl"
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "工尺",
+		"files": [
+			{ "id": "xlens-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "xlens-actions", "path": "actions.xl", "kind": "xlang" },
+			{ "id": "xlens-compiler-native", "path": "compiler.c", "kind": "c" },
+			{ "id": "xlens-compiler", "path": "compiler.xl", "kind": "xlang" },
+			{ "id": "xlens-language", "path": "language.xl", "kind": "xlang" },
+			{ "id": "xlens-plugins", "path": "plugins.xl", "kind": "xlang" },
+			{ "id": "xlens-plugins-coverage-audit", "path": "plugins/coverage/audit.xl", "kind": "xlang" },
+			{ "id": "xlens-projects", "path": "projects.xl", "kind": "xlang" },
+			{ "id": "xlens-verify", "path": "verify.xl", "kind": "xlang" }
+		]
+	}
 }

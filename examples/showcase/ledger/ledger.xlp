@@ -1,5 +1,20 @@
 {
-    "format": "xlang-project-1",
-    "kind": "exe",
-    "entry": "main.xl"
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "月笺",
+		"files": [
+			{ "id": "ledger-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "ledger-book", "path": "book.xl", "kind": "xlang" },
+			{ "id": "ledger-check", "path": "check.xl", "kind": "xlang" },
+			{ "id": "ledger-check-transfer", "path": "check_transfer.xl", "kind": "xlang" },
+			{ "id": "ledger-controls", "path": "controls.xl", "kind": "xlang" },
+			{ "id": "ledger-exercise", "path": "exercise.xl", "kind": "xlang" },
+			{ "id": "ledger-money", "path": "money.xl", "kind": "xlang" },
+			{ "id": "ledger-pages", "path": "pages.xl", "kind": "xlang" },
+			{ "id": "ledger-workspace", "path": "workspace.xl", "kind": "xlang" }
+		]
+	}
 }

@@ -1,5 +1,21 @@
 {
-    "format": "xlang-project-1",
-    "kind": "exe",
-    "entry": "main.xl"
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "签收簿",
+		"files": [
+			{ "id": "office-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "office-check-form", "path": "check_form.xl", "kind": "xlang" },
+			{ "id": "office-check-orders", "path": "check_orders.xl", "kind": "xlang" },
+			{ "id": "office-check-proofs", "path": "check_proofs.xl", "kind": "xlang" },
+			{ "id": "office-demo", "path": "demo.xl", "kind": "xlang" },
+			{ "id": "office-orders", "path": "orders.xl", "kind": "xlang" },
+			{ "id": "office-proofs", "path": "proofs.xl", "kind": "xlang" },
+			{ "id": "office-register", "path": "register.xl", "kind": "xlang" },
+			{ "id": "office-report", "path": "report.xl", "kind": "xlang" },
+			{ "id": "office-sample", "path": "sample.xl", "kind": "xlang" }
+		]
+	}
 }

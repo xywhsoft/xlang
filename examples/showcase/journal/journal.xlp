@@ -1,5 +1,17 @@
 {
-    "format": "xlang-project-1",
-    "kind": "exe",
-    "entry": "main.xl"
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "沿岸",
+		"files": [
+			{ "id": "journal-main", "path": "main.xl", "kind": "xlang" },
+			{ "id": "journal-auth", "path": "auth.xl", "kind": "xlang" },
+			{ "id": "journal-check-posts", "path": "check_posts.xl", "kind": "xlang" },
+			{ "id": "journal-pages", "path": "pages.xl", "kind": "xlang" },
+			{ "id": "journal-posts", "path": "posts.xl", "kind": "xlang" },
+			{ "id": "journal-routes", "path": "routes.xl", "kind": "xlang" }
+		]
+	}
 }
