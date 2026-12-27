@@ -10,6 +10,15 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 标签格式与连接池等待
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-labels-checkout-20261228.json)包含 398 个程序，其中 123 个是范例。均通过静态检查、JIT 和独立 AOT。两个新版均待 Linux 复测。
+
+- YAML 2.64.0 通过 197 个程序和 4 组原生检查。[双模板打印](../lib/bindings/yaml/examples/printer_labels.xl)让两台打印机复用同一行数据，分别指定字段顺序、宽度和精度。两种优化构建各与 C 运行库对照 560 组格式。仍有 48 项受限，2 项没有独立行为。
+- MongoDB 2.56.0 在独立临时副本集通过 201 个程序。[包装台复核](../lib/bindings/mongodb/examples/packing_lane.xl)等待连接超时后先释放扫描游标，再重新取用连接。两种原生构建还核对了分配失败和引用计数。[接口复核](extlib-mongodb-gaps.md)将 1,121 个名称分为 855 个有直接声明或原生导入、36 个有内联调用路径和 230 个待核项。
+
+[第 138 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-138.json)两轮静态检查覆盖 459 个范例，15 个库的 279 个离线范例通过 JIT 和独立 AOT。逐包主套件共 1,347 项，含 451 个范例。另有 8 个 USB 范例使用模拟设备。其余 13 个包与第 137 轮逐文件相同，跨库程序单列。
+
 ### MySQL 套接字和 TLS 连接分开验收
 
 [连接配置复测](../dev/release-materials/provenance/extlib-api-parity-mysql-tls-profile-20261228.json)使用 MySQL 2.30.0 的 Windows 包。两个独立临时实例分别使用原配置和专用 TCP 配置。TLS 选项、连接测试和[发货前连接检查](../lib/bindings/mysql/examples/dock_health.xl)两轮均通过静态检查、JIT 和独立 AOT，包括错误 CA 的拒绝路径。同一程序只计一次。
