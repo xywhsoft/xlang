@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 批量扫码和货架标签
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-batch-labels-20261227.json)保存了逐项结果、原生对照和构建输入摘要。
+
+- MongoDB 2.54.0 通过 195 个程序，含 56 个范例。[批量扫码](../lib/bindings/mongodb/examples/scan_batch.xl)在离线批次中核对 3 次扫码、42 件货。本地隔离服务另验了批量插入、按 BSON 类型查询、二进制内容、重复键和清空后复用。两组原生优化构建各验证 1,280 次堆缓冲区移交和独立复制。重复键失败时保留本地批次，服务端可能已写入部分记录。
+- YAML 2.63.0 通过 194 个程序，含 64 个范例，另通过 4 组原生检查。[货架标签](../lib/bindings/yaml/examples/shelf_tags.xl)保留条码前导零，按指定精度写入百分比。数值与输出长度对照通过 8,967 项，另覆盖 4 处分配失败。类型化参数支持常用整数、浮点和文本格式。任意 C 可变参数仍受限。
+
+[第 132 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-132.json)两轮静态检查覆盖 450 个范例，15 个库的 272 个离线范例均通过 JIT 和独立 AOT。逐包主套件合计 1,320 项，含 442 个范例。另 13 个包与第 131 轮逐文件相同，沿用验收记录。跨库工单查询及发货卡单列。新版 Linux 验收另计。
+
 ### Windows x64 禁用控件和消息帧超时
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-item-state-deadlines-20261227.json)包括源码版本、逐项结果和原生测试证据。
