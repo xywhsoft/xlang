@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/94_udp_traffic.xl
+// 预期逐行输出 64、32、true。
+// 跳数限制控制经过的网络跳数。路径 MTU 与单个数据报能否放进链路允许的大小有关。
+auto options = udp.config().withTraffic(hopLimit=64, trafficClass=32)
+auto plan = options.withPathMtuMode(NetPathMtuMode.discover)
+println(plan.hopLimit)
+println(plan.trafficClass)
+println(plan.pathMtuMode == NetPathMtuMode.discover)

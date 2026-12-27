@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/88_udp_short_buffer.xl
+// 预期逐行输出 true、true。
+// 收到的单个包超出接收空间时，可以交付截断后的内容，也可以丢弃整包。
+auto first = udp.config().withTruncation(UdpTruncation.deliver)
+auto strict = first.withTruncation(UdpTruncation.drop)
+println(first.truncation == UdpTruncation.deliver)
+println(strict.truncation == UdpTruncation.drop)

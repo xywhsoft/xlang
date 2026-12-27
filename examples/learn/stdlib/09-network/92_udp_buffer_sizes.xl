@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/09-network/92_udp_buffer_sizes.xl
+// 预期逐行输出 65536、8192。
+// 与 TCP 的配置接口对照，两个方向的参数顺序不同。写出参数名更容易检查。
+auto options = udp.config().withSocketBuffers(receive=65536, send=8192)
+println(options.receiveBuffer)
+println(options.sendBuffer)

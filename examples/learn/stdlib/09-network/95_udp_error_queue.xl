@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/95_udp_error_queue.xl
+// 预期逐行输出 true、512、16、32768、true。
+// 错误信息有独立的队列。先限制单条大小，再限制条数与总字节数，最后选择溢出时的处理方式。
+auto options = udp.config().withErrorQueue(true, 512, 16, 32768, UdpOverflow.dropOldest)
+println(options.receiveErrors)
+println(options.errorSize)
+println(options.errorQueueLimit)
+println(options.errorQueueByteLimit)
+println(options.errorOverflow == UdpOverflow.dropOldest)

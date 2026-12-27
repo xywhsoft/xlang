@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/09-network/93_udp_binding.xl
+// 预期逐行输出 true、false、false、false、false。
+// 这份配置只接收 IPv6，关闭地址和端口复用。只读回开关，不绑定地址或发送广播。
+auto local = udp.config().withBinding(reuseAddress=false, reusePort=false, exclusiveAddress=false, ipv6Only=true)
+auto options = local.withBroadcast(false)
+println(options.ipv6Only)
+println(options.reuseAddress)
+println(options.reusePort)
+println(options.exclusiveAddress)
+println(options.broadcast)

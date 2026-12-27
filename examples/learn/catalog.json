@@ -3630,6 +3630,56 @@
       "stdout": "true\ntrue\n24\n"
     },
     {
+      "path": "stdlib/09-network/86_udp_receive_batch.xl",
+      "title": "区分单个数据报的空间和每批接收数量",
+      "stdout": "4096\n2\n8\n"
+    },
+    {
+      "path": "stdlib/09-network/87_udp_receive_queue.xl",
+      "title": "同时限制接收队列的包数和字节数",
+      "stdout": "128\n65536\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/88_udp_short_buffer.xl",
+      "title": "为放不下的数据报选择截断策略",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/89_udp_metadata.xl",
+      "title": "选择接收时要记录的附加信息",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/90_udp_send_queue.xl",
+      "title": "比较发送队列中的水位、字节数和包数",
+      "stdout": "1024\n4096\n8192\n32\n2\n"
+    },
+    {
+      "path": "stdlib/09-network/91_udp_reject_watermarks.xl",
+      "title": "捕获高低水位顺序错误",
+      "stdout": "invalid order\n8\n"
+    },
+    {
+      "path": "stdlib/09-network/92_udp_buffer_sizes.xl",
+      "title": "用命名参数区分接收和发送空间",
+      "stdout": "65536\n8192\n"
+    },
+    {
+      "path": "stdlib/09-network/93_udp_binding.xl",
+      "title": "核对 IPv6 绑定和广播开关",
+      "stdout": "true\nfalse\nfalse\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/09-network/94_udp_traffic.xl",
+      "title": "分开读取跳数限制、流量类别和路径 MTU 策略",
+      "stdout": "64\n32\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/95_udp_error_queue.xl",
+      "title": "为数据报错误单独设置队列上限",
+      "stdout": "true\n512\n16\n32768\ntrue\n"
+    },
+    {
       "path": "stdlib/10-http/02_read_fixed_body.xl",
       "title": "按 Content-Length 读取 HTTP 消息正文",
       "stdout": "tea\n"

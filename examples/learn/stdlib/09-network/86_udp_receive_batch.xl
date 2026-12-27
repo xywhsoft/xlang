@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/86_udp_receive_batch.xl
+// 预期逐行输出 4096、2、8。
+// 每个数据报最多准备 4096 字节。concurrency 表示并发接收数，batch 表示一批最多接收几个。
+auto options = udp.config().withReceive(size=4096, concurrency=2, batch=8)
+println(options.receiveSize)
+println(options.receiveConcurrency)
+println(options.receiveBatch)

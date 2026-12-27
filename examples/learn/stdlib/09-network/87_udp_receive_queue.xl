@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/87_udp_receive_queue.xl
+// 预期逐行输出 128、65536、true。
+// 对于每个 1024 字节的数据报，先达到的是哪一个上限？这里选择超限时丢弃最旧的包。
+auto options = UdpConfig().withReceiveQueue(128, 65536, UdpOverflow.dropOldest)
+println(options.receiveQueueLimit)
+println(options.receiveQueueByteLimit)
+println(options.overflow == UdpOverflow.dropOldest)

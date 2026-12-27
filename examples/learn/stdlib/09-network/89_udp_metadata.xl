@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/89_udp_metadata.xl
+// 预期逐行输出 true、true。
+// 使用按位或同时请求目标地址和接口索引。具体能否得到这些信息取决于平台。
+auto wanted = NetDatagramMetadata.destination | NetDatagramMetadata.interfaceIndex
+auto options = udp.config().withReceiveMetadata(wanted)
+auto enabled = options.receiveMetadata
+println((enabled & NetDatagramMetadata.destination) != NetDatagramMetadata.none)
+println((enabled & NetDatagramMetadata.interfaceIndex) != NetDatagramMetadata.none)

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/91_udp_reject_watermarks.xl
+// 预期逐行输出 invalid order、8。
+// 低水位高于高水位时无法正常控制发送节奏。失败后仍可读取原来的配置。
+auto queue = udp.config().withSendQueue(8, 4, 32, 4)
+try
+    auto invalid = queue.withSendQueue(8, 9, 32, 4)
+    println(invalid.sendLowWater)
+catch problem
+    println("invalid order")
+end
+println(queue.sendHighWater)
