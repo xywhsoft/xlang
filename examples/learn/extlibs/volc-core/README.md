@@ -26,7 +26,7 @@
 - [读取样本凭证的到期时间](../volc-sts/02_read_expiry_from_a_fixture_response.xl)
 - [处理临时凭证缺少会话令牌的情形](../volc-sts/03_reject_a_missing_session_token.xl)
 
-当前 Windows 发行目录已实测以上离线接口。在线请求需要独立的服务环境和验收。直接导入 `xhttp.client` 的现状列在 [HTTP 扩展的发行包导入状态](../xhttp/README.md#发行包导入状态)。
+当前 Windows 发行目录已实测以上离线接口。在线请求需要独立的服务环境和验收。关于 `xhttp.client` 的历史诊断，请查阅 [HTTP 扩展旧发行包的导入记录](../xhttp/README.md#旧发行包的导入记录)。
 
 下面的命令可在 Windows 发行目录运行。
 
