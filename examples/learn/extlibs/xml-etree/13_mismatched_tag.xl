@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/13_mismatched_tag.xl
+// 预期逐行输出 true、2、2、9。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 第二行错误地关闭了 shop。失败后先取得错误编号、行、列和字节偏移，再尝试修正。
+
+import xml.etree
+
+func main(...) as int
+    try
+        xml.etree.parse("<menu>\n</shop>")
+    catch ValueError problem
+        println(xml.etree.errorCode() != 0)
+        println(xml.etree.errorLine())
+        println(xml.etree.errorColumn())
+        println(xml.etree.errorOffset())
+    end
+    return 0
+end

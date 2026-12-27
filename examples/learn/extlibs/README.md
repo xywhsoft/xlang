@@ -149,8 +149,7 @@ python -X utf8 tools/check_learning_examples.py --package-root lib/bindings --ch
 
 ### xml.etree 1.0.0（Windows）
 
-- [查询多层嵌套的 XML 后代元素](xml-etree/01_find_descendants.xl)
-- [构建 XML 树并读回含特殊字符的文本](xml-etree/02_build_tree_and_read_text.xl)
+- [用 xml.etree 读写菜单](xml-etree/README.md)，从一个元素开始，练习查找、属性更新、混合文本和文件往返。
 
 ### XML SAX 1.0.0
 

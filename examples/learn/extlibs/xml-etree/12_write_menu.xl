@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/12_write_menu.xl
+// 预期逐行输出 true、2、rice。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 使用循环新增两项，再要求输出 XML 声明和缩进。读回时按结构检查内容。
+
+import xml.etree
+
+func main(...) as int
+    auto menu = xml.etree.create("menu")
+    for name in ["tea", "rice"]
+        auto item = menu.append("entry")
+        item.text = name
+    end
+    string text = menu.stringify(pretty=true, indent=2, declaration=true)
+    println(text.contains("<?xml"))
+    auto restored = xml.etree.parse(text)
+    println(restored.childCount)
+    println(restored.child(1).text)
+    return 0
+end

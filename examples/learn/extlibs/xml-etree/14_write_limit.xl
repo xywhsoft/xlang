@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/14_write_limit.xl
+// 预期逐行输出 too long、tea。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 输出预算不足只会中断写出。保留原树，用足够的预算再试一次。
+
+import xml.etree
+
+func main(...) as int
+    auto entry = xml.etree.parse("<entry>tea</entry>")
+    try
+        entry.stringify(maxOutput=4)
+    catch ValueError problem
+        println("too long")
+    end
+    string text = entry.stringify(maxOutput=64)
+    println(xml.etree.parse(text).text)
+    return 0
+end

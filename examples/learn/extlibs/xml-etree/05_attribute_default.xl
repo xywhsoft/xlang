@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/05_attribute_default.xl
+// 预期逐行输出 cup、piece。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 属性放在开始标签内。第二项缺少 unit，读取时使用后备值。
+
+import xml.etree
+
+func main(...) as int
+    auto menu = xml.etree.parse("<menu><entry unit='cup'>tea</entry><entry>rice</entry></menu>")
+    for entry in menu.findAll("entry")
+        println(entry.get("unit", "piece"))
+    end
+    return 0
+end

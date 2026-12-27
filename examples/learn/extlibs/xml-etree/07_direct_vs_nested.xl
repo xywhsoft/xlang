@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/07_direct_vs_nested.xl
+// 预期逐行输出 1、2。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 外层只有一个 entry，另一个放在 group 里面。观察路径开头的两个斜线如何影响结果。
+
+import xml.etree
+
+func main(...) as int
+    auto menu = xml.etree.parse("<menu><group><entry>tea</entry></group><entry>rice</entry></menu>")
+    auto children = menu.findAll("entry")
+    auto allItems = menu.findAll("//entry")
+    println(children.length)
+    println(allItems.length)
+    return 0
+end

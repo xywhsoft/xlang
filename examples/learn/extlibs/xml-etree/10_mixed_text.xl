@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/10_mixed_text.xl
+// 预期逐行输出 order、tea、now。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 一段文字里可以夹一个元素。子元素结束标签之后、父元素结束之前的文字放在 tail 中。
+
+import xml.etree
+
+func main(...) as int
+    auto line = xml.etree.parse("<line>order<b>tea</b>now</line>")
+    auto bold = line.child(0)
+    println(line.text)
+    println(bold.text)
+    println(bold.tail)
+    return 0
+end

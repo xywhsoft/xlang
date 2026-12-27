@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/03_root_element.xl
+// 预期逐行输出 entry、tea、0。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 开始标签和结束标签给出同一个名称。中间的文字属于该元素，本例没有子元素。
+
+import xml.etree
+
+func main(...) as int
+    auto entry = xml.etree.parse("<entry>tea</entry>")
+    println(entry.name)
+    println(entry.text)
+    println(entry.childCount)
+    return 0
+end

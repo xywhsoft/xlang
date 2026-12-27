@@ -223,5 +223,5 @@
 | `data_format/css.xl` | [读出一项样式声明](css/01_read_declared_property.xl)、[保留引号内的注释样式文字](css/02_keep_quoted_comment_markers.xl) | `audit.xl` 对照规则计数、自定义属性、转义和媒体规则。 |
 | `data_format/sitemap.xl` | [读写可选元数据](sitemap/04_round_trip_optional_page_metadata.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版为博客生成页面地图和索引，并对多条路径进行规则判定。 |
 | `data_format/sitemap_pair.xl` | [往返含查询参数的 URL](sitemap/01_round_trip_page_url.xl)、[建立地图索引](sitemap/02_index_two_sitemaps.xl)、[比较路径规则](sitemap/03_compare_robots_rules.xl) | 原版将生成的地图和索引读回，并检查一条本地 robots 路径。 |
-| `data_format/xml_etree.xl` | [查找后代](xml-etree/01_find_descendants.xl)、[生成并读回 XML 树](xml-etree/02_build_tree_and_read_text.xl) | 原版演示缩进、XML 声明和带属性的多个条目。 |
+| `data_format/xml_etree.xl` | [查找后代](xml-etree/01_find_descendants.xl)、[生成并读回 XML 树](xml-etree/02_build_tree_and_read_text.xl) | 练习[添加属性](xml-etree/08_new_item.xl)和[带缩进及声明的多项菜单](xml-etree/12_write_menu.xl)，再对照原版。 |
 | `data_format/epub.xl` | [生成单章电子书](epub/01_build_one_chapter.xl)、[检验两章导航](epub/02_check_navigation_and_chapters.xl) | 原版可用命令行指定电子书的输出位置。 |

@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/09_update_attributes.xl
+// 预期逐行输出 3、7、true、missing。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// attributes 可按名称读取当前属性。修改元素时用 set 和 removeAttribute。
+
+import xml.etree
+
+func main(...) as int
+    auto entry = xml.etree.parse("<entry count='3' draft='yes'>tea</entry>")
+    var attrs = entry.attributes()
+    println(string(attrs["count"]))
+    entry.set("count", "7")
+    println(entry.get("count"))
+    println(entry.removeAttribute("draft"))
+    println(entry.get("draft", "missing"))
+    return 0
+end

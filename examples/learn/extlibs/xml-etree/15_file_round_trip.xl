@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/15_file_round_trip.xl
+// 预期逐行输出 menu、tea、cup。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 路径只在临时目录内使用。保存后重新加载，分别核对根名称和子元素的文本、属性。
+
+import xml.etree
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-etree-")
+    try
+        string target = path.join(work, "menu.xml")
+        auto menu = xml.etree.parse("<menu><entry unit='cup'>tea</entry></menu>")
+        menu.save(target)
+        auto restored = xml.etree.load(target)
+        println(restored.name)
+        println(restored.child(0).text)
+        println(restored.child(0).get("unit"))
+    finally
+        dir.delete(work)
+    end
+    return 0
+end

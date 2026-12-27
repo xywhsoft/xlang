@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/06_find_one.xl
+// 预期逐行输出 true、tea、false。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// find 返回的对象可以用 valid 检查。没有匹配项时不要直接读取 text。
+
+import xml.etree
+
+func main(...) as int
+    auto menu = xml.etree.parse("<menu><drink>tea</drink></menu>")
+    auto drink = menu.find("drink")
+    println(drink.valid)
+    if drink.valid then
+        println(drink.text)
+    end
+    auto missing = menu.find("dessert")
+    println(missing.valid)
+    return 0
+end

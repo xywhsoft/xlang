@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/11_qualified_tag.xl
+// 预期逐行输出 item、entry、urn:menu、1。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 前缀 item 指向 urn:menu。更换前缀并保留相同的 URI，比较前面三行的变化。
+
+import xml.etree
+
+func main(...) as int
+    auto entry = xml.etree.parse("<item:entry xmlns:item='urn:menu'>tea</item:entry>")
+    println(entry.prefix)
+    println(entry.localName)
+    println(entry.namespaceUri)
+    // 当前包用 1 表示元素节点。
+    println(entry.kind)
+    return 0
+end

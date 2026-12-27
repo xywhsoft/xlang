@@ -25663,6 +25663,162 @@
       ]
     },
     {
+      "path": "extlibs/xml-etree/03_root_element.xl",
+      "title": "从一个 XML 元素读取名称和内容",
+      "stdout": "entry\ntea\n0\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/04_menu_items.xl",
+      "title": "按顺序访问菜单中的子元素",
+      "stdout": "2\ntea\nrice\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/05_attribute_default.xl",
+      "title": "为没有单位的菜单项目提供默认值",
+      "stdout": "cup\npiece\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/06_find_one.xl",
+      "title": "查找一个元素并处理没有找到的情形",
+      "stdout": "true\ntea\nfalse\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/07_direct_vs_nested.xl",
+      "title": "比较直接子元素与全部后代的数量",
+      "stdout": "1\n2\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/08_new_item.xl",
+      "title": "从零创建一项并设置属性",
+      "stdout": "entry\ntea\ncup\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/09_update_attributes.xl",
+      "title": "修改数量并移除不再需要的属性",
+      "stdout": "3\n7\ntrue\nmissing\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/10_mixed_text.xl",
+      "title": "区分标签前的文字、子元素正文和后续文字",
+      "stdout": "order\ntea\nnow\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/11_qualified_tag.xl",
+      "title": "拆分命名空间前缀和本地名称",
+      "stdout": "item\nentry\nurn:menu\n1\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/12_write_menu.xl",
+      "title": "按相同格式写出两项并读回菜单",
+      "stdout": "true\n2\nrice\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/13_mismatched_tag.xl",
+      "title": "定位 XML 结束标签写错的位置",
+      "stdout": "true\n2\n2\n9\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/14_write_limit.xl",
+      "title": "限制写出的字节数并保留原树",
+      "stdout": "too long\ntea\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/xml-etree/15_file_round_trip.xl",
+      "title": "在临时目录保存菜单并重新读取",
+      "stdout": "menu\ntea\ncup\n",
+      "extension": {
+        "name": "xml.etree",
+        "version": "1.0.0"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/xml-sax/01_read_start_events.xl",
       "title": "按顺序读取元素开始事件",
       "stdout": "menu\nitem\n",

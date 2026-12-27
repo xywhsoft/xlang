@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/08_new_item.xl
+// 预期逐行输出 entry、tea、cup。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 先创建元素，再分别写入正文和属性。读回时观察名称、正文与属性属于不同位置。
+
+import xml.etree
+
+func main(...) as int
+    auto entry = xml.etree.create("entry")
+    entry.text = "tea"
+    entry.set("unit", "cup")
+    println(entry.name)
+    println(entry.text)
+    println(entry.get("unit"))
+    return 0
+end

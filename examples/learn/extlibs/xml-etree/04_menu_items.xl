@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/xml-etree/04_menu_items.xl
+// 预期逐行输出 2、tea、rice。
+// 需要 Windows x64 发行目录中的 xml.etree 1.0.0（ABI 1）。
+// 当前元素是 menu。通过下标逐个取出它的直接子元素，避免写死子元素数量。
+
+import xml.etree
+
+func main(...) as int
+    auto menu = xml.etree.parse("<menu><entry>tea</entry><entry>rice</entry></menu>")
+    println(menu.childCount)
+    for i in range(0, menu.childCount)
+        auto entry = menu.child(i)
+        println(entry.text)
+    end
+    return 0
+end
