@@ -1,0 +1,808 @@
+{
+  "scope": "Linux x86_64 source, XWORK ABI 24, before pagination and keyed reconnect. Run 404 supplemented by the matching control in 421. Excludes the current-tree half of 421 and all ABI 25 candidates.",
+  "revision": "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+  "headers": {
+    "xllm": {
+      "sha256": "779b04999e8ff40a05a10b2eabd8a2b00d8891374d2d8955225ab5bfdd354816",
+      "matches": [
+        "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+        "e4fc359fdde8999ed2be72fc64f0d9e157231d64"
+      ],
+      "abi": "3"
+    },
+    "xllm-session": {
+      "sha256": "513d4e7b687b77aee853143349e53e4afc67e9c1e60e4ccaf0c68b114a114a2a",
+      "matches": [
+        "e35787083e5ad680f51825d7d644bc6916dc5d5a",
+        "e4fc359fdde8999ed2be72fc64f0d9e157231d64"
+      ],
+      "abi": "7"
+    },
+    "xwork": {
+      "sha256": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502",
+      "matches": [
+        "e35787083e5ad680f51825d7d644bc6916dc5d5a"
+      ],
+      "abi": "24"
+    }
+  },
+  "programs": 182,
+  "examples": 89,
+  "tests": 93,
+  "jit": 182,
+  "standalone": 182,
+  "pinnedInputs": 403,
+  "usedInputs": 377,
+  "filesSha256": "d84d2271580ccc2945f0d90dc90be25f21cdff1f726ba066e4988e01ceab54dc",
+  "initial": {
+    "batch": 404,
+    "finished": 181,
+    "failed": 1,
+    "exitCode": 1,
+    "timeoutSeconds": 720,
+    "phase": "standalone build",
+    "program": "xwork/test/file_scope.xl"
+  },
+  "replay": {
+    "batch": 421,
+    "snapshot": "control",
+    "finished": 1,
+    "exitCode": 0,
+    "timeoutSeconds": 2400,
+    "program": "xwork/test/file_scope.xl"
+  },
+  "caseProofs": {
+    "xwork/examples/agent_defaults.xl": [
+      "84b2c57cde125dc34579130ee1ab5340adb935756094984b5c9fd20326502962",
+      "78a41e36cc1bb64feaeb53c12d451467101491b7c227d9d4171cd3c7d15df0d0"
+    ],
+    "xwork/examples/agent_definition.xl": [
+      "6c737a8bbf75362ed23554dd9aba2783d0469cfa5e86e7bc78adf42e42a4c4c1",
+      "c4ba8ad3dfcb145c6aeb160427db2130fd8faa4304f8c471ebe47edf3a3899e2"
+    ],
+    "xwork/examples/agent_driver.xl": [
+      "23e3118fd6b62029a24ac2466c690f4d35245d8a0a05ef2d88f5030611b88137",
+      "3d5311d6216e9bf2069683e529c4f0182493821278192eb58569ce0c8e071a99"
+    ],
+    "xwork/examples/agent_events.xl": [
+      "44715eaa6fd0e291c004cf0a20411ab01b55c45206d36892f4245a723a78070f",
+      "55b23314a2a5e55e1b7ad0873eaacbd4dafd9fa05cbf905bd77444dd2ab48c33"
+    ],
+    "xwork/examples/agent_generation.xl": [
+      "e2b3599502dd4cd09d93dfc91dd021604181fc4e03665d4f5357ed5fd40ce004",
+      "83ceb6baf148b83069c82bfb9f1676eb49091ac46c4000d5f220ddfb7c729ff1"
+    ],
+    "xwork/examples/agent_model.xl": [
+      "f395e74a58e28af9e14e81dbb81a7209ab91384884d3f73a2b28782e3f13e4cf",
+      "8408f034d669ccbb06daa4ac0aeff03c789641b7ab379dd2b35d97d3b5f9a9db"
+    ],
+    "xwork/examples/agent_offline.xl": [
+      "a35d65482cea6855694031879ce82c05ce35448d602c07a32ee1cc92a060de72",
+      "ac0750b8b0cfd8a9524f2141091f80911e3d9f21438b2212f7214d6585e35273"
+    ],
+    "xwork/examples/agent_phases.xl": [
+      "9b9f84ac67f97d522fe4e65ed124a2201e9d7cb249870c8ae78d69a016daee5c",
+      "7107fca37cb925d9b26a0e8fe8b959e311a146a720affea4dcef036fc3bc225e"
+    ],
+    "xwork/examples/agent_tools.xl": [
+      "769458ecf36582d03d1501e45d114605ef770907d7395bdc807b6f14b33329ef",
+      "aba5a9774f60ee8fb581cfd4da16db419c42486b906e33fd0870c75cdedde710"
+    ],
+    "xwork/examples/async_loop.xl": [
+      "6f9a8515106c7ba9617887706ca20a533f5ec8c472d5cbffe9a1206a58db6e17",
+      "ed7a590c8a8d21215732f32222a0d08715ec2581d7eb975ad1edba3543ee777e"
+    ],
+    "xwork/examples/async_resume.xl": [
+      "9b4861b1412d618d5d6d042e48bf4aae07694949c1d22fdd1371589395b0cc6e",
+      "92342565de817cfc8d6ded5b470eefa250324021a14d1fe73fec5afeac477198"
+    ],
+    "xwork/examples/async_status.xl": [
+      "f278cc0ae566f132d1c030c080cd5354d5626152fb63460c635727cbc71ba8ba",
+      "019afa4d5bf39470fa08aad431a3d548955bb1a7cbe035236cc14322aa9ead90"
+    ],
+    "xwork/examples/batch_keep.xl": [
+      "8e39d2a87c6941b1858bb5ad5bfc389dfbb41bc8541a388fa43df6b4b615d536",
+      "31c51d4182839334e7ff016a41943e6969b0afaead2b4ab43090b9eeeb33aad4"
+    ],
+    "xwork/examples/batch_order.xl": [
+      "4d69000bee74dd162cac8d5438ef9cad69a9987ca8196d163865a49f95ed136a",
+      "6112669081abb32e139acc6f9dee1a5ca8e06eebea557ee7d7f0b4ebc9ccda91"
+    ],
+    "xwork/examples/batch_resource.xl": [
+      "2d131fda8ccf28cbd0dd56c2602a16b922e935122e112740b95f3212443e15fc",
+      "3284b0c59fb6ed4d5bfe8ae383ea7d88bfc98a3750cf1d4fb81b8e63749aa0d1"
+    ],
+    "xwork/examples/catalog_sources.xl": [
+      "76f510e33389f1d9d2f3e6dd571cf953c97798d19e5a28cbda86ea9cdd54798e",
+      "097be34c8c2670b15f7f9e8e63a8d8a9a96befb78f1b477e48e428cf00ea5c3a"
+    ],
+    "xwork/examples/claim_schedule.xl": [
+      "231e1232b323fc5d9541aaf073142f63bada06d64cd63b1250e91b6a233545d1",
+      "80c7eea363ec698fe3dbd49fd585f12333c5d12f63ac781a3eadce3a22e40d95"
+    ],
+    "xwork/examples/collect_notices.xl": [
+      "1188b005b2731eec8ab91f6314eb444ed95e50fb7318f757e75bbb2ad7c44ede",
+      "a01ed71fbe99bcfb73d996756a2d79242eccd2c105fb87ff8e3db4f0bb03a51e"
+    ],
+    "xwork/examples/collect_output.xl": [
+      "4bf5874bb375621b02c706d03bd055604f81b1c48db43b628e74cabce8fbc3f7",
+      "49fb69cfa8269dd2c170d270dcc9ae9c66152ce88d61c2c01407fc01ad02fbc0"
+    ],
+    "xwork/examples/compact_history.xl": [
+      "bb13923e66724ac18a3a94abda28477fad675497cc998db7904d00c518bf66fb",
+      "b9b3ee45b64cdcab5dbbe7d87cf04dbb9c39c86a0f8ace80c8118f654fc1e7ad"
+    ],
+    "xwork/examples/error_names.xl": [
+      "464767330051e55a869e438d72421a2fa68c74c7770b176332ff1b97e9b10cd0",
+      "d7bf5df9a8b534554f74d6b293adcd5d4af0f80e2afb7c439c0c277dbe7ef316"
+    ],
+    "xwork/examples/event_gap.xl": [
+      "718dc31202caf57f4b03577aeab002cb7c412440c279b0e2483b8ac55235d4f4",
+      "c22df7dad5e67fdc6e98359c3ce26e4b78d0074a1535c295990255304ebe4f31"
+    ],
+    "xwork/examples/executor_session.xl": [
+      "e43c35fc0d774e72ecb9a9dc6397b7869149d3893724d614d8c824642bb21076",
+      "0a0523b3376579e4484450f0361b6cc84e45e05209527daf1243efd938fd823f"
+    ],
+    "xwork/examples/finish_interrupted.xl": [
+      "892caa081ea4d402ed2d42d0d913058f6fedf4924232ab9349cbc72a72914438",
+      "536b5bb5e6674039b3b30faa32e9f965381387d4829f99edfcd69478d6e87de0"
+    ],
+    "xwork/examples/independent_limits.xl": [
+      "1566900105b5f69f68f346098379482dae65f41cd4133a76ec89f4803cb49ed5",
+      "cc34edee996cbb6e0c9a4017f541f1af9641ec8840594632ceed181f454f7551"
+    ],
+    "xwork/examples/limit_recovery.xl": [
+      "b6941d8e0395cb7b875c399886b65dcb25715930c90a6f9ed056512fdc7d9468",
+      "8134ab923cb6459ed85233ab72e6771de0bee319478f37c04aad13df3f02f774"
+    ],
+    "xwork/examples/mcp_registry.xl": [
+      "5c5574efcb2b0c81393eecff972ab879cad6d6c1b9553ebdaf29d2404a7ccda0",
+      "9bddb77f7f9e79ab8043fc73b03e2281b902f5cad6d3d3cfed7bc72d6ee16ad3"
+    ],
+    "xwork/examples/mcp_scope.xl": [
+      "db049256c97123d0d16f85ab05c35aeafbd211e9e3ff7fa14f1778c360729fd5",
+      "e606a509037ee5947ccb95990ce2b865051510d694e6a1838eb5b8ceecf92987"
+    ],
+    "xwork/examples/mcp_selection.xl": [
+      "9b275f835f0fbfed6768ad05ee8dc6c71466c0f0367eb70ec62340adbf85b1be",
+      "f5321a8bf088be299adebcaa1de261c80437096077cb65796e4bce8d1ed4122f"
+    ],
+    "xwork/examples/mcp_sources.xl": [
+      "fd78a082adb6672eb6b50f041bfaef03f3db73e7a31395c0f3d0ddc744adda8d",
+      "185bbaea779a0b3a62c755f984d5a361d0681e7d908646285a300cc32c2b10ae"
+    ],
+    "xwork/examples/mcp_stdio.xl": [
+      "006e738154a25e0e116b6ffbcae27cec2befb38f05a9c8dac2637135cc16e548",
+      "5367a08ca9c9c0d24769dd9dcb175cf7618420d1aa3366c93178cb70ef5245c4"
+    ],
+    "xwork/examples/missed_schedule.xl": [
+      "8afebde825ee83a7616c408304f50a6237609d628263cbf62b3f0d6457d8a05e",
+      "e2effcba1dd6cedbe08db49e4a9e4f3d1a67f68fac0a9be6ca577fa6ed6bb4ac"
+    ],
+    "xwork/examples/next_once.xl": [
+      "f09b64164da68ff8638d728897fe7716407919aed79a3bf13148063d6bf9ad3b",
+      "e8e36e054e7e3757f672b9be60f8432dae0f5129daa672402fd26d1d67dc45f4"
+    ],
+    "xwork/examples/open_runtime.xl": [
+      "3901ebbd6506611aa0cda0386ab3814e36ef75e8898120f090717008369de101",
+      "f9695f95a6fc721c07ec3e771fcd196ab5fb8e4565321584a0d937b7ad331855"
+    ],
+    "xwork/examples/output_budget.xl": [
+      "46294650642f6f0948191709f29a424c54c422506d47a7fa4940f40942397214",
+      "5e76ff3e052b07a457958fc9d01350b848aa39d92c8db32391e6d7bfa9bde19c"
+    ],
+    "xwork/examples/owner_auth.xl": [
+      "8244c2f609779f5d18aa23df4e5921ea2e444551f79aa9f03656d09773f5a979",
+      "ce5939551ccf7e1bf735858035b92d5096ab36e4f0acfd8d92550380417ea2d4"
+    ],
+    "xwork/examples/owner_budget.xl": [
+      "4da319f0f445ee0f56d64328e0b9b306f5a6a83409f6cf1636107d6e65efca3d",
+      "cee10da282247c6975cc77e6bbd277f8d15aafa4dfb3fba8d41589254ba0e82a"
+    ],
+    "xwork/examples/preview_streams.xl": [
+      "a3618942e0f3fdddb81532ee095bb761c383ff33d71f61c38830a7c938a8d245",
+      "487006d699efd62ec95dd11f9da58d8bf316dddb17b6e7cedb8225bf23f1f72a"
+    ],
+    "xwork/examples/process_limits.xl": [
+      "912925697f4f5da0da3170e5b7613cf55684af74a35a19a4166720eec99b93b7",
+      "0febca5206f0cb59b64e95d22b461883ddc8e32536cf9dfd939cfe873aa30cb0"
+    ],
+    "xwork/examples/read_artifact.xl": [
+      "3f7d175a85dd9de712241da3cd1790a9aef796572e9de7539194130ddf99e104",
+      "ca7e3c04c2b30056437fbfb0a1e4086833dc684e74687676b3137580ebea49e9"
+    ],
+    "xwork/examples/read_only_child.xl": [
+      "a4ad15a55b92fdbe509e714651bfda203c867cad18e740c47af15e76788c5623",
+      "1e510e4cf12763f0c638da6c28186c761d8c0f0b746cb9b2998a3a04845867ba"
+    ],
+    "xwork/examples/recovery_pending.xl": [
+      "ca5be0c126a26e999459a11f1e4357d1660bbe0b9968a26d5c85e89500b22a65",
+      "ea233fa50eaef7a5a189cf3576d8e2218b8d43cecd7a49620a612be1462d946c"
+    ],
+    "xwork/examples/recovery_refresh.xl": [
+      "33dc6358001ff99cabbdcebb345f0b9d7b4159e8787a79dc07846405fea8cd3a",
+      "9cc0c0fb01a7407fe2ca4d8a1d0ee6d270bd034910e4e4c458d75eb328a0433f"
+    ],
+    "xwork/examples/recovery_unknown.xl": [
+      "6bb09c9ceeb31aff1aace1dc7ebd89519992aca1f31c3618a8d385bbf03ebf0d",
+      "65754146267563d02daa2d16eebcaae348e8578d86f6f18e287bff1cf1ad9d6a"
+    ],
+    "xwork/examples/register_schedule.xl": [
+      "040a0e487c414c3cdc145f8f2fffbf8d542a04af6d13abd3e39a7ca35c51f09f",
+      "cbe24dba5f603938b43535661abf7f788ad743b2be00d06fd8345cfdc5f46c30"
+    ],
+    "xwork/examples/replace_runtime_tools.xl": [
+      "b34d02c51b5d3b5d66f97842547377a47c58bc11b86677f1720106a78c219e8c",
+      "6ebe1a333a79c94c74b08fcdb68878ccda5b3690c9f9f03a06d57642fbcdd658"
+    ],
+    "xwork/examples/restore_interrupted.xl": [
+      "e7563e7d5cbf8093393860edf0f60c176d9782143d125f33bfc334019e13d13a",
+      "bc1e6be887906df433f0f261f061a08ef00ce335c55494b6906e3d8a0b958b1d"
+    ],
+    "xwork/examples/result_pages.xl": [
+      "6bd75220cdd79e8f5de1ff9cd97913e7135ed622892134de9320fc40d326375b",
+      "089fffb46b7353977cfc8a9222c0bfafea0774ea25a444f55965e6016fbabc67"
+    ],
+    "xwork/examples/resume_decision.xl": [
+      "68a3d9695d0466e2d8d73464dd2fc76929df6cfde18311b4e2ec1b1fa322d0f3",
+      "3242acf5605786f196014ac6985a69323419a9d22abd5916f7b9dab53932ea89"
+    ],
+    "xwork/examples/resume_group.xl": [
+      "33eeb69fb8de11a3d7e20d194fea6523a9a1116c2954687a5ec07c8b97ceaee4",
+      "1fe2b94e3353b1adc27ca7114da58be133aec7a7df0b17e32a0374a5df647d1d"
+    ],
+    "xwork/examples/resume_schedule.xl": [
+      "6eda250104cc5589dcf0266ff8cf6d20f97df14f03357b33bf2f6ec26a2aa650",
+      "ea28e5e22cd6e7b38cc93eab7c2b52546ccde83579ff42633f7f590b41c9e558"
+    ],
+    "xwork/examples/resume_turn.xl": [
+      "be7e116e1635204f7b763e5c620a2dfcfe85252ce58306f98be5e32c3d5e88cc",
+      "3e642979ecd845a5846a02a58ac9e681eaf8bed079bf61ffe790e23554ae9d72"
+    ],
+    "xwork/examples/retain_runtime.xl": [
+      "18dc673118aa4d508602eeb0c2560d8ca7e237550ad2b8607f3633f966115b39",
+      "05b688965d27b2dd2807e3eae58b39dca2fce67efc59ca3f4553a234bff4d46f"
+    ],
+    "xwork/examples/retry_limits.xl": [
+      "d4dd2d61721c2c41169039a9236bb9e02eb10c13cb3be18d00a0c789610cc8e6",
+      "06358a474b739b6582f860faa4c34d24484d06c83ba9576e606e176c28b57ebf"
+    ],
+    "xwork/examples/return_tool_image.xl": [
+      "ae26603257ffd68570d5b4f33ce28d954a2298e345eafce02f1237832dfefd0b",
+      "f50845d30ca10f62b7c6cfcf11191cfa82673fe858ff9ffc807f72a6621e04de"
+    ],
+    "xwork/examples/run_offline.xl": [
+      "7b8acb5a4f1d94b0c5f17408a9c8a8134fd624b2e91627246c31cddc498b7154",
+      "7de2cdf1dc1f95a8ba98d2e6112a022a30477c0f12e52d5cfba626624ce4721f"
+    ],
+    "xwork/examples/runtime_limits.xl": [
+      "f6d8afe4c66f1db8646afd77667cc1a9cd7b8b67d18b15e3c91abffb99706d65",
+      "3c8ccba4afea4f1512a26130f8bfee3abe8ba7a375c8a989c1f01c8410bbd8bb"
+    ],
+    "xwork/examples/save_tool_artifact.xl": [
+      "a4752e26197370ad3a871b165d6273089157bf15ba6f7e11071cd2360beecd35",
+      "0b02fee6471631cd4fc9b643b829729d51fedacf135abd13812c682bf03966c0"
+    ],
+    "xwork/examples/schedule_rollback.xl": [
+      "3bdf6da708f0931fc6e95abed62df31ef6bac6364b8341c2e2f2ad6dc770ce8d",
+      "20311a7b414b61060786eace89e71224436e75e9500dea4a90349d106793e9af"
+    ],
+    "xwork/examples/separate_output.xl": [
+      "1524b8c464a1ba5b5639682e9ec58acd143cd1096edef5514c0d0685e6bc4aef",
+      "22a811432726ab3d782f79e67acf7c362281dbb732e7d50b70ce3419ecee47e4"
+    ],
+    "xwork/examples/share_scope.xl": [
+      "efa6976c5c39a0375bbfd37cf142b3b61ad9f46e36f0f1d0faa07598bdad77f8",
+      "00a9f35147f6791e732ee38869a13f01609f740d6e571370360b71128b3e49a6"
+    ],
+    "xwork/examples/skill_catalog.xl": [
+      "ccd4ee02cf243879e74b4b04c0bb6dd50517b1553c2a8c5a887d920f5fbf2b18",
+      "1d194bae1247733e27a9a24a7f5e8b896ec90b14b104cf4dccf01ab73ccebc53"
+    ],
+    "xwork/examples/skill_document.xl": [
+      "9dd27b88fe7c601c368cc256793790cd2259f8c33026e8b7bf942653bf51d293",
+      "818e1f7bd093ce4fe7bd0c4bb8ff6ea4dfe7071cf559bd85488c7ff70bd95521"
+    ],
+    "xwork/examples/skill_expand.xl": [
+      "28a0b868378e562fb6675e65e1d6e7c33c05776cb86115dc9bdd2c793c35ad0b",
+      "5caa661da6c7b14612a05722e3f49eeb61681317d61ef6573f5ebfe06e949473"
+    ],
+    "xwork/examples/skill_resource.xl": [
+      "65e7135536e77562f8a7fa6c6df8ed8e27139fa4127df993ca130e124da89721",
+      "a4113ad033e6a574ef0b52848efddc078b798215d469e0aad615d139ded56389"
+    ],
+    "xwork/examples/skill_reuse.xl": [
+      "59bd4cd9ab74768f244866992f0eb43dc63b95b9a8259f327bd2bdf3ad159c6d",
+      "c0b52a7adc7d63429d161436290a6c2c741b21107effacdce8a44750a02b2391"
+    ],
+    "xwork/examples/store_root.xl": [
+      "a37120aa2c8f81ceea0b97e9ea6608ae25e37b7ad4cce21616b15ce4c06ba211",
+      "f50d7b11542fd1dd95969d6c6cea3ee1ab38a58c78934e7af9c8491be4ab3d94"
+    ],
+    "xwork/examples/subagent_defaults.xl": [
+      "d6d24264185981e8fea9285fbe13f10f205c29b2b67f22080c83e6e8bcef42fd",
+      "e3ba86d0d0aa7f772e9f9b0f722a4c48aca84e6d59fc1ef402433569c7aca560"
+    ],
+    "xwork/examples/subagent_legacy.xl": [
+      "b43e3accf2e0c48fda1b29f09b51b219f943b7215cf591d5aac5e7e97b6bc704",
+      "4885e0c6d0eba8bb7c117ec1d11363f1659827827219db0164f0cff9b3f23ad2"
+    ],
+    "xwork/examples/subagent_policy.xl": [
+      "2cb34574f44dd4a21bdc49afe18642f38c9065800edd3abeec674e492252ea96",
+      "40c14f25e3cd66f57b2fde6a8ad3b2734914518260ce50666acd8bae6c3796b3"
+    ],
+    "xwork/examples/subagent_roster.xl": [
+      "9dcc1c413ce88e31655209846f33be8928b3b3acfca69e40bd75763ebd18e644",
+      "32bd525a3d26ce5af9b55808d0a216dcd822c81f974d6ff5043dc15a9baf4f04"
+    ],
+    "xwork/examples/subagent_skills.xl": [
+      "3d9a028a019b075017a44c741f8738946a3e26963637a3fb8c1f6e656278adde",
+      "900abbd6129071ac00accaeb9735d098f94411797447482042945cfeba23940b"
+    ],
+    "xwork/examples/subagent_snapshot.xl": [
+      "f9ca5ff9caf3716a421e1d5ea67f9cdf4636516a92d97127c599a906cfe923ea",
+      "5f1b05d9622c6772e0c2962f719aecea3c94731e4647d5ca39d8ea16bec6be0d"
+    ],
+    "xwork/examples/task_history.xl": [
+      "76786b69d2af321b96f0b582be5d2b934b13b575916da0373a15ec6c6eca0afd",
+      "5a2add1ca7166ee439f9e3c16c60cda578bbbfc4699d0f7089fc23eb3af74873"
+    ],
+    "xwork/examples/task_progress.xl": [
+      "58e34f175895646685e0df0f8a26b65290af847ecf31a3554b7896f49f1f2ef8",
+      "4b9a7a3dbe0df033c66ad59d8bcf506c4783481f57e8d3264ac8a029457f2b8e"
+    ],
+    "xwork/examples/task_snapshot.xl": [
+      "332c76bb6f9402fcfe9e66c0a1d1152dd9aee90ba16a68e6634a4b53f2288b93",
+      "1bf7bbad8995bb94500d15c23afbdbc5cdf10cc243868fe012cd5a8cce5ac368"
+    ],
+    "xwork/examples/task_steps.xl": [
+      "f4ae7a6ebdd689bfc3c6a0ae98a00dc4e09b21661083f9f1d00b455716f86e88",
+      "55f3c813c422b55e36b1cda2bc97d694ff6ea044a9e6f898a1b5774da88ec4e8"
+    ],
+    "xwork/examples/tool_batch.xl": [
+      "3d25f1e5577f81b3d8ec8ee23bda00b135174f48d9235db41d2f514ea79ad724",
+      "03494b427c72979e104ae748f64dc1a75ca6ae350ba23cc30eb1c4a58944505a"
+    ],
+    "xwork/examples/tool_bytes.xl": [
+      "5c4a08eff7476bd1edfbe86e7f1b8e1b4fa90c1d71c97116ee680d95a059b8bc",
+      "f00f4633f10c6eefb191caf3ea0059f7d652cfd2abd7c53bfbd4c56b0405c4fa"
+    ],
+    "xwork/examples/tool_permissions.xl": [
+      "7416ef2fef123e5d29f5168e2624dd0c3434d9ce3f660ac2656002a8e168c9c7",
+      "657f6c3f1e59db6774b62733ea77d5c78c8a1a39cf27e02311d6fadf93b0bc48"
+    ],
+    "xwork/examples/tool_preview.xl": [
+      "c9b4bafbea3a15809d5764447434bc808115faf60b601f744f18b185dd07ec47",
+      "2d84abb2a9769f5c3882daaef66304ecce713ba6653ff4ba9ba434c64877db7c"
+    ],
+    "xwork/examples/tool_text.xl": [
+      "ed36a21d110083f970036ad71012e951f931776e962eab62b6760e892485be12",
+      "7f22fe7f5c6cd08c7757f88690af37c647ad08587a157b22b6a4d7c3e04db6ba"
+    ],
+    "xwork/examples/toolcb_call.xl": [
+      "35856fcc8ebb290e7188b973439c6f3a95e0c51aa9a5f6897c06382de5570b4b",
+      "fd06f441fea39b27bdaf33193494ef8324df09f26810ae91659331e5195686ed"
+    ],
+    "xwork/examples/toolcb_register.xl": [
+      "5ef1a162511ce3e4b74ce6bedb1c1350a9e8cbac7e14ad5b47582a509e57939c",
+      "954616ff4f00853d2a5ea9a36c411388e16820136a76d0e50645042622776be2"
+    ],
+    "xwork/examples/trigger_disabled.xl": [
+      "56948f21c200300aec5798c0df64aaf9ded56f2df8abdf11e86d7dc5aa9ebd87",
+      "273e7f6b98cacba33a6231b2c8ee2f19b32d4d1b1e657b859c0e84b38510f06f"
+    ],
+    "xwork/examples/wait_any.xl": [
+      "c0ddd5f8fa1767d5404d5fac28b43c4ed907119579b948953fb31282954817d5",
+      "ea69108808c272415f23d510964836e47b5950f7c4cb9a371a15b923117ba47d"
+    ],
+    "xwork/examples/watch_tasks.xl": [
+      "218a95b452ef976bacd5486aac2a8ca3501c738d3e91bd73e3697a2afdb6d575",
+      "2220606fca9c6791bf8f447092a54a8cdda06f78f8019f4f0f23378ef42a6898"
+    ],
+    "xwork/examples/weekly_calendar.xl": [
+      "1ff60e82f187a611cfeec9b5b13edf754c424e8e7615e5b9b4eb32374cb8b8aa",
+      "5fae3e3675aa104332278b4ad1a62d58bf8a74489ad0091efc272f665a11bdaf"
+    ],
+    "xwork/examples/workspace_scope.xl": [
+      "0b442834c8916aa76e2f6503478d3aec3770fa3e1ccd89b282961cb011bab1f4",
+      "a42a6c98fac49bf34f76073699ae5ed91c4372d7b4c34691977f0fb8174fd39f"
+    ],
+    "xwork/test/agent.xl": [
+      "da91b1ebf0967746ed749951202388f2cc57d8c36e82eed7a7f075dd4e4b9145",
+      "889fce171905254751780e9ffb2961de981ef942c621cc1da78adb71e0a05b2a"
+    ],
+    "xwork/test/agent_catalog.xl": [
+      "8cdd8e87adf36ac5009fe02acd0de66d29d1961d219d1d57b108d6193e0ae68b",
+      "9a13fcf271b84c074bee0a7204a8b0d9d694bf27a1b62994c7b1c8ffa238d46b"
+    ],
+    "xwork/test/agent_direct.xl": [
+      "32b03c002f359bdc818eff8f71a68c97c5b9d58ee75626ba6a2dade26c579948",
+      "d2271774db3faf3d67b8e794e3c29985cbd09dac6c9e1a85aafc6c6558fe84ec"
+    ],
+    "xwork/test/agent_model_contract.xl": [
+      "02cf73dd9ab0503da9eeba5bf8341d46ecb7c1892b351f49762f9d1e7abb8f3f",
+      "4e1b538cfabd246b9d9e4f228ed84ba4bedd742116c021e2e635ae648d93a32b"
+    ],
+    "xwork/test/agent_phase_contract.xl": [
+      "beba2e0d74bdb6b22334c9aa0e6bbef8488303364d68727418b8125e2c00c19e",
+      "307aa579e21fb16a05d0db72ccbbf97a30168bc84710bdb5a2f8a2f8605a6062"
+    ],
+    "xwork/test/agent_phase_tools.xl": [
+      "58446aeb0d994f9d650f04c845ccbb59ea90f47ed9fae8461ea7acdd010a5982",
+      "0a1dc73ef4746fa760d8de57c61af9998844edd401fa845fa47ea86b1bb49c0f"
+    ],
+    "xwork/test/agent_session.xl": [
+      "c9c655a1d217bbb82425e184755ede9863fbb6fa9d3707555aea6ee00c7e63d9",
+      "fda60b95a8f26e3406362a223c9a43a7e2bec0d351e52cf1b939a360fc9df66a"
+    ],
+    "xwork/test/allocations.xl": [
+      "29728f235e38c328217c291e93239bba8a69359501e130fa62037af65ee21a4e",
+      "41e6611fac489dad1049987f4a409564b0c7525106f4021146033a3621eebe0f"
+    ],
+    "xwork/test/artifact_chunks.xl": [
+      "fa87dce4662c68ba948119684382dedf82bced2aced88a8ab87caa384d0e155e",
+      "2345f52c56c3862f191a424bd18d776dc0595e370292662b983e029141ac7f9a"
+    ],
+    "xwork/test/artifact_missing.xl": [
+      "b8e321b8a3441f71a37eff937b7a1a285960dd3b8c74c4a975085ee181575243",
+      "40d76ba772fa6812f5e16be8be31e1e14d210d3f716756ae9d0a07494825ee1e"
+    ],
+    "xwork/test/artifact_store.xl": [
+      "68d7ee25a0dfe8ff2d2e4d7ec0bedfba85f56278a461d1395e44e8f0c3fbf6e0",
+      "ea462a01033720b469319c29aae9585422f9ee074305f4ae7393eb61876c4b47"
+    ],
+    "xwork/test/async_callbacks.xl": [
+      "7f11a1a7159029a6a6c589f3c36a5cb90a1e51078b9f831cef05de667b40e227",
+      "958774b5e7838092ecd3cb423f260275ccafd28613c034500d2d7d026f8b3ed0"
+    ],
+    "xwork/test/async_cancel.xl": [
+      "a90fe0035e310fd2b9f4037c9a531cad914afcdfbf601b503c0b9251225eacc6",
+      "7fd1f1b738c22c7ba5025ed6a30a6ef2f8efbdf98806a255bf1b4ee61826151a"
+    ],
+    "xwork/test/async_closed.xl": [
+      "990de62deb1134ba060a1bf1744efcb1632d7e4b820c2a17531e43aac8a11606",
+      "dad1ce2aadde7cf4dccad774aca38fb69fda3a27583b09bf0056d8f472992976"
+    ],
+    "xwork/test/async_driver.xl": [
+      "bbb86811a51bb2b43e649467a9582026c0e6224223704e07731fe42491a04b39",
+      "2737d4ed82d6186b9604841e92364caa2552884f3b947703e6f045133423c011"
+    ],
+    "xwork/test/async_drop.xl": [
+      "c9ab90c66a2b5bd75c8092f9414e139da3e2d06a59bfae113fedeb89f4a44556",
+      "4b86dcdf6796f8af5c219fea3aa5c4facc882e88126a18eed038a371945d1697"
+    ],
+    "xwork/test/async_guards.xl": [
+      "04db9baf8beb454aea7611e342ccda6a06e6534ae08f3d5a182125a4a0828e4b",
+      "2209f787e526feb2866475fa7e10beb89898e659f7c2d3f1abe4bff651e176af"
+    ],
+    "xwork/test/async_loopback.xl": [
+      "db8a294d010212dff546360553034c9351da4eefd365695ada591b014ee9c84f",
+      "f9f6bdb160ef40855de8ee815e5984d395cf6f06732bc588d1f9b44eb2db8b95"
+    ],
+    "xwork/test/batch_limits.xl": [
+      "99e1c9ff55ac8598cfb3f257f5303e18a599802fdbc509f917e718f887711899",
+      "cb497bd103b18b789b3b1522ec2c85b6e2a541d750a278e652bfe34e8477d241"
+    ],
+    "xwork/test/batch_parallel.xl": [
+      "a659e96b879683e66228eee871f18257976d98402886280379c52baf745a68ca",
+      "cb61224400127a7960ff37be75c1f0eb96543edea9966133a5f5ab19ef88a860"
+    ],
+    "xwork/test/batch_response.xl": [
+      "6c8a2cbfbb5276bd3d60eb143c13de318f8ded54015560dde3a5e3a6bbbf5bd0",
+      "2a8fa7defe1c84b10b4acffbc5ddad9217d8d20e6bf8a20a1b847486611fa4da"
+    ],
+    "xwork/test/batch_schedule.xl": [
+      "2c7d96c39451e6a9b0209d7ef22580b40c43235b4f53d73f4b5451159b1e1694",
+      "4f28fdb458e9ee69c4b56cae7e66b8f59670e5e879b9488b99651ba83201e3f8"
+    ],
+    "xwork/test/config.xl": [
+      "2d9c0ad1bf71e537b94228c09656c5a1aec6956e62d2bd3a6a2b714342fed354",
+      "c661300697cf2871ac5b6be47b4952c4a139ee27063ea8cad7455bd9809e9d51"
+    ],
+    "xwork/test/definition.xl": [
+      "50bf4300fe8d5a22b2c3087f9d846e8943dfc111200dd001c30f13f7d8f80ff4",
+      "2b537eacf827309c4bf1dabf64588755e82e15aec53cd6a613aa991a3bcd34e7"
+    ],
+    "xwork/test/document_write.xl": [
+      "2e40734fc87ac457824098d6ddc7b31d1f91db926f935f74fc5515403c557341",
+      "374eb1025c67ea8c18fe427a948ac56c3489db282a6a4bc6300e40aa18767975"
+    ],
+    "xwork/test/driver_forced_compact.xl": [
+      "9856be201d1192191eebecd2556692841fb10df26505047868ef9f5919d4ac6c",
+      "890c247bfd0798cb487a66cf102954af7f96268bf4b300e3e24052611368b335"
+    ],
+    "xwork/test/driver_isolated_child.xl": [
+      "482fa975588655e92ac2e0e6dc0bb7470a1e819d94abe52cfc8977a45d230f3c",
+      "a1fee940c126509ca88be1b4fddf80ae24348b7cae1afb8650a7ae50db5a8218"
+    ],
+    "xwork/test/errors.xl": [
+      "492b2b224004ba0fed6db4341e3623b7553ab36c2d84a4c85142a71caa85d8dc",
+      "c8f1428028beecdcc5a614adc4bc02fdbed9b2c61ef6f003f0d5af38c47636bf"
+    ],
+    "xwork/test/exchange_thread.xl": [
+      "add61ee9bc0ca1aee0f160bdc8b212fa0075218697342a00701d552bf68fc7b2",
+      "b067aff5eb9d2f5c7d6fadbc028f0245b5afe068a630ab97df65b80991da103a"
+    ],
+    "xwork/test/executor_close.xl": [
+      "cc97c7220f059d368f669921b686220e20648a4aeb5cd1188571db0eddb6dc25",
+      "d4d6a7e87383ee8d07c3922684597ab124fcf4e698a205aeeb40e50b859eacc2"
+    ],
+    "xwork/test/executor_tools.xl": [
+      "8ad3342c999f97fc4f9be4a6d2a36dd080d21d53d23aab5bbffde0c539734804",
+      "3b9ef509380830d8b551d1f04bf4e49e8b904f4fd0255fe1eddba58d9043ec2f"
+    ],
+    "xwork/test/file_scope.xl": [
+      "cf0c3175669dfcdbdd554f2792403811fa1acd591d918d850a100fd35c54177a",
+      "648bba88332ed83b394c902feb3140c862f204d80d1d6cd04f8506882ffe1766"
+    ],
+    "xwork/test/finish_once.xl": [
+      "09fc65aad76fe0a9b302a67af675abe41682860f026ab45a692880be37ee4393",
+      "11d2bd647e3ea7a58772c873cc9638c7a0cf5aca4413a35c6d91facaa40b0fcd"
+    ],
+    "xwork/test/mcp_agent.xl": [
+      "32eda91ed46ce385704c60873a7f2a903efd4f21dbffc9a9b8c0c02587d6f8cc",
+      "0609068e079901b4cf394558aaa388f3bccfb61609ad25cf936d423fe66f9174"
+    ],
+    "xwork/test/mcp_catalog.xl": [
+      "fd4921760db5943437eb623c34ffb3c31dcdf2a3833e85afa682535e24c644bd",
+      "1da06dbccfe073dce65ea0df3a715f0a00cb1802adea10120539cd16377a7e22"
+    ],
+    "xwork/test/mcp_client.xl": [
+      "1a11641548694332ff336f5c2a7628c63f87f5e7c6b3f188c24e1614924bd447",
+      "40bcf927217415fcd4cae052cd53c7a405144a453dabfb08b6f418d640dc9fa4"
+    ],
+    "xwork/test/mcp_replace.xl": [
+      "b34eb62aaca27efa1716bdf31d3984789c2dc2484f66e1a404e06feab2840b89",
+      "1ce0f8bc1b100ff57d147c730aa618b7a471c200c2bf63d17c9693d5efb1a4b1"
+    ],
+    "xwork/test/mcp_selection_record.xl": [
+      "7b4e8585cee7ade06c169c43135a992ad6ad33418233bcf88d751ca8b3b1efe6",
+      "1d8f9619832ddd27035ce906998934fbc340fd4fc1e02b548d8113adea24fbaa"
+    ],
+    "xwork/test/notice_lifetime.xl": [
+      "fec56802f40c50a5b57530d71a65b04e279d928f639d5a8dccfad57625e4be45",
+      "4eee9b73c015ee898d5aa3d33337058aa0df22a5793bd37c94cd9f7aa57dd3e9"
+    ],
+    "xwork/test/observer_contract.xl": [
+      "19308914645b684f8e527ac5d778be185cc5e5ea502f43fbb3e80ee03b6e7475",
+      "6f360868ba16e108b7c902bba2066fcaaaa8981b135a7f3b867e7bb7247a8bf6"
+    ],
+    "xwork/test/observer_lifetime.xl": [
+      "56bf05ac94403e608aa1025dc7f5739b9588caac2fde88bacbe6555749e92d1b",
+      "32f3ad1d981db394f3fa80601e7b5a60eac836bf5dedcfd6257b1242d2f11f05"
+    ],
+    "xwork/test/output_files.xl": [
+      "e65739fcc01b78866033db0174da1cf63b2fe16085d309a86993b4a685f5a2ce",
+      "a543963e31a35ce771365b9973b8403315a91dca885c43f221647185e76b475a"
+    ],
+    "xwork/test/output_limit.xl": [
+      "3e04f472143ee3a844988dbd991ace4a27bd09195bf2f29dc82c4c9707c712c5",
+      "0107cee1f21d34bce9a0ae91a735ea05bfe16755b2534585915a00a4a27114ec"
+    ],
+    "xwork/test/output_spill.xl": [
+      "38f788b078e4352469e2c55df7246b3305a6f935663cb6ea3a45cfe5ed33481d",
+      "ca400027140f672cb2d8d4c012dc7584fcaec68595299882bfadd9e2c95e21c1"
+    ],
+    "xwork/test/owner_authorization.xl": [
+      "b75d6c9ba487db4adc68d6654afc52fae2a72aab9369cee3ebe60628dc487d4d",
+      "82234b730e59702cd681ee2f89ac667c980b90e781ff4849839031d54c7b74ee"
+    ],
+    "xwork/test/owner_limit.xl": [
+      "cbbfd61576d0fa25cbc885cee8ee464f772a5c2361f605d501130c89114dcfb5",
+      "5cce1eb90471ceddb359c4454f8a75971e329962db3e96632f1d060daee22364"
+    ],
+    "xwork/test/owner_process.xl": [
+      "a896e2df7ccf95890be9a9ae76136446afb6b9a3b79c9d99618942f48cfb8a00",
+      "ad868a7cd9cd10ceb325132208007a13cc1e4b8d52b7e7b380095e658947cbfd"
+    ],
+    "xwork/test/owner_spawn.xl": [
+      "6901fb5c413d20a2a882aa59385f2c793a625577126dfb969a06d16e41a6e46a",
+      "a507e2faa47ef836a4bd4716df0b0ebec96ee2bf887b7a6150d1fada08f6914c"
+    ],
+    "xwork/test/preview_budget.xl": [
+      "21966f3586f521611e3fd88d19806fbde00b04dbed8e1e8996ea5a9c2576ce66",
+      "aa61be6ca00943c1f1bc5832131ee571821438414a4bdd6a646c45bacb735cde"
+    ],
+    "xwork/test/preview_limits.xl": [
+      "d0903254e0fa0ee6f8a8b097fb92cb75e884b33ef3c0ba75c4699f4b5f02246c",
+      "db64f52431083e1f5ae2507bc47292f851991bc6e412895c34265e9287df9ffa"
+    ],
+    "xwork/test/process_output.xl": [
+      "7bf6e55e6b413d2c69034def48df2db136719cc37b6eaf7c082b7efabe64eb76",
+      "501ead4dd1ec1c6aca47114bf99e6c69281e11b9c434943904df6ace5b4391f5"
+    ],
+    "xwork/test/recovery_busy.xl": [
+      "88d8d5bca361ba4a5c93117cadc73cffce50b2e71d96228165743fcb60bd78ba",
+      "85e2dd0ee2e0a1c9909e58adb6a5fe635d9a79c00fd9ac4f4c8afdadfc96bb30"
+    ],
+    "xwork/test/recovery_calls.xl": [
+      "fb7f4c3e4c0f3420164b75def5cbc4aad136069cc51f5665ed7f7eaebdc1f2e2",
+      "a1e667edf362dac4eb6d5074e1c9a7b461d9ed8bd4d966097efc1ae869d07a3f"
+    ],
+    "xwork/test/recovery_generation.xl": [
+      "ca93cb82fa8a9589f8a25cf39061ca1ce783ff4e94644e3c235b7c8b1a3693ba",
+      "b94ce23b5f2129c7c74647fa21a7ca318c104b3725d99fa9275d81ef2c27e6b9"
+    ],
+    "xwork/test/recurrence.xl": [
+      "b90dfac4ec963620d053596a62192acd2e46158e22da7708ae0d5ea33e98aadf",
+      "1a179d17675e8cc8aa372d7d5ccda364700576bfcfd39fa37aa2e6e8ea186748"
+    ],
+    "xwork/test/restore_task.xl": [
+      "cf5288931fe1a7a126be4753e4a12dc37e3904ab4c9c5b0dca495d7dcc9da620",
+      "b8c337e57a243a2e358848bde1701ee61fbfff4f1c1e8b0d411f856d8fbe3977"
+    ],
+    "xwork/test/resume_preflight.xl": [
+      "e98c2fdc6ddd79d12d9cfff463bbb27f77ce6088136da8db484415a0dc63a7ac",
+      "c6a1f735e38ee9fc27314b8c6132cbace5ccf7c503eaab00cf184b0862794909"
+    ],
+    "xwork/test/resume_verify.xl": [
+      "d6a93f55a891f3bb1599a71ebd5167e8e9a6400717f04cbb1e5003b6139f631c",
+      "6aacf601f22e8ae9641ef945e4eb74df9f23889e19cac5356ce1429bcb93235d"
+    ],
+    "xwork/test/run_child_limits.xl": [
+      "140038745a98ea61db5282522586ce4bcf42478b471d868a8890a8738b63de29",
+      "280ec8efd13d1f54b25653c30b0c2443aaa4ed95f99620e4494f6bbb26f05c8f"
+    ],
+    "xwork/test/run_lifetime.xl": [
+      "8043931bced73f46a32f9dbc09d4cbc1c3a1042c3fe29ca2a23569823138c92a",
+      "259501457f605ed297c44c7c28518f7caf6e2de6a9fb3599ba051f39b420dad7"
+    ],
+    "xwork/test/runtime.xl": [
+      "cdb22f8d855735a2dc96c238c630e530a76a628f3c673484861fce50290f2c94",
+      "0f660ac36d9c49ff8fc7a8053f6adf435127d0f8feca6a9b27792d01951796fc"
+    ],
+    "xwork/test/runtime_control.xl": [
+      "670dc588143828c7acda5f2a658b768c3783e354e1795b6951e9b355b5c301f6",
+      "83013390f477d48e772f97a99e4f6551783ac51dcd7bc7277b0818355ff454af"
+    ],
+    "xwork/test/schedule_calendar.xl": [
+      "838b9aee5c09865bc0bfc74934635122569a848d7eb503ac38fd4e3ba18d6389",
+      "2855be6532178f0369d2cd5feec3d9f4c2c4813b5c74131c25b2c6c64f35e82a"
+    ],
+    "xwork/test/schedule_claim.xl": [
+      "fc6759ba7b7515adbcd6dcbc0376fccc8a7d04f0795eea6bf78cccd2c82f5f6e",
+      "86dd672060c03bb02db9b819f1536293609ddcbfeebd22555babd1443b250f36"
+    ],
+    "xwork/test/schedule_limits.xl": [
+      "1887a4fa9dff83bd33174446e173b486f97e2f019772678f51685b6679b20143",
+      "eccf0c1cc4ba48b0b5bb1a1aceec11caa41eecc9cd5f0893aa49fa58fcb0a0db"
+    ],
+    "xwork/test/schedule_missed.xl": [
+      "acfce1d161364f6509d3bc88f17f690c78a5ea3b996239fcefdb4c6ca5769642",
+      "afe01c80e3c18b4a40aaaead43ba1ab144b6be80e34b4f8e09ca3d2ccc5b83cd"
+    ],
+    "xwork/test/schedule_overlap.xl": [
+      "80c5590ad962830aa70108927229397bb60a43b1091a900caa4a51508a072db8",
+      "16756ef22f040b403e3958b49e46be0886b0bfe6f50d25a380579bbaabb6af8d"
+    ],
+    "xwork/test/schedule_registry.xl": [
+      "3ee7125ff7a9b7a729db9e56648c444e84a65a5312497aa04b5172f2c1f3de52",
+      "8ccaa39bf8f244a0220d0a255843caa41a552af5e9c57c0ddfbfbb4994a777a6"
+    ],
+    "xwork/test/scope_threads.xl": [
+      "f0cd6d08e6b81c6d791e099696249055449f377d0214cd1637c83013a87ba371",
+      "c656d5836b72f443fc65605c74c738bbaa017f20294068088479a17ecc687b06"
+    ],
+    "xwork/test/skill_fields.xl": [
+      "e736f8cd43d769df0a85cabade8383877c5553ff52f2c0709413b380c9365db6",
+      "41f032aa85f334cda4cdd1fe970a7c8990b36119d68fbd2d2a4d69d3def1cfbe"
+    ],
+    "xwork/test/skill_identity.xl": [
+      "b17ec6ff6cef133b5913e5575f81aaa66b6f4c3711b795ec7a7fe7c9b8401200",
+      "4e7cd61a58e2d649dc8ece3a98298e5dd9e2d5d4b2509fc5940821319a8b58fa"
+    ],
+    "xwork/test/skill_read.xl": [
+      "8b20daed1894932601a60438723c0e03bafc30c32f3766cc5542e420d8480ffe",
+      "b82cab26213ba7032e5d31b674b6b6c286961423096a17e92ac29506765222ec"
+    ],
+    "xwork/test/skill_search.xl": [
+      "0a110f4f650aa97692bc4d2f88ca443b9b1ecc2747297d5e0b7763622d5a79e1",
+      "2b2950374aa5df87a1e257d57d009e090b73e595fac83c5f689d3961a869b115"
+    ],
+    "xwork/test/snapshot_threads.xl": [
+      "a25830b2f9b983f632534c78ac1c33eb558265fd022fb336798c0e3173da5b5d",
+      "83a14b8bc59082b23bd7c31f34ecc9162d186d8f97f33fa320659687f3ceca74"
+    ],
+    "xwork/test/snapshot_values.xl": [
+      "2cabb4e628f3b3b26942531b4a10dc3cb4240f069a17963f3736e95b4f334c30",
+      "32d0f892bbf04f1ccf08a2cd20f3d57b7afebd765b1f339a2c68f7377924cfb3"
+    ],
+    "xwork/test/subagent_catalog.xl": [
+      "0fa5c8b47554cd21fb684b367eff481ef93353c4e644cf14a0569d421c472659",
+      "83d937d4df5a9b9454643c4ac139a9ae9c228729ea37ae88813f360969ccaf4a"
+    ],
+    "xwork/test/subagent_legacy_contract.xl": [
+      "25a42eb570fe6573f3e63e78aa7a78dce415e80535a2be2182f5e246c57a5cdf",
+      "fa65cc39a4f519ccecda0dfaea7089ce293297c5d7e534cdb7e2529091966f9d"
+    ],
+    "xwork/test/subagent_policy_contract.xl": [
+      "8cc97cffe76521a0f623e33d2d3293f462290e12003a99f688e8cc7503947ecc",
+      "b9554e46b8fc502c591ee6f34da59659e0039ea483c5e461d6f44bf7c8bbd02b"
+    ],
+    "xwork/test/subagent_reject.xl": [
+      "fffb319c4c91fe29bfc4e4d74ed8b22d71f030e530c5ff1e6de8083e8b6ae0f8",
+      "8b1b2f3fe79f9d0fba072419bad1f39a07294c68bcc865ebc4c23e64a7024bb5"
+    ],
+    "xwork/test/subagent_roster_contract.xl": [
+      "a7f38456d7b34bfd9b8fd053b43bb357cf06051fca446f8c03b8510b712fc1b1",
+      "b62bbe5210cd2650418e29d85a13f12fa75780499419d96f6321badd9f50c40c"
+    ],
+    "xwork/test/task_events.xl": [
+      "78d2c8c592d5b628b7a29a98d7d4de15d36ca06f21b97242ecb16e0c19dd4159",
+      "77d781e942237ea86eeb0a022f49246eb7d2388bc7376591f89dacf4b96035a5"
+    ],
+    "xwork/test/task_output.xl": [
+      "ab364bcfe9550e32f8f386361bebd822cc8f6a54e86a3f1d7071b6b60ff42d65",
+      "2422c1343fbf3ba54a7fdef15cbd52b81b2e5620b3c1bd506057a049688372c0"
+    ],
+    "xwork/test/task_reject.xl": [
+      "b44c2146bc1ee6b0cd816628d23f7f24c430f00a8dc21b69237e09d7d5f81fe6",
+      "e8be8c7dae9e4bfddf0745fd879a24913808771ebc4cbf7187d5f8fb45e824a2"
+    ],
+    "xwork/test/tasks.xl": [
+      "97f31532370269b11c8e5a06f837f96b7ac8b3f98dbf60666e370a0f0839d8f7",
+      "87f2cdd075857c6d914a25c17d32e84c391dd415e51b7a45944e0b87a01157dc"
+    ],
+    "xwork/test/tool_output.xl": [
+      "9a891f97a10d71da6f5a804752bf8437fba1b7361129c1668ee81fc446162b3b",
+      "9fa55a971e6a6229fdb899a90f47cf222b671d72235b5b235cd73865110345b1"
+    ],
+    "xwork/test/tool_policy_contract.xl": [
+      "737e2959ec161b936a4b9dd00c68424eb4ca27a6ae7b31953dd8e0c28d115fb8",
+      "9ed79c27b5d2d389903db5079f37ca42ba01eb5a19710cfd9fa7f1fd0f2f33ec"
+    ],
+    "xwork/test/tool_policy_lifetime.xl": [
+      "addad172c3aab8ce3da2607ad376e1120c79251e7021eb2fad2041e74593b6e0",
+      "148562110a37dd829304b143e24b54433d553775a5e0de77a6190388fb7abdb5"
+    ],
+    "xwork/test/toolcb_disconnect.xl": [
+      "cc07560b0d78f785da3bbe79f82e0fa938dd5a60c32a49084d1d3c50c2396732",
+      "b3504ebcf3b7b08c90f480b47292a7626be7bc76f54a001f57e21903a36359ef"
+    ],
+    "xwork/test/toolcb_image.xl": [
+      "68bd11c0001f9989f26c90f28f0b765a3d90036b286b04b5902d34a0a3e43a96",
+      "edd440dd99c3fd8e279814e683c3ad698412409e671cbef716f721ae59897b2d"
+    ],
+    "xwork/test/toolcb_replace.xl": [
+      "4f229c480af449b93ba943d53d994c1c4940b7774209a15da33df73bd9ed525a",
+      "8d57efadeebe37e6ac94a044923a0c1169bb4b696103e35c9656e4e2ea5c54e0"
+    ],
+    "xwork/test/toolcb_writer.xl": [
+      "d7b25a47fcb118a106bdcc50c9d2d105bff3833fff06ec022f5b8284616f1dbc",
+      "45cd494e75e97e97564f3c4d43a4026f8bbd3ed17ba6219421e6d533b687db67"
+    ],
+    "xwork/test/wait_tasks.xl": [
+      "25fb29905dae46bd78bc306ac9c591e351b6e0f5aa353120b34bc00f9858978d",
+      "800f3c0d07b2b4f8d55e7d185b24262766195c0175f55907c821b090ca41105c"
+    ],
+    "xwork/test/workspace.xl": [
+      "d970db15d4ac95d17bb7b6a9a593037cd979c74163b3320e78158ab021fe2775",
+      "35573ebb5cb7fec073302334fa6f52d99bd286cae9d1894d651d7333d9f16d17"
+    ]
+  },
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/pass25e-404/pinned.json": "6e9db06fa15103d13b90e2a67fed649e694a77c7104f7f78b16ce254fe42b076",
+    "ai459/pass25e-404/vm.log": "f55ad99ca8b22b41e67048c1f57cd12b95ce1195a3fb37e7c875e1f713502140",
+    "ai459/pass25e-404/overlay.gz": "2223be9d755e5d6b6bda6e69899dbc3f20b5ce88fc936ae8b3a3bc705d8b5474",
+    "ai459/pass25e-404/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-404/start": "4b9adb3de49f57b26651e6bbbf445bb25e005de4130450ec44394dbf70cec89f",
+    "ai459/pass25e-404/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-421/pinned.json": "ee4e410c611568ef0530cea5ab55a9d32c891d70e28fdcc40560db13b2e79f94",
+    "ai459/pass25e-421/vm.log": "b78c62a6b456662f7bf6cdd0ae5ec3ca8f26280e33977606a7c5b7ff10e397e6",
+    "ai459/pass25e-421/overlay.gz": "0df1317cf3eeace6455c2c779353c9edc3b02311c5e9292ad8f95a80eae5d856",
+    "ai459/pass25e-421/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-421/start": "e1ce0d73a51dccd641134a6881e9ad835aa34d2a51a686f68814a3b59f80fde8",
+    "ai459/pass25e-421/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-404/inputs/verify.py": "a2e32340543149583139ec68416ada557b2daee72d31862d8df18550b2bb9a04",
+    "ai459/pass25e-404/inputs/files.json": "d84d2271580ccc2945f0d90dc90be25f21cdff1f726ba066e4988e01ceab54dc",
+    "ai459/pass25e-404/inputs/cases.json": "6ef7a0aefbbe74c1c95c6f1f22fae343d9655998c82fb016d19c5bdc7819d7c7",
+    "ai459/pass25e-421/inputs/control/verify.py": "5c90e878b4cbbd9935f484b1bc612fb428e0f368868a52e8e03286f1ca581379",
+    "ai459/pass25e-421/inputs/control/files.json": "d84d2271580ccc2945f0d90dc90be25f21cdff1f726ba066e4988e01ceab54dc",
+    "ai459/pass25e-421/inputs/control/cases.json": "2ccaa83bdaa8ccf08c140a67b472962490db07f48ff953af33f4119fc63d411f",
+    "ai459/retry422.log": "a21ba15670fa8381c6a6a0f040e6681192a1b805b4953a78e513820efe6468cd",
+    "ai459/linux_retry422.py": "c424d467747580a778a287cc9d6f259fa820a7d472baa493e8849adb913866e6"
+  }
+}
