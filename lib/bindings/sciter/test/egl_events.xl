@@ -15,19 +15,21 @@ func verify(bool classic)
         auto embedded, cut = root.eglProcAddress("glClear\0suffix")
         assert embedded == sciter.BAD_INPUT and cut == null
         auto result, address = root.eglProcAddress("glClear")
-        auto unknown, absent = root.eglProcAddress("glUnknownXlangProcedure")
-        assert absent == null
+        auto unknown, unresolved = root.eglProcAddress("glUnknownXlangProcedure")
         auto sent = root.sendEglEvent(DRAW, JOB)
         if classic then
             assert result == sciter.UNSUPPORTED and address == null
-            assert unknown == sciter.UNSUPPORTED and sent == sciter.UNSUPPORTED
+            assert unknown == sciter.UNSUPPORTED and unresolved == null and sent == sciter.UNSUPPORTED
         else
 #if XL_OS_WINDOWS
-            assert result == sciter.SCDOM_OK and address != null
+            assert result == sciter.SCDOM_OK and address != null and unresolved == null
             assert sent == sciter.SCDOM_OK_NOT_HANDLED
 #else
             assert result == sciter.SCDOM_OK or result == sciter.UNSUPPORTED
-            if result == sciter.UNSUPPORTED then assert address == null end
+            // A Linux GL dispatcher can return a non-null stub even for an
+            // unknown name. Never call that pointer as a capability check.
+            if result == sciter.UNSUPPORTED then assert address == null and unresolved == null end
+            if unresolved != null then assert unknown == sciter.SCDOM_OK and address != null end
             assert sent == sciter.SCDOM_OK_NOT_HANDLED or sent == sciter.UNSUPPORTED or sent == sciter.SCDOM_OK
 #end
             assert unknown == result

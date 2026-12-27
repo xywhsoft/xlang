@@ -68,7 +68,16 @@ export func exercise(bool legacy)
     auto again = sciter.Window(engine, legacy)
     try
         auto reopened = label(again)
-        assert (style(reopened, "width") == "110px") == (not legacy)
+        // Only the pinned Windows classic engine clears the master sheet
+        // when the last window closes. Linux classic keeps both rules.
+#if XL_OS_WINDOWS
+        bool retained = not legacy
+#else
+        bool retained = true
+#end
+        assert (style(reopened, "width") == "110px") == retained
+        assert (style(reopened, "height") == "39px") == retained
+        assert (style(reopened, "padding-left") == "17px") == retained
     finally
         again.close()
     end

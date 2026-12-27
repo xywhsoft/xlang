@@ -73,9 +73,11 @@ It does not validate each rule.
 rules that affect controls and document structure. Use it only when supplying
 a complete replacement. There is no getter or automatic rollback. To change
 just the current document, use `window.setCss`. The two SDKs have separate
-master sheets. The pinned Windows classic engine discards its changes after
-the last window closes, while the standard engine retains them. Configure a
-fresh classic session again. Both tests run in separate processes.
+master sheets. After the last window closes, the pinned Windows classic
+engine clears the sheet. Linux classic and the standard engines retain it.
+For consistent behavior across platforms, set the complete sheet at the
+start of a fresh session before appending any extra rules. Each engine's
+test runs in its own process.
 
 An empty path returns `BAD_INPUT`. A NUL in the path raises `ValueError`.
 A missing or incompatible module returns `WRONG_ENGINE`, a missing entry
@@ -801,7 +803,7 @@ For timer callbacks, return zero to stop the timer.
 
 [装货进度](examples/dock_chart.xl)先用 HTML 绘制文本和百分比条，再检查标准引擎能否查到绘图入口。宿主没有处理图表请求时，已有的进度条仍然可用。
 
-- `Element.eglProcAddress(name)` 返回状态和借用的函数指针。引擎执行了查询但没有找到名称时，状态是 `SCDOM_OK`，指针为空。空名称或内含零字节返回 `BAD_INPUT`。经典引擎或缺少入口时返回 `UNSUPPORTED`。
+- `Element.eglProcAddress(name)` 返回状态和借用的函数指针。引擎执行了查询时，状态是 `SCDOM_OK`，指针原样返回。对于未知名称，Windows 上的锁定标准引擎返回空指针，Linux 驱动也可能返回非空的分发入口。使用前须核对当前上下文的版本和扩展支持。空名称或内含零字节返回 `BAD_INPUT`。经典引擎或缺少入口时返回 `UNSUPPORTED`。
 - `Element.sendEglEvent(sequence, reason=0)` 将应用事件编号和指针宽度的参数交给标准引擎。它保留引擎的返回值，包括 `SCDOM_OK_NOT_HANDLED`。窗口关闭、元素释放或文档替换后，这两个方法均返回 `CLOSED`。
 - 在 GUI 线程使用。查到函数地址不能证明当前线程存在兼容的图形上下文。调用方需要自己提供正确的函数签名、调用约定和当前上下文。不要释放指针或在宿主或图形上下文结束后使用它。范例不直接调用裸指针。
 - `test/egl_native.cpp` 通过可控函数表检查空入口、截断名称、未处理返回值和 64 位参数。普通窗口可以测试入口查询和未处理分支。实际 EGL 表面和绘制回调需要另外的宿主环境。

@@ -18,6 +18,7 @@ void procedure() {}
 proc_ptr_t SCAPI lookup(const char *name)
 {
     ++lookups;
+    if (!std::strcmp(name, "glUnknownXlangProcedure")) return procedure;
     assert(std::strcmp(name, "glDrawArrays") == 0);
     return lookups == 1 ? procedure : nullptr;
 }
@@ -64,6 +65,10 @@ int main()
     assert(event_egl_proc(&field, name, 12, &address) == SCDOM_OK);
     assert(reinterpret_cast<proc_ptr_t>(address) == procedure);
     assert(event_egl_proc(&field, name, 12, &address) == SCDOM_OK && !address);
+    // Some dispatchers allocate entry points for arbitrary names.
+    constexpr char unknown[] = "glUnknownXlangProcedure";
+    assert(event_egl_proc(&field, unknown, sizeof(unknown) - 1, &address) == SCDOM_OK);
+    assert(reinterpret_cast<proc_ptr_t>(address) == procedure);
     assert(event_egl_send(&field, 0x135, job) == SCDOM_OK_NOT_HANDLED);
     assert(event_egl_send(&field, 0x135, job) == SCDOM_OPERATION_FAILED);
     assert(!field.pins);
@@ -72,6 +77,6 @@ int main()
     address = &identity;
     assert(event_egl_proc(&field, name, 12, &address) == XL_SCITER_CLOSED && !address);
     assert(event_egl_send(&field, 0x135, job) == XL_SCITER_CLOSED);
-    assert(lookups == 2 && events == 2 && releases == 1);
+    assert(lookups == 3 && events == 2 && releases == 1);
     std::puts("Sciter EGL dispatch, borrowed procedures and 64-bit reasons ok");
 }
