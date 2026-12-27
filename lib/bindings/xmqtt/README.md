@@ -78,6 +78,7 @@ Windows 静态归档要求原生 PE 线程局部存储。若打包时检测到 `
 
 - [发布二进制采样值](examples/compat_publish.xl) 调用 `publishFrame`、`parseFrame` 和 `payloadBytes`，清空原始数据后仍可读出 `0100ff`，再为消息 42 构造 PUBACK。
 - [发布连续采样值](examples/publish_buffer.xl) 从设备的 `Buffer` 直接构帧。源与目标必须使用不同的缓冲区，调用结束即可重新填充源缓冲区。要保留完整报文时，`publishFrame` 也支持 `bytes`，返回的 `Buffer` 不依赖原始数据。
+- [直接读取载荷](examples/inspect_publish_payload.xl) 用 `payloadRange(frame)` 按兼容接口的约定校验单条 MQTT 3.1.1 PUBLISH（QoS 0 或 1），读取载荷的字节偏移和长度。输入可以是 `bytes` 或 `Buffer`。空载荷的偏移在帧尾。截断、尾随另一帧或报文非法时抛出异常。返回值只含数字，若要按范围读取，须保留原报文且不能改写。需要独立副本时用 `payloadBytes(frame)`。
 - [复用发布缓冲区](examples/reuse_publish_frame.xl) 用 `publishFrameSize` 计算整帧字节数，按需调整 `Buffer` 长度，再用 `publishFrameInto` 写入文本、不可变的 `bytes` 或另一个 `Buffer` 的内容。成功时返回有效字节数，缓冲区长度和剩余部分保持原样。若缓冲区过短或报文无效，函数抛出异常，保留原内容。仅发送已写入的前缀，确认上一帧使用完毕后再复用。
 - [订阅温度主题](examples/compat_subscribe.xl) 读取过滤器、申请的 QoS 和 SUBACK 中实际授予的 QoS。
 - [在已有连接上握手](examples/compat_handshake.xl) 用两个本地 TCP 端点演示 CONNACK 后紧跟 PUBLISH。握手只取第一帧，`recvFrame` 能继续读出 `status ready`。

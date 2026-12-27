@@ -1,0 +1,9 @@
+import xmqtt
+
+// MQTT 3.1.1，主题 t，报文标识符 7。载荷是两个字节的传感器读数。
+bytes frame = b"\x32\x07\x00\x01t\x00\x07\x01\x00"
+auto payload = xmqtt.payloadRange(frame)
+assert payload.Size == 2
+int start = int(payload.Offset)
+int value = int(frame[start]) * 256 + int(frame[start + 1])
+println(payload.Offset, payload.Size, value)

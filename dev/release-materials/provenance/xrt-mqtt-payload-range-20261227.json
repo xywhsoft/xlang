@@ -1,0 +1,253 @@
+{
+  "scope": "XMQTT MQTT 3.1.1 compatibility API. Borrowed input only during the call. The result is a pair of integers.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "packageSha256": "85450d680ff0bdceb223d69fa555db5ae4a50478cc0e7132ef7850c146760ead",
+  "program": "inspect_publish_payload",
+  "output": "7 2 256",
+  "distributionPrograms": 881,
+  "xmqttPrograms": 47,
+  "unitTests": 46,
+  "windowsX64": {
+    "range3/source": {
+      "cases": 3,
+      "jit": 3,
+      "standalone": 3
+    },
+    "range3/native": {
+      "cases": 10,
+      "jit": 20,
+      "standalone": 30
+    },
+    "native1/check": {
+      "cases": 2,
+      "jit": 4,
+      "standalone": 6
+    }
+  },
+  "nativeApi": {
+    "declared": 228,
+    "reachable": 227,
+    "equivalent": {
+      "xmqttServerCompleteSessionReset": "xmqttServerCompleteSessionCommit"
+    }
+  },
+  "bench": {
+    "processes": 196,
+    "pairs": 7,
+    "warmIterations": 128,
+    "units": [
+      "microseconds",
+      "XRT allocations",
+      "XRT reallocations"
+    ],
+    "warmMedians": {
+      "static/header": {
+        "c": [
+          0.032031,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          3.70625,
+          0.0,
+          0.0
+        ]
+      },
+      "static/publish": {
+        "c": [
+          1.583594,
+          2.0,
+          0.0
+        ],
+        "xlang": [
+          17.302344,
+          14.0,
+          0.0
+        ]
+      },
+      "static/payload": {
+        "c": [
+          1.394531,
+          2.0,
+          0.0
+        ],
+        "xlang": [
+          19.782813,
+          12.0,
+          0.0
+        ]
+      },
+      "static/payload_range": {
+        "c": [
+          0.107031,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          1.560938,
+          0.0,
+          0.0
+        ]
+      },
+      "static/reuse": {
+        "c": [
+          0.121094,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          1.536719,
+          0.0,
+          0.0
+        ]
+      },
+      "static/buffer": {
+        "c": [
+          0.121094,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          2.567187,
+          0.0,
+          0.0
+        ]
+      },
+      "static/buffer_size": {
+        "c": [
+          0.079688,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          1.232813,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/header": {
+        "c": [
+          0.036719,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          3.622656,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/publish": {
+        "c": [
+          1.796875,
+          2.0,
+          0.0
+        ],
+        "xlang": [
+          18.164062,
+          14.0,
+          0.0
+        ]
+      },
+      "dynamic/payload": {
+        "c": [
+          1.645313,
+          2.0,
+          0.0
+        ],
+        "xlang": [
+          20.154687,
+          12.0,
+          0.0
+        ]
+      },
+      "dynamic/payload_range": {
+        "c": [
+          0.15,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          1.513281,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/reuse": {
+        "c": [
+          0.164844,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          1.525,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/buffer": {
+        "c": [
+          0.1625,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          2.557031,
+          0.0,
+          0.0
+        ]
+      },
+      "dynamic/buffer_size": {
+        "c": [
+          0.116406,
+          0.0,
+          0.0
+        ],
+        "xlang": [
+          1.434375,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "notes": [
+    "Automatic and dynamic native JIT plus automatic, static and dynamic native standalone checks. Forced static JIT rejects native PE TLS as expected.",
+    "The compatibility API accepts QoS 0 and 1 only. Empty payloads have an offset at the end of the frame. This result does not retain its input.",
+    "The range and independent copy have different ownership semantics. The offset and length results incur no tracked warm allocations, but measured time still differs from C.",
+    "Linux cases were pinned separately. This receipt makes no claim about their execution."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xmqtt/README.md": "b937d613b209726c3e3f99d5261668142213a8a77a9fbec26af89884d5695f4c",
+    "lib/bindings/xmqtt/src/compat.xl": "80e43cc205bc8421d81058fabbcbb90d1cb888d64d86508b128213b7cc5fc62b",
+    "lib/bindings/xmqtt/include/xlang_xmqtt_compat.h": "ad2e5b4d09ef232297cd4b205dff075370cbda868da75dffd1e7de41338ecfc0",
+    "lib/bindings/xmqtt/native/compat.c": "14fab2206a2c907bcbf536b741999874dde74482525886fe5e6c9cfc55a9fa6d",
+    "lib/bindings/xmqtt/test/compat_codec.xl": "e6ed6b518dc09723cee0b5eb6468c37918cf39fc7751b75ce6318458fd74a254",
+    "lib/bindings/xmqtt/examples/inspect_publish_payload.xl": "faee723b305b19f2d2f14681118391e226d39d1b6ea784329392f81c2d4fd55b",
+    "lib/bindings/xmqtt/bench/compat.xl": "205879d808b372331b6dcffe9f0b83bed63e52edd81c2394cc55c4e660652337",
+    "lib/bindings/xmqtt/bench/compat_reference.c": "04c1fe4b5cb363d4f653dc26cd20632d993d84c432bd8d1d09b9ef783553de91",
+    "tools/check_xmqtt_wire.py": "a6132851c7b737553e51f45e37527bfd384ab9780702af9a56cac53aeb26c126",
+    "tools/check_xrt_bench.py": "7a52435cdb3ff1fa3bbe818ab8a5b7b58b9f3f5173fd3bd0c68def8ea5ee3866",
+    "tools/check_xmqtt_compat_bench.py": "8544dae674e0074cc63fc4e8a1290c5a98b34a67f70a54d939854609acd680a5",
+    "dev/extlibs/portable.lock.json": "7a92013170b7d5d3a962ad1913fb8c256f1bbf4c1f952a5b4d7384d6dd6ecb1c"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mqtt542/native1.log": "5df146106e98047531bd19d78a08cec89ebec2fa32886e1e6d00da5c20d5b55a",
+    "mqtt542/native1/pinned.json": "8fbffab775ae131881fdff092031693817ca4bc9f7004476358146c65c496481",
+    "mqtt542/native1/build/build.json": "92a2a6193f6000f2e852f2d097db17808400ccdb24ab115a97defdcc760aadbb",
+    "mqtt542/native1/surface.json": "aa3a0237d5cd3285a155382598a6b815c3d0a00ce0e015646a4a6c9b03f2a32a",
+    "mqtt542/native1/check/report.json": "73a4bfdfa906db8b2700b45af01948d18b4da15fa3484210f32bb38790dbf10f",
+    "mqtt542/range3.log": "b81a83addbb349613d21a1f13a73bd4558042a28ac1db288b92a0e2bdfe096be",
+    "mqtt542/range3/source/report.json": "588c313f81ac10b37b8bb2092958b26fedc1ea7487d45ffb69307c883b21c6d3",
+    "mqtt542/range3/native/report.json": "adf2f1c8d171d04325a0c6f3243c1222a18b09921a01a49b3cbb0e940fd1afd4",
+    "mqtt542/range3/tests.log": "0dca7eef8a4dca9d4204cb9260324c5d4e8c81a3fcedd76986576b94265514a7",
+    "mqtt542/measure1.log": "5d6d1bc55f7429ee238315259c1dfaf0b8e228098fbd3be12bfb2525e9de8d80",
+    "mqtt542/measure1/report.json": "7b055d5b16c8184db1b9a92d37930d9338c69224ce21c76dcede5e874c7b91a3",
+    "mqtt542/range3/bench/report.json": "5af77033c427e5dee46c6ff436a65c03623dbcd75e31e9ebc23751abf17611dc",
+    "mqtt542/kit/report.json": "8e7cd205a90b67100152759560d97ad935a133edb64683cae0445f85c1e01a51",
+    "mqtt542/nativecat3-catalog/commands.json": "1e609fe7f27c6e4bb549adaf10f7feafe1bb2599885fe90b86f5b23f51ef6571",
+    "mqtt542/nativecat3-step.log": "ca22ed8ff2b7bfce35623827bc55fdcd4e74f13c7fd22b9aaf7a4d2428285aec",
+    "ai459/pass25e-416/pinned.json": "4cc761d4e2fb6ac513492a0453407f4bb7bb50288316834c4367d01985da6b45"
+  }
+}

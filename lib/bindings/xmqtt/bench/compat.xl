@@ -28,6 +28,11 @@ func measure(bool native, int scenario, int count, Buffer frame, Buffer payload)
             for i in range(count)
                 assert mqtt.payloadBytes(frame).len() == 3
             end
+        elseif scenario == 6 then
+            for i in range(count)
+                auto body = mqtt.payloadRange(frame)
+                assert body.Offset == 7 and body.Size == 3
+            end
         elseif scenario == 4 then
             for i in range(count)
                 assert mqtt.publishFrameInto(frame, 1, "t", payload, 7) == 10
@@ -58,6 +63,8 @@ func main(...) as int
         scenario = 1
     elseif opts[3] == "payload" then
         scenario = 2
+    elseif opts[3] == "payload_range" then
+        scenario = 6
     elseif opts[3] == "reuse" then
         scenario = 3
     elseif opts[3] == "buffer" then

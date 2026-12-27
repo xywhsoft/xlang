@@ -126,8 +126,41 @@ func checkBinaryPublish()
     assert out.hex() == mqtt.publishFrame(0, "t", payload).hex()
 end
 
+func checkPayloadRange()
+    auto span = mqtt.payloadRange(b"\x30\x03\x00\x01t")
+    assert span.Offset == 5 and span.Size == 0
+    auto frame = mqtt.publishFrame(1, "t", b"a\x00b", 7)
+    span = mqtt.payloadRange(frame)
+    assert span.Offset == 7 and span.Size == 3
+    assert mqtt.payloadBytes(frame).hex() == "610062"
+    assert frame.clear()
+    assert span.Offset == 7 and span.Size == 3
+
+    // 多字节剩余长度，含有 UTF-8 的主题按字节计数。
+    auto data = Buffer()
+    for i in range(16)
+        assert data.append(b"12345678")
+    end
+    auto large = mqtt.publishFrame(1, "灯", data, 42, true, true)
+    auto body = mqtt.payloadRange(large)
+    assert body.Offset == 10 and body.Size == 128
+    assert int(body.Offset) + int(body.Size) == large.len()
+
+    for bad in ["", "c000", "3004000174", "3003000174c000", "300300012b", "32050001740000", "34050001740001"]
+        auto input = mqtt.hexToFrame(bad)
+        bool rejected = false
+        try
+            mqtt.payloadRange(input)
+        catch Error
+            rejected = true
+        end
+        assert rejected and input.hex() == bad
+    end
+end
+
 func main(...) as int
     checkReuse()
+    checkPayloadRange()
     checkBinaryPublish()
     assert mqtt.connect("demo") == "101000044d5154540402003c000464656d6f"
     auto hello = mqtt.connectFrame("设备", keepalive = 0)

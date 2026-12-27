@@ -33,6 +33,7 @@ void* xl6MqttSubscribe(int64_t id, xstrview topic, int64_t qos);
 void* xl6MqttPing(void);
 void* xl6MqttDisconnect(void);
 xvalue* xl6MqttParse(void* data, size_t size);
+int xl6MqttPayloadRange(const void* data, size_t size, XL6XmqttByteRange* range);
 void* xl6MqttPayload(void* data, size_t size);
 int64_t xl6MqttFrameSize(void* data, size_t size);
 

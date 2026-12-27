@@ -75,6 +75,10 @@ export func parseFrame(Buffer frame) as var
     return result
 end
 
+// 校验单个 MQTT 3.1.1 PUBLISH（QoS 0 或 1），返回在原始报文中的字节范围。
+export extern "xl6MqttPayloadRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2,1) func payloadRange(bytes frame) as ByteRange
+export extern "xl6MqttPayloadRange" @header("xlang_xmqtt_compat.h") @no_raise @c_span(0,"const void*","size_t") @c_output(2,1) func payloadRange(Buffer frame) as ByteRange
+
 export func payloadBytes(Buffer frame) as Buffer
     return __mq_buffer(__mq_payloadBytes(frame.data(), c_size(frame.len())))
 end

@@ -30,6 +30,7 @@ COMPAT_CASES = {
     "compat_abort": "xmqtt partial frames, receive limits and rejected handshakes abort the stream",
 }
 COMPAT_EXAMPLES = {
+    "inspect_publish_payload": "7 2 256",
     "compat_handshake": "status ready",
     "publish_buffer": "first 00ff01\nnext 8000",
     "compat_publish": "meter/7 0100ff\n4002002a",

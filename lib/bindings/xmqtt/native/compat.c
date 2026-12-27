@@ -334,7 +334,7 @@ xvalue* xl6MqttParse(void* data, size_t size)
     return result ? result : xrtValueNull();
 }
 
-void* xl6MqttPayload(void* data, size_t size)
+static bool payload311(const void* data, size_t size, xbytesview* payload)
 {
     xmqttfixedheader header;
     xbytesview wire = {data, size};
@@ -344,10 +344,26 @@ void* xl6MqttPayload(void* data, size_t size)
     if (inspect311(wire, &header) != XMQTT_WIRE_DONE || header.PacketBytes != size ||
         header.Type != XMQTT_PACKET_PUBLISH ||
         xmqttPacketRead311(wire, XMQTT_CLIENT_TO_SERVER, &config, NULL, &packet, NULL) != XMQTT_CODEC_DONE) {
-        packetError();
-        return NULL;
+        return packetError();
     }
-    return xrtBufferFrom(packet.Body.Publish.Payload);
+    *payload = packet.Body.Publish.Payload;
+    return true;
+}
+
+int xl6MqttPayloadRange(const void* data, size_t size, XL6XmqttByteRange* range)
+{
+    xbytesview payload;
+    if (!payload311(data, size, &payload)) return 0;
+    /* The payload ends at the frame boundary, even for an empty PUBLISH. */
+    *range = (XL6XmqttByteRange){size - payload.Size, payload.Size};
+    return 1;
+}
+
+void* xl6MqttPayload(void* data, size_t size)
+{
+    xbytesview payload;
+    if (!payload311(data, size, &payload)) return NULL;
+    return xrtBufferFrom(payload);
 }
 
 /* Keep one absolute deadline for the whole operation. The TCP visitor holds the

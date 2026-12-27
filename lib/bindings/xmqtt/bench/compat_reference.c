@@ -48,6 +48,8 @@ static bool inspect(int scenario, xbytesview wire)
     xmqttpacket packet;
     if (xmqttPacketRead311(wire, XMQTT_CLIENT_TO_SERVER, &codec, NULL, &packet, NULL) != XMQTT_CODEC_DONE)
         return false;
+    if (scenario == 6)
+        return wire.Size - packet.Body.Publish.Payload.Size == 7 && packet.Body.Publish.Payload.Size == 3;
     xbuffer* data = xrtBufferFrom(packet.Body.Publish.Payload);
     if (!data) return false;
     bool ok = data->Size == 3;
