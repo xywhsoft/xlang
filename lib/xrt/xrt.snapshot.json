@@ -3,8 +3,8 @@
   "product": "xrt",
   "implementation": {
     "source": "xrt/single/xrt.h",
-    "sha256": "736A4C668CD36FA0EF5DDCAB66CD64905BA1CF448341ABCD40F5DFF1382B4CC6",
-    "bytes": 9435580
+    "sha256": "1B43AB5F61317987C2E0FB01D9FB195C6E7AB585FBE365243808D993663C44F7",
+    "bytes": 9436111
   },
   "declarations": {
     "source": "xrt/single/xrt_decl.h",
@@ -12,5 +12,5 @@
     "bytes": 1561383
   },
   "publicApiCount": 3578,
-  "upstreamSha256": "004F2CBD660FAAE0867CB2538F3A9FCE0C586A0A3AC534CBCA60299083BCD87A"
+  "upstreamSha256": "6BC340285F647164072766223364364EBF39532858E16FDA9E66ECF68413DC4E"
 }

@@ -51410,6 +51410,12 @@ bool __xrtFileOptions(const xfileoptions* pInput, xfileoptions* pOptions);
 
 
 
+/* 成功时可向临时文件事务移交 Windows 原生路径，其他平台返回空路径。 */
+xfile __xrtFileOpenRetainPath(cstr sPath, const xfileoptions* pOptions,
+	uint16** ppWidePath);
+
+
+
 /* 系统打开前预分配对象；初始化前失败只需 xrtFree，不得调用 xrtClose。 */
 xfile __xrtFileAlloc(void);
 
@@ -51645,7 +51651,7 @@ void __xrtTempNameFree(__xrttempname* pName);
 
 /* 按指定创建模式在目录中排他创建临时文件。 */
 xfile __xrtFileTempCreate(cstr sDirectory, cstr sPrefix,
-	cstr sSuffix, uint32 iMode, str* pPath);
+	cstr sSuffix, uint32 iMode, str* pPath, uint16** ppWidePath);
 
 #endif
 
@@ -130624,7 +130630,8 @@ bool __xrtFileWindowsAppendHandles(HANDLE* pHandle,
 
 
 /* 使用 Windows 原生接口打开一个普通文件。 */
-static xfile __xrtFileOpenNative(cstr sPath, const xfileoptions* pOptions)
+static xfile __xrtFileOpenNative(cstr sPath, const xfileoptions* pOptions,
+	uint16** ppWidePath)
 {
 	uint16* pPath = __xrtPathToWide(sPath, NULL);
 	DWORD iShare = 0;
@@ -130682,7 +130689,11 @@ static xfile __xrtFileOpenNative(cstr sPath, const xfileoptions* pOptions)
 			"failed to restrict the append file handle", iCode);
 		return NULL;
 	}
-	xrtFree(pPath);
+	if ( ppWidePath != NULL ) {
+		*ppWidePath = pPath;
+	} else {
+		xrtFree(pPath);
+	}
 	__xrtFileInitNativePair(File, (intptr_t)hFile,
 		(intptr_t)hControl, pOptions->Flags);
 	return File;
@@ -130917,10 +130928,15 @@ bool __xrtFileAsyncBind(
 
 
 
-/* 使用完整选项打开文件。 */
-XRT_API xfile xrtFileOpen(cstr sPath, const xfileoptions* pOptions)
+/* 按需保留传给 CreateFileW 的路径，回滚时无需重新分配。 */
+xfile __xrtFileOpenRetainPath(cstr sPath, const xfileoptions* pOptions,
+	uint16** ppWidePath)
 {
 	xfileoptions Options;
+
+	if ( ppWidePath != NULL ) {
+		*ppWidePath = NULL;
+	}
 
 	if ( (sPath == NULL) || (sPath[0] == '\0') ||
 		 !__xrtFileOptions(pOptions, &Options) ) {
@@ -130929,7 +130945,19 @@ XRT_API xfile xrtFileOpen(cstr sPath, const xfileoptions* pOptions)
 		}
 		return NULL;
 	}
-	return __xrtFileOpenNative(sPath, &Options);
+	#if defined(_WIN32) || defined(_WIN64)
+		return __xrtFileOpenNative(sPath, &Options, ppWidePath);
+	#else
+		return __xrtFileOpenNative(sPath, &Options);
+	#endif
+}
+
+
+
+/* 使用完整选项打开文件。 */
+XRT_API xfile xrtFileOpen(cstr sPath, const xfileoptions* pOptions)
+{
+	return __xrtFileOpenRetainPath(sPath, pOptions, NULL);
 }
 
 
@@ -134394,7 +134422,7 @@ void __xrtTempNameFree(__xrttempname* pName)
 
 /* 按指定创建模式在目录中排他创建临时文件。 */
 xfile __xrtFileTempCreate(cstr sDirectory, cstr sPrefix,
-	cstr sSuffix, uint32 iMode, str* pPath)
+	cstr sSuffix, uint32 iMode, str* pPath, uint16** ppWidePath)
 {
 	__xrttempname Name;
 	uint32 i;
@@ -134423,7 +134451,7 @@ xfile __xrtFileTempCreate(cstr sDirectory, cstr sPrefix,
 		Options.Flags = XFILE_READ | XFILE_WRITE |
 			XFILE_CREATE | XFILE_EXCLUSIVE;
 		Options.Mode = iMode;
-		File = xrtFileOpen(sPath, &Options);
+		File = __xrtFileOpenRetainPath(sPath, &Options, ppWidePath);
 		if ( File != NULL ) {
 			__xrtTempNameFree(&Name);
 			*pPath = sPath;
@@ -134458,7 +134486,7 @@ XRT_API xfile xrtFileTemp(cstr sDirectory, cstr sPrefix,
 		return NULL;
 	}
 	return __xrtFileTempCreate(sDirectory,
-		sPrefix, sSuffix, 0600u, pPath);
+		sPrefix, sSuffix, 0600u, pPath, NULL);
 }
 
 #endif
@@ -247497,16 +247525,37 @@ XRT_API xx509result xrtX509RevocationResult(
 /* 流式复制使用固定栈缓冲，不随文件大小增长内存。 */
 #define XRT_FILE_COPY_BUFFER (64u * 1024u)
 
+/* 两个路径都归事务所有。Windows 保留创建时的 UTF-16 路径。 */
+typedef struct __xrt_file_stage {
+	str Path;
+	uint16* WidePath;
+} __xrt_file_stage;
+
+
+
+static void __xrtFileFreeStage(__xrt_file_stage* pStage)
+{
+	xrtFree(pStage->WidePath);
+	xrtFree(pStage->Path);
+}
+
+
+
 /* 在清理临时资源时保留触发失败的首个错误。 */
-static void __xrtFileCleanup(xfile File, cstr sPath, bool bDelete)
+static void __xrtFileCleanup(xfile File, __xrt_file_stage* pStage)
 {
 	xerror* pError = xrtTakeError();
 
 	if ( File != NULL ) {
 		(void)xrtClose(File);
 	}
-	if ( bDelete && (sPath != NULL) ) {
-		(void)xrtFileDelete(sPath);
+	if ( pStage != NULL ) {
+		#if defined(_WIN32) || defined(_WIN64)
+			(void)DeleteFileW((const WCHAR*)pStage->WidePath);
+		#else
+			(void)xrtFileDelete(pStage->Path);
+		#endif
+		__xrtFileFreeStage(pStage);
 	}
 	if ( pError != NULL ) {
 		__xrtErrorSetOwned(pError);
@@ -247597,18 +247646,18 @@ XRT_API bytes xrtFileReadAllLimit(cstr sPath,
 		return NULL;
 	}
 	if ( !xrtFileSize(File, &iHint) ) {
-		__xrtFileCleanup(File, NULL, false);
+		__xrtFileCleanup(File, NULL);
 		return NULL;
 	}
 	if ( iHint > (uint64)iUseLimit ) {
 		__xrtFileReadLimit();
-		__xrtFileCleanup(File, NULL, false);
+		__xrtFileCleanup(File, NULL);
 		return NULL;
 	}
 	iCapacity = (size_t)iHint;
 	pBuffer = (bytes)xrtMalloc(iCapacity + 1u);
 	if ( pBuffer == NULL ) {
-		__xrtFileCleanup(File, NULL, false);
+		__xrtFileCleanup(File, NULL);
 		return NULL;
 	}
 	for ( ;; ) {
@@ -247619,7 +247668,7 @@ XRT_API bytes xrtFileReadAllLimit(cstr sPath,
 
 			if ( !xrtRead(File, &iProbe, 1u, &iDone) ) {
 				xrtFree(pBuffer);
-				__xrtFileCleanup(File, NULL, false);
+				__xrtFileCleanup(File, NULL);
 				return NULL;
 			}
 			if ( iDone == 0u ) {
@@ -247628,7 +247677,7 @@ XRT_API bytes xrtFileReadAllLimit(cstr sPath,
 			if ( !__xrtFileReadGrow(&pBuffer, &iCapacity,
 				iSize + 1u, iUseLimit) ) {
 				xrtFree(pBuffer);
-				__xrtFileCleanup(File, NULL, false);
+				__xrtFileCleanup(File, NULL);
 				return NULL;
 			}
 			pBuffer[iSize++] = iProbe;
@@ -247636,7 +247685,7 @@ XRT_API bytes xrtFileReadAllLimit(cstr sPath,
 		}
 		if ( !xrtRead(File, pBuffer + iSize, iCapacity - iSize, &iDone) ) {
 			xrtFree(pBuffer);
-			__xrtFileCleanup(File, NULL, false);
+			__xrtFileCleanup(File, NULL);
 			return NULL;
 		}
 		if ( iDone == 0u ) {
@@ -247678,7 +247727,7 @@ static bool __xrtFileWriteView(cstr sPath, xbytesview Data, uint32 iFlags)
 		return false;
 	}
 	if ( !xrtWriteFull(File, Data.Data, Data.Size, NULL) ) {
-		__xrtFileCleanup(File, NULL, false);
+		__xrtFileCleanup(File, NULL);
 		return false;
 	}
 	return xrtClose(File);
@@ -247707,35 +247756,27 @@ XRT_API bool xrtFileAppend(cstr sPath, xbytesview Data)
 #if defined(_WIN32) || defined(_WIN64)
 
 /* 使用 Windows 替换原语保留已有目标的 ACL 与文件属性。 */
-static bool __xrtFileReplacePreserve(cstr sTemporary, cstr sTarget)
+static bool __xrtFileReplacePreserve(const __xrt_file_stage* pStage, cstr sTarget)
 {
-	uint16* pTemporary = __xrtPathToWide(sTemporary, NULL);
-	uint16* pTarget;
+	uint16* pTarget = __xrtPathToWide(sTarget, NULL);
 
-	if ( pTemporary == NULL ) {
-		return false;
-	}
-	pTarget = __xrtPathToWide(sTarget, NULL);
 	if ( pTarget == NULL ) {
-		xrtFree(pTemporary);
 		return false;
 	}
 	if ( !ReplaceFileW((const wchar_t*)pTarget,
-		(const wchar_t*)pTemporary, NULL, 0u, NULL, NULL) ) {
+		(const wchar_t*)pStage->WidePath, NULL, 0u, NULL, NULL) ) {
 		int iCode = (int)GetLastError();
 
 		xrtFree(pTarget);
-		xrtFree(pTemporary);
 		if ( (iCode == ERROR_FILE_NOT_FOUND) ||
 			 (iCode == ERROR_PATH_NOT_FOUND) ) {
-			return xrtPathRename(sTemporary, sTarget, true);
+			return xrtPathRename(pStage->Path, sTarget, true);
 		}
 		__xrtFileSetError(XFILE_ERROR_MOVE, "publish",
 			"failed to atomically replace the target file", iCode);
 		return false;
 	}
 	xrtFree(pTarget);
-	xrtFree(pTemporary);
 	return true;
 }
 
@@ -247751,7 +247792,7 @@ typedef struct __xrt_file_publish_info {
 BOOL WINAPI SetFileInformationByHandle(HANDLE File, int Class, LPVOID Info, DWORD Size);
 #endif
 
-static bool __xrtFileReplaceByRename(cstr sTemporary, cstr sTarget)
+static bool __xrtFileReplaceByRename(const uint16* pTemporary, cstr sTarget)
 {
 	enum { RenameInfoEx = 22, ReplaceIfExists = 1, PosixSemantics = 2 };
 	size_t iUnits;
@@ -247779,11 +247820,6 @@ static bool __xrtFileReplaceByRename(cstr sTemporary, cstr sTarget)
 	pInfo->FileNameLength = (DWORD)iNameBytes;
 	memcpy(pInfo->FileName, pTarget, iNameBytes);
 	xrtFree(pTarget);
-	uint16* pTemporary = __xrtPathToWide(sTemporary, NULL);
-	if ( pTemporary == NULL ) {
-		xrtFree(pInfo);
-		return false;
-	}
 	HANDLE hFile = CreateFileW((const WCHAR*)pTemporary, DELETE,
 		FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL,
 		OPEN_EXISTING, FILE_FLAG_OPEN_REPARSE_POINT, NULL);
@@ -247803,7 +247839,6 @@ static bool __xrtFileReplaceByRename(cstr sTemporary, cstr sTarget)
 	} else {
 		iCode = (int)GetLastError();
 	}
-	xrtFree(pTemporary);
 	xrtFree(pInfo);
 	if ( !bRenamed ) {
 		__xrtFileSetError(XFILE_ERROR_MOVE, "publish",
@@ -247825,7 +247860,7 @@ static bool __xrtFileWriteAtomic(cstr sPath, xbytesview Data,
 	bool bPublished;
 	uint32 iMode = 0666u;
 	str sDirectory;
-	str sTemporary = NULL;
+	__xrt_file_stage Stage;
 	xfile File;
 
 	if ( (sPath == NULL) || (sPath[0] == '\0') || !__xrtFileData(Data) ) {
@@ -247854,48 +247889,44 @@ static bool __xrtFileWriteAtomic(cstr sPath, xbytesview Data,
 		return false;
 	}
 	File = __xrtFileTempCreate(sDirectory,
-		".xrt-write-", ".tmp", iMode, &sTemporary);
+		".xrt-write-", ".tmp", iMode, &Stage.Path, &Stage.WidePath);
 	xrtFree(sDirectory);
 	if ( File == NULL ) {
 		return false;
 	}
 	if ( !xrtWriteFull(File, Data.Data, Data.Size, NULL) ||
 		 !xrtFlush(File) ) {
-		__xrtFileCleanup(File, sTemporary, true);
-		xrtFree(sTemporary);
+		__xrtFileCleanup(File, &Stage);
 		return false;
 	}
 	if ( !xrtClose(File) ) {
-		__xrtFileCleanup(NULL, sTemporary, true);
-		xrtFree(sTemporary);
+		__xrtFileCleanup(NULL, &Stage);
 		return false;
 	}
 	#if !defined(_WIN32) && !defined(_WIN64)
 		if ( bTargetExists &&
-			 !xrtPathSetMode(sTemporary, true, iMode) ) {
-			__xrtFileCleanup(NULL, sTemporary, true);
-			xrtFree(sTemporary);
+			 !xrtPathSetMode(Stage.Path, true, iMode) ) {
+			__xrtFileCleanup(NULL, &Stage);
 			return false;
 		}
 	#endif
 	#if defined(_WIN32) || defined(_WIN64)
 		if ( !bPreserveWindowsMetadata ) {
-			bPublished = __xrtFileReplaceByRename(sTemporary, sPath);
+			bPublished = __xrtFileReplaceByRename(Stage.WidePath, sPath);
 		} else if ( bTargetExists ) {
-			bPublished = __xrtFileReplacePreserve(sTemporary, sPath);
+			bPublished = __xrtFileReplacePreserve(&Stage, sPath);
 		} else
 	#else
 		(void)bPreserveWindowsMetadata;
 	#endif
 		{
-			bPublished = xrtPathRename(sTemporary, sPath, true);
+			bPublished = xrtPathRename(Stage.Path, sPath, true);
 		}
 	if ( !bPublished ) {
-		__xrtFileCleanup(NULL, sTemporary, true);
-		xrtFree(sTemporary);
+		__xrtFileCleanup(NULL, &Stage);
 		return false;
 	}
-	xrtFree(sTemporary);
+	__xrtFileFreeStage(&Stage);
 	return true;
 }
 
@@ -247926,7 +247957,7 @@ bool __xrtFileCopy(cstr sSource, cstr sTarget,
 	xfileinfo TargetInfo;
 	bool bTargetExists;
 	str sDirectory;
-	str sTemporary = NULL;
+	__xrt_file_stage Stage;
 	xfile Source;
 	xfile Target;
 
@@ -247950,80 +247981,75 @@ bool __xrtFileCopy(cstr sSource, cstr sTarget,
 	}
 	if ( !xrtFileStat(Source, &SourceInfo) ||
 		 !__xrtFilePathInfo(sTarget, false, &bTargetExists, &TargetInfo) ) {
-		__xrtFileCleanup(Source, NULL, false);
+		__xrtFileCleanup(Source, NULL);
 		return false;
 	}
 	if ( SourceInfo.Type != XFILE_TYPE_FILE ) {
 		__xrtFileError(XERR_TYPE, XFILE_ERROR_COPY, "copy",
 			"the copy source is not a regular file");
-		__xrtFileCleanup(Source, NULL, false);
+		__xrtFileCleanup(Source, NULL);
 		return false;
 	}
 	if ( bTargetExists && (TargetInfo.Type != XFILE_TYPE_FILE) ) {
 		__xrtFileError(XERR_TYPE, XFILE_ERROR_COPY, "copy",
 			"the copy target is not a regular file");
-		__xrtFileCleanup(Source, NULL, false);
+		__xrtFileCleanup(Source, NULL);
 		return false;
 	}
 	if ( bTargetExists && __xrtFileInfoSame(&SourceInfo, &TargetInfo) ) {
 		__xrtFileError(XERR_ARGUMENT, XFILE_ERROR_COPY, "copy",
 			"source and target refer to the same file");
-		__xrtFileCleanup(Source, NULL, false);
+		__xrtFileCleanup(Source, NULL);
 		return false;
 	}
 	if ( bTargetExists && !bReplace ) {
 		__xrtFileError(XERR_EXISTS, XFILE_ERROR_COPY, "copy",
 			"the copy target already exists");
-		__xrtFileCleanup(Source, NULL, false);
+		__xrtFileCleanup(Source, NULL);
 		return false;
 	}
 	sDirectory = xrtPathParent(sTarget);
 	if ( sDirectory == NULL ) {
-		__xrtFileCleanup(Source, NULL, false);
+		__xrtFileCleanup(Source, NULL);
 		return false;
 	}
 	Target = __xrtFileTempCreate(sDirectory,
-		".xrt-copy-", ".tmp", 0666u, &sTemporary);
+		".xrt-copy-", ".tmp", 0666u, &Stage.Path, &Stage.WidePath);
 	xrtFree(sDirectory);
 	if ( Target == NULL ) {
-		__xrtFileCleanup(Source, NULL, false);
+		__xrtFileCleanup(Source, NULL);
 		return false;
 	}
 	for ( ;; ) {
 		size_t iRead;
 
 		if ( !xrtRead(Source, arrBuffer, sizeof(arrBuffer), &iRead) ) {
-			__xrtFileCleanup(Target, sTemporary, true);
-			__xrtFileCleanup(Source, NULL, false);
-			xrtFree(sTemporary);
+			__xrtFileCleanup(Target, &Stage);
+			__xrtFileCleanup(Source, NULL);
 			return false;
 		}
 		if ( iRead == 0u ) {
 			break;
 		}
 		if ( !xrtWriteFull(Target, arrBuffer, iRead, NULL) ) {
-			__xrtFileCleanup(Target, sTemporary, true);
-			__xrtFileCleanup(Source, NULL, false);
-			xrtFree(sTemporary);
+			__xrtFileCleanup(Target, &Stage);
+			__xrtFileCleanup(Source, NULL);
 			return false;
 		}
 	}
 	if ( !xrtClose(Source) ) {
-		__xrtFileCleanup(Target, sTemporary, true);
-		xrtFree(sTemporary);
+		__xrtFileCleanup(Target, &Stage);
 		return false;
 	}
 	if ( !xrtClose(Target) ) {
-		__xrtFileCleanup(NULL, sTemporary, true);
-		xrtFree(sTemporary);
+		__xrtFileCleanup(NULL, &Stage);
 		return false;
 	}
-	if ( !xrtPathRename(sTemporary, sTarget, bReplace) ) {
-		__xrtFileCleanup(NULL, sTemporary, true);
-		xrtFree(sTemporary);
+	if ( !xrtPathRename(Stage.Path, sTarget, bReplace) ) {
+		__xrtFileCleanup(NULL, &Stage);
 		return false;
 	}
-	xrtFree(sTemporary);
+	__xrtFileFreeStage(&Stage);
 	return true;
 }
 
