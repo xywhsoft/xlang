@@ -1,0 +1,85 @@
+{
+  "scope": "Windows 879-program trial, preceding Message.reset. Verify two new MQTT runs and 877 prior successful JIT / standalone pairs using the same staging identity.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-879-work4.zip",
+  "trial": "xrt-trial879-20261227.json",
+  "stageSha256": "290d8177a41ce104c1351094a8fcf3c5c39cf42a6fa47b584f979aab3a2884de",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 94,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 55,
+    "xllm-session": 69,
+    "xmail": 28,
+    "xmqtt": 46,
+    "xoauth2": 11,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "d52a6e725e3786287d360849d92042f1e1fc1fa6cc154d695039286cf9ce5a7b",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1945,
+    "checkedFiles": 891,
+    "verifiedOutputs": 879,
+    "guide": {
+      "programs": 879,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "firstPass": 877,
+  "newExecutions": {
+    "xmqtt/append_a_journal_record": {
+      "firstFailedAt": "standalone",
+      "output": "1 1",
+      "imageSha256": "a5da52048ee8ab65ac2d17e4b01bf71d59195cbfd6e28e9e9b6db657c14aff9d"
+    },
+    "xmqtt/append_with_a_journal_worker": {
+      "firstFailedAt": "JIT",
+      "output": "committed 1 11",
+      "imageSha256": "838370f037c38de7187de0a8f6bac3126881584d56b6948f400d9c8b193a4331"
+    }
+  },
+  "recordedPaths": 1664,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "The two initial failures were at journal initialization on a temporary file. A successful retry in a fresh working directory with TEMP on D does not isolate the cause.",
+    "These runs used the previous 879-program stage. No claim for either 880 variant."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "promotion531/checkfinal2/report.json": "290d8177a41ce104c1351094a8fcf3c5c39cf42a6fa47b584f979aab3a2884de",
+    "promotion531/runfinal1/report.json": "9070e9bbf3893109c4292e29e38ed0e7e0254009df53831e62260418b99045cd",
+    "promotion531/resume1/report.json": "bc8d024f37bfe1d374206d52d7eefe5b5df913445683ee9a29dde99e2bf193eb",
+    "promotion531/ntrial1/trial.json": "5753a0eef58eacf84f5be7c20936cbab9f936460abdf0855156fcdccdf196619",
+    "promotion531/n-runs-audit.json": "d83b6f55970f6ae902e8e66571c0fb9896a1cd4e490157b2d7b13102e3264c70",
+    "promotion531/current-runs.json": "afe9f132f05fbe9ccb6548f409b7765fc23e99ccc20d60806fc7055757188dc1",
+    "promotion531/rerun1.txt": "ce6970a111a1767318ff445b3e45eb59cfe5461675f8ba7786b5334034400e47",
+    "promotion531/reaudit1.txt": "53d1b9c7582c27bb4ba977c2538c95ff1f5abb14a2994342232148f5f91af0f4",
+    "promotion531/reguide1.txt": "0613c029b0bf4631578f04d5ea1710ccad929fad6d697e188fdf6ab555df0757",
+    "promotion531/recover1.log": "13cb7b3b75c00e176ef70e2524cce74c7a48982fe332d87a1f1c7ebee0c6ff9c",
+    "promotion531/recover.py": "cd984968cd264f7ae638873705aaef115dfe637c4b844a3e558268a4bf1f40d4",
+    "promotion531/resume-guide.py": "99cf1d25172d9e55cfb55932956b1e486e4af65ac84c00a0d56ff3571df7d828",
+    "promotion531/resume-proof.py": "4438100474602a0752a04d1d0f438a48d2c70374e204bc2560cc64afb25f3b9d",
+    "promotion531/xlang-xrt25-windows-x64-879-work4.zip": "f442e766a2ad61370751d2bde95c6f860521e80da2923d837fb1d4d5bd007b14"
+  }
+}
