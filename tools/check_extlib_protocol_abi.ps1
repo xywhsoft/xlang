@@ -28,8 +28,8 @@ if($PublicSourceDirectory){
 }
 $available=@(
     @{name='xssh'; destructor='xssh_writer_destroy_native'; native='xssh_native.c'},
-    @{name='xhttp.protocol'; destructor='xhttp_protocol_headers_destroy'; native='src/xlang/xhttp_protocol_native_headers.c'},
-    @{name='xhttp.body'; destructor='xhttp_body_destroy'; native='src/xlang/xhttp_body_native.c'},
+    @{name='xhttp.protocol'; destructor='xhttp_protocol_headers_destroy_abi'; native='src/xlang/xhttp_protocol_native_headers.c'},
+    @{name='xhttp.body'; destructor='xhttp_body_destroy_abi'; native='src/xlang/xhttp_body_native.c'},
     @{name='xhttp'; destructor='xhttp_url_destroy'; native='src/xlang/xhttp_native_url.c'},
     @{name='xhttp.multipart'; destructor='xhttp_multipart_boundary_destroy'; native='src/xlang/xhttp_multipart_native_common.c'},
     @{name='xhttp.form_data'; destructor='xhttp_form_data_destroy'; native='src/xlang/xhttp_form_data_native.c'},
@@ -51,10 +51,12 @@ function IncludePackage([string]$name){
     foreach($dependency in $manifest.dependencies){IncludePackage $dependency.name}
 }
 foreach($plan in $plans){IncludePackage $plan.name}
+$bodyBytes='test/cases/extlib_http_body_bytes.xl'
 $inputs=[ordered]@{}; $checks=[Collections.Generic.List[object]]::new(); $coverage=[Collections.Generic.List[object]]::new()
 $environment=@{XLANG_PACKAGE_PATH=(Join-Path $root 'release/win_x64/extlibs')}
 function InputPaths {
     $PSCommandPath; $gcc; $xl
+    if('xhttp.body' -in $plans.name){Join-Path $root $bodyBytes}
     foreach($directory in $packageInputs.Values){Get-ChildItem $directory -Recurse -File|ForEach-Object FullName}
     foreach($file in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','release/win_x64/xl.dll','release/win_x64/xlc.dll',
         'tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1','tools/check_extlib_protocol_abi.sh',
@@ -91,8 +93,11 @@ try {
             [regex]::Matches((Get-Content (Join-Path $root "$pkg/$file") -Raw),'extern "(\w+)"')|ForEach-Object{$_.Groups[1].Value}
         })|Sort-Object -Unique
         $declarations=@()
-        foreach($case in $manifest.coverage.tests){
-            $path="$pkg/$case"; $id="$name-$([IO.Path]::GetFileNameWithoutExtension($case))"
+        $cases=@(foreach($case in $manifest.coverage.tests){"$pkg/$case"})
+        # 未调用的方法不会生成外部声明。显式覆盖二进制前置与追加路径。
+        if($name -eq 'xhttp.body'){$cases+=$bodyBytes}
+        foreach($path in $cases){
+            $id="$name-$([IO.Path]::GetFileNameWithoutExtension($path))"
             $prefix=Join-Path $work $id
             $jit=Language "$id-jit" $path 'run' $prefix
             $null=Language "$id-build" $path 'build' $prefix
@@ -115,6 +120,7 @@ try {
         }
         $header=Join-Path $work "$name-abi.h"
         $preamble="#include <stdbool.h>`n#include <stdint.h>`n#include <stddef.h>`n"
+        if($declarations -match '\bxstrview\b'){$preamble+="#include <xrt.h>`n"}
         [IO.File]::WriteAllText($header,$preamble+($declarations -join "`n")+"`n",$utf8)
         $flags=@('-std=c11','-Wall','-Wextra','-Werror','-Ilib/xrt','-Ilib/xruntime','-Irelease/include')
         $flags+=@($manifest.artifact.includeDirs|ForEach-Object{"-I$pkg/$_"})

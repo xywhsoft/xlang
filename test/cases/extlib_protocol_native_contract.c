@@ -18,10 +18,10 @@ static void* create_object(int kind)
 static void destroy_object(int kind, void* handle)
 {
     switch (kind) {
-    case 0: xhttp_protocol_headers_destroy(handle); break;
-    case 1: xhttp_protocol_cookies_destroy(handle); break;
-    case 2: xhttp_protocol_set_cookie_destroy(handle); break;
-    default: xhttp_protocol_media_destroy(handle); break;
+    case 0: xhttp_protocol_headers_destroy_abi(handle); break;
+    case 1: xhttp_protocol_cookies_destroy_abi(handle); break;
+    case 2: xhttp_protocol_set_cookie_destroy_abi(handle); break;
+    default: xhttp_protocol_media_destroy_abi(handle); break;
     }
 }
 
@@ -90,14 +90,14 @@ static void body_lifetime(void)
     assert(reader != NULL);
     void* chunk = xhttp_body_reader_next(reader, sizeof(data));
     assert(chunk != NULL);
-    xhttp_body_destroy(body);
-    xhttp_body_reader_destroy(reader);
+    xhttp_body_destroy_abi(body);
+    xhttp_body_reader_destroy_abi(reader);
     assert(xhttp_body_chunk_size(chunk) == sizeof(data));
     assert(memcmp(xhttp_body_chunk_data(chunk), data, sizeof(data)) == 0);
-    xhttp_body_chunk_destroy(chunk);
-    xhttp_body_destroy(NULL);
-    xhttp_body_reader_destroy(NULL);
-    xhttp_body_chunk_destroy(NULL);
+    xhttp_body_chunk_destroy_abi(chunk);
+    xhttp_body_destroy_abi(NULL);
+    xhttp_body_reader_destroy_abi(NULL);
+    xhttp_body_chunk_destroy_abi(NULL);
 }
 
 int main(void)

@@ -1,0 +1,21 @@
+import xhttp.body
+from xhttp.body import Body
+
+// 输入 Buffer 离开作用域后，两端的二进制数据仍由新正文持有。
+func composed() as Body
+    Buffer bytes = Buffer()
+    assert bytes.appendByte(0) and bytes.appendByte(255)
+    Body source = Body.fromText("x")
+    Body joined = source.prepend(bytes).append(bytes)
+    assert source.text() == "x"
+    return joined
+end
+
+Body result = composed()
+assert result.length == 5
+Buffer payload = result.readAll(5)
+assert payload.len() == 5
+assert payload.byteAt(0) == 0 and payload.byteAt(1) == 255
+assert payload.byteAt(2) == 120
+assert payload.byteAt(3) == 0 and payload.byteAt(4) == 255
+println("HTTP binary body composition ok")
