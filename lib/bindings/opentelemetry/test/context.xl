@@ -54,13 +54,13 @@ for bad in ["", "ff-" + trace + "-00f067aa0ba902b7-00", "00-" + trace + "-000000
     try
         opentelemetry.parseTraceParent(bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for invalid in ["bad", "a=1,a=2", "a=1,b=", "A=1", "a=x\nb=y", "1=b", "x=y=z", "@b=v", "a=1,"]
     try
         opentelemetry.parseTraceParent(header, invalid)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end

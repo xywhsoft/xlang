@@ -23,7 +23,7 @@ func main(...) as int
         try
             server.broadcast(1, b"invalid")
             assert false
-        catch ValueError
+        catch ValueError caught
         end
         assert server.snapshot().queuedPackets == 0
         assert server.broadcast(0, b"tea\0\xff") == 2

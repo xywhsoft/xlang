@@ -4,7 +4,7 @@ func reject(bytes wire, int sent, int received)
     try
         ntp.Sample(wire, sent, received)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 
@@ -34,41 +34,41 @@ for text in ["zz" + string.repeat("00", 47), "2 " + string.repeat("00", 47),
     try
         ntp.parseResponse(text)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for badTime in [-2208988800000000001, -2208988800000000000, 2085978496000000000, 7000000000000000001]
     try
         ntp.timedRequest(badTime)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for host in ["", "a b", "a\0b", "a\nb", string.repeat("a", 254)]
     try
         ntp.query(host)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for port in [-1, 0, 65536]
     try
         ntp.query("127.0.0.1", port)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for limit in [0, -1, 86400001]
     try
         ntp.queryAddress(NetAddress.loopback(4, 123), limit)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for version in [2, 5]
     try
         ntp.timedRequest(t, version)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end

@@ -4,21 +4,21 @@ for host in ["", "1\0.0.1", "1 2", "256.1.1.1", "::1"]
     try
         enet.Host(bindIp=host)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for size in [0, 33554433]
     try
         enet.Host(maxPacketBytes=size)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for n in [0, 256, 4294967297]
     try
         enet.Host(channels=n)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 auto client = enet.Host(maxPeers=1, channels=1)
@@ -29,30 +29,30 @@ for port in [0, 65536]
     try
         client.connect("127.0.0.1", port)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for data in [-1, 4294967296]
     try
         client.connect("127.0.0.1", client.port(), data=data)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     client.connect("127.0.0.1", client.port(), 2)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     client.connect("localhost\0test", client.port())
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     client.service(-1)
     assert false
-catch ValueError
+catch ValueError caught
 end
 
 // No packet is sent until service or flush. Retire the pending attempt explicitly.
@@ -61,24 +61,24 @@ assert not pending.connected()
 try
     client.connect("127.0.0.1", client.port())
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     pending.send(0, b"x")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     pending.setTimeout(1, 500, 100)
     assert false
-catch ValueError
+catch ValueError caught
 end
 pending.reset()
 assert pending.state() == 0
 try
     pending.reset()
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 auto replacement = client.connect("127.0.0.1", client.port())
 assert replacement.id() != pending.id()
@@ -88,12 +88,12 @@ assert client.closed() and not replacement.connected()
 try
     replacement.send(0, b"late")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     client.service(0)
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 assert enet.connect(3, 5) == "020000000001ffff000005dc"
 assert enet.sendReliable(2, "a\0b") == "0602000000030001610062"
@@ -104,11 +104,11 @@ for text in ["", "z0", "1"]
     try
         enet.getCommand(text)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     enet.sendReliable(0, string.repeat("a", 65536))
     assert false
-catch ValueError
+catch ValueError caught
 end

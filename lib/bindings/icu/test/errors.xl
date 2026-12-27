@@ -4,45 +4,45 @@ for cp in [-1, 0xd800, 0xdfff, 0x110000]
     try
         icu.utf8Len(cp)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         icu.scriptOf(cp)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     icu.normalize("x", "unknown")
     assert false
-catch ValueError
+catch ValueError caught
 end
 for locale in ["", "en--US", "de\0ED", "en/US"]
     try
         icu.upper("i", locale)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     icu.segments("text", "unknown")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     icu.visualRuns("a\nb")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     icu.visualRuns("one", "up")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     icu.Collator("en", "custom")
     assert false
-catch ValueError
+catch ValueError caught
 end
 auto c = icu.Collator()
 c.close()
@@ -50,33 +50,33 @@ c.close()
 try
     c.compare("foo", "bar")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     c.sortKey("hello")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 for code in ["123", "EU", "USD\0bad"]
     try
         icu.formatNumber(10.0, "fr", "currency", code)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     icu.formatNumber(1.0, currency = "USD")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     icu.formatDateTime(0, zone = "Bad/Zone")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     icu.formatDateTime(8640000000000001)
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert icu.formatDateTime(0) == "1970-01-01 00:00:00"

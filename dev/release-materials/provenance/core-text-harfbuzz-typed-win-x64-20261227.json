@@ -1,0 +1,95 @@
+{
+  "name": "harfbuzz",
+  "platform": "win_x64",
+  "upstreamVersion": "12.3.2",
+  "upstreamSha256": "6f6db164359a2da5a84ef826615b448b33e6306067ad829d85d5b0bf936f1bb8",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "tests": [
+    {
+      "source": "extlib_harfbuzz.xl",
+      "sha256": "8565e0e93d3aab9279cf27101fb627da8c6e384ef78cb54a3bf00913ba13d0ef"
+    },
+    {
+      "source": "shape.xl",
+      "sha256": "005acf968ad97938c99ba122b002d98b20ca36a2a1a264f592879d4e9352d9ef"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "3a5e9cfe7a27e0a49b9dd79e2759d7e3af44ff9b40ff6c2cc7d69578b6e9c6a8"
+    },
+    {
+      "source": "positions.xl",
+      "sha256": "7aa2a0511bfbe2168e8c7bef7a88d79927ae29b2f5c7cb47d1df9ba5fc1898cb"
+    },
+    {
+      "source": "01_sum_measured_advances.xl",
+      "sha256": "c06beb4ba88aeee81c69bcc52ddb66dfbec464d00b2f00171aaecbd7d2c18012"
+    },
+    {
+      "source": "reference.xl",
+      "sha256": "82b140c0410d12bd27b92fe12a109f1ee9db7227e1d99263962a84bfdcd9eec8"
+    }
+  ],
+  "sources": {
+    "examples/shape.xl": "005acf968ad97938c99ba122b002d98b20ca36a2a1a264f592879d4e9352d9ef",
+    "include/xl_harfbuzz.h": "4bb6a97dcad71afa9a1ae6a75073148c77a67a4f3aa7a597fa5feb4f211bfa26",
+    "native/binding.cc": "9dab0acfb2b10bb426bb87be2ffb5cafcb262bbcef37463c0587544b5d3f1baf",
+    "README.md": "dbf549f3872d97fa5b94ea1a05d9bf8fb90891a978db546e0c283de4d1ce5918",
+    "src/harfbuzz.xl": "93f3c4bb6270aeda8c6679f58fd91ef259e41d6b5483ff6b1961823e86afa944",
+    "test/errors.xl": "3a5e9cfe7a27e0a49b9dd79e2759d7e3af44ff9b40ff6c2cc7d69578b6e9c6a8",
+    "test/positions.xl": "7aa2a0511bfbe2168e8c7bef7a88d79927ae29b2f5c7cb47d1df9ba5fc1898cb"
+  },
+  "installed": false,
+  "coreObjectSha256": "78164ab3c5e0c966b999fe1b93ad02be798ae894ea7727e8a591ed0f31919fba",
+  "reference": {
+    "hbShapeSha256": "7e33e003d8a004087d0a80783220779ea99092846b468d61c08a7b48a7160797",
+    "glyphCounts": {
+      "ligatures": 7,
+      "features": 9,
+      "range": 11,
+      "combining": 7,
+      "arabic": 10,
+      "arabic-rtl": 6,
+      "vertical": 3,
+      "horizontal": 3,
+      "light": 5,
+      "bold": 5
+    },
+    "expectedSha256": "485abb3c65564787a189de244c7c891e4906203bd18b623477b477b513812c7e",
+    "fonts": {
+      "roboto.ttf": "797e35f7f5d6020a5c6ea13b42ecd668bcfb3bbc4baa0e74773527e5b6cb3174",
+      "arabic.ttf": "d61859123dae849f411df5aff58d13f27218621141bb208446785d84b6a3c733",
+      "japanese.ttf": "ebbb56c23c64e512e2c1e8ccebca40347df7f93195438925e214b026c06b7117",
+      "variable.ttf": "8eb0a5069980354c3ce35e49f70274dd0c46a4b8fa1e201ed3f19087cd9c607c",
+      "collection.ttc": "a8521588045ed5f1f8b07eecaac06ed3186c644655bfac00dd4507cd316fbdc5"
+    },
+    "cliArchiveSha256": "74cb07d47138f99ac62527e272c952f95c1efe75af602f79f9a21b48d6b73fb1"
+  },
+  "native": {
+    "xlang_harfbuzz.dll": "6415a3e8786f3a6c8a84787976c74e9c439d67fdfd62005dc6ddd352c12bcd1b"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/harfbuzz-win_x64-n_2lcmos/harfbuzz-win_x64.zip",
+  "archiveSha256": "a0714195384368faaab3fa28a43b3af63388460329a37600b5d108e3f87683d7",
+  "builders": {
+    "build_harfbuzz.py": "9a18d4dd382c7fea9b71063415ece9dbe8286483646605300f92df16f4241d0b",
+    "check_harfbuzz_extlib.py": "be6e8a49b3aa1d7372a0b657ec094b5735c52866ad0bb8c92e55ecac32a3f6aa",
+    "check_ml_extlibs.py": "045bc577464ce93d3a1f8472a615690ad5474d7edf2dec1a3cf2dbb9ef39bd07"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "hb-shape glyph IDs, UTF-8 clusters, offsets, advances, flags and extents",
+    "font collection, variable axis validation, feature ranges, vertical and right-to-left runs",
+    "byte-identical package rebuild reusing the same HarfBuzz object"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/harfbuzz-win_x64-repeat-l8cq_t16/harfbuzz-win_x64.zip",
+    "archiveSha256": "a0714195384368faaab3fa28a43b3af63388460329a37600b5d108e3f87683d7"
+  }
+}

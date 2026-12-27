@@ -1,0 +1,108 @@
+{
+  "name": "enet",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/echo.xl": "93962ca81e135e16a5d6b18ddfb52444ec9f6f5fcbdf58ab94e7ca3fe860a677",
+    "include/xl_enet.h": "ad75c4a8076fbf95dca0d56c2f9cfef8a700c39178d4d57aeb3f18bb83d6feef",
+    "native/binding.c": "f2c00a525de50e59c2951f8fc90d0cc3a411871ad89de4f55f077b4dd27e9ac6",
+    "README.md": "3285ab3e86ccf7e423781b543a8f29b689935517c28e52ad2ac9ad3c13bf4cd6",
+    "src/enet.xl": "489cfc8139a527d57e2c98195641c8008f5ed1d8c90a167e07f5138cd3eae339",
+    "src/legacy.xl": "fe3b717c088338d512a97496dd067d4bc149a71a938f33de51f8a1c726f56e95",
+    "test/broadcast.xl": "94b476f8d418ffe79d7e773c64e6ca2094a3b8df4eeb0f421b0d8e971d05f1c6",
+    "test/errors.xl": "203fd5c93bc13481840b0e53199bed0bdf6b5819c3e049f5409c4f104aac06bd",
+    "test/lifecycle.xl": "376151513951ebdfa6e29681a71f3263fec61529df17307605ee3e6cdf73302e",
+    "test/upstream.xl": "2d7e1b16dab8fb82b39b6426dc9b16908c6f9a59d8a0dcd7db2abd32e9328647"
+  },
+  "tests": [
+    {
+      "source": "extlib_enet.xl",
+      "sha256": "3f23f19f71b1be067f964d20bcf3efcbcae37384092fb25687ac6c90e035d544"
+    },
+    {
+      "source": "echo.xl",
+      "sha256": "93962ca81e135e16a5d6b18ddfb52444ec9f6f5fcbdf58ab94e7ca3fe860a677"
+    },
+    {
+      "source": "broadcast.xl",
+      "sha256": "94b476f8d418ffe79d7e773c64e6ca2094a3b8df4eeb0f421b0d8e971d05f1c6"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "203fd5c93bc13481840b0e53199bed0bdf6b5819c3e049f5409c4f104aac06bd"
+    },
+    {
+      "source": "lifecycle.xl",
+      "sha256": "376151513951ebdfa6e29681a71f3263fec61529df17307605ee3e6cdf73302e"
+    },
+    {
+      "source": "upstream.xl",
+      "sha256": "2d7e1b16dab8fb82b39b6426dc9b16908c6f9a59d8a0dcd7db2abd32e9328647"
+    },
+    {
+      "source": "01_read_header_words.xl",
+      "sha256": "de5a6f3b49a8ba668fce52a140730027f1b929306abd0ca0f04ca9167a4519a0"
+    },
+    {
+      "source": "02_compare_send_commands.xl",
+      "sha256": "a5fd3947fca7af18fa4eb79d4157e6999929a2cea0add2812fc363823faf7708"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/enet-win_x64-mp6q36xa/enet-win_x64.zip",
+  "archiveSha256": "70e78476d66cef13c1d5e6f694a26a12da2f3f2fec70e368af8dd8e53c87e3be",
+  "native": {
+    "name": "xlang_enet.dll",
+    "sha256": "41ab726b7d40120e6c3dc4787e9623c93d70426f617d455031284c8fca98cd16",
+    "compiler": "gcc (GCC) 15.2.0",
+    "licenseSha256": "a29cd246638974da7c6edf423a0a69d4a6f7d759940b7cfa9a2bc3442ac3834c"
+  },
+  "reference": {
+    "version": "1.3.18",
+    "url": "https://codeload.github.com/lsalzman/enet/tar.gz/refs/tags/v1.3.18",
+    "upstreamSha256": "28603c895f9ed24a846478180ee72c7376b39b4bb1287b73877e5eae7d96b0dd",
+    "modes": {
+      "jit": {
+        "clientDatagrams": 206,
+        "serverDatagrams": 194,
+        "attempts": 3,
+        "dropped": 1,
+        "echoBytes": 131072,
+        "orderedPackets": 128
+      },
+      "aot": {
+        "clientDatagrams": 210,
+        "serverDatagrams": 207,
+        "attempts": 3,
+        "dropped": 1,
+        "echoBytes": 131072,
+        "orderedPackets": 128
+      }
+    }
+  },
+  "builders": {
+    "check_enet_extlib.py": "c263124c4c2d8d4aee569bd376a3c0e0bdfd90c7b55a243da4309a4bdbbb406c",
+    "fixtures/enet_peer.c": "575991767f97cbc23eba36bd5c3048c600fd1af107d4550bfd96ba22432cee79",
+    "check_ml_extlibs.py": "045bc577464ce93d3a1f8472a615690ad5474d7edf2dec1a3cf2dbb9ef39bd07"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy fixtures and invalid inputs",
+    "independent upstream C peer, loss, retransmission, fragmentation, ordering, disconnect data",
+    "single-slot reconnect, stale peers, drain, immediate disconnect, silent timeout",
+    "broadcast, unreliable fragmentation, unsequenced, queue limits, retained payloads",
+    "range coder and CRC32, including empty reliable packets",
+    "byte-identical archives after two full builds of upstream and binding"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/enet-win_x64-repeat-mg9om5lb/enet-win_x64.zip",
+    "archiveSha256": "70e78476d66cef13c1d5e6f694a26a12da2f3f2fec70e368af8dd8e53c87e3be",
+    "nativeSha256": "41ab726b7d40120e6c3dc4787e9623c93d70426f617d455031284c8fca98cd16"
+  }
+}

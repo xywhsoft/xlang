@@ -76,26 +76,26 @@ func main(...) as int
             try
                 peer.send(0, b"bad", flags)
                 assert false
-            catch ValueError
+            catch ValueError caught
             end
         end
         for channel in [-1, 2, 255]
             try
                 peer.send(channel, b"bad")
                 assert false
-            catch ValueError
+            catch ValueError caught
             end
         end
         bytes block = string.bytes(string.repeat("a", 32768))
         try
             peer.send(0, string.bytes(string.repeat("a", 32769)))
             assert false
-        catch ValueError
+        catch ValueError caught
         end
         try
             peer.send(0, block, enet.flagUnsequenced())
             assert false
-        catch ValueError
+        catch ValueError caught
         end
         peer.send(1, block)
         auto pending = client.snapshot()
@@ -103,7 +103,7 @@ func main(...) as int
         try
             peer.send(0, b"full")
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         auto first = receive(server, client)
         assert first.payload == block and first.channel == 1 and first.reliable()
@@ -135,12 +135,12 @@ func main(...) as int
         try
             peer.send(0, b"wrong-generation")
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         try
             first.peer.ping()
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         again.send(0, b"again")
         auto last = receive(server, client)

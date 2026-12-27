@@ -17,20 +17,20 @@ func main(...) as int
     try
         ntp.query("127.0.0.1", port, 30000)
         assert false
-    catch e
+    catch IOError e
         assert string(e).contains("Kiss-o'-Death RATE"), string(e)
     end
     for i in range(3)
         try
             ntp.query("127.0.0.1", port, 30000)
             assert false
-        catch ValueError
+        catch ValueError caught
         end
     end
     try
         ntp.query("127.0.0.1", port, 1500)
         assert false
-    catch TimeoutError
+    catch TimeoutError caught
     end
     auto after = ntp.query("127.0.0.1", port, 30000)
     assert after.stratum == 3 and after.serverSentNs == after.sentNs

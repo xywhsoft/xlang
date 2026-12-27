@@ -1,0 +1,89 @@
+{
+  "name": "icu",
+  "platform": "win_x64",
+  "upstreamVersion": "77.1",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "tests": [
+    {
+      "source": "extlib_icu.xl",
+      "sha256": "9c9dcad7cc9daf3c1e6c01139c878799651d1260dc3e22a662149ee35d30c005"
+    },
+    {
+      "source": "locales.xl",
+      "sha256": "940f18d010d22037dc24a088cd7f66cb1e1bea7770ec36052741725884b88fcf"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "ba90a2b39195d4c00ce7d221e319dd9a4d25d72968803916f72690d5e2c43b4b"
+    },
+    {
+      "source": "unicode.xl",
+      "sha256": "ced520287958589e4a0ef58f18d2c6786198f3787f42d3225a4a402094842f8f"
+    },
+    {
+      "source": "01_read_utf8_scalar_width.xl",
+      "sha256": "d93ee55b253226d7ad1cb7f98f8b0cb59c7abb73d45c93e9639d41e9a8e62eef"
+    },
+    {
+      "source": "reference.xl",
+      "sha256": "3aab300be744b88013a039bb196ba2fb2735dfc4eb67ebdf1fb424cc869a8e27"
+    },
+    {
+      "source": "layout.xl",
+      "sha256": "daa20279e114185467077c5dab0a0bf8000ec991fd31e59461635ba10fec8f8e"
+    }
+  ],
+  "sources": {
+    "examples/locales.xl": "940f18d010d22037dc24a088cd7f66cb1e1bea7770ec36052741725884b88fcf",
+    "include/xl_icu.h": "ff514377f95803490b64cd844f6f601a0d101aa665524b18a72c3778f8679a3f",
+    "integration/layout.xl": "daa20279e114185467077c5dab0a0bf8000ec991fd31e59461635ba10fec8f8e",
+    "native/binding.cc": "1b2128b8fe24f3a251789698a6f9ed596717bac86d368d5a1d447edac60be036",
+    "README.md": "732c9e96b3421180ddb75ea1b096113cae4e870ace3352c04bb3102eaedb546d",
+    "src/icu.xl": "0a15fb528c376d0eb42c11b0d847bfb73f48f73dc792e7934a0ee04cfda91f01",
+    "test/errors.xl": "ba90a2b39195d4c00ce7d221e319dd9a4d25d72968803916f72690d5e2c43b4b",
+    "test/unicode.xl": "ced520287958589e4a0ef58f18d2c6786198f3787f42d3225a4a402094842f8f"
+  },
+  "installed": false,
+  "reference": {
+    "node": "24.24.0",
+    "icu": "78.3",
+    "intlCases": 23,
+    "pythonUnicodeVersion": "15.0.0",
+    "unicodeCases": 35,
+    "expectedSha256": "6ef13e12435c085bcfb9fd690e11e83d283ae9c33df27441b817cd6deeea2467",
+    "harfbuzzArchiveSha256": "a0714195384368faaab3fa28a43b3af63388460329a37600b5d108e3f87683d7"
+  },
+  "native": {
+    "icudt77.dll": "34802b95108b76308f4b25b99010fd99bf0e4e320241efade51218a53a4e9ee0",
+    "icuin77.dll": "9c3773bbe7ddafdf7aaa0ac2d40d310e043f144028bef3a22ea2da3a8bcf4cc4",
+    "icuuc77.dll": "c32696ca01b35c1b26a9146f3fd7544abbbec9586a6ef30765e618ed9c0f486d",
+    "xlang_icu.dll": "21d0facdb53ab8918777d91d607fef05640c65cef32963d1c27d386788fb1ed2"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/icu-win_x64-xahkvbb_/icu-win_x64.zip",
+  "archiveSha256": "f59c64ca42851fbb43d3f537606bb34811b64fb40bdf670177abaad9efcd206a",
+  "builders": {
+    "check_icu_extlib.py": "eaaf1646c5cfae5962abac7b1709f37b32a3aebab77fedc61687d40d4797d824",
+    "check_ml_extlibs.py": "045bc577464ce93d3a1f8472a615690ad5474d7edf2dec1a3cf2dbb9ef39bd07",
+    "build_harfbuzz.py": "9a18d4dd382c7fea9b71063415ece9dbe8286483646605300f92df16f4241d0b"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Intl segment boundaries, collation, date, number and locale casing",
+    "Python Unicode normalization and case folding",
+    "UTF-8 offsets, visual runs, invalid options",
+    "HarfBuzz visual run shaping and UTF-8 cluster positions",
+    "byte-identical package rebuild in another directory"
+  ],
+  "upstreamSha256": "6b62471ed2895959d6a85c64c58572ac677734547fe8383e6e3fd706a06dc3fa",
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/icu-win_x64-repeat-ro3keiud/icu-win_x64.zip",
+    "archiveSha256": "f59c64ca42851fbb43d3f537606bb34811b64fb40bdf670177abaad9efcd206a"
+  }
+}

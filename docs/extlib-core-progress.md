@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。已修正五个网络与消息包的运行时异常处理。其余 15 个包的错误用例需逐一核对异常类型和失败断言。
+2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。已修正五个网络与消息包的运行时异常处理。NTP、ENet、OpenTelemetry、HarfBuzz 和 ICU 已复验异常路径。其余 10 个包的错误用例仍需复验。
 
 ### 原生机器学习包设计
 
@@ -102,7 +102,7 @@
 
 [ntp 2.0.0](../lib/bindings/ntp/README.md) 用纯 xlang 实现 NTP v3/v4 单播查询，支持 IPv4、IPv6、对端和原始时间戳匹配、跨纪元时间还原、往返延迟和时钟偏差估算。保留 3 个旧接口。运行 `python -B tools/check_ntp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-network-ntp-doc-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各核对 512 组独立时间向量和 8 个 UDP 回环场景，覆盖错误来源、过期应答、RATE 拒绝、未同步、超时及后续恢复。固定报文覆盖 2036 年回绕和负 Unix 时间。修正 README 中的异常处理示例后，已从解包目录单独编译检查该示例，两份重建归档相同。当前只处理未认证的 48 字节基本报文，按毫秒采集本机时间，不调整系统时钟。后续验证 Linux、独立时间服务和多源筛选。
+[8 个入口](../dev/release-materials/provenance/core-network-ntp-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各核对 512 组独立时间向量和 8 个 UDP 回环场景，覆盖错误来源、过期应答、RATE 拒绝、未同步、超时及后续恢复。固定报文覆盖 2036 年回绕和负 Unix 时间。修正 README 中的异常处理示例后，已从解包目录单独编译检查该示例，两份重建归档相同。当前只处理未认证的 48 字节基本报文，按毫秒采集本机时间，不调整系统时钟。后续验证 Linux、独立时间服务和多源筛选。
 
 [coap 2.0.1](../lib/bindings/coap/README.md) 用纯 xlang 实现单播报文编解码、URI 路径与查询选项、四种基本方法、捎带响应、独立应答和超时重传。保留 12 个旧接口，修复路径选项增量和长度编码。运行 `python -B tools/check_coap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
@@ -110,17 +110,17 @@
 
 [enet 2.0.0](../lib/bindings/enet/README.md) 基于 ENet 1.3.18，支持 IPv4 主机、连接事件、按通道可靠或不可靠收发、分片、广播、队列限制、压缩、CRC32、断开和重连。保留 15 个旧接口。运行 `python -B tools/check_enet_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-network-enet-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种运行方式均由回环中继丢弃首个指定数据报，观察到重传。独立 C 对端核对 128 KiB 二进制分片往返、128 条有序消息和断开数据。另测压缩下的空包、单槽位重连、旧连接失效、队列上限、无响应超时和多客户端广播。两次完整构建的 DLL 与归档逐字节一致。后续验证 Linux、跨机负载和长期丢包恢复。
+[8 个入口](../dev/release-materials/provenance/core-network-enet-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种运行方式均由回环中继丢弃首个指定数据报，观察到重传。独立 C 对端核对 128 KiB 二进制分片往返、128 条有序消息和断开数据。另测压缩下的空包、单槽位重连、旧连接失效、队列上限、无响应超时和多客户端广播。两次完整构建的 DLL 与归档逐字节一致。后续验证 Linux、跨机负载和长期丢包恢复。
 
 ### 文字与国际化候选
 
 [harfbuzz 2.0.0](../lib/bindings/harfbuzz/README.md) 使用 HarfBuzz 12.3.2 进行单个文本段的 OpenType 排版，提供字形编号、UTF-8 字节簇位置、推进量、偏移、边界、断行标志和可变字体设置。运行 `python -B tools/check_harfbuzz_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[6 个入口](../dev/release-materials/provenance/core-text-harfbuzz-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用同版 hb-shape 对照 10 组共 66 个字形，每个字形核对 11 项数据。覆盖拉丁连字与字距、组合附标、阿拉伯语、日文横竖排、非均匀缩放和可变字重，另测字体集合和错误恢复。复用同一上游对象的两份归档相同。后续验证 Linux、长文本性能和分段排版联测。
+[6 个入口](../dev/release-materials/provenance/core-text-harfbuzz-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用同版 hb-shape 对照 10 组共 66 个字形，每个字形核对 11 项数据。覆盖拉丁连字与字距、组合附标、阿拉伯语、日文横竖排、非均匀缩放和可变字重，另测字体集合和错误恢复。复用同一上游对象的两份归档相同。后续验证 Linux、长文本性能和分段排版联测。
 
-[icu 2.0.0](../lib/bindings/icu/README.md) 使用 ICU 77.1，支持正规化、大小写折叠、字素和词句分段、段落双向分析、排序键及区域日期数字格式。运行 `python -B tools/check_icu_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild --harfbuzz-report dev/release-materials/provenance/core-text-harfbuzz-win-x64-20261227.json` 可复查本机完整联测。独立验证可省略最后一项及路径。
+[icu 2.0.0](../lib/bindings/icu/README.md) 使用 ICU 77.1，支持正规化、大小写折叠、字素和词句分段、段落双向分析、排序键及区域日期数字格式。运行 `python -B tools/check_icu_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild --harfbuzz-report dev/release-materials/provenance/core-text-harfbuzz-typed-win-x64-20261227.json` 可复查本机完整联测。独立验证可省略最后一项及路径。
 
-[7 个入口](../dev/release-materials/provenance/core-text-icu-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。23 组样本与 Node.js Intl 对照，另有 35 组与 Python Unicode 正规化和大小写折叠对照。联测将双向文本段交给 HarfBuzz，验证连字、阿拉伯语和数字的视觉顺序与原文 UTF-8 字节位置。两次归档一致。后续验证 Linux、更多区域及跨脚本自动分段。
+[7 个入口](../dev/release-materials/provenance/core-text-icu-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。23 组样本与 Node.js Intl 对照，另有 35 组与 Python Unicode 正规化和大小写折叠对照。联测将双向文本段交给 HarfBuzz，验证连字、阿拉伯语和数字的视觉顺序与原文 UTF-8 字节位置。两次归档一致。后续验证 Linux、更多区域及跨脚本自动分段。
 
 ### 消息通信候选
 
@@ -144,7 +144,7 @@
 
 [opentelemetry 2.0.0](../lib/bindings/opentelemetry/README.md) 用纯 xlang 实现 W3C 上下文传递、父级采样、跨度生命周期、事件、异常、链接和关联日志。支持仪表、累计计数器和显式分桶直方图，通过 OTLP HTTP JSON 分信号导出。保留 8 个辅助接口。运行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
+[10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
 
 ### 已验证的源码候选
 

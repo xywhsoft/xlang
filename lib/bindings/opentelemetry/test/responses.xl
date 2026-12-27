@@ -30,7 +30,7 @@ func main(...) as int
             bool rejected = false
             try
                 app.flush(dest)
-            catch IOError
+            catch IOError caught
                 rejected = true
             end
             assert rejected and app.pending() == 1
@@ -44,7 +44,7 @@ func main(...) as int
     bool closed = false
     try
         app.flush(dest, "logs")
-    catch RuntimeError
+    catch RuntimeError caught
         closed = true
     end
     assert closed and app.pending("logs") == 1

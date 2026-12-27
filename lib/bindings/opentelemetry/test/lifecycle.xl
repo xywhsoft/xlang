@@ -15,7 +15,7 @@ assert string.contains(snapshot, "after") and string.contains(snapshot, "\"code\
 bool refused = false
 try
     first.event("after end")
-catch RuntimeError
+catch RuntimeError caught
     refused = true
 end
 assert refused and not first.recording()
@@ -23,12 +23,12 @@ auto second = telemetry.startSpan("second", "consumer", startNs=102)
 try
     second.finish(101)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     second.finish(104)
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert second.recording() and telemetry.payload() == snapshot
 telemetry.clear()
@@ -40,7 +40,7 @@ assert telemetry.pending("metrics") == 1 and telemetry.pending("logs") == 1
 try
     telemetry.counter("counter", 1, 10)
     assert false
-catch ValueError
+catch ValueError caught
 end
 telemetry.clear("metrics")
 assert telemetry.pending() == 1 and telemetry.pending("logs") == 1
@@ -52,7 +52,7 @@ end
 try
     small.log(value)
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert small.pending("logs") == 0
 small.log("ok")
@@ -64,7 +64,7 @@ end
 try
     many.text("too many", "1")
     assert false
-catch ValueError
+catch ValueError caught
 end
 many.flag("0", true)
 assert many.remove("0")

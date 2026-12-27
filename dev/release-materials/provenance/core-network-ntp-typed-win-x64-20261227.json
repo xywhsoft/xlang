@@ -1,0 +1,103 @@
+{
+  "name": "ntp",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/query.xl": "be20d1e1fb75e6d303d1f6ef622fbc3146aae5b0b2df18dda849e13f814dad1e",
+    "README.md": "3735b71b1932702f0e8fbc8d855d2ed427307960672cd442a4b6fc2caf778908",
+    "src/client.xl": "6e55a2869165ca33e917455de30222c46b8be540004708df5390a8d0efcf93e6",
+    "src/packet.xl": "e99e79c348103a7ea1cafc3ae9c29b67c395e5a2d889b6df721ec4adf6dfe8dd",
+    "test/errors.xl": "6309463b91f6831ee7a9263a11108dc20c6700d66ba762403e8cb15f35126619",
+    "test/loopback.xl": "09602217e4a298084d57a97102242065f746764ccf6ebe61209a5addd9fe1670",
+    "test/timestamps.xl": "d8aba7c599a9c90c3cbe365a0895677dd5733655dbe3e4f5bbb81125394249bc",
+    "test/vectors.xl": "3bb5e6032f6070c33f459899368c7844fbc8e3d5b37e281503d2255a62a0537e",
+    "xlang.package.json": "a6a7992b5ab878a7c162c00ad2b46b571409985d24364a58b8d062fcf0885807"
+  },
+  "tests": [
+    {
+      "source": "extlib_ntp.xl",
+      "sha256": "4fb27a664ee9bdde6ae50b4340df3153e98fc6436a8f911f66d2726ae757bd27"
+    },
+    {
+      "source": "query.xl",
+      "sha256": "be20d1e1fb75e6d303d1f6ef622fbc3146aae5b0b2df18dda849e13f814dad1e"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "6309463b91f6831ee7a9263a11108dc20c6700d66ba762403e8cb15f35126619"
+    },
+    {
+      "source": "loopback.xl",
+      "sha256": "09602217e4a298084d57a97102242065f746764ccf6ebe61209a5addd9fe1670"
+    },
+    {
+      "source": "timestamps.xl",
+      "sha256": "d8aba7c599a9c90c3cbe365a0895677dd5733655dbe3e4f5bbb81125394249bc"
+    },
+    {
+      "source": "vectors.xl",
+      "sha256": "3bb5e6032f6070c33f459899368c7844fbc8e3d5b37e281503d2255a62a0537e"
+    },
+    {
+      "source": "01_read_client_header_bits.xl",
+      "sha256": "c7a3a2fba352d03db3a815b6bac50f16c447fae9d0d9c23d83ea95fb3e6eb387"
+    },
+    {
+      "source": "02_convert_transmit_timestamp.xl",
+      "sha256": "ef23b96e7fd8344d9e2601c22d1e72e4a37d6906fd59a5b3497fceaa960cd33b"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/ntp-win_x64-iu2lzk20/ntp-win_x64.zip",
+  "archiveSha256": "99f3e9a5f8a8dbf6c1bacb9bde84144667d422b3fdca52107b4877c82d91732d",
+  "reference": {
+    "peer": "local Python UDP IPv4 and IPv6",
+    "scenarios": {
+      "jit": [
+        "filter",
+        "v3-ipv6",
+        "rate",
+        "unsynced",
+        "stratum16",
+        "reversed",
+        "timeout",
+        "recovery"
+      ],
+      "aot": [
+        "filter",
+        "v3-ipv6",
+        "rate",
+        "unsynced",
+        "stratum16",
+        "reversed",
+        "timeout",
+        "recovery"
+      ]
+    },
+    "vectors": 512,
+    "vectorsSha256": "e4b665ea415d68e90a10dc3253ffd548f6a8d74dbdd4d8740a539e8c9d6b9fbb"
+  },
+  "builders": {
+    "check_ntp_extlib.py": "4c8753d1560146bd11785fbff4a640bcb26fd039cb3853bff0cc77f9085827bd",
+    "check_ml_extlibs.py": "045bc577464ce93d3a1f8472a615690ad5474d7edf2dec1a3cf2dbb9ef39bd07"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "xl check README samples from the unpacked archive",
+    "legacy request and decoder, independent UDP request inspection",
+    "SNTP v3/v4 timestamps, offset and delay, 2036 era rollover, negative Unix time",
+    "source and origin filtering, truncated and oversized packets, RATE, LI, stratum and reversal",
+    "bounded timeout and successful follow-up query",
+    "byte-identical source archive in another directory"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/ntp-win_x64-repeat-q8ddjmfv/ntp-win_x64.zip",
+    "archiveSha256": "99f3e9a5f8a8dbf6c1bacb9bde84144667d422b3fdca52107b4877c82d91732d"
+  }
+}
