@@ -2,8 +2,8 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from check_xrt_editor import (CASES, check_buffer_signature, check_publish_signature, completion,
-                              location, publish_overloads, query_overloads)
+from check_xrt_editor import (CASES, check_buffer_signature, check_http_signatures, check_publish_signature,
+                              completion, http_fields, location, publish_overloads, query_overloads, reconnect)
 from eco_packages import XRT_BINDINGS
 
 
@@ -84,6 +84,57 @@ class EditorTests(unittest.TestCase):
                      (dict(native, returns="Other"), call, 1, detail)]:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 check_buffer_signature(*args)
+
+    def test_http_signature_must_match_completed_arguments_and_all_variants(self):
+        variants = (("string",), ("string", "FormLimits"), ("Buffer",), ("Buffer", "FormLimits"))
+        call = "xhttp.FormCodec.measure("
+
+        def signature(*types):
+            return dict(label=call + ", ".join(types) + ") as c_size",
+                        parameters=[dict(label=t) for t in types])
+
+        items = [signature("string"), signature("string", "xhttp.FormLimits"),
+                 signature("Buffer"), signature("Buffer", "xhttp.FormLimits")]
+        first = dict(signatures=items, activeSignature=0, activeParameter=0)
+        # No preceding argument to distinguish the overloads yet.
+        check_http_signatures(first, call, "func(Buffer) as c_size", ("Buffer",), "c_size", variants)
+        result = dict(first, activeSignature=3, activeParameter=1)
+        detail = "func(Buffer,xhttp.FormLimits) as c_size"
+        args = (call, detail, variants[-1], "c_size", variants)
+        check_http_signatures(result, *args)
+        for change in (dict(activeSignature=1), dict(activeParameter=0), dict(signatures=items[1:]),
+                       dict(signatures=[items[2], *items[1:]]),
+                       dict(signatures=[dict(items[0], label=call + "string) as int"), *items[1:]])):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                check_http_signatures(dict(result, **change), *args)
+        with self.assertRaisesRegex(ValueError, "completion"):
+            check_http_signatures(result, call, "func(string,xhttp.FormLimits) as c_size", *args[2:])
+
+    def test_http_editor_has_no_argument_and_preserves_the_nullable_return(self):
+        signature = dict(label="request.trailers() as xhttp.HttpRequestFields?", parameters=[])
+        result = dict(signatures=[signature], activeSignature=0)
+        args = ("request.trailers(", "func() as xhttp.HttpRequestFields?", (), "HttpRequestFields?", ((),))
+        check_http_signatures(result, *args)
+        with self.assertRaisesRegex(ValueError, "active signature"):
+            check_http_signatures(dict(result, activeParameter=0), *args)
+        with self.assertRaisesRegex(ValueError, "incorrect signature"):
+            changed = dict(signature, label=signature["label"][:-1])
+            check_http_signatures(dict(result, signatures=[changed]), *args)
+
+    def test_form_catalog_rejects_missing_duplicate_and_changed_measure_overloads(self):
+        key = ("xhttp", "xhttp.FormCodec.measure")
+        rows = [dict(returns="c_size", parameters=[dict(type=t) for t in types])
+                for types in [("string",), ("string", "FormLimits"), ("Buffer",), ("Buffer", "FormLimits")]]
+        for records in [[], rows[:3], [*rows[:3], rows[2]], [*rows[:3], dict(rows[3], returns="int")]]:
+            with self.subTest(records=records), self.assertRaisesRegex(ValueError, "catalog"):
+                http_fields(None, {key: records}, None, None)
+
+    def test_reconnect_needs_both_key_and_identity(self):
+        key = ("xwork", "xwork.ModelRoute.enableReconnect")
+        for params in [[], ["string"], ["string", "Buffer"]]:
+            row = dict(parameters=[dict(type=t) for t in params], returns="bool")
+            with self.subTest(params=params), self.assertRaisesRegex(ValueError, "catalog"):
+                reconnect(None, {key: [row]}, None, None)
 
     def test_mqtt_active_signature_must_select_the_payload_and_packet_id(self):
         params = [("output", "Buffer", ""), ("qos", "int", ""), ("topic", "string", ""), ("payload", "bytes", ""),

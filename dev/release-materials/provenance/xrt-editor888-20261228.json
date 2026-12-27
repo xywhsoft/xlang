@@ -1,0 +1,664 @@
+{
+  "scope": "Windows x64 888. Isolated IDE directory, language server and CLI. GUI tasks tracked separately.",
+  "trial": "xrt-trial888-20261228.json",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "preview": "editor584/preview",
+  "manifestSha256": "f177999d9fa1e4501a7ff9026ac3a8cdc5fc319f6a0a80be170b1e762f80c640",
+  "previewFiles": 3177,
+  "lessonFiles": 900,
+  "programs": 888,
+  "extensionEntries": 16246,
+  "inputs": {
+    "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "packages": "b9625141cb48ee9d2aba758f02dec1795e974bde0b7b16240ac27441e1e952e8",
+    "catalog": "0fa3ad5f570bd004c699ce1305be336502ff07ea5ef0d3f8f54e181cefeb0663"
+  },
+  "probes": 49,
+  "checksPerProbe": 2,
+  "units": 292,
+  "cli": {
+    "0": {
+      "source": "lessons\\xhttp\\examples\\form_in_place.xl",
+      "sha256": "5b343c353956954be4e11eee79606f794094fc34760cbfa9e7dbe924274d9254",
+      "stdout": "5905b66e24ef04daf3e791e58b6cb29b76e2a6d5efd23a5698fc834d36b6b2bd",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "1": {
+      "source": "lessons\\xhttp\\examples\\edit_request_fields.xl",
+      "sha256": "7349f2fd9fb1d233cefa88d7feb7d2243fed8b965358a837d991c0f1b2d920ce",
+      "stdout": "0c49cf108e031afa2c1c516016a8d92f7620287d132ec325460b8bd264730672",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "2": {
+      "source": "lessons\\xmqtt\\examples\\copy_publish_payload.xl",
+      "sha256": "d38be298f3bb106f9addc062df22157511ada81c1ba87f58ea4242bbc5b47a9d",
+      "stdout": "9ed3d6c1856114fa8b26166b9dc14e24d2d70a58d75ffed992a8dcc8ed43481a",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "3": {
+      "source": "lessons\\xwork\\examples\\reconnect_model.xl",
+      "sha256": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+      "stdout": "9ca62c0371bb153cebbc4f553ea83bb9ba8b31ccdd5d53cd89c7d37302306018",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "4": {
+      "source": "lessons\\xmail\\examples\\inspect_multipart.xl",
+      "sha256": "4a99330298658a73e3fc31abec197559221e4fb206ab2d975d996d48b0330ca3",
+      "stdout": "57026ddc649a3ec5a74deb4a716fa1e245edc6fdb50239bc3619c9b7351c305c",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "5": {
+      "source": "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\editor584\\preview1\\form_in_place.xl",
+      "sha256": "c6b708662f5f0d431cd4963eb2807818bc35a13da4f8732cd04a9e582a5da693",
+      "stdout": "e25b686ee8746ef377f2adedfd95d7c107f7cf4876562a277837797749e3f634",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "editor": {
+    "inputsSha256": {
+      "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+      "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "packages": "b9625141cb48ee9d2aba758f02dec1795e974bde0b7b16240ac27441e1e952e8",
+      "catalog": "0fa3ad5f570bd004c699ce1305be336502ff07ea5ef0d3f8f54e181cefeb0663"
+    },
+    "cases": {
+      "xacme": {
+        "example": "registry.xl",
+        "sourceSha256": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d",
+        "catalogId": "extension:xacme.DnsProvider.ProviderId:dcddf594a1608f67",
+        "symbol": "xacme.DnsProvider.ProviderId",
+        "definition": "release/win_x64/extlibs/xacme/src/xacme.xl",
+        "line": 93,
+        "signature": "xacme.DnsProvider.ProviderId(int index) as string",
+        "completion": "func(int) as string",
+        "transcriptSha256": "d4cce9ca28f4763d79a3058eac7a08c5bf3476e97e6b60cbc5a692170351170a"
+      },
+      "xcron": {
+        "example": "describe_local.xl",
+        "sourceSha256": "00b32a86e82a47b2254b7c0bfe0ccd6dddd2101078a4fcd505ea4ee1a9337eaf",
+        "catalogId": "extension:xcron.isValid:3de16be5a281d677",
+        "symbol": "xcron.isValid",
+        "definition": "release/win_x64/extlibs/xcron/src/local.xl",
+        "line": 2,
+        "signature": "crontab.isValid(string expr) as bool",
+        "completion": "func(string) as bool",
+        "transcriptSha256": "92ccd84be16a993ef8318667dce93443b5d6611f0716a358c9f284fcca39dceb"
+      },
+      "xhttp": {
+        "example": "inspect_set_cookie.xl",
+        "sourceSha256": "68e7f6319c1779396b0b96f83cd3a33331468456180a4f35aff063e11c460569",
+        "catalogId": "extension:xhttp.parseSetCookie:3e8628438f0eee55",
+        "symbol": "xhttp.parseSetCookie",
+        "definition": "release/win_x64/extlibs/xhttp/src/cookie.xl",
+        "line": 29,
+        "signature": "xhttp.parseSetCookie(bytes data) as xhttp.SetCookie",
+        "completion": "func(bytes) as xhttp.SetCookie",
+        "transcriptSha256": "bbc1b832a7de44f9c14527eaf6ec3c371fbc59dd8a8593e6145c13ea2b3d93c1"
+      },
+      "xhttp-client": {
+        "example": "reuse_cached_response.xl",
+        "sourceSha256": "5da217c1c935f45699d331f9538b30e06b78ae979760dc3ceafa75a99c0f287e",
+        "catalogId": "extension:xhttp-client.HttpClient.defaults:f25c13c803b37ccf",
+        "symbol": "xhttp_client.HttpClient.defaults",
+        "definition": "release/win_x64/extlibs/xhttp-client/src/client.xl",
+        "line": 260,
+        "signature": "client.HttpClient.defaults() as client.HttpClientConfig",
+        "completion": "func() as client.HttpClientConfig",
+        "transcriptSha256": "8aee1ebaa80267e62576a50fb7d6d9dba7b53d991994a97b1291a74d026d5e63"
+      },
+      "xhttp-policy": {
+        "example": "choose_retry_delay.xl",
+        "sourceSha256": "5f5b395445f9c9a8fc58241da9c4531845f94240067d94e811480a39fdf1b6c5",
+        "catalogId": "extension:xhttp-policy.RetryPolicy.statusDefault:c0b0257ca4672396",
+        "symbol": "xhttp_policy.RetryPolicy.statusDefault",
+        "definition": "release/win_x64/extlibs/xhttp-policy/src/transfer.xl",
+        "line": 41,
+        "signature": "policy.RetryPolicy.statusDefault(c_ushort) as bool",
+        "completion": "func(c_ushort) as bool",
+        "transcriptSha256": "7aafe8c3a795d34dc81626c8934d52954c1daba44b1bd0c4c4407cdd652c00df"
+      },
+      "xhttp-server": {
+        "example": "configure_event_reply.xl",
+        "sourceSha256": "6a930c9679e48f87fa8728e71a7d8abbdfa06fa545ca09d63911001679d1ca0e",
+        "catalogId": "extension:xhttp-server.sendComment:e4cf6d97dac5a2fa",
+        "symbol": "xhttp_server.sendComment",
+        "definition": "release/win_x64/extlibs/xhttp-server/src/wire.xl",
+        "line": 187,
+        "signature": "server.sendComment(xhttp.HttpBodyStream stream, string comment) as c_int",
+        "completion": "func(xhttp.HttpBodyStream,string) as c_int",
+        "transcriptSha256": "a2871ee1880d5d1c063697ddba624dc30340081d501cf4850479cf1a1b76c5ef"
+      },
+      "ximap": {
+        "example": "watch_local_mailbox.xl",
+        "sourceSha256": "314fc774e9a1cdad00540ba9a28af7e0eb465c7be9b5bf49efab78ff5893709f",
+        "catalogId": "extension:ximap.mailboxInfoUpdate:8f7d985783e2965f",
+        "symbol": "ximap.mailboxInfoUpdate",
+        "definition": "release/win_x64/extlibs/ximap/src/session.xl",
+        "line": 116,
+        "signature": "imap.mailboxInfoUpdate(bytes line, imap.MailboxInfo current) as (c_int, imap.MailboxInfo)",
+        "completion": "func(bytes,imap.MailboxInfo) as (c_int,imap.MailboxInfo)",
+        "transcriptSha256": "909bbe9c5f60d64c782486180d617fd29ec0c00215cd52184733154777575829"
+      },
+      "xjwt": {
+        "example": "require_issuer_and_audience.xl",
+        "sourceSha256": "f1b5e94c951bc8043de367a6ad77deb558d504bc413e1818360b849ef80e2364",
+        "catalogId": "extension:xjwt.sign:ace8fb07abbb5ce4",
+        "symbol": "xjwt.sign",
+        "definition": "release/win_x64/extlibs/xjwt/src/results.xl",
+        "line": 30,
+        "signature": "xjwt.sign(var claims, c_int algorithm, string? keyPem, string? keyId = ..., string? issuer = ..., string? audience = ..., string? subject = ..., c_int expireSeconds = ..., string? jti = ...) as string",
+        "completion": "func(var,c_int,string?,string?,string?,string?,string?,c_int,string?) as string",
+        "transcriptSha256": "0f994d4839b9556d6eddcd103b822cb4b984a918dbdb10fafd973246ba6eb2d7"
+      },
+      "xllm": {
+        "example": "estimate_text.xl",
+        "sourceSha256": "38aaa709b9586af3d4217b663fc9b70b8588cb5fba77e383db43db618775267c",
+        "catalogId": "extension:xllm.Llm.estimateTextTokens:492d3472e8188d9b",
+        "symbol": "xllm.Llm.estimateTextTokens",
+        "definition": "release/win_x64/extlibs/xllm/src/xllm.xl",
+        "line": 155,
+        "signature": "model.Llm.estimateTextTokens(string) as uint64",
+        "completion": "func(string) as uint64",
+        "transcriptSha256": "4372f63340042918a6fa5b4e646f068db99173f88a4a333fd51517809a9cae36"
+      },
+      "xllm-session": {
+        "example": "output_budget.xl",
+        "sourceSha256": "55994282518140803cda5c8930b5e6a437a2304698c3f8594b11d09b5186888c",
+        "catalogId": "extension:xllm-session.Session.computeOutputReserve:d7f74e06210045b4",
+        "symbol": "xllm_session.Session.computeOutputReserve",
+        "definition": "release/win_x64/extlibs/xllm-session/src/xllm_session.xl",
+        "line": 375,
+        "signature": "session.Session.computeOutputReserve(uint64, c_uint) as c_uint",
+        "completion": "func(uint64,c_uint) as c_uint",
+        "transcriptSha256": "12d4847e0685de735146bc97fea1901655723471d33c7824421264c180f0180e"
+      },
+      "xmail": {
+        "example": "inspect_multipart.xl",
+        "sourceSha256": "4a99330298658a73e3fc31abec197559221e4fb206ab2d975d996d48b0330ca3",
+        "catalogId": "extension:xmail.messageMultipartInfo:02811a430933d6e7",
+        "symbol": "xmail.messageMultipartInfo",
+        "definition": "release/win_x64/extlibs/xmail/src/message.xl",
+        "line": 50,
+        "signature": "mail.messageMultipartInfo(bytes source, bytes boundary, c_size maxParts = ..., c_size maxHeaderBytes = ..., c_size maxHeaders = ...) as mail.MultipartInfo",
+        "completion": "func(bytes,bytes,c_size,c_size,c_size) as mail.MultipartInfo",
+        "transcriptSha256": "4b4ed9d3fd36e27e6976c6e2aaa567ee61269674443b434dbe21e9ae1c09d7de"
+      },
+      "xmqtt": {
+        "example": "compat_subscribe.xl",
+        "sourceSha256": "7f2ca782ce8604ffaf0715049448af4cacf867001e9ac2c16f79543f53858c8e",
+        "catalogId": "extension:xmqtt.subscribe:394aaba59dd105a7",
+        "symbol": "xmqtt.subscribe",
+        "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+        "line": 124,
+        "signature": "mqtt.subscribe(int packetId, string topic, int qos = ...) as string",
+        "completion": "func(int,string,int) as string",
+        "transcriptSha256": "39dcaf4188754ae6fa6132cf1f314efe6e5e98c11cb26732572f83f5fe7a2503"
+      },
+      "xoauth2": {
+        "example": "reuse_transport.xl",
+        "sourceSha256": "dabac13aa3169b53ce6a1e227c68d2d7d0b50259641fcebcdfdbf177d0c1a7d4",
+        "catalogId": "extension:xoauth2.cleanupPending:bc7211f3f28202b9",
+        "symbol": "xoauth2.cleanupPending",
+        "definition": "release/win_x64/extlibs/xoauth2/src/transport.xl",
+        "line": 20,
+        "signature": "oauth.cleanupPending(int timeoutMs = ...) as (bool, c_size)",
+        "completion": "func(int) as (bool,c_size)",
+        "transcriptSha256": "784603e0c7306dbffc01e4b1e6fd0aa99beb99bc54a8f63d42c5b1d619e1f262"
+      },
+      "xpop3": {
+        "example": "capability_line.xl",
+        "sourceSha256": "8d6547ad1b426242abc9a9ef6329c2650f1f171b03749c4b4e197355cc996863",
+        "catalogId": "extension:xpop3.Pop3.capability:a8f71330951a8ab4",
+        "symbol": "xpop3.Pop3.capability",
+        "definition": "release/win_x64/extlibs/xpop3/src/wire.xl",
+        "line": 73,
+        "signature": "pop.Pop3.capability(string) as c_uint",
+        "completion": "func(string) as c_uint",
+        "transcriptSha256": "1020bcb473ced5946872f1970be22a99da81ccdb702dbfd10bf0b1eb407ad121"
+      },
+      "xredis": {
+        "example": "compat_arguments.xl",
+        "sourceSha256": "bbc5e5bb928fc73f4a2de0a3c96394806641a1d020b7a0aa17261f5f7b4df764",
+        "catalogId": "extension:xredis.encode:bc9bd14819cf77ee",
+        "symbol": "xredis.encode",
+        "definition": "release/win_x64/extlibs/xredis/src/compat.xl",
+        "line": 15,
+        "signature": "redis.encode(var args) as string",
+        "completion": "func(var) as string",
+        "transcriptSha256": "ce50f7ceb223c0aaca409681299b5ed06426c136dcc455e2e172ac2f25245f78"
+      },
+      "xrpc": {
+        "example": "methods_lookup.xl",
+        "sourceSha256": "1eb58b391c184e6d8cd868d4b8222fe83b2253865114af316ced8acec335f3c6",
+        "catalogId": "extension:xrpc.Methods.open:101b5c02fd3ea38e",
+        "symbol": "xrpc.Methods.open",
+        "definition": "release/win_x64/extlibs/xrpc/src/methods.xl",
+        "line": 33,
+        "signature": "rpc.Methods.open(array<string>, int, rpc.MethodsConfig) as rpc.Methods",
+        "completion": "func(array<string>,int,rpc.MethodsConfig) as rpc.Methods",
+        "transcriptSha256": "d15871e45bab513c3c6a3522599522dec93106ec5b802e9d4372d7d453a962ec"
+      },
+      "xrudp": {
+        "example": "transport_parameters.xl",
+        "sourceSha256": "af4856c0382d2bf8168c957f3a7c2ce2c11781c5b9d2422ad7cd4f9c5716054d",
+        "catalogId": "extension:xrudp.Handshake.parametersEncode:58cc4975b89400bb",
+        "symbol": "xrudp.Handshake.parametersEncode",
+        "definition": "release/win_x64/extlibs/xrudp/src/handshake.xl",
+        "line": 50,
+        "signature": "r.Handshake.parametersEncode(r.Parameters, Buffer) as c_uint",
+        "completion": "func(r.Parameters,Buffer) as c_uint",
+        "transcriptSha256": "267f36c9cbd89d5b8615181c531555e68653c3f266c554f7c4491c0f974b6f6a"
+      },
+      "xsmtp": {
+        "example": "reply_sequence.xl",
+        "sourceSha256": "c322aff0c81134ab840a8ea856098e7b18ce46c1482b7d40c43f1b66c3965642",
+        "catalogId": "extension:xsmtp.Smtp.replyParserInit:5a524c29cc04ed43",
+        "symbol": "xsmtp.Smtp.replyParserInit",
+        "definition": "release/win_x64/extlibs/xsmtp/src/wire.xl",
+        "line": 50,
+        "signature": "smtp.Smtp.replyParserInit(c_size) as smtp.ReplyParser",
+        "completion": "func(c_size) as smtp.ReplyParser",
+        "transcriptSha256": "e64bb496073efc0609fc89bab85543689a4b7adc8772ae6bf355a615145b9b62"
+      },
+      "xssh": {
+        "example": "methods_identity.xl",
+        "sourceSha256": "134f5d47314ee9d9388f43a964ea53adc8ae1c8740a9a40bef1c3f5ed5dd7f36",
+        "catalogId": "extension:xssh.AuthMethod.hostNameValid:5823a252fe83d2bb",
+        "symbol": "xssh.AuthMethod.hostNameValid",
+        "definition": "release/win_x64/extlibs/xssh/src/auth.xl",
+        "line": 183,
+        "signature": "s.AuthMethod.hostNameValid(string) as bool",
+        "completion": "func(string) as bool",
+        "transcriptSha256": "1bb6c68e700cc5bf54fdc838ca1aef3b7728831def8e35f1a2e25a41349d20e8"
+      },
+      "xtp": {
+        "example": "tls_preferences.xl",
+        "sourceSha256": "24e7dc5d16fbbba4db3d7f68d7f9190bde1afbfbe0aaf226a4ee69b3959551e4",
+        "catalogId": "extension:xtp.Session.tlsPolicyInit:634ef7396b1a9f59",
+        "symbol": "xtp.Session.tlsPolicyInit",
+        "definition": "release/win_x64/extlibs/xtp/src/session.xl",
+        "line": 247,
+        "signature": "t.Session.tlsPolicyInit(bool) as t.TlsPreferences",
+        "completion": "func(bool) as t.TlsPreferences",
+        "transcriptSha256": "6afdaa3efb7d87ba957c41910388260d496ed61071b21e01313d7920da6230d1"
+      },
+      "xwork": {
+        "example": "error_names.xl",
+        "sourceSha256": "14d4794252f064c0500cad79cdda5c479c232a4a0f3eeb8d3a70363d14b62497",
+        "catalogId": "extension:xwork.Work.errorCodeName:740fb747d0c02482",
+        "symbol": "xwork.Work.errorCodeName",
+        "definition": "release/win_x64/extlibs/xwork/src/xwork.xl",
+        "line": 200,
+        "signature": "work.Work.errorCodeName(c_uint) as string",
+        "completion": "func(c_uint) as string",
+        "transcriptSha256": "26d45867c7cca6c57ecee08ae81afe708f290acc586ea2e116e4df8323231212"
+      },
+      "xws": {
+        "example": "configure_connection.xl",
+        "sourceSha256": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+        "catalogId": "extension:xws.ConnectionOptions.defaults:07a15ba1dc37f799",
+        "symbol": "xws.ConnectionOptions.defaults",
+        "definition": "release/win_x64/extlibs/xws/src/connection_config.xl",
+        "line": 58,
+        "signature": "ws.ConnectionOptions.defaults() as ws.ConnectionConfig",
+        "completion": "func() as ws.ConnectionConfig",
+        "transcriptSha256": "aeb0b1b571f537985481b52bb0c1ce44c5946bd6b8bb66633762283b69cc5d25"
+      },
+      "xws-client": {
+        "example": "connect_synchronously.xl",
+        "sourceSha256": "2752c3f0c32a346757a9ffc7d840e5ae06d3f32a8f45c86c74c00f2ef30023a2",
+        "catalogId": "extension:xws-client.Client.request:b7b992036c8b7cfa",
+        "symbol": "xws_client.Client.request",
+        "definition": "release/win_x64/extlibs/xws-client/src/client.xl",
+        "line": 68,
+        "signature": "websocket.Client.request(string) as __xl6_import_xhttp_HttpRequest",
+        "completion": "func(string) as __xl6_import_xhttp_HttpRequest",
+        "transcriptSha256": "85e7ae56d554c8aa7f5b71b39880fc73de216197723fb46c56b6a83021443cd9"
+      },
+      "xws-group": {
+        "example": "group_lifecycle.xl",
+        "sourceSha256": "33adb54ad9428fcdb7fe1df54d11d2c9cb0822a08e8f3ef5383b6c6bec41929c",
+        "catalogId": "extension:xws-group.Group.open:ba275d7532ef03a2",
+        "symbol": "xws_group.Group.open",
+        "definition": "release/win_x64/extlibs/xws-group/src/group.xl",
+        "line": 25,
+        "signature": "groups.Group.open(c_size) as groups.Group",
+        "completion": "func(c_size) as groups.Group",
+        "transcriptSha256": "c8fc2b26000a606ead8fb359080fb6973691a8e1133f0e18c6fe265ef8f5c4ae"
+      },
+      "xws-server": {
+        "example": "configure_server.xl",
+        "sourceSha256": "d1c6f4af42cce97f1b54ca598f4edf9b68df694004fc0fd8171ec95aa0ab90da",
+        "catalogId": "extension:xws-server.Server.valid:cab6d06c2ea22b6b",
+        "symbol": "xws_server.Server.valid",
+        "definition": "release/win_x64/extlibs/xws-server/src/server.xl",
+        "line": 49,
+        "signature": "websocket.Server.valid(websocket.ServerConfig, string) as bool",
+        "completion": "func(websocket.ServerConfig,string) as bool",
+        "transcriptSha256": "0b33b286b1741dc5eea329c1fc5e5d148999aab8df1d89aecfd2b130217eb535"
+      }
+    },
+    "queryOverloads": {
+      "string": {
+        "example": "repeated_query_params.xl",
+        "sourceSha256": "615a46fd8810dfd01d21f267151f21b94f1c0193a9a7d5c16c94400c94c85f1f",
+        "catalogId": "extension:xhttp.QueryParams.indexOf:229856a4623830f4",
+        "symbol": "xhttp.QueryParams.indexOf",
+        "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+        "line": 80,
+        "signature": "query.indexOf(string, int) as int",
+        "completion": "func(string,int) as int",
+        "transcriptSha256": "e7b521ef31b1e1db9598830e33cb69d89c32e1fbe386acf8c74fa60e8f7bd07d"
+      },
+      "bytes": {
+        "example": "repeated_query_params.xl",
+        "sourceSha256": "c34c69d2c0789df2daa438bed13c66a442ccd2caf5de6d59e6f042b10bbf97fb",
+        "catalogId": "extension:xhttp.QueryParams.indexOf:bbd9eee73b941837",
+        "symbol": "xhttp.QueryParams.indexOf",
+        "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+        "line": 81,
+        "signature": "query.indexOf(bytes, int) as int",
+        "completion": "func(bytes,int) as int",
+        "transcriptSha256": "5922b4aab1efdde5a84df790c7831dba375a784f592cc1aced1a482b6f8b9d17"
+      }
+    },
+    "queryBuffers": {
+      "atInto": {
+        "example": "query_buffer.xl",
+        "sourceSha256": "a9c0d62894207c53d58bdf63a2421ab81592e6b3ecd3dc1aae18ebe472953a97",
+        "catalogId": "extension:xhttp.QueryParams.atInto:da37f94c10b612f2",
+        "symbol": "xhttp.QueryParams.atInto",
+        "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+        "line": 66,
+        "signature": "query.atInto(c_size, Buffer) as xhttp.QueryFieldInfo",
+        "completion": "func(c_size,Buffer) as xhttp.QueryFieldInfo",
+        "transcriptSha256": "2ffac586dc740122f293a6bc17b56f584ecd78aeb8d6a5318b4519da629d8b2d"
+      },
+      "nextInto": {
+        "example": "query_buffer.xl",
+        "sourceSha256": "a9c0d62894207c53d58bdf63a2421ab81592e6b3ecd3dc1aae18ebe472953a97",
+        "catalogId": "extension:xhttp.QueryParamsIter.nextInto:e344a5b346b75ab4",
+        "symbol": "xhttp.QueryParamsIter.nextInto",
+        "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+        "line": 161,
+        "signature": "fields.nextInto(Buffer output) as xhttp.QueryFieldInfo",
+        "completion": "func(Buffer) as xhttp.QueryFieldInfo",
+        "transcriptSha256": "16584e4c9f4b4ebab02fda68a2666e2be17f36c090875df01594af19d7d82591"
+      }
+    },
+    "publishOverloads": {
+      "publishFrameSize": {
+        "Buffer": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "d2d4710088d1550c2adb2cfbe8b7d29ca6a1070a6ff73ee92d2061c13476d166",
+          "catalogId": "extension:xmqtt.publishFrameSize:1d60cef5c62298e4",
+          "symbol": "xmqtt.publishFrameSize",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 33,
+          "signature": "mqtt.publishFrameSize(int qos, string topic, Buffer payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+          "completion": "func(int,string,Buffer,int,bool,bool) as c_size",
+          "transcriptSha256": "a51fed15a9e99c572de135cc7a7b7d6e7c91a06abdef06ad01343a11adb66f9a"
+        },
+        "string": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "e799a2697b38ac4281044beff562325a9e14f19b4719bcdb3d8c1b8bf15523eb",
+          "catalogId": "extension:xmqtt.publishFrameSize:5bad7f54c824f356",
+          "symbol": "xmqtt.publishFrameSize",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 31,
+          "signature": "mqtt.publishFrameSize(int qos, string topic, string payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+          "completion": "func(int,string,string,int,bool,bool) as c_size",
+          "transcriptSha256": "f345143c850d6d3fd2dda9f2d7de75025b4542315f3c23182fe6e6c230c1ac23"
+        },
+        "bytes": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "4e44a7fde48f73725e57d01a4fea41b69d8379f60fa021f4ce557e7ad90bec9c",
+          "catalogId": "extension:xmqtt.publishFrameSize:c98a8418f027aca4",
+          "symbol": "xmqtt.publishFrameSize",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 32,
+          "signature": "mqtt.publishFrameSize(int qos, string topic, bytes payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+          "completion": "func(int,string,bytes,int,bool,bool) as c_size",
+          "transcriptSha256": "8f38eed5e1ae6d7ee1113943ffcddbd57fbef03be75071a35c132cb28fe3fed5"
+        }
+      },
+      "publishFrameInto": {
+        "Buffer": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "d2d4710088d1550c2adb2cfbe8b7d29ca6a1070a6ff73ee92d2061c13476d166",
+          "catalogId": "extension:xmqtt.publishFrameInto:e7c7328cdf1edceb",
+          "symbol": "xmqtt.publishFrameInto",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 39,
+          "signature": "mqtt.publishFrameInto(Buffer output, int qos, string topic, Buffer payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+          "completion": "func(Buffer,int,string,Buffer,int,bool,bool) as c_size",
+          "transcriptSha256": "37df950a3d2072d254b20660c0d230ffca7c6c7ebfdb8741cbc079c6b728f753"
+        },
+        "string": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "4dccd8021c4e8139bef28a3b7ba5d59cf220b8be4dc4254c1f946781a7087adf",
+          "catalogId": "extension:xmqtt.publishFrameInto:2726f43f13519400",
+          "symbol": "xmqtt.publishFrameInto",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 37,
+          "signature": "mqtt.publishFrameInto(Buffer output, int qos, string topic, string payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+          "completion": "func(Buffer,int,string,string,int,bool,bool) as c_size",
+          "transcriptSha256": "eb491cf2d1f97947b3d9cf791c8d30a2e21586d60582fc563942f0bdac622224"
+        },
+        "bytes": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "e55338c261a718131d57d6aab5b3e75c678911211ee77051ab0e68e4a7a9e10b",
+          "catalogId": "extension:xmqtt.publishFrameInto:c76cd005c31a47a5",
+          "symbol": "xmqtt.publishFrameInto",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 38,
+          "signature": "mqtt.publishFrameInto(Buffer output, int qos, string topic, bytes payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as c_size",
+          "completion": "func(Buffer,int,string,bytes,int,bool,bool) as c_size",
+          "transcriptSha256": "ed8ee810892c55cf7d20cd15deea76c9090294243971795885ad6591e50d5a51"
+        }
+      },
+      "publishFrame": {
+        "Buffer": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "7693a91e2b6f15ca77ecce862b476e7eff71c85fb2420bccb2c78ffc259a0a81",
+          "catalogId": "extension:xmqtt.publishFrame:7edde43eb4ae39d0",
+          "symbol": "xmqtt.publishFrame",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 49,
+          "signature": "mqtt.publishFrame(int qos, string topic, Buffer payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as Buffer",
+          "completion": "func(int,string,Buffer,int,bool,bool) as Buffer",
+          "transcriptSha256": "9529a51f6d527a14f8625b1ada5ba978bf4d5de3e82ae61742540d497a5138dc"
+        },
+        "string": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "6b4ab8d0261e96a0ddfdb64c5d78c955ed6f1439a4116ff092cbea879b9a183f",
+          "catalogId": "extension:xmqtt.publishFrame:8a17f7a290406e15",
+          "symbol": "xmqtt.publishFrame",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 41,
+          "signature": "mqtt.publishFrame(int qos, string topic, string payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as Buffer",
+          "completion": "func(int,string,string,int,bool,bool) as Buffer",
+          "transcriptSha256": "ee09d1ed1b1c6750d0d9d9ac850acd83849c256951ff4d0a306aecadef840fe5"
+        },
+        "bytes": {
+          "example": "publish_buffer.xl",
+          "sourceSha256": "58cef5121018cc879d76cb20aeeadc16b7e5f7634adff26edbbb89422c18b319",
+          "catalogId": "extension:xmqtt.publishFrame:efa121748417a779",
+          "symbol": "xmqtt.publishFrame",
+          "definition": "release/win_x64/extlibs/xmqtt/src/compat.xl",
+          "line": 45,
+          "signature": "mqtt.publishFrame(int qos, string topic, bytes payload, int packetId = ..., bool retain = ..., bool duplicate = ...) as Buffer",
+          "completion": "func(int,string,bytes,int,bool,bool) as Buffer",
+          "transcriptSha256": "4d79942fa9b1371b8b3dfd54d12e453a3d5c717538c329a3653b0b0ec1cf163d"
+        }
+      }
+    },
+    "httpFields": {
+      "measure(string)": {
+        "example": "form_in_place.xl",
+        "sourceSha256": "8b90970ba3322a65c0273f908e1275a1c7055f6d84f6a96aa96655abbe680527",
+        "catalogId": "extension:xhttp.FormCodec.measure:f4eaea6700654ddf",
+        "symbol": "xhttp.FormCodec.measure",
+        "definition": "release/win_x64/extlibs/xhttp/src/form.xl",
+        "line": 58,
+        "signature": "xhttp.FormCodec.measure(string) as c_size",
+        "completion": "func(string) as c_size",
+        "transcriptSha256": "e985afe8884e7ecd433fe97c542ec538400d4746d044617d2d94639ad2675cce"
+      },
+      "measure(string,FormLimits)": {
+        "example": "form_in_place.xl",
+        "sourceSha256": "edf2451b51bc3f9570245ad71a3be48da18998937db5964379bff00d6c25a914",
+        "catalogId": "extension:xhttp.FormCodec.measure:0cffeb119a7849ea",
+        "symbol": "xhttp.FormCodec.measure",
+        "definition": "release/win_x64/extlibs/xhttp/src/form.xl",
+        "line": 59,
+        "signature": "xhttp.FormCodec.measure(string, xhttp.FormLimits) as c_size",
+        "completion": "func(string,xhttp.FormLimits) as c_size",
+        "transcriptSha256": "3ea1edfa49cc9f78971d91536b9136e096b63c5b10c7df4fc197a96a49e14c20"
+      },
+      "measure(Buffer)": {
+        "example": "form_in_place.xl",
+        "sourceSha256": "5b343c353956954be4e11eee79606f794094fc34760cbfa9e7dbe924274d9254",
+        "catalogId": "extension:xhttp.FormCodec.measure:d412deaed14fff05",
+        "symbol": "xhttp.FormCodec.measure",
+        "definition": "release/win_x64/extlibs/xhttp/src/form.xl",
+        "line": 60,
+        "signature": "xhttp.FormCodec.measure(string) as c_size",
+        "completion": "func(Buffer) as c_size",
+        "transcriptSha256": "0e74f7cc06964c38d5c1561a5165418ac101c5a8df2da5baea9318dcc53370aa"
+      },
+      "measure(Buffer,FormLimits)": {
+        "example": "form_in_place.xl",
+        "sourceSha256": "6d08b5d538384691e74a725ad5cb74f0e2db3cb7f5d967ab519245b28f2777d5",
+        "catalogId": "extension:xhttp.FormCodec.measure:2a56bdbe6f9266c7",
+        "symbol": "xhttp.FormCodec.measure",
+        "definition": "release/win_x64/extlibs/xhttp/src/form.xl",
+        "line": 61,
+        "signature": "xhttp.FormCodec.measure(Buffer, xhttp.FormLimits) as c_size",
+        "completion": "func(Buffer,xhttp.FormLimits) as c_size",
+        "transcriptSha256": "59a9eb8db1b1051ec4b7ca42bfcebb6534f189bbd1b301cbab719349c8c3b6bc"
+      },
+      "parseInPlace(Buffer)": {
+        "example": "form_in_place.xl",
+        "sourceSha256": "5b343c353956954be4e11eee79606f794094fc34760cbfa9e7dbe924274d9254",
+        "catalogId": "extension:xhttp.FormIndex.parseInPlace:dfc7b3b28ece04e8",
+        "symbol": "xhttp.FormIndex.parseInPlace",
+        "definition": "release/win_x64/extlibs/xhttp/src/form.xl",
+        "line": 35,
+        "signature": "fields.parseInPlace(Buffer) as c_size",
+        "completion": "func(Buffer) as c_size",
+        "transcriptSha256": "d3a5d29208bd89ca2f1df4336332c0d1ff8355c4fa8a176d1d41a731f24d916e"
+      },
+      "parseInPlace(Buffer,FormLimits)": {
+        "example": "form_in_place.xl",
+        "sourceSha256": "c31c637ea0865dcc1b9e41611fb5631b63a9b426b95e55522877ee5e1f87e726",
+        "catalogId": "extension:xhttp.FormIndex.parseInPlace:bc6ef0666e056f6c",
+        "symbol": "xhttp.FormIndex.parseInPlace",
+        "definition": "release/win_x64/extlibs/xhttp/src/form.xl",
+        "line": 36,
+        "signature": "fields.parseInPlace(Buffer, xhttp.FormLimits) as c_size",
+        "completion": "func(Buffer,xhttp.FormLimits) as c_size",
+        "transcriptSha256": "a90ca1fc857a83f2b5248013ecf6b239c84038af0c773be7721d37033851be31"
+      },
+      "at(c_size)": {
+        "example": "form_in_place.xl",
+        "sourceSha256": "5b343c353956954be4e11eee79606f794094fc34760cbfa9e7dbe924274d9254",
+        "catalogId": "extension:xhttp.FormIndex.at:631cdbd210fce0ce",
+        "symbol": "xhttp.FormIndex.at",
+        "definition": "release/win_x64/extlibs/xhttp/src/form.xl",
+        "line": 38,
+        "signature": "fields.at(c_size) as xhttp.FormRange",
+        "completion": "func(c_size) as xhttp.FormRange",
+        "transcriptSha256": "8be91e80beab6d2237abc30c7c678bb4edf0fd3a1f3253254e2fdb9f425e18be"
+      },
+      "editHeaders()": {
+        "example": "edit_request_fields.xl",
+        "sourceSha256": "7349f2fd9fb1d233cefa88d7feb7d2243fed8b965358a837d991c0f1b2d920ce",
+        "catalogId": "extension:xhttp.HttpRequest.editHeaders:649a96f2a7bb5c42",
+        "symbol": "xhttp.HttpRequest.editHeaders",
+        "definition": "release/win_x64/extlibs/xhttp/src/request.xl",
+        "line": 48,
+        "signature": "request.editHeaders() as xhttp.HttpRequestFieldEditor",
+        "completion": "func() as xhttp.HttpRequestFieldEditor",
+        "transcriptSha256": "0f20e1db9438f73aca3e4e3d511cb2cb70bbabbb21013f8757423b1ab017461c"
+      },
+      "editTrailers()": {
+        "example": "edit_request_fields.xl",
+        "sourceSha256": "7349f2fd9fb1d233cefa88d7feb7d2243fed8b965358a837d991c0f1b2d920ce",
+        "catalogId": "extension:xhttp.HttpRequest.editTrailers:2ef55de7aeba5ccb",
+        "symbol": "xhttp.HttpRequest.editTrailers",
+        "definition": "release/win_x64/extlibs/xhttp/src/request.xl",
+        "line": 81,
+        "signature": "request.editTrailers() as xhttp.HttpRequestFieldEditor",
+        "completion": "func() as xhttp.HttpRequestFieldEditor",
+        "transcriptSha256": "736ba3cbea39b8d1ee45475ed58431ba07c4aa05f01fc523de22a3a6fb6c6529"
+      },
+      "trailers()": {
+        "example": "edit_request_fields.xl",
+        "sourceSha256": "7349f2fd9fb1d233cefa88d7feb7d2243fed8b965358a837d991c0f1b2d920ce",
+        "catalogId": "extension:xhttp.HttpRequest.trailers:2914950503729203",
+        "symbol": "xhttp.HttpRequest.trailers",
+        "definition": "release/win_x64/extlibs/xhttp/src/request.xl",
+        "line": 80,
+        "signature": "request.trailers() as xhttp.HttpRequestFields?",
+        "completion": "func() as xhttp.HttpRequestFields?",
+        "transcriptSha256": "8f579e47d3fe1c0b01cc96d7edfca22b064580bfaa890625364c310ef2212d67"
+      }
+    },
+    "modelReconnect": {
+      "example": "reconnect_model.xl",
+      "sourceSha256": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+      "catalogId": "extension:xwork.ModelRoute.enableReconnect:83824c7b4f912a12",
+      "symbol": "xwork.ModelRoute.enableReconnect",
+      "definition": "release/win_x64/extlibs/xwork/src/xwork.xl",
+      "line": 1857,
+      "signature": "route.enableReconnect(string, string) as bool",
+      "completion": "func(string,string) as bool",
+      "transcriptSha256": "a4c05161c4b83b1b8b81340bfe33e97d735a4ce3cd375688fb553b36931dd43f"
+    },
+    "scope": "One call per package, 14 XHTTP, nine MQTT and one XWORK probe via stdio. No GUI validation."
+  },
+  "notes": [
+    "Only local use. The IDE and server use the desktop522 baseline. Fonts remain on this machine. The compiler, SDK and native packages match the 888 archive.",
+    "Validated the catalog with its pinned frontend and SDK after an initial check detected a newer mainline lib/xrt/xrt.h.",
+    "Signature help omits the argument currently being typed. With one Buffer argument, measure displays the string overload first, returns all four signatures and navigates to the Buffer definition. Both two-argument probes resolve the first argument correctly.",
+    "The first GUI run exited 1 even though the XACME task returned 0. It is not counted as a GUI pass. GUI checks are separate from these stdio probes."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "editor584/manifest.json": "f177999d9fa1e4501a7ff9026ac3a8cdc5fc319f6a0a80be170b1e762f80c640",
+    "editor584/compose2.py": "8ee72433d03cad55c16290c2622120b34bf8da524b42f034cc765f3dbf0cc583",
+    "editor584/compose2.log": "0887a500c60ef5cb669c175d5f3a63dcedbe4a0a0992186308006e927e8f0cf2",
+    "editor584/unit.py": "15520f1a0dd8c4e0ada9b65dbc7bfd082b1f1bf80dccbd865294953fb133ffba",
+    "editor584/unit1.log": "ced7a159328f74807326c7a1fda1d444bbf8b2724cdaaf634715877ea148fd15",
+    "editor584/unit1.json": "577afc8b2037cb03ef95e46499d0e84849e6e3f3572aa54d98e9b8d518faf7bb",
+    "editor584/verify.py": "0f5c816a9b52509f0fb26a45ab50b8707103ac644e474a50c2cc975790bfbf1a",
+    "editor584/lsp1.log": "3d06b8481cb4297ddc13a4bc30ba387a4df57ea8a62d68c856c42799c814126b",
+    "editor584/lsp1/report.json": "e63931aa95e0ee2beed02e905b17050d814bdfa0505f4f419c166c1fc717c77a",
+    "editor584/src/tools/check_xrt_editor.py": "15071773aac39486f9e22d9ca2b0ada616bcf399518be91d537f81a91cc685fe",
+    "editor584/src/tools/test_check_xrt_editor.py": "ab37a1eb24bec34644824dce527031c4112ee58ee4643fe1f708334dc4d68bb7",
+    "editor584/preview/README.md": "9d1a0477f9bc35341456426d788f3eab37917b779b97234934953d269ca7f8aa",
+    "desktop522/manifest.json": "064af58b1718da00a3735073ad022e3bf18fc25b38702e5a7be7edd411a3c906",
+    "form583/stage/report.json": "968fbe49a8fd1173cc8c6a7d18c0655dd70beb9f4a56ecf9965d05bb6a1d8ae4",
+    "form583/ntrial1/inputs.json": "2e6c998d19f4d55b0a4e5d274ba8d51ba34d050f55f3b7376ab32451c4a6855c",
+    "form583/nativecat5-catalog/generation-report.json": "d4f3987f2579bc8dc5ab71afa2ad461788c3d16ffb8100eaaed734696ac4abd9",
+    "form583/catalog-src/lib/xrt/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "form583/catalog-src/ide/tools/refresh_extensions.py": "5396f07274c60bb1ea70c9b17444dc6c3c3afbfcfd6f971739fb4652e90fb829",
+    "editor584/preview/release/win_x64/data/commands.json": "0fa3ad5f570bd004c699ce1305be336502ff07ea5ef0d3f8f54e181cefeb0663",
+    "editor584/preview/release/win_x64/xlangs.exe": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "editor584/preview/release/win_x64/xlang_ide.exe": "461eab8bd07185d6dce0aeed3cd1e12126ed71e5ec912d6c35b7bdd48f48e0a8",
+    "editor584/preview1/results.json": "978679b8c518121a665935a469f4a393423fdcf34529b81a8f796e866e197cc8",
+    "editor584/preview1.log": "c49c2db01b68f52ba9036586d54bce9b8cab716d0ff0cd9599e8ec2add31f4e8",
+    "editor584/preview.py": "7c339aa78546540766dc55bfaf199b81e99f7d3dc4333494cac22c26f454738f",
+    "editor584/preview1/form_in_place.xl": "c6b708662f5f0d431cd4963eb2807818bc35a13da4f8732cd04a9e582a5da693",
+    "editor584/compose1.err": "2f900e5f3e6b59666375c2e3d808409996a95f01b32a9053252b5299f0894808",
+    "editor584/gui1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/gui1.err": "b54828815c352ff67fcda19de70b2efb4b85ada12ca9e0a2f980045e970a4c04",
+    "editor584/gui1/xacme/stdout.log": "272980408924a8832ce1ffd971ac5d1f3ccea489880ecbea72dd3d3a023d3dfa"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_editor.py": "15071773aac39486f9e22d9ca2b0ada616bcf399518be91d537f81a91cc685fe",
+    "tools/test_check_xrt_editor.py": "ab37a1eb24bec34644824dce527031c4112ee58ee4643fe1f708334dc4d68bb7"
+  }
+}

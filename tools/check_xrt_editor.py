@@ -84,7 +84,8 @@ def completion(result, word, span, declaration, alternatives=()):
     return selected
 
 
-def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer_output=False, payload=None):
+def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer_output=False, payload=None,
+          http_signature=None):
     body = entry.read_text("utf8")
     word = row["name"].split(".")[-1]
     offset = body.index(call + typed) + len(call) - 1
@@ -111,7 +112,9 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
     require(active["label"].startswith(call) and len(active["parameters"]) == len(row["parameters"]),
             f"signature mismatch for {word}")
 
-    if payload:
+    if http_signature:
+        check_http_signatures(help_result, call, detail, *http_signature)
+    elif payload:
         check_publish_signature(row, active, help_result["activeParameter"], detail, payload)
     elif alternatives:
         types = [p["type"] for p in row["parameters"]]
@@ -138,6 +141,94 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
     require(cursor("definition", span["start"], 3) == target, f"stale definition for {word}")
     return dict(example=entry.name, sourceSha256=digest(entry), catalogId=row["id"], symbol=row["name"],
                 definition=row["source"], line=row["sourceLine"], signature=active["label"], completion=detail)
+
+
+def check_http_signatures(result, call, detail, kinds, result_type, variants):
+    """The server projects away the current argument while the user is editing it."""
+    def qualified(kind):
+        return "xhttp." + kind if kind.startswith(("Form", "Http")) else kind
+
+    def labels(types):
+        return tuple(qualified(kind) for kind in types)
+
+    expected = {labels(types) for types in variants}
+    selected = labels(kinds)
+    suffix = " as " + qualified(result_type)
+    require(selected in expected and detail == f"func({','.join(selected)})" + suffix,
+            f"incorrect completion for {call}")
+    signatures = result["signatures"]
+    actual = [tuple(p["label"] for p in s["parameters"]) for s in signatures]
+    require(len(actual) == len(expected) and set(actual) == expected,
+            f"incomplete or duplicated signatures for {call}")
+    for item, types in zip(signatures, actual):
+        require(item["label"] == call + ", ".join(types) + ")" + suffix, f"incorrect signature for {call}")
+    # Before the first comma a string and a Buffer may be indistinguishable.
+    # Once the comma is typed the preceding argument must select the overload.
+    slot = len(kinds) - 1 if kinds else None
+    active = actual[result["activeSignature"]]
+    require(result.get("activeParameter") == slot and len(active) == len(selected)
+            and active[:-1] == selected[:-1], f"incorrect active signature for {call}")
+
+
+def http_fields(runtime, rows, out, run_probe):
+    variants = {
+        "FormCodec.measure": (("string",), ("string", "FormLimits"), ("Buffer",), ("Buffer", "FormLimits")),
+        "FormIndex.parseInPlace": (("Buffer",), ("Buffer", "FormLimits")),
+        "FormIndex.at": (("c_size",),),
+        "HttpRequest.editHeaders": ((),),
+        "HttpRequest.editTrailers": ((),),
+        "HttpRequest.trailers": ((),),
+    }
+    results = {}
+    for member_name, signatures in variants.items():
+        owner, method = member_name.split(".")
+        receiver = {"HttpRequest": "request", "FormCodec": "xhttp.FormCodec", "FormIndex": "fields"}[owner]
+        result_type = {"editHeaders": "HttpRequestFieldEditor", "editTrailers": "HttpRequestFieldEditor",
+                       "trailers": "HttpRequestFields?", "at": "FormRange"}.get(method, "c_size")
+        symbol = "xhttp." + member_name
+        found = rows.get(("xhttp", symbol), [])
+        choices = {tuple(p["type"] for p in row["parameters"]): row for row in found}
+        require(len(found) == len(signatures) and set(choices) == set(signatures)
+                and all(row["returns"] == result_type for row in found), f"incorrect catalog for {symbol}")
+        targets = {k: location(runtime, "xhttp", row, method) for k, row in choices.items()}
+        source = "edit_request_fields.xl" if owner == "HttpRequest" else "form_in_place.xl"
+        lesson = runtime / "extlibs/xhttp/examples" / source
+        call = receiver + "." + method + "("
+        for kinds in signatures:
+            key = method + "(" + ",".join(kinds) + ")"
+            work = out / "http-fields" / key
+            work.mkdir(parents=True)
+            entry = work / source
+            body = lesson.read_text("utf8")
+            values = {"Buffer": "input", "string": '"name=hot+tea&sample=%00%FF"',
+                      "FormLimits": "limits", "c_size": "c_size(0)"}
+            typed = ", ".join(values[k] for k in kinds)
+            if "FormLimits" in kinds:
+                body = body.replace("    auto fields =", "    xhttp.FormLimits limits\n"
+                                    "    limits.MaxFields = c_size(2)\n    auto fields =", 1)
+            if method in ("measure", "parseInPlace"):
+                require(body.count(call + "input)") == 1, f"missing {symbol} in {source}")
+                body = body.replace(call + "input)", call + typed + ")")
+            entry.write_text(body, encoding="utf8", newline="\n")
+            others = [target for k, target in targets.items() if k != kinds]
+            results[key] = run_probe(work, entry, call, choices[kinds], targets[kinds], alternatives=others,
+                                     typed=typed, http_signature=(kinds, result_type, signatures))
+    return results
+
+
+def reconnect(runtime, rows, out, run_probe):
+    symbol = "xwork.ModelRoute.enableReconnect"
+    found = rows.get(("xwork", symbol), [])
+    require(len(found) == 1 and [p["type"] for p in found[0]["parameters"]] == ["string", "string"]
+            and found[0]["returns"] == "bool", f"incorrect catalog for {symbol}")
+    target = location(runtime, "xwork", found[0], "enableReconnect")
+    work = out / "reconnect"
+    work.mkdir()
+    entry = work / "reconnect_model.xl"
+    shutil.copyfile(runtime / "extlibs/xwork/examples" / entry.name, entry)
+    case = run_probe(work, entry, "route.enableReconnect(", found[0], target)
+    require(case["completion"] == "func(string,string) as bool", "unexpected model reconnect signature")
+    return case
 
 
 def check_buffer_signature(row, active, parameter, detail):
@@ -293,10 +384,12 @@ def verify(server, runtime, catalog, out):
     overloads = query_overloads(runtime, rows, out, run_probe)
     buffers = query_buffers(runtime, rows, out, run_probe)
     publish = publish_overloads(runtime, rows, out, run_probe)
+    fields = http_fields(runtime, rows, out, run_probe)
+    model = reconnect(runtime, rows, out, run_probe)
     require(inputs() == original, "server, runtime or catalog changed during validation")
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
-                  publishOverloads=publish,
-                  scope="One call per package, four XHTTP and nine MQTT probes via stdio. No GUI validation.")
+                  publishOverloads=publish, httpFields=fields, modelReconnect=model,
+                  scope="One call per package, 14 XHTTP, nine MQTT and one XWORK probe via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 
