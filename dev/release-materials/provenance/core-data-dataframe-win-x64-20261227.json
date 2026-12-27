@@ -1,0 +1,107 @@
+{
+  "name": "dataframe",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/inventory.xl": "9879fc5cd67f0166486084778074bd956da23309536c3bde83ea7c95e097164d",
+    "examples/orders.xl": "299d00e6bfa8c3886c78755d6b05e4148a1dd9d80eef56ce679c68d3a65983cd",
+    "README.md": "53144dec36e06a6573fdb3df2fbfcb5445bc3f7d3caf4cd2fb2d6ba42f34c86d",
+    "src/dataframe.xl": "9dff256498df420c2d57d3ee037f91f4f88353228dfed1e0a9de3dde7d0b75a5",
+    "test/errors.xl": "1ea0e60954ae389e841b61a189dee779a56148448bdad7a9c3b5768a9d665eec",
+    "test/joins.xl": "c88b5663dc674a1c23019b9267f5c60b63332adf1c3d0b959479c0290a77ddf1",
+    "test/missing.xl": "7607eee04c57f20db420b51562ebabfbcd02a9c530b74e7688dd9835de171ae8",
+    "test/tables.xl": "1433f3e119ac018f2c8182b938abbc234e975ade287ee6b727f4b7b3919ee07d",
+    "xlang.package.json": "60a2db7b6bf2b2c3a3ec765d640d29d5fe2574062cb6c24e3b4b2fe7c8edd4ba"
+  },
+  "tests": [
+    {
+      "source": "extlib_dataframe.xl",
+      "sha256": "56aa7ef32e89a46dcb9c36992e4a8fd5ef73f1535be484927d7eba5415c4bf8f"
+    },
+    {
+      "source": "inventory.xl",
+      "sha256": "9879fc5cd67f0166486084778074bd956da23309536c3bde83ea7c95e097164d"
+    },
+    {
+      "source": "orders.xl",
+      "sha256": "299d00e6bfa8c3886c78755d6b05e4148a1dd9d80eef56ce679c68d3a65983cd"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "1ea0e60954ae389e841b61a189dee779a56148448bdad7a9c3b5768a9d665eec"
+    },
+    {
+      "source": "joins.xl",
+      "sha256": "c88b5663dc674a1c23019b9267f5c60b63332adf1c3d0b959479c0290a77ddf1"
+    },
+    {
+      "source": "missing.xl",
+      "sha256": "7607eee04c57f20db420b51562ebabfbcd02a9c530b74e7688dd9835de171ae8"
+    },
+    {
+      "source": "tables.xl",
+      "sha256": "1433f3e119ac018f2c8182b938abbc234e975ade287ee6b727f4b7b3919ee07d"
+    },
+    {
+      "source": "01_compare_mean_and_median.xl",
+      "sha256": "d3a9bac33b693bda1f1feb7738b83a1f89618674fd74055927929939fc9acadd"
+    },
+    {
+      "source": "sqlite_joins.xl",
+      "sha256": "8f6c52b3119406a5b764af017460942b916d075d5ecca079d03514abe6913fe0"
+    },
+    {
+      "source": "readme-0.xl",
+      "sha256": "3f935f012ff91b52bd6123c5865d185bb82e1e2c6f5295929b5bb7fedc613c4a"
+    },
+    {
+      "source": "readme-1.xl",
+      "sha256": "5a39c9832a20bf593d7420d211bc8460411df267e58fd69ba28005cf3c49a5ab"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/dataframe-win_x64-fbbxmqsw/dataframe-win_x64.zip",
+  "archiveSha256": "b5bdab2e1700a095c1360098aa9d89a6e93fcfe8611a4bf222fb5a248da428cf",
+  "reference": {
+    "sqlite": "3.55.0",
+    "rows": {
+      "inner-1": 222,
+      "left-1": 230,
+      "right-1": 229,
+      "outer-1": 237,
+      "semi-1": 40,
+      "anti-1": 8,
+      "inner-2": 123,
+      "left-2": 139,
+      "right-2": 134,
+      "outer-2": 150,
+      "semi-2": 32,
+      "anti-2": 16,
+      "cross": 1728
+    },
+    "totalRowsPerMode": 3288
+  },
+  "builders": {
+    "check_dataframe_extlib.py": "eeebb0c2181d50494164d595f10367cb3a69d2de2c602c8d8e5a5fa59e7e8e85",
+    "check_core_extlibs.py": "0007f38dd49dd4a3a1e0350c1729d138b53cff08a8c5ec27f8fab6508398dd3b",
+    "check_ml_extlibs.py": "b134c49a42e5cde488c06297e20b5beb0ac34ac6ba89045af007c67ab0ed8710"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy statistics and orders, README examples",
+    "SQLite ordered result comparison for one and two keys and a cross join",
+    "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
+    "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/dataframe-win_x64-repeat-9xwrjqj2/dataframe-win_x64.zip",
+    "archiveSha256": "b5bdab2e1700a095c1360098aa9d89a6e93fcfe8611a4bf222fb5a248da428cf"
+  }
+}

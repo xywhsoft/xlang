@@ -1,0 +1,140 @@
+"""Check nullable dataframe joins against SQLite and verify an unpacked source package."""
+import argparse
+import json
+from pathlib import Path
+import platform
+import random
+import shutil
+import sqlite3
+import tempfile
+
+from check_ml_extlibs import PLATFORM, ROOT, archive_package, compiler_identity, sha, tree, verify
+
+
+BINDING = ROOT / "lib/bindings/dataframe"
+
+
+def build(work):
+    package = work / "extlibs/dataframe"
+    shutil.copytree(BINDING, package)
+    return archive_package(package, work)
+
+
+def sql_reference(work):
+    """Compare complete result order, nulls, duplicate keys and values with SQLite."""
+    rng = random.Random(1129)
+    keys = [("x", "1"), ("", ""), ("a:", "b"), ("a", ":b"), ("x\0y", "1"), ("x", "1\0y"),
+            ("茶", "绿"), (None, ""), ("", None), ("a", None), (None, None)]
+    left = [(a, b, str(i), None if i % 7 == 0 else f"L{i}") for i, (a, b) in enumerate(
+        keys + [("left", "only")] + rng.choices(keys, k=36))]
+    right = [(f"R{i}", b, None if i % 9 == 0 else str(i), a) for i, (a, b) in enumerate(
+        keys + [("right", "only")] + rng.choices(keys, k=24))]
+    source = work / "sqlite_joins.xl"
+    lines = ['import dataframe', '', 'func dump(dataframe.Frame frame)',
+             '    for i in range(frame.count())', '        auto fields = frame.nullableRow(i)',
+             '        array<string> encoded = []', '        for value in fields',
+             '            if value == null', '                encoded.push("-")', '            else',
+             '                encoded.push(Buffer(value).hex())', '            end', '        end',
+             '        println(string.join(encoded, "|"))', '    end', 'end', '',
+             'auto a = dataframe.Frame(["k", "part", "l", "x"])',
+             'auto b = dataframe.Frame(["y", "part", "r", "k"])']
+    for name, records in [("a", left), ("b", right)]:
+        for row in records:
+            literal = json.dumps(row, ensure_ascii=False).replace("\\u0000", "\\0")
+            lines.append(f"{name}.appendNullable({literal})")
+    db = sqlite3.connect(":memory:")
+    expected = []
+    counts = {}
+    try:
+        db.execute("CREATE TABLE a(k TEXT, part TEXT, l TEXT, x TEXT)")
+        db.execute("CREATE TABLE b(y TEXT, part TEXT, r TEXT, k TEXT)")
+        db.executemany("INSERT INTO a VALUES(?,?,?,?)", left)
+        db.executemany("INSERT INTO b VALUES(?,?,?,?)", right)
+        for keys_used in (["k"], ["k", "part"]):
+            # In the single-key test, remove the second 'part' column to avoid a name collision.
+            single = len(keys_used) == 1
+            match = "a.k = b.k" if single else "a.k = b.k AND a.part = b.part"
+            target = 'b.select(["y","r","k"])' if single else "b"
+            fields = "a.k, a.part, a.l, a.x, b.y, b.r"
+            right_fields = "b.k, " + ("a.part" if single else "b.part") + ", a.l, a.x, b.y, b.r"
+            for how in ("inner", "left", "right", "outer", "semi", "anti"):
+                if how == "inner":
+                    sql = f"SELECT {fields} FROM a JOIN b ON {match} ORDER BY a.rowid,b.rowid"
+                elif how == "right":
+                    sql = f"SELECT {right_fields} FROM b LEFT JOIN a ON {match} ORDER BY b.rowid,a.rowid"
+                elif how in ("semi", "anti"):
+                    negate = "NOT " if how == "anti" else ""
+                    sql = f"SELECT a.* FROM a WHERE {negate}EXISTS(SELECT 1 FROM b WHERE {match}) ORDER BY a.rowid"
+                else:
+                    sql = f"SELECT {fields} FROM a LEFT JOIN b ON {match} ORDER BY a.rowid,b.rowid"
+                rows = db.execute(sql).fetchall()
+                if how == "outer":
+                    rows += db.execute(f"SELECT {right_fields} FROM b LEFT JOIN a ON {match} "
+                                       "WHERE a.rowid IS NULL ORDER BY b.rowid").fetchall()
+                label = f"{how}-{len(keys_used)}"
+                lines += [f'println("{label}")', f'dump(a.joinOn({target}, {json.dumps(keys_used)}, "{how}"))']
+                counts[label] = len(rows)
+                expected.append(label)
+                expected.extend("|".join("-" if v is None else v.encode("utf-8").hex() for v in row) for row in rows)
+        rows = db.execute("SELECT l,y FROM a CROSS JOIN b ORDER BY a.rowid,b.rowid").fetchall()
+        counts["cross"] = len(rows)
+        lines += ['println("cross")', 'dump(a.select(["l"]).crossJoin(b.select(["y"])))']
+        expected.append("cross")
+        expected.extend("|".join(v.encode().hex() for v in row) for row in rows)
+    finally:
+        db.close()
+    source.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+    return source, "\n".join(expected) + "\n", counts
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--verify-rebuild", action="store_true")
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if base.is_relative_to(ROOT):
+        parser.error("Use an external work directory")
+    if platform.system() not in ("Windows", "Linux") or platform.machine().lower() not in ("amd64", "x86_64"):
+        parser.error("Use Windows or Linux x64")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"dataframe-{PLATFORM}-", dir=base))
+    print(work, flush=True)
+    compiler, sources = compiler_identity(), tree(BINDING)
+    archive, package = build(work)
+    fixture, expected, counts = sql_reference(work)
+    extra = [(fixture, expected)]
+    samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
+    if not samples:
+        raise ValueError("Missing README examples")
+    for index, sample in enumerate(samples):
+        source = work / f"readme-{index}.xl"
+        source.write_text(sample.split("```", 1)[0], encoding="utf-8")
+        extra.append((source, ""))
+    tests = verify(package, None, work, extra=extra)
+    report = {
+        "name": "dataframe", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
+        "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "reference": {"sqlite": sqlite3.sqlite_version, "rows": counts, "totalRowsPerMode": sum(counts.values())},
+        "builders": {name: sha(ROOT / "tools" / name) for name in
+                     ("check_dataframe_extlib.py", "check_core_extlibs.py", "check_ml_extlibs.py")},
+        "checks": ["check", "JIT", "AOT", "legacy statistics and orders, README examples",
+                   "SQLite ordered result comparison for one and two keys and a cross join",
+                   "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
+                   "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors"],
+    }
+    if args.verify_rebuild:
+        other = Path(tempfile.mkdtemp(prefix=f"dataframe-{PLATFORM}-repeat-", dir=base))
+        second, _ = build(other)
+        if sha(archive) != sha(second):
+            raise ValueError(f"Rebuild differs: {second}")
+        report["rebuild"] = {"archive": second.as_posix(), "archiveSha256": sha(second)}
+        report["checks"].append("byte-identical archives built in separate directories")
+    if compiler_identity() != compiler or tree(BINDING) != sources:
+        raise RuntimeError("Compiler or binding changed during verification")
+    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(tests)} cases in {package}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,4 +1,4 @@
-# dataframe 1.1.0
+# dataframe 1.2.0
 
 面向能放入内存的文本记录。适合处理从 CSV、数据库或业务代码取得的行。调用方先完成文件解析，再把各字段作为字符串交给表。
 
@@ -18,6 +18,54 @@ tea 2 40.00
 coffee 1 23.00
 ```
 
+## 缺失值和外连接
+
+[库存范例](examples/inventory.xl)把订单与库存按 SKU 做全外连接。没有库存记录的商品保留订单，没有订单的商品保留库存。已录入的空字符串保持为空。下面的例子也说明了如何区分这三种情况。
+
+```xlang
+import dataframe
+
+auto orders = dataframe.Frame(["sku", "order"])
+orders.append(["tea", "A"])
+orders.append(["milk", "B"])
+auto stock = dataframe.Frame(["sku", "quantity"])
+stock.append(["tea", ""])
+stock.append(["lemon", "3"])
+auto result = orders.join(stock, "sku", "outer", maxRows=1000)
+assert result.value(0, "quantity") == ""
+assert result.isMissing(1, "quantity")
+assert result.value(2, "order", "无订单") == "无订单"
+assert result.value(2, "sku") == "lemon"
+```
+
+用 `appendNullable(["A", null])` 显式写入缺失值。取值方式如下。
+
+| 操作 | 缺失时的行为 |
+| --- | --- |
+| `at(index, name)`、`isMissing(index, name)` | 分别返回可空字符串和是否为 null |
+| `nullableRow(index)`、`nullableColumn(name)` | 返回保留 null 的数组副本 |
+| `value(index, name)`、`row(index)`、`column(name)` | 默认抛出 ValueError，可用末尾参数 `missing="未知"` 显式指定替代文本 |
+| `filterMissing(name)`、`dropMissing(names)` | 前者保留该列缺失的行，后者只保留所列字段都存在的行。普通 `filterEqual` 跳过 null |
+| `fillMissing(name, value)` | 替换指定列的 null，保留空字符串及其他已有内容 |
+| `fill(name, method)` | 见下方五种策略 |
+
+`ffill` 按行序沿用前值，保留开头连续缺失。`bfill` 沿用后值，保留结尾连续缺失。`zero` 填入文本 0。`mean` 用非缺失数值的平均值填补。`interpolate` 根据行位置对两个已知数值之间的缺失项做线性插值，首尾不外推。后两者会检查所有非缺失项能否解析为有限数，全列缺失时保持缺失。填补、筛选、投影和连接均返回新表。
+
+## 连接规则
+
+用 `join(right, key, how="inner", maxRows=-1)` 指定一个同名键，或 `joinOn(right, ["site", "sku"], how="inner", maxRows=-1)` 指定多个同名键。重复键完整展开。键中任一项为 null 时不匹配，空字符串可以与空字符串匹配。输出先保留左表列，再追加右表非键列。右侧独有的记录会保留右表键值。其他同名列冲突抛出 ValueError。
+
+| how | 输出顺序 |
+| --- | --- |
+| `inner` | 按左表行序，为每个左行按右表行序输出所有匹配 |
+| `left` | 同上，额外保留未匹配左行 |
+| `right` | 按右表行序及匹配左行的顺序，保留未匹配右行 |
+| `outer` | 先输出左连接结果，再按原顺序追加未匹配右行 |
+| `semi`、`anti` | 分别保留有匹配或无匹配的左行，每个左行最多一次，输出只含左表列 |
+| `cross` | 用 `crossJoin(right, maxRows=-1)` 或空键列表调用，按左行、右行顺序输出全部组合 |
+
+连接会在内存中生成全部结果。预计行数较大时可设非负 `maxRows`，超过上限抛出 ValueError，不返回部分结果。默认 -1 表示不设上限。
+
 ## 表和分组
 
 ```xlang
@@ -35,13 +83,15 @@ assert groups[0].mean == 0.75
 | `Frame(columns)`、`append(fields)` | 至少一列，列名唯一且非空。每行宽度与列数相同。输入数组按值复制 |
 | `columns()`、`row(index)`、`column(name)`、`count()` | 取列名、从零计数的行、指定列的副本和总行数 |
 | `select(names)`、`filterEqual(name, value)` | 按给定顺序选择列或按精确字符串相等筛选，返回新表 |
-| `innerJoin(right, key)` | 按同名键做哈希内连接。先按左表行序，再按对应右表行序输出所有匹配，重复键完整展开。键列只保留一份，其他同名列冲突会报错 |
-| `groupBy(key, numericColumn)` | 依键首次出现顺序返回 `Group` 数组。每组有 `key`、`count`、`sum`、`mean`、`minimum`、`maximum` |
+| `innerJoin(right, key)` | 沿用原有单键内连接接口，等价于 `join(right, key, "inner")` |
+| `groupBy(key, numericColumn, skipMissing=false)` | 键或数值缺失时默认报错，传入 true 跳过缺失行。依键首次出现顺序返回 `Group` 数组。每组有 `key`、`count`、`sum`、`mean`、`minimum`、`maximum` |
 
-文本匹配区分大小写，空字符串是普通文本。数值列拒绝空串、非数值及非有限数。分组求和使用浮点补偿，超出浮点范围会报错。表没有独立的空值或定点金额类型。多对多连接会分配全部输出行。
+文本匹配区分大小写，空字符串是普通文本。数值列拒绝空串、非数值及非有限数。分组求和使用浮点补偿，超出浮点范围会报错。表没有定点金额类型。
 
 兼容原来的名称查询及 `mean(data)`、`median(data)`。这两个函数接受逗号分隔的数值，空输入保留返回零的行为。中位数处理全部分量。
 
 ## 验收
 
-运行 `python -B tools/check_core_extlibs.py --suite dataframe`，包含原有用例、教学范例、订单汇总、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。
+运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。SQLite 对照覆盖单键、复合键和笛卡尔积，逐行比较次序及内容。
+
+运行 `python -B tools/check_dataframe_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文两段 xlang 示例，比较两次构建摘要并生成验收记录。

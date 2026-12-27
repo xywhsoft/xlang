@@ -62,19 +62,24 @@ def vector_cases(work):
     yield reference_case(work)
 
 
-def table_cases():
+def table_cases(work):
+    from check_dataframe_extlib import sql_reference
+    from check_ml_extlibs import EXPECTED
+
     frame = PACKAGES / "dataframe"
     yield ROOT / "test/cases/extlib_dataframe.xl", ""
-    yield frame / "test/tables.xl", ""
-    yield frame / "test/errors.xl", ""
-    yield frame / "examples/orders.xl", "tea 2 40.00\ncoffee 1 23.00\n"
+    for part in ("test", "examples"):
+        for source in sorted((frame / part).glob("*.xl")):
+            yield source, EXPECTED["dataframe"].get(source.relative_to(frame).as_posix(), "")
+    source, expected, _ = sql_reference(work)
+    yield source, expected
 
 
 def cases(work, suite):
     packages = []
     if suite in ("all", "dataframe"):
         packages.append("dataframe")
-        yield from table_cases()
+        yield from table_cases(work)
     if suite in ("all", "vectors"):
         packages.extend(["embeddings", "vectordb"])
         yield from vector_cases(work)

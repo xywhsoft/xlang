@@ -127,10 +127,38 @@ func copyFields(array<string> fields) as array<string>
     return result
 end
 
+func copyNullable(array<string?> fields) as array<string?>
+    array<string?> result = []
+    for field in fields
+        result.push(field)
+    end
+    return result
+end
+
+func textValue(string? value, string? replacement) as string
+    if value != null then return value end
+    if replacement != null then return replacement end
+    throw ValueError "Missing value: use a nullable accessor or specify a replacement"
+end
+
+// Null keys do not compare equal. Length prefixes keep embedded delimiters and NUL unambiguous.
+func keyOf(array<string?> row, array<int> positions) as string?
+    if positions.length == 1 then return row[positions[0]] end
+    auto key = Buffer()
+    for pos in positions
+        string? value = row[pos]
+        if value == null then return null end
+        key.append(string(string.byteLen(value)) + ":")
+        key.append(value)
+    end
+    return key.text()
+end
+
 export class Frame
     private array<string> headers = []
     private dict<int> positions = {}
-    private array<array<string>> rows = []
+    // Internal rows are immutable. Views may share them, public accessors always copy.
+    private array<array<string?>> rows = []
 
     create(array<string> columns)
         if columns.length == 0 then throw ValueError "Expected columns" end
@@ -148,6 +176,22 @@ export class Frame
         return self.positions[name]
     end
 
+    private func indexes(array<string> names) as array<int>
+        array<int> result = []
+        dict<int> seen = {}
+        for name in names
+            if seen.contains(name) then throw ValueError "Duplicate column " + name end
+            seen[name] = 1
+            result.push(self.position(name))
+        end
+        return result
+    end
+
+    private func checkedRow(int index) as array<string?>
+        if index < 0 or index >= self.rows.length then throw ValueError "Row out of range" end
+        return self.rows[index]
+    end
+
     func columns() as array<string>
         return copyFields(self.headers)
     end
@@ -158,31 +202,66 @@ export class Frame
 
     func append(array<string> fields)
         if fields.length != self.headers.length then throw ValueError "Row width mismatch" end
-        self.rows.push(copyFields(fields))
+        array<string?> values = []
+        for field in fields
+            values.push(field)
+        end
+        self.rows.push(values)
     end
 
-    func row(int index) as array<string>
-        if index < 0 or index >= self.rows.length then throw ValueError "Row out of range" end
-        return copyFields(self.rows[index])
+    func appendNullable(array<string?> fields)
+        if fields.length != self.headers.length then throw ValueError "Row width mismatch" end
+        self.rows.push(copyNullable(fields))
     end
 
-    func column(string name) as array<string>
+    func at(int index, string name) as string?
+        return self.checkedRow(index)[self.position(name)]
+    end
+
+    func value(int index, string name, string? missing=null) as string
+        return textValue(self.at(index, name), missing)
+    end
+
+    func isMissing(int index, string name) as bool
+        return self.at(index, name) == null
+    end
+
+    func nullableRow(int index) as array<string?>
+        return copyNullable(self.checkedRow(index))
+    end
+
+    func nullableColumn(string name) as array<string?>
         int pos = self.position(name)
-        array<string> result = []
+        array<string?> result = []
         for fields in self.rows
             result.push(fields[pos])
         end
         return result
     end
 
+    func row(int index, string? missing=null) as array<string>
+        array<string> result = []
+        auto fields = self.checkedRow(index)
+        for value in fields
+            result.push(textValue(value, missing))
+        end
+        return result
+    end
+
+    func column(string name, string? missing=null) as array<string>
+        int pos = self.position(name)
+        array<string> result = []
+        for fields in self.rows
+            result.push(textValue(fields[pos], missing))
+        end
+        return result
+    end
+
     func select(array<string> names) as Frame
         Frame result = Frame(names)
-        array<int> selected = []
-        for name in names
-            selected.push(self.position(name))
-        end
+        auto selected = self.indexes(names)
         for fields in self.rows
-            array<string> projected = []
+            array<string?> projected = []
             for pos in selected
                 projected.push(fields[pos])
             end
@@ -195,58 +274,272 @@ export class Frame
         int pos = self.position(name)
         Frame result = Frame(self.headers)
         for fields in self.rows
-            if fields[pos] == value then result.append(fields) end
+            string? field = fields[pos]
+            if field != null and field == value then result.rows.push(fields) end
         end
         return result
     end
 
-    // Bucket every matching right row. Duplicated keys retain their multiplicity.
+    func filterMissing(string name) as Frame
+        int pos = self.position(name)
+        Frame result = Frame(self.headers)
+        for fields in self.rows
+            if fields[pos] == null then result.rows.push(fields) end
+        end
+        return result
+    end
+
+    func dropMissing(array<string> names) as Frame
+        if names.length == 0 then throw ValueError "Expected columns for dropMissing" end
+        auto selected = self.indexes(names)
+        Frame result = Frame(self.headers)
+        for fields in self.rows
+            bool keep = true
+            for pos in selected
+                if fields[pos] == null
+                    keep = false
+                    break
+                end
+            end
+            if keep then result.rows.push(fields) end
+        end
+        return result
+    end
+
+    // Share complete rows and copy only a row in which an actual fill occurs.
+    private func filled(int pos, array<string?> values) as Frame
+        Frame result = Frame(self.headers)
+        for i, fields in self.rows
+            if fields[pos] == null and values[i] != null
+                auto changed = copyNullable(fields)
+                changed[pos] = values[i]
+                result.rows.push(changed)
+            else
+                result.rows.push(fields)
+            end
+        end
+        return result
+    end
+
+    func fillMissing(string name, string value) as Frame
+        int pos = self.position(name)
+        Frame result = Frame(self.headers)
+        for fields in self.rows
+            if fields[pos] == null
+                auto changed = copyNullable(fields)
+                changed[pos] = value
+                result.rows.push(changed)
+            else
+                result.rows.push(fields)
+            end
+        end
+        return result
+    end
+
+    func fill(string name, string method) as Frame
+        int pos = self.position(name)
+        if method == "zero" then return self.fillMissing(name, "0") end
+        auto values = self.nullableColumn(name)
+        if method == "ffill" or method == "bfill"
+            string? last = null
+            for step in range(values.length)
+                int index = step
+                if method == "bfill" then index = values.length - 1 - step end
+                if values[index] == null
+                    values[index] = last
+                else
+                    last = values[index]
+                end
+            end
+        else
+            if method != "mean" and method != "interpolate" then throw ValueError "Unknown fill method" end
+            Total total = Total()
+            int count = 0
+            int previous = -1
+            float lower = 0.0
+            for i, item in values
+                if item == null then continue end
+                float current = number(item)
+                if method == "mean"
+                    total.add(current)
+                    count += 1
+                else
+                    if previous >= 0
+                        int j = previous + 1
+                        while j < i
+                            float t = float(j - previous) / float(i - previous)
+                            float estimate = lower * (1.0 - t) + current * t
+                            if not math.isFinite(estimate) then throw ValueError "Interpolation out of range" end
+                            values[j] = float.format(estimate, ".17g")
+                            j += 1
+                        end
+                    end
+                    previous = i
+                    lower = current
+                end
+            end
+            if method == "mean" and count > 0
+                return self.fillMissing(name, float.format(total.result() / float(count), ".17g"))
+            end
+        end
+        return self.filled(pos, values)
+    end
+
+    // An absent left row uses the right key columns and nulls for all other left fields.
+    private func emit(Frame result, Frame right, int leftIndex, int rightIndex,
+                      array<int> fallback, array<int> extra, int maxRows)
+        if maxRows >= 0 and result.rows.length >= maxRows then throw ValueError "Join row limit exceeded" end
+        array<string?> joined = []
+        if leftIndex >= 0
+            joined = copyNullable(self.rows[leftIndex])
+        else
+            auto other = right.rows[rightIndex]
+            for index in fallback
+                if index < 0 then joined.push(null) else joined.push(other[index]) end
+            end
+        end
+        if rightIndex >= 0
+            auto other = right.rows[rightIndex]
+            for index in extra
+                joined.push(other[index])
+            end
+        else
+            for index in extra
+                joined.push(null)
+            end
+        end
+        result.rows.push(joined)
+    end
+
     func innerJoin(Frame right, string key) as Frame
-        int leftPos = self.position(key)
-        int rightPos = right.position(key)
+        return self.join(right, key)
+    end
+
+    func join(Frame right, string key, string how="inner", int maxRows=-1) as Frame
+        return self.joinOn(right, [key], how, maxRows)
+    end
+
+    func crossJoin(Frame right, int maxRows=-1) as Frame
+        array<string> none = []
+        return self.joinOn(right, none, "cross", maxRows)
+    end
+
+    func joinOn(Frame right, array<string> keys, string how="inner", int maxRows=-1) as Frame
+        bool leftOnly = how == "semi" or how == "anti"
+        bool reverse = how == "right"
+        bool outer = how == "outer"
+        bool cross = how == "cross"
+        if not leftOnly and not reverse and not outer and not cross and how != "inner" and how != "left"
+            throw ValueError "Unknown join type"
+        end
+        if maxRows < -1 then throw ValueError "Invalid join row limit" end
+        if (keys.length == 0) != cross then throw ValueError "Only a cross join has no key columns" end
+        auto leftKeys = self.indexes(keys)
+        auto rightKeys = right.indexes(keys)
+        dict<int> keyPositions = {}
+        for i, name in keys
+            keyPositions[name] = rightKeys[i]
+        end
         array<string> names = self.columns()
-        for name in right.headers
-            if name != key then names.push(name) end
+        array<int> fallback = []
+        array<int> extra = []
+        for name in self.headers
+            if keyPositions.contains(name) then fallback.push(keyPositions[name]) else fallback.push(-1) end
+        end
+        if not leftOnly
+            for i, name in right.headers
+                if not keyPositions.contains(name)
+                    names.push(name)
+                    extra.push(i)
+                end
+            end
         end
         Frame result = Frame(names)
-        dict<array<int>> buckets = {}
-        int index = 0
-        for fields in right.rows
-            string value = fields[rightPos]
-            if not buckets.contains(value) then
-                array<int> bucket = []
-                buckets[value] = bucket
+        if cross
+            if maxRows >= 0 and right.count() > 0 and self.count() > maxRows / right.count()
+                throw ValueError "Join row limit exceeded"
             end
-            buckets[value].push(index)
-            index += 1
-        end
-        for left in self.rows
-            string value = left[leftPos]
-            if not buckets.contains(value) then continue end
-            for matchIndex in buckets[value]
-                array<string> joined = copyFields(left)
-                array<string> other = right.rows[matchIndex]
-                int i = 0
-                while i < other.length
-                    if i != rightPos then joined.push(other[i]) end
-                    i += 1
+            for i in range(self.count())
+                for j in range(right.count())
+                    self.emit(result, right, i, j, fallback, extra, maxRows)
                 end
-                result.rows.push(joined)
+            end
+            return result
+        end
+
+        // Right joins traverse the right input first but retain the same output schema.
+        Frame driver = self
+        Frame lookup = right
+        auto probeKeys = leftKeys
+        auto bucketKeys = rightKeys
+        if reverse
+            driver = right
+            lookup = self
+            probeKeys = rightKeys
+            bucketKeys = leftKeys
+        end
+        dict<array<int>> buckets = {}
+        array<bool> matched = []
+        for i, fields in lookup.rows
+            if outer then matched.push(false) end
+            auto token = keyOf(fields, bucketKeys)
+            if token == null then continue end
+            string id = textValue(token, null)
+            if not buckets.contains(id)
+                array<int> bucket = []
+                buckets[id] = bucket
+            end
+            if not leftOnly then buckets[id].push(i) end
+        end
+        for i, fields in driver.rows
+            auto token = keyOf(fields, probeKeys)
+            string id = textValue(token, "")
+            bool found = token != null and buckets.contains(id)
+            if leftOnly
+                if found == (how == "semi")
+                    if maxRows >= 0 and result.rows.length >= maxRows then throw ValueError "Join row limit exceeded" end
+                    result.rows.push(fields)
+                end
+                continue
+            end
+            if not found or token == null
+                if reverse then self.emit(result, right, -1, i, fallback, extra, maxRows) end
+                if outer or how == "left" then self.emit(result, right, i, -1, fallback, extra, maxRows) end
+                continue
+            end
+            for j in buckets[id]
+                if reverse
+                    self.emit(result, right, j, i, fallback, extra, maxRows)
+                else
+                    self.emit(result, right, i, j, fallback, extra, maxRows)
+                    if outer then matched[j] = true end
+                end
+            end
+        end
+        if outer
+            for j, used in matched
+                if not used then self.emit(result, right, -1, j, fallback, extra, maxRows) end
             end
         end
         return result
     end
 
     // Emit one summary per key in the order of first appearance.
-    func groupBy(string key, string numericColumn) as array<Group>
+    func groupBy(string key, string numericColumn, bool skipMissing=false) as array<Group>
         int keyPos = self.position(key)
         int valuePos = self.position(numericColumn)
         dict<int> positions = {}
         array<Group> groups = []
         array<Total> totals = []
         for fields in self.rows
-            string name = fields[keyPos]
-            float value = number(fields[valuePos])
+            string? groupKey = fields[keyPos]
+            string? raw = fields[valuePos]
+            if groupKey == null or raw == null
+                if skipMissing then continue end
+                throw ValueError "Missing group key or numeric value"
+            end
+            string name = textValue(groupKey, null)
+            float value = number(textValue(raw, null))
             if not positions.contains(name) then
                 positions[name] = groups.length
                 groups.push(Group(name, value))

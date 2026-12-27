@@ -1,0 +1,16 @@
+import dataframe
+
+auto orders = dataframe.Frame(["order", "sku"])
+orders.append(["A", "tea"])
+orders.append(["B", "coffee"])
+orders.append(["C", "milk"])
+auto inventory = dataframe.Frame(["sku", "stock"])
+inventory.append(["tea", "10"])
+inventory.append(["coffee", ""])
+inventory.append(["lemon", "3"])
+
+auto report = orders.join(inventory, "sku", "outer")
+report = report.fillMissing("stock", "无库存记录").fillMissing("order", "无订单")
+for i in range(report.count())
+    println("| " + string.join(report.row(i), " | ") + " |")
+end

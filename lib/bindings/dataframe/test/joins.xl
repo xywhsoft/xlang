@@ -1,0 +1,87 @@
+import dataframe
+
+auto a = dataframe.Frame(["left", "id", "part"])
+auto b = dataframe.Frame(["part", "right", "id"])
+a.append(["a", "x", "1"])
+a.append(["b", "x", "1"])
+a.append(["c", "x", "2"])
+a.appendNullable(["d", null, "1"])
+a.append(["e", "", "1"])
+b.append(["1", "p", "x"])
+b.append(["3", "q", "y"])
+b.append(["1", "r", "x"])
+b.appendNullable(["1", "s", null])
+b.append(["1", "t", ""])
+array<string> keys = ["id", "part"]
+auto inner = a.joinOn(b, keys)
+assert string.join(inner.column("left"), "") == "aabbe"
+assert string.join(inner.column("right"), "") == "prprt"
+auto left = a.joinOn(b, keys, "left")
+assert string.join(left.column("right", "-"), "") == "prpr--t"
+auto right = a.joinOn(b, keys, "right")
+assert string.join(right.column("left", "-"), "") == "ab-ab-e"
+assert string.join(right.column("right"), "") == "ppqrrst"
+assert right.value(2, "id") == "y" and right.value(2, "part") == "3"
+auto outer = a.joinOn(b, keys, "outer", 9)
+assert string.join(outer.columns(), ",") == "left,id,part,right"
+assert string.join(outer.column("left", "-"), "") == "aabbcde--"
+assert string.join(outer.column("right", "-"), "") == "prpr--tqs"
+assert outer.row(7, "?")[1] == "y" and outer.value(7, "part") == "3"
+assert outer.isMissing(8, "id") and outer.isMissing(5, "id")
+assert outer.filterEqual("id", "").count() == 1
+auto semi = a.joinOn(b, keys, "semi")
+auto anti = a.joinOn(b, keys, "anti")
+assert semi.columns().length == 3 and string.join(semi.column("left"), "") == "abe"
+assert string.join(anti.column("left"), "") == "cd"
+assert a.join(a, "id", "semi").count() == 4
+assert b.join(a, "id", "anti").count() == 2
+assert a.joinOn(b.filterEqual("right", "unknown"), keys, "left").count() == 5
+assert a.filterEqual("id", "missing").joinOn(b, keys, "outer").count() == 5
+auto c = b.select(["right"])
+auto product = a.crossJoin(c, 25)
+assert product.count() == 25 and product.value(5, "right") == "p" and product.value(5, "left") == "b"
+assert a.crossJoin(c.filterEqual("right", "absent"), 0).count() == 0
+
+for how in ["left", "right", "inner", "outer", "semi", "anti"]
+    try
+        a.joinOn(b, keys, how, 1)
+        assert false
+    catch ValueError
+    end
+end
+try
+    a.joinOn(b, ["id", "id"])
+    assert false
+catch ValueError
+end
+try
+    a.joinOn(b, [], "inner")
+    assert false
+catch ValueError
+end
+try
+    a.joinOn(b, keys, "invalid")
+    assert false
+catch ValueError
+end
+try
+    a.joinOn(b, keys, "cross")
+    assert false
+catch ValueError
+end
+try
+    a.joinOn(b, keys, "inner", -2)
+    assert false
+catch ValueError
+end
+try
+    a.crossJoin(c, 24)
+    assert false
+catch ValueError
+end
+try
+    a.join(b, "id", "left")
+    assert false
+catch ValueError
+end
+assert a.count() == 5 and b.count() == 5

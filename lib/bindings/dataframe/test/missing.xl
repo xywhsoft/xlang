@@ -1,0 +1,104 @@
+import dataframe
+
+auto table = dataframe.Frame(["site", "reading", "note"])
+array<string?> record = ["west", null, ""]
+table.appendNullable(record)
+record[1] = "mutated"
+table.appendNullable(["west", "1", null])
+table.appendNullable(["east", null, "a"])
+table.appendNullable(["west", null, null])
+table.appendNullable(["west", "4", "b"])
+table.appendNullable([null, "7", null])
+table.appendNullable(["", null, ""])
+assert table.count() == 7 and table.isMissing(0, "reading")
+assert table.value(0, "note") == "" and not table.isMissing(0, "note")
+assert table.at(5, "site") == null and table.value(6, "site") == ""
+assert table.filterEqual("site", "").count() == 1
+assert table.filterMissing("site").count() == 1
+assert table.filterMissing("reading").filterEqual("site", "west").count() == 2
+assert table.dropMissing(["site", "reading"]).count() == 2
+assert table.dropMissing(["site", "reading", "note"]).count() == 1
+assert table.row(0, "?")[1] == "?" and table.column("note", "-")[1] == "-"
+auto fields = table.nullableRow(0)
+auto values = table.nullableColumn("reading")
+fields[1] = "bad"
+values[1] = "bad"
+assert table.at(0, "reading") == null and table.value(1, "reading") == "1"
+
+auto only = table.select(["reading", "site"])
+assert only.nullableRow(2)[0] == null and only.count() == 7
+auto filled = only.fillMissing("reading", "zero")
+assert filled.value(0, "reading") == "zero" and only.at(0, "reading") == null
+assert only.fill("reading", "zero").value(0, "reading") == "0"
+auto carried = table.fill("reading", "ffill")
+assert carried.isMissing(0, "reading") and carried.value(2, "reading") == "1"
+assert carried.value(3, "reading") == "1" and carried.value(6, "reading") == "7"
+auto next = table.fill("reading", "bfill")
+assert next.value(0, "reading") == "1" and next.value(2, "reading") == "4" and next.isMissing(6, "reading")
+auto middle = table.fill("reading", "interpolate")
+assert middle.isMissing(0, "reading") and middle.isMissing(6, "reading")
+assert middle.value(2, "reading") == "2" and middle.value(3, "reading") == "3"
+auto mean = table.fill("reading", "mean")
+assert mean.value(0, "reading") == "4" and mean.value(6, "reading") == "4"
+assert table.isMissing(2, "reading")
+auto bySite = table.groupBy("site", "reading", skipMissing=true)
+assert bySite.length == 1 and bySite[0].key == "west" and bySite[0].sum == 5.0 and bySite[0].count == 2
+auto summaries = table.fill("reading", "zero").groupBy("site", "reading", true)
+assert summaries.length == 3 and summaries[2].key == "" and summaries[2].count == 1
+
+auto empty = dataframe.Frame(["n"])
+empty.appendNullable([null])
+empty.appendNullable([null])
+for i in range(5)
+    assert empty.fill("n", dataframe.fillMethod(i)).filterMissing("n").count() == (i == 3 ? 0 : 2)
+end
+auto extremes = dataframe.Frame(["n"])
+extremes.append(["-1e308"])
+extremes.appendNullable([null])
+extremes.append(["1e308"])
+assert extremes.fill("n", "interpolate").value(1, "n") == "0"
+try
+    table.row(0)
+    assert false
+catch ValueError
+end
+try
+    table.column("note")
+    assert false
+catch ValueError
+end
+try
+    table.groupBy("site", "reading")
+    assert false
+catch ValueError
+end
+try
+    table.appendNullable([null])
+    assert false
+catch ValueError
+end
+try
+    table.fill("note", "interpolate")
+    assert false
+catch ValueError
+end
+try
+    table.fill("reading", "other")
+    assert false
+catch ValueError
+end
+try
+    table.filterMissing("missing")
+    assert false
+catch ValueError
+end
+try
+    table.at(99, "site")
+    assert false
+catch ValueError
+end
+try
+    table.dropMissing([])
+    assert false
+catch ValueError
+end
