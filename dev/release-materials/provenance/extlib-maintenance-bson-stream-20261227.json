@@ -1,0 +1,252 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "packages": {
+    "bson": {
+      "version": "3.0.0",
+      "abi": "1",
+      "before": "366eae1891336e163c52c637acd949f35e9bb5feceea4b2df5683ca848ed61ce",
+      "after": "3e8947930e034d8d148b5f9b850a9a3251a44d242f783fe9bb547acbc3d9a381",
+      "files": {
+        "extlibs/bson/bson_native.c": "46f854c7c19f863f091d502319ba0082ae6915ec9eaf5fae806dd640272972fb",
+        "extlibs/bson/docs/site.html": "65924864549d4f88bd35c44b1f98365fb54f018ea427660605e98db6121da65a",
+        "extlibs/bson/examples/bson.xl": "7cd82268b83ecd9faf6e3cf0b0ff9a1ef6ad1fa8920d5da1bdf624fec578d29d",
+        "extlibs/bson/examples/bson_c.c": "ee35670fe5b36650410e7fb71d4f77ae24b62e50451c828186d059d2339fd7b9",
+        "extlibs/bson/examples/numeric_fields.xl": "bac869ac727c1ed934dd39d73f351e3c0a6c5a7ed0a75293e9959b9f7edeb777",
+        "extlibs/bson/examples/numeric_fields_c.c": "32469491c80f7b210ee0273c82bbbf7cc21489531c2395ab966930f0ffbeca89",
+        "extlibs/bson/README.md": "7621cc45c513339da47fe170fd7dd61cdeec316f0091dd040db052be8bea162f",
+        "extlibs/bson/test/boundaries.xl": "268cc312f4914cb5a2d678097d88e3ec964571dbbd5c338a2edbf5d97358f30a",
+        "extlibs/bson/test/check.ps1": "26d6dbdbdeb18998f1133b44f9069aab5f7a342bb93a987f0e15f5d622c94025",
+        "extlibs/bson/test/check.sh": "0cbbc9ebbdeda0b8dac3efeeb7733cf617f8e264f51b81057a416bda1b6c13e8",
+        "extlibs/bson/xlang.package.json": "f84663c155ba0545057dcb65b1b77f3d1ee24e45dacc73513c42a2c52505b6c8",
+        "extlibs/bson/examples/sequence.expected.txt": "c04821019c5584b3d94819b5f9fa047e6e6ef33b43648cd991b0c3a4a66e56eb",
+        "extlibs/bson/examples/sequence.xl": "7da6f470ac8eba6d5986c95e20c97c84482af28b7c4b72eacc6ae814bd383a56",
+        "extlibs/bson/examples/sequence_c.c": "403b6242b6c72f26af00f86834d30e68a3eabb9b83d52daaf97b318cf63bfb18",
+        "extlibs/bson/test/framing_c.c": "860a455aff48c9f411df410c52e0c5bf015a4f21c07ab86eb20151d08c6eca2c",
+        "extlibs/bson/test/map_order.xl": "adca91196fc74fe20ccad16cd4cf93958f3bd35ecb7f2da400b5ad8987e7eeee",
+        "extlibs/bson/test/map_order_c.c": "3bc448a2d079831badc9837abf9104be77585a31e79580234bebebab786bf7e5"
+      }
+    }
+  },
+  "status": "BSON code and tests applied locally, installed Windows compiler rollback still pending",
+  "previous": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-bson-rollback-20261227.json",
+    "provenanceSha256": "8a690dacf9a507d7b12254354c3a299a0c821bedf6685a233a521dcd6f2457c8",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
+  "rebuild": {
+    "path": "build/extlib-maintenance/bson-save/cli/xl.exe",
+    "files": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    },
+    "build": "Local test CLI linked with xrt_single_header_impl and the pinned core. Rebuilt the XRT objects, runtime and compiler resources and the TCC provider using the existing maintenance driver cohort. No product executable or SDK replaced.",
+    "bootstrap": "badfab83b4fea8b1b3d45ddaaeefef025b91165710dcfd3626a092ba5d64ecbd",
+    "providerSource": "c0ff24df275a465b0de888d1d54846d58a25cdcab383ccef9bf27c859378ddc7",
+    "precompiledManifest": "59c234706ad009cd6da5fc3e6d225c808b9aa55441518df2faef490ec422d522",
+    "precompiledObjects": 1664,
+    "staticNative": "9078c7a62119906e20616b96f011a48245941497237a883a7210f00dfcafb7f3",
+    "sharedNative": "6842b9d3b28e25de153e2f990925d2c7fbb32c63caa1ce2478c30d8f39ee5465"
+  },
+  "inputs": {
+    "dev/extlibs/bson/map-order-20261203/package.patch": "12f3fe6a739ee083c055f8ef19bc1f629321ef9dcbdcc3903dd27c9c0180ed57",
+    "dev/extlibs/bson/sequence-20261203/package.patch": "74fb80a3369dfb3b49473b303a5b589b3fe51047a0ec78101ce966518930acd0",
+    "dev/extlibs/bson/framing-20261204/package.patch": "5cdc24a45c0b301dabab6babf9a96343c2906f09e79ef2e40376b11686011bc0",
+    "dev/release-materials/provenance/bson-framing-20261204.json": "0a834c35ba2fcba62795a41babbcee09528f2777db82aabb3a72bc38b455c40e",
+    "lib/xrt/xrt.h": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+    "release/win_x64/extlibs/bson/test/xrt_runtime.c": "d34931439b6d3baf94c518bfc7c9d7d53c72def820229c01abf850255a3b2b34"
+  },
+  "restore": "In an isolated copy of the pre-rollback package, replayed map-order, sequence, framing in that order (zero-context diffs). Verified the resulting native C hash against the December framing receipt. Merged the Windows and Linux gates with the locked-save regression. The new patch applies directly to the previous rollback receipt.",
+  "languageCases": {
+    "release/win_x64/extlibs/bson/test/boundaries.xl": {
+      "sha256": "268cc312f4914cb5a2d678097d88e3ec964571dbbd5c338a2edbf5d97358f30a",
+      "output": ""
+    },
+    "release/win_x64/extlibs/bson/test/bson_test.xl": {
+      "sha256": "6638f4564e612510dad1a77e1c3eb095769f1aa18441cb9dfc611cf995c6fb66",
+      "output": "bson integration: PASS"
+    },
+    "release/win_x64/extlibs/bson/test/allocations.xl": {
+      "sha256": "78fd5c56cdb663284dc8460461c8bc589ea28ac42291a9e06e2e0b4e6096f970",
+      "output": "bson allocation: PASS"
+    },
+    "release/win_x64/extlibs/bson/test/numeric_reads.xl": {
+      "sha256": "ef642bf8b9657b1ba4e875918688552cce61b31c60babc3845b76db49d6904a1",
+      "output": "bson numeric paths: 56 truncations, OOM recovery, PASS"
+    },
+    "release/win_x64/extlibs/bson/test/owned_text.xl": {
+      "sha256": "21684d81fcf606823d85a6b17f7472e1fbf795f444341d9a94ac5138526faeff",
+      "output": "bson owned text: 3 paths, OOM recovery, retained results, PASS"
+    },
+    "release/win_x64/extlibs/bson/test/date_epochs.xl": {
+      "sha256": "0956bf069d04aa0f5060f785e5d7ee5a437c89e2d2d043831369a7d9851f7c24",
+      "output": "bson date epochs: 12 time roundtrips, overflow rejected, PASS"
+    },
+    "release/win_x64/extlibs/bson/test/aot_core.xl": {
+      "sha256": "23df154d37a52d9776e039fd881c656cef5e3718b5b3050698e98b130b2ac1a7",
+      "output": ""
+    },
+    "release/win_x64/extlibs/bson/examples/bson.xl": {
+      "sha256": "7cd82268b83ecd9faf6e3cf0b0ff9a1ef6ad1fa8920d5da1bdf624fec578d29d",
+      "output": "name=xlang\ncount=7\nbytes=32\nhexPrefix=20000000\nstream=2\noidEpoch=0\nobjectId=ok"
+    },
+    "release/win_x64/extlibs/bson/examples/numeric_fields.xl": {
+      "sha256": "bac869ac727c1ed934dd39d73f351e3c0a6c5a7ed0a75293e9959b9f7edeb777",
+      "output": "small=123\nlarge=2147483648\nratio=1.25\nnegative_date=true\nbytes=60"
+    },
+    "test/cases/extlib_bson.xl": {
+      "sha256": "1a4c34e936d9645bc227c3385ca9c899d5732a8f1e4ddfebbd5582c05566eb68",
+      "output": ""
+    },
+    "examples/learn/extlibs/bson/01_encode_document.xl": {
+      "sha256": "4cf92b25b06648e8234ad5d8f86f7817a420606c16f2415223a5ab39e99aa281",
+      "output": "tea"
+    },
+    "examples/learn/extlibs/bson/02_decode_documents.xl": {
+      "sha256": "e117a73bc7b9c1d720429f2eadd5e4a8ea0c5f59b547a003869b66f3a65005b6",
+      "output": "tea\nrice"
+    },
+    "examples/learn/extlibs/bson/03_read_the_little_endian_document_length.xl": {
+      "sha256": "f026162145cb3e2c2496da4b653fd35ce59415bfa3524423e8798b1abdd84a9f",
+      "output": "12\n0c000000\n0c0000001078000700000000"
+    },
+    "examples/learn/extlibs/bson/04_read_a_field_inside_a_nested_document.xl": {
+      "sha256": "01496b24df9c4a7ad6d505d74e1d8b1ea2fd91568ae16a69fe6423891aed0217",
+      "output": "west\ntrue"
+    },
+    "examples/learn/extlibs/bson/05_read_an_array_and_a_null_field.xl": {
+      "sha256": "dfc39de9d9de0e03677e375d4f3bd26c0a61fc9a4eeacdc31c6da6b0deb01e3a",
+      "output": "2\nfresh\ntrue"
+    },
+    "examples/learn/extlibs/bson/06_compare_int32_and_int64_encodings.xl": {
+      "sha256": "248dbfa038299f085d183f39874d83bbfca526c822c62681974121d43442ccf4",
+      "output": "10\n12\n2147483648"
+    },
+    "examples/learn/extlibs/bson/07_decode_a_known_double_field.xl": {
+      "sha256": "d62052b95c7c923bf30c02559e721995ba5599ab081e94c97db50158b48a60ae",
+      "output": "1.5\ntrue"
+    },
+    "examples/learn/extlibs/bson/08_preserve_a_date_before_the_unix_epoch.xl": {
+      "sha256": "413994c7606cc212e76f7966d99e182ba0c59dc1618c549e8c05c3b7eb65e2f6",
+      "output": "09\n-500"
+    },
+    "examples/learn/extlibs/bson/09_round_trip_a_binary_field_with_zero_bytes.xl": {
+      "sha256": "131868003811d0057aa5a5861a869b3ac3e41a74660cf96e5f3a5b4cc4a8f0e0",
+      "output": "3\n00ff41"
+    },
+    "examples/learn/extlibs/bson/10_preserve_a_nul_inside_a_text_value.xl": {
+      "sha256": "fd71f9260ef268b70ce76d26b2b0a3dccd97e554fc98561c8824ec26bc0ddae5",
+      "output": "3\ntrue"
+    },
+    "examples/learn/extlibs/bson/11_reject_a_nul_inside_a_document_key.xl": {
+      "sha256": "38876837f3b1ca095960b2f160f8bc3f6ef60f9830b5c48566ca6799361f04eb",
+      "output": "invalid key"
+    },
+    "examples/learn/extlibs/bson/12_check_a_document_envelope_before_decoding.xl": {
+      "sha256": "c19b94db0695877aafa7cb9d06cf6299efdaaf70109437edf9f92b2ec7515e26",
+      "output": "8\nbody rejected"
+    },
+    "examples/learn/extlibs/bson/13_choose_between_one_document_and_a_document_stream.xl": {
+      "sha256": "6c0473d38980b881bdad22511bb4cd4c108e995123df9b98dd33cb8ad128f442",
+      "output": "trailing document\n2"
+    },
+    "examples/learn/extlibs/bson/14_read_the_seconds_from_an_object_id.xl": {
+      "sha256": "5dad171235cd1c29907f296b09ab7277c9f1893edb10c2e3d1e168a6ce0d45c5",
+      "output": "100"
+    },
+    "examples/learn/extlibs/bson/15_observe_the_string_projection_of_an_object_id.xl": {
+      "sha256": "6e869903a32e9b5b16d287225e62cc33229c8213246290a86828e596c51e7b75",
+      "output": "000000640102030405060708\n02"
+    },
+    "examples/learn/extlibs/bson/16_save_and_load_a_bson_document.xl": {
+      "sha256": "c954e5d31beddb4ce715ca76ddc800ac34311eae0e9c880460358372b43269cb",
+      "output": "true\n7"
+    },
+    "examples/learn/extlibs/bson/17_handle_a_missing_file_then_read_the_saved_document.xl": {
+      "sha256": "ef473c46acb022d7a73427f5f6312230fcd67587a7e1944b71c9b7cca2199eed",
+      "output": "missing file\ntea"
+    },
+    "examples/learn/extlibs/bson/18_replace_an_existing_bson_file.xl": {
+      "sha256": "96e7858900ff05d1bebeff399bd41a56c6eb9c2b442c8eea9660c6ef904bc4d7",
+      "output": "tea\nyes\ntrue"
+    },
+    "release/win_x64/extlibs/bson/test/map_order.xl": {
+      "sha256": "adca91196fc74fe20ccad16cd4cf93958f3bd35ecb7f2da400b5ad8987e7eeee",
+      "output": "bson map order: PASS"
+    },
+    "release/win_x64/extlibs/bson/examples/sequence.xl": {
+      "sha256": "7da6f470ac8eba6d5986c95e20c97c84482af28b7c4b72eacc6ae814bd383a56",
+      "output": "dense sequence: 7, null, 3\nwire bytes: 34\nsparse sequence: rejected"
+    }
+  },
+  "validation": "Both Windows CLI cohorts: xl check on 30 XLang cases, GCC -fsyntax-only on 3 C cases, xl run, xl build and standalone execution on all 33. Each case has identical JIT and standalone output across both CLIs. The C sources use GCC for syntax checking because xl check parsed #include as an XLang directive.",
+  "nativeCases": {
+    "release/win_x64/extlibs/bson/test/map_order_c.c": {
+      "sha256": "3bc448a2d079831badc9837abf9104be77585a31e79580234bebebab786bf7e5",
+      "output": "map 64: indexed_calls=0, next_calls=64\nmap 512: indexed_calls=0, next_calls=512\nmap 4096: indexed_calls=0, next_calls=4096\naliased map: 6 allocation faults, PASS\nsequence 4096: array retains=0, list retains=0, list lookups=0, list next=4096, bytes=39867\naliased sequence: 10 allocation faults, PASS"
+    },
+    "release/win_x64/extlibs/bson/test/framing_c.c": {
+      "sha256": "860a455aff48c9f411df410c52e0c5bf015a4f21c07ab86eb20151d08c6eca2c",
+      "output": "bson framing admission: 10/10 passed"
+    },
+    "release/win_x64/extlibs/bson/examples/sequence_c.c": {
+      "sha256": "403b6242b6c72f26af00f86834d30e68a3eabb9b83d52daaf97b318cf63bfb18",
+      "output": "dense sequence: 7, null, 3\nwire bytes: 34\nsparse sequence: rejected"
+    }
+  },
+  "comparison": {
+    "counter": "Direct public API call counts, not traversal distance or elapsed time. Removed the legacy index+1 estimate because XRT can seek from either end.",
+    "baselineObserve": "map 64: indexed_calls=64, next_calls=0\nmap 512: indexed_calls=512, next_calls=0\nmap 4096: indexed_calls=4096, next_calls=0\naliased map: 6 allocation faults, PASS\nsequence 4096: array retains=4096, list retains=4096, list lookups=4096, list next=0, bytes=39867\naliased sequence: 10 allocation faults, PASS",
+    "updated": "map 64: indexed_calls=0, next_calls=64\nmap 512: indexed_calls=0, next_calls=512\nmap 4096: indexed_calls=0, next_calls=4096\naliased map: 6 allocation faults, PASS\nsequence 4096: array retains=0, list retains=0, list lookups=0, list next=4096, bytes=39867\naliased sequence: 10 allocation faults, PASS",
+    "framing": "3/10 to 10/10. Exact 1,000,000 roots admitted to the decode allocation point. 1,000,001 rejected before materialization. Tests inject OOM to bound work.",
+    "dateInterop": "PyMongo 4.10.1 with 14 Date vectors and binary fixture C / XLang round trip"
+  },
+  "catalog": {
+    "commandsSha256": "f4fc181a99719dabea8cdf468ba8262a2ca0d6f2a9dce79557707cd76d84b777",
+    "sourcesSha256": "df63dc39a3975d376fe7d7252551e8aa29cc292ba265d9fd7c4289fc03eb1522",
+    "entriesUnchanged": true,
+    "testsPassed": 14,
+    "localChecks": [
+      "ide/data",
+      "release/win_x64/data"
+    ]
+  },
+  "rebuiltGate": {
+    "path": "build/test/bson_guard/run_e1868d8a53d54c34a52137193ddbb4aa.json",
+    "sha256": "8a5ab4c2b7490972bff307ef5551ad06a229f373da30589d41cc3bf198ce7ac3",
+    "outcome": "passed",
+    "total": 113,
+    "failed": [],
+    "inputsUnchanged": true
+  },
+  "installedGate": {
+    "path": "build/test/bson_guard/run_c471004e85ad4856a210cbb97430b42c.json",
+    "sha256": "f139d0b50d961e44daab16ddba927a49dd509d4f8ff6ecee754029dff5ec2884",
+    "outcome": "failed",
+    "total": 105,
+    "failed": [
+      "locked save cleanup JIT"
+    ],
+    "inputsUnchanged": true
+  },
+  "installedFailure": "bson save cleanup: 14 cases, 13 allocation faults, 1 failures",
+  "remaining": [
+    "Stock Windows compiler: locked atomic publish + OOM leaves a temporary file. Package gate fails with exit 1. No runtime binary, SDK or installer was replaced.",
+    "Linux x64: shell syntax checked with GNU Bash. No Linux runtime was available for execution."
+  ],
+  "patches": {
+    "dev/extlibs/bson-stream/package.patch": "6ae4636c46d602256fbd4d828579bf53d8f208088161c96129188189aa0b3cb9"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

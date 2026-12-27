@@ -1,5 +1,54 @@
 # BSON 扩展库
 
+## 文档和文档流
+
+一个文档用 `bson.decode` 读取，连续文档用 `bson.decodeAll` 读取。后者在创建结果数组前先检查每个文档的长度和结束字节。流中最多允许 100 万个根文档，字段和数组项合计另有 100 万个的上限。长度检查不会验证正文类型。
+
+在 Windows 上，目标文件被其他进程以禁止删除的共享模式打开时，`bson.save` 会抛出 `FileError`。关闭占用文件的句柄后可以重试。旧版运行时在发布失败同时遇到内存不足时可能留下临时文件，升级时需要同步更新运行时和独立编译资源。包级验收会检查原文件内容、目录条目和解锁后的重新写入。
+
+从仓库根目录验证可选的 PyMongo 双向读写时，先为测试用的 Python 安装 `release/win_x64/extlibs/bson/test/requirements-external.txt` 中的依赖，再给 `check.ps1` 添加 `-External`。用 `$env:PYTHON` 指定该 Python 解释器。
+
+## 数组和列表
+
+数组直接借用元素；列表按键升序借用，不排序、不逐键查找。
+列表只有键连续为 `0..n-1` 时才能编码为 BSON 数组，解码结果仍为
+数组，不恢复列表类型。内嵌负索引和缺项均拒绝。双语
+`examples/sequence.xl` 与 `examples/sequence_c.c` 展示乱序填入、
+按索引编码并读回，以及带缺口时的拒绝。空列表仍编码为空数组。
+
+同一 4,096 项夹具，两种容器的逐项引用保留均为 4,096→0，列表
+按键查找 4,096→0、游标推进 4,096 次；改动前后 39,867 字节报文
+逐字节相同。这是操作次数，不是端到端耗时。共享列表的两个成员
+均独立写出，逐点内存失败后保留首错并释放全部游标。
+
+2026-12-03：Linux 88 阶段含 ASan/UBSan 通过，更新现有包；Windows
+89 阶段前 88 通过，仅原关闭后提交失败的回滚仍红，保留原发布包。
+两端各 18 个独立程序，公开接口和 ABI 不变。
+
+## 顺序文档编码
+
+根和嵌套文档共用一个编码入口。每个文档仅打开一次 XRT 顺序迭代器，
+借用原键和值，写完正文后回填小端长度；不修改数组或稀疏 list 规则，
+也不改变 XLang 到原生值的投影。键保持插入顺序，内嵌 NUL 依然拒绝。
+失败时关闭游标并保留首个错误；输出采用原来的存储与所有权规则。
+
+双语 `examples/numeric_fields` 范例对照同一标准报文，解码后重编码
+必须字节相同，五行输出不变。C 夹具另核对 64、512、4,096 项以及
+共享子文档的报文字节和逐点内存故障。
+
+从仓库根目录执行包级门禁：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/bson/test/check.ps1
+```
+
+```sh
+bash release/linux_x64/extlibs/bson/test/check.sh
+```
+
+Windows 门禁保留真实拒绝覆盖再叠加 OOM 的回滚正例，不以编码结果
+代替共享文件事务签收。
+
 ## 2026-11-01 主目录现行发布物复验
 
 当前状态为 **R：本体和完整语言链路已恢复，XRT 文件失败回滚仍有阻断**。
@@ -72,10 +121,10 @@ decodeAll 的静态 bytes 入口，共56项，并扫描合法 Int64 解码的分
 从仓库根目录运行：
 
 ```powershell
-./release/xl.exe run release/extlibs/bson/examples/numeric_fields.xl
-./release/xl.exe run release/extlibs/bson/examples/numeric_fields_c.c
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/bson/test/check.ps1
-bash release/extlibs/bson/test/check.sh
+./release/win_x64/xl.exe run release/win_x64/extlibs/bson/examples/numeric_fields.xl
+./release/win_x64/xl.exe run release/win_x64/extlibs/bson/examples/numeric_fields_c.c
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/bson/test/check.ps1
+bash release/linux_x64/extlibs/bson/test/check.sh
 ```
 
 两平台门禁先检查新的数值通路、原 C/文件/故障用例、15个真实生成
@@ -119,7 +168,13 @@ UTF-8 字符串**值**可包含内嵌 NUL，编解码按真实字节长度保留
 
 BSON Date 是 Unix Epoch 有符号毫秒；当前 XRT `time` 是 AD Epoch 有符号毫秒，二者纪元相差 `62135596800000` 毫秒，不再进行微秒整除或精度截断。使用 `time.fromUnixMs` / `time.toUnixMs`（C 为 `xrtTimeFromUnixMs` / `xrtTimeToUnixMs`）明确转换。原始时间不人为限制为四位年份，但加减纪元发生 int64 溢出时拒绝：不可表示的线格式解码报告值错误，不能表示为 BSON Date 的原始时间编码报告范围错误，不静默回绕。
 
-`decodeAll` 读取连续 BSON 文档，整个连续流的字段/数组项合计也最多 100 万；`concat` 拼接两个文档。`concat` 只核对外层长度、终止字节与总量，不做完整结构解析或累计项数校验；拼接后的流仍可能被 `decodeAll` 按预算拒绝。不可信输入应先用 `decode` 验证。`toHex` 用于调试。`objectId` 生成 4 字节秒时间戳加 8 字节安全随机数的 12 字节 ID；不保证顺序递增。时间戳来自 XRT 时钟，超出 32 位无符号秒数范围时返回范围错误，不会静默回绕。`oidTime` 提取该时间戳。`load`/`save` 使用 XRT 文件接口，支持 UTF-8 路径。`load` 在读取前及读取中文件增长时执行 64 MiB 限额，超限保留 XRT 的 `XERR_RANGE` 错误。
+`decodeAll` 在分配输出前验证连续流的外层帧（计长与结束字节），最多接收
+100 万个根文档（包括空文档）。正文解码仍独立执行整个流的 100 万字段/数组项预算。
+`decode` 与 `load` 只接受一个完整文档，在构造正文值之前拒绝尾随数据。
+`concat` 拼接两个文档，只核对外层长度、终止字节与总量，不做完整结构解析或
+累计项数校验；拼接后的流仍可能被 `decodeAll` 按预算拒绝。不可信单文档应使用 `decode` 验证。
+
+`toHex` 用于调试。`objectId` 生成 4 字节秒时间戳加 8 字节安全随机数的 12 字节 ID；不保证顺序递增。时间戳来自 XRT 时钟，超出 32 位无符号秒数范围时返回范围错误，不会静默回绕。`oidTime` 提取该时间戳。`load`/`save` 使用 XRT 文件接口，支持 UTF-8 路径。`load` 在读取前及读取中文件增长时执行 64 MiB 限额，超限保留 XRT 的 `XERR_RANGE` 错误。
 `save` 使用 XRT 原子写入；写入中途失败不会截断已有 BSON 文件。
 保存链路的编码与原子写入分配失败在 C 端保留 `XERR_MEMORY`，
 XLang `save()` 抛出 `MemoryError`；故障解除后可正常保存并读回。
@@ -151,8 +206,8 @@ C 接口直接依赖公开的 XRT `xvalue`，不需要 xlang 私有运行时头�
 运行包级验证：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/bson/test/check.ps1
-bash release/extlibs/bson/test/check.sh
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/bson/test/check.ps1
+bash release/linux_x64/extlibs/bson/test/check.sh
 ```
 
 Linux 脚本使用 GCC ASan/UBSan 与泄漏检查，运行原生 C 烟测、畸形/随机字节、时钟故障与文件边界。两平台均保留全部原语言正例、完整双语保存/读取比较、15个实际原型和JIT/AOT；当前仅Windows新增的锁定发布组合仍失败。`coverage.tests` 登记原四份测试及新增拥有型文本/日期测试。`-SkipAot` 仅用于 Windows 快测，不代表完整验收。早期共享索引缺符号是历史记录，不是本包当前首阻断。C/XL范例位于 `examples/`。
@@ -217,14 +272,14 @@ Windows C/XLang、双语范例、核心 AOT 与 Linux ASan/UBSan 通过；完整
 
 ```powershell
 python -m venv build\test\bson\venv
-.\build\test\bson\venv\Scripts\python.exe -m pip install -r release/extlibs/bson/test/requirements-external.txt
-.\release\xl.exe run release\extlibs\bson\examples\bson.xl -- build\test\bson_example_xl.bson
-.\release\xl.exe build release\extlibs\bson\examples\bson_c.c --inc-path lib\xrt --inc-path release\include -o build\test\bson_example.exe
+.\build\test\bson\venv\Scripts\python.exe -m pip install -r release/win_x64/extlibs/bson/test/requirements-external.txt
+.\release\win_x64\xl.exe run release\win_x64\extlibs\bson\examples\bson.xl -- build\test\bson_example_xl.bson
+.\release\win_x64\xl.exe build release\win_x64\extlibs\bson\examples\bson_c.c --inc-path lib\xrt --inc-path release\win_x64\include -o build\test\bson_example.exe
 .\build\test\bson_example.exe build\test\bson_example_c.bson
-.\release\xl.exe run release\extlibs\bson\test\date_epochs_c.c | Set-Content -Encoding utf8 build\test\bson_dates.tsv
-.\build\test\bson\venv\Scripts\python.exe release\extlibs\bson\test\check_external.py build\test\bson_example_c.bson build\test\bson_example_xl.bson build\test\bson_python.bson build\test\bson_dates.tsv
-.\release\xl.exe run release\extlibs\bson\test\external_python.xl -- build\test\bson_python.bson
-.\release\xl.exe build release\extlibs\bson\test\external_python_c.c release\extlibs\bson\bson_native.c --inc-path lib\xrt --inc-path release\include -o build\test\bson_external_c.exe
+.\release\win_x64\xl.exe run release\win_x64\extlibs\bson\test\date_epochs_c.c | Set-Content -Encoding utf8 build\test\bson_dates.tsv
+.\build\test\bson\venv\Scripts\python.exe release\win_x64\extlibs\bson\test\check_external.py build\test\bson_example_c.bson build\test\bson_example_xl.bson build\test\bson_python.bson build\test\bson_dates.tsv
+.\release\win_x64\xl.exe run release\win_x64\extlibs\bson\test\external_python.xl -- build\test\bson_python.bson
+.\release\win_x64\xl.exe build release\win_x64\extlibs\bson\test\external_python_c.c release\win_x64\extlibs\bson\bson_native.c --inc-path lib\xrt --inc-path release\win_x64\include -o build\test\bson_external_c.exe
 .\build\test\bson_external_c.exe build\test\bson_python.bson
 ```
 
