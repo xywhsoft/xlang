@@ -1,0 +1,180 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "Vault request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string token
+    private string mount
+    private TlsClientContext? security
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string token, string host="127.0.0.1", int port=8200, string mount="secret", TlsClientContext? tls=null, int timeoutMs=10000)
+        if not validMount(mount) then throw ValueError "Invalid Vault mount" end
+        if token == "" or string.byteLen(token) > 4096 then throw ValueError "Expected Vault token" end
+        for c in string.bytes(token)
+            if c < 33 or c > 126 then throw ValueError "Invalid Vault token" end
+        end
+        if tls == null and host != "127.0.0.1" and host != "::1" then throw ValueError "Vault requires TLS outside loopback" end
+        self.security = tls
+        self.token = token
+        self.mount = mount
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid Vault endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid Vault timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid Vault host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.token = ""
+        self.security = null
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func request(string verb, string path, string body="", int expected=200, bool missing=false, int version=0) as var
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "Vault client is closed" end
+        if resolver == null then throw RuntimeError "Vault client is closed" end
+        int size = string.byteLen(body)
+        if size > 4194304 then throw ValueError "Vault request exceeds 4 MiB" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\nX-Vault-Token: " + self.token + "\r\n"
+        fields += "Accept: application/json\r\nContent-Type: application/json\r\nContent-Length: " + string(size) + "\r\n"
+        auto wire = Buffer(Http1.requestHead(verb, path, HttpHeaders.parse(fields)))
+        if not wire.append(body) then throw IOError "Cannot encode Vault request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        auto tls = self.security
+        if tls != null
+            auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete Vault TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto head = session.readResponseHead(verb, remaining(deadline))
+                if head == null then throw IOError "Missing Vault response" end
+                auto data = Buffer()
+                session.readBodyAllInto(data, remaining(deadline))
+                return parseResponse(head, data, expected, missing, version)
+            finally
+                secure.close()
+            end
+        end
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send Vault request" end
+            auto session = Http1TcpTransport(stream, limits)
+            auto head = session.readResponseHead(verb, remaining(deadline))
+            if head == null then throw IOError "Missing Vault response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            return parseResponse(head, data, expected, missing, version)
+        finally
+            stream.close()
+        end
+    end
+
+    func read(string name, int version=0) as Entry?
+        if version < 0 then throw ValueError "Invalid Vault version" end
+        string path = kv2ReadPath(self.mount, keyPath(name))
+        if version > 0 then path += "?version=" + string(version) end
+        var result = self.request("GET", path, missing=true, version=version)
+        if result == null then return null end
+        return Entry(result, version)
+    end
+
+    // cas = 0 只允许首次创建。正数要求服务端当前版本相符。
+    func write(string name, var values, int cas=-1) as int
+        if cas < -1 then throw ValueError "Invalid Vault CAS version" end
+        if not (values is dict) then throw ValueError "Expected a dictionary for Vault KV v2" end
+        string body = "{\"data\":" + json.stringify(values)
+        if cas >= 0 then body += ",\"options\":{\"cas\":" + string(cas) + "}" end
+        body += "}"
+        var result = self.request("POST", kv2WritePath(self.mount, keyPath(name)), body)
+        return positiveVersion(result["version"])
+    end
+
+    func metadata(string name) as Metadata?
+        var result = self.request("GET", kv2MetadataPath(self.mount, keyPath(name)), missing=true)
+        if result == null then return null end
+        return Metadata(result)
+    end
+
+    func listKeys(string prefix="") as array<string>
+        string path = ""
+        if prefix != "" then path = keyPath(prefix) + "/" end
+        var data = self.request("GET", kv2MetadataPath(self.mount, path) + "?list=true", missing=true)
+        array<string> keys = []
+        if data == null then return keys end
+        if not (data["keys"] is array) then throw IOError "Invalid Vault key list" end
+        for key in data["keys"]
+            if not (key is string) or string(key) == "" then throw IOError "Invalid Vault key name" end
+            keys.push(string(key))
+        end
+        return keys
+    end
+
+    func deleteLatest(string name)
+        self.request("DELETE", kv2DeletePath(self.mount, keyPath(name)), expected=204)
+    end
+
+    private func versions(string action, string name, array<int> ids)
+        if ids.length < 1 or ids.length > 1024 then throw ValueError "Expected 1 to 1024 versions" end
+        for id in ids
+            if id <= 0 then throw ValueError "Vault version must be positive" end
+        end
+        string path = "/v1/" + self.mount + "/" + action + "/" + keyPath(name)
+        self.request("POST", path, "{\"versions\":" + json.stringify(ids) + "}", 204)
+    end
+
+    func deleteVersions(string name, array<int> ids)
+        self.versions("delete", name, ids)
+    end
+
+    func restoreVersions(string name, array<int> ids)
+        self.versions("undelete", name, ids)
+    end
+end

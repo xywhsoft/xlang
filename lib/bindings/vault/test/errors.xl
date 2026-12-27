@@ -1,0 +1,55 @@
+import vault
+
+func main(...) as int
+    assert not vault.validMount("a//b")
+    assert vault.userpassLoginPath("a +b") == "/v1/auth/userpass/login/a%20%2Bb"
+    string value = "quoted\"\n\\测试"
+    assert string(json.parse(vault.approleLogin(value, "local"))["role_id"]) == value
+    assert string(json.parse(vault.userpassLoginBody(value))["password"]) == value
+    try
+        vault.kv2WriteBody("[]")
+        assert false, "write must contain a map"
+    catch ValueError problem
+    end
+    try
+        vault.Client("local", "store.example")
+        assert false, "TLS required outside loopback"
+    catch ValueError problem
+    end
+    try
+        vault.Client("local\r\nfield")
+        assert false, "invalid token"
+    catch ValueError problem
+    end
+    auto client = vault.Client("local")
+    for name in ["", "/a", "a/", "a//b", "a/./b", "a/../b", "a\\b", "x\0y"]
+        try
+            client.read(name)
+            assert false, "invalid key path"
+        catch ValueError problem
+        end
+    end
+    try
+        client.write("key", [1,2])
+        assert false, "not a map"
+    catch ValueError problem
+    end
+    try
+        client.write("key", {"count":1}, -2)
+        assert false, "invalid cas"
+    catch ValueError problem
+    end
+    try
+        client.restoreVersions("key", [1,0])
+        assert false, "invalid version"
+    catch ValueError problem
+    end
+    try
+        client.read("key", -1)
+        assert false, "negative version"
+    catch ValueError problem
+    end
+    client.close()
+    client.close()
+    return 0
+end

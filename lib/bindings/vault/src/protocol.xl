@@ -1,0 +1,99 @@
+func keyPath(string name) as string
+    if name == "" or string.byteLen(name) > 2048 or name.contains("\\") then throw ValueError "Invalid Vault key path" end
+    for c in string.bytes(name)
+        if c < 32 or c == 127 then throw ValueError "Invalid Vault key path" end
+    end
+    for part in string.split(name, "/")
+        if part == "." or part == ".." or part == "" then throw ValueError "Invalid Vault key path segment" end
+    end
+    return string.replace(codec.percentEncode(name), "%2F", "/")
+end
+
+func positiveVersion(var raw) as int
+    if not (raw is int) or int(raw) < 1 then throw IOError "Invalid Vault version" end
+    return int(raw)
+end
+
+// 只把能识别的 KV v2 缺失或软删除响应当作空值，错误体不能泄露到日志。
+func parseResponse(Http1Head head, Buffer body, int expected, bool missing, int version) as var
+    int status = head.statusCode
+    if status != expected and not (missing and status == 404) then throw IOError "Vault HTTP " + string(status) end
+    if status == 204 then return null end
+    auto mime = head.getText("Content-Type")
+    if mime == null or string.lower(string.trim(string.split(mime, ";")[0])) != "application/json"
+        throw IOError "Expected Vault JSON"
+    end
+    var result = null
+    try
+        string text = body.text()
+        if text.contains("\0") then throw IOError "Invalid Vault JSON" end
+        result = json.parse(text, {"duplicate":0, "bigInteger":0})
+    catch ValueError problem
+        throw IOError "Invalid Vault JSON"
+    end
+    if not (result is dict) then throw IOError "Expected a Vault response object" end
+    var data = result["data"]
+    var errors = result["errors"]
+    if errors != null and (not (errors is array) or errors.length != 0) then throw IOError "Vault response contains errors" end
+    if status == 404
+        if errors is array and data == null then return null end
+        if data is dict and data["metadata"] is dict and data["data"] == null
+            var meta = data["metadata"]
+            int found = positiveVersion(meta["version"])
+            if version > 0 and found != version then throw IOError "Unexpected Vault version" end
+            if meta["destroyed"] == true or (meta["deletion_time"] is string and string(meta["deletion_time"]) != "") then return null end
+        end
+        throw IOError "Unexpected Vault missing-key response"
+    end
+    if not (data is dict) then throw IOError "Missing Vault response data" end
+    return data
+end
+
+export class Entry
+    int version
+    string createdTime
+    var data
+
+    create(var payload, int requested)
+        var meta = payload["metadata"]
+        if not (meta is dict) or not (payload["data"] is dict) or not (meta["created_time"] is string)
+            throw IOError "Invalid Vault KV v2 response"
+        end
+        int found = positiveVersion(meta["version"])
+        if requested > 0 and requested != found then throw IOError "Unexpected Vault version" end
+        self.version = found
+        self.createdTime = string(meta["created_time"])
+        self.data = payload["data"]
+    end
+end
+
+export class Metadata
+    int currentVersion
+    int oldestVersion
+    private var versions
+
+    create(var data)
+        self.currentVersion = positiveVersion(data["current_version"])
+        var oldest = data["oldest_version"]
+        if not (oldest is int) or int(oldest) < 0 or int(oldest) > self.currentVersion or not (data["versions"] is dict)
+            throw IOError "Invalid Vault version metadata"
+        end
+        self.oldestVersion = int(oldest)
+        self.versions = data["versions"]
+    end
+
+    private func details(int version) as var
+        var row = self.versions[string(version)]
+        if not (row is dict) then throw ValueError "Vault version metadata not found" end
+        if not (row["deletion_time"] is string) or not (row["destroyed"] is bool) then throw IOError "Invalid Vault version state" end
+        return row
+    end
+
+    func deletionTime(int version) as string
+        return string(self.details(version)["deletion_time"])
+    end
+
+    func destroyed(int version) as bool
+        return bool(self.details(version)["destroyed"])
+    end
+end

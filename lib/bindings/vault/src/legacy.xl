@@ -1,0 +1,71 @@
+// 保留 1.0 的路径辅助函数。客户端另外校验并编码各路径分段。
+export func kv2ReadPath(string mount, string path) as string
+    return "/v1/" + mount + "/data/" + path
+end
+
+export func kv2WritePath(string mount, string path) as string
+    return kv2ReadPath(mount, path)
+end
+
+export func kv1ReadPath(string mount, string path) as string
+    return "/v1/" + mount + "/" + path
+end
+
+export func kv2WriteBody(string json_data) as string
+    if not (json.parse(json_data, {"duplicate":0, "bigInteger":0}) is dict) then throw ValueError "Expected a Vault data object" end
+    return "{\"data\":" + json_data + "}"
+end
+
+export func kv2DeletePath(string mount, string path) as string
+    return kv2ReadPath(mount, path)
+end
+
+export func kv2MetadataPath(string mount, string path) as string
+    return "/v1/" + mount + "/metadata/" + path
+end
+
+export func tokenCreateBody(string policies, int ttl_seconds) as string
+    return json.stringify({"policies":[policies], "ttl":string(ttl_seconds) + "s"})
+end
+
+export func approleLogin(string role_id, string secret_id) as string
+    return json.stringify({"role_id":role_id, "secret_id":secret_id})
+end
+
+export func userpassLoginPath(string username) as string
+    return "/v1/auth/userpass/login/" + codec.percentEncode(username)
+end
+
+export func userpassLoginBody(string password) as string
+    return json.stringify({"password":password})
+end
+
+export func validMount(string mount) as bool
+    if mount == "" or string.byteLen(mount) > 128 or mount.startsWith("/") or mount.endsWith("/") or mount.contains("//")
+        return false
+    end
+    for c in string.bytes(mount)
+        if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+        if c != 45 and c != 95 and c != 47 then return false end
+    end
+    return true
+end
+
+export func authMethodName(string method) as string
+    if method == "token" then return "Token" end
+    if method == "approle" then return "AppRole" end
+    if method == "userpass" then return "Username & Password" end
+    if method == "kubernetes" then return "Kubernetes" end
+    if method == "ldap" then return "LDAP" end
+    if method == "github" then return "GitHub" end
+    if method == "aws" then return "AWS IAM" end
+    return "Unknown"
+end
+
+export func healthPath() as string
+    return "/v1/sys/health"
+end
+
+export func sealStatusPath() as string
+    return "/v1/sys/seal-status"
+end

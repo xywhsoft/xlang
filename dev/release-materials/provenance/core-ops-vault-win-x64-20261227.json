@@ -1,0 +1,95 @@
+{
+  "name": "vault",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/version.xl": "6382c868d3b5e7cf92a1a46653878cdfe26ee3764e645d7d3056cedad0325415",
+    "README.md": "456f1f67ca3147d94cd1ec3e1d0655cbde351f8794ca046d17433ded597dfc56",
+    "src/client.xl": "65979b031a923edf525eb2aa5c84c4945cfa7cbc2539afe82b42242d058db084",
+    "src/legacy.xl": "a55c68803871dc15a0283f108afa27fdb5ec3f3c085d2dff3449dca905f25892",
+    "src/protocol.xl": "91cd80c17cedc07507d79cfa2652c428861c73e10a8dca559f5670526278fb80",
+    "test/errors.xl": "8403503f7bc05333d1d6730e4013db021a0ef3759333902566498a836905c5de",
+    "test/responses.xl": "464bcd038ccdb65b7c86c7930341f4bcdc3d930dd2cacffb0a648d78e6aeb897",
+    "test/service.xl": "80993f9ac069bcf02770c1823a4a83749c5a2bd4080261c1357ee8dcdf3369c4",
+    "xlang.package.json": "88db9b939d9df5b30635512a5185188f5f17055e2a89d700faf1ff079f2595bd"
+  },
+  "tests": [
+    {
+      "source": "extlib_vault.xl",
+      "sha256": "4d379c5bf20291c96609ee8ec3d5e3e734dd5f705dec8562cf17c54799647027"
+    },
+    {
+      "source": "version.xl",
+      "sha256": "6382c868d3b5e7cf92a1a46653878cdfe26ee3764e645d7d3056cedad0325415"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "8403503f7bc05333d1d6730e4013db021a0ef3759333902566498a836905c5de"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "464bcd038ccdb65b7c86c7930341f4bcdc3d930dd2cacffb0a648d78e6aeb897"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "80993f9ac069bcf02770c1823a4a83749c5a2bd4080261c1357ee8dcdf3369c4"
+    },
+    {
+      "source": "01_compare_kv_version_read_paths.xl",
+      "sha256": "617a8c58594df0b0683cb88542e63d70ad08e57eb1e3a74a1ed3f2de9eca817c"
+    },
+    {
+      "source": "02_choose_a_kv2_data_or_metadata_path.xl",
+      "sha256": "3268a591d66ac4b0fb3c8b09da635e4579fd1c826e6f2169105c8eedef395036"
+    },
+    {
+      "source": "03_wrap_encoded_fields_for_a_kv2_write.xl",
+      "sha256": "75d1cf764646e80e3de2a80fda2a1bcc8543ccdf475bc25a19024d272a22b97f"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/vault-win_x64-d5gim072/vault-win_x64.zip",
+  "archiveSha256": "f9181c1157ba2282bdedad2d5d5788854dce0f573e86a71ac8fd1f407de6a964",
+  "reference": {
+    "version": "1.21.4",
+    "url": "https://releases.hashicorp.com/vault/1.21.4/vault_1.21.4_windows_amd64.zip",
+    "sha256": "eaee599df806d467c14f572fdede45c7a5ae3948386343e9db0fe5ce921d4e0a",
+    "serverSha256": "aa1971d3e3b5281a06c1c6abd930dc89a260c0ee7890477dfa18124957351bf5",
+    "restoredVersions": 4,
+    "scriptedRequestsPerMode": [
+      "badjson",
+      "truncated",
+      "hidden",
+      "denied",
+      "redirect",
+      "version",
+      "invalid",
+      "errors",
+      "lost",
+      "recovered"
+    ]
+  },
+  "builders": {
+    "check_vault_extlib.py": "cb81b7a4ceac64576c7d79ffe0bf6a9fa56e1ac5dc9c39181cea2569090c4313",
+    "check_ml_extlibs.py": "0f6e2e2701b28a294b624654a90b425cb6985c92b204463554e6c416e920359e",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "disposable Vault dev TLS instance and Python KV v2 cross-check",
+    "nested data, encoded paths, metadata, subdirectories and explicit version reads",
+    "create-only and stale CAS rejection, soft deletion and recovery of historical versions",
+    "errors, redirection, truncation, missing-key ambiguity and dropped write response without retry",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/vault-win_x64-repeat-p8wr12r7/vault-win_x64.zip",
+    "archiveSha256": "f9181c1157ba2282bdedad2d5d5788854dce0f573e86a71ac8fd1f407de6a964"
+  }
+}

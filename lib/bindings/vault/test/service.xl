@@ -1,0 +1,61 @@
+import vault
+
+func main(...) as int
+    int port = int(arg[1])
+    string token = file.readText(string(arg[2]))
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    string mode = string(arg[4])
+    auto client = vault.Client(token, "127.0.0.1", port, tls=context)
+    try
+        auto initial = client.read("fixture/seed")
+        if initial == null then throw RuntimeError "Missing fixture" end
+        assert initial.version == 1 and int(initial.data["count"]) == 42
+        string name = mode + "/位置 +#?%/配置"
+        assert client.read(name) == null and client.metadata(name) == null
+        assert client.listKeys(mode).length == 0
+        var first = {"label":"测试\n\"line\"", "nested":{"active":true}, "items":[1,2,3]}
+        int version = client.write(name, first, 0)
+        assert version == 1
+        try
+            client.write(name, first, 0)
+            assert false, "create-only condition ignored"
+        catch IOError problem
+        end
+        assert client.write(name, {"count":7,"active":false}, version) == 2
+        try
+            client.write(name, {"count":0}, version)
+            assert false, "stale write accepted"
+        catch IOError problem
+        end
+        auto current = client.read(name)
+        auto old = client.read(name, 1)
+        if current == null or old == null then throw RuntimeError "Expected two versions" end
+        assert current.version == 2 and int(current.data["count"]) == 7
+        assert old.version == 1 and string(old.data["label"]) == "测试\n\"line\""
+        assert bool(old.data["nested"]["active"]) and int(old.data["items"][1]) == 2
+        assert client.listKeys(mode)[0] == "位置 +#?%/"
+        assert client.listKeys(mode + "/位置 +#?%")[0] == "配置"
+        client.deleteVersions(name, [1])
+        assert client.read(name, 1) == null and client.read(name) != null
+        auto meta = client.metadata(name)
+        if meta == null then throw RuntimeError "Missing version metadata" end
+        assert meta.currentVersion == 2 and not meta.destroyed(1)
+        assert meta.deletionTime(1) != "" and meta.deletionTime(2) == ""
+        client.deleteLatest(name)
+        assert client.read(name) == null
+        client.restoreVersions(name, [1, 2])
+        assert client.read(name, 1) != null and client.read(name, 2) != null
+        client.close()
+        assert int(current.data["count"]) == 7
+        try
+            client.read(name)
+            assert false, "read after close"
+        catch RuntimeError problem
+        end
+    finally
+        client.close()
+    end
+    return 0
+end

@@ -1,0 +1,25 @@
+import vault
+
+func main(...) as int
+    auto client = vault.Client("fixture", "127.0.0.1", int(arg[1]))
+    try
+        for name in ["badjson", "truncated", "hidden", "denied", "redirect", "version", "invalid", "errors"]
+            try
+                client.read(name, 3)
+                assert false, "invalid Vault response"
+            catch IOError problem
+            end
+        end
+        try
+            client.write("lost", {"color":"blue"}, 0)
+            assert false, "lost write reply"
+        catch IOError problem
+        end
+        auto entry = client.read("recovered")
+        if entry == null then throw RuntimeError "missing entry" end
+        assert entry.version == 3 and string(entry.data["color"]) == "blue"
+    finally
+        client.close()
+    end
+    return 0
+end

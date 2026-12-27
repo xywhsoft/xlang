@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 45 个 Windows x64 候选，其中 18 个为纯源码包，27 个携带上游原生库。另 14 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `vault` 的 KV v2 版本读写、并发条件及失败恢复。
+2026-12-27 已有 46 个 Windows x64 候选，其中 19 个为纯源码包，27 个携带上游原生库。另 13 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `clickhouse` 的批量写入、查询与真实服务验证。
 
 ### 原生机器学习包设计
 
@@ -223,6 +223,10 @@
 [8 个入口](../dev/release-materials/provenance/core-message-nsq-eof-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 nsqd 1.3.0 交换 1 MiB 二进制消息，核对六个主题的 16 条发布记录。两种运行方式各观察到一次主动重新入队、一次断线后超时重投，最终无积压、在途或延迟消息。独立 TCP 对端检查心跳、发布应答丢失和 9 类错误输入。收到帧的前 13 字节后，真实超时允许续读。对端关闭则抛出 IOError，拒绝复用旧会话，显式重连后可收取并确认完整消息。两份源码归档相同。后续验证 Linux、并发消费和服务发现，当前仅适用于可信环境中的明文连接。
 
 ### 云原生与运维候选
+
+[vault 2.0.0](../lib/bindings/vault/README.md) 通过 KV v2 API 提供带版本读写、条件写入、目录枚举、元数据、软删除与恢复。运行 `python -B tools/check_vault_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用临时 TLS 开发实例，无需现有 Vault 令牌。
+
+[8 个入口](../dev/release-materials/provenance/core-ops-vault-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。在本地 Vault 1.21.4 上验证只允许创建与旧版本写入冲突，Python 独立复查 4 个恢复版本的状态与数据。另测编码路径、嵌套字段、权限拒绝、无效响应、重定向、截断及写入失去应答后不重试。两次归档一致。Linux、生产集群、自动续租和其他认证流程待验证或开发。
 
 [prometheus 2.0.1](../lib/bindings/prometheus/README.md) 用纯 xlang 提供指标注册表、计数器、仪表、经典直方图和只含总和与计数的摘要，保留 7 个辅助接口。支持标签转义、派生名称冲突检测、序列容量管理、文本格式 0.0.4 和本机 HTTP 抓取。运行 `python -B tools/check_prometheus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

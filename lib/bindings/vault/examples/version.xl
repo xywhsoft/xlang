@@ -1,0 +1,22 @@
+import vault
+
+// 按需读取元数据，不打印令牌或键值。
+func main(...) as int
+    if arg.length != 5 then throw ValueError "Pass port, token file, CA in DER format and key path" end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    string token = string.trim(file.readText(string(arg[2])))
+    auto store = vault.Client(token, "127.0.0.1", int(arg[1]), tls=context)
+    try
+        auto meta = store.metadata(string(arg[4]))
+        if meta == null
+            println("missing")
+        else
+            println(meta.currentVersion)
+        end
+    finally
+        store.close()
+    end
+    return 0
+end
