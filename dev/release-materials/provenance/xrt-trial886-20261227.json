@@ -1,0 +1,230 @@
+{
+  "scope": "Windows x64 886. Rebuilt XOAUTH2 with a local scope selection lesson. Reuses the validated R3 XWORK package.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "1132a6a98",
+  "archive": "xlang-xrt25-windows-x64-886-work4.zip",
+  "bytes": 40047076,
+  "sha256": "f0e21ffd9e116b333afad307c5895b221bdf0ecd6e1fde0b3aaebcf6aa2d8048",
+  "files": 1967,
+  "tree": {
+    "runtimeSha256": "13f1cb376785f7e5c73ae61ef6b4f731637a53b13752a9738c06fe0ceedaa9e8",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1952,
+    "guide": {
+      "programs": 886,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 898,
+  "extensionEntries": 16209,
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 95,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 56,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 70,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 29,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 48,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 12,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 91,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xoauth2/examples/choose_scope.xl": "preview profile\nselected email",
+    "extlibs/xmqtt/examples/copy_publish_payload.xl": "first 3 0100ff\nnext 2 8000",
+    "extlibs/xllm-session/examples/state_buffer.xl": "model_in_flight\nidle",
+    "extlibs/xhttp/examples/query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
+    "extlibs/xhttp/examples/query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "extlibs/xhttp/examples/query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
+    "extlibs/xhttp/examples/query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+    "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xoauth2/examples/choose_scope.xl"
+  ],
+  "upstreamComparison": {
+    "added": [],
+    "changed": {},
+    "comparedRevision": "2354068585bb34cf7bd7dbfb4579d29c8dfc5daa",
+    "coreHeaderSha256": {
+      "compared": "a39fb6968c0d1ee8906ca8bab21f9df7c9aeddb945eca426112753d45709781e",
+      "locked": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43"
+    },
+    "extensionsMatch": true,
+    "lockedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "matchingHeaders": 50,
+    "matchingProducts": 25,
+    "removed": [],
+    "sharedChanges": []
+  },
+  "frontendInputs": 1204,
+  "frontendXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "changedSince885R3": [
+    "README.md",
+    "examples/README.md",
+    "examples/packages/xoauth2.md",
+    "extlibs/xoauth2/README.md",
+    "extlibs/xoauth2/examples/choose_scope.xl",
+    "extlibs/xoauth2/native/static/libxoauth2_native.a",
+    "extlibs/xoauth2/native/static/xlang.package.json",
+    "extlibs/xoauth2/native/xoauth2_native.dll",
+    "extlibs/xoauth2/xlang.package.json",
+    "xrt25-885.html",
+    "xrt25-886.html"
+  ],
+  "unitTests": 273,
+  "notes": [
+    "All 886 downloads checked with 12 support files. All 897 existing lesson inputs match the 885 R3 kit. All packages outside XOAUTH2 are unchanged.",
+    "21 JIT smoke cases. The new downloaded lesson was also executed as a standalone program. Full rerun and benchmarks are separate.",
+    "The installed SDK was not changed."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "oauth576/xlang-xrt25-windows-x64-886-work4.zip": "f0e21ffd9e116b333afad307c5895b221bdf0ecd6e1fde0b3aaebcf6aa2d8048",
+    "oauth576/xrt25-886.html": "42477247252833cb6267a5f2140f74a55350a94e2d4d2a08e782140e02afa7d5",
+    "oauth576/ntrial1/inputs.json": "bc47ba31c67c9cbf6f1ef21f1a114fbc3d8a271748ceb7ed718eed760b40f338",
+    "oauth576/ntrial1/trial.json": "4d5da2adaede12b6f05076439db54f05bac268ec836a4b68821e065df78adcda",
+    "oauth576/extra1/report.json": "91c81ff0a89290ee632b381a3bf95f11a00e897a6815f32d812c911588869adf",
+    "oauth576/extra1-step.log": "5e6bcf45913ef3c55514694b82e1a3a658b43069044063a4ca02f493f6e72d8d",
+    "oauth576/ntrial1-step.log": "22f578b43e5eb0d89215ff4497d5257b076eee5a0d944b8101c98021f5a27622",
+    "oauth576/stage/report.json": "607dad8fe813cf041c69c66e980102f83c44ecbc437befb79e7336371ff92050",
+    "oauth576/kit/report.json": "99d103669e51d1938a3e23e3ac2b150d52617be9a1a3ddf0cc2d82bca812882c",
+    "oauth576/nativecat5-catalog/generation-report.json": "e560ce98d3dd04321f755ef49d3c650fe6ae76d035d259cd7546dca2657fe5a6",
+    "oauth576/nativecat5-catalog/frontend/build-report.json": "6e2b0081455128c6cd1cd5e976752727aa050c03514d10063bc641b52dee8142",
+    "oauth576/nativecat5-catalog/commands.json": "64cd3cb918ac02913b9e3e27a6a67fcee80e5258992d21d778a60a2ea2224bd9",
+    "oauth576/nativecat5-pin.json": "601139e05721ed5982f3ae3ca3409ec769adf9af3e5e2906969ad26b93a72e0f",
+    "oauth576/nativecat5-frontend.log": "7a0a59edc47de3b522ecdd2e81632060daba61dbab84c79964a36f8e0a892df5",
+    "oauth576/nativecat5-step.log": "e4ea2f9708067b0f64ad0c0441b571dec5bf7b2947c08c0edcad461dc548e3ce",
+    "oauth576/nbrowser1.json": "b9c4de41111b861eda1fba47ed644c7436cd1c6f06151d979ef9bbd7104233e1",
+    "oauth576/freshcat5.py": "afd47230c9f98bb638630119491251d86d84f42620795e0109be9413d1bd7fe0",
+    "oauth576/browser5.py": "e331349a8eb5bce95f691e335c0ccb4ba38bb9aabc82f2edd430800e49aad65d",
+    "oauth576/pack3.py": "1303a1ac9b475e0d1a6a431706c978e89b15a836a8c5d9161ff39dbb6cb257a6",
+    "oauth576/extra.py": "ff5b57e36de61585ab9a9a937f2fb0bed95e4ba79984ce8d0cad08b359df04f6",
+    "oauth576/assemble.py": "a8474922b71ac83afa016e1278def5771ce8bd6f8f114ab2988d0b06c4628442",
+    "oauth576/review886.log": "0518a9e416b80bca4ada41d21374a754c60264e3d6189fb4a216b3ecf2901452",
+    "oauth576/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d",
+    "oauth576/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "oauth576/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "oauth576/deliver3.log": "2e356a5e708cbe2052dcabec466907aecb41811b2d46f04e3e6ed6268a6e1ca9",
+    "oauth576/deliver3.py": "ec5e790745ccb384df91c9e36476aed0db94298d5e9a9d8b32b6bb125a94b694",
+    "oauth576/native/build.json": "39cecfbcefd181c9e28db757441f5a23d94de4149a6933179254129a1910f201",
+    "closure574/native/build.json": "efbc98f3aa8320c5d4fd04f5cb82f96d62b8543b4479c97c92fd28c30042ac58",
+    "closure574/validated.json": "72e7099e1f97dc68f4eea043b39b9a16ed4d6d289034ef33ba819b4bbcffb807",
+    "closure574/ntrial1/inputs.json": "297779d03aa384ee7fedf03f900df62c316d24bfb71633e94baa31ac4875d110",
+    "oauth576/catalog-src/lib/xrt/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "oauth576/combined1/passed.json": "0537e1dadd2421bc5b27a6bf3721fb19177f280c3196f7dba2145c0429641795",
+    "oauth576/comparison-23540685.json": "592437d80ba72e09e9d3958f16ce7b208ef8a353bddccc5e0221e1e2584407fe",
+    "oauth576/unit1.json": "e902c1c87e6d565fc3651871cfa30c78fbaf321efd12738fc44545d6fa0aca86",
+    "oauth576/unit1.log": "c71355573ce8f07d763b55a6ebee4d568be34fa4db924b564eb97b930afe29a7",
+    "oauth576/main.py": "ac06d4c9d511bc2be9b2be5b78baaffcaaaa028081f19e7561c390ebc6e52350",
+    "oauth576/src/tools/snapshot_xrt_extlibs.py": "b89681e3bc9d86fb4cb499d759e2d2521b6f2557ddd51857904bd61bc5733b65",
+    "oauth576/trace1.json": "19fbccd8545ac95ede7a4b02bc4f75ed845f7c3c604246716bc1ae6ab01756e5"
+  }
+}
