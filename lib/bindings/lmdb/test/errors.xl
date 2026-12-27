@@ -5,44 +5,44 @@ try
     try
         lmdb.Environment(folder, readOnly = true)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     try
         lmdb.Environment(path.join(folder, "missing"))
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     try
         lmdb.Environment(folder + "\0junk")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         lmdb.Environment(folder, 16)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     auto env = lmdb.Environment(folder, 65536)
     try
         lmdb.Environment(path.join(folder, "."))
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     auto txn = env.begin(true)
     try
         env.begin(true)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     try
         txn.put(b"", b"empty")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         txn.get(Buffer(string.repeat("x", 512)).toBytes())
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert txn.put(b"partial", b"must roll back")
     try
@@ -54,7 +54,7 @@ try
     try
         txn.commit()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     auto retry = env.begin(true)
     assert retry.get(b"partial") == null
@@ -63,30 +63,30 @@ try
     try
         retry.first()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     try
         retry.commit()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     env.close()
     try
         env.begin()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     auto ro = lmdb.Environment(folder, readOnly = true)
     try
         ro.begin(true)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     auto view = ro.begin()
     try
         view.put(b"k", b"v")
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     view.abort()
     auto verify = ro.begin()

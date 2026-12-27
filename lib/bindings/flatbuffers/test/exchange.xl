@@ -30,7 +30,7 @@ file_identifier "ORDR";`
         try
             schema.decode(invalid)
             assert false
-        catch ValueError
+        catch ValueError caught
         end
     end
     assert schema.verify(input)

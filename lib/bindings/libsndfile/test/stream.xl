@@ -37,7 +37,7 @@ try
     try
         reader.tell()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
 
     string raw = path.join(work, "pcm.bin")

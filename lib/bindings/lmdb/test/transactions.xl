@@ -62,7 +62,7 @@ try
     try
         lmdb.Environment(folder)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     snapshot.abort()
     auto readOnly = lmdb.Environment(folder, readOnly = true)

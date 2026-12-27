@@ -7,7 +7,7 @@ for s in schemas
     try
         flatbuffers.Schema(s)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 
@@ -17,7 +17,7 @@ for text in records
     try
         schema.encode(text)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert schema.verify(schema.encode(`{"name":"重试","count":255}`))
 end
@@ -29,16 +29,16 @@ assert not schema.verify(changed.toBytes())
 try
     schema.decode(changed.toBytes())
     assert false
-catch ValueError
+catch ValueError caught
 end
 schema.close()
 try
     schema.verify(record)
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     flatbuffers.align(9223372036854775807, 2)
     assert false
-catch ValueError
+catch ValueError caught
 end

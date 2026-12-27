@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。已修正五个网络与消息包的运行时异常处理。NTP、ENet、OpenTelemetry、HarfBuzz 和 ICU 已复验异常路径。其余 10 个包的错误用例仍需复验。
+2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。已修正五个网络与消息包的运行时异常处理。网络、运维、文字、音频、存储和序列化候选包已复验异常路径，剩余五个原生机器学习包待复核。
 
 ### 原生机器学习包设计
 
@@ -68,27 +68,27 @@
 
 [opus 2.0.0](../lib/bindings/opus/README.md) 使用 libopus 1.5.2。提供 PCM16LE 单声道与双声道的有状态编解码、码率与帧参数设置、包信息、带内纠错和丢包补偿。输入输出为原始包，容器读写和多声道仍待建设。Windows x64 使用 GCC 15.2.0 和 `python -B tools/check_opus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 验收。Linux 待实跑。
 
-[8 个入口](../dev/release-materials/provenance/core-audio-opus-win-x64-20261227.json)通过检查、JIT 和 AOT。覆盖 5 种采样率、2 种声道布局与 6 种帧长，检测到带内冗余后比较了恢复和丢包补偿。使用同版上游 opus_demo 双向交换 12 帧双声道扫频信号，编码包、最终区间值和解码 PCM 均一致。补偿 312 个采样点的延迟后，两声道信噪比分别为 33.449 和 32.391 dB。共享依赖缓存的两次归档逐字节相同。候选未安装或发布。
+[8 个入口](../dev/release-materials/provenance/core-audio-opus-typed-win-x64-20261227.json)通过检查、JIT 和 AOT。覆盖 5 种采样率、2 种声道布局与 6 种帧长，检测到带内冗余后比较了恢复和丢包补偿。使用同版上游 opus_demo 双向交换 12 帧双声道扫频信号，编码包、最终区间值和解码 PCM 均一致。补偿 312 个采样点的延迟后，两声道信噪比分别为 33.449 和 32.391 dB。共享依赖缓存的两次归档逐字节相同。候选未安装或发布。
 
 [libsndfile 2.0.0](../lib/bindings/libsndfile/README.md) 使用 libsndfile 1.2.2，支持音频文件分块读写、帧定位、浮点与 PCM16LE 样本、常用标签及取消写入。新接口使用上游格式名称，保留旧版数字表。运行 `python -B tools/check_libsndfile_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-audio-libsndfile-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT，两次归档逐字节一致。使用 Python wave 和 FFmpeg 对照，WAV、FLAC、AIFF、AU、CAF 双向测试的 PCM 完全一致。Ogg Vorbis、Ogg Opus、MP3 的双声道信号均为 48000 帧。针对上游 1.2.2 双声道 MP3 短整数路径的采样丢失，改用 32 位整数路径，测试信号的两声道写入信噪比分别为 41.037 和 41.211 dB。后续验证 Linux、更多声道布局及长文件。
+[8 个入口](../dev/release-materials/provenance/core-audio-libsndfile-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT，两次归档逐字节一致。使用 Python wave 和 FFmpeg 对照，WAV、FLAC、AIFF、AU、CAF 双向测试的 PCM 完全一致。Ogg Vorbis、Ogg Opus、MP3 的双声道信号均为 48000 帧。针对上游 1.2.2 双声道 MP3 短整数路径的采样丢失，改用 32 位整数路径，测试信号的两声道写入信噪比分别为 41.037 和 41.211 dB。后续验证 Linux、更多声道布局及长文件。
 
 [taglib 2.0.0](../lib/bindings/taglib/README.md) 使用 TagLib 2.3.2，支持音频属性、文本标签、多值字段和封面。先在目标目录临时副本上编辑，重新打开核对属性和图片后替换目标。运行 `python -B tools/check_taglib_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[6 个入口](../dev/release-materials/provenance/core-audio-taglib-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
+[6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
 
 [lmdb 2.0.0](../lib/bindings/lmdb/README.md) 绑定 LMDB 0.9.35，支持默认数据库的二进制键值、读写事务、快照、游标定位与正反向遍历。保留 16 个旧接口，移除记录编解码的固定长度缓冲区，增加异常长度检查。运行 `python -B tools/check_lmdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-storage-lmdb-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
+[8 个入口](../dev/release-materials/provenance/core-storage-lmdb-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
 
 ### 数据序列化候选
 
 [flatbuffers 2.0.0](../lib/bindings/flatbuffers/README.md) 使用 FlatBuffers 25.12.19，按自包含 .fbs 文本编解码普通和带长度前缀的消息，检查结构并导出 BFBS。运行 `python -B tools/check_flatbuffers_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
+[7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
 

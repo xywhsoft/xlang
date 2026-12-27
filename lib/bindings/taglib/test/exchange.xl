@@ -23,7 +23,7 @@ func edit(string ext, string prefix, bytes cover)
     try
         input.keys()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     auto result = taglib.File(target)
     assert result.get("TITLE") == "新标题" and result.get("genre") == ""

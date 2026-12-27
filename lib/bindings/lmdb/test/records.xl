@@ -16,23 +16,23 @@ assert lmdb.dbSize(1000, 10, 100) == 126976
 try
     lmdb.dbSize(9223372036854775807, 12, 12)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     lmdb.encodeKV(string.repeat("k", 65536), "")
     assert false
-catch ValueError
+catch ValueError caught
 end
 array<string> invalid = ["", "0000", "ffff00000000", "0000ffffffff", "00000000000000"]
 for text in invalid
     try
         lmdb.decodeValue(text)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     lmdb.decodeKey("gg")
     assert false
-catch IOError
+catch IOError caught
 end

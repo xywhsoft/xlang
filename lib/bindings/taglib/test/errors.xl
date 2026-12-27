@@ -13,18 +13,18 @@ try
     try
         taglib.File(name)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     assert file.writeText(name, "invalid")
     try
         taglib.File(name)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     try
         taglib.File(name + "\0extra")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     bytes original = file.readBytes("reference.mp3")
     assert file.writeBytes(name, original)
@@ -32,38 +32,38 @@ try
     try
         audio.set("a=b", "value")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         audio.setValues("title", ["ok", "bad\0value"])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert audio.get("title") == "原题"
     try
         audio.setValues("title", [])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         audio.picture(4294967296)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         audio.removePicture(-1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         audio.addPicture(b"", "image/png")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         audio.saveAs(name + ".wav")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     audio.set("title", "取消")
     audio.close()
@@ -72,7 +72,7 @@ try
     try
         audio.save()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     auto incompatible = taglib.File("reference.m4a")
     incompatible.set("tracknumber", "not-a-number")
@@ -81,7 +81,7 @@ try
     try
         incompatible.saveAs(target)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     assert file.readText(target) == "keep"
     incompatible.set("tracknumber", "4")
@@ -93,7 +93,7 @@ try
     try
         stale.save()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     assert file.readText(name) == "changed"
     assert dir.list(work).length == 2

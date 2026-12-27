@@ -1,0 +1,93 @@
+{
+  "name": "lmdb",
+  "platform": "win_x64",
+  "upstreamVersion": "0.9.35",
+  "upstreamSha256": "18b021fd589d30cc08860a9550a30ae51637117451385e9581616da751326632",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "tests": [
+    {
+      "source": "extlib_lmdb.xl",
+      "sha256": "94bee8715046893500773c815ed0501e8a5b82b5ec0f31efef17c151db8d5aad"
+    },
+    {
+      "source": "ledger.xl",
+      "sha256": "921dd3f20f36e03a0ec550e5391a8b45d0dbc313a6789237a1ef421acfb2f681"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "b6e82a35f5678c69f1af2cb019cbcf7e518022b965ae969b931c48fe5927bd65"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "ed8ce1c26228f68203465dcb0bf0560310941ef8485cd7f95f73ad8ed32dd515"
+    },
+    {
+      "source": "records.xl",
+      "sha256": "b6acce2181be43245b13186fbf932a7abe2139be56234a98155bff3b6435c660"
+    },
+    {
+      "source": "transactions.xl",
+      "sha256": "317a8ac099a66f0e4310a4c5b80d6aeff041133212657bb707b9fee4584c2ecf"
+    },
+    {
+      "source": "01_round_trip_key_value_record.xl",
+      "sha256": "f4ea066d93d8f6bf9025af25205147a747940694699fb21dd1133dc6ae67db1d"
+    },
+    {
+      "source": "02_estimate_pages_for_payload.xl",
+      "sha256": "0f661b2c96d675b4cb4047bf471ff60f4eaae77c8c5fc95500fe7f53176df877"
+    }
+  ],
+  "sources": {
+    "examples/ledger.xl": "921dd3f20f36e03a0ec550e5391a8b45d0dbc313a6789237a1ef421acfb2f681",
+    "include/xl_lmdb.h": "0d670ef87a8e20f144acde5193c02e4fdb9ef6c597c9d583e4e2a090dea9ca34",
+    "native/binding.cc": "79c4000f4f67a1541a333e0a649355a7303a792cb80ab2c3dc7f104e673d6564",
+    "README.md": "3560bff8f1e8b010492b67296ba58e2385a9ee3a0e8c8ea9dd88b43695a35d96",
+    "src/lmdb.xl": "aa7bc7707912fc0bf9245f2f931928c902e55f954fa75f84ad2d1a74862f8f27",
+    "test/errors.xl": "b6e82a35f5678c69f1af2cb019cbcf7e518022b965ae969b931c48fe5927bd65",
+    "test/exchange.xl": "ed8ce1c26228f68203465dcb0bf0560310941ef8485cd7f95f73ad8ed32dd515",
+    "test/records.xl": "b6acce2181be43245b13186fbf932a7abe2139be56234a98155bff3b6435c660",
+    "test/transactions.xl": "317a8ac099a66f0e4310a4c5b80d6aeff041133212657bb707b9fee4584c2ecf"
+  },
+  "installed": false,
+  "reference": {
+    "inputRecords": 1026,
+    "outputRecords": 686,
+    "orderedHexDumpSha256": {
+      "jit": "c2c33c18dc2104e4d2cb65bbef85b4981ed3af9c78c2a0c0a99d2474d42395c3",
+      "aot": "c2c33c18dc2104e4d2cb65bbef85b4981ed3af9c78c2a0c0a99d2474d42395c3"
+    },
+    "tools": {
+      "mdb_load.exe": "68531e80eac2b7115baa26eb1a2357e9578a372f31f757fe2f2a5e89db5ab6b2",
+      "mdb_dump.exe": "d90fe4147d9274076ea88d40de3480d4f662ee8c01fefeebf467f0881136066c"
+    }
+  },
+  "native": {
+    "xlang_lmdb.dll": "32ac443b279e04c0d68e20fce968fd2e33b30cd6e612c541ce2cb8e20c549028"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/lmdb-win_x64-22033u8c/lmdb-win_x64.zip",
+  "archiveSha256": "4a602c17ee4b7718e3f775876fdbddc7ed04a0b9be81fbaa0cd24cb94c9745f9",
+  "builders": {
+    "check_lmdb_extlib.py": "a1f82209c0ac7855c76ae4b8bde9260578390724099b4f694b74aaeaceac8c8d",
+    "check_ml_extlibs.py": "045bc577464ce93d3a1f8472a615690ad5474d7edf2dec1a3cf2dbb9ef39bd07"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "mdb_load and mdb_dump binary exchange",
+    "snapshot isolation, forward and reverse cursor, rollback, map full and retry, reopen",
+    "legacy records including NULs and invalid lengths",
+    "byte-identical rebuild including upstream code in a fresh directory"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/lmdb-win_x64-repeat-qcja03_n/lmdb-win_x64.zip",
+    "archiveSha256": "4a602c17ee4b7718e3f775876fdbddc7ed04a0b9be81fbaa0cd24cb94c9745f9"
+  }
+}
