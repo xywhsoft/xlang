@@ -1,0 +1,100 @@
+{
+  "scope": "Linux x86_64 QEMU source SDK. XHTTP form decoding and query lookup using guest 436.",
+  "toolchain": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "programs": {
+    "xhttp": {
+      "snapshot": 436,
+      "pinnedFiles": 860,
+      "programs": {
+        "xhttp/examples/form_in_place.xl": {
+          "compiled": 151.6,
+          "image": "e4d3544ae398d7012d593fecc4b79812050fd4d9814e6e3b9e64eaf97e9b000e",
+          "inputs": "3de283ba2f3b63fd01060c92d2bd5d4ebebd9d6b52e264429a6a7a1198af1bb8",
+          "jit": "space 32\nsample 2 0 255",
+          "runtime": 0.15,
+          "standalone": "space 32\nsample 2 0 255",
+          "inputsInSnapshot": 226
+        },
+        "xhttp/examples/query_and_form_encoding.xl": {
+          "compiled": 245.58,
+          "image": "b44ebd8e33e0a45e817ebf7d7fd2129d9e020240b31cae3119da2cc4bc8ba701",
+          "inputs": "c2900f0dbc37778686c567768ebde8a3093cdf9b93933392528ce1f6b0b6a580",
+          "jit": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
+          "runtime": 0.22,
+          "standalone": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
+          "inputsInSnapshot": 232
+        },
+        "xhttp/examples/query_values.xl": {
+          "compiled": 150.0,
+          "image": "942ab2588f2f188ec97749134d9c9388120ee1ae7c81998813db0e3cf8fda01d",
+          "inputs": "e8c73c32d95ffc9e9d03e59e926a1dd04de7ad61a89c0b8314bc0a442d33416a",
+          "jit": "sample 2 255\nflag\nempty\nsample 1 127",
+          "runtime": 0.18,
+          "standalone": "sample 2 255\nflag\nempty\nsample 1 127",
+          "inputsInSnapshot": 226
+        },
+        "xhttp/test/query_and_form_contract.xl": {
+          "compiled": 240.53,
+          "image": "20a9c3cd98b31499538ac7e421cdfaabf197b4bb5570fffb64c0aa9f42a624f6",
+          "inputs": "a01bc9d897a141382c5c8cec6781b844a24c29849fabd0c6e9e6163ac40f24ba",
+          "jit": "xhttp query and form codec checks passed",
+          "runtime": 0.45,
+          "standalone": "xhttp query and form codec checks passed",
+          "inputsInSnapshot": 233
+        },
+        "xhttp/test/query_params_contract.xl": {
+          "compiled": 148.82,
+          "image": "87ce3f3ae102d4e1eb29f5ff69e9f354252d002b6323af125df39f2e1e044f37",
+          "inputs": "3562a6699ebcc778bcedc3c5a83e14b2e52d32038052c6da51464741fb745c6a",
+          "jit": "xhttp query parameter checks passed",
+          "runtime": 0.34,
+          "standalone": "xhttp query parameter checks passed",
+          "inputsInSnapshot": 227
+        },
+        "xhttp/test/query_snapshot_contract.xl": {
+          "compiled": 161.78,
+          "image": "d37c5bcbda57840dbfdc2474321aff333c7e275386bc17d92cd4258749859f08",
+          "inputs": "88eb21b85eb7ec4caf49f5a215e7e66c8b84aee2bd0e99493df1653a60f33da3",
+          "jit": "xhttp query snapshot checks passed",
+          "runtime": 0.48,
+          "standalone": "xhttp query snapshot checks passed",
+          "inputsInSnapshot": 227
+        },
+        "xhttp/test/url_allocation_failures.xl": {
+          "compiled": 258.13,
+          "image": "f59833a74aa022bad60a9ca67638da767bef5db19edef6b1c56f2b69980428a3",
+          "inputs": "35795a59bb9479565b2fe5c581920b665c275d7d7e5a7db5c099a2cde4856776",
+          "jit": "xhttp allocation failure checks passed",
+          "runtime": 0.89,
+          "standalone": "xhttp allocation failure checks passed",
+          "inputsInSnapshot": 239
+        }
+      }
+    }
+  },
+  "jitRuns": 7,
+  "standaloneRuns": 7,
+  "notes": [
+    "All compiler inputs inside the guest SDK were checked against the pinned list. The guest verified standalone images before execution. Only their hashes and run records are retained.",
+    "This covers the XHTTP examples and contracts listed here. Timing under emulation is not performance evidence."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/pass25e-436/inputs/cases.json": "54b6c042ede0d30e8bebaf57b2be8984e462de2bde161575a80fa2bb94924ae3",
+    "ai459/pass25e-436/inputs/files.json": "7254ee879e20a7712d21a80e382a512c38887df4b810236f6431e9f7331e0915",
+    "ai459/pass25e-436/inputs/verify.py": "0c06ca81663343d67bb05183de4dfadd54cc5a2c88bf7e05e794aa6830c17c9b",
+    "ai459/pass25e-436/vm.log": "92f949d0c12b8282cc22e9af8d92a94a5d438828e3473a0d6be42f477e1c8fd2",
+    "ai459/pass25e-436/pinned.json": "d93b14e4faa791eec1039a680ab9f059fced54dad280ecba721bf2c530ab0f86",
+    "ai459/pass25e-436/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-436/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-436/start": "7d34485f51fae3efcb32879b3f182d5b4fb14090c73c77e89dd82a8b4080f561",
+    "ai459/linux_form436.py": "1b717fdd3a3ac4a755db12b98a1b5be05b00cc0d4c73eb40a9681d9502da58f5",
+    "ai459/form436.log": "b9575efc61bace13b5d1f675e725568da8e760b45308e6cbb714d2b16cc6226a"
+  }
+}
