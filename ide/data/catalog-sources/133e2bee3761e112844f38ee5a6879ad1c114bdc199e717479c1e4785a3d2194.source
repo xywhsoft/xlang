@@ -1,0 +1,37 @@
+# xhttp.body_file
+
+`xhttp.body_file` 为 `xhttp.body` 提供惰性异步文件正文，不把文件整体读入内存，也不为每个对象预留固定缓冲。
+
+- `open()` 在语言运行时共享的异步文件任务池中打开文件并取得稳定长度。
+- `openRange()` 创建严格字节区间；区间越过文件结尾时 Future 失败。
+- `adopt()` 接管一个可读 `AsyncFile`，保留直接组合底层文件能力的路径。
+- `BodyFileConfig.readSize` 只是单次异步读取上限，默认 64 KiB；实际 Chunk 仍受调用方读取上限约束。
+- 文件正文是单消费、不可重放正文。正文、Reader、Chunk 和 Future 都使用明确的拥有权与借用关系。
+
+## 接管与异步读取
+
+`adopt(source, offset, length)` 成功后，`source.closed` 及所有别名的
+`closed` 均为真。原文件由任务池继续登记，正文负责在消费结束或放弃时关闭。
+参数为负、区间溢出、读取粒度无效、文件不可读时，接管前即拒绝调用。
+独占转移完成后，即使创建正文失败也由绑定释放文件。
+
+`openRange` 会先验证文件大小。直接接管不会预读数据，若文件不足以提供声明
+的字节数，读取会失败。每个 Reader 最多等待一次在途读取，返回的 Chunk
+独立持有原始字节，可以在后续读取完成后继续使用。二进制正文请用
+`chunk.copy()`，按字节区间读取时要注意文本字符可能跨块。
+
+[文件区间示例](examples/read_range.xl)展示了局部作用域中的消费方式。Windows
+当前仍有顶层 Body 对象退出清理问题，原始顶层测试保留在回归中。在仓库根目录
+可用以下命令运行示例、边界及顶层测试。各用例在单独的临时目录中执行。
+
+```powershell
+python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body_file
+```
+
+## 旧布局的快照验证命令
+
+```text
+python tools\sync_xhttp_body_file_package.py --xrt-root <xrt-root>
+release\xl.exe run release\extlibs\xhttp.body_file\test\xhttp_body_file_test.xl
+release\xl.exe build release\extlibs\xhttp.body_file\test\xhttp_body_file_test.xl -o out\xhttp_body_file_test.exe
+```

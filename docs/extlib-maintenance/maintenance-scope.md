@@ -142,13 +142,22 @@ Windows x64 安装版已通过[完整 43 项检查](../../dev/release-materials/
 
 ### 旧版 HTTP 兼容分包
 
-[离线回归](../../dev/extlibs/qualification/check_http_compat.py)覆盖 8 包的 13 个原始测试入口和[协议对象退出用例](../../dev/extlibs/qualification/http_protocol_globals.xl)。Windows x64 安装版与源码版均通过这 14 项的检查、JIT 和独立编译。独立运行仍有失败，两个完整检查均返回 1。见[分包记录](../../dev/release-materials/provenance/extlib-maintenance-http-compat-20261227.json)和[补丁](../../dev/extlibs/http-compat/package.patch)。
+首轮[离线回归](../../dev/extlibs/qualification/check_http_compat.py)覆盖 8 包的 13 个原始测试入口和[协议对象退出用例](../../dev/extlibs/qualification/http_protocol_globals.xl)。Windows x64 安装版与源码版均通过这 14 项的检查、JIT 和独立编译。独立运行仍有失败，两个完整检查均返回 1。见[分包记录](../../dev/release-materials/provenance/extlib-maintenance-http-compat-20261227.json)和[补丁](../../dev/extlibs/http-compat/package.patch)。
 
 - 安装版独立运行通过 9 项。multipart 修正参数类型后，逐字节核对包含 0 和 255 的四段正文及重置重读。协议包的两个顶层用例退出失败，源码版按类登记五个析构函数后均通过。两个类共用同一 C 函数，分别登记。
 - 源码版独立运行通过 11 项。两个版本的 body_async、body_codec、body_stream 均在输出正确结果后退出失败。自定义正文支持释放回调，流可以保有未完成的 Future，未对它们使用[仅限原生资源的声明](static-native-leaves.md)。
-- 另两包 body_file 和 client 仍在检查阶段失败，继续单独适配。七包的历史快照与安装目录的内部头文件摘要不一致，记录中保留了两组指纹。Linux 尚未运行。
+- 首轮 body_file 和 client 在检查阶段失败。文件正文的后续结果见下节。七包的历史快照与安装目录的内部头文件摘要不一致，记录中保留了两组指纹。Linux 尚未运行。
 
 在根目录可用 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --jobs 2` 复验。可追加 `--package xhttp.multipart` 单独检查，或用 `--cli` 与 `--packages` 指定配套的编译器和扩展库目录。
+
+### 旧版 HTTP 异步文件正文
+
+Windows x64 的 [文件正文绑定](../../dev/extlibs/http-body-file/package.patch)改为接管任务池登记的 AsyncFile 所有者。原文件和别名在转交后都显示已关闭。每次最多提交一次读取，Chunk 持有各自的数据租约。原来的 150 行导入错误已消除。使用安装版和源码版分别检查、即时运行、编译并执行导入用例，均返回 0。
+
+- 新增的文件区间示例和边界用例在两个版本均通过，覆盖只写文件、重复接管、越界、实际长度不足、二进制、改变读取粒度、持有已取出的块和提前放弃。GCC 严格语法检查及 IDE 两处目录复核通过。
+- 原顶层用例抵达末行并输出成功消息，随后两个版本的 JIT 和独立程序均报退出清理失败。保留该用例，单包检查仍返回 1。九包 17 项全部通过检查和构建，安装版完整通过 11 项，源码版完整通过 13 项。同一份边界用例在安装版 JIT 和独立程序各重复 8 次，每次均正常退出且测试目录无残留。首轮 14 项结果不变。client 和 Linux 的执行仍待解决。
+
+在仓库根目录运行 `python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body_file`。详见[分包指纹和逐阶段退出码](../../dev/release-materials/provenance/extlib-maintenance-http-body-file-20261227.json)。
 
 ## 维护边界
 
@@ -292,7 +301,7 @@ Windows x64 安装版已通过[完整 43 项检查](../../dev/release-materials/
 
 | 扩展库 | 用途 | 起始证据或待核对项 | 本轮进度 |
 | --- | --- | --- | --- |
-| `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | 待复验 |
+| `xhttp.body_file` | 异步文件正文 | 导入失败，第 150 行找不到 AsyncFile.detach。未计为已完成迁移。 | 已恢复导入与文件接管，两版边界及示例通过，顶层正文退出失败 |
 | `xhttp.client` | 旧 HTTP 客户端 | 导入失败，第 309 行找不到 QueryParams.nativeHandle。新版 xhttp-client 接口需要迁移。 | 待复验 |
 | `xhttp.multipart` | 分段报文构建和解析 | 可导入，但 boundaries.xl 第 76 行找不到 Buffer.appendRaw。隔离升级已并入 xhttp。 | 已修复长度参数，Windows 两版各 2 项通过，待其他环境复验 |
 | `xhttp.body` | 正文源与读取器 | 可导入。隔离升级已移除这一独立包，新接口使用 xhttp。 | Windows 安装版和源码版包内用例通过，待其他环境复验 |

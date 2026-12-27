@@ -358,3 +358,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/toml/package.patch -text -whitespace
 /dev/extlibs/singleinstance/package.patch -text -whitespace
 /dev/extlibs/http-compat/package.patch -text -whitespace
+/dev/extlibs/http-body-file/package.patch -text -whitespace

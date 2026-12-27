@@ -6,6 +6,15 @@
     "kind": "demo6-extlib",
     "artifact": {
         "kind": "source",
+        "runtimeSymbols": [
+            "xl6NativeHandleAccessBeginV1",
+            "xl6NativeHandleAccessEndV1",
+            "xl6AsyncFileHandlePolicyV1Get",
+            "xl6AsyncFileReadV1",
+            "xl6AsyncFileFlagsV1",
+            "xl6AsyncFileClosedV1",
+            "xl6AsyncFileDestroyV1"
+        ],
         "cSources": [
             "src/http/http_body_file.c",
             "src/xlang/xhttp_body_file_native.c"
@@ -13,8 +22,7 @@
         "xlSources": ["src/xlang/xhttp_body_file.xl"],
         "xrtModules": [
             "XRT_MODULE_FILE_ASYNC",
-            "XRT_MODULE_VALUE",
-            "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
+            "XRT_MODULE_VALUE_CONTAINER"
         ]
     },
     "links": [],
@@ -28,7 +36,7 @@
     ],
     "coverage": {
         "mode": "suite",
-        "tests": ["test/xhttp_body_file_test.xl"]
+        "tests": ["test/xhttp_body_file_test.xl", "test/boundaries.xl", "examples/read_range.xl"]
     },
     "native": { "singleton": false, "loadName": "", "version": "" }
 }

@@ -1,0 +1,336 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "package": "xhttp.body_file",
+  "version": "1.0.0",
+  "treeSha256": "8afced0a5fabace282f4fe204540c36765fefe28ad9e5cdccff271dc4b4d3961",
+  "guard": "dev/extlibs/qualification/check_http_compat.py",
+  "guardSha256": "cda49adfdf53f905e4b35a8ee2e82b2a6aac03cf5515847e4c2b47456d5ac55c",
+  "beforeTreeSha256": "51893774b8bb30e7e69bd61a4588300f738100170c5e7772744e085f9b1ed45a",
+  "changes": {
+    "extlibs/xhttp.body_file/src/xlang/xhttp_body_file.xl": {
+      "beforeSha256": "264ba9b187f487a8d7af04ef4930f05ab5ad1e82ea6a6ab37b7cc96dbdf5986f",
+      "sha256": "008e79cfc720b1e5ce528e01bd3cf89015cd973614b167ac7dafb66d951150e5"
+    },
+    "extlibs/xhttp.body_file/src/xlang/xhttp_body_file_native.c": {
+      "beforeSha256": "9e72b6f4df6cdb2a501f9a31eafbd6b1378d90a584ac01084c8de7827a9f722a",
+      "sha256": "df4da47f84a52cd9835c8636203dce8c1afd71a0d106419f51705fbf84fb5f35"
+    },
+    "extlibs/xhttp.body_file/test/xhttp_body_file_test.xl": {
+      "beforeSha256": "63cbc498b8b5eec04790bef382493a71290abc002c921326f18b7b4c17e06f2d",
+      "sha256": "6d237d1623d438e31fa3602de94683511e4ddc08ba1f6282eaf7cd95d227587f"
+    },
+    "extlibs/xhttp.body_file/xlang.package.json": {
+      "beforeSha256": "5fcfa711e3bd4e080873793bdaaf5f8ad6954901e9861a97c3ffb685bb983a26",
+      "sha256": "829fd5e1396e39843a865ca173669c1ae93fa0310e2c5761066772ea08940ad5"
+    },
+    "extlibs/xhttp.body_file/readme.md": {
+      "beforeSha256": "6ed827e5c5031e6b799bf470df9c0cf047e53d079991ba48dfc47d431bde7c01",
+      "sha256": "133e2bee3761e112844f38ee5a6879ad1c114bdc199e717479c1e4785a3d2194"
+    },
+    "extlibs/xhttp.body_file/examples/read_range.xl": {
+      "beforeSha256": null,
+      "sha256": "7c7e813639d1e86bba0fc06457b6d7fdbc93adbbee0739513a36816d62dd4d3e"
+    },
+    "extlibs/xhttp.body_file/test/boundaries.xl": {
+      "beforeSha256": null,
+      "sha256": "3bafbdd0812fe54ab50ba333eff10a58b73b06945387d86a6264f322564bab75"
+    }
+  },
+  "snapshotSha256": "51561aed0b3671461f40ed3b3525d3eb544f5e358c21c95e6a717ba1838edc2d",
+  "snapshotFilesUnchanged": true,
+  "native": {
+    "command": [
+      "gcc",
+      "-std=c11",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-Irelease\\win_x64\\include",
+      "-Ilib/xrt",
+      "-Ilib/xruntime",
+      "-fsyntax-only",
+      "release\\win_x64\\extlibs\\xhttp.body_file\\src\\xlang\\xhttp_body_file_native.c"
+    ],
+    "exit": 0,
+    "stderr": ""
+  },
+  "runtimeSymbols": [
+    "xl6NativeHandleAccessBeginV1",
+    "xl6NativeHandleAccessEndV1",
+    "xl6AsyncFileHandlePolicyV1Get",
+    "xl6AsyncFileReadV1",
+    "xl6AsyncFileFlagsV1",
+    "xl6AsyncFileClosedV1",
+    "xl6AsyncFileDestroyV1"
+  ],
+  "initialImport": "The original package failed the standalone import check on AsyncFile.detach at line 150. Both new CLI checks, JIT runs and independent executables returned 0.",
+  "importProbe": "import xhttp.body_file\nfrom xhttp.body_file import BodyFileConfig\nfunc main(...) as int\n    BodyFileConfig settings = BodyFileConfig()\n    assert settings.valid and settings.readSize == 65536\n    println(\"file body import ok\")\n    return 0\nend\n",
+  "importProbeSha256": "dd2e93d200f84166cd1833e2a79faa3316d5e6b58150b8ec993433e9b553eecc",
+  "ownership": "AccessBegin(TAKE) validates the exact AsyncFile policy. A successful move consumes the handle for all aliases. The registered owner handles reads and close. One pending read is retained by leases on published chunks.",
+  "outstanding": [
+    "The original top-level Body reproducer now builds and reaches its last success marker, then fails on runtime retirement in JIT and standalone. Keep this as a failing gate.",
+    "The xhttp.client import issue is separate. The installed compiler and Linux remain unqualified.",
+    "The delivery checker still reports the earlier xl.exe mismatch."
+  ],
+  "stock": {
+    "inputs": {
+      "cli": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "trees": {
+        "xhttp.protocol": "49aaf5b4f6b63af88cc03a42b5cd00d2be07f03ec7f3af4698e3df065276f34f",
+        "xhttp.multipart": "21513c051bbb100b96ffb308b0c59038fe34d90485e82fd87693b7b8d46a4b0c",
+        "xhttp.form_data": "16ccf237b9203261a88123fb2478e9f6b5a0edfe0443288b6ef1389554ad4b73",
+        "xhttp.body": "6e3a56575bc5fd98284dc9a02981710472d22a4eceab2f9e1073b97a28570b83",
+        "xhttp.body_stream": "59284441d0e1f788587fd2e9b14ca2c16ce58210b292c068d6c315086db862dd",
+        "xhttp.body_async": "5bdf052168dc8f4a3acd71208e643c6651491527b881b16597adf61e6fa7b3b2",
+        "xhttp.body_file": "8afced0a5fabace282f4fe204540c36765fefe28ad9e5cdccff271dc4b4d3961",
+        "xhttp.body_decode": "181f6f8fad05e7860d23de0973dfdf615277c93be2a6f043fbf422d29c8648c5",
+        "xhttp.body_codec": "56ccbc2ded57fc90d6204af8f7ed32a365917c9507159d8cfcc3d45ac627a495"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+    },
+    "isolatedReportSha256": "2b58c5a5a2edc2cb9aabc7441a0810cc170f6c627f36c553d0371bc4dd568000",
+    "combinedReportSha256": "3840e6ba837b2f76d7f66fec55c2ace3a5fe1486a53d7b4620f7b56f684a57c9",
+    "combinedGateExit": 1,
+    "unchangedInputs": true,
+    "passing": 11,
+    "failures": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_file/xhttp_body_file_test",
+      "xhttp.body_stream/xhttp_body_stream_test",
+      "xhttp.protocol/boundaries",
+      "xhttp.protocol/http_protocol_globals"
+    ],
+    "unchangedEarlierCases": 14,
+    "fileCases": [
+      {
+        "case": "xhttp.body_file/boundaries",
+        "sha256": "3bafbdd0812fe54ab50ba333eff10a58b73b06945387d86a6264f322564bab75",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_file boundaries ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_file boundaries ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_file/xhttp_body_file_test",
+        "sha256": "6d237d1623d438e31fa3602de94683511e4ddc08ba1f6282eaf7cd95d227587f",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 1,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": "runtime retirement failed: operation is not valid in the current state\n"
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 1,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": "uncaught xlang error: RuntimeError: operation is not valid in the current state\n"
+          }
+        },
+        "passed": false
+      },
+      {
+        "case": "xhttp.body_file/read_range",
+        "sha256": "7c7e813639d1e86bba0fc06457b6d7fdbc93adbbee0739513a36816d62dd4d3e",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "payload\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "payload\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ]
+  },
+  "source": {
+    "inputs": {
+      "cli": "e8af5f2413043a97a82c28224bc0bbe31cc1f96b6e1728c7ee949a57d159d6ee",
+      "trees": {
+        "xhttp.protocol": "49aaf5b4f6b63af88cc03a42b5cd00d2be07f03ec7f3af4698e3df065276f34f",
+        "xhttp.multipart": "21513c051bbb100b96ffb308b0c59038fe34d90485e82fd87693b7b8d46a4b0c",
+        "xhttp.form_data": "16ccf237b9203261a88123fb2478e9f6b5a0edfe0443288b6ef1389554ad4b73",
+        "xhttp.body": "6e3a56575bc5fd98284dc9a02981710472d22a4eceab2f9e1073b97a28570b83",
+        "xhttp.body_stream": "59284441d0e1f788587fd2e9b14ca2c16ce58210b292c068d6c315086db862dd",
+        "xhttp.body_async": "5bdf052168dc8f4a3acd71208e643c6651491527b881b16597adf61e6fa7b3b2",
+        "xhttp.body_file": "8afced0a5fabace282f4fe204540c36765fefe28ad9e5cdccff271dc4b4d3961",
+        "xhttp.body_decode": "181f6f8fad05e7860d23de0973dfdf615277c93be2a6f043fbf422d29c8648c5",
+        "xhttp.body_codec": "56ccbc2ded57fc90d6204af8f7ed32a365917c9507159d8cfcc3d45ac627a495"
+      },
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "95b98d2a5b3ce86063ff2a1bf5c0fb7d732813f386d99d605d7163944be9b0e4",
+      "protocolGlobals": "b8cbfd2240e739fa69245c17f77c3d6df81afe899d6a02e5374f7d9abcd73285"
+    },
+    "isolatedReportSha256": "b80495e293d126fcca918329ced77f01e9f489179ae8bd23108e7f76e2d97674",
+    "combinedReportSha256": "ba480583e9cff64bdb87e9162fdd430facefba82a389832e8a3d3c80500f1fd0",
+    "combinedGateExit": 1,
+    "unchangedInputs": true,
+    "passing": 13,
+    "failures": [
+      "xhttp.body_async/xhttp_body_async_test",
+      "xhttp.body_codec/xhttp_body_codec_test",
+      "xhttp.body_file/xhttp_body_file_test",
+      "xhttp.body_stream/xhttp_body_stream_test"
+    ],
+    "unchangedEarlierCases": 14,
+    "fileCases": [
+      {
+        "case": "xhttp.body_file/boundaries",
+        "sha256": "3bafbdd0812fe54ab50ba333eff10a58b73b06945387d86a6264f322564bab75",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "xhttp.body_file boundaries ok\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "xhttp.body_file boundaries ok\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      },
+      {
+        "case": "xhttp.body_file/xhttp_body_file_test",
+        "sha256": "6d237d1623d438e31fa3602de94683511e4ddc08ba1f6282eaf7cd95d227587f",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 1,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": "runtime retirement failed: operation is not valid in the current state\n"
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 1,
+            "stdout": "xhttp.body_file package ok\n",
+            "stderr": "uncaught xlang error: RuntimeError: operation is not valid in the current state\n"
+          }
+        },
+        "passed": false
+      },
+      {
+        "case": "xhttp.body_file/read_range",
+        "sha256": "7c7e813639d1e86bba0fc06457b6d7fdbc93adbbee0739513a36816d62dd4d3e",
+        "steps": {
+          "check": {
+            "exit": 0,
+            "stdout": "ok\n",
+            "stderr": ""
+          },
+          "jit": {
+            "exit": 0,
+            "stdout": "payload\n",
+            "stderr": ""
+          },
+          "build": {
+            "exit": 0,
+            "stdout": "",
+            "stderr": ""
+          },
+          "exe": {
+            "exit": 0,
+            "stdout": "payload\n",
+            "stderr": ""
+          }
+        },
+        "passed": true
+      }
+    ]
+  },
+  "priorReportSha256": "1f2cc175080209879795d1e797cc150997e7748cc1029f286518c61c19a178a9",
+  "ide": {
+    "catalogSha256": "7748e4eb1689f7ae8cea38635cd8a57362a02ff5f5f025ea9a739f4b03de1e5c",
+    "sourceIndexSha256": "db4be03100095d45be632f26a151449be5478eda57c80ae9d8ab6b545a9e4721",
+    "added": 0,
+    "removed": 0,
+    "validatedEntries": 22930,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "repeatBoundary": {
+    "jit": 8,
+    "standalone": 8,
+    "remainingFixtures": 0,
+    "exit": 0,
+    "logSha256": "df673b84163809ff0e113556e3f1949542bcc32b824af9a939203cea7b24ee78"
+  },
+  "patches": {
+    "dev/extlibs/http-body-file/package.patch": "8416813dcfc292173458032bd75ea352ab3659409920442028f19dab56b9bcee"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

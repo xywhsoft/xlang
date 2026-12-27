@@ -4,14 +4,8 @@ from xhttp.body import Body
 
 
 
-extern "xhttp_body_ref" func __xhttp_body_file_ref(
-    point handle) as point
-extern "xhttp_body_file_open" func __xhttp_body_file_open(
-    string path, c_ulonglong readSize, bool range,
-    c_ulonglong offset, c_ulonglong length,
-    var boxer) as future<Body>
-extern "xhttp_body_file_adopt" func __xhttp_body_file_adopt(
-    point fileHandle, c_ulonglong offset, c_ulonglong length,
+extern "xhttp_body_file_adopt_owner" func __xhttp_body_file_adopt(
+    AsyncFile fileHandle, c_ulonglong offset, c_ulonglong length,
     c_ulonglong readSize) as point
 
 
@@ -38,23 +32,32 @@ end
 
 
 
-// 为 Future 结果创建拥有独立原生正文引用的语言对象。
-func __xhttp_body_file_box(point handle) as Body
-    point owned = __xhttp_body_file_ref(handle)
-
-    if owned == null then
-        throw RuntimeError xhttp.body.lastError()
-    end
-    return Body(owned)
-end
-
-
-
 // 校验所有语言整数，再进入无符号 C ABI。
 func __xhttp_body_file_range(int offset, int length)
     if offset < 0 or length < 0 then
         throw ValueError "HTTP file body range must not be negative"
     end
+end
+
+
+
+// 由语言运行时管理文件任务和 Future。先异步取得长度，再交给单消费正文。
+async func __xhttp_body_file_prepare(
+    string path, bool range, int offset, int length, int readSize
+) as Body
+    AsyncFile source = file.openAsync(path, file.asyncRead)
+    uint64 size = await source.size()
+    if range then
+        if uint64(offset) > size or uint64(length) > size - uint64(offset) then
+            throw ValueError "HTTP file body range exceeds the file length"
+        end
+    else
+        if size > uint64(9223372036854775807) then
+            throw ValueError "HTTP file body length is out of range"
+        end
+        length = int(size)
+    end
+    return adopt(source, offset, length, BodyFileConfig(readSize))
 end
 
 
@@ -76,15 +79,10 @@ export func open(
     if path == "" then
         throw ValueError "HTTP file body path must not be empty"
     end
-    var boxer = xcall(__xhttp_body_file_box)
-    return __xhttp_body_file_open(
-        path,
-        c_ulonglong(config.readSize),
-        false,
-        c_ulonglong(0),
-        c_ulonglong(0),
-        boxer
-    )
+    if not config.valid then
+        throw ValueError "HTTP file body read size must be positive"
+    end
+    return __xhttp_body_file_prepare(path, false, 0, 0, config.readSize)
 end
 
 
@@ -113,15 +111,10 @@ export func openRange(
         throw ValueError "HTTP file body path must not be empty"
     end
     __xhttp_body_file_range(offset, length)
-    var boxer = xcall(__xhttp_body_file_box)
-    return __xhttp_body_file_open(
-        path,
-        c_ulonglong(config.readSize),
-        true,
-        c_ulonglong(offset),
-        c_ulonglong(length),
-        boxer
-    )
+    if not config.valid then
+        throw ValueError "HTTP file body read size must be positive"
+    end
+    return __xhttp_body_file_prepare(path, true, offset, length, config.readSize)
 end
 
 
@@ -147,12 +140,14 @@ export func adopt(
     BodyFileConfig config
 ) as Body
     __xhttp_body_file_range(offset, length)
-    point native = fileHandle.detach()
-    if native == null then
-        throw ValueError "HTTP file body requires an open asynchronous file"
+    if not config.valid then
+        throw ValueError "HTTP file body read size must be positive"
+    end
+    if fileHandle.closed or (fileHandle.flags & file.asyncRead) == 0 then
+        throw ValueError "HTTP file body requires an open readable asynchronous file"
     end
     point body = __xhttp_body_file_adopt(
-        native,
+        fileHandle,
         c_ulonglong(offset),
         c_ulonglong(length),
         c_ulonglong(config.readSize)

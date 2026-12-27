@@ -1,0 +1,847 @@
+--- a/extlibs/xhttp.body_file/src/xlang/xhttp_body_file.xl
++++ b/extlibs/xhttp.body_file/src/xlang/xhttp_body_file.xl
+@@ -4,14 +4,8 @@
+ 
+ 
+ 
+-extern "xhttp_body_ref" func __xhttp_body_file_ref(
+-    point handle) as point
+-extern "xhttp_body_file_open" func __xhttp_body_file_open(
+-    string path, c_ulonglong readSize, bool range,
+-    c_ulonglong offset, c_ulonglong length,
+-    var boxer) as future<Body>
+-extern "xhttp_body_file_adopt" func __xhttp_body_file_adopt(
+-    point fileHandle, c_ulonglong offset, c_ulonglong length,
++extern "xhttp_body_file_adopt_owner" func __xhttp_body_file_adopt(
++    AsyncFile fileHandle, c_ulonglong offset, c_ulonglong length,
+     c_ulonglong readSize) as point
+ 
+ 
+@@ -38,23 +32,32 @@
+ 
+ 
+ 
+-// 为 Future 结果创建拥有独立原生正文引用的语言对象。
+-func __xhttp_body_file_box(point handle) as Body
+-    point owned = __xhttp_body_file_ref(handle)
+-
+-    if owned == null then
+-        throw RuntimeError xhttp.body.lastError()
+-    end
+-    return Body(owned)
+-end
+-
+-
+-
+ // 校验所有语言整数，再进入无符号 C ABI。
+ func __xhttp_body_file_range(int offset, int length)
+     if offset < 0 or length < 0 then
+         throw ValueError "HTTP file body range must not be negative"
+     end
++end
++
++
++
++// 由语言运行时管理文件任务和 Future。先异步取得长度，再交给单消费正文。
++async func __xhttp_body_file_prepare(
++    string path, bool range, int offset, int length, int readSize
++) as Body
++    AsyncFile source = file.openAsync(path, file.asyncRead)
++    uint64 size = await source.size()
++    if range then
++        if uint64(offset) > size or uint64(length) > size - uint64(offset) then
++            throw ValueError "HTTP file body range exceeds the file length"
++        end
++    else
++        if size > uint64(9223372036854775807) then
++            throw ValueError "HTTP file body length is out of range"
++        end
++        length = int(size)
++    end
++    return adopt(source, offset, length, BodyFileConfig(readSize))
+ end
+ 
+ 
+@@ -76,15 +79,10 @@
+     if path == "" then
+         throw ValueError "HTTP file body path must not be empty"
+     end
+-    var boxer = xcall(__xhttp_body_file_box)
+-    return __xhttp_body_file_open(
+-        path,
+-        c_ulonglong(config.readSize),
+-        false,
+-        c_ulonglong(0),
+-        c_ulonglong(0),
+-        boxer
+-    )
++    if not config.valid then
++        throw ValueError "HTTP file body read size must be positive"
++    end
++    return __xhttp_body_file_prepare(path, false, 0, 0, config.readSize)
+ end
+ 
+ 
+@@ -113,15 +111,10 @@
+         throw ValueError "HTTP file body path must not be empty"
+     end
+     __xhttp_body_file_range(offset, length)
+-    var boxer = xcall(__xhttp_body_file_box)
+-    return __xhttp_body_file_open(
+-        path,
+-        c_ulonglong(config.readSize),
+-        true,
+-        c_ulonglong(offset),
+-        c_ulonglong(length),
+-        boxer
+-    )
++    if not config.valid then
++        throw ValueError "HTTP file body read size must be positive"
++    end
++    return __xhttp_body_file_prepare(path, true, offset, length, config.readSize)
+ end
+ 
+ 
+@@ -147,12 +140,14 @@
+     BodyFileConfig config
+ ) as Body
+     __xhttp_body_file_range(offset, length)
+-    point native = fileHandle.detach()
+-    if native == null then
+-        throw ValueError "HTTP file body requires an open asynchronous file"
++    if not config.valid then
++        throw ValueError "HTTP file body read size must be positive"
++    end
++    if fileHandle.closed or (fileHandle.flags & file.asyncRead) == 0 then
++        throw ValueError "HTTP file body requires an open readable asynchronous file"
+     end
+     point body = __xhttp_body_file_adopt(
+-        native,
++        fileHandle,
+         c_ulonglong(offset),
+         c_ulonglong(length),
+         c_ulonglong(config.readSize)
+--- a/extlibs/xhttp.body_file/src/xlang/xhttp_body_file_native.c
++++ b/extlibs/xhttp.body_file/src/xlang/xhttp_body_file_native.c
+@@ -1,265 +1,181 @@
++#ifndef XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_VALUE_CONTAINER
++#endif
+ #include "../../include/xhttp_body_file_package.h"
+ #include "../internal/xrt_http_body_file.h"
++#include <__xl_runtime/xl6_native_handle.h>
++#include <__xl_runtime/xl6_task.h>
++
++#if defined(_WIN32)
++#define XLANG_XHTTP_BODY_FILE_EXPORT __declspec(dllexport)
++#else
++#define XLANG_XHTTP_BODY_FILE_EXPORT
++#endif
++
++/* AsyncFile 的所有者依然在任务池登记，不能作为 xasyncfile* 使用。 */
++typedef struct xhttp_file_owner {
++	XL6_AsyncFile* File;
++	xfuture* Pending;
++	uint64 Offset;
++	uint64 Remaining;
++	size_t ReadSize;
++	size_t Requested;
++	size_t Consumed;
++} xhttp_file_owner;
+ 
+ 
+ 
+-#if defined(_WIN32) || defined(_WIN64)
+-	#define XLANG_XHTTP_BODY_FILE_EXPORT __declspec(dllexport)
+-#else
+-	#define XLANG_XHTTP_BODY_FILE_EXPORT
+-#endif
+-
+-
+-
+-typedef struct xhttp_body_file_mapper {
+-	xvalue* Boxer;
+-} xhttp_body_file_mapper;
+-
+-
+-
+-/* 释放 Future 拥有的 xlang 正文对象。 */
+-static void xhttpBodyFileValueFree(void* pValue)
++/* 保留已交给 Chunk 的读取结果，直至最后一个借用者释放。 */
++static void xhttpFileChunkDrop(ptr context, cbytes data, size_t size)
+ {
+-	xvalue** ppValue = (xvalue**)pValue;
+-
+-	if ( ppValue != NULL ) {
+-		xrtValueRelease(*ppValue);
+-		xrtFree(ppValue);
+-	}
++	(void)data;
++	(void)size;
++	xrtFutureDestroy((xfuture*)context);
+ }
+ 
+ 
+ 
+-/* 释放异步映射持有的 xlang 函数环境。 */
+-static void xhttpBodyFileMapperFree(void* pArgument)
++/* Reader 与不可重放的工厂共用此所有者。先撤销未交付的读取再关闭文件。 */
++static void xhttpFileClose(ptr context)
+ {
+-	xhttp_body_file_mapper* pMapper =
+-		(xhttp_body_file_mapper*)pArgument;
++	xhttp_file_owner* owner = (xhttp_file_owner*)context;
++	xerror* saved = xrtTakeError();
+ 
+-	if ( pMapper != NULL ) {
+-		xrtValueRelease(pMapper->Boxer);
+-		xrtFree(pMapper);
++	if (owner->Pending != NULL) {
++		(void)xrtFutureCancel(owner->Pending);
++		xrtFutureDestroy(owner->Pending);
++		owner->Pending = NULL;
+ 	}
++	xl6AsyncFileDestroyV1(owner->File);
++	owner->File = NULL;
++	xrtClearError();
++	xrtSetErrorTake(saved);
+ }
+ 
+ 
+ 
+-/* 把当前 XRT 错误复制到 Future 结果；没有具体错误时补充内部错误。 */
+-static int xhttpBodyFileMapError(
+-	xl6_future_result* pOutput,
+-	cstr sMessage
+-)
++static void xhttpFileDrop(ptr context)
+ {
+-	if ( xrtGetError() == NULL ) {
+-		xrtSetErrorInfo(
+-			XERR_INTERNAL,
+-			"xlang.extlib.xhttp.body_file",
+-			1,
+-			sMessage
+-		);
+-	}
+-	pOutput->iStatus = XL6_FUTURE_STATUS_FAILED;
+-	pOutput->Error = xrtErrorRef(xrtGetError());
+-	return -1;
++	xhttpFileClose(context);
++	xrtFree(context);
+ }
+ 
+ 
+ 
+-/* 把 XRT 借用的正文映射为拥有独立引用的 xlang Body 对象。 */
+-static int xhttpBodyFileMap(
+-	const xl6_future_result* pInput,
+-	void* pArgument,
+-	xl6_future_result* pOutput
+-)
++static xfuture* xhttpFileWait(ptr context)
+ {
+-	xhttp_body_file_mapper* pMapper =
+-		(xhttp_body_file_mapper*)pArgument;
+-	xvalue* pArgumentValue;
+-	xvalue* pResult;
+-	xvalue** ppResult;
+-	xrtcallframe Frame;
+-	xrtcallresult Result = XRT_CALL_RESULT_INIT;
+-	bool bInvoked;
+-
+-	if ( (pInput == NULL) || (pInput->pValue == NULL) ||
+-		(pMapper == NULL) ||
+-		!xrtValueIsCallable(pMapper->Boxer) ) {
+-		xrtSetErrorInfo(
+-			XERR_INTERNAL,
+-			"xlang.extlib.xhttp.body_file",
+-			2,
+-			"the file body mapper received an invalid result"
+-		);
+-		return xhttpBodyFileMapError(
+-			pOutput,
+-			"the file body mapper received an invalid result"
+-		);
++	xhttp_file_owner* owner = (xhttp_file_owner*)context;
++	if (owner->Pending == NULL) {
++		xrtSetErrorKind(XERR_STATE);
++		return NULL;
+ 	}
+-	xrtClearError();
+-	pArgumentValue = xrtValuePointer(pInput->pValue);
+-	if ( pArgumentValue == NULL ) {
+-		return xhttpBodyFileMapError(
+-			pOutput,
+-			"failed to create the file body callback argument"
+-		);
+-	}
+-	memset(&Frame, 0, sizeof(Frame));
+-	Frame.ArgumentCount = 1u;
+-	Frame.Arguments = &pArgumentValue;
+-	bInvoked = xrtValueInvoke(pMapper->Boxer, &Frame, &Result);
+-	xrtValueRelease(pArgumentValue);
+-	if ( !bInvoked ) {
+-		/* xcall 失败已带有 XRT 结构化错误，不存在第二份语言异常槽。 */
+-		xrtCallResultUnit(&Result);
+-		return xhttpBodyFileMapError(
+-			pOutput,
+-			"the file body callback failed"
+-		);
+-	}
+-	pResult = xrtValueRetain(xrtCallResultGet(&Result, 0u));
+-	xrtCallResultUnit(&Result);
+-	if ( pResult == NULL ) {
+-		return xhttpBodyFileMapError(
+-			pOutput,
+-			"the file body callback returned no object"
+-		);
+-	}
+-	ppResult = (xvalue**)xrtMalloc(sizeof(*ppResult));
+-	if ( ppResult == NULL ) {
+-		xrtValueRelease(pResult);
+-		return xhttpBodyFileMapError(
+-			pOutput,
+-			"failed to allocate the file body future result"
+-		);
+-	}
+-	*ppResult = pResult;
+-	pOutput->iStatus = XL6_FUTURE_STATUS_OK;
+-	pOutput->pValue = ppResult;
+-	pOutput->iFlags = XL6_FUTURE_OWN_VALUE;
+-	pOutput->pfnFreeValue = xhttpBodyFileValueFree;
+-	return 0;
++	return xrtFutureRef(owner->Pending);
+ }
+ 
+ 
+ 
+-/* 创建完整文件或严格区间正文，并转换为 future<Body> 的拥有型结果。 */
+-XLANG_XHTTP_BODY_FILE_EXPORT xfuture* xhttp_body_file_open(
+-	const char* sPath,
+-	uint64 iReadSize,
+-	bool bRange,
+-	uint64 iOffset,
+-	uint64 iLength,
+-	xvalue* pBoxer
+-)
++/* 每次只提交一个请求。即使前后两次 Next 的上限不同，也保留未交付的字节。 */
++static xhttpbodystatus xhttpFileNext(ptr context, size_t limit, xhttpbodychunk* chunk)
+ {
+-	xhttp_body_file_mapper* pMapper;
+-	xhttpbodyfileconfig Config;
+-	xtaskpool* pPool;
+-	xfuture* pSource;
+-	xfuture* pResult;
+-
+-	if ( (sPath == NULL) || (sPath[0] == '\0') ||
+-		(iReadSize == 0u) || (iReadSize > (uint64)SIZE_MAX) ||
+-		(pBoxer == NULL) || !xrtValueIsCallable(pBoxer) ) {
+-		xrtSetErrorInfo(
+-			XERR_ARGUMENT,
+-			"xlang.extlib.xhttp.body_file",
+-			3,
+-			"path, read size and body mapper must be valid"
+-		);
+-		return NULL;
++	xhttp_file_owner* owner = (xhttp_file_owner*)context;
++	if (limit == 0 || chunk == NULL || owner->File == NULL) {
++		xrtSetErrorKind(XERR_ARGUMENT);
++		return XHTTP_BODY_ERROR;
+ 	}
+-	pPool = (xtaskpool*)xl6ExtlibAsyncFileTaskPool();
+-	if ( pPool == NULL ) {
+-		xrtSetErrorInfo(
+-			XERR_STATE,
+-			"xlang.extlib.xhttp.body_file",
+-			4,
+-			"the shared asynchronous file task pool is unavailable"
+-		);
+-		return NULL;
++	if (owner->Remaining == 0) return XHTTP_BODY_EOF;
++	if (owner->Pending == NULL) {
++		size_t count = owner->ReadSize < limit ? owner->ReadSize : limit;
++		if (owner->Remaining < (uint64)count) count = (size_t)owner->Remaining;
++		owner->Pending = xl6AsyncFileReadV1(owner->File, owner->Offset, count);
++		if (owner->Pending == NULL) return XHTTP_BODY_ERROR;
++		owner->Requested = count;
++		owner->Consumed = 0;
++		return XHTTP_BODY_AGAIN;
+ 	}
+-	xrtHttpBodyFileConfigInit(&Config);
+-	Config.ReadSize = (size_t)iReadSize;
+-	pMapper = (xhttp_body_file_mapper*)xrtCalloc(
+-		1u,
+-		sizeof(*pMapper)
+-	);
+-	if ( pMapper == NULL ) {
+-		return NULL;
++	xfuturestate state = xrtFutureState(owner->Pending);
++	if (state == XFUTURE_PENDING) return XHTTP_BODY_AGAIN;
++	if (state != XFUTURE_RESOLVED) {
++		(void)xrtFutureValue(owner->Pending);
++		return XHTTP_BODY_ERROR;
+ 	}
+-	pMapper->Boxer = xrtValueRetain(pBoxer);
+-	if ( pMapper->Boxer == NULL ) {
+-		xrtFree(pMapper);
+-		return NULL;
++	const xfiledata* data = (const xfiledata*)xrtFutureValue(owner->Pending);
++	if (data == NULL || data->Size != owner->Requested || data->Data == NULL) {
++		xrtSetErrorInfo(XERR_IO, "http.body.file", XHTTP_BODY_FILE_ERROR_READ,
++			"the file ended before the declared body range");
++		return XHTTP_BODY_ERROR;
+ 	}
+-	pSource = bRange ?
+-		xrtHttpBodyFileRangeFuture(
+-			pPool,
+-			sPath,
+-			iOffset,
+-			iLength,
+-			&Config
+-		) :
+-		xrtHttpBodyFileFuture(pPool, sPath, &Config);
+-	if ( pSource == NULL ) {
+-		xhttpBodyFileMapperFree(pMapper);
+-		return NULL;
++	size_t count = data->Size - owner->Consumed;
++	if (count > limit) count = limit;
++	xfuture* lease = xrtFutureRef(owner->Pending);
++	if (lease == NULL) return XHTTP_BODY_ERROR;
++	chunk->Data = data->Data + owner->Consumed;
++	chunk->Size = count;
++	chunk->Context = lease;
++	chunk->Release = xhttpFileChunkDrop;
++	owner->Consumed += count;
++	owner->Offset += count;
++	owner->Remaining -= count;
++	if (owner->Consumed == data->Size) {
++		xrtFutureDestroy(owner->Pending);
++		owner->Pending = NULL;
+ 	}
+-	pResult = xl6FutureThenOwned(
+-		pSource,
+-		xhttpBodyFileMap,
+-		pMapper,
+-		xhttpBodyFileMapperFree
+-	);
+-	if ( pResult == NULL ) {
+-		xhttpBodyFileMapperFree(pMapper);
+-		xl6FutureDestroy(pSource);
+-		return NULL;
+-	}
+-	if ( !xl6FutureLinkCancel(pResult, pSource) ) {
+-		xl6FutureDestroy(pResult);
+-		xl6FutureDestroy(pSource);
+-		return NULL;
+-	}
+-	xl6FutureDestroy(pSource);
+-	return pResult;
++	return XHTTP_BODY_DATA;
+ }
+ 
+ 
+ 
+-/* 接管 AsyncFile 原生句柄；失败时也关闭已从 xlang 对象分离的文件。 */
+-XLANG_XHTTP_BODY_FILE_EXPORT void* xhttp_body_file_adopt(
+-	void* pFile,
+-	uint64 iOffset,
+-	uint64 iLength,
+-	uint64 iReadSize
+-)
++/* xrtHttpBodyCreate 的非重放标志保证最多一个 Reader。 */
++static bool xhttpFileOpen(ptr context, xhttpbodyreaderops* ops, ptr* reader)
+ {
+-	xhttpbodyfileconfig Config;
+-	xhttpbody* pBody;
++	xhttp_file_owner* owner = (xhttp_file_owner*)context;
++	if (owner->File == NULL) {
++		xrtSetErrorKind(XERR_STATE);
++		return false;
++	}
++	ops->Next = xhttpFileNext;
++	ops->Wait = xhttpFileWait;
++	ops->Close = xhttpFileClose;
++	*reader = owner;
++	return true;
++}
+ 
+-	if ( (pFile == NULL) || (iReadSize == 0u) ||
+-		(iReadSize > (uint64)SIZE_MAX) ) {
+-		xrtSetErrorInfo(
+-			XERR_ARGUMENT,
+-			"xlang.extlib.xhttp.body_file",
+-			5,
+-			"asynchronous file and read size must be valid"
+-		);
+-		__xrtHttpBodyFileCloseAsync((xasyncfile*)pFile);
++
++
++/* 在独占访问中接管真实的运行时所有者。转移后的所有失败分支负责释放。 */
++XLANG_XHTTP_BODY_FILE_EXPORT void* xhttp_body_file_adopt_owner(
++	xvalue* object, uint64 offset, uint64 length, uint64 readSize)
++{
++	static const xhttpbodyops ops = {xhttpFileOpen, xhttpFileDrop};
++	if (object == NULL || readSize == 0 || readSize > (uint64)SIZE_MAX) {
++		xrtSetErrorKind(XERR_ARGUMENT);
+ 		return NULL;
+ 	}
+-	xrtHttpBodyFileConfigInit(&Config);
+-	Config.ReadSize = (size_t)iReadSize;
+-	pBody = xrtHttpBodyFileAdopt(
+-		(xasyncfile*)pFile,
+-		iOffset,
+-		iLength,
+-		&Config
+-	);
+-	if ( pBody == NULL ) {
+-		__xrtHttpBodyFileCloseAsync((xasyncfile*)pFile);
++	if (!__xrtHttpBodyFileRangeValid(offset, length)) return NULL;
++	xvalue* value = xrtValueObjectGet(object, (xstrview){"handle", 6});
++	if (value == NULL) return NULL;
++	xhttp_file_owner* owner = (xhttp_file_owner*)xrtCalloc(1, sizeof(*owner));
++	if (owner == NULL) return NULL;
++	XL6_NativeHandleAccessV1 access = {0};
++	if (!xl6NativeHandleAccessBeginV1(value, xl6AsyncFileHandlePolicyV1Get(),
++			XL6_NATIVE_HANDLE_ACCESS_TAKE_V1, &access)) {
++		xrtFree(owner);
++		return NULL;
+ 	}
+-	return pBody;
++	owner->File = (XL6_AsyncFile*)access.raw;
++	if (!xl6NativeHandleAccessEndV1(&access)) {
++		xhttpFileDrop(owner);
++		return NULL;
++	}
++	if (xl6AsyncFileClosedV1(owner->File) ||
++			(xl6AsyncFileFlagsV1(owner->File) & XFILE_READ) == 0) {
++		xrtSetErrorKind(XERR_ARGUMENT);
++		xhttpFileDrop(owner);
++		return NULL;
++	}
++	owner->Offset = offset;
++	owner->Remaining = length;
++	owner->ReadSize = (size_t)readSize;
++	xhttpbody* body = xrtHttpBodyCreate(&ops, owner, length, XHTTP_BODY_NONE);
++	if (body == NULL) xhttpFileDrop(owner);
++	return body;
+ }
+--- a/extlibs/xhttp.body_file/test/xhttp_body_file_test.xl
++++ b/extlibs/xhttp.body_file/test/xhttp_body_file_test.xl
+@@ -25,7 +25,7 @@
+ string path = "xhttp_body_file_test.tmp"
+ string content = "0123456789abcdef"
+ 
+-file.delete(path)
++assert not file.exists(path)
+ assert file.writeText(path, content)
+ 
+ Body complete = await xhttp.body_file.open(
+@@ -53,13 +53,10 @@
+ end
+ assert rejected, "out-of-file range did not reject its Future"
+ 
+-AsyncFile source = file.openAsync(
+-    path,
+-    file.asyncRead,
+-    file.shareRead + file.shareWrite + file.shareDelete
+-)
++AsyncFile source = file.openAsync(path, file.asyncRead)
++AsyncFile alias = source
+ Body adopted = xhttp.body_file.adopt(source, 1, 4, BodyFileConfig(2))
+-assert source.nativeHandle() == null
++assert source.closed and alias.closed
+ assert await collect(adopted) == "1234"
+ 
+ assert file.delete(path)
+--- a/extlibs/xhttp.body_file/xlang.package.json
++++ b/extlibs/xhttp.body_file/xlang.package.json
+@@ -6,6 +6,15 @@
+     "kind": "demo6-extlib",
+     "artifact": {
+         "kind": "source",
++        "runtimeSymbols": [
++            "xl6NativeHandleAccessBeginV1",
++            "xl6NativeHandleAccessEndV1",
++            "xl6AsyncFileHandlePolicyV1Get",
++            "xl6AsyncFileReadV1",
++            "xl6AsyncFileFlagsV1",
++            "xl6AsyncFileClosedV1",
++            "xl6AsyncFileDestroyV1"
++        ],
+         "cSources": [
+             "src/http/http_body_file.c",
+             "src/xlang/xhttp_body_file_native.c"
+@@ -13,8 +22,7 @@
+         "xlSources": ["src/xlang/xhttp_body_file.xl"],
+         "xrtModules": [
+             "XRT_MODULE_FILE_ASYNC",
+-            "XRT_MODULE_VALUE",
+-            "XRUNTIME_MODULE_RUNTIME_VALUE_CALLABLE"
++            "XRT_MODULE_VALUE_CONTAINER"
+         ]
+     },
+     "links": [],
+@@ -28,7 +36,7 @@
+     ],
+     "coverage": {
+         "mode": "suite",
+-        "tests": ["test/xhttp_body_file_test.xl"]
++        "tests": ["test/xhttp_body_file_test.xl", "test/boundaries.xl", "examples/read_range.xl"]
+     },
+     "native": { "singleton": false, "loadName": "", "version": "" }
+ }
+--- a/extlibs/xhttp.body_file/readme.md
++++ b/extlibs/xhttp.body_file/readme.md
+@@ -8,7 +8,27 @@
+ - `BodyFileConfig.readSize` 只是单次异步读取上限，默认 64 KiB；实际 Chunk 仍受调用方读取上限约束。
+ - 文件正文是单消费、不可重放正文。正文、Reader、Chunk 和 Future 都使用明确的拥有权与借用关系。
+ 
+-验证：
++## 接管与异步读取
++
++`adopt(source, offset, length)` 成功后，`source.closed` 及所有别名的
++`closed` 均为真。原文件由任务池继续登记，正文负责在消费结束或放弃时关闭。
++参数为负、区间溢出、读取粒度无效、文件不可读时，接管前即拒绝调用。
++独占转移完成后，即使创建正文失败也由绑定释放文件。
++
++`openRange` 会先验证文件大小。直接接管不会预读数据，若文件不足以提供声明
++的字节数，读取会失败。每个 Reader 最多等待一次在途读取，返回的 Chunk
++独立持有原始字节，可以在后续读取完成后继续使用。二进制正文请用
++`chunk.copy()`，按字节区间读取时要注意文本字符可能跨块。
++
++[文件区间示例](examples/read_range.xl)展示了局部作用域中的消费方式。Windows
++当前仍有顶层 Body 对象退出清理问题，原始顶层测试保留在回归中。在仓库根目录
++可用以下命令运行示例、边界及顶层测试。各用例在单独的临时目录中执行。
++
++```powershell
++python -B -X utf8 dev/extlibs/qualification/check_http_compat.py --package xhttp.body_file
++```
++
++## 旧布局的快照验证命令
+ 
+ ```text
+ python tools\sync_xhttp_body_file_package.py --xrt-root <xrt-root>
+diff --git a/extlibs/xhttp.body_file/examples/read_range.xl b/extlibs/xhttp.body_file/examples/read_range.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body_file/examples/read_range.xl
+@@ -0,0 +1,35 @@
++import xhttp.body
++import xhttp.body_async
++import xhttp.body_file
++from xhttp.body import Body, BodyChunk
++from xhttp.body_async import AsyncBodyReader
++from xhttp.body_file import BodyFileConfig
++
++
++
++// 按字节读取一段文件，直到 Reader 报告 EOF。
++async func readRange(string path, int offset, int length) as string
++    Body body = await xhttp.body_file.openRange(path, offset, length, BodyFileConfig(4))
++    AsyncBodyReader reader = AsyncBodyReader(body)
++    string text = ""
++    while true
++        BodyChunk? chunk = await reader.nextAsync(3)
++        if chunk == null then
++            return text
++        end
++        text += chunk.text()
++    end
++end
++
++
++
++string path = "xhttp-file-example.tmp"
++assert not file.exists(path)
++assert file.writeText(path, "prefix:payload:suffix")
++try
++    string result = await readRange(path, 7, 7)
++    assert result == "payload"
++    println(result)
++finally
++    assert file.delete(path)
++end
+diff --git a/extlibs/xhttp.body_file/test/boundaries.xl b/extlibs/xhttp.body_file/test/boundaries.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/xhttp.body_file/test/boundaries.xl
+@@ -0,0 +1,178 @@
++import xhttp.body
++import xhttp.body_async
++import xhttp.body_file
++from xhttp.body import Body, BodyChunk, BodyReader
++from xhttp.body_async import AsyncBodyReader
++from xhttp.body_file import BodyFileConfig
++
++
++
++// 首次读取申请较大的区间，就绪后用小块消费。首块必须独立持有数据。
++async func splitRead(Body source) as BodyChunk
++    AsyncBodyReader reader = AsyncBodyReader(source)
++    assert reader.next(6) == null
++    assert reader.lastStatus == xhttp.body.BODY_AGAIN
++    await reader.waitReadable()
++    BodyChunk? first = reader.next(2)
++    if first == null then
++        throw RuntimeError "first read is missing"
++    end
++    assert first.text() == "12"
++    BodyChunk? second = reader.next(4)
++    if second == null then
++        throw RuntimeError "second read is missing"
++    end
++    assert second.text() == "3456"
++    assert reader.next(1) == null
++    assert reader.lastStatus == xhttp.body.BODY_EOF
++    assert reader.bytesRead == 6
++    return first
++end
++
++
++
++// 提前结束在途读取，归还 Reader 和文件。
++func abandon(string path)
++    AsyncFile source = file.openAsync(path, file.asyncRead)
++    Body body = xhttp.body_file.adopt(source, 0, 4)
++    BodyReader reader = body.open()
++    assert reader.next(1) == null
++    assert reader.lastStatus == xhttp.body.BODY_AGAIN
++end
++
++
++
++// 即使没有 Reader，工厂也要释放接管的文件。
++func unopened(string path)
++    AsyncFile source = file.openAsync(path, file.asyncRead)
++    Body body = xhttp.body_file.adopt(source, 0, 0)
++    assert source.closed and body.length == 0
++end
++
++
++
++async func exercise(string path) as int
++    assert not file.exists(path)
++    assert file.writeText(path, "0123456789")
++    AsyncFile source = file.openAsync(path, file.asyncRead)
++    AsyncFile alias = source
++    bool rejected = false
++    try
++        xhttp.body_file.adopt(source, -1, 1)
++    catch error
++        rejected = true
++    end
++    assert rejected and not source.closed
++
++    rejected = false
++    try
++        xhttp.body_file.adopt(source, 9223372036854775807, 1)
++    catch error
++        rejected = true
++    end
++    assert rejected and not alias.closed
++
++    AsyncFile writer = file.openAsync(path, file.asyncWrite)
++    rejected = false
++    try
++        xhttp.body_file.adopt(writer, 0, 1)
++    catch error
++        rejected = true
++    end
++    assert rejected and not writer.closed
++    assert await writer.close()
++
++    BodyFileConfig invalid = BodyFileConfig(2)
++    invalid.readSize = 0
++    rejected = false
++    try
++        xhttp.body_file.adopt(source, 0, 1, invalid)
++    catch error
++        rejected = true
++    end
++    assert rejected and not source.closed
++
++    Body body = xhttp.body_file.adopt(source, 1, 6, BodyFileConfig(6))
++    assert source.closed and alias.closed
++    rejected = false
++    try
++        xhttp.body_file.adopt(alias, 0, 1)
++    catch error
++        rejected = true
++    end
++    assert rejected
++
++    BodyChunk held = await splitRead(body)
++    assert held.text() == "12"
++    rejected = false
++    try
++        body.open()
++    catch error
++        rejected = true
++    end
++    assert rejected
++
++    Body empty = await xhttp.body_file.openRange(path, 10, 0)
++    assert empty.length == 0 and not empty.replayable
++    AsyncBodyReader emptyReader = AsyncBodyReader(empty)
++    assert await emptyReader.nextAsync() == null
++
++    rejected = false
++    try
++        await xhttp.body_file.openRange(path, 11, 0)
++    catch error
++        rejected = true
++    end
++    assert rejected
++    rejected = false
++    try
++        await xhttp.body_file.openRange(path, 9223372036854775807, 1)
++    catch error
++        rejected = true
++    end
++    assert rejected
++    rejected = false
++    try
++        await xhttp.body_file.open(path + ".missing")
++    catch error
++        rejected = true
++    end
++    assert rejected
++
++    // 接管不预读长度，实际文件不足时必须报告错误。
++    AsyncFile shorter = file.openAsync(path, file.asyncRead)
++    Body tooLong = xhttp.body_file.adopt(shorter, 9, 2)
++    AsyncBodyReader shortReader = AsyncBodyReader(tooLong)
++    rejected = false
++    try
++        await shortReader.nextAsync(2)
++    catch error
++        rejected = true
++    end
++    assert rejected
++
++    for round in range(4)
++        unopened(path)
++        abandon(path)
++    end
++    assert held.text() == "12"
++    assert file.delete(path)
++    assert file.writeBytes(path, b"\0A\xff")
++    Body binary = await xhttp.body_file.open(path)
++    AsyncBodyReader chunks = AsyncBodyReader(binary)
++    BodyChunk? chunk = await chunks.nextAsync(3)
++    if chunk == null then
++        throw RuntimeError "binary range is missing"
++    end
++    assert chunk.size == 3
++    Buffer bytes = chunk.copy()
++    assert bytes.byteAt(0) == 0 and bytes.byteAt(1) == 65 and bytes.byteAt(2) == 255
++    assert await chunks.nextAsync() == null
++    assert file.delete(path)
++    println("xhttp.body_file boundaries ok")
++    return 0
++end
++
++
++
++assert await exercise("body-file-boundaries.tmp") == 0

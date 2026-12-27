@@ -18,6 +18,10 @@ CASES = {
     "xhttp.body_async": {"xhttp_body_async_test": "xhttp.body_async package ok"},
     "xhttp.body_codec": {"xhttp_body_codec_test": "xhttp.body_codec package ok"},
     "xhttp.body_decode": {"xhttp_body_decode_test": "xhttp.body_decode package ok"},
+    "xhttp.body_file": {
+        "boundaries": "xhttp.body_file boundaries ok",
+        "xhttp_body_file_test": "xhttp.body_file package ok",
+    },
     "xhttp.body_stream": {"xhttp_body_stream_test": "xhttp.body_stream package ok"},
     "xhttp.form_data": {
         "boundaries": "HTTP form data binding boundaries: PASS",
@@ -77,6 +81,8 @@ def cases(packages, names):
             raise ValueError(f"{name} test inventory changed: {sorted(found ^ set(CASES[name]))}")
         for stem, output in CASES[name].items():
             yield name, directory / (stem + ".xl"), output
+        if name == "xhttp.body_file":
+            yield name, packages / name / "examples/read_range.xl", "payload"
         if name == "xhttp.protocol":
             yield name, GLOBALS, "HTTP protocol global lifetime: PASS"
 
@@ -92,25 +98,34 @@ def run_case(item, cli, packages, base):
                PATH=str(cli.parent) + os.pathsep + os.environ.get("PATH", ""))
     steps = {}
     result = {"case": key, "sha256": sha256(source), "steps": steps, "passed": False}
+    passed = True
     for stage, command in (
         ("check", [cli, "check", source]),
         ("jit", [cli, "run", source]),
         ("build", [cli, "build", source, "-o", exe]),
         ("exe", [exe]),
     ):
+        # Give JIT and standalone separate fixture paths even if the first run fails.
+        cwd = directory / ("run-" + stage)
+        cwd.mkdir()
         try:
-            proc = subprocess.run(command, cwd=directory, env=env, timeout=240, capture_output=True,
+            proc = subprocess.run(command, cwd=cwd, env=env, timeout=240, capture_output=True,
                                   text=True, encoding="utf-8", errors="replace")
         except (subprocess.TimeoutExpired, OSError) as error:
             steps[stage] = {"exit": None, "error": str(error)[:800]}
-            return result
+            if stage != "jit":
+                return result
+            passed = False
+            continue
         steps[stage] = {"exit": proc.returncode, "stdout": proc.stdout[:400], "stderr": proc.stderr[:800]}
         if proc.returncode or proc.stderr:
-            return result
+            if stage != "jit":
+                return result
+            passed = False
         if stage in ("jit", "exe") and proc.stdout != expected + "\n":
             steps[stage]["expected"] = expected + "\n"
-            return result
-    result["passed"] = True
+            passed = False
+    result["passed"] = passed
     return result
 
 
