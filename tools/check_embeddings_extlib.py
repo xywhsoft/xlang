@@ -1,0 +1,241 @@
+"""Verify streaming word vectors, exact nearest neighbors, and full versus subset loading."""
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tempfile
+import time
+
+from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, XL, archive_package, command, compiler_identity,
+                              download, sha, tree, verify)
+
+
+BINDING = ROOT / "lib/bindings/embeddings"
+VDB = ROOT / "lib/bindings/vectordb"
+FIXTURES = ROOT / "tools/fixtures"
+URL = "https://raw.githubusercontent.com/piskvorky/gensim/4.3.3/gensim/test/test_data/"
+INPUTS = {
+    "lee_fasttext.vec": "da8b2a353154d19a4f7a6384c9d107be2e296e211aed2e9984874f2eaa3b6c77",
+    "test_glove.txt": "642a1e03aae552ab19135a16cb9f713f48933860fd093cc555b6e87351512c62",
+}
+LARGE_ROWS = 100000
+
+
+def build(work):
+    package = work / "extlibs/embeddings"
+    shutil.copytree(BINDING, package)
+    return archive_package(package, work)
+
+
+def synthetic(path, count):
+    # Every component is an exactly representable multiple of 1/8.
+    patterns = [" ".join(str(((i * 13 + j * 7) % 97 - 48) / 8) for j in range(16)) for i in range(97)]
+    with path.open("w", encoding="utf-8", newline="\n") as output:
+        output.write(f"{count} 16\n")
+        for i in range(count):
+            output.write(f"word-{i} {patterns[i % 97]}\n")
+
+
+def peak_reader(process):
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+
+        class MemoryCounters(ctypes.Structure):
+            _fields_ = [("size", wintypes.DWORD), ("faults", wintypes.DWORD),
+                        ("peak", ctypes.c_size_t), ("other", ctypes.c_size_t * 7)]
+
+        query = ctypes.WinDLL("psapi").GetProcessMemoryInfo
+        query.argtypes = [wintypes.HANDLE, ctypes.POINTER(MemoryCounters), wintypes.DWORD]
+        query.restype = wintypes.BOOL
+        counters = MemoryCounters()
+        counters.size = ctypes.sizeof(counters)
+
+        def sample():
+            if query(int(process._handle), ctypes.byref(counters), counters.size):
+                return counters.peak
+            return 0
+    else:
+        def sample():
+            try:
+                for line in Path(f"/proc/{process.pid}/status").read_text().splitlines():
+                    if line.startswith("VmHWM:"):
+                        return int(line.split()[1]) * 1024
+            except (FileNotFoundError, ProcessLookupError):
+                pass
+            return 0
+    return sample
+
+
+def measure(binary, work, path, count, mode):
+    start = time.monotonic()
+    with (work / f"{mode}.log").open("wb") as log:
+        with subprocess.Popen([binary, path, str(count), mode], cwd=work, stdout=log, stderr=log) as process:
+            try:
+                sample = peak_reader(process)
+                peak = 0
+                while process.poll() is None:
+                    peak = max(peak, sample())
+                    if time.monotonic() - start > 480:
+                        raise TimeoutError(f"Vocabulary load timed out: {mode}")
+                    time.sleep(0.03)
+                peak = max(peak, sample())
+                if process.returncode:
+                    raise RuntimeError(f"{mode} benchmark failed: see {log.name}")
+            finally:
+                if process.poll() is None:
+                    process.kill()
+    return {"mode": mode, "elapsedSeconds": round(time.monotonic() - start, 3),
+            "peakResidentBytes": peak or None}
+
+
+def unit(vector):
+    norm = math.hypot(*vector)
+    return [value / norm for value in vector]
+
+
+def numbers(line, expected):
+    values = list(map(float, line.split()))
+    if len(values) != len(expected) or not all(math.isclose(x, y, rel_tol=1e-12, abs_tol=1e-14)
+                                                for x, y in zip(values, expected)):
+        raise ValueError(f"Unexpected vector or score: {line!r}, expected {expected}")
+
+
+def check_output(result, inputs):
+    reports = []
+    output = iter(result.read_text(encoding="utf-8").splitlines())
+    for path in inputs:
+        source = iter(path.read_text(encoding="utf-8").splitlines())
+        if path.suffix == ".vec" and next(source).split() != ["1762", "10"]:
+            raise ValueError("Unexpected fastText header")
+        vectors = {}
+        for line in source:
+            token, *fields = line.split()
+            vector = list(map(float, fields))
+            actual, values = next(output).split(" ", 1)
+            if actual != token.encode("utf-8").hex() or token in vectors:
+                raise ValueError("Unexpected token or row order")
+            numbers(values, vector)
+            vectors[token] = vector
+        normalized = {key: unit(row) for key, row in vectors.items()}
+        for query, weights in [("the for", [1, 1]), ("he and his", [1, 1, 1]),
+                               ("said the with said", [1, 1, 1, 1]), ("the for he", [1, 2, 4])]:
+            rows = [vectors[token] for token in query.split()]
+            pooled = unit([math.fsum(x * w for x, w in zip(column, weights)) / sum(weights)
+                           for column in zip(*rows)])
+            numbers(next(output), pooled)
+            scores = {key: math.fsum(x * y for x, y in zip(pooled, row)) for key, row in normalized.items()}
+            for key in sorted(scores, key=lambda k: (-scores[k], k))[:8]:
+                actual, value = next(output).split()
+                if actual != key.encode("utf-8").hex():
+                    raise ValueError(f"Wrong neighbor for {query}: {actual} vs {key!r}")
+                numbers(value, [scores[key]])
+        reports.append({"name": path.name, "tokens": len(vectors), "dimensions": len(vectors["the"]),
+                        "queries": 4, "neighbors": 32})
+    if next(output, None) is not None:
+        raise ValueError("Extra output after final query")
+    return reports
+
+
+def exercise(work, package, fetch):
+    inputs = []
+    for name, expected in INPUTS.items():
+        path = work.parent / "downloads/gensim-4.3.3" / name
+        download(path, URL + name, expected, fetch)
+        inputs.append(path)
+    data = work / "synthetic.vec"
+    synthetic(data, LARGE_ROWS)
+    # Only the examples and retrieval checks import the sibling index.
+    shutil.copytree(VDB, package.parent / "vectordb")
+    outputs = {}
+    reference = FIXTURES / "embeddings_reference.xl"
+    large = FIXTURES / "embeddings_large.xl"
+    extra = [(reference, ""), (large, "")]
+    samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
+    if not samples:
+        raise ValueError("Missing embeddings README samples")
+    for index, sample in enumerate(samples):
+        source = work / f"readme-{index}.xl"
+        source.write_text(sample.split("```", 1)[0], encoding="utf-8")
+        extra.append((source, ""))
+
+    def prepare(case, source):
+        if source == reference:
+            def arguments(mode):
+                outputs[mode] = case / (mode + ".txt")
+                return [*inputs, outputs[mode]]
+            return arguments
+        if source == large:
+            return [data, str(LARGE_ROWS), "subset"]
+        if source.parent == package / "examples":
+            return [package / "examples/drinks.vec"]
+        return []
+
+    tests = verify(package, None, work, prepare=prepare, extra=extra)
+    reports = {mode: check_output(outputs[mode], inputs) for mode in ("jit", "aot")}
+    if reports["jit"] != reports["aot"]:
+        raise ValueError("Different retrieval coverage")
+    binary = work / ("benchmark.exe" if WINDOWS else "benchmark")
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
+    command([XL, "build", large, "-o", binary], work, env)
+    runs = []
+    for mode in ("subset", "full"):
+        measurement = measure(binary, work, data, LARGE_ROWS, mode)
+        print(measurement, flush=True)
+        runs.append(measurement)
+    return tests, reports, {"rows": LARGE_ROWS, "dimensions": 16, "subsetRows": 3, "bytes": data.stat().st_size,
+                            "sha256": sha(data), "aot": runs}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--fetch", action="store_true")
+    parser.add_argument("--verify-rebuild", action="store_true")
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if base.is_relative_to(ROOT):
+        parser.error("Use an external work directory")
+    if platform.system() not in ("Windows", "Linux") or platform.machine().lower() not in ("amd64", "x86_64"):
+        parser.error("Use Windows or Linux x64")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"embeddings-{PLATFORM}-", dir=base))
+    print(work, flush=True)
+    compiler, sources, index = compiler_identity(), tree(BINDING), tree(VDB)
+    builders = {name: sha(ROOT / "tools" / name) for name in
+                ("check_embeddings_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py",
+                 "fixtures/embeddings_reference.xl", "fixtures/embeddings_large.xl")}
+    archive, package = build(work)
+    tests, reports, measurements = exercise(work, package, args.fetch)
+    report = {
+        "name": "embeddings", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
+        "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "reference": {"baseUrl": URL, "sha256": INPUTS, "modes": reports, "vectordbSources": index},
+        "largeVocabulary": measurements, "builders": builders,
+        "checks": ["check", "JIT", "AOT", "word2vec text, headerless text, UTF-8 BOM, CRLF and long rows",
+                   "limits, early close, invalid encoding, duplicate, incomplete and corrupt rows",
+                   "full and subset loading, compensated weighted pooling and normalization",
+                   "all real vectors and eight top-8 queries checked independently per mode",
+                   "100000-row subset, separate full and subset AOT process measurements"],
+    }
+    if args.verify_rebuild:
+        other = Path(tempfile.mkdtemp(prefix=f"embeddings-{PLATFORM}-repeat-", dir=base))
+        second, _ = build(other)
+        if sha(archive) != sha(second):
+            raise ValueError(f"Rebuild differs: {second}")
+        report["rebuild"] = {"archive": second.as_posix(), "archiveSha256": sha(second)}
+        report["checks"].append("byte-identical archives built in separate directories")
+    if compiler_identity() != compiler or tree(BINDING) != sources or tree(VDB) != index:
+        raise RuntimeError("Compiler or bindings changed during verification")
+    if any(sha(ROOT / "tools" / name) != digest for name, digest in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
+    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(tests)} cases in {package}")
+
+
+if __name__ == "__main__":
+    main()

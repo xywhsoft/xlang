@@ -1,0 +1,46 @@
+import embeddings
+
+auto words = embeddings.WordVectors("3 3\ntea 1 0 2\nmilk 0 1 -1\nnone 0 0 0\n")
+array<float> weights = [3.0, 1.0]
+auto value = words.encodeWeighted(["tea", "milk"], weights, false)
+assert value[0] == 0.75 and value[1] == 0.25
+assert math.isClose(value[2], 1.25, 1e-14, 0.0)
+assert weights[0] == 3.0 and weights[1] == 1.0
+assert words.vector("tea")[2] == 2.0
+auto filtered = words.encodeWeighted(["tea", "missing", "milk"], [1e308, 1e308, 1e308], false, true)
+assert filtered[0] == 0.5 and filtered[1] == 0.5 and filtered[2] == 0.5
+auto direction = words.encodeWeighted(["tea", "milk"], [0.0, 1.0])
+assert direction[0] == 0.0 and math.isClose(direction[1], -direction[2], 0.0000001, 0.0)
+auto tiny = words.encodeWeighted(["tea", "milk"], [1e-300, 1e-300], false)
+assert tiny[0] == 0.5 and tiny[1] == 0.5
+auto difficult = embeddings.WordVectors("3 2\none 1e16 1e308\ntwo 1 1e308\nthree -1e16 1e308")
+auto stable = difficult.encode(["one", "two", "three"], false)
+assert math.isClose(stable[0], 1.0 / 3.0, 1e-14, 0.0)
+assert stable[1] == 1e308
+for bad in [-1.0, math.inf, float.parse("NaN")]
+    try
+        words.encodeWeighted(["tea"], [bad])
+        assert false
+    catch ValueError
+    end
+end
+try
+    words.encodeWeighted(["milk"], [])
+    assert false
+catch ValueError
+end
+try
+    words.encodeWeighted(["tea", "milk"], [0.0, 0.0])
+    assert false
+catch ValueError
+end
+try
+    words.encodeWeighted(["tea", "other"], [1.0, 1.0])
+    assert false
+catch ValueError
+end
+try
+    words.encodeWeighted(["tea", "unknown"], [0.0, 1.0], true, true)
+    assert false
+catch ValueError
+end

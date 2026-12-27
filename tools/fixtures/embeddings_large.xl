@@ -1,0 +1,29 @@
+import embeddings
+
+func verify(embeddings.WordVectors words, int count)
+    assert words.dimensions() == 16
+    for i in [0, count / 2, count - 1]
+        auto row = words.vector("word-" + string(i))
+        for j in range(16)
+            assert row[j] == float((i * 13 + j * 7) % 97 - 48) / 8.0
+        end
+    end
+end
+
+func main(...) as int
+    string filename = string(arg[1])
+    int count = int(arg[2])
+    string mode = string(arg[3])
+    if mode == "full"
+        auto all = embeddings.load(filename, maxRows=count, maxDimensions=16)
+        assert all.size() == count
+        verify(all, count)
+    else
+        assert mode == "subset"
+        array<string> keep = ["word-0", "word-" + string(count / 2), "word-" + string(count - 1)]
+        auto part = embeddings.loadSubset(filename, keep, requireAll=true)
+        assert part.size() == 3 and not part.contains("word-1")
+        verify(part, count)
+    end
+    return 0
+end

@@ -1,0 +1,173 @@
+{
+  "name": "embeddings",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/drinks.vec": "441e41e15ab92e1d7b2ed4827371f40dd88ced72654e25d6389cc345aaf8fedd",
+    "examples/drinks.xl": "d57fa375d8cb892016b57a401ec5f482720ac029b08bbcdee87cdc4c5356d285",
+    "examples/index.xl": "8a1b5b12a3afc15000c448b82a3f05d9a78fb4aeae583add97ed949227d18d04",
+    "README.md": "a7550dce6a51b328029065b14b9768fb3c347d1a1325d2c4f04b1dd2214e0605",
+    "src/embeddings.xl": "71710e033b4621ddc20d392978f46fa3dbac44aa711829960fa6bf9f7f2542dc",
+    "test/errors.xl": "2ee55fd7444d4ae34cd58d05c995d0235555ec183e59e534d1290a4c87dfb45e",
+    "test/stream.xl": "814113956f8da1ef2f3535d9b7561e0cdfded0ef56666dd611738e17dd26056e",
+    "test/stream_errors.xl": "fc62888fcadb87ce9a65cbbd1357ac18e2bfb5f22ee2a330e0638b7fd6fdff29",
+    "test/vectors.xl": "63b89802932ee012ad21f877f3d2eb84401679eb3065500422d1d12b113dbcd3",
+    "test/weighted.xl": "a0dd21d5f5b34b61e37d5fc0d0b871f17fdd993f69dd751ceda83a92218e07fa",
+    "xlang.package.json": "9725305ec8e261fac3e9325dd009a04029082dac9180e930a73ca958fc57401d"
+  },
+  "tests": [
+    {
+      "source": "extlib_embeddings.xl",
+      "sha256": "e9c6e6809e6eb34efbb85811fde4a52dbb34dd6da504fbb547995af135b482b6"
+    },
+    {
+      "source": "drinks.xl",
+      "sha256": "d57fa375d8cb892016b57a401ec5f482720ac029b08bbcdee87cdc4c5356d285"
+    },
+    {
+      "source": "index.xl",
+      "sha256": "8a1b5b12a3afc15000c448b82a3f05d9a78fb4aeae583add97ed949227d18d04"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "2ee55fd7444d4ae34cd58d05c995d0235555ec183e59e534d1290a4c87dfb45e"
+    },
+    {
+      "source": "stream.xl",
+      "sha256": "814113956f8da1ef2f3535d9b7561e0cdfded0ef56666dd611738e17dd26056e"
+    },
+    {
+      "source": "stream_errors.xl",
+      "sha256": "fc62888fcadb87ce9a65cbbd1357ac18e2bfb5f22ee2a330e0638b7fd6fdff29"
+    },
+    {
+      "source": "vectors.xl",
+      "sha256": "63b89802932ee012ad21f877f3d2eb84401679eb3065500422d1d12b113dbcd3"
+    },
+    {
+      "source": "weighted.xl",
+      "sha256": "a0dd21d5f5b34b61e37d5fc0d0b871f17fdd993f69dd751ceda83a92218e07fa"
+    },
+    {
+      "source": "01_normalize_vector.xl",
+      "sha256": "ef45a97c9f090c43b7585679df1ac25b335ff1136125b61dd505bc467aa4a48c"
+    },
+    {
+      "source": "02_read_model_input_limits.xl",
+      "sha256": "4ef029966b4d4b85988d3f1f69602e04c7f2d4dd8ca3fa3c5ba5125788d52118"
+    },
+    {
+      "source": "embeddings_reference.xl",
+      "sha256": "dde79f0b821c4f72fc6422508415484affa3b5e7d074e2993ae23d7821b00f9a"
+    },
+    {
+      "source": "embeddings_large.xl",
+      "sha256": "47a6c6f092417ecd2a8f547120082d260fcb20fc5d40193007d4c72593125493"
+    },
+    {
+      "source": "readme-0.xl",
+      "sha256": "4b9432b23001947dfd7824e05e3b66cc1289671b7c993f3677fa8b5b7b0179cb"
+    },
+    {
+      "source": "readme-1.xl",
+      "sha256": "03dc8dd996150f7ac9085091286deeab30ab3592a34dc2deea88deeb592a0780"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/embeddings-win_x64-f0zli2aq/embeddings-win_x64.zip",
+  "archiveSha256": "5ee44444a98cd94bd5a792e65f50ccdb99c466cc3524678732d5c4d4a0690bf7",
+  "reference": {
+    "baseUrl": "https://raw.githubusercontent.com/piskvorky/gensim/4.3.3/gensim/test/test_data/",
+    "sha256": {
+      "lee_fasttext.vec": "da8b2a353154d19a4f7a6384c9d107be2e296e211aed2e9984874f2eaa3b6c77",
+      "test_glove.txt": "642a1e03aae552ab19135a16cb9f713f48933860fd093cc555b6e87351512c62"
+    },
+    "modes": {
+      "jit": [
+        {
+          "name": "lee_fasttext.vec",
+          "tokens": 1762,
+          "dimensions": 10,
+          "queries": 4,
+          "neighbors": 32
+        },
+        {
+          "name": "test_glove.txt",
+          "tokens": 76,
+          "dimensions": 50,
+          "queries": 4,
+          "neighbors": 32
+        }
+      ],
+      "aot": [
+        {
+          "name": "lee_fasttext.vec",
+          "tokens": 1762,
+          "dimensions": 10,
+          "queries": 4,
+          "neighbors": 32
+        },
+        {
+          "name": "test_glove.txt",
+          "tokens": 76,
+          "dimensions": 50,
+          "queries": 4,
+          "neighbors": 32
+        }
+      ]
+    },
+    "vectordbSources": {
+      "examples/search.xl": "07581b35a3ebe19a9871d89c691dd8c5e6efab0fc27aeb617e15eaefb8ca23a7",
+      "README.md": "de0a0554f6a8fb7491b5038483f07d6deb605f4b420260141e43b8e585454adc",
+      "src/vectordb.xl": "b039c874997e84903ba09abfd1a89706b0118849970f0e781fe64396efe0efdc",
+      "test/index.xl": "ef88b8bca3d9bb712aaaf2700f308a65ac9d1e7eb45a1056c0573a25cc6cffdf",
+      "test/persistence.xl": "f0d35ec03ab1338d3c83b85620571f1530890f7e0a27cfb86f232de78c616cd3",
+      "xlang.package.json": "139e71b77435c44e938fb73fac9d04a43e719af20104946c77e4ff3141ed51fb"
+    }
+  },
+  "largeVocabulary": {
+    "rows": 100000,
+    "dimensions": 16,
+    "subsetRows": 3,
+    "bytes": 10260034,
+    "sha256": "38f735f495025820ec08530035775dbdee72af84a0baea31610461f3ff13a409",
+    "aot": [
+      {
+        "mode": "subset",
+        "elapsedSeconds": 32.578,
+        "peakResidentBytes": 6733824
+      },
+      {
+        "mode": "full",
+        "elapsedSeconds": 16.938,
+        "peakResidentBytes": 97173504
+      }
+    ]
+  },
+  "builders": {
+    "check_embeddings_extlib.py": "44489f8d67226f7a38d2ec104fa91e1aad18cf154ca11f2b6a85f338c14b719c",
+    "check_ml_extlibs.py": "acc7565f62e594c62d893905b03f490a6f1411cd7e7a4d0b9e95413ac0c6f9ed",
+    "check_core_extlibs.py": "6702fac23787300de2cc7b5604223489e8d24a2268d862755988a5d88d00a2e4",
+    "fixtures/embeddings_reference.xl": "dde79f0b821c4f72fc6422508415484affa3b5e7d074e2993ae23d7821b00f9a",
+    "fixtures/embeddings_large.xl": "47a6c6f092417ecd2a8f547120082d260fcb20fc5d40193007d4c72593125493"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "word2vec text, headerless text, UTF-8 BOM, CRLF and long rows",
+    "limits, early close, invalid encoding, duplicate, incomplete and corrupt rows",
+    "full and subset loading, compensated weighted pooling and normalization",
+    "all real vectors and eight top-8 queries checked independently per mode",
+    "100000-row subset, separate full and subset AOT process measurements",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/embeddings-win_x64-repeat-6t7c53z6/embeddings-win_x64.zip",
+    "archiveSha256": "5ee44444a98cd94bd5a792e65f50ccdb99c466cc3524678732d5c4d4a0690bf7"
+  }
+}

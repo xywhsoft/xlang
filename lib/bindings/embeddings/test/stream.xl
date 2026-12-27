@@ -1,0 +1,60 @@
+import embeddings
+
+func main(...) as int
+    string path = "vectors-stream.vec"
+    auto raw = Buffer(b"\xef\xbb\xbf\r\n \t \n4\t3\r\n")
+    raw.append("茶\t1.25 -2 0\r\nmilk 0  3.0\t4\n\n")
+    raw.append("naïve -1 3e-2 0\n牛奶 0.5 0 1")
+    assert file.writeBytes(path, raw.toBytes())
+    auto reader = embeddings.VectorReader(path)
+    assert not reader.closed() and reader.declaredRows() == 4 and reader.dimensions() == 3
+    assert reader.rowsRead() == 0
+    auto first = reader.next()
+    if first == null then throw RuntimeError "Missing first vector" end
+    assert first.token == "茶" and first.values[1] == -2.0
+    while reader.next() != null
+    end
+    assert reader.closed() and reader.rowsRead() == 4 and reader.next() == null
+    reader.close()
+    assert first.token == "茶" and first.values[0] == 1.25
+    auto all = embeddings.load(path, maxRows=4, maxDimensions=3)
+    auto selected = embeddings.loadSubset(path, ["茶", "missing", "茶", "牛奶"])
+    assert selected.size() == 2 and selected.dimensions() == 3 and not selected.contains("milk")
+    assert selected.vector("牛奶")[2] == all.vector("牛奶")[2]
+    auto mean = selected.encodeText("茶 missing 牛奶", false, true)
+    assert mean[0] == 0.875 and mean[1] == -1.0 and mean[2] == 0.5
+    assert embeddings.loadSubset(path, ["茶", "茶"], requireAll=true).size() == 1
+    auto absent = embeddings.loadSubset(path, ["unknown"])
+    assert absent.size() == 0 and absent.dimensions() == 3
+
+    auto early = embeddings.VectorReader(path)
+    early.next()
+    early.close()
+    early.close()
+    assert early.closed() and early.next() == null and early.rowsRead() == 1
+    assert file.delete(path)
+    assert all.vector("naïve")[1] == 0.03 and selected.contains("茶")
+
+    // Headerless tables retain the first row. Only the leading file BOM is stripped.
+    assert file.writeBytes(path, b"\xef\xbb\xbfA 3 4\n\xef\xbb\xbfB 4 3\n")
+    auto noHeader = embeddings.VectorReader(path, false)
+    assert noHeader.declaredRows() == -1 and noHeader.dimensions() == 2 and noHeader.rowsRead() == 0
+    auto head = noHeader.next()
+    if head == null then throw RuntimeError "Missing headerless first vector" end
+    assert head.token == "A" and head.values[0] == 3.0
+    auto tail = noHeader.next()
+    if tail == null then throw RuntimeError "Missing headerless last vector" end
+    assert Buffer(tail.token).hex() == "efbbbf42" and tail.values[0] == 4.0
+    assert noHeader.next() == null and noHeader.rowsRead() == 2
+    auto subset = embeddings.loadSubset(path, ["A"], header=false)
+    assert subset.size() == 1 and subset.vector("A")[1] == 4.0
+    assert embeddings.WordVectors("abc 2\nxyz 4", header=false).size() == 2
+    assert file.delete(path)
+
+    // Exercise a multi-byte token and a row longer than a normal buffered read.
+    string large = string.repeat("茶", 30000)
+    assert file.writeText(path, "1 1\n" + large + " 5\n")
+    assert embeddings.load(path, maxLineBytes=90002).vector(large)[0] == 5.0
+    assert file.delete(path)
+    return 0
+end

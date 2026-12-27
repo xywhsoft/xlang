@@ -73,53 +73,185 @@ export func normalize(string vec) as string
 end
 
 func fieldsOf(string line) as array<string>
+    string text = string.trim(line)
+    if string.contains(text, "\t") then text = string.replace(text, "\t", " ") end
+    auto split = string.split(text, " ")
+    if not string.contains(text, "  ") and text != "" then return split end
     array<string> fields = []
-    for part in string.split(string.trim(line), " ")
-        for field in string.split(part, "\t")
-            if field != "" then fields.push(field) end
-        end
+    for field in split
+        if field != "" then fields.push(field) end
     end
     return fields
 end
 
-// Headered word2vec text. Tokens are exact, case-sensitive UTF-8 strings.
+export class VectorRow
+    string token
+    array<float> values
+
+    create(string token, array<float> values)
+        self.token = token
+        self.values = values
+    end
+end
+
+// Read word2vec text or a headerless table. This iterator stores no vocabulary.
+export class VectorReader
+    private IoLineReader? input
+    private VectorRow? pending
+    private int width = 0
+    private int expected = -1
+    private int seen = 0
+    private int lineNumber = 0
+    private int rowLimit
+
+    create(string source, bool header=true, int maxLineBytes=1048576, int maxRows=0, int maxDimensions=0, bool fromText=false)
+        if maxLineBytes < 1 or maxLineBytes > 2147483647 or maxRows < 0 or maxDimensions < 0
+            throw ValueError "Invalid vector reader limit"
+        end
+        self.rowLimit = maxRows
+        if fromText
+            self.input = io.lines(io.fromBytes(string.bytes(source)), maxLineBytes)
+        else
+            self.input = io.lines(io.openReader(source), maxLineBytes)
+        end
+        bool ready = false
+        try
+            auto first = self.fields()
+            if header
+                if first.length != 2 then throw ValueError "Expected vocabulary size and dimensions" end
+                auto countOk, count = int.tryParse(first[0])
+                auto widthOk, dimensions = int.tryParse(first[1])
+                if not countOk or not widthOk or count < 1 or dimensions < 1 then throw ValueError "Invalid word vector header" end
+                if maxRows > 0 and count > maxRows then throw ValueError "Vocabulary exceeds row limit" end
+                self.expected = count
+                self.width = dimensions
+            else
+                if first.length < 2 then throw ValueError "Expected at least one word vector" end
+                self.width = first.length - 1
+            end
+            if maxDimensions > 0 and self.width > maxDimensions then throw ValueError "Vector exceeds dimension limit" end
+            if not header then self.pending = self.parse(first) end
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto input = self.input
+        self.input = null
+        self.pending = null
+        if input != null then input.close() end
+    end
+
+    func closed() as bool
+        return self.input == null
+    end
+
+    func dimensions() as int
+        return self.width
+    end
+
+    func declaredRows() as int
+        return self.expected
+    end
+
+    func rowsRead() as int
+        return self.seen
+    end
+
+    private func fields() as array<string>
+        auto input = self.input
+        if input == null then throw RuntimeError "Vector reader is closed" end
+        while input.advance()
+            self.lineNumber += 1
+            bytes raw = input.lineBytes()
+            if raw.length == 0 then continue end
+            int bom = 0
+            if self.lineNumber == 1 then bom = 1 end
+            auto parts = fieldsOf(encoding.decode(raw, bom=bom))
+            if parts.length != 0 then return parts end
+        end
+        return []
+    end
+
+    private func parse(array<string> fields) as VectorRow
+        int line = self.lineNumber
+        if fields.length - 1 != self.width then throw ValueError f"Unexpected vector width on line {line}" end
+        array<float> values = []
+        int i = 1
+        while i < fields.length
+            auto ok, value = float.tryParse(fields[i])
+            if not ok or not math.isFinite(value) then throw ValueError f"Invalid vector component on line {line}" end
+            values.push(value)
+            i += 1
+        end
+        return VectorRow(fields[0], values)
+    end
+
+    func next() as VectorRow?
+        if self.closed() then return null end
+        auto pending = self.pending
+        if pending != null
+            self.pending = null
+            self.seen += 1
+            return pending
+        end
+        bool keepOpen = false
+        try
+            auto fields = self.fields()
+            if fields.length == 0
+                if self.expected >= 0 and self.seen != self.expected then throw ValueError "Missing word vector rows" end
+                return null
+            end
+            if self.expected >= 0 and self.seen >= self.expected then throw ValueError "Unexpected extra word vector" end
+            if self.rowLimit > 0 and self.seen >= self.rowLimit then throw ValueError "Vocabulary exceeds row limit" end
+            auto item = self.parse(fields)
+            self.seen += 1
+            keepOpen = true
+            return item
+        finally
+            if not keepOpen then self.close() end
+        end
+    end
+end
+
 export class WordVectors
     private dict<array<float>> rows = {}
     private int width = 0
 
-    create(string source)
-        int count = 0
-        int lineNumber = 0
-        for line in string.split(source, "\n")
-            lineNumber += 1
-            array<string> fields = fieldsOf(line)
-            if fields.length == 0 then continue end
-            if self.width == 0 then
-                if fields.length != 2 then throw ValueError "Expected vocabulary size and dimensions" end
-                auto okCount, expected = int.tryParse(fields[0])
-                auto okWidth, width = int.tryParse(fields[1])
-                if not okCount or not okWidth or expected <= 0 or width <= 0 then
-                    throw ValueError "Invalid word vector header"
-                end
-                count = expected
-                self.width = width
-                continue
+    create(string source, bool header=true, bool fromFile=false, int maxLineBytes=1048576,
+           int maxRows=0, int maxDimensions=0, array<string>? vocabulary=null, bool requireAll=false)
+        dict<int> selected = {}
+        if vocabulary != null
+            int index = 0
+            while index < vocabulary.length
+                string token = vocabulary[index]
+                if token == "" then throw ValueError "Empty requested token" end
+                selected[token] = 1
+                index += 1
             end
-            if self.rows.length >= count or fields.length - 1 != self.width then
-                throw ValueError f"Unexpected word vector shape on line {lineNumber}"
-            end
-            string token = fields[0]
-            if self.rows.contains(token) then throw ValueError f"Duplicate token on line {lineNumber}" end
-            array<float> values = []
-            int i = 1
-            while i < fields.length
-                values.push(component(fields[i]))
-                i += 1
-            end
-            self.rows[token] = values
+            if selected.length == 0 then throw ValueError "Empty requested vocabulary" end
         end
-        if self.width == 0 or self.rows.length != count then
-            throw ValueError "Missing word vector rows"
+        auto reader = VectorReader(source, header, maxLineBytes, maxRows, maxDimensions, not fromFile)
+        try
+            self.width = reader.dimensions()
+            while true
+                auto row = reader.next()
+                if row == null then break end
+                if vocabulary != null and not selected.contains(row.token) then continue end
+                if self.rows.contains(row.token) then throw ValueError "Duplicate token: " + row.token end
+                self.rows[row.token] = row.values
+            end
+            if requireAll and vocabulary != null and self.rows.length != selected.length
+                throw ValueError "Missing requested tokens"
+            end
+        finally
+            reader.close()
         end
     end
 
@@ -144,36 +276,84 @@ export class WordVectors
         return copy
     end
 
-    // Use an online mean. For unlike signs the difference could overflow.
-    func encode(array<string> tokens, bool normalizeResult = true, bool skipUnknown = false) as array<float>
-        int count = 0
-        array<float> mean = []
-        for token in tokens
-            if not self.rows.contains(token) then
+    // Normalize the magnitudes and weights before multiplying, then compensate
+    // cancellation in each component. All source rows remain private and read-only.
+    private func pooled(array<string> tokens, array<float> weights, bool weighted, bool normalizeResult, bool skipUnknown) as array<float>
+        if weighted and tokens.length != weights.length then throw ValueError "Expected one weight per token" end
+        array<array<float>> used = []
+        array<float> factors = []
+        float maximum = 0.0
+        for index, token in tokens
+            float weight = 1.0
+            if weighted
+                weight = weights[index]
+                if not math.isFinite(weight) or weight < 0.0 then throw ValueError "Expected finite nonnegative weights" end
+            end
+            if not self.rows.contains(token)
                 if skipUnknown then continue end
                 throw ValueError "Unknown token"
             end
-            count += 1
-            if count == 1 then
-                mean = self.vector(token)
+            if weight == 0.0 then continue end
+            used.push(self.rows[token])
+            factors.push(weight)
+            if weight > maximum then maximum = weight end
+        end
+        if used.length == 0 then throw ValueError "No known tokens with positive weight" end
+
+        float divisor = 0.0
+        float divisorCorrection = 0.0
+        for i in range(factors.length)
+            float part = factors[i] / maximum
+            factors[i] = part
+            float next = divisor + part
+            if divisor >= part
+                divisorCorrection += (divisor - next) + part
+            else
+                divisorCorrection += (part - next) + divisor
+            end
+            divisor = next
+        end
+        divisor += divisorCorrection
+
+        array<float> mean = []
+        for column in range(self.width)
+            float scale = 0.0
+            for row in used
+                float magnitude = math.abs(row[column])
+                if magnitude > scale then scale = magnitude end
+            end
+            if scale == 0.0
+                mean.push(0.0)
                 continue
             end
-            array<float> row = self.rows[token]
-            int i = 0
-            while i < self.width
-                float a = mean[i]
-                float b = row[i]
-                if (a < 0.0) != (b < 0.0) then
-                    mean[i] = (a / float(count)) * float(count - 1) + b / float(count)
+            float sum = 0.0
+            float correction = 0.0
+            for i, row in used
+                float part = (row[column] / scale) * factors[i]
+                float next = sum + part
+                if math.abs(sum) >= math.abs(part)
+                    correction += (sum - next) + part
                 else
-                    mean[i] = a + (b - a) / float(count)
+                    correction += (part - next) + sum
                 end
-                i += 1
+                sum = next
             end
+            float ratio = (sum + correction) / divisor
+            if ratio > 1.0 then ratio = 1.0 end
+            if ratio < -1.0 then ratio = -1.0 end
+            mean.push(scale * ratio)
         end
-        if count == 0 then throw ValueError "No known tokens" end
         if normalizeResult then return unit(mean) end
         return mean
+    end
+
+    func encode(array<string> tokens, bool normalizeResult = true, bool skipUnknown = false) as array<float>
+        array<float> weights = []
+        return self.pooled(tokens, weights, false, normalizeResult, skipUnknown)
+    end
+
+    func encodeWeighted(array<string> tokens, array<float> weights, bool normalizeResult=true, bool skipUnknown=false) as array<float>
+        return self.pooled(tokens, weights, true, normalizeResult, skipUnknown)
     end
 
     func encodeText(string text, bool normalizeResult = true, bool skipUnknown = false) as array<float>
@@ -187,6 +367,11 @@ export class WordVectors
     end
 end
 
-export func load(string filename) as WordVectors
-    return WordVectors(file.readText(filename))
+export func load(string filename, bool header=true, int maxLineBytes=1048576, int maxRows=0, int maxDimensions=0) as WordVectors
+    return WordVectors(filename, header, true, maxLineBytes, maxRows, maxDimensions)
+end
+
+export func loadSubset(string filename, array<string> tokens, bool header=true, bool requireAll=false,
+                       int maxLineBytes=1048576, int maxRows=0, int maxDimensions=0) as WordVectors
+    return WordVectors(filename, header, true, maxLineBytes, maxRows, maxDimensions, tokens, requireAll)
 end

@@ -51,6 +51,10 @@ EXPECTED = {
     "ntp": {"examples/query.xl": "125000000\n250000000\n"},
     "coap": {"examples/temperature.xl": "420112346162b773656e736f72730474656d70\n2.05 Content\n25.5\n"},
     "enet": {"examples/echo.xl": "ENet echo OK\n"},
+    "embeddings": {
+        "examples/drinks.xl": "茶 牛奶 -> 奶茶\n咖啡 牛奶 -> 拿铁\n茶 -> 绿茶\n",
+        "examples/index.xl": "奶茶\n牛奶\n",
+    },
     "dataframe": {
         "examples/orders.xl": "tea 2 40.00\ncoffee 1 23.00\n",
         "examples/inventory.xl": "| A | tea | 10 |\n| B | coffee |  |\n| C | milk | 无库存记录 |\n| 无订单 | lemon | 3 |\n",

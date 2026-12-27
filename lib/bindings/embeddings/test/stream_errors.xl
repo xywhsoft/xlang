@@ -1,0 +1,103 @@
+import embeddings
+
+func invalid(bytes raw)
+    string source = "corrupt.vec"
+    assert file.writeBytes(source, raw)
+    bool failed = false
+    try
+        embeddings.load(source)
+    catch error
+        failed = true
+    end
+    assert failed
+    assert file.delete(source)
+end
+
+func main(...) as int
+    invalid(b"")
+    invalid(b"1 2\n\xff 0 1")
+    invalid(b"1 1\nx 1\n\xff")
+    invalid(b"2 2\nx 1 2\ny 2")
+    invalid(b"1 1\nx 1\ny 2")
+    invalid(b"2 1\nx 1\nx 2")
+    invalid(b"2 1\nx 1\n \t")
+    invalid(b"1 2\nx 1 NaN\n")
+
+    string source = "vectors-bad.vec"
+    assert file.writeText(source, "2 1\nx 1\ny broken")
+    auto stream = embeddings.VectorReader(source)
+    assert stream.next() != null
+    try
+        stream.next()
+        assert false
+    catch ValueError
+    end
+    assert stream.closed() and stream.rowsRead() == 1 and stream.next() == null
+    try
+        embeddings.loadSubset(source, ["x"])
+        assert false, "must check unused rows"
+    catch ValueError
+    end
+    assert file.delete(source)
+
+    assert file.writeText(source, "2 1\nx 1\nx 2")
+    try
+        embeddings.loadSubset(source, ["x"])
+        assert false
+    catch ValueError
+    end
+    assert file.delete(source)
+    assert file.writeText(source, "2 2\nx 1 2\ny 3 4")
+    try
+        embeddings.VectorReader(source, maxRows=1)
+        assert false
+    catch ValueError
+    end
+    try
+        embeddings.VectorReader(source, maxDimensions=1)
+        assert false
+    catch ValueError
+    end
+    try
+        embeddings.VectorReader(source, maxRows=-1)
+        assert false
+    catch ValueError
+    end
+    try
+        embeddings.VectorReader(source, maxLineBytes=0)
+        assert false
+    catch ValueError
+    end
+    auto limited = embeddings.VectorReader(source, maxLineBytes=4)
+    bool rejected = false
+    try
+        limited.next()
+    catch error
+        rejected = true
+    end
+    assert rejected and limited.closed()
+    try
+        embeddings.loadSubset(source, ["absent"], requireAll=true)
+        assert false
+    catch ValueError
+    end
+    try
+        embeddings.loadSubset(source, [])
+        assert false
+    catch ValueError
+    end
+    try
+        embeddings.loadSubset(source, [""])
+        assert false
+    catch ValueError
+    end
+    assert file.delete(source)
+    assert file.writeText(source, "a 1\nb 2")
+    try
+        embeddings.load(source, header=false, maxRows=1)
+        assert false
+    catch ValueError
+    end
+    assert file.delete(source)
+    return 0
+end

@@ -48,13 +48,15 @@ def reference_case(work):
 
 
 def vector_cases(work):
+    from check_ml_extlibs import EXPECTED
+
     db = PACKAGES / "vectordb"
     embeddings = PACKAGES / "embeddings"
     yield ROOT / "test/cases/extlib_embeddings.xl", ""
-    yield embeddings / "test/vectors.xl", ""
-    yield embeddings / "test/errors.xl", ""
-    yield (embeddings / "examples/drinks.xl", "茶 牛奶 -> 奶茶\n咖啡 牛奶 -> 拿铁\n茶 -> 绿茶\n",
-           embeddings / "examples/drinks.vec")
+    for source in sorted((embeddings / "test").glob("*.xl")):
+        yield source, ""
+    for path, expected in EXPECTED["embeddings"].items():
+        yield embeddings / path, expected, embeddings / "examples/drinks.vec"
     yield ROOT / "test/cases/extlib_vectordb.xl", ""
     yield db / "test/index.xl", ""
     yield db / "test/persistence.xl", ""

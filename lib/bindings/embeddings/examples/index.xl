@@ -1,0 +1,26 @@
+import embeddings
+import vectordb
+
+// Stream a vocabulary straight into a searchable index.
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Pass the path to drinks.vec" end
+    string filename = string(arg[1])
+    auto input = embeddings.VectorReader(filename)
+    try
+        auto index = vectordb.Index(input.dimensions())
+        while true
+            auto row = input.next()
+            if row == null then break end
+            if index.contains(row.token) then throw ValueError "Duplicate token" end
+            index.upsert(row.token, row.values)
+        end
+        auto query = embeddings.loadSubset(filename, ["茶", "牛奶"], requireAll=true)
+        auto hits = index.search(query.encodeText("茶 牛奶"), 2)
+        for hit in hits
+            println(hit.id)
+        end
+    finally
+        input.close()
+    end
+    return 0
+end

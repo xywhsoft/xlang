@@ -1,0 +1,55 @@
+import embeddings
+import vectordb
+
+func numbers(array<float> values) as string
+    array<string> columns = []
+    for value in values
+        columns.push(float.format(value, ".17g"))
+    end
+    return string.join(columns, " ")
+end
+
+func compare(string filename, bool header, array<string> output)
+    auto all = embeddings.load(filename, header)
+    auto index = vectordb.Index(all.dimensions())
+    auto stream = embeddings.VectorReader(filename, header)
+    try
+        while true
+            auto row = stream.next()
+            if row == null then break end
+            auto saved = all.vector(row.token)
+            assert saved.length == row.values.length
+            for j in range(saved.length)
+                assert saved[j] == row.values[j]
+            end
+            output.push(Buffer(row.token).hex() + " " + numbers(saved))
+            index.upsert(row.token, row.values)
+        end
+        assert stream.rowsRead() == index.count() and stream.closed()
+    finally
+        stream.close()
+    end
+    array<string> terms = ["the", "for", "he", "and", "his", "said", "with"]
+    auto selected = embeddings.loadSubset(filename, terms, header, true)
+    assert selected.size() == terms.length
+    for query in ["the for", "he and his", "said the with said"]
+        auto pooled = selected.encodeText(query)
+        output.push(numbers(pooled))
+        for hit in index.search(pooled, 8)
+            output.push(Buffer(hit.id).hex() + " " + float.format(hit.score, ".17g"))
+        end
+    end
+    auto weighted = selected.encodeWeighted(["the", "for", "he"], [1.0, 2.0, 4.0])
+    output.push(numbers(weighted))
+    for hit in index.search(weighted, 8)
+        output.push(Buffer(hit.id).hex() + " " + float.format(hit.score, ".17g"))
+    end
+end
+
+func main(...) as int
+    array<string> output = []
+    compare(string(arg[1]), true, output)
+    compare(string(arg[2]), false, output)
+    assert file.writeText(string(arg[3]), string.join(output, "\n") + "\n")
+    return 0
+end
