@@ -1,0 +1,96 @@
+{
+  "name": "snmp",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/read.xl": "5fcdde2c161928da1a246c2ff40797c8e6aa5b497d9d864433ab8237634a05ef",
+    "README.md": "b4717e01b5c29b968c469e7e3f46c6d54d10943676f9c5e3af89c137655e4224",
+    "src/ber.xl": "4a3d22a9381c25d0e613d81543ea0559c0b610d6251be5a0aa45538ec7482359",
+    "src/client.xl": "e0e3384ea3c774a212f9a503c856f76ff42d1ecc139f2f003db98e4d4358dc85",
+    "src/message.xl": "41ee75e0e40b695b4559b47dfbce01dd846fa6df6b6c98ac219b11670005a965",
+    "src/names.xl": "b92b3cc67a1d979fdb5d17e5ae47ad6f52a9447cea0a0bcab572ce2c9958b793",
+    "test/errors.xl": "787aae5a2ba17e2d9fb8b938be59457ea5f1552bfcb63c8187e7447fbbc6a7f9",
+    "test/metrics.xl": "8a320b2b7f856ec8e9f50ae1772fe288c91b73b23459c1d12ef9ad9d95a3eda6",
+    "test/respond.xl": "5d603d25bcbfd7cf50ce84c610a975d2070328aeef5a1035606d768579cb6e4b",
+    "xlang.package.json": "94b4ed243741427c78ba9fa71455d56af7a79b0586cddbe2131dcce979bb5a66"
+  },
+  "tests": [
+    {
+      "source": "extlib_snmp.xl",
+      "sha256": "dafd2ec82a753bd9249955e40635192d81257adc6c21e09e1b3763260bbb9a50"
+    },
+    {
+      "source": "read.xl",
+      "sha256": "5fcdde2c161928da1a246c2ff40797c8e6aa5b497d9d864433ab8237634a05ef"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "787aae5a2ba17e2d9fb8b938be59457ea5f1552bfcb63c8187e7447fbbc6a7f9"
+    },
+    {
+      "source": "metrics.xl",
+      "sha256": "8a320b2b7f856ec8e9f50ae1772fe288c91b73b23459c1d12ef9ad9d95a3eda6"
+    },
+    {
+      "source": "respond.xl",
+      "sha256": "5d603d25bcbfd7cf50ce84c610a975d2070328aeef5a1035606d768579cb6e4b"
+    },
+    {
+      "source": "01_round_trip_an_oid.xl",
+      "sha256": "3d7daddb064a01caeff0e29879bb5fbc0ffb486d02fb1b8725aaa420ab058d84"
+    },
+    {
+      "source": "02_keep_positive_ber_integer.xl",
+      "sha256": "98293b83816eebf9a3b22e4e6a2a1e4b3c83b3b9f7d70f094c2331493815897b"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/snmp-win_x64-osrjf02k/snmp-win_x64.zip",
+  "archiveSha256": "c7d4828f9ca10dc0258988b5ff60e803afd3e7f1f78a6ea0176f5a0116475af6",
+  "reference": {
+    "pysnmp": "7.1.22",
+    "pyasn1": "0.6.2",
+    "sha256": {
+      "pysnmp-7.1.22-py3-none-any.whl": "57e704a6ba2bbf571d16cd5dc08b89bb3fa0ebeb5f4f26b87fececad3b3de7a6",
+      "pyasn1-0.6.2-py3-none-any.whl": "1eb26d860996a18e9b6ed05e7aae0e9fc21619fcee6af91cca9bad4fbea224bf"
+    },
+    "interface": "127.0.0.1",
+    "events": [
+      "example",
+      "example",
+      "batch",
+      "loss",
+      "retry",
+      "error",
+      "timeout",
+      "batch",
+      "loss",
+      "retry",
+      "error",
+      "timeout"
+    ],
+    "readBack": 8
+  },
+  "builders": {
+    "check_snmp_extlib.py": "a19971364f9058544b58a6942de8dd4e068b90e3d708c3531501bf5d27dd2e8f",
+    "check_ml_extlibs.py": "256fd53b32f9120e97c8c80204b18a02e21d1e015b247aaf868dfaea4657bae7",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "PySNMP loopback GetRequest and Response in both directions",
+    "11 application metrics, exception values, signed and unsigned limits and long BER lengths",
+    "malformed, unrelated and lost datagrams, retries, timeout, error status, tooBig",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/snmp-win_x64-repeat-o_cvsi3q/snmp-win_x64.zip",
+    "archiveSha256": "c7d4828f9ca10dc0258988b5ff60e803afd3e7f1f78a6ea0176f5a0116475af6"
+  }
+}

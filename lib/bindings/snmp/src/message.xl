@@ -1,0 +1,191 @@
+func checkValue(int tag, bytes data)
+    if tag == 2
+        integer32(integer(data))
+    elseif tag == 4 or tag == 68
+        if data.length > 65507 then throw ValueError "SNMP value too large" end
+    elseif tag == 5 or tag == 128 or tag == 129 or tag == 130
+        if data.length != 0 then throw ValueError "Expected empty SNMP value" end
+    elseif tag == 6
+        oidString(data)
+    elseif tag == 64
+        if data.length != 4 then throw ValueError "Expected IPv4 address" end
+    elseif tag == 65 or tag == 66 or tag == 67
+        unsignedValue(data,4)
+    elseif tag == 70
+        unsignedValue(data,8)
+    else
+        throw ValueError "Unsupported SNMP value"
+    end
+end
+
+export class Variable
+    string oid
+    int tag
+    bytes data
+
+    create(string oid, int tag, bytes data)
+        oidData(oid)
+        checkValue(tag,data)
+        self.oid = oid
+        self.tag = tag
+        self.data = data
+    end
+
+    func signedNumber() as int
+        if self.tag != 2 then throw ValueError "Expected SNMP INTEGER" end
+        return integer32(integer(self.data))
+    end
+
+    func unsignedNumber() as uint64
+        if self.tag == 70 then return unsignedValue(self.data,8) end
+        if self.tag < 65 or self.tag > 67 then throw ValueError "Expected SNMP application number" end
+        return unsignedValue(self.data,4)
+    end
+
+    func objectId() as string
+        if self.tag != 6 then throw ValueError "Expected SNMP object identifier" end
+        return oidString(self.data)
+    end
+
+    func missing() as bool
+        return self.tag == 128 or self.tag == 129
+    end
+end
+
+export func signedMetric(string oid, int value) as Variable
+    return Variable(oid,2,integerData(integer32(value)))
+end
+
+export func unsignedMetric(string oid, int tag, uint64 value) as Variable
+    if (tag < 65 or tag > 67) and tag != 70 then throw ValueError "Invalid SNMP application number type" end
+    return Variable(oid,tag,unsignedData(value))
+end
+
+export class Response
+    int requestId
+    int errorStatus
+    int errorIndex
+    array<Variable> variables
+
+    create(int id, int status, int index, array<Variable> variables)
+        self.requestId = id
+        self.errorStatus = status
+        self.errorIndex = index
+        self.variables = variables
+    end
+end
+
+func fieldSize(int n) as int
+    if n < 128 then return n+2 end
+    if n < 256 then return n+3 end
+    return n+4
+end
+
+func packet(int kind, int id, bytes community, array<Variable> values, int status=0, int limit=65507) as bytes
+    if community.length == 0 or community.length > 255 then throw ValueError "Invalid community length" end
+    if values.length > 128 then throw ValueError "Too many SNMP variables" end
+    auto list = Buffer()
+    int header = fieldSize(integerData(integer32(id)).length)+6
+    for v in values
+        checkValue(v.tag,v.data)
+        auto item = Buffer(field(6,oidData(v.oid)))
+        int size = list.length + fieldSize(item.length + fieldSize(v.data.length))
+        int total = fieldSize(3 + fieldSize(community.length) + fieldSize(header + fieldSize(size)))
+        if total > limit
+            if kind == 162 then return b"" end
+            throw ValueError "Oversized SNMP packet"
+        end
+        item.append(field(v.tag,v.data))
+        list.append(field(48,item.toBytes()))
+    end
+    auto pdu = Buffer(field(2,integerData(integer32(id))))
+    pdu.append(field(2,integerData(status)))
+    pdu.append(field(2,integerData(0)))
+    pdu.append(field(48,list.toBytes()))
+    auto message = Buffer(field(2,integerData(1)))
+    message.append(field(4,community))
+    message.append(field(kind,pdu.toBytes()))
+    bytes result = field(48,message.toBytes())
+    if result.length > 65507 then throw ValueError "Oversized SNMP datagram" end
+    return result
+end
+
+func parse(bytes data, int kind, bytes community) as Response
+    if community.length == 0 or community.length > 255 then throw ValueError "Invalid community length" end
+    auto input = Reader(data)
+    auto message = Reader(input.read(48))
+    input.finish()
+    if integer(message.read(2)) != 1 then throw ValueError "Expected SNMPv2c" end
+    if message.read(4) != community then throw ValueError "Wrong SNMP community" end
+    auto pdu = Reader(message.read(kind))
+    message.finish()
+    int id = integer32(integer(pdu.read(2)))
+    int status = integer(pdu.read(2))
+    int index = integer(pdu.read(2))
+    if status < 0 or status > 18 or index < 0 or (status == 0 and index != 0) or (kind == 160 and status != 0)
+        throw ValueError "Invalid SNMP status"
+    end
+    auto list = Reader(pdu.read(48))
+    pdu.finish()
+    array<Variable> variables = []
+    while list.more()
+        if variables.length >= 128 then throw ValueError "Too many SNMP variables" end
+        auto item = Reader(list.read(48))
+        string oid = oidString(item.read(6))
+        int tag = item.peek()
+        if kind == 160 and tag != 5 then throw ValueError "Expected GET placeholder" end
+        variables.push(Variable(oid,tag,item.read(tag)))
+        item.finish()
+    end
+    if index > variables.length or (status == 0 and variables.length == 0)
+        throw ValueError "Invalid SNMP variable list"
+    end
+    return Response(id,status,index,variables)
+end
+
+export func getRequest(int requestId, bytes community, array<string> oids) as bytes
+    if oids.length < 1 or oids.length > 128 then throw ValueError "Expected 1 to 128 OIDs" end
+    array<Variable> items = []
+    for oid in oids
+        items.push(Variable(oid,5,b""))
+    end
+    return packet(160,requestId,community,items)
+end
+
+export func getResponse(bytes data, int requestId, bytes community, array<string> oids) as Response
+    auto result = parse(data,162,community)
+    if result.requestId != requestId then throw ValueError "Wrong SNMP request ID" end
+    if oids.length < 1 or oids.length > 128 then throw ValueError "Expected 1 to 128 OIDs" end
+    if result.errorStatus == 1 and result.variables.length == 0 then return result end
+    if result.variables.length != oids.length then throw ValueError "Unexpected SNMP result count" end
+    for i in range(oids.length)
+        auto item = result.variables[i]
+        if item.oid != oids[i] then throw ValueError "Wrong SNMP variable" end
+        if result.errorStatus == 0 and (item.tag == 5 or item.tag == 130)
+            throw ValueError "Invalid SNMP GET answer"
+        end
+    end
+    return result
+end
+
+// 只响应调用方明确提供的指标。未提供的对象返回 noSuchObject。
+export func answerGet(bytes request, bytes community, array<Variable> metrics, int maxBytes=65507) as bytes
+    if maxBytes < 484 or maxBytes > 65507 or metrics.length > 1024 then throw ValueError "Invalid SNMP responder limits" end
+    auto query = parse(request,160,community)
+    array<Variable> values = []
+    for key in query.variables
+        auto selected = Variable(key.oid,128,b"")
+        for metric in metrics
+            if metric.oid == key.oid
+                if metric.tag == 5 or metric.tag == 130 then throw ValueError "Invalid metric" end
+                selected = metric
+                break
+            end
+        end
+        values.push(selected)
+    end
+    bytes response = packet(162,query.requestId,community,values,0,maxBytes)
+    if response.length > 0 then return response end
+    array<Variable> empty = []
+    return packet(162,query.requestId,community,empty,1)
+end

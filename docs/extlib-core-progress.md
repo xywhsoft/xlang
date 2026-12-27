@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 53 个 Windows x64 候选，其中 26 个为纯源码包，27 个携带上游原生库。另 6 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `snmp` 的应用指标读取和本机协议互通。
+2026-12-28 已有 54 个 Windows x64 候选，其中 27 个为纯源码包，27 个携带上游原生库。另 5 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `socks` 的客户端连接与回环互通。
 
 ### 原生机器学习包设计
 
@@ -185,6 +185,10 @@
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
+
+[snmp 2.0.0](../lib/bindings/snmp/README.md) 增加只读 SNMPv2c GET、批量读取、应答生成和 BER 边界处理。运行 `python -B tools/check_snmp_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-net-snmp-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。PySNMP 7.1.22 和 pyasn1 0.6.2 在回环地址核对双向请求，分别验证 11 项指标读取和 4 项应答，覆盖最大 Counter64、负整数、二进制、缺失对象、请求号不匹配、丢包重发和超时。两次归档一致。其他平台、设备互通、SNMPv3 和通知待验证或开发。
 
 [mdns 2.0.0](../lib/bindings/mdns/README.md) 支持通过指定 IPv4 接口解析已知的本地主机和 DNS-SD 服务实例，校验单播应答并解析压缩名称。运行 `python -B tools/check_mdns_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

@@ -1,0 +1,40 @@
+import snmp
+
+func main(...) as int
+    auto address = NetAddress.parse("127.0.0.1",int(arg[1]))
+    bytes community = file.readBytes(string(arg[2]))
+    string prefix = "1.3.6.1.4.1.32473."
+    array<string> names = []
+    for i in range(11)
+        names.push(prefix + string(i+1) + ".0")
+    end
+    auto response = snmp.get(address,community,names,20000,0)
+    assert response.errorStatus == 0 and response.errorIndex == 0
+    auto values = response.variables
+    assert values.length == 11 and values[0].signedNumber() == 42
+    assert values[1].unsignedNumber() == uint64(18446744073709551615)
+    assert values[2].tag == 4 and values[2].data.length == 302
+    assert values[2].data[300] == 0 and values[2].data[301] == 255
+    assert values[3].tag == 67 and values[3].unsignedNumber() == uint64(123456)
+    assert values[4].tag == 65 and values[4].unsignedNumber() == uint64(4294967295)
+    assert values[5].tag == 66 and values[5].unsignedNumber() == uint64(0)
+    assert values[6].tag == 64 and values[6].data == b"\x7f\x00\x00\x01"
+    assert values[7].objectId() == "1.3.6.1.4.1.32473"
+    assert values[8].tag == 128 and values[8].missing()
+    assert values[9].tag == 129 and values[9].missing()
+    assert values[10].signedNumber() == -2147483648
+
+    array<string> retry = [prefix + "12.0"]
+    auto second = snmp.get(address,community,retry,10000,1)
+    assert second.variables[0].signedNumber() == -129
+    array<string> failed = [prefix + "13.0"]
+    auto failure = snmp.get(address,community,failed,20000,0)
+    assert failure.errorStatus == 5 and failure.errorIndex == 1
+    array<string> silent = [prefix + "14.0"]
+    try
+        snmp.get(address,community,silent,3000,0)
+        assert false, "missing reply"
+    catch TimeoutError problem
+    end
+    return 0
+end

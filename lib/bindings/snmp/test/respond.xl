@@ -1,0 +1,36 @@
+import snmp
+
+func main(...) as int
+    bytes community = file.readBytes(string(arg[1]))
+    string prefix = "1.3.6.1.4.1.32473."
+    array<snmp.Variable> metrics = [
+        snmp.signedMetric(prefix+"1.0",-129),
+        snmp.unsignedMetric(prefix+"2.0",70,uint64(18446744073709551615)),
+        snmp.Variable(prefix+"3.0",4,b"\x00\xff")
+    ]
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    try
+        engine.start()
+        auto sock = udp.bind(engine,NetAddress.loopback())
+        try
+            assert sock.wait(UdpWait.open,5000) == NetStatus.ok
+            file.writeText(string(arg[2]),string(sock.localAddress().port))
+            assert sock.wait(UdpWait.receive,20000) == NetStatus.ok
+            auto packet = sock.tryRecv()
+            if packet == null then throw IOError "Missing loopback request" end
+            bytes answer = snmp.answerGet(packet.bytes(),community,metrics)
+            assert sock.sendTo(packet.remote,answer) == NetStatus.ok
+            uint64 deadline = time.monotonic()+uint64(5000)
+            while sock.snapshot().sentPackets == 0
+                if time.monotonic() >= deadline then throw TimeoutError "send timeout" end
+                time.sleep(1)
+            end
+        finally
+            sock.close()
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+    return 0
+end

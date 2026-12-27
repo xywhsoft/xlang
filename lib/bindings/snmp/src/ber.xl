@@ -1,0 +1,218 @@
+// SNMP 使用确定长度的 BER，编码时选择足够表示内容的最短长度。
+func field(int tag, bytes data) as bytes
+    int n = data.length
+    if n > 65507 then throw ValueError "SNMP field too large" end
+    auto out = Buffer()
+    out.appendByte(tag)
+    if n < 128
+        out.appendByte(n)
+    elseif n < 256
+        out.appendByte(129)
+        out.appendByte(n)
+    else
+        out.appendByte(130)
+        out.appendByte(n >> 8)
+        out.appendByte(n & 255)
+    end
+    if n > 0 then out.append(data) end
+    return out.toBytes()
+end
+
+class Reader
+    private bytes data
+    private NetBytes input
+    private int pos = 0
+
+    create(bytes data)
+        if data.length > 65507 then throw ValueError "SNMP message too large" end
+        self.data = data
+        self.input = NetBytes(data)
+    end
+
+    func more() as bool
+        return self.pos < self.data.length
+    end
+
+    func finish()
+        if self.more() then throw ValueError "Trailing BER data" end
+    end
+
+    func peek() as int
+        if not self.more() then throw ValueError "Truncated BER field" end
+        return int(self.data[self.pos])
+    end
+
+    func read(int tag) as bytes
+        if self.peek() != tag then throw ValueError "Unexpected BER tag" end
+        self.pos += 1
+        int size = self.peek()
+        self.pos += 1
+        if size >= 128
+            int width = size-128
+            if width < 1 or width > 4 then throw ValueError "Invalid BER length" end
+            size = 0
+            for i in range(width)
+                size = (size << 8) | self.peek()
+                self.pos += 1
+            end
+        end
+        int start = self.pos
+        if size > self.data.length-start then throw ValueError "Truncated BER value" end
+        self.pos += size
+        if size == 0 then return b"" end
+        return self.input.toBytes(size,start)
+    end
+end
+
+func integerData(int value) as bytes
+    int width = 1
+    int bound = 128
+    while width < 8 and (value < -bound or value >= bound)
+        width += 1
+        if width < 8 then bound = bound << 8 end
+    end
+    auto out = Buffer()
+    for i in range(width)
+        out.appendByte((value >> (8*(width-1-i))) & 255)
+    end
+    return out.toBytes()
+end
+
+func integer(bytes data) as int
+    // pyasn1 0.6.2 在负数恰为某个整数宽度的最小值时会多写一个 ff。
+    // 仅接受该特例，编码仍使用最短的二进制补码。
+    if data.length >= 2 and data.length <= 9 and data[0] == 255 and data[1] == 128
+        for i in range(data.length-2)
+            if data[i+2] != 0 then throw ValueError "Redundant BER integer sign" end
+        end
+        return integer(NetBytes(data).toBytes(data.length-1,1))
+    end
+    if data.length == 0 or data.length > 8 then throw ValueError "Invalid BER integer size" end
+    if data.length > 1 and ((data[0] == 0 and data[1] < 128) or (data[0] == 255 and data[1] >= 128))
+        throw ValueError "Redundant BER integer sign"
+    end
+    int value = 0
+    if data[0] >= 128 then value = -1 end
+    for c in data
+        value = (value << 8) | int(c)
+    end
+    return value
+end
+
+func integer32(int value) as int
+    if value < -2147483648 or value > 2147483647 then throw ValueError "Expected Integer32" end
+    return value
+end
+
+func unsignedValue(bytes data, int width) as uint64
+    if data.length == 0 or data.length > width+1 or data[0] >= 128 then throw ValueError "Invalid SNMP unsigned integer" end
+    if data.length == width+1 and data[0] != 0 then throw ValueError "SNMP unsigned overflow" end
+    if data.length > 1 and data[0] == 0 and data[1] < 128 then throw ValueError "Invalid SNMP sign prefix" end
+    uint64 result = 0
+    for c in data
+        result = (result << 8) | uint64(c)
+    end
+    return result
+end
+
+func unsignedData(uint64 value) as bytes
+    auto out = Buffer()
+    bool start = true
+    for i in range(8)
+        int c = int((value >> (8*(7-i))) & uint64(255))
+        if start and c == 0 and i != 7 then continue end
+        if start and c >= 128 then out.appendByte(0) end
+        out.appendByte(c)
+        start = false
+    end
+    return out.toBytes()
+end
+
+func arc(string text) as int
+    bytes data = string.bytes(text)
+    if data.length == 0 or data.length > 10 or (data.length > 1 and data[0] == 48)
+        throw ValueError "Invalid OID component"
+    end
+    int n = 0
+    for c in data
+        if c < 48 or c > 57 then throw ValueError "Nondecimal OID component" end
+        n = n*10 + int(c)-48
+    end
+    if n > 4294967295 then throw ValueError "OID component too large" end
+    return n
+end
+
+func writeArc(Buffer out, int value)
+    int shift = 0
+    while (value >> shift) >= 128
+        shift += 7
+    end
+    while shift > 0
+        out.appendByte(128 | ((value >> shift) & 127))
+        shift -= 7
+    end
+    out.appendByte(value & 127)
+end
+
+func oidData(string oid) as bytes
+    if string.byteLen(oid) > 1407 then throw ValueError "OID too long" end
+    auto parts = string.split(oid,".")
+    if parts.length < 2 or parts.length > 128 then throw ValueError "Invalid OID length" end
+    int first = arc(parts[0])
+    int second = arc(parts[1])
+    if first > 2 or (first < 2 and second > 39) then throw ValueError "Invalid OID root" end
+    auto out = Buffer()
+    writeArc(out,first*40+second)
+    for i in range(parts.length-2)
+        writeArc(out,arc(parts[i+2]))
+    end
+    return out.toBytes()
+end
+
+func oidString(bytes data) as string
+    if data.length == 0 or data.length > 635 then throw ValueError "Invalid BER OID length" end
+    int count = 0
+    int value = 0
+    string result = ""
+    for c in data
+        if value == 0 and c == 128 then throw ValueError "Invalid OID prefix" end
+        value = (value << 7) | (int(c) & 127)
+        if value > 4294967375 or (count > 0 and value > 4294967295) then throw ValueError "OID overflow" end
+        if c >= 128 then continue end
+        if count == 0
+            if value < 40
+                result = "0." + string(value)
+            elseif value < 80
+                result = "1." + string(value-40)
+            else
+                result = "2." + string(value-80)
+            end
+            count = 2
+        else
+            if count >= 128 then throw ValueError "Too many OID components" end
+            result += "." + string(value)
+            count += 1
+        end
+        value = 0
+    end
+    if value != 0 then throw ValueError "Truncated OID component" end
+    return result
+end
+
+export func oidEncode(string oid_str) as string
+    return codec.hexEncode(field(6,oidData(oid_str)))
+end
+
+export func oidDecode(string oid_hex) as string
+    if string.byteLen(oid_hex) > 1270 then throw ValueError "OID too long" end
+    return oidString(codec.hexDecode(oid_hex))
+end
+
+export func intEncode(int val) as string
+    return codec.hexEncode(field(2,integerData(val)))
+end
+
+export func intDecode(string hex) as int
+    if string.byteLen(hex) > 18 then throw ValueError "Integer too long" end
+    return integer(codec.hexDecode(hex))
+end

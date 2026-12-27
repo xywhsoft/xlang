@@ -1,0 +1,60 @@
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "SNMP GET timed out" end
+    return int(deadline-now)
+end
+
+func exchange(UdpSocket sock, NetAddress address, bytes request, int id, bytes community, array<string> oids, uint64 deadline, int retries) as Response
+    auto opened = sock.wait(UdpWait.open,remaining(deadline))
+    if opened == NetStatus.timeout then throw TimeoutError "SNMP socket timed out" end
+    if opened != NetStatus.ok then throw IOError "SNMP socket failed" end
+    for attempt in range(retries+1)
+        int left = remaining(deadline)
+        uint64 until = deadline
+        if attempt < retries then until = time.monotonic()+uint64(int(left/(retries+1-attempt))) end
+        if sock.send(request) != NetStatus.ok then throw IOError "SNMP send failed" end
+        while true
+            uint64 now = time.monotonic()
+            if now >= until then break end
+            auto status = sock.wait(UdpWait.receive,int(until-now))
+            if status == NetStatus.timeout then break end
+            if status != NetStatus.ok then throw IOError "SNMP receive failed" end
+            auto datagram = sock.tryRecv()
+            if datagram == null then continue end
+            if datagram.truncated or not datagram.remote.equals(address) then continue end
+            try
+                return getResponse(datagram.bytes(),id,community,oids)
+            catch ValueError malformed
+                continue
+            end
+        end
+    end
+    throw TimeoutError "SNMP GET timed out"
+end
+
+// 一个请求只对应一个配置好的对端，超时重发保持请求编号不变。
+export func get(NetAddress address, bytes community, array<string> oids, int timeoutMs=3000, int retries=1) as Response
+    if address.port == 0 or timeoutMs < 1 or timeoutMs > 60000 or retries < 0 or retries > 3 or retries >= timeoutMs
+        throw ValueError "Invalid SNMP endpoint or timeout"
+    end
+    int id = 0
+    for c in crypto.randomBytes(4)
+        id = (id << 8) | int(c)
+    end
+    id = id & 0x7fffffff
+    bytes request = getRequest(id,community,oids)
+    uint64 deadline = time.monotonic()+uint64(timeoutMs)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    try
+        engine.start()
+        auto sock = udp.connect(engine,address)
+        try
+            return exchange(sock,address,request,id,community,oids,deadline,retries)
+        finally
+            sock.close()
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end

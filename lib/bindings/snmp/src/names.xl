@@ -1,0 +1,72 @@
+export func versionName(int ver) as string
+    if ver == 0 then return "v1" end
+    if ver == 1 then return "v2c" end
+    if ver == 3 then return "v3" end
+    return "unknown"
+end
+
+export func pduName(int pdu_type) as string
+    if pdu_type == 0xA0 then return "GetRequest" end
+    if pdu_type == 0xA1 then return "GetNextRequest" end
+    if pdu_type == 0xA2 then return "Response" end
+    if pdu_type == 0xA3 then return "SetRequest" end
+    if pdu_type == 0xA4 then return "Trap" end
+    if pdu_type == 0xA5 then return "GetBulkRequest" end
+    if pdu_type == 0xA6 then return "InformRequest" end
+    if pdu_type == 0xA7 then return "TrapV2" end
+    return "Unknown"
+end
+
+export func berName(int tag) as string
+    if tag == 0x02 then return "INTEGER" end
+    if tag == 0x04 then return "OCTET_STRING" end
+    if tag == 0x05 then return "NULL" end
+    if tag == 0x06 then return "OBJECT_IDENTIFIER" end
+    if tag == 0x30 then return "SEQUENCE" end
+    if tag == 0x40 then return "IpAddress" end
+    if tag == 0x41 then return "Counter32" end
+    if tag == 0x42 then return "Gauge32" end
+    if tag == 0x43 then return "TimeTicks" end
+    if tag == 0x44 then return "Opaque" end
+    if tag == 0x46 then return "Counter64" end
+    if tag == 128 then return "noSuchObject" end
+    if tag == 129 then return "noSuchInstance" end
+    if tag == 130 then return "endOfMibView" end
+    return "Unknown"
+end
+
+export func errorName(int err) as string
+    if err == 0 then return "noError" end
+    if err == 1 then return "tooBig" end
+    if err == 2 then return "noSuchName" end
+    if err == 3 then return "badValue" end
+    if err == 4 then return "readOnly" end
+    if err == 5 then return "genErr" end
+    if err == 6 then return "noAccess" end
+    if err == 7 then return "wrongType" end
+    if err == 8 then return "wrongLength" end
+    if err == 9 then return "wrongEncoding" end
+    if err == 10 then return "wrongValue" end
+    if err == 11 then return "noCreation" end
+    if err == 12 then return "inconsistentValue" end
+    if err == 13 then return "resourceUnavailable" end
+    if err == 14 then return "commitFailed" end
+    if err == 15 then return "undoFailed" end
+    if err == 16 then return "authorizationError" end
+    if err == 17 then return "notWritable" end
+    if err == 18 then return "inconsistentName" end
+    return "unknown"
+end
+
+export func oidName(string oid) as string
+    if oid == "1.3.6.1.2.1.1.1" then return "sysDescr" end
+    if oid == "1.3.6.1.2.1.1.2" then return "sysObjectID" end
+    if oid == "1.3.6.1.2.1.1.3" then return "sysUpTime" end
+    if oid == "1.3.6.1.2.1.1.4" then return "sysContact" end
+    if oid == "1.3.6.1.2.1.1.5" then return "sysName" end
+    if oid == "1.3.6.1.2.1.1.6" then return "sysLocation" end
+    if oid == "1.3.6.1.2.1.2.1" then return "ifNumber" end
+    if oid == "1.3.6.1.2.1.2.2.1.10" then return "ifInOctets" end
+    if oid == "1.3.6.1.2.1.2.2.1.16" then return "ifOutOctets" end
+    return "unknown"
+end

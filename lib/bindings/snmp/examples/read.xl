@@ -1,0 +1,13 @@
+import snmp
+
+// 读取本机应用配置的一个指标，community 从二进制文件读取。
+func main(...) as int
+    auto address = NetAddress.parse("127.0.0.1",int(arg[1]))
+    array<string> names = [string(arg[3])]
+    auto response = snmp.get(address,file.readBytes(string(arg[2])),names,20000,0)
+    if response.errorStatus != 0 then throw IOError snmp.errorName(response.errorStatus) end
+    auto item = response.variables[0]
+    if item.missing() then throw IOError "Missing application metric" end
+    println(item.signedNumber())
+    return 0
+end
