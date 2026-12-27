@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/19_lifecycle.xl
+// 预期输出 no lifecycle information。
+// 直接从命令行启动时没有额外宿主上报状态。
+// 调用者需要为 unknown 保留一种处理方式。
+string state = app.lifecycleState()
+if state == "unknown" then
+    println("no lifecycle information")
+else
+    println(state)
+end

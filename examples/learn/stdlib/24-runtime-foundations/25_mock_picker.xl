@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/25_mock_picker.xl examples/learn/stdlib/24-runtime-foundations/lesson_host.c
+// 预期逐行输出 stock.json、cancelled。
+// 模拟宿主第一次返回一个演示路径，第二次返回空字符串。不会弹窗或读取文件。
+// 只有确认已安装内存宿主后，才会调用模拟服务。
+extern "install_lesson_host" @no_raise func installHost() as int
+
+if installHost() != 1 or not app.hasService("lessonHost") then
+    throw RuntimeError "lesson host required"
+end
+
+string chosen = app.pickFile()
+if chosen != "" then
+    println(path.name(chosen))
+end
+if app.pickFile() == "" then
+    println("cancelled")
+end

@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/17_app_paths.xl
+// 预期逐行输出 true、true、true、true。
+// 数据、配置、缓存和临时文件分别询问宿主。各目录在不同机器上可能不同。
+// 返回绝对路径并不保证目录已经创建，也不表示当前程序有写权限。
+println(path.isAbs(app.dataDir()))
+println(path.isAbs(app.configDir()))
+println(path.isAbs(app.cacheDir()))
+println(path.isAbs(app.tempDir()))

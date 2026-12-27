@@ -1,0 +1,6 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/16_resource_directory.xl
+// 预期逐行输出 true、true。
+// 在普通桌面程序中，默认资源目录与可移植数据目录都指向程序目录。
+// 这里只核对路径，不在程序目录创建文件。
+println(app.resourceDir() == path.appDir())
+println(app.dataDir(portable=true) == path.appDir())

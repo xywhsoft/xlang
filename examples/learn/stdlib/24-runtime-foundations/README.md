@@ -1,6 +1,6 @@
 # 运行环境、内存诊断和对象池
 
-使用 Windows 或 Linux x64 的 xlang 0.6.2。从对应的发布目录用 `./xl.exe run` 或 `./xl run` 加上课首路径。 [启动命令](../../README.md#开始运行)
+使用 Windows 或 Linux x64 发行目录。应用服务和内存回收练习使用 xlang 0.8.0 的接口。从对应的发布目录用 `./xl.exe run` 或 `./xl run` 加上课首路径。 [启动命令](../../README.md#开始运行)
 
 ## 运行环境
 
@@ -9,6 +9,16 @@
 1. [查询系统在线逻辑处理器数](03_read_online_logical_processor_count.xl)
 
 `os.architecture()`、`os.pointerBits()` 和 `os.littleEndian()` 描述实际执行代码的进程。在线逻辑处理器数由系统报告。进程可用的 CPU 还取决于亲和性和容器配额。
+
+## 应用目录与服务
+
+从普通桌面程序查询资源目录，再区分数据、配置、缓存和临时目录。路径练习不会创建目录或读取其中的文件。不要假定每个宿主都提供相同的服务。
+
+- [比较资源目录与可移植数据目录](16_resource_directory.xl)
+- [为不同用途选择宿主提供的目录](17_app_paths.xl)
+- [区分服务可用性和应用权限](18_host_capabilities.xl)
+- [读取普通桌面程序的生命周期状态](19_lifecycle.xl)
+- [在打开链接前处理无效输入](20_uri_validation.xl)
 
 ## 内存统计和诊断
 
@@ -22,6 +32,9 @@
 `memory.enableStats()` 会影响同一进程中的内存统计。修改开关前保存原值，并在 `finally` 恢复。`memory.stats()` 返回读取时刻的只读快照，差值反映采样间隔内的进程活动。大小类下标从零开始。
 
 内存调试由宿主配置。`debugSnapshot()` 可以读取当前状态，`reportJson(limit)` 用字节数限制报告文本。报告可能包含进程诊断信息，课例只校验结构。
+
+- [读取文本内存报告并限制字节数](21_memory_text_report.xl)
+- [为独立测量重新开始内存计数](22_restart_counters.xl)
 
 ### 批量任务结束后归还空闲内存
 
@@ -37,6 +50,18 @@ c_size spans = memory.trim()
 assert buffer.text() == "receipt"
 println(spans)
 ```
+
+- [归还空闲内存后继续使用原有对象](23_trim_idle_memory.xl)
+
+## 用模拟宿主练习交互服务
+
+先看[调用 C 函数](../../language/08-interop/01_call_c.xl)。本组需要把 [lesson_host.c](lesson_host.c) 与每课的 xlang 文件一同传给编译器，课首已给出完整命令。三个示例分别启动独立进程，宿主仅使用内存里的测试数据。
+
+- [用模拟剪贴板保存并读回文字](24_mock_clipboard.xl)
+- [分别处理选择文件和取消操作](25_mock_picker.xl)
+- [检查宿主是否接受链接请求](26_mock_uri.xl)
+
+**练习**　让模拟文件选择器第一次就返回空字符串，预测程序会显示几行。保留宿主检查，避免改动触及系统服务。
 
 ## 批量管理对象引用
 

@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/18_host_capabilities.xl
+// 预期逐行输出 true、false、false。
+// 先查询宿主支持哪些服务，避免直接尝试有界面的操作。
+println(app.hasService("configDir"))
+println(app.hasService("unknown.lesson.service"))
+// 虚构的权限名没有授权。查询不会向用户申请权限。
+println(app.hasPermission("lesson.unavailable"))

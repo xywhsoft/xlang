@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/22_restart_counters.xl
+// 预期逐行输出 true、stock。
+// resetStats 会影响整个进程的计数，仅在独立练习进程里重置。
+import memory
+
+bool original = memory.statsEnabled()
+memory.enableStats(true)
+try
+    memory.resetStats()
+    auto sample = Buffer("stock")
+    auto after = memory.stats()
+    println(after.blockAllocCalls > uint64(0))
+    println(sample.text())
+finally
+    // 恢复统计开关，原有的累计计数无法恢复。
+    memory.enableStats(original)
+end

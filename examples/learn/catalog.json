@@ -18331,6 +18331,70 @@
       ]
     },
     {
+      "path": "stdlib/24-runtime-foundations/16_resource_directory.xl",
+      "title": "比较资源目录与可移植数据目录",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/17_app_paths.xl",
+      "title": "为不同用途选择宿主提供的目录",
+      "stdout": "true\ntrue\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/18_host_capabilities.xl",
+      "title": "区分服务可用性和应用权限",
+      "stdout": "true\nfalse\nfalse\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/19_lifecycle.xl",
+      "title": "读取普通桌面程序的生命周期状态",
+      "stdout": "no lifecycle information\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/20_uri_validation.xl",
+      "title": "在打开链接前处理无效输入",
+      "stdout": "invalid address\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/21_memory_text_report.xl",
+      "title": "读取文本内存报告并限制字节数",
+      "stdout": "true\nreport exceeds limit\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/22_restart_counters.xl",
+      "title": "为独立测量重新开始内存计数",
+      "stdout": "true\nstock\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/23_trim_idle_memory.xl",
+      "title": "归还空闲内存后继续使用原有对象",
+      "stdout": "receipt\n"
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/24_mock_clipboard.xl",
+      "title": "用模拟剪贴板保存并读回文字",
+      "stdout": "tea\ntrue\n",
+      "files": [
+        "lesson_host.c"
+      ]
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/25_mock_picker.xl",
+      "title": "分别处理选择文件和取消操作",
+      "stdout": "stock.json\ncancelled\n",
+      "files": [
+        "lesson_host.c"
+      ]
+    },
+    {
+      "path": "stdlib/24-runtime-foundations/26_mock_uri.xl",
+      "title": "检查宿主是否接受链接请求",
+      "stdout": "true\nfalse\n",
+      "files": [
+        "lesson_host.c"
+      ]
+    },
+    {
       "path": "stdlib/20-console/03_write_parts.xl",
       "title": "接着上一段文字输出并换行",
       "stdout": "stock: 3\nready\n",

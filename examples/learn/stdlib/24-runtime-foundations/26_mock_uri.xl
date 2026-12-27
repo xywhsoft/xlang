@@ -1,0 +1,12 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/26_mock_uri.xl examples/learn/stdlib/24-runtime-foundations/lesson_host.c
+// 预期逐行输出 true、false。
+// 回调只对照约定好的地址，不启动浏览器，也不访问网络。
+// 只有确认已安装内存宿主后，才会调用模拟服务。
+extern "install_lesson_host" @no_raise func installHost() as int
+
+if installHost() != 1 or not app.hasService("lessonHost") then
+    throw RuntimeError "lesson host required"
+end
+
+println(app.openUri("https://example.invalid/lesson"))
+println(app.openUri("https://example.invalid/other"))

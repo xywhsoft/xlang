@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/21_memory_text_report.xl
+// 预期逐行输出 true、report exceeds limit。
+// 报告内容会随运行环境变化。只检查是否有内容，避免输出整份诊断。
+import memory
+
+string report = memory.reportText(1048576)
+println(string.byteLen(report) > 0)
+try
+    string shortReport = memory.reportText(1)
+    println(shortReport)
+catch RangeError problem
+    println("report exceeds limit")
+end

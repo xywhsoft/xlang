@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/20_uri_validation.xl
+// 预期输出 invalid address。
+// 这里传入没有协议的固定字符串，地址校验会在启动浏览器之前拒绝它。
+try
+    app.openUri("invalid")
+catch problem
+    println("invalid address")
+end

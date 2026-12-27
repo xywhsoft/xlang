@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/23_trim_idle_memory.xl
+// 预期输出 receipt。
+// 数值取决于分配器和调试设置。试着额外打印 released，0 也是正常结果。
+import memory
+
+auto saved = Buffer("receipt")
+c_size released = memory.trim()
+// trim 只处理空闲区段，不影响仍在使用的对象。
+println(saved.text())

@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/stdlib/24-runtime-foundations/24_mock_clipboard.xl examples/learn/stdlib/24-runtime-foundations/lesson_host.c
+// 预期逐行输出 tea、true。
+// 宿主把文字保存在本进程的字符数组中，不修改系统剪贴板。
+// 只有确认已安装内存宿主后，才会调用模拟服务。
+extern "install_lesson_host" @no_raise func installHost() as int
+
+if installHost() != 1 or not app.hasService("lessonHost") then
+    throw RuntimeError "lesson host required"
+end
+
+if not app.setClipboardText("tea") then
+    throw RuntimeError "could not save lesson text"
+end
+string copy = app.clipboardText()
+println(copy)
+
+// 修改宿主中的数据后，原先读回的字符串仍然保留。
+assert app.setClipboardText("rice")
+println(copy == "tea")
