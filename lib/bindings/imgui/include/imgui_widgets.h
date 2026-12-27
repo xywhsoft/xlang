@@ -55,6 +55,64 @@ static inline int xl_imgui_command_range(const ImDrawData *frame, int list, int 
     return 1;
 }
 
+/* A texture reference holds an external ID or a pointer into ImGui's
+ * texture list. Resolve pointers against this frame before reading them.
+ * Never call GetTexID() on an atlas that has not been uploaded yet. */
+static inline int xl_imgui_texture_count(const ImDrawData *frame) {
+    if (!frame || !frame->Valid || !frame->Textures) return -1;
+    const ImVector_ImTextureDataPtr *table = frame->Textures;
+    if (table->Size < 0 || table->Size > table->Capacity || (table->Size && !table->Data)) return -1;
+    return table->Size;
+}
+
+static inline int xl_imgui_command_texture(const ImDrawData *frame, int list, int index,
+                                           int *slot, unsigned long long *id) {
+    *slot = -1;
+    *id = 0;
+    const ImDrawCmd *cmd = xl_imgui_draw_command(xl_imgui_draw_list(frame, list), index);
+    if (!cmd || cmd->UserCallback) return 0;
+    const ImTextureData *texture = cmd->TexRef._TexData;
+    if (!texture) {
+        *id = cmd->TexRef._TexID;
+        return 1;
+    }
+    if (cmd->TexRef._TexID != ImTextureID_Invalid) return 0;
+    int count = xl_imgui_texture_count(frame);
+    for (int i = 0; i < count; ++i) {
+        if (frame->Textures->Data[i] != texture) continue;
+        *slot = i;
+        *id = texture->TexID;
+        return 1;
+    }
+    return 0;
+}
+
+static inline int xl_imgui_copy_texture(const ImDrawData *frame, int slot, size_t limit,
+                                        void **copy, size_t *size, int *width, int *height, int *channels) {
+    *copy = NULL;
+    *size = 0;
+    *width = *height = *channels = 0;
+    if (slot < 0 || slot >= xl_imgui_texture_count(frame)) return 0;
+    const ImTextureData *tex = frame->Textures->Data[slot];
+    if (!tex || !tex->Pixels || tex->Width <= 0 || tex->Height <= 0 ||
+        (tex->Status != ImTextureStatus_OK && tex->Status != ImTextureStatus_WantCreate &&
+         tex->Status != ImTextureStatus_WantUpdates)) return 0;
+    int stride = tex->Format == ImTextureFormat_RGBA32 ? 4 :
+                 tex->Format == ImTextureFormat_Alpha8 ? 1 : 0;
+    if (!stride || tex->BytesPerPixel != stride || tex->Width > INT_MAX / stride / tex->Height) return 0;
+    size_t length = (size_t)tex->Width * tex->Height * stride;
+    if (length > limit) return -2;
+    void *dst = malloc(length);
+    if (!dst) return -1;
+    memcpy(dst, tex->Pixels, length);
+    *copy = dst;
+    *size = length;
+    *width = tex->Width;
+    *height = tex->Height;
+    *channels = stride;
+    return 1;
+}
+
 /* The pinned ABI uses four floats and an RGBA word per vertex, and
  * 16-bit list-local indices. Reject incompatible layouts at build time. */
 typedef char xl_imgui_mesh_layout[

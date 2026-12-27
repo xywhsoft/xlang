@@ -1,0 +1,29 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(320, 200, "Texture snapshots", false)
+        auto image = imgui.DesktopImage(ui, 1, 1, b"\0\xff\0\xff")
+        assert ui.desktopFrame()
+        auto back = imgui.ImGui_GetBackgroundDrawList()
+        auto ink = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(1,1,1,1))
+        imgui.ImDrawList_AddText(back, imgui.vec2(8,8), ink, "Crate")
+        ui.overlayImage(image, 32, 40, 64, 64)
+        image.close()
+        ui.drawDesktop(0, 0, 0)
+        auto mesh = ui.drawTexturedMesh()
+        assert mesh.snapshot.commands.length == 2 and mesh.textures.length == 1
+        auto label = mesh.snapshot.commands[0]
+        auto tile = mesh.snapshot.commands[1]
+        assert label.textureIndex == 0 and tile.textureIndex == -1
+        assert tile.textureId != 0 and label.textureId != 0 and tile.textureId != label.textureId
+        assert ui.desktopPixel(int(64 * mesh.snapshot.scaleX), int(72 * mesh.snapshot.scaleY)) == 65280
+        ui.presentDesktop()
+        ui.close()
+        assert mesh.textures[0].pixels.length > 0 and tile.textureId != 0
+    finally
+        ui.close()
+    end
+    println("ImGui managed atlas and OpenGL texture IDs ok")
+end

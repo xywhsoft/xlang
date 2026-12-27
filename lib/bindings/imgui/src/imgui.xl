@@ -634,6 +634,25 @@ extern "xl_imgui_command_count" @c_const(0) @header("imgui_widgets.h") @no_raise
 extern "xl_imgui_command_range" @c_const(0) @header("imgui_widgets.h") @no_raise @c_outputs(-1,3,4,5,6) func _commandRange(ImDrawData frame, c_int list, c_int index) as (c_int,c_uint,c_uint,c_uint,c_int)
 extern "xl_imgui_command_clip" @c_const(0) @header("imgui_widgets.h") @no_raise @c_outputs(-1,3,4,5,6) func _commandClip(ImDrawData frame, c_int list, c_int index) as (c_int,c_int,c_int,c_int,c_int)
 
+extern "xl_imgui_command_texture" @c_const(0) @header("imgui_widgets.h") @no_raise @c_outputs(-1,3,4) func _commandTexture(ImDrawData frame, c_int list, c_int command) as (c_int,c_int,c_ulonglong)
+extern "xl_imgui_copy_texture" @c_const(0) @header("imgui_widgets.h") @no_raise @c_outputs(-1,3,4,5,6,7) func _copyTexture(ImDrawData frame, c_int slot, c_size limit) as (c_int,point,c_size,c_int,c_int,c_int)
+
+export class DrawTexture
+    int slot
+    int width
+    int height
+    int channels
+    bytes pixels
+
+    create(int slot, int width, int height, int channels, bytes pixels)
+        self.slot = slot
+        self.width = width
+        self.height = height
+        self.channels = channels
+        self.pixels = pixels
+    end
+end
+
 export class DrawCommand
     int listIndex
     int commandIndex
@@ -641,6 +660,8 @@ export class DrawCommand
     int baseVertex
     int elementCount
     bool hasCallback
+    int textureIndex = -1
+    c_ulonglong textureId
     int left
     int top
     int right
@@ -730,12 +751,15 @@ export class DrawMesh
     c_float displayX
     c_float displayY
     array<DrawBuffers> lists
+    array<DrawTexture> textures
+    bool texturesCaptured = false
 
     create(DrawSnapshot snapshot, c_float x, c_float y)
         self.snapshot = snapshot
         self.displayX = x
         self.displayY = y
         self.lists = []
+        self.textures = []
     end
 end
 
@@ -2480,6 +2504,38 @@ export class Context
             auto indices = copyMeshData(frame, slot, 1)
             mesh.lists.append(DrawBuffers(vertices, indices))
         end
+        return mesh
+    end
+
+    // Copy only referenced CPU texture planes. IDs alone never transfer ownership.
+    func drawTexturedMesh(int maxTextureBytes=16777216) as DrawMesh
+        if maxTextureBytes < 0 or maxTextureBytes > 2147483647 then throw ValueError "Invalid ImGui texture copy budget" end
+        auto mesh = self.drawMesh()
+        auto frame = self.drawView()
+        int remaining = maxTextureBytes
+        for command in mesh.snapshot.commands
+            if command.hasCallback or command.elementCount == 0 then continue end
+            auto valid, slot, id = _commandTexture(frame, c_int(command.listIndex), c_int(command.commandIndex))
+            if valid == 0 then throw RuntimeError "Invalid ImGui command texture" end
+            command.textureId = id
+            if slot < 0 then continue end
+            for i in range(mesh.textures.length)
+                if mesh.textures[i].slot == int(slot) then
+                    command.textureIndex = i
+                    break
+                end
+            end
+            if command.textureIndex >= 0 then continue end
+            auto ok, copy, length, width, height, channels = _copyTexture(frame, slot, c_size(remaining))
+            if ok == -2 then throw ValueError "ImGui texture copy budget exceeded" end
+            if ok == -1 then throw RuntimeError "Unable to allocate ImGui texture copy" end
+            if ok == 0 then throw RuntimeError "ImGui texture pixels unavailable or invalid" end
+            bytes pixels = cbytes.take(copy, int(length), _dropFree)
+            remaining -= int(length)
+            command.textureIndex = mesh.textures.length
+            mesh.textures.append(DrawTexture(int(slot), int(width), int(height), int(channels), pixels))
+        end
+        mesh.texturesCaptured = true
         return mesh
     end
 

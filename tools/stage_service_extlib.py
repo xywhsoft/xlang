@@ -314,6 +314,7 @@ def main():
                          'examples/replenishment.xl', 'examples/palette.xl',
                          'examples/dispatch.xl', 'examples/dispatch_board.xl',
                          'test/desktop_image.xl', 'test/desktop_image_lifetime.xl',
+                         'test/desktop_textures.xl',
                          'examples/route_heatmap.xl', 'test/desktop_regions.xl',
                          'test/desktop_region_input.xl',
                          'test/desktop_region_errors.xl', 'examples/icon_strip.xl',
@@ -381,7 +382,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.19.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.43.1', 'webview': '2.16.0', 'mysql': '2.30.0', 'glad': '2.1.7',
-                        'imgui': '2.33.0', 'mongodb': '2.56.0', 'jieba': '2.19.0'}
+                        'imgui': '2.34.0', 'mongodb': '2.56.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.15.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -595,6 +596,8 @@ def main():
                                               'examples/shipping_labels.xl', 'test/draw_commands.xl',
                                               'test/draw_bounds.xl', 'examples/label_clip.xl', 'test/fonts.xl',
                                               'examples/lane_pick.xl', 'test/draw_mesh.xl', 'test/mesh_bounds.xl',
+                                              'test/draw_textures.xl', 'test/texture_limits.xl',
+                                              'examples/packing_proof.xl',
                                               'test/font_lifetime.xl', 'test/font_remove.xl', 'examples/price_fit.xl',
                                               'test/font_stack.xl', 'test/font_stack_errors.xl',
                                               'examples/bin_label.xl', 'examples/zone_sign.xl',

@@ -599,6 +599,12 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/draw_textures.xl' in metadata['coverage']['tests']:
+            cases.update({'test/draw_textures.xl': 'ImGui atlas snapshot and external texture IDs ok',
+                          'test/texture_limits.xl': 'ImGui texture copy limits and recovery ok',
+                          'examples/packing_proof.xl': 'Packing label N12-0042 has 8 inked glyphs'})
+        if 'test/desktop_textures.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_textures.xl'] = 'ImGui managed atlas and OpenGL texture IDs ok'
         if 'test/draw_mesh.xl' in metadata['coverage']['tests']:
             cases.update({'examples/lane_pick.xl': 'Picked express lane',
                           'test/draw_mesh.xl': 'ImGui independent vertex and index buffers ok',

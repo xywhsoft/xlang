@@ -20,6 +20,76 @@ static void no_call(const ImDrawList *list, const ImDrawCmd *command)
     assert(0);
 }
 
+static void test_textures(ImDrawData *data, ImDrawCmd *command)
+{
+    unsigned long long id = 0;
+    int slot, w, h, channels;
+    void *copy;
+    size_t length;
+    command->TexRef._TexID = 0xf123456789abcdefULL;
+    assert(xl_imgui_command_texture(data, 0, 0, &slot, &id));
+    assert(slot == -1 && id == command->TexRef._TexID);
+
+    ImTextureData source = {0};
+    ImTextureData unregistered = {0};
+    ImTextureData *entries[] = {NULL, &source};
+    ImVector_ImTextureDataPtr table = {2, 2, entries};
+    unsigned char pixels[] = {0, 255, 120, 30, 12, 2, 1, 254};
+    source.TexID = 0xff123456789abcdeULL;
+    source.Pixels = pixels;
+    source.Width = 2;
+    source.Height = 1;
+    source.Format = ImTextureFormat_RGBA32;
+    source.BytesPerPixel = 4;
+    source.Status = ImTextureStatus_WantCreate;
+    command->TexRef._TexData = &source;
+    data->Textures = &table;
+    assert(!xl_imgui_command_texture(data, 0, 0, &slot, &id));
+    command->TexRef._TexID = ImTextureID_Invalid;
+    assert(xl_imgui_command_texture(data, 0, 0, &slot, &id) && slot == 1 && id == source.TexID);
+    command->TexRef._TexData = &unregistered;
+    assert(!xl_imgui_command_texture(data, 0, 0, &slot, &id) && slot == -1 && !id);
+    command->TexRef._TexData = &source;
+    command->UserCallback = no_call;
+    assert(!xl_imgui_command_texture(data, 0, 0, &slot, &id));
+    command->UserCallback = NULL;
+    table.Capacity = 1;
+    assert(!xl_imgui_command_texture(data, 0, 0, &slot, &id));
+    table.Capacity = 2;
+    assert(!xl_imgui_copy_texture(data, 0, 8, &copy, &length, &w, &h, &channels));
+    assert(!xl_imgui_copy_texture(data, 2, 8, &copy, &length, &w, &h, &channels));
+    assert(xl_imgui_copy_texture(data, 1, 7, &copy, &length, &w, &h, &channels) == -2);
+    assert(!copy && !length && !w && !h && !channels);
+    fail_alloc = 1;
+    assert(xl_imgui_copy_texture(data, 1, 8, &copy, &length, &w, &h, &channels) == -1);
+    assert(!copy && !length && !w && !h && !channels);
+    fail_alloc = 0;
+    assert(xl_imgui_copy_texture(data, 1, 8, &copy, &length, &w, &h, &channels) == 1);
+    assert(length == sizeof(pixels) && w == 2 && h == 1 && channels == 4);
+    assert(!memcmp(copy, pixels, length));
+    pixels[2] = 0;
+    assert(((unsigned char *)copy)[2] == 120);
+    free(copy);
+    source.Width = INT_MAX;
+    assert(!xl_imgui_copy_texture(data, 1, 8, &copy, &length, &w, &h, &channels));
+    source.Width = 2;
+    source.Height = 4;
+    source.Format = ImTextureFormat_Alpha8;
+    assert(!xl_imgui_copy_texture(data, 1, 8, &copy, &length, &w, &h, &channels));
+    source.BytesPerPixel = 1;
+    source.Status = ImTextureStatus_WantUpdates;
+    assert(xl_imgui_copy_texture(data, 1, 8, &copy, &length, &w, &h, &channels) == 1);
+    assert(length == 8 && w == 2 && h == 4 && channels == 1 && !memcmp(copy, pixels, length));
+    free(copy);
+    source.Status = ImTextureStatus_Destroyed;
+    assert(!xl_imgui_copy_texture(data, 1, 8, &copy, &length, &w, &h, &channels));
+    source.Status = ImTextureStatus_OK;
+    source.Pixels = NULL;
+    assert(!xl_imgui_copy_texture(data, 1, 8, &copy, &length, &w, &h, &channels));
+    data->Textures = NULL;
+    command->TexRef._TexData = NULL;
+}
+
 int main(void)
 {
     ImDrawCmd command = {0};
@@ -41,6 +111,7 @@ int main(void)
     command.VtxOffset = 46;
     command.ElemCount = 6;
 
+    test_textures(&data, &command);
     unsigned first, base, count;
     int flag, l, t, r, b;
     assert(xl_imgui_command_count(&data, 0) == 1);

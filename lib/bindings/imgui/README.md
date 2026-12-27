@@ -596,6 +596,25 @@ the same managed context from a sampler raises `RuntimeError`.
 - 复制成本随顶点和索引数量增长。纹理、原生回调及其数据不在副本中。
   如需完整绘制，请在原帧内使用渲染后端。
 
+## 关闭界面后检查标签字形
+
+[装箱标签校样](examples/packing_proof.xl)用默认字体绘制 `N12-0042`，关闭上下文后，
+按每个四边形的 UV 在字体图集中检查是否存在非零透明度的像素。运行
+`xl run examples/packing_proof.xl`，预期得到 8 个有墨迹的字形。此例只检查
+这组可打印 ASCII 字符是否有像素，不检查字形是否正确或被遮挡。
+
+- `ctx.drawTexturedMesh(maxTextureBytes=16777216)` 在渲染完成后复制几何和命令实际引用的 CPU 纹理。
+  `mesh.texturesCaptured` 为真。普通 `drawMesh()` 保持原有复制范围，该字段为假。
+- 遍历 `mesh.snapshot.commands` 时跳过回调和空命令。若 `cmd.textureIndex >= 0`，
+  用 `mesh.textures[cmd.textureIndex]` 取纹理。相同图集只复制一次，上传前编号可以为零。
+  `slot` 是原帧纹理表中的位置，不跨帧标识资源。像素按行紧密排列，`channels` 为 1 表示 Alpha8，
+  为 4 表示 RGBA32。两者的透明度都在像素最后一个字节。
+- 应用传入的外部纹理只保存 64 位 `cmd.textureId`，`textureIndex` 为 -1。
+  快照不读取 GPU 像素，不延长纹理寿命，不执行用户回调。关闭窗口后编号可能失效或被重用。
+- `maxTextureBytes` 范围为 0 至 2147483647，只限制所有去重后纹理的像素总字节数。
+  参数非法或超过预算抛出 `ValueError`。纹理不在当前帧的列表中、缺失像素、格式不符、
+  已销毁或复制分配失败时抛出 `RuntimeError`。失败后仍可在同一帧重试。
+
 ## 批量选择和运单打印
 
 [运单打印](examples/shipping_labels.xl)预选连续三张订单，去掉一张，再补选一张。按包裹数汇总后输出 `3 orders, 6 labels`。范例只绘制预览，不访问打印机。桌面循环应在帧外创建一次 `Selection`，各帧传入同一对象。

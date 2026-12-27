@@ -1,0 +1,39 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(200, 120)
+    auto back = imgui.ImGui_GetBackgroundDrawList()
+    auto front = imgui.ImGui_GetForegroundDrawList()
+    auto green = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0,1,0,1))
+    imgui.ImDrawList_AddRectFilled(back, imgui.vec2(4,6), imgui.vec2(26,32), green)
+    imgui.ImTextureRef photo
+    photo._TexData = null
+    photo._TexID = c_ulonglong(4294967303)
+    imgui.ImDrawList_AddImage(back, photo, imgui.vec2(40,10), imgui.vec2(80,50))
+    imgui.ImDrawList_AddRectFilled(front, imgui.vec2(8,9), imgui.vec2(14,16), green)
+    ui.render()
+    auto saved = ui.drawTexturedMesh()
+    assert saved.texturesCaptured and saved.textures.length == 1
+    auto atlas = saved.textures[0]
+    assert atlas.width > 0 and atlas.height > 0
+    assert atlas.channels == 1 or atlas.channels == 4
+    assert atlas.pixels.length == atlas.width * atlas.height * atlas.channels
+    auto commands = saved.snapshot.commands
+    assert commands.length == 3
+    assert commands[0].textureIndex == 0 and commands[2].textureIndex == 0
+    assert commands[1].textureIndex == -1 and commands[1].textureId == photo._TexID
+    auto second = ui.drawTexturedMesh(atlas.pixels.length)
+    assert second.textures.length == 1 and second.textures[0].pixels == atlas.pixels
+    ui.newFrame(100, 100)
+    imgui.ImDrawList_AddImage(imgui.ImGui_GetForegroundDrawList(), photo, imgui.vec2(5,6), imgui.vec2(20,30))
+    ui.render()
+    auto direct = ui.drawTexturedMesh(0)
+    assert direct.textures.length == 0 and direct.snapshot.commands[0].textureId == photo._TexID
+    ui.close()
+    auto v = saved.lists[0].vertexAt(0)
+    int x = int(v.u * c_float(atlas.width))
+    int y = int(v.v * c_float(atlas.height))
+    assert int(atlas.pixels[(y * atlas.width + x + 1) * atlas.channels - 1]) == 255
+    println("ImGui atlas snapshot and external texture IDs ok")
+end

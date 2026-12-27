@@ -1,0 +1,48 @@
+import imgui
+
+// Count visible glyphs in a saved label after closing the UI.
+// The default font emits one quad per printable ASCII character.
+func hasInk(imgui.DrawTexture atlas, imgui.DrawVertex first, imgui.DrawVertex last) as bool
+    int left = int(first.u * c_float(atlas.width) + 0.5)
+    int top = int(first.v * c_float(atlas.height) + 0.5)
+    int right = int(last.u * c_float(atlas.width) + 0.5)
+    int bottom = int(last.v * c_float(atlas.height) + 0.5)
+    if left < 0 or top < 0 or right > atlas.width or bottom > atlas.height then
+        throw RuntimeError "Label exceeds atlas bounds"
+    end
+    for y in range(top, bottom)
+        for x in range(left, right)
+            int alpha = (y * atlas.width + x + 1) * atlas.channels - 1
+            if int(atlas.pixels[alpha]) > 0 then return true end
+        end
+    end
+    return false
+end
+
+func main(...)
+    string label = "N12-0042"
+    auto ui = imgui.Context()
+    ui.newFrame(200, 60)
+    auto list = imgui.ImGui_GetForegroundDrawList()
+    auto ink = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(0,0,0,1))
+    imgui.ImDrawList_AddText(list, imgui.vec2(12,10), ink, label)
+    ui.render()
+    auto mesh = ui.drawTexturedMesh()
+    ui.close()
+
+    int visible = 0
+    for cmd in mesh.snapshot.commands
+        if not cmd.drawable() then continue end
+        if cmd.textureIndex < 0 then throw RuntimeError "Label texture missing" end
+        auto atlas = mesh.textures[cmd.textureIndex]
+        auto data = mesh.lists[cmd.listIndex]
+        for i in range(cmd.elementCount / 6)
+            int start = cmd.firstIndex + 6 * i
+            auto first = data.vertexAt(cmd.baseVertex + data.indexAt(start))
+            auto last = data.vertexAt(cmd.baseVertex + data.indexAt(start + 2))
+            if hasInk(atlas, first, last) then visible += 1 end
+        end
+    end
+    if visible != label.length then throw RuntimeError "Incomplete label" end
+    println("Packing label " + label + " has " + string(visible) + " inked glyphs")
+end

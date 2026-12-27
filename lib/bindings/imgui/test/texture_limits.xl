@@ -1,0 +1,47 @@
+import imgui
+
+func reject(imgui.Context ui, int limit)
+    bool rejected = false
+    try
+        ui.drawTexturedMesh(limit)
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func unavailable(imgui.Context ui)
+    bool rejected = false
+    try
+        ui.drawTexturedMesh()
+    catch RuntimeError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    unavailable(ui)
+    ui.newFrame(250, 120)
+    auto back = imgui.ImGui_GetBackgroundDrawList()
+    auto color = imgui.ImGui_ColorConvertFloat4ToU32(imgui.vec4(1,0,0,1))
+    imgui.ImDrawList_AddRectFilled(back, imgui.vec2(4,6), imgui.vec2(26,32), color)
+    ui.render()
+    auto plain = ui.drawMesh()
+    assert not plain.texturesCaptured and plain.textures.length == 0
+    assert plain.snapshot.commands[0].textureIndex == -1
+    int bytesNeeded = ui.drawTexturedMesh().textures[0].pixels.length
+    reject(ui, -1)
+    reject(ui, 2147483648)
+    reject(ui, 0)
+    reject(ui, bytesNeeded - 1)
+    assert ui.drawTexturedMesh(bytesNeeded).textures[0].pixels.length == bytesNeeded
+    ui.newFrame(100, 100)
+    unavailable(ui)
+    ui.render()
+    assert ui.drawTexturedMesh(0).textures.length == 0
+    ui.close()
+    unavailable(ui)
+    println("ImGui texture copy limits and recovery ok")
+end
