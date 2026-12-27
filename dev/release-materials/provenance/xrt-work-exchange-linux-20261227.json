@@ -1,0 +1,110 @@
+{
+  "scope": "Linux x64 XWORK model exchange, reject foreign-thread calls and retain creator thread access after rejection. Two pinned source snapshots on a loopback-only guest.",
+  "case": "xwork/test/exchange_thread.xl",
+  "platform": "linux_x64",
+  "emulator": "QEMU TCG",
+  "guest": 414,
+  "pinnedFiles": 820,
+  "inputs": {
+    "control": {
+      "compiled": 727.1,
+      "image": "a27ceda3d16aa8de27ceda4ae270a8f0baa6b638db941b18ebf450d040417d9f",
+      "inputs": "bef27f693e6098ba3bf53594eef26b87ec535d848f394d93d67f8915fdf2e7e5",
+      "jit": "xwork rejects off-thread exchange and preserves creator access",
+      "runtime": 0.33,
+      "standalone": "xwork rejects off-thread exchange and preserves creator access",
+      "jitSeconds": 310.31,
+      "guestInputs": 405,
+      "standaloneInputs": 195,
+      "vendor": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502",
+      "tools": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+        "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+      },
+      "differentFromR3": [
+        "extlibs/xhttp/include/xlang_xhttp_query_params.h",
+        "extlibs/xhttp/native/query_params.c",
+        "extlibs/xhttp/src/query_params.xl",
+        "extlibs/xllm-session/include/xlang_xllm_session.h",
+        "extlibs/xllm-session/src/xllm_session.xl",
+        "extlibs/xllm/include/xlang_xllm_data.h",
+        "extlibs/xllm/src/xllm.xl",
+        "extlibs/xwork/include/xlang_xwork_agent.h",
+        "extlibs/xwork/native/data.c",
+        "extlibs/xwork/src/xwork.xl",
+        "extlibs/xwork/vendor/xwork.h"
+      ]
+    },
+    "current": {
+      "compiled": 402.42,
+      "image": "f27059ca2a9f5cbff1577065e8140f81e624054bd1d95fa7d070a9d47bcb2323",
+      "inputs": "fa48bd478e8e8bf8d123398eeea36bb9b82910a8cdabd200071bed0429ef6c0e",
+      "jit": "xwork rejects off-thread exchange and preserves creator access",
+      "runtime": 0.36,
+      "standalone": "xwork rejects off-thread exchange and preserves creator access",
+      "jitSeconds": 259.67,
+      "guestInputs": 408,
+      "standaloneInputs": 195,
+      "vendor": "24f268ff0dac061592213686377de0f09dda6d3be0b4d80cd96eb8cd6db36d4d",
+      "tools": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+        "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+      },
+      "differentFromR3": [
+        "extlibs/xhttp/include/xlang_xhttp_query_params.h",
+        "extlibs/xhttp/native/query_params.c",
+        "extlibs/xhttp/src/query_params.xl",
+        "extlibs/xllm-session/include/xlang_xllm_session.h",
+        "extlibs/xllm-session/src/xllm_session.xl"
+      ]
+    }
+  },
+  "previousRun": {
+    "guest": 407,
+    "source": "pass25e-407/vm.log",
+    "firstLine": 66,
+    "lastLine": 68,
+    "timeoutSeconds": 720
+  },
+  "retryTimeoutSeconds": 2400,
+  "notes": [
+    "The control guest inputs exactly match all 405 files of the earlier interrupted compile. Both snapshots recompiled and executed the probe independently.",
+    "The second snapshot matches all XWORK and XLLM sources used by this probe. It predates the latest XHTTP and XLLM-Session changes. It does not qualify the entire current kit."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/exchange414.log": "f809a363ee0d709101003098ba72f5bdea975e0c3e06ae3c7adcc41d5b9fb144",
+    "ai459/linux_exchange414.py": "ef0eec6f93d049aa6b722e592b1f05f2b6701de438236aa5a609def60da0a74e",
+    "ai459/pass25e-414/pinned.json": "0ff7b4643f0d4ce135b71680fee7f75313ba188c64d7c2c4ca42365687558909",
+    "ai459/pass25e-414/vm.log": "906710ab48c6ffec7765ae71eafbe84d5009784f55955f1fa5b12b012aa773ff",
+    "ai459/pass25e-414/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-414/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-414/start": "42f83a98a9966a2e6700ee3b58aa356faebc474a071248c793d056122bac19e9",
+    "ai459/pass25e-414/inputs/network.py": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "ai459/pass25e-407/inputs/files.json": "07ffa6a6cb8b6d1ecfbeb6d6f81292ed84afcd122d5445b07f9976aeb8acbadd",
+    "ai459/pass25e-414/inputs/control/extlibs/xwork/test/exchange_thread.xl": "114e18ff695ff70a1ec613301aab537e39bb8412aaf9175dc177c8363975213c",
+    "ai459/pass25e-414/inputs/control/extlibs/xwork/test/exchange_peer.c": "43b8ae9e2d66dc3b935b7a922073cde52bbd34201ffb8047637d177f68065b4f",
+    "ai459/pass25e-414/inputs/control/extlibs/xwork/test/exchange_peer.h": "378e3585249f5372a7c62221edf4771c0c15471d0b94000beb5fbc1f36854513",
+    "ai459/pass25e-414/inputs/control/extlibs/xwork/src/xwork.xl": "b06b717f1a5baca91a8039d40f9cd187f7eaf2951df9135fb5bc2676de50cd09",
+    "ai459/pass25e-414/inputs/control/extlibs/xwork/vendor/xwork.h": "993a6854fba618702e7bc3ef741d3b14cb6fb4ad9622164bb8cf625f1b14f502",
+    "ai459/pass25e-414/inputs/control/extlibs/xllm/src/xllm.xl": "2220a55e3f7a4a68eb1d927334175c949073f10ab5f3392456dd046f7ab15537",
+    "ai459/pass25e-414/inputs/control/extlibs/xllm-session/src/xllm_session.xl": "063b9790571479d0a31c9abb8859315590764a2cd0c4171ac4a01536aa61c3b4",
+    "ai459/pass25e-414/inputs/control/cases.json": "62d488c7036caa13ea3dd42e355aeb9d70fdcc1f4c12d70c92698728ab2612f1",
+    "ai459/pass25e-414/inputs/control/files.json": "07ffa6a6cb8b6d1ecfbeb6d6f81292ed84afcd122d5445b07f9976aeb8acbadd",
+    "ai459/pass25e-414/inputs/control/verify.py": "5c90e878b4cbbd9935f484b1bc612fb428e0f368868a52e8e03286f1ca581379",
+    "ai459/pass25e-414/inputs/current/extlibs/xwork/test/exchange_thread.xl": "114e18ff695ff70a1ec613301aab537e39bb8412aaf9175dc177c8363975213c",
+    "ai459/pass25e-414/inputs/current/extlibs/xwork/test/exchange_peer.c": "43b8ae9e2d66dc3b935b7a922073cde52bbd34201ffb8047637d177f68065b4f",
+    "ai459/pass25e-414/inputs/current/extlibs/xwork/test/exchange_peer.h": "378e3585249f5372a7c62221edf4771c0c15471d0b94000beb5fbc1f36854513",
+    "ai459/pass25e-414/inputs/current/extlibs/xwork/src/xwork.xl": "ceff3372e3bbea65564e66f3df621012f7424ad481866ac9abf5bd556215767d",
+    "ai459/pass25e-414/inputs/current/extlibs/xwork/vendor/xwork.h": "24f268ff0dac061592213686377de0f09dda6d3be0b4d80cd96eb8cd6db36d4d",
+    "ai459/pass25e-414/inputs/current/extlibs/xllm/src/xllm.xl": "0c805587e85dcb9fc903f054660a3b5767cf8950a43cba2a8f88913f1ace34b6",
+    "ai459/pass25e-414/inputs/current/extlibs/xllm-session/src/xllm_session.xl": "063b9790571479d0a31c9abb8859315590764a2cd0c4171ac4a01536aa61c3b4",
+    "ai459/pass25e-414/inputs/current/cases.json": "62d488c7036caa13ea3dd42e355aeb9d70fdcc1f4c12d70c92698728ab2612f1",
+    "ai459/pass25e-414/inputs/current/files.json": "fbe65cff5e615fb9942c7479efed68d2dab21dc06ad578fb7eb1e953d9aaf337",
+    "ai459/pass25e-414/inputs/current/verify.py": "d273bbb3a842155be4551abc100cfe5015ef734c93ea3ffec6a182b2632846e9",
+    "closure574/exchange407-timeout.log": "a0063871f6431fc85355c6b9dbb046c451b5ce48ac68812b65c87875a07acbdb"
+  }
+}
