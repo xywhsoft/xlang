@@ -92,6 +92,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/extlibs/qualificatio
 2026-12-27 更新了 30 个 Windows 包的清单，逐类声明 43 个仅拥有原生资源的析构绑定。[使用约束与复验方法](static-native-leaves.md)列出适用条件、测试命令和不能使用该声明的情形。[逐包记录](../../dev/release-materials/provenance/extlib-maintenance-native-leaf-20261227.json)包含包指纹、用例路径、生成的注册数量、输出摘要和安装版退出码。[清单补丁](../../dev/extlibs/static-native-leaves/package.patch)在包含 extlibs 目录的平台根应用，保留原文件换行。
 
 - 增量构建的 Windows x64 源码驱动通过 32 个原始顶层用例、5 个对照及 crc32、md5、sha3、siphash128 的 4 个补充用例。隔离副本和运行目录的两次结果一致，JIT 与独立程序均正常退出且输出相同。专用探针确认每个对象恰好析构一次。19 项无效声明均在编译时被拒绝，未声明的同名类仍不获得清理权限。
+- [完整源码驱动复验](../../dev/release-materials/provenance/extlib-maintenance-native-leaf-full-20261227.json)使用提交 `8b2fb0d31` 的源码，逐一核对了 2,765 个源文件。1,530 个编译单元中复用 978 个缓存对象，重新编译 552 个。41 项的源码、清单、注册数和输出均与增量构建一致，专用析构探针通过。此项只覆盖该提交的退出清理机制。
 - 同一批输入使用安装版编译器均能检查、即时运行和编译。32 个原始正例与 crc32、md5、siphash128 的独立程序仍在退出时失败，5 个对照和 sha3 示例正常。安装版编译器、便携包及其他平台另行复验。普通包级用例未直接观测每个内部析构器。
 - 本次只同步两处 Windows IDE 数据。公开命令和文档条目不变，14 项目录测试通过。整套交付核验在更新前已报告 xl.exe 与原索引摘要不同。
 

@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "sourceRevision": "8b2fb0d312845e662f8600a13c8c2f17286c6e74",
+  "sourceVerification": "Verified all tracked src/ files in the isolated snapshot against Git with CRLF normalized to LF. No extra source files.",
+  "compiler": {
+    "driverSha256": "9c975cb4dc874e741192d4a27d5658da360433c14c7a8de80fd737449ce8cd54",
+    "buildManifestSha256": "72744ad3b1cf3da1d4df903e20eb3ec628771afc25e325228df752f0646d4cf0",
+    "stagingManifestSha256": "795fd377b49f22a346060eb58136b42e442bdee4dd68b9685e87a0e87909889f",
+    "driverScriptSha256": "c39d4d9d8c6c6edc50e6c8efecc41d1a05a6b4d896facbebd803c496e6497448",
+    "stageScriptSha256": "49d76dacec4408f497961b0bab6a50e5acceb9beb7896ffae45980f59835e68f",
+    "toolchainSha256": "40200f0f3fb5340ea18cbbcd5b91d8fa63137d2d53d67608dfd564c051caad65",
+    "runtimeSha256": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "tccCoreSha256": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "inputCount": 11352,
+    "translationUnits": 1530,
+    "cacheHits": 978,
+    "rebuilt": 552,
+    "stagedFiles": 2772,
+    "sourceXrt": true,
+    "complete": true,
+    "inputsUnchanged": true,
+    "verification": {
+      "checked": 15654,
+      "invalid": [],
+      "tracked": 2765,
+      "changed": [],
+      "extras": {}
+    }
+  },
+  "previous": "dev/release-materials/provenance/extlib-maintenance-native-leaf-20261227.json",
+  "previousSha256": "7830b79fdf8fb4311117e70a9ce48bebfa02b1c060e9dabbbe90e1533358e884",
+  "gate": "dev/extlibs/qualification/check_static_leaf.py",
+  "gateSha256": "636dbe2fe3357baae0f013f5acfe86be8bf70a14e8adf1013ec0e7cdfa5928d7",
+  "workers": 2,
+  "exit": 0,
+  "reportSha256": "205044924f982324ec849c5cc14dfbf56bdf0fc8f995d6cd0dfd3e0ab8c09825",
+  "logSha256": "3c53c7b6dd27e9614098cdc12b3eb31db1c8502037b0577fa8b6386e80d04acd",
+  "passed": 41,
+  "roles": {
+    "original": 32,
+    "control": 5,
+    "example": 3,
+    "central": 1
+  },
+  "results": "For each case, the role, manifest, source, registration count and output SHA256 match the linked incremental run. JIT and standalone both exited zero with matching output. All 30 package trees, CSV control and three private dependencies were rechecked against that record.",
+  "limitations": [
+    "The source snapshot verifies only the native destructor change, without subsequent compiler work.",
+    "The installed runtime, other package paths, and Linux qualification remain separate. Only the dedicated fixture measures destructor calls."
+  ]
+}
