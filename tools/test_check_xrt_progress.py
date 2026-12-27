@@ -1,0 +1,64 @@
+import unittest
+
+import check_xrt_progress as progress
+
+
+class ProgressTests(unittest.TestCase):
+    def setUp(self):
+        evidence = {"proof/stage/report.json": "a" * 64}
+        self.inv = dict(revision="rev", products={"p": dict(uniqueNames=dict(functions=3))})
+        self.trial = dict(revision="rev", evidenceSha256=evidence, installedExamples={"p": dict(programs=2, support=1)},
+                          tree=dict(guide=dict(programs=2, support=1)), checkedFiles=3)
+        self.bench = dict(revision="rev", evidenceSha256=evidence.copy(), scenarios=2,
+                          warmResults={"p/static/f": [[1, 0, 0], [9, 0, 0]], "p/dynamic/f": [[1, 0, 0], [1, 0, 1]]},
+                          perPackage={"p": dict(all=2, same=1, extra=1)}, allocationMedians=dict(all=2, same=1, extra=1))
+        self.workloads = set(self.bench["warmResults"])
+        self.row = "| 1 | [p](../lib/bindings/p/README.md) | x | 1 | 1 | 0/1 | old | comment |\r\n"
+        self.doc = "before\r\n" + progress.HEADER + "\r\n| --- |\r\n" + self.row + "\r\nafter\r\n"
+
+    def rows(self):
+        return progress.table_rows(self.inv, self.trial, self.bench, self.workloads)
+
+    def test_only_replaces_numbers_and_preserves_line_endings(self):
+        rows = self.rows()
+        self.assertEqual(rows, {"p": (3, 2, "1/2")})
+        changed = progress.refresh(self.doc, rows)
+        self.assertEqual(changed, self.doc.replace("| 1 | 1 | 0/1 |", "| 3 | 2 | 1/2 |"))
+        self.assertEqual(progress.refresh(changed, rows), changed)
+
+    def test_mixed_installation_or_revision(self):
+        self.trial["revision"] = "old"
+        with self.assertRaisesRegex(ValueError, "mixed"):
+            self.rows()
+        self.trial["revision"] = "rev"
+        self.bench["evidenceSha256"]["proof/stage/report.json"] = "b" * 64
+        with self.assertRaisesRegex(ValueError, "mixed"):
+            self.rows()
+
+    def test_missing_workload_and_malformed_measurements(self):
+        pair = self.bench["warmResults"].pop("p/static/f")
+        with self.assertRaisesRegex(ValueError, "workload"):
+            self.rows()
+        self.bench["warmResults"]["p/static/f"] = pair
+        for bad in (False, -1, float("nan")):
+            pair[1][2] = bad
+            with self.assertRaisesRegex(ValueError, "measurements"):
+                self.rows()
+
+    def test_bad_totals_and_companions(self):
+        self.bench["perPackage"]["p"]["same"] = 2
+        with self.assertRaisesRegex(ValueError, "allocation"):
+            self.rows()
+        self.trial["checkedFiles"] = 2
+        with self.assertRaisesRegex(ValueError, "file count"):
+            self.rows()
+
+    def test_ambiguous_table_or_different_link(self):
+        for text in (self.doc * 2, self.doc.replace(self.row, self.row * 2),
+                     self.doc.replace(self.row, ""), self.doc.replace("/p/", "/x/")):
+            with self.assertRaises(ValueError):
+                progress.refresh(text, self.rows())
+
+
+if __name__ == "__main__":
+    unittest.main()
