@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 38 个 Windows x64 候选，其中 15 个为纯源码包，23 个携带上游原生库。另 21 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `portaudio` 的设备查询、音频输出流和资源关闭。
+2026-12-27 已有 39 个 Windows x64 候选，其中 15 个为纯源码包，24 个携带上游原生库。另 20 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `sox` 的音频处理链、采样率转换及文件往返。
 
 ### 原生机器学习包设计
 
@@ -85,6 +85,10 @@
 构建命令增加 `--verify-rebuild` 可重复此检查。脚本固定 ZIP 内文件时间和权限，使用相对 DLL 输出路径，并去掉编译时文件名中的临时目录。Faiss 独立对照程序曾有一次写出文件后超时，现将这个仅处理两条记录的程序限制为单线程，包本身的测试仍使用原环境。
 
 ### 音频处理候选
+
+[portaudio 2.0.0](../lib/bindings/portaudio/README.md) 使用上游 19.7.0 枚举设备，查询支持的格式，打开阻塞式 PCM16 流并管理启停。运行 `python -B tools/check_portaudio_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。设备测试只输出静音。
+
+[7 个入口](../dev/release-materials/provenance/core-audio-portaudio-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。分别用 MME 和 WASAPI 写入 16384 帧静音数据，核对流时钟、关闭上下文后继续输出、停止排空、重启中止、方向错误和重复关闭。两份独立归档相同。已提供输入接口，未开启麦克风，真实输入、全双工和 Linux 仍待验证或开发。
 
 [opus 2.0.0](../lib/bindings/opus/README.md) 使用 libopus 1.5.2。提供 PCM16LE 单声道与双声道的有状态编解码、码率与帧参数设置、包信息、带内纠错和丢包补偿。输入输出为原始包，容器读写和多声道仍待建设。Windows x64 使用 GCC 15.2.0 和 `python -B tools/check_opus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 验收。Linux 待实跑。
 

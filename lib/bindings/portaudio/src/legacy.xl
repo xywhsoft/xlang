@@ -1,0 +1,50 @@
+func lookup(array<string> labels, int id) as string
+    if id < 0 or id >= labels.length then return "Unknown" end
+    return labels[id]
+end
+
+export func hostApi(int type) as string
+    return lookup(["In Development", "DirectSound", "MME", "ASIO", "SoundManager", "CoreAudio", "Unknown", "OSS", "ALSA", "AL", "BeOS", "WDMKS", "JACK", "WASAPI", "AudioScienceHPI"], type)
+end
+
+export func sampleFormat(int fmt) as string
+    if fmt == 1 then return "Float32" end
+    if fmt == 2 then return "Int32" end
+    if fmt == 4 then return "Int24" end
+    if fmt == 8 then return "Int16" end
+    if fmt == 16 then return "Int8" end
+    if fmt == 32 then return "UInt8" end
+    return "Unknown"
+end
+
+export func streamFlag(int flag) as string
+    if flag == 0 then return "No flags" end
+    if flag == 1 then return "Clip off" end
+    if flag == 2 then return "Dither off" end
+    if flag == 4 then return "Never drop input" end
+    if flag == 8 then return "Prime output" end
+    if flag == 16 then return "Platform-specific flags" end
+    return "Unknown"
+end
+
+// 此表保留 1.0 的自定义编号。真实 PortAudio 状态使用 errorText。
+export func errorName(int code) as string
+    if code == 0 then return "No error" end
+    if code < -10000 or code > -9976 then return "Unknown" end
+    return lookup(["Not initialized", "Unanticipated host error", "Invalid channel count", "Invalid sample rate", "Invalid device", "Invalid flag", "Unsupported combination", "Buffer too big", "Buffer too small", "Null callback", "Bad stream pointer", "Timed out", "Internal error", "Device unavailable", "Incompatible host API", "Stream is stopped", "Stream is not stopped", "Input overflowed", "Output underflowed", "Host API not found", "Invalid host API", "Can't read from callback stream", "Can't write to callback stream", "Can't read from non-callback stream", "Can't write to non-callback stream"], code + 10000)
+end
+
+export func validRate(int rate) as int
+    for standard in [8000, 11025, 16000, 22050, 32000, 44100, 48000, 88200, 96000, 176400, 192000]
+        if standard == rate then return 1 end
+    end
+    return 0
+end
+
+export func bytesPerSample(int fmt) as int
+    if fmt == 1 or fmt == 2 then return 4 end
+    if fmt == 4 then return 3 end
+    if fmt == 8 then return 2 end
+    if fmt == 16 or fmt == 32 then return 1 end
+    return 0
+end

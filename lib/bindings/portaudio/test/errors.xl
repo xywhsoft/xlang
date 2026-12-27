@@ -1,0 +1,39 @@
+import portaudio
+
+func main(...) as int
+    auto audio = portaudio.Audio()
+    for invalid in [-2, audio.count(), 4294967296]
+        try
+            audio.device(invalid)
+            assert false, "invalid device"
+        catch ValueError caught
+        end
+    end
+    for invalid in [0, -1, 257, 4294967298]
+        try
+            audio.openOutput(channels=invalid)
+            assert false, "invalid channel count"
+        catch ValueError caught
+        end
+    end
+    try
+        audio.openInput(device=-2, rate=-1)
+        assert false, "invalid input device"
+    catch ValueError caught
+    end
+    try
+        audio.openOutput(block=0)
+        assert false, "zero block size"
+    catch ValueError caught
+    end
+    assert not audio.supports(audio.defaultOutput(), 44100, 256)
+    assert portaudio.errorText(-9987) != portaudio.errorName(-9987)
+    audio.close()
+    audio.close()
+    try
+        audio.count()
+        assert false, "closed context"
+    catch RuntimeError caught
+    end
+    return 0
+end

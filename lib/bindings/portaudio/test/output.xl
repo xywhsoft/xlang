@@ -1,0 +1,57 @@
+import portaudio
+
+func main(...) as int
+    auto audio = portaudio.Audio()
+    auto devices = audio.devices()
+    int id = audio.defaultOutput()
+    assert id >= 0 and id < devices.length
+    auto device = devices[id]
+    assert device.name != "" and device.outputChannels >= 2
+    assert audio.supports(id, device.defaultRate, 2)
+    auto out = audio.openOutput(id, device.defaultRate, 2, 512)
+    audio.close()
+    assert out.channels() == 2 and out.rate() == device.defaultRate
+    assert out.latency() >= 0 and not out.active()
+    bytes pcm = file.readBytes("silence.s16le")
+    try
+        out.write(pcm)
+        assert false, "stopped output"
+    catch RuntimeError caught
+    end
+    out.start()
+    assert out.active()
+    try
+        out.write(b"abc")
+        assert false, "partial frame"
+    catch ValueError caught
+    end
+    try
+        out.read(10)
+        assert false, "reading output stream"
+    catch ValueError caught
+    end
+    int written = 0
+    float start = out.time()
+    while written < 16384
+        written += out.write(pcm)
+    end
+    assert out.available() >= 0
+    out.stop()
+    float elapsed = out.time() - start
+    assert elapsed > 0.0 and not out.active()
+    out.start()
+    assert out.write(pcm) == 512
+    out.abort()
+    assert not out.active()
+    out.close()
+    out.close()
+    try
+        out.start()
+        assert false, "closed stream"
+    catch RuntimeError caught
+    end
+    string info = string(device.api) + " " + string(device.defaultRate) + " " + string(written)
+    info = info + " " + float.format(elapsed, ".6f") + " " + string(out.interruptions())
+    assert file.writeText(string(arg[1]), info)
+    return 0
+end

@@ -1,0 +1,243 @@
+extern "xl_pa_context*" class _Context @header("xl_portaudio.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_pa_stream*" class _Stream @header("xl_portaudio.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_pa_init" @header("xl_portaudio.h") @no_raise func _init() as _Context?
+extern "xl_pa_shutdown" @header("xl_portaudio.h") @no_raise func _shutdown(_Context? ctx)
+extern "xl_pa_count" @header("xl_portaudio.h") @no_raise func _count(_Context ctx) as c_int
+extern "xl_pa_default" @header("xl_portaudio.h") @no_raise func _default(_Context ctx, c_int input) as c_int
+extern "xl_pa_name" @header("xl_portaudio.h") @no_raise func _name(_Context ctx, c_int id) as string
+extern "xl_pa_info" @header("xl_portaudio.h") @no_raise func _info(_Context ctx, c_int id, c_int field) as c_int
+extern "xl_pa_error" @header("xl_portaudio.h") @no_raise func _error(c_int code) as string
+extern "xl_pa_supports" @header("xl_portaudio.h") @no_raise func _supports(_Context ctx, c_int id, c_int input, c_int rate, c_int channels) as c_int
+extern "xl_pa_open" @header("xl_portaudio.h") @no_raise func _open(_Context ctx, c_int id, c_int input, c_int rate, c_int channels, c_int block) as _Stream?
+extern "xl_pa_close" @header("xl_portaudio.h") @no_raise func _close(_Stream? stream) as c_int
+extern "xl_pa_start" @header("xl_portaudio.h") @no_raise func _start(_Stream stream) as c_int
+extern "xl_pa_stop" @header("xl_portaudio.h") @no_raise func _stop(_Stream stream, c_int abort) as c_int
+extern "xl_pa_active" @header("xl_portaudio.h") @no_raise func _active(_Stream stream) as c_int
+extern "xl_pa_available" @header("xl_portaudio.h") @no_raise func _available(_Stream stream) as c_int
+extern "xl_pa_time" @header("xl_portaudio.h") @no_raise func _time(_Stream stream) as float
+extern "xl_pa_latency" @header("xl_portaudio.h") @no_raise func _latency(_Stream stream) as float
+extern "xl_pa_write" @header("xl_portaudio.h") @no_raise @c_span(1,"const char*","size_t") func _write(_Stream stream, bytes data) as c_int
+extern "xl_pa_read" @header("xl_portaudio.h") @no_raise func _read(_Stream stream, c_int frames) as c_int
+extern "xl_pa_samples" @header("xl_portaudio.h") @no_raise @c_result("bytes_view") func _samples(_Stream stream) as bytes
+
+export func errorText(int code) as string
+    if code < -2147483648 or code > 2147483647 then throw ValueError "Invalid PortAudio status" end
+    return _error(c_int(code))
+end
+
+func checkedStatus(c_int code) as int
+    int value = int(code)
+    if value < 0 then throw RuntimeError "PortAudio " + string(value) + " " + errorText(value) end
+    return value
+end
+
+export class Device
+    int id
+    string name
+    int api
+    int inputChannels
+    int outputChannels
+    int defaultRate
+
+    create(_Context ctx, int id)
+        self.id = id
+        self.name = _name(ctx, c_int(id))
+        self.inputChannels = int(_info(ctx, c_int(id), c_int(0)))
+        self.outputChannels = int(_info(ctx, c_int(id), c_int(1)))
+        self.defaultRate = int(_info(ctx, c_int(id), c_int(2)))
+        self.api = int(_info(ctx, c_int(id), c_int(3)))
+    end
+end
+
+export class Stream
+    private _Stream? handle
+    private int channelCount
+    private int sampleRate
+    private bool recording
+    private int xruns
+
+    create(_Stream? stream, int channels, int rate, bool recording)
+        if stream == null then throw RuntimeError "Cannot open audio stream" end
+        self.handle = stream
+        self.channelCount = channels
+        self.sampleRate = rate
+        self.recording = recording
+        self.xruns = 0
+    end
+
+    destroy()
+        _close(self.handle)
+        self.handle = null
+    end
+
+    func close()
+        auto stream = self.handle
+        self.handle = null
+        checkedStatus(_close(stream))
+    end
+
+    private func checked() as _Stream
+        auto stream = self.handle
+        if stream == null then throw RuntimeError "Audio stream is closed" end
+        return stream
+    end
+
+    func channels() as int
+        return self.channelCount
+    end
+
+    func rate() as int
+        return self.sampleRate
+    end
+
+    func start()
+        checkedStatus(_start(self.checked()))
+    end
+
+    func stop()
+        checkedStatus(_stop(self.checked(), c_int(0)))
+    end
+
+    func abort()
+        checkedStatus(_stop(self.checked(), c_int(1)))
+    end
+
+    func active() as bool
+        return checkedStatus(_active(self.checked())) == 1
+    end
+
+    func time() as float
+        return _time(self.checked())
+    end
+
+    func latency() as float
+        float seconds = _latency(self.checked())
+        if seconds < 0.0 then throw RuntimeError "Cannot get stream latency" end
+        return seconds
+    end
+
+    func available() as int
+        return checkedStatus(_available(self.checked()))
+    end
+
+    func interruptions() as int
+        return self.xruns
+    end
+
+    func write(bytes pcm) as int
+        auto stream = self.checked()
+        int stride = 2 * self.channelCount
+        if self.recording or pcm.length < stride or pcm.length % stride != 0 or pcm.length > 8388608
+            throw ValueError "Expected complete interleaved PCM16 output frames"
+        end
+        if not self.active() then throw RuntimeError "Output stream is stopped" end
+        self.xruns += checkedStatus(_write(stream, pcm))
+        return int(pcm.length / stride)
+    end
+
+    func read(int frames) as bytes
+        auto stream = self.checked()
+        if not self.recording or frames < 1 or frames > 4194304 / self.channelCount
+            throw ValueError "Invalid input frame count or direction"
+        end
+        if not self.active() then throw RuntimeError "Input stream is stopped" end
+        self.xruns += checkedStatus(_read(stream, c_int(frames)))
+        return _samples(stream)
+    end
+end
+
+export class Audio
+    private _Context? handle
+
+    create()
+        auto ctx = _init()
+        if ctx == null then throw RuntimeError "Cannot initialize PortAudio" end
+        self.handle = ctx
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto ctx = self.handle
+        self.handle = null
+        _shutdown(ctx)
+    end
+
+    private func checked() as _Context
+        auto ctx = self.handle
+        if ctx == null then throw RuntimeError "Audio context is closed" end
+        return ctx
+    end
+
+    func count() as int
+        return checkedStatus(_count(self.checked()))
+    end
+
+    func device(int id) as Device
+        int count = self.count()
+        if id < 0 or id >= count then throw ValueError "Invalid device index" end
+        return Device(self.checked(), id)
+    end
+
+    func devices() as array<Device>
+        int count = self.count()
+        int i = 0
+        array<Device> result = []
+        while i < count
+            result.push(self.device(i))
+            i += 1
+        end
+        return result
+    end
+
+    func defaultInput() as int
+        return int(_default(self.checked(), c_int(1)))
+    end
+
+    func defaultOutput() as int
+        return int(_default(self.checked(), c_int(0)))
+    end
+
+    func supports(int id, int rate, int channels, bool input=false) as bool
+        if id < 0 or id >= self.count() or rate < 1000 or rate > 768000 or channels < 1 or channels > 256
+            throw ValueError "Invalid device or audio format"
+        end
+        int direction = 0
+        if input then direction = 1 end
+        return int(_supports(self.checked(), c_int(id), c_int(direction), c_int(rate), c_int(channels))) != 0
+    end
+
+    private func openStream(int device, int rate, int channels, int block, bool input) as Stream
+        auto ctx = self.checked()
+        int id = device
+        int direction = 0
+        if input then direction = 1 end
+        if id == -1
+            id = int(_default(ctx, c_int(direction)))
+            if id < 0 then throw RuntimeError "No default audio device" end
+        end
+        int hz = rate
+        if hz == 0 then hz = self.device(id).defaultRate end
+        if block < 1 or block > 65536 or not self.supports(id, hz, channels, input)
+            throw ValueError "Unsupported audio stream parameters"
+        end
+        auto stream = _open(ctx, c_int(id), c_int(direction), c_int(hz), c_int(channels), c_int(block))
+        return Stream(stream, channels, hz, input)
+    end
+
+    func openOutput(int device=-1, int rate=0, int channels=2, int block=512) as Stream
+        return self.openStream(device, rate, channels, block, false)
+    end
+
+    func openInput(int device=-1, int rate=0, int channels=1, int block=512) as Stream
+        return self.openStream(device, rate, channels, block, true)
+    end
+end

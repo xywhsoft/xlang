@@ -1,0 +1,33 @@
+import portaudio
+
+func main(...) as int
+    auto audio = portaudio.Audio()
+    try
+        if arg.length == 1
+            for device in audio.devices()
+                println(string(device.id) + " " + portaudio.hostApi(device.api) + " " + device.name)
+            end
+            return 0
+        end
+        if string(arg[1]) != "--silent" then throw ValueError "Expected --silent" end
+        auto output = audio.openOutput()
+        try
+            bytes silence = b"\x00\x00"
+            while silence.length < 2048
+                silence = silence + silence
+            end
+            output.start()
+            int written = 0
+            while written < 4096
+                written += output.write(silence)
+            end
+            output.stop()
+            println(written)
+        finally
+            output.close()
+        end
+    finally
+        audio.close()
+    end
+    return 0
+end

@@ -1,0 +1,32 @@
+import portaudio
+
+func main(...) as int
+    auto audio = portaudio.Audio()
+    string observed = ""
+    for device in audio.devices()
+        if device.api == 13 and device.outputChannels > 0
+            int n = device.outputChannels
+            if n > 2 then n = 2 end
+            if audio.supports(device.id, device.defaultRate, n)
+                auto stream = audio.openOutput(device.id, device.defaultRate, n)
+                auto pcm = file.readBytes("silence.s16le")
+                float start = stream.time()
+                stream.start()
+                int written = 0
+                while written < 16384
+                    written += stream.write(pcm)
+                end
+                stream.stop()
+                float elapsed = stream.time() - start
+                stream.close()
+                assert elapsed > 0.0 and written == 16384
+                observed = "13 " + string(device.defaultRate) + " " + string(written)
+                observed = observed + " " + float.format(elapsed, ".6f") + " " + string(stream.interruptions())
+                break
+            end
+        end
+    end
+    audio.close()
+    assert file.writeText(string(arg[1]), observed)
+    return 0
+end
