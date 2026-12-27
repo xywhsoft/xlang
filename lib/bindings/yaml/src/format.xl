@@ -1,4 +1,5 @@
 extern "xl_yaml_format_open" @header("yaml_stream_abi.h") @no_raise func _formatOpen(string pattern, c_size length, c_size limit) as point
+extern "xl_yaml_format_next" @header("yaml_stream_abi.h") @no_raise func _formatNext(point buffer, c_size count) as c_int
 extern "xl_yaml_format_arg" @header("yaml_stream_abi.h") @no_raise func _formatArg(point buffer, c_int kind, string text, c_size length, c_longlong number, c_ulonglong natural, c_double realValue) as c_int
 extern "xl_yaml_format_take" @header("yaml_stream_abi.h") @no_raise @c_outputs(-1,1) func _formatTake(point buffer) as (c_int,point)
 extern "xl_yaml_format_close" @header("yaml_stream_abi.h") @no_raise func _formatClose(point buffer)
@@ -53,7 +54,11 @@ export class ScalarArg
         point buffer = _formatOpen(pattern, c_size(length), c_size(maxBytes))
         if buffer == null then throw RuntimeError "Cannot allocate YAML scalar formatter" end
         try
-            for arg in args
+            while true
+                c_int slot = _formatNext(buffer, c_size(args.length))
+                if slot < 0 then ScalarArg.check(slot) end
+                if slot == 0 then break end
+                auto arg = args[int(slot) - 1]
                 ScalarArg.check(_formatArg(buffer, arg.kind, arg.value, c_size(string.byteLen(arg.value)),
                                            arg.number, arg.natural, arg.decimalValue))
             end

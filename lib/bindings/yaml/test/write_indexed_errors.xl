@@ -1,0 +1,44 @@
+import yaml
+
+func reject(yaml.Writer writer, string pattern, array<yaml.ScalarArg> values, int limit=64)
+    try
+        writer.formatted(pattern, values, maxBytes=limit)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected a bad scalar field"
+end
+
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_JSON_COMPACT)
+    writer.startDocument()
+    writer.startMapping()
+    writer.scalar("lane")
+    auto n = yaml.ScalarArg.integer(7)
+    auto s = yaml.ScalarArg.text("箱")
+    auto tooLarge = yaml.ScalarArg.integer(4097)
+    for pattern in ["%0$d", "%$d", "%1$", "%2147483648$d", "%1$*d", "%*1$d", "%1$d %d", "%d %1$d", "%1$d%2$n", "%2$*1d", "%1$.*0$d", "%1$.*d", "%.*1$d", "%2$.*3$d", "%1$*1$*1$d"]
+        reject(writer, pattern, [n, n])
+    end
+    reject(writer, "%2$d", [n, n])
+    reject(writer, "%1$d", [n, n])
+    reject(writer, "%1$d/%1$s", [n])
+    reject(writer, "%*d", [s, n])
+    reject(writer, "%.*d", [yaml.ScalarArg.unsignedInteger(uint64(2)), n])
+    reject(writer, "%.*s", [tooLarge, s])
+    reject(writer, "%2$*1$d", [tooLarge, n])
+    reject(writer, "%2$*1$d", [yaml.ScalarArg.integer(-4097), n])
+    reject(writer, "%*d", [yaml.ScalarArg.integer(-4294967296), n])
+    reject(writer, "%1$s%1$s", [s], 5)
+    reject(writer, "%*.*s", [n, s])
+    reject(writer, "%1$*2$d", [n, n], 6)
+    writer.formatted("%2$s-%1$03d", [n, s], maxBytes=7)
+    writer.endMapping()
+    writer.endDocument()
+    string text = writer.finish()
+    writer.close()
+    auto doc = yaml.parse(text)
+    assert doc.count("") == 1 and (doc.scalar("/lane") ?? "") == "箱-007"
+    doc.close()
+    println("YAML indexed scalar rejection and writer recovery ok")
+end

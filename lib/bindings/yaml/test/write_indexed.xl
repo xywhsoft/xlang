@@ -1,0 +1,25 @@
+import yaml
+
+func main(...)
+    auto n = yaml.ScalarArg.integer(7)
+    auto w = yaml.ScalarArg.integer(5)
+    auto left = yaml.ScalarArg.integer(-5)
+    auto decimals = yaml.ScalarArg.integer(2)
+    auto item = yaml.ScalarArg.text("库位")
+    auto total = yaml.ScalarArg.real(12.5)
+    assert yaml.ScalarArg.render("%*.*d", [w, decimals, n]) == "   07"
+    assert yaml.ScalarArg.render("%0*d", [left, n]) == "7    "
+    assert yaml.ScalarArg.render("%*.*s", [left, w, item]) == "库  "
+    assert yaml.ScalarArg.render("%*.*f", [n, decimals, total]) == "  12.50"
+    assert yaml.ScalarArg.render("%.*s", [left, item]) == "库位"
+    assert yaml.ScalarArg.render("%0*.*d", [w, left, n]) == "00007"
+    assert yaml.ScalarArg.render("%2$*1$d/%1$d", [w, n]) == "    7/5"
+    assert yaml.ScalarArg.render("%1$*1$d", [w]) == "    5"
+    assert yaml.ScalarArg.render("%1$.*2$s:%1$s", [item, w]) == "库:库位"
+    assert yaml.ScalarArg.render("%3$*1$.*2$f|%3$.1f", [n, decimals, total]) == "  12.50|12.5"
+    assert yaml.ScalarArg.render("%2$0*1$llX%%", [w, yaml.ScalarArg.unsignedInteger(uint64(42))]) == "0002A%"
+    assert yaml.ScalarArg.render("%3$*2$.*1$s", [w, left, item], 5) == "库  "
+    assert yaml.ScalarArg.render("%.*d", [yaml.ScalarArg.integer(0), yaml.ScalarArg.integer(0)], 0) == ""
+    assert string.byteLen(yaml.ScalarArg.render("%*d", [yaml.ScalarArg.integer(-4096), n])) == 4096
+    println("YAML indexed scalar fields and dynamic widths ok")
+end

@@ -2,6 +2,18 @@
  * becomes a variadic argument list and no language string is borrowed between
  * calls. A failed conversion discards the whole temporary builder. */
 typedef struct {
+    char flags[6], code;
+    int width, precision;
+    int width_arg, precision_arg, value_arg;
+    bool wide;
+} ScalarField;
+
+typedef struct {
+    ScalarField field;
+    unsigned char *seen;
+    size_t arguments, consumed;
+    int selected;
+    bool selecting;
     char *data;
     size_t used, capacity, limit;
     const char *input;
@@ -17,8 +29,7 @@ XL_YAML_API void *xl_yaml_format_open(const char *pattern, size_t length, size_t
     if (!pattern || length > INT_MAX || limit > INT_MAX || memchr(pattern, 0, length)) return NULL;
     ScalarFormat *f = malloc(sizeof(*f) + length + 1);
     if (!f) return NULL;
-    f->data = NULL;
-    f->capacity = f->used = 0;
+    memset(f, 0, sizeof(*f));
     f->limit = limit;
     memcpy(f->pattern, pattern, length);
     f->pattern[length] = 0;
@@ -31,6 +42,7 @@ XL_YAML_API void xl_yaml_format_close(void *handle)
     ScalarFormat *f = handle;
     if (!f) return;
     free(f->data);
+    free(f->seen);
     free(f);
 }
 
@@ -101,44 +113,148 @@ static int format_decimal(char *out, size_t size, const char *spec, double value
     return n;
 }
 
+/* A positive slot is explicit. Zero consumes the next argument in order.
+ * Digits with no dollar belong to the field width and are left untouched. */
+static int format_position(const char **cursor)
+{
+    const char *p = *cursor;
+    int slot = 0;
+    while (*p >= '0' && *p <= '9') {
+        int digit = *p++ - '0';
+        if (slot > (INT_MAX - digit) / 10) return FORMAT_INVALID;
+        slot = slot * 10 + digit;
+    }
+    if (*p != '$') return 0;
+    if (!slot) return FORMAT_INVALID;
+    *cursor = p + 1;
+    return slot;
+}
+
+static int format_field(ScalarFormat *f)
+{
+    int rc = format_literal(f);
+    if (rc) return rc;
+    const char *p = f->input;
+    if (!*p) return 0;
+    ++p; /* '%' */
+    ScalarField field = {.width_arg = -1, .precision_arg = -1, .precision = -1};
+    field.value_arg = format_position(&p);
+    if (field.value_arg < 0) return FORMAT_INVALID;
+    int count = 0;
+    while (*p && strchr("-+ #0", *p)) {
+        if (!strchr(field.flags, *p)) field.flags[count++] = *p;
+        p++;
+    }
+    if (*p == '*') {
+        ++p;
+        field.width_arg = format_position(&p);
+        if (field.width_arg < 0 || ((field.width_arg > 0) != (field.value_arg > 0))) return FORMAT_INVALID;
+    } else {
+        field.width = format_digits(&p);
+        if (field.width < 0) return FORMAT_INVALID;
+    }
+    if (*p == '.') {
+        ++p;
+        if (*p == '*') {
+            ++p;
+            field.precision_arg = format_position(&p);
+            if (field.precision_arg < 0 || ((field.precision_arg > 0) != (field.value_arg > 0))) return FORMAT_INVALID;
+        } else {
+            field.precision = format_digits(&p);
+            if (field.precision < 0) return FORMAT_INVALID;
+        }
+    }
+    field.wide = p[0] == 'l' && p[1] == 'l';
+    if (field.wide) p += 2;
+    if (!*p || !strchr("sdiuoxXfFeEgG", *p)) return FORMAT_INVALID;
+    field.code = *p;
+    f->field = field;
+    f->input = p + 1;
+    return 1;
+}
+
+/* Request width, precision and value in turn. Ask the caller again for a
+ * repeated position, so the builder never stores a borrowed xlang string. */
+XL_YAML_API int xl_yaml_format_next(void *handle, size_t arguments)
+{
+    ScalarFormat *f = handle;
+    if (!f || arguments > INT_MAX || (f->selecting && f->arguments != arguments))
+        return FORMAT_INVALID;
+    f->selecting = true;
+    f->arguments = arguments;
+    if (f->selected) return f->selected;
+    if (!f->field.code) {
+        int rc = format_field(f);
+        if (rc < 0) return rc;
+        if (!rc) return f->consumed == arguments ? 0 : FORMAT_INVALID;
+    }
+    ScalarField *field = &f->field;
+    int slot = field->width_arg >= 0 ? field->width_arg :
+               field->precision_arg >= 0 ? field->precision_arg : field->value_arg;
+    if (!slot) {
+        if (f->seen || f->consumed == arguments) return FORMAT_INVALID;
+        slot = (int)++f->consumed;
+    } else {
+        if ((size_t)slot > arguments) return FORMAT_INVALID;
+        if (!f->seen) {
+            if (f->consumed || arguments > strlen(f->pattern)) return FORMAT_INVALID;
+            f->seen = malloc(arguments);
+            if (!f->seen) return FORMAT_FAILURE;
+            memset(f->seen, 0, arguments);
+        }
+        if (!f->seen[slot - 1]) {
+            f->seen[slot - 1] = 1;
+            ++f->consumed;
+        }
+    }
+    f->selected = slot;
+    return slot;
+}
+
 XL_YAML_API int xl_yaml_format_arg(void *handle, int kind, const char *text, size_t length,
                                    long long integer, unsigned long long natural, double real)
 {
     ScalarFormat *f = handle;
-    int rc = format_literal(f);
-    if (rc) return rc;
-    const char *p = f->input;
-    if (*p++ != '%') return FORMAT_INVALID;
-    char flags[6] = {0};
-    int count = 0;
-    while (*p && strchr("-+ #0", *p)) {
-        if (!strchr(flags, *p)) flags[count++] = *p;
-        p++;
+    if (!f || (f->selecting && !f->selected)) return FORMAT_INVALID;
+    ScalarField *field = &f->field;
+    if (!f->selecting) {
+        /* Keep the original sequential ABI for callers passing fixed fields. */
+        int rc = format_field(f);
+        if (rc < 0) return rc;
+        if (!rc || field->value_arg || field->width_arg >= 0 || field->precision_arg >= 0)
+            return FORMAT_INVALID;
     }
-    int width = format_digits(&p);
-    if (width < 0) return FORMAT_INVALID;
-    int precision = -1;
-    if (*p == '.') {
-        ++p;
-        precision = format_digits(&p);
-        if (precision < 0) return FORMAT_INVALID;
+    f->selected = 0;
+    if (field->width_arg >= 0) {
+        if (kind != FORMAT_INT || integer < -FORMAT_WIDTH || integer > FORMAT_WIDTH)
+            return FORMAT_INVALID;
+        if (integer < 0 && !strchr(field->flags, '-')) field->flags[strlen(field->flags)] = '-';
+        field->width = integer < 0 ? -(int)integer : (int)integer;
+        field->width_arg = -1;
+        return 0;
     }
-    bool wide = p[0] == 'l' && p[1] == 'l';
-    if (wide) p += 2;
-    char code = *p;
-    if (!code) return FORMAT_INVALID;
-    f->input = p + 1;
+    if (field->precision_arg >= 0) {
+        if (kind != FORMAT_INT || integer > FORMAT_WIDTH) return FORMAT_INVALID;
+        field->precision = integer < 0 ? -1 : (int)integer;
+        field->precision_arg = -1;
+        return 0;
+    }
+    int rc, width = field->width, precision = field->precision;
+    const char *flags = field->flags;
+    char code = field->code;
+    bool wide = field->wide;
+    field->code = 0;
     if (kind == FORMAT_TEXT) {
-        if (code != 's' || wide || strspn(flags, "-") != (size_t)count ||
+        if (code != 's' || wide || strspn(flags, "-") != strlen(flags) ||
             !text || memchr(text, 0, length)) return FORMAT_INVALID;
         if (precision >= 0 && length > (size_t)precision) {
             length = (size_t)precision;
             while (length && ((unsigned char)text[length] & 0xc0) == 0x80) --length;
         }
         size_t pad = (size_t)width > length ? (size_t)width - length : 0;
-        if (!count && pad && (rc = format_append(f, NULL, pad))) return rc;
+        if (!flags[0] && pad && (rc = format_append(f, NULL, pad))) return rc;
         if ((rc = format_append(f, text, length))) return rc;
-        return count && pad ? format_append(f, NULL, pad) : 0;
+        return flags[0] && pad ? format_append(f, NULL, pad) : 0;
     }
 
     if (kind == FORMAT_INT) {
@@ -152,10 +268,10 @@ XL_YAML_API int xl_yaml_format_arg(void *handle, int kind, const char *text, siz
 
     /* Regenerate the specifier from checked fields. Never pass the original
      * pattern, length modifiers or pointers to the CRT. */
-    char spec[32], field[12] = "", scale[12] = "";
-    if (width) snprintf(field, sizeof(field), "%d", width);
+    char spec[32], columns[12] = "", scale[12] = "";
+    if (width) snprintf(columns, sizeof(columns), "%d", width);
     if (precision >= 0) snprintf(scale, sizeof(scale), ".%d", precision);
-    int n = snprintf(spec, sizeof(spec), "%%%s%s%s%s%c", flags, field, scale,
+    int n = snprintf(spec, sizeof(spec), "%%%s%s%s%s%c", flags, columns, scale,
                      kind == FORMAT_REAL ? "" : "ll", code);
     if (n <= 0 || n >= (int)sizeof(spec)) return FORMAT_FAILURE;
     char result[FORMAT_WIDTH + DBL_MAX_10_EXP + 32];
@@ -170,6 +286,7 @@ XL_YAML_API int xl_yaml_format_take(void *handle, void **result)
 {
     ScalarFormat *f = handle;
     *result = NULL;
+    if (!f || f->field.code || (f->selecting && f->consumed != f->arguments)) return FORMAT_INVALID;
     int rc = format_literal(f);
     if (rc) return rc;
     if (*f->input) return FORMAT_INVALID;

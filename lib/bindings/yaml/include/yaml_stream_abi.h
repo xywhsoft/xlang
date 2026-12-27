@@ -41,6 +41,7 @@ void xl_yaml_state_next_tag(void *state, void *previous, void **cursor, void **t
 void xl_yaml_next_version(void *previous, void **cursor, void **version);
 
 void *xl_yaml_format_open(const char *pattern, size_t length, size_t limit);
+int xl_yaml_format_next(void *buffer, size_t arguments);
 int xl_yaml_format_arg(void *buffer, int kind, const char *text, size_t length,
                        long long number, unsigned long long natural, double real);
 int xl_yaml_format_take(void *buffer, void **result);

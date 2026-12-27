@@ -2077,6 +2077,38 @@ static void check_remove_pair(void)
     }
 }
 
+static void check_dynamic_formats(void)
+{
+    const int widths[] = {-4096, -12, -1, 0, 1, 7, 24, 4096};
+    const int precisions[] = {-2, -1, 0, 1, 4, 20, 4096};
+    const long long values[] = {-9223372036854775807LL - 1, -3, 0, 17, 9223372036854775807LL};
+    const char *patterns[] = {"%+*.*lld", "%1$+*3$.*2$lld"};
+    char expected[4100];
+    for (size_t i = 0; i < sizeof(widths) / sizeof(widths[0]); ++i)
+    for (size_t j = 0; j < sizeof(precisions) / sizeof(precisions[0]); ++j)
+    for (size_t k = 0; k < sizeof(values) / sizeof(values[0]); ++k) {
+        int n = snprintf(expected, sizeof(expected), "%+*.*lld", widths[i], precisions[j], values[k]);
+        assert(n >= 0 && n < (int)sizeof(expected));
+        for (int mode = 0; mode < 2; ++mode) {
+            const char *pattern = patterns[mode];
+            long long args[] = {widths[i], precisions[j], values[k]};
+            void *builder = xl_yaml_format_open(pattern, strlen(pattern), (size_t)n);
+            assert(builder);
+            for (int arg = 0; arg < 3; ++arg) {
+                int slot = xl_yaml_format_next(builder, 3);
+                assert(slot == (mode ? 3 - arg : 1 + arg));
+                assert(xl_yaml_format_arg(builder, 2, "", 0, args[arg], 0, 0) == 0);
+            }
+            assert(xl_yaml_format_next(builder, 3) == 0);
+            void *text = NULL;
+            assert(xl_yaml_format_take(builder, &text) == 0);
+            xl_yaml_format_close(builder);
+            assert(text && !strcmp(text, expected));
+            free(text);
+        }
+    }
+}
+
 static void check_format_allocations(void)
 {
     const char pattern[] = "box %0256d %%";
@@ -2104,6 +2136,42 @@ static void check_format_allocations(void)
         }
         xl_yaml_format_close(builder);
     }
+    // Numbered arguments need a separate map. Allocation of that map, or
+    // the output it feeds, must be recoverable without emitting an event.
+    const char indexed[] = "%2$0*1$d/%2$d";
+    for (int i = 1; i <= 5; ++i) {
+        call_count = 0;
+        fail_allocation = i;
+        void *builder = xl_yaml_format_open(indexed, sizeof(indexed) - 1, 512);
+        if (i == 1) {
+            assert(!builder);
+            continue;
+        }
+        assert(builder);
+        int rc = xl_yaml_format_next(builder, 2);
+        if (i == 2 || i == 3) {
+            assert(rc == -3 && call_count == i);
+        } else {
+            assert(rc == 1 && xl_yaml_format_next(builder, 2) == 1);
+            assert(xl_yaml_format_arg(builder, 2, "", 0, 128, 0, 0) == 0);
+            assert(xl_yaml_format_next(builder, 2) == 2);
+            rc = xl_yaml_format_arg(builder, 2, "", 0, 42, 0, 0);
+            if (i == 4) {
+                assert(rc == -3 && call_count == i);
+            } else {
+                // Allocate the next segment after all three fault sites.
+                fail_allocation = 0;
+                assert(rc == 0 && xl_yaml_format_next(builder, 2) == 2);
+                assert(xl_yaml_format_arg(builder, 2, "", 0, 42, 0, 0) == 0);
+                assert(xl_yaml_format_next(builder, 2) == 0);
+                void *result = NULL;
+                assert(xl_yaml_format_take(builder, &result) == 0);
+                assert(result && strlen(result) == 131 && !strcmp((char *)result + 126, "42/42"));
+                free(result);
+            }
+        }
+        xl_yaml_format_close(builder);
+    }
     fail_allocation = 0;
     call_count = 0;
 }
@@ -2111,6 +2179,7 @@ static void check_format_allocations(void)
 int main(void)
 {
     check_format_allocations();
+    check_dynamic_formats();
     check_key_faults(true);
     check_key_faults(false);
     check_replace_faults(true);

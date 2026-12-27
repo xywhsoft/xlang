@@ -1,0 +1,24 @@
+import yaml
+
+// Two printers share a data row. The second template places the barcode first.
+func main(...)
+    auto writer = yaml.Writer(yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK)
+    writer.startDocument()
+    writer.startMapping()
+    auto fields = [yaml.ScalarArg.text("N12"), yaml.ScalarArg.integer(42), yaml.ScalarArg.integer(5)]
+    writer.scalar("shelf")
+    writer.formatted("%1$s-%2$0*3$d", fields)
+    writer.scalar("scanner")
+    writer.formatted("%2$0*3$d/%1$s", fields)
+    writer.endMapping()
+    writer.endDocument()
+    string labels = writer.finish()
+    writer.close()
+
+    auto document = yaml.parse(labels)
+    string shelf = document.scalar("/shelf") ?? ""
+    string scanner = document.scalar("/scanner") ?? ""
+    assert shelf == "N12-00042" and scanner == "00042/N12"
+    println(shelf, scanner)
+    document.close()
+end
