@@ -591,7 +591,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1081 个、Linux x64 有 1079 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1120 个、Linux x64 有 1118 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -611,13 +611,19 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | ImGui | [2.29.0](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-pixels-20261227.json) | 118 | 118 |
 | Jieba | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-edits-20261227.json) | 50 | 50 |
 | PDF | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json) | 49 | 49 |
-| Sciter | [2.29.2](../dev/release-materials/provenance/extlib-api-parity-sciter-gtk-loop-20261222.json) | 88 | 88 |
+| Sciter | [2.43.1](../dev/release-materials/provenance/extlib-api-parity-sciter-styles-20261228.json) | 127 | 127 |
 | 独立 WebView | [2.15.1](../dev/release-materials/provenance/extlib-api-parity-webview-reentry-20261227.json) | 33 | 33 |
 | libusb | [2.20.0](../dev/release-materials/provenance/extlib-api-parity-libusb-memory-slices-20261222.json) | 21 | 21 |
 
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
+
+## Sciter 2.43.1 双端样式与窗口验收
+
+[双端记录](../dev/release-materials/provenance/extlib-api-parity-sciter-styles-20261228.json)覆盖每端 127 个程序，保留 2.29.2 的全部用例，新增 39 个程序，其中 14 个是范例。[库位容量图](../lib/bindings/sciter/examples/dock_chart.xl)按 18 个已占用、总计 24 个位置计算并绘制 75% 的占用率。Windows 使用独立桌面，Linux 使用无网卡虚拟机和 Xvfb。两端分别实测了两套 SDK 的函数表，保留空指针和平台未声明项的差异。
+
+关闭最后一个窗口后再打开窗口，经典引擎在 Windows 清除主样式，在 Linux 保留宽度、高度和左内边距。标准引擎在两端均保留这三个属性。EGL 查询可能为未知名称返回非空地址，测试只核对查询与借用规则，未验证 EGL 表面绘制。此前 Linux 失败的版本未计入。
 
 ## RabbitMQ 2.20.1 双平台验收
 
