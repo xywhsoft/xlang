@@ -10,6 +10,15 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 字体图集和显式蒙版
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-textures-stencils-20261228.json)包含 192 个程序，其中 57 个是范例。全部通过静态检查、JIT 和独立 AOT，Linux 新版仍待验收。
+
+- ImGui 2.34.0 桌面版通过 137 项。另测 CPU 版 109 项，不重复计入。两版都验证了 744 个导出函数。[装箱标签校样](../lib/bindings/imgui/examples/packing_proof.xl)关闭上下文后从保存的图集取样，8 个字符均有墨迹。GLFW 和 OpenGL3 在独立桌面绘制字体和外部图像，核对了两种纹理的编号和一个绿色像素。
+- PDF 2.20.0 通过 55 项和 9 组原生检查，195 个上游函数都有生成代码调用点。[竖放标记](../lib/bindings/pdf/examples/parcel_seals.xl)的两张标签共用一块模板。Poppler 和 PDFium 分别核对 162 个位置，各有 52 格着色、110 格透明。同一渲染器内，两种执行方式生成的整页像素一致。两种优化构建还各核对了 22,610 组尺寸与极性组合，共 904,400 个像素。
+
+[第 139 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-139.json)完成两轮静态检查，覆盖 461 个范例。15 个库的 281 个离线范例通过 JIT 和独立 AOT。逐包主套件共 1,354 项，含 453 个范例。8 个使用模拟设备的 USB 范例另计。其余 13 个包与第 138 轮逐文件相同。
+
 ### Windows x64 标签格式与连接池等待
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-labels-checkout-20261228.json)包含 398 个程序，其中 123 个是范例。均通过静态检查、JIT 和独立 AOT。两个新版均待 Linux 复测。

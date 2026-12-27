@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-138.json)覆盖 459 个范例。其中 279 个在合并目录中离线运行，另有 172 个在各自的包中运行，8 个使用模拟设备。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-139.json)覆盖 461 个范例。其中 281 个在合并目录中离线运行，另有 172 个在各自的包中运行，8 个使用模拟设备。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -108,11 +108,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## ImGui
 
-版本 2.33.0，共 36 个范例。
+版本 2.34.0，共 37 个范例。
 
-**合并目录离线运行（28）**
+**合并目录离线运行（29）**
 
-[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[carton](../lib/bindings/imgui/examples/carton.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[confirm_dispatch](../lib/bindings/imgui/examples/confirm_dispatch.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[dispatch_menu](../lib/bindings/imgui/examples/dispatch_menu.xl)、[dock_history](../lib/bindings/imgui/examples/dock_history.xl)、[dock_load](../lib/bindings/imgui/examples/dock_load.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[load_pages](../lib/bindings/imgui/examples/load_pages.xl)、[locate_carton](../lib/bindings/imgui/examples/locate_carton.xl)、[packing_layout](../lib/bindings/imgui/examples/packing_layout.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[recount](../lib/bindings/imgui/examples/recount.xl)、[release_load](../lib/bindings/imgui/examples/release_load.xl)、[shipment_tree](../lib/bindings/imgui/examples/shipment_tree.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[station_colors](../lib/bindings/imgui/examples/station_colors.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
+[aisle_sign](../lib/bindings/imgui/examples/aisle_sign.xl)、[bin_label](../lib/bindings/imgui/examples/bin_label.xl)、[carton](../lib/bindings/imgui/examples/carton.xl)、[command](../lib/bindings/imgui/examples/command.xl)、[confirm_dispatch](../lib/bindings/imgui/examples/confirm_dispatch.xl)、[controller_monitor](../lib/bindings/imgui/examples/controller_monitor.xl)、[dispatch_menu](../lib/bindings/imgui/examples/dispatch_menu.xl)、[dock_history](../lib/bindings/imgui/examples/dock_history.xl)、[dock_load](../lib/bindings/imgui/examples/dock_load.xl)、[frame](../lib/bindings/imgui/examples/frame.xl)、[label_clip](../lib/bindings/imgui/examples/label_clip.xl)、[lane_pick](../lib/bindings/imgui/examples/lane_pick.xl)、[load_pages](../lib/bindings/imgui/examples/load_pages.xl)、[locate_carton](../lib/bindings/imgui/examples/locate_carton.xl)、[packing_layout](../lib/bindings/imgui/examples/packing_layout.xl)、[packing_proof](../lib/bindings/imgui/examples/packing_proof.xl)、[paste_order](../lib/bindings/imgui/examples/paste_order.xl)、[preview_size](../lib/bindings/imgui/examples/preview_size.xl)、[price_fit](../lib/bindings/imgui/examples/price_fit.xl)、[product_picker](../lib/bindings/imgui/examples/product_picker.xl)、[recount](../lib/bindings/imgui/examples/recount.xl)、[release_load](../lib/bindings/imgui/examples/release_load.xl)、[shipment_tree](../lib/bindings/imgui/examples/shipment_tree.xl)、[shipping_labels](../lib/bindings/imgui/examples/shipping_labels.xl)、[station_colors](../lib/bindings/imgui/examples/station_colors.xl)、[widgets](../lib/bindings/imgui/examples/widgets.xl)、[work_note](../lib/bindings/imgui/examples/work_note.xl)、[zone_font](../lib/bindings/imgui/examples/zone_font.xl)、[zone_sign](../lib/bindings/imgui/examples/zone_sign.xl)
 
 **逐包运行（8）**
 
@@ -128,11 +128,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## PDFio
 
-版本 2.19.0，共 19 个范例。
+版本 2.20.0，共 20 个范例。
 
-**合并目录离线运行（19）**
+**合并目录离线运行（20）**
 
-[bin_capacity](../lib/bindings/pdf/examples/bin_capacity.xl)、[check_marks](../lib/bindings/pdf/examples/check_marks.xl)、[compose](../lib/bindings/pdf/examples/compose.xl)、[content_audit](../lib/bindings/pdf/examples/content_audit.xl)、[document](../lib/bindings/pdf/examples/document.xl)、[document_options](../lib/bindings/pdf/examples/document_options.xl)、[draw](../lib/bindings/pdf/examples/draw.xl)、[embed_font](../lib/bindings/pdf/examples/embed_font.xl)、[gray_strip](../lib/bindings/pdf/examples/gray_strip.xl)、[image](../lib/bindings/pdf/examples/image.xl)、[inspect](../lib/bindings/pdf/examples/inspect.xl)、[invoice](../lib/bindings/pdf/examples/invoice.xl)、[merge](../lib/bindings/pdf/examples/merge.xl)、[negative](../lib/bindings/pdf/examples/negative.xl)、[scan_rows](../lib/bindings/pdf/examples/scan_rows.xl)、[seat_changes](../lib/bindings/pdf/examples/seat_changes.xl)、[stamp_coverage](../lib/bindings/pdf/examples/stamp_coverage.xl)、[stock_heatmap](../lib/bindings/pdf/examples/stock_heatmap.xl)、[stream_output](../lib/bindings/pdf/examples/stream_output.xl)
+[bin_capacity](../lib/bindings/pdf/examples/bin_capacity.xl)、[check_marks](../lib/bindings/pdf/examples/check_marks.xl)、[compose](../lib/bindings/pdf/examples/compose.xl)、[content_audit](../lib/bindings/pdf/examples/content_audit.xl)、[document](../lib/bindings/pdf/examples/document.xl)、[document_options](../lib/bindings/pdf/examples/document_options.xl)、[draw](../lib/bindings/pdf/examples/draw.xl)、[embed_font](../lib/bindings/pdf/examples/embed_font.xl)、[gray_strip](../lib/bindings/pdf/examples/gray_strip.xl)、[image](../lib/bindings/pdf/examples/image.xl)、[inspect](../lib/bindings/pdf/examples/inspect.xl)、[invoice](../lib/bindings/pdf/examples/invoice.xl)、[merge](../lib/bindings/pdf/examples/merge.xl)、[negative](../lib/bindings/pdf/examples/negative.xl)、[parcel_seals](../lib/bindings/pdf/examples/parcel_seals.xl)、[scan_rows](../lib/bindings/pdf/examples/scan_rows.xl)、[seat_changes](../lib/bindings/pdf/examples/seat_changes.xl)、[stamp_coverage](../lib/bindings/pdf/examples/stamp_coverage.xl)、[stock_heatmap](../lib/bindings/pdf/examples/stock_heatmap.xl)、[stream_output](../lib/bindings/pdf/examples/stream_output.xl)
 
 ## Sciter
 
