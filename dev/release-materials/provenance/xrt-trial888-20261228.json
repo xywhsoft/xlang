@@ -1,0 +1,240 @@
+{
+  "scope": "Windows x64 888. Rebuilt XHTTP with in-place form decoding and a new offline lesson.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "mainline": "b6c07e3b0",
+  "archive": "xlang-xrt25-windows-x64-888-work4.zip",
+  "bytes": 40053978,
+  "sha256": "7fa03a5046be122aa96d2e7940cc8b00c34d7b21233398c3cf29f2fcf2d91a86",
+  "files": 1969,
+  "tree": {
+    "runtimeSha256": "a783089489a5cc9d1ef2019cb44346f1d9edce1f9c20191ec0dce74bf3cbabed",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1954,
+    "guide": {
+      "programs": 888,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 900,
+  "extensionEntries": 16246,
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 97,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 56,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 70,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 29,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 48,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 12,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 91,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xhttp/examples/form_in_place.xl": "space 32\nsample 2 0 255",
+    "extlibs/xhttp/examples/edit_request_fields.xl": "2 1\nready",
+    "extlibs/xoauth2/examples/choose_scope.xl": "preview profile\nselected email",
+    "extlibs/xmqtt/examples/copy_publish_payload.xl": "first 3 0100ff\nnext 2 8000",
+    "extlibs/xllm-session/examples/state_buffer.xl": "model_in_flight\nidle",
+    "extlibs/xhttp/examples/query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
+    "extlibs/xhttp/examples/query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "extlibs/xhttp/examples/query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
+    "extlibs/xhttp/examples/query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+    "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xhttp/examples/form_in_place.xl"
+  ],
+  "upstreamComparison": {
+    "lockedRevision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+    "comparedRevision": "00378029b3f646f693296709ae324f6b5352bf9c",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "2eb5259cc44e847570f163bb852a6863968c530040f11e7527808b6578f09e43",
+      "compared": "c5e56c11b301def498ddb26563198217f3972e508c2af8b23c9e1bdddd8e8d36"
+    }
+  },
+  "frontendInputs": 1204,
+  "frontendXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "changedSince887": [
+    "README.md",
+    "examples/README.md",
+    "examples/packages/xhttp.md",
+    "extlibs/xhttp/README.md",
+    "extlibs/xhttp/examples/form_in_place.xl",
+    "extlibs/xhttp/include/xlang_xhttp_form.h",
+    "extlibs/xhttp/native/form.c",
+    "extlibs/xhttp/native/static/libxhttp_native.a",
+    "extlibs/xhttp/native/static/xlang.package.json",
+    "extlibs/xhttp/native/xhttp_native.dll",
+    "extlibs/xhttp/src/form.xl",
+    "extlibs/xhttp/xlang.package.json",
+    "xrt25-887.html",
+    "xrt25-888.html"
+  ],
+  "unitTests": 278,
+  "notes": [
+    "All 888 downloads checked with 12 support files. All 899 existing lesson inputs match the 887 kit. All packages outside XHTTP are unchanged.",
+    "23 JIT smoke cases. The new downloaded lesson was also executed as a standalone program. Full rerun and benchmarks are separate.",
+    "New FormIndex and FormCodec overloads were checked against the catalog and downloadable source. The installed SDK was not changed."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "form583/xlang-xrt25-windows-x64-888-work4.zip": "7fa03a5046be122aa96d2e7940cc8b00c34d7b21233398c3cf29f2fcf2d91a86",
+    "form583/xrt25-888.html": "21cefa50d24e104c5d4a379c20b672e5f95c5e060fe68901f89ef0c36552b660",
+    "form583/ntrial1/inputs.json": "2e6c998d19f4d55b0a4e5d274ba8d51ba34d050f55f3b7376ab32451c4a6855c",
+    "form583/ntrial1/trial.json": "d854945f5e9bd35ace092bd8260a3b0caaf2714972a5eede75903405c3013c58",
+    "form583/extra1/report.json": "e691a19cd381a8e08ff66bd65b3f476c82f960d310020b053606a24a4088af4f",
+    "form583/extra1-step.log": "6b7fd2b7ff1bd92e7c53d77c0e010ded459eeff4503ccba282a171541a78ef1d",
+    "form583/ntrial1-step.log": "f1b0b8ad6b6b550c7985a2ea4dee50cc6d96b571c824f7777243378f3ed1f4c0",
+    "form583/stage/report.json": "968fbe49a8fd1173cc8c6a7d18c0655dd70beb9f4a56ecf9965d05bb6a1d8ae4",
+    "form583/kit/report.json": "650aca14809594b378d476090a8dbc330715f74ea3859b0d2595a19d5f0554a8",
+    "form583/nativecat5-catalog/generation-report.json": "d4f3987f2579bc8dc5ab71afa2ad461788c3d16ffb8100eaaed734696ac4abd9",
+    "form583/nativecat5-catalog/frontend/build-report.json": "691f159109058c80351b2d803c0ed55c351835feb1e3c1dc20321745848737f0",
+    "form583/nativecat5-catalog/commands.json": "0fa3ad5f570bd004c699ce1305be336502ff07ea5ef0d3f8f54e181cefeb0663",
+    "form583/nativecat5-pin.json": "2c4d272df115ca66143328930f97728e0fe5b05a3138e583ffe063db88e425c2",
+    "form583/nativecat5-frontend.log": "5981f6bbfa8103bf1b037174c47755e34a9a71346a31d89a04eeace59c82ddd0",
+    "form583/nativecat5-step.log": "a321a0224f0a0adc2a484052ba6838ce4018b6f2d21785005e74faac367de828",
+    "form583/nbrowser1.json": "444dcb073cad90279f8e46c122fa88cf0d477e078a7049c5c5c7bed84af55a27",
+    "form583/freshcat5.py": "afd47230c9f98bb638630119491251d86d84f42620795e0109be9413d1bd7fe0",
+    "form583/browser5.py": "7d83dca03342ed3ffe10a184379c380f2b30dd005c0dd62b31a0458435d999c4",
+    "form583/pack3.py": "c16d020d7366cae5f22aabdfeaa8c04f7a02fd5c5f606fba5a6eef919ece6002",
+    "form583/extra.py": "08b45b475fd580b4969b34702c80efca658b204246e4a2a045e0bf07087030a1",
+    "form583/assemble.py": "33dbe78224cd552ba4347d1c229d8fc15d06bf77a8dbc2c1a8fca5041fbfe8e7",
+    "form583/review888.log": "ac3cd7630f5ef68f131a86b0672d08afa71587e6d000883a2729bf2b282fbf7f",
+    "form583/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d",
+    "form583/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "form583/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "form583/deliver3.log": "b4e375cb6d15ba440c8812faa0edc27fba9247876fc298f93cec51874f3b1b0d",
+    "form583/deliver3.py": "926b8e6ab1ce474bb46318d91d2da6f4ad9b7eea1926c9379cae510676d8af0c",
+    "form583/native/build.json": "01f9d5d4ca42679f7dcd2368082403ea412287cd2e9bc01741eecb3708b8cd8c",
+    "headers581/native/build.json": "16987760f1889c148569ceb3bbcc355c0094702878f1e675301ecfcac13a05e5",
+    "closure574/validated.json": "72e7099e1f97dc68f4eea043b39b9a16ed4d6d289034ef33ba819b4bbcffb807",
+    "headers581/ntrial1/inputs.json": "add3691a54ff5b36b960f5be71f61f7af1aa126b615778e156cae384a0f9fc61",
+    "form583/catalog-src/lib/xrt/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "form583/run1/native/report.json": "abbb5597851940935010e8c1a1475f4b3ef762e9f3e1d9698575a793592f21e4",
+    "form583/comparison-00378029.json": "579439a0273d8d679e482c0aa4de915f2e559b5a14e64fbd1ad9553d07dbe557",
+    "form583/unit1.json": "a5a4709fbcbfdc5de5c0a3669230fd448d563122d9f1a3e176346f115c9032fb",
+    "form583/unit1.log": "f3d0145afdc5cbf76c30e0dbdc0156d136736a012ede469cc5a47943365f5e94",
+    "form583/main.py": "64067454e09888909f7c0b74183e408422767e66893772943059dd70efb8270f",
+    "form583/src/tools/snapshot_xrt_extlibs.py": "b89681e3bc9d86fb4cb499d759e2d2521b6f2557ddd51857904bd61bc5733b65",
+    "form583/trace1.json": "f6de71e7242b95910a6273508dc9904067a4c022e0b116b27a94279f179e9f9f",
+    "form583/combined1/passed.json": "0d4c21baca6f1b0d50634b2eb5043c75d9408fc19318a3431bd3ba25e0d561f4",
+    "form583/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "form583/active1.log": "49d83fc10f5c20910b73d29a17f53bd854e1f2f36909182c76af65545deae821",
+    "form583/active1.json": "11342f11d0452ccc51cd7df539ae1cb7e1cfba8a02f5059e0e5b29d7bfc39904",
+    "form583/active.py": "c9f1de6c090e2d06d23d7636a55b7c3ef5aa465c3c6f191bfec88a8c5d7a8cfe"
+  }
+}
