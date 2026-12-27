@@ -1,0 +1,21 @@
+// 运行 xl run examples/learn/extlibs/xml-sax/15_byte_location.xl
+// 预期逐行输出 3、2、9、18。
+// 需要发行目录中的 xml.sax 1.0.0（ABI 1）。
+// 已收到部分事件仍可能解析失败。这里要等 parse 正常结束，才把整份输入视为有效。
+
+import xml.sax
+
+func main(...) as int
+    try
+        xml.sax.parse("<menu>\n<item>茶</menu>", func(var event)
+            // 只验证格式，忽略已读到的事件。
+        end)
+        println("complete")
+    catch ValueError problem
+        println(xml.sax.errorCode())
+        println(xml.sax.errorLine())
+        println(xml.sax.errorColumn())
+        println(xml.sax.errorOffset())
+    end
+    return 0
+end

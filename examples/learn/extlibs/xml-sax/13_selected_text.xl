@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/xml-sax/13_selected_text.xl
+// 预期逐行输出 tea & milk、rice。
+// 需要发行目录中的 xml.sax 1.0.0（ABI 1）。
+// 这份菜单中 item 不会互相嵌套。开始时清空缓冲，收到文本时追加，结束时才输出一件商品。
+
+import xml.sax
+
+func main(...) as int
+    bool readingItem = false
+    string label = ""
+    string source = "<menu><title>Sale</title><item>tea &amp; milk</item><item>rice</item></menu>"
+    xml.sax.parse(source, func(var event)
+        if event["type"] == "start" and event["name"] == "item" then
+            readingItem = true
+            label = ""
+        elseif event["type"] == "text" and readingItem then
+            label += string(event["text"])
+        elseif event["type"] == "end" and event["name"] == "item" then
+            println(label)
+            readingItem = false
+        end
+    end)
+    return 0
+end

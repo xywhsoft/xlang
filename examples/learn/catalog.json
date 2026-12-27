@@ -25849,6 +25849,66 @@
       }
     },
     {
+      "path": "extlibs/xml-dom/13_document_root.xl",
+      "title": "从文档节点走到根元素和文本",
+      "stdout": "item\n1\ntea\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/14_text_node.xl",
+      "title": "修改文本节点并从父元素读回正文",
+      "stdout": "1\n3\ntea\nrice\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/15_attribute_map.xl",
+      "title": "按名称读取两个属性再移除可选项",
+      "stdout": "A1\ncup\ntrue\nfalse\nnone\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/16_comment.xl",
+      "title": "给菜单添加注释并检查序列化结果",
+      "stdout": "comment\ntoday\ntea\ntrue\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/17_processing_instruction.xl",
+      "title": "创建处理指令并区分目标和内容",
+      "stdout": "processingInstruction\nlabel\nmenu\ntrue\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-dom/18_byte_location.xl",
+      "title": "比较中文标签内容后的列值和字节偏移",
+      "stdout": "3\n2\n9\n18\n",
+      "extension": {
+        "name": "xml.dom",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
       "path": "extlibs/xml-etree/01_find_descendants.xl",
       "title": "查询多层嵌套的 XML 后代元素",
       "stdout": "tea\nrice\n",
@@ -26122,6 +26182,56 @@
       "path": "extlibs/xml-sax/10_limit_input_by_utf8_bytes.xl",
       "title": "按 UTF-8 字节数限制 XML 输入",
       "stdout": "10\ninput limit\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/11_empty_element.xl",
+      "title": "观察空元素的两个事件",
+      "stdout": "start\nend\ntrue\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/12_collect_names.xl",
+      "title": "在回调中只统计商品而跳过标题",
+      "stdout": "2\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/13_selected_text.xl",
+      "title": "只拼合商品正文并跳过标题",
+      "stdout": "tea & milk\nrice\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/14_parse_file.xl",
+      "title": "用文件回调累计数量属性",
+      "stdout": "10\n",
+      "extension": {
+        "name": "xml.sax",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
+      "path": "extlibs/xml-sax/15_byte_location.xl",
+      "title": "在流式解析中定位错误并与文档树对照",
+      "stdout": "3\n2\n9\n18\n",
       "extension": {
         "name": "xml.sax",
         "version": "1.0.0",

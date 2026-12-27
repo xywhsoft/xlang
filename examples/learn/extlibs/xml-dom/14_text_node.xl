@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/14_text_node.xl
+// 预期逐行输出 1、3、tea、rice。
+// 需要发行目录中的 xml.dom 1.0.0（ABI 1）。
+// nodeType 的 1 表示元素，3 表示文本。修改子节点的 value，父元素的 textContent 也随之变化。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<item>tea</item>")
+    auto entry = document.documentElement
+    auto content = entry.child(0)
+    println(entry.nodeType)
+    println(content.nodeType)
+    println(content.value)
+    content.value = "rice"
+    println(entry.textContent)
+    return 0
+end

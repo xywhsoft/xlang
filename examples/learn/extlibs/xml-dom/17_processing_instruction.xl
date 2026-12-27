@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/17_processing_instruction.xl
+// 预期逐行输出 processingInstruction、label、menu、true。
+// 需要发行目录中的 xml.dom 1.0.0（ABI 1）。
+// 处理指令的第一个参数是目标名，第二个是指令内容。这里只保存文本，不执行指令。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<item>tea</item>")
+    auto info = document.createProcessingInstruction("label", "menu")
+    document.documentElement.appendChild(info)
+    println(info.typeName)
+    println(info.name)
+    println(info.value)
+    println(document.stringify() == "<item>tea<?label menu?></item>")
+    return 0
+end

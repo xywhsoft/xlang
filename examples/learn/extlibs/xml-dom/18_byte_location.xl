@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/18_byte_location.xl
+// 预期逐行输出 3、2、9、18。
+// 需要发行目录中的 xml.dom 1.0.0（ABI 1）。
+// item 尚未闭合。先记录错误码和位置，再把“茶”换成“a”，比较列值与 UTF-8 字节偏移。
+
+import xml.dom
+
+func main(...) as int
+    try
+        xml.dom.parse("<menu>\n<item>茶</menu>")
+    catch ValueError problem
+        println(xml.dom.errorCode())
+        println(xml.dom.errorLine())
+        println(xml.dom.errorColumn())
+        println(xml.dom.errorOffset())
+    end
+    return 0
+end

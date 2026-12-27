@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/16_comment.xl
+// 预期逐行输出 comment、today、tea、true。
+// 需要发行目录中的 xml.dom 1.0.0（ABI 1）。
+// 注释参与序列化，但不计入元素正文。试着只改动注释中的 today。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<menu>tea</menu>")
+    auto menu = document.documentElement
+    auto note = document.createComment("today")
+    menu.appendChild(note)
+    println(note.typeName)
+    println(note.value)
+    println(menu.textContent)
+    println(document.stringify() == "<menu>tea<!--today--></menu>")
+    return 0
+end

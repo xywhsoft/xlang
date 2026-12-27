@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/13_document_root.xl
+// 预期逐行输出 item、1、tea。
+// 需要发行目录中的 xml.dom 1.0.0（ABI 1）。
+// 从 documentElement 取得根元素。元素的名字是 item，内部唯一的子节点保存文字。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<item>tea</item>")
+    auto entry = document.documentElement
+    println(entry.name)
+    println(entry.childCount)
+    println(entry.child(0).value)
+    return 0
+end

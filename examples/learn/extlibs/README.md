@@ -153,7 +153,7 @@ python -X utf8 tools/check_learning_examples.py --package-root lib/bindings --ch
 
 ### XML SAX 1.0.0
 
-- [XML SAX 流式读取](xml-sax/README.md)，从开始事件走到命名空间、回调及诊断。
+- [XML SAX 流式读取](xml-sax/README.md)，从空元素的一对事件走到[提取商品名](xml-sax/13_selected_text.xl)、文件统计及诊断。
 
 ### RSS 1.0.0
 

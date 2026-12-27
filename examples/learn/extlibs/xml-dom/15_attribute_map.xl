@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-dom/15_attribute_map.xl
+// 预期逐行输出 A1、cup、true、false、none。
+// 需要发行目录中的 xml.dom 1.0.0（ABI 1）。
+// 属性表按名字索引。第一次删除会改变节点，第二次删除同一属性时已经找不到它。
+
+import xml.dom
+
+func main(...) as int
+    auto document = xml.dom.parse("<item id='A1' unit='cup'>tea</item>")
+    auto entry = document.documentElement
+    var fields = entry.attributes
+    println(fields["id"])
+    println(fields["unit"])
+    println(entry.removeAttribute("unit"))
+    println(entry.removeAttribute("unit"))
+    println(entry.getAttribute("unit", "none"))
+    return 0
+end

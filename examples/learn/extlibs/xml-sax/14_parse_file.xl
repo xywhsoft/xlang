@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/extlibs/xml-sax/14_parse_file.xl
+// 预期输出 10。
+// 需要发行目录中的 xml.sax 1.0.0（ABI 1）。
+// 每个 item 的 qty 都是十进制整数文本。parseFile 负责读取和关闭文件，回调只负责统计。
+
+import xml.sax
+
+func main(...) as int
+    string work = dir.temp(prefix="xlang-sax-total-")
+    try
+        string source = "<menu><item qty='3'/><item qty='7'/></menu>"
+        string target = path.join(work, "menu.xml")
+        assert file.writeText(target, source)
+        int total = 0
+        xml.sax.parseFile(target, func(var event)
+            if event["type"] == "start" and event["name"] == "item" then
+                var fields = event["attributes"]
+                total += int(string(fields["qty"]))
+            end
+        end)
+        println(total)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

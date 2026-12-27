@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-sax/11_empty_element.xl
+// 预期逐行输出 start、end、true。
+// 需要发行目录中的 xml.sax 1.0.0（ABI 1）。
+// 空标签里没有正文，依然会收到一对开始和结束事件。把输入改成 <item>tea</item> 再比较。
+
+import xml.sax
+
+func main(...) as int
+    auto events = xml.sax.reader("<item/>")
+    try
+        println(events.next()["type"])
+        println(events.next()["type"])
+        println(events.next() == null)
+    finally
+        events.close()
+    end
+    return 0
+end

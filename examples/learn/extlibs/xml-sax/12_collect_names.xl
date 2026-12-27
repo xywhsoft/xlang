@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/xml-sax/12_collect_names.xl
+// 预期输出 2。
+// 需要发行目录中的 xml.sax 1.0.0（ABI 1）。
+// 只数 item 的开始事件。若同时计入结束事件，每件商品就会被数两次。
+
+import xml.sax
+
+func main(...) as int
+    int count = 0
+    string source = "<menu><title>Sale</title><item/><item/></menu>"
+    xml.sax.parse(source, func(var event)
+        if event["type"] == "start" and event["name"] == "item" then
+            count += 1
+        end
+    end)
+    println(count)
+    return 0
+end
