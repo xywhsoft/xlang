@@ -1,0 +1,19 @@
+{
+  "format": "xlang-package-1",
+  "name": "mdns",
+  "version": "2.0.0",
+  "abiVersion": "1",
+  "kind": "xlang-extlib",
+  "artifact": {
+    "kind": "source",
+    "xlSources": [
+      "src/names.xl",
+      "src/packet.xl",
+      "src/resolve.xl"
+    ],
+    "cSources": []
+  },
+  "links": [],
+  "loadlibs": [],
+  "dependencies": []
+}

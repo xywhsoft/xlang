@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 52 个 Windows x64 候选，其中 25 个为纯源码包，27 个携带上游原生库。另 7 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `mdns` 的指定服务解析和本机互通验证。
+2026-12-28 已有 53 个 Windows x64 候选，其中 26 个为纯源码包，27 个携带上游原生库。另 6 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `snmp` 的应用指标读取和本机协议互通。
 
 ### 原生机器学习包设计
 
@@ -185,6 +185,10 @@
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
+
+[mdns 2.0.0](../lib/bindings/mdns/README.md) 支持通过指定 IPv4 接口解析已知的本地主机和 DNS-SD 服务实例，校验单播应答并解析压缩名称。运行 `python -B tools/check_mdns_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[7 个入口](../dev/release-materials/provenance/core-net-mdns-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。Python Zeroconf 0.148.0 在回环接口注册随机中文实例，核对 SRV、TXT 和 A 查询、二进制属性及超时。另测 PTR、零 TTL、错误事务号、循环指针及数据截断。两次归档一致。IPv6、常驻服务发布、物理网络与其他平台仍待开发或验证。
 
 [rtmp 2.0.0](../lib/bindings/rtmp/README.md) 增加 RTMP v3 直播会话、分块、AMF0 命令、心跳确认和 FLV 标签读写。运行 `python -B tools/check_rtmp_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

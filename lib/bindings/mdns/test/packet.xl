@@ -1,0 +1,45 @@
+import mdns
+
+func invalid(bytes request, string hex)
+    try
+        mdns.answers(request,codec.hexDecode(hex))
+        assert false, "bad DNS packet"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    bytes request = mdns.query("Desk.local.",1,0x1234)
+    assert codec.hexEncode(request) == "123400000001000000000000044465736b056c6f63616c0000010001"
+    string header = "123484000001000100000000046465736b056c6f63616c0000010001"
+    string data = "c00c000100010000000a00047f000001"
+    auto records = mdns.answers(request,codec.hexDecode(header + data))
+    assert records.length == 1 and records[0].address == "127.0.0.1" and records[0].ttl == 10
+    assert mdns.answers(request,codec.hexDecode(header + "c00c000100010000000000047f000001")).length == 0
+    assert mdns.answers(request,codec.hexDecode(header + "c011000100010000000a00047f000001")).length == 0
+    assert mdns.answers(request,codec.hexDecode(header + "c00c000100030000000a00047f000001")).length == 0
+    invalid(mdns.query("desk.local",1,1),header+data)
+    invalid(mdns.query("other.local",1,0x1234),header+data)
+    invalid(request,"123486000001000100000000046465736b056c6f63616c0000010001"+data)
+    invalid(request,header+"c01c000100010000000a00047f000001")
+    invalid(request,header+"c0")
+    invalid(request,header+"c00c000100010000000a00047f00")
+    invalid(request,header+data+"00")
+
+    // 指向问题中 local 标签的 SRV 目标。
+    bytes srv = mdns.query("desk.local",33,0x1234)
+    string prefix = "123484000001000100000000046465736b056c6f63616c0000210001c00c002100010000000a"
+    auto result = mdns.answers(srv,codec.hexDecode(prefix+"000d0001000201bb04686f7374c011"))
+    assert result[0].priority == 1 and result[0].weight == 2
+    assert result[0].port == 443 and result[0].target == "host.local"
+    invalid(srv,prefix+"000c0001000201bb04686f7374c011")
+    invalid(srv,prefix+"00080001000201bbc02e")
+    bytes txt = mdns.query("desk.local",16,0x1234)
+    string pre = "123484000001000100000000046465736b056c6f63616c0000100001c00c001000010000000a"
+    auto empty = mdns.answers(txt,codec.hexDecode(pre+"000100"))
+    assert empty[0].items.length == 1 and empty[0].items[0].length == 0
+    invalid(txt,pre+"000203ff")
+    auto ptr = mdns.answers(mdns.query("desk.local",12,0x1234),codec.hexDecode("123484000001000100000000046465736b056c6f63616c00000c0001c00c000c00010000000a000502786cc00c"))
+    assert ptr[0].target == "xl.desk.local"
+    return 0
+end

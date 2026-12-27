@@ -1,0 +1,85 @@
+{
+  "name": "mdns",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/resolve.xl": "6afd74a38803da6eeade2fd05141a319dded757855f4fcb0efe476e3267259dd",
+    "README.md": "dbb03b2a1965d9b8fdf4e6d7231746bc4260ba432aab4ac2c0e736bc3a013727",
+    "src/names.xl": "14a6585c09bd964a91de4c0d36692d29530787c148f33076ac4e8ad16caae4d3",
+    "src/packet.xl": "6d629ac07b2ee1f893a27de3257a95507947d4030ae0ec81a55cde3dc4caaf5c",
+    "src/resolve.xl": "7602f26886e21fbaccf26353461312fa35b6cb6c8477b5beea7817bff318622f",
+    "test/errors.xl": "871e48293d8ca2eafe5b57d804d15382b9ea21e664bced59d9900d9f4ea36c5d",
+    "test/packet.xl": "682164c71817f999bf1c421abd3f4c36bf7f6e96383f4f01c2cf3d0488bffc1c",
+    "test/service.xl": "d22a4af7c7717091ffc6166f9afd7b1c8d3eacc7cfaa56b9be0591998ede7ff4",
+    "xlang.package.json": "961b072226dece1a4825852248042fcda709ed288dfec7c478e1d0b222271c3a"
+  },
+  "tests": [
+    {
+      "source": "extlib_mdns.xl",
+      "sha256": "7b9c1ce68dcb1caaa2417dbdac65ce6a712b3456c527016f3c9c947075685d15"
+    },
+    {
+      "source": "resolve.xl",
+      "sha256": "6afd74a38803da6eeade2fd05141a319dded757855f4fcb0efe476e3267259dd"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "871e48293d8ca2eafe5b57d804d15382b9ea21e664bced59d9900d9f4ea36c5d"
+    },
+    {
+      "source": "packet.xl",
+      "sha256": "682164c71817f999bf1c421abd3f4c36bf7f6e96383f4f01c2cf3d0488bffc1c"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "d22a4af7c7717091ffc6166f9afd7b1c8d3eacc7cfaa56b9be0591998ede7ff4"
+    },
+    {
+      "source": "01_round_trip_service_labels.xl",
+      "sha256": "16efe73d4bb38addbe4b26bf2743e00d979363395296e32a4db83be3e0e7ede7"
+    },
+    {
+      "source": "02_estimate_ptr_question_size.xl",
+      "sha256": "f9cf7da207e623812d2472d33f9876799dd542f02f513d99b074a7ba6ab364e0"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/mdns-win_x64-l2800u9o/mdns-win_x64.zip",
+  "archiveSha256": "ae71a78e0b9f240ad7beb154b6e5c82cbbfa29e79e8570f17050d1412563b423",
+  "reference": {
+    "zeroconf": "0.148.0",
+    "sha256": {
+      "zeroconf-0.148.0-cp312-cp312-win_amd64.whl": "cec84ae7028db4a3addcc18628d12456cf39a9e973abee4a41e3b94d0db7df4c",
+      "ifaddr-0.2.0-py3-none-any.whl": "085e0305cfe6f16ab12d72e2024030f5d52674afad6911bb1eee207177b8a748"
+    },
+    "interface": "127.0.0.1",
+    "service": "_xlmedia._tcp.local.",
+    "port": 17653,
+    "modes": [
+      "jit",
+      "aot"
+    ]
+  },
+  "builders": {
+    "check_mdns_extlib.py": "d419fa350896373b5c31935e6f0b6c7a4ff8c442a9b95cef52b48bb5e57805c6",
+    "check_ml_extlibs.py": "49f32ae3a33db788491b2578a2e0ade925ba729f2ab86d79509d4509d1e2d2f7",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Python Zeroconf loopback service and ephemeral IPv4 multicast client",
+    "named SRV, TXT and A lookups with UTF-8 and binary properties, missing host timeout",
+    "compressed names, PTR, TTL zero, invalid IDs, pointers, question mismatch, truncated replies",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/mdns-win_x64-repeat-vpj0qnr5/mdns-win_x64.zip",
+    "archiveSha256": "ae71a78e0b9f240ad7beb154b6e5c82cbbfa29e79e8570f17050d1412563b423"
+  }
+}

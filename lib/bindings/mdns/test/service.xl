@@ -1,0 +1,19 @@
+import mdns
+
+func main(...) as int
+    string instance = string(arg[1])
+    string service = string(arg[2])
+    string host = string(arg[3])
+    auto found = mdns.resolveService(instance,service,"127.0.0.1",12000)
+    assert found.host + "." == host and found.port == 17653
+    assert found.addresses.length == 1 and found.addresses[0] == "127.0.0.1"
+    assert found.txt.length == 2 and found.txt[0] == string.bytes("path=/测试") and found.txt[1] == b"id=\x00\xff"
+    auto ips = mdns.resolveIPv4(host,"127.0.0.1",10000)
+    assert ips.length == 1 and ips[0] == "127.0.0.1"
+    try
+        mdns.resolveIPv4("unavailable-" + host,"127.0.0.1",350)
+        assert false, "missing record"
+    catch TimeoutError problem
+    end
+    return 0
+end

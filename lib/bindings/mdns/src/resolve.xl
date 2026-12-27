@@ -1,0 +1,150 @@
+func hostLabels(string name) as bytes
+    bytes encoded = labels(name)
+    string host = string.lower(dotted(encoded))
+    if not host.endsWith(".local") then throw ValueError "Expected a named .local host" end
+    return encoded
+end
+
+func serviceLabels(string instance, string service) as bytes
+    bytes suffix = labels(service)
+    auto parts = string.split(string.lower(dotted(suffix)),".")
+    if parts.length != 3 or not parts[0].startsWith("_") or string.byteLen(parts[0]) < 2
+        throw ValueError "Invalid DNS-SD service"
+    end
+    if (parts[1] != "_tcp" and parts[1] != "_udp") or parts[2] != "local"
+        throw ValueError "Expected a local TCP or UDP service"
+    end
+    auto out = Buffer()
+    label(out,instance)
+    out.append(suffix)
+    if out.length > 255 then throw ValueError "Service name too long" end
+    return out.toBytes()
+end
+
+func remaining(uint64 deadline) as int
+    uint64 now = time.monotonic()
+    if now >= deadline then throw TimeoutError "mDNS lookup timed out" end
+    return int(deadline-now)
+end
+
+// 使用指定网卡的临时端口发问，不与系统常驻的 5353 监听器争用端口。
+class Resolver
+    private NetEngine engine
+    private UdpSocket? channel
+    private uint64 deadline
+    private bool localOnly
+
+    create(string interfaceIp, int timeoutMs)
+        if timeoutMs < 1 or timeoutMs > 60000 then throw ValueError "Invalid mDNS timeout" end
+        auto address = NetAddress.parse(interfaceIp)
+        if address.family != 4 or address.text() == "0.0.0.0" then throw ValueError "Specify a local IPv4 interface" end
+        self.localOnly = address.text().startsWith("127.")
+        self.deadline = time.monotonic()+uint64(timeoutMs)
+        self.engine = NetEngine(NetEngineOptions().withWorkers(1))
+        bool ready = false
+        try
+            self.engine.start()
+            auto sock = udp.bind(self.engine,address)
+            self.channel = sock
+            auto status = sock.wait(UdpWait.open,remaining(self.deadline))
+            if status == NetStatus.timeout then throw TimeoutError "mDNS socket timed out" end
+            if status != NetStatus.ok then throw IOError "mDNS bind failed" end
+            sock.setMulticastInterface(address)
+            sock.setMulticastHopLimit(255)
+            sock.setMulticastLoop(true)
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    func close()
+        auto sock = self.channel
+        self.channel = null
+        if sock != null then sock.close() end
+        self.engine.close()
+        self.engine.wait(5000)
+    end
+
+    func ask(bytes name, int kind) as array<Answer>
+        auto sock = self.channel
+        if sock == null then throw RuntimeError "Closed mDNS resolver" end
+        bytes id = crypto.randomBytes(2)
+        bytes request = question(name,kind,(int(id[0]) << 8) | int(id[1]))
+        auto group = NetAddress.parse(multicastAddr(),port())
+        int attempts = 0
+        uint64 retry = 0
+        while true
+            int waitMs = remaining(self.deadline)
+            uint64 now = time.monotonic()
+            if attempts < 3 and now >= retry
+                if sock.sendTo(group,request) != NetStatus.ok then throw IOError "mDNS send failed" end
+                attempts += 1
+                retry = now+uint64(1000)
+            end
+            if attempts < 3 and int(retry-now) < waitMs then waitMs = int(retry-now) end
+            auto status = sock.wait(UdpWait.receive,waitMs)
+            if status == NetStatus.timeout then continue end
+            if status != NetStatus.ok then throw IOError "mDNS receive failed" end
+            auto packet = sock.tryRecv()
+            if packet == null then continue end
+            if packet.truncated or packet.remote.port != port() then continue end
+            if self.localOnly and not packet.remote.text().startsWith("127.") then continue end
+            try
+                auto records = answers(request,packet.bytes())
+                if records.length > 0 then return records end
+            catch ValueError malformed
+                continue
+            end
+        end
+    end
+end
+
+func hostAnswers(Resolver resolver, bytes name) as array<string>
+    array<string> found = []
+    for record in resolver.ask(name,1)
+        found.push(record.address)
+    end
+    return found
+end
+
+export func resolveIPv4(string host, string interfaceIp, int timeoutMs=5000) as array<string>
+    bytes name = hostLabels(host)
+    auto resolver = Resolver(interfaceIp,timeoutMs)
+    try
+        return hostAnswers(resolver,name)
+    finally
+        resolver.close()
+    end
+end
+
+export class Service
+    string host
+    int port
+    array<bytes> txt
+    array<string> addresses
+
+    create(string host, int port, array<bytes> txt, array<string> addresses)
+        self.host = host
+        self.port = port
+        self.txt = txt
+        self.addresses = addresses
+    end
+end
+
+export func resolveService(string instance, string service, string interfaceIp, int timeoutMs=5000) as Service
+    bytes name = serviceLabels(instance,service)
+    auto resolver = Resolver(interfaceIp,timeoutMs)
+    try
+        auto servers = resolver.ask(name,33)
+        auto srv = servers[0]
+        if servers.length != 1 or srv.port == 0 or srv.target == "" then throw IOError "Expected one active SRV record" end
+        bytes host = hostLabels(srv.target)
+        auto texts = resolver.ask(name,16)
+        if texts.length != 1 then throw IOError "Expected one TXT record" end
+        auto ips = hostAnswers(resolver,host)
+        return Service(srv.target,srv.port,texts[0].items,ips)
+    finally
+        resolver.close()
+    end
+end

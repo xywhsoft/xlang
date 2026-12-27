@@ -1,0 +1,173 @@
+func put16(Buffer out, int value)
+    out.appendByte(value >> 8)
+    out.appendByte(value & 255)
+end
+
+func question(bytes name, int kind, int id) as bytes
+    if kind < 1 or kind > 65535 or id < 0 or id > 65535 then throw ValueError "Invalid DNS question" end
+    auto out = Buffer()
+    put16(out,id)
+    out.append(b"\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00")
+    out.append(name)
+    put16(out,kind)
+    put16(out,1)
+    return out.toBytes()
+end
+
+export func query(string name, int qtype=12, int id=0) as bytes
+    return question(labels(name),qtype,id)
+end
+
+export func buildQuery(string name, int qtype=12) as int
+    return query(name,qtype).length
+end
+
+class Reader
+    private bytes data
+    private NetBytes source
+    int pos = 0
+
+    create(bytes data)
+        if data.length < 12 or data.length > 9000 then throw ValueError "Invalid mDNS datagram length" end
+        self.data = data
+        self.source = NetBytes(data)
+    end
+
+    func word(int size) as int
+        if size > self.data.length-self.pos then throw ValueError "Truncated DNS field" end
+        int value = 0
+        for i in range(size)
+            value = (value << 8) | int(self.data[self.pos])
+            self.pos += 1
+        end
+        return value
+    end
+
+    func take(int size) as bytes
+        int start = self.pos
+        if size > self.data.length-start then throw ValueError "Truncated DNS data" end
+        self.pos += size
+        if size == 0 then return b"" end
+        return self.source.toBytes(size,start)
+    end
+
+    // 指针只能向前文跳转，每次跳转收窄读取边界，避免指针或标签形成环。
+    func name() as bytes
+        int cursor = self.pos
+        int endPos = self.data.length
+        int jumps = 0
+        auto out = Buffer()
+        while true
+            if cursor >= endPos then throw ValueError "Truncated DNS name" end
+            int size = int(self.data[cursor])
+            cursor += 1
+            if size >= 192
+                if cursor >= endPos or jumps >= 64 then throw ValueError "Invalid DNS compression" end
+                int dest = ((size & 63) << 8) | int(self.data[cursor])
+                if jumps == 0 then self.pos = cursor+1 end
+                jumps += 1
+                endPos = cursor-1
+                if dest < 12 or dest >= endPos then throw ValueError "Invalid DNS pointer" end
+                cursor = dest
+            elseif size == 0
+                if jumps == 0 then self.pos = cursor end
+                out.appendByte(0)
+                return out.toBytes()
+            else
+                if size > 63 or size > endPos-cursor or out.length + size + 2 > 255
+                    throw ValueError "Invalid DNS label"
+                end
+                out.appendByte(size)
+                out.append(self.source.toBytes(size,cursor))
+                cursor += size
+            end
+        end
+    end
+end
+
+export class Answer
+    int kind
+    int ttl
+    int priority = 0
+    int weight = 0
+    int port = 0
+    string target = ""
+    string address = ""
+    array<bytes> items
+    bytes data
+
+    create(int kind, int ttl, bytes data)
+        self.kind = kind
+        self.ttl = ttl
+        self.data = data
+        self.items = []
+    end
+end
+
+func decodeAnswer(Reader reader, int kind, int ttl, int size) as Answer
+    int start = reader.pos
+    int limit = start + size
+    auto record = Answer(kind,ttl,reader.take(size))
+    if kind == 1
+        if size != 4 then throw ValueError "Invalid IPv4 address" end
+        for i in range(4)
+            if i > 0 then record.address += "." end
+            record.address += string(int(record.data[i]))
+        end
+    elseif kind == 16
+        if size == 0 then throw ValueError "Empty DNS-SD TXT data" end
+        reader.pos = start
+        while reader.pos < limit
+            int n = reader.word(1)
+            if n > limit-reader.pos then throw ValueError "Truncated TXT string" end
+            record.items.push(reader.take(n))
+        end
+    elseif kind == 33 or kind == 12
+        reader.pos = start
+        if kind == 33
+            if size < 7 then throw ValueError "Truncated SRV record" end
+            record.priority = reader.word(2)
+            record.weight = reader.word(2)
+            record.port = reader.word(2)
+        end
+        record.target = dotted(reader.name())
+        if reader.pos != limit then throw ValueError "Unexpected target length" end
+    end
+    return record
+end
+
+// 临时端口发出的单次查询要求应答原样回显 ID 和问题，只接受问题对应的有效答案。
+export func answers(bytes request, bytes response) as array<Answer>
+    auto sent = Reader(request)
+    auto reply = Reader(response)
+    if sent.word(2) != reply.word(2) then throw ValueError "Wrong DNS message ID" end
+    if sent.word(2) != 0 or sent.word(2) != 1 or sent.word(4) != 0 or sent.word(2) != 0
+        throw ValueError "Expected a single DNS question"
+    end
+    int flags = reply.word(2)
+    if (flags & 0xfb0f) != 0x8000 or reply.word(2) != 1 then throw ValueError "Invalid mDNS response" end
+    int count = reply.word(2)
+    int total = count + reply.word(2) + reply.word(2)
+    if total > 256 then throw ValueError "Too many DNS records" end
+    bytes wanted = folded(sent.name())
+    int kind = sent.word(2)
+    if sent.word(2) != 1 or sent.pos != request.length then throw ValueError "Invalid DNS question" end
+    if folded(reply.name()) != wanted or reply.word(2) != kind or reply.word(2) != 1
+        throw ValueError "Wrong DNS question"
+    end
+    array<Answer> result = []
+    for i in range(total)
+        bytes owner = reply.name()
+        int type = reply.word(2)
+        int family = reply.word(2)
+        int ttl = reply.word(4)
+        int size = reply.word(2)
+        if i < count and type == kind and (family & 32767) == 1 and ttl > 0 and folded(owner) == wanted
+            result.push(decodeAnswer(reply,type,ttl,size))
+        else
+            reply.take(size)
+        end
+    end
+    if reply.pos != response.length then throw ValueError "Trailing DNS data" end
+    return result
+end

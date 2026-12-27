@@ -1,0 +1,46 @@
+import mdns
+
+func main(...) as int
+    assert mdns.validName("测试.local.")
+    assert mdns.decodeName(mdns.encodeName("测试.local.")) == "测试.local"
+    string part = "123456789012345678901234567890123456789012345678901234567890123"
+    assert mdns.validName(part + ".local")
+    assert not mdns.validName(part + "4.local")
+    assert not mdns.validName(part + "." + part + "." + part + "." + part)
+    for bad in ["name..local",".local","a.local..","a\0b.local"]
+        assert not mdns.validName(bad)
+    end
+    try
+        mdns.decodeName("\x05ab")
+        assert false, "truncated label"
+    catch ValueError problem
+    end
+    try
+        mdns.query("test.local",65536)
+        assert false, "invalid type"
+    catch ValueError problem
+    end
+    for bad in ["_test._tcp.example","_test._other.local","test._udp.local","_test.local"]
+        try
+            mdns.resolveService("example",bad,"127.0.0.1")
+            assert false, "invalid DNS-SD service"
+        catch ValueError problem
+        end
+    end
+    try
+        mdns.resolveIPv4("example.com","127.0.0.1")
+        assert false, "non-local name"
+    catch ValueError problem
+    end
+    try
+        mdns.resolveIPv4("host.local","0.0.0.0")
+        assert false, "missing interface"
+    catch ValueError problem
+    end
+    try
+        mdns.resolveIPv4("host.local","127.0.0.1",0)
+        assert false, "invalid timeout"
+    catch ValueError problem
+    end
+    return 0
+end

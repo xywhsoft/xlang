@@ -1,0 +1,10 @@
+import mdns
+
+// 已知实例名、服务类型和本机 IPv4 接口，解析当前服务端点。
+func main(...) as int
+    auto service = mdns.resolveService(string(arg[1]),string(arg[2]),string(arg[3]))
+    for ip in service.addresses
+        println(ip + ":" + string(service.port))
+    end
+    return 0
+end

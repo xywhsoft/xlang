@@ -1,0 +1,109 @@
+export func multicastAddr() as string
+    return "224.0.0.251"
+end
+
+export func port() as int
+    return 5353
+end
+
+export func serviceHttp() as string
+    return "_http._tcp.local"
+end
+
+export func serviceSsh() as string
+    return "_ssh._tcp.local"
+end
+
+export func typeA() as int
+    return 1
+end
+
+export func typePtr() as int
+    return 12
+end
+
+export func typeSrv() as int
+    return 33
+end
+
+export func typeTxt() as int
+    return 16
+end
+
+func label(Buffer out, string text)
+    bytes data = string.bytes(text)
+    if data.length == 0 or data.length > 63 then throw ValueError "Invalid DNS label length" end
+    for c in data
+        if c == 0 then throw ValueError "NUL in DNS name" end
+    end
+    out.appendByte(data.length)
+    out.append(data)
+end
+
+func labels(string name) as bytes
+    if name == "" or string.byteLen(name) > 254 then throw ValueError "Invalid DNS name length" end
+    auto out = Buffer()
+    auto parts = string.split(name,".")
+    for i in range(parts.length)
+        if i == parts.length-1 and parts[i] == "" then break end
+        label(out,parts[i])
+    end
+    out.appendByte(0)
+    if out.length > 255 then throw ValueError "DNS name too long" end
+    return out.toBytes()
+end
+
+export func validName(string name) as bool
+    if not name.contains(".") then return false end
+    try
+        labels(name)
+        return true
+    catch ValueError problem
+        return false
+    end
+end
+
+// 兼容原字符串接口，省略根标签。报文接口使用带结束字节的 bytes。
+export func encodeName(string name) as string
+    bytes data = labels(name)
+    return encoding.decode(NetBytes(data).toBytes(data.length-1,0),bom=0)
+end
+
+func dotted(bytes data) as string
+    auto source = NetBytes(data)
+    int pos = 0
+    string name = ""
+    while pos < data.length
+        int size = int(data[pos])
+        pos += 1
+        if size == 0 and pos == data.length then return name end
+        if size == 0 or size > 63 or size > data.length-pos then throw ValueError "Truncated DNS label" end
+        if name != "" then name += "." end
+        string part = encoding.decode(source.toBytes(size,pos),bom=0)
+        if part.contains(".") or part.contains("\0") then throw ValueError "Ambiguous dotted DNS name" end
+        name += part
+        pos += size
+    end
+    throw ValueError "Missing root label"
+end
+
+export func decodeName(string wire) as string
+    bytes data = string.bytes(wire)
+    if data.length == 0 or data.length > 255 then throw ValueError "Invalid DNS labels" end
+    if data[data.length-1] == 0 then return dotted(data) end
+    if data.length > 254 then throw ValueError "DNS name too long" end
+    auto out = Buffer(data)
+    out.appendByte(0)
+    return dotted(out.toBytes())
+end
+
+// 只折叠 ASCII 大写字符。长度字节最大为 63，不会被转换。
+func folded(bytes name) as bytes
+    auto out = Buffer()
+    for c in name
+        int value = int(c)
+        if value >= 65 and value <= 90 then value += 32 end
+        out.appendByte(value)
+    end
+    return out.toBytes()
+end
