@@ -1,0 +1,61 @@
+{
+  "scope": "Windows x64 earlier six-package XWORK 4.0 native build with keyed reconnect. Verified separately from the R2 provider binaries.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "examples": 91,
+  "contracts": 94,
+  "cPeers": 2,
+  "negativeBindingTests": 1,
+  "sourceReference": 187,
+  "matchedSourceOutputs": 187,
+  "standaloneModes": [
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "negativeTest": {
+    "jit": [
+      "auto",
+      "dynamic"
+    ],
+    "standalone": [
+      "dynamic"
+    ]
+  },
+  "native": {
+    "programs": 188,
+    "jit": 563,
+    "standalone": 562,
+    "distinctImages": 555,
+    "checkedPaths": 1108
+  },
+  "verifiedXworkInputs": 104,
+  "differencesFromR2WithinXwork": [
+    "README.md",
+    "native/static/libxwork_native.a",
+    "native/static/xlang.package.json",
+    "native/xwork_native.dll",
+    "xlang.package.json"
+  ],
+  "notes": [
+    "Verified executable and input hashes and all expected outputs. JIT counts include automatic and dynamic execution of the ABI and symbol mismatch test.",
+    "104 XWORK source files referenced by the reports match the R2 source snapshot. Installed native images differ, so these counts do not certify R2."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "keyed514/complete.py": "2f29d8c0bca9e0dfddf8b45bfe5fcf6493e6d4e88bbb016a6bfc70d39198d312",
+    "keyed514/nativeAll1.log": "9bf3055b8432461c24d65522658b1b6d9160e9bb888868996985c557e1684aa8",
+    "keyed514/cases.json": "5ab12d16950d8328f17c32af304e6f609fcbde86fae578f05424f6d59635ff0c",
+    "keyed514/unpacked/win_x64/xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "cohort516/audit223.py": "99125c0889b4464784a1ce8fed83141985fd3ac592770c189f90e4a6d3bcb432",
+    "cohort516/sourceAll1-verified.json": "c4190eb00e4d52afa0ef392f492c7c681a8aabf12dc35d90bab5623b37aa3c55",
+    "cohort516/nativeAll1-verified.json": "21cb39c490132b1728ebe9f3c60ddccfa5b71d5f70857e508f6a4944771b686c",
+    "cohort516/wfull1.log": "b089a564df88efbf23df34f68379eae10632bb695162dc491fbd44d5c35e3c73",
+    "keyed514/unpacked/win_x64/extlibs/xwork/README.md": "382d925548e3d47c340e156a3ac8fc3dfa5b306e23a2cc9332acfe21c6a76520",
+    "keyed514/unpacked/win_x64/extlibs/xwork/native/static/libxwork_native.a": "894dd56848f619b87e1b69527fb8dee2ca48abc9b5ba676d8aebd37f457bba3e",
+    "keyed514/unpacked/win_x64/extlibs/xwork/native/static/xlang.package.json": "b26dff2e43680f72161a058dd92c8370c17d33ef7d934ffd857b01048d8fdfc8",
+    "keyed514/unpacked/win_x64/extlibs/xwork/native/xwork_native.dll": "ad326b6d7b43f336f41666853d17bd1d86b81b1a02e91fe432dde30148205fe0",
+    "keyed514/unpacked/win_x64/extlibs/xwork/xlang.package.json": "533c703d201d8a9f432fed43985fe705505484e035ac33cac981a04015b1a64f",
+    "ai459/pass25e-409/pinned.json": "31ab73e06d723eeb9938111f7ab50899d5f152be664d26e9eaa2494a3b3acf7c"
+  }
+}
