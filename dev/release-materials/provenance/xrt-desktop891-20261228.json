@@ -1,0 +1,477 @@
+{
+  "scope": "Windows 891 local editor preview. Standard input/output LSP, GUI run-file targets and example outputs tested separately.",
+  "trial": "xrt-trial891-20261228.json",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "preview": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor594/preview",
+  "manifest": "915b22b446ed444da74e9d4a9c48963e969d4b6c3e14c4892685a5f384e85001",
+  "files": 3183,
+  "lessonFiles": 903,
+  "cliRuns": {
+    "0": {
+      "source": "lessons\\xhttp\\examples\\form_in_place.xl",
+      "sha256": "5b343c353956954be4e11eee79606f794094fc34760cbfa9e7dbe924274d9254",
+      "stdout": "5905b66e24ef04daf3e791e58b6cb29b76e2a6d5efd23a5698fc834d36b6b2bd",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "1": {
+      "source": "lessons\\xhttp\\examples\\edit_request_fields.xl",
+      "sha256": "7349f2fd9fb1d233cefa88d7feb7d2243fed8b965358a837d991c0f1b2d920ce",
+      "stdout": "0c49cf108e031afa2c1c516016a8d92f7620287d132ec325460b8bd264730672",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "2": {
+      "source": "lessons\\xmqtt\\examples\\copy_publish_payload.xl",
+      "sha256": "d38be298f3bb106f9addc062df22157511ada81c1ba87f58ea4242bbc5b47a9d",
+      "stdout": "9ed3d6c1856114fa8b26166b9dc14e24d2d70a58d75ffed992a8dcc8ed43481a",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "3": {
+      "source": "lessons\\xwork\\examples\\reconnect_model.xl",
+      "sha256": "1e86519f993db1416c59422ff2b49cfc7c3c7726d389a309f53c3a20ea0c2ed9",
+      "stdout": "9ca62c0371bb153cebbc4f553ea83bb9ba8b31ccdd5d53cd89c7d37302306018",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "4": {
+      "source": "lessons\\xmail\\examples\\inspect_multipart.xl",
+      "sha256": "4a99330298658a73e3fc31abec197559221e4fb206ab2d975d996d48b0330ca3",
+      "stdout": "57026ddc649a3ec5a74deb4a716fa1e245edc6fdb50239bc3619c9b7351c305c",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "5": {
+      "source": "E:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\editor594\\preview1\\form_in_place.xl",
+      "sha256": "c6b708662f5f0d431cd4963eb2807818bc35a13da4f8732cd04a9e582a5da693",
+      "stdout": "e25b686ee8746ef377f2adedfd95d7c107f7cf4876562a277837797749e3f634",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "6": {
+      "source": "lessons\\xllm\\examples\\stream_receipt.xl",
+      "sha256": "43136f012dda579bf0e33f3c33ba58dc5c9f8ac2d50c88eb30601343ea2dce5a",
+      "stdout": "c3f292f7f9aed2dea634bead0d1c9ce21c21c6177d751b98f5ddbebd840200d1",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "7": {
+      "source": "lessons\\xwork\\examples\\recover_draft.xl",
+      "sha256": "6822fcac165ebe2b9386152bf9fe703331548aefadca8849f260a9aa78e07a5a",
+      "stdout": "925d3900da2a0528aac98ca558e3c82152d7ab573ca6137af77ff288f5d92579",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "8": {
+      "source": "lessons\\xmail\\examples\\list_part_ranges.xl",
+      "sha256": "43ae0df64daf24c288721257c2f097a748050b822f4841a4c41f98a521d3578a",
+      "stdout": "e31b9c97a567c4bc631a8182b0521d40720c1f1693263d3c515a99af64a0f907",
+      "stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "languageServer": {
+    "probes": 54,
+    "inputsSha256": {
+      "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+      "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+      "packages": "ba73b1ad9b3801317bebe3a67ed7ee7b27ff37f7269a6037d1b8e74964f7c00e",
+      "catalog": "4ab6646812d3a848ce742c42f741a370e38d907c936d49677887777158e595e4"
+    },
+    "members": {
+      "xllm.ModelError.diagnosticResponseStatus": {
+        "example": "stream_receipt.xl",
+        "sourceSha256": "43136f012dda579bf0e33f3c33ba58dc5c9f8ac2d50c88eb30601343ea2dce5a",
+        "catalogId": "extension:xllm.ModelError.diagnosticResponseStatus:632f114bef8536f5",
+        "symbol": "xllm.ModelError.diagnosticResponseStatus",
+        "definition": "release/win_x64/extlibs/xllm/src/xllm.xl",
+        "line": 618,
+        "signature": "get diagnosticResponseStatus() as c_ushort",
+        "completion": "c_ushort",
+        "transcriptSha256": "8b1dda89570b06a13497f1d3f05ff3e3adb1812523940a08afe16290695f54f5"
+      },
+      "xllm.ModelError.diagnosticLastProgressKind": {
+        "example": "stream_receipt.xl",
+        "sourceSha256": "43136f012dda579bf0e33f3c33ba58dc5c9f8ac2d50c88eb30601343ea2dce5a",
+        "catalogId": "extension:xllm.ModelError.diagnosticLastProgressKind:3283e4c91e647df2",
+        "symbol": "xllm.ModelError.diagnosticLastProgressKind",
+        "definition": "release/win_x64/extlibs/xllm/src/xllm.xl",
+        "line": 617,
+        "signature": "get diagnosticLastProgressKind() as c_uchar",
+        "completion": "c_uchar",
+        "transcriptSha256": "facb305d5eae106862398c5b78d3dfa04feb9fcc5cdeb34f5f55545839c5f1b1"
+      },
+      "xllm.ModelError.diagnosticLastProgressMs": {
+        "example": "stream_receipt.xl",
+        "sourceSha256": "43136f012dda579bf0e33f3c33ba58dc5c9f8ac2d50c88eb30601343ea2dce5a",
+        "catalogId": "extension:xllm.ModelError.diagnosticLastProgressMs:e2528c0b44354e5d",
+        "symbol": "xllm.ModelError.diagnosticLastProgressMs",
+        "definition": "release/win_x64/extlibs/xllm/src/xllm.xl",
+        "line": 619,
+        "signature": "get diagnosticLastProgressMs() as c_uint",
+        "completion": "c_uint",
+        "transcriptSha256": "23bc8a1bb1b76275bc290a44941d31952bde3d9552b863a28c078ffabef1045a"
+      },
+      "xwork.ModelRoute.enableDraftRecovery": {
+        "example": "recover_draft.xl",
+        "sourceSha256": "6822fcac165ebe2b9386152bf9fe703331548aefadca8849f260a9aa78e07a5a",
+        "catalogId": "extension:xwork.ModelRoute.enableDraftRecovery:abf6a701f1e7a5a1",
+        "symbol": "xwork.ModelRoute.enableDraftRecovery",
+        "definition": "release/win_x64/extlibs/xwork/src/xwork.xl",
+        "line": 1869,
+        "signature": "route.enableDraftRecovery(c_uint, bool) as bool",
+        "completion": "func(c_uint,bool) as bool",
+        "transcriptSha256": "4c731b4aee237db8a3839c8ef53a731b6626da13bf744af0166eb05b8f233337"
+      },
+      "xmail.MultipartCursor.nextInfo": {
+        "example": "list_part_ranges.xl",
+        "sourceSha256": "43ae0df64daf24c288721257c2f097a748050b822f4841a4c41f98a521d3578a",
+        "catalogId": "extension:xmail.MultipartCursor.nextInfo:40d9aac81fd8da04",
+        "symbol": "xmail.MultipartCursor.nextInfo",
+        "definition": "release/win_x64/extlibs/xmail/src/message.xl",
+        "line": 158,
+        "signature": "cursor.nextInfo() as mail.PartInfo",
+        "completion": "func() as mail.PartInfo",
+        "transcriptSha256": "b60c854b7c83303a5369535ea426adbbab1b2a7aa00f2c2df26cea64fefc98fe"
+      }
+    }
+  },
+  "gui": {
+    "initialPassed": 26,
+    "initialFailed": [
+      "xcron",
+      "recover_draft"
+    ],
+    "rerunPassed": [
+      "xcron",
+      "recover_draft"
+    ],
+    "rerunOptions": [
+      "--no-auto-diagnostics"
+    ],
+    "cases": {
+      "stream_receipt": {
+        "example": "stream_receipt.xl",
+        "frames": 184,
+        "run": "lesson1"
+      },
+      "list_part_ranges": {
+        "example": "list_part_ranges.xl",
+        "frames": 180,
+        "run": "lesson1"
+      },
+      "xacme": {
+        "example": "registry.xl",
+        "frames": 116,
+        "run": "gui1"
+      },
+      "xhttp": {
+        "example": "inspect_set_cookie.xl",
+        "frames": 197,
+        "run": "gui1"
+      },
+      "xhttp-client": {
+        "example": "reuse_cached_response.xl",
+        "frames": 335,
+        "run": "gui1"
+      },
+      "xhttp-policy": {
+        "example": "choose_retry_delay.xl",
+        "frames": 311,
+        "run": "gui1"
+      },
+      "xhttp-server": {
+        "example": "configure_event_reply.xl",
+        "frames": 212,
+        "run": "gui1"
+      },
+      "ximap": {
+        "example": "watch_local_mailbox.xl",
+        "frames": 280,
+        "run": "gui1"
+      },
+      "xjwt": {
+        "example": "require_issuer_and_audience.xl",
+        "frames": 112,
+        "run": "gui1"
+      },
+      "xllm": {
+        "example": "estimate_text.xl",
+        "frames": 210,
+        "run": "gui1"
+      },
+      "xllm-session": {
+        "example": "output_budget.xl",
+        "frames": 240,
+        "run": "gui1"
+      },
+      "xmail": {
+        "example": "inspect_multipart.xl",
+        "frames": 184,
+        "run": "gui1"
+      },
+      "xmqtt": {
+        "example": "compat_subscribe.xl",
+        "frames": 197,
+        "run": "gui1"
+      },
+      "xoauth2": {
+        "example": "reuse_transport.xl",
+        "frames": 245,
+        "run": "gui1"
+      },
+      "xpop3": {
+        "example": "capability_line.xl",
+        "frames": 232,
+        "run": "gui1"
+      },
+      "xredis": {
+        "example": "compat_arguments.xl",
+        "frames": 262,
+        "run": "gui1"
+      },
+      "xrpc": {
+        "example": "methods_lookup.xl",
+        "frames": 126,
+        "run": "gui1"
+      },
+      "xrudp": {
+        "example": "transport_parameters.xl",
+        "frames": 128,
+        "run": "gui1"
+      },
+      "xsmtp": {
+        "example": "reply_sequence.xl",
+        "frames": 232,
+        "run": "gui1"
+      },
+      "xssh": {
+        "example": "methods_identity.xl",
+        "frames": 302,
+        "run": "gui1"
+      },
+      "xtp": {
+        "example": "tls_preferences.xl",
+        "frames": 282,
+        "run": "gui1"
+      },
+      "xwork": {
+        "example": "error_names.xl",
+        "frames": 366,
+        "run": "gui1"
+      },
+      "xws": {
+        "example": "configure_connection.xl",
+        "frames": 160,
+        "run": "gui1"
+      },
+      "xws-client": {
+        "example": "connect_synchronously.xl",
+        "frames": 627,
+        "run": "gui1"
+      },
+      "xws-group": {
+        "example": "group_lifecycle.xl",
+        "frames": 126,
+        "run": "gui1"
+      },
+      "xws-server": {
+        "example": "configure_server.xl",
+        "frames": 344,
+        "run": "gui1"
+      },
+      "xcron": {
+        "example": "describe_local.xl",
+        "frames": 158,
+        "run": "replay1"
+      },
+      "recover_draft": {
+        "example": "recover_draft.xl",
+        "frames": 711,
+        "run": "replay1"
+      }
+    }
+  },
+  "notes": [
+    "The default GUI run returned 1 for two cases. XCRON reported a successful task in stdout, XWORK was still building. Both completed on retry using explicit checks. Cause is not isolated.",
+    "Only a local preview. Uses local IDE resources and fonts. The 891 archive remains separate."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "editor594/manifest.json": "915b22b446ed444da74e9d4a9c48963e969d4b6c3e14c4892685a5f384e85001",
+    "editor594/preview/README.md": "4a8901121fa6e81b62e73282eb34f9227f8a104f3be251ddecaa091df2794f8c",
+    "editor594/lsp1/report.json": "fa33580251461a7a89b0822611b1be27923d6bc4735d77681392a4acdd54298c",
+    "editor594/early1/report.json": "adaa65b3436398aac7d0ccc90ceeaa12e96a037e120c2300e58313bf7c452ccb",
+    "editor594/preview1/results.json": "1fde3879991cb113e3d8987ff50efe2c6de759edeef20ffa8521aa63fa16bfcd",
+    "editor594/pipeline.py": "a7e4222058f8932c7e390b5224284a00f547fe52d5baa3fabc90e2d3a2666aad",
+    "editor594/gui.py": "452d06ed95c1d56e2a14afd78cb00a25189b05f57142353dba9b89107ec01665",
+    "editor594/bounded.py": "0df8f04cc0e5e51b62927389136b787c3b4cacf2272534cbeae444f7a5ccbdea",
+    "editor594/rerun.py": "a22196a2b03f5bbce5c7a3f9ac5e03ed6ff6960d901b0921070e8d37eb9ae0bf",
+    "editor594/verify.py": "0f5c816a9b52509f0fb26a45ab50b8707103ac644e474a50c2cc975790bfbf1a",
+    "editor594/compose.py": "8e612f52178e969c39365dcfbe879b50617d3b5d5d82d5860a6c550ecafe75f7",
+    "editor594/preview.py": "a50f1c9e1c28366436c370b30c47e3eaf3c100c96115f34d6d756934cee94399",
+    "editor594/compose1.log": "f37c3d1eeaebb2a8a7a4e3f10ee64a94417713792f549d623987754f1e55b750",
+    "editor594/preview1.log": "60f111e582cd301cd0b554d99b4b0732ee62f19bc0a6986add6320a62fca1e1b",
+    "editor594/lsp1.log": "71484416574b130f0c93a4c7723bfed62ad0bf77695a2b4f5eb774d4a3f69853",
+    "editor594/gui1.log": "45dc6ca9b062fedb7b186c0b265b098d1405f068c4538a7355867c1b8d970755",
+    "editor594/lesson1.log": "082a4c19c69af6707d7e23bdf9bb966b22a5027feaff107b8dab88d0721666fb",
+    "editor594/replay1.log": "ced331a7b809b5fbcee9da6e14e3222bd50e7ebb756303b8848d0754deda1fec",
+    "editor594/pipeline1.log": "211eb535ee2dcf8fc046b93d01ed4829cf1803389ed12330a70548e4839ccdec",
+    "editor594/src/tools/check_xrt_editor.py": "4b62c6db02997fec25e0035ef06a701ec0a6b2ee214f0d0d029b671cbf3334cc",
+    "editor594/src/tools/check_xrt_desktop.py": "4f34a51001cda0b0fa67134e57ef0f6a7f020ebc3a7e0deaab0cfd47cb4eba48",
+    "guide593/ntrial1/inputs.json": "22fb7c4c95e75a4fa8ec96f80718758d55167f35003f532fd8a6c7313aec785d",
+    "guide593/nbrowser1.json": "abc8aa8549cec9eda64b163dbab9cea89a13eb0be8c3f2e81049a1e89b914ad8",
+    "editor594/preview/release/win_x64/xlang_ide.exe": "461eab8bd07185d6dce0aeed3cd1e12126ed71e5ec912d6c35b7bdd48f48e0a8",
+    "editor594/preview/release/win_x64/xlangs.exe": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "editor594/preview/release/win_x64/xl.exe": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+    "editor594/lsp1/indexOf-bytes/transcript.json": "a25db712793c89b5a7c55c768d8bfbc13f2ba122ce1bfdcf486b4e8b64be2724",
+    "editor594/lsp1/indexOf-string/transcript.json": "be2dfd2d019c9f5e49bdb7e92196cb3644567f846dfe5fea55cdb01a0832c506",
+    "editor594/lsp1/reconnect/transcript.json": "ecb10a405d234cfeb7607404035746c37278c562a8807b7d6f9dd7ae2dcf9dd8",
+    "editor594/lsp1/xacme/transcript.json": "568e226ff75f7b2c6f41cdc9f27c36fff25ce5e66a4c08b2ea81051bfdf5588c",
+    "editor594/lsp1/xcron/transcript.json": "7b67eea794726122084d2cae21a8432c5cef725f9c52386b05f752d91fe5ff9e",
+    "editor594/lsp1/xhttp/transcript.json": "6ed9d29de154d16ba6e48ca3572c979b2591a90505cf49e87dc86f295b96b392",
+    "editor594/lsp1/xhttp-client/transcript.json": "2bd874bf34f907d0743634c7b4b53fe0da04ef25bc590903b251289780622876",
+    "editor594/lsp1/xhttp-policy/transcript.json": "6a452b6cc154c3d54c07ef4f4d524b3fab3de283328c8ecca3e0eb66f4e921b6",
+    "editor594/lsp1/xhttp-server/transcript.json": "630990bdeb446d12579292203b4f92c6905c24a0352adc877e8a9de9815a98c6",
+    "editor594/lsp1/ximap/transcript.json": "2ad162c38b1c62e5a032358bfe12ea6c0d375f251962285a80ecbef80094044e",
+    "editor594/lsp1/xjwt/transcript.json": "48aa6c67aec58aebfc01b8423dc5ccb196984980f969866aad3ee4bfe912205b",
+    "editor594/lsp1/xllm/transcript.json": "1c8566c7a3680c25d7d4996ca5833fa751f3bb9b4ffa5360135fc89a06c7e507",
+    "editor594/lsp1/xllm-session/transcript.json": "ebadcdcfa4cbaaa2c0c9fafe79ff2e29ab771d00b8730f282355ae36ae746cbb",
+    "editor594/lsp1/xmail/transcript.json": "987dcb28df7dda71ef75557a9b342326f4ff37fce069f1b9be4c17657bb40320",
+    "editor594/lsp1/xmqtt/transcript.json": "0837681eaa0bb41adfe66883d2720b9dc676577ebfef77444ba51c8707fb62f0",
+    "editor594/lsp1/xoauth2/transcript.json": "7333807618d3feaf8cd05c881a8b0847cf918fa6dada546234cfa17a5bde1403",
+    "editor594/lsp1/xpop3/transcript.json": "01c8b496a229a04ca06e761a1e685d63cfd8897df336e6335fc68071f9be3082",
+    "editor594/lsp1/xredis/transcript.json": "3dbe623bb47668150e1b49bc46a50537cd672a48a63bcaaa574d5f2d12764dfc",
+    "editor594/lsp1/xrpc/transcript.json": "750ce15400faf5e66773b11570280514cbb36d783a7fb826b8573bdc73137cc7",
+    "editor594/lsp1/xrudp/transcript.json": "9386e90b999bbc4cd4de42d8f40187f4b6e6c104e6963a8501ea5b26ec518fb1",
+    "editor594/lsp1/xsmtp/transcript.json": "86d5b6c8f50ee1adb3c121c5d142cb7966a0c773594102121e2e069467b6c67c",
+    "editor594/lsp1/xssh/transcript.json": "bd4cb1c5280959cc81ffcb6ef826ac266a5918a59e8f826dc97ea7d544e669eb",
+    "editor594/lsp1/xtp/transcript.json": "a217c77428232a29189971470d7782973364edd1ddf9079255591491dd9daf51",
+    "editor594/lsp1/xwork/transcript.json": "1ad80c9d16fe7b9f6b2447c4ad4cc84d1aa06601561476306b37af50aa90961d",
+    "editor594/lsp1/xws/transcript.json": "3b7448423461a05affa5c38aef0b1ae8398cd1928269b2f44b6b95c187860486",
+    "editor594/lsp1/xws-client/transcript.json": "43171548600b150cedfe36d14ec113cb9e5401a8983692c5c72759610e8b18af",
+    "editor594/lsp1/xws-group/transcript.json": "bfa7974fe92504b95eddfa3de2515c0bf8e6e50c816b2aa461bb96e500dae643",
+    "editor594/lsp1/xws-server/transcript.json": "d2bc1051c78180545facebde76c0147fbf341e60c81b40a8a9236b09f57d101d",
+    "editor594/lsp1/http-fields/at(c_size)/transcript.json": "603a0183cc39096a824e330f3230ade6e513e6ff680e41956babb6ce58705663",
+    "editor594/lsp1/http-fields/editHeaders()/transcript.json": "bd6cbc31a811ec522f3acff8800b00ec404aa8aa5c2ca455d1a32d7b462b8a65",
+    "editor594/lsp1/http-fields/editTrailers()/transcript.json": "2dcb5c99390b249aec1ef5b1d5b46eb529d89426073a3d125d8ca39f5e4738da",
+    "editor594/lsp1/http-fields/measure(Buffer)/transcript.json": "c62e8715135dcb9ac39e4e73a7415612abde899a1ba2fa952ea7ebb512e15c45",
+    "editor594/lsp1/http-fields/measure(Buffer,FormLimits)/transcript.json": "7d073e45b7647fe27b288d6bc3de3baf9d2a3bc06590e7bbce0915bd069af5c8",
+    "editor594/lsp1/http-fields/measure(string)/transcript.json": "2e1c745f9e2df87396cffe1c50a702e26e5d9f7e0ad85e67bbf8cc7673244731",
+    "editor594/lsp1/http-fields/measure(string,FormLimits)/transcript.json": "da0073a3c26f42e5c4c4af295997b3978c736c7dbb33c56f364ffcd74d195a04",
+    "editor594/lsp1/http-fields/parseInPlace(Buffer)/transcript.json": "33f3a0906639f7d76030479d19b45697c6a61c48fc97a0f0eb38091d5d10bb13",
+    "editor594/lsp1/http-fields/parseInPlace(Buffer,FormLimits)/transcript.json": "f9ecce7093e38f38aef45b9df15dbd93a901676089c70d1a737d6739d6f1032e",
+    "editor594/lsp1/http-fields/trailers()/transcript.json": "2a83b38a49e836bf19eb6dc27da8a82c9404ae6079ac2f9027ef69fc403e712b",
+    "editor594/lsp1/members/diagnosticLastProgressKind/transcript.json": "facb305d5eae106862398c5b78d3dfa04feb9fcc5cdeb34f5f55545839c5f1b1",
+    "editor594/lsp1/members/diagnosticLastProgressMs/transcript.json": "23bc8a1bb1b76275bc290a44941d31952bde3d9552b863a28c078ffabef1045a",
+    "editor594/lsp1/members/diagnosticResponseStatus/transcript.json": "8b1dda89570b06a13497f1d3f05ff3e3adb1812523940a08afe16290695f54f5",
+    "editor594/lsp1/members/enableDraftRecovery/transcript.json": "4c731b4aee237db8a3839c8ef53a731b6626da13bf744af0166eb05b8f233337",
+    "editor594/lsp1/members/nextInfo/transcript.json": "b60c854b7c83303a5369535ea426adbbab1b2a7aa00f2c2df26cea64fefc98fe",
+    "editor594/lsp1/publishFrame/Buffer/transcript.json": "15706aac78c7ecf7cf2f86b37db0da57f8ac93d550f7fa52532088d68f9fb02c",
+    "editor594/lsp1/publishFrame/bytes/transcript.json": "7b10c0adb1eabcea0ace33e94dc5225ea9bb1556579add05e8d7e7b5739228ac",
+    "editor594/lsp1/publishFrame/string/transcript.json": "b23f909344a743a9de864af563b01669a1cc0e25d4593be4401389513558df8c",
+    "editor594/lsp1/publishFrameInto/Buffer/transcript.json": "9f2d029643905b53eb35d382bde56bdd6d2f5c29e3c4afcc7997304733c947a3",
+    "editor594/lsp1/publishFrameInto/bytes/transcript.json": "7d185ffc6e0bd5588bb28ae33bfde8726c4ded47519a897c4939ea8cf313c2c5",
+    "editor594/lsp1/publishFrameInto/string/transcript.json": "64abfcaff36abe7d556c7cc8063ac9f970f219fa014e9124f84cac13bc2d081a",
+    "editor594/lsp1/publishFrameSize/Buffer/transcript.json": "18abf894ca5b2ebc80014b2ad24345c985963bd5e5719d72f0d81e07b8afc1df",
+    "editor594/lsp1/publishFrameSize/bytes/transcript.json": "6a9f1e037499a8e854236d7cdc46d2609e89907e46c80423143027036cbf3467",
+    "editor594/lsp1/publishFrameSize/string/transcript.json": "724b9ae1dc4b2601e09e052dbaa6df02cf6d8ea25b7fd0af1af0b29e8ea19713",
+    "editor594/lsp1/query-buffer/atInto/transcript.json": "7f8876e8361a31b2bda31aff4cd19a20242721430bde927031323b90f4a0a471",
+    "editor594/lsp1/query-buffer/nextInto/transcript.json": "747494ace2dff6529c362d3d1c1cf4918d13c352aa3baa4ba7d81c177bb9b899",
+    "editor594/preview1/0-form_in_place.stdout": "5905b66e24ef04daf3e791e58b6cb29b76e2a6d5efd23a5698fc834d36b6b2bd",
+    "editor594/preview1/1-edit_request_fields.stdout": "0c49cf108e031afa2c1c516016a8d92f7620287d132ec325460b8bd264730672",
+    "editor594/preview1/2-copy_publish_payload.stdout": "9ed3d6c1856114fa8b26166b9dc14e24d2d70a58d75ffed992a8dcc8ed43481a",
+    "editor594/preview1/3-reconnect_model.stdout": "9ca62c0371bb153cebbc4f553ea83bb9ba8b31ccdd5d53cd89c7d37302306018",
+    "editor594/preview1/4-inspect_multipart.stdout": "57026ddc649a3ec5a74deb4a716fa1e245edc6fdb50239bc3619c9b7351c305c",
+    "editor594/preview1/5-form_in_place.stdout": "e25b686ee8746ef377f2adedfd95d7c107f7cf4876562a277837797749e3f634",
+    "editor594/preview1/6-stream_receipt.stdout": "c3f292f7f9aed2dea634bead0d1c9ce21c21c6177d751b98f5ddbebd840200d1",
+    "editor594/preview1/7-recover_draft.stdout": "925d3900da2a0528aac98ca558e3c82152d7ab573ca6137af77ff288f5d92579",
+    "editor594/preview1/8-list_part_ranges.stdout": "e31b9c97a567c4bc631a8182b0521d40720c1f1693263d3c515a99af64a0f907",
+    "editor594/lesson1/report.json": "fb440639547899cdd108c6effeb97c2b311d4da3ec551b7825862f30aad62aad",
+    "editor594/lesson1/recover_draft/stdout.log": "5bbd7f2278aa86490ec43f72158c205dcc8ad2e6420f5f9cce77721a61543a95",
+    "editor594/lesson1/recover_draft/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/lesson1/recover_draft/view.png": "62af9841f977fc8eb5e4a446469d949f32232d029f4ce9b703e6312cc328e3ca",
+    "editor594/lesson1/stream_receipt/stdout.log": "278ea348c5e705fb054f1ff9dd5122a1484aae3fade46047bad4ab8bd226f85b",
+    "editor594/lesson1/stream_receipt/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/lesson1/stream_receipt/view.png": "112aef8d658aaa90160975a67843c0ba240ec3cdcf0c5d4cc96f8ead9d898614",
+    "editor594/lesson1/list_part_ranges/stdout.log": "1753f7ef143857c763034b61e7483cef154aa51062154f90aa0f1b06cc6fe7cf",
+    "editor594/lesson1/list_part_ranges/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/lesson1/list_part_ranges/view.png": "2eeee431b202c478a40c549f7926105e1acfa9c9789dbc5b910ef1cb00517fe3",
+    "editor594/gui1/report.json": "8ed47ef27c1136b728276160880805b0c0497035bd9e5f5d51ad796def78c95e",
+    "editor594/gui1/xcron/stdout.log": "d766180b4e0e59f2bba5e855f4fda7e83e07f10cbbffb2f8f052511d72b4ee6f",
+    "editor594/gui1/xcron/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xcron/view.png": "00da849a8feed6d1cfd7a915335bdc78aa86938e1b22ff11355c7b05c9b9fa0b",
+    "editor594/gui1/xacme/stdout.log": "8d0ba2c4c2b18c62f7a459abc7f8ff239e587152cfcbc4cc08f3b1019e1dbcef",
+    "editor594/gui1/xacme/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xacme/view.png": "c28b5e482c77ef83222ee0d2b1ae6e35a22242021b96133b3edaec108c21c7b9",
+    "editor594/gui1/xhttp/stdout.log": "1b61a38efea1f1ffd1ebd157b61c9161b4ba9004f34df287e8503137587d6d05",
+    "editor594/gui1/xhttp/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xhttp/view.png": "5b6d5233407506be4c20d3e2770db9ad7080bb3745f2d0d1c2e4c7601d7bc9cd",
+    "editor594/gui1/xhttp-client/stdout.log": "2e6bca7694d0d00dc9ce6ed405cc821d279433cc9f94233a9d23fd318bba5f71",
+    "editor594/gui1/xhttp-client/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xhttp-client/view.png": "28fdf2ae812cab3404afa2422c24de0c62b0a2d3d4b95268d1c69f60fd660583",
+    "editor594/gui1/xhttp-policy/stdout.log": "7703530db298addc37a1e9e7fa89d593ff66e73f9de8603670fc20a9e3324df9",
+    "editor594/gui1/xhttp-policy/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xhttp-policy/view.png": "3bf06c5cd529e2d1b6fb08c5cfc994e6fbee4396f9be7b91a100335894bcffc2",
+    "editor594/gui1/xhttp-server/stdout.log": "b0eee4ec6930860969be4fbee6e11f4b73cd8382b33c5c365ea68cec0997c2aa",
+    "editor594/gui1/xhttp-server/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xhttp-server/view.png": "1f6af97e194461c0a6f72a14117e778a7d4327cd82a2830f41f305c4641c5d23",
+    "editor594/gui1/ximap/stdout.log": "fd317d36c0806d3fa4f27f4c66ca86114e94ef31f0f23e940c4057010f55f53d",
+    "editor594/gui1/ximap/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/ximap/view.png": "8146a9248f113c474cc60527ae38cbf587fa77975bec416b556a753cfc106b22",
+    "editor594/gui1/xjwt/stdout.log": "b5d941e04db8b28b4763243c2bcf9b572e8a3da6f150b9838e6553feea9018b3",
+    "editor594/gui1/xjwt/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xjwt/view.png": "6a25a0147f76b3904a0dfd67ebf7474b7537926a36b210bb674c5e50e326f0e2",
+    "editor594/gui1/xllm/stdout.log": "ab1ee41eb5a5729e7166ec8d9e40af3d986de7e2073ee2667a554adb55c06ae0",
+    "editor594/gui1/xllm/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xllm/view.png": "b985f09fc4d0dd8ad21338ad73c34d128c09658d41d69a657f60c1562257ff0e",
+    "editor594/gui1/xllm-session/stdout.log": "b0a0c37151d8c450d282040b58f5b18d9dca82615bda7faf2ede5e570378df0f",
+    "editor594/gui1/xllm-session/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xllm-session/view.png": "9ccfd8fdbdf05993e241aa7191282d82ca45d7d4a5cbd5397a865b407dc6f71b",
+    "editor594/gui1/xmail/stdout.log": "0ffb765d596c52cd686cc47ebbee56b252712857d0c35809f95e028de9ab9a8d",
+    "editor594/gui1/xmail/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xmail/view.png": "ce61fc7892f7d6f9d51658da75802d22923bc0e0ee479d6ecf0a79da2eca5cec",
+    "editor594/gui1/xmqtt/stdout.log": "5a808ca82f47ce94b831f9780aa262f1e64778ebf13a72a77010e5ee9a459905",
+    "editor594/gui1/xmqtt/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xmqtt/view.png": "b8152946cd189cec7f301daccdde6eca5f89de25c938f90a230ac8cca21b67bf",
+    "editor594/gui1/xoauth2/stdout.log": "2a857c4496b28d50399bfa3cd77b95957fe022b0d8b163fe633a69c1d20a0360",
+    "editor594/gui1/xoauth2/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xoauth2/view.png": "edb4a5fd105b76465b398d8f57ebfc103fb842af40cc1314d9381b69ae19a483",
+    "editor594/gui1/xpop3/stdout.log": "9e0711755d077a1a68dce290dcccde3fcea1a84b4464352d99bbed50f311ab38",
+    "editor594/gui1/xpop3/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xpop3/view.png": "b71ef13ba5ef985bb14e317bdaa98f46c14aea7645427d5b2cb98bba9a0f0bb3",
+    "editor594/gui1/xredis/stdout.log": "423ae1d39eb8e8cb1d9d911a36ff272adecf2c07650307a4ad4d2061a63afeea",
+    "editor594/gui1/xredis/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xredis/view.png": "ef675aec24f01e32b45addf9223698227e7907774dd86c2b5747a35e1c33affc",
+    "editor594/gui1/xrpc/stdout.log": "2ec29148e86091d28dc9376ea695ec20e9bd7016f3708b098e65501ab86e02d9",
+    "editor594/gui1/xrpc/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xrpc/view.png": "89e7fe08aa78de961d7c226f1f8aaa8ed8c24bdb13908096fb287e4556cca856",
+    "editor594/gui1/xrudp/stdout.log": "0353e31486146a76365bc84653a1445d141a76cd396ab45b61d0ffdef1a91404",
+    "editor594/gui1/xrudp/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xrudp/view.png": "a5b6fe3f7f416861017e0da885779fa30bef1f08de09b188160007c9bebcf43b",
+    "editor594/gui1/xsmtp/stdout.log": "49a6703d599725861b0589a670695f120775361184d7a64262a63e636d2c58c8",
+    "editor594/gui1/xsmtp/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xsmtp/view.png": "4912baa3ef1b4d0a54321f8d8cfe0311eb230af0e79137fd60418823045cf4eb",
+    "editor594/gui1/xssh/stdout.log": "9832fca78a5b6d49955f73bf8fa154a2651e58153b3b26fef813970d68c337a1",
+    "editor594/gui1/xssh/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xssh/view.png": "dd84337a1be06ded76cc195b05af638645382fbde17dd13ad569e2d83f659af2",
+    "editor594/gui1/xtp/stdout.log": "b97f2ec77d386a5b6a481387f4109aee631c486ccae909c1dba617decda4461b",
+    "editor594/gui1/xtp/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xtp/view.png": "ca9fc44839d6428356c1e9634f34e5a377a6acda18dce048c6de00306bd178ad",
+    "editor594/gui1/xwork/stdout.log": "18444d4b4598a998719db8f52681121e1bab7e8eda4e7fa34e8309a354d9dcb7",
+    "editor594/gui1/xwork/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xwork/view.png": "93e170f156446860ac96851cda17179c37a8237de5771254af524f16f57499c1",
+    "editor594/gui1/xws/stdout.log": "9ae22f70008359aa0ae8631b1ace285020b5a42d7c5b4359c5479285068d138c",
+    "editor594/gui1/xws/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xws/view.png": "12f18a65e251faa2080dffca3823fb1134caad52bbd71f9d99ed662ef6db4ef1",
+    "editor594/gui1/xws-client/stdout.log": "a3a9f3aa08aa06c3b0224a269bfc734cd85f0113d4c62d5a724a63af78296b24",
+    "editor594/gui1/xws-client/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xws-client/view.png": "a9282a17c4b4e9db36854b48362fae82e3f87b12afc1f4c3ad17d1fe566e6d5e",
+    "editor594/gui1/xws-group/stdout.log": "3825a87d229f7fc1a7104007faab1b5f095ec3e83f661dea3c6f583e1082a250",
+    "editor594/gui1/xws-group/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xws-group/view.png": "859e143685244c8ee9b79d69d66a1e3c636b43011812daa3f7cf968c0631008e",
+    "editor594/gui1/xws-server/stdout.log": "e9aceef9f2ce57080d6ff32bdc419e605ea7ae6995a9bedad848a928d8814c9e",
+    "editor594/gui1/xws-server/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/gui1/xws-server/view.png": "85bc8a89361c591103ac1b74653d9f47cc2942f0e085b6bce8a59bfa0648f84f",
+    "editor594/replay1/report.json": "1f3e62e8f589a3869938773fc6df47e9171b0c9daca7c36d5743374705855dbe",
+    "editor594/replay1/xcron/stdout.log": "81a9cc388b8564cb8f7735cbec333a4b625c0392adbb0be4d808df7f5e0c3b8f",
+    "editor594/replay1/xcron/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/replay1/xcron/view.png": "35be5d3fc3b59714ddb9cbdb95119f0f7c881a732346fc6fd1d1fbc1cffd33fc",
+    "editor594/replay1/recover_draft/stdout.log": "2dbdd5f609e13adc5d8a5a3733b01d76db276fc75d693a24cfc8ab6ca5f2928c",
+    "editor594/replay1/recover_draft/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor594/replay1/recover_draft/view.png": "4895ae27a00228330895559c7b226adef264bd8850bb885d31c9a35d898985aa"
+  }
+}
