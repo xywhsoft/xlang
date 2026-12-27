@@ -22,6 +22,8 @@ export const c_uint XWORK_MODEL_INITIAL = 0
 export const c_uint XWORK_MODEL_RETRY = 1
 export const c_uint XWORK_MODEL_CORRECTION = 2
 export const c_uint XWORK_MODEL_RECONNECT = 3
+export const c_uint XWORK_MODEL_STREAM_RETRY = 4
+export const c_uint XWORK_MODEL_ARGUMENT_CORRECTION = 5
 export const c_uint XWORK_MODEL_REFUSE = 0
 export const c_uint XWORK_MODEL_ADMIT = 1
 export const c_uint XWORK_MODEL_STORAGE_UNAVAILABLE = 2
@@ -29,18 +31,20 @@ export const c_uint XWORK_MODEL_RETRY_DEFAULT = 0
 export const c_uint XWORK_MODEL_RETRY_DENY = 1
 export const c_uint XWORK_MODEL_RETRY_REACQUIRE = 2
 export const c_uint XWORK_MODEL_RETRY_RECONNECT = 3
+export const c_uint XWORK_MODEL_RETRY_STREAM = 4
+export const c_uint XWORK_MODEL_RETRY_ARGUMENTS = 5
 export const c_uint XWORK_SKILL_ACCESS = 0
 export const c_uint XWORK_SKILL_REQUIRE_TOOL = 1
 export const c_uint XWORK_SKILL_REQUIRE_MCP = 2
 export const c_uint XWORK_SKILL_REQUIRE_PERMISSION = 3
 export const c_uint XWORK_SKILL_READ_RESOURCE = 4
 export const c_uint XWORK_RECOVERY_RESTORE = 3
-export const c_uint XWORK_EXECUTOR_ABI_VERSION = 24
+export const c_uint XWORK_EXECUTOR_ABI_VERSION = 25
 export const c_uint XWORK_EXECUTOR_RESULT_EFFECT_APPLIED = 1
 export const c_uint XWORK_SKILL_HEADER_LIMIT = 65536
 export const c_uint XWORK_SKILL_RESOURCE_LIMIT = 8388608
 export const c_uint XWORK_SKILL_TEXT_LIMIT = 131072
-export const c_uint XWORK_ABI_VERSION = 24
+export const c_uint XWORK_ABI_VERSION = 25
 export const c_uint XWORK_EVENT_SCHEMA_VERSION = 4
 export const c_uint XWORK_EVENT_SNAPSHOT_MAX_RECORDS = 1024
 export const c_uint XWORK_MCP_SERVER_DISCONNECTED = 0
@@ -974,6 +978,9 @@ export extern "XL6WorkEvent*" class RuntimeEvent @header("xlang_xwork_data.h") @
     extern "xl6WorkEventDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string
     extern "xl6WorkEventDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string
     extern "xl6WorkEventDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool
+    extern "xl6WorkEventDiagnosticLastProgressKind" @no_raise @c_const(0) get diagnosticLastProgressKind() as c_uchar
+    extern "xl6WorkEventDiagnosticResponseStatus" @no_raise @c_const(0) get diagnosticResponseStatus() as c_ushort
+    extern "xl6WorkEventDiagnosticLastProgressMs" @no_raise @c_const(0) get diagnosticLastProgressMs() as c_uint
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
 
@@ -1274,6 +1281,7 @@ export extern "xwork_run_result*" class RunResult @header("xlang_xwork_run.h") @
     extern "uAgentTurns" @c_field get agentTurns() as uint64
     extern "uModelCalls" @c_field get modelCalls() as uint64
     extern "uModelRetries" @c_field get modelRetries() as uint64
+    extern "uStreamRetries" @c_field get streamRetries() as uint64
     extern "uToolCalls" @c_field get toolCalls() as uint64
     extern "uCompactions" @c_field get compactions() as uint64
     extern "uRejectedCompactionSummaries" @c_field get rejectedCompactionSummaries() as uint64
@@ -1786,6 +1794,9 @@ export extern "const XL6WorkEvent*" class AgentEvent @header("xlang_xwork_data.h
     extern "xl6WorkEventDiagnosticContextStatus" @no_raise @c_result("cstring") get diagnosticContextStatus() as string
     extern "xl6WorkEventDiagnosticDialect" @no_raise @c_result("cstring") get diagnosticDialect() as string
     extern "xl6WorkEventDiagnosticIdempotencyKeyPresent" @no_raise get diagnosticIdempotencyKeyPresent() as bool
+    extern "xl6WorkEventDiagnosticLastProgressKind" @no_raise get diagnosticLastProgressKind() as c_uchar
+    extern "xl6WorkEventDiagnosticResponseStatus" @no_raise get diagnosticResponseStatus() as c_ushort
+    extern "xl6WorkEventDiagnosticLastProgressMs" @no_raise get diagnosticLastProgressMs() as c_uint
 end
 
 export typedef AgentObserver = func(AgentEvent) as bool
@@ -1855,6 +1866,7 @@ export extern "xwork_model_route*" class ModelRoute @header("xlang_xwork_agent.h
     extern "bDisableTools" @c_field get disableTools() as bool
     extern "bDisableTools" @c_field let disableTools(bool value)
     extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool
+    extern "xl6WorkEnableDraftRecovery" @no_raise func enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool
 end
 
 export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool

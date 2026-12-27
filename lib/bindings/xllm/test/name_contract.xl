@@ -14,6 +14,7 @@ func main(...) as int
     assert l.Llm.errorCodeName(l.XLLM_ERROR_PROTOCOL) == "protocol"
     assert l.Llm.errorCodeName(l.XLLM_ERROR_INCOMPLETE_RESPONSE) == "incomplete_response"
     assert l.Llm.errorCodeName(l.XLLM_ERROR_OUTPUT_LIMIT) == "output_limit"
+    assert l.Llm.errorCodeName(l.XLLM_ERROR_TOOL_ARGUMENTS) == "invalid_tool_arguments"
     assert l.Llm.errorCodeName(l.XLLM_ERROR_PARSE) == "parse"
     assert l.Llm.errorCodeName(l.XLLM_ERROR_LIMIT) == "limit"
     assert l.Llm.errorCodeName(l.XLLM_ERROR_HOOK) == "hook"

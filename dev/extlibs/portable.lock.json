@@ -542,7 +542,7 @@
       "notices": [
         "upstream/LICENSE"
       ],
-      "sha256": "57c9229973694525e29a8d397654b061eba92a148fec4f2eef79a40e4bc987e9",
+      "sha256": "e692ccd8b96fb94a27e91dd7c0864eef92b364c159c50d466877074fce09d5f3",
       "version": "1.0.0"
     },
     "xcron": {
@@ -694,19 +694,19 @@
       "version": "1.0.0"
     },
     "xllm": {
-      "abi": "3",
+      "abi": "4",
       "dependencies": [],
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "5351e744b656643eb6845cac3f871c43b4161540fdac0a176a6d891a5d1680fc",
+      "sha256": "73b908361b063a19b77fd5fd13dbb620ae7f8e56b201f31838a4118e5e59ad2a",
       "version": "4.0.0"
     },
     "xllm-session": {
       "abi": "7",
       "dependencies": [
         {
-          "abiVersion": "3",
+          "abiVersion": "4",
           "name": "xllm",
           "version": "4.0.0"
         }
@@ -714,7 +714,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "2f33fda297164aad826900a057e9382512d816f2df130fd0ead1541fb137615c",
+      "sha256": "40b9bfef8dfb5e3483cc00bec53de6cc0d4b045a5ffc7b89116860d94527cc42",
       "version": "4.0.0"
     },
     "xmail": {
@@ -771,7 +771,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "4b6e54601a737a83f3e1e3a00cf7734a452b7bb4dd6baa5726624a8354fef93d",
+      "sha256": "50f85b64f947ef3066e0fb205e1d82ef2a54b4efad6df4859ca36a7e0e55edee",
       "version": "1.0.0"
     },
     "xoauth2": {
@@ -879,7 +879,7 @@
       "version": "3.0.0"
     },
     "xwork": {
-      "abi": "24",
+      "abi": "25",
       "dependencies": [
         {
           "abiVersion": "1",
@@ -897,7 +897,7 @@
           "version": "1.0.0"
         },
         {
-          "abiVersion": "3",
+          "abiVersion": "4",
           "name": "xllm",
           "version": "4.0.0"
         },
@@ -911,7 +911,7 @@
         "test/notice_lifetime.xl",
         "vendor/LICENSE"
       ],
-      "sha256": "d9fe8c31a5982b3750a3f5078a863efd76f62db144e0d95463d4ed291795a7f0",
+      "sha256": "a79a7b666b31fba09525894e6a39888b50fc4ffcfa4d0373872574bb852657d1",
       "version": "4.0.0"
     },
     "xws": {

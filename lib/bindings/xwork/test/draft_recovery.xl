@@ -1,0 +1,133 @@
+import "xwork" as w
+import "xllm" as m
+import "xllm-session" as sessions
+
+class Trace
+    int sent = 0
+    int drafts = 0
+    int repairs = 0
+    w.ModelRoute? last = null
+end
+
+func interrupted(m.ExchangeResponse output) as bool
+    return output.reply(c_uint(200), "data: {\"choices\":[{\"delta\":{\"content\":\"discarded\"}}]}\n\n")
+end
+
+func malformed(m.ExchangeResponse output) as bool
+    string good = "{\"index\":0,\"id\":\"ok\",\"function\":{\"name\":\"one\",\"arguments\":\"{}\"}}"
+    string bad = "{\"index\":1,\"id\":\"bad\",\"function\":{\"name\":\"two\",\"arguments\":\"{invalid-fragment\"}}"
+    return output.reply(c_uint(200), "data: {\"choices\":[{\"delta\":{\"tool_calls\":[" + good + "," + bad + "]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n")
+end
+
+func exercise(string mode, int drafts, int repairs, bool success)
+    auto trace = Trace()
+    auto model = m.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto transport = m.ClientConfig.open()
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
+        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
+            trace.sent += 1
+            assert input.attempt == 1 and trace.sent == 1 + trace.drafts + trace.repairs
+            assert not string.contains(input.body, "discarded")
+            assert not string.contains(input.body, "invalid-fragment")
+            assert string.contains(input.body, "invalid JSON arguments") == (trace.repairs == 1)
+            if mode == "http" then return output.reply(c_uint(503), "{}") end
+            if mode == "repeat" or mode == "disabled" then return interrupted(output) end
+            if mode == "malformed" or mode == "no-repair" then return malformed(output) end
+            if trace.sent == 1 then
+                if mode == "repair" or mode == "correction" then return malformed(output) end
+                return interrupted(output)
+            end
+            if mode == "both" and trace.sent == 2 then return malformed(output) end
+            if mode == "correction" then return interrupted(output) end
+            return output.reply(c_uint(200), "data: {\"choices\":[{\"delta\":{\"content\":\"complete\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+        end)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    auto callbacks = w.AgentCallbacks.open(model=func(w.ModelAttempt attempt, w.ModelRoute route) as bool
+        trace.last = route
+        assert attempt.purpose == w.XWORK_MODEL_AGENT
+        if attempt.kind == w.XWORK_MODEL_STREAM_RETRY then
+            trace.drafts += 1
+        elseif attempt.kind == w.XWORK_MODEL_ARGUMENT_CORRECTION then
+            trace.repairs += 1
+        else
+            assert attempt.kind == w.XWORK_MODEL_INITIAL
+        end
+        assert not route.enableDraftRecovery(c_uint(0), false)
+        if mode == "disabled" then return true end
+        if mode == "both" then
+            string key = "op-" + string(trace.sent)
+            if trace.sent == 0 then assert route.enableReconnect(key, "reader") end
+            assert route.enableDraftRecovery(c_uint(1), true)
+            if trace.sent > 0 then assert route.enableReconnect(key, "reader") end
+        elseif mode == "repair" then
+            assert route.enableDraftRecovery(c_uint(0), true)
+        else
+            assert route.enableDraftRecovery(c_uint(1), mode != "no-repair")
+        end
+        assert not route.enableDraftRecovery(c_uint(2), true)
+        return true
+    end)
+    auto issue = w.WorkError.open()
+    auto config = w.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.modelRetries = c_uint(0)
+    auto agent = w.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
+    callbacks.close()
+    client.close()
+    config.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto result = w.RunResult.open()
+    try
+        auto status = agent.run("reply", result, issue)
+        assert trace.drafts == drafts and trace.repairs == repairs, mode
+        assert trace.sent == 1 + drafts + repairs and int(result.modelCalls) == trace.sent, mode
+        assert result.modelRetries == 0 and int(result.streamRetries) == drafts and result.toolCalls == 0
+        if success then
+            if status != w.XWORK_RESULT_OK then throw RuntimeError issue.message end
+            assert (result.finalText ?? "") == "complete"
+        else
+            assert status == w.XWORK_RESULT_ERROR
+            issue.copyModelError(model)
+            if mode == "malformed" or mode == "no-repair" then
+                assert model.code == m.XLLM_ERROR_TOOL_ARGUMENTS and not model.retryable()
+            elseif mode == "http" then
+                assert model.diagnosticResponseStatus == 503
+            else
+                assert model.code == m.XLLM_ERROR_INCOMPLETE_RESPONSE
+            end
+        end
+        auto saved = trace.last
+        if saved == null then throw RuntimeError "missing route" end
+        bool expired = false
+        try
+            saved.enableDraftRecovery(c_uint(1), true)
+        catch Error
+            expired = true
+        end
+        assert expired
+    finally
+        result.close()
+        agent.close()
+        issue.close()
+        session.close()
+        model.close()
+    end
+end
+
+func main(...) as int
+    exercise("draft", 1, 0, true)
+    exercise("repeat", 1, 0, false)
+    exercise("disabled", 0, 0, false)
+    exercise("http", 0, 0, false)
+    exercise("repair", 0, 1, true)
+    exercise("malformed", 0, 1, false)
+    exercise("no-repair", 0, 0, false)
+    exercise("correction", 0, 1, false)
+    exercise("both", 1, 1, true)
+    println("xwork isolated stream replacement and argument correction passed")
+    return 0
+end

@@ -76,6 +76,7 @@ CONTRACTS = {"errors": "xwork error names passed", "config": "xwork runtime limi
     "executor_close": "xwork executor releases after closed session and run alias passed",
     "agent_phase_tools": "xwork six callback slots, tool phases and prepare veto passed",
     "agent_model_contract": "xwork route refusal, request limits and scoped views passed",
+    "draft_recovery": "xwork isolated stream replacement and argument correction passed",
     "model_reconnect": "xwork keyed reconnect, ownership, cancellation and refusal passed",
     "reconnect_nested": "xwork shared observer, nested route rollback and slot reuse passed",
     "agent_phase_contract": "xwork prepared runs, final status, recovery and expired views passed",
@@ -152,6 +153,7 @@ EXAMPLES = {
     "replace_runtime_tools": "books count_books db",
     "agent_generation": "read books",
     "agent_model": "收到 书目 3",
+    "recover_draft": "重新生成\ncomplete 2 1",
     "reconnect_model": "重连\n收到 2 0",
     "agent_phases": "prepare false\nfinished 0\n收到 书目",
     "tool_permissions": "allow count_books\nbefore count_books\nafter true\n三本书 2",
@@ -620,7 +622,7 @@ RECORDS = {
         "uint32_t uMaxOutputTokens;uint64_t uDemandTokens;uint64_t uToolTokens;"
         "uint64_t uWindowGeneration;uint64_t uRequestConditions"),
     "xwork_model_failure": (
-        "xwork_model_retry_mode eMode;uint32_t uMinimumDelayMs;char sCategory[64]"),
+        "xwork_model_retry_mode eMode;uint32_t uMinimumDelayMs;uint32_t uStreamRetryLimit;char sCategory[64]"),
     "xwork_agent_extension_context": (
         "xwork_agent_extension_phase ePhase;xwork_agent* pAgent;xwork_agent* pParent;"
         "const xllm_session_snapshot* pParentSnapshot;char** psDelegationPrompt;"
@@ -691,7 +693,8 @@ RECORDS = {
         "uint32_t uSize;uint32_t uAbiVersion;const xwork_recovery_decision* pDecisions;size_t iDecisionCount;"
         "char sStoppedBatch[65]"),
     "xwork_run_result": (
-        "char* sFinalText;uint64_t uAgentTurns;uint64_t uModelCalls;uint64_t uModelRetries;uint64_t uToolCalls;"
+        "char* sFinalText;uint64_t uAgentTurns;uint64_t uModelCalls;uint64_t uModelRetries;"
+        "uint64_t uStreamRetries;uint64_t uToolCalls;"
         "uint64_t uCompactions;uint64_t uRejectedCompactionSummaries;uint32_t uAgentDepth;uint64_t uDelegationId;"
         "xllm_usage tLastUsage;xllm_session_stats tFinalSessionStats;char sStoppedBatch[65]"),
     "xwork_readonly_subagent_config": "const char* sSystemPrompt;xwork_permission_fn OnPermission;void* pPermissionUserData;xwork_event_fn OnEvent;void* pEventUserData;uint64_t uParentAgentTurn;uint32_t uTimeoutMs;uint32_t uMaxAgentTurns;uint32_t uMaxOutputTokens;size_t iMaxFinalBytes",
@@ -1573,7 +1576,8 @@ def expected_methods():
                  " diagnosticTotalDurationMs=uint64 diagnosticRequestBytes=uint64 diagnosticResponseBodyBytes=uint64"
                  " diagnosticContextDeadlineMs=uint64 diagnosticEffectiveTimeoutMs=uint64"
                  " diagnosticTransportError=string diagnosticTransportPhase=string diagnosticContextStatus=string"
-                 " diagnosticDialect=string diagnosticIdempotencyKeyPresent=bool"),
+                 " diagnosticDialect=string diagnosticIdempotencyKeyPresent=bool"
+                 " diagnosticLastProgressKind=c_uchar diagnosticResponseStatus=c_ushort diagnosticLastProgressMs=c_uint"),
         close,
         'end',
         ('extern "xworkEventSnapshotRelease" @header("xlang_xwork_data.h") @no_raise func'
@@ -1837,6 +1841,7 @@ def expected_methods():
         'extern "uAgentTurns" @c_field get agentTurns() as uint64',
         'extern "uModelCalls" @c_field get modelCalls() as uint64',
         'extern "uModelRetries" @c_field get modelRetries() as uint64',
+        'extern "uStreamRetries" @c_field get streamRetries() as uint64',
         'extern "uToolCalls" @c_field get toolCalls() as uint64',
         'extern "uCompactions" @c_field get compactions() as uint64',
         'extern "uRejectedCompactionSummaries" @c_field get rejectedCompactionSummaries() as uint64',
@@ -2410,6 +2415,7 @@ def expected_methods():
         'extern "bDisableTools" @c_field get disableTools() as bool',
         'extern "bDisableTools" @c_field let disableTools(bool value)',
         'extern "xl6WorkEnableReconnect" @no_raise @c_text_view(0) @c_text_view(1) func enableReconnect(string key, string identity) as bool',
+        'extern "xl6WorkEnableDraftRecovery" @no_raise func enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool',
         'end',
         'export typedef AcquireModel = func(ModelAttempt, ModelRoute) as bool',
         'export extern "xwork_agent_extension_context*" class AgentContext @header("xlang_xwork_agent.h") @lifetime("callback")',
@@ -2670,7 +2676,7 @@ def audit(xrt, sdk, out):
         if sha256(pkg / header) != spec["sha256"] or spec["sha256"] != proof["inputs"][spec["path"]]:
             raise ValueError(f"unexpected implementation for {name}")
         if name == "xwork":
-            if (data["name"] != name or data["version"] != "4.0.0" or data["abiVersion"] != "24"
+            if (data["name"] != name or data["version"] != "4.0.0" or data["abiVersion"] != "25"
                     or data["dependencies"] != deps):
                 raise ValueError("unexpected xwork package identity or dependencies")
             break

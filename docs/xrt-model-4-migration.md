@@ -4,9 +4,13 @@
 
 | 导入名 | 原版本及 ABI | 新版本及 ABI | 主要职责 |
 | --- | --- | --- | --- |
-| [xllm](../lib/bindings/xllm/README.md) | 3.2.0 / 2 | 4.0.0 / 3 | 客户端、请求、响应和模型事件 |
+| [xllm](../lib/bindings/xllm/README.md) | 3.2.0 / 2 | 4.0.0 / 4 | 客户端、请求、响应和模型事件 |
 | [xllm-session](../lib/bindings/xllm-session/README.md) | 3.0.0-dev / 3 | 4.0.0 / 7 | 历史、预算、压缩、分支与持久化 |
-| [xwork](../lib/bindings/xwork/README.md) | 3.12.0 / 11 | 4.0.0 / 24 | 工具执行、调度、技能和恢复 |
+| [xwork](../lib/bindings/xwork/README.md) | 3.12.0 / 11 | 4.0.0 / 25 | 工具执行、调度、技能和恢复 |
+
+从 4.0 早期预览版迁移时也要更新依赖。XLLM 包 ABI 从 3 升到 4，新增响应状态、最后进度和工具参数错误码。XLLM-Session 自身 ABI 仍是 7，依赖改为 XLLM ABI 4。XWORK 从 ABI 24 升到 25，运行结果新增草稿替换次数。请重新生成全部三包及其静态链接产物，避免旧程序按原位置读取字段。
+
+使用[中断诊断](../lib/bindings/xllm/examples/stream_receipt.xl)区分收到响应头和完成生成。需要重新生成时，可参考[替换中断草稿](../lib/bindings/xwork/examples/recover_draft.xl)显式设置独立上限。纠正工具参数需要单独开启。
 
 ## 先迁移系统提示
 

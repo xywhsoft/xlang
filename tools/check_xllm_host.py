@@ -24,7 +24,7 @@ NAMES = {
              "ErrorStage": ("xllm_error_stage", "stage"), "FinishReason": ("xllm_finish", "reason")},
     "xllm-session": {"SessionState": ("xllm_session_state", "state")},
 }
-VERSION = {"xllm": ("4.0.0", "3"), "xllm-session": ("4.0.0", "7")}
+VERSION = {"xllm": ("4.0.0", "4"), "xllm-session": ("4.0.0", "7")}
 
 
 def check_shapes(table, records, callbacks):
@@ -99,7 +99,8 @@ def data_mapping(table, expected, functions):
             "uint64_t uTotalDurationMs", "uint64_t uRequestBytes", "uint64_t uResponseBodyBytes",
             "uint64_t uContextDeadlineMs", "uint64_t uEffectiveTimeoutMs", "char sTransportError[32]",
             "char sTransportPhase[32]", "char sContextStatus[32]", "char sDialect[24]",
-            "bool bIdempotencyKeyPresent",
+            "bool bIdempotencyKeyPresent", "uint8_t uLastProgressKind", "uint16_t uResponseStatus",
+            "uint32_t uLastProgressMs",
         ],
         "xllm_model_profile": [
             "const char* sId", "const char* sModel", "xllm_provider eProvider",
@@ -402,6 +403,9 @@ def data_mapping(table, expected, functions):
         'extern "xl6XllmHookContextStatus" @no_raise @c_result("cstring") get contextStatus() as string',
         'extern "xl6XllmHookDialect" @no_raise @c_result("cstring") get dialect() as string',
         'extern "bIdempotencyKeyPresent" @c_field get idempotencyKeyPresent() as bool',
+        'extern "uLastProgressKind" @c_field get lastProgressKind() as c_uchar',
+        'extern "uResponseStatus" @c_field get responseStatus() as c_ushort',
+        'extern "uLastProgressMs" @c_field get lastProgressMs() as c_uint',
         'end',
         'export extern "xllm_tool_call*" class HookTool @header("xlang_xllm_data.h") @lifetime("callback")',
         'native point handle',
@@ -462,6 +466,9 @@ def data_mapping(table, expected, functions):
         'extern "xl6XllmResponseDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string',
         'extern "xl6XllmResponseDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string',
         'extern "xl6XllmResponseDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool',
+        'extern "xl6XllmResponseDiagnosticLastProgressKind" @no_raise @c_const(0) get diagnosticLastProgressKind() as c_uchar',
+        'extern "xl6XllmResponseDiagnosticResponseStatus" @no_raise @c_const(0) get diagnosticResponseStatus() as c_ushort',
+        'extern "xl6XllmResponseDiagnosticLastProgressMs" @no_raise @c_const(0) get diagnosticLastProgressMs() as c_uint',
         'extern "xl6XllmResponseBlockKindAt" @no_raise @c_const(0) @c_output(2,1) func blockKindAt(c_size index) as c_uint',
         'extern "xl6XllmResponseBlockTextAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func blockTextAt(c_size index) as string?',
         'extern "xl6XllmResponseBlockToolIndexAt" @no_raise @c_const(0) @c_output(2,1) func blockToolIndexAt(c_size index) as c_size',
@@ -611,6 +618,7 @@ def data_mapping(table, expected, functions):
     field("iTransportStatus", "transportStatus", "c_int")
     field("iHttpStatus", "httpStatus", "c_int")
     scalar = {"char": "string", "uint32_t": "c_uint", "uint64_t": "uint64", "int32_t": "c_int", "bool": "bool",
+              "uint8_t": "c_uchar", "uint16_t": "c_ushort",
               "xllm_error_domain": "c_uint", "xllm_error_stage": "c_uint"}
     for prefix, members in (("", fields["xllm_error"][3:8]), ("Cause", fields["xllm_error_cause"]),
                             ("Diagnostic", fields["xllm_diagnostics"])):
@@ -1700,7 +1708,7 @@ def language_mapping(name, table, source):
     types = {k: "c_int" for k in table["macros"] if re.fullmatch(stem.upper() + "_VERSION_(MAJOR|MINOR|PATCH)", k)}
     pattern = ("XLLM_SESSION_STATE_", "XLLM_SESSION_DURABILITY_", "XLLM_SESSION_PRESSURE_",
                "XLLM_SESSION_EVENT_", "XLLM_RENDER_", "XLLM_COMPACT_") if session else ("XLLM_ERROR_", "XLLM_FINISH_", "XLLM_ROLE_", "XLLM_PART_", "XLLM_TOOL_CHOICE_", "XLLM_JSON_",
-                                               "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_", "XLLM_EVENT_", "XLLM_USAGE_")
+                                               "XLLM_PROVIDER_", "XLLM_WINDOW_", "XLLM_PROXY_", "XLLM_BLOCK_", "XLLM_EVENT_", "XLLM_USAGE_", "XLLM_PROGRESS_")
     types.update({k: "c_uint" for k in table["enumerators"] if k.startswith(pattern)})
     if session:
         types.update(XLLM_SESSION_ABI_VERSION="c_uint", XLLM_SESSION_DEFAULT_CONTEXT_WINDOW_TOKENS="uint64",

@@ -34,7 +34,9 @@ func exercise(int mode)
     if client == null then throw RuntimeError model.message end
     auto watch = func(w.AgentEvent event) as bool
         if event.kind == w.XWORK_EVENT_RECOVERY_WAIT then
-            assert event.httpStatus == 503
+            assert event.httpStatus == 503 and event.diagnosticResponseStatus == 503
+            assert c_uint(event.diagnosticLastProgressKind) == m.XLLM_PROGRESS_NONE
+            assert event.diagnosticLastProgressMs == 0
             if event.diagnosticRetryAfterMs == 0 then
                 trace.resumed += 1
                 assert trace.waits == trace.resumed

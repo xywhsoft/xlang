@@ -1,0 +1,492 @@
+{
+  "scope": "Windows x64. Stream diagnostics, typed tool batch rejection and two opt-in XWORK recovery policies. ABI changes require rebuilding the model, session and agent providers together.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "previous": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "upstreamComparison": {
+    "lockedRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "comparedRevision": "42c30c634fd71313c705310a5f8708813250b1c2",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "704fe72cd0eda1d51d811cfd55433b68d056b7c5d12282940200aed51f014408",
+      "compared": "210bb1f01965295fb94486d67424ff4491b5910a6643c4008464255fda8886f8"
+    }
+  },
+  "hostHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "packages": {
+    "xllm": {
+      "mapped": 78,
+      "constants": 132,
+      "package": {
+        "abi": "4",
+        "dependencies": [],
+        "notices": [
+          "vendor/LICENSE"
+        ],
+        "sha256": "73b908361b063a19b77fd5fd13dbb620ae7f8e56b201f31838a4118e5e59ad2a",
+        "version": "4.0.0"
+      },
+      "declarations": {
+        "aliases": 10,
+        "callbackFields": 6,
+        "callbacks": 2,
+        "enumerators": 98,
+        "functions": 78,
+        "macros": 25,
+        "records": 38
+      },
+      "image": "1df79c3bc97dadf57b02733133d6404faaba12544a63bfd5212aead163164b1d",
+      "archive": "5a1a047ad8c02d4cedfbbf8a46e8d4a359b483b3b7d9d96ae51327f3235651b0"
+    },
+    "xllm-session": {
+      "mapped": 92,
+      "constants": 65,
+      "package": {
+        "abi": "7",
+        "dependencies": [
+          {
+            "abiVersion": "4",
+            "name": "xllm",
+            "version": "4.0.0"
+          }
+        ],
+        "notices": [
+          "vendor/LICENSE"
+        ],
+        "sha256": "40b9bfef8dfb5e3483cc00bec53de6cc0d4b045a5ffc7b89116860d94527cc42",
+        "version": "4.0.0"
+      },
+      "declarations": {
+        "aliases": 4,
+        "callbackFields": 6,
+        "callbacks": 0,
+        "enumerators": 33,
+        "functions": 94,
+        "macros": 32,
+        "records": 21
+      },
+      "image": "75125917c1d1a2b535d114dafbe53d3b7fd6f6179abc683eaab69afedd264b71",
+      "archive": "b20aa322fd20ea2bd0e81c80c524be5e1b0068bc08dfef7aa144ece88248b46a"
+    },
+    "xwork": {
+      "mapped": 217,
+      "constants": 176,
+      "package": {
+        "abi": "25",
+        "dependencies": [
+          {
+            "abiVersion": "1",
+            "name": "xhttp",
+            "version": "1.0.0"
+          },
+          {
+            "abiVersion": "1",
+            "name": "xhttp-policy",
+            "version": "1.0.0"
+          },
+          {
+            "abiVersion": "1",
+            "name": "xhttp-client",
+            "version": "1.0.0"
+          },
+          {
+            "abiVersion": "4",
+            "name": "xllm",
+            "version": "4.0.0"
+          },
+          {
+            "abiVersion": "7",
+            "name": "xllm-session",
+            "version": "4.0.0"
+          }
+        ],
+        "notices": [
+          "test/notice_lifetime.xl",
+          "vendor/LICENSE"
+        ],
+        "sha256": "a79a7b666b31fba09525894e6a39888b50fc4ffcfa4d0373872574bb852657d1",
+        "version": "4.0.0"
+      },
+      "declarations": {
+        "aliases": 25,
+        "callbackFields": 6,
+        "callbacks": 20,
+        "enumerators": 160,
+        "functions": 217,
+        "macros": 16,
+        "records": 95
+      },
+      "image": "499bc946307395df7161d25d8ee74e45d5aaf0b9c0ea3117f441b0cc70296017",
+      "archive": "ae9e4f8081aa0665fc94528ebf8e0b191dcfff26a46a0692dc4cbecd20af59d3"
+    }
+  },
+  "examples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 97,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 57,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 70,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 30,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 48,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 12,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 92,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "catalogPrograms": 891,
+  "entries": 16276,
+  "trace": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "toolTests": 340,
+  "cases": {
+    "xllm/invalid_batch": {
+      "expected": "xllm invalid batch rejected before all tool hooks",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm/hook_retry": {
+      "expected": "xllm local retry, suppression and post-receive body hooks passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm/hook_abort": {
+      "expected": "xllm four rejection stages and replacement cleanup passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm/name_contract": {
+      "expected": "xllm error code, domain, stage and finish reason names passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm/stream_local": {
+      "expected": "xllm live SSE event arms and deferred parsing passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm/hook_tools": {
+      "expected": "xllm selective tool drop, rewrite and block compaction passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm/stream_receipt": {
+      "expected": "local.42 200 unfinished",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm-session/bind_request_contract": {
+      "expected": "xllm-session conditions, budgets and loan generations passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm-session/bind_request": {
+      "expected": "2 welcome",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xllm-session/offline_forward": {
+      "expected": "0\n2 打个招呼",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xwork/draft_recovery": {
+      "expected": "xwork isolated stream replacement and argument correction passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xwork/model_reconnect": {
+      "expected": "xwork keyed reconnect, ownership, cancellation and refusal passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xwork/reconnect_nested": {
+      "expected": "xwork shared observer, nested route rollback and slot reuse passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xwork/agent_model_contract": {
+      "expected": "xwork route refusal, request limits and scoped views passed",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xwork/recover_draft": {
+      "expected": "重新生成\ncomplete 2 1",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xwork/reconnect_model": {
+      "expected": "重连\n收到 2 0",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    },
+    "xwork/exchange_thread": {
+      "expected": "xwork rejects off-thread exchange and preserves creator access",
+      "linkages": [
+        "source",
+        "dynamic",
+        "static",
+        "auto"
+      ]
+    }
+  },
+  "jit": 68,
+  "standalone": 68,
+  "linuxPending": "pass25e-438",
+  "notes": [
+    "The source package adds a distinct XLLM package ABI to prevent clients missing the new diagnostics from being mixed with the new dependencies. XWORK follows upstream ABI 25.",
+    "The XLLM parser could leave a JSON error on the calling thread. The assembler now reports the provider error for invalid arguments or hook output. Unrelated parser errors still propagate. A hosted rebuild also caught an initial macro conflict with native redirects. Both failures and the successful reruns are preserved.",
+    "Only the five named packages change in the portable lock. XACME and XMQTT metadata reference the new revision, with unchanged implementation headers. The installed SDK was not changed.",
+    "These targeted Windows tests are distinct from the full kit checks, Linux, throughput measurements and language server tests."
+  ],
+  "sourceSha256": {
+    "dev/extlibs/xrt-integration/upstream.json": "074fb0208041bff3f2e9c9f9ffce6e389c7ba7354b0952234bfb3453ed61d523",
+    "dev/extlibs/xrt-integration/declarations.json": "62b4d1a72eb9235f9cb4fe02f1fdf16cefdced9a805cd9c5081f2b1efbc27adb",
+    "lib/bindings/xacme/api-map.json": "672a7808f9a68efee92e446315e67427ef9cdbfa8601b237f560d3b8f5a25424",
+    "lib/bindings/xacme/upstream/source.json": "95efef692e1c6532082e885ddc5474a2d25faca6c2a5ca3a410c50dab3d77584",
+    "lib/bindings/xmqtt/vendor/checkpoint-examples.json": "445a0ae91f1dd3077289f4db8c618770743cf18ca1dd2a745b239154a5793501",
+    "docs/xrt-model-4-migration.md": "dc2b21082edc53399a2bef7306caa962c62f18e1a87b1fecd816bf29a14ee839",
+    "lib/bindings/xllm/README.md": "35a1e65c4e4c94fb70fec6268a29fd0ddd566029b9f4494528df2cd060b29479",
+    "lib/bindings/xllm/xlang.package.json": "0a96c57f6f87759054cf87cc64b8b6ee7d200cd5c219493e8aa6d9917b81759d",
+    "lib/bindings/xllm/examples/stream_receipt.xl": "43136f012dda579bf0e33f3c33ba58dc5c9f8ac2d50c88eb30601343ea2dce5a",
+    "lib/bindings/xllm/include/xlang_xllm_data.h": "ebe4aa5f3042e003d13b134e9b3e4905d2c0222f10775549249fba01bb1dbe45",
+    "lib/bindings/xllm/native/xllm.c": "7fb86d61326572c2b2d879c7e75140e7ee15447cc5b60b7bbcc472c6b6ebd1aa",
+    "lib/bindings/xllm/src/xllm.xl": "7fac90be5869e550b2e53371629520c45187c803237e1f768103126fe2ec7d8b",
+    "lib/bindings/xllm/test/hook_retry.xl": "0ef6a2135e56b262a7b03b2370123f78bd5243a0b466718173151cafd0525f77",
+    "lib/bindings/xllm/test/invalid_batch.xl": "acfb99c50fc20b2f1d97c5e85c8fb43f4c9de954a418dcb3b174bda9e4a77eb2",
+    "lib/bindings/xllm/test/name_contract.xl": "e7df7f78b0686459a2241f5a58000e3de7806026256fe76a848dfff35862a0ae",
+    "lib/bindings/xllm/vendor/xllm.h": "e6a92ffb74062b4f4ea89945869467c9362899fc7c0985beb897e6b6d3b505dc",
+    "lib/bindings/xllm-session/xlang.package.json": "3cf169bc57a20d0ec4aaad89c4cf1ad2ed3352725f0655de7653099a06505ede",
+    "lib/bindings/xwork/README.md": "46616279754e24a0373c8f66dec06b4c87d4d888c283f3e930d950b0026690c3",
+    "lib/bindings/xwork/xlang.package.json": "53814e9803935442bde7a3ff661648d5db096efc41481a0519e2b7ba753695ef",
+    "lib/bindings/xwork/examples/recover_draft.xl": "6822fcac165ebe2b9386152bf9fe703331548aefadca8849f260a9aa78e07a5a",
+    "lib/bindings/xwork/include/xlang_xwork_agent.h": "e974b4f649b3830ab34749420fcd6ea9771f16fda50d92305d7a4074b54baf9e",
+    "lib/bindings/xwork/include/xlang_xwork_data.h": "5dc3a965493feba7622c0aba727704704330e9f3740ed53dfc927817246ecfd6",
+    "lib/bindings/xwork/native/data.c": "99361ad15ddd933b88b4e135e63567f3b30b43967053ff45aa444aab471e35d9",
+    "lib/bindings/xwork/src/xwork.xl": "f626a5f5ca10794f7fe7d926bd85e2ed06280f007f58eca3f79b64c53fb9d38e",
+    "lib/bindings/xwork/test/draft_recovery.xl": "46d25e586be82e69b20eed916110d667bf2fe13090f4600510f738741c1657e1",
+    "lib/bindings/xwork/test/exchange_thread.xl": "ca6c2c58d35f951b898732b8aced3e42a4466e530395c86e7e5bcda8f165f244",
+    "lib/bindings/xwork/test/model_reconnect.xl": "5e49b04083101ec0e9a95763dcf115611a680ec104c02121db2042adb5df5cae",
+    "lib/bindings/xwork/vendor/xwork.h": "c2589e09239c48ecf379d4f9e6e91e2e1eb72dab7b56b5a5fd246841e57e8acd",
+    "tools/check_xllm.py": "3b6555e6326e88795941674879bd2c97aedd9d91ee54b7bb552b749eb0296ace",
+    "tools/check_xllm_host.py": "40d18a1d32084f76cd6d1bf465137668cf25f26c3147df6e9f49968c8d443a84",
+    "tools/check_xwork.py": "329eeae3c3577b957fe08b751fe97309b4725c8c86293ac10446025fc466c5dc",
+    "tools/test_check_xllm.py": "4b1b0df2de410c9ce68a059814961058ccd06295df33ab9c3522c6418dd1f89f",
+    "tools/test_check_xwork.py": "95052f71b0592c1ab5e289d6eb0d30540838f704281eb719905cf7d795c4286d",
+    "dev/extlibs/portable.lock.json": "eafe41bec13c1ddb428117ef9e5bd91a5bec55bfbc00cf5086bccbc5435e5939"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "models590/unit2.log": "6a0cafd803a8a1a04f418c2a861f4d71452ff40cbd5202f22f8b00342afb34c6",
+    "models590/unit2.json": "775b44214106b6271736699e72c9ef8d3b56d45f704f6eb57be0f10458452842",
+    "models590/unit2-audit.json": "6179037a2b6723c5c41071c47b737ba7aa16da6e2e1eb8d06eb58171d7f20ca2",
+    "models590/unit.py": "8e4bdc7827086bab979a936c57fa6a56bf92f33f0530edd19aec9c04a4b61cd7",
+    "models590/pin1.log": "108a4cc6e1a3dc4870cfcf7873390e77e95b1f93b0cab506285a85610a4c389d",
+    "models590/prepare.py": "41a2da04219970e10d89f10bc0b7ccd0ede8d7de3e41aa007ae35a26fc2e5904",
+    "models590/abi3.log": "7eed8f4692b34dd88499496a3dbc361620b3ef063e7c163ffc51942f1924fcad",
+    "models590/providers.py": "43ea75bd0dec69025149ec0f89f801d82cfcaea233537ce3ad0b856b93e37527",
+    "models590/proof.py": "b4b21c0405e3a402aac711e5b1c7f68297c4d4602bcdbd69de06848342029a1a",
+    "models590/controls.py": "b1bb5d24ba23785ddbe26c771a6ade0751beef2866057d074828568beceff6d9",
+    "models590/exchange1.log": "4f6a58ec4d3a4326216074ce27a5d2f3a1d346081ee4b1a366b00e4a227b64cb",
+    "models590/source1.log": "e31d0b09a53d0b0fee18acfed8f31e1080b39013168bc471975a6ae2d1b9876d",
+    "models590/native1.log": "ace68d7f2f71af74dc7ae9dc1aaedc849797a513d04661fde2187cb2b6144c8f",
+    "models590/lm1.log": "4aeab849730a2ea68a06c4495291a9287cfb27de960cb5526bd0a3b0f39ac078",
+    "models590/lm3.log": "4495fc0574b0aa8d2ba3c1064aec46e6e90c51d7e2ad72bf74d3702c97a96000",
+    "models590/work2.log": "593413513f482720315d8b1117163275026f4115d7b1cbec40c4bd94a7887fd2",
+    "models590/probe.py": "4ac83e3bd8c598fb4247894bc9de19336199b0e91446dc4f5049f591c43c9af8",
+    "models590/targets.py": "1cf94300c5716719603b4de181e03c32be809dd7a817c0d61cfa14c0780304ba",
+    "models590/abi2/xllm-native.log": "9ae47d4a82a7936d68fa151478205069817a9ac36d94468f66a708d2f3ccaf94",
+    "draft592/comparison-42c30c63.json": "8a740023bd21a1a2e6b510c569c8348a2582660115c7941eb0dee1ae67b936fc",
+    "draft592/trace1.json": "215f00f51f5a3daf6f14b8f721bbee2d7c9c96659e2b95592db5f4fa6220b297",
+    "draft592/kit/report.json": "e36f6120179156533505bb3cbf788d50cb2e5259562f8d5bf664f9373947d36d",
+    "draft592/nativecat5-retry-step.log": "8e269db4f6baa50037fa54de303c4e4ce14e9fc6897c08fd43a06fde53c7851f",
+    "draft592/nativecat5-catalog/generation-report.json": "7d7c1c3b3a9a9005aeadb4da123b37c11262bf45d8a93d785549cc865b9c9306",
+    "draft592/nativecat5-catalog/commands.json": "ca487acf5988e1581ef2b4060ce0fb3e1589c933a3adb96220a7f85f93321ef5",
+    "models590/abi3/native/xllm/audit/report.json": "d8225ba7a40cbbe7bbabff69592e2f78983076ac8dcd40ef1347f9ec3cbfb993",
+    "models590/abi3/native/xllm/build.json": "f5c715be41def463eba581ea2eb2d83c62930f2ec3c1c406b065721d2563b7d0",
+    "models590/abi3/xllm-native.log": "020a47c331176ad96458daf187bd8ed2bb0ef3fd07a712c41e368a05b5c84cbe",
+    "models590/abi3/native/xllm-session/audit/report.json": "cba0aac382288fe0c81eaa3a3768da819c7453f91fe7a07d37884838a0e6e49a",
+    "models590/abi3/native/xllm-session/build.json": "a5a2822a02c5c7f97c6a97c333be4cd7e6591de7c7cb1f0f6ac6813eb9b5e8e4",
+    "models590/abi3/xllm-session-native.log": "fafd6bf4dc10e200ed98f6791cd30368f8878d2d4574fd2540111adb99286027",
+    "models590/abi3/native/xwork/audit/report.json": "9c55701020bd34fe15f29af841c456f4bc8cb745a8b39012af54847b824be946",
+    "models590/abi3/native/xwork/build.json": "287b148b56134b08a24ed86a0ceae664a69fb25a38953d2d3e885df2f9bf3c65",
+    "models590/abi3/xwork-native.log": "c9cc1539ac9d5c1186591ac3fe1690db9b9a1620ae8ff31273a6563f12a03845",
+    "pass25e-438/pinned.json": "25dc5066559924da8e66f7d186e07f20285e750559f4af5b79670425fb732d68",
+    "pass25e-438/inputs/cases.json": "bd0fd6b70e905c238c63cc3ebb779ddc5c6c9954922135011c18f545cbbbf62a",
+    "pass25e-438/inputs/files.json": "0d7e14e738604b0a911b637778794d46f04bdbbe136a6b1920f9a73909149547",
+    "pass25e-438/inputs/verify.py": "97608ff3ca73abd83e54538b87a6baab6204670a5ca9d28e9b7ac139f1deba29",
+    "pass25e-438/boot-local.py": "6e05538d11895ccee8b6d44ebc9c8764fa38d2ac336fa441ead0cfa939d18858",
+    "pass25e-438/image-local.py": "48ff62f6cabdb94e446240baa62def6b39a1fc9ac4b0fbf6ee46030afc42c0fa",
+    "models590/source1/xllm/report.json": "0963f11a2f48634040bc34468e718efe14225051409cd9ed91f82075716db81f",
+    "models590/source1/xllm-session/report.json": "510d438f4908bbbb9f415ef13674350657bb18991f37db7ab02e732923a9e13e",
+    "models590/source1/xwork/report.json": "fcc23946f7789d7006ac7dc9ec1541df186481e49561d3fff345e2e997f476af",
+    "models590/exchange1/source/report.json": "716b10b1fb0771b25804cbb4a468b17c80d6749d255f5d2560a5a51bd76b0ca7",
+    "models590/exchange1/native/report.json": "1ce12acd9f62be2fd326c0928bffcdd7bf43b5696cd04352ea06b011c1f94345",
+    "models590/native1/xllm/report.json": "48829d8af58d3ce8de228dedc3bfed05ea1fbd4f551b94d9e6b935b2fa54bf68",
+    "models590/native1/xllm-session/report.json": "51606b0e659c7c0c4defaea9976a60fab6f86445d34c81310f64733c2ffbc495",
+    "models590/native1/xwork/report.json": "a5cc408b78f5281ce3a87159f515dbbead44fa8de7caf811364bbc7c33c27c89"
+  }
+}

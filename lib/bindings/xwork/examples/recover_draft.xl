@@ -1,0 +1,61 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+// 第一次只返回半段内容，第二次从已提交的输入重新生成。整个练习离线运行。
+class Gateway
+    int calls = 0
+
+    func exchange(llm.ExchangeRequest input, llm.ExchangeResponse output) as bool
+        self.calls += 1
+        assert input.attempt == 1 and not string.contains(input.body, "discarded")
+        if self.calls == 1 then
+            return output.reply(c_uint(200), "data: {\"choices\":[{\"delta\":{\"content\":\"discarded\"}}]}\n\n")
+        end
+        return output.reply(c_uint(200), "data: {\"choices\":[{\"delta\":{\"content\":\"complete\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+    end
+end
+
+func main(...) as int
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    auto gateway = Gateway()
+    auto transport = llm.ClientConfig.open()
+    transport.maxAttempts = c_uint(1)
+    auto client = transport.openExchange(model, "http://127.0.0.1:1/v1", "local",
+        func(llm.ExchangeRequest input, llm.ExchangeResponse output, llm.ExchangeError failure) as bool
+            return gateway.exchange(input, output)
+        end)
+    transport.close()
+    if client == null then throw RuntimeError model.message end
+    model.close()
+
+    auto callbacks = work.AgentCallbacks.open(model=func(work.ModelAttempt attempt, work.ModelRoute route) as bool
+        if attempt.purpose != work.XWORK_MODEL_AGENT then return false end
+        if attempt.kind == work.XWORK_MODEL_STREAM_RETRY then println("重新生成") end
+        // 最多替换一次中断的草稿。这里不启用工具参数纠正。
+        return route.enableDraftRecovery(c_uint(1), false)
+    end)
+    auto issue = work.WorkError.open()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.modelRetries = c_uint(0)
+    auto agent = work.Agent.openWithCallbacks(config, session, issue, callbacks, ".", modelClient=client)
+    config.close()
+    client.close()
+    callbacks.close()
+    if agent == null then throw RuntimeError issue.message end
+    auto result = work.RunResult.open()
+    try
+        if agent.run("写一条摘要", result, issue) != work.XWORK_RESULT_OK then throw RuntimeError issue.message end
+        assert gateway.calls == 2 and result.modelRetries == 0
+        println(result.finalText ?? "", int(result.modelCalls), int(result.streamRetries))
+    finally
+        result.close()
+        agent.close()
+        session.close()
+        issue.close()
+    end
+    return 0
+end

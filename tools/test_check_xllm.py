@@ -74,10 +74,18 @@ class ModelMappings(unittest.TestCase):
             cls.units[name] = source, data
 
     def test_surfaces(self):
-        for name, sizes in zip(PRODUCTS, ((78, 127), (92, 65)), strict=True):
+        for name, sizes in zip(PRODUCTS, ((78, 132), (92, 65)), strict=True):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_progress_widths_and_error_receipt(self):
+        source, data = self.units["xllm"]
+        for marker in ("get lastProgressKind() as c_uchar", "get responseStatus() as c_ushort",
+                       "get diagnosticResponseStatus() as c_ushort", "get diagnosticLastProgressMs() as c_uint"):
+            self.assertIn(marker, source)
+            with self.subTest(field=marker), self.assertRaises(ValueError):
+                language_mapping("xllm", data, source.replace(marker, marker.split(" as ")[0] + " as uint64"))
 
     def test_session_name_writes_to_a_bounded_span(self):
         source, table = self.units["xllm-session"]

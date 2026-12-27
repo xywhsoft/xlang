@@ -56,6 +56,8 @@ func perform(bool retry)
     end, onRetry=func(m.HookClient source, m.RetryDiagnostics diag, c_uint nextAttempt) as bool
         attempts.retries += 1
         attempts.previous = diag
+        assert diag.responseStatus == 429 and c_uint(diag.lastProgressKind) == m.XLLM_PROGRESS_NONE
+        assert diag.lastProgressMs == 0
         assert nextAttempt == 2 and diag.attemptCount == 1 and diag.maxAttempts == 2
         assert diag.dialect == "completions" and not diag.retryExhausted
         assert client.setHooks()

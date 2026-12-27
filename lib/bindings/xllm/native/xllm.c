@@ -1,7 +1,27 @@
 #include "xlang_xllm.h"
 
+/* The model assembler turns malformed tool arguments into a typed model
+ * error. A pending parser error would instead make the next language
+ * boundary throw, even when XWORK has already recovered the draft. */
+static inline bool xl6XllmValidJson(const char* caller, xstrview text)
+{
+    if (strcmp(caller, "xllm__assemble_finalize")) return xrtJsonValid(text);
+    bool clean = !xrtGetError();
+    bool valid = xrtJsonValid(text);
+    if (!valid && clean) {
+        const xerror* error = xrtGetError();
+        const char* domain = error ? xrtErrorDomain(error) : NULL;
+        if (domain && !strcmp(domain, "xrt.json")) xrtClearError();
+    }
+    return valid;
+}
+
+/* The function above already uses the provider host slot when present. */
+#undef xrtJsonValid
+#define xrtJsonValid(...) xl6XllmValidJson(__func__, __VA_ARGS__)
 #define XLLM_IMPLEMENTATION
 #include "../vendor/xllm.h"
+#undef xrtJsonValid
 
 /* The model provider owns the allocator used by xllmResponseDestroy.
  * Never allocate a test reply in the session or application module. */

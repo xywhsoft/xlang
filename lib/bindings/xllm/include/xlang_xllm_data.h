@@ -222,6 +222,9 @@ XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticTransportPhase, const char*, tDiagnosti
 XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticContextStatus, const char*, tDiagnostics.sContextStatus)
 XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticDialect, const char*, tDiagnostics.sDialect)
 XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticIdempotencyKeyPresent, bool, tDiagnostics.bIdempotencyKeyPresent)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticLastProgressKind, uint8_t, tDiagnostics.uLastProgressKind)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticResponseStatus, uint16_t, tDiagnostics.uResponseStatus)
+XL6_XLLM_ERROR_GET(xl6XllmErrorDiagnosticLastProgressMs, uint32_t, tDiagnostics.uLastProgressMs)
 
 #undef XL6_XLLM_ERROR_GET
 
@@ -721,6 +724,9 @@ XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticTransportPhase, const char*, tDia
 XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticContextStatus, const char*, tDiagnostics.sContextStatus)
 XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticDialect, const char*, tDiagnostics.sDialect)
 XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticIdempotencyKeyPresent, bool, tDiagnostics.bIdempotencyKeyPresent)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticLastProgressKind, uint8_t, tDiagnostics.uLastProgressKind)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticResponseStatus, uint16_t, tDiagnostics.uResponseStatus)
+XL6_XLLM_RESPONSE_GET(xl6XllmResponseDiagnosticLastProgressMs, uint32_t, tDiagnostics.uLastProgressMs)
 
 #undef XL6_XLLM_RESPONSE_GET
 

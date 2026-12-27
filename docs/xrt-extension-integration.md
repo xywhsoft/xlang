@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-仓库主线已同步到 XRT `e4fc359f`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线共有 889 个独立程序，包含[逐段读取邮件位置](#2026-12-28-xmail-逐段读取邮件位置)、[在缓冲区解码表单](#2026-12-28-xhttp-在缓冲区解码表单)、[编辑请求头与 Trailer](#2026-12-28-xhttp-编辑请求头和-trailer)、[重选授权范围](#2026-12-27-xoauth2-复用客户端调整授权范围)、[复用 MQTT 载荷缓冲区](#2026-12-27-xmqtt-复用载荷缓冲区)、[复用缓冲区记录会话状态](#2026-12-27-xllm-session-状态名称写入缓冲区)、[按名称读取二进制查询值](#2026-12-27-xhttp-按名称读取重复查询值)、[定位二进制附件](#2026-12-27-xmail-直接定位-mime-分段)、[直接读取 MQTT 载荷](#2026-12-27-xmqtt-直接读取发布载荷)、[查询备份复用](#2026-12-27-xhttp-复用查询备份)和[复用消息填写问答](#2026-12-27-xllm-复用消息对象)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线共有 891 个独立程序，包含[诊断流中断与重新生成](#2026-12-28-模型中断与草稿恢复)、[逐段读取邮件位置](#2026-12-28-xmail-逐段读取邮件位置)、[在缓冲区解码表单](#2026-12-28-xhttp-在缓冲区解码表单)、[编辑请求头与 Trailer](#2026-12-28-xhttp-编辑请求头和-trailer)、[重选授权范围](#2026-12-27-xoauth2-复用客户端调整授权范围)、[复用 MQTT 载荷缓冲区](#2026-12-27-xmqtt-复用载荷缓冲区)、[复用缓冲区记录会话状态](#2026-12-27-xllm-session-状态名称写入缓冲区)、[按名称读取二进制查询值](#2026-12-27-xhttp-按名称读取重复查询值)、[定位二进制附件](#2026-12-27-xmail-直接定位-mime-分段)、[直接读取 MQTT 载荷](#2026-12-27-xmqtt-直接读取发布载荷)、[查询备份复用](#2026-12-27-xhttp-复用查询备份)和[复用消息填写问答](#2026-12-27-xllm-复用消息对象)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
 
 ### Windows 889 试用版
 
@@ -186,7 +186,7 @@
 2026-12-14 将接入基线更新到本地和远端主线 `4dec969e`。相对 12 月 7 日，`xllm-session` 更新了大型检查点加载和快照恢复时的工具状态处理。其余 24 个实现头及所有产品的声明头、模块清单与许可证保持一致。宿主 SDK 版本以各次运行回执为准。
 
 ```powershell
-python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref e4fc359fdde8999ed2be72fc64f0d9e157231d64 --check
+python tools/snapshot_xrt_extlibs.py --xrt D:/GIT/xrt --ref ea48ba0e3248cf6500c05749dfbab00e20fc4053 --check
 ```
 
 同日[在隔离目录重新生成 25 个产品的实现头和声明头](../dev/release-materials/provenance/xrt-extlibs-regeneration-20261214.json)。远端 `4dec969e` 的 50 个头文件均可逐字节复现。本地 `7ba052d3` 只有 `xwork` 的两个头文件与重生成结果不同，源码新增的 `XWORK_MCP_TRANSPORT_SSE` 和 `XWORK_MCP_TRANSPORT_LAN_HTTP` 尚未写入已提交的合并头。接入 `xwork` 前应复核届时的源码和合并头。
@@ -332,7 +332,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 889 装包清单](../dev/release-materials/provenance/xrt-trial889-20261228.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-28-windows-889-版的-158-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、208 个 `.xl` 文件，包含辅助代码。
+独立范例按 [Windows 889 装包清单](../dev/release-materials/provenance/xrt-trial889-20261228.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-28-windows-889-版的-158-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,117、208 个 `.xl` 文件，包含辅助代码。
 
 用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-889-20261228.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
@@ -362,9 +362,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | [xrudp](../lib/bindings/xrudp/README.md) |  | 220 | 35 | 4/4 | 双端候选覆盖 220/220 个函数，含端点、Peer、异步 Future。[工作线程退出](../dev/release-materials/provenance/xrt-xrudp-retirement-20261221.json)与常规卸载已通过复验，历史中断原因仍未确认。Cipher 创建和更新成本、旧包迁移与正式交付待处理。[端点回执摘要](../dev/release-materials/xrudp-endpoint-20261215-index.json) |
 | 4 | [xssh](../lib/bindings/xssh/README.md) |  | 586 | 146 | 4/4 | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
 | 4 | [xtp](../lib/bindings/xtp/README.md) | `xws`, `xrudp` | 42 | 27 | 4/4 | 已映射 42/42 个原生函数、6 个内联函数、72 个常量。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
-| 5 | [xllm](../lib/bindings/xllm/README.md) |  | 78 | 56 | 6/8 | 4.0 支持[本机交换回调](../lib/bindings/xllm/examples/offline_exchange.xl)、[预算与请求条件](../lib/bindings/xllm/examples/request_conditions.xl)和[检查点](../lib/bindings/xllm/examples/checkpoint.xl)。模型客户端负责提交请求。 |
+| 5 | [xllm](../lib/bindings/xllm/README.md) |  | 78 | 56 | 6/8 | 4.0 支持[流中断诊断](../lib/bindings/xllm/examples/stream_receipt.xl)、[本机交换回调](../lib/bindings/xllm/examples/offline_exchange.xl)、[预算与请求条件](../lib/bindings/xllm/examples/request_conditions.xl)和[检查点](../lib/bindings/xllm/examples/checkpoint.xl)。模型客户端负责提交请求。 |
 | 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 94 | 70 | 0/4 | 4.0 有 92 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
-| 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 217 | 91 | 4/4 | 4.0 支持[工具执行器](../lib/bindings/xwork/examples/executor_session.xl)、[技能目录](../lib/bindings/xwork/examples/skill_catalog.xl)、[中断恢复](../lib/bindings/xwork/examples/finish_interrupted.xl)和[模型重连](../lib/bindings/xwork/examples/reconnect_model.xl)。 |
+| 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 217 | 91 | 4/4 | 4.0 支持[草稿恢复](../lib/bindings/xwork/examples/recover_draft.xl)、[工具执行器](../lib/bindings/xwork/examples/executor_session.xl)、[技能目录](../lib/bindings/xwork/examples/skill_catalog.xl)、[中断恢复](../lib/bindings/xwork/examples/finish_interrupted.xl)和[模型重连](../lib/bindings/xwork/examples/reconnect_model.xl)。 |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
 
@@ -7770,3 +7770,15 @@ Windows 上 7 个范例和 7 个测试分别通过源码、自动、静态和动
 | --- | ---: | ---: |
 | `xllmEstimateMessageTokens` | 159 | 401 |
 | `xllmEstimateTextTokens` | 712 | 1,798 |
+
+## 2026-12-28 模型中断与草稿恢复
+
+[诊断流中断](../lib/bindings/xllm/examples/stream_receipt.xl) · [替换中断草稿](../lib/bindings/xwork/examples/recover_draft.xl) · [恢复策略测试](../lib/bindings/xwork/test/draft_recovery.xl) · [版本迁移](xrt-model-4-migration.md) · [验收记录](../dev/release-materials/provenance/xrt-model-drafts-20261228.json)
+
+接入基线更新到 `ea48ba0e`，与本地 XRT `42c30c63` 核对时，25 个扩展包、50 份头文件一致。核心头有变化，继续使用与编译器匹配的 SDK。XLLM 包 ABI 升至 4，XLLM-Session 保持 ABI 7 并更新依赖，XWORK 随上游升至 ABI 25。三个原生包必须一起重建。
+
+收到 HTTP 200 后仍可能中断。现在可以读取已收到的响应状态、请求 ID、最后有效增量的类型和毫秒位置。模型返回错误的工具参数时，整批请求会在首个工具回调前被拒绝，错误为 `XLLM_ERROR_TOOL_ARGUMENTS`。回调写坏参数时保留 `XLLM_ERROR_HOOK`。两条路径均已验证。
+
+`ModelRoute.enableDraftRecovery` 分别控制草稿替换上限和工具参数纠正。测试覆盖两种恢复方式独立使用和组合使用、耗尽额度、关闭策略、回调过期、跨线程拒绝和嵌套重连。恢复时不提交废弃文本或错误工具参数，`RunResult.streamRetries` 单独计数。
+
+Windows 下 17 个程序分别通过源码、自动、静态和动态链接验证，共 68 次 JIT、68 个独立程序。340 项工具测试通过。25 个包的 3,352 项声明均可追溯，候选手册索引有 16,276 项。Linux 第 438 批另行验收。

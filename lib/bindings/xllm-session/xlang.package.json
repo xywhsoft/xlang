@@ -34,7 +34,7 @@
     {
       "name": "xllm",
       "version": "4.0.0",
-      "abiVersion": "3"
+      "abiVersion": "4"
     }
   ]
 }

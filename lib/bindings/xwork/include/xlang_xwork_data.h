@@ -423,6 +423,9 @@ XL6_WORK_EVENT_GET(DiagnosticTransportPhase, const char*, tDiagnostics.sTranspor
 XL6_WORK_EVENT_GET(DiagnosticContextStatus, const char*, tDiagnostics.sContextStatus)
 XL6_WORK_EVENT_GET(DiagnosticDialect, const char*, tDiagnostics.sDialect)
 XL6_WORK_EVENT_GET(DiagnosticIdempotencyKeyPresent, bool, tDiagnostics.bIdempotencyKeyPresent)
+XL6_WORK_EVENT_GET(DiagnosticLastProgressKind, uint8_t, tDiagnostics.uLastProgressKind)
+XL6_WORK_EVENT_GET(DiagnosticResponseStatus, uint16_t, tDiagnostics.uResponseStatus)
+XL6_WORK_EVENT_GET(DiagnosticLastProgressMs, uint32_t, tDiagnostics.uLastProgressMs)
 #undef XL6_WORK_EVENT_GET
 
 #endif

@@ -268,6 +268,7 @@ static inline const char* xl6WorkFinishedMessage(xwork_agent_extension_context* 
 }
 
 bool xl6WorkEnableReconnect(xwork_model_route* route, xstrview key, xstrview identity);
+bool xl6WorkEnableDraftRecovery(xwork_model_route* route, unsigned int streamRetryLimit, bool correctArguments);
 
 static inline bool xl6WorkAttemptCancelled(const xwork_model_attempt* attempt)
 {

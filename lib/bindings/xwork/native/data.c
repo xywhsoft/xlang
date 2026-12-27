@@ -532,15 +532,17 @@ struct XL6WorkObserver {
 /* The model route outlives the script callback. Keep one slot with each
  * model observer. A nested attempt can borrow the same observer while
  * the outer request is still using its header. */
-typedef struct XL6WorkReconnect {
+typedef struct XL6WorkRouteLease {
     xllm_header header;
     char key[97], identity[65];
+    uint32_t streamRetryLimit;
+    bool correctArguments;
     XL6WorkObserver* owner;
-} XL6WorkReconnect;
+} XL6WorkRouteLease;
 
 typedef struct XL6WorkModelObserver {
     XL6WorkObserver base;
-    XL6WorkReconnect lease;
+    XL6WorkRouteLease lease;
 } XL6WorkModelObserver;
 
 /* Native agents, including child agents, retain only the allocation. All
@@ -669,23 +671,32 @@ static bool observeEvent(void* data, const xwork_event* event)
     return ok;
 }
 
-static void reconnectFailure(void* data, const xllm_error* error, bool exchanged, xwork_model_failure* failure)
+static void routeFailure(void* data, const xllm_error* error, bool exchanged, xwork_model_failure* failure)
 {
-    (void)data;
-    (void)error;
-    /* XWORK enforces delivery state, status, receipt identity, deadline
-     * and the retransmission limit. A refused acquisition must stay local. */
-    failure->eMode = exchanged ? XWORK_MODEL_RETRY_RECONNECT : XWORK_MODEL_RETRY_DENY;
+    const XL6WorkRouteLease* lease = data;
+    if (!exchanged || !error) {
+        failure->eMode = XWORK_MODEL_RETRY_DENY;
+    } else if (lease->correctArguments && error->eCode == XLLM_ERROR_TOOL_ARGUMENTS) {
+        failure->eMode = XWORK_MODEL_RETRY_ARGUMENTS;
+    } else if (lease->streamRetryLimit &&
+               (error->eCode == XLLM_ERROR_INCOMPLETE_RESPONSE ||
+                (error->eCode == XLLM_ERROR_NETWORK && error->tDiagnostics.bModelDataDelivered))) {
+        failure->eMode = XWORK_MODEL_RETRY_STREAM;
+        failure->uStreamRetryLimit = lease->streamRetryLimit;
+    } else if (lease->header.sName) {
+        /* XWORK verifies status, delivery, receipt identity and deadlines. */
+        failure->eMode = XWORK_MODEL_RETRY_RECONNECT;
+    }
 }
 
-static void releaseReconnect(void* data, xllm_result result, const xllm_usage* usage,
+static void releaseRoute(void* data, xllm_result result, const xllm_usage* usage,
                              uint64_t estimate, const xllm_error* error)
 {
     (void)result;
     (void)usage;
     (void)estimate;
     (void)error;
-    XL6WorkReconnect* lease = data;
+    XL6WorkRouteLease* lease = data;
     XL6WorkObserver* observer = lease->owner;
     if (lease == &((XL6WorkModelObserver*)observer)->lease)
         lease->owner = NULL;
@@ -694,12 +705,45 @@ static void releaseReconnect(void* data, xllm_result result, const xllm_usage* u
     releaseObserver(observer);
 }
 
+/* Both opt-ins share a single lease. Validate arguments before retaining it.
+ * The embedded slot can be reused for a different policy on the next attempt. */
+static XL6WorkRouteLease* modelLease(xwork_model_route* route)
+{
+    if (!route || !route->pLease) return NULL;
+    if (route->Release == releaseRoute && route->OnFailure == routeFailure) return route->pLease;
+    if (route->Release || route->OnFailure) return NULL;
+    XL6WorkObserver* observer = route->pLease;
+    XL6WorkRouteLease* lease = &((XL6WorkModelObserver*)observer)->lease;
+    if (!retainObserver(observer)) return NULL;
+    if (lease->owner) {
+        lease = xrtMalloc(sizeof(*lease));
+        if (!lease) {
+            releaseObserver(observer);
+            return NULL;
+        }
+    }
+    memset(lease, 0, sizeof(*lease));
+    lease->owner = observer;
+    route->pLease = lease;
+    route->OnFailure = routeFailure;
+    route->Release = releaseRoute;
+    return lease;
+}
+
+bool xl6WorkEnableDraftRecovery(xwork_model_route* route, unsigned int streamRetryLimit, bool correctArguments)
+{
+    if (!streamRetryLimit && !correctArguments) return false;
+    XL6WorkRouteLease* lease = modelLease(route);
+    if (!lease || lease->streamRetryLimit || lease->correctArguments) return false;
+    lease->streamRetryLimit = streamRetryLimit;
+    lease->correctArguments = correctArguments;
+    return true;
+}
+
 bool xl6WorkEnableReconnect(xwork_model_route* route, xstrview key, xstrview identity)
 {
-    if (!route || !route->pLease || route->Release || route->OnFailure ||
-        route->pHeaders || route->iHeaderCount || route->sReplayIdentity) return false;
-    XL6WorkObserver* observer = route->pLease;
-    XL6WorkReconnect* lease = &((XL6WorkModelObserver*)observer)->lease;
+    XL6WorkRouteLease* lease;
+    if (!route || route->pHeaders || route->iHeaderCount || route->sReplayIdentity) return false;
     if (!key.Data || !key.Size || key.Size >= sizeof(lease->key) ||
         !identity.Data || !identity.Size || identity.Size >= sizeof(lease->identity)) return false;
     for (size_t i = 0; i < key.Size; ++i) {
@@ -711,15 +755,8 @@ bool xl6WorkEnableReconnect(xwork_model_route* route, xstrview key, xstrview ide
         if (c < 32 || c == 127) return false;
     }
     if (identity.Data[0] == ' ' || identity.Data[identity.Size - 1] == ' ') return false;
-    if (!retainObserver(observer)) return false;
-    if (lease->owner) {
-        lease = xrtMalloc(sizeof(*lease));
-        if (!lease) {
-            releaseObserver(observer);
-            return false;
-        }
-    }
-    lease->owner = observer;
+    lease = modelLease(route);
+    if (!lease) return false;
     memcpy(lease->key, key.Data, key.Size);
     lease->key[key.Size] = '\0';
     memcpy(lease->identity, identity.Data, identity.Size);
@@ -728,9 +765,6 @@ bool xl6WorkEnableReconnect(xwork_model_route* route, xstrview key, xstrview ide
     route->pHeaders = &lease->header;
     route->iHeaderCount = 1;
     route->sReplayIdentity = lease->identity;
-    route->pLease = lease;
-    route->OnFailure = reconnectFailure;
-    route->Release = releaseReconnect;
     return true;
 }
 

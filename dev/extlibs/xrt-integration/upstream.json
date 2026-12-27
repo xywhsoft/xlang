@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "xrt",
-  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
   "coreManifest": {
     "path": "config/modules.json",
     "sha256": "30ae9ae077653b219d3629b269c87d586a2e323abc20f13ea8168ec74869ea89"
@@ -208,7 +208,7 @@
       "moduleStates": {}
     },
     "xllm": {
-      "tree": "1d53547437442915ebf5251bb32320cf0e70604c",
+      "tree": "bdbd7d02c3ad6e20252e134dab4210811fa7c829",
       "manifestProduct": "xllm",
       "manifest": {
         "path": "extlibs/xllm/config/modules.json",
@@ -216,11 +216,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xllm.h",
-        "sha256": "779b04999e8ff40a05a10b2eabd8a2b00d8891374d2d8955225ab5bfdd354816"
+        "sha256": "e6a92ffb74062b4f4ea89945869467c9362899fc7c0985beb897e6b6d3b505dc"
       },
       "declarationHeader": {
         "path": "single/extlibs/xllm_decl.h",
-        "sha256": "c1579c72e17110697ccc52724b3d15d438d609a5c478273fecc8bb6a20200ba8"
+        "sha256": "d1b8e50c8f982a4e1fc6b67397cd1446e78dd0b220e92c8bfe6096a21c254f5b"
       },
       "licenses": [],
       "dependencyManifests": [],
@@ -551,7 +551,7 @@
       }
     },
     "xwork": {
-      "tree": "4111863066ede27e138bd596bd84f83beaa6c09a",
+      "tree": "637c49b837f1b983d10c0ae9b1801495feb83030",
       "manifestProduct": "xwork",
       "manifest": {
         "path": "extlibs/xwork/config/modules.json",
@@ -559,11 +559,11 @@
       },
       "implementationHeader": {
         "path": "single/extlibs/xwork.h",
-        "sha256": "24f268ff0dac061592213686377de0f09dda6d3be0b4d80cd96eb8cd6db36d4d"
+        "sha256": "c2589e09239c48ecf379d4f9e6e91e2e1eb72dab7b56b5a5fd246841e57e8acd"
       },
       "declarationHeader": {
         "path": "single/extlibs/xwork_decl.h",
-        "sha256": "0a3fb12c37f5424f45c549f58872692cfca61df3094471e002bf7ea9a5e05433"
+        "sha256": "1ba55f0ecea06f0f8d22321606d6b1f06d6189a096ba0d7b2cc45ba1ed300a16"
       },
       "licenses": [],
       "dependencyManifests": [

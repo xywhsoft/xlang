@@ -15,7 +15,7 @@ func main(...) as int
         end)
     config.close()
     if client == null then throw RuntimeError issue.message end
-    assert work.XWORK_ABI_VERSION == 24
+    assert work.XWORK_ABI_VERSION == 25
     assert probe(client) and calls == 0
     auto request = m.Request.open()
     request.stream = false

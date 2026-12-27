@@ -2,7 +2,7 @@
   "format": "xlang-package-1",
   "name": "xwork",
   "version": "4.0.0",
-  "abiVersion": "24",
+  "abiVersion": "25",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
@@ -51,7 +51,7 @@
     {
       "name": "xllm",
       "version": "4.0.0",
-      "abiVersion": "3"
+      "abiVersion": "4"
     },
     {
       "name": "xllm-session",

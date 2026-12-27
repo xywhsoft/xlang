@@ -1,0 +1,74 @@
+import "xllm" as m
+
+// The second call contains broken JSON. No callback may see the first call.
+func batch(bool valid, bool corrupt)
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.maxAttempts = c_uint(3)
+    int exchanges = 0
+    int tools = 0
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local",
+        func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError failure) as bool
+            exchanges += 1
+            string args = "{"
+            if valid then args = "{}" end
+            string first = "{\"index\":0,\"id\":\"a\",\"function\":{\"name\":\"one\",\"arguments\":\"{}\"}}"
+            string second = "{\"index\":1,\"id\":\"b\",\"function\":{\"name\":\"two\",\"arguments\":\"" + args + "\"}}"
+            return output.reply(c_uint(200), "data: {\"choices\":[{\"delta\":{\"tool_calls\":[" + first + "," + second + "]},\"finish_reason\":\"tool_calls\"}]}\n\ndata: [DONE]\n\n", "local.17")
+        end)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    request.stream = true
+    assert request.addTextMessage(m.XLLM_ROLE_USER, "run")
+    assert request.setHooks(onToolCall=func(m.HookClient source, m.HookTool tool, c_uint index) as bool
+        assert int(index) == tools
+        tools += 1
+        if corrupt then return tool.setArgumentsJsonCopy("{") end
+        return true
+    end)
+    auto result = client.complete(request, issue)
+    assert exchanges == 1
+    if corrupt then
+        assert tools == 1 and result.result == m.XLLM_RESULT_ERROR
+        assert issue.code == m.XLLM_ERROR_HOOK and not issue.retryable()
+    elseif valid then
+        if result.result != m.XLLM_RESULT_OK then throw RuntimeError issue.message end
+        auto reply = result.response
+        if reply == null then throw RuntimeError "missing reply" end
+        assert tools == 2 and reply.toolCallCount == 2
+        assert reply.diagnosticResponseStatus == 200
+        assert c_uint(reply.diagnosticLastProgressKind) == m.XLLM_PROGRESS_NONE
+        assert reply.diagnosticLastProgressMs == 0
+    else
+        assert result.result == m.XLLM_RESULT_ERROR and result.response == null
+        assert tools == 0 and issue.code == m.XLLM_ERROR_TOOL_ARGUMENTS and not issue.retryable()
+        assert issue.diagnosticResponseStatus == 200 and issue.diagnosticAttemptCount == 1
+        assert c_uint(issue.diagnosticLastProgressKind) == m.XLLM_PROGRESS_NONE
+        assert issue.diagnosticLastProgressMs == 0
+        issue.reset()
+        assert issue.diagnosticResponseStatus == 0
+    end
+    result.close()
+    request.close()
+    client.close()
+    issue.close()
+end
+
+func main(...) as int
+    batch(false, false)
+    batch(true, false)
+    batch(true, true)
+    // Other JSON consumers still report a parser error.
+    auto request = m.Request.open()
+    bool raised = false
+    try
+        request.setExtraBody("{")
+    catch Error
+        raised = true
+    end
+    assert raised and request.extraBodyJson == null
+    request.close()
+    println("xllm invalid batch rejected before all tool hooks")
+    return 0
+end

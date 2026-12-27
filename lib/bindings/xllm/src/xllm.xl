@@ -38,6 +38,11 @@ export const c_uint XLLM_ERROR_LIMIT = 12
 export const c_uint XLLM_ERROR_HOOK = 13
 export const c_uint XLLM_ERROR_INCOMPLETE_RESPONSE = 14
 export const c_uint XLLM_ERROR_OUTPUT_LIMIT = 15
+export const c_uint XLLM_ERROR_TOOL_ARGUMENTS = 16
+export const c_uint XLLM_PROGRESS_NONE = 0
+export const c_uint XLLM_PROGRESS_TEXT = 1
+export const c_uint XLLM_PROGRESS_REASONING = 2
+export const c_uint XLLM_PROGRESS_TOOL = 3
 
 export const c_uint XLLM_ERROR_DOMAIN_NONE = 0
 export const c_uint XLLM_ERROR_DOMAIN_API = 1
@@ -379,6 +384,9 @@ export extern "const xllm_diagnostics*" class RetryDiagnostics @header("xlang_xl
     extern "xl6XllmHookContextStatus" @no_raise @c_result("cstring") get contextStatus() as string
     extern "xl6XllmHookDialect" @no_raise @c_result("cstring") get dialect() as string
     extern "bIdempotencyKeyPresent" @c_field get idempotencyKeyPresent() as bool
+    extern "uLastProgressKind" @c_field get lastProgressKind() as c_uchar
+    extern "uResponseStatus" @c_field get responseStatus() as c_ushort
+    extern "uLastProgressMs" @c_field get lastProgressMs() as c_uint
 end
 
 export extern "xllm_tool_call*" class HookTool @header("xlang_xllm_data.h") @lifetime("callback")
@@ -442,6 +450,9 @@ export extern "xllm_response*" class HookResponse @header("xlang_xllm_data.h") @
     extern "xl6XllmResponseDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string
     extern "xl6XllmResponseDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string
     extern "xl6XllmResponseDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool
+    extern "xl6XllmResponseDiagnosticLastProgressKind" @no_raise @c_const(0) get diagnosticLastProgressKind() as c_uchar
+    extern "xl6XllmResponseDiagnosticResponseStatus" @no_raise @c_const(0) get diagnosticResponseStatus() as c_ushort
+    extern "xl6XllmResponseDiagnosticLastProgressMs" @no_raise @c_const(0) get diagnosticLastProgressMs() as c_uint
     extern "xl6XllmResponseBlockKindAt" @no_raise @c_const(0) @c_output(2,1) func blockKindAt(c_size index) as c_uint
     extern "xl6XllmResponseBlockTextAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func blockTextAt(c_size index) as string?
     extern "xl6XllmResponseBlockToolIndexAt" @no_raise @c_const(0) @c_output(2,1) func blockToolIndexAt(c_size index) as c_size
@@ -603,6 +614,9 @@ export extern "xllm_error*" class ModelError @header("xlang_xllm_data.h") @lifet
     extern "xl6XllmErrorDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string
     extern "xl6XllmErrorDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string
     extern "xl6XllmErrorDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool
+    extern "xl6XllmErrorDiagnosticLastProgressKind" @no_raise @c_const(0) get diagnosticLastProgressKind() as c_uchar
+    extern "xl6XllmErrorDiagnosticResponseStatus" @no_raise @c_const(0) get diagnosticResponseStatus() as c_ushort
+    extern "xl6XllmErrorDiagnosticLastProgressMs" @no_raise @c_const(0) get diagnosticLastProgressMs() as c_uint
 end
 
 export extern "const xllm_model_profile*" class BuiltinProfile @header("xlang_xllm_data.h") @lifetime("caller")
@@ -884,6 +898,9 @@ export extern "xllm_response*" class Response @header("xlang_xllm_data.h") @life
     extern "xl6XllmResponseDiagnosticContextStatus" @no_raise @c_const(0) @c_result("cstring") get diagnosticContextStatus() as string
     extern "xl6XllmResponseDiagnosticDialect" @no_raise @c_const(0) @c_result("cstring") get diagnosticDialect() as string
     extern "xl6XllmResponseDiagnosticIdempotencyKeyPresent" @no_raise @c_const(0) get diagnosticIdempotencyKeyPresent() as bool
+    extern "xl6XllmResponseDiagnosticLastProgressKind" @no_raise @c_const(0) get diagnosticLastProgressKind() as c_uchar
+    extern "xl6XllmResponseDiagnosticResponseStatus" @no_raise @c_const(0) get diagnosticResponseStatus() as c_ushort
+    extern "xl6XllmResponseDiagnosticLastProgressMs" @no_raise @c_const(0) get diagnosticLastProgressMs() as c_uint
     extern "xl6XllmResponseBlockKindAt" @no_raise @c_const(0) @c_output(2,1) func blockKindAt(c_size index) as c_uint
     extern "xl6XllmResponseBlockTextAt" @no_raise @c_const(0) @c_output(2,1) @c_output_view(2,"cstring") func blockTextAt(c_size index) as string?
     extern "xl6XllmResponseBlockToolIndexAt" @no_raise @c_const(0) @c_output(2,1) func blockToolIndexAt(c_size index) as c_size

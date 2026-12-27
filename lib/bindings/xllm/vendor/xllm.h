@@ -329,7 +329,10 @@ typedef enum xllm_error_code {
     XLLM_ERROR_LIMIT,   /* a single message exceeds the configured byte cap */
     XLLM_ERROR_HOOK,    /* a host-supplied session hook failed or re-entered */
     XLLM_ERROR_INCOMPLETE_RESPONSE, /* valid stream ended before model termination */
-    XLLM_ERROR_OUTPUT_LIMIT /* output cap interrupted a tool-call generation */
+    XLLM_ERROR_OUTPUT_LIMIT, /* output cap interrupted a tool-call generation */
+    /* Finished generation with invalid tool argument JSON. The entire batch
+     * was rejected before any per-tool hook or dispatch. Never replay as HTTP. */
+    XLLM_ERROR_TOOL_ARGUMENTS
 } xllm_error_code;
 
 typedef enum xllm_error_domain {
@@ -378,6 +381,13 @@ typedef struct xllm_error_cause {
     char sMessage[192];
 } xllm_error_cause;
 
+typedef enum xllm_progress_kind {
+    XLLM_PROGRESS_NONE = 0,
+    XLLM_PROGRESS_TEXT,
+    XLLM_PROGRESS_REASONING,
+    XLLM_PROGRESS_TOOL
+} xllm_progress_kind;
+
 typedef struct xllm_diagnostics {
     uint32_t uAttemptCount;
     uint32_t uMaxAttempts;
@@ -413,6 +423,9 @@ typedef struct xllm_diagnostics {
     /* An exact, case-insensitive Idempotency-Key extra header was present.
      * This records caller intent; the selected provider must honor the key. */
     bool bIdempotencyKeyPresent;
+    uint8_t uLastProgressKind; /* xllm_progress_kind, nonblank live SSE only */
+    uint16_t uResponseStatus; /* observed headers, independent of the failure code */
+    uint32_t uLastProgressMs; /* since transport start, saturates at UINT32_MAX */
 } xllm_diagnostics;
 
 typedef struct xllm_error {
@@ -1430,6 +1443,8 @@ struct xllm_call
     uint64_t uDeadline;
     uint64_t uScopeDeadline;
     xatomic64 ProgressDeadline; /* transport writes, waiter and watchdog observe */
+    uint64_t uLastProgressMs;
+    xllm_progress_kind eLastProgress;
     bool bScopeAttached;
     bool bStreamWanted;
     bool bCompactionTrigger;
@@ -2182,7 +2197,8 @@ void xllm__copy_view(char *sDst, size_t iCap, xstrview tValue)
 bool xllmErrorIsContextLimit(const xllm_error *error)
 {
     if (!error || error->eCode == XLLM_ERROR_CANCELLED || error->eCode == XLLM_ERROR_TIMEOUT ||
-        error->eCode == XLLM_ERROR_OUTPUT_LIMIT || error->tDiagnostics.bModelDataDelivered)
+        error->eCode == XLLM_ERROR_OUTPUT_LIMIT || error->eCode == XLLM_ERROR_TOOL_ARGUMENTS ||
+        error->tDiagnostics.bModelDataDelivered)
         return false;
     return (error->eCode == XLLM_ERROR_LIMIT && !strcmp(error->sProviderCode, "request_too_large")) ||
            error->iHttpStatus == 413 || !strcmp(error->sProviderCode, "context_length_exceeded") ||
@@ -2221,6 +2237,7 @@ static xllm_error_domain xllm__error_default_domain(xllm_error_code eCode)
     case XLLM_ERROR_OUTPUT_LIMIT:
     case XLLM_ERROR_PROTOCOL:
     case XLLM_ERROR_PARSE:
+    case XLLM_ERROR_TOOL_ARGUMENTS:
         return XLLM_ERROR_DOMAIN_PARSER;
     case XLLM_ERROR_HOOK:
         return XLLM_ERROR_DOMAIN_HOOK;
@@ -2254,6 +2271,7 @@ static xllm_error_stage xllm__error_default_stage(xllm_error_code eCode)
     case XLLM_ERROR_OUTPUT_LIMIT:
     case XLLM_ERROR_PROTOCOL:
     case XLLM_ERROR_PARSE:
+    case XLLM_ERROR_TOOL_ARGUMENTS:
         return XLLM_ERROR_STAGE_PARSE;
     case XLLM_ERROR_HOOK:
         return XLLM_ERROR_STAGE_HOOK;
@@ -2287,6 +2305,7 @@ static const char *xllm__error_default_operation(xllm_error_code eCode)
     case XLLM_ERROR_OUTPUT_LIMIT:
     case XLLM_ERROR_PROTOCOL:
     case XLLM_ERROR_PARSE:
+    case XLLM_ERROR_TOOL_ARGUMENTS:
         return "parse-response";
     case XLLM_ERROR_HOOK:
         return "host-hook";
@@ -2385,6 +2404,8 @@ const char *xllmErrorCodeName(xllm_error_code eCode)
         return "incomplete_response";
     case XLLM_ERROR_OUTPUT_LIMIT:
         return "output_limit";
+    case XLLM_ERROR_TOOL_ARGUMENTS:
+        return "invalid_tool_arguments";
     case XLLM_ERROR_PARSE:
         return "parse";
     case XLLM_ERROR_LIMIT:
@@ -2487,7 +2508,8 @@ bool xllmErrorRetryable(const xllm_error *pError)
 {
     int32_t iHttpStatus;
     bool bSafeToRepeat;
-    if (!pError || pError->eCode == XLLM_ERROR_NONE || pError->tDiagnostics.bModelDataDelivered)
+    if (!pError || pError->eCode == XLLM_ERROR_NONE || pError->eCode == XLLM_ERROR_TOOL_ARGUMENTS ||
+        pError->tDiagnostics.bModelDataDelivered)
     {
         return false;
     }
@@ -4346,12 +4368,17 @@ bool xllm__emit(xllm_call *pCall, const xllm_event *pEvent)
     if (!pCall || !pEvent) return true;
     /* Renew independently of observers. SSE framing, pings, empty deltas and
      * usage cannot keep a stalled stream alive or resurrect a timed-out call. */
-    if (pCall->bSse && !pCall->bDeferParse && pCall->pClient && pCall->pClient->uTimeoutMs &&
+    if (pCall->bSse && !pCall->bDeferParse && pCall->pClient &&
         xllm__stream_progress(pEvent))
     {
         uint64_t now = xllmClockUs();
         uint64_t old = xrtAtomic64Load(&pCall->ProgressDeadline, XMEMORY_ACQUIRE);
-        if (now < old && old < pCall->uScopeDeadline)
+        if (now < old) {
+            pCall->uLastProgressMs = now / UINT64_C(1000);
+            pCall->eLastProgress = pEvent->eKind == XLLM_EVENT_TEXT_DELTA ? XLLM_PROGRESS_TEXT :
+                pEvent->eKind == XLLM_EVENT_REASONING_DELTA ? XLLM_PROGRESS_REASONING : XLLM_PROGRESS_TOOL;
+        }
+        if (pCall->pClient->uTimeoutMs && now < old && old < pCall->uScopeDeadline)
         {
             uint64_t window = (uint64_t)pCall->pClient->uTimeoutMs * UINT64_C(1000);
             uint64_t next = window < pCall->uScopeDeadline - now ? now + window : pCall->uScopeDeadline;
@@ -5224,16 +5251,18 @@ bool xllm__assemble_finalize(xllm_call *pCall)
             if (!xllm__replace(&pTool->sArgumentsJson, "{}"))
                 goto oom;
         }
-        if (pCall->pDialect == xllm__dialect_responses() &&
-            !xrtJsonValid(xrtStrView(pTool->sArgumentsJson)))
+    }
+    /* Check structural completeness first, then all argument strings. Only
+     * this pre-hook failure is safe for a new, corrected model generation. */
+    for (i = 0u; i < pResponse->iToolCallCount; ++i)
+    {
+        if (!xrtJsonValid(xrtStrView(pResponse->pToolCalls[i].sArgumentsJson)))
         {
-            xllm__error_set(&pCall->tError, XLLM_ERROR_PROTOCOL, "invalid final tool arguments");
-            xllm__copy_text(pCall->tError.sProviderCode, sizeof(pCall->tError.sProviderCode),
-                            "unfinished_tool_call");
+            xllm__error_set(&pCall->tError, XLLM_ERROR_TOOL_ARGUMENTS,
+                            "provider returned invalid tool-call arguments JSON");
             return false;
         }
     }
-    /* Validate the whole batch before any per-tool hook observes it. */
     for (i = 0u; i < pResponse->iToolCallCount; ++i)
     {
         xllm_block *pToolBlock;
@@ -5252,12 +5281,12 @@ bool xllm__assemble_finalize(xllm_call *pCall)
                 memset(pTool, 0, sizeof(*pTool));
                 continue; /* dropped: no block, compacted below */
             }
-        }
-        if (!xrtJsonValid((xstrview){pTool->sArgumentsJson, strlen(pTool->sArgumentsJson)}))
-        {
-            xllm__error_set(&pCall->tError, XLLM_ERROR_PARSE,
-                            "provider returned invalid tool-call arguments JSON");
-            return false;
+            if (!pTool->sArgumentsJson || !xrtJsonValid(xrtStrView(pTool->sArgumentsJson)))
+            {
+                xllm__error_set(&pCall->tError, XLLM_ERROR_HOOK,
+                                "tool hook produced invalid arguments JSON");
+                return false;
+            }
         }
         for (j = 0u; j < pResponse->iBlockCount; ++j)
         {
@@ -10766,6 +10795,12 @@ static void xllm__capture_diagnostics(xllm_call *pCall, xllm_diagnostics *pOut)
         pOut->uMaxAttempts = pCall->uAttemptLimit;
     pOut->uRetryAfterMs = pCall->uRetryAfterMs;
     pOut->bResponseStarted = pCall->uHttpStatus != 0u;
+    pOut->uResponseStatus = (uint16_t)pCall->uHttpStatus;
+    pOut->uLastProgressKind = (uint8_t)pCall->eLastProgress;
+    if (pHttp->uStartedMs && pCall->uLastProgressMs > pHttp->uStartedMs) {
+        uint64_t elapsed = pCall->uLastProgressMs - pHttp->uStartedMs;
+        pOut->uLastProgressMs = elapsed > UINT32_MAX ? UINT32_MAX : (uint32_t)elapsed;
+    }
     pOut->bModelDataDelivered =
         pCall->bSawEvent || pCall->pResponse != NULL || pCall->bResponseTaken;
     pOut->bIdempotencyKeyPresent = pCall->bIdempotencyKeyPresent;
@@ -11477,8 +11512,12 @@ bool xllm__transport_headers(xllm_call *pCall, const xhttp1head *pHead)
     pHeader = xllm__header(pHead, "x-request-id");
     if (!pHeader)
         pHeader = xllm__header(pHead, "request-id");
-    if (pHeader)
+    pCall->sRequestId[0] = 0;
+    if (pHeader && pHeader->Value.Size < sizeof(pCall->sRequestId)) {
         xllm__copy_view(pCall->sRequestId, sizeof(pCall->sRequestId), pHeader->Value);
+        if (strspn(pCall->sRequestId, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.:") !=
+            pHeader->Value.Size) pCall->sRequestId[0] = 0;
+    }
     pHeader = xllm__header(pHead, "content-type");
     if (pHeader)
         xllm__copy_view(pCall->sContentType, sizeof(pCall->sContentType), pHeader->Value);
@@ -12488,6 +12527,12 @@ xllm_result xllmCallWait(xllm_call *pCall, xllm_response **ppResponse, xllm_erro
 
 done:
     xllm__capture_diagnostics(pCall, &pCall->tError.tDiagnostics);
+    /* Preserve a validated receipt even when the body never finished. A
+     * successful response head is not an HTTP error for retry decisions. */
+    if (eResult != XLLM_RESULT_OK && !pCall->tError.sRequestId[0] &&
+        strspn(pCall->sRequestId, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.:") ==
+        strlen(pCall->sRequestId))
+        xllm__copy_text(pCall->tError.sRequestId, sizeof(pCall->tError.sRequestId), pCall->sRequestId);
     pCall->tError.iTransportStatus = pCall->tError.tDiagnostics.iTransportStatus;
     pCall->tError.tDiagnostics.bRetryable = xllmErrorRetryable(&pCall->tError);
     if (ppResponse && *ppResponse)

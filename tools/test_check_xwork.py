@@ -68,9 +68,16 @@ class WorkMapping(unittest.TestCase):
     def test_baseline(self):
         mapping, constants, fields = language_mapping(self.data, self.source)
         self.assertEqual(len(mapping), 217)
-        self.assertEqual((len(constants), len(fields)), (172, 10))
+        self.assertEqual((len(constants), len(fields)), (176, 10))
         self.assertEqual(constants["XWORK_VERSION_TEXT"], "4.0.0")
         self.assertEqual(set(mapping), set(self.data["functions"]))
+
+    def test_draft_recovery_contract(self):
+        for marker in ("get streamRetries() as uint64", "get diagnosticLastProgressKind() as c_uchar",
+                       "enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool"):
+            self.assertIn(marker, self.source)
+            with self.subTest(member=marker), self.assertRaises(ValueError):
+                language_mapping(self.data, self.source.replace(marker, marker.split(" as ")[0] + " as c_int"))
 
     def test_skill_and_selection_projections(self):
         mapping, _, _ = language_mapping(self.data, self.source)
