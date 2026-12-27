@@ -1,0 +1,182 @@
+{
+  "scope": "Windows x64 885. Clean staged SDK and legacy migration in separate directories. No global installation.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial885-20261227.json",
+  "runtimeSha256": "f01953caf23ec350a3ea79775c27b89e9f6f5ce354c5c6e963b91d31dd4a6605",
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "assertionsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 117,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 172,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "notes": [
+    "Rechecked modules and migration with reusable MQTT payload storage and its new lesson. Module and declaration tests do not establish full behavioral coverage or performance.",
+    "The unrelated XGE dependency issue in the input SDK is recorded and its bytes have been preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "copy562/kit/report.json": "cde97f66d08f5a099f2de54f61d90ca5e99f46835a4565e28fc2c2df77f7984b",
+    "copy562/stage/report.json": "e87d207faed702fcb6d6cc5f95fa16d7b0b82352605ab706237c8a182473f33d",
+    "copy562/check1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "copy562/trace1.json": "209f25cc7af1091e52ceaf94cd2b73d998c79b7ac9cf6e4db33a653d3ffb0939",
+    "copy562/combined1/passed.json": "ca67bbb9fe53e03be8a95ba43497547d2dbb8080e50b90510132caf189d4846d",
+    "copy562/abi1.json": "cc8673eef071cfabc114005e74414668e95a5ded6f69e184d92596eac1534064",
+    "copy562/joint1/report.json": "1b56bd02479807278f316cc9302974f8a3efad85cd43cf3c6d86ca3316c9c91a",
+    "copy562/abi1-check.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "copy562/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "copy562/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "copy562/trace1-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "copy562/upgrade2.log": "f64faa23614432f12cde8a41122b6e941018a4cb2e898bd075a460b761810f4e",
+    "copy562/upgrade2.txt": "74cf25a00dbac4bfc3026026e8361712b02c87b0463f21f5968972a40fac83eb",
+    "copy562/upgrade2-staged/report.json": "cb806fe8d7a08b89db9000cb3d57bd1a758c9177ebf07add2638c6d514bd9f0b",
+    "copy562/upgrade2/lessons.json": "ba69dced2cc94fd4c1208ccef4697aba5139ceb0b3f8e0a90a989a62b3fa300c",
+    "copy562/upgrade2/combined.json": "8544e78e0fa75e73caed40a91d26e18d137d3d3d2194fd0ac6729f8e994a57df",
+    "copy562/upgrade2/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "copy562/upgrade2/http/report.json": "e380ae2bb9806806b03ad8c05d872d628629c2894cfe4b05ae87771bfb8e8575",
+    "copy562/upgrade2/pairs/results.json": "f03c495c5e0c22ddd9358558418d0e9507bd2832812e2ab8851be1a678e9aa1d",
+    "copy562/upgrade2/http-c/results.json": "c3d49aa9fb1db4782f6a0c41d78f4ea663850693ed12d9b781d31225112307ae",
+    "copy562/review885.log": "ff1a30de88f5ecab288b24b5a9958ec87b1ea3f6eaf64dc3f66aa8dcda8eb9f2",
+    "copy562/ntrial1/trial.json": "60e35bb7f49fbdecac01698ea16b9d5f4de9cb3dd7825450cfb1d1da1e68f383",
+    "copy562/refresh.py": "e149bd99b1e0b89973933a21fe9bdb49274357a96bcc43443d3250ab06fef4ca",
+    "refresh564/src/tools/stage_xrt_volc.py": "611e0955c65163cdf5d4150e2611e9285161fbdcdfa620945a34d61c9827af2a",
+    "refresh564/src/tools/stage_xrt_upgrade.py": "9527b5b66f8c9bcf738004271448deb55cc648006f8dbf6e675addc3e3e365fa",
+    "refresh564/src/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8"
+  }
+}
