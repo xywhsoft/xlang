@@ -1,0 +1,474 @@
+--- a/extlibs/pkcs/README.md
++++ b/extlibs/pkcs/README.md
+@@ -1,12 +1,25 @@
+ # pkcs
+ 
+-2026-10-29 当前状态：**R，C/XRT OID 失败诊断尚未闭环**。八类非法
++2026-12-28 源码复验
++
++用本仓库的 `lib/xrt/xrt.h` 编译时，点分 OID 缺少分隔符或前两段非法会报告
++`XERR_ARGUMENT`，首个合并子标识符超出 uint64 时报告 `XERR_RANGE`。
++分配失败保留 `XERR_MEMORY`。C 调用方应先检查返回值，失败时再读取本次错误。
++`test/oid_errors_c.c` 覆盖内容编码、TLV 编码和包 C 接口，分别检查清空错误、
++预置旧错误、合法上界、输出缓冲与分配失败后的恢复。使用已编译的旧运行库时，
++需针对实际链接的版本复测。仅更新包文件不会替换程序内嵌的 XRT。
++
++默认门禁会用 GCC、`xl run` 和 `xl build` 生成的独立程序分别执行同一份 C 回归。
++若 GCC 通过但后两者仍报 48 项失败，请检查编译器内嵌的 XRT 和生成程序链接的
++原生对象是否已同步更新。Windows 的 `-SkipAot` 会跳过独立程序，保留直接运行检查。
++
++2026-10-29 历史阻断。八类非法
+ 点分 OID 在冻结 XRT 中返回失败却不设置新错误，或保留旧 I/O 错误；
+ 直接 XRT 内容编码、TLV 编码和包 C API 均复现。133 项定向检查有
+ 48 项失败，默认门禁因此正确退出 1，不能继续沿用旧的包级全绿签收。
+ 语言非空字符串空指针检查会兜底抛 `ValueError`，22 项语言边界及其
+ AOT 已通过，**不是**语言静默接受非法 OID。来源与修复建议见
+-[OID 错误合同报告](../../../dev/extlib_blockers/xrt_oid_encode_error_contract.md)。
++[OID 错误合同报告](../../../../dev/extlib_blockers/xrt_oid_encode_error_contract.md)。
+ 当前 C 调用方必须首先检查返回值，不能把空错误槽当作成功。
+ 
+ 2026-10-28 完整返回链复核：可空结果传入 `__pkcs_take` 后又被编译为
+@@ -47,7 +60,7 @@
+ 严格 GCC、C 边界与 C 范例通过；首个 XLang 范例在包代码执行前报
+ `include/xruntime_decl.h` 未找到，后续语言与 AOT 门禁未运行。
+ 这是已记录的共享 VFS 头路径问题，最小复现和修复方向见
+-`../../../dev/extlib_blockers/tcc_vfs_runtime_decl_include.md`。
++`../../../../dev/extlib_blockers/tcc_vfs_runtime_decl_include.md`。
+ 当时不能沿用先前发布物的通过记录签收，也没有在包内
+ 增加 include 映射或改变工作目录来掩盖故障。当前状态以文首为准。
+ 
+@@ -88,10 +101,10 @@
+ 
+ ## 范例和验证
+ 
+-- XLang 对照范例：`release/examples/extlibs/pkcs.xl`
+-- C 对照范例：`release/extlibs/pkcs/examples/pkcs_c.c`
+-- XLang 边界与内存故障：`release/extlibs/pkcs/test/boundaries.xl`、`release/extlibs/pkcs/test/allocations.xl` 与 `test/cases/extlib_pkcs.xl`
+-- C 边界：`release/extlibs/pkcs/test/test_pkcs.c`
++- XLang 对照范例：`release/win_x64/examples/extlibs/crypto/pkcs.xl`
++- C 对照范例：`release/win_x64/extlibs/pkcs/examples/pkcs_c.c`
++- XLang 边界与内存故障：`release/win_x64/extlibs/pkcs/test/boundaries.xl`、`release/win_x64/extlibs/pkcs/test/allocations.xl` 与 `test/cases/extlib_pkcs.xl`
++- C 边界：`release/win_x64/extlibs/pkcs/test/test_pkcs.c`
+ - OID 完整诊断回归：`test/oid_errors_c.c` 直接核对 XRT 两层及包 C
+   入口，含旧错误、合法无符号上界、失败缓冲不改写和内存平衡；不依赖
+   `assert`，`NDEBUG` 下仍执行。对应 `test/oid_errors.xl` 进入目录
+@@ -103,8 +116,9 @@
+ 
+ 双语范例覆盖全部 16 个公开 XLang 构件：编码、解析、DER 组合、标签与子项偏移；C 范例逐次检查返回值再使用，失败路径释放已分配结果。范例中的 SET 包含两个按完整 DER 字节排序的 INTEGER；若顺序相反，`wrapSet` 报错，不会静默重排。SEQUENCE 则保留调用者给出的子项顺序。
+ 
+-在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/pkcs/test/check.ps1`，执行严格 GCC、C/XLang 边界、分配故障、双语范例及独立 AOT；`-SkipAot` 只供聚焦快测。Linux 使用 `bash release/extlibs/pkcs/test/check.sh`，同次运行严格 GCC/ASan/UBSan C 测试、中央与包内 XLang 边界、双语范例及边界/C/XLang 范例独立 EXE。Linux 门禁还需 `openssl` 和 `xxd`，以 OpenSSL 独立解析范例生成的 DER，核对标签与值。
+-2026-10-29 两平台默认门禁均先通过全部旧路径、16 个实际生成声明与
++在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/pkcs/test/check.ps1`，执行严格 GCC、C/XLang 边界、分配故障、双语范例及独立 AOT；`-SkipAot` 只供聚焦快测。Linux 使用 `bash release/linux_x64/extlibs/pkcs/test/check.sh`，同次运行严格 GCC/ASan/UBSan C 测试、中央与包内 XLang 边界、双语范例及边界/C/XLang 范例独立 EXE。Linux 门禁还需 `openssl` 和 `xxd`，以 OpenSSL 独立解析范例生成的 DER，核对标签与值。
++
++2026-10-29 历史记录。两平台默认门禁均先通过全部旧路径、16 个实际生成声明与
+ 公开头、11 条直接文本接管/完整返回无副本、22 项新增语言边界及七条
+ 独立程序，最后在 C OID 新回归的 48 项诊断失败处退出 1；Linux 包含
+ ASan/UBSan 与 OpenSSL。Windows 40 项输入指纹变化为零，Linux 35
+@@ -116,7 +130,7 @@
+ 
+ 2026-10-14 追加 XLang 的 DER、OID 与双参数 HEX 文本内嵌 NUL 负例；先复现有效前缀被误接受，再验证统一拒绝。包内 C ABI 不变。
+ 
+-同日补 `wrapSequence`/`wrapSet` 构造阶段的分配故障注入：内存失败保留 `XERR_MEMORY`，只有 DER 内容不规范才报告 `XERR_VALUE`；故障清除后可继续调用。`bash release/extlibs/pkcs/test/check.sh` 在 Linux 运行本包严格 GCC 与 ASan/UBSan C 门禁，本轮通过。
++同日补 `wrapSequence`/`wrapSet` 构造阶段的分配故障注入：内存失败保留 `XERR_MEMORY`，只有 DER 内容不规范才报告 `XERR_VALUE`；故障清除后可继续调用。`bash release/linux_x64/extlibs/pkcs/test/check.sh` 在 Linux 运行本包严格 GCC 与 ASan/UBSan C 门禁，本轮通过。
+ 
+ 旧发布物的 Windows AOT 曾在共享符号 `xl6ValueDataSnapshotV1` 处停止，阻断记录见 `dev/extlib_blockers/text_snapshot_link.md`；2026-10-26 两平台默认门禁已验证此问题与 VFS 头路径问题均不再复现。
+ 2026-10-17 修复公开头在未预先启用 XRT value 模块时无法独立包含的问题；
+--- a/extlibs/pkcs/test/check.ps1
++++ b/extlibs/pkcs/test/check.ps1
+@@ -1,8 +1,8 @@
+ param([switch]$SkipAot)
+ 
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+ $runner = Join-Path $root 'tools/run_extlib_c.ps1'
+ $workRoot = Join-Path $root 'build/test'
+@@ -13,14 +13,14 @@
+ $powershell = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
+ . (Join-Path $root 'tools/extlib_smoke_process.ps1')
+ $checks = [Collections.Generic.List[object]]::new()
+-$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/extlibs'}
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
+ $utf8 = [Text.UTF8Encoding]::new($false)
+ function InputPaths {
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/extlibs/pkcs') -Recurse -File | ForEach-Object FullName
+-    Get-ChildItem -LiteralPath (Join-Path $root 'release/include') -Recurse -File | ForEach-Object FullName
+-    foreach ($item in @('release/xl.exe','release/xl.dll','release/xlc.dll','lib/xrt/xrt.h',
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/extlibs/pkcs') -Recurse -File | ForEach-Object FullName
++    Get-ChildItem -LiteralPath (Join-Path $root 'release/win_x64/include') -Recurse -File | ForEach-Object FullName
++    foreach ($item in @('release/win_x64/xl.exe','release/win_x64/xl.dll','release/win_x64/xlc.dll','lib/xrt/xrt.h',
+         'lib/xruntime/xruntime.h','tools/run_extlib_c.ps1','tools/extlib_smoke_process.ps1',
+-        'tools/xlir_native_process.ps1','test/cases/extlib_pkcs.xl','release/examples/extlibs/pkcs.xl')) {
++        'tools/xlir_native_process.ps1','test/cases/extlib_pkcs.xl','release/win_x64/examples/extlibs/crypto/pkcs.xl')) {
+         Join-Path $root $item
+     }
+     $gcc
+@@ -55,47 +55,47 @@
+     $null = Run 'compiler version' $gcc @('--version')
+     $null = Run 'public header' $gcc @('-std=c11', '-Wall', '-Wextra',
+         '-Werror', '-fsyntax-only', '-x', 'c', '-Ilib/xrt',
+-        'release/extlibs/pkcs/include/pkcs_native.h')
++        'release/win_x64/extlibs/pkcs/include/pkcs_native.h')
+     $null = Run 'public header with XRT value' $gcc @('-std=c11', '-Wall', '-Wextra',
+         '-Werror', '-fsyntax-only', '-x', 'c', '-DXRT_MODULE_VALUE', '-Ilib/xrt',
+-        'release/extlibs/pkcs/include/pkcs_native.h')
++        'release/win_x64/extlibs/pkcs/include/pkcs_native.h')
+     $null = Run 'strict GCC syntax' $gcc @('-std=c11', '-Wall', '-Wextra',
+-        '-Werror', '-fsyntax-only', '-Ilib/xrt', 'release/extlibs/pkcs/pkcs_native.c')
++        '-Werror', '-fsyntax-only', '-Ilib/xrt', 'release/win_x64/extlibs/pkcs/pkcs_native.c')
+     $null = Run 'C boundaries' $runner @('pkcs',
+-        'release/extlibs/pkcs/test/test_pkcs.c')
++        'release/win_x64/extlibs/pkcs/test/test_pkcs.c')
+     $runtime = Join-Path $work 'runtime.o'
+     $null = Run 'selected XRT runtime compile' $gcc ($flags + @('-c',
+-        'release/extlibs/pkcs/test/xrt_runtime.c', '-o', $runtime))
++        'release/win_x64/extlibs/pkcs/test/xrt_runtime.c', '-o', $runtime))
+     $nativeTest = Join-Path $work 'test_pkcs.exe'
+-    $null = Run 'GCC C boundary build' $gcc ($flags + @('release/extlibs/pkcs/pkcs_native.c',
+-        'release/extlibs/pkcs/test/test_pkcs.c', $runtime) + $links + @('-o', $nativeTest))
++    $null = Run 'GCC C boundary build' $gcc ($flags + @('release/win_x64/extlibs/pkcs/pkcs_native.c',
++        'release/win_x64/extlibs/pkcs/test/test_pkcs.c', $runtime) + $links + @('-o', $nativeTest))
+     $null = Run 'GCC C boundaries and result budgets' $nativeTest @()
+     $cOutput = Run 'C example' $runner @('pkcs',
+-        'release/extlibs/pkcs/examples/pkcs_c.c')
++        'release/win_x64/extlibs/pkcs/examples/pkcs_c.c')
+     $directOutput = Run 'direct C example' $xl @('run',
+-        'release/extlibs/pkcs/examples/pkcs_c.c')
++        'release/win_x64/extlibs/pkcs/examples/pkcs_c.c')
+     if ($directOutput -cne $cOutput) { throw 'direct C example output differs' }
+-    $xlOutput = Run 'XLang example' $xl @('run', 'release/examples/extlibs/pkcs.xl')
++    $xlOutput = Run 'XLang example' $xl @('run', 'release/win_x64/examples/extlibs/crypto/pkcs.xl')
+     if ($cOutput -cne $xlOutput) { throw 'C/XLang example output differs' }
+     $null = Run 'XLang boundaries' $xl @('run',
+-        'release/extlibs/pkcs/test/boundaries.xl')
++        'release/win_x64/extlibs/pkcs/test/boundaries.xl')
+     $null = Run 'XLang allocations' $xl @('run',
+-        'release/extlibs/pkcs/test/allocations.xl')
++        'release/win_x64/extlibs/pkcs/test/allocations.xl')
+     $null = Run 'XLang owned result budgets' $xl @('run',
+-        'release/extlibs/pkcs/test/owned_results.xl')
++        'release/win_x64/extlibs/pkcs/test/owned_results.xl')
+     $null = Run 'XLang existing test' $xl @('run', 'test/cases/extlib_pkcs.xl')
+-    $null = Run 'XLang OID errors' $xl @('run', 'release/extlibs/pkcs/test/oid_errors.xl')
++    $null = Run 'XLang OID errors' $xl @('run', 'release/win_x64/extlibs/pkcs/test/oid_errors.xl')
+     $generated = Join-Path $work 'owned_text.c'
+     $null = Run 'owned-text cgen' $xl @('cgen',
+-        'release/examples/extlibs/pkcs.xl', '--emit', $generated)
++        'release/win_x64/examples/extlibs/crypto/pkcs.xl', '--emit', $generated)
+     $generatedText = [IO.File]::ReadAllText($generated)
+     $decls = @($generatedText -split "`r?`n" | Where-Object { $_ -match '^extern .*\bxpkcs_[a-z0-9_]+\(' } | Sort-Object -Unique)
+-    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/extlibs/pkcs/src/pkcs.xl')),'extern "(xpkcs_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
++    $expected = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $root 'release/win_x64/extlibs/pkcs/src/pkcs.xl')),'extern "(xpkcs_[a-z0-9_]+)"') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+     $actual = @([regex]::Matches(($decls -join "`n"),'\bxpkcs_[a-z0-9_]+(?=\()') | ForEach-Object Value | Sort-Object -Unique)
+     if ($decls.Count -ne 16 -or @(Compare-Object $expected $actual).Count) { throw 'Incomplete PKCS generated ABI coverage' }
+     $abi = Join-Path $work 'abi.c'
+     [IO.File]::WriteAllText($abi,"#include `"pkcs_native.h`"`n" + ($decls -join "`n"),$utf8)
+-    $null = Run 'sixteen actual prototypes' $gcc ($flags + @('-Irelease/extlibs/pkcs/include','-fsyntax-only',$abi))
++    $null = Run 'sixteen actual prototypes' $gcc ($flags + @('-Irelease/win_x64/extlibs/pkcs/include','-fsyntax-only',$abi))
+     foreach ($symbol in $ownedSymbols) {
+         $pattern = '\b\w+\.Data\s*=\s*xpkcs_' + $symbol + '\s*\('
+         if ([regex]::Matches($generatedText, $pattern).Count -ne 1) {
+@@ -109,7 +109,7 @@
+     Write-Host '[pkcs] owned string cgen: PASS'
+     $probe = Join-Path $work 'owned_probe.c'
+     $null = Run 'whole-return ownership cgen' $xl @('cgen',
+-        'release/extlibs/pkcs/test/owned_probe.xl', '--emit', $probe)
++        'release/win_x64/extlibs/pkcs/test/owned_probe.xl', '--emit', $probe)
+     $probeText = [IO.File]::ReadAllText($probe)
+     foreach ($symbol in $ownedSymbols) {
+         $pattern = '\b\w+\.Data\s*=\s*xpkcs_' + $symbol + '\s*\('
+@@ -124,9 +124,9 @@
+     if (-not $SkipAot) {
+         foreach ($entry in @(
+             @{Name='central'; Source='test/cases/extlib_pkcs.xl'},
+-            @{Name='allocations'; Source='release/extlibs/pkcs/test/allocations.xl'},
+-            @{Name='owned'; Source='release/extlibs/pkcs/test/owned_results.xl'},
+-            @{Name='oid'; Source='release/extlibs/pkcs/test/oid_errors.xl'}
++            @{Name='allocations'; Source='release/win_x64/extlibs/pkcs/test/allocations.xl'},
++            @{Name='owned'; Source='release/win_x64/extlibs/pkcs/test/owned_results.xl'},
++            @{Name='oid'; Source='release/win_x64/extlibs/pkcs/test/oid_errors.xl'}
+         )) {
+             $binary = Join-Path $work ($entry.Name + '.exe')
+             $null = Run "$($entry.Name) AOT build" $xl @('build', $entry.Source, '-o', $binary)
+@@ -134,23 +134,31 @@
+         }
+         $boundary = Join-Path $work 'boundaries.exe'
+         $null = Run 'XLang boundaries build' $xl @('build',
+-            'release/extlibs/pkcs/test/boundaries.xl', '-o', $boundary)
++            'release/win_x64/extlibs/pkcs/test/boundaries.xl', '-o', $boundary)
+         $null = Run 'XLang boundaries AOT' $boundary @()
+         $example = Join-Path $work 'example.exe'
+         $null = Run 'XLang example build' $xl @('build',
+-            'release/examples/extlibs/pkcs.xl', '-o', $example)
++            'release/win_x64/examples/extlibs/crypto/pkcs.xl', '-o', $example)
+         $aotOutput = Run 'XLang example AOT' $example @()
+         if ($aotOutput -cne $cOutput) { throw 'C/XLang AOT output differs' }
+         $cExampleAot = Join-Path $work 'c_example.exe'
+         $null = Run 'C example build' $xl @('build',
+-            'release/extlibs/pkcs/examples/pkcs_c.c', '-o', $cExampleAot)
++            'release/win_x64/extlibs/pkcs/examples/pkcs_c.c', '-o', $cExampleAot)
+         $cAotOutput = Run 'C example AOT' $cExampleAot @()
+         if ($cAotOutput -cne $cOutput) { throw 'C AOT output differs' }
+     }
+     $oid = Join-Path $work 'oid_errors.exe'
+     $null = Run 'C OID errors compile' $gcc ($flags + @('-DNDEBUG',
+-        'release/extlibs/pkcs/test/oid_errors_c.c','release/extlibs/pkcs/pkcs_native.c',$runtime) + $links + @('-o',$oid))
++        'release/win_x64/extlibs/pkcs/test/oid_errors_c.c','release/win_x64/extlibs/pkcs/pkcs_native.c',$runtime) + $links + @('-o',$oid))
+     $null = Run 'C OID error diagnostics' $oid @()
++    # GCC uses the source header. The compiler and its standalone output can carry older XRT code.
++    $oidSource = 'release/win_x64/extlibs/pkcs/test/oid_errors_c.c'
++    $null = Run 'direct C OID error diagnostics' $xl @('run', $oidSource)
++    if (-not $SkipAot) {
++        $oidExe = Join-Path $work 'oid_direct.exe'
++        $null = Run 'C OID AOT build' $xl @('build', $oidSource, '-o', $oidExe)
++        $null = Run 'C OID AOT diagnostics' $oidExe @()
++    }
+     $passed = $true
+     Write-Host 'pkcs Windows package gate: PASS'
+ } catch {
+--- a/extlibs/pkcs/test/check.sh
++++ b/extlibs/pkcs/test/check.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-pkcs-XXXXXX")
+ cleanup() {
+@@ -34,11 +34,11 @@
+        -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie -pthread)
+ export ASAN_OPTIONS=detect_leaks=1:halt_on_error=1
+ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+-export XLANG_PACKAGE_PATH="$root/release/extlibs"
++export XLANG_PACKAGE_PATH="$root/release/linux_x64/extlibs"
+ input_paths() {
+-    find release/extlibs/pkcs release/include -type f -print0
+-    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/xl release/libxl.so release/libxlc.so \
+-        test/cases/extlib_pkcs.xl release/examples/extlibs/pkcs.xl
++    find release/linux_x64/extlibs/pkcs release/linux_x64/include -type f -print0
++    printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
++        test/cases/extlib_pkcs.xl release/linux_x64/examples/extlibs/crypto/pkcs.xl
+     if [[ -n "$cc_path" ]]; then printf '%s\0' "$cc_path"; fi
+ }
+ mapfile -d '' inputs < <(input_paths | sort -zu)
+@@ -47,39 +47,39 @@
+ compile() { timeout 180s "$cc" "$@"; }
+ 
+ compile -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -Ilib/xrt \
+-    -x c -fsyntax-only release/extlibs/pkcs/include/pkcs_native.h
++    -x c -fsyntax-only release/linux_x64/extlibs/pkcs/include/pkcs_native.h
+ compile -std=c11 -D_GNU_SOURCE -Wall -Wextra -Werror -Ilib/xrt \
+     -DXRT_MODULE_VALUE -x c -fsyntax-only \
+-    release/extlibs/pkcs/include/pkcs_native.h
++    release/linux_x64/extlibs/pkcs/include/pkcs_native.h
+ 
+-compile "${flags[@]}" -c release/extlibs/pkcs/test/xrt_runtime.c \
++compile "${flags[@]}" -c release/linux_x64/extlibs/pkcs/test/xrt_runtime.c \
+     -o "$work/xrt_runtime.o"
+-compile "${flags[@]}" release/extlibs/pkcs/pkcs_native.c \
+-    release/extlibs/pkcs/test/test_pkcs.c "$work/xrt_runtime.o" \
++compile "${flags[@]}" release/linux_x64/extlibs/pkcs/pkcs_native.c \
++    release/linux_x64/extlibs/pkcs/test/test_pkcs.c "$work/xrt_runtime.o" \
+     -lm -ldl -o "$work/test_pkcs"
+ timeout 90s "$work/test_pkcs"
+-compile "${flags[@]}" release/extlibs/pkcs/pkcs_native.c \
+-    release/extlibs/pkcs/examples/pkcs_c.c "$work/xrt_runtime.o" \
++compile "${flags[@]}" release/linux_x64/extlibs/pkcs/pkcs_native.c \
++    release/linux_x64/extlibs/pkcs/examples/pkcs_c.c "$work/xrt_runtime.o" \
+     -lm -ldl -o "$work/pkcs_example"
+ timeout 30s "$work/pkcs_example" > "$work/c_example.txt"
+-timeout 30s ./release/xl run release/extlibs/pkcs/examples/pkcs_c.c \
++timeout 30s ./release/linux_x64/xl run release/linux_x64/extlibs/pkcs/examples/pkcs_c.c \
+     > "$work/direct_c_example.txt"
+ diff -u "$work/c_example.txt" "$work/direct_c_example.txt"
+-timeout 90s ./release/xl run test/cases/extlib_pkcs.xl
+-timeout 90s ./release/xl run release/extlibs/pkcs/test/boundaries.xl
+-timeout 90s ./release/xl run release/extlibs/pkcs/test/allocations.xl
+-timeout 90s ./release/xl run release/extlibs/pkcs/test/owned_results.xl
+-timeout 90s ./release/xl run release/extlibs/pkcs/test/oid_errors.xl
+-timeout 90s ./release/xl cgen release/examples/extlibs/pkcs.xl --emit "$work/module.c"
++timeout 90s ./release/linux_x64/xl run test/cases/extlib_pkcs.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/pkcs/test/boundaries.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/pkcs/test/allocations.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/pkcs/test/owned_results.xl
++timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/pkcs/test/oid_errors.xl
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/examples/extlibs/crypto/pkcs.xl --emit "$work/module.c"
+ grep -E '^extern .*xpkcs_[a-z0-9_]+[(]' "$work/module.c" | sort -u > "$work/abi.decls"
+-grep -oE '"xpkcs_[a-z0-9_]+"' release/extlibs/pkcs/src/pkcs.xl | tr -d '"' | sort -u > "$work/abi.expected"
++grep -oE '"xpkcs_[a-z0-9_]+"' release/linux_x64/extlibs/pkcs/src/pkcs.xl | tr -d '"' | sort -u > "$work/abi.expected"
+ grep -oE 'xpkcs_[a-z0-9_]+[(]' "$work/abi.decls" | tr -d '(' | sort -u > "$work/abi.actual"
+ test "$(wc -l < "$work/abi.decls")" -eq 16
+ diff -u "$work/abi.expected" "$work/abi.actual"
+ printf '#include "pkcs_native.h"\n' > "$work/abi.c"
+ cat "$work/abi.decls" >> "$work/abi.c"
+-compile "${flags[@]}" -Irelease/extlibs/pkcs/include -fsyntax-only "$work/abi.c"
+-timeout 90s ./release/xl cgen release/extlibs/pkcs/test/owned_probe.xl --emit "$work/owned_probe.c"
++compile "${flags[@]}" -Irelease/linux_x64/extlibs/pkcs/include -fsyntax-only "$work/abi.c"
++timeout 90s ./release/linux_x64/xl cgen release/linux_x64/extlibs/pkcs/test/owned_probe.xl --emit "$work/owned_probe.c"
+ for symbol in get_content encode_int encode_oid decode_oid wrap_sequence wrap_set \
+               encode_octet encode_null encode_bitstring concat tag_name; do
+     count=$(grep -Ec "[[:alnum:]_]+\.Data[[:space:]]*=[[:space:]]*xpkcs_${symbol}[[:space:]]*\(" \
+@@ -93,7 +93,7 @@
+     printf 'pkcs: adopted return text was copied again\n' >&2
+     exit 1
+ fi
+-timeout 90s ./release/xl run release/examples/extlibs/pkcs.xl \
++timeout 90s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/crypto/pkcs.xl \
+     > "$work/xl_example.txt"
+ diff -u "$work/c_example.txt" "$work/xl_example.txt"
+ 
+@@ -130,22 +130,27 @@
+ grep -q 'BIT STRING' "$work/bit_string.txt"
+ grep -q 'OBJECT.*2.999.3' "$work/large_first_arc.txt"
+ 
+-timeout 90s ./release/xl build release/extlibs/pkcs/test/boundaries.xl -o "$work/pkcs_boundaries"
++timeout 90s ./release/linux_x64/xl build release/linux_x64/extlibs/pkcs/test/boundaries.xl -o "$work/pkcs_boundaries"
+ timeout 30s "$work/pkcs_boundaries"
+ for name in central allocations owned_results oid_errors; do
+-    source="release/extlibs/pkcs/test/$name.xl"
++    source="release/linux_x64/extlibs/pkcs/test/$name.xl"
+     if [[ $name == central ]]; then source=test/cases/extlib_pkcs.xl; fi
+-    timeout 90s ./release/xl build "$source" -o "$work/pkcs_$name"
++    timeout 90s ./release/linux_x64/xl build "$source" -o "$work/pkcs_$name"
+     timeout 30s "$work/pkcs_$name"
+ done
+-timeout 90s ./release/xl build release/examples/extlibs/pkcs.xl -o "$work/pkcs_xl_aot"
++timeout 90s ./release/linux_x64/xl build release/linux_x64/examples/extlibs/crypto/pkcs.xl -o "$work/pkcs_xl_aot"
+ timeout 30s "$work/pkcs_xl_aot" > "$work/xl_aot.txt"
+ diff -u "$work/c_example.txt" "$work/xl_aot.txt"
+-timeout 90s ./release/xl build release/extlibs/pkcs/examples/pkcs_c.c -o "$work/pkcs_c_aot"
++timeout 90s ./release/linux_x64/xl build release/linux_x64/extlibs/pkcs/examples/pkcs_c.c -o "$work/pkcs_c_aot"
+ timeout 30s "$work/pkcs_c_aot" > "$work/c_aot.txt"
+ diff -u "$work/c_example.txt" "$work/c_aot.txt"
+ # 不把语言非空字符串的兜底异常当作 C/XRT 错误合同已完善。
+-compile "${flags[@]}" -DNDEBUG release/extlibs/pkcs/test/oid_errors_c.c \
+-    release/extlibs/pkcs/pkcs_native.c "$work/xrt_runtime.o" -lm -ldl -o "$work/oid_errors"
++compile "${flags[@]}" -DNDEBUG release/linux_x64/extlibs/pkcs/test/oid_errors_c.c \
++    release/linux_x64/extlibs/pkcs/pkcs_native.c "$work/xrt_runtime.o" -lm -ldl -o "$work/oid_errors"
+ timeout 90s "$work/oid_errors"
++# GCC uses the source header. Also exercise the compiler and its standalone output.
++oid_source=release/linux_x64/extlibs/pkcs/test/oid_errors_c.c
++timeout 90s ./release/linux_x64/xl run "$oid_source"
++timeout 90s ./release/linux_x64/xl build "$oid_source" -o "$work/oid_direct"
++timeout 90s "$work/oid_direct"
+ printf 'pkcs Linux C ASan/UBSan, OpenSSL interop and bilingual AOT gate: PASS\n'
+--- a/extlibs/pkcs/test/oid_errors_c.c
++++ b/extlibs/pkcs/test/oid_errors_c.c
+@@ -19,17 +19,61 @@
+     }
+ }
+ 
++/* 对合法 OID 逐次触发分配失败，三条路径均要保留内存错误和输出前缀。 */
++static int check_allocations(void)
++{
++    static const char oid[] = "2.18446744073709551535.18446744073709551615.128.0";
++    static const unsigned char prefix[] = {0x42, 0x00, 0x17};
++    const xstrview text = {oid, sizeof(oid) - 1};
++    for (unsigned route = 0; route < 3; ++route) {
++        unsigned budget;
++        for (budget = 0; budget < 64; ++budget) {
++            xbuffer output = {0};
++            char *encoded = NULL;
++            bool ok;
++            if (!xrtBufferInit(&output) || !xrtBufferAppend(&output,
++                (xbytesview){prefix, sizeof(prefix)})) return 2;
++            xrtSetErrorInfo(XERR_IO, "pkcs.test.old", 0, "old diagnostic");
++            if (!xrtMemDebugFailAfter(budget)) return 2;
++            if (route == 0) ok = xrtDerOidEncode(text, &output);
++            else if (route == 1) ok = xrtDerAppendOid(&output, text);
++            else {
++                encoded = xpkcs_encode_oid(oid);
++                ok = encoded != NULL;
++            }
++            bool triggered = xrtMemDebugFailTriggered();
++            xrtMemDebugFailClear();
++            const xerror *error = xrtGetError();
++            bool correct = triggered ? !ok && error && xrtErrorKind(error) == XERR_MEMORY &&
++                output.Size == sizeof(prefix) : ok && budget > 0;
++            correct = correct && output.Size >= sizeof(prefix) &&
++                memcmp(output.Data, prefix, sizeof(prefix)) == 0;
++            xrtFree(encoded);
++            xrtBufferUnit(&output);
++            xrtClearError();
++            if (!correct) {
++                fprintf(stderr, "pkcs OID allocation error: route=%u budget=%u\n", route, budget);
++                return 1;
++            }
++            if (!triggered) break;
++        }
++        if (budget == 64) return 1;
++        printf("pkcs OID route %u: %u allocation failures and recovery passed\n", route, budget);
++    }
++    return 0;
++}
++
+ int main(void)
+ {
+-    static const struct { const char* text; bool valid; } inputs[] = {
+-        {"1", false}, {"1/2", false}, {"3.1", false}, {"0.40", false},
+-        {"1.40", false}, {"2.18446744073709551536", false},
+-        {"1.2x", false}, {"1.2/3", false}, {"", false}, {"1.", false},
+-        {"1..2", false}, {"1.02", false}, {"1.2.", false},
+-        {"1.2.bad", false}, {"1.18446744073709551616", false},
+-        {"0.0", true}, {"0.39", true}, {"1.0", true}, {"1.39", true},
+-        {"2.0", true}, {"2.18446744073709551535", true},
+-        {"1.2.18446744073709551615", true}
++    static const struct { const char* text; xerrkind expected; } inputs[] = {
++        {"1", XERR_ARGUMENT}, {"1/2", XERR_ARGUMENT}, {"3.1", XERR_ARGUMENT}, {"0.40", XERR_ARGUMENT},
++        {"1.40", XERR_ARGUMENT}, {"2.18446744073709551536", XERR_RANGE},
++        {"1.2x", XERR_ARGUMENT}, {"1.2/3", XERR_ARGUMENT}, {"", XERR_ARGUMENT}, {"1.", XERR_ARGUMENT},
++        {"1..2", XERR_ARGUMENT}, {"1.02", XERR_ARGUMENT}, {"1.2.", XERR_ARGUMENT},
++        {"1.2.bad", XERR_ARGUMENT}, {"1.18446744073709551616", XERR_RANGE},
++        {"0.0", XERR_NONE}, {"0.39", XERR_NONE}, {"1.0", XERR_NONE}, {"1.39", XERR_NONE},
++        {"2.0", XERR_NONE}, {"2.18446744073709551535", XERR_NONE},
++        {"1.2.18446744073709551615", XERR_NONE}
+     };
+     static const unsigned char prefix[] = {0x2a, 0x55, 0x12};
+     xmemdebugsnapshot before, after;
+@@ -38,6 +82,7 @@
+     xrtClearError();
+     xrtMemDebugSnapshot(&before);
+     for (size_t i = 0; i < sizeof(inputs) / sizeof(inputs[0]); ++i) {
++        bool valid = inputs[i].expected == XERR_NONE;
+         for (unsigned route = 0; route < 3; ++route) {
+             for (unsigned seeded = 0; seeded < 2; ++seeded) {
+                 bool ok;
+@@ -50,11 +95,11 @@
+                     xstrview text = {inputs[i].text, strlen(inputs[i].text)};
+                     ok = route == 0 ? xrtDerOidEncode(text, &output) : xrtDerAppendOid(&output, text);
+                     const xerror* error = xrtGetError();
+-                    bool diagnostic = error && xrtErrorKind(error) != XERR_IO;
++                    bool diagnostic = error && xrtErrorKind(error) == inputs[i].expected;
+                     // 失败须保留旧缓冲；成功路径不额外要求 XRT 清理调用前的旧错误。
+-                    bool matches = ok == inputs[i].valid && output.Size >= sizeof(prefix) &&
++                    bool matches = ok == valid && output.Size >= sizeof(prefix) &&
+                         memcmp(output.Data, prefix, sizeof(prefix)) == 0 &&
+-                        (inputs[i].valid ? output.Size > sizeof(prefix) :
++                        (valid ? output.Size > sizeof(prefix) :
+                             output.Size == sizeof(prefix) && diagnostic);
+                     check(matches, inputs[i].text, route, seeded);
+                     xrtBufferUnit(&output);
+@@ -62,8 +107,8 @@
+                     if (seeded) xrtSetErrorInfo(XERR_IO, "pkcs.test.old", 0, "old diagnostic");
+                     char* result = xpkcs_encode_oid(inputs[i].text);
+                     const xerror* error = xrtGetError();
+-                    ok = inputs[i].valid ? result && result[0] && !error :
+-                        !result && error && xrtErrorKind(error) != XERR_IO;
++                    ok = valid ? result && result[0] && !error :
++                        !result && error && xrtErrorKind(error) == inputs[i].expected;
+                     check(ok, inputs[i].text, route, seeded);
+                     xrtFree(result);
+                 }
+@@ -71,6 +116,7 @@
+             }
+         }
+     }
++    if (check_allocations()) return 1;
+     xrtMemDebugSnapshot(&after);
+     check(before.LiveCount == after.LiveCount && before.LiveBytes == after.LiveBytes &&
+         before.InvalidFreeCount == after.InvalidFreeCount && before.DoubleFreeCount == after.DoubleFreeCount &&

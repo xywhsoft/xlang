@@ -1,12 +1,25 @@
 # pkcs
 
-2026-10-29 当前状态：**R，C/XRT OID 失败诊断尚未闭环**。八类非法
+2026-12-28 源码复验
+
+用本仓库的 `lib/xrt/xrt.h` 编译时，点分 OID 缺少分隔符或前两段非法会报告
+`XERR_ARGUMENT`，首个合并子标识符超出 uint64 时报告 `XERR_RANGE`。
+分配失败保留 `XERR_MEMORY`。C 调用方应先检查返回值，失败时再读取本次错误。
+`test/oid_errors_c.c` 覆盖内容编码、TLV 编码和包 C 接口，分别检查清空错误、
+预置旧错误、合法上界、输出缓冲与分配失败后的恢复。使用已编译的旧运行库时，
+需针对实际链接的版本复测。仅更新包文件不会替换程序内嵌的 XRT。
+
+默认门禁会用 GCC、`xl run` 和 `xl build` 生成的独立程序分别执行同一份 C 回归。
+若 GCC 通过但后两者仍报 48 项失败，请检查编译器内嵌的 XRT 和生成程序链接的
+原生对象是否已同步更新。Windows 的 `-SkipAot` 会跳过独立程序，保留直接运行检查。
+
+2026-10-29 历史阻断。八类非法
 点分 OID 在冻结 XRT 中返回失败却不设置新错误，或保留旧 I/O 错误；
 直接 XRT 内容编码、TLV 编码和包 C API 均复现。133 项定向检查有
 48 项失败，默认门禁因此正确退出 1，不能继续沿用旧的包级全绿签收。
 语言非空字符串空指针检查会兜底抛 `ValueError`，22 项语言边界及其
 AOT 已通过，**不是**语言静默接受非法 OID。来源与修复建议见
-[OID 错误合同报告](../../../dev/extlib_blockers/xrt_oid_encode_error_contract.md)。
+[OID 错误合同报告](../../../../dev/extlib_blockers/xrt_oid_encode_error_contract.md)。
 当前 C 调用方必须首先检查返回值，不能把空错误槽当作成功。
 
 2026-10-28 完整返回链复核：可空结果传入 `__pkcs_take` 后又被编译为
@@ -47,7 +60,7 @@ PKCS 协议、证书/密钥管理、其他架构或全产品发布准入。
 严格 GCC、C 边界与 C 范例通过；首个 XLang 范例在包代码执行前报
 `include/xruntime_decl.h` 未找到，后续语言与 AOT 门禁未运行。
 这是已记录的共享 VFS 头路径问题，最小复现和修复方向见
-`../../../dev/extlib_blockers/tcc_vfs_runtime_decl_include.md`。
+`../../../../dev/extlib_blockers/tcc_vfs_runtime_decl_include.md`。
 当时不能沿用先前发布物的通过记录签收，也没有在包内
 增加 include 映射或改变工作目录来掩盖故障。当前状态以文首为准。
 
@@ -88,10 +101,10 @@ XLang 封装通过 `@owned string` 接管并直接返回 C 字符串，无需用
 
 ## 范例和验证
 
-- XLang 对照范例：`release/examples/extlibs/pkcs.xl`
-- C 对照范例：`release/extlibs/pkcs/examples/pkcs_c.c`
-- XLang 边界与内存故障：`release/extlibs/pkcs/test/boundaries.xl`、`release/extlibs/pkcs/test/allocations.xl` 与 `test/cases/extlib_pkcs.xl`
-- C 边界：`release/extlibs/pkcs/test/test_pkcs.c`
+- XLang 对照范例：`release/win_x64/examples/extlibs/crypto/pkcs.xl`
+- C 对照范例：`release/win_x64/extlibs/pkcs/examples/pkcs_c.c`
+- XLang 边界与内存故障：`release/win_x64/extlibs/pkcs/test/boundaries.xl`、`release/win_x64/extlibs/pkcs/test/allocations.xl` 与 `test/cases/extlib_pkcs.xl`
+- C 边界：`release/win_x64/extlibs/pkcs/test/test_pkcs.c`
 - OID 完整诊断回归：`test/oid_errors_c.c` 直接核对 XRT 两层及包 C
   入口，含旧错误、合法无符号上界、失败缓冲不改写和内存平衡；不依赖
   `assert`，`NDEBUG` 下仍执行。对应 `test/oid_errors.xl` 进入目录
@@ -103,8 +116,9 @@ C 范例可直接 `xl run` 单文件运行；仅该路径在 TCC 下编入包内
 
 双语范例覆盖全部 16 个公开 XLang 构件：编码、解析、DER 组合、标签与子项偏移；C 范例逐次检查返回值再使用，失败路径释放已分配结果。范例中的 SET 包含两个按完整 DER 字节排序的 INTEGER；若顺序相反，`wrapSet` 报错，不会静默重排。SEQUENCE 则保留调用者给出的子项顺序。
 
-在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/pkcs/test/check.ps1`，执行严格 GCC、C/XLang 边界、分配故障、双语范例及独立 AOT；`-SkipAot` 只供聚焦快测。Linux 使用 `bash release/extlibs/pkcs/test/check.sh`，同次运行严格 GCC/ASan/UBSan C 测试、中央与包内 XLang 边界、双语范例及边界/C/XLang 范例独立 EXE。Linux 门禁还需 `openssl` 和 `xxd`，以 OpenSSL 独立解析范例生成的 DER，核对标签与值。
-2026-10-29 两平台默认门禁均先通过全部旧路径、16 个实际生成声明与
+在仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/pkcs/test/check.ps1`，执行严格 GCC、C/XLang 边界、分配故障、双语范例及独立 AOT；`-SkipAot` 只供聚焦快测。Linux 使用 `bash release/linux_x64/extlibs/pkcs/test/check.sh`，同次运行严格 GCC/ASan/UBSan C 测试、中央与包内 XLang 边界、双语范例及边界/C/XLang 范例独立 EXE。Linux 门禁还需 `openssl` 和 `xxd`，以 OpenSSL 独立解析范例生成的 DER，核对标签与值。
+
+2026-10-29 历史记录。两平台默认门禁均先通过全部旧路径、16 个实际生成声明与
 公开头、11 条直接文本接管/完整返回无副本、22 项新增语言边界及七条
 独立程序，最后在 C OID 新回归的 48 项诊断失败处退出 1；Linux 包含
 ASan/UBSan 与 OpenSSL。Windows 40 项输入指纹变化为零，Linux 35
@@ -116,7 +130,7 @@ ASan/UBSan 与 OpenSSL。Windows 40 项输入指纹变化为零，Linux 35
 
 2026-10-14 追加 XLang 的 DER、OID 与双参数 HEX 文本内嵌 NUL 负例；先复现有效前缀被误接受，再验证统一拒绝。包内 C ABI 不变。
 
-同日补 `wrapSequence`/`wrapSet` 构造阶段的分配故障注入：内存失败保留 `XERR_MEMORY`，只有 DER 内容不规范才报告 `XERR_VALUE`；故障清除后可继续调用。`bash release/extlibs/pkcs/test/check.sh` 在 Linux 运行本包严格 GCC 与 ASan/UBSan C 门禁，本轮通过。
+同日补 `wrapSequence`/`wrapSet` 构造阶段的分配故障注入：内存失败保留 `XERR_MEMORY`，只有 DER 内容不规范才报告 `XERR_VALUE`；故障清除后可继续调用。`bash release/linux_x64/extlibs/pkcs/test/check.sh` 在 Linux 运行本包严格 GCC 与 ASan/UBSan C 门禁，本轮通过。
 
 旧发布物的 Windows AOT 曾在共享符号 `xl6ValueDataSnapshotV1` 处停止，阻断记录见 `dev/extlib_blockers/text_snapshot_link.md`；2026-10-26 两平台默认门禁已验证此问题与 VFS 头路径问题均不再复现。
 2026-10-17 修复公开头在未预先启用 XRT value 模块时无法独立包含的问题；

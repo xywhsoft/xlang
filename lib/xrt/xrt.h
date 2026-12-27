@@ -196015,6 +196015,19 @@ static bool __xrtDerOidAppendPart(xbuffer* pOutput, uint64 iValue)
 
 
 
+/* 消费一个点分隔符，缺失时覆盖本线程之前的错误。 */
+static bool __xrtDerOidSeparator(xstrview Text, size_t* pOffset)
+{
+	if ( (*pOffset >= Text.Size) || (Text.Data[*pOffset] != '.') ) {
+		__xrtErrorSetInvalidArgument();
+		return false;
+	}
+	(*pOffset)++;
+	return true;
+}
+
+
+
 /* 把点分 OID 文本追加为 DER OBJECT IDENTIFIER 内容。 */
 XRT_API bool xrtDerOidEncode(xstrview Text, xbuffer* pOutput)
 {
@@ -196029,10 +196042,18 @@ XRT_API bool xrtDerOidEncode(xstrview Text, xbuffer* pOutput)
 		return false;
 	}
 	if ( !xrtBufferInit(&Encoded) || !__xrtDerOidPart(Text, &iOffset, &iFirst) ||
-		 (iOffset >= Text.Size) || (Text.Data[iOffset++] != '.') ||
-		 !__xrtDerOidPart(Text, &iOffset, &iSecond) || (iFirst > 2u) ||
-		 ((iFirst < 2u) && (iSecond > 39u)) ||
-		 ((iFirst == 2u) && (iSecond > UINT64_MAX - 80u)) ) {
+		 !__xrtDerOidSeparator(Text, &iOffset) ||
+		 !__xrtDerOidPart(Text, &iOffset, &iSecond) ) {
+		xrtBufferUnit(&Encoded);
+		return false;
+	}
+	if ( (iFirst > 2u) || ((iFirst < 2u) && (iSecond > 39u)) ) {
+		__xrtErrorSetInvalidArgument();
+		xrtBufferUnit(&Encoded);
+		return false;
+	}
+	if ( (iFirst == 2u) && (iSecond > UINT64_MAX - 80u) ) {
+		__xrtErrorSetRange();
 		xrtBufferUnit(&Encoded);
 		return false;
 	}
@@ -196043,7 +196064,7 @@ XRT_API bool xrtDerOidEncode(xstrview Text, xbuffer* pOutput)
 	while ( iOffset < Text.Size ) {
 		uint64 iPart;
 
-		if ( (Text.Data[iOffset++] != '.') ||
+		if ( !__xrtDerOidSeparator(Text, &iOffset) ||
 			 !__xrtDerOidPart(Text, &iOffset, &iPart) ||
 			 !__xrtDerOidAppendPart(&Encoded, iPart) ) {
 			xrtBufferUnit(&Encoded);

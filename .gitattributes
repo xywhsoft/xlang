@@ -372,3 +372,5 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/aho-bloom-lifetime/package.patch -text -whitespace
 /dev/extlibs/image-pipeline/package.patch -text -whitespace
 /dev/extlibs/sqlite-reopen/package.patch -text -whitespace
+/dev/extlibs/pkcs-oid/package.patch -text -whitespace
+/dev/extlibs/pkcs-oid/xrt-source.patch -text -whitespace

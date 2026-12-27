@@ -1,0 +1,120 @@
+--- a/src/asn1/der.c
++++ b/src/asn1/der.c
+@@ -1116,6 +1116,19 @@
+ 
+ 
+ 
++/* 消费一个点分隔符，缺失时覆盖本线程之前的错误。 */
++static bool __xrtDerOidSeparator(xstrview Text, size_t* pOffset)
++{
++	if ( (*pOffset >= Text.Size) || (Text.Data[*pOffset] != '.') ) {
++		__xrtErrorSetInvalidArgument();
++		return false;
++	}
++	(*pOffset)++;
++	return true;
++}
++
++
++
+ /* 把点分 OID 文本追加为 DER OBJECT IDENTIFIER 内容。 */
+ XRT_API bool xrtDerOidEncode(xstrview Text, xbuffer* pOutput)
+ {
+@@ -1130,10 +1143,18 @@
+ 		return false;
+ 	}
+ 	if ( !xrtBufferInit(&Encoded) || !__xrtDerOidPart(Text, &iOffset, &iFirst) ||
+-		 (iOffset >= Text.Size) || (Text.Data[iOffset++] != '.') ||
+-		 !__xrtDerOidPart(Text, &iOffset, &iSecond) || (iFirst > 2u) ||
+-		 ((iFirst < 2u) && (iSecond > 39u)) ||
+-		 ((iFirst == 2u) && (iSecond > UINT64_MAX - 80u)) ) {
++		 !__xrtDerOidSeparator(Text, &iOffset) ||
++		 !__xrtDerOidPart(Text, &iOffset, &iSecond) ) {
++		xrtBufferUnit(&Encoded);
++		return false;
++	}
++	if ( (iFirst > 2u) || ((iFirst < 2u) && (iSecond > 39u)) ) {
++		__xrtErrorSetInvalidArgument();
++		xrtBufferUnit(&Encoded);
++		return false;
++	}
++	if ( (iFirst == 2u) && (iSecond > UINT64_MAX - 80u) ) {
++		__xrtErrorSetRange();
+ 		xrtBufferUnit(&Encoded);
+ 		return false;
+ 	}
+@@ -1144,7 +1165,7 @@
+ 	while ( iOffset < Text.Size ) {
+ 		uint64 iPart;
+ 
+-		if ( (Text.Data[iOffset++] != '.') ||
++		if ( !__xrtDerOidSeparator(Text, &iOffset) ||
+ 			 !__xrtDerOidPart(Text, &iOffset, &iPart) ||
+ 			 !__xrtDerOidAppendPart(&Encoded, iPart) ) {
+ 			xrtBufferUnit(&Encoded);
+--- a/tests/asn1/test_der.c
++++ b/tests/asn1/test_der.c
+@@ -326,6 +326,55 @@
+ 
+ 
+ 
++/* 确保点分 OID 的新错误不会被旧错误遮蔽，编码失败不改变输出。 */
++static void testDerOidDiagnostics(void)
++{
++	static const struct {
++		const char* Text;
++		int Kind;
++	} Invalid[] = {
++		{ "1", XERR_ARGUMENT }, { "1/2", XERR_ARGUMENT },
++		{ "3.1", XERR_ARGUMENT }, { "0.40", XERR_ARGUMENT },
++		{ "1.40", XERR_ARGUMENT }, { "2.18446744073709551536", XERR_RANGE },
++		{ "1.2x", XERR_ARGUMENT }, { "1.2/3", XERR_ARGUMENT },
++		{ "1..2", XERR_ARGUMENT }, { "1.2.18446744073709551616", XERR_RANGE }
++	};
++	static const uint8 Prefix[] = { 0x2A, 0x55, 0x12 };
++	xbuffer Output;
++
++	testRequire(xrtBufferInit(&Output) &&
++		xrtBufferAppend(&Output, (xbytesview){ Prefix, sizeof(Prefix) }),
++		"DER OID prefix setup failed");
++	for (size_t i = 0; i < sizeof(Invalid) / sizeof(Invalid[0]); ++i) {
++		xstrview Text = { Invalid[i].Text, strlen(Invalid[i].Text) };
++
++		for (int Route = 0; Route < 2; ++Route) {
++			for (int Seed = 0; Seed < 2; ++Seed) {
++				xrtClearError();
++				if ( Seed ) {
++					xrtSetErrorInfo(XERR_IO, "test.der.previous", 0, "old diagnostic");
++				}
++				// 直接内容和完整 TLV 都必须保留错误种类。
++				testRequire(!(Route ? xrtDerAppendOid(&Output, Text) :
++					xrtDerOidEncode(Text, &Output)), "invalid OID accepted");
++				testRequire(xrtGetError() != NULL &&
++					(int)xrtErrorKind(xrtGetError()) == Invalid[i].Kind,
++					"OID rejection did not report the expected error");
++				testRequire(Output.Size == sizeof(Prefix) &&
++					memcmp(Output.Data, Prefix, sizeof(Prefix)) == 0,
++					"invalid OID changed previous output");
++			}
++		}
++	}
++	xrtClearError();
++	testRequire(xrtDerAppendOid(&Output, XRT_STR_LITERAL("2.18446744073709551535")) &&
++		xrtDerOidEncode(XRT_STR_LITERAL("1.2.18446744073709551615"), &Output),
++		"maximum representable OID component rejected");
++	xrtBufferUnit(&Output);
++}
++
++
++
+ /* 执行 ASN.1 DER 游标、规范编码、完整树和失败原子性测试。 */
+ int main(void)
+ {
+@@ -336,6 +385,7 @@
+ 	testDerFailureAtomicity();
+ 	testDerWrite();
+ 	testDerWriteLongLength();
++	testDerOidDiagnostics();
+ 	printf("[PASS] asn1_der\n");
+ 	return 0;
+ }

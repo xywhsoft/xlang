@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "coreBaseCommit": "8bcad033df9a4e9bb59a87544244cdf5c5ae2bb3",
+  "integration": "Local source delta on the pinned XRT core. Apply the patch at the base revision and regenerate with python tools/amalgamate.py. No change to the upstream pin, public declarations or xruntime.",
+  "sourcePatch": "dev/extlibs/pkcs-oid/xrt-source.patch",
+  "sourcePatchSha256": "7A9CDAD532DAE3A97341883BFAB5A534AA52703D2ACC7507C6AE3F0E5E9BAD0D",
+  "sections": [
+    "source: src/asn1/der.c"
+  ],
+  "baseImplementationSha256": "1B43AB5F61317987C2E0FB01D9FB195C6E7AB585FBE365243808D993663C44F7",
+  "implementationSha256": "4F97A47CBEE80A1B8EA26469543145BC767591297D9C668A86348871B5859A4B",
+  "declarationSha256": "450A0BCCE01AF2E99C02737D9AFD0FC4D77CBE75080C2FA4936FD496C76EC398",
+  "validation": [
+    "amalgamate.py --check",
+    "tests/asn1/test_der.c",
+    "pkcs/test/oid_errors_c.c"
+  ],
+  "evidence": "dev/release-materials/provenance/extlib-maintenance-pkcs-oid-20261228.json"
+}

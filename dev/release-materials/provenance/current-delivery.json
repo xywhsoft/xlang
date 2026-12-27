@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localPkcsOid": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-pkcs-oid-20261228.json",
+    "provenanceSha256": "3200739b46bcb77900936a1a87002043f2cb449578937ebd8df1efbef9daa4c3",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSqliteReopen": {
     "date": "2026-12-28",
     "platform": "win_x64",

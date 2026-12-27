@@ -338,6 +338,15 @@ Windows 安装版和隔离源码版各通过 86 项，含 44 个生成原型、4
 
 离线 Linux x64 实测 11 个 JIT 入口，包括事务和 WAL 的 C 与 XLang 示例。中央用例、文件锁、数据库重开、NUL 输入和 WAL 的 XLang 入口还通过本机独立构建与运行，按输入报告核对了包源码、SQLite 源码和产物摘要。模拟无输出退出 37 时，脚本保留正确的失败阶段、退出码和输入指纹。历史无诊断退出原因、当前 Linux 完整 ASan 和 UBSan 检测及 Android 设备运行仍待核实。详见[逐项记录](../../dev/release-materials/provenance/extlib-maintenance-sqlite-reopen-20261228.json)。
 
+### pkcs 点分 OID 的错误诊断与运行库版本
+
+八类非法输入会返回失败，但旧实现没有设置本次错误。清空错误和预置 I/O 错误两种状态下，内容编码、TLV 编码和包 C 接口共 48 项失败。
+在项目锁定的 XRT 源码上应用[修复和底层测试](../../dev/extlibs/pkcs-oid/xrt-source.patch)，重新生成单头文件并核对公开声明。分隔符或首两段不合法时返回 `XERR_ARGUMENT`，合并子标识符溢出时返回 `XERR_RANGE`。保留合法无符号上界、内存错误和原有缓冲区。
+
+[包补丁](../../dev/extlibs/pkcs-oid/package.patch)修正了平台和示例路径，增加错误类别、分配失败恢复及编译器内嵌运行库检查。Windows 隔离重建版通过 38 项包检查。GCC、`xl run` 与独立程序各通过 133 项 C 检查以及 19 个分配故障点。4 个教程在安装版、先前源码版和重建版的输出一致。
+
+Linux x64 离线环境中，严格 GCC 及 ASan/UBSan 通过同一份 C 测试。6 个 XLang 入口通过 JIT 和独立运行。**现有 Windows 和 Linux 编译器的 C 直接运行及独立程序仍各失败 48 项**，只更新包文件无法替换已编译的 XRT。尚需重建交付工具链并在带 OpenSSL、xxd 的 Linux 环境运行完整门禁。升级 XRT 时需保留或重新验证本次修复。详见[逐项结果](../../dev/release-materials/provenance/extlib-maintenance-pkcs-oid-20261228.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -405,7 +414,7 @@ Windows 安装版和隔离源码版各通过 86 项，含 44 个生成原型、4
 | `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | Windows 回环通过，待实服复验 |
 | `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 与离线 Linux 通过帧、内存和回环，Android 已链接，设备与长期负载待验 |
 | `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | IDE 绑定匹配，Windows 78 项与 Python 互读通过，Linux 边界和分配通过，Linux 完整检测与 Android 实机待验 |
-| `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 待复验 |
+| `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 源码与 Windows 隔离重建版通过，现有双平台编译器仍各有 48 项 C 诊断失败，待更新复验。 |
 | `sqlite` | SQLite 数据库 | 双平台有完整通过记录，历史产物截断、异常退出仍待核清。 | Windows 两版各 86 项、Linux 11 个即时及 5 个独立用例通过，写出修复待交付，历史原因与 Linux 完整检测待核 |
 | `stb_image_resize2` | 图像缩放 | 自身验收通过，依赖 stb_image 的构造器边界和旧挂载风险需复核。 | Windows 43 项、Linux 40 种行布局及四库联测通过，Linux 完整检测待验 |
 | `tar` | TAR 打包与解包 | 覆盖提取和低内存回滚风险未关闭。 | Windows 默认测试通过，已修复关闭后低内存回滚。覆盖解压与 Linux 待验 |

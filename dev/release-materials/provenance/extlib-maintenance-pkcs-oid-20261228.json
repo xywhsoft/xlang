@@ -1,0 +1,312 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "package": "pkcs",
+  "beforeTree": "5720080de250419f899516ffc5adc367c248aa9dc159d9d0f506b147e1a0c2e7",
+  "afterTree": "de250dc330b8819a56b029913f21a3d2096da8c4fa329b631a8e5794575f1022",
+  "scope": "Rejection diagnostics for dotted decimal OID input and preservation of existing output on failure. No change to the encoding of valid OIDs or to the public declarations.",
+  "status": "Source and isolated Windows compiler pass. Direct C regression remains red in existing Windows and Linux compiler images.",
+  "inputs": {
+    "release/win_x64/extlibs/pkcs/xlang.package.json": "cc3c1c8b36b1b77b30aa173ea8d3a5b9bec48cda5e15e33dbadbfac829b70cea",
+    "release/win_x64/extlibs/pkcs/pkcs_native.c": "7ac25dd693b6f52938eea12666461a2fb519f9082f0471f8b45b168db4d5f2b0",
+    "release/win_x64/extlibs/pkcs/src/pkcs.xl": "421386278a286a2375527d00590735ee2990ffa93ed373b4d5ac03182f82ffce",
+    "release/win_x64/extlibs/pkcs/README.md": "a1cbf4b69f248956f391d4384dc2382ccd0dafa8fbffc7c86e71672ce99505ce",
+    "release/win_x64/extlibs/pkcs/test/check.ps1": "3f5f1aa355fa3a9d7b0e24f17c6aab47ec96fafb3fd6ebe495f60afd8a07c441",
+    "release/win_x64/extlibs/pkcs/test/check.sh": "a4094bc9d70fa812ba248cc387f926b1d672fbaf4db0c649c64f91c7c522c701",
+    "release/win_x64/extlibs/pkcs/test/oid_errors_c.c": "96fbacb4174b726ebdad50b00571d9b9d01f99ca3a081c9a47cef73e024ed32f",
+    "release/win_x64/extlibs/pkcs/test/xrt_runtime.c": "3e9c4a8c0d14a0048844b118b7b03a74b672822c719b46b77fdf54914a8109d6",
+    "test/cases/extlib_pkcs.xl": "0079723d520e0cafb3dca807a5588e9ddce7d6eee746bdfd16da390512849a69",
+    "release/win_x64/examples/extlibs/crypto/pkcs.xl": "0068daa8a698902a1e4cfe233f77590d35fa394cc7bb2aa8c4872cd4f83565e8",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+  },
+  "evidenceRoot": "build/extlib-maintenance/oid-diagnostics",
+  "source": {
+    "base": "8bcad033df9a4e9bb59a87544244cdf5c5ae2bb3",
+    "original": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+    "implementation": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "declarations": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+    "patch": "dev/extlibs/pkcs-oid/xrt-source.patch",
+    "patchSha256": "7a9cdad532dae3a97341883bfab5a534aa52703d2acc7507c6ae3f0e5e9bad0d",
+    "metadata": "ce24ee94458aa1bbd85288ef2bd042d91e5963d0af727ab727d2997459d6691b",
+    "snapshot": "6c2972bb8e33401b6963ef259662a724411510c094fd542d5418dc2c52519fd4",
+    "regeneration": "Applied patch to LF files from git object database at the pin, regenerated the single header and ran amalgamate.py --check. Exact header match. Untouched public API and xruntime. Sibling worktree not modified.",
+    "inputs": {
+      "src/asn1/der.c": {
+        "before": "3aec6abc9503cceef455423a76248cb5407c764338d3aa7589396ff392067c54",
+        "after": "539617fdac97bf4b5bba99048d9d5e2f5bab94fb3c8de4ce3b50c2e6f40fe8ef"
+      },
+      "tests/asn1/test_der.c": {
+        "before": "a587347a79184245374b640abb78574283969b02cc90c374c19e71eb5e7f22d3",
+        "after": "aa558bb86fab6fe6aad75d18db43bc2cad85fb63d4ac29b0f651f84da6e7faf0"
+      },
+      "single/xrt.h": {
+        "before": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+        "after": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+      }
+    },
+    "testBefore": "[FAIL] OID rejection did not report the expected error",
+    "testAfter": "[PASS] asn1_der",
+    "originalCRegression": {
+      "checks": 133,
+      "beforeFailures": 48,
+      "afterFailures": 0,
+      "oldLog": "c1cf4692ff792d3888c43cbb62906405800e4e995b2df661bc2a12efee9a445c",
+      "newLog": "5eef824da82478d60733150d4e43476ef67b87be4b666f6e16a53f2a36140535"
+    }
+  },
+  "rebuild": {
+    "path": "build/extlib-maintenance/oid-diagnostics/rebuild/cli/xl.exe",
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "build": "Re-linked the existing maintenance driver with a new xrt_single_header_impl.o. Regenerated 1664 serialized objects, both VFS resources and xlc.dll using the pinned core with the OID change and the local PE output fix. Existing xl.dll and SDK declarations retained. Isolated validation only.",
+    "bootstrap": "badfab83b4fea8b1b3d45ddaaeefef025b91165710dcfd3626a092ba5d64ecbd",
+    "packer": "34866a683aaf065f8d98957d289da6383af2f4c4796897b51f59f22477d657ad",
+    "providerSource": "dd7dd6288e1fe83bfe096caeffc945e25c30a851277aa43bfbb46662db96ab17",
+    "precompiledManifest": "7a3145f177d683f3ce535d327961459732c14ec56bcebb5ad2cea24be1141fbb",
+    "precompiledObjects": 1664,
+    "staticNative": "7eb633d3cf09ddbe157d600ca4991ea500c849ca5555b26e2b9d66b3e9ba740b",
+    "sharedNative": "bfdbbe1cadde825392725a5015bf1b4be4e71f09d4e22590b162b7e6978f1685"
+  },
+  "windows": {
+    "gates": {
+      "installed-final": {
+        "exit": 1,
+        "log": "bf9426a04ed33a08ca235a20fde199c32c236bdc3d9e32aa3aa1e2eaf51bfce5",
+        "package": "de250dc330b8819a56b029913f21a3d2096da8c4fa329b631a8e5794575f1022",
+        "runtime": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "report": "1dbb7c893acfe1cbf97bd400d09f9f028c0b53f9c232017e4fc13001910550e2",
+        "passed": false,
+        "successfulChecks": 35,
+        "changedInputs": [],
+        "last": "direct C OID error diagnostics"
+      },
+      "rebuilt-final": {
+        "exit": 0,
+        "log": "93a431875fa3a7e3fee822bb5a0e2bab22a0d8da2e7fd4f2aba42c58da2f6ca2",
+        "package": "de250dc330b8819a56b029913f21a3d2096da8c4fa329b631a8e5794575f1022",
+        "runtime": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "report": "a5d3ee8b9912f5d4c293ecea70668a667719ca312d4035cce1ea9472de121938",
+        "passed": true,
+        "successfulChecks": 38,
+        "changedInputs": [],
+        "last": "C OID AOT diagnostics"
+      }
+    },
+    "directC": {
+      "stock-c": {
+        "tool": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "package": "e0689ffba1036da71b059dc53c83996436c83545a718310685a360ee35ddb3a0",
+        "probes": {
+          "run": {
+            "exit": 1,
+            "log": "1d77b8ecc3d5247ab94ca20ac61cce1d716e22255315241d6fe21872f21d8679"
+          },
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "exe": {
+            "exit": 1,
+            "log": "1d77b8ecc3d5247ab94ca20ac61cce1d716e22255315241d6fe21872f21d8679"
+          }
+        },
+        "failuresPerExecution": 48
+      },
+      "source-c": {
+        "tool": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+        "package": "e0689ffba1036da71b059dc53c83996436c83545a718310685a360ee35ddb3a0",
+        "probes": {
+          "run": {
+            "exit": 1,
+            "log": "1d77b8ecc3d5247ab94ca20ac61cce1d716e22255315241d6fe21872f21d8679"
+          },
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "exe": {
+            "exit": 1,
+            "log": "1d77b8ecc3d5247ab94ca20ac61cce1d716e22255315241d6fe21872f21d8679"
+          }
+        },
+        "failuresPerExecution": 48
+      },
+      "rebuilt-c": {
+        "tool": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+        "package": "de250dc330b8819a56b029913f21a3d2096da8c4fa329b631a8e5794575f1022",
+        "probes": {
+          "run": {
+            "exit": 0,
+            "log": "9e4596af9b3925086ba6387be45f0b83db4b4be941e99382c82adab477a48d4f"
+          },
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "exe": {
+            "exit": 0,
+            "log": "9e4596af9b3925086ba6387be45f0b83db4b4be941e99382c82adab477a48d4f"
+          }
+        },
+        "failuresPerExecution": 0
+      }
+    },
+    "baselineSourceCompiler": {
+      "xl.exe": "1abb715eff2e288a0dcc828036865ecf10bafdeee5be1993a09c52c1d63a31dc",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "04ce56531cc0a05ead1db7cb3cd27286c5c68ce60802b64adf79232dcab6616b"
+    },
+    "directProbeNote": "The stock and previous source CLI repros predate the extra gate and README edits. Same C test, implementation and package interface as the final package. Run and execute refer to xl run and the executable created by xl build.",
+    "lessons": {
+      "examples/learn/extlibs/pkcs/01_encode_a_der_integer.xl": {
+        "sha256": "224b0a35d7a264a8cbb4e7b815eb5696a36b8055832dbf5810434a2962550aed",
+        "stdout": "02017f\n02020080\n128\n"
+      },
+      "examples/learn/extlibs/pkcs/02_read_an_algorithm_oid.xl": {
+        "sha256": "fdb4003b48b83b0bd05d5d37d764bd5b9fc2bc81c8a53a3ac4a7fc3d87801e6c",
+        "stdout": "06092a864886f70d010101\n1.2.840.113549.1.1.1\n9\n"
+      },
+      "examples/learn/extlibs/pkcs/03_walk_two_der_children.xl": {
+        "sha256": "0fa327da1ae643e7104131ce515250b005f43f34bb0bb4c43067481cc4250e7e",
+        "stdout": "SEQUENCE\n5\n3\n5\n"
+      },
+      "examples/learn/extlibs/pkcs/04_keep_der_set_children_in_order.xl": {
+        "sha256": "dd66faef99a70f1bbbe7c7a96d63b9d08bea48749ceea4d5c2250dd584f33c5d",
+        "stdout": "3106020101020102\nrejected\n"
+      }
+    },
+    "lessonPaths": "check, run, build, execute on stock, baseline source and rebuilt CLI, stdout exact",
+    "cRegression": {
+      "cases": 22,
+      "routes": [
+        "content",
+        "TLV",
+        "package C"
+      ],
+      "states": [
+        "empty",
+        "old I/O"
+      ],
+      "checks": 133,
+      "forcedAllocationFailures": [
+        4,
+        7,
+        8
+      ],
+      "afterFault": "recovered on each route, prefix intact, memory counters balanced"
+    }
+  },
+  "linuxX64": {
+    "environment": "Offline x86_64 Linux guest via QEMU TCG. Staged package with the compiler and headers from the xrt-http-query-linux-20261227 fixture. The two boots differ in README, gate scripts and the test driver only.",
+    "compiler": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "boots": {
+      "linux-1": {
+        "inputs": "3d7df3870988296a3500d9c3c11f2be410fa88be8588676f0e2a5f1abdca101c",
+        "probe": "db1dee6094e19362237b0c9ab9b2527397a8ac5ad61dcdd6b1f4ca866b02f20e",
+        "console": "9790e831dc68684a6fc89bec9a273a0b871551bf3fe406719fe98684b9e68776"
+      },
+      "linux-2": {
+        "inputs": "025119bf14b3f9f0349f0d30b40ad52997c79f704ed2b6c69622df49ea61de1a",
+        "probe": "4f5274bbdedcdec55d5a212d79daab8455a7484370865be94de67ab467fa0532",
+        "console": "76563497a543bea71adcdcfa3c52bb2c005cde3cbf3aba15c1b8c75573f1c456"
+      }
+    },
+    "jitAndExecutable": {
+      "test/cases/extlib_pkcs.xl": {
+        "files": 113,
+        "program": "118470e766893ad31f58312c1ee49bd2c5893c26a447e444ad9fc3e762c132f3",
+        "report": "6abeef02b396337e8f5bd4ca953ca44bb9850d82c9350e70d3e999084d409e90",
+        "stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "release/linux_x64/extlibs/pkcs/test/oid_errors.xl": {
+        "files": 120,
+        "program": "0a886675a15f9dca686fa9e31ec30e3f9affaf490919596896b34f4fc1af4d24",
+        "report": "afba6abde0069e68c8a9dc5d14a9c8c6aeea8b47870183520b771e6f3584fb9a",
+        "stdout": "58867226e30527fe5591072799427560d00e20e87d7dbbc941259c2493f14144"
+      },
+      "release/linux_x64/extlibs/pkcs/test/boundaries.xl": {
+        "files": 115,
+        "program": "31ee931f50660fb81bbb906db84b1d0ab7af490308645c422f699c4a9364f449",
+        "report": "e480cea8fd864ce93a8d81d39f2794cd8a22922eb8ea63dc40cebbf1c0cd7019",
+        "stdout": "94579d750f99fffc7d02eeef3355e78b3ef30cbe998b09c696a26814a211277d"
+      },
+      "release/linux_x64/extlibs/pkcs/test/owned_results.xl": {
+        "files": 119,
+        "program": "c7e31d5345f8eee499280b33c8707000f7ad846bcc32fa48e74e15754f59958b",
+        "report": "09debb05c166ddee2c420195a27df83ea6ddedf0c5e2bb38ed5f9c94f49e35f7",
+        "stdout": "e8265554a8463b26dd9a51806a99fcf1ed33fa4df50acd092d39de7f50d7b1c8"
+      },
+      "release/linux_x64/extlibs/pkcs/test/allocations.xl": {
+        "files": 115,
+        "program": "870a3f4a6b34be714cff485466700402105f6bf2c854819808e64a5b48f5c125",
+        "report": "d929af72272c4277502202ee85e7a31485dc773ce09252fb3b2c310e3f87087f",
+        "stdout": "1b41cd880b42642286beb23ddd46b8ced868c3f0f1f2eb2c52b4bfa55436e370"
+      },
+      "release/linux_x64/examples/extlibs/crypto/pkcs.xl": {
+        "files": 115,
+        "program": "5ace00a1ac1bb88061ae2a3311002e45807a718df37ade23af5bd0e5693b5036",
+        "report": "b8ec857821284f33da90b9045e5c6a4e631e76f6d1ab45a928a97a3344c3777c",
+        "stdout": "172396c5569eefefe4bd2f39d42e1886afb56dc8923dd2c61eda45589a5cf045"
+      }
+    },
+    "sourceC": {
+      "oid-c": {
+        "program": "adcef7a6d42586f890713aec14d0b3d210837fad9fcde5dfe89288db1661f178"
+      },
+      "oid-san": {
+        "program": "9aedd28f8f63f0bf961ab3bd44f72c562af63a2c416813a36def0e7ca85e07bf"
+      }
+    },
+    "sourceCResult": "GCC strict C11 and GCC ASan/UBSan passed all 133 checks plus 19 forced allocation errors and recovery.",
+    "directCompilerC": {
+      "run": {
+        "exit": 1,
+        "failedDiagnostics": 48,
+        "sha256": "dc8b6a7be3456c76e039c0226c607993fbe0732edfe2d235445366a2737a6bc0"
+      },
+      "build": {
+        "exit": 0,
+        "failedDiagnostics": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "exit": 1,
+        "failedDiagnostics": 48,
+        "sha256": "dc8b6a7be3456c76e039c0226c607993fbe0732edfe2d235445366a2737a6bc0"
+      }
+    },
+    "limitations": "Old Linux compiler reproduces 48 errors per direct C run. Bash syntax checked. No openssl or xxd in guest. Full Linux gate and regenerated Linux compiler pending."
+  },
+  "catalog": {
+    "catalog": "806b2d94a6100c70acded8d714cd8b21c79e79380c7fbf823fd007e9cc477ccd",
+    "index": "f6b43a70fd38b3fa8d3ba3e423b978fb67990315ff0f3a32c5d31adc67de4833",
+    "tests": 14,
+    "apiEntriesChanged": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/pkcs/README.md"
+    ]
+  },
+  "remaining": [
+    "Do not sign off installed C consumers from the GCC result or from XLang exceptions. Rebuild and requalify each delivered compiler, embedded runtime and standalone native object.",
+    "Recheck Linux package gate with openssl and xxd. Repeat exact diagnostics if the XRT pin is upgraded."
+  ],
+  "patches": {
+    "dev/extlibs/pkcs-oid/package.patch": "3e978b0a57303919af44b801d66a99f7799dad3b278dedb8721892f9f068be85"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
