@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/09-network/19_address_list.xl
+// 预期逐行输出 2、127.0.0.1、6、8081、[::1]:8081。
+// 先从数组建立列表。只要某一部分就按索引读取，需要完整端点时用 at。
+array<NetAddress> endpoints = [NetAddress.parse("127.0.0.1", 8080), NetAddress.parse("::1", 8081)]
+auto choices = NetAddressList(endpoints)
+println(choices.length)
+println(choices.text(0))
+println(choices.family(1))
+println(choices.port(1))
+println(choices.at(1).endpointText())

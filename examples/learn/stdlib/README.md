@@ -161,12 +161,7 @@
 
 ## 网络地址
 
-- [检查数字地址和端口](09-network/01_numeric_endpoint.xl)
-- [异步解析数字地址并读取端口](09-network/04_resolve_numeric_endpoint_async.xl)
-- [按接口标志找到本机回环](09-network/06_find_loopback_interface.xl)
-- [等待网络引擎的后台线程退出](09-network/05_wait_for_net_engine_shutdown.xl)
-- [只通过本机 TCP 发送和读取字节](09-network/02_loopback_tcp.xl)
-- [通过回环地址收发一个 UDP 数据报](09-network/03_loopback_udp.xl)
+先在内存中[读取地址和端口](09-network/07_numeric_ip.xl)，再学习[地址列表](09-network/README.md#地址列表)、[网络引擎](09-network/05_wait_for_net_engine_shutdown.xl)和[本机 TCP 与 UDP 收发](09-network/README.md#本机收发)。[查看完整路线](09-network/README.md)
 
 ## TLS
 

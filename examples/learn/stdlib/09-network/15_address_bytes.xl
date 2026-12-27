@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/09-network/15_address_bytes.xl
+// 预期逐行输出 4、16、127、127.0.0.1。
+// 端口没有包含在地址字节里。改写 bytes() 得到的副本，再观察原地址。
+auto local = NetAddress.loopback(net.familyIPv4, 8080)
+auto raw = local.bytes()
+println(raw.length)
+println(NetAddress.loopback(net.familyIPv6).bytes().length)
+println(raw[0])
+raw[0] = 1
+println(local.text())

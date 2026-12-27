@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/17_link_scope.xl
+// 预期逐行输出 7、8、false。
+// 相同的链路本地地址可能出现在不同接口。7 和 8 是练习用的作用域编号，无需本机存在这些接口。
+auto first = NetAddress.parse("fe80::1%7")
+auto second = first.withScope(8)
+println(first.scope)
+println(second.scope)
+println(first.sameIP(second))

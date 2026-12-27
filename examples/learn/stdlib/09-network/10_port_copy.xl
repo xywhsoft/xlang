@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/10_port_copy.xl
+// 预期逐行输出 8080、8081、true、false。
+// withPort 创建新值。sameIP 只比较地址部分，equals 还会考虑端口。
+auto orders = NetAddress.loopback(net.familyIPv4, 8080)
+auto status = orders.withPort(8081)
+println(orders.port)
+println(status.port)
+println(orders.sameIP(status))
+println(orders.equals(status))

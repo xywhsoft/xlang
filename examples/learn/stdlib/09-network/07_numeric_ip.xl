@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/07_numeric_ip.xl
+// 预期逐行输出 127.0.0.1、8080、127.0.0.1:8080。
+// 端点由地址和端口组成。把端口改成 9000，观察第一行是否跟着变化。
+auto shop = NetAddress.parse("127.0.0.1", 8080)
+println(shop.text())
+println(shop.port)
+println(shop.endpointText())

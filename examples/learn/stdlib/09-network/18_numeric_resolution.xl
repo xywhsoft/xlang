@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/18_numeric_resolution.xl
+// 预期逐行输出 true、true。
+// 这里始终传入数字地址，无需域名查询。结果可以与预先构造的回环端点直接比较。
+auto direct = NetAddress.parse("127.0.0.1", 8080)
+auto resolved = net.resolve("127.0.0.1", 8080)
+println(direct.equals(resolved))
+auto local = NetAddress("::1", 8081)
+println(local.equals(NetAddress.loopback(net.familyIPv6, 8081)))

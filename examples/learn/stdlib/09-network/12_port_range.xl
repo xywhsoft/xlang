@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/12_port_range.xl
+// 预期逐行输出 65535、invalid port。
+// 端口最多为 65535。构造地址时已经可以检查范围，无需等到尝试连接。
+auto local = NetAddress.loopback()
+println(local.withPort(65535).port)
+try
+    auto invalid = local.withPort(65536)
+    println(invalid.port)
+catch RangeError
+    println("invalid port")
+end

@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/09_parse_endpoint.xl
+// 预期逐行输出 80、8080、[::1]:80。
+// 只有输入省略端口时，第二个参数才决定最终端口。
+auto plain = NetAddress.parseEndpoint("127.0.0.1", 80)
+auto custom = NetAddress.parseEndpoint("127.0.0.1:8080", 80)
+auto v6 = NetAddress.parseEndpoint("[::1]:80")
+println(plain.port)
+println(custom.port)
+println(v6.endpointText())

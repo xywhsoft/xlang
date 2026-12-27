@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/09-network/20_unique_endpoints.xl
+// 预期逐行输出 2、1、9000、8080。
+// 前两项相同，第三项端口不同。统一端口后，三项都指向同一个端点。
+auto first = NetAddress.loopback(net.familyIPv4, 8080)
+array<NetAddress> data = [first, first, first.withPort(8081)]
+auto original = NetAddressList(data)
+auto saved = original.clone()
+println(original.count())
+
+auto changed = original.withPort(9000)
+println(changed.count())
+println(changed.port(0))
+println(saved.port(0))

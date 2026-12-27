@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/11_order_endpoints.xl
+// 预期逐行输出 true、true、true。
+// 比较结果只看符号。试着将两个端口改成相同的数值。
+auto first = NetAddress.parseEndpoint("127.0.0.1:8080")
+auto second = first.withPort(8081)
+println(first.compare(second) < 0)
+println(first.compare(first) == 0)
+println(second.compare(first) > 0)

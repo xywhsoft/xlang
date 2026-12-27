@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/stdlib/09-network/13_unspecified_address.xl
+// 预期逐行输出 true、true、false、true。
+// 通配地址通常用于绑定多个本地接口。只想让本机访问时应选择回环地址。
+auto empty = NetAddress()
+auto anyAddress = NetAddress.any(net.familyIPv4)
+auto local = NetAddress.loopback()
+println(empty.isUnspecified)
+println(anyAddress.isUnspecified)
+println(anyAddress.isLoopback)
+println(local.isLoopback)

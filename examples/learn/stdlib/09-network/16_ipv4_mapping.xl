@@ -1,0 +1,8 @@
+// 运行 xl run examples/learn/stdlib/09-network/16_ipv4_mapping.xl
+// 预期逐行输出 true、127.0.0.1:8080、false。
+// 一个 IPv4 地址可以用 ::ffff: 前缀表示。还原时仍保留端口号。
+auto mapped = NetAddress.parse("::ffff:127.0.0.1", 8080)
+println(mapped.isMapped)
+auto original = mapped.unmap()
+println(original.endpointText())
+println(original.isMapped)

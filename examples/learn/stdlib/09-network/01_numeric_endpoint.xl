@@ -2,6 +2,6 @@
 // 预期输出 8080。试着换一个端口号。
 // 数字地址可直接解析。本例不会建立连接。
 
-auto addresses = net.resolveAll("127.0.0.1", 8080, 4)
+auto addresses = net.resolveAll("127.0.0.1", 8080, net.familyIPv4)
 assert addresses.count() == 1
 println(addresses.port(0))

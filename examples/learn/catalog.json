@@ -3235,6 +3235,81 @@
       "stdout": "GET\n/health\n"
     },
     {
+      "path": "stdlib/09-network/07_numeric_ip.xl",
+      "title": "把 IPv4 地址与端口分开读取",
+      "stdout": "127.0.0.1\n8080\n127.0.0.1:8080\n"
+    },
+    {
+      "path": "stdlib/09-network/08_loopback_families.xl",
+      "title": "对照 IPv4 和 IPv6 回环地址",
+      "stdout": "4\n127.0.0.1:80\n6\n[::1]:80\n"
+    },
+    {
+      "path": "stdlib/09-network/09_parse_endpoint.xl",
+      "title": "读取显式端口或采用默认端口",
+      "stdout": "80\n8080\n[::1]:80\n"
+    },
+    {
+      "path": "stdlib/09-network/10_port_copy.xl",
+      "title": "更换端口时保留原来的端点",
+      "stdout": "8080\n8081\ntrue\nfalse\n"
+    },
+    {
+      "path": "stdlib/09-network/11_order_endpoints.xl",
+      "title": "比较相同地址上的端口顺序",
+      "stdout": "true\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/12_port_range.xl",
+      "title": "在设置端口时处理超出范围的值",
+      "stdout": "65535\ninvalid port\n"
+    },
+    {
+      "path": "stdlib/09-network/13_unspecified_address.xl",
+      "title": "区分未指定地址和回环地址",
+      "stdout": "true\ntrue\nfalse\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/14_address_categories.xl",
+      "title": "辨认私有地址、链路本地地址和组播地址",
+      "stdout": "true\nfalse\ntrue\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/15_address_bytes.xl",
+      "title": "检查地址字节长度和副本",
+      "stdout": "4\n16\n127\n127.0.0.1\n"
+    },
+    {
+      "path": "stdlib/09-network/16_ipv4_mapping.xl",
+      "title": "还原映射到 IPv6 的 IPv4 地址",
+      "stdout": "true\n127.0.0.1:8080\nfalse\n"
+    },
+    {
+      "path": "stdlib/09-network/17_link_scope.xl",
+      "title": "区分不同作用域内的链路本地地址",
+      "stdout": "7\n8\nfalse\n"
+    },
+    {
+      "path": "stdlib/09-network/18_numeric_resolution.xl",
+      "title": "比较直接解析和解析器返回的地址",
+      "stdout": "true\ntrue\n"
+    },
+    {
+      "path": "stdlib/09-network/19_address_list.xl",
+      "title": "按顺序读取两个本机端点",
+      "stdout": "2\n127.0.0.1\n6\n8081\n[::1]:8081\n"
+    },
+    {
+      "path": "stdlib/09-network/20_unique_endpoints.xl",
+      "title": "更新一组端口并观察列表去重",
+      "stdout": "2\n1\n9000\n8080\n"
+    },
+    {
+      "path": "stdlib/09-network/21_address_bounds.xl",
+      "title": "只在有效范围内按下标读取端点",
+      "stdout": "127.0.0.1\nout of range\n"
+    },
+    {
       "path": "stdlib/10-http/02_read_fixed_body.xl",
       "title": "按 Content-Length 读取 HTTP 消息正文",
       "stdout": "tea\n"

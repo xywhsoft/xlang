@@ -1,0 +1,53 @@
+# 网络地址与本机通信
+
+可以先用纸笔写下 `127.0.0.1:8080`，区分前面的地址和末尾的端口。先学会读取这个值，再练习列表、工作线程和本机通信。学习路径按本页顺序排列。
+
+## 一个端点
+
+先修改端口号，看看地址部分是否改变。前三课只创建和读取值，不会开始监听或建立连接。
+
+- [把 IPv4 地址与端口分开读取](07_numeric_ip.xl)
+- [对照 IPv4 和 IPv6 回环地址](08_loopback_families.xl)
+- [读取显式端口或采用默认端口](09_parse_endpoint.xl)
+- [更换端口时保留原来的端点](10_port_copy.xl)
+- [比较相同地址上的端口顺序](11_order_endpoints.xl)
+- [在设置端口时处理超出范围的值](12_port_range.xl)
+
+## 地址的范围与表示
+
+第 13 课解释后续实验为什么选用回环。第一次阅读可以先跳到[地址列表](#地址列表)，需要处理 IPv6 或二进制地址时再看后面的例子。
+
+- [区分未指定地址和回环地址](13_unspecified_address.xl)
+- [辨认私有地址、链路本地地址和组播地址](14_address_categories.xl)
+- [检查地址字节长度和副本](15_address_bytes.xl)
+- [还原映射到 IPv6 的 IPv4 地址](16_ipv4_mapping.xl)
+- [区分不同作用域内的链路本地地址](17_link_scope.xl)
+
+## 地址列表
+
+下面全部使用数字地址。先看一个地址，再处理可能有多项的结果。最后把同步的 `resolveAll` 与先拿到任务、再用 `await` 等待的 `resolveAsync` 对照起来。
+
+- [比较直接解析和解析器返回的地址](18_numeric_resolution.xl)
+- [检查数字地址和端口](01_numeric_endpoint.xl)
+- [按顺序读取两个本机端点](19_address_list.xl)
+- [更新一组端口并观察列表去重](20_unique_endpoints.xl)
+- [只在有效范围内按下标读取端点](21_address_bounds.xl)
+- [异步解析数字地址并读取端口](04_resolve_numeric_endpoint_async.xl)
+
+## 回环和线程
+
+先确认系统存在回环接口，再学习启动和关闭网络引擎。引擎负责在后台处理网络事件，即使练习提前结束，也要在 `finally` 中释放它。
+
+- [按接口标志找到本机回环](06_find_loopback_interface.xl)
+- [等待网络引擎的后台线程退出](05_wait_for_net_engine_shutdown.xl)
+
+## 本机收发
+
+两课都用系统临时分配的端口，无需另开服务器。TCP 接收时可能要把多次读取的内容拼起来，UDP 则按数据报交付。比较两课中读取 `tea` 的位置。
+
+- [只通过本机 TCP 发送和读取字节](02_loopback_tcp.xl)
+- [通过回环地址收发一个 UDP 数据报](03_loopback_udp.xl)
+
+接下来可以用[HTTP 例子](../10-http/README.md)练习如何从连续的字节中取出一条完整的消息。
+
+[返回标准库](../README.md#网络地址)

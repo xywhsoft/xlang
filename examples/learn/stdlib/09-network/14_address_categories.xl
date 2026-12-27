@@ -1,0 +1,7 @@
+// 运行 xl run examples/learn/stdlib/09-network/14_address_categories.xl
+// 预期逐行输出 true、false、true、true。
+// 下面只对数字地址做分类，不向这些地址发送数据。192.0.2.1 属于文档示例地址段。
+println(NetAddress.parse("10.1.2.3").isPrivate)
+println(NetAddress.parse("192.0.2.1").isPrivate)
+println(NetAddress.parse("169.254.1.2").isLinkLocal)
+println(NetAddress.parse("224.0.0.1").isMulticast)

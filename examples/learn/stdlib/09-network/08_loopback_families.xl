@@ -1,0 +1,9 @@
+// 运行 xl run examples/learn/stdlib/09-network/08_loopback_families.xl
+// 预期逐行输出 4、127.0.0.1:80、6、[::1]:80。
+// 回环指向本机。IPv6 地址内部有冒号，所以组合端口时用方括号标明地址边界。
+auto v4 = NetAddress.loopback(net.familyIPv4, 80)
+auto v6 = NetAddress.loopback(net.familyIPv6, 80)
+println(v4.family)
+println(v4.endpointText())
+println(v6.family)
+println(v6.endpointText())

@@ -1,0 +1,11 @@
+// 运行 xl run examples/learn/stdlib/09-network/21_address_bounds.xl
+// 预期逐行输出 127.0.0.1、out of range。
+// 第一个下标是 0，最后一个下标为 length - 1。直接访问 length 会怎样？
+auto choices = net.resolveAll("127.0.0.1", 8080, net.familyIPv4)
+println(choices.text(0))
+try
+    auto missing = choices.at(choices.length)
+    println(missing.text())
+catch RangeError
+    println("out of range")
+end
