@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/extlibs/sqlite/18_bind_numbers.xl
+// 预期逐行输出 3、2.5、7.5。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 参数的顺序与 SQL 里两个问号的顺序相同。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select ? as quantity, ? as price")
+    try
+        assert statement.bind(1, 3) == sqlite.SQLITE_OK
+        assert statement.bind(2, 2.5) == sqlite.SQLITE_OK
+        if statement.row_ready() then
+            int quantity = statement.column_int(0)
+            float price = statement.column_float(1)
+            println(quantity)
+            println(price)
+            println(quantity * price)
+        end
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

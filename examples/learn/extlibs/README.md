@@ -265,17 +265,7 @@ python -X utf8 tools/check_learning_examples.py --package-root lib/bindings --ch
 
 ### SQLite 0.1.0（Windows）
 
-- [打开和关闭内存数据库](sqlite/01_open_memory.xl)
-- [执行查询并读取第一列](sqlite/02_read_query.xl)
-- [用参数绑定向 SQLite 查询传值](sqlite/03_bind_parameter.xl)
-- [提交事务，再重新打开文件读取](sqlite/04_commit_and_reopen.xl)
-- [用保存点撤销事务中较晚的改动](sqlite/05_rollback_to_savepoint.xl)
-- [遇到重复主键时回滚整个事务](sqlite/06_rollback_after_duplicate_key.xl)
-- [按分类汇总库存](sqlite/07_group_stock_totals.xl)
-- [在左连接中保留没有供应商的商品](sqlite/08_keep_rows_without_a_match.xl)
-- [绑定分页查询的行数和偏移量](sqlite/09_bind_limit_and_offset.xl)
-
-后三课使用内存数据库和固定库存数据，可以逐条核对结果。[SQLite SELECT 文档](https://www.sqlite.org/lang_select.html)
+先[打开连接](sqlite/11_memory_connection.xl)，再[读取一行](sqlite/12_query_one_row.xl)和[建表写入](sqlite/13_insert_one_item.xl)。[SQLite 库存练习](sqlite/README.md)还包括参数绑定、事务、分类汇总、二进制字段与底层接口。
 
 ### LevelDB 2.0.0
 

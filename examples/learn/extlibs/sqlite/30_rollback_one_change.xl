@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/sqlite/30_rollback_one_change.xl
+// 预期逐行输出 1、0。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 先看连接能否读到本次写入，再回滚并重新查询。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    assert database.execute("create table stock(name text)")
+    assert database.begin()
+    assert database.execute("insert into stock values('tea')")
+    println(database.query("select name from stock").length)
+
+    assert database.rollback()
+    println(database.query("select name from stock").length)
+finally
+    database.close()
+end

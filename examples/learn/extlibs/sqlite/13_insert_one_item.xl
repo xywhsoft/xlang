@@ -1,0 +1,17 @@
+// 运行 xl run examples/learn/extlibs/sqlite/13_insert_one_item.xl
+// 预期逐行输出 tea、3。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 先建表，再写入，最后读回。固定语句中的单引号表示 SQL 文本。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    assert database.execute("create table stock(name text, quantity integer)")
+    assert database.execute("insert into stock values('tea', 3)")
+    var rows = database.query("select name, quantity from stock")
+    println(string(rows[0]["name"]))
+    println(int(rows[0]["quantity"]))
+finally
+    database.close()
+end

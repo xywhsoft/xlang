@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/sqlite/21_walk_rows.xl
+// 预期逐行输出 tea、rice。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 每次 row_ready 都会向前读取一次。循环体内只取值，不再调用 step。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select 'tea' as name union all select 'rice' order by name desc")
+    try
+        while statement.row_ready()
+            println(statement.column_text(0))
+        end
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

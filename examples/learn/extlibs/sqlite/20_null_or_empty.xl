@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/sqlite/20_null_or_empty.xl
+// 预期逐行输出 true、true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// NULL 表示缺少备注，空字符串则是一段长度为零的文字。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select ?, ?")
+    try
+        assert statement.bind_null(1) == sqlite.SQLITE_OK
+        assert statement.bind(2, "") == sqlite.SQLITE_OK
+        if statement.row_ready() then
+            println(statement.column_type(0) == sqlite.SQLITE_NULL)
+            println(statement.value(0) == null)
+            println(statement.column_type(1) == sqlite.SQLITE_TEXT)
+        end
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

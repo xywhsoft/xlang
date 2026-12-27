@@ -1,5 +1,5 @@
-// xl run examples/learn/extlibs/sqlite/07_group_stock_totals.xl
-// 需要 Windows 发行目录中的sqlite 0.1.0。
+// 运行 xl run examples/learn/extlibs/sqlite/07_group_stock_totals.xl
+// 需要 Windows 发行目录中的 SQLite 0.1.0。
 // 预期输出 rice=5；tea=7。
 // 练习：把第二笔茶叶入库的数量从 4 改成 6。
 

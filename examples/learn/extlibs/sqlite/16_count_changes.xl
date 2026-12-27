@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/sqlite/16_count_changes.xl
+// 预期逐行输出 2、1、3。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 一次插入两行，随后只改动其中一行。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    assert database.execute("create table stock(name text, quantity integer)")
+    assert database.execute("insert into stock values('tea', 3), ('rice', 7)")
+    println(database.changes())
+    assert database.execute("update stock set quantity = 4 where name = 'tea'")
+    println(database.changes())
+    println(database.total_changes())
+finally
+    database.close()
+end

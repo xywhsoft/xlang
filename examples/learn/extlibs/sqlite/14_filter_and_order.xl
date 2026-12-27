@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/sqlite/14_filter_and_order.xl
+// 预期逐行输出 tea、rice。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// where 只保留有货的商品，order by 让数量少的排在前面。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    assert database.execute("create table stock(name text, quantity integer)")
+    assert database.execute("insert into stock values('rice', 7), ('tea', 3), ('soup', 0)")
+    var rows = database.query("select name from stock where quantity > 0 order by quantity")
+    for row in rows
+        println(string(row["name"]))
+    end
+finally
+    database.close()
+end

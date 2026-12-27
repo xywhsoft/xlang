@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/sqlite/11_memory_connection.xl
+// 预期逐行输出 true、false。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 内存数据库随连接存在。关闭后可以通过 valid 检查对象状态。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    println(database.valid())
+finally
+    database.close()
+end
+println(database.valid())

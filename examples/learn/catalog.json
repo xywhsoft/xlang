@@ -22281,6 +22281,279 @@
       ]
     },
     {
+      "path": "extlibs/sqlite/10_library_version.xl",
+      "title": "确认 SQLite 可用并查看版本信息",
+      "stdout": "true\ntrue\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/11_memory_connection.xl",
+      "title": "用对象打开和关闭内存数据库",
+      "stdout": "true\nfalse\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/12_query_one_row.xl",
+      "title": "不用建表就能读取一行结果",
+      "stdout": "1\ntea\n3\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/13_insert_one_item.xl",
+      "title": "建立库存表并插入第一条数据",
+      "stdout": "tea\n3\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/14_filter_and_order.xl",
+      "title": "按库存数量筛选并指定顺序",
+      "stdout": "tea\nrice\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/15_row_identifier.xl",
+      "title": "读回自动生成的整数主键",
+      "stdout": "1\n1\n2\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/16_count_changes.xl",
+      "title": "比较本次修改和累计修改的行数",
+      "stdout": "2\n1\n3\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/17_bind_text.xl",
+      "title": "将带单引号的商品名作为参数传入",
+      "stdout": "chef's tea\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/18_bind_numbers.xl",
+      "title": "绑定数量和单价并按类型取值",
+      "stdout": "3\n2.5\n7.5\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/19_column_names.xl",
+      "title": "通过列名读取当前行",
+      "stdout": "2\nname\nquantity\ntea\n3\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/20_null_or_empty.xl",
+      "title": "区别没有值和空文本",
+      "stdout": "true\ntrue\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/21_walk_rows.xl",
+      "title": "逐行读取结果并识别查询结束",
+      "stdout": "tea\nrice\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/22_reuse_statement.xl",
+      "title": "重复绑定同一条插入语句",
+      "stdout": "2\nrice\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/23_clear_parameters.xl",
+      "title": "比较重置执行位置与清除绑定",
+      "stdout": "tea\ntea\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/24_blob_with_zero.xl",
+      "title": "从二进制列读回中间的零字节",
+      "stdout": "true\n3\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/25_text_bytes.xl",
+      "title": "按字节读回包含零字节的文本",
+      "stdout": "true\n3\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/26_text_as_blob.xl",
+      "title": "以二进制形式保存一段普通文字",
+      "stdout": "true\ntea\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/27_database_error.xl",
+      "title": "检查数据库返回的错误码和消息",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/28_statement_error.xl",
+      "title": "检查重复主键导致的语句错误",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/29_open_flags.xl",
+      "title": "指定打开方式和等待数据库锁的时间",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/30_rollback_one_change.xl",
+      "title": "观察事务回滚前后的同一条库存",
+      "stdout": "1\n0\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/srt/01_read_cue.xl",
       "title": "读取字幕的起止时间和正文",
       "stdout": "500\n1750\nHello\n",

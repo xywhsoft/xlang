@@ -1,0 +1,26 @@
+// 运行 xl run examples/learn/extlibs/sqlite/22_reuse_statement.xl
+// 预期逐行输出 2、rice。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 每次执行前传入新名称。done 会推进一次语句，适合不返回行的插入操作。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    assert database.execute("create table stock(name text)")
+    auto statement = database.prepare("insert into stock values(?)")
+    try
+        for name in ["tea", "rice"]
+            assert statement.bind(1, name) == sqlite.SQLITE_OK
+            assert statement.done()
+            assert statement.reset() == sqlite.SQLITE_OK
+        end
+    finally
+        statement.finalize()
+    end
+    var rows = database.query("select name from stock order by rowid")
+    println(rows.length)
+    println(string(rows[1]["name"]))
+finally
+    database.close()
+end

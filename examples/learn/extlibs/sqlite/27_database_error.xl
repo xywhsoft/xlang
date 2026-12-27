@@ -1,0 +1,15 @@
+// 运行 xl run examples/learn/extlibs/sqlite/27_database_error.xl
+// 预期逐行输出 true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 故意查询一张尚未建立的表。先检查返回码，再立即读取本次错误。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    int code = database.exec_code("select * from missing_stock")
+    println(code == sqlite.SQLITE_ERROR)
+    println(string.contains(database.last_error(), "missing_stock"))
+finally
+    database.close()
+end

@@ -1,0 +1,14 @@
+// 运行 xl run examples/learn/extlibs/sqlite/29_open_flags.xl
+// 预期逐行输出 true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 使用读写和创建标志打开内存数据库。设置忙等待时限时以毫秒为单位。
+
+import sqlite
+
+auto database = sqlite.open_v2(":memory:", sqlite.SQLITE_OPEN_READWRITE | sqlite.SQLITE_OPEN_CREATE, "")
+try
+    println(database.valid())
+    println(database.busy_timeout(250))
+finally
+    database.close_v2()
+end

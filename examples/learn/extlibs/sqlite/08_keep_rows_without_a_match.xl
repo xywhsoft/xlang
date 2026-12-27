@@ -1,5 +1,5 @@
-// xl run examples/learn/extlibs/sqlite/08_keep_rows_without_a_match.xl
-// 需要 Windows 发行目录中的sqlite 0.1.0。
+// 运行 xl run examples/learn/extlibs/sqlite/08_keep_rows_without_a_match.xl
+// 需要 Windows 发行目录中的 SQLite 0.1.0。
 // 预期输出 rice=unassigned；tea=North。
 // 练习：把大米的供应商编号从 2 改成 1，再查看第一行。
 

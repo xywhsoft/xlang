@@ -1,0 +1,18 @@
+// 运行 xl run examples/learn/extlibs/sqlite/15_row_identifier.xl
+// 预期逐行输出 1、1、2。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 先省略主键，让数据库生成。第二次插入以后再取一次。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    assert database.execute("create table stock(id integer primary key, name text)")
+    assert database.execute("insert into stock(name) values('tea')")
+    println(database.last_insert_rowid())
+    println(database.last_insert_rowid_text())
+    assert database.execute("insert into stock(name) values('rice')")
+    println(database.last_insert_rowid())
+finally
+    database.close()
+end

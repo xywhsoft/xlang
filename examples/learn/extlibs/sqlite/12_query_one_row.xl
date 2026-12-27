@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/sqlite/12_query_one_row.xl
+// 预期逐行输出 1、tea、3。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 先让 SELECT 返回两个常量。as 后的名称就是读取这一列的键。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    var rows = database.query("select 'tea' as name, 3 as quantity")
+    println(rows.length)
+    println(string(rows[0]["name"]))
+    println(int(rows[0]["quantity"]))
+finally
+    database.close()
+end

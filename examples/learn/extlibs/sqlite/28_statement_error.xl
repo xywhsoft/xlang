@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/sqlite/28_statement_error.xl
+// 预期逐行输出 true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 第二次插入相同主键时，在语句被释放之前读取错误消息。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    assert database.execute("create table stock(id integer primary key)")
+    assert database.execute("insert into stock values(1)")
+    auto statement = database.prepare("insert into stock values(1)")
+    try
+        int code = statement.step()
+        println(code == sqlite.SQLITE_CONSTRAINT)
+        println(statement.last_error() != "")
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

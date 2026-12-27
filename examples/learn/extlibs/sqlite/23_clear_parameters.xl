@@ -1,0 +1,29 @@
+// 运行 xl run examples/learn/extlibs/sqlite/23_clear_parameters.xl
+// 预期逐行输出 tea、tea、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// reset 让语句从头执行，但会保留绑定。clear_bindings 才把参数恢复为 NULL。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select ?")
+    try
+        assert statement.bind(1, "tea") == sqlite.SQLITE_OK
+        assert statement.step() == sqlite.SQLITE_ROW
+        println(statement.column_text(0))
+
+        assert statement.reset() == sqlite.SQLITE_OK
+        assert statement.step() == sqlite.SQLITE_ROW
+        println(statement.column_text(0))
+
+        assert statement.reset() == sqlite.SQLITE_OK
+        assert statement.clear_bindings() == sqlite.SQLITE_OK
+        assert statement.step() == sqlite.SQLITE_ROW
+        println(statement.column_type(0) == sqlite.SQLITE_NULL)
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

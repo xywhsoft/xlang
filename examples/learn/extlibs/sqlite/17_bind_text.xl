@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/sqlite/17_bind_text.xl
+// 预期输出 chef's tea。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 让 SQL 保持不变。商品名里的单引号由绑定接口处理。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select ? as name")
+    try
+        assert statement.valid()
+        // 参数从 1 开始编号，返回列从 0 开始编号。
+        assert statement.bind(1, "chef's tea") == sqlite.SQLITE_OK
+        if statement.row_ready() then
+            println(statement.column_text(0))
+        end
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

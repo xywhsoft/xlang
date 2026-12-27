@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/sqlite/24_blob_with_zero.xl
+// 预期逐行输出 true、3、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 把三个字节当作一个整体存入 BLOB，核对长度和完整内容。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select ?")
+    try
+        Buffer data = Buffer(b"A\0B")
+        assert statement.bind(1, data) == sqlite.SQLITE_OK
+        if statement.row_ready() then
+            println(statement.column_type(0) == sqlite.SQLITE_BLOB)
+            auto saved = statement.column_blob(0)
+            println(saved.toBytes().length)
+            println(saved.toBytes() == data.toBytes())
+        end
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

@@ -1,0 +1,10 @@
+// 运行 xl run examples/learn/extlibs/sqlite/10_library_version.xl
+// 预期逐行输出 true、true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 各发行包的具体版本号可以不同。试着直接打印两个版本字符串。
+
+import sqlite
+
+println(sqlite.available())
+println(sqlite.version() != "")
+println(sqlite.sqlite3_libversion() != "" and sqlite.sqlite3_libversion_number() > 0)

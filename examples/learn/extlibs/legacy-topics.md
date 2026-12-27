@@ -99,8 +99,8 @@
 | `net/opentelemetry.xl` | [辨认跨度的角色与状态](opentelemetry/01_describe_server_span.xl)、[生成 ID 夹具](opentelemetry/02_make_trace_id_fixture.xl) | 原版还查询导出器名称。 |
 | `database/leveldb.xl` | [写入并读取](leveldb/01_put_get.xl)、[区分二进制键](leveldb/03_keep_binary_keys_distinct.xl)、[控制已有数据库的打开方式](leveldb/04_protect_existing_store.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再用同步写入和重开验证持久化。 |
 | `database/rocksdb.xl` | [重开数据库](rocksdb/01_reopen.xl)、[关闭后使用读取结果](rocksdb/03_keep_value_after_close.xl)、[读回 JSON 库存记录](rocksdb/04_read_a_json_record.xl) | 原版需要将 `XLANG_KV_PATH` 指向尚未创建的数据库目录，再对含零字节的键值验证持久化。 |
-| `database/sqlite.xl` | [提交后重新打开](sqlite/04_commit_and_reopen.xl)、[写入失败后回滚](sqlite/06_rollback_after_duplicate_key.xl)、[分类汇总](sqlite/07_group_stock_totals.xl)、[保留无匹配行](sqlite/08_keep_rows_without_a_match.xl) | 原版还演示多种值类型与错误诊断。 |
-| `database/sqlite_basic.xl` | [内存数据库](sqlite/01_open_memory.xl)、[回退到保存点](sqlite/05_rollback_to_savepoint.xl)、[绑定分页参数](sqlite/09_bind_limit_and_offset.xl) | 原版还演示重复绑定、整笔事务回滚和二进制列。 |
+| `database/sqlite.xl` | [提交后重新打开](sqlite/04_commit_and_reopen.xl)、[写入失败后回滚](sqlite/06_rollback_after_duplicate_key.xl)、[分类汇总](sqlite/07_group_stock_totals.xl)、[保留无匹配行](sqlite/08_keep_rows_without_a_match.xl) | 继续练习[列类型](sqlite/20_null_or_empty.xl)和[数据库错误](sqlite/27_database_error.xl)。 |
+| `database/sqlite_basic.xl` | [内存数据库](sqlite/01_open_memory.xl)、[回退到保存点](sqlite/05_rollback_to_savepoint.xl)、[绑定分页参数](sqlite/09_bind_limit_and_offset.xl) | 可继续练习[重复绑定](sqlite/22_reuse_statement.xl)、[整体回滚](sqlite/30_rollback_one_change.xl)和[二进制列](sqlite/24_blob_with_zero.xl)。 |
 | `database/lmdb.xl` | [短文本记录往返](lmdb/01_round_trip_key_value_record.xl)、[估算页数](lmdb/02_estimate_pages_for_payload.xl) | 原版还比较键并估算多条记录的空间。 |
 | `data_format/flatbuffers.xl` | [计算标量对齐](flatbuffers/01_align_scalar_offset.xl)、[计算虚表的字段槽](flatbuffers/02_find_vtable_slot.xl) | 原版还查询类型和构造器状态的名称。 |
 | `database/etcd.xl` | [显示与还原键](etcd/01_round_trip_key_hex.xl)、[生成端点文本](etcd/02_format_endpoint_address.xl) | 原版还查询方法、排序和事件的名称。 |

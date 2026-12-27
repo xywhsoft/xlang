@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/sqlite/19_column_names.xl
+// 预期逐行输出 2、name、quantity、tea、3。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 先看结果有几列，再从当前行字典中取值。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select 'tea' as name, 3 as quantity")
+    try
+        if statement.row_ready() then
+            println(statement.column_count())
+            println(statement.column_name(0))
+            println(statement.column_name(1))
+            var item = statement.row()
+            println(string(item["name"]))
+            println(int(item["quantity"]))
+        end
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

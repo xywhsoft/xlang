@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/sqlite/25_text_bytes.xl
+// 预期逐行输出 true、3、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 指定 TEXT 存储类型，也可以使用缓冲区保留确切字节长度。
+
+import sqlite
+
+auto database = sqlite.memory()
+try
+    auto statement = database.prepare("select ?")
+    try
+        Buffer data = Buffer(b"A\0B")
+        assert statement.bind_text_bytes(1, data) == sqlite.SQLITE_OK
+        if statement.row_ready() then
+            println(statement.column_type(0) == sqlite.SQLITE_TEXT)
+            auto saved = statement.column_text_bytes(0)
+            println(saved.toBytes().length)
+            println(saved.toBytes() == data.toBytes())
+        end
+    finally
+        statement.finalize()
+    end
+finally
+    database.close()
+end

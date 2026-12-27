@@ -1,4 +1,4 @@
-// xl run examples/learn/extlibs/sqlite/05_rollback_to_savepoint.xl
+// 运行 xl run examples/learn/extlibs/sqlite/05_rollback_to_savepoint.xl
 // 需要 Windows 发行目录中的 SQLite 0.1.0。预期输出 2 和 1。
 // 练习：删除 rollback to 语句，观察两次计数。
 
