@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/sqlite/40_native_blob_text.xl
+// 预期逐行输出 true、tea。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 绑定时指定 BLOB。这里已知字节内容可读，才将其直接还原为文字。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select ?")
+    assert statement != null
+    try
+        assert sqlite.sqlite3_bind_blob_text(statement, 1, "tea") == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_type(statement, 0) == sqlite.SQLITE_BLOB)
+        println(sqlite.sqlite3_column_blob_text(statement, 0))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

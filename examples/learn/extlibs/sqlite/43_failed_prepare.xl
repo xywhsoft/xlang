@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/sqlite/43_failed_prepare.xl
+// 预期逐行输出 true、true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// SQL 缺少列名。准备阶段可能直接抛出异常，此时没有语句句柄可供查询。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select from")
+    sqlite.sqlite3_finalize(statement)
+catch RuntimeError problem
+    // 先保留随异常传来的说明。运行时的最近错误可能已被清空。
+    string message = problem.message
+    string recent = sqlite.sqlite3_last_error()
+    string alias = sqlite.last_error()
+    println(message != "")
+    println(recent == alias)
+    println(string.contains(message, "syntax error"))
+finally
+    sqlite.sqlite3_close(database)
+end

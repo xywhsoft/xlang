@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/extlibs/sqlite/31_native_open_options.xl
+// 预期逐行输出 true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 名称与对象版对应。底层接口返回整数状态码，成功时为 SQLITE_OK。
+
+import sqlite
+
+int flags = sqlite.SQLITE_OPEN_READWRITE | sqlite.SQLITE_OPEN_CREATE
+point database = sqlite.sqlite3_open_v2(":memory:", flags, "")
+assert database != null
+try
+    int result = sqlite.sqlite3_busy_timeout(database, 250)
+    println(result == sqlite.SQLITE_OK)
+finally
+    println(sqlite.sqlite3_close_v2(database) == sqlite.SQLITE_OK)
+end

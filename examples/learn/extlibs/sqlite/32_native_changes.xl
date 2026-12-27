@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/sqlite/32_native_changes.xl
+// 预期逐行输出 1、2、1、3。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 先插入两行，再修改一行。最后对照本次修改行数和累计修改行数。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    int result = sqlite.sqlite3_exec(database, "create table stock(id integer primary key, name text)")
+    assert result == sqlite.SQLITE_OK
+    assert sqlite.sqlite3_exec(database, "insert into stock(name) values('tea')") == sqlite.SQLITE_OK
+    println(sqlite.sqlite3_last_insert_rowid(database))
+    assert sqlite.sqlite3_exec(database, "insert into stock(name) values('rice')") == sqlite.SQLITE_OK
+    println(sqlite.sqlite3_last_insert_rowid_text(database))
+    assert sqlite.sqlite3_exec(database, "update stock set name = 'soup' where id = 2") == sqlite.SQLITE_OK
+    println(sqlite.sqlite3_changes(database))
+    println(sqlite.sqlite3_total_changes(database))
+finally
+    sqlite.sqlite3_close(database)
+end

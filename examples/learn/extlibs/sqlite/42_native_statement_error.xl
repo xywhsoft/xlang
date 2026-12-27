@@ -1,0 +1,22 @@
+// 运行 xl run examples/learn/extlibs/sqlite/42_native_statement_error.xl
+// 预期逐行输出 true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 整数最小值的绝对值超出有符号 64 位范围。执行时检查错误码。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select abs(-9223372036854775808)")
+    assert statement != null
+    try
+        int result = sqlite.sqlite3_step(statement)
+        println(result == sqlite.SQLITE_ERROR)
+        println(sqlite.sqlite3_stmt_errmsg(statement) != "")
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

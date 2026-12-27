@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/sqlite/34_wide_integer.xl
+// 预期输出 5000000000。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 将两端的整数接口都选为 64 位，避免读取时丢失高位。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select ?")
+    assert statement != null
+    try
+        int number = 5000000000
+        assert sqlite.sqlite3_bind_int64(statement, 1, number) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_int64(statement, 0))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

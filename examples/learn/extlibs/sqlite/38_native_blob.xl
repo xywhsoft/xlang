@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/extlibs/sqlite/38_native_blob.xl
+// 预期逐行输出 3、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 中间的零字节仍占一个位置。先核对长度，再比较全部字节。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select ?")
+    assert statement != null
+    try
+        Buffer sample = Buffer(b"A\0B")
+        assert sqlite.sqlite3_bind_blob(statement, 1, sample) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_bytes(statement, 0))
+        Buffer copy = sqlite.sqlite3_column_blob(statement, 0)
+        println(copy.toBytes() == sample.toBytes())
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

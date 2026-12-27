@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/extlibs/sqlite/44_initial_state.xl
+// 预期逐行输出 true、tea、false。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 给数据库构造器传入文件名或 :memory:，便会尝试建立连接。
+
+import sqlite
+
+auto database = sqlite.Database(":memory:")
+try
+    assert database.valid()
+    var rows = database.query("select 'tea' as name")
+    println(database.valid())
+    println(string(rows[0]["name"]))
+finally
+    database.close()
+end
+
+// 无参语句对象没有关联任何原生语句，不能读取结果。
+auto empty = sqlite.Statement()
+println(empty.valid())

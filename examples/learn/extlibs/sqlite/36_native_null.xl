@@ -1,0 +1,24 @@
+// 运行 xl run examples/learn/extlibs/sqlite/36_native_null.xl
+// 预期逐行输出 1、0。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 第一个参数表示没有值，第二个参数是空串。SQL 的 is null 返回 1 或 0。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select ? is null, ? is null")
+    assert statement != null
+    try
+        assert sqlite.sqlite3_bind_null(statement, 1) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_bind_text(statement, 2, "") == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_int(statement, 0))
+        println(sqlite.sqlite3_column_int(statement, 1))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

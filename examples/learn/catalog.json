@@ -22633,6 +22633,188 @@
       ]
     },
     {
+      "path": "extlibs/sqlite/31_native_open_options.xl",
+      "title": "用标志打开内存数据库并限制忙等待时间",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/32_native_changes.xl",
+      "title": "按连接统计直接执行的增改操作",
+      "stdout": "1\n2\n1\n3\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/33_parameter_count.xl",
+      "title": "判断参数个数与结果列数",
+      "stdout": "2\n3\nunits\n7\n14\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/34_wide_integer.xl",
+      "title": "绑定超过 32 位范围的整数",
+      "stdout": "5000000000\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/35_native_double.xl",
+      "title": "核对浮点数的存储类型和数值",
+      "stdout": "true\n2.5\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/36_native_null.xl",
+      "title": "用 SQL 判断绑定的值是否为空",
+      "stdout": "1\n0\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/37_native_reuse.xl",
+      "title": "分开重置执行状态与清除旧参数",
+      "stdout": "tea\nnone\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/38_native_blob.xl",
+      "title": "按原始长度接收二进制列",
+      "stdout": "3\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/39_native_text_bytes.xl",
+      "title": "读取文本列中完整的 UTF-8 字节",
+      "stdout": "true\n4\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/40_native_blob_text.xl",
+      "title": "用文本接口往返一列可读的二进制内容",
+      "stdout": "true\ntea\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/41_native_database_error.xl",
+      "title": "根据错误码查找一般说明和具体原因",
+      "stdout": "true\ntrue\ntrue\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/42_native_statement_error.xl",
+      "title": "在释放语句前读取执行错误",
+      "stdout": "true\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/43_failed_prepare.xl",
+      "title": "在没有语句句柄时读取最近的诊断",
+      "stdout": "true\ntrue\ntrue\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
+      "path": "extlibs/sqlite/44_initial_state.xl",
+      "title": "比较连接对象和空语句对象的初始状态",
+      "stdout": "true\ntea\nfalse\n",
+      "extension": {
+        "name": "sqlite",
+        "version": "0.1.0",
+        "abiVersion": "1"
+      },
+      "platforms": [
+        "win_x64"
+      ]
+    },
+    {
       "path": "extlibs/srt/01_read_cue.xl",
       "title": "读取字幕的起止时间和正文",
       "stdout": "500\n1750\nHello\n",

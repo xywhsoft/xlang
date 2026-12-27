@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/extlibs/sqlite/37_native_reuse.xl
+// 预期逐行输出 tea、none。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 查询用 coalesce 给空值提供默认文字。试着去掉 clear_bindings 再运行。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select coalesce(?, 'none')")
+    assert statement != null
+    try
+        assert sqlite.sqlite3_bind_text(statement, 1, "tea") == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_text(statement, 0))
+
+        assert sqlite.sqlite3_reset(statement) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_clear_bindings(statement) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_text(statement, 0))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

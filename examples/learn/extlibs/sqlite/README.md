@@ -67,4 +67,31 @@
 - [执行查询并读取第一列](02_read_query.xl)
 - [用参数绑定向 SQLite 查询传值](03_bind_parameter.xl)
 
+### 参数编号和列类型
+
+先看参数数目与结果列数为何不同，再对照 64 位整数、浮点数与空值。重用语句时，可以回到[对象版](23_clear_parameters.xl)比较重置与清理操作。
+
+- [用标志打开内存数据库并限制忙等待时间](31_native_open_options.xl)
+- [按连接统计直接执行的增改操作](32_native_changes.xl)
+- [判断参数个数与结果列数](33_parameter_count.xl)
+- [绑定超过 32 位范围的整数](34_wide_integer.xl)
+- [核对浮点数的存储类型和数值](35_native_double.xl)
+- [用 SQL 判断绑定的值是否为空](36_native_null.xl)
+- [分开重置执行状态与清除旧参数](37_native_reuse.xl)
+
+### 传递确切的字节长度
+
+- [按原始长度接收二进制列](38_native_blob.xl)
+- [读取文本列中完整的 UTF-8 字节](39_native_text_bytes.xl)
+- [用文本接口往返一列可读的二进制内容](40_native_blob_text.xl)
+
+### 定位接口错误
+
+先分清手里有没有有效的连接和语句。准备失败时没有语句句柄，执行失败时先从语句读取错误。最后一课对照对象的初始状态。
+
+- [根据错误码查找一般说明和具体原因](41_native_database_error.xl)
+- [在释放语句前读取执行错误](42_native_statement_error.xl)
+- [在没有语句句柄时读取最近的诊断](43_failed_prepare.xl)
+- [比较连接对象和空语句对象的初始状态](44_initial_state.xl)
+
 [返回扩展库](../README.md#数据库)

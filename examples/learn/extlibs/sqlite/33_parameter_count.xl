@@ -1,0 +1,27 @@
+// 运行 xl run examples/learn/extlibs/sqlite/33_parameter_count.xl
+// 预期逐行输出 2、3、units、7、14。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 两个参数生成三列。第一列直接返回数量，第三列计算总价。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select ?1 as units, ?2 as price, ?1 * ?2 as total")
+    assert statement != null
+    try
+        println(sqlite.sqlite3_bind_parameter_count(statement))
+        println(sqlite.sqlite3_column_count(statement))
+        println(sqlite.sqlite3_column_name(statement, 0))
+        assert sqlite.sqlite3_bind_int(statement, 1, 7) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_bind_int(statement, 2, 2) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_int(statement, 0))
+        println(sqlite.sqlite3_column_int(statement, 2))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

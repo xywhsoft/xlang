@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/extlibs/sqlite/35_native_double.xl
+// 预期逐行输出 true、2.5。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 先检查 SQLite 返回的列类型，再读取双精度浮点值。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    point statement = sqlite.sqlite3_prepare_v2(database, "select ?")
+    assert statement != null
+    try
+        assert sqlite.sqlite3_bind_double(statement, 1, 2.5) == sqlite.SQLITE_OK
+        assert sqlite.sqlite3_step(statement) == sqlite.SQLITE_ROW
+        println(sqlite.sqlite3_column_type(statement, 0) == sqlite.SQLITE_FLOAT)
+        println(sqlite.sqlite3_column_double(statement, 0))
+    finally
+        sqlite.sqlite3_finalize(statement)
+    end
+finally
+    sqlite.sqlite3_close(database)
+end

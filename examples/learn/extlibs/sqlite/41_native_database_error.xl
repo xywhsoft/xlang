@@ -1,0 +1,19 @@
+// 运行 xl run examples/learn/extlibs/sqlite/41_native_database_error.xl
+// 预期逐行输出 true、true、true、true。
+// 需要Windows x64 发行目录中的 SQLite 0.1.0（ABI 1）。
+// 表不存在时保存本次返回码，再读取连接上的错误详情。
+
+import sqlite
+
+point database = sqlite.sqlite3_open(":memory:")
+assert database != null
+try
+    int code = sqlite.sqlite3_exec(database, "select * from missing_stock")
+    println(code == sqlite.SQLITE_ERROR)
+    println(sqlite.sqlite3_extended_errcode(database) == sqlite.SQLITE_ERROR)
+    // errmsg 带有本次查询的上下文，errstr 根据错误码返回通用说明。
+    println(string.contains(sqlite.sqlite3_errmsg(database), "missing_stock"))
+    println(sqlite.sqlite3_errstr(code) != "")
+finally
+    sqlite.sqlite3_close(database)
+end
