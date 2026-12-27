@@ -27,6 +27,8 @@ XLANG_PACKAGE_PATH="$course/packages" ./xl run "$course/01_call_an_exported_sour
 
 ## 把已经编译的包交给脚本
 
+第 3 至 8 课还需要脚本上下文。若前两课已能正常导入包，而这里的检查报告 `xl6_xlang_context_destroy` 的 ABI 不匹配，可先[单独检查脚本上下文](../23-embedding/README.md#先检查脚本上下文)，再回到本节。
+
 1. [注册预编译包并在脚本中导入](03_register_a_compiled_package_with_a_context.xl)
 1. [观察宿主和脚本共享包状态](04_share_package_state_between_host_and_script.xl)
 1. [在不同 Context 中分别注册包](05_register_a_package_in_each_context.xl)

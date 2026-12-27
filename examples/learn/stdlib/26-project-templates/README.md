@@ -13,6 +13,8 @@
 
 ## 生成和运行源码
 
+先在第 5 课核对生成出来的文本，再于第 6 课执行它。只有第 6 课依赖脚本上下文。如果遇到 `xl6_xlang_context_destroy` 的 ABI 不匹配，可先[检查脚本上下文](../23-embedding/README.md#先检查脚本上下文)。
+
 1. [编码带引号和反斜杠的欢迎语](05_escape_a_quoted_greeting_in_generated_source.xl)
 1. [在内存中运行生成计划的程序](06_run_the_generated_welcome_program_in_memory.xl)
 

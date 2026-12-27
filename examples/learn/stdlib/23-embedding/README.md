@@ -4,6 +4,18 @@
 
 各课从 Windows 或 Linux 发布目录的根目录运行。用 `./xl.exe run` 或 `./xl run` 加上课首的源码路径。第三课和第九课使用可写临时目录。第九课还需要允许启动该目录中的可执行文件。[启动命令](../../README.md#开始运行)
 
+## 先检查脚本上下文
+
+从仓库根目录检查第一课，确认这套编译器和运行时可以一起使用。下面以 Windows x64 为例。
+
+```powershell
+./release/win_x64/xl.exe check examples/learn/stdlib/23-embedding/01_run_xlang_source_text.xl
+```
+
+检查通过后按顺序学习。若同时看到 `xl6_xlang_context_destroy` 和 `has no exact compiler-runtime bridge ABI`，说明检查在脚本上下文的编译器与运行时接口处停止，示例中的脚本还没有执行。在一套 Windows x64 的 xlang 0.8.0 发行文件上复现过这个诊断。
+
+遇到此诊断时，本章第 1 至 4 课需要支持该接口的配套编译器和运行时。可以先做[运行内嵌 C](#运行内嵌-c)，或继续[从源码包导入](../25-compiled-packages/README.md#从源码包导入)和[读取项目生成计划](../26-project-templates/README.md#读取表单和生成计划)。这些练习不依赖脚本上下文。之后再用上面的命令复查。
+
 ## 执行 xlang 源码
 
 1. [运行一段 xlang 源码并检查成功标志](01_run_xlang_source_text.xl)
