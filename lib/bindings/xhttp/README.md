@@ -286,6 +286,8 @@ python tools/check_xhttp_url.py --xl release/win_x64/xl.exe --out build/xhttp-ur
 
 编辑器可以跨调用复用。`reserve` 预留空间，`countName` 统计同名字段，`firstValue` 和 `at` 返回字段的字节副本。`add`、`set`、`remove`、`clear` 和 `compact` 直接作用于请求。不要单独关闭编辑器。关闭请求后再使用编辑器会抛错。需要长期保留整个容器时可用 `clone()` 或 `request.copyHeaders()`，用完后关闭副本。
 
+用 `tools/check_xhttp_request_text_bench.py --workload request_fields` 对比同一请求的一对头字段和 Trailer。`reuse` 先取得编辑器，反复统计同名字段。`borrow` 每轮重新借用，`copy` 每轮创建并释放独立副本。`edit` 先取得编辑器，每轮清空、重新追加并核对数量。`reuse` 和 `edit` 不计入初次取得编辑器的成本。
+
 ## HTTP/1 线路准备与 Trailer
 
 `HttpRequest.prepare()` 冻结原生 HTTP/1.1 请求计划。可以使用自动、原始路径、绝对 URL、authority、星号或自定义目标。自定义目标参数按原始字节传入，缺省目标与显式空目标遵循原生校验规则。计划保存原始 URL、实际目标及来自 URL 的连接端点。原请求修改或关闭后，计划中的线路字节和正文引用仍有效。

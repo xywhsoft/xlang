@@ -1,0 +1,281 @@
+{
+  "scope": "Paired request field scenarios plus a rerun of the existing body workload. Standalone XHTTP package benchmark, separate from the 158-scenario suite.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "feature": "xrt-request-fields-20261228.json",
+  "pairs": 7,
+  "warm": 128,
+  "processes": 224,
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "provider": "c01d4b65b9083303839e4c7e0961d1233a8d181450d00bcc4297e1c05967f680",
+  "units": [
+    "microseconds",
+    "allocations",
+    "reallocations"
+  ],
+  "order": [
+    "C",
+    "xlang"
+  ],
+  "warmResults": {
+    "request_text/static/direct": [
+      [
+        0.979687,
+        1.0,
+        0.0
+      ],
+      [
+        1.628906,
+        1.0,
+        0.0
+      ]
+    ],
+    "request_text/static/typed": [
+      [
+        1.617187,
+        1.070312,
+        0.0
+      ],
+      [
+        2.214062,
+        1.070312,
+        0.0
+      ]
+    ],
+    "request_text/static/handle": [
+      [
+        1.026562,
+        1.0,
+        0.0
+      ],
+      [
+        10.365625,
+        3.0,
+        0.0
+      ]
+    ],
+    "request_text/static/reuse": [
+      [
+        0.988281,
+        1.0,
+        0.0
+      ],
+      [
+        1.583594,
+        1.0,
+        0.0
+      ]
+    ],
+    "request_text/dynamic/direct": [
+      [
+        1.035156,
+        1.0,
+        0.0
+      ],
+      [
+        1.6,
+        1.0,
+        0.0
+      ]
+    ],
+    "request_text/dynamic/typed": [
+      [
+        1.64375,
+        1.070312,
+        0.0
+      ],
+      [
+        2.366406,
+        1.070312,
+        0.0
+      ]
+    ],
+    "request_text/dynamic/handle": [
+      [
+        1.039844,
+        1.0,
+        0.0
+      ],
+      [
+        10.446094,
+        3.0,
+        0.0
+      ]
+    ],
+    "request_text/dynamic/reuse": [
+      [
+        0.976562,
+        1.0,
+        0.0
+      ],
+      [
+        1.610156,
+        1.0,
+        0.0
+      ]
+    ],
+    "request_fields/static/reuse": [
+      [
+        0.384375,
+        0.0,
+        0.0
+      ],
+      [
+        1.510156,
+        0.0,
+        0.0
+      ]
+    ],
+    "request_fields/static/borrow": [
+      [
+        0.385156,
+        0.0,
+        0.0
+      ],
+      [
+        19.933594,
+        6.007812,
+        0.0
+      ]
+    ],
+    "request_fields/static/copy": [
+      [
+        9.104687,
+        6.0,
+        0.0
+      ],
+      [
+        26.371094,
+        10.0,
+        0.0
+      ]
+    ],
+    "request_fields/static/edit": [
+      [
+        0.703125,
+        0.0,
+        0.0
+      ],
+      [
+        4.326562,
+        0.0,
+        0.0
+      ]
+    ],
+    "request_fields/dynamic/reuse": [
+      [
+        0.405469,
+        0.0,
+        0.0
+      ],
+      [
+        1.485938,
+        0.0,
+        0.0
+      ]
+    ],
+    "request_fields/dynamic/borrow": [
+      [
+        0.399219,
+        0.0,
+        0.0
+      ],
+      [
+        19.990625,
+        6.007812,
+        0.0
+      ]
+    ],
+    "request_fields/dynamic/copy": [
+      [
+        8.416406,
+        6.0,
+        0.0
+      ],
+      [
+        26.139063,
+        10.0,
+        0.0
+      ]
+    ],
+    "request_fields/dynamic/edit": [
+      [
+        0.757812,
+        0.0,
+        0.0
+      ],
+      [
+        4.257031,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "notes": [
+    "All four binaries and raw samples were rechecked. Each pair has separate C and xlang processes. Times are sensitive to system load.",
+    "In reuse and edit both paths acquire the two field containers before timing. Borrow acquires them per iteration. Copy clones and releases both containers.",
+    "All measured binding and adapter sources match the feature run. The changes here affect only benchmarks and documentation."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xhttp/bench/request_fields.xl": "c123ffa1fb122f9871330a9d877624b7739442f8eab865dfed5820ef5cf4188f",
+    "lib/bindings/xhttp/bench/request_fields_reference.h": "d5e057df799b1c075ad14e08afab5790d693b427e439d5a3efc92276d5f10093",
+    "lib/bindings/xhttp/bench/request_fields_reference.c": "388e50170a094a23a0029ff5251cc300d8f994e315b2e8034a3b079198be0b65",
+    "tools/check_xhttp_request_text_bench.py": "5e8ae0c2c050c2c115eed7466d118256a4a8eebf23b7cdc681bf86dd4faf0d35",
+    "lib/bindings/xhttp/README.md": "9e15b9b4d510a53d9f509ff6eec8ed8b00c058d565edd616c860fbcabe99090e",
+    "dev/extlibs/portable.lock.json": "50c3953200fb62f05e9636a73f0c9a5f4738a467d95a84e33fdb2a86987018c4"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "fields582/bench.py": "f32748adefe5c68b97e972bdf0fd5f41f194a92cad31c41a5e20773be09c1efd",
+    "fields582/bench1.log": "d574d4fc7168ec842c3f7eeb9ec798ff984c54774c4bcf0361af4179b6fb863f",
+    "headers581/run1/native/report.json": "3022cdba5c6b72b4a21b8abbba3fcfc272f177bf835745a980df1c6a774fcbe0",
+    "headers581/run1/pinned.json": "7a6914ed6eda3cb8ac1117df8e2aeca52fb5a7e16f549b525edb5bd4439e1075",
+    "fields582/src/tools/check_xrt_bench.py": "b309deb9dd780ec0d9f3abcb90da44c1de2df7bde5f680fe4a3ee5d177dce1da",
+    "fields582/src/tools/check_xhttp_server_bench.py": "80dfe84901f1cc6c3af8da50428c5391e40e063a327b3dbd1ce6a3b5624f5324",
+    "fields582/bench1/request_text/static/inputs.json": "049de0ec77524b65c94c6c97017f34cffe653133c2b4ef01112baa28efd1914a",
+    "fields582/bench1/request_text/static/request_text-bench.exe": "b8d8c620ef48d7f6d589608fd66922f85e073303920b93fff45f37feeb6f9bba",
+    "fields582/bench1/request_text-static.txt": "40cbe9540834fb5355311c802850eb63d715ba2bf358e7e51506ad5f2c3d9f23",
+    "fields582/bench1/request_text/static/direct/report.json": "2315e697e61a5e840cb6aea038770d64c81b3d32a7c4e93ed1ff2fff8b4011aa",
+    "fields582/bench1/request_text/static/direct/samples.jsonl": "faffe101749924cc79c1cd29713a445be670537170047bcfefb71c1c378b2992",
+    "fields582/bench1/request_text/static/typed/report.json": "a26ce9a60f7e40744b7637acb7ecb4513899efa2288c13caeece2c47946cde7c",
+    "fields582/bench1/request_text/static/typed/samples.jsonl": "71081e8cbd2f018c1384e45ead2f9941949777251440fb8d4531183195fa9525",
+    "fields582/bench1/request_text/static/handle/report.json": "ee0cf2315965c76ceb9491f623049605a7265f9d9ed11341cd14498d7fc53f8a",
+    "fields582/bench1/request_text/static/handle/samples.jsonl": "35fbe720991289bbe47c79d3d97a850728cf8e81bb77a0396035f974db0bd232",
+    "fields582/bench1/request_text/static/reuse/report.json": "2269e3f138bd319c5e10f7c53226c42f8081fc9df441b8717562501ab3cba63a",
+    "fields582/bench1/request_text/static/reuse/samples.jsonl": "02ea72ca049d72c0f47bdaa2eda78c41a9541613c54e325527ec132a4c8b7f60",
+    "fields582/bench1/request_text/dynamic/inputs.json": "c3d3cf1568c2dcc78e39745ff5bba81fca8f499fcb37bd562d03331b204542e7",
+    "fields582/bench1/request_text/dynamic/request_text-bench.exe": "c61c851e41b5cac5b01b217e287a87cab0843e7b7c8f6267fd2235d179c68046",
+    "fields582/bench1/request_text-dynamic.txt": "81a57bb75ba8d56eefd7c10cfb4c4b602cee3b3042f63ca9b78587f37ff307ea",
+    "fields582/bench1/request_text/dynamic/direct/report.json": "1728fd2fdc1e1bc5a583c3a7c90140ffcf267b95280bb49ab6820a4f11808fca",
+    "fields582/bench1/request_text/dynamic/direct/samples.jsonl": "0ca054c7c79857595591d0fe459a1829f97d56dc66ad78cf0ce1dce84fdd0a29",
+    "fields582/bench1/request_text/dynamic/typed/report.json": "9beb858ab73916b7216a37142378a7efde61e7600d0d533401d9842df7604179",
+    "fields582/bench1/request_text/dynamic/typed/samples.jsonl": "43697cc1fb3276a964188524d909cafd265fd6e494e4508055612752742cb248",
+    "fields582/bench1/request_text/dynamic/handle/report.json": "c658ce9cc443531048712c29803983d6257f8466ef9b093c9bd5750b0055fdbe",
+    "fields582/bench1/request_text/dynamic/handle/samples.jsonl": "0d3e5b073a318a9b3f49f2c383c36b7a5200ef8592f9a4790e18c93884f5738b",
+    "fields582/bench1/request_text/dynamic/reuse/report.json": "dde993266ab26a19398e1ed0671e7a96e666b6e7289357b209468a3b5737370e",
+    "fields582/bench1/request_text/dynamic/reuse/samples.jsonl": "fb21aae66477c46e868bcd745bee82a9beef558d6c17e867f99b187ef0115b9e",
+    "fields582/bench1/request_fields/static/inputs.json": "1324281a666dc8fb49ae4041426675a171e05d4a78b111e0d0a5ef38c1bc3804",
+    "fields582/bench1/request_fields/static/request_fields-bench.exe": "1bfeda6004fb70d9ea9666fc4c49ed4e7e5ec12355c24ad6dda6b54835777adc",
+    "fields582/bench1/request_fields-static.txt": "59075d3a0954884c632d86aa5dc67e03462e8d53c616b799e2376e1ae20922d7",
+    "fields582/bench1/request_fields/static/reuse/report.json": "2276d43e088209f507523af35e430556032c780850cc673177c191c78e0924ab",
+    "fields582/bench1/request_fields/static/reuse/samples.jsonl": "7260fc168f4947240843b50fb270158cfedee6f03375b96f195b9b06caac9376",
+    "fields582/bench1/request_fields/static/borrow/report.json": "ac438c39748e82e181c0b13311ee5f481ec8c3532a3f4c0f9fda8555502cfb1b",
+    "fields582/bench1/request_fields/static/borrow/samples.jsonl": "998c22a1c320566c034e47e5105bd4570b3d988213b39bbf7e4825231a4677a3",
+    "fields582/bench1/request_fields/static/copy/report.json": "59e08e3076806aaa6dd73d6b065f1aaf37df9a829b3af19c32a896a4a0c78203",
+    "fields582/bench1/request_fields/static/copy/samples.jsonl": "f2cd9055a5091d981e0bee91aa07105d0bae0cd19ac1862cc200c1333c20cdff",
+    "fields582/bench1/request_fields/static/edit/report.json": "095ff50d6e8a02fe290cbcb4cdb93738a3f6babb2f7fe2e7c472f5bfd932a0a0",
+    "fields582/bench1/request_fields/static/edit/samples.jsonl": "9f92f4ba0469e4a383a555907066f71161919989851406a2296ebcdbab0decd5",
+    "fields582/bench1/request_fields/dynamic/inputs.json": "bb6e5a09dce1d3bd3b22513d76e64cba44116d7f66405d59618a0c533c806da5",
+    "fields582/bench1/request_fields/dynamic/request_fields-bench.exe": "d7bf6c2139a37c05daac33e65789e43706ec9ca362e1fdbe374e0c519865e41c",
+    "fields582/bench1/request_fields-dynamic.txt": "9ff8f43c3200bb8d94c473f9c1c5f7db64a0797d758512e84cdb16a648578f47",
+    "fields582/bench1/request_fields/dynamic/reuse/report.json": "df8888b4f718b7569abb7d7cb31234b857c26915d431062396ca57b901836f2b",
+    "fields582/bench1/request_fields/dynamic/reuse/samples.jsonl": "b1b96d7d6aa5ebd8d5050b19ec96d3dc42d520cc643ed7067ff9daebe0571c23",
+    "fields582/bench1/request_fields/dynamic/borrow/report.json": "6dd0c4d6008d09613e91ea54720eac63d65b6eeae64cd76f2f202f27741cbd1c",
+    "fields582/bench1/request_fields/dynamic/borrow/samples.jsonl": "5b2fca134e587f485cdfecf06e78016d065104fba6bc1f6f36032aa65d58ce06",
+    "fields582/bench1/request_fields/dynamic/copy/report.json": "c96eca6efa2488027ee008ae2d6d89cb4751da37a67996fb30e60da1132e665c",
+    "fields582/bench1/request_fields/dynamic/copy/samples.jsonl": "71d220d0df4cde49c0e7e5a168bf0a4ad199505cad627a4e4ec90a1dad17e84f",
+    "fields582/bench1/request_fields/dynamic/edit/report.json": "80648a3bdb9cf86316280aca1d4fc295bc4f66d72597845909bb5dfbdf9666fc",
+    "fields582/bench1/request_fields/dynamic/edit/samples.jsonl": "7459acf4693a4aa556f781696993ec55f16382bb76fcc3b3f81df6535a20f1d7",
+    "fields582/src/dev/extlibs/portable.lock.json": "50c3953200fb62f05e9636a73f0c9a5f4738a467d95a84e33fdb2a86987018c4",
+    "fields582/src/tools/check_xrt_package_inputs.py": "729f29b2b6b22674ee73af0b782b764e1336a87b66d218552a781237570f0b44"
+  }
+}

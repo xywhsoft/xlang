@@ -292,7 +292,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 886 装包清单](../dev/release-materials/provenance/xrt-trial886-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-886-版的-158-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、205 个 `.xl` 文件，包含辅助代码。
+独立范例按 [Windows 886 装包清单](../dev/release-materials/provenance/xrt-trial886-20261227.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-27-windows-886-版的-158-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,115、206 个 `.xl` 文件，包含辅助代码。
 
 用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-886-20261227.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
@@ -7556,3 +7556,18 @@ Linux 第 426 批在准备 XHTTP-Server 时缺少接口基线，构建中止。�
 在请求上调用 `editHeaders()` 或 `editTrailers()` 取得可复用的编辑器。`trailers()` 只读，尚未创建 Trailer 容器时返回 `null`。请求关闭后视图失效。要独立保存字段，可用 `clone()`。范例先输出 `2 1`，再输出 `ready`，无需网络。
 
 Windows 的源码、自动链接、静态链接、动态链接四种配置各跑了 12 个范例和 8 个测试。共 80 次 JIT 和 80 个独立程序通过，覆盖同一请求上的多个视图、清空再写入、分配失败回滚、关闭后拒绝访问以及发送计划冻结。另有 1 个正例和 3 个应拒绝的编译检查。Linux 第 435 批已单独准备，尚未计为通过。
+
+## 2026-12-28 XHTTP 请求字段的四种读写方式
+
+[逐项结果与复核材料](../dev/release-materials/provenance/xrt-request-fields-bench-20261228.json) · [编辑器范例](#2026-12-28-xhttp-编辑请求头和-trailer)
+
+使用 `python tools/check_xhttp_request_text_bench.py --xl <xl.exe> --out <新目录> --linkage static --workload request_fields --pairs 7 --warm 128` 复测。改为 `dynamic` 可测动态链接。下表按每次处理一对请求头和 Trailer 容器计算，列出 7 对独立进程的热调用分配中位数。静态和动态链接结果相同。
+
+| 操作 | C | xlang |
+| --- | ---: | ---: |
+| 复用编辑器，按名称计数 | 0 | 0 |
+| 复用编辑器，清空后追加再计数 | 0 | 0 |
+| 每次重新借用再计数 | 0 | 约 6.008 |
+| 每次独立复制再计数 | 6 | 10 |
+
+反复操作同一请求时，可以在循环开始前取得编辑器。前两组把首次借用放在计时区间外，第三组计入每次借用成本。四组都没有发生 XRT 重分配。分配相同的两组仍有耗时差距。连同原有的请求正文场景，复核了 4 个独立程序的 224 份进程记录。这项专项测试单独统计。

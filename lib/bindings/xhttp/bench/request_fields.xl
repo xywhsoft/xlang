@@ -1,0 +1,95 @@
+import xhttp
+
+extern "RequestFieldsHeap" struct Heap @header("request_fields_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "requestFieldsHeap" @header("request_fields_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "requestFieldsRun" @header("request_fields_reference.h") @no_raise func reference(xhttp.HttpRequest request, c_int scenario, c_size count) as c_double
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+// Acquire a pair of editors once. Charge publication to the borrow scenario.
+func reuse(xhttp.HttpRequest request, bool edit, int count)
+    auto headers = request.editHeaders()
+    auto trailers = request.editTrailers()
+    auto key = b"X-Tag"
+    auto tag = b"tea"
+    auto field = b"X-Result"
+    auto result = b"ok"
+    auto before = heap()
+    auto start = now()
+    for i in range(count)
+        if edit then
+            headers.clear()
+            trailers.clear()
+            assert headers.add(key, tag) and trailers.add(field, result)
+        end
+        assert headers.countName("x-tag") == 1 and trailers.countName("x-result") == 1
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func measure(bool native, int scenario, int count)
+    auto request = xhttp.HttpRequest.open("POST", "https://example.test/")
+    try
+        assert request.addHeader(b"X-Tag", b"tea") and request.addTrailer(b"X-Result", b"ok")
+        if not native and (scenario == 0 or scenario == 3) then
+            reuse(request, scenario == 3, count)
+        else
+            auto before = heap()
+            c_double elapsed = 0
+            if native then
+                elapsed = reference(request, c_int(scenario), c_size(count))
+                assert elapsed >= 0
+            else
+                auto start = now()
+                if scenario == 1 then
+                    for i in range(count)
+                        auto headers = request.editHeaders()
+                        auto trailers = request.editTrailers()
+                        assert headers.countName("x-tag") == 1 and trailers.countName("x-result") == 1
+                    end
+                else
+                    for i in range(count)
+                        auto headers = request.copyHeaders()
+                        auto trailers = request.copyTrailers()
+                        if trailers == null then throw RuntimeError "missing trailers" end
+                        assert headers.countName("x-tag") == 1 and trailers.countName("x-result") == 1
+                        trailers.close()
+                        headers.close()
+                    end
+                end
+                elapsed = now() - start
+            end
+            auto after = heap()
+            println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+        end
+        assert (request.header("X-Tag") ?? b"") == b"tea"
+        assert (request.trailer("X-Result") ?? b"") == b"ok"
+    finally
+        request.close()
+    end
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    int count = int(args[2])
+    assert count >= 1 and count <= 100000
+    int scenario = 0
+    if args[3] == "borrow" then
+        scenario = 1
+    elseif args[3] == "copy" then
+        scenario = 2
+    elseif args[3] == "edit" then
+        scenario = 3
+    else
+        assert args[3] == "reuse"
+    end
+    measure(args[1] == "c", scenario, 1)
+    measure(args[1] == "c", scenario, count)
+    return 0
+end
