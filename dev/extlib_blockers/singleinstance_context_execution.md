@@ -1,6 +1,27 @@
 # singleinstance 跨 XL_Context 同时执行的验收阻断
 
-## 当前复验：2026-11-02
+## 2026-12-27 Windows x64 安装版
+
+默认测试的 43 项均通过。原宿主给两个上下文都指定了非空工作目录。
+`xlEnterWorkDir` 会在整个脚本期间保护进程目录，两个脚本因此串行。
+宿主现在将 `XL_ContextOptions.workDir` 显式设为 `""`。宿主和脚本均不
+改变当前目录，脚本、哨兵及包搜索路径都使用绝对路径。默认设置及
+`NULL` 会请求切换目录，不能代替空字符串。
+
+[宿主补丁](../extlibs/singleinstance/package.patch)保留了原来的两个线程和
+同一组脚本。等待就绪和争锁完成各使用十秒单调时钟期限。第一个脚本
+须保持运行，第二个脚本须在它释放前完成争锁失败断言。两线程退出后，
+第二个上下文继续验证重获锁。安装版宿主另连续通过五次，源码版三次。
+在宿主六个原参数后加 `--switch-cwd` 可复现原配置，实测宿主返回 2。
+Linux 仍待实际复验。详见[验收记录](../release-materials/provenance/extlib-maintenance-singleinstance-20261227.json)。
+
+在仓库根目录运行完整检查。
+
+```powershell
+pwsh -NoProfile -File release/win_x64/extlibs/singleinstance/test/check.ps1
+```
+
+## 历史复验：2026-11-02
 
 Windows 与 Linux 当前发布 DLL 均复现 M8。新的跨平台公开 `xl.h` 宿主
 使用两个真实上下文和两个自有线程：第一个持锁并写就绪文件；第二个

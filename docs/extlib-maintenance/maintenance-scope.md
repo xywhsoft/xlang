@@ -135,6 +135,10 @@ Windows x64 的公开读取头文件已与同一 SDK 内的运行时头文件对
 - 源码版改用独立的容器比较组件，按键的实际字节比较，区分缺失键与空值。独立 [字典用例](../../dev/extlib_blockers/native_object_equality.xl) 和数组等共 13 项通过。新增原生回归覆盖名义类型隔离及分配失败后的复用。
 - 同一套源码编译器在隔离环境通过 TOML 95 项、Money 54 项、Shellwords 81 项和 Netrc 94 项，均包含独立程序。IDE 两处目录检查通过。参见[指纹与结果](../../dev/release-materials/provenance/extlib-maintenance-toml-20261227.json)。尚未交付新编译器，Linux 只检查了脚本语法。
 
+### SingleInstance 双上下文并发
+
+Windows x64 安装版已通过[完整 43 项检查](../../dev/release-materials/provenance/extlib-maintenance-singleinstance-20261227.json)，包括争锁、释放、重获锁及独立程序。两个线程使用绝对路径并保持进程目录不变。恢复原有切换目录配置会使脚本串行，已保留[对照模式与说明](../../dev/extlib_blockers/singleinstance_context_execution.md)。Linux 只核对了两个脚本的语法，待运行。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -170,7 +174,7 @@ Windows x64 的公开读取头文件已与同一 SDK 内的运行时头文件对
 | `rtree` | 空间索引 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `sharedmem` | 共享内存 | 顶层对象退出异常，私有构造器限制仍需验证。 | M2、M3 源码通过，安装版待修复 |
 | `shellwords` | 命令行拆分与引用 | 普通样例通过，跨来源数组比较用例失败。 | Windows 源码编译器通过原拆分比较和包级 81 项，待安装版与 Linux 复验 |
-| `singleinstance` | 单实例控制 | 双 XL_Context 并行执行仍有失败记录。 | 待复验 |
+| `singleinstance` | 单实例控制 | 双 XL_Context 并行执行仍有失败记录。 | Windows 安装版 43 项通过，双上下文须保持进程目录不变，Linux 待验 |
 | `siphash128` | SipHash-128 | 历史冻结候选，本轮核心用例即时运行通过，独立程序退出码为 1。 | 已修复原生编译，核心用例源码通过，安装版退出仍异常 |
 | `skiplist` | 跳表 | 顶层原生对象的独立程序退出异常，需复测清理顺序。 | M2 源码通过，安装版退出仍异常 |
 | `snappy` | Snappy 压缩与解压 | 顶层原生对象的独立程序退出异常，需复测清理顺序。另有文件事务风险记录。 | M2 源码通过，安装版退出仍异常 |

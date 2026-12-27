@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localSingleInstance": {
+    "date": "2026-12-27",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-singleinstance-20261227.json",
+    "provenanceSha256": "264214d16e0e10ef29b221803410df9ab671f5fd38306269b0d54a641b141965",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localToml": {
     "date": "2026-12-27",
     "platform": "win_x64",

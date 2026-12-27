@@ -1,0 +1,88 @@
+--- a/extlibs/singleinstance/README.md
++++ b/extlibs/singleinstance/README.md
+@@ -1,5 +1,18 @@
+ # singleinstance
+ 
+-## 当前复验：2026-11-02
++## 在同一进程的两个上下文中使用
++
++Windows x64 的两个宿主线程要让脚本同时运行，应在创建上下文前设置
++`options.workDir = ""`，并向 `xlRunScriptFile` 传入绝对路径。包搜索目录
++也在启动线程前配置。宿主和脚本在并发执行期间均应保持进程工作目录不变。
++默认值、`NULL` 或显式目录会触发进程目录切换，两个这样的调用会串行执行。
++
++`test/test_contexts.c` 在第一个脚本持有锁时启动第二个脚本，要求它在
++十秒内确认争锁失败并返回。随后通知第一个脚本释放锁，再由第二个上下文
++重新获取并释放同名锁。两个等待都按单调时钟计时。需要重现原来的串行
++行为时，在测试宿主的六个参数后追加 `--switch-cwd`。该对照在 Windows
++返回 2。Linux 的真实上下文执行仍需在相应发布环境复验。
++
++## 历史复验：2026-11-02
+ 
+ 本次修复清理阶段的三类问题：获取锁失败后的关闭错误覆盖原锁首因；
+--- a/extlibs/singleinstance/test/test_contexts.c
++++ b/extlibs/singleinstance/test/test_contexts.c
+@@ -4,4 +4,5 @@
+ #endif
+ #include <stdio.h>
++#include <stdint.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -108,7 +109,31 @@
+ #endif
+ }
++static int monotonic_ms(uint64_t* tick)
++{
++#ifdef _WIN32
++    *tick=GetTickCount64();
++#else
++    struct timespec t;
++    if(clock_gettime(CLOCK_MONOTONIC,&t)!=0)return 0;
++    *tick=(uint64_t)t.tv_sec*1000+(uint64_t)t.tv_nsec/1000000;
++#endif
++    return 1;
++}
++/* 只在持锁脚本仍执行时接受就绪信号或争锁脚本的完成通知。 */
++static int wait_during_hold(runner* hold,runner* probe,const char* path)
++{
++    uint64_t start_ms,now;
++    if(!monotonic_ms(&start_ms))return 0;
++    while(monotonic_ms(&now) && now-start_ms<10000){
++        if(probe ? completed(probe) : signal_file(path,0))return !completed(hold);
++        if(completed(hold))return 0;
++        pause_step();
++    }
++    return 0;
++}
+ int main(int argc,char** argv)
+ {
+-    if(argc!=7)return 2;
++    int switch_cwd=argc==8 && strcmp(argv[7],"--switch-cwd")==0;
++    if(argc!=7 && !switch_cwd)return 2;
+     runner hold={0},probe={0};int ready=0,concurrent=0,signalled=0,result=1;
+     char name[80];
+@@ -122,12 +147,14 @@
+         !environment("XLANG_SI_TEST_READY_PATH",argv[5]) ||
+         !environment("XLANG_SI_TEST_DONE_PATH",argv[6]))return 1;
+-    XL_ContextOptions options=xlDefaultContextOptions();options.workDir=argv[1];
++    XL_ContextOptions options=xlDefaultContextOptions();
++    /* 脚本和哨兵路径均为绝对路径。非空 workDir 会为切换进程目录串行化脚本，
++       仅在显式对照时启用。NULL 和默认值都会请求切换目录。 */
++    options.workDir=switch_cwd ? argv[1] : "";
+     hold.context=xlCreateContext(&options);probe.context=xlCreateContext(&options);
+     hold.script=argv[2];probe.script=argv[3];
+     if(!hold.context || !probe.context || !start(&hold))goto done;
+-    for(int i=0;i<1000 && !(ready=signal_file(argv[5],0)) && !completed(&hold);++i)pause_step();
++    ready=wait_during_hold(&hold,NULL,argv[5]);
+     if(!ready || !start(&probe))goto done;
+-    for(int i=0;i<1000 && !completed(&probe);++i)pause_step();
+-    concurrent=completed(&probe);
++    concurrent=wait_during_hold(&hold,&probe,NULL);
+ done:
+     /* 先通知第一个脚本退出，再join自有线程；外层门禁为异常卡死兜底超时。 */
+@@ -135,4 +162,5 @@
+     join(&hold);join(&probe);
+     if(!ready)fprintf(stderr,"singleinstance holder did not become ready\n");
++    else if(!probe.started)fprintf(stderr,"singleinstance probe thread did not start\n");
+     else if(!concurrent){
+         fprintf(stderr,"blocked-upstream: second XL_Context did not execute during first context's script\n");result=2;

@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "package": "singleinstance",
+  "version": "1.0.0",
+  "packageSha256": "59f6df542415c313e9f9420eba18268f80cf58f07f2cf0edaf22c6a88dd9509e",
+  "changes": {
+    "release/win_x64/extlibs/singleinstance/test/test_contexts.c": {
+      "beforeSha256": "c227700cae6a00cd9c1c4e79fb8747033f2904f493d3c93d1cf910b1a7c8ac7f",
+      "sha256": "2393e7e66b494f996254e99cac3386438946d5305d819cdf392682037b57e03a"
+    },
+    "release/win_x64/extlibs/singleinstance/README.md": {
+      "beforeSha256": "9ba61891d1b33ff5271e9b6533ec5736e156dafb7f25387e0414290864f914cb",
+      "sha256": "34a64f603b8263556eaa11bf908d75bd082aec4dbaf4ef6942cebc2e7e6b07a2"
+    }
+  },
+  "test": "release/win_x64/extlibs/singleinstance/test/check.ps1",
+  "testSha256": "2b6a4b56f602302c6dcd28a748f01999bb2156e6f28b44904f4306e4779f5e11",
+  "baseline": {
+    "passed": 42,
+    "failed": "real contexts",
+    "status": "timeout",
+    "reportSha256": "f7da10d10097ff4b20d472f4457519d10a35618209f7168f8eb2c0ba8c814698",
+    "lastElapsedMs": 124832
+  },
+  "installed": {
+    "passed": 43,
+    "skipAot": false,
+    "changedInputs": [],
+    "reportSha256": "d156d505034afe57547ab226af626f6dea312e6257c4e0b1c9c82b8211612e27",
+    "logSha256": "13c699e6389a65681c99669384d4296bdf2c98af999c7af7cdae4dabc5f4c9b8",
+    "checks": [
+      "compiler",
+      "cc1",
+      "XRT compile",
+      "native compile",
+      "C test compile",
+      "C cross-process boundaries",
+      "C core build",
+      "C core AOT",
+      "cleanup compile",
+      "cleanup GCC",
+      "cleanup TCC",
+      "cleanup build",
+      "cleanup AOT",
+      "independent module a compile",
+      "independent module b compile",
+      "independent modules test compile",
+      "independent modules same-process boundaries",
+      "C example compile",
+      "C example",
+      "C example direct xl run",
+      "C example direct xl build",
+      "C example direct xl executable",
+      "central XLang test",
+      "XLang boundaries",
+      "XLang example",
+      "C recovery compile",
+      "C recovery",
+      "C recovery direct",
+      "XL recovery",
+      "extlib_singleinstance build",
+      "extlib_singleinstance AOT",
+      "boundaries build",
+      "boundaries AOT",
+      "XLang example build",
+      "XLang example AOT",
+      "recovery_c build",
+      "recovery_c AOT",
+      "recovery build",
+      "recovery AOT",
+      "generated source",
+      "generated ABI",
+      "contexts compile",
+      "real contexts"
+    ],
+    "contextStdout": "singleinstance XL_Context isolation: PASS"
+  },
+  "context": {
+    "reason": "A non-empty workDir requests process-wide cwd switching and serializes the two runs. An explicit empty string preserves the stable process cwd. All paths are absolute.",
+    "source": {
+      "src/api/xl_api.c": "410aacc750004c4f156be019508060793e74002700843ae4559a4fecedd33fe0",
+      "src/api/xl_api_path.c": "6caed45f0e27e62e2b7b489adb97c129bd9930abd09ecf57b9f5412ce9b4798f"
+    },
+    "scripts": {
+      "hold": "f96218e22673c24b94fff5fd1459501a302aa8b4996352d1838c4bb10a642145",
+      "probe": "3afc45add8454b30bedfd9b0033df4ad0761cf68c3bc2b311a96fef59708e6a6",
+      "after": "9128c01b926b2c7e101fbc3bd4f5ca53d36fcdb22bc85278fbf73c71f154a6e6"
+    },
+    "deadlineMs": 10000,
+    "installed": {
+      "exit": 0,
+      "ready": true,
+      "done": true,
+      "seconds": [
+        2.11,
+        2.06,
+        1.73,
+        2.0,
+        2.02
+      ],
+      "output": "singleinstance XL_Context isolation: PASS"
+    },
+    "switchDirectoryControl": {
+      "exit": 2,
+      "ready": true,
+      "done": true,
+      "seconds": [
+        11.52
+      ],
+      "output": "blocked-upstream: second XL_Context did not execute during first context's script"
+    },
+    "candidate": {
+      "exit": 0,
+      "ready": true,
+      "done": true,
+      "seconds": [
+        1.58,
+        1.3,
+        1.31
+      ],
+      "output": "singleinstance XL_Context isolation: PASS"
+    },
+    "sourceHostSha256": "fab9e49c3efc7d6cf5dd519038b26bb2314775e383eca9ae167971b0581431ad",
+    "sourceObjectsSha256": "1a2cd09b85427ea2d10d2815ce4486e8e4c9246df6f964bc21d76b2a957a1cf6"
+  },
+  "pending": [
+    "Concurrent script execution with a nonempty workDir remains serialized by design. Do not change process cwd or rely on relative paths in concurrent scripts.",
+    "Linux runtime unavailable. Syntax checked check.sh and check_contexts.sh with bash -n.",
+    "Original delivery check reports a pre-existing xl.exe hash mismatch."
+  ],
+  "ide": {
+    "catalogSha256": "2e452fbacfe8dfb5689c54ed52e14adfba891a00dae92120e7a8ed85836d5625",
+    "sourceIndexSha256": "90530aa7d1e818203105005dff1d6cef3950402a228f6b8f8e25fb337c59e278",
+    "added": 0,
+    "removed": 0,
+    "validatedEntries": 22930,
+    "tests": 14,
+    "ideCurrent": true,
+    "releaseCurrent": true
+  },
+  "patches": {
+    "dev/extlibs/singleinstance/package.patch": "3a1e30b1fff4c982cc6f48ab5a477effb2bafe0d3c5a4376f8db2fa8bd0495b6"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
