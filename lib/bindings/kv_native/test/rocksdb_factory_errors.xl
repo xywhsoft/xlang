@@ -1,0 +1,98 @@
+import rocksdb
+
+func main(...)
+    auto policy = rocksdb.CompactionFilter(false)
+    int rejected = 0
+    try
+        auto empty = rocksdb.CompactionFilterFactory(policy)
+    catch ValueError
+        rejected += 1
+    end
+    policy.remove(b"void")
+    auto unused = rocksdb.CompactionFilterFactory(policy)
+    auto factory = rocksdb.CompactionFilterFactory(policy)
+    unused.close()
+    unused.close()
+    assert not unused.pending() and factory.pending()
+    try
+        policy.keep(b"new")
+    catch RuntimeError
+        rejected += 1
+    end
+    auto options = rocksdb.Options()
+    auto worker = rocksdb.CompactionWorker()
+    try
+        options.setCompactionFilterFactory(factory, false)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        worker.setCompactionFilterFactory(factory, false)
+    catch ValueError
+        rejected += 1
+    end
+    auto shared = rocksdb.SharedCompactionFilter(policy)
+    worker.setSharedCompactionFilter(shared, true)
+    shared.close()
+    try
+        worker.setCompactionFilterFactory(factory, true)
+    catch RuntimeError
+        rejected += 1
+    end
+    options.close()
+    try
+        options.setCompactionFilterFactory(factory, true)
+    catch RuntimeError
+        rejected += 1
+    end
+    auto closed = rocksdb.CompactionWorker()
+    closed.close()
+    try
+        closed.setCompactionFilterFactory(factory, true)
+    catch RuntimeError
+        rejected += 1
+    end
+    policy.close()
+    try
+        auto dead = rocksdb.CompactionFilterFactory(policy)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 8 and factory.pending()
+    auto valid = rocksdb.Options()
+    valid.setCompactionFilterFactory(factory, true)
+    assert not factory.pending()
+    try
+        valid.setCompactionFilterFactory(factory, true)
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        valid.setCompactionFilterFactory(unused, true)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 10
+    // The rejected transfers must not remove the first installed factory.
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    valid.setCreateIfMissing(true)
+    valid.setErrorIfExists(true)
+    valid.setDisableAutoCompactions(true)
+    auto db = rocksdb.openWith(root, valid)
+    try
+        for i in range(3)
+            db.put(b"active", b"keep")
+            db.put(b"void", b"drop")
+            db.flush()
+        end
+        db.compact()
+        assert db.get(b"void") == null and (db.get(b"active") ?? b"") == b"keep"
+    finally
+        db.close()
+    end
+    valid.close()
+    worker.close()
+    factory.close()
+    println("RocksDB factory cancellation and preconditions ok")
+end

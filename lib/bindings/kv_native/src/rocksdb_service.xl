@@ -131,6 +131,12 @@ export class CompactionWorker
         filter._attachWorker(self)
     end
 
+    func setCompactionFilterFactory(CompactionFilterFactory factory, bool allowSnapshotChanges)
+        if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
+        if self.sharedFilter != null then throw RuntimeError "Create a new worker to switch to a filter factory" end
+        factory._installWorker(self._config())
+    end
+
     func setSharedCompactionFilter(SharedCompactionFilter filter, bool allowSnapshotChanges)
         if not allowSnapshotChanges then throw ValueError "RocksDB compaction filters ignore snapshots" end
         point owner = filter._owner()

@@ -1090,6 +1090,10 @@ def main():
             cases.update({'test/rocksdb_undo_read.xl': 'RocksDB balanced read dependencies and transaction locks ok',
                           'test/rocksdb_undo_errors.xl': 'RocksDB read conflict cancellation and lifecycle ok',
                           'examples/choose_dock.xl': 'A17 truck-1, B03 truck-2'})
+        if 'test/rocksdb_factory.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_factory.xl': 'RocksDB prepared factory transfers ok',
+                          'test/rocksdb_factory_errors.xl': 'RocksDB factory cancellation and preconditions ok',
+                          'examples/route_cleanup.xl': 'N12 moved east, B07 kept south'})
         if 'test/rocksdb_filter_levels.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_filter_levels.xl': 'RocksDB shared level rules ok',
                           'test/rocksdb_filter_level_errors.xl': 'RocksDB filter level validation ok',

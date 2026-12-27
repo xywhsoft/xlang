@@ -2,9 +2,7 @@ import rocksdb
 import concurrent
 
 // Keep parcel history, remove expired pickup codes and update the active lane.
-func main(...)
-    string root = env.get("XLANG_KV_PATH") ?? ""
-    if root == "" then throw ValueError "Provide a new database path" end
+func checkWorker(string root, bool prepared)
     auto service = rocksdb.CompactionService(8, 1048576, 120000)
     auto options = rocksdb.Options()
     options.setCreateIfMissing(true)
@@ -38,15 +36,22 @@ func main(...)
                         rules.remove(b"B:26", b"expired")
                         rules.replace(b"C:09", b"south", b"north")
                         worker.setMergeOperator(history)
-                        auto original = rocksdb.CompactionFilter(false)
-                        original.remove(b"C:09")
-                        auto previous = rocksdb.SharedCompactionFilter(original)
-                        worker.setSharedCompactionFilter(previous, true)
-                        previous.close()
-                        original.close()
-                        auto shared = rocksdb.SharedCompactionFilter(rules)
-                        worker.setSharedCompactionFilter(shared, true)
-                        shared.close()
+                        if prepared then
+                            auto factory = rocksdb.CompactionFilterFactory(rules)
+                            worker.setCompactionFilterFactory(factory, true)
+                            assert not factory.pending()
+                            factory.close()
+                        else
+                            auto original = rocksdb.CompactionFilter(false)
+                            original.remove(b"C:09")
+                            auto previous = rocksdb.SharedCompactionFilter(original)
+                            worker.setSharedCompactionFilter(previous, true)
+                            previous.close()
+                            original.close()
+                            auto shared = rocksdb.SharedCompactionFilter(rules)
+                            worker.setSharedCompactionFilter(shared, true)
+                            shared.close()
+                        end
                         worker.setFileChecksumCrc32c()
                         worker.setSstPartitionerFixedPrefix(1)
                         history.close()
@@ -81,9 +86,16 @@ func main(...)
         assert (db.get(b"A:17") ?? b"") == b"received > sorted > shipped"
         assert db.get(b"B:26") == null
         assert (db.get(b"C:09") ?? b"") == b"south"
-        println("RocksDB shared worker filter ok")
     finally
         db.close()
         service.close()
     end
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    checkWorker(root, false)
+    checkWorker(root + "-prepared", true)
+    println("RocksDB shared worker filter ok")
 end

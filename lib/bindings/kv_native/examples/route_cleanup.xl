@@ -1,0 +1,43 @@
+import rocksdb
+
+// Cancel a draft rule, then activate only the approved route change.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Provide a fresh database path" end
+    auto draft = rocksdb.CompactionFilter()
+    draft.remove(b"route/B07")
+    auto discarded = rocksdb.CompactionFilterFactory(draft)
+    draft.close()
+    discarded.close()
+
+    auto approved = rocksdb.CompactionFilter()
+    approved.replace(b"route/N12", b"east", b"west")
+    auto factory = rocksdb.CompactionFilterFactory(approved)
+    approved.close()
+    auto options = rocksdb.Options()
+    try
+        options.setCreateIfMissing(true)
+        options.setErrorIfExists(true)
+        options.setDisableAutoCompactions(true)
+        options.setCompactionFilterFactory(factory, allowSnapshotChanges=true)
+        assert not factory.pending()
+        auto db = rocksdb.openWith(path, options)
+        try
+            options.close()
+            for revision in range(3)
+                db.put(b"route/N12", b"west")
+                db.put(b"route/B07", b"south")
+                db.flush()
+            end
+            db.compact()
+            assert (db.get(b"route/N12") ?? b"") == b"east"
+            assert (db.get(b"route/B07") ?? b"") == b"south"
+            println("N12 moved east, B07 kept south")
+        finally
+            db.close()
+        end
+    finally
+        factory.close()
+        options.close()
+    end
+end

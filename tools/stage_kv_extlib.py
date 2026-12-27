@@ -192,6 +192,8 @@ def main():
                                                'src/rocksdb_merge.xl', 'include/rocksdb_merge_abi.h',
                                                'src/rocksdb_filter.xl', 'include/rocksdb_filter_abi.h',
                                                'examples/prune_catalog.xl', 'test/rocksdb_filter_native.cc',
+                                               'examples/route_cleanup.xl', 'test/rocksdb_factory.xl',
+                                               'test/rocksdb_factory_errors.xl',
                                                'examples/label_archive.xl', 'test/rocksdb_filter_levels.xl',
                                                'test/rocksdb_filter_level_errors.xl',
                                                'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl',
@@ -387,6 +389,7 @@ def main():
         tests.extend(('examples/parcel_route.xl', 'test/rocksdb_merge_values.xl', 'test/rocksdb_merge_lifetime.xl'))
         sources.append('src/rocksdb_filter.xl')
         tests.extend(('examples/closing_stock.xl', 'test/rocksdb_admin.xl', 'test/rocksdb_range_files.xl'))
+        tests.extend(('examples/route_cleanup.xl', 'test/rocksdb_factory.xl', 'test/rocksdb_factory_errors.xl'))
         tests.extend(('examples/label_archive.xl', 'test/rocksdb_filter_levels.xl',
                       'test/rocksdb_filter_level_errors.xl'))
         tests.extend(('examples/prune_catalog.xl', 'test/rocksdb_filter.xl', 'test/rocksdb_filter_lifetime.xl'))
@@ -448,7 +451,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.26.0' if leveldb else '2.39.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.26.0' if leveldb else '2.40.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

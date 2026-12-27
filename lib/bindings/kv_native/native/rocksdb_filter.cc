@@ -130,18 +130,87 @@ int xl_rocksdb_filter_rule_level(void *handle, int action, int exact,
     } catch (...) { return 0; }
 }
 
+namespace {
+using Factory = rocksdb_compactionfilterfactory_t;
+struct FactoryDeleter {
+    void operator()(Factory *factory) const { rocksdb_compactionfilterfactory_destroy(factory); }
+};
+using PendingFactory = std::unique_ptr<Factory, FactoryDeleter>;
+
+PendingFactory prepare_factory(const Ref& ref) {
+    auto state = std::make_unique<Ref>(ref);
+    PendingFactory factory(rocksdb_compactionfilterfactory_create(
+        state.get(), release, make_filter, factory_name));
+    if (factory) state.release();
+    return factory;
+}
+
+// Both pinned setters construct a shared_ptr from the supplied pointer.
+// Ownership passes at entry, even if allocating its control block fails.
+void install_options(rocksdb_options_t *options, PendingFactory factory) {
+    rocksdb_options_set_compaction_filter_factory(options, factory.release());
+    rocksdb_options_set_compaction_filter(options, nullptr);
+}
+
+void install_worker(void *config, PendingFactory factory) {
+#ifdef _WIN32
+    auto *worker = static_cast<rocksdb_compaction_service_options_override_t *>(config);
+    rocksdb_compaction_service_options_override_set_compaction_filter_factory(worker, factory.release());
+#else
+    // The factory stays guarded if constructing temporary options throws.
+    rocksdb_options_t options;
+    install_options(&options, std::move(factory));
+    static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(config)->compaction_filter_factory =
+        std::move(options.rep.compaction_filter_factory);
+#endif
+}
+} // namespace
+
+int xl_rocksdb_factory_prepare(void *handle, void **output) {
+    if (!output) return -1;
+    *output = nullptr;
+    if (!handle) return -1;
+    const Ref& ref = *static_cast<Ref *>(handle);
+    if (ref->rules.empty()) return -1;
+    try {
+        auto factory = prepare_factory(ref);
+        if (!factory) return 0;
+        ref->attached = true;
+        *output = factory.release();
+        return 1;
+    } catch (...) { return 0; }
+}
+
+void xl_rocksdb_factory_close(void *factory) {
+    PendingFactory unused(static_cast<Factory *>(factory));
+}
+
+int xl_rocksdb_factory_options(void *raw, rocksdb_options_t *options) {
+    PendingFactory factory(static_cast<Factory *>(raw));
+    if (!factory || !options) return -1;
+    try {
+        install_options(options, std::move(factory));
+        return 1;
+    } catch (...) { return 0; }
+}
+
+int xl_rocksdb_factory_worker(void *raw, void *config) {
+    PendingFactory factory(static_cast<Factory *>(raw));
+    if (!factory || !config) return -1;
+    try {
+        install_worker(config, std::move(factory));
+        return 1;
+    } catch (...) { return 0; }
+}
+
 template<class Setter>
 static int attach_filter(void *handle, Setter install) {
     try {
         const Ref& ref = *static_cast<Ref *>(handle);
         if (ref->rules.empty()) return -1;
-        auto state = std::make_unique<Ref>(ref);
-        auto *factory = rocksdb_compactionfilterfactory_create(state.get(), release, make_filter, factory_name);
+        auto factory = prepare_factory(ref);
         if (!factory) return 0;
-        state.release();
-        // The setter builds a shared_ptr from the raw factory, disposing the
-        // factory even if allocating the control block throws.
-        install(factory);
+        install(std::move(factory));
         ref->attached = true;
         return 1;
     } catch (...) { return 0; }
@@ -156,9 +225,8 @@ int xl_rocksdb_filter_attach(void *handle, rocksdb_options_t *options) {
             return 1;
         } catch (...) { return 0; }
     }
-    return attach_filter(handle, [options](auto *factory) {
-        rocksdb_options_set_compaction_filter_factory(options, factory);
-        rocksdb_options_set_compaction_filter(options, nullptr);
+    return attach_filter(handle, [options](PendingFactory factory) {
+        install_options(options, std::move(factory));
     });
 }
 
@@ -202,21 +270,9 @@ int xl_rocksdb_shared_worker(void *filter, void *config) {
 
 int xl_rocksdb_filter_worker(void *handle, void *config) {
     if (!handle || !config) return -1;
-#ifdef _WIN32
-    auto *worker = static_cast<rocksdb_compaction_service_options_override_t *>(config);
-    return attach_filter(handle, [worker](auto *factory) {
-        rocksdb_compaction_service_options_override_set_compaction_filter_factory(worker, factory);
+    return attach_filter(handle, [config](PendingFactory factory) {
+        install_worker(config, std::move(factory));
     });
-#else
-    try {
-        rocksdb_options_t options;
-        int rc = xl_rocksdb_filter_attach(handle, &options);
-        if (rc == 1)
-            static_cast<ROCKSDB_NAMESPACE::CompactionServiceOptionsOverride *>(config)->compaction_filter_factory =
-                std::move(options.rep.compaction_filter_factory);
-        return rc;
-    } catch (...) { return 0; }
-#endif
 }
 
 void xl_rocksdb_filter_stats(void *handle, uint64_t *created, uint64_t *skipped,

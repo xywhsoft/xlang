@@ -54,7 +54,51 @@ static void check_levels() {
     xl_rocksdb_filter_close(handle);
 }
 
+static void check_pending_factories() {
+    auto *handle = static_cast<Ref *>(xl_rocksdb_filter_new(1, 0));
+    assert(handle);
+    std::weak_ptr<Policy> saved = *handle;
+    void *pending = handle;
+    assert(xl_rocksdb_factory_prepare(handle, &pending) < 0 && !pending);
+    assert(xl_rocksdb_factory_prepare(nullptr, &pending) < 0 && !pending);
+    assert(xl_rocksdb_factory_prepare(handle, nullptr) < 0);
+    assert(xl_rocksdb_filter_rule(handle, Remove, 1, "k", 1, 0, nullptr, 0, nullptr, 0) == 1);
+    reject_factory = true;
+    assert(!xl_rocksdb_factory_prepare(handle, &pending) && !pending);
+    assert(saved.use_count() == 1 && !(*handle)->attached);
+    reject_factory = false;
+    for (int i = 0; i < 64; ++i) {
+        assert(xl_rocksdb_factory_prepare(handle, &pending) == 1 && pending);
+        assert(saved.use_count() == 2 && (*handle)->attached);
+        xl_rocksdb_factory_close(pending);
+        assert(saved.use_count() == 1);
+    }
+    xl_rocksdb_factory_close(nullptr);
+    assert(xl_rocksdb_factory_prepare(handle, &pending) == 1);
+    assert(xl_rocksdb_factory_options(pending, nullptr) < 0 && saved.use_count() == 1);
+    assert(xl_rocksdb_factory_prepare(handle, &pending) == 1);
+    assert(xl_rocksdb_factory_worker(pending, nullptr) < 0 && saved.use_count() == 1);
+
+    auto *target = rocksdb_options_create();
+    assert(target && xl_rocksdb_factory_options(nullptr, target) < 0);
+    assert(xl_rocksdb_factory_prepare(handle, &pending) == 1);
+    assert(xl_rocksdb_factory_options(pending, target) == 1 && saved.use_count() == 2);
+    auto *copy = rocksdb_options_create_copy(target);
+    assert(copy);
+    assert(xl_rocksdb_factory_prepare(handle, &pending) == 1);
+    assert(xl_rocksdb_factory_options(pending, target) == 1 && saved.use_count() == 3);
+    rocksdb_options_destroy(target);
+    assert(saved.use_count() == 2);
+    assert(xl_rocksdb_factory_prepare(handle, &pending) == 1);
+    xl_rocksdb_filter_close(handle);
+    rocksdb_options_destroy(copy);
+    assert(saved.use_count() == 1);
+    xl_rocksdb_factory_close(pending);
+    assert(saved.expired());
+}
+
 int main() {
+    check_pending_factories();
     check_levels();
     void *raw = nullptr;
     auto *shared = static_cast<Ref *>(xl_rocksdb_filter_new(0, 0));
@@ -96,11 +140,16 @@ int main() {
 #ifdef _WIN32
         assert(config);
 #endif
+        void *pending = nullptr;
+        assert(xl_rocksdb_factory_prepare(handle, &pending) == 1 && pending);
+        xl_rocksdb_factory_close(pending);
         assert(xl_rocksdb_filter_worker(handle, nullptr) <= 0);
         assert(xl_rocksdb_filter_worker(nullptr, config) <= 0);
         reject_factory = true;
         assert(!xl_rocksdb_filter_worker(handle, config) && saved.use_count() == 1);
         reject_factory = false;
+        assert(xl_rocksdb_factory_prepare(handle, &pending) == 1);
+        assert(xl_rocksdb_factory_worker(pending, config) == 1 && saved.use_count() == 2);
         assert(xl_rocksdb_filter_worker(handle, config) == 1 && saved.use_count() == 2);
         assert(xl_rocksdb_filter_worker(handle, config) == 1 && saved.use_count() == 2);
 #ifdef _WIN32

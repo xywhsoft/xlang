@@ -18,6 +18,12 @@ XL_ROCKS_API int xl_rocksdb_filter_rule_level(void *handle, int action, int exac
                                              const void *key, size_t key_size,
                                              int conditional, const void *value, size_t value_size,
                                              const void *replacement, size_t replacement_size, int level);
+/* Preparation freezes a nonempty policy. Both install operations consume
+ * the prepared factory even on failure. Close only an unused factory. */
+XL_ROCKS_API int xl_rocksdb_factory_prepare(void *handle, void **output);
+XL_ROCKS_API void xl_rocksdb_factory_close(void *factory);
+XL_ROCKS_API int xl_rocksdb_factory_options(void *factory, rocksdb_options_t *options);
+XL_ROCKS_API int xl_rocksdb_factory_worker(void *factory, void *config);
 /* share creates a raw filter. take consumes it even if allocating the owner fails. */
 XL_ROCKS_API int xl_rocksdb_filter_share(void *handle, void **output);
 XL_ROCKS_API void *xl_rocksdb_shared_take(void *filter);

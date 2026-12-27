@@ -1,0 +1,52 @@
+import rocksdb
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Provide a new database path" end
+    auto rules = rocksdb.CompactionFilter()
+    rules.remove(b"key\0void", b"")
+    auto first = rocksdb.CompactionFilterFactory(rules)
+    auto second = rocksdb.CompactionFilterFactory(rules)
+    auto alias = first
+    auto options = rocksdb.Options()
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    options.setDisableAutoCompactions(true)
+    auto direct = rocksdb.CompactionFilter(false)
+    direct.remove(b"key\0keep")
+    auto shared = rocksdb.SharedCompactionFilter(direct)
+    options.setSharedCompactionFilter(shared, true)
+    shared.close()
+    direct.close()
+    options.setCompactionFilterFactory(first, true)
+    assert not alias.pending() and second.pending()
+    alias.close()
+    first.close()
+    auto copy = options.copy()
+    options.clearCompactionFilter()
+    options.close()
+    auto worker = rocksdb.CompactionWorker()
+    worker.setCompactionFilterFactory(second, true)
+    assert not second.pending()
+    second.close()
+    worker.close()
+
+    auto db = rocksdb.openWith(root, copy)
+    copy.close()
+    try
+        for round in range(3)
+            db.put(b"key\0void", b"")
+            db.put(b"key\0keep", b"")
+            db.flush()
+        end
+        db.compact()
+        assert db.get(b"key\0void") == null
+        assert (db.get(b"key\0keep") ?? b"missing") == b""
+        auto totals = rules.stats()
+        assert totals.removed == 1 and totals.failures == 0 and totals.created > 0
+    finally
+        db.close()
+        rules.close()
+    end
+    println("RocksDB prepared factory transfers ok")
+end
