@@ -1,0 +1,64 @@
+{
+  "scope": "Linux x64 source XHTTP retry checks in an offline VM. Each input is compiled independently and executed in addition to JIT.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "windows": "xrt-http-query-retries-20261227.json",
+  "linux": {
+    "platform": "linux_x64",
+    "vm": 429,
+    "emulator": "QEMU TCG",
+    "network": "none",
+    "inputs": 857,
+    "filesCheckedInGuest": 856,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "cases": {
+      "xhttp/test/query_snapshot_contract.xl": {
+        "compiled": 164.28,
+        "image": "1b23dcc3c4ff422eca084ebb3803fece19c5ea1ff3c537df633f0ca119d08f0e",
+        "inputs": "eb94a051f3a92e431f865fd877986eacf83baf84c13599605c8633d3d3a63d8e",
+        "jit": "xhttp query snapshot checks passed",
+        "runtime": 0.41,
+        "standalone": "xhttp query snapshot checks passed",
+        "jitSeconds": 90.72,
+        "trackedFiles": 227
+      },
+      "xhttp/test/url_allocation_failures.xl": {
+        "compiled": 151.57,
+        "image": "25b7ce0be1c9f43a71b0d7cb988b5fb8097661f0ee0f1867b37f3e693f2af250",
+        "inputs": "4816dcd86dc862dec6b4ac13c515e83a9982edacdb7c7c2dada2bc5467642653",
+        "jit": "xhttp allocation failure checks passed",
+        "runtime": 0.53,
+        "standalone": "xhttp allocation failure checks passed",
+        "jitSeconds": 89.63,
+        "trackedFiles": 239
+      }
+    }
+  },
+  "notes": [
+    "The host checked all staged files. In the guest, the input list excluded the digest file itself. The guest verified both standalone input manifests and executable hashes.",
+    "Elapsed VM times are diagnostic only. No Linux benchmark, native link or delivery result is inferred."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ai459/query429.log": "d064e0aec68d2890a98741b8585535987728037afe76e95b72b074f1fd8fd7cd",
+    "ai459/pass25e-429/vm.log": "dc9570d20fcb28932e6446aa84547563a63bfd202e1ee61ac76bcee3d89382c0",
+    "ai459/linux_query429.py": "d6702c8a9cfa2939169a8f878b6d74c1a985646d944c015dd87412fea1d30653",
+    "ai459/pass25e-429/pinned.json": "c47d133274cceb4e4154cebd793b60947e1cd3147f2726199824ec8cbe89add7",
+    "ai459/pass25e-429/start": "e450382188c2564d988bb4ca3b2c1e784d6ba777fbca56208662db49c86918fb",
+    "ai459/pass25e-429/boot-local.py": "bd72b4b62b52949f1c926581f036d483e94721507157e9f54490b0c6da06e1cc",
+    "ai459/pass25e-429/image-local.py": "e8e454d0c7cd0d2fa523d2a5bf51cdc7583f6f987573dda28dbeec8b72d8ca78",
+    "ai459/pass25e-429/inputs/files.json": "37a59fcf3154b45c67290129098a73de88a0b105a55c241b8200b1ce4f2c6029",
+    "ai459/pass25e-429/inputs/cases.json": "c1ff689eccb22e2f1e662be56526854c65f8deaff75de2d4e08ac186e4365f57",
+    "ai459/pass25e-429/inputs/verify.py": "06acce9d7e2f84a371e838ab13be49f697ef785fd5966271f46e36ad64b544fb",
+    "ai459/pass25e-429/inputs/extlibs/xhttp/test/query_snapshot_contract.xl": "ac2613c844afe798556d4e10952e29b32301ee63b7405772711e5ca7d92ec2f0",
+    "ai459/pass25e-429/inputs/extlibs/xhttp/test/url_allocation_failures.xl": "a171c96cb9151bbf61cde6929ee3a72d7c97cc5a2b0604f84088e17acf9412f9",
+    "ai459/pass25e-429/inputs/extlibs/xhttp/src/query_params.xl": "9fa5ea4e07a0154de8230996da0db5891783d2baaa9dc6c0c4bbb2fdb4d23046",
+    "ai459/pass25e-429/inputs/extlibs/xhttp/native/query_params.c": "de5dea9c2b1ba4ab94caada672f39e63a23dd10671db5b19be3be174657b1bff",
+    "ai459/pass25e-429/inputs/extlibs/xhttp/include/xlang_xhttp_query_params.h": "fa3d588fce7c6dde7ac62fb14a2796c31c3e07304e3da9d7a26cab8aa69b6b8d",
+    "ai459/pass25e-429/inputs/extlibs/xhttp/upstream.json": "f57c88558b0aaebd8a29f8ade0a53eaa3defbf300bcbc8940e828e0df880bc9e"
+  }
+}
