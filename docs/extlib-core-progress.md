@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。已复测 `vectordb` 的标签索引。下一批验证 Linux x64 AOT，扩展 `embeddings` 模型读取和 `dataframe` 表操作。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。已复测 `vectordb` 的标签索引。Linux x64 AOT 已验证 `vectordb`。下一批扩展 `embeddings` 模型读取和 `dataframe` 表操作。
 
 ### 原生机器学习包设计
 
@@ -299,6 +299,8 @@
 [7 个入口](../dev/release-materials/provenance/core-ui-ratatui-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。核对组合字符、中文宽度、非法内容和重定向。在伪终端启动范例、发送选择键与回车、核对进度变化和光标恢复。锁定 Rust 依赖并保留声明，两份独立归档相同。Linux、动态调整尺寸回归和鼠标支持待验证或开发。
 
 ### 已验证的源码候选
+
+[vectordb 1.3.0 的 10 个入口](../dev/release-materials/provenance/core-data-vectordb-linux-x64-20261228.json)在 Windows 主机交叉编译为 Linux x64 ELF，在不联网的 Tiny Core 虚拟机内逐一运行。覆盖旧用例、范例、标签索引、快照、异常和独立的四种度量对照。核对返回码及输出字节。复查命令为 `python -B tools/check_core_linux_aot.py vectordb --work C:/xlang-dev-materials/core-extlibs`。需要配套的 Linux x64 Clang 工具链、CorePure64-16.2.iso、QEMU 和 7-Zip，可用 `--vm` 和 `--seven` 指定路径。此项为 Linux AOT 证据，Windows 统计单列。Linux 本机 JIT 未测。
 
 [vectordb 1.3.0](../lib/bindings/vectordb/README.md) 增加可选标签索引。写入、修改标签和删除时同步维护，筛选、批量检索和分页从最小的匹配组开始。快照仍兼容旧格式，重新打开后按需建索引。用 `python -B tools/check_vectordb_extlib.py --work C:/xlang-dev-materials/core-extlibs --verify-rebuild` 复查。
 

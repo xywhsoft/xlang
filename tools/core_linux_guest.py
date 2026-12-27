@@ -53,10 +53,12 @@ def initrd(folder, files, boot):
 
 @contextmanager
 def start(folder, qemu, boot, guest_port, ram=3072):
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
-    net = f"user,model=e1000,restrict=on,hostfwd=tcp:127.0.0.1:{port}-:{guest_port}"
+    port, net = None, "none"
+    if guest_port is not None:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        net = f"user,model=e1000,restrict=on,hostfwd=tcp:127.0.0.1:{port}-:{guest_port}"
     args = [qemu, "-L", qemu.parent / "share", "-display", "none", "-monitor", "none", "-no-reboot",
             "-serial", "file:serial.log", "-accel", "tcg", "-smp", "2", "-cpu", "max", "-m", str(ram),
             "-kernel", boot / "vmlinuz64", "-initrd", folder / "guest.img", "-nic", net,

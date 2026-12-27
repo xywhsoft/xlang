@@ -1,0 +1,147 @@
+"""Cross-build selected source packages on Windows and run the ELF tests in isolated Linux RAM."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+from check_core_extlibs import PACKAGES, reference_case, require_typed_catches
+from check_ml_extlibs import ROOT, WINDOWS, XL, compiler_identity, fixtures, sha, tree
+from core_device_guest import CLANG
+from core_linux_guest import initrd, prepare_guest, start
+
+
+INIT = """#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+[ -e /lib64 ] || ln -s /lib /lib64
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+test -c /dev/null || exit 1
+mkdir -p /tmp
+cd /tmp || exit 1
+failed() {
+    echo "FAILED $1"
+    head -c 1200 /tmp/current
+    poweroff -f
+    exit 1
+}
+"""
+
+
+def stage(work, name):
+    packages = {}
+    for dep in (["vectordb", name] if name == "embeddings" else [name]):
+        folder = work / "extlibs" / dep
+        shutil.copytree(PACKAGES / dep, folder)
+        packages[dep] = tree(folder)
+        for source in folder.rglob("*.xl"):
+            require_typed_catches(source)
+    return work / "extlibs" / name, packages
+
+
+def cases(package, work):
+    for source, expected in fixtures(package, work):
+        args = ""
+        if package.name == "embeddings" and source.parent == package / "examples":
+            args = " /drinks.vec"
+        yield source, expected, args
+    if package.name == "vectordb":
+        source, expected = reference_case(work)
+        yield source, expected, ""
+    if package.name == "dataframe":
+        from check_dataframe_extlib import sql_reference
+        source, expected, _ = sql_reference(work)
+        yield source, expected, ""
+
+
+def prepare(work, package):
+    tests, files, script = [], {}, [INIT]
+    env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
+    if package.name == "embeddings":
+        files["drinks.vec"] = (package / "examples/drinks.vec").read_bytes()
+    for i, (source, expected, args) in enumerate(cases(package, work)):
+        name = f"test-{i}"
+        target = work / name
+        options = ["--target", "linux_x64", "--extlibs", package.parent]
+        require_typed_catches(source)
+        subprocess.run([XL, "check", source, *options], cwd=work, env=env, check=True, timeout=240)
+        subprocess.run([XL, "build", source, *options, "--cc", "clang", "-O0",
+                        "--object-cache", work / "cache", "-o", target],
+                       cwd=work, env=env, check=True, timeout=1200)
+        elf = target.read_bytes()
+        if elf[:6] != b"\x7fELF\x02\x01" or elf[18:20] != b"\x3e\x00":
+            raise ValueError(f"Not Linux x64 ELF: {target}")
+        files[name] = elf
+        # Compare raw stdout in the guest. Serial-console newline conversion must
+        # not turn failed output checks into successful ones.
+        script.append(f"/{name}{args} >current 2>&1 || failed {name}")
+        if expected:
+            files[f"expected-{i}"] = expected.encode("utf-8")
+            script.append(f"cmp current /expected-{i} || failed {name}")
+        else:
+            script.append(f"test ! -s current || failed {name}")
+        script.append(f"echo PASSED-{i}")
+        base = work if source.is_relative_to(work) else ROOT
+        tests.append({"source": source.relative_to(base).as_posix(), "sha256": sha(source),
+                      "elfSha256": sha(target), "stdoutSha256": hashlib.sha256(expected.encode()).hexdigest()})
+        print(f"BUILT {source.name}", flush=True)
+    script.extend(["echo ALL-PASSED", "poweroff -f", ""])
+    files["test-init"] = "\n".join(script).encode("ascii")
+    return tests, files
+
+
+def run(work, qemu, tests, files):
+    log = work / "serial.log"
+    try:
+        initrd(work, files, work)
+        with start(work, qemu, work, None, 1024) as (proc, _):
+            proc.wait(timeout=600)
+    finally:
+        (work / "guest.img").unlink(missing_ok=True)
+    lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
+    expected = [f"PASSED-{i}" for i in range(len(tests))] + ["ALL-PASSED"]
+    if proc.returncode or [line for line in lines if line.startswith(("PASSED-", "ALL-", "FAILED"))] != expected:
+        raise RuntimeError(f"Linux execution failed in {log}: {lines[-20:]}")
+    return sha(log)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe"))
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
+    parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if not WINDOWS or base.is_relative_to(ROOT):
+        parser.error("Run on Windows with a work directory outside the repository")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix=f"{args.name}-linux_x64-", dir=base))
+    print(work, flush=True)
+    compiler = compiler_identity()
+    builders = {name: sha(ROOT / "tools" / name) for name in (
+        "check_core_linux_aot.py", "check_core_extlibs.py", "check_dataframe_extlib.py", "check_ml_extlibs.py",
+        "core_linux_guest.py", "core_device_guest.py")}
+    qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
+    guest["clangSha256"] = sha(CLANG)
+    package, sources = stage(work, args.name)
+    tests, files = prepare(work, package)
+    log_hash = run(work, qemu, tests, files)
+    if compiler_identity() != compiler or any(tree(PACKAGES / k) != v for k, v in sources.items()):
+        raise RuntimeError("Bindings or compiler changed during verification")
+    if any(sha(ROOT / "tools" / name) != expected for name, expected in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
+    report = {"name": args.name, "platform": "linux_x64", "host": "win_x64", "compiler": compiler,
+              "installed": False, "sources": sources[args.name], "tests": tests, "guest": guest,
+              "dependencies": {k: v for k, v in sources.items() if k != args.name},
+              "builders": builders, "serialSha256": log_hash,
+              "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output"]}
+    (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(tests)} Linux AOT cases for {args.name}")
+
+
+if __name__ == "__main__":
+    main()
