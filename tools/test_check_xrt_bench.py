@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+import check_xhttp_server_bench as driver
 import check_xrt_bench as bench
 
 
@@ -46,6 +47,29 @@ class PairedBenchTests(unittest.TestCase):
         for out in (xl.parent, xl.parent / "run", bench.BINDINGS / "test", bench.ROOT / "release/results"):
             with self.assertRaisesRegex(ValueError, "outside the SDK"):
                 bench.measure(xl, out, None, "both", 1, 10)
+
+    def test_delay_precedes_both_sides_of_each_pair(self):
+        image = self.root / "bench"
+        for delay in (0, 4500):
+            raw = self.root / f"samples-{delay}.jsonl"
+            events = []
+
+            def run(command, folder, env, timeout):
+                self.assertEqual((command[0], folder, timeout), (image, image.parent, 90))
+                events.append(command[1:])
+                return "1 0.1 0 0\n8 0.2 0 0\n"
+
+            with patch.object(driver.time, "sleep", side_effect=events.append), patch.object(driver, "run", run):
+                driver.collect_samples(raw, image, {}, 2, 8, ["dispatch"], delay)
+            args = [[kind, "8", "dispatch"] for kind in ("c", "xlang", "xlang", "c")]
+            self.assertEqual(events, [step for row in args for step in (4.5, row)] if delay else args)
+            self.assertEqual([json.loads(line)["args"] for line in raw.read_text().splitlines()], args)
+            self.assertEqual(driver.summarize(raw, 2, 8)["warm"]["c"]["samples"], 2)
+
+    def test_invalid_delay_before_build(self):
+        for value in (-1, 0.5, True, 2**31):
+            with self.assertRaisesRegex(ValueError, "millisecond delay"):
+                bench.measure(self.root / "sdk/xl", self.root / "out", None, "both", 1, 10, sample_delay_ms=value)
 
     def test_sources_and_resident_header(self):
         packages = self.root / "extlibs"
@@ -227,12 +251,27 @@ class PairedBenchTests(unittest.TestCase):
                            scenarioArgs=[scenario], compilerSha256=bench.digest(compiler),
                            imageSha256=bench.digest(image), inputsSha256=bench.digest(inputs),
                            samplesSha256=bench.digest(raw), measurements=bench.summarize(raw, pairs, warm))
+                if kwargs.get("sample_delay_ms"):
+                    row["sampleDelayMs"] = kwargs["sample_delay_ms"]
                 (folder / "report.json").write_text(json.dumps(row))
 
         out = self.root / "results"
         args = (xl, out, ["xcron"], "static", 1, 4)
         with patch.object(bench, "measure_installed", side_effect=collect):
             result = bench.measure(*args)
+            paced = (xl, self.root / "paced", *args[2:])
+            delayed = bench.measure(*paced, sample_delay_ms=900)
+        self.assertEqual(delayed["sampleDelayMs"], 900)
+        self.assertNotIn("sampleDelayMs", result)
+        self.assertEqual(bench.measure(*paced, sample_delay_ms=900, verify_only=True), delayed)
+        with self.assertRaisesRegex(ValueError, "parameters changed"):
+            bench.measure(*paced, verify_only=True)
+        case = paced[1] / "xcron/static/compile/report.json"
+        altered = bench.read(case)
+        del altered["sampleDelayMs"]
+        case.write_text(json.dumps(altered))
+        with self.assertRaisesRegex(ValueError, "stale benchmark"):
+            bench.measure(*paced, sample_delay_ms=900, verify_only=True)
         self.assertEqual(result["schema"], 2)
         report = out / "report.json"
         before = {f: (f.stat().st_mtime_ns, f.read_bytes()) for f in out.rglob("*") if f.is_file()}

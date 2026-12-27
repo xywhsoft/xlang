@@ -106,7 +106,7 @@ def verify_sources(inputs, packages, name, case, source, reference, mode):
     return proof
 
 
-def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=None):
+def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=None, sample_delay_ms=0):
     """Recompute results from raw stdout before publishing a summary."""
     report = read(folder / "report.json")
     raw = folder / "samples.jsonl"
@@ -118,6 +118,7 @@ def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=Non
                 or (scenario_args is not None and scenario_args != recorded)):
             raise ValueError(f"unexpected benchmark scenario at {folder}")
     if (report["linkage"] != mode or report["pairs"] != pairs or report["warm"] != warm
+            or report.get("sampleDelayMs", 0) != sample_delay_ms
             or report["compilerSha256"] != compiler or report["imageSha256"] != digest(image)
             or report["inputsSha256"] != digest(folder.parent / "inputs.json")
             or report["samplesSha256"] != digest(raw)
@@ -126,7 +127,7 @@ def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=Non
     return report
 
 
-def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_only=False):
+def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_only=False, sample_delay_ms=0):
     """Check the same inputs, executables and samples on initial collection and later replay."""
     selected = selection(names, linkage)
     if (out.is_relative_to(xl.parent) or out.is_relative_to((ROOT / "release").resolve())
@@ -134,6 +135,8 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
         raise ValueError("use a fresh benchmark directory outside the SDK and bindings")
     if pairs < 1 or not 1 <= warm <= 1000:
         raise ValueError("use positive pairs and 1 to 1000 warm iterations")
+    if type(sample_delay_ms) is not int or not 0 <= sample_delay_ms <= 2147483647:
+        raise ValueError("use a nonnegative 32-bit millisecond delay")
     if verify_only and xhttp_build is not None:
         raise ValueError("--xhttp-build is only used when compiling benchmarks")
     packages = xl.parent / "extlibs"
@@ -146,7 +149,8 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
         saved = read(out / "report.json")
         schema = saved["schema"]
         if (schema not in (1, 2) or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
-                or saved["pairs"] != pairs or saved["warm"] != warm):
+                or saved["pairs"] != pairs or saved["warm"] != warm
+                or saved.get("sampleDelayMs", 0) != sample_delay_ms):
             raise ValueError("benchmark SDK or run parameters changed")
         if not isinstance(saved["packages"], dict):
             raise ValueError("invalid benchmark package summary")
@@ -165,7 +169,8 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
         if not verify_only:
             print(f"Building {name} ({mode})", flush=True)
             measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
-                              peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build)
+                              peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build,
+                              sample_delay_ms=sample_delay_ms)
         proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode)
         image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
         artifact = proof["artifact"]
@@ -176,7 +181,7 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
             folder = work / scenario
             args = [scenario] if len(case.scenarios) > 1 else []
             report = verify_pair(folder, image, compiler, mode, pairs, warm,
-                                 scenario_args=args if schema == 2 else None)
+                                 scenario_args=args if schema == 2 else None, sample_delay_ms=sample_delay_ms)
             cases[scenario] = dict(reportSha256=digest(folder / "report.json"), measurements=report["measurements"])
         results.setdefault(name, {})[mode] = dict(
             sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=digest(image),
@@ -185,6 +190,8 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
         raise ValueError("the installed kit changed during benchmarking")
     result = dict(schema=schema, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
                   packages=results, scope="Selected workloads. Cold is the first measured call after setup.")
+    if sample_delay_ms:
+        result["sampleDelayMs"] = sample_delay_ms
     if verify_only:
         if saved != result:
             raise ValueError("benchmark summary differs from verified samples and inputs")
@@ -214,13 +221,15 @@ if __name__ == "__main__":
     parser.add_argument("--linkage", choices=("static", "dynamic", "both"), default="both")
     parser.add_argument("--pairs", type=int, default=5)
     parser.add_argument("--warm", type=int, default=128)
+    parser.add_argument("--sample-delay-ms", type=int, default=0,
+                        help="wait before each sample process, outside timing (useful for loopback connections)")
     parser.add_argument("--xhttp-build", type=Path)
     parser.add_argument("--verify-only", action="store_true",
                         help="recheck --out with the original SDK, sources and options without running programs")
     args = parser.parse_args()
     try:
         verified = measure(args.xl.resolve(), args.out.resolve(), args.package, args.linkage, args.pairs, args.warm,
-                           args.xhttp_build, verify_only=args.verify_only)
+                           args.xhttp_build, verify_only=args.verify_only, sample_delay_ms=args.sample_delay_ms)
         print(allocation_summary(verified))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"XRT paired benchmark failed: {error}\n")

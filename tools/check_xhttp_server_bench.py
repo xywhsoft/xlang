@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 from statistics import median
 import subprocess
+import time
 
 from check_xhttp_native import ENGINE_NAMES
 from check_xhttp_policy import artifacts
@@ -76,7 +77,19 @@ def summarize(path, pairs, warm, *, scenario_args=None):
     return result
 
 
-def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios, xhttp_build=None):
+def collect_samples(raw, image, env, pairs, warm, args, sample_delay_ms):
+    """Space out short-lived connections outside the measured process."""
+    with raw.open("x", encoding="utf-8") as stream:
+        for pair, kind in order(pairs):
+            command = [image, kind, str(warm), *args]
+            if sample_delay_ms:
+                time.sleep(sample_delay_ms / 1000)
+            stdout = run(command, image.parent, env, timeout=90)
+            print(json.dumps(dict(pair=pair, kind=kind, args=command[1:], stdout=stdout)), file=stream, flush=True)
+
+
+def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference, peers, scenarios,
+                      xhttp_build=None, sample_delay_ms=0):
     packages = xl.parent / "extlibs"
     if "xhttp-server" in peers:
         check_server_adapters(packages, xhttp_build)
@@ -115,16 +128,14 @@ def measure_installed(xl, out, workload, mode, pairs, warm, *, source, reference
             env["LD_LIBRARY_PATH"] = str(out)
     common = {"imageSha256": sha256(image), "inputsSha256": sha256(inputs), "imports": imports,
               "compilerSha256": sha256(xl), "linkage": mode, "pairs": pairs, "warm": warm}
+    if sample_delay_ms:
+        common["sampleDelayMs"] = sample_delay_ms
     for scenario in scenarios:
         directory = out / scenario
         directory.mkdir()
         raw = directory / "samples.jsonl"
         args = [scenario] if len(scenarios) > 1 else []
-        with raw.open("x", encoding="utf-8") as stream:
-            for pair, kind in order(pairs):
-                command = [image, kind, str(warm), *args]
-                stdout = run(command, out, env, timeout=90)
-                print(json.dumps(dict(pair=pair, kind=kind, args=command[1:], stdout=stdout)), file=stream, flush=True)
+        collect_samples(raw, image, env, pairs, warm, args, sample_delay_ms)
         report = dict(common, scenario=scenario, scenarioArgs=args, samplesSha256=sha256(raw),
                       measurements=summarize(raw, pairs, warm, scenario_args=args))
         target = directory / "report.json"
