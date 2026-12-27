@@ -247,7 +247,9 @@ python -B -X utf8 dev/extlibs/qualification/check_modbus.py
 
 [回环测试](../../dev/extlibs/qualification/modbus_loopback.xl)只访问本机临时端口。每个运行模式建立 14 条连接，核对 18 次实际请求，覆盖分片、合法设备异常后复用、错配后中止、半关闭、总超时和重连。两版编译器共通过 72 次请求。Windows Clang 独立程序另通过 18 次。
 
-普通运行包和可移植目录已逐文件比对。只更新两份锁文件中的 Modbus 指纹，未合并其他包的既有差异。默认 Clang 构建确认从可移植目录加载该包，Windows x64、Linux x64 和 Android ARM64 均通过边界用例与回环程序的编译、链接和目标架构检查。Linux 和 Android 的执行结果另计，真实设备和长期负载仍待验证。详见[验收记录](../../dev/release-materials/provenance/extlib-maintenance-modbus-20261227.json)。
+普通运行包和可移植目录已逐文件比对。只更新两份锁文件中的 Modbus 指纹，未合并其他包的既有差异。默认 Clang 构建确认从可移植目录加载该包，Windows x64、Linux x64 和 Android ARM64 均通过边界用例与回环程序的编译、链接和目标架构检查。详见[Windows 与交叉构建记录](../../dev/release-materials/provenance/extlib-maintenance-modbus-20261227.json)。
+
+[Linux 运行复验](../../dev/release-materials/provenance/extlib-maintenance-modbus-linux-20261227.json)使用项目的离线 Debian x64 环境，只启用虚拟机内部回环。先校验 669 个输入，再运行两个交叉编译产物。Linux 源码版编译器对回环、帧边界、分配失败和原生内存检查各执行一次 JIT 和一次独立程序。共核对 54 次回环请求，原生检查覆盖 67 个分配失败点。尚待 Android 实机、真实设备和长期负载验证。
 
 ## 维护边界
 
@@ -314,7 +316,7 @@ python -B -X utf8 dev/extlibs/qualification/check_modbus.py
 | `imagehash` | 图像哈希与相似度 | Linux 对应安装缺 stb_image，另有依赖包构造器问题。 | 待复验 |
 | `ini` | INI 配置读写 | 历史 GCC 内部错误和 WSL 挂载盘风险仍缺结论。 | 待复验 |
 | `memcached` | 文本协议与单命令客户端 | 旧用例传入 string，当前入口要求 Buffer。包内基础和边界两例通过，未接外部服务。 | Windows 回环通过，待实服复验 |
-| `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 两版通过帧、内存、回环和示例，三目标链接通过，Linux、Android 运行和设备待验 |
+| `modbus` | Modbus TCP 部分读写与帧解析 | 旧样例应答长度标为 5，实际有 7 字节。仅在副本改成 7 后两种运行都通过。 | Windows 与离线 Linux 通过帧、内存和回环，Android 已链接，设备与长期负载待验 |
 | `msgpack` | MessagePack 编解码 | 双平台包级记录完整，IDE 目录绑定待确认。 | 待复验 |
 | `pkcs` | PKCS 与 DER 处理 | 非法 OID 拒绝后的错误诊断仍有异常，需复测 XRT。 | 待复验 |
 | `sqlite` | SQLite 数据库 | 双平台有完整通过记录，历史产物截断、异常退出仍待核清。 | 待复验 |

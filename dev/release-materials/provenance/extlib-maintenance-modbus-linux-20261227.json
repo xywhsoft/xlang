@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-27",
+  "platform": "linux_x64",
+  "runtime": "Offline Debian x64 QEMU TCG, no NIC, guest loopback only",
+  "externalPublishPerformed": false,
+  "previous": "extlib-maintenance-modbus-20261227.json",
+  "packageSha256": "79b5735c2301608e7596efa1486a932f8aec43727fdd43f29263e714b143176b",
+  "tools": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+  },
+  "xrtHeader": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "guestInputs": 669,
+  "guestManifest": "e59a350dd0decaf254dacc3e626cff20983e4d626766a4f5c9a545a9c4193a25",
+  "guestScript": "16160a36f041d7ba18625471d5d9686358883e371786f556a927829fcaf7ea58",
+  "logSha256": "4f1eea4cc687c64f065b30a836ad2744b6c48cad4133fd5ce81b39a90ce8e36a",
+  "results": {
+    "cross-boundaries": "modbus boundaries ok\n",
+    "cross-loopback": {
+      "connections": 14,
+      "requests": 18,
+      "timeoutSeconds": 5.089
+    },
+    "dev/extlibs/qualification/modbus_loopback.xl-jit": {
+      "connections": 14,
+      "requests": 18,
+      "timeoutSeconds": 5.003
+    },
+    "dev/extlibs/qualification/modbus_loopback.xl-exe": {
+      "inputs": 125,
+      "manifest": "9835be94fc3a05fe9f71610366f9000a78368b1dcba94c5a676488ccedea1e42",
+      "out": {
+        "connections": 14,
+        "requests": 18,
+        "timeoutSeconds": 5.003
+      },
+      "sha256": "882a63087521754400cac1c9a409efde6a12ff59c063c19cbe8a22a15296602d"
+    },
+    "extlibs/modbus/test/boundaries.xl-jit": "modbus boundaries ok\n",
+    "extlibs/modbus/test/boundaries.xl-exe": {
+      "inputs": 129,
+      "manifest": "4b656db56f24e93f0187d9ba66ba327d2d15adbbef99d735cbc75151af02beb3",
+      "out": "modbus boundaries ok\n",
+      "sha256": "315669e875444278c1fd737dd721e9196db83e0410c680fa7696afd3fd2d65a1"
+    },
+    "extlibs/modbus/test/allocations.xl-jit": "modbus allocations ok\n",
+    "extlibs/modbus/test/allocations.xl-exe": {
+      "inputs": 124,
+      "manifest": "61b287df161e8ffe4661d4ea9e74c86bec1c29c5fcc2ca7a1eff5fe707161e00",
+      "out": "modbus allocations ok\n",
+      "sha256": "33436857ee5b97745f0df1fc4c5c5800f136dadd614ffedbe3bd89019944566a"
+    },
+    "extlibs/modbus/test/safety_c.c-jit": "modbus native ok: 67 allocation failures, 8 success paths\n",
+    "extlibs/modbus/test/safety_c.c-exe": {
+      "inputs": 4,
+      "manifest": "ec47a4b9f7592ccc035308f9aefafc5f3914a80b58e843d387ea2e829f05c4a5",
+      "out": "modbus native ok: 67 allocation failures, 8 success paths\n",
+      "sha256": "636c6c8bd3d2a67da8f2da40820410ae40f18346717abdf64e0acd0291a03e29"
+    }
+  },
+  "loopbackRequests": 54,
+  "notes": [
+    "Checks covered two cross-linked executables and four Linux JIT plus standalone pairs. Each guest build supplied a complete input manifest and matching executable hash.",
+    "Isolated source CLI and header set, not an installed Linux delivery. No physical PLC, Android execution or soak run."
+  ]
+}
