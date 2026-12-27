@@ -1,0 +1,72 @@
+{
+  "scope": "Windows 881-program rerun with the MQTT payload range. Each program was run via JIT and its own standalone image.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "archive": "xlang-xrt25-windows-x64-881-work4.zip",
+  "trial": "xrt-trial881-20261227.json",
+  "stageSha256": "f9fef41b96ac543d1ccb803e868f82ea5725fea8ea9d6b98f83870bccc41a48e",
+  "counts": {
+    "xacme": 8,
+    "xcron": 12,
+    "xhttp": 94,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 50,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 56,
+    "xllm-session": 69,
+    "xmail": 28,
+    "xmqtt": 47,
+    "xoauth2": 11,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 91,
+    "xws": 14,
+    "xws-client": 7,
+    "xws-group": 8,
+    "xws-server": 7
+  },
+  "verified": {
+    "runtimeSha256": "26c434dabc86c2c31e83e4e917ac7a565f85e91a9d50f6bbbfb0e34ce50acb8a",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1947,
+    "checkedFiles": 893,
+    "verifiedOutputs": 881,
+    "guide": {
+      "programs": 881,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 881,
+  "reused": 0,
+  "recordedPaths": 1666,
+  "verifiedWindowsLibraries": 3,
+  "notes": [
+    "All 881 cases were rerun from the same staging tree. The later 882 trial is tracked separately."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "mqtt542/stage/report.json": "f9fef41b96ac543d1ccb803e868f82ea5725fea8ea9d6b98f83870bccc41a48e",
+    "mqtt542/runs1/report.json": "8e28f59cabff5d567594d179a7a7a42cd27ef61be0f34ee481d24bbb48f611ea",
+    "mqtt542/ntrial1/trial.json": "e52ad6c5a73c099277e96cc13dcd521a86d57f234441310f14a5dadbcd29570f",
+    "mqtt542/n-runs-audit.json": "4dd4ad6aa1f280cc9967b77dd1d43cdcdc7eb4034f6eeb018e751f8c97fd7c79",
+    "mqtt542/current-runs.json": "7ba65c988bface4d649b572cfda0d788052f3e04dd33d63c3d2c884d696aeeba",
+    "mqtt542/check_xrt_sample_runs.py-log.txt": "60d6b75ae7adbaab4db646335d3ee2af0af897d78cc9ce97452e76abaf04095c",
+    "mqtt542/proof.py-log.txt": "31b539a2d14833cb1bcfbad54fbf5e5d4934d82b3629850458524af57d3677b1",
+    "mqtt542/guideverify.py-log.txt": "6781a526fd4632ad9c44f4ad527285975fe449c936172c8e987ecbc1c830c74a",
+    "mqtt542/recheck1.log": "d4160c0ddbd6bf920f7b86862488eaa8113c181bf753364453662bbe7de14b3f",
+    "mqtt542/recheck.py": "92f8f80a9f1c1236cda3665cc8edcf0423e8311f018626586d457f43d5c9183b",
+    "mqtt542/guideverify.py": "70667f7e4188d2bca12757d10c5cdd2fee7e8fef967fb10fa83b1e1cd706aaba",
+    "mqtt542/proof.py": "6a49da123026bdea3f47cdecdd38cc3298e9ac3455cefa80525959902b7ea96b",
+    "mqtt542/xlang-xrt25-windows-x64-881-work4.zip": "cb01000382c17bff1af336f76509548b7c416c219bef86b2cf8aff7fc1bd0b65"
+  }
+}
