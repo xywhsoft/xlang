@@ -105,6 +105,41 @@ func offline(book.Book a, book.Book b)
     println("sync OK",before)
 end
 
+func invalidPackets()
+    auto a = book.Book(":memory:")
+    auto b = book.Book(":memory:")
+    try
+        a.add("2024-02-29",-101,"其他","月笺")
+        string original = a.packet()
+        string prefix = "{\"format\":\"yuejian-1\",\"changes\":"
+        array<string> broken = ["{","普通文本","null","[]","{}",prefix+"12}",prefix+"[null]}",prefix+"[{}]}"]
+        for substitute in ["true","\"-101\"","1.5","null"]
+            broken.push(string.replace(original,"-101",substitute))
+        end
+        broken.push(string.replace(original,"[]","[5]"))
+        broken.push(string.replace(original,"false","0"))
+        broken.push(string.replace(original,"\"note\"","\"other\""))
+        for item in broken
+            assert item != original
+            for commit in [false,true]
+                bool rejected = false
+                try
+                    b.merge(item,commit)
+                catch error
+                    rejected = true
+                end
+                assert rejected and b.count() == 0,item
+            end
+        end
+        assert b.merge(original).added == 1 and b.count() == 0
+        assert b.merge(original,true).added == 1 and b.count() == 1
+        println("invalid packets OK",broken.length)
+    finally
+        a.close()
+        b.close()
+    end
+end
+
 func pages()
     auto a = book.Book(":memory:")
     auto b = book.Book(":memory:")
@@ -153,6 +188,7 @@ func main(...) as int
         finally
             restored.close()
         end
+        invalidPackets()
         pages()
         println("ledger OK")
     finally

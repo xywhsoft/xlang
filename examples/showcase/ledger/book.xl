@@ -151,6 +151,45 @@ end
 
 export const int pageSize = 300
 
+// Clipboard contents need not be a packet. Validate dynamic JSON before
+// constructing values. The typed decoder can terminate on a shape mismatch.
+func decodePacket(string text) as Packet
+    if string.byteLen(text) > 786432 then throw ValueError "数据包过大" end
+    if not json.valid(text) then throw ValueError "请复制完整的月笺同步包" end
+    var data = json.parse(text)
+    if not (data is dict) or data["format"] != "yuejian-1" or not (data["changes"] is array) then
+        throw ValueError "无法识别月笺同步包"
+    end
+    var rows = data["changes"]
+    if rows.length == 0 or rows.length > pageSize then throw ValueError "同步包记录数无效" end
+    auto batch = Packet()
+    batch.format = "yuejian-1"
+    for row in rows
+        if not (row is dict) then throw ValueError "账目格式无效" end
+        for field in ["id","entry","day","category","note"]
+            if not (row[field] is string) then throw ValueError "账目字段无效 " + field end
+        end
+        if not (row["cents"] is int) or not (row["removed"] is bool) or not (row["parents"] is array) then
+            throw ValueError "金额、删除标记或版本关系无效"
+        end
+        auto record = Revision()
+        record.id = string(row["id"])
+        record.entry = string(row["entry"])
+        record.day = string(row["day"])
+        record.category = string(row["category"])
+        record.note = string(row["note"])
+        record.cents = int(row["cents"])
+        record.removed = bool(row["removed"])
+        var parents = row["parents"]
+        for parent in parents
+            if not (parent is string) then throw ValueError "前序版本格式无效" end
+            record.parents.push(string(parent))
+        end
+        batch.changes.push(record)
+    end
+    return batch
+end
+
 export class Book
     private sqlite.Database db
 
@@ -300,11 +339,7 @@ export class Book
 
     // Preview uses the same transaction as confirmation and always rolls back.
     func merge(string text, bool commit=false) as Merge
-        if string.byteLen(text) > 786432 then throw ValueError "数据包过大" end
-        auto batch = json.parse::<Packet>(text)
-        if batch.format != "yuejian-1" or batch.changes.length == 0 or batch.changes.length > pageSize then
-            throw ValueError "无法识别月笺同步包"
-        end
+        auto batch = decodePacket(text)
         auto db = self.db
         auto result = Merge()
         execute(db,"BEGIN IMMEDIATE")
