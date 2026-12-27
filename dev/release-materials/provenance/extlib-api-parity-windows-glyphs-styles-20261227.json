@@ -1,0 +1,3509 @@
+{
+  "schema": "xlang-extlib-parity-windows-glyphs-styles-v1",
+  "date": "2026-12-27",
+  "platform": "win_x64",
+  "baseRevision": "576cd07154cf91e25c5d45a124b6dc31ca2abd5d",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows only. Linux validation tracked separately.",
+  "packages": {
+    "freetype": {
+      "version": "2.28.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/ft228a/freetype",
+      "receipts": {
+        "ft228a-main.json": "37f549119125176308f36503e904ae597abea9c4532d24304d18f573e42b7a14"
+      },
+      "files": 233,
+      "manifest": "9a3ca41b29e144720c1f701e9dd3bb63757b0a6c2d6bbfbd0d48f1a87368a5e3",
+      "treeSha256": "90957c35eec3a737f4fb69a57cdb1b5cd2fdc8957b2839a3e5b5a5cce4865b8b",
+      "treeFiles": 268,
+      "suiteCases": 74,
+      "examples": [
+        "examples/atlas_stroke.xl",
+        "examples/attachment.xl",
+        "examples/backup_font.xl",
+        "examples/bitmap.xl",
+        "examples/cache.xl",
+        "examples/color.xl",
+        "examples/computations.xl",
+        "examples/face.xl",
+        "examples/font_budget.xl",
+        "examples/font_menu.xl",
+        "examples/font_slice.xl",
+        "examples/glyph.xl",
+        "examples/glyph_image.xl",
+        "examples/glyph_source.xl",
+        "examples/label_spacing.xl",
+        "examples/label_weight.xl",
+        "examples/lcd.xl",
+        "examples/metadata.xl",
+        "examples/metrics.xl",
+        "examples/outline.xl",
+        "examples/price_label.xl",
+        "examples/raster.xl",
+        "examples/receipt_width.xl",
+        "examples/sfnt.xl",
+        "examples/sizes.xl",
+        "examples/stroker.xl",
+        "examples/svg.xl",
+        "examples/svg_hooks.xl",
+        "examples/synthesis.xl",
+        "examples/variation.xl"
+      ],
+      "revision": "d8e60dfba566cc7b611fc52e0bf5971a5a2d24f5",
+      "frozenFiles": 195,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/ft228a.gz",
+        "sha256": "449ac54d1b7d4b6dba51f3d2cce9d4df9e1b42130a183713a7c1c1d2564cb6e6"
+      },
+      "sample": "examples/receipt_width.xl",
+      "qualification": {
+        "receipt": {
+          "package": "freetype",
+          "platform": "win_x64",
+          "backend_version": "FreeType 2.15.0",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "9a3ca41b29e144720c1f701e9dd3bb63757b0a6c2d6bbfbd0d48f1a87368a5e3",
+          "native_sha256": {
+            "libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+            "libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+            "libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+            "libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+            "libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+            "libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+            "libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+            "libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+            "libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+            "libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+            "libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+            "libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "xlang_freetype.dll": "ebf809ec91e3290b543e25b0d060b4ea6b03a63a21680c3c0c4c0c03b7316153",
+            "zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+          },
+          "resource_sha256": {
+            "resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+          },
+          "fixture_sha256": {
+            "test/error_codes_native.c": "2d9c678988ea919ae9ec3b9a0ee3e38a5441288441bf331c849d4b22e3762810",
+            "test/memory_ownership.c": "da746d0c720c2f17bac325a21b32a3bd27a2b36f2ff5e7ff2e1172eb92b36c2c",
+            "test/outline_ownership.c": "2c6935fe1844ae40609e11fa4ce9dd696e9af06de8903abbf4814c47e95ef45c",
+            "test/raster_native.c": "ddf9df40f5c551b919e9b2200d523661a7c4f33541248f81684cadf7c67a996a",
+            "test/stroker_native.c": "7761696e22246649043856e772edc9a8a4349bd4ac16269d69978a80f4cb4008",
+            "test/bitmap_native.c": "6e0ab5d70cf7123da62c4a35ee6a41a75b678241cc085040ec458e2998eb45b5",
+            "test/color_native.c": "f56d59a3a09d26bf0e90e4487d69d0f8045b9dba9d294a0cc64910954dbdacb1",
+            "test/build_color_fixture.py": "6bde904c0b16bc88c845d47b508cf93c0a7e6b07d3b5a8cebb4dcf96c9839907",
+            "test/fixtures/color_fixture.ttf": "309d8baa08f6bf1c15e77da6af9852139392d3ef1891c13e8ffcf8043af2dd76",
+            "test/variation_native.c": "b33b34388b9550ad5b7a46a4cd9be6abddb63030c8204c1da58ba02700f3a5e0",
+            "test/build_variation_fixtures.py": "5ef72db3dbc028bdc83ca5dd448f522fed3b66ab9e72891cd2168cb0910921d1",
+            "test/fixtures/variation_fixture.ttf": "c2cee1e90d077f2e9b92cf662fe5d8fe2ee72edca889051c2ac8fbbb696cd418",
+            "test/fixtures/master_fixture.pfa": "1cbe06eed770c1b55f03c1fd30bafe7fed42c25a18a553fa577b61b3f8c93836",
+            "test/sfnt_native.c": "6503c00faf3e1f516c186670b6d1f1cd84e55b9659be1037e85ea02596c65716",
+            "test/build_sfnt_fixtures.py": "f3bc7c62700aa1b5028857b9f07ca545771e19fcf58c14ecfb050693c170a7b3",
+            "test/generate_sfnt_constants.py": "bf5d676196ab67b0a7024cbf1f5331668fdcf28b81730143c24064ab6cf0fd2c",
+            "test/fixtures/sfnt_fixture.ttf": "121900a4aed9761a50ffcc4eacc937144c3f1fd25dc2de8d4bd03f87da72e0f3",
+            "test/fixtures/sfnt_collection.ttc": "55b23e1008d6762feb91bab99ec633ed15369106b95eae74223a65d69049a658",
+            "test/cache_native.c": "2b16e00b3545f4d26e9422c84cce6398abcd5c2ce2cb89ca693e748c9de8a2f2",
+            "test/build_svg_fixture.py": "5b85a66dd2199cfd84a7c31bee9458213fdb1ef7096ac96d9c9feaeedfc5450d",
+            "test/fixtures/svg_fixture.ttf": "dd76f5867044e1d5aea253e5ca7c9d612e3c84852ed962fa013c5cd4fc6580d9",
+            "test/svg_hooks_native.c": "3a613cf1916e9a81a5969cb48fe95a6c25ff2fd7629db44e0dab15345d5afca9",
+            "test/fixtures/svg_hooks_fixture.ttf": "8283067b2b9b5b37cdd4daafd5e1254d3a0b647788a84f79e66489173b031d52",
+            "test/metadata_native.c": "b091c69f76354ac07699e01c2b81d4fce90c45f97966b3ad04aa75276e7ec359",
+            "test/build_metadata_fixtures.py": "77e3c734705db81d8442d627ddf61c801f3276e481c8e76f1072aff110395376",
+            "test/generate_metadata_constants.py": "3c5fc8cc0b00e6970592981a96da14e955da814fc79da7e5985a3c3950adbdff",
+            "test/fixtures/metadata_bitmap.bdf": "f922f2833eef5925c6c8d024f21232e07ef24c92ffa1663c4253189c1b76fe2e",
+            "test/fixtures/metadata_cid.otf": "f30f2a2b51b47bbbdef1607c7e7d825e0b01557689ed3b1522b67752ab2b9c7d",
+            "test/fixtures/metadata_tt.ttf": "113a7f94730b52e41d76366d94d6dc5a03f7ee8f2cce3194872ff34802b7488c",
+            "test/fixtures/metadata_win.fnt": "6a8d48e3d39b0881a979f59b49d94bdf6ed7b24784d5cb9495b19fb61467b317",
+            "test/metrics_native.c": "dd50723048fba2a8e27310134cbb4dc23fecd353ae6f3e9fcc324607e83501a1",
+            "test/build_metrics_fixture.py": "cc4d4588ca96d0bac9748c2516af82047db886f8b3d32434d22b9792559b9442",
+            "test/fixtures/metrics_fixture.ttf": "4eeee51f92315de8ac74749132307b9fd1eedf145803213248db32c4720bcbca",
+            "test/computations_native.c": "5f14df61980df078bad154220467d9891a56574c2d4139f8fdf36ec55b423953",
+            "test/lcd_native.c": "56a6592ccbf3e3fb2c2354db5cdb48bbb37f87182f1027000a907058f266ad89",
+            "test/font_stream_native.c": "29ff6b520821a7fe1f69c329a1460602e746e08ddcf8360ed86268234a6ddad5",
+            "test/attachment_native.c": "637d489279d5339c66439b8d9bbd94ce4d72b7fb8ceae8686a200ab405812c0f",
+            "test/fixtures/attachment_fixture.afm": "e903fe250688f8a488e7b275e0f02d0e41319c59b225f48cb31303f1be040ad8",
+            "test/sizes_native.c": "906fdde481fcc2ce1381240521cb93b53e20db15c087a5e2f34e9b04939b6ecb"
+          },
+          "source_sha256": {
+            "src/attachment.xl": "3ccb8cade002330b6063c324c0060da6cab4b4da24d22b10d6a14120b8022c9f",
+            "src/bitmap.xl": "ad91d65bff6343082556827ed1d7d0482b43f0ec930572d19cb3cd25f78ff1ce",
+            "src/cache.xl": "a4ac92fa4977a92a719a96d512096765c8a60fd29b02d024bf2e58c30933af94",
+            "src/color.xl": "2dc1b01a8bf38248b754df3137f2e50df2d852827ecbe12349d675dabf67a1fe",
+            "src/compressed_stream.xl": "fad8a82449b8060bab838427192b5b1202437038117f0a23c61796ea4dff5b8d",
+            "src/computations.xl": "b2adb3e92e7e0f50b3086800ff6d08ac55ccc55c6d15d7dda36c63a36023695e",
+            "src/constants.xl": "08554267de1aa574c96930adfe4bececa6651c1600f51bc06b3da82948fd22b0",
+            "src/face_types.xl": "e8a51dfdb3884a2cc33f95e9b50807ba8c1aac997dde4bf8d401da5a46002205",
+            "src/freetype.xl": "78065537897977b611201f7c635d31025a0ae936277bc4eb0c308a5553862cab",
+            "src/glyph_images.xl": "0e3e6fc2316b68b08e020c97a89f7b730a8beaf0d6e9c95daa31022fd4842c92",
+            "src/incremental.xl": "a2c64fc01446059bd25f5c46a2d2e3f50280e605b67cf7738acf9c8eb37cb303",
+            "src/lcd.xl": "c68cf766aa6003131a535328606da3f9f7b7244a07dfcb2144d24edf909aeb62",
+            "src/library.xl": "43e6d934e17be3c8376c6e0673209ea12f722254219a5b649cfdb9f83ed351da",
+            "src/list.xl": "381fb89d2f8f59cdb956c7c06620989ee2d8c9719fa841e244d033c20d0e8456",
+            "src/metadata.xl": "3d326e85577b646f79d09d58047b3045f065f7d99d9321a591a1edf12ef5d6cf",
+            "src/metadata_constants.xl": "5f4d90956cad3acaa18aa26c59cc1d6b7e472ceb444ae97ae276f6fefd2a0b8e",
+            "src/metrics.xl": "a8d9f4ef27094d4cce6def04384045deee015592408103d4be19a15e1bb16969",
+            "src/native.xl": "3cf9ae9b9ad63fd6db5c574b7135f83d223ca8074f2676604bd5d9b8fc7ed8d2",
+            "src/outlines.xl": "0587667c9352e8d0ef240179525b99ab0a3f74fabdfd68c3538bbcd575b80252",
+            "src/raster.xl": "145c69bdcaf2a77cd503e4e96f38e5549f5a95b843019d6520315fcc07028cec",
+            "src/sfnt.xl": "ae204c7fe36d46639739c6fe5c13cdc9d69fc3e4d1e4e3bb41dfa26c2062cc7a",
+            "src/sfnt_constants.xl": "2881fd922511497fd30adffd9fdb4c535418096193eb082c3b574f19e75bf620",
+            "src/sizes.xl": "f37675785881cf19ba6a91c3a8a69ae53791f0328dede3edd35ea8153f4f6ec3",
+            "src/stroker.xl": "5bdbf9acfef517d08605d3db10e84ede679962dad85c08c4ade919beda951823",
+            "src/svg.xl": "6c23e9bd40dc84c352e882ebf202c1b2c8d971aac28ecc350752bffe7b0b0170",
+            "src/validation.xl": "12150a77cc6240853aea16e135902ad461d1e6155ce4fe9066390e5ab1d592bd",
+            "src/variation.xl": "f0f5f23255af7cdc58dd25ae1c2d81929a68ef7e4ba8746d2c5ce08ecdacd124",
+            "examples/glyph.xl": "45d25254b6860df0bada30df234028c7fa22aa69afbb1a1c9e12815dddfb70f3",
+            "test/integration.xl": "f4a4ffd37da0efa1ecbf2dfec89a826fdcc8bc0b3323fdb36b1d0e5eb278f5e9",
+            "examples/face.xl": "cbee29a9359aef3761f100b0d7eda08570d5aa3a87937619ca0a2a1b971a7be6",
+            "test/face.xl": "33b7e20ff1d7f781467ef15cb41a1086ce0b0d1a46edba51d53d5c44f63c266a",
+            "examples/glyph_image.xl": "01fe85737da4a8c5e0f6271cb1345635bc56ec9851873edecdcbe894e24fc7b2",
+            "test/glyph_images.xl": "91335fc072a036fd38d50fb1eec569899969eca83953e447f411d7655d1e59d7",
+            "examples/outline.xl": "985d499ad013fa49bd890042f40067db7513b7f7e1ecf002a5f9de7ad2f69ac1",
+            "test/outline.xl": "18e46b0f5d5e687dad99a975dced3f5e88693420c990a964e3f34012b826170f",
+            "examples/raster.xl": "4e79da28a71c32082a55f53fa6556c4834cad92e9aaf38c962210274235c7567",
+            "test/raster.xl": "47c21a75e16e854c7866e13d0acb915afd094fb4c396a41e3c1b8c3fc3ebdcf1",
+            "examples/stroker.xl": "57ed3ea652172c6bf9bc96c04ae4032bf8118dfbf77b0787d9c88c827fb745f7",
+            "test/stroker.xl": "56dc5d0969a9e269aecd2afa67c6b573924c2201dd6b905a2bcde2f48300e689",
+            "examples/bitmap.xl": "b1bffd227609d29367fe2e8fe85575c4ca9e4a20858178d96cae02fa34c8e4b0",
+            "test/bitmap.xl": "c8d94bbe7ffa9f18ff3c1b31c20fb997a9ef51dc7dfa03f8a7828a3645af938a",
+            "examples/color.xl": "65ea4407dd5349cfec52edb4c9f10892f7d6c7147655f8eb9b1d7844159eb581",
+            "test/color.xl": "3c75654fcbb69e069e712b8a8b61d28620d3c342a781109a8ae70ab52159cc47",
+            "examples/variation.xl": "fa8563dfb721507d1323ffa8280e06bc475ebc000ba37a1b29bde572cb7c68cf",
+            "test/variation.xl": "cbd9080c92dad957b96d10ed4aac1809abd5044841272701f99c9359f157ea54",
+            "examples/sfnt.xl": "5a4bfaaa76b93a297a7acf25daa217321cfee2cf4438154dc5e3ec22aebb7368",
+            "test/sfnt.xl": "093b041c613633facdf9790233b8161c8766acbe0396764a9feec9a5bed7c12e",
+            "examples/cache.xl": "bf80b28cda1561fa28759ec3e8eea9e95ce1e4374a2af89bc62752a1793f3853",
+            "test/cache.xl": "44e0f2250cfd2605ad564c2885ad3980bdb7dd782654ea6b588228a38cc09cfc",
+            "examples/svg.xl": "20d3286e3766e124e63241631e4e50ab55b000ca8335f76f0103c234ebe71754",
+            "test/svg.xl": "7a5445b7c187ddb97abd8caf7b9e99236e99f2b5bfea8c35ebf330cd7a7463e1",
+            "examples/svg_hooks.xl": "1e65a8a5fd0b4c84de426c47b33f9e0c51295fe682f07c301a4dd42704fb358a",
+            "test/svg_hooks.xl": "4459752065dc51f76dc1edac02559e3b48585587b19c57d26dbef624c2e51277",
+            "examples/metadata.xl": "ade5f26268c2c3e8f859f8f20c36ac07cefd36eb0ae7b1c54e474de492297e41",
+            "test/metadata.xl": "b1762fdc21cf0e044fedbdb2138eb14c829d9d86d68823ad9c0c670ae5a1d504",
+            "examples/metrics.xl": "103afe6394377f038cfb8319f02d1d77b886b543e52910daad9d663e45596a01",
+            "test/metrics.xl": "0913dd9463995161d3a9d0d0393a4faa96fb55d6d9523c2c3d5bc1ba8e6fdfb3",
+            "examples/computations.xl": "dd7adb8b7d1e3b9af387b0fc899ef697b614fb45e681a327a542e8c8d717cdc5",
+            "test/computations.xl": "8683195de28e3508d48c31a77fd26a3f0a4a79d262bbd6054fcdb65fb5a6da8b",
+            "examples/lcd.xl": "00cc4c55f894e4d85fd2719ed1e3303e3a96af2a47d0972ac1296e67a54d691c",
+            "test/lcd.xl": "af98d30de293e387e3d4b9ec6c3a1ca73a3f2fd406ff0d7798b5836e38819127",
+            "examples/attachment.xl": "533d33e4a44551afde3b9dd5097a44ede819cbfd386e029832d6e8f671e9412a",
+            "test/attachment.xl": "d0d40e307a1d659d7896af01db2ac673c38d50769f37d5ca1c457d6f6f3fd847",
+            "examples/sizes.xl": "019f5e518962d58f63d72524b51773f778e6846c51bb409b409bd7416be12f3f",
+            "test/sizes.xl": "31555c4056c2d2dc6424d9f6ce200f8933baafe076b09a24c2a1d605c972a753",
+            "examples/synthesis.xl": "465445a36537953725b7fe1eca04443579a0a93f6c286a5f37bf7427c16d4712",
+            "test/validation.xl": "23a5e75ed6c2b8b5cf2e3ebe33cda14ed446732f22d3c92d4028b86174a3af58",
+            "test/compressed_stream.xl": "09a9e03ae75d5cf8ca36465fa5fab0e1feab53f42732c1bb35105d6be985d7eb",
+            "test/list.xl": "d614f1acfce2d1a5d6753d93e69b00efceb9a9d0b99ef8c1ef871d8153602793",
+            "test/modules.xl": "7c4cca93dfdf5905932fbb2ce7d08ef04c6f2431308aafb50df1c5e824bc6c32",
+            "examples/label_spacing.xl": "497c18cec25e48ff8dd597e73754cd3f723de87fa1a87329dcfc21cbf089991c",
+            "test/pfr.xl": "f683b0a043cf606467d531c843cef35f2df63d061fa3b19184b51083be4d96df",
+            "test/face_predicates.xl": "ebe639df5a29cf86a764f3f25e9be960ababbd97d13568e4b103a511ac5e7163",
+            "test/sbix_pixels.xl": "268ec16db5c3d1514c1e728586fc0ca0d473f1adadb01cb9dbdf5183b9158dc1",
+            "test/wws_names.xl": "d2d7572e14ebc794478dccc5203d761afd18fc62dcc1f97b3b971d6e790ab178",
+            "examples/glyph_source.xl": "1ad15b0c988f2e3fbe19e66d5af6e5d2fb109166514a5b81a6077f225cde089c",
+            "test/open_options.xl": "05c0a9d9391d7e9a4a975586ab00160ae4e51b7d46931bdf4f16a082647731e3",
+            "test/open_options_errors.xl": "93c131429d542953e9975912fe81664b1c9945693c19a5c149057b79f50d14b0",
+            "examples/font_menu.xl": "c6e2b6b7dc49edc6e11defb7eccecb3f6f687e02c98bd1180ce272a3dc4959d9",
+            "test/incremental.xl": "1624c31a102849ff3997dff402b19515c83797fa6a8f01438404fda64f564282",
+            "test/incremental_errors.xl": "a0e373366d775e8714b201fe76eb1818d1e6eae0244062fd6ac098489c606498",
+            "examples/receipt_width.xl": "e826f9b076e2136968eaf94f392e03ccb26bdcda4a1535174b14480988b0fbd3",
+            "examples/font_slice.xl": "f35ea9c85fecfec74e7d6cea3a9076810dbc3b84011fa88edf045d72246f887f",
+            "test/font_stream.xl": "7c4875132c615033a82fff7e75b99bb3bfde04e59bdd6e9bb751a083090d41be",
+            "test/font_stream_exceptions.xl": "70b62acb54a87381142cd2a56b6cc7a733317cc63cceb088eaf32db557cc22b8",
+            "test/font_stream_errors.xl": "ce504626d4ff51883a563bea3ce9628b58f7d4d76cb354d1ef2c2d89e64fc48e",
+            "examples/label_weight.xl": "45e925544846e091391911fe95bde7cbc0a8265d6f0b39aa4ccfc736fd491484",
+            "test/driver_properties.xl": "699fb4ebd446b528c6ad8d6e9133062f85952db33b11d49248bfd9764ee8d9b6",
+            "test/driver_errors.xl": "9248263f89667382d0629d247ad7f9b225d32448cca2a5023c3cd5b24c49fb32",
+            "test/fallback.xl": "b4382c1bf5f59adb57ef62092eb19aa6e9e8427f6b7e3fa575411d08c34fbc88",
+            "examples/atlas_stroke.xl": "46d9df73a07618cdb1fe2a771e6a942164372dff6b77a360db1d5396ca98efe9",
+            "test/sdf.xl": "3b28450ccbc60e623e50ab52ecec0221757f06e3d276fd76ebcc4cdbd81a95c7",
+            "test/sdf_bounds.xl": "3154a56fce9c600d3036ca062b2b398c07c7dfe7eb83774ae11a87bbdcfa41f8",
+            "examples/price_label.xl": "637ab46fb97b79420b8243c23707260033285f5973a2fb48ee9073a2d7e57a06",
+            "test/auto_hint.xl": "20faed72601360b5c80a8626d7a0baceb290df04ed21cc638eba51f02a447a5a",
+            "test/auto_hint_errors.xl": "3b60baabc51fdf5a6748982bb448fc19a2c40605fe554e7f110c545d40f65923",
+            "examples/font_budget.xl": "830316388bc9bfff154a89059f2b4da296682f5a5cb6dbafb922723eef5c2170",
+            "test/budget.xl": "d2570b9c4148be3cacdae41a00ebd39a7426ad7766edf44da851c3ec0910a39d",
+            "test/error_codes.xl": "f926d6d88b696f613257bd874de0ac46e31a13fc5beb6e3af20e970d8a9ba5d2",
+            "test/error_recovery.xl": "321ab7648c1acc7e4151643076c5167e5bdc6eabac765a869e69e55bae62f3a4",
+            "examples/backup_font.xl": "142752e106c40bccd7cfd72b0545da29b96c2f454adf28986cc85336e493729f"
+          },
+          "results": [
+            {
+              "case": "examples/glyph.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/face.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/face.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/glyph_image.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/glyph_images.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/outline.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/outline.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/raster.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/raster.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stroker.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/stroker.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bitmap.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bitmap.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/color.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/color.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/variation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/variation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/sfnt.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sfnt.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/cache.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/svg.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/svg.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/svg_hooks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/svg_hooks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/metadata.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/metadata.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/metrics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/metrics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/computations.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/computations.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/lcd.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lcd.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/attachment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/attachment.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/sizes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sizes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/synthesis.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/validation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compressed_stream.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/list.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/modules.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_spacing.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pfr.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/face_predicates.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sbix_pixels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/wws_names.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/glyph_source.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/open_options.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/open_options_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/font_menu.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/incremental.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/incremental_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/receipt_width.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/font_slice.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_stream.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_stream_exceptions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/font_stream_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_weight.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/driver_properties.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/driver_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/fallback.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/atlas_stroke.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sdf.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sdf_bounds.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/price_label.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/auto_hint.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/auto_hint_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/font_budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/error_codes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/error_recovery.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/backup_font.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/freetype/config/ftconfig.h": "9731d71090d0181237b27f9b2db8fb96c904aa07da35aad51baad6ad2d8115ea",
+            "include/freetype/config/ftheader.h": "0b099b85a787ef6a20774dad096bb74e6cbb89e244f198baad8b135709123d0b",
+            "include/freetype/config/ftmodule.h": "172ba1019ebe7dbd6f6efef6cb892681c677d9870991c51e9ea66e60c60b84cf",
+            "include/freetype/config/ftoption.h": "a31e69673a297db42a5450412b082dff1b54610ee92fb855a5c9cbaa43cfc54d",
+            "include/freetype/config/ftstdlib.h": "de81744697b6f9f7fe3a49ca320f2a7ea8f2ae905bb96ff161b5b2d1eed25fe2",
+            "include/freetype/config/integer-types.h": "0aeaf74f638d1584ccae37f580076a7ac24ef89049749839c3c90dcdda148d5b",
+            "include/freetype/config/mac-support.h": "be37d3886a1a1ab1bcf894259d6a50d90b5fc71e3284b12e818c57710a9c945d",
+            "include/freetype/config/public-macros.h": "7557630cb407f98fbc003300c507ae444b0f7449cab99d80c13f5c343710d06e",
+            "include/freetype/freetype.h": "7a343a0240598631b53adea94284d376979f42cf215e6ad7cfe932d96762497b",
+            "include/freetype/ftadvanc.h": "6f0c22af9c16eb0459736db8c60e27269db6b774addd196a845e417c851d3813",
+            "include/freetype/ftbbox.h": "4389ec87328ba568415fe4919b9399ff38fa766956b0940e494fbccd1427a6da",
+            "include/freetype/ftbdf.h": "d394c0d427d75efbb04ee06d55e2793bfab969d6ca94dba9f743707b109adbcd",
+            "include/freetype/ftbitmap.h": "92b63e93b151d96fd985cfaba4ec60e47204bbc922f3bee82412ae2fc426fb03",
+            "include/freetype/ftbzip2.h": "be324bc70ad4b355d7a2ae78a540019db17146a140cdcc59676079afc174ca38",
+            "include/freetype/ftcache.h": "ba20c0391cc39373474ce3d57adb65559e3954d413d98c2100d77d40bf82bf07",
+            "include/freetype/ftchapters.h": "c7d1c2ca13903fb6d0b3b37850344d805280856fb87c7597087ce2352573f752",
+            "include/freetype/ftcid.h": "e71180811abd5f87bb9c5eb058904b32c037ed29f8666e8a9b3561936b5b6ecc",
+            "include/freetype/ftcolor.h": "217af290dc25ceba7b77ed62bf7710e17d6396d6a20438072ab3a0685f4b2137",
+            "include/freetype/ftdriver.h": "459e4688340c8fc66545768e360b7fa126a4939c8de33d729181ca23572cf695",
+            "include/freetype/fterrdef.h": "376e05cbda2fe270031ef19722c6f9d76b9c4c444ff9e0e9c97cf9e3a016111f",
+            "include/freetype/fterrors.h": "a7547172143ce6309f89492b47ab0e6e69c7fb7f7caa8c81635811fd42673050",
+            "include/freetype/ftfntfmt.h": "54f23d9c103f0c485e837ea1a9db5f0736372b7d781d1adafb8cff6aa950d4d1",
+            "include/freetype/ftgasp.h": "a1453a8faeba8845c7b35bcdbbfc43afcc51bfaea89470f813e344a5c9fb06af",
+            "include/freetype/ftglyph.h": "79a94788388fee750f7cb1deac0c2dfe23d6a6232f29eb9bc056ca4d5a74f137",
+            "include/freetype/ftgxval.h": "06bb3bd9450ac2534f738849df72de6e618313a61d4b4866bc0bdf44ecefdbcf",
+            "include/freetype/ftgzip.h": "75f54dfef82233d9a9a1f9d4b4560a258b052784aff9859137cc232f468805df",
+            "include/freetype/ftimage.h": "779afe61188e7b91dca89a3b9665b8db2d70e57b7bf1c2ec322c5a5fcc1c6816",
+            "include/freetype/ftincrem.h": "073a9dd3b7585989ee68540b3688a1e11bbd3498dd8210809b0869529861df05",
+            "include/freetype/ftlcdfil.h": "462073b97096be0c7e485d802fee6e6046f1aa36050c14f7771c31b99bab30fa",
+            "include/freetype/ftlist.h": "fea6f521193148308630725ae5de0ec736c135910704239967c541c8ab3e0cd1",
+            "include/freetype/ftlogging.h": "3c353c71c09de36f847cdc209f6e7d92dd92304b1d11c1d8d7300d439a24ef88",
+            "include/freetype/ftlzw.h": "fd8b72704427c0d8d4c6f2efdd30fdbfc55a7d1246a3c627dcb82661b324aae3",
+            "include/freetype/ftmac.h": "4203c770c57d3f09ea16e1dd6535da3a1bda62673cb9bedaacab90ac4b736bad",
+            "include/freetype/ftmm.h": "5d134d486b89d9a3dbaa54e581168be3868d04951c1ec3260542d852a14dddb1",
+            "include/freetype/ftmodapi.h": "1e526ff1f741cce96bf8d5e935bd9f1ba8db4afdd5c76f387ac54964b25d3fde",
+            "include/freetype/ftmoderr.h": "27a2a1aabbc9f2a99d77c65292272151f12626d10a37ad29571e1847984c4ad6",
+            "include/freetype/ftotval.h": "da5bfb9e509556bfc16ce899a161ea26555cc3ff019cdcc67e6b3af3723f6361",
+            "include/freetype/ftoutln.h": "db0585ea338debdb9b721adc5f6d138ec7f88df30ff44cf6fb3cac79a70982f8",
+            "include/freetype/ftparams.h": "4db8f53c9b62aa5adfd2f89877a96c522198e9a780402be7aafba9fdace5f485",
+            "include/freetype/ftpfr.h": "dd40f7a041f345c8ae12664f52d2def53ec5dd2a49e65aba2b95bdef5b63a1d0",
+            "include/freetype/ftrender.h": "9579d3d9ff09e98ee09a49c8588d97a910c8fe698fe465a3f33965921fea77ec",
+            "include/freetype/ftsizes.h": "2afecd7a4dabbf89e9f76d373829b4e8e70a5c593ecccb7646e190c47a2b398e",
+            "include/freetype/ftsnames.h": "621faad855dfd4cc5e9a90b5a4554b706767653c5c2d41acd1b03d2e118b52dd",
+            "include/freetype/ftstroke.h": "ba4ed8f81ac66e9e6a2cdf772b69da02a0085fc5576cd233e4da661c6fb1967c",
+            "include/freetype/ftsynth.h": "f75aa75f8cb754c37db6ac16e1c9648997e06d280d8b28490d502838e6c649ca",
+            "include/freetype/ftsystem.h": "9a41ef1877a9f5f7e5debbf0d701bd393e53e2ae36fb6c34faebf26b8cbc43f2",
+            "include/freetype/fttrigon.h": "924526c9b662973f64eb5b4f5034ae897684cb08b9cca7262aba097e49471ade",
+            "include/freetype/fttypes.h": "dcaa79e39c7495d8f622555bd64b2ea87d6ddcfb8c9bbe9f8c33befcdda4eb9b",
+            "include/freetype/ftwinfnt.h": "a2d77ef372f2c874d61179687b71a2d034e1d51430266c46ec0854593d02b779",
+            "include/freetype/otsvg.h": "3f7b2484cf4980c5dfb568e8f57b687d3add3b7cc499054f46164ca6d2690e53",
+            "include/freetype/t1tables.h": "3bf63affe3fd88daa017ee7fcd894e37e961be9abdcd168b39a328ad3e6db3ba",
+            "include/freetype/ttnameid.h": "c7f9f5b9d7f90bb77f0b5e5fb643039f47ded753130b9c4521d6070fe7dcd7ce",
+            "include/freetype/tttables.h": "7fd1ce25de661e802dbff67ad5e9927bcdef1730527a5d453120586f13698280",
+            "include/freetype/tttags.h": "7b177ab5c05aa1ed60e23649745242886e2587f8c1a34f31dae5ea00ef4835e8",
+            "include/freetype_attachment_abi.h": "2a3310776bf1613dab9a9c5a3a8a90b968cac48bf6ee1896ca1aa8e0c95d4f4c",
+            "include/freetype_binding_abi.h": "b1dabeb4a74d906c8b37e128c536b2eab171b2f547620e46a56d4bd590f31c2f",
+            "include/freetype_bitmap_abi.h": "ea92223089d3a90665932411eb6540d77153935072074326cecadf3ea1cf8cf5",
+            "include/freetype_cache_abi.h": "e4387f5a307b2a9b85e27af070896e1340a083f68c850c4bc9b743ca531dd1b6",
+            "include/freetype_color_abi.h": "00ea944a412a9f73d111a7e5f439e7311c2876e903f8743fd03edc027ef1f8ab",
+            "include/freetype_computations_abi.h": "a8e45d354eb3b9138205b705502a658a098f8ffca2efd24dac70ac788f16fe00",
+            "include/freetype_glyph_abi.h": "eafd9cfc78977b1028f3d003e7749c680c6948112f14fb0d297020fae1777420",
+            "include/freetype_lcd_abi.h": "4482f864047ef8504e5cfd0374cf456343843e8e43223aaa660c34d4a5adfb03",
+            "include/freetype_library_abi.h": "fecfb10cb40a9538756572b49974614a1fd417383f77853b88075f40c132ac7e",
+            "include/freetype_list_abi.h": "a73c28fa7f86f02373e21d3eb53a913f639dd2ca091486a928c66b7209034743",
+            "include/freetype_metadata_abi.h": "7a82979ab36424686e156b214c99d5b0f34b3c552686473e3d132544c977bfe5",
+            "include/freetype_metrics_abi.h": "55ede5a4780cd82caa577e410bc2797d2532fa2342c2aec6213455eb5ce929f0",
+            "include/freetype_native_abi.h": "7c567b0a68560ebe47cd0d660268769154c971d831d2db36c5c3cce963de633c",
+            "include/freetype_outline_abi.h": "1603effe396885d097e74691ba791c1e3c3964133cff1ccc7f75345de54cd5c8",
+            "include/freetype_raster_abi.h": "0078f873d79927369ae24ef681e6bc30419579fd8e1270616a0960cb3248155e",
+            "include/freetype_sfnt_abi.h": "c115426fa38126ced98725cb3136926e33b4c13456f350bd7cc653dfbf97eb9a",
+            "include/freetype_sizes_abi.h": "8819ce48f4f244febc752b9aefe7a2f805d1fd6fa75e932cf5282e4247f8d715",
+            "include/freetype_stroker_abi.h": "977ac43fda5c687e4ee564c4dcd4f2bd186b49808410fdc6d21d19a4839aff67",
+            "include/freetype_svg_abi.h": "e72f25144804299b828629be1f2718a706565fc76fbbe936f6602f60920d2c5e",
+            "include/freetype_validation_abi.h": "a0ae1f65cf9128ddfc4424fdb5a953cf6d67eabf6fb7dd36abde104b9f611e21",
+            "include/freetype_variation_abi.h": "cf3beeb8b39aea8f659645649ef71481f65d9eae81c2c10bb3f619442c16a8a5",
+            "include/ft2build.h": "1e8028d455a85db4dd19b2019a721d56409f802c2223e78ab5199c22f8b33397"
+          }
+        },
+        "api": {
+          "platform": "win_x64",
+          "version": "2.28.0",
+          "exported": 218,
+          "excludedMacOnly": [
+            "FT_GetFilePath_From_Mac_ATS_Name",
+            "FT_GetFile_From_Mac_ATS_Name",
+            "FT_GetFile_From_Mac_Name",
+            "FT_New_Face_From_FOND",
+            "FT_New_Face_From_FSRef",
+            "FT_New_Face_From_FSSpec"
+          ],
+          "imports": 102,
+          "evidence": {
+            "FTC_CMapCache_Lookup": [
+              "native bridge import"
+            ],
+            "FTC_CMapCache_New": [
+              "native bridge import"
+            ],
+            "FTC_ImageCache_Lookup": [
+              "native bridge import"
+            ],
+            "FTC_ImageCache_LookupScaler": [
+              "native bridge import"
+            ],
+            "FTC_ImageCache_New": [
+              "native bridge import"
+            ],
+            "FTC_Manager_Done": [
+              "native bridge import"
+            ],
+            "FTC_Manager_LookupFace": [
+              "native bridge import"
+            ],
+            "FTC_Manager_LookupSize": [
+              "native bridge import"
+            ],
+            "FTC_Manager_New": [
+              "native bridge import"
+            ],
+            "FTC_Manager_RemoveFaceID": [
+              "native bridge import"
+            ],
+            "FTC_Manager_Reset": [
+              "native bridge import"
+            ],
+            "FTC_Node_Unref": [
+              "native bridge import"
+            ],
+            "FTC_SBitCache_Lookup": [
+              "native bridge import"
+            ],
+            "FTC_SBitCache_LookupScaler": [
+              "native bridge import"
+            ],
+            "FTC_SBitCache_New": [
+              "native bridge import"
+            ],
+            "FT_Activate_Size": [
+              "xlang declaration in sizes.xl"
+            ],
+            "FT_Add_Default_Modules": [
+              "native bridge import",
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Add_Module": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Angle_Diff": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_Atan2": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_Attach_File": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Attach_Stream": [
+              "native bridge import",
+              "inline adapter in freetype_attachment_abi.h"
+            ],
+            "FT_Bitmap_Blend": [
+              "native bridge import"
+            ],
+            "FT_Bitmap_Convert": [
+              "native bridge import"
+            ],
+            "FT_Bitmap_Copy": [
+              "native bridge import"
+            ],
+            "FT_Bitmap_Done": [
+              "native bridge import"
+            ],
+            "FT_Bitmap_Embolden": [
+              "native bridge import"
+            ],
+            "FT_Bitmap_Init": [
+              "native bridge import"
+            ],
+            "FT_Bitmap_New": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_CeilFix": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_ClassicKern_Free": [
+              "native bridge import"
+            ],
+            "FT_ClassicKern_Validate": [
+              "native bridge import"
+            ],
+            "FT_Cos": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_DivFix": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_Done_Face": [
+              "native bridge import",
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Done_FreeType": [
+              "native bridge import"
+            ],
+            "FT_Done_Glyph": [
+              "native bridge import"
+            ],
+            "FT_Done_Library": [
+              "native bridge import",
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Done_MM_Var": [
+              "native bridge import"
+            ],
+            "FT_Done_Size": [
+              "xlang declaration in sizes.xl"
+            ],
+            "FT_Error_String": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Face_CheckTrueTypePatents": [
+              "xlang declaration in sizes.xl"
+            ],
+            "FT_Face_GetCharVariantIndex": [
+              "xlang declaration in metrics.xl"
+            ],
+            "FT_Face_GetCharVariantIsDefault": [
+              "xlang declaration in metrics.xl"
+            ],
+            "FT_Face_GetCharsOfVariant": [
+              "inline adapter in freetype_metrics_abi.h"
+            ],
+            "FT_Face_GetVariantSelectors": [
+              "inline adapter in freetype_metrics_abi.h"
+            ],
+            "FT_Face_GetVariantsOfChar": [
+              "inline adapter in freetype_metrics_abi.h"
+            ],
+            "FT_Face_Properties": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Face_SetUnpatentedHinting": [
+              "xlang declaration in sizes.xl"
+            ],
+            "FT_FloorFix": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_Get_Advance": [
+              "native bridge import",
+              "xlang declaration in metrics.xl"
+            ],
+            "FT_Get_Advances": [
+              "native bridge import"
+            ],
+            "FT_Get_BDF_Charset_ID": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_BDF_Property": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_CID_From_Glyph_Index": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Get_CID_Is_Internally_CID_Keyed": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Get_CID_Registry_Ordering_Supplement": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_CMap_Format": [
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Get_CMap_Language_ID": [
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Get_Char_Index": [
+              "native bridge import",
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Get_Charmap_Index": [
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Get_Color_Glyph_ClipBox": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Get_Color_Glyph_Layer": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Get_Color_Glyph_Paint": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Get_Colorline_Stops": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Get_Default_Named_Instance": [
+              "xlang declaration in variation.xl"
+            ],
+            "FT_Get_FSType_Flags": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Get_First_Char": [
+              "native bridge import"
+            ],
+            "FT_Get_Font_Format": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_Gasp": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Get_Glyph": [
+              "native bridge import"
+            ],
+            "FT_Get_Glyph_Name": [
+              "native bridge import",
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_Kerning": [
+              "native bridge import"
+            ],
+            "FT_Get_MM_Blend_Coordinates": [
+              "native bridge import"
+            ],
+            "FT_Get_MM_Var": [
+              "native bridge import"
+            ],
+            "FT_Get_MM_WeightVector": [
+              "native bridge import"
+            ],
+            "FT_Get_Module": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Get_Multi_Master": [
+              "inline adapter in freetype_variation_abi.h"
+            ],
+            "FT_Get_Name_Index": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Get_Next_Char": [
+              "native bridge import"
+            ],
+            "FT_Get_PFR_Advance": [
+              "xlang declaration in validation.xl"
+            ],
+            "FT_Get_PFR_Kerning": [
+              "xlang declaration in validation.xl"
+            ],
+            "FT_Get_PFR_Metrics": [
+              "xlang declaration in validation.xl"
+            ],
+            "FT_Get_PS_Font_Info": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_PS_Font_Private": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Get_PS_Font_Value": [
+              "native bridge import",
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_Paint": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Get_Paint_Layers": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Get_Postscript_Name": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_Get_Renderer": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Get_Sfnt_LangTag": [
+              "native bridge import"
+            ],
+            "FT_Get_Sfnt_Name": [
+              "native bridge import"
+            ],
+            "FT_Get_Sfnt_Name_Count": [
+              "xlang declaration in sfnt.xl"
+            ],
+            "FT_Get_Sfnt_Table": [
+              "inline adapter in freetype_sfnt_abi.h"
+            ],
+            "FT_Get_SubGlyph_Info": [
+              "xlang declaration in metrics.xl"
+            ],
+            "FT_Get_Track_Kerning": [
+              "xlang declaration in attachment.xl"
+            ],
+            "FT_Get_Transform": [
+              "xlang declaration in svg.xl"
+            ],
+            "FT_Get_TrueType_Engine_Type": [
+              "inline adapter in freetype_sizes_abi.h"
+            ],
+            "FT_Get_Var_Axis_Flags": [
+              "inline adapter in freetype_variation_abi.h"
+            ],
+            "FT_Get_Var_Blend_Coordinates": [
+              "native bridge import"
+            ],
+            "FT_Get_Var_Design_Coordinates": [
+              "native bridge import"
+            ],
+            "FT_Get_WinFNT_Header": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Get_X11_Font_Format": [
+              "inline adapter in freetype_metadata_abi.h"
+            ],
+            "FT_GlyphSlot_AdjustWeight": [
+              "xlang declaration in validation.xl"
+            ],
+            "FT_GlyphSlot_Embolden": [
+              "xlang declaration in validation.xl"
+            ],
+            "FT_GlyphSlot_Oblique": [
+              "xlang declaration in validation.xl"
+            ],
+            "FT_GlyphSlot_Own_Bitmap": [
+              "native bridge import",
+              "xlang declaration in bitmap.xl"
+            ],
+            "FT_GlyphSlot_Slant": [
+              "xlang declaration in validation.xl"
+            ],
+            "FT_Glyph_Copy": [
+              "native bridge import"
+            ],
+            "FT_Glyph_Get_CBox": [
+              "xlang declaration in glyph_images.xl"
+            ],
+            "FT_Glyph_Stroke": [
+              "native bridge import"
+            ],
+            "FT_Glyph_StrokeBorder": [
+              "native bridge import"
+            ],
+            "FT_Glyph_To_Bitmap": [
+              "native bridge import"
+            ],
+            "FT_Glyph_Transform": [
+              "xlang declaration in glyph_images.xl",
+              "inline adapter in freetype_glyph_abi.h"
+            ],
+            "FT_Gzip_Uncompress": [
+              "native bridge import"
+            ],
+            "FT_Has_PS_Glyph_Names": [
+              "xlang declaration in metadata.xl"
+            ],
+            "FT_Init_FreeType": [
+              "native bridge import"
+            ],
+            "FT_Library_SetLcdFilter": [
+              "inline adapter in freetype_lcd_abi.h"
+            ],
+            "FT_Library_SetLcdFilterWeights": [
+              "inline adapter in freetype_lcd_abi.h"
+            ],
+            "FT_Library_SetLcdGeometry": [
+              "inline adapter in freetype_lcd_abi.h"
+            ],
+            "FT_Library_Version": [
+              "xlang declaration in library.xl"
+            ],
+            "FT_List_Add": [
+              "native bridge import"
+            ],
+            "FT_List_Finalize": [
+              "native bridge import"
+            ],
+            "FT_List_Find": [
+              "native bridge import"
+            ],
+            "FT_List_Insert": [
+              "native bridge import"
+            ],
+            "FT_List_Iterate": [
+              "native bridge import"
+            ],
+            "FT_List_Remove": [
+              "native bridge import"
+            ],
+            "FT_List_Up": [
+              "native bridge import"
+            ],
+            "FT_Load_Char": [
+              "native bridge import",
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Load_Glyph": [
+              "native bridge import",
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Load_Sfnt_Table": [
+              "native bridge import",
+              "inline adapter in freetype_sfnt_abi.h"
+            ],
+            "FT_Matrix_Invert": [
+              "inline adapter in freetype_computations_abi.h"
+            ],
+            "FT_Matrix_Multiply": [
+              "inline adapter in freetype_computations_abi.h"
+            ],
+            "FT_MulDiv": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_MulFix": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_New_Face": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_New_Glyph": [
+              "native bridge import"
+            ],
+            "FT_New_Library": [
+              "native bridge import"
+            ],
+            "FT_New_Memory_Face": [
+              "native bridge import"
+            ],
+            "FT_New_Size": [
+              "inline adapter in freetype_sizes_abi.h"
+            ],
+            "FT_OpenType_Free": [
+              "native bridge import"
+            ],
+            "FT_OpenType_Validate": [
+              "native bridge import"
+            ],
+            "FT_Open_Face": [
+              "native bridge import"
+            ],
+            "FT_Outline_Check": [
+              "native bridge import",
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_Copy": [
+              "native bridge import",
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_Decompose": [
+              "native bridge import"
+            ],
+            "FT_Outline_Done": [
+              "native bridge import"
+            ],
+            "FT_Outline_Embolden": [
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_EmboldenXY": [
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_GetInsideBorder": [
+              "xlang declaration in stroker.xl"
+            ],
+            "FT_Outline_GetOutsideBorder": [
+              "xlang declaration in stroker.xl"
+            ],
+            "FT_Outline_Get_BBox": [
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_Get_Bitmap": [
+              "native bridge import"
+            ],
+            "FT_Outline_Get_CBox": [
+              "native bridge import",
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_Get_Orientation": [
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_New": [
+              "native bridge import"
+            ],
+            "FT_Outline_Render": [
+              "native bridge import"
+            ],
+            "FT_Outline_Reverse": [
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_Transform": [
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Outline_Translate": [
+              "xlang declaration in outlines.xl"
+            ],
+            "FT_Palette_Data_Get": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Palette_Select": [
+              "inline adapter in freetype_color_abi.h"
+            ],
+            "FT_Palette_Set_Foreground_Color": [
+              "xlang declaration in color.xl"
+            ],
+            "FT_Property_Get": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Property_Set": [
+              "native bridge import",
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Reference_Face": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Reference_Library": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Remove_Module": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Render_Glyph": [
+              "native bridge import",
+              "inline adapter in freetype_glyph_abi.h"
+            ],
+            "FT_Request_Size": [
+              "native bridge import"
+            ],
+            "FT_RoundFix": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_Select_Charmap": [
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Select_Size": [
+              "inline adapter in freetype_sizes_abi.h"
+            ],
+            "FT_Set_Char_Size": [
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Set_Charmap": [
+              "native bridge import"
+            ],
+            "FT_Set_Debug_Hook": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Set_Default_Log_Handler": [
+              "xlang declaration in native.xl"
+            ],
+            "FT_Set_Default_Properties": [
+              "native bridge import",
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Set_Log_Handler": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Set_MM_Blend_Coordinates": [
+              "inline adapter in freetype_variation_abi.h"
+            ],
+            "FT_Set_MM_Design_Coordinates": [
+              "inline adapter in freetype_variation_abi.h"
+            ],
+            "FT_Set_MM_WeightVector": [
+              "inline adapter in freetype_variation_abi.h"
+            ],
+            "FT_Set_Named_Instance": [
+              "xlang declaration in variation.xl"
+            ],
+            "FT_Set_Pixel_Sizes": [
+              "native bridge import",
+              "xlang declaration in face_types.xl"
+            ],
+            "FT_Set_Renderer": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_Set_Transform": [
+              "inline adapter in freetype_svg_abi.h"
+            ],
+            "FT_Set_Var_Blend_Coordinates": [
+              "inline adapter in freetype_variation_abi.h"
+            ],
+            "FT_Set_Var_Design_Coordinates": [
+              "inline adapter in freetype_variation_abi.h"
+            ],
+            "FT_Sfnt_Table_Info": [
+              "inline adapter in freetype_sfnt_abi.h"
+            ],
+            "FT_Sin": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_Stream_OpenBzip2": [
+              "native bridge import"
+            ],
+            "FT_Stream_OpenGzip": [
+              "native bridge import"
+            ],
+            "FT_Stream_OpenLZW": [
+              "native bridge import"
+            ],
+            "FT_Stroker_BeginSubPath": [
+              "native bridge import"
+            ],
+            "FT_Stroker_ConicTo": [
+              "native bridge import"
+            ],
+            "FT_Stroker_CubicTo": [
+              "native bridge import"
+            ],
+            "FT_Stroker_Done": [
+              "native bridge import"
+            ],
+            "FT_Stroker_EndSubPath": [
+              "native bridge import"
+            ],
+            "FT_Stroker_Export": [
+              "native bridge import"
+            ],
+            "FT_Stroker_ExportBorder": [
+              "native bridge import"
+            ],
+            "FT_Stroker_GetBorderCounts": [
+              "native bridge import"
+            ],
+            "FT_Stroker_GetCounts": [
+              "native bridge import"
+            ],
+            "FT_Stroker_LineTo": [
+              "native bridge import"
+            ],
+            "FT_Stroker_New": [
+              "native bridge import"
+            ],
+            "FT_Stroker_ParseOutline": [
+              "native bridge import"
+            ],
+            "FT_Stroker_Rewind": [
+              "native bridge import"
+            ],
+            "FT_Stroker_Set": [
+              "native bridge import"
+            ],
+            "FT_Tan": [
+              "xlang declaration in computations.xl"
+            ],
+            "FT_Trace_Set_Default_Level": [
+              "xlang declaration in native.xl"
+            ],
+            "FT_Trace_Set_Level": [
+              "inline adapter in freetype_native_abi.h"
+            ],
+            "FT_TrueTypeGX_Free": [
+              "native bridge import"
+            ],
+            "FT_TrueTypeGX_Validate": [
+              "native bridge import"
+            ],
+            "FT_Vector_From_Polar": [
+              "inline adapter in freetype_computations_abi.h"
+            ],
+            "FT_Vector_Length": [
+              "inline adapter in freetype_computations_abi.h"
+            ],
+            "FT_Vector_Polarize": [
+              "inline adapter in freetype_computations_abi.h"
+            ],
+            "FT_Vector_Rotate": [
+              "inline adapter in freetype_computations_abi.h"
+            ],
+            "FT_Vector_Transform": [
+              "inline adapter in freetype_computations_abi.h"
+            ],
+            "FT_Vector_Unit": [
+              "inline adapter in freetype_computations_abi.h"
+            ]
+          },
+          "sha256": {
+            "xlang.package.json": "9a3ca41b29e144720c1f701e9dd3bb63757b0a6c2d6bbfbd0d48f1a87368a5e3",
+            "native/libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+            "native/xlang_freetype.dll": "ebf809ec91e3290b543e25b0d060b4ea6b03a63a21680c3c0c4c0c03b7316153",
+            "src/freetype.xl": "78065537897977b611201f7c635d31025a0ae936277bc4eb0c308a5553862cab",
+            "src/face_types.xl": "e8a51dfdb3884a2cc33f95e9b50807ba8c1aac997dde4bf8d401da5a46002205",
+            "src/constants.xl": "08554267de1aa574c96930adfe4bececa6651c1600f51bc06b3da82948fd22b0",
+            "src/glyph_images.xl": "0e3e6fc2316b68b08e020c97a89f7b730a8beaf0d6e9c95daa31022fd4842c92",
+            "src/outlines.xl": "0587667c9352e8d0ef240179525b99ab0a3f74fabdfd68c3538bbcd575b80252",
+            "src/raster.xl": "145c69bdcaf2a77cd503e4e96f38e5549f5a95b843019d6520315fcc07028cec",
+            "src/stroker.xl": "5bdbf9acfef517d08605d3db10e84ede679962dad85c08c4ade919beda951823",
+            "src/bitmap.xl": "ad91d65bff6343082556827ed1d7d0482b43f0ec930572d19cb3cd25f78ff1ce",
+            "src/color.xl": "2dc1b01a8bf38248b754df3137f2e50df2d852827ecbe12349d675dabf67a1fe",
+            "src/variation.xl": "f0f5f23255af7cdc58dd25ae1c2d81929a68ef7e4ba8746d2c5ce08ecdacd124",
+            "src/sfnt.xl": "ae204c7fe36d46639739c6fe5c13cdc9d69fc3e4d1e4e3bb41dfa26c2062cc7a",
+            "src/sfnt_constants.xl": "2881fd922511497fd30adffd9fdb4c535418096193eb082c3b574f19e75bf620",
+            "src/cache.xl": "a4ac92fa4977a92a719a96d512096765c8a60fd29b02d024bf2e58c30933af94",
+            "src/svg.xl": "6c23e9bd40dc84c352e882ebf202c1b2c8d971aac28ecc350752bffe7b0b0170",
+            "src/library.xl": "43e6d934e17be3c8376c6e0673209ea12f722254219a5b649cfdb9f83ed351da",
+            "src/metadata.xl": "3d326e85577b646f79d09d58047b3045f065f7d99d9321a591a1edf12ef5d6cf",
+            "src/metadata_constants.xl": "5f4d90956cad3acaa18aa26c59cc1d6b7e472ceb444ae97ae276f6fefd2a0b8e",
+            "src/metrics.xl": "a8d9f4ef27094d4cce6def04384045deee015592408103d4be19a15e1bb16969",
+            "src/computations.xl": "b2adb3e92e7e0f50b3086800ff6d08ac55ccc55c6d15d7dda36c63a36023695e",
+            "src/lcd.xl": "c68cf766aa6003131a535328606da3f9f7b7244a07dfcb2144d24edf909aeb62",
+            "src/attachment.xl": "3ccb8cade002330b6063c324c0060da6cab4b4da24d22b10d6a14120b8022c9f",
+            "src/incremental.xl": "a2c64fc01446059bd25f5c46a2d2e3f50280e605b67cf7738acf9c8eb37cb303",
+            "src/sizes.xl": "f37675785881cf19ba6a91c3a8a69ae53791f0328dede3edd35ea8153f4f6ec3",
+            "src/validation.xl": "12150a77cc6240853aea16e135902ad461d1e6155ce4fe9066390e5ab1d592bd",
+            "src/compressed_stream.xl": "fad8a82449b8060bab838427192b5b1202437038117f0a23c61796ea4dff5b8d",
+            "src/list.xl": "381fb89d2f8f59cdb956c7c06620989ee2d8c9719fa841e244d033c20d0e8456",
+            "src/native.xl": "3cf9ae9b9ad63fd6db5c574b7135f83d223ca8074f2676604bd5d9b8fc7ed8d2",
+            "include/freetype_attachment_abi.h": "2a3310776bf1613dab9a9c5a3a8a90b968cac48bf6ee1896ca1aa8e0c95d4f4c",
+            "include/freetype_binding_abi.h": "b1dabeb4a74d906c8b37e128c536b2eab171b2f547620e46a56d4bd590f31c2f",
+            "include/freetype_bitmap_abi.h": "ea92223089d3a90665932411eb6540d77153935072074326cecadf3ea1cf8cf5",
+            "include/freetype_cache_abi.h": "e4387f5a307b2a9b85e27af070896e1340a083f68c850c4bc9b743ca531dd1b6",
+            "include/freetype_color_abi.h": "00ea944a412a9f73d111a7e5f439e7311c2876e903f8743fd03edc027ef1f8ab",
+            "include/freetype_computations_abi.h": "a8e45d354eb3b9138205b705502a658a098f8ffca2efd24dac70ac788f16fe00",
+            "include/freetype_glyph_abi.h": "eafd9cfc78977b1028f3d003e7749c680c6948112f14fb0d297020fae1777420",
+            "include/freetype_lcd_abi.h": "4482f864047ef8504e5cfd0374cf456343843e8e43223aaa660c34d4a5adfb03",
+            "include/freetype_library_abi.h": "fecfb10cb40a9538756572b49974614a1fd417383f77853b88075f40c132ac7e",
+            "include/freetype_list_abi.h": "a73c28fa7f86f02373e21d3eb53a913f639dd2ca091486a928c66b7209034743",
+            "include/freetype_metadata_abi.h": "7a82979ab36424686e156b214c99d5b0f34b3c552686473e3d132544c977bfe5",
+            "include/freetype_metrics_abi.h": "55ede5a4780cd82caa577e410bc2797d2532fa2342c2aec6213455eb5ce929f0",
+            "include/freetype_native_abi.h": "7c567b0a68560ebe47cd0d660268769154c971d831d2db36c5c3cce963de633c",
+            "include/freetype_outline_abi.h": "1603effe396885d097e74691ba791c1e3c3964133cff1ccc7f75345de54cd5c8",
+            "include/freetype_raster_abi.h": "0078f873d79927369ae24ef681e6bc30419579fd8e1270616a0960cb3248155e",
+            "include/freetype_sfnt_abi.h": "c115426fa38126ced98725cb3136926e33b4c13456f350bd7cc653dfbf97eb9a",
+            "include/freetype_sizes_abi.h": "8819ce48f4f244febc752b9aefe7a2f805d1fd6fa75e932cf5282e4247f8d715",
+            "include/freetype_stroker_abi.h": "977ac43fda5c687e4ee564c4dcd4f2bd186b49808410fdc6d21d19a4839aff67",
+            "include/freetype_svg_abi.h": "e72f25144804299b828629be1f2718a706565fc76fbbe936f6602f60920d2c5e",
+            "include/freetype_validation_abi.h": "a0ae1f65cf9128ddfc4424fdb5a953cf6d67eabf6fb7dd36abde104b9f611e21",
+            "include/freetype_variation_abi.h": "cf3beeb8b39aea8f659645649ef71481f65d9eae81c2c10bb3f619442c16a8a5",
+            "include/ft2build.h": "1e8028d455a85db4dd19b2019a721d56409f802c2223e78ab5199c22f8b33397",
+            "include/freetype/config/ftconfig.h": "9731d71090d0181237b27f9b2db8fb96c904aa07da35aad51baad6ad2d8115ea",
+            "include/freetype/config/ftheader.h": "0b099b85a787ef6a20774dad096bb74e6cbb89e244f198baad8b135709123d0b",
+            "include/freetype/config/ftmodule.h": "172ba1019ebe7dbd6f6efef6cb892681c677d9870991c51e9ea66e60c60b84cf",
+            "include/freetype/config/ftoption.h": "a31e69673a297db42a5450412b082dff1b54610ee92fb855a5c9cbaa43cfc54d",
+            "include/freetype/config/ftstdlib.h": "de81744697b6f9f7fe3a49ca320f2a7ea8f2ae905bb96ff161b5b2d1eed25fe2",
+            "include/freetype/config/integer-types.h": "0aeaf74f638d1584ccae37f580076a7ac24ef89049749839c3c90dcdda148d5b",
+            "include/freetype/config/mac-support.h": "be37d3886a1a1ab1bcf894259d6a50d90b5fc71e3284b12e818c57710a9c945d",
+            "include/freetype/config/public-macros.h": "7557630cb407f98fbc003300c507ae444b0f7449cab99d80c13f5c343710d06e",
+            "include/freetype/freetype.h": "7a343a0240598631b53adea94284d376979f42cf215e6ad7cfe932d96762497b",
+            "include/freetype/ftadvanc.h": "6f0c22af9c16eb0459736db8c60e27269db6b774addd196a845e417c851d3813",
+            "include/freetype/ftbbox.h": "4389ec87328ba568415fe4919b9399ff38fa766956b0940e494fbccd1427a6da",
+            "include/freetype/ftbdf.h": "d394c0d427d75efbb04ee06d55e2793bfab969d6ca94dba9f743707b109adbcd",
+            "include/freetype/ftbitmap.h": "92b63e93b151d96fd985cfaba4ec60e47204bbc922f3bee82412ae2fc426fb03",
+            "include/freetype/ftbzip2.h": "be324bc70ad4b355d7a2ae78a540019db17146a140cdcc59676079afc174ca38",
+            "include/freetype/ftcache.h": "ba20c0391cc39373474ce3d57adb65559e3954d413d98c2100d77d40bf82bf07",
+            "include/freetype/ftchapters.h": "c7d1c2ca13903fb6d0b3b37850344d805280856fb87c7597087ce2352573f752",
+            "include/freetype/ftcid.h": "e71180811abd5f87bb9c5eb058904b32c037ed29f8666e8a9b3561936b5b6ecc",
+            "include/freetype/ftcolor.h": "217af290dc25ceba7b77ed62bf7710e17d6396d6a20438072ab3a0685f4b2137",
+            "include/freetype/ftdriver.h": "459e4688340c8fc66545768e360b7fa126a4939c8de33d729181ca23572cf695",
+            "include/freetype/fterrdef.h": "376e05cbda2fe270031ef19722c6f9d76b9c4c444ff9e0e9c97cf9e3a016111f",
+            "include/freetype/fterrors.h": "a7547172143ce6309f89492b47ab0e6e69c7fb7f7caa8c81635811fd42673050",
+            "include/freetype/ftfntfmt.h": "54f23d9c103f0c485e837ea1a9db5f0736372b7d781d1adafb8cff6aa950d4d1",
+            "include/freetype/ftgasp.h": "a1453a8faeba8845c7b35bcdbbfc43afcc51bfaea89470f813e344a5c9fb06af",
+            "include/freetype/ftglyph.h": "79a94788388fee750f7cb1deac0c2dfe23d6a6232f29eb9bc056ca4d5a74f137",
+            "include/freetype/ftgxval.h": "06bb3bd9450ac2534f738849df72de6e618313a61d4b4866bc0bdf44ecefdbcf",
+            "include/freetype/ftgzip.h": "75f54dfef82233d9a9a1f9d4b4560a258b052784aff9859137cc232f468805df",
+            "include/freetype/ftimage.h": "779afe61188e7b91dca89a3b9665b8db2d70e57b7bf1c2ec322c5a5fcc1c6816",
+            "include/freetype/ftincrem.h": "073a9dd3b7585989ee68540b3688a1e11bbd3498dd8210809b0869529861df05",
+            "include/freetype/ftlcdfil.h": "462073b97096be0c7e485d802fee6e6046f1aa36050c14f7771c31b99bab30fa",
+            "include/freetype/ftlist.h": "fea6f521193148308630725ae5de0ec736c135910704239967c541c8ab3e0cd1",
+            "include/freetype/ftlogging.h": "3c353c71c09de36f847cdc209f6e7d92dd92304b1d11c1d8d7300d439a24ef88",
+            "include/freetype/ftlzw.h": "fd8b72704427c0d8d4c6f2efdd30fdbfc55a7d1246a3c627dcb82661b324aae3",
+            "include/freetype/ftmac.h": "4203c770c57d3f09ea16e1dd6535da3a1bda62673cb9bedaacab90ac4b736bad",
+            "include/freetype/ftmm.h": "5d134d486b89d9a3dbaa54e581168be3868d04951c1ec3260542d852a14dddb1",
+            "include/freetype/ftmodapi.h": "1e526ff1f741cce96bf8d5e935bd9f1ba8db4afdd5c76f387ac54964b25d3fde",
+            "include/freetype/ftmoderr.h": "27a2a1aabbc9f2a99d77c65292272151f12626d10a37ad29571e1847984c4ad6",
+            "include/freetype/ftotval.h": "da5bfb9e509556bfc16ce899a161ea26555cc3ff019cdcc67e6b3af3723f6361",
+            "include/freetype/ftoutln.h": "db0585ea338debdb9b721adc5f6d138ec7f88df30ff44cf6fb3cac79a70982f8",
+            "include/freetype/ftparams.h": "4db8f53c9b62aa5adfd2f89877a96c522198e9a780402be7aafba9fdace5f485",
+            "include/freetype/ftpfr.h": "dd40f7a041f345c8ae12664f52d2def53ec5dd2a49e65aba2b95bdef5b63a1d0",
+            "include/freetype/ftrender.h": "9579d3d9ff09e98ee09a49c8588d97a910c8fe698fe465a3f33965921fea77ec",
+            "include/freetype/ftsizes.h": "2afecd7a4dabbf89e9f76d373829b4e8e70a5c593ecccb7646e190c47a2b398e",
+            "include/freetype/ftsnames.h": "621faad855dfd4cc5e9a90b5a4554b706767653c5c2d41acd1b03d2e118b52dd",
+            "include/freetype/ftstroke.h": "ba4ed8f81ac66e9e6a2cdf772b69da02a0085fc5576cd233e4da661c6fb1967c",
+            "include/freetype/ftsynth.h": "f75aa75f8cb754c37db6ac16e1c9648997e06d280d8b28490d502838e6c649ca",
+            "include/freetype/ftsystem.h": "9a41ef1877a9f5f7e5debbf0d701bd393e53e2ae36fb6c34faebf26b8cbc43f2",
+            "include/freetype/fttrigon.h": "924526c9b662973f64eb5b4f5034ae897684cb08b9cca7262aba097e49471ade",
+            "include/freetype/fttypes.h": "dcaa79e39c7495d8f622555bd64b2ea87d6ddcfb8c9bbe9f8c33befcdda4eb9b",
+            "include/freetype/ftwinfnt.h": "a2d77ef372f2c874d61179687b71a2d034e1d51430266c46ec0854593d02b779",
+            "include/freetype/otsvg.h": "3f7b2484cf4980c5dfb568e8f57b687d3add3b7cc499054f46164ca6d2690e53",
+            "include/freetype/t1tables.h": "3bf63affe3fd88daa017ee7fcd894e37e961be9abdcd168b39a328ad3e6db3ba",
+            "include/freetype/ttnameid.h": "c7f9f5b9d7f90bb77f0b5e5fb643039f47ded753130b9c4521d6070fe7dcd7ce",
+            "include/freetype/tttables.h": "7fd1ce25de661e802dbff67ad5e9927bcdef1730527a5d453120586f13698280",
+            "include/freetype/tttags.h": "7b177ab5c05aa1ed60e23649745242886e2587f8c1a34f31dae5ea00ef4835e8"
+          },
+          "facePredicates": {
+            "FT_HAS_HORIZONTAL": "hasHorizontal",
+            "FT_HAS_VERTICAL": "hasVertical",
+            "FT_HAS_KERNING": "hasKerning",
+            "FT_IS_SCALABLE": "isScalable",
+            "FT_IS_SFNT": "isSfnt",
+            "FT_IS_FIXED_WIDTH": "isFixedWidth",
+            "FT_HAS_FIXED_SIZES": "hasFixedSizes",
+            "FT_HAS_FAST_GLYPHS": "hasFastGlyphs",
+            "FT_HAS_GLYPH_NAMES": "hasGlyphNames",
+            "FT_HAS_MULTIPLE_MASTERS": "hasMultipleMasters",
+            "FT_IS_NAMED_INSTANCE": "isNamedInstance",
+            "FT_IS_VARIATION": "isVariation",
+            "FT_IS_CID_KEYED": "isCidKeyed",
+            "FT_IS_TRICKY": "isTricky",
+            "FT_HAS_COLOR": "hasColor",
+            "FT_HAS_SVG": "hasSvg",
+            "FT_HAS_SBIX": "hasSbix",
+            "FT_HAS_SBIX_OVERLAY": "hasSbixOverlay"
+          }
+        },
+        "native": {
+          "font_stream_native": {
+            "result": "FreeType stream ownership rollback and lazy reads ok",
+            "inputs": {
+              "E:/xlang-ext15-20261221/continuation25/ft228a/freetype/test/font_stream_native.c": "29ff6b520821a7fe1f69c329a1460602e746e08ddcf8360ed86268234a6ddad5",
+              "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-font_stream_native/font_stream_native.exe": "e6115b82fc22f176d016d470d5f024ab2bab69e86b4075f564bee1af9b4a35b0",
+              "E:/xlang-ext15-20261221/continuation25/ft228a/freetype/resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+            }
+          },
+          "auto_hint_native": {
+            "result": "FreeType 4 drivers and darkening curves ok\r\nFreeType outline and bitmap SDF properties ok\r\nFreeType auto-hint properties and 23 glyph entries ok",
+            "inputs": {
+              "E:/xlang-ext15-20261221/continuation25/ft228a/freetype/test/auto_hint_native.c": "ec7249e3313a47b7476e1290ea8714a4766427197ae5a496a6ba17b20f08324b",
+              "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-auto_hint_native/auto_hint_native.exe": "4a6bbe4a80a5bb1701798892ba75211d66a90c7bd2a03efcc583bfcfdee4bd7b",
+              "E:/xlang-ext15-20261221/continuation25/ft228a/freetype/resources/font_fixture.ttf": "fdd2a74c24e220a0672ea9f9a74afac40bc9f82c24a95d5dae74045d408984d9"
+            }
+          },
+          "face_predicates_native": {
+            "result": "FreeType 18 face macros checked on 65 records",
+            "inputs": {
+              "E:/xlang-ext15-20261221/continuation25/ft228a/freetype/test/face_predicates_native.c": "97ada08ad178a7a8a9dc431a95fe2820027d9fc1afb1fd0fdde51d14222049e5",
+              "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-face_predicates_native/face_predicates_native.exe": "b822a3644bb41859d77d62516769d39076781ee92cc1586d711b0be57f64b008"
+            }
+          },
+          "error_codes_native": {
+            "result": "FreeType checked 65536 status values against SDK",
+            "inputs": {
+              "E:/xlang-ext15-20261221/continuation25/ft228a/freetype/test/error_codes_native.c": "2d9c678988ea919ae9ec3b9a0ee3e38a5441288441bf331c849d4b22e3762810",
+              "E:/xlang-ext15-20261221/continuation25/ft228-input/native228-error_codes_native/error_codes_native.exe": "60785536073e32df299f09e4670c9f9dd13c30d8bf577e2428faea65f6023820"
+            }
+          },
+          "headers": {
+            "include/freetype_attachment_abi.h": "2a3310776bf1613dab9a9c5a3a8a90b968cac48bf6ee1896ca1aa8e0c95d4f4c",
+            "include/freetype_binding_abi.h": "b1dabeb4a74d906c8b37e128c536b2eab171b2f547620e46a56d4bd590f31c2f",
+            "include/freetype_bitmap_abi.h": "ea92223089d3a90665932411eb6540d77153935072074326cecadf3ea1cf8cf5",
+            "include/freetype_cache_abi.h": "e4387f5a307b2a9b85e27af070896e1340a083f68c850c4bc9b743ca531dd1b6",
+            "include/freetype_color_abi.h": "00ea944a412a9f73d111a7e5f439e7311c2876e903f8743fd03edc027ef1f8ab",
+            "include/freetype_computations_abi.h": "a8e45d354eb3b9138205b705502a658a098f8ffca2efd24dac70ac788f16fe00",
+            "include/freetype_glyph_abi.h": "eafd9cfc78977b1028f3d003e7749c680c6948112f14fb0d297020fae1777420",
+            "include/freetype_lcd_abi.h": "4482f864047ef8504e5cfd0374cf456343843e8e43223aaa660c34d4a5adfb03",
+            "include/freetype_library_abi.h": "fecfb10cb40a9538756572b49974614a1fd417383f77853b88075f40c132ac7e",
+            "include/freetype_list_abi.h": "a73c28fa7f86f02373e21d3eb53a913f639dd2ca091486a928c66b7209034743",
+            "include/freetype_metadata_abi.h": "7a82979ab36424686e156b214c99d5b0f34b3c552686473e3d132544c977bfe5",
+            "include/freetype_metrics_abi.h": "55ede5a4780cd82caa577e410bc2797d2532fa2342c2aec6213455eb5ce929f0",
+            "include/freetype_native_abi.h": "7c567b0a68560ebe47cd0d660268769154c971d831d2db36c5c3cce963de633c",
+            "include/freetype_outline_abi.h": "1603effe396885d097e74691ba791c1e3c3964133cff1ccc7f75345de54cd5c8",
+            "include/freetype_raster_abi.h": "0078f873d79927369ae24ef681e6bc30419579fd8e1270616a0960cb3248155e",
+            "include/freetype_sfnt_abi.h": "c115426fa38126ced98725cb3136926e33b4c13456f350bd7cc653dfbf97eb9a",
+            "include/freetype_sizes_abi.h": "8819ce48f4f244febc752b9aefe7a2f805d1fd6fa75e932cf5282e4247f8d715",
+            "include/freetype_stroker_abi.h": "977ac43fda5c687e4ee564c4dcd4f2bd186b49808410fdc6d21d19a4839aff67",
+            "include/freetype_svg_abi.h": "e72f25144804299b828629be1f2718a706565fc76fbbe936f6602f60920d2c5e",
+            "include/freetype_validation_abi.h": "a0ae1f65cf9128ddfc4424fdb5a953cf6d67eabf6fb7dd36abde104b9f611e21",
+            "include/freetype_variation_abi.h": "cf3beeb8b39aea8f659645649ef71481f65d9eae81c2c10bb3f619442c16a8a5",
+            "include/ft2build.h": "1e8028d455a85db4dd19b2019a721d56409f802c2223e78ab5199c22f8b33397",
+            "include/freetype/freetype.h": "7a343a0240598631b53adea94284d376979f42cf215e6ad7cfe932d96762497b",
+            "include/freetype/ftadvanc.h": "6f0c22af9c16eb0459736db8c60e27269db6b774addd196a845e417c851d3813",
+            "include/freetype/ftbbox.h": "4389ec87328ba568415fe4919b9399ff38fa766956b0940e494fbccd1427a6da",
+            "include/freetype/ftbdf.h": "d394c0d427d75efbb04ee06d55e2793bfab969d6ca94dba9f743707b109adbcd",
+            "include/freetype/ftbitmap.h": "92b63e93b151d96fd985cfaba4ec60e47204bbc922f3bee82412ae2fc426fb03",
+            "include/freetype/ftbzip2.h": "be324bc70ad4b355d7a2ae78a540019db17146a140cdcc59676079afc174ca38",
+            "include/freetype/ftcache.h": "ba20c0391cc39373474ce3d57adb65559e3954d413d98c2100d77d40bf82bf07",
+            "include/freetype/ftchapters.h": "c7d1c2ca13903fb6d0b3b37850344d805280856fb87c7597087ce2352573f752",
+            "include/freetype/ftcid.h": "e71180811abd5f87bb9c5eb058904b32c037ed29f8666e8a9b3561936b5b6ecc",
+            "include/freetype/ftcolor.h": "217af290dc25ceba7b77ed62bf7710e17d6396d6a20438072ab3a0685f4b2137",
+            "include/freetype/ftdriver.h": "459e4688340c8fc66545768e360b7fa126a4939c8de33d729181ca23572cf695",
+            "include/freetype/fterrdef.h": "376e05cbda2fe270031ef19722c6f9d76b9c4c444ff9e0e9c97cf9e3a016111f",
+            "include/freetype/fterrors.h": "a7547172143ce6309f89492b47ab0e6e69c7fb7f7caa8c81635811fd42673050",
+            "include/freetype/ftfntfmt.h": "54f23d9c103f0c485e837ea1a9db5f0736372b7d781d1adafb8cff6aa950d4d1",
+            "include/freetype/ftgasp.h": "a1453a8faeba8845c7b35bcdbbfc43afcc51bfaea89470f813e344a5c9fb06af",
+            "include/freetype/ftglyph.h": "79a94788388fee750f7cb1deac0c2dfe23d6a6232f29eb9bc056ca4d5a74f137",
+            "include/freetype/ftgxval.h": "06bb3bd9450ac2534f738849df72de6e618313a61d4b4866bc0bdf44ecefdbcf",
+            "include/freetype/ftgzip.h": "75f54dfef82233d9a9a1f9d4b4560a258b052784aff9859137cc232f468805df",
+            "include/freetype/ftimage.h": "779afe61188e7b91dca89a3b9665b8db2d70e57b7bf1c2ec322c5a5fcc1c6816",
+            "include/freetype/ftincrem.h": "073a9dd3b7585989ee68540b3688a1e11bbd3498dd8210809b0869529861df05",
+            "include/freetype/ftlcdfil.h": "462073b97096be0c7e485d802fee6e6046f1aa36050c14f7771c31b99bab30fa",
+            "include/freetype/ftlist.h": "fea6f521193148308630725ae5de0ec736c135910704239967c541c8ab3e0cd1",
+            "include/freetype/ftlogging.h": "3c353c71c09de36f847cdc209f6e7d92dd92304b1d11c1d8d7300d439a24ef88",
+            "include/freetype/ftlzw.h": "fd8b72704427c0d8d4c6f2efdd30fdbfc55a7d1246a3c627dcb82661b324aae3",
+            "include/freetype/ftmac.h": "4203c770c57d3f09ea16e1dd6535da3a1bda62673cb9bedaacab90ac4b736bad",
+            "include/freetype/ftmm.h": "5d134d486b89d9a3dbaa54e581168be3868d04951c1ec3260542d852a14dddb1",
+            "include/freetype/ftmodapi.h": "1e526ff1f741cce96bf8d5e935bd9f1ba8db4afdd5c76f387ac54964b25d3fde",
+            "include/freetype/ftmoderr.h": "27a2a1aabbc9f2a99d77c65292272151f12626d10a37ad29571e1847984c4ad6",
+            "include/freetype/ftotval.h": "da5bfb9e509556bfc16ce899a161ea26555cc3ff019cdcc67e6b3af3723f6361",
+            "include/freetype/ftoutln.h": "db0585ea338debdb9b721adc5f6d138ec7f88df30ff44cf6fb3cac79a70982f8",
+            "include/freetype/ftparams.h": "4db8f53c9b62aa5adfd2f89877a96c522198e9a780402be7aafba9fdace5f485",
+            "include/freetype/ftpfr.h": "dd40f7a041f345c8ae12664f52d2def53ec5dd2a49e65aba2b95bdef5b63a1d0",
+            "include/freetype/ftrender.h": "9579d3d9ff09e98ee09a49c8588d97a910c8fe698fe465a3f33965921fea77ec",
+            "include/freetype/ftsizes.h": "2afecd7a4dabbf89e9f76d373829b4e8e70a5c593ecccb7646e190c47a2b398e",
+            "include/freetype/ftsnames.h": "621faad855dfd4cc5e9a90b5a4554b706767653c5c2d41acd1b03d2e118b52dd",
+            "include/freetype/ftstroke.h": "ba4ed8f81ac66e9e6a2cdf772b69da02a0085fc5576cd233e4da661c6fb1967c",
+            "include/freetype/ftsynth.h": "f75aa75f8cb754c37db6ac16e1c9648997e06d280d8b28490d502838e6c649ca",
+            "include/freetype/ftsystem.h": "9a41ef1877a9f5f7e5debbf0d701bd393e53e2ae36fb6c34faebf26b8cbc43f2",
+            "include/freetype/fttrigon.h": "924526c9b662973f64eb5b4f5034ae897684cb08b9cca7262aba097e49471ade",
+            "include/freetype/fttypes.h": "dcaa79e39c7495d8f622555bd64b2ea87d6ddcfb8c9bbe9f8c33befcdda4eb9b",
+            "include/freetype/ftwinfnt.h": "a2d77ef372f2c874d61179687b71a2d034e1d51430266c46ec0854593d02b779",
+            "include/freetype/otsvg.h": "3f7b2484cf4980c5dfb568e8f57b687d3add3b7cc499054f46164ca6d2690e53",
+            "include/freetype/t1tables.h": "3bf63affe3fd88daa017ee7fcd894e37e961be9abdcd168b39a328ad3e6db3ba",
+            "include/freetype/ttnameid.h": "c7f9f5b9d7f90bb77f0b5e5fb643039f47ded753130b9c4521d6070fe7dcd7ce",
+            "include/freetype/tttables.h": "7fd1ce25de661e802dbff67ad5e9927bcdef1730527a5d453120586f13698280",
+            "include/freetype/tttags.h": "7b177ab5c05aa1ed60e23649745242886e2587f8c1a34f31dae5ea00ef4835e8",
+            "include/freetype/config/ftconfig.h": "9731d71090d0181237b27f9b2db8fb96c904aa07da35aad51baad6ad2d8115ea",
+            "include/freetype/config/ftheader.h": "0b099b85a787ef6a20774dad096bb74e6cbb89e244f198baad8b135709123d0b",
+            "include/freetype/config/ftmodule.h": "172ba1019ebe7dbd6f6efef6cb892681c677d9870991c51e9ea66e60c60b84cf",
+            "include/freetype/config/ftoption.h": "a31e69673a297db42a5450412b082dff1b54610ee92fb855a5c9cbaa43cfc54d",
+            "include/freetype/config/ftstdlib.h": "de81744697b6f9f7fe3a49ca320f2a7ea8f2ae905bb96ff161b5b2d1eed25fe2",
+            "include/freetype/config/integer-types.h": "0aeaf74f638d1584ccae37f580076a7ac24ef89049749839c3c90dcdda148d5b",
+            "include/freetype/config/mac-support.h": "be37d3886a1a1ab1bcf894259d6a50d90b5fc71e3284b12e818c57710a9c945d",
+            "include/freetype/config/public-macros.h": "7557630cb407f98fbc003300c507ae444b0f7449cab99d80c13f5c343710d06e"
+          },
+          "libraries": {
+            "native/libbrotlicommon.dll": "7b0047dc16dd92a7932124dfd5a6e698d342f533a15d37d61f710def66091436",
+            "native/libbrotlidec.dll": "c4c987a01597ddf969d93023f933f999a20f285588b0decb4deeb780c9e9cdf8",
+            "native/libbz2-1.dll": "1790bf6473c9d48db14c1f0ee8124142327556d281299ea2a72ee361118ee01a",
+            "native/libfreetype-6.dll": "19604dde573cbb8a13053fc231eee99b91cd972e0e9a3e1465f44ad6985e83ee",
+            "native/libgcc_s_seh-1.dll": "44f6318f96eb2aaf6e90400bb1178ab6d55b01ae2cf24846d6b30d96e87e89dd",
+            "native/libglib-2.0-0.dll": "c893b2dabe90eccf80f0e39f10fd10dd7ab25f83c4a3b62c68c53a5a4cbf840c",
+            "native/libgraphite2.dll": "93953e4744bcfce9a7bc439b956544bc213095cb1349c3602a58370f32b25c18",
+            "native/libharfbuzz-0.dll": "982bdd069c942203b89830d9c0e8805e1d0c784a7c5bc1ff9991216e16b997eb",
+            "native/libiconv-2.dll": "9824e9f78e76ad513e5ba0d697c60de2fb24a21c20922bc2f918c86998a08cab",
+            "native/libintl-8.dll": "0e5a178731e6be6d115442a6ade3df7f03265cd1fc4338f8b6f86a8001cbf582",
+            "native/libpcre2-8-0.dll": "82bfffeb1f5cab5d1919b3bf4f744602ecbbdab7332d5e80eda469a9138dba80",
+            "native/libpng16-16.dll": "28db7a8c6fcc579ce621729d27f1952324cd3a2b4e24da121611bb586346e732",
+            "native/libstdc++-6.dll": "098e4964e3c8179847f7a1c313d2e8020ca12df3f1d18878a417a8f54d41505a",
+            "native/libwinpthread-1.dll": "4a5bd1edbfdf771bec443575f06ac91e6ae72bcd7c1975db01053493610871ca",
+            "native/xlang_freetype.dll": "ebf809ec91e3290b543e25b0d060b4ea6b03a63a21680c3c0c4c0c03b7316153",
+            "native/zlib1.dll": "aa658771fb152b095eda1614d8bde798efb92324b6f4a0c99c743cd96b67ac90"
+          }
+        },
+        "longOffsets": {
+          "check": true,
+          "jit": true,
+          "aot": true,
+          "firstGlyphOffset": 131072,
+          "sourceSha256": "1624c31a102849ff3997dff402b19515c83797fa6a8f01438404fda64f564282",
+          "fixtureSha256": "4eeee51f92315de8ac74749132307b9fd1eedf145803213248db32c4720bcbca",
+          "longFixtureSha256": "90b5c0cf517f9cf0e3f1dad181eeb85bd67107cbc44ad5a934285779f96930f1",
+          "cliSha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2"
+        }
+      },
+      "behavior": [
+        "The provider can supply complete TrueType glyphs and override advances. The receipt example reads AVA as three 640-unit cells.",
+        "Composite requests overlap. Tests check independent data release, empty glyphs, expired request handles, library reentry, provider exceptions, failed holds, failed opens, recovery and teardown.",
+        "The long-location supplement rebuilds the five-glyph fixture with a first location of 131072 and checks the same composite test with static analysis, JIT and standalone AOT. This repeat is separate from the 74 main programs."
+      ],
+      "howToRepeat": "Run check_freetype_api.py, check_native_extlib.py freetype and check_freetype_incremental.py on the same FreeType package. Build the four named C tests with matching headers, linking the stream and auto-hint probes to the staged SDK.",
+      "limitations": [
+        "Incremental callbacks depend on driver support. Only the TrueType data provider was exercised. CFF and other glyph representations require different providers. Counts of SDK references do not establish complete semantic coverage."
+      ]
+    },
+    "sciter": {
+      "version": "2.43.1",
+      "root": "E:/xlang-ext15-20261221/continuation25/sc245b/sciter",
+      "receipts": {
+        "sc245b-main.json": "2c1b4c34bab10996191f0ad597c4179269e50423f30690ae5b4666b3b0ab781d"
+      },
+      "files": 180,
+      "manifest": "74ae13e3543d2faca592ece37224a727431729d2b2571795035ebfea57d9fc5e",
+      "treeSha256": "074be9ae08ccb1ac13d2f3e82e96ddb18fe3a3604cb01dc83e1d67c0a431ff2e",
+      "treeFiles": 192,
+      "suiteCases": 127,
+      "examples": [
+        "examples/bin_hint.xl",
+        "examples/capacity_strip.xl",
+        "examples/checklist.xl",
+        "examples/delivery_quote.xl",
+        "examples/dispatch_form.xl",
+        "examples/dock_chart.xl",
+        "examples/dock_limits.xl",
+        "examples/dock_panel.xl",
+        "examples/dom.xl",
+        "examples/dom_attributes.xl",
+        "examples/dom_events.xl",
+        "examples/dom_layout.xl",
+        "examples/dom_selectors.xl",
+        "examples/dom_tree.xl",
+        "examples/enumeration.xl",
+        "examples/functor_release.xl",
+        "examples/icon_catalog.xl",
+        "examples/invoke.xl",
+        "examples/label_route.xl",
+        "examples/label_station.xl",
+        "examples/native_functor.xl",
+        "examples/order_quote.xl",
+        "examples/packing_strip.xl",
+        "examples/parts_link.xl",
+        "examples/reorder.xl",
+        "examples/resource_loader.xl",
+        "examples/scale_display.xl",
+        "examples/scan_counter.xl",
+        "examples/scan_queue.xl",
+        "examples/shelf_lights.xl",
+        "examples/shipping_label.xl",
+        "examples/shipping_queue.xl",
+        "examples/stock_bundle.xl",
+        "examples/stock_card.xl",
+        "examples/stock_chart.xl",
+        "examples/stock_labels.xl",
+        "examples/stock_selection.xl",
+        "examples/stock_warning.xl",
+        "examples/trend_chart.xl",
+        "examples/value_mutation.xl",
+        "examples/values.xl",
+        "examples/window.xl",
+        "examples/window_configuration.xl"
+      ],
+      "revision": "576cd07154cf91e25c5d45a124b6dc31ca2abd5d",
+      "frozenFiles": 210,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/sc245b.gz",
+        "sha256": "583f645d038b492015ca29f1f738adb1a90fe638570df791706080996fc2bc1a"
+      },
+      "sample": "examples/dock_chart.xl",
+      "qualification": {
+        "receipt": {
+          "package": "sciter",
+          "platform": "win_x64",
+          "backend_version": "Sciter classic ABI 9 + standard 6.0.5.7 ABI 10",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "74ae13e3543d2faca592ece37224a727431729d2b2571795035ebfea57d9fc5e",
+          "native_sha256": {
+            "xlang_sciter.dll": "760a5b8ba447391242e38195725a4da9f3e163bc1472215d3aa6a4dff5fcd7b9"
+          },
+          "resource_sha256": {
+            "resources/sciter-legacy.engine": "4d97528e157c55ef1fabe9e37a9697116ab66660d7da6163f90a3a7abf80dd56",
+            "resources/sciter-standard.engine": "c4f602ac049c99dc7f11df4a78219f32e260861499c465c4065dce9e930ea72a"
+          },
+          "fixture_sha256": {
+            "test/fixtures/classic.htm": "59de7500c417b3215f2f34b3d0fc5417851342462274ee4254a040d9ca02574a",
+            "test/fixtures/classic.tis": "f38cc73f4ca5d159dd9c6311c88514a3ba12769a9d2aa0fbaf111a3fa5659afe",
+            "test/fixtures/standard.htm": "3a2dacfe3f568d1861d3263223deddf3b04e22af63f88c8cfd067ad989cb30af",
+            "test/fixtures/standard.js": "5c443982b04550e7ac485c9c93476e351267dafe3d1e43f927c6605df60567e1",
+            "test/archive_fixture.xl": "710efd995562a757071bbb8a532a476a672f9f053dd5797ee47ee974f5f76a1d",
+            "test/archive_native.cpp": "0e51958e486c23d69a3f4a80ea16ace6761d0a61bd8b927f13acac5088a9c9a3",
+            "test/fixtures/stock.sar.hex": "0f93bb8bf62a2113601ce72a951a7cb7177d065c9395b6e929a1588bac78e63e",
+            "test/fixtures/stock.sar": "1db48f6299e6569bbb85a5fc86d1e86bf1d178f17084636d1f3bf954b911a8a1",
+            "test/element_asset_fixture.xl": "34f384aecc4e363fea9f0a67ecfc860e457c84d8e0b4e06e82c3e490e9ad796a",
+            "test/assets_fixture.xl": "9f5a77372123d5275dd61e2c9bb95f039d763b0efec96e5c2021a9351c6481fc",
+            "test/master_css_fixture.xl": "3d488c068b8f8f707dd0806692719f6b96f8e2767e375e041bddc2e176baef77",
+            "test/behavior_fixture.xl": "652bcb21447615e38dfb9b2f76deddb08457157ebf9f56fe79f63f3c8de9813d",
+            "test/control_fixture.xl": "8d74f763d855a231ae657d3971629a98b2e0ea5be6b5f6a9a63ad6a88d52ce53",
+            "test/control_native.cpp": "46fa003fc49d365b0377b25dfc2a50aad374f9051c9ffa85597cb28c8faed22c",
+            "test/sort_fixture.xl": "02244f4079b58fcc8c60a2f9b69b3877f8d15237147582c5f3a90b2fce2ff8d4",
+            "test/sort_native.cpp": "fefa2bfc44aa21fa1d6405e4986edc3f304c43573fe446802c2039e43ceb0e89",
+            "test/envelope_fixture.xl": "30fa985e0e59fbd62edd7a49d7b2066d0147b3b224130b9c7fc3cef96b16a131",
+            "test/envelope_native.cpp": "ac5c89e329351d9b893897e904e500a61513a5516d1cedea18d89e38abf0dc1e",
+            "test/diagnostic_native.cpp": "32c2a0c0adc1063ad8cda26495b7ee9c5eb2cac1f7192c96a7c0b2c3af58f5f3",
+            "test/popup_fixture.xl": "217ed7cfa7e81e44d0a0a2bded16081014676d4713db5dec5ecf2ce2852182a2",
+            "test/popup_native.cpp": "b4060dfc3bfe9c87e75b391797a399c6391cf313511acba9a8b6cc56fcb45798",
+            "test/bitmap_native.cpp": "13aa230b844f2a9f8c59bcadb871795ecd6f55491a301ed980e0870f69a8842d",
+            "test/egl_native.cpp": "b956dfb888c515ac0d9d2b663c465a475a1ef302b6e875f43130f47e42187828",
+            "test/directx_native.cpp": "0f655c314564849ec9d4c6f88d0bd431c471f76e103e7210e5a0d6ebe054a841",
+            "test/win32_host_native.cpp": "4e58fd9a694bec567ce7a2cdfee49f22f67b86c0a545863b125dcde1dbaca454",
+            "test/factory_native.cpp": "9c3dcb19d6f4ccb7e7d77280b2e7ddf52900f9503b4b8685879fcbc130e7cf60",
+            "test/pump_native.cpp": "ea472aa303bb11ba03614d9cf44fa53bce0ed2c3dd99f5f2a220fbae144f427e",
+            "test/child_window_native.cpp": "aa2192840a9dcfeccccbca90813c636d81c4cbd2c26033f2666d9d81885b789d",
+            "test/links_fixture.xl": "3bb0af5b047d49e68f814c4f56b118251159744243ef30d87d2c4d9454ba00c7",
+            "test/links_native.cpp": "0a3662bd285e4edada1356eb34e1cf015512108bc9e5062f3162a9552712b354",
+            "test/arrival_fixture.xl": "4f893dcf1d66838a552956fb77466c06505739bd5897985a68599f03373778a8",
+            "test/arrival_native.cpp": "41111f584b8db405a81a41cb8353117b19daa0629f72d543acbc1e76f57aea6f",
+            "test/http_fixture.xl": "71ab1cc44023d666b851e11b5b7c003692e7b7b415b9ec59d80376d8171f711e",
+            "test/dom_event_loop_fixture.xl": "2c11c4f150e99b4c3fc2b307561af7940b4780df2b084ca1d9f1ce0e4de9a7a6",
+            "test/resource_delayed_fixture.xl": "bff4e494c9132fb28463b3e718b6c6f337347ce3f3559c093836780bfa47f28e",
+            "test/resources_native.cpp": "a4f8509bc5db0820ec7d6c1b800580a15c7c0bd07849281dc7a41209baa88921"
+          },
+          "source_sha256": {
+            "src/bitmap.xl": "e75ce80d9d41cbcb727dbe50accd0c6962db5fbf1b26f6fba26f2922a714831b",
+            "src/dom.xl": "ea339dc4a0c82e8e425d6404efc83c024dd4eca69d84a0bc8bb305b1af9f0408",
+            "src/events.xl": "76e8e3194598a4ea390be74142f82043daaee313b720b79850eac7d1c112eb87",
+            "src/graphics.xl": "63ffce200787e71d715145c21d4af90c4b3021925e7a23d63bbcfed223e7e7ce",
+            "src/resources.xl": "a88d650d954674efbbb02d05b729680cedac5070355d6957d11e959ce52a5837",
+            "src/sciter.xl": "e3f6ae938a175a326a61ca99fbfe7f41848248441d3713e5f732abe8be0361a5",
+            "test/archive_fixture.xl": "710efd995562a757071bbb8a532a476a672f9f053dd5797ee47ee974f5f76a1d",
+            "test/element_asset_fixture.xl": "34f384aecc4e363fea9f0a67ecfc860e457c84d8e0b4e06e82c3e490e9ad796a",
+            "test/assets_fixture.xl": "9f5a77372123d5275dd61e2c9bb95f039d763b0efec96e5c2021a9351c6481fc",
+            "test/master_css_fixture.xl": "3d488c068b8f8f707dd0806692719f6b96f8e2767e375e041bddc2e176baef77",
+            "test/behavior_fixture.xl": "652bcb21447615e38dfb9b2f76deddb08457157ebf9f56fe79f63f3c8de9813d",
+            "test/control_fixture.xl": "8d74f763d855a231ae657d3971629a98b2e0ea5be6b5f6a9a63ad6a88d52ce53",
+            "test/sort_fixture.xl": "02244f4079b58fcc8c60a2f9b69b3877f8d15237147582c5f3a90b2fce2ff8d4",
+            "test/envelope_fixture.xl": "30fa985e0e59fbd62edd7a49d7b2066d0147b3b224130b9c7fc3cef96b16a131",
+            "test/popup_fixture.xl": "217ed7cfa7e81e44d0a0a2bded16081014676d4713db5dec5ecf2ce2852182a2",
+            "test/links_fixture.xl": "3bb0af5b047d49e68f814c4f56b118251159744243ef30d87d2c4d9454ba00c7",
+            "test/arrival_fixture.xl": "4f893dcf1d66838a552956fb77466c06505739bd5897985a68599f03373778a8",
+            "test/http_fixture.xl": "71ab1cc44023d666b851e11b5b7c003692e7b7b415b9ec59d80376d8171f711e",
+            "test/dom_event_loop_fixture.xl": "2c11c4f150e99b4c3fc2b307561af7940b4780df2b084ca1d9f1ce0e4de9a7a6",
+            "test/resource_delayed_fixture.xl": "bff4e494c9132fb28463b3e718b6c6f337347ce3f3559c093836780bfa47f28e",
+            "examples/window.xl": "e0f4eaa75ab1861ec7fd56161478e9c8d81bbe2867e23719bd37d3c596735f36",
+            "test/integration.xl": "5ef0294eda8e45663401a936542327de73773c1bd84e99e7cc6680316f5df26b",
+            "examples/values.xl": "db05835e6d0afad992ceb3ea982c299948bd41b48ea2226ac04919d122f6c8f6",
+            "test/values.xl": "b3cc76a674047b5c34143041df4e230c06fb960c4aeaa62ec0cac506fc7e488a",
+            "examples/value_mutation.xl": "e5d6f09176122f528d936824102fe42859bb94a3144f54c86a77c749a5f4d6ff",
+            "test/value_mutation.xl": "2b51f31c7f7f166e117d708b52f0b1cbdf044df001f5e80dc18224d504d8b21a",
+            "test/window_unwind.xl": "85c5100f2f92124bac9d21bc02852c4bf27c9e3aefb0e5e67f4983e99a2dcfe8",
+            "examples/invoke.xl": "ceebbc7528332e2ba2739bee709bc2813051edd05d0f56d11abeee639d43b553",
+            "test/invoke.xl": "cc13c10b37e73d35742d1015befbfd54efeaba4b25dc774675be9ee4ed402d26",
+            "test/invoke_errors.xl": "5ed52856d95c95722770abf999095d60b0ab42b3d40157d4bc3fb8c112520ddb",
+            "examples/enumeration.xl": "eeacb0bda7c52688486ee8879258e85dcd3a42fab14ad9f15a2ed803d5e285f0",
+            "test/enumeration.xl": "40737ba3611255cff62b196d1d09e6d362db9564b044e17f77fb40c4092bd74c",
+            "examples/native_functor.xl": "0c9c88be9b96b4aa08e9089dc59b98f96902aae3148d256a746cbcff2b7901a8",
+            "test/native_functor.xl": "21d28faba87292814942a8f834b8f077ae8b2ee7794ac25c375c6196068c9747",
+            "test/native_functor_loop.xl": "3fdfd2ecbf3c6a68334f24cda9517f38b3440089cf99b505e93edda18afdfd32",
+            "examples/functor_release.xl": "8ffa86c7ad7fed13d54085eb09b840fb94b4667284810dc489a9dd83fe792b5c",
+            "test/functor_release.xl": "e8f7649368b80da1a4efcf8c01a5000376a4b16cbeba87500285b6af11072856",
+            "test/functor_release_loop.xl": "cdc098771719ae3a3187b574fb97a4a5923643287d062bffb5cba85f524b6eef",
+            "examples/window_configuration.xl": "f1102521dbff02794742e980cc01dfea57672d32191571bc5432fb172a841296",
+            "test/window_configuration.xl": "4c189d039279547b128c74fe36d7f29656a95a3a67a0a2a919490366d9987038",
+            "examples/dom.xl": "1ace7e4ef94513412daba4cc5ed717376f3c025afaa0fe11a3979d2f88c8ee11",
+            "test/dom.xl": "fd8d1e8f0cfb2d63bded50c203d35c08190df98b11258aedc9a04440b1c67dc4",
+            "examples/dom_attributes.xl": "a82ee4d2bd65660c5e007d7300912309084e59aecbf8ced411c286bb1f538d44",
+            "test/dom_attributes.xl": "763ccfaa9361570a68a16d08d03a1ee22cc47d43ba19aa50d67895b9b8be7f19",
+            "examples/resource_loader.xl": "7692028fb17114a9189b04808b474a4abffaf7572614ee94c466e7eb5802ef3e",
+            "test/resource_handler.xl": "65efec052066a79d9e83733a7432cfcf15a692f0c55a01e631aead8abbb40046",
+            "test/resource_request.xl": "e1be4c5f61cd6e5902c17afa5ff7932f43e5b2b7ace921db9a69a0970c4ab178",
+            "test/resource_delayed_classic.xl": "443b7c8c60f8a00c06bda71523c3d2cc3fa4f4a7b89046596baff5e69b1b957e",
+            "test/resource_delayed_standard.xl": "a84a423d714505811a5a54063f58091ecaec81c3c69232b509b9fd18f0dcb69f",
+            "examples/stock_chart.xl": "521ef5867a2a6b8ec62f42526d0486c77068c593cb7c607840772fbd484175f0",
+            "test/images.xl": "ea8647e0f337a5aee154487d6f78a3d788ae98506ba1abdedd1b1301a0b8e5fb",
+            "test/graphics.xl": "6003453226c44b54cfb287248fb885b90a7a962f818d791f8d9e5440380ba195",
+            "test/paint_lifetime.xl": "252a4c7d27a959f4a98a95c3db6587589c0d1b021d97bfc608e281462a7ee250",
+            "examples/trend_chart.xl": "3f85fe9af0a383f72d9f4b7fda407df0a961b61f21803809b9dfa9bfa8c65213",
+            "test/paths.xl": "2b0680924a1b769fd628e979d4a00b29b26e9b9ebdbf5029be87c9a2977a1cb2",
+            "test/gradients.xl": "5a23ecfb89f4c641c40fee2eef0986ed6d576096430bf561b3307c699bb80eeb",
+            "examples/icon_catalog.xl": "c1a851c7f9e46e8ba73411db73cb4b8fb7be079d1d9a84c21a3fdca7c2d99889",
+            "test/graphic_values.xl": "286b35e0294f5de312aa96a3ed85f917e4cdc8994e10170136bd86b6b06e5e03",
+            "test/text_values.xl": "f4373f2374a3e078554d88d544549a536a804611de15de7d88f8e4b441d5baea",
+            "test/canvas_values.xl": "c89c74b0873a2e6a10e1c1684f29153284035191e322c007cac118f53f8205dd",
+            "examples/stock_warning.xl": "868c20792669b94223f33b0acd0e0301aee89bde704fc070c401844cda94dbb7",
+            "test/diagnostics.xl": "6c6df567b1fd27c8c9fadb03c19bc38303e6b97f67b99ee9a3900e6cba47e0ba",
+            "test/diagnostic_limits.xl": "89d03561f15d445f3175822f0def569931628061bf70e7ec7c38bea64c8f4c92",
+            "examples/label_route.xl": "c9a8cec5cb588fb21fa91406032ecc36fc86a1578b2931c88b557009ec192596",
+            "test/element_asset_classic.xl": "797747f1aa3da0c0a7aa8fcc466ac0fcde443a53470507a37a422372a616702e",
+            "test/element_asset_standard.xl": "6093ae650dc3b871cbe9ae6713b08c09d79fd763cbc2870ae50b5b51ef91da19",
+            "examples/dock_limits.xl": "373fbab9df0b82bc843a56d2adf4d32b7868d910dda5752752bb91c57255e4ac",
+            "test/assets_classic.xl": "1683ba1fcaf10c64029e0e4f6fadacd4f71c693ed5f5862867af74d4101c4c5d",
+            "test/assets_standard.xl": "8d38d3125780ec5bb7e08da712cca2337c8fb27c6ec20cc4104a778678d44a18",
+            "examples/stock_labels.xl": "260f1a6f6fa9a07008666d4a500c23f10a2d350ccc724e17ec79c77c58c189d0",
+            "test/master_css_classic.xl": "c62473443c7f1d4d78488faad2c8d807523e613a4f2845f0fd9075929ad1cf68",
+            "test/master_css_standard.xl": "7f33da32bbb46ce794c867382d960c51d85e8b5e7bd504e35e4296af9659707c",
+            "examples/scan_counter.xl": "ed4762fc8426ec401d1be60a0af24dac6287404d41d7a711861cf74cd9bf045a",
+            "test/frame_requests.xl": "828d621aebf30dcbb866f2579164f8bdc20ce405861b8efb59e38d212de63ed5",
+            "test/frame_lifetime.xl": "ddb16f1d3562dc16352f57fca92ef7e33615b498d66f6bac37644b538b63f117",
+            "examples/checklist.xl": "4c178413064314734531ad0ceaa41fbb0df0af9a4bfc6022bc3ecc7073b0d28a",
+            "test/behavior_classic.xl": "c411fd8453864e7e4554b8424230e624985886e07eb43219de88301c284b3783",
+            "test/behavior_standard.xl": "76a8974474b853cc7800c363c777045a447a8b2e3f0eb8426b2ccef47916c729",
+            "examples/bin_hint.xl": "f3527faad96bb9603c7f823b9b6e453ab8793d2b44c0517a2da34692d9b04eb0",
+            "test/popup_classic.xl": "054b81649f84562c2de9d676da4d3cdb041dcf48612897bce3c0787520eb244a",
+            "test/popup_standard.xl": "b3f8376df5d7853b18fd9c41ef3d89bc6a38ae9792f106815357b08c28c61ef7",
+            "examples/dock_chart.xl": "1526c0bc7484d6b062603f0685e96cecf88bdc70d9180f26d6bf178e8caf412e",
+            "test/egl_events.xl": "93198728143e2fd2032348ac099bf1a3de5d4932a1caf0ca10518fca9f661ae7",
+            "examples/capacity_strip.xl": "8c1a5556cbea5fd2ecc82eb1faa119a0a0c730c2d17ef96eab7d0ed6a6defded",
+            "test/directx.xl": "1abb72f5238a2fdb94b60a8720627a92ab315e95e2c61f74e6b947676490e29b",
+            "test/directx_errors.xl": "11684085ab1908fc412e6f3e3b91ff448957d2ac7054a32307730932bca3f6e3",
+            "examples/dock_panel.xl": "8ffbea1fb745e03ffc6749f3837b6283d0bc407e8a079d80bd49a0415a10a872",
+            "test/win32_host.xl": "e338c8ee2e31b023a2f4e77aa808bbde7333cf2ed93d08748f3dd9509831f280",
+            "test/win32_host_errors.xl": "82d542e3bc22cf353352bd76fb99fc6a9d7a414c16d78f8dc737ce43a5c901aa",
+            "examples/label_station.xl": "1c46f20a1f018966d39001e7af39bea264ad1ba0ba3515d2bdac72883c9b9894",
+            "test/factories.xl": "6b13909501b22a4e0b7731d54c9b926beb8e7e413f50f131b4702d26b0265984",
+            "test/factory_callbacks.xl": "60db3baa510280f078bc73ca751f7ed90f70970f7d892e0430d0645045a2fbf8",
+            "examples/scan_queue.xl": "20208c7c0acb67524ea62f55a31f0046b2ce61f3b15bd2b97df73d7dab1574e3",
+            "test/pump_messages.xl": "76b5254d22d21f613061a88dbc90d6af083f4479575232c365f932421a56ae73",
+            "test/pump_callback.xl": "7720300fcad68c46b28ae851d3a053a2976120d60625cdb672c7ed25cf90272f",
+            "examples/shelf_lights.xl": "b7cb289d191063ad1b3a52e55de6ed41b4908212dc85df2efa29579dd6886b1f",
+            "test/bitmap_region.xl": "045f69942b2168d4552d5d3ad10be8168824b837207e7c7fd0d145e089cae5fd",
+            "examples/packing_strip.xl": "4280895cc3f757909bbf3c3ce656a770c0f3c1c88b1c9ad6ccbd7797d658296f",
+            "test/bitmap.xl": "e8d8a9487bfa0393d28c33846e65abc3ec639aa2e91a636ace6c624298445e3a",
+            "test/bitmap_errors.xl": "0bd1392ba2c599bf93385b926c9ef7efc9dc02d1b657272685fac95163b223d5",
+            "examples/scale_display.xl": "d49af937ce262a966b89319e08bdd25e9ca08935a07241a7bc02f08d06789f08",
+            "test/child_window.xl": "2d81650a665693a614e8afbb6fcf07245494eafc033f716067522a3efd9b43f1",
+            "examples/parts_link.xl": "192ba6ad9ba84927cff2347e06e505b367e3a1727d6d006f9084b6d760320ac0",
+            "test/links_classic.xl": "ee361a45bd83ac85a0574aac3d1f70c7a2fbe100c9cb3c70fa4a62dc149c0e60",
+            "test/links_standard.xl": "e4d8c93fd1746a37be37c5f6a4ff88c6d329ebe9ece1ba0cca65e669c59ea3f0",
+            "examples/stock_selection.xl": "81a3be7e35e92dac41620462a1fd4709a530215817d5945db06abc7a4fd86a70",
+            "test/envelope_classic.xl": "a4f37af9f88f60e99cebaca80ce32eef5ea9fded7396907b0c18e3f0907e9552",
+            "test/envelope_standard.xl": "219534fa3d6e1d095eb60d71ef3bb281002107a888615f8a176f69a5058d8a2d",
+            "examples/shipping_queue.xl": "f57986a070c521c73c514b9e8e17ba571874dba10de1f68bbdd0673c67d3f14e",
+            "test/sort_classic.xl": "71c856262b9ee783ec738fc193fff740de4216295bbecd39df9c3f1179f1a051",
+            "test/sort_standard.xl": "e952bd514162d4a530f3d5d2121f289d0b6bb88f535b8bf6c3382625bd5b8ceb",
+            "examples/dispatch_form.xl": "b7b9f2b5ffc0745d0a6cb4d97d3dbbc8ec53d2c141be866b07d353339e71cc52",
+            "test/control_classic.xl": "63e883131ca58f4e939790485e055d7e17881eb3a3b6dc6f63843b9e9a3a9a5b",
+            "test/control_standard.xl": "9af183cdbab1eb23ba39ce2f935682ae0c9402b70e07a07a4cc223a173001a38",
+            "examples/stock_bundle.xl": "602fa6d6961770b34951c08b74a974b9becb935f3584080a147859eeed164529",
+            "test/archive_classic.xl": "f710434556c82aa2c60d11a37843ce270ec2da29c0703df735f40a9bb4880777",
+            "test/archive_standard.xl": "f36a6b708c516d49b4d1c87123325a23e091aa16e8f2864b4e61b119a9050c6b",
+            "examples/stock_card.xl": "8187644ed1630c3b5fc43e057369d91373dd3567de19385d1e1b9e25db6c2ec7",
+            "test/request_boundaries.xl": "1c9ba8e80ca4829188485e47c34899bfe742076ec2f3e8ca7cd78b02dab2a427",
+            "test/arrival_classic.xl": "7e1bb4b342b1480254d2611f021afe37b13982798b7c1f7f0c2a158331e10e17",
+            "test/arrival_standard.xl": "56fee52a2ddf6b9465e81d277421d6a3b8e253df1d33012e812b50f6137a2a0e",
+            "examples/delivery_quote.xl": "70100ce5ee6ec71e68afbc23f1ae32481f34a491c2d10df242272b3cda2b7cd7",
+            "test/http_boundaries.xl": "6092298821d92e901de0cf46ed29c72e752336ed2adc0bf49e2d884a946eb620",
+            "test/http_classic.xl": "901cadf2a3401af86438b979a781b195990f9ac1462545162373d5058d79930f",
+            "test/http_standard.xl": "1f1927921ebf1a88d667885e938c99281cade1870e02fde07b003bbaace0b993",
+            "examples/order_quote.xl": "d1d310b944294509167ede3e56d15850896e8e2dd7282823638c3d3fc67ca633",
+            "test/script_calls.xl": "4f1e769d874dd2c8e771aa836389428ca79011ec806f80a276c7fa5b8a6a2dec",
+            "test/script_errors.xl": "3f851f0f2fc4f2ffbf681915b8ddc89cf51e2c514d51526b809147cc37b7814a",
+            "test/script_reentry.xl": "aeaace9bde197c415235e145ab2ae3d686076aefc815ab46f834464ff82ab118",
+            "examples/reorder.xl": "d8fb88621eabe76c190dd0328e43fd9fa4ca4033b5402cba611cf1aa3d3dcf63",
+            "test/atoms.xl": "0f8e2d8dd40fc5c542313e9afc3a56ab220ef63dfac3531304303aac9b383be7",
+            "test/variables.xl": "e2e014b38874bcb1522c46a4346f0db7949380ec7413219cf179072c1ca90a47",
+            "test/variable_release.xl": "54ae090122b7c7e3432cebf7ca1b1db28c346782042cdcead7aa32ac1f0401a9",
+            "examples/shipping_label.xl": "0de51771c60aaa20b75ca32f0d3678e22dc75658b60337aeff19e0eb23dc851d",
+            "test/text_layout.xl": "ec5102fb760347b7576fd235d3fb95bfafed191beaab0b8e44fd6cad95ad0262",
+            "test/text_lifetime.xl": "01efa60083429e1f867a0d19dd9db99cce2e84daa69143dfb1374a33db03fe0e",
+            "examples/dom_selectors.xl": "4d0f39519b7beac7e506db28a980ae14a1bdc4d7c0fd2b929041b13918a0ac72",
+            "test/dom_selectors.xl": "3728678d1894941a8a2db171a65b2e29942f486f9e3c01dbe6edc63d3cf4141c",
+            "examples/dom_tree.xl": "7c89ede2ad42a20a4e6d2cc3392ec2e15092a1360fee9258d919b484d7607223",
+            "test/dom_tree.xl": "4561073145c9d2e0d0373779c0f8aff629d01f970c97855b08f0847179afd7da",
+            "examples/dom_layout.xl": "131a7af2fe41e72396c8b6160567b0dcc72f2b288a8619e85127a01554da4ab5",
+            "test/dom_layout.xl": "c64b187be33ca064c12876fcea5f2ec10a820bd0901cef921fd9189d55349aee",
+            "examples/dom_events.xl": "f17bc342429b8e63a32d2ce4f8db1d016ec9b87f92427f14bc12ae5854617375",
+            "test/dom_events.xl": "cb8036dc553d6cba89aa6b7e601ee5686fe289688f2d7720c144deb3ca3aeb8b",
+            "test/dom_event_loop_classic.xl": "25538d4a54f996443fa8298bdb1cf7e5b003210b8f34f6d44982c2c319151304",
+            "test/dom_event_loop_standard.xl": "c405982563c21b5d1d86ff22cf719c20ea770202645090c6acdea4cdf74d1e1b",
+            "test/event_payloads.xl": "e3391ef974115a70351c036b8e8daf96ec24d88103ac7d0a80977f6ad72e64ab"
+          },
+          "results": [
+            {
+              "case": "examples/window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/value_mutation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/value_mutation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/window_unwind.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/invoke.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/invoke.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/invoke_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/enumeration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/enumeration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/native_functor.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/native_functor.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/native_functor_loop.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/functor_release.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/functor_release.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/functor_release_loop.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/window_configuration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/window_configuration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dom.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dom_attributes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom_attributes.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/resource_loader.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/resource_handler.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/resource_request.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/resource_delayed_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/resource_delayed_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_chart.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/images.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/graphics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/paint_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/trend_chart.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/paths.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/gradients.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/icon_catalog.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/graphic_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/canvas_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_warning.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/diagnostics.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/diagnostic_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_route.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/element_asset_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/element_asset_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/assets_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/assets_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_labels.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/master_css_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/master_css_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_counter.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/frame_requests.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/frame_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/checklist.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/behavior_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/behavior_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/bin_hint.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/popup_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/popup_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_chart.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/egl_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/capacity_strip.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/directx.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/directx_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_panel.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/win32_host.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/win32_host_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_station.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/factories.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/factory_callbacks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scan_queue.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pump_messages.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/pump_callback.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shelf_lights.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bitmap_region.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/packing_strip.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bitmap.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/bitmap_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/scale_display.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/child_window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/parts_link.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/links_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/links_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_selection.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/envelope_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/envelope_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipping_queue.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sort_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sort_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_form.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/control_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/control_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_bundle.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/archive_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/archive_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_card.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/request_boundaries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/arrival_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/arrival_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/delivery_quote.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/http_boundaries.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/http_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/http_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/order_quote.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/script_calls.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/script_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/script_reentry.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/reorder.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/atoms.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/variables.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/variable_release.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipping_label.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_layout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/text_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dom_selectors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom_selectors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dom_tree.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom_tree.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dom_layout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom_layout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dom_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom_event_loop_classic.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/dom_event_loop_standard.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/event_payloads.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/sciter_binding_abi.h": "9e7236748fd9536b2576c3fbaac7e1911f1a86e862439b35e9a3e613e09cd4a2",
+            "include/sciter_bitmap_abi.h": "87172f6c88f2c9894303feed034a149866cd2ec8d20ea914a743f08d193bf744",
+            "include/sciter_dom_abi.h": "865c8c9c7b1878f70d33d909d8837cb6691fade4520ffe1bdea6a5adad748f12",
+            "include/sciter_events_abi.h": "8addba6342d9ecb5d4c726cdd039007ebe362bbee5be33f5d0d377030cd50bd5",
+            "include/sciter_functor_abi.h": "a7802635dffeb0496a37375dfdd9463c62577cf8b66b2df187590ddd218a37c9",
+            "include/sciter_graphics_abi.h": "39c4feabd32c4d8a980212406e61aa87d89f32068688598ee3d9cc7c4617e339",
+            "include/sciter_resource_abi.h": "3c65eba58d452b101f4d77743600b98f97b42bd499c557c6fca79421328e492a",
+            "include/sciter_window_abi.h": "d90534e8ecb68b669696cb1fbdefb3e76370acdb913b209918cc9addd4eabc73"
+          }
+        },
+        "api": {
+          "bridge": {
+            "compatibility": {
+              "xl_sciter_run": "xl_sciter_run_checked"
+            },
+            "exports": 300,
+            "headerFunctions": 300,
+            "runtimeSha256": "760a5b8ba447391242e38195725a4da9f3e163bc1472215d3aa6a4dff5fcd7b9",
+            "xlangFunctions": 299
+          },
+          "controlConstants": 46,
+          "engines": {
+            "legacy": {
+              "controlIds": 42,
+              "headersSha256": {
+                "sciter-x-api.h": "0002a6bec4aaa74bff1923a9457686e8ca147094e17da3d3150af2dc64a82052",
+                "sciter-x-dom.h": "9ef15f1cb48356a24a7dc8b432948e5f1d82e052976ed7c5a6f211bb42702919",
+                "sciter-x-graphics.h": "55a1e04e1ae9731237bf098b5392b91b7d6e8ed236f4510a712c31aa4dd279df",
+                "sciter-x-request.h": "9354b305516ea5857771a9f05f98f1abc78d4167929eac30423b7b2950641f39"
+              },
+              "tables": {
+                "api": {
+                  "available": {
+                    "mentioned": [
+                      "SciterClassName",
+                      "SciterVersion",
+                      "SciterDataReady",
+                      "SciterDataReadyAsync",
+                      "SciterProc",
+                      "SciterProcND",
+                      "SciterLoadFile",
+                      "SciterLoadHtml",
+                      "SciterSetCallback",
+                      "SciterSetMasterCSS",
+                      "SciterAppendMasterCSS",
+                      "SciterSetCSS",
+                      "SciterSetMediaType",
+                      "SciterSetMediaVars",
+                      "SciterGetMinWidth",
+                      "SciterGetMinHeight",
+                      "SciterCall",
+                      "SciterEval",
+                      "SciterUpdateWindow",
+                      "SciterTranslateMessage",
+                      "SciterSetOption",
+                      "SciterGetPPI",
+                      "SciterGetViewExpando",
+                      "SciterRenderD2D",
+                      "SciterD2DFactory",
+                      "SciterDWFactory",
+                      "SciterGraphicsCaps",
+                      "SciterSetHomeURL",
+                      "SciterCreateWindow",
+                      "SciterSetupDebugOutput",
+                      "Sciter_UseElement",
+                      "Sciter_UnuseElement",
+                      "SciterGetRootElement",
+                      "SciterGetFocusElement",
+                      "SciterFindElement",
+                      "SciterGetChildrenCount",
+                      "SciterGetNthChild",
+                      "SciterGetParentElement",
+                      "SciterGetElementHtmlCB",
+                      "SciterGetElementTextCB",
+                      "SciterSetElementText",
+                      "SciterGetAttributeCount",
+                      "SciterGetNthAttributeNameCB",
+                      "SciterGetNthAttributeValueCB",
+                      "SciterGetAttributeByNameCB",
+                      "SciterSetAttributeByName",
+                      "SciterClearAttributes",
+                      "SciterGetElementIndex",
+                      "SciterGetElementType",
+                      "SciterGetElementTypeCB",
+                      "SciterGetStyleAttributeCB",
+                      "SciterSetStyleAttribute",
+                      "SciterGetElementLocation",
+                      "SciterScrollToView",
+                      "SciterUpdateElement",
+                      "SciterRefreshElementArea",
+                      "SciterSetCapture",
+                      "SciterReleaseCapture",
+                      "SciterGetElementHwnd",
+                      "SciterCombineURL",
+                      "SciterSelectElements",
+                      "SciterSelectElementsW",
+                      "SciterSelectParent",
+                      "SciterSelectParentW",
+                      "SciterSetElementHtml",
+                      "SciterGetElementUID",
+                      "SciterGetElementByUID",
+                      "SciterShowPopup",
+                      "SciterShowPopupAt",
+                      "SciterHidePopup",
+                      "SciterGetElementState",
+                      "SciterSetElementState",
+                      "SciterCreateElement",
+                      "SciterCloneElement",
+                      "SciterInsertElement",
+                      "SciterDetachElement",
+                      "SciterDeleteElement",
+                      "SciterSetTimer",
+                      "SciterDetachEventHandler",
+                      "SciterAttachEventHandler",
+                      "SciterWindowAttachEventHandler",
+                      "SciterWindowDetachEventHandler",
+                      "SciterSendEvent",
+                      "SciterPostEvent",
+                      "SciterCallBehaviorMethod",
+                      "SciterRequestElementData",
+                      "SciterHttpRequest",
+                      "SciterGetScrollInfo",
+                      "SciterSetScrollPos",
+                      "SciterGetElementIntrinsicWidths",
+                      "SciterGetElementIntrinsicHeight",
+                      "SciterIsElementVisible",
+                      "SciterIsElementEnabled",
+                      "SciterSortElements",
+                      "SciterSwapElements",
+                      "SciterTraverseUIEvent",
+                      "SciterCallScriptingMethod",
+                      "SciterCallScriptingFunction",
+                      "SciterEvalElementScript",
+                      "SciterAttachHwndToElement",
+                      "SciterControlGetType",
+                      "SciterGetValue",
+                      "SciterSetValue",
+                      "SciterGetExpando",
+                      "SciterGetHighlightedElement",
+                      "SciterSetHighlightedElement",
+                      "SciterNodeAddRef",
+                      "SciterNodeRelease",
+                      "SciterNodeCastFromElement",
+                      "SciterNodeCastToElement",
+                      "SciterNodeFirstChild",
+                      "SciterNodeLastChild",
+                      "SciterNodeNextSibling",
+                      "SciterNodePrevSibling",
+                      "SciterNodeParent",
+                      "SciterNodeNthChild",
+                      "SciterNodeChildrenCount",
+                      "SciterNodeType",
+                      "SciterNodeGetText",
+                      "SciterNodeSetText",
+                      "SciterNodeInsert",
+                      "SciterNodeRemove",
+                      "SciterCreateTextNode",
+                      "SciterCreateCommentNode",
+                      "ValueInit",
+                      "ValueClear",
+                      "ValueCompare",
+                      "ValueCopy",
+                      "ValueIsolate",
+                      "ValueType",
+                      "ValueStringData",
+                      "ValueStringDataSet",
+                      "ValueIntData",
+                      "ValueIntDataSet",
+                      "ValueInt64Data",
+                      "ValueInt64DataSet",
+                      "ValueFloatData",
+                      "ValueFloatDataSet",
+                      "ValueBinaryData",
+                      "ValueBinaryDataSet",
+                      "ValueElementsCount",
+                      "ValueNthElementValue",
+                      "ValueNthElementValueSet",
+                      "ValueNthElementKey",
+                      "ValueEnumElements",
+                      "ValueSetValueToKey",
+                      "ValueGetValueOfKey",
+                      "ValueToString",
+                      "ValueFromString",
+                      "ValueInvoke",
+                      "ValueNativeFunctorSet",
+                      "ValueIsNativeFunctor",
+                      "SciterOpenArchive",
+                      "SciterGetArchiveItem",
+                      "SciterCloseArchive",
+                      "SciterFireEvent",
+                      "SciterGetCallbackParam",
+                      "SciterPostCallback",
+                      "GetSciterGraphicsAPI",
+                      "GetSciterRequestAPI",
+                      "SciterCreateOnDirectXWindow",
+                      "SciterRenderOnDirectXWindow",
+                      "SciterRenderOnDirectXTexture",
+                      "SciterAtomValue",
+                      "SciterAtomNameCB",
+                      "SciterSetGlobalAsset",
+                      "SciterGetElementAsset",
+                      "SciterSetVariable",
+                      "SciterGetVariable",
+                      "SciterElementUnwrap",
+                      "SciterElementWrap",
+                      "SciterNodeUnwrap",
+                      "SciterNodeWrap",
+                      "SciterReleaseGlobalAsset"
+                    ],
+                    "unmentioned": [
+                      "SciterGetObject",
+                      "SciterGetElementNamespace",
+                      "SciterProcX"
+                    ]
+                  },
+                  "notDeclared": {
+                    "mentioned": [],
+                    "unmentioned": [
+                      "SciterCreateNSView",
+                      "SciterCreateWidget"
+                    ]
+                  }
+                },
+                "graphics": {
+                  "available": {
+                    "mentioned": [
+                      "imageCreate",
+                      "imageCreateFromPixmap",
+                      "imageAddRef",
+                      "imageRelease",
+                      "imageGetInfo",
+                      "imageClear",
+                      "imageLoad",
+                      "imageSave",
+                      "RGBA",
+                      "gCreate",
+                      "gAddRef",
+                      "gRelease",
+                      "gLine",
+                      "gRectangle",
+                      "gRoundedRectangle",
+                      "gEllipse",
+                      "gArc",
+                      "gStar",
+                      "gPolygon",
+                      "gPolyline",
+                      "pathCreate",
+                      "pathAddRef",
+                      "pathRelease",
+                      "pathMoveTo",
+                      "pathLineTo",
+                      "pathArcTo",
+                      "pathQuadraticCurveTo",
+                      "pathBezierCurveTo",
+                      "pathClosePath",
+                      "gDrawPath",
+                      "gRotate",
+                      "gTranslate",
+                      "gScale",
+                      "gSkew",
+                      "gTransform",
+                      "gStateSave",
+                      "gStateRestore",
+                      "gLineWidth",
+                      "gLineJoin",
+                      "gLineCap",
+                      "gLineColor",
+                      "gFillColor",
+                      "gLineGradientLinear",
+                      "gFillGradientLinear",
+                      "gLineGradientRadial",
+                      "gFillGradientRadial",
+                      "gFillMode",
+                      "textCreateForElement",
+                      "textCreateForElementAndStyle",
+                      "textAddRef",
+                      "textRelease",
+                      "textGetMetrics",
+                      "textSetBox",
+                      "gDrawText",
+                      "gDrawImage",
+                      "gWorldToScreen",
+                      "gScreenToWorld",
+                      "gPushClipBox",
+                      "gPushClipPath",
+                      "gPopClip",
+                      "imagePaint",
+                      "vWrapGfx",
+                      "vWrapImage",
+                      "vWrapPath",
+                      "vWrapText",
+                      "vUnWrapGfx",
+                      "vUnWrapImage",
+                      "vUnWrapPath",
+                      "vUnWrapText",
+                      "gFlush"
+                    ],
+                    "unmentioned": []
+                  }
+                },
+                "request": {
+                  "available": {
+                    "mentioned": [
+                      "RequestUse",
+                      "RequestUnUse",
+                      "RequestUrl",
+                      "RequestContentUrl",
+                      "RequestGetRequestType",
+                      "RequestGetRequestedDataType",
+                      "RequestGetReceivedDataType",
+                      "RequestGetNumberOfParameters",
+                      "RequestGetNthParameterName",
+                      "RequestGetNthParameterValue",
+                      "RequestGetTimes",
+                      "RequestGetNumberOfRqHeaders",
+                      "RequestGetNthRqHeaderName",
+                      "RequestGetNthRqHeaderValue",
+                      "RequestGetNumberOfRspHeaders",
+                      "RequestGetNthRspHeaderName",
+                      "RequestGetNthRspHeaderValue",
+                      "RequestGetCompletionStatus",
+                      "RequestGetProxyHost",
+                      "RequestGetProxyPort",
+                      "RequestSetSucceeded",
+                      "RequestSetFailed",
+                      "RequestAppendDataChunk",
+                      "RequestSetRqHeader",
+                      "RequestSetRspHeader",
+                      "RequestSetReceivedDataType",
+                      "RequestSetReceivedDataEncoding",
+                      "RequestGetData"
+                    ],
+                    "unmentioned": []
+                  }
+                }
+              }
+            },
+            "standard": {
+              "controlIds": 43,
+              "headersSha256": {
+                "sciter-x-api.h": "e28cf304b2ec4020b343866c0f9ac4d3339c3d5ddb02c319cfcef1d6dccb2e11",
+                "sciter-x-dom.h": "76610ab05973b58595df40f71051bcc8f3f436e2f608808abfee9b5876b16a45",
+                "sciter-x-graphics.h": "2a7c11f94ac3183394ddfe443d8ef40335854023fb0ab22fd71de819bed832da",
+                "sciter-x-request.h": "ae4c18a0c889878796df196e7b3b3b59226857b2edcaddb551fa76a28408113d"
+              },
+              "tables": {
+                "api": {
+                  "available": {
+                    "mentioned": [
+                      "SciterClassName",
+                      "SciterVersion",
+                      "SciterDataReady",
+                      "SciterDataReadyAsync",
+                      "SciterProcND",
+                      "SciterLoadFile",
+                      "SciterLoadHtml",
+                      "SciterSetCallback",
+                      "SciterSetMasterCSS",
+                      "SciterAppendMasterCSS",
+                      "SciterSetCSS",
+                      "SciterSetMediaType",
+                      "SciterSetMediaVars",
+                      "SciterGetMinWidth",
+                      "SciterGetMinHeight",
+                      "SciterCall",
+                      "SciterEval",
+                      "SciterUpdateWindow",
+                      "SciterSetOption",
+                      "SciterGetPPI",
+                      "SciterGraphicsCaps",
+                      "SciterSetHomeURL",
+                      "SciterCreateWindow",
+                      "SciterSetupDebugOutput",
+                      "Sciter_UseElement",
+                      "Sciter_UnuseElement",
+                      "SciterGetRootElement",
+                      "SciterGetFocusElement",
+                      "SciterFindElement",
+                      "SciterGetChildrenCount",
+                      "SciterGetNthChild",
+                      "SciterGetParentElement",
+                      "SciterGetElementHtmlCB",
+                      "SciterGetElementTextCB",
+                      "SciterSetElementText",
+                      "SciterGetAttributeCount",
+                      "SciterGetNthAttributeNameCB",
+                      "SciterGetNthAttributeValueCB",
+                      "SciterGetAttributeByNameCB",
+                      "SciterSetAttributeByName",
+                      "SciterClearAttributes",
+                      "SciterGetElementIndex",
+                      "SciterGetElementType",
+                      "SciterGetElementTypeCB",
+                      "SciterGetStyleAttributeCB",
+                      "SciterSetStyleAttribute",
+                      "SciterGetElementLocation",
+                      "SciterScrollToView",
+                      "SciterUpdateElement",
+                      "SciterRefreshElementArea",
+                      "SciterSetCapture",
+                      "SciterReleaseCapture",
+                      "SciterGetElementHwnd",
+                      "SciterCombineURL",
+                      "SciterSelectElements",
+                      "SciterSelectElementsW",
+                      "SciterSelectParent",
+                      "SciterSelectParentW",
+                      "SciterSetElementHtml",
+                      "SciterGetElementUID",
+                      "SciterGetElementByUID",
+                      "SciterShowPopup",
+                      "SciterShowPopupAt",
+                      "SciterHidePopup",
+                      "SciterGetElementState",
+                      "SciterSetElementState",
+                      "SciterCreateElement",
+                      "SciterCloneElement",
+                      "SciterInsertElement",
+                      "SciterDetachElement",
+                      "SciterDeleteElement",
+                      "SciterSetTimer",
+                      "SciterDetachEventHandler",
+                      "SciterAttachEventHandler",
+                      "SciterWindowAttachEventHandler",
+                      "SciterWindowDetachEventHandler",
+                      "SciterSendEvent",
+                      "SciterPostEvent",
+                      "SciterCallBehaviorMethod",
+                      "SciterRequestElementData",
+                      "SciterHttpRequest",
+                      "SciterGetScrollInfo",
+                      "SciterSetScrollPos",
+                      "SciterGetElementIntrinsicWidths",
+                      "SciterGetElementIntrinsicHeight",
+                      "SciterIsElementVisible",
+                      "SciterIsElementEnabled",
+                      "SciterSortElements",
+                      "SciterSwapElements",
+                      "SciterTraverseUIEvent",
+                      "SciterCallScriptingMethod",
+                      "SciterCallScriptingFunction",
+                      "SciterEvalElementScript",
+                      "SciterAttachHwndToElement",
+                      "SciterControlGetType",
+                      "SciterGetValue",
+                      "SciterSetValue",
+                      "SciterGetExpando",
+                      "SciterGetHighlightedElement",
+                      "SciterSetHighlightedElement",
+                      "SciterNodeAddRef",
+                      "SciterNodeRelease",
+                      "SciterNodeCastFromElement",
+                      "SciterNodeCastToElement",
+                      "SciterNodeFirstChild",
+                      "SciterNodeLastChild",
+                      "SciterNodeNextSibling",
+                      "SciterNodePrevSibling",
+                      "SciterNodeParent",
+                      "SciterNodeNthChild",
+                      "SciterNodeChildrenCount",
+                      "SciterNodeType",
+                      "SciterNodeGetText",
+                      "SciterNodeSetText",
+                      "SciterNodeInsert",
+                      "SciterNodeRemove",
+                      "SciterCreateTextNode",
+                      "SciterCreateCommentNode",
+                      "ValueInit",
+                      "ValueClear",
+                      "ValueCompare",
+                      "ValueCopy",
+                      "ValueIsolate",
+                      "ValueType",
+                      "ValueStringData",
+                      "ValueStringDataSet",
+                      "ValueIntData",
+                      "ValueIntDataSet",
+                      "ValueInt64Data",
+                      "ValueInt64DataSet",
+                      "ValueFloatData",
+                      "ValueFloatDataSet",
+                      "ValueBinaryData",
+                      "ValueBinaryDataSet",
+                      "ValueElementsCount",
+                      "ValueNthElementValue",
+                      "ValueNthElementValueSet",
+                      "ValueNthElementKey",
+                      "ValueEnumElements",
+                      "ValueSetValueToKey",
+                      "ValueGetValueOfKey",
+                      "ValueToString",
+                      "ValueFromString",
+                      "ValueInvoke",
+                      "ValueNativeFunctorSet",
+                      "ValueIsNativeFunctor",
+                      "SciterOpenArchive",
+                      "SciterGetArchiveItem",
+                      "SciterCloseArchive",
+                      "SciterFireEvent",
+                      "SciterGetCallbackParam",
+                      "SciterPostCallback",
+                      "GetSciterGraphicsAPI",
+                      "GetSciterRequestAPI",
+                      "SciterProcX",
+                      "SciterAtomValue",
+                      "SciterAtomNameCB",
+                      "SciterSetGlobalAsset",
+                      "SciterGetElementAsset",
+                      "SciterSetVariable",
+                      "SciterGetVariable",
+                      "SciterElementUnwrap",
+                      "SciterElementWrap",
+                      "SciterNodeUnwrap",
+                      "SciterNodeWrap",
+                      "SciterReleaseGlobalAsset",
+                      "SciterExec",
+                      "SciterWindowExec",
+                      "SciterEGLGetProcAddress",
+                      "SciterEGLSendEvent",
+                      "SciterRequestAnimationFrameEvent",
+                      "SciterRequestPaint"
+                    ],
+                    "unmentioned": [
+                      "SciterGetObject",
+                      "SciterGetElementNamespace"
+                    ]
+                  },
+                  "null": {
+                    "mentioned": [
+                      "SciterProc",
+                      "SciterGetViewExpando"
+                    ],
+                    "unmentioned": []
+                  }
+                },
+                "graphics": {
+                  "available": {
+                    "mentioned": [
+                      "imageCreate",
+                      "imageCreateFromPixmap",
+                      "imageAddRef",
+                      "imageRelease",
+                      "imageGetInfo",
+                      "imageClear",
+                      "imageLoad",
+                      "imageSave",
+                      "RGBA",
+                      "gCreate",
+                      "gAddRef",
+                      "gRelease",
+                      "gLine",
+                      "gRectangle",
+                      "gRoundedRectangle",
+                      "gEllipse",
+                      "gArc",
+                      "gStar",
+                      "gPolygon",
+                      "gPolyline",
+                      "pathCreate",
+                      "pathAddRef",
+                      "pathRelease",
+                      "pathMoveTo",
+                      "pathLineTo",
+                      "pathArcTo",
+                      "pathQuadraticCurveTo",
+                      "pathBezierCurveTo",
+                      "pathClosePath",
+                      "gDrawPath",
+                      "gRotate",
+                      "gTranslate",
+                      "gScale",
+                      "gSkew",
+                      "gTransform",
+                      "gStateSave",
+                      "gStateRestore",
+                      "gLineWidth",
+                      "gLineJoin",
+                      "gLineCap",
+                      "gLineColor",
+                      "gFillColor",
+                      "gLineGradientLinear",
+                      "gFillGradientLinear",
+                      "gLineGradientRadial",
+                      "gFillGradientRadial",
+                      "gFillMode",
+                      "textCreateForElement",
+                      "textCreateForElementAndStyle",
+                      "textAddRef",
+                      "textRelease",
+                      "textGetMetrics",
+                      "textSetBox",
+                      "gDrawText",
+                      "gDrawImage",
+                      "gWorldToScreen",
+                      "gScreenToWorld",
+                      "gPushClipBox",
+                      "gPushClipPath",
+                      "gPopClip",
+                      "imagePaint",
+                      "vWrapGfx",
+                      "vWrapImage",
+                      "vWrapPath",
+                      "vWrapText",
+                      "vUnWrapGfx",
+                      "vUnWrapImage",
+                      "vUnWrapPath",
+                      "vUnWrapText",
+                      "gFlush",
+                      "imageCreateFromElement",
+                      "gGetNativeDC"
+                    ],
+                    "unmentioned": []
+                  }
+                },
+                "request": {
+                  "available": {
+                    "mentioned": [
+                      "RequestUse",
+                      "RequestUnUse",
+                      "RequestUrl",
+                      "RequestContentUrl",
+                      "RequestGetRequestType",
+                      "RequestGetRequestedDataType",
+                      "RequestGetReceivedDataType",
+                      "RequestGetNumberOfParameters",
+                      "RequestGetNthParameterName",
+                      "RequestGetNthParameterValue",
+                      "RequestGetTimes",
+                      "RequestGetNumberOfRqHeaders",
+                      "RequestGetNthRqHeaderName",
+                      "RequestGetNthRqHeaderValue",
+                      "RequestGetNumberOfRspHeaders",
+                      "RequestGetNthRspHeaderName",
+                      "RequestGetNthRspHeaderValue",
+                      "RequestGetCompletionStatus",
+                      "RequestGetProxyHost",
+                      "RequestGetProxyPort",
+                      "RequestSetSucceeded",
+                      "RequestSetFailed",
+                      "RequestAppendDataChunk",
+                      "RequestSetRqHeader",
+                      "RequestSetRspHeader",
+                      "RequestSetReceivedDataType",
+                      "RequestSetReceivedDataEncoding",
+                      "RequestGetData",
+                      "RequestGetRequestor"
+                    ],
+                    "unmentioned": []
+                  },
+                  "notDeclared": {
+                    "mentioned": [],
+                    "unmentioned": [
+                      "Request"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "scope": "SCFN names in three pinned headers per SDK. Shared includes contain both source branches. Non-null pointers and textual references do not prove mapping or behavior."
+        },
+        "privateDesktop": true,
+        "probes": {
+          "-O1": {
+            "source": "b956dfb888c515ac0d9d2b663c465a475a1ef302b6e875f43130f47e42187828",
+            "binary": "8907fb3cf1026bebffeb08c8d78bf951905f98d04cc810ade42180e54686cb51",
+            "log": "e37cf8d79b66c0bb81826b19101a1b477a693ccf41636159780a0e2688965e0f"
+          },
+          "-O2": {
+            "source": "b956dfb888c515ac0d9d2b663c465a475a1ef302b6e875f43130f47e42187828",
+            "binary": "5d32aa03791e67459176b08284f33badfa75f10f506a7aa3204c7689554534ed",
+            "log": "e37cf8d79b66c0bb81826b19101a1b477a693ccf41636159780a0e2688965e0f"
+          },
+          "test/master_css_classic.xl": {
+            "source": "c62473443c7f1d4d78488faad2c8d807523e613a4f2845f0fd9075929ad1cf68",
+            "standalone": "7fd6f4f28c5378eb1c27a8fffdb07c9ebd3ce7ec130ccc4178b41f2855af68ae",
+            "outputs": {
+              "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+              "jit": "5a8e175cdaba6924dd4630d3578adf9e856f4fc0895a3cc39e7833bab846f434",
+              "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "aot": "5a8e175cdaba6924dd4630d3578adf9e856f4fc0895a3cc39e7833bab846f434"
+            }
+          },
+          "test/master_css_standard.xl": {
+            "source": "7f33da32bbb46ce794c867382d960c51d85e8b5e7bd504e35e4296af9659707c",
+            "standalone": "a1c12dc4613baf2744ea0d8c6525d949e45f4110b7ab4dcc8bbb0e0f1cbc8114",
+            "outputs": {
+              "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+              "jit": "b67eddfb6cdf86374d25fb3afc8849373c16fba242c59ac87de6b38b2d099d9b",
+              "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "aot": "b67eddfb6cdf86374d25fb3afc8849373c16fba242c59ac87de6b38b2d099d9b"
+            }
+          },
+          "test/egl_events.xl": {
+            "source": "93198728143e2fd2032348ac099bf1a3de5d4932a1caf0ca10518fca9f661ae7",
+            "standalone": "65ff9832d683c6234de2330262a0d30f15e3c5e11e38785730562cd47fcd68d3",
+            "outputs": {
+              "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+              "jit": "74999d02d50773a8b5948d0b12c57cc0c8ab44cb60eb6e84fc91fcdb57a30c09",
+              "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "aot": "74999d02d50773a8b5948d0b12c57cc0c8ab44cb60eb6e84fc91fcdb57a30c09"
+            }
+          },
+          "examples/dock_chart.xl": {
+            "source": "1526c0bc7484d6b062603f0685e96cecf88bdc70d9180f26d6bf178e8caf412e",
+            "standalone": "1e99303d3d5cfbe9f8a75b2e51454a8d5446cad710852c67b50d6453760eebab",
+            "outputs": {
+              "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+              "jit": "cda8c804e1c4790fcd011cd94846b68f669de1c0b79a329f83c24607c78c636e",
+              "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "aot": "cda8c804e1c4790fcd011cd94846b68f669de1c0b79a329f83c24607c78c636e"
+            }
+          }
+        }
+      },
+      "windowsCheckNativeExtlibRevision": "d8e60dfba566cc7b611fc52e0bf5971a5a2d24f5",
+      "behavior": [
+        "A separate Windows desktop ran the 127 main programs. Four cases repeated on private desktops. The Windows classic engine discarded width, height and padding after its final window closed. The standard engine retained all three.",
+        "Both native optimization levels passed the EGL lookup test including a simulated unresolved name that returns a non-null dispatch address. This does not imply that the named command works.",
+        "The earlier sc244d Linux run failed on the retention and unknown-name assumptions. The first Windows retest of only the CSS changes was stopped when the additional EGL failure was found. Only the complete revised run counts. The new Linux runner additionally lists all failures from a parallel suite."
+      ],
+      "howToRepeat": "Stage the two pinned engines and run check_native_extlib.py sciter and check_sciter_api.py. Compile test/egl_native.cpp against the standard SDK with -O1 and -O2. Run each master CSS test and the EGL programs in separate processes.",
+      "limitations": [
+        "Windows verified CSS and EGL procedure queries without drawing to an EGL surface. The revised Linux assertions remain pending."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/sc245b-frozen.json": "709a0c8bf2c7f369ddf6df7108187f5fcb45c6edb9a1bcd20e3c11cdd0d56a4f",
+    "E:/xlang-ext15-20261221/continuation25/sc245b-main.json": "2c1b4c34bab10996191f0ad597c4179269e50423f30690ae5b4666b3b0ab781d",
+    "E:/xlang-ext15-20261221/continuation25/sc245b-api.json": "5552871dfb3379e5c7a91f3fecbc84fd847a8c13286e99b3518e06c923417dbd",
+    "E:/xlang-ext15-20261221/continuation25/ft228a-frozen.json": "6251eb2e28f6366ecc1dfe758e1cf942589ddc3b68d18bdea9556bd925b772f7",
+    "E:/xlang-ext15-20261221/continuation25/ft228a-main.json": "37f549119125176308f36503e904ae597abea9c4532d24304d18f573e42b7a14",
+    "E:/xlang-ext15-20261221/continuation25/ft228a-api.json": "9bddac610a0df6a815d3310280f68647a564ebbbcc3d46e475be9291b9bf51a6",
+    "E:/xlang-ext15-20261221/continuation25/sc245b-isolated/proof.json": "611a6f2d9b4a09a375583148c9d410b9c8d1f91cefa9991b43c632d7648198e2",
+    "E:/xlang-ext15-20261221/continuation25/ft228a-native.json": "132b52e3f8ae504eb81a404652faa32d87aaf5824d22f4afe627d301d5cf9002",
+    "E:/xlang-ext15-20261221/continuation25/ft228a-long.json": "de7b43c7a832ae90fe87504f0981c0bfeaeda19466b44406f78b80c4a007c3d4",
+    "E:/xlang-ext15-20261221/continuation25/sc245b-input/before.json": "9a3f29d06489f6070f6fe070100e77615872951f13c0e8b3bdbf908b558e0bd2",
+    "E:/xlang-ext15-20261221/continuation25/sc245b-input/tools/check_native_extlib.py": "56378bf1d86a1f45f07cfab25e7e4a8c8a4cd16c7ebaa75c32b9a9007c05fbbb",
+    "E:/xlang-ext15-20261221/continuation25/sc245b-process.log": "e0f26abaf7f29236f7bd1ac9d9af827b844c38ea84ecddf0dc62a40732dc7a71",
+    "E:/xlang-ext15-20261221/continuation25/sc245b-suite.log": "2c1b4c34bab10996191f0ad597c4179269e50423f30690ae5b4666b3b0ab781d",
+    "E:/xlang-ext15-20261221/continuation25/linux/sc244d.log": "c769ebd1a4a4827dc1ff479d88fe3fe121c9c085732253a3663e394724c57a3b",
+    "E:/xlang-ext15-20261221/continuation25/linux/sc244d.tar": "5169efef8cf9a1384c0c59b6ac8c338aa2dbf322deaa98fe481c2905e665fa25"
+  }
+}

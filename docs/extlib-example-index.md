@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-134.json)覆盖 453 个范例。其中 275 个在合并目录中离线运行，另有 170 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-135.json)覆盖 454 个范例。其中 276 个在合并目录中离线运行，另有 170 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -88,11 +88,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## FreeType
 
-版本 2.27.0，共 29 个范例。
+版本 2.28.0，共 30 个范例。
 
-**合并目录离线运行（29）**
+**合并目录离线运行（30）**
 
-[atlas_stroke](../lib/bindings/freetype/examples/atlas_stroke.xl)、[attachment](../lib/bindings/freetype/examples/attachment.xl)、[backup_font](../lib/bindings/freetype/examples/backup_font.xl)、[bitmap](../lib/bindings/freetype/examples/bitmap.xl)、[cache](../lib/bindings/freetype/examples/cache.xl)、[color](../lib/bindings/freetype/examples/color.xl)、[computations](../lib/bindings/freetype/examples/computations.xl)、[face](../lib/bindings/freetype/examples/face.xl)、[font_budget](../lib/bindings/freetype/examples/font_budget.xl)、[font_menu](../lib/bindings/freetype/examples/font_menu.xl)、[font_slice](../lib/bindings/freetype/examples/font_slice.xl)、[glyph](../lib/bindings/freetype/examples/glyph.xl)、[glyph_image](../lib/bindings/freetype/examples/glyph_image.xl)、[glyph_source](../lib/bindings/freetype/examples/glyph_source.xl)、[label_spacing](../lib/bindings/freetype/examples/label_spacing.xl)、[label_weight](../lib/bindings/freetype/examples/label_weight.xl)、[lcd](../lib/bindings/freetype/examples/lcd.xl)、[metadata](../lib/bindings/freetype/examples/metadata.xl)、[metrics](../lib/bindings/freetype/examples/metrics.xl)、[outline](../lib/bindings/freetype/examples/outline.xl)、[price_label](../lib/bindings/freetype/examples/price_label.xl)、[raster](../lib/bindings/freetype/examples/raster.xl)、[sfnt](../lib/bindings/freetype/examples/sfnt.xl)、[sizes](../lib/bindings/freetype/examples/sizes.xl)、[stroker](../lib/bindings/freetype/examples/stroker.xl)、[svg](../lib/bindings/freetype/examples/svg.xl)、[svg_hooks](../lib/bindings/freetype/examples/svg_hooks.xl)、[synthesis](../lib/bindings/freetype/examples/synthesis.xl)、[variation](../lib/bindings/freetype/examples/variation.xl)
+[atlas_stroke](../lib/bindings/freetype/examples/atlas_stroke.xl)、[attachment](../lib/bindings/freetype/examples/attachment.xl)、[backup_font](../lib/bindings/freetype/examples/backup_font.xl)、[bitmap](../lib/bindings/freetype/examples/bitmap.xl)、[cache](../lib/bindings/freetype/examples/cache.xl)、[color](../lib/bindings/freetype/examples/color.xl)、[computations](../lib/bindings/freetype/examples/computations.xl)、[face](../lib/bindings/freetype/examples/face.xl)、[font_budget](../lib/bindings/freetype/examples/font_budget.xl)、[font_menu](../lib/bindings/freetype/examples/font_menu.xl)、[font_slice](../lib/bindings/freetype/examples/font_slice.xl)、[glyph](../lib/bindings/freetype/examples/glyph.xl)、[glyph_image](../lib/bindings/freetype/examples/glyph_image.xl)、[glyph_source](../lib/bindings/freetype/examples/glyph_source.xl)、[label_spacing](../lib/bindings/freetype/examples/label_spacing.xl)、[label_weight](../lib/bindings/freetype/examples/label_weight.xl)、[lcd](../lib/bindings/freetype/examples/lcd.xl)、[metadata](../lib/bindings/freetype/examples/metadata.xl)、[metrics](../lib/bindings/freetype/examples/metrics.xl)、[outline](../lib/bindings/freetype/examples/outline.xl)、[price_label](../lib/bindings/freetype/examples/price_label.xl)、[raster](../lib/bindings/freetype/examples/raster.xl)、[receipt_width](../lib/bindings/freetype/examples/receipt_width.xl)、[sfnt](../lib/bindings/freetype/examples/sfnt.xl)、[sizes](../lib/bindings/freetype/examples/sizes.xl)、[stroker](../lib/bindings/freetype/examples/stroker.xl)、[svg](../lib/bindings/freetype/examples/svg.xl)、[svg_hooks](../lib/bindings/freetype/examples/svg_hooks.xl)、[synthesis](../lib/bindings/freetype/examples/synthesis.xl)、[variation](../lib/bindings/freetype/examples/variation.xl)
 
 ## GLAD
 
@@ -136,7 +136,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## Sciter
 
-版本 2.43.0，共 43 个范例。
+版本 2.43.1，共 43 个范例。
 
 **合并目录离线运行（2）**
 

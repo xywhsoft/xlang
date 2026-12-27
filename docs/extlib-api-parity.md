@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 按需加载字形和主样式重开检查
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-glyphs-styles-20261227.json)收录两个包的 Windows 主套件结果和补充复测。
+
+- FreeType 2.28.0 通过 74 个程序（含 30 个范例）和 4 组原生检查。[小票字宽](../lib/bindings/freetype/examples/receipt_width.xl)逐字提供轮廓，将收银员代码 AVA 排成三个等宽格，共 1,920 个字体单位。复合字形检查覆盖多份缓冲同时存活、回调过期、禁止重入、异常重试和释放。另将合成字体的首个字形偏移设为 131,072，复测长偏移表。当前字形提供器处理 TrueType 轮廓。
+- Sciter 2.43.1 在隔离桌面通过 127 个程序（含 43 个范例），另复测 4 个程序和两个优化级别的原生测试。Windows 经典引擎关闭最后一个窗口后清除主样式，标准引擎保留宽度、高度和内边距。上轮 Linux 检查发现经典引擎保留宽度，驱动还可能为未知过程名返回非空地址。新版按平台核对这两项，未实际绘制 EGL 表面。Linux 复测结果另计。
+
+[第 135 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-135.json)两轮静态检查覆盖 454 个范例，15 个库的 276 个离线范例均通过 JIT 和独立 AOT。逐包主套件合计 1,332 项，含 446 个范例。其余 13 个包与第 134 轮逐文件相同，沿用原验收记录。跨库工单查询及发货卡单列。
+
 ### 第 134 轮 Windows x64 范例压缩包
 
 [本地复核记录](../dev/release-materials/provenance/extlib-api-parity-windows-bundle-20261227-134.json)对应 `E:/xlang-ext15-20261221/xlang-ext15-win-x64-20261227-134.zip`。压缩包包含 2,071 个文件，目录页的 471 个相对链接全部有效。解压后重建的压缩包逐字节一致。两轮静态检查均通过 453 个范例，275 个离线范例通过 JIT 和独立 AOT。
