@@ -1,0 +1,497 @@
+{
+  "scope": "Windows 888. Isolated complete upgrade recheck and bounded IDE run-file checks, separate from xlangs and the full example sweep.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial888-20261228.json",
+  "previewSha256": "f177999d9fa1e4501a7ff9026ac3a8cdc5fc319f6a0a80be170b1e762f80c640",
+  "priorMigration": "xrt-upgrade-888-20261228.json",
+  "freshUpgrade": {
+    "stage": "2f4f0985ed47d33e9c13497d89f442e7c1ba782f48c7fb0e077b415c2ca74927",
+    "lessons": 55,
+    "pairs": 4,
+    "http": 6,
+    "httpC": {
+      "stdlib_url_c": {
+        "source": "2e3952dbc624a15080a766cfa0314c37678f1c7c5146ed5fb09012827dd741e5",
+        "binary": "91fdc06ec9ffcecc16cfd01606cc509d04a8b6b0b1a725db43083c310548fb47",
+        "inputs": "8361af371badf1d8795f07b7cc0b8e1548b25613af52b9c3a7624c5c01a7cdd1",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6"
+        },
+        "assertions": 1,
+        "repeats": 5
+      },
+      "stdlib_query_c": {
+        "source": "4b2d4ac4a6e2ed8b6660bcba45a615c75b9140e8b3770ff1fc65ab8e696520cf",
+        "binary": "f391ce7f6d8f56a05b5f05b8136e3fd4fde1c1dfec887eeadef861f1ff182d1d",
+        "inputs": "e7b0dd839b91fdeacbf14a82cb7d267eda6d3649a88dbe3c05214f2c9f06763e",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6"
+        },
+        "assertions": 1,
+        "repeats": 5
+      },
+      "stdlib_http_client_c": {
+        "source": "058c4aeb4025e01b42c65b746bd32918971c927d1752b1dc1e7353c30685e25e",
+        "binary": "bf80a9f859dd8c64358b37a5aa3d1908efb453e5e67dc738253db05eada00ff5",
+        "inputs": "12f0ec8cc13c12360542075bb178dca96a1b174784db22ae8bdd61864393fe12",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6",
+          "xhttp-policy.h": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a",
+          "xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "assertions": 23,
+        "repeats": 5
+      },
+      "stdlib_http_server_c": {
+        "source": "5da728d756485032914660586c9a234c2f9e0d7333dec79288f3075342dc4ac6",
+        "binary": "6b66bcd97fbf112ca09e30fa547d96df9ccb3ebc03669de5ebcc8ac3ae700f15",
+        "inputs": "e6bd9b61c42c91797d62d6cfaf2a7b1405f10ffe5d5c8ab4a14931ba53e32505",
+        "headers": {
+          "xhttp.h": "2c56a6688361ca9c7eeb99b328fac5bf2e8aeaf074eae002c4cdebc5a6c046d6",
+          "xhttp-policy.h": "651f031d51d4db1c29acd4cad798e015827392f2daa5973d0386841f32a4f40a",
+          "xhttp-client.h": "203d5bfd0ed6c3b4085df930b96712ff65a90b1656227957bf8a8fb11e3ed952",
+          "xhttp-server.h": "1bbdf5d8992f94165714c0e4a1e11fc12937fd830c3a1ab8c16a26c1300b3568"
+        },
+        "assertions": 20,
+        "repeats": 5
+      }
+    },
+    "allImports": 25
+  },
+  "gui": {
+    "packages": 25,
+    "extra": [
+      "edit_request_fields",
+      "form_in_place"
+    ],
+    "cases": {
+      "xhttp": {
+        "package": "xhttp",
+        "attempt": "gui2",
+        "example": "inspect_set_cookie.xl",
+        "frames": 663,
+        "sourceSha256": "68e7f6319c1779396b0b96f83cd3a33331468456180a4f35aff063e11c460569",
+        "screenSha256": "f276e95c7fff3391932f9ba85113c1ec4ffc8ff5380089255ace9d167ead2e7d",
+        "taskSha256": "356d5f78629b641f6fd9224b86b93ab97f80d0477055ebe9445e6d75a03d44e3",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xmqtt": {
+        "package": "xmqtt",
+        "attempt": "gui2",
+        "example": "compat_subscribe.xl",
+        "frames": 859,
+        "sourceSha256": "7f2ca782ce8604ffaf0715049448af4cacf867001e9ac2c16f79543f53858c8e",
+        "screenSha256": "a61e03defd51b938194db1e69d2adb94c34e550bd978d2c650a1ecf8989558dc",
+        "taskSha256": "d9201458e73584511aee714d37827379dab2bee036f1444f65f35b3ffdc40bcc",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xrpc": {
+        "package": "xrpc",
+        "attempt": "gui2",
+        "example": "methods_lookup.xl",
+        "frames": 547,
+        "sourceSha256": "1eb58b391c184e6d8cd868d4b8222fe83b2253865114af316ced8acec335f3c6",
+        "screenSha256": "2f19b4387ad1dc8f82074625dd209a7c7d9450f05a4a3f6c246dfc4fc627bf29",
+        "taskSha256": "931ea69e8d133b1e5b397878ab0c4739319703dffb81efef8b2c4e57542ad468",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xws-server": {
+        "package": "xws-server",
+        "attempt": "gui2",
+        "example": "configure_server.xl",
+        "frames": 1142,
+        "sourceSha256": "d1c6f4af42cce97f1b54ca598f4edf9b68df694004fc0fd8171ec95aa0ab90da",
+        "screenSha256": "f318e55f31440c04c4a133275d7dd24274d7b77ccf5f1c2ee6afbdd60a270607",
+        "taskSha256": "148e18297d308bbf6d3f33c01477b65cbd06f3c8d7ba6722f82daa638eab0564",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xacme": {
+        "package": "xacme",
+        "attempt": "retry1",
+        "example": "registry.xl",
+        "frames": 380,
+        "sourceSha256": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d",
+        "screenSha256": "102e1a358bf67d7b55cfc7c1d162bdf04cac3ff225454115609dce6628982ffe",
+        "taskSha256": "98550ceed837706bacc10a11086b1cb030c1afc63dcc6e6eb3b7ba2947aee91e",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xcron": {
+        "package": "xcron",
+        "attempt": "retry1",
+        "example": "describe_local.xl",
+        "frames": 391,
+        "sourceSha256": "00b32a86e82a47b2254b7c0bfe0ccd6dddd2101078a4fcd505ea4ee1a9337eaf",
+        "screenSha256": "b45d130b69d7c4bd9e5435198403ab11b349297becf01b4bfad03061f67bbac6",
+        "taskSha256": "a186683040065e2750acc8eaee577295409763d5d9fed2b16b6991dbc57afd88",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xhttp-policy": {
+        "package": "xhttp-policy",
+        "attempt": "retry2",
+        "example": "choose_retry_delay.xl",
+        "frames": 1024,
+        "sourceSha256": "5f5b395445f9c9a8fc58241da9c4531845f94240067d94e811480a39fdf1b6c5",
+        "screenSha256": "7632a5c94940c80a81b4c899ac8ea7fa0deb4e4b57ca0c7c644c4c3ea1fa3362",
+        "taskSha256": "9b46c352a42fdb8a1875cd3554e47272df484313406955c7849cdd4c482eb565",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xhttp-server": {
+        "package": "xhttp-server",
+        "attempt": "retry2",
+        "example": "configure_event_reply.xl",
+        "frames": 929,
+        "sourceSha256": "6a930c9679e48f87fa8728e71a7d8abbdfa06fa545ca09d63911001679d1ca0e",
+        "screenSha256": "eb194a4df0fa30bec4844b666a7d2850915191b0db634552bcbaa6968e1b5f08",
+        "taskSha256": "608ebf8ff69563120f7ca2d00f7c5b0590ed6034c55f89628f26b2d600d93c01",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "ximap": {
+        "package": "ximap",
+        "attempt": "retry2",
+        "example": "watch_local_mailbox.xl",
+        "frames": 570,
+        "sourceSha256": "314fc774e9a1cdad00540ba9a28af7e0eb465c7be9b5bf49efab78ff5893709f",
+        "screenSha256": "79e3874695d72a85e9567a3d995670a11a1bccf8088ddf295ad45c85bc0b57cb",
+        "taskSha256": "6cfddfe5a3181eb95ef9cb997c33f94bba697bbc07198930ac8a113a74d302b8",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xjwt": {
+        "package": "xjwt",
+        "attempt": "retry2",
+        "example": "require_issuer_and_audience.xl",
+        "frames": 441,
+        "sourceSha256": "f1b5e94c951bc8043de367a6ad77deb558d504bc413e1818360b849ef80e2364",
+        "screenSha256": "d78613cbba2ff93caf9382f8c5cf97ee971201e32519a5a158ceb235e659fcb0",
+        "taskSha256": "ad435ce5057c3282b52e10f986d72bbb005b0aa6d5cad9c17ab19df0c5ebd73a",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xllm": {
+        "package": "xllm",
+        "attempt": "retry2",
+        "example": "estimate_text.xl",
+        "frames": 457,
+        "sourceSha256": "38aaa709b9586af3d4217b663fc9b70b8588cb5fba77e383db43db618775267c",
+        "screenSha256": "b24aec0b8188f7fec50ad45a1fe2f01f2a42213d3171df4e2d3e9b4a16be55bd",
+        "taskSha256": "b3f90e051742796582e54da0b5b3a2ac0940cbf1f1e242366411661d3a8f42c9",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xllm-session": {
+        "package": "xllm-session",
+        "attempt": "retry2",
+        "example": "output_budget.xl",
+        "frames": 410,
+        "sourceSha256": "55994282518140803cda5c8930b5e6a437a2304698c3f8594b11d09b5186888c",
+        "screenSha256": "8bf339f7cb1fb2e3dcd37d6f96c6ae63eede39b4c106f1346551722fd04be0c9",
+        "taskSha256": "e3d0d1641ec7af5d56bc3c738018a2756ae647e8340fe230b868cedf0004f117",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xmail": {
+        "package": "xmail",
+        "attempt": "retry2",
+        "example": "inspect_multipart.xl",
+        "frames": 337,
+        "sourceSha256": "4a99330298658a73e3fc31abec197559221e4fb206ab2d975d996d48b0330ca3",
+        "screenSha256": "960a6347cda8a09290f44f3cac1984f862cc15713321e5f38950c48e57dfb5a4",
+        "taskSha256": "1c9a08d71eacb0a0ead8dc3ad32f453591de376d0b5b0acf0c7c77ee61a0924c",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xoauth2": {
+        "package": "xoauth2",
+        "attempt": "retry2",
+        "example": "reuse_transport.xl",
+        "frames": 554,
+        "sourceSha256": "dabac13aa3169b53ce6a1e227c68d2d7d0b50259641fcebcdfdbf177d0c1a7d4",
+        "screenSha256": "236175c401515a8b847e2c5e277c67d6679703a0db87af2bb4f907234452d0aa",
+        "taskSha256": "a42dba68eda983a771b449e89c2935f5258c61d260a356915c68ed24ee795d78",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xpop3": {
+        "package": "xpop3",
+        "attempt": "retry2",
+        "example": "capability_line.xl",
+        "frames": 563,
+        "sourceSha256": "8d6547ad1b426242abc9a9ef6329c2650f1f171b03749c4b4e197355cc996863",
+        "screenSha256": "31568df97480145bc519dcaba0df905ae15cb52daf74d9afc592ede681785223",
+        "taskSha256": "780bb44535d8a97b3581110939034a70a3085c3fd589edb9c75abb5b40559b58",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xredis": {
+        "package": "xredis",
+        "attempt": "retry2",
+        "example": "compat_arguments.xl",
+        "frames": 352,
+        "sourceSha256": "bbc5e5bb928fc73f4a2de0a3c96394806641a1d020b7a0aa17261f5f7b4df764",
+        "screenSha256": "282d433c4a7744f5a448bd559cfa8d78b60b1b34df13997448876bae40e8e5ef",
+        "taskSha256": "93f2d67f3bd80aa6b03f1c0f448ec0ef32dad86b0836e3de80eddba6756a1759",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xrudp": {
+        "package": "xrudp",
+        "attempt": "retry2",
+        "example": "transport_parameters.xl",
+        "frames": 462,
+        "sourceSha256": "af4856c0382d2bf8168c957f3a7c2ce2c11781c5b9d2422ad7cd4f9c5716054d",
+        "screenSha256": "1d44b1e1816276c544b22ab0abe6a79890c76d10f5c939bb1ed2c1c3e5e84dd9",
+        "taskSha256": "82d02f61efb45c99c4b0f29d4c255cce8e8ee692e0be7de7d7338737dbc021d9",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xsmtp": {
+        "package": "xsmtp",
+        "attempt": "retry2",
+        "example": "reply_sequence.xl",
+        "frames": 496,
+        "sourceSha256": "c322aff0c81134ab840a8ea856098e7b18ce46c1482b7d40c43f1b66c3965642",
+        "screenSha256": "d386c4adc7f2f5adf4709e90f2b4d5fad43f436ca3d88ccc35a1376bc633e0a2",
+        "taskSha256": "11481d848460b92b9a51cc3e8dc5afee3fb104bb73330f5c9d332510a91bb61b",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xssh": {
+        "package": "xssh",
+        "attempt": "retry2",
+        "example": "methods_identity.xl",
+        "frames": 749,
+        "sourceSha256": "134f5d47314ee9d9388f43a964ea53adc8ae1c8740a9a40bef1c3f5ed5dd7f36",
+        "screenSha256": "1eb8823bbb7b442522ac9a6675e7418e6e861eb83b7c713242cdb3fd1e95c9fe",
+        "taskSha256": "818a4c6e4346d438b4e9f4dc60b159eaa7e1e9045246d4e14c5eebe164066331",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xtp": {
+        "package": "xtp",
+        "attempt": "retry2",
+        "example": "tls_preferences.xl",
+        "frames": 885,
+        "sourceSha256": "24e7dc5d16fbbba4db3d7f68d7f9190bde1afbfbe0aaf226a4ee69b3959551e4",
+        "screenSha256": "ac3cf2199c92174aeeb5801f7fbd9224e01b55b4286df5d5224b632ec7674117",
+        "taskSha256": "a38867c4a9d1a1592755146d018a68cd40ca7cc67d8bf2d5857c391afa6cae3a",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xws": {
+        "package": "xws",
+        "attempt": "retry2",
+        "example": "configure_connection.xl",
+        "frames": 341,
+        "sourceSha256": "54ec0d0710ab28ac7132c1e010aa1cba687617733a1cfcd6be6f3e5550d8fb30",
+        "screenSha256": "b07f59794785afa9a00941c5fffc3ba6df7afa1049f5e705dce126fc7c7fbabd",
+        "taskSha256": "5fce10aa3bf02a749931df4f67be74ac3b6030769197192e5c1ed3d022cb13c6",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xws-client": {
+        "package": "xws-client",
+        "attempt": "retry2",
+        "example": "connect_synchronously.xl",
+        "frames": 1342,
+        "sourceSha256": "2752c3f0c32a346757a9ffc7d840e5ae06d3f32a8f45c86c74c00f2ef30023a2",
+        "screenSha256": "e3635c4e14ad6b785f620e255aaf676654a4ba3fb5fef944f9be995bb8264b68",
+        "taskSha256": "e7e546bc3e88ad6d9ae9591e35df956fb9935bc3cf587018321d3e6d956aa11c",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xws-group": {
+        "package": "xws-group",
+        "attempt": "retry2",
+        "example": "group_lifecycle.xl",
+        "frames": 386,
+        "sourceSha256": "33adb54ad9428fcdb7fe1df54d11d2c9cb0822a08e8f3ef5383b6c6bec41929c",
+        "screenSha256": "558505d18628a48f1fe18fdee9a6db55ff3566dea587ab1d5a34d46473eaa545",
+        "taskSha256": "61d12be5c2af955c10d311fc45964f613469e681feb1df38f7c8c40515bddefc",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xhttp-client": {
+        "package": "xhttp-client",
+        "attempt": "retry3",
+        "example": "reuse_cached_response.xl",
+        "frames": 1005,
+        "sourceSha256": "5da217c1c935f45699d331f9538b30e06b78ae979760dc3ceafa75a99c0f287e",
+        "screenSha256": "451bd9fb57ebaca81a5c731fc421cefb64530a18be494051094d77913b1c867a",
+        "taskSha256": "d0ac6a367b464a1210b3abfc563241e0fa23be0abc31ea80095d7efac3708585",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "xwork": {
+        "package": "xwork",
+        "attempt": "retry3",
+        "example": "error_names.xl",
+        "frames": 873,
+        "sourceSha256": "14d4794252f064c0500cad79cdda5c479c232a4a0f3eeb8d3a70363d14b62497",
+        "screenSha256": "7a3ff7e2a3b6f7b94d4d6e37cec7e02c999154805e333768d358d326294f1091",
+        "taskSha256": "1a21c52a859ec69bbf2af3a92d0024533d44f69c3088cf659c0f38168a9aaa5b",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "form_in_place": {
+        "package": "xhttp",
+        "attempt": "lesson2",
+        "example": "form_in_place.xl",
+        "frames": 1068,
+        "sourceSha256": "5b343c353956954be4e11eee79606f794094fc34760cbfa9e7dbe924274d9254",
+        "screenSha256": "0b76e875dd3ee1edf9d4c4d1d310438be46e10635ab80968d8ed239fdf15d9c5",
+        "taskSha256": "f24f1f299a534c4c1eb658e46b4b07dd34f18a9befb9d85c2b940e07f4b36a94",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "edit_request_fields": {
+        "package": "xhttp",
+        "attempt": "lesson2",
+        "example": "edit_request_fields.xl",
+        "frames": 835,
+        "sourceSha256": "7349f2fd9fb1d233cefa88d7feb7d2243fed8b965358a837d991c0f1b2d920ce",
+        "screenSha256": "d5a13c9cb19aed021fe1b31be7a24e22054865c20d1ede6a05a846d524007f9b",
+        "taskSha256": "30a4f35e3510e8987655b4201133c4a38fc4f2695af783198fd1ad93da631fe7",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      }
+    },
+    "failedAttempts": {
+      "gui2": [
+        "xacme",
+        "xcron",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmail",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrudp",
+        "xsmtp",
+        "xssh",
+        "xtp",
+        "xwork",
+        "xws",
+        "xws-client",
+        "xws-group"
+      ],
+      "retry1": [
+        "xhttp-client"
+      ],
+      "retry2": [
+        "xwork"
+      ],
+      "retry3": [],
+      "lesson2": [
+        "reconnect_model"
+      ],
+      "lesson3": [
+        "reconnect_model"
+      ],
+      "lesson4": [
+        "reconnect_model"
+      ],
+      "lesson5": [
+        "reconnect_model"
+      ]
+    },
+    "defaultXacme": "IDE exited with 1. Task reported success. No credit for this attempt.",
+    "autoDiagnostics": false,
+    "workbench": "xlang_ide.exe",
+    "frameMinimum": 60
+  },
+  "notes": [
+    "The first HTTP C client run with empty stdout remains unexplained. A fresh complete migration check against the same staged SDK passed.",
+    "GUI checks require exit code 0, a completed run-file task targeting the expected file, and a 1280 by 820 screenshot. Cases were retried separately under contention. Automatic diagnostics were off. Retried GUI processes ran at above-normal priority.",
+    "The extra reconnect_model example did not finish in bounded GUI validation. The command line and language server checks are separate."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "form583/upgrade2-staged/report.json": "79f78df0ebe5bc381974569d7f0e9fdc50d35c55099fdfa34b3402c07563e8aa",
+    "form583/upgrade2.txt": "9ce0648a3bb2732de543228b2d50246ab30c5192321f64bab620f5f4d25d6790",
+    "form583/revalidate.py": "8f7583dba1ad0e9085fc82510f25cd787ec836bfff500c864d0768f3fde7fc91",
+    "form583/upgrade3.log": "fe5fa7a6f70003898efd11579a3656f16db7eb589e6fada6cb43c893ffa7761f",
+    "form583/upgrade3.txt": "74cf25a00dbac4bfc3026026e8361712b02c87b0463f21f5968972a40fac83eb",
+    "form583/upgrade3/lessons.json": "f6cd76749edfaa17272948b882c05e6acc906e16986c8f83894973c630197ee3",
+    "form583/upgrade3/combined.json": "b6e206cb2eb3ea9ce911d22b683330a343dfcb3da4a75189316f2cc21ee070a3",
+    "form583/upgrade3/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "form583/upgrade3/pairs/results.json": "9fdcac2013104fe67f145ebabd0a8e6b4233676e5ddf0ac58abed928353dbbfd",
+    "form583/upgrade3/http/report.json": "0e841b05e1ebd2b945b36ebddfe618bc0ef0c8a661050d2ff4954e9169f8c6a3",
+    "form583/upgrade3/http-c/results.json": "b03fbfd93ef6b204df0a70b4130ba682b3c58129fd6898d62e9589be92902618",
+    "form583/repeat1/http-c/results.json": "c3a2c29c5a7d692094ce00aeb32a5725c2deb410a90df7eca7658c3c2607c626",
+    "editor584/gui2/report.json": "b883363d827606b13d9064199c82ae433a7485558ff0fcca4165c1604cdf4e97",
+    "editor584/gui2.log": "89fc9aba5376dfa292b8593fc6545487c06e98da8b29db4dd5695d7b308987c5",
+    "editor584/gui2.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/gui2/xacme/stdout.log": "5c43ed418cdc2065de8d437cedf762cc4cc9179b2d1924ab7119ca1e015666cf",
+    "editor584/gui2/xacme/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xcron/stdout.log": "e8779b3062585b5111d02d86c5f88c33677e738f0c579d6655b2e116e50e5ef1",
+    "editor584/gui2/xcron/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xhttp-client/stdout.log": "d48f8b68d2b60a4010703ebc1a85a7c424e01ca0932be20894f4fc7722d91283",
+    "editor584/gui2/xhttp-client/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xhttp-policy/stdout.log": "73ff015642cc9cc536c8c25322fe9c313edbb927c84bdbefa0bc481bb1bfde64",
+    "editor584/gui2/xhttp-policy/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xhttp-server/stdout.log": "3feddeb16f16b834627f0e300f85066840dde4813192c6d1c4c7faa5f09e46e4",
+    "editor584/gui2/xhttp-server/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/ximap/stdout.log": "9b2763809d00596d82e867ed6800a2d04841449db3c3f885f0a0594ab7aa27ab",
+    "editor584/gui2/ximap/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xjwt/stdout.log": "7d9826a8d9f77390f5305f6b552b76abf21fd08116936aefcb4c3f33559dd65c",
+    "editor584/gui2/xjwt/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xllm/stdout.log": "909ceb985ae05fcd96855b860c55e990d41304a0bb6d088dd66706296e501bf2",
+    "editor584/gui2/xllm/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xllm-session/stdout.log": "2b14e9c039a1d4e0a21f44f2ec14e6452bb6e5a178db80e2ab7212b672dc93ea",
+    "editor584/gui2/xllm-session/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xmail/stdout.log": "1d775791133e1d2aef231d37c2f54d88074cdda2d5723fd8bd47a52c5bcf1bc1",
+    "editor584/gui2/xmail/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xoauth2/stdout.log": "7c6f305b557b677fad4167ccb1e1e8faa8351dd4148958cb08f72eb44468309c",
+    "editor584/gui2/xoauth2/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xpop3/stdout.log": "69641b20c21038f59bc9a1dfb571c15870fc2e9d6f72d58eb8fbe88c3d6f19cd",
+    "editor584/gui2/xpop3/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xredis/stdout.log": "d08fd0c402148c5fd197b5b0a51f6c1fccd777e2273d07b9cf0a3aaaae72789e",
+    "editor584/gui2/xredis/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xrudp/stdout.log": "ccaa2fbdd29c16ce0ce548fa5ca74f80554d0bdca4972162d9ec4a435e69aa38",
+    "editor584/gui2/xrudp/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xsmtp/stdout.log": "00ff40a42ed2fff4bd0769e959bf91ff1034c101503f508f355eeea5afef76d3",
+    "editor584/gui2/xsmtp/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xssh/stdout.log": "32209d72f7966d77fae713c825faba557698ee2628173aad2840662fdb1f5ef2",
+    "editor584/gui2/xssh/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xtp/stdout.log": "ee82761b5ddc2f8c28f58cc53307f51c23da4f184024f6d5f89406056f216846",
+    "editor584/gui2/xtp/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xwork/stdout.log": "4183853be25b38c5fbce543f2349b305c71d0a5c399b92146a72f853c1def4af",
+    "editor584/gui2/xwork/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xws/stdout.log": "cb9839e4fa66a91819eb9ddc21ba2a4477b8bfd004eac29b23f43c1294a8a0eb",
+    "editor584/gui2/xws/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xws-client/stdout.log": "35f9d40a6f16d9cce903fef0255b2435f4cb153ab847a5c672df7083384d5361",
+    "editor584/gui2/xws-client/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui2/xws-group/stdout.log": "2ca30d3bc001ae83e7c1052b100a3f565fc97cb0988926b8db7e24b647cb8cd7",
+    "editor584/gui2/xws-group/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/retry1/report.json": "a05944bae858adcf40904f7bea549c4d3c52e4b61c6f2cd8cc9383e68a41cb18",
+    "editor584/retry1.log": "337f25a519e5e2e9eaff27bb0d1f1c6574dcb982a1082907184753a9a874401c",
+    "editor584/retry1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/retry1/xhttp-client/stdout.log": "506a2f2b11f9726b3ff1e2dcc78a87443705c60409079ac2a574d0398ebeba12",
+    "editor584/retry1/xhttp-client/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/retry2/report.json": "483c8e337c26adb6cd0d4fc343d69056152ef7f5ac6aab95a38f712c8e08baba",
+    "editor584/retry2.log": "eee0b9cfa3540a3b27b50a2559c0a6106c73856193718112fbbb7e5ad4a8c934",
+    "editor584/retry2.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/retry2/xwork/stdout.log": "90d99193ee81a28122040b07ff53e96510e049429abb4e9b5483348c433ded13",
+    "editor584/retry2/xwork/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/retry3/report.json": "5ae4f1c0a733c29b1b992ffcf223617e6d4c068456540beb7b849333fc2b4d92",
+    "editor584/retry3.log": "78efad25e18aaab1e02df2ebc924cbd9e021c4f0c1218cdf855b8da8c3eb5262",
+    "editor584/retry3.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/lesson2/report.json": "695de14a2a1a43e563675098168f23d9c660d47a81a4a961e7c12e382416ef71",
+    "editor584/lesson2.log": "d79ca1ade87b3a2040a44ccb4b337bc6c1195fd2c74052178249c2a834ec3f9b",
+    "editor584/lesson2.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/lesson2/reconnect_model/stdout.log": "c5024b83b8b2efe8c499db2c238ea6ebc61aa7d93007048862f16d50816b3d51",
+    "editor584/lesson2/reconnect_model/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/lesson3/report.json": "a827e8c11b256f5d596a3e36a7f9b764577b47850603a717e8b0399e23a88cf8",
+    "editor584/lesson3.log": "3ae62ff18184ef38592e0c3674d8d7c2d9e62c7abe61c0cd5619dbfb16438b5e",
+    "editor584/lesson3.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/lesson3/reconnect_model/stdout.log": "95c3c6ae6a9f7d5a3a5e2cd2a7e05e2608222b2673e2e3c2fa3935cb044f9b14",
+    "editor584/lesson3/reconnect_model/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/lesson4/report.json": "a827e8c11b256f5d596a3e36a7f9b764577b47850603a717e8b0399e23a88cf8",
+    "editor584/lesson4.log": "a265e1138634f7bf51830090d9e247a054135b7261757ef30f46def4e95da053",
+    "editor584/lesson4.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/lesson4/reconnect_model/stdout.log": "626d8b6df7c745be7cc07b50d5e1f70d84006b39cd26ccd24c0804b34a822bba",
+    "editor584/lesson4/reconnect_model/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/lesson5/report.json": "a827e8c11b256f5d596a3e36a7f9b764577b47850603a717e8b0399e23a88cf8",
+    "editor584/lesson5.log": "ea2356f4ac55d93f071d30e69369760a2c314d7a5e1d1cd85a6c8bf69b9ec78f",
+    "editor584/lesson5.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "editor584/lesson5/reconnect_model/stdout.log": "9d47997d04b118e5039d5311da2ad342a4acb631e907bcca5e2aa3bca8dd13dc",
+    "editor584/lesson5/reconnect_model/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "editor584/gui.py": "37c3461382018694fe12e769c80c6123ab24cd4eeef53159236b8e64be7e2718",
+    "editor584/model.py": "aa509f808c1e691a22c1498f9c0576cd6aeb6fdd1436cfcfcba0698ebb5aaf92",
+    "editor584/schedule_gui.py": "7003f64e965c561cec5c2ad31c5da9c4ebfa1638eba8616c2b904a9373565ce3",
+    "editor584/retry.py": "ac3586769eb94b8193507c7cd4cf87f3708aeb38580db47804918e076d6c5a2a",
+    "editor584/light_desktop.py": "0df8f04cc0e5e51b62927389136b787c3b4cacf2272534cbeae444f7a5ccbdea",
+    "editor584/gui_task.py": "6cf20b8d7f2cb65128ee2649b07ac606dd82a7927b44bc914c3177eac96b5624",
+    "editor584/manifest.json": "f177999d9fa1e4501a7ff9026ac3a8cdc5fc319f6a0a80be170b1e762f80c640",
+    "editor584/gui1/xacme/stdout.log": "272980408924a8832ce1ffd971ac5d1f3ccea489880ecbea72dd3d3a023d3dfa",
+    "editor584/gui1.err": "b54828815c352ff67fcda19de70b2efb4b85ada12ca9e0a2f980045e970a4c04"
+  }
+}

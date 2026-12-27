@@ -8,7 +8,7 @@
 
 [Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/xlang-xrt25-windows-x64-888-work4.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/xrt25-888.html) · [核验记录](#2026-12-28-windows-888-试用包) · [模块和迁移](#2026-12-28-windows-888-的模块和旧包迁移) · [性能对照](#2026-12-28-windows-888-版的-158-组性能对照)
 
-[IDE 本机预览与操作说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor584/preview/README.md) · [独立范例目录](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor584/preview/lessons) · [语言服务验收](#2026-12-28-windows-888-的-ide-预览和语言服务)
+[IDE 本机预览与操作说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor584/preview/README.md) · [独立范例目录](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor584/preview/lessons) · [语言服务验收](#2026-12-28-windows-888-的-ide-预览和语言服务) · [IDE 运行和迁移复验](#2026-12-28-windows-888-迁移复验和-ide-运行)
 
 解压到新目录，在包内根目录运行以下命令。这个练习在原始缓冲区解码本地表单。
 
@@ -7691,3 +7691,11 @@ XWORK 对照组和候选组都输出 `invalid_argument ready`。候选组的 XWO
 在 Windows 886 版上，25 个包的 886 个独立范例全部通过 JIT 和独立编译运行。每个程序的两份输出均与预期一致，未复用其他批次的运行结果。核对了每个程序的编译清单、独立程序摘要和运行包中的对应源码，共涉及 1,668 个开发包和运行包文件、3 个系统库。
 
 新增的 XOAUTH2 授权范围范例先输出 `preview profile`，再输出 `selected email`。使用配套归档检查工具另核对了手册、编译清单及全部 886 组运行输出。这是 Windows 试用包的验证记录，Linux 单独验收。
+
+## 2026-12-28 Windows 888 迁移复验和 IDE 运行
+
+[复验与各次运行记录](../dev/release-materials/provenance/xrt-desktop-upgrade-888-20261228.json) · [首次迁移异常](#2026-12-28-windows-888-的模块和旧包迁移) · [预览入口](#windows-888-试用版)
+
+在同一份隔离迁移包上新建输出目录，从头重跑联合导入、55 个教学程序、4 对 xlang 与 C 程序、6 个 HTTP 范例及 4 个 C 程序，整轮通过。4 个 C 程序的 JIT 和各 5 次独立输出都与上次专项复测相同。首轮空输出的原因仍未查明。
+
+在独立的 IDE 预览中，每个包各选 1 个教学程序。关闭自动诊断后首轮 4 个成功，其余 21 个在提高测试进程优先级后分批复测通过。每次通过都核对了进程退出码、目标文件、构建运行结果和 1280 × 820 截图。额外的 XHTTP 请求编辑与表单解码范例也通过。XWORK 的基础范例 `error_names.xl` 已通过，额外的 `reconnect_model.xl` 在命令行正常，4 次 GUI 检查仍未在 30 秒内完成。
