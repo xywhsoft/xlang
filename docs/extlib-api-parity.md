@@ -10,6 +10,12 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 自定义 LevelDB 迭代器
+
+[LevelDB 2.26.0](../dev/release-materials/provenance/extlib-api-parity-windows-leveldb-iterator-20261227.json)通过 59 个主程序，含 26 个范例。另通过自定义 C++ 实现、动态库卸载和 7 组原生检查。[库位盘点](../lib/bindings/kv_native/examples/bin_audit.xl)从快照核对 N12 的两批货物，共 23 箱，排除了名称相近的 N120。前缀筛选保留原比较器顺序，最坏情况下需扫描全部剩余记录。原生实现测试覆盖工厂拒绝、异常、倒序表和清理阶段对底层游标的访问。Windows 原生检查没有启用内存检测器。
+
+[第 133 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-133.json)两轮静态检查覆盖 451 个范例，15 个库的 273 个离线范例均通过 JIT 和独立 AOT。逐包主套件合计 1,323 项，含 443 个范例。其余 14 个包与第 132 轮逐文件相同，沿用原验收记录。跨库工单查询及发货卡单列。新版 Linux 验收另计。
+
 ### Windows x64 批量扫码和货架标签
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-batch-labels-20261227.json)保存了逐项结果、原生对照和构建输入摘要。
