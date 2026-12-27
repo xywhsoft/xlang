@@ -28,6 +28,8 @@ end
 func query(string snapshot, string metric, int count, array<string> lines)
     auto index = vectordb.load(snapshot, maxRows=count)
     assert index.count() == count and index.metricName() == metric
+    assert index.createTagIndex("area")
+    assert index.createTagIndex("group")
     array<array<float>> queries = [vector(count+17), vector(count+26), vector(count+41)]
     dict<string> fields = {"group":"2", "area":"1"}
     lines.push(metric + " " + string(index.countWhere(fields)))

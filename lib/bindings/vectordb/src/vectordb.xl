@@ -175,11 +175,33 @@ class Snapshot
     dict<array<float>> rows = {}
 end
 
+// One posting references the stored vector. Replacing a record must replace
+// the posting even when the value of its indexed tag has not changed.
+class TagIndex
+    dict<dict<array<float>>> groups = {}
+
+    func add(string value, string id, array<float> row)
+        if not self.groups.contains(value)
+            dict<array<float>> bucket = {}
+            self.groups[value] = bucket
+        end
+        auto target = self.groups[value]
+        target[id] = row
+    end
+
+    func discard(string value, string id)
+        auto bucket = self.groups[value]
+        bucket.remove(id)
+        if bucket.length == 0 then self.groups.remove(value) end
+    end
+end
+
 export class Index
     private int width
     private string measure
     private dict<array<float>> rows = {}
     private dict<dict<string>> metadata = {}
+    private dict<TagIndex> indexes = {}
 
     create(int dimensions, string measure = "cosine")
         if dimensions <= 0 then throw ValueError "Expected positive dimensions" end
@@ -204,9 +226,55 @@ export class Index
 
     func remove(string id) as bool
         if not self.rows.contains(id) then return false end
-        self.rows.remove(id)
+        self.unlinkTags(id)
         self.metadata.remove(id)
+        self.rows.remove(id)
         return true
+    end
+
+    func hasTagIndex(string key) as bool
+        if key == "" then throw ValueError "Expected a non-empty tag name" end
+        return self.indexes.contains(key)
+    end
+
+    func createTagIndex(string key) as bool
+        if self.hasTagIndex(key) then return false end
+        auto index = TagIndex()
+        for id, fields in self.metadata
+            if fields.contains(key) then index.add(fields[key], id, self.rows[id]) end
+        end
+        self.indexes[key] = index
+        return true
+    end
+
+    func dropTagIndex(string key) as bool
+        if not self.hasTagIndex(key) then return false end
+        self.indexes.remove(key)
+        return true
+    end
+
+    private func unlinkTags(string id)
+        if self.indexes.length == 0 or not self.metadata.contains(id) then return end
+        for key, value in self.metadata[id]
+            if self.indexes.contains(key) then self.indexes[key].discard(value, id) end
+        end
+    end
+
+    // Use the smallest available equality bucket, then check the remaining filters.
+    private func candidates(dict<string> filters) as dict<array<float>>
+        auto selected = self.rows
+        if self.indexes.length == 0 then return selected end
+        for key, value in filters
+            if not self.indexes.contains(key) then continue end
+            auto index = self.indexes[key]
+            if not index.groups.contains(value)
+                dict<array<float>> empty = {}
+                return empty
+            end
+            auto bucket = index.groups[value]
+            if bucket.length < selected.length then selected = bucket end
+        end
+        return selected
     end
 
     // Copy before publishing. Scaling first keeps the cosine norm finite.
@@ -251,11 +319,17 @@ export class Index
     end
 
     private func store(string id, array<float> values, dict<string> tags)
+        self.unlinkTags(id)
         self.rows[id] = values
         if tags.length == 0
             self.metadata.remove(id)
-        else
-            self.metadata[id] = tags
+            return
+        end
+        self.metadata[id] = tags
+        if self.indexes.length > 0
+            for key, value in tags
+                if self.indexes.contains(key) then self.indexes[key].add(value, id, values) end
+            end
         end
     end
 
@@ -281,12 +355,7 @@ export class Index
 
     func setTags(string id, dict<string> tags)
         if not self.contains(id) then throw ValueError "Unknown vector ID" end
-        auto fields = copyTags(tags)
-        if fields.length == 0
-            self.metadata.remove(id)
-        else
-            self.metadata[id] = fields
-        end
+        self.store(id, self.rows[id], copyTags(tags))
     end
 
     func removeMany(array<string> ids) as int
@@ -298,6 +367,16 @@ export class Index
             if self.remove(id) then removed += 1 end
         end
         return removed
+    end
+
+    private func needsCheck(dict<string> filters) as bool
+        if filters.length == 0 then return false end
+        if filters.length == 1
+            for key, value in filters
+                return not self.indexes.contains(key)
+            end
+        end
+        return true
     end
 
     private func matches(string id, dict<string> filters) as bool
@@ -313,6 +392,16 @@ export class Index
         auto fields = copyTags(filters)
         if fields.length == 0 then return self.count() end
         int count = 0
+        if self.indexes.length > 0
+            auto selected = self.candidates(fields)
+            if not self.needsCheck(fields) then return selected.length end
+            if selected.length < self.metadata.length
+                for id, row in selected
+                    if self.matches(id, fields) then count += 1 end
+                end
+                return count
+            end
+        end
         for id, tags in self.metadata
             if self.matches(id, fields) then count += 1 end
         end
@@ -324,9 +413,10 @@ export class Index
         if limit < 1 then throw ValueError "Expected a positive page size" end
         auto fields = copyTags(filters)
         array<Hit> heap = []
-        for id, row in self.rows
+        bool checkTags = self.needsCheck(fields)
+        for id, row in self.candidates(fields)
             if id <= after then continue end
-            if fields.length > 0 and not self.matches(id, fields) then continue end
+            if checkTags and not self.matches(id, fields) then continue end
             retain(heap, limit, id, 0.0, false)
         end
         array<Record> result = []
@@ -372,8 +462,9 @@ export class Index
         end
         if queries.length == 0 then return results end
         bool distance = self.measure == "euclidean" or self.measure == "manhattan"
-        for id, row in self.rows
-            if fields.length > 0 and not self.matches(id, fields) then continue end
+        bool checkTags = self.needsCheck(fields)
+        for id, row in self.candidates(fields)
+            if checkTags and not self.matches(id, fields) then continue end
             int i = 0
             while i < prepared.length
                 float value = self.score(prepared[i], row)

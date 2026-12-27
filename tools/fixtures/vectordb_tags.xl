@@ -1,0 +1,37 @@
+import vectordb
+
+// Run identical, selective queries against the same rows before and after indexing.
+func measure(vectordb.Index db, array<string> results) as int
+    uint64 start = time.monotonic()
+    for n in range(96)
+        int shard = (n*13)%101
+        auto hits = db.search([1.0,0.0],5,{"shard":string(shard)})
+        assert hits.length == 5
+        for hit in hits
+            results.push(hit.id)
+        end
+    end
+    return int(time.monotonic()-start)
+end
+
+func main(...) as int
+    int count = int(arg[1])
+    auto db = vectordb.Index(2,"dot")
+    for n in range(count)
+        db.upsert("r"+string(n),[float(n),1.0],{"shard":string(n%101)})
+    end
+    array<string> scan = []
+    array<string> indexed = []
+    int scanMs = measure(db,scan)
+    uint64 start = time.monotonic()
+    assert db.createTagIndex("shard")
+    int buildMs = int(time.monotonic()-start)
+    int indexedMs = measure(db,indexed)
+    assert scan.length == indexed.length
+    for n in range(scan.length)
+        assert scan[n] == indexed[n]
+    end
+    println(string(scanMs)+" "+string(buildMs)+" "+string(indexedMs))
+    println(string.join(indexed,","))
+    return 0
+end

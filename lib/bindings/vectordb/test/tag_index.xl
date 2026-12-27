@@ -1,0 +1,91 @@
+import vectordb
+
+func compare(vectordb.Index indexed, vectordb.Index scan)
+    array<dict<string>> all = [{},{"type":"红"},{"type":""},{"type":"蓝"},{"type":"绿"},{"tier":"1"},{"type":"红","tier":"2"},{"type":"蓝","extra":"ok"},{"extra":"ok"},{"type":"missing"}]
+    for fields in all
+        assert indexed.countWhere(fields) == scan.countWhere(fields)
+        auto allHits = indexed.searchMany([[1.0,0.0],[-1.0,1.0]],5,fields,0.0)
+        auto expected = scan.searchMany([[1.0,0.0],[-1.0,1.0]],5,fields,0.0)
+        for q in range(2)
+            assert allHits[q].length == expected[q].length
+            for n in range(allHits[q].length)
+                assert allHits[q][n].id == expected[q][n].id
+                assert allHits[q][n].score == expected[q][n].score
+            end
+        end
+        string cursor = ""
+        while true
+            auto actual = indexed.scroll(3,cursor,fields)
+            auto rows = scan.scroll(3,cursor,fields)
+            assert actual.length == rows.length
+            if rows.length == 0 then break end
+            for n in range(rows.length)
+                assert actual[n].id == rows[n].id
+                assert actual[n].values[0] == rows[n].values[0]
+                cursor = actual[n].id
+            end
+        end
+    end
+end
+
+func main(...) as int
+    auto indexed = vectordb.Index(2,"dot")
+    auto scan = vectordb.Index(2,"dot")
+    assert indexed.createTagIndex("tier")
+    for db in [indexed,scan]
+        db.upsert("untagged",[1.0,0.0])
+        for n in range(32)
+            string label = ["红","蓝","","绿"][n%4]
+            db.upsert("p"+string(n),[float(n%5),float(n)],{"type":label,"tier":string(n%3)})
+        end
+    end
+    assert indexed.createTagIndex("type") and indexed.hasTagIndex("type")
+    assert not indexed.createTagIndex("type")
+    compare(indexed,scan)
+    for db in [indexed,scan]
+        db.upsert("p0",[100.0,10.0],{"type":"红","tier":"2"})
+        db.upsert("p1",[-10.0,5.0])
+        db.setTags("p2",{"type":"蓝","extra":"ok"})
+        db.setTags("p3",{})
+        db.upsertMany([vectordb.Record("p4",[1.0,2.0],{"type":"蓝"}),vectordb.Record("p5",[3.0,4.0],{"type":"绿"})])
+        assert db.removeMany(["p6","p6","p7"]) == 2
+    end
+    compare(indexed,scan)
+    assert indexed.search([1.0,0.0],1,{"type":"红"})[0].score == 100.0
+    try
+        indexed.upsertMany([vectordb.Record("p0",[0.0,1.0],{"type":"蓝"}),vectordb.Record("bad",[1.0])])
+        assert false, "invalid batch replaced a posting"
+    catch ValueError problem
+    end
+    compare(indexed,scan)
+    string work = dir.temp(prefix="vectordb-tags-")
+    try
+        string snapshot = path.join(work,"tag-index.vdb")
+        indexed.save(snapshot)
+        auto loaded = vectordb.load(snapshot)
+        assert not loaded.hasTagIndex("type")
+        assert loaded.createTagIndex("type") and loaded.createTagIndex("tier")
+        compare(loaded,scan)
+    finally
+        assert dir.delete(work)
+    end
+    assert indexed.dropTagIndex("type") and not indexed.hasTagIndex("type")
+    assert not indexed.dropTagIndex("type")
+    compare(indexed,scan)
+    assert indexed.dropTagIndex("tier")
+    compare(indexed,scan)
+    assert indexed.createTagIndex("type")
+    for n in range(32)
+        indexed.remove("p"+string(n))
+    end
+    assert indexed.countWhere({"type":"红"}) == 0
+    assert indexed.search([1.0,0.0],1,{"type":"蓝"}).length == 0
+    indexed.upsert("new",[2.0,3.0],{"type":"蓝"})
+    assert indexed.countWhere({"type":"蓝"}) == 1
+    try
+        indexed.createTagIndex("")
+        assert false, "empty key"
+    catch ValueError problem
+    end
+    return 0
+end

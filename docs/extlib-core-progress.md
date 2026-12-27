@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批回到 `vectordb`、`embeddings`、`dataframe`，按真实应用场景继续完善。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。已复测 `vectordb` 的标签索引。下一批验证 Linux x64 AOT，扩展 `embeddings` 模型读取和 `dataframe` 表操作。
 
 ### 原生机器学习包设计
 
@@ -300,13 +300,17 @@
 
 ### 已验证的源码候选
 
+[vectordb 1.3.0](../lib/bindings/vectordb/README.md) 增加可选标签索引。写入、修改标签和删除时同步维护，筛选、批量检索和分页从最小的匹配组开始。快照仍兼容旧格式，重新打开后按需建索引。用 `python -B tools/check_vectordb_extlib.py --work C:/xlang-dev-materials/core-extlibs --verify-rebuild` 复查。
+
+[12 个入口](../dev/release-materials/provenance/core-data-vectordb-tags-win-x64-20261228.json)通过 Windows x64 检查、JIT 和 AOT。针对 4,097 条记录、101 个标签值，在同一 AOT 进程内执行 96 次筛选，扫描耗时 14,144 ms，建索引 88 ms，索引查询 305 ms。两条路径各 480 个命中均与 Python 相符。单次测量只代表本环境。另按四种度量分别写入、保存、加载和查询 25,000 条 16 维记录，逐条核对快照、480 个命中及分值和 184 个分页 ID。两次归档一致。
+
 2026-12-27 复查了 dataframe、embeddings 和 vectordb 的错误用例。xlang 中单独写 `catch ValueError` 会把 ValueError 当作接收任意异常的变量名，可能掩盖失败断言。三个包的 65 处测试已使用带变量的类型捕获。运行 `python -B tools/check_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs` 可检查该模式并分别解包复测。[28 个入口](../dev/release-materials/provenance/core-data-typed-errors-win-x64-20261227.json)通过静态检查、JIT 和 AOT，三份归档分别重复构建一致。本次只更新测试和验证工具。下表的单包报告保留原始包和专项测试记录，最新测试文件哈希以本次报告为准。
 
 在仓库根目录运行 `python -B tools/check_core_extlibs.py`，脚本将子进程的包路径指向 `lib/bindings`，使用根运行目录的编译器。验证期间不替换已安装包。可加 `--suite vectors` 或 `--suite dataframe` 单独验证。
 
 | 包 | Windows x64，xlang 0.8.0 | 后续工作 |
 | --- | --- | --- |
-| [vectordb 1.2.0](../lib/bindings/vectordb/README.md) | [11 个入口](../dev/release-materials/provenance/core-data-vectordb-win-x64-20261227.json)通过检查、JIT 及 AOT。覆盖标签、批量更新与检索、阈值、分页、旧版 JSON 和逐行快照。按四种度量分别写入和重载 4097 条 16 维记录。两种执行方式均与 Python 独立核对所有快照记录、480 个命中及分值、184 个分页 ID | Linux 实跑、优化大表扫描和保存加载的开销 |
+| [vectordb 1.2.0](../lib/bindings/vectordb/README.md) | [11 个入口](../dev/release-materials/provenance/core-data-vectordb-win-x64-20261227.json)通过检查、JIT 及 AOT。覆盖标签、批量更新与检索、阈值、分页、旧版 JSON 和逐行快照。按四种度量分别写入和重载 4097 条 16 维记录。两种执行方式均与 Python 独立核对所有快照记录、480 个命中及分值、184 个分页 ID | 历史版本。标签索引见 1.3.0，仍需优化快照读写 |
 | [embeddings 1.2.0](../lib/bindings/embeddings/README.md) | [14 个入口](../dev/release-materials/provenance/core-data-embeddings-win-x64-20261227.json)通过检查、JIT 及 AOT。逐项核对 fastText 和 GloVe 样本的 1838 个向量，两种执行方式各对照 8 个查询的 64 个近邻与得分。另测空行、UTF-8、跨缓冲区长行、异常关闭和权重精度 | Linux 实跑、神经网络后端、更多预训练模型格式 |
 | [dataframe 1.2.0](../lib/bindings/dataframe/README.md) | [11 个入口](../dev/release-materials/provenance/core-data-dataframe-win-x64-20261227.json)通过检查、JIT 及 AOT。支持可空文本、五种填补策略和七种连接，两种执行方式各与 SQLite 逐行核对 3288 行，涵盖单键、复合键、重复键、空值和空字符串。两次独立构建的源码归档相同 | Linux 实跑、类型化数值列、大表内存和性能测量 |
 

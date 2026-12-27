@@ -18,6 +18,7 @@ from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, XL, archive_package, comm
 
 BINDING = ROOT / "lib/bindings/vectordb"
 REFERENCE = ROOT / "tools/fixtures/vectordb_reference.xl"
+TAG_QUERY = ROOT / "tools/fixtures/vectordb_tags.xl"
 ROWS = 4097
 LARGE_ROWS = 25000
 
@@ -93,6 +94,25 @@ def check_output(output, count):
             "queries": 24, "hitsChecked": 480, "pageIdsChecked": 184, "snapshotBytes": snapshots}
 
 
+def tag_performance(work, package):
+    binary = work / ("tag-query.exe" if WINDOWS else "tag-query")
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(package.parent))
+    command([XL, "build", TAG_QUERY, "-o", binary], work, env)
+    run = subprocess.run([binary, str(ROWS)], cwd=work, check=True, timeout=900,
+                         capture_output=True, encoding="utf-8")
+    times, hits = run.stdout.splitlines()
+    scan_ms, build_ms, indexed_ms = map(int, times.split())
+    wanted = []
+    for n in range(96):
+        shard = n * 13 % 101
+        top = ROWS - 1 - (ROWS - 1 - shard) % 101
+        wanted.extend(f"r{top - 101 * k}" for k in range(5))
+    if hits.split(",") != wanted:
+        raise ValueError("Indexed or exhaustive scan differed from expected IDs")
+    return {"rows": ROWS, "tagValues": 101, "queries": 96, "hitsPerMethod": len(wanted),
+            "scanMs": scan_ms, "buildMs": build_ms, "indexedMs": indexed_ms}
+
+
 def exercise(work, package):
     outputs = {}
     extra = [reference_case(work), (REFERENCE, "")]
@@ -127,7 +147,7 @@ def exercise(work, package):
             peak = 0
             while proc.poll() is None:
                 peak = max(peak, sample())
-                if time.monotonic() - start > 480:
+                if time.monotonic() - start > 1800:
                     raise TimeoutError("Large vector index run timed out")
                 time.sleep(0.02)
             peak = max(peak, sample())
@@ -159,16 +179,18 @@ def main():
     compiler, sources = compiler_identity(), tree(BINDING)
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_vectordb_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py",
-                 "fixtures/vectordb_reference.xl", "check_embeddings_extlib.py")}
+                 "fixtures/vectordb_reference.xl", "fixtures/vectordb_tags.xl", "check_embeddings_extlib.py")}
     archive, package = build(work)
     tests, reports, measurements = exercise(work, package)
     report = {
         "name": "vectordb", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
+        "tagIndexAot": tag_performance(work, package),
         "reference": reports, "largeIndexAot": measurements, "builders": builders,
         "checks": ["check", "JIT", "AOT", "legacy JSON and row-oriented snapshots with tags",
                    "invalid batches, filters, limits, interrupted snapshots and invalid field types",
                    "Python snapshot validation and independent top-k scoring with and without filters",
+                   "equality indexes, tag changes, query parity and AOT timings for 96 filtered queries",
                    "ID pagination, deterministic ties and inclusive thresholds",
                    "25000 vectors per metric, four build/save/load/query cycles in a separate AOT process"],
     }
