@@ -7894,3 +7894,11 @@ Windows x64 试用包包含 25 个扩展包，已通过联合导入和 24 个静
 | --- | ---: | ---: |
 | `xllmEstimateMessageTokens` | 159 | 401 |
 | `xllmEstimateTextTokens` | 712 | 1,798 |
+
+## 2026-12-28 Linux 邮件定位和查询快照
+
+[逐项复核记录](../dev/release-materials/provenance/xrt-linux-mail-query-20261228.json) · [按位置读取附件](../lib/bindings/xmail/examples/locate_part.xl) · [混合字段查询](../lib/bindings/xhttp/examples/query_mixed_fields.xl)
+
+Linux x86_64 第 419 批的 2 个邮件范例和 2 个测试均通过 JIT 和独立运行。定位附件后得到 4 个字节，末字节为 255。第 432 批的 3 个查询范例和 2 个测试验证了二进制值、无值字段和迭代器快照。两批分别核对了 714 和 856 份输入，使用同一组编译器、运行库和 XRT 核心头文件。
+
+这两批使用各自冻结的源码。第一批早于邮件游标的 `nextInfo`，第二批早于后续请求头和表单改动。只按实际覆盖的版本记录。
