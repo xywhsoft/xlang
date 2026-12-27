@@ -48,7 +48,7 @@ class ModelBenchmarks(unittest.TestCase):
         for workload, scenarios in bench.WORKLOADS.items():
             package = "xllm-session" if workload in {
                 "xllm-session", "xllm-session-core", "xllm-session-strategy",
-                "xllm-session-events", "xllm-session-files"
+                "xllm-session-events", "xllm-session-files", "xllm-session-states"
             } else "xllm"
             root = BINDINGS / package / "bench"
             peers = PRODUCTS if package == "xllm-session" else ("xllm",)
@@ -78,6 +78,19 @@ class ModelMappings(unittest.TestCase):
             source, data = self.units[name]
             mapping, constants, _ = language_mapping(name, data, source)
             self.assertEqual((len(mapping), len(constants)), sizes)
+
+    def test_session_name_writes_to_a_bounded_span(self):
+        source, table = self.units["xllm-session"]
+        mapping, _, _ = language_mapping("xllm-session", table, source)
+        state = mapping["xllmSessionStateName"]
+        self.assertEqual(state["method"], "Session.stateName")
+        self.assertEqual([row["method"] for row in state["overloads"]], ["Session.stateNameInto"])
+        for old, new in [('stateNameInto(c_uint', 'stateNameInto(c_int'),
+                         ('@c_span(1,"void*","size_t") func stateNameInto', 'func stateNameInto'),
+                         ('Buffer output) as c_size', 'Buffer output) as c_uint')]:
+            self.assertEqual(source.count(old), 1)
+            with self.subTest(damage=new), self.assertRaisesRegex(ValueError, "package surface"):
+                language_mapping("xllm-session", table, source.replace(old, new))
 
     def test_message_reset_role_is_unsigned(self):
         source, table = self.units["xllm"]

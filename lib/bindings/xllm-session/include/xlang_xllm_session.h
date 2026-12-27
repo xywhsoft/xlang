@@ -4,6 +4,17 @@
 #include "xlang_xllm.h"
 #define XLLM_SESSION_MODULE_ALL
 #include "../vendor/xllm-session.h"
+#include <string.h>
+
+/* Copy only complete names. No terminator and no pointer into a provider
+ * survives this call, even when the caller reuses a larger output span. */
+static inline size_t xl6SessionStateNameInto(xllm_session_state state, void* output, size_t capacity)
+{
+    const char* name = xllmSessionStateName(state);
+    size_t required = strlen(name);
+    if (output && required <= capacity) memcpy(output, name, required);
+    return required;
+}
 
 const xllm_session_hooks* xl6SessionNativeHooks(const xllm_session* writer);
 bool xl6SessionWorkerActive(const xllm_session* writer);

@@ -877,6 +877,25 @@ func strategyRuns(bool native, int count, c_int scenario)
 end
 
 func measure(bool native, int count, c_int scenario)
+    if scenario == 156 then
+        if native then
+            auto sample = reference(c_size(count), scenario)
+            println(count, sample.Elapsed, sample.Allocations, sample.Reallocations)
+        else
+            auto output = Buffer(15)
+            assert output.resize(15)
+            auto startHeap = heap()
+            auto startTime = now()
+            for i in range(count)
+                assert p.Session.stateNameInto(p.XLLM_SESSION_STATE_MODEL_IN_FLIGHT, output) == c_size(15)
+            end
+            auto seconds = now() - startTime
+            auto endHeap = heap()
+            assert output.toBytes() == b"model_in_flight"
+            println(count, seconds, endHeap.Allocations - startHeap.Allocations, endHeap.Reallocations - startHeap.Reallocations)
+        end
+        return
+    end
     if scenario >= 132 and scenario < 144 then
         hookRuns(native, count, scenario)
         return
@@ -949,6 +968,7 @@ func main(...) as int
     auto name = args[3]
     c_int mode = -1
     if name == "state" then mode = 0 end
+    if name == "stateBuffer" then mode = 156 end
     if name == "safety" then mode = 1 end
     if name == "output" then mode = 2 end
     if name == "configOwner" then mode = 3 end

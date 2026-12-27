@@ -503,6 +503,24 @@ static int viewReference(size_t count, int scenario, XllmSessionSample* sample)
 
 int xllm_sessionReference(size_t count, int scenario, XllmSessionSample* sample)
 {
+    if (scenario == 156) {
+        char output[15];
+        XllmSessionSample before;
+        xllm_sessionSampleHeap(&before);
+        double start = xrtTimer();
+        for (size_t i = 0; i < count; ++i) {
+            const char* name = xllmSessionStateName(XLLM_SESSION_STATE_MODEL_IN_FLIGHT);
+            size_t length = strlen(name);
+            if (length != sizeof(output)) return 0;
+            memcpy(output, name, length);
+        }
+        double elapsed = xrtTimer() - start;
+        xllm_sessionSampleHeap(sample);
+        sample->Elapsed = elapsed;
+        sample->Allocations -= before.Allocations;
+        sample->Reallocations -= before.Reallocations;
+        return count && !memcmp(output, "model_in_flight", sizeof(output));
+    }
     if (scenario >= 111) return viewReference(count, scenario, sample);
     if (scenario >= 79) return compactReference(count, scenario, sample);
     if (scenario >= 47) return snapshotReference(count, scenario, sample);

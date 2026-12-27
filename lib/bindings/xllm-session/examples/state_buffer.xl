@@ -1,0 +1,20 @@
+import "xllm-session" as session
+
+// 日志收集器重复使用同一块空间。按返回值截取有效数据，避免带上上一条的尾部。
+func record(c_uint state, Buffer output)
+    auto size = session.Session.stateNameInto(state, output)
+    if size > c_size(output.length) then
+        assert output.resize(int(size))
+        assert session.Session.stateNameInto(state, output) == size
+    end
+    assert output.resize(int(size))
+    println(encoding.decodeUtf8(output.toBytes()))
+end
+
+func main(...) as int
+    auto output = Buffer(8)
+    assert output.resize(8)
+    record(session.XLLM_SESSION_STATE_MODEL_IN_FLIGHT, output)
+    record(session.XLLM_SESSION_STATE_IDLE, output)
+    return 0
+end

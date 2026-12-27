@@ -171,6 +171,7 @@ EXAMPLES = {
                      "prefix_history": "2 3\nold request old reply",
                      "safety_budget": "8000\n9000\n32000", "output_budget": "8192",
                      "state_names": "user_appended\nmodel_in_flight",
+                     "state_buffer": "model_in_flight\nidle",
                      "effective_budget": "204800 131072\n32768 8000 164032",
                      "window_modes": "100000\n107000", "first_turn": "1 2 2",
                      "abort_call": "model_in_flight\nuser_appended 1",

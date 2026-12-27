@@ -1,0 +1,124 @@
+{
+  "scope": "XLLM-Session name encoding on Windows x64. The same 11 states plus the unknown fallback are covered by the state contract. No new upstream function.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "toolchain": {
+    "xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "xlc.dll": "e8e4b8aafa8375ee698d9affb475bc080b8ac54ffbf6caae40a03593cd3e74f5"
+  },
+  "compilerSha256": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "packageSha256": "b77d0bb9f162eac3f9e8609999c7f6e40985b2b83df3fceb674d791441c464a4",
+  "outputs": {
+    "first_turn": "1 2 2",
+    "state_buffer": "model_in_flight\nidle",
+    "state_names": "user_appended\nmodel_in_flight",
+    "state_contract": "xllm-session state names and unknown value passed"
+  },
+  "modes": [
+    "source",
+    "auto",
+    "dynamic",
+    "static"
+  ],
+  "jit": 16,
+  "standalone": 16,
+  "toolTests": 112,
+  "measurements": {
+    "dynamic/state": {
+      "c": [
+        0.054687,
+        0.0,
+        0.0
+      ],
+      "xlang": [
+        0.695313,
+        1.0,
+        0.0
+      ]
+    },
+    "dynamic/stateBuffer": {
+      "c": [
+        0.014844,
+        0.0,
+        0.0
+      ],
+      "xlang": [
+        1.205469,
+        0.0,
+        0.0
+      ]
+    },
+    "static/state": {
+      "c": [
+        0.054687,
+        0.0,
+        0.0
+      ],
+      "xlang": [
+        0.71875,
+        1.0,
+        0.0
+      ]
+    },
+    "static/stateBuffer": {
+      "c": [
+        0.0125,
+        0.0,
+        0.0
+      ],
+      "xlang": [
+        1.178906,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "fields": [
+    "warmMedianMicroseconds",
+    "allocationsPerCall",
+    "reallocationsPerCall"
+  ],
+  "pairs": 7,
+  "warm": 128,
+  "processes": 56,
+  "notes": [
+    "state checks the character length of an owned string. stateBuffer copies the full byte sequence to existing storage. Timings have different output ownership.",
+    "The isolated two-package source checks finished before README staging stopped on a missing index. A complete kit with the package guide was used for installed checks and benchmarks.",
+    "This is a focused workload, independent of the fixed 154-scenario overview. Linux and full-kit exercise results are tracked separately."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xllm-session/src/xllm_session.xl": "7f6e17b57d10ff3decfcbe49ac54e3d91b3e1e0619ea7820ce2bf2549d562e93",
+    "lib/bindings/xllm-session/include/xlang_xllm_session.h": "4377d7daf2f1cc61f642e6752048f66534e6c66daa7fdc12ab33ab6edf226439",
+    "lib/bindings/xllm-session/examples/state_buffer.xl": "11eb1c9826fc355afff56426d0fa736c88b05d06b671212331459c80a52834de",
+    "lib/bindings/xllm-session/test/state_contract.xl": "48cf8cbdaba9a60ba6fe4732aa0bee48d439f306e9179e3ddd96e017a8326696",
+    "lib/bindings/xllm-session/bench/workload.xl": "5e87299e98cf78423d15c296aa4070e30c3f5fcf94d37e2fa4350b102793aed9",
+    "lib/bindings/xllm-session/bench/reference.c": "1bddfc19b32f550be77e3ecf7a57d678c1fe7b14eab6315a6f05fa5760d3b44f",
+    "lib/bindings/xllm-session/README.md": "fd870cf4e74c4352ff448935841454f768d8135a8982430178dc79d3609e6acf",
+    "tools/check_xllm.py": "17b0bed5d33c61dc9330dcfa49a18f012bb2a6dcec94978d6dc19c5a4d31fe28",
+    "tools/check_xllm_bench.py": "d846106e673450d462fc0ea372516a8549cdd57021048ada93976a00f6bdde30",
+    "dev/extlibs/portable.lock.json": "c8750c52b4a78c6ea98d2a080074265b9a9c20603f4d36ca6d362f26d576fab8",
+    "tools/check_xllm_host.py": "8e633342dfbf07fcf154ad9990f7ab6eaca16b870701e3dcdfaa6b82ad1ddc43",
+    "tools/test_check_xllm.py": "cbcadfbeda6f94e21ec598760ea08a0c8922cc45a4251835c26e124f5015528c"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "state558/tests1.log": "5485cf5e4469bdf1b7aaefad06c09c44517c8b544327ca477fb2246a4d2fdbb1",
+    "state558/assemble.py": "d6a113f032426312456126f504b4913e2ae6e2b461bbf601ba09a95be82a2e53",
+    "state558/fast.py": "ff0743ae0a39a3591766bbfe6b1bafe21f923d83324a525dd7d24e5eeee07abc",
+    "state558/smoke2/source/report.json": "fca3d29a199bb1de7efbf817193294a8c4bacafa42739ecb8e65b7a493ae4e9d",
+    "state558/kit/report.json": "77fe15c337186c6fe266e822fbb33396e14bba15f2b413d9daf0ba598ebb33e2",
+    "state558/native/build.json": "59485b140f736c5c29be0a44fb5708b836627b1cca250ed5b97817e74d078496",
+    "state558/verified.py": "4b6d25b31854ee67aaaab8b5d7a3af4e02a3c6763823797d1c18374fb5b5decf",
+    "state558/verify2.log": "c70077060a1d29ccc05ef38681c5936e84a51cc7ea7485cbf85ba558e8ccd996",
+    "state558/verify2/native/report.json": "22c32bb2de3d477f53c74860cf1b5749f7f72c4bcc8967884a70a9e9d7acedc8",
+    "state558/verify2/dynamic/inputs.json": "a1ebda4b09474766b2e3bcd928d12fe514b6b079035c76c77a6fc97e881cce02",
+    "state558/verify2/dynamic/state/samples.jsonl": "08653fca0bf305d33729313e1d65447029279e5643d6b9b736921a21f29a832f",
+    "state558/verify2/dynamic/state/report.json": "dfa10b934a474da0024d9f4641c34f98199618bd5903009e4e1911fdb0b278f0",
+    "state558/verify2/dynamic/stateBuffer/samples.jsonl": "f75e126a2443c86c3a44c84bd0579c46cf31d14731fa07f255a218ad9f49384d",
+    "state558/verify2/dynamic/stateBuffer/report.json": "ec74d9020c45642c62cc896ca583795851f437ecc98edb7a2a5b3f0a82d50414",
+    "state558/verify2/static/inputs.json": "a13ccde7c01a1e2df60972bcd2fc578a630e391a5096e3dcc25ae78ac4611ae5",
+    "state558/verify2/static/state/samples.jsonl": "e0c70bc657d8a22f733dc7d62ae77686b52e670c1a8d0c03330b594e3863d8fe",
+    "state558/verify2/static/state/report.json": "ebc0e927024d1f73ebb59b4220213c25118a821c06630df1f26eb3cac56ab848",
+    "state558/verify2/static/stateBuffer/samples.jsonl": "453aa0400a805f8956780775df782df8775f36e790db56dadff5a04c80890977",
+    "state558/verify2/static/stateBuffer/report.json": "3e1b349baa3a194c8af7124ad545efa06810c0b21c1be16e234250d4c13c2c56"
+  }
+}

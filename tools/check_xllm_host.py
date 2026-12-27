@@ -1777,6 +1777,12 @@ def language_mapping(name, table, source):
              ' @c_result("cstring")')
         assertions.append(f'TYPE({ctype}, unsigned int);')
     if session:
+        span = '@c_span(1,"void*","size_t")'
+        method = "stateNameInto(c_uint state, Buffer output) as c_size"
+        expected.append('static extern "xl6SessionStateNameInto" @header("xlang_xllm_session.h") '
+                        f'@no_raise {span} func {method}')
+        functions["xllmSessionStateName"]["overloads"] = [
+            dict(method="Session.stateNameInto", language=method, conversion=span)]
         bind("xllmSessionComputeSafetyReserve", "uint64_t", ["uint64_t"],
              "computeSafetyReserve(uint64 contextWindowTokens) as uint64")
         bind("xllmSessionComputeOutputReserve", "uint32_t", ["uint64_t", "uint32_t"],

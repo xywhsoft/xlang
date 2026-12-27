@@ -14,6 +14,12 @@
 
 一次问答由三个对象配合完成。`Session` 保存消息和预算，`Request` 在调用期间借用这段历史，`Client` 负责执行请求。客户端先计算条件，会话再根据条件设置本次输出上限。修改会话前先关闭请求。调用失败时用 `abortModelCall` 结束本次尝试，已写入的提问仍会保留。
 
+## 记录状态名称
+
+查看状态时可以直接调用 `Session.stateName(item.state)`。日志收集器若已持有可复用的 `Buffer`，可以像 [state_buffer.xl](examples/state_buffer.xl) 那样调用 `Session.stateNameInto(item.state, output)`。
+
+返回值是名称需要的字节数。先用 `resize` 设置可写长度，单独预留容量无效。长度不足时原内容保持不变，按返回值扩容后再试。成功时只改写前面对应的字节，不追加零字节，也不改变缓冲区长度。未知状态写入 `unknown`。范例先写入 `model_in_flight`，再写入较短的 `idle`，展示如何避免输出旧数据。最后为了打印才把字节转成字符串。
+
 ## 让模型调用本地工具
 
 运行 [offline_tools.xl](examples/offline_tools.xl)。第一轮返回工具名和调用编号，程序找到对应的工具、执行它并写入结果。第二轮读取结果，输出最终回答。工具能运行哪些操作、何时暂停、是否允许重试，都由调用方决定。运行 [tool_pause.xl](examples/tool_pause.xl) 可在执行前暂停，核对待处理项后继续。

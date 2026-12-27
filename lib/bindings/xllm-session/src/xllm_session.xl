@@ -370,6 +370,7 @@ end
 export extern "xllm_session*" class Session @header("xlang_xllm_session_data.h") @lifetime("owned") @policy("xl6SessionPolicy") @scope("uint8_t")
     native point handle
     static extern "xllmSessionStateName" @header("xlang_xllm_session.h") @no_raise @c_result("cstring") func stateName(c_uint state) as string
+    static extern "xl6SessionStateNameInto" @header("xlang_xllm_session.h") @no_raise @c_span(1,"void*","size_t") func stateNameInto(c_uint state, Buffer output) as c_size
     static extern "xllmSessionComputeSafetyReserve" @header("xlang_xllm_session.h") @no_raise func computeSafetyReserve(uint64 contextWindowTokens) as uint64
     static extern "xllmSessionComputeOutputReserve" @header("xlang_xllm_session.h") @no_raise func computeOutputReserve(uint64 contextWindowTokens, c_uint maxOutputTokens) as c_uint
     static extern "xl6SessionOpen" @no_raise @c_const(1) @c_result("owned_view") @factory(2,0,_dropSession) func open(xllm.ModelError issue, SessionConfig? config=null) as Session?

@@ -13,6 +13,24 @@ func main(...) as int
     assert s.Session.stateName(s.XLLM_SESSION_STATE_RECOVERY_REQUIRED) == "recovery_required"
     assert s.Session.stateName(s.XLLM_SESSION_STATE_CORRUPT) == "corrupt"
     assert s.Session.stateName(c_uint(999)) == "unknown"
+    // Reserved capacity alone is not a writable span.
+    auto output = Buffer(32)
+    assert output.length == 0
+    assert s.Session.stateNameInto(s.XLLM_SESSION_STATE_IDLE, output) == c_size(4)
+    assert output.length == 0
+    assert output.resize(7)
+    assert s.Session.stateNameInto(c_uint(999), output) == c_size(7)
+    assert output.toBytes() == b"unknown"
+    assert s.Session.stateNameInto(s.XLLM_SESSION_STATE_MODEL_IN_FLIGHT, output) == c_size(15)
+    assert output.toBytes() == b"unknown"
+    assert s.Session.stateNameInto(s.XLLM_SESSION_STATE_IDLE, output) == c_size(4)
+    assert output.toBytes() == b"idleown"
+    for i in range(11)
+        auto name = s.Session.stateName(c_uint(i))
+        assert output.resize(name.length)
+        assert s.Session.stateNameInto(c_uint(i), output) == c_size(name.length)
+        assert encoding.decodeUtf8(output.toBytes()) == name
+    end
     println("xllm-session state names and unknown value passed")
     return 0
 end
