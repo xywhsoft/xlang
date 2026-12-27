@@ -1,0 +1,166 @@
+{
+  "name": "nsq",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/delivery.xl": "bf1b430946a339b700eb19ddfc68b0d6975d569d0b8e2176258e2692dc39b15f",
+    "README.md": "b5a429069a8ed3530d6baba01e95874c3d298eb25b97b419771c69043619ecc4",
+    "src/client.xl": "ead1c4e2d7edcb2745cc5a40e67ec2a4c48def495bcf3a829829fc281727b53e",
+    "src/protocol.xl": "19e44445c99e1df0a8493503bb309d34ac5f671f4d4045a2f90a9c638feb9a8e",
+    "src/session.xl": "04e4d1f93a6ea4c433590a2147f32418beb510fce71a49c6b3b24b9fa1a03773",
+    "test/errors.xl": "4fd7f925025b56a6f59250a3e786265d27240b3483739bb51047c276da0ce801",
+    "test/flow.xl": "8d22608cffd0a5bbbd81aa917f686f19ab7a16407581e17b4268282bce3314bb",
+    "test/limits.xl": "1be3c0c38f766f24ad9012a50070a286e258092a4d241a9a5e9ce8cc3c35bb55",
+    "test/wire.xl": "f3abe837d697d4447efe232dd41299ab03cdaa0a46c7da3435824ec094d1308b",
+    "xlang.package.json": "646ca37c66209154ab320f40ce01e2e1d4405088dcbac63a7bd4765efee7be28"
+  },
+  "tests": [
+    {
+      "source": "extlib_nsq.xl",
+      "sha256": "603db12ee698744cea40d3607148d62d034b0447d32fc976e2201590e3ff6f80"
+    },
+    {
+      "source": "delivery.xl",
+      "sha256": "bf1b430946a339b700eb19ddfc68b0d6975d569d0b8e2176258e2692dc39b15f"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "4fd7f925025b56a6f59250a3e786265d27240b3483739bb51047c276da0ce801"
+    },
+    {
+      "source": "flow.xl",
+      "sha256": "8d22608cffd0a5bbbd81aa917f686f19ab7a16407581e17b4268282bce3314bb"
+    },
+    {
+      "source": "limits.xl",
+      "sha256": "1be3c0c38f766f24ad9012a50070a286e258092a4d241a9a5e9ce8cc3c35bb55"
+    },
+    {
+      "source": "wire.xl",
+      "sha256": "f3abe837d697d4447efe232dd41299ab03cdaa0a46c7da3435824ec094d1308b"
+    },
+    {
+      "source": "01_validate_topic_and_channel.xl",
+      "sha256": "6b7e12fb9d0c0f087cf33c41ff46bd7461ebaf47a003a48c2f709607a8c5770b"
+    },
+    {
+      "source": "02_check_message_identifier.xl",
+      "sha256": "7b22fc84bb549a1d20d5aa18b6ded07f743078408b465d14d6fc0ec1b0f6749f"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/nsq-win_x64-gj6blouh/nsq-win_x64.zip",
+  "archiveSha256": "3132070471d9ece26c9ad31c35e589c988be7fefe55cd08b4e739f77d800dc60",
+  "reference": {
+    "nsqd": "nsqd v1.3.0 (built w/go1.21.5)",
+    "url": "https://s3.amazonaws.com/bitly-downloads/nsq/nsq-1.3.0.windows-amd64.go1.21.5.tar.gz",
+    "distributionSha256": "5c61e44bc0bb9b978e30fed1d5c739449c2a432dd749f2539836b7f2e15cc86b",
+    "executableSha256": "da34c4589864e443bfe3d97fd48fecc1d88dd5c649bfaf63c62ab01dd7357cbd",
+    "messageTimeoutMs": 4000,
+    "stats": {
+      "delivery_aot": {
+        "message_count": 1,
+        "requeue_count": 0,
+        "timeout_count": 0,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "delivery_jit": {
+        "message_count": 1,
+        "requeue_count": 0,
+        "timeout_count": 0,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "flow_aot": {
+        "message_count": 6,
+        "requeue_count": 1,
+        "timeout_count": 1,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "flow_jit": {
+        "message_count": 6,
+        "requeue_count": 1,
+        "timeout_count": 1,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "limits_aot": {
+        "message_count": 1,
+        "requeue_count": 0,
+        "timeout_count": 0,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      },
+      "limits_jit": {
+        "message_count": 1,
+        "requeue_count": 0,
+        "timeout_count": 0,
+        "depth": 0,
+        "in_flight_count": 0,
+        "deferred_count": 0
+      }
+    },
+    "wirePeers": [
+      {
+        "mode": "jit",
+        "heartbeats": 2,
+        "ackTimeout": true,
+        "badResponses": 6,
+        "badDeliveries": 3,
+        "partialEofReconnect": true,
+        "partialFrameBytes": 13,
+        "verifiedControls": [
+          "RDY",
+          "TOUCH",
+          "FIN",
+          "CLS",
+          "NOP"
+        ]
+      },
+      {
+        "mode": "aot",
+        "heartbeats": 2,
+        "ackTimeout": true,
+        "badResponses": 6,
+        "badDeliveries": 3,
+        "partialEofReconnect": true,
+        "partialFrameBytes": 13,
+        "verifiedControls": [
+          "RDY",
+          "TOUCH",
+          "FIN",
+          "CLS",
+          "NOP"
+        ]
+      }
+    ]
+  },
+  "builders": {
+    "check_nsq_extlib.py": "9167c22b2962d614effc0bf3132592162aedd141c8c1b57081ac82e339e6d38c",
+    "check_ml_extlibs.py": "045bc577464ce93d3a1f8472a615690ad5474d7edf2dec1a3cf2dbb9ef39bd07"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "real nsqd PUB, MPUB, DPUB, SUB, RDY, FIN, REQ, TOUCH and CLS",
+    "1 MiB binary message, explicit requeue, disconnect redelivery, stale delivery rejection",
+    "heartbeat and timeout recovery, partial frames, malformed messages and lost publish reply",
+    "byte-identical source archive in another directory"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/nsq-win_x64-repeat-9zx4wiy0/nsq-win_x64.zip",
+    "archiveSha256": "3132070471d9ece26c9ad31c35e589c988be7fefe55cd08b4e739f77d800dc60"
+  }
+}

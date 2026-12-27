@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先复核各包的异常捕获与失败断言。
+2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先复核 prometheus、coap、pcap、nanomsg、zeromq 的运行时异常处理。另有 20 个候选包的测试仍使用看似带类型的单变量捕获，相关失败路径需复验。
 
 ### 原生机器学习包设计
 
@@ -132,9 +132,9 @@
 
 [8 个入口](../dev/release-materials/provenance/core-message-zeromq-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 PyZMQ 26.4.0 在回环 TCP 上交换带路由标识的多帧消息，包含空帧、中文、内嵌零字节与 128 KiB 二进制数据。另测请求回复、XPUB 订阅事件、管道断开重连、超时、超限后读取下一条及资源释放。复用同一份上游静态库的两次归档相同。Windows MinGW 未启用 IPC，后续验证 Linux、跨机负载和代理场景。
 
-[nsq 2.0.0](../lib/bindings/nsq/README.md) 用纯 xlang 实现 NSQ V2 TCP 直连，保留 8 个辅助接口，支持单条、批量和延迟发布，订阅后逐条消费、续期、确认、重新入队以及显式重连。运行 `python -B tools/check_nsq_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[nsq 2.0.1](../lib/bindings/nsq/README.md) 用纯 xlang 实现 NSQ V2 TCP 直连，保留 8 个辅助接口，支持单条、批量和延迟发布，订阅后逐条消费、续期、确认、重新入队以及显式重连。运行 `python -B tools/check_nsq_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-message-nsq-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 nsqd 1.3.0 交换 1 MiB 二进制消息，核对六个主题的 16 条发布记录。两种运行方式各观察到一次主动重新入队、一次断线后超时重投，最终无积压、在途或延迟消息。独立 TCP 对端检查心跳、半帧超时恢复、发布应答丢失和 9 类错误输入。两份源码归档相同。后续验证 Linux、并发消费和服务发现，当前仅适用于可信环境中的明文连接。
+[8 个入口](../dev/release-materials/provenance/core-message-nsq-eof-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 nsqd 1.3.0 交换 1 MiB 二进制消息，核对六个主题的 16 条发布记录。两种运行方式各观察到一次主动重新入队、一次断线后超时重投，最终无积压、在途或延迟消息。独立 TCP 对端检查心跳、发布应答丢失和 9 类错误输入。收到帧的前 13 字节后，真实超时允许续读。对端关闭则抛出 IOError，拒绝复用旧会话，显式重连后可收取并确认完整消息。两份源码归档相同。后续验证 Linux、并发消费和服务发现，当前仅适用于可信环境中的明文连接。
 
 ### 云原生与运维候选
 

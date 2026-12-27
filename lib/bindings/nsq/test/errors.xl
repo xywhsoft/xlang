@@ -17,28 +17,28 @@ for bad in ["", "x y", "A\nPUB x", "a\0z", "#", "测试", name + "z"]
     try
         nsq.Consumer(bad, "ch")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         nsq.Consumer("topic", bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for port in [0, -1, 65536, 4294967297]
     try
         nsq.Publisher(port=port)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     nsq.Publisher(timeoutMs=0)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     nsq.Consumer("a", "b", maxMessageBytes=67108865)
     assert false
-catch ValueError
+catch ValueError caught
 end

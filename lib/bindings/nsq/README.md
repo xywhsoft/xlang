@@ -1,4 +1,4 @@
-# nsq 2.0.0
+# nsq 2.0.1
 
 纯 xlang 同步客户端，通过 TCP 直接连接 nsqd。使用标准库的 NetEngine、TcpStream 和 NetLengthFramer，无需安装 Go 或原生扩展。需要一个可用的 nsqd 服务，默认地址为 127.0.0.1，TCP 端口为 4150。
 
@@ -43,7 +43,7 @@ end
 
 | 调用 | 语义 |
 | --- | --- |
-| `receive(timeoutMs=-1)` | -1 使用构造时的超时，也可指定正毫秒值。首次发送 RDY 1，超时返回 null，保留已收到的部分帧和本次请求的剩余接收额度。 |
+| `receive(timeoutMs=-1)` | -1 使用构造时的超时，也可指定正毫秒值。首次发送 RDY 1，超时返回 null，保留已收到的部分帧和本次请求的剩余接收额度。帧未接收完整时若对端关闭连接，则抛出 IOError 并关闭会话。调用 `reconnect()` 后可重新接收。 |
 | `finish(msg)` | 处理成功后发送 FIN。 |
 | `requeue(msg, delayMs=0)` | 发送 REQ，要求立即或延迟重新入队。 |
 | `touch(msg)` | 发送 TOUCH，延长当前消息的处理时间，仍受服务端最长处理时间限制。 |

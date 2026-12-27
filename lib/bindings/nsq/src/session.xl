@@ -108,7 +108,7 @@ class Session
                 if ms == 0 then return null end
                 try
                     if stream.recvInto(self.frames, 65536, ms) == 0 then throw IOError "nsqd closed the connection" end
-                catch TimeoutError
+                catch TimeoutError caught
                     return null
                 end
             end

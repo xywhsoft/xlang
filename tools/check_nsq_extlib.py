@@ -151,7 +151,14 @@ def wire_peer(listener, mode):
     for name, payload in invalid.items():
         with connection(name) as (conn, stream):
             conn.sendall(packet(2, payload))
+    with connection(b"interrupted") as (conn, stream):
+        conn.sendall(message[:13])
+    with connection(b"interrupted") as (conn, stream):
+        conn.sendall(message)
+        exact(stream, b"FIN 0123456789abcdef\nCLS\n")
+        conn.sendall(packet(0, b"CLOSE_WAIT"))
     return {"mode": mode, "heartbeats": 2, "ackTimeout": True, "badResponses": len(failures), "badDeliveries": len(invalid),
+            "partialEofReconnect": True,
             "partialFrameBytes": 13, "verifiedControls": ["RDY", "TOUCH", "FIN", "CLS", "NOP"]}
 
 

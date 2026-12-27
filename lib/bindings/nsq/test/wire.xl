@@ -32,14 +32,14 @@ func main(...) as int
             bool rejected = false
             try
                 client.publish("bad", string.bytes(failure))
-            catch IOError
+            catch IOError caught
                 rejected = true
             end
             assert rejected
             rejected = false
             try
                 client.publish("bad", b"unexpected retry")
-            catch RuntimeError
+            catch RuntimeError caught
                 rejected = true
             end
             assert rejected
@@ -48,7 +48,7 @@ func main(...) as int
         try
             client.publish("bad", b"oversize")
             assert false
-        catch RangeError
+        catch RangeError caught
         end
     finally
         client.close()
@@ -58,7 +58,7 @@ func main(...) as int
         bool timedOut = false
         try
             silent.publish("bad", b"lost ack")
-        catch TimeoutError
+        catch TimeoutError caught
             timedOut = true
         end
         assert timedOut
@@ -71,13 +71,35 @@ func main(...) as int
             bool refused = false
             try
                 consumer.receive()
-            catch IOError
+            catch IOError caught
                 refused = true
             end
             assert refused
         finally
             consumer.close()
         end
+    end
+    // EOF inside a frame invalidates the session. A timeout alone permits resuming it.
+    auto interrupted = nsq.Consumer("interrupted", "test", port=port)
+    try
+        try
+            interrupted.receive()
+            assert false, "EOF was reported as a normal receive timeout"
+        catch IOError caught
+        end
+        try
+            interrupted.receive()
+            assert false, "disconnected session was reused"
+        catch RuntimeError caught
+        end
+        interrupted.reconnect()
+        auto recovered = interrupted.receive()
+        if recovered == null then throw TimeoutError "Missing delivery after reconnect" end
+        assert recovered.body == b"\xff\0test"
+        interrupted.finish(recovered)
+        interrupted.stop()
+    finally
+        interrupted.close()
     end
     return 0
 end

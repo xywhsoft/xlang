@@ -19,7 +19,7 @@ func main(...) as int
         try
             reader.stop()
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         writer.publish(topic, b"a\0\xff")
         auto first = take(reader, b"a\0\xff")
@@ -28,12 +28,12 @@ func main(...) as int
         try
             reader.receive(10)
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         try
             reader.requeue(first, -1)
             assert false
-        catch ValueError
+        catch ValueError caught
         end
         reader.requeue(first, 50)
         auto retry = take(reader, b"a\0\xff")
@@ -41,13 +41,13 @@ func main(...) as int
         try
             reader.finish(first)
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         reader.finish(retry)
         try
             reader.finish(retry)
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
 
         string text = "x\0"
@@ -70,7 +70,7 @@ func main(...) as int
         try
             writer.publish(topic, b"closed")
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         writer.reconnect()
         auto start = time.monotonic()
@@ -88,7 +88,7 @@ func main(...) as int
         try
             reader.finish(old)
             assert false
-        catch RuntimeError
+        catch RuntimeError caught
         end
         reader.finish(fresh)
         reader.stop()
