@@ -10,6 +10,15 @@
 
 ## 2026-12-27 进度
 
+### Windows x64 跨线程分派与 BSON 缓冲区
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-dispatch-storage-20261227.json)收录完整套件和专项复测，Linux 新版本另行验收。
+
+- 独立 WebView 2.16.0 通过 32 个常规程序和 4 个宿主程序，含 13 个范例。[库存结算](../lib/bindings/webview/examples/stock_balance.xl)用请求编号配对两个工作线程的回复，页面将期初 38 件与入库 17 件、出库 10 件合并为结存 45 件。三个线程向同一窗口分派 72 个任务，另测双窗口独立停止。三个新增程序在 Windows 隔离桌面各复跑 4 次 JIT 和 4 次独立 AOT。双消息循环仅在 Windows 验证。
+- MongoDB 2.55.0 通过 198 个程序，含 57 个范例。套件使用独立临时单节点副本集。[手持终端包裹记录](../lib/bindings/mongodb/examples/parcel_buffer.xl)把 18 件包裹及二进制标签存入 64 字节的记录，拒绝超长备注后仍保留原字段。回调选择新容量时可以关闭源文档，不能重入目标缓冲区。两个优化级别分别通过 1,025 组编码对照和 1,027 次缓冲区分配失败检查。上游目录仍有 267 个名称未找到直接或原生引用。
+
+[第 136 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-136.json)两轮静态检查覆盖 456 个范例，15 个库的 277 个离线范例通过 JIT 和独立 AOT。逐包主套件共 1,338 项，含 448 个范例。其余 13 个包与第 135 轮逐文件相同，沿用原验收记录。跨库工单查询和发货卡单列。
+
 ### Windows x64 按需加载字形和主样式重开检查
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-glyphs-styles-20261227.json)收录两个包的 Windows 主套件结果和补充复测。

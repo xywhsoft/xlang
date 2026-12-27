@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-135.json)覆盖 454 个范例。其中 276 个在合并目录中离线运行，另有 170 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261227-136.json)覆盖 456 个范例。其中 277 个在合并目录中离线运行，另有 171 个在各自的包中运行，7 个使用模拟设备，1 个只检查启动后提示退出。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -32,11 +32,11 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## MongoDB
 
-版本 2.54.0，共 56 个范例。
+版本 2.55.0，共 57 个范例。
 
-**合并目录离线运行（32）**
+**合并目录离线运行（33）**
 
-[batch_relay](../lib/bindings/mongodb/examples/batch_relay.xl)、[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[dispatch_packet](../lib/bindings/mongodb/examples/dispatch_packet.xl)、[handoff_delay](../lib/bindings/mongodb/examples/handoff_delay.xl)、[handover](../lib/bindings/mongodb/examples/handover.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[label_scan](../lib/bindings/mongodb/examples/label_scan.xl)、[last_manifest](../lib/bindings/mongodb/examples/last_manifest.xl)、[merge_scans](../lib/bindings/mongodb/examples/merge_scans.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[packing_slip](../lib/bindings/mongodb/examples/packing_slip.xl)、[pick_list](../lib/bindings/mongodb/examples/pick_list.xl)、[receive_pipe](../lib/bindings/mongodb/examples/receive_pipe.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[resume_import](../lib/bindings/mongodb/examples/resume_import.xl)、[retry_review](../lib/bindings/mongodb/examples/retry_review.xl)、[scale_alerts](../lib/bindings/mongodb/examples/scale_alerts.xl)、[scale_slots](../lib/bindings/mongodb/examples/scale_slots.xl)、[scan_batch](../lib/bindings/mongodb/examples/scan_batch.xl)、[scan_counter](../lib/bindings/mongodb/examples/scan_counter.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[scan_lot](../lib/bindings/mongodb/examples/scan_lot.xl)、[scan_relay](../lib/bindings/mongodb/examples/scan_relay.xl)、[shelf_preview](../lib/bindings/mongodb/examples/shelf_preview.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
+[batch_relay](../lib/bindings/mongodb/examples/batch_relay.xl)、[bson](../lib/bindings/mongodb/examples/bson.xl)、[bson_batches](../lib/bindings/mongodb/examples/bson_batches.xl)、[check_import](../lib/bindings/mongodb/examples/check_import.xl)、[checkout_policy](../lib/bindings/mongodb/examples/checkout_policy.xl)、[demand_vector](../lib/bindings/mongodb/examples/demand_vector.xl)、[dispatch_packet](../lib/bindings/mongodb/examples/dispatch_packet.xl)、[handoff_delay](../lib/bindings/mongodb/examples/handoff_delay.xl)、[handover](../lib/bindings/mongodb/examples/handover.xl)、[import_window](../lib/bindings/mongodb/examples/import_window.xl)、[inspect_carton](../lib/bindings/mongodb/examples/inspect_carton.xl)、[label_scan](../lib/bindings/mongodb/examples/label_scan.xl)、[last_manifest](../lib/bindings/mongodb/examples/last_manifest.xl)、[merge_scans](../lib/bindings/mongodb/examples/merge_scans.xl)、[order_balance](../lib/bindings/mongodb/examples/order_balance.xl)、[pack_orders](../lib/bindings/mongodb/examples/pack_orders.xl)、[packing_slip](../lib/bindings/mongodb/examples/packing_slip.xl)、[parcel_buffer](../lib/bindings/mongodb/examples/parcel_buffer.xl)、[pick_list](../lib/bindings/mongodb/examples/pick_list.xl)、[receive_pipe](../lib/bindings/mongodb/examples/receive_pipe.xl)、[receiving](../lib/bindings/mongodb/examples/receiving.xl)、[reprice_order](../lib/bindings/mongodb/examples/reprice_order.xl)、[resume_import](../lib/bindings/mongodb/examples/resume_import.xl)、[retry_review](../lib/bindings/mongodb/examples/retry_review.xl)、[scale_alerts](../lib/bindings/mongodb/examples/scale_alerts.xl)、[scale_slots](../lib/bindings/mongodb/examples/scale_slots.xl)、[scan_batch](../lib/bindings/mongodb/examples/scan_batch.xl)、[scan_counter](../lib/bindings/mongodb/examples/scan_counter.xl)、[scan_labels](../lib/bindings/mongodb/examples/scan_labels.xl)、[scan_lot](../lib/bindings/mongodb/examples/scan_lot.xl)、[scan_relay](../lib/bindings/mongodb/examples/scan_relay.xl)、[shelf_preview](../lib/bindings/mongodb/examples/shelf_preview.xl)、[warehouse_uri](../lib/bindings/mongodb/examples/warehouse_uri.xl)
 
 **逐包运行（24）**
 
@@ -148,15 +148,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## 独立 WebView
 
-版本 2.15.1，共 12 个范例。
+版本 2.16.0，共 13 个范例。
 
 **合并目录离线运行（1）**
 
 [shipping_fee](../lib/bindings/webview/examples/shipping_fee.xl)
 
-**逐包运行（11）**
+**逐包运行（12）**
 
-[batch_signoff](../lib/bindings/webview/examples/batch_signoff.xl)、[dispatch_manual](../lib/bindings/webview/examples/dispatch_manual.xl)、[expand_label](../lib/bindings/webview/examples/expand_label.xl)、[order_preview](../lib/bindings/webview/examples/order_preview.xl)、[packing_preview](../lib/bindings/webview/examples/packing_preview.xl)、[pick_list](../lib/bindings/webview/examples/pick_list.xl)、[shift_handover](../lib/bindings/webview/examples/shift_handover.xl)、[startup](../lib/bindings/webview/examples/startup.xl)、[stock_report](../lib/bindings/webview/examples/stock_report.xl)、[synchronous](../lib/bindings/webview/examples/synchronous.xl)、[window](../lib/bindings/webview/examples/window.xl)
+[batch_signoff](../lib/bindings/webview/examples/batch_signoff.xl)、[dispatch_manual](../lib/bindings/webview/examples/dispatch_manual.xl)、[expand_label](../lib/bindings/webview/examples/expand_label.xl)、[order_preview](../lib/bindings/webview/examples/order_preview.xl)、[packing_preview](../lib/bindings/webview/examples/packing_preview.xl)、[pick_list](../lib/bindings/webview/examples/pick_list.xl)、[shift_handover](../lib/bindings/webview/examples/shift_handover.xl)、[startup](../lib/bindings/webview/examples/startup.xl)、[stock_balance](../lib/bindings/webview/examples/stock_balance.xl)、[stock_report](../lib/bindings/webview/examples/stock_report.xl)、[synchronous](../lib/bindings/webview/examples/synchronous.xl)、[window](../lib/bindings/webview/examples/window.xl)
 
 ## libusb
 
