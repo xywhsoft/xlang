@@ -29,6 +29,8 @@ python -X utf8 tools/check_learning_examples.py --install --report build/learnin
 
 有全部课程依赖时可加 `--aot`，检查独立程序的结果。Linux 的 XGE 独立构建使用当前运行目录里匹配的 `static/xge3/` 包变体。动态包独立运行时，验收器会随桥接库部署同一包内并置的共享库。LevelDB 与 RocksDB 依靠这些文件加载原生数据库。用 `--track language --track stdlib` 可在只有核心编译器的环境执行课程。用 `--lesson extlibs/leveldb/01_put_get.xl` 可按课程目录中的路径单独验收一课。查阅旧资料的入口仍在两端实际发布目录。
 
+交互式输入课程可在目录条目中添加字符串字段 `stdin`，例如 `"stdin": "tea\n3\n"`。验收器仅在运行课程时送入这段 UTF-8 文本，随后关闭输入流。脚本和独立程序各收到完整的一份。空串表示立即遇到输入结束，省略字段时沿用父进程的标准输入。课首同时写明手动输入的内容与顺序。
+
 验收器为每课单独创建临时目录，运行结束或失败后即释放该课的独立程序和依赖副本，再开始下一课。临时目录无法创建时，报告会保留该课的失败原因。需要切换临时盘时，可在启动验收器前为当前进程选择有足够空间的临时目录。Windows 下可设置 `TEMP` 和 `TMP`，Linux 下可设置 `TMPDIR`。
 
 ## 从 API 名称查短课

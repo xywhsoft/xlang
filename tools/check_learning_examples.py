@@ -92,6 +92,8 @@ def load_catalog(chapters=()):
             support.update(path.parent / name for name in scripts)
         if not lesson['stdout'].endswith('\n'):
             raise ValueError(f'Expected output must end with a newline: {path}')
+        if 'stdin' in lesson and not isinstance(lesson['stdin'], str):
+            raise ValueError(f'Expected a string for stdin: {path}')
         stderr = lesson.get('stderr', '')
         if not isinstance(stderr, str) or (stderr and not stderr.endswith('\n')):
             raise ValueError(f'Expected stderr must be empty or end with a newline: {path}')
@@ -366,11 +368,12 @@ def extension_runtime_files(requirement, packages):
     return files
 
 
-def run_command(command, work, env, *, expected_stderr=None, timeout=180):
+def run_command(command, work, env, *, stdin_text=None, expected_stderr=None, timeout=180):
     result = subprocess.run(
         [str(part) for part in command],
         cwd=work,
         env=env,
+        input=stdin_text,
         capture_output=True,
         text=True,
         encoding='utf-8',
@@ -389,7 +392,7 @@ def run_command(command, work, env, *, expected_stderr=None, timeout=180):
 
 
 def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, packages, runtime_files,
-            *, expected_stderr=None):
+            *, stdin_text=None, expected_stderr=None):
     standalone = work / 'standalone'
     standalone.mkdir()
     for data_file in data_files:
@@ -424,10 +427,11 @@ def run_aot(compiler, source, linked_sources, data_files, arguments, work, env, 
     standalone_env.pop('XLANG_PACKAGE_PATH', None)
     if os.name != 'nt':
         standalone_env['LD_LIBRARY_PATH'] = str(standalone)
-    return run_command([executable, *arguments], standalone, standalone_env, expected_stderr=expected_stderr)
+    return run_command([executable, *arguments], standalone, standalone_env,
+                       stdin_text=stdin_text, expected_stderr=expected_stderr)
 
 
-def run_c_host(compiler, cc, source, host, work, env, *, expected_stderr=None):
+def run_c_host(compiler, cc, source, host, work, env, *, stdin_text=None, expected_stderr=None):
     # Generate a header for the same library the independent C program calls.
     windows = os.name == 'nt'
     library = 'lesson.dll' if windows else 'liblesson.so'
@@ -439,7 +443,7 @@ def run_c_host(compiler, cc, source, host, work, env, *, expected_stderr=None):
                 work, env)
     host_env = env.copy()
     host_env.pop('XLANG_PACKAGE_PATH', None)
-    return run_command([executable], work, host_env, expected_stderr=expected_stderr)
+    return run_command([executable], work, host_env, stdin_text=stdin_text, expected_stderr=expected_stderr)
 
 
 def check_output(actual, expected):
@@ -555,13 +559,15 @@ def main():
                     row['files'] = {file.name: digest(file) for file in companions}
                 run_command([compiler, 'check', source], work, lesson_env)
                 row['check'] = True
+                # An explicit empty string supplies EOF. Omission keeps inherited stdin.
+                stdin_text = lesson.get('stdin')
                 stderr = lesson.get('stderr')
                 alternative = lesson.get('alternateStderr', {}).get(platform)
                 if alternative:
                     stderr = (stderr, alternative)
                 if 'host' in lesson:
                     output = run_c_host(compiler, args.cc, source, source.parent / lesson['host'], work, lesson_env,
-                                        expected_stderr=stderr)
+                                        stdin_text=stdin_text, expected_stderr=stderr)
                     check_output(output, lesson['stdout'])
                     row['host'] = True
                 else:
@@ -576,12 +582,13 @@ def main():
                     if not aot_only:
                         # JIT also generates and compiles XUI's bindings before executing the lesson.
                         jit_timeout = 480 if lesson.get('extension', {}).get('name') == 'xui' else 180
-                        check_output(run_command(command, work, lesson_env, expected_stderr=stderr, timeout=jit_timeout),
-                                     lesson['stdout'])
+                        output = run_command(command, work, lesson_env, stdin_text=stdin_text,
+                                             expected_stderr=stderr, timeout=jit_timeout)
+                        check_output(output, lesson['stdout'])
                         row['jit'] = True
                     if args.aot:
                         output = run_aot(compiler, source, linked_sources, data_files, arguments, work, lesson_env,
-                                         packages, runtime_files, expected_stderr=stderr)
+                                         packages, runtime_files, stdin_text=stdin_text, expected_stderr=stderr)
                         check_output(output, lesson['stdout'])
                         row['aot'] = True
                 if stderr is not None:

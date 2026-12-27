@@ -151,6 +151,39 @@ class ChapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Install demo"):
             lessons.extension_inputs(self.root, self.rows[0]["extension"])
 
+    def test_stdin_requires_text_but_accepts_explicit_eof(self):
+        self.rows[0]["stdin"] = ""
+        self.save()
+        self.assertEqual(lessons.load_catalog()[0]["stdin"], "")
+        for bad in (None, 0, ["one line"]):
+            self.rows[0]["stdin"] = bad
+            self.save()
+            with self.assertRaisesRegex(ValueError, "stdin"):
+                lessons.load_catalog()
+
+    def test_only_execution_gets_the_same_input_in_both_modes(self):
+        self.prepare_demo_runtime()
+        self.rows[0]["stdin"] = "tea\n茶\n"
+        self.rows[1]["stdin"] = ""
+        self.save()
+        argv = ["check_learning_examples.py", "--runtime", str(self.runtime), "--aot"]
+        with patch.object(sys, "argv", argv), patch.object(lessons, "run_command", return_value="ok\n") as run:
+            self.assertEqual(lessons.main(), 0)
+        calls = run.call_args_list
+        self.assertEqual(len(calls), 4 * len(self.rows))
+        for i, expected in enumerate(("tea\n茶\n", "", None)):
+            check, jit, build, program = calls[i * 4:i * 4 + 4]
+            self.assertNotIn("stdin_text", check.kwargs)
+            self.assertNotIn("stdin_text", build.kwargs)
+            self.assertEqual(jit.kwargs.get("stdin_text"), expected)
+            self.assertEqual(program.kwargs.get("stdin_text"), expected)
+
+    def test_real_stdin_delivers_utf8_blank_lines_and_eof(self):
+        command = [sys.executable, "-X", "utf8", "-c", "import sys; print(repr(sys.stdin.read()))"]
+        for sample in ("", "\ntea\n茶", "last line\n"):
+            self.assertEqual(lessons.run_command(command, self.root, os.environ, stdin_text=sample),
+                             repr(sample) + "\n")
+
     def test_platform_stderr_requires_explicit_default_and_valid_platform(self):
         self.rows[0]["alternateStderr"] = {"win_x64": "known warning\n"}
         self.save()
