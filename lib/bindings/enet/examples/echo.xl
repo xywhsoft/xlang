@@ -1,0 +1,35 @@
+import enet
+
+// Drive both sides of one local connection.
+func main(...) as int
+    auto server = enet.Host()
+    auto client = enet.Host()
+    try
+        auto peer = client.connect("127.0.0.1", server.port(), 2, 42)
+        uint64 deadline = time.monotonic() + uint64(20000)
+        while time.monotonic() < deadline
+            auto incoming = server.service(1)
+            if incoming != null
+                if incoming.kind == 1 then assert incoming.data == 42 end
+                if incoming.kind == 3
+                    assert incoming.channel == 1 and incoming.reliable()
+                    incoming.peer.send(1, incoming.payload)
+                    server.flush()
+                end
+            end
+            auto event = client.service(1)
+            if event != null
+                if event.kind == 1 then peer.send(1, b"hello\0enet") end
+                if event.kind == 3
+                    assert event.peer.id() == peer.id() and event.payload == b"hello\0enet"
+                    println("ENet echo OK")
+                    return 0
+                end
+            end
+        end
+        throw TimeoutError "ENet echo timed out"
+    finally
+        client.close()
+        server.close()
+    end
+end

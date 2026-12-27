@@ -1,0 +1,39 @@
+import enet
+
+func next(enet.Host host) as enet.Event
+    auto event = host.service(45000)
+    if event == null then throw TimeoutError "No event from upstream ENet" end
+    return event
+end
+
+func main(...) as int
+    auto client = enet.Host(maxPeers=1, channels=3)
+    try
+        auto peer = client.connect("127.0.0.1", int(arg[1]), 3, 0xf1234567)
+        auto connected = next(client)
+        assert connected.kind == 1 and connected.peer.id() == peer.id() and peer.connected()
+        assert peer.channels() == 3 and peer.port() == int(arg[1]) and peer.ip() == "127.0.0.1"
+        // The relay discards the first transmission of this packet.
+        peer.send(1, b"xlang-enet-prove-retry")
+        auto retry = next(client)
+        assert retry.kind == 3 and retry.channel == 1 and retry.payload == b"ack" and retry.reliable()
+        bytes data = codec.hexDecode(string.repeat("00ff656e65742f0a", 16384))
+        peer.send(2, data)
+        auto echo = next(client)
+        assert echo.channel == 2 and echo.reliable() and echo.payload == data
+        for n in range(128)
+            peer.send(0, string.bytes("seq/" + string(n)))
+        end
+        auto done = next(client)
+        assert done.kind == 3 and done.channel == 0 and done.payload == b"ordered"
+        assert echo.payload == data and retry.payload == b"ack"
+        assert client.snapshot().sentBytes > data.length and peer.roundTripTimeMs() >= 0
+        peer.disconnect(0xfedcba98)
+        auto closed = next(client)
+        assert closed.kind == 2 and closed.peer.id() == peer.id() and not peer.connected()
+        assert client.snapshot().queuedPackets == 0 and client.snapshot().queuedBytes == 0
+    finally
+        client.close()
+    end
+    return 0
+end

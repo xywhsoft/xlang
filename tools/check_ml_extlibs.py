@@ -50,6 +50,7 @@ EXPECTED = {
     "nsq": {"examples/delivery.xl": "NSQ delivery OK\n"},
     "ntp": {"examples/query.xl": "125000000\n250000000\n"},
     "coap": {"examples/temperature.xl": "420112346162b773656e736f72730474656d70\n2.05 Content\n25.5\n"},
+    "enet": {"examples/echo.xl": "ENet echo OK\n"},
     "opentelemetry": {"examples/tracing.xl": "2\n1\ntrue\n"},
     "prometheus": {"examples/metrics.xl": (
         "# HELP shop_requests_total Completed requests.\n# TYPE shop_requests_total counter\n"

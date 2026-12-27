@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 23 个 Windows x64 候选，其中 9 个为纯源码包，14 个携带上游原生库。另 36 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一包优先验证 `enet` 的主机与对等连接、可靠收发、分片和断开恢复。
+2026-12-27 已有 24 个 Windows x64 候选，其中 9 个为纯源码包，15 个携带上游原生库。另 35 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先补齐 `dataframe` 的外连接和缺失值处理。
 
 ### 原生机器学习包设计
 
@@ -103,6 +103,10 @@
 [coap 2.0.0](../lib/bindings/coap/README.md) 用纯 xlang 实现单播报文编解码、URI 路径与查询选项、四种基本方法、捎带响应、独立应答和超时重传。保留 12 个旧接口，修复路径选项增量和长度编码。运行 `python -B tools/check_coap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [10 个入口](../dev/release-materials/provenance/core-network-coap-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各由 aiocoap 0.4.18 独立比对 4 个旧接口报文，访问 IPv4 资源 6 次并反向验证二进制 PUT。独立 IPv6 对端丢弃首包，核实重传字节、消息编号、令牌和来源匹配，检查空确认后的独立响应、最终 ACK、重置、超时及恢复。两份源码归档相同。目前只处理明文单播和单报文交换，后续验证 Linux、分块、Observe 和长期服务端去重。
+
+[enet 2.0.0](../lib/bindings/enet/README.md) 基于 ENet 1.3.18，支持 IPv4 主机、连接事件、按通道可靠或不可靠收发、分片、广播、队列限制、压缩、CRC32、断开和重连。保留 15 个旧接口。运行 `python -B tools/check_enet_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+
+[8 个入口](../dev/release-materials/provenance/core-network-enet-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种运行方式均由回环中继丢弃首个指定数据报，观察到重传。独立 C 对端核对 128 KiB 二进制分片往返、128 条有序消息和断开数据。另测压缩下的空包、单槽位重连、旧连接失效、队列上限、无响应超时和多客户端广播。两次完整构建的 DLL 与归档逐字节一致。后续验证 Linux、跨机负载和长期丢包恢复。
 
 ### 文字与国际化候选
 

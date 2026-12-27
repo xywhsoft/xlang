@@ -1,0 +1,273 @@
+extern "xl_enet_host*" class _Native @header("xl_enet.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_enet_error" @header("xl_enet.h") @no_raise func _error(c_int code) as string
+extern "xl_enet_open" @header("xl_enet.h") @no_raise @c_outputs(-1,8) func _open(string ip, c_int port, c_int peers, c_int channels, c_int packetLimit, c_int queueLimit, c_int compression, c_int checksum) as (c_int,_Native?)
+extern "xl_enet_close" @header("xl_enet.h") @no_raise func _close(_Native? host)
+extern "xl_enet_port" @header("xl_enet.h") @no_raise func _port(_Native host) as c_int
+extern "xl_enet_connect" @header("xl_enet.h") @no_raise func _connect(_Native host, string name, c_int port, c_int channels, c_size data) as c_int
+extern "xl_enet_id" @header("xl_enet.h") @no_raise func _id(_Native host) as c_size
+extern "xl_enet_address" @header("xl_enet.h") @no_raise func _address(_Native host) as string
+extern "xl_enet_remote_port" @header("xl_enet.h") @no_raise func _remotePort(_Native host) as c_int
+extern "xl_enet_stat" @header("xl_enet.h") @no_raise func _stat(_Native host, c_int field) as c_size
+extern "xl_enet_flush" @header("xl_enet.h") @no_raise func _flush(_Native host)
+extern "xl_enet_service" @header("xl_enet.h") @no_raise func _service(_Native host, c_int ms) as c_int
+extern "xl_enet_data" @header("xl_enet.h") @no_raise func _data(_Native host) as c_size
+extern "xl_enet_channel" @header("xl_enet.h") @no_raise func _channel(_Native host) as c_int
+extern "xl_enet_flags" @header("xl_enet.h") @no_raise func _flags(_Native host) as c_int
+extern "xl_enet_payload" @header("xl_enet.h") @no_raise @c_result("bytes_view") func _payload(_Native host) as bytes
+extern "xl_enet_clear" @header("xl_enet.h") @no_raise func _clear(_Native host)
+extern "xl_enet_state" @header("xl_enet.h") @no_raise func _state(_Native host, c_size id) as c_int
+extern "xl_enet_channels" @header("xl_enet.h") @no_raise func _channels(_Native host, c_size id) as c_int
+extern "xl_enet_rtt" @header("xl_enet.h") @no_raise func _rtt(_Native host, c_size id) as c_int
+extern "xl_enet_timeout" @header("xl_enet.h") @no_raise func _timeout(_Native host, c_size id, c_int limit, c_int minimum, c_int maximum) as c_int
+extern "xl_enet_ping" @header("xl_enet.h") @no_raise func _ping(_Native host, c_size id) as c_int
+extern "xl_enet_disconnect" @header("xl_enet.h") @no_raise func _disconnect(_Native host, c_size id, c_size data, c_int mode) as c_int
+extern "xl_enet_send" @header("xl_enet.h") @no_raise @c_span(4,"const char*","size_t") func _send(_Native host, c_size id, c_int channel, c_int flags, bytes data) as c_int
+
+func bounded(int n, int low, int high) as c_int
+    if n < low or n > high then throw ValueError "ENet parameter out of range" end
+    return c_int(n)
+end
+
+func checkedData(int data) as c_size
+    if data < 0 or data > 4294967295 then throw ValueError "ENet data must fit uint32" end
+    return c_size(data)
+end
+
+func endpoint(string value)
+    if value == "" or string.byteLen(value) > 253 then throw ValueError "Expected an IPv4 host" end
+    for b in string.bytes(value)
+        int c = int(b)
+        if c >= 48 and c <= 57 then continue end
+        if c >= 65 and c <= 90 then continue end
+        if c >= 97 and c <= 122 then continue end
+        if c != 45 and c != 46 and c != 95 then throw ValueError "Invalid IPv4 host" end
+    end
+end
+
+func checked(c_int code) as int
+    int result = int(code)
+    if result >= 0 then return result end
+    if result == -1 or result == -9 or result == -10 or result == -14 then throw ValueError _error(code) end
+    if result == -4 or result == -5 or result == -11 or result == -12 then throw IOError _error(code) end
+    throw RuntimeError _error(code)
+end
+
+class Session
+    private _Native? raw
+
+    create(_Native? handle)
+        self.raw = handle
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func checkedHost() as _Native
+        auto handle = self.raw
+        if handle == null then throw RuntimeError "ENet host is closed" end
+        return handle
+    end
+
+    func closed() as bool
+        return self.raw == null
+    end
+
+    func close()
+        auto handle = self.raw
+        self.raw = null
+        _close(handle)
+    end
+end
+
+export class Peer
+    private Session session
+    private c_size token
+    private string remoteIp
+    private int remotePort
+
+    create(Session session)
+        self.session = session
+        auto host = session.checkedHost()
+        self.token = _id(host)
+        self.remoteIp = _address(host)
+        self.remotePort = int(_remotePort(host))
+    end
+
+    func id() as int
+        return int(self.token)
+    end
+
+    func ip() as string
+        return self.remoteIp
+    end
+
+    func port() as int
+        return self.remotePort
+    end
+
+    func state() as int
+        if self.session.closed() then return 0 end
+        return int(_state(self.session.checkedHost(), self.token))
+    end
+
+    func connected() as bool
+        return self.state() == 5
+    end
+
+    func channels() as int
+        return checked(_channels(self.session.checkedHost(), self.token))
+    end
+
+    func roundTripTimeMs() as int
+        return checked(_rtt(self.session.checkedHost(), self.token))
+    end
+
+    func setTimeout(int limit, int minimumMs, int maximumMs)
+        checked(_timeout(self.session.checkedHost(), self.token, bounded(limit, 1, 65535),
+                         bounded(minimumMs, 1, 86400000), bounded(maximumMs, minimumMs, 86400000)))
+    end
+
+    func ping()
+        checked(_ping(self.session.checkedHost(), self.token))
+    end
+
+    func send(int channel, bytes data, int flags=1)
+        checked(_send(self.session.checkedHost(), self.token, bounded(channel, 0, 254), bounded(flags, 0, 8), data))
+    end
+
+    func disconnect(int data=0, bool drain=true)
+        int mode = 0
+        if drain then mode = 1 end
+        checked(_disconnect(self.session.checkedHost(), self.token, checkedData(data), c_int(mode)))
+    end
+
+    func disconnectNow(int data=0)
+        checked(_disconnect(self.session.checkedHost(), self.token, checkedData(data), c_int(2)))
+    end
+
+    func reset()
+        checked(_disconnect(self.session.checkedHost(), self.token, c_size(0), c_int(3)))
+    end
+end
+
+export class Event
+    int kind
+    Peer peer
+    int channel
+    int data
+    int flags
+    bytes payload
+
+    create(Session session, int kind)
+        auto host = session.checkedHost()
+        self.kind = kind
+        self.peer = Peer(session)
+        self.channel = int(_channel(host))
+        self.data = int(_data(host))
+        self.flags = int(_flags(host))
+        self.payload = b""
+        if kind == 3 then self.payload = _payload(host) end
+    end
+
+    func reliable() as bool
+        return (self.flags & 1) != 0
+    end
+end
+
+export class Stats
+    int connectedPeers
+    int sentPackets
+    int receivedPackets
+    int sentBytes
+    int receivedBytes
+    int queuedPackets
+    int queuedBytes
+
+    create(Session session)
+        auto host = session.checkedHost()
+        self.connectedPeers = int(_stat(host, c_int(0)))
+        self.sentPackets = int(_stat(host, c_int(1)))
+        self.receivedPackets = int(_stat(host, c_int(2)))
+        self.sentBytes = int(_stat(host, c_int(3)))
+        self.receivedBytes = int(_stat(host, c_int(4)))
+        self.queuedPackets = int(_stat(host, c_int(5)))
+        self.queuedBytes = int(_stat(host, c_int(6)))
+    end
+end
+
+export class Host
+    private Session? owner
+
+    create(string bindIp="127.0.0.1", int port=0, int maxPeers=32, int channels=2, int maxPacketBytes=4194304,
+           int maxQueuedBytes=16777216, bool compression=false, bool checksum=false)
+        endpoint(bindIp)
+        int compress = 0
+        int crc = 0
+        if compression then compress = 1 end
+        if checksum then crc = 1 end
+        auto code, handle = _open(bindIp, bounded(port, 0, 65535), bounded(maxPeers, 1, 4095), bounded(channels, 1, 255),
+                                  bounded(maxPacketBytes, 1, 33554432), bounded(maxQueuedBytes, 1, 2147483647),
+                                  c_int(compress), c_int(crc))
+        checked(code)
+        self.owner = Session(handle)
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto session = self.owner
+        self.owner = null
+        if session != null then session.close() end
+    end
+
+    func closed() as bool
+        return self.owner == null
+    end
+
+    private func session() as Session
+        auto owner = self.owner
+        if owner == null then throw RuntimeError "ENet host is closed" end
+        return owner
+    end
+
+    func port() as int
+        return int(_port(self.session().checkedHost()))
+    end
+
+    func connect(string host, int port, int channels=1, int data=0) as Peer
+        endpoint(host)
+        auto owner = self.session()
+        checked(_connect(owner.checkedHost(), host, bounded(port, 1, 65535), bounded(channels, 1, 255), checkedData(data)))
+        return Peer(owner)
+    end
+
+    func service(int timeoutMs=0) as Event?
+        auto owner = self.session()
+        auto host = owner.checkedHost()
+        int kind = checked(_service(host, bounded(timeoutMs, 0, 86400000)))
+        if kind == 0 then return null end
+        try
+            return Event(owner, kind)
+        finally
+            _clear(host)
+        end
+    end
+
+    func broadcast(int channel, bytes data, int flags=1) as int
+        return checked(_send(self.session().checkedHost(), c_size(0), bounded(channel, 0, 254), bounded(flags, 0, 8), data))
+    end
+
+    func flush()
+        _flush(self.session().checkedHost())
+    end
+
+    func snapshot() as Stats
+        return Stats(self.session())
+    end
+end

@@ -1,0 +1,161 @@
+import enet
+
+func establish(enet.Host server, enet.Host client, int data) as enet.Peer
+    auto peer = client.connect("127.0.0.1", server.port(), 2, data)
+    bool local = false
+    bool remote = false
+    uint64 until = time.monotonic() + uint64(20000)
+    while not local or not remote
+        assert time.monotonic() < until, "handshake timeout"
+        auto connected = client.service(1)
+        if connected != null
+            assert connected.kind == 1 and connected.peer.id() == peer.id()
+            local = true
+        end
+        auto incoming = server.service(1)
+        if incoming != null
+            assert incoming.kind == 1 and incoming.data == data and incoming.peer.port() == client.port()
+            assert incoming.peer.connected() and incoming.peer.channels() == 2
+            remote = true
+        end
+    end
+    return peer
+end
+
+func receive(enet.Host server, enet.Host client) as enet.Event
+    uint64 until = time.monotonic() + uint64(20000)
+    while time.monotonic() < until
+        assert client.service(0) == null
+        auto event = server.service(2)
+        if event != null
+            assert event.kind == 3
+            return event
+        end
+    end
+    throw TimeoutError "missing local packet"
+end
+
+func drain(enet.Host server, enet.Host client, enet.Peer peer)
+    peer.send(0, b"last")
+    peer.disconnect(0xffffffff)
+    bool local = false
+    bool remote = false
+    bool delivered = false
+    uint64 until = time.monotonic() + uint64(20000)
+    while not local or not remote
+        assert time.monotonic() < until, "drain timeout"
+        auto event = client.service(1)
+        if event != null
+            assert event.kind == 2 and event.peer.id() == peer.id()
+            local = true
+        end
+        auto incoming = server.service(1)
+        if incoming != null
+            if incoming.kind == 3
+                assert incoming.payload == b"last" and not delivered
+                delivered = true
+            else
+                assert delivered and incoming.kind == 2 and incoming.data == 4294967295
+                remote = true
+            end
+        end
+    end
+    assert not peer.connected() and server.snapshot().connectedPeers == 0
+    assert client.snapshot().queuedPackets == 0
+end
+
+func main(...) as int
+    auto server = enet.Host(maxPeers=1, compression=true, checksum=true)
+    auto client = enet.Host(maxPeers=1, maxPacketBytes=32768, maxQueuedBytes=32768, compression=true, checksum=true)
+    try
+        auto peer = establish(server, client, 4294967295)
+        peer.ping()
+        peer.setTimeout(32, 5000, 30000)
+        assert client.snapshot().connectedPeers == 1
+        for flags in [3, 4, 5, 9]
+            try
+                peer.send(0, b"bad", flags)
+                assert false
+            catch ValueError
+            end
+        end
+        for channel in [-1, 2, 255]
+            try
+                peer.send(channel, b"bad")
+                assert false
+            catch ValueError
+            end
+        end
+        bytes block = string.bytes(string.repeat("a", 32768))
+        try
+            peer.send(0, string.bytes(string.repeat("a", 32769)))
+            assert false
+        catch ValueError
+        end
+        try
+            peer.send(0, block, enet.flagUnsequenced())
+            assert false
+        catch ValueError
+        end
+        peer.send(1, block)
+        auto pending = client.snapshot()
+        assert pending.queuedBytes == block.length and pending.queuedPackets == 1
+        try
+            peer.send(0, b"full")
+            assert false
+        catch RuntimeError
+        end
+        auto first = receive(server, client)
+        assert first.payload == block and first.channel == 1 and first.reliable()
+        uint64 limit = time.monotonic() + uint64(20000)
+        while client.snapshot().queuedPackets != 0
+            assert time.monotonic() < limit
+            server.service(0)
+            client.service(1)
+        end
+        assert pending.queuedBytes == block.length
+        peer.send(0, b"")
+        auto empty = receive(server, client)
+        assert empty.payload.length == 0 and empty.reliable()
+        peer.send(1, b"unreliable", 0)
+        auto update = receive(server, client)
+        assert update.flags == 0 and update.payload == b"unreliable"
+        peer.send(0, b"unsequenced", enet.flagUnsequenced())
+        auto fast = receive(server, client)
+        assert fast.flags == 2 and fast.payload == b"unsequenced"
+        peer.send(1, string.bytes(string.repeat("b", 4096)), enet.flagUnreliableFragment())
+        auto fragment = receive(server, client)
+        assert not fragment.reliable() and fragment.payload == string.bytes(string.repeat("b", 4096))
+        assert first.payload == block and first.peer.id() == fragment.peer.id()
+        drain(server, client, peer)
+
+        // There is just one native slot on either side, so both old handles must be stale.
+        auto again = establish(server, client, 17)
+        assert again.id() != peer.id() and peer.state() == 0
+        try
+            peer.send(0, b"wrong-generation")
+            assert false
+        catch RuntimeError
+        end
+        try
+            first.peer.ping()
+            assert false
+        catch RuntimeError
+        end
+        again.send(0, b"again")
+        auto last = receive(server, client)
+        assert last.payload == b"again" and last.peer.id() != first.peer.id()
+        assert server.snapshot().receivedPackets > 0
+        again.disconnectNow(123)
+        assert again.state() == 0
+        auto bye = server.service(10000)
+        if bye == null then throw TimeoutError "No immediate disconnect event" end
+        assert bye.kind == 2 and bye.data == 123
+        assert not last.peer.connected()
+        assert first.payload == block
+    finally
+        client.close()
+        server.close()
+    end
+    return 0
+end

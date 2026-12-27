@@ -1,0 +1,65 @@
+import enet
+
+func main(...) as int
+    auto server = enet.Host(maxPeers=2, channels=2)
+    auto a = enet.Host()
+    auto b = enet.Host()
+    try
+        auto first = a.connect("127.0.0.1", server.port(), 2, 11)
+        auto second = b.connect("127.0.0.1", server.port(), 1, 12)
+        int connected = 0
+        uint64 until = time.monotonic() + uint64(20000)
+        while connected < 2 or not first.connected() or not second.connected()
+            assert time.monotonic() < until
+            auto e = server.service(1)
+            if e != null
+                assert e.kind == 1 and (e.data == 11 or e.data == 12)
+                connected = connected + 1
+            end
+            a.service(0)
+            b.service(0)
+        end
+        assert server.snapshot().connectedPeers == 2
+        try
+            server.broadcast(1, b"invalid")
+            assert false
+        catch ValueError
+        end
+        assert server.snapshot().queuedPackets == 0
+        assert server.broadcast(0, b"tea\0\xff") == 2
+        assert server.snapshot().queuedPackets == 1 and server.snapshot().queuedBytes == 5
+        server.flush()
+        auto x = a.service(10000)
+        auto y = b.service(10000)
+        if x == null then throw TimeoutError "First client did not receive broadcast" end
+        if y == null then throw TimeoutError "Second client did not receive broadcast" end
+        assert x.payload == b"tea\0\xff" and y.payload == x.payload and x.reliable() and y.reliable()
+        assert x.peer.id() == first.id() and y.peer.id() == second.id()
+        until = time.monotonic() + uint64(15000)
+        while server.snapshot().queuedPackets > 0
+            assert time.monotonic() < until
+            a.service(0)
+            b.service(0)
+            server.service(1)
+        end
+
+        // Simulate a silent server. A pending reliable packet must time out and be released.
+        first.setTimeout(2, 500, 1500)
+        first.send(0, b"pending")
+        until = time.monotonic() + uint64(20000)
+        while first.state() != 0
+            assert time.monotonic() < until
+            auto expired = a.service(100)
+            if expired != null then assert expired.kind == 2 end
+        end
+        assert a.snapshot().queuedPackets == 0 and not first.connected()
+        second.send(0, b"destroy pending")
+        b.close()
+        assert not second.connected() and y.payload == b"tea\0\xff"
+    finally
+        a.close()
+        b.close()
+        server.close()
+    end
+    return 0
+end

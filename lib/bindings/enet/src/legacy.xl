@@ -1,0 +1,106 @@
+// Compatibility with the old hex fixtures. Live traffic always goes through Host and Peer.
+func write16(Buffer wire, int value)
+    wire.appendByte((value >> 8) & 255)
+    wire.appendByte(value & 255)
+end
+
+export func header(int peer_id, int sent_time) as string
+    auto wire = Buffer()
+    write16(wire, peer_id)
+    write16(wire, sent_time)
+    return wire.hex()
+end
+
+export func connect(int channel_count, int data) as string
+    // Version 1.0 used the same 12-byte sample for every argument pair.
+    return "020000000001ffff000005dc"
+end
+
+export func disconnect(int data) as string
+    return "04000000" + header(data >> 16, data)
+end
+
+export func ping() as string
+    return "05000000"
+end
+
+func sample(int code, int channel, string data) as string
+    int size = string.byteLen(data)
+    if size > 65535 then throw ValueError "ENet fixture payload exceeds 16-bit length" end
+    auto wire = Buffer()
+    wire.appendByte(code)
+    wire.appendByte(channel & 255)
+    write16(wire, 0)
+    write16(wire, size)
+    write16(wire, 1)
+    wire.append(data)
+    return wire.hex()
+end
+
+export func sendReliable(int channel, string data) as string
+    return sample(6, channel, data)
+end
+
+export func sendUnreliable(int channel, string data) as string
+    return sample(7, channel, data)
+end
+
+export func getCommand(string pkt_hex) as int
+    if string.byteLen(pkt_hex) < 2 then throw ValueError "Expected an ENet fixture" end
+    bytes data = string.bytes(pkt_hex)
+    int code = 0
+    for i in range(2)
+        int digit = int(data[i])
+        if digit >= 48 and digit <= 57
+            digit = digit - 48
+        else
+            digit = digit | 32
+            if digit < 97 or digit > 102 then throw ValueError "Invalid ENet command digit" end
+            digit = digit - 87
+        end
+        code = code * 16 + digit
+    end
+    return code
+end
+
+export func commandName(int cmd) as string
+    array<string> names = ["NONE", "ACK", "CONNECT", "VERIFY_CONNECT", "DISCONNECT", "PING",
+                           "SEND_RELIABLE", "SEND_UNRELIABLE", "SEND_UNSEQUENCED"]
+    if cmd < 0 or cmd >= names.length then return "UNKNOWN" end
+    return names[cmd]
+end
+
+export func eventName(int event) as string
+    array<string> names = ["NONE", "CONNECT", "DISCONNECT", "RECEIVE"]
+    if event < 0 or event >= names.length then return "UNKNOWN" end
+    return names[event]
+end
+
+export func flagReliable() as int
+    return 1
+end
+
+export func flagUnsequenced() as int
+    return 2
+end
+
+export func flagNoAllocate() as int
+    return 4
+end
+
+export func flagUnreliableFragment() as int
+    return 8
+end
+
+export func defaultPort() as int
+    return 7777
+end
+
+export func protocolVersion() as int
+    return 1
+end
+
+export func validChannels(int count) as int
+    if count >= 1 and count <= 255 then return 1 end
+    return 0
+end
