@@ -1,0 +1,178 @@
+{
+  "scope": "Windows x64 883. Clean staged SDK and legacy migration in separate directories. No global installation.",
+  "revision": "e4fc359fdde8999ed2be72fc64f0d9e157231d64",
+  "trial": "xrt-trial883-20261227.json",
+  "runtimeSha256": "7238fb4e2a3b434cfbafe8fd0297890ef65add15b2e359ee5b998c3a082878b5",
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2363,
+      "fields": 5370,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1189
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3064,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "assertionsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 117,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 172,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "notes": [
+    "Rechecked modules and migration with the repeated value lookup and its new lesson. Module and declaration tests do not establish full behavioral coverage or performance.",
+    "The unrelated XGE dependency issue in the input SDK is recorded and its bytes have been preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "value553/kit/report.json": "133e2c8919395312a1babd0b7983e955748283b70f8a17863af0812a91a0bddb",
+    "value553/stage/report.json": "562247fb311a3712d496d2fe4cac89e6f622f1aa1d4977375ec250c56caa623c",
+    "value553/checkall1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "value553/trace1.json": "407def9fbae85a29a719865017698650048f65fb0aa6e9e6cccc390f73653a4a",
+    "value553/combined1/passed.json": "4aa48e2bda9339e91118ad061400ba89ba8ddbf0ec8ca003d656f88d3a95ce51",
+    "value553/abi1.json": "841c476e9a7c9f33a9057720fc6c7c2023d6552d8802f06909a67ace07fb25b4",
+    "value553/joint1/report.json": "6930024393ab8faff6fa8819de33a03f62841c44c40f8daa753a443713f2e9f3",
+    "value553/abi1-check.log": "bb0cc441fb5d9ba5d8e7700dee09cf9b6f3e365cd25dc6504d5b6c513dbe5366",
+    "value553/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "value553/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "value553/trace1-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "value553/upgrade1.log": "4b56e424482ee611f7f9e4d76f317d7389e986047171dc5ce94429455bc7f4d1",
+    "value553/upgrade1.txt": "74cf25a00dbac4bfc3026026e8361712b02c87b0463f21f5968972a40fac83eb",
+    "value553/upgrade1-staged/report.json": "1660eb3a60dd065f11756d3de7fdfb10456ca538ae40139a3a274315614839ce",
+    "value553/upgrade1/lessons.json": "ca3c584b53ca01a08365de1d56fdebcad0a751f0f76fbfaeb1a493a42b64d0ee",
+    "value553/upgrade1/combined.json": "2f199508e5ddc55854da2cb4d6548690128451a4a85ddf0eb2c636f2812e9c86",
+    "value553/upgrade1/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "value553/upgrade1/http/report.json": "fd80ead3fe5987441f7c1389c4ba847ea1577695ed5a7b4f144c9bd564bb8904",
+    "value553/upgrade1/pairs/results.json": "2e8abdec8d04e3f9d4e005ac623b582854dd35836bbb6e77605eb883b2eb8edd",
+    "value553/upgrade1/http-c/results.json": "e0977610e33e4528c55c87cc823c7923c99abc6261f9f58a29f09a1d67d6f6bf",
+    "value553/review883.log": "5e5fa3660194a9c3909f6b3480dfa2b1296168d44b40ddca2aaedd9f7a9cbb07",
+    "value553/ntrial1/trial.json": "af2fe07552db22ede33793677e50407e54f7a61454aa10bb3d8bc6efe00a4441"
+  }
+}
