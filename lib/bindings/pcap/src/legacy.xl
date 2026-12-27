@@ -6,10 +6,12 @@ bytes lastTCP = b""
 
 func header(string text, int count) as bytes
     string raw = string.replace(string.replace(text, " ", ""), "\t", "")
-    if string.byteLen(raw) < count * 2 then return b"" end
+    if raw.length < count * 2 then return b"" end
+    string prefix = string.slice(raw, 0, count * 2)
+    if string.byteLen(prefix) != count * 2 then return b"" end
     try
-        return codec.hexDecode(string.slice(raw, 0, count * 2))
-    catch IOError
+        return codec.hexDecode(prefix)
+    catch IOError caught
         return b""
     end
 end

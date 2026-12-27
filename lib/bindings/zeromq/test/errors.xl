@@ -4,13 +4,13 @@ auto context = zeromq.Context()
 try
     context.socket("unknown")
     assert false
-catch ValueError
+catch ValueError caught
 end
 for bad in [-1, 2147483648]
     try
         context.socket("REQ", bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 auto client = context.socket("DEALER", 10)
@@ -21,14 +21,14 @@ for bad in [b"", b"\0abc"]
     try
         client.setRoutingId(bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for bad in ["", "unknown://name", "inproc://x\0y"]
     try
         client.connect(bad)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
 end
 client.close()
@@ -36,7 +36,7 @@ client.close()
 try
     client.receive()
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 
 auto small = context.socket("PAIR", 250, 4, 2)
@@ -47,13 +47,13 @@ array<bytes> empty = []
 try
     small.sendMultipart(empty)
     assert false
-catch ValueError
+catch ValueError caught
 end
 for parts in [[b"ab", b"cde"], [b"", b"", b""]]
     try
         small.sendMultipart(parts)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert small.sendMultipart([b"ok", b"\xff\0"])
     auto valid = large.receiveMultipart()
@@ -64,7 +64,7 @@ for parts in [[b"ab", b"cde"], [b"", b"", b""]]
     try
         small.receiveMultipart()
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     auto nextMessage = small.receive()
     if nextMessage == null then throw RuntimeError "Missing message after oversized message" end
@@ -74,7 +74,7 @@ assert large.sendMultipart([b"1", b"2"])
 try
     small.receive()
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert large.send(b"3")
 auto third = small.receive()
@@ -87,18 +87,18 @@ auto reply = context.socket("REP", 10)
 try
     reply.send(b"out of sequence")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 context.shutdown()
 try
     reply.receive()
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 reply.close()
 context.close()
 try
     context.socket("REQ")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end

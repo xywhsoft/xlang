@@ -185,12 +185,18 @@ def scripted_udp(peer, other, stop):
     peer.sendto(frame(3, 0, msg.mid), addr)
     msg, addr, _ = incoming("critical")
     peer.sendto(frame(2, 69, msg.mid, msg.token, b"\xd0\x56"), addr)
+    msg, addr, _ = incoming("badetag")
+    peer.sendto(frame(2, 0, msg.mid), addr)
+    # A matched separate CON with an empty ETag must be rejected, not acknowledged.
+    new_mid = msg.mid ^ 0x8000
+    peer.sendto(frame(0, 69, new_mid, msg.token, b"\x40"), addr)
+    expect(receive(), (frame(3, 0, new_mid), addr))
     msg, _, _ = incoming("silent")
     expect(msg.mtype, coap.NON)
     msg, addr, _ = incoming("last")
     peer.sendto(frame(2, 69, msg.mid, msg.token, b"\xfflast"), addr)
     return ["loss and retransmission", "peer, token and ID matching", "separate CON after empty ACK",
-            "reset", "critical option", "NON timeout", "recovery"]
+            "reset", "critical option", "RST for invalid separate ETag", "NON timeout", "recovery"]
 
 
 @contextmanager

@@ -1,0 +1,188 @@
+{
+  "name": "coap",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/temperature.xl": "9214837a25260125026870998182ed0ae13c1ab1cb72a2b5ab5cf72543054d55",
+    "README.md": "ea1231d37e70205fb2a78aaa1c2a02f363e0e42a848c714d005d171addc29a8f",
+    "src/client.xl": "136021b7b7b1d4e4e97d5434492f72fa9f5bbda92e346d402fc4e6eb8fd333a8",
+    "src/legacy.xl": "6319fd797d45c7ffc2632b8dda530a5df40a97cd3fa698c31a8f0dc15e8b3e4f",
+    "src/message.xl": "e87d3daf8bab59846ed8252c98c4f68b9fc3bd90f57b6e0678b1fce38360c6eb",
+    "src/request.xl": "87556b18ac9c76945ce0880003c0a1cb19f33e6f837c69aa94bd967772052ae2",
+    "test/compat.xl": "9e09b9f9d206e2a5941c86fd303411564eaa72e2ff2f5e5613d3b3503e15e44a",
+    "test/errors.xl": "aa768d30b2f4c1e2d554e29664cfd212555e06e2c99fab11ba432bce3cf47cfb",
+    "test/matching.xl": "3e289c1e911552dc819be93ff2636061aaff4f5261aeb24a8102eaec096a0c8e",
+    "test/protocol.xl": "d0dc23c77d6d3a02154a30f7dcf14ad31f763785f16226fda12085cea0cdcd85",
+    "test/resource.xl": "8e258db80120c154285354fadcc63153477d469c91455669fa15863a20106045",
+    "test/server.xl": "742f15f99ab26f04531d4fede04dd6cf52706f6b1120645ebb1e69c824369883",
+    "xlang.package.json": "1c8da62dbcacab7c0a41f8e3139058e9d0263948b0da72b5facf832540cce117"
+  },
+  "tests": [
+    {
+      "source": "extlib_coap.xl",
+      "sha256": "04d98f24e96a9c1d55dc022c225305cfb18654214fb55d8837ff84a82f8b9e52"
+    },
+    {
+      "source": "temperature.xl",
+      "sha256": "9214837a25260125026870998182ed0ae13c1ab1cb72a2b5ab5cf72543054d55"
+    },
+    {
+      "source": "compat.xl",
+      "sha256": "9e09b9f9d206e2a5941c86fd303411564eaa72e2ff2f5e5613d3b3503e15e44a"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "aa768d30b2f4c1e2d554e29664cfd212555e06e2c99fab11ba432bce3cf47cfb"
+    },
+    {
+      "source": "matching.xl",
+      "sha256": "3e289c1e911552dc819be93ff2636061aaff4f5261aeb24a8102eaec096a0c8e"
+    },
+    {
+      "source": "protocol.xl",
+      "sha256": "d0dc23c77d6d3a02154a30f7dcf14ad31f763785f16226fda12085cea0cdcd85"
+    },
+    {
+      "source": "resource.xl",
+      "sha256": "8e258db80120c154285354fadcc63153477d469c91455669fa15863a20106045"
+    },
+    {
+      "source": "server.xl",
+      "sha256": "742f15f99ab26f04531d4fede04dd6cf52706f6b1120645ebb1e69c824369883"
+    },
+    {
+      "source": "01_encode_get_path.xl",
+      "sha256": "629cabdffbdafb23c693bc3fe935824596ce61e4d048c3946c71f6309b1cb475"
+    },
+    {
+      "source": "02_read_response_header.xl",
+      "sha256": "70426410f724825177ca47d5d37e6c6190039c44c09135b88242d66df98bee79"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/coap-win_x64-y6xz4tef/coap-win_x64.zip",
+  "archiveSha256": "908e81adcd4960a59941a40ddcc26d7f4f9b992be32ab2a86b6d8de6f746e0c9",
+  "reference": {
+    "aiocoapVersion": "0.4.18",
+    "wheelUrl": "https://files.pythonhosted.org/packages/4a/9a/265fd29af28ed2f775a9618421d3334e921767585819b337b5552f69b4aa/aiocoap-0.4.18-py3-none-any.whl",
+    "wheelSha256": "e07847c516ab4b5b90a92cd436ffe43b8b11198b14246a690d7e7b3ec0cd49c6",
+    "modes": {
+      "jit": {
+        "legacy": 4,
+        "matching": [
+          "loss and retransmission",
+          "peer, token and ID matching",
+          "separate CON after empty ACK",
+          "reset",
+          "critical option",
+          "RST for invalid separate ETag",
+          "NON timeout",
+          "recovery"
+        ],
+        "sensor": [
+          [
+            "GET",
+            [
+              "unit=C",
+              "label=a&b"
+            ],
+            0
+          ],
+          [
+            "POST",
+            "00ff",
+            42
+          ],
+          [
+            "PUT",
+            "32362e30",
+            0
+          ],
+          [
+            "GET",
+            [],
+            null
+          ],
+          [
+            "DELETE"
+          ],
+          [
+            "GET",
+            [],
+            null
+          ]
+        ],
+        "client": "PUT 2.04, binary Content-Format 42"
+      },
+      "aot": {
+        "legacy": 4,
+        "matching": [
+          "loss and retransmission",
+          "peer, token and ID matching",
+          "separate CON after empty ACK",
+          "reset",
+          "critical option",
+          "RST for invalid separate ETag",
+          "NON timeout",
+          "recovery"
+        ],
+        "sensor": [
+          [
+            "GET",
+            [
+              "unit=C",
+              "label=a&b"
+            ],
+            0
+          ],
+          [
+            "POST",
+            "00ff",
+            42
+          ],
+          [
+            "PUT",
+            "32362e30",
+            0
+          ],
+          [
+            "GET",
+            [],
+            null
+          ],
+          [
+            "DELETE"
+          ],
+          [
+            "GET",
+            [],
+            null
+          ]
+        ],
+        "client": "PUT 2.04, binary Content-Format 42"
+      }
+    }
+  },
+  "builders": {
+    "check_coap_extlib.py": "29e289c8559a1becaea8848b358c20a3606041f872f0ff86e937c4465af2be93",
+    "check_ml_extlibs.py": "045bc577464ce93d3a1f8472a615690ad5474d7edf2dec1a3cf2dbb9ef39bd07"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy helpers, binary codec, extended and repeated options",
+    "aiocoap IPv4 resource GET POST PUT DELETE and reverse-direction binary PUT",
+    "IPv6 loss and retransmission, source/MID/token matching and separate response ACK",
+    "reset, unsupported critical option, timeout and recovery, bad packets and size bounds",
+    "byte-identical source archive in another directory"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/coap-win_x64-repeat-psid5gro/coap-win_x64.zip",
+    "archiveSha256": "908e81adcd4960a59941a40ddcc26d7f4f9b992be32ab2a86b6d8de6f746e0c9"
+  }
+}

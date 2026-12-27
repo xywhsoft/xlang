@@ -15,9 +15,19 @@ assert zeromq.frame("a\0b", 1) == "0103610062"
 assert string.slice(zeromq.frame(block, 0), 0, 18) == "020000000000002000"
 for bad in ["", "00", "0003ffff", "ff00", "0201", "02ffffffffffffffff", "zz00", "000"]
     try
+        zeromq.frameLen(bad)
+        assert false
+    catch ValueError caught
+    end
+    try
+        zeromq.hasMore(bad)
+        assert false
+    catch ValueError caught
+    end
+    try
         zeromq.frameBody(bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 assert zeromq.socketName(10) == "XSUB"

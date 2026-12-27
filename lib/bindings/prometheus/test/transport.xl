@@ -1,0 +1,39 @@
+import prometheus
+
+// An idle socket may time out, but an invalid request must reach the caller.
+auto registry = prometheus.Registry()
+auto server = prometheus.Exporter(registry, timeoutMs=500)
+auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+try
+    engine.start()
+    assert server.serveOnce(1) == 0
+    for request in ["bad\r\n\r\n", "GET /metrics HTTP/1.1\r\nHost: localhost\r\n\r\n"]
+        auto stream = TcpStream(engine, NetAddress.loopback(4, server.port()))
+        try
+            assert stream.wait(TcpWait.open, 5000) == NetStatus.ok
+            assert stream.send(request) == NetStatus.ok
+            assert stream.wait(TcpWait.drain, 5000) == NetStatus.ok
+            if request.startsWith("bad")
+                try
+                    server.serveOnce(5000)
+                    assert false, "malformed HTTP request treated as an idle listener"
+                catch IOError caught
+                    assert string(caught).contains("HTTP/1 parse error")
+                end
+            else
+                assert server.serveOnce(5000) == 200
+            end
+        finally
+            stream.close()
+        end
+    end
+finally
+    server.close()
+    engine.close()
+    engine.wait(5000)
+end
+try
+    server.serveOnce()
+    assert false
+catch RuntimeError caught
+end

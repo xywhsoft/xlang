@@ -1,5 +1,15 @@
 import pcap
 
+// A bad legacy header clears only its own cached fields.
+assert pcap.ethType("0102030405061122334455660800") == 0x0800
+assert pcap.ipv4Proto("4500002800000000400600007f0000017f000002") == 6
+assert pcap.tcpDstPort("04d2005000000000000000005002000000000000") == 80
+assert pcap.ethType("01020304050611223344556608zz") == 0
+assert pcap.ethDstHi() == 0 and pcap.ipTtl() == 64 and pcap.tcpSrcPort() == 1234
+assert pcap.ipv4Proto("4500002800000000400600007f0000017f0000水") == 0
+assert pcap.ipTtl() == 0 and pcap.tcpSrcPort() == 1234
+assert pcap.tcpDstPort("04d20050") == 0 and pcap.tcpSrcPort() == 0
+
 func abandon(string name)
     auto writer = pcap.Writer(name)
     writer.write(b"abc", 0)
@@ -17,7 +27,7 @@ func damaged(string name, bytes data, int limit = 16)
             reader.close()
         end
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 
@@ -31,27 +41,27 @@ try
     try
         writer.write(b"abc", 0, 1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         writer.write(b"abc", 0, 0, 2)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         writer.write(b"12345", 0)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         writer.write(b"", 4294967296)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         writer.addInterface(101)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     writer.abort()
     writer.close()
@@ -60,24 +70,24 @@ try
     try
         ng.write(b"", 18446744073, 709551616)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         ng.writeSimple(b"ab", 10)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     try
         ng.write(b"x", 0, interfaceId = 1)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     ng.write(b"abc", 12)
     ng.close()
     try
         ng.write(b"a", 0)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     bytes valid = file.readBytes(name)
     damaged(name, valid, 2)
@@ -106,7 +116,7 @@ try
     try
         unlimited.writeSimple(b"", 4)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     unlimited.abort()
     auto classic = pcap.Writer(name)
@@ -130,7 +140,7 @@ try
     try
         reader.next()
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
     assert dir.list(folder).length == 1
 finally

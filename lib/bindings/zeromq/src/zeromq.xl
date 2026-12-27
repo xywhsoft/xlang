@@ -245,7 +245,7 @@ func parseFrame(string raw) as (Buffer,int,int)
     auto data = Buffer()
     try
         data.append(codec.hexDecode(raw))
-    catch IOError
+    catch IOError caught
         throw ValueError "Invalid ZMTP hexadecimal data"
     end
     if data.length < 2 then throw ValueError "Truncated ZMTP header" end

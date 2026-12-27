@@ -1,4 +1,4 @@
-# zeromq 2.0.0
+# zeromq 2.0.1
 
 通过 libzmq 4.3.5 在 xlang 中收发二进制单帧和多帧消息。运行包内的 `xl run examples/echo.xl` 可直接试用进程内的请求回复，包含空帧和内嵌零字节。
 
@@ -34,6 +34,8 @@ ctx.close()
 - `maxBytes` 约束整条消息的字节总数，`maxParts` 约束帧数。发送前检查，接收超限会读到消息边界再抛出 ValueError。这两个参数限制包装层持有的数据，无法限制底层传输缓冲区。非法状态、端点或原生错误会抛出 RuntimeError。多帧操作中途失败时，套接字会失效，需关闭并重建。
 
 ## 兼容与构建
+
+`frameLen`、`frameBody` 和 `hasMore` 对无效十六进制输入抛出 `ValueError`，包括缺少半个字节的输入。空正文需提供完整帧头。
 
 保留 1.0 的 12 个辅助入口。文本帧函数 `frame`、`multipart`、`frameBody`、`frameLen`、`hasMore` 支持 ZMTP 数据帧的短长度和八字节长长度，中文按 UTF-8 字节计数。后面三项仅检查并解析首帧。传输时直接传入 bytes 即可。名称、端点和模式函数保留原映射，名称表不表示所有传输都已启用。
 

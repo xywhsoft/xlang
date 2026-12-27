@@ -31,7 +31,7 @@ assert string.contains(registry.render(), "le=\"+Inf\"} 0\n")
 try
     latency.labels(values)
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert registry.seriesCount() == 6
 assert latency.remove(["\"x\n\\", "一"])
@@ -43,7 +43,7 @@ assert not registry.unregister("test_seconds") and registry.seriesCount() == 0
 bool stale = false
 try
     latency.labels(values)
-catch RuntimeError
+catch RuntimeError caught
     stale = true
 end
 assert stale

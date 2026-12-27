@@ -1,4 +1,4 @@
-# coap 2.0.0
+# coap 2.0.1
 
 纯 xlang 实现 [RFC 7252](https://www.rfc-editor.org/rfc/rfc7252.html) 的 UDP 单播消息编解码和单次请求。支持 GET、POST、PUT、DELETE，二进制正文、令牌、重复选项、确认和延迟应答。应用无需安装 Python。
 
@@ -27,6 +27,8 @@ end
 - 4.xx 和 5.xx 也会返回 `Message`。检查 `success()` 和 `code` 决定业务处理方式。超时抛出 `TimeoutError`，对端 RST 或发送失败抛出 `IOError`，不支持的关键响应选项抛出 `ValueError`。超时后对端可能已处理请求，重试非幂等操作前应核实结果。
 
 ## 消息和应答
+
+在一次交换中，无法解码的报文会被忽略，继续等待匹配的响应。已匹配的响应若含无法处理的关键选项，会抛出 `ValueError`。调用方可以分别处理响应错误、对端复位和等待超时。
 
 `Message(kind, code, id, token=b"", payload=b"")` 的类型 0 到 3 分别是 CON、NON、ACK、RST。编号范围为 0 到 65535。令牌最多 8 字节。调用 `encode()` 获取原始字节，调用 `decode(bytes)` 读取完整报文。非法版本、截断选项、保留编码和无正文的负载标记会触发 `ValueError`。
 

@@ -15,7 +15,7 @@ func main(...) as int
     try
         jobs.labels(["too many"])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
     assert file.writeBytesAtomic(string(arg[1]), string.bytes(registry.render()))
     jobs.clear()

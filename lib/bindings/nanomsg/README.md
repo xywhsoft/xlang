@@ -1,4 +1,4 @@
-# nanomsg 2.0.0
+# nanomsg 2.0.1
 
 通过 nanomsg 1.2.1 的标准模式套接字收发二进制消息。先运行包内 `xl run examples/request.xl`，在同一个进程的 REQ 和 REP 间发送请求、接收包含零字节的回复。
 
@@ -27,6 +27,8 @@ jobs.close()
 - 参数越界或包装层发现超限时抛出 ValueError。TCP 还会在传输层检查 NN_RCVMAXSIZE，超限可能导致上游断开并重连，调用方最终看到超时。无效地址、已关闭对象和协议状态错误抛出 RuntimeError。REP 必须先收到请求再回复。
 
 ## 兼容与边界
+
+`getProto` 和 `getBody` 会把无效的十六进制文本报告为 `ValueError`，包括位数为奇数的输入。空正文合法，消息头仍须完整。
 
 保留 1.0 的十个辅助函数。旧 `header`、`message`、`getProto`、`getBody` 使用十六进制表示的八字节头和文本正文，支持长正文和内嵌零字节。`protoName`、`validProto` 同时识别旧的问卷编号 0x60/0x61 和上游 0x62/0x63。其余为 `transportName`、`address`、`version`、`defaultPort`。发送时直接传正文，由库完成握手和 TCP 长度编码。请勿把旧辅助格式当作传输层数据再次包装。
 

@@ -92,7 +92,7 @@ def build(work, spec, sdk, cxx):
     command([cxx, *flags, binding / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     path = "native/" + lib.name
     manifest = {
-        "name": name, "version": "2.0.0", "format": "xlang-package-1",
+        "name": name, "version": "2.0.1", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": [f"src/{name}.xl"], "includeDirs": ["include"]},
         "links": [path], "loadlibs": [path], "dependencies": [],

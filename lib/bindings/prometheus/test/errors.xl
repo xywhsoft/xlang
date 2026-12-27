@@ -5,31 +5,31 @@ for name in ["", "7a", "a-b", "x\ny", "x\0y", "中文"]
     try
         registry.gauge(name, "Gauge.")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for name in ["", "__internal", "bad label", "a:b", "1a", "le"]
     try
         registry.histogram("test", "Observations.", [1.0], [name])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     registry.summary("test", "Observations.", ["quantile"])
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     registry.gauge("test", "Repeated.", ["a", "a"])
     assert false
-catch ValueError
+catch ValueError caught
 end
 for bounds in [[1.0, 1.0], [1.0, 0.0], [float.parse("inf")], [float.parse("nan")]]
     try
         registry.histogram("test", "Invalid.", bounds)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 auto labels = registry.gauge("test", "Valid.", ["tag"])
@@ -37,13 +37,13 @@ for text in ["bad\0value", "bad\rvalue"]
     try
         labels.labels([text])
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     labels.labels(["a", "b"])
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert registry.seriesCount() == 0
 auto duration = registry.histogram("latency_seconds", "Seconds.", [0.25, 0.5])
@@ -51,14 +51,14 @@ for name in ["test", "latency_seconds", "latency_seconds_bucket", "latency_secon
     try
         registry.gauge(name, "Conflict.")
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 registry.gauge("processed_count", "Jobs.")
 try
     registry.summary("processed", "Conflict.")
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert not registry.unregister("latency_seconds_bucket")
 auto hits = registry.counter("hits_total", "Hits.")
@@ -67,26 +67,26 @@ for value in [-0.1, float.parse("inf"), float.parse("nan")]
     try
         hits.inc(value)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 assert hits.labels([]).value() == 1.0
 try
     hits.set(5.0)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     duration.inc()
     assert false
-catch ValueError
+catch ValueError caught
 end
 duration.observe(1e308)
 for bad in [1e308, float.parse("nan")]
     try
         duration.observe(bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 assert duration.labels([]).count() == 1 and duration.labels([]).value() == 1e308
@@ -94,14 +94,14 @@ auto tiny = prometheus.Registry(1)
 try
     tiny.histogram("a", "Too many series.", [1.0])
     assert false
-catch ValueError
+catch ValueError caught
 end
 tiny.gauge("a", "Fits.").set(3.0)
 assert tiny.seriesCount() == 1
 try
     prometheus.Exporter(tiny, port=65536)
     assert false
-catch ValueError
+catch ValueError caught
 end
 auto server = prometheus.Exporter(tiny)
 assert server.port() > 0 and server.serveOnce(25) == 0
@@ -110,7 +110,7 @@ server.close()
 bool closed = false
 try
     server.port()
-catch RuntimeError
+catch RuntimeError caught
     closed = true
 end
 assert closed

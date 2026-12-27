@@ -1,4 +1,4 @@
-# prometheus 2.0.0
+# prometheus 2.0.1
 
 纯 xlang 指标库。应用用注册表保存观测值，通过内置的本机 HTTP 端点提供抓取，或把 `render()` 返回的文本交给自己的 HTTP 服务。运行应用不需要安装 Prometheus 或 Go。
 
@@ -42,6 +42,8 @@ end
 `family.remove(values)` 删除一组标签，`family.clear()` 清空该指标的序列，`registry.unregister(name)` 删除整个指标并释放派生名称。旧序列对象不再参与导出，重新加入时需再次取得序列。
 
 ## 抓取与边界
+
+从 2.0.1 起，`serveOnce` 将坏请求的 HTTP 解析错误和连接读写错误传给调用方。可捕获 `IOError` 记录错误后继续服务下一条连接。正常超时仍返回 0。关闭后的导出器拒绝继续接受请求。
 
 `Exporter(registry, port=0, timeoutMs=5000, maxBytes=16777216)` 仅监听 127.0.0.1。端口 0 由系统分配，使用 `port()` 读取。调用 `serveOnce(waitMs=1000)` 处理一个连接，空闲超时或未读到请求返回 0。抓取成功返回 200，路径或方法错误返回 404 或 405。渲染后的正文超过配置上限时返回 503。这个限制只控制 HTTP 输出大小。支持 GET 和 HEAD，响应后关闭连接。结束时调用 `close()`，可重复关闭。
 

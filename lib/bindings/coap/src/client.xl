@@ -59,7 +59,7 @@ func perform(UdpSocket channel, NetAddress address, Message outgoing, bytes wire
         Message? decoded = null
         try
             decoded = decode(packet.bytes())
-        catch ValueError
+        catch ValueError caught
             continue
         end
         if decoded == null then continue end
@@ -81,7 +81,7 @@ func perform(UdpSocket channel, NetAddress address, Message outgoing, bytes wire
         end
         try
             validateResponse(value)
-        catch ValueError
+        catch ValueError caught
             if value.kind == 0 then sendWire(channel, header(3, 0, value.id, 0), deadline) end
             throw ValueError "coap: invalid or unsupported response options"
         end

@@ -4,14 +4,14 @@ for bad in ["", "unknown", "00", "REQ\0REP"]
     try
         nanomsg.Socket(bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for bad in [-1, 2147483648]
     try
         nanomsg.Socket("REQ", bad)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 
@@ -23,18 +23,18 @@ for bad in ["", "invalid://bad", "inproc://name\0x"]
     try
         client.connect(bad)
         assert false
-    catch RuntimeError
+    catch RuntimeError caught
     end
 end
 try
     client.shutdown(100)
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 try
     client.subscribe(b"x")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 auto server = nanomsg.Socket("PAIR")
 server.bind("inproc://pair")
@@ -42,13 +42,13 @@ client.connect("inproc://pair")
 try
     client.send(b"abcde")
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert server.send(b"abcde")
 try
     client.receive()
     assert false
-catch ValueError
+catch ValueError caught
 end
 assert server.send(b"abcd")
 auto data = client.receive()
@@ -60,13 +60,13 @@ client.close()
 try
     client.readable()
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 
 auto rep = nanomsg.Socket("REP", 10)
 try
     rep.send(b"no request")
     assert false
-catch RuntimeError
+catch RuntimeError caught
 end
 rep.close()

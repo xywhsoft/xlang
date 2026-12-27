@@ -27,5 +27,5 @@ assert prometheus.formatMetric("x", labels, 1.0) == "x{" + labels + "} 1"
 try
     prometheus.formatMetric("x", labels + "\ny 42", 0.0)
     assert false
-catch ValueError
+catch ValueError caught
 end

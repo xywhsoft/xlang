@@ -7,67 +7,67 @@ for wire in ["", "40", "400100", "00010001", "49010001", "4801000112", "40010001
     try
         coap.decode(codec.hexDecode(wire))
         assert false, wire
-    catch ValueError
+    catch ValueError caught
     end
 end
 for text in ["", "abcdef", "1111111", "abcdefgh", "40011234Q0", "40011234x"]
     try
         coap.getCode(text)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 for target in ["", "abc", "/a b", "/.", "/a/%2e.", "/#bad", "/a?b#c", "/bad%", "/%gg", "/" + string.repeat("a", 256)]
     try
         coap.request(1, target)
         assert false, target
-    catch ValueError
+    catch ValueError caught
     end
 end
 for id in [-1, 65536]
     try
         coap.Message(0, 1, id)
         assert false
-    catch ValueError
+    catch ValueError caught
     end
 end
 try
     coap.Message(0, 1, 0, b"123456789")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     coap.Message(0, 1, 0).add(0, b"")
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     coap.Message(0, 1, 0).addUint(17, 1).addUint(17, 2).uintValue(17)
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     coap.request(1, "/", string.bytes(string.repeat("a", 65507))).encode()
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     coap.decode(codec.hexDecode("40010001b0" + string.repeat("00", 1024)))
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     coap.exchange(NetAddress.loopback(4, 0), coap.request(1, "/"))
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     coap.exchange(NetAddress.loopback(4, 5683), coap.Message(2, 69, 0))
     assert false
-catch ValueError
+catch ValueError caught
 end
 try
     coap.send("a\0b", coap.request(1, "/"))
     assert false
-catch ValueError
+catch ValueError caught
 end

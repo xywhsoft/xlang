@@ -35,7 +35,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。下一批优先复核 prometheus、coap、pcap、nanomsg、zeromq 的运行时异常处理。另有 20 个候选包的测试仍使用看似带类型的单变量捕获，相关失败路径需复验。
+2026-12-27 已有 25 个 Windows x64 候选，其中 10 个为纯源码包，15 个携带上游原生库。另 34 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。已修正五个网络与消息包的运行时异常处理。其余 15 个包的错误用例需逐一核对异常类型和失败断言。
 
 ### 原生机器学习包设计
 
@@ -96,17 +96,17 @@
 
 [8 个入口](../dev/release-materials/provenance/core-network-ftp-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。通过 pyftpdlib 2.2.0 分别用 EPSV、PASV 完成 1048579 字节的上传和下载，两种执行方式共校验 4 次服务端写入和 4 次本地下载哈希。另测空文件、登录失败、限额、超时、错误应答、传输中断及下载失败保留原文件。两次独立构建的归档相同。仅支持明文 FTP 和 UTF-8 路径，Linux 与 IPv6 传输待实跑。
 
-[pcap 2.0.0](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[pcap 2.0.1](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[9 个入口](../dev/release-materials/provenance/core-network-pcap-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏和写入取消。两次源码归档相同。后续验证 Linux、较大文件性能和更多 PCAPNG 选项的保留。
+[9 个入口](../dev/release-materials/provenance/core-network-pcap-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏、写入取消和解析失败后旧字段的清理。两次源码归档相同。后续验证 Linux、较大文件性能和更多 PCAPNG 选项的保留。
 
 [ntp 2.0.0](../lib/bindings/ntp/README.md) 用纯 xlang 实现 NTP v3/v4 单播查询，支持 IPv4、IPv6、对端和原始时间戳匹配、跨纪元时间还原、往返延迟和时钟偏差估算。保留 3 个旧接口。运行 `python -B tools/check_ntp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
 
 [8 个入口](../dev/release-materials/provenance/core-network-ntp-doc-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各核对 512 组独立时间向量和 8 个 UDP 回环场景，覆盖错误来源、过期应答、RATE 拒绝、未同步、超时及后续恢复。固定报文覆盖 2036 年回绕和负 Unix 时间。修正 README 中的异常处理示例后，已从解包目录单独编译检查该示例，两份重建归档相同。当前只处理未认证的 48 字节基本报文，按毫秒采集本机时间，不调整系统时钟。后续验证 Linux、独立时间服务和多源筛选。
 
-[coap 2.0.0](../lib/bindings/coap/README.md) 用纯 xlang 实现单播报文编解码、URI 路径与查询选项、四种基本方法、捎带响应、独立应答和超时重传。保留 12 个旧接口，修复路径选项增量和长度编码。运行 `python -B tools/check_coap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[coap 2.0.1](../lib/bindings/coap/README.md) 用纯 xlang 实现单播报文编解码、URI 路径与查询选项、四种基本方法、捎带响应、独立应答和超时重传。保留 12 个旧接口，修复路径选项增量和长度编码。运行 `python -B tools/check_coap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[10 个入口](../dev/release-materials/provenance/core-network-coap-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各由 aiocoap 0.4.18 独立比对 4 个旧接口报文，访问 IPv4 资源 6 次并反向验证二进制 PUT。独立 IPv6 对端丢弃首包，核实重传字节、消息编号、令牌和来源匹配，检查空确认后的独立响应、最终 ACK、重置、超时及恢复。两份源码归档相同。目前只处理明文单播和单报文交换，后续验证 Linux、分块、Observe 和长期服务端去重。
+[10 个入口](../dev/release-materials/provenance/core-network-coap-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式各由 aiocoap 0.4.18 独立比对 4 个旧接口报文，访问 IPv4 资源 6 次并反向验证二进制 PUT。独立 IPv6 对端丢弃首包，核实重传字节、消息编号、令牌和来源匹配，检查空确认后的独立响应、最终 ACK、非法 ETag 的复位报文、超时及恢复。两份源码归档相同。目前只处理明文单播和单报文交换，后续验证 Linux、分块、Observe 和长期服务端去重。
 
 [enet 2.0.0](../lib/bindings/enet/README.md) 基于 ENet 1.3.18，支持 IPv4 主机、连接事件、按通道可靠或不可靠收发、分片、广播、队列限制、压缩、CRC32、断开和重连。保留 15 个旧接口。运行 `python -B tools/check_enet_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
@@ -124,13 +124,13 @@
 
 ### 消息通信候选
 
-[nanomsg 2.0.0](../lib/bindings/nanomsg/README.md) 绑定 nanomsg 1.2.1，支持二进制消息、端点管理、订阅过滤、轮询、超时、重发与重连设置。保留 10 个辅助入口并兼容旧的问卷协议编号。运行 `python -B tools/check_message_extlibs.py nanomsg --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[nanomsg 2.0.1](../lib/bindings/nanomsg/README.md) 绑定 nanomsg 1.2.1，支持二进制消息、端点管理、订阅过滤、轮询、超时、重发与重连设置。保留 10 个辅助入口并兼容旧的问卷协议编号。运行 `python -B tools/check_message_extlibs.py nanomsg --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-message-nanomsg-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。进程内验证请求回复、管道、订阅和问卷收发。独立 Python TCP 对端检查 PAIR 握手、空消息、128 KiB 二进制正文和掉线后自动重连。另测超限消息及状态错误。复用同一份上游静态库的两次归档相同。后续验证 Linux、IPC、WebSocket 和 BUS 多节点通信。
+[8 个入口](../dev/release-materials/provenance/core-message-nanomsg-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。进程内验证请求回复、管道、订阅和问卷收发。独立 Python TCP 对端检查 PAIR 握手、空消息、128 KiB 二进制正文和掉线后自动重连。另测超限消息及状态错误。复用同一份上游静态库的两次归档相同。后续验证 Linux、IPC、WebSocket 和 BUS 多节点通信。
 
-[zeromq 2.0.0](../lib/bindings/zeromq/README.md) 绑定 libzmq 4.3.5，支持上下文、二进制单帧与多帧、路由标识、订阅、端点和超时管理。保留 12 个辅助接口，按 UTF-8 字节长度处理 ZMTP 数据帧。运行 `python -B tools/check_message_extlibs.py zeromq --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[zeromq 2.0.1](../lib/bindings/zeromq/README.md) 绑定 libzmq 4.3.5，支持上下文、二进制单帧与多帧、路由标识、订阅、端点和超时管理。保留 12 个辅助接口，按 UTF-8 字节长度处理 ZMTP 数据帧。运行 `python -B tools/check_message_extlibs.py zeromq --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-message-zeromq-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 PyZMQ 26.4.0 在回环 TCP 上交换带路由标识的多帧消息，包含空帧、中文、内嵌零字节与 128 KiB 二进制数据。另测请求回复、XPUB 订阅事件、管道断开重连、超时、超限后读取下一条及资源释放。复用同一份上游静态库的两次归档相同。Windows MinGW 未启用 IPC，后续验证 Linux、跨机负载和代理场景。
+[8 个入口](../dev/release-materials/provenance/core-message-zeromq-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。与 PyZMQ 26.4.0 在回环 TCP 上交换带路由标识的多帧消息，包含空帧、中文、内嵌零字节与 128 KiB 二进制数据。另测请求回复、XPUB 订阅事件、管道断开重连、超时、超限后读取下一条及资源释放。复用同一份上游静态库的两次归档相同。Windows MinGW 未启用 IPC，后续验证 Linux、跨机负载和代理场景。
 
 [nsq 2.0.1](../lib/bindings/nsq/README.md) 用纯 xlang 实现 NSQ V2 TCP 直连，保留 8 个辅助接口，支持单条、批量和延迟发布，订阅后逐条消费、续期、确认、重新入队以及显式重连。运行 `python -B tools/check_nsq_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
@@ -138,9 +138,9 @@
 
 ### 云原生与运维候选
 
-[prometheus 2.0.0](../lib/bindings/prometheus/README.md) 用纯 xlang 提供指标注册表、计数器、仪表、经典直方图和只含总和与计数的摘要，保留 7 个辅助接口。支持标签转义、派生名称冲突检测、序列容量管理、文本格式 0.0.4 和本机 HTTP 抓取。运行 `python -B tools/check_prometheus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[prometheus 2.0.1](../lib/bindings/prometheus/README.md) 用纯 xlang 提供指标注册表、计数器、仪表、经典直方图和只含总和与计数的摘要，保留 7 个辅助接口。支持标签转义、派生名称冲突检测、序列容量管理、文本格式 0.0.4 和本机 HTTP 抓取。运行 `python -B tools/check_prometheus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[8 个入口](../dev/release-materials/provenance/core-ops-prometheus-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 promtool 检查 HTTP 响应，Prometheus 3.13.7 实际抓取两次，各核对 11 条应用序列和 up。PromQL 查询确认任务总数从 7 变为 11，按直方图计算的中位数从 0.25 秒变为 0.2125 秒。另用独立脚本核对每种执行方式下 10000 条序列的 30000 次更新结果。两份源码归档相同。后续验证 Linux、多线程采集和 OpenMetrics。
+[9 个入口](../dev/release-materials/provenance/core-ops-prometheus-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。已验证空闲超时返回 0，HTTP 解析失败抛出 IOError，下一次正常抓取成功。使用 promtool 检查 HTTP 响应，Prometheus 3.13.7 实际抓取两次，各核对 11 条应用序列和 up。PromQL 查询确认任务总数从 7 变为 11，按直方图计算的中位数从 0.25 秒变为 0.2125 秒。另用独立脚本核对每种执行方式下 10000 条序列的 30000 次更新结果。两份源码归档相同。后续验证 Linux、多线程采集和 OpenMetrics。
 
 [opentelemetry 2.0.0](../lib/bindings/opentelemetry/README.md) 用纯 xlang 实现 W3C 上下文传递、父级采样、跨度生命周期、事件、异常、链接和关联日志。支持仪表、累计计数器和显式分桶直方图，通过 OTLP HTTP JSON 分信号导出。保留 8 个辅助接口。运行 `python -B tools/check_opentelemetry_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

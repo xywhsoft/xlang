@@ -9,18 +9,25 @@ func main(...) as int
     try
         coap.exchange(peer, coap.request(1, "/reset"), 30000)
         assert false
-    catch e
+    catch IOError e
         assert string(e).contains("reset by peer")
     end
     try
         coap.exchange(peer, coap.request(1, "/critical"), 30000)
         assert false
-    catch ValueError
+    catch ValueError caught
+        assert string(caught).contains("invalid or unsupported response options")
+    end
+    try
+        coap.exchange(peer, coap.request(1, "/badetag"), 30000)
+        assert false
+    catch ValueError caught
+        assert string(caught).contains("invalid or unsupported response options")
     end
     try
         coap.exchange(peer, coap.request(1, "/silent", confirmable=false), 1500)
         assert false
-    catch TimeoutError
+    catch TimeoutError caught
     end
     auto final = coap.exchange(peer, coap.request(1, "/last"), 30000)
     assert final.payload == b"last"

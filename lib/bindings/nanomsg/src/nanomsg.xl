@@ -184,7 +184,7 @@ func parseMessage(string raw) as bytes
     bytes data = b""
     try
         data = codec.hexDecode(raw)
-    catch IOError
+    catch IOError caught
         throw ValueError "Invalid SP hexadecimal data"
     end
     if data.length < 8 or data[0] != 0 or data[1] != 83 or data[2] != 80 or data[3] != 0 then
