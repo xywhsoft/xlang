@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/92_executor_error.xl
+// 预期逐行输出 bad row、1、false、bad row。
+// 没有单个 Future 接收回调的错误。等待时先处理它，再用执行器保存的记录复查。
+import concurrent
+
+auto executor = Executor(1, 4)
+executor.submit(func()
+    throw ValueError "bad row"
+end)
+executor.close()
+try
+    assert executor.wait(10000)
+catch ValueError problem
+    println(problem.message)
+end
+
+println(executor.failureCount)
+println(executor.failureCountSaturated)
+try
+    executor.throwIfFailed()
+catch ValueError first
+    println(first.message)
+end

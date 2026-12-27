@@ -1,0 +1,13 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/90_executor_idle.xl
+// 预期逐行输出 true、false、0、0。
+// 没有投递工作时，关闭不会取消任务。也没有工作需要由其他线程接手处理。
+import concurrent
+
+auto executor = Executor(2, 4)
+executor.close()
+assert executor.wait(10000)
+auto stats = executor.snapshot()
+println(stats.closed)
+println(stats.cancelling)
+println(stats.cancelled)
+println(stats.stolen)

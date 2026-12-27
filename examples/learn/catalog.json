@@ -4948,6 +4948,41 @@
       "stdout": "7\n1\n1\n"
     },
     {
+      "path": "stdlib/15-concurrent/87_executor_submit.xl",
+      "title": "提交一个只更新计数的回调",
+      "stdout": "1\n1\n1\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/88_executor_budget.xl",
+      "title": "比较两种执行方式的排队容量",
+      "stdout": "2\n4\n8\n4\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/89_executor_batch.xl",
+      "title": "把三个回调一次交给执行器",
+      "stdout": "3\n3\n0\n0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/90_executor_idle.xl",
+      "title": "观察空执行器关闭后的统计",
+      "stdout": "true\nfalse\n0\n0\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/91_executor_cancel.xl",
+      "title": "取消排队的回调并放行正在执行的回调",
+      "stdout": "1\n1\ntrue\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/92_executor_error.xl",
+      "title": "检查执行器记录的第一个错误",
+      "stdout": "bad row\n1\nfalse\nbad row\n"
+    },
+    {
+      "path": "stdlib/15-concurrent/93_batch_rejection.xl",
+      "title": "检查批量提交失败后有没有部分执行",
+      "stdout": "rejected\n1\n0\ntrue\n"
+    },
+    {
       "path": "stdlib/16-jsonl-report/01_ticket_report.xl",
       "title": "汇总 JSON Lines 工单并输出占比",
       "stdout": "Total tickets: 3\nOpen tickets: 2\nOpen share: 66.7%\n",

@@ -1,0 +1,33 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/93_batch_rejection.xl
+// 预期逐行输出 rejected、1、0、true。
+// 仅有一个排队位置，无法一次接纳两项。先用事件占住工作线程，避免它提前取走排队项。
+import concurrent
+
+auto started = Event(true)
+auto resume = Event(true)
+auto count = AtomicInt64()
+auto executor = Executor(1, 1)
+executor.submit(func()
+    started.set()
+    assert resume.wait(10000)
+end)
+assert started.wait(10000)
+
+auto add = func()
+    count.fetchAdd(1)
+end
+array<func()> jobs = [add, add]
+try
+    executor.submitBatch(jobs)
+catch problem
+    println("rejected")
+finally
+    resume.set()
+    executor.close()
+    assert executor.wait(10000)
+end
+
+auto stats = executor.snapshot()
+println(stats.submitted)
+println(count.load())
+println(stats.rejected > 0)

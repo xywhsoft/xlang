@@ -1,0 +1,20 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/88_executor_budget.xl
+// 预期逐行输出 2、4、8、4。
+// Executor 的 queueLimit 是每个线程的排队上限。TaskPool 则在整个池中共享这个上限。
+import concurrent
+
+auto executor = Executor(2, 4)
+auto pool = TaskPool(2, 4)
+pool.start()
+try
+    auto options = executor.snapshot()
+    println(options.threads)
+    println(options.queueLimit)
+    println(options.threads * options.queueLimit)
+    println(pool.snapshot().queueLimit)
+finally
+    executor.close()
+    pool.close()
+    assert executor.wait(10000)
+    assert pool.wait(10000)
+end

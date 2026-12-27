@@ -1,0 +1,25 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/91_executor_cancel.xl
+// 预期逐行输出 1、1、true。
+// 已经开始的回调会继续执行。用事件保证第二个回调在调用 cancel 时还没有开始。
+import concurrent
+
+auto started = Event(true)
+auto resume = Event(true)
+auto count = AtomicInt64()
+auto executor = Executor(1, 4)
+executor.submit(func()
+    started.set()
+    assert resume.wait(10000)
+    count.fetchAdd(1)
+end)
+assert started.wait(10000)
+executor.submit(func()
+    count.fetchAdd(100)
+end)
+
+executor.cancel()
+resume.set()
+assert executor.wait(10000)
+println(count.load())
+println(executor.snapshot().cancelled)
+println(executor.snapshot().cancelling)

@@ -1,0 +1,16 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/87_executor_submit.xl
+// 预期逐行输出 1、1、1。
+// 回调不需要返回结果。让执行器接收一次工作，在工作全部完成后读取共享计数。
+import concurrent
+
+auto count = AtomicInt64()
+auto executor = Executor(1, 4)
+executor.submit(func()
+    count.fetchAdd(1)
+end)
+executor.close()
+assert executor.wait(10000)
+
+println(count.load())
+println(executor.snapshot().submitted)
+println(executor.snapshot().completed)

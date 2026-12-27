@@ -1,0 +1,23 @@
+// 运行 xl run examples/learn/stdlib/15-concurrent/89_executor_batch.xl
+// 预期逐行输出 3、3、0、0。
+// 先建立一批工作。提交成功后可以清空原数组，已被接受的三个回调仍会各自执行。
+import concurrent
+
+auto count = AtomicInt64()
+array<func()> jobs = []
+for i in range(0, 3)
+    jobs.push(func()
+        count.fetchAdd(1)
+    end)
+end
+
+auto executor = Executor(2, 8)
+executor.submitBatch(jobs)
+jobs.clear()
+executor.close()
+assert executor.wait(10000)
+auto stats = executor.snapshot()
+println(count.load())
+println(stats.executed)
+println(stats.queued)
+println(stats.running)
