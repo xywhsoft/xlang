@@ -1,0 +1,30 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(400, 280, "Bay geometry", false)
+        assert ui.desktopFrame()
+        assert ui.beginWindow("Cargo", 270, 160)
+        assert ui.canvas(96, 72, func()
+            ui.fillPolygon([imgui.vec2(-14, -14), imgui.vec2(120, -14), imgui.vec2(120, 30),
+                imgui.vec2(38, 30), imgui.vec2(38, 80), imgui.vec2(-14, 80)], imgui.vec4(0, 1, 0, 1))
+            ui.polyline([imgui.vec2(54, 52), imgui.vec2(86, 52)], imgui.vec4(0, 0, 1, 1), 6)
+        end)
+        auto box = ui.lastItem()
+        ui.endWindow()
+        ui.drawDesktop(0, 0, 0)
+        auto frame = ui.drawSnapshot()
+        c_float x = box.minimum.x
+        c_float y = box.minimum.y
+        assert ui.desktopPixel(int((x + 16) * frame.scaleX), int((y + 51) * frame.scaleY)) == 65280
+        assert ui.desktopPixel(int((x + 65) * frame.scaleX), int((y + 12) * frame.scaleY)) == 65280
+        assert ui.desktopPixel(int((x + 65) * frame.scaleX), int((y + 64) * frame.scaleY)) != 65280
+        assert ui.desktopPixel(int((x + 99) * frame.scaleX), int((y + 12) * frame.scaleY)) != 65280
+        assert ui.desktopPixel(int((x + 65) * frame.scaleX), int((y + 52) * frame.scaleY)) == 255
+        ui.presentDesktop()
+    finally
+        ui.close()
+    end
+    println("ImGui OpenGL concave fill and canvas clipping ok")
+end

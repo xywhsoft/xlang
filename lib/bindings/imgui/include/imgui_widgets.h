@@ -6,6 +6,82 @@
 #include <limits.h>
 #include <stddef.h>
 
+/* Work in screen space after rounding to float, like the renderer. */
+static inline double xl_imgui_turn(ImVec2 a, ImVec2 b, ImVec2 c) {
+    return ((double)b.x - a.x) * ((double)c.y - a.y) - ((double)b.y - a.y) * ((double)c.x - a.x);
+}
+
+static inline int xl_imgui_between(ImVec2 a, ImVec2 b, ImVec2 p) {
+    return (a.x <= b.x ? a.x <= p.x && p.x <= b.x : b.x <= p.x && p.x <= a.x) &&
+           (a.y <= b.y ? a.y <= p.y && p.y <= b.y : b.y <= p.y && p.y <= a.y);
+}
+
+static inline int xl_imgui_crosses(ImVec2 a, ImVec2 b, ImVec2 c, ImVec2 d) {
+    double ac = xl_imgui_turn(a, b, c), ad = xl_imgui_turn(a, b, d);
+    double ca = xl_imgui_turn(c, d, a), cb = xl_imgui_turn(c, d, b);
+    if (ac == 0 && xl_imgui_between(a, b, c)) return 1;
+    if (ad == 0 && xl_imgui_between(a, b, d)) return 1;
+    if (ca == 0 && xl_imgui_between(c, d, a)) return 1;
+    if (cb == 0 && xl_imgui_between(c, d, b)) return 1;
+    return ac * ad < 0 && ca * cb < 0;
+}
+
+/* Accept either winding. ImGui wants clockwise order for the AA fringe.
+ * Reject repeated, collinear or crossing edges before native triangulation. */
+static inline int xl_imgui_polygon(ImVec2 *p, int n) {
+    int positive = 0, negative = 0;
+    double area = 0;
+    if (!p || n < 3 || n > 512) return 0;
+    for (int i = 0; i < n; ++i) {
+        int next = (i + 1) % n;
+        double turn = xl_imgui_turn(p[i], p[next], p[(i + 2) % n]);
+        if (turn == 0) return 0;
+        if (turn > 0) positive = 1;
+        else negative = 1;
+        area += xl_imgui_turn(p[0], p[i], p[next]);
+        for (int j = i + 2; j < n; ++j) {
+            if (i == 0 && j == n - 1) continue;
+            if (xl_imgui_crosses(p[i], p[next], p[j], p[(j + 1) % n])) return 0;
+        }
+    }
+    if (area == 0) return 0;
+    if (area < 0) {
+        for (int i = 1, j = n - 1; i < j; ++i, --j) {
+            ImVec2 saved = p[i];
+            p[i] = p[j];
+            p[j] = saved;
+        }
+    }
+    return positive && negative ? 2 : 1;
+}
+
+/* Modes 0, 1 and 2 draw an open line, closed line or filled polygon. */
+static inline int xl_imgui_canvas(const ImVec2 *points, int count, ImVec2 origin, ImVec4 color,
+                                  int mode, float thickness) {
+    ImVec2 xy[1024];
+    if (!points || mode < 0 || mode > 2 || count < (mode ? 3 : 2) || count > 1024 ||
+        !(thickness > 0 && thickness <= 4096)) return 0;
+    for (int i = 0; i < count; ++i) {
+        float x = origin.x + points[i].x, y = origin.y + points[i].y;
+        if (!(x >= -1048576 && x <= 1048576 && y >= -1048576 && y <= 1048576)) return 0;
+        if (i && xy[i - 1].x == x && xy[i - 1].y == y) return 0;
+        xy[i].x = x;
+        xy[i].y = y;
+    }
+    if (mode && xy[0].x == xy[count - 1].x && xy[0].y == xy[count - 1].y) return 0;
+    int shape = mode == 2 ? xl_imgui_polygon(xy, count) : 0;
+    if (mode == 2 && !shape) return 0;
+    ImDrawList *list = ImGui_GetWindowDrawList();
+    /* Non-offset renderers use 16-bit indices. Budget for AA thick lines. */
+    if (!(list->Flags & ImDrawListFlags_AllowVtxOffset) &&
+        list->_VtxCurrentIdx >= 65536u - (unsigned)count * (shape ? 2u : 4u)) return -1;
+    ImU32 ink = ImGui_GetColorU32ImVec4(color);
+    if (shape == 1) ImDrawList_AddConvexPolyFilled(list, xy, count, ink);
+    else if (shape == 2) ImDrawList_AddConcavePolyFilled(list, xy, count, ink);
+    else ImDrawList_AddPolyline(list, xy, count, ink, mode ? ImDrawFlags_Closed : 0, thickness);
+    return 1;
+}
+
 /* Read draw lists only while the ImDrawData owner is alive. Return plain
  * scalars so callers retain no pointers to the next frame's vector storage. */
 static inline int xl_imgui_pixel_size(const ImDrawData *frame, int *width, int *height) {

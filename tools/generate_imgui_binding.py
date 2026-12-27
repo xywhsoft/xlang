@@ -326,11 +326,13 @@ class Binding:
                 self.stats['constants'] += 1
         xl.extend(self.aliases)
         for name in sorted(BY_VALUE):
-            xl.extend([f'export extern "{name}" struct {name} @header("{ABI}")', *members[name], 'end'])
+            # Packed POD arrays require the C name to match dcimgui.h's struct tag.
+            native = 'ImVec2_t' if name == 'ImVec2' else name
+            xl.extend([f'export extern "{native}" struct {name} @header("{ABI}")', *members[name], 'end'])
         for name, target in self.views.items():
             xl.extend([f'export extern "{target}" class {name} @header("{ABI}") @lifetime("caller")',
                        '    native point handle', *members.get(name, []), 'end'])
         xl.extend(self.functions)
         header = ['#ifndef XL_IMGUI_BINDING_ABI_H', '#define XL_IMGUI_BINDING_ABI_H',
-                  '#include "dcimgui.h"', *self.definitions, *self.adapters, '#endif']
+                  '#include "dcimgui.h"', 'typedef ImVec2 ImVec2_t;', *self.definitions, *self.adapters, '#endif']
         return '\n'.join(xl) + '\n', '\n'.join(header) + '\n', self.stats

@@ -1,0 +1,91 @@
+import imgui
+
+func reject(imgui.Context ui, array<imgui.ImVec2> shape, bool fill=true, c_float thickness=1, bool closed=false)
+    bool invalid = false
+    try
+        if fill then
+            ui.fillPolygon(shape, imgui.vec4(1, 0, 0, 1))
+        else
+            ui.polyline(shape, imgui.vec4(1, 0, 0, 1), thickness, closed)
+        end
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    auto foreign = imgui.Context()
+    auto a = imgui.vec2(0, 0)
+    auto b = imgui.vec2(10, 0)
+    auto c = imgui.vec2(10, 10)
+    auto d = imgui.vec2(0, 10)
+    auto ink = imgui.vec4(0, 1, 0, 1)
+    ui.newFrame(380, 240)
+    assert ui.beginWindow("Scope", 260, 170)
+    bool badSize = false
+    try
+        ui.canvas(0, 10, func()
+            assert false
+        end)
+    catch ValueError
+        badSize = true
+    end
+    assert badSize
+    bool raised = false
+    try
+        ui.canvas(82, 26, func()
+            reject(ui, [])
+            reject(ui, [a, b])
+            reject(ui, [a, c, b, d])
+            reject(ui, [a, b, c, a])
+            reject(ui, [a, b, imgui.vec2(20, 0)])
+            reject(ui, [a, c, imgui.vec2(2000000, 0)])
+            reject(ui, [a], false)
+            reject(ui, [a, a], false)
+            reject(ui, [a, b], false, 0)
+            reject(ui, [a, b], false, 1, true)
+            reject(ui, [a, b, a], false, 2, true)
+            array<imgui.ImVec2> many = []
+            for i in range(1025)
+                many.append(imgui.vec2(c_float(i), 1))
+            end
+            reject(ui, many, false)
+            bool blocked = false
+            try
+                ui.close()
+            catch RuntimeError
+                blocked = true
+            end
+            assert blocked
+            ui.fillPolygon([a, b, c], ink)
+            foreign.makeCurrent()
+            throw ValueError "cancel paint"
+        end)
+    catch ValueError error
+        raised = error.message == "cancel paint"
+    end
+    assert raised
+    bool ended = false
+    try
+        ui.polyline([a, b], ink)
+    catch RuntimeError
+        ended = true
+    end
+    assert ended
+    assert ui.canvas(108, 43, func()
+        ui.polyline([a, b, c], ink, 2)
+    end)
+    ui.text("Recovered")
+    ui.endWindow()
+    ui.render()
+    int restored = 0
+    for cmd in ui.drawSnapshot().commands
+        if cmd.right - cmd.left == 108 and cmd.bottom - cmd.top == 43 then restored += 1 end
+    end
+    assert restored == 1
+    ui.close()
+    foreign.close()
+    println("ImGui canvas validation and exception recovery ok")
+end

@@ -1,0 +1,36 @@
+import imgui
+
+// Mark the blocked part of a loading bay and trace a route around it.
+func main(...)
+    auto ui = imgui.Context()
+    array<imgui.ImVec2> obstacle = [imgui.vec2(15, 10), imgui.vec2(94, 10), imgui.vec2(94, 32),
+        imgui.vec2(42, 32), imgui.vec2(42, 64), imgui.vec2(15, 64)]
+    array<imgui.ImVec2> route = [imgui.vec2(28, 87), imgui.vec2(66, 87),
+        imgui.vec2(66, 51), imgui.vec2(154, 51), imgui.vec2(154, 12)]
+    try
+        ui.newFrame(360, 240)
+        if ui.beginWindow("Loading bay", 240, 164) then
+            ui.text("Gate 3 to dock B")
+            bool drawn = ui.canvas(192, 100, func()
+                ui.fillPolygon(obstacle, imgui.vec4(0.8, 0.22, 0.08, 1))
+                ui.polyline(route, imgui.vec4(0.12, 0.8, 0.45, 1), 4)
+                ui.fillPolygon([imgui.vec2(144, 17), imgui.vec2(154, 4), imgui.vec2(164, 17)],
+                               imgui.vec4(0.12, 0.8, 0.45, 1))
+            end)
+            assert drawn
+        end
+        ui.endWindow()
+        ui.render()
+        auto mesh = ui.drawMesh()
+        int layers = 0
+        for cmd in mesh.snapshot.commands
+            if cmd.drawable() and cmd.right - cmd.left == 192 and cmd.bottom - cmd.top == 100 then
+                layers += 1
+            end
+        end
+        assert layers == 1
+        println("Gate 3 to dock B, 4 segments around one obstacle")
+    finally
+        ui.close()
+    end
+end

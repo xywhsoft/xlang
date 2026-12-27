@@ -70,6 +70,8 @@ export typedef ChildAction = func()
 export typedef TabAction = func()
 export typedef TreeAction = func()
 export typedef MenuAction = func()
+export typedef CanvasAction = func()
+extern "xl_imgui_canvas" @header("imgui_widgets.h") @no_raise @c_array_group(0,0,1,"int",1) @c_array_input(0,0,"const ImVec2_t*","value") func _canvas(array<ImVec2> points, int count, ImVec2 origin, ImVec4 color, c_int mode, c_float thickness) as c_int
 export typedef DisabledAction = func()
 export typedef FontAction = func()
 extern "xl_imgui_prepare_font" @no_raise func _prepareFont(c_int pixels) as c_uint
@@ -810,6 +812,8 @@ export class Context
     private point draw
     private bool active
     private bool inCallback
+    private bool inCanvas
+    private ImVec2 canvasOrigin
     private bool inTable
     private int windows
     private int clipboardDepth
@@ -1302,6 +1306,50 @@ export class Context
 
     private func selectWindow()
         ImGui_SetCurrentContext(ImGuiContext(self.widgetWindow()))
+    end
+
+    // Reserve one layout item. The callback draws in local coordinates.
+    func canvas(c_float width, c_float height, CanvasAction paint) as bool
+        self.selectWindow()
+        if not (width > 0 and width <= 1048576 and height > 0 and height <= 1048576) then
+            throw ValueError "Invalid ImGui canvas dimensions"
+        end
+        auto origin = ImGui_GetCursorScreenPos()
+        ImGui_Dummy(vec2(width, height))
+        if not ImGui_IsItemVisible() then return false end
+        ImGui_PushClipRect(origin, vec2(origin.x + width, origin.y + height), true)
+        self.canvasOrigin = origin
+        self.inCanvas = true
+        self.inCallback = true
+        try
+            paint()
+        finally
+            self.inCallback = false
+            self.inCanvas = false
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_PopClipRect()
+        end
+        return true
+    end
+
+    private func drawPoints(array<ImVec2> points, ImVec4 color, c_int mode, c_float thickness)
+        if not self.inCanvas then throw RuntimeError "Draw inside an ImGui canvas" end
+        if points.length > 1024 then throw ValueError "Too many ImGui canvas points" end
+        colorValue(color)
+        ImGui_SetCurrentContext(ImGuiContext(self.handle))
+        c_int status = _canvas(points, points.length, self.canvasOrigin, color, mode, thickness)
+        if status < 0 then throw RuntimeError "ImGui draw list would exceed 16-bit indices" end
+        if status == 0 then throw ValueError "Invalid ImGui canvas geometry" end
+    end
+
+    func polyline(array<ImVec2> points, ImVec4 color, c_float thickness=1, bool closed=false)
+        c_int mode = 0
+        if closed then mode = 1 end
+        self.drawPoints(points, color, mode, thickness)
+    end
+
+    func fillPolygon(array<ImVec2> points, ImVec4 color)
+        self.drawPoints(points, color, 2, 1)
     end
 
     // A false inner condition still inherits disabled items from the parent.

@@ -599,6 +599,13 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/canvas.xl' in metadata['coverage']['tests']:
+            cases.update({'test/canvas.xl': 'ImGui clipped canvas meshes and local coordinates ok',
+                          'test/canvas_limits.xl': 'ImGui canvas validation and exception recovery ok',
+                          'examples/loading_bay.xl': 'Gate 3 to dock B, 4 segments around one obstacle'})
+        if 'test/desktop_canvas.xl' in metadata['coverage']['tests']:
+            cases.update({'test/desktop_canvas.xl': 'ImGui OpenGL concave fill and canvas clipping ok',
+                          'examples/bay_preview.xl': 'ImGui direct route and detour ok'})
         if 'test/draw_textures.xl' in metadata['coverage']['tests']:
             cases.update({'test/draw_textures.xl': 'ImGui atlas snapshot and external texture IDs ok',
                           'test/texture_limits.xl': 'ImGui texture copy limits and recovery ok',

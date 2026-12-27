@@ -90,6 +90,44 @@ static void test_textures(ImDrawData *data, ImDrawCmd *command)
     command->TexRef._TexData = NULL;
 }
 
+static void test_canvas(void)
+{
+    /* Cycle the starting vertex, reverse the winding and reflect the input.
+     * The normalized polygon must keep its first point and have positive area. */
+    const ImVec2 convex[] = {{0, 0}, {16, 0}, {19, 4}, {12, 12}, {1, 6}};
+    const ImVec2 concave[] = {{0, 0}, {16, 0}, {16, 4}, {4, 4}, {4, 12}, {0, 12}};
+    const ImVec2 crossing[] = {{0, 0}, {16, 0}, {0, 4}, {16, 12}, {0, 12}, {12, 5}};
+    const ImVec2 touching[] = {{0, 0}, {16, 0}, {16, 12}, {4, 0}, {0, 12}};
+    const ImVec2 *shapes[] = {convex, concave, crossing, touching};
+    const int sizes[] = {5, 6, 6, 5}, expected[] = {1, 2, 0, 0};
+    for (int kind = 0; kind < 4; ++kind) {
+        int n = sizes[kind];
+        for (int start = 0; start < n; ++start)
+            for (int step = -1; step <= 1; step += 2)
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    ImVec2 p[6];
+                    for (int i = 0; i < n; ++i) {
+                        ImVec2 a = shapes[kind][(n + start + step * i) % n];
+                        p[i] = (ImVec2){-40.5f + a.x * sign, 100.25f + a.y};
+                    }
+                    ImVec2 first = p[0];
+                    assert(xl_imgui_polygon(p, n) == expected[kind]);
+                    if (!expected[kind]) continue;
+                    assert(first.x == p[0].x && first.y == p[0].y);
+                    double twice = 0;
+                    for (int i = 0; i < n; ++i) {
+                        ImVec2 a = p[i], b = p[(i + 1) % n];
+                        twice += a.x * b.y - a.y * b.x;
+                    }
+                    assert(twice > 0);
+                }
+    }
+    ImVec2 short_edge[] = {{0, 1}, {0, 1}, {0, 0}};
+    assert(!xl_imgui_polygon(short_edge, 3));
+    assert(!xl_imgui_polygon(short_edge, 513));
+    assert(!xl_imgui_polygon(NULL, 3));
+}
+
 int main(void)
 {
     ImDrawCmd command = {0};
@@ -111,6 +149,7 @@ int main(void)
     command.VtxOffset = 46;
     command.ElemCount = 6;
 
+    test_canvas();
     test_textures(&data, &command);
     unsigned first, base, count;
     int flag, l, t, r, b;

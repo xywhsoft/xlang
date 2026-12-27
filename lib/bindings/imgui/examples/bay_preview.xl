@@ -1,0 +1,70 @@
+import imgui
+
+// The middle aisle is too narrow when the exclusion zone reaches the dashed line.
+func plan(imgui.Context ui, c_int clearance)
+    bool detour = clearance >= 24
+    auto floor = imgui.vec4(0.08, 0.12, 0.18, 1)
+    auto ramp = imgui.vec4(0.16, 0.78, 0.65, 1)
+    auto alert = imgui.vec4(1, 0.61, 0.19, 1)
+    auto danger = imgui.vec4(0.88, 0.25, 0.19, 1)
+    auto marker = imgui.vec4(0.82, 0.91, 1, 1)
+    ui.canvas(384, 204, func()
+        ui.fillPolygon([imgui.vec2(0, 0), imgui.vec2(384, 0), imgui.vec2(384, 204), imgui.vec2(0, 204)], floor)
+        ui.fillPolygon([imgui.vec2(106, 0), imgui.vec2(252, 0), imgui.vec2(252, 48),
+            imgui.vec2(158, 48), imgui.vec2(158, 80), imgui.vec2(106, 80)], danger)
+        c_float margin = c_float(clearance)
+        c_float edge = 80 + margin
+        ui.polyline([imgui.vec2(106 - margin, 0), imgui.vec2(106 - margin, edge),
+            imgui.vec2(158 + margin, edge), imgui.vec2(158 + margin, 48 + margin),
+            imgui.vec2(252 + margin, 48 + margin), imgui.vec2(252 + margin, 0)], alert, 2)
+        for i in range(16)
+            c_float x = 70 + c_float(i * 14)
+            ui.polyline([imgui.vec2(x, 104), imgui.vec2(x + 6, 104)], marker)
+        end
+        array<imgui.ImVec2> path = [imgui.vec2(30, 104), imgui.vec2(350, 104)]
+        if detour then
+            path = [imgui.vec2(30, 104), imgui.vec2(48, 104), imgui.vec2(48, 164),
+                imgui.vec2(328, 164), imgui.vec2(328, 104), imgui.vec2(350, 104)]
+        end
+        ui.polyline(path, ramp, 5)
+        ui.fillPolygon([imgui.vec2(348, 93), imgui.vec2(366, 104), imgui.vec2(348, 115)], ramp)
+    end)
+    if detour then
+        ui.text("Detour via south aisle    44.0 m")
+    else
+        ui.text("Middle aisle clear        32.0 m")
+    end
+end
+
+func main(...)
+    bool interactive = (env.get("XLANG_IMGUI_DEMO") ?? "") == "1"
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(560, 450, "Route planner", interactive)
+        c_int clearance = 12
+        int frames = 0
+        while ui.desktopFrame()
+            if ui.beginWindow("Gate 3 to dock B", 422, 348) then
+                ui.text("Red = storage    Amber = keep clear")
+                plan(ui, clearance)
+                clearance = ui.sliderInt("Clearance (dm)", clearance, 1, 42)
+                if ui.button("Reset") then clearance = 12 end
+                ui.sameLine()
+                if ui.button("Close") then ui.requestClose() end
+            end
+            ui.endWindow()
+            auto stats = ui.drawDesktop(0.04, 0.06, 0.1)
+            if not interactive then assert stats.vertices > 0 end
+            ui.presentDesktop()
+            frames += 1
+            if not interactive then
+                clearance = 24
+                if frames == 2 then ui.requestClose() end
+            end
+        end
+        if not interactive then assert frames == 2 end
+    finally
+        ui.close()
+    end
+    println("ImGui direct route and detour ok")
+end
