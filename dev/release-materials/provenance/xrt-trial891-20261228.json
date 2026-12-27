@@ -1,0 +1,359 @@
+{
+  "scope": "Windows x64 891. Updated XLLM, XLLM-Session, XWORK, XMQTT, XWS-Client. Corrected package guides.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "mainline": "2bdd75d74",
+  "archive": "xlang-xrt25-windows-x64-891-work4.zip",
+  "bytes": 40068349,
+  "sha256": "eb8b521126db23b53d07f1c3b01c15af74756be97f586ebc05b75fd95b929508",
+  "files": 1972,
+  "tree": {
+    "runtimeSha256": "42d81112b58421c457dc6f3f9570ae5de6803d2ed7792feb9186738800d994b4",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1957,
+    "guide": {
+      "programs": 891,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "checkedFiles": 903,
+  "extensionEntries": 16276,
+  "installedExamples": {
+    "xacme": {
+      "programs": 8,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 97,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 50,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 57,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 70,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 30,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 48,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 12,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 92,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 7,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 7,
+      "support": 1
+    }
+  },
+  "smoke": {
+    "extlibs/xllm/examples/stream_receipt.xl": "local.42 200 unfinished",
+    "extlibs/xwork/examples/recover_draft.xl": "重新生成\ncomplete 2 1",
+    "extlibs/xws-client/examples/inspect_result.xl": "101 events.v1",
+    "extlibs/xws-client/examples/connect_synchronously.xl": "online",
+    "extlibs/xmail/examples/list_part_ranges.xl": "bytes 3 first 116\nbytes 2 first 0",
+    "extlibs/xhttp/examples/form_in_place.xl": "space 32\nsample 2 0 255",
+    "extlibs/xhttp/examples/edit_request_fields.xl": "2 1\nready",
+    "extlibs/xoauth2/examples/choose_scope.xl": "preview profile\nselected email",
+    "extlibs/xmqtt/examples/copy_publish_payload.xl": "first 3 0100ff\nnext 2 8000",
+    "extlibs/xllm-session/examples/state_buffer.xl": "model_in_flight\nidle",
+    "extlibs/xhttp/examples/query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
+    "extlibs/xhttp/examples/query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
+    "extlibs/xhttp/examples/query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
+    "extlibs/xhttp/examples/query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+    "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+    "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+    "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+    "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+    "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+    "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+    "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+    "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+    "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+    "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+    "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+  },
+  "downloadJitAndStandalone": [
+    "extlibs/xllm/examples/stream_receipt.xl",
+    "extlibs/xwork/examples/recover_draft.xl",
+    "extlibs/xws-client/examples/connect_synchronously.xl",
+    "extlibs/xws-client/examples/inspect_result.xl"
+  ],
+  "upstreamComparison": {
+    "lockedRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "comparedRevision": "42c30c634fd71313c705310a5f8708813250b1c2",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "704fe72cd0eda1d51d811cfd55433b68d056b7c5d12282940200aed51f014408",
+      "compared": "210bb1f01965295fb94486d67424ff4491b5910a6643c4008464255fda8886f8"
+    }
+  },
+  "frontendInputs": 1204,
+  "frontendXrtHeaderSha256": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+  "changedSince889": [
+    "README.md",
+    "examples/README.md",
+    "examples/packages/xllm.md",
+    "examples/packages/xwork.md",
+    "extlibs/xacme/api-map.json",
+    "extlibs/xacme/upstream.json",
+    "extlibs/xacme/upstream/source.json",
+    "extlibs/xcron/upstream.json",
+    "extlibs/xhttp-client/upstream.json",
+    "extlibs/xhttp-policy/upstream.json",
+    "extlibs/xhttp-server/upstream.json",
+    "extlibs/xhttp/upstream.json",
+    "extlibs/ximap/upstream.json",
+    "extlibs/xjwt/upstream.json",
+    "extlibs/xllm-session/include/xllm_session_host_sha.h",
+    "extlibs/xllm-session/native/static/libxllm_session_native.a",
+    "extlibs/xllm-session/native/static/xlang.package.json",
+    "extlibs/xllm-session/native/xllm_session_native.dll",
+    "extlibs/xllm-session/upstream.json",
+    "extlibs/xllm-session/xlang.package.json",
+    "extlibs/xllm/README.md",
+    "extlibs/xllm/examples/stream_receipt.xl",
+    "extlibs/xllm/include/xlang_xllm_data.h",
+    "extlibs/xllm/include/xllm_host_sha.h",
+    "extlibs/xllm/include/xllm_layout.inc",
+    "extlibs/xllm/native/static/libxllm_native.a",
+    "extlibs/xllm/native/static/xlang.package.json",
+    "extlibs/xllm/native/xllm_native.dll",
+    "extlibs/xllm/src/xllm.xl",
+    "extlibs/xllm/upstream.json",
+    "extlibs/xllm/vendor/xllm.h",
+    "extlibs/xllm/xlang.package.json",
+    "extlibs/xmail/upstream.json",
+    "extlibs/xmqtt/native/static/libxmqtt_native.a",
+    "extlibs/xmqtt/native/static/xlang.package.json",
+    "extlibs/xmqtt/native/xmqtt_native.dll",
+    "extlibs/xmqtt/upstream.json",
+    "extlibs/xmqtt/vendor/checkpoint-examples.json",
+    "extlibs/xmqtt/xlang.package.json",
+    "extlibs/xoauth2/upstream.json",
+    "extlibs/xpop3/upstream.json",
+    "extlibs/xredis/upstream.json",
+    "extlibs/xrpc/upstream.json",
+    "extlibs/xrudp/upstream.json",
+    "extlibs/xsmtp/upstream.json",
+    "extlibs/xssh/upstream.json",
+    "extlibs/xtp/upstream.json",
+    "extlibs/xwork/README.md",
+    "extlibs/xwork/examples/recover_draft.xl",
+    "extlibs/xwork/include/xlang_xwork_agent.h",
+    "extlibs/xwork/include/xlang_xwork_data.h",
+    "extlibs/xwork/include/xwork_host_sha.h",
+    "extlibs/xwork/include/xwork_layout.inc",
+    "extlibs/xwork/native/data.c",
+    "extlibs/xwork/native/static/libxwork_native.a",
+    "extlibs/xwork/native/static/xlang.package.json",
+    "extlibs/xwork/native/xwork_native.dll",
+    "extlibs/xwork/src/xwork.xl",
+    "extlibs/xwork/upstream.json",
+    "extlibs/xwork/vendor/xwork.h",
+    "extlibs/xwork/xlang.package.json",
+    "extlibs/xws-client/README.md",
+    "extlibs/xws-client/examples/connect_synchronously.xl",
+    "extlibs/xws-client/examples/inspect_result.xl",
+    "extlibs/xws-client/native/static/libxws_client_native.a",
+    "extlibs/xws-client/native/static/xlang.package.json",
+    "extlibs/xws-client/native/xws_client_native.dll",
+    "extlibs/xws-client/upstream.json",
+    "extlibs/xws-client/xlang.package.json",
+    "extlibs/xws-group/upstream.json",
+    "extlibs/xws-server/upstream.json",
+    "extlibs/xws/upstream.json",
+    "xrt25-889.html",
+    "xrt25-891.html"
+  ],
+  "unitTests": 348,
+  "rebuilt": [
+    "xllm",
+    "xllm-session",
+    "xmqtt",
+    "xwork",
+    "xws-client"
+  ],
+  "newLessons": [
+    "extlibs/xllm/examples/stream_receipt.xl",
+    "extlibs/xwork/examples/recover_draft.xl"
+  ],
+  "updatedLessons": [
+    "extlibs/xws-client/examples/connect_synchronously.xl",
+    "extlibs/xws-client/examples/inspect_result.xl"
+  ],
+  "guides": {
+    "after": "42d81112b58421c457dc6f3f9570ae5de6803d2ed7792feb9186738800d994b4",
+    "before": "1075b4b0327fd224222b29084f122dde3e7c56cf3ec68b5d21195275df1f2d34",
+    "files": 1957,
+    "fixed": [
+      "xacme",
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xmail",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xws",
+      "xws-group",
+      "xws-server"
+    ],
+    "native": 25,
+    "repeat": true,
+    "source": 25,
+    "unchanged": 1937
+  },
+  "notes": [
+    "All 891 downloads verified with 12 support files. Two new lessons and two revised WebSocket examples.",
+    "28 JIT smoke cases. All four new or revised downloaded lessons also passed JIT and standalone execution. Full rerun and benchmarks are separate.",
+    "Validated XLLM getter, XWORK recovery and XMAIL cursor catalog locations and the XHTTP and MQTT overloads. No runtime installation."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guide593/xlang-xrt25-windows-x64-891-work4.zip": "eb8b521126db23b53d07f1c3b01c15af74756be97f586ebc05b75fd95b929508",
+    "guide593/xrt25-891.html": "fba909040827885d3653c4a3f61e5dc7135821601ccd5f43d421fdeaedbf9dbc",
+    "guide593/ntrial1/inputs.json": "22fb7c4c95e75a4fa8ec96f80718758d55167f35003f532fd8a6c7313aec785d",
+    "guide593/ntrial1/trial.json": "c3b8d1d5ad9db23ed4a02bfee6435e1e3490baf41e6c3a557e9926f8ec780ede",
+    "guide593/extra1/report.json": "4e4e26d65b546b987ca1233b73834d4636ff0dc74ce940266554e4eea2a4f313",
+    "guide593/extra1-step.log": "31151d18c423c01e9a12177813717a053729a58e4848e85caadf53c6e9df956a",
+    "guide593/ntrial1-step.log": "6b64204237246f568e6bc5913c59011451f25a115df062cd52cb5ba2840f1a14",
+    "guide593/stage/report.json": "86c08a51ab3638a788456b9c309467e37bd9f1ec3a7ec621acc854e0cfa44968",
+    "guide593/kit/report.json": "2b094ef135f18a6fd71eabbad6452a92b20793361f567b30402600216119443e",
+    "guide593/nativecat5-catalog/generation-report.json": "4caff23592fdfa592fe7da396ca35f1181038044c6f056299b4a160764b6d8f0",
+    "guide593/nativecat5-catalog/frontend/build-report.json": "64fd0eae8cb5a96a4b791556b7bea5b4cf2fcb2a0cd48d3471a8704d6836a84e",
+    "guide593/nativecat5-catalog/commands.json": "4ab6646812d3a848ce742c42f741a370e38d907c936d49677887777158e595e4",
+    "guide593/nativecat5-pin.json": "ef61e4d2a96b9e61213cebe49ebda849b79834e7b25a6dbaf21bcd3ce4441134",
+    "guide593/nativecat5-frontend.log": "1395280e56066ea8e11845fe2011f79b70a7750432ef04a8350fe2db6213c70e",
+    "guide593/nativecat5-step.log": "8e269db4f6baa50037fa54de303c4e4ce14e9fc6897c08fd43a06fde53c7851f",
+    "guide593/nbrowser1.json": "abc8aa8549cec9eda64b163dbab9cea89a13eb0be8c3f2e81049a1e89b914ad8",
+    "guide593/freshcat5.py": "aa1a83c28c8ba1b8293f2a6b9e9ae7cf2a209aaf5171efad129a163bb660224a",
+    "guide593/browser5.py": "65e6d8a0bc935de761c6989b773b082a788159410abf00cecc7e231c1a921729",
+    "guide593/pack3.py": "b1c0160c4cee4e891061ce15dcd3f009b07cea3a1f490fb08c95849824c24a1b",
+    "guide593/extra.py": "30633b40af999b8e881a2a25af3245df4af35a9282246348d9c7be869b68b459",
+    "guide593/continue3.py": "65a7bfdc61e1f841fb6cc5fe9f1a6d17395f39015b11f272154785594a7d7593",
+    "guide593/review891.log": "752d0ff24b3f635b7a6c4ddec9a2cbdd7b0f67f331061c3f7cf4bfc32df199ea",
+    "guide593/src/tools/check_xrt_portable.py": "6dd4f6c760a87abbf11dfe3db2ae4363cf39b1828972d872d6f7253d9892c09d",
+    "guide593/src/tools/xrt_example_browser.py": "745c5c9567c305708b098561d9a7d900a06d47e7e2d28e49acd19e9e456f6ab7",
+    "guide593/src/tools/xrt_example_outputs.py": "5206f0c4cbf226e0a65ff55b1c1a544dc1097c9022d58d933348b6193a2d0c47",
+    "guide593/deliver3.log": "73897350d4a3c9ca49b3223ffd82952e1d4c07e7ffaf0c9feb225adbad5ce256",
+    "guide593/deliver3.py": "3e2ae510df3abc39f5a73a040420b8acd31ac78faf187c480a4cfe40f4c37d33",
+    "mail588/native/xmail/build.json": "7997f69febd3bd955872a66b69b102904cc020ec80a85ed46020c19dd6213685",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/form583/native/build.json": "01f9d5d4ca42679f7dcd2368082403ea412287cd2e9bc01741eecb3708b8cd8c",
+    "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/closure574/validated.json": "72e7099e1f97dc68f4eea043b39b9a16ed4d6d289034ef33ba819b4bbcffb807",
+    "mail588/ntrial1/inputs.json": "e4d014405fa2af303bfc6039261c52e075596811833841ad947b9af97fa48e23",
+    "guide593/catalog-src/lib/xrt/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6",
+    "guide593/unit1.json": "79a659c129dd459d06d506a33f8731eb9534cb22597106eedf1704d7276b13c4",
+    "models590/abi3/native/xllm/build.json": "f5c715be41def463eba581ea2eb2d83c62930f2ec3c1c406b065721d2563b7d0",
+    "models590/abi3/native/xllm-session/build.json": "a5a2822a02c5c7f97c6a97c333be4cd7e6591de7c7cb1f0f6ac6813eb9b5e8e4",
+    "draft592/native/xmqtt/build.json": "862e950fa77ac5e25183f1113221acce3a98590b43a9602111d2be809d821b75",
+    "models590/abi3/native/xwork/build.json": "287b148b56134b08a24ed86a0ceae664a69fb25a38953d2d3e885df2f9bf3c65",
+    "draft592/native/xws-client/build.json": "74c20217b2f48a12d6b1ce25f6da438756082287974d1c02e1bf2d0cb7cfda48",
+    "draft592/comparison-42c30c63.json": "8a740023bd21a1a2e6b510c569c8348a2582660115c7941eb0dee1ae67b936fc",
+    "guide593/unit1.log": "ddb4afcaa97744bf4cecd3d433f2c7bb77c3a80a4b35d0481806136dc5973409",
+    "guide593/src/tools/snapshot_xrt_extlibs.py": "b89681e3bc9d86fb4cb499d759e2d2521b6f2557ddd51857904bd61bc5733b65",
+    "guide593/trace1.json": "b4b163fdff8cf0a1b59c2b52f51c0cd074a60fe899de743c20dc7de6a1fa0a0f",
+    "guide593/verified-guides.json": "acec1b3b0c43ca306879daa76525d558de62b9c5dde87be5eaeb81ebb740b55c",
+    "draft592/ntrial1/inputs.json": "e1932f51f017c6ab533e93461cd26491417e4381a4073d05c11b4f6f1531acb7",
+    "guide593/kit3.log": "2f8769ecc3d789b94194cca25ed9dc0b219ef1dc91858495f94e1b814bc94341",
+    "guide593/unit1-audit.json": "6179037a2b6723c5c41071c47b737ba7aa16da6e2e1eb8d06eb58171d7f20ca2",
+    "guide593/combined1/passed.json": "b9f7199160ad5ec4b5b0c1af1b98f24fadcd5e893abefa4943110e0ee0c1096c",
+    "guide593/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "editor594/early1/report.json": "adaa65b3436398aac7d0ccc90ceeaa12e96a037e120c2300e58313bf7c452ccb"
+  }
+}
