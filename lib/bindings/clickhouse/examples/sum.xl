@@ -1,0 +1,14 @@
+import clickhouse
+
+// 服务端生成 0 到 11，不需要建表。
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Pass local port and password file" end
+    auto db = clickhouse.Client(port=int(arg[1]), password=string.trim(file.readText(string(arg[2]))))
+    try
+        auto totals = db.query("SELECT sum(number) AS total FROM numbers({n:UInt64})", {"n":12})
+        println(string(totals.get(0, "total")))
+    finally
+        db.close()
+    end
+    return 0
+end

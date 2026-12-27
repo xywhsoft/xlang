@@ -1,0 +1,94 @@
+import clickhouse
+
+func main(...) as int
+    assert clickhouse.encodeVarint(-1) == "ffffffffffffffffff01"
+    assert clickhouse.decodeVarint("FFFFFFFFFFFFFFFFFF01") == -1
+    assert clickhouse.decodeVarint(clickhouse.encodeVarint(9223372036854775807)) == 9223372036854775807
+    for hex in ["", "a", "zz", "80", "8000", "0101", "ffffffffffffffffff02", "8080808080808080808001"]
+        try
+            clickhouse.decodeVarint(hex)
+            assert false, "invalid VarUInt"
+        catch ValueError problem
+        end
+    end
+    try
+        clickhouse.Client("db.example")
+        assert false, "remote plain HTTP"
+    catch ValueError problem
+    end
+    try
+        clickhouse.Client(user="name\r\nInjected: data")
+        assert false, "invalid user"
+    catch ValueError problem
+    end
+    try
+        clickhouse.Client(password="test\0test")
+        assert false, "invalid password"
+    catch ValueError problem
+    end
+    try
+        clickhouse.Client(database="db.name")
+        assert false, "invalid database"
+    catch ValueError problem
+    end
+    try
+        clickhouse.Client(timeoutMs=0)
+        assert false, "timeout"
+    catch ValueError problem
+    end
+    auto db = clickhouse.Client()
+    try
+        db.query("  ")
+        assert false, "empty query"
+    catch ValueError problem
+    end
+    try
+        db.query("SELECT 1", {"name&field":"x"})
+        assert false, "parameter name"
+    catch ValueError problem
+    end
+    try
+        db.query("SELECT 1", {"id":[1]})
+        assert false, "parameter type"
+    catch ValueError problem
+    end
+    try
+        db.insert("bad`name", [{"key":1}])
+        assert false, "table name"
+    catch ValueError problem
+    end
+    try
+        db.insert("ok", [])
+        assert false, "empty batch"
+    catch ValueError problem
+    end
+    try
+        db.insert("ok", [{"id":1},null])
+        assert false, "invalid second row"
+    catch ValueError problem
+    end
+    auto result = clickhouse.Result({"meta":[{"name":"x","type":"UInt8"}],"data":[[7]],"rows":1})
+    try
+        result.get(0, "no")
+        assert false, "missing column"
+    catch ValueError problem
+    end
+    try
+        result.value(-1, 0)
+        assert false, "row range"
+    catch ValueError problem
+    end
+    try
+        result.columnType(1)
+        assert false, "column range"
+    catch ValueError problem
+    end
+    db.close()
+    db.close()
+    try
+        db.query("SELECT 1")
+        assert false, "closed client"
+    catch RuntimeError problem
+    end
+    return 0
+end

@@ -1,0 +1,148 @@
+func remaining(uint64 until) as int
+    uint64 now = time.monotonic()
+    if now >= until then throw TimeoutError "ClickHouse request timed out" end
+    return int(until - now)
+end
+
+// 每个请求使用独立的连接。写入中断时服务端可能已经收到了数据，不自动重发。
+export class Client
+    private string user
+    private string password
+    private string database
+    private TlsClientContext? security
+    private string host
+    private string authority
+    private int port
+    private int timeout
+    private NetEngine? engine
+    private NetResolver? resolver
+
+    create(string host="127.0.0.1", int port=8123, string user="default", string password="", string database="default", TlsClientContext? tls=null, int timeoutMs=30000)
+        if user == "" then throw ValueError "Expected ClickHouse user" end
+        self.user = credential(user)
+        self.password = credential(password)
+        self.database = identifier(database)
+        if tls == null and host != "127.0.0.1" and host != "::1" then throw ValueError "ClickHouse requires TLS outside loopback" end
+        self.security = tls
+        if host == "" or string.byteLen(host) > 253 or port < 1 or port > 65535 then throw ValueError "Invalid ClickHouse endpoint" end
+        if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid ClickHouse timeout" end
+        for c in string.bytes(host)
+            if (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end
+            if c != 45 and c != 46 and c != 58 and c != 95 then throw ValueError "Invalid ClickHouse host" end
+        end
+        self.host = host
+        self.port = port
+        self.timeout = timeoutMs
+        if host.contains(":") then host = "[" + host + "]" end
+        self.authority = host + ":" + string(port)
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+        self.engine = engine
+        bool ready = false
+        try
+            engine.start()
+            self.resolver = NetResolver(NetResolverOptions().withWorkers(1))
+            ready = true
+        finally
+            if not ready then self.close() end
+        end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        self.password = ""
+        self.security = null
+        auto resolver = self.resolver
+        self.resolver = null
+        if resolver != null
+            resolver.close()
+            resolver.wait(5000)
+        end
+        auto engine = self.engine
+        self.engine = null
+        if engine != null
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+
+    private func request(string path, Buffer body, bool query) as var
+        string verb = "POST"
+        auto engine = self.engine
+        auto resolver = self.resolver
+        if engine == null then throw RuntimeError "ClickHouse client is closed" end
+        if resolver == null then throw RuntimeError "ClickHouse client is closed" end
+        int size = body.length
+        if size > 8388608 then throw ValueError "ClickHouse request exceeds 8 MiB" end
+        string fields = "Host: " + self.authority + "\r\nConnection: close\r\nX-ClickHouse-User: " + self.user + "\r\n"
+        if self.password != "" then fields += "X-ClickHouse-Key: " + self.password + "\r\n" end
+        fields += "X-ClickHouse-Database: " + self.database + "\r\n"
+        fields += "Content-Type: text/plain; charset=UTF-8\r\nContent-Length: " + string(size) + "\r\n"
+        auto wire = Buffer(Http1.requestHead(verb, path, HttpHeaders.parse(fields)))
+        if not wire.append(body) then throw IOError "Cannot encode ClickHouse request" end
+        uint64 deadline = time.monotonic() + uint64(self.timeout)
+        auto opts = TcpStreamOptions().withWriteWatermarks(65536, 32768, uint64(33554432))
+        auto dial = TcpDialOptions().withStreamOptions(opts).withTimeoutMillis(remaining(deadline))
+        auto limits = Http1Limits(65536, 8192, 8192, 100, 16777216, 8192, 16384, 8192, 32, 65536)
+        auto tls = self.security
+        if tls != null
+            auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
+            config = config.withTimeoutMillis(remaining(deadline))
+            auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
+            try
+                if secure.send(wire, -1, remaining(deadline)) != wire.length then throw IOError "Incomplete ClickHouse TLS request" end
+                auto session = Http1TlsTransport(secure, limits)
+                auto head = session.readResponseHead(verb, remaining(deadline))
+                if head == null then throw IOError "Missing ClickHouse response" end
+                auto data = Buffer()
+                session.readBodyAllInto(data, remaining(deadline))
+                return parseResponse(head, data, query)
+            finally
+                secure.close()
+            end
+        end
+        auto stream = tcp.dial(engine, resolver, self.host, self.port, dial)
+        try
+            if stream.send(wire) != NetStatus.ok then throw IOError "Cannot send ClickHouse request" end
+            auto session = Http1TcpTransport(stream, limits)
+            auto head = session.readResponseHead(verb, remaining(deadline))
+            if head == null then throw IOError "Missing ClickHouse response" end
+            auto data = Buffer()
+            session.readBodyAllInto(data, remaining(deadline))
+            return parseResponse(head, data, query)
+        finally
+            stream.close()
+        end
+    end
+
+    private func sql(string statement, var parameters, bool query) as var
+        if string.byteLen(statement) > 8388608 or string.trim(statement) == "" or statement.contains("\0")
+            throw ValueError "Invalid ClickHouse SQL"
+        end
+        return self.request(target(parameters), Buffer(statement), query)
+    end
+
+    func query(string statement, var parameters=null) as Result
+        return Result(self.sql(statement, parameters, true))
+    end
+
+    func execute(string statement, var parameters=null)
+        self.sql(statement, parameters, false)
+    end
+
+    // 全批校验、编码成功后再发送，表名只允许单个简单标识符。
+    func insert(string table, array<var> rows)
+        if rows.length < 1 then throw ValueError "Empty ClickHouse insert" end
+        auto body = Buffer("INSERT INTO `" + identifier(table) + "` FORMAT JSONEachRow\n")
+        for row in rows
+            if not (row is dict) or row.length == 0 then throw ValueError "Expected nonempty row object" end
+            string line = json.stringify(row) + "\n"
+            if string.byteLen(line) > 8388608 - body.length then throw ValueError "ClickHouse insert exceeds 8 MiB" end
+            if not body.append(line) then throw IOError "Cannot encode ClickHouse row" end
+        end
+        self.request(target(null), body, false)
+    end
+end

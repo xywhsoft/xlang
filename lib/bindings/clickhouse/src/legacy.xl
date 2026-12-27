@@ -1,0 +1,136 @@
+// 保留 1.x 的编号与设置速查。服务端当前值应从 system.settings 查询。
+export func clientPacket(int type) as string
+    if type == 0 then return "Hello" end
+    if type == 1 then return "Query" end
+    if type == 2 then return "Data" end
+    if type == 3 then return "Cancel" end
+    if type == 4 then return "Ping" end
+    if type == 5 then return "TablesStatusRequest" end
+    if type == 6 then return "KeepAlive" end
+    if type == 7 then return "Scalar" end
+    if type == 8 then return "IgnoredPartUUID" end
+    if type == 9 then return "ReadTaskResponse" end
+    if type == 10 then return "MergeTreeReadTaskResponse" end
+    return "Unknown"
+end
+
+export func serverPacket(int type) as string
+    if type == 0 then return "Hello" end
+    if type == 1 then return "Data" end
+    if type == 2 then return "Exception" end
+    if type == 3 then return "Progress" end
+    if type == 4 then return "Pong" end
+    if type == 5 then return "EndOfStream" end
+    if type == 6 then return "ProfileInfo" end
+    if type == 7 then return "Totals" end
+    if type == 8 then return "Extremes" end
+    if type == 9 then return "TablesStatusResponse" end
+    if type == 10 then return "Log" end
+    if type == 11 then return "TableColumns" end
+    if type == 12 then return "PartUUIDs" end
+    if type == 13 then return "ReadTaskRequest" end
+    if type == 14 then return "MergeTreeReadTaskRequest" end
+    return "Unknown"
+end
+
+export func typeName(int type_id) as string
+    if type_id == 0 then return "UInt8" end
+    if type_id == 1 then return "UInt16" end
+    if type_id == 2 then return "UInt32" end
+    if type_id == 3 then return "UInt64" end
+    if type_id == 4 then return "Int8" end
+    if type_id == 5 then return "Int16" end
+    if type_id == 6 then return "Int32" end
+    if type_id == 7 then return "Int64" end
+    if type_id == 8 then return "Float32" end
+    if type_id == 9 then return "Float64" end
+    if type_id == 10 then return "String" end
+    if type_id == 11 then return "FixedString" end
+    if type_id == 12 then return "DateTime" end
+    if type_id == 13 then return "Date" end
+    if type_id == 14 then return "UUID" end
+    if type_id == 15 then return "IPv4" end
+    if type_id == 16 then return "IPv6" end
+    if type_id == 17 then return "Decimal" end
+    if type_id == 18 then return "Enum8" end
+    if type_id == 19 then return "Enum16" end
+    return "Unknown"
+end
+
+export func compression(int method) as string
+    if method == 0 then return "None" end
+    if method == 1 then return "LZ4" end
+    if method == 2 then return "ZSTD" end
+    return "Unknown"
+end
+
+export func settingDefault(string name) as string
+    if name == "max_block_size" then return "65536" end
+    if name == "max_threads" then return "0" end
+    if name == "max_memory_usage" then return "10000000000" end
+    if name == "max_execution_time" then return "0" end
+    if name == "max_result_rows" then return "0" end
+    if name == "max_result_bytes" then return "0" end
+    if name == "max_insert_block_size" then return "1048576" end
+    if name == "min_insert_block_size_rows" then return "1048576" end
+    if name == "min_insert_block_size_bytes" then return "268435456" end
+    if name == "connect_timeout" then return "10" end
+    if name == "receive_timeout" then return "300" end
+    if name == "send_timeout" then return "300" end
+    return ""
+end
+
+export func engineName(int id) as string
+    if id == 0 then return "MergeTree" end
+    if id == 1 then return "ReplacingMergeTree" end
+    if id == 2 then return "SummingMergeTree" end
+    if id == 3 then return "AggregatingMergeTree" end
+    if id == 4 then return "CollapsingMergeTree" end
+    if id == 5 then return "VersionedCollapsingMergeTree" end
+    if id == 6 then return "GraphiteMergeTree" end
+    if id == 7 then return "Log" end
+    if id == 8 then return "TinyLog" end
+    if id == 9 then return "StripeLog" end
+    if id == 10 then return "Memory" end
+    if id == 11 then return "Buffer" end
+    if id == 12 then return "Null" end
+    if id == 13 then return "Distributed" end
+    if id == 14 then return "ReplicatedMergeTree" end
+    return "Unknown"
+end
+
+// 按 64 位无符号位模式编码，兼容旧接口的负数。
+export func encodeVarint(int value) as string
+    auto output = Buffer()
+    uint64 bits = uint64(value)
+    while bits > 127
+        output.appendByte(int(bits & 127) | 128)
+        bits = bits >> 7
+    end
+    output.appendByte(int(bits))
+    return output.hex()
+end
+
+export func decodeVarint(string hex) as int
+    if hex == "" or string.byteLen(hex) > 20 or string.byteLen(hex) % 2 != 0 then throw ValueError "Invalid VarUInt" end
+    uint64 bits = 0
+    int remainingBytes = string.byteLen(hex) / 2
+    int shift = 0
+    bytes raw = b""
+    try
+        raw = codec.hexDecode(hex)
+    catch IOError problem
+        throw ValueError "Invalid VarUInt hex"
+    end
+    for c in raw
+        remainingBytes -= 1
+        if shift == 63 and c > 1 then throw ValueError "VarUInt overflow" end
+        bits = bits | (uint64(c & 127) << shift)
+        if c < 128
+            if remainingBytes != 0 or (shift > 0 and c == 0) then throw ValueError "Noncanonical VarUInt" end
+            return int(bits)
+        end
+        shift += 7
+    end
+    throw ValueError "Truncated VarUInt"
+end

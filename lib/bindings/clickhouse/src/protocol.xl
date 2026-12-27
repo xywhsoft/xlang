@@ -1,0 +1,129 @@
+func identifier(string name) as string
+    if name == "" or string.byteLen(name) > 255 then throw ValueError "Expected ClickHouse identifier" end
+    bool first = true
+    for c in string.bytes(name)
+        bool letter = (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+        if not letter and (first or c < 48 or c > 57) then throw ValueError "Invalid ClickHouse identifier" end
+        first = false
+    end
+    return name
+end
+
+func credential(string value) as string
+    if string.byteLen(value) > 4096 or value != string.trim(value) then throw ValueError "Invalid ClickHouse credential" end
+    for c in string.bytes(value)
+        if c < 32 or c > 126 then throw ValueError "Invalid ClickHouse credential" end
+    end
+    return value
+end
+
+// 查询参数先按 ClickHouse Escaped 规则编码，再作为 HTTP param_* 传输。
+func target(var parameters) as string
+    string url = "/?wait_end_of_query=1&default_format=JSONCompact"
+    url += "&output_format_json_quote_64bit_integers=1&output_format_json_quote_decimals=1"
+    if parameters == null then return url end
+    if not (parameters is dict) then throw ValueError "Expected ClickHouse parameters" end
+    for name in parameters
+        var rawName = name
+        if not (rawName is string) then throw ValueError "Expected parameter name" end
+        string key = identifier(string(rawName))
+        var value = parameters[name]
+        if not (value is string or value is int) then throw ValueError "Expected string or integer parameter" end
+        string text = string(value)
+        if string.byteLen(text) > 8192 or text.contains("\0") then throw ValueError "Invalid parameter" end
+        text = string.replace(text, "\\", "\\\\")
+        text = string.replace(text, "\t", "\\t")
+        text = string.replace(text, "\n", "\\n")
+        text = string.replace(text, "\r", "\\r")
+        url += "&param_" + key + "=" + codec.percentEncode(text)
+        if string.byteLen(url) > 8192 then throw ValueError "ClickHouse query URL exceeds 8 KiB" end
+    end
+    return url
+end
+
+func parseResponse(Http1Head head, Buffer body, bool query) as var
+    int status = head.statusCode
+    // 不在异常里回显含有 SQL 或数据的错误正文。
+    if status != 200 or head.getText("X-ClickHouse-Exception-Code") != null
+        throw IOError "ClickHouse request failed, HTTP " + string(status)
+    end
+    if not query
+        if body.length != 0 then throw IOError "Unexpected ClickHouse command result" end
+        return null
+    end
+    auto mime = head.getText("Content-Type")
+    if mime == null or string.lower(string.trim(string.split(mime, ";")[0])) != "application/json"
+        throw IOError "Expected ClickHouse JSONCompact response"
+    end
+    try
+        string text = body.text()
+        if text.contains("\0") then throw IOError "Invalid ClickHouse response" end
+        return json.parse(text, {"duplicate":0, "bigInteger":0})
+    catch ValueError problem
+        throw IOError "Invalid ClickHouse JSON"
+    end
+end
+
+export class Result
+    private array<string> columns
+    private array<string> types
+    private var rows
+
+    create(var response)
+        if not (response is dict) or response["exception"] != null then throw IOError "ClickHouse query failed" end
+        var meta = response["meta"]
+        var values = response["data"]
+        if not (meta is array) or not (values is array) or not (response["rows"] is int)
+            throw IOError "Invalid ClickHouse result"
+        end
+        if meta.length == 0 or int(response["rows"]) != values.length then throw IOError "Invalid ClickHouse result size" end
+        array<string> names = []
+        array<string> types = []
+        for field in meta
+            if not (field is dict) or not (field["name"] is string) or not (field["type"] is string)
+                throw IOError "Invalid ClickHouse column"
+            end
+            names.push(string(field["name"]))
+            types.push(string(field["type"]))
+        end
+        for row in values
+            if not (row is array) or row.length != names.length then throw IOError "Invalid ClickHouse row width" end
+        end
+        self.columns = names
+        self.types = types
+        self.rows = values
+    end
+
+    func rowCount() as int
+        return int(self.rows.length)
+    end
+
+    func columnCount() as int
+        return self.columns.length
+    end
+
+    func column(int index) as string
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.columns[index]
+    end
+
+    func columnType(int index) as string
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.types[index]
+    end
+
+    func value(int row, int index) as var
+        if row < 0 or row >= self.rowCount() then throw ValueError "Row index out of range" end
+        if index < 0 or index >= self.columnCount() then throw ValueError "Column index out of range" end
+        return self.rows[row][index]
+    end
+
+    func get(int row, string name) as var
+        int index = 0
+        for column in self.columns
+            if column == name then return self.value(row, index) end
+            index += 1
+        end
+        throw ValueError "No such ClickHouse column"
+    end
+end

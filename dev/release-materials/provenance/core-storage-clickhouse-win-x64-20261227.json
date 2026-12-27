@@ -1,0 +1,104 @@
+{
+  "name": "clickhouse",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/sum.xl": "b60f3ef2e1ea83f013778a24277c8ac65ead29c817f1e9ea1fa69f3b647802a8",
+    "README.md": "381d3959f61a6f10767d39965d43775d823ee281e0739ec90a44d3e8708760b6",
+    "src/client.xl": "1e2db5b03e50b03a0880d70c5f9cca1aba8b40962ceb1b4fe347d6a4a034fcdc",
+    "src/legacy.xl": "da021f16ad3528390250b15680698e09d87e90624f638f39f6f839596e5f04ce",
+    "src/protocol.xl": "f365cdc344686591e2f104e444e7fa8e7b7a40860b1eb8f092746424e8048409",
+    "test/errors.xl": "5e87e8e322eebab753a8ed7394efc2a33ec40ac85454c07863f9db7db8ea8003",
+    "test/responses.xl": "708a70ddd59bdd601d476b2770cd5ed03696513d43bef53ca1f6d351ce7346a8",
+    "test/service.xl": "9a2ec12881ce0be8c09112edfff15de9d861646c2ff78c4f166430233a71d401",
+    "xlang.package.json": "cb567c5f294706a3b906bb6be3ed0f130a5136198e3f1b0c497a717208b4c14b"
+  },
+  "tests": [
+    {
+      "source": "extlib_clickhouse.xl",
+      "sha256": "98d43a5943c7ed0db1c1b7b8da0a79570da43eda3aa068bb3af00fdf6235ffdd"
+    },
+    {
+      "source": "sum.xl",
+      "sha256": "b60f3ef2e1ea83f013778a24277c8ac65ead29c817f1e9ea1fa69f3b647802a8"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "5e87e8e322eebab753a8ed7394efc2a33ec40ac85454c07863f9db7db8ea8003"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "708a70ddd59bdd601d476b2770cd5ed03696513d43bef53ca1f6d351ce7346a8"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "9a2ec12881ce0be8c09112edfff15de9d861646c2ff78c4f166430233a71d401"
+    },
+    {
+      "source": "01_cross_varint_byte_boundary.xl",
+      "sha256": "aa797244b81c0ebc09d93531578e2c8557b0377d38a89bd5b52ebd9ace330733"
+    },
+    {
+      "source": "02_distinguish_directional_packet_ids.xl",
+      "sha256": "3d56bf24e92b333dfd60e468d7031070b737341d637a0bc59f1bb59298121444"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/clickhouse-win_x64-a8x9d5jx/clickhouse-win_x64.zip",
+  "archiveSha256": "acd3d14d86ac49516919591c7f0e06ffb43c9711b69d8581f3568a0fbbc7daeb",
+  "reference": {
+    "version": "25.8.9.20",
+    "url": "https://github.com/ClickHouse/ClickHouse/releases/download/v25.8.9.20-lts/clickhouse-common-static-25.8.9.20-amd64.tgz",
+    "sha512": "eca202e5fa9539f4f4813f78bc01dc4e26088478bc693295e49592000680c356e3ae22ad028dbb6d44a1d5146238a9570ec97ee05d1c56d4d5ec8473134b48b7",
+    "guest": {
+      "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+      "iso": "CorePure64-16.2.iso",
+      "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+      "bootSha256": {
+        "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+        "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+      }
+    },
+    "serverSha256": "bbbc0181619ef40b90e25f72749803fd991f19f891d8697fb38be470035fd2bd",
+    "checkedRows": 6,
+    "scriptedRequestsPerMode": [
+      "badjson",
+      "truncated",
+      "denied",
+      "redirect",
+      "meta",
+      "rows",
+      "width",
+      "exception",
+      "code",
+      "mime",
+      "errortext",
+      "lost",
+      "recovered"
+    ]
+  },
+  "builders": {
+    "check_clickhouse_extlib.py": "c88c390e114dce4b2ce1d91e0aba1172629dd8b630c9d661a2ac76cd98254b54",
+    "core_linux_guest.py": "a3f86b82236160cae44d540276043fcc1214743b19ccb5b0505856a4cc49d286",
+    "check_ml_extlibs.py": "c60311e7e7846f819e01899d8f5e8e2d73cf40c458d99d6913f52b91150b7a2b",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "Linux ClickHouse in RAM with local port forwarding and no host disks",
+    "MergeTree, typed parameters, JSONEachRow insert and independent Decimal/UInt64 readback",
+    "metadata, arrays, nulls, aggregate and empty results, rejected inserts and invalid SQL",
+    "malformed and partial results, redirects, dropped acknowledgement without automatic retry",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/clickhouse-win_x64-repeat-__wua5k2/clickhouse-win_x64.zip",
+    "archiveSha256": "acd3d14d86ac49516919591c7f0e06ffb43c9711b69d8581f3568a0fbbc7daeb"
+  }
+}

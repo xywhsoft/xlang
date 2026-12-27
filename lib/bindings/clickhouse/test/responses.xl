@@ -1,0 +1,25 @@
+import clickhouse
+
+func main(...) as int
+    auto db = clickhouse.Client(port=int(arg[1]), password="fixture")
+    try
+        for sql in ["badjson", "truncated", "denied", "redirect", "meta", "rows", "width", "exception", "code", "mime"]
+            try
+                db.query(sql)
+                assert false, "bad ClickHouse query response"
+            catch IOError problem
+            end
+        end
+        for sql in ["errortext", "lost"]
+            try
+                db.execute(sql)
+                assert false, "missing command acknowledgement"
+            catch IOError problem
+            end
+        end
+        assert int(db.query("recovered").get(0, "n")) == 42
+    finally
+        db.close()
+    end
+    return 0
+end

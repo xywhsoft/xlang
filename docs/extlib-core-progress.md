@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-27 已有 46 个 Windows x64 候选，其中 19 个为纯源码包，27 个携带上游原生库。另 13 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `clickhouse` 的批量写入、查询与真实服务验证。
+2026-12-27 已有 47 个 Windows x64 候选，其中 20 个为纯源码包，27 个携带上游原生库。另 12 个待逐一建设或复核。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。下一批优先实现 `tdengine` 的时序数据写入、聚合和真实服务验证。
 
 ### 原生机器学习包设计
 
@@ -119,6 +119,10 @@
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
+
+[clickhouse 2.0.0](../lib/bindings/clickhouse/README.md) 支持带类型参数的 SQL 查询、JSONEachRow 批量写入、按列名与序号取值。运行 `python -B tools/check_clickhouse_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。QEMU 在内存中启动临时 Linux 服务，仅向本机转发 HTTP 端口。
+
+[7 个入口](../dev/release-materials/provenance/core-storage-clickhouse-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。真实 ClickHouse 25.8.9.20 LTS 使用 MergeTree 验证建表、筛选、聚合、写入失败后恢复与空结果，Python 独立回读 6 行，覆盖 UInt64 最大值、Decimal、中文及转义、数组与 null。另测响应截断、隐含异常及丢失应答后不重发。两次归档一致。远程 TLS、其他客户端平台、原生 TCP 与流式读取待验证或开发。
 
 [neo4j 2.0.0](../lib/bindings/neo4j/README.md) 使用 Query API v2 执行参数化 Cypher 查询、读写图数据、读取更新统计及管理显式事务。使用安装了 cryptography 的 Python 执行 `python -B tools/check_neo4j_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

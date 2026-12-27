@@ -1,0 +1,46 @@
+import clickhouse
+
+func main(...) as int
+    int port = int(arg[1])
+    string password = file.readText(string(arg[2]))
+    auto db = clickhouse.Client(port=port, password=password, database="xl_test", timeoutMs=60000)
+    string table = "items_" + string(arg[3])
+    string label = "西湖 ' ?+&%#\t\n\\N\r末"
+    try
+        db.execute("CREATE TABLE {name:Identifier} (id UInt64, label String, amount Decimal(24, 2), note Nullable(String), tags Array(UInt16)) ENGINE=MergeTree ORDER BY id", {"name":table})
+        array<var> batch = [
+            {"id":"18446744073709551615", "label":label, "amount":"9007199254740993.17", "note":null, "tags":[1,2]},
+            {"id":3, "label":"东站", "amount":"-19.25", "note":"你好", "tags":[]},
+            {"id":7, "label":label, "amount":"40.00", "note":"\"ok\"", "tags":[65535]}
+        ]
+        db.insert(table, batch)
+        string sql = "SELECT id, label, amount, note, tags FROM {src:Identifier} WHERE label={key:String} AND id>{min:UInt64} ORDER BY id"
+        auto found = db.query(sql, {"src":table,"key":label,"min":3})
+        assert found.columnCount() == 5 and found.rowCount() == 2
+        assert found.column(0) == "id" and found.columnType(0) == "UInt64"
+        assert found.columnType(3) == "Nullable(String)"
+        assert string(found.get(0,"id")) == "7" and string(found.get(0,"note")) == "\"ok\""
+        assert string(found.value(1,0)) == "18446744073709551615"
+        assert string(found.get(1,"label")) == label
+        assert string(found.get(1,"amount")) == "9007199254740993.17"
+        assert found.get(1,"note") == null and int(found.get(1,"tags")[1]) == 2
+        auto empty = db.query(sql, {"src":table,"key":"' OR 1=1 --","min":0})
+        assert empty.columnCount() == 5 and empty.rowCount() == 0
+        try
+            db.query("SELECT not_a_column FROM {src:Identifier}", {"src":table})
+            assert false, "unknown column"
+        catch IOError problem
+        end
+        try
+            db.insert(table, [{"id":"invalid"}])
+            assert false, "invalid insert"
+        catch IOError problem
+        end
+        auto totals = db.query("SELECT count() AS n, sum(amount) AS total FROM {src:Identifier}", {"src":table})
+        assert string(totals.get(0,"n")) == "3"
+        assert string(totals.get(0,"total")) == "9007199254741013.92"
+    finally
+        db.close()
+    end
+    return 0
+end
