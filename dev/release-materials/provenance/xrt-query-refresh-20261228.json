@@ -1,0 +1,262 @@
+{
+  "scope": "XHTTP QueryParamsSnapshot.replaceFrom. Refill an existing snapshot from a new query and rewind the cursor.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "example": "xhttp/examples/refresh_query_snapshot.xl",
+  "compiler": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+  "providers": {
+    "xhttp": {
+      "dynamic": "9f4ad2990ff357d37076a76ad5428435d48960fb1aeccae7daaf826f121aa765",
+      "static": "7efe3ff794a562433eb089b941d97e2478262a0f98ad85c267252b10dc4cb626"
+    }
+  },
+  "expected": {
+    "examples": {
+      "match_query_fields": "true false true\ntrue true",
+      "query_and_form_encoding": "tag=hot%20pot&tag=tea%2Brice\ntag=hot+pot&tag=tea%2Brice",
+      "query_buffer": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+      "query_fields": "compact\nreverse\nformat=[]",
+      "query_mixed_fields": "hot tea\ndata bytes 2\npreview false",
+      "query_snapshot": "fruit=apple\nflag\ntag=\nfruit=pear",
+      "query_values": "sample 2 255\nflag\nempty\nsample 1 127",
+      "read_query_snapshot": "weather\nflag true\ndata 0 255",
+      "refresh_query_snapshot": "page 1\npage 2\nflag true",
+      "repeated_query_params": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2",
+      "reuse_query_snapshot": "2 true false\n1 false true"
+    },
+    "tests": {
+      "query_and_form_contract": "xhttp query and form codec checks passed",
+      "query_params_contract": "xhttp query parameter checks passed",
+      "query_snapshot_contract": "xhttp query snapshot checks passed",
+      "url_allocation_failures": "xhttp allocation failure checks passed"
+    }
+  },
+  "jit": 60,
+  "standalone": 60,
+  "linkages": [
+    "source",
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "catalogPrograms": 896,
+  "packageSha256": "02e5e6de58ca7f5bad62ed6c701fcb897a986180a21a00ac8b6a8520695b7b78",
+  "toolTests": 364,
+  "benchmark": {
+    "reference": "query_reference.c / queryReuseReference",
+    "cases": 38,
+    "processes": 532,
+    "pairs": 7,
+    "warm": 128,
+    "results": {
+      "static": {
+        "reader_new": {
+          "c": {
+            "medianMicroseconds": 4.115624960832065,
+            "medianAllocations": 3.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 30.728906040167203,
+            "medianAllocations": 6.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "reader_seek": {
+          "c": {
+            "medianMicroseconds": 0.22031235857866704,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 18.10000003388268,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "reader_refill": {
+          "c": {
+            "medianMicroseconds": 0.5304691512719728,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 17.9031253537687,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        }
+      },
+      "dynamic": {
+        "reader_new": {
+          "c": {
+            "medianMicroseconds": 3.9742185435898136,
+            "medianAllocations": 3.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 32.30781248930725,
+            "medianAllocations": 6.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "reader_seek": {
+          "c": {
+            "medianMicroseconds": 0.21562527763308026,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 18.237500171380816,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        },
+        "reader_refill": {
+          "c": {
+            "medianMicroseconds": 0.5320312084222678,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "medianMicroseconds": 18.267187442688737,
+            "medianAllocations": 0.0,
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "The reader owns a copy and retains the original query limits. A failure while copying discards partial data and rewinds to zero. A closed source is rejected before modifying the receiver.",
+    "Allocation failure injected for each backing array and disabled for the successful retry. Once capacity suffices, all refill samples in both linkage modes used zero XRT allocations and reallocations. Measured time still exceeds C.",
+    "Windows source, automatic, static and dynamic builds used the same program texts. The 895 archives remain unchanged. Linux tracked separately."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "refresh628/run1/expected.json": "5548220d2526fd8d45ee55b4ab7b6a05aa47f22a9a465833b39cbdfaa5e8aec1",
+    "refresh628/run1/pinned.json": "1da599174801db47c27018976c2973050786544d3c532c0103f74d5f618ffce4",
+    "refresh628/run1/build/build.json": "24110b1c040fe411ff9ca889fce4970389a609f69fb47e75ad135d41c0ed9a3d",
+    "refresh628/run1.log": "1bb061c2dfd0bc4312d292518921f31a7154876bce9448de4d9a0a318d7708b8",
+    "refresh628/run1/native.log": "356198718602fba0fc206c9d2e303082d7fca7c8f492c78622c2615d0637f2f6",
+    "refresh628/unit1.log": "bb2d6ad8d79a56e6ed75383d92375519d7e9876706cbdd777559796758ad6fdc",
+    "refresh628/unit1.json": "75726862dbcc04c0ed1ec9c9647251306ed6ef13386097d8ac5d3dcfcf3e3da6",
+    "refresh628/unit1-audit.json": "8e340cefbd43f50dc6e48c7b7c98fb0ed53591642228ab652aabea0e3588e08d",
+    "refresh628/unit.py": "eff47839db8e7afd5ac6926e13e2ababb2eb07e460c6e54992aa5549d421b9cc",
+    "refresh628/bench.py": "ec127c86ece230583cf34aef95d1b8a3041a6b9020da9cf5506f5cbc8e62b989",
+    "refresh628/bench1.log": "6f1b6b91d093515895e2b0b86e35ec8394c04bf307de860ab3cbbd72e05820c1",
+    "refresh628/check.py": "fbe220e0e4d4a994c7e88a26f161ecf51eb2fc6b78e51876fcecbac01a93a89e",
+    "refresh628/fast1.log": "7963498d76c737d06c189e973df4c22c8df1d01b62335303587f9bc0bb111f8c",
+    "refresh628/quick1.log": "9654ce14992ab34bc93ed04be1157adce20ccd09b080d3d75906fea5483b4fa5",
+    "refresh628/src/tools/check_xhttp_server_bench.py": "427bb1f72d3c19725c1363691c4c55dd8a20c5b6986d13f8ed58e08737d14da5",
+    "refresh628/src/tools/check_xrt_bench.py": "6197c567eec51ea80a9602b923132411237746a03e550a0248ca31b19c7f9ba7",
+    "refresh628/bench1/query/static/query-bench.exe": "12aba7902527e01af3d57a33fe43fa31f565f5ee05e3923e7633b5bb7b6236a4",
+    "refresh628/bench1/query/static/inputs.json": "772bcb1e7ee865da6e42aa7c86bebe27dad748fb1c9d38aa50a2f44409da5de6",
+    "refresh628/bench1/query-static.txt": "3ede017246cba1156413c9a80bd815bad1dbdbfc1c09f6b213671b513dfab437",
+    "refresh628/bench1/query/static/direct/report.json": "6bf930b67850f24220236fa337606ce04a7019053da8c5262c6dbb4ec9412b33",
+    "refresh628/bench1/query/static/direct/samples.jsonl": "8bfad834dca6be47322fdfc68d47cfde0a64e169cef511d690241ac5a42308c1",
+    "refresh628/bench1/query/static/snapshot/report.json": "aa4b6eb54a179386c605032c181a105b1957492b3f1a0ea66f8827ec18f7f7e0",
+    "refresh628/bench1/query/static/snapshot/samples.jsonl": "9bc13a6df655782a463a449bc0a797387932cc55c86607c72f8e2c30e66c33fb",
+    "refresh628/bench1/query/static/match/report.json": "d0e1083bdfa0627391c427cd60ca6f7d83ff470cbdc208c91b562d891ea93b03",
+    "refresh628/bench1/query/static/match/samples.jsonl": "b8814ad87d7c66825df6555d9124b71b9764c64f5628b34c693810a55e7aa730",
+    "refresh628/bench1/query/static/flags_text/report.json": "51963d0ce30ab2177bdf6ac3af65684047c8e4ee18044991b9ce613b8a425e1d",
+    "refresh628/bench1/query/static/flags_text/samples.jsonl": "50837cdfcf6881d299200ab2fa53f0e793735b1f277875adc705e00a9405e3f4",
+    "refresh628/bench1/query/static/flags/report.json": "3c8b08afef48746bf014b2a11919c66ca84663a17e50c57ec4eaed08083bbec8",
+    "refresh628/bench1/query/static/flags/samples.jsonl": "6850b5ebd266d8dae3d311b66b614f380da0588d880f7a29cbdf47e7c698edca",
+    "refresh628/bench1/query/static/snapshot_cursor/report.json": "022276ba796e403d2de20be866c9a332e49a5f953795efcf8a1d1278c726f118",
+    "refresh628/bench1/query/static/snapshot_cursor/samples.jsonl": "9d0951830c1661bed9f274182fd1f28336ff370b861038b560c264d4c0eccf5c",
+    "refresh628/bench1/query/static/snapshot_text/report.json": "a8489c1b36fe015781ea0b37ae238dd83b84e58f9fae80cf1c8c78e46b141f0c",
+    "refresh628/bench1/query/static/snapshot_text/samples.jsonl": "009efd48f072519fd521e6c7407feb0c68f24840d15c5b03173cb168f95bbe79",
+    "refresh628/bench1/query/static/snapshot_match/report.json": "a7a59dcf1c39f896aba762a8da3c6033bf13eb2fa7205974f4a62124710c3389",
+    "refresh628/bench1/query/static/snapshot_match/samples.jsonl": "d01d6fd8a19440cc614ef2792f3f65ba8659f49a9167af3a4e5403062051a621",
+    "refresh628/bench1/query/static/find_fields/report.json": "e117cbaefa0cb35c563b19dc4e80d9605a3ac61f48ef17a79f3fe071a871ebce",
+    "refresh628/bench1/query/static/find_fields/samples.jsonl": "844d53a3bdf2fffd51b9933f66191acb4c0d297c8803bddc92d88dbdc1d61ec4",
+    "refresh628/bench1/query/static/find_index/report.json": "c096d6045af39eaf404dd0b726be9c585ff04047d6db94806533ff26cab57899",
+    "refresh628/bench1/query/static/find_index/samples.jsonl": "aff5c29e956c53ffa04fc40321058916fbbc6194dbd8f4179bfe60716e88b68a",
+    "refresh628/bench1/query/static/find_bytes/report.json": "e97a4298b5f9280c8c341ef5449026503acdbb1cea423e8cc1b141299a1a2e05",
+    "refresh628/bench1/query/static/find_bytes/samples.jsonl": "6160909b6c353f075cbd250f8dd6af59f92e4e0904c5683575d120e54e9943c9",
+    "refresh628/bench1/query/static/find_value/report.json": "274d459ad4bacf24981a524917126b6bb7ddecf99e828a29abbbfdf06af2d798",
+    "refresh628/bench1/query/static/find_value/samples.jsonl": "9f7ba787a9f7561f85fd8a89cd9ff4c411befe0c45db5cc9b4f71360bc499f45",
+    "refresh628/bench1/query/static/buffer/report.json": "fea933047d2b19e13bb55be0e9a7d2317b8216a7a41a1523a9f5a7f4ca26d5a5",
+    "refresh628/bench1/query/static/buffer/samples.jsonl": "09a279be4c92e17e34b40d86796751ed8911ccd58b31f7ac94494e2e6d98d407",
+    "refresh628/bench1/query/static/snapshot_buffer/report.json": "d11d7ffa476aaae08def15044292cc9c0a0e6b41bb7fa70372b7a53dfe2aa578",
+    "refresh628/bench1/query/static/snapshot_buffer/samples.jsonl": "5704696db626e21d6403b60f3666930a16234e7410989c454a27da33c514799c",
+    "refresh628/bench1/query/static/clone_buffer/report.json": "c1278d4157aef3c1df9163c0fde0cbaa0c8952546ad6de54e6bb5a1fa1ac4d05",
+    "refresh628/bench1/query/static/clone_buffer/samples.jsonl": "67fa7426f7b79cc1996a651b1e5d1d9e01ed760cea3cdb52957405378aaf2f09",
+    "refresh628/bench1/query/static/reuse_buffer/report.json": "7ee72688347ea711bf61021a2811adf972b9df3ab183b5e1efdd82f6feab8bdc",
+    "refresh628/bench1/query/static/reuse_buffer/samples.jsonl": "840e1ba8cf1c0869c82b43f29c3b2524d819bc7281fdc5fc644d622d68b57427",
+    "refresh628/bench1/query/static/reader_new/report.json": "21c5fa5c0b843966c9a993da13a3419e5ad2cfe96bc9b18a43a4a583e3dae3af",
+    "refresh628/bench1/query/static/reader_new/samples.jsonl": "da4344cd34ef511183ccd5e4013a19149a9e7fa86164d0c03a7a27fa0a5e98b8",
+    "refresh628/bench1/query/static/reader_seek/report.json": "41e15f7b0dbc639c6f489f404a72db04efb68f87f9f13ddca82eaf0b382027d2",
+    "refresh628/bench1/query/static/reader_seek/samples.jsonl": "3d405cde8a84ae12f482be781dbe70b39961c8f5e130b20718ec788c8d04a57f",
+    "refresh628/bench1/query/static/reader_refill/report.json": "dcb1ff9b385765f9146cce6b667d8aad8264e7ae7d21a7eace84282c3e644738",
+    "refresh628/bench1/query/static/reader_refill/samples.jsonl": "7521503f298e964511b4e4be96345723520080f508e25816d3c06bb1e1843111",
+    "refresh628/bench1/query/dynamic/query-bench.exe": "f247485938f2fe96a1cd92b99314baa603e3a81f1443568868a148ad42be2dd6",
+    "refresh628/bench1/query/dynamic/inputs.json": "1632bb8d0b199a31a925fde7586924804bdf9d6d60c0cbd97f8fda68e85fd04d",
+    "refresh628/bench1/query-dynamic.txt": "8e0c454cf3aa26c51cd43abd5101c232a9f90d7f9cd50671b523a65571825504",
+    "refresh628/bench1/query/dynamic/direct/report.json": "a2fb7dc9e62e0ddbc1df9579b87e4cf98cc74d4949f70cb9f4f69b972f69b7a4",
+    "refresh628/bench1/query/dynamic/direct/samples.jsonl": "cc2f44e3bd4a949de1fc37ddadad13f8b0bf72143d6ac1bf292a624b93e56c06",
+    "refresh628/bench1/query/dynamic/snapshot/report.json": "e6d7c3d1d9dbcb9827bdc91f4d3224d3dacc61cd974ad5897c63dfb4addb5e41",
+    "refresh628/bench1/query/dynamic/snapshot/samples.jsonl": "75cd118d823558b4ba9663027695db0ef4752ae60f269fdbe3bf9908e86f42fe",
+    "refresh628/bench1/query/dynamic/match/report.json": "c0b592038eb3016788c1e29a92a753d6aa29e7baa9ba54206849de3fc31889e1",
+    "refresh628/bench1/query/dynamic/match/samples.jsonl": "07f441b99cac6f6264026c30fb732aa2f0062de7eb485b2ee48012796106ac56",
+    "refresh628/bench1/query/dynamic/flags_text/report.json": "8e22ac784956bda22d2281278ad9523198765ad738ffb5187178164876ff25ae",
+    "refresh628/bench1/query/dynamic/flags_text/samples.jsonl": "98361afbcb4723af6a741f18cd83fe783791f44be59f954a4dc96ff571e3e68f",
+    "refresh628/bench1/query/dynamic/flags/report.json": "06849b2c46e7feb7811b6a6c7c4656627a12d5010c4af71f852063a25ef2a4f0",
+    "refresh628/bench1/query/dynamic/flags/samples.jsonl": "e9a247f226967d24d49497d725b44a7ebe6ad41947260ff3d0f62601b5f36a63",
+    "refresh628/bench1/query/dynamic/snapshot_cursor/report.json": "df1aa612a4965136273f4e70ed5ac41e3396f1967b18257b6cacc32bf1d55dc2",
+    "refresh628/bench1/query/dynamic/snapshot_cursor/samples.jsonl": "bdc6644e99418be92ce71a87f085e47dfc950cfa817f0158c2e3b99683e0a2dd",
+    "refresh628/bench1/query/dynamic/snapshot_text/report.json": "14fa2490bbe84314693038b49316adb9db85332fa5876a8d682ba45e10ecbd20",
+    "refresh628/bench1/query/dynamic/snapshot_text/samples.jsonl": "e2205b7b720b09b88c59ad5d1e58a5d7c383b097129f858e50b15031031abbca",
+    "refresh628/bench1/query/dynamic/snapshot_match/report.json": "d08f8690c6644b09dd1c76eb05e518c0e2b2ec17111c837a4ba94c1ba6c5dea2",
+    "refresh628/bench1/query/dynamic/snapshot_match/samples.jsonl": "5df3039f8541a83b32474dc39740e88371f39ce287f4e5d50e689457ee8bbe49",
+    "refresh628/bench1/query/dynamic/find_fields/report.json": "18ee24793eaa94169572e08aea0e92dc52dedb3bc97d6625b3c28d198dbf42ef",
+    "refresh628/bench1/query/dynamic/find_fields/samples.jsonl": "5ea9d0639686a470338f04e68accff73942d710ab1b1812e8775ae47da8976cb",
+    "refresh628/bench1/query/dynamic/find_index/report.json": "56539ef736c0606bc854b592c81e4ff925da1d1c704b7f096d2b75d169173231",
+    "refresh628/bench1/query/dynamic/find_index/samples.jsonl": "7f96843381f914e8b6d23e34d58443d67673a83a56a73d993e1f069c275e305c",
+    "refresh628/bench1/query/dynamic/find_bytes/report.json": "132480fba3512317fe95247bdd9cf3d9cc2708cb0d651f31d6dafbe5e2b703bb",
+    "refresh628/bench1/query/dynamic/find_bytes/samples.jsonl": "f79313b7901a08e60251cbdeeac62aac87b9fed22ac81e8060474eca74cdd444",
+    "refresh628/bench1/query/dynamic/find_value/report.json": "de721e4b75aca202b2bad2b375bb02406543b066a047b3a35122eaa3b5713328",
+    "refresh628/bench1/query/dynamic/find_value/samples.jsonl": "630ffdd37f4694a1c1430c1561593a252158d96c71cd19e7f7ba58b607bfbdbd",
+    "refresh628/bench1/query/dynamic/buffer/report.json": "46fffb486f6849dde4500652ddc34e47281b09fc42787c63ed8ac271b3e2743e",
+    "refresh628/bench1/query/dynamic/buffer/samples.jsonl": "b54e5b2720fea2cdb391daca5d4d568b942afc3fec73da375830eb52f4dbed0f",
+    "refresh628/bench1/query/dynamic/snapshot_buffer/report.json": "dceae0736a41e0925c25d74dbbe0f1074d4628ca1b5732bec648c6be9bf82802",
+    "refresh628/bench1/query/dynamic/snapshot_buffer/samples.jsonl": "f03a1c952597bb7c695a7bfc172cb0d721b063e31c796edf3e623f6340dbf56a",
+    "refresh628/bench1/query/dynamic/clone_buffer/report.json": "dbb664e2af809d72432ee2f61ecd9a5282bb778e321d89c385e497dd0c11f5c2",
+    "refresh628/bench1/query/dynamic/clone_buffer/samples.jsonl": "953461bf4591ecae86e1e1c27a3db1a01d8ef81c2f5151172574dd90aafef28c",
+    "refresh628/bench1/query/dynamic/reuse_buffer/report.json": "45475e2871339d9576508a8d18a990642865d1550e07cce5ecd86c529d32937a",
+    "refresh628/bench1/query/dynamic/reuse_buffer/samples.jsonl": "5ea7df068ee5c133903ac4ea173fd4c6a85782132befda049c75ec4690985902",
+    "refresh628/bench1/query/dynamic/reader_new/report.json": "abb31f02b4d9a257c0e7f64385d8371d703394556602ceab221248e2eab00c9d",
+    "refresh628/bench1/query/dynamic/reader_new/samples.jsonl": "33aac245cdb4095fdfb25387f258bb481ce3e4bf609d12a6e64a780b5e309b36",
+    "refresh628/bench1/query/dynamic/reader_seek/report.json": "e93dcba50fd36c3f2b3ad5e8c9354278fcdb79e8cc8c5f36221876e16a517519",
+    "refresh628/bench1/query/dynamic/reader_seek/samples.jsonl": "a23f829cd188c887073f500bd9b8b279e761142bed68c6740977b77b10d2148d",
+    "refresh628/bench1/query/dynamic/reader_refill/report.json": "2e3abac0034496f815634c380e5faf6cf1c2a1ce53fc16029c6a53099ca660ce",
+    "refresh628/bench1/query/dynamic/reader_refill/samples.jsonl": "f9f4a4bcdaeca7f760e91920ef3295673cd6fbffd29c151bf4cd6db12926699e",
+    "refresh628/run1/source/report.json": "1aa7a90e7265dbd7faba486d68a68b93b86ca55f997e44cf3962655dd81277c8",
+    "refresh628/run1/source/refresh_query_snapshot/source/inputs.json": "7c1abf588a0f4098b5dad0d7967087a623f02e37a64d11026ab17c4a5e8a26ed",
+    "refresh628/run1/source/query_snapshot_contract/source/inputs.json": "f3b01f6859066e944ce76e0812b46ebb31b64f654744ff972e031a44732b78e5",
+    "refresh628/run1/source/url_allocation_failures/source/inputs.json": "7cb98a8eef1bc8f4b8b0e0ba4291478fa3c978927bf3ddfbc9a883c7b1799f59",
+    "refresh628/run1/native/report.json": "616fa2a5bbc96f67cd8d71498f08a6cb16e63db145ccc749dd3b697a2ac5100b",
+    "refresh628/run1/native/refresh_query_snapshot/auto/inputs.json": "3976ef2374d02e285c3970ab49b475caabe8a3f989240ba46df1428a2d7e664b",
+    "refresh628/run1/native/refresh_query_snapshot/static/inputs.json": "52ee727aed2526e913ed0d37f8b71f953e7846ded393ae6efcf4b9d62c2dbde7",
+    "refresh628/run1/native/refresh_query_snapshot/dynamic/inputs.json": "53441e87244c2374997c858a3e87ffdb9dadb981ac8c81b33d746a1d63913952",
+    "refresh628/run1/native/query_snapshot_contract/auto/inputs.json": "935e105ca7ca30648c3af319e14a63e77ebed00cadb67e56e1b2d359304fde99",
+    "refresh628/run1/native/query_snapshot_contract/static/inputs.json": "dd5888083af70363df268da6e2487cc8a3179abb6340dcd0d1762551cbfc4c63",
+    "refresh628/run1/native/query_snapshot_contract/dynamic/inputs.json": "50d691765cb4a3ecb96c17db9422030e1bc719bcf4e10c63999aa58c49fbf028",
+    "refresh628/run1/native/url_allocation_failures/auto/inputs.json": "416e6b78a01f31f6b379f64f1885fb21d7f9b7cbeac8fa6cb49397e3bf12c61c",
+    "refresh628/run1/native/url_allocation_failures/static/inputs.json": "06e5c8642246980a4319970be3d9542af30145e5f2501d339097824f5df5fb55",
+    "refresh628/run1/native/url_allocation_failures/dynamic/inputs.json": "6dc5819aac4a912cb61dc61a8c95134820d38cb64be179b4746ebe816c5f3b2c"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "0efeebe01a508dcce3218c1d91c6f51e9bcc07c43d2a90c1511342b187f649a3",
+    "lib/bindings/xhttp/src/query_params.xl": "b14c75092a12eee517d18bbd252e47ff4e37e9144162a782f577c6b42fed6d7d",
+    "lib/bindings/xhttp/examples/refresh_query_snapshot.xl": "5607f9de037c2180d54e2e7d9410b320af7e66d133d096517ee7e324c6fd4628",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "a6059decf37935978c92af2d9bfc250566e015f43916c881f6e1dda03a41caf5",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "17473f5dfa409c7a0b6aee680f0e8df380108d270dedf961ff5a639b9e374c25",
+    "lib/bindings/xhttp/bench/query.xl": "d5d08179a15629a7ac012068b485d0b00897520aca49d92e3729f5165c6f7dfe",
+    "lib/bindings/xhttp/README.md": "7a2ca5d7d8ec2e3ce51c95766d57ec8e6a32503a838363ea0e61c57d6985afe7",
+    "tools/check_xhttp_native.py": "6ed253b79eca8b1eadc85520e8e6b04729a8040357a38382a283daf12e8b92c2",
+    "tools/check_xhttp_query_bench.py": "d5415d97e12ed61dd273a66d21fc40d6947bf5c578f8f1d609fcd02e3c0d32ba",
+    "tools/check_xhttp_url.py": "8e2fba50671d5038c2480c5995b758668d9a5f275adf29e3bc7e06f67837e587",
+    "dev/extlibs/portable.lock.json": "d4191ba84228420ac6c83bbe17fbd8aebf0275430f342d08d96ddca7749886ad"
+  }
+}

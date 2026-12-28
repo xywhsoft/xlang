@@ -117,6 +117,47 @@ end
 
 // A prepared cursor needs no allocation to write into a reusable buffer.
 // A short destination must stay intact and must not consume the item.
+func checkReaderRefill(xhttp.QueryParams query)
+    auto config = xhttp.queryParamsConfig()
+    config.InitialBytes = c_size(0)
+    config.InitialPairs = c_size(0)
+    auto blank = xhttp.QueryParams.createEmpty(config)
+    for budget in range(3)
+        auto reader = xhttp.QueryParamsSnapshot.open(blank)
+        try
+            bool failed = false
+            bool injected = false
+            assert failAfter(uint64(budget))
+            try
+                reader.replaceFrom(query)
+            catch Error
+                failed = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert failed == injected and injected == (budget < 2)
+            if failed then
+                assert reader.count == 0 and reader.position == 0
+                reader.replaceFrom(query)
+            end
+            assert reader.count == 4 and reader.seek(reader.count)
+            assert failAfter(uint64(0))
+            try
+                reader.replaceFrom(query)
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert not injected and reader.count == 4 and reader.position == 0
+            assert query.count == 4
+        finally
+            reader.close()
+        end
+    end
+    blank.close()
+end
+
 func checkSnapshotSeek(xhttp.QueryParams query)
     check(func()
         auto snapshot = xhttp.QueryParamsSnapshot.open(query)
@@ -298,6 +339,7 @@ func checkQueryParams()
         assert(not unexpected)
         checkQueryBuffer(query)
         checkSnapshotBuffer(query)
+        checkReaderRefill(query)
         checkSnapshotSeek(query)
         checkRefill(query)
         checkQueryCursor(query, false)

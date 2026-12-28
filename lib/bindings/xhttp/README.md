@@ -56,6 +56,8 @@
 
 用 `peekText()`、`peekBytes()` 查看当前位置，或用 `textAt(index)` 按序号读取，都不会移动游标。`advance()` 前进一项，已到末尾时保持不动。`nextInto(output)` 把名称和值连续写入缓冲区，只有完整写入才会前进。`Found` 为真而 `Written` 为假时，按 `NameBytes + ValueBytes` 扩容并重试。需要再次遍历同一份数据时可调用 `seek(c_size(0))`。要保存更新后的查询内容，请重新打开快照。
 
+[更新游标快照](examples/refresh_query_snapshot.xl)时，调用已有快照的 `fields.replaceFrom(query)`。快照复制新字段并将读取位置移回开头，所有引用都能看到此次更新。只想重读同一批数据时，用 `seek(0)` 即可。快照保留创建时的容量限制，空间足够时可复用存储。若复制过程中遇到容量限制或分配失败，会抛出错误并清空快照，游标归零，可以再次尝试。源查询不会被改写。
+
 [反复更新同一个备份](examples/reuse_query_snapshot.xl)时，可先创建一次 `saved = xhttp.QueryParams.createEmpty()`，每次用 `saved.replaceFrom(query)` 保存独立副本。复制保留字段顺序、重复键、原始字节、无等号项与显式空值。关闭或清空原查询不会影响结果。目标容器沿用自己的大小限制，可预先调用 `saved.reserve(query.count, query.bytes)`。源和目标为同一对象时保持原样。
 
 此方法会清除旧备份。容量不足时自动扩容，若扩容失败或某项超过目标限制则抛出异常，目标为空，可以重试。若需保留上一次成功的结果，先用 `query.clone()` 创建独立对象，成功后再替换。

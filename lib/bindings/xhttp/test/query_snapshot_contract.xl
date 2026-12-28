@@ -507,7 +507,65 @@ func checkSnapshotReader()
     cursor.close()
 end
 
+func checkReaderReplacement()
+    auto limits = xhttp.queryParamsConfig()
+    limits.MaxValue = c_size(3)
+    auto seed = xhttp.QueryParams.parse("name=old&z", limits)
+    auto reader = xhttp.QueryParamsSnapshot.open(seed)
+    seed.close()
+    auto alias = reader
+    auto initial, oldKey, oldValue = reader.peekText()
+    assert initial == xhttp.XQUERY_NEXT_ITEM and reader.seek(reader.count)
+    auto source = xhttp.QueryParams.parse("a&k=&k=%00%FF")
+    alias.replaceFrom(source)
+    assert reader.position == 0 and reader.count == 3
+    source.clear()
+    auto bare, flag, noValue = reader.peekText()
+    assert bare == xhttp.XQUERY_NEXT_ITEM and (flag ?? "") == "a" and noValue == null
+    reader.advance()
+    auto empty, key, value = reader.peekText()
+    assert empty == xhttp.XQUERY_NEXT_ITEM and (key ?? "") == "k" and (value ?? "-") == ""
+    reader.advance()
+    auto buffer = Buffer(b"***")
+    auto data = reader.nextInto(buffer)
+    assert data.Written and buffer.toBytes() == b"k\x00\xff" and alias.position == 3
+
+    // The second field exceeds the limits of the original snapshot.
+    assert source.parseAppend("a=1&b=1234")
+    bool failed = false
+    try
+        reader.replaceFrom(source)
+    catch Error
+        failed = true
+    end
+    assert failed and alias.count == 0 and alias.position == 0
+    assert source.matchesAt(1, "b", "1234")
+    auto endInfo = alias.nextInto(buffer)
+    assert not endInfo.Found and buffer.toBytes() == b"k\x00\xff"
+    source.clear()
+    reader.replaceFrom(source)
+    assert reader.position == 0 and reader.count == 0
+    assert source.parseAppend("retry=ok")
+    reader.replaceFrom(source)
+    source.close()
+    auto retry, retryKey, retryValue = alias.peekText()
+    assert retry == xhttp.XQUERY_NEXT_ITEM and (retryValue ?? "") == "ok"
+
+    // A closed source is rejected before the copy is touched.
+    reader.advance()
+    bool rejected = false
+    try
+        reader.replaceFrom(source)
+    catch Error
+        rejected = true
+    end
+    assert rejected and reader.position == 1 and reader.count == 1
+    alias.close()
+    assert (oldKey ?? "") == "name" and (oldValue ?? "") == "old"
+end
+
 func main(...) as int
+    checkReaderReplacement()
     checkSnapshotReader()
     checkFindValue()
     checkReplacement()

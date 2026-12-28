@@ -1,0 +1,37 @@
+import xhttp
+
+// 逐页处理两次请求。刷新后继续使用同一个快照和游标。
+func main(...) as int
+    auto query = xhttp.QueryParams.parse("page=1")
+    try
+        auto fields = xhttp.QueryParamsSnapshot.open(query)
+        try
+            fields.advance()
+            assert fields.position == fields.count
+
+            // 原请求可以清空。快照保留第一批字段，直到显式更新。
+            query.clear()
+            assert query.parseAppend("page=2&flag")
+            auto first, name, page = fields.textAt(c_size(0))
+            assert first == xhttp.XQUERY_NEXT_ITEM
+            println(name ?? "", page ?? "")
+
+            fields.replaceFrom(query)
+            query.clear()
+            assert fields.position == 0
+            auto second, key, value = fields.peekText()
+            assert second == xhttp.XQUERY_NEXT_ITEM
+            println(key ?? "", value ?? "")
+
+            fields.advance()
+            auto last, option, data = fields.peekText()
+            assert last == xhttp.XQUERY_NEXT_ITEM
+            println(option ?? "", data == null)
+        finally
+            fields.close()
+        end
+    finally
+        query.close()
+    end
+    return 0
+end

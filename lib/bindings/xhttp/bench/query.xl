@@ -299,6 +299,34 @@ end
 
 // Compare rebuilding the snapshot with reading one immutable copy repeatedly.
 // Both implementations prepare the shared buffer before starting the timer.
+// Both sides refill a private copy and read all four fields on every pass.
+func measureRefill(xhttp.QueryParams input, bool native, int count)
+    auto output = Buffer(16)
+    assert output.resize(16)
+    if native then
+        auto copy = input.clone()
+        auto before = heap()
+        auto start = now()
+        assert reuseReference(input, copy, output, c_size(count))
+        auto elapsed = now() - start
+        auto after = heap()
+        copy.close()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    else
+        auto fields = xhttp.QueryParamsSnapshot.open(input)
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            fields.replaceFrom(input)
+            readSnapshot(fields, output)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        fields.close()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    end
+end
+
 func measureReader(xhttp.QueryParams input, bool native, bool rewind, int count)
     auto output = Buffer(16)
     assert output.resize(16)
@@ -354,11 +382,15 @@ func main(...) as int
     bool reuse = args[3] == "reuse_buffer"
     bool value = args[3] == "find_value"
     bool reader = args[3] == "reader_new" or args[3] == "reader_seek"
-    assert reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool refill = args[3] == "reader_refill"
+    assert refill or reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if reader then
+    if refill then
+        measureRefill(input, native, 1)
+        measureRefill(input, native, int(args[2]))
+    elseif reader then
         bool rewind = args[3] == "reader_seek"
         measureReader(input, native, rewind, 1)
         measureReader(input, native, rewind, int(args[2]))

@@ -120,6 +120,7 @@ export extern "XL6XhttpQuerySnapshot*" class QueryParamsSnapshot @header("xlang_
     extern "xl6XhttpQuerySnapshotCount" @no_raise @c_const(0) get count() as c_size
     extern "xl6XhttpQuerySnapshotPosition" @no_raise @c_const(0) get position() as c_size
     extern "xl6XhttpQuerySnapshotSeek" @no_raise func seek(c_size index) as bool
+    extern "xl6XhttpQuerySnapshotReplaceFrom" @no_raise @c_const(1) @c_result("bool_status") func replaceFrom(QueryParams source)
     extern "xl6XhttpQuerySnapshotTextAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"text") @c_output_view(4,"text") func textAt(c_size index) as (c_int,string?,string?)
     extern "xl6XhttpQuerySnapshotText" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"text") @c_output_view(3,"text") func peekText() as (c_int,string?,string?)
     extern "xl6XhttpQuerySnapshotBytes" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func peekBytes() as (c_int,bytes?,bytes?)

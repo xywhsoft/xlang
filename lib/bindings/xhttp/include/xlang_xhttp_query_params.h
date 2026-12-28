@@ -328,6 +328,15 @@ static inline bool xl6XhttpQuerySnapshotSeek(XL6XhttpQuerySnapshot* snapshot, si
     return true;
 }
 
+/* Like QueryParams.replaceFrom, a failed refill leaves an empty copy.
+   Its cursor must never point past the new end, even on allocation failure. */
+static inline bool xl6XhttpQuerySnapshotReplaceFrom(XL6XhttpQuerySnapshot* snapshot,
+    const xqueryparams* source)
+{
+    snapshot->index = 0;
+    return xl6XhttpQueryParamsReplaceFrom(snapshot->params, source);
+}
+
 static inline int xl6XhttpQuerySnapshotTextAt(const XL6XhttpQuerySnapshot* snapshot, size_t index,
     int* state, xstrview* name, xstrview* value)
 {
