@@ -58,6 +58,11 @@ def main():
     run('ir', [driver, source, 'ir-lowered', out/'ir.json'])
     text=generated.read_text(encoding='utf-8-sig')
     assert 'xl6SyncCallbackBeginV1' in text and 'xl6SyncCallbackEnterV1' in text
+    # Five pairs use nine direct arguments. The saved function still goes
+    # through BeginV1. Two required events and one owner-bound event use the
+    # same direct adapter ABI and keep the thread and view checks.
+    assert text.count('xl6SyncCallbackBeginDirectV1(') == 12
+    assert text.count('.direct=(void (*)(void))xlir_closure_invoke_') == 12
     assert 'xl6NativeCallbackRuntimeV1Get()->Create' not in text
     assert 'xl6ForeignScopeBeginV2(&lifetime,NULL)' in text
     runtime = runtime_directory(root)/'xl.dll' if os.name=='nt' else Path(build['RuntimeLibrary'])

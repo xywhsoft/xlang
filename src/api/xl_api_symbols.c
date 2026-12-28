@@ -466,6 +466,7 @@ static int xlVisitDefaultTccApiSymbols(XL_ApiSymbolVisit visit, void* user)
     if (!visit(user, "xl6NativeCallbackCreateSharedAdapterV1", (const void*)xl6NativeCallbackCreateSharedAdapterV1)) return 0;
     if (!visit(user, "xl6TransferServicesFromLeaseV1", (const void*)xl6TransferServicesFromLeaseV1)) return 0;
     if (!visit(user, "xl6TransferServicesProcessResidentV1", (const void*)xl6TransferServicesProcessResidentV1)) return 0;
+    if (!visit(user, "xl6SyncCallbackBeginDirectV1", (const void*)xl6SyncCallbackBeginDirectV1)) return 0;
     if (!visit(user, "xl6SyncCallbackBeginV1", (const void*)xl6SyncCallbackBeginV1)) return 0;
     if (!visit(user, "xl6CallbackFailureRecordV1", (const void*)xl6CallbackFailureRecordV1)) return 0;
     if (!visit(user, "xl6CallbackFailureTakeV1", (const void*)xl6CallbackFailureTakeV1)) return 0;

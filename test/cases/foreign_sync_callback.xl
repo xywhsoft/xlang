@@ -27,6 +27,7 @@ extern "sync_action" @no_raise @c_sync_callback(0,-1,0,"last","test/cases/foreig
 extern "sync_scalar" @no_raise @c_sync_callback(0,-1,-9,"last","test/cases/foreign_sync_callback.h") func scalar(Scalar? callback,c_int seed,c_int count) as c_int
 extern "sync_pair" @no_raise @c_sync_callback(0,-1,-9,"last","test/cases/foreign_sync_callback.h") @c_sync_callback(1,-1,-8,"first","test/cases/foreign_sync_callback.h") func pair(Scalar first,Scalar second) as c_int
 extern "sync_event" @no_raise @c_sync_callback(0,-1,-9,"last","test/cases/foreign_sync_callback.h") func event(Handler? callback,c_int mode) as c_int
+extern "sync_event" @no_raise @c_sync_callback(0,-1,-9,"last","test/cases/foreign_sync_callback.h") func requiredEvent(Handler callback,c_int mode) as c_int
 typedef SliceHandler = func(Slice) as c_int
 extern "sync_bytes" @no_raise @c_sync_callback(0,-1,-9,"last","test/cases/foreign_sync_callback.h") @c_callback_span(0,0,"const unsigned char*","size_t") func bytesCall(SliceHandler callback,c_int mode) as c_int
 extern "sync_enable_debug" @no_raise func enableDebug()
@@ -55,8 +56,42 @@ class Saved
  Slice? slice
  int calls=0
 end
+// Only the function names passed directly to a synchronous parameter may skip closure allocation.
+func directStep(c_int value) as c_int
+ return value + 4
+end
+func directFailure(c_int value) as c_int
+ throw RuntimeError "direct callback failed"
+ return value
+end
+func directEvent(Event item) as c_int
+ return item.code
+end
+func checkDirect()
+ assert pair(directStep,directStep)==13
+ Scalar kept=directStep
+ assert pair(kept,directStep)==13 and pair(kept,kept)==13
+ countersBegin()
+ int count=0
+ while count<100
+  assert pair(directStep,directStep)==13
+  count+=1
+ end
+ countersEnd()
+ failAfter(0)
+ assert pair(directStep,directStep)==13
+ failAfter(-1)
+ bool ordered=false
+ try
+  auto ignored=pair(directStep,directFailure)
+ catch error
+  ordered=error.message=="direct callback failed"
+ end
+ assert ordered
+end
 func main(...) as int
  enableDebug()
+ checkDirect()
  int add=4
  Scalar plus=func(c_int x) as c_int
   return x+c_int(add)
@@ -81,6 +116,7 @@ func main(...) as int
  func(Scalar?,c_int,c_int) as c_int invoke=scalar
  assert invoke(plus,1,3)==18
  Root root=create()
+ assert root.applyEvent(directEvent)==11
  assert root.apply(func(Root borrowed) as c_int
   return 3
  end)==3
@@ -121,6 +157,7 @@ func main(...) as int
   assert virtualEvent.apply(echo)==11
   return (e.child as Event).code
  end
+ assert requiredEvent(directEvent,0)==11
  assert event(inspect,0)==12 and saved.calls==1 and event(null,0)==0
  bool expired=false
  try
@@ -138,6 +175,13 @@ func main(...) as int
    rejected=true
   end
   assert rejected and saved.calls==1
+  rejected=false
+  try
+   auto value=requiredEvent(directEvent,c_int(mode))
+  catch error
+   rejected=true
+  end
+  assert rejected
   mode+=1
  end
  auto sliceHandler=func(Slice slice) as c_int

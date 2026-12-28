@@ -3,21 +3,32 @@
 #include "src/api/xl_foreign_error.h"
 #include <stdlib.h>
 
-bool xl6SyncCallbackBeginV1(XL6_SyncCallbackContextV1* context,const XL6_CodeOwner* owner,XL6_Closure* closure,uint64_t signature)
+static bool begin_sync(XL6_SyncCallbackContextV1* context,const XL6_CodeOwner* owner,XL6_Closure* closure,uint64_t signature)
 {
     if(!context || (uintptr_t)context%_Alignof(XL6_SyncCallbackContextV1) || context->self || context->boundary.self || context->boundary.previous || context->boundary.thread ||
         context->activity.self || context->activity.identity.size || context->activity.identity.context ||
         context->activity.identity.acquire || context->activity.identity.release || context->activity.previous || context->activity.next || context->activity.threadId ||
         context->closure.closure || context->closure.code.lease || context->closure.code.previous ||
         context->closure.code.next || context->closure.code.threadId || context->active || context->signature || context->firstError || context->completed ||
-        xrtAtomic32Load(&context->failed,XMEMORY_RELAXED) || !closure || !signature ||
-        !xl6ClosureOwnershipAdapterV1(xl6ClosureRuntimeV1Get()->Ownership(closure))){
+        xrtAtomic32Load(&context->failed,XMEMORY_RELAXED) || !signature ||
+        (closure && !xl6ClosureOwnershipAdapterV1(xl6ClosureRuntimeV1Get()->Ownership(closure)))){
         xrtSetErrorKind(XERR_ARGUMENT);return false;
     }
     if(!xl6ForeignCallbackEnterV1(&context->boundary))return false;
     xl6CodeActivityEnterV1(&context->activity,owner);
-    xl6ClosureRuntimeV1Get()->Enter(&context->closure,closure);
+    if(closure)xl6ClosureRuntimeV1Get()->Enter(&context->closure,closure);
     context->signature=signature;context->self=context;return true;
+}
+bool xl6SyncCallbackBeginV1(XL6_SyncCallbackContextV1* context,const XL6_CodeOwner* owner,XL6_Closure* closure,uint64_t signature)
+{
+    if(!closure){xrtSetErrorKind(XERR_ARGUMENT);return false;}
+    return begin_sync(context,owner,closure,signature);
+}
+bool xl6SyncCallbackBeginDirectV1(XL6_SyncCallbackContextV1* context,const XL6_CodeOwner* owner,uint64_t signature)
+{
+    /* The adapter is in this caller's code image. Its activity and callback
+     * boundary cover the whole native invocation, including nested entries. */
+    return begin_sync(context,owner,NULL,signature);
 }
 bool xl6SyncCallbackEnterV1(XL6_SyncCallbackContextV1* context,uint64_t signature,XL6_SyncCallbackScopeV1* scope)
 {
@@ -84,7 +95,7 @@ xl6_error_result xl6SyncCallbackEndV1(XL6_SyncCallbackContextV1* context)
     else if(errors.previous_diagnostic){
         xrtSetErrorTake(xrtErrorRef(errors.previous_diagnostic));xl6ErrorScopeCaptureFailure(&errors);
     }
-    xl6ClosureRuntimeV1Get()->Leave(&context->closure);
+    if(context->closure.closure)xl6ClosureRuntimeV1Get()->Leave(&context->closure);
     if(xrtGetError())xl6ErrorScopeCaptureFailure(&errors);
     /* A native adopter/cleanup that violates the nonescaping contract may
      * still attempt a callback while this stack frame exists. Enter rejects

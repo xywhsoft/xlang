@@ -1,0 +1,134 @@
+{
+  "scope": "Source-level qualification of named synchronous callback adapters. No installation or all-package performance claim.",
+  "base": "4e00b5e60e3b2dd5ebe9d8df867f43162e4c280c",
+  "sites": {
+    "fixture": {
+      "direct": 12,
+      "closure": 41
+    },
+    "owner": {
+      "direct": 2,
+      "closure": 0
+    },
+    "xws": {
+      "direct": 1,
+      "closure": 1
+    },
+    "xws-group": {
+      "direct": 2,
+      "closure": 3
+    }
+  },
+  "entry": "xl6SyncCallbackBeginDirectV1",
+  "xrtChange": false,
+  "contextLayoutChanged": false,
+  "replay": [
+    {
+      "debug": false,
+      "direct": 12,
+      "closure": 41
+    },
+    {
+      "debug": true,
+      "direct": 0,
+      "closure": 53
+    },
+    {
+      "debug": false,
+      "direct": 12,
+      "closure": 41
+    }
+  ],
+  "mutationTests": {
+    "contracts": 13,
+    "rejected": 199,
+    "emptyOutputs": 398
+  },
+  "windows": {
+    "generatedC": "TCC with rebuilt compiler, C emitter, runtime entry and API registry, reusing other bootstrap objects",
+    "wrongThread": true,
+    "wrongFiber": true,
+    "hostCalls": 1000,
+    "runtimeOomIterationsPerPath": 1000
+  },
+  "linux": {
+    "abi": "Linux x86-64",
+    "guest": "QEMU TCG",
+    "hostCalls": 1000,
+    "wrongThread": true,
+    "ir": "Native ELF compiler probe",
+    "fixture": "Recompiled C output from the Windows emitter, linked to Linux runtime objects"
+  },
+  "limits": [
+    "The outer host acquires and releases code once per export. The two direct callbacks in it add no leases. An initial assertion incorrectly assumed no host lease.",
+    "Counts distinguish direct and saved callbacks. Performance and SDK integration are measured separately."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "direct643/probe.c": "06879fccb7f5ca4eacdb1a1ced2deed378b0a353dd8823a54d92f483ee5d3d05",
+    "direct643/inspectTcc.py": "598d0f7106c6f4711059e46a1cfe4310bda46aa807d4c7f997d4398720e1db34",
+    "direct643/managed.py": "e08c86449a09714087dec068c2bd677aeac779602e59370075aefd457dfff304",
+    "direct643/debug.py": "7b038f302d48a0ef23b5364c60d9af7d47ba46587a9c00e8d0b94c096d32f1db",
+    "direct643/own.py": "0813729fd797dacbc056e54a55e1c0ebca05a21a06550ec6a10f56cfe8194504",
+    "direct643/syntaxWs.py": "e5eb8815861e367318f309ab1ac42c8b90fb490a74b1acc83b60989e7f933f9c",
+    "direct643/try2.log": "3a23df60234406d15ce64c0622839ddfa37c6ae735736c4ccafd947ceab3b2cc",
+    "direct643/try2/rt.txt": "6ec4ec6fdf13cd5b286c54f8d577b91255ac96a2bca1adce54c2d3b251404ee7",
+    "direct643/try2/runtime.exe": "141cf7d036b776cf0a3a0c5dd4dccc3c68cfe14d89e6363831648cef8fa684e8",
+    "direct643/try2/probe.rsp": "217a5b05cdd206f3181b997bf2f1a0ccd8e105ad1e40b1708ab1df9514cf4112",
+    "direct643/try2/probe.exe": "5e50c6fe2e0443c3830194308e08d1f93303e11ae332c05fe009413877e760b7",
+    "direct643/managed2.log": "c9ac9e42fbcd7dc8ffc2df532dcc6490730e6f2d2bb2b1455d6fc0a28c51513e",
+    "direct643/managed2/managed.exe": "bfeb3531a0e7bccb2615f98fdf838100faccfefc7b2b6d39c3fd0f1e9048f551",
+    "direct643/managed2/sync.c": "d77bc4ac939c2e2533a37edde93d4fd40763cc9fda4fd6e44df65ea564db9c78",
+    "direct643/managed2/ir.txt": "01282111c670f2ffc4d507b14667b8f28853c7bdbd34cd5b5b718dd05c8f77cd",
+    "direct643/managed2/check.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "direct643/emission.c": "d446bef7ff40a53c1dbb66278b38b1bacc02c962410e503ff60b6366d41f75b8",
+    "direct643/debug1.log": "81ef58618235c12b22cb1ece18412a9cdc858b69dafaec364fd05cb676d97532",
+    "direct643/debug1/ir-test.txt": "5b6decc2657bcbc9bc8a1c4d88d7aab00ec3af3354de9709f87b934e172cf300",
+    "direct643/debug1/mutations.exe": "ec162f92c206ef9c9c8989f38c5443fed7c13706cbf75ce4cd79407144cc27bf",
+    "direct643/own1.log": "7cb5812a51be89b245cf90ecca8dae1543c89cae25f6d57f3d367c52caa4495e",
+    "direct643/own1/check.txt": "a01ddd55fd4dac3dca770b55e44d7a60126330e0c748a6b5588bf21b638142f3",
+    "direct643/own1/owner-check.exe": "9da2e5745958f205f6c85d6524aff11af855e298f89cb00d9ef25e2fd42c93a6",
+    "direct643/syntax1.log": "e8f689c92013a5ecc31c3c210851ea053d80acb6c7ddae17aa9832746cf57581",
+    "direct643/ws1/owner.c": "c7ab58d282132b9018f7d246f5166743c03e37db4c8254ddec6fe5ae1a9f9d84",
+    "direct643/ws1/ws.c": "193f976fb93af11190393c4ffb592e90d9141d902a14f344064b6c965e6b4f7d",
+    "direct643/ws1/group.c": "0a284b53d14f6281755c23246ca167e0c6167924c593cab68d6a20ec21def3f0",
+    "linux642/cross.py": "bb49135db3ec44579302351953ce1073ee005edd02b800b3050e3a5fbd855c7f",
+    "linux642/units.py": "45baedf0d7d3dd9be336dede5a4f62f1549c99d70726e665cdae5fcf827102e3",
+    "linux642/units1.log": "ec7da0901eca9c3fc3fdbfd469bf509fde06550568b5da55c09fcc94a0324c74",
+    "linux642/plan.json": "346c20441dfef645c7c3b822791ee33974d68e48c4936c8ed66e76c52c656b8d",
+    "linux642/owner_entry.c": "2550fe440204edadc63aaaeacd76c49efaec4cf3a854ec328f31c7de8ee17c68",
+    "linux642/debugEntry.py": "fd3ba43b9220cc78d947f894a5cf7db31e23dfb5490a90d7f6c9d8a1adecc9e7",
+    "linux642/debug3/debug.json": "a17232daac5e91bf0b0fcea5f8a858f2d48d04dd72dcb782ae614959f229c52d",
+    "linux642/debug3/steps.log": "8ce34a12dd9ff98e07146020365a25cb39046622b6b5f17983975d9d21457822",
+    "linux642/debug3.log": "59ccafdd2211becd429e2e2d73db8f927f9faa732eec0b97464dc28726614067",
+    "linux642/link1/proof.json": "be53b0929a6fccb22775c833b685ec1c66cec1181cbef34dce20083689daa5b9",
+    "pass25e-467/linux.py": "2e69eeafc8af4b133edabb4a917a2e37de45a254389899198ab7dd6c23a0e578",
+    "pass25e-467/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-467/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-467/start": "b9c0f8331699588409d58326272d6f78d162689a2be1e3258623910f7af997fe",
+    "pass25e-467/inputs/verify.py": "e84ab855488f7addea1225a9c09fa6ef8292be835e160ed70cf9c5b3567a57cc",
+    "pass25e-467/pinned.json": "28c32245c52d2f573075501b741ec9967abe9886b72e118bafdf245d0d241535",
+    "pass25e-467/vm.log": "b5fdbf91ebdec8f7c7fa3e9ca51c1e061745f9eaa1a9606afe2957d18e4314a6",
+    "pass25e-467/check3.log": "72e9bc1ee860341b2ea0d1e06f0dea9904d9a044157343f51acbc950a4696d5f",
+    "pass25e-465/inputs/owner.xl": "6ef42402f23b63e92d5f085e1431e0708abff912cb9d090bac3f1d5688e8d04b",
+    "pass25e-465/inputs/owner.h": "069351c66c94c6f5b01b2c322b0ec90a347584e26fd81fb7190b43769d014f83"
+  },
+  "sourceSha256": {
+    "src/runtime/xl6_sync_callback.c": "6fac5e6eac78a7487e9d29eed025b54f948ebad874f48bd0827fb74710d49e63",
+    "src/runtime/xl6_sync_callback.h": "4d47490b3d7e12720b15fd1d4c4a037b200ede9857ba0d5796ad5ba4c7fad7cd",
+    "src/api/xl_api_symbols.c": "9acab38c4a9e803f969ee7efc83754ecc85b4844246dd0cb80dc93c246acbedc",
+    "src/compile/xl6_artifact_runtime_symbols.inc": "a5db1f037a328ada1fa43683396781b1577a8b45ecfbab00258a762af085e651",
+    "src/cgen/xl6_ir_cgen_native_dependencies.c": "fcbbe042a59e56a6b8784f2a5f847b60ead7f3dca530891f9b9370c0c4d7c7c3",
+    "src/cgen/xl6_ir_cgen_native_callback.c": "ae82ae204e8dc8672e2d1d04989b65553ef59e8d1c3d79ca915c57bcf49e74e0",
+    "src/cgen/xl6_ir_cgen_instruction_contract.c": "266526b6ab28f56f590591f3895abc4b5035a007f7b8e0e5c8f7e712c9a5d295",
+    "src/cgen/xl6_ir_cgen_instruction_emit.c": "b5441c6d44a268bf46682870a8306bf769b072316385efffac3c46a9a8e50aa8",
+    "src/cgen/xl6_ir_cgen_function_emit.c": "43837d8c62097e1d49423b6177d4a79a9c6d7b31a1cfde0c8618f5f3331ebb06",
+    "src/cgen/xl6_ir_cgen_direct_sync.c": "03674300ee8dd195926dfc8340750560e0889760aa85fd0da10cec53ea223fc6",
+    "src/cgen/xl6_ir_cgen.c": "8daa4dfb0531194f7888d7ef8b790ad3ce8ca86a66f9bb82369cf976b43517ca",
+    "test/cases/foreign_sync_callback_runtime.c": "ff860802fca87fdd9489f38cbfdee28fa77642d98cf6ce143bd1338e9183b0e4",
+    "test/cases/foreign_sync_callback.xl": "8307ccc55f02fd977363eba9a9c77e103cd1aa42a16a0b431f6d7904cc131e73",
+    "tools/check_foreign_sync_callback.py": "8e5528ae66c379c2983ee29f4126b5a650b42442004239fc23abf4b49664195f",
+    "test/cases/foreign_sync_callback_ir.c": "d446bef7ff40a53c1dbb66278b38b1bacc02c962410e503ff60b6366d41f75b8",
+    "docs/foreign-declarations.md": "e6bd983141fd6fffef827bdde3507d5096c3b7bd27418288c0b6f713aa84313a"
+  }
+}

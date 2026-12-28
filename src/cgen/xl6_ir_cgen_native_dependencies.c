@@ -737,7 +737,8 @@ int xl6IrCgenVisitResidentSymbolsForPlan(const XL6_IrCgenPlan* plan,
             if(target->parameterPhysicalAbis[p]==XL6_IR_CALL_PARAMETER_PHYSICAL_SYNC_C_CALLBACK){
                 const XL6_ForeignParameterContract* row=xl6IrForeignParameterGet(module,target,p);
                 const XL6_IrType* signature=xl6IrForeignCallbackSignature(module,target,p);
-                if(!row || !signature || !visitor(context,"xl6SyncCallbackBeginV1") || !visitor(context,"xl6SyncCallbackEndV1") ||
+                if(!row || !signature || !visitor(context,"xl6SyncCallbackBeginV1") ||
+                    !visitor(context,"xl6SyncCallbackBeginDirectV1") || !visitor(context,"xl6SyncCallbackEndV1") ||
                     !visitor(context,"xl6SyncCallbackCompleteV1") || !visitor(context,"xl6SyncCallbackEnterV1") || !visitor(context,"xl6SyncCallbackLeaveV1") || !visitor(context,"xl6SyncCallbackReportV1"))return 0;
                 if(row->callbackOwnerIndexPlusOne && (!visitor(context,"xl6ForeignViewCallBeginV1") || !visitor(context,"xl6ForeignViewCallEndV1")))return 0;
                 for(size_t a=0;a<signature->paramCount;++a){

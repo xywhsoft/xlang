@@ -8484,3 +8484,13 @@ IDE 从 25 个包中各运行一个范例，另测 `find_provider`、`observe_co
 25 个包中的 893 个独立范例在 Windows 上全部通过 JIT 和独立编译运行，两份输出均与预期一致。未复用旧批次的运行结果。另核对了每个独立程序的输入清单、产物摘要和对应范例，涉及 1,675 个文件和 3 个系统库。
 
 新增的 [XHTTP 范例](../lib/bindings/xhttp/examples/read_query_snapshot.xl)演示如何在快照上定位字段，区分无值标志和二进制数据。两种运行方式都读回了 `weather`、`flag true` 和 `data 0 255`。
+
+## 2026-12-28 具名函数的同步回调
+
+[语言规则](foreign-declarations.md#同步捕获回调与独立-epoch) · [源码验证记录](../dev/release-materials/provenance/xrt-sync-adapters-20261228.json) · [XWS 用例](../lib/bindings/xws/bench/close_workload.xl) · [XWS-Group 用例](../lib/bindings/xws-group/bench/result_workload.xl)
+
+普通编译模式下，编译器可以省去只用作本次同步回调的临时闭包。生成的代码用 `xl6SyncCallbackBeginDirectV1` 登记活动，回调函数与调用者必须在同一代码模块中。分配失败、错误优先级、借用期限和线程限制仍由测试覆盖。该入口需要新版编译器和运行库配套使用，XRT 源码和既有上下文布局不变。
+
+Windows 和 Linux x64 各让同一个导出函数运行 1,000 次。每次进入宿主导出接口取得一次代码引用，内部两次回调没有增加引用，退出后活动记录和引用均归零。两个平台均连续生成三次 C 代码，普通模式有 12 处直接调用和 41 处闭包调用，调试模式有 53 处闭包调用，恢复普通模式后结果与第一次相同。每个平台还检查了 199 种无效中间表示，生成 C 源码和头文件的 398 次尝试均被拒绝且输出为空。
+
+Linux 使用 QEMU 运行原生校验器，并用 Linux 目标编译器重新编译 Windows 生成的测试代码。这里只记录源码验证，独立工具链、共享模块、性能和分发包另行核对。

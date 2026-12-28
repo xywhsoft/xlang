@@ -42,8 +42,28 @@ int main(void)
     assert(xl6SyncCallbackBeginV1(&context,NULL,closure,7));assert(!xl6SyncCallbackEnterV1(&context,8,&scope));xrtClearError();clean_result(xl6SyncCallbackEndV1(&context));
     assert(xl6SyncCallbackBeginV1(&context,NULL,closure,7));clean_result(xl6SyncCallbackCompleteV1(&context));
     xl6SyncCallbackReportV1(&context,(xl6_error_result){false,NULL});xl6_error_result late=xl6SyncCallbackEndV1(&context);assert(!late.ok && !late.error);
+    assert(!xl6SyncCallbackBeginV1(&context,NULL,NULL,7));xrtClearError();
+    assert(!xl6SyncCallbackBeginDirectV1(&context,&owner,0));xrtClearError();
+    assert(xl6SyncCallbackBeginDirectV1(&context,&owner,7));
+    assert(xl6CodeOwnerScopeActive(&owner) && !xl6CodeOwnerScopeActive(&callbackOwner));
+    assert(!xl6SyncCallbackBeginDirectV1(&context,&owner,7));xrtClearError();
+    assert(!xl6SyncCallbackEnterV1(&context,8,&scope));xrtClearError();
+    assert(xl6SyncCallbackEnterV1(&context,7,&scope) && !scope.closure);
+    assert(xl6SyncCallbackEnterV1(&context,7,&nested) && !nested.closure);
+    clean_result(xl6SyncCallbackLeaveV1(&nested,(xl6_error_result){true,NULL}));
+    clean_result(xl6SyncCallbackLeaveV1(&scope,(xl6_error_result){true,NULL}));
+    xl6SyncCallbackReportV1(&context,(xl6_error_result){false,xrtErrorCreate(XERR_STATE,"sync",17,"direct")});
+    assert(!xl6SyncCallbackEnterV1(&context,7,&scope));xrtClearError();
+    xl6_error_result direct=xl6SyncCallbackCompleteV1(&context);
+    assert(!direct.ok && direct.error && xrtErrorKind(direct.error)==XERR_STATE);xrtErrorFree(direct.error);
+    assert(!xl6SyncCallbackEnterV1(&context,7,&scope));xrtClearError();
+    clean_result(xl6SyncCallbackEndV1(&context));
+    assert(!xl6CodeOwnerScopeActive(&owner));
     xmemdebugsnapshot before,after;xrtMemDebugSnapshot(&before);assert(xrtMemDebugFailAfter(0));
     for(unsigned i=0;i<1000;++i){
+        assert(xl6SyncCallbackBeginDirectV1(&context,NULL,7));assert(xl6SyncCallbackEnterV1(&context,7,&scope));
+        clean_result(xl6SyncCallbackLeaveV1(&scope,(xl6_error_result){true,NULL}));
+        clean_result(xl6SyncCallbackCompleteV1(&context));clean_result(xl6SyncCallbackEndV1(&context));
         assert(xl6SyncCallbackBeginV1(&context,NULL,closure,7));assert(xl6SyncCallbackEnterV1(&context,7,&scope));
         clean_result(xl6SyncCallbackLeaveV1(&scope,(xl6_error_result){true,NULL}));clean_result(xl6SyncCallbackEndV1(&context));
     }

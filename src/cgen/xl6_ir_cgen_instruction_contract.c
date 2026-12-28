@@ -27,6 +27,7 @@ typedef struct XL6_IrCgenValueSite {
     unsigned char retainArraySnapshot:1;
     unsigned char localI64Array:1;
     unsigned char stackArrayIndex:7;
+    unsigned char directSync:1;
     uint8_t scalarDepth;
 } XL6_IrCgenValueSite;
 

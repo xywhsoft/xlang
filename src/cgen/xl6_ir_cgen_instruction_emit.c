@@ -1277,6 +1277,10 @@ static int xl6IrCgenEmitInstruction(
     const XL6_IrCgenTextValue* textValue=xl6IrCgenTextValue(module,instruction->result);
     if (textValue) return xl6IrCgenEmitTextValue(out,module,instruction,textValue);
     const XL6_IrCgenValueSite* site=xl6IrCgenValueSite(module,instruction->result);
+    if (site && site->directSync && instruction->kind==XL6_IR_INSTR_CLOSURE_MAKE) {
+        xl6OutputPrintf(out,"    v%u = NULL;\n",(unsigned)instruction->result);
+        return !xl6OutputHasFailed(out);
+    }
     if (site && (site->scalarDepth || site->borrowedXvalueRetain || site->unusedByteLoopLoad)) return 1;
     if (site && site->stackArrayOp)
         return xl6IrCgenEmitStackArrayValue(out,module,instruction,site);
@@ -1834,7 +1838,9 @@ static int xl6IrCgenEmitInstruction(
                             xl6OutputPrintf(out,"    goto b%u;\n",(unsigned)instruction->trueTarget);
                         else if (!xl6IrCgenEmitCallErrorTest(out,module,&call,callIndex,"b",
                             instruction->trueTarget,instruction->falseTarget,diags)) return 0;
-                    } else if (((localTransfers&XL6_CGEN_LOCAL_NAMED_CALL) && source->kind==XL6_IR_INSTR_CLOSURE_MAKE) ||
+                    } else if ((source->kind==XL6_IR_INSTR_CLOSURE_MAKE &&
+                                ((localTransfers&XL6_CGEN_LOCAL_NAMED_CALL) ||
+                                 (xl6IrCgenValueSite(module,value) && xl6IrCgenValueSite(module,value)->directSync))) ||
                                xl6IrCgenBoundedByteLoopRead(module, source)) {
                         xl6OutputPrintf(out, "    goto b%u;\n", (unsigned)instruction->trueTarget);
                     } else if (array && array->stackArrayOp==XL6_STACK_ARRAY_INDEX) {

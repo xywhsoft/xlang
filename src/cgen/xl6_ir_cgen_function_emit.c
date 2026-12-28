@@ -1553,6 +1553,9 @@ static int xl6IrCgenEmitFunction(
     }
     bool shortTextViews=(!options || !options->debugMode) &&
         function->kind==XL6_IR_FUNCTION_USER && !closure;
+    if ((!options || !options->debugMode) && !closure &&
+        (function->kind==XL6_IR_FUNCTION_USER || function->kind==XL6_IR_FUNCTION_MODULE_INIT))
+        xl6IrCgenPlanDirectSync(module,function);
     bool hasLocalText=shortTextViews && xl6IrCgenPlanUnboxedText(module,function);
     size_t stackWords=0;
     bool privateArrays=shortTextViews || (function->kind==XL6_IR_FUNCTION_MODULE_INIT && (!options || !options->debugMode));

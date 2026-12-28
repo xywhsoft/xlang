@@ -200,7 +200,7 @@ static int xl6IrCgenEmitNativeCallbackThunks(XL6_Output* out,const XL6_IrModule*
         const XL6_IrType* root=row->callbackOwnerIndexPlusOne ? xl6IrForeignRootType(module,target->parameterTypes[row->callbackOwnerIndexPlusOne-1]) : NULL;
         const char* ownerScope=sync ? "native_owner" : "scope.owner";
         if(row->kind==XL6_FOREIGN_PARAMETER_SYNC_CALLBACK){
-            xl6OutputPrintf(out,"typedef struct %s_context { XL6_SyncCallbackContextV1 invocation;",row->callbackTypeCName);
+            xl6OutputPrintf(out,"typedef struct %s_context { XL6_SyncCallbackContextV1 invocation; void (*direct)(void);",row->callbackTypeCName);
             if(row->callbackOwnerIndexPlusOne)xl6OutputPuts(" XL6_ForeignView* owner;",out);
             xl6OutputPrintf(out," } %s_context;\n",row->callbackTypeCName);
         }
@@ -317,7 +317,9 @@ static int xl6IrCgenEmitNativeCallbackThunks(XL6_Output* out,const XL6_IrModule*
         xl6OutputPrintf(out,"    if (!errors.failed && !((bool(*)(void*%s",signature->returnCount ? ", " : "");
         if(signature->returnCount)xl6OutputPrintf(out,"%s*",result);
         for(size_t p=0;p<signature->paramCount;++p)xl6OutputPrintf(out,", %s",xl6IrCgenType(module,signature->params[p]));
-        xl6OutputPrintf(out,"))%s->invoke)(%s->environment",sync ? "scope.closure" : "scope.closure.closure",sync ? "scope.closure" : "scope.closure.closure");
+        if(sync)xl6OutputPuts("))(scope.closure ? scope.closure->invoke : record->direct))"
+            "(scope.closure ? scope.closure->environment : NULL",out);
+        else xl6OutputPuts("))scope.closure.closure->invoke)(scope.closure.closure->environment",out);
         if(signature->returnCount)xl6OutputPuts(", &result",out);
         for(size_t p=0;p<signature->paramCount;++p) {
             const XL6_IrType* item=xl6IrTypeGet(&module->types,signature->params[p]);
@@ -342,6 +344,7 @@ static int xl6IrCgenEmitNativeCallbackThunks(XL6_Output* out,const XL6_IrModule*
     }
     return !xl6OutputHasFailed(out);
 }
+static XL6_SymbolId xl6IrCgenDirectSyncSymbol(const XL6_IrModule*,XL6_IrValueId);
 static int xl6IrCgenNativeCallbacksBegin(XL6_Output* out,const XL6_IrModule* module,
     const XL6_IrCallTarget* target,const XL6_IrValueId* values,const char* errors)
 {
@@ -405,9 +408,16 @@ static int xl6IrCgenNativeCallbacksBegin(XL6_Output* out,const XL6_IrModule* mod
         if(row->kind==XL6_FOREIGN_PARAMETER_SYNC_CALLBACK){
             xl6OutputPrintf(out,"    %s_context native_callback_%lu={0};\n",row->callbackTypeCName,(unsigned long)p);
             if(row->callbackOwnerIndexPlusOne)xl6OutputPrintf(out,"    native_callback_%lu.owner=native_view_%lu.root;\n",(unsigned long)p,(unsigned long)(row->callbackOwnerIndexPlusOne-1));
-            xl6OutputPuts("    if(native_callbacks_ok && ",out);xl6IrCgenForeignViewArgument(out,values,p,NULL);
-            xl6OutputPrintf(out," && !xl6SyncCallbackBeginV1(&native_callback_%lu.invocation,xlir_closure_owner,",(unsigned long)p);
-            xl6IrCgenForeignViewArgument(out,values,p,NULL);
+            XL6_SymbolId direct=values ? xl6IrCgenDirectSyncSymbol(module,values[p]) : 0;
+            if (direct) {
+                xl6OutputPrintf(out,"    (void)v%u; native_callback_%lu.direct=(void (*)(void))xlir_closure_invoke_%u;\n",
+                    (unsigned)values[p],(unsigned long)p,(unsigned)direct);
+                xl6OutputPrintf(out,"    if(native_callbacks_ok && !xl6SyncCallbackBeginDirectV1(&native_callback_%lu.invocation,xlir_closure_owner",(unsigned long)p);
+            } else {
+                xl6OutputPuts("    if(native_callbacks_ok && ",out);xl6IrCgenForeignViewArgument(out,values,p,NULL);
+                xl6OutputPrintf(out," && !xl6SyncCallbackBeginV1(&native_callback_%lu.invocation,xlir_closure_owner,",(unsigned long)p);
+                xl6IrCgenForeignViewArgument(out,values,p,NULL);
+            }
             xl6OutputPrintf(out,",0x%016llXULL)) { native_callbacks_ok=false; xl6ErrorScopeCaptureFailure(&%s); }\n",(unsigned long long)signature->typeValueId,errors);
             continue;
         }

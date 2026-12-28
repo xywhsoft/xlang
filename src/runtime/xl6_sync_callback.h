@@ -27,9 +27,12 @@ typedef struct XL6_SyncCallbackScopeV1 {
     struct XL6_SyncCallbackScopeV1* self;
     XL6_SyncCallbackContextV1* context;
     struct XL6_SyncCallbackScopeV1* previous;
-    XL6_Closure* closure; /* Borrowed from the complete synchronous invocation. */
+    XL6_Closure* closure; /* Borrowed for the invocation, NULL for a direct entry. */
 } XL6_SyncCallbackScopeV1;
 XL6_CODE_LEASE_API bool xl6SyncCallbackBeginV1(XL6_SyncCallbackContextV1*,const XL6_CodeOwner*,XL6_Closure*,uint64_t);
+/* For compiler-proven capture-free, nonescaping functions in the caller's
+ * own code image. The generated stack record holds the adapter separately. */
+XL6_CODE_LEASE_API bool xl6SyncCallbackBeginDirectV1(XL6_SyncCallbackContextV1*,const XL6_CodeOwner*,uint64_t);
 XL6_CODE_LEASE_API bool xl6SyncCallbackEnterV1(XL6_SyncCallbackContextV1*,uint64_t,XL6_SyncCallbackScopeV1*);
 /* Leave preserves the callback checked result. Closure/code activity spans
  * the whole C invocation; End performs its cleanup and handles preparation

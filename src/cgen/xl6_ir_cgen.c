@@ -80,6 +80,7 @@ static unsigned xl6ProfileNative(const XL6_IrCgenOptions*,const XL6_IrModule*,co
 #include "src/cgen/xl6_ir_cgen_instruction_emit.c"
 #include "src/cgen/xl6_ir_cgen_debug.c"
 #include "src/cgen/xl6_ir_cgen_profile.c"
+#include "src/cgen/xl6_ir_cgen_direct_sync.c"
 #include "src/cgen/xl6_ir_cgen_function_emit.c"
 #include "src/cgen/xl6_ir_cgen_dispatch_persistence.c"
 #include "src/cgen/xl6_ir_cgen_persistence_project.c"
