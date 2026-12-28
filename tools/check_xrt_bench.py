@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 
 from check_xhttp_policy import artifacts
@@ -310,6 +311,22 @@ def allocation_summary(result):
     return f"{matched}/{total} scenarios match both warm XRT allocation medians"
 
 
+def report_identity(verified):
+    """Identify the measured build, even when the report is rendered on another OS."""
+    chain = verified.get("toolchain")
+    if not isinstance(chain, dict):
+        return None
+    for platform, cli, compiler, runtime in (("Windows", "xl.exe", "xlc.dll", "xl.dll"),
+                                            ("Linux", "xl", "libxlc.so", "libxl.so")):
+        names = (cli, compiler, runtime, "include/xrt.h")
+        if set(chain) == set(names):
+            hashes = {name: chain[name] for name in names}
+            hashes["extlibs"] = verified.get("extlibsSha256")
+            if all(isinstance(h, str) and re.fullmatch("[0-9a-f]{64}", h) for h in hashes.values()):
+                return dict(platform=platform, runtime=runtime, sha256=hashes)
+    return None
+
+
 def write_html(path, verified, proof):
     """Embed only verified measurements and pair discrepancies, without paths or raw process logs."""
     template = Path(__file__).with_name("xrt_bench_report.html").read_text(encoding="utf8")
@@ -319,6 +336,9 @@ def write_html(path, verified, proof):
     data = dict(cases=cases, pairs=verified["pairs"], warm=verified["warm"],
                 version=verified.get("workloadVersion", 1), sha256=proof["benchmarkSha256"],
                 differences=proof["differences"])
+    identity = report_identity(verified)
+    if identity:
+        data["identity"] = identity
     payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
     with path.open("x", encoding="utf8", newline="\n") as stream:
         stream.write(template.replace("__XRT_MEASUREMENTS__", payload))

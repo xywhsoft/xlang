@@ -1,0 +1,37 @@
+{
+  "report": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/win1/xrt25-windows.html",
+  "identity": {
+    "platform": "Windows",
+    "runtime": "xl.dll",
+    "sha256": {
+      "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+      "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+      "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "extlibs": "7f761059dca21726b81bad1eadc624bf5d9a2c2dbb4cc93caa114446f57bea93"
+    }
+  },
+  "groups": 198,
+  "baseline": "xrt-bench-900-sync-20261229.json",
+  "tests": 35,
+  "scope": "Re-rendered the original verified measurements. Identity details, search, reset and page width tested in Chrome at 1360 and 600 pixels.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "identity715/win1/xrt25-windows.html": "898c64a4daa38b66b17b355ea60014cba9b7c6eeab037b63ccfff744f13c27b9",
+    "identity715/render.py": "f6d9c625a687560c7a9424a3021eefda26b07209673dcd441ae8664ba58b7ff8",
+    "identity715/win1.log": "ee140b3cbe1c0c0348c60240c271770b0f568a3f6baa511c6f1c6999782a9e04",
+    "release700/controls1/xrt25-900.html": "4e5e0c319ee8541ab55479757bd3d9c4982f31d2a26f9c0a538acec5f20d848a",
+    "release700/suite7/report.json": "fe68a5e783d483f15d73d23b4b8b6222d7aad41f902ac82018ce01b0bbf44c27",
+    "release700/suite7-replay.json": "218c165c639ec9880a19d2a5368726785ac68fabe4d124423a5690022a94be48",
+    "identity715/win1/windows-desktop-test.log": "a83104079c840e7012a8e6c89a61c5fd9c786b72d767bbbe978684faa8ccc246",
+    "identity715/win1/windows-desktop-screen.png": "74ef6f40f9967132b987dd93b7d35de1e37b698e27886532ed828f1cec2b3ac1",
+    "identity715/win1/windows-mobile-test.log": "a83104079c840e7012a8e6c89a61c5fd9c786b72d767bbbe978684faa8ccc246",
+    "identity715/win1/windows-mobile-screen.png": "fd4c43db46352669384dfce7b936ecea682d4aea68ae4f1963cce19ce1a3c3b3",
+    "identity715/win1/unit.log": "d7338a3c1a076a6a8c8d042ec6e9d94c6c44ab422621da718a7a319c2c54e801"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "1f0d2443db5e48bbdb31dfd042ae4867f994844cf3efb0b22764a2ebf14724cc",
+    "tools/xrt_bench_report.html": "3500154260cc1b3b13ba789bb18f6838cad8d5b1ab7a413de4c34db15b6a0371",
+    "tools/test_check_xrt_bench.py": "e24a62193db23ecaf9647203b323a21c5b50b7bafe33bf778735564310f1eb53"
+  }
+}

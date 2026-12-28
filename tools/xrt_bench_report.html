@@ -43,6 +43,10 @@ td button{padding:0;background:none;height:auto;border:0;font-weight:600;color:#
 .detail td{background:#f0f7f5;white-space:normal}
 .detail pre{margin:5px 0;line-height:1.7;font-size:13px;white-space:pre-wrap}
 footer{padding-top:14px;overflow-wrap:anywhere}
+#identity{margin-top:12px;font-size:13px;color:#33535a}
+#identity summary{cursor:pointer;width:fit-content;color:#006650;font-weight:600}
+#identity dl{margin:8px 0 0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 18px}
+#identity dd{margin:0;font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 #empty{text-align:center;padding:30px}
 @media(max-width:820px){.totals>div{flex-basis:50%;min-width:0;padding:8px 14px}.totals>div+div{border:0}.totals b{font-size:25px}nav label{flex:1;min-width:130px}h1{font-size:24px}.sheet{max-height:64vh}}
 @media(max-width:680px){
@@ -66,6 +70,7 @@ footer{padding-top:14px;overflow-wrap:anywhere}
 </style>
 <main>
 <header><div><div class="brand">XLANG / XRT</div><h1>xlang 与手写 C 的性能对照</h1></div><span class="note" id="scope"></span></header>
+<details id="identity" hidden><summary></summary><dl aria-label="工具链与扩展包 SHA-256"></dl></details>
 <section class="totals" aria-live="polite">
 <div><span>当前筛选 · 场景</span><b id="count"></b></div>
 <div><span id="median-label">分配中位数一致</span><b id="same"></b></div>
@@ -108,6 +113,20 @@ const headings = Array.from(document.querySelectorAll("th"), th => th.textConten
 const all = Object.entries(data.cases);
 const packages = new Set(all.map(([key]) => key.split("/")[0]));
 byId("sha").textContent = data.sha256;
+if (data.identity) {
+    const {platform, runtime, sha256} = data.identity;
+    const panel = byId("identity");
+    panel.querySelector("summary").textContent =
+        platform + "　·　运行库 " + sha256[runtime].slice(0, 12) + "　·　查看构建摘要";
+    for (const [name, hash] of Object.entries(sha256)) {
+        const term = document.createElement("dt");
+        const value = document.createElement("dd");
+        term.textContent = name;
+        value.textContent = hash;
+        panel.querySelector("dl").append(term, value);
+    }
+    panel.hidden = false;
+}
 byId("scope").textContent = `清单 v${data.version}　·　${packages.size} 个包　·　每组 ${data.pairs} 对进程　·　热循环 ${data.warm} 次`;
 
 const patterns = document.querySelectorAll(".phases button");

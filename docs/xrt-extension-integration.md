@@ -8,7 +8,7 @@
 
 [IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/lessons) · [IDE 验收](#2026-12-29-windows-900-版-ide-预览)
 
-[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/controls1/xrt25-900.html) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
+[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/win1/xrt25-windows.html) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
 
 [Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xlang-xrt25-windows-x64-900-sync.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xrt25-900.html) · [归档和运行记录](#2026-12-29-windows-900-试用包)
 
@@ -9207,3 +9207,11 @@ GUI 共运行 36 次，包含每包一个代表范例、9 次接口专项和两�
 在与 900 版试用包一致的隔离 SDK 上，23 个契约程序和 20 个范例分别通过自动、动态、静态三种模式的 JIT 和独立执行。再加上原生绑定负例的两次 JIT 和一次动态独立执行，共 131 次 JIT、130 次独立执行。负例确认了 ABI 和符号不匹配会被拒绝。
 
 独立复核 130 份编译输入和映像。200 个 SDK 文件与试用包清单逐项相符，此外还有 28 个测试文件、1 份本机 TLS 教学材料及 3 个系统文件。自动和静态构建使用归档库。44 个动态程序各加载 XHTTP、XHTTP-Policy 和 XHTTP-Client，核验了 132 份 DLL 副本。独立程序均不依赖 xlang 引擎动态库。
+
+## 2026-12-29 性能报告标明测量平台和运行库
+
+[Windows 900 版交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/win1/xrt25-windows.html) · [生成工具](../tools/check_xrt_bench.py) · [验证记录](../dev/release-materials/provenance/xrt-bench-build-identity-20261229.json)
+
+同一份负载清单可以使用不同版本的编译器和运行库。打开报告即可看到测量平台和运行库摘要前 12 位。展开后可比对命令行程序、编译器库、运行库、XRT 头文件及扩展包目录的 SHA-256。平台根据测量时记录的工具链文件识别。材料不齐或出现未知文件名时隐藏该栏，重新生成报告的机器不影响标签。
+
+35 项工具测试通过。复用了原 Windows 900 版的 198 组测量，逐项核对了耗时、分配计数和逐对差异。桌面和窄屏均验证了展开与收起、筛选、重置和页面宽度，原始报告保留。

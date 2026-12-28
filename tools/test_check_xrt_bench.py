@@ -39,6 +39,25 @@ class PairedBenchTests(unittest.TestCase):
         self.assertEqual(data["differences"], differences)
         self.assertEqual(set(data["cases"]) - data["differences"].keys(), {"example/static/same"})
 
+    def test_report_uses_measured_libraries_instead_of_rendering_host(self):
+        for system, names in (("Windows", ("xl.exe", "xlc.dll", "xl.dll")),
+                              ("Linux", ("xl", "libxlc.so", "libxl.so"))):
+            chain = dict(zip((*names, "include/xrt.h"), (c * 64 for c in "abcd")))
+            result = dict(pairs=3, warm=7, packages={}, toolchain=chain, extlibsSha256="e" * 64)
+            path = self.root / (system + ".html")
+            bench.write_html(path, result, dict(benchmarkSha256="f" * 64, differences={}))
+            html = path.read_text(encoding="utf8")
+            data = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0])
+            self.assertEqual(data["identity"], dict(platform=system, runtime=names[2],
+                              sha256={**chain, "extlibs": "e" * 64}))
+
+    def test_unknown_or_partial_build_metadata_stays_private(self):
+        chain = {name: "a" * 64 for name in ("xl", "libxl.so", "libxlc.so", "include/xrt.h")}
+        for changed in (None, {}, {**chain, "xl.exe": "b" * 64}, {**chain, "xl": "/local/private/path"},
+                        {**chain, "/local/private/name": "b" * 64}, {**chain, "libxl.so": None}):
+            self.assertIsNone(bench.report_identity(dict(toolchain=changed, extlibsSha256="e" * 64)))
+        self.assertIsNone(bench.report_identity(dict(toolchain=chain, extlibsSha256="invalid")))
+
     def test_html_embeds_verified_counts_without_exposing_input_paths(self):
         path = self.root / "results.html"
         name = "probe</script>示例"
