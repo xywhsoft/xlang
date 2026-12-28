@@ -137,7 +137,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "2a8dbd299ff40bd87a6a6fdeafea2c3469a2b22e062e96530d910e66129c1432",
+      "sha256": "fe469774566cd32b39e871a10043030d882f8f7e2582f39adb88fab8926d4628",
       "version": "1.0.0"
     },
     "crc32": {

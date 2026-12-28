@@ -1,0 +1,715 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "before": "821a2f639a6571e4c6352999763341dee4d97f10a5503ee38d322a389aef2979",
+  "after": "fb758bd8b3c24623c789bc6753935fb5d76c7e55ab9f2b2bf5da19f847b55b95",
+  "changed": {
+    "extlibs/color/README.md": [
+      "f63ef693e1a1e8199cdc8c8ebca1d11e4b944702b6823ea35e1ede1d7cf0c1b4",
+      "eba161b280c4d7daf2e809d31dd56a7e6f991864a5566cfa1c22f4272d9ca261"
+    ],
+    "extlibs/color/color_core.c": [
+      "bd68025df530b91049351625e668ed44366be8f014ee65b2781179f6008c7bab",
+      "211a2636aa59637d11314fae71dcd23254c8b6699e8459da610dbfb72538ed95"
+    ],
+    "extlibs/color/test/boundaries.xl": [
+      "f848c93df02dbe4496cc4f24d4d00e5d3f5e9f6fca91fed5c2490266015b8eef",
+      "dc97b21f340fd4b9d35668d17d5f82107e01b269031ca0cc0b687abaf59d95d4"
+    ],
+    "extlibs/color/test/test_color.c": [
+      "ca6030c99f807aec4532fa74963656614096b4b284ab375fcc532efb79072043",
+      "62ca28cad832ab32cfec6830983fd29589180128ea8e68e75f1f4b5eecce9f23"
+    ]
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/cases/extlib_color.xl": "4f231331d31162df349f94c430fc539328f72ee01a8de3ddca3815c09197567a",
+    "release/win_x64/examples/extlibs/graphics/color.xl": "0423f4b514359112665b8c39d080a6936f4287d0c3db534d222de0f572ec73c9",
+    "release/win_x64/examples/extlibs/graphics/color_basic.xl": "5a89f4c1464ee0bd30223e2076a2e89f5aef7c62daae133e0e6bea6448c58384",
+    "release/win_x64/examples/extlibs/graphics/color_basic.expected.txt": "fc767daf9617014377ce2cbd483772c0c0cb41a47c24091f111466f301bbe0ae",
+    "test/support/extlib_color_runtime.c": "68e3e4ab16e968bc3f35a568f8bf305d3c8b3d4beb767d8118d467e6389d19f5",
+    "test/support/extlib_runtime_host.c": "f4f177879b063fb7877707c404905c0788d42beb68a2e9da07ee475826807a10",
+    "tools/check_extlib_color.ps1": "60ef999f39bf7b7891b6d69b6f9f94af4dae415f57308e9ef83500d49c140724",
+    "tools/check_extlib_color.sh": "984a47413c95729ea7dbcdf4c7e62497e5bc8c3b08baa91c1bedee76e2796268",
+    "tools/check_extlib_color_oracle.py": "3cd087f2258da29a180728f18c33e871ff3a5ede85ce12bb561ca933473d3607",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "examples/learn/extlibs/color/01_normalize_hex.xl": "f3bbde229fd35184e6537728fff60ae9f8be27fff496312e70bb236966301215",
+    "examples/learn/extlibs/color/02_choose_text_color.xl": "93da6ab2c1a65fc00ffce6f372b893f9323c0efb52aa5878549247a5c420fef6",
+    "examples/learn/extlibs/color/03_validate_hex_before_choosing_a_fallback.xl": "1edb91fad1b550ab47e755c540b8301b6690b6037c46988eb91b7db27873b964",
+    "examples/learn/extlibs/color/04_read_the_alpha_of_a_short_hex_color.xl": "3b92b880a24bcf728436dbaeb9a89d1dcfdf63dd40b78453bdfe1ea196c1baf2",
+    "examples/learn/extlibs/color/05_build_rgba_from_four_bytes.xl": "e8ea5135a7b6c5f8d124c4b8a606c0b15c6ea27a7d800045ab9751028163064f",
+    "examples/learn/extlibs/color/06_round_trip_a_named_color_alias.xl": "a96397210038722086b99abd6433ac0d698d5dd53b520d5bd4f3d88a63137852",
+    "examples/learn/extlibs/color/07_read_hsv_and_round_trip_an_rgb_color.xl": "cffc4768a9950518cc5aca49823af41ac494fdd32bcfe1e9045d7327ede42f89",
+    "examples/learn/extlibs/color/08_compare_hsl_lightness_with_hsv_value.xl": "4e51d435be616db654cffc175bed610e21695961b076d6bafa4ea5adfa170307",
+    "examples/learn/extlibs/color/09_mix_encoded_color_channels.xl": "bffa677ab8b2b3286cc40560a4dcf019d93db893f5904cdce3c9d2f30f35879d",
+    "examples/learn/extlibs/color/10_composite_a_translucent_color_over_a_background.xl": "7a792dd5a674dca14a4f0313a8e74aa93b6c409483c8105412030a75b176ff32",
+    "examples/learn/extlibs/color/11_compare_colors_with_equal_hsl_lightness.xl": "8d657e021d51e9c9a0af45a504b45337e3dfd3f759e1959df3e577d245fd4223",
+    "examples/learn/extlibs/color/12_check_the_contrast_threshold_before_rounding.xl": "5cece24c41bcbd8d92635cc42604bb32acad12aa595c2f26ebb73863f77a171f",
+    "examples/learn/extlibs/color/13_check_text_color_for_both_theme_states.xl": "7f2202f76eb2b427966885e787513a6dc3de1ffda6d458596ac07bc4a7c14234"
+  },
+  "catalog": {
+    "catalog": "e130f9770734a1211c1e58290ad63985dad2ab85cb7e49b406145f6f8e4b555d",
+    "index": "3d731a9ab909e2a258c1c3c342fccc567c777f6f9f62bf052f99f1a6653929db",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/color/README.md"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/color-hue/package.patch": "665898c1b3f4138a8d51fec5191e8c736ae2d510715d9c806a7ff5e1e626c1d3"
+  },
+  "patchVerification": "Reapplied the package patch to saved inputs and compared the outputs byte for byte to both the candidate and installed trees. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8.",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/color",
+  "scope": "Convert HSV/HSL from degree sectors, reflect negative hue about the red axis, weight the interior channel before rounding to bytes. Clamp and non-finite policies unchanged.",
+  "windows": {
+    "original": {
+      "report": "e7794c97925a94b60047972fd5a2c3b56dba03dd0ba142fde3f3d923b4cdc0ab",
+      "inputs": 2342,
+      "passed": 55,
+      "exit": 0,
+      "log": "d0c04cfbcb58586233eca86c5a2a26a511c3909535133cdcc0a29f9096c2210b",
+      "seconds": 223.672,
+      "standalone": 8,
+      "oracle": {
+        "passed": 26552,
+        "counts": {
+          "scalar": 4568,
+          "roundtrip": 4568,
+          "conversion": 8592,
+          "contrast": 4101,
+          "mix": 4131,
+          "name": 592
+        },
+        "seed": 20260928,
+        "reference": "Python colorsys; WCAG sRGB luminance and contrast; independent RGB mix; W3C CSS named-color fixture",
+        "conversionChannelTolerance": 1,
+        "roundtripTolerance": 0,
+        "mixChannelTolerance": 0
+      },
+      "grid": {
+        "cases": 72050,
+        "mismatches": {
+          "v": 234,
+          "l": 302
+        },
+        "examples": {
+          "v": [
+            "v -358.0 1.0 1.0",
+            "#FF0900",
+            "#FF0800"
+          ],
+          "l": [
+            "l -334.0 1.0 0.5",
+            "#FF6F00",
+            "#FF6E00"
+          ]
+        }
+      }
+    },
+    "fixed": {
+      "report": "cb152014d933bf3b323a5a5b90742434687a6d7c6fa3775e57201698b62d3d6c",
+      "inputs": 2342,
+      "passed": 55,
+      "exit": 0,
+      "log": "d0c04cfbcb58586233eca86c5a2a26a511c3909535133cdcc0a29f9096c2210b",
+      "seconds": 172.844,
+      "standalone": 8,
+      "oracle": {
+        "passed": 26552,
+        "counts": {
+          "scalar": 4568,
+          "roundtrip": 4568,
+          "conversion": 8592,
+          "contrast": 4101,
+          "mix": 4131,
+          "name": 592
+        },
+        "seed": 20260928,
+        "reference": "Python colorsys; WCAG sRGB luminance and contrast; independent RGB mix; W3C CSS named-color fixture",
+        "conversionChannelTolerance": 1,
+        "roundtripTolerance": 0,
+        "mixChannelTolerance": 0
+      },
+      "grid": {
+        "cases": 72050,
+        "mismatches": {
+          "v": 0,
+          "l": 0
+        },
+        "examples": {}
+      }
+    },
+    "source": {
+      "report": "0e15fda06cbef22939612a68d0c8df341f9785ee9796613bc08be07a316db481",
+      "inputs": 2342,
+      "passed": 51,
+      "exit": 1,
+      "log": "4f9635106dc53269fdc0ca69adc89bace2479700d9d93ce48735bda9be4f9799",
+      "seconds": 164.14,
+      "failed": "xlc-host-build",
+      "oracle": {
+        "passed": 26552,
+        "counts": {
+          "scalar": 4568,
+          "roundtrip": 4568,
+          "conversion": 8592,
+          "contrast": 4101,
+          "mix": 4131,
+          "name": 592
+        },
+        "seed": 20260928,
+        "reference": "Python colorsys; WCAG sRGB luminance and contrast; independent RGB mix; W3C CSS named-color fixture",
+        "conversionChannelTolerance": 1,
+        "roundtripTolerance": 0,
+        "mixChannelTolerance": 0
+      },
+      "grid": {
+        "cases": 72050,
+        "mismatches": {
+          "v": 0,
+          "l": 0
+        },
+        "examples": {}
+      }
+    },
+    "full-sdk": {
+      "report": "a645f9d9432f08664f88f1376f0c50c88de31030e6d26ec8db4b8a5c6fe95cfb",
+      "inputs": 2342,
+      "passed": 12,
+      "exit": 1,
+      "log": "dc4671ae9c8425d3bb62c17ae71c162f5ccc6508181d1ee02aacbc2dc0c8c8cb",
+      "seconds": 45.578,
+      "failed": "extlib_color-jit",
+      "oracle": {
+        "passed": 26552,
+        "counts": {
+          "scalar": 4568,
+          "roundtrip": 4568,
+          "conversion": 8592,
+          "contrast": 4101,
+          "mix": 4131,
+          "name": 592
+        },
+        "seed": 20260928,
+        "reference": "Python colorsys; WCAG sRGB luminance and contrast; independent RGB mix; W3C CSS named-color fixture",
+        "conversionChannelTolerance": 1,
+        "roundtripTolerance": 0,
+        "mixChannelTolerance": 0
+      }
+    },
+    "separate": {
+      "report": "bf7186f7a955233dad7191c69f4db3067be28c7e8a1e4d4c23ea396e2083b19f",
+      "inputs": 2342,
+      "passed": 55,
+      "exit": 0,
+      "log": "d0c04cfbcb58586233eca86c5a2a26a511c3909535133cdcc0a29f9096c2210b",
+      "seconds": 208.359,
+      "standalone": 8,
+      "oracle": {
+        "passed": 26552,
+        "counts": {
+          "scalar": 4568,
+          "roundtrip": 4568,
+          "conversion": 8592,
+          "contrast": 4101,
+          "mix": 4131,
+          "name": 592
+        },
+        "seed": 20260928,
+        "reference": "Python colorsys; WCAG sRGB luminance and contrast; independent RGB mix; W3C CSS named-color fixture",
+        "conversionChannelTolerance": 1,
+        "roundtripTolerance": 0,
+        "mixChannelTolerance": 0
+      },
+      "grid": {
+        "cases": 72050,
+        "mismatches": {
+          "v": 0,
+          "l": 0
+        },
+        "examples": {}
+      }
+    },
+    "installed": {
+      "report": "478b7b10811066773ca0064fc9cb8ce14bb108a8997d9849ff3e9e0c7d2270ba",
+      "inputs": 2342,
+      "passed": 55,
+      "exit": 0,
+      "log": "d0c04cfbcb58586233eca86c5a2a26a511c3909535133cdcc0a29f9096c2210b",
+      "seconds": 220.89,
+      "standalone": 8,
+      "oracle": {
+        "passed": 26552,
+        "counts": {
+          "scalar": 4568,
+          "roundtrip": 4568,
+          "conversion": 8592,
+          "contrast": 4101,
+          "mix": 4131,
+          "name": 592
+        },
+        "seed": 20260928,
+        "reference": "Python colorsys; WCAG sRGB luminance and contrast; independent RGB mix; W3C CSS named-color fixture",
+        "conversionChannelTolerance": 1,
+        "roundtripTolerance": 0,
+        "mixChannelTolerance": 0
+      },
+      "grid": {
+        "cases": 72050,
+        "mismatches": {
+          "v": 0,
+          "l": 0
+        },
+        "examples": {}
+      }
+    }
+  },
+  "lessons": {
+    "examples/learn/extlibs/color/01_normalize_hex.xl": {
+      "output": "#3366CC\n204\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "dd52ca9e16401c46b80c784af8b73925a8cdc054c8c5f2ece6c5d5fb35dd15ff",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "dd52ca9e16401c46b80c784af8b73925a8cdc054c8c5f2ece6c5d5fb35dd15ff"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "dd52ca9e16401c46b80c784af8b73925a8cdc054c8c5f2ece6c5d5fb35dd15ff",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "dd52ca9e16401c46b80c784af8b73925a8cdc054c8c5f2ece6c5d5fb35dd15ff"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "dd52ca9e16401c46b80c784af8b73925a8cdc054c8c5f2ece6c5d5fb35dd15ff",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "dd52ca9e16401c46b80c784af8b73925a8cdc054c8c5f2ece6c5d5fb35dd15ff"
+      }
+    },
+    "examples/learn/extlibs/color/02_choose_text_color.xl": {
+      "output": "#FFFFFF\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "499ac29a0039ccee3e7f274e592774bace385b3af143434d289737683fc9b89c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "499ac29a0039ccee3e7f274e592774bace385b3af143434d289737683fc9b89c"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "499ac29a0039ccee3e7f274e592774bace385b3af143434d289737683fc9b89c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "499ac29a0039ccee3e7f274e592774bace385b3af143434d289737683fc9b89c"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "499ac29a0039ccee3e7f274e592774bace385b3af143434d289737683fc9b89c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "499ac29a0039ccee3e7f274e592774bace385b3af143434d289737683fc9b89c"
+      }
+    },
+    "examples/learn/extlibs/color/03_validate_hex_before_choosing_a_fallback.xl": {
+      "output": "false\n#000000\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "031b81e7c94def5aa6d08d834a722a63b16b575093f4d6f91ac4f5cfdcc68c8b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "031b81e7c94def5aa6d08d834a722a63b16b575093f4d6f91ac4f5cfdcc68c8b"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "031b81e7c94def5aa6d08d834a722a63b16b575093f4d6f91ac4f5cfdcc68c8b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "031b81e7c94def5aa6d08d834a722a63b16b575093f4d6f91ac4f5cfdcc68c8b"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "031b81e7c94def5aa6d08d834a722a63b16b575093f4d6f91ac4f5cfdcc68c8b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "031b81e7c94def5aa6d08d834a722a63b16b575093f4d6f91ac4f5cfdcc68c8b"
+      }
+    },
+    "examples/learn/extlibs/color/04_read_the_alpha_of_a_short_hex_color.xl": {
+      "output": "#3366CC\n136\n255\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "371537eccf61785e4b71802a974b3032438afdfedeb8302e38abb8c4d8a3e4b3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "371537eccf61785e4b71802a974b3032438afdfedeb8302e38abb8c4d8a3e4b3"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "371537eccf61785e4b71802a974b3032438afdfedeb8302e38abb8c4d8a3e4b3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "371537eccf61785e4b71802a974b3032438afdfedeb8302e38abb8c4d8a3e4b3"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "371537eccf61785e4b71802a974b3032438afdfedeb8302e38abb8c4d8a3e4b3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "371537eccf61785e4b71802a974b3032438afdfedeb8302e38abb8c4d8a3e4b3"
+      }
+    },
+    "examples/learn/extlibs/color/05_build_rgba_from_four_bytes.xl": {
+      "output": "#3366CC80\ntrue\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "3079bbb38681b3b43c39a1a0811ead3f4e8287c001fe36c13cff72cf87c22e9e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "3079bbb38681b3b43c39a1a0811ead3f4e8287c001fe36c13cff72cf87c22e9e"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "3079bbb38681b3b43c39a1a0811ead3f4e8287c001fe36c13cff72cf87c22e9e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "3079bbb38681b3b43c39a1a0811ead3f4e8287c001fe36c13cff72cf87c22e9e"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "3079bbb38681b3b43c39a1a0811ead3f4e8287c001fe36c13cff72cf87c22e9e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "3079bbb38681b3b43c39a1a0811ead3f4e8287c001fe36c13cff72cf87c22e9e"
+      }
+    },
+    "examples/learn/extlibs/color/06_round_trip_a_named_color_alias.xl": {
+      "output": "#00FFFF\naqua\ntrue\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0dd7a3d9f7caa9cf810ffca67524d74c1b66759e8f0cac0711b3f11d36a48b94",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0dd7a3d9f7caa9cf810ffca67524d74c1b66759e8f0cac0711b3f11d36a48b94"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0dd7a3d9f7caa9cf810ffca67524d74c1b66759e8f0cac0711b3f11d36a48b94",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0dd7a3d9f7caa9cf810ffca67524d74c1b66759e8f0cac0711b3f11d36a48b94"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0dd7a3d9f7caa9cf810ffca67524d74c1b66759e8f0cac0711b3f11d36a48b94",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0dd7a3d9f7caa9cf810ffca67524d74c1b66759e8f0cac0711b3f11d36a48b94"
+      }
+    },
+    "examples/learn/extlibs/color/07_read_hsv_and_round_trip_an_rgb_color.xl": {
+      "output": "220.00\n0.75\n0.80\n#3366CC\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "76050776b73f1b3148d76ae2651107053c1f4033cc540ebfb2dcd985a4f70af3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "76050776b73f1b3148d76ae2651107053c1f4033cc540ebfb2dcd985a4f70af3"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "76050776b73f1b3148d76ae2651107053c1f4033cc540ebfb2dcd985a4f70af3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "76050776b73f1b3148d76ae2651107053c1f4033cc540ebfb2dcd985a4f70af3"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "76050776b73f1b3148d76ae2651107053c1f4033cc540ebfb2dcd985a4f70af3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "76050776b73f1b3148d76ae2651107053c1f4033cc540ebfb2dcd985a4f70af3"
+      }
+    },
+    "examples/learn/extlibs/color/08_compare_hsl_lightness_with_hsv_value.xl": {
+      "output": "#008000\n#00FF00\n0.50\n1.00\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "27b58e883d5d61c4f2a7e322a66f77bf20d5e4fac0a585f1c86ec59f923a695d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "27b58e883d5d61c4f2a7e322a66f77bf20d5e4fac0a585f1c86ec59f923a695d"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "27b58e883d5d61c4f2a7e322a66f77bf20d5e4fac0a585f1c86ec59f923a695d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "27b58e883d5d61c4f2a7e322a66f77bf20d5e4fac0a585f1c86ec59f923a695d"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "27b58e883d5d61c4f2a7e322a66f77bf20d5e4fac0a585f1c86ec59f923a695d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "27b58e883d5d61c4f2a7e322a66f77bf20d5e4fac0a585f1c86ec59f923a695d"
+      }
+    },
+    "examples/learn/extlibs/color/09_mix_encoded_color_channels.xl": {
+      "output": "#404040\n#800080\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "09c31fadfac691f7f6eceb7f56a995c62f883caf9084750a96eb85b127dba3e7",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "09c31fadfac691f7f6eceb7f56a995c62f883caf9084750a96eb85b127dba3e7"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "09c31fadfac691f7f6eceb7f56a995c62f883caf9084750a96eb85b127dba3e7",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "09c31fadfac691f7f6eceb7f56a995c62f883caf9084750a96eb85b127dba3e7"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "09c31fadfac691f7f6eceb7f56a995c62f883caf9084750a96eb85b127dba3e7",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "09c31fadfac691f7f6eceb7f56a995c62f883caf9084750a96eb85b127dba3e7"
+      }
+    },
+    "examples/learn/extlibs/color/10_composite_a_translucent_color_over_a_background.xl": {
+      "output": "128\n#FF7F7F\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a03e0a8837d96c1daaebb24052229b9d8a0e828e6654312798c3f5c5ac8ca226",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a03e0a8837d96c1daaebb24052229b9d8a0e828e6654312798c3f5c5ac8ca226"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a03e0a8837d96c1daaebb24052229b9d8a0e828e6654312798c3f5c5ac8ca226",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a03e0a8837d96c1daaebb24052229b9d8a0e828e6654312798c3f5c5ac8ca226"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a03e0a8837d96c1daaebb24052229b9d8a0e828e6654312798c3f5c5ac8ca226",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a03e0a8837d96c1daaebb24052229b9d8a0e828e6654312798c3f5c5ac8ca226"
+      }
+    },
+    "examples/learn/extlibs/color/11_compare_colors_with_equal_hsl_lightness.xl": {
+      "output": "true\n0.2126\n0.7152\ntrue\ntrue\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fa0440170d1b68ed3f4667820a92e7d1cff41bc10940dfcc23004156a2876f63",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fa0440170d1b68ed3f4667820a92e7d1cff41bc10940dfcc23004156a2876f63"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fa0440170d1b68ed3f4667820a92e7d1cff41bc10940dfcc23004156a2876f63",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fa0440170d1b68ed3f4667820a92e7d1cff41bc10940dfcc23004156a2876f63"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fa0440170d1b68ed3f4667820a92e7d1cff41bc10940dfcc23004156a2876f63",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fa0440170d1b68ed3f4667820a92e7d1cff41bc10940dfcc23004156a2876f63"
+      }
+    },
+    "examples/learn/extlibs/color/12_check_the_contrast_threshold_before_rounding.xl": {
+      "output": "4.5\ntrue\n4.5\nfalse\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "20ab981bc4be450a091afc0b651c7492e1af99a9039280527c2bf1fe55e8f1a1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "20ab981bc4be450a091afc0b651c7492e1af99a9039280527c2bf1fe55e8f1a1"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "20ab981bc4be450a091afc0b651c7492e1af99a9039280527c2bf1fe55e8f1a1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "20ab981bc4be450a091afc0b651c7492e1af99a9039280527c2bf1fe55e8f1a1"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "20ab981bc4be450a091afc0b651c7492e1af99a9039280527c2bf1fe55e8f1a1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "20ab981bc4be450a091afc0b651c7492e1af99a9039280527c2bf1fe55e8f1a1"
+      }
+    },
+    "examples/learn/extlibs/color/13_check_text_color_for_both_theme_states.xl": {
+      "output": ".checkout { --background: #3366CC; --hover: #4372D0; --foreground: #FFFFFF; }\n",
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e0949e33cc66142d885ef229364a635fc805802f114de03c5a4da9c47b397a78",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e0949e33cc66142d885ef229364a635fc805802f114de03c5a4da9c47b397a78"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e0949e33cc66142d885ef229364a635fc805802f114de03c5a4da9c47b397a78",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e0949e33cc66142d885ef229364a635fc805802f114de03c5a4da9c47b397a78"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e0949e33cc66142d885ef229364a635fc805802f114de03c5a4da9c47b397a78",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e0949e33cc66142d885ef229364a635fc805802f114de03c5a4da9c47b397a78"
+      }
+    }
+  },
+  "regression": {
+    "initial": [
+      "30 #FF8000 #FF8000",
+      "90 #80FF00 #80FF00",
+      "150 #00FF80 #00FF80",
+      "210 #007FFF #0080FF",
+      "270 #7F00FF #8000FF",
+      "330 #FF0080 #FF0080",
+      "-30 #FF0080 #FF0080",
+      "-90 #7F00FF #8000FF",
+      "-150 #007FFF #0080FF",
+      "-210 #00FF80 #00FF80",
+      "-270 #80FF00 #80FF00",
+      "-330 #FF8000 #FF8000"
+    ],
+    "fixed-probe": [
+      "30 #FF8000 #FF8000",
+      "90 #80FF00 #80FF00",
+      "150 #00FF80 #00FF80",
+      "210 #0080FF #0080FF",
+      "270 #8000FF #8000FF",
+      "330 #FF0080 #FF0080",
+      "-30 #FF0080 #FF0080",
+      "-90 #8000FF #8000FF",
+      "-150 #0080FF #0080FF",
+      "-210 #00FF80 #00FF80",
+      "-270 #80FF00 #80FF00",
+      "-330 #FF8000 #FF8000"
+    ],
+    "source-probe": [
+      "30 #FF8000 #FF8000",
+      "90 #80FF00 #80FF00",
+      "150 #00FF80 #00FF80",
+      "210 #0080FF #0080FF",
+      "270 #8000FF #8000FF",
+      "330 #FF0080 #FF0080",
+      "-30 #FF0080 #FF0080",
+      "-90 #8000FF #8000FF",
+      "-150 #0080FF #0080FF",
+      "-210 #00FF80 #00FF80",
+      "-270 #80FF00 #80FF00",
+      "-330 #FF8000 #FF8000"
+    ],
+    "installed-probe": [
+      "30 #FF8000 #FF8000",
+      "90 #80FF00 #80FF00",
+      "150 #00FF80 #00FF80",
+      "210 #0080FF #0080FF",
+      "270 #8000FF #8000FF",
+      "330 #FF0080 #FF0080",
+      "-30 #FF0080 #FF0080",
+      "-90 #8000FF #8000FF",
+      "-150 #0080FF #0080FF",
+      "-210 #00FF80 #00FF80",
+      "-270 #80FF00 #80FF00",
+      "-330 #FF8000 #FF8000"
+    ]
+  },
+  "portable": {
+    "previous": "2a8dbd299ff40bd87a6a6fdeafea2c3469a2b22e062e96530d910e66129c1432",
+    "installed": "fe469774566cd32b39e871a10043030d882f8f7e2582f39adb88fab8926d4628",
+    "test": "release/win_x64/extlibs/color/test/boundaries.xl",
+    "configuration": "clang -O0, common/color only",
+    "targets": {
+      "original-win_x64": {
+        "plan": "f5062ed74bcd4f7ebace8ae82db3c18e718ce1f6196f42f34c077542dce1ed77",
+        "binary": "6d15006cfe61b31bc77f2660152b9537e6fa3d38f39025e1a6d3f9f38dc0276e",
+        "triple": "x86_64-w64-windows-gnu",
+        "build": {
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 40.906
+        },
+        "run": {
+          "exit": 1,
+          "log": "5e0c224c33ed65c1781f0fa14df8c51b9293d3281c473e3491ade5bd97c748bb",
+          "seconds": 0.218
+        }
+      },
+      "candidate-win_x64": {
+        "plan": "9c275187029c5a5b3f1d09b0053d7e3a53e65b8c6d6403d9a363fed266a9a790",
+        "binary": "19d693778d1d423a8edb6aa8b06a7ccfc20893dbb0e029a82ab7eec514ed2321",
+        "triple": "x86_64-w64-windows-gnu",
+        "build": {
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 65.937
+        },
+        "run": {
+          "exit": 0,
+          "log": "8cb0c25cca0a11439dbb0325e237e6889fe56f2f1b8be1c07b90eaf425bc392f",
+          "seconds": 0.5
+        }
+      },
+      "candidate-linux_x64": {
+        "plan": "fdddb8ad72572916a9d05057bb09ed9042dca0f21c4df185c76d40cbf7793123",
+        "binary": "9d0d368e0a6ae139d1b23a43011204a15508f50159707bab24b631122dec4f9b",
+        "triple": "x86_64-linux-gnu",
+        "build": {
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 57.453
+        },
+        "scope": "Executed under offline Linux x64 QEMU TCG",
+        "run": {
+          "log": "dfc25f8d67a89d2d7249da2247cc21cda637fcb75a9bf132abafd990233f4ef4",
+          "exit": 0
+        }
+      },
+      "candidate-android_arm64": {
+        "plan": "1fe3708629445b254460c4887599b4a7744901c7a8c6ff7be3d396e769b9956c",
+        "binary": "cd3b95615f6a348da2eea11d0df0357a992c51e645b0a35c11fdbefc9be1cd0b",
+        "triple": "aarch64-linux-android24",
+        "build": {
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 53.797
+        },
+        "scope": "Compiled only"
+      }
+    },
+    "executionEvidence": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/color/portable/linux-1g"
+  },
+  "grid": {
+    "dev/extlibs/qualification/color_hue.py": "c9af2c4cd82656ecef8a593071c7a13ef2086a27161479a4197d532dc0359aff",
+    "method": "Independent integer triangular waves on 1,441 signed half-degree hues from -360 to 360 and 25 quarter-step pairs per hue per model. Compare every RGB byte exactly using test/oracle.c. Zero tolerance only for this finite grid."
+  },
+  "environment": {
+    "original": "Old package under installed SDK",
+    "fixed": "Candidate under isolated copy of installed SDK",
+    "source": "Rebuilt driver and TCC-only xlc.dll. Does not export the XL context host interface. Host linkage failed after 51 checks.",
+    "full-sdk": "Rebuilt driver with public SDK DLLs but no explicit TCC backend configuration. JIT exited 1.",
+    "separate": "Same rebuilt xl.exe with the public xl.dll and xlc.dll for host links. Explicit XL6_TCC_DLL points to the TCC-only backend with XL6_TCC_ROOT / INCLUDE / WIN_INCLUDE / WINAPI_INCLUDE from res/tcc/win64/x86_64. Complete gate passed.",
+    "installed": "Installed compiler and public SDK, patched package"
+  },
+  "linux": {
+    "environment": "Offline Linux x64 under QEMU TCG",
+    "manifest": "6e2ba15d3d9e313635eb648e8a20b745f12e4446085d053cff9189e55f267877",
+    "inputs": 700,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "verifier": "1a411d1475cdfe194542a6d125ed483f560faeffb945e03ef49e21b7931ee44b",
+    "status": "Full Linux sanitizer, runtime and tutorial gate pending. This is separate from the Clang target."
+  },
+  "limits": [
+    "Exact grid coverage does not imply exact rounding for all floating-point inputs. Original 26,552-case oracle retained with its existing one-byte channel tolerance for conversions.",
+    "Android arm64 build only. SDK and installed compiler unchanged. Global delivery verification still reports xl.exe digest drift."
+  ]
+}

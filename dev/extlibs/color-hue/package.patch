@@ -1,0 +1,157 @@
+diff --git a/extlibs/color/color_core.c b/extlibs/color/color_core.c
+--- a/extlibs/color/color_core.c
++++ b/extlibs/color/color_core.c
+@@ -161,13 +161,35 @@
+     return h < 0 ? h + 360.0 : h;
+ }
+ 
+-static double xcolor_hue_to_rgb(double p, double q, double t) {
+-    if (t < 0) t += 1.0;
+-    if (t > 1) t -= 1.0;
+-    if (t < 1.0 / 6.0) return p + (q - p) * 6.0 * t;
+-    if (t < 1.0 / 2.0) return q;
+-    if (t < 2.0 / 3.0) return p + (q - p) * (2.0 / 3.0 - t) * 6.0;
+-    return p;
++/* 在每个 60 度区间内直接按角度加权。255/60 可精确表示，
++   避免先除以 360 再加减 1/3 把半整数通道推到舍入边界以下。 */
++static void xcolor_hue_channels(double h, double low, double high, Rgba *out) {
++    double angle = fmod(fabs(h), 360.0);
++    int sector = (int)(angle / 60.0);
++    double pos = angle - sector * 60.0;
++    int lo = (int)lround(low * 255.0);
++    int hi = (int)lround(high * 255.0);
++    int mid;
++    if (sector & 1) pos = 60.0 - pos;
++    if (pos == 0.0 || lo == hi) mid = lo;
++    else if (pos == 60.0) mid = hi;
++    else mid = (int)lround(((60.0 - pos) * low + pos * high) * (255.0 / 60.0));
++
++    switch (sector) {
++        case 0: out->r = hi;  out->g = mid; out->b = lo;  break;
++        case 1: out->r = mid; out->g = hi;  out->b = lo;  break;
++        case 2: out->r = lo;  out->g = hi;  out->b = mid; break;
++        case 3: out->r = lo;  out->g = mid; out->b = hi;  break;
++        case 4: out->r = mid; out->g = lo;  out->b = hi;  break;
++        default: out->r = hi; out->g = lo; out->b = mid; break;
++    }
++    /* 色相取负相当于交换绿蓝通道，避免微小负角加上 360 后丢失精度。 */
++    if (h < 0) {
++        int tmp = out->g;
++        out->g = out->b;
++        out->b = tmp;
++    }
++    out->a = 255;
+ }
+ 
+ static int xcolor_hsv_to_rgb(double h, double s, double v, Rgba *out) {
+@@ -176,63 +198,19 @@
+     if (s > 1) s = 1;
+     if (v < 0) v = 0;
+     if (v > 1) v = 1;
+-    double c = v * s;
+-    double hp = fmod(h, 360.0);
+-    if (hp < 0) hp += 360.0;
+-    hp /= 60.0;
+-    {
+-        double x = c * (1.0 - fabs(fmod(hp, 2.0) - 1.0));
+-        double r = 0, g = 0, b = 0;
+-        int sector = (int)hp;
+-        switch (sector) {
+-            case 0: r = c; g = x; break;
+-            case 1: r = x; g = c; break;
+-            case 2: g = c; b = x; break;
+-            case 3: g = x; b = c; break;
+-            case 4: r = x; b = c; break;
+-            default: r = c; b = x; break;
+-        }
+-        {
+-            double m = v - c;
+-            out->r = (int)lround((r + m) * 255.0);
+-            out->g = (int)lround((g + m) * 255.0);
+-            out->b = (int)lround((b + m) * 255.0);
+-        }
+-    }
+-    out->a = 255;
+-    if (out->r < 0) out->r = 0;
+-    if (out->r > 255) out->r = 255;
+-    if (out->g < 0) out->g = 0;
+-    if (out->g > 255) out->g = 255;
+-    if (out->b < 0) out->b = 0;
+-    if (out->b > 255) out->b = 255;
++    xcolor_hue_channels(h, v * (1.0 - s), v, out);
+     return 1;
+ }
+ 
+ static int xcolor_hsl_to_rgb(double h, double s, double l, Rgba *out) {
+-    double q;
+-    double p;
++    double half;
+     if (!isfinite(h) || !isfinite(s) || !isfinite(l)) return 0;
+     if (s < 0) s = 0;
+     if (s > 1) s = 1;
+     if (l < 0) l = 0;
+     if (l > 1) l = 1;
+-    q = l < 0.5 ? l * (1.0 + s) : l + s - l * s;
+-    p = 2.0 * l - q;
+-    {
+-        double hk = fmod(h, 360.0);
+-        if (hk < 0) hk += 360.0;
+-        out->r = (int)lround(xcolor_hue_to_rgb(p, q, hk / 360.0 + 1.0 / 3.0) * 255.0);
+-        out->g = (int)lround(xcolor_hue_to_rgb(p, q, hk / 360.0) * 255.0);
+-        out->b = (int)lround(xcolor_hue_to_rgb(p, q, hk / 360.0 - 1.0 / 3.0) * 255.0);
+-    }
+-    out->a = 255;
+-    if (out->r < 0) out->r = 0;
+-    if (out->r > 255) out->r = 255;
+-    if (out->g < 0) out->g = 0;
+-    if (out->g > 255) out->g = 255;
+-    if (out->b < 0) out->b = 0;
+-    if (out->b > 255) out->b = 255;
++    half = (l <= 0.5 ? l : 1.0 - l) * s;
++    xcolor_hue_channels(h, l - half, l + half, out);
+     return 1;
+ }
+ 
+diff --git a/extlibs/color/README.md b/extlibs/color/README.md
+--- a/extlibs/color/README.md
++++ b/extlibs/color/README.md
+@@ -77,7 +77,9 @@
+ 
+ ## 数值和名称合同
+ 
+-有限色相按 360 度环绕；HSV 的 s/v 和 HSL 的 s/l 截至 [0,1]。
++有限色相按 360 度环绕，HSV 的 s/v 和 HSL 的 s/l 截至 [0,1]。
++RGB 通道取最近的整数，恰好落在半整数时向上舍入。例如
++`fromHsl(210, 1, 0.5)` 和 `fromHsv(-150, 1, 1)` 都得到 `#0080FF`。
+ `mix` 的有限 t 同样截至 [0,1]。任何 NaN 或无穷浮点参数都返回空串，
+ 不会进入浮点转整数的不确定行为。RGB 构造器采用拒绝越界，不采用截断。
+ 
+diff --git a/extlibs/color/test/boundaries.xl b/extlibs/color/test/boundaries.xl
+--- a/extlibs/color/test/boundaries.xl
++++ b/extlibs/color/test/boundaries.xl
+@@ -4,6 +4,11 @@
+ assert color.fromHsv(0, -1, 0.5) == "#808080"
+ assert color.fromHsv(120, 2, 2) == "#00FF00"
+ assert color.fromHsl(-120, 1, 0.5) == "#0000FF"
++// 半整数通道向上舍入，色相可以跨越任意整圈。
++assert color.fromHsv(-358, 1, 1) == "#FF0900"
++assert color.fromHsl(210, 1, 0.5) == "#0080FF"
++assert color.fromHsl(-90, 1, 0.5) == "#8000FF"
++assert color.fromHsl(570, 1, 0.5) == color.fromHsv(-150, 1, 1)
+ assert color.fromHsv(math.nan, 1, 1) == ""
+ assert color.fromHsv(0, math.inf, 1) == ""
+ assert color.fromHsl(0, 1, -math.inf) == ""
+diff --git a/extlibs/color/test/test_color.c b/extlibs/color/test/test_color.c
+--- a/extlibs/color/test/test_color.c
++++ b/extlibs/color/test/test_color.c
+@@ -39,6 +39,10 @@
+     assert(xcolor_from_hsv(0,-1,0.5,a,sizeof(a)) && !strcmp(a,"#808080"));
+     assert(xcolor_from_hsv(120,2,2,a,sizeof(a)) && !strcmp(a,"#00FF00"));
+     assert(xcolor_from_hsv(-120,1,1,a,sizeof(a)) && !strcmp(a,"#0000FF"));
++    assert(xcolor_from_hsv(-358,1,1,a,sizeof(a)) && !strcmp(a,"#FF0900"));
++    assert(xcolor_from_hsl(-334,1,0.5,a,sizeof(a)) && !strcmp(a,"#FF6F00"));
++    assert(xcolor_from_hsl(-90,1,0.5,a,sizeof(a)) && !strcmp(a,"#8000FF"));
++    assert(xcolor_from_hsl(210,1,0.5,a,sizeof(a)) && !strcmp(a,"#0080FF"));
+     assert(xcolor_from_hsl(720,1,0.5,a,sizeof(a)) && !strcmp(a,"#FF0000"));
+     assert(xcolor_from_hsl(0,-1,2,a,sizeof(a)) && !strcmp(a,"#FFFFFF"));
+     assert(xcolor_mix("#0000", "#ffff",-1,a,sizeof(a)) && !strcmp(a,"#000000"));

@@ -450,6 +450,12 @@ Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程�
 
 [Windows 复验记录](../../dev/release-materials/provenance/extlib-maintenance-cli-usage-20261228.json)覆盖安装版和重编版的 67 项检查、11 份独立程序与 12 个教程。核对 48 个标志查询场景、83 个分配失败点、36 种默认值组合、882 个失败点及恢复行为。两份 IDE 目录已同步，Linux x64 的宿主参数和完整测试另行复验。
 
+### Color 的色相转换与通道舍入
+
+[补丁](../../dev/extlibs/color-hue/package.patch)改为按角度插值，负色相通过交换绿蓝通道处理。210° 的 HSL 现在得到 `#0080FF`。[整数对照](../../dev/extlibs/qualification/color_hue.py)对 −360° 至 360° 每半度取样，两个模型共 72,050 组，旧版的 234 组 HSV 和 302 组 HSL 偏差全部消除。精确结论限于这组输入，保留原有 26,552 组参照及其容差。
+
+[复验记录](../../dev/release-materials/provenance/extlib-maintenance-color-hue-20261228.json)保留两次工具配置失败。Windows 安装版及分开配置 TCC 后端与公开宿主 DLL 的重编版均通过 55 项，另核对 13 个教程。同步公共包和两份锁文件，Clang 生成的 Windows、Linux x64 程序均已运行，Android arm64 仅编译。Linux 完整包级测试另行复验。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -546,7 +552,7 @@ Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程�
 | `barcode` | 条形码生成 | 按公开范围有包级通过记录，升级后需复验。 | SVG 只分配一次，1,452 份输出保持一致。Windows 36 项和 24 组独立解码通过，Linux 通过 8 次直接运行、9 份独立程序及 3 个教程。 |
 | `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 修复名称方向标记和帮助文本接受无效声明的问题。Windows 67 项、11 份独立程序和 12 个教程通过。Linux 待核。 |
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 待复验 |
-| `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 修复 HSV/HSL 半整数舍入。Windows 55 项、13 个教程、72,050 组精确对照通过。Clang 的 Windows 和 Linux 程序通过，Android 仅编译，Linux 完整测试待核。 |
 | `com` | Windows COM 调用与派发 | 限 Windows x64。 | Windows 包级检查通过，源码版即时运行和独立链接通过 |
 | `crontab` | Cron 调度表达式 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验长期调度与输入边界，Linux 待验 |
 | `css` | CSS 文本处理与注释移除 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发扫描、注释边界和 6 项接口原型，Linux 待验 |
