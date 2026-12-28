@@ -7917,3 +7917,11 @@ Windows 上的 10 个程序分别通过源码、自动、静态和动态链接�
 | 动态 | 10.39 微秒 | 1.50 微秒 | 0.014 微秒 |
 
 运行 `tools/check_xllm_bench.py` 时选择 `--workload xllm-session-config --pairs 7 --warm 128`。两种链接方式共测量 56 个进程，表中为每轮热调用的中位数。复用方案在测量前打开配置，两侧都从没有自定义样式的状态开始。每轮 xlang 分配由 3 次降至 0 次，重分配均为 0。双方仍有耗时差距，专项未替换原有新建配置的基准。
+
+## 2026-12-28 会话配置的编辑器支持
+
+[范例](../lib/bindings/xllm-session/examples/reuse_config.xl) · [语言服务检查](../tools/check_xrt_editor.py) · [测试](../tools/test_check_xrt_editor.py) · [核验记录](../dev/release-materials/provenance/xrt-editor-session-reset-20261228.json)
+
+在 `config.reset(` 后，参数提示为 `config.reset()`，无参数也无返回值。在 `first.copyConfig(` 后，提示为 `first.copyConfig(sessions.SessionConfig) as bool`，保留了示例中实际使用的导入别名。两处跳转均与离线目录登记的源码和行号一致。
+
+在 Windows 892 暂存目录中用 `xlangs.exe` 检查了 25 个包的 56 组补全、悬停和跳转。其中 53 组检查方法参数，3 组检查只读属性。每组都截短成员名，再用补全结果恢复原文件，恢复前后的 112 次完整源码检查通过。353 项工具测试通过。图形界面运行单独验证。

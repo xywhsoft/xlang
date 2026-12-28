@@ -2,7 +2,8 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from check_xrt_editor import (CASES, check_buffer_signature, check_http_signatures, check_publish_signature,
+from check_xrt_editor import (CASES, check_buffer_signature, check_http_signatures, check_member_call,
+                              check_publish_signature,
                               completion, http_fields, lesson_members, location, publish_overloads, query_overloads, reconnect)
 from eco_packages import XRT_BINDINGS
 
@@ -55,6 +56,22 @@ class EditorTests(unittest.TestCase):
                         [dict(row, parameters=[dict(type="c_uint", name="other")])]):
             with self.subTest(records=records), self.assertRaisesRegex(ValueError, "catalog"):
                 lesson_members(None, {key: records}, None, None)
+
+    def test_reset_has_no_result_and_copy_preserves_the_session_alias(self):
+        empty = dict(completion="func()", signature="config.reset()")
+        method = "xllm_session.SessionConfig.reset"
+        check_member_call(method, "config.reset(", empty, [], "")
+        with self.assertRaisesRegex(ValueError, "incorrect signature"):
+            check_member_call(method, "config.reset(", dict(empty, completion="func() as bool"), [], "")
+        copy = dict(completion="func(sessions.SessionConfig) as bool",
+                    signature="first.copyConfig(sessions.SessionConfig) as bool")
+        method = "xllm_session.Session.copyConfig"
+        params = [("output", "SessionConfig")]
+        check_member_call(method, "first.copyConfig(", copy, params, "bool")
+        for field in copy:
+            wrong = {**copy, field: copy[field].replace("sessions.", "")}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "incorrect signature"):
+                check_member_call(method, "first.copyConfig(", wrong, params, "bool")
 
     def test_completion_must_have_correct_span_and_declaration(self):
         span = dict(start=5, end=7)

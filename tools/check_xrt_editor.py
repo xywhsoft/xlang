@@ -349,8 +349,18 @@ def query_overloads(runtime, rows, out, run_probe):
     return result
 
 
+def check_member_call(symbol, call, case, parameters, result):
+    """Compare method signatures as displayed under the aliases used in the lesson."""
+    aliases = {"PartInfo": "mail.PartInfo", "SessionConfig": "sessions.SessionConfig"}
+    types = [aliases.get(t, t) for _, t in parameters]
+    suffix = " as " + aliases.get(result, result) if result else ""
+    require(case["completion"] == f"func({','.join(types)}){suffix}" and
+            case["signature"] == f"{call}{', '.join(types)}){suffix}",
+            f"incorrect signature for {symbol}")
+
+
 def lesson_members(runtime, rows, out, run_probe):
-    """Check properties on an error, a callback method and a mail cursor result."""
+    """Check error properties, model recovery, session configuration and a mail cursor."""
     cases = {}
     members = [
         ("xllm.ModelError.diagnosticResponseStatus", "stream_receipt", "issue", "c_ushort"),
@@ -358,15 +368,22 @@ def lesson_members(runtime, rows, out, run_probe):
         ("xllm.ModelError.diagnosticLastProgressMs", "stream_receipt", "issue", "c_uint"),
         ("xwork.ModelRoute.enableDraftRecovery", "recover_draft", "route", "bool"),
         ("xmail.MultipartCursor.nextInfo", "list_part_ranges", "cursor", "PartInfo"),
+        ("xllm_session.SessionConfig.reset", "reuse_config", "config", ""),
+        ("xllm_session.Session.copyConfig", "reuse_config", "first", "bool"),
     ]
     for symbol, lesson, receiver, result in members:
-        package, owner, name = symbol.split(".")
+        module, owner, name = symbol.split(".")
+        package = module.replace("_", "-")
         found = rows.get((package, symbol), [])
         require(len(found) == 1, f"expected one catalog item for {symbol}")
         row = found[0]
         getter = owner == "ModelError"
         recovery = owner == "ModelRoute"
-        parameters = [("streamRetryLimit", "c_uint"), ("correctArguments", "bool")] if recovery else []
+        parameters = []
+        if recovery:
+            parameters = [("streamRetryLimit", "c_uint"), ("correctArguments", "bool")]
+        elif name == "copyConfig":
+            parameters = [("output", "SessionConfig")]
         require(row["signature"].startswith("get ") == getter and row["returns"] == result and
                 [(p["name"], p["type"]) for p in row["parameters"]] == parameters,
                 f"incorrect catalog for {symbol}")
@@ -378,11 +395,7 @@ def lesson_members(runtime, rows, out, run_probe):
         target = location(runtime, package, row, name)
         case = run_probe(work, entry, call, row, target, typed="c_uint(1), " if recovery else "")
         if not getter:
-            types = [t for _, t in parameters]
-            label = result if recovery else "mail.PartInfo"
-            require(case["completion"] == f"func({','.join(types)}) as {label}" and
-                    case["signature"] == f"{call}{', '.join(types)}) as {label}",
-                    f"incorrect signature for {symbol}")
+            check_member_call(symbol, call, case, parameters, result)
         cases[symbol] = case
     return cases
 
@@ -441,7 +454,7 @@ def verify(server, runtime, catalog, out):
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
                   publishOverloads=publish, httpFields=fields, modelReconnect=model,
                   lessonMembers=members,
-                  scope="One call per package, 14 XHTTP, nine MQTT, two XWORK, three XLLM and one XMAIL "
+                  scope="One call per package, 14 XHTTP, nine MQTT, two XWORK, three XLLM, two XLLM-Session and one XMAIL "
                         "probe via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
