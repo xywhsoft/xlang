@@ -10,6 +10,15 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 读取交接和服务器诊断
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-handoff-diagnostics-20261228.json)覆盖 310 个主程序，其中 92 个是范例。两库主程序均通过静态检查、JIT 和独立 AOT，Linux 新版仍待验收。
+
+- MongoDB 2.57.0 通过 204 个程序。[交班汇总](../lib/bindings/mongodb/examples/shift_handoff.xl)在两路读取回调之间切换，累计读入 32 个字节，合计 18 件货物。另测异常、重入、清理和提前结束。两个优化级别分别核对了 64 次切换及 19 个有检查的读取入口。[接口复核](extlib-mongodb-gaps.md)记录 857 个直接声明或原生导入、36 个内联调用路径、228 个待核名称。
+- MySQL 2.31.0 通过 106 个程序，另测 62 次专项运行、两种原生模式和独立的 TLS 拒绝场景。[服务检查](../lib/bindings/mysql/examples/service_report.xl)默认仅读取状态。一次性本机实例分别验证同步、异步诊断及状态刷新获准和被拒后的连接恢复。未操作复制状态或二进制日志。[接口清单](extlib-mysql-gaps.md)区分主头文件中的 187 个已引用导出和其他头文件中的动态列等名称。
+
+[第 141 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-141.json)完成两轮静态检查，共 466 个范例。15 个库的 284 个离线范例通过 JIT 和独立 AOT。各包主套件合计 1,368 项，含 458 个范例。另有 8 个 USB 范例使用模拟设备。其余 13 个包与第 140 轮逐文件相同。
+
 ### Windows x64 事务锁和自定义画布
 
 [两库验收记录和 BSON 对照结果](../dev/release-materials/provenance/extlib-api-parity-windows-locks-canvas-20261228.json)涵盖 281 个主程序，其中 80 个是范例。主程序均通过静态检查、JIT 和独立 AOT，Linux 新版仍待验收。
