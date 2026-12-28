@@ -10,6 +10,14 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 MongoDB 驱动等待统计
+
+[MongoDB 2.59.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-driver-waits-20261228.json)覆盖 210 个主程序，其中 61 个是范例。静态检查、JIT 和独立 AOT 均通过。[重试预算](../lib/bindings/mongodb/examples/retry_budget.xl)在本机让驱动等待下一次扫描，发现等待后推迟发货。两个优化级别分别验证了 32 次开关、计数上限和清零后继续观察。连接池借出的客户端无法设置独立观察器。统计只覆盖经驱动休眠钩子发起的等待，不代表命令总耗时。
+
+[接口复核](extlib-mongodb-gaps.md)记录 869 个直接声明或原生导入、59 条内联调用路径和 193 个待核名称。Linux 新版和 OIDC 缓存共享钩子时的运行结果待验证。
+
+[第 145 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-145.json)对 473 个范例执行两轮静态检查。15 个库的 290 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,388 项，含 465 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 144 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 动态列
 
 [MySQL 2.32.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-dynamic-columns-20261228.json)覆盖 110 个主程序，其中 34 个是范例。静态检查、JIT 和独立 AOT 均通过。另通过 62 次专项运行和独立的 TLS 拒绝测试。首次拒绝测试缺少探针文件，补齐并验明来源后在全新实例重跑，只有复测结果计入。未接触生产服务。
