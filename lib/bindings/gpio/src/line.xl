@@ -3,7 +3,7 @@ extern "xlgpio_count" func countNative(int chip) as int
 extern "xlgpio_request" func requestNative(int chip, int offset, int initial, int bias, int inverted, int edges) as int
 extern "xlgpio_read" func readNative(int fd) as int
 extern "xlgpio_write" func writeNative(int fd, int value) as int
-extern "xlgpio_event" func eventNative(int fd, int timeoutMs) as int
+extern "xlgpio_read_event" @no_raise @c_outputs(-1,2,3,4,5) func eventNative(int fd, int timeoutMs) as (c_int,uint64,int64,int64,int64)
 extern "xlgpio_close" func closeNative(int fd)
 
 export func hasLinuxBackend() as bool
@@ -25,10 +25,29 @@ export func lineCount(int chip) as int
     return checkResult(countNative(chip),"chip info")
 end
 
+export class EdgeEvent
+    int edge
+    uint64 timestampNs
+    int offset
+    int sequence
+    int lineSequence
+    int missed
+
+    create(int edge, uint64 timestampNs, int offset, int sequence, int lineSequence, int missed)
+        self.edge = edge
+        self.timestampNs = timestampNs
+        self.offset = offset
+        self.sequence = sequence
+        self.lineSequence = lineSequence
+        self.missed = missed
+    end
+end
+
 export class Line
     private int descriptor = -1
     private bool writable = false
     private int edges = 0
+    private int lastSequence = 0
 
     // initial 为 -1 表示输入，否则用指定的逻辑值申请输出。
     create(int chip, int offset, int initial=-1, int bias=0, bool activeLow=false, int edges=0)
@@ -81,12 +100,23 @@ export class Line
         return value
     end
 
-    // 0 表示超时，1 是逻辑上升沿，2 是逻辑下降沿。
-    func waitEdge(int timeoutMs) as int
+    // 同一个请求的两个读取接口共享序号。超时时不更新序号。
+    func waitEvent(int timeoutMs) as EdgeEvent?
         int fd = self.checked()
         if self.edges == 0 then throw RuntimeError "GPIO edge detection is disabled" end
         if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid GPIO timeout" end
-        return checkResult(eventNative(fd,timeoutMs),"edge wait")
+        auto edge, stamp, offset, seq, lineSeq = eventNative(fd,timeoutMs)
+        if checkResult(int(edge),"edge wait") == 0 then return null end
+        int gap = (int(seq) - self.lastSequence - 1) & 4294967295
+        self.lastSequence = int(seq)
+        return EdgeEvent(int(edge),stamp,int(offset),int(seq),int(lineSeq),gap)
+    end
+
+    // 0 表示超时，1 是逻辑上升沿，2 是逻辑下降沿。
+    func waitEdge(int timeoutMs) as int
+        auto event = self.waitEvent(timeoutMs)
+        if event == null then return 0 end
+        return event.edge
     end
 end
 

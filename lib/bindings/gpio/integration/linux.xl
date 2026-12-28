@@ -10,6 +10,51 @@ func observed(string step)
     end
 end
 
+func checkEvents()
+    // 低有效。外部脚本先将引脚拉高，再拉低。
+    auto line = gpio.input(0,5,2,true,3)
+    try
+        assert line.read() == 1 and line.waitEvent(0) == null
+        try
+            line.waitEvent(2147483648)
+            assert false, "timeout exceeds poll range"
+        catch ValueError problem
+        end
+        file.writeText("/tmp/inverted-high","ready")
+        auto down = line.waitEvent(10000)
+        if down == null then throw TimeoutError "Expected GPIO event" end
+        assert down.edge == 2 and down.offset == 5 and line.read() == 0
+        assert down.sequence == 1 and down.lineSequence == 1 and down.missed == 0
+        assert down.timestampNs > uint64(0)
+        file.writeText("/tmp/inverted-low","ready")
+        assert line.waitEdge(10000) == 1 and line.read() == 1
+        assert line.waitEvent(25) == null
+        file.writeText("/tmp/inverted-again","ready")
+        auto next = line.waitEvent(10000)
+        if next == null then throw TimeoutError "Expected GPIO event" end
+        assert next.sequence == 3 and next.lineSequence == 3 and next.missed == 0
+        assert next.edge == 2 and next.offset == 5 and next.timestampNs > down.timestampNs
+        println("GPIO-EVENTS-OK")
+
+        // 在读取前连续触发 32 个边沿，验证内核队列溢出后的序号缺口。
+        observed("burst")
+        uint64 previous = next.timestampNs
+        for i in range(16)
+            auto event = line.waitEvent(1000)
+            if event == null then throw TimeoutError "Expected GPIO event" end
+            assert event.offset == 5 and event.edge == 1+i%2
+            assert event.sequence == 20+i and event.lineSequence == 20+i
+            assert event.timestampNs >= previous
+            previous = event.timestampNs
+            if i == 0 then assert event.missed == 16 else assert event.missed == 0 end
+        end
+        assert line.waitEdge(0) == 0
+        println("GPIO-OVERFLOW-OK")
+    finally
+        line.close()
+    end
+end
+
 func main(...) as int
     assert gpio.hasLinuxBackend() and file.exists("/tmp/xlang-gpio-sim")
     assert gpio.lineCount(0) == 16
@@ -72,6 +117,12 @@ func main(...) as int
     finally
         watcher.close()
     end
+    try
+        watcher.waitEvent(0)
+        assert false, "closed line"
+    catch RuntimeError problem
+    end
+    checkEvents()
     auto pull = gpio.input(0,5,1)
     assert pull.read() == 1
     pull.close()

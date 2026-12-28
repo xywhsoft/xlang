@@ -62,7 +62,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。下一批复查跨库范例和 Linux x64。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。下一批复查跨库范例和 Linux x64。
 
 ### 原生机器学习包设计
 
@@ -337,6 +337,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [10 个入口](../dev/release-materials/provenance/core-ops-opentelemetry-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。两种执行方式分别由官方 Collector 0.141.0 接收并写出跨进程的 3 个跨度、1 个链接、2 个事件、1 条日志和 3 项指标，逐字段核对父子关系、64 位整数、二进制属性和桶计数。独立 HTTP 对端各收到 10 次请求，覆盖重试、拒收和畸形响应。两份源码归档相同。目前限单线程显式导出、可信网络中的明文 HTTP，后续验证 Linux、TLS 和并发采集。
 
 ### 硬件设备候选
+
+[gpio 2.1.0](../lib/bindings/gpio/README.md) 保留 `waitEdge`，新增读取边沿、时间戳、线路偏移、事件序号及缺失计数的 `waitEvent`。[Windows 与 Linux 验证记录](../dev/release-materials/provenance/core-hardware-gpio-events-win-x64-20261228.json)覆盖 Windows x64 的模拟器、错误路径及 Linux x64 的 3 个 AOT 程序。在不联网的 Linux 虚拟机中，由独立脚本驱动 gpio-sim，核对低有效输入、两个接口交替等待、超时和再次申请。暂缓读取并触发 32 个边沿后，首条留存事件正确报告 16 条缺口，后续事件按序读完。尚未验证物理板卡。
 
 [gpio 2.0.0](../lib/bindings/gpio/README.md) 提供 Linux GPIO 字符设备 v2 接口，支持独占申请、输入输出、初始值、低有效、偏置和边沿等待。保留 1.x 模拟器，设备不可用时明确报错。运行 `python -B tools/check_gpio_extlib.py --work C:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

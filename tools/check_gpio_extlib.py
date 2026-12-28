@@ -59,6 +59,22 @@ wait_step() {
     echo pull-up > "$bank/pull"
     wait_step fall
     echo pull-down > "$bank/pull"
+    wait_step inverted-high
+    echo pull-up > "$bank/pull"
+    wait_step inverted-low
+    echo pull-down > "$bank/pull"
+    wait_step inverted-again
+    echo pull-up > "$bank/pull"
+    wait_step burst
+    i=0
+    while [ "$i" -lt 16 ]; do
+        echo pull-down > "$bank/pull"
+        sleep 0.05
+        echo pull-up > "$bank/pull"
+        sleep 0.05
+        i=$((i+1))
+    done
+    touch /tmp/burst.ok
 ) &
 observer=$!
 /check-gpio
@@ -112,10 +128,12 @@ def linux_check(work, package, args):
         "check-gpio": package / "integration/linux.xl",
     }
     # Cross compilation uses the target extlibs directory instead of the host package path.
+    options = ["--target", "linux_x64", "--extlibs", package.parent]
     for name, source in cases.items():
         binary = work / name
-        subprocess.run([XL, "build", source, "--target", "linux_x64", "--cc", "clang", "-O0",
-                        "--object-cache", work / "cache", "--extlibs", package.parent, "-o", binary],
+        subprocess.run([XL, "check", source, *options], cwd=work, check=True, timeout=240)
+        subprocess.run([XL, "build", source, *options, "--cc", "clang", "-O0",
+                        "--object-cache", work / "cache", "-o", binary],
                        cwd=work, check=True, timeout=1200)
         files[name] = binary.read_bytes()
         if not files[name].startswith(b"\x7fELF\x02\x01") or files[name][18:20] != b"\x3e\x00":
@@ -123,16 +141,18 @@ def linux_check(work, package, args):
         info["linuxAot"][source.name] = {"sourceSha256": sha(source), "binarySha256": sha(binary)}
     try:
         initrd(work, files, boot)
-        with start(work, qemu, boot, 29536, 768) as (proc, _):
-            proc.wait(timeout=300)
+        with start(work, qemu, boot, None, 768) as (proc, _):
+            proc.wait(timeout=480)
     finally:
         (work / "guest.img").unlink(missing_ok=True)
     log = work / "serial.log"
     lines = log.read_text(encoding="utf-8", errors="replace").splitlines()
-    required = ["GPIO-SIMULATOR-OK", "INITIAL-LEVEL 0", "WRITTEN-LEVEL 1", "GPIO-LINE-OK", "GPIO-READY"]
+    required = ["GPIO-SIMULATOR-OK", "INITIAL-LEVEL 0", "WRITTEN-LEVEL 1",
+                "GPIO-EVENTS-OK", "GPIO-OVERFLOW-OK", "GPIO-LINE-OK", "GPIO-READY"]
     if proc.returncode != 0 or [line for line in lines if line in required] != required:
         raise RuntimeError(f"GPIO verification failed in {log}: {lines[-15:]}")
-    info.update({"chip": "gpio-sim", "lines": 16, "offset": 5, "observed": required})
+    info.update({"chip": "gpio-sim", "lines": 16, "offset": 5, "observed": required, "serialSha256": sha(log),
+                 "burst": {"edges": 32, "skipped": 16, "firstSequence": 20, "lastSequence": 35}})
     print("PASS Linux x64 AOT, active-low output, pull-up/down, rising/falling events, busy and release")
     return info
 
@@ -165,6 +185,7 @@ def main():
         "reference": reference, "builders": builders,
         "checks": ["check", "JIT", "AOT", "legacy GPIO simulation, invalid offsets, unsupported platform",
                    "Linux x64 AOT with gpio-sim, exclusive requests, active-low output readback via sysfs",
+                   "monotonic event timestamps, active-low inversion, mixed waits and sequence gap on overflow",
                    "bias, both edge types, event timeout, invalid input writes, release and reuse"],
     }
     if args.verify_rebuild:

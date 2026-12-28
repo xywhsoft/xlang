@@ -79,7 +79,10 @@ int64_t xlgpio_write(int64_t fd, int64_t value) {
     return ioctl((int)fd, GPIO_V2_LINE_SET_VALUES_IOCTL, &values) < 0 ? -errno : 0;
 }
 
-int64_t xlgpio_event(int64_t fd, int64_t timeout) {
+int xlgpio_read_event(int64_t fd, int64_t timeout, uint64_t *timestamp,
+                          int64_t *offset, int64_t *sequence, int64_t *line_sequence) {
+    *timestamp = 0;
+    *offset = *sequence = *line_sequence = 0;
     struct pollfd p = {(int)fd, POLLIN, 0};
     struct gpio_v2_line_event event;
     int count = poll(&p, 1, (int)timeout);
@@ -89,6 +92,12 @@ int64_t xlgpio_event(int64_t fd, int64_t timeout) {
     ssize_t n = read((int)fd, &event, sizeof(event));
     if (n < 0) return -errno;
     if (n != sizeof(event)) return -EIO;
+    if (event.id != GPIO_V2_LINE_EVENT_RISING_EDGE && event.id != GPIO_V2_LINE_EVENT_FALLING_EDGE)
+        return -EIO;
+    *timestamp = event.timestamp_ns;
+    *offset = event.offset;
+    *sequence = event.seqno;
+    *line_sequence = event.line_seqno;
     return event.id;
 }
 
@@ -103,7 +112,18 @@ int64_t xlgpio_request(int64_t chip, int64_t offset, int64_t initial,
                          int64_t bias, int64_t inverted, int64_t edges) { return -1; }
 int64_t xlgpio_read(int64_t fd) { return -1; }
 int64_t xlgpio_write(int64_t fd, int64_t value) { return -1; }
-int64_t xlgpio_event(int64_t fd, int64_t timeout) { return -1; }
+int xlgpio_read_event(int64_t fd, int64_t timeout, uint64_t *timestamp,
+                          int64_t *offset, int64_t *sequence, int64_t *line_sequence) {
+    *timestamp = 0;
+    *offset = *sequence = *line_sequence = 0;
+    return -1;
+}
 void xlgpio_close(int64_t fd) {}
 
 #endif
+
+int64_t xlgpio_event(int64_t fd, int64_t timeout) {
+    uint64_t timestamp;
+    int64_t offset, sequence, line_sequence;
+    return xlgpio_read_event(fd, timeout, &timestamp, &offset, &sequence, &line_sequence);
+}
