@@ -1,0 +1,186 @@
+{
+  "scope": "Session workloads in the Windows 892 SDK. Two linkages and four operations per linkage. Legacy 158-workload replay checked separately.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "upstreamComparison": {
+    "lockedRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "comparedRevision": "7f48c7690a11db9130ed30bd37a8f5b04ae0818d",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "704fe72cd0eda1d51d811cfd55433b68d056b7c5d12282940200aed51f014408",
+      "compared": "eec0f3e86384eb2bb38860a717c76424e66608fe72de9ffc3c8d2c771cfe17d0"
+    }
+  },
+  "legacy": {
+    "files": 470,
+    "workloads": 158,
+    "matched": 109,
+    "receipt": "xrt-bench-892-20261228.json",
+    "sha256": "8c8bb97f61fd7fcb1cb7a2c41df9b8d0ef54859f36cd099ed49dec0ee592c9c7"
+  },
+  "workloadVersion": 2,
+  "supported": 162,
+  "added": [
+    "xllm-session/dynamic/configReset",
+    "xllm-session/dynamic/stateBuffer",
+    "xllm-session/static/configReset",
+    "xllm-session/static/stateBuffer"
+  ],
+  "tested": 8,
+  "processes": 112,
+  "pairs": 7,
+  "warm": 128,
+  "toolTests": 355,
+  "units": "Each result is [C, xlang]. Each item is [median microseconds, median XRT allocations, median XRT reallocations] per iteration.",
+  "warmResults": {
+    "static/state": [
+      [
+        0.05156243787496351,
+        0.0,
+        0.0
+      ],
+      [
+        0.7312496563827153,
+        1.0,
+        0.0
+      ]
+    ],
+    "static/stateBuffer": [
+      [
+        0.014062607078813016,
+        0.0,
+        0.0
+      ],
+      [
+        1.1960937627009116,
+        0.0,
+        0.0
+      ]
+    ],
+    "static/configOwner": [
+      [
+        0.015625118976458907,
+        0.0,
+        0.0
+      ],
+      [
+        9.954687357094372,
+        3.0,
+        0.0
+      ]
+    ],
+    "static/configReset": [
+      [
+        0.016406374925281852,
+        0.0,
+        0.0
+      ],
+      [
+        1.4234374248189852,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/state": [
+      [
+        0.049999925977317616,
+        0.0,
+        0.0
+      ],
+      [
+        0.7507815098506398,
+        1.0,
+        0.0
+      ]
+    ],
+    "dynamic/stateBuffer": [
+      [
+        0.014843863027635962,
+        0.0,
+        0.0
+      ],
+      [
+        1.1921874829567969,
+        0.0,
+        0.0
+      ]
+    ],
+    "dynamic/configOwner": [
+      [
+        0.014062607078813016,
+        0.0,
+        0.0
+      ],
+      [
+        10.000000202126103,
+        3.0,
+        0.0
+      ]
+    ],
+    "dynamic/configReset": [
+      [
+        0.016406374925281852,
+        0.0,
+        0.0
+      ],
+      [
+        1.483593678131001,
+        0.0,
+        0.0
+      ]
+    ]
+  },
+  "notes": [
+    "No setup allocation is counted for a previously opened config or an already sized buffer. The original create and close operation and state string return are separate scenarios.",
+    "Counts do not establish time parity or full behavioral coverage."
+  ],
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "7b5780870c0a4acf5f16f402a8820056767fa214d0d4e09b50a655652a44ea79",
+    "tools/test_check_xrt_bench.py": "5f147c380dc088de6b10f6a6204c2cc1882363d1aac491de0d52f8816d5a7cfe",
+    "tools/check_xrt_progress.py": "736043270d0a79d2703582ca0bc0b3d7142eb8d6a3ec27da1ff4ba44bcc9c6af",
+    "tools/test_check_xrt_progress.py": "72ef289aa056cce3af7b439462f62c7dfdfcab2544fcb381aea4cbea8d822128"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "costs599/legacy.py": "2246e11700918c88175ff0c847892a4a916102b76e78a7518e0d470d24f7b953",
+    "costs599/legacy1.log": "89a0e5045a0f98109cb20c19c57e2362a79254f4425ad8404d4e23bca66831e7",
+    "costs599/focused3.py": "4f77eb6a5fd747c7ee4dfa57b76807adf8f77952b85a9d92fd32e4709bfe46d0",
+    "costs599/focus3.log": "24d0b6d5566b0a77be90ee9dce16c1b2c0f64c47c6ee90bb6d57f861d25669c1",
+    "costs599/focus3-measure.txt": "032bbe22910f4ccc97ba84b08b52ae637da16212588bf3b4a03f6dead89d0422",
+    "costs599/focus3-verify.txt": "ac8f59636dbce29aed8cc53b98a65e827915603a609cf64026004de6ee988d04",
+    "costs599/focus3/report.json": "087a96c9028ce91596d572ef7f063fd44680ce7c685d28db7a64d32ee987e925",
+    "costs599/unit1.json": "d3859e9b66a2530b6ad6a5bee9d3f2be0945780df06881d5281ea1ec71c3db74",
+    "costs599/unit1-audit.json": "e439e0fd7a148cfba5d1f8d461738d6a5069f603975a557e91e025fcf9011f76",
+    "costs599/unit1.log": "e06669f7c91614ebe8b88c8cef8fa6661379484c121c160fb760aaccf12a705c",
+    "costs599/unit.py": "c8a00fc6a42cbfd96e21786e857ea607f94171d5bbc97f4cb474f72f53b10891",
+    "costs599/focus1.log": "d2ef29f85b26ac88f0a63070dcff0702287be248c54d06bc12355350967df918",
+    "costs599/comparison-7f48c769.json": "d7d546d7a8eb9dcb162646f79c5ff2023f774d6fee4800071718875641c6c339",
+    "reset596/full1/report.json": "a667f06945d5d487016189e6f30e700dc8c83cefaa66f0ff0a6d5783a715c1c8",
+    "reset596/stage/report.json": "7284902c383f6f90c152c441ae8c5d2250fb7226f2f597497770e43d2a956253",
+    "costs599/focus3/xllm-session/static/inputs.json": "90ff7e74b7c33fc815ec45499d0633949fd7c1522785dc69cc5d2304cf920fd6",
+    "costs599/focus3/xllm-session/static/xllm-session-bench.exe": "2679482f753658ab6012a86597c08ae79cdadbafc5665baa14693afe9393b4c6",
+    "costs599/focus3/xllm-session/static/state/report.json": "d7357cac308c6e07d9488df46bc94678e1a22f818a46413ce56bd7bf98f98d1a",
+    "costs599/focus3/xllm-session/static/state/samples.jsonl": "2c19c5a7476c5a1386313153990468fdb910c36579966370a222499c1aa32b70",
+    "costs599/focus3/xllm-session/static/stateBuffer/report.json": "5906bb43979e0dc27970aaa95b0d7a84c410b196dd098a1a3a3d69f7970226f6",
+    "costs599/focus3/xllm-session/static/stateBuffer/samples.jsonl": "7673951d2f73e9dab91d77c4248c38ee943f9eba5e42874931bf3088d3016ad0",
+    "costs599/focus3/xllm-session/static/configOwner/report.json": "c878a7b63e2271f4ca260e4c3704399cf9a8cccc2c0e2f44b232373241984f35",
+    "costs599/focus3/xllm-session/static/configOwner/samples.jsonl": "eff666a407747d6f6f2f1519b00e7d4974cc953cd854c03c96778beb64055b2b",
+    "costs599/focus3/xllm-session/static/configReset/report.json": "6f475b746347b306e95991f8838a81361a9a3729f0cbcf1cfbccbfff52b99f8b",
+    "costs599/focus3/xllm-session/static/configReset/samples.jsonl": "0c6b5cf95c9a7509c2405ed5cbf98d28e77d1a7a508ef9f28ab31c07ecf7929f",
+    "costs599/focus3/xllm-session/dynamic/inputs.json": "d23d397a7d80c2e2dd5853297b0a88bcc83c01f9b5e6237a3ac9e039af70cb86",
+    "costs599/focus3/xllm-session/dynamic/xllm-session-bench.exe": "8fc90f01ac733248c04082e9ca41a1e0462436df597727fb83b1fc4048809757",
+    "costs599/focus3/xllm-session/dynamic/state/report.json": "e511cd53f91eb9cd885378fc60a0987e40e78c0247c6a592ab173a0b42bf3290",
+    "costs599/focus3/xllm-session/dynamic/state/samples.jsonl": "df71324996f0924d78b689652146e56c62874ed7b9de9f947b6b8e88bd3050db",
+    "costs599/focus3/xllm-session/dynamic/stateBuffer/report.json": "63f45c09b6ed73c5ab7751ab9de1e48a29961460284fe287023fe7067d6c0929",
+    "costs599/focus3/xllm-session/dynamic/stateBuffer/samples.jsonl": "5637338c37f099366aa87aeb20202a8b512e4b4ce9b145f9f27b4497c5d67d30",
+    "costs599/focus3/xllm-session/dynamic/configOwner/report.json": "8693e0dd7660622909fb1c0db5fb05f9422ad57a38b77b87a4beae6a7caba0ab",
+    "costs599/focus3/xllm-session/dynamic/configOwner/samples.jsonl": "e38c92c54f5575f5ba402fda42bde2dfbeda9c48be948af9025b0f073ed0f862",
+    "costs599/focus3/xllm-session/dynamic/configReset/report.json": "191e834012a692f59c9002675736bfa01c2be363a4c0a459e592451267cb21f2",
+    "costs599/focus3/xllm-session/dynamic/configReset/samples.jsonl": "88b1445644df7a159a80bf64c81fbadd0a0130419520a57cdca29e3747de46cd"
+  }
+}

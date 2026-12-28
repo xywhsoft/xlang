@@ -1,7 +1,7 @@
 """Compare selected XRT bindings against hand-written C in the same standalone image."""
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import os
 from pathlib import Path
@@ -23,6 +23,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
+WORKLOAD_VERSION = 2
 
 # Scenarios are reviewed together with each program's argument parser. A single
 # scenario uses the original two-argument driver (implementation and count).
@@ -39,7 +40,7 @@ CASES = {
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xjwt": Case("workload", ("verify", "header")),
     "xllm": Case("workload", ("text", "message", "messageReset", "messageResetText")),
-    "xllm-session": Case("workload", ("state", "configOwner"), dependencies=("xllm",)),
+    "xllm-session": Case("workload", ("state", "stateBuffer", "configOwner", "configReset"), dependencies=("xllm",)),
     "xmail": Case("message", ("inspect", "lookup", "info", "header-info", "multipart", "multipart-info", "part-info")),
     "xmqtt": Case("compat", ("header", "publish", "payload", "payload_range", "payload_into", "reuse", "buffer", "buffer_size"),
                   "compat_reference"),
@@ -57,6 +58,16 @@ CASES = {
     "xws-group": Case("result_workload", ("callback", "status", "reuse", "batch"), dependencies=WS),
     "xws-server": Case("route_workload", ("empty", "dispatch", "dispatch_copy"), dependencies=("xhttp", "xhttp-server", "xws")),
 }
+
+
+def workload_catalog(version):
+    """Use the recorded selection when checking runs from before session reuse."""
+    if type(version) is not int or version not in (1, WORKLOAD_VERSION):
+        raise ValueError(f"unknown XRT workload version {version}")
+    if version == 1:
+        original = replace(CASES["xllm-session"], scenarios=("state", "configOwner"))
+        return {**CASES, "xllm-session": original}
+    return CASES
 
 
 def selection(names, linkage):
@@ -145,9 +156,11 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
     installed = tree_hash(packages)
     results = {}
     schema = 2
+    version = WORKLOAD_VERSION
     if verify_only:
         saved = read(out / "report.json")
         schema = saved["schema"]
+        version = saved.get("workloadVersion", 1)
         if (schema not in (1, 2) or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
                 or saved["pairs"] != pairs or saved["warm"] != warm
                 or saved.get("sampleDelayMs", 0) != sample_delay_ms):
@@ -159,8 +172,9 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
             raise ValueError("benchmark package or linkage selection changed")
     else:
         out.mkdir(parents=True)
+    catalog = workload_catalog(version)
     for name, mode in selected:
-        case = CASES[name]
+        case = catalog[name]
         bench = BINDINGS / name / "bench"
         source = bench / (case.source + ".xl")
         ref = bench / (case.reference + ".c")
@@ -190,6 +204,8 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
         raise ValueError("the installed kit changed during benchmarking")
     result = dict(schema=schema, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,
                   packages=results, scope="Selected workloads. Cold is the first measured call after setup.")
+    if not verify_only or "workloadVersion" in saved:
+        result["workloadVersion"] = version
     if sample_delay_ms:
         result["sampleDelayMs"] = sample_delay_ms
     if verify_only:

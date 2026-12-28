@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import re
 
-from check_xrt_bench import CASES, selection
+from check_xrt_bench import selection, workload_catalog
 from check_xrt_package_inputs import ROOT, read
 
 
@@ -78,11 +78,17 @@ def refresh(text, rows):
     return "".join(lines)
 
 
+def benchmark_workloads(bench):
+    catalog = workload_catalog(bench.get("workloadVersion", 1))
+    return {f"{name}/{mode}/{case}" for name, mode in selection(None, "both")
+            for case in catalog[name].scenarios}
+
+
 def check(benchmark, document, write):
     bench = read(benchmark)
     trial = bench["trial"]
     require(re.fullmatch(r"xrt-[\w-]+\.json", trial), "invalid trial file name")
-    workloads = {f"{name}/{mode}/{case}" for name, mode in selection(None, "both") for case in CASES[name].scenarios}
+    workloads = benchmark_workloads(bench)
     rows = table_rows(read(INVENTORY), read(benchmark.parent / trial), bench, workloads)
     original = document.read_bytes()
     updated = refresh(original.decode("utf8"), rows).encode("utf8")

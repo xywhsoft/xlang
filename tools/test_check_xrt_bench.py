@@ -32,6 +32,20 @@ class PairedBenchTests(unittest.TestCase):
             for file in (case.source + ".xl", case.reference + ".c"):
                 self.assertTrue((root / file).is_file(), (name, file))
 
+    def test_session_reuse_preserves_the_legacy_measurements(self):
+        current = bench.workload_catalog(bench.WORKLOAD_VERSION)
+        legacy = bench.workload_catalog(1)
+        changed = {k for k in current if current[k] != legacy[k]}
+        self.assertEqual(changed, {"xllm-session"})
+        self.assertEqual(legacy["xllm-session"].scenarios, ("state", "configOwner"))
+        session = current["xllm-session"]
+        self.assertEqual(session.scenarios, ("state", "stateBuffer", "configOwner", "configReset"))
+        self.assertEqual(session.dependencies, ("xllm",))
+        source = bench.BINDINGS / "xllm-session/bench" / (session.source + ".xl")
+        program = source.read_text(encoding="utf8")
+        for key in session.scenarios:
+            self.assertEqual(program.count(f'if name == "{key}" then mode = '), 1)
+
     def test_selection(self):
         self.assertEqual(bench.selection(["xws", "xacme"], "dynamic"),
                          [("xacme", "resident"), ("xws", "dynamic")])
@@ -261,6 +275,7 @@ class PairedBenchTests(unittest.TestCase):
             result = bench.measure(*args)
             paced = (xl, self.root / "paced", *args[2:])
             delayed = bench.measure(*paced, sample_delay_ms=900)
+        self.assertEqual(result["workloadVersion"], bench.WORKLOAD_VERSION)
         self.assertEqual(delayed["sampleDelayMs"], 900)
         self.assertNotIn("sampleDelayMs", result)
         self.assertEqual(bench.measure(*paced, sample_delay_ms=900, verify_only=True), delayed)
@@ -280,6 +295,14 @@ class PairedBenchTests(unittest.TestCase):
             self.assertEqual(result, verified)
             self.assertTrue(bench.allocation_summary(verified).startswith("1/2 "))
             self.assertEqual(before, {f: (f.stat().st_mtime_ns, f.read_bytes()) for f in out.rglob("*") if f.is_file()})
+            legacy = dict(result)
+            legacy.pop("workloadVersion")
+            report.write_text(json.dumps(legacy))
+            self.assertEqual(bench.measure(*args, verify_only=True), legacy)
+            report.write_text(json.dumps(dict(legacy, workloadVersion=0)))
+            with self.assertRaisesRegex(ValueError, "unknown XRT workload"):
+                bench.measure(*args, verify_only=True)
+            report.write_bytes(before[report][1])
             for options in ((["xcron"], "both", 1, 4), (None, "static", 1, 4), (["xcron"], "static", 1, 8)):
                 with self.assertRaises(ValueError):
                     bench.measure(xl, out, *options, verify_only=True)

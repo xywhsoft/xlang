@@ -4,6 +4,17 @@ import check_xrt_progress as progress
 
 
 class ProgressTests(unittest.TestCase):
+    def test_versioned_session_workloads_require_both_linkages(self):
+        legacy = progress.benchmark_workloads({})
+        current = progress.benchmark_workloads({"workloadVersion": 2})
+        self.assertEqual(current - legacy, {f"xllm-session/{mode}/{key}"
+                                            for mode in ("static", "dynamic")
+                                            for key in ("stateBuffer", "configReset")})
+        self.assertFalse(legacy - current)
+        for version in (0, -1, 3, False, True, "2", None):
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
+                progress.benchmark_workloads({"workloadVersion": version})
+
     def setUp(self):
         evidence = {"proof/stage/report.json": "a" * 64}
         self.inv = dict(revision="rev", products={"p": dict(uniqueNames=dict(functions=3))})
