@@ -1,0 +1,375 @@
+{
+  "platform": "Windows x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "feature": "xcron.PreparedCallback",
+  "trial": {
+    "zip": "xlang-xrt25-windows-x64-901-sync.zip",
+    "sha256": "32195b79a02643e6738baec5a0d269c3c177f9b6ace11b5d4f5c527bb12973d6",
+    "bytes": 38279606,
+    "files": 1986,
+    "runtimeSha256": "ab655b7bdd5cbcae33c54ad6d9135fad0b9a893d7b3f88a576eb419796079832",
+    "tree": {
+      "runtimeSha256": "ab655b7bdd5cbcae33c54ad6d9135fad0b9a893d7b3f88a576eb419796079832",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1971,
+      "guide": {
+        "programs": 901,
+        "support": 12,
+        "multiFile": 109
+      }
+    },
+    "guide": {
+      "programs": 901,
+      "support": 12,
+      "multiFile": 109
+    },
+    "smoke": {
+      "extlibs/xcron/examples/reuse_callback.xl": "ticks 1",
+      "extlibs/xhttp-client/examples/scoped_request.xl": "after scope 204",
+      "extlibs/xws-server/examples/check_subprotocol.xl": "chat.v1 false\nchat.v2 true",
+      "extlibs/xws-client/examples/check_subprotocol.xl": "demo.v1 false\ndemo.v2 true",
+      "extlibs/xws-server/examples/await_upgrade.xl": "101 ready",
+      "extlibs/xws-server/examples/route_by_room.xl": "403 101 ready",
+      "extlibs/xws-client/examples/attach_upgraded_stream.xl": "chat.v1 ready",
+      "extlibs/xhttp/examples/refresh_query_snapshot.xl": "page 1\npage 2\nflag true",
+      "extlibs/xacme/examples/find_provider.xl": "tencent 2\nlocal-only unavailable",
+      "extlibs/xhttp-server/examples/observe_connection.xl": "closed endpoint 0 tls false",
+      "extlibs/xhttp/examples/read_query_snapshot.xl": "weather\nflag true\ndata 0 255",
+      "extlibs/xllm-session/examples/reuse_config.xl": "general 4096\ndefault 131072",
+      "extlibs/xllm/examples/stream_receipt.xl": "local.42 200 unfinished",
+      "extlibs/xwork/examples/recover_draft.xl": "重新生成\ncomplete 2 1",
+      "extlibs/xws-client/examples/inspect_result.xl": "101 events.v1",
+      "extlibs/xws-client/examples/connect_synchronously.xl": "online",
+      "extlibs/xmail/examples/list_part_ranges.xl": "bytes 3 first 116\nbytes 2 first 0",
+      "extlibs/xhttp/examples/form_in_place.xl": "space 32\nsample 2 0 255",
+      "extlibs/xhttp/examples/edit_request_fields.xl": "2 1\nready",
+      "extlibs/xoauth2/examples/choose_scope.xl": "preview profile\nselected email",
+      "extlibs/xmqtt/examples/copy_publish_payload.xl": "first 3 0100ff\nnext 2 8000",
+      "extlibs/xllm-session/examples/state_buffer.xl": "model_in_flight\nidle",
+      "extlibs/xhttp/examples/query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
+      "extlibs/xhttp/examples/query_snapshot.xl": "fruit=apple\nflag\ntag=\nfruit=pear",
+      "extlibs/xhttp/examples/query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
+      "extlibs/xhttp/examples/query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+      "extlibs/xmail/examples/locate_part.xl": "attachment bytes 4 last byte 255",
+      "extlibs/xhttp/examples/append_query_safely.xl": "bad escape 11\npage=1\naccepted 13 20",
+      "extlibs/xmqtt/examples/inspect_publish_payload.xl": "7 2 256",
+      "extlibs/xllm/examples/reuse_message.xl": "几点出发？\n八点。",
+      "extlibs/xhttp/examples/reuse_query_snapshot.xl": "2 true false\n1 false true",
+      "extlibs/xllm-session/examples/tool_pause.xl": "1 count 1\ntrue 0 1\n1 done 4",
+      "extlibs/xllm-session/examples/watch_rounds.xl": "count done 2",
+      "extlibs/xllm/examples/client_defaults.xl": "1800000 65536\n5000 512",
+      "extlibs/xllm-session/examples/borrow_messages.xl": "2 今天",
+      "extlibs/xllm-session/examples/compact_gain.xl": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
+      "extlibs/xllm-session/examples/round_limit.xl": "1 1 false 3\n1 0 done 4",
+      "extlibs/xwork/examples/reconnect_model.xl": "重连\n收到 2 0",
+      "extlibs/xrudp/examples/endpoint_chunks.xl": "received hello before EOF",
+      "extlibs/xws-group/examples/inspect_results.xl": "1 1\n2 0"
+    },
+    "notices": {
+      "LICENSE": "818317f97b0d86350fc4c28c6ffb91581271f6bb0d0ed09dc8c49f2f9d7bdb77",
+      "LICENSES/GPL-2.0.txt": "498d32907f132c2cd7d3ae269f304aed87156293f63e724b83d9f62ed787d55a",
+      "THIRD_PARTY_NOTICES.md": "f07bcf4d0f3be573a5c9f3fd662c5d77315b4db3468fe870d7fdb616f517655a",
+      "lib/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/GPL-2.0.txt": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+      "notices/tcc/XLANG-LICENSE-NOTICE.md": "5aaae5e13c12aaaa0acfccda2663175b92bd1f45dedde7288b1748976c874967"
+    }
+  },
+  "review": {
+    "runtimeSha256": "ab655b7bdd5cbcae33c54ad6d9135fad0b9a893d7b3f88a576eb419796079832",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1971,
+    "checkedFiles": 913,
+    "guide": {
+      "programs": 901,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "inventory": {
+    "runtimeSha256": "ab655b7bdd5cbcae33c54ad6d9135fad0b9a893d7b3f88a576eb419796079832",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1971,
+    "archiveFiles": 1986,
+    "inventorySha256": "6955595599e0eba41eb986f722512262a06ffade8c0dbe6289fbb9999b76cb6f",
+    "checkedFiles": 913,
+    "guide": {
+      "programs": 901,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "jitCases": [
+    "extlibs/xcron/examples/reuse_callback.xl",
+    "extlibs/xhttp-client/examples/scoped_request.xl",
+    "extlibs/xws-server/examples/check_subprotocol.xl",
+    "extlibs/xws-client/examples/check_subprotocol.xl",
+    "extlibs/xws-server/examples/await_upgrade.xl",
+    "extlibs/xws-server/examples/route_by_room.xl",
+    "extlibs/xws-client/examples/attach_upgraded_stream.xl",
+    "extlibs/xhttp/examples/refresh_query_snapshot.xl",
+    "extlibs/xacme/examples/find_provider.xl",
+    "extlibs/xhttp-server/examples/observe_connection.xl",
+    "extlibs/xhttp/examples/read_query_snapshot.xl",
+    "extlibs/xllm-session/examples/reuse_config.xl",
+    "extlibs/xllm/examples/stream_receipt.xl",
+    "extlibs/xwork/examples/recover_draft.xl",
+    "extlibs/xws-client/examples/inspect_result.xl",
+    "extlibs/xws-client/examples/connect_synchronously.xl",
+    "extlibs/xmail/examples/list_part_ranges.xl",
+    "extlibs/xhttp/examples/form_in_place.xl",
+    "extlibs/xhttp/examples/edit_request_fields.xl",
+    "extlibs/xoauth2/examples/choose_scope.xl",
+    "extlibs/xmqtt/examples/copy_publish_payload.xl",
+    "extlibs/xllm-session/examples/state_buffer.xl",
+    "extlibs/xhttp/examples/query_values.xl",
+    "extlibs/xhttp/examples/query_snapshot.xl",
+    "extlibs/xhttp/examples/query_mixed_fields.xl",
+    "extlibs/xhttp/examples/query_buffer.xl",
+    "extlibs/xmail/examples/locate_part.xl",
+    "extlibs/xhttp/examples/append_query_safely.xl",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl",
+    "extlibs/xllm/examples/reuse_message.xl",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl",
+    "extlibs/xllm-session/examples/tool_pause.xl",
+    "extlibs/xllm-session/examples/watch_rounds.xl",
+    "extlibs/xllm/examples/client_defaults.xl",
+    "extlibs/xllm-session/examples/borrow_messages.xl",
+    "extlibs/xllm-session/examples/compact_gain.xl",
+    "extlibs/xllm-session/examples/round_limit.xl",
+    "extlibs/xwork/examples/reconnect_model.xl",
+    "extlibs/xrudp/examples/endpoint_chunks.xl",
+    "extlibs/xws-group/examples/inspect_results.xl"
+  ],
+  "standaloneCases": [
+    "extlibs/xcron/examples/reuse_callback.xl"
+  ],
+  "abi": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2372,
+      "fields": 5375,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1190
+    },
+    "excluded": {}
+  },
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "catalog": {
+    "programs": 901,
+    "support": 12,
+    "multiFile": 109,
+    "entries": 16314,
+    "catalogSha256": "029da2c6234421faa0fca0f2d901505ff00c8d7c2210efd7d5f806a88e67f9a5",
+    "guideSha256": "2ed942cb56e70cd4803ff037a3b6128f0050ad682b62d9c88da54bd18c4d3d59",
+    "extlibsSha256": "3869258761b81cf5f1ae685cde69bd91c3de03c413251273edcd1fd5514b580c"
+  },
+  "lessons": 48,
+  "changedPrograms": [
+    "extlibs/xcron/examples/reuse_callback.xl"
+  ],
+  "lineEndingsOnly": {
+    "extlibs/xcron/examples/describe_local.xl": {
+      "previous": "e3c6bbe638c351e1d1e0e19e23598d53c5a1cff71383235c69e1b07e16e16197",
+      "current": "00b32a86e82a47b2254b7c0bfe0ccd6dddd2101078a4fcd505ea4ee1a9337eaf"
+    },
+    "extlibs/xcron/examples/local_schedule.xl": {
+      "previous": "ad475ee6b7c61cea2e0fc4be1ba8480be24e2c20d8ea7fb9a4eeaf95a5e90d4d",
+      "current": "f3f2e7e96ad2188cea2ad94b8356c3c59ff41891e0804fabb3cf131c19997780"
+    },
+    "extlibs/xcron/examples/poll_scheduler.xl": {
+      "previous": "7f1cea6c08dd22db7fb04cf97a7f11c95dc57340c99d7f91dd74f8076b1ea2db",
+      "current": "d82b3dea9aaeea30a09b26d4cb4a89c57e760106a094dc3ba69f2df8ec0c9826"
+    }
+  },
+  "scheduler": {
+    "programs": 13,
+    "images": 13,
+    "kitInputs": 32,
+    "inputPaths": 35,
+    "cases": {
+      "xcron/describe_local": {
+        "example": "describe_local",
+        "jit": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
+        "inputSha256": "cc0c22b183de91c4e63e729ede3ae1958f101699f61467938101c894e5e109a3",
+        "imageSha256": "d8db55c1cc31055fee9f0e886adb9af073f27b8e9072c8941e5e295ef1e36531",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5"
+      },
+      "xcron/diagnose": {
+        "example": "diagnose",
+        "jit": "2\ntrue",
+        "inputSha256": "cf658f6c12f538b9c4503aa01500085e375be402fada157bbadbddb607d2f23b",
+        "imageSha256": "86b09df68e9fee58cf919b92e59c6da45b549eee50ace6ce7117fbf650f2079e",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "2\ntrue"
+      },
+      "xcron/leap_day_civil": {
+        "example": "leap_day_civil",
+        "jit": "2104 2 29",
+        "inputSha256": "a0ab9319477ebf361bfbd3a064f79996fa46a5a0ad75461cbaef11792fb0b416",
+        "imageSha256": "89d9010b1135a8e4adfc3fbb0e4ee2a51fdbcc9319a6f4d1066b98ac4a0a420d",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "2104 2 29"
+      },
+      "xcron/local_schedule": {
+        "example": "local_schedule",
+        "jit": "two local appointments",
+        "inputSha256": "6bfe977fbf35df2305770dd2ab88bba8d861d78b02cdfa35b8fbea1ef2fb1197",
+        "imageSha256": "556d879eabc5130ed948ab2a9e3a13a63417198f651b8672855edcef5fe80949",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "two local appointments"
+      },
+      "xcron/month_budget": {
+        "example": "month_budget",
+        "jit": "2104 2 29",
+        "inputSha256": "ad6f5e290c7fcefafe0bf1be3a66c89510bacc3321b4f1bb416527d88a0de93f",
+        "imageSha256": "595abef9d827ed81799c5aab3a7d9f3c64420a7ce735685c6545a8c5356baf90",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "2104 2 29"
+      },
+      "xcron/next_boundary": {
+        "example": "next_boundary",
+        "jit": "60000\n120000\ntrue",
+        "inputSha256": "b90af2da07a8582ac6f150a0b4ca90a72d533824bd9c2a1d27760c76c21f4dbe",
+        "imageSha256": "a47b77826c21c66903cfd0666a9b42bcb9eb03c73835a08b16b14e434f0d5762",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "60000\n120000\ntrue"
+      },
+      "xcron/next_utc": {
+        "example": "next_utc",
+        "jit": "900000",
+        "inputSha256": "6a7f4f18aa0272dcd2458883bd1adccc8a7544e9a5ac62a68cf8f5d846a15157",
+        "imageSha256": "49368783baa9a4e078138d62accb3e788747a6f6b00500be7051f52ab7c2426d",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "900000"
+      },
+      "xcron/poll_scheduler": {
+        "example": "poll_scheduler",
+        "jit": "next true\nidle 0 false\ntimeout 0",
+        "inputSha256": "1cb15733db41df932124ee5032e3ec0394ff93b1ba948febc1168d6608f4cab5",
+        "imageSha256": "0f70d0487a7bb0012f783211d1c691b53e5f86f9629b655ec51a2da0684b05bc",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "next true\nidle 0 false\ntimeout 0"
+      },
+      "xcron/reset_cursor": {
+        "example": "reset_cursor",
+        "jit": "60000\n120000",
+        "inputSha256": "835cb124fcd604aa0ec7519a82d3b5f69cb8519d8227950c20f3777759ab5629",
+        "imageSha256": "0690059e7ae29f576ba1953d3764d8b1988b40a24713fef28b10ea83ac4dfdab",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "60000\n120000"
+      },
+      "xcron/reuse_callback": {
+        "example": "reuse_callback",
+        "jit": "ticks 1",
+        "inputSha256": "2045e497224a592e5d57b8e127fa5fe19b1a03a960e4e3f1a528866136431a29",
+        "imageSha256": "114a08d12568c529e838b33c45a7a7114e574644ec1fcf45112473c45e9f137c",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "ticks 1"
+      },
+      "xcron/schedule_job": {
+        "example": "schedule_job",
+        "jit": "job ran\ndispatched 1",
+        "inputSha256": "1088282010356f2e7ec6dc1dc7d10ebb8d2073a4dc225f675395a0bc654760ac",
+        "imageSha256": "2c0298f875947f4686c80f9abe5602263bfe5cfc40836991220da3ffa57d55d9",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "job ran\ndispatched 1"
+      },
+      "xcron/seconds": {
+        "example": "seconds",
+        "jit": "true\nfalse",
+        "inputSha256": "86cbf70d453007637ec62a005a097696686e28eecb446a5f558756fe493d5d0c",
+        "imageSha256": "32252dd4de709b6e121f5141afb18fffb5705dd357a829fe0f49f001e34d7eae",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "true\nfalse"
+      },
+      "xcron/wake_scheduler": {
+        "example": "wake_scheduler",
+        "jit": "woken 0",
+        "inputSha256": "71a759fb5b8161a7c2ba126ce33863a1df4f0b4dd31fa797290e05a946a367a2",
+        "imageSha256": "3f92bc5178faf4b4be217962fe92e623362062dabd1de944b1ea08733459321d",
+        "archiveSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+        "aot": "woken 0"
+      }
+    }
+  },
+  "scope": "Isolated native 901 kit. Every program and helper type checked. 40 archive JIT runs, one extracted lesson checked with JIT and AOT. The 13 XCRON examples ran with JIT and AOT separately against the staged bytes. The counts overlap. No replacement of the installed runtime.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial746/kit/report.json": "fa0feddf84c079830625eaf0fedf09dd8b8a480b73fdedcedf57a68b63ca4c07",
+    "trial746/stage/report.json": "a5eee5568966459acec0cb06173b1813ef437ac5a69d53e8d1bedbf255946e6e",
+    "trial746/stage.py": "604e5f968857582432c651a25c1ee7b9a5d698f2f8a0abec86382981102700f7",
+    "trial746/current/sources.json": "9c498d11f8303ac31db716816eedcdaa8f63a39a0cca5a93e94294ac5801dcad",
+    "trial746/current/line-endings.json": "9e83b46a41e64d7e8017dff41ad33e7929019012c516f258cfead2c2bbbef61d",
+    "trial746/fullreview.py": "322f91f07ddd71bb290bb37e76957466bc061c62fa75c94db6d10f2b17f81818",
+    "trial746/inventory1.json": "4fb90ecfa74f3c4f19dc340994cc5bf26f119a40938dc5e27bf693a3a5b19cdc",
+    "trial746/inventory1.log": "bac0cd1762c791294893350d36d4f69692805fe2f87eaad39e6d55382e7f859c",
+    "trial746/catalog.py": "2ddd1435ef153b5fb519740fef592da0c768eaad5d7fcb02b8ffb9dc50b99ecb",
+    "trial746/catalog2-pin.json": "ee1c87a62ea33b6f69833b8849672faa1ffaaf4f71eefa47e5dc5141f8591b6f",
+    "trial746/catalog2-catalog/commands.json": "029da2c6234421faa0fca0f2d901505ff00c8d7c2210efd7d5f806a88e67f9a5",
+    "trial746/catalog2.log": "c63f3e82f51633f04e98a80f5a6d8305ea396d9b8601001b05f718d85f79baf8",
+    "trial746/catalog2-catalog/frontend/build-report.json": "e16699fb848b3a442427cefd353332b351b5798d7a61f30286686da22d90cd03",
+    "trial746/nbrowser1.json": "f021176babb0250d309bc6819c6146e1f45c37b6a9c4791490e948ea0ae67a76",
+    "trial746/ntrial1-step.log": "70c9e63bef0e2d31261a208aa1f696a10d370e54a73fbf36952db49d795ff7a5",
+    "trial746/nbrowser1-step.log": "9d087f34750c54fc6d98e3507d246c465c9b43dade1119a4dcb14a2bffcc40f0",
+    "trial746/extra1-step.log": "e36d7e8a7f9f64cd335dc2a7028fbed6f6a0d6b8f9f23ed61ff1dc308fd2dbfe",
+    "trial746/ntrial1/inputs.json": "6955595599e0eba41eb986f722512262a06ffade8c0dbe6289fbb9999b76cb6f",
+    "trial746/sdk.json": "3e7eb2a3eaadddc8a83fcb13ef9544aa715e396c32e5ca913637049de0295be8",
+    "trial746/browser5.py": "7832ba85322b00e4453c2baee490805865694c0202953886d81cf232727d122d",
+    "trial746/pack3.py": "e93c7ed3ab83be29db208d4f73fcf827576f86fd7961c67cba5aaee6817a7fe7",
+    "trial746/extra.py": "ecc95a4e21fdf6312361c3c1657e45634fc9b6e5cea1248ac4ba2c6dfd92076b",
+    "trial746/extra1/report.json": "7412f205f5e037793440e7b3c8eb1794df3b3fc89f4bbb7afdbb145220941f1e",
+    "trial746/extra1/xcron/reuse_callback/check/inputs.json": "fea92767d0965e6a3558502b5c447918b5aa23c6da22c9e0fe4ff36163ce549d",
+    "trial746/extra1/xcron/reuse_callback/check/jit.out": "58cc99c1a939a3e8f573d211f2f555459ad89bf4610ccdf079b50a30a28a75d6",
+    "trial746/extra1/xcron/reuse_callback/check/aot.out": "58cc99c1a939a3e8f573d211f2f555459ad89bf4610ccdf079b50a30a28a75d6",
+    "trial746/combined1/passed.json": "f63f6a078b8416d4f98ce1ca442caf5d00c572efd0edf8618955b0da63e6fb5a",
+    "trial746/abi1.json": "1931343e743a0cec738369bbc6035e367e174f85f0fe55461a29dc405e95c97e",
+    "trial746/ntrial1/trial.json": "d889e8f0fb9b78359cc6d0962174e8997d1eb7654eb5b2a85395bfdda5b3cc84",
+    "trial746/extra1/line-endings.json": "c0fb35460744306bafe5735270fea30f5edb8596b05210b0b5b0502f0b5ed604",
+    "trial746/portable1.log": "e9b8a39b8be8227f9517315f0b345c70c3733894f8fba3d9888cb881eeaa9aa4",
+    "trial746/review901.log": "1f9cf7ff0516602130ae7c03c61c107982670f0431ec1474e50b273459098e7f",
+    "trial746/xrt25-901.html": "2ed942cb56e70cd4803ff037a3b6128f0050ad682b62d9c88da54bd18c4d3d59",
+    "trial746/targets1/report.json": "f8346cd8a95e973571e899eab53af1d8ddacce66a59b8b1fcd409c95b963f942",
+    "trial746/targets1.log": "c07eca74acdc35e7b7fba8d428cc84dceff5e56a1d92aee6111611f677454d8d",
+    "trial746/clients.py": "51a03bfd7e258117e0ef308394959fb81e3042cece36bf0421794ddda0deb648",
+    "trial746/review_targets.py": "6e98e107781900ad304c4feae20c7d2a123b98cf64781a3d7d96af57b2561fce",
+    "trial746/count1.log": "85ae4d4b69d013112fc66e0a4d754728b8d5f96400f70e819bd6ddfcea786149",
+    "trial746/count1.json": "368a4e409a0de50917d32a6627a3f3279ae3ad83fa0b54f1bda9c8b1368254ab",
+    "trial746/kit1.log": "6de1d2b6b4bd97c79a78aac48f8a76d8003a4de27ff6fcf7f1f24152e5aa046d",
+    "trial746/kit1-check.txt": "4631b03e047019010a87d93c68f5d0b6cb22b752ee2d572a85f12f029db9dffc",
+    "trial746/src/tools/xrt_example_outputs.py": "90135cf13c602a430cd0e11682b9e659498d06aea8143ecf072eb957ce65954c",
+    "trial746/src/tools/check_xrt_sample_runs.py": "2abeafb29f35aab6a87c59f85c69fb230c13915bb4c49a9ac2d197876305f25f",
+    "trial746/targets1/xcron/describe_local/inputs.json": "cc0c22b183de91c4e63e729ede3ae1958f101699f61467938101c894e5e109a3",
+    "trial746/targets1/xcron/diagnose/inputs.json": "cf658f6c12f538b9c4503aa01500085e375be402fada157bbadbddb607d2f23b",
+    "trial746/targets1/xcron/leap_day_civil/inputs.json": "a0ab9319477ebf361bfbd3a064f79996fa46a5a0ad75461cbaef11792fb0b416",
+    "trial746/targets1/xcron/local_schedule/inputs.json": "6bfe977fbf35df2305770dd2ab88bba8d861d78b02cdfa35b8fbea1ef2fb1197",
+    "trial746/targets1/xcron/month_budget/inputs.json": "ad6f5e290c7fcefafe0bf1be3a66c89510bacc3321b4f1bb416527d88a0de93f",
+    "trial746/targets1/xcron/next_boundary/inputs.json": "b90af2da07a8582ac6f150a0b4ca90a72d533824bd9c2a1d27760c76c21f4dbe",
+    "trial746/targets1/xcron/next_utc/inputs.json": "6a7f4f18aa0272dcd2458883bd1adccc8a7544e9a5ac62a68cf8f5d846a15157",
+    "trial746/targets1/xcron/poll_scheduler/inputs.json": "1cb15733db41df932124ee5032e3ec0394ff93b1ba948febc1168d6608f4cab5",
+    "trial746/targets1/xcron/reset_cursor/inputs.json": "835cb124fcd604aa0ec7519a82d3b5f69cb8519d8227950c20f3777759ab5629",
+    "trial746/targets1/xcron/reuse_callback/inputs.json": "2045e497224a592e5d57b8e127fa5fe19b1a03a960e4e3f1a528866136431a29",
+    "trial746/targets1/xcron/schedule_job/inputs.json": "1088282010356f2e7ec6dc1dc7d10ebb8d2073a4dc225f675395a0bc654760ac",
+    "trial746/targets1/xcron/seconds/inputs.json": "86cbf70d453007637ec62a005a097696686e28eecb446a5f558756fe493d5d0c",
+    "trial746/targets1/xcron/wake_scheduler/inputs.json": "71a759fb5b8161a7c2ba126ce33863a1df4f0b4dd31fa797290e05a946a367a2"
+  },
+  "sourceSha256": {}
+}
