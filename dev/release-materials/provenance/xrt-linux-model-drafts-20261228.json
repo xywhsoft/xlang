@@ -1,0 +1,173 @@
+{
+  "scope": "Linux x86_64 QEMU, source packages for model recovery and WebSocket diagnostics. Offline and local loopback.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "snapshot": 438,
+  "sdk": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628",
+    "include/xrt.h": "736a4c668cd36fa0ef5ddcab66cd64905ba1cf448341abcd40f5dff1382b4cc6"
+  },
+  "packages": {
+    "xllm": {
+      "abi": "4",
+      "vendorSha256": "e6a92ffb74062b4f4ea89945869467c9362899fc7c0985beb897e6b6d3b505dc",
+      "manifest": "6eefe01577b3c9577b709e7866835ca0631c948504b3a2ecbe46c731bf4d2b52"
+    },
+    "xllm-session": {
+      "abi": "7",
+      "vendorSha256": "513d4e7b687b77aee853143349e53e4afc67e9c1e60e4ccaf0c68b114a114a2a",
+      "manifest": "d210c8d281e4c22267b5f52e270761690c3ddae59751b2fd36c948374d1daa3e"
+    },
+    "xwork": {
+      "abi": "25",
+      "vendorSha256": "c2589e09239c48ecf379d4f9e6e91e2e1eb72dab7b56b5a5fd246841e57e8acd",
+      "manifest": "53814e9803935442bde7a3ff661648d5db096efc41481a0519e2b7ba753695ef"
+    },
+    "xws-client": {
+      "abi": "1",
+      "vendorSha256": "762e3f99e868924e37c2cb97af3076fa3c75b131078b2233f634664fa6b66eac",
+      "manifest": "9d4c54d8176b5c745dac38513fd20af9ea69168f2cce7479e712ab9c859af752"
+    }
+  },
+  "programs": {
+    "xllm/examples/stream_receipt.xl": {
+      "compiled": 93.99,
+      "image": "2a9e767c9e5bf67c2a422ea0da78ddcd370ae1d8ab81f3ce0475f31ed5eebc7d",
+      "inputs": "066ace74a1c600b2c211f4d79fa4a522d5ff123033e02807a9399b7a0de36727",
+      "jit": "local.42 200 unfinished",
+      "runtime": 0.4,
+      "standalone": "local.42 200 unfinished",
+      "inputsInSnapshot": 143
+    },
+    "xllm/test/invalid_batch.xl": {
+      "compiled": 90.05,
+      "image": "a0b94a4110c3b734f55798efd840af55db5dec44511f1212e77c565bc659e032",
+      "inputs": "2e4ac83222eaf939d6dcb2ea2a8f6d902b7b4235b3e2e1b4bd986997a058015f",
+      "jit": "xllm invalid batch rejected before all tool hooks",
+      "runtime": 0.28,
+      "standalone": "xllm invalid batch rejected before all tool hooks",
+      "inputsInSnapshot": 142
+    },
+    "xllm/test/hook_retry.xl": {
+      "compiled": 82.12,
+      "image": "e994cedd64ab11e75e39048465e41b2022e6d2661c72679bd340f6c51412bec3",
+      "inputs": "db31d9edb297752e367f1d7dee65206a8d65132ae76d2489bbbebd5600574608",
+      "jit": "xllm local retry, suppression and post-receive body hooks passed",
+      "runtime": 0.57,
+      "standalone": "xllm local retry, suppression and post-receive body hooks passed",
+      "inputsInSnapshot": 148
+    },
+    "xllm/test/name_contract.xl": {
+      "compiled": 87.14,
+      "image": "3b4f0b548f97e204712cee4daa1a612b189b035ee39befb0b5a946d6626a33ea",
+      "inputs": "4b91c612b459a763850be35d4375aec0521419cdcb8ee82f6ec9167ca6568031",
+      "jit": "xllm error code, domain, stage and finish reason names passed",
+      "runtime": 0.11,
+      "standalone": "xllm error code, domain, stage and finish reason names passed",
+      "inputsInSnapshot": 140
+    },
+    "xwork/examples/recover_draft.xl": {
+      "compiled": 279.01,
+      "image": "b0cffd73449e35902e13f8ce762b8964ec51686138caa402a51e6862075d942d",
+      "inputs": "8d78e3b12a5a10be19887f93dccdb225df61b7f01e5b67bec5bef5f318f992ad",
+      "jit": "重新生成\ncomplete 2 1",
+      "runtime": 0.39,
+      "standalone": "重新生成\ncomplete 2 1",
+      "inputsInSnapshot": 327
+    },
+    "xwork/test/draft_recovery.xl": {
+      "compiled": 301.43,
+      "image": "00baf42d968c8d9ecd6084ba1d9872899b195a2ffbd19bff702f381790605cea",
+      "inputs": "8f3f5b41ad043a743e86a19596d31c2a44fb55c23971b556d3f3be03ec58fded",
+      "jit": "xwork isolated stream replacement and argument correction passed",
+      "runtime": 0.81,
+      "standalone": "xwork isolated stream replacement and argument correction passed",
+      "inputsInSnapshot": 327
+    },
+    "xwork/test/model_reconnect.xl": {
+      "compiled": 353.78,
+      "image": "6a7163f4c552bcd2bfc1861c7e143472e9a763ce3814fc9bbf8ae88d7138ccc0",
+      "inputs": "11908e0c18d36cc4cff3ffdbb815ecb84dddf64eb82b1049138b057410736368",
+      "jit": "xwork keyed reconnect, ownership, cancellation and refusal passed",
+      "runtime": 4.83,
+      "standalone": "xwork keyed reconnect, ownership, cancellation and refusal passed",
+      "inputsInSnapshot": 327
+    },
+    "xwork/test/reconnect_nested.xl": {
+      "compiled": 295.57,
+      "image": "65c7cc521b8a97b4827f9e4f96df330a86a2bd0f92d18e9400c3bff2186c9e9f",
+      "inputs": "792ecbc9d4734d257676105d76e76874ddf40feae28edc12644317b8ba3c512f",
+      "jit": "xwork shared observer, nested route rollback and slot reuse passed",
+      "runtime": 1.45,
+      "standalone": "xwork shared observer, nested route rollback and slot reuse passed",
+      "inputsInSnapshot": 333
+    },
+    "xws-client/examples/inspect_result.xl": {
+      "compiled": 382.41,
+      "image": "3893a22ba9653231734a1576f57dfcd06844e6e9eba57b90b89e09a6e48063ab",
+      "inputs": "26c067f82b3371fde57da29eeb4eab83ebc4100af3e8d6b5c7fff06c76a547fe",
+      "jit": "101 events.v1",
+      "runtime": 0.97,
+      "standalone": "101 events.v1",
+      "inputsInSnapshot": 304
+    },
+    "xws-client/examples/connect_synchronously.xl": {
+      "compiled": 351.94,
+      "image": "ee3c728f75091f565b9e531a12daab4bf0986c45eb951340c2121f338212d203",
+      "inputs": "4a0c98ebc8ca2bed0205479bf59884e5ab7da333158204c3db92209e11e31264",
+      "jit": "online",
+      "runtime": 0.86,
+      "standalone": "online",
+      "inputsInSnapshot": 304
+    },
+    "xllm-session/test/bind_request_contract.xl": {
+      "compiled": 93.04,
+      "image": "d89ea0b6089d3b292681267f9dacef6dbdb8aacf200e12d2807c72af2752524c",
+      "inputs": "48b4097b15343a1b78aea2c53d4fdaf6840daa5c0c275726cb3dd60baae30f85",
+      "jit": "xllm-session conditions, budgets and loan generations passed",
+      "runtime": 0.17,
+      "standalone": "xllm-session conditions, budgets and loan generations passed",
+      "inputsInSnapshot": 148
+    },
+    "xllm-session/examples/bind_request.xl": {
+      "compiled": 100.89,
+      "image": "cd5b17c7150b84e45b234b2ac7236eb7369e85eeae4c47008f3aafc7b0a7e6f5",
+      "inputs": "00b2320d1aed8a72562f15453044cb91b92e227498c807077ee4c23ddedcfb29",
+      "jit": "2 welcome",
+      "runtime": 0.2,
+      "standalone": "2 welcome",
+      "inputsInSnapshot": 149
+    }
+  },
+  "inputs": 1283,
+  "loopback": {
+    "after": "cf33598de2d74f19cff888dfec50dc1a601060b13e5046d958592a0b18d778bc",
+    "before": "388fc1e5c3ea213dd50206421cb14676f77008b0e98737b3a6722d8b4601ac9a",
+    "image": "b0401ee8ac0e32d5c1d203cd38d744305b813c231a9b5e5a0aac334f561bdebc",
+    "loopback": "c1e644bcd6a13f43f889acea4ec0ecf7eb269ee49033e9e7cb320e87ac503ebc",
+    "original": "2611b6da943faec9c7c7ffaebb71355bb2610ae30400bd56d61da4b4b3b2992c"
+  },
+  "notes": [
+    "Uses the source packages before SessionConfig.reset. Five lessons and seven tests. No external model service or online account.",
+    "The guest enables loopback before launching the tests. Only the startup script changed, the test files and prior overlay were preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-438/vm.log": "e1528c32729dbabba1645b26c6c974a7fac9b03a148077d040662398532c216a",
+    "pass25e-438/pinned.json": "25dc5066559924da8e66f7d186e07f20285e750559f4af5b79670425fb732d68",
+    "pass25e-438/image-local.py": "48ff62f6cabdb94e446240baa62def6b39a1fc9ac4b0fbf6ee46030afc42c0fa",
+    "pass25e-438/boot-local.py": "6e05538d11895ccee8b6d44ebc9c8764fa38d2ac336fa441ead0cfa939d18858",
+    "pass25e-438/start": "cf33598de2d74f19cff888dfec50dc1a601060b13e5046d958592a0b18d778bc",
+    "pass25e-438/linux.py": "e70f4190ac615bb8fdfd8fbf4a27d079e47e612dcb8d589a9037cb3ecd16a3bb",
+    "pass25e-438/draft438.log": "c957bc47dd098ea20a4afb93ee07bfcae162cf83d6a759254e2ec22ec0064f4d",
+    "pass25e-438/overlay.gz": "b0401ee8ac0e32d5c1d203cd38d744305b813c231a9b5e5a0aac334f561bdebc",
+    "pass25e-438/before-loopback/overlay.gz": "2611b6da943faec9c7c7ffaebb71355bb2610ae30400bd56d61da4b4b3b2992c",
+    "pass25e-438/before-loopback/start": "388fc1e5c3ea213dd50206421cb14676f77008b0e98737b3a6722d8b4601ac9a",
+    "pass25e-438/before-loopback/patch.json": "31430cc90255c748fb711c4a9ee593f158710745c00c7f25790df000ecaa97e9",
+    "pass25e-438/inputs/cases.json": "bd0fd6b70e905c238c63cc3ebb779ddc5c6c9954922135011c18f545cbbbf62a",
+    "pass25e-438/inputs/files.json": "0d7e14e738604b0a911b637778794d46f04bdbbe136a6b1920f9a73909149547",
+    "pass25e-438/inputs/verify.py": "97608ff3ca73abd83e54538b87a6baab6204670a5ca9d28e9b7ac139f1deba29"
+  }
+}

@@ -7947,3 +7947,15 @@ Windows x64 试用包包含 25 个扩展包。892 个独立范例和 12 个配�
 29 个 JIT 抽查程序全部通过。从手册下载新增的会话配置范例，JIT 和独立运行输出均与预期相符。891 版的范例源码保持不变。本次重建了 XLLM-Session 及其依赖方 XWORK，另外 23 个包沿用已核对的构建产物。全量运行和性能另计。
 
 在本地 XRT `cb51b0fa` 上重新比对，25 个扩展包、50 个输入头文件与锁定的 `ea48ba0e` 一致。核心 SDK 仍与随包编译器配套。正式运行目录未修改。
+
+## 2026-12-28 Linux 模型恢复与 WebSocket 客户端
+
+[运行与编译记录](../dev/release-materials/provenance/xrt-linux-model-drafts-20261228.json) · [模型流中断](../lib/bindings/xllm/examples/stream_receipt.xl) · [替换草稿](../lib/bindings/xwork/examples/recover_draft.xl) · [同步连接](../lib/bindings/xws-client/examples/connect_synchronously.xl)
+
+Linux x86-64 虚拟机中，5 个范例和 7 个测试通过 JIT 和独立程序运行。逐份核对了编译输入、独立程序摘要与实际输出。来宾系统先启用本机回环。所有测试均使用本地数据或本机服务。
+
+- XLLM 核对中断前的 HTTP 状态、批量输入拒绝、重试回调及错误名称。
+- XWORK 核对不完整草稿的替换、参数纠正和重连。共享观察者、嵌套路由回退和槽位复用也通过独立编译运行。
+- XLLM-Session 核对请求绑定和借用失效条件。XWS-Client 核对握手协商结果和同步连接状态。
+
+本次使用加入 `SessionConfig.reset()` 之前的源码快照，未计入配置复用专项或全包原生安装测试。
