@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MongoDB 文件打开诊断
+
+[MongoDB 2.61.1 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-reader-open-20261228.json)覆盖 215 个主程序，其中 63 个是范例。静态检查、JIT 和独立 AOT 均通过。[导入回退](../lib/bindings/mongodb/examples/import_fallback.xl)在 JSON 文件缺失时读取 BSON 备份，文件恢复后再读取新订单。打开失败与后续读取、解析失败分别处理。2.61.0 的断点续读在回归中失败。2.61.1 修复了非零起点的绝对位置，并覆盖跨构造方法续读和截断后的检查点。
+
+1,121 个 SDK 名称中，873 个有直接声明或原生导入，61 个有编译确认的内联路径，187 个待复核。这些数字用于核查接口映射。两种优化级别各自通过原生读取器和所有权测试。Linux 新版仍待验证。
+
+[第 150 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-150.json)完成两轮静态检查，共 478 个范例。15 个库的 294 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,401 项，含 470 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 149 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 LevelDB 读取错误与部分数据
 
 [LevelDB 2.28.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-partial-reads-20261228.json)覆盖 64 个主程序，其中 28 个是范例。静态检查、JIT 和独立 AOT 均通过。[恢复扫描记录](../lib/bindings/kv_native/examples/recover_records.xl)从末页提取两条完整记录，跳过尾部 2 字节。该范例只涉及短读。另用 C++ 文件提供程序注入 I/O 错误，验证默认丢弃和 `keepPartial=true` 同时保留状态、有效前缀两种行为。
