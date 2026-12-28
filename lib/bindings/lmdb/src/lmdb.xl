@@ -7,10 +7,11 @@ extern "xl_lmdb_txn*" class _Txn @header("xl_lmdb.h") @lifetime("caller")
 end
 
 extern "xl_lmdb_error" @header("xl_lmdb.h") @no_raise func _error(c_int code) as string
-extern "xl_lmdb_open" @header("xl_lmdb.h") @no_raise @c_outputs(-1,3) func _open(string directory, c_longlong mapSize, c_int readOnly) as (c_int,_Env?)
+extern "xl_lmdb_open_named" @header("xl_lmdb.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(-1,6) func _open(string directory, c_longlong mapSize, c_int readOnly, c_int createMissing, bytes names) as (c_int,_Env?)
 extern "xl_lmdb_close" @header("xl_lmdb.h") @no_raise func _close(_Env? env)
 extern "xl_lmdb_sync" @header("xl_lmdb.h") @no_raise func _sync(_Env env) as c_int
-extern "xl_lmdb_begin" @header("xl_lmdb.h") @no_raise @c_outputs(-1,2) func _begin(_Env env, c_int write) as (c_int,_Txn?)
+extern "xl_lmdb_begin_in" @header("xl_lmdb.h") @no_raise @c_outputs(-1,3) func _begin(_Env env, c_int write, string database) as (c_int,_Txn?)
+extern "xl_lmdb_select" @header("xl_lmdb.h") @no_raise func _select(_Txn txn, string database) as c_int
 extern "xl_lmdb_end" @header("xl_lmdb.h") @no_raise func _end(_Txn? txn, c_int commit) as c_int
 extern "xl_lmdb_stat" @header("xl_lmdb.h") @no_raise @c_outputs(-1,1,2) func _stat(_Txn txn) as (c_int,c_longlong,c_longlong)
 extern "xl_lmdb_get" @header("xl_lmdb.h") @no_raise @c_span(1,"const char*","size_t") func _get(_Txn txn, bytes key) as c_int
@@ -20,7 +21,25 @@ extern "xl_lmdb_move" @header("xl_lmdb.h") @no_raise @c_span(2,"const char*","si
 extern "xl_lmdb_result" @header("xl_lmdb.h") @no_raise @c_result("bytes_view") func _result(_Txn txn, c_int key) as bytes
 
 func checkStatus(c_int code)
+    if int(code) == -40004 then throw ValueError _error(code) end
     if int(code) != 0 then throw RuntimeError _error(code) + " (" + string(int(code)) + ")" end
+end
+
+func checkName(string name)
+    if string.byteLen(name) > 511 or name.contains("\0") then throw ValueError "Invalid LMDB database name" end
+end
+
+func packNames(array<string> names) as bytes
+    if names.length > 1024 then throw ValueError "Too many LMDB databases" end
+    auto packed = Buffer()
+    dict<int> seen = {}
+    for name in names
+        checkName(name)
+        if name == "" or seen.contains(name) then throw ValueError "Expected unique nonempty database names" end
+        seen[name] = 1
+        if not packed.append(name) or not packed.appendByte(0) then throw RuntimeError "Cannot encode database names" end
+    end
+    return packed.toBytes()
 end
 
 func requireKey(bytes key)
@@ -40,8 +59,9 @@ end
 export class Transaction
     private _Txn? handle
 
-    create(_Env env, bool write)
-        auto code, handle = _begin(env, c_int(write))
+    create(_Env env, bool write, string database="")
+        checkName(database)
+        auto code, handle = _begin(env, c_int(write), database)
         checkStatus(code)
         self.handle = handle
     end
@@ -66,6 +86,12 @@ export class Transaction
         auto handle = self.checked()
         self.handle = null
         checkStatus(_end(handle, c_int(1)))
+    end
+
+    // 切换同一事务中的子库，保留快照和未提交的变更。
+    func useDatabase(string name)
+        checkName(name)
+        checkStatus(_select(self.checked(), name))
     end
 
     func count() as int
@@ -140,10 +166,13 @@ end
 export class Environment
     private _Env? handle
 
-    create(string directory, int mapSize = 0, bool readOnly = false)
+    create(string directory, int mapSize = 0, bool readOnly = false,
+           array<string> databases = [], bool createMissing = false)
         if directory == "" or string.contains(directory, "\0") then throw ValueError "Invalid database directory" end
         if mapSize != 0 and mapSize < 65536 then throw ValueError "Expected a map of at least 65536 bytes" end
-        auto code, handle = _open(path.abs(directory), c_longlong(mapSize), c_int(readOnly))
+        if createMissing and (readOnly or databases.length == 0) then throw ValueError "Expected writable named databases" end
+        bytes names = packNames(databases)
+        auto code, handle = _open(path.abs(directory), c_longlong(mapSize), c_int(readOnly), c_int(createMissing), names)
         checkStatus(code)
         self.handle = handle
     end
@@ -164,8 +193,8 @@ export class Environment
         return handle
     end
 
-    func begin(bool write = false) as Transaction
-        return Transaction(self.checked(), write)
+    func begin(bool write = false, string database = "") as Transaction
+        return Transaction(self.checked(), write, database)
     end
 
     func sync()

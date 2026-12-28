@@ -1,0 +1,39 @@
+import lmdb
+
+// 余额和流水共用一个写事务。两项都成功后才提交。
+func record(lmdb.Environment env)
+    auto writer = env.begin(write=true, database="余额")
+    try
+        writer.put(b"alice", b"80")
+        writer.put(b"bob", b"20")
+        writer.useDatabase("流水")
+        writer.put(b"transfer-1", b"alice -> bob: 20")
+        writer.commit()
+    finally
+        writer.abort()
+    end
+end
+
+func main(...) as int
+    string folder = dir.temp(prefix="lmdb-ledger-")
+    try
+        auto env = lmdb.Environment(folder, databases=["余额", "流水"], createMissing=true)
+        try
+            record(env)
+            auto view = env.begin(database="流水")
+            try
+                assert view.count() == 1
+                view.useDatabase("余额")
+                auto bob = view.get(b"bob")
+                assert bob != null and bob == b"20" and view.count() == 2
+            finally
+                view.abort()
+            end
+        finally
+            env.close()
+        end
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

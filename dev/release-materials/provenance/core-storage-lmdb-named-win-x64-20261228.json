@@ -1,0 +1,132 @@
+{
+  "name": "lmdb",
+  "platform": "win_x64",
+  "upstreamVersion": "0.9.35",
+  "upstreamSha256": "18b021fd589d30cc08860a9550a30ae51637117451385e9581616da751326632",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "tests": [
+    {
+      "source": "extlib_lmdb.xl",
+      "sha256": "94bee8715046893500773c815ed0501e8a5b82b5ec0f31efef17c151db8d5aad"
+    },
+    {
+      "source": "ledger.xl",
+      "sha256": "921dd3f20f36e03a0ec550e5391a8b45d0dbc313a6789237a1ef421acfb2f681"
+    },
+    {
+      "source": "transfer.xl",
+      "sha256": "c8a063273c13be30a9fe342d54a7b35a36507f8a31d62b59f829ed2cc7241faf"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "b6e82a35f5678c69f1af2cb019cbcf7e518022b965ae969b931c48fe5927bd65"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "ed8ce1c26228f68203465dcb0bf0560310941ef8485cd7f95f73ad8ed32dd515"
+    },
+    {
+      "source": "named.xl",
+      "sha256": "198ddcc088c737665a846fb057af99e10334e7a6302016f3f739e5a47e5fb43e"
+    },
+    {
+      "source": "records.xl",
+      "sha256": "b6acce2181be43245b13186fbf932a7abe2139be56234a98155bff3b6435c660"
+    },
+    {
+      "source": "snapshot.xl",
+      "sha256": "62ad117cd1d8f369a1b4fd05e373f242ade789b7f514302bf2bce0957f81969b"
+    },
+    {
+      "source": "transactions.xl",
+      "sha256": "317a8ac099a66f0e4310a4c5b80d6aeff041133212657bb707b9fee4584c2ecf"
+    },
+    {
+      "source": "01_round_trip_key_value_record.xl",
+      "sha256": "f4ea066d93d8f6bf9025af25205147a747940694699fb21dd1133dc6ae67db1d"
+    },
+    {
+      "source": "02_estimate_pages_for_payload.xl",
+      "sha256": "0f661b2c96d675b4cb4047bf471ff60f4eaae77c8c5fc95500fe7f53176df877"
+    }
+  ],
+  "sources": {
+    "examples/ledger.xl": "921dd3f20f36e03a0ec550e5391a8b45d0dbc313a6789237a1ef421acfb2f681",
+    "examples/transfer.xl": "c8a063273c13be30a9fe342d54a7b35a36507f8a31d62b59f829ed2cc7241faf",
+    "include/xl_lmdb.h": "c06ecb5950eb55ba63532b226d0a39cba59ad41a6b344405ca405297fb1cb101",
+    "native/binding.cc": "004ca1444399768ec4f7070f502f716d2aec22e60a8962f3c96bb83b5d4deac1",
+    "README.md": "79597e0112bd46e20a018a6b84a6b99b549f5c872c84a42276544723a3e3ccb4",
+    "src/lmdb.xl": "01610215960863173df32b3aecea69ff298a6e6df0d27f01852f14da2863f2c2",
+    "test/errors.xl": "b6e82a35f5678c69f1af2cb019cbcf7e518022b965ae969b931c48fe5927bd65",
+    "test/exchange.xl": "ed8ce1c26228f68203465dcb0bf0560310941ef8485cd7f95f73ad8ed32dd515",
+    "test/named.xl": "198ddcc088c737665a846fb057af99e10334e7a6302016f3f739e5a47e5fb43e",
+    "test/records.xl": "b6acce2181be43245b13186fbf932a7abe2139be56234a98155bff3b6435c660",
+    "test/snapshot.xl": "62ad117cd1d8f369a1b4fd05e373f242ade789b7f514302bf2bce0957f81969b",
+    "test/transactions.xl": "317a8ac099a66f0e4310a4c5b80d6aeff041133212657bb707b9fee4584c2ecf"
+  },
+  "installed": false,
+  "reference": {
+    "inputRecords": 1026,
+    "outputRecords": 686,
+    "named": {
+      "orderedHexDumpSha256": {
+        "jit": {
+          "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+          "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+        },
+        "aot": {
+          "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+          "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+        }
+      },
+      "concurrentWrites": 2,
+      "before": {
+        "stock": 258,
+        "sales": 1
+      },
+      "after": {
+        "stock": 259,
+        "sales": 2
+      }
+    },
+    "orderedHexDumpSha256": {
+      "jit": "c2c33c18dc2104e4d2cb65bbef85b4981ed3af9c78c2a0c0a99d2474d42395c3",
+      "aot": "c2c33c18dc2104e4d2cb65bbef85b4981ed3af9c78c2a0c0a99d2474d42395c3"
+    },
+    "tools": {
+      "mdb_load.exe": "68531e80eac2b7115baa26eb1a2357e9578a372f31f757fe2f2a5e89db5ab6b2",
+      "mdb_dump.exe": "d90fe4147d9274076ea88d40de3480d4f662ee8c01fefeebf467f0881136066c"
+    }
+  },
+  "native": {
+    "xlang_lmdb.dll": "8b13f7566a26166fb1f844799842e06cb3ddbdc68c6b3b7bdebf4be48289579b"
+  },
+  "archive": "E:/xlang-dev-materials/core-extlibs/lmdb-win_x64-tusbrw8u/lmdb-win_x64.zip",
+  "archiveSha256": "10f379ce933aa6684e927df064b31a7d945885a3fe914b3e89b2b95c9b33a020",
+  "builders": {
+    "check_lmdb_extlib.py": "3f8821539fb1b31c8c8c47d774c34f2274d3ce4c4ad813d29fdb7ac4bdc338cd",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "mdb_load and mdb_dump binary exchange",
+    "snapshot isolation, forward and reverse cursor, rollback, map full and retry, reopen",
+    "atomic named database setup, cursor switching, cross-database rollback and commit",
+    "separate mdb_load writer during a live two-database snapshot and mdb_dump -s comparison",
+    "legacy records including NULs and invalid lengths",
+    "byte-identical rebuild including upstream code in a fresh directory"
+  ],
+  "rebuild": {
+    "archive": "E:/xlang-dev-materials/core-extlibs/lmdb-win_x64-repeat-6c9cue36/lmdb-win_x64.zip",
+    "archiveSha256": "10f379ce933aa6684e927df064b31a7d945885a3fe914b3e89b2b95c9b33a020"
+  }
+}

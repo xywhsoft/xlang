@@ -59,7 +59,7 @@ def build(work, cc, cxx, fetch, tools=True):
              "-I", XL.parent / "include", BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "lmdb", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "lmdb", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/lmdb.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -100,6 +100,44 @@ def compare(work, case, mode, expected):
     return sha(output)
 
 
+def dump_input(rows):
+    return "VERSION=3\nformat=bytevalue\ntype=btree\nHEADER=END\n" + payload(rows) + "DATA=END\n"
+
+
+def named_records():
+    stock = {b"k" + i.to_bytes(2, "big"): i.to_bytes(2, "little") for i in range(257)}
+    stock[b"a"] = b"old"
+    initial = {"stock": stock, "sales": {b"a": b"before"}}
+    update = {b"a": b"other process", b"added": b"\x00\xff"}
+    changed = {**stock, **update, b"\x00k": b""}
+    del changed[b"a"]
+    final = {"stock": changed, "sales": {b"a": b"after", b"added": b"\xff\x00"}}
+    return initial, update, final
+
+
+def named_dump(work, case, mode, expected):
+    hashes = {}
+    for name, records in expected.items():
+        text = command([work / DUMP, "-s", name, mode], case)
+        header, split, data = text.partition("HEADER=END\n")
+        if not split or f"database={name}" not in header or data != payload(records) + "DATA=END\n":
+            raise ValueError(f"Unexpected named records in {mode}/{name}")
+        output = case / f"{mode}-{name}.txt"
+        output.write_bytes(data.encode("ascii"))
+        hashes[name] = sha(output)
+    return hashes
+
+
+def prepare_snapshot(work, case):
+    initial, update, _ = named_records()
+    (case / "update.txt").write_bytes(dump_input(update).encode("ascii"))
+    for mode in ("jit", "aot"):
+        (case / mode).mkdir()
+        for name, entries in initial.items():
+            command([work / LOAD, "-s", name, mode], case, stdin=dump_input(entries))
+        named_dump(work, case, mode, initial)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
@@ -117,14 +155,21 @@ def main():
     work = Path(tempfile.mkdtemp(prefix=f"lmdb-{PLATFORM}-", dir=base))
     print(work, flush=True)
     compiler, sources = compiler_identity(), tree(BINDING)
+    builders = {name: sha(ROOT / "tools" / name) for name in
+                ("check_lmdb_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
     archive, package = build(work, args.cc, args.cxx, args.fetch)
     initial, final = records()
     exchanges = []
+    snapshots = []
 
     def prepare(case, source):
+        if source.name == "snapshot.xl":
+            snapshots.append(case)
+            prepare_snapshot(work, case)
+            return lambda mode: [mode, str(work / LOAD)]
         if source.name == "exchange.xl":
             exchanges.append(case)
-            text = "VERSION=3\nformat=bytevalue\ntype=btree\nHEADER=END\n" + payload(initial) + "DATA=END\n"
+            text = dump_input(initial)
             for mode in ("jit", "aot"):
                 (case / mode).mkdir()
                 command([work / LOAD, mode], case, stdin=text)
@@ -136,17 +181,25 @@ def main():
     tests = verify(package, native / LIBRARY, work, prepare=prepare)
     case, = exchanges
     outputs = {mode: compare(work, case, mode, final) for mode in ("jit", "aot")}
+    snapshot, = snapshots
+    before, update, after = named_records()
+    named = {mode: named_dump(work, snapshot, mode, after) for mode in ("jit", "aot")}
     report = {
         "name": "lmdb", "platform": PLATFORM, "upstreamVersion": VERSION, "upstreamSha256": DIGEST,
         "compiler": compiler, "cc": command([args.cc, "--version"], work).splitlines()[0],
         "cxx": command([args.cxx, "--version"], work).splitlines()[0],
         "tests": tests, "sources": sources, "installed": False,
         "reference": {"inputRecords": len(initial), "outputRecords": len(final),
+                      "named": {"orderedHexDumpSha256": named, "concurrentWrites": len(update),
+                                "before": {k: len(v) for k, v in before.items()},
+                                "after": {k: len(v) for k, v in after.items()}},
                       "orderedHexDumpSha256": outputs, "tools": {tool: sha(work / tool) for tool in (LOAD, DUMP)}},
         "native": tree(native), "archive": archive.as_posix(), "archiveSha256": sha(archive),
-        "builders": {name: sha(ROOT / "tools" / name) for name in ("check_lmdb_extlib.py", "check_ml_extlibs.py")},
+        "builders": builders,
         "checks": ["check", "JIT", "AOT", "mdb_load and mdb_dump binary exchange",
                    "snapshot isolation, forward and reverse cursor, rollback, map full and retry, reopen",
+                   "atomic named database setup, cursor switching, cross-database rollback and commit",
+                   "separate mdb_load writer during a live two-database snapshot and mdb_dump -s comparison",
                    "legacy records including NULs and invalid lengths"],
     }
     if args.verify_rebuild:
@@ -158,6 +211,8 @@ def main():
         report["checks"].append("byte-identical rebuild including upstream code in a fresh directory")
     if compiler_identity() != compiler or tree(BINDING) != sources:
         raise RuntimeError("Compiler or binding changed during verification")
+    if any(sha(ROOT / "tools" / name) != digest for name, digest in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} cases in {package}")
 

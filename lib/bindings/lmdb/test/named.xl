@@ -1,0 +1,119 @@
+import lmdb
+
+func invalid(string folder, array<string> names)
+    try
+        lmdb.Environment(folder, databases=names, createMissing=true)
+        assert false, "invalid names"
+    catch ValueError caught
+    end
+end
+
+func checkInvalid(string folder)
+    invalid(folder, [])
+    invalid(folder, [""])
+    invalid(folder, ["a", "a"])
+    invalid(folder, ["a\0b"])
+    invalid(folder, [string.repeat("茶", 171)])
+    try
+        lmdb.Environment(folder, readOnly=true, databases=["a"], createMissing=true)
+        assert false, "read-only creation"
+    catch ValueError caught
+    end
+    // The second name collides with an ordinary key. The first creation must roll back.
+    auto existing = lmdb.Environment(folder)
+    auto writer = existing.begin(true)
+    assert writer.put(b"z", b"plain key")
+    writer.commit()
+    existing.close()
+    try
+        lmdb.Environment(folder, databases=["a", "z"], createMissing=true)
+        assert false, "incompatible name"
+    catch RuntimeError caught
+        assert caught.message.contains("MDB_INCOMPATIBLE")
+    end
+    try
+        lmdb.Environment(folder, databases=["a"])
+        assert false, "partially created database"
+    catch RuntimeError caught
+        assert caught.message.contains("MDB_NOTFOUND")
+    end
+    auto original = lmdb.Environment(folder, readOnly=true)
+    auto snapshot = original.begin()
+    auto saved = snapshot.get(b"z")
+    assert snapshot.count() == 1 and saved != null and saved == b"plain key"
+    snapshot.abort()
+    original.close()
+end
+
+func checkNames(string folder)
+    string longest = string.repeat("n", 511)
+    auto env = lmdb.Environment(folder, 8388608, databases=["茶", "tea", longest], createMissing=true)
+    try
+        env.begin(true)
+        assert false, "reserved main database"
+    catch ValueError caught
+    end
+    try
+        env.begin(true, "unexpected")
+        assert false, "unknown database"
+    catch ValueError caught
+    end
+    auto txn = env.begin(true, "茶")
+    assert txn.put(b"a", b"first") and txn.put(b"b", b"second")
+    auto first = txn.first()
+    assert first != null and first.key == b"a"
+    for bad in ["bad", "", "tea\0x"]
+        try
+            txn.useDatabase(bad)
+            assert false, "invalid selection"
+        catch ValueError caught
+        end
+    end
+    auto second = txn.next()
+    assert second != null and second.key == b"b"
+    txn.useDatabase("tea")
+    assert txn.next() == null and txn.count() == 0 and txn.first() == null
+    assert txn.put(b"a", b"other")
+    txn.useDatabase(longest)
+    assert txn.put(b"b", b"")
+    txn.commit()
+    try
+        txn.useDatabase("tea")
+        assert false, "ended transaction"
+    catch RuntimeError caught
+    end
+
+    auto rollback = env.begin(true, "tea")
+    assert rollback.remove(b"a")
+    rollback.useDatabase("茶")
+    assert rollback.put(b"a", b"wrong")
+    rollback.abort()
+    env.close()
+
+    auto ro = lmdb.Environment(folder, readOnly=true, databases=[longest, "tea", "茶"])
+    auto reader = ro.begin(database="茶")
+    ro.close()
+    auto one = reader.get(b"a")
+    assert one != null and one == b"first" and reader.count() == 2
+    reader.useDatabase("tea")
+    auto other = reader.get(b"a")
+    assert other != null and other == b"other" and reader.count() == 1
+    reader.useDatabase(longest)
+    auto blank = reader.last()
+    assert blank != null and blank.value == b"" and blank.key == b"b"
+    reader.abort()
+    assert first != null and first.value == b"first"
+end
+
+func main(...) as int
+    string folder = dir.temp(prefix="named-")
+    string conflict = dir.temp(prefix="conflict-")
+    try
+        checkInvalid(conflict)
+        checkNames(folder)
+    finally
+        assert dir.delete(conflict)
+        assert dir.delete(folder)
+    end
+    return 0
+end

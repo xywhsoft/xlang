@@ -1,0 +1,47 @@
+import lmdb
+
+func expectValue(lmdb.Transaction txn, bytes key, bytes expected)
+    auto value = txn.get(key)
+    assert value != null and value == expected, "unexpected database value"
+end
+
+func main(...) as int
+    string directory = string(arg[1])
+    auto env = lmdb.Environment(directory, databases=["stock", "sales"])
+    auto reader = env.begin(database="stock")
+    expectValue(reader, b"a", b"old")
+    assert reader.count() == 258
+    reader.useDatabase("sales")
+    expectValue(reader, b"a", b"before")
+    assert reader.count() == 1
+
+    // 持有旧快照时，独立的 mdb_load 进程向同一目录提交新版本。
+    auto command = process.cmd(string(arg[2]), ["-s", "stock", directory])
+    auto result = command.run(ProcessRunOptions(30000, 65536, 65536), file.readBytes("update.txt"))
+    assert result.success and not result.timedOut, "mdb_load"
+    reader.useDatabase("stock")
+    expectValue(reader, b"a", b"old")
+    assert reader.get(b"added") == null
+
+    auto writer = env.begin(true, "stock")
+    expectValue(writer, b"a", b"other process")
+    expectValue(writer, b"added", b"\0\xff")
+    assert writer.remove(b"a")
+    assert writer.put(b"\x00k", b"")
+    writer.useDatabase("sales")
+    assert writer.put(b"a", b"after")
+    assert writer.put(b"added", b"\xff\0")
+    writer.commit()
+    reader.useDatabase("sales")
+    expectValue(reader, b"a", b"before")
+    assert reader.get(b"added") == null
+    reader.abort()
+
+    auto view = env.begin(database="sales")
+    expectValue(view, b"a", b"after")
+    view.useDatabase("stock")
+    assert view.get(b"a") == null and view.count() == 259
+    view.abort()
+    env.close()
+    return 0
+end
