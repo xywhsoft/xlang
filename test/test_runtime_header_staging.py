@@ -1,6 +1,7 @@
 """Directory and file manifest staging must match the shipping VFS resolver."""
 from pathlib import Path
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -24,7 +25,8 @@ class HeaderStaging(unittest.TestCase):
         (self.root / 'extra.h').write_bytes(b'extra')
         shutil.copyfile(Path(__file__).resolve().parents[1] / 'tools/gen_tcc_vfs_resources.py',
                         self.root / 'tools/gen_tcc_vfs_resources.py')
-        self.manifest = self.root / 'tools/tcc_vfs_manifest_linux_xlc.txt'
+        host = 'win64' if os.name == 'nt' else 'linux'
+        self.manifest = self.root / f'tools/tcc_vfs_manifest_{host}_xlc.txt'
         self.manifest.write_text('dir|include/__xl_runtime|%XL6_ROOT%/src|*.h\n'
             'file|include/__xl_runtime/extra.h|%XL6_ROOT%/extra.h\n', encoding='utf-8')
 
@@ -37,6 +39,15 @@ class HeaderStaging(unittest.TestCase):
         self.assertFalse((self.out / 'include/__xl_runtime/ignore.c').exists())
         with self.assertRaises(AssertionError):
             stage(self.root, self.out)
+
+    def test_explicit_manifest_overrides_host_default(self):
+        other = 'linux' if os.name == 'nt' else 'win64'
+        manifest = self.root / f'tools/tcc_vfs_manifest_{other}_xlc.txt'
+        manifest.write_text('file|include/__xl_runtime/only.h|%XL6_ROOT%/extra.h\n', encoding='utf-8')
+        records = stage(self.root, self.out, manifest)
+        self.assertEqual(len(records), 1)
+        self.assertEqual((self.out / 'include/__xl_runtime/only.h').read_bytes(), b'extra')
+        self.assertFalse((self.out / 'include/__xl_runtime/a.h').exists())
 
     def test_missing_source_fails(self):
         (self.root / 'extra.h').unlink()
