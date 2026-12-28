@@ -12,6 +12,8 @@
 
 ### Windows 同步回调试用版
 
+[IDE 预览说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop667/preview/README.md) · [可编辑范例和短课](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop667/preview/lessons) · [IDE 运行记录](#2026-12-28-在-ide-中练习同步回调)
+
 [Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sync656/xlang-xrt25-windows-x64-896-sync.zip) · [896 个范例的离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sync656/xrt25-896.html) · [工具链及运行记录](#2026-12-28-windows-896-同步回调试用包)
 
 需要直接检索接口和下载独立范例时使用这一版。编译器、运行库及 25 个包与上面的练习包一致。随包保留 46 节短课，另两节见 48 节练习包。两份压缩包解压到各自的新目录即可使用。
@@ -8688,3 +8690,13 @@ MQTT 事务工作线程回归在原来 6 处普通回调之外增加 1 处直接
 在 QEMU 中使用 Linux x64 源码包，对新旧编译器分别执行 JIT 和独立程序，交替选择手写 C 或 xlang 先运行。九组负载共核对 144 条堆记录和 1,152 条计时记录。四种直接传函数名的访问器从每 128 次调用分配 256 次降到 0 次，复用函数值和手写 C 的循环均保持 0 次。模拟器计时不用于硬件速度比较。
 
 工作线程短课以 1 个和 2 个线程分别执行。两版源码都生成一处直接调用和一处闭包，各通过一次 JIT 和三次独立运行。线程数为 1 时，第二个容量判断返回假，线程数为 2 时返回真。
+
+## 2026-12-28 在 IDE 中练习同步回调
+
+[启动说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop667/preview/README.md) · [HTTP 工作线程数](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop667/preview/lessons/learn/extlibs/xhttp-client/01_check_worker_capacity.xl) · [MQTT 收发缓冲区](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop667/preview/lessons/learn/extlibs/mqtt/04_reuse_publish_buffers.xl) · [验收记录](../dev/release-materials/provenance/xrt-desktop896-sync-20261228.json)
+
+Windows x64 预览整合了 896 个独立范例、12 个辅助文件和 48 节短课。使用预览目录内配套的 IDE 打开 `lessons` 中的副本即可编辑，仓库运行目录保持原样。核对了清单中全部 3,265 个文件，以及 59 份语言服务交互和 14 次命令行运行的输出。修改表单输入的测试在另一份副本中进行，末字节从 255 变为 65。
+
+IDE 在 25 个包中各运行一个范例，另运行 DNS 服务商查询、读取连接槽、查询快照的定位和刷新，以及上面两节短课。31 项均要求进程正常退出、构建与运行成功、目标文件正确且至少渲染 60 帧。截图核对格式、1280 × 820 尺寸和摘要。
+
+隐藏窗口测试关闭自动诊断，进程优先级设为高于正常。首轮 29 项通过。XWORK 首次运行的任务返回成功，IDE 进程却以 1 退出。XWS-Client 两次退出时仍在等待任务。三次均超过 IDE 的 30 秒等待时限，保留了失败记录。两项都在新目录用相同的输入和检查条件复测通过。
