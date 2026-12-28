@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 YAML 固定去重索引
+
+[YAML 2.67.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-fixed-index-20261228.json)覆盖 205 个主程序，其中 68 个是范例。静态检查、JIT 和独立 AOT 均通过，另有 4 项绑定、常量和原生检查。[到货复核](../lib/bindings/yaml/examples/arrival_index.xl)为每辆车重置同一份索引，五次扫描得到四条有效记录和一条重复记录。
+
+原生测试检查了 50 次重置后的可用字节数、25 次索引大小差异和分配失败时的数据保留。固定配置使用锁定的 0.9.6 内部构造函数，公开声明总数仍为 513。Linux 新版仍需运行。
+
+[第 156 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-156.json)完成两轮静态检查，共 484 个范例。15 个库的 299 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,419 项，含 476 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 155 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 复制检查点
 
 [MySQL 2.33.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-20261228.json)覆盖 113 个主程序，其中 35 个是范例。静态检查、JIT 和独立 AOT 均通过。[订单续读](../lib/bindings/mysql/examples/resume_orders.xl)从两次提交中提取最后的检查点，将五项设置经客户端回读，确认从第 58 字节续读。
