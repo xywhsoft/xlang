@@ -10,7 +10,7 @@ import sys
 import tarfile
 import tempfile
 
-from check_ml_extlibs import (ROOT, PLATFORM, WINDOWS, archive_package, command, compiler_identity,
+from check_ml_extlibs import (ROOT, PLATFORM, WINDOWS, EXPECTED, archive_package, command, compiler_identity,
                               download, sha, tree, verify)
 
 
@@ -37,7 +37,7 @@ def compile_lexbor(work, cc, jobs):
         cmd += ["-G", "MinGW Makefiles"]
     for step in [cmd, ["cmake", "--build", "build", "--parallel", str(jobs)]]:
         with (work / "compile.log").open("ab") as log:
-            result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=1200)
+            result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=2400)
         if result.returncode:
             raise RuntimeError(f"Lexbor build failed. See {log.name}")
     return next((work / "build").rglob("liblexbor_static.a"))
@@ -65,7 +65,7 @@ def link_package(work, cc, archive):
              "-I", f"lexbor-{VERSION}/source", BINDING / "native/binding.c", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "html5", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "html5", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/dom.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -147,6 +147,27 @@ def dom_text(element):
             yield child.tail
 
 
+def check_edits(path, oracle):
+    doc = oracle.parse(path.read_bytes(), namespaceHTMLElements=False, override_encoding="utf-8")
+    if doc.findtext("head/title") != "茶 & 水 <清单>":
+        raise ValueError("Wrong title after text replacement")
+    result = {}
+    for name, parity in (("source", 1), ("target", 0)):
+        group = doc.find(f".//ul[@id='{name}']")
+        expected = [i for i in range(257) if i % 5 and i % 2 == parity]
+        if group is None or len(group) != len(expected):
+            raise ValueError(f"Wrong list length for {name}")
+        for row, i in zip(group, expected, strict=True):
+            if (row.tag != "li" or row.get("data-n") != str(i) or row.text != f"第{i}项"
+                    or len(row) != 1 or row[0].tag != "span" or row[0].text != "茶 & <水> 🙂"
+                    or row[0].tail != "!" or len(row[0]) != 0):
+                raise ValueError(f"Wrong edited DOM at {name}/{i}")
+        result[name] = len(expected)
+    if len(doc.findall(".//li")) != sum(result.values()):
+        raise ValueError("Unexpected extra list items")
+    return {**result, "sha256": sha(path)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
@@ -171,14 +192,23 @@ def main():
     oracle = prepare_oracle(base, args.fetch)
     archive, package = build(work, args)
     counts = {}
+    edits = []
+    EXPECTED["html5"]["examples/menu.xl"] = "<section><h2>饮品</h2><ul><li>茶 &amp; 水</li><li>牛奶</li></ul></section>\n"
 
     def prepare(case, source):
+        if source.name == "edited.xl":
+            edits.append(case)
+            return lambda mode: [mode + ".html"]
         if source.name == "comparison.xl":
             counts.update(compare_dom(case, oracle))
             return [str(counts["documents"])]
         return []
 
     tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare)
+    folder, = edits
+    edited = {mode: check_edits(folder / (mode + ".html"), oracle) for mode in ("jit", "aot")}
+    if edited["jit"] != edited["aot"]:
+        raise ValueError("Different serialized edits in JIT and AOT")
     if counts != {"documents": 20, "elements": 123}:
         raise RuntimeError(f"Unexpected DOM reference size: {counts}")
     report = {
@@ -188,9 +218,10 @@ def main():
         "cc": command([args.cc, "--version"], work).splitlines()[0],
         "cmake": command(["cmake", "--version"], work).splitlines()[0],
         "native": tree(package / "native"), "builders": builders,
-        "reference": {**counts, "wheels": {Path(k).name: v for k, v in WHEELS.items()}},
+        "reference": {**counts, "edits": edited, "wheels": {Path(k).name: v for k, v in WHEELS.items()}},
         "checks": ["check", "JIT", "AOT", "DOM order, parents, text and attributes against html5lib",
                    "HTML recovery, entity decoding, scoped CSS queries, traversal, mutation and round trip",
+                   "257 created rows, remove and move across lists, detached references, cycles, text replacement",
                    "bad input, limits, ownership and closed handles, long escaped output"],
     }
     if args.verify_rebuild:

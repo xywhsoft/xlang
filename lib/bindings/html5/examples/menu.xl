@@ -1,0 +1,17 @@
+import html5
+
+// 修改已有页面的标题和列表，普通文本由 HTML 序列化器转义。
+auto doc = html5.Document("<section><h2>占位</h2><ul><li>暂缺</li></ul></section>")
+try
+    auto menu = doc.queryAll("section")[0]
+    menu.queryAll("h2")[0].setText("饮品")
+    auto list = menu.queryAll("ul")[0]
+    list.children()[0].remove()
+    for name in ["茶 & 水", "牛奶"]
+        auto entry = list.appendElement("li")
+        entry.appendText(name)
+    end
+    println(menu.outerHTML())
+finally
+    doc.close()
+end

@@ -15,7 +15,12 @@ extern "xl_html5_read" @header("xl_html5.h") @no_raise func _read(_Doc doc, _Nod
 extern "xl_html5_result" @header("xl_html5.h") @no_raise func _result(_Doc doc) as string
 extern "xl_html5_attr" @header("xl_html5.h") @no_raise func _attr(_Node node, string name, string value, c_int remove) as c_int
 
+extern "xl_html5_text" @header("xl_html5.h") @no_raise func _writeText(_Node node, string value, c_int replace) as c_int
+extern "xl_html5_add" @header("xl_html5.h") @no_raise @c_outputs(-1,2) func _add(_Node node, string name) as (c_int,_Node?)
+extern "xl_html5_move" @header("xl_html5.h") @no_raise func _move(_Node? target, _Node node) as c_int
+
 func checkStatus(int code)
+    if code == -4 then throw ValueError "Unsupported HTML edit or invalid parent" end
     if code == -1 then throw ValueError "Invalid CSS selector" end
     if code == -3 then throw ValueError "HTML result exceeds limit" end
     if code < 0 then throw RuntimeError "HTML operation failed" end
@@ -121,6 +126,48 @@ export class Element
         int found = int(_attr(self.node, name, "", c_int(1)))
         checkStatus(found)
         return found == 1
+    end
+
+    private func writeText(string value, bool replace)
+        self.owner.checked()
+        if value.contains("\0") or string.byteLen(value) > 1048576 then throw ValueError "Invalid HTML text" end
+        checkStatus(int(_writeText(self.node, value, c_int(int(replace)))))
+    end
+
+    func setText(string value)
+        self.writeText(value, true)
+    end
+
+    func appendText(string value)
+        self.writeText(value, false)
+    end
+
+    func appendElement(string name) as Element
+        self.owner.checked()
+        if name == "" or string.byteLen(name) > 128 then throw ValueError "Invalid HTML tag" end
+        bool first = true
+        for c in string.bytes(name)
+            bool letter = (c >= 65 and c <= 90) or (c >= 97 and c <= 122)
+            if not letter and (first or (c != 45 and (c < 48 or c > 57))) then throw ValueError "Invalid HTML tag" end
+            first = false
+        end
+        auto code, child = _add(self.node, string.lower(name))
+        checkStatus(int(code))
+        if child == null then throw RuntimeError "Missing new HTML element" end
+        return Element(self.owner, child)
+    end
+
+    func appendChild(Element child)
+        self.owner.checked()
+        child.owner.checked()
+        checkStatus(int(_move(self.node, child.node)))
+    end
+
+    func remove() as bool
+        self.owner.checked()
+        int code = int(_move(null, self.node))
+        checkStatus(code)
+        return code == 1
     end
 
     func parent() as Element?

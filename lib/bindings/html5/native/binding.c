@@ -1,12 +1,13 @@
 #include <stdlib.h>
 #include <string.h>
 #include <lexbor/html/html.h>
+#include <lexbor/html/tag.h>
 #include <lexbor/css/css.h>
 #include <lexbor/selectors/selectors.h>
 
 #include "xl_html5.h"
 
-enum { invalid = -1, failed = -2, limit_hit = -3, max_output = 16 * 1024 * 1024 };
+enum { invalid = -1, failed = -2, limit_hit = -3, bad_edit = -4, max_output = 16 * 1024 * 1024 };
 
 struct xl_html5_doc {
     lxb_html_document_t *html;
@@ -89,7 +90,7 @@ done:
     return result;
 }
 
-// Pointers belong to the immutable document structure. No public operation detaches nodes.
+// These pointers borrow nodes from the document pool until the owner closes.
 xl_html5_node *xl_html5_at(xl_html5_doc *doc, int index) {
     if (index < 0 || (size_t)index >= doc->count) return NULL;
     return (xl_html5_node *)doc->items[index];
@@ -169,4 +170,74 @@ int xl_html5_attr(xl_html5_node *node, const char *name, const char *value, int 
     }
     return lxb_dom_element_set_attribute(el, key, strlen(name), (const lxb_char_t *)value, strlen(value))
            ? 1 : failed;
+}
+
+// Detached subtrees remain allocated in the document pool. Existing Element
+// handles may still traverse them or attach them elsewhere in the same tree.
+static int structural(lxb_dom_node_t *node) {
+    return node->ns != LXB_NS_HTML || node->local_name == LXB_TAG_HTML ||
+           node->local_name == LXB_TAG_HEAD || node->local_name == LXB_TAG_BODY ||
+           node->local_name == LXB_TAG_FRAMESET;
+}
+
+static int accepts(lxb_dom_node_t *node, int text) {
+    if (node->ns != LXB_NS_HTML || lxb_html_tag_is_void(node->local_name)) return 0;
+    switch (node->local_name) {
+        case LXB_TAG_HTML: case LXB_TAG_FRAMESET: case LXB_TAG_TEMPLATE:
+        case LXB_TAG_SCRIPT: case LXB_TAG_STYLE: case LXB_TAG_IFRAME:
+        case LXB_TAG_XMP: case LXB_TAG_NOEMBED: case LXB_TAG_NOFRAMES:
+        case LXB_TAG_PLAINTEXT: case LXB_TAG_NOSCRIPT:
+            return 0;
+        case LXB_TAG_TEXTAREA: case LXB_TAG_TITLE:
+            return text;
+        default:
+            return 1;
+    }
+}
+
+int xl_html5_text(xl_html5_node *node, const char *value, int replace) {
+    lxb_dom_node_t *parent = (lxb_dom_node_t *)node;
+    if (!accepts(parent, 1)) return bad_edit;
+    lxb_dom_text_t *text = NULL;
+    if (*value) {
+        text = lxb_dom_document_create_text_node(parent->owner_document,
+                                                 (const lxb_char_t *)value, strlen(value));
+        if (!text) return failed;
+    }
+    if (replace) {
+        while (parent->first_child) lxb_dom_node_remove(parent->first_child);
+    }
+    if (text) lxb_dom_node_insert_child(parent, lxb_dom_interface_node(text));
+    return 1;
+}
+
+int xl_html5_add(xl_html5_node *node, const char *tag, xl_html5_node **out) {
+    *out = NULL;
+    lxb_dom_node_t *parent = (lxb_dom_node_t *)node;
+    if (!accepts(parent, 0)) return bad_edit;
+    lxb_dom_element_t *element = lxb_dom_document_create_element(parent->owner_document,
+                                         (const lxb_char_t *)tag, strlen(tag), NULL);
+    if (!element) return failed;
+    lxb_dom_node_t *child = lxb_dom_interface_node(element);
+    if (structural(child) || child->local_name == LXB_TAG_SVG || child->local_name == LXB_TAG_MATH) {
+        lxb_dom_document_destroy_element(element);
+        return bad_edit;
+    }
+    lxb_dom_node_insert_child(parent, child);
+    *out = (xl_html5_node *)child;
+    return 1;
+}
+
+int xl_html5_move(xl_html5_node *target, xl_html5_node *node) {
+    lxb_dom_node_t *child = (lxb_dom_node_t *)node;
+    lxb_dom_node_t *parent = (lxb_dom_node_t *)target;
+    if (structural(child)) return bad_edit;
+    if (!parent) {
+        if (!child->parent) return 0;
+        lxb_dom_node_remove(child);
+        return 1;
+    }
+    if (!accepts(parent, 0) || parent->owner_document != child->owner_document) return bad_edit;
+    // The DOM pre-insertion check rejects cycles before detaching the node.
+    return lxb_dom_node_append_child(parent, child) == LXB_DOM_EXCEPTION_OK ? 1 : bad_edit;
 }

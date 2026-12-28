@@ -1,0 +1,31 @@
+import html5
+
+func main(...) as int
+    auto doc = html5.Document("<!doctype html><title>旧</title><main><ul id='source'></ul><ul id='target'></ul></main>")
+    try
+        doc.queryAll("title")[0].setText("茶 & 水 <清单>")
+        auto source = doc.queryAll("#source")[0]
+        auto target = doc.queryAll("#target")[0]
+        for i in range(257)
+            auto row = source.appendElement("LI")
+            row.setAttribute("data-n", string(i))
+            row.appendText("第" + string(i) + "项")
+            row.appendElement("span").setText("茶 & <水> 🙂")
+            row.appendText("!")
+        end
+        int index = 0
+        for row in source.children()
+            if index % 5 == 0
+                assert row.remove()
+            elseif index % 2 == 0
+                target.appendChild(row)
+            end
+            index += 1
+        end
+        assert index == 257
+        assert file.writeText(string(arg[1]), doc.html())
+    finally
+        doc.close()
+    end
+    return 0
+end

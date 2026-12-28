@@ -1,0 +1,117 @@
+import html5
+
+func rejectParent(html5.Element parent, html5.Element child)
+    try
+        parent.appendChild(child)
+        assert false, "invalid move"
+    catch ValueError problem
+    end
+end
+
+func checkLifetime()
+    auto doc = html5.Document("<section><div id='old'><i>旧值</i></div>尾<!--a--></section>")
+    auto root = doc.queryAll("section")[0]
+    auto old = root.children()[0]
+    auto nested = old.children()[0]
+    root.setText("A < B & C")
+    assert root.innerHTML() == "A &lt; B &amp; C" and root.children().length == 0
+    assert doc.query("#old") == null and old.parent() == null
+    assert old.queryAll("i")[0].text() == "旧值" and nested.parent() != null
+    root.appendChild(old)
+    assert doc.queryAll("#old i")[0].text() == "旧值"
+    assert old.remove() and not old.remove()
+    assert old.text() == "旧值" and root.text() == "A < B & C"
+    auto branch = root.appendElement("article")
+    branch.appendChild(old)
+    rejectParent(old, branch)
+    rejectParent(branch, branch)
+    assert doc.queryAll("article > div > i").length == 1
+    branch.appendChild(nested)
+    assert old.children().length == 0 and old.text() == ""
+    assert branch.children()[1].tag() == "i" and branch.text() == "旧值"
+    for i in range(200)
+        root.appendChild(nested)
+        branch.appendChild(nested)
+        assert root.children().length == 1 and branch.children().length == 2
+    end
+    old.appendText("前")
+    old.appendElement("br")
+    old.appendText("后")
+    assert old.innerHTML() == "前<br>后"
+    old.setText("")
+    assert old.innerHTML() == "" and old.children().length == 0
+    assert nested.remove()
+    doc.close()
+    try
+        nested.appendText("invalid")
+        assert false, "closed detached node"
+    catch RuntimeError problem
+    end
+    try
+        nested.remove()
+        assert false, "closed node removal"
+    catch RuntimeError problem
+    end
+end
+
+func checkRejections()
+    auto doc = html5.Document("<div>123</div><br><script>original</script><textarea>旧</textarea><svg></svg>")
+    auto other = html5.Document("<a href='p'>外部</a>")
+    try
+        auto root = doc.queryAll("div")[0]
+        auto link = other.queryAll("a")[0]
+        rejectParent(root, link)
+        assert other.query("a") != null and root.children().length == 0
+        other.close()
+        try
+            root.appendChild(link)
+            assert false
+        catch RuntimeError problem
+        end
+        for name in ["", "9xx", "one two", "abc\0d", "<a>", "/p", "div!", "h:t", string.repeat("a", 129),
+                     "html", "head", "body", "frameset", "svg", "math"]
+            try
+                root.appendElement(name)
+                assert false, "invalid tag"
+            catch ValueError problem
+            end
+        end
+        for text in ["x\0y", string.repeat("y", 1048577)]
+            try
+                root.setText(text)
+                assert false
+            catch ValueError problem
+            end
+        end
+        for name in ["br", "script", "svg", "html"]
+            auto unsupported = doc.queryAll(name)[0]
+            rejectParent(unsupported, root)
+            try
+                unsupported.appendText("bad")
+                assert false
+            catch ValueError problem
+            end
+        end
+        for name in ["html", "head", "body"]
+            try
+                doc.queryAll(name)[0].remove()
+                assert false
+            catch ValueError problem
+            end
+        end
+        auto field = doc.queryAll("textarea")[0]
+        field.setText("<em>正常</em>")
+        rejectParent(field, root)
+        assert field.children().length == 0 and field.text() == "<em>正常</em>"
+        assert root.text() == "123" and doc.queryAll("script")[0].text() == "original"
+    finally
+        other.close()
+        doc.close()
+    end
+end
+
+func main(...) as int
+    checkLifetime()
+    checkRejections()
+    return 0
+end
