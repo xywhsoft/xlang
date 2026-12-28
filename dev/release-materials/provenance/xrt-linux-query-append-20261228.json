@@ -1,0 +1,63 @@
+{
+  "platform": "Linux x86_64 QEMU TCG",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "runs": {
+    "xhttp": {
+      "toolchain": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+        "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2"
+      },
+      "jit": 1,
+      "standalone": 3,
+      "cases": {
+        "append_query_safely": {
+          "output": "bad escape 11\npage=1\naccepted 13 20",
+          "imageSha256": "42116ca4958d183514a8827a9b7c6f90285f310e33103db8148f7269e39100ed",
+          "buildInputsSha256": "96b55312a40c6d86b7c4ef8dd95653c92f98d70497e7405387c65622b16f269b",
+          "buildInputs": 359,
+          "sourceSha256": "3a88cea0b8af623900207d5adf4eeed1c80268935c23d2bfb4513d3240e693e8"
+        },
+        "query_params_contract": {
+          "output": "xhttp query parameter checks passed",
+          "imageSha256": "6decb73af23fb0c2a9dc7574330b7e62ea1cd674e5379ea0df10645d7227c7ab",
+          "buildInputsSha256": "3cdcd1f82c675f109677fd33e2d7abd8a1be83314b17ff11f5c372bb2024eab3",
+          "buildInputs": 356,
+          "sourceSha256": "9425e85d885788c33049ad5f59f1f206279d2d1643a5cdc685683961412a8887"
+        },
+        "url_allocation_failures": {
+          "output": "xhttp allocation failure checks passed",
+          "imageSha256": "9419e556dd38cf78c7011a49581b260e6c36a6ad75629e82d9a996ede8c715cc",
+          "buildInputsSha256": "82b16cd57be2a26175d0f3a44c6302093e4aa96f2acf8ca225870bfa58df6dc6",
+          "buildInputs": 368,
+          "sourceSha256": "226402f231ad569330aa0d167aeb2386ec1e6814e945a74d1e228d81673bba25"
+        }
+      },
+      "benchmarkSha256": "6eaa239686cdca0778729aa2983d154ccb4875c0b9c1cf6d80684d7550a7e873",
+      "benchmarkInputsSha256": "33795d737e1ded084378230c1e7f0dd9abdc2b79a18d85c115451b2ca3c8a9f9",
+      "allocationsPerCall": 3,
+      "reallocationsPerCall": 0
+    }
+  },
+  "programs": 3,
+  "jitRuns": 3,
+  "standaloneRuns": 9,
+  "pairsPerInput": 3,
+  "measurementProcesses": 12,
+  "scope": "Source package with paired Linux compiler and runtime. Includes malformed percent-encoding, empty text, successful retry and allocation failure. Timing is not compared across platforms.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-479/vm.log": "defa47a2881f08b5076b283ffe28d3e564048886a31ae0b1cb5ece349d58a7fb",
+    "pass25e-479/guest.py": "ae224cfafb5a3f167e1c3d2cb1a92dfa2a975c6b1460724ee550cb4f4a92e66e",
+    "pass25e-479/pinned.json": "7f5ccb01cd7989012c20549548eae900cded325a6a8ca213fc7d935184c83e94",
+    "pass25e-479/start": "a7c8932bc4b95bd4f6084fc3873619aac6c501d037c743f597b92b25d7ea08d7",
+    "pass25e-479/inputs/files.json": "1afc8687b45df70eecee4d53560418dadf98ba3f73cab2a764668a04a555f4be",
+    "pass25e-479/check1.log": "c543b91e84525819b8906d15406fa08761bbd18e4b8975832696ad38d268e8e1",
+    "pass25e-479/prepare.py": "c384d48a37d4f9155630c8817776a3e4b46cd04c217899cf382788f0f044bd20",
+    "pass25e-479/linux.py": "0aa6a3ab078195408380e60fa15a2dc3a1cc88fe46469d87ec85b9b6b2056306",
+    "pass25e-479/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-479/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "offset676/run1/native/report.json": "9e030891f20cd57d9ea49a4ccc0b70a6adc715a32fac99e4e0ee285c31210aa4"
+  },
+  "sourceSha256": {}
+}
