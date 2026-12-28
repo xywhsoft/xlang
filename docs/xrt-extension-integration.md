@@ -8512,3 +8512,17 @@ Linux x64 在 QEMU 中用本机版 `xl` 生成 C 代码、执行 JIT、编译并
 首轮虚拟机未启用回环。语言和共享模块测试通过，两个网络基准均未能运行。启用回环后，两项基准重建所得的程序分别与首轮逐字节一致。XWS 的 `visit` 与 XWS-Group 的 `callback` 各按交替顺序运行 7 对 xlang 与手写 C 进程。28 个进程各测首次调用及随后 128 次调用，计量区间内的分配和重分配均为零。
 
 以上使用源码包。原生静态库和动态库另行验收，模拟器耗时不用于推断真实硬件性能。
+
+## 2026-12-28 MQTT 收发缓冲区复用课
+
+[课程源码](../examples/learn/extlibs/mqtt/04_reuse_publish_buffers.xl) · [四节课的 Windows 运行记录](../dev/release-materials/provenance/xrt-mqtt-lesson-20261228.json)
+
+在仓库根目录运行以下命令。将 `$xl` 指向 [896 版试用包](#windows-896-试用版)解压目录下的 `xl.exe`。
+
+```powershell
+& $xl run examples/learn/extlibs/mqtt/04_reuse_publish_buffers.xl
+```
+
+同一对缓冲区依次处理 3、1、0、2 字节的载荷。先用 `publishFrameSize` 算出帧长，设置可写长度再调用 `publishFrameInto`。只在当前帧上检查字节可用 `payloadRange`。需要在清空帧后保留载荷时，先用 `payloadInto` 复制到独立的接收缓冲区。每次按新长度调整接收区，空载荷会输出 `11 0 empty`，最后一帧会输出 `13 2 00ff`。
+
+本课属于通用学习目录，未改变扩展包内 896 个程序的统计。四节 MQTT 课均通过 Windows 类型检查、JIT 与独立程序输出核对。

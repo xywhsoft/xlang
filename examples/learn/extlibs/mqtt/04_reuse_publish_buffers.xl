@@ -1,0 +1,34 @@
+// xl run examples/learn/extlibs/mqtt/04_reuse_publish_buffers.xl
+// 需要 xmqtt。每行显示帧长、载荷长度和内容，第三帧的载荷为空。
+// 练习把第二条记录改成四个字节，观察帧长和复制结果。
+
+import xmqtt
+
+func publish(Buffer frame, Buffer received, int packetId, bytes sample)
+    // 每次都设置本帧的准确长度，短帧后面不能带上上一帧的尾部。
+    auto size = xmqtt.publishFrameSize(1, "meter", sample, packetId)
+    assert frame.resize(int(size))
+    assert xmqtt.publishFrameInto(frame, 1, "meter", sample, packetId) == size
+
+    // 只查看数据时可以按范围读取。要复用 frame，就先把载荷复制到另一个缓冲区。
+    auto body = xmqtt.payloadRange(frame)
+    assert body.Offset + body.Size == size
+    assert received.resize(int(body.Size))
+    assert xmqtt.payloadInto(received, frame) == body.Size
+    assert frame.clear()
+    if received.len() == 0 then
+        println(size, 0, "empty")
+    else
+        println(size, received.len(), received.hex())
+    end
+end
+
+func main(...) as int
+    auto frame = Buffer(32)
+    auto received = Buffer(8)
+    publish(frame, received, 7, b"A\x00B")
+    publish(frame, received, 8, b"Z")
+    publish(frame, received, 9, b"")
+    publish(frame, received, 10, b"\x00\xff")
+    return 0
+end

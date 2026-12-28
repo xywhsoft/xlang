@@ -1,0 +1,83 @@
+{
+  "scope": "Windows x64. Four lessons in examples/learn/extlibs/mqtt. The 896 programs inside the 25 extension packages are unchanged.",
+  "trial": "xrt-trial896-20261228.json",
+  "runtimeSha256": {
+    "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+    "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+    "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+  },
+  "addedLesson": {
+    "path": "extlibs/mqtt/04_reuse_publish_buffers.xl",
+    "title": "复用两个缓冲区收发不同长度的 MQTT 载荷",
+    "stdout": "14 3 410042\n12 1 5a\n11 0 empty\n13 2 00ff\n",
+    "extension": {
+      "name": "xmqtt",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  },
+  "lessons": [
+    {
+      "path": "extlibs/mqtt/01_read_binary_publish_fields.xl",
+      "passed": true,
+      "sha256": "46f861314c046b4491de6713567ce8ca2cb259a35430665d6b4bd50b5eb5f732",
+      "packageManifestSha256": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b",
+      "packageInputs": {
+        "xmqtt": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b"
+      },
+      "check": true,
+      "jit": true,
+      "aot": true
+    },
+    {
+      "path": "extlibs/mqtt/02_measure_frame_from_prefix.xl",
+      "passed": true,
+      "sha256": "642bc2f6920524bcc3e7405699e4c6fef502152e86ecc65dcd4c8a3a00c19d22",
+      "packageManifestSha256": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b",
+      "packageInputs": {
+        "xmqtt": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b"
+      },
+      "check": true,
+      "jit": true,
+      "aot": true
+    },
+    {
+      "path": "extlibs/mqtt/03_acknowledge_publish_on_loopback.xl",
+      "passed": true,
+      "sha256": "489b3190d73b6a511831331dc4f8136c70818a4e3a0a6f1453b3e52986eceac2",
+      "packageManifestSha256": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b",
+      "packageInputs": {
+        "xmqtt": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b"
+      },
+      "check": true,
+      "jit": true,
+      "aot": true
+    },
+    {
+      "path": "extlibs/mqtt/04_reuse_publish_buffers.xl",
+      "passed": true,
+      "sha256": "bdd3cc69ea0c6685dca283e501c712e14f9cb30489bd0d6ee75f1e577fd62ac8",
+      "packageManifestSha256": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b",
+      "packageInputs": {
+        "xmqtt": "53054b092ed6cc1692117314e845e6e5876c4d853a5e5dc32a7cc53dd759cb1b"
+      },
+      "check": true,
+      "jit": true,
+      "aot": true
+    }
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "lesson649/verify.py": "904a46ca7876cfd0ac8fb096795928ca3834a7348fe0ecf67abee6eeb3b5fde4",
+    "lesson649/check1.log": "86c0d1eb6e6e9acb6a17c9c3ba16827d005d3a2f8a7e4277bba3bc2baf777c4e",
+    "lesson649/check1/report.json": "8c98e7e7e921b890c2244003f55ace92ff8956b596cae2c69dec3cd546bc9608",
+    "lesson649/src/tools/check_learning_examples.py": "504a53e4e7c1f768c562657e6b1613d1d1c25fb460955e3ce3fae4918b010306",
+    "lesson649/src/tools/runtime_layout.py": "1a2a6bb2de3e447d67d908c79e479ac52c535e1a34a26276b206c41da8f112b9",
+    "kit630/stage/report.json": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba"
+  },
+  "sourceSha256": {
+    "examples/learn/extlibs/mqtt/04_reuse_publish_buffers.xl": "bdd3cc69ea0c6685dca283e501c712e14f9cb30489bd0d6ee75f1e577fd62ac8",
+    "examples/learn/catalog.json": "03ccd3d213f1b8e7c9e4b130217f2e25d8a5d60b5f01a36684716337cc424962",
+    "examples/learn/extlibs/README.md": "1f814a4f82c0d9c3e59a756c19519c133e11a5b49c82ff39a02a2197a78f89b9"
+  }
+}

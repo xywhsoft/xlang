@@ -10522,6 +10522,16 @@
         }
       },
       {
+        "path": "extlibs/mqtt/04_reuse_publish_buffers.xl",
+        "title": "复用两个缓冲区收发不同长度的 MQTT 载荷",
+        "stdout": "14 3 410042\n12 1 5a\n11 0 empty\n13 2 00ff\n",
+        "extension": {
+          "name": "xmqtt",
+          "version": "1.0.0",
+          "abiVersion": "1"
+        }
+      },
+      {
         "path": "extlibs/ntp/01_read_client_header_bits.xl",
         "title": "从 NTP 请求首字节读出版本和模式",
         "stdout": "48\n4\n3\n",
