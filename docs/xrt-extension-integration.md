@@ -4,6 +4,19 @@
 
 仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线共有 895 个独立程序，包含[按名称查找 DNS 服务商](#2026-12-28-xacme-按名称查找-dns-服务商)、[读取连接槽状态](#2026-12-28-xhttp-server-读取连接槽状态)、[定位查询快照](#2026-12-28-xhttp-定位查询快照)、[复用会话配置](#2026-12-28-xllm-session-复用会话配置)、[诊断流中断与重新生成](#2026-12-28-模型中断与草稿恢复)、[逐段读取邮件位置](#2026-12-28-xmail-逐段读取邮件位置)、[在缓冲区解码表单](#2026-12-28-xhttp-在缓冲区解码表单)、[编辑请求头与 Trailer](#2026-12-28-xhttp-编辑请求头和-trailer)、[重选授权范围](#2026-12-27-xoauth2-复用客户端调整授权范围)、[复用 MQTT 载荷缓冲区](#2026-12-27-xmqtt-复用载荷缓冲区)、[复用缓冲区记录会话状态](#2026-12-27-xllm-session-状态名称写入缓冲区)、[按名称读取二进制查询值](#2026-12-27-xhttp-按名称读取重复查询值)、[定位二进制附件](#2026-12-27-xmail-直接定位-mime-分段)、[直接读取 MQTT 载荷](#2026-12-27-xmqtt-直接读取发布载荷)、[查询备份复用](#2026-12-27-xhttp-复用查询备份)和[复用消息填写问答](#2026-12-27-xllm-复用消息对象)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
 
+### Windows 895 试用版
+
+[Windows x64 优化版](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view619/xlang-xrt25-windows-x64-895-view.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view619/xrt25-895.html) · [核验记录](#2026-12-28-windows-895-试用包)
+
+请解压到独立目录。在包的根目录运行两个离线范例，分别演示按名称查找 DNS 服务商，以及连接关闭后读取连接槽的状态。
+
+```powershell
+.\xl.exe run extlibs/xacme/examples/find_provider.xl
+.\xl.exe run extlibs/xhttp-server/examples/observe_connection.xl
+```
+
+第一条命令输出 `tencent 2` 和 `local-only unavailable`，第二条命令输出 `closed endpoint 0 tls false`。包中已带新版常驻组件，旧版运行库缺少查询入口。
+
 ### Windows 893 试用版
 
 [接口和升级验证](#2026-12-28-windows-893-接口和升级验证) · [性能对照](#2026-12-28-windows-893-版的-162-组性能对照)
@@ -8188,3 +8201,14 @@ Linux 在无外部网络的 QEMU 客户机中运行，耗时只适合同环境�
 - `slot.status()` 返回范例所用别名下的 `http.HttpConnectionStatus`。
 
 [两版输入、检查项和交互记录摘要](../dev/release-materials/provenance/xrt-editor-895-20261228.json)
+
+### 2026-12-28 Windows 895 试用包
+
+两个候选各包含 25 个扩展包，其中 24 个带静态库，XACME 使用常驻组件。各自验证 895 个独立程序、12 个辅助文件和 25 包联合导入。离线手册收录 16,295 个扩展条目，109 个程序包含多个源文件。每个候选各抽查 32 个 JIT 程序。从手册下载新增的两个范例后，也分别验证了 JIT 和独立 AOT。
+
+| 候选 | 归档文件 | SHA-256 |
+| --- | ---: | --- |
+| [首版](../dev/release-materials/provenance/xrt-trial895-20261228.json) | 1,976 | `9eb47105764738f68defa7eacc3eebefe9a7bce8ad1a0e3ecd2a3730d7934d91` |
+| [优化版](../dev/release-materials/provenance/xrt-trial895-view-20261228.json) | 1,977 | `96755c5fa20d7320f602b70643efc1bd22de619e8f6ba75cd85f1219bbdc3ec8` |
+
+首版使用配套 SDK 重建 24 个静态包。与 893 版相比，除新增的两个程序外，865 个范例源文件字节发生变化，统一换行后内容全部相同。优化版沿用首版的编译器、运行库和 24 个静态包，更新 [XACME 名称查询](../dev/release-materials/provenance/xrt-acme-literals-20261228.json)。两个版本均保留原始记录，全部程序的运行结果另行统计。试用包未覆盖正式运行目录。
