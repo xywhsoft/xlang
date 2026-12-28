@@ -1,0 +1,58 @@
+import mongodb
+
+func reject(mongodb.BsonFormat value)
+    auto buffer = Buffer(b"guard")
+    int denied = 0
+    try
+        value.writeTo(buffer)
+    catch ValueError
+        denied += 1
+    end
+    assert buffer.toBytes(5) == b"guard"
+    try
+        value.render()
+    catch ValueError
+        denied += 1
+    end
+    assert denied == 2
+end
+
+func main(...)
+    for pattern in ["", "%", "%%", "%-.", "%s%s", "%*s", "%1$s", "%ls", "%+s", "%#s", "%0s", "%.4097s", "%99999999999s", "%d"]
+        reject(mongodb.BsonFormat(pattern, "bin"))
+    end
+    reject(mongodb.BsonFormat("%s", 1))
+    reject(mongodb.BsonFormat("%d", 2147483648))
+    reject(mongodb.BsonFormat("%u", -1))
+    reject(mongodb.BsonFormat("%X", 4294967296))
+    reject(mongodb.BsonFormat("%d", 0.5))
+    reject(mongodb.BsonFormat("%#d", 2))
+    int denied = 0
+    try
+        mongodb.cStringLength(b"abc", -1)
+    catch ValueError
+        denied += 1
+    end
+    try
+        mongodb.cStringPrefix("abc", -1)
+    catch ValueError
+        denied += 1
+    end
+    try
+        mongodb.compareCStringIgnoreCase("abc", "a\0b")
+    catch ValueError
+        denied += 1
+    end
+    try
+        mongodb.BsonFormat("%s", "a\0b")
+    catch ValueError
+        denied += 1
+    end
+    try
+        mongodb.BsonFormat("%s\0x", "safe")
+    catch ValueError
+        denied += 1
+    end
+    assert denied == 5
+    println("MongoDB format guards and retained buffers ok")
+end

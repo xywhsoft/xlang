@@ -55,14 +55,24 @@ def signature(attributes, inputs, result):
         params.insert(int(index) + 1, 'size_t')
     if 'char*' in params:
         spans = re.findall(r'@c_span\((\d+),"char\*","size_t"\)', attributes)
-        if (params.count('char*') != 1 or spans != [str(params.index('char*'))]
-                or result != '(c_int,point,c_uint,c_uint)'):
-            raise ValueError('Expected a writable reader diagnostic buffer')
+        if params.count('char*') != 1 or spans != [str(params.index('char*'))]:
+            raise ValueError('Expected one writable character buffer')
         params.insert(params.index('char*') + 1, 'size_t')
-        outputs = ','.join(str(i) for i in range(len(params), len(params) + 3))
-        if f'@c_outputs(-1,{outputs})' not in attributes:
-            raise ValueError('Invalid reader diagnostic outputs')
-        params.extend(['void**', 'unsigned int*', 'unsigned int*'])
+        if result == '(c_int,point,c_uint,c_uint)':
+            outputs = ','.join(str(i) for i in range(len(params), len(params) + 3))
+            if f'@c_outputs(-1,{outputs})' not in attributes:
+                raise ValueError('Invalid reader diagnostic outputs')
+            params.extend(['void**', 'unsigned int*', 'unsigned int*'])
+            result = 'c_int'
+        elif (result != 'c_int' or '@c_outputs' in attributes or
+              params[:-2] not in (['const char*'], ['const char*', 'int', 'const char*', 'int64_t', 'double'])
+              or params[-2:] != ['char*', 'size_t']):
+            raise ValueError('Invalid BSON string buffer arguments')
+    if result == '(c_int,point)':
+        if (params not in (['const char*', 'int'], ['const char*', 'int', 'const char*', 'int64_t', 'double'])
+                or f'@c_outputs(-1,{len(params)})' not in attributes):
+            raise ValueError('Invalid owned BSON string output')
+        params.append('void**')
         result = 'c_int'
     if result == '(c_int,c_uint,c_uint,point)' and len(params) in (2, 3):
         outputs = ','.join(str(i) for i in range(len(params), len(params) + 3))
@@ -448,6 +458,13 @@ def main():
         if not copies <= (names & imported):
             raise ValueError(f'Missing BSON copy imports: {sorted(copies - (names & imported))}')
         report['copyImports'] = sorted(copies)
+    if 'xl_bson_format_into' in checked:
+        string_calls = {'bson_strcasecmp', 'bson_strncpy', 'bson_strnlen', 'bson_strndup',
+                        'bson_snprintf', 'bson_vsnprintf', 'bson_strdupv_printf'}
+        imported = set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace')))
+        if not string_calls <= (names & imported):
+            raise ValueError(f'Missing BSON string imports: {sorted(string_calls - (names & imported))}')
+        report['stringImports'] = sorted(string_calls)
     if 'xl_bson_utf8_at' in checked:
         utf8 = {'bson_utf8_' + suffix for suffix in
                 ('validate', 'escape_for_json', 'get_char', 'next_char', 'from_unichar')}

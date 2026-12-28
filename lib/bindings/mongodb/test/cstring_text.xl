@@ -1,0 +1,38 @@
+import mongodb
+
+func main(...)
+    assert mongodb.cStringLength(b"abc\0tail") == 3
+    assert mongodb.cStringLength(b"abc", 2) == 2
+    assert mongodb.cStringLength(b"abc", 10000) == 3
+    assert mongodb.cStringLength(b"") == 0
+    assert mongodb.cStringPrefix("物流", 0) == b""
+    auto partial = mongodb.cStringPrefix("物流", 4)
+    assert partial.length == 4 and not mongodb.utf8Valid(partial)
+    assert mongodb.cStringPrefix("物流", 2147483647) == string.bytes("物流")
+    assert mongodb.compareCStringIgnoreCase("Bson", "BSON") == 0
+    assert mongodb.compareCStringIgnoreCase("A", "b") < 0
+    auto buffer = Buffer(b"....")
+    assert mongodb.copyCString(buffer, "stops") == 3
+    assert buffer.toBytes(4) == b"sto\0"
+    assert mongodb.copyCString(buffer, "ok") == 2 and buffer.toBytes(3) == b"ok\0"
+    auto label = mongodb.BsonFormat("A%04d%%", 42)
+    assert label.render() == b"A0042%"
+    assert label.writeTo(buffer) == 6 and buffer.toBytes(4) == b"A00\0"
+    buffer.resize(7)
+    assert label.writeTo(buffer) == 6 and buffer.toBytes(7) == b"A0042%\0"
+    buffer.resize(1)
+    assert label.writeTo(buffer) == 6 and buffer.toBytes(1) == b"\0"
+    buffer.resize(0)
+    assert label.writeTo(buffer) == 0 and mongodb.copyCString(buffer, "x") == 0
+    assert mongodb.BsonFormat("%#08X", 42).render() == b"0X00002A"
+    assert mongodb.BsonFormat("%u", 4294967295).render() == b"4294967295"
+    assert mongodb.BsonFormat("%+d", -2147483648).render() == b"-2147483648"
+    assert mongodb.BsonFormat("%.2f", 12.5).render() == b"12.50"
+    assert mongodb.BsonFormat("[%-5.2s]", "dock").render() == b"[do   ]"
+    assert mongodb.BsonFormat("%.0s", "dock").render() == b""
+    auto wide = mongodb.BsonFormat("%4096s", "A")
+    auto saved = wide.render()
+    assert saved.length == 4096 and wide.render() == saved
+    assert not mongodb.utf8Valid(partial)
+    println("MongoDB bounded string copies and formats ok")
+end

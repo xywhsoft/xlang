@@ -5,6 +5,29 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 为定长标签准备 C 字符串
+
+[货架标签](examples/shelf_code.xl)从 BSON 订单读取批次号。第一次写入的缓冲区放不下整张标签，
+程序按返回的字节数加一个终止零重新分配，第二次才把 `A17-0042` 交给打印端。无需启动数据库。
+
+- `cStringLength(data, limit=2147483647)` 在字节串中查找第一个零字节。最多读取可用的
+  `limit` 个字节。没找到就返回检查过的字节数。不需要预先添加终止零。
+- `cStringPrefix(text, maxBytes)` 复制前缀，返回独立字节串，不含终止零。
+  `copyCString(destination, text)` 写入 `Buffer`，返回实际复制的字节数。
+  只要容量非零，就会为终止零保留一字节。终止零以后的内容由所在平台的 libbson 决定。
+- `compareCStringIgnoreCase(left, right)` 返回负数、零或正数。大小写比较沿用本机 C 运行库规则，
+  不执行 Unicode 规范化。所有 C 字符串参数拒绝内嵌零字节。
+- `BsonFormat(pattern, value)` 接受一个有类型的字段和任意数量的 `%%`。
+  字符串使用 `%s`，整数使用有符号 32 位 `%d`、`%i` 或无符号 32 位 `%u`、`%o`、`%x`、`%X`，
+  双精度值使用 `%f`、`%e`、`%g` 及大写形式。数值文本遵循进程的区域设置。
+  支持适用的标志、固定宽度与精度，两者上限各为 4096。格式串最多 1 MiB，文本值最多 16 MiB。
+  不支持位置参数、星号宽度、长度修饰符和任意原生可变参数。
+- `render()` 返回完整字节串。对非空缓冲区，`writeTo(destination)` 保留终止零，
+  返回完整结果所需的字节数，不包含终止零。结果大于等于容量就表示截断。
+  容量为零时遵循 libbson 的约定返回 0，不能用它预测所需长度。
+  字段与实参不匹配、越界或格式错误会在写入前抛出 `ValueError`。
+  截断可能切开 UTF-8 字符，按文本使用前可调用 `utf8Valid`。
+
 ## 按字节预算组装 BSON
 
 [手持终端包裹记录](examples/parcel_buffer.xl)在 24 字节的起始空间内写入路线。扫码后，扩容策略允许把

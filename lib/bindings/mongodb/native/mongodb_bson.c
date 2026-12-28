@@ -55,6 +55,127 @@ API bool xl_bson_capacity_exact(unsigned int bytes)
     return bson_is_power_of_two(bytes);
 }
 
+// Keep byte truncation observable. A C string prefix need not end on a
+// UTF-8 character boundary, so the binding copies the result as bytes.
+API int64_t xl_bson_cstring_length(xbytesview data, int64_t limit)
+{
+    if (limit < 0 || (data.Size && !data.Data)) return -1;
+    size_t n = (uint64_t)limit < data.Size ? (size_t)limit : data.Size;
+    return n ? (int64_t)bson_strnlen((const char *)data.Data, n) : 0;
+}
+
+API int xl_bson_cstring_prefix(const char *text, int limit, void **out)
+{
+    *out = NULL;
+    if (!text || limit < 0) return -1;
+    size_t n = bson_strnlen(text, (size_t)limit);
+    *out = bson_strndup(text, n);
+    return *out ? (int)n : -2;
+}
+
+API int xl_bson_cstring_copy(const char *text, char *dest, size_t size)
+{
+    if (!text || size > INT_MAX || (size && !dest)) return -1;
+    if (!size) return 0;
+    bson_strncpy(dest, text, size);
+    return (int)bson_strnlen(dest, size);
+}
+
+API int xl_bson_cstring_compare(const char *a, const char *b)
+{
+    return bson_strcasecmp(a, b);
+}
+
+static bool mongo_field_width(const char **cursor)
+{
+    unsigned value = 0;
+    while (**cursor >= '0' && **cursor <= '9') {
+        value = value * 10 + (unsigned)(**cursor - '0');
+        if (value > 4096) return false;
+        ++*cursor;
+    }
+    return true;
+}
+
+// Accept exactly one typed field. A literal percent is written as %%.
+// No length modifiers, positional arguments or indirect widths.
+static char mongo_format_field(const char *format)
+{
+    char field = 0;
+    for (const char *p = format; *p; ++p) {
+        if (*p != '%') continue;
+        ++p;
+        if (*p == '%') continue;
+        if (field || !*p) return 0;
+        bool sign = false, alternate = false, zero = false;
+        while (*p && strchr("-+ #0", *p)) {
+            sign |= *p == '+' || *p == ' ';
+            alternate |= *p == '#';
+            zero |= *p == '0';
+            ++p;
+        }
+        if (!mongo_field_width(&p)) return 0;
+        if (*p == '.') {
+            ++p;
+            if (!mongo_field_width(&p)) return 0;
+        }
+        if (!*p || !strchr("sdiuoxXfFeEgG", *p)) return 0;
+        if ((sign && strchr("suoxX", *p)) || (alternate && strchr("sdiu", *p)) ||
+            (zero && *p == 's')) return 0;
+        field = *p;
+    }
+    return field;
+}
+
+static int mongo_format_alloc(void **out, const char *format, ...)
+{
+    char probe[1];
+    va_list args;
+    va_start(args, format);
+    int needed = bson_vsnprintf(probe, sizeof(probe), format, args);
+    va_end(args);
+    if (needed < 0 || needed >= INT_MAX) return -2;
+    va_start(args, format);
+    *out = bson_strdupv_printf(format, args);
+    va_end(args);
+    return *out ? (int)strlen(*out) : -2;
+}
+
+static int mongo_format_value(const char *format, int kind, const char *text, int64_t integer,
+                              double number, char *dest, size_t size, void **out)
+{
+    if (!format || !text || size > INT_MAX || (size && !dest)) return -1;
+    // Leave room for the literal text, field width, numeric expansion and NUL.
+    if (strlen(format) > 1048576 || strlen(text) > 16777216) return -1;
+    char field = mongo_format_field(format);
+    if (!field) return -1;
+    char unused;
+    if (!size) dest = &unused; // libbson requires a non-null pointer even at size zero.
+#define FORMAT_VALUE(value) (out ? mongo_format_alloc(out, format, (value)) : \
+                             bson_snprintf(dest, size, format, (value)))
+    if (kind == 1 && field == 's') return FORMAT_VALUE(text);
+    if (kind == 2 && strchr("di", field) && integer >= INT_MIN && integer <= INT_MAX)
+        return FORMAT_VALUE((int)integer);
+    if (kind == 2 && strchr("uoxX", field) && integer >= 0 && integer <= UINT_MAX)
+        return FORMAT_VALUE((unsigned)integer);
+    if (kind == 3 && strchr("fFeEgG", field)) return FORMAT_VALUE(number);
+#undef FORMAT_VALUE
+    return -1;
+}
+
+API int xl_bson_format_bytes(const char *format, int kind, const char *text, int64_t integer,
+                             double number, void **out)
+{
+    *out = NULL;
+    return mongo_format_value(format, kind, text, integer, number, NULL, 0, out);
+}
+
+API int xl_bson_format_into(const char *format, int kind, const char *text, int64_t integer,
+                            double number, char *dest, size_t size)
+{
+    return mongo_format_value(format, kind, text, integer, number, dest, size, NULL);
+}
+
 API bool xl_bson_utf8_validate(xbytesview input, bool allow_null)
 {
     return !input.Size || (input.Data && bson_utf8_validate((const char *)input.Data, input.Size, allow_null));

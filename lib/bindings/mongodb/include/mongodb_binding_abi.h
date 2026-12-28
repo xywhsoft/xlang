@@ -97,6 +97,14 @@ bool xl_bson_is_space(int code);
 int xl_bson_oid_digit(int code);
 int64_t xl_bson_buffer_capacity(int64_t bytes);
 bool xl_bson_capacity_exact(unsigned int bytes);
+int64_t xl_bson_cstring_length(xbytesview data, int64_t limit);
+int xl_bson_cstring_prefix(const char *text, int limit, void **out);
+int xl_bson_cstring_copy(const char *text, char *dest, size_t size);
+int xl_bson_cstring_compare(const char *a, const char *b);
+int xl_bson_format_bytes(const char *format, int kind, const char *text, int64_t integer,
+                         double number, void **out);
+int xl_bson_format_into(const char *format, int kind, const char *text, int64_t integer,
+                        double number, char *dest, size_t size);
 bool xl_bson_utf8_validate(xbytesview input, bool allow_null);
 void *xl_bson_utf8_escape(xbytesview input);
 void xl_bson_utf8_at(xbytesview input, int64_t index, int64_t *scalar, int64_t *next);

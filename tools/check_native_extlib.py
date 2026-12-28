@@ -320,6 +320,10 @@ def main():
             cases.update({'test/process_handshake.xl': 'MongoDB shared handshake reached direct and pooled clients',
                           'test/handshake_errors.xl': 'MongoDB handshake rejects NUL and late changes',
                           'examples/scanner_startup.xl': 'West dock scanner ready'})
+        if 'test/cstring_text.xl' in metadata['coverage']['tests']:
+            cases.update({'test/cstring_text.xl': 'MongoDB bounded string copies and formats ok',
+                          'test/cstring_errors.xl': 'MongoDB format guards and retained buffers ok',
+                          'examples/shelf_code.xl': 'Shelf A17-0042 fits after resizing to 9 bytes'})
         if 'test/reader_open.xl' in metadata['coverage']['tests']:
             cases.update({'test/reader_open.xl': 'MongoDB reader diagnostics and reopen ok',
                           'test/reader_open_errors.xl': 'MongoDB reader positioning and argument guards ok',

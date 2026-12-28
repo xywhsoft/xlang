@@ -51,6 +51,61 @@ static int read_part(void *state, void *target, int wanted)
     return 1;
 }
 
+static void test_bounded_strings(void)
+{
+    const uint8_t input[] = { 'a', 0, 'c' };
+    assert(xl_bson_cstring_length((xbytesview){input, 3}, INT64_MAX) == 1);
+    assert(xl_bson_cstring_length((xbytesview){input, 3}, -1) == -1);
+    assert(xl_bson_cstring_length((xbytesview){NULL, 1}, 1) == -1);
+    assert(xl_bson_cstring_length((xbytesview){0}, 8) == 0);
+    assert(xl_bson_cstring_compare("Dock", "dock") == 0);
+    void *copy = NULL;
+    assert(xl_bson_cstring_prefix("AB", INT_MAX, &copy) == 2 && !strcmp(copy, "AB"));
+    bson_free(copy);
+    assert(xl_bson_cstring_prefix("AB", -1, &copy) == -1 && !copy);
+    assert(!xl_bson_cstring_copy("tail", NULL, 0));
+    assert(xl_bson_cstring_copy("tail", NULL, 1) == -1);
+    assert(!xl_bson_format_into("%s", 1, "in", 0, 0, NULL, 0));
+
+    // Compare the whole destination, including bytes outside the write window.
+    for (size_t capacity = 0; capacity <= 24; ++capacity) {
+        char observed[26], expected[26];
+        memset(expected, '!', sizeof(expected));
+        memset(observed, '!', sizeof(observed));
+        bson_strncpy(expected + 1, "A17", capacity);
+        int n = xl_bson_cstring_copy("A17", observed + 1, capacity);
+        assert(n == (int)bson_strnlen(expected + 1, capacity));
+        assert(!memcmp(expected, observed, sizeof(expected)));
+        for (int i = -3; i <= 3; ++i) {
+            int count = bson_snprintf(expected + 1, capacity, "Q/%+08d:%%", i);
+            n = xl_bson_format_into("Q/%+08d:%%", 2, "", i, 0, observed + 1, capacity);
+            assert(n == count && !memcmp(expected, observed, sizeof(expected)));
+        }
+        int count = bson_snprintf(expected + 1, capacity, "[%-6.4s]", "A17-12");
+        n = xl_bson_format_into("[%-6.4s]", 1, "A17-12", 0, 0, observed + 1, capacity);
+        assert(n == count && !memcmp(expected, observed, sizeof(expected)));
+        count = bson_snprintf(expected + 1, capacity, "%.3f", 1.25);
+        n = xl_bson_format_into("%.3f", 3, "", 0, 1.25, observed + 1, capacity);
+        assert(n == count && !memcmp(expected, observed, sizeof(expected)));
+    }
+
+    char expected[40];
+    int count = bson_snprintf(expected, sizeof(expected), "X/%#X", UINT_MAX);
+    assert(xl_bson_format_bytes("X/%#X", 2, "", UINT_MAX, 0, &copy) == count);
+    assert(copy && !strcmp(copy, expected));
+    bson_free(copy);
+    assert(xl_bson_format_bytes("%4096s", 1, "A", 0, 0, &copy) == 4096);
+    assert(((char *)copy)[4095] == 'A' && !((char *)copy)[4096]);
+    bson_free(copy);
+    const char *invalid[] = { "%", "%*d", "%n", "%s", "%1$d", "%d%d", "%#d", "%lld", "%.5000d" };
+    for (size_t i = 0; i < sizeof(invalid) / sizeof(*invalid); ++i) {
+        char guard[6] = "guard";
+        assert(xl_bson_format_bytes(invalid[i], 2, "", 0, 0, &copy) == -1 && !copy);
+        assert(xl_bson_format_into(invalid[i], 2, "", 0, 0, guard, 5) == -1);
+        assert(!strcmp(guard, "guard"));
+    }
+}
+
 static void test_reader_open_status(void)
 {
     /* The exported ABI returns a count, never an unowned message pointer. */
@@ -74,6 +129,7 @@ static void test_reader_open_status(void)
 
 static void test_reader_handoff(void)
 {
+    test_bounded_strings();
     test_reader_open_status();
     xbytesview empty = {0};
     bson_t out = BSON_INITIALIZER;

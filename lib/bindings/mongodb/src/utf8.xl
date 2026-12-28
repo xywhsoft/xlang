@@ -3,6 +3,89 @@ extern "xl_bson_utf8_escape" @header("mongodb_binding_abi.h") @no_raise @c_bytes
 extern "xl_bson_utf8_at" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) @c_outputs(2,3) func _utf8Read(bytes input, int64 offset) as (int64,int64)
 extern "xl_bson_utf8_encode" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _utf8Encode(int64 code) as bytes
 
+extern "xl_bson_cstring_length" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(0) func _cStringLength(bytes data, int64 limit) as int64
+extern "xl_bson_cstring_prefix" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,2) func _cStringPrefix(string text, c_int limit) as (c_int,point)
+extern "xl_bson_cstring_copy" @header("mongodb_binding_abi.h") @no_raise @c_span(1,"char*","size_t") func _cStringCopy(string text, Buffer destination) as c_int
+extern "xl_bson_cstring_compare" @header("mongodb_binding_abi.h") @no_raise func _cStringCompare(string left, string right) as c_int
+extern "xl_bson_format_bytes" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,5) func _formatBytes(string pattern, c_int kind, string text, int64 number, c_double real) as (c_int,point)
+extern "xl_bson_format_into" @header("mongodb_binding_abi.h") @no_raise @c_span(5,"char*","size_t") func _formatInto(string pattern, c_int kind, string text, int64 number, c_double real, Buffer destination) as c_int
+
+// Scan at most the available bytes, including data without a terminator.
+export func cStringLength(bytes data, int limit=2147483647) as int
+    if limit < 0 then throw ValueError "Negative BSON string limit" end
+    return int(_cStringLength(data, int64(limit)))
+end
+
+export func cStringPrefix(string text, int maxBytes) as bytes
+    _validate(text)
+    if maxBytes < 0 or maxBytes > 2147483647 then throw ValueError "Invalid BSON string limit" end
+    auto count, data = _cStringPrefix(text, c_int(maxBytes))
+    if count < 0 or data == null then throw RuntimeError "Cannot copy BSON string" end
+    return cbytes.take(data, int(count), _free)
+end
+
+// The capacity includes the terminator. The result counts only payload bytes.
+export func copyCString(Buffer destination, string text) as int
+    _validate(text)
+    int count = int(_cStringCopy(text, destination))
+    if count < 0 then throw ValueError "Invalid BSON string destination" end
+    return count
+end
+
+export func compareCStringIgnoreCase(string left, string right) as int
+    _validate(left)
+    _validate(right)
+    return int(_cStringCompare(left, right))
+end
+
+export class BsonFormat
+    private string pattern
+    private string text = ""
+    private c_int kind
+    private int64 number
+    private c_double real
+
+    create(string pattern, string value)
+        _validate(pattern)
+        _validate(value)
+        self.pattern = pattern
+        self.kind = 1
+        self.text = value
+    end
+
+    create(string pattern, int value)
+        _validate(pattern)
+        self.pattern = pattern
+        self.kind = 2
+        self.number = int64(value)
+    end
+
+    create(string pattern, c_double value)
+        _validate(pattern)
+        self.pattern = pattern
+        self.kind = 3
+        self.real = c_double(value)
+    end
+
+    private func check(int count)
+        if count == -1 then throw ValueError "Invalid BSON format or argument" end
+        if count < 0 then throw RuntimeError "Cannot format BSON string" end
+    end
+
+    func render() as bytes
+        auto count, data = _formatBytes(self.pattern, self.kind, self.text, self.number, self.real)
+        self.check(int(count))
+        return cbytes.take(data, int(count), _free)
+    end
+
+    // Positive capacity returns the full byte count even on truncation.
+    func writeTo(Buffer destination) as int
+        int count = int(_formatInto(self.pattern, self.kind, self.text, self.number, self.real, destination))
+        self.check(count)
+        return count
+    end
+end
+
 export func utf8Valid(bytes input, bool allowNull=false) as bool
     return _utf8Check(input, allowNull)
 end

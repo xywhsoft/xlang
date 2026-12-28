@@ -1,0 +1,20 @@
+import mongodb
+
+// The printer accepts a fixed-size C string. Retry if the label would be cut.
+func main(...)
+    auto order = mongodb.Document("{\"batch\":42}")
+    int batch = int(order.requireField("batch").asInt32())
+    order.close()
+    auto label = mongodb.BsonFormat("A17-%04d", batch)
+    int capacity = 6
+    auto packet = Buffer(b"")
+    packet.resize(capacity)
+    int needed = label.writeTo(packet)
+    if needed >= capacity then
+        capacity = needed + 1
+        packet.resize(capacity)
+        needed = label.writeTo(packet)
+    end
+    assert needed < capacity and packet.toBytes(capacity) == b"A17-0042\0"
+    println("Shelf A17-0042 fits after resizing to " + string(capacity) + " bytes")
+end
