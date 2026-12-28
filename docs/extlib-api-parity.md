@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 Sciter 宿主控件
+
+[Sciter 2.44.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-gtk-widgets-20261228.json)覆盖 130 个主程序，其中 44 个是范例。静态检查、JIT 和独立 AOT 均通过。[补货卡片](../lib/bindings/sciter/examples/reorder_tile.xl)在 Windows 经典引擎独立窗口中重新计算整箱订货量。Windows 端也验证了平台不支持 GTK、错误尺寸和不兼容绘图参数的处理。
+
+Linux x64 的 4 个 ELF 目标文件已交叉编译。GTK 控件嵌入、宿主销毁和事件循环等仍待 Linux 运行验收。
+
+[第 148 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-148.json)完成两轮静态检查，共 476 个范例。15 个库的 292 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,396 项，含 468 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 147 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 稳定 API 配置
 
 [MongoDB 2.60.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-api-profiles-20261228.json)覆盖 212 个主程序，其中 62 个是范例。静态检查、JIT 和独立 AOT 均通过。[夜间导入](../lib/bindings/mongodb/examples/api_profile.xl)演示继承默认值、显式关闭严格模式和清除弃用检查。配置关闭后，派生配置仍能独立使用。
