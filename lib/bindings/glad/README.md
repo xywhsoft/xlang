@@ -172,6 +172,25 @@ Keep that window alive and current while using the address.
   [布局测试](test/uniform_blocks.xl)检查两种矩阵排列、数组和绑定变更。
   [边界测试](test/uniform_block_errors.xl)检查恰好够用的预算和错误后再次查询。
 
+## 更新 GPU 缓冲区的一段数据
+
+[通道指示灯](examples/lane_buffer.xl)用一份 12 字节的实例缓冲区绘制三条通道。
+中间通道停用时，将偏移 4 处的四个颜色字节从绿改为红。程序再次绘制并核对左、中、右三个像素。
+
+- `gl.mapReadBytes(buffer, offset, count)` 以字节为单位同步读取，返回解除映射后仍有效的独立副本。
+  单次复制最多 2147483647 字节。只读需要的区间，映射可能等待此前的 GPU 操作。
+- `gl.mapWriteBytes(buffer, offset, data)` 更新已有存储中的一段。写入不改变缓冲区大小。
+  长度为零时仍检查对象、映射状态与起始位置，允许从末尾开始。不调用零长度的原生映射。
+- 使用已有缓冲区对象的名称。仅调用 `glGenBuffers` 得到的保留名称还不是缓冲区对象。
+  无效名称或越界抛出 `ValueError`。已映射的缓冲区抛出 `RuntimeError`，调用者已有的映射保持有效。
+  不可变存储须允许相应方向的映射。不要在另一个共享上下文中同时修改、映射或删除同一个缓冲区。
+- 两个方法分别暂用 `GL_COPY_READ_BUFFER`、`GL_COPY_WRITE_BUFFER`，操作后恢复原绑定。
+  接口发现之前的 GL 错误时会消费一个错误并在绑定前抛出 `RuntimeError`。
+  映射失败、解除映射失败或绑定恢复失败均不返回读出的数据。解除映射失败时应重新初始化缓冲区内容，
+  写入失败也不保证回滚。直接管理映射和同步对象见[共享缓冲区测试](test/buffers.xl)。
+- [复制测试](test/mapped_bytes.xl)在共享上下文间读取，检查写入边界和快照生命周期。
+  [异常测试](test/mapped_errors.xl)检查越界、原有映射、待处理的 GL 错误以及关闭后的访问。
+
 ## 从 RGBA 像素上传货位图
 
 [拣货格](examples/pick_grid.xl)按从上到下的顺序写入四个货位，把纹理接到读取帧缓冲，

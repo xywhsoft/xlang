@@ -475,6 +475,109 @@ static void check_arb_queue(GLFWwindow *window)
 }
 #endif
 
+// Exercise the failure paths that a healthy driver rarely returns.
+static struct {
+    GLuint bound;
+    unsigned maps, unmaps;
+    int test;
+    uint8_t data[4];
+} range;
+
+static GLboolean GLAD_API_PTR range_exists(GLuint id) { return id == 17; }
+
+static void GLAD_API_PTR range_binding(GLenum target, GLint *out)
+{
+    assert(target == GL_COPY_READ_BUFFER || target == GL_COPY_WRITE_BUFFER);
+    *out = (GLint)range.bound;
+}
+
+static void GLAD_API_PTR range_bind(GLenum target, GLuint name)
+{
+    assert(target == GL_COPY_READ_BUFFER || target == GL_COPY_WRITE_BUFFER);
+    if (range.test == 6 && name == 17) error = GL_INVALID_OPERATION;
+    else range.bound = name;
+}
+
+static void GLAD_API_PTR range_capacity(GLenum target, GLenum key, GLint64 *size)
+{
+    assert(target == GL_COPY_READ_BUFFER || target == GL_COPY_WRITE_BUFFER);
+    assert(range.bound == 17 && key == GL_BUFFER_SIZE);
+    *size = ((GLint64)1 << 33) + 4;
+    if (range.test == 5) error = GL_INVALID_OPERATION;
+}
+
+static void GLAD_API_PTR range_mapped(GLenum target, GLenum key, GLint *busy)
+{
+    assert(target == GL_COPY_READ_BUFFER || target == GL_COPY_WRITE_BUFFER);
+    assert(range.bound == 17 && key == GL_BUFFER_MAPPED);
+    *busy = range.test == 4;
+}
+
+static void *GLAD_API_PTR range_map(GLenum target, GLintptr offset, GLsizeiptr size, GLbitfield flags)
+{
+    assert(range.bound == 17 && offset == ((GLintptr)1 << 33) && size == 4);
+    assert(flags == (target == GL_COPY_READ_BUFFER ? GL_MAP_READ_BIT : GL_MAP_WRITE_BIT));
+    range.maps++;
+    if (range.test == 2) {
+        error = GL_OUT_OF_MEMORY;
+        return NULL;
+    }
+    return range.data;
+}
+
+static GLboolean GLAD_API_PTR range_unmap(GLenum target)
+{
+    assert(target == GL_COPY_READ_BUFFER || target == GL_COPY_WRITE_BUFFER);
+    assert(range.bound == 17);
+    range.unmaps++;
+    if (range.test == 7) error = GL_INVALID_OPERATION;
+    return range.test == 3 ? GL_FALSE : GL_TRUE;
+}
+
+static void check_mapped_bytes(void)
+{
+    GladGLContext gl = {0};
+    gl.GetError = take_error;
+    gl.IsBuffer = range_exists;
+    gl.GetIntegerv = range_binding;
+    gl.BindBuffer = range_bind;
+    gl.GetBufferParameteri64v = range_capacity;
+    gl.GetBufferParameteriv = range_mapped;
+    gl.MapBufferRange = range_map;
+    gl.UnmapBuffer = range_unmap;
+    const int64_t offset = (int64_t)1 << 33;
+    const int expected[] = {1, 0, -3, -5, -4, -3, -3, -5};
+    range.bound = 49;
+    for (int i = 0; i < 8; ++i) {
+        void *bytes = &gl;
+        range.test = i;
+        range.maps = range.unmaps = 0;
+        memcpy(range.data, "A\0BC", 4);
+        fail_after = i == 1;
+        int rc = xl_gl_map_read(&gl, 17, offset, 4, &bytes);
+        assert(rc == expected[i] && !fail_after && range.bound == 49 && !error);
+        assert(range.maps == (i == 0 || i == 2 || i == 3 || i == 7));
+        assert(range.unmaps == (i == 0 || i == 3 || i == 7));
+        if (rc == 1) {
+            assert(bytes && bytes != range.data && !memcmp(bytes, range.data, 4));
+            assert(xl_gl_map_write(&gl, 17, offset, (const uint8_t *)"done", 4) == 1);
+            assert(!memcmp(range.data, "done", 4) && !memcmp(bytes, "A\0BC", 4));
+            free(bytes);
+        } else assert(!bytes);
+    }
+    range.test = 3;
+    assert(xl_gl_map_write(&gl, 17, offset, (const uint8_t *)"test", 4) == -5);
+    assert(range.bound == 49 && !error);
+    range.test = 0;
+    void *bytes = &gl;
+    assert(xl_gl_map_read(&gl, 17, INT64_MAX, 1, &bytes) == -1 && !bytes);
+    assert(xl_gl_map_write(&gl, 17, 0, NULL, 1) == -1);
+    assert(xl_gl_map_write(&gl, 17, 0, NULL, 0) == 1);
+    gl.UnmapBuffer = NULL;
+    assert(xl_gl_map_read(&gl, 17, offset, 4, &bytes) == -3 && !bytes);
+    assert(range.bound == 49 && !error);
+}
+
 int main(void)
 {
     GLFWwindow window = {1}, other = {2};
@@ -482,6 +585,7 @@ int main(void)
 #ifdef GL_ARB_debug_output
     check_arb_queue(&window);
 #endif
+    check_mapped_bytes();
     check_capture(&c);
     check_upload(&c);
     check_update(&c);

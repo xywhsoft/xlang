@@ -1,0 +1,73 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(32, 32, "Mapping limits", false)
+    auto gl = window.api()
+    auto ids = glad.Memory(8)
+    auto state = glad.Memory(8)
+    gl.glGenBuffers(2, ids.pointer())
+    c_uint target = ids.readUInt()
+    gl.glBindBuffer(glad.GL_ARRAY_BUFFER, target)
+    gl.glBufferData(glad.GL_ARRAY_BUFFER, c_ssize(4), null, glad.GL_DYNAMIC_DRAW)
+    gl.mapWriteBytes(target, 0, b"ABCD")
+    gl.glBindBuffer(glad.GL_COPY_WRITE_BUFFER, ids.readUInt(4))
+    int caught = 0
+    for offset in [-1, 4, 4294967296, 9223372036854775807]
+        try
+            gl.mapWriteBytes(target, offset, b"X")
+        catch ValueError
+            caught += 1
+        end
+        gl.glGetIntegerv(glad.GL_COPY_WRITE_BUFFER, state.pointer())
+        assert state.readUInt() == ids.readUInt(4)
+    end
+    for length in [-1, 2, 2147483648]
+        try
+            gl.mapReadBytes(target, 3, length)
+        catch ValueError
+            caught += 1
+        end
+    end
+    try
+        gl.mapReadBytes(0, 0, 0)
+    catch ValueError
+        caught += 1
+    end
+    point ptr = gl.glMapBufferRange(glad.GL_ARRAY_BUFFER, c_intptr(0), c_ssize(4), glad.GL_MAP_READ_BIT)
+    assert ptr != null
+    try
+        gl.mapReadBytes(target, 0, 4)
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        gl.mapWriteBytes(target, 0, b"Z")
+    catch RuntimeError
+        caught += 1
+    end
+    gl.glGetBufferPointerv(glad.GL_ARRAY_BUFFER, glad.GL_BUFFER_MAP_POINTER, state.pointer())
+    assert state.readPointer() == ptr
+    assert gl.glUnmapBuffer(glad.GL_ARRAY_BUFFER) == glad.GL_TRUE
+    gl.glBindBuffer(0, 0)
+    try
+        gl.mapWriteBytes(target, 1, b"!")
+    catch RuntimeError
+        caught += 1
+    end
+    assert gl.mapReadBytes(target, 0, 4) == b"ABCD"
+    gl.glDeleteBuffers(2, ids.pointer())
+    try
+        gl.mapReadBytes(target, 0, 1)
+    catch ValueError
+        caught += 1
+    end
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    try
+        gl.mapWriteBytes(target, 0, b"")
+    catch RuntimeError
+        caught += 1
+    end
+    assert caught == 13
+    println("GLAD mapped range guards and recovery ok")
+end

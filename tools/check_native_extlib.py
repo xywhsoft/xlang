@@ -754,6 +754,10 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/mapped_bytes.xl' in metadata['coverage']['tests']:
+            cases.update({'test/mapped_bytes.xl': 'GLAD mapped bytes and copy bindings ok',
+                          'test/mapped_errors.xl': 'GLAD mapped range guards and recovery ok',
+                          'examples/lane_buffer.xl': 'Middle lane blocked, outer lanes still green'})
         if 'test/uniform_blocks.xl' in metadata['coverage']['tests']:
             cases.update({'test/uniform_blocks.xl': 'GLAD uniform offsets, strides and block bindings ok',
                           'test/uniform_block_errors.xl': 'GLAD uniform block budgets and cleanup ok',

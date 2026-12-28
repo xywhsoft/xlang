@@ -1,0 +1,49 @@
+import glad
+
+func main(...)
+    auto owner = glad.Context(24, 24, "Upload lane", false)
+    auto display = glad.Context(24, 24, "Display lane", false, owner)
+    auto a = owner.api()
+    auto b = display.api()
+    auto ids = glad.Memory(12)
+    auto state = glad.Memory(4)
+    a.glGenBuffers(3, ids.pointer())
+    c_uint target = ids.readUInt()
+    a.glBindBuffer(glad.GL_ARRAY_BUFFER, target)
+    a.glBufferData(glad.GL_ARRAY_BUFFER, c_ssize(8), null, glad.GL_DYNAMIC_DRAW)
+    a.glBindBuffer(glad.GL_COPY_READ_BUFFER, ids.readUInt(4))
+    a.glBindBuffer(glad.GL_COPY_WRITE_BUFFER, ids.readUInt(8))
+    a.mapWriteBytes(target, 0, b"ab\0dEF\xffh")
+    auto before = a.mapReadBytes(target, 0, 8)
+    a.mapWriteBytes(target, 8, b"")
+    assert a.mapReadBytes(target, 8, 0) == b""
+    for index in range(24)
+        a.mapWriteBytes(target, 1, b"\0X")
+        assert a.mapReadBytes(target, 0, 3) == b"a\0X"
+        a.mapWriteBytes(target, 1, b"b\0")
+    end
+    a.mapWriteBytes(target, 7, b"!")
+    a.glGetIntegerv(glad.GL_COPY_READ_BUFFER, state.pointer())
+    assert state.readUInt() == ids.readUInt(4)
+    a.glGetIntegerv(glad.GL_COPY_WRITE_BUFFER, state.pointer())
+    assert state.readUInt() == ids.readUInt(8)
+    a.glGetIntegerv(glad.GL_ARRAY_BUFFER_BINDING, state.pointer())
+    assert state.readUInt() == target
+    a.glFinish()
+    assert a.glGetError() == glad.GL_NO_ERROR
+    assert b.mapReadBytes(target, 4, 4) == b"EF\xff!"
+    b.glBindBuffer(glad.GL_COPY_READ_BUFFER, target)
+    assert b.mapReadBytes(target, 1, 3) == b"b\0d"
+    b.glGetIntegerv(glad.GL_COPY_READ_BUFFER, state.pointer())
+    assert state.readUInt() == target
+    b.glGetBufferParameteriv(glad.GL_COPY_READ_BUFFER, glad.GL_BUFFER_MAPPED, state.pointer())
+    assert state.readInt() == 0
+    b.glBindBuffer(glad.GL_COPY_READ_BUFFER, 0)
+    owner.close()
+    assert b.mapReadBytes(target, 0, 8) == b"ab\0dEF\xff!"
+    b.glDeleteBuffers(3, ids.pointer())
+    assert b.glGetError() == glad.GL_NO_ERROR
+    display.close()
+    assert before == b"ab\0dEF\xffh"
+    println("GLAD mapped bytes and copy bindings ok")
+end

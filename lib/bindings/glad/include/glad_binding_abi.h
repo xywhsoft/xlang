@@ -10,6 +10,9 @@ int xl_gl_load(void *handle, xl_gl_resolver resolver, void *user);
 void xl_gl_shader_source(void *table, unsigned int shader, const char *text, size_t length);
 void xl_gl_write(void *destination, const char *bytes, size_t length);
 
+int xl_gl_map_read(void *table, unsigned int buffer, int64_t offset, size_t count, void **out);
+int xl_gl_map_write(void *table, unsigned int buffer, int64_t offset, const uint8_t *data, size_t count);
+
 void xl_gl_framebuffer_size(void *handle, int *width, int *height);
 int xl_gl_texture_rgba(void *handle, int width, int height, int stride, int top_down,
                        const uint8_t *data, size_t length, unsigned int *texture);

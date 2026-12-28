@@ -1,0 +1,42 @@
+import glad
+
+// One RGBA record per lane. Draw three instances from the same buffer.
+func main(...)
+    auto window = glad.Context(48, 16, "Dispatch lanes", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nlayout(location=0) in vec4 lamp;\nout vec4 status;\nvoid main(){ vec2 p=vec2(gl_VertexID%2,gl_VertexID/2); p.x=(p.x+float(gl_InstanceID))/3.0; gl_Position=vec4(p*2.0-1.0,0,1); status=lamp; }"
+    string fragment = "#version 330 core\nin vec4 status;\nout vec4 pixel;\nvoid main(){ pixel=status; }"
+    auto linked = gl.buildProgram(vertex, fragment)
+    auto ids = glad.Memory(8)
+    gl.glGenVertexArrays(1, ids.pointer())
+    gl.glGenBuffers(1, ids.pointer(4))
+    try
+        assert linked.ok()
+        c_uint lamps = ids.readUInt(4)
+        gl.glBindVertexArray(ids.readUInt())
+        gl.glBindBuffer(glad.GL_ARRAY_BUFFER, lamps)
+        gl.glBufferData(glad.GL_ARRAY_BUFFER, c_ssize(12), null, glad.GL_DYNAMIC_DRAW)
+        gl.mapWriteBytes(lamps, 0, b"\0\xff\0\xff\0\xff\0\xff\0\xff\0\xff")
+        gl.glVertexAttribPointer(0, 4, glad.GL_UNSIGNED_BYTE, glad.GL_TRUE, 4, null)
+        gl.glEnableVertexAttribArray(0)
+        gl.glVertexAttribDivisor(0, 1)
+        gl.glUseProgram(linked.program)
+        gl.glViewport(0, 0, 48, 16)
+        gl.glDrawArraysInstanced(glad.GL_TRIANGLE_STRIP, 0, 4, 3)
+        assert window.pixel(24, 8) == 65280
+        gl.mapWriteBytes(lamps, 4, b"\xff\0\0\xff")
+        gl.glDrawArraysInstanced(glad.GL_TRIANGLE_STRIP, 0, 4, 3)
+        assert window.pixel(8, 8) == 65280 and window.pixel(40, 8) == 65280
+        assert window.pixel(24, 8) == 16711680
+        assert gl.mapReadBytes(lamps, 4, 4) == b"\xff\0\0\xff"
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        println("Middle lane blocked, outer lanes still green")
+    finally
+        gl.glUseProgram(0)
+        gl.glDeleteVertexArrays(1, ids.pointer())
+        gl.glDeleteBuffers(1, ids.pointer(4))
+        if linked.ok() then gl.glDeleteProgram(linked.program) end
+        ids.close()
+        window.close()
+    end
+end

@@ -1,5 +1,87 @@
 #include <limits.h>
 
+/* Copy within a single driver mapping. No driver pointer crosses the ABI.
+ * Use the copy targets so VAO and pixel pack/unpack settings stay intact. */
+static int mapped_bytes(GladGLContext *gl, GLuint name, int64_t offset, size_t count,
+                        const uint8_t *source, void **out)
+{
+    if (!name || offset < 0 || count > INT_MAX || (!out && count && !source)) return -1;
+    if (!gl || !gl->GetError || !gl->GetIntegerv || !gl->IsBuffer || !gl->BindBuffer ||
+        !gl->GetBufferParameteri64v || !gl->GetBufferParameteriv ||
+        !gl->MapBufferRange || !gl->UnmapBuffer) return -3;
+    if (gl->GetError() != GL_NO_ERROR) return -2;
+    GLboolean valid = gl->IsBuffer(name);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    if (!valid) return -1;
+
+    GLenum target = out ? GL_COPY_READ_BUFFER : GL_COPY_WRITE_BUFFER;
+    GLint previous = 0, busy = 0;
+    GLint64 capacity = 0;
+    int status = -3;
+    void *copy = NULL;
+    // The target tokens double as the binding queries in OpenGL 3.1+.
+    gl->GetIntegerv(target, &previous);
+    if (gl->GetError() != GL_NO_ERROR) return -3;
+    if ((GLuint)previous != name) {
+        gl->BindBuffer(target, name);
+        if (gl->GetError() != GL_NO_ERROR) return -3;
+    }
+    gl->GetBufferParameteri64v(target, GL_BUFFER_SIZE, &capacity);
+    gl->GetBufferParameteriv(target, GL_BUFFER_MAPPED, &busy);
+    if (gl->GetError() != GL_NO_ERROR) goto done;
+    if (busy) {
+        status = -4;
+        goto done;
+    }
+    if (offset > capacity || (int64_t)count > capacity - offset) {
+        status = -1;
+        goto done;
+    }
+    if (!count) {
+        status = 1;
+        goto done;
+    }
+    if (out) {
+        copy = malloc(count);
+        if (!copy) {
+            status = 0;
+            goto done;
+        }
+    }
+    void *ptr = gl->MapBufferRange(target, (GLintptr)offset, (GLsizeiptr)count,
+                                   out ? GL_MAP_READ_BIT : GL_MAP_WRITE_BIT);
+    GLenum error = gl->GetError();
+    if (!ptr) goto done;
+    if (error == GL_NO_ERROR) {
+        if (out) memcpy(copy, ptr, count);
+        else memcpy(ptr, source, count);
+        status = 1;
+    }
+    GLboolean intact = gl->UnmapBuffer(target);
+    if (gl->GetError() != GL_NO_ERROR || !intact) status = -5;
+
+done:
+    if ((GLuint)previous != name) {
+        gl->BindBuffer(target, (GLuint)previous);
+        if (gl->GetError() != GL_NO_ERROR && status != -5) status = -3;
+    }
+    if (status == 1 && out) *out = copy;
+    else free(copy);
+    return status;
+}
+
+XL_EXPORT int xl_gl_map_read(void *table, unsigned int buffer, int64_t offset, size_t count, void **out)
+{
+    if (!out) return -1;
+    *out = NULL;
+    return mapped_bytes(table, buffer, offset, count, NULL, out);
+}
+
+XL_EXPORT int xl_gl_map_write(void *table, unsigned int buffer, int64_t offset, const uint8_t *data, size_t count)
+{
+    return mapped_bytes(table, buffer, offset, count, data, NULL);
+}
+
 XL_EXPORT void xl_gl_framebuffer_size(void *handle, int *width, int *height)
 {
     xl_gl_context *context = handle;
