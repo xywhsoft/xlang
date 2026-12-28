@@ -29,6 +29,22 @@
 
 验证特定错误时使用 `catch IOError caught` 这样的类型和变量组合。单个变量名会捕获任意错误，可能吞掉失败断言。共用验收脚本在编译前检查解包后的源码、测试、范例和联测脚本，拒绝单独以错误类型名称作为变量的写法。运行 `python -B tools/test_check_ml_extlibs.py` 可复查这项检查和打包隔离。
 
+### 在独立目录试用
+
+[本机 Windows x64 预览记录](../dev/release-materials/provenance/core-local-preview-win-x64-20261228.json)列出本批 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。这里复查了 460 个原有测试入口的记录，分组导入只核对解析结果。
+
+在本机仓库根目录打开新的 PowerShell 终端，执行下面的命令即可试用。关闭该终端即可恢复原有环境。其他机器需先取得对应候选包和运行依赖。
+
+```powershell
+$record = Get-Content -Raw -Encoding UTF8 dev/release-materials/provenance/core-local-preview-win-x64-20261228.json | ConvertFrom-Json
+$env:XLANG_PACKAGE_PATH = $record.preview
+.\release\win_x64\xl.exe run .\tools\fixtures\core_workflow.xl
+```
+
+[联调范例](../tools/fixtures/core_workflow.xl)用 SentencePiece 训练 BPE 分词器，调用 embeddings 查询词向量，由 libsvm 判断类别，用 vectordb、Faiss 和 hnswlib 交叉核对最近的饮品，最后用 dataframe 汇总订单。JIT 与独立 EXE 都输出 `奶茶 2 22.50`。
+
+保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work C:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
+
 ### 首批设计
 
 1. `vectordb` 提供定长向量的本地精确检索。按字符串 ID 批量写入、删除、分页和查询，支持余弦相似度、内积、欧氏距离和曼哈顿距离。可用字符串标签筛选并限定分数范围。按得分和 ID 确定结果次序。保存后可重建索引。原有召回估计仅作兼容。
@@ -39,7 +55,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。下一批核对多包共用环境和跨包调用。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。下一批完善文本向量推理与检索。
 
 ### 原生机器学习包设计
 

@@ -1,0 +1,194 @@
+"""Create and verify an isolated Windows preview from the locally audited core package archives."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import stat
+import tempfile
+import zipfile
+
+from check_core_progress import inventory, reports, require, verify
+from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha, tree
+
+
+WORKFLOW = ROOT / "tools/fixtures/core_workflow.xl"
+MANIFEST = "xlang.package.json"
+
+
+def unpack(archive, digest, name, destination):
+    """Extract only this package into a new directory and preserve all its metadata."""
+    seen = set()
+    with archive.open("rb") as stream:
+        checksum = hashlib.sha256()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            checksum.update(block)
+        require(checksum.hexdigest() == digest, f"{name}: changed archive")
+        stream.seek(0)
+        with zipfile.ZipFile(stream) as z:
+            for entry in z.infolist():
+                path = PurePosixPath(entry.filename)
+                require(path.parts[:2] == ("extlibs", name) and len(path.parts) > 2 and
+                        path.as_posix() == entry.filename and "\\" not in entry.filename and
+                        not stat.S_ISLNK(entry.external_attr >> 16) and
+                        not any(part in (".", "..") or ":" in part or part.endswith((".", " "))
+                                for part in path.parts), f"{name}: invalid archive entry {entry.filename}")
+                target = destination.joinpath(*path.parts)
+                key = entry.filename.casefold()
+                require(key not in seen and target.resolve().is_relative_to(destination),
+                        f"{name}: invalid destination {target}")
+                seen.add(key)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with z.open(entry) as source, target.open("xb") as output:
+                    shutil.copyfileobj(source, output)
+    return destination / "extlibs" / name
+
+
+def snapshot(folder):
+    hashes = json.dumps(tree(folder), sort_keys=True).encode()
+    return hashlib.sha256(hashes).hexdigest()
+
+
+def stage(work):
+    counts, entries, pending = verify(archives=True)
+    require(not pending, f"Missing package evidence: {pending}")
+    text = (ROOT / "docs/extlib-core-progress.md").read_text(encoding="utf-8-sig")
+    names, _ = inventory(text)
+    index = reports(ROOT, text)
+    packages, manifests, hashes = {}, {}, {}
+    for name in names:
+        sources = tree(ROOT / "lib/bindings" / name)
+        matches = [(link, data) for link, _, data in index[name] if data["sources"] == sources]
+        require(len(matches) == 1, f"{name}: expected one source-matched record")
+        link, data = matches[0]
+        folder = unpack(Path(data["archive"]), data["archiveSha256"], name, work)
+        spec = json.loads((folder / MANIFEST).read_text(encoding="utf-8-sig"))
+        require(spec["name"] == name, f"Unexpected package {spec['name']}")
+        manifests[name] = spec
+        hashes[name] = snapshot(folder)
+        packages[name] = {"version": spec["version"], "archiveSha256": data["archiveSha256"],
+                          "provenance": link}
+    require(counts[0] == len(packages), "Candidate set changed while staging")
+    return packages, manifests, hashes, entries
+
+
+def resolve_dependencies(extlibs, manifests, runtime):
+    """Resolve only declared dependencies outside this set from the existing SDK."""
+    dependencies = {}
+    pending = list(manifests.values())
+    while pending:
+        spec = pending.pop()
+        for dep in spec.get("dependencies", []):
+            name = dep["name"]
+            if name in manifests:
+                found = manifests[name]
+            else:
+                folder = (runtime / name).resolve()
+                require(folder.parent == runtime and not (extlibs / name).exists(),
+                        f"Unexpected runtime dependency path {folder}")
+                if name not in dependencies:
+                    found = json.loads((folder / MANIFEST).read_text(encoding="utf-8-sig"))
+                    require(found["name"] == name, f"Wrong runtime dependency {name}")
+                    dependencies[name] = {"version": found["version"], "abiVersion": found["abiVersion"],
+                                          "snapshotSha256": snapshot(folder)}
+                    pending.append(found)
+                found = dependencies[name]
+            require(all(found[key] == dep[key] for key in ("version", "abiVersion") if key in dep),
+                    f"{spec['name']}: incompatible dependency {name}")
+    return dependencies
+
+
+def check_sources(script, work, env, expected, candidates, dependencies):
+    output = command([XL, "check", script, "--json", "--source-report"], work, env)
+    result = json.loads(output)
+    report = result["sourceReport"]
+    require(result["ok"] and report["complete"], f"{script.name}: incomplete source report")
+    loaded = set()
+    for item in report["files"]:
+        path = Path(item["path"]).resolve()
+        if path.name != MANIFEST:
+            continue
+        name = path.parent.name
+        if name in candidates:
+            root = work / "extlibs"
+        else:
+            require(name in dependencies, f"Unexpected external package {name}")
+            root = XL.parent / "extlibs"
+        require(path == root / name / MANIFEST and item["rawSha256"] == sha(path),
+                f"{script.name}: wrong package selected for {name}: {path}")
+        loaded.add(name)
+    require(set(expected) <= loaded, f"Missing imports: {sorted(set(expected) - loaded)}")
+    return loaded
+
+
+def check_groups(work, env, packages, dependencies):
+    # Keep semantic analysis bounded on low-memory development hosts.
+    names = sorted(packages)
+    used = set()
+    for i in range(0, len(names), 5):
+        group = names[i:i + 5]
+        script = work / f"imports-{i // 5}.xl"
+        script.write_text("".join(f"import {name}\n" for name in group) + 'println("ok")\n',
+                          encoding="utf-8", newline="\n")
+        used.update(check_sources(script, work, env, group, packages, dependencies))
+        print("PASS imports", *group, flush=True)
+    require(used == set(packages) | set(dependencies), "Declared and loaded package sets differ")
+
+
+def run_workflow(work, env, packages, dependencies):
+    case = work / "workflow"
+    case.mkdir()
+    program = case / WORKFLOW.name
+    shutil.copyfile(WORKFLOW, program)
+    group = ("sentencepiece", "embeddings", "vectordb", "faiss", "hnswlib", "libsvm", "dataframe")
+    used = check_sources(program, work, env, group, packages, dependencies)
+    require(used == set(group), "Unexpected workflow dependencies")
+    jit = command([XL, "run", program], case, env)
+    binary = case / "core_workflow.exe"
+    command([XL, "build", program, "-o", binary], case, env)
+    for name in group:
+        for dll in (work / "extlibs" / name / "native").glob("*.dll"):
+            require(not (case / dll.name).exists(), f"Duplicate runtime DLL {dll.name}")
+            shutil.copy2(dll, case)
+    aot = command([binary], case, dict(os.environ, XLANG_PACKAGE_PATH=""))
+    require(jit == aot == "奶茶 2 22.50\n", f"Unexpected workflow output: {jit!r}, {aot!r}")
+    print("PASS workflow", jit.strip(), flush=True)
+    return {"imports": list(group), "stdout": jit, "sourceSha256": sha(program), "exeSha256": sha(binary)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", type=Path, required=True)
+    args = parser.parse_args()
+    base = args.work.resolve()
+    if not WINDOWS or base.is_relative_to(ROOT):
+        parser.error("Use a work directory outside the repository on a Windows x64 host")
+    base.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(dir=base, prefix="core-preview-win_x64-"))
+    print(work, flush=True)
+    compiler = compiler_identity()
+    tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
+             ROOT / "tools/check_core_extlibs.py", WORKFLOW)
+    builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
+    packages, specs, snapshots, entries = stage(work)
+    extlibs = work / "extlibs"
+    runtime = XL.parent / "extlibs"
+    dependencies = resolve_dependencies(extlibs, specs, runtime)
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(extlibs))
+    check_groups(work, env, packages, dependencies)
+    workflow = run_workflow(work, env, packages, dependencies)
+    require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
+            "Compiler or verification tools changed")
+    require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
+    require(resolve_dependencies(extlibs, specs, runtime) == dependencies, "Runtime dependencies changed")
+    report = {"platform": "win_x64", "installed": False, "preview": extlibs.as_posix(), "compiler": compiler,
+              "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
+              "workflow": workflow, "priorTestEntries": entries,
+              "checks": ["archive pairs", "grouped imports and manifest origins", "workflow check, JIT and AOT"]}
+    (work / "verification.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(packages)} packages with {len(dependencies)} runtime dependencies in {extlibs}")
+
+
+if __name__ == "__main__":
+    main()

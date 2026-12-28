@@ -1,0 +1,50 @@
+// Combine a trained tokenizer, three vector indexes and an order summary.
+import sentencepiece
+import embeddings
+import vectordb
+import faiss
+import hnswlib
+import libsvm
+import dataframe
+
+array<string> corpus = ["绿茶 牛奶", "牛奶 红茶", "绿茶 奶茶", "咖啡 牛奶"]
+auto tokenizer = sentencepiece.Processor(sentencepiece.train(corpus,20,"bpe"))
+auto input = tokenizer.decode(tokenizer.encode("绿茶 牛奶"))
+assert input == "绿茶 牛奶"
+tokenizer.close()
+
+auto words = embeddings.WordVectors("5 2\n绿茶 1 0\n牛奶 0 1\n奶茶 1 1\n红茶 0.9 0.1\n咖啡 -1 0\n")
+auto query = words.encodeText(input)
+array<string> labels = ["奶茶","红茶","咖啡"]
+auto local = vectordb.Index(2)
+auto flat = faiss.Index(2)
+auto graph = hnswlib.Index(2,3)
+auto svm = libsvm.Model(2,kernel="linear",cost=10.0)
+for i in range(labels.length)
+    auto row = words.encode([labels[i]])
+    local.upsert(labels[i],row)
+    flat.add(i,row)
+    graph.upsert(i,row)
+    if i == 2 then
+        svm.add(-1.0,row)
+    else
+        svm.add(1.0,row)
+    end
+end
+svm.train()
+assert svm.predict(query) == 1.0
+svm.close()
+string drink = local.search(query,1)[0].id
+assert drink == "奶茶"
+assert labels[flat.search(query,1)[0].id] == drink
+assert labels[graph.search(query,1)[0].id] == drink
+flat.close()
+graph.close()
+
+auto orders = dataframe.Frame(["item","price"])
+orders.append([drink,"12.5"])
+orders.append(["咖啡","15"])
+orders.append([drink,"10"])
+auto sales = orders.filterEqual("item",drink).groupBy("item","price")
+assert sales.length == 1
+println(sales[0].key+" "+string(sales[0].count)+" "+float.format(sales[0].sum,".2"))
