@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win153a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win154a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 296 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 297 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -93,9 +93,10 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | ImGui 2.36.0 | [分区标牌](../lib/bindings/imgui/examples/zone_sign.xl) | 将 `XLANG_IMGUI_COLLECTION` 指向包内 `test/fixtures/labels.ttc`，在一份集合中为 A 选择三角标识，保留 B 和 C 的常规字形，用内置字体补齐数字。 |
 | libusb 2.21.1 | [多语言设备名](../lib/bindings/libusb/examples/languages.xl) | 解码内置描述符，得到 Sensor 和传感器，无需插入 USB 设备。 |
 | libusb 2.21.1 | [音频丢包统计](../lib/bindings/libusb/examples/audio_dropouts.xl) | 离线回放 3 个包。设备报告 400 字节，扣除失败包后可用 336 字节。 |
-| Jieba 2.19.0 | [调度词条](../lib/bindings/jieba/examples/dispatch_terms.xl) | 将 `XLANG_JIEBA_DICT` 指向包内资源目录。分单和检索共用“冷链直送”词条，关闭编辑端后仍能分词和读取标签。 |
-| Jieba 2.19.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
-| Jieba 2.19.0 | [扫描标签](../lib/bindings/jieba/examples/scan_fields.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径，保留 `examples/logistics.utf8`。按竖线切分字段后标注词性，保留货号 A-17 和数量 005 的前导零。 |
+| Jieba 2.20.0 | [供应商词条](../lib/bindings/jieba/examples/term_intake.xl) | 将 `XLANG_JIEBA_DICT` 指向包内资源。拒收一条超长记录，保留两条有效词条。 |
+| Jieba 2.20.0 | [调度词条](../lib/bindings/jieba/examples/dispatch_terms.xl) | 将 `XLANG_JIEBA_DICT` 指向包内资源目录。分单和检索共用“冷链直送”词条，关闭编辑端后仍能分词和读取标签。 |
+| Jieba 2.20.0 | [审核用户词典](../lib/bindings/jieba/examples/dictionary_review.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径。随包词典有三条记录，其中两条带词性、一条指定频率。 |
+| Jieba 2.20.0 | [扫描标签](../lib/bindings/jieba/examples/scan_fields.xl) | 将 `XLANG_JIEBA_DICT` 设为包内 `jieba/resources` 的绝对路径，保留 `examples/logistics.utf8`。按竖线切分字段后标注词性，保留货号 A-17 和数量 005 的前导零。 |
 | PDFio 2.21.0 | [充电站负载图](../lib/bindings/pdf/examples/load_band.xl) | 写出 `load_band.pdf`，用共享色带标出 3 个负载达到 12 kW 的时段。读回后核对 16 个读数的颜色。 |
 | PDFio 2.21.0 | [竖放标记](../lib/bindings/pdf/examples/parcel_seals.xl) | 复用模板制作白色和双色两张包裹标签，各有 26 格着色。默认生成 `parcel-seals.pdf`，可用 `XLANG_PDF_FIXTURE` 指定路径。 |
 | PDFio 2.21.0 | [出库复核单](../lib/bindings/pdf/examples/check_marks.xl) | 把单色图标贴在两条不同底色的状态栏上。色键使底色透出来，重读时检查每枚对勾的 18 个白色像素。 |
@@ -150,16 +151,16 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB 2.42.0 | [停止索引任务](../lib/bindings/kv_native/examples/stop_indexer.xl) | 使用新目录。写入进度、刷盘，取消后台工作并关闭，再打开核对货架 A-17。 |
 | RocksDB 2.42.0 | [检查导入日志](../lib/bindings/kv_native/examples/import_log.xl) | 另设全新的 `XLANG_KV_PATH`。导入 100 笔订单，检查日志队列中保留的错误。 |
 | RocksDB 2.42.0 | [核对写缓冲区](../lib/bindings/kv_native/examples/check_buffers.xl) | 另设全新的 `XLANG_KV_PATH`。每个列族取一个写缓冲区，合计配置值为 6 MiB。 |
-| Jieba 2.19.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
-| Jieba 2.19.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
-| Jieba 2.19.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
-| Jieba 2.19.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
-| Jieba 2.19.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
-| Jieba 2.19.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
-| Jieba 2.19.0 | [包装标签](../lib/bindings/jieba/examples/unit_labels.xl) | 设置 XLANG_JIEBA_DICT 为包内 resources，保留同级 examples/logistics.utf8。更换临时包装标签并保留首批记录，输出 `A17 carton / B05 crate / C12 insulated`。 |
-| Jieba 2.19.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
-| Jieba 2.19.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
-| Jieba 2.19.0 | [库位与重量](../lib/bindings/jieba/examples/bin_code.xl) | 将 XLANG_JIEBA_DICT 指向包内词典。按点号拆分 A17.32，恢复空白分隔后保留重量的小数点，输出 Aisle A17 slot 32, weight 17.32。 |
+| Jieba 2.20.0 | [重叠命中高亮](../lib/bindings/jieba/examples/highlights.xl) | 无需外部词典，输出“长江大桥 / 南京市 / 长江”。 |
+| Jieba 2.20.0 | [检索跟踪](../lib/bindings/jieba/examples/search_trace.xl) | 使用随包词典，比较 TF-IDF 和 TextRank 返回的“南京市”在第 0 和第 23 字节的两处命中。 |
+| Jieba 2.20.0 | [冷链词权重更新](../lib/bindings/jieba/examples/weight_update.xl) | 使用随包模型，拒绝包含错误数字的更新，再以科学计数法写入新权重。只更新内存副本。 |
+| Jieba 2.20.0 | [物流工单关键词](../lib/bindings/jieba/examples/ticket_keywords.xl) | 将 `XLANG_JIEBA_DICT` 指向包内 `resources`，保留相邻的 `examples/ticket.idf`。输出“超温报警 / 配送站点”。 |
+| Jieba 2.20.0 | [合并配送术语](../lib/bindings/jieba/examples/route_terms.xl) | 保留 `examples/logistics.utf8` 和相邻的 `resources`，用 `XLANG_JIEBA_DICT` 指向资源目录。调整合并词的频率后输出“冷链 / 配送 -> 冷链配送”。 |
+| Jieba 2.20.0 | [停运后的线路选择](../lib/bindings/jieba/examples/route_rules.xl) | 无需词典。撤销冷链和南京市规则后重新匹配前缀，输出“冷链专线 -> 华东干线 -> 全国干线”。 |
+| Jieba 2.20.0 | [包装标签](../lib/bindings/jieba/examples/unit_labels.xl) | 设置 XLANG_JIEBA_DICT 为包内 resources，保留同级 examples/logistics.utf8。更换临时包装标签并保留首批记录，输出 `A17 carton / B05 crate / C12 insulated`。 |
+| Jieba 2.20.0 | [两班配送](../lib/bindings/jieba/examples/route_snapshot.xl) | 将 `examples/logistics.utf8` 与 `resources` 放在同级目录下。刷新物流词表，保留上一班分词器里的临时用语，新班次按磁盘词条接单。 |
+| Jieba 2.20.0 | [分块导入调度词](../lib/bindings/jieba/examples/import_terms.xl) | 用包内词典和三段输入拼出“夜间班车”和“紧急补货”，检查两条词性记录。 |
+| Jieba 2.20.0 | [库位与重量](../lib/bindings/jieba/examples/bin_code.xl) | 将 XLANG_JIEBA_DICT 指向包内词典。按点号拆分 A17.32，恢复空白分隔后保留重量的小数点，输出 Aisle A17 slot 32, weight 17.32。 |
 | YAML 2.66.0 | [检查端口配置](../lib/bindings/yaml/examples/lint_port.xl) | 在 `service.yml` 第 2 行第 7 列定位 `70000`。范例主动打印这条诊断，程序正常结束。 |
 | YAML 2.66.0 | [生成配置模板](../lib/bindings/yaml/examples/worker_config.xl) | 生成带中文说明的配置，工作线程数设为 3，重试间隔为 5 秒。 |
 | YAML 2.66.0 | [生成任务配置](../lib/bindings/yaml/examples/job_manifest.xl) | 把编号、环境变量和参数按文本写入，重新解析后仍保留前导零和方括号。 |
@@ -294,7 +295,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RocksDB | 42 | 释放备选月台、事务统计、批量建列族、事务、合并记录、日结检查点、备份恢复、日志、后台任务和压缩过滤 |
 | YAML | 67 | 装车模板、配送路线、换班容量、分批打印、补印标签、解析进度、管道和终端展示、文件格式识别、对齐分区、流式选单、扫码去重、按路径读取标量、批量打包、片段输出、变长记录、定长缓冲区、生成、解析、合并、改名、比较、别名、标签指令、行号、标注和诊断 |
 | PDFio | 21 | 生成、座位预订变化、调色板与索引映射、图片与透明度、字体、合并、回调和审阅 |
-| Jieba | 18 | 调度词条、扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
+| Jieba | 19 | 调度词条、扫描标签、模型权重回滚、分隔符切换、分词、词典审核、索引、检索跟踪和高亮 |
 | ImGui | 31 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 5 | 包裹路由、离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 39 | 交接单、发货报文、称重预警、回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |

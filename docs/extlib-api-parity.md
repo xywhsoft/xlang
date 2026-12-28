@@ -14,6 +14,16 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 Jieba 词典行长度
+
+[Jieba 2.20.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-line-limit-20261228.json)覆盖 56 个主程序，其中 19 个是范例。静态检查、JIT 和独立 AOT 均通过。[供应商词条](../lib/bindings/jieba/examples/term_intake.xl)为每行设置 24 字节上限，接收头尾两行，跳过中间超长行的所有片段。
+
+核对 161 个 C++ 接口约定、17 个常量和 187 个桥接导入。两种优化级别均验证 1 MiB 超长行的丢弃、7 处分配失败和下一个数据块分配失败。上限约束单行，调用方仍需控制块大小。Linux 新版仍待运行。
+
+首次离线预检漏复制供应商词典，独立 AOT 程序无法初始化。检查工具现按范例实际引用复制词典和 IDF 数据。修复后单独运行了供应商范例，并重跑整轮。
+
+[第 154 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-154.json)完成两轮静态检查，共 482 个范例。15 个库的 297 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,413 项，含 474 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 153 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 定长字符串
 
 [MongoDB 2.62.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bounded-text-20261228.json)覆盖 218 个主程序，其中 64 个是范例。静态检查、JIT 和独立 AOT 均通过。[货架标签](../lib/bindings/mongodb/examples/shelf_code.xl)用格式化返回值检测截断，按完整内容和终止零的长度扩容。两种优化级别的原生测试比较了 0 至 24 字节的每种容量，并检查写入边界。
