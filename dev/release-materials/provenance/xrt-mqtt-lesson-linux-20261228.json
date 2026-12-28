@@ -1,0 +1,42 @@
+{
+  "scope": "Linux x86-64 under QEMU TCG, source XMQTT and Linux xl CLI.",
+  "windows": "xrt-mqtt-lesson-20261228.json",
+  "toolchain": {
+    "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+    "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+    "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+  },
+  "typechecked": 4,
+  "jit": 4,
+  "expectedOutputs": {
+    "extlibs/mqtt/01_read_binary_publish_fields.xl": "stock/tea\n7\n410042",
+    "extlibs/mqtt/02_measure_frame_from_prefix.xl": "0\n131",
+    "extlibs/mqtt/03_acknowledge_publish_on_loopback.xl": "tea\n7",
+    "extlibs/mqtt/04_reuse_publish_buffers.xl": "14 3 410042\n12 1 5a\n11 0 empty\n13 2 00ff"
+  },
+  "standalone": {
+    "lesson": "extlibs/mqtt/04_reuse_publish_buffers.xl",
+    "imageSha256": "17ed3de41da2790a6462624e694fe70e8114ef2e872c4e9f5e45ed5e0809e387",
+    "reportSha256": "2b5395d734aa07c7e369139d8c08cb61ce6bfb0e5fdb6ee90b506555357d6df3",
+    "files": 361,
+    "runs": 3
+  },
+  "limitations": [
+    "Only the fourth lesson was linked as a standalone program in this guest. Loopback was enabled, no external MQTT broker."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-471/prepare.py": "a683ede2e8457ff14fa19424d1ee428d01ebd0fd7e59cc33f404d191275dae29",
+    "pass25e-471/guest.py": "9653ea350677a359f636d8411715d454e5b746f1cb659d8dde45d37fe33f841b",
+    "pass25e-471/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-471/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-471/linux.py": "2b3e1ba039229e4ad301adeffc39c793812662ae21317e98e8506e9feea9abcb",
+    "pass25e-471/start": "fecc098132ed183492ca06e882475bc48864035fbc4ba76ce2f39007136ffa11",
+    "pass25e-471/pinned.json": "b70375e25d783604ef6816fe93c6409aa20c5e463413d657b36cf5bd6e932059",
+    "pass25e-471/check1.log": "64bcb5c42b7e6107b751ab609d9dcaafee2a5df4bb96f16462240b02bfecf3e8",
+    "pass25e-471/vm.log": "d3287f601c832080d6ef03f548059997fa6b47f95ef750a2bad1674f54def742",
+    "pass25e-471/inputs/examples/learn/catalog.json": "03ccd3d213f1b8e7c9e4b130217f2e25d8a5d60b5f01a36684716337cc424962",
+    "linux642/link1/proof.json": "be53b0929a6fccb22775c833b685ec1c66cec1181cbef34dce20083689daa5b9"
+  },
+  "sourceSha256": {}
+}
