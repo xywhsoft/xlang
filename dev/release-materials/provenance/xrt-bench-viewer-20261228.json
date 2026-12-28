@@ -1,0 +1,43 @@
+{
+  "scope": "Offline view of verified XRT measurements. No fresh run or timing claims.",
+  "benchmark": "xrt-bench-895-view-20261228.json",
+  "benchmarkReceiptSha256": "3d92b608aaacbcac9d5bd56e02a94ddda8792f72810f7f55512d2d46551a023f",
+  "rawSha256": "58a44f0990f9936d5052f74197fbfd423355590078edbba4b7c2039bc03465f4",
+  "html": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/metrics635/review4/xrt25-895.html",
+  "workloadVersion": 3,
+  "scenarios": 166,
+  "pairs": 7,
+  "warm": 128,
+  "warmMedianMatches": 119,
+  "warmAllPairs": 117,
+  "coldAllPairs": 118,
+  "browserCases": [
+    "sort",
+    "search including multiple terms",
+    "linkage",
+    "median matches with unequal pairs",
+    "expand raw discrepancies",
+    "collapse",
+    "empty results",
+    "reset",
+    "cold versus warm"
+  ],
+  "unitTests": 26,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "metrics635/review4/xrt25-895.html": "1546f4d09bd90e36018ff845c678b07a7aaf88a5d8b284f04ee5d5e6765f7569",
+    "metrics635/review4/differences.json": "6be5ec3ecaf69b75cd37981347bbef96f53095f456ef2abd736389c5e75ab218",
+    "metrics635/review4.log": "0595967e751a5c5c8f9d51351f020afaecbbc0f321ab43d4ab4512d07bedbc60",
+    "metrics635/current.py": "ba1aae0ad2d36846512c7a448991ffbce20245447c1ffb2de7b09cc2aaa5cceb",
+    "metrics635/next.py": "affb1fbd987026b98651f835256a0535c53bbbf548dd050524b28b7f21844006",
+    "metrics635/browser2.log": "3a9fdf9e2cbdeaf6d01db8c4825a6f8600c4121b76246bb8cb3678a36268704a",
+    "metrics635/browser2/controls.log": "dc1afbaa5462f424c30f8d424de6a5db131feb8e6bbc760988e4e286be9b4910",
+    "metrics635/browser2/desktop.png": "6bff8cf6e165a80000e2c6e8fd81c653abdf08d46d96bb877707ed223ed20dfb",
+    "metrics635/browser2/mobile.png": "0a5f0c6805e3fa5ba961e33e86a5390bcc831b30d231a02782b38802d242263d"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "ac7fbdcdbe34dfe55b9223a9931d4bc4d46895ddb322d8e0f19950e07743c09a",
+    "tools/test_check_xrt_bench.py": "c9766d6662adcdc6117dcc301d3d5255e8472a8182753d02475eab45a8a55a1c",
+    "tools/xrt_bench_report.html": "d63643a8bce0f56c5916176f9cff5a4a33fe29fe261117032c9db9dfc05b3178"
+  }
+}

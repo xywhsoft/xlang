@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>xlang 与 C · XRT 性能对照</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#192d36;background:#f4f6f5;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{width:min(1392px,94%);margin:auto;padding:32px 0}
+header,nav,.totals,.foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header,.foot{justify-content:space-between}
+h1{font-size:29px;letter-spacing:-.4px;margin:4px 0}
+label,small,.note,footer{color:#536974;font-size:13px}
+strong{font-weight:650}
+.brand{font:700 14px/1.6 Consolas,monospace;letter-spacing:1.5px;color:#006650}
+.totals{margin:24px 0;background:#12393b;color:white;border-radius:10px;padding:16px 0;gap:0}
+.totals>div{flex:1;min-width:185px;padding:0 24px}
+.totals>div+div{border-left:1px solid #48706e}
+.totals b{display:block;font:600 30px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.totals span{color:#d2e7e2;font-size:13px}
+nav{align-items:end}
+input,select,button{border:1px solid #c9d4d2;border-radius:6px;color:inherit;background:white;padding:8px 11px;font:14px "Segoe UI","Microsoft YaHei",sans-serif;height:38px}
+select,input{display:block;color:#162f3b;margin-top:4px;width:100%}
+label:first-child{flex:1;min-width:160px}
+button,select{cursor:pointer}
+button:hover{background:#ecf8f5}
+:focus-visible{outline:3px solid #299b81}
+.sheet{overflow:auto;max-height:59vh;margin:14px 0;border:1px solid #d5dfdc;border-radius:8px;background:white}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{position:sticky;top:0;text-align:right;background:#e7eeeb;color:#406064;font-size:13px;font-weight:600;z-index:1}
+td,th{border-bottom:1px solid #e1e9e7;padding:10px 15px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+tr:hover td{background:#f8faf9}
+code{font:14px Consolas,monospace}
+td button{padding:0;background:none;height:auto;border:0;font-weight:600;color:#006650}
+.bad{color:#a73f1e;font-weight:600}.ok{color:#05705e}
+.detail td{background:#f0f7f5;white-space:normal}
+.detail pre{margin:5px 0;line-height:1.7;font-size:13px;white-space:pre-wrap}
+footer{padding-top:14px;overflow-wrap:anywhere}
+#empty{text-align:center;padding:30px}
+@media(max-width:820px){.totals>div{flex-basis:50%;min-width:0;padding:8px 14px}.totals>div+div{border:0}.totals b{font-size:25px}nav label{flex:1;min-width:130px}h1{font-size:24px}.sheet{max-height:64vh}}
+@media(max-width:680px){
+ main{padding-top:15px}
+ nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ nav label:first-child{grid-column:1/-1}
+ nav label,nav input,nav select{min-width:0}
+ nav button{grid-column:1/-1}
+ table,tbody{display:block}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;border-bottom:1px solid #c9d4d2;padding:12px}
+ td{padding:0;border:0;text-align:left;white-space:normal;overflow-wrap:anywhere;grid-column:span 2}
+ td:first-child{grid-column:span 5}
+ td:nth-child(2){grid-column:span 1;text-align:right}
+ td:nth-child(n+6){grid-column:1/-1;text-align:right}
+ td:nth-child(n+3)::before{content:attr(data-title);font-size:12px;display:block;color:#536974;font-weight:400}
+ td:nth-child(n+6)::before{float:left}
+ td button{max-width:100%;text-align:left}
+ .detail td{grid-column:1/-1}
+}
+</style>
+<main>
+<header><div><div class="brand">XLANG / XRT</div><h1>xlang 与手写 C 的性能对照</h1></div><span class="note" id="scope"></span></header>
+<section class="totals" aria-live="polite">
+<div><span>当前筛选 · 场景</span><b id="count"></b></div>
+<div><span>分配中位数一致</span><b id="same"></b></div>
+<div><span>每对分配都一致</span><b id="exact"></b></div>
+<div><span>中位数一致但配对有差异</span><b id="unstable"></b></div>
+</section>
+<nav>
+<label>搜索<input type="search" id="search" placeholder="包名或场景，如 xws 或 visit"></label>
+<label>链接方式<select id="mode"><option value="">全部方式</option><option value="static">静态</option><option value="dynamic">动态</option><option value="resident">常驻</option></select></label>
+<label>测量阶段<select id="phase"><option value="warm">热循环</option><option value="cold">首次调用</option></select></label>
+<label>分配与重分配<select id="filter"><option value="">全部结果</option><option value="extra">中位数有差异</option><option value="mixed">仅配对有差异</option><option value="equal">每对一致</option></select></label>
+<label>排序<select id="sort"><option value="delta">额外分配次数</option><option value="diff">耗时差值</option><option value="time">xlang 耗时</option><option value="pairs">不一致对数</option><option value="name">按包名</option></select></label>
+<button type="button" id="reset">重置</button>
+</nav>
+<div class="sheet" tabindex="0" role="region" aria-label="各个场景的性能结果">
+<table><thead><tr><th>包 / 场景</th><th>链接</th><th>C 耗时 μs</th><th>xlang 耗时 μs</th><th>差值 μs</th><th>分配 C → xlang</th><th>重分配 C → xlang</th><th>不一致对数</th></tr></thead>
+<tbody id="rows"></tbody></table>
+<div id="empty" hidden>没有匹配的场景，请调整筛选条件。</div>
+</div>
+<div class="note">点击场景名查看耗时范围与分配明细。表中耗时和次数均为每轮中位数，差值为 xlang 减去 C。每一对的分配与重分配按整段的原始整数比较。</div>
+<footer>计数只覆盖 XRT 分配器。分配次数相等仍可能存在复制、同步、错误处理或资源管理成本。回环通信和系统负载也会影响耗时。<br>测量摘要 SHA-256　<span id="sha"></span></footer>
+</main>
+<script id="data" type="application/json">__XRT_MEASUREMENTS__</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId("data").textContent);
+const modes = {static:"静态", dynamic:"动态", resident:"常驻"};
+const time = n => n.toLocaleString("zh-CN", {minimumFractionDigits:3, maximumFractionDigits:5});
+const signed = n => (n>0 ? "+" : "") + time(n);
+const allocations = [ "medianAllocations", "medianReallocations" ];
+const headings = Array.from(document.querySelectorAll("th"), th => th.textContent);
+const all = Object.entries(data.cases);
+const packages = new Set(all.map(([key]) => key.split("/")[0]));
+byId("sha").textContent = data.sha256;
+byId("scope").textContent = `清单 v${data.version}　·　${packages.size} 个包　·　每组 ${data.pairs} 对进程　·　热循环 ${data.warm} 次`;
+
+function compare([key, values], phase) {
+    const [pkg, mode, name] = key.split("/");
+    const {c, xlang:x} = values[phase];
+    const different = data.differences[key]?.[phase] ?? [];
+    const match = allocations.every(field => c[field] === x[field]);
+    return {key, pkg, mode, name, c, x, different, pairs:different.length,
+        result:match ? (different.length ? "mixed" : "equal") : "extra",
+        diff:x.medianMicroseconds-c.medianMicroseconds, time:x.medianMicroseconds,
+        delta:x.medianAllocations-c.medianAllocations};
+}
+
+function expand(button, tr, row) {
+    if (button.getAttribute("aria-expanded")==="true") {
+        tr.nextElementSibling.remove();
+        button.setAttribute("aria-expanded", "false");
+        return;
+    }
+    const bounds = item => item.microsecondsRange.map(time).join(" – ");
+    const detail = document.createElement("tr");
+    detail.className = "detail";
+    const content = detail.insertCell();
+    content.colSpan = 8;
+    const lines = [`每轮耗时范围　C ${bounds(row.c)} μs　　 xlang ${bounds(row.x)} μs`];
+    if (row.pairs) {
+        lines.push("以下各对按整段统计，括号内依次为分配次数和重分配次数。");
+        for (const item of row.different)
+            lines.push(`第 ${item.pair} 对　 C (${item.c.join(", ")})　　 xlang (${item.xlang.join(", ")})`);
+    } else {
+        lines.push(`${data.pairs} 对进程的分配和重分配次数全部一致。`);
+    }
+    content.appendChild(document.createElement("pre")).textContent = lines.join("\n");
+    tr.after(detail);
+    button.setAttribute("aria-expanded", "true");
+}
+
+function render() {
+    const query = byId("search").value.trim().toLowerCase().split(/\s+/);
+    const mode = byId("mode").value, phase = byId("phase").value;
+    const filter = byId("filter").value, order = byId("sort").value;
+    const rows = all.map(entry => compare(entry, phase)).filter(row =>
+        (!mode || row.mode===mode) && (!filter || row.result===filter)
+        && query.every(part => row.key.toLowerCase().includes(part)));
+    rows.sort((a,b) => (order==="name" ? 0 : b[order]-a[order]) || a.key.localeCompare(b.key));
+    const exact = rows.filter(r => r.result==="equal").length;
+    const mixed = rows.filter(r => r.result==="mixed").length;
+    byId("count").textContent = rows.length;
+    byId("same").textContent = exact+mixed;
+    byId("exact").textContent = exact;
+    byId("unstable").textContent = mixed;
+    byId("empty").hidden = rows.length>0;
+    const body = byId("rows");
+    body.replaceChildren();
+    for (const row of rows) {
+        const tr = body.insertRow();
+        const button = tr.insertCell().appendChild(document.createElement("button"));
+        button.setAttribute("aria-expanded", "false");
+        button.appendChild(document.createElement("code")).textContent = row.pkg+" / "+row.name;
+        button.onclick = () => expand(button,tr,row);
+        tr.insertCell().textContent = modes[row.mode];
+        tr.insertCell().textContent = time(row.c.medianMicroseconds);
+        tr.insertCell().textContent = time(row.time);
+        tr.insertCell().textContent = signed(row.diff);
+        for (const field of allocations) {
+            const cell = tr.insertCell();
+            cell.textContent = row.c[field]+" → "+row.x[field];
+            if (row.c[field]!==row.x[field]) cell.className = "bad";
+        }
+        const pairs = tr.insertCell();
+        pairs.textContent = row.pairs+" / "+data.pairs;
+        pairs.className = row.pairs ? "bad" : "ok";
+        Array.from(tr.cells).forEach((cell, i) => { cell.dataset.title = headings[i]; });
+    }
+    document.querySelector(".sheet").scrollTop = 0;
+}
+
+byId("reset").onclick = () => {
+    for (const select of document.querySelectorAll("select")) select.selectedIndex = 0;
+    byId("search").value = "";
+    render();
+};
+byId("search").oninput = render;
+for (const select of document.querySelectorAll("select")) select.onchange = render;
+render();
+</script>
+</html>

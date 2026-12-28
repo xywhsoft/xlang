@@ -17,6 +17,26 @@ class PairedBenchTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name).resolve()
 
+    def test_html_embeds_verified_counts_without_exposing_input_paths(self):
+        path = self.root / "results.html"
+        name = "probe</script>示例"
+        key = "example/static/" + name
+        values = {"cold": {"xlang": {"medianAllocations": 0}}, "warm": {"c": {"medianAllocations": 1}}}
+        case = dict(measurements=values, reportSha256="ignored")
+        run = dict(scenarios={name: case}, inputs="/local/private/path")
+        result = dict(pairs=3, warm=7, packages={"example": {"static": run}})
+        diff = {key: {"warm": [dict(pair=2, c=[7, 0], xlang=[8, 0])]}}
+        proof = dict(bench.allocation_report(result, diff), benchmarkSha256="a" * 64)
+        bench.write_html(path, result, proof)
+        html = path.read_text(encoding="utf8")
+        self.assertNotIn("/local/private/path", html)
+        self.assertNotIn("probe</script>", html)
+        data = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0])
+        self.assertEqual(data, dict(cases={key: values}, differences=diff, pairs=3, warm=7,
+                                    version=1, sha256="a" * 64))
+        with self.assertRaises(FileExistsError):
+            bench.write_html(path, result, proof)
+
     def test_catalog_and_both_linkages(self):
         chosen = bench.selection(None, "both")
         self.assertEqual(len(bench.CASES), 25)

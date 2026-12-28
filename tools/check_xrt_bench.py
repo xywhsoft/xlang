@@ -270,6 +270,20 @@ def allocation_summary(result):
     return f"{matched}/{total} scenarios match both warm XRT allocation medians"
 
 
+def write_html(path, verified, proof):
+    """Embed only verified measurements and pair discrepancies, without paths or raw process logs."""
+    template = Path(__file__).with_name("xrt_bench_report.html").read_text(encoding="utf8")
+    cases = {f"{package}/{mode}/{name}": case["measurements"]
+             for package, modes in verified["packages"].items()
+             for mode, run in modes.items() for name, case in run["scenarios"].items()}
+    data = dict(cases=cases, pairs=verified["pairs"], warm=verified["warm"],
+                version=verified.get("workloadVersion", 1), sha256=proof["benchmarkSha256"],
+                differences=proof["differences"])
+    payload = json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", "\\u003c")
+    with path.open("x", encoding="utf8", newline="\n") as stream:
+        stream.write(template.replace("__XRT_MEASUREMENTS__", payload))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, required=True)
@@ -285,11 +299,14 @@ if __name__ == "__main__":
                         help="recheck --out with the original SDK, sources and options without running programs")
     parser.add_argument("--allocation-pairs", type=Path, metavar="FILE",
                         help="save per-pair differences in cold and warm allocation counts to a new JSON file")
+    parser.add_argument("--html", type=Path, metavar="FILE",
+                        help="save an offline report with timings and paired allocation differences")
     args = parser.parse_args()
     try:
-        records = {} if args.allocation_pairs else None
-        if args.allocation_pairs and args.allocation_pairs.exists():
-            raise ValueError("use a new path for the allocation report")
+        outputs = [p.resolve() for p in (args.allocation_pairs, args.html) if p]
+        if len(set(outputs)) != len(outputs) or any(p.exists() for p in outputs):
+            raise ValueError("use distinct new paths for the requested reports")
+        records = {} if outputs else None
         verified = measure(args.xl.resolve(), args.out.resolve(), args.package, args.linkage, args.pairs, args.warm,
                            args.xhttp_build, verify_only=args.verify_only, sample_delay_ms=args.sample_delay_ms,
                            allocation_pairs=records)
@@ -297,9 +314,12 @@ if __name__ == "__main__":
         if records is not None:
             proof = allocation_report(verified, records)
             proof["benchmarkSha256"] = digest(args.out / "report.json")
-            with args.allocation_pairs.open("x", encoding="utf8", newline="\n") as stream:
-                json.dump(proof, stream, indent=2)
-                stream.write("\n")
+            if args.allocation_pairs:
+                with args.allocation_pairs.open("x", encoding="utf8", newline="\n") as stream:
+                    json.dump(proof, stream, indent=2)
+                    stream.write("\n")
+            if args.html:
+                write_html(args.html, verified, proof)
             print(f"{proof['allMatch']}/{proof['scenarios']} scenarios match on every cold and warm pair")
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"XRT paired benchmark failed: {error}\n")

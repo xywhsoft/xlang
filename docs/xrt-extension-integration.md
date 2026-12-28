@@ -8,7 +8,7 @@
 
 [IDE 预览操作说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop629/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop629/preview/lessons) · [GUI 运行验证](#2026-12-28-windows-895-的-ide-预览)
 
-[接口和升级验证](#2026-12-28-windows-895-优化版升级) · [性能对照](#2026-12-28-windows-895-优化版性能对照) · [语言服务](#2026-12-28-语言服务验证服务商查询与连接状态)
+[接口和升级验证](#2026-12-28-windows-895-优化版升级) · [性能对照](#2026-12-28-windows-895-优化版性能对照) · [离线筛选](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/metrics635/review4/xrt25-895.html) · [语言服务](#2026-12-28-语言服务验证服务商查询与连接状态)
 
 [Windows x64 优化版](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view619/xlang-xrt25-windows-x64-895-view.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view619/xrt25-895.html) · [核验记录](#2026-12-28-windows-895-试用包)
 
@@ -8349,3 +8349,15 @@ Windows 上的 11 个范例和 4 个契约程序在源码、自动、静态与�
 - IDE 在 25 个包中各执行一个范例，另测 `find_provider`、`observe_connection` 和 `read_query_snapshot`。28 项全部取得成功记录，核对进程退出码、目标文件、构建与运行结果、至少 60 帧渲染和 1280 × 820 截图。截图只核对格式、分辨率和哈希。
 - 默认诊断设置下 16 项成功。其余 12 项在高负载下遇到非零退出码，IDE 的等待上限为 30 秒。关闭自动诊断复测通过 9 项。对余下的 XLLM-Session、XMAIL 和 XWS-Client，另将隐藏的 IDE 测试进程优先级临时调到高于正常后通过。保留全部首轮与重试结果，未改动 IDE 超时时限。
 - 另核对 58 份语言服务交互和 13 次命令行运行输出。其中一次在工作副本中将表单末字节从 255 改为 65，运行包的源码保持不变。
+
+## 2026-12-28 离线查看逐对性能差异
+
+[Windows 895 优化版对照表](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/metrics635/review4/xrt25-895.html) · [回放和界面检查](../dev/release-materials/provenance/xrt-bench-viewer-20261228.json)
+
+[性能检查器](../tools/check_xrt_bench.py)支持 `--html 文件名`。编译和重放时都可使用，输出到新文件。报告内含配对差异和经核验的测量值，可离线使用。下列命令在原测试目录、原 SDK 和对应的绑定源码下重放，`$xl` 指向配套编译器，`$out` 指向原始测试结果目录。
+
+```powershell
+python tools/check_xrt_bench.py --xl $xl --out $out --pairs 7 --warm 128 --verify-only --html xrt25.html
+```
+
+在热循环中筛选“仅配对有差异”，可以看到 XWS-Server 的静态和动态分派。两种模式均有 6 对分配计数不同。点击场景名可展开耗时范围和不一致的原始整数。搜索 `xws visit` 和 `xws reuse` 可比较传递函数名和复用回调的分配成本。计数一致不能证明耗时、复制或其他开销相同。
