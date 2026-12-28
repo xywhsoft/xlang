@@ -877,6 +877,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-opencv-loader-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-linalg-inverse-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-geohash-grid-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-ansi-kana-20261228.json

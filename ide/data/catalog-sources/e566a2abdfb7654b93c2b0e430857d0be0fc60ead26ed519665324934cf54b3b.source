@@ -1,5 +1,15 @@
 # OpenCV 扩展库
 
+从仓库根目录启动的 Windows 独立程序可以直接使用
+`release/win_x64/extlibs/opencv/bin/` 下的桥接库。随应用分发时，在程序旁保留
+`extlibs/opencv/bin/` 以及其中的两个 DLL，或通过 `OPENCV_XLANG_DLL`
+指定桥接库的绝对路径。显式路径出错时直接报告失败。
+
+默认门禁在仓库根目录验证目录用例的即时运行与独立程序，并用一张 2×2 的
+PPM 图按 BGR 通道核对裁剪、旋转、归一化、颜色转换与 CHW 样本。源图释放后
+继续核对结果对象和先前返回的 JSON，还会用含中文的临时文件名写入 PNG 并读回。
+这些用例无需桌面截图。
+
 2026-10-26 当前 Windows 默认包门禁退出 0，覆盖真实 PPM 读入和缩放、
 UTF-8 路径、残缺桥接拒绝、句柄清理及 C/XLang 范例独立 EXE。
 本普通扩展库任务签收公开调用层，不替插件验收 DLL 内部算法。
@@ -20,8 +30,13 @@ UTF-8 路径、残缺桥接拒绝、句柄清理及 C/XLang 范例独立 EXE。
 
 公开 C 原型位于 `include/opencv.h`，实现文件也包含该头以检查签名一致性。`opencv_imread_native`、`opencv_resize_native` 等返回的非空图像句柄由调用方拥有，以 `opencv_release_native` 释放一次；`opencv_backend_native`、`opencv_last_error_native` 和张量 JSON 返回的是借用文本，不得释放或长期保留。XLang 的 `Image` 包装类可显式 `release()`，未释放时由对象析构清理。
 
-`examples/image_info_c.c` 与 `examples/image_info.xl` 读取同一张包内 P6 PPM 图片并缩放到 4×4，两者输出完全一致。更全面的 XLang API 范例在 `release/examples/extlibs/opencv.xl`；它需要可截图的桌面，但图片只写入独占系统临时目录，并在退出时清理，不作为无显示环境的日常门禁。
-从 `release` 目录可直接运行 `xl run extlibs/opencv/examples/image_info_c.c`，
+`examples/image_info_c.c` 与 `examples/image_info.xl` 读取同一张包内 P6 PPM 图片并缩放到 4×4，两者输出完全一致。更全面的 XLang API 范例在 `release/win_x64/examples/extlibs/graphics/opencv.xl`；无参数时需要可截图的桌面，也可以传入一张图片。范例将输入缩放到 64×64，输出只写入独占临时目录，退出时清理。无显示环境可从仓库根目录运行：
+
+```powershell
+./release/win_x64/xl.exe run release/win_x64/examples/extlibs/graphics/opencv.xl -- release/win_x64/extlibs/opencv/test/fixture.ppm
+```
+
+从 `release/win_x64` 目录可直接运行 `xl run extlibs/opencv/examples/image_info_c.c`，
 也可直接构建该 C 范例；单文件 TCC 路径复用包内装载包装层，桥接 DLL
 仍动态装载。包门禁把 GCC 分离构建、直接 JIT、直接构建执行与 XLang
 范例的同一图片输出逐字对照。
@@ -32,8 +47,8 @@ XLang 读图与写图入口拒绝含 NUL 的路径，避免 C 字符串只处理
 从仓库根目录运行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/opencv/test/check.ps1
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/opencv/test/check.ps1 -SkipAot
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/opencv/test/check.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/opencv/test/check.ps1 -SkipAot
 ```
 
 门禁执行严格 GCC 编译、C/XLang 范例同输出、缺图与无效尺寸负例、
@@ -42,10 +57,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/opencv/test/
 图像信息范例 AOT 与 C 同输出；`-SkipAot` 只做 C/JIT 聚焦检查。
 测试图像和残缺 DLL 源码在包内；门禁每次在 `build/test` 下使用独占
 目录，结束时清理，不触碰旧的固定目录。Linux 可运行
-`sh release/extlibs/opencv/test/check.sh` 做严格语法检查；当前仓库
+`sh release/linux_x64/extlibs/opencv/test/check.sh` 做严格语法检查；当前仓库
 只有 Windows 版桥接 DLL，Linux 检查不宣称能运行图像后端。
 
-`release/extlibs/rapidocr/test/check.ps1 -SkipAot -Stress` 另用 C 16 线程和 XLang 双线程冷探针同时覆盖 OpenCV 与 ONNX Runtime 的首次装载。当前机器均通过。桥接源码、完整图像操作矩阵、跨平台二进制和长时并发由插件独立维护，不纳入普通扩展库调用验收。
+`release/win_x64/extlibs/rapidocr/test/check.ps1 -SkipAot -Stress` 另用 C 16 线程和 XLang 双线程冷探针同时覆盖 OpenCV 与 ONNX Runtime 的首次装载。当前机器均通过。桥接源码、完整图像操作矩阵、跨平台二进制和长时并发由插件独立维护，不纳入普通扩展库调用验收。
 
 `test/catalog_call.xl` 已登记为 `coverage.tests`，从仓库根目录调用包内 PPM 读图、缺图、缩放和句柄释放；它不重复验证插件内部图像算法。
 

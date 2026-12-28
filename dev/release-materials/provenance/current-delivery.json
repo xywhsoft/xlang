@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localOpenCvLoader": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-opencv-loader-20261228.json",
+    "provenanceSha256": "e9bc5e603d29c95a776bbd0f53101d1cb9923e52cf9fa846b0d8e8dd37adac9a",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localLinalgInverse": {
     "date": "2026-12-28",
     "platform": "win_x64",

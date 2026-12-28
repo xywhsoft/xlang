@@ -392,6 +392,14 @@ Windows 安装版和重建工具各通过 57 项检查，两个教程即时和�
 
 Windows 安装版和重建版各通过 58 项检查，17 个教程的即时运行与独立程序输出一致。Linux x64 离线模拟器放宽工具时限，完成 C 内存与数值检查、13 个生成原型核对、2,305 个矩阵对照、三组双语示例和 14 条独立路径。详见[变更补丁](../../dev/extlibs/linalg-inverse/package.patch)与[结果及输入指纹](../../dev/release-materials/provenance/extlib-maintenance-linalg-inverse-20261228.json)。
 
+### OpenCV 图像调用和独立程序
+
+旧脚本在 `release/release` 下寻找运行目录。只改脚本路径后原有 25 项检查通过，但目录用例从仓库根目录启动时仍然读取旧的 PPM 路径。独立程序在没有额外 PATH 和 DLL 配置时也找不到当前平台的桥接库。现已修正测试路径和根目录下的默认加载，显式指定无效 DLL 时继续返回失败。
+
+Windows 安装版、隔离安装版和重建工具各通过 35 项检查。测试在释放源图后按像素核对裁剪、旋转、颜色转换、归一化和 CHW 张量，并用中文路径写入 PNG 再读回。两个教程和仓库用例的即时运行、独立程序结果一致。完整范例支持传入图片，在隔离桌面用包内 PPM 验证通过。无参数仍走真实截图，该桌面报告 `BitBlt failed`，尚未复验可截图桌面。Linux x64 离线模拟器完成严格语法检查和缺失、残缺桥接库的 ASan/UBSan 负例，未运行图像后端。
+
+详见[运行包和范例补丁](../../dev/extlibs/opencv-loader/package.patch)及[本地验证记录](../../dev/release-materials/provenance/extlib-maintenance-opencv-loader-20261228.json)。全量交付核对另报 `xl.exe` 与原索引不符，本次编译器与上批本地记录相同。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -508,7 +516,7 @@ Windows 安装版和重建版各通过 58 项检查，17 个教程的即时运�
 | `md4c` | Markdown 解析与渲染 | 按公开范围有包级通过记录，升级后需复验。 | Windows 48 项通过，已验 12 个原型及渲染边界，Linux 待验 |
 | `onnxruntime` | ONNX 模型推理 | Windows 插件公开调用层有真实模型证据，具体模型和运行库需匹配。 | 待复验 |
 | `op` | Windows 自动化插件 | 仅覆盖插件公开调用层，设备和驱动兼容性需另验。 | 待复验 |
-| `opencv` | OpenCV 图像处理 | Windows 插件的读图、缩放和 ABI 路径有实测。 | 待复验 |
+| `opencv` | OpenCV 图像处理 | Windows 插件的读图、缩放和 ABI 路径有实测。 | 修复仓库根目录的 DLL 和夹具定位，Windows 两版工具、两课和文件输入范例通过。活动桌面截图待验，Linux 仅验证编译与加载失败路径。 |
 | `pinyin` | 汉字拼音转换 | 按公开范围有包级通过记录，升级后需复验。 | Windows 42 项通过，已验 完整返回值及直接接管，Linux 待验 |
 | `plist` | 属性列表解析和生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `procps` | 进程信息与资源占用 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |

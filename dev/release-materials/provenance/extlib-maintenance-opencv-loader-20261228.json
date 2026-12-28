@@ -1,0 +1,276 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "build/extlib-maintenance/opencv-care",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "before": "10a674f0af3a7553f7571a96af25863cff23d24603a82637569335ff2699f74c",
+  "after": "d608a72eb466c446d44b7b95fa887de4a7419aa2c2928a71adb8947e15ef4612",
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/examples/extlibs/graphics/opencv.xl": "218b04fc86add1c70bc3056ce3fce9dd6a7fc466f52c35a0dca2a9f066c8b84a",
+    "test/cases/extlib_opencv.xl": "6021d7e804374505988c1a154d0fa4cbfcb3bd85f4d62b40b0cfd16cb5dc8c17",
+    "release/win_x64/examples/extlibs/assets/tiny.png": "9c2fcfbb97b34614052be075a8bd4d1e626412dc87db62356aa8e7bd7887ef4a",
+    "examples/learn/extlibs/opencv/01_grayscale_channels.xl": "e7d8bc6b4b32dd62862a3f65f76f7e5b5a12f8882238796c8a715ac4687001fb",
+    "examples/learn/extlibs/opencv/02_resize_image.xl": "f05921ccb8b39f1b55e3331b74eed3826e285dc6e397497186278180a26d9a16"
+  },
+  "changed": {
+    "extlibs/opencv/opencv_artifact.c": [
+      "b7382f77415e94f0392eac9567d7b85dc9514775292870af3a55de8da54ca806",
+      "9fc8053bf6015948453e9e524d954704545bf222db6ce609d936a760a2d2d4ab"
+    ],
+    "extlibs/opencv/test/catalog_call.xl": [
+      "b76219fc0fa2ab87fbd9be6e5ca22c33b01f12081e6b465ab9fc6fe087d7f0d5",
+      "a452620357f660026bdf4fdaf6ab99f749ab605e5e3d6ae3e03fd405d19a4c6d"
+    ],
+    "extlibs/opencv/test/check.sh": [
+      "6c1200a3f488c83bc8c0ecfcbad526c59b10730b767043f378ad36dc837739fb",
+      "f424d90a6be86ef24033b37899056c2ff54743a5060780f833e20b5ba516f164"
+    ],
+    "extlibs/opencv/test/check.ps1": [
+      "dc5811da9d37679a57df5be833de48fca5fde30ea61c84502b7edc77647d011a",
+      "606dc1c7362efb68a3358ecbca496a5ddcdb684214a67712213be450ce38bdfd"
+    ],
+    "extlibs/opencv/test/transforms.xl": [
+      null,
+      "c220bbd018b3900139849b217914e2c639e26d0db34e834035c0c588311d048e"
+    ],
+    "extlibs/opencv/test/partial_probe.c": [
+      "d28cb301e3ab8ecc9a3716da544f4523f28fff418583947f995545bd4b730069",
+      "71c0fcbceae8919096d082b7a5e1d0340bc5834f812eb25e5df6648e1bf7624e"
+    ],
+    "extlibs/opencv/README.md": [
+      "65613d64afa5cef61d5cadf66424f8c1bbebcccd6a4c7ff705251102d0dc464e",
+      "e566a2abdfb7654b93c2b0e430857d0be0fc60ead26ed519665324934cf54b3b"
+    ],
+    "extlibs/opencv/docs/site.html": [
+      "c99c784a86b24bdf216f68f96286c755c9f54d731299aa4823380dcbea077032",
+      "51b7e82cc6837f9b21a4c9bbaebb0a92dc2dd6551d701443d5fade44ae7507fd"
+    ],
+    "examples/extlibs/graphics/opencv.xl": [
+      "9428a545bbc004f4b1098d994cba258bc7d965624c44b6eb8580e448e1b757a3",
+      "218b04fc86add1c70bc3056ce3fce9dd6a7fc466f52c35a0dca2a9f066c8b84a"
+    ]
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "scope": "Windows x64 public C and XLang bindings. Resolve the current platform DLL for standalone use at the repository root. Respect explicit path failures. Correct both guard roots and the catalog fixture. Exercise the full example with a caller-supplied image and retain the live capture path.",
+  "dependencies": {
+    "opencv_world4130.dll": "d6ad6fcc7908e8e90625fa8614d0480b111d7cc887054ed01a3ed2ad5f872d79",
+    "opencv_xlang.dll": "c2efce14624afc879dc20cfab9e4f46603244bf9c827acb9a9861e61b5f6053f"
+  },
+  "baseline": {
+    "opencv-initial": {
+      "exit": 1,
+      "log": "e0c1a76415f919bf56125c0ff2cd9a97adc39e2d9620921ad1334aeb6956e2a6"
+    },
+    "opencv-paths-only": {
+      "exit": 0,
+      "log": "72f08a150b2e03a9b9a2b5d432f08d9354eff27651402919a2b82f178167d9db"
+    },
+    "original-catalog_call-jit": {
+      "exit": 1,
+      "log": "9eb27a843b9026b1246d07d9e72b0e34a6576836a27af64ad6493a2e11126c48"
+    },
+    "original-catalog_call-standalone": {
+      "exit": 1,
+      "log": "9eb27a843b9026b1246d07d9e72b0e34a6576836a27af64ad6493a2e11126c48"
+    },
+    "noenv-extlib_opencv-original": {
+      "exit": 1,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "noenv-catalog_call-original": {
+      "exit": 1,
+      "log": "0bd3d87e40ebe6a21a74a637a92682afad9936b13daedd7d0bd42c3866841f0c"
+    },
+    "summary": "Prior script resolved release/release. Adjusting only its paths passed 25 checks. The original root catalog still failed on the fixture with the platform directory on PATH. Without it both original standalone root tests failed at DLL availability."
+  },
+  "windows": {
+    "win-file": {
+      "run": "pwsh isolated stock",
+      "checks": 35,
+      "exit": 0,
+      "log": "a25dedfaeb460a9f4ede7cf664deeb3d850a35af333e0a6bb1243a47ea729271"
+    },
+    "reb-file": {
+      "run": "Windows PowerShell isolated rebuild",
+      "checks": 35,
+      "exit": 0,
+      "log": "4c01f498b20b2f23d74abeaf72a4e27ccb1e04797162311e7477574071fd224d"
+    },
+    "installed-file": {
+      "run": "pwsh installed runtime",
+      "checks": 35,
+      "exit": 0,
+      "log": "a25dedfaeb460a9f4ede7cf664deeb3d850a35af333e0a6bb1243a47ea729271"
+    }
+  },
+  "demos": {
+    "stage-checks": {
+      "examples/learn/extlibs/opencv/01_grayscale_channels.xl": {
+        "output": "3\n1",
+        "logs": {
+          "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+          "run": "a4e80b45e6335963b93bfb520655322a4ad9980e3165c3cbe80234d784c2cef1",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exe": "a4e80b45e6335963b93bfb520655322a4ad9980e3165c3cbe80234d784c2cef1"
+        }
+      },
+      "examples/learn/extlibs/opencv/02_resize_image.xl": {
+        "output": "2x1\n4x3",
+        "logs": {
+          "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+          "run": "12f57ec586be8ea3be565661116b34ace647c8d19d755ce3674cdf391b6b2d15",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exe": "12f57ec586be8ea3be565661116b34ace647c8d19d755ce3674cdf391b6b2d15"
+        }
+      },
+      "test/cases/extlib_opencv.xl": {
+        "output": "",
+        "logs": {
+          "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+          "run": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "publicExample": {
+        "environment": "private inactive Windows desktop",
+        "input": "test/fixture.ppm",
+        "checks": {
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "run": {
+            "exit": 0,
+            "log": "1a8105c7eaa4cb13c88d87ba989ca571215b54d6b81cc7889387ac89b81737dd"
+          },
+          "exe": {
+            "exit": 0,
+            "log": "1a8105c7eaa4cb13c88d87ba989ca571215b54d6b81cc7889387ac89b81737dd"
+          },
+          "missing": {
+            "exit": 1,
+            "log": "eea9ac789448d62726c2a09dead0e94c8efd3b5339e9f4982caa27a6cae304f4"
+          },
+          "capture": {
+            "exit": 1,
+            "log": "32e67ae48edfa78541f4ac5001e9500169b035bd0764bfd6e33f51c2b3a48a0d"
+          }
+        }
+      }
+    },
+    "rebuild-checks": {
+      "examples/learn/extlibs/opencv/01_grayscale_channels.xl": {
+        "output": "3\n1",
+        "logs": {
+          "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+          "run": "a4e80b45e6335963b93bfb520655322a4ad9980e3165c3cbe80234d784c2cef1",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exe": "a4e80b45e6335963b93bfb520655322a4ad9980e3165c3cbe80234d784c2cef1"
+        }
+      },
+      "examples/learn/extlibs/opencv/02_resize_image.xl": {
+        "output": "2x1\n4x3",
+        "logs": {
+          "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+          "run": "12f57ec586be8ea3be565661116b34ace647c8d19d755ce3674cdf391b6b2d15",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exe": "12f57ec586be8ea3be565661116b34ace647c8d19d755ce3674cdf391b6b2d15"
+        }
+      },
+      "test/cases/extlib_opencv.xl": {
+        "output": "",
+        "logs": {
+          "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+          "run": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "publicExample": {
+        "environment": "private inactive Windows desktop",
+        "input": "test/fixture.ppm",
+        "checks": {
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "run": {
+            "exit": 0,
+            "log": "1a8105c7eaa4cb13c88d87ba989ca571215b54d6b81cc7889387ac89b81737dd"
+          },
+          "exe": {
+            "exit": 0,
+            "log": "1a8105c7eaa4cb13c88d87ba989ca571215b54d6b81cc7889387ac89b81737dd"
+          },
+          "missing": {
+            "exit": 1,
+            "log": "eea9ac789448d62726c2a09dead0e94c8efd3b5339e9f4982caa27a6cae304f4"
+          },
+          "capture": {
+            "exit": 1,
+            "log": "32e67ae48edfa78541f4ac5001e9500169b035bd0764bfd6e33f51c2b3a48a0d"
+          }
+        }
+      }
+    }
+  },
+  "pixelTest": "P6 a..l bytes, seven exact BGR/CHW tensors including 90 and 180 degree rotations, crop, BGR to RGB, normalization, borrowed JSON copied into a surviving XLang string and Chinese filename PNG roundtrip after source release.",
+  "linux": {
+    "environment": "offline QEMU x86_64 GCC 12.2.0",
+    "syntax": "sh release/linux_x64/extlibs/opencv/test/check.sh",
+    "checks": "Strict syntax, missing library, incomplete test double under ASan and UBSan. No image backend.",
+    "negativeProbeManifest": "e0eb573169b723031505d0bd9c9e0c0f00740d9dfab168dac5c36c391d30b231",
+    "negativeProbeLog": "3a18699631b5bac80ccb1fe3958d6358a3a9e9965b4d5853445aa0432f0a67f9",
+    "negativeProbeInputs": [
+      "test/check.sh",
+      "test/partial_shim.c",
+      "test/partial_probe.c",
+      "test/runtime.c",
+      "opencv_artifact.c",
+      "include/opencv.h",
+      "xlang.package.json",
+      "examples/image_info_c.c",
+      "test/boundary_c.c",
+      "test/utf8_path_c.c"
+    ],
+    "finalNonDllFiles": 23,
+    "finalSyntaxManifest": "cf67ae2b975e1e52e11bff7763cdcad10db9ebebc9a75209221e29d5ce70685c",
+    "finalSyntaxExit": 0
+  },
+  "ide": {
+    "catalog": "4c33b056e796c7acd7b54e0a3d1615e610f820ee5d6ac1ae4f748d3f53f93e4e",
+    "index": "5aee533e7965139f03ef166add5f0543a37df7556de8bc2c23b8841f3a775bb0",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/opencv/README.md"
+    ]
+  },
+  "limits": [
+    "capture_rect on a private inactive desktop reports BitBlt failed. File mode validated. No claim about capture on active desktops, window capture, plugin internals or Linux image processing.",
+    "The separate full-release check reports a pre-existing xl.exe mismatch. Compiler unchanged from the previous local package receipt. No new global release certification."
+  ],
+  "patches": {
+    "dev/extlibs/opencv-loader/package.patch": "8aa38043aa44dd524475eb635b1fac3838f1fe7ee282facf3dbf096fb8742d0b"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

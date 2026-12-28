@@ -1,0 +1,602 @@
+diff --git a/examples/extlibs/graphics/opencv.xl b/examples/extlibs/graphics/opencv.xl
+--- a/examples/extlibs/graphics/opencv.xl
++++ b/examples/extlibs/graphics/opencv.xl
+@@ -6,8 +6,16 @@
+ assert opencv.version() == "opencv 4.13.0", "opencv version failed"
+ assert string.len(opencv.last_error()) >= 0, "opencv last_error should return a string"
+ 
+-auto screen = opencv.capture_rect(0, 0, 64, 64)
+-assert screen.empty() == false, "opencv capture_rect failed"
++assert arg.length <= 2, "usage: opencv.xl [input-image]"
++auto inputImage = arg.length == 2 ? opencv.read(string(arg[1])) : opencv.capture_rect(0, 0, 64, 64)
++if arg.length == 2 then
++    assert inputImage.valid(), "opencv read failed: " + opencv.last_error()
++else
++    assert inputImage.valid(), "opencv capture_rect failed (pass an image on a headless desktop): " + opencv.last_error()
++end
++auto screen = inputImage.resize(64, 64)
++assert inputImage.release()
++assert screen.valid(), opencv.last_error()
+ assert screen.ok() == true, "opencv Image.ok failed"
+ assert screen.valid() == true, "opencv Image.valid failed"
+ assert string.len(screen.error()) >= 0, "opencv Image.error failed"
+diff --git a/extlibs/opencv/docs/site.html b/extlibs/opencv/docs/site.html
+--- a/extlibs/opencv/docs/site.html
++++ b/extlibs/opencv/docs/site.html
+@@ -41,7 +41,7 @@
+ source.release()</code></pre>
+     <h2 id="c-api">C</h2>
+     <p>包含 <code>include/opencv.h</code>。<code>opencv_imread_native</code>、<code>opencv_resize_native</code> 等返回拥有型句柄，使用 <code>opencv_release_native</code> 释放；<code>backend</code>、<code>last_error</code> 等文本是借用结果，不得释放。对应范例在 <code>examples/image_info_c.c</code>，从发行目录可直接用 <code>xl run extlibs/opencv/examples/image_info_c.c</code> 或构建为 C 可执行文件。</p>
+-    <p>完整截图范例 <code>examples/extlibs/opencv.xl</code> 需要可截图的桌面；图像文件使用独占系统临时目录并在退出时删除，不覆盖工作目录中的固定文件。日常双语门禁仍使用包内固定 PPM 夹具，不依赖桌面截图。</p>
++    <p>完整截图范例 <code>examples/extlibs/graphics/opencv.xl</code> 无参数时需要可截图的桌面，也可传入一张图片；图像文件使用独占系统临时目录并在退出时删除，不覆盖工作目录中的固定文件。日常双语门禁仍使用包内固定 PPM 夹具，不依赖桌面截图。</p>
+     <h2 id="verification">验证范围</h2>
+     <p>当前 Windows 包级门禁：GCC 分离构建、C 单文件运行与构建执行、XLang JIT/AOT 对同一张 P6 图片读入及缩放的输出一致。包级调用还覆盖缺图、无效尺寸、隐式析构、UTF-8 路径、显式后端路径及残缺桥接 DLL 拒绝；首次查询 <code>last_error</code> 也会等待完整装载，再返回可读诊断。XLang 读写路径中的 NUL 会被拒绝。旧构建的带输出 AOT 缺符号在当前发布物中不再复现。桥接 DLL 的源码和算法矩阵由插件独立维护，不作为本包调用层验收条件。</p>
+   </section>
+diff --git a/extlibs/opencv/opencv_artifact.c b/extlibs/opencv/opencv_artifact.c
+--- a/extlibs/opencv/opencv_artifact.c
++++ b/extlibs/opencv/opencv_artifact.c
+@@ -1,14 +1,14 @@
+-#if defined(_WIN32) || defined(_WIN64)
+-#include <windows.h>
+-#else
+-#include <dlfcn.h>
+-#include <unistd.h>
+-#endif
++#if defined(_WIN32) || defined(_WIN64)
++#include <windows.h>
++#else
++#include <dlfcn.h>
++#include <unistd.h>
++#endif
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+-#include "xrt.h"
+-#include "include/opencv.h"
++#include "xrt.h"
++#include "include/opencv.h"
+ 
+ #if defined(_WIN32) || defined(_WIN64)
+ #define XL_EXPORT __declspec(dllexport)
+@@ -63,36 +63,36 @@
+ 	CvAvailableFn available;
+ 	CvTextFn version;
+ 	CvTextFn last_error;
+-	char* path;
++	char* path;
+ } CvApi;
+ 
+ static CvApi g_cv;
+-static xonce g_cv_once = XRT_ONCE_INIT;
++static xonce g_cv_once = XRT_ONCE_INIT;
+ static char g_error[512];
+ 
+-static void cv_copy(char* out, size_t out_size, const char* text)
+-{
+-	size_t len;
+-
+-	if ( out == NULL || out_size == 0u ) return;
+-	if ( text == NULL ) text = "";
+-	len = strlen(text);
+-	if ( len >= out_size ) {
+-		len = out_size - 1u;
+-	}
+-	memcpy(out, text, len);
+-	out[len] = '\0';
+-}
+-
+-static void cv_set_error(const char* text)
+-{
+-	cv_copy(g_error, sizeof(g_error), text);
+-}
+-
+-static void* cv_sym(const char* name)
+-{
+-#if defined(_WIN32) || defined(_WIN64)
+-	return g_cv.module != NULL ? (void*)GetProcAddress(g_cv.module, name) : NULL;
++static void cv_copy(char* out, size_t out_size, const char* text)
++{
++	size_t len;
++
++	if ( out == NULL || out_size == 0u ) return;
++	if ( text == NULL ) text = "";
++	len = strlen(text);
++	if ( len >= out_size ) {
++		len = out_size - 1u;
++	}
++	memcpy(out, text, len);
++	out[len] = '\0';
++}
++
++static void cv_set_error(const char* text)
++{
++	cv_copy(g_error, sizeof(g_error), text);
++}
++
++static void* cv_sym(const char* name)
++{
++#if defined(_WIN32) || defined(_WIN64)
++	return g_cv.module != NULL ? (void*)GetProcAddress(g_cv.module, name) : NULL;
+ #else
+ 	return g_cv.module != NULL ? dlsym(g_cv.module, name) : NULL;
+ #endif
+@@ -100,17 +100,17 @@
+ 
+ static int cv_try_load(const char* path)
+ {
+-	if ( path == NULL || path[0] == '\0' ) return 0;
+-#if defined(_WIN32) || defined(_WIN64)
+-	{
+-		uint16* wide = xrtUtf8To16(path, NULL);
+-		if ( wide == NULL ) return 0;
+-		g_cv.module = LoadLibraryExW((LPCWSTR)wide, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+-		xrtFree(wide);
+-	}
+-#else
+-	g_cv.module = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+-#endif
++	if ( path == NULL || path[0] == '\0' ) return 0;
++#if defined(_WIN32) || defined(_WIN64)
++	{
++		uint16* wide = xrtUtf8To16(path, NULL);
++		if ( wide == NULL ) return 0;
++		g_cv.module = LoadLibraryExW((LPCWSTR)wide, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
++		xrtFree(wide);
++	}
++#else
++	g_cv.module = dlopen(path, RTLD_NOW | RTLD_LOCAL);
++#endif
+ 	if ( g_cv.module == NULL ) return 0;
+ 
+ 	g_cv.imread = (CvImreadFn)cv_sym("opencv_xl_imread");
+@@ -134,97 +134,107 @@
+ 	g_cv.available = (CvAvailableFn)cv_sym("opencv_xl_available");
+ 	g_cv.version = (CvTextFn)cv_sym("opencv_xl_version");
+ 	g_cv.last_error = (CvTextFn)cv_sym("opencv_xl_last_error");
+-	if ( g_cv.imread == NULL || g_cv.imwrite == NULL || g_cv.resize == NULL ||
+-		g_cv.crop == NULL || g_cv.perspective_crop == NULL ||
+-		g_cv.rotate180 == NULL || g_cv.rotate90ccw == NULL ||
+-		g_cv.capture_rect == NULL || g_cv.capture_window == NULL ||
+-		g_cv.cvt_color == NULL || g_cv.copy_make_border == NULL ||
+-		g_cv.rectangle == NULL || g_cv.normalize == NULL ||
+-		g_cv.to_chw_tensor_json == NULL || g_cv.width == NULL ||
+-		g_cv.height == NULL || g_cv.channels == NULL || g_cv.release == NULL ||
+-		g_cv.available == NULL || g_cv.version == NULL ||
+-		g_cv.last_error == NULL ) {
+-		#if defined(_WIN32) || defined(_WIN64)
+-		FreeLibrary(g_cv.module);
+-		#else
+-		dlclose(g_cv.module);
+-		#endif
+-		g_cv.module = NULL;
+-		cv_set_error("opencv shim loaded but required symbols are missing");
++	if ( g_cv.imread == NULL || g_cv.imwrite == NULL || g_cv.resize == NULL ||
++		g_cv.crop == NULL || g_cv.perspective_crop == NULL ||
++		g_cv.rotate180 == NULL || g_cv.rotate90ccw == NULL ||
++		g_cv.capture_rect == NULL || g_cv.capture_window == NULL ||
++		g_cv.cvt_color == NULL || g_cv.copy_make_border == NULL ||
++		g_cv.rectangle == NULL || g_cv.normalize == NULL ||
++		g_cv.to_chw_tensor_json == NULL || g_cv.width == NULL ||
++		g_cv.height == NULL || g_cv.channels == NULL || g_cv.release == NULL ||
++		g_cv.available == NULL || g_cv.version == NULL ||
++		g_cv.last_error == NULL ) {
++		#if defined(_WIN32) || defined(_WIN64)
++		FreeLibrary(g_cv.module);
++		#else
++		dlclose(g_cv.module);
++		#endif
++		g_cv.module = NULL;
++		cv_set_error("opencv shim loaded but required symbols are missing");
+ 		return 0;
+ 	}
+-	g_cv.path = xrtStrDup(path);
+-	if ( g_cv.path == NULL ) {
+-		#if defined(_WIN32) || defined(_WIN64)
+-		FreeLibrary(g_cv.module);
+-		#else
+-		dlclose(g_cv.module);
+-		#endif
+-		g_cv.module = NULL;
+-		cv_set_error("opencv shim path allocation failed");
+-		return 0;
+-	}
++	g_cv.path = xrtStrDup(path);
++	if ( g_cv.path == NULL ) {
++		#if defined(_WIN32) || defined(_WIN64)
++		FreeLibrary(g_cv.module);
++		#else
++		dlclose(g_cv.module);
++		#endif
++		g_cv.module = NULL;
++		cv_set_error("opencv shim path allocation failed");
++		return 0;
++	}
+ 	g_cv.loaded = 1;
+ 	cv_set_error("");
+-	return 1;
+-}
+-
+-static int cv_try_load_from_exe(const char* relative)
+-{
+-	char* exe_dir = xrtPathAppDir();
+-	char* parent_dir = exe_dir != NULL ? xrtPathParent(exe_dir) : NULL;
+-	char* path = exe_dir != NULL ? xrtPathJoin(exe_dir, relative) : NULL;
+-	int loaded = path != NULL && cv_try_load(path);
+-	xrtFree(path);
+-	if ( !loaded && parent_dir != NULL ) {
+-		path = xrtPathJoin(parent_dir, relative);
+-		loaded = path != NULL && cv_try_load(path);
+-		xrtFree(path);
+-	}
+-	xrtFree(parent_dir);
+-	xrtFree(exe_dir);
+-	return loaded;
+-}
+-
+-/* DLL 装载和函数表发布必须一起完成，等待中的线程不能观察半初始化状态。 */
+-static bool cv_load_once(ptr unused)
+-{
+-	char* env_path;
+-	const char* candidates[] = {
+-		"opencv_xlang.dll",
+-		"bin\\opencv_xlang.dll",
+-		"extlibs\\opencv\\bin\\opencv_xlang.dll",
+-		"release\\extlibs\\opencv\\bin\\opencv_xlang.dll",
+-		"libs\\opencv\\bin\\opencv_xlang.dll",
+-		"release\\libs\\opencv\\bin\\opencv_xlang.dll",
++	return 1;
++}
++
++static int cv_try_load_from_exe(const char* relative)
++{
++	char* exe_dir = xrtPathAppDir();
++	char* parent_dir = exe_dir != NULL ? xrtPathParent(exe_dir) : NULL;
++	char* path = exe_dir != NULL ? xrtPathJoin(exe_dir, relative) : NULL;
++	int loaded = path != NULL && cv_try_load(path);
++	xrtFree(path);
++	if ( !loaded && parent_dir != NULL ) {
++		path = xrtPathJoin(parent_dir, relative);
++		loaded = path != NULL && cv_try_load(path);
++		xrtFree(path);
++	}
++	xrtFree(parent_dir);
++	xrtFree(exe_dir);
++	return loaded;
++}
++
++/* DLL 装载和函数表发布必须一起完成，等待中的线程不能观察半初始化状态。 */
++static bool cv_load_once(ptr unused)
++{
++	char* env_path;
++	const char* candidates[] = {
++		"opencv_xlang.dll",
++		"bin\\opencv_xlang.dll",
++		"extlibs\\opencv\\bin\\opencv_xlang.dll",
++		"release\\extlibs\\opencv\\bin\\opencv_xlang.dll",
++		"libs\\opencv\\bin\\opencv_xlang.dll",
++		"release\\libs\\opencv\\bin\\opencv_xlang.dll",
+ 		NULL
+ 	};
+ 	int i;
+-	(void)unused;
+-	env_path = xrtEnvGet("OPENCV_XLANG_DLL");
+-	if ( env_path != NULL && env_path[0] != '\0' ) {
+-		int loaded = cv_try_load(env_path);
+-		if ( !loaded && g_error[0] == '\0' ) {
+-			cv_set_error("opencv shim not found at OPENCV_XLANG_DLL");
+-		}
+-		xrtFree(env_path);
+-		return true;
+-	}
+-	xrtFree(env_path);
+-	if ( cv_try_load_from_exe("extlibs/opencv/bin/opencv_xlang.dll") ) return true;
+-	for ( i = 0; candidates[i] != NULL; ++i ) {
+-		if ( cv_try_load(candidates[i]) ) return true;
+-	}
+-	if ( g_error[0] == '\0' ) {
+-		cv_set_error("opencv shim not found; set OPENCV_XLANG_DLL or place opencv_xlang.dll under extlibs\\opencv\\bin");
+-	}
+-	return true;
+-}
+-
+-static int cv_load(void)
+-{
+-	return xrtOnce(&g_cv_once, cv_load_once, NULL) && g_cv.loaded;
+-}
++	(void)unused;
++	env_path = xrtEnvGet("OPENCV_XLANG_DLL");
++	if ( env_path != NULL && env_path[0] != '\0' ) {
++		int loaded = cv_try_load(env_path);
++		if ( !loaded && g_error[0] == '\0' ) {
++			cv_set_error("opencv shim not found at OPENCV_XLANG_DLL");
++		}
++		xrtFree(env_path);
++		return true;
++	}
++	xrtFree(env_path);
++	if ( cv_try_load_from_exe("extlibs/opencv/bin/opencv_xlang.dll") ) return true;
++#if defined(_WIN32) || defined(_WIN64)
++	/* Standalone programs launched at the repository root use the platform tree.
++	   LoadLibraryEx with LOAD_WITH_ALTERED_SEARCH_PATH needs an absolute path. */
++	{
++		char* path = xrtPathAbs("release/win_x64/extlibs/opencv/bin/opencv_xlang.dll");
++		int loaded = path != NULL && cv_try_load(path);
++		xrtFree(path);
++		if ( loaded ) return true;
++	}
++#endif
++	for ( i = 0; candidates[i] != NULL; ++i ) {
++		if ( cv_try_load(candidates[i]) ) return true;
++	}
++	if ( g_error[0] == '\0' ) {
++		cv_set_error("opencv shim not found; set OPENCV_XLANG_DLL or place opencv_xlang.dll under extlibs\\opencv\\bin");
++	}
++	return true;
++}
++
++static int cv_load(void)
++{
++	return xrtOnce(&g_cv_once, cv_load_once, NULL) && g_cv.loaded;
++}
+ 
+ XL_EXPORT int opencv_available_native(void)
+ {
+@@ -236,7 +246,7 @@
+ 
+ XL_EXPORT const char* opencv_last_error_native(void)
+ {
+-	if ( cv_load() && g_cv.last_error != NULL ) {
++	if ( cv_load() && g_cv.last_error != NULL ) {
+ 		const char* backend_error = g_cv.last_error();
+ 		if ( backend_error != NULL && backend_error[0] != '\0' ) return backend_error;
+ 	}
+diff --git a/extlibs/opencv/README.md b/extlibs/opencv/README.md
+--- a/extlibs/opencv/README.md
++++ b/extlibs/opencv/README.md
+@@ -1,4 +1,14 @@
+ # OpenCV 扩展库
++
++从仓库根目录启动的 Windows 独立程序可以直接使用
++`release/win_x64/extlibs/opencv/bin/` 下的桥接库。随应用分发时，在程序旁保留
++`extlibs/opencv/bin/` 以及其中的两个 DLL，或通过 `OPENCV_XLANG_DLL`
++指定桥接库的绝对路径。显式路径出错时直接报告失败。
++
++默认门禁在仓库根目录验证目录用例的即时运行与独立程序，并用一张 2×2 的
++PPM 图按 BGR 通道核对裁剪、旋转、归一化、颜色转换与 CHW 样本。源图释放后
++继续核对结果对象和先前返回的 JSON，还会用含中文的临时文件名写入 PNG 并读回。
++这些用例无需桌面截图。
+ 
+ 2026-10-26 当前 Windows 默认包门禁退出 0，覆盖真实 PPM 读入和缩放、
+ UTF-8 路径、残缺桥接拒绝、句柄清理及 C/XLang 范例独立 EXE。
+@@ -20,8 +30,13 @@
+ 
+ 公开 C 原型位于 `include/opencv.h`，实现文件也包含该头以检查签名一致性。`opencv_imread_native`、`opencv_resize_native` 等返回的非空图像句柄由调用方拥有，以 `opencv_release_native` 释放一次；`opencv_backend_native`、`opencv_last_error_native` 和张量 JSON 返回的是借用文本，不得释放或长期保留。XLang 的 `Image` 包装类可显式 `release()`，未释放时由对象析构清理。
+ 
+-`examples/image_info_c.c` 与 `examples/image_info.xl` 读取同一张包内 P6 PPM 图片并缩放到 4×4，两者输出完全一致。更全面的 XLang API 范例在 `release/examples/extlibs/opencv.xl`；它需要可截图的桌面，但图片只写入独占系统临时目录，并在退出时清理，不作为无显示环境的日常门禁。
+-从 `release` 目录可直接运行 `xl run extlibs/opencv/examples/image_info_c.c`，
++`examples/image_info_c.c` 与 `examples/image_info.xl` 读取同一张包内 P6 PPM 图片并缩放到 4×4，两者输出完全一致。更全面的 XLang API 范例在 `release/win_x64/examples/extlibs/graphics/opencv.xl`；无参数时需要可截图的桌面，也可以传入一张图片。范例将输入缩放到 64×64，输出只写入独占临时目录，退出时清理。无显示环境可从仓库根目录运行：
++
++```powershell
++./release/win_x64/xl.exe run release/win_x64/examples/extlibs/graphics/opencv.xl -- release/win_x64/extlibs/opencv/test/fixture.ppm
++```
++
++从 `release/win_x64` 目录可直接运行 `xl run extlibs/opencv/examples/image_info_c.c`，
+ 也可直接构建该 C 范例；单文件 TCC 路径复用包内装载包装层，桥接 DLL
+ 仍动态装载。包门禁把 GCC 分离构建、直接 JIT、直接构建执行与 XLang
+ 范例的同一图片输出逐字对照。
+@@ -32,8 +47,8 @@
+ 从仓库根目录运行：
+ 
+ ```powershell
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/opencv/test/check.ps1
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/opencv/test/check.ps1 -SkipAot
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/opencv/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/opencv/test/check.ps1 -SkipAot
+ ```
+ 
+ 门禁执行严格 GCC 编译、C/XLang 范例同输出、缺图与无效尺寸负例、
+@@ -42,10 +57,10 @@
+ 图像信息范例 AOT 与 C 同输出；`-SkipAot` 只做 C/JIT 聚焦检查。
+ 测试图像和残缺 DLL 源码在包内；门禁每次在 `build/test` 下使用独占
+ 目录，结束时清理，不触碰旧的固定目录。Linux 可运行
+-`sh release/extlibs/opencv/test/check.sh` 做严格语法检查；当前仓库
++`sh release/linux_x64/extlibs/opencv/test/check.sh` 做严格语法检查；当前仓库
+ 只有 Windows 版桥接 DLL，Linux 检查不宣称能运行图像后端。
+ 
+-`release/extlibs/rapidocr/test/check.ps1 -SkipAot -Stress` 另用 C 16 线程和 XLang 双线程冷探针同时覆盖 OpenCV 与 ONNX Runtime 的首次装载。当前机器均通过。桥接源码、完整图像操作矩阵、跨平台二进制和长时并发由插件独立维护，不纳入普通扩展库调用验收。
++`release/win_x64/extlibs/rapidocr/test/check.ps1 -SkipAot -Stress` 另用 C 16 线程和 XLang 双线程冷探针同时覆盖 OpenCV 与 ONNX Runtime 的首次装载。当前机器均通过。桥接源码、完整图像操作矩阵、跨平台二进制和长时并发由插件独立维护，不纳入普通扩展库调用验收。
+ 
+ `test/catalog_call.xl` 已登记为 `coverage.tests`，从仓库根目录调用包内 PPM 读图、缺图、缩放和句柄释放；它不重复验证插件内部图像算法。
+ 
+diff --git a/extlibs/opencv/test/catalog_call.xl b/extlibs/opencv/test/catalog_call.xl
+--- a/extlibs/opencv/test/catalog_call.xl
++++ b/extlibs/opencv/test/catalog_call.xl
+@@ -1,12 +1,12 @@
+ import opencv
+ 
+ func main(...) as int
+-    // 通用门禁从 demo6 根目录运行；只检查公开读图、缩放及句柄释放。
++    // 通用门禁从 仓库根目录运行；只检查公开读图、缩放及句柄释放。
+     assert opencv.available()
+-    auto missing = opencv.imread("release/extlibs/opencv/test/not_found.ppm")
++    auto missing = opencv.imread("release/win_x64/extlibs/opencv/test/not_found.ppm")
+     assert missing.empty()
+     assert not missing.release()
+-    auto source = opencv.imread("release/extlibs/opencv/test/fixture.ppm")
++    auto source = opencv.imread("release/win_x64/extlibs/opencv/test/fixture.ppm")
+     assert source.valid()
+     assert source.width() == 2 and source.height() == 2
+     auto resized = opencv.resize(source, 4, 4)
+diff --git a/extlibs/opencv/test/check.ps1 b/extlibs/opencv/test/check.ps1
+--- a/extlibs/opencv/test/check.ps1
++++ b/extlibs/opencv/test/check.ps1
+@@ -1,8 +1,8 @@
+ ﻿param([switch]$SkipAot)
+ 
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$release = Join-Path $root 'release'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = Join-Path $root 'release/win_x64'
+ $workRoot = Join-Path $root 'build/test'
+ $work = Join-Path $workRoot ('opencv_guard_' + [guid]::NewGuid().ToString('N'))
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -25,7 +25,7 @@
+ 
+ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+     '-DXRT_MODULE_ONCE', '-DXRT_MODULE_CHARSET', '-DXRT_MODULE_PATH_SYSTEM',
+-    '-DXRT_MODULE_ENVIRONMENT', '-DXRT_MODULE_STRING', '-I../lib/xrt')
++    '-DXRT_MODULE_ENVIRONMENT', '-DXRT_MODULE_STRING', '-I../../lib/xrt')
+ $links = @('-lws2_32', '-ladvapi32', '-liphlpapi', '-lm')
+ 
+ Push-Location $release
+@@ -58,6 +58,25 @@
+     $null = Run 'XLang boundary' $xl @('run', 'extlibs/opencv/test/boundary.xl')
+     $null = Run 'XLang implicit image cleanup' $xl @('run',
+         'extlibs/opencv/test/implicit_image_cleanup.xl')
++
++    $null = Run 'XLang CHW samples and PNG roundtrip' $xl @('run', 'extlibs/opencv/test/transforms.xl')
++    if (!$SkipAot) {
++        $pixels = Join-Path $work 'transforms.exe'
++        $null = Run 'XLang transforms AOT build' $xl @('build',
++            'extlibs/opencv/test/transforms.xl', '-o', $pixels)
++        $null = Run 'XLang transforms AOT' $pixels @()
++    }
++
++    $demo = 'examples/extlibs/graphics/opencv.xl'
++    $fixture = 'extlibs/opencv/test/fixture.ppm'
++    $demoOutput = Run 'XLang full API with file input' $xl @('run', $demo, '--', $fixture)
++    if ($demoOutput -cne 'opencv extlib ok') { throw 'unexpected OpenCV example output' }
++    if (!$SkipAot) {
++        $demoExe = Join-Path $work 'api_example.exe'
++        $null = Run 'XLang full API AOT build' $xl @('build', $demo, '-o', $demoExe)
++        $demoAot = Run 'XLang full API AOT with file input' $demoExe @($fixture)
++        if ($demoAot -cne $demoOutput) { throw 'OpenCV file input example results differ' }
++    }
+ 
+     $previousShim = $env:OPENCV_XLANG_DLL
+     try {
+@@ -95,6 +114,8 @@
+         $wrapper, $runtime) + $links + @('-o', $probe))
+     $previousShim = $env:OPENCV_XLANG_DLL
+     try {
++        $env:OPENCV_XLANG_DLL = Join-Path $partialDir 'missing.dll'
++        $null = Run 'missing explicit shim without fallback' $probe @('missing')
+         $env:OPENCV_XLANG_DLL = $partialDll
+         Push-Location $partialDir
+         try {
+@@ -105,6 +126,22 @@
+     } finally {
+         $env:OPENCV_XLANG_DLL = $previousShim
+     }
++    # Exercise the catalog from the repository root without an explicit DLL.
++    Push-Location $root
++    try {
++        $env:OPENCV_XLANG_DLL = $null
++        $catalog = Join-Path $release 'extlibs/opencv/test/catalog_call.xl'
++        $null = Run 'XLang root catalog JIT' $xl @('run', $catalog)
++        if (!$SkipAot) {
++            $catalogExe = Join-Path $work 'catalog.exe'
++            $null = Run 'XLang root catalog build' $xl @('build', $catalog, '-o', $catalogExe)
++            $null = Run 'XLang root catalog standalone' $catalogExe @()
++        }
++    } finally {
++        $env:OPENCV_XLANG_DLL = $previousShim
++        Pop-Location
++    }
++
+     if (!$SkipAot) {
+         $exampleAot = Join-Path $work 'image_info_xl.exe'
+         $null = Run 'XLang example AOT build' $xl @('build',
+diff --git a/extlibs/opencv/test/check.sh b/extlibs/opencv/test/check.sh
+--- a/extlibs/opencv/test/check.sh
++++ b/extlibs/opencv/test/check.sh
+@@ -1,11 +1,11 @@
+ #!/bin/sh
+ set -eu
+-cd "$(dirname "$0")/../../../.."
++cd "$(dirname "$0")/../../../../.."
+ gcc -std=c11 -Wall -Wextra -Werror \
+     -DXRT_MODULE_ONCE -DXRT_MODULE_CHARSET -DXRT_MODULE_PATH_SYSTEM \
+     -DXRT_MODULE_ENVIRONMENT -DXRT_MODULE_STRING -Ilib/xrt -fsyntax-only \
+-    release/extlibs/opencv/opencv_artifact.c \
+-    release/extlibs/opencv/examples/image_info_c.c \
+-    release/extlibs/opencv/test/boundary_c.c \
+-    release/extlibs/opencv/test/utf8_path_c.c
++    release/linux_x64/extlibs/opencv/opencv_artifact.c \
++    release/linux_x64/extlibs/opencv/examples/image_info_c.c \
++    release/linux_x64/extlibs/opencv/test/boundary_c.c \
++    release/linux_x64/extlibs/opencv/test/utf8_path_c.c
+ printf '%s\n' 'opencv Linux syntax: PASS (native DLL runtime not exercised)'
+diff --git a/extlibs/opencv/test/partial_probe.c b/extlibs/opencv/test/partial_probe.c
+--- a/extlibs/opencv/test/partial_probe.c
++++ b/extlibs/opencv/test/partial_probe.c
+@@ -2,8 +2,14 @@
+ #include <string.h>
+ #include "../include/opencv.h"
+ 
+-int main(void)
++int main(int argc, char **argv)
+ {
++    if (argc == 2 && strcmp(argv[1], "missing") == 0) {
++        if (opencv_available_native() || opencv_backend_native()[0] != '\0') return 5;
++        if (strstr(opencv_last_error_native(), "OPENCV_XLANG_DLL") == NULL) return 6;
++        return 0;
++    }
++    if (argc != 1) return 7;
+     if (strstr(opencv_last_error_native(), "required symbols") == NULL) return 4;
+     if (opencv_available_native()) return 1;
+     if (opencv_backend_native()[0] != '\0') return 2;
+diff --git a/extlibs/opencv/test/transforms.xl b/extlibs/opencv/test/transforms.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/opencv/test/transforms.xl
+@@ -0,0 +1,48 @@
++import opencv
++
++func checkPixels(string text, int width, int height, array<int> expected)
++    var t = json.parse(text)
++    assert t["dtype"] == "float32"
++    var shape = t["shape"]
++    assert shape.length == 4 and shape[0] == 1 and shape[1] == 3
++    assert shape[2] == height and shape[3] == width
++    var pixels = t["data"]
++    assert pixels.length == expected.length and pixels.length == 3 * width * height
++    for i in range(expected.length)
++        assert pixels[i] == expected[i], f"unexpected CHW sample at {i}"
++    end
++end
++
++func main(...) as int
++    // P6 RGB bytes a..l. The native image stores the three channels in BGR order.
++    auto image = opencv.read("extlibs/opencv/test/fixture.ppm")
++    assert image.valid(), opencv.last_error()
++    string held = image.toCHWTensorJson(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++    auto right = image.crop(1, 0, 1, 2)
++    auto turn = opencv.rotate90ccw(image)
++    auto twice = image.rotate180()
++    auto normalized = opencv.normalize(image, 1.0, 1.0, 2.0, 3.0, 1.0, 1.0, 1.0)
++    auto rgb = image.cvtColor(opencv.COLOR_BGR2RGB)
++    assert image.release() and not image.release()
++    checkPixels(right.toCHWTensorJson(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0), 1, 2, [102,108,101,107,100,106])
++    checkPixels(turn.toCHWTensorJson(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0), 2, 2, [102,108,99,105,101,107,98,104,100,106,97,103])
++    checkPixels(twice.toCHWTensorJson(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0), 2, 2, [108,105,102,99,107,104,101,98,106,103,100,97])
++    checkPixels(normalized.toCHWTensorJson(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0), 2, 2, [98,101,104,107,96,99,102,105,94,97,100,103])
++    checkPixels(rgb.toCHWTensorJson(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0), 2, 2, [97,100,103,106,98,101,104,107,99,102,105,108])
++    checkPixels(held, 2, 2, [99,102,105,108,98,101,104,107,97,100,103,106])
++
++    string work = dir.temp(prefix="xlang-opencv-roundtrip-")
++    try
++        string filename = path.join(work, "裁剪.png")
++        assert right.save(filename), opencv.last_error()
++        assert right.release()
++        auto restored = opencv.read_flags(filename, opencv.IMREAD_UNCHANGED)
++        checkPixels(restored.toCHWTensorJson(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0), 1, 2, [102,108,101,107,100,106])
++        assert restored.release()
++    finally
++        assert dir.delete(work)
++    end
++    assert turn.release() and twice.release() and normalized.release() and rgb.release()
++    println("opencv CHW and PNG roundtrip: PASS")
++    return 0
++end
