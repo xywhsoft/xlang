@@ -112,6 +112,14 @@ def summarize(declarations, groups):
     return result
 
 
+def example_key(examples, path):
+    """Use the same relative stem as the JIT and standalone example reports."""
+    key = path.relative_to(examples).with_suffix("").as_posix()
+    if ".." in Path(key).parts:
+        raise ValueError(f"example outside package: {path}")
+    return key
+
+
 def example_groups(packages, products, names):
     from xrt_example_guide import example_layout
     from xrt_example_outputs import reviewed_programs
@@ -239,16 +247,17 @@ def run_group(xl, name, lessons, stage, out, notes, timeout, *, contracts=False)
     env.update(GCOV_PREFIX=str(raw), GCOV_PREFIX_STRIP="100", GCOV_EXIT_AT_ERROR="1")
     cases = {}
     for path, expected in lessons:
-        target = work / path.stem
-        target.mkdir()
+        key = path.stem if contracts else example_key(Path(xl).parent / "extlibs" / name / "examples", path)
+        target = work / key
+        target.mkdir(parents=True)
         run = subprocess.run([xl, "run", path, "--native-linkage", "dynamic"], cwd=target, env=env,
                              timeout=timeout, capture_output=True)
         (target / "stdout").write_bytes(run.stdout)
         (target / "stderr").write_bytes(run.stderr)
         if (run.returncode or run.stdout.decode("utf8").replace("\r\n", "\n").strip() != expected
                 or b"libgcov" in run.stderr.lower()):
-            raise ValueError(f"{name}/{path.stem} failed (exit {run.returncode}), see {target}")
-        cases[path.stem] = dict(sourceSha256=digest(path), outputSha256=digest(target / "stdout"))
+            raise ValueError(f"{name}/{key} failed (exit {run.returncode}), see {target}")
+        cases[key] = dict(sourceSha256=digest(path), outputSha256=digest(target / "stdout"))
     observed = collect_hits(notes, stage, raw, timeout)
     if name not in observed:
         raise ValueError(f"no dynamic profile for {name}")

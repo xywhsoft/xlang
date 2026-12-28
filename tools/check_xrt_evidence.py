@@ -8,7 +8,7 @@ import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 
-from check_xrt_calls import collect_hits, example_groups, summarize
+from check_xrt_calls import collect_hits, example_groups, example_key, summarize
 from check_xrt_kit_abi import identities
 from check_xrt_package_inputs import ROOT, digest, member, read
 from check_xrt_surfaces import totals
@@ -153,13 +153,17 @@ def checked_groups(folder, providers, stage, timeout):
     for name in names:
         root = folder / name
         group = read(root / "counts.json")
-        require(group["cases"].keys() == {path.stem for path, _ in examples[name]} and name in group["providers"],
-                f"{name}: incomplete example group")
-        for path, expected in examples[name]:
-            output = root / path.stem / "stdout"
-            row = group["cases"][path.stem]
+        keys = [example_key(packages / name / "examples", path) for path, _ in examples[name]]
+        # Older runs stored basenames. Only replay them when each name resolves to one source.
+        if group["cases"].keys() != set(keys):
+            keys = [path.stem for path, _ in examples[name]]
+        require(len(keys) == len(set(keys)) and group["cases"].keys() == set(keys)
+                and name in group["providers"], f"{name}: incomplete or ambiguous example group")
+        for key, (path, expected) in zip(keys, examples[name]):
+            output = root / key / "stdout"
+            row = group["cases"][key]
             require(row["sourceSha256"] == digest(path) and row["outputSha256"] == digest(output)
-                    and output.read_text("utf8").strip() == expected, f"{name}/{path.stem}: example changed")
+                    and output.read_text("utf8").strip() == expected, f"{name}/{key}: example changed")
         with TemporaryDirectory(prefix="xrt-counters-") as temp:
             for data in (root / "counters").glob("*.gcda"):
                 shutil.copyfile(data, Path(temp) / data.name)

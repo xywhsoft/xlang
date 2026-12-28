@@ -170,7 +170,8 @@ class EvidenceTest(unittest.TestCase):
             out = group / "demo" / "stdout"
             out.parent.mkdir()
             out.write_bytes(b"done\r\n")
-            example = root / "demo.xl"
+            example = root / "win_x64/extlibs/toy/examples/interop/demo.xl"
+            example.parent.mkdir(parents=True)
             example.write_bytes(b"code")
             data = dict(cases={"demo": dict(sourceSha256=evidence.digest(example), outputSha256=evidence.digest(out))},
                         providers={"toy": {"calls": {"a": 1}}})
@@ -179,6 +180,19 @@ class EvidenceTest(unittest.TestCase):
             with patch.object(evidence, "XRT_BINDINGS", {"toy"}), \
                  patch.object(evidence, "example_groups", return_value={"toy": [(example, "done")]}), \
                  patch.object(evidence, "collect_hits", return_value=data["providers"]) as replay:
+                self.assertEqual(evidence.checked_groups(root, spec, root, 60)["toy"], data)
+                # An old basename-only record must not satisfy two different entry paths.
+                sibling = example.parents[1] / "demo.xl"
+                sibling.write_bytes(b"code")
+                with patch.object(evidence, "example_groups",
+                                  return_value={"toy": [(example, "done"), (sibling, "done")]}), \
+                     self.assertRaisesRegex(ValueError, "ambiguous"):
+                    evidence.checked_groups(root, spec, root, 60)
+                data["cases"]["interop/demo"] = data["cases"].pop("demo")
+                nested = group / "interop/demo/stdout"
+                nested.parent.mkdir(parents=True)
+                nested.write_bytes(out.read_bytes())
+                (group / "counts.json").write_text(json.dumps(data), "utf8")
                 self.assertEqual(evidence.checked_groups(root, spec, root, 60)["toy"], data)
                 replay.return_value = {"toy": {"calls": {"a": 2}}}
                 with self.assertRaisesRegex(ValueError, "counters differ"):

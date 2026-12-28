@@ -1,0 +1,235 @@
+{
+  "scope": "Windows 900, test-only dynamic providers, example programs only. Counts include internal calls. XACME not instrumented here.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-trial900-sync-20261229.json",
+  "tests": 41,
+  "observations": {
+    "declared": 3352,
+    "noCounter": 45,
+    "otherExamplesOnly": 112,
+    "ownExamples": 2564,
+    "programs": 891,
+    "zero": 631
+  },
+  "providers": {
+    "coverageProviders": 24,
+    "matchingPackages": 25
+  },
+  "previous": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/calls612/join1.json",
+  "previousSha256": "ee587f28787903be2268cde50175b08849582dd1782299e1fb4414d7f07a4048",
+  "byPackage": {
+    "xacme": {
+      "noCounter": 43
+    },
+    "xcron": {
+      "ownExamples": 16
+    },
+    "xhttp": {
+      "otherExamplesOnly": 83,
+      "ownExamples": 399,
+      "zero": 237
+    },
+    "xhttp-client": {
+      "ownExamples": 70,
+      "zero": 17
+    },
+    "xhttp-policy": {
+      "otherExamplesOnly": 15,
+      "ownExamples": 100,
+      "zero": 20
+    },
+    "xhttp-server": {
+      "otherExamplesOnly": 1,
+      "ownExamples": 98,
+      "zero": 42
+    },
+    "ximap": {
+      "ownExamples": 101
+    },
+    "xjwt": {
+      "ownExamples": 20,
+      "zero": 4
+    },
+    "xllm": {
+      "otherExamplesOnly": 2,
+      "ownExamples": 76
+    },
+    "xllm-session": {
+      "noCounter": 2,
+      "otherExamplesOnly": 1,
+      "ownExamples": 90,
+      "zero": 1
+    },
+    "xmail": {
+      "ownExamples": 89
+    },
+    "xmqtt": {
+      "ownExamples": 160,
+      "zero": 68
+    },
+    "xoauth2": {
+      "ownExamples": 26,
+      "zero": 1
+    },
+    "xpop3": {
+      "ownExamples": 47
+    },
+    "xredis": {
+      "ownExamples": 161,
+      "zero": 54
+    },
+    "xrpc": {
+      "ownExamples": 63
+    },
+    "xrudp": {
+      "ownExamples": 163,
+      "zero": 57
+    },
+    "xsmtp": {
+      "ownExamples": 43
+    },
+    "xssh": {
+      "ownExamples": 470,
+      "zero": 116
+    },
+    "xtp": {
+      "ownExamples": 42
+    },
+    "xwork": {
+      "ownExamples": 208,
+      "zero": 9
+    },
+    "xws": {
+      "otherExamplesOnly": 10,
+      "ownExamples": 53,
+      "zero": 5
+    },
+    "xws-client": {
+      "ownExamples": 17
+    },
+    "xws-group": {
+      "ownExamples": 38
+    },
+    "xws-server": {
+      "ownExamples": 14
+    }
+  },
+  "counts": {
+    "xcron": 12,
+    "xhttp": 100,
+    "xhttp-client": 20,
+    "xhttp-policy": 25,
+    "xhttp-server": 51,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 57,
+    "xllm-session": 71,
+    "xmail": 30,
+    "xmqtt": 48,
+    "xoauth2": 12,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 92,
+    "xws": 14,
+    "xws-client": 8,
+    "xws-group": 8,
+    "xws-server": 8
+  },
+  "added": [
+    "xhttp-client/scoped_request",
+    "xhttp/append_query_safely",
+    "xhttp/refresh_query_snapshot",
+    "xws-client/check_subprotocol",
+    "xws-server/check_subprotocol"
+  ],
+  "changed": [
+    "xhttp/read_query_snapshot",
+    "xws-client/attach_upgraded_stream",
+    "xws-server/await_upgrade",
+    "xws-server/route_by_room"
+  ],
+  "transitions": {
+    "xhttp/xrtQueryParamsParseAppend": [
+      "zero",
+      "ownExamples"
+    ]
+  },
+  "separateQueryParseAppend": {
+    "xhttp/append_query_safely": 2,
+    "xhttp/refresh_query_snapshot": 1
+  },
+  "nested": {
+    "interop/ws_write": {
+      "outputSha256": "f970c8548e10a61d53cf6e031fa3099cd33302c6ea012ccfa63fe31998ddf36d",
+      "sourceSha256": "bfe40d529ceb12d68e03775a8894501e1d575621bc6f1332af38a22f63bb3cb3"
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "joins731/verify2.py": "095d427482bb061b178bf7b29ba12efe7c8c61de4530e5162bbbb8ccb8ab27df",
+    "joins731/focus2.log": "f96359e2319e6cffc3d519a48c8eccb97124b9ac6a55163050243f48fd4076e9",
+    "joins731/focus2/proof.json": "f429a8bce52edaad21ad0400f860f4617cdc592e15f817e290c20fd87b61e9a9",
+    "paths732/verify.py": "9a5fd5265673eaa8cb156b7520f85214bce304600e9bc5c7f8df742cc4431834",
+    "paths732/test1.log": "e69a08c3c3a3b0da2760ab377be579118f7ddc8dbf9cfe89191b6c5b47046663",
+    "paths732/test1/unit.log": "657bcc6f99aae054bdc3004f89134355bf5057f4c8b4fb8c45fc98b4e2ae64ab",
+    "paths732/test1/join.json": "db8b977c24a415304ba3a3b79edc6f27a6c0b0951c0b12a3c9815c07873171a4",
+    "paths732/test1/replay.log": "204128a84f23ac2110b8a5883352fc2c2e8eb990e6535533680f9c1222585c77",
+    "paths732/test1/xtp/counts.json": "8795cf816da0f15e1ab9725f9b89f8c954527a49eeb1d3dbe95efc674c54a3d2",
+    "paths732/test1/xtp/interop/ws_write/stdout": "f970c8548e10a61d53cf6e031fa3099cd33302c6ea012ccfa63fe31998ddf36d",
+    "calls709/examples1/xtp/ws_write/stdout": "f970c8548e10a61d53cf6e031fa3099cd33302c6ea012ccfa63fe31998ddf36d",
+    "calls709/pipeline.py": "9d0dbe5c0f6681afe1a72aab534e7f026e29dc917380f16352df78e386296d96",
+    "calls709/preflight1.json": "636b16260fec2b6f12774222a32ef1a81712a72b174911e41b162e553f0f9454",
+    "calls709/instrumented/providers.json": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+    "calls709/examples1/report.json": "5c429f33f35ae21e155a2abcd24a32e6247b409d0a32d4d2a65412b407405c0c",
+    "calls709/examples1.txt": "31fb55b4581f67d8f3b1c28d9e4558c0e77bd8a40cf93c7002e57281caf5cf99",
+    "calls709/join1.json": "db8b977c24a415304ba3a3b79edc6f27a6c0b0951c0b12a3c9815c07873171a4",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544",
+    "release700/abi1.json": "75ef110d73ae079bf9071977e830389080c82a1c7570e5347d138953a9bc9adc",
+    "release700/kit/report.json": "76cbf7f58ac97305d489d5a8e144a0334ac05173d402c686f8749c7d77d4789f",
+    "release700/trace1.json": "f96fca4f2d50472e1792491821273857ca8d5028c3f4a9f56072cc6ad1939b4a",
+    "calls709/examples1/xcron/counts.json": "30f1d0c1fad8251b5066276c48db237bf68478d6d0dc6352251f0c3855a1ad3a",
+    "calls709/examples1/xhttp/counts.json": "45827a4473448a8042682995490e1b484252ff666d4751738278fe22f6f75edf",
+    "calls709/examples1/xhttp-client/counts.json": "31cde0e6ff978c22f73240b7723e038b5fe4b00359ecb2f4d4e1803c4abc88bb",
+    "calls709/examples1/xhttp-policy/counts.json": "6bd199e1c6da6a6c79d9a1a748ff805432d1f223822c8b4249f6d09ddddb992f",
+    "calls709/examples1/xhttp-server/counts.json": "414a06b83ae80ca195ee99bbdd766c9d8dec6c41428cb383b55064cb42fd09a0",
+    "calls709/examples1/ximap/counts.json": "22c906f88a3c7609c98858fe5ce6e6e2cec430dfc8296eaa287c213fe122bf7c",
+    "calls709/examples1/xjwt/counts.json": "db9c1d652e1a7f93c7be055155e9c284b3472394701b26f0b65f6e25a85dec31",
+    "calls709/examples1/xllm/counts.json": "bb6fefa8e1fb5fcb2a6b0860b4f58df5ba2f653e124b79788cb5c60be8edb227",
+    "calls709/examples1/xllm-session/counts.json": "8e76618969cd3a5374d080369a9d685707f1ac465f17478a5423cc3d52e43f72",
+    "calls709/examples1/xmail/counts.json": "5703a4f16a91a5312c44bc6843c62f853343a2c281e67508fb3f664eaf45af9c",
+    "calls709/examples1/xmqtt/counts.json": "3e1152101900527698b6fdc87363d5ee1d2357270859af897ea2833956a051f1",
+    "calls709/examples1/xoauth2/counts.json": "3f8ad484cfc955baf0bd731f263c41ddb22ac7d040d073061b821847c58960a4",
+    "calls709/examples1/xpop3/counts.json": "9c3653fe97d6f004e794f4308cadc9898b182d8dfa31502ca5a5cf969cabb400",
+    "calls709/examples1/xredis/counts.json": "8418abece315cb0cd3b2e6d076bec4dfd34b684497b48b3286d56c84df4df509",
+    "calls709/examples1/xrpc/counts.json": "01e586a5aa8d7342a9b31cfc36d5c936fcb4d0bc963b31f47a155f9f5c086499",
+    "calls709/examples1/xrudp/counts.json": "1f06074ba135afce05fea156905b72a2f56c89aae64ed2aa0e2f0d00375fc5c2",
+    "calls709/examples1/xsmtp/counts.json": "ed5179bd54174e1dc93d5d1c61ed5cad340d6ec6f1db89e02ece3a818cddefce",
+    "calls709/examples1/xssh/counts.json": "b74c93047a77b29884c781d8d534af2890e6839e0c9dc5d88f3af34bb59e144d",
+    "calls709/examples1/xtp/counts.json": "1f28d1f24fde668f57e045ceb7f5957c5fdb5170eccef425c2c582d309df1f11",
+    "calls709/examples1/xwork/counts.json": "a10e459a9aabddc3bde729e713f07240e6511b1c5df022a07d142cfb782f1dc3",
+    "calls709/examples1/xws/counts.json": "e84e19cece502a4070066417b7939d38ff71a84c4031b2a05cd33f910cf643ed",
+    "calls709/examples1/xws-client/counts.json": "29a1760d3a0958f3a770c108cf67f888d3aab6733f6ac73dd29ed579d5db787d",
+    "calls709/examples1/xws-group/counts.json": "b1f5c1f04d64f6708fa9c52ae60d9b76fecd5dd2076683dd6a2d037ba540ae5b",
+    "calls709/examples1/xws-server/counts.json": "dfd57b9e960a2b18f1cd56fe6804d35c913b7c90fe09c275b902297969cd3cc1",
+    "joins731/focus2/append_query_safely/xhttp/counts.json": "4c5a8430b0156f75e3d66924ebe74cbf0ef038b65ff2a726b85f6633805d7c56",
+    "joins731/focus2/attach_upgraded_stream/xws-client/counts.json": "f9c9ad21afc41d7bbf34bb63a4f964bc051173791ea8effd9bbc22860f890d15",
+    "joins731/focus2/await_upgrade/xws-server/counts.json": "144aad67552d7e1f574caf54cb200e137f7084ad1cd726dc6aaf3cfc49e52a6b",
+    "joins731/focus2/check_subprotocol/xws-client/counts.json": "e2bcfc3b060c86f5c3a0c1d980668239b0c04f713fc3ce010324b92eb08589bf",
+    "joins731/focus2/check_subprotocol/xws-server/counts.json": "3f7281a8a1f822a16a7060a65a481969951f9afecf05ac638455fb3221a778c5",
+    "joins731/focus2/read_query_snapshot/xhttp/counts.json": "e215995c6a8923f3c1b8f2777e39b5862fbcf28edb9bf0028a7a14d943bd53e3",
+    "joins731/focus2/refresh_query_snapshot/xhttp/counts.json": "bb0514b0b18f82be41fae3bea1efb88aed92f73b6b1137ab81f89fe5f65d477f",
+    "joins731/focus2/route_by_room/xws-server/counts.json": "d38e58be987514970cfee072083ebc579bc93ded961471967b549f8b74c90319",
+    "joins731/focus2/scoped_request/xhttp-client/counts.json": "1654679eb4536344a03b891ccba859c4b4baf9e6fec065e2405ac0c9e81c0fb3"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_calls.py": "48744925848342bb0975e87716733635ada764afa83b7c8f618045e40edf55c6",
+    "tools/check_xrt_evidence.py": "691ea34088191e1f077c1dcfec071b45488dd9c397027fe516c69fc486e6c081",
+    "tools/test_check_xrt_calls.py": "cec9968cd375e0642bd9513652db390028508dd83809675d213e6cdc461c2992",
+    "tools/test_check_xrt_evidence.py": "dfec8d76164a3ef83c0c2423ffdcbf8e3793048b7a1116bd481a2d7f22bddef8"
+  }
+}

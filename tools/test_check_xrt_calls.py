@@ -172,17 +172,34 @@ class CounterTests(unittest.TestCase):
                 calls.run_group("xl", "pkg", [(lesson, "ok")], self.root, self.root, {}, 1, contracts=True)
         self.assertFalse((self.root / "pkg/counts.json").exists())
 
+    def test_distinct_nested_examples_can_share_a_filename(self):
+        first = self.root / "extlibs/pkg/examples/main.xl"
+        second = first.parent / "interop/main.xl"
+        second.parent.mkdir(parents=True)
+        first.write_bytes(b"one")
+        second.write_bytes(b"two")
+        with (patch.object(calls.subprocess, "run") as run,
+              patch.object(calls, "collect_hits", return_value={"pkg": {}})):
+            run.side_effect = [calls.subprocess.CompletedProcess([], 0, value, b"") for value in (b"a", b"b")]
+            _, result = calls.run_group(self.root / "xl", "pkg", [(first, "a"), (second, "b")],
+                                        self.root, self.root, {}, 1)
+        self.assertEqual(set(result["cases"]), {"main", "interop/main"})
+        self.assertEqual((self.root / "pkg/main/stdout").read_bytes(), b"a")
+        self.assertEqual((self.root / "pkg/interop/main/stdout").read_bytes(), b"b")
+        self.assertEqual(result["cases"]["interop/main"]["sourceSha256"], calls.digest(second))
+
     def test_no_data_is_not_success(self):
         with self.assertRaisesRegex(ValueError, "no dynamic profile"):
             calls.run_group("xl", "missing", [], self.root, self.root, {}, 1)
 
     def test_runner_checks_dynamic_linkage_and_output(self):
-        lesson = self.root / "run.xl"
+        lesson = self.root / "extlibs/a/examples/run.xl"
+        lesson.parent.mkdir(parents=True)
         lesson.write_text("println(1)", encoding="utf-8")
         with patch.object(calls.subprocess, "run") as run:
             run.return_value = calls.subprocess.CompletedProcess([], 0, b"2", b"")
             with self.assertRaisesRegex(ValueError, "a/run failed"):
-                calls.run_group("xl", "a", [(lesson, "1")], self.root, self.root, {}, 1)
+                calls.run_group(self.root / "xl", "a", [(lesson, "1")], self.root, self.root, {}, 1)
             command = run.call_args.args[0]
             options = run.call_args.kwargs
             self.assertEqual(command[-2:], ["--native-linkage", "dynamic"])
@@ -191,7 +208,10 @@ class CounterTests(unittest.TestCase):
             self.assertEqual((self.root / "a/run/stdout").read_bytes(), b"2")
             run.return_value = calls.subprocess.CompletedProcess([], 0, b"1", b"libgcov profiling error")
             with self.assertRaisesRegex(ValueError, "b/run failed"):
-                calls.run_group("xl", "b", [(lesson, "1")], self.root, self.root, {}, 1)
+                other = self.root / "extlibs/b/examples/run.xl"
+                other.parent.mkdir(parents=True)
+                other.write_bytes(lesson.read_bytes())
+                calls.run_group(self.root / "xl", "b", [(other, "1")], self.root, self.root, {}, 1)
 
 
 if __name__ == "__main__":
