@@ -1,0 +1,344 @@
+{
+  "platform": "Windows x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "package": "xhttp",
+  "feature": "QueryParams.tryParseAppend",
+  "bindingSha256": "fa264fb3cd45667dafdce0a2292ff05e314a6d77bdb4edaa02fc8a439af87888",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "programs": {
+    "examples": {
+      "append_query_safely": "bad escape 11\npage=1\naccepted 13 20",
+      "read_query_snapshot": "weather\nflag true\ndata 0 255",
+      "refresh_query_snapshot": "page 1\npage 2\nflag true",
+      "repeated_query_params": "hot pot\ntag=tea&tag=hot+pot&flag&empty=&page=2"
+    },
+    "tests": {
+      "query_and_form_contract": "xhttp query and form codec checks passed",
+      "query_params_contract": "xhttp query parameter checks passed",
+      "query_snapshot_contract": "xhttp query snapshot checks passed",
+      "url_allocation_failures": "xhttp allocation failure checks passed"
+    }
+  },
+  "checks": {
+    "jit": 32,
+    "standalone": 32,
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "unitTests": 61,
+    "staticDeclarations": 719
+  },
+  "catalogue": {
+    "xhttp": 100,
+    "total": 899
+  },
+  "pairsPerScenario": 7,
+  "processes": 56,
+  "measurements": {
+    "static/empty": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 31.49994881823659,
+          "microsecondsRange": [
+            28.70004391297698,
+            37.39999374374747
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 9.700015652924776,
+          "microsecondsRange": [
+            8.600007276982069,
+            10.79996582120657
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 3.76015623260173,
+          "microsecondsRange": [
+            3.408593329368159,
+            4.0187501326727215
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 4.439843905856833,
+          "microsecondsRange": [
+            3.950000063923653,
+            4.826562417292735
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "static/bad_escape": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 36.100042052567005,
+          "microsecondsRange": [
+            34.699973184615374,
+            75.4999928176403
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 10.200019460171461,
+          "microsecondsRange": [
+            9.300012607127428,
+            10.499963536858559
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 4.082031409780029,
+          "microsecondsRange": [
+            3.8898433558642864,
+            4.439843905856833
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 4.624999746738467,
+          "microsecondsRange": [
+            4.087499746674439,
+            4.992187768948497
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "dynamic/empty": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 33.100019209086895,
+          "microsecondsRange": [
+            30.099996365606785,
+            37.39999374374747
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 12.499978765845299,
+          "microsecondsRange": [
+            11.000025551766157,
+            14.599994756281376
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 3.6570309021044523,
+          "microsecondsRange": [
+            3.568749889382161,
+            3.909375209332211
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 4.286718649382237,
+          "microsecondsRange": [
+            3.8890620999154635,
+            4.666405857278733
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "dynamic/bad_escape": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 34.09996861591935,
+          "microsecondsRange": [
+            28.799986466765404,
+            86.40001760795712
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 14.699995517730713,
+          "microsecondsRange": [
+            13.399985618889332,
+            17.1000137925148
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 4.048437403980643,
+          "microsecondsRange": [
+            3.5164061955583747,
+            4.297656232665759
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 4.543750037555583,
+          "microsecondsRange": [
+            3.950781319872476,
+            4.721093773696339
+          ],
+          "medianAllocations": 3.0,
+          "allocationRange": [
+            3.0,
+            3.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    }
+  },
+  "scope": "Windows isolated source and installed runs. Two input classes, 1 cold and 128 warm calls. Allocation and reallocation counts matched for every pair. Linux runs are tracked independently. This does not establish zero overhead.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "offset676/check.py": "80ef3eff7152251df1e6c979c026da5a6c363592773f92bef458249e8fd129be",
+    "offset676/fast.py": "7498a92180b4db88cf94941bdc0d866f1195fe11c838b47de7e6d8f54acaadee",
+    "offset676/bench.py": "73c0f0df3cc12bb4ab6f538a223b09d93c5d5d2f867d23039edfdb13faed7b0e",
+    "offset676/units.py": "b1a98a0e096fe1959b45f44f3cb8d8611e30ab43b6851a9aa0575cd4d6be7215",
+    "offset676/run1.log": "dee4981fab921c4b8adfe76fb9d1f6081287ec3347b9b3f0db4d1fdf8c4d38d5",
+    "offset676/smoke1.log": "cda42b3eb0ce2e09e97aa23bc584ed41f6848198c9fa4660323d3e1691fb1f85",
+    "offset676/perf1.log": "f8cf6fca35f988de6b9ff669d5a114fe9453402cda049078ff96397372f7e454",
+    "offset676/tests1/cases.txt": "4895bc82e4e6b03727fcbade63e985b05dcd1caaf1c23d83766fb7ecf53ed9fa",
+    "offset676/tests2.log": "a8ad14a54e47711411d9094d2cd7fe81fed2269bcd4e211f016fa00aaf66ef31",
+    "offset676/tests2/cases.txt": "7950660ca6ed964c2e7ea4f10a48438f6d27aac1caea3cad771e5f6f751c7358",
+    "offset676/tests2/trace.json": "a5918d81c9a0ab0c069475be889b205897593e359ea3307a00fffc0786d45f21",
+    "offset676/run1/pinned.json": "1b3d29b7ace8bdd0f6eff32973d073b1a82995b1131049d1173774d9cf91b83d",
+    "offset676/run1/expected.json": "c29fcf0aff3bf3122df062c33156cde7e04eb7a94feeabc5cc17ce5c6a796626",
+    "offset676/run1/build/build.json": "105e606b26d0c4ed6f1b6c02a8aa08d108858931ec2b1f6ba8af31d6ddd453bc",
+    "offset676/run1/source/report.json": "4b99991e53dee77542ad477089b328100b6cf9f883173c90d7c0683c476d95c4",
+    "offset676/run1/native/report.json": "9e030891f20cd57d9ea49a4ccc0b70a6adc715a32fac99e4e0ee285c31210aa4",
+    "offset676/perf1/append/static/empty/samples.jsonl": "6ad353867e52ab98337609d4ecc8ef80591239c4a4116e25e2a7915762de7322",
+    "offset676/perf1/append/static/empty/report.json": "489078539c22fe5100c594e4e8834462a226e16a5f050e83a0dae44d43828f20",
+    "offset676/perf1/append/static/bad_escape/samples.jsonl": "fe69d1151b793c2995887def32821bd7c0b1d8384b6153887b1bd20b18daa6a6",
+    "offset676/perf1/append/static/bad_escape/report.json": "33088b1cdb76508ddfbe19a82f4d3fc8eec6949949bdbb6ef995b3d542210670",
+    "offset676/perf1/append/static/inputs.json": "67586fa6ce50e195d2637cf7e8756b4109204d37f5c86635dfae0f2f8f4d5b07",
+    "offset676/perf1/append-static.txt": "c1784aef759caf798600662d22385954fe0ea44239b0d578a519a67820485c27",
+    "offset676/perf1/append/dynamic/empty/samples.jsonl": "5da4cad404b378ae283185cc41993cbbdd7b74ff31c32e8c326d1e6de2423d72",
+    "offset676/perf1/append/dynamic/empty/report.json": "83dc1277b3029375aee10160c8cde6bac6820a529fff24446416267f6247bbe3",
+    "offset676/perf1/append/dynamic/bad_escape/samples.jsonl": "c3381f9574ed85d126c9ced81f1d5568996bc10191e228609536ffdbb57f9826",
+    "offset676/perf1/append/dynamic/bad_escape/report.json": "e1a92004b71c6b7e37c4e879e8a4b61214390a33cd88e03532149dde9ca03e5b",
+    "offset676/perf1/append/dynamic/inputs.json": "05816fa38368fdc51e68251a5cdfe85b1b8dd2f6571387fcefe481ecaa186bd5",
+    "offset676/perf1/append-dynamic.txt": "c9900a592712a5a17c3cd365cc2b0bb55cb5bef22a815ea3f2eadd0f5633c8b7"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "a816532f457218090957df8a79cf7008528f47d8a372068b9a728753d2234330",
+    "lib/bindings/xhttp/src/query_params.xl": "359a98dcd86855def4948eb50dbb549c5aa4175553d70f84c2c1c1b850a4d082",
+    "lib/bindings/xhttp/examples/append_query_safely.xl": "3a88cea0b8af623900207d5adf4eeed1c80268935c23d2bfb4513d3240e693e8",
+    "lib/bindings/xhttp/test/query_params_contract.xl": "9425e85d885788c33049ad5f59f1f206279d2d1643a5cdc685683961412a8887",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "226402f231ad569330aa0d167aeb2386ec1e6814e945a74d1e228d81673bba25",
+    "lib/bindings/xhttp/bench/append.xl": "1ea885ef429154efef439e9c4e9eaa213f1e6a1a8dc75d356e97bc4fe26f3d60",
+    "lib/bindings/xhttp/bench/append_reference.h": "8fac90a921ab907ed757bc480add69e42b015af46bf9878c3aeb81a4174077e6",
+    "lib/bindings/xhttp/bench/append_reference.c": "cfc2a7fddc15b2f6017ec32f0fdb445afd635c91b69455efe3cb2c6c9cb8e5da",
+    "lib/bindings/xhttp/README.md": "25f0dcb6c7ea680746d4b70506139b7eda591400c572557ebbd6b1fa43fb4430",
+    "tools/check_xhttp_native.py": "b8409bb9bc158e823150f1316529cbe6ade11d1ffe16b663f6cc2aa64b618571",
+    "tools/check_xhttp_query_bench.py": "d0e3252c5b5dcb04ba97a554f150f3effb207ef5459463fc80835004a7da89ca",
+    "tools/check_xhttp_url.py": "502850d3b5148b0672f22c46996c9172bddd01071061806ea3f2682d6f6ae115",
+    "dev/extlibs/portable.lock.json": "1a609ba6579632cdcfbbc42d6a7e37d4c8d5bed9ae22abce91631640d49cbcb7"
+  }
+}

@@ -1,0 +1,43 @@
+import xhttp
+
+extern "AppendHeap" struct Heap @header("append_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "appendHeap" @header("append_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "appendReference" @header("append_reference.h") @no_raise func reference(xhttp.QueryParams params, bool malformed, c_size count) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func measure(xhttp.QueryParams params, bool native, bool malformed, int count)
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reference(params, malformed, c_size(count))
+    elseif malformed then
+        for i in range(count)
+            auto status, offset = params.tryParseAppend("a=1&b=%GG")
+            assert status == xhttp.QUERY_APPEND_BAD_ESCAPE and offset == 6
+        end
+    else
+        for i in range(count)
+            auto status, offset = params.tryParseAppend("")
+            assert status == xhttp.QUERY_APPEND_OK and offset == 0
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert params.count == 1 and params.has("keep")
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    assert args[3] == "bad_escape" or args[3] == "empty"
+    auto params = xhttp.QueryParams.parse("keep=1")
+    measure(params, args[1] == "c", args[3] == "bad_escape", 1)
+    measure(params, args[1] == "c", args[3] == "bad_escape", int(args[2]))
+    params.close()
+    return 0
+end

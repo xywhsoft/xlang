@@ -290,6 +290,26 @@ static inline int xl6XhttpQueryParamsParseAppend(xqueryparams* params,
     return xrtQueryParamsParseAppend(params, text, offset);
 }
 
+/* Keep exceptional failures (especially allocation failure) in the XRT
+   error slot. Only the two recoverable input errors have useful offsets. */
+static inline int xl6XhttpQueryParamsTryParseAppend(xqueryparams* params,
+    xstrview text, size_t* offset)
+{
+    *offset = 0;
+    if (xrtGetError()) return -1;
+    if (xrtQueryParamsParseAppend(params, text, offset)) return 1;
+    switch (xrtErrorKind(xrtGetError())) {
+    case XERR_VALUE:
+        xrtClearError();
+        return 0;
+    case XERR_RANGE:
+        xrtClearError();
+        return 2;
+    default:
+        return -1;
+    }
+}
+
 /* Iterator-private storage. The clone can outlive its mutable source.
    Text and byte reads only peek. The caller advances after copying. */
 typedef struct XL6XhttpQuerySnapshot {

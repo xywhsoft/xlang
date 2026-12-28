@@ -301,6 +301,43 @@ func checkItemRetry(xhttp.QueryParams query)
     throw RuntimeError "Query item allocation sweep did not finish"
 end
 
+func checkAppendFailures(bool diagnostic)
+    auto query = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
+    try
+        string original = query.build()
+        bool completed = false
+        for budget in range(32)
+            bool correct = false
+            bool rejected = false
+            bool injected = false
+            assert(failAfter(uint64(budget)))
+            try
+                if diagnostic then
+                    auto status, size = query.tryParseAppend("added=valid&also=valid")
+                    correct = status == xhttp.QUERY_APPEND_OK and size == 22
+                else
+                    correct = query.parseAppend("added=valid&also=valid")
+                end
+            catch Error
+                rejected = true
+            finally
+                injected = failureTriggered()
+                clearFailure()
+            end
+            assert(rejected == injected)
+            if not injected then
+                assert(correct and budget > 0)
+                completed = true
+                break
+            end
+            assert(query.build() == original)
+        end
+        assert(completed and query.has("added") and query.has("also"))
+    finally
+        query.close()
+    end
+end
+
 func checkQueryParams()
     check(func()
         auto parsed = xhttp.QueryParams.parse("tag=tea&tag=hot+pot&flag&empty=")
@@ -345,29 +382,6 @@ func checkQueryParams()
         checkQueryCursor(query, false)
         checkQueryCursor(query, true)
         checkItemRetry(query)
-        string original = query.build()
-        bool completed = false
-        for budget in range(32)
-            bool rejected = false
-            bool injected = false
-            assert(failAfter(uint64(budget)))
-            try
-                assert(query.parseAppend("added=valid&also=valid"))
-            catch Error
-                rejected = true
-            finally
-                injected = failureTriggered()
-                clearFailure()
-            end
-            assert(rejected == injected)
-            if not injected then
-                assert(budget > 0)
-                completed = true
-                break
-            end
-            assert(query.build() == original)
-        end
-        assert(completed and query.has("added") and query.has("also"))
     finally
         query.close()
     end
@@ -463,6 +477,8 @@ func main(...) as int
         base.close()
     end
     checkQueryParams()
+    checkAppendFailures(false)
+    checkAppendFailures(true)
     checkCodecs()
     checkReusableIndex()
     checkParameters()

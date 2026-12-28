@@ -118,6 +118,43 @@ func checkMutations()
     copy.close()
 end
 
+func checkAppendOffsets()
+    auto query = xhttp.QueryParams.parse("keep=1")
+    auto badName, nameAt = query.tryParseAppend("%Q=1")
+    assert(badName == xhttp.QUERY_APPEND_BAD_ESCAPE and nameAt == 0)
+    auto badValue, valueAt = query.tryParseAppend("?q=茶&next=%0")
+    assert(badValue == xhttp.QUERY_APPEND_BAD_ESCAPE and valueAt == 12)
+    auto embedded, zeroAt = query.tryParseAppend("x=a\u0000b%xx")
+    assert(embedded == xhttp.QUERY_APPEND_BAD_ESCAPE and zeroAt == 5)
+    assert(query.build() == "keep=1" and not query.has("q"))
+    auto empty, none = query.tryParseAppend("")
+    assert(empty == xhttp.QUERY_APPEND_OK and none == 0)
+    auto good, endAt = query.tryParseAppend("?q=茶&next=%30")
+    assert(good == xhttp.QUERY_APPEND_OK and endAt == 15 and query.count == 3)
+    assert((query.get("q") ?? "") == "茶" and (query.get("next") ?? "") == "0")
+    bool raised = false
+    try
+        query.parseAppendWithOffset("next=%Q")
+    catch Error
+        raised = true
+    end
+    assert(raised and query.count == 3)
+    query.close()
+
+    auto config = xhttp.queryParamsConfig()
+    config.InitialPairs = c_size(2)
+    config.MaxPairs = c_size(2)
+    auto small = xhttp.QueryParams.parse("keep=1", config)
+    auto full, start = small.tryParseAppend("a=1&b=2")
+    assert(full == xhttp.QUERY_APPEND_LIMIT and start == 4 and small.build() == "keep=1")
+    small.close()
+
+    auto loose = xhttp.QueryParams.parse("", true)
+    auto literal, bytesRead = loose.tryParseAppend("a=%GG")
+    assert(literal == xhttp.QUERY_APPEND_OK and bytesRead == 5 and loose.build() == "a=%25GG")
+    loose.close()
+end
+
 func checkConfig()
     auto c = xhttp.queryParamsConfig()
     c.InitialPairs = c_size(2)
@@ -143,6 +180,7 @@ func main(...) as int
     checkPositions()
     checkMutations()
     checkConfig()
+    checkAppendOffsets()
     println("xhttp query parameter checks passed")
     return 0
 end

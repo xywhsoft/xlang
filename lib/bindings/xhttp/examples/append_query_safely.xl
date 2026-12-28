@@ -1,0 +1,21 @@
+import xhttp
+
+// 追加搜索条件。失败时原来的页码保留，这次提交的条件一个也不会写入。
+auto params = xhttp.QueryParams.parse("page=1")
+try
+    auto status, offset = params.tryParseAppend("q=茶&size=%GG")
+    if status == xhttp.QUERY_APPEND_BAD_ESCAPE then
+        // 偏移从零开始，按 UTF-8 字节计算。“茶”占三个字节。
+        println("bad escape", offset)
+    elseif status == xhttp.QUERY_APPEND_LIMIT then
+        println("limit", offset)
+    end
+    println(params.build())
+
+    // 只重试新条件。成功时返回本次读完的字节数。
+    auto accepted, consumed = params.tryParseAppend("q=茶&size=20")
+    assert accepted == xhttp.QUERY_APPEND_OK
+    println("accepted", consumed, params.get("size") ?? "missing")
+finally
+    params.close()
+end

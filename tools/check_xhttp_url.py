@@ -24,6 +24,7 @@ STREAM_EXAMPLES = {"read_retry_after": "3000 ms", "read_sse_in_chunks": "reading
 URL_EXAMPLES = {
     "request_target.xl": "/search?q=tea",
     "resolve_reference.xl": "https://example.test/items?limit=2#notes\n/items?limit=2",
+    "append_query_safely.xl": "bad escape 11\npage=1\naccepted 13 20",
     "match_query_fields.xl": "true false true\ntrue true",
     "query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
     "query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
