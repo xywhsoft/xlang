@@ -1,0 +1,212 @@
+{
+  "scope": "Windows 895 initial candidate. Isolated upgrade, no installation into the production directory.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-trial895-20261228.json",
+  "runtimeSha256": "d5e9bc929b0311821635d97bdc187b7e4a26eef4248794e44feb9f9c2913e929",
+  "declarations": {
+    "aliases": 161,
+    "callbackFields": 85,
+    "callbacks": 118,
+    "enumerators": 2372,
+    "fields": 5375,
+    "functions": 3352,
+    "inline": 42,
+    "macros": 704,
+    "records": 1190
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3073,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "constantAssertions": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 122,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 176,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "runtimeSymbols": 69,
+  "originalCombinedSymbols": 39,
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ],
+    "runtimeSha256": "829c01dd3f52d30eb3b95fa62e5828da192c053cc99868d1bc2350fd3a98262e"
+  },
+  "oldTree": {
+    "examples": "5287943d224042f48249df52e96beafbc19f3be5e201d54a1cd7ef909de61d92",
+    "extlibs": "653226f79d591f78e0366c76ecc6478403ccaf5a3db70e787049c2db407237a3"
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "residentXacme": {
+    "programs": 16,
+    "observed": 42,
+    "zero": [
+      "xrtAcmeClientIssue"
+    ]
+  },
+  "volc": {
+    "privateVerifier": true,
+    "actions": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "runs": 13,
+    "manualDeployment": false
+  },
+  "notes": [
+    "Full native declaration lists and consumer outputs are retained with their per-kit digests. Constant assertions are counted per package.",
+    "The existing xge_shape_ex dependency inconsistency is outside the XRT package migration and remains unchanged.",
+    "The original combined host check covered 39 symbols. The isolated upgrade check included all 30 XACME symbols. The combined kit was subsequently rechecked with all 69 using the updated checker."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "match608/stage/report.json": "e42fa72ab2d1607436fc59b9b87fd653c5edf92a3488168487de7a756e4bb176",
+    "match608/kit/report.json": "a5b396e2117a1d115cdf3abfb510226f1334a9857c52c2ed8f0514aaee53ddb3",
+    "match608/abi1.json": "e73956b2549437c30b79fc0d75d7041bca80d40a57d39aaeb9c9c8e23fea3df3",
+    "match608/trace1.json": "77301e971cf737ba32baab3660b2a4b313e5ef1751fef41ad70c2675b1f77a88",
+    "match608/joint1/report.json": "c59cf1a990a1f2e2d5dc745cd001a06e28d3dca46166e7e73175df17dabdfdcc",
+    "match608/combined1/passed.json": "4313b6450943e0b5f95f53a62a34ea9b319d5f8f558203fdfcd957207b9833af",
+    "match608/qualify.py": "b0722757efbbb49a3df1666053e35e784788a37fc12652e11b9ed97c5823328e",
+    "match608/src/tools/check_xrt_native_runs.py": "4f21a3bad463447e65dd66472b7618c34daafb7d705818a3192dc8d197aaee89",
+    "match608/src/tools/check_xrt_kit_abi.py": "2e46b8c245edb181e88cae7083b6572d66d05fd87005eea1d90839087f1aec09",
+    "match608/src/tools/check_xrt_surfaces.py": "c3c81c7e51f89bb590e1a0ade93176aaf922bccbde65f89e749af36b0bcbd289",
+    "match608/src/tools/check_xrt_volc_transport.py": "d27218b57bb8bf1e44e54d855761d045ebf8277bcde55af29aac4fa608fdd890",
+    "profiles622/calls2/inputs.json": "ba0a92586a9f957db8ed27e9bf0cd82901b2244c6bd44b33f2dfa0e3946a7a87",
+    "profiles622/calls2/report.json": "857ea5f9ca0f7f63ab07f1712e7a63741bf0aebb9349c7d215ae3b0c87bc6dd7",
+    "host611/src/tools/check_xrt_upgrade.py": "d70364562e027f690cac815167957060d23ba07ffc2d5abeb9d79c40e9c362a2",
+    "match608/upgrade2-staged/report.json": "5b8243c07aee3a25657baaf3ebc3d4d451398c16128f5b54fd4209e751a8b0ba",
+    "match608/upgrade2.txt": "42d076ece47f8163f32cbfb193b16a454d330c5f86c6a1840329d9d9bf9e8e65",
+    "match608/upgrade2.log": "9250417d2a275a6ebd97598cda31eaba5157aeb6d739a94e58ebbb1b95188309",
+    "match608/volc1/report.json": "a0c80dbdf02806fa92d1aeb0662cdcc7d6c920db137c6b7a087fb20d7de2c76c",
+    "match608/after.py": "209b03a3dec3416364d8bd2b2145c0f3e0bd1a967d989401fc37ec2c76bd49f7",
+    "match608/volc.py": "f79f9e08d21ca280a57a15688a5baca9eccef1a3c8b45e9189426fbee3ee11ba",
+    "match608/upgrade2/combined.json": "57618a479228ba989928355c20639124737f900dedda1228feaf441ebaf4a703",
+    "match608/upgrade2/host.json": "e5f365870b33138801f951b0b0bba47f7d68e00518bb8672f20789066241ec94",
+    "match608/upgrade2/lessons.json": "c529cc7f25cb1f871cf9fe88b41bcd04715740951f22235abe7dabeed157cc75",
+    "match608/upgrade2/pairs/results.json": "b7fbba4ffd1f24c7491a0292180fc0bfdbf759fc4a66fb02d19392e49e63f1f9",
+    "match608/upgrade2/http/report.json": "88e2e8c3e943abb52c6c05f4e1cf70b220e29a14cb5ab4953fc919b0070e5fa0",
+    "match608/upgrade2/http-c/results.json": "719e2c5b80a0741f93cb6e23960dcd491aba16c526dd1a25c913517caf2e9bae",
+    "view619/src/tools/check_xrt_upgrade.py": "4b97887bd664f6e15b3f86403a812f296b7783d5f25ba1ac15cce905032c74a6"
+  },
+  "sourceSha256": {}
+}
