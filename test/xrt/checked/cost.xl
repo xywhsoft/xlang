@@ -1,0 +1,85 @@
+import xcron
+from "../paired_sample.xl" import heap, now
+
+extern "xcronBenchScheduleStart" @header("schedule_reference.h") @no_raise func openReference()
+extern "xcronBenchScheduleEnd" @header("schedule_reference.h") @no_raise func closeReference()
+extern "xcronBenchSchedule" @header("schedule_reference.h") @no_raise @c_text_view(2) func raw(c_int mode, c_int count, string rule) as int64
+extern "xcronCostBatch" @header("xcron_cost.h") @no_raise @c_text_view(2) func batch(xcron.Scheduler scheduler, xcron.PreparedCallback action, string rule, c_int count) as int64
+extern "xcronCostChecked" @header("xcron_cost.h") @no_raise @c_control(0) @c_control(1) @c_text_view(2) func checked(xcron.Scheduler scheduler, xcron.PreparedCallback action, string rule, c_int count) as int64
+
+func unexpected()
+    assert false
+end
+
+func language(xcron.Scheduler scheduler, xcron.PreparedCallback action, string rule, c_int count) as int64
+    int64 sum = 0
+    for unused in range(int(count))
+        auto job = scheduler.addPrepared(rule, action)
+        scheduler.remove(job)
+        auto state, report = scheduler.poll()
+        if state == xcron.XCRON_SCHEDULE_IDLE and report.Count == 0 and not report.HasNext then
+            sum += 1
+        end
+    end
+    return sum
+end
+
+func measure(xcron.Scheduler scheduler, xcron.PreparedCallback action, string rule, c_int count, int which)
+    int64 sum = 0
+    auto before = heap()
+    auto start = now()
+    if which == 0 then
+        sum = raw(2, count, rule)
+    elseif which == 1 then
+        sum = batch(scheduler, action, rule, count)
+    elseif which == 2 then
+        sum = checked(scheduler, action, rule, count)
+    else
+        sum = language(scheduler, action, rule, count)
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert sum == count and before.Enabled and after.Enabled
+    assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+    assert after.AllocCount - before.AllocCount == after.FreeCount - before.FreeCount
+    println(which, sum, elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+end
+
+func main(...) as int
+    assert arg.length == 3
+    int count = int(arg[1])
+    int order = int(arg[2])
+    assert count > 0 and count <= 1000000
+    assert order >= 0 and order < 24
+    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_UNIX5)
+    auto action = xcron.PreparedCallback.open(unexpected)
+    openReference()
+    try
+        int index = 0
+        for a in range(4)
+            for b in range(4)
+                if b == a then continue end
+                for c in range(4)
+                    if c == a or c == b then continue end
+                    if index == order then
+                        string rule = "*/15 * * * *"
+                        for phase in range(3)
+                            c_int n = c_int(phase < 2 ? 128 : count)
+                            measure(scheduler, action, rule, n, a)
+                            measure(scheduler, action, rule, n, b)
+                            measure(scheduler, action, rule, n, c)
+                            measure(scheduler, action, rule, n, 6 - a - b - c)
+                        end
+                    end
+                    index += 1
+                end
+            end
+        end
+        assert index == 24
+    finally
+        closeReference()
+        action.close()
+        scheduler.close()
+    end
+    return 0
+end

@@ -9425,7 +9425,7 @@ Windows x64 重新构建了静态与动态库。验证了同一动作跨两个�
 
 ## 2026-12-29 XCRON 准备和重复注册的成本
 
-[交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cbbench741/paired1/xcron.html) · [范例](../lib/bindings/xcron/examples/reuse_callback.xl) · [驱动程序](../lib/bindings/xcron/bench/prepared_workload.xl) · [对照记录](../dev/release-materials/provenance/xrt-xcron-prepared-cost-20261229.json)
+[交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cbbench741/paired1/xcron.html) · [范例](../lib/bindings/xcron/examples/reuse_callback.xl) · [驱动程序](../lib/bindings/xcron/bench/prepared_workload.xl) · [对照记录](../dev/release-materials/provenance/xrt-xcron-prepared-cost-20261229.json) · [分开测量检查成本](#2026-12-29-xcron-注册任务时的对象检查成本)
 
 同一动作需要注册多次时，在循环外创建一次 `PreparedCallback`，用完后关闭。只注册一次时直接使用 `add` 更省分配。两种准备方式都与相同的 C 注册、移除、空轮询循环对照。每轮都使用已打开的调度器，任务在触发前移除。
 
@@ -9474,3 +9474,28 @@ Windows 901 版候选目录包含 16,314 条扩展声明，保留 900 版的 16,
 - 首次调用有 148 组逐对一致，热调用有 147 组逐对一致，两项都符合的有 147 组。按热调用中位数看，58 组的 xlang 分配更多，另 1 组更少。
 - 静态和动态两种链接下，XCRON 空闲轮询均与 C 一致。每次重建调度器多 7 次分配，重复注册具名函数多 4 次，注册已保存的回调多 2 次。901 版增加的复用方法未计入本表。
 - 与上次相同的 198 组中，只有 XWS-Server 的 4 组消息分发出现分配中位数变化。变化幅度最多为每 128 次操作相差 5 次分配。两轮都保留逐对记录，无法据此把波动归因于某一层。分配次数相同也不能说明耗时相同。
+
+## 2026-12-29 XCRON 注册任务时的对象检查成本
+
+[四种调用方式的结果](../dev/release-materials/provenance/xrt-xcron-checked-20261229.json) · [复测工具](../tools/check_xcron_cost.py) · [xlang 循环](../test/xrt/checked/cost.xl) · [手写 C](../test/xrt/checked/xcron_cost.c)
+
+循环外打开调度器和准备回调，每轮注册任务、移除任务、轮询并确认没有任务触发。下表为 Windows x64 每轮耗时中位数，单位为纳秒。
+
+| 构建方式 | 原生 C | 整批检查一次的 C | 每次调用都检查的 C | xlang | xlang 与逐次检查 C 的配对比值 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TCC 静态 | 394 | 1138 | 2913 | 2935 | 1.037 |
+| TCC 动态 | 394 | 1141 | 2773 | 2959 | 0.984 |
+| Clang -O2 静态 | 286 | 473 | 1021 | 1066 | 1.013 |
+
+原生 C 调用 XRT 函数。其余三种方式复用同一调度器和回调。整批检查时，C 循环只在进入和退出时取得和释放对象访问权。逐次检查时，手写 C 和 xlang 每轮都会进入三次错误处理作用域，检查四次对象访问权。注册时需同时保护调度器和回调。手写 C 遇到意外错误会终止测试，xlang 仍有异常处理逻辑。
+
+每种构建在 24 个进程中轮换四种调用方式的全部顺序。每个进程先预热两轮，每种方式每轮执行 128 次，再各执行 8,192 次。72 个进程均通过校验，预热和计量期间 XRT 分配与重分配均为零。最后一列先计算同一进程内的比值，再取中位数。机器同时有其他构建任务，微小差异不宜解释为固定比例的性能差距。
+
+在这组操作中，逐次检查的 C 与 xlang 耗时接近，两者仍明显慢于原生 C。回调本身没有执行，测试不覆盖跨线程唤醒或异常恢复。Clang 使用 901 版配套开发头文件，静态包已通过。此版编译器拒绝 Windows 动态库输入，单独调用随附的 Clang 和 LLD 可用同一 DLL 完成链接并运行导入测试。
+
+```powershell
+python tools/check_xcron_cost.py --xl $xl --linkage static --out $out
+python tools/check_xcron_cost.py --xl $xl --linkage static --out $out --verify-only
+```
+
+首条命令的输出目录须尚未创建。TCC 可另选 `--linkage dynamic`。使用 Clang 时，两条命令都追加 `--clang $clang --sysroot $sysroot`，每种配置单独指定输出目录。

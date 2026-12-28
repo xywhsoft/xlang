@@ -1,0 +1,283 @@
+{
+  "scope": "Windows x64 XCRON 901. Successful addPrepared, remove, idle poll with a previously prepared action. Four clients in one executable per build. Not a test of callback invocation or error unwinding.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "programs": {
+    "tcc-static": {
+      "rounds": 24,
+      "warmupsPerRound": 2,
+      "warmupIterations": 128,
+      "iterations": 8192,
+      "medianNanoseconds": {
+        "raw": 394.3420381347096,
+        "batch": 1138.3911129314583,
+        "checked": 2912.5976546140464,
+        "xlang": 2935.321045782757
+      },
+      "medianPairedXlangRatio": {
+        "raw": 7.909725665033614,
+        "batch": 2.7492503281885714,
+        "checked": 1.0367845005089014
+      },
+      "allocations": 0,
+      "reallocations": 0,
+      "requiredSha256": {
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\cost.xl": "e8386e83de7ea76521977ffccbdd0030599c0dc877b0b5279bab2ecd97e71f7a",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.c": "24ecc53a484307e8e565adeab66a6ecb4730cd070b140cecaabb1c7f9642ad0e",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.c": "f745d20245384b35a6f3b34e0550b22781fd681d12111726b6d9e55bf51954c9",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.h": "1b6040e68f4aa7a1479489d750e993df3040077702a4852e4a79d9f1fbc6fd28",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.h": "75cf0e7b07e02f158c8ccdc529ad06a264143173b63431aa9abb3f8ad66eaeab",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\xlang.package.json": "ff2ee548e0a67158b72b538b5744038979106fa6b161c7cbc653b35dde4631c3",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\include\\xlang_xcron_scheduler.h": "122e06efd9d58d23b7aea74ba74a7bfccf4f055405cd37cbaabfa8e435f93884",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\native\\static\\libxcron_native.a": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2"
+      },
+      "command": [
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\xl.exe",
+        "build",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\cost.xl",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.c",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.c",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\include",
+        "--native-linkage",
+        "static",
+        "--cc",
+        "tcc",
+        "--input-report",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\grid2\\tcc-static\\inputs.json",
+        "-o",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\grid2\\tcc-static\\cost.exe"
+      ],
+      "compiler": {
+        "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0"
+      },
+      "imports": [
+        "kernel32.dll",
+        "msvcrt.dll",
+        "shell32.dll",
+        "ucrtbase.dll"
+      ],
+      "inputsSha256": "0f0b1a7040f27bfbf94fb3003859e254424410147d945a28853596ed88f52f44",
+      "providerSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+      "imageSha256": "654fcc01d0353845ba6edf49d4940ca6177d8572f7a62e3a996eb7c97be8a211",
+      "samplesSha256": "533ebbb80ad9db646fcb857fa77c585821902103608a19d1ed3ac6876ab13e56",
+      "linkage": "static"
+    },
+    "tcc-dynamic": {
+      "rounds": 24,
+      "warmupsPerRound": 2,
+      "warmupIterations": 128,
+      "iterations": 8192,
+      "medianNanoseconds": {
+        "raw": 393.6096213408291,
+        "batch": 1140.881348504763,
+        "checked": 2772.5097666575493,
+        "xlang": 2958.9050285494523
+      },
+      "medianPairedXlangRatio": {
+        "raw": 7.6506956332446965,
+        "batch": 2.5257973914001686,
+        "checked": 0.9840201767660393
+      },
+      "allocations": 0,
+      "reallocations": 0,
+      "requiredSha256": {
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\cost.xl": "e8386e83de7ea76521977ffccbdd0030599c0dc877b0b5279bab2ecd97e71f7a",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.c": "24ecc53a484307e8e565adeab66a6ecb4730cd070b140cecaabb1c7f9642ad0e",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.c": "f745d20245384b35a6f3b34e0550b22781fd681d12111726b6d9e55bf51954c9",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.h": "1b6040e68f4aa7a1479489d750e993df3040077702a4852e4a79d9f1fbc6fd28",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.h": "75cf0e7b07e02f158c8ccdc529ad06a264143173b63431aa9abb3f8ad66eaeab",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\xlang.package.json": "ff2ee548e0a67158b72b538b5744038979106fa6b161c7cbc653b35dde4631c3",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\include\\xlang_xcron_scheduler.h": "122e06efd9d58d23b7aea74ba74a7bfccf4f055405cd37cbaabfa8e435f93884",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\native\\xcron_native.dll": "d1848e1316e5388df0352a8b2f9f3744e07a551dc726375a64e571b4ae7df886"
+      },
+      "command": [
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\xl.exe",
+        "build",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\cost.xl",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.c",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.c",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\include",
+        "--native-linkage",
+        "dynamic",
+        "--cc",
+        "tcc",
+        "--input-report",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\grid2\\tcc-dynamic\\inputs.json",
+        "-o",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\grid2\\tcc-dynamic\\cost.exe"
+      ],
+      "compiler": {
+        "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0"
+      },
+      "imports": [
+        "iphlpapi.dll",
+        "kernel32.dll",
+        "msvcrt.dll",
+        "shell32.dll",
+        "ucrtbase.dll",
+        "ws2_32.dll",
+        "xcron_native.dll"
+      ],
+      "inputsSha256": "fb820b0663931bd15c05a8236c084dab31e1e0d709100640f96294fe13f2d425",
+      "providerSha256": "d1848e1316e5388df0352a8b2f9f3744e07a551dc726375a64e571b4ae7df886",
+      "imageSha256": "ddebfa39946096394e66bede18279c92ff7d9cf4e39e7a08fad9e0b70258e061",
+      "samplesSha256": "1b0b6553fa724e9d43b6baa5fafe4d19032a0428726463b8e926a18366426b00",
+      "linkage": "dynamic"
+    },
+    "clang-static": {
+      "rounds": 24,
+      "warmupsPerRound": 2,
+      "warmupIterations": 128,
+      "iterations": 8192,
+      "medianNanoseconds": {
+        "raw": 286.1755383776199,
+        "batch": 472.9980460638217,
+        "checked": 1020.8679199763537,
+        "xlang": 1066.302495189575
+      },
+      "medianPairedXlangRatio": {
+        "raw": 3.702819991975134,
+        "batch": 2.195706137195346,
+        "checked": 1.0131209092985052
+      },
+      "allocations": 0,
+      "reallocations": 0,
+      "planSha256": "393e24d3a986218b542df8c3a7bf036c236a41f0604b4438859ad2e4c52a4bd1",
+      "requiredSha256": {
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\cost.xl": "e8386e83de7ea76521977ffccbdd0030599c0dc877b0b5279bab2ecd97e71f7a",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.c": "24ecc53a484307e8e565adeab66a6ecb4730cd070b140cecaabb1c7f9642ad0e",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.c": "f745d20245384b35a6f3b34e0550b22781fd681d12111726b6d9e55bf51954c9",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.h": "1b6040e68f4aa7a1479489d750e993df3040077702a4852e4a79d9f1fbc6fd28",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.h": "75cf0e7b07e02f158c8ccdc529ad06a264143173b63431aa9abb3f8ad66eaeab",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\xlang.package.json": "ff2ee548e0a67158b72b538b5744038979106fa6b161c7cbc653b35dde4631c3",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\include\\xlang_xcron_scheduler.h": "122e06efd9d58d23b7aea74ba74a7bfccf4f055405cd37cbaabfa8e435f93884",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\native\\static\\libxcron_native.a": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2"
+      },
+      "command": [
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\xl.exe",
+        "build",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\cost.xl",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked\\xcron_cost.c",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench\\schedule_reference.c",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\test\\xrt\\checked",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\src\\lib\\bindings\\xcron\\bench",
+        "--inc-path",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\opt\\extlibs\\xcron\\include",
+        "--native-linkage",
+        "static",
+        "--cc",
+        "clang",
+        "-O2",
+        "--clang",
+        "D:\\git\\x-lang\\release\\win_x64\\toolchains\\llvm\\bin\\clang.exe",
+        "--plan-json",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\grid2\\clang-static\\plan.json",
+        "--sysroot",
+        "D:\\git\\x-lang\\release\\win_x64\\toolchains\\targets\\win_x64\\sysroot",
+        "--input-report",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\grid2\\clang-static\\inputs.json",
+        "-o",
+        "D:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\checked751\\grid2\\clang-static\\cost.exe"
+      ],
+      "compiler": {
+        "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+        "clang.exe": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+      },
+      "imports": [
+        "iphlpapi.dll",
+        "kernel32.dll",
+        "msvcrt.dll",
+        "shell32.dll",
+        "ws2_32.dll"
+      ],
+      "inputsSha256": "da69a883917ea5edd9b5515d490780e6a85b3706c58da021a6ced3cebb598805",
+      "providerSha256": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2",
+      "imageSha256": "3e25046dcf84517eca55b1295d857e545170ecea34d9c38a694d1efdf83e6c46",
+      "samplesSha256": "30d9af18f6e973216260ad4dc2e9f9daa1416cf77e260375c4eb1d4a731997c7",
+      "linkage": "static"
+    }
+  },
+  "clients": {
+    "raw": "XRT scheduler with plain C callback",
+    "batch": "xlang adapters, views pinned by outer call once per batch",
+    "checked": "handwritten C, three error scopes and four foreign view admissions per iteration",
+    "xlang": "normal xlang loop with prepared callback"
+  },
+  "order": "All 24 permutations of raw, batch, checked, xlang. Two 128-operation warmups and one 8192-operation measurement per client per process. Ratio is median of per-process ratios.",
+  "processes": 72,
+  "measuredOperations": 2359296,
+  "warmupOperations": 73728,
+  "clangDynamic": {
+    "passed": false,
+    "reason": "xl rejects Windows loadlibs, even with a matching link input. Direct LLD test resolved the existing DLL by basename.",
+    "independentLink": true
+  },
+  "unitTests": 3,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "checked751/src/lib/bindings/xcron/bench/schedule_reference.c": "f745d20245384b35a6f3b34e0550b22781fd681d12111726b6d9e55bf51954c9",
+    "checked751/src/lib/bindings/xcron/bench/schedule_reference.h": "75cf0e7b07e02f158c8ccdc529ad06a264143173b63431aa9abb3f8ad66eaeab",
+    "checked751/src/test/xrt/paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1",
+    "checked751/src/test/xrt/checked/cost.xl": "e8386e83de7ea76521977ffccbdd0030599c0dc877b0b5279bab2ecd97e71f7a",
+    "checked751/src/test/xrt/checked/xcron_cost.h": "1b6040e68f4aa7a1479489d750e993df3040077702a4852e4a79d9f1fbc6fd28",
+    "checked751/src/test/xrt/checked/xcron_cost.c": "24ecc53a484307e8e565adeab66a6ecb4730cd070b140cecaabb1c7f9642ad0e",
+    "checked751/src/tools/check_xcron_cost.py": "5aeeb83094329b0270d0f7d77a1b79a2e077544fa848472ba3abe3c7dcefca73",
+    "checked751/src/tools/test_check_xcron_cost.py": "adb3b1e22d56a70d8d2d2094f137c5f35a340adc939ba0abe406a080037d9484",
+    "checked751/grid2/tcc-static/report.json": "840f27e1cdbf665522a6647ead1e414fe96f4995a158c6a36599832ed5562a61",
+    "checked751/grid2/tcc-static/inputs.json": "0f0b1a7040f27bfbf94fb3003859e254424410147d945a28853596ed88f52f44",
+    "checked751/grid2/tcc-static/samples.jsonl": "533ebbb80ad9db646fcb857fa77c585821902103608a19d1ed3ac6876ab13e56",
+    "checked751/grid2/tcc-static/cost.exe": "654fcc01d0353845ba6edf49d4940ca6177d8572f7a62e3a996eb7c97be8a211",
+    "checked751/grid2/tcc-static-run.txt": "1755963f7764b8b7c6bd5e020103335829656b7344b735576da65ff6d4b77f1a",
+    "checked751/grid2/tcc-static-replay.txt": "1755963f7764b8b7c6bd5e020103335829656b7344b735576da65ff6d4b77f1a",
+    "checked751/grid2/tcc-dynamic/report.json": "2107c8c62e5a02be604d85ce3bb326d06ac12b9dd7944c1dbdc3ebf67981d18b",
+    "checked751/grid2/tcc-dynamic/inputs.json": "fb820b0663931bd15c05a8236c084dab31e1e0d709100640f96294fe13f2d425",
+    "checked751/grid2/tcc-dynamic/samples.jsonl": "1b0b6553fa724e9d43b6baa5fafe4d19032a0428726463b8e926a18366426b00",
+    "checked751/grid2/tcc-dynamic/cost.exe": "ddebfa39946096394e66bede18279c92ff7d9cf4e39e7a08fad9e0b70258e061",
+    "checked751/grid2/tcc-dynamic-run.txt": "8687d3cec36de44bd9917c26caffca3b415a4700061c5741fca63d3c9f933ad0",
+    "checked751/grid2/tcc-dynamic-replay.txt": "8687d3cec36de44bd9917c26caffca3b415a4700061c5741fca63d3c9f933ad0",
+    "checked751/grid2/tcc-dynamic/xcron_native.dll": "d1848e1316e5388df0352a8b2f9f3744e07a551dc726375a64e571b4ae7df886",
+    "checked751/grid2/clang-static/report.json": "fa4956c6f8cf43e6f86dcb1392f34dd5203d01a0238f1264e4a11be43c2756d9",
+    "checked751/grid2/clang-static/inputs.json": "da69a883917ea5edd9b5515d490780e6a85b3706c58da021a6ced3cebb598805",
+    "checked751/grid2/clang-static/samples.jsonl": "30d9af18f6e973216260ad4dc2e9f9daa1416cf77e260375c4eb1d4a731997c7",
+    "checked751/grid2/clang-static/cost.exe": "3e25046dcf84517eca55b1295d857e545170ecea34d9c38a694d1efdf83e6c46",
+    "checked751/grid2/clang-static-run.txt": "63d6623d2470cd4bb8336aceeee2db304a1f711a7ca3b425607634971a4bf2a5",
+    "checked751/grid2/clang-static-replay.txt": "63d6623d2470cd4bb8336aceeee2db304a1f711a7ca3b425607634971a4bf2a5",
+    "checked751/grid2/clang-static/plan.json": "393e24d3a986218b542df8c3a7bf036c236a41f0604b4438859ad2e4c52a4bd1",
+    "checked751/opt/xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "checked751/opt/xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "checked751/opt/xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "trial746/sdk.json": "3e7eb2a3eaadddc8a83fcb13ef9544aa715e396c32e5ca913637049de0295be8",
+    "trial746/kit/report.json": "fa0feddf84c079830625eaf0fedf09dd8b8a480b73fdedcedf57a68b63ca4c07",
+    "trial746/catalog2-pin.json": "ee1c87a62ea33b6f69833b8849672faa1ffaaf4f71eefa47e5dc5141f8591b6f",
+    "checked751/collect2.py": "ab8a34d2fbfa7eadbfeef56076add630ae972df039009e0c238dde656d03d836",
+    "checked751/grid2.log": "b489b23f6cfb275fbf86d828c18798515311a39e258b2fd2a182779e0f51f8ee",
+    "checked751/grid2/unit1.txt": "f3ad433e88ab0b8c1b336af8dd2efdfb7c2ab13b113800d4cd13c284b8d4646c",
+    "checked751/grid1/clang-dynamic-run.txt": "0283402021900819a4e45f38879b792c938d8ecd293e7e7d05b73a69a075666c",
+    "checked751/dll/link3.json": "7ab72c1f89b1d1a17fee0138addb3d988cc8e3d445a09fa16afcc984832fbdfe",
+    "checked751/dll/imports.txt": "05a1e469afeca6b384c122a6446031edef9e386bd5e37504337a62b983c14301",
+    "checked751/dll/import.c": "cd0153e2055416339881b70e5d3665b9d89e1bb004976ad3d5e48897875c4c98",
+    "checked751/dll/link3.exe": "f2fe4b93a48d26c09e6bbd1d950e18b8eb8794916380e770b727d104314b3e43",
+    "checked751/emit/cost.c": "b9de2f2ad003ef461171532f5e2ffd97b0e450f7a00b2cfa34e2bac83cd758f7"
+  },
+  "sourceSha256": {
+    "test/xrt/checked/cost.xl": "e8386e83de7ea76521977ffccbdd0030599c0dc877b0b5279bab2ecd97e71f7a",
+    "test/xrt/checked/xcron_cost.h": "1b6040e68f4aa7a1479489d750e993df3040077702a4852e4a79d9f1fbc6fd28",
+    "test/xrt/checked/xcron_cost.c": "24ecc53a484307e8e565adeab66a6ecb4730cd070b140cecaabb1c7f9642ad0e",
+    "tools/check_xcron_cost.py": "5aeeb83094329b0270d0f7d77a1b79a2e077544fa848472ba3abe3c7dcefca73",
+    "tools/test_check_xcron_cost.py": "adb3b1e22d56a70d8d2d2094f137c5f35a340adc939ba0abe406a080037d9484"
+  }
+}
