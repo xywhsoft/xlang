@@ -1,0 +1,219 @@
+{
+  "scope": "Windows 895 optimized candidate. Isolated upgrade, no installation into the production directory.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-trial895-view-20261228.json",
+  "runtimeSha256": "5b6d29851afb2df8193e93e5e363780cf899984c374feb6a9887ea5a15bd4bbf",
+  "declarations": {
+    "aliases": 161,
+    "callbackFields": 85,
+    "callbacks": 118,
+    "enumerators": 2372,
+    "fields": 5375,
+    "functions": 3352,
+    "inline": 42,
+    "macros": 704,
+    "records": 1190
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3073,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "constantAssertions": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 122,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 176,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "runtimeSymbols": 69,
+  "originalCombinedSymbols": 69,
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ],
+    "runtimeSha256": "5f936a69b39a98a513ed5d2fe1fead5380be7e1b9518c44855c6a3e8926de494"
+  },
+  "oldTree": {
+    "examples": "5287943d224042f48249df52e96beafbc19f3be5e201d54a1cd7ef909de61d92",
+    "extlibs": "a9d8cca93cb305e30568aaa869ba8e0a464c98c316254a09bf641cc291257d1f"
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "residentXacme": {
+    "programs": 16,
+    "observed": 42,
+    "zero": [
+      "xrtAcmeClientIssue"
+    ]
+  },
+  "volc": {
+    "privateVerifier": true,
+    "actions": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "runs": 13,
+    "manualDeployment": false
+  },
+  "notes": [
+    "Full native declaration lists and consumer outputs are retained with their per-kit digests. Constant assertions are counted per package.",
+    "The existing xge_shape_ex dependency inconsistency is outside the XRT package migration and remains unchanged.",
+    "The legacy extension tree changed between the two independent rehearsals. Each copy was checked against its own preserved package hashes."
+  ],
+  "migrationEvidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/upgrade626",
+  "migrationEvidenceSha256": {
+    "upgrade1-staged/report.json": "671b8dc80c584c95e794a4f5478dce52fd7dcf9715acaa97d66463ada43e715e",
+    "upgrade1.txt": "42d076ece47f8163f32cbfb193b16a454d330c5f86c6a1840329d9d9bf9e8e65",
+    "upgrade1.log": "dab755cd84b969925f5056044e7145689fb59c1e6eec5f2c638a6aa688787b94",
+    "volc1/report.json": "00f11c91257d1eaa9c77eb1757c1235091a812702af660439524e454e2e23b39",
+    "after.py": "5ced8d446f11def11afc17ed6bda23068a2b029e11bbd85956565f215c03b7cb",
+    "volc.py": "0c9de126cc10605d7b039b964bf7faa66da0fcdff584a96c8a07307251b815dc",
+    "upgrade1/combined.json": "184b00fb1bbd53f2e8423b06353cc3d3359ec08b2e91b6eb2f5d42a1588da0fe",
+    "upgrade1/host.json": "e5f365870b33138801f951b0b0bba47f7d68e00518bb8672f20789066241ec94",
+    "upgrade1/lessons.json": "fa387a872a3a26921929c4ad9f4773b3d47c40e482057c3df202b8c46514a1de",
+    "upgrade1/pairs/results.json": "f0ee7ade3189dbc8c9efe02b0fd4fd4601322a2d4bb165907ab06dc1890273fd",
+    "upgrade1/http/report.json": "696e77f197553dc1a753ca98949a241cb5905e8900c1d0fb3995256c5d1a0b12",
+    "upgrade1/http-c/results.json": "012e26acd55c9deec130a8e7309bef27760945583ca1fd58e255a0ecfe00adef"
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "view619/stage/report.json": "49c0a7d9a164e469d4f003fc3b77c142e396ea6a1f63798a56d45fd746b1c1d2",
+    "view619/kit4/report.json": "1c40badc4321fb85405177e1aeae4c9798ec59c248551487e20243712bb337ea",
+    "view619/abi1.json": "152e67377c99647a1c99dd4afc2ac7eb62413d90bbac41e90ef0f07c107ef29b",
+    "view619/trace1.json": "04264592032b538ff641a2ada5c2b42a791659a078d9ac6e501a5fe668a7cde8",
+    "view619/joint1/report.json": "46080ef734341f7dffd33431405c12ded7af6cd06ff7b5ce53ad09f3148c0fad",
+    "view619/combined1/passed.json": "0b18f9237e9395e5f1f4a9241c6abb67b32a3f0efc363adce313fbac13651b97",
+    "view619/qualify.py": "dce046f478555fe9e866bd6a0400df249fc24626eb624e6fbd46107ef0b43b9b",
+    "view619/src/tools/check_xrt_native_runs.py": "4f21a3bad463447e65dd66472b7618c34daafb7d705818a3192dc8d197aaee89",
+    "view619/src/tools/check_xrt_kit_abi.py": "2e46b8c245edb181e88cae7083b6572d66d05fd87005eea1d90839087f1aec09",
+    "view619/src/tools/check_xrt_surfaces.py": "c3c81c7e51f89bb590e1a0ade93176aaf922bccbde65f89e749af36b0bcbd289",
+    "view619/src/tools/check_xrt_volc_transport.py": "d27218b57bb8bf1e44e54d855761d045ebf8277bcde55af29aac4fa608fdd890",
+    "profile624/calls5/inputs.json": "04186531e5584d0a62bebc42011c6341fbfdca5ab56a050a917bbb5789281d49",
+    "profile624/calls5/report.json": "133a69763a7d28a50975111d1b2df8b33660fbe982c76cdc427e185ead0fceac",
+    "view619/src/tools/check_xrt_upgrade.py": "4b97887bd664f6e15b3f86403a812f296b7783d5f25ba1ac15cce905032c74a6"
+  },
+  "changedPreservedPackages": [
+    "fix",
+    "json.patch",
+    "uia"
+  ],
+  "sourceSha256": {}
+}
