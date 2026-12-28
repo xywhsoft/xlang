@@ -1,0 +1,718 @@
+diff --git a/examples/extlibs/ui/ui_auto_c.c b/examples/extlibs/ui/ui_auto_c.c
+--- a/examples/extlibs/ui/ui_auto_c.c
++++ b/examples/extlibs/ui/ui_auto_c.c
+@@ -1,5 +1,5 @@
+ #define XRT_MODULE_JSON_READ
+-#include "../../extlibs/uia/include/uia.h"
++#include "../../../extlibs/uia/include/uia.h"
+ #include <windows.h>
+ #include <stdio.h>
+ #include <string.h>
+diff --git a/examples/extlibs/ui/uia_quick_c.c b/examples/extlibs/ui/uia_quick_c.c
+--- a/examples/extlibs/ui/uia_quick_c.c
++++ b/examples/extlibs/ui/uia_quick_c.c
+@@ -1,4 +1,4 @@
+-#include "../../extlibs/uia/include/uia.h"
++#include "../../../extlibs/uia/include/uia.h"
+ #include <stdio.h>
+ 
+ int main(void)
+diff --git a/extlibs/ui.auto/README.md b/extlibs/ui.auto/README.md
+--- a/extlibs/ui.auto/README.md
++++ b/extlibs/ui.auto/README.md
+@@ -41,10 +41,10 @@
+ 多段包名用于类型声明时请用导入别名：`import ui.auto as uiauto`。
+ 定位器只保存筛选条件，不持有 UIA 原生句柄；`uia` 的生命周期规则不变。
+ 
+-从 `release` 运行：
++在 `release/win_x64` 下运行以下命令
+ 
+ ```powershell
+-./xl.exe run examples/extlibs/ui_auto.xl
++./xl.exe run examples/extlibs/ui/ui_auto.xl
+ powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/ui.auto/test/check.ps1 -SkipAot
+ ```
+ 
+@@ -52,7 +52,7 @@
+ 和截图四份 AOT；范例与 C/XLang JIT 对照，截图复用同一像素断言。
+ 只有显式 `-SkipAot` 才跳过 AOT。当前发布版结果见本页开头。
+ 
+-对照 C 范例为 `examples/extlibs/ui_auto_c.c`，直接使用 `uia` 的 C API
++对照 C 范例为 `examples/extlibs/ui/ui_auto_c.c`，直接使用 `uia` 的 C API
+ 组合控件类、类型与进程条件，并与 XLang 范例一样完成输入、读取和按钮点击。
+ `extlibs/ui.auto/examples/screenshot_c.c` 则只调用 `uia`、`opencv` 的公开 C API，
+ 截取目标控件、保存 PNG 并回读验证尺寸；包级门禁同时检查截图中的文字像素。
+diff --git a/extlibs/ui.auto/test/check.ps1 b/extlibs/ui.auto/test/check.ps1
+--- a/extlibs/ui.auto/test/check.ps1
++++ b/extlibs/ui.auto/test/check.ps1
+@@ -6,7 +6,10 @@
+ $release = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+ $xl = Join-Path $release 'xl.exe'
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+-$workRoot = Join-Path $release 'build/test'
++$root = (Resolve-Path -LiteralPath (Join-Path $release '../..')).Path
++$xrtDir = Join-Path $root 'lib/xrt'
++$runner = Join-Path $root 'tools/run_extlib_c.ps1'
++$workRoot = Join-Path $root 'build/test'
+ $work = Join-Path $workRoot ('ui_auto_' + [guid]::NewGuid().ToString('N'))
+ $imagePath = Join-Path $work 'screenshot.png'
+ 
+@@ -39,20 +42,20 @@
+ try {
+     [void][IO.Directory]::CreateDirectory($work)
+     & $gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only `
+-        '-I../lib/xrt' examples/extlibs/ui_auto_c.c
++        "-I$xrtDir" examples/extlibs/ui/ui_auto_c.c
+     if ($LASTEXITCODE -ne 0) { throw 'ui.auto C example GCC syntax check failed' }
+     & $gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only `
+-        '-I../lib/xrt' extlibs/ui.auto/examples/screenshot_c.c
++        "-I$xrtDir" extlibs/ui.auto/examples/screenshot_c.c
+     if ($LASTEXITCODE -ne 0) { throw 'ui.auto C screenshot GCC syntax check failed' }
+     & $gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only `
+-        '-I../lib/xrt' extlibs/ui.auto/test/external_window.c
++        "-I$xrtDir" extlibs/ui.auto/test/external_window.c
+     if ($LASTEXITCODE -ne 0) { throw 'ui.auto external window GCC syntax check failed' }
+     & $gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only `
+-        '-I../lib/xrt' extlibs/ui.auto/test/cross_process_c.c
++        "-I$xrtDir" extlibs/ui.auto/test/cross_process_c.c
+     if ($LASTEXITCODE -ne 0) { throw 'ui.auto C cross-process GCC syntax check failed' }
+     $xlExample = @()
+     foreach ($file in @(
+-        'examples/extlibs/ui_auto.xl',
++        'examples/extlibs/ui/ui_auto.xl',
+         'extlibs/ui.auto/test/boundaries.xl',
+         'extlibs/ui.auto/test/named_type.xl',
+         'extlibs/ui.auto/test/screenshot.xl'
+@@ -60,7 +63,7 @@
+         Write-Host "Run $file"
+         if ($file -eq 'extlibs/ui.auto/test/screenshot.xl') {
+             & $xl run $file -- $imagePath
+-        } elseif ($file -eq 'examples/extlibs/ui_auto.xl') {
++        } elseif ($file -eq 'examples/extlibs/ui/ui_auto.xl') {
+             $xlExample = @(& $xl run $file)
+         } else {
+             & $xl run $file
+@@ -69,12 +72,12 @@
+     }
+     $fixtureExe = Join-Path $work 'external_window.exe'
+     & $xl build extlibs/ui.auto/test/external_window.c `
+-        extlibs/uia/x_uia_artifact.c --inc-path ../lib/xrt `
++        extlibs/uia/x_uia_artifact.c --inc-path $xrtDir `
+         --link ole32 --link oleaut32 --link user32 -o $fixtureExe
+     if ($LASTEXITCODE -ne 0) { throw 'external window fixture build failed' }
+     $crossProcessCExe = Join-Path $work 'cross_process_c.exe'
+     & $xl build extlibs/ui.auto/test/cross_process_c.c `
+-        extlibs/uia/x_uia_artifact.c --inc-path ../lib/xrt `
++        extlibs/uia/x_uia_artifact.c --inc-path $xrtDir `
+         --link ole32 --link oleaut32 --link user32 -o $crossProcessCExe
+     if ($LASTEXITCODE -ne 0) { throw 'ui.auto C cross-process build failed' }
+     $crossProcessExe = Join-Path $work 'cross_process.exe'
+@@ -125,8 +128,8 @@
+         }
+         $fixture.Dispose()
+     }
+-    $cExample = @(& (Join-Path $release '../tools/run_extlib_c.ps1') -Package uia `
+-        -Source 'release/examples/extlibs/ui_auto_c.c'
++    $cExample = @(& $runner -RuntimeDirectory $release -Package uia `
++        -Source (Join-Path $release 'examples/extlibs/ui/ui_auto_c.c')
+     )
+     if ($LASTEXITCODE -ne 0) { throw 'ui.auto C comparison example failed' }
+     if ([string]::Join("`n", $xlExample) -cne [string]::Join("`n", $cExample)) {
+@@ -136,8 +139,8 @@
+     Confirm-Screenshot $imagePath
+     Push-Location $work
+     try {
+-        $cScreenshot = @(& (Join-Path $release '../tools/run_extlib_c.ps1') -Package ui.auto `
+-            -Source 'release/extlibs/ui.auto/examples/screenshot_c.c')
++        $cScreenshot = @(& $runner -RuntimeDirectory $release -Package ui.auto `
++            -Source (Join-Path $release 'extlibs/ui.auto/examples/screenshot_c.c'))
+         if ($LASTEXITCODE -ne 0 -or [string]::Join("`n", $cScreenshot) -cne 'ui.auto C screenshot ok') {
+             throw "ui.auto C screenshot failed: $cScreenshot"
+         }
+@@ -153,7 +156,7 @@
+         if ($LASTEXITCODE -ne 0) { throw 'ui.auto core AOT run failed' }
+ 
+         $exampleExe = Join-Path $work 'ui_auto_example.exe'
+-        & $xl build examples/extlibs/ui_auto.xl -o $exampleExe
++        & $xl build examples/extlibs/ui/ui_auto.xl -o $exampleExe
+         if ($LASTEXITCODE -ne 0) { throw 'ui.auto example AOT build failed' }
+         $aotExample = @(& $exampleExe)
+         if ($LASTEXITCODE -ne 0) { throw 'ui.auto example AOT run failed' }
+diff --git a/extlibs/uia/README.md b/extlibs/uia/README.md
+--- a/extlibs/uia/README.md
++++ b/extlibs/uia/README.md
+@@ -45,7 +45,7 @@
+ - `Events.poll_callback(handler, timeout_ms)` 从 UIA 事件队列取出 JSON，再调用 XLang 函数；回调返回值原样传回。`test/test_uia_focus_callback.xl` 演示具名函数处理真实焦点变化。
+ - `Process`、`TestWindow`、`Condition`、`Element`、`Events` 是拥有型句柄；XLang 自动析构，`release()` 可提前释放且再次调用返回 false。C 调用方必须使用对应的 `x_uia_*_release`；`xvalue` 元素数组中的每个原生句柄也须单独释放。
+ - UIA 上下文绑定首次使用它的线程；`Element`、`Condition`、`Events` 句柄及所有 UIA 操作只能在该线程使用。其他线程的调用会拒绝；如需交接，请在原线程释放所有句柄并调用 `uia.shutdown()`，再由新线程初始化。
+-- `shutdown()` 在仍有 UIA 句柄时拒绝卸载。C 返回的文本借用进程内缓冲，下次 UIA 调用前复制；`last_error()` 也是进程全局状态，不要跨线程持有。
++- `shutdown()` 在仍有 UIA 句柄或轮询尚未返回时拒绝卸载。所有句柄均已释放后，如果系统回调仍持有事件队列引用，最多等待约 500 毫秒。超时会保留上下文并报告 `event references are still pending`，请在原线程稍后重试，成功前勿卸载模块。C 返回的文本借用进程内缓冲，下次 UIA 调用前复制；`last_error()` 也是进程全局状态，不要跨线程持有。
+ - 对应的 `_owned` C 文本接口返回独立的 XRT 分配，调用方用 `xrtFree` 释放；XLang 的属性文本、快照、缓存子树、定位器和事件 JSON 直接接管这份分配。原 C 借用接口和调用约定不变；版本号、错误消息及固定短矩形 JSON 仍为借用接口。
+ - UIA 的 BSTR 文本转换按需扩容，`shutdown()` 释放该缓冲；不再因旧 8 KiB 槽而返回空文本。内嵌 NUL 或非法 UTF-16 明确报错，内存不足保留内存错误。文本仍只在当前 UIA 线程、下一次相关调用前借用。
+ - 快照、缓存快照和事件 JSON 按需扩容，完整输出上限为 16 MiB；超限或分配失败返回 `{}` 并设置错误，不返回截断的 JSON。快照中的名称、自动化 ID 和类名不再受旧 1 KiB 属性缓冲限制。
+@@ -55,11 +55,11 @@
+ - `Element.wait_window_closed(timeout_ms)` 在窗口仍打开且超时时返回 `false`、不设置错误；关闭后返回 `true`。无效元素与查询 HWND 失败仍报错。`timeout_ms <= 0` 使用当前默认 5 秒等待。
+ - 测试窗口关闭并确认线程退出后，公开的 HWND getter 返回空指针；随后请求焦点不再假报成功。焦点消息投递失败也返回错误。重复 `close()` 仍可成功，现有句柄仍可 `release()`。
+ 
+-从 `release` 运行：
++在 `release/win_x64` 下运行以下命令
+ 
+ ```powershell
+-./xl.exe run examples/extlibs/uia_quick.xl
+-./xl.exe run examples/extlibs/uia_quick_c.c extlibs/uia/x_uia_artifact.c --link user32 --link ole32 --link oleaut32
++./xl.exe run examples/extlibs/ui/uia_quick.xl
++./xl.exe run examples/extlibs/ui/uia_quick_c.c extlibs/uia/x_uia_artifact.c --link user32 --link ole32 --link oleaut32
+ powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/uia/test/check.ps1 -StrictC
+ ```
+ 
+diff --git a/extlibs/uia/test/check.ps1 b/extlibs/uia/test/check.ps1
+--- a/extlibs/uia/test/check.ps1
++++ b/extlibs/uia/test/check.ps1
+@@ -5,17 +5,20 @@
+ 
+ $release = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
+ $xl = Join-Path $release 'xl.exe'
+-$workRoot = [IO.Path]::GetFullPath((Join-Path $release '../build/test'))
++$root = (Resolve-Path -LiteralPath (Join-Path $release '../..')).Path
++$xrtDir = Join-Path $root 'lib/xrt'
++$workRoot = Join-Path $root 'build/test'
+ $work = Join-Path $workRoot ('uia_guard_' + [guid]::NewGuid().ToString('N'))
+ [void][IO.Directory]::CreateDirectory($work)
+-$root = [IO.Path]::GetFullPath((Join-Path $release '..'))
+ $inputs = @('extlibs/uia', 'include') | ForEach-Object {
+     Get-ChildItem (Join-Path $release $_) -Recurse -File | ForEach-Object FullName
+ }
+-$inputs += @('xl.exe', 'xl.dll', 'xlc.dll', 'examples/extlibs/uia.xl',
+-    'examples/extlibs/uia_quick.xl', 'examples/extlibs/uia_quick_c.c') |
++$inputs += @('xl.exe', 'xl.dll', 'xlc.dll', 'examples/extlibs/ui/uia.xl',
++    'examples/extlibs/ui/uia_quick.xl', 'examples/extlibs/ui/uia_quick_c.c') |
+     ForEach-Object { Join-Path $release $_ }
+-$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h') | ForEach-Object { Join-Path $root $_ }
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
++$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h',
++    'tools/extlib_smoke_process.ps1', 'tools/xlir_native_process.ps1') | ForEach-Object { Join-Path $root $_ }
+ $hashes = @{}
+ foreach ($file in $inputs) { $hashes[$file] = (Get-FileHash -LiteralPath $file).Hash }
+ $hashes | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $work 'inputs.before.json')
+@@ -23,21 +26,17 @@
+ 
+ function Invoke-Program([string]$Label, [string]$Program, [string[]]$Arguments) {
+     Write-Host $Label
+-    $previous = $ErrorActionPreference
+-    try {
+-        $ErrorActionPreference = 'Continue'
+-        $output = @(& $Program @Arguments 2>&1 | ForEach-Object { $_.ToString() })
+-        $code = $LASTEXITCODE
+-    } finally {
+-        $ErrorActionPreference = $previous
++    # 按标准输出核对范例，诊断单独记录。失败和超时由实际子进程状态判定。
++    $r = Invoke-ExtlibSmokeProcess $Program $Arguments $release 180 @{ TMP=$work; TEMP=$work }
++    [IO.File]::AppendAllText((Join-Path $work 'commands.log'),
++        "${Label}: $Program $($Arguments -join ' ')`nstatus=$($r.status) exit=$($r.exitCode)`n" +
++        "stdout=$($r.stdout)`nstderr=$($r.stderr)`n")
++    if ($r.stderr) { [Console]::Error.WriteLine($r.stderr.TrimEnd()) }
++    if ($r.status -ne 'pass' -or $r.exitCode -ne 0) {
++        Write-Host $r.stdout
++        throw "$Label failed ($($r.status), exit=$($r.exitCode))"
+     }
+-    [IO.File]::AppendAllText((Join-Path $work 'commands.log'),
+-        "${Label}: $Program $($Arguments -join ' ')`nexit=$code`n$($output -join "`n")`n")
+-    if ($code -ne 0) {
+-        $output | ForEach-Object { Write-Host $_ }
+-        throw "$Label failed with exit code $code"
+-    }
+-    return ($output | Out-String).Trim()
++    return $r.stdout.Replace("`r`n", "`n").Trim()
+ }
+ 
+ function Invoke-Checked([string]$Label, [string[]]$Arguments) {
+@@ -51,7 +50,7 @@
+     if ($cSmoke -ne 'uia C smoke: PASS') { throw 'unexpected C smoke output' }
+     $closeC = Invoke-Checked 'C close/wait' @('run',
+         'extlibs/uia/test/window_close_c.c', 'extlibs/uia/x_uia_artifact.c',
+-        '--inc-path', '../lib/xrt', '--link', 'user32', '--link', 'ole32', '--link', 'oleaut32')
++        '--inc-path', $xrtDir, '--link', 'user32', '--link', 'ole32', '--link', 'oleaut32')
+     $closeXL = Invoke-Checked 'XLang close/wait' @('run', 'extlibs/uia/test/window_close.xl')
+     if ($closeC -cne 'uia close/wait ok' -or $closeXL -cne $closeC) {
+         throw 'C/XLang close/wait output differs'
+@@ -86,12 +85,12 @@
+     if ($generatedText -match '(?m)^[ \t]*\w+[ \t]*=[ \t]*xlir_string_copy[ \t]*\(') {
+         throw 'UIA complete ownership probe copied an adopted result'
+     }
+-    $full = Invoke-Checked 'XLang full example' @('run', 'examples/extlibs/uia.xl')
++    $full = Invoke-Checked 'XLang full example' @('run', 'examples/extlibs/ui/uia.xl')
+     if ($full -ne 'uia extlib ok') { throw 'unexpected full example output' }
+ 
+-    $xlExample = Invoke-Checked 'XLang paired example' @('run', 'examples/extlibs/uia_quick.xl')
++    $xlExample = Invoke-Checked 'XLang paired example' @('run', 'examples/extlibs/ui/uia_quick.xl')
+     $cExample = Invoke-Checked 'C paired example' @(
+-        'run', 'examples/extlibs/uia_quick_c.c', 'extlibs/uia/x_uia_artifact.c',
++        'run', 'examples/extlibs/ui/uia_quick_c.c', 'extlibs/uia/x_uia_artifact.c',
+         '--link', 'user32', '--link', 'ole32', '--link', 'oleaut32'
+     )
+     if ($xlExample -cne $cExample) { throw "C/XLang output differs: $xlExample / $cExample" }
+@@ -99,7 +98,6 @@
+     if ($StrictC) {
+         $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+         $outputExe = Join-Path $work 'uia_c_test.exe'
+-        $xrtDir = (Resolve-Path (Join-Path $release '../lib/xrt')).Path
+         [void](Invoke-Program 'GCC version' $gcc @('--version'))
+         [void](Invoke-Program 'GCC close/wait syntax' $gcc @('-std=c11', '-Wall', '-Wextra',
+             '-Werror', '-fsyntax-only', "-I$xrtDir", (Join-Path $release 'extlibs/uia/test/window_close_c.c')))
+@@ -117,21 +115,21 @@
+         [void](Invoke-Checked 'XLang close/wait AOT build' @('build',
+             'extlibs/uia/test/window_close.xl', '-o', $closeAot))
+         $closeOutput = Invoke-Program 'XLang close/wait AOT' $closeAot @()
+-        if ($LASTEXITCODE -ne 0 -or ($closeOutput | Out-String).Trim() -cne $closeC) {
++        if (($closeOutput | Out-String).Trim() -cne $closeC) {
+             throw 'XLang close/wait AOT output differs from C/JIT'
+         }
+         $implicitAot = Join-Path $work 'implicit_handles.exe'
+         [void](Invoke-Checked 'XLang implicit handles AOT build' @('build',
+             'extlibs/uia/test/test_uia_implicit_handles.xl', '-o', $implicitAot))
+         $implicitOutput = Invoke-Program 'XLang implicit handles AOT' $implicitAot @()
+-        if ($LASTEXITCODE -ne 0 -or ($implicitOutput | Out-String).Trim() -cne $implicit) {
++        if (($implicitOutput | Out-String).Trim() -cne $implicit) {
+             throw 'XLang implicit handles AOT output differs from JIT'
+         }
+         $focusAot = Join-Path $work 'focus_callback.exe'
+         [void](Invoke-Checked 'XLang focus callback AOT build' @('build',
+             'extlibs/uia/test/test_uia_focus_callback.xl', '-o', $focusAot))
+         $focusOutput = Invoke-Program 'XLang focus callback AOT' $focusAot @()
+-        if ($LASTEXITCODE -ne 0 -or ($focusOutput | Out-String).Trim() -cne $focus) {
++        if (($focusOutput | Out-String).Trim() -cne $focus) {
+             throw 'XLang focus callback AOT output differs from JIT'
+         }
+         $aot = Join-Path $work 'aot_core.exe'
+@@ -140,17 +138,17 @@
+ 
+         $fullAot = Join-Path $work 'uia_full.exe'
+         [void](Invoke-Checked 'XLang full example AOT build' @('build',
+-            'examples/extlibs/uia.xl', '-o', $fullAot))
++            'examples/extlibs/ui/uia.xl', '-o', $fullAot))
+         $fullOutput = Invoke-Program 'XLang full example AOT' $fullAot @()
+-        if ($LASTEXITCODE -ne 0 -or ($fullOutput | Out-String).Trim() -cne $full) {
++        if (($fullOutput | Out-String).Trim() -cne $full) {
+             throw 'XLang full example AOT output differs from JIT'
+         }
+ 
+         $pairedAot = Join-Path $work 'uia_quick.exe'
+         [void](Invoke-Checked 'XLang paired example AOT build' @('build',
+-            'examples/extlibs/uia_quick.xl', '-o', $pairedAot))
++            'examples/extlibs/ui/uia_quick.xl', '-o', $pairedAot))
+         $pairedOutput = Invoke-Program 'XLang paired example AOT' $pairedAot @()
+-        if ($LASTEXITCODE -ne 0 -or ($pairedOutput | Out-String).Trim() -cne $cExample) {
++        if (($pairedOutput | Out-String).Trim() -cne $cExample) {
+             throw 'XLang paired example AOT output differs from C'
+         }
+         foreach ($name in @('owned_results', 'owned_probe')) {
+diff --git a/extlibs/uia/test/test_uia.c b/extlibs/uia/test/test_uia.c
+--- a/extlibs/uia/test/test_uia.c
++++ b/extlibs/uia/test/test_uia.c
+@@ -22,6 +22,161 @@
+ #include "../x_uia_artifact.c"
+ #undef SysAllocStringLen
+ #undef calloc
++
++/* 模拟 UIA 已移除订阅，但回调线程尚持有最后一个 COM 引用。 */
++typedef struct XUiaReleaseProbe {
++	IUIAutomationFocusChangedEventHandler* handler;
++	HANDLE ready;
++	HANDLE start;
++} XUiaReleaseProbe;
++
++static DWORD WINAPI x_uia_test_late_release(void* context)
++{
++	XUiaReleaseProbe* probe = (XUiaReleaseProbe*)context;
++	SetEvent(probe->ready);
++	if ( WaitForSingleObject(probe->start, 15000u) == WAIT_OBJECT_0 ) Sleep(30u);
++	probe->handler->lpVtbl->Release(probe->handler);
++	return 0u;
++}
++
++static int x_uia_test_callback_shutdown(void)
++{
++	XUiaEvents* events = (XUiaEvents*)x_uia_events_create();
++	XUiaReleaseProbe probe = {0};
++	HANDLE worker = NULL;
++	int ok = 0;
++	if ( events == NULL ) return 0;
++	if ( !x_uia_events_subscribe_focus_changed(events) ) {
++		x_uia_events_release(events);
++		return 0;
++	}
++	probe.handler = (IUIAutomationFocusChangedEventHandler*)events->focus_handler;
++	probe.handler->lpVtbl->AddRef(probe.handler);
++	if ( !x_uia_events_release(events) || x_uia_shutdown() != 0 ||
++		strstr(x_uia_last_error(), "event references are still pending") == NULL ) goto cleanup;
++	/* 先等线程完成初始化，避免把装入 DLL 的耗时计入回调的 500 ms 期限。 */
++	probe.ready = CreateEventW(NULL, TRUE, FALSE, NULL);
++	probe.start = CreateEventW(NULL, TRUE, FALSE, NULL);
++	if ( !probe.ready || !probe.start ) goto cleanup;
++	worker = CreateThread(NULL, 0, x_uia_test_late_release, &probe, 0, NULL);
++	if ( worker == NULL ) goto cleanup;
++	if ( WaitForSingleObject(probe.ready, 10000u) == WAIT_OBJECT_0 ) {
++		SetEvent(probe.start);
++		ok = x_uia_shutdown();
++		if ( !ok ) fprintf(stderr, "UIA late callback shutdown failed: %s\n", x_uia_last_error());
++	}
++cleanup:
++	if ( worker != NULL ) {
++		SetEvent(probe.start);
++		WaitForSingleObject(worker, INFINITE);
++		CloseHandle(worker);
++	} else {
++		probe.handler->lpVtbl->Release(probe.handler);
++	}
++	if ( probe.ready ) CloseHandle(probe.ready);
++	if ( probe.start ) CloseHandle(probe.start);
++	if ( !ok ) x_uia_shutdown();
++	return ok;
++}
++
++/* 用受控提供程序分别验证短暂断开、零等待、永久失败和内存错误。 */
++typedef struct XUiaFindProbe {
++	IUIAutomationElement element;
++	IUIAutomationElement* match;
++	HRESULT failure;
++	int calls;
++} XUiaFindProbe;
++
++static HRESULT STDMETHODCALLTYPE x_uia_test_find_first(IUIAutomationElement* self, enum TreeScope scope,
++	IUIAutomationCondition* condition, IUIAutomationElement** item)
++{
++	XUiaFindProbe* probe = (XUiaFindProbe*)self;
++	(void)scope;
++	(void)condition;
++	*item = NULL;
++	if ( ++probe->calls == 1 || probe->match == NULL ) return probe->failure;
++	probe->match->lpVtbl->AddRef(probe->match);
++	*item = probe->match;
++	return S_OK;
++}
++
++static int x_uia_test_find_recovery(XUiaElement* root, void* condition)
++{
++	static IUIAutomationElementVtbl table = { .FindFirst = x_uia_test_find_first };
++	XUiaFindProbe probe = {0};
++	XUiaElement source = *root;
++	void* result;
++	probe.element.lpVtbl = &table;
++	probe.match = root->element;
++	probe.failure = RPC_E_SERVER_DIED_DNE;
++	source.element = &probe.element;
++	result = x_uia_element_find_first(&source, condition, 4, 1000);
++	if ( result == NULL ) {
++		fprintf(stderr, "FindFirst recovery failed after %d calls: %s\n", probe.calls, x_uia_last_error());
++		return 0;
++	}
++	if ( !x_uia_element_release(result) || probe.calls != 2 ) return 0;
++	probe.calls = 0;
++	if ( x_uia_element_find_first(&source, condition, 4, 0) != NULL || probe.calls != 1 ||
++		strstr(x_uia_last_error(), "0x80010012") == NULL ) return 0;
++	xrtClearError();
++	probe.calls = 0;
++	probe.failure = E_OUTOFMEMORY;
++	if ( x_uia_element_find_first(&source, condition, 4, 1000) != NULL || probe.calls != 1 ||
++		!x_uia_has_memory_error() ) return 0;
++	xrtClearError();
++	probe.match = NULL;
++	probe.failure = RPC_E_SERVER_DIED_DNE;
++	if ( x_uia_element_find_first(&source, condition, 4, 60) != NULL ||
++		strstr(x_uia_last_error(), "0x80010012") == NULL ) return 0;
++	xrtClearError();
++	return 1;
++}
++
++/* 外部窗口更新时，第一次枚举可能暂时不包含刚刚取得父节点的控件。 */
++typedef struct XUiaWalkerProbe {
++	IUIAutomationTreeWalker walker;
++	IUIAutomationElement* child;
++	HRESULT status;
++	int calls;
++} XUiaWalkerProbe;
++
++static HRESULT STDMETHODCALLTYPE x_uia_test_first_child(IUIAutomationTreeWalker* self,
++	IUIAutomationElement* parent, IUIAutomationElement** child)
++{
++	XUiaWalkerProbe* probe = (XUiaWalkerProbe*)self;
++	(void)parent;
++	*child = NULL;
++	if ( ++probe->calls > 1 && probe->child != NULL && SUCCEEDED(probe->status) ) {
++		probe->child->lpVtbl->AddRef(probe->child);
++		*child = probe->child;
++	}
++	return probe->status;
++}
++
++static int x_uia_test_locator_refresh(XUiaElement* parent, XUiaElement* target)
++{
++	static IUIAutomationTreeWalkerVtbl table = { .GetFirstChildElement = x_uia_test_first_child };
++	XUiaWalkerProbe probe = {0};
++	probe.walker.lpVtbl = &table;
++	probe.child = target->element;
++	if ( x_uia_locator_sibling_index(&probe.walker, parent->element, target->element, "Edit", 50004) != 0 ||
++		probe.calls != 2 ) {
++		fprintf(stderr, "UIA locator refresh failed after %d scans: %s\n", probe.calls, x_uia_last_error());
++		return 0;
++	}
++	probe.calls = 0;
++	probe.child = NULL;
++	if ( x_uia_locator_sibling_index(&probe.walker, parent->element, target->element, "Edit", 50004) != -1 ||
++		probe.calls != 2 || strstr(x_uia_last_error(), "not a child") == NULL ) return 0;
++	xrtClearError();
++	probe.calls = 0;
++	probe.status = E_OUTOFMEMORY;
++	if ( x_uia_locator_sibling_index(&probe.walker, parent->element, target->element, "Edit", 50004) != -1 ||
++		probe.calls != 1 || !x_uia_has_memory_error() ) return 0;
++	xrtClearError();
++	return 1;
++}
+ 
+ typedef struct XUiaThreadCheck {
+ 	void* root;
+@@ -111,7 +266,7 @@
+ /* HRESULT OOM 不得触发后续回退；普通协议缺失仍可使用 Name。 */
+ static int x_uia_test_memory_fallback(void)
+ {
+-	static const IUIAutomationElementVtbl table = {
++	static IUIAutomationElementVtbl table = {
+ 		.Release = x_uia_memory_provider_release,
+ 		.GetCurrentPatternAs = x_uia_memory_provider_pattern,
+ 		.get_CurrentName = x_uia_memory_provider_name
+@@ -274,6 +429,7 @@
+ 		goto cleanup;
+ 	}
+ 	if ( x_uia_by_name("\xC3\x28") != NULL ) { goto cleanup; }
++	if ( !x_uia_test_find_recovery((XUiaElement*)pRoot, pName) ) { goto cleanup; }
+ 	pClass = x_uia_by_class_name("Edit");
+ 	pType = x_uia_by_control_type(50004);
+ 	if ( pClass == NULL || pType == NULL ) { goto cleanup; }
+@@ -547,6 +703,7 @@
+ 		}
+ 	}
+ 	xrtValueRelease(pChildren);
++	if ( !x_uia_test_locator_refresh((XUiaElement*)pRoot, (XUiaElement*)pFound) ) { goto cleanup; }
+ 	if ( !x_uia_test_memory_fallback() || !x_uia_test_bstr_allocation(pFound) ||
+ 		!x_uia_test_handle_allocation(pWindow, pFound) ||
+ 		!x_uia_test_owned_budgets(pFound) ) { goto cleanup; }
+@@ -574,6 +731,7 @@
+ 		x_uia_test_window_release(pWindow);
+ 	}
+ 	if ( !x_uia_shutdown() ) { iResult = 1; }
++	if ( iResult == 0 && !x_uia_test_callback_shutdown() ) { iResult = 1; }
+ 	if ( iResult == 0 ) { puts("uia C smoke: PASS"); }
+ 	return iResult;
+ }
+diff --git a/extlibs/uia/x_uia_artifact.c b/extlibs/uia/x_uia_artifact.c
+--- a/extlibs/uia/x_uia_artifact.c
++++ b/extlibs/uia/x_uia_artifact.c
+@@ -145,7 +145,9 @@
+ static IUIAutomation* g_x_uia = NULL;
+ static int g_x_uia_com_initialized = 0;
+ static volatile LONG g_x_uia_owner_thread = 0;
++/* 活动句柄及未返回的 poll 必须由宿主解除；只有已退订的队列允许短暂等待。 */
+ static volatile LONG g_x_uia_live_handles = 0;
++static volatile LONG g_x_uia_retiring_queues = 0;
+ static char g_x_uia_error[512] = "";
+ static char g_x_uia_text[8192] = "";
+ static char* g_x_uia_bstr_text = NULL;
+@@ -160,7 +162,7 @@
+ 	if ( queue->signal != NULL ) CloseHandle(queue->signal);
+ 	DeleteCriticalSection(&queue->lock);
+ 	free(queue);
+-	InterlockedDecrement(&g_x_uia_live_handles);
++	InterlockedDecrement(&g_x_uia_retiring_queues);
+ }
+ 
+ XL_EXPORT int x_uia_shutdown(void);
+@@ -644,7 +646,7 @@
+ 	IUIAutomationCondition* native = NULL;
+ 	XUiaCondition* wrapped;
+ 	PROPERTYID property_id;
+-	VARIANT value;
++	VARIANT value = {0};
+ 	BSTR text = NULL;
+ 	HRESULT hr;
+ 
+@@ -661,7 +663,6 @@
+ 		x_uia_set_error("condition: unsupported property");
+ 		return NULL;
+ 	}
+-	VariantInit(&value);
+ 	if ( kind == X_UIA_CONDITION_CONTROL_TYPE || kind == X_UIA_CONDITION_PROCESS_ID ) {
+ 		value.vt = VT_I4;
+ 		value.lVal = int_value;
+@@ -974,8 +975,9 @@
+ 	XUiaFocusHandler* handler = (XUiaFocusHandler*)self;
+ 	LONG count = InterlockedDecrement(&handler->ref_count);
+ 	if ( count == 0 ) {
+-		x_uia_events_drop_ref(handler->queue);
++		XUiaEvents* queue = handler->queue;
+ 		free(handler);
++		x_uia_events_drop_ref(queue);
+ 		return 0u;
+ 	}
+ 	return (ULONG)count;
+@@ -1013,8 +1015,9 @@
+ 	XUiaPropertyHandler* handler = (XUiaPropertyHandler*)self;
+ 	LONG count = InterlockedDecrement(&handler->ref_count);
+ 	if ( count == 0 ) {
+-		x_uia_events_drop_ref(handler->queue);
++		XUiaEvents* queue = handler->queue;
+ 		free(handler);
++		x_uia_events_drop_ref(queue);
+ 		return 0u;
+ 	}
+ 	return (ULONG)count;
+@@ -1050,6 +1053,17 @@
+ 	if ( InterlockedCompareExchange(&g_x_uia_live_handles, 0, 0) != 0 ) {
+ 		x_uia_set_error("shutdown: UIA handles are still active");
+ 		return 0;
++	}
++	/* Remove* 成功后，UIA 的回调线程仍可能持有 COM 引用。超时保留上下文供重试。 */
++	if ( InterlockedCompareExchange(&g_x_uia_retiring_queues, 0, 0) != 0 ) {
++		DWORD start = GetTickCount();
++		while ( InterlockedCompareExchange(&g_x_uia_retiring_queues, 0, 0) != 0 ) {
++			if ( (DWORD)(GetTickCount() - start) >= 500u ) {
++				x_uia_set_error("shutdown: UIA event references are still pending");
++				return 0;
++			}
++			Sleep(1u);
++		}
+ 	}
+ 	if ( g_x_uia != NULL ) {
+ 		g_x_uia->lpVtbl->Release(g_x_uia);
+@@ -1537,8 +1551,10 @@
+ 	}
+ 	/* 宿主消息可以重入 release；轮询结束前保持队列有效。 */
+ 	InterlockedIncrement(&queue->ref_count);
++	InterlockedIncrement(&g_x_uia_live_handles);
+ 	result = x_uia_events_poll_json_live(queue, timeout_ms);
+ 	x_uia_events_drop_ref(queue);
++	InterlockedDecrement(&g_x_uia_live_handles);
+ 	return result;
+ }
+ 
+@@ -1578,6 +1594,8 @@
+ 		queue->focus_handler = NULL;
+ 	}
+ 	queue->magic = 0u;
++	InterlockedIncrement(&g_x_uia_retiring_queues);
++	InterlockedDecrement(&g_x_uia_live_handles);
+ 	x_uia_events_drop_ref(queue);
+ 	x_uia_set_error("");
+ 	return 1;
+@@ -2038,13 +2056,14 @@
+ 	if ( (left == NULL) || (right == NULL) ) {
+ 		return 0;
+ 	}
+-	if ( g_x_uia != NULL ) {
+-		hr = g_x_uia->lpVtbl->CompareElements(g_x_uia, left, right, &same);
+-		if ( SUCCEEDED(hr) ) {
+-			return same ? 1 : 0;
+-		}
+-	}
+-	return left == right;
++	if ( left == right ) return 1;
++	if ( g_x_uia == NULL ) return 0;
++	hr = g_x_uia->lpVtbl->CompareElements(g_x_uia, left, right, &same);
++	if ( FAILED(hr) ) {
++		x_uia_set_hresult_error("locator compare elements", hr);
++		return -1;
++	}
++	return same ? 1 : 0;
+ }
+ 
+ static int x_uia_locator_same_signature(IUIAutomationElement* element, const char* class_name, int control_type)
+@@ -2081,28 +2100,35 @@
+ 	if ( (walker == NULL) || (parent == NULL) || (target == NULL) ) {
+ 		return 0;
+ 	}
+-	hr = walker->lpVtbl->GetFirstChildElement(walker, parent, &child);
+-	if ( FAILED(hr) ) {
+-		x_uia_set_hresult_error("locator first child", hr);
+-		return -1;
+-	}
+-	while ( SUCCEEDED(hr) && (child != NULL) ) {
+-		IUIAutomationElement* next = NULL;
+-		int same_signature = x_uia_locator_same_signature(child, class_name, control_type);
+-		if ( same_signature < 0 ) {
++	/* 父子查询间桌面树可能改变。仅在完整扫描未命中时重查一次，不沿用旧下标。 */
++	for ( int pass = 0; pass < 2; ++pass ) {
++		index = 0;
++		hr = walker->lpVtbl->GetFirstChildElement(walker, parent, &child);
++		if ( FAILED(hr) ) {
++			x_uia_set_hresult_error("locator first child", hr);
++			return -1;
++		}
++		while ( SUCCEEDED(hr) && (child != NULL) ) {
++			IUIAutomationElement* next = NULL;
++			int same_signature;
++			int same = x_uia_locator_same_element(child, target);
++			if ( same != 0 ) {
++				child->lpVtbl->Release(child);
++				return same > 0 ? index : -1;
++			}
++			same_signature = x_uia_locator_same_signature(child, class_name, control_type);
++			if ( same_signature < 0 ) {
++				child->lpVtbl->Release(child);
++				return -1;
++			}
++			if ( same_signature ) {
++				++index;
++			}
++			hr = walker->lpVtbl->GetNextSiblingElement(walker, child, &next);
+ 			child->lpVtbl->Release(child);
+-			return -1;
+-		}
+-		if ( x_uia_locator_same_element(child, target) ) {
+-			child->lpVtbl->Release(child);
+-			return index;
+-		}
+-		if ( same_signature ) {
+-			++index;
+-		}
+-		hr = walker->lpVtbl->GetNextSiblingElement(walker, child, &next);
+-		child->lpVtbl->Release(child);
+-		child = next;
++			child = next;
++		}
++		if ( FAILED(hr) ) break;
+ 	}
+ 	if ( child != NULL ) { child->lpVtbl->Release(child); }
+ 	if ( FAILED(hr) ) { x_uia_set_hresult_error("locator next sibling", hr); }
+@@ -2650,20 +2676,26 @@
+ 	do {
+ 		item = NULL;
+ 		hr = element->element->lpVtbl->FindFirst(element->element, (enum TreeScope)scope, condition->condition, &item);
+-		if ( FAILED(hr) ) {
++		/* 桌面树中的提供程序可能在查询期间退出。只重试只读查询，沿用调用者的期限。 */
++		if ( FAILED(hr) && hr != RPC_E_SERVER_DIED_DNE ) {
+ 			x_uia_set_hresult_error("find_first", hr);
+ 			return NULL;
+ 		}
+-		if ( item != NULL ) {
++		if ( SUCCEEDED(hr) && item != NULL ) {
+ 			x_uia_set_error("");
+ 			return x_uia_wrap_element(item);
+ 		}
+ 		now = GetTickCount();
+-		if ( effective_timeout <= 0 || (int)(now - started) >= effective_timeout ) {
+-			break;
+-		}
+-		Sleep(50);
+-	} while ( 1 );
++		if ( (DWORD)(now - started) >= (DWORD)effective_timeout ) break;
++		{
++			DWORD remaining = (DWORD)effective_timeout - (now - started);
++			Sleep(remaining < 50u ? remaining : 50u);
++		}
++	} while ( (DWORD)(GetTickCount() - started) < (DWORD)effective_timeout );
++	if ( FAILED(hr) ) {
++		x_uia_set_hresult_error("find_first", hr);
++		return NULL;
++	}
+ 	snprintf(g_x_uia_error, sizeof(g_x_uia_error), "find_first: timeout after %d ms", effective_timeout);
+ 	return NULL;
+ }

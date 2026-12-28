@@ -41,10 +41,10 @@ JSON 字段类型必须正确；显式 `null` 不等同于缺失字段，字符�
 多段包名用于类型声明时请用导入别名：`import ui.auto as uiauto`。
 定位器只保存筛选条件，不持有 UIA 原生句柄；`uia` 的生命周期规则不变。
 
-从 `release` 运行：
+在 `release/win_x64` 下运行以下命令
 
 ```powershell
-./xl.exe run examples/extlibs/ui_auto.xl
+./xl.exe run examples/extlibs/ui/ui_auto.xl
 powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/ui.auto/test/check.ps1 -SkipAot
 ```
 
@@ -52,7 +52,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/ui.auto/test/check.p
 和截图四份 AOT；范例与 C/XLang JIT 对照，截图复用同一像素断言。
 只有显式 `-SkipAot` 才跳过 AOT。当前发布版结果见本页开头。
 
-对照 C 范例为 `examples/extlibs/ui_auto_c.c`，直接使用 `uia` 的 C API
+对照 C 范例为 `examples/extlibs/ui/ui_auto_c.c`，直接使用 `uia` 的 C API
 组合控件类、类型与进程条件，并与 XLang 范例一样完成输入、读取和按钮点击。
 `extlibs/ui.auto/examples/screenshot_c.c` 则只调用 `uia`、`opencv` 的公开 C API，
 截取目标控件、保存 PNG 并回读验证尺寸；包级门禁同时检查截图中的文字像素。

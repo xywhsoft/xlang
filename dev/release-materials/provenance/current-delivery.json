@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localUiaEvents": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-uia-events-20261228.json",
+    "provenanceSha256": "c5a1d1fd77024f97d919368a1f65846ba3ab67019a5f824952e4394275ff7db9",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localEpubLinesLinux": {
     "date": "2026-12-28",
     "platform": "linux_x64",

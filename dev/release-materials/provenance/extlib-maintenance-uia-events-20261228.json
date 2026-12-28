@@ -1,0 +1,370 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/ui.auto",
+  "scope": [
+    "uia",
+    "ui.auto"
+  ],
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "release/win_x64/examples/extlibs/ui/ui_auto.xl": "2bada6a6560de3a2a302bea068fca853270abc4dca5e76d02c54421b675c810a",
+    "release/win_x64/examples/extlibs/ui/ui_auto_c.c": "5d2ade475e637ba4fdd6d0d2b81fe270d9063196b3fec53c2b4847d020970d6d",
+    "release/win_x64/examples/extlibs/ui/uia.xl": "5a92e697df52938c3dc4590bf2183e753c5692d7b66ea64d0557b415dac977e9",
+    "release/win_x64/examples/extlibs/ui/uia_quick.xl": "0a1d66fc8d5e9203ec2e7158038062012cb5d90a8a695e58459be83f093d4c47",
+    "release/win_x64/examples/extlibs/ui/uia_quick_c.c": "1b45b10d3f83bedd4a39bc330ae0bcc6d214cc38fd49bf338cb2e0317abb1aad",
+    "examples/learn/extlibs/uia/01_read_an_edit_value_after_setting_it.xl": "a4602e7604eee64c630b0952d014b320a97f93ecb5ad818c645637a7535e480a",
+    "examples/learn/extlibs/uia/02_find_control_using_two_conditions.xl": "24605841e2df7e4b959e56055d5fee34499a3bc57e9666f1a95e387a941fda56",
+    "examples/learn/extlibs/uia/03_compare_checkbox_states_before_and_after_toggle.xl": "6b819d214d3e6f249033cb7abaefa104baa877396eb584bc2dd756415ade1a91",
+    "examples/learn/extlibs/ui-auto/01_read_text_by_window_scoped_locator.xl": "71ed514623e84542670b591767e88f011416843dde9f339d23fb942731368b3b",
+    "examples/learn/extlibs/ui-auto/02_distinguish_identical_controls_in_two_windows.xl": "4372530aef0d77cdc167f7716c39a697350af2f9b2450d6f21b34a386c329400",
+    "examples/learn/extlibs/ui-auto/03_compare_matching_and_missing_json_locators.xl": "43654cf2854422daaf4797842dfed648094db9fd2ec7c71c3c0942abddeee1df",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf"
+  },
+  "before": {
+    "ui.auto": "a132c12b80ef84d7ae963c7e14562ad556e6d839cc56af04a849803b1da2722c",
+    "uia": "565159f18bf00440b6cc571dc367a6bc6c5befaf52eca80534c627981072ef16"
+  },
+  "after": {
+    "ui.auto": "2b23bbf74398b0b591d3f7af49395862b7c4cc31a257cfc4bf3effb6c3f68aea",
+    "uia": "2e840d2b073e2d8f2dfcee0da1b615370f55300b7517110add06be41133039ba",
+    "opencv": "d608a72eb466c446d44b7b95fa887de4a7419aa2c2928a71adb8947e15ef4612"
+  },
+  "changed": {
+    "extlibs/uia/test/check.ps1": [
+      "421b343e6715d90467321a5e8a5743488b757700e7a740c249d76f052838c791",
+      "489698aacad2efd527be5823bdd16c78e549689e0d83e82dc506f14489e09df8"
+    ],
+    "extlibs/uia/README.md": [
+      "996440505910c40088579fc07b4a235abc6248ba30207359110e3d2259a32145",
+      "d2b99a6a43791664aba76094fb9b6b7c098cf45d6194b18797013eea98031522"
+    ],
+    "extlibs/ui.auto/test/check.ps1": [
+      "b8bd2da59e008b4c6e696948d7369a9d3a64c52ea2b035ff9ee946ddfe1c591d",
+      "7326ca572127f27085df646e2ea147a660fd80fd19f85743888f2e9cb92d8cb4"
+    ],
+    "extlibs/ui.auto/README.md": [
+      "377203a5c97d0888a0b4a5064e6a593a27dd2f37a7d9c37c65aef594f081c1dc",
+      "e065b18ebe3df6c63439cc8891d4d93ad44275b3df1532957c2b87e76c7f320d"
+    ],
+    "examples/extlibs/ui/ui_auto_c.c": [
+      "60ae9829693ef54fb6b9b73f6e005eec287c202c2284bb448e7d5c2c32fae92a",
+      "5d2ade475e637ba4fdd6d0d2b81fe270d9063196b3fec53c2b4847d020970d6d"
+    ],
+    "examples/extlibs/ui/uia_quick_c.c": [
+      "565e8060c0aec106aafe8ef8d5d861a96b985458fbe82bd11f3cc2e62f46bbeb",
+      "1b45b10d3f83bedd4a39bc330ae0bcc6d214cc38fd49bf338cb2e0317abb1aad"
+    ],
+    "extlibs/uia/x_uia_artifact.c": [
+      "bfc94ebf3f0c7234207f8dedb1ba6ee529aff740cf933386aa6ee9e08ca8ceb1",
+      "cbd441c94dbbe88d8607b6531c8f8b228d75990eb2e485032d793dedf94e790a"
+    ],
+    "extlibs/uia/test/test_uia.c": [
+      "cdc62a825ee9715ff69b83d3186271cc3460680bcc3cfc5daffcee9eab2d2ebd",
+      "beb1e3d78f17073456f3b4513973dab2a40126fb22992d778a5dc1947d17fa19"
+    ]
+  },
+  "treeDigest": "SHA256 of sorted package file rows, lowercase SHA256, two spaces, package-relative slash path and LF, UTF-8. opencv is an unchanged dependency.",
+  "patches": {
+    "dev/extlibs/uia-events/package.patch": "b3a5de9992250294bd2021e9788c2f08fce610bae31134646f5b28e49f8e8690"
+  },
+  "patchVerification": "Reapplied against saved originals under extlibs/ and examples/extlibs/ui/ using git -c core.autocrlf=false apply in an isolated platform root. Compared all eight outputs to installed and both test trees.",
+  "catalog": {
+    "catalog": "ce1c805c149c49359717ba7ac2e5cf90692e6c11def6c0c6b1ddeed0e6bf3f4b",
+    "index": "e79ba953f5a4ffd72e2d3b6203ff1311a6a7a75a3f06fd4a3d6a00719937d62c",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/ui.auto/README.md",
+      "release/win_x64/extlibs/uia/README.md"
+    ]
+  },
+  "lessons": {
+    "examples/learn/extlibs/uia/01_read_an_edit_value_after_setting_it.xl": {
+      "expected": "Edit\nInventory draft\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "97e29f63b56f57bbe33b1bc19f74733493781548c34d38df04f96eaf0f54e854",
+        "exe": "97e29f63b56f57bbe33b1bc19f74733493781548c34d38df04f96eaf0f54e854"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "97e29f63b56f57bbe33b1bc19f74733493781548c34d38df04f96eaf0f54e854",
+        "exe": "97e29f63b56f57bbe33b1bc19f74733493781548c34d38df04f96eaf0f54e854"
+      }
+    },
+    "examples/learn/extlibs/uia/02_find_control_using_two_conditions.xl": {
+      "expected": "Edit\n50004\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "936807166db2f13494dd2c884d343b56c721e78ffa6f85f6a25d7cbaec0e7eb1",
+        "exe": "936807166db2f13494dd2c884d343b56c721e78ffa6f85f6a25d7cbaec0e7eb1"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "936807166db2f13494dd2c884d343b56c721e78ffa6f85f6a25d7cbaec0e7eb1",
+        "exe": "936807166db2f13494dd2c884d343b56c721e78ffa6f85f6a25d7cbaec0e7eb1"
+      }
+    },
+    "examples/learn/extlibs/uia/03_compare_checkbox_states_before_and_after_toggle.xl": {
+      "expected": "0\n1\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "82c1315e6c757f33c4a77ca58b2a184f5a88614470c05ec77f3d28918db6b8ae",
+        "exe": "82c1315e6c757f33c4a77ca58b2a184f5a88614470c05ec77f3d28918db6b8ae"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "82c1315e6c757f33c4a77ca58b2a184f5a88614470c05ec77f3d28918db6b8ae",
+        "exe": "82c1315e6c757f33c4a77ca58b2a184f5a88614470c05ec77f3d28918db6b8ae"
+      }
+    },
+    "examples/learn/extlibs/ui-auto/01_read_text_by_window_scoped_locator.xl": {
+      "expected": "true\n库存草稿\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "4f2dfea2b35be8d3b04d5c042ed0dbc790b11f5d2311baf0f8da3c4f3c50777d",
+        "exe": "4f2dfea2b35be8d3b04d5c042ed0dbc790b11f5d2311baf0f8da3c4f3c50777d"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "4f2dfea2b35be8d3b04d5c042ed0dbc790b11f5d2311baf0f8da3c4f3c50777d",
+        "exe": "4f2dfea2b35be8d3b04d5c042ed0dbc790b11f5d2311baf0f8da3c4f3c50777d"
+      }
+    },
+    "examples/learn/extlibs/ui-auto/02_distinguish_identical_controls_in_two_windows.xl": {
+      "expected": "North\nSouth\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "5d9585a2c6284511dd32bbbd0f5ccf6e68893840738eadd107b47b2e8beb7d00",
+        "exe": "5d9585a2c6284511dd32bbbd0f5ccf6e68893840738eadd107b47b2e8beb7d00"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "5d9585a2c6284511dd32bbbd0f5ccf6e68893840738eadd107b47b2e8beb7d00",
+        "exe": "5d9585a2c6284511dd32bbbd0f5ccf6e68893840738eadd107b47b2e8beb7d00"
+      }
+    },
+    "examples/learn/extlibs/ui-auto/03_compare_matching_and_missing_json_locators.xl": {
+      "expected": "true\nfalse\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea",
+        "exe": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "jit": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea",
+        "exe": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea"
+      }
+    }
+  },
+  "logs": {
+    "old-uia": {
+      "exit": 1,
+      "log": "707eba3a9b09fb9fac21c3d926fc72fe796126270467f26636b2318fa800e343",
+      "seconds": 6.969
+    },
+    "old-ui.auto": {
+      "exit": 1,
+      "log": "4deedc0648973f3cb17d7145a8c7705058a30cdb9212fc6e49f610353f0ffa9f",
+      "seconds": 10.515
+    },
+    "paths-uia": {
+      "exit": 1,
+      "log": "d1215b2a0e43c5c25f0a90910936e1ab61c709296a494c086beed07026217b1d",
+      "seconds": 46.859
+    },
+    "include-0-old": {
+      "exit": 1,
+      "log": "e6401e7ba154bdb6759c8711dd0e235d9c1517c0f84d9566e52f5621991beff1",
+      "seconds": 1.203
+    },
+    "include-1-old": {
+      "exit": 1,
+      "log": "a9c993dfedba05f79772ae609bd5c6a2c78fe54ce40519231e0aae69503c2b85",
+      "seconds": 0.578
+    },
+    "rerun-uia": {
+      "exit": 1,
+      "log": "eb7b9d6f419f7f1123263cafc38d7228e50a7ce8b4cd437d02feac917b8336d0",
+      "seconds": 59.016
+    },
+    "hold-uia": {
+      "exit": 1,
+      "log": "9b80ff7e880d6163fc6046de8d9b3366a96cdc72fe4f26a88795586d08348ff9",
+      "seconds": 4.75
+    },
+    "installed-uia": {
+      "exit": 1,
+      "log": "b4bf523bbebeb2d03878b19a5a0838f6d217432c7d12ecc0a725e0275b2ac38a",
+      "seconds": 113.875
+    },
+    "installed-ui.auto": {
+      "exit": 1,
+      "log": "2af4c0156b004ad1ae44e9c87ffefd2d17e1a23814bf4a375b1c18183855029c",
+      "seconds": 251.375
+    },
+    "rpc-old": {
+      "exit": 1,
+      "log": "8fa22ade6adda42d838f4a517ed76791f23e45f80eed91c2a5a519959dec040d",
+      "seconds": 3.094
+    },
+    "rpc-installed-uia": {
+      "exit": 1,
+      "log": "ffc3bb0142ecf7b1bb6d361f4fd084df076d6139faf08b0ad1195070dcdd195c",
+      "seconds": 34.516
+    },
+    "rpc-installed-ui.auto": {
+      "exit": 1,
+      "log": "5b23c252102709ffe48f2583f5967c432cfc26b778346e5098d379f97590ed2c",
+      "seconds": 446.234
+    },
+    "locator-old": {
+      "exit": 1,
+      "log": "8ef1cf9f91a69730dbc1b8d6f1e5329a26efe12a0fdbe141034db4774b95b058",
+      "seconds": 5.203
+    },
+    "include-0-fixed": {
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 9.328
+    },
+    "include-1-fixed": {
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 1.609
+    },
+    "separate-check": {
+      "exit": 0,
+      "log": "f9ece90d71bac8a65b67693f8e2416dc96f94ff9dfeb405964edc53a784b9821",
+      "seconds": 6.5
+    },
+    "c-probe-0": {
+      "exit": 0,
+      "log": "379fea2055368813ef03ccac5cda217feaa74a6ef3d4ecdd93c30a8593d6245f",
+      "seconds": 3.985
+    },
+    "c-probe-1": {
+      "exit": 0,
+      "log": "379fea2055368813ef03ccac5cda217feaa74a6ef3d4ecdd93c30a8593d6245f",
+      "seconds": 2.5
+    },
+    "direct-probe-0": {
+      "exit": 0,
+      "log": "379fea2055368813ef03ccac5cda217feaa74a6ef3d4ecdd93c30a8593d6245f",
+      "seconds": 3.516
+    },
+    "direct-probe-1": {
+      "exit": 0,
+      "log": "ebd2169c45b3c4dc7a5f82aab59e6c9f23488e1d27f10e28cd1529819a59e960",
+      "seconds": 2.891
+    },
+    "ps-probe": {
+      "exit": 0,
+      "log": "d37583c36a0ffc299137ab431945e4f299295eeee4ada1aec25f11558298cd67",
+      "seconds": 30.531
+    },
+    "ready-installed-uia": {
+      "exit": 0,
+      "log": "b3b70559a7d0498810d0081898024af013805519ac620637f304ce96b67a8d5a",
+      "seconds": 298.047
+    },
+    "ready-installed-ui.auto": {
+      "exit": 0,
+      "log": "20e2a40b24a1f83ebfa20db972eca8872ba2263b6b536c39e76eae099b88f5bd",
+      "seconds": 345.328
+    },
+    "locator-stage": {
+      "exit": 0,
+      "log": "505f54a11af7782c407b033940d172a94b1190b3aced8cc092c39ee321755708",
+      "seconds": 7.0
+    },
+    "locator-src": {
+      "exit": 0,
+      "log": "505f54a11af7782c407b033940d172a94b1190b3aced8cc092c39ee321755708",
+      "seconds": 7.062
+    },
+    "locator-uia": {
+      "exit": 0,
+      "log": "a4d7f5a32d31607e93852db8cebee59dc460331190244c6307685ab48ee22253",
+      "seconds": 290.906
+    },
+    "locator-ui.auto": {
+      "exit": 0,
+      "log": "20e2a40b24a1f83ebfa20db972eca8872ba2263b6b536c39e76eae099b88f5bd",
+      "seconds": 172.235
+    }
+  },
+  "reproduction": [
+    "Original package scripts used missing example paths. Both C examples referenced the old relative include directory. After path repair the old C smoke comparator also treated libpng stderr as result text.",
+    "Retained the common launcher diagnostics. A probe writing identical stdout and stderr with exits 0 and 17 passed only the zero exit.",
+    "One original focus test failed after both queues were released. Ten traced runs did not repeat this timing. Holding a real extra handler reference made failure on late release reproducible. The final probe waits for worker readiness before scheduling Release. The earlier unsynchronized probe itself exceeded the deadline once.",
+    "The rebuilt toolchain failed the first uia lesson at VariantInit. Zero-initializing the VARIANT removes this import. Original stderr SHA256 37e3aa6f958239489e96246cd515056e7e6163de78978d81050132c50460b576",
+    "A real FindFirst failed with HRESULT 0x80010012 and a real locator scan separately missed a child. Synthetic providers reproduce each independently. The exact external causes were not established.",
+    "One paired C run exited 0 with empty output. The gate rejected it. Four direct runs, five process-helper runs and both subsequent full paired runs passed. Cause unconfirmed."
+  ],
+  "windows": {
+    "uia": {
+      "strictC": true,
+      "standaloneXL": 8,
+      "cases": [
+        "C and XLang close/wait, implicit handles, held COM reference timeout and delayed release, owner restrictions, callback and exception propagation",
+        "Controlled read retries, persistent disconnection, zero timeout, OOM, single rescan of changing sibling lists, permanent absence",
+        "C/XLang example parity, standalone GCC C and complete JIT/AOT gate"
+      ]
+    },
+    "uiAuto": {
+      "fixture": "Self-created Windows controls and a child process with a specified PID",
+      "captureSize": [
+        460,
+        28
+      ],
+      "pixelChecks": 5,
+      "crossProcess": [
+        "C",
+        "XLang JIT",
+        "XLang standalone"
+      ],
+      "parity": "C/XLang JIT and standalone example output"
+    },
+    "rebuiltCoverage": "Direct C smoke and all six tutorials in both run modes, check and build. Full package scripts used installed Windows compiler."
+  },
+  "limits": [
+    "Existing libpng iCCP warning remains on stderr. No external applications, long-duration stress or alternate Windows desktops were qualified.",
+    "Timed retries apply to read-only FindFirst with RPC_E_SERVER_DIED_DNE. Actions are not replayed. A failed shutdown keeps the context for an owner-thread retry. Individual COM calls can outlast the requested polling budget.",
+    "Catalog verified for the UI pair before staging unrelated JSON Patch package work. Delivery-wide checks are separate."
+  ]
+}

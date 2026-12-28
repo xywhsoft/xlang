@@ -45,7 +45,7 @@ Windows UI Automation 扩展库。C 桥接源代码和公开头文件分别为
 - `Events.poll_callback(handler, timeout_ms)` 从 UIA 事件队列取出 JSON，再调用 XLang 函数；回调返回值原样传回。`test/test_uia_focus_callback.xl` 演示具名函数处理真实焦点变化。
 - `Process`、`TestWindow`、`Condition`、`Element`、`Events` 是拥有型句柄；XLang 自动析构，`release()` 可提前释放且再次调用返回 false。C 调用方必须使用对应的 `x_uia_*_release`；`xvalue` 元素数组中的每个原生句柄也须单独释放。
 - UIA 上下文绑定首次使用它的线程；`Element`、`Condition`、`Events` 句柄及所有 UIA 操作只能在该线程使用。其他线程的调用会拒绝；如需交接，请在原线程释放所有句柄并调用 `uia.shutdown()`，再由新线程初始化。
-- `shutdown()` 在仍有 UIA 句柄时拒绝卸载。C 返回的文本借用进程内缓冲，下次 UIA 调用前复制；`last_error()` 也是进程全局状态，不要跨线程持有。
+- `shutdown()` 在仍有 UIA 句柄或轮询尚未返回时拒绝卸载。所有句柄均已释放后，如果系统回调仍持有事件队列引用，最多等待约 500 毫秒。超时会保留上下文并报告 `event references are still pending`，请在原线程稍后重试，成功前勿卸载模块。C 返回的文本借用进程内缓冲，下次 UIA 调用前复制；`last_error()` 也是进程全局状态，不要跨线程持有。
 - 对应的 `_owned` C 文本接口返回独立的 XRT 分配，调用方用 `xrtFree` 释放；XLang 的属性文本、快照、缓存子树、定位器和事件 JSON 直接接管这份分配。原 C 借用接口和调用约定不变；版本号、错误消息及固定短矩形 JSON 仍为借用接口。
 - UIA 的 BSTR 文本转换按需扩容，`shutdown()` 释放该缓冲；不再因旧 8 KiB 槽而返回空文本。内嵌 NUL 或非法 UTF-16 明确报错，内存不足保留内存错误。文本仍只在当前 UIA 线程、下一次相关调用前借用。
 - 快照、缓存快照和事件 JSON 按需扩容，完整输出上限为 16 MiB；超限或分配失败返回 `{}` 并设置错误，不返回截断的 JSON。快照中的名称、自动化 ID 和类名不再受旧 1 KiB 属性缓冲限制。
@@ -55,11 +55,11 @@ Windows UI Automation 扩展库。C 桥接源代码和公开头文件分别为
 - `Element.wait_window_closed(timeout_ms)` 在窗口仍打开且超时时返回 `false`、不设置错误；关闭后返回 `true`。无效元素与查询 HWND 失败仍报错。`timeout_ms <= 0` 使用当前默认 5 秒等待。
 - 测试窗口关闭并确认线程退出后，公开的 HWND getter 返回空指针；随后请求焦点不再假报成功。焦点消息投递失败也返回错误。重复 `close()` 仍可成功，现有句柄仍可 `release()`。
 
-从 `release` 运行：
+在 `release/win_x64` 下运行以下命令
 
 ```powershell
-./xl.exe run examples/extlibs/uia_quick.xl
-./xl.exe run examples/extlibs/uia_quick_c.c extlibs/uia/x_uia_artifact.c --link user32 --link ole32 --link oleaut32
+./xl.exe run examples/extlibs/ui/uia_quick.xl
+./xl.exe run examples/extlibs/ui/uia_quick_c.c extlibs/uia/x_uia_artifact.c --link user32 --link ole32 --link oleaut32
 powershell -NoProfile -ExecutionPolicy Bypass -File extlibs/uia/test/check.ps1 -StrictC
 ```
 
