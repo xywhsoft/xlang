@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，`vectordb`、`embeddings` 已在 Linux x64 上运行。下一批扩展 Linux AOT 复测和向量索引持久化。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。下一批完善向量索引持久化和训练模型加载。
 
 ### 原生机器学习包设计
 
@@ -299,6 +299,8 @@
 [7 个入口](../dev/release-materials/provenance/core-ui-ratatui-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。核对组合字符、中文宽度、非法内容和重定向。在伪终端启动范例、发送选择键与回车、核对进度变化和光标恢复。锁定 Rust 依赖并保留声明，两份独立归档相同。Linux、动态调整尺寸回归和鼠标支持待验证或开发。
 
 ### 已验证的源码候选
+
+[dataframe 1.3.0 的 10 个 Linux x64 入口](../dev/release-materials/provenance/core-data-dataframe-linux-x64-20261228.json)在无网络的虚拟机内运行通过，包括排序、分页、连接和 SQLite 生成的对照结果。运行 `python -B tools/check_core_linux_aot.py dataframe --work C:/xlang-dev-materials/core-extlibs` 复查。
 
 [embeddings 1.3.0 的 11 个 Linux x64 入口](../dev/release-materials/provenance/core-data-embeddings-linux-x64-20261228.json)在无网络的虚拟机内运行通过，覆盖文本词表、二进制边界、池化和配套 vectordb 查询，未在 Linux 重跑外部预训练词表和内存对照。运行 `python -B tools/check_core_linux_aot.py embeddings --work C:/xlang-dev-materials/core-extlibs` 复查。
 
