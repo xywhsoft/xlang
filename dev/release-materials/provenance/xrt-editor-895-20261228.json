@@ -1,0 +1,113 @@
+{
+  "scope": "Windows x64 stdio LSP via xlangs.exe, no GUI. Includes the old wrapper candidate and the current inline candidate.",
+  "checks": {
+    "first": {
+      "inputs": {
+        "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+        "compiler": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "packages": "7dfa5809b28c1c2db93a14794220d4dfe7665d7aee47cc8a3493e06d6a1da9d6",
+        "catalog": "958e73d5dbc4b2817b4eb6b7afae2e4693b4e0484885962971bfec201fc12a40"
+      },
+      "probes": {
+        "cases": 25,
+        "queryOverloads": 2,
+        "queryBuffers": 2,
+        "publishOverloads": 3,
+        "httpFields": 10,
+        "modelReconnect": 9,
+        "lessonMembers": 9
+      },
+      "verifiedTranscripts": 58,
+      "examples": {
+        "xacme.DnsProvider.IndexOf": {
+          "example": "find_provider.xl",
+          "sourceSha256": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+          "catalogId": "extension:xacme.DnsProvider.IndexOf:b664312e531134bc",
+          "symbol": "xacme.DnsProvider.IndexOf",
+          "definition": "release/win_x64/extlibs/xacme/src/xacme.xl",
+          "line": 95,
+          "signature": "xacme.DnsProvider.IndexOf(string name) as int",
+          "completion": "func(string) as int",
+          "transcriptSha256": "1d91e8b80c017d55aded9c635d0c5282999002d882b838f1d52705a394e4ad4b"
+        },
+        "xhttp_server.HttpConnectionSlot.status": {
+          "example": "observe_connection.xl",
+          "sourceSha256": "cd687f1b1b582741084ff3ecaedbba71fe78987d9cedef5f62357ebd350ab1b3",
+          "catalogId": "extension:xhttp-server.HttpConnectionSlot.status:7850f619081d4af3",
+          "symbol": "xhttp_server.HttpConnectionSlot.status",
+          "definition": "release/win_x64/extlibs/xhttp-server/src/wire.xl",
+          "line": 169,
+          "signature": "slot.status() as http.HttpConnectionStatus",
+          "completion": "func() as http.HttpConnectionStatus",
+          "transcriptSha256": "0011dc861900529c9df480fa3b0c81129a7499d60c673487f4b29bdc7d2133e7"
+        }
+      }
+    },
+    "view": {
+      "inputs": {
+        "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+        "compiler": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "packages": "548b280056bfc10a716637c4f5cf86f0c16604dcf14bcf56d453f4bc979e7305",
+        "catalog": "23e1143a3210d308e280bfff0e318c935c7de1875a03637bf26e9e25f01635eb"
+      },
+      "probes": {
+        "cases": 25,
+        "queryOverloads": 2,
+        "queryBuffers": 2,
+        "publishOverloads": 3,
+        "httpFields": 10,
+        "modelReconnect": 9,
+        "lessonMembers": 9
+      },
+      "verifiedTranscripts": 58,
+      "examples": {
+        "xacme.DnsProvider.IndexOf": {
+          "example": "find_provider.xl",
+          "sourceSha256": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+          "catalogId": "extension:xacme.DnsProvider.IndexOf:b664312e531134bc",
+          "symbol": "xacme.DnsProvider.IndexOf",
+          "definition": "release/win_x64/extlibs/xacme/src/xacme.xl",
+          "line": 94,
+          "signature": "xacme.DnsProvider.IndexOf(string) as int",
+          "completion": "func(string) as int",
+          "external": true,
+          "transcriptSha256": "900e8f2f22992b586b13aebaca7a99387a59ed71bbecb1e7cef8ae1824abc302"
+        },
+        "xhttp_server.HttpConnectionSlot.status": {
+          "example": "observe_connection.xl",
+          "sourceSha256": "cd687f1b1b582741084ff3ecaedbba71fe78987d9cedef5f62357ebd350ab1b3",
+          "catalogId": "extension:xhttp-server.HttpConnectionSlot.status:7850f619081d4af3",
+          "symbol": "xhttp_server.HttpConnectionSlot.status",
+          "definition": "release/win_x64/extlibs/xhttp-server/src/wire.xl",
+          "line": 169,
+          "signature": "slot.status() as http.HttpConnectionStatus",
+          "completion": "func() as http.HttpConnectionStatus",
+          "transcriptSha256": "229d418d50bcef860e19aea24bacaf95c7bbbb97331734c28da36f693ce80c31"
+        }
+      }
+    }
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "editor597/preview/release/win_x64/xlangs.exe": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "hints620/test1.txt": "10a6a0c230303edb8d2865d5468f539f586d31f244692e1e62c2b2d1696e193f",
+    "completion610/check2/members/IndexOf/transcript.json": "1d91e8b80c017d55aded9c635d0c5282999002d882b838f1d52705a394e4ad4b",
+    "completion610/check2/members/status/transcript.json": "0011dc861900529c9df480fa3b0c81129a7499d60c673487f4b29bdc7d2133e7",
+    "completion610/check2.log": "ea3765ea677745f74cc27ccb6bc449bdf02fc7e93338afeca5e2400b73a43204",
+    "completion610/check2/report.json": "ecdec1cbeb3e1660e12bb45f8fd36631d3ff18628f452b21d6731e48fc9a5328",
+    "match608/nativecat5-catalog/commands.json": "958e73d5dbc4b2817b4eb6b7afae2e4693b4e0484885962971bfec201fc12a40",
+    "match608/stage/report.json": "e42fa72ab2d1607436fc59b9b87fd653c5edf92a3488168487de7a756e4bb176",
+    "completion610/src/tools/check_xrt_editor.py": "6d74f787514bde30f15cd5f7a7d13e580558c2ef2fdd54fdff6fe41eea159c14",
+    "hints620/check1/members/IndexOf/transcript.json": "900e8f2f22992b586b13aebaca7a99387a59ed71bbecb1e7cef8ae1824abc302",
+    "hints620/check1/members/status/transcript.json": "229d418d50bcef860e19aea24bacaf95c7bbbb97331734c28da36f693ce80c31",
+    "hints620/check1.log": "21ca176f82ee8772942ef8b2d8da68e3dce2a98fb1751ae1ad18c036a385aaed",
+    "hints620/check1/report.json": "7d1ed64a147154e29a9c9f77a32fd2f91267b0cc4245b422d994bc8c90304f3f",
+    "view619/nativecat6-catalog/commands.json": "23e1143a3210d308e280bfff0e318c935c7de1875a03637bf26e9e25f01635eb",
+    "view619/stage/report.json": "49c0a7d9a164e469d4f003fc3b77c142e396ea6a1f63798a56d45fd746b1c1d2",
+    "hints620/src/tools/check_xrt_editor.py": "835f6eee1132431deb5b715ab0439337d7a646e7e44a621b449a71160f8677bc"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_editor.py": "835f6eee1132431deb5b715ab0439337d7a646e7e44a621b449a71160f8677bc",
+    "tools/test_check_xrt_editor.py": "8c4d015bab3e68a444388546150326bd51a5b16e2bcbc58aaa26e86b8ce0f998"
+  }
+}

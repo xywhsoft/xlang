@@ -8179,3 +8179,12 @@ Linux x86-64 另在无外部网络的 QEMU 客户机中从默认安装和源码�
 | Linux 客户机 未命中 | 1.0442 | 1.0650 |
 
 Linux 在无外部网络的 QEMU 客户机中运行，耗时只适合同环境比较。两个平台均从压缩包重新解压，核对全部 38 个文件，每端通过 8 个离线范例的 JIT 和独立 AOT。源码与默认导入另在 Windows 各跑 12 个程序，在 Linux 各跑 3 个注册表专项程序。两端均验证共享模块两次调用及卸载。Windows 另通过本地签发与回调生命周期回归。两个试用包都只带 XACME 扩展，未替换正式运行目录。
+
+### 2026-12-28 语言服务验证服务商查询与连接状态
+
+两个 Windows 895 候选分别核对了 58 份语言服务交互记录，覆盖 25 个包。对[服务商查询](../lib/bindings/xacme/examples/find_provider.xl)和[连接槽状态](../lib/bindings/xhttp-server/examples/observe_connection.xl)检查补全、悬浮声明、参数提示及定义跳转。使用独立的 `xlangs.exe` 标准输入输出协议，未操作图形界面。
+
+- `DnsProvider.IndexOf` 返回有符号的 `int`，可表示未命中的 `-1`。首版提示带参数名 `string name`，内联版本提示 `string`，悬浮声明仍可查看参数名。
+- `slot.status()` 返回范例所用别名下的 `http.HttpConnectionStatus`。
+
+[两版输入、检查项和交互记录摘要](../dev/release-materials/provenance/xrt-editor-895-20261228.json)

@@ -151,8 +151,14 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
     client.change(entry, restored, 3)
     check(3)
     require(cursor("definition", span["start"], 3) == target, f"stale definition for {word}")
-    return dict(example=entry.name, sourceSha256=digest(entry), catalogId=row["id"], symbol=row["name"],
-                definition=row["source"], line=row["sourceLine"], signature=signature, completion=detail)
+    record = dict(example=entry.name, sourceSha256=digest(entry), catalogId=row["id"], symbol=row["name"],
+                  definition=row["source"], line=row["sourceLine"], signature=signature, completion=detail)
+    if row["name"] == "xacme.DnsProvider.IndexOf":
+        declaration = hover["contents"]["value"]
+        require(declaration.startswith("static ") and "func IndexOf(string name) as int" in declaration,
+                "incorrect provider lookup declaration")
+        record["external"] = declaration.startswith("static extern ")
+    return record
 
 
 def check_http_signatures(result, call, detail, kinds, result_type, variants):
@@ -351,18 +357,25 @@ def query_overloads(runtime, rows, out, run_probe):
 
 def check_member_call(symbol, call, case, parameters, result):
     """Compare method signatures as displayed under the aliases used in the lesson."""
-    aliases = {"PartInfo": "mail.PartInfo", "SessionConfig": "sessions.SessionConfig"}
+    aliases = {"PartInfo": "mail.PartInfo", "SessionConfig": "sessions.SessionConfig",
+               "HttpConnectionStatus": "http.HttpConnectionStatus"}
     types = [aliases.get(t, t) for _, t in parameters]
     suffix = " as " + aliases.get(result, result) if result else ""
+    # The original language wrapper names the argument. Static extern help uses only the type.
+    arguments = types
+    if symbol == "xacme.DnsProvider.IndexOf" and not case.get("external"):
+        arguments = [f"{t} {name}" for name, t in parameters]
     require(case["completion"] == f"func({','.join(types)}){suffix}" and
-            case["signature"] == f"{call}{', '.join(types)}){suffix}",
+            case["signature"] == f"{call}{', '.join(arguments)}){suffix}",
             f"incorrect signature for {symbol}")
 
 
 def lesson_members(runtime, rows, out, run_probe):
-    """Check error properties, model recovery, session configuration and a mail cursor."""
+    """Check the public signatures and source locations used in the lessons."""
     cases = {}
     members = [
+        ("xacme.DnsProvider.IndexOf", "find_provider", "xacme.DnsProvider", "int"),
+        ("xhttp_server.HttpConnectionSlot.status", "observe_connection", "slot", "HttpConnectionStatus"),
         ("xllm.ModelError.diagnosticResponseStatus", "stream_receipt", "issue", "c_ushort"),
         ("xllm.ModelError.diagnosticLastProgressKind", "stream_receipt", "issue", "c_uchar"),
         ("xllm.ModelError.diagnosticLastProgressMs", "stream_receipt", "issue", "c_uint"),
@@ -382,6 +395,9 @@ def lesson_members(runtime, rows, out, run_probe):
         parameters = []
         if recovery:
             parameters = [("streamRetryLimit", "c_uint"), ("correctArguments", "bool")]
+        elif name == "IndexOf":
+            parameters = [("name", "string")]
+            require(row["signature"].startswith("static "), f"expected static lookup for {symbol}")
         elif name == "copyConfig":
             parameters = [("output", "SessionConfig")]
         require(row["signature"].startswith("get ") == getter and row["returns"] == result and
@@ -454,8 +470,8 @@ def verify(server, runtime, catalog, out):
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
                   publishOverloads=publish, httpFields=fields, modelReconnect=model,
                   lessonMembers=members,
-                  scope="One call per package, 14 XHTTP, nine MQTT, two XWORK, three XLLM, two XLLM-Session and one XMAIL "
-                        "probe via stdio. No GUI validation.")
+                  scope="One call per package plus 14 XHTTP, nine MQTT, two XWORK, three XLLM, two XLLM-Session, "
+                        "one XMAIL, one XACME and one XHTTP-Server probe via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 

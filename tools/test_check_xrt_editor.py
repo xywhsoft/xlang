@@ -73,6 +73,30 @@ class EditorTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, "incorrect signature"):
                 check_member_call(method, "first.copyConfig(", wrong, params, "bool")
 
+    def test_provider_lookup_uses_signed_result_and_slot_preserves_its_alias(self):
+        method = "xacme.DnsProvider.IndexOf"
+        call = method + "("
+        lookup = dict(completion="func(string) as int", signature=call + "string name) as int")
+        check_member_call(method, call, lookup, [("name", "string")], "int")
+        with self.assertRaisesRegex(ValueError, "incorrect signature"):
+            unnamed = dict(lookup, signature=call + "string) as int")
+            check_member_call(method, call, unnamed, [("name", "string")], "int")
+        check_member_call(method, call, dict(unnamed, external=True), [("name", "string")], "int")
+        with self.assertRaisesRegex(ValueError, "incorrect signature"):
+            check_member_call(method, call, dict(lookup, external=True), [("name", "string")], "int")
+        for field in lookup:
+            wrong = {**lookup, field: lookup[field].replace("as int", "as c_size")}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "incorrect signature"):
+                check_member_call(method, call, wrong, [("name", "string")], "int")
+        method = "xhttp_server.HttpConnectionSlot.status"
+        slot = dict(completion="func() as http.HttpConnectionStatus",
+                    signature="slot.status() as http.HttpConnectionStatus")
+        check_member_call(method, "slot.status(", slot, [], "HttpConnectionStatus")
+        for field in slot:
+            wrong = {**slot, field: slot[field].replace("http.", "")}
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "incorrect signature"):
+                check_member_call(method, "slot.status(", wrong, [], "HttpConnectionStatus")
+
     def test_completion_must_have_correct_span_and_declaration(self):
         span = dict(start=5, end=7)
         declaration = dict(uri="file:///declaration.xl")
