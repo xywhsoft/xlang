@@ -26,6 +26,10 @@
 
 `Client.check(response, key, config, protocols, visit)` 使用发送时的配置核对状态码、Accept、子协议和扩展协商。检查未通过时抛出错误，不会进入回调。通过检查后，函数返回回调的布尔结果。回调内可读取 `Handshake.protocol()`、`compressed` 和 `deflate()`。要在回调外使用子协议，请保存返回的字符串。
 
+只判断名称时，可以直接在回调里调用 `reply.matchesProtocol("demo.v2")`。它按字节比较选中的子协议，区分大小写。没有选中任何子协议或传入空串时返回 `false`。回调返回后视图即失效。
+
+[离线判断子协议](examples/check_subprotocol.xl)演示如何验证同一份 101 响应。运行 `./xl run extlibs/xws-client/examples/check_subprotocol.xl`，依次输出 `demo.v1 false` 和 `demo.v2 true`。握手校验成功后，应用可以拒绝一个已经协商成功的协议。
+
 ## 等待连接建立
 
 以下两个范例都使用回环端口。它们适合握手后主动发送数据的场景。需要接收消息或观察关闭事件时，使用上文带事件回调的 `Client.connect`，这样握手时已经到达的首帧也会交给消息处理函数。

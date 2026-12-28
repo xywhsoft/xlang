@@ -1,0 +1,46 @@
+// xl run lib/bindings/xws-client/examples/check_subprotocol.xl
+// 使用内存中的握手响应，预期输出 demo.v1 false、demo.v2 true。
+import xhttp
+import "xws-client" as websocket
+
+// 构造与下方示例 Key 对应的 101 响应。实际连接使用发送请求时的 Key。
+func switching() as xhttp.HttpResponse
+    xhttp.HttpResponseInfo info
+    info.Version = xhttp.XHTTP_VERSION_1_1
+    info.Status = 101
+    auto headers = xhttp.HttpHeaders.open()
+    auto trailers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Upgrade", b"websocket")
+        assert headers.add(b"Connection", b"Upgrade")
+        assert headers.add(b"Sec-WebSocket-Accept", b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+        assert headers.add(b"Sec-WebSocket-Protocol", b"demo.v2")
+        return xhttp.HttpResponse.buffered(info, headers, trailers, b"", "https://example.test/service")
+    finally
+        trailers.close()
+        headers.close()
+    end
+end
+
+func wantsFirst(websocket.Handshake reply) as bool
+    return reply.matchesProtocol("demo.v1")
+end
+
+func wantsSecond(websocket.Handshake reply) as bool
+    return reply.matchesProtocol("demo.v2")
+end
+
+func main(...) as int
+    auto config = websocket.Client.defaults()
+    auto response = switching()
+    try
+        bytes key = b"dGhlIHNhbXBsZSBub25jZQ=="
+        string offered = "demo.v1, demo.v2"
+        // 两次都能通过握手校验。回调决定应用是否接受选中的子协议。
+        println("demo.v1", websocket.Client.check(response, key, config, offered, wantsFirst))
+        println("demo.v2", websocket.Client.check(response, key, config, offered, wantsSecond))
+    finally
+        response.close()
+    end
+    return 0
+end

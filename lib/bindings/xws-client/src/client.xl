@@ -21,6 +21,7 @@ extern "xl6XwsClientRequestDrop" @header("xlang_xws_client.h") @no_raise @nonblo
 export extern "const xwsclienthandshake*" class Handshake @header("xlang_xws_client_future.h") @lifetime("callback")
     native point handle
     extern "xl6XwsNegotiatedProtocol" @no_raise @c_result("text_view") func protocol() as string?
+    extern "xl6XwsNegotiatedProtocolMatches" @no_raise @c_text_view(0) func matchesProtocol(string expected) as bool
     extern "xl6XwsNegotiatedCompression" @no_raise get compressed() as bool
     extern "xl6XwsNegotiatedDeflate" @no_raise @c_output(1) func deflate() as ws.DeflateNegotiation
 end

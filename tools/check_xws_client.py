@@ -20,6 +20,7 @@ CONTRACTS = {
     "take_contract": "xws Buffer transfer, rollback and alias reuse passed",
 }
 EXAMPLES = {
+    "check_subprotocol": "demo.v1 false\ndemo.v2 true",
     "attach_upgraded_stream": "chat.v1 ready",
     "verify_upgrade": "tea.v1",
     "connect_with_future": "101 ready",

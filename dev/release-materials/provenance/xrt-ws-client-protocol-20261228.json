@@ -1,0 +1,479 @@
+{
+  "package": "xws-client",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "feature": "matchesProtocol",
+  "bindingSha256": "7377f830df218d61cc09a86df3fd1abc7c7a5bfb34b286a55f34f257ae65c776",
+  "example": "examples/check_subprotocol.xl",
+  "expected": "demo.v1 false\ndemo.v2 true",
+  "windows": {
+    "sdk": {
+      "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+      "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+      "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "sourceJitAndStandalone": [
+      "attach_contract",
+      "attach_upgraded_stream",
+      "check_subprotocol",
+      "connect_failures",
+      "connect_over_loopback",
+      "connect_synchronously",
+      "connect_with_future",
+      "connection_contract",
+      "future_contract",
+      "handshake_contract",
+      "inspect_result",
+      "send_fragments",
+      "take_contract",
+      "verify_upgrade",
+      "writer_contract"
+    ],
+    "moduleTests": {
+      "original": "73d484f23844c85896e71f03ecef4db0950b9d584d06d0aaf110a26a4b28ef18",
+      "consumer": "36e06ed66342ba0b8cea422c30fdbadeaa639ee7ab75933d12b995eb4973ba34",
+      "extlibs": "a27e990933bd2553f16c3f8a4aae68bfd466ff3345ec7a47a892f9915b60ab7b",
+      "cgen": "9ecd63dbc7e5a2cb4ec2ce498415e1626acc4dc8b27df614d40747dba28e14b8",
+      "direct": 2,
+      "dynamic": {
+        "output": "demo.v1 false\ndemo.v2 true\ndemo.v1 false\ndemo.v2 true\nshared consumer and selected providers physically unloaded",
+        "providers": {
+          "xhttp": "ee045fd002e87379c7ea71ce6141b1abea63f7487c5a6e474e78798559ad1e6a",
+          "xhttp-client": "c00220411433828fae0f6edae42389791b32685cd51279e2f5ae4f0e70d8fd25",
+          "xhttp-policy": "68c62aabe3aad82645657e8e2720485117c4d2d6f0584de61f4e64ddc25fa19d",
+          "xws": "40aa5f35b81668cdc47851c0dd095c4996c51eac7f0d2a85f4a877ab14aa52ba",
+          "xws-client": "2f3ea7d6ef5de957fb72ceacf41aae599a8bf2cd8eb75d90816023cc05766f77"
+        },
+        "imports": [
+          "kernel32.dll",
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "ws2_32.dll",
+          "xhttp_client_native.dll",
+          "xhttp_native.dll",
+          "xhttp_policy_native.dll",
+          "xws_client_native.dll",
+          "xws_native.dll"
+        ],
+        "inputs": "d9d2a145977a0ab7e4e4e63399300c9a928772e732becd91beb59c1e36935d4d",
+        "image": "204a59d442a7669164cd3f4646e1006768d4a109983ade4bd6d7139b06042277"
+      },
+      "static": {
+        "output": "demo.v1 false\ndemo.v2 true\ndemo.v1 false\ndemo.v2 true\nshared consumer and selected providers physically unloaded",
+        "providers": {
+          "xhttp": "52414361d2a5c75fa44bdb314fbbfa8a2a013aa4caf7a167860ef3e447f83532",
+          "xhttp-client": "901505dc557d952c1274b7149509116efa2af99186e088221e702baac3d47da7",
+          "xhttp-policy": "789eed168272324fc06d2626d2141b594d7660e7e3abb2d6dd2461da42102700",
+          "xws": "a239715fc4512f6ba531f44610c76435d31630ff7bce6c9b4975b32d62dfdae5",
+          "xws-client": "3bc05586b54f03866c1b26e504d1bf17fa10a4a05be6715c69f223666bdb1ac4"
+        },
+        "imports": [
+          "kernel32.dll",
+          "msvcrt.dll",
+          "ucrtbase.dll",
+          "ws2_32.dll"
+        ],
+        "inputs": "975598c75f971f9be2d0196c8a7c71710ffa4ef7f5c07cf09d62c976390eee91",
+        "image": "09aa1bc633c73fbb9493d9a696f41f37a80f61ace279f4651aca07f9c1981305"
+      }
+    },
+    "staticAndDynamicSamples": {
+      "dynamic/protocol": {
+        "first": {
+          "1": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          },
+          "2": {
+            "xlang": [
+              0,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "3": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          },
+          "4": {
+            "xlang": [
+              0,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "5": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          },
+          "6": {
+            "xlang": [
+              0,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "7": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          }
+        },
+        "warmCalls": 128,
+        "warmPairs": 7,
+        "allocations": {
+          "c": 0,
+          "xlang": 0
+        },
+        "reallocations": 0
+      },
+      "dynamic/protocol_copy": {
+        "first": {
+          "1": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          },
+          "2": {
+            "xlang": [
+              2,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "3": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          },
+          "4": {
+            "xlang": [
+              2,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "5": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          },
+          "6": {
+            "xlang": [
+              2,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "7": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          }
+        },
+        "warmCalls": 128,
+        "warmPairs": 7,
+        "allocations": {
+          "c": 0,
+          "xlang": 256
+        },
+        "reallocations": 0
+      },
+      "static/protocol": {
+        "first": {
+          "1": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          },
+          "2": {
+            "xlang": [
+              0,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "3": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          },
+          "4": {
+            "xlang": [
+              0,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "5": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          },
+          "6": {
+            "xlang": [
+              0,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "7": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              0,
+              0
+            ]
+          }
+        },
+        "warmCalls": 128,
+        "warmPairs": 7,
+        "allocations": {
+          "c": 0,
+          "xlang": 0
+        },
+        "reallocations": 0
+      },
+      "static/protocol_copy": {
+        "first": {
+          "1": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          },
+          "2": {
+            "xlang": [
+              2,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "3": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          },
+          "4": {
+            "xlang": [
+              2,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "5": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          },
+          "6": {
+            "xlang": [
+              2,
+              0
+            ],
+            "c": [
+              0,
+              0
+            ]
+          },
+          "7": {
+            "c": [
+              0,
+              0
+            ],
+            "xlang": [
+              2,
+              0
+            ]
+          }
+        },
+        "warmCalls": 128,
+        "warmPairs": 7,
+        "allocations": {
+          "c": 0,
+          "xlang": 256
+        },
+        "reallocations": 0
+      }
+    },
+    "processes": 56
+  },
+  "linux": {
+    "platform": "Linux x64 QEMU TCG",
+    "example": "examples/check_subprotocol.xl",
+    "jit": 1,
+    "standalone": 3,
+    "log": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-478/vm.log",
+    "prefixBytes": 672,
+    "sourceSha256": "73d484f23844c85896e71f03ecef4db0950b9d584d06d0aaf110a26a4b28ef18",
+    "tools": {
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+      "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de"
+    }
+  },
+  "scope": "The Linux log prefix covers only the named example through its third standalone run. The Windows source suite and both shared consumers use the paired compiler. The paired allocation comparison is separate from the published 176 cases.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "both672/paired1/xws-client/checked.json": "1585f82bd248b42023c1a14c548ea4680e127be557577a8be74946b960cee3f6",
+    "both672/paired1/xws-client/consumer.xl": "36e06ed66342ba0b8cea422c30fdbadeaa639ee7ab75933d12b995eb4973ba34",
+    "both672/paired1/xws-client/lowered.c": "9ecd63dbc7e5a2cb4ec2ce498415e1626acc4dc8b27df614d40747dba28e14b8",
+    "both672/paired1.log": "e021ca34a104d7f3b343b9bf7a739ef4dcf54e9e6348559aba69cf939a7684c0",
+    "both672/qualify.py": "de03e94450f238aef3658315a0bf1b4159167eb56eb2cf99e9af9c084eb85acc",
+    "selection671/verify.py": "dc56929a2d9d655131798fa48c042ab382fd30a4a6586a092a94b5adbb74a04d",
+    "selection671/src2.log": "42d22524111f6e8ca7f74a7b334b17291a17c93a907b92ae5914cfde2b5ba3de",
+    "selection671/src2/source/report.json": "fa368b6b63d409a696663fd412164c72b3f824d576a2503e6e33c8dfad922ec3",
+    "selection671/src2/source.txt": "ff872dcf82f3360225e729a90b732345192bbf3114b62271537975ccbeffda87",
+    "selection671/stage1/build/build.json": "d1616a70d7b42e92bbfe7901fbae0cd778a58fc7ab20a79a9a70c8b612acab4d",
+    "selection671/stage1/build.txt": "c6823cceca1a906af721137097aa3a8b0164ef5c4d90d3b005a0c09fe9114da0",
+    "both672/paired1/xws-client/dynamic/inputs.json": "d9d2a145977a0ab7e4e4e63399300c9a928772e732becd91beb59c1e36935d4d",
+    "both672/paired1/xws-client/static/inputs.json": "975598c75f971f9be2d0196c8a7c71710ffa4ef7f5c07cf09d62c976390eee91",
+    "selection671/stage1/dynamic/protocol/samples.jsonl": "a39e40cca86b6a587ffa47e2942318f416af5c5809cf718e29bbb2540141af2b",
+    "selection671/stage1/dynamic/protocol/report.json": "d01b05896d1e86ad7c0244768c07598b3dbc4918997770316998a275c9818710",
+    "selection671/stage1/dynamic/protocol_copy/samples.jsonl": "a633cbc80f0ab13d0f561c83876fb7742ab403085cf84600fe3416df7c2d0b2b",
+    "selection671/stage1/dynamic/protocol_copy/report.json": "2fad245bd169de18c8cd7fdb3e96cea19f9368037140cd43fe776b7c06b54f86",
+    "selection671/stage1/dynamic/inputs.json": "5d5c12e8eba4a0add4ce03049a59059528acd974325223479c02276bb94e99f4",
+    "selection671/stage1/dynamic.txt": "c115800b5db79f1f28f2b8e0d8d8e5b4489e4e32e438a964291c511b590ef149",
+    "selection671/stage1/static/protocol/samples.jsonl": "5a5afc02a7b10e860f7a2ede5f38a8caed819d0d6fce6eb55cd56b635ac6af72",
+    "selection671/stage1/static/protocol/report.json": "353788b8d25c1cb8cfd1c97e2b8600a09acafaab78526e34f2d40bd72ab196e4",
+    "selection671/stage1/static/protocol_copy/samples.jsonl": "271fef4866112e42cd92fe7eb6b8f724ee46f4d760824ca3d9c70c203fefe823",
+    "selection671/stage1/static/protocol_copy/report.json": "362b3f18bc44db46e482b33b523be6eeecfff873a7f93c5c2f5a93aed61a73b7",
+    "selection671/stage1/static/inputs.json": "35fd82c8264362da13b1fe77ce371e0a97bcb5e19d968b78a902c955b261e154",
+    "selection671/stage1/static.txt": "3a8418feea645ce74bdeb2e8ade6a7f5e998313a5a43f254060e184e3a48c591",
+    "selection671/linux-example.txt": "2900c1d9b450a6943d2425941099ed41b3fa503c81d34ffdb8052cf4c4b74317",
+    "pass25e-478/prepare.py": "6f02f323c62febb9f0e04661d313269a140437ebd0c70b4b2b67266988c1e9d8",
+    "pass25e-478/pinned.json": "fa8359d76472a9acc473a2e0e6be502d62b0ef112e2f7e177dd101afa172994f",
+    "pass25e-478/guest.py": "95fcf8a90a82c09b7c5c83c023852143f3577a37886dc43f77a5021bdc2b3d49",
+    "pass25e-478/start": "3083e1a919ee4df1369ab2282b7dd9afbe92207b853dd2e6786a020876d51265",
+    "pass25e-478/inputs/files.json": "4db6458bfc8887dbcdaa46780485c80a5f9887d6051359f65fe9928058a931a1",
+    "pass25e-478/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-478/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "selection671/src1/source.txt": "55efc15bb2bb7d0db9950442dcd288ee2d7a9bc9fa424dd7bf0cc3d0a7bee8f0",
+    "selection671/src1.err": "23d28390ffaab9e640ac006d1853eed4d746f165ecded5c086d3f7c3a405fc8b",
+    "selection671/src/examples/learn/stdlib/21-tls/tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws-client/README.md": "7ab177003a8e2b2e043f94cd7c9590d94b48555ea41137641cd2e91368d83500",
+    "lib/bindings/xws-client/include/xlang_xws_client_future.h": "d2206b134d09c224fe3a4c913b3e2b853982e839dffa81db3488cbe19d825fbe",
+    "lib/bindings/xws-client/src/client.xl": "565cf1c72d63399c1a056d8f56e312eeb9f701d99375f3cffd9a1a473913c2b7",
+    "lib/bindings/xws-client/test/handshake_contract.xl": "cb2f7c2c032d7a265b6d10eae6e19616bf7ade203b35908d8218866e005e09ad",
+    "lib/bindings/xws-client/test/attach_contract.xl": "4c3f622f6a11954843fc637e00ba69c24687a9f3d9b79e4e4e4c1ecba7d094dd",
+    "lib/bindings/xws-client/examples/check_subprotocol.xl": "73d484f23844c85896e71f03ecef4db0950b9d584d06d0aaf110a26a4b28ef18",
+    "lib/bindings/xws-client/examples/attach_upgraded_stream.xl": "8a2b528a8ef0959b784b40088d2d3ae2f1f1d86b2607f514fbf55db69dc6ef58",
+    "lib/bindings/xws-client/bench/handshake_reference.h": "46a51e3f9734f1a0d95a470a6201281e106757d2c80f071cb0549c813642ac7c",
+    "lib/bindings/xws-client/bench/handshake_reference.c": "73d5c183c0ece961f1cff2ffb896373e230dd2c8fd8d2547c1dd96a69447ded0",
+    "lib/bindings/xws-client/bench/handshake_workload.xl": "613002844c79264443a01ac55f86dd143ff5e9e83f4667e1722ec78c94bb990f",
+    "tools/check_xws_client.py": "ed241ccb650583a7f337217f7daa8b21f97da974cf5129f51f10b8e1c120d1da",
+    "tools/check_xws_handshake_bench.py": "6e5f7b9692307d04a8ab1794a0044bf617c8d27402724d8f3f009b1fe888ba03",
+    "dev/extlibs/portable.lock.json": "f868a25093adc7c69b51960119d41a948d32139458fb46760311ae260f2bb55c"
+  }
+}

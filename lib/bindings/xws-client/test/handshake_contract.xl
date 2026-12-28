@@ -44,7 +44,7 @@ func prepare()
 end
 
 // RFC 6455 example response. No network or clock is involved.
-func switching() as xhttp.HttpResponse
+func switching(bool selected=true) as xhttp.HttpResponse
     xhttp.HttpResponseInfo info
     info.Version = xhttp.XHTTP_VERSION_1_1
     info.Status = 101
@@ -54,7 +54,7 @@ func switching() as xhttp.HttpResponse
         assert headers.add(b"Upgrade", b"websocket")
         assert headers.add(b"Connection", b"Upgrade")
         assert headers.add(b"Sec-WebSocket-Accept", b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
-        assert headers.add(b"Sec-WebSocket-Protocol", b"demo.v2")
+        if selected then assert headers.add(b"Sec-WebSocket-Protocol", b"demo.v2") end
         return xhttp.HttpResponse.buffered(info, headers, trailers, b"", "https://example.test/service")
     finally
         trailers.close()
@@ -64,10 +64,20 @@ end
 
 func main(...) as int
     prepare()
-    auto response = switching()
     auto config = websocket.Client.defaults()
     bytes key = b"dGhlIHNhbXBsZSBub25jZQ=="
+    auto plain = switching(false)
+    try
+        assert websocket.Client.check(plain, key, config, "",
+            func(websocket.Handshake reply) as bool
+                return not reply.matchesProtocol("") and not reply.matchesProtocol("demo.v2")
+            end)
+    finally
+        plain.close()
+    end
     string chosen = ""
+    websocket.Handshake? saved = null
+    auto response = switching()
     try
         bool entered = false
         bool rejected = false
@@ -83,10 +93,27 @@ func main(...) as int
         assert rejected and not entered
         assert websocket.Client.check(response, key, config, "demo.v1, demo.v2",
             func(websocket.Handshake reply) as bool
+                saved = reply
+                assert reply.matchesProtocol("demo.v2")
+                assert not reply.matchesProtocol("") and not reply.matchesProtocol("demo.v1")
+                assert not reply.matchesProtocol("Demo.v2") and not reply.matchesProtocol("demo.v2\x00x")
                 chosen = reply.protocol() ?? ""
                 auto deflate = reply.deflate()
                 assert not reply.compressed
                 return true
+            end)
+        auto stale = saved
+        if stale == null then throw RuntimeError "handshake callback skipped" end
+        bool expired = false
+        try
+            stale.matchesProtocol("demo.v2")
+        catch ValueError
+            expired = true
+        end
+        assert expired
+        assert not websocket.Client.check(response, key, config, "demo.v1, demo.v2",
+            func(websocket.Handshake reply) as bool
+                return reply.matchesProtocol("demo.v1")
             end)
         bool raised = false
         try

@@ -1,0 +1,77 @@
+import xhttp
+import "xws-client" as websocket
+
+extern "XL6HandshakeHeap" struct Heap @header("handshake_reference.h")
+    uint64 Allocations
+    uint64 Reallocations
+end
+
+extern "xwsHandshakeHeap" @header("handshake_reference.h") @no_raise @c_output(0) func heap() as Heap
+extern "xwsHandshakeCheck" @header("handshake_reference.h") @no_raise @c_const(0) @c_bytes_view(1) @c_ref(2) @c_text_view(3) func checkC(xhttp.HttpResponse response, bytes key, websocket.ClientConfig config, string protocols, c_int count) as bool
+extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
+
+func switching() as xhttp.HttpResponse
+    xhttp.HttpResponseInfo info
+    info.Version = xhttp.XHTTP_VERSION_1_1
+    info.Status = 101
+    auto headers = xhttp.HttpHeaders.open()
+    auto trailers = xhttp.HttpHeaders.open()
+    try
+        assert headers.add(b"Upgrade", b"websocket")
+        assert headers.add(b"Connection", b"Upgrade")
+        assert headers.add(b"Sec-WebSocket-Accept", b"s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+        assert headers.add(b"Sec-WebSocket-Protocol", b"demo.v2")
+        return xhttp.HttpResponse.buffered(info, headers, trailers, b"", "https://example.test/service")
+    finally
+        trailers.close()
+        headers.close()
+    end
+end
+
+func matchProtocol(websocket.Handshake reply) as bool
+    return reply.matchesProtocol("demo.v2")
+end
+
+func copyProtocol(websocket.Handshake reply) as bool
+    return (reply.protocol() ?? "") == "demo.v2"
+end
+
+func measure(xhttp.HttpResponse response, bool native, bool copy, int count)
+    bytes key = b"dGhlIHNhbXBsZSBub25jZQ=="
+    string offered = "demo.v1, demo.v2"
+    auto config = websocket.Client.defaults()
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert checkC(response, key, config, offered, c_int(count))
+    elseif copy then
+        for i in range(count)
+            assert websocket.Client.check(response, key, config, offered, copyProtocol)
+        end
+    else
+        for i in range(count)
+            assert websocket.Client.check(response, key, config, offered, matchProtocol)
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
+func main(...) as int
+    auto args = os.args()
+    assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
+    bool native = args[1] == "c"
+    bool copy = args[3] == "protocol_copy"
+    assert copy or args[3] == "protocol"
+    int warm = int(args[2])
+    assert warm > 0 and warm <= 1000
+    auto response = switching()
+    try
+        measure(response, native, copy, 1)
+        measure(response, native, copy, warm)
+    finally
+        response.close()
+    end
+    return 0
+end

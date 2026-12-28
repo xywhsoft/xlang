@@ -43,6 +43,10 @@ static inline bool xl6XwsVisitHandshake(const xhttpresponse* response, xbytesvie
 }
 
 static inline xstrview xl6XwsNegotiatedProtocol(const xwsclienthandshake* value) { return value->Protocol; }
+static inline bool xl6XwsNegotiatedProtocolMatches(const xwsclienthandshake* value, xstrview expected)
+{
+    return expected.Size && xrtStrEqual(value->Protocol, expected);
+}
 static inline bool xl6XwsNegotiatedCompression(const xwsclienthandshake* value) { return value->DeflateEnabled; }
 static inline void xl6XwsNegotiatedDeflate(const xwsclienthandshake* value, xwsdeflate* output)
 {

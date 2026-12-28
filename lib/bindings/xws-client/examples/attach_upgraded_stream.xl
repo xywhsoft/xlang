@@ -33,7 +33,7 @@ func exchange(http.HttpClient client, TcpListener listener)
             try
                 assert websocket.Client.check(response, key, config, "chat.v1",
                     func(websocket.Handshake answer) as bool
-                        return (answer.protocol() ?? "") == "chat.v1" and not answer.compressed
+                        return answer.matchesProtocol("chat.v1") and not answer.compressed
                     end)
             finally
                 response.close()

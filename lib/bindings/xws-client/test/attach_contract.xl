@@ -125,7 +125,7 @@ func check(http.HttpClient client, TcpListener listener, TlsServer server, bool 
         try
             assert websocket.Client.check(response, key, config, "chat.v1",
                 func(websocket.Handshake handshake) as bool
-                    return (handshake.protocol() ?? "") == "chat.v1" and not handshake.compressed
+                    return handshake.matchesProtocol("chat.v1") and not handshake.compressed
                 end)
         finally
             response.close()
