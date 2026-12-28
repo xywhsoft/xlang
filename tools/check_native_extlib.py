@@ -320,6 +320,9 @@ def main():
             cases.update({'test/process_handshake.xl': 'MongoDB shared handshake reached direct and pooled clients',
                           'test/handshake_errors.xl': 'MongoDB handshake rejects NUL and late changes',
                           'examples/scanner_startup.xl': 'West dock scanner ready'})
+        if 'test/api_defaults.xl' in metadata['coverage']['tests']:
+            cases.update({'test/api_defaults.xl': 'MongoDB 81 stable API flag combinations ok',
+                          'examples/api_profile.xl': 'Importer checks deprecations, preview uses server default'})
         if 'test/driver_waits.xl' in metadata['coverage']['tests']:
             cases.update({'test/driver_waits.xl': 'MongoDB measured driver retry waits ok',
                           'test/driver_wait_errors.xl': 'MongoDB driver wait ownership guards ok',

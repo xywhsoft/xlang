@@ -3,6 +3,7 @@ extern "xl_mongo_server_api_close" @header("mongodb_binding_abi.h") @no_raise fu
 extern "xl_mongo_server_api_version" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _serverApiVersion(point handle) as string
 extern "xl_mongo_server_api_flag" @header("mongodb_binding_abi.h") @no_raise func _serverApiFlag(point handle, bool strict) as c_int
 extern "xl_mongo_server_api_set_flag" @header("mongodb_binding_abi.h") @no_raise func _serverApiSetFlag(point handle, bool strict, bool value)
+extern "xl_mongo_server_api_derive" @header("mongodb_binding_abi.h") @no_raise func _serverApiDerive(point target, point source, c_int strict, c_int deprecated) as bool
 extern "xl_mongo_library_version" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _libraryVersion(bool bson) as string
 extern "xl_mongo_library_components" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _libraryComponents(bool bson) as (c_int,c_uint,c_uint)
 extern "xl_mongo_library_check" @header("mongodb_binding_abi.h") @no_raise func _libraryCheck(bool bson, c_int major, c_int minor, c_int micro) as bool
@@ -38,6 +39,37 @@ export class ServerApi
 
     func copy() as ServerApi
         return ServerApi(self.version(), self)
+    end
+
+    private func copyFlags(c_int strictFlag, c_int deprecatedFlag) as ServerApi
+        auto result = ServerApi(self.version())
+        if not _serverApiDerive(result.nativeHandle(), self.nativeHandle(), strictFlag, deprecatedFlag) then
+            result.close()
+            throw ValueError "Cannot combine MongoDB server API settings"
+        end
+        return result
+    end
+
+    // An absent override inherits from the supplied defaults. Explicit false wins.
+    func withDefaults(ServerApi defaults) as ServerApi
+        if self.version() != defaults.version() then throw ValueError "Conflicting MongoDB server API versions" end
+        c_int a = _serverApiFlag(self.nativeHandle(), true)
+        c_int b = _serverApiFlag(self.nativeHandle(), false)
+        if a < 0 then a = -2 end
+        if b < 0 then b = -2 end
+        return defaults.copyFlags(a, b)
+    end
+
+    func withStrict(bool? enabled) as ServerApi
+        if enabled == null then return self.copyFlags(-1, -2) end
+        if enabled then return self.copyFlags(1, -2) end
+        return self.copyFlags(0, -2)
+    end
+
+    func withDeprecationErrors(bool? enabled) as ServerApi
+        if enabled == null then return self.copyFlags(-2, -1) end
+        if enabled then return self.copyFlags(-2, 1) end
+        return self.copyFlags(-2, 0)
     end
 
     func version() as string

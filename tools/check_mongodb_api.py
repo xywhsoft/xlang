@@ -652,8 +652,13 @@ def main():
                     'mongoc_optional_is_set', 'mongoc_optional_value'}
         families = {}
         linked = set(re.findall(r'\b(?:mongoc|bson)_\w+', symbols.decode('utf-8', 'replace')))
-        for lib, family, count in [('mongoc', 'server-api', 10), ('mongoc', 'version-functions', 5),
-                                   ('bson', 'version-functions', 5)]:
+        headers = [('mongoc', 'server-api', 10), ('mongoc', 'version-functions', 5),
+                   ('bson', 'version-functions', 5)]
+        if 'test/api_defaults.xl' in metadata['coverage']['tests']:
+            if 'xl_mongo_server_api_derive' not in checked:
+                raise ValueError('Missing MongoDB stable API override adapter')
+            headers.append(('mongoc', 'optional', 5))
+        for lib, family, count in headers:
             header = sdk / f'{lib}-2.5.10/{lib}/{lib}-{family}.h'
             functions = set(re.findall(rf'\b({lib}_\w+)\(', header.read_text(encoding='utf-8')))
             if len(functions) != count:

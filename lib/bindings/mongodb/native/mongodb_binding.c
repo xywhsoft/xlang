@@ -155,6 +155,31 @@ API void xl_mongo_server_api_set_flag(void *handle, bool strict, bool value)
     else mongoc_server_api_deprecation_errors(handle, value);
 }
 
+/* -2 keeps the source flag, -1 removes it and 0/1 set explicit values.
+ * A fresh destination is needed because the driver has no unset operation. */
+static void derive_flag(mongoc_optional_t *out, const mongoc_optional_t *base, int state)
+{
+    mongoc_optional_init(out);
+    if (state == -2) mongoc_optional_copy(base, out);
+    else if (state >= 0) mongoc_optional_set_value(out, state == 1);
+}
+
+API bool xl_mongo_server_api_derive(void *target, void *source, int strict, int deprecated)
+{
+    if (!target || !source || target == source || strict < -2 || strict > 1 ||
+        deprecated < -2 || deprecated > 1 ||
+        mongoc_server_api_get_version(target) != mongoc_server_api_get_version(source) ||
+        mongoc_optional_is_set(mongoc_server_api_get_strict(target)) ||
+        mongoc_optional_is_set(mongoc_server_api_get_deprecation_errors(target))) return false;
+
+    mongoc_optional_t a, b;
+    derive_flag(&a, mongoc_server_api_get_strict(source), strict);
+    derive_flag(&b, mongoc_server_api_get_deprecation_errors(source), deprecated);
+    if (mongoc_optional_is_set(&a)) mongoc_server_api_strict(target, mongoc_optional_value(&a));
+    if (mongoc_optional_is_set(&b)) mongoc_server_api_deprecation_errors(target, mongoc_optional_value(&b));
+    return true;
+}
+
 static MongoConnection *configure_api(MongoConnection *c, void *api)
 {
     if (api && c && c->client && !mongoc_client_set_server_api(c->client, api, &c->error)) {

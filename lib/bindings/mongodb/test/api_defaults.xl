@@ -1,0 +1,93 @@
+import mongodb
+
+func profile(int strict, int deprecated) as mongodb.ServerApi
+    auto item = mongodb.ServerApi()
+    if strict >= 0 then item.setStrict(strict == 1) end
+    if deprecated >= 0 then item.setDeprecationErrors(deprecated == 1) end
+    return item
+end
+
+func value(bool? enabled) as int
+    if enabled == null then return -1 end
+    if enabled then return 1 end
+    return 0
+end
+
+func expect(mongodb.ServerApi item, int strict, int deprecated)
+    assert item.version() == "1"
+    assert value(item.strict()) == strict
+    assert value(item.deprecationErrors()) == deprecated
+end
+
+func check(int a, int b, int c, int d)
+    auto selected = profile(a, b)
+    auto fallback = profile(c, d)
+    auto merged = selected.withDefaults(fallback)
+    expect(selected, a, b)
+    expect(fallback, c, d)
+    selected.setStrict(true)
+    fallback.setDeprecationErrors(false)
+    selected.close()
+    fallback.close()
+    int x = a
+    int y = b
+    if x < 0 then x = c end
+    if y < 0 then y = d end
+    expect(merged, x, y)
+    auto inherited = merged.withStrict(null)
+    auto quieter = merged.withDeprecationErrors(false)
+    auto exact = merged.withStrict(true)
+    auto absent = inherited.withDeprecationErrors(null)
+    expect(merged, x, y)
+    merged.close()
+    expect(inherited, -1, y)
+    expect(quieter, x, 0)
+    expect(exact, 1, y)
+    expect(absent, -1, -1)
+    inherited.close()
+    quieter.close()
+    exact.close()
+    absent.close()
+end
+
+func main(...)
+    auto states = [-1, 0, 1]
+    for a in states
+        for b in states
+            for c in states
+                for d in states
+                    check(a, b, c, d)
+                end
+            end
+        end
+    end
+    auto live = profile(1, 0)
+    auto closed = live.withDefaults(live)
+    expect(closed, 1, 0)
+    closed.close()
+    int rejected = 0
+    try
+        live.withDefaults(closed)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        closed.withDefaults(live)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        closed.withStrict(null)
+    catch RuntimeError error
+        rejected += 1
+    end
+    try
+        closed.withDeprecationErrors(false)
+    catch RuntimeError error
+        rejected += 1
+    end
+    assert rejected == 4
+    expect(live, 1, 0)
+    live.close()
+    println("MongoDB 81 stable API flag combinations ok")
+end

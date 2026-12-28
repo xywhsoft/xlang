@@ -344,6 +344,7 @@ void xl_mongo_server_api_close(void *handle);
 const char *xl_mongo_server_api_version(void *handle);
 int xl_mongo_server_api_flag(void *handle, bool strict);
 void xl_mongo_server_api_set_flag(void *handle, bool strict, bool value);
+bool xl_mongo_server_api_derive(void *target, void *source, int strict, int deprecated);
 void xl_mongo_uri_parse(const char *text, void **uri, unsigned int *domain, unsigned int *code);
 void *xl_mongo_uri_default(void);
 void *xl_mongo_uri_host(const char *host, int port);

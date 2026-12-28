@@ -1,0 +1,24 @@
+import mongodb
+
+// The nightly importer needs one legacy command. It opts out of strict mode,
+// while keeping the team's check for deprecated features.
+func main(...)
+    auto team = mongodb.ServerApi("1")
+    team.setStrict(true)
+    team.setDeprecationErrors(true)
+    auto job = mongodb.ServerApi()
+    job.setStrict(false)
+    auto nightly = job.withDefaults(team)
+    // The interactive preview leaves deprecation handling up to the server.
+    auto preview = nightly.withDeprecationErrors(null)
+    team.close()
+    job.close()
+
+    assert not (nightly.strict() ?? true)
+    assert nightly.deprecationErrors() ?? false
+    assert not (preview.strict() ?? true)
+    assert preview.deprecationErrors() == null
+    println("Importer checks deprecations, preview uses server default")
+    nightly.close()
+    preview.close()
+end

@@ -83,6 +83,39 @@ static void test_reader_handoff(void)
     bson_destroy(&out);
 }
 
+static void test_server_api_overrides(void)
+{
+    for (int a = -1; a <= 1; ++a) {
+        for (int b = -1; b <= 1; ++b) {
+            void *source = xl_mongo_server_api_new("1", NULL);
+            assert(source);
+            if (a >= 0) xl_mongo_server_api_set_flag(source, true, a != 0);
+            if (b >= 0) xl_mongo_server_api_set_flag(source, false, b != 0);
+            for (int x = -2; x <= 1; ++x) {
+                for (int y = -2; y <= 1; ++y) {
+                    void *target = xl_mongo_server_api_new("1", NULL);
+                    assert(target);
+                    assert(!xl_mongo_server_api_derive(target, source, x, 2));
+                    assert(!xl_mongo_server_api_derive(target, source, -3, y));
+                    assert(!xl_mongo_server_api_derive(target, target, x, y));
+                    assert(!xl_mongo_server_api_derive(target, NULL, x, y));
+                    assert(!xl_mongo_server_api_derive(NULL, source, x, y));
+                    assert(xl_mongo_server_api_derive(target, source, x, y));
+                    int expected_a = x == -2 ? a : x, expected_b = y == -2 ? b : y;
+                    if (expected_a >= 0 || expected_b >= 0)
+                        assert(!xl_mongo_server_api_derive(target, source, -1, -1));
+                    assert(xl_mongo_server_api_flag(target, true) == expected_a);
+                    assert(xl_mongo_server_api_flag(target, false) == expected_b);
+                    xl_mongo_server_api_close(target);
+                }
+            }
+            assert(xl_mongo_server_api_flag(source, true) == a);
+            assert(xl_mongo_server_api_flag(source, false) == b);
+            xl_mongo_server_api_close(source);
+        }
+    }
+}
+
 static void test_driver_wait_accounting(const char *uri)
 {
     MongoConnection *root = xl_mongo_open(uri);
@@ -117,6 +150,7 @@ static void test_driver_wait_accounting(const char *uri)
 
 static void test_pool_wait(const char *uri)
 {
+    test_server_api_overrides();
     test_driver_wait_accounting(uri);
     mongoc_uri_t *bounded = mongoc_uri_new(uri);
     assert(bounded && mongoc_uri_set_option_as_int32(bounded, MONGOC_URI_WAITQUEUETIMEOUTMS, 40));
