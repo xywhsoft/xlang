@@ -15,6 +15,36 @@
 截至 2.57.0，36 项内联证据来自 32 个向量、3 个数值和 1 个 BCON 辅助函数。工具逐组核对路径起点、
 终点和剩余名称，避免把同一条声明重复计入。
 
+## 2.61.1 两端 SDK 导出核对
+
+[导出记录](../dev/release-materials/provenance/extlib-api-parity-mongodb-sdk-exports-20261228.json)
+按名称和声明所在头文件比较了两个 2.5.10 目录。两端的 1,121 个名称相同。
+Windows DLL 和 Linux SO 中，libbson 均导出其中 276 个，libmongoc 均导出 755 个，逐库集合相同。
+下表按 Windows 调用证据分组。Linux 只检查二进制的动态符号。
+
+| Windows 调用证据 | 两端均导出 | 两端均无独立导出 |
+| --- | ---: | ---: |
+| 直接声明或原生导入 | 873 | 0 |
+| 另行编译确认的内联路径 | 0 | 61 |
+| 关闭的客户端加密选项所涉及的接口 | 105 | 0 |
+| 其他待核事项 | 53 | 29 |
+| 合计 | 1031 | 90 |
+
+187 个待核名称中，158 个可从两端的动态库按名查到。两个 SDK 都关闭了客户端加密，
+因此应单独验证这 105 个入口关闭时的行为。另 29 个没有独立导出的待核名称包括 19 个免检查访问器、
+7 个断言或字节序辅助函数、2 个游标旧名和 `bcon_extract_va`。这两个游标旧名在 xlang 仍可使用，
+由 `get_server_id` 和 `set_server_id` 对应的调用实现。以上分组没有扣减语义待核数量。
+
+`BsonReader.tryFromFile` 的 2.61.0 版本遗漏了起始偏移，导致 `tell()` 给出相对位置。
+2.61.1 恢复了绝对文件位置。[文件回归用例](../lib/bindings/mongodb/test/reader_open.xl)
+从偏移 2 开始读，在另一种构造方法中用原检查点继续读取，最后核对截断后的位置。
+
+[导出检查工具](../tools/check_mongodb_exports.py)使用支持 PE 和 ELF 的 GNU objdump。
+传入 `--windows-sdk` 指向 Windows SDK 的 include 目录，`--package-root` 指向包含 mongodb 目录的候选包根目录，
+`--windows-api` 指向对应的 API 报告。用 `--linux-sdk` 指定包含 include 和 lib 的 Linux SDK 根目录。
+另外传入双方的 `--windows-catalog`、`--linux-catalog` 和结果路径 `--receipt`。
+本轮还在 Windows 上按名称加载导出，用 `nm -D --defined-only` 独立核对 Linux 函数集合。
+
 ## 2.61.0 文件打开诊断
 
 `BsonReader.tryFromFile` 和 `JsonReader.tryFromFile` 在打开文件失败时返回错误域、错误码和独立的消息副本。
@@ -84,8 +114,8 @@ Windows 两个优化级别逐字节比较 27 个字段，覆盖所有 BSON 值�
 | OIDC 回调 | 18 | 调用时机、超时、取消和回调上下文的释放。 |
 | 迭代器和对象标识的非检查版 | 19 | Windows 已对照合法输入值、长度和借用关系。Linux 的测试及输入限制复核仍待完成。 |
 | 相关操作 | 10 | 对照客户端创建、数据库枚举、文档初始化、数组构造和读取器的参数、错误和资源所有权。 |
-| 游标兼容别名 | 2 | 目标函数已有导入，仍需比较旧名称和服务器编号接口的行为。 |
-| BCON 上下文 | 1 | 头文件声明了 `bcon_extract_va`，Windows 候选 DLL 未导出该名称。另查 Linux。 |
+| 游标兼容别名 | 2 | 两端均无独立导出。目标函数已有导入，仍需核对兼容调用的行为。 |
+| BCON 上下文 | 1 | 头文件声明了 `bcon_extract_va`，Windows 和 Linux 均无独立导出。继续对照可用的上下文提取调用。 |
 | TLS 流和配置 | 7 | 检查连接状态、超时、握手失败和底层流的归属。 |
 | 客户端生命周期与钩子 | 2 | 确认客户端重置和自定义流创建的作用域。 |
 | 内存、断言和字节序 | 13 | 核对进程级设置、编译器替代实现和异常边界。 |
