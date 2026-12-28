@@ -91,6 +91,19 @@ double xl_pdf_extent(xl_pdf_doc *doc, int page, int height) {
     return std::isfinite(result) && result > 0 ? result : 0;
 }
 
+static void copy_text(xl_pdf_data &result, FPDF_TEXTPAGE text, int start, int count) {
+    result.bytes.reserve(size_t(count) * 2);
+    for (int i = 0; i < count; ++i) {
+        const unsigned int cp = FPDFText_GetUnicode(text, start + i);
+        if (cp > 0x10ffff || cp == 0) result.unit(0xfffd);
+        else if (cp <= 0xffff) result.unit(cp);
+        else {
+            result.unit(0xd800 + ((cp - 0x10000) >> 10));
+            result.unit(0xdc00 + ((cp - 0x10000) & 1023));
+        }
+    }
+}
+
 xl_pdf_data *xl_pdf_text(xl_pdf_doc *doc, int index) {
     try {
         std::lock_guard<std::mutex> guard(api);
@@ -102,16 +115,7 @@ xl_pdf_data *xl_pdf_text(xl_pdf_doc *doc, int index) {
         const int count = FPDFText_CountChars(text.value);
         if (count < 0 || count > 4 * 1024 * 1024) return nullptr;
         auto result = std::make_unique<xl_pdf_data>();
-        result->bytes.reserve(size_t(count) * 2);
-        for (int i = 0; i < count; ++i) {
-            const unsigned int cp = FPDFText_GetUnicode(text.value, i);
-            if (cp > 0x10ffff || cp == 0) result->unit(0xfffd);
-            else if (cp <= 0xffff) result->unit(cp);
-            else {
-                result->unit(0xd800 + ((cp - 0x10000) >> 10));
-                result->unit(0xdc00 + ((cp - 0x10000) & 1023));
-            }
-        }
+        copy_text(*result, text.value, 0, count);
         return result.release();
     } catch (...) { return nullptr; }
 }
@@ -162,3 +166,113 @@ xbytesview xl_pdf_bytes(xl_pdf_data *data, int raw) {
 }
 
 void xl_pdf_release(xl_pdf_data *data) { delete data; }
+
+namespace {
+struct Search {
+    FPDF_SCHHANDLE value;
+    ~Search() { if (value) FPDFText_FindClose(value); }
+};
+
+struct Box {
+    double left, top, right, bottom;
+};
+
+struct Match {
+    int start, length;
+    xl_pdf_data text;
+    std::vector<Box> boxes;
+};
+} // namespace
+
+struct xl_pdf_matches {
+    std::vector<Match> items;
+    bool overflow = false;
+    bool valid(int index) const { return index >= 0 && size_t(index) < items.size(); }
+};
+
+xl_pdf_matches *xl_pdf_search(xl_pdf_doc *doc, int index, const char *term, size_t size, int flags, int limit) {
+    if (!doc->valid(index) || !size || size % 2 || size > 65536 || limit < 1 || limit > 10000)
+        return nullptr;
+    try {
+        std::vector<FPDF_WCHAR> query(size / 2 + 1, 0);
+        for (size_t i = 0; i < size; i += 2) {
+            auto unit = uint8_t(term[i]) | (uint8_t(term[i+1]) << 8);
+            if (!unit) return nullptr;
+            query[i / 2] = static_cast<FPDF_WCHAR>(unit);
+        }
+        std::lock_guard<std::mutex> guard(api);
+        Page page{FPDF_LoadPage(doc->value, index)};
+        if (!page.value) return nullptr;
+        Text text{FPDFText_LoadPage(page.value)};
+        if (!text.value) return nullptr;
+        const int count = FPDFText_CountChars(text.value);
+        if (count < 0 || count > 4 * 1024 * 1024) return nullptr;
+        auto matches = std::make_unique<xl_pdf_matches>();
+        if (!count) return matches.release();
+        Search search{FPDFText_FindStart(text.value, query.data(), flags, 0)};
+        if (!search.value) return nullptr;
+        int total_boxes = 0;
+        while (FPDFText_FindNext(search.value)) {
+            const int start = FPDFText_GetSchResultIndex(search.value);
+            const int length = FPDFText_GetSchCount(search.value);
+            if (start < 0 || length < 1 || start > count - length) return nullptr;
+            if (matches->items.size() >= size_t(limit)) {
+                matches->overflow = true;
+                break;
+            }
+            // PDFium's rectangle cache belongs to this text page and changes
+            // on the next CountRects call. Copy it before advancing the search.
+            const int n = FPDFText_CountRects(text.value, start, length);
+            if (n < 0) return nullptr;
+            if (n > 100000 - total_boxes) {
+                matches->overflow = true;
+                break;
+            }
+            total_boxes += n;
+            auto &match = matches->items.emplace_back();
+            match.start = start;
+            match.length = length;
+            copy_text(match.text, text.value, start, length);
+            match.boxes.resize(n);
+            for (int i = 0; i < n; ++i) {
+                auto &b = match.boxes[i];
+                if (!FPDFText_GetRect(text.value, i, &b.left, &b.top, &b.right, &b.bottom)
+                    || !std::isfinite(b.left) || !std::isfinite(b.top)
+                    || !std::isfinite(b.right) || !std::isfinite(b.bottom)) return nullptr;
+            }
+        }
+        return matches.release();
+    } catch (...) { return nullptr; }
+}
+
+void xl_pdf_search_close(xl_pdf_matches *matches) { delete matches; }
+
+int xl_pdf_search_count(xl_pdf_matches *matches) {
+    return matches->overflow ? -1 : static_cast<int>(matches->items.size());
+}
+
+int xl_pdf_hit(xl_pdf_matches *matches, int index, int *start, int *length, int *boxes) {
+    if (!matches->valid(index)) return 0;
+    const auto &hit = matches->items[index];
+    *start = hit.start;
+    *length = hit.length;
+    *boxes = static_cast<int>(hit.boxes.size());
+    return 1;
+}
+
+xbytesview xl_pdf_hit_text(xl_pdf_matches *matches, int index) {
+    if (!matches->valid(index)) return {nullptr, 0};
+    return xl_pdf_bytes(&matches->items[index].text, 0);
+}
+
+int xl_pdf_hit_box(xl_pdf_matches *matches, int index, int box, double *left, double *top, double *right, double *bottom) {
+    if (!matches->valid(index)) return 0;
+    const auto &boxes = matches->items[index].boxes;
+    if (box < 0 || size_t(box) >= boxes.size()) return 0;
+    const auto &b = boxes[box];
+    *left = b.left;
+    *top = b.top;
+    *right = b.right;
+    *bottom = b.bottom;
+    return 1;
+}

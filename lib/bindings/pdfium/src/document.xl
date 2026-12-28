@@ -16,6 +16,61 @@ extern "xl_pdf_dim" @header("xl_pdfium.h") @no_raise func _dim(_Data data, c_int
 extern "xl_pdf_bytes" @header("xl_pdfium.h") @no_raise @c_result("bytes_view") func _bytes(_Data data, c_int raw) as bytes
 extern "xl_pdf_release" @header("xl_pdfium.h") @no_raise func _release(_Data? data)
 
+extern "xl_pdf_matches*" class _Matches @header("xl_pdfium.h") @lifetime("caller")
+    native point handle
+end
+
+extern "xl_pdf_search" @header("xl_pdfium.h") @no_raise @c_span(2,"const char*","size_t") func _search(_Doc doc, c_int page, bytes query, c_int flags, c_int limit) as _Matches?
+extern "xl_pdf_search_close" @header("xl_pdfium.h") @no_raise func _endSearch(_Matches results)
+extern "xl_pdf_search_count" @header("xl_pdfium.h") @no_raise func _hitCount(_Matches results) as c_int
+extern "xl_pdf_hit" @header("xl_pdfium.h") @no_raise @c_outputs(-1,2,3,4) func _hit(_Matches results, c_int index) as (c_int,c_int,c_int,c_int)
+extern "xl_pdf_hit_text" @header("xl_pdfium.h") @no_raise @c_result("bytes_view") func _hitText(_Matches results, c_int index) as bytes
+extern "xl_pdf_hit_box" @header("xl_pdfium.h") @no_raise @c_outputs(-1,3,4,5,6) func _box(_Matches results, c_int index, c_int box) as (c_int,float,float,float,float)
+
+// 页面坐标以点为单位，纵轴朝上。一处匹配可以跨越多行。
+export class TextBox
+    float left
+    float top
+    float right
+    float bottom
+
+    create(float left, float top, float right, float bottom)
+        self.left = left
+        self.top = top
+        self.right = right
+        self.bottom = bottom
+    end
+end
+
+export class Match
+    int page
+    int start
+    int length
+    string text
+    array<TextBox> boxes
+
+    create(int page, int start, int length, string text, array<TextBox> boxes)
+        self.page = page
+        self.start = start
+        self.length = length
+        self.text = text
+        self.boxes = boxes
+    end
+end
+
+func readMatch(_Matches results, int page, c_int index) as Match
+    auto ok, start, length, count = _hit(results, index)
+    if int(ok) == 0 then throw RuntimeError "Cannot read PDF match" end
+    array<TextBox> boxes = []
+    for i in range(int(count))
+        auto found, left, top, right, bottom = _box(results, index, c_int(i))
+        if int(found) == 0 then throw RuntimeError "Cannot read PDF text rectangle" end
+        boxes.push(TextBox(left, top, right, bottom))
+    end
+    string text = encoding.decodeUtf16LE(_hitText(results, index))
+    return Match(page, int(start), int(length), text, boxes)
+end
+
 // 页面像素独立于文档。行从上到下排列，每个像素四个字节。
 export class Bitmap
     private _Data? handle
@@ -121,6 +176,33 @@ export class Document
             return encoding.decodeUtf16LE(text)
         finally
             _release(result)
+        end
+    end
+
+    func search(int page, string query, bool matchCase=false, bool wholeWord=false, int limit=1000) as array<Match>
+        auto doc = self.checked()
+        auto number = self.index(page)
+        if limit < 1 or limit > 10000 then throw ValueError "Invalid PDF match limit" end
+        if string.byteLen(query) > 98304 or query.contains("\0") or string.trim(query) == ""
+            throw ValueError "Invalid PDF search term"
+        end
+        bytes term = encoding.encodeUtf16LE(query)
+        if term.length > 65536 then throw ValueError "PDF search term too long" end
+        int flags = 0
+        if matchCase then flags = 1 end
+        if wholeWord then flags += 2 end
+        auto results = _search(doc, number, term, c_int(flags), c_int(limit))
+        if results == null then throw RuntimeError "PDF text search failed" end
+        try
+            int count = int(_hitCount(results))
+            if count < 0 then throw RangeError "PDF search exceeds match or rectangle limit" end
+            array<Match> matches = []
+            for i in range(count)
+                matches.push(readMatch(results, page, c_int(i)))
+            end
+            return matches
+        finally
+            _endSearch(results)
         end
     end
 

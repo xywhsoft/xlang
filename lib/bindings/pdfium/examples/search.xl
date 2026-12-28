@@ -1,0 +1,17 @@
+import pdfium
+
+// 显示页码、该页的字符起点、原文及对应的矩形数量。
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Expected PDF file and search term" end
+    auto doc = pdfium.load(string(arg[1]))
+    try
+        for page in range(doc.pageCount())
+            for hit in doc.search(page, string(arg[2]))
+                println(page + 1, hit.start, hit.text, hit.boxes.length)
+            end
+        end
+    finally
+        doc.close()
+    end
+    return 0
+end

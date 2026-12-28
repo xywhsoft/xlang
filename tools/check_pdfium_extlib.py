@@ -11,6 +11,7 @@ import tarfile
 import tempfile
 
 import PIL
+import pdfplumber
 import pypdf
 import reportlab
 from reportlab.pdfgen.canvas import Canvas
@@ -20,7 +21,7 @@ from reportlab.lib.colors import HexColor
 from PIL import Image, ImageChops, ImageStat
 from pypdf import PdfReader
 
-from check_ml_extlibs import (ROOT, PLATFORM, WINDOWS, XL, archive_package, command, compiler_identity,
+from check_ml_extlibs import (ROOT, PLATFORM, WINDOWS, XL, EXPECTED, archive_package, command, compiler_identity,
                               download, sha, tree, verify)
 
 
@@ -57,7 +58,7 @@ def build(work, args):
              "binding.def", "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "pdfium", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "pdfium", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/document.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": ["native/pdfium.dll", spec], "dependencies": [],
@@ -141,6 +142,34 @@ def raster(case, index, dpi):
     return case / f"{name}.png"
 
 
+def compare_search(path, text_dir, mode, source):
+    terms = ["FIELD NOTES", "茶", "茶园色谱", "松绿", "新叶", "琥珀", "春茶记录", "月", "96"]
+    rows = iter(path.read_text(encoding="utf-8").splitlines())
+    overlaps = []
+    with pdfplumber.open(source) as doc:
+        for i, page in enumerate(doc.pages):
+            text = (text_dir / f"{mode}-{i}.txt").read_bytes().decode("utf-8") if i < 2 else ""
+            for term in terms:
+                for match in page.search(term, regex=False):
+                    page_id, start, length, value, *coords = next(rows).split("\t")
+                    start, length = int(start), int(length)
+                    if (int(page_id) != i or value != match["text"] or start < 0
+                            or text[start:start+length] != value):
+                        raise ValueError(f"PDF search text mismatch for {term} at {i}/{start}")
+                    left, top, right, bottom = map(float, coords)
+                    x0, x1 = match["x0"], match["x1"]
+                    y0, y1 = page.height - match["bottom"], page.height - match["top"]
+                    # PDFium bounds the painted glyphs. pdfplumber uses font metrics.
+                    area = max(0, min(right, x1) - max(left, x0)) * max(0, min(top, y1) - max(bottom, y0))
+                    union = (right - left) * (top - bottom) + (x1 - x0) * (y1 - y0) - area
+                    if union <= 0 or not 0.50 <= area / union <= 1.000001:
+                        raise ValueError(f"PDF search rectangle mismatch for {term} at {i}/{start}: {area}/{union}")
+                    overlaps.append(area / union)
+    if next(rows, None) is not None or len(overlaps) != 13:
+        raise ValueError("Unexpected PDF match count")
+    return {"sha256": sha(path), "matches": len(overlaps), "minimumIoU": round(min(overlaps), 6)}
+
+
 def exercise(work, package, font):
     source = work / "sample.pdf"
     sample(source, font)
@@ -149,9 +178,10 @@ def exercise(work, package, font):
     if len(texts) != 3 or "茶园色谱" not in texts[0] or "春茶记录" not in texts[1] or texts[2]:
         raise ValueError("Unexpected reference PDF")
     runs = {}
+    EXPECTED["pdfium"]["examples/search.xl"] = "1 18 茶 1\n2 19 茶 1\n"
 
     def prepare(case, script):
-        if script.name in ("preview.xl", "render.xl", "errors.xl"):
+        if script.name in ("preview.xl", "render.xl", "errors.xl", "search.xl", "matches.xl"):
             shutil.copy2(source, case / "样张.pdf")
             runs[script.name] = case
         if script.name == "errors.xl":
@@ -161,7 +191,9 @@ def exercise(work, package, font):
             writer.write(case / "protected.pdf")
         if script.name == "preview.xl":
             return lambda mode: ["样张.pdf", mode + ".bmp"]
-        if script.name == "render.xl":
+        if script.name == "search.xl":
+            return ["样张.pdf", "茶"]
+        if script.name in ("render.xl", "matches.xl"):
             return lambda mode: [mode]
         return []
 
@@ -170,16 +202,18 @@ def exercise(work, package, font):
     case = runs["render.xl"]
     refs = [raster(work, i, dpi) for i, dpi in enumerate((144, 108))]
     pages = {}
+    searches = {}
     for mode in ("jit", "aot"):
+        searches[mode] = compare_search(runs["matches.xl"] / f"{mode}.tsv", case, mode, source)
         pages[mode] = [compare(case, mode, i, ref, texts[i]) for i, ref in enumerate(refs)]
         if sha(runs["preview.xl"] / f"{mode}.bmp") != pages[mode][0]["bmp"]:
             raise ValueError("Preview differs from render")
-    if pages["jit"] != pages["aot"]:
+    if pages["jit"] != pages["aot"] or searches["jit"] != searches["aot"]:
         raise ValueError("JIT and AOT output differ")
     version = subprocess.run(["pdftoppm", "-v"], capture_output=True, text=True, check=True, timeout=30)
     return tests, {"sample": sha(source), "font": sha(font), "reportlab": reportlab.Version,
                    "pypdf": pypdf.__version__, "pillow": PIL.__version__, "poppler": version.stderr.splitlines()[0],
-                   "pages": pages}
+                   "pages": pages, "pdfplumber": pdfplumber.__version__, "search": searches}
 
 
 def main():
@@ -212,6 +246,7 @@ def main():
         "reference": reference,
         "checks": ["check", "JIT", "AOT", "Unicode text vs pypdf ignoring whitespace and blank page",
                    "144 DPI color, 108 DPI grayscale vs Poppler, top-down BGRA vs decoded BMP",
+                   "search text, indices, 13 rectangles vs pdfplumber, multi-line, flags, limits and closed document",
                    "invalid PDF and indices, supplied password, empty page, oversized images, handle lifetime"],
     }
     if args.verify_rebuild:
