@@ -1,0 +1,714 @@
+{
+  "workloadVersion": 7,
+  "versions": {
+    "1": 158,
+    "2": 162,
+    "3": 166,
+    "4": 176,
+    "5": 190,
+    "6": 194,
+    "7": 198
+  },
+  "platform": "Windows x64",
+  "paired": {
+    "scenarios": 10,
+    "pairs": 7,
+    "warm": 16,
+    "fields": [
+      "allocations",
+      "reallocations"
+    ],
+    "units": "integer totals per measured block",
+    "allColdMatch": 6,
+    "allWarmMatch": 6,
+    "allMatch": 6,
+    "differences": {
+      "xhttp-client/dynamic/open": {
+        "cold": [
+          {
+            "pair": 1,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              101,
+              0
+            ],
+            "c": [
+              99,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              101,
+              0
+            ],
+            "c": [
+              99,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              101,
+              0
+            ],
+            "c": [
+              99,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          }
+        ],
+        "warm": [
+          {
+            "pair": 1,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              1616,
+              0
+            ],
+            "c": [
+              1584,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              1616,
+              0
+            ],
+            "c": [
+              1584,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              1616,
+              0
+            ],
+            "c": [
+              1584,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          }
+        ]
+      },
+      "xhttp-client/dynamic/open-tls": {
+        "cold": [
+          {
+            "pair": 1,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              11,
+              0
+            ],
+            "c": [
+              9,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              11,
+              0
+            ],
+            "c": [
+              9,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              11,
+              0
+            ],
+            "c": [
+              9,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          }
+        ],
+        "warm": [
+          {
+            "pair": 1,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              176,
+              0
+            ],
+            "c": [
+              144,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              176,
+              0
+            ],
+            "c": [
+              144,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              176,
+              0
+            ],
+            "c": [
+              144,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          }
+        ]
+      },
+      "xhttp-client/static/open": {
+        "cold": [
+          {
+            "pair": 1,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              101,
+              0
+            ],
+            "c": [
+              99,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              101,
+              0
+            ],
+            "c": [
+              99,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              101,
+              0
+            ],
+            "c": [
+              99,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              99,
+              0
+            ],
+            "xlang": [
+              101,
+              0
+            ]
+          }
+        ],
+        "warm": [
+          {
+            "pair": 1,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              1616,
+              0
+            ],
+            "c": [
+              1584,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              1616,
+              0
+            ],
+            "c": [
+              1584,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              1616,
+              0
+            ],
+            "c": [
+              1584,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              1584,
+              0
+            ],
+            "xlang": [
+              1616,
+              0
+            ]
+          }
+        ]
+      },
+      "xhttp-client/static/open-tls": {
+        "cold": [
+          {
+            "pair": 1,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              11,
+              0
+            ],
+            "c": [
+              9,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              11,
+              0
+            ],
+            "c": [
+              9,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              11,
+              0
+            ],
+            "c": [
+              9,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              9,
+              0
+            ],
+            "xlang": [
+              11,
+              0
+            ]
+          }
+        ],
+        "warm": [
+          {
+            "pair": 1,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          },
+          {
+            "pair": 2,
+            "xlang": [
+              176,
+              0
+            ],
+            "c": [
+              144,
+              0
+            ]
+          },
+          {
+            "pair": 3,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          },
+          {
+            "pair": 4,
+            "xlang": [
+              176,
+              0
+            ],
+            "c": [
+              144,
+              0
+            ]
+          },
+          {
+            "pair": 5,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          },
+          {
+            "pair": 6,
+            "xlang": [
+              176,
+              0
+            ],
+            "c": [
+              144,
+              0
+            ]
+          },
+          {
+            "pair": 7,
+            "c": [
+              144,
+              0
+            ],
+            "xlang": [
+              176,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    "benchmarkSha256": "516a9eb13ae8e13c3b1ed61e2030140cda0e31aa1bf92fceb52fd59745aff639"
+  },
+  "processes": 140,
+  "scope": "XHTTP-Client alone. Full 25-package run is tracked independently.",
+  "unitTests": 33,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "clientreport699/check1.log": "02f6dce02357044ebb88c9303412416ead36daf099e2b46df6577504c8d90054",
+    "clientreport699/check1/tests.txt": "adbf4ba0cfc0e3a7efbc09cf89fc800408c460cd942335870b3fc2bb3e7cc5db",
+    "clientreport699/check1/verified.json": "258505ec27acbf285cebca3cf09b16ba4335becd5f30d68d694356eb8352c305",
+    "clientreport699/verify.py": "d53c3647af1377f76f4923d5d09771a2a4f8b08398aef27c2b2e1fdf9ce0d290",
+    "clientreport699/suite.py": "e5da64fec02b670a966c220f0da23665e1d0bd943edce042f91d39c4373709e5",
+    "clientreport699/paired1.log": "73d869b0547a7227cc7f91a826c558ad13bcc38a781fac661a3aed2d3f976914",
+    "clientreport699/paired1/results/report.json": "516a9eb13ae8e13c3b1ed61e2030140cda0e31aa1bf92fceb52fd59745aff639",
+    "clientreport699/paired1/measure.json": "e801186309417107f2ea9713815e27901792eed7dda5b8fd23ad975bcf6d78a6",
+    "clientreport699/paired1/replay.json": "e801186309417107f2ea9713815e27901792eed7dda5b8fd23ad975bcf6d78a6",
+    "clientreport699/paired1/client.html": "284c968f4a84d58f0ea5fc62469244b673e26fef8abe565bd6aeedd5efa0e84b",
+    "clientreport699/paired1/measure.log": "5aaa8959b2ebede38758e2ad2e57c896bb85946abb8363a4d9e4bf472a490bb9",
+    "clientreport699/paired1/replay.log": "b49e3824271e0306146fe657c2ed970f59a56bfa0a49d6e1207c42b977fbf855",
+    "clientreport699/paired1/results/xhttp-client/static/inputs.json": "2b8d239a3a12e9aa65868ee2e3eccd89f66c747b5f77a1eff5d0eb32cd4ea105",
+    "clientreport699/paired1/results/xhttp-client/static/open/report.json": "9fbb780b198854aa3529f3e4fe2021d79899c683b57329be17c1d38ce0d8011b",
+    "clientreport699/paired1/results/xhttp-client/static/open/samples.jsonl": "5e4aa80cf72fc95186366a55eae7b23c91765c3ab2954dc93b72e50e77b9ef82",
+    "clientreport699/paired1/results/xhttp-client/static/open-tls/report.json": "a200b91736cc0e25ec8938042ca9f3ff0dd0b43deddb27b34e599b8da3fabc92",
+    "clientreport699/paired1/results/xhttp-client/static/open-tls/samples.jsonl": "9d447eeb2419de8d62a5421001eca6cf38b3d451ec9b347a4867ed51be1324c9",
+    "clientreport699/paired1/results/xhttp-client/static/stats/report.json": "5028b8548500c1136ac9a10e8e1fc9ed4b3a8b6cf32aea002a1f94499deeaa25",
+    "clientreport699/paired1/results/xhttp-client/static/stats/samples.jsonl": "a102d9b21645e0e9ac12931e4c24d6d06df05347b1ff01d3e05a1e1e6cf0fa74",
+    "clientreport699/paired1/results/xhttp-client/static/scoped/report.json": "62f7abaef1c49bdfdf0d439ecb877e0ce60f097f09dd979c71d3314a64927e57",
+    "clientreport699/paired1/results/xhttp-client/static/scoped/samples.jsonl": "dd06c53e76d24956a726dd9b933c23c6e5aeaabfcb22d947cea3d7f850fd389f",
+    "clientreport699/paired1/results/xhttp-client/static/scoped-tls/report.json": "ca96d8c29d71ce48cd0e19120646f889bf6b301986954b8771545606604d98e6",
+    "clientreport699/paired1/results/xhttp-client/static/scoped-tls/samples.jsonl": "db0d434c6a21748066876e8834a5b703d2ed7ce879116fe7280a6793e24abfe8",
+    "clientreport699/paired1/results/xhttp-client/dynamic/inputs.json": "cb066e2e34f11118b7497c5f3b7cce6f749cb2eeb8b8d65b32d0bdb36f6bb678",
+    "clientreport699/paired1/results/xhttp-client/dynamic/open/report.json": "74f8559dc06acd1ee2424fa43be0ce5fec02232ac00e60a59c6179cdcea10924",
+    "clientreport699/paired1/results/xhttp-client/dynamic/open/samples.jsonl": "ce531770b4d624103fe1455a9550c2362145e00f2b70308cb5b3cb65a77c3a85",
+    "clientreport699/paired1/results/xhttp-client/dynamic/open-tls/report.json": "ba000d2aeb8dff0fe8f628f69f6d017a563df11faf1b7b3b348aebc40418943d",
+    "clientreport699/paired1/results/xhttp-client/dynamic/open-tls/samples.jsonl": "84bf4a8a848acb7435f5da4dac343543930b3f8fe28cf12614dda2a35c953b3f",
+    "clientreport699/paired1/results/xhttp-client/dynamic/stats/report.json": "8ed34c4096b9e1057c767abd0110228182541a9174af70943dddeeb586bff453",
+    "clientreport699/paired1/results/xhttp-client/dynamic/stats/samples.jsonl": "14375dc9f4571fafc2f71a72be885acbd9240401d62f6a0ce6fd47012a277a2d",
+    "clientreport699/paired1/results/xhttp-client/dynamic/scoped/report.json": "970f99c20225c1f2748faeda33303787e4dd658b533d26fdd172130280a0b0c6",
+    "clientreport699/paired1/results/xhttp-client/dynamic/scoped/samples.jsonl": "f5f6ad9187f6cbb90788852f49ceae5a2f504a64fa9e42e0c48fc27f4c0776bf",
+    "clientreport699/paired1/results/xhttp-client/dynamic/scoped-tls/report.json": "b9e8f76e8ef419fc3d09777c1aee4b9e758b00d9c4688bdd6878e21b79a042d2",
+    "clientreport699/paired1/results/xhttp-client/dynamic/scoped-tls/samples.jsonl": "cde4a05219d0ad6807160ffc35a19cd6379f142a72dcf439fcdfdbf7af82b053"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "194b3eed10a468294111f5dbb6e39e44c5d6a3b8a5d36d4bf3101185303f7ca3",
+    "tools/test_check_xrt_bench.py": "444075c1f5a310c3d9d14e9397f658eba3890d2e4a0358722d2d24fe0fe3629a",
+    "tools/test_check_xrt_progress.py": "218081052a33f462769c4b6d28320afed9683100dde15bb3578eddffca8fe526"
+  }
+}

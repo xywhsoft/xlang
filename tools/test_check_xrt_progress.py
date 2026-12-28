@@ -48,8 +48,17 @@ class ProgressTests(unittest.TestCase):
         })
         self.assertEqual(len(current), 194)
 
+    def test_scoped_clients_add_four_paired_scenarios(self):
+        old = progress.benchmark_workloads({"workloadVersion": 6})
+        current = progress.benchmark_workloads({"workloadVersion": 7})
+        self.assertEqual(current - old, {
+            f"xhttp-client/{mode}/{case}" for mode in ("static", "dynamic")
+            for case in ("scoped", "scoped-tls")
+        })
+        self.assertEqual(len(current), 198)
+
     def test_invalid_workload_versions(self):
-        for version in (0, -1, 7, False, True, "2", None):
+        for version in (0, -1, 8, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
                 progress.benchmark_workloads({"workloadVersion": version})
 

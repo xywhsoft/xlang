@@ -126,6 +126,21 @@ class PairedBenchTests(unittest.TestCase):
         for name in extra + matches:
             self.assertIn(f'args[3] == "{name}"', program)
 
+    def test_scoped_clients_share_the_previous_open_reference(self):
+        latest = bench.workload_catalog(7)
+        previous = bench.workload_catalog(6)
+        self.assertEqual({k for k in latest if latest[k] != previous[k]}, {"xhttp-client"})
+        case = latest["xhttp-client"]
+        self.assertEqual(case.reference, previous["xhttp-client"].reference)
+        for version in range(1, 7):
+            self.assertEqual(bench.workload_catalog(version)["xhttp-client"].scenarios,
+                             ("open", "open-tls", "stats"))
+        self.assertEqual(case.scenarios[-2:], ("scoped", "scoped-tls"))
+        source = bench.BINDINGS / "xhttp-client" / "bench" / (case.source + ".xl")
+        program = source.read_text(encoding="utf8")
+        for name in case.scenarios[-2:]:
+            self.assertIn(f'args[3] == "{name}"', program)
+
     def test_provider_and_slot_measurements_preserve_both_earlier_catalogs(self):
         current = bench.workload_catalog(bench.WORKLOAD_VERSION)
         self.assertEqual(current["xacme"].scenarios, ("count", "id", "index", "missing"))
