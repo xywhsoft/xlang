@@ -1,0 +1,293 @@
+{
+  "measurements": {
+    "direct": {
+      "directSites": 4,
+      "legacySites": 4,
+      "toolchain": {
+        "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+        "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+        "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      },
+      "medianWarmNs": {
+        "worker_count": {
+          "c": [
+            7.9,
+            10.8
+          ],
+          "xlang": [
+            735.7,
+            2195.5
+          ]
+        },
+        "engine_stats": {
+          "c": [
+            38.0,
+            434.9
+          ],
+          "xlang": [
+            728.5,
+            2580.1
+          ]
+        },
+        "status": {
+          "c": [
+            9.0,
+            24.4
+          ],
+          "xlang": [
+            748.5,
+            2399.8
+          ]
+        },
+        "header_count": {
+          "c": [
+            10.6,
+            24.2
+          ],
+          "xlang": [
+            857.3,
+            2194.7
+          ]
+        },
+        "stream_defaults": {
+          "c": [
+            4.74,
+            6.56
+          ],
+          "xlang": [
+            45.72,
+            89.2
+          ]
+        },
+        "worker_count_reused": {
+          "c": [
+            9.0,
+            11.3
+          ],
+          "xlang": [
+            923.7,
+            2832.9
+          ]
+        },
+        "engine_stats_reused": {
+          "c": [
+            45.0,
+            434.9
+          ],
+          "xlang": [
+            1027.7,
+            3229.4
+          ]
+        },
+        "status_reused": {
+          "c": [
+            9.2,
+            25.0
+          ],
+          "xlang": [
+            911.3,
+            3376.0
+          ]
+        },
+        "header_count_reused": {
+          "c": [
+            9.3,
+            24.1
+          ],
+          "xlang": [
+            828.1,
+            3338.9
+          ]
+        }
+      }
+    },
+    "prior": {
+      "directSites": 0,
+      "legacySites": 8,
+      "toolchain": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      },
+      "medianWarmNs": {
+        "worker_count": {
+          "c": [
+            8.3,
+            11.4
+          ],
+          "xlang": [
+            1941.3,
+            6916.5
+          ]
+        },
+        "engine_stats": {
+          "c": [
+            43.4,
+            459.6
+          ],
+          "xlang": [
+            1884.8,
+            7413.0
+          ]
+        },
+        "status": {
+          "c": [
+            8.9,
+            23.7
+          ],
+          "xlang": [
+            1869.4,
+            6940.5
+          ]
+        },
+        "header_count": {
+          "c": [
+            10.3,
+            25.7
+          ],
+          "xlang": [
+            2102.3,
+            7401.6
+          ]
+        },
+        "stream_defaults": {
+          "c": [
+            5.0,
+            6.7
+          ],
+          "xlang": [
+            44.72,
+            83.32
+          ]
+        },
+        "worker_count_reused": {
+          "c": [
+            8.4,
+            10.7
+          ],
+          "xlang": [
+            879.7,
+            2986.4
+          ]
+        },
+        "engine_stats_reused": {
+          "c": [
+            42.4,
+            457.0
+          ],
+          "xlang": [
+            881.5,
+            3507.6
+          ]
+        },
+        "status_reused": {
+          "c": [
+            10.3,
+            24.9
+          ],
+          "xlang": [
+            893.5,
+            3124.5
+          ]
+        },
+        "header_count_reused": {
+          "c": [
+            10.5,
+            23.8
+          ],
+          "xlang": [
+            969.6,
+            2920.4
+          ]
+        }
+      }
+    }
+  },
+  "providers": {
+    "static": {
+      "xhttp-client": "901505dc557d952c1274b7149509116efa2af99186e088221e702baac3d47da7",
+      "xhttp": "52414361d2a5c75fa44bdb314fbbfa8a2a013aa4caf7a167860ef3e447f83532",
+      "xhttp-policy": "789eed168272324fc06d2626d2141b594d7660e7e3abb2d6dd2461da42102700"
+    },
+    "dynamic": {
+      "xhttp-client": "c00220411433828fae0f6edae42389791b32685cd51279e2f5ae4f0e70d8fd25",
+      "xhttp": "ee045fd002e87379c7ea71ce6141b1abea63f7487c5a6e474e78798559ad1e6a",
+      "xhttp-policy": "68c62aabe3aad82645657e8e2720485117c4d2d6f0584de61f4e64ddc25fa19d"
+    }
+  },
+  "groups": 9,
+  "runsPerVersion": 8,
+  "heapObservations": 288,
+  "timingObservations": 2304,
+  "platform": "Windows x64",
+  "compilerFeature": "a270f1d4b",
+  "workloads": [
+    "worker_count",
+    "engine_stats",
+    "status",
+    "header_count",
+    "stream_defaults",
+    "worker_count_reused",
+    "engine_stats_reused",
+    "status_reused",
+    "header_count_reused"
+  ],
+  "heapPer128Calls": {
+    "c": 0,
+    "priorNamed": 256,
+    "directNamed": 0,
+    "priorReused": 0,
+    "directReused": 0,
+    "streamDefaults": 0,
+    "reallocations": 0,
+    "liveCountChange": 0,
+    "liveBytesChange": 0
+  },
+  "scope": "One loopback response per process. Heap samples cover 128 warm calls, excluding connection setup and initial function values. Timing range spans eight runs per version and includes shared-host noise.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "borrow661/audit.py": "6e14a38041ccefdfd77ef4752483c95d066c050a4fa64a59593c0b37555a1d71",
+    "borrow661/measure.py": "4e4209fbba6e34b6aabcb05e536c241f0213a512911b558563135be82c17f15c",
+    "borrow661/pairs1.log": "5b4a347c8d31191806c90021334a2c9f198cb1b2d21447186eb100a67aa79fb2",
+    "direct641/qa2/pinned.json": "47188bc00809fb9600572cb1a8a9bfe89b21c60aed83cc02d4029c58bb176b51",
+    "kit630/stage/report.json": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba",
+    "borrow661/pairs1/direct.c": "456194f75a6c2d59a7f29ada98713247cba4af9a597d5e8f2d7fdee51b68d44b",
+    "borrow661/pairs1/prior.c": "6c110a0670f042641230911b5ffb86f212cb645216680609328a42d151c01ed5",
+    "direct641/src/tools/check_xhttp_client_borrow_bench.py": "4353915db7120343866d6759a95db84fa8a7cab2aafaf263a5938700260af878",
+    "direct641/src/tools/check_xjwt_bench.py": "4f061f283afeed11df0c191bed89913e7ab38a59dd50d568595db28da2b79d7a",
+    "direct641/src/lib/bindings/xhttp-client/bench/borrow_workload.xl": "85b83a679c3105dc43952ada59bb9d5fd8579ee0f96ff388c7cd6083e05ff7b9",
+    "direct641/src/lib/bindings/xhttp-client/bench/borrow_reference.c": "9cb53787f1d3807364da81babd606d13f4b3791c4340a83826e96b17cb08788b",
+    "direct641/src/lib/bindings/xhttp-client/bench/borrow_reference.h": "adf7c213f010cdcadb74d05683b5f30cd76c762dd5ef9f2682f02eadb3035107",
+    "borrow661/pairs1/direct-static/summary.json": "838f01a83ee14b51f65f02ffff2d9dc6ff7820806594ddb0491266acbf2f843d",
+    "borrow661/pairs1/direct-static/aot-input.json": "d2438a3a40e288e5590b70ee2dda25ca2dd6c7adb1a91945bddd8fc21275b1a8",
+    "borrow661/pairs1/direct-static/aot-c-first.log": "e6e47290e1c772ff374ec36dba0ce278d544df6c76fe24c57e934e78561c1572",
+    "borrow661/pairs1/direct-static/aot-xlang-first.log": "5aaf1a11a64fcff9d4a1dd3775b80f2a05de1fff6d26b4c0a8496ffc05997d30",
+    "borrow661/pairs1/direct-static/jit-c-first.log": "6d512bb4a51052a26a02d06f50cfbab77a8cf52ac1b38439d32d14b845ce7c89",
+    "borrow661/pairs1/direct-static/jit-xlang-first.log": "f2affcde6cdea1ee8b2a3a1b4c35448d4be5a2d14279f0dad0224900870e349f",
+    "borrow661/pairs1/direct-dynamic/summary.json": "fe896439669f676f904994b879ca9e7fa6c92a85e7d92409a64b6112de19094a",
+    "borrow661/pairs1/direct-dynamic/aot-input.json": "08fcd1b8d24e2c1aa9d206ec7cf371308adb7804d6feed2539fba1383f7dea75",
+    "borrow661/pairs1/direct-dynamic/aot-c-first.log": "ba0f398683fe6b4d91e83976b68bb95f5d9d4de04444aebb8dbc7d7a055d2681",
+    "borrow661/pairs1/direct-dynamic/aot-xlang-first.log": "e57717f5cd1b7bbcbcfd5236150eadc07fe7467bf6c55ba5dddd3e6107c85d68",
+    "borrow661/pairs1/direct-dynamic/jit-c-first.log": "3632d89643a72a46dd0151cd226fdf8ff6d73ad47a5dfb3436d5fc6de14d7938",
+    "borrow661/pairs1/direct-dynamic/jit-xlang-first.log": "d9cd4a795ec8341e6387af8da6f2506b13a833bbc6fc71ea8554e15ca5bdde1a",
+    "borrow661/pairs1/prior-static/summary.json": "71f4d8ae7205fa21e14f4a898d25949eeb5ba2c9de36e1d149f3e27795c6cf1f",
+    "borrow661/pairs1/prior-static/aot-input.json": "3af46ed9aa4d1c0eb83c2ea274b37c99efc151c8e39bff4e49d8d3038e6d3e0e",
+    "borrow661/pairs1/prior-static/aot-c-first.log": "412822960ceaae71a6e38d9ad8aca1f034be50504f6e31fccdf11b4271cef6d2",
+    "borrow661/pairs1/prior-static/aot-xlang-first.log": "819cda8ec17aedf9e5db73d1868192347f928fa88219aa641fcddde43ff0f606",
+    "borrow661/pairs1/prior-static/jit-c-first.log": "b448b0e0285b8c56df23b9d6b974b30db61aafc6e6af8b24aa666f68a7ce6cb0",
+    "borrow661/pairs1/prior-static/jit-xlang-first.log": "77410b8a7b1216d1d39fd10e0b8f993e6234e88d66e6d92e3c93c09bf214381c",
+    "borrow661/pairs1/prior-dynamic/summary.json": "7e3486895d925c9ae679aa17a4ee4f0525466c40b810a87b39a3fe6e1ba1a2fd",
+    "borrow661/pairs1/prior-dynamic/aot-input.json": "ae5b84bdebfcbd0f5d8c133c1234300c8c8a9f5c7fb32c500344eff550c97c3c",
+    "borrow661/pairs1/prior-dynamic/aot-c-first.log": "25e1b41f1ee4a9563221d9fa24f81e6b512a4da2b8e545cf213e15f0adda56c7",
+    "borrow661/pairs1/prior-dynamic/aot-xlang-first.log": "7283ebcd803f9a3546cc7cdb0f2edfe41db67ff5f8d077e5de6b2bb5bdf0a970",
+    "borrow661/pairs1/prior-dynamic/jit-c-first.log": "3153da84b4ed2e9920dbd88a0735dca57b678169cacf96728c13351ac6e415f3",
+    "borrow661/pairs1/prior-dynamic/jit-xlang-first.log": "9acde58cd12fae61b35f539d3ffb0c4b8dc775ef0921e027a9fcf4ed2f05618e"
+  },
+  "sourceSha256": {}
+}

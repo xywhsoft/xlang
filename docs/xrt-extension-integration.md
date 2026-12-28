@@ -8600,3 +8600,11 @@ Windows 隔离演练使用 896 版原生包。25 个包的课程从 46 节增到
 完整 SDK 可能同时保留顶层、`__xl_runtime` 和 `__xl_compiler/src/runtime` 三处同名头文件。旧副本可能盖过内置头文件中的新声明。两平台的构建脚本沿用相同的同步工具，检查并刷新已有的 `xl6_sync_callback.h` 和 `xl6_xacme_abi.h`。精简 SDK 无须新增副本。使用 `--check` 只检查，不写入。
 
 将同一组旧头文件放入隔离的 Windows 和 Linux x64 SDK。两端均检出并刷新六份旧副本，第二次检查没有差异。按平台清单分别核对 573 个运行时头文件，并验证错误平台选择会失败。三个磁盘路径和内置清单导出的目录各通过一次 GCC 签名检查。Linux 在 QEMU 中运行，原外层脚本额外要求课程测试的结束语，按本项检查的输出及来宾退出码复核通过。此次没有改动已安装的运行目录。
+
+## 2026-12-28 Windows HTTP 客户端的同步访问器
+
+[负载](../lib/bindings/xhttp-client/bench/borrow_workload.xl) · [同进程 C 对照](../lib/bindings/xhttp-client/bench/borrow_reference.c) · [分配与耗时记录](../dev/release-materials/provenance/xrt-http-borrow-windows-20261228.json)
+
+对同一客户端和已经收到的本机响应，分别读取工作线程数、引擎统计、响应状态和响应头数量。旧版每次把函数名直接传给 `withEngine` 或 `withResponse` 都多两次分配。新版这四处调用每项连续 128 次的分配、释放和重分配计数均为 0，与手写 C 一致。预先转换为函数值的四项仍使用原路径，在循环内也保持 0 次分配。第九项检查流配置默认值。
+
+两版分别覆盖静态、动态链接，JIT、独立程序，以及 C 和 xlang 两种起始顺序。16 个进程共核对 2,304 条计时和 288 条堆记录。统计不含建立连接、创建函数值和首次初始化的分配，不能据此推断完整请求没有开销。
