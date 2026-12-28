@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 PDF 压缩调色板
+
+[PDFio 2.21.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-palette-filters-20261228.json)覆盖 58 个主程序，其中 21 个是范例。静态检查、JIT 和独立 AOT 均通过。195 个上游函数中 146 个直接声明，49 个通过适配器调用。读取查找表的测试使用独立构造的 8 种预测设置，另测行长、截断、错误和恢复。[限制说明](../lib/bindings/pdf/README.md)列出支持的 TIFF 和 PNG 布局。Linux 新版仍待验证。
+
+[充电站负载图](../lib/bindings/pdf/examples/load_band.xl)让 16 个读数和图例共用一个压缩颜色表。PDFium 的 32 个采样点逐通道匹配原值。Poppler 与原 RGB 的最大通道差为 8。把同一份颜色表改成内嵌字节串再用 Poppler 渲染，两张图整页像素完全一致。
+
+[第 146 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-146.json)完成两轮静态检查，共 474 个范例。15 个库的 291 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,391 项，含 466 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 145 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 驱动等待统计
 
 [MongoDB 2.59.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-driver-waits-20261228.json)覆盖 210 个主程序，其中 61 个是范例。静态检查、JIT 和独立 AOT 均通过。[重试预算](../lib/bindings/mongodb/examples/retry_budget.xl)在本机让驱动等待下一次扫描，发现等待后推迟发货。两个优化级别分别验证了 32 次开关、计数上限和清零后继续观察。连接池借出的客户端无法设置独立观察器。统计只覆盖经驱动休眠钩子发起的等待，不代表命令总耗时。
