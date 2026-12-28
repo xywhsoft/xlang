@@ -1,0 +1,156 @@
+{
+  "toolchain": {
+    "files": {
+      "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    },
+    "objects": 4719,
+    "precompiled": "ed8a065554e6191a2980700273bdb422b06f661e3662fac94e57b95f9b5cc7c0",
+    "compiler": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+    "linker": "f6ac5b7aabb1798955fefe126b1604c949c0d8c135741e3a7cbf06e1b37cfb51",
+    "tcc1": "f64c20b294f0ed020c65b2225df97a690a917b17a497aa41e76db30a8484c094"
+  },
+  "matchingInputs": 1684,
+  "generated": {
+    "fixture": {
+      "direct": 12,
+      "legacy": 41,
+      "cSha256": "1d923a384374e8f2cbbec6a7fbcebb3710450e92dd2ffab6d3d2c980844e6a4e"
+    },
+    "shared": {
+      "direct": 2,
+      "legacy": 0,
+      "cSha256": "e6cc445bcfee612fedfea3c8360b52d6a527966694c87720611ca469a2663302"
+    },
+    "xws": {
+      "direct": 1,
+      "legacy": 1,
+      "cSha256": "7b0d6bdb7ca31ba442f16b729a2f38b3abb8011dde363ee181396acbc4e4ac03"
+    },
+    "xws-group": {
+      "direct": 2,
+      "legacy": 3,
+      "cSha256": "b7a4b62ebaaac551354eed99b85f11c7a12d5d274abc1ebb6fe45bdc36065ca8"
+    }
+  },
+  "firstBuilds": {
+    "fixture": {
+      "binarySha256": "1c7b5930ddd4f945da9b2a0501dd3ee48853d51615d4eb22cbba97d580da1cd8",
+      "inputReportSha256": "72e0857c49d6ebe9478bd62fb17163907ed0345d09ce59bc2b7101c2f23bb289",
+      "inputs": 244
+    },
+    "shared.so": {
+      "binarySha256": "8d58d00be8502e3eb007b519c35a625036e2e0910178e0406b7ec5c5afe8804e",
+      "inputReportSha256": "da19636c82627d8b8964c0e6c805211b73f9d920475dce9c9a0a08dce8faebb2",
+      "inputs": 230
+    },
+    "xws": {
+      "binarySha256": "863d38d48b51edbcc50aebd2b0b28a1d3a62b20950f56b2afd8b8e88b30e9cab",
+      "inputReportSha256": "b47c70c3d6b75545e989521e79194e9ddd0ec1460e2bcb59295a36d4e7c6ca04",
+      "inputs": 399
+    },
+    "xws-group": {
+      "binarySha256": "a2daa9401545e20f7a9f3c079eb1b1977276e27a0414968aac1b307e9bfbba66",
+      "inputReportSha256": "8a2c38e893fe097db406c72ca0d3493ee716ed6927254eefc83f1bdf0a6f070f",
+      "inputs": 411
+    }
+  },
+  "firstFailures": [
+    "ws",
+    "group"
+  ],
+  "repeatedBuilds": {
+    "xws": {
+      "binarySha256": "863d38d48b51edbcc50aebd2b0b28a1d3a62b20950f56b2afd8b8e88b30e9cab",
+      "inputReportSha256": "b0322fc347f68a8d6aea5da1da6756db54ec5574d08823d8d74e90c318209c80",
+      "inputs": 399
+    },
+    "xws-group": {
+      "binarySha256": "a2daa9401545e20f7a9f3c079eb1b1977276e27a0414968aac1b307e9bfbba66",
+      "inputReportSha256": "486d323980ff8f39d5303a632663cea967d7d1379e11e1e18faf05b323e4f874",
+      "inputs": 411
+    }
+  },
+  "samples": {
+    "xws": {
+      "scenario": "visit",
+      "workloadSha256": "56cbb87f75f997e0024ee08ac71e3c0c1eccf8882a75c3c6bc5e338584bc32d9",
+      "referenceSha256": "37c8396ed126c78c2d256163d468e51d82a993288888401b0b22545df1b32113",
+      "pairs": 7,
+      "processes": 14,
+      "callsPerProcess": [
+        1,
+        128
+      ],
+      "allObservedAllocations": 0,
+      "allObservedReallocations": 0
+    },
+    "xws-group": {
+      "scenario": "callback",
+      "workloadSha256": "6651bd7397a330cdef9a18a7b5ff55ffb93ff4ed8e9f14189cd618f607fd15f8",
+      "referenceSha256": "5101e647f22a859330455fd8c5a77dd393606830ac38bad8b51b039ce05a84af",
+      "pairs": 7,
+      "processes": 14,
+      "callsPerProcess": [
+        1,
+        128
+      ],
+      "allObservedAllocations": 0,
+      "allObservedReallocations": 0
+    }
+  },
+  "scope": "Linux x86-64 QEMU TCG. Native Linux xl, libxlc and libxl. Source packages for XWS and XWS-Group, not the separate prebuilt SDKs.",
+  "sourceImplementation": "a270f1d4b",
+  "fixture": {
+    "jit": 1,
+    "standaloneRuns": 3,
+    "callbacks": 13,
+    "mutations": 199,
+    "rejectedEmptyOutputs": 398,
+    "allocationFailureIterations": 1000
+  },
+  "owner": {
+    "physicalUnloads": 2,
+    "exportedCallsPerLoad": 2,
+    "synchronousCallsPerExport": 2,
+    "ownerTakeDropPairsPerExport": 1
+  },
+  "recovery": "First guest had no loopback. Both network cases failed after the non-network fixture passed. The next guest enabled lo. Each rebuilt benchmark matched its original binary hash.",
+  "limits": [
+    "Allocation and reallocation counters for the measured loops only. Elapsed times under emulation are not native throughput.",
+    "Unload test uses a shared consumer with a header-only callback provider. Does not establish unload behavior for all native packages.",
+    "The initial IR harness predates the additional debug-generation assertions. See xrt-sync-adapters-20261228.json for the debug test."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-465/inputs/verify.py": "b3eacd30be43ccef4d64d22a012310ee658d242ef750013356b7533bea5939b3",
+    "pass25e-465/inputs/files.json": "a5db259cd6113aea623239d446a3f3b6e1ed5a0abb53cf5b2dee5086bf3df83b",
+    "pass25e-465/pinned.json": "93d6ea723b06b1f47199ce0ca181a30e4e5e971d631aa890e5454124857fc78f",
+    "pass25e-465/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-465/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-465/linux.py": "7bdaba1dcb335f5b5f1c05eb37565ac1c08a5b76345365e6aa20894dea93922a",
+    "pass25e-465/start": "525f266b3f1493d2051115a24c82ae2f35409ac7fcf78c7486f8e4ea94a7e2ae",
+    "pass25e-465/vm.log": "fb62ac64bdacef4f04874a796d63f8f0579717716d3a63c7ade7ba89e320b6bd",
+    "pass25e-465/check1.log": "f01dee88f76f9bbd6a1dc93ee44fc608d0966284887f1db27d3e49311c5ad875",
+    "pass25e-465/check1.err": "09aa1595b098a2c6cacf25dc1f265c2d8598142ad3a28802abd012c63f768560",
+    "pass25e-469/inputs/verify.py": "6e1fe6972502ae4ce54b554d2d5e29c26cd953811855694572652cb5c6d5d9a3",
+    "pass25e-469/inputs/files.json": "aad859edd7006f9c2de1d7eaa6dedc8876501abeb4ad51314f2fd2ef74ab1532",
+    "pass25e-469/pinned.json": "c3d7bf873f81b4f3f52b460006da6121fe818a0ad872089885898d1ebbe4678e",
+    "pass25e-469/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-469/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-469/linux.py": "186cd8c2ef13ba50347915baba8dc83559a551151f636e85e3a6c43f38a520de",
+    "pass25e-469/start": "c21036391cef4122f183d3e0dbb9a0945f2990f4108816c05794a19a60716cfb",
+    "pass25e-469/vm.log": "586512a438fbee345f50525294c85e097c9def0101b9ab7ca31ed77954196f5a",
+    "pass25e-469/check1.log": "bc3503a129436bc0391cb3ce6a1c8f69352293f61e1064734621d85f838e79d9",
+    "pass25e-469/check1.err": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "pass25e-465/inputs/owner.h": "069351c66c94c6f5b01b2c322b0ec90a347584e26fd81fb7190b43769d014f83",
+    "pass25e-465/inputs/owner.xl": "6ef42402f23b63e92d5f085e1431e0708abff912cb9d090bac3f1d5688e8d04b",
+    "pass25e-465/inputs/loader.py": "3ca8013ab8e650fb4bb599dbfc88cd1f379fb2e67f5ba55441f7ec6ec5fd71dd",
+    "pass25e-465/inputs/test/cases/foreign_sync_callback_ir.c": "28dab391e8b09a11888ecfa5b38b0bb09f4652d04dd722eb23c3ae15e2661e20",
+    "pass25e-469/prepare.py": "09bf2b604ccac3766f268b778ccf3120359c75119547e12cfa31bf4c58ac2a0e",
+    "pass25e-469/audit.py": "3835bb170a13e27fbbd4ca3ae1bb9a11a491df1bb9bac8e81cc0bdfaa227fdd6",
+    "linux642/link1/proof.json": "be53b0929a6fccb22775c833b685ec1c66cec1181cbef34dce20083689daa5b9"
+  },
+  "sourceSha256": {}
+}
