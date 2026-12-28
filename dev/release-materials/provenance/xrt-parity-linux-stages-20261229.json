@@ -1,0 +1,175 @@
+{
+  "scope": "Linux 899 xl check and Windows 899 stage parity. Confirmed input compatibility for independent Linux runs. Reject incomplete batches. No completed Linux example groups counted.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "linux": "xrt-trial899-linux-20261229.json",
+  "windows": "xrt-runs899-sync-20261229.json",
+  "typeCheck": {
+    "files": 911,
+    "programs": 899,
+    "verifiedRuntimeFiles": 1946,
+    "verifiedInputs": 11986,
+    "combined": "TYPECHECK combined-imports.xl True",
+    "hostInputs": {
+      "distribution": "6e71255664448fe45ec7bbe4fc2bd3e946c5382f674e8f6443c5b0cda6cc6ae5",
+      "runtime": "79423bf3a53e38524745452dd02134ebb7be00646a0e79be2a702b19a4b33c99",
+      "sourceIndex": "d13494e2efc96b5beb1c462b9b9a90728939741b1c55abc4b01bdb7d7f639373",
+      "review": "90135cf13c602a430cd0e11682b9e659498d06aea8143ecf072eb957ce65954c",
+      "extlibsSha256": "8bb9cb4fde32f678b649fd7d3dd0fea06ce21a436f0f6a0cc6e0d68f045cd53f",
+      "toolchain": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+        "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      }
+    },
+    "windowsStageSha256": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+    "linuxStageSha256": "72b092ff757dd4a503b28e64b3dbf0f5e3a3bf939caad242c918e0cf6b5d9c75",
+    "sha256": "2b2d77c28631f61413c28e6a2588cb072917a38c6aec491f76f3ac181b9ebfea"
+  },
+  "programs": 899,
+  "support": 12,
+  "packages": {
+    "xacme": {
+      "programs": 9,
+      "support": 0
+    },
+    "xcron": {
+      "programs": 12,
+      "support": 0
+    },
+    "xhttp": {
+      "programs": 100,
+      "support": 0
+    },
+    "xhttp-client": {
+      "programs": 19,
+      "support": 1
+    },
+    "xhttp-policy": {
+      "programs": 25,
+      "support": 0
+    },
+    "xhttp-server": {
+      "programs": 51,
+      "support": 2
+    },
+    "ximap": {
+      "programs": 29,
+      "support": 0
+    },
+    "xjwt": {
+      "programs": 10,
+      "support": 0
+    },
+    "xllm": {
+      "programs": 57,
+      "support": 0
+    },
+    "xllm-session": {
+      "programs": 71,
+      "support": 0
+    },
+    "xmail": {
+      "programs": 30,
+      "support": 0
+    },
+    "xmqtt": {
+      "programs": 48,
+      "support": 2
+    },
+    "xoauth2": {
+      "programs": 12,
+      "support": 0
+    },
+    "xpop3": {
+      "programs": 13,
+      "support": 0
+    },
+    "xredis": {
+      "programs": 40,
+      "support": 1
+    },
+    "xrpc": {
+      "programs": 21,
+      "support": 0
+    },
+    "xrudp": {
+      "programs": 35,
+      "support": 2
+    },
+    "xsmtp": {
+      "programs": 14,
+      "support": 0
+    },
+    "xssh": {
+      "programs": 146,
+      "support": 0
+    },
+    "xtp": {
+      "programs": 27,
+      "support": 0
+    },
+    "xwork": {
+      "programs": 92,
+      "support": 0
+    },
+    "xws": {
+      "programs": 14,
+      "support": 1
+    },
+    "xws-client": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-group": {
+      "programs": 8,
+      "support": 1
+    },
+    "xws-server": {
+      "programs": 8,
+      "support": 1
+    }
+  },
+  "fullLinuxBatches": 0,
+  "negativeTests": [
+    "900 index supplied to 899 stage",
+    "incomplete group 486",
+    "incomplete group 487"
+  ],
+  "tests": 33,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "type726/check.py": "40558955d323541a3afd8a52a866e9b5a2fc0f6fa11ed25349cb659ebe81ed04",
+    "type726/899read1.log": "e97c6f5060e313051db7d9afc679bdf208a77632f2c544729e77ae3ce1f5e892",
+    "type726/899read1/proof.json": "929934c08d2d2987888c61fc7cf9627fa4ebf75b613371f47b053bc474921ad1",
+    "type726/899read1/stage-prefix.log": "2b2d77c28631f61413c28e6a2588cb072917a38c6aec491f76f3ac181b9ebfea",
+    "type726/899read1/stage.json": "72b092ff757dd4a503b28e64b3dbf0f5e3a3bf939caad242c918e0cf6b5d9c75",
+    "type726/899read1/kit/report.json": "6e71255664448fe45ec7bbe4fc2bd3e946c5382f674e8f6443c5b0cda6cc6ae5",
+    "pass25e-480/pinned.json": "33b331e327c44af6732d4ad439c533ac7381fb1a25e265b6b2d000f0eceff047",
+    "pass25e-480/inputs/qualify.py": "18513e2962274b198a122510e84f35fab712757e353168f2431688e1059bf205",
+    "pass25e-486/prior.tar.gz": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b",
+    "pass25e-486/inputs/sources.json": "d13494e2efc96b5beb1c462b9b9a90728939741b1c55abc4b01bdb7d7f639373",
+    "pass25e-486/inputs/tools/xrt_example_outputs.py": "90135cf13c602a430cd0e11682b9e659498d06aea8143ecf072eb957ce65954c",
+    "pass25e-500/inputs/sources.json": "2cc7580e267fa915bda430938da53dec275c1424a75760bc258de9ad62786685",
+    "release683/stage/report.json": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+    "release683/runs1/report.json": "1438fbe9e2f361e6dfaf72c2e3b4e41fb6c46b65e7e37c87fc7e0712bd34fef6",
+    "portable690/trial1/inventory.json": "b142a888c3c6c4cd5fd08c811977cb81f963d8acb0932c759fe08b5feb5043f2",
+    "portable690/trial1/report.json": "b68bebad1ae024a0d44c74832c246c9100f9b4456d1fc731e4e09f099034d302",
+    "parity727/unit.py": "fd36ab7bbd414069861334c1ca98da48f3462a3d5ad8507d782e3355fb94922f",
+    "parity727/live.py": "fe4473834ff7822b0224e71a60122f25c27f96a524b1477b6621ebab7dcfef20",
+    "parity727/test1.log": "997c4cdf0bc6ee471d78e6d12d5fbe674e49fc5c3851a11617aaa4013ac3636f",
+    "parity727/test1.err": "fdcd433810eebbc80920ce90563e7321e3e2c22625ca7f4a849e1e67bb4b8b9c",
+    "parity727/kit1.log": "20f40819e5165810f8b3501a3a8184b88a3782477b0701d122d099a003b99b1a",
+    "parity727/kit1/486-partial.json": "d4c7c6c9f6a5a240facd594d67a67632c2db2395f591c199cf4e7ed55ab4d098",
+    "parity727/kit1/486-prefix.log": "c16486834801091b25acc37af7c88ad018d1c2713fe94e48e862cdd7893d3653",
+    "parity727/kit1/487-partial.json": "2ef1deae958fa75fb75e7d1182c968b3fd96ba263043e0ad3f3ff961c62350c1",
+    "parity727/kit1/487-prefix.log": "d3df65d12cb27375ca228be2dfbd42089ecf4aa1abdcffd2892ef071786841de",
+    "parity727/kit1/summary.json": "155f4b66ed8ca3d2a0b0e298924812a3a388ddf8ba2826ab620442cfb14260ef"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_example_parity.py": "370d2a25d936ac224261756a5fb2c61a1b9c37156b34dc8cefe31cdd414158d1",
+    "tools/test_check_xrt_example_parity.py": "171d8e28aa8ea5d64bff79d4914a334e76574511edebe4595151819349f399ba"
+  }
+}

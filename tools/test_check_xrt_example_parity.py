@@ -54,6 +54,77 @@ class ExampleParityTests(unittest.TestCase):
                        reviewed=True, passed=1, total=1, packageCount=1, allPackages=True))
         return stage, packages, [run]
 
+    def independent(self):
+        stage, packages, (run,) = self.fixture("linux_x64")
+        checks, _ = report(stage)
+        inputs = self.root / "inputs"
+        index = save(inputs / "sources.json", {k: v["sha256"] for k, v in checks["examples"].items()})
+        review = save(inputs / "tools/xrt_example_outputs.py", "catalog")
+        tools = {k: save(inputs / k, k) for k in ("xl", "libxlc.so", "libxl.so", "include/xrt.h")}
+        checks.update(toolchain=tools, kitSha256="7" * 64, combinedImports=dict(packages=["demo"], passed=True))
+        save(stage, checks)
+        distribution = self.root / "distribution.json"
+        native = dict(platform="linux_x64", sdkXrtHeaderSha256=tools["include/xrt.h"],
+                      static=checks["packages"]["demo"]["static"])
+        item = dict(sha256=digest(packages / "demo"), native=native)
+        kit = save(distribution, dict(revision="abc", runtimeSha256=checks["kitSha256"], packages={"demo": item},
+                                      exampleCounts=checks["exampleCounts"]))
+        host = dict(platform="linux_x64", nativePackages=1, sdkXrtHeaderSha256=tools["include/xrt.h"],
+                    librarySha256=tools["libxl.so"], compilerLibrarySha256=tools["libxlc.so"],
+                    synchronousCallbackSymbols=["xl6SyncCallbackBeginV1", "xl6SyncCallbackBeginDirectV1"])
+        identity = dict(packages=["demo"], sourceIndex=index, distribution=kit, runtime=checks["kitSha256"],
+                        extlibsSha256=checks["extlibsSha256"], toolchain=tools, host=host, review=review)
+        rows = report(run)[0]["cases"]
+        rows["demo/main"]["sourceSha256"] = checks["examples"]["extlibs/demo/examples/main.xl"]["sha256"]
+        save(run, dict(total=1, cases=rows, failures=[], identity=identity))
+        return distribution, inputs
+
+    def test_independent_linux_report_checks_the_same_sources(self):
+        evidence = self.independent()
+        result = compare(self.win, self.linux, linux_independent=evidence)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["linux"]["independentInputs"]["distribution"], digest(evidence[0]))
+        with self.assertRaises(KeyError):
+            compare(self.win, self.linux)
+        self.linux[2].append(self.linux[2][0])
+        with self.assertRaisesRegex(ValueError, "repeated run"):
+            compare(self.win, self.linux, linux_independent=evidence)
+
+    def test_independent_report_rejects_mixed_kits_and_incomplete_runs(self):
+        path = self.linux[2][0]
+        for fields, bad in [
+            (("failures",), ["failed"]), (("total",), 2), (("identity", "packages"), ["demo", "demo"]),
+            (("identity", "sourceIndex"), "stale"), (("identity", "distribution"), "stale"),
+            (("identity", "extlibsSha256"), "stale"), (("identity", "review"), "stale"),
+            (("identity", "runtime"), "stale"), (("identity", "toolchain", "xl"), "stale"),
+            (("identity", "host", "librarySha256"), "stale"),
+            (("identity", "host", "synchronousCallbackSymbols"), ["xl6SyncCallbackBeginV1"]),
+            (("cases", "demo/main", "sourceSha256"), "stale"), (("cases", "demo/main", "aot"), "stale"),
+        ]:
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                evidence = self.independent()
+                value, _ = report(path)
+                dest = value
+                for key in fields[:-1]:
+                    dest = dest[key]
+                dest[fields[-1]] = bad
+                save(path, value)
+                compare(self.win, self.linux, linux_independent=evidence)
+
+    def test_independent_inputs_verify_bytes_and_support_files(self):
+        for name in ("xl", "libxlc.so", "libxl.so", "include/xrt.h", "tools/xrt_example_outputs.py"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                evidence = self.independent()
+                save(evidence[1] / name, "changed")
+                compare(self.win, self.linux, linux_independent=evidence)
+        evidence = self.independent()
+        index = evidence[1] / "sources.json"
+        data, _ = report(index)
+        data.pop("extlibs/common/examples/lib.xl")
+        save(index, data)
+        with self.assertRaisesRegex(ValueError, "source index"):
+            compare(self.win, self.linux, linux_independent=evidence)
+
     def test_platform_specific_binaries_and_identical_sources(self):
         result = compare(self.win, self.linux)
         self.assertTrue(result["passed"])

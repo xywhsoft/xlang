@@ -56,7 +56,7 @@
 
 ### Linux x86-64 899 试用版
 
-[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-899-版组包和起步范例)
+[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-899-版组包和起步范例) · [全量检查](#2026-12-29-linux-899-版类型检查与分批核对)
 
 在新目录解压，使用包内的 `./xl`。本版含 899 个独立范例和 48 节短课，带有 WebSocket 子协议判断和 XHTTP 查询追加。快照的 `matchesAt` 和临时客户端 `HttpClient.scoped` 需要更新的包。
 
@@ -9359,3 +9359,13 @@ Windows 899 版的 25 个包共 899 个程序，每个程序都重新运行 JIT�
 新版手册单独提供，两个试用压缩包保持原样。手册的 16,310 条声明来自 Windows 900 版，900 个范例和 12 个辅助文件均与 Linux 900 版清单一致。浏览器检查了全部 3,600 条命令、900 个不同的输出名称及跨平台切换、复制和辅助文件显示。
 
 Windows 在含中文和空格的目录中运行了 6 个范例，直接运行和独立构建执行均符合预期。故意让邮件范例构建失败，确认未执行上一次成功构建的程序。Linux 命令在这次检查中只核对语法。
+
+## 2026-12-29 Linux 899 版类型检查与分批核对
+
+[双平台检查记录](../dev/release-materials/provenance/xrt-parity-linux-stages-20261229.json) · [核对工具](../tools/check_xrt_example_parity.py) · [Windows 899 执行](#2026-12-29-windows-899-版完整执行)
+
+在 Linux x86-64 上执行 `xl check`，899 个独立范例和 12 个辅助文件均通过。25 包联合导入单独计一次。检查报告里的文件名、角色、源码哈希、分包数量以及联合导入结果均与 Windows 899 版一致。另从 Linux 日志中取出组包原件，对照试用包清单核验 1,946 个运行文件。
+
+两个平台分别执行范例时，可使用原有的逐例运行报告。若 Linux 运行任务和类型检查任务分别从同一份组包产物启动，在原命令中增加 `--linux-distribution kit/report.json --linux-inputs inputs`，并按批次重复提供 `--linux-run`。核对工具会检查组包、包目录、编译器、运行库、源码索引和分批运行报告。每批须覆盖所选包的全部程序，包之间不得重复。
+
+33 项测试通过。核对工具复查了 Windows 899 个程序，拒绝了混入的 900 版源码清单，也拒绝了两份从进行中的任务截取的不完整报告。这里不计 Linux 全量 JIT 和独立程序运行。

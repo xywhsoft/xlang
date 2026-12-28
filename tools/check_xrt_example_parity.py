@@ -39,7 +39,55 @@ def checked_sources(packages, entry, examples):
     return files
 
 
-def collect(platform, stage, packages, runs, selected, expected):
+def linux_inputs(checks, packages, distribution, inputs):
+    """Bind independently scheduled runs to the checked kit, sources and compiler."""
+    kit, kit_hash = report(distribution)
+    sources, source_hash = report(member(inputs, "sources.json"))
+    require(kit["revision"] == checks["revision"] and kit["runtimeSha256"] == checks["kitSha256"]
+            and kit["exampleCounts"] == checks["exampleCounts"]
+            and kit["packages"].keys() == checks["packages"].keys(), "incompatible Linux distribution")
+    require(sources == {k: v["sha256"] for k, v in checks["examples"].items()},
+            "Linux source index differs from checked examples")
+    combined = checks["combinedImports"]
+    require(combined["passed"] is True and sorted(combined["packages"]) == sorted(kit["packages"]),
+            "missing Linux import check")
+    tools = checks["toolchain"]
+    require({"xl", "libxl.so", "libxlc.so", "include/xrt.h"} <= tools.keys()
+            and all(digest(member(inputs, k)) == h for k, h in tools.items()), "changed Linux toolchain")
+    for name, item in kit["packages"].items():
+        require(tree_hash(member(packages, name, directory=True)) == item["sha256"],
+                f"Linux distribution differs for {name}")
+        if name != "xacme":
+            native = item["native"]
+            require(native["platform"] == "linux_x64" and native["sdkXrtHeaderSha256"] == tools["include/xrt.h"]
+                    and native["static"] == checks["packages"][name]["static"], f"wrong provider: {name}")
+    return dict(distribution=kit_hash, runtime=kit["runtimeSha256"], sourceIndex=source_hash,
+                review=digest(member(inputs, "tools/xrt_example_outputs.py")),
+                extlibsSha256=checks["extlibsSha256"], toolchain=tools)
+
+
+def check_linux_run(path, result, reference, groups, checks, expected):
+    identity = result["identity"]
+    rows = result["cases"]
+    require(result["failures"] == [] and result["total"] == len(rows) and rows
+            and groups <= expected.keys() and sorted(identity["packages"]) == sorted(groups)
+            and all(identity[k] == h for k, h in reference.items()), f"incompatible Linux run: {path}")
+    host, tools = identity["host"], reference["toolchain"]
+    require(host["platform"] == "linux_x64" and host["librarySha256"] == tools["libxl.so"]
+            and host["compilerLibrarySha256"] == tools["libxlc.so"]
+            and host["sdkXrtHeaderSha256"] == tools["include/xrt.h"]
+            and host["nativePackages"] == len(checks["packages"].keys() - {"xacme"})
+            and sorted(host["synchronousCallbackSymbols"]) ==
+            ["xl6SyncCallbackBeginDirectV1", "xl6SyncCallbackBeginV1"],
+            f"incompatible Linux host: {path}")
+    for key, row in rows.items():
+        name, stem = key.split("/", 1)
+        source = checks["examples"][f"extlibs/{name}/examples/{stem}.xl"]
+        require(source["role"] == "program" and row["sourceSha256"] == source["sha256"]
+                and row["jit"] == row["aot"] == expected[name][stem], f"changed Linux run: {key}")
+
+
+def collect(platform, stage, packages, runs, selected, expected, independent=None):
     checks, stage_hash = report(stage)
     packages = packages.resolve()
     tools = checks["toolchain"]
@@ -52,16 +100,20 @@ def collect(platform, stage, packages, runs, selected, expected):
     require(tree_hash(packages) == checks["extlibsSha256"], f"changed package tree: {packages}")
 
     # Allow one full report or a set of complete package reports. Never merge partial runs.
+    reference = linux_inputs(checks, packages, *independent) if independent else None
     cases = {}
     run_hashes = []
     for path in runs:
         result, checksum = report(path)
         rows = result["cases"]
         groups = {key.partition("/")[0] for key in rows}
-        require(result["stagingSha256"] == stage_hash and result["revision"] == checks["revision"]
-                and result["reviewed"] is True and result["passed"] == result["total"] == len(rows)
-                and rows and groups <= expected.keys() and result["packageCount"] == len(groups)
-                and result["allPackages"] == (groups == expected.keys()), f"incompatible run: {path}")
+        if reference:
+            check_linux_run(path, result, reference, groups, checks, expected)
+        else:
+            require(result["stagingSha256"] == stage_hash and result["revision"] == checks["revision"]
+                    and result["reviewed"] is True and result["passed"] == result["total"] == len(rows)
+                    and rows and groups <= expected.keys() and result["packageCount"] == len(groups)
+                    and result["allPackages"] == (groups == expected.keys()), f"incompatible run: {path}")
         programs = set()
         for name in groups:
             prefix = f"extlibs/{name}/examples/"
@@ -102,17 +154,20 @@ def collect(platform, stage, packages, runs, selected, expected):
                 require(row.get("fixture") == "synthetic XACME store", "unverified account fixture")
             entry = member(package, "examples/" + stem + ".xl")
             sources[key] = checked_sources(packages, entry, examples)
-    return (dict(stageSha256=stage_hash, runsSha256=sorted(run_hashes), programs=len(sources),
-                 extlibsSha256=checks["extlibsSha256"], revision=checks["revision"]), sources)
+    summary = dict(stageSha256=stage_hash, runsSha256=sorted(run_hashes), programs=len(sources),
+                   extlibsSha256=checks["extlibsSha256"], revision=checks["revision"])
+    if reference:
+        summary["independentInputs"] = reference
+    return summary, sources
 
 
-def compare(windows, linux, names=None):
+def compare(windows, linux, names=None, *, linux_independent=None):
     expected = catalog(hosted_mqtt=True)
     selected = sorted(expected if names is None else names)
     require(selected and len(selected) == len(set(selected)) and set(selected) <= expected.keys(),
             "select distinct XRT packages")
     win, left = collect("windows", *windows, selected, expected)
-    lin, right = collect("linux", *linux, selected, expected)
+    lin, right = collect("linux", *linux, selected, expected, linux_independent)
     require(win["revision"] == lin["revision"], "XRT revisions differ")
     wanted = {f"{n}/{stem}" for n in selected for stem in expected[n]}
     common = left.keys() & right.keys()
@@ -137,12 +192,20 @@ def main():
         parser.add_argument(f"--{name}-packages", type=Path, required=True, help="matching extlibs directory")
         parser.add_argument(f"--{name}-run", type=Path, required=True, action="append",
                             help="reviewed sample report JSON, repeat for disjoint groups")
+    parser.add_argument("--linux-distribution", type=Path,
+                        help="kit report.json for independent Linux runs, requires --linux-inputs")
+    parser.add_argument("--linux-inputs", type=Path,
+                        help="matching Linux compiler, source index and review tools for independent runs")
     parser.add_argument("--package", action="append", help="compare only the named packages")
     parser.add_argument("--out", required=True, type=Path)
     args = parser.parse_args()
+    if bool(args.linux_distribution) != bool(args.linux_inputs):
+        parser.error("--linux-distribution and --linux-inputs must be supplied together")
+    independent = (args.linux_distribution, args.linux_inputs) if args.linux_inputs else None
     try:
         result = compare((args.windows_stage, args.windows_packages, args.windows_run),
-                         (args.linux_stage, args.linux_packages, args.linux_run), args.package)
+                         (args.linux_stage, args.linux_packages, args.linux_run), args.package,
+                         linux_independent=independent)
         with args.out.open("x", encoding="utf8") as output:
             json.dump(result, output, ensure_ascii=False, indent=2)
             output.write("\n")
