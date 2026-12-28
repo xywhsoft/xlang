@@ -1,0 +1,400 @@
+{
+  "scope": "Isolated preview archives for dd5e46329. Linux extended verification and comparison for the original string argument and pre-initialized strings. No changes to the installed release.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "baseline": "xrt-provider-index-20261228.json",
+  "packageSha256": "8b72f4be8b0de8bbded6f1d6c5c275fa00381c350a849e3dcd05c4e220897599",
+  "archives": {
+    "linux-x86_64": {
+      "archive": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/acme617/preview1/xlang-xacme-linux-x86_64.tar.gz",
+      "sha256": "981011c001b4b4e3460e28d074113d77f7d9d0114cd4fa74b95015eb1746e8e8",
+      "bytes": 26539711,
+      "files": 37,
+      "toolchain": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29"
+      },
+      "lessons": {
+        "examples/find_provider.xl": {
+          "program": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+          "binary": "60ff963f000fa30411841b8280e1bb250a0229bee393cca3b8ad8eb78522a5c0",
+          "inputs": "dc2798eb1f985cbe4497832d15fc235f11bd7d146aa9e492e78973b9c400b1b7",
+          "stdout": "tencent 2\nlocal-only unavailable"
+        },
+        "examples/registry.xl": {
+          "program": "b7b23621c01e75cee98b4ec23a8f3069c071267a6ca1d03b6655c86ccd060f85",
+          "binary": "0c22985d58c2c52b5f77abb7091372daa53ccb7204bf3117f7bc816982b33618",
+          "inputs": "57d0ae91de5c6666814783421d13741d43d7196ebb361b9aed92af4b1f7115ba",
+          "stdout": "5\nali\ncf\ntencent\naws\nhuawei"
+        },
+        "examples/settings.xl": {
+          "program": "d7984b0893713535e248c81f6ad786986f6430c83b7cb107a1b1a2baf3f2f45d",
+          "binary": "bb69e445f024cd3b1258401dac178ffac582afc6cae4802142f9f3a75a3a6d18",
+          "inputs": "d4fa4969ec20c834cc680e62bcc73e2b9a08b87762b67e60af2db51e6ba6856d",
+          "stdout": "30000 120000\ntrue"
+        },
+        "examples/local_callback.xl": {
+          "program": "497f3dc272540ea1ee59be65a9e5cd41442c14d806756ca3a0c847908a60af04",
+          "binary": "a37a065fdaa9da12d4f653b01ee5880ce466734c26536a3fde6d73a5ead6ff04",
+          "inputs": "6ec54d9c2d8b44a4cad94e8a91632287cee2d89cb9920dfa0feb2e7a8f62d109",
+          "stdout": "true\nfalse"
+        },
+        "examples/propagation.xl": {
+          "program": "a4166b7357b930c97fbee0fed2877717019d076f912ef401315ee46b20224653",
+          "binary": "2de22307d89c40185d65107d6fdbed53297ef1277f7a86bf73e2a285b8671025",
+          "inputs": "8bd7b16180bd7cec159590da19f7dc03f54ca1aa884bd285b9b07761feca4823",
+          "stdout": "true\ntrue"
+        },
+        "examples/cert_origin.xl": {
+          "program": "4ad510b80aff04da7cd921990eff0a033c211ff84660da6a3f3a72b4e271bf63",
+          "binary": "8028f6d5b1cddaa383c8b3955836a8634e16172bf9ade903cf69ce051650d13c",
+          "inputs": "3d89228c9148d8130da70b34ffdff838d3043b741fc405bc0f9a811d7b0724fb",
+          "stdout": "unknown\nnew chain\nhttps://ca.example.test/directory"
+        },
+        "examples/update_grant.xl": {
+          "program": "53cb22c7e01ccd35166620a59d85f86205bd8ceca8a3956d5c65edc02d391e75",
+          "binary": "b7ad21f46dbde6bf7e2c3a7ba6aaf29475ce18b223a4b90ef582fc682dd7f060",
+          "inputs": "640aecada5d0577b4b5957707654e8354a2ebfe3e7b7003d7cf6868a26311d8d",
+          "stdout": "chain 1\nchain 2\n*.example.test"
+        },
+        "examples/account_store.xl": {
+          "program": "7f486a75c3f9cf4561af87fd3698e3792aaddfb471fd03c9de5d23f2c1726a7c",
+          "binary": "5be50ed6b3e0753a760a6a8dee7f438b38b0141cd3c8a73e230701804ce4b251",
+          "inputs": "a49b9c291eb250d718616eea39f1fdd397acc4841cce4de94569b5d667e532f7",
+          "stdout": "true\ntrue"
+        }
+      }
+    },
+    "windows-x64": {
+      "archive": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/acme617/preview1/xlang-xacme-windows-x64.zip",
+      "sha256": "62c0c20616579de7528181918c42476baec714d82d45655faeaa35662f7e2177",
+      "bytes": 27304545,
+      "files": 37,
+      "toolchain": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+      },
+      "lessons": {
+        "examples/find_provider.xl": {
+          "program": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+          "binary": "5471382d092b5c9c0afdf56c2787355c9f78d806319cb0a5ebd2b7afa41c4f74",
+          "inputs": "a0aae13345eb54316f8fd36ab62408760fcdc3b85631f1ca5e21800a4112bc74",
+          "stdout": "tencent 2\nlocal-only unavailable"
+        },
+        "examples/registry.xl": {
+          "program": "b7b23621c01e75cee98b4ec23a8f3069c071267a6ca1d03b6655c86ccd060f85",
+          "binary": "f615f06abeb915b9e908c9bbc8aade01c2a8bf06e8ca3c696494f1c3f4d40b95",
+          "inputs": "3b609d6ab620bb4d814484afeeb7e72000983396be87d302161ada5bf2df33d0",
+          "stdout": "5\nali\ncf\ntencent\naws\nhuawei"
+        },
+        "examples/settings.xl": {
+          "program": "d7984b0893713535e248c81f6ad786986f6430c83b7cb107a1b1a2baf3f2f45d",
+          "binary": "35fed12f6dd60c49999f4860a7a22f9babe4229fe9156218979444f89515cb9f",
+          "inputs": "4741eb24137f1507a21a8f51d3e26ad75758158cea2895c85e2c04a0aafc3d54",
+          "stdout": "30000 120000\ntrue"
+        },
+        "examples/local_callback.xl": {
+          "program": "497f3dc272540ea1ee59be65a9e5cd41442c14d806756ca3a0c847908a60af04",
+          "binary": "10e0a00a9071942f5f774aa4df2bab4cca12312cc3a5eec41bec199704444676",
+          "inputs": "50b16ddd6f81ebdf4b8eae2d4ffe765ce0d5a6f051240e8e4c999e84e8fd798b",
+          "stdout": "true\nfalse"
+        },
+        "examples/propagation.xl": {
+          "program": "a4166b7357b930c97fbee0fed2877717019d076f912ef401315ee46b20224653",
+          "binary": "17d3450faed313ac7ff80701c1c77e763cb552a168e71f2fa1f11c2d0194538b",
+          "inputs": "035f4046a43f7796aaa01dce77fdd260280c6f5b0a8e46da9bc9dfe795ceb4b7",
+          "stdout": "true\ntrue"
+        },
+        "examples/cert_origin.xl": {
+          "program": "4ad510b80aff04da7cd921990eff0a033c211ff84660da6a3f3a72b4e271bf63",
+          "binary": "82b9a369e7111a56694d72ccf4ffa887fb2d0f20a3852e1972c4f8186f0b2496",
+          "inputs": "32b4cf5ce549f52a3017d16a4b4ce6689b201aec50839e0c1bfd50a46f6d7594",
+          "stdout": "unknown\nnew chain\nhttps://ca.example.test/directory"
+        },
+        "examples/update_grant.xl": {
+          "program": "53cb22c7e01ccd35166620a59d85f86205bd8ceca8a3956d5c65edc02d391e75",
+          "binary": "8f28c9d8d7e38d4ed7873318d44c7866116a3b924b1a05c1eb22bd5c565f76aa",
+          "inputs": "c95473e7597945cd2775346930fc9ceddd14226f88cb598d3f4ced61f90761bf",
+          "stdout": "chain 1\nchain 2\n*.example.test"
+        },
+        "examples/account_store.xl": {
+          "program": "7f486a75c3f9cf4561af87fd3698e3792aaddfb471fd03c9de5d23f2c1726a7c",
+          "binary": "08a79e5118f16e15801e07c39a9d5287a4daba70ce84e48eeda8310a841820e2",
+          "inputs": "4d0db7bdbfb62c21c0888ef3407b0d4682bf6c2f358a9cad422103802d788128",
+          "stdout": "true\ntrue"
+        }
+      }
+    }
+  },
+  "linux": {
+    "casesPerReport": {
+      "lookup": 3,
+      "existing": 9,
+      "source": 3,
+      "complete-source": 9
+    },
+    "shared": {
+      "compilerVersion": "xlang 0.8.0 (0x00000800)",
+      "toolchainSha256": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29"
+      },
+      "upstreamRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+      "packageManifestSha256": "e1769def560551933e2ed07cee7e8c1aa55741ad616334e92201a229f88bbcd4",
+      "inputReportSha256": "fa5692d2f1d224e39154d56e840299d096049489e778e52c678ee4ccb5bbeded",
+      "consumerSha256": "496514f35bc0b1dec42943015772a251b56d198fce85adc36aed77b24eca60dd",
+      "driverSourceSha256": "fce6a30b0a23d6e2bdb46bdd1f0515fbc42b441ce20594f1001f3fbb1ba580b6",
+      "passed": [
+        "default import",
+        "native host module init",
+        "two exported calls",
+        "checked unit",
+        "unload"
+      ]
+    },
+    "warm": {
+      "count": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.052210937795393875,
+          "microsecondsRange": [
+            0.04703906242298217,
+            0.0711484373638882
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.7688593752774864,
+          "microsecondsRange": [
+            0.7471015628368605,
+            0.8693671871284891
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "id": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.33875781291214935,
+          "microsecondsRange": [
+            0.3227109370840253,
+            0.3623984374812039
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 7.055718749704454,
+          "microsecondsRange": [
+            4.495460936837503,
+            16.766093749787103
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "index": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.930804687548914,
+          "microsecondsRange": [
+            0.897781250230878,
+            1.0103281251616636
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 5.317390624703933,
+          "microsecondsRange": [
+            4.551187499757248,
+            8.841132812520414
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "missing": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 1.069664062214315,
+          "microsecondsRange": [
+            0.9722109375331911,
+            3.5702812493099145
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 5.855453125036547,
+          "microsecondsRange": [
+            4.58358593746766,
+            6.264781250209239
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "benchmarkPairs": 7,
+    "warmIterations": 128,
+    "preparedStrings": {
+      "index": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.9665781249834637,
+          "microsecondsRange": [
+            0.8944140624800312,
+            4.263226562550848
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 1.7693281250119597,
+          "microsecondsRange": [
+            1.5876640625522853,
+            4.583429687565754
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "missing": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 1.069898437511263,
+          "microsecondsRange": [
+            1.0193359375465505,
+            4.105304687529454
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 1.9708828125075684,
+          "microsecondsRange": [
+            1.938945312529583,
+            2.044296875003404
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    }
+  },
+  "notes": [
+    "The guest uses QEMU TCG with networking disabled. Absolute times are not comparable to Windows.",
+    "Both measured blocks were checked per process. The initial package allocates one XRT string per literal inside the loop, while prepared strings avoid that allocation. This is a baseline for the inline adapter.",
+    "All examples tested after extraction use the default package. Standalone programs ran in a separate directory without SDK environment overrides. Example read_account requires an existing store and was excluded."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "acme617/pack.py": "248b5814176ece285b9ef1f3de53e572d38dd5e7d3b33fb9d7bf817490b638c5",
+    "acme617/verify.py": "e9dbb2849ab448e5476ef34d85802fef490e9203359a64d633f2ad3c837ae345",
+    "acme617/preview1.log": "aa347b1405f8cbfa388fe1222f2bde72a467707a7ded14e17de9756644ebff13",
+    "acme617/preview1/archives.json": "aed7c80aac86b534a95d456d6683da6d067b869418410b1944a8f0c71b10b86a",
+    "acme617/check1/proof.json": "e255ca538cbca2a5084e756ce51e372be42876f477702f8ea6fbef32a4ab1d28",
+    "acme617/check1.log": "74208af2bff1fff2d40c027fa13b56823f7718b596aa90bfa5391287fd06ce3b",
+    "pass25e-452/check1.log": "38bdbdc736eca77adeb1be76e9afc576271b1305697f5c56164c036336752d3a",
+    "pass25e-452/vm.log": "d2433108d1e3bc5b46561e9a568ac756d33c63f8f72d47d62b25f2f14d2e0e76",
+    "pass25e-452/pinned.json": "f728ae6be89ada42c6d18b90fe2bb05d956a476e9c4bc0632613f92960d90614",
+    "pass25e-452/qualify.py": "339727bd564c97a7ea69ae853fd59c280c2973498c298b6ce2b7648c5b3cb555",
+    "pass25e-452/image-local.py": "e887f478c76bcafe5714796ae3124e310d71b2a4cff4f9bb9243927cb274ab37",
+    "pass25e-452/boot-local.py": "2ec8087117275dfa8f0ebfd3443b0a1a5d17ead8850e8fad3f412100a79d76a8",
+    "pass25e-452/start": "c149ea0fbadb51bea64106eacac29c5672177f327c28a2f96427f0d009862620",
+    "acme617/preview1/xlang-xacme-linux-x86_64.tar.gz": "981011c001b4b4e3460e28d074113d77f7d9d0114cd4fa74b95015eb1746e8e8",
+    "acme617/preview1/xlang-xacme-linux-x86_64.json": "94854472a24b79b23506ba8b2af08e9089b7f602a7ddfd3dfe5b0eb315d1caed",
+    "acme617/preview1/xlang-xacme-windows-x64.zip": "62c0c20616579de7528181918c42476baec714d82d45655faeaa35662f7e2177",
+    "acme617/preview1/xlang-xacme-windows-x64.json": "6250cef77c4f25cf58c8bb9da6ce235667eeb0c226bf5883a625fc4908ff278a",
+    "pass25e-450/index1.log": "8134f15b2d490d5b4ee3e4fcdaad014aba4ca1ba8126f9dfaf0b930eb03b9b56",
+    "pass25e-450/vm.log": "546cfd0c54c02338ff233483870b19d8e5cfd33b0547327eedc56c8e28688681",
+    "pass25e-450/inputs/verify.py": "76e927c993b9e8ce3ed3266802c59835386f61cff9fe56f421c8ece204db3730",
+    "pass25e-450/pinned.json": "2599ad3c8abf3b24e9ad7d147274a7a1c53bb982899806e4b201ae72960e086c",
+    "pass25e-450/qualify.py": "048eed7bc118bf036c09925905f1d4eef0cebe962aec573703620c5df0011271",
+    "pass25e-450/reports.tar.gz": "8f950e241998fe6fb8451d027b62182dadd35fe664b1cacc0b5d2cd9dfab2343",
+    "pass25e-450/reports/benchmark/report.json": "58d15f8f68f42be76b48150b942aad76baad435b02d5627e29a4164947811b09",
+    "pass25e-450/image-local.py": "e887f478c76bcafe5714796ae3124e310d71b2a4cff4f9bb9243927cb274ab37",
+    "pass25e-450/boot-local.py": "2ec8087117275dfa8f0ebfd3443b0a1a5d17ead8850e8fad3f412100a79d76a8",
+    "pass25e-451/bound2.log": "1df673a2e990f93f0c5570b28ae84b948a3e9a39992287f7c56bd1c46e8194d8",
+    "pass25e-451/vm.log": "d281b1c3b4d0103f70ac8d0d9b1a11209c01158273c6a511033cc9d08051c981",
+    "pass25e-451/inputs/verify.py": "141e5f7d87f9288ffc0854a8ffe5b751f6430b59957534e8f6887221691b2ec0",
+    "pass25e-451/pinned.json": "482c3c968727f138c276fc3b4911caba06e69b52f1ef60e81d3781ae5c5a3cdb",
+    "pass25e-451/qualify.py": "91c95dc595ce3aac63e23c71dbe0a753c5e55d2aa6e36955e9d35791a7efb38c",
+    "pass25e-451/reports.tar.gz": "1a5c96122d9ef653e756fc6ed65f85f71b1829f918ed491283e121d1e7126b3a",
+    "pass25e-451/reports/benchmark/report.json": "3bca4baa18c72024985c9727576f6f4ffc9f217d547e2f60258997c99b607b4e",
+    "pass25e-451/image-local.py": "e887f478c76bcafe5714796ae3124e310d71b2a4cff4f9bb9243927cb274ab37",
+    "pass25e-451/boot-local.py": "2ec8087117275dfa8f0ebfd3443b0a1a5d17ead8850e8fad3f412100a79d76a8",
+    "pass25e-450/reports/lookup/report.json": "ffb1e908a3dbc7ef67a10b103bb02a0c8857782f3261643fa6106f1d76947591",
+    "pass25e-450/reports/existing/report.json": "8ae973fe74d3230754df1e994647166e87367a06e80328497b9a50b188909ce9",
+    "pass25e-450/reports/source/report.json": "d5df7a599e294f66083d3b96a31d9af93c55a9292a14e33e91ef4f17a8a2915c",
+    "pass25e-450/reports/complete-source/report.json": "1631c08180fc739c2e35abcb57b0d7e88a2ce16766fdc096b708251a0b560a37",
+    "pass25e-450/reports/shared/checks.json": "7fd7ec08c2e6bc745c18f177734f56e36fcbe16739607ff52ae4dcec6b2a12e0",
+    "pass25e-450/reports/benchmark/bench/count.jsonl": "f0f8e1333b75efdcf2803405cd423af49c2f4b95ddaf819069b74fddbc34d0a4",
+    "pass25e-450/reports/benchmark/bench/id.jsonl": "14a428548e029b57034a8b68e4a5188569a7765cd4905134978a5a824040a93a",
+    "pass25e-450/reports/benchmark/bench/index.jsonl": "79a274e56fe5cc3497e55054c6f1e861951b73cae8a22cd37a855d7e66ca45ed",
+    "pass25e-450/reports/benchmark/bench/missing.jsonl": "0d2cac203854ec5e6b97e250739e764cb6dea2515544d40cb3054c5d837b68d8",
+    "pass25e-451/reports/benchmark/bench/index.jsonl": "29d7254d0f1d1ea40a6b4e4699a9793bc7e06bff76f0eb8ba2e391dadc57e2f9",
+    "pass25e-451/reports/benchmark/bench/missing.jsonl": "6374296f82ff7a2127aacadbc125a37dae69a1f690a60bad035543247df4c15d",
+    "pass25e-451/resume.py": "59b01f3877973cbcec82d1f63e68d28f9dffcbe9b75be487df98f5e9afff4465"
+  },
+  "sourceSha256": {}
+}
