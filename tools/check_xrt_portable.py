@@ -15,6 +15,9 @@ import zipfile
 from eco_packages import XRT_BINDINGS
 
 
+SDK_HEADERS = {"include/xrt.h", "include/xl_foreign_net.h", "include/xl_foreign_error.h"}
+
+
 def tree_digest(hashes, prefix=""):
     """Match eco_packages.digest for a runtime or its extlibs subtree."""
     tree = hashlib.sha256()
@@ -182,8 +185,7 @@ def read_inventory(path, platform):
                 or not isinstance(value, str) or len(value) != 64
                 or any(c not in "0123456789abcdef" for c in value)):
             raise ValueError(f"invalid inventory entry: {key}")
-    required = {"include/xrt.h", "include/xl_foreign_net.h", "include/xl_foreign_error.h",
-                "LICENSE", "THIRD_PARTY_NOTICES.md"}
+    required = SDK_HEADERS | {"LICENSE", "THIRD_PARTY_NOTICES.md"}
     if platform == "win_x64":
         required.update(("xl.exe", "xlc.dll", "xl.dll"))
         if len({key.casefold() for key in files}) != len(files):
@@ -195,16 +197,36 @@ def read_inventory(path, platform):
     return files, hashlib.sha256(raw).hexdigest()
 
 
+def compare_sources(files, platform, peer_inventory):
+    """Compare the full xlang source set and shared SDK headers, not native artifacts."""
+    other = "linux_x64" if platform == "win_x64" else "win_x64"
+    peer, digest = read_inventory(peer_inventory, other)
+    sources = {key for key in files if key.lower().endswith(".xl")}
+    other_sources = {key for key in peer if key.lower().endswith(".xl")}
+    if sources != other_sources:
+        raise ValueError(f"xlang source sets differ from {other}: {sorted(sources ^ other_sources)}")
+    if not sources:
+        raise ValueError("no xlang sources to compare")
+    for key in sorted(sources | SDK_HEADERS):
+        if files[key] != peer[key]:
+            raise ValueError(f"source differs from {other} inventory: {key}")
+    return dict(platform=other, inventorySha256=digest, xlangFiles=len(sources), sdkHeaders=len(SDK_HEADERS))
+
+
 def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_report=None, run_report=None,
-               inventory=None):
+               inventory=None, peer_inventory=None):
     """Match the digest of stage_xrt_distribution's runtime, excluding the added CLI."""
     if run_report is not None and stage_report is None:
         raise ValueError("an execution report requires a stage report")
     if stage_report is not None and guide is None:
         raise ValueError("a stage report requires a guide")
+    if peer_inventory is not None and inventory is None:
+        raise ValueError("--peer-inventory requires --inventory")
     if inventory is not None:
         pending, inventory_hash = read_inventory(inventory, platform)
         file_count = len(pending)
+        if peer_inventory is not None:
+            parity = compare_sources(pending, platform, peer_inventory)
     toolchain = {}
     hashes = {}
     manifests = {}
@@ -344,6 +366,8 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
                   staticVariants=len(static), files=len(hashes))
     if inventory is not None:
         result.update(archiveFiles=file_count, inventorySha256=inventory_hash)
+        if peer_inventory is not None:
+            result["peerSources"] = parity
     if guide is not None:
         if html is None:
             raise ValueError(f"missing guide in archive: {guide}")
@@ -369,6 +393,8 @@ if __name__ == "__main__":
     parser.add_argument("--runtime-sha256", required=True, help="runtimeSha256 from the original kit report")
     parser.add_argument("--inventory", type=Path,
                         help="verify every file against a separate CLI inventory JSON of relative paths and SHA-256")
+    parser.add_argument("--peer-inventory", type=Path,
+                        help="compare every .xl file and the three SDK headers to the other platform inventory")
     parser.add_argument("--guide", help="also check this HTML filename in the archive root and its source ZIPs")
     parser.add_argument("--stage-report", type=Path, help="match the CLI, headers and lessons to check_xrt_examples.py")
     parser.add_argument("--run-report", type=Path, help="match guide outputs to a full --reviewed sample run")
@@ -376,7 +402,7 @@ if __name__ == "__main__":
     try:
         result = check_tree(args.archive, args.prefix, args.platform, args.runtime_sha256, guide=args.guide,
                             stage_report=args.stage_report, run_report=args.run_report,
-                            inventory=args.inventory)
+                            inventory=args.inventory, peer_inventory=args.peer_inventory)
         print(json.dumps(result))
     except (OSError, ValueError, KeyError, IndexError, TypeError, tarfile.TarError, zipfile.BadZipFile) as error:
         parser.exit(1, f"XRT archive check failed: {error}\n")

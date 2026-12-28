@@ -95,6 +95,65 @@ class PortableTreeTests(unittest.TestCase):
                     handle.addfile(tarfile.TarInfo(extra), io.BytesIO())
         return path, inventory
 
+    def peer_fixture(self):
+        for path in ("extlibs/xa/src/xa.xl", "extlibs/xa/examples/main.xl",
+                     "extlibs/xa/examples/helper.xl", "examples/learn/intro.xl"):
+            source = self.runtime / path
+            source.parent.mkdir(parents=True, exist_ok=True)
+            source.write_text(path, encoding="utf8")
+        archive, inventory = self.full_archive()
+        peer = self.root / "windows.json"
+        rows = json.loads(inventory.read_bytes())
+        for name, target in (("xl", "xl.exe"), ("libxl.so", "xl.dll"), ("libxlc.so", "xlc.dll")):
+            rows[target] = rows.pop(name)
+        rows["extlibs/xa/native/xa.dll"] = rows.pop("extlibs/xa/native/libxa.so")
+        peer.write_text(json.dumps(rows))
+        return archive, inventory, peer
+
+    def test_compare_cli_sources_with_other_platform(self):
+        archive, inventory, peer = self.peer_fixture()
+        info = portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime),
+                                   inventory=inventory, peer_inventory=peer)
+        self.assertEqual(info["peerSources"], dict(platform="win_x64", inventorySha256=digest(peer),
+                                                   xlangFiles=4, sdkHeaders=3))
+        reverse = portable.compare_sources(json.loads(peer.read_bytes()), "win_x64", inventory)
+        self.assertEqual(reverse["platform"], "linux_x64")
+        self.assertEqual(reverse["xlangFiles"], 4)
+
+    def test_peer_changes_in_helpers_bindings_lessons_or_headers(self):
+        archive, inventory, peer = self.peer_fixture()
+        original = json.loads(peer.read_bytes())
+        for name in ("extlibs/xa/src/xa.xl", "extlibs/xa/examples/helper.xl",
+                     "examples/learn/intro.xl", "include/xrt.h", "include/xl_foreign_net.h",
+                     "include/xl_foreign_error.h"):
+            peer.write_text(json.dumps({**original, name: "0" * 64}))
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "source differs.*" + name):
+                portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime),
+                                    inventory=inventory, peer_inventory=peer)
+        for name in ("extlibs/xa/examples/main.xl", "extlibs/xa/examples/extra.xl"):
+            changed = original.copy()
+            if name in changed:
+                changed.pop(name)
+            else:
+                changed[name] = "0" * 64
+            peer.write_text(json.dumps(changed))
+            with self.assertRaisesRegex(ValueError, "source sets differ"):
+                portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime),
+                                    inventory=inventory, peer_inventory=peer)
+
+    def test_peer_requires_both_platforms_and_a_verified_local_inventory(self):
+        archive, inventory, peer = self.peer_fixture()
+        with self.assertRaisesRegex(ValueError, "requires --inventory"):
+            portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime), peer_inventory=peer)
+        with self.assertRaisesRegex(ValueError, "incomplete CLI inventory"):
+            portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime),
+                                inventory=inventory, peer_inventory=inventory)
+        local = json.loads(inventory.read_bytes())
+        inventory.write_text(json.dumps({**local, "libxl.so": "0" * 64}))
+        with self.assertRaisesRegex(ValueError, "differs from inventory"):
+            portable.check_tree(archive, "kit", "linux_x64", digest(self.runtime),
+                                inventory=inventory, peer_inventory=peer)
+
     def test_complete_cli_inventory(self):
         for as_zip in (False, True):
             archive, inventory = self.full_archive(as_zip=as_zip)
