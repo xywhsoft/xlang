@@ -11,6 +11,7 @@
     {"xl6AcmeProviderIdV1",T,S,1,{V},.parameterOwners={"xl6AcmeDropV1"},.parameterDynamicBorrows={0},.errorPhysicalAbi=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE},
     {"xl6AcmeProviderCapsV1",T,I,1,{V},.parameterOwners={"xl6AcmeDropV1"},.parameterDynamicBorrows={0},.errorPhysicalAbi=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE},
     {"xl6AcmeProviderCountV1",T,I,0,{0},.errorPhysicalAbi=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE},
+    {"xl6AcmeProviderIndexV1",T,I,1,{S},.parameterOwners={NULL},.parameterDynamicBorrows={0},.errorPhysicalAbi=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE},
     {"xl6AcmeProviderRegistryIdV1",T,S,1,{I},.parameterOwners={NULL},.parameterDynamicBorrows={0},.errorPhysicalAbi=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE},
     {"xl6AcmeIssueV1",T,V,7,{V,V,V,B,S,I,B},.resultOwner="xl6AcmeDropV1",.parameterOwners={"xl6AcmeDropV1",NULL,"xl6AcmeDropV1",NULL,NULL,NULL,NULL},.parameterDynamicBorrows={0,1,0,0,0,0,0},.errorPhysicalAbi=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE},
     {"xl6AcmeGrantTakeV1",T,XL6_IR_C_ABI_RAW_POINTER,2,{V,B},.parameterOwners={"xl6AcmeDropV1",NULL},.parameterDynamicBorrows={0,0},.errorPhysicalAbi=XL6_IR_CALL_ERROR_PHYSICAL_FOREIGN_SCOPE},

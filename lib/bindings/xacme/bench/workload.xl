@@ -25,6 +25,10 @@ func measure(bool native, int count, c_int scenario)
             assert p.DnsProvider.Count() == 5
         elseif scenario == 1 then
             assert p.DnsProvider.ProviderId(2).length == 7
+        elseif scenario == 2 then
+            assert p.DnsProvider.IndexOf("tencent") == 2
+        elseif scenario == 3 then
+            assert p.DnsProvider.IndexOf("local-only") == -1
         end
     end
     auto elapsed = now() - start
@@ -41,6 +45,8 @@ func main(...) as int
     c_int mode = -1
     if name == "count" then mode = 0 end
     if name == "id" then mode = 1 end
+    if name == "index" then mode = 2 end
+    if name == "missing" then mode = 3 end
     assert mode >= 0
     measure(args[1] == "c", 1, mode)
     measure(args[1] == "c", count, mode)

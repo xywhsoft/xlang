@@ -1,0 +1,579 @@
+{
+  "scope": "XACME built-in provider name lookup with a borrowed string view. Local Windows and Linux x86-64 verification.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "sourceBase": "9cd5cf8f24716425a938b2e3f057c154728029b6",
+  "packageSha256": "8b72f4be8b0de8bbded6f1d6c5c275fa00381c350a849e3dcd05c4e220897599",
+  "api": {
+    "entry": "xl6AcmeProviderIndexV1",
+    "method": "DnsProvider.IndexOf",
+    "miss": -1,
+    "caseSensitive": true,
+    "upstreamModified": false
+  },
+  "headers": {
+    "win_x64/tcc_builtin_resources.c": {
+      "resources": 4570,
+      "privateHeaders": 573,
+      "staged": 573,
+      "indexAbi": "755173a0b3b57f93275b23fd170444bb00bf0ebd3b7a5aa3193ffb30d0c863ab",
+      "manifest": "22fa8636b56a09d82d2c0caf4bde90dd25a84dd62d03e64b98cc0950d8a800f3",
+      "stamp": "3586ad6e5531b7c72b11c2576265aa576a4744c89bf4a4575b82ee45b1ed9041",
+      "bundle": "7e0cada5f94f9a9d1c6675d7c6c1f6593ca6267b5a805a5950268cff8e89692f",
+      "headers": "7cd079a00a0923409cea8696e16381908247011a67db96183af397116f34578c"
+    },
+    "win_x64/tcc_builtin_resources_runtime.c": {
+      "resources": 690,
+      "privateHeaders": 563,
+      "staged": 570,
+      "indexAbi": "755173a0b3b57f93275b23fd170444bb00bf0ebd3b7a5aa3193ffb30d0c863ab",
+      "manifest": "80742b2fe9b0441df59e036264053a557cfa3c1f22c40b86f01c54c218fe55e9",
+      "stamp": "0c4e279d85252b64f4b7b6aa45e2d8c800a58e894f9b79e6c0afd19e2a790e2f",
+      "bundle": "613c27424ccf9d4c8a7ecbf3fbfb14b28c183ae9c0c392ec0a2446b211fb402c",
+      "headers": "c4658f9b5abffddfc7d33d450680913af57f4c5c47e06b1e6ef6aa4886c1bae1"
+    },
+    "linux_x64/tcc_builtin_resources.c": {
+      "resources": 4462,
+      "privateHeaders": 573,
+      "staged": 573,
+      "indexAbi": "755173a0b3b57f93275b23fd170444bb00bf0ebd3b7a5aa3193ffb30d0c863ab",
+      "manifest": "b5aed19f3b344463858d5bf5dc718bb6b33c5c29a7290ca731c97379e580a70f",
+      "stamp": "c3d42a503a32b1c260202f746007ba916073d7e5571520685da4ecb28ab5c3ee",
+      "bundle": "4bbb3e25927e6bbe0683c7a7cf37fcfa9b9f61fb6fde8e7a9ce4cc31a2bdb220",
+      "headers": "94084d82c1dea54fc0c8996d7fec12a829c45575b5a4b86addf34ce26e97a3f5"
+    },
+    "linux_x64/tcc_builtin_resources_runtime.c": {
+      "resources": 592,
+      "privateHeaders": 563,
+      "staged": 570,
+      "indexAbi": "755173a0b3b57f93275b23fd170444bb00bf0ebd3b7a5aa3193ffb30d0c863ab",
+      "manifest": "b6e8f494c9ec0c8b53c00956f16ff36662a46d0ad17fdce522d8461044c00747",
+      "stamp": "2ca3565643c4ba0735ce51428f17967d3c42fc8e9bf8c7d7dfa02d815798edc0",
+      "bundle": "ba9460f8936de514954ccf6c07a00f45235b0053f29cbabf6dfc5f05d15259ec",
+      "headers": "04e8f6c68f9b2009525db393211c643990f47a234de32374da836758ed2f8d89"
+    }
+  },
+  "toolTests": 360,
+  "hostChecks": "xrt-acme-host-20261228.json",
+  "windows": {
+    "direct": {
+      "dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+      "cases": [
+        {
+          "bytes": "616c69",
+          "length": 3,
+          "index": 0
+        },
+        {
+          "bytes": "6366",
+          "length": 2,
+          "index": 1
+        },
+        {
+          "bytes": "74656e63656e74",
+          "length": 7,
+          "index": 2
+        },
+        {
+          "bytes": "617773",
+          "length": 3,
+          "index": 3
+        },
+        {
+          "bytes": "687561776569",
+          "length": 6,
+          "index": 4
+        },
+        {
+          "bytes": "636621",
+          "length": 2,
+          "index": 1
+        },
+        {
+          "bytes": "636621",
+          "length": 3,
+          "index": -1
+        },
+        {
+          "bytes": "63660078",
+          "length": 4,
+          "index": -1
+        },
+        {
+          "bytes": "636600",
+          "length": 3,
+          "index": -1
+        },
+        {
+          "bytes": "4346",
+          "length": 2,
+          "index": -1
+        },
+        {
+          "bytes": "636620",
+          "length": 3,
+          "index": -1
+        },
+        {
+          "bytes": "6c6f63616c2d6f6e6c79",
+          "length": 10,
+          "index": -1
+        },
+        {
+          "bytes": "616c69",
+          "length": 0,
+          "index": -1
+        },
+        {
+          "bytes": "e58d8ee4b8ba",
+          "length": 6,
+          "index": -1
+        },
+        {
+          "bytes": null,
+          "length": 0,
+          "index": -1
+        },
+        {
+          "bytes": null,
+          "length": 1,
+          "index": -1
+        }
+      ]
+    },
+    "nativeCompiler": "gcc (GCC) 15.2.0",
+    "nativeContract": "31ad5bf369329bed9fab55ebb0d87ae842a2b0144cf1837ab577e6cbd963474a",
+    "checks": [
+      "inventory",
+      "compile-xl6_code_lease",
+      "compile-xl6_closure",
+      "compile-xl6_cell",
+      "compile-xl6_native_handle",
+      "compile-xl6_thread_exit",
+      "compile-xl6_ownership_domain_net_dial_base_native",
+      "compile-xl6_ownership_domain_tls_stream_native",
+      "compile-xl6_ownership_domain_tls_stream_future_native",
+      "compile-xl6_ownership_domain_tls_dial_native",
+      "compile-xl6_ownership_domain_tls_dial_future_native",
+      "compile-xl6_ownership_catalog",
+      "compile-xl6_ownership_domain_native_future",
+      "compile-xl6_execution_resource",
+      "compile-xl6_execution_failures",
+      "compile-xl6_execution_worker_exit",
+      "compile-xl6_net_backends",
+      "compile-xl6_detached_work",
+      "compile-xl6_execution_net_engine",
+      "compile-xl6_ownership_domain_net_engine_native",
+      "compile-xl6_ownership_domain_net_resolver_native",
+      "compile-xl6_ownership_domain_net_buffer_native",
+      "compile-xl6_ownership_domain_net_tcp_native",
+      "compile-xl6_ownership_domain_net_tcp_base_native",
+      "compile-xl6_ownership_domain_net_udp_base_native",
+      "compile-xl6_ownership_domain_net_udp_native",
+      "compile-xl6_foreign_context",
+      "compile-xl6_foreign_callback_scope",
+      "compile-xrt_single_header_impl",
+      "compile-xlir_xacme_native",
+      "native-link",
+      "native-contract",
+      "native-mock",
+      "independent-grant-pair",
+      "native-compiler-version"
+    ],
+    "installed": {
+      "toolchain": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      },
+      "package": "e75a740537cb5dac361d405a18fc72646cfae196271ddb613a9b185d8f54d0c3",
+      "source": "8b72f4be8b0de8bbded6f1d6c5c275fa00381c350a849e3dcd05c4e220897599"
+    },
+    "catalog": {
+      "contracts": 3716,
+      "parameters": 7670,
+      "storedParameters": 3812,
+      "detailRecords": 782
+    },
+    "registry": "xacme allocation and retry passed",
+    "lesson": "tencent 2\nlocal-only unavailable",
+    "casesPerReport": {
+      "installed": 12,
+      "source": 12
+    },
+    "shared": {
+      "compilerVersion": "xlang 0.8.0 (0x00000800)",
+      "toolchainSha256": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+      },
+      "upstreamRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+      "packageManifestSha256": "e1769def560551933e2ed07cee7e8c1aa55741ad616334e92201a229f88bbcd4",
+      "inputReportSha256": "25e7c1fbc6a84a486f11134365666a6b9c2ce795b86bb8cff2aa6b0f83d8d3cb",
+      "consumerSha256": "98ea427698e2d6e3e639553d981847a95a42ce3e88ab2172c73c150f8ef49cf6",
+      "driverSourceSha256": "fce6a30b0a23d6e2bdb46bdd1f0515fbc42b441ce20594f1001f3fbb1ba580b6",
+      "passed": [
+        "default import",
+        "native host module init",
+        "two exported calls",
+        "checked unit",
+        "unload"
+      ]
+    },
+    "warm": {
+      "count": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.0054687916417606175,
+          "microsecondsRange": [
+            0.004687535692937672,
+            0.0054687916417606175
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.09140649126493372,
+          "microsecondsRange": [
+            0.08593724487582222,
+            0.09843779480434023
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "id": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.046874902182025835,
+          "microsecondsRange": [
+            0.04296862243791111,
+            0.04921867002849467
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.9085938472708222,
+          "microsecondsRange": [
+            0.8710940164746717,
+            1.057031113305129
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "index": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.0531249497726094,
+          "microsecondsRange": [
+            0.04921867002849467,
+            0.060156253312015906
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.8343749868799932,
+          "microsecondsRange": [
+            0.7578123586426955,
+            0.8765628081164323
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "missing": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.07265634849318303,
+          "microsecondsRange": [
+            0.06640584615524858,
+            0.07656262823729776
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.8734373295737896,
+          "microsecondsRange": [
+            0.7984376679814886,
+            0.9132813829637598
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "benchmarkPairs": 7,
+    "warmIterations": 128,
+    "mockChecks": [
+      "inventory",
+      "native-contract",
+      "native-mock",
+      "independent-grant-pair",
+      "basic-jit",
+      "basic-aot-build",
+      "basic-aot",
+      "owned-jit",
+      "owned-aot-build",
+      "owned-aot",
+      "retirement-jit",
+      "retirement-aot-build",
+      "retirement-aot",
+      "flow-jit",
+      "flow-aot-build",
+      "flow-aot",
+      "provenance-jit",
+      "provenance-aot-build",
+      "provenance-aot",
+      "read_account-jit",
+      "read_account-aot-build",
+      "read_account-aot",
+      "native-compiler-version"
+    ],
+    "preparedStrings": {
+      "scope": "Same C source. Initialize strings before starting each timed block. Seven pairs, one initial and 128 warm calls. All measured XRT allocation and reallocation totals zero.",
+      "warm": {
+        "index": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.05468746167025529,
+            "microsecondsRange": [
+              0.04921867002849467,
+              0.05703168426407501
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 0.16015610526665114,
+            "microsecondsRange": [
+              0.12734381016343832,
+              0.17421871234546416
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        },
+        "missing": {
+          "c": {
+            "samples": 7,
+            "medianMicroseconds": 0.07421886039082892,
+            "microsecondsRange": [
+              0.06093750926083885,
+              0.0773438841861207
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          },
+          "xlang": {
+            "samples": 7,
+            "medianMicroseconds": 0.1734374563966412,
+            "microsecondsRange": [
+              0.1664061528572347,
+              0.23124994186218828
+            ],
+            "medianAllocations": 0.0,
+            "allocationRange": [
+              0.0,
+              0.0
+            ],
+            "medianReallocations": 0.0
+          }
+        }
+      }
+    }
+  },
+  "linux": {
+    "compilerArtifacts": {
+      "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+      "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    },
+    "dynamicLookups": 16,
+    "platform": "x86_64 Linux guest, QEMU TCG, no external networking",
+    "driverSha256": "c5075d0ee7dd78b5c7d94448248a6163249c4851fa5956ff97bf643f053f0442",
+    "cases": {
+      "kit-find_provider": {
+        "inputsSha256": "5a6cc1ab803a3368261d6990f6f7e2ebfdbae6fd49cc7c5c6fa3fcf7d8dc22a2",
+        "imageSha256": "76e34fec29ba3d3e5a4ee541fead8c92f43188dffc0b0a7ba5e75dcc0f0ccd17",
+        "sourceSha256": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+        "bindingSha256": "e634c5a77c547fdb57deec25cd7486011315b56eb67408ccd043a1bdabd61d40"
+      },
+      "kit-registry": {
+        "inputsSha256": "3b5193737daebe87b8405040bdb6b21ebcb884c22543ae5b9343956eb68c638e",
+        "imageSha256": "6799cfe49f90f50178eacae77a2e1b43bcec48f5b0169d8bd924592aa9871652",
+        "sourceSha256": "dbc222f82902b755e1ce3e91c98341ce0e1bf54d5292ce063ec998989d3db314",
+        "bindingSha256": "e634c5a77c547fdb57deec25cd7486011315b56eb67408ccd043a1bdabd61d40"
+      },
+      "source-find_provider": {
+        "inputsSha256": "d1c08ce051f6ee2552905e6422b04fe110a0ed46432d60927969d2161550023c",
+        "imageSha256": "461bef91cc18d12c6eff0f96efcf7e44cbd8f82f71d3bdc0fcee65addf471edd",
+        "sourceSha256": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+        "bindingSha256": "e634c5a77c547fdb57deec25cd7486011315b56eb67408ccd043a1bdabd61d40"
+      },
+      "source-registry": {
+        "inputsSha256": "8caaafb6f93ff11990f91c7c4b19694819a50631f8263ca505106412314d8fd1",
+        "imageSha256": "5f56ab4c8bc0701d66046af03d95c2ad6376abbc422f5db04c50419c4f31a10e",
+        "sourceSha256": "dbc222f82902b755e1ce3e91c98341ce0e1bf54d5292ce063ec998989d3db314",
+        "bindingSha256": "e634c5a77c547fdb57deec25cd7486011315b56eb67408ccd043a1bdabd61d40"
+      }
+    }
+  },
+  "overlayTests": {
+    "base": "2b322c5c26067723b02623ff56855d528e5841fd",
+    "modules": 37,
+    "tests": 367,
+    "stagingTests": 4,
+    "stagingFix": "114fa39f6",
+    "includes": "XACME, XRT benchmark v3, host and editor checks"
+  },
+  "notes": [
+    "A new matching runtime and compiler are required for the added method. No changes to XRT or previously shipped APIs.",
+    "The ordinary workload constructs each string literal inside the measured loop. Initial and warm calls both add one XRT allocation per xlang lookup. The prepared strings comparison excludes string construction.",
+    "Linux here covers the native contract, actual ELF exports and the lookup lesson and registry contract via default and source JIT and standalone AOT. Additional coverage recorded separately.",
+    "The build used the packaged runtime headers inside __xl_runtime and the embedded VFS. The legacy flat header from the starting SDK was not used to build this component. xlpm was not rebuilt. No installed release changes."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "index606/native1/result.json": "4195bba3ec36a5e3ff422220b0b8e32738d35a12748a5f8b8cbd8fd4856dbd7d",
+    "index606/native1/native-contract.log": "f004ba5cdfcaf6d7a3d33968d84d8510cc148fed296f453f2682213bfc5ff792",
+    "index606/native1/native-mock.log": "72299ede3ad1eaf5ea54325389dc120a19517a0f86b47860273ac38907f417c2",
+    "index606/lookup.py": "fe805dbc3063f17d05ba0be83143c50132205153ef338b3d7c77c08db5871c58",
+    "index606/lookup1.log": "ed22d8d8b98489300b192b8068d7a901d2c0bafff350ab1f153dde0658d691b8",
+    "index606/lookup1.json": "f51f62511a9eeeeb13c96ea72cd5306e04bd3d4f569e08908877978c9a61a3b4",
+    "index606/qa1/audit.json": "1b7165699f396aa3f39a3c7ecb0d2756942aae0dd259a9e3f9ff9d517d4a5b52",
+    "index606/unit2.json": "31d7614a62cc5c7d6c05575a62a023a295e01a98e62688ece8fce8e51c473135",
+    "index606/unit2.log": "411649aa252ab9a847addf125aaba1efb92d938d3cff5dafc6637053d57d10c4",
+    "index606/sources.json": "1044beeb2776e403262079f6d262f59b520b03e32eaf1c85c821905d0fe01b2e",
+    "index606/src/release/win_x64/xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+    "linux607/link1/proof.json": "d12b82d92f12c9670fc397acf3b4eebf07364be64c51eb5763804a44dc83d79b",
+    "linux607/link1/steps.log": "cc8d53509b91727ed3942c0dc59c1ef717736fef773ba0a304e2b010c8bc110e",
+    "linux607/link1/linux_x64/libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+    "linux607/native1/native.json": "a2e70d2548a98974be03739258d6950e709663a28f2c6ff63665ab09b65d012b",
+    "linux607/units1.log": "ae418a8860a6e47cc612ff5a18da70f90ec9e332045f11bd1f68b94b4aa7012f",
+    "linux607/cross.py": "71fa8569b27a31cdd715dd6c9e77ed0df41b5311cde2204f8350e388bb2e77a7",
+    "linux607/link.py": "53dd3b5626b13037db1c0c9163ca1b899a4b606b6d4a5a39a1a4b0d308aa4fbb",
+    "linux607/native.py": "0504ceb48616971ad4cd2fc95e7cb186895b89138d75ff3f4d36231598b61e09",
+    "linux607/units.py": "45baedf0d7d3dd9be336dede5a4f62f1549c99d70726e665cdae5fcf827102e3",
+    "pass25e-448/fast2.log": "d825cdfa1550b866824697c6b30b53aeac0c32bd85d7d77487b98bcf863e6523",
+    "pass25e-448/vm.log": "4d28cf5b6c855c9801ae83da815d0f5e7c8eaebe93c9f4cedfc415c2c2281fdb",
+    "pass25e-448/small-image.py": "49ffb501b19cf1f1f5cf02c8c6c84016cdd91cbbff81ec074bbcb5b7490767ff",
+    "pass25e-448/boot-local.py": "7c12857b7ed5b327f568ce10243d92070c9a25dbd73d3315f71f80d5225342d3",
+    "pass25e-448/pinned.json": "60ef6e8f90443453093e99d0eed075b72e7eea1e5d98d77cfe3a81bdff096a2f",
+    "pass25e-448/inputs/verify.py": "c5075d0ee7dd78b5c7d94448248a6163249c4851fa5956ff97bf643f053f0442",
+    "pass25e-448/inputs/abi.py": "f7965bdf4b7bcee12e58d75f32cb0dd4fc7bd180467517d43913080e2e3aa60e",
+    "pass25e-448/inputs/files.json": "922e5fb93e45f3c874c902579d074380f1c118c747bf7175b595bc774d0adfd6",
+    "headers613/header4/proof.json": "b2c02812403177044e9ee7138ceb87cff6226666f0168d185f857d87cea028d2",
+    "headers613/header_rules.py": "d9eba98daa139fe4e1680b8e94c51918d2ab60a20309b81518013ea549eb38ce",
+    "host611/all25.json": "f4181482f737908b9515cac1c1de983b94c6494068803fab9e1d00ddc78e44b2",
+    "index606/logged.py": "d0325122e368e3529c4481e91c9309362c4cf008bed79851175da023ca53277b",
+    "index606/build4.txt": "a365ae1b3181afe4974d1d947f46e893b58beaa1b014c1761d8ce67c225e8fb1",
+    "index606/build4-sdk.json": "c2311af00add390360b083f56eeee2bb6ded613aabd9103dc1dcaba298b56587",
+    "index606/qa.py": "cc71f57a337981c9259ae7fe7429b6b286f2bf8db4012af6912935a6257f24bf",
+    "index606/qa1/pin.json": "d86a4dea866f4f3e0d4cf23c9e3f5ea3018bb0a1c23ed15c733c94fd6dde5556",
+    "index606/qa1/registry.txt": "187ddee91d998d41120b65f8d8d116011eeeb48d35f67c37e6c1c24d64de9e87",
+    "index606/qa1/find_provider.txt": "254047117d9362b13aa0b922ad14262b5ac30db5d9eb5d1f3cc2c8288f7fa744",
+    "index606/src/release/win_x64/xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+    "index606/src/release/win_x64/xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+    "index606/qa1/installed/report.json": "e1f6f0f7f90553fd183d3ca6c4bb326a92491ab15256f4e4978b24cc69ed1c81",
+    "index606/qa1/source/report.json": "01ef2dec310cead28348713da5da6cda0d68883d024f689a719e66a591e12269",
+    "index606/qa1/shared/checks.json": "c7260f199587bbd3284b4b4eeb153b7950ef5c89511d92d167974f2c5c9b400d",
+    "index606/qa1/installed/bench/count.jsonl": "7a4842696defc93c994d2e29ecbe281aec39430b2bf6acc713bee76ca7f71bab",
+    "index606/qa1/installed/bench/id.jsonl": "be6acaafb5028b677785541914f32a07e1b9007c04b078f51308e37c9706a0b7",
+    "index606/qa1/installed/bench/index.jsonl": "631a991a2ed00a5896dffad1c5d866465c2eba9782600f259c66df31c84e8feb",
+    "index606/qa1/installed/bench/missing.jsonl": "1530db6d141071c52c81b3047bf8cf8d88cfbd0c7493f2c763aae316e67430da",
+    "index606/qa1/mock/result.json": "7e5e888d23ff1be3c97fa85af44d8d6a4e8a22a7e37af0e49bdee3a15e74efb8",
+    "index606/qa1/mock.txt": "67d0192df7622a23c6f6dd6ac736b06dd5b77273b0334ab91d16a9a3dc02e31b",
+    "index606/qa1/mock/native-mock.log": "72299ede3ad1eaf5ea54325389dc120a19517a0f86b47860273ac38907f417c2",
+    "index606/qa1.log": "8c84ef4ea4f606378681e4fc5fad0a414653041be0a50397c10652cc71d76944",
+    "validate614/info.json": "0e7871f85db82949228704ee420160528e741b0e83da9f62f6fa04c7e67d77b9",
+    "validate614/unit3.json": "b9b615470b6e2acafec29fbbd1c148681d61e1d0128f6f0555dc5f630d3f78b9",
+    "validate614/unit3.log": "cbf1e37bbd67595b66c147fa60e9fbc418099b6c5879c498f9a8116dd0c088fb",
+    "validate614/unit3.err": "c86df2acd8df862e6c3decef93dd92d1e0fcbcf02267908f3587c6be3d5233f3",
+    "validate614/unit3-audit.json": "6c19684211746001416b709181a31f2e331166bf4b51cd323fc96e38501b466d",
+    "validate614/unit.py": "d9831ea6c3635f5c70f8f6295e2cf7245ea4b358093511fc7329b9032f6292a2",
+    "index615/probe1.log": "0700c06baf031380cb5fb6958df01515b25e4398f5cb3248c873f59c63578ae4",
+    "index615/compare.py": "85c843d35e355df399ff9c7a791372a00b8849b221606c6f61255b9969ef2e34",
+    "index615/probe1/workload.xl": "236e9d3f585d01489c9e30fef9cbbb26e528b70a6cd41fcecc1d29bcdca10439",
+    "index615/probe1/test.exe": "9cfee4bcf2704968e24418c4b9407bc830f2ed5ef54932d079400e9d51061152",
+    "index615/probe1/inputs.json": "1c5a4d0378d833668941e8522a1766061c6ac0069d5cf38b95f1173730810adc",
+    "index615/probe1/literal.c": "3a2f832d787b40abd2c783561d33fe733cd83ac23d3ea5c905340074c91c3ca0",
+    "index615/probe1/bound.c": "54e3a3a842d736e3f0e53f7d7d77946ddd0d8218d0304b340af30e28e0ba6ea5",
+    "index615/probe1/proof.json": "34bc043b9b65a653667e14d46b71b8fbc846ef5124972c476384e3eb8a8a24ec",
+    "index615/probe1/index.jsonl": "e2b5b536c64baaa8476ac000ce501329722a29dee4d65555a82e797893b664a1",
+    "index615/probe1/missing.jsonl": "8887390fa5fee11f8f60c351ffb560cf2fdb61a28f7ca52c00adedc9f01a169f"
+  },
+  "sourceSha256": {
+    "src/runtime/xl6_xacme.c": "7cd52e4a0b0c71a72b245ad6ad7f049b63b876bc9196df1dd70d076438abb5c1",
+    "src/runtime/xl6_xacme_abi.h": "755173a0b3b57f93275b23fd170444bb00bf0ebd3b7a5aa3193ffb30d0c863ab",
+    "src/runtime/xl6_xacme_symbols.inc": "c04a3dda60db93ce3f8a0d38b42fbacfa36ccd415a9969a44cc8bc7c3866784f",
+    "src/ir/xl6_ir_xacme_bridge.inc": "07107062cd39bbae38d6c8aa4e429bd32b1268e2c8e2921f9694af253880d9de",
+    "src/ir/xl6_ir_direct_bridge_data.inc": "969fa2dcdd40b79f2920a352ad2d9ad9c5cfddfad171e7e56345aac9e0638e3e",
+    "test/cases/xlir_xacme_native.c": "74b151d88bca2d64c9f67607d5df98517343ac601f639a8ee2d4b41f45cca3ae",
+    "lib/bindings/xacme/src/xacme.xl": "e634c5a77c547fdb57deec25cd7486011315b56eb67408ccd043a1bdabd61d40",
+    "lib/bindings/xacme/examples/find_provider.xl": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+    "lib/bindings/xacme/test/registry.xl": "dbc222f82902b755e1ce3e91c98341ce0e1bf54d5292ce063ec998989d3db314",
+    "lib/bindings/xacme/test/ffi_export.xl": "fce6a30b0a23d6e2bdb46bdd1f0515fbc42b441ce20594f1001f3fbb1ba580b6",
+    "lib/bindings/xacme/bench/workload.xl": "cddae0120c46520402cde7ce4876d98c6a52cb709d172f9f5636e24b914edd29",
+    "lib/bindings/xacme/bench/reference.c": "e5d385dc9ec7d6e62bf11f1f1ca6fc814265185f0e9a5543f79ea831abc0bc29",
+    "lib/bindings/xacme/README.md": "dd357f61d9685f057da1a9afa0032c36a7d41a0c2294f849069aaee09e283ab3",
+    "lib/bindings/xacme/examples/README.md": "ed4a9b756d8c484ff41f7750bd2fc1df3c0f7a95029572b6279f8a6d396548b8",
+    "tools/check_xacme_offline.py": "1db7bca79f3fb3f378f79fb8693cad54fcd436a2bcf0f43287a50b121b8e8f19",
+    "dev/extlibs/portable.lock.json": "3df644affd2ebb031f6c45e88d769fb3b136086a8142ac3838c4ec00d8455873"
+  }
+}

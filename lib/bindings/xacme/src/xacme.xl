@@ -8,6 +8,7 @@ extern "xl6AcmeStoreNeedRenewV1" func __NeedRenew(string root, string domain, in
 extern "xl6AcmeStoreListDomainsV1" func __ListDomains(string root, int capacity) as var
 extern "xl6AcmeProviderCountV1" func __ProviderCount() as int
 extern "xl6AcmeProviderRegistryIdV1" func __ProviderId(int index) as string
+extern "xl6AcmeProviderIndexV1" func __ProviderIndex(string name) as int
 extern "xl6AcmeCleanupPendingV1" func __Pending(int timeout) as int
 
 export class Eab
@@ -89,6 +90,10 @@ export class DnsProvider
     end
     static func Count() as int
         return __ProviderCount()
+    end
+    // Exact built-in ID in this runtime. A miss returns -1.
+    static func IndexOf(string name) as int
+        return __ProviderIndex(name)
     end
     static func ProviderId(int index) as string
         return __ProviderId(index)

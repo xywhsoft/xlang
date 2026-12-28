@@ -307,6 +307,18 @@ int64_t xl6AcmeProviderCapsV1(void* raw)
     int64_t caps=o->provider.iCaps;leave(o,&scope);return caps;
 }
 int64_t xl6AcmeProviderCountV1(void){return (int64_t)xrtAcmeDnsProviderCount();}
+int64_t xl6AcmeProviderIndexV1(xstrview name)
+{
+    if (!name.Data || !name.Size) return -1;
+    const size_t count = xrtAcmeDnsProviderCount();
+    for (size_t i = 0; i < count; ++i) {
+        const char* id = xrtAcmeDnsProviderId(i);
+        if (id && strlen(id) == name.Size && !memcmp(id, name.Data, name.Size))
+            return (int64_t)i;
+    }
+    return -1;
+}
+
 xstrview xl6AcmeProviderRegistryIdV1(int64_t index)
 {
     const char* id=index<0?NULL:xrtAcmeDnsProviderId((size_t)index);

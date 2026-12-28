@@ -15,6 +15,7 @@ from inventory_xrt_extlibs import BASELINE
 PACKAGE = ROOT / "lib/bindings/xacme"
 CASES = {
     "examples/registry.xl": "5\nali\ncf\ntencent\naws\nhuawei",
+    "examples/find_provider.xl": "tencent 2\nlocal-only unavailable",
     "examples/settings.xl": "30000 120000\ntrue",
     "examples/local_callback.xl": "true\nfalse",
     "examples/propagation.xl": "true\ntrue",
@@ -99,7 +100,7 @@ def check(xl, out, source, pairs, warm):
         image, proof = build(work, bench / "workload.xl", [
             bench / "reference.c", "--inc-path", bench, "--inc-path", package / "upstream"])
         proof.update(pairs=pairs, warm=warm, scenarios={})
-        for mode in ("count", "id"):
+        for mode in ("count", "id", "index", "missing"):
             raw = work / (mode + ".jsonl")
             with raw.open("x", encoding="utf8", newline="\n") as stream:
                 for pair, kind in order(pairs):

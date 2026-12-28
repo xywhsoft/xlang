@@ -4616,6 +4616,7 @@ static const XL6_IrDirectBridgeContract xl6IrDirectBridgeContracts[]={
     {"xl6AcmeProviderCreateV1",XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,26,3,23,xl6IrDirectBridgeParameterPool+3071,xl6IrDirectBridgeDetailsPool+668},
     {"xl6AcmeProviderCustomV1",XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,26,5,23,xl6IrDirectBridgeParameterPool+3066,xl6IrDirectBridgeDetailsPool+668},
     {"xl6AcmeProviderIdV1",XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,25,1,19,xl6IrDirectBridgeParameterPool+3065,xl6IrDirectBridgeDetailsPool+34},
+    {"xl6AcmeProviderIndexV1",XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,3,1,22,xl6IrDirectBridgeParameterPool+1575,xl6IrDirectBridgeDetailsPool+34},
     {"xl6AcmeProviderRegistryIdV1",XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,25,1,27,xl6IrDirectBridgeParameterPool+1,xl6IrDirectBridgeDetailsPool+34},
     {"xl6AcmeProviderValidateV1",XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,2,1,25,xl6IrDirectBridgeParameterPool+3065,xl6IrDirectBridgeDetailsPool+34},
     {"xl6AcmeStoreListDomainsV1",XL6_IR_RUNTIME_BRIDGE_TEXT_VALUE,26,2,25,xl6IrDirectBridgeParameterPool+59,xl6IrDirectBridgeDetailsPool+34},

@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线共有 894 个独立程序，包含[读取连接槽状态](#2026-12-28-xhttp-server-读取连接槽状态)、[定位查询快照](#2026-12-28-xhttp-定位查询快照)、[复用会话配置](#2026-12-28-xllm-session-复用会话配置)、[诊断流中断与重新生成](#2026-12-28-模型中断与草稿恢复)、[逐段读取邮件位置](#2026-12-28-xmail-逐段读取邮件位置)、[在缓冲区解码表单](#2026-12-28-xhttp-在缓冲区解码表单)、[编辑请求头与 Trailer](#2026-12-28-xhttp-编辑请求头和-trailer)、[重选授权范围](#2026-12-27-xoauth2-复用客户端调整授权范围)、[复用 MQTT 载荷缓冲区](#2026-12-27-xmqtt-复用载荷缓冲区)、[复用缓冲区记录会话状态](#2026-12-27-xllm-session-状态名称写入缓冲区)、[按名称读取二进制查询值](#2026-12-27-xhttp-按名称读取重复查询值)、[定位二进制附件](#2026-12-27-xmail-直接定位-mime-分段)、[直接读取 MQTT 载荷](#2026-12-27-xmqtt-直接读取发布载荷)、[查询备份复用](#2026-12-27-xhttp-复用查询备份)和[复用消息填写问答](#2026-12-27-xllm-复用消息对象)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线共有 895 个独立程序，包含[按名称查找 DNS 服务商](#2026-12-28-xacme-按名称查找-dns-服务商)、[读取连接槽状态](#2026-12-28-xhttp-server-读取连接槽状态)、[定位查询快照](#2026-12-28-xhttp-定位查询快照)、[复用会话配置](#2026-12-28-xllm-session-复用会话配置)、[诊断流中断与重新生成](#2026-12-28-模型中断与草稿恢复)、[逐段读取邮件位置](#2026-12-28-xmail-逐段读取邮件位置)、[在缓冲区解码表单](#2026-12-28-xhttp-在缓冲区解码表单)、[编辑请求头与 Trailer](#2026-12-28-xhttp-编辑请求头和-trailer)、[重选授权范围](#2026-12-27-xoauth2-复用客户端调整授权范围)、[复用 MQTT 载荷缓冲区](#2026-12-27-xmqtt-复用载荷缓冲区)、[复用缓冲区记录会话状态](#2026-12-27-xllm-session-状态名称写入缓冲区)、[按名称读取二进制查询值](#2026-12-27-xhttp-按名称读取重复查询值)、[定位二进制附件](#2026-12-27-xmail-直接定位-mime-分段)、[直接读取 MQTT 载荷](#2026-12-27-xmqtt-直接读取发布载荷)、[查询备份复用](#2026-12-27-xhttp-复用查询备份)和[复用消息填写问答](#2026-12-27-xllm-复用消息对象)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
 
 ### Windows 893 试用版
 
@@ -391,7 +391,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | --- | --- | --- | ---: | ---: | ---: | --- |
 | 1 | [xjwt](../lib/bindings/xjwt/README.md) |  | 24 | 10 | 4/4 | 候选覆盖 24 个函数。[6 个离线范例和 5 项契约测试](../dev/release-materials/provenance/xrt-xjwt-lessons-20261221.json)已在 Windows 和 Linux 验证源码、自动选择、静态和动态包。新增[第七个公钥复用范例和分配对照](../dev/release-materials/provenance/xrt-xjwt-reuse-20261221.json)。创建受管对象仍有附加分配，正式交付待完成 |
 | 1 | [xoauth2](../lib/bindings/xoauth2/README.md) | `xjwt` | 27 | 12 | 4/6 | 27/27 个函数、34 条语言签名和 14 个常量已核对。覆盖自定义回调、独立传输、回环与模拟微信资料。在线服务商、性能差距和正式交付待验收。[传输和回调验收记录](../dev/release-materials/provenance/xrt-xoauth2-transport-candidate-20261220.json) |
-| 1 | [xacme](../lib/bindings/xacme/README.md) |  | 43 | 8 | 1/2 | 已核对 43 个函数和 38 个常量。[八个范例](../lib/bindings/xacme/examples/README.md)中有七个可以直接离线运行。Windows 和 Linux 均通过[源码包与默认安装包验收](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)。独立原生变体、额外分配与交付待处理 |
+| 1 | [xacme](../lib/bindings/xacme/README.md) |  | 43 | 8 | 1/2 | 已核对 43 个函数和 38 个常量。[九个范例](../lib/bindings/xacme/examples/README.md)中有八个可以直接离线运行。新增[按名称查询](#2026-12-28-xacme-按名称查找-dns-服务商)需要新版常驻组件。Windows 和 Linux 均通过[源码包与默认安装包验收](../dev/release-materials/provenance/xrt-xacme-offline-20261221.json)。独立原生变体、额外分配与交付待处理 |
 | 2 | [xhttp](../lib/bindings/xhttp/README.md) |  | 719 | 98 | 12/28 | [定位查询快照](../lib/bindings/xhttp/examples/read_query_snapshot.xl)、[在缓冲区解码表单](../lib/bindings/xhttp/examples/form_in_place.xl)、[编辑请求头与 Trailer](../lib/bindings/xhttp/examples/edit_request_fields.xl)、[复用查询备份](../lib/bindings/xhttp/examples/reuse_query_snapshot.xl)、[复用查询缓冲区](../lib/bindings/xhttp/examples/query_buffer.xl)和[混合读取查询字段](../lib/bindings/xhttp/examples/query_mixed_fields.xl)。719/719 个原生函数导出并可从公开语言接口静态追踪。覆盖结构化字段、Link、Via、Forwarded、Cookie、SSE、消息准备与正文移交等。已验证[定长正文填充回调](../dev/release-materials/provenance/xrt-xhttp-body-fill-20261221.json)。支持[按需生成和重放正文](../dev/release-materials/provenance/xrt-xhttp-body-source-20261221.json)。完整行为、成本和旧包迁移仍待验收。[消息与正文验收记录](../dev/release-materials/provenance/xrt-xhttp-message-candidate-20261220.json) |
 | 2 | [xhttp-policy](../lib/bindings/xhttp-policy/README.md) | `xhttp` | 135 | 25 | 4/4 | 135/135 个原生函数导出并可从公开语言接口静态追踪。覆盖重定向、重试、Cookie Jar、缓存决策、验证、失效、范围片段、内存存储、只读视图、[自定义缓存后端](../dev/release-materials/provenance/xrt-xhttp-policy-custom-cache-20261221.json)和 Digest。已验证[公共后缀回调与最后一次释放](../dev/release-materials/provenance/xrt-cookie-jar-owned-20261221.json)，[回调开销](../dev/release-materials/provenance/xrt-cookie-domain-20261221.json)仍待优化。[策略与缓存验收记录](../dev/release-materials/provenance/xrt-xhttp-policy-digest-candidate-20261220.json) |
 | 2 | [xhttp-client](../lib/bindings/xhttp-client/README.md) | `xhttp`, `xhttp-policy` | 87 | 19 | 2/6 | 87/87 个原生函数可从公开语言接口静态追踪。覆盖 HTTP、HTTPS、连接池、重试、缓存、异步正文和响应、SSE、共享解析器、Worker 借用和升级后的 TCP/TLS 流调用。[按需生成的 PUT 正文](../lib/bindings/xhttp-client/test/generated_retry.xl)已通过重试验证。另有 [SSE 暂停与重连范例](../lib/bindings/xhttp-client/README.md#sse-暂停和断线重连)。旧包迁移和完整性能验收待完成。[客户端验收记录](../dev/release-materials/provenance/xrt-xhttp-client-stream-candidate-20261220.json) |
@@ -8122,3 +8122,15 @@ Windows 上 3 个范例和 2 个测试通过源码、自动链接、静态链接
 XACME 直接调用常驻组件，清单里没有独立的原生库。升级时按已安装的语言源码收集函数、属性、构造和释放入口，再与实际运行库的导出表比较。回归用例同时核对常驻符号清单和两个通用入口。
 
 用 Windows 893 版和带有名称查找功能的候选各运行 25 项测试。旧包需要 29 个符号，在新旧运行库均通过检查。候选需要 30 个符号，在新版通过。搭配旧版时，检查明确报告缺少 `xl6AcmeProviderIndexV1 (xacme)`。候选 Linux 共享库的 ELF 动态符号表也包含全部 30 项。此处只记录导出检查，程序执行另验。
+
+## 2026-12-28 XACME 按名称查找 DNS 服务商
+
+[离线范例](../lib/bindings/xacme/examples/find_provider.xl) · [注册表测试](../lib/bindings/xacme/test/registry.xl) · [双平台回执](../dev/release-materials/provenance/xrt-provider-index-20261228.json) · [升级检查](#2026-12-28-xacme-升级前检查运行库)
+
+`xacme.DnsProvider.IndexOf(name)` 在当前构建启用的内置服务商中查找完整标识，区分大小写。命中返回从零开始的索引，空串和未命中返回 `-1`。示例输出 `tencent 2` 和 `local-only unavailable`。跨版本配置请保存名称，使用时再查索引。调用新方法需要配套编译器和含 `xl6AcmeProviderIndexV1` 的运行库。既有入口和 XRT 源码保持不变。
+
+常驻入口按长度读取借用的字符串。Windows 和 Linux x86-64 各验证 16 个直接调用，包含没有终止符的切片和含零字节的输入。两端都在默认安装和源码导入下，用 JIT 和独立 AOT 跑通范例与注册表测试。已有字符串在禁止分配时仍能完成命中和未命中查询。Windows 两种导入方式各通过 12 个离线程序，另核对共享模块两次调用、卸载和本地模拟签发。Linux 扩展回归单列。
+
+Windows 同一运行库对照中，直接在循环内写字符串字面量时，生成的 C 在调用前执行 `xlir_string_from_utf8`，每次查询比手写 C 多一次 XRT 分配。把两个名称放到循环外准备，命中和未命中各 7 对进程的首次调用和 128 次预热循环均为零分配、零重分配。此时每次热查询中位数约为 0.160 和 0.173 微秒，手写 C 为 0.055 和 0.074 微秒。准备字符串的成本另计。计数相同不能说明耗时相同。
+
+联合回归覆盖 37 个测试模块的 367 项测试和 4 项头文件测试。编译器契约清单共 3,716 项。验收在隔离目录进行，正式运行目录未变。

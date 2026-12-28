@@ -1,0 +1,17 @@
+import xacme
+
+// 在当前运行库中查找内置 DNS 服务商。索引从零开始。
+func show(string name)
+    auto index = xacme.DnsProvider.IndexOf(name)
+    if index < 0 then
+        println(name, "unavailable")
+        return
+    end
+    println(name, index)
+end
+
+func main(...) as int
+    show("tencent")
+    show("local-only")
+    return 0
+end

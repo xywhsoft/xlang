@@ -28,7 +28,33 @@ end
 
 extern "xrtMemDebugSnapshot" @header("xrt_decl.h") @no_raise @c_output(0) func heapSnapshot() as HeapSnapshot
 
+func checkLookup()
+    for i in range(p.DnsProvider.Count())
+        auto id = p.DnsProvider.ProviderId(i)
+        assert p.DnsProvider.IndexOf(id) == i
+    end
+    assert p.DnsProvider.IndexOf("") == -1
+    assert p.DnsProvider.IndexOf("CF") == -1
+    assert p.DnsProvider.IndexOf("cf ") == -1
+    assert p.DnsProvider.IndexOf("cf\0") == -1
+    assert p.DnsProvider.IndexOf("cf\0x") == -1
+    assert p.DnsProvider.IndexOf("tencen") == -1
+    assert p.DnsProvider.IndexOf("华为") == -1
+
+    auto known = p.DnsProvider.ProviderId(4)
+    string missing = "local-only"
+    assert failAfter(0)
+    try
+        assert p.DnsProvider.IndexOf(known) == 4
+        assert p.DnsProvider.IndexOf(missing) == -1
+        assert not failureTriggered()
+    finally
+        clearFailure()
+    end
+end
+
 func cycle()
+    checkLookup()
     int index = 2
     assert p.DnsProvider.ProviderId(index) == "tencent"
     assert failAfter(0)

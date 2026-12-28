@@ -542,7 +542,7 @@
       "notices": [
         "upstream/LICENSE"
       ],
-      "sha256": "e692ccd8b96fb94a27e91dd7c0864eef92b364c159c50d466877074fce09d5f3",
+      "sha256": "8b72f4be8b0de8bbded6f1d6c5c275fa00381c350a849e3dcd05c4e220897599",
       "version": "1.0.0"
     },
     "xcron": {

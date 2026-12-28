@@ -146,7 +146,17 @@ int main(void)
         assert(xl6AcmeCleanupV1(p)&&xl6AcmeCleanupV1(p));xl6AcmeDropV1(p);xrtValueRelease(v);
     }
     assert(xl6AcmeProviderCountV1()==5);
-    for(int i=0;i<5;++i){xstrview id=xl6AcmeProviderRegistryIdV1(i);assert(id.Size>0);xrtFree((void*)id.Data);}
+    for(int i=0;i<5;++i){
+        xstrview id=xl6AcmeProviderRegistryIdV1(i);
+        assert(id.Size>0 && xl6AcmeProviderIndexV1(id)==i);
+        xrtFree((void*)id.Data);
+    }
+    const char shortView[]={'c','f','!'};
+    assert(xl6AcmeProviderIndexV1((xstrview){shortView,2})==1);
+    assert(xl6AcmeProviderIndexV1((xstrview){shortView,3})==-1);
+    assert(xl6AcmeProviderIndexV1((xstrview){"cf\0x",4})==-1);
+    assert(xl6AcmeProviderIndexV1((xstrview){0})==-1);
+    assert(xl6AcmeProviderIndexV1(xrtStrView("CF"))==-1);
     /* Incomplete destruction must preserve the actual outer owner, even
      * after its last language/native user reference is gone. */
     xvalue* cfPending=strings(credentials[1],2);

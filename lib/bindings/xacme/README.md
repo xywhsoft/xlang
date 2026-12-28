@@ -1,11 +1,13 @@
 # xacme
 
-初次使用可从[七个离线练习](examples/README.md)开始。
+初次使用可从[八个离线练习](examples/README.md)开始。
 以 XRT XACME 为准的类型化 OOP 绑定。旧 `acme` 包、示例和设计稿已删除，不保留兼容接口。
 协议、JWS、TLS、五家 DNS provider、Store 和 Obtain 均直接使用上游实现。
 快照提交及校验值见 [source.json](upstream/source.json)，43 个公开函数的映射及
 38 个业务常量见 [api-map.json](api-map.json)。快照只包含 XACME，没有第二套 XRT 核心。
 快照直接使用 Git 对象的原始字节。许可证和依据 XRT 内部头生成的绝对截止时间 UDP 等待声明均随快照记录。
+
+[按名称查询](examples/find_provider.xl)使用 `DnsProvider.IndexOf(name)`。输入当前运行库内置服务商的完整标识，区分大小写。找到时返回从零开始的索引，找不到或输入为空时返回 `-1`。不会访问 DNS、读取凭据或调用自定义回调。索引随构建启用的服务商变化，请保存名称。使用此方法需要包含 `xl6AcmeProviderIndexV1` 的编译器和运行库。仍可用 `Count()` 和 `ProviderId(index)` 枚举服务商。
 
 `Store.LoadCertCa` 返回 `string?`：没有 CA 溯源时是正常的 null，文件系统等
 真实错误仍通过异常传播；非空返回直接接管 XRT 分配。`test/provenance.xl`

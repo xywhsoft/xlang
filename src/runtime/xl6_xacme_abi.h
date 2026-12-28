@@ -20,6 +20,7 @@ XL6_TEXT_API bool xl6AcmeProviderCallV1(void*,int64_t,xstrview,xstrview);
 XL6_TEXT_API xstrview xl6AcmeProviderIdV1(void*);
 XL6_TEXT_API int64_t xl6AcmeProviderCapsV1(void*);
 XL6_TEXT_API int64_t xl6AcmeProviderCountV1(void);
+XL6_TEXT_API int64_t xl6AcmeProviderIndexV1(xstrview);
 XL6_TEXT_API xstrview xl6AcmeProviderRegistryIdV1(int64_t);
 XL6_TEXT_API void* xl6AcmeIssueV1(void*,const xvalue*,void*,bool,xstrview,int64_t,bool);
 XL6_TEXT_API void* xl6AcmeGrantTakeV1(void*,bool);
