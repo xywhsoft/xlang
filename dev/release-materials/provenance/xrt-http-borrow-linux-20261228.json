@@ -1,0 +1,64 @@
+{
+  "platform": "Linux x64 QEMU",
+  "packageType": "source",
+  "libraries": {
+    "legacy/libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+    "legacy/libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29",
+    "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+    "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+    "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+  },
+  "borrow": {
+    "versions": 2,
+    "runs": 8,
+    "workloads": 9,
+    "heapSamples": 144,
+    "timingSamples": 1152,
+    "namedSites": 4,
+    "reusedSites": 4,
+    "allocationsPer128": {
+      "legacyNamed": 256,
+      "currentNamed": 0,
+      "legacyReused": 0,
+      "currentReused": 0,
+      "c": 0
+    }
+  },
+  "lesson": {
+    "variants": 2,
+    "jit": 2,
+    "standalone": 6,
+    "directSitesPerVariant": 1,
+    "closureSitesPerVariant": 1
+  },
+  "scope": "Host-local HTTP loopback and engine-only exercises. XRT counters cover warm operations only. QEMU timing data is not a hardware performance comparison.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-475/prepare.py": "3eb9d1e01ad7355549af6879795447f6cfa4ce85acffe8a71770ea85951f061c",
+    "pass25e-475/guest.py": "e011552915ca4963ea839449bdb65eb3b98e283e923a7b96c62562a10fb19ae4",
+    "pass25e-475/linux.py": "3a2c70293d2c3482a2e73e18a90c85b3cdee1e14a005a3e2aca3f22fb2ca437c",
+    "pass25e-475/start": "f5e5a9b85810e66111733bd5b3960ee71294335cc0555984e3c7fa9cf809be5c",
+    "pass25e-475/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-475/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-475/check1.log": "1fb4d247c14b3fca156598654834761bd0d2acc8ccb4a8710db7c33ac34196c5",
+    "pass25e-475/vm.log": "3068910915e94b3c8e0ac2fee3b5e864a15b78edc931a865bfb86f409bd1606d",
+    "pass25e-475/pinned.json": "f41d35eff1849f20f6cbfecf3595540c6a81fe4aaca70ccec3d0ef25f310219c",
+    "pass25e-475/inputs/files.json": "7adce30ac4c8db7ab65f996756ee5e3163b5844d3a5961442dca4b217390a6ee",
+    "pass25e-476/prepare.py": "c649ec4e172f2aed02374643fe3d80b6512abbfc38de4c6a59d76e93603d8474",
+    "pass25e-476/guest.py": "a1458bd7cb97968ec1a25888cc69aab71ae999cdcb3a15b15d0db9506b5157b7",
+    "pass25e-476/linux.py": "ca99761f7e945e7c6d429530e46d313ee19c8c55262671edc5dd46f356cdca69",
+    "pass25e-476/start": "e43421798aef1258430331e62072e9d8614e5a6ee3e9a96a018761a220a57e2a",
+    "pass25e-476/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-476/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-476/check1.log": "e1fa1253dcc183894273032b52ab7f036669243e1280c27800cbb0241749306a",
+    "pass25e-476/vm.log": "31e489bb0cbd5c1ba9464e3cc32decedaee77aabc7d4ff173917d8b550079576",
+    "pass25e-476/pinned.json": "a68f2861b56613f37754eadcb05b7dff8bdc97a94d9a10f6adc22008318cb66c",
+    "pass25e-476/inputs/files.json": "9b4def9d2254e3b88687766e71a1447fc0d8ec7c85e20fda3b2b4265826a1786",
+    "borrow661/audit.py": "6e14a38041ccefdfd77ef4752483c95d066c050a4fa64a59593c0b37555a1d71",
+    "direct641/src/tools/check_xjwt_bench.py": "4f061f283afeed11df0c191bed89913e7ab38a59dd50d568595db28da2b79d7a",
+    "direct641/src/tools/check_xhttp_client_borrow_bench.py": "4353915db7120343866d6759a95db84fa8a7cab2aafaf263a5938700260af878",
+    "engine662/src/examples/learn/extlibs/xhttp-client/01_check_worker_capacity.xl": "e1ed18065dff6bfe772ed7a69ad0033aa74e325e7f42c4151ecbf238517d11be",
+    "engine662/check1/two.xl": "e88dbc34b9be2dfa3c8f3e33cedcb57810a221989044e09ef07ba9f34a380bcf"
+  },
+  "sourceSha256": {}
+}
