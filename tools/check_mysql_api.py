@@ -17,6 +17,26 @@ C_TYPES = {'c_uint': 'unsigned int', 'c_ulong': 'unsigned long', 'c_char': 'char
            'c_int': 'int', 'point': 'MYSQL *', 'string': 'const char *'}
 
 
+DYNAMIC_TYPES = {
+    'DYN_NULL': 'DYN_COL_NULL', 'DYN_INT': 'DYN_COL_INT', 'DYN_UINT': 'DYN_COL_UINT',
+    'DYN_DOUBLE': 'DYN_COL_DOUBLE', 'DYN_STRING': 'DYN_COL_STRING', 'DYN_DATETIME': 'DYN_COL_DATETIME',
+    'DYN_DATE': 'DYN_COL_DATE', 'DYN_TIME': 'DYN_COL_TIME', 'DYN_COLUMNS': 'DYN_COL_DYNCOL',
+    'DYN_TRUNCATED': 'ER_DYNCOL_TRUNCATED',
+}
+
+
+def dynamic_exports(exports, windows):
+    # mariadb_dyncol.h is separate from the main mysql.h inventory.
+    source = (MYSQL / 'native/mysql_dynamic.inc').read_text(encoding='utf-8')
+    expected = set(re.findall(r'\b(mariadb_dyncol_\w+)\s*\(', source)) if windows else set()
+    # The SDK implements init as a memset macro, with no dynamic symbol.
+    expected.discard('mariadb_dyncol_init')
+    present = {name for name in exports if name.startswith('mariadb_dyncol_')}
+    if expected != present:
+        raise ValueError(f'Unexpected dynamic column API: {sorted(present ^ expected)}')
+    return {'supported': windows, 'exports': sorted(present)}
+
+
 def check(sdk, includes, compiler, target, catalog):
     """Use the SDK's own typedefs and calling convention. No server connection is required."""
     source = '\n'.join(p.read_text(encoding='utf-8') for p in sorted((MYSQL / 'src').glob('*.xl')))
@@ -81,7 +101,15 @@ def check(sdk, includes, compiler, target, catalog):
     if not constants or len(constants) != len(re.findall(r'^export const ', source, re.M)):
         raise ValueError('Missing, duplicate or unrecognized MySQL constants')
     unavailable = []
+    if {name for name in constants if name.startswith('DYN_')} != DYNAMIC_TYPES.keys():
+        raise ValueError('Unexpected dynamic column constants')
+    lines.extend(['#ifdef _WIN32', '#include <ma_config.h>', 'typedef unsigned int uint;',
+                  '#include <mariadb_dyncol.h>', '#endif'])
     for name, value in constants.items():
+        if name in DYNAMIC_TYPES:
+            lines.extend(['#ifdef _WIN32',
+                          f'_Static_assert({DYNAMIC_TYPES[name]} == {value}, "{name}");', '#endif'])
+            continue
         if name == 'MYSQL_TYPE_VECTOR' and name not in enums:
             unavailable.append(name)
             continue
@@ -104,7 +132,8 @@ def check(sdk, includes, compiler, target, catalog):
         'function_declarations': len(functions),
         'bridge_signatures_checked': bridge_signatures,
         'direct_signatures_checked': {name: functions[name] for name in sorted(checked)},
-        'constants_checked': len(constants) - len(unavailable),
+        'constants_checked': len(constants) - len(unavailable) - len(DYNAMIC_TYPES),
+        'dynamic_constants_windows_only': DYNAMIC_TYPES,
         'constants_absent_in_sdk': unavailable,
         'native_references': sorted(calls),
         'declarations_without_reference': sorted(functions.keys() - calls - checked),
@@ -160,7 +189,9 @@ def check_library(report, library, objdump, target):
         raise ValueError('Connector/C does not match the header target')
     listing = subprocess.check_output([objdump, '-p' if windows else '-T', library.resolve()],
                                       text=True, errors='replace')
-    result = compare_exports(report, exported_names(listing, windows))
+    exports = exported_names(listing, windows)
+    result = compare_exports(report, exports)
+    result['dynamic_columns'] = dynamic_exports(exports, windows)
     result.update(platform='win_x64' if windows else 'linux_x64',
                   sha256=hashlib.sha256(data).hexdigest())
     return result

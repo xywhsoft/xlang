@@ -1,0 +1,93 @@
+import mysql
+
+func named()
+    auto columns = mysql.DynamicColumns()
+    assert columns.named() and columns.count() == 0 and columns.packed() == b""
+    assert columns.names().length == 0 and columns.unpack().length == 0
+    assert not columns.has("missing") and columns.get("missing") == null
+    assert mysql.compareDynamicNames("z", "aa") < 0
+    assert mysql.compareDynamicNames("ab", "ac") < 0
+    assert mysql.compareDynamicNames("ab", "ab") == 0
+    auto sku = mysql.DynamicField("sku", mysql.DYN_STRING)
+    sku.data = b"PB-8"
+    auto qty = mysql.DynamicField("qty", mysql.DYN_INT)
+    qty.integer = 18
+    auto cost = mysql.DynamicField("z", mysql.DYN_DOUBLE)
+    cost.real = c_double(3.75)
+    columns.replace([sku, qty, cost])
+    assert columns.count() == 3 and columns.checkStatus() == 0
+    assert columns.jsonBytes() == b"{\"z\":\"3.75\",\"qty\":18,\"sku\":\"PB-8\"}"
+    auto names = columns.names()
+    assert names.length == 3 and names[0] == "z" and names[1] == "qty" and names[2] == "sku"
+    auto before = columns.unpack()
+    assert before[0].kind == mysql.DYN_DOUBLE and before[0].real == c_double(3.75)
+    assert before[1].integer == 18 and before[2].data == b"PB-8"
+    auto saved = columns.get("sku")
+    assert saved != null and saved.kind == mysql.DYN_STRING and saved.charset == 33
+    auto lane = mysql.DynamicField("lane", mysql.DYN_STRING)
+    lane.data = b"A\0B"
+    qty.integer = 23
+    columns.update([lane, qty, mysql.DynamicField("sku")])
+    assert columns.count() == 3 and not columns.has("sku")
+    auto item = columns.get("lane")
+    assert item != null and item.data == b"A\0B"
+    auto more = columns.get("qty")
+    assert more != null and more.integer == 23
+    auto same = columns.packed()
+    columns.update([])
+    assert same == columns.packed()
+    columns.replace([])
+    assert columns.named() and columns.count() == 0
+    columns.close()
+    columns.close()
+    assert before[1].integer == 18 and saved != null and saved.data == b"PB-8" and names[2] == "sku"
+end
+
+func numbered()
+    auto columns = mysql.DynamicColumns(false)
+    assert not columns.named()
+    auto first = mysql.numberedField(0, mysql.DYN_INT)
+    first.integer = int64(-5000000000)
+    auto last = mysql.numberedField(65535, mysql.DYN_UINT)
+    last.positive = uint64(18446744073709551615)
+    columns.replace([last, first])
+    auto indices = columns.numbers()
+    assert indices.length == 2 and indices[0] == 0 and indices[1] == 65535
+    auto names = columns.names()
+    assert names[0] == "0" and names[1] == "65535"
+    auto stored = columns.packed()
+    columns.close()
+    columns = mysql.DynamicColumns()
+    columns.restore(stored)
+    assert not columns.named() and columns.packed() == stored
+    auto before = columns.unpack()
+    assert before[0].number == 0 and before[0].integer == first.integer
+    assert before[1].number == 65535 and before[1].positive == last.positive
+    assert columns.has(0) and columns.has(65535) and not columns.has(22)
+    assert columns.get(22) == null
+    first.integer = 27
+    columns.update([mysql.numberedField(65535), first])
+    auto changed = columns.get(0)
+    assert changed != null and changed.integer == 27
+    assert not columns.has(65535) and columns.count() == 1
+    columns.close()
+end
+
+func main(...)
+#if XL_OS_WINDOWS
+    assert mysql.dynamicColumnsAvailable()
+    named()
+    numbered()
+#else
+    assert not mysql.dynamicColumnsAvailable()
+    bool unavailable = false
+    try
+        auto columns = mysql.DynamicColumns()
+        columns.close()
+    catch RuntimeError
+        unavailable = true
+    end
+    assert unavailable
+#end
+    println("MySQL dynamic column platform and batches ok")
+end

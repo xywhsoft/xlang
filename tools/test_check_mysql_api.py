@@ -2,7 +2,7 @@
 
 import unittest
 
-from check_mysql_api import compare_exports, exported_names
+from check_mysql_api import compare_exports, dynamic_exports, exported_names
 
 
 class RuntimeSymbols(unittest.TestCase):
@@ -28,6 +28,18 @@ class RuntimeSymbols(unittest.TestCase):
 4567 g    DO .data 0004 CURRENT library_data
 """
         self.assertEqual(exported_names(data, False), {'mysql_eof', 'weak_export', 'library_data'})
+
+    def test_dynamic_columns_are_separate_and_platform_specific(self):
+        self.assertEqual(dynamic_exports({'mysql_init'}, False), {'supported': False, 'exports': []})
+        with self.assertRaisesRegex(ValueError, 'mariadb_dyncol_check'):
+            dynamic_exports({'mysql_init'}, True)
+        with self.assertRaisesRegex(ValueError, 'mariadb_dyncol_check'):
+            dynamic_exports({'mariadb_dyncol_check'}, False)
+
+    def test_dynamic_init_is_a_macro(self):
+        with self.assertRaisesRegex(ValueError, 'mariadb_dyncol_check') as err:
+            dynamic_exports(set(), True)
+        self.assertNotIn('mariadb_dyncol_init', str(err.exception))
 
     def test_different_format_or_no_exports(self):
         for text in ('', 'file format elf32-i386', 'file format elf64-x86-64'):

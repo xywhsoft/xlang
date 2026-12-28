@@ -2,6 +2,36 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 包裹标签和动态列
+
+[包裹标签](examples/parcel_labels.xl)在离线环境下把货位和数量打包，关闭原对象后再从字节串恢复。补货后 B5 有 23 件，按每箱 12 件需要 2 箱。程序在缺少动态列支持时用普通字段计算箱数。可用 `mysql.dynamicColumnsAvailable()` 查询当前构建。锁定的 Windows Connector/C 3.4.11 支持动态列，Linux 3.4.9 客户端没有相关导出，创建对象、比较列名和转换字段会抛出 `RuntimeError`。
+
+```xlang
+auto label = mysql.DynamicColumns()
+try
+    auto qty = mysql.DynamicField("units", mysql.DYN_INT)
+    qty.integer = 18
+    label.replace([qty])
+    auto stored = label.packed()
+    label.restore(stored)
+    qty.integer = 23
+    label.update([qty])
+    auto item = label.get("units")
+    assert item != null and item.integer == 23
+finally
+    label.close()
+end
+```
+
+- 命名列使用 `DynamicColumns()` 和 `DynamicField(name, kind)`。编号列使用 `DynamicColumns(false)` 和 `numberedField(number, kind)`，编号范围是 0 至 65535。批次的键类型应与容器一致。用 `named()`、`count()`、`names()`、`numbers()` 查看格式和顺序。非空命名列不能按编号列出。`compareDynamicNames(a, b)` 先比字节长度，再比内容，返回负一、零或一。
+- `replace(fields)` 用新集合替换全部字段，`update(fields)` 批量增删改。省略值类型或传 `DYN_NULL` 表示删除。一个批次内不允许重复键。批次失败时保留原数据。空的替换批次清空所有列，空更新保留原值。`has(key)` 判断是否存在，`get(key)` 对缺失值返回 `null`，`unpack()` 按客户端顺序返回字段副本。
+- `packed()` 可配合预处理语句的 `bindBytes` 保存，`restore(data)` 识别两种格式。空字节串沿用当前键类型。字段与字节串均可在更新和关闭后独立使用。对同一对象串行操作，结束时调用 `close()`，允许重复关闭。
+- `DYN_INT`、`DYN_UINT`、`DYN_DOUBLE` 分别读写 `integer`、`positive`、`real`。`DYN_STRING` 使用 `data` 字节串与 `charset` 排序规则编号，默认 33，二进制为 63。命名列可以用 `DYN_COLUMNS` 保存嵌套列，写入时复制 `child` 或已打包的 `data`，读回时用 `data`。最多嵌套八层。
+- `DYN_DATE`、`DYN_TIME`、`DYN_DATETIME` 用整数 `date`、`time`、`micros` 分别表示 YYYYMMDD、HHMMSS 和微秒。只有时长可以设置 `negative`。日期按客户端的分量范围检查，业务日历规则由调用方另行校验。该客户端没有可用的动态列十进制值类型。
+- `field.convertTo(kind)` 支持 `DYN_INT`、`DYN_DOUBLE`、`DYN_STRING`。用 `status` 区分成功和 `DYN_TRUNCATED`，结果存入 `integer`、`real` 或 `data`。转有符号整数的文本限 ASCII 和至多 18 个数字，数值转换会拒绝超出客户端安全转换范围的值。
+- `checkStatus()` 原样返回检查状态。3.4.11 会把零整数存为零字节，后面还有列时可能因偏移相同返回 -1。`restore` 会另外检查目录和类型长度，并在此情况下逐项解包。`jsonBytes()` 保留客户端的文本格式，包括浮点值的引号，仅接受排序规则 33 的字符串。客户端不会完整转义所有键名，不应将其输出直接当作任意输入下的标准 JSON。
+- 单列名上限为 16383 字节，名称合计和列数分别限制为 65535，打包字节串最多 536870911 字节。更新会在写入前合并计算旧值与本批次的容量，接近限制时可用 `replace` 提交最终集合。格式、类型或范围问题抛出 `ValueError`，分配失败和已关闭对象抛出 `RuntimeError`。
+
 ## 用 TLS 检查调度数据库
 
 [开班检查](examples/dock_health.xl)创建 TCP 连接，确认协商到的密码套件非空并执行 `ping()`。对专用测试库设置已有的 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，再将 `XLANG_MYSQL_TLS_CA` 设为受信任 CA 文件的绝对路径。

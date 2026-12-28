@@ -14,6 +14,26 @@ void *xl_mysql_async_open_tls(const char *host, unsigned int port, const char *u
                               const char *key, const char *ciphers);
 int xl_mysql_field_length(const char *row, size_t length, size_t offset, int copy,
                           size_t *next, uint64_t *value, unsigned long *raw, void **field);
+int xl_mysql_dyn_restore(void *handle, const char *data, size_t size);
+int xl_mysql_dyn_available(void);
+void *xl_mysql_dyn_new(int named, unsigned slots);
+void xl_mysql_dyn_close(void *handle);
+int xl_mysql_dyn_set(void *handle, int number, const char *key, size_t size, int type,
+                     int64_t integer, uint64_t positive, double real, const char *data, size_t length,
+                     unsigned charset, int date, int time, int micros, int negative, void *child);
+int xl_mysql_dyn_apply(void *handle, void *edits, int replace);
+int xl_mysql_dyn_check(void *handle);
+int xl_mysql_dyn_named(void *handle);
+int xl_mysql_dyn_count(void *handle);
+int xl_mysql_dyn_compare(const char *a, size_t alen, const char *b, size_t blen);
+int xl_mysql_dyn_find(void *handle, int number, const char *key, size_t size, int exists, void **result);
+int xl_mysql_dyn_list(void *handle, int mode, void **result);
+int xl_mysql_dyn_key(void *list, unsigned index, int *number, void **key, size_t *size);
+int xl_mysql_dyn_value(void *list, unsigned index, int64_t *integer, uint64_t *positive, double *real,
+                       void **data, size_t *size, unsigned *charset, int *date, int *time, int *micros, int *negative);
+int xl_mysql_dyn_output(void *handle, int json, void **data, size_t *size);
+int xl_mysql_dyn_convert(void *item, int conversion, int64_t *integer, double *real, void **text, size_t *size);
+
 int xl_mysql_thread_enter(void);
 void xl_mysql_thread_leave(void);
 int xl_mysql_thread_depth(void);

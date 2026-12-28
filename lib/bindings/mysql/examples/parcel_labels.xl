@@ -1,0 +1,39 @@
+import mysql
+
+// Pick the smallest number of cartons needed after a late delivery.
+func main(...)
+    int units = 18
+    int received = 5
+    int perCarton = 12
+    if mysql.dynamicColumnsAvailable() then
+        auto label = mysql.DynamicColumns()
+        try
+            auto lane = mysql.DynamicField("lane", mysql.DYN_STRING)
+            lane.data = b"B5"
+            auto qty = mysql.DynamicField("units", mysql.DYN_INT)
+            qty.integer = int64(units)
+            label.replace([lane, qty])
+            // Save these bytes with bindBytes(), then load them into a new object.
+            auto stored = label.packed()
+            label.close()
+            label = mysql.DynamicColumns()
+            label.restore(stored)
+            qty.integer = int64(units + received)
+            label.update([qty])
+            auto location = label.get("lane")
+            auto current = label.get("units")
+            assert location != null and location.data == b"B5"
+            if current == null or current.kind != mysql.DYN_INT then throw ValueError "Missing parcel quantity" end
+            units = int(current.integer)
+            assert label.packed().length > 0
+        finally
+            label.close()
+        end
+    else
+        // Keep the two values in ordinary application fields on clients
+        // without the dynamic column functions.
+        units += received
+    end
+    int cartons = int((units + perCarton - 1) / perCarton)
+    println("Parcel B5", units, "units", cartons, "cartons")
+end

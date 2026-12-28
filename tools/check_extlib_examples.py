@@ -26,6 +26,7 @@ OFFLINE = {
     'webview': {'shipping_fee': 'Shipping fee 840 fen'},
     'glad': {'renderer_plan': 'Renderer SDK inventory ready'},
     'mysql': {'batch_tags': 'Receiving B-14\nPacking B-15',
+              'parcel_labels': 'Parcel B5 23 units 2 cartons',
               'label_workers': 'Label limits 240 local 60 international',
               'driver_profile': '64 labels fit the initial client buffer',
               'pick_ticket': 'A17 24 units no note',

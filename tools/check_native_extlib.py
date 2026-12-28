@@ -830,6 +830,11 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/dynamic_columns.xl' in metadata['coverage']['tests']:
+            cases.update({'test/dynamic_columns.xl': 'MySQL dynamic column platform and batches ok',
+                          'test/dynamic_errors.xl': 'MySQL dynamic column failure atomicity ok',
+                          'test/dynamic_types.xl': 'MySQL dynamic column values and conversion ok',
+                          'examples/parcel_labels.xl': 'Parcel B5 23 units 2 cartons'})
         if 'test/thread_scope.xl' in metadata['coverage']['tests']:
             cases.update({'test/thread_scope.xl': 'MySQL thread scope isolation ok',
                           'test/thread_errors.xl': 'MySQL driver thread failure and retry ok',

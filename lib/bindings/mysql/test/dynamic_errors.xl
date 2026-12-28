@@ -1,0 +1,103 @@
+import mysql
+
+func rejected(mysql.DynamicColumns columns, array<mysql.DynamicField> fields, bool replace)
+    auto snapshot = columns.packed()
+    bool failed = false
+    try
+        if replace then
+            columns.replace(fields)
+        else
+            columns.update(fields)
+        end
+    catch ValueError
+        failed = true
+    end
+    assert failed and columns.packed() == snapshot
+end
+
+func main(...)
+    if mysql.dynamicColumnsAvailable() then
+        auto columns = mysql.DynamicColumns()
+        auto item = mysql.DynamicField("units", mysql.DYN_INT)
+        item.integer = 19
+        columns.replace([item])
+        for i in range(16)
+            rejected(columns, [item, item], true)
+            rejected(columns, [item, item], false)
+            rejected(columns, [mysql.numberedField(3)], false)
+            rejected(columns, [mysql.DynamicField("price", 5)], true)
+            rejected(columns, [mysql.DynamicField("part", mysql.DYN_COLUMNS)], false)
+            auto text = mysql.DynamicField("tag", mysql.DYN_STRING)
+            text.charset = 65534
+            rejected(columns, [item, text], true)
+            auto moment = mysql.DynamicField("start", mysql.DYN_DATETIME)
+            moment.time = 236060
+            rejected(columns, [moment], true)
+        end
+        auto binary = mysql.DynamicField("raw", mysql.DYN_STRING)
+        binary.charset = 63
+        binary.data = b"A\0B"
+        columns.update([binary])
+        auto bytesField = columns.get("raw")
+        assert bytesField != null and bytesField.charset == 63 and bytesField.data == binary.data
+        bool cantQuote = false
+        try
+            columns.jsonBytes()
+        catch ValueError
+            cantQuote = true
+        end
+        assert cantQuote
+        columns.update([mysql.DynamicField("raw")])
+        assert columns.jsonBytes() == b"{\"units\":19}"
+        auto original = columns.packed()
+        for bad in [b"x", b"abc", b"\x00\x01\x00"]
+            bool invalid = false
+            try
+                columns.restore(bad)
+            catch ValueError
+                invalid = true
+            end
+            assert invalid and columns.packed() == original
+        end
+        bool noNumbers = false
+        try
+            columns.numbers()
+        catch ValueError
+            noNumbers = true
+        end
+        assert noNumbers
+        bool outOfRange = false
+        try
+            columns.get(65536)
+        catch ValueError
+            outOfRange = true
+        end
+        assert outOfRange
+        auto result = columns.get("units")
+        assert result != null and result.integer == 19
+        auto nested = mysql.DynamicField("part", mysql.DYN_COLUMNS)
+        nested.child = columns
+        for i in range(8)
+            columns.replace([nested])
+        end
+        rejected(columns, [nested], true)
+        nested.child = null
+        columns.close()
+        bool closed = false
+        try
+            columns.update([item])
+        catch RuntimeError
+            closed = true
+        end
+        assert closed
+    else
+        bool denied = false
+        try
+            mysql.compareDynamicNames("a", "b")
+        catch RuntimeError
+            denied = true
+        end
+        assert denied
+    end
+    println("MySQL dynamic column failure atomicity ok")
+end

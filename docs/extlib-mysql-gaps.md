@@ -1,8 +1,24 @@
-# MySQL 2.31.0 客户端接口核对
+# MySQL 2.32.0 客户端接口核对
 
 本轮将 Windows x64 的 MariaDB Connector/C 3.4.11 头文件与同版 DLL 对照。
 Linux 一栏只比较 2.30.0 Linux 候选包内 Connector/C 3.4.9 的 ELF 导出名称。
-这次比对没有运行 Linux 2.31.0，也没有把 Windows 的头文件检查结果算到 Linux。
+这次比对没有运行 Linux 2.32.0，也没有把 Windows 的头文件检查结果算到 Linux。
+
+## 动态列
+
+[包裹标签](../lib/bindings/mysql/examples/parcel_labels.xl)打包货位和数量、关闭原对象、恢复字节串并更新数量。该过程可以离线运行。Windows 3.4.11 的 `mariadb_dyncol.h` 和运行库另行核对，20 项动态列导入均在客户端 DLL 的导出表中。计数独立于下文的主头文件清单。
+
+| `mariadb_dyncol_` 后的函数名 | xlang 入口 | 已测行为 |
+| --- | --- | --- |
+| `create_many_named`、`create_many_num`、`update_many_named`、`update_many_num` | `replace`、`update` | 两类键、批量写入、删除、拒绝重复、失败保留旧值 |
+| `get_named`、`get_num`、`exists_named`、`exists_num` | `get`、`has` | 存在、缺失、编号上下界和关闭前取得的副本 |
+| `list_named`、`list_num`、`unpack`、`column_count`、`has_names`、`column_cmp_named` | `names`、`numbers`、`unpack`、`count`、`named`、`compareDynamicNames` | 长度优先排序、整数精度、时间分量、嵌套、编号转文本 |
+| `val_str`、`val_long`、`val_double`、`json` | `convertTo`、`jsonBytes` | 截断状态、嵌入零字节、浮点值的引号、拒绝二进制列直接转 JSON |
+| `check`、`free` | `checkStatus`、`close` | 零整数与后继列共享偏移的检查结果、重复关闭、分配失败和释放顺序 |
+
+[原生测试](../lib/bindings/mysql/native/dynamic_test.c)可单独编译，使用同一组头文件、生成配置和 Connector/C 动态库。Windows 链接 `ws2_32`。两种优化级别下分别通过 15 个桥接层分配失败位置和 32 轮正常生命周期。该测试不注入 SDK 内部分配失败。定义 `XL_MYSQL_NO_DYNCOL` 可验证无动态列接口的构建。
+
+Linux 3.4.9 的对照库没有动态列导出。Windows 禁用动态列后的模拟运行不计为 Linux 验收。尚未验证数据库服务器的动态列 SQL 函数互操作。客户端没有 `mariadb_dyncol_prepare_decimal` 导出。类型、排序规则、深度和容量限制见[使用说明](../lib/bindings/mysql/README.md#包裹标签和动态列)。
 
 ## 服务器诊断
 
@@ -24,12 +40,12 @@ Linux 一栏只比较 2.30.0 Linux 候选包内 Connector/C 3.4.9 的 ELF 导出
 ## 主头文件与运行库
 
 [接口检查工具](../tools/check_mysql_api.py)从 `mysql.h` 及其包含的 SDK 头文件取得
-236 个不同的函数声明，检查 20 个直接调用签名、12 个桥接签名和 76 个常量。
+236 个不同的函数声明，检查 20 个直接调用签名、12 个桥接签名和 76 个常量。Windows 另核对 10 个动态列常量。
 原生代码中另有 171 个 SDK 函数引用，其中 4 个也有直接声明。以下按函数名去重。
 
 | Windows 声明分组 | 数量 | 检查范围 |
 | --- | ---: | --- |
-| 有引用且 DLL 导出 | 187 | 直接调用或原生代码引用，含本轮新增的 6 个名称 |
+| 有引用且 DLL 导出 | 187 | 直接调用或原生代码引用，含 2.31.0 的 6 个服务器诊断名称 |
 | DLL 导出但尚无引用 | 14 | 见下表 |
 | 头文件声明但 DLL 未导出 | 35 | 包含内部链表、网络缓冲和初始化辅助接口。需要逐项复核公开范围。 |
 
@@ -43,7 +59,7 @@ Linux 一栏只比较 2.30.0 Linux 候选包内 Connector/C 3.4.9 的 ELF 导出
 Windows 有 35 个，Linux 对照库有 15 个，两者的差集为
 `mariadb_dyncol.h` 的 20 个 `mariadb_dyncol_*` 名称。两端均有复制事件相关的
 10 个名称。其余 5 个名称涉及 I/O 回调、TLS 清理、字符集和预处理语句数据。
-不能直接把这些名称加到函数总数中。动态列和复制事件仍需单独接入及验证。
+不能直接把这些名称加到函数总数中。动态列单列在上表，复制事件仍待接入及验证。
 
 ## 复核方法
 

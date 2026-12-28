@@ -1,0 +1,301 @@
+extern "xl_mysql_dyn_restore" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _dynRestore(point handle, bytes data) as c_int
+extern "xl_mysql_dyn_available" @header("mysql_binding_abi.h") @no_raise func _dynAvailable() as c_int
+extern "xl_mysql_dyn_new" @header("mysql_binding_abi.h") @no_raise func _dynNew(c_int named, c_uint slots) as point
+extern "xl_mysql_dyn_close" @header("mysql_binding_abi.h") @no_raise func _dynClose(point handle)
+extern "xl_mysql_dyn_set" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(7,"const char*","size_t") func _dynSet(point handle, c_int number, string key, c_int kind, int64 integer, uint64 positive, c_double real, bytes data, c_uint charset, c_int date, c_int time, c_int micros, c_int negative, point child) as c_int
+extern "xl_mysql_dyn_apply" @header("mysql_binding_abi.h") @no_raise func _dynApply(point handle, point edits, c_int replace) as c_int
+extern "xl_mysql_dyn_check" @header("mysql_binding_abi.h") @no_raise func _dynCheck(point handle) as c_int
+extern "xl_mysql_dyn_named" @header("mysql_binding_abi.h") @no_raise func _dynNamed(point handle) as c_int
+extern "xl_mysql_dyn_count" @header("mysql_binding_abi.h") @no_raise func _dynCount(point handle) as c_int
+extern "xl_mysql_dyn_compare" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_span(1,"const char*","size_t") func _dynCompare(string a, string b) as c_int
+extern "xl_mysql_dyn_find" @header("mysql_binding_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_outputs(-1,5) func _dynFind(point handle, c_int number, string key, c_int exists) as (c_int,point)
+extern "xl_mysql_dyn_list" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2) func _dynList(point handle, c_int mode) as (c_int,point)
+extern "xl_mysql_dyn_key" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3,4) func _dynKey(point list, c_uint index) as (c_int,c_int,point,c_size)
+extern "xl_mysql_dyn_value" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3,4,5,6,7,8,9,10,11) func _dynValue(point list, c_uint index) as (c_int,int64,uint64,c_double,point,c_size,c_uint,c_int,c_int,c_int,c_int)
+extern "xl_mysql_dyn_output" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3) func _dynOutput(point handle, c_int json) as (c_int,point,c_size)
+extern "xl_mysql_dyn_convert" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3,4,5) func _dynConvert(point item, c_int conversion) as (c_int,int64,c_double,point,c_size)
+
+export const int DYN_NULL = 0
+export const int DYN_INT = 1
+export const int DYN_UINT = 2
+export const int DYN_DOUBLE = 3
+export const int DYN_STRING = 4
+export const int DYN_DATETIME = 6
+export const int DYN_DATE = 7
+export const int DYN_TIME = 8
+export const int DYN_COLUMNS = 9
+export const int DYN_TRUNCATED = 2
+
+export func dynamicColumnsAvailable() as bool
+    return _dynAvailable() != 0
+end
+
+func _dynRequire()
+    if not dynamicColumnsAvailable() then throw RuntimeError "Dynamic columns unavailable in this Connector/C build" end
+end
+
+func _dynStatus(int status)
+    if status == -1 then throw ValueError "Invalid dynamic column format" end
+    if status == -2 then throw ValueError "Dynamic column limit exceeded" end
+    if status == -4 then throw ValueError "Invalid dynamic column key or value" end
+    if status == -5 then throw ValueError "Unsupported dynamic column character set" end
+    if status < 0 then throw RuntimeError "Dynamic column operation failed" end
+end
+
+export func compareDynamicNames(string a, string b) as int
+    _dynRequire()
+    return int(_dynCompare(a, b))
+end
+
+export class DynamicConversion
+    int status
+    int64 integer
+    c_double real
+    bytes data = b""
+end
+
+export class DynamicField
+    string name = ""
+    int number = -1
+    int kind = DYN_NULL
+    int64 integer
+    uint64 positive
+    c_double real
+    bytes data = b""
+    int charset = 33
+    int date = 0
+    int time = 0
+    int micros = 0
+    bool negative = false
+    DynamicColumns? child = null
+
+    create(string name = "", int kind = 0)
+        self.name = name
+        self.kind = kind
+    end
+
+    func convertTo(int kind) as DynamicConversion
+        _dynRequire()
+        if kind != DYN_INT and kind != DYN_DOUBLE and kind != DYN_STRING then throw ValueError "Invalid dynamic conversion" end
+        auto result = DynamicConversion()
+        point batch = _dynBatch(self.number < 0, [self])
+        try
+            auto status, integer, real, data, size = _dynConvert(batch, c_int(kind))
+            _dynStatus(int(status))
+            if data != null then result.data = cbytes.take(data, int(size), _free) end
+            result.status = int(status)
+            result.integer = integer
+            result.real = real
+            return result
+        finally
+            _dynClose(batch)
+        end
+    end
+end
+
+export func numberedField(int number, int kind = 0) as DynamicField
+    _dynNumber(number)
+    auto field = DynamicField("", kind)
+    field.number = number
+    return field
+end
+
+func _dynNumber(int number)
+    if number < 0 or number > 65535 then throw ValueError "Dynamic column number out of range" end
+end
+
+func _dynBatch(bool named, array<DynamicField> fields) as point
+    if fields.length > 65535 then throw ValueError "Too many dynamic columns" end
+    point batch = _dynNew(c_int(int(named)), c_uint(fields.length))
+    if batch == null then throw RuntimeError "Cannot allocate dynamic column batch" end
+    bool ready = false
+    try
+        for field in fields
+            if named then
+                if field.number != -1 then throw ValueError "Expected a named dynamic column" end
+            else
+                _dynNumber(field.number)
+                if field.name != "" then throw ValueError "Expected a numbered dynamic column" end
+            end
+            if field.kind < 0 or field.kind > 9 or field.charset < 0 or field.charset > 4294967295 then throw ValueError "Invalid dynamic column type or charset" end
+            if field.date < 0 or field.date > 99991231 or field.time < 0 or field.time > 8385959 or field.micros < 0 or field.micros >= 1000000 then throw ValueError "Invalid dynamic column date or time" end
+            point nested = null
+            if field.kind == DYN_COLUMNS then
+                auto child = field.child
+                if child != null then nested = child._checked() end
+            end
+            _dynStatus(int(_dynSet(batch, c_int(field.number), field.name, c_int(field.kind), field.integer, field.positive, field.real, field.data, c_uint(field.charset), c_int(field.date), c_int(field.time), c_int(field.micros), c_int(int(field.negative)), nested)))
+        end
+        ready = true
+    finally
+        if not ready then _dynClose(batch) end
+    end
+    return batch
+end
+
+func _dynRead(point list, int index, DynamicField field)
+    auto kind, integer, positive, real, data, size, charset, date, time, micros, negative = _dynValue(list, c_uint(index))
+    _dynStatus(int(kind))
+    if data != null then field.data = cbytes.take(data, int(size), _free) end
+    field.kind = int(kind)
+    field.integer = integer
+    field.positive = positive
+    field.real = real
+    field.charset = int(charset)
+    field.date = int(date)
+    field.time = int(time)
+    field.micros = int(micros)
+    field.negative = negative != 0
+end
+
+export class DynamicColumns
+    private point handle = null
+
+    create(bool named = true)
+        _dynRequire()
+        self.handle = _dynNew(c_int(int(named)), 0)
+        if self.handle == null then throw RuntimeError "Cannot allocate dynamic columns" end
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _dynClose(old)
+    end
+
+    func _checked() as point
+        if self.handle == null then throw RuntimeError "Dynamic columns are closed" end
+        return self.handle
+    end
+
+    func named() as bool
+        return _dynNamed(self._checked()) != 0
+    end
+
+    func restore(bytes data)
+        _dynStatus(int(_dynRestore(self._checked(), data)))
+    end
+
+    func checkStatus() as int
+        return int(_dynCheck(self._checked()))
+    end
+
+    func count() as int
+        int n = int(_dynCount(self._checked()))
+        _dynStatus(n)
+        return n
+    end
+
+    private func writeFields(array<DynamicField> fields, bool replaceAll)
+        point batch = _dynBatch(self.named(), fields)
+        try
+            _dynStatus(int(_dynApply(self._checked(), batch, c_int(int(replaceAll)))))
+        finally
+            _dynClose(batch)
+        end
+    end
+
+    func replace(array<DynamicField> fields)
+        self.writeFields(fields, true)
+    end
+
+    func update(array<DynamicField> fields)
+        self.writeFields(fields, false)
+    end
+
+    private func output(bool json) as bytes
+        auto status, data, size = _dynOutput(self._checked(), c_int(int(json)))
+        _dynStatus(int(status))
+        return cbytes.take(data, int(size), _free)
+    end
+
+    func packed() as bytes
+        return self.output(false)
+    end
+
+    func jsonBytes() as bytes
+        return self.output(true)
+    end
+
+    private func existsKey(string key, int number) as bool
+        auto status, unused = _dynFind(self._checked(), c_int(number), key, 1)
+        _dynStatus(int(status))
+        return status == 1
+    end
+
+    func has(string key) as bool
+        return self.existsKey(key, -1)
+    end
+
+    func has(int number) as bool
+        _dynNumber(number)
+        return self.existsKey("", number)
+    end
+
+    private func readKey(string key, int number) as DynamicField?
+        auto status, item = _dynFind(self._checked(), c_int(number), key, 0)
+        _dynStatus(int(status))
+        if status == 0 then return null end
+        try
+            auto field = DynamicField(key)
+            field.number = number
+            _dynRead(item, 0, field)
+            return field
+        finally
+            _dynClose(item)
+        end
+    end
+
+    func get(string key) as DynamicField?
+        return self.readKey(key, -1)
+    end
+
+    func get(int number) as DynamicField?
+        _dynNumber(number)
+        return self.readKey("", number)
+    end
+
+    private func entries(c_int mode) as array<DynamicField>
+        auto n, list = _dynList(self._checked(), mode)
+        _dynStatus(int(n))
+        try
+            array<DynamicField> fields = []
+            for i in range(int(n))
+                auto field = DynamicField()
+                auto status, number, key, size = _dynKey(list, c_uint(i))
+                _dynStatus(int(status))
+                if key != null then field.name = cstring.take(key, int(size), _free) end
+                field.number = int(number)
+                if mode == 0 then _dynRead(list, i, field) end
+                fields.push(field)
+            end
+            return fields
+        finally
+            _dynClose(list)
+        end
+    end
+
+    func unpack() as array<DynamicField>
+        return self.entries(0)
+    end
+
+    func names() as array<string>
+        array<string> result = []
+        for field in self.entries(1)
+            result.push(field.name)
+        end
+        return result
+    end
+
+    func numbers() as array<int>
+        array<int> result = []
+        for field in self.entries(2)
+            result.push(field.number)
+        end
+        return result
+    end
+end

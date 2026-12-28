@@ -1,0 +1,97 @@
+import mysql
+
+func temporal()
+    auto columns = mysql.DynamicColumns()
+    auto date = mysql.DynamicField("date", mysql.DYN_DATE)
+    date.date = 20240229
+    auto time = mysql.DynamicField("time", mysql.DYN_TIME)
+    time.time = 270102
+    time.negative = true
+    time.micros = 123456
+    auto loaded = mysql.DynamicField("loaded", mysql.DYN_DATETIME)
+    loaded.date = 20261225
+    loaded.time = 102030
+    loaded.micros = 123000
+    columns.replace([date, time, loaded])
+    auto a = columns.get("date")
+    auto b = columns.get("time")
+    auto c = columns.get("loaded")
+    assert a != null and a.date == date.date and a.time == 0
+    assert b != null and b.time == time.time and b.negative and b.micros == 123456
+    assert c != null and c.date == loaded.date and c.time == 102030 and c.micros == 123000
+    auto parent = mysql.DynamicColumns()
+    auto child = mysql.DynamicField("schedule", mysql.DYN_COLUMNS)
+    child.child = columns
+    parent.replace([child])
+    auto original = columns.packed()
+    columns.close()
+    auto value = parent.get("schedule")
+    assert value != null and value.kind == mysql.DYN_COLUMNS and value.data == original
+    auto restored = mysql.DynamicColumns()
+    restored.restore(parent.packed())
+    parent.replace(restored.unpack())
+    assert parent.packed() == restored.packed()
+    restored.close()
+    parent.close()
+end
+
+func conversions()
+    auto weight = mysql.DynamicField("kg", mysql.DYN_DOUBLE)
+    weight.real = c_double(3.75)
+    auto rounded = weight.convertTo(mysql.DYN_INT)
+    assert rounded.integer == 3 and rounded.status == mysql.DYN_TRUNCATED
+    auto asText = weight.convertTo(mysql.DYN_STRING)
+    assert asText.status == 0 and asText.data == b"3.75"
+    auto label = mysql.DynamicField("units", mysql.DYN_STRING)
+    label.data = b"24.5"
+    auto asDouble = label.convertTo(mysql.DYN_DOUBLE)
+    assert asDouble.status == 0 and asDouble.real == c_double(24.5)
+    label.data = b"A\0B"
+    assert label.convertTo(mysql.DYN_STRING).data == label.data
+    auto full = mysql.DynamicField("pallet", mysql.DYN_UINT)
+    full.positive = uint64(18446744073709551615)
+    assert full.convertTo(mysql.DYN_STRING).data == b"18446744073709551615"
+    bool limit = false
+    try
+        full.convertTo(mysql.DYN_DOUBLE)
+    catch ValueError
+        limit = true
+    end
+    assert limit
+    auto set = mysql.DynamicColumns()
+    auto zero = mysql.DynamicField("a", mysql.DYN_INT)
+    zero.integer = 0
+    auto other = mysql.DynamicField("b", mysql.DYN_INT)
+    other.integer = 23
+    set.replace([zero, other])
+    // Connector/C 3.4.11 stores 0 in zero bytes and reports equal offsets.
+    assert set.checkStatus() == -1
+    auto stored = set.packed()
+    set.restore(stored)
+    assert set.packed() == stored and set.checkStatus() == -1
+    auto fields = set.unpack()
+    assert fields[0].integer == 0 and fields[1].integer == 23
+    other.integer = 27
+    set.update([other])
+    auto first = set.get("a")
+    auto next = set.get("b")
+    assert first != null and first.integer == 0 and next != null and next.integer == 27
+    set.close()
+end
+
+func main(...)
+    if mysql.dynamicColumnsAvailable() then
+        temporal()
+        conversions()
+    else
+        auto field = mysql.DynamicField("a", mysql.DYN_INT)
+        bool denied = false
+        try
+            field.convertTo(mysql.DYN_STRING)
+        catch RuntimeError
+            denied = true
+        end
+        assert denied
+    end
+    println("MySQL dynamic column values and conversion ok")
+end
