@@ -1,0 +1,294 @@
+{
+  "benchmarkInputs": 75,
+  "images": 49,
+  "installedInputs": 813,
+  "installedPackageInputs": 810,
+  "linux": {
+    "allColdMatch": 123,
+    "allMatch": 123,
+    "allWarmMatch": 123,
+    "benchmarkSha256": "9726224ab84393b71c749dfd11721b4c783c7ec339900be1180487f011ef43f1",
+    "fields": [
+      "allocations",
+      "reallocations"
+    ],
+    "pairs": 7,
+    "scenarios": 176,
+    "units": "integer totals per measured block",
+    "warm": 128
+  },
+  "matchingAllocations": {
+    "both": {
+      "bothMatch": 123,
+      "neitherMatches": 53,
+      "onlyLinuxMatches": [],
+      "onlyWindowsMatches": []
+    },
+    "cold": {
+      "bothMatch": 123,
+      "neitherMatches": 51,
+      "onlyLinuxMatches": [],
+      "onlyWindowsMatches": [
+        "xws-server/dynamic/dispatch",
+        "xws-server/static/dispatch"
+      ]
+    },
+    "warm": {
+      "bothMatch": 123,
+      "neitherMatches": 53,
+      "onlyLinuxMatches": [],
+      "onlyWindowsMatches": []
+    }
+  },
+  "normalized": {
+    "lib/bindings/xacme/bench/reference.c": [
+      "e5d385dc9ec7d6e62bf11f1f1ca6fc814265185f0e9a5543f79ea831abc0bc29",
+      "2c5d19f91568606079c3c3c5521ead2862ce5ce35b758ecc31dcc57e77388c36"
+    ],
+    "lib/bindings/xacme/bench/workload.xl": [
+      "cddae0120c46520402cde7ce4876d98c6a52cb709d172f9f5636e24b914edd29",
+      "d74e8cfb7e547493a050d61da1506069bb8d83bde97aa9773ee1426fdba1d700"
+    ]
+  },
+  "packages": {
+    "xacme": {
+      "allColdMatch": 3,
+      "allMatch": 3,
+      "allWarmMatch": 3,
+      "scenarios": 4
+    },
+    "xcron": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xhttp": {
+      "allColdMatch": 18,
+      "allMatch": 18,
+      "allWarmMatch": 18,
+      "scenarios": 38
+    },
+    "xhttp-client": {
+      "allColdMatch": 2,
+      "allMatch": 2,
+      "allWarmMatch": 2,
+      "scenarios": 6
+    },
+    "xhttp-policy": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xhttp-server": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 6
+    },
+    "ximap": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xjwt": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xllm": {
+      "allColdMatch": 6,
+      "allMatch": 6,
+      "allWarmMatch": 6,
+      "scenarios": 8
+    },
+    "xllm-session": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 8
+    },
+    "xmail": {
+      "allColdMatch": 8,
+      "allMatch": 8,
+      "allWarmMatch": 8,
+      "scenarios": 14
+    },
+    "xmqtt": {
+      "allColdMatch": 12,
+      "allMatch": 12,
+      "allWarmMatch": 12,
+      "scenarios": 16
+    },
+    "xoauth2": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 6
+    },
+    "xpop3": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xredis": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xrpc": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xrudp": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xsmtp": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xssh": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xtp": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xwork": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 4
+    },
+    "xws": {
+      "allColdMatch": 4,
+      "allMatch": 4,
+      "allWarmMatch": 4,
+      "scenarios": 6
+    },
+    "xws-client": {
+      "allColdMatch": 2,
+      "allMatch": 2,
+      "allWarmMatch": 2,
+      "scenarios": 2
+    },
+    "xws-group": {
+      "allColdMatch": 6,
+      "allMatch": 6,
+      "allWarmMatch": 6,
+      "scenarios": 8
+    },
+    "xws-server": {
+      "allColdMatch": 2,
+      "allMatch": 2,
+      "allWarmMatch": 2,
+      "scenarios": 6
+    }
+  },
+  "samples": 2464,
+  "scenarios": 176,
+  "toolchain": {
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+    "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29",
+    "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+  },
+  "windows": {
+    "allColdMatch": 125,
+    "allMatch": 123,
+    "allWarmMatch": 123,
+    "benchmarkSha256": "966fd6bb173d9c446f02918d8a01118053f694945fa46bc6dc0dc328ebc90ae4",
+    "fields": [
+      "allocations",
+      "reallocations"
+    ],
+    "pairs": 7,
+    "scenarios": 176,
+    "units": "integer totals per measured block",
+    "warm": 128
+  },
+  "platform": "Linux x86-64 in QEMU",
+  "beforeDirectCallbacks": true,
+  "windowsBaseline": "xrt-bench-896-20261228.json",
+  "matchingPackageTree": "xrt-trial896-linux-20261229.json",
+  "html": {
+    "report": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/linux2/xrt25-linux.html",
+    "identity": {
+      "platform": "Linux",
+      "runtime": "libxl.so",
+      "sha256": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29",
+        "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "extlibs": "31e73d6546eedb1eec07bd4787eefe5769747e1c238876aaa4426da0e205ce2e"
+      }
+    },
+    "groups": 176
+  },
+  "allWarmMedians": 123,
+  "reruns": [
+    "xcron",
+    "xhttp-policy",
+    "xjwt",
+    "xoauth2"
+  ],
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "scope": "21 packages from the first guest and four reruns from an identical kit with the missing paired-sample fixture. Same 25 package inputs as the 896 Linux trial. Compiler and runtime predate direct synchronous callback entry. Emulated timings are not native latency comparisons.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "identity715/linux2/xrt25-linux.html": "7b874feee9a1aa13a2ba9481f21e267553ddda07a0c8df7cac808ecbb4107fc2",
+    "identity715/linux.py": "e4d6393bcf1ad7a54bfc233cec9114131ce6a50be08254caa06d1662cbeaa18b",
+    "identity715/linux2.log": "41a642a5167d0238c0ed18a7581709871c2ea2dd547fefee5f787fa72952b991",
+    "bench702/full1/xrt25-linux-896.html": "f6a5b2132abcc59ffb28896e6b780523b8b11c583b0d063ea7c4410071b557a4",
+    "bench702/full1/report.json": "9726224ab84393b71c749dfd11721b4c783c7ec339900be1180487f011ef43f1",
+    "bench702/full1/pairs.json": "bc7c0bfdc815ea97b7283dde3fe4394576a9a6c2de0fc27e78b5ea3f6b7a7b5b",
+    "identity715/linux2/linux-desktop-test.log": "c1a97ecd8eb5cb79df6f9303fe0c03655b87d405c35f7ea842afab1e42cd5758",
+    "identity715/linux2/linux-desktop-screen.png": "a0730efd4e4e91c27038f3aeac183d4ecb420e14defa884f0abaa9234c935786",
+    "identity715/linux2/linux-mobile-test.log": "c1a97ecd8eb5cb79df6f9303fe0c03655b87d405c35f7ea842afab1e42cd5758",
+    "identity715/linux2/linux-mobile-screen.png": "4d53fa8d72a744ddb870f24461a98bda3e227008327c27a10a833f11fe80bc1f",
+    "bench702/full1.log": "c9f57bfa68cd0bafc9d07f6c88cb235b59ec5b3a69e24a69a06000eecf5b8b06",
+    "bench702/audit.py": "67c3e467b812b6fe3ee034ceba73ea746b87568419e99f651936340d1cd0e9f3",
+    "bench702/cross.py": "c3a742d4c5c626764ddbdfef5a064000f2d16b0a0d073587aa876baa05b71184",
+    "bench702/linked2.log": "d41c5a764594237d67ad2967ddd23bcd3f510741f8f778688686e394e824af04",
+    "bench702/full1/pass25e-463.log": "120425cf894b9509fe5377fd78d024d53edf749fc222c8ca980d39b8eebba7b1",
+    "bench702/full1/pass25e-492.log": "8a917675554f9a9626dbe25f98082dcfa6d9103fc1fe9752d5be601ef578b7d0",
+    "bench702/full1/paths.json": "ff657a3bd4913fcb961444197499c8cca380bf2adbfc6aa0d2215ea1f6076548",
+    "bench702/full1/received.json": "26505dbec16e7d1893b583e7ddbe512ce73318ebba30da9cd5712104d84a243b",
+    "bench702/full1/packages.json": "487f200851e1be54d1d961b764628b3e03f5d810615c5fe8d395ab03be5b813a",
+    "bench702/full1/warm.json": "422dae71f6c001eea6f03063d9a602d9bb49710a16724b12961edf6986e0cc7d",
+    "bench702/linked2/summary.json": "63481a814a1ec59dd68c6a7f1f42e274bf0db3d92102c11db86773831b881a0e",
+    "bench702/linked2/samples.json": "4abf92339caa6ea1a75ca28e2b56ccf5c45a86623991d9454820769f240c6932",
+    "bench702/linked2/details.json": "09db5ea116e11a086685c519da9370c96bf61f5b81ec312eafa44cedf0db05c9",
+    "pass25e-463/prior.json": "2088240b026ca5270cb607680c766e0875341f1aa70577aecc4bbbd9a03e6df1",
+    "pass25e-463/pinned.json": "8bc70a107321eae2185ee2cc086541d7b2f36a30797d86dde2134047c1f7a283",
+    "pass25e-463/overlay.gz": "dcc13b9d8ecd51d3e0f178d0967f47bffc042319b77389377e7214ca8015175e",
+    "pass25e-463/image-single.py": "e7e770d82465a959a5086e5c19aad26f463c1cf89591214ea1764f898d8dc666",
+    "pass25e-492/prior.json": "2088240b026ca5270cb607680c766e0875341f1aa70577aecc4bbbd9a03e6df1",
+    "pass25e-492/pinned.json": "b848b60fb2144b95cc14b295ae59411fdbbbc60f5c00ff8271e33f3569b0ff58",
+    "pass25e-492/overlay.gz": "6ae68fe1b78220e6ab925afceda45c4eb733fc4ab512f1ff6b8b1bbb8571546d",
+    "pass25e-492/image-single.py": "814f245c14c2f02c9f877ee654bdb79f65e4bea7c58fd168868dc99c66a3522e",
+    "pass25e-463/prior.tar.gz": "ffb12f34fda0290e6b0487616b5f5be1e7702ff184a32174228678c1101878ef",
+    "suite633/full4-verify-pairs.json": "7707859e1eb0d18c3d2518f0e8d09ac9a1d4a4cf4ff89dbcc28f3d7271858b43",
+    "suite633/full4/report.json": "966fd6bb173d9c446f02918d8a01118053f694945fa46bc6dc0dc328ebc90ae4",
+    "portable689/trial1/inventory.json": "5e793913e08720723a226b03537f58c90513872c81136d77c57e95474bb05868"
+  },
+  "sourceSha256": {}
+}
