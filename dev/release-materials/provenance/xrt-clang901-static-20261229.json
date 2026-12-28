@@ -1,0 +1,86 @@
+{
+  "scope": "Windows x64, 901 trial SDK with Clang and a short output path, static packages",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-stage901-sync-20261229.json",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "program": "test/cases/xlir_extlib_xrt25_imports.xl",
+  "build": {
+    "sha256": {
+      "client.exe": "46ce61e6d14fa4ab3385b076fdc95d2731d18ff37937d70e336a14efcf429208",
+      "plan.json": "1a0e7e5bcb7038dca2268877a1c2280ef3a4a28fea5d64f5c8653c9f601db11f",
+      "inputs.json": "983e612ddccb22cd12ef69ddbd02e0e5e19a4c850b0e886a57b292d99fd55562",
+      "command.json": "d596de25a5fd075bb1bf51d168a7642574c3d9c7d9f7877220e245add660783c"
+    },
+    "imports": [
+      "iphlpapi.dll",
+      "kernel32.dll",
+      "msvcrt.dll",
+      "shell32.dll",
+      "ws2_32.dll"
+    ],
+    "outputs": [
+      "xrt import check",
+      "xrt import check",
+      "xrt import check",
+      "xrt import check",
+      "xrt import check"
+    ],
+    "packages": 25,
+    "archives": 24,
+    "sdk": "0abf5da0e4676fb57c2dbc9458ed72a0ad34b2afab7dc4ca7a02a2c6a1bf562d",
+    "extensions": "3869258761b81cf5f1ae685cde69bd91c3de03c413251273edcd1fd5514b580c"
+  },
+  "compilerSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+  "cSources": 145,
+  "reportedFiles": {
+    ".xl": 208,
+    ".json": 49
+  },
+  "longCommandControl": {
+    "clang": {
+      "length": 44779,
+      "error": 206,
+      "objects": 330,
+      "toolchain": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+    },
+    "ar": {
+      "length": 44640,
+      "error": 206,
+      "objects": 330,
+      "toolchain": "46b63fc747e8499c526aa0c3461a6185fb20a70787c8da4fd4ae40f4234c7b1c"
+    }
+  },
+  "notes": [
+    "Importing all 25 packages exercises selected initializers, frame encoding, loopback and body ownership. No claim of exhaustive execution.",
+    "The Clang input report lists xlang and manifest inputs only. The compile plan identifies C sources and archive paths. SDK and package digests also checked.",
+    "The first build at a long output path failed to start the Clang link step. A short output path with an initially empty object cache worked. The separate 330-object control used the same tools with direct and response file arguments."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial746/stage/report.json": "a5eee5568966459acec0cb06173b1813ef437ac5a69d53e8d1bedbf255946e6e",
+    "trial746/sdk.json": "3e7eb2a3eaadddc8a83fcb13ef9544aa715e396c32e5ca913637049de0295be8",
+    "trial746/src/test/cases/xlir_extlib_xrt25_imports.xl": "6c51e62f83630ff916f5a532cacf04e64ea533589d668596b9726555bd4ad92b",
+    "opt755/build3/proof.json": "9427aed724170a5a0a497f3caf962529f18c37745af431bf9df6e9f1ee9e939f",
+    "opt755/build3/command.json": "d596de25a5fd075bb1bf51d168a7642574c3d9c7d9f7877220e245add660783c",
+    "opt755/build3/client.exe": "46ce61e6d14fa4ab3385b076fdc95d2731d18ff37937d70e336a14efcf429208",
+    "opt755/build3/plan.json": "1a0e7e5bcb7038dca2268877a1c2280ef3a4a28fea5d64f5c8653c9f601db11f",
+    "opt755/build3/inputs.json": "983e612ddccb22cd12ef69ddbd02e0e5e19a4c850b0e886a57b292d99fd55562",
+    "opt755/build3/build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "opt755/build2/build.log": "b6ff7b79d6b3619c05e076f4d9fc63b4ab9c68a930c4cf4fd9eac7c773444b96",
+    "opt755/build2/plan.json": "587893cffb5c815873d8a953db32db01bbaaebecd28c7ef889974d3946aae2d6",
+    "opt755/build2/command.json": "ee8771b8103af35ff9ce62e3cb94f070a39ff4dfc0e67a83b4fe4311ddade3ad",
+    "opt755/short.py": "93a4edac8f4abf1a2032239cc0558628528f331983ad82611bdb98ab0212d381",
+    "opt755/build3.log": "d465c406b741aa7e615443d360ebd584f7f4092e29a27fe4b36e67acddd12911",
+    "length760/long.py": "eaee5e8525e630aff30b9b49832ad8cdf2d3b4d5ce80947b367efbc3ecc11997",
+    "length760/long1.log": "73130143fa301af7444267a2cb6c2a1a65a27e32b601cd198d9b46dfbbf5797a",
+    "length760/long1/proof.json": "237ff14a9e5d2b8dd92188e30cdf0c68fd4589c8f941c50f1f06397ed18c92c6"
+  },
+  "sourceSha256": {}
+}

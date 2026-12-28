@@ -8,7 +8,7 @@
 
 [IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk758/ready1/preview/README.md) · [可编辑范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk758/ready1/preview/lessons) · [IDE 运行验证](#2026-12-29-windows-901-版-ide-预览)
 
-[Windows x64 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial746/xlang-xrt25-windows-x64-901-sync.zip) · [离线范例手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial746/xrt25-901.html) · [归档验收](#2026-12-29-windows-901-试用包) · [联合导入与卸载](#2026-12-29-windows-901-版联合导入和模块卸载) · [回调的使用时机与开销](#2026-12-29-xcron-注册任务时的对象检查成本)
+[Windows x64 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial746/xlang-xrt25-windows-x64-901-sync.zip) · [离线范例手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial746/xrt25-901.html) · [归档验收](#2026-12-29-windows-901-试用包) · [联合导入与卸载](#2026-12-29-windows-901-版联合导入和模块卸载) · [回调的使用时机与开销](#2026-12-29-xcron-注册任务时的对象检查成本) · [Clang 静态联合构建](#2026-12-29-windows-901-版-clang-静态联合构建)
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial746/offline1/xrt25-windows.html) · [查看相关用法](#2026-12-29-性能报告中的相关用法) · [210 组性能对照](#2026-12-29-windows-901-版的-210-组性能对照)
 
@@ -9557,3 +9557,13 @@ Linux x86-64 虚拟机在完成 911 个文件的类型检查后，继续从组�
 - 首次调用有 151 组逐对一致，热调用有 149 组逐对一致，两项都符合的有 149 组。其余 61 组的热调用分配中位数高于 C。XWS-Server 消息分发的 4 组分配中位数再次出现波动，保留每对结果供复查。
 - XCRON 的两种链接方式都适合在多次注册同一回调时复用 `PreparedCallback`。在计时前准备好回调后，重复注册与移除没有额外 XRT 分配。每次注册前重新准备则多 5 次。完整用法见[范例](../lib/bindings/xcron/examples/reuse_callback.xl)。
 - 分配相同仍有时间差。以静态链接下复用回调为例，本机热调用中位数为 C 每次 0.385 微秒、xlang 每次 2.813 微秒。这组数据包含对象检查，另见[同等检查条件下的四路对照](#2026-12-29-xcron-注册任务时的对象检查成本)。
+
+## 2026-12-29 Windows 901 版 Clang 静态联合构建
+
+[联合导入程序](../test/cases/xlir_extlib_xrt25_imports.xl) · [工具与产物校验记录](../dev/release-materials/provenance/xrt-clang901-static-20261229.json)
+
+在配齐 SDK 头文件、Clang 和 Windows 目标工具链的隔离目录，用 901 版的编译器与扩展包构建。选择 `--cc clang -O2 --native-linkage static`，构建计划包含 25 个包、145 个 C 源文件和 24 个静态库。XACME 使用常驻组件。输入报告记录 208 个 xlang 文件和 49 份 JSON 文件，另核对完整头文件目录、扩展包和静态库的摘要。
+
+独立程序连续运行 5 次，均通过配置字段、MQTT 帧、回环地址和 HTTP 正文等断言，输出 `xrt import check`。直接导入表只有 5 个系统 DLL。这次检查未逐项执行全部 API，也没有验证 Windows Clang 动态包。
+
+原输出目录下链接进程未能启动，改用较短的输出路径并启用空对象缓存后成功。另用 330 个目标文件复测，直接传参时 Clang 和 llvm-ar 均返回 Windows 错误 206。将同一份目标文件列表写入响应文件后，程序可运行，静态库成员顺序与输入一致。901 版工具本身仍需注意输出路径长度。
