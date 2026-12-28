@@ -23,6 +23,12 @@ int xl_txn_write_mode(rocksdb_transaction_t *txn, rocksdb_column_family_handle_t
                       int *code, int *subcode, void **detail);
 int xl_pop_txn_savepoint(rocksdb_transaction_t *txn);
 int xl_put_txn_log_data(rocksdb_transaction_t *txn, const char *data, size_t length, size_t maximum);
+int xl_txn_snapshot(rocksdb_transaction_t *txn, int action, uint64_t *sequence);
+void *xl_txn_hold_snapshot(rocksdb_transaction_t *txn);
+void xl_txn_drop_snapshot(void *hold);
+void *xl_txn_defer_snapshot(rocksdb_transaction_t *txn);
+int xl_txn_notice_read(void *notice, uint64_t *count, uint64_t *sequence);
+void xl_txn_notice_close(void *notice);
 int xl_txn_deadlock_detect(rocksdb_transaction_t *txn);
 int xl_set_txn_timeout(rocksdb_transaction_t *txn, int64_t timeout_ms);
 #ifdef __cplusplus

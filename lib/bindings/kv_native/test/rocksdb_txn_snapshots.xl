@@ -1,0 +1,117 @@
+import rocksdb
+
+func sequence(rocksdb.TransactionSnapshot? info) as uint64
+    if info == null then throw RuntimeError "Expected a transaction snapshot" end
+    return info.sequence
+end
+
+func exercise(string path, bool optimistic)
+    auto db, columns = rocksdb.openTransactionColumnFamilies(path, ["default", "lots"], optimistic, true, true)
+    auto lots = columns[1]
+    bytes key = b"unit\0price"
+    auto tx = db.begin()
+    assert tx.currentSnapshot() == null
+    db.put(key, b"one")
+    lots.put(key, b"lot1")
+    auto original = tx.setSnapshot()
+    assert sequence(tx.currentSnapshot()) == original.sequence
+    tx.savepoint()
+    db.put(key, b"two")
+    lots.put(key, b"lot2")
+    assert (tx.get(key) ?? b"") == b"two"
+    assert (tx.get(key, snapshot=true) ?? b"") == b"one"
+    auto pinned = tx.getPinned(key, lots, true)
+    if pinned == null then throw RuntimeError "Expected pinned lot" end
+    auto next = tx.setSnapshot()
+    assert next.sequence > original.sequence
+    db.put(key, b"three")
+    auto rows = tx.multiGet([key, key], columns, true)
+    assert rows[0].value == b"two" and rows[1].value == b"lot2"
+    tx.savepoint()
+    tx.clearSnapshot()
+    assert tx.currentSnapshot() == null
+    tx.rollbackToSavepoint()
+    assert sequence(tx.currentSnapshot()) == next.sequence
+    assert (tx.get(key, snapshot=true) ?? b"") == b"two"
+    tx.rollbackToSavepoint()
+    assert sequence(tx.currentSnapshot()) == original.sequence
+    auto cursor = tx.iterator(lots, true)
+    cursor.first()
+    assert cursor.valid() and cursor.key() == key and cursor.value() == b"lot1"
+    cursor.close()
+    tx.clearSnapshot()
+    tx.savepoint()
+    tx.setSnapshot()
+    tx.rollbackToSavepoint()
+    assert tx.currentSnapshot() == null
+    tx.savepoint()
+    auto retained = tx.setSnapshot()
+    tx.popSavepoint()
+    assert sequence(tx.currentSnapshot()) == retained.sequence
+    tx.rollback()
+    assert pinned.copy() == b"lot1"
+    pinned.close()
+
+    auto lazy = db.begin()
+    auto pending = lazy.setSnapshotOnNextOperation()
+    lazy.savepoint()
+    assert pending.deliveryCount() == 0 and pending.latest() == null
+    assert (lazy.get(key) ?? b"") == b"three" and lazy.currentSnapshot() == null
+    lazy.put(b"scratch", b"one")
+    auto first = sequence(pending.latest())
+    assert first == sequence(lazy.currentSnapshot())
+    assert pending.deliveryCount() == 1
+    lazy.rollbackToSavepoint()
+    assert lazy.currentSnapshot() == null
+    db.put(key, b"four")
+    lazy.put(b"scratch", b"two")
+    assert pending.deliveryCount() == 2 and sequence(pending.latest()) > first
+    lazy.commit()
+    for column in columns
+        column.close()
+    end
+    db.close()
+    assert sequence(pending.latest()) > original.sequence
+    pending.close()
+end
+
+// The triggering read uses the old read view, while the transaction acquires
+// a new conflict boundary. The old view must stay alive for the entire call.
+func views(string path, bool optimistic)
+    auto db = rocksdb.openTransactionDatabase(path, optimistic)
+    for mode in [0, 1, 2]
+        db.put(b"k", b"before")
+        auto tx = db.begin(true)
+        auto original = sequence(tx.currentSnapshot())
+        auto notice = tx.setSnapshotOnNextOperation()
+        db.put(b"k", b"after")
+        assert sequence(tx.currentSnapshot()) == original
+        if mode == 0 then
+            assert (tx.getForUpdate(b"k", snapshot=true) ?? b"") == b"before"
+        elseif mode == 1 then
+            auto pinned = tx.getPinnedForUpdate(b"k", snapshot=true)
+            if pinned == null then throw RuntimeError "Missing pinned value" end
+            assert pinned.copy() == b"before"
+            pinned.close()
+        else
+            auto batch = tx.multiGetForUpdate([b"k"], snapshot=true)
+            assert batch[0].value == b"before"
+        end
+        assert notice.deliveryCount() == 1 and sequence(notice.latest()) > original
+        assert sequence(tx.currentSnapshot()) == sequence(notice.latest())
+        assert (tx.get(b"k", snapshot=true) ?? b"") == b"after"
+        tx.rollback()
+        notice.close()
+    end
+    db.close()
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    exercise(path, false)
+    exercise(path + "-optimistic", true)
+    views(path + "-views", false)
+    views(path + "-optimistic-views", true)
+    println("RocksDB snapshot replacement and deferred read lifetimes ok")
+end

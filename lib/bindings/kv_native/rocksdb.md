@@ -673,6 +673,31 @@ across all its aliases. The integration harness runs `test/rocksdb_restart.xl`
 in separate writer and recovery processes and interrupts the writer after
 its WAL has been synced.
 
+### 在事务中更换快照
+
+[交班盘点](examples/shift_inventory.xl)把第一次写入盘点单时的库存作为期初数量。
+第一次补货后开始盘点，记录 18 件。第二次补货后普通读取返回 23 件，
+期初视图仍返回 18 件。更新快照后再保存交班数量。运行时请把
+`XLANG_KV_PATH` 指向新的测试目录。
+
+- `tx.setSnapshot()` 立即取得新的冲突检查边界。返回的 `TransactionSnapshot.sequence`
+  是复制的序列号，空库也可能返回有效的 0。`tx.currentSnapshot()` 在没有快照时
+  返回 `null`。这些信息可在事务结束后查阅，不能用于重新打开历史视图。
+- 默认读取仍返回当前的已提交数据和本事务的修改。显式传入 `snapshot=true`
+  可使用当前快照。没有快照时这样读取会抛出 `ValueError`。更新和清除快照
+  不会取消已跟踪的读写。两项操作都会使本事务已创建的迭代器失效，请重新创建。
+- `tx.setSnapshotOnNextOperation()` 返回 `SnapshotNotice`。先前的快照仍可读取。
+  普通查询不触发通知。RocksDB 实际建立快照时才更新 `notice.deliveryCount()`
+  和 `notice.latest()`。后者在第一次通知前返回 `null`。触发更新的
+  `getForUpdate`、`getPinnedForUpdate` 或 `multiGetForUpdate` 若指定
+  `snapshot=true`，这一次仍读取调用前的快照，下一次读取使用新视图。
+- `tx.clearSnapshot()` 清除当前视图和待处理请求。再次预约或立即设置快照
+  也会替换当前预约。回滚到保存点会恢复当时的视图和预约，因此同一个
+  通知对象可能多次收到更新。释放保存点会保留当前的视图和预约。
+- 通知对象只保存次数和最新序列号。`notice.close()` 释放观察方的引用，
+  不取消请求。事务结束后仍可读取未关闭的通知。请在同一线程串行使用事务和通知。
+  已进入准备阶段或已关闭的事务不允许再取得、更换或清除快照。
+
 ### 事务中的操作量和锁
 
 设置一个全新的 XLANG_KV_PATH 后运行 examples/dispatch_changes.xl。调度员更新两个订单，其中一笔发生两次状态变化。程序在提交前检查持锁键数，超出预算就回滚。

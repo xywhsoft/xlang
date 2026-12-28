@@ -1,4 +1,6 @@
 #include "rocksdb_transaction_metrics.h"
+#include <memory>
+#include <rocksdb/snapshot.h>
 #include <cstdlib>
 #include <cstring>
 #include <rocksdb/utilities/transaction_db.h>
@@ -161,6 +163,96 @@ extern "C" int xl_put_txn_log_data(rocksdb_transaction_t *handle, const char *da
     } catch (...) {
         return 0;
     }
+}
+
+// A transaction owns its snapshot. Never expose a borrowed pointer to xlang.
+// Queries return 1 even for a snapshot at sequence zero. Absence returns 0.
+extern "C" int xl_txn_snapshot(rocksdb_transaction_t *handle, int action, uint64_t *sequence)
+{
+    if (!sequence) return -1;
+    *sequence = 0;
+    if (!handle || !handle->rep) return -1;
+    try {
+        Transaction &txn = *handle->rep;
+        switch (action) {
+        case 0: break;
+        case 1: txn.SetSnapshot(); break;
+        case 2: txn.ClearSnapshot(); break;
+        default: return -1;
+        }
+        const auto *snapshot = txn.GetSnapshot();
+        if (!snapshot) return action == 1 ? -1 : 0;
+        *sequence = snapshot->GetSequenceNumber();
+        return 1;
+    } catch (...) {
+        return -1;
+    }
+}
+
+namespace {
+using SnapshotOwner = std::shared_ptr<const ROCKSDB_NAMESPACE::Snapshot>;
+
+// The transaction and its savepoints can share a notifier. Rolling back a
+// savepoint may arm it again, so keep a delivery count as well as the last
+// sequence. Operations on one transaction are serialized by the caller.
+struct SnapshotSignal final : ROCKSDB_NAMESPACE::TransactionNotifier {
+    uint64_t count = 0;
+    uint64_t sequence = 0;
+
+    void SnapshotCreated(const ROCKSDB_NAMESPACE::Snapshot *snapshot) override
+    {
+        if (snapshot) {
+            sequence = snapshot->GetSequenceNumber();
+            ++count;
+        }
+    }
+};
+using Notice = std::shared_ptr<SnapshotSignal>;
+}
+
+// A deferred update may replace the transaction snapshot between acquiring
+// locks and using ReadOptions. Keep the old snapshot alive through that read.
+extern "C" void *xl_txn_hold_snapshot(rocksdb_transaction_t *handle)
+{
+    if (!handle || !handle->rep) return nullptr;
+    try {
+        auto owner = handle->rep->GetTimestampedSnapshot();
+        if (!owner || owner.get() != handle->rep->GetSnapshot()) return nullptr;
+        return new SnapshotOwner(std::move(owner));
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+extern "C" void xl_txn_drop_snapshot(void *hold)
+{
+    delete static_cast<SnapshotOwner *>(hold);
+}
+
+extern "C" void *xl_txn_defer_snapshot(rocksdb_transaction_t *handle)
+{
+    if (!handle || !handle->rep) return nullptr;
+    try {
+        auto notice = std::make_unique<Notice>(std::make_shared<SnapshotSignal>());
+        handle->rep->SetSnapshotOnNextOperation(*notice);
+        return notice.release();
+    } catch (...) {
+        return nullptr;
+    }
+}
+
+extern "C" int xl_txn_notice_read(void *notice, uint64_t *count, uint64_t *sequence)
+{
+    if (!notice || !count || !sequence) return 0;
+    const auto &signal = *static_cast<Notice *>(notice);
+    *count = signal->count;
+    *sequence = signal->sequence;
+    return 1;
+}
+
+extern "C" void xl_txn_notice_close(void *notice)
+{
+    delete static_cast<Notice *>(notice);
 }
 
 extern "C" int xl_txn_deadlock_detect(rocksdb_transaction_t *handle)

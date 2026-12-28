@@ -1176,6 +1176,10 @@ def main():
             cases.update({'test/rocksdb_lock_owners.xl': 'RocksDB shared and exclusive lock owners ok',
                           'test/rocksdb_lock_limits.xl': 'RocksDB lock budgets and lifecycle ok',
                           'examples/dock_locks.xl': 'A17 held by truck-1, truck-2 booked B03, 0 locks left'})
+        if 'test/rocksdb_txn_snapshots.xl' in metadata['coverage']['tests']:
+            cases.update({'test/rocksdb_txn_snapshots.xl': 'RocksDB snapshot replacement and deferred read lifetimes ok',
+                          'test/rocksdb_txn_snapshot_errors.xl': 'RocksDB snapshot cancellation and state guards ok',
+                          'examples/shift_inventory.xl': 'A17 opened with 18 units, handed over 23'})
         if 'test/rocksdb_undo_read.xl' in metadata['coverage']['tests']:
             cases.update({'test/rocksdb_undo_read.xl': 'RocksDB balanced read dependencies and transaction locks ok',
                           'test/rocksdb_undo_errors.xl': 'RocksDB read conflict cancellation and lifecycle ok',

@@ -1,0 +1,37 @@
+import rocksdb
+
+// Keep the opening count stable for a review. A second shipment arrives
+// before the review is filed, so take a fresh view for the next shift.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    try
+        db.put(b"A17", b"12")
+        auto review = db.begin()
+        try
+            auto notice = review.setSnapshotOnNextOperation()
+            db.put(b"A17", b"18")
+            review.put(b"review", b"started")
+            assert notice.deliveryCount() == 1
+            db.put(b"A17", b"23")
+            auto atStart = review.get(b"A17", snapshot=true) ?? b""
+            auto now = review.get(b"A17") ?? b""
+            assert atStart == b"18" and now == b"23"
+            review.setSnapshot()
+            auto nextShift = review.get(b"A17", snapshot=true) ?? b""
+            assert nextShift == now
+            review.put(b"opening", atStart)
+            review.put(b"handover", nextShift)
+            review.commit()
+            notice.close()
+        finally
+            review.close()
+        end
+        assert (db.get(b"opening") ?? b"") == b"18"
+        assert (db.get(b"handover") ?? b"") == b"23"
+        println("A17 opened with 18 units, handed over 23")
+    finally
+        db.close()
+    end
+end

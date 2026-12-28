@@ -41,6 +41,12 @@ extern "xl_rocksdb_txn_write_mode" @header("rocksdb_transactions_abi.h") @no_rai
 extern "xl_rocksdb_txn_pop_savepoint" @header("rocksdb_transactions_abi.h") @no_raise func _txnPopSavepoint(point transaction) as c_int
 extern "xl_rocksdb_txn_log_data" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") func _txnLogData(point transaction, bytes data) as c_int
 extern "xl_rocksdb_txn_deadlock_detect" @header("rocksdb_transactions_abi.h") @no_raise func _txnDeadlockDetect(point transaction) as c_int
+extern "xl_rocksdb_txn_snapshot" @header("rocksdb_transactions_abi.h") @no_raise @c_outputs(-1,2) func _txnSnapshot(point transaction, c_int action) as (c_int,uint64)
+extern "xl_rocksdb_txn_hold_snapshot" @header("rocksdb_transactions_abi.h") @no_raise func _txnHoldSnapshot(point transaction) as point
+extern "xl_rocksdb_txn_drop_snapshot" @header("rocksdb_transactions_abi.h") @no_raise func _txnDropSnapshot(point owner)
+extern "xl_rocksdb_txn_defer_snapshot" @header("rocksdb_transactions_abi.h") @no_raise func _txnDeferSnapshot(point transaction) as point
+extern "xl_rocksdb_txn_notice_read" @header("rocksdb_transactions_abi.h") @no_raise @c_outputs(-1,1,2) func _txnNoticeRead(point notice) as (c_int,uint64,uint64)
+extern "xl_rocksdb_txn_notice_close" @header("rocksdb_transactions_abi.h") @no_raise func _txnNoticeClose(point notice)
 extern "xl_rocksdb_txn_timeout" @header("rocksdb_transactions_abi.h") @no_raise func _txnTimeout(point transaction, int64 timeoutMs) as c_int
 extern "xl_rocksdb_txn_get_for_update" @header("rocksdb_transactions_abi.h") @no_raise @c_span(4,"const char*","size_t") func _txnGetForUpdate(point transaction, point column, c_int snapshot, c_int exclusive, bytes key) as point
 extern "xl_rocksdb_txn_put" @header("rocksdb_transactions_abi.h") @no_raise @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _txnPut(point transaction, point column, bytes key, bytes value) as point
@@ -65,6 +71,56 @@ export class LockOwner
     bytes key
     bool exclusive
     uint64 transactionId
+end
+
+// Sequence metadata is a copy. It cannot be passed back as a live snapshot.
+export class TransactionSnapshot
+    uint64 sequence
+end
+
+export class SnapshotNotice
+    private point native
+
+    private create()
+        self.native = null
+    end
+
+    static func _defer(point transaction) as SnapshotNotice
+        auto result = SnapshotNotice()
+        result.native = _txnDeferSnapshot(transaction)
+        if result.native == null then throw RuntimeError "Unable to defer RocksDB transaction snapshot" end
+        return result
+    end
+
+    destroy()
+        _txnNoticeClose(self.native)
+    end
+
+    func close()
+        point old = self.native
+        self.native = null
+        _txnNoticeClose(old)
+    end
+
+    private func checked() as point
+        if self.native == null then throw RuntimeError "RocksDB snapshot notice is closed" end
+        return self.native
+    end
+
+    func deliveryCount() as uint64
+        auto ok, count, sequence = _txnNoticeRead(self.checked())
+        if ok == 0 then throw RuntimeError "Unable to read RocksDB snapshot notice" end
+        return count
+    end
+
+    func latest() as TransactionSnapshot?
+        auto ok, count, sequence = _txnNoticeRead(self.checked())
+        if ok == 0 then throw RuntimeError "Unable to read RocksDB snapshot notice" end
+        if count == 0 then return null end
+        auto result = TransactionSnapshot()
+        result.sequence = sequence
+        return result
+    end
 end
 
 export class TransactionMetrics
@@ -342,7 +398,6 @@ end
 export class Transaction
     private point native
     private point database
-    private bool hasSnapshot
     private bool prepared
     private bool enumerated
 
@@ -382,7 +437,6 @@ export class Transaction
     static func _create(point db, bool setSnapshot, TransactionOptions? options) as Transaction
         auto result = Transaction()
         result.database = db
-        result.hasSnapshot = setSnapshot
         if options == null then
             result.native = _txnBegin(db, c_int(setSnapshot), c_int(0), -1, -1, 50, c_size(0), c_int(1))
         else
@@ -428,9 +482,47 @@ export class Transaction
         return self.checked()
     end
 
+    func currentSnapshot() as TransactionSnapshot?
+        auto status, sequence = _txnSnapshot(self.active(), 0)
+        if status < 0 then throw RuntimeError "Unable to inspect RocksDB transaction snapshot" end
+        if status == 0 then return null end
+        auto result = TransactionSnapshot()
+        result.sequence = sequence
+        return result
+    end
+
+    func setSnapshot() as TransactionSnapshot
+        auto status, sequence = _txnSnapshot(self.active(), 1)
+        if status != 1 then throw RuntimeError "Unable to set RocksDB transaction snapshot" end
+        auto result = TransactionSnapshot()
+        result.sequence = sequence
+        return result
+    end
+
+    func setSnapshotOnNextOperation() as SnapshotNotice
+        return SnapshotNotice._defer(self.active())
+    end
+
+    func clearSnapshot()
+        auto status, sequence = _txnSnapshot(self.active(), 2)
+        if status != 0 then throw RuntimeError "Unable to clear RocksDB transaction snapshot" end
+    end
+
     private func readSnapshot(bool snapshot) as c_int
-        if snapshot and not self.hasSnapshot then throw ValueError "RocksDB transaction has no initial snapshot" end
+        if snapshot then
+            auto status, sequence = _txnSnapshot(self.active(), 3)
+            if status < 0 then throw RuntimeError "Unable to bind RocksDB transaction snapshot" end
+            if status == 0 then throw ValueError "RocksDB transaction has no snapshot" end
+        end
         return c_int(snapshot)
+    end
+
+    private func holdForUpdate(bool snapshot) as point
+        if not snapshot then return null end
+        self.readSnapshot(true)
+        point owner = _txnHoldSnapshot(self.active())
+        if owner == null then throw RuntimeError "Unable to retain RocksDB transaction snapshot" end
+        return owner
     end
 
     func get(bytes key, ColumnFamily? family = null, bool snapshot = false) as cbytes?
@@ -443,8 +535,13 @@ export class Transaction
     end
 
     func getPinnedForUpdate(bytes key, ColumnFamily? family = null, bool exclusive = true, bool snapshot = false) as PinnedValue?
-        return PinnedValue._readTransaction(self.active(), _transactionColumn(self.database, family),
-            self.readSnapshot(snapshot), true, exclusive, key)
+        point owner = self.holdForUpdate(snapshot)
+        try
+            return PinnedValue._readTransaction(self.active(), _transactionColumn(self.database, family),
+                c_int(snapshot), true, exclusive, key)
+        finally
+            _txnDropSnapshot(owner)
+        end
     end
 
     func multiGet(array<bytes> keys, array<ColumnFamily>? families = null, bool snapshot = false) as array<ReadResult>
@@ -452,7 +549,12 @@ export class Transaction
     end
 
     func multiGetForUpdate(array<bytes> keys, array<ColumnFamily>? families = null, bool snapshot = false) as array<ReadResult>
-        return _multiRead(self.database, self.active(), self.readSnapshot(snapshot), true, keys, families)
+        point owner = self.holdForUpdate(snapshot)
+        try
+            return _multiRead(self.database, self.active(), c_int(snapshot), true, keys, families)
+        finally
+            _txnDropSnapshot(owner)
+        end
     end
 
     // Undo one read dependency. The SDK decides whether a lock can be released.
@@ -477,8 +579,13 @@ export class Transaction
     end
 
     func getForUpdate(bytes key, ColumnFamily? family = null, bool exclusive = true, bool snapshot = false) as cbytes?
-        return _readValue(_txnGetForUpdate(self.active(), _transactionColumn(self.database, family),
-            self.readSnapshot(snapshot), c_int(exclusive), key))
+        point owner = self.holdForUpdate(snapshot)
+        try
+            return _readValue(_txnGetForUpdate(self.active(), _transactionColumn(self.database, family),
+                c_int(snapshot), c_int(exclusive), key))
+        finally
+            _txnDropSnapshot(owner)
+        end
     end
 
     func put(bytes key, bytes value, ColumnFamily? family = null)

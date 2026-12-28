@@ -1,0 +1,128 @@
+import rocksdb
+
+func expired(rocksdb.Iterator cursor)
+    bool rejected = false
+    try
+        cursor.first()
+    catch RuntimeError error
+        rejected = error.message == "RocksDB transaction iterator has expired"
+    end
+    assert rejected
+    cursor.close()
+end
+
+func noView(rocksdb.Transaction tx)
+    int errors = 0
+    try
+        tx.get(b"k", snapshot=true)
+    catch ValueError
+        errors += 1
+    end
+    try
+        tx.getForUpdate(b"k", snapshot=true)
+    catch ValueError
+        errors += 1
+    end
+    try
+        tx.getPinnedForUpdate(b"k", snapshot=true)
+    catch ValueError
+        errors += 1
+    end
+    try
+        tx.multiGetForUpdate([b"k"], snapshot=true)
+    catch ValueError
+        errors += 1
+    end
+    try
+        tx.iterator(snapshot=true)
+    catch ValueError
+        errors += 1
+    end
+    assert errors == 5
+end
+
+func inactive(rocksdb.Transaction tx)
+    int errors = 0
+    try
+        tx.setSnapshot()
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        tx.clearSnapshot()
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        tx.setSnapshotOnNextOperation()
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        tx.currentSnapshot()
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 4
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    auto tx = db.begin()
+    noView(tx)
+    auto empty = tx.setSnapshot()
+    assert empty.sequence == 0
+    auto initial = tx.iterator(snapshot=true)
+    tx.setSnapshot()
+    expired(initial)
+    auto current = tx.iterator()
+    tx.clearSnapshot()
+    expired(current)
+    noView(tx)
+    auto cancelled = tx.setSnapshotOnNextOperation()
+    noView(tx)
+    tx.clearSnapshot()
+    tx.put(b"x", b"one")
+    assert cancelled.latest() == null and tx.currentSnapshot() == null
+    auto old = tx.setSnapshotOnNextOperation()
+    auto active = tx.setSnapshotOnNextOperation()
+    active.close()
+    active.close()
+    tx.put(b"y", b"two")
+    assert tx.currentSnapshot() != null and old.deliveryCount() == 0
+    bool rejected = false
+    try
+        active.latest()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    auto replaced = tx.setSnapshotOnNextOperation()
+    tx.setSnapshot()
+    tx.put(b"z", b"three")
+    assert replaced.latest() == null
+    tx.rollback()
+    inactive(tx)
+    assert replaced.deliveryCount() == 0
+    auto settings = rocksdb.TransactionOptions()
+    settings.skipPrepare = false
+    auto prepared = db.begin(true, settings)
+    prepared.setName(b"checkpoint")
+    prepared.put(b"prepared", b"yes")
+    prepared.prepare()
+    inactive(prepared)
+    auto aliases = db.preparedTransactions()
+    assert aliases.length == 1
+    inactive(aliases[0])
+    prepared.rollback()
+    inactive(aliases[0])
+    aliases[0].close()
+    db.close()
+    assert cancelled.latest() == null and old.latest() == null
+    cancelled.close()
+    old.close()
+    replaced.close()
+    println("RocksDB snapshot cancellation and state guards ok")
+end

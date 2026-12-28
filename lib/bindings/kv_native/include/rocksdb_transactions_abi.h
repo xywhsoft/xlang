@@ -21,6 +21,12 @@ XL_ROCKS_API int xl_rocksdb_txn_write_mode(void *handle, void *column, int mode,
 XL_ROCKS_API int xl_rocksdb_txn_pop_savepoint(void *handle);
 XL_ROCKS_API int xl_rocksdb_txn_log_data(void *handle, const char *data, size_t length);
 XL_ROCKS_API int xl_rocksdb_txn_deadlock_detect(void *handle);
+XL_ROCKS_API int xl_rocksdb_txn_snapshot(void *handle, int action, uint64_t *sequence);
+XL_ROCKS_API void *xl_rocksdb_txn_hold_snapshot(void *handle);
+XL_ROCKS_API void xl_rocksdb_txn_drop_snapshot(void *hold);
+XL_ROCKS_API void *xl_rocksdb_txn_defer_snapshot(void *handle);
+XL_ROCKS_API int xl_rocksdb_txn_notice_read(void *notice, uint64_t *count, uint64_t *sequence);
+XL_ROCKS_API void xl_rocksdb_txn_notice_close(void *notice);
 XL_ROCKS_API int xl_rocksdb_txn_timeout(void *handle, int64_t timeout_ms);
 XL_ROCKS_API int xl_rocksdb_txn_recovered(void *handle);
 XL_ROCKS_API int xl_rocksdb_locked_store(void *database);

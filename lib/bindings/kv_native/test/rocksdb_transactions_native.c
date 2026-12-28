@@ -34,6 +34,57 @@ static void *open_columns(const char *path, int optimistic)
 }
 
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
+static void test_snapshot_controls(XlKvDatabase *db)
+{
+    uint64_t seq = 12, count = 0, earlier = 0;
+    assert(xl_rocksdb_txn_snapshot(NULL, 0, &seq) == -1 && !seq);
+    assert(!xl_rocksdb_txn_hold_snapshot(NULL));
+    assert(!xl_rocksdb_txn_defer_snapshot(NULL));
+    assert(!xl_rocksdb_txn_notice_read(NULL, &count, &seq));
+    xl_rocksdb_txn_notice_close(NULL);
+    xl_rocksdb_txn_drop_snapshot(NULL);
+    for (int repeat = 0; repeat < 32; ++repeat) {
+        void *tx = xl_rocksdb_txn_begin(db, 0, 0, 0, -1, 50, 0, 1);
+        assert(tx && xl_rocksdb_txn_snapshot(tx, 0, &seq) == 0);
+        assert(!xl_rocksdb_txn_hold_snapshot(tx));
+        assert(xl_rocksdb_txn_snapshot(tx, -1, &seq) == -1);
+        assert(xl_rocksdb_txn_snapshot(tx, 4, &seq) == -1);
+        assert(xl_rocksdb_txn_snapshot(tx, 1, NULL) == -1);
+        assert(xl_rocksdb_txn_snapshot(tx, 1, &earlier) == 1);
+        void *held = xl_rocksdb_txn_hold_snapshot(tx);
+        assert(held);
+        assert(xl_rocksdb_txn_snapshot(tx, 2, &seq) == 0);
+        xl_rocksdb_txn_drop_snapshot(held);
+        void *notice = xl_rocksdb_txn_defer_snapshot(tx);
+        assert(notice && !xl_rocksdb_txn_notice_read(notice, NULL, &seq));
+        assert(!xl_rocksdb_txn_notice_read(notice, &count, NULL));
+        assert(xl_rocksdb_txn_notice_read(notice, &count, &seq) && !count && !seq);
+        xl_rocksdb_txn_savepoint(tx);
+        if (repeat & 1) {
+            xl_rocksdb_txn_notice_close(notice);
+            notice = NULL;
+        }
+        for (int n = 1; n <= 2; n++) {
+            assert(!xl_rocksdb_txn_put(tx, NULL, "snapshot", 8, "local", 5));
+            assert(xl_rocksdb_txn_snapshot(tx, 3, &seq) == 1 && seq >= earlier);
+            if (notice) {
+                assert(xl_rocksdb_txn_notice_read(notice, &count, &seq));
+                assert(count == (uint64_t)n && seq >= earlier);
+            }
+            if (n == 1) {
+                assert(!xl_rocksdb_txn_rollback_savepoint(tx));
+                assert(xl_rocksdb_txn_snapshot(tx, 0, &seq) == 0);
+            }
+        }
+        assert(!xl_rocksdb_txn_rollback(tx));
+        xl_rocksdb_txn_close(tx);
+        if (notice) {
+            assert(xl_rocksdb_txn_notice_read(notice, &count, &seq) && count == 2);
+            xl_rocksdb_txn_notice_close(notice);
+        }
+    }
+}
+
 static int visit_lock(void *context, const char *key, size_t size, uint32_t family,
                       int exclusive, uint64_t owner)
 {
@@ -74,6 +125,10 @@ static void exercise(const char *path, int optimistic)
     assert(!xl_rocksdb_txn_begin(db, 1, 0, 0, -1, 50, 0, 1));
     assert(atomic_load(&db->references) == 2);
     assert(!xl_rocksdb_txdb_put(db, "x", 1, "prev", 4));
+#ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    test_snapshot_controls(db);
+    assert(atomic_load(&db->references) == 2);
+#endif
     void *txn = xl_rocksdb_txn_begin(db, 1, 0, 0, -1, 50, 0, 1);
     assert(txn && atomic_load(&db->references) == 3);
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
@@ -172,6 +227,10 @@ static void exercise(const char *path, int optimistic)
         assert(!xl_rocksdb_txn_set_name(txn, "pending", 7));
         assert(!xl_rocksdb_txn_prepare(txn));
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
+        uint64_t sequence;
+        assert(xl_rocksdb_txn_snapshot(txn, 1, &sequence) == -1);
+        assert(!xl_rocksdb_txn_defer_snapshot(txn));
+        assert(!xl_rocksdb_txn_hold_snapshot(txn));
         assert(!xl_rocksdb_txn_log_data(txn, NULL, 0));
         assert(!xl_rocksdb_txn_pop_savepoint(txn));
         assert(xl_rocksdb_txn_deadlock_detect(txn) == -1);
@@ -248,6 +307,9 @@ static void check_recovery_allocations(const char *path)
     assert(!xl_rocksdb_txn_rollback(two));
     assert(xl_rocksdb_txn_resolved(alias));
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    uint64_t sequence;
+    assert(xl_rocksdb_txn_snapshot(alias, 2, &sequence) == -1);
+    assert(!xl_rocksdb_txn_defer_snapshot(alias));
     assert(!xl_rocksdb_txn_log_data(alias, "x", 1));
     assert(!xl_rocksdb_txn_pop_savepoint(alias));
     assert(xl_rocksdb_txn_deadlock_detect(alias) == -1);

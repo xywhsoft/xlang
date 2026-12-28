@@ -134,6 +134,18 @@ int xl_rocksdb_txn_resolved(void *handle)
     return ((XlRocksTransaction *)handle)->resolved;
 }
 
+static int install_txn_snapshot(XlRocksTransaction *txn)
+{
+    if (!txn->snapshot_read) txn->snapshot_read = rocksdb_readoptions_create();
+    if (!txn->snapshot_read) return 0;
+    const rocksdb_snapshot_t *view = rocksdb_transaction_get_snapshot(txn->native);
+    if (!view) return 0;
+    /* Only the C wrapper is allocated. ReadOptions borrows the snapshot. */
+    rocksdb_readoptions_set_snapshot(txn->snapshot_read, view);
+    rocksdb_free((void *)view);
+    return 1;
+}
+
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
 #include "rocksdb_transaction_metrics.h"
 
@@ -186,6 +198,52 @@ int xl_rocksdb_txn_deadlock_detect(void *handle)
     XlRocksTransaction *txn = handle;
     if (!txn || txn->prepared || txn->resolved) return -1;
     return xl_txn_deadlock_detect(txn->native);
+}
+
+int xl_rocksdb_txn_snapshot(void *handle, int action, uint64_t *sequence)
+{
+    XlRocksTransaction *txn = handle;
+    if (!sequence) return -1;
+    *sequence = 0;
+    if (!txn || txn->prepared || txn->resolved || action < 0 || action > 3) return -1;
+    if (action == 1 || action == 2) {
+        retire_rocks_iterators(&txn->views);
+        if (txn->snapshot_read) rocksdb_readoptions_set_snapshot(txn->snapshot_read, NULL);
+    }
+    /* Savepoint rollback and deferred updates may change the snapshot
+     * without an explicit set call. Rebind before every snapshot read. */
+    int result = xl_txn_snapshot(txn->native, action == 3 ? 0 : action, sequence);
+    if (action == 3 && result == 1 && !install_txn_snapshot(txn)) return -1;
+    return result;
+}
+
+void *xl_rocksdb_txn_hold_snapshot(void *handle)
+{
+    XlRocksTransaction *txn = handle;
+    if (!txn || txn->prepared || txn->resolved) return NULL;
+    return xl_txn_hold_snapshot(txn->native);
+}
+
+void xl_rocksdb_txn_drop_snapshot(void *hold)
+{
+    xl_txn_drop_snapshot(hold);
+}
+
+void *xl_rocksdb_txn_defer_snapshot(void *handle)
+{
+    XlRocksTransaction *txn = handle;
+    if (!txn || txn->prepared || txn->resolved) return NULL;
+    return xl_txn_defer_snapshot(txn->native);
+}
+
+int xl_rocksdb_txn_notice_read(void *notice, uint64_t *count, uint64_t *sequence)
+{
+    return xl_txn_notice_read(notice, count, sequence);
+}
+
+void xl_rocksdb_txn_notice_close(void *notice)
+{
+    xl_txn_notice_close(notice);
 }
 
 int xl_rocksdb_txn_timeout(void *handle, int64_t timeout_ms)
@@ -361,16 +419,7 @@ void *xl_rocksdb_txn_begin(void *handle, int snapshot, int deadlock, int64_t tim
         rocksdb_transaction_options_destroy(settings);
     }
     if (!txn->native) goto failed;
-    if (snapshot) {
-        txn->snapshot_read = rocksdb_readoptions_create();
-        if (!txn->snapshot_read) goto failed;
-        const rocksdb_snapshot_t *view = rocksdb_transaction_get_snapshot(txn->native);
-        if (!view) goto failed;
-        /* The wrapper is allocated by the C API. The snapshot itself belongs
-         * to the transaction. ReadOptions copies the borrowed inner pointer. */
-        rocksdb_readoptions_set_snapshot(txn->snapshot_read, view);
-        rocksdb_free((void *)view);
-    }
+    if (snapshot && !install_txn_snapshot(txn)) goto failed;
     retain_rocks_database(db);
     txn->db = db;
     txn->handles = 1;
