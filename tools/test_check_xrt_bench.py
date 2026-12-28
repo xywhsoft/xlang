@@ -17,6 +17,40 @@ class PairedBenchTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name).resolve()
 
+    def test_related_cases_use_real_rows_in_the_same_build_and_linkage(self):
+        cases = {"xhttp/static/reader_new": {}, "xhttp/dynamic/reader_seek": {},
+                 "xhttp/static/reader_seek": {}, "xhttp/dynamic/snapshot": {},
+                 "xhttp-client/dynamic/open": {}, "xhttp-client/static/scoped": {}}
+        result = bench.related_cases(cases)
+        self.assertEqual(set(result), {"xhttp/static/reader_new"})
+        self.assertEqual(result["xhttp/static/reader_new"]["key"], "xhttp/static/reader_seek")
+        self.assertIn("seek", result["xhttp/static/reader_new"]["note"])
+        self.assertEqual(bench.related_cases({"xhttp/static/reader_new": {}}), {})
+        self.assertEqual(bench.related_cases({"xhttp/static/direct/old": {}, "xhttp/static/match": {}}), {})
+
+    def test_related_targets_belong_to_a_measured_program(self):
+        for name, comparisons in bench.RELATED.items():
+            available = {case for program in bench.CASES[name].programs() for case in program.scenarios}
+            for source, (target, reason) in comparisons.items():
+                with self.subTest(name=name, source=source):
+                    self.assertIn(source, available)
+                    self.assertIn(target, available)
+                    self.assertNotEqual(source, target)
+                    self.assertTrue(reason.strip())
+
+    def test_only_reported_alternatives_are_embedded(self):
+        for names in (["direct", "match"], ["direct"]):
+            result = dict(pairs=1, warm=8, packages={"xhttp": {"dynamic": {
+                "scenarios": {name: {"measurements": {}} for name in names}}}})
+            path = self.root / f"compare-{len(names)}.html"
+            bench.write_html(path, result, dict(benchmarkSha256="a" * 64, differences={}))
+            html = path.read_text(encoding="utf8")
+            data = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0])
+            if "match" in names:
+                self.assertEqual(data["related"]["xhttp/dynamic/direct"]["key"], "xhttp/dynamic/match")
+            else:
+                self.assertNotIn("related", data)
+
     def test_phase_filters_keep_paired_differences_separate(self):
         path = self.root / "both.html"
         cases = {name: {"measurements": {}} for name in ("same", "first", "later", "both")}

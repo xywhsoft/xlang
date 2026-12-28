@@ -327,6 +327,74 @@ def report_identity(verified):
     return None
 
 
+# Each suggestion describes when the caller may change the work or lifetime.
+# Compare measured samples only within a single build, package and linkage.
+RELATED = {
+    "xacme": {
+        "id": ("index", "已知名称时用 DnsProvider.IndexOf 查编号。需要显示名称时仍要取回字符串。"),
+    },
+    "xhttp": {
+        "direct": ("match", "只核对已知键值时用 matchesAt，省去生成字符串。"),
+        "snapshot": ("reader_refill", "每轮需要独立快照时，用 replaceFrom 刷新预先创建的快照，再读入缓冲区。上轮内容会被覆盖。"),
+        "snapshot_cursor": ("reader_refill", "在同一快照上调用 replaceFrom，再用 nextInto 逐项读取。需要长期保留的字段应单独复制。"),
+        "snapshot_text": ("reuse_buffer", "预留容量后用 replaceFrom 更新副本，再用 atInto 读取。后续读取会覆盖输出缓冲区。"),
+        "snapshot_match": ("reader_match", "反复核对同一份快照时，直接调用快照的 matchesAt。此项不包含重新获取快照。"),
+        "find_fields": ("find_index", "只需要位置时用 indexOf，按上次位置加一继续查找重复键。"),
+        "snapshot_buffer": ("reader_refill", "用 replaceFrom 刷新已分配的快照，继续用 nextInto 读取。"),
+        "clone_buffer": ("reuse_buffer", "提前预留容量，反复调用 replaceFrom。仅在无需同时保留多个副本时使用。"),
+        "flags_text": ("flags", "用 hasValueAt 区分裸键和带等号的键，无需取出文本。"),
+        "reader_new": ("reader_seek", "反复读取同一份快照时，用 seek 回到起点。要反映新内容需重新载入。"),
+    },
+    "xhttp-client": {
+        "open": ("scoped", "只在回调期间访问客户端时可用 HttpClient.scoped。离开回调后客户端引用失效。"),
+        "open-tls": ("scoped-tls", "TLS 客户端也可用 HttpClient.scoped。需要跨回调持有客户端时继续使用独立句柄。"),
+    },
+    "xhttp-server": {
+        "retain": ("state", "已有有效引用且只需连接状态时可直接读 state。跨生命周期使用仍需保留引用。"),
+    },
+    "xllm": {
+        "message": ("messageReset", "用 Message.reset 清空已有消息并指定角色。需要保留历史消息时请分开创建。"),
+    },
+    "xllm-session": {
+        "state": ("stateBuffer", "用 stateNameInto 写入已有缓冲区，按返回的长度读取。"),
+        "configOwner": ("configReset", "以默认配置重新开始时可用 SessionConfig.reset。先前的设置会被清除。"),
+    },
+    "xmail": {
+        "inspect": ("info", "只取头字段数量等信息时用 messageInfo。多次读取正文和头字段时仍可保留 MessageView。"),
+        "lookup": ("header-info", "用 messageHeaderInfo 取得位置与长度。需要原始内容时保留对应的源字节。"),
+        "multipart": ("multipart-info", "仅统计分段时可用 messageMultipartInfo。需要逐段内容时仍可使用游标。"),
+    },
+    "xmqtt": {
+        "publish": ("reuse", "用 publishFrameInto 写入已有缓冲区。发送端用完上一帧后再覆盖它。"),
+        "payload": ("payload_into", "用 payloadInto 把载荷写进已有缓冲区。如果需要同时保存多条载荷，请分别存放。"),
+    },
+    "xoauth2": {
+        "client": ("configure", "已有可复用客户端时可用 useCustom 更新端点。独立配置要分开保存。"),
+    },
+    "xws-client": {
+        "protocol_copy": ("protocol", "只验证协商结果时用 matchesProtocol。需要在握手后保留名称时再复制。"),
+    },
+    "xws-server": {
+        "protocol_copy": ("protocol", "在升级回调内用 matchesProtocol 检查协议。需要保留名称时仍要复制。"),
+        "dispatch_copy": ("dispatch", "路由参数与预期文本比较时可以直接用 matches。回环耗时还受调度影响。"),
+    },
+}
+
+
+def related_cases(cases):
+    """Hide missing alternatives in older or partial measurement sets."""
+    result = {}
+    for key in cases:
+        package, mode, name = key.split("/", 2)
+        suggestion = RELATED.get(package, {}).get(name)
+        if suggestion:
+            target, reason = suggestion
+            other = f"{package}/{mode}/{target}"
+            if other in cases:
+                result[key] = dict(key=other, note=reason)
+    return result
+
+
 def write_html(path, verified, proof):
     """Embed only verified measurements and pair discrepancies, without paths or raw process logs."""
     template = Path(__file__).with_name("xrt_bench_report.html").read_text(encoding="utf8")
@@ -336,6 +404,9 @@ def write_html(path, verified, proof):
     data = dict(cases=cases, pairs=verified["pairs"], warm=verified["warm"],
                 version=verified.get("workloadVersion", 1), sha256=proof["benchmarkSha256"],
                 differences=proof["differences"])
+    related = related_cases(cases)
+    if related:
+        data["related"] = related
     identity = report_identity(verified)
     if identity:
         data["identity"] = identity

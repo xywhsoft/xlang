@@ -8,7 +8,7 @@
 
 [IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview/lessons) · [IDE 验收](#2026-12-29-windows-900-版-ide-重载提示复测)
 
-[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/win1/xrt25-windows.html) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
+[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/compare717/win2/xrt25-windows.html) · [查看相关用法](#2026-12-29-性能报告中的相关用法) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
 
 [Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xlang-xrt25-windows-x64-900-sync.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xrt25-900.html) · [归档和运行记录](#2026-12-29-windows-900-试用包)
 
@@ -9265,3 +9265,13 @@ Windows 配套重建了语言服务和图形 IDE。旧版可复现问题，新�
 在[配套重建](#2026-12-29-查询快照的字节串重载提示)后复核了全部 3,273 个文件。CLI 工具链、XGE、25 个扩展包、范例和课程与[上一份预览](#2026-12-29-windows-900-版-ide-预览)相同。两份预览均保留，旧的工作副本不受影响。
 
 每包运行一个代表范例，另跑查询快照、追加查询、临时客户端和客户端与服务端的子协议检查。30 次 IDE 构建运行均通过，逐项核对任务文件、退出状态、渲染帧数和截图摘要。查询快照范例的终端依次显示 `weather`、`flag true` 和 `data 0 255`。
+
+## 2026-12-29 性能报告中的相关用法
+
+[Windows 900 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/compare717/win2/xrt25-windows.html) · [Linux 896 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/compare717/linux2/xrt25-linux.html) · [核对记录](../dev/release-materials/provenance/xrt-bench-related-20261229.json)
+
+点击场景名可查看相关接口的适用条件和实测数值。例如，展开 `xhttp / snapshot`，可以对照每轮创建快照与使用 `replaceFrom` 刷新现有快照的成本。刷新会覆盖上一轮内容。需要同时保存多份快照时，两种写法的用途不同。
+
+报告只关联同一份测量中、同一包和链接方式下的记录。切换首次调用或热循环时，两行同时切换。Windows 有 51 组可展开对照，Linux 有 41 组。Linux 使用具名同步回调优化前的工具链。两份报告均保持原来的数据和构建摘要。
+
+38 项工具测试通过。浏览器分别核对 198 和 176 行的两阶段明细，另在 320、375、412 和 600 像素宽度下检查了布局。历史报告和只含部分场景的结果会略过缺少对照项的用法。

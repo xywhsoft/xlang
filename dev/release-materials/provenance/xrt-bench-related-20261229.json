@@ -1,0 +1,81 @@
+{
+  "scope": "Related usage comparisons in offline HTML only. Same linkage and phase within one run. Related cases may do different work. The original measurements, build identity and differences did not change.",
+  "unitTests": 38,
+  "widths": [
+    320,
+    375,
+    412,
+    600
+  ],
+  "reports": {
+    "windows": {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/compare717/win2/xrt25-windows.html",
+      "previous": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/win1/xrt25-windows.html",
+      "workloads": 198,
+      "related": 51,
+      "identity": {
+        "platform": "Windows",
+        "runtime": "xl.dll",
+        "sha256": {
+          "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+          "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+          "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+          "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+          "extlibs": "7f761059dca21726b81bad1eadc624bf5d9a2c2dbb4cc93caa114446f57bea93"
+        }
+      },
+      "workloadVersion": 7,
+      "benchmark": "fe68a5e783d483f15d73d23b4b8b6222d7aad41f902ac82018ce01b0bbf44c27"
+    },
+    "linux": {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/compare717/linux2/xrt25-linux.html",
+      "previous": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/linux2/xrt25-linux.html",
+      "workloads": 176,
+      "related": 41,
+      "identity": {
+        "platform": "Linux",
+        "runtime": "libxl.so",
+        "sha256": {
+          "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+          "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29",
+          "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+          "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+          "extlibs": "31e73d6546eedb1eec07bd4787eefe5769747e1c238876aaa4426da0e205ce2e"
+        }
+      },
+      "workloadVersion": 4,
+      "benchmark": "9726224ab84393b71c749dfd11721b4c783c7ec339900be1180487f011ef43f1"
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "compare717/compare.py": "7427f240c2fc783d83e8e8424b6d350731a0e925672ef80934a37eda159da77f",
+    "compare717/win2/unit.log": "4120a7bcee8ced50a5338c0a4a843e5d296c5d51c45f2af8612bf6c109ce2c49",
+    "compare717/widths.py": "c3060401ac7a7a1bd709b19351b732a10d2a4039608f3b0bacb30571215bd54e",
+    "compare717/phone1.log": "211e606845361d4199674c8a453040559ba93e5fc002481279d9af4f2602f801",
+    "compare717/phone1/widths.log": "8b878bb09c823c076e05a64a64af9d498a6b90723af9fcfc19ab01083c58a6cb",
+    "compare717/win2/windows-desktop-test.log": "5c5180ded993b1d1adbaebe46381cc4932fa289f0ce37f71ff503be9773b24f6",
+    "compare717/win2/windows-mobile-test.log": "5c5180ded993b1d1adbaebe46381cc4932fa289f0ce37f71ff503be9773b24f6",
+    "compare717/win2/windows-desktop-screen.png": "89dc8b932996d99bad2c48c4055d99bbf3ac173d01c96cbdd3ac8767e7d4f1fd",
+    "compare717/phone1/windows.png": "581d3644546be0990e80dea4602eb6360225db0ed75dad772a0a8b4a3851161f",
+    "compare717/win2/xrt25-windows.html": "b5527531591fe4e0035eba1485b0411fdd7bc30208f41cb3b0f95b739f758090",
+    "identity715/win1/xrt25-windows.html": "898c64a4daa38b66b17b355ea60014cba9b7c6eeab037b63ccfff744f13c27b9",
+    "compare717/win2.log": "7eb042103a83612c638602e2d14da09d83f9126b89896112c9fa5d46bac74093",
+    "release700/suite7/report.json": "fe68a5e783d483f15d73d23b4b8b6222d7aad41f902ac82018ce01b0bbf44c27",
+    "release700/suite7-replay.json": "218c165c639ec9880a19d2a5368726785ac68fabe4d124423a5690022a94be48",
+    "compare717/linux2/linux-desktop-test.log": "8bca8acce70ec02b5165809b5e53193ef315c8abc3211c5006f6b29a7e5d4af1",
+    "compare717/linux2/linux-mobile-test.log": "8bca8acce70ec02b5165809b5e53193ef315c8abc3211c5006f6b29a7e5d4af1",
+    "compare717/linux2/linux-desktop-screen.png": "0e4d8640eb78794a866c4e53b34b0a03e1ffaa8801e2b2aaccc391a28b4d2932",
+    "compare717/phone1/linux.png": "ac8b4af9d9cea452f8dddad86de3d85fa68931ed4ceee66a631ceee322cad88e",
+    "compare717/linux2/xrt25-linux.html": "66843d49eb0baa82bc119ea685f36c3e530ee3ff7c732b413b959081a54ba422",
+    "identity715/linux2/xrt25-linux.html": "7b874feee9a1aa13a2ba9481f21e267553ddda07a0c8df7cac808ecbb4107fc2",
+    "compare717/linux2.log": "51b21e4a860616f16cf9dd35e87351041587d36b5e2a04aa241a0e679c296a6b",
+    "bench702/full1/report.json": "9726224ab84393b71c749dfd11721b4c783c7ec339900be1180487f011ef43f1",
+    "bench702/full1/pairs.json": "bc7c0bfdc815ea97b7283dde3fe4394576a9a6c2de0fc27e78b5ea3f6b7a7b5b"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "1e99dd7c715464325c65da12f774f218b846e2bb7d0ded58d361da8c297d8193",
+    "tools/xrt_bench_report.html": "7dad569d0d727b282b831092a3325758f30729a3b1e820d099af1719b887675a",
+    "tools/test_check_xrt_bench.py": "a95943a26762c36b5a04e3236c4c75e9fd871b2dd55bb94480adf8d406705436"
+  }
+}
