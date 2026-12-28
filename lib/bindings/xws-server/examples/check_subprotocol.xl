@@ -1,0 +1,29 @@
+// xl run lib/bindings/xws-server/examples/check_subprotocol.xl
+// 在内存中解析一次握手。预期输出 chat.v1 false、chat.v2 true。
+import "xhttp" as http
+import "xws-server" as websocket
+
+func showSelection(websocket.RequestHandshakeView handshake)
+    // 客户端提出了两个选项。这里检查服务端最后选中的那一个。
+    println("chat.v1", handshake.matchesProtocol("chat.v1"))
+    println("chat.v2", handshake.matchesProtocol("chat.v2"))
+end
+
+func main(...) as int
+    bytes head = b"GET /chat HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Protocol: chat.v1, chat.v2\r\n\r\n"
+    auto exchange = http.Http1ServerExchange.open()
+    try
+        auto state, consumed = exchange.feed(head)
+        assert state == http.XHTTP1_SERVER_FEED_COMPLETE and consumed == c_size(head.length)
+        auto request = exchange.request()
+        if request == null then throw RuntimeError "missing request" end
+        try
+            websocket.Server.withHandshake(request, websocket.Server.defaults(), "chat.v2", showSelection)
+        finally
+            request.close()
+        end
+    finally
+        exchange.close()
+    end
+    return 0
+end

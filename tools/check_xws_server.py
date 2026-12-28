@@ -21,6 +21,7 @@ CONTRACTS = {
 }
 
 EXAMPLES = {
+    "check_subprotocol": "chat.v1 false\nchat.v2 true",
     "version_required": "426 websocket 13",
     "configure_server": "1 true", "upgrade_over_loopback": "101 ready",
     "add_upgrade_headers": "101 demo-42", "select_deflate_window": "13 12",

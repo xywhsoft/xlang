@@ -80,6 +80,7 @@ export extern "const xwsconn*" class UpgradeConnectionView @header("xlang_xws_se
     extern "xl6XwsState" @no_raise get state() as c_uint
     extern "xl6XwsRole" @no_raise get role() as c_uint
     extern "xrtWsConnProtocol" @no_raise @c_result("text_view") func protocol() as string?
+    extern "xl6XwsUpgradeMatchesProtocol" @no_raise @c_text_view(0) func matchesProtocol(string expected) as bool
 end
 
 export extern "xwsserverresult*" class UpgradeResult @header("xlang_xws_server.h") @lifetime("owned") @policy("xl6XwsUpgradeResultPolicy")
@@ -97,6 +98,7 @@ export extern "const xwsserverhandshake*" class HandshakeView @header("xlang_xws
     extern "xl6XwsServerWithReply" @no_raise @c_sync_callback(0,-1,0,"first","xlang_xws_server.h") @c_result("bool_status") func withReply(InspectReply inspect)
     extern "xl6XwsServerHandshakeAccept" @no_raise @c_result("text_view") func accept() as string
     extern "xl6XwsServerHandshakeProtocol" @no_raise @c_result("text_view") func protocol() as string?
+    extern "xl6XwsServerHandshakeMatchesProtocol" @no_raise @c_text_view(0) func matchesProtocol(string expected) as bool
     extern "xl6XwsServerHandshakeExtensions" @no_raise @c_result("text_view") func extensions() as string?
     extern "DeflateEnabled" @c_field get deflateEnabled() as bool
     extern "xl6XwsServerHandshakeDeflate" @no_raise @c_output(1) func deflate() as ws.DeflateNegotiation

@@ -99,6 +99,7 @@ func serve(NetEngine engine, Observed seen, sem closed, sem released) as http.Ht
                 assert request.method() == "GET" and not connection.secure
                 assert params.count == c_size(1) and params.value("missing") == null
                 assert (handshake.protocol() ?? "") == "chat"
+                assert handshake.matchesProtocol("chat") and not handshake.matchesProtocol("Chat")
                 seen.params = params
                 seen.handshake = handshake
                 seen.authorized += 1
@@ -231,7 +232,12 @@ func checkExpired(Observed seen)
     catch Error
         stale += 1
     end
-    assert stale == 4
+    try
+        handshake.matchesProtocol("chat")
+    catch Error
+        stale += 1
+    end
+    assert stale == 5
 end
 
 func main(...) as int

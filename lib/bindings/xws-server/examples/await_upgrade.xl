@@ -5,6 +5,12 @@ import "xws-server" as websocket
 import "xws" as ws
 import "./loopback_wire.xl" as wire
 
+// 回调只借用视图。直接比较子协议，不需要带出字符串。
+func checkProtocol(websocket.UpgradeConnectionView? view)
+    if view == null then throw RuntimeError "connection missing" end
+    assert view.matchesProtocol("demo.v1")
+end
+
 func takeUpgrade(websocket.UpgradeFuture pending) as ws.Connection
     try
         assert pending.waitFor(5000) == ws.XWAIT_OK
@@ -14,11 +20,7 @@ func takeUpgrade(websocket.UpgradeFuture pending) as ws.Connection
         try
             auto info = result.info()
             assert info.HasConnection and info.State == ws.XWS_CONN_OPEN and info.Role == ws.XWS_ROLE_SERVER
-            // 协议文本通过只读视图访问。此时连接仍归结果持有。
-            result.withConnection(func(websocket.UpgradeConnectionView? view)
-                if view == null then throw RuntimeError "connection missing" end
-                assert (view.protocol() ?? "") == "demo.v1"
-            end)
+            result.withConnection(checkProtocol)
             // 取走连接后，它的生命周期由调用方管理。
             auto connection = result.takeConnection()
             if connection != null then return connection end

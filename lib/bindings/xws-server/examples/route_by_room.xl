@@ -14,7 +14,7 @@ func serve(NetEngine engine) as http.HttpServer
             authorize=func(http.HttpConnection connection, http.HttpRequestView request,
                            http.HttpRouteParams params, websocket.HandshakeView handshake) as bool
                 // 这里只演示房间选择，实际应用还应检查用户是否有权加入。
-                return params.matches("room", "public") and (handshake.protocol() ?? "") == "chat"
+                return params.matches("room", "public") and handshake.matchesProtocol("chat")
             end,
             open=func(http.HttpConnection original, ws.ConnectionView connection)
                 assert connection.text("ready") == ws.XNET_RESULT_OK

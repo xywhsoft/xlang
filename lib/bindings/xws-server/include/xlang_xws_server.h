@@ -193,6 +193,17 @@ static inline xstrview xl6XwsServerHandshakeAccept(const xwsserverhandshake* val
 }
 
 static inline xstrview xl6XwsServerHandshakeProtocol(const xwsserverhandshake* value) { return value->Protocol; }
+/* An empty offer cannot identify a negotiated subprotocol. */
+static inline bool xl6XwsServerHandshakeMatchesProtocol(const xwsserverhandshake* value, xstrview expected)
+{
+    return expected.Size && xrtStrEqual(value->Protocol, expected);
+}
+
+static inline bool xl6XwsUpgradeMatchesProtocol(const xwsconn* connection, xstrview expected)
+{
+    return expected.Size && xrtStrEqual(xrtWsConnProtocol(connection), expected);
+}
+
 static inline xstrview xl6XwsServerHandshakeExtensions(const xwsserverhandshake* value)
 {
     return value->DeflateEnabled ? (xstrview){value->Extensions, strlen(value->Extensions)} : (xstrview){0};

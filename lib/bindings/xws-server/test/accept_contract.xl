@@ -17,7 +17,13 @@ func checkOwnedReply(websocket.ServerConfig config)
         auto request = exchange.request()
         if request == null then throw RuntimeError "missing parsed Upgrade request" end
         try
+            websocket.Server.withHandshake(request, config, "", func(websocket.RequestHandshakeView empty)
+                assert not empty.matchesProtocol("") and not empty.matchesProtocol("chat")
+            end)
             websocket.Server.withHandshake(request, config, "chat", func(websocket.RequestHandshakeView verified)
+                assert verified.matchesProtocol("chat") and not verified.matchesProtocol("")
+                assert not verified.matchesProtocol("cha") and not verified.matchesProtocol("chat.v2")
+                assert not verified.matchesProtocol("CHAT") and not verified.matchesProtocol("chat\x00suffix")
                 reply = verified.reply()
             end)
         finally

@@ -9,6 +9,7 @@ end
 
 extern "xwsServerBenchHeap" @header("reference.h") @no_raise @c_output(0) func heap() as BenchHeap
 extern "xwsServerBenchRead" @header("reference.h") @no_raise @c_const(0) func readC(websocket.UpgradeResult result, c_int count, bool details) as bool
+extern "xwsServerBenchProtocol" @header("reference.h") @no_raise @c_const(0) func protocolC(websocket.UpgradeResult result, c_int count) as bool
 extern "xrtTimer" @header("xrt_decl.h") @no_raise func now() as c_double
 
 func inspect(websocket.UpgradeConnectionView? view)
@@ -16,11 +17,31 @@ func inspect(websocket.UpgradeConnectionView? view)
     assert view.state == ws.XWS_CONN_OPEN and view.role == ws.XWS_ROLE_SERVER
 end
 
-func measure(websocket.UpgradeResult result, bool native, bool details, bool snapshot, int count)
+func matchProtocol(websocket.UpgradeConnectionView? view)
+    if view == null then throw RuntimeError "missing view" end
+    assert view.matchesProtocol("demo.v1")
+end
+
+func copyProtocol(websocket.UpgradeConnectionView? view)
+    if view == null then throw RuntimeError "missing view" end
+    assert (view.protocol() ?? "") == "demo.v1"
+end
+
+func measure(websocket.UpgradeResult result, bool native, bool details, bool snapshot, bool protocol, bool copy, int count)
     auto before = heap()
     auto startTime = now()
-    if native then
+    if native and protocol then
+        assert protocolC(result, c_int(count))
+    elseif native then
         assert readC(result, c_int(count), details)
+    elseif copy then
+        for i in range(count)
+            result.withConnection(copyProtocol)
+        end
+    elseif protocol then
+        for i in range(count)
+            result.withConnection(matchProtocol)
+        end
     elseif snapshot then
         for i in range(count)
             auto info = result.info()
@@ -44,7 +65,10 @@ func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
     int warm = int(args[2])
-    assert warm > 0 and warm <= 1000 and (args[3] == "present" or args[3] == "inspect" or args[3] == "snapshot")
+    bool copy = args[3] == "protocol_copy"
+    bool protocol = copy or args[3] == "protocol"
+    assert warm > 0 and warm <= 1000
+    assert protocol or args[3] == "present" or args[3] == "inspect" or args[3] == "snapshot"
     bool native = args[1] == "c"
     bool details = args[3] != "present"
     bool snapshot = args[3] == "snapshot"
@@ -73,8 +97,8 @@ func main(...) as int
                     auto result = pending.result()
                     if result == null then throw RuntimeError "missing result" end
                     try
-                        measure(result, native, details, snapshot, 1)
-                        measure(result, native, details, snapshot, warm)
+                        measure(result, native, details, snapshot, protocol, copy, 1)
+                        measure(result, native, details, snapshot, protocol, copy, warm)
                         auto owned = result.takeConnection()
                         if owned == null then throw RuntimeError "result consumed by inspection" end
                         try

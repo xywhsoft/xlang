@@ -55,6 +55,8 @@ func inspectResult(websocket.UpgradeResult result)
         if view == null then throw RuntimeError "missing preview" end
         assert view.role == ws.XWS_ROLE_SERVER and view.state == ws.XWS_CONN_OPEN
         assert (view.protocol() ?? "") == "chat"
+        assert view.matchesProtocol("chat") and not view.matchesProtocol("Chat")
+        assert not view.matchesProtocol("") and not view.matchesProtocol("chat\x00suffix")
         saved = view
     end)
     auto stale = saved
@@ -62,6 +64,13 @@ func inspectResult(websocket.UpgradeResult result)
     bool expired = false
     try
         auto unused = stale.role
+    catch ValueError
+        expired = true
+    end
+    assert expired
+    expired = false
+    try
+        stale.matchesProtocol("chat")
     catch ValueError
         expired = true
     end
@@ -96,6 +105,7 @@ func verifyTransfer(websocket.UpgradeFuture pending, TcpStream peer)
             if view == null then throw RuntimeError "unexpected empty preview" end
             taken = second.takeConnection()
             assert not second.hasConnection and (view.protocol() ?? "") == "chat"
+        assert view.matchesProtocol("chat")
         end)
         auto connection = taken
         if connection == null then throw RuntimeError "missing connection" end

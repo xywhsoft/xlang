@@ -13,6 +13,7 @@
 5. [等待升级并取走连接](examples/await_upgrade.xl) 在请求 Worker 调用 `Server.upgradeAsync`，把 Future 交给主线程等待。主线程取走连接，在关闭结果和 Future 后发送消息。运行 `./xl run extlibs/xws-server/examples/await_upgrade.xl`，预期输出 `101 ready`。
 6. [按房间注册路由](examples/route_by_room.xl) 通过 `HttpServerRouter` 为多个房间注册一条 WebSocket 路由。运行 `./xl run extlibs/xws-server/examples/route_by_room.xl`，预期输出 `403 101 ready`。授权回调用 `params.matches("room", "public")` 直接检查房间名，无需复制路由参数。第一个请求被拒绝，第二个完成握手并收到问候消息。
 7. [拒绝旧版本握手](examples/version_required.xl) 在握手错误回调中用 `Server.reject` 回复，客户端从 HTTP 426 中读出当前支持的协议与版本。运行 `./xl run extlibs/xws-server/examples/version_required.xl`，预期输出 `426 websocket 13`。
+8. [判断选中的子协议](examples/check_subprotocol.xl) 用内存中的请求演示协商结果。运行 `./xl run extlibs/xws-server/examples/check_subprotocol.xl`，依次输出 `chat.v1 false` 和 `chat.v2 true`。
 
 ## 固定路由
 
@@ -45,3 +46,9 @@
 `Server.withHandshake` 和 `Server.upgrade` 都可接收同步的 `selectDeflate` 策略。XRT 先给出默认响应，策略可以在回调中修改响应，并以 `true` 提交给 XRT 校验。返回 `false` 表示主动放弃本次压缩协商，抛出异常会终止握手。报价和响应视图随回调退出失效。
 
 [TLS 和压缩验收程序](test/wss_contract.xl) 使用配套回环证书验证主机名和 HTTP/1.1 ALPN，通过同一策略限制窗口并解压校验服务端发送的 WebSocket 帧。
+
+## 判断协商结果
+
+握手视图和升级结果的连接视图都提供 `matchesProtocol(expected)`。它按字节比较选中的一个子协议，区分大小写。客户端提供的候选列表中包含某个名称，并不保证最终选中它。没有协商子协议或传入空串时返回 `false`。
+
+只需判断是否为已知协议时，可在回调内直接调用 `handshake.matchesProtocol("chat")`。需要记录实际名称时，用 `protocol()` 取得独立字符串。两种调用都要求视图仍在有效期内。查看[路由授权](examples/route_by_room.xl)和[移交前检查连接](examples/await_upgrade.xl)。

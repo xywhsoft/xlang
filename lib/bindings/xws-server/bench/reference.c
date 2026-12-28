@@ -149,6 +149,15 @@ bool xwsServerBenchNegotiate(const xhttpserverrequest* request, const XL6XwsServ
 
 
 /* This loop owns a single result and never races a transfer. */
+bool xwsServerBenchProtocol(const xwsserverresult* result, int count)
+{
+    for (int i = 0; i < count; ++i) {
+        const xwsconn* connection = xrtWsServerResultConnection(result);
+        if (!connection || !xrtStrEqual(xrtWsConnProtocol(connection), XRT_STR_LITERAL("demo.v1"))) return false;
+    }
+    return true;
+}
+
 bool xwsServerBenchRead(const xwsserverresult* result, int count, bool details)
 {
     for (int i = 0; i < count; ++i) {
