@@ -2,6 +2,29 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 读取订单日志的提交位置
+
+[订单续读](examples/resume_orders.xl)使用一段带文件签名的 v4 测试数据。两个 XID 事件分别结束在
+31 和 58 字节处，最后一个 STOP 事件结束在 77 字节处。范例只在读到提交时保存位置，
+从 58 继续时读到 STOP。整个过程不连接服务器。
+
+- `readBinlogEvent(image, offset=4)` 读取未加密的 v4 文件镜像中的一条事件。
+  从文件开头传入完整字节串。偏移量以字节计，从 0 起算。起始 4 字节是文件签名。
+  刚好抵达末尾时返回 `null`。签名、偏移、事件长度或 XID 大小不正确会抛出 `ValueError`。
+  调用方应使用上一个事件的 `nextOffset` 继续，函数不会从头扫描来确认任意偏移是否为事件边界。
+- `BinlogEvent` 保留类型、时间戳、源服务器 ID、事件长度和标志。
+  `nextPosition` 是头部记录的服务器位置，允许为 0。`nextOffset` 是下一个事件在这份镜像里的偏移。
+  在轮转、截取或位置为 0 时，不能直接用前者在当前文件中寻址。
+  只有 `BINLOG_XID_EVENT` 读取 64 位无符号 `transactionId`。允许额外 4 字节校验尾部，
+  不验证校验值。其他非零事件类型仅检查公共头和声明长度，未解码行、压缩数据或 SQL。
+- `ReplicationCheckpoint(filename, position, replicaId, flags=0, semiSync=false)`
+  在本地创建 Connector/C 复制句柄，写入并读回五项设置，再释放句柄。结果可独立保留。
+  文件名非空且无 NUL，位置为 4 到 4294967295，副本 ID 为 1 到 4294967295。
+  标志限 0 到 65535。两个锁定版本以 16 位保存标志，故传入高位常量
+  `MARIADB_RPL_IGNORE_HEARTBEAT` 会报错。该快照不持久化进度，也不会启动复制。
+- 仅提供上述内存读取与参数回读。锁定的 Windows 客户端在独立测试中打开本地复制日志时异常退出，
+  本库未调用该文件打开路径。原生事件抓取、校验和、行提取和实际复制仍待验收。
+
 ## 包裹标签和动态列
 
 [包裹标签](examples/parcel_labels.xl)在离线环境下把货位和数量打包，关闭原对象后再从字节串恢复。补货后 B5 有 23 件，按每箱 12 件需要 2 箱。程序在缺少动态列支持时用普通字段计算箱数。可用 `mysql.dynamicColumnsAvailable()` 查询当前构建。锁定的 Windows Connector/C 3.4.11 支持动态列，Linux 3.4.9 客户端没有相关导出，创建对象、比较列名和转换字段会抛出 `RuntimeError`。

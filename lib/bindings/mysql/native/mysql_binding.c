@@ -104,6 +104,7 @@ static void copy_error(MysqlQuery *query, unsigned int code, const char *state, 
 }
 
 #include "mysql_attributes.inc"
+#include "mysql_binlog.inc"
 #include "mysql_dynamic.inc"
 #include "mysql_charset.inc"
 #include "mysql_statement.inc"

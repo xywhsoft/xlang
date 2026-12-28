@@ -1,0 +1,85 @@
+extern "xl_mysql_replica_new" @header("mysql_binding_abi.h") @no_raise func _replicaNew() as point
+extern "xl_mysql_replica_close" @header("mysql_binding_abi.h") @no_raise func _replicaClose(point handle)
+extern "xl_mysql_replica_set" @header("mysql_binding_abi.h") @no_raise func _replicaSet(point handle, string name, c_uint position, c_uint replica, c_uint flags, c_int semi) as c_int
+extern "xl_mysql_replica_get" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,1,2,3,4) func _replicaGet(point handle) as (c_int,c_ulong,c_uint,c_uint,c_uint)
+extern "xl_mysql_replica_name" @no_raise func _replicaName(point handle) as string
+extern "xl_mysql_replica_errno" @header("mysql_binding_abi.h") @no_raise func _replicaErrno(point handle) as c_uint
+extern "xl_mysql_replica_error" @no_raise func _replicaError(point handle) as string
+extern "xl_mysql_binlog_header" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,3,4,5,6,7,8) func _binlogHeader(bytes data, c_size offset) as (c_int,c_uint,c_uint,c_uint,c_uint,c_uint,uint64)
+
+export const int MARIADB_RPL_BINLOG_DUMP_NON_BLOCK = 1
+export const int MARIADB_RPL_BINLOG_SEND_ANNOTATE_ROWS = 2
+export const int MARIADB_RPL_IGNORE_HEARTBEAT = 131072
+export const int BINLOG_QUERY_EVENT = 2
+export const int BINLOG_STOP_EVENT = 3
+export const int BINLOG_ROTATE_EVENT = 4
+export const int BINLOG_FORMAT_DESCRIPTION_EVENT = 15
+export const int BINLOG_XID_EVENT = 16
+export const int BINLOG_TABLE_MAP_EVENT = 19
+
+// Independent values copied from the five options readable in Connector/C.
+export class ReplicationCheckpoint
+    string filename
+    int position
+    int replicaId
+    int flags
+    bool semiSync
+
+    create(string filename, int position, int replicaId, int flags=0, bool semiSync=false)
+        _text(filename)
+        if filename == "" or string.byteLen(filename) > 4294967295 then throw ValueError "Invalid binlog filename" end
+        if position < 4 or position > 4294967295 then throw ValueError "Invalid binlog position" end
+        if replicaId < 1 or replicaId > 4294967295 then throw ValueError "Invalid replica ID" end
+        // Both pinned SDKs store only the low 16 protocol bits.
+        if flags < 0 or flags > 65535 then throw ValueError "Invalid replication flags" end
+        point rpl = _replicaNew()
+        if rpl == null then throw RuntimeError "Cannot initialize MySQL replication options" end
+        try
+            if _replicaSet(rpl, filename, c_uint(position), c_uint(replicaId), c_uint(flags), c_int(int(semiSync))) != 0 then
+                throw RuntimeError "Cannot set MySQL replication options " + string(int(_replicaErrno(rpl))) + " " + _replicaError(rpl)
+            end
+            auto status, start, server, options, semi = _replicaGet(rpl)
+            if status != 0 then throw RuntimeError "Cannot read MySQL replication options" end
+            self.filename = _replicaName(rpl)
+            if self.filename != filename then throw RuntimeError "Cannot read MySQL binlog name" end
+            self.position = int(start)
+            self.replicaId = int(server)
+            self.flags = int(options)
+            self.semiSync = semi != 0
+        finally
+            _replicaClose(rpl)
+        end
+    end
+end
+
+export class BinlogEvent
+    int kind
+    int timestamp
+    int serverId
+    int length
+    int nextPosition
+    int flags
+    int nextOffset
+    uint64 transactionId
+end
+
+// Read one common header from a complete plain v4 binlog image. File
+// offsets count actual bytes. The server's next position may be zero.
+export func readBinlogEvent(bytes image, int offset=4) as BinlogEvent?
+    if offset < 4 then throw ValueError "Invalid binlog offset" end
+    auto kind, timestamp, server, length, position, flags, xid = _binlogHeader(image, c_size(offset))
+    if kind == -1 then throw ValueError "Invalid binlog signature or offset" end
+    if kind == -2 then throw ValueError "Truncated or invalid binlog event" end
+    if kind == -3 then throw ValueError "Invalid XID event size" end
+    if kind == 0 then return null end
+    auto event = BinlogEvent()
+    event.kind = int(kind)
+    event.timestamp = int(timestamp)
+    event.serverId = int(server)
+    event.length = int(length)
+    event.nextPosition = int(position)
+    event.flags = int(flags)
+    event.nextOffset = offset + event.length
+    event.transactionId = xid
+    return event
+end

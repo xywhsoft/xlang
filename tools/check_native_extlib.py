@@ -849,6 +849,10 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/binlog_events.xl' in metadata['coverage']['tests']:
+            cases.update({'test/binlog_events.xl': 'MySQL binlog frames and SDK checkpoints ok',
+                          'test/binlog_errors.xl': 'MySQL binlog truncation and checkpoint guards ok',
+                          'examples/resume_orders.xl': 'Order log orders.000012 resumes at 58'})
         if 'test/dynamic_columns.xl' in metadata['coverage']['tests']:
             cases.update({'test/dynamic_columns.xl': 'MySQL dynamic column platform and batches ok',
                           'test/dynamic_errors.xl': 'MySQL dynamic column failure atomicity ok',

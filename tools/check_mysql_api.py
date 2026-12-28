@@ -25,6 +25,27 @@ DYNAMIC_TYPES = {
 }
 
 
+REPLICATION_OPTIONS = {
+    'mariadb_rpl_init_ex': 'MARIADB_RPL * (STDCALL *)(MYSQL *, unsigned int)',
+    'mariadb_rpl_close': 'void (STDCALL *)(MARIADB_RPL *)',
+    'mariadb_rpl_errno': 'uint32_t (STDCALL *)(MARIADB_RPL *)',
+    'mariadb_rpl_error': 'const char * (STDCALL *)(MARIADB_RPL *)',
+    'mariadb_rpl_optionsv': 'int (STDCALL *)(MARIADB_RPL *, enum mariadb_rpl_option, ...)',
+    'mariadb_rpl_get_optionsv': 'int (STDCALL *)(MARIADB_RPL *, enum mariadb_rpl_option, ...)',
+}
+
+
+def replication_exports(exports):
+    source = (MYSQL / 'native/mysql_binlog.inc').read_text(encoding='utf-8')
+    calls = set(re.findall(r'\b(mariadb_(?:free_rpl_event|rpl_\w+))\s*\(', source))
+    if calls != REPLICATION_OPTIONS.keys():
+        raise ValueError(f'Unchecked replication references: {sorted(calls ^ REPLICATION_OPTIONS.keys())}')
+    present = {name for name in exports if name.startswith('mariadb_rpl_') or name == 'mariadb_free_rpl_event'}
+    if missing := calls - present:
+        raise ValueError(f'Missing replication exports: {sorted(missing)}')
+    return {'referenced': sorted(calls), 'unmapped': sorted(present - calls)}
+
+
 def dynamic_exports(exports, windows):
     # mariadb_dyncol.h is separate from the main mysql.h inventory.
     source = (MYSQL / 'native/mysql_dynamic.inc').read_text(encoding='utf-8')
@@ -61,6 +82,15 @@ def check(sdk, includes, compiler, target, catalog):
                 'const char *, unsigned int, void *, const char *, const char *, const char *, '
                 'const char *, const char *)')
     bridge_signatures = {
+        'xl_mysql_replica_new': 'void *(*)(void)',
+        'xl_mysql_replica_close': 'void (*)(void *)',
+        'xl_mysql_replica_set': 'int (*)(void *, const char *, unsigned, unsigned, unsigned, int)',
+        'xl_mysql_replica_get': 'int (*)(void *, unsigned long *, unsigned *, unsigned *, unsigned *)',
+        'xl_mysql_replica_name': 'const char *(*)(void *)',
+        'xl_mysql_replica_errno': 'unsigned (*)(void *)',
+        'xl_mysql_replica_error': 'const char *(*)(void *)',
+        'xl_mysql_binlog_header': ('int (*)(const char *, size_t, size_t, unsigned *, unsigned *, '
+                                   'unsigned *, unsigned *, unsigned *, uint64_t *)'),
         'xl_mysql_open_tls': tls_open,
         'xl_mysql_async_open_tls': tls_open,
         'xl_mysql_change_user': 'int (*)(void *, const char *, const char *, const char *)',
@@ -105,6 +135,10 @@ def check(sdk, includes, compiler, target, catalog):
         raise ValueError('Unexpected dynamic column constants')
     lines.extend(['#ifdef _WIN32', '#include <ma_config.h>', 'typedef unsigned int uint;',
                   '#include <mariadb_dyncol.h>', '#endif'])
+    lines.append('#include <mariadb_rpl.h>')
+    for name, signature in REPLICATION_OPTIONS.items():
+        lines.append(f'_Static_assert(__builtin_types_compatible_p(__typeof__(&{name}), '
+                     f'{signature}), "{name}");')
     for name, value in constants.items():
         if name in DYNAMIC_TYPES:
             lines.extend(['#ifdef _WIN32',
@@ -113,7 +147,8 @@ def check(sdk, includes, compiler, target, catalog):
         if name == 'MYSQL_TYPE_VECTOR' and name not in enums:
             unavailable.append(name)
             continue
-        lines.append(f'_Static_assert({name} == {value}, "{name}");')
+        sdk_name = name.removeprefix('BINLOG_')
+        lines.append(f'_Static_assert({sdk_name} == {value}, "{name}");')
     subprocess.run([compiler, '-std=c11', '-x', 'c', '-fsyntax-only', '-I', MYSQL / 'include',
                     '-I', sdk, *options, '-'],
                    input='\n'.join(lines) + '\n', text=True, check=True)
@@ -128,11 +163,12 @@ def check(sdk, includes, compiler, target, catalog):
     return {
         'scope': 'mysql.h and included SDK headers. Native references include helpers, not a parity ratio.',
         'header_sha256': {name: hashlib.sha256((sdk / name).read_bytes()).hexdigest()
-                          for name in ('mysql.h', 'mariadb_com.h', 'mariadb_stmt.h')},
+                          for name in ('mysql.h', 'mariadb_com.h', 'mariadb_stmt.h', 'mariadb_rpl.h')},
         'function_declarations': len(functions),
         'bridge_signatures_checked': bridge_signatures,
         'direct_signatures_checked': {name: functions[name] for name in sorted(checked)},
         'constants_checked': len(constants) - len(unavailable) - len(DYNAMIC_TYPES),
+        'replication_signatures_checked': REPLICATION_OPTIONS,
         'dynamic_constants_windows_only': DYNAMIC_TYPES,
         'constants_absent_in_sdk': unavailable,
         'native_references': sorted(calls),
@@ -191,6 +227,7 @@ def check_library(report, library, objdump, target):
                                       text=True, errors='replace')
     exports = exported_names(listing, windows)
     result = compare_exports(report, exports)
+    result['replication'] = replication_exports(exports)
     result['dynamic_columns'] = dynamic_exports(exports, windows)
     result.update(platform='win_x64' if windows else 'linux_x64',
                   sha256=hashlib.sha256(data).hexdigest())

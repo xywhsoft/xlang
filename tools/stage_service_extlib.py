@@ -382,7 +382,7 @@ def main():
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
-                        'sciter': '2.44.0', 'webview': '2.16.0', 'mysql': '2.32.0', 'glad': '2.1.7',
+                        'sciter': '2.44.0', 'webview': '2.16.0', 'mysql': '2.33.0', 'glad': '2.1.7',
                         'imgui': '2.36.0', 'mongodb': '2.62.0', 'jieba': '2.20.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.16.0' if glad_profile == 'compatibility' else
@@ -665,7 +665,7 @@ def main():
         manifest['loadlibs'].append(vendor_link)
         manifest['artifact']['xlSources'].extend(('src/statement.xl', 'src/fields.xl', 'src/rows.xl', 'src/async.xl',
                                                   'src/charset.xl', 'src/attributes.xl', 'src/metrics.xl',
-                                                  'src/dynamic.xl'))
+                                                  'src/dynamic.xl', 'src/binlog.xl'))
         manifest['coverage']['tests'].extend(('examples/prepared_query.xl', 'test/prepared.xl',
                                               'test/statement_attributes.xl', 'test/statement_lifetime.xl',
                                               'test/transactions.xl', 'examples/read_pages.xl', 'test/rows.xl',
@@ -686,6 +686,8 @@ def main():
                                               'examples/check_import.xl',
                                               'test/catalog.xl', 'test/catalog_errors.xl',
                                               'test/thread_scope.xl', 'test/thread_errors.xl',
+                                              'test/binlog_events.xl', 'test/binlog_errors.xl',
+                                              'examples/resume_orders.xl',
                                               'test/dynamic_columns.xl', 'test/dynamic_errors.xl',
                                               'test/dynamic_types.xl', 'examples/parcel_labels.xl',
                                               'examples/label_workers.xl',

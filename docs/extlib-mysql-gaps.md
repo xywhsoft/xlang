@@ -1,8 +1,30 @@
-# MySQL 2.32.0 客户端接口核对
+# MySQL 2.33.0 客户端接口核对
 
-本轮将 Windows x64 的 MariaDB Connector/C 3.4.11 头文件与同版 DLL 对照。
-Linux 一栏只比较 2.30.0 Linux 候选包内 Connector/C 3.4.9 的 ELF 导出名称。
-这次比对没有运行 Linux 2.32.0，也没有把 Windows 的头文件检查结果算到 Linux。
+Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9 头文件与同版 ELF 库。
+两端均做了签名编译和符号核对。本文没有将交叉编译计入 Linux 运行验收。
+
+## 复制检查点与事件边界
+
+[订单续读](../lib/bindings/mysql/examples/resume_orders.xl)从两次提交中选取最后一次，
+按第 58 字节的检查点读到停止事件。详见[使用限制](../lib/bindings/mysql/README.md#读取订单日志的提交位置)。
+
+| 证据 | Windows 3.4.11 | Linux 3.4.9 |
+| --- | ---: | ---: |
+| 主头文件声明去重 | 236 | 235 |
+| 直接签名、桥接签名 | 20、20 | 20、20 |
+| 普通常量，含 9 个事件及复制常量 | 85 | 84 |
+| 独立复制头文件导出中有引用且签名通过 | 6 / 10 | 6 / 10 |
+
+`mariadb_rpl_init_ex`、`mariadb_rpl_close` 管理本地句柄，
+`mariadb_rpl_optionsv`、`mariadb_rpl_get_optionsv` 处理文件名、位置、副本 ID、标志和半同步设置。
+`mariadb_rpl_errno`、`mariadb_rpl_error` 读取诊断，已核对无错误状态，尚未注入客户端内部分配失败。
+两个版本的标志字段都是 16 位。Windows 原生测试检查文件名独立副本、64 轮创建与释放、51 个长度前缀，
+并验证无效参数不会覆盖已有设置。Linux 头文件缺少 `MYSQL_TYPE_VECTOR`。
+
+单独的 Windows C 程序对 77 字节样本使用本地文件模式，进入 `mariadb_rpl_open` 后未正常返回。
+没有认定异常的根因。当前离线解析仅处理明文 v4 公共头和 XID。
+`mariadb_rpl_open`、`mariadb_rpl_fetch`、`mariadb_free_rpl_event`、`mariadb_rpl_extract_rows`
+均未计入已映射项。复制头文件清单与主头文件分开统计。
 
 ## 动态列
 
@@ -40,7 +62,7 @@ Linux 3.4.9 的对照库没有动态列导出。Windows 禁用动态列后的模
 ## 主头文件与运行库
 
 [接口检查工具](../tools/check_mysql_api.py)从 `mysql.h` 及其包含的 SDK 头文件取得
-236 个不同的函数声明，检查 20 个直接调用签名、12 个桥接签名和 76 个常量。Windows 另核对 10 个动态列常量。
+236 个不同的函数声明，检查 20 个直接调用签名、20 个桥接签名和 85 个常量。Windows 另核对 10 个动态列常量。
 原生代码中另有 171 个 SDK 函数引用，其中 4 个也有直接声明。以下按函数名去重。
 
 | Windows 声明分组 | 数量 | 检查范围 |
@@ -59,7 +81,7 @@ Linux 3.4.9 的对照库没有动态列导出。Windows 禁用动态列后的模
 Windows 有 35 个，Linux 对照库有 15 个，两者的差集为
 `mariadb_dyncol.h` 的 20 个 `mariadb_dyncol_*` 名称。两端均有复制事件相关的
 10 个名称。其余 5 个名称涉及 I/O 回调、TLS 清理、字符集和预处理语句数据。
-不能直接把这些名称加到函数总数中。动态列单列在上表，复制事件仍待接入及验证。
+不能直接把这些名称加到函数总数中。动态列与复制接口分别列出，未并入主头文件分母。
 
 ## 复核方法
 

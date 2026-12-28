@@ -1,0 +1,26 @@
+import mysql
+
+func main(...)
+    bytes image = b"\xfe\x62\x69\x6e\xff\xff\xff\xff\x10\xff\xff\xff\xff\x1f\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x1e\x85\x66\xc7\x11\x00\x00\x00\x14\x00\x00\x00\x37\x00\x00\x00\x00\x00\x5a"
+    auto first = mysql.readBinlogEvent(image)
+    if first == null then throw RuntimeError "Missing transaction" end
+    assert first.kind == mysql.BINLOG_XID_EVENT and first.length == 31
+    assert first.timestamp == 4294967295 and first.serverId == 4294967295
+    assert first.flags == 65535 and first.nextPosition == 0 and first.nextOffset == 35
+    assert first.transactionId == uint64(18446744073709551615)
+    auto next = mysql.readBinlogEvent(image, first.nextOffset)
+    if next == null then throw RuntimeError "Missing unrecognized event" end
+    assert next.kind == 199 and next.serverId == 17 and next.length == 20
+    assert next.nextPosition == 55 and next.nextOffset == 55 and next.transactionId == uint64(0)
+    assert mysql.readBinlogEvent(image, next.nextOffset) == null
+    assert mysql.readBinlogEvent(b"\xfe\x62\x69\x6e") == null
+    auto one = mysql.ReplicationCheckpoint("调度.000120", 4294967295, 4294967295, 65535, true)
+    for i in range(80)
+        auto current = mysql.ReplicationCheckpoint("run." + string(i), i + 4, 800 + i)
+        assert current.position == i + 4 and current.replicaId == 800 + i
+        assert current.flags == 0 and not current.semiSync
+    end
+    assert one.filename == "调度.000120" and one.position == 4294967295
+    assert one.replicaId == 4294967295 and one.flags == 65535 and one.semiSync
+    println("MySQL binlog frames and SDK checkpoints ok")
+end

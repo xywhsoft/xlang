@@ -2,7 +2,7 @@
 
 import unittest
 
-from check_mysql_api import compare_exports, dynamic_exports, exported_names
+from check_mysql_api import compare_exports, dynamic_exports, exported_names, replication_exports
 
 
 class RuntimeSymbols(unittest.TestCase):
@@ -28,6 +28,16 @@ class RuntimeSymbols(unittest.TestCase):
 4567 g    DO .data 0004 CURRENT library_data
 """
         self.assertEqual(exported_names(data, False), {'mysql_eof', 'weak_export', 'library_data'})
+
+    def test_replication_options_and_event_reader_are_distinct(self):
+        used = {'mariadb_rpl_' + name for name in
+                ('init_ex', 'close', 'errno', 'error', 'optionsv', 'get_optionsv')}
+        pending = {'mariadb_rpl_open', 'mariadb_rpl_fetch', 'mariadb_free_rpl_event', 'mariadb_rpl_extract_rows'}
+        report = replication_exports(used | pending | {'mysql_init'})
+        self.assertEqual(report, {'referenced': sorted(used), 'unmapped': sorted(pending)})
+        for function in used:
+            with self.assertRaisesRegex(ValueError, function):
+                replication_exports(used - {function})
 
     def test_dynamic_columns_are_separate_and_platform_specific(self):
         self.assertEqual(dynamic_exports({'mysql_init'}, False), {'supported': False, 'exports': []})

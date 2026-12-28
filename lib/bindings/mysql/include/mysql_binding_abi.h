@@ -14,6 +14,18 @@ void *xl_mysql_async_open_tls(const char *host, unsigned int port, const char *u
                               const char *key, const char *ciphers);
 int xl_mysql_field_length(const char *row, size_t length, size_t offset, int copy,
                           size_t *next, uint64_t *value, unsigned long *raw, void **field);
+void *xl_mysql_replica_new(void);
+void xl_mysql_replica_close(void *handle);
+int xl_mysql_replica_set(void *handle, const char *name, unsigned position,
+                         unsigned replica, unsigned flags, int semi);
+int xl_mysql_replica_get(void *handle, unsigned long *position, unsigned *replica,
+                         unsigned *flags, unsigned *semi);
+const char *xl_mysql_replica_name(void *handle);
+unsigned xl_mysql_replica_errno(void *handle);
+const char *xl_mysql_replica_error(void *handle);
+int xl_mysql_binlog_header(const char *data, size_t size, size_t offset,
+                           unsigned *timestamp, unsigned *server, unsigned *length,
+                           unsigned *next, unsigned *flags, uint64_t *transaction);
 int xl_mysql_dyn_restore(void *handle, const char *data, size_t size);
 int xl_mysql_dyn_available(void);
 void *xl_mysql_dyn_new(int named, unsigned slots);

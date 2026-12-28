@@ -1,0 +1,43 @@
+import mysql
+
+func rejectFrame(bytes image, int offset=4)
+    try
+        mysql.readBinlogEvent(image, offset)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected a binlog framing error"
+end
+
+func rejectPlan(string name, int position, int replica, int flags=0)
+    try
+        mysql.ReplicationCheckpoint(name, position, replica, flags)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Expected a replication option error"
+end
+
+func main(...)
+    rejectPlan("", 4, 1)
+    rejectPlan("a\0b", 4, 1)
+    rejectPlan("a", 3, 1)
+    rejectPlan("a", 4294967296, 1)
+    rejectPlan("a", 4, 0)
+    rejectPlan("a", 4, 4294967296)
+    rejectPlan("a", 4, 1, -1)
+    rejectPlan("a", 4, 1, 65536)
+    rejectPlan("a", 4, 1, mysql.MARIADB_RPL_IGNORE_HEARTBEAT)
+    rejectPlan("a", 4, 1, 4294967296)
+    rejectFrame(b"")
+    rejectFrame(b"abcd")
+    rejectFrame(b"\xfe\x62in", -1)
+    rejectFrame(b"\xfe\x62in", 5)
+    rejectFrame(b"\xfe\x62\x69\x6e\x00\x1e\x85\x66\x10\x11\x00\x00\x00\x1b\x00\x00\x00\x1f\x00\x00\x00\x00")
+    rejectFrame(b"\xfe\x62\x69\x6e\x00\x1e\x85\x66\x10\x11\x00\x00\x00\x1b\x00\x00\x00\x1f\x00\x00\x00\x00\x00\x65\x00\x00\x00\x00\x00\x00")
+    rejectFrame(b"\xfe\x62\x69\x6e\x00\x1e\x85\x66\x00\x11\x00\x00\x00\x13\x00\x00\x00\x17\x00\x00\x00\x00\x00")
+    rejectFrame(b"\xfe\x62\x69\x6e\x00\x1e\x85\x66\x10\x11\x00\x00\x00\x16\x00\x00\x00\x1a\x00\x00\x00\x00\x00\x62\x61\x64")
+    rejectFrame(b"\xfe\x62\x69\x6e\x00\x1e\x85\x66\x02\x11\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00")
+    rejectFrame(b"\xfe\x62\x69\x6e\x00\x1e\x85\x66\x02\x11\x00\x00\x00\x12\x00\x00\x00\x00\x00\x00\x00\x00\x00")
+    println("MySQL binlog truncation and checkpoint guards ok")
+end
