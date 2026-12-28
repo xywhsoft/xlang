@@ -1,0 +1,306 @@
+{
+  "platform": "win_x64",
+  "installed": false,
+  "packages": {
+    "faiss": {
+      "provenance": "core-ml-faiss-typed-win-x64-20261227.json",
+      "archiveSha256": "837703edfba8695fd9dc92edb3bba3c8b6d7ca7be0ae51af2261c8602695219b",
+      "nativeSha256": "a0f1b86e3c5e7b4c835d23cd003a78ad74314fb4099e7e54e2c5887f24637d54",
+      "version": "2.0.0"
+    },
+    "hnswlib": {
+      "provenance": "core-ml-hnswlib-persistence-win-x64-20261228.json",
+      "archiveSha256": "cec4cd52549aa2d4aa486438207f4a9ca335b9131a6ebaae44d4302be8578cae",
+      "nativeSha256": "6b150a9d537b106594ace44c713ad48ad26c8b5d3e5262e9022db9871ff8668b",
+      "version": "2.1.0"
+    }
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "builders": {
+    "tools/check_vector_recall.py": "464e570b9431e04e58205fa869e347ecad72ab6b9738b0b834051eb23d0485e9",
+    "tools/fixtures/vector_recall.xl": "036b7acf081ef9e9daafdd442d60eeeebf8b8b8724955bce2ecac6829bcafe5c",
+    "tools/check_core_progress.py": "b552c94a7ce8bbbb71d6ee088d1132d7768a7e39b4b8a5d5bf749fa214cbfa09",
+    "tools/check_ml_extlibs.py": "8d494e0791a7a128bd3d7624480c8d636f2d9f54f5a48f85ad330674854a5535"
+  },
+  "work": "C:/xlang-dev-materials/core-extlibs/vector-recall-igr5tl56",
+  "results": {
+    "AOT": {
+      "search": {
+        "faiss": {
+          "buildMs": 2163,
+          "curve": [
+            {
+              "parameter": 1,
+              "matched": 346,
+              "recallAt10": 0.2703125,
+              "medianMs": 55,
+              "runsMs": [
+                758,
+                153,
+                40,
+                34,
+                55
+              ]
+            },
+            {
+              "parameter": 4,
+              "matched": 799,
+              "recallAt10": 0.62421875,
+              "medianMs": 38,
+              "runsMs": [
+                38,
+                107,
+                36,
+                39,
+                35
+              ]
+            },
+            {
+              "parameter": 16,
+              "matched": 1205,
+              "recallAt10": 0.94140625,
+              "medianMs": 38,
+              "runsMs": [
+                39,
+                38,
+                38,
+                38,
+                38
+              ]
+            },
+            {
+              "parameter": 64,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 47,
+              "runsMs": [
+                46,
+                45,
+                47,
+                49,
+                49
+              ]
+            }
+          ]
+        },
+        "hnswlib": {
+          "buildMs": 1786,
+          "curve": [
+            {
+              "parameter": 10,
+              "matched": 1053,
+              "recallAt10": 0.82265625,
+              "medianMs": 95,
+              "runsMs": [
+                82,
+                75,
+                121,
+                95,
+                127
+              ]
+            },
+            {
+              "parameter": 32,
+              "matched": 1250,
+              "recallAt10": 0.9765625,
+              "medianMs": 87,
+              "runsMs": [
+                94,
+                179,
+                87,
+                48,
+                48
+              ]
+            },
+            {
+              "parameter": 100,
+              "matched": 1278,
+              "recallAt10": 0.9984375,
+              "medianMs": 53,
+              "runsMs": [
+                52,
+                49,
+                53,
+                54,
+                55
+              ]
+            },
+            {
+              "parameter": 256,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 60,
+              "runsMs": [
+                60,
+                58,
+                58,
+                62,
+                64
+              ]
+            }
+          ]
+        }
+      },
+      "logSha256": "a6bd43f208acab422c67e024262a0193b8614ff29219d6e9eba3bb801b296b0e",
+      "savedBytes": {
+        "vectors.faiss": 594499,
+        "vectors.hnsw": 1481200
+      }
+    },
+    "JIT": {
+      "search": {
+        "faiss": {
+          "buildMs": 6244,
+          "curve": [
+            {
+              "parameter": 1,
+              "matched": 346,
+              "recallAt10": 0.2703125,
+              "medianMs": 950,
+              "runsMs": [
+                649,
+                526,
+                965,
+                950,
+                1156
+              ]
+            },
+            {
+              "parameter": 4,
+              "matched": 799,
+              "recallAt10": 0.62421875,
+              "medianMs": 1173,
+              "runsMs": [
+                1173,
+                1054,
+                1144,
+                1293,
+                1289
+              ]
+            },
+            {
+              "parameter": 16,
+              "matched": 1205,
+              "recallAt10": 0.94140625,
+              "medianMs": 827,
+              "runsMs": [
+                1002,
+                1304,
+                827,
+                671,
+                769
+              ]
+            },
+            {
+              "parameter": 64,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 29,
+              "runsMs": [
+                30,
+                28,
+                29,
+                29,
+                30
+              ]
+            }
+          ]
+        },
+        "hnswlib": {
+          "buildMs": 919,
+          "curve": [
+            {
+              "parameter": 10,
+              "matched": 1053,
+              "recallAt10": 0.82265625,
+              "medianMs": 88,
+              "runsMs": [
+                20,
+                88,
+                100,
+                22,
+                99
+              ]
+            },
+            {
+              "parameter": 32,
+              "matched": 1250,
+              "recallAt10": 0.9765625,
+              "medianMs": 84,
+              "runsMs": [
+                84,
+                21,
+                96,
+                93,
+                18
+              ]
+            },
+            {
+              "parameter": 100,
+              "matched": 1278,
+              "recallAt10": 0.9984375,
+              "medianMs": 84,
+              "runsMs": [
+                124,
+                84,
+                88,
+                25,
+                69
+              ]
+            },
+            {
+              "parameter": 256,
+              "matched": 1280,
+              "recallAt10": 1.0,
+              "medianMs": 32,
+              "runsMs": [
+                91,
+                92,
+                31,
+                32,
+                30
+              ]
+            }
+          ]
+        }
+      },
+      "logSha256": "8adbd552ab3ba39899aa4769d30ab3ffc7f506e580e6ea785bcaab9e4f6838a4",
+      "savedBytes": {
+        "vectors.faiss": 594499,
+        "vectors.hnsw": 1481200
+      }
+    }
+  },
+  "data": {
+    "seed": 20261228,
+    "rows": 8192,
+    "dimensions": 16,
+    "removed": 5000000799,
+    "queries": 128,
+    "k": 10,
+    "metric": "squared L2",
+    "oracle": "Python exhaustive integers"
+  },
+  "method": {
+    "faiss": "IVFFlat 64 lists, probes, searchBatch",
+    "hnswlib": "M=12 efConstruction=100, efSearch, repeated search",
+    "timing": "ms per 128 queries after warmup, five runs, includes xlang result materialization",
+    "environment": {
+      "OMP_NUM_THREADS": 1,
+      "OPENBLAS_NUM_THREADS": 1
+    }
+  },
+  "checks": [
+    "check",
+    "AOT",
+    "JIT",
+    "delete, save and reload",
+    "unique labels and exact scores",
+    "same ordered results in JIT and AOT",
+    "top-10 recall on a fixed corpus"
+  ]
+}

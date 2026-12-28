@@ -1,0 +1,100 @@
+import faiss
+import hnswlib
+
+func report(int parameter, array<array<faiss.Hit>> result)
+    assert result.length == 128
+    for row in result
+        assert row.length == 10
+        string line = "faiss " + string(parameter)
+        for hit in row
+            assert hit.score == float(int(hit.score))
+            line += " " + string(hit.id) + " " + string(int(hit.score))
+        end
+        println(line)
+    end
+end
+
+func evaluateFaiss(array<array<float>> data, array<int> ids, array<array<float>> queries)
+    uint64 start = time.monotonic()
+    auto ivf = faiss.Index(16,lists=64)
+    ivf.train(data)
+    ivf.addBatch(ids,data)
+    assert ivf.remove(5000000799)
+    assert ivf.count() == 8191
+    println("build faiss " + string(time.monotonic()-start))
+    ivf.save("vectors.faiss")
+    ivf.close()
+    auto loaded = faiss.Index("vectors.faiss")
+    for probes in [1,4,16,64]
+        loaded.setProbes(probes)
+        auto first = loaded.searchBatch(queries,10)
+        report(probes,first)
+        for i in range(5)
+            start = time.monotonic()
+            auto hits = loaded.searchBatch(queries,10)
+            uint64 elapsed = time.monotonic()-start
+            for q in range(128)
+                assert hits[q][0].id == first[q][0].id
+            end
+            println("time faiss " + string(probes) + " " + string(elapsed))
+        end
+    end
+    loaded.close()
+end
+
+func evaluateHnsw(array<array<float>> data, array<int> ids, array<array<float>> queries)
+    uint64 start = time.monotonic()
+    auto graph = hnswlib.Index(16,8192,m=12,construction=100)
+    for i in range(8192)
+        graph.upsert(ids[i],data[i])
+    end
+    assert graph.remove(5000000799)
+    assert graph.count() == 8191
+    println("build hnswlib " + string(time.monotonic()-start))
+    graph.save("vectors.hnsw")
+    graph.close()
+    auto loaded = hnswlib.load("vectors.hnsw",16,"l2")
+    for ef in [10,32,100,256]
+        loaded.setEf(ef)
+        array<int> first = []
+        for query in queries
+            auto row = loaded.search(query,10)
+            assert row.length == 10
+            first.push(row[0].id)
+            string line = "hnswlib " + string(ef)
+            for hit in row
+                assert hit.distance == float(int(hit.distance))
+                line += " " + string(hit.id) + " " + string(int(hit.distance))
+            end
+            println(line)
+        end
+        for i in range(5)
+            start = time.monotonic()
+            for q in range(128)
+                assert loaded.search(queries[q],10)[0].id == first[q]
+            end
+            println("time hnswlib " + string(ef) + " " + string(time.monotonic()-start))
+        end
+    end
+    loaded.close()
+end
+
+int state = 20261228
+array<array<float>> data = []
+array<int> ids = []
+array<array<float>> queries = []
+for i in range(8192+128)
+    array<float> row = []
+    for j in range(16)
+        state = (state * 48271) % 2147483647
+        row.push(float(state % 1001 - 500))
+    end
+    if i < 8192
+        ids.push(5000000000+i)
+        data.push(row)
+    else
+        queries.push(row)
+    end
+end
+evaluateFaiss(data,ids,queries)
+evaluateHnsw(data,ids,queries)

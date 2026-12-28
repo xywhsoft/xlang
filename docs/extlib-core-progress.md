@@ -39,7 +39,7 @@
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。下一批评测向量近似检索并完善分词。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。下一批完善分词候选和模型训练。
 
 ### 原生机器学习包设计
 
@@ -80,6 +80,15 @@
 
 ### 原生包验收
 
+[向量索引的固定数据评测](../dev/release-materials/provenance/core-ml-vector-recall-win-x64-20261228.json)使用 8,192 行 16 维整数向量、64 位标签，删除一条后保存并重新加载。对 128 次查询的前 10 名，用独立 Python 穷举结果核对召回，逐个检查有效标签和平方距离。JIT 和 AOT 各核对 10,240 个返回项，顺序一致。
+
+| 索引 | 参数 | 找回的目标近邻数（每档共 1,280 个） |
+| --- | --- | --- |
+| Faiss IVFFlat，64 个分区 | probes 为 1、4、16、64 | 346、799、1,205、1,280 |
+| hnswlib，M 为 12，构建 ef 为 100 | 搜索 ef 为 10、32、100、256 | 1,053、1,250、1,278、1,280 |
+
+运行 `python -B tools/check_vector_recall.py --work C:/xlang-dev-materials/core-extlibs` 复查，需保留当前两包验收记录所指的本地归档。记录保留预热后五轮时间及中位数。Faiss 使用批量接口，hnswlib 按条调用，计时包含结果构造和主机负载影响。其他数据集需按实际输入复测。
+
 [libsvm 2.1.0](../lib/bindings/libsvm/README.md) 新增 `libsvm.load`，保存改用同目录临时文件和完整双精度特征。[10 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-libsvm-load-win-x64-20261228.json)通过静态检查、JIT、AOT 和两次独立归档比对。上游 `svm-train` 在 128 条样本上训练 4 个启用概率参数的模型。每种运行方式各对照 128 条预测，三分类标签一致，回归绝对误差小于 1e-10。重存后 `svm-predict` 输出逐字节一致。仅覆盖 C-SVC、ε-SVR 的线性核和 RBF，需另记特征数。
 
 [hnswlib 2.1.0](../lib/bindings/hnswlib/README.md) 新增 `Index.save` 和 `hnswlib.load`。[9 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-hnswlib-persistence-win-x64-20261228.json)通过静态检查、JIT、AOT 和两次独立归档比对。未修改的上游 0.8.0 程序创建 257 点多层图，xlang 重存的字节一致。恢复标签、逻辑删除、扩容和插入后再由上游读取查询。另测三种度量、中文路径、空图、写入失败、容量预算和损坏文件。仅打开来源可信的本地快照，需另记维度和度量。
@@ -89,8 +98,8 @@
 | 包 | Windows x64 验收 | 后续工作 |
 | --- | --- | --- |
 | [libsvm 2.0.0](../lib/bindings/libsvm/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-libsvm-typed-win-x64-20261227.json)通过。用上游 svm-predict 复核 JIT 和 AOT 导出的非线性模型 | 模型加载见 2.1.0，更多训练选项、Linux 实跑待补 |
-| [hnswlib 2.0.0](../lib/bindings/hnswlib/README.md) | [6 个入口](../dev/release-materials/provenance/core-ml-hnswlib-typed-win-x64-20261227.json)通过。检查更新、逻辑删除、扩容和标签恢复。96 个点中删去 1 个，三种度量的 12 次高 ef 查询均与独立穷举的前 5 个标签一致 | 索引持久化见 2.1.0，规模化召回与性能评测、Linux 实跑待补 |
-| [faiss 2.0.0](../lib/bindings/faiss/README.md) | [9 个入口](../dev/release-materials/provenance/core-ml-faiss-typed-win-x64-20261227.json)通过。与原生 Faiss 双向交换索引，核对中文路径和覆盖保存。Flat 和扫描全部分区的 IVFFlat 各用平方 L2 与内积，在删除 1 条记录后共 96 次查询的前 5 个 ID 和分数均与独立穷举一致 | 部分分区召回和性能评测、Linux 实跑 |
+| [hnswlib 2.0.0](../lib/bindings/hnswlib/README.md) | [6 个入口](../dev/release-materials/provenance/core-ml-hnswlib-typed-win-x64-20261227.json)通过。检查更新、逻辑删除、扩容和标签恢复。96 个点中删去 1 个，三种度量的 12 次高 ef 查询均与独立穷举的前 5 个标签一致 | 索引持久化见 2.1.0，已补固定数据集评测，真实业务数据和 Linux 实跑待补 |
+| [faiss 2.0.0](../lib/bindings/faiss/README.md) | [9 个入口](../dev/release-materials/provenance/core-ml-faiss-typed-win-x64-20261227.json)通过。与原生 Faiss 双向交换索引，核对中文路径和覆盖保存。Flat 和扫描全部分区的 IVFFlat 各用平方 L2 与内积，在删除 1 条记录后共 96 次查询的前 5 个 ID 和分数均与独立穷举一致 | 已补部分分区评测，真实业务数据和 Linux 实跑待补 |
 | [sentencepiece 2.0.0](../lib/bindings/sentencepiece/README.md) | [7 个入口](../dev/release-materials/provenance/core-ml-sentencepiece-typed-win-x64-20261227.json)通过。两份上游模型各用 8 条输入，与 spm_encode 和 spm_decode 核对 ID、词片及两种解码方式。另测原文位置、长文本、中文路径、空字符和错误输入 | 更多模型类型、训练与采样、Linux 实跑 |
 | [tokenizers 2.0.0](../lib/bindings/tokenizers/README.md) | [10 个入口](../dev/release-materials/provenance/core-ml-tokenizers-typed-win-x64-20261227.json)通过。使用 BERT、GPT-2 和两个小词表，核对 4 种模型各 10 组输入及重叠窗口。官方 Python 包读回 8 个导出文件并复查词表、编码与解码。共享依赖缓存的双目录重建归档一致 | 训练与动态扩词、批量编码、Linux 实跑 |
 
