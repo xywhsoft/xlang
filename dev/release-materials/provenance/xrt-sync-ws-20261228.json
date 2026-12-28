@@ -1,0 +1,155 @@
+{
+  "platform": "Windows x64",
+  "host": "xrt-sync-windows-20261228.json",
+  "baseline": "Windows 896 refresh",
+  "paired": {
+    "groups": 14,
+    "pairs": 7,
+    "coldCalls": 1,
+    "warmCalls": 128,
+    "processesPerVersion": 196
+  },
+  "verified": {
+    "before": {
+      "xws/static/snapshot": 0,
+      "xws/static/visit": 2,
+      "xws/static/reuse": 0,
+      "xws/dynamic/snapshot": 0,
+      "xws/dynamic/visit": 2,
+      "xws/dynamic/reuse": 0,
+      "xws-group/static/callback": 2,
+      "xws-group/static/status": 0,
+      "xws-group/static/reuse": 0,
+      "xws-group/static/batch": 0,
+      "xws-group/dynamic/callback": 2,
+      "xws-group/dynamic/status": 0,
+      "xws-group/dynamic/reuse": 0,
+      "xws-group/dynamic/batch": 0
+    },
+    "after": {
+      "xws/static/snapshot": 0,
+      "xws/static/visit": 0,
+      "xws/static/reuse": 0,
+      "xws/dynamic/snapshot": 0,
+      "xws/dynamic/visit": 0,
+      "xws/dynamic/reuse": 0,
+      "xws-group/static/callback": 0,
+      "xws-group/static/status": 0,
+      "xws-group/static/reuse": 0,
+      "xws-group/static/batch": 0,
+      "xws-group/dynamic/callback": 0,
+      "xws-group/dynamic/status": 0,
+      "xws-group/dynamic/reuse": 0,
+      "xws-group/dynamic/batch": 0
+    },
+    "sites": {
+      "fixture": {
+        "direct": 12,
+        "closure": 41
+      },
+      "xws": {
+        "direct": 1,
+        "closure": 1
+      },
+      "xws-group": {
+        "direct": 2,
+        "closure": 3
+      }
+    },
+    "fixture": {
+      "sha256": "f188991c610b561ac427ec91c883585db1e275cae426f7b553fa8af714b6b7fb",
+      "inputs": 15
+    }
+  },
+  "warmMedianMicroseconds": {
+    "xws/static/visit": {
+      "before": {
+        "xlang": 7.8484,
+        "c": 0.1352
+      },
+      "after": {
+        "xlang": 2.9531,
+        "c": 0.1531
+      }
+    },
+    "xws/dynamic/visit": {
+      "before": {
+        "xlang": 8.182,
+        "c": 0.1227
+      },
+      "after": {
+        "xlang": 3.2078,
+        "c": 0.1211
+      }
+    },
+    "xws-group/static/callback": {
+      "before": {
+        "xlang": 12.9969,
+        "c": 0.1656
+      },
+      "after": {
+        "xlang": 5.7562,
+        "c": 0.1586
+      }
+    },
+    "xws-group/dynamic/callback": {
+      "before": {
+        "xlang": 12.7219,
+        "c": 0.2102
+      },
+      "after": {
+        "xlang": 5.2203,
+        "c": 0.1727
+      }
+    }
+  },
+  "scope": "XRT allocation and reallocation counters in the two workloads only. Per-call timing medians are descriptive. Runs on a shared machine do not establish a timing improvement or equivalence.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "checks654/replay3.py": "e852e0678ebe60f2bc82a8f3c92c7780404592a9208402b13df0a9b89a2b05ea",
+    "direct641/accept3.py": "0bd9a228909973689d49b589c39c9658d3ec3dc51ba34c8fff286c7c9bdbdd3d",
+    "direct641/qa2.log": "15b811370f7a70ff90c0c4f17a0fff10fbbb3056eb39a50f919f440de252203f",
+    "direct641/build3-sdk.json": "3d857ed9be5d2b332e100fbc3e9c35a862235df6a563caa3651beaa9c69f8199",
+    "kit630/stage/report.json": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba",
+    "suite633/full4/report.json": "966fd6bb173d9c446f02918d8a01118053f694945fa46bc6dc0dc328ebc90ae4",
+    "direct641/qa2/paired/report.json": "1d330d0e25ab5ee341f7b64e044162991f30a2401d0ec6f2ca934e4d6bab547d",
+    "direct641/qa2/pairs.json": "52a1852a5f87560fa3053f381b7b37d416bb251f41dc21be82b072a083d6a5ce",
+    "direct641/qa2/pinned.json": "47188bc00809fb9600572cb1a8a9bfe89b21c60aed83cc02d4029c58bb176b51",
+    "direct641/qa2/fixture.exe": "f188991c610b561ac427ec91c883585db1e275cae426f7b553fa8af714b6b7fb",
+    "direct641/qa2/fixture.c": "d77bc4ac939c2e2533a37edde93d4fd40763cc9fda4fd6e44df65ea564db9c78",
+    "direct641/qa2/fixture.json": "69b4775cb7669133da37f42cc176ad62ca06039a1ebb3c484fecbfedd2e41cf6",
+    "direct641/qa2/fixture-run.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "direct641/qa2/fixture-exe.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "direct641/qa2/xws.c": "c940c8ff8b63f9966fbc94aa561b3f6ab6f0eba6903af6f9d9b8b010ab416fbf",
+    "direct641/qa2/xws-group.c": "4c23743da1e5bc2afb68f0b8d8f19eab9a23850c6eee1465190e772607a89f7b",
+    "suite633/full4/xws/static/snapshot/samples.jsonl": "23e384c06f0d17262fa73d142dae6078898dd5951b23287a99bd0635e2bf2962",
+    "direct641/qa2/paired/xws/static/snapshot/samples.jsonl": "54e7b2d3a5088bce8c35f5d6a4f8314a571aecca9f84a17e78b18f9635b7426a",
+    "suite633/full4/xws/static/visit/samples.jsonl": "7a1ccc1a36f747aeb1d0f21becc60c8ec25a0645809e3bb03a38f2acd34312bf",
+    "direct641/qa2/paired/xws/static/visit/samples.jsonl": "0b9222c7cb56ae05516eb5ff378e4a7ac3e5ee5f32e02cc1e28255a6de902a3d",
+    "suite633/full4/xws/static/reuse/samples.jsonl": "38b2d237627242ddb0d1df9b9af44261629ea2c594a4e7c059502ea4fae586d4",
+    "direct641/qa2/paired/xws/static/reuse/samples.jsonl": "a5fd3d03e781db3db81ddce17d4a51010abb8d78072d8c2f4d1c79c251e7cdc1",
+    "suite633/full4/xws/dynamic/snapshot/samples.jsonl": "bd45de56dccd7e86beab215ead9a639228852033b50fc18a9aa797b58bfe6dd2",
+    "direct641/qa2/paired/xws/dynamic/snapshot/samples.jsonl": "dc3a3be826857b5fc6f0e6de1345af1c216ae21e6351665225aaf194b7a9ac46",
+    "suite633/full4/xws/dynamic/visit/samples.jsonl": "37f58ae24deffedde53ea89e25f9c56afc2ef94448e631bf31b88a48da12f3f7",
+    "direct641/qa2/paired/xws/dynamic/visit/samples.jsonl": "dbdb06636a327b3bceb885e422738ffbca563fb36ae7cb26b7e5fd8e68d6a413",
+    "suite633/full4/xws/dynamic/reuse/samples.jsonl": "fdd85213933e93e9aed092d77f48cf4eb0f1af0a3e654ba6bc57a7c6f68f3efc",
+    "direct641/qa2/paired/xws/dynamic/reuse/samples.jsonl": "0bdb07518ada889a407e476117fb232c6c552ce2d27a5f5cbd4b20d95169d978",
+    "suite633/full4/xws-group/static/callback/samples.jsonl": "95d5d16fe47b83205d2097ea1993a4694f43b0360045c6cf2974430d37bbeb94",
+    "direct641/qa2/paired/xws-group/static/callback/samples.jsonl": "c004907e4dbdd7be6268d21064d315dbe0418a8a255f80b70c2c623db3e8beb7",
+    "suite633/full4/xws-group/static/status/samples.jsonl": "b27809f899a808cac0c5f389965833550045872cf62d03d8d28431d4da13a7f1",
+    "direct641/qa2/paired/xws-group/static/status/samples.jsonl": "9bf372a296078452397fbe6dec193a1251504b5f4c86e89d012deef13e2b7c79",
+    "suite633/full4/xws-group/static/reuse/samples.jsonl": "467bbb8ba1cde01d764e2812caf8ef3e140a121b472b9fc84f4a7bc5005047c2",
+    "direct641/qa2/paired/xws-group/static/reuse/samples.jsonl": "4189be537b4e62293cb51d2f4058a3332c8e377f20d5a48a0e167ae3794ca0fe",
+    "suite633/full4/xws-group/static/batch/samples.jsonl": "4f6c2fa1675db51a7d9319efb340d0be42af90774e8996b60ea0e9a799a4a8d5",
+    "direct641/qa2/paired/xws-group/static/batch/samples.jsonl": "6c50e223f2c8937c1e4f1682ed7434e0dba79b676d23d77044dc1320ebb4dc51",
+    "suite633/full4/xws-group/dynamic/callback/samples.jsonl": "6dcb036767635a2713f1a4c1aa6cfa8fc5108e00171069fa294fe4c1f4783673",
+    "direct641/qa2/paired/xws-group/dynamic/callback/samples.jsonl": "85e2ebdb52351059ef52e5ff7e66928adccb9259080d29ff6d5861c9b3e4a88f",
+    "suite633/full4/xws-group/dynamic/status/samples.jsonl": "a3c633dc1b22101937478159d6ba721d878c01105392fb33f0c9eb74de5e1bdb",
+    "direct641/qa2/paired/xws-group/dynamic/status/samples.jsonl": "0af1e63e492c3c79c17b9ab3c81438d5958b4574403cf561b363963d327e7fbb",
+    "suite633/full4/xws-group/dynamic/reuse/samples.jsonl": "1ec74c9b04b17e0748236b61ef61b5a3c7f8f2bb5f1010bc97d54e766c35aa03",
+    "direct641/qa2/paired/xws-group/dynamic/reuse/samples.jsonl": "b1b0988c8a7456eac3a549268b799900d4f5a357515c6ce63734de95d634b58a",
+    "suite633/full4/xws-group/dynamic/batch/samples.jsonl": "e4b6836c7c677db6633c6c5d75f841a01bcc9eba88f3ae44a65d2ebb84c6e073",
+    "direct641/qa2/paired/xws-group/dynamic/batch/samples.jsonl": "287c7f177df43724f713b7ffcd6e52e700716edf73a55c27284fbd912a67bb6c"
+  },
+  "sourceSha256": {}
+}
