@@ -1,0 +1,312 @@
+{
+  "platform": "Linux x86_64 QEMU TCG",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "runs": {
+    "xws-client": {
+      "toolchain": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+        "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2"
+      },
+      "jit": 1,
+      "standalone": 3,
+      "cases": {
+        "check_subprotocol": {
+          "output": "demo.v1 false\ndemo.v2 true",
+          "imageSha256": "be3f148d9cebfea68086bec7b6a3bc15a7724e2d0d6112b59d91414d47ae7d58",
+          "buildInputsSha256": "d6f3a3b6428a403274ce4c236068a7d54173a15b5e3756aaa8d359773610964a",
+          "buildInputs": 502,
+          "sourceSha256": "73d484f23844c85896e71f03ecef4db0950b9d584d06d0aaf110a26a4b28ef18"
+        },
+        "attach_upgraded_stream": {
+          "output": "chat.v1 ready",
+          "imageSha256": "33c34e8518cdf199583468116170c09465c05c3eadd5ffa937088e2f53b4a452",
+          "buildInputsSha256": "e3a6ad660b0fbb3ec40d6f7b6e664c3776258624cee1998648b0a6edb434d395",
+          "buildInputs": 510,
+          "sourceSha256": "8a2b528a8ef0959b784b40088d2d3ae2f1f1d86b2607f514fbf55db69dc6ef58"
+        },
+        "handshake_contract": {
+          "output": "xws-client request cloning, handshake selection and rollback passed",
+          "imageSha256": "76f9c51f18f147dda678e2b05b76a2cdd1303590625906e382a5df5f3589f3f7",
+          "buildInputsSha256": "c79dfdfaa9e314cd7d50477f25993ca0ef3bf7d5e6e6f9f46491670e648a0dd2",
+          "buildInputs": 505,
+          "sourceSha256": "cb2f7c2c032d7a265b6d10eae6e19616bf7ade203b35908d8218866e005e09ad"
+        },
+        "attach_contract": {
+          "output": "xws-client TCP and TLS upgrade, retained early bytes and transfer rollback passed",
+          "imageSha256": "5ce23cceccc3d3da687458fe774a80e18bb79b9ecdc7d13efe1cf38a61cc463e",
+          "buildInputsSha256": "a3b8f312e9f9af65bff664eb907dfbd22d1d3b07446a6003e7de823732864c65",
+          "buildInputs": 517,
+          "sourceSha256": "4c3f622f6a11954843fc637e00ba69c24687a9f3d9b79e4e4e4c1ecba7d094dd"
+        }
+      },
+      "benchmarkSha256": "77baa34588f6d4444f0a45066faf650a31c3055f0e5a11cb351b309429d1f002",
+      "benchmarkInputsSha256": "aa6c9646eec3b3b4b949d601ccec7cd5719e5f6dc26d6419092bb2a612f0094f",
+      "allocations": {
+        "protocol": {
+          "c": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "xlang": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "protocol_copy": {
+          "c": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "xlang": [
+            [
+              2,
+              0,
+              256,
+              0
+            ],
+            [
+              2,
+              0,
+              256,
+              0
+            ],
+            [
+              2,
+              0,
+              256,
+              0
+            ]
+          ]
+        }
+      }
+    },
+    "xws-server": {
+      "toolchain": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+        "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2"
+      },
+      "jit": 1,
+      "standalone": 3,
+      "cases": {
+        "check_subprotocol": {
+          "output": "chat.v1 false\nchat.v2 true",
+          "imageSha256": "92e28424b1edf55d71757ad55a0bbf5af924b5e6dc6ae0bb574d56395ad0b9a8",
+          "buildInputsSha256": "e8b3c1b85c259dc0124180a0263249463617d0d9cfb5977ad6529b1ad3072f75",
+          "buildInputs": 482,
+          "sourceSha256": "8f2d8752c38658116ac15db9fceba31aab51326378ddde5a6107197bd1a8aa63"
+        },
+        "await_upgrade": {
+          "output": "101 ready",
+          "imageSha256": "04ab0aa1267bd995b7d12da9bf30508856cbce3dc22030aa32877623701e043e",
+          "buildInputsSha256": "95becc0956b9cf8fb8c468106934d1040361004b023977bc1bf2ed84c89ea033",
+          "buildInputs": 489,
+          "sourceSha256": "32e4731d0dfdf8a96e83ab8298d5ee3bac689e026c39ca7fe729718e4bc11fb1"
+        },
+        "route_by_room": {
+          "output": "403 101 ready",
+          "imageSha256": "cf12ec6b15b34ec51146e23125b497af97441c8a2f4161b63ca7383732d150a0",
+          "buildInputsSha256": "bd04fdfeb915a62a9b8ee0ebefc78dd8467a26507ac4e63eec1ceccfd0aad0a4",
+          "buildInputs": 483,
+          "sourceSha256": "fc18d9dd6234ff0c6223239d27d3f68ce1ba68f3f18ae8b1f83fc36e4ca4f976"
+        },
+        "accept_contract": {
+          "output": "xws-server owned Reply, protected headers, snapshot and Upgrade rollback passed",
+          "imageSha256": "4af118ba0491d8e0fe4685dc8b74311689715894a1a816fc5329817841ba6b14",
+          "buildInputsSha256": "770690760596ac0966ccfb31bf61e3ee95b3f7b9ae6208f1345986d1bd1ec5f6",
+          "buildInputs": 492,
+          "sourceSha256": "d38d926fa3ff8d93b7217d70da3eed2e9d21d8d5b6ef5f1afadf7952228f55e1"
+        },
+        "future_contract": {
+          "output": "xws-server Upgrade Future transfer, cancellation, abandonment and rollback passed",
+          "imageSha256": "9f6a1efdf712031a7985bf5a4032fa1f322a4ac53cbc7f88864500a8d0834e4c",
+          "buildInputsSha256": "4bcea4a43181714677151d6f0058336ed9df0679bd6d6dfce5fbf8cc0447ffaf",
+          "buildInputs": 493,
+          "sourceSha256": "bb77bd5c72f2d8bb7d86706903cafe58c18c67a53fa682ca848bef5216c9663f"
+        },
+        "route_contract": {
+          "output": "xws-server fixed routes, origin, authorization, release and rollback passed",
+          "imageSha256": "b043b6ec8e80ff17d20624346dac9a03fe3ad931eac79aca4f491d3d271f2a79",
+          "buildInputsSha256": "e5bdeb3a0dfadbde60003b15c53e8cf66fb31b3427056d0c7c84400e2832c36f",
+          "buildInputs": 484,
+          "sourceSha256": "ac1eeaae11cacc1d0314c9959b0242cf4868e9f348ab652491f142d909aa523e"
+        }
+      },
+      "benchmarkSha256": "f68fcc3bff4653522c896704359648bf3aa3ecf8d6502b7074fe277850cab1a0",
+      "benchmarkInputsSha256": "c7beffb65fcb638978e51b931a3cb41f121f5d8c136954b7b5547f99d080ce93",
+      "allocations": {
+        "protocol": {
+          "c": [
+            [
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "xlang": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ]
+        },
+        "protocol_copy": {
+          "c": [
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "xlang": [
+            [
+              3,
+              0,
+              256,
+              0
+            ],
+            [
+              2,
+              0,
+              257,
+              0
+            ],
+            [
+              2,
+              0,
+              257,
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "programs": 10,
+  "jitRuns": 10,
+  "standaloneRuns": 30,
+  "measurementProcesses": 24,
+  "measurementColumns": [
+    "coldAllocations",
+    "coldReallocations",
+    "warmAllocations128Calls",
+    "warmReallocations128Calls"
+  ],
+  "scope": "Source packages with paired Linux compiler and runtime. Three alternating pairs per operation. This evidence includes process-wide allocations. No native throughput claim.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-478/vm.log": "68b7d7e83b30c0acb42dd156351e2c03743b097dcab6fc3aab5e40a9f317b1c6",
+    "pass25e-478/guest.py": "95fcf8a90a82c09b7c5c83c023852143f3577a37886dc43f77a5021bdc2b3d49",
+    "pass25e-478/pinned.json": "fa8359d76472a9acc473a2e0e6be502d62b0ef112e2f7e177dd101afa172994f",
+    "pass25e-478/start": "3083e1a919ee4df1369ab2282b7dd9afbe92207b853dd2e6786a020876d51265",
+    "pass25e-478/inputs/files.json": "4db6458bfc8887dbcdaa46780485c80a5f9887d6051359f65fe9928058a931a1",
+    "pass25e-478/check1.log": "9047f16efa998d7dd93e535f91fc123d923e1111c11421bc98d44a88d0986e23",
+    "pass25e-478/prepare.py": "6f02f323c62febb9f0e04661d313269a140437ebd0c70b4b2b67266988c1e9d8",
+    "pass25e-478/linux.py": "93a5516b9fd9e0d7db25296709a58cff8659e64c48ef2e76a8766b38067303dd",
+    "pass25e-478/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-478/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "selection671/stage1/installed/report.json": "f3d332aa0d1b5448f755f03089910c4d22878d68d63a70b05d4bc2f7de71373c",
+    "pass25e-477/vm.log": "9e9ed5faaf1cf0315e829f888e908176b85db6f366e54002a6c34da294dd3fce",
+    "pass25e-477/guest.py": "be780f979d42e4a7c6c0ecbb1a94a43dad09d572c39856fccbaf788436ae0f70",
+    "pass25e-477/pinned.json": "5fa08601ee55cdfad06632d3106236afd4149c198d4fd5637be0828901780027",
+    "pass25e-477/start": "3083e1a919ee4df1369ab2282b7dd9afbe92207b853dd2e6786a020876d51265",
+    "pass25e-477/inputs/files.json": "251e1928ed6de6f3fd2b645096234bd217f54e5cf2fc31b5327add4074df59fc",
+    "pass25e-477/check1.log": "df5bcfbf1fc6eafb9e6c34c186e92d472c72f90c3b0752ae9c3849b910e9ad94",
+    "pass25e-477/prepare.py": "b1e4d2d5808eb003e294fc179bc2e9605a781fc8cf28ff3d9c9211b1204b32e9",
+    "pass25e-477/linux.py": "995290207e70f53f4ed9296c1078bfbb352b2c5a06c31b4d4bc56570079deacf",
+    "pass25e-477/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-477/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "protocol670/stage2/installed/report.json": "afa86aec387602b397aa716abb281f448b96fb126c6200f6c783fe0ff05d6189",
+    "linux642/link1/proof.json": "be53b0929a6fccb22775c833b685ec1c66cec1181cbef34dce20083689daa5b9"
+  },
+  "sourceSha256": {}
+}
