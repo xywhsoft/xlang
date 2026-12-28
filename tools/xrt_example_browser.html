@@ -23,7 +23,7 @@ button:hover:not(:disabled){background:#eaf4f0}button:disabled{cursor:default;op
 aside,article{background:white;border:1px solid var(--line);border-radius:12px;min-width:0}
 aside{display:flex;flex-direction:column;overflow:hidden;height:calc(100dvh - 184px);min-height:440px}
 aside .bar{flex-shrink:0;padding:10px 14px;border-bottom:1px solid var(--line)}
-.bar button,.bar select{padding:4px 10px;font-size:13px}.bar select{min-width:0;flex:none}#status{margin-right:auto}
+.bar button,.bar select{padding:4px 8px;font-size:13px}.bar select{min-width:0;flex:none}#status{margin-right:auto}
 #list{overflow:auto;padding-bottom:12px}
 #list button{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:12px 16px;overflow-wrap:anywhere}
 #list button+button{border-top:1px solid #edf0f0}
@@ -45,6 +45,7 @@ details{margin-bottom:18px}summary{color:var(--teal);cursor:pointer;font-weight:
 details .bar{margin-top:12px}details h2{font:13px/1.6 Consolas,monospace;overflow-wrap:anywhere}
 @media(max-width:820px){
 .layout{display:block}header{padding-block:13px;gap:8px}#totals{width:100%;margin:0}
+article .bar{gap:6px}article .bar:has(select) h2{flex-basis:100%}
 nav{gap:8px}input{flex-basis:100%;order:-1}select{min-width:0;flex:1}
 aside{height:auto;max-height:31dvh;min-height:0}article{margin-top:12px;height:auto;min-height:240px;padding:15px}
 header b{font-size:19px}pre{font-size:13px}footer{font-size:12px}
@@ -92,23 +93,46 @@ let isApi=false,results=[],cursor=0;
 const size=50;
 const host=navigator.userAgentData?.platform||navigator.platform||'';
 let target=/^Win/i.test(host)?'win_x64':/^Linux/i.test(host)?'linux_x64':data.platform;
+let mode='run';
+function command(path,windows,build){
+ const xl=windows?'.\\xl.exe':'./xl';
+ if(!build)return xl+' run '+path;
+ const stem=path.slice('extlibs/'.length,-3).replace('/examples/','-').replaceAll('/','-');
+ const image=windows?'.\\xrt-'+stem+'.exe':'./xrt-'+stem;
+ const compile=xl+' build '+path+' -o '+image;
+ return compile+(windows?'; if ($?) { '+image+' }':' && '+image);
+}
 function runCommand(box,path){
  const bar=node('div','','bar'),pre=node('pre',''),platform=node('select','');
+ const action=node('select',''),hint=node('p','','path');
  platform.setAttribute('aria-label','命令运行平台');
  platform.add(new Option('Windows','win_x64'));
  platform.add(new Option('Linux','linux_x64'));
  platform.value=target;
- bar.append(node('h2','在配套 SDK 根目录运行'),platform);
+ action.setAttribute('aria-label','运行方式');
+ action.add(new Option('直接运行','run'));
+ action.add(new Option('编译并运行','build'));
+ action.value=mode;
+ bar.append(node('h2','在配套 SDK 根目录运行'),platform,action);
  const refresh=()=>{
   target=platform.value;
-  pre.textContent=(target==='win_x64'?'.\\xl.exe run ':'./xl run ')+path;
+  mode=action.value;
+  const windows=target==='win_x64',build=mode==='build';
+  pre.textContent=command(path,windows,build);
+  const notes=[];
+  if(windows&&build)notes.push('请使用 PowerShell。');
+  if(build)notes.push('独立程序写入当前目录，会覆盖同名文件。');
+  if(path==='extlibs/xacme/examples/read_account.xl')
+   notes.push('先按源码说明设置 XACME_STORE_ROOT 和 XACME_DIRECTORY，指向已有的测试账户。');
+  hint.textContent=notes.join(' ');
+  hint.hidden=!notes.length;
   bar.querySelector('button')?.remove();
   bar.append(copyButton(pre.textContent,pre));
   $('notice').textContent='';
  };
- platform.onchange=refresh;
+ platform.onchange=action.onchange=refresh;
  refresh();
- box.append(bar,pre);
+ box.append(bar,pre,hint);
 }
 function copyButton(value,block){
  const btn=node('button','复制');

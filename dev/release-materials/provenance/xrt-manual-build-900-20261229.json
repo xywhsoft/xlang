@@ -1,0 +1,101 @@
+{
+  "scope": "Offline example guide with independent build and run commands. Real Windows JIT and standalone, Linux shell syntax only. The published trial archives were not modified.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-trial900-sync-20261229.json",
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/manual730/guide1/xrt25-900.html",
+  "sha256": "5bba10ef86990f97de0701e5be0f70f7b7bb1705abc757bc01822e7f798d70f3",
+  "index": {
+    "programs": 900,
+    "support": 12,
+    "multiFile": 109,
+    "entries": 16310,
+    "catalogSha256": "1aef5d7270ebdf60f2b395ebcf842e1dbb7db00775510c8e7bfac721c12b6cb9",
+    "guideSha256": "bdbae5040e044ec4bd65fba60d554265fe0280d6f4759d616eae417adae5234f",
+    "extlibsSha256": "7f761059dca21726b81bad1eadc624bf5d9a2c2dbb4cc93caa114446f57bea93"
+  },
+  "commands": 3600,
+  "distinctNames": 900,
+  "pythonTests": 34,
+  "browserWidths": [
+    320,
+    390,
+    800,
+    1280
+  ],
+  "screenWidths": [
+    320,
+    1180
+  ],
+  "linuxSourcesVerified": 912,
+  "windows": {
+    "xhttp-client/scoped_request": {
+      "source": "59b17d4b5cd652e9ebec77f8b3e17a9ea817f95d89cb5255bd75815100e24b48",
+      "image": "dbd0083b73ef60584184f6d7ed8299faf984993df07859e6f4b64909dc367442",
+      "output": "after scope 204"
+    },
+    "xhttp/read_query_snapshot": {
+      "source": "3b22aecab47e867b4d62490b2aa170668034c19a6b3068081adc65933734e7e3",
+      "image": "7e9b1d4cabce53fb5c9713fccbc00d7e267b77f6eff6717de8da7b00886d0a8a",
+      "output": "weather\nflag true\ndata 0 255"
+    },
+    "xmail/inspect_message": {
+      "source": "9f05808c34099e64dedadcc629dd05a08bdb28cd7476b7c90386de0bf653d640",
+      "image": "693f179d33b78e902411a9b23cf7470dc8bb3b61087e4c97a67d7e65130d6069",
+      "output": "headers 2 tag bytes 6 body bytes 4"
+    },
+    "xws-server/check_subprotocol": {
+      "source": "8f2d8752c38658116ac15db9fceba31aab51326378ddde5a6107197bd1a8aa63",
+      "image": "f2629af48a4fc110c528614706ac7a6a1e00c7c6afafb60bcde168e510e27a75",
+      "output": "chat.v1 false\nchat.v2 true"
+    },
+    "xacme/find_provider": {
+      "source": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+      "image": "9f014725f056b67ac12a7dc1ce6cef8f699f0c7de6225b18fb368765addb6b56",
+      "output": "tencent 2\nlocal-only unavailable"
+    },
+    "xhttp-server/observe_connection": {
+      "source": "cd687f1b1b582741084ff3ecaedbba71fe78987d9cedef5f62357ebd350ab1b3",
+      "image": "3d329c620b7a4082cbeba111f0357a047ffd8ebe590c2d8200d9f8d4d13306f0",
+      "output": "closed endpoint 0 tls false"
+    }
+  },
+  "skippedOldImageOnBuildFailure": true,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "manual730/run.py": "17a7b4b8953b4255449197334a2936d57220cd307dc18cf3bb1c7cb0c1166002",
+    "manual730/build.py": "b69d2072a261eadeb63224303f63a0dca110868067c537b8b8a8dbebe599167c",
+    "manual730/all.cjs": "4e6efbe8526e11a45ab76f6b464b751ac58a67170a65256138d5a189f670a2f5",
+    "manual730/guide1.log": "00c6723383b2c5f6721f65f97ff1391504def8a8235fc1792c966d85e8dd538d",
+    "manual730/guide1-run1.log": "8ef4d6ef4a1d4e5e11314eb174f742342d8ee6f3fc38fcf14f8fc900968cb2cb",
+    "manual730/guide1/xrt25-900.html": "5bba10ef86990f97de0701e5be0f70f7b7bb1705abc757bc01822e7f798d70f3",
+    "manual730/guide1/test-js.log": "04c8fee9d57b727e0becc5717380a2a831a0c8b3df991c0811ce8b7ba9ca14c0",
+    "manual730/guide1/test.log": "83d8324fad1cf981aaef6aad4d58d39a8f6cb3b2ff9434f43daa1a22539037d8",
+    "manual730/guide1/commands.json": "2848695ea5043a1b2774ddc48f29fa41cdd8ca6546c922e100ab553311c2ae30",
+    "manual730/guide1/build-320.png": "d38e4dc7703e086d85b6cc04af69761bf5ee540a400c88ae654fda20840307dd",
+    "manual730/guide1/build-1180.png": "b65e0613a01465a81dd3929dc3a1cfd35f77abef8e7811841b772957c506285f",
+    "manual730/guide1-run1/stale.txt": "706600e94efb1070be0ed6974767c5efed8b76feed55e08800e4989bbe8cb12a",
+    "manual730/guide1-run1/verified.json": "d79b27fa50448a96cd03e2bd57b566813fad73dd38725caa0fa2aed3548c7191",
+    "manual730/guide1-run1/xacme-find_provider-build.log": "254047117d9362b13aa0b922ad14262b5ac30db5d9eb5d1f3cc2c8288f7fa744",
+    "manual730/guide1-run1/xacme-find_provider-jit.log": "254047117d9362b13aa0b922ad14262b5ac30db5d9eb5d1f3cc2c8288f7fa744",
+    "manual730/guide1-run1/xhttp-client-scoped_request-build.log": "a61666f6f7bfa2f88e99a9c5b45c0e015c614c1575e791c60daac4ec543d7a77",
+    "manual730/guide1-run1/xhttp-client-scoped_request-jit.log": "a61666f6f7bfa2f88e99a9c5b45c0e015c614c1575e791c60daac4ec543d7a77",
+    "manual730/guide1-run1/xhttp-read_query_snapshot-build.log": "756f31fe19c78cc8bf214e03add99863cc8a41ad0c5a5ea857f7ca58f728b27d",
+    "manual730/guide1-run1/xhttp-read_query_snapshot-jit.log": "756f31fe19c78cc8bf214e03add99863cc8a41ad0c5a5ea857f7ca58f728b27d",
+    "manual730/guide1-run1/xhttp-server-observe_connection-build.log": "2e60e4b9b0b1e457f573605603b1e79a003866ca1acf52a2805b4487173205f3",
+    "manual730/guide1-run1/xhttp-server-observe_connection-jit.log": "2e60e4b9b0b1e457f573605603b1e79a003866ca1acf52a2805b4487173205f3",
+    "manual730/guide1-run1/xmail-inspect_message-build.log": "18dd1fbc6b0fe98b60819c0aa228ec5e7239ea6c1a0505bbf33bd5345814056d",
+    "manual730/guide1-run1/xmail-inspect_message-jit.log": "18dd1fbc6b0fe98b60819c0aa228ec5e7239ea6c1a0505bbf33bd5345814056d",
+    "manual730/guide1-run1/xws-server-check_subprotocol-build.log": "2c21f8424696c22a74d87e201d5968db21cdec9133fdf0556273e0e0252b829c",
+    "manual730/guide1-run1/xws-server-check_subprotocol-jit.log": "2c21f8424696c22a74d87e201d5968db21cdec9133fdf0556273e0e0252b829c",
+    "release700/nbrowser1.json": "777e80265406528aabc5af82e1b4e9cb29e8180496faa807bf179d0709af9752",
+    "release700/catalog2-catalog/commands.json": "1aef5d7270ebdf60f2b395ebcf842e1dbb7db00775510c8e7bfac721c12b6cb9",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544",
+    "release700/xrt25-900.html": "bdbae5040e044ec4bd65fba60d554265fe0280d6f4759d616eae417adae5234f",
+    "portable708/trial1/inventory.json": "1220aaef66dbcedbb52af55d8bf444b92098c08e562e05627a053a382660afc7",
+    "portable708/trial1/report.json": "0d0bbbd82bff2dde0c9b22ad7fa6ff0aa475894929b9ebb1a563c231e9b8242e"
+  },
+  "sourceSha256": {
+    "tools/xrt_example_browser.html": "e5f5c69690eb2e2a14b3c66521ca237ad483815e95801734fdb3f8323a45f338",
+    "tools/test_xrt_example_browser.cjs": "ccebc00855bde12211b4a3eeee7eedc411fe1d45b82196079de112a33d83f4e3"
+  }
+}

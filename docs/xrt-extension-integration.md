@@ -10,7 +10,7 @@
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/compare717/win2/xrt25-windows.html) · [查看相关用法](#2026-12-29-性能报告中的相关用法) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
 
-[Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xlang-xrt25-windows-x64-900-sync.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xrt25-900.html) · [归档和运行记录](#2026-12-29-windows-900-试用包)
+[Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xlang-xrt25-windows-x64-900-sync.zip) · [离线手册与独立编译命令](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/manual730/guide1/xrt25-900.html) · [归档和运行记录](#2026-12-29-windows-900-试用包)
 
 解压到新目录后打开 `xrt25-900.html`，搜索 `HttpClient.scoped`。在解压目录中运行下面的命令，程序在本机提交请求，等回调返回后再读取响应，输出 `after scope 204`。
 
@@ -20,7 +20,7 @@
 
 ### Linux x86-64 900 候选包
 
-[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/inventory.json) · [组包与专项验证](#2026-12-29-linux-900-版组包和四项专项)
+[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/inventory.json) · [组包与专项验证](#2026-12-29-linux-900-版组包和四项专项) · [选择 Linux 运行命令](#2026-12-29-用离线手册构建独立程序)
 
 在新目录解压后，进入 `xlang-xrt25-linux-x64-900-sync`，用 `./xl run extlibs/xhttp-client/examples/scoped_request.xl` 运行本机请求。此包已核对文件并在组包目录实跑四项专项，压缩包解压后的运行另验。
 
@@ -9349,3 +9349,13 @@ Linux x86-64 的归档 SHA-256 为 `014b0dd2f2a545f6da7c0603a332310067e5ad8da41e
 Windows 899 版的 25 个包共 899 个程序，每个程序都重新运行 JIT、构建独立程序并执行。两种输出均符合预期，899 个独立程序的哈希各不相同。复算构建清单、1,682 个套件输入与 3 个系统文件的哈希，另核对压缩包里的 911 个范例及辅助文件。
 
 同一工具链下，同步回调版 896 个已有程序的输出均保持一致，其中三个 WebSocket 范例的源码有更新。新增的查询串示例在偏移 11 拒绝错误转义，保留了 `page=1`。另外两个范例分别确认客户端选择了 `demo.v2`、服务端选择了 `chat.v2`。本记录仅对应 899 版。
+
+## 2026-12-29 用离线手册构建独立程序
+
+[新版离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/manual730/guide1/xrt25-900.html) · [运行记录](../dev/release-materials/provenance/xrt-manual-build-900-20261229.json) · [原版手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xrt25-900.html)
+
+在手册中搜索 `scoped_request.xl`，选好运行平台，再选择“编译并运行”。复制命令到对应试用包的根目录执行。Windows 使用 PowerShell，Linux 使用 shell。编译成功后程序输出 `after scope 204`。程序名包含包名和范例名，再次构建会覆盖同名文件。手册保留所选平台和运行方式，切换范例时会更新命令。
+
+新版手册单独提供，两个试用压缩包保持原样。手册的 16,310 条声明来自 Windows 900 版，900 个范例和 12 个辅助文件均与 Linux 900 版清单一致。浏览器检查了全部 3,600 条命令、900 个不同的输出名称及跨平台切换、复制和辅助文件显示。
+
+Windows 在含中文和空格的目录中运行了 6 个范例，直接运行和独立构建执行均符合预期。故意让邮件范例构建失败，确认未执行上一次成功构建的程序。Linux 命令在这次检查中只核对语法。
