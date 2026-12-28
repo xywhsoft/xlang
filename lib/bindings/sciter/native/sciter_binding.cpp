@@ -38,6 +38,23 @@ XL_EXPORT void *xl_sciter_open(const char *engine, int legacy, int width, int he
     return nullptr;
 }
 
+XL_EXPORT void *xl_sciter_open_gtk_widget(const char *engine, int width, int height)
+{
+    if (!engine || !*engine || width < 1 || height < 1 || sciter_active_callbacks) return nullptr;
+    auto *window = new (std::nothrow) SciterWindow{&legacy_sciter, nullptr};
+    if (!window) return nullptr;
+    window->object = window->ops->open_gtk_widget(engine, width, height);
+    if (window->object) return window;
+    delete window;
+    return nullptr;
+}
+
+XL_EXPORT void *xl_sciter_gtk_handle(void *opaque)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    return window ? window->ops->gtk_handle(window->object) : nullptr;
+}
+
 XL_EXPORT void *xl_sciter_open_directx(const char *engine, int width, int height, int driver)
 {
     if (!engine || !*engine || width < 1 || height < 1 || width > 16384 || height > 16384 ||

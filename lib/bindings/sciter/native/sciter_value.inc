@@ -236,7 +236,9 @@ int copy_utf16(LPCWSTR text, UINT count, void **result, size_t *length)
     size_t capacity = static_cast<size_t>(size);
 #else
     static_assert(sizeof(WCHAR) == 2, "The Linux Sciter SDK expects UTF-16");
+#if SIZE_MAX <= UINT32_MAX
     if (count > ((std::numeric_limits<size_t>::max)() - 1) / 3) return XL_SCITER_BAD_INPUT;
+#endif
     size_t capacity = 3 * static_cast<size_t>(count);
 #endif
     auto *output = static_cast<char *>(std::malloc(capacity + 1));

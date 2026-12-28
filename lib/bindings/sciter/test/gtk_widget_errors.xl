@@ -1,0 +1,32 @@
+import sciter
+
+func main(...)
+    string path = sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "", true)
+    int refused = 0
+    try
+        auto standard = sciter.Window(path, gtkWidget=true)
+        standard.close()
+    catch ValueError err
+        refused += 1
+    end
+    try
+        auto mixed = sciter.Window(path, true, directX=sciter.DX_WARP, gtkWidget=true)
+        mixed.close()
+    catch ValueError err
+        refused += 1
+    end
+    try
+        auto small = sciter.Window(path, true, 0, 30, gtkWidget=true)
+        small.close()
+    catch ValueError err
+        refused += 1
+    end
+    try
+        auto missing = sciter.Window(path + ".missing", true, gtkWidget=true)
+        missing.close()
+    catch RuntimeError err
+        refused += 1
+    end
+    assert refused == 4
+    println("Sciter GTK widget configuration guards ok")
+end

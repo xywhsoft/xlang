@@ -161,6 +161,30 @@ and returns 1340 cents.
   and discards the result. Keep script source trusted and pass application
   data through the argument list.
 
+## 把补货看板嵌入 GTK 3
+
+[补货看板](examples/reorder_tile.xl)根据库存、预留量和目标库存计算整箱订货量。
+A17 有 13 件库存，预留 3 件，目标 24 件，每箱 6 件，因此需要 3 箱。
+Linux 使用经典引擎的 `SciterCreateWidget`，Windows 使用普通经典窗口。
+
+```xl
+auto panel = sciter.Window(path, true, 320, 100, gtkWidget=true)
+point child = panel.gtkHandle()
+```
+
+在 GTK 主线程把借用的 `child` 传给宿主。例如 C 端可用
+`gtk_container_add(GTK_CONTAINER(box), GTK_WIDGET(child))`。保留 `panel`，
+由宿主驱动 GTK 事件循环。`panel.show()` 只显示控件，`panel.run()` 拒绝嵌套循环。
+普通窗口、非创建线程和已关闭的控件返回空指针。Windows 不提供此创建方式。
+`gtkWidget` 不能和标准引擎、Win32 宿主或 DirectX 同用。
+
+绑定通过 [g_object_ref_sink](https://docs.gtk.org/gobject/method.Object.ref_sink.html)
+持有一个引用，允许宿主移除后重新装入。`panel.close()` 只销毁子控件。宿主先销毁时，
+先前借用的指针立即失效，仍需关闭 `panel`。即便另有引用，也不能查询
+[已销毁的 GTK 控件](https://docs.gtk.org/gtk3/method.Widget.destroy.html)。
+[原生宿主测试](test/gtk_widget.cpp)需要源码目录、经典版 SDK、GTK 3 和图形会话。
+它覆盖容器移除与重新装入、两种关闭顺序、额外引用和相邻控件的存活状态。
+
 ## 在 Win32 宿主中嵌入 Sciter 面板
 
 [月台看板](examples/dock_panel.xl)把车次和托盘数写入一个独立的 HTML 面板。

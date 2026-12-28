@@ -40,6 +40,8 @@ end
 export typedef NativeFunctor = func(NativeCall) as c_int
 export typedef NativeFunctorRelease = func()
 
+extern "xl_sciter_open_gtk_widget" @header("sciter_binding_abi.h") @no_raise func _openGtkWidget(string engine, c_int width, c_int height) as _WindowHandle?
+extern "xl_sciter_gtk_handle" @header("sciter_binding_abi.h") @no_raise func _gtkHandle(_WindowHandle? window) as point
 extern "xl_sciter_open_directx" @header("sciter_binding_abi.h") @no_raise func _openDirectX(string engine, c_int width, c_int height, c_int driver) as _WindowHandle?
 extern "xl_sciter_paint_directx" @header("sciter_binding_abi.h") @no_raise @c_outputs(-1,3,4) func _paintDirectX(_WindowHandle? window, _DomHandle? element, c_int mode) as (c_int,point,c_size)
 extern "xl_sciter_open_child" @header("sciter_binding_abi.h") @no_raise func _openChild(string engine, c_int legacy, point parent, c_int width, c_int height, c_int defaultProc) as _WindowHandle?
@@ -717,11 +719,16 @@ end
 export class Window
     private _WindowHandle? handle
 
-    create(string engine, bool legacy=false, int width=640, int height=480, Win32Host? host=null, c_int directX=0)
+    create(string engine, bool legacy=false, int width=640, int height=480, Win32Host? host=null, c_int directX=0, bool gtkWidget=false)
         if engine == "" or width < 1 or width > 2147483647 or height < 1 or height > 2147483647 then
             throw ValueError "Invalid Sciter engine path or window dimensions"
         end
-        if directX != 0 then
+        if gtkWidget then
+            if not legacy or host != null or directX != 0 then
+                throw ValueError "A GTK widget requires the classic engine without a Win32 or DirectX host"
+            end
+            self.handle = _openGtkWidget(text(engine), c_int(width), c_int(height))
+        elseif directX != 0 then
             if not legacy or host != null or (directX != DX_WARP and directX != DX_HARDWARE) then
                 throw ValueError "DirectX requires the classic engine and its own window"
             end
@@ -751,6 +758,11 @@ export class Window
         auto old = self.handle
         self.handle = null
         _close(old)
+    end
+
+    // Borrow on the GTK thread. The pointer expires on child or host destruction.
+    func gtkHandle() as point
+        return _gtkHandle(self.handle)
     end
 
     func html(string content)

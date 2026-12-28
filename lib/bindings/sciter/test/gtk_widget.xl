@@ -1,0 +1,37 @@
+import sciter
+
+func main(...)
+    string engines = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string path = sciter.enginePath(engines, true)
+    auto normal = sciter.Window(path, true, 320, 140)
+    assert normal.gtkHandle() == null
+    normal.close()
+    bool busy = false
+#if XL_OS_WINDOWS
+    try
+        auto unsupported = sciter.Window(path, true, gtkWidget=true)
+        unsupported.close()
+    catch RuntimeError err
+        busy = true
+    end
+    assert busy
+#else
+    auto ui = sciter.Window(path, true, 330, 100, gtkWidget=true)
+    assert ui.gtkHandle() != null
+    try
+        ui.run()
+    catch RuntimeError err
+        busy = true
+    end
+    assert busy and ui.gtkHandle() != null
+    ui.html("<html><body>Parts</body></html>")
+    auto status, root = ui.rootElement()
+    if status != 0 or root == null then throw RuntimeError "No widget root" end
+    ui.close()
+    assert ui.gtkHandle() == null
+    auto stale, handle = root.nativeWindow()
+    assert stale == sciter.CLOSED and handle == null
+    ui.close()
+#end
+    println("Sciter GTK widget availability and lifetime ok")
+end

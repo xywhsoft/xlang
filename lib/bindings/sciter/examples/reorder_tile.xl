@@ -1,0 +1,42 @@
+import sciter
+
+// Round the shortage up to whole cartons before updating the picking desk.
+func refresh(sciter.Window view, string part, int onHand, int reserved, int target, int pack) as int
+    if pack <= 0 then throw ValueError "Invalid carton size" end
+    int shortage = target + reserved - onHand
+    int cartons = 0
+    if shortage > 0 then cartons = int((shortage + pack - 1) / pack) end
+    auto ok, root = view.rootElement()
+    if ok != 0 or root == null then throw RuntimeError "Missing tile" end
+    auto found, body = root.childByTag("body")
+    if found != 0 or body == null then throw RuntimeError "Missing stock display" end
+    string message = part + " / order " + string(cartons) + " cartons"
+    if body.setText(message) != 0 then throw RuntimeError "Cannot display restock order" end
+    auto status, label = body.text()
+    assert status == 0 and (label ?? "") == message
+    return cartons
+end
+
+func main(...)
+    string path = sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "", true)
+#if XL_OS_WINDOWS
+    auto view = sciter.Window(path, true, 320, 100)
+#else
+    auto view = sciter.Window(path, true, 320, 100, gtkWidget=true)
+#end
+    try
+#if XL_OS_WINDOWS
+        assert view.gtkHandle() == null
+#else
+        // The host can now add this borrowed GtkWidget to its own container.
+        assert view.gtkHandle() != null
+#end
+        view.html("<html><body style='font-size:18px'>Stock</body></html>")
+        assert refresh(view, "A17", 24, 0, 24, 6) == 0
+        int cartons = refresh(view, "A17", 13, 3, 24, 6)
+        assert cartons == 3
+        println("A17 / order " + string(cartons) + " cartons")
+    finally
+        view.close()
+    end
+end

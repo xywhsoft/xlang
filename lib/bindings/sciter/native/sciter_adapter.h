@@ -315,6 +315,8 @@ struct SciterOperations {
     int (*render_d2d)(void *, void *);
     void *(*open_directx)(const char *, int, int, int);
     int (*paint_directx)(void *, void *, int, void **, size_t *);
+    void *(*open_gtk_widget)(const char *, int, int);
+    void *(*gtk_handle)(void *);
 };
 
 extern const SciterOperations legacy_sciter;

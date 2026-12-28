@@ -92,6 +92,7 @@ struct Window {
     bool running;
 #if !defined(_WIN32) && !defined(SCITER_STANDARD)
     unsigned close_source;
+    void *owned_widget = nullptr;
 #endif
 };
 
@@ -156,6 +157,19 @@ std::basic_string<WCHAR> wide(const char *source, size_t length)
 #include "sciter_resources.inc"
 #include "sciter_graphics.inc"
 
+void invalidate_window(Window *window)
+{
+    detach_debug(window, false);
+    WindowCall call(window);
+    window->handle = nullptr;
+    if (window->functor_window) window->functor_window->window = nullptr;
+    clear_global_assets(window, false);
+    clear_resources(window);
+    clear_event_subscriptions(window, false);
+    clear_dom_handles(window);
+    clear_window_values(window);
+}
+
 UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notification, LPVOID tag)
 {
     auto *window = static_cast<Window *>(tag);
@@ -163,15 +177,7 @@ UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notificat
     if (notification->code == SC_LOAD_DATA || notification->code == SC_DATA_LOADED)
         return resource_notification(window, notification);
     if (notification->code == SC_ENGINE_DESTROYED) {
-        detach_debug(window, false);
-        WindowCall call(window);
-        window->handle = nullptr;
-        if (window->functor_window) window->functor_window->window = nullptr;
-        clear_global_assets(window, false);
-        clear_resources(window);
-        clear_event_subscriptions(window, false);
-        clear_dom_handles(window);
-        clear_window_values(window);
+        invalidate_window(window);
     } else if (notification->code == SC_POSTED_NOTIFICATION) {
         auto *posted = reinterpret_cast<LPSCN_POSTED_NOTIFICATION>(notification);
         if (posted->wparam == reinterpret_cast<UINT_PTR>(&posted_close_tag)) {
@@ -197,6 +203,9 @@ struct Gtk {
     unsigned (*idle_add)(int, int (*)(void *), void *, void (*)(void *));
     int (*source_remove)(unsigned);
     void (*disconnect)(void *, unsigned long);
+    void *(*ref_sink)(void *);
+    void (*unref)(void *);
+    void (*set_data)(void *, const char *, void *, void (*)(void *));
 };
 
 Gtk gtk;
@@ -216,6 +225,9 @@ bool legacy_gtk()
     gtk.disconnect = reinterpret_cast<decltype(gtk.disconnect)>(dlsym(module, "g_signal_handler_disconnect"));
     gtk.idle_add = reinterpret_cast<decltype(gtk.idle_add)>(dlsym(module, "g_idle_add_full"));
     gtk.source_remove = reinterpret_cast<decltype(gtk.source_remove)>(dlsym(module, "g_source_remove"));
+    gtk.ref_sink = reinterpret_cast<decltype(gtk.ref_sink)>(dlsym(module, "g_object_ref_sink"));
+    gtk.unref = reinterpret_cast<decltype(gtk.unref)>(dlsym(module, "g_object_unref"));
+    gtk.set_data = reinterpret_cast<decltype(gtk.set_data)>(dlsym(module, "g_object_set_data_full"));
     if (gtk.init && gtk.toplevel && gtk.destroy && gtk.show && gtk.run && gtk.quit &&
         gtk.connect && gtk.disconnect && gtk.idle_add && gtk.source_remove && gtk.init(nullptr, nullptr)) return true;
     gtk = {};
@@ -407,6 +419,7 @@ void *open_child(const char *path, void *parent, int width, int height, bool use
 #endif
 }
 
+#include "sciter_gtk.inc"
 #include "sciter_directx.inc"
 
 void *open_window(const char *path, int width, int height)
@@ -483,6 +496,11 @@ void finish_window_close(Window *window)
     clear_event_subscriptions(window, true);
     clear_dom_handles(window);
     clear_window_values(window);
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+    // In embedded mode only the child is ours. Even after an engine
+    // notification the GTK object can still be waiting for destruction.
+    if (window->owned_widget) gtk.destroy(window->owned_widget);
+#endif
     // Keep the host callback installed until native teardown completes.
     if (window->handle) {
 #ifdef SCITER_STANDARD
@@ -499,7 +517,7 @@ void finish_window_close(Window *window)
 #elif defined(_WIN32)
         if (IsWindow(window->handle)) DestroyWindow(window->handle);
 #else
-        gtk.destroy(gtk.toplevel(window->handle));
+        if (!window->embedded) gtk.destroy(gtk.toplevel(window->handle));
 #endif
         window->handle = nullptr;
     }
@@ -571,7 +589,7 @@ void show_window(void *opaque)
 #elif defined(_WIN32)
     ShowWindow(window->handle, SW_SHOW);
 #else
-    gtk.show(gtk.toplevel(window->handle));
+    gtk.show(window->embedded ? window->handle : gtk.toplevel(window->handle));
 #endif
 }
 
@@ -784,4 +802,5 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             text_wrap, text_unwrap, graphic_wrap, graphic_unwrap,
                                             image_open, set_resource_handler,
                                             open_archive, archive_item, close_archive,
-                                            visit_factory, open_child, render_d2d, open_directx, paint_directx};
+                                            visit_factory, open_child, render_d2d, open_directx, paint_directx,
+                                            open_gtk_widget, gtk_handle};

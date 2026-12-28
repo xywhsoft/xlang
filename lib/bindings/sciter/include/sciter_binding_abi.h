@@ -5,6 +5,9 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+void *xl_sciter_open_gtk_widget(const char *engine, int width, int height);
+/* Borrowed until the GTK child or its Sciter window is destroyed. */
+void *xl_sciter_gtk_handle(void *window);
 void *xl_sciter_open_directx(const char *engine, int width, int height, int driver);
 int xl_sciter_paint_directx(void *window, void *element, int mode, void **data, size_t *length);
 void *xl_sciter_open_child(const char *engine, int legacy, void *parent, int width, int height, int default_proc);

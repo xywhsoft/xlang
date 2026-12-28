@@ -1,3 +1,14 @@
+# Sciter 2.44.0 的 GTK 子控件
+
+[子控件接口](../lib/bindings/sciter/native/sciter_gtk.inc)调用经典版 Linux 专有的
+`SciterCreateWidget`。[补货看板](../lib/bindings/sciter/examples/reorder_tile.xl)
+演示如何构造面板和更新内容。[GTK 宿主测试](../lib/bindings/sciter/test/gtk_widget.cpp)
+检查控件重新装入、宿主和控件分别先关闭、额外引用、DOM 失效和宿主事件循环。
+
+Windows 两个引擎的可用表项和编译引用数量与下表一致。绑定导出 302 个函数，
+其中 301 个由 xlang 声明，另保留 `xl_sciter_run`。Windows 只验证 GTK 入口拒绝创建。
+适配器和宿主测试已交叉编译为 Linux x64 目标文件。Linux 图形会话的结果另行记录。
+
 # Sciter 2.43.1 接口表复核
 
 [Windows 编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)按 ABI 9、ABI 10 分别编译适配器，再与[双端运行时探针](../dev/release-materials/provenance/extlib-api-parity-sciter-styles-20261228.json)对照。检查覆盖主表、图形表和请求表。

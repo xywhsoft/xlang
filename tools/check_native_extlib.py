@@ -1724,6 +1724,10 @@ def main():
             cases.update({'examples/label_station.xl': 'Sciter label layout ready',
                           'test/factories.xl': 'Sciter drawing and font factory availability ok',
                           'test/factory_callbacks.xl': 'Sciter scoped factory cleanup ok'})
+        if 'test/gtk_widget.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/reorder_tile.xl': 'A17 / order 3 cartons',
+                          'test/gtk_widget.xl': 'Sciter GTK widget availability and lifetime ok',
+                          'test/gtk_widget_errors.xl': 'Sciter GTK widget configuration guards ok'})
         if 'test/pump_messages.xl' in metadata['coverage']['tests']:
             cases.update({'examples/scan_queue.xl': 'Two scans, 12 kg',
                           'test/pump_messages.xl': 'Sciter scoped message budget and quit preservation ok',
@@ -2118,6 +2122,8 @@ def main():
         test_fixtures.append(package / 'test/bitmap_native.cpp')
     if args.name == 'sciter' and 'test/egl_events.xl' in cases:
         test_fixtures.append(package / 'test/egl_native.cpp')
+    if args.name == 'sciter' and 'test/gtk_widget.xl' in cases:
+        test_fixtures.append(package / 'test/gtk_widget.cpp')
     if args.name == 'sciter' and 'test/directx.xl' in cases:
         test_fixtures.append(package / 'test/directx_native.cpp')
     if args.name == 'sciter' and 'test/win32_host.xl' in cases:
