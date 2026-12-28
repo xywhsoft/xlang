@@ -1,6 +1,6 @@
-# dataframe 1.4.0
+# dataframe 1.5.0
 
-面向能放入内存的文本记录。适合处理从 CSV、数据库或业务代码取得的行。调用方先完成文件解析，再把各字段作为字符串交给表。
+面向能放入内存的文本记录。可直接读写 CSV、TSV，或从数据库和业务代码逐行构造。分隔文件读写使用运行目录的 `csv` 1.0.0。
 
 ## 汇总已付款订单
 
@@ -17,6 +17,25 @@ release/win_x64/xl.exe run lib/bindings/dataframe/examples/orders.xl
 tea 2 40.00
 coffee 1 23.00
 ```
+
+## 导入 CSV 和导出 TSV
+
+[销售报表范例](examples/delimited.xl)读入含逗号的商品名和未付款订单，按门店汇总已付款金额，输出制表符分隔的报表。下面的代码保留了空字符串和缺失值的区别。
+
+```xlang
+import dataframe
+
+auto orders = dataframe.parseCsv("商品,备注\n茶,\n水,NA\n牛奶,\"今天,下午\"\n", missing="NA")
+assert orders.value(0, "备注") == "" and orders.isMissing(1, "备注")
+string tsv = dataframe.toCsv(orders, delimiter="\t", missing="NA")
+auto copyTable = dataframe.parseCsv(tsv, "\t", "NA")
+assert copyTable.value(2, "备注") == "今天,下午" and copyTable.isMissing(1, "备注")
+```
+
+- `readCsv(filename, delimiter=",", missing=null, columns=[], maxRows=1000000, maxInput=268435456)` 从 UTF-8 文件逐行读入内存表。`parseCsv(text, ...)` 从已有字符串读取。支持 UTF-8 BOM、引号转义和跨行字段。默认首条记录是表头。读取无表头数据时指定 `columns=["id", "price"]`，第一条记录即为数据。列名必须非空且唯一，每条记录的字段数必须与列数一致。
+- `toCsv(table, delimiter=",", missing=null, header=true, bom=false, newline="lf", maxOutput=536870912)` 返回字符串。`writeCsv(table, filename, ...)` 按行写入临时文件，成功后替换目标。指定 `header=false` 可省略表头，`bom=true, newline="crlf"` 可生成带 BOM 和 CRLF 换行的文件。制表符分隔时指定 `delimiter="\t"`。
+- 默认按文本读入所有字段，写出含 null 的表必须指定 `missing`。显式指定后，读入时与该标记完全相同的字段转为 null，引用过的字段也一样。导出时若已有文本与标记相同会报错，避免重新读入时丢失信息。缺失标记不用于列名。
+- `maxRows` 限制数据行数，不计表头，0 表示仅允许空表。输入和输出字节限额传 0 可取消对应限制。仍受 csv 库的字段数、字段长度和中间缓冲限制。字段不能含 NUL。列名、宽度或标记错误抛出 ValueError，CSV 格式错误抛出 CsvError，超限抛出 RangeError。文件错误向上传播。见[边界与失败保留测试](test/delimited.xl)。
 
 ## 缺失值和外连接
 
@@ -147,4 +166,6 @@ assert sales.value(0,"order") == "W"
 
 运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
 
-运行 `python -B tools/check_dataframe_extlib.py --work C:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文四段 xlang 示例，比较两次构建摘要并生成验收记录。
+运行 `python -B tools/check_dataframe_extlib.py --work E:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文五段 xlang 示例，比较两次构建摘要并生成验收记录。
+
+另用 Python 的 `csv` 模块生成 2,051 行带 BOM 的输入，逐字段核对 JIT 和 AOT 导出的 TSV，并比对完整字节。包括 293 个缺失值、空字符串、逗号、双引号、制表符、内嵌换行和大于 64 KiB 的字段。

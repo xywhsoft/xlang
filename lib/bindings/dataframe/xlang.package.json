@@ -1,18 +1,25 @@
 {
   "format": "xlang-package-1",
   "name": "dataframe",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
     "xlSources": [
       "src/dataframe.xl",
-      "src/aggregate.xl"
+      "src/aggregate.xl",
+      "src/delimited.xl"
     ],
     "cSources": []
   },
   "links": [],
   "loadlibs": [],
-  "dependencies": []
+  "dependencies": [
+    {
+      "name": "csv",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  ]
 }

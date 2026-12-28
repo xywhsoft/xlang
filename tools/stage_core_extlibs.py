@@ -137,13 +137,15 @@ def check_groups(work, env, packages, dependencies):
     require(used == set(packages) | set(dependencies), "Declared and loaded package sets differ")
 
 
-def run_workflow(work, env, packages, dependencies, source, group, expected):
+def run_workflow(work, env, packages, dependencies, source, group, expected, runtime=()):
     case = work / source.stem.removeprefix("core_")
     case.mkdir()
     program = case / source.name
     shutil.copyfile(source, program)
-    used = check_sources(program, work, env, group, packages, dependencies)
-    require(used == set(group), "Unexpected workflow dependencies")
+    require(set(runtime) <= set(dependencies), "Missing workflow runtime dependencies")
+    imports = set(group) | set(runtime)
+    used = check_sources(program, work, env, imports, packages, dependencies)
+    require(used == imports, "Unexpected workflow dependencies")
     jit = command([XL, "run", program], case, env)
     binary = program.with_suffix(".exe")
     command([XL, "build", program, "-o", binary], case, env)
@@ -154,7 +156,8 @@ def run_workflow(work, env, packages, dependencies, source, group, expected):
     aot = command([binary], case, dict(os.environ, XLANG_PACKAGE_PATH=""))
     require(jit == aot == expected, f"Unexpected {source.name} output: {jit!r}, {aot!r}")
     print("PASS", source.name, jit.strip(), flush=True)
-    return {"imports": list(group), "stdout": jit, "sourceSha256": sha(program), "exeSha256": sha(binary)}
+    return {"imports": list(group), "runtimeImports": list(runtime), "stdout": jit,
+            "sourceSha256": sha(program), "exeSha256": sha(binary)}
 
 
 def main():
@@ -179,9 +182,9 @@ def main():
     check_groups(work, env, packages, dependencies)
     workflow = run_workflow(work, env, packages, dependencies, WORKFLOW,
                             ("sentencepiece", "embeddings", "vectordb", "faiss", "hnswlib", "libsvm", "dataframe"),
-                            "奶茶 2 22.50\n")
+                            "奶茶 2 22.50\n", runtime=("csv",))
     measurements = run_workflow(work, env, packages, dependencies, MEASUREMENTS,
-                                ("coap", "treesitter", "dataframe", "lmdb"), "温度 2 21.5\n湿度 2 48\n")
+                                ("coap", "treesitter", "dataframe", "lmdb"), "温度 2 21.5\n湿度 2 48\n", runtime=("csv",))
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")

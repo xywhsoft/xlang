@@ -1,0 +1,207 @@
+{
+  "name": "dataframe",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/delimited.xl": "42bc40ec7daf621bd60549557fa433e233e7459255e0402412251a41ded1697f",
+    "examples/inventory.xl": "9879fc5cd67f0166486084778074bd956da23309536c3bde83ea7c95e097164d",
+    "examples/orders.xl": "299d00e6bfa8c3886c78755d6b05e4148a1dd9d80eef56ce679c68d3a65983cd",
+    "README.md": "8032c8a92eab0c57d6d7600e0b3de4ac5fba68fce2a6eb44697c4927abfdd26e",
+    "src/aggregate.xl": "2be461c14c69d858f079c5c3584dba1c4e931446a452ca978db755fff57b3e7b",
+    "src/dataframe.xl": "96e1a824bfac01b0e77e46ae95d6dc613e621642548aaff9cd52dc4d7c075964",
+    "src/delimited.xl": "2a9e9698a9a666f5745a946a56da08ee530680241417b28cd64b3548349fd108",
+    "test/aggregate.xl": "e3e3b5c400eb590486e608f1034f746f027517baf6b82b8952171b7ead66d5d5",
+    "test/delimited.xl": "e30f4f0f0f3c0ac127af19e908e32ce694489dda2fa0787a88e65f1ce9648628",
+    "test/errors.xl": "6e91cb191d1ab690d54f101fd708b778656f9a0616ae085c156c56785e95537e",
+    "test/joins.xl": "11f45b42ce76c68a7e6321aa93b4f0f13cb970e2ac4bdba56ae482a84010a3bc",
+    "test/missing.xl": "7d5487d9d1611cd29ced933955ed358d8f79393ddeb72695d28aeff326a0a77f",
+    "test/order.xl": "eee5d20d9b6408f9bee79df7d515bedaaf3e1df358112dcfe1809e2edbc333f5",
+    "test/tables.xl": "1433f3e119ac018f2c8182b938abbc234e975ade287ee6b727f4b7b3919ee07d",
+    "xlang.package.json": "a811c22d10e3903cfd7490865571bd6b990e9f45848450d7a160ec0ae8f2db04"
+  },
+  "tests": [
+    {
+      "source": "extlib_dataframe.xl",
+      "sha256": "56aa7ef32e89a46dcb9c36992e4a8fd5ef73f1535be484927d7eba5415c4bf8f"
+    },
+    {
+      "source": "delimited.xl",
+      "sha256": "42bc40ec7daf621bd60549557fa433e233e7459255e0402412251a41ded1697f"
+    },
+    {
+      "source": "inventory.xl",
+      "sha256": "9879fc5cd67f0166486084778074bd956da23309536c3bde83ea7c95e097164d"
+    },
+    {
+      "source": "orders.xl",
+      "sha256": "299d00e6bfa8c3886c78755d6b05e4148a1dd9d80eef56ce679c68d3a65983cd"
+    },
+    {
+      "source": "aggregate.xl",
+      "sha256": "e3e3b5c400eb590486e608f1034f746f027517baf6b82b8952171b7ead66d5d5"
+    },
+    {
+      "source": "delimited.xl",
+      "sha256": "e30f4f0f0f3c0ac127af19e908e32ce694489dda2fa0787a88e65f1ce9648628"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "6e91cb191d1ab690d54f101fd708b778656f9a0616ae085c156c56785e95537e"
+    },
+    {
+      "source": "joins.xl",
+      "sha256": "11f45b42ce76c68a7e6321aa93b4f0f13cb970e2ac4bdba56ae482a84010a3bc"
+    },
+    {
+      "source": "missing.xl",
+      "sha256": "7d5487d9d1611cd29ced933955ed358d8f79393ddeb72695d28aeff326a0a77f"
+    },
+    {
+      "source": "order.xl",
+      "sha256": "eee5d20d9b6408f9bee79df7d515bedaaf3e1df358112dcfe1809e2edbc333f5"
+    },
+    {
+      "source": "tables.xl",
+      "sha256": "1433f3e119ac018f2c8182b938abbc234e975ade287ee6b727f4b7b3919ee07d"
+    },
+    {
+      "source": "01_compare_mean_and_median.xl",
+      "sha256": "d3a9bac33b693bda1f1feb7738b83a1f89618674fd74055927929939fc9acadd"
+    },
+    {
+      "source": "sqlite_joins.xl",
+      "sha256": "ef8e16809a92ace0529fb40e8b0106a4042fc9c945b646f45a4141f3377bc453"
+    },
+    {
+      "source": "dataframe_delimited.xl",
+      "sha256": "87b23b7cd9488ea97ee81f75fc38673a99c2bc3b837f1b1b504f076b20f6a6c9"
+    },
+    {
+      "source": "readme-0.xl",
+      "sha256": "98f32a2b749b349d48188994aae0cfb057970469e1eff428441aa070120e6198"
+    },
+    {
+      "source": "readme-1.xl",
+      "sha256": "3f935f012ff91b52bd6123c5865d185bb82e1e2c6f5295929b5bb7fedc613c4a"
+    },
+    {
+      "source": "readme-2.xl",
+      "sha256": "5a39c9832a20bf593d7420d211bc8460411df267e58fd69ba28005cf3c49a5ab"
+    },
+    {
+      "source": "readme-3.xl",
+      "sha256": "68febbc010ba56a0c8fe09b01879ed7bdde29bcd1528b1c84557af67f448d08f"
+    },
+    {
+      "source": "readme-4.xl",
+      "sha256": "0cf8d4a9728be0c91593b38c1b959ebb4f0c3f862f26a7996d54b91e7505731c"
+    }
+  ],
+  "installed": false,
+  "archive": "E:/xlang-dev-materials/core-extlibs/dataframe-win_x64-i04s9aof/dataframe-win_x64.zip",
+  "archiveSha256": "778cb843d63261fbd51e03f2cefa6ffac12f3a242ad0b731b8ea2c778b7e7e22",
+  "reference": {
+    "sqlite": "3.55.0",
+    "rows": {
+      "inner-1": 222,
+      "left-1": 230,
+      "right-1": 229,
+      "outer-1": 237,
+      "semi-1": 40,
+      "anti-1": 8,
+      "inner-2": 123,
+      "left-2": 139,
+      "right-2": 134,
+      "outer-2": 150,
+      "semi-2": 32,
+      "anti-2": 16,
+      "cross": 1728,
+      "aggregate-all": 1,
+      "aggregate-k": 8,
+      "aggregate-compound": 12,
+      "order-text": 151,
+      "order-amount": 151,
+      "order-both": 151,
+      "order-page": 37
+    },
+    "totalRowsPerMode": 3799
+  },
+  "builders": {
+    "check_dataframe_extlib.py": "2354519b905e537df44f689c63c61aff279d15d5f4126c5766f9c5da7e05767e",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "fixtures/dataframe_delimited.xl": "87b23b7cd9488ea97ee81f75fc38673a99c2bc3b837f1b1b504f076b20f6a6c9"
+  },
+  "csv": {
+    "rows": 2051,
+    "columns": 4,
+    "missing": 293,
+    "inputSha256": "28ee87b2764b9f9504aa7cc1e8e51724467144cdad8ccb5271182dd79846fe68",
+    "outputSha256": "830615531a9c55858b47189097ea5e3990e1e0a350b4b92a6ec48a9c5daa81be"
+  },
+  "dependencies": {
+    "csv": {
+      "csv_native.c": "a6a20f4c76aca259346e6de3e096af8791df0ec66b40f176a4f851bb14dca1ca",
+      "docs/site.html": "112c98e719dda5e45d14f16997e053c7097fed532def42526b6f9df24cd4f620",
+      "examples/basic.c": "1979bd053018b444c81f059be57660d0b2ef1a2e09d99c042c031a0d3a18cb3b",
+      "examples/bom_values.expected.txt": "c5700865996e08d454335a69e9aa1a9ae6e0bc031d0a10c3ee982eb78abf3a40",
+      "examples/bom_values.xl": "bbd338b8fe744e950ec8c337fd935a6dc65d8f3a49b27a3b424ec1e5084a1a6d",
+      "examples/bom_values_c.c": "5edce6de78338d9806b8caa44e3e89d4ba103e6c88e8b1646becd427a62089d2",
+      "examples/files.c": "eddb6e248bab151f86f52057348ef6cb2e7b7beeb9f96f05e0b526b5f57b2e8a",
+      "examples/streaming.expected.txt": "04057106af973a46fc5f86aebf68dd51116b8dca537a980c1fdcae0ff859a5a8",
+      "examples/streaming.xl": "b0fa57ed393de4d3ac7478f8dfa889916c597016ac1daa5ad443d8bbf2f6e97c",
+      "examples/streaming_c.c": "1655f5a3f3848b21af527059f4571a770fde129d844118e5f7a41fd657a07e37",
+      "include/csv_native.h": "01b1616a61e549dd487caeca6380de1f6f71a65e52e316f668dfb15a234a3fc9",
+      "include/csv_resources.h": "fa23f8f6a8c5f88fe39cb3813e219b7cb6f84f7f849ade11885687925bc4c035",
+      "include/xrt_csv.h": "e68a114b897f7222ae6890cf16beb539d39dfd3a49fd437f4e70693dc66474ad",
+      "README.md": "1aefb089d86bcdb2ff79356d275c54b497ef11539da7a18ced41b34c1fb0b243",
+      "src/csv.xl": "096f62c6853760dfcf2cb1b0b23832d6b6db898824d41c95a35dab88391c92e2",
+      "test/aot_core.xl": "58371c26f45208abdb2fb187d2d38e1e69e326131eaf0c4a643d535b9183b105",
+      "test/bom_values.xl": "477543b84cb27e974d381da886cd08b927058a275c0032ebe790d25f5ef8657b",
+      "test/boundaries.xl": "19865e34e2b3b56c0bd55556b846a808b22b7b3f926a3a07849b85911bdede85",
+      "test/check_bom_records.py": "312a0083f929283c1f66570da811e6c45cf2aa36b75d9cf2e58c6a5ba50ad682",
+      "test/check_xlang.sh": "98c1028a9a99dc0ac0cf6d7e57a39592dae0d2e86f70bf094aa99652327feebd",
+      "test/csv_interop.c": "ce0dd3e9d75f9f93d9ce2bc0ec48d737011255f81dac6dc06978ce05dcd214bb",
+      "test/file_rollback_closed.c": "4177b021ee422bac472350fefa3409290d7b195c83572a8491edf7a9c55a75ca",
+      "test/files.xl": "96f5834b1de8558399df8ad6319caae6014ea9bbb294a0ebaaa2470b319a5921",
+      "test/global_lifecycle.xl": "9bc23dc14d0a8e7876c3b2af58c0f272e2c0c4cb18b8b4eb5a3f990a47e34504",
+      "test/private_constructor.xl": "3d66056dd1ef7cf207d50294a8bd1029318122bfa720f436e53209a111a92b7f",
+      "test/private_native.xl": "c1a515d4d003b795db388e74729d77ed3b67658c1d642282e402cfb5ab0661b2",
+      "test/test_csv.c": "e310770a965115c07dbf3c725d70518fc129cd748cad7ae95556a48857b21268",
+      "test/test_csv_alloc.c": "02245fb99ce2e8bfee74d0522a47b932717331bdc689ab6dffa4ecdf21b71d33",
+      "test/test_csv_bom_values.c": "4d2d77db02a9bc7b84c8c6397d714562f987deeb4d565dbe992489abbe2b015b",
+      "test/test_csv_boundary.c": "fcc860827cb3bb8d6e6cb8384ba2a89e68a390c219660d198b8e1c554a46f5ec",
+      "test/test_csv_contracts.c": "a4d2c332aacbddecfcdb8834f71426aecbcec8282125f61240d7865feac1c9c9",
+      "test/test_csv_error_cause.c": "d8686ed069fa5f4f3efce2f85e454d758483d7e69575ba2327114f675140c468",
+      "test/test_csv_files.c": "fc000640abd8ae6aee48cbe5c621a9f140f07ba6f753ff9e72eb6ec1ceb509e3",
+      "test/test_csv_stream.c": "aed2aa28d5afc2a9f6453a9c71320d08f872270160131edfb23faba26f174a8b",
+      "test/test_csv_threads.c": "2365d990dbca888bd37ffd967f4e9d21e7c104ad77f98e4d72b8e975fd8a7774",
+      "xlang.package.json": "ffa04ede20c7e32e5344a04e10527f8406d89baf41593d9ebb5c593ed264f3bf",
+      "xrt_csv_common.c": "956cf10d992dd2fd45b0c6e706cc67272123b1bb23ac576c18d45967dc0a6a2e",
+      "xrt_csv_internal.h": "f1efc03223c2485830329295a59177698c99f29bc84c2b7420770641a74644b4",
+      "xrt_csv_reader.c": "b8b1bc9caf52f8812961bebc833681bd74dfaa88f24050830b509d905bdfe5bf",
+      "xrt_csv_writer.c": "233a4937ba174100a7bee78772a083b938cbeb47aa7095c8d56c97e4a6647031"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy statistics and orders, README examples",
+    "Python CSV input, exact TSV bytes and field values, missing marker collision and file rollback",
+    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
+    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
+    "SQLite ordered result comparison for one and two keys and a cross join",
+    "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
+    "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "E:/xlang-dev-materials/core-extlibs/dataframe-win_x64-repeat-35ey_pc0/dataframe-win_x64.zip",
+    "archiveSha256": "778cb843d63261fbd51e03f2cefa6ffac12f3a242ad0b731b8ea2c778b7e7e22"
+  }
+}

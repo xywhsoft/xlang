@@ -41,10 +41,7 @@ assert labels[graph.search(query,1)[0].id] == drink
 flat.close()
 graph.close()
 
-auto orders = dataframe.Frame(["item","price"])
-orders.append([drink,"12.5"])
-orders.append(["咖啡","15"])
-orders.append([drink,"10"])
+auto orders = dataframe.parseCsv("item,price\n奶茶,12.5\n咖啡,15\n奶茶,10\n")
 auto sales = orders.filterEqual("item",drink).groupBy("item","price")
 assert sales.length == 1
 println(sales[0].key+" "+string(sales[0].count)+" "+float.format(sales[0].sum,".2"))

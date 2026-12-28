@@ -1,0 +1,87 @@
+import csv
+
+func checkCsvMarker(string? missing)
+    if missing != null and missing.contains("\0") then throw ValueError "NUL in CSV missing value" end
+end
+
+// 未指定列名时读取首条记录为表头。显式列名用于没有表头的文件。
+func readRecords(csv.Reader input, array<string> columns, string? missing, int maxRows) as Frame
+    try
+        if maxRows < 0 then throw ValueError "Invalid CSV row limit" end
+        checkCsvMarker(missing)
+        array<string> names = columns
+        if names.length == 0
+            if not input.next() then throw ValueError "CSV header is missing" end
+            names = input.row()
+        end
+        auto result = Frame(names)
+        while input.next()
+            if result.count() >= maxRows then throw RangeError "CSV row limit exceeded" end
+            if input.count != names.length
+                throw ValueError "CSV column count mismatch at record " + string(input.rowNumber + 1)
+            end
+            if missing == null
+                result.append(input.row())
+            else
+                array<string?> cells = []
+                for i in range(names.length)
+                    string value = input.field(i)
+                    if value == missing then cells.push(null) else cells.push(value) end
+                end
+                result.appendNullable(cells)
+            end
+        end
+        return result
+    finally
+        input.close()
+    end
+end
+
+export func readCsv(string filename, string delimiter=",", string? missing=null,
+    array<string> columns=[], int maxRows=1000000, int maxInput=268435456) as Frame
+    return readRecords(csv.open(filename, delimiter, maxRows=0, maxInput=maxInput), columns, missing, maxRows)
+end
+
+export func parseCsv(string text, string delimiter=",", string? missing=null,
+    array<string> columns=[], int maxRows=1000000, int maxInput=268435456) as Frame
+    if maxInput > 0 and string.byteLen(text) > maxInput then throw RangeError "CSV input exceeds maxInput" end
+    auto data = Buffer(text)
+    return readRecords(csv.open(data, delimiter, maxRows=0, maxInput=maxInput), columns, missing, maxRows)
+end
+
+// 拒绝把已有文本和缺失值编码成同一个记号，以免重新读取时丢失数据。
+func writeRecords(csv.Writer output, Frame table, string? missing, bool header)
+    checkCsvMarker(missing)
+    if header then output.write(table.columns()) end
+    for i in range(table.count())
+        if missing == null
+            output.write(table.row(i))
+        else
+            array<string> fields = []
+            for value in table.nullableRow(i)
+                if value == null
+                    fields.push(missing)
+                else
+                    if value == missing then throw ValueError "CSV missing value collides with text at row " + string(i) end
+                    fields.push(value)
+                end
+            end
+            output.write(fields)
+        end
+    end
+end
+
+export func toCsv(Frame table, string delimiter=",", string? missing=null,
+    bool header=true, bool bom=false, string newline="lf", int maxOutput=536870912) as string
+    auto output = csv.create(delimiter, newline=newline, writeBOM=bom, maxRows=0, maxOutput=maxOutput)
+    writeRecords(output, table, missing, header)
+    return output.finishText()
+end
+
+export func writeCsv(Frame table, string filename, string delimiter=",", string? missing=null,
+    bool header=true, bool bom=false, string newline="lf", int maxOutput=536870912)
+    auto output = csv.createFile(filename, delimiter, newline=newline, writeBOM=bom, maxRows=0, maxOutput=maxOutput)
+    writeRecords(output, table, missing, header)
+    // csv.Writer 只在 close 成功时提交临时文件。抛出异常时保留原文件。
+    output.close()
+end

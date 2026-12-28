@@ -1,0 +1,9 @@
+import dataframe
+
+// NA 表示未付款。商品名可以含逗号。汇总后导出制表符分隔的报表。
+auto sales = dataframe.parseCsv("门店,商品,金额\n南店,\"茶,大杯\",12.5\n北店,水,4\n南店,茶,NA\n南店,牛奶,8\n", missing="NA")
+auto totals = sales.aggregate(["门店"], [
+    dataframe.Measure("count", "金额", "已付款"),
+    dataframe.Measure("sum", "金额", "合计")])
+string report = dataframe.toCsv(totals, delimiter="\t")
+assert report == "门店\t已付款\t合计\n南店\t2\t20.5\n北店\t1\t4\n"

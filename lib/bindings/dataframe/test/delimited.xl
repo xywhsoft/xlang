@@ -1,0 +1,110 @@
+import dataframe
+
+func shapeError(string text)
+    try
+        dataframe.parseCsv(text)
+        assert false, "invalid header or width"
+    catch ValueError caught
+    end
+end
+
+func checkMemory()
+    auto records = dataframe.parseCsv("﻿名,值\r\n甲,\"一,\r\n二\"\r\n乙,\"他说\"\"好\"\"\"\r\n丙,\r\n丁,NA", missing="NA")
+    assert records.count() == 4 and records.value(0, "名") == "甲"
+    assert records.value(0, "值") == "一,\r\n二" and records.value(1, "值") == "他说\"好\""
+    assert records.value(2, "值") == "" and records.isMissing(3, "值")
+    string data = dataframe.toCsv(records, delimiter="\t", missing="NA", header=false, newline="crlf")
+    auto restored = dataframe.parseCsv(data, "\t", "NA", ["谁", "说"])
+    assert restored.count() == 4 and restored.value(0, "说") == "一,\r\n二"
+    assert restored.value(1, "说") == "他说\"好\"" and restored.isMissing(3, "说")
+    assert dataframe.parseCsv("name\n", maxRows=0).count() == 0
+    assert dataframe.parseCsv("", columns=["x"]).count() == 0
+    assert dataframe.parseCsv("a,b\n1,2\n3,4", maxRows=2).count() == 2
+    assert dataframe.parseCsv("x\n\"\"\n").value(0, "x") == ""
+    assert dataframe.parseCsv("x\n\"\"\n", missing="").isMissing(0, "x")
+    shapeError("")
+    shapeError("a,a\n1,2")
+    shapeError("a,\n1,2")
+    shapeError("a,b\n1")
+    shapeError("a\n1,2")
+    try
+        dataframe.parseCsv("x\na", maxRows=-1)
+        assert false
+    catch ValueError caught
+    end
+    try
+        dataframe.parseCsv("x\na\nb", maxRows=1)
+        assert false
+    catch RangeError caught
+    end
+    try
+        dataframe.parseCsv("x\na", maxInput=2)
+        assert false
+    catch RangeError caught
+    end
+    try
+        dataframe.parseCsv("x\n\"incomplete\n")
+        assert false
+    catch CsvError caught
+    end
+    try
+        dataframe.parseCsv("x\nabc\0def")
+        assert false
+    catch CsvError caught
+    end
+    try
+        dataframe.toCsv(records)
+        assert false, "silently lost a null"
+    catch ValueError caught
+    end
+    try
+        dataframe.toCsv(records, missing="")
+        assert false, "would silently convert an empty string to null"
+    catch ValueError caught
+    end
+end
+
+func checkFiles(string folder)
+    string filename = path.join(folder, "清单.tsv")
+    auto table = dataframe.Frame(["商品", "备注"])
+    table.append(["茶", "含\t制表符"])
+    table.appendNullable(["面包", null])
+    table.append(["果汁", "NA"])
+    file.writeText(filename, "original")
+    try
+        dataframe.writeCsv(table, filename, missing="NA")
+        assert false, "collision"
+    catch ValueError caught
+    end
+    assert file.readText(filename) == "original"
+    try
+        dataframe.writeCsv(table, filename, missing="N/A", maxOutput=16)
+        assert false, "output limit"
+    catch RangeError caught
+    end
+    assert file.readText(filename) == "original"
+    dataframe.writeCsv(table, filename, "\t", missing="N/A", newline="crlf", bom=true)
+    auto copyTable = dataframe.readCsv(filename, "\t", "N/A")
+    assert copyTable.count() == 3 and copyTable.value(0,"备注") == "含\t制表符"
+    assert copyTable.isMissing(1,"备注") and copyTable.value(2,"备注") == "NA"
+    assert file.readBytes(filename) == string.bytes(dataframe.toCsv(table, "\t", "N/A", newline="crlf", bom=true))
+    auto invalid = dataframe.Frame(["x"])
+    invalid.append(["invalid\0text"])
+    try
+        dataframe.writeCsv(invalid, filename)
+        assert false
+    catch CsvError caught
+    end
+    assert dataframe.readCsv(filename, "\t").count() == 3
+end
+
+func main(...) as int
+    checkMemory()
+    string folder = dir.temp(prefix="frame-csv-")
+    try
+        checkFiles(folder)
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

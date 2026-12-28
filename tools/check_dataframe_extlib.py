@@ -1,5 +1,6 @@
 """Check nullable dataframe joins, aggregation and stable sorting against SQLite and verify an unpacked source package."""
 import argparse
+import csv
 import json
 from pathlib import Path
 import platform
@@ -8,7 +9,7 @@ import shutil
 import sqlite3
 import tempfile
 
-from check_ml_extlibs import PLATFORM, ROOT, archive_package, compiler_identity, sha, tree, verify
+from check_ml_extlibs import PLATFORM, ROOT, XL, archive_package, compiler_identity, sha, tree, verify
 
 
 BINDING = ROOT / "lib/bindings/dataframe"
@@ -133,6 +134,35 @@ def sql_reference(work):
     return source, "\n".join(expected) + "\n", counts
 
 
+EXCHANGE = ROOT / "tools/fixtures/dataframe_delimited.xl"
+
+
+def csv_reference(work):
+    """Use Python's csv reader and writer for both dialects and all independent field values."""
+    values = ["", "茶", "a,b", 'x"y', "内\n换行", "行\r\n列", "a\tb", "🙂", "e\u0301", 'a,\t"b"\r\nc']
+    rows = [["编号", "说明", "分类", "金额"]]
+    output = [["编号", "金额", "说明", "分类"]]
+    for i in range(2051):
+        description = values[i % len(values)] if i < 2050 else '茶,"水"\t\n' * 8192
+        kind = values[(i * 17 + 5) % len(values)]
+        price = "\\N" if i % 7 == 0 else "" if i % 7 == 1 else str(i / 4)
+        rows.append([str(i), description, kind, price])
+        output.append([str(i), "NULL" if price == "\\N" else price, description, kind])
+    for name, records, delimiter in [("records.csv", rows, ","), ("expected.tsv", output, "\t")]:
+        path = work / name
+        with path.open("w", encoding="utf-8-sig", newline="") as fp:
+            csv.writer(fp, delimiter=delimiter, lineterminator="\r\n").writerows(records)
+        check_csv(path, records, delimiter)
+    return output, {"rows": len(rows) - 1, "columns": 4, "missing": 293,
+                    "inputSha256": sha(work / "records.csv"), "outputSha256": sha(work / "expected.tsv")}
+
+
+def check_csv(path, expected, delimiter):
+    with path.open(encoding="utf-8-sig", newline="") as fp:
+        if list(csv.reader(fp, delimiter=delimiter, strict=True)) != expected:
+            raise ValueError(f"CSV values differ in {path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
@@ -149,9 +179,15 @@ def main():
     compiler, sources = compiler_identity(), tree(BINDING)
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_dataframe_extlib.py", "check_core_extlibs.py", "check_ml_extlibs.py")}
+    builders[EXCHANGE.relative_to(ROOT / "tools").as_posix()] = sha(EXCHANGE)
+    dependency = XL.parent / "extlibs/csv"
+    sdk = tree(dependency)
+    if json.loads((dependency / "xlang.package.json").read_text(encoding="utf-8-sig"))["version"] != "1.0.0":
+        raise ValueError("Expected csv 1.0.0")
     archive, package = build(work)
     fixture, expected, counts = sql_reference(work)
-    extra = [(fixture, expected)]
+    rows, csv_info = csv_reference(work)
+    extra = [(fixture, expected), (EXCHANGE, "")]
     samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
     if not samples:
         raise ValueError("Missing README examples")
@@ -159,13 +195,31 @@ def main():
         source = work / f"readme-{index}.xl"
         source.write_text(sample.split("```", 1)[0], encoding="utf-8")
         extra.append((source, ""))
-    tests = verify(package, None, work, extra=extra)
+    exchanges = []
+
+    def prepare(case, source):
+        if source == EXCHANGE:
+            exchanges.append(case)
+            shutil.copyfile(work / "records.csv", case / "records.csv")
+            return lambda mode: [mode + ".tsv"]
+        return []
+
+    tests = verify(package, None, work, extra=extra, prepare=prepare)
+    exchange, = exchanges
+    for mode in ("jit", "aot"):
+        path = exchange / (mode + ".tsv")
+        check_csv(path, rows, "\t")
+        if sha(path) != csv_info["outputSha256"]:
+            raise ValueError(f"TSV output bytes differ in {mode}")
+    if tree(dependency) != sdk:
+        raise ValueError("CSV dependency changed during verification")
     report = {
         "name": "dataframe", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": {"sqlite": sqlite3.sqlite_version, "rows": counts, "totalRowsPerMode": sum(counts.values())},
-        "builders": builders,
+        "builders": builders, "csv": csv_info, "dependencies": {"csv": sdk},
         "checks": ["check", "JIT", "AOT", "legacy statistics and orders, README examples",
+                   "Python CSV input, exact TSV bytes and field values, missing marker collision and file rollback",
                    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
                    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
                    "SQLite ordered result comparison for one and two keys and a cross join",

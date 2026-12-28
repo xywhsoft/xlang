@@ -1,0 +1,15 @@
+import dataframe
+
+// 对照端准备 UTF-8 BOM/CRLF 输入并核对每个输出字段。
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Expected an output file" end
+    auto records = dataframe.readCsv("records.csv", missing="\\N")
+    assert records.count() == 2051
+    assert records.value(0, "编号") == "0" and records.isMissing(0, "金额")
+    assert records.value(1, "金额") == "" and not records.isMissing(1, "金额")
+    assert records.filterMissing("金额").count() == 293
+    assert string.byteLen(records.value(2050, "说明")) > 65536
+    auto fields = records.select(["编号", "金额", "说明", "分类"])
+    dataframe.writeCsv(fields, string(arg[1]), "\t", "NULL", newline="crlf", bom=true)
+    return 0
+end

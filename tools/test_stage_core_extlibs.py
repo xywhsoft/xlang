@@ -61,6 +61,28 @@ class StagingTests(unittest.TestCase):
             resolve_dependencies(self.extlibs, specs, self.runtime)
 
     @patch("stage_core_extlibs.command")
+    @patch("stage_core_extlibs.XL")
+    def test_csv_runtime_dependency_is_required_at_its_own_path(self, xl, command):
+        xl.parent = self.runtime
+        folder = self.runtime / "extlibs/csv"
+        folder.mkdir(parents=True)
+        manifest = folder / MANIFEST
+        manifest.write_text("{}", encoding="utf-8")
+        item = {"path": str(manifest), "rawSha256": sha(manifest)}
+        report = {"ok": True, "sourceReport": {"complete": True, "files": [item]}}
+        args = (self.work / "test.xl", self.work, {}, ["csv"], {}, {"csv": {}})
+        command.return_value = json.dumps(report)
+        self.assertEqual(check_sources(*args), {"csv"})
+        item["rawSha256"] = "0" * 64
+        command.return_value = json.dumps(report)
+        with self.assertRaises(ValueError):
+            check_sources(*args)
+        report["sourceReport"]["files"] = []
+        command.return_value = json.dumps(report)
+        with self.assertRaises(ValueError):
+            check_sources(*args)
+
+    @patch("stage_core_extlibs.command")
     def test_reject_selected_runtime_copy_even_when_identical(self, command):
         path = self.archive()
         unpack(path, sha(path), "pkg", self.work)
