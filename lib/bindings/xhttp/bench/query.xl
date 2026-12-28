@@ -369,6 +369,40 @@ func measureReader(xhttp.QueryParams input, bool native, bool rewind, int count)
     end
 end
 
+// Both paths compare an existing private copy. Snapshot creation is outside the timed loop.
+func measureReaderMatch(xhttp.QueryParams input, bool native, bool raw, int count)
+    auto copy = input.clone()
+    auto fields = xhttp.QueryParamsSnapshot.open(input)
+    assert fields.seek(c_size(2))
+    auto before = heap()
+    auto start = now()
+    if native then
+        assert reference(copy, false, c_size(count))
+    elseif raw then
+        for i in range(count)
+            assert fields.matchesAt(0, b"fruit", b"apple")
+            assert fields.matchesAt(1, b"flag")
+            assert fields.matchesAt(2, b"tag", b"")
+            assert fields.matchesAt(3, b"fruit", b"pear")
+            assert fields.count == 4
+        end
+    else
+        for i in range(count)
+            assert fields.matchesAt(0, "fruit", "apple")
+            assert fields.matchesAt(1, "flag")
+            assert fields.matchesAt(2, "tag", "")
+            assert fields.matchesAt(3, "fruit", "pear")
+            assert fields.count == 4
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert fields.position == 2
+    fields.close()
+    copy.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
@@ -383,11 +417,16 @@ func main(...) as int
     bool value = args[3] == "find_value"
     bool reader = args[3] == "reader_new" or args[3] == "reader_seek"
     bool refill = args[3] == "reader_refill"
-    assert refill or reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool compareReader = args[3] == "reader_match" or args[3] == "reader_match_bytes"
+    assert compareReader or refill or reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if refill then
+    if compareReader then
+        bool raw = args[3] == "reader_match_bytes"
+        measureReaderMatch(input, native, raw, 1)
+        measureReaderMatch(input, native, raw, int(args[2]))
+    elseif refill then
         measureRefill(input, native, 1)
         measureRefill(input, native, int(args[2]))
     elseif reader then

@@ -9,7 +9,8 @@ WORKLOADS = {"append": ("bad_escape", "empty"),
                        "snapshot_cursor", "snapshot_text", "snapshot_match",
                        "find_fields", "find_index", "find_bytes", "find_value",
                        "buffer", "snapshot_buffer", "clone_buffer", "reuse_buffer",
-                       "reader_new", "reader_seek", "reader_refill")}
+                       "reader_new", "reader_seek", "reader_refill",
+                       "reader_match", "reader_match_bytes")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

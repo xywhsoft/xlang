@@ -28,7 +28,8 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 5
+WORKLOAD_VERSION = 6
+QUERY_MATCHES = ("reader_match", "reader_match_bytes")
 QUERY_READERS = ("flags_text", "flags", "reader_new", "reader_seek", "reader_refill")
 
 # Scenarios are reviewed together with each program's argument parser. A single
@@ -40,7 +41,7 @@ CASES = {
                             "snapshot_text", "snapshot_match",
                             "find_fields", "find_index", "find_bytes", "find_value",
                             "buffer", "snapshot_buffer", "clone_buffer", "reuse_buffer",
-                            *QUERY_READERS), "query_reference"),
+                            *QUERY_READERS, *QUERY_MATCHES), "query_reference"),
     "xhttp-client": Case("client_workload", ("open", "open-tls", "stats"), "client_reference", HTTP[:-1]),
     "xhttp-policy": Case("guard_workload", ("replay", "cache"), "guard_reference", ("xhttp",)),
     "xhttp-server": Case("retained_workload", ("state", "retain", "status"), "retained_reference", ("xhttp",)),
@@ -74,14 +75,17 @@ CASES = {
 
 def workload_catalog(version):
     """Select the scenario list recorded with each set of raw samples."""
-    if type(version) is not int or version not in (1, 2, 3, 4, WORKLOAD_VERSION):
+    if type(version) is not int or version not in (1, 2, 3, 4, 5, WORKLOAD_VERSION):
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 6:
+        query = catalog["xhttp"]
+        catalog["xhttp"] = replace(query, scenarios=tuple(s for s in query.scenarios if s not in QUERY_MATCHES))
     if version < 5:
         for key in ("xws-client", "xws-server"):
             catalog[key] = replace(catalog[key], additional=())
     if version < 4:
-        query = CASES["xhttp"]
+        query = catalog["xhttp"]
         catalog["xhttp"] = replace(query, scenarios=tuple(s for s in query.scenarios if s not in QUERY_READERS))
     if version < 3:
         catalog["xacme"] = replace(CASES["xacme"], scenarios=("count", "id"))

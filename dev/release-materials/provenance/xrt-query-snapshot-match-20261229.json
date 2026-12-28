@@ -1,0 +1,366 @@
+{
+  "platform": "Windows x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "package": "xhttp",
+  "feature": "QueryParamsSnapshot.matchesAt",
+  "bindingSha256": "9a732ed815230bee093968617324bce69b0249544f41d45888eccc5b98be4924",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "programs": {
+    "examples": {
+      "match_query_fields": "true false true\ntrue true",
+      "query_snapshot": "fruit=apple\nflag\ntag=\nfruit=pear",
+      "read_query_snapshot": "weather\nflag true\ndata 0 255",
+      "refresh_query_snapshot": "page 1\npage 2\nflag true"
+    },
+    "tests": {
+      "query_and_form_contract": "xhttp query and form codec checks passed",
+      "query_params_contract": "xhttp query parameter checks passed",
+      "query_snapshot_contract": "xhttp query snapshot checks passed",
+      "url_allocation_failures": "xhttp allocation failure checks passed"
+    }
+  },
+  "checks": {
+    "jit": 32,
+    "standalone": 32,
+    "modes": [
+      "source",
+      "auto",
+      "static",
+      "dynamic"
+    ],
+    "unitTests": 72,
+    "staticDeclarations": 719
+  },
+  "catalogue": {
+    "xhttp": 100,
+    "total": 899
+  },
+  "version": 6,
+  "scenarios": 194,
+  "previousVersions": {
+    "5": {
+      "scenarios": 190,
+      "benchmarkSha256": "5a444e6aea1958ba4fa4b3acd8bedfa45eb3b0096c637d838f89183e5c13d498",
+      "allocationReport": "bb0f2004f251b55b703e5e6d15673be1b9f72f81cb5cfef471f61ba4a38daa20"
+    },
+    "4": {
+      "scenarios": 176,
+      "benchmarkSha256": "fdef1060996b7c1b95d5212c09ee5cc19a8fb68b550ee0fd64fc98e89cfaab05",
+      "allocationReport": "235514f3248a43893f7f50a9c77d7ceb139b4e806ff60ac612fbb05049d8678c"
+    }
+  },
+  "pairsPerScenario": 7,
+  "processes": 56,
+  "measurements": {
+    "static/reader_match": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 27.200032491236925,
+          "microsecondsRange": [
+            26.200024876743555,
+            31.30000550299883
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 8.700008038431406,
+          "microsecondsRange": [
+            7.800001185387373,
+            20.499981474131346
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.2664064595592208,
+          "microsecondsRange": [
+            0.22890617401571944,
+            0.27890609999303706
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 2.348437647015089,
+          "microsecondsRange": [
+            2.0804686755582225,
+            2.451562522765016
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "static/reader_match_bytes": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 28.89998722821474,
+          "microsecondsRange": [
+            27.499976567924023,
+            39.1000066883862
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 7.700000423938036,
+          "microsecondsRange": [
+            6.799993570894003,
+            15.700003132224083
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.27031228455598466,
+          "microsecondsRange": [
+            0.2609372131701093,
+            0.30468754630419426
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 2.397656317043584,
+          "microsecondsRange": [
+            2.15703130379552,
+            2.6843749765248504
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "dynamic/reader_match": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 26.59996971487999,
+          "microsecondsRange": [
+            23.100001271814108,
+            28.89998722821474
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 7.099995855242014,
+          "microsecondsRange": [
+            6.89999433234334,
+            19.499973859637976
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.2726560524024535,
+          "microsecondsRange": [
+            0.2468750608386472,
+            0.28359363568597473
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 2.392968781350646,
+          "microsecondsRange": [
+            2.200000380980782,
+            2.6859374884224962
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "dynamic/reader_match_bytes": {
+      "cold": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 26.600027922540903,
+          "microsecondsRange": [
+            23.00000051036477,
+            27.499976567924023
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 7.199996616691351,
+          "microsecondsRange": [
+            6.599992047995329,
+            8.200004231184721
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "warm": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.2726560524024535,
+          "microsecondsRange": [
+            0.23281245375983417,
+            0.2882811713789124
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 2.3765624064253643,
+          "microsecondsRange": [
+            2.221874638053123,
+            2.481249794072937
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    }
+  },
+  "scope": "Windows isolated source and installed runs. Snapshot construction is outside the comparison. Checked all 21 query scenarios per linkage. Samples here concern the two new scenarios only. The full 194-scenario suite is not counted as executed.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "match686/check.py": "31d963fdd915c9629f18b3fb97da59962c59311f5687584cfcff80ed9a760e7d",
+    "match686/fast.py": "0c9fe3300e528a24a9dbd5a4425615c84fbd1aae63090878fd4d155d66a27dc0",
+    "match686/bench.py": "b1ac581091383bccfe989422505358e87a306fec3b2ceedb04346c07ae444b66",
+    "match686/units.py": "b1a98a0e096fe1959b45f44f3cb8d8611e30ab43b6851a9aa0575cd4d6be7215",
+    "match686/units2.py": "8c96a62b568c08709ae737491ddd816c7271d80c0c31de75a56b28a4591b7bcf",
+    "match686/run1.log": "cd84746b537dd6f6ef0da38e580e3a61605a8d1ebb9ab3433ce43d7aa24e61b5",
+    "match686/smoke1.log": "8be2cf1b80e9577737f4fef42bfeafd3be811f210e92c5f73fe238597598c8ae",
+    "match686/perf1.log": "6f1b6b91d093515895e2b0b86e35ec8394c04bf307de860ab3cbbd72e05820c1",
+    "match686/unit1/cases.txt": "7f0c703a312842e2a6226b0039e8cecb08fd0fa77cc53100fb2ebce1698402ad",
+    "match686/unit2.log": "a8ad14a54e47711411d9094d2cd7fe81fed2269bcd4e211f016fa00aaf66ef31",
+    "match686/unit2/cases.txt": "4914b463786f782838c7930f55c101be071e5f568d32a687ffb8664fe5104552",
+    "match686/unit2/trace.json": "a5918d81c9a0ab0c069475be889b205897593e359ea3307a00fffc0786d45f21",
+    "match686/run1/pinned.json": "4a38528493fb595a2d9dabffd8dc4c91360dccb1953829510bb5c9a995ab73d8",
+    "match686/run1/expected.json": "66efb002e855496e8c71042c29248e939f85ed9d9eb08e773df8433943e22e82",
+    "match686/run1/build/build.json": "2e988b1b4e52b39eb08ce147a19288469cb40c218f93a6445dae084f26acb029",
+    "match686/run1/source/report.json": "9ea5c4138dcc9bb718cec432228a8e708a7f60d1b09f95a9f4ee5ed55b5cfd8a",
+    "match686/run1/native/report.json": "bb2471bf48323146debac15e6a568f45ec7330475a3d52e9d4cef52826341982",
+    "match686/perf1/query/static/reader_match/samples.jsonl": "94585460e64d285893532bed8af37286031a428bb98e4ce4a349263e6f21228c",
+    "match686/perf1/query/static/reader_match/report.json": "25cf63b79a38cd4b5c1dc4274b6942516c89408550d599e6e43aa0de55e62f7d",
+    "match686/perf1/query/static/reader_match_bytes/samples.jsonl": "fecf3a133bcbabd0da45ec6a2adb75f1d8c2eb804a2e8f498a72aacf57715fbe",
+    "match686/perf1/query/static/reader_match_bytes/report.json": "ef52fdf5adb89d0ce4d730e316572f05a6ae55ab3f8083ba91ee155636a7387a",
+    "match686/perf1/query/static/inputs.json": "443eb799311ae9f661546cbaad930c6804c3ed0e4b0b7880ba2126c7df61fdec",
+    "match686/perf1/query-static.txt": "7435e2d063a8eb7506e3737531e8647f0e46cbdb1d0cdc7164674270bd9ea852",
+    "match686/perf1/query/dynamic/reader_match/samples.jsonl": "3d15567eb4ddefebead1b36dd9280360ee25828d897a30a0205bf2db9859ceca",
+    "match686/perf1/query/dynamic/reader_match/report.json": "e7e586fdc01eac6ad56e1058203a20ec37327950d076190e89890d844fe5060d",
+    "match686/perf1/query/dynamic/reader_match_bytes/samples.jsonl": "5daa61df2ea171d11fe12bcf1aca72275748b6f37c8c35c751b804a9a0731a06",
+    "match686/perf1/query/dynamic/reader_match_bytes/report.json": "dfb4af6d9c5c9b7ea92c8ebd55287c69b7090af25ada3bd330e7e541c7ad0396",
+    "match686/perf1/query/dynamic/inputs.json": "ac3420de5d0270a9c34184325c7dbb6e69747b56c3066f734aab9de462f19f19",
+    "match686/perf1/query-dynamic.txt": "a9f1307178b3e144d3c484bb166aaec195e6819f966896c3e97294140bbe44be",
+    "match686/replay1/version5.json": "bb0f2004f251b55b703e5e6d15673be1b9f72f81cb5cfef471f61ba4a38daa20",
+    "match686/replay1/verify5.txt": "2cbd2e4f7058bbae4c91430a9196448b905d761fb997da42a073430a40dc45a5",
+    "kit674/suite5-replay.json": "bb0f2004f251b55b703e5e6d15673be1b9f72f81cb5cfef471f61ba4a38daa20",
+    "match686/replay1/version4.json": "235514f3248a43893f7f50a9c77d7ceb139b4e806ff60ac612fbb05049d8678c",
+    "match686/replay1/verify4.txt": "8c56782d3ee28f04f0caf1f7306e79f705ea2ef553b051505c47ce01a1d08ec9",
+    "sync656/full4-verify-pairs.json": "235514f3248a43893f7f50a9c77d7ceb139b4e806ff60ac612fbb05049d8678c",
+    "match686/history.py": "4476a3e8d33b3b5b4f2db0b2cf9c0c5faaee65c30ee39cecb641ff02ebad658f",
+    "match686/replay1.log": "da38c270247b203deda0141db5d899a36ede2e502c7f6e14bd3f8c99b6f930c3"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "7f02e9b61392fcc251ba85147520352c8f1cfadb57023d8f63424213437e9dda",
+    "lib/bindings/xhttp/src/query_params.xl": "711d826839c050647942dd4e327b6d1cbcded95c4e2bd8a1abd5d591fb4767df",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "60a34b75386e42ede19c28c0db2eab1b036779e83803a76d940a100f943e2002",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "898377ef5eb655fc020308ccb476e2c93b81a5eac681ce7ab5fc580293c2ac28",
+    "lib/bindings/xhttp/examples/read_query_snapshot.xl": "3b22aecab47e867b4d62490b2aa170668034c19a6b3068081adc65933734e7e3",
+    "lib/bindings/xhttp/bench/query.xl": "790cf25fd97d7f977b739ba8f6f84016476fce4741d0de29ee5cba8eb41c71d1",
+    "lib/bindings/xhttp/README.md": "def24788729fffaaae52ea0f54ebb006fdc7040fd08d106016daf39dcb50866f",
+    "tools/check_xhttp_query_bench.py": "9fec1f5c080e719e0fe17e7c35ce1b159cf41240188acfe3dc91d7e99db3836d",
+    "dev/extlibs/portable.lock.json": "0b9d31094a03b648bd476b70e10538c976d53e857d42088dbaa453a8fe0e1616",
+    "tools/check_xrt_bench.py": "1ef6095dba516ae80e3c6a1aecda71f296fc351025d0bbbb960e9a66a21bff2a",
+    "tools/test_check_xrt_bench.py": "d906685b3a7f544391640b6bba9d23826775923d0d0d112a0b92df09c07b723f",
+    "tools/test_check_xrt_progress.py": "a41aae62961a406b019cb46d8313ee0297ba968d5d3cf6e23d5f74d2cd6c41ec"
+  }
+}

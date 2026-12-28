@@ -13,6 +13,10 @@ func main(...) as int
 
             fields.advance()
             auto mark = fields.position
+            // 按绝对位置判断字段，不移动当前游标，也无需把二进制值转成文本。
+            assert fields.matchesAt(2, "flag") and not fields.matchesAt(2, "flag", "")
+            assert fields.matchesAt(1, b"data", b"\x00\xff")
+            assert fields.position == mark
             fields.advance()
             auto flag, key, value = fields.peekText()
             assert flag == xhttp.XQUERY_NEXT_ITEM and (key ?? "") == "flag"

@@ -564,7 +564,66 @@ func checkReaderReplacement()
     assert (oldKey ?? "") == "name" and (oldValue ?? "") == "old"
 end
 
+func checkReaderMatches()
+    auto source = xhttp.QueryParams.parse("tag=tea&flag&flag=&tag=hot+pot&%E8%8C%B6=A%00B&%ff=%fe&v=%ff&%ff")
+    auto reader = xhttp.QueryParamsSnapshot.open(source)
+    auto alias = reader
+    try
+        source.clear()
+        assert alias.seek(c_size(3))
+        assert reader.matchesAt(0, "tag", "tea") and not reader.matchesAt(0, "Tag", "tea")
+        assert reader.matchesAt(1, "flag") and not reader.matchesAt(1, "flag", "")
+        assert not reader.matchesAt(2, b"flag") and reader.matchesAt(2, b"flag", b"")
+        assert reader.matchesAt(3, "tag", "hot pot")
+        assert reader.matchesAt(4, "茶", "A\0B") and not reader.matchesAt(4, "茶", "A")
+        assert reader.matchesAt(5, b"\xff", b"\xfe") and reader.matchesAt(6, b"v", b"\xff")
+        assert reader.matchesAt(7, b"\xff") and not reader.matchesAt(7, b"\xff", b"")
+
+        int caught = 0
+        try
+            reader.matchesAt(-1, "tag")
+        catch IndexError
+            caught += 1
+        end
+        try
+            reader.matchesAt(int(reader.count), b"flag", b"")
+        catch IndexError
+            caught += 1
+        end
+        try
+            reader.matchesAt(5, "tag", "tea")
+        catch ValueError
+            caught += 1
+        end
+        try
+            reader.matchesAt(6, "v")
+        catch ValueError
+            caught += 1
+        end
+        assert caught == 4 and alias.position == 3
+        auto state, key, data = alias.peekText()
+        assert state == xhttp.XQUERY_NEXT_ITEM and (key ?? "") == "tag" and (data ?? "") == "hot pot"
+        assert reader.seek(reader.count) and reader.matchesAt(1, b"flag")
+        assert reader.position == reader.count
+        assert source.parseAppend("tag=new")
+        alias.replaceFrom(source)
+        assert reader.matchesAt(0, "tag", "new") and not reader.matchesAt(0, "tag", "tea")
+        assert reader.position == 0
+    finally
+        reader.close()
+        source.close()
+    end
+    bool rejected = false
+    try
+        alias.matchesAt(0, b"tag", b"new")
+    catch Error
+        rejected = true
+    end
+    assert rejected
+end
+
 func main(...) as int
+    checkReaderMatches()
     checkReaderReplacement()
     checkSnapshotReader()
     checkFindValue()

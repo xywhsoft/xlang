@@ -86,7 +86,13 @@ class PairedBenchTests(unittest.TestCase):
     def test_query_readers_cover_the_specialist_suite_without_changing_older_reports(self):
         from check_xhttp_query_bench import WORKLOADS
         current = bench.workload_catalog(4)
-        self.assertEqual(set(current["xhttp"].scenarios), set(WORKLOADS["query"]))
+        latest = bench.workload_catalog(6)
+        self.assertEqual(set(latest["xhttp"].scenarios), set(WORKLOADS["query"]))
+        previous = bench.workload_catalog(5)
+        self.assertEqual({k for k in latest if latest[k] != previous[k]}, {"xhttp"})
+        self.assertEqual(previous["xhttp"], current["xhttp"])
+        matches = ("reader_match", "reader_match_bytes")
+        self.assertEqual(current["xhttp"].scenarios + matches, latest["xhttp"].scenarios)
         previous = bench.workload_catalog(3)
         self.assertEqual({k for k in current if current[k] != previous[k]}, {"xhttp"})
         extra = ("flags_text", "flags", "reader_new", "reader_seek", "reader_refill")
@@ -95,7 +101,7 @@ class PairedBenchTests(unittest.TestCase):
             self.assertEqual(old.scenarios + extra, current["xhttp"].scenarios)
         query = bench.BINDINGS / "xhttp/bench/query.xl"
         program = query.read_text(encoding="utf8")
-        for name in extra:
+        for name in extra + matches:
             self.assertIn(f'args[3] == "{name}"', program)
 
     def test_provider_and_slot_measurements_preserve_both_earlier_catalogs(self):

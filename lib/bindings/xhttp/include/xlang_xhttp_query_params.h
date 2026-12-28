@@ -357,6 +357,31 @@ static inline bool xl6XhttpQuerySnapshotReplaceFrom(XL6XhttpQuerySnapshot* snaps
     return xl6XhttpQueryParamsReplaceFrom(snapshot->params, source);
 }
 
+/* Compare in the private clone without advancing or exporting a field view. */
+static inline bool xl6XhttpQuerySnapshotMatchBare(const XL6XhttpQuerySnapshot* snapshot,
+    int64 index, xstrview name)
+{
+    return xl6XhttpQueryMatchBare(snapshot->params, index, name);
+}
+
+static inline bool xl6XhttpQuerySnapshotMatchValue(const XL6XhttpQuerySnapshot* snapshot,
+    int64 index, xstrview name, xstrview value)
+{
+    return xl6XhttpQueryMatchValue(snapshot->params, index, name, value);
+}
+
+static inline bool xl6XhttpQuerySnapshotMatchBareBytes(const XL6XhttpQuerySnapshot* snapshot,
+    int64 index, xbytesview name)
+{
+    return xl6XhttpQueryMatchBareBytes(snapshot->params, index, name);
+}
+
+static inline bool xl6XhttpQuerySnapshotMatchValueBytes(const XL6XhttpQuerySnapshot* snapshot,
+    int64 index, xbytesview name, xbytesview value)
+{
+    return xl6XhttpQueryMatchValueBytes(snapshot->params, index, name, value);
+}
+
 static inline int xl6XhttpQuerySnapshotTextAt(const XL6XhttpQuerySnapshot* snapshot, size_t index,
     int* state, xstrview* name, xstrview* value)
 {

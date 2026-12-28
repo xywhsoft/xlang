@@ -171,6 +171,9 @@ func checkSnapshotSeek(xhttp.QueryParams query)
         assert failAfter(uint64(0))
         try
             assert reader.seek(c_size(1))
+            assert reader.matchesAt(0, "tag", "tea") and reader.matchesAt(2, "flag")
+            assert reader.matchesAt(3, b"empty", b"") and reader.matchesAt(2, b"flag")
+            assert not reader.matchesAt(2, "flag", "") and reader.position == 1
             auto value = reader.nextInto(output)
             assert value.Written and reader.position == 2
             assert not reader.seek(c_size(5)) and reader.position == 2
