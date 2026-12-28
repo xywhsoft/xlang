@@ -1,0 +1,139 @@
+{
+  "platform": "Windows x64",
+  "toolchains": {
+    "legacy": {
+      "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+      "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+      "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "direct": {
+      "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+      "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+      "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    }
+  },
+  "extlibsSha256": "53da51f18eaa3a43a34d40b66dd778ca6eb598342bc18c9b1f9c543a46049db0",
+  "scenarios": 12,
+  "processes": 168,
+  "pairs": 7,
+  "warmCalls": 128,
+  "results": {
+    "direct/static/present": {
+      "coldDifferences": 7,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "direct/static/inspect": {
+      "coldDifferences": 2,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "direct/static/snapshot": {
+      "coldDifferences": 6,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "direct/dynamic/present": {
+      "coldDifferences": 7,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "direct/dynamic/inspect": {
+      "coldDifferences": 1,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "direct/dynamic/snapshot": {
+      "coldDifferences": 7,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "legacy/static/present": {
+      "coldDifferences": 5,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "legacy/static/inspect": {
+      "coldDifferences": 7,
+      "allocationsC": 0,
+      "allocationsXlang": 256,
+      "reallocations": 0
+    },
+    "legacy/static/snapshot": {
+      "coldDifferences": 7,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "legacy/dynamic/present": {
+      "coldDifferences": 7,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    },
+    "legacy/dynamic/inspect": {
+      "coldDifferences": 7,
+      "allocationsC": 0,
+      "allocationsXlang": 256,
+      "reallocations": 0
+    },
+    "legacy/dynamic/snapshot": {
+      "coldDifferences": 6,
+      "allocationsC": 0,
+      "allocationsXlang": 0,
+      "reallocations": 0
+    }
+  },
+  "scope": "Connection presence, state and role callback, and snapshot on an upgraded loopback connection. Counts are totals per 128 calls. Cold samples include first-use variability. Independent of the 176-case suite.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "preview669/preview.py": "2772a1f4674f54518ab9d7f7be82ffab9c87b1da3f89273b5150a0d62ee54cbf",
+    "preview669/view1/replayed.json": "8369c83419d695eb08129dd586c32040b45de7b025524d6ab8735f7c9599ccc9",
+    "preview669/view1.log": "50222b7d2ab7aae578b922a771062a616ed8d14c741fef33a42c744b1d2ffdab",
+    "sync656/stage/report.json": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b",
+    "kit630/stage/report.json": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba",
+    "sync656/src/tools/check_xws_server_bench.py": "aada884cf6736d251f3cdf3d3f019640fbeee3ea5b1ecb10efb4afa5db14a6e0",
+    "sync656/src/tools/check_xhttp_server_bench.py": "427bb1f72d3c19725c1363691c4c55dd8a20c5b6986d13f8ed58e08737d14da5",
+    "sync656/src/lib/bindings/xws-server/bench/reference.c": "76338e42fbdd20f4d1c4cd080ed4b15ee869b6e321136fcd784f734031c5cff5",
+    "sync656/src/lib/bindings/xws-server/bench/reference.h": "6181d1eaaaf5f1bbaedab3edf1b83467d6a5c35c0a6f94d879f644d91320cbfa",
+    "sync656/src/lib/bindings/xws-server/bench/preview_workload.xl": "2a1499ef93ae550c06bb6af3a744d05016961c209f591f8e904f05981ff13f8a",
+    "preview669/view1/direct/static/present/samples.jsonl": "637d27d5a3cd7d29df6482b04459ada6f9583a2c9f5404ddf6ae83bc0d611ed4",
+    "preview669/view1/direct/static/present/report.json": "bce84efa6f44d42c095c501a7312b55d2e978aafe609f07b85427be30e0979cb",
+    "preview669/view1/direct/static/inspect/samples.jsonl": "9d41f0fcf5105faae30e7f5bb1831d8f13a51562d67d853d3ba51e0813eb0ef4",
+    "preview669/view1/direct/static/inspect/report.json": "b3542d8a34f3451e4ba3d2ba99f7ff6823a6200bcadfe1e743f4429ec45b7043",
+    "preview669/view1/direct/static/snapshot/samples.jsonl": "9f589ffa4f7dbb37eb003de59a94cccd7f4dd5f818c20c625e8689616c305aa7",
+    "preview669/view1/direct/static/snapshot/report.json": "a86a12761c5b5afed31419532704ef8db0cb79074a1b1820f3c032b057d71623",
+    "preview669/view1/direct/dynamic/present/samples.jsonl": "6385c7e1c927864f5e77fce5a964e8573c4fcfc928b05d98c50774ff975e4995",
+    "preview669/view1/direct/dynamic/present/report.json": "7c7455cc13c2f5e6be7da8f5046325c133cab3292e1dcfea2f0aa654cb934e85",
+    "preview669/view1/direct/dynamic/inspect/samples.jsonl": "2137f9ad1f808b77f1996846ea7d939bd353c6c93059549482c752a374549026",
+    "preview669/view1/direct/dynamic/inspect/report.json": "7ee3777ae1d08020cdc73417a795e40cb6f8d661169b83439c31687354789f13",
+    "preview669/view1/direct/dynamic/snapshot/samples.jsonl": "c0bc88525eaaba2803cc4ff8d8a579ecd15b4a346ab05026d24b7a55ebb9ca09",
+    "preview669/view1/direct/dynamic/snapshot/report.json": "6b26d3fc8bfe7ef29d52495efbd1f34075cc0ee51ed92a1babe417649c896de1",
+    "preview669/view1/legacy/static/present/samples.jsonl": "b0d06e41af514bb4de3fed2bb81d78b1fbcb9d5f464399c50c8e8e86c5faf557",
+    "preview669/view1/legacy/static/present/report.json": "a46a61f514063d9bf877dbf4b9098315f61a9cf28daef6ff20b4c0880de565e5",
+    "preview669/view1/legacy/static/inspect/samples.jsonl": "2da2c1cfab4760c6252a3d108bc385fae1a1ddbc3bbe87296f02a0c293648975",
+    "preview669/view1/legacy/static/inspect/report.json": "27fd9d221ac3a516e0e2f6c8fbaf3be2ac0136bf2f0c133f7da5b10c6788dfe9",
+    "preview669/view1/legacy/static/snapshot/samples.jsonl": "bf0e07a76b48cb2b22d07e7eb742819588dd5c3a0dc685f26788f3533ca867ff",
+    "preview669/view1/legacy/static/snapshot/report.json": "6f14ba9a3b6d215ca9f7150dc2c23c820665a6b35ade2b50d09cb74e79b11b0d",
+    "preview669/view1/legacy/dynamic/present/samples.jsonl": "5e27f6ff9167f11aa8f9280f9b5184aa56408d12d74f38b5097b4b9fce688db5",
+    "preview669/view1/legacy/dynamic/present/report.json": "cea4f1bfea355ad30c399313da21a9aba209b8ea698edf29878be28e990867ca",
+    "preview669/view1/legacy/dynamic/inspect/samples.jsonl": "63df47e4b47d2272ae0ccd02981bca15aa6cf7cccbc35a28002df4d614d61ee7",
+    "preview669/view1/legacy/dynamic/inspect/report.json": "d5e68ea3d714816894e0a9cc5f3d178527ab5beade1e46cc7de3f0d78d193730",
+    "preview669/view1/legacy/dynamic/snapshot/samples.jsonl": "cfa3a0b292d62d028ee3e911293b79974b60e8c351ef542650e1d72157c18109",
+    "preview669/view1/legacy/dynamic/snapshot/report.json": "f3aa1ab22f37802b9d6cdad7c87bb02152229ad1fd23aded7a050e0b8adfa1a4"
+  },
+  "sourceSha256": {}
+}
