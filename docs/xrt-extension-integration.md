@@ -8,6 +8,8 @@
 
 [Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xlang-xrt25-windows-x64-892-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xrt25-892.html) · [核验记录](#2026-12-28-windows-892-试用包) · [模型包迁移指南](xrt-model-4-migration.md)
 
+[IDE 本机预览说明](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/README.md) · [可编辑的范例](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/lessons) · [IDE 运行结果](#2026-12-28-windows-892-的-ide-预览)
+
 解压到新目录，在包内根目录运行会话配置范例。它使用两个本机会话，不需要模型账户。
 
 ```powershell
@@ -7959,3 +7961,13 @@ Linux x86-64 虚拟机中，5 个范例和 7 个测试通过 JIT 和独立程序
 - XLLM-Session 核对请求绑定和借用失效条件。XWS-Client 核对握手协商结果和同步连接状态。
 
 本次使用加入 `SessionConfig.reset()` 之前的源码快照，未计入配置复用专项或全包原生安装测试。
+
+## 2026-12-28 Windows 892 的 IDE 预览
+
+[运行说明](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/README.md) · [复用配置的 IDE 截图](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/lesson1/reuse_config/view.png) · [逐项结果和摘要](../dev/release-materials/provenance/xrt-desktop892-20261228.json)
+
+预览目录含一套配套工具、25 个扩展包、离线手册和可以直接修改的 904 份教学文件。已对照试用包核对 1,973 个文件，并在验证前后确认目录中 3,185 个文件的摘要一致。目录使用本地字体，只供本机试用，不随命令行压缩包分发。
+
+在预览目录重新执行 56 组语言服务检查、10 次命令行运行。临时副本把表单范例中的 `%FF` 改为 `%41` 后，输出最后一个字节从 255 变为 65。原范例保持不变。
+
+隐藏窗口逐包运行一个范例，另运行流中断、草稿恢复、复用配置、邮件分段四个范例。首次成功 28 项。XLLM-Session 的 `output_budget.xl` 已构建运行且任务返回 0，但 IDE 进程退出码为 1。关闭自动诊断重跑通过，随后恢复原有设置重跑也通过。已保留首次失败的日志和截图，原因尚未确定。
