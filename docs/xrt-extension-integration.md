@@ -36,7 +36,7 @@
 
 [Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/inventory.json) · [组包与专项验证](#2026-12-29-linux-900-版组包和四项专项) · [选择 Linux 运行命令](#2026-12-29-用离线手册构建独立程序)
 
-在新目录解压后，进入 `xlang-xrt25-linux-x64-900-sync`，用 `./xl run extlibs/xhttp-client/examples/scoped_request.xl` 运行本机请求。[解压验证](#2026-12-29-linux-900-版解压运行四条起步命令)已核对 4 条起步命令的 JIT 和独立程序输出。
+在新目录解压后，进入 `xlang-xrt25-linux-x64-900-sync`，用 `./xl run extlibs/xhttp-client/examples/scoped_request.xl` 运行本机请求。解压后已通过[四条起步命令](#2026-12-29-linux-900-版解压运行四条起步命令)和[全部 25 个包共 33 个程序](#2026-12-29-linux-900-版解压后逐包运行)的 JIT 与独立执行验证。
 
 ### Windows 899b 试用版
 
@@ -9577,3 +9577,13 @@ Linux x86-64 虚拟机在完成 911 个文件的类型检查后，继续从组�
 - Windows 生成静态库时选择确定性归档。链接 DLL 时保留产品文件名，用输出目录作为工作目录，避免临时路径影响 MinGW 自动选择的映像基址。已检查每个 PE 文件头与所有归档成员的时间戳为零。
 - 第一次复测仍发现 XSSH 的两份二进制文件和两份清单不同。诊断中的 `__FILE__` 带入了随机暂存目录。现在保留 `extlibs/xssh` 下的源文件位置，移除临时前缀。
 - 27 项工具测试通过。补入使用说明和迁移范例后，与此前 Windows 901 版比较，1,971 个文件中变动 96 个，均为对应的原生库和清单。此处验证同一工具链下的构建结果，执行与卸载另行验收。未改动本机 `release/` 或已供下载的试用包。
+
+## 2026-12-29 Linux 900 版解压后逐包运行
+
+[下载 Linux 900 版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz) · [逐例输出和链接输入](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/complete1/results.json) · [验收记录](../dev/release-materials/provenance/xrt-unpack900-linux-20261229.json)
+
+Linux x86-64 虚拟机在含中文和空格的目录中解压试用包，核对全部 1,961 个文件。25 个包合计选取 33 个程序，包含前面介绍的四条起步命令。33 次 JIT 和 33 个独立程序均按预期输出，独立程序的文件摘要各不相同。
+
+- 31 个程序使用各自包的静态库。两个 XACME 程序使用常驻组件。逐例回读构建输入，共核对 790 个包内文件和 237 个系统输入。
+- 本轮与 Linux 899 版重合的 31 个程序源码与输出均一致。增加了离开回调后读取 HTTP 响应与按位置读取查询快照。与 Windows 900 版首批抽测重合的 9 个程序输出也一致。
+- 这次验证覆盖每个包。900 个独立程序的全量执行进度单独统计。
