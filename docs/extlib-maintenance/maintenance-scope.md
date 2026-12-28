@@ -468,6 +468,12 @@ Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程�
 
 [独立用例](../../dev/extlibs/qualification/epub_lines.py)在四个分隔位置遍历 81 种组合。Python 逐项核对 ZIP 条目、CRC 及 XHTML 的标题、段落、转义文本。固定修改时间后，JIT 和独立程序生成的 43,334 字节文件完全相同。[Windows 复验记录](../../dev/release-materials/provenance/extlib-maintenance-epub-lines-20261228.json)覆盖安装版与重编版的 31 项检查、7 份独立程序及 2 个教程。Linux 完整测试另行复验。
 
+### Cli 和 Color 的 Linux x64 复验
+
+[复验记录](../../dev/release-materials/provenance/extlib-maintenance-cli-color-linux-20261228.json)逐项核对与 Windows 相同的扩展库源码和用例。在离线 Linux x64 虚拟机中，Cli 通过 66 步，含 11 份独立程序、参数投影、宿主参数和分配失败恢复。另核对 12 个教程的直接运行与独立程序输出。
+
+Color 的内存和未定义行为检查、8 次直接运行、8 份独立程序及 13 个教程通过。原有 26,552 组参照和新增 72,050 组整数对照均通过。再次运行跨平台包编译的 Linux 程序，结果一致。两包测试前后分别复核 699 和 700 份输入。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -562,9 +568,9 @@ Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程�
 | `ansi` | 终端 ANSI 转义序列 | 按公开范围有包级通过记录，升级后需复验。 | 修复假名组合浊点和半浊点列宽。Windows、Linux x64 模拟环境及 19 个教程通过，未验证全部终端的渲染效果。 |
 | `argon2` | 口令派生与 PHC 字符串 | 按公开范围有包级通过记录，升级后需复验。 | Windows 联合 64 项与 6 个常规输入通过，Linux 基础示例已检查，完整运行待验 |
 | `barcode` | 条形码生成 | 按公开范围有包级通过记录，升级后需复验。 | SVG 只分配一次，1,452 份输出保持一致。Windows 36 项和 24 组独立解码通过，Linux 通过 8 次直接运行、9 份独立程序及 3 个教程。 |
-| `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 修复名称方向标记和帮助文本接受无效声明的问题。Windows 67 项、11 份独立程序和 12 个教程通过。Linux 待核。 |
+| `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 修复方向标记与帮助声明校验。Windows 67 项、Linux 66 步通过，均含 11 份独立程序。两端另通过 12 个教程。 |
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 修复文本转换错误分类，识别 5 个显示格式，隔离并行测试。Windows 54 项、11 份独立程序、22 个标准格式名及教程通过。 |
-| `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 修复 HSV/HSL 半整数舍入。Windows 55 项、13 个教程、72,050 组精确对照通过。Clang 的 Windows 和 Linux 程序通过，Android 仅编译，Linux 完整测试待核。 |
+| `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 修复 HSV/HSL 半整数舍入。Windows 55 项及 Linux 包级测试通过，两端各核对 13 个教程、72,050 组精确对照。Clang 的 Windows、Linux 程序通过，Android 仅编译。 |
 | `com` | Windows COM 调用与派发 | 限 Windows x64。 | Windows 包级检查通过，源码版即时运行和独立链接通过 |
 | `crontab` | Cron 调度表达式 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验长期调度与输入边界，Linux 待验 |
 | `css` | CSS 文本处理与注释移除 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发扫描、注释边界和 6 项接口原型，Linux 待验 |

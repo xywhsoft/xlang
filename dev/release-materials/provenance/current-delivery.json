@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCliColorLinux": {
+    "date": "2026-12-28",
+    "platform": "linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-cli-color-linux-20261228.json",
+    "provenanceSha256": "b83fc63947559c5f1ba6ad6b6866887447d8ad55b197f4655be0a8680ed55a98",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localEpubLines": {
     "date": "2026-12-28",
     "platform": "win_x64",
