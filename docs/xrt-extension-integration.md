@@ -6,6 +6,8 @@
 
 ### Windows 896 试用版
 
+[IDE 预览操作说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop636/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop636/preview/lessons) · [GUI 运行验证](#2026-12-28-windows-896-的-ide-预览)
+
 [Windows x64 原生试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit630/xlang-xrt25-windows-x64-896-refresh.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit630/xrt25-896.html) · [核验记录](#2026-12-28-windows-896-试用包) · [语言服务](#2026-12-28-windows-896-查询快照的语言服务) · [迁移前检查](#2026-12-28-windows-896-迁移前的运行库检查)
 
 解压到新目录，保留包内工具链和 `extlibs` 的相对位置。在解压后的根目录运行以下离线范例。
@@ -8422,3 +8424,15 @@ python tools/check_xrt_upgrade.py --kit $kit --xl release/win_x64/xl.exe --out b
 | 刷新已有快照 | 0 | 0 |
 
 已有快照容量足够时，定位和刷新两组的每对首次与热循环都没有 XRT 分配或重分配。记录中的耗时来自 QEMU 软件模拟，不能据此判断原生平台速度。此处只覆盖源码包，原生静态库和动态库另验。
+
+## 2026-12-28 Windows 896 的 IDE 预览
+
+[本机打开说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop636/preview/README.md) · [刷新查询快照范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop636/preview/lessons/xhttp/examples/refresh_query_snapshot.xl) · [验收记录](../dev/release-materials/provenance/xrt-desktop-896-20261228.json)
+
+此预览与主仓库的 `release/` 目录分开。共核对 3,194 个文件，其中 1,978 个与命令行试用包逐文件一致。可编辑副本包含 896 个独立范例和 12 个辅助文件。可在 IDE 里打开上面的范例，运行后依次看到 `page 1`、`page 2` 和 `flag true`。
+
+IDE 从 25 个包中各运行一个范例，另测 `find_provider`、`observe_connection`、`read_query_snapshot` 和 `refresh_query_snapshot`。29 项均核对进程退出码、目标文件、构建与运行结果、至少 60 帧渲染和 1280 × 820 截图。截图仅核对格式、尺寸和哈希。
+
+为适应 IDE 内置的等待时限，测试时关闭自动诊断，将隐藏的 IDE 进程优先级临时调至高于正常。首轮通过 27 项。另在新目录复测通过 2 项，原始失败记录保留。
+
+另核对 59 份语言服务交互和 14 次命令行运行的完整输出。其中一次在工作副本里将表单末字节从 255 改为 65，验证修改后可以运行且不影响原包。
