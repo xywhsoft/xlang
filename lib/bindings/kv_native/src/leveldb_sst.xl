@@ -28,6 +28,8 @@ extern "xl_leveldb_sst_sequential_read_into_ex" @header("leveldb_sst_abi.h") @no
 extern "xl_leveldb_sst_random_read_into_ex" @header("leveldb_sst_abi.h") @no_raise @c_span(2,"char*","size_t") @c_outputs(7,8) func _randomReadInto(point file, uint64 offset, Buffer target, int64 start, int64 count, c_int keepPartial) as (c_size,point)
 extern "xl_leveldb_sst_sequential_skip" @header("leveldb_sst_abi.h") @no_raise func _sequentialSkip(point file, uint64 wanted) as point
 extern "xl_leveldb_sst_writable_append" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _writableAppend(point file, bytes data) as point
+extern "xl_leveldb_sst_writable_append_range" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _appendBufferRange(point file, Buffer data, int64 start, int64 count) as point
+extern "xl_leveldb_sst_writable_append_range" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _appendSliceRange(point file, bytes data, int64 start, int64 count) as point
 extern "xl_leveldb_sst_writable_flush" @header("leveldb_sst_abi.h") @no_raise func _writableFlush(point file) as point
 extern "xl_leveldb_sst_writable_sync" @header("leveldb_sst_abi.h") @no_raise func _writableSync(point file) as point
 extern "xl_leveldb_sst_writable_close" @header("leveldb_sst_abi.h") @no_raise func _writableClose(point file) as point
@@ -352,6 +354,10 @@ export class WritableFile
 
     func append(bytes data) as Status
         return _cppStatus(_writableAppend(self.nativeHandle(), data))
+    end
+
+    func appendFrom(Buffer data, int start=0, int count=-1) as Status
+        return _cppStatus(_appendBufferRange(self.nativeHandle(), data, int64(start), int64(count)))
     end
 
     func flush() as Status

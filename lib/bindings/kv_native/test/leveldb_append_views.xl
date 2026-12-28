@@ -1,0 +1,54 @@
+import leveldb
+
+func verify(leveldb.Environment fs, string path)
+    auto writer = fs.newWritableFile(path)
+    auto chunk = Buffer(b"##A\0B--")
+    auto frame = leveldb.Slice(b"#C\0DE#")
+    auto item = frame.view(1, 4)
+    frame.clear()
+    assert writer.appendFrom(chunk, -1).isInvalidArgument()
+    assert writer.appendFrom(chunk, 8).isInvalidArgument()
+    assert writer.appendFrom(chunk, 4, -2).isInvalidArgument()
+    assert writer.appendFrom(chunk, 1, 9223372036854775807).isInvalidArgument()
+    assert writer.appendFrom(chunk, 7, 1).isInvalidArgument()
+    assert writer.appendFrom(chunk, 7).ok()
+    assert writer.appendFrom(Buffer(b"")).ok()
+    assert writer.appendFrom(chunk, 2, 3).ok()
+    assert writer.flush().ok()
+    assert chunk.toBytes() == b"##A\0B--"
+    assert item.view(0, 2).appendTo(writer).ok()
+    assert writer.sync().ok() and writer.close().ok()
+    assert writer.close().ok()
+    assert item.appendTo(writer).isInvalidArgument()
+    assert writer.appendFrom(chunk).isInvalidArgument()
+
+    auto more = fs.newAppendableFile(path)
+    item.removePrefix(2)
+    assert item.appendTo(more).ok()
+    assert item.data() == b"DE"
+    item.clear()
+    assert item.appendTo(more).ok()
+    assert more.appendFrom(chunk, 5).ok()
+    assert more.close().ok()
+    auto status, data = fs.readFile(path)
+    assert status.ok() and (data ?? b"") == b"A\0BC\0DE--"
+
+    auto file = fs.newWritableFile(path + ".ldb")
+    auto table = leveldb.TableBuilder(file)
+    assert file.appendFrom(chunk).isInvalidArgument()
+    assert leveldb.Slice(b"no").appendTo(file).isInvalidArgument()
+    assert table.add(b"key", b"value").ok() and table.finish().ok()
+    table.close()
+    assert file.close().ok()
+    fs.close()
+end
+
+func main(...)
+    verify(leveldb.Environment(memory=true), "journal")
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Expected a new directory" end
+    auto disk = leveldb.Environment()
+    assert not disk.fileExists(root) and disk.createDir(root).ok()
+    verify(disk, path.join(root, "journal"))
+    println("leveldb append buffer and slice ok")
+end

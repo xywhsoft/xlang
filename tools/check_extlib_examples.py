@@ -142,6 +142,7 @@ OFFLINE = {
         'price_table': 'Milk 190, tea 240 cents',
         'dispatch_trace': 'N12 ready 1 earlier record dropped',
         'bin_audit': 'N12 2 lots 23 crates',
+        'shipment_journal': 'Journal saved B017 and B018',
         'recover_records': 'Recovered 2 records, skipped 2 bytes',
         'join_labels': 'Combined 2 warehouse labels',
         'restock_table': 'Previous catalog has 18 tea packs',

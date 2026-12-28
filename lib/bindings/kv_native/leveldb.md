@@ -502,6 +502,21 @@ uses `NewAppendableFile` for existing files. This also applies to DB calls
 and delegated operations through environment wrappers. Concurrent writes
 to an individual file still require application coordination.
 
+## 追加一段二进制数据
+
+[运单日志](examples/shipment_journal.xl)从扫码帧和补录单中各截取四个字节，
+写入后重新读取 `B017B018`。直接运行使用内存文件。将 `XLANG_KV_PATH`
+设为尚不存在的目录，可在其中查看 `shipments.bin`。
+
+- `file.appendFrom(buffer, start=0, count=-1)` 从字节偏移 `start` 开始写入。
+  `count=-1` 表示直到缓冲区末尾。越界时返回 `InvalidArgument`，不会调用文件对象。
+- `slice.appendTo(file)` 只写当前视图，保留原游标。两种写法都只在同步调用期间
+  借用源数据，支持零字节和空区间。空区间仍交给文件处理。
+- 一次追加返回一个 `Status`。失败时可能已写入前缀，不能据此推断已写入的字节数。
+  不要直接重试，应先检查文件内容。`flush()`、`sync()` 和 `close()` 各自返回状态。
+  文件实际执行关闭后即使报错也会释放底层对象。再次关闭返回成功，不能代替首次关闭的结果。
+  正在生成表时，文件先返回 `InvalidArgument`，待构建完成或放弃后仍可关闭。
+
 ## Default environment
 
 - `Environment.fileExists`, `children`, `createDir`, `removeDir`,

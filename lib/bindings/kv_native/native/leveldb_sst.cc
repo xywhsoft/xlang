@@ -1652,6 +1652,25 @@ void *xl_leveldb_sst_writable_append(void *handle, const char *data, size_t leng
     });
 }
 
+// Borrow only the selected span for the synchronous Append. Do not
+// retry a failed write: the provider may already have committed a prefix.
+void *xl_leveldb_sst_writable_append_range(void *handle, const char *data, size_t length,
+                                           int64_t start, int64_t count)
+{
+    return capture([&] {
+        auto *writer = static_cast<WritableFile *>(handle);
+        const Status status = check_writable(writer);
+        if (!status.ok()) return status;
+        if (start < 0 || static_cast<uint64_t>(start) > length || count < -1 || (length && !data))
+            return Status::InvalidArgument("Invalid file write buffer");
+        size_t available = length - static_cast<size_t>(start);
+        if (count >= 0 && static_cast<uint64_t>(count) > available)
+            return Status::InvalidArgument("File write exceeds source");
+        size_t wanted = count < 0 ? available : static_cast<size_t>(count);
+        return writer->file->Append(wanted ? Slice(data + start, wanted) : Slice());
+    });
+}
+
 void *xl_leveldb_sst_writable_flush(void *handle)
 {
     return capture([&] {

@@ -1,0 +1,35 @@
+import leveldb
+
+// Keep one fixed-width shipment ID from each scanner frame. For a disk
+// run, set XLANG_KV_PATH to a fresh directory and inspect shipments.bin.
+func save(leveldb.WritableFile output, Buffer scan, leveldb.Slice correction)
+    try
+        if not output.appendFrom(scan, 2, 4).ok() then throw RuntimeError "Scanner write failed" end
+        if not correction.appendTo(output).ok() then throw RuntimeError "Correction write failed" end
+        if not output.sync().ok() then throw RuntimeError "Journal sync failed" end
+    finally
+        if not output.close().ok() then throw RuntimeError "Journal close failed" end
+    end
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    string name = "shipments.bin"
+    if root != "" then
+        if fs.fileExists(root) or not fs.createDir(root).ok() then
+            throw RuntimeError "Expected a fresh shipment directory"
+        end
+        name = path.join(root, name)
+    end
+    try
+        auto scan = Buffer(b"> B017\r\n")
+        auto correction = leveldb.Slice(b"add:B018;").view(4, 4)
+        save(fs.newWritableFile(name), scan, correction)
+        auto status, saved = fs.readFile(name)
+        assert status.ok() and (saved ?? b"") == b"B017B018"
+        println("Journal saved B017 and B018")
+    finally
+        fs.close()
+    end
+end

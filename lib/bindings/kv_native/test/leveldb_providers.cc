@@ -6,6 +6,7 @@
 #include <leveldb/comparator.h>
 #include <leveldb/filter_policy.h>
 #include <leveldb/slice.h>
+#include <memory>
 #include <string>
 #include <leveldb/env.h>
 
@@ -251,7 +252,7 @@ int xl_leveldb_fixture_cache_stat(int index)
     return index >= 0 && index < 5 ? cache_stats[index].load() : -1;
 }
 
-static std::atomic<int> env_stats[4]{};
+static std::atomic<int> env_stats[10]{};
 
 // Return a scratch subview from sequential reads and a borrowed constant
 // from positional reads. Both providers report an error after the prefix.
@@ -278,6 +279,43 @@ public:
     leveldb::Status Skip(uint64_t) override { return leveldb::Status::NotSupported("skip"); }
 };
 
+// A real memory file accepts one byte, then its wrapper reports failure.
+// Count every invocation to catch implicit retries and double closes.
+class DamagedWriter final : public leveldb::WritableFile {
+    std::unique_ptr<leveldb::WritableFile> file;
+public:
+    explicit DamagedWriter(leveldb::WritableFile *owned) : file(owned) {}
+    ~DamagedWriter() override { ++env_stats[9]; }
+
+    leveldb::Status Append(const leveldb::Slice& data) override {
+        ++env_stats[4];
+        if (data.empty()) {
+            ++env_stats[5];
+            return leveldb::Status::OK();
+        }
+        auto status = file->Append(leveldb::Slice(data.data(), 1));
+        if (!status.ok()) return status;
+        return leveldb::Status::IOError(leveldb::Slice("short\0write", 11));
+    }
+
+    leveldb::Status Flush() override {
+        ++env_stats[6];
+        return leveldb::Status::IOError("flush failed");
+    }
+
+    leveldb::Status Sync() override {
+        ++env_stats[7];
+        return leveldb::Status::NotSupported("sync disabled");
+    }
+
+    leveldb::Status Close() override {
+        ++env_stats[8];
+        auto status = file->Close();
+        if (!status.ok()) return status;
+        return leveldb::Status::IOError("close failed");
+    }
+};
+
 class StockEnv final : public ProviderOwner, public leveldb::EnvWrapper {
 public:
     explicit StockEnv(leveldb::Env *delegate) : EnvWrapper(delegate) { ++env_stats[0]; }
@@ -300,7 +338,16 @@ public:
 
     leveldb::Status NewWritableFile(const std::string& path, leveldb::WritableFile **out) override {
         ++env_stats[1];
-        return target()->NewWritableFile(path, out);
+        if (path != "/lease/output") return target()->NewWritableFile(path, out);
+        *out = nullptr;
+        leveldb::WritableFile *file = nullptr;
+        auto status = target()->NewWritableFile(path, &file);
+        std::unique_ptr<leveldb::WritableFile> pending(file);
+        if (!status.ok()) return status;
+        if (!pending) return leveldb::Status::IOError("missing delegate");
+        *out = new DamagedWriter(pending.get());
+        pending.release();
+        return status;
     }
 
     leveldb::Status GetTestDirectory(std::string *path) override {
@@ -332,7 +379,7 @@ const XlLevelCppEnvironment *xl_leveldb_fixture_environment(int mode)
 
 int xl_leveldb_fixture_environment_stat(int index)
 {
-    return index >= 0 && index < 4 ? env_stats[index].load() : -1;
+    return index >= 0 && index < 10 ? env_stats[index].load() : -1;
 }
 
 class ShelfOrder final : public ProviderOwner, public leveldb::Comparator {

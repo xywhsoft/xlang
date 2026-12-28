@@ -30,6 +30,11 @@ export class Slice
         return _sliceData(self.storage, c_size(self.offset), c_size(self.count))
     end
 
+    // Use the current view without copying the payload or moving its cursor.
+    func appendTo(WritableFile file) as Status
+        return _cppStatus(_appendSliceRange(file.nativeHandle(), self.storage, int64(self.offset), int64(self.count)))
+    end
+
     func view(int start = 0, int length = -1) as Slice
         if start < 0 or start > self.count or length < -1 or length > self.count - start then
             throw ValueError "LevelDB slice range out of bounds"

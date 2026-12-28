@@ -1891,6 +1891,9 @@ def main():
             cases.update({'examples/bin_audit.xl': 'N12 2 lots 23 crates',
                           'test/leveldb_iterator_prefix.xl': 'leveldb binary prefix cursors ok',
                           'test/leveldb_iterator_wrap.xl': 'leveldb decorated table and error cursors ok'})
+        if 'test/leveldb_append_views.xl' in tests:
+            cases.update({'examples/shipment_journal.xl': 'Journal saved B017 and B018',
+                          'test/leveldb_append_views.xl': 'leveldb append buffer and slice ok'})
         if 'test/leveldb_partial_reads.xl' in tests:
             cases.update({'examples/recover_records.xl': 'Recovered 2 records, skipped 2 bytes',
                           'test/leveldb_partial_reads.xl': 'leveldb partial read boundaries ok'})

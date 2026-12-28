@@ -441,6 +441,40 @@ func partialReads()
     assert (prefix ?? b"") == b"A\0B"
 end
 
+func partialWrites()
+    auto base = leveldb.Environment(memory=true)
+    assert base.createDir("/lease").ok()
+    c_int before = stockStat(3)
+    auto fs = base.withProvider(stockEnvironment(0))
+    auto output = fs.newWritableFile("/lease/output")
+    fs.close()
+    assert stockStat(3) == before
+    auto data = Buffer(b".A\0B.")
+    assert output.appendFrom(data, 3, 3).isInvalidArgument() and stockStat(4) == 0
+    assert output.appendFrom(data, 5).ok()
+    assert stockStat(4) == 1 and stockStat(5) == 1
+    auto partial = output.appendFrom(data, 1, 3)
+    auto other = leveldb.Slice(b"|CD|").view(1, 2).appendTo(output)
+    assert partial.isIOError() and other.isIOError() and stockStat(4) == 3
+    auto flush = output.flush()
+    auto sync = output.sync()
+    auto close = output.close()
+    assert flush.isIOError() and sync.isNotSupported() and close.isIOError()
+    assert stockStat(3) == before + 1 and stockStat(9) == 1
+    assert output.close().ok()
+    assert output.appendFrom(data).isInvalidArgument() and output.flush().isInvalidArgument()
+    assert output.sync().isInvalidArgument()
+    assert stockStat(4) == 3 and stockStat(6) == 1 and stockStat(7) == 1 and stockStat(8) == 1
+    auto read, saved = base.readFile("/lease/output")
+    base.close()
+    assert read.ok() and (saved ?? b"") == b"AC"
+    assert partial.detail == leveldb.makeStatus(leveldb.STATUS_IO_ERROR, b"short\0write").detail
+    assert other.detail == partial.detail
+    assert flush.detail == leveldb.makeStatus(leveldb.STATUS_IO_ERROR, b"flush failed").detail
+    assert sync.detail == leveldb.makeStatus(leveldb.STATUS_NOT_SUPPORTED, b"sync disabled").detail
+    assert close.detail == leveldb.makeStatus(leveldb.STATUS_IO_ERROR, b"close failed").detail
+end
+
 func main(...) as int
     string path = env.get("XLANG_KV_PATH") ?? ""
     if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
@@ -526,6 +560,7 @@ func main(...) as int
     customOwners()
     cppPolicies(path + "-cpp")
     partialReads()
+    partialWrites()
     println("leveldb native providers ok")
     return 0
 end

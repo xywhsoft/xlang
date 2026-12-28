@@ -24,7 +24,7 @@ ROUTES = {
               'instances can be shared with OpenOptions.setLogger. Raw variadic formatting is not public.',
     'RandomAccessFile': 'RandomAccessFile.openStatus, read, readInto and close. keepPartial preserves a valid prefix with a non-OK status.',
     'SequentialFile': 'SequentialFile.openStatus, read, readInto, skip and close. keepPartial preserves a valid prefix with a non-OK status.',
-    'WritableFile': 'WritableFile.openStatus, append, flush, sync and close.',
+    'WritableFile': 'WritableFile.openStatus, append, appendFrom, Slice.appendTo, flush, sync and close. File writes preserve status even for partial writes.',
     'Options': 'OpenOptions, settings snapshots, reuse_logs and dependency setters.',
     'ReadOptions': 'ReadOptions and Snapshot references.',
     'WriteOptions': 'WriteOptions.setSync.',
