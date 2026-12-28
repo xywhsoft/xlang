@@ -3,7 +3,7 @@ import tempfile
 from pathlib import Path
 import unittest
 
-from tools.check_sciter_api import (check_bridge, control_ids, declarations, measurements,
+from tools.check_sciter_api import (check_bridge, compiled_members, control_ids, declarations, measurements,
                                     source_identifiers, verify_controls)
 
 
@@ -13,6 +13,26 @@ class SciterInventoryTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.file = self.root / 'input'
+
+    def test_gimple_reads_are_specific_to_compiled_adapters(self):
+        lines = [
+            r'  [lib\sciter_dom.inc:99:12] _1 = api->SciterGetExpando;',
+            '  [/src/sciter_window.inc:14:12] _2 = api->SciterGetExpando;',
+            ' {anonymous}::dom_do<&_ISciterAPI::SciterDo> (void * handle)',
+            '  [/sdk/sciter-x-api.h:12:22] _3 = api->HeaderOnly;',
+            '  [/sdk/other.inc:99:12] _4 = api->NotAnAdapter;',
+            '  [/src/sciter_graphics.inc:14:9] _5 = api->imageCreate;',
+            '  [/src/sciter_dom.inc:17:18] _6 = api->SciterGetExpandoExtra;',
+        ]
+        tables = {'api': ['SciterGetExpando', 'SciterDo', 'HeaderOnly', 'NotAnAdapter'],
+                  'graphics': ['imageCreate', 'SciterDo']}
+        result = compiled_members(lines, tables)
+        self.assertEqual(result['api']['memberRead'], ['SciterGetExpando'])
+        self.assertEqual(result['api']['templateArgument'], ['SciterDo'])
+        self.assertEqual(result['api']['noReference'], ['HeaderOnly', 'NotAnAdapter'])
+        self.assertEqual(result['graphics']['noReference'], ['SciterDo'])
+        with self.assertRaisesRegex(ValueError, 'graphics'):
+            compiled_members(lines[:2], tables)
 
     def test_specific_adapter(self):
         for engine in ('standard', 'legacy'):

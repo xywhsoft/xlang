@@ -1,0 +1,30 @@
+# Sciter 2.43.1 接口表复核
+
+[Windows 编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)按 ABI 9、ABI 10 分别编译适配器，再与[双端运行时探针](../dev/release-materials/provenance/extlib-api-parity-sciter-styles-20261228.json)对照。检查覆盖主表、图形表和请求表。
+
+| 引擎 | 主表 | 图形表 | 请求表 | 合计 |
+| --- | ---: | ---: | ---: | ---: |
+| Windows 经典版 | 174 / 177 | 70 / 70 | 28 / 28 | 272 / 275 |
+| Windows 标准版 | 172 / 174 | 72 / 72 | 29 / 29 | 273 / 275 |
+
+分母是探针读取到非空地址的项数。分子是其中在 GCC 中间表示里找到成员读取或成员指针模板实例的项数。同一项只计算一次。标准引擎的 `SciterProc` 和 `SciterGetViewExpando` 可见引用，但地址为空，已排除在分母之外。
+
+`mentioned` 沿用源码标识符检查，共享文件可能含有两个分支。启用 `--compile-references` 后，`compilerReferences.tables` 还会列出 `memberRead`、`templateArgument`、`noReference`。读取函数指针做空值判断也会产生引用。报告不能证明每条调用都执行过，或每个返回值都有对应的 xlang 行为。
+
+## 需要分别处理的接口
+
+- 两套 `sciter-x-dom.h` 用 `void *` 接收 `SciterGetObject` 和 `SciterGetElementNamespace` 的输出，注释指定旧的 `tiscript::value`。配套 SDK 没有提供该类型和脚本执行期间的保活设施。读取普通扩展对象的 `SciterGetExpando` 使用另一种 `VALUE` 类型，不能据此推断前两个函数的所有权。
+- 经典版主表的 `SciterProcX` 有地址。当前位图消息使用标准版 ABI 10，经典版尺寸及绘制消息的结构不同。
+- Linux 经典版的 `SciterCreateWidget` 在 2.43.1 的运行时探针中有地址，在适配器源码中没有匹配的引用。这里没有重新编译 Linux 引擎。
+
+## 复核方法
+
+使用 [check_sciter_api.py](../tools/check_sciter_api.py) 和匹配的头文件、动态库。先按工具说明用 `--generate` 生成两份 C++17 探针，分别在对应平台的图形会话中运行，得到 `legacy.txt` 和 `standard.txt`。下例在 Windows 的仓库根目录使用 PowerShell。变量分别指向包含两套 SDK 的目录、候选适配器 DLL、探针输出目录和 xlang 运行时头文件目录。
+
+```powershell
+python tools/check_sciter_api.py --sdk $sdk --runtime $dll --measure $probes `
+    --compile-references $runtimeInclude --output compiler-api.json
+python -m unittest tools.test_check_sciter_api
+```
+
+编译检查使用 GCC 的 GIMPLE 输出。本次 Windows 检查使用 GCC 15.2.0。编译器输出格式改变时，请先核对各表中的遗漏项和模板参数。临时目标文件和编译转储均不随运行包分发。

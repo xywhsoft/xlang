@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 
 TABLES = {'api': 'sciter-x-api.h', 'graphics': 'sciter-x-graphics.h', 'request': 'sciter-x-request.h'}
@@ -150,6 +151,42 @@ def source_identifiers(native, engine):
     return set(re.findall(r'\b\w+\b', source))
 
 
+def compiled_members(lines, tables):
+    """Identify table reads and member-pointer template instantiations in GCC GIMPLE."""
+    # Locations refer to the adapters, not inline helpers defined by the SDK.
+    # For some templates the pointer appears only in the function signature.
+    members = set()
+    templates = set()
+    for line in lines:
+        if re.search(r'sciter_\w+\.inc:\d+:\d+\]', line):
+            members.update(re.findall(r'->(\w+)\b', line))
+        if line.startswith(' ') and '{anonymous}::' in line and '&_ISciterAPI::' in line:
+            templates.update(re.findall(r'&_ISciterAPI::(\w+)\b', line))
+    found = {}
+    for table, names in tables.items():
+        direct = set(names) & members
+        indirect = set(names) & templates if table == 'api' else set()
+        if not direct and not indirect:
+            raise ValueError(f'No compiled references for Sciter {table}, check GCC dump format')
+        found[table] = {'memberRead': sorted(direct), 'templateArgument': sorted(indirect),
+                        'noReference': sorted(set(names) - direct - indirect)}
+    return found
+
+
+def compile_references(source, sdk, include, engine, tables):
+    adapter = source / 'native' / f'sciter_{engine}.cpp'
+    with tempfile.TemporaryDirectory(prefix='sciter-references-') as work:
+        dump = Path(work) / 'adapter.gimple'
+        args = ['g++', '-std=c++17', '-O1', '-I', str(sdk), '-I', str(include),
+                '-I', str(source / 'include'), '-c', str(adapter),
+                '-fdump-tree-gimple-lineno=' + dump.as_posix(), '-o', str(Path(work) / 'adapter.o')]
+        subprocess.run(args, check=True, timeout=1800)
+        with dump.open(encoding='utf-8', errors='replace') as lines:
+            evidence = compiled_members(lines, tables)
+    return {'compiler': subprocess.check_output(['g++', '-dumpfullversion'], encoding='ascii').strip(),
+            'adapterSha256': digest(adapter), 'tables': evidence}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sdk', required=True, type=Path, help='SDK include directory with legacy and standard')
@@ -157,6 +194,8 @@ def main():
     parser.add_argument('--runtime', type=Path, help='staged DLL or shared object')
     parser.add_argument('--generate', type=Path, help='directory for the two generated C++ probes')
     parser.add_argument('--measure', type=Path, help='directory with the two probe results')
+    parser.add_argument('--compile-references', type=Path, metavar='RUNTIME_INCLUDE',
+                        help='Compile each adapter with GCC and inspect table member references')
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     controls = {name: control_ids(args.sdk / name / 'sciter-x-dom.h') for name in ENGINES}
@@ -165,6 +204,9 @@ def main():
               'scope': 'SCFN names in three pinned headers per SDK. Shared includes contain both source branches. '
                        'Non-null pointers and textual references do not prove mapping or behavior.',
               'engines': {}}
+    if args.compile_references:
+        result['compilerScope'] = ('GCC GIMPLE member reads in adapter includes and API template arguments. '
+                                   'A guard may read a slot without calling it. No assertion of runtime coverage.')
     for engine in ENGINES:
         identifiers = source_identifiers(args.source / 'native', engine)
         folder = args.sdk / engine
@@ -176,6 +218,13 @@ def main():
         out = result['engines'][engine] = {
             'headersSha256': {name: digest(folder / name) for name in [*TABLES.values(), 'sciter-x-dom.h']},
             'controlIds': len(controls[engine]), 'tables': {}}
+        if args.compile_references:
+            refs = compile_references(args.source, args.sdk, args.compile_references, engine, tables)
+            out['compilerReferences'] = refs
+            for table, entries in refs['tables'].items():
+                absent = [name for name in entries['noReference'] if states.get((table, name)) == 'available']
+                if absent:
+                    print(engine, table, 'available without compiled reference', absent)
         for table, names in tables.items():
             groups = {}
             for name in names:
