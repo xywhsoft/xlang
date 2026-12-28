@@ -1,0 +1,11 @@
+import sentencepiece
+
+array<string> corpus = ["red tea and green tea","green tea and milk","red tea with milk","tea house","tea with milk","绿茶和红茶","奶茶和绿茶","红茶和奶茶","绿茶 milk tea","tea tea and tea"]
+bytes trained = sentencepiece.train(corpus,48,"unigram")
+auto model = sentencepiece.Processor(trained)
+string text = "绿茶 milk tea"
+println(model.decode(model.encode(text)))
+for choice in model.nbest(text,3)
+    assert model.decode(choice.ids) == text
+end
+model.close()

@@ -1,0 +1,93 @@
+{
+  "name": "sentencepiece",
+  "platform": "win_x64",
+  "upstreamSha256": "c1a59e9259c9653ad0ade653dadff074cd31f0a6ff2a11316f67bee4189a8f1b",
+  "upstreamVersion": "0.2.1",
+  "nativeSha256": "6514772e9fe3d135844f1b46657f7d5c77bfd72a93d1ef3d18edcf14a67d6d06",
+  "archive": "C:/xlang-dev-materials/core-extlibs/sentencepiece-win_x64-jiwie7yo/sentencepiece-win_x64.zip",
+  "archiveSha256": "04f6213f24be3057e890c04c1a2b17d15580703f66d4f4911d4ac74ee6ffa23d",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/tokenize.xl": "e2b6dc87275d21be439e2fc406aa665cffe603c81b7b464d34683c36227a8fca",
+    "examples/train.xl": "a21b3d02c7664678fc9b445de4453ae94f45a708174031a8b12e5ecb85eebf3d",
+    "include/xl_sentencepiece.h": "176c957b9ab92574884ffc7e31ccdf84ea38004754dd56ca16a8be6f2d4ad305",
+    "native/binding.cc": "d686097ce96ca43280d2711b2af3aa4fa728b2e86739e6d8917abffbf352689d",
+    "README.md": "1ebafa11ed004ebdf44325fccad004422b0f9f1a27b2a7050386be9ce2fe46e0",
+    "src/sentencepiece.xl": "52f8ed38d2e6c540897d65692232e74011923daba76d57aa1cdb1cbf65248576",
+    "test/choices.xl": "2c29edde4b8b908791697537f0303ec26ff9fe6913e52196ca975884d559d8f1",
+    "test/errors.xl": "6ca4be6479c417016e95a3c25845631f487fc8d9da4f8a5df68df532abb89033",
+    "test/processor.xl": "58b84a244bb5adb914968bfd13a7b727f22b2dd67f1943d1727ed6a18bf23eca",
+    "test/train_export.xl": "fb1b712c003328a04f810686b85a11cd6f38817d83461c0bc916131407c58b82"
+  },
+  "tests": [
+    {
+      "source": "extlib_sentencepiece.xl",
+      "sha256": "b7d9e929f04a8624c4d1d7cd914cd475e301f223716543096b845f1b6c1e8a3a"
+    },
+    {
+      "source": "tokenize.xl",
+      "sha256": "e2b6dc87275d21be439e2fc406aa665cffe603c81b7b464d34683c36227a8fca"
+    },
+    {
+      "source": "train.xl",
+      "sha256": "a21b3d02c7664678fc9b445de4453ae94f45a708174031a8b12e5ecb85eebf3d"
+    },
+    {
+      "source": "choices.xl",
+      "sha256": "2c29edde4b8b908791697537f0303ec26ff9fe6913e52196ca975884d559d8f1"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "6ca4be6479c417016e95a3c25845631f487fc8d9da4f8a5df68df532abb89033"
+    },
+    {
+      "source": "processor.xl",
+      "sha256": "58b84a244bb5adb914968bfd13a7b727f22b2dd67f1943d1727ed6a18bf23eca"
+    },
+    {
+      "source": "train_export.xl",
+      "sha256": "fb1b712c003328a04f810686b85a11cd6f38817d83461c0bc916131407c58b82"
+    },
+    {
+      "source": "01_mark_piece_boundaries.xl",
+      "sha256": "d7ea63f11e6f36082c4450948a97a04a9a859c315158d94fa17c53a3f8982908"
+    },
+    {
+      "source": "compare_test_model.xl",
+      "sha256": "dd0bb96641fb3c7ed3a31b775e41bad1a86951cf44a8f8a6a663a6099939d536"
+    },
+    {
+      "source": "compare_test_ja_model.xl",
+      "sha256": "99382d710aeb83e8eef26413963c270f981e4dae3a6e71462501fd02d89b5651"
+    }
+  ],
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "spm_encode and spm_decode in both ID and piece modes: 2 models, 8 inputs each",
+    "four best segmentations vs nbest_id and nbest_piece on both upstream models",
+    "unigram ranked and lattice sampling, BPE dropout and invalid inputs",
+    "xlang trained unigram and BPE: upstream encode and decode 4 samples per model and mode",
+    "byte-identical package in second directory with shared dependency cache"
+  ],
+  "installed": false,
+  "models": {
+    "test_model.model": "4884d27bf50494e080aa99dbb868f27b68b6a3b6bd128da37ad6057c5e3cf5a2",
+    "test_ja_model.model": "e39551e7ab937745b25edf55a7399d3c78948fda1dabca6b1781df2fcec67f65"
+  },
+  "builders": {
+    "build_native_archive.py": "2ed26fb2e5c94271ff5b745831ac909c724c64487612fb12bb1ddddd10e05389",
+    "build_sentencepiece.py": "8b45d921c807556ebfec4cfabb25fd3f3677d2de5234d9040bde68938a838bab",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "rebuild": {
+    "archive": "C:/xlang-dev-materials/core-extlibs/sentencepiece-win_x64-repeat-cbocrcth/sentencepiece-win_x64.zip",
+    "archiveSha256": "04f6213f24be3057e890c04c1a2b17d15580703f66d4f4911d4ac74ee6ffa23d"
+  }
+}

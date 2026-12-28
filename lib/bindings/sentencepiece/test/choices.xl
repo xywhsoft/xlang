@@ -1,0 +1,67 @@
+import sentencepiece
+
+func same(array<int> left, array<int> right) as bool
+    if left.length != right.length then return false end
+    for i in range(left.length)
+        if left[i] != right[i] then return false end
+    end
+    return true
+end
+
+auto model = sentencepiece.Processor("test_model.model")
+assert model.kind() == "unigram"
+string text = "Hello world!"
+auto choices = model.nbest(text,4)
+assert choices.length == 4
+assert same(choices[0].ids,model.encode(text))
+assert same(choices[0].ids,model.sample(text,0.25,1))
+assert model.nbest("  ",4).length == 0
+assert model.sample("").length == 0
+float previous = math.inf
+for choice in choices
+    assert choice.score <= previous and math.isFinite(choice.score)
+    previous = choice.score
+    assert choice.ids.length == choice.pieces.length
+    assert model.decode(choice.ids) == text
+    assert model.decodePieces(choice.pieces) == text
+end
+for i in range(32)
+    auto ids = model.sample(text,0.0,4)
+    bool known = false
+    for choice in choices
+        if same(ids,choice.ids) then known = true end
+    end
+    assert known
+    assert model.decode(model.sample(text,0.5)) == text
+end
+for choice in model.nbest("tea 🙂 茶",3)
+    assert model.decodePieces(choice.pieces) == "tea 🙂 茶"
+end
+for bad in [0,-2,1025]
+    try
+        model.nbest(text,bad)
+        assert false, "invalid nbest limit"
+    catch ValueError problem
+    end
+end
+for bad in [0,-2,513]
+    try
+        model.sample(text,0.1,bad)
+        assert false, "invalid sampling limit"
+    catch ValueError problem
+    end
+end
+for alpha in [-0.01,math.inf,math.nan]
+    try
+        model.sample(text,alpha)
+        assert false, "invalid alpha"
+    catch ValueError problem
+    end
+end
+model.close()
+assert choices[0].ids[0] == 151 and choices[0].pieces[0] == "▁He"
+try
+    model.sample(text)
+    assert false, "closed processor"
+catch RuntimeError problem
+end

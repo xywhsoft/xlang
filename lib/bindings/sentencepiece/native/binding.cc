@@ -1,7 +1,11 @@
 #include <sentencepiece_processor.h>
 #include <sentencepiece.pb.h>
+#include <sentencepiece_model.pb.h>
+#include <sentencepiece_trainer.h>
+#include <cmath>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <vector>
 
 #include "xl_sentencepiece.h"
@@ -11,6 +15,7 @@ using Processor = sentencepiece::SentencePieceProcessor;
 
 struct Result {
     sentencepiece::SentencePieceText tokens;
+    std::unique_ptr<sentencepiece::NBestSentencePieceText> choices;
     std::string text;
     std::vector<std::string> pieces;
 };
@@ -71,6 +76,98 @@ void *xl_spm_encode(void *handle, const char *text, size_t size) {
         auto status = static_cast<Processor *>(handle)->Encode({text ? text : "", size}, &output->tokens);
         return status.ok() ? output.release() : nullptr;
     } catch (...) { return nullptr; }
+}
+
+int xl_spm_kind(void *handle) {
+    if (!handle) return 0;
+    return static_cast<Processor *>(handle)->model_proto().trainer_spec().model_type();
+}
+
+void *xl_spm_sample(void *handle, const char *text, size_t size, int limit, double alpha) {
+    const int kind = xl_spm_kind(handle);
+    if (!valid_input(text, size) || !std::isfinite(alpha) || alpha < 0 || alpha > 1.0e6 ||
+        (limit != -1 && (limit < 1 || limit > 512)) ||
+        (kind != 1 && (kind != 2 || limit != -1 || alpha > 1.0))) return nullptr;
+    try {
+        auto output = std::make_unique<Result>();
+        auto *processor = static_cast<Processor *>(handle);
+        auto status = processor->SampleEncode({text ? text : "", size}, limit, static_cast<float>(alpha),
+                                               &output->tokens);
+        return status.ok() ? output.release() : nullptr;
+    } catch (...) { return nullptr; }
+}
+
+void *xl_spm_nbest(void *handle, const char *text, size_t size, int limit) {
+    if (xl_spm_kind(handle) != 1 || !valid_input(text, size) || limit < 1 || limit > 1024) return nullptr;
+    try {
+        auto output = std::make_unique<Result>();
+        output->choices = std::make_unique<sentencepiece::NBestSentencePieceText>();
+        auto *processor = static_cast<Processor *>(handle);
+        auto status = processor->NBestEncode({text ? text : "", size}, limit, output->choices.get());
+        return status.ok() ? output.release() : nullptr;
+    } catch (...) { return nullptr; }
+}
+
+int xl_spm_choices(void *result) {
+    auto *output = static_cast<Result *>(result);
+    return output && output->choices ? output->choices->nbests_size() : 0;
+}
+
+// Transfer each ranked sequence once, into a normal result owned by xlang.
+void *xl_spm_take(void *result, int index) {
+    if (index < 0 || index >= xl_spm_choices(result)) return nullptr;
+    try {
+        auto output = std::make_unique<Result>();
+        output->tokens.Swap(static_cast<Result *>(result)->choices->mutable_nbests(index));
+        return output.release();
+    } catch (...) { return nullptr; }
+}
+
+double xl_spm_score(void *result) {
+    return result ? static_cast<Result *>(result)->tokens.score() : 0;
+}
+
+namespace {
+class Corpus final : public sentencepiece::SentenceIterator {
+    const std::vector<std::string> &rows;
+    size_t index = 0;
+public:
+    explicit Corpus(const std::vector<std::string> &input) : rows(input) {}
+    bool done() const override { return index >= rows.size(); }
+    void Next() override { ++index; }
+    const std::string &value() const override { return rows.at(index); }
+    sentencepiece::util::Status status() const override { return sentencepiece::util::Status(); }
+};
+}
+
+int xl_spm_train(void *result, int kind, int vocabulary) {
+    auto *data = static_cast<Result *>(result);
+    if (!data || data->pieces.empty() || (kind != 1 && kind != 2) || vocabulary < 4) return 0;
+    try {
+        // This DLL contains a private copy. Keep training progress off stderr.
+        static std::once_flag logging;
+        std::call_once(logging, [] { sentencepiece::SetMinLogLevel(1); });
+        Corpus corpus(data->pieces);
+        sentencepiece::TrainerSpec spec;
+        spec.set_model_type(kind == 1 ? sentencepiece::TrainerSpec::UNIGRAM : sentencepiece::TrainerSpec::BPE);
+        spec.set_vocab_size(vocabulary);
+        spec.set_hard_vocab_limit(false);
+        spec.set_character_coverage(1.0);
+        spec.set_num_threads(1);
+        spec.set_max_sentence_length(4096);
+        spec.set_shuffle_input_sentence(false);
+        data->text.clear();
+        auto status = sentencepiece::SentencePieceTrainer::Train(spec, &corpus, &data->text);
+        if (!status.ok() || data->text.empty()) return 0;
+        Processor validator;
+        return validator.LoadFromSerializedProto(data->text).ok() && validator.GetPieceSize() > 0;
+    } catch (...) { return -1; }
+}
+
+xbytesview xl_spm_model(void *result) {
+    if (!result) return {};
+    const auto &bytes = static_cast<Result *>(result)->text;
+    return {reinterpret_cast<const unsigned char *>(bytes.data()), bytes.size()};
 }
 
 void *xl_spm_normalize(void *handle, const char *text, size_t size) {

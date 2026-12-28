@@ -5,6 +5,14 @@ extern "xl_spm_special" @no_raise func _special(point model, c_int kind) as c_in
 extern "xl_spm_lookup" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _lookup(point model, string piece) as c_int
 extern "xl_spm_piece" @header("xl_sentencepiece.h") @no_raise @c_result("text_view") func _piece(point model, c_int id) as string
 extern "xl_spm_encode" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _encode(point model, string text) as point
+extern "xl_spm_kind" @no_raise func _kind(point model) as c_int
+extern "xl_spm_sample" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _sample(point model, string text, c_int limit, c_double alpha) as point
+extern "xl_spm_nbest" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _nbest(point model, string text, c_int limit) as point
+extern "xl_spm_choices" @no_raise func _choices(point result) as c_int
+extern "xl_spm_take" @no_raise func _take(point result, c_int index) as point
+extern "xl_spm_score" @no_raise func _score(point result) as c_double
+extern "xl_spm_train" @no_raise func _train(point result, c_int kind, c_int vocabulary) as c_int
+extern "xl_spm_model" @header("xl_sentencepiece.h") @no_raise @c_result("bytes_view") func _model(point result) as bytes
 extern "xl_spm_normalize" @header("xl_sentencepiece.h") @no_raise @c_span(1,"const char*","size_t") func _normalize(point model, string text) as point
 extern "xl_spm_decode" @header("xl_sentencepiece.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func _decode(point model, array<c_int> ids, int count) as point
 extern "xl_spm_buffer" @no_raise func _buffer() as point
@@ -28,6 +36,60 @@ export class Token
         self.surface = surface
         self.beginByte = beginByte
         self.endByte = endByte
+    end
+end
+
+export class Candidate
+    array<int> ids
+    array<string> pieces
+    float score
+
+    create(array<int> ids, array<string> pieces, float score)
+        self.ids = ids
+        self.pieces = pieces
+        self.score = score
+    end
+end
+
+// Train in memory. The serialized protobuf can be passed straight to Processor.
+export func train(array<string> sentences, int vocabSize, string kind="unigram") as bytes
+    int code = 1
+    if kind == "bpe" then code = 2 end
+    if kind != "unigram" and kind != "bpe" then throw ValueError "Expected unigram or bpe" end
+    if vocabSize < 4 or vocabSize > 2147483647 then throw ValueError "Invalid vocabulary size" end
+    if sentences.length == 0 then throw ValueError "Empty training corpus" end
+    point input = _buffer()
+    if input == null then throw RuntimeError "Cannot allocate SentencePiece corpus" end
+    try
+        for row in sentences
+            if string.trim(row) == "" or string.contains(row,"\0") or string.contains(row,"\n") or string.contains(row,"\r") then
+                throw ValueError "Expected one non-empty sentence per row"
+            end
+            if string.bytes(row).length > 4096 then throw ValueError "Sentence exceeds 4096 UTF-8 bytes" end
+            if int(_append(input,row)) != 1 then throw RuntimeError "Cannot copy sentence" end
+        end
+        int status = int(_train(input,c_int(code),c_int(vocabSize)))
+        if status < 0 then throw RuntimeError "SentencePiece training failed" end
+        if status == 0 then throw ValueError "Cannot train with this corpus and vocabulary size" end
+        return _model(input)
+    finally
+        _free(input)
+    end
+end
+
+func takeCandidate(point result) as Candidate
+    if result == null then throw RuntimeError "Cannot take SentencePiece candidate" end
+    try
+        array<int> ids = []
+        array<string> pieces = []
+        int count = int(_count(result))
+        for i in range(count)
+            ids.push(int(_field(result,c_int(i),c_int(0))))
+            pieces.push(_text(result,c_int(i),c_int(1)))
+        end
+        return Candidate(ids,pieces,float(_score(result)))
+    finally
+        _free(result)
     end
 end
 
@@ -74,6 +136,45 @@ export class Processor
         return self.handle
     end
 
+    func kind() as string
+        int code = int(_kind(self.checked()))
+        if code == 1 then return "unigram" end
+        if code == 2 then return "bpe" end
+        if code == 3 then return "word" end
+        if code == 4 then return "char" end
+        throw RuntimeError "Unknown SentencePiece model type"
+    end
+
+    func nbest(string text, int limit=5) as array<Candidate>
+        if limit < 1 or limit > 1024 then throw ValueError "Expected 1 to 1024 candidates" end
+        if self.kind() != "unigram" then throw ValueError "N-best requires a unigram model" end
+        array<Candidate> candidates = []
+        if self.normalize(text) == "" then return candidates end
+        point result = _nbest(self.checked(),text,c_int(limit))
+        if result == null then throw RuntimeError "SentencePiece N-best failed" end
+        try
+            int count = int(_choices(result))
+            for i in range(count)
+                candidates.push(takeCandidate(_take(result,c_int(i))))
+            end
+            return candidates
+        finally
+            _free(result)
+        end
+    end
+
+    func sample(string text, float alpha=0.1, int limit=-1) as array<int>
+        string mode = self.kind()
+        if mode != "unigram" and mode != "bpe" then throw ValueError "Sampling requires unigram or bpe" end
+        if not math.isFinite(alpha) or alpha < 0.0 or alpha > 1.0e6 then throw ValueError "Invalid sampling alpha" end
+        if limit != -1 and (limit < 1 or limit > 512) then throw ValueError "Invalid sampling candidate count" end
+        if mode == "bpe" and (alpha > 1.0 or limit != -1) then throw ValueError "BPE dropout expects alpha in [0,1] and limit -1" end
+        if self.normalize(text) == "" then return [] end
+        point result = _sample(self.checked(),text,c_int(limit),c_double(alpha))
+        if result == null then throw RuntimeError "SentencePiece sampling failed" end
+        return self.takeIds(result)
+    end
+
     func vocabSize() as int
         return int(_size(self.checked()))
     end
@@ -117,7 +218,10 @@ export class Processor
     end
 
     func encode(string text) as array<int>
-        point result = self.encoded(text)
+        return self.takeIds(self.encoded(text))
+    end
+
+    private func takeIds(point result) as array<int>
         try
             array<int> ids = []
             int count = int(_count(result))

@@ -72,7 +72,8 @@ EXPECTED = {
     "libsvm": {"examples/classify.xl": "-1\n1\n", "examples/reload.xl": "1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
     "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n", "examples/snapshot.xl": "10\n"},
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
-    "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n"},
+    "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n",
+                      "examples/train.xl": "绿茶 milk tea\n"},
     "tokenizers": {"examples/encode.xl": "2 [CLS]\n5 hello\n8 read\n9 ##ing\n7 !\n3 [SEP]\nhello reading!\n"},
     "opus": {"examples/roundtrip.xl": "60\n320\n640\n"},
     "libsndfile": {"examples/blocks.xl": "WAV PCM_16\n16000\n4\n0.50 -0.50\n"},
@@ -123,7 +124,8 @@ EXPORTS = {
     "faiss": ("xl_faiss_", "create close load save width lists inner trained probes count contains "
                            "remove train add search stride id score free"),
     "sentencepiece": ("xl_spm_", "load close size special lookup piece encode normalize decode "
-                                   "buffer append decode_pieces count field text free"),
+                                   "buffer append decode_pieces count field text free "
+                                   "kind nbest choices take score sample train model"),
 }
 
 
@@ -289,13 +291,14 @@ def build(name, source, work, cxx, fetch):
                  *(["-static"] if WINDOWS else []),
                  "-o", work / ("interop.exe" if WINDOWS else "interop")], source)
     if name == "sentencepiece":
-        from build_sentencepiece import build_processor, build_references
+        from build_sentencepiece import build_processor, build_references, build_trainer
         archive, flags = build_processor(source, work.parent / "sentencepiece-cache", cxx)
+        trainer = build_trainer(source, work.parent / "sentencepiece-cache", cxx, flags)
         build_references(source, work, cxx, flags, archive)
         for license_file in (source / "third_party").glob("*/LICENSE"):
             shutil.copy2(license_file, package / (license_file.parent.name + "-LICENSE"))
         flags.extend(["-I", package / "include", "-I", XL.parent / "include"])
-        units = [archive]
+        units = [trainer, archive]
     # MinGW derives the preferred DLL image base from the output path. Use only
     # a stable relative path here, and keep __FILE__ independent of temp paths.
     command([cxx, *flags, f"-ffile-prefix-map={source}=.", f"-ffile-prefix-map={binding}=binding",
@@ -307,7 +310,7 @@ def build(name, source, work, cxx, fetch):
                      "-o", work / (cli + ".exe" if WINDOWS else cli)], work)
     spec = "native/" + library.name
     manifest = {
-        "name": name, "version": "2.1.0" if name in ("libsvm", "hnswlib") else "2.0.0", "format": "xlang-package-1",
+        "name": name, "version": "2.1.0" if name in ("libsvm", "hnswlib", "sentencepiece") else "2.0.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": [f"src/{name}.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -443,17 +446,35 @@ SPM_TEXTS = ("Hello world!", "  One   two    three ", "ＡＢＣ", "中文分词
              "東京の天気は晴れです。", "🙂", "café déjà vu", "")
 
 
+def compare_trained(work, case, mode, actual):
+    samples = ["绿茶 milk tea", "奶茶和绿茶", "tea with milk", "red tea and green tea"]
+    text = "\n".join(samples) + "\n"
+    expected = ""
+    for kind in ("unigram", "bpe"):
+        model = f"{mode}-{kind}.model"
+        encode = work / ("spm_encode.exe" if WINDOWS else "spm_encode")
+        decode = work / ("spm_decode.exe" if WINDOWS else "spm_decode")
+        ids = command([encode, f"--model={model}", "--output_format=id"], case, stdin=text)
+        restored = command([decode, f"--model={model}", "--input_format=id"], case, stdin=ids)
+        if restored != text:
+            raise ValueError(f"{mode}: cannot round-trip xlang trained {kind} with upstream tools")
+        expected += ids
+    if expected != actual:
+        raise ValueError(f"{mode}: encoded IDs differ from upstream with xlang trained models")
+
+
 def reference_sentencepiece(work, filename):
     """Compare IDs and pieces with spm_encode, then decode IDs with spm_decode."""
     model = work / "upstream/python/test" / filename
 
-    def cli(action, fmt, lines):
+    def cli(action, fmt, lines, nbest=1):
         program = work / (f"spm_{action}.exe" if WINDOWS else f"spm_{action}")
         option = "output" if action == "encode" else "input"
         result = command([program, f"--model={model.relative_to(work).as_posix()}",
-                          f"--{option}_format={fmt}"], work, stdin="\n".join(lines) + "\n")
+                          f"--{option}_format={fmt}", *([f"--nbest_size={nbest}"] if nbest > 1 else [])],
+                         work, stdin="\n".join(lines) + "\n")
         values = result.splitlines()
-        if len(values) != len(lines):
+        if len(values) != nbest * len(lines):
             raise ValueError(f"Unexpected line count from {program}")
         return values
 
@@ -462,6 +483,9 @@ def reference_sentencepiece(work, filename):
     decoded = cli("decode", "id", ids)
     restored = cli("decode", "piece", pieces)
     expected = "".join(f"{i}\n{p}\n{d}\n{r}\n" for i, p, d, r in zip(ids, pieces, decoded, restored))
+    ranked = "Hello world!" if filename == SPM_MODELS[0] else "東京に住んでいます。"
+    for fmt in ("nbest_id", "nbest_piece"):
+        expected += "\n".join(cli("encode", fmt, [ranked], 4)) + "\n"
     source = work / ("compare_" + model.stem + ".xl")
     source.write_text(f'''import sentencepiece
 auto processor = sentencepiece.Processor("{filename}")
@@ -483,6 +507,17 @@ for text in samples
     println(string.join(pieces, " "))
     println(processor.decode(ids))
     println(processor.decodePieces(pieces))
+end
+auto choices = processor.nbest({json.dumps(ranked, ensure_ascii=False)},4)
+for choice in choices
+    array<string> numbers = []
+    for id in choice.ids
+        numbers.push(string(id))
+    end
+    println(string.join(numbers," "))
+end
+for choice in choices
+    println(string.join(choice.pieces," "))
 end
 processor.close()
 ''', encoding="utf-8")
@@ -538,6 +573,7 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         case_args = prepare(case, source) if prepare else []
         binary = case / ("test.exe" if WINDOWS else "test")
         command([XL, "check", source], case, env)
+        training = package.name == "sentencepiece" and source.name == "train_export.xl"
         imported = source.name == "reference_import.xl"
         export = source.name == "model_export.xl"
         exchange = source.name == "interop.xl"
@@ -549,7 +585,7 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
             command([probe, "produce", f"input.{extension}"], case, probe_env)
 
         def arguments(mode):
-            if imported:
+            if imported or training:
                 return [mode]
             if export:
                 return [f"{mode}.model"]
@@ -582,7 +618,10 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         if export:
             compare_export(work, case, "jit", jit)
             compare_export(work, case, "aot", aot)
-        if jit != expected or aot != expected:
+        if training:
+            compare_trained(work, case, "jit", jit)
+            compare_trained(work, case, "aot", aot)
+        elif jit != expected or aot != expected:
             raise RuntimeError(f"{source} expected {expected!r} JIT {jit!r} AOT {aot!r}")
         results.append({"source": source.name, "sha256": sha(source)})
         print("PASS check JIT AOT", source.name, flush=True)
@@ -650,11 +689,17 @@ def main():
         report["blas"] = ({"archive": OPENBLAS, "sha256": BLAS_SHA, "licenseSha256": BLAS_NOTICE_SHA}
                           if WINDOWS else {"system": "openblas"})
     if args.name == "sentencepiece":
-        report["checks"].append("spm_encode and spm_decode in both ID and piece modes: 2 models, 8 inputs each")
+        report["checks"].extend(["spm_encode and spm_decode in both ID and piece modes: 2 models, 8 inputs each",
+                                 "four best segmentations vs nbest_id and nbest_piece on both upstream models",
+                                 "unigram ranked and lattice sampling, BPE dropout and invalid inputs",
+                                 "xlang trained unigram and BPE: upstream encode and decode 4 samples per model and mode"])
         report["models"] = {f: sha(source / "python/test" / f) for f in SPM_MODELS}
     if args.name in ("faiss", "sentencepiece"):
         builder = "build_faiss_cpu.py" if args.name == "faiss" else "build_sentencepiece.py"
         report["builders"] = {f: sha(ROOT / "tools" / f) for f in ("build_native_archive.py", builder)}
+        if args.name == "sentencepiece":
+            report["builders"].update({f: sha(ROOT / "tools" / f) for f in
+                                       ("check_ml_extlibs.py", "check_core_extlibs.py")})
     if args.verify_rebuild:
         report["checks"].append("byte-identical package in second directory with shared dependency cache")
         report["rebuild"] = {"archive": second_archive.as_posix(), "archiveSha256": sha(second_archive)}

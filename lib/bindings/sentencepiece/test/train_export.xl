@@ -1,0 +1,74 @@
+import sentencepiece
+
+func reject(array<string> corpus, int size, string kind="unigram")
+    try
+        sentencepiece.train(corpus,size,kind)
+        assert false, "invalid training data"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify a fresh model filename prefix" end
+    array<string> corpus = ["red tea and green tea","green tea and milk","red tea with milk","tea house","tea with milk","绿茶和红茶","奶茶和绿茶","红茶和奶茶","绿茶 milk tea","tea tea and tea"]
+    for mode in ["unigram","bpe"]
+        string name = string(arg[1])+"-"+mode+".model"
+        if file.exists(name) then throw ValueError "File exists" end
+        bytes raw = sentencepiece.train(corpus,48,mode)
+        assert file.writeBytes(name,raw)
+        auto model = sentencepiece.Processor(name)
+        assert model.kind() == mode
+        assert model.vocabSize() > 24 and model.vocabSize() <= 48
+        array<string> texts = ["绿茶 milk tea","奶茶和绿茶","tea with milk","red tea and green tea"]
+        for text in texts
+            auto ids = model.encode(text)
+            assert model.decode(ids) == text
+            assert model.decode(model.sample(text,0.3)) == text
+            array<string> numbers = []
+            for id in ids
+                numbers.push(string(id))
+            end
+            println(string.join(numbers," "))
+        end
+        if mode == "bpe"
+            auto ids = model.encode("green tea")
+            auto sampled = model.sample("green tea",0.0)
+            assert ids.length == sampled.length
+            for i in range(ids.length)
+                assert ids[i] == sampled[i]
+            end
+            assert model.sample("green tea",1.0).length >= ids.length
+            try
+                model.nbest("milk",4)
+                assert false, "BPE does not support nbest"
+            catch ValueError problem
+            end
+            try
+                model.sample("milk",1.1)
+                assert false, "invalid BPE dropout"
+            catch ValueError problem
+            end
+            try
+                model.sample("milk",0.1,2)
+                assert false, "BPE does not use a candidate limit"
+            catch ValueError problem
+            end
+        end
+        model.close()
+    end
+    array<string> empty = []
+    reject(empty,48)
+    reject(["red","\t"],48)
+    reject(["green\ntea"],48)
+    reject(["green\0tea"],48)
+    reject(["green tea"],3)
+    reject(["green tea"],48,"other")
+    reject(corpus,5)
+    reject(corpus,5,"bpe")
+    string huge = "绿茶"
+    for i in range(10)
+        huge += huge
+    end
+    reject([huge],48)
+    return 0
+end

@@ -1,4 +1,4 @@
-"""Build the pinned SentencePiece inference library and upstream reference CLIs."""
+"""Build the pinned SentencePiece inference and training libraries and upstream reference CLIs."""
 import os
 import re
 
@@ -24,6 +24,16 @@ def build_processor(root, cache, cxx, jobs=4):
              "-DHAVE_PTHREAD=1", "-DNOMINMAX", "-Wno-deprecated-declarations", "-I.",
              "-Isrc", "-Isrc/builtin_pb", "-Ithird_party", "-Ithird_party/protobuf-lite"]
     return build_archive(root, cache, cxx, flags, files, "libsentencepiece.a", jobs)
+
+
+def build_trainer(root, cache, cxx, flags, jobs=3):
+    manifest = (root / "src/CMakeLists.txt").read_text(encoding="utf-8")
+    block = manifest.split("set(SPM_TRAIN_SRCS\n", 1)[1].split("set(SPM_TEST_SRCS", 1)[0]
+    files = ["src/" + filename for filename in re.findall(r"^  (\w+\.cc)\)?$", block, re.M)]
+    if len(files) != 10:
+        raise ValueError("Unexpected SentencePiece trainer sources")
+    archive, _ = build_archive(root, cache, cxx, flags, files, "libsentencepiece_train.a", jobs)
+    return archive
 
 
 def build_references(root, work, cxx, flags, archive):
