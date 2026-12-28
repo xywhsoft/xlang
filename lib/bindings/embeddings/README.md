@@ -1,6 +1,6 @@
-# embeddings 1.3.0
+# embeddings 1.4.0
 
-从本机文本或 word2vec 二进制词表逐条读取静态向量，支持查词、均值和加权均值池化、L2 归一化。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。运行时不下载权重，也不执行 Transformer 推理。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
+从本机文本或 word2vec 二进制词表逐条读取静态向量，支持查词、均值和加权均值池化、L2 归一化。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。可选启用本地 Transformer 句向量推理。程序运行时不下载权重。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
 
 ## 从本地词表检索饮品
 
@@ -89,8 +89,26 @@ end
 
 逐条处理大文件时使用 `BinaryVectorReader(filename)`，用法与文本迭代器相同。读完或遇到异常自动关闭，提前停止请手动关闭。按块读取时保留 64 KiB 输入缓冲区以及当前词和向量。三个二进制入口均可指定 `maxTokenBytes`、`maxRows` 和 `maxDimensions`。词长上限默认 1 MiB，后两项默认 0 表示不另设限制。加载外部文件时建议按模型设置上限。遇到截断、表头计数不符、非有限分量或尾随数据会报错。
 
+## 用 MiniLM 编码句子
+
+[完整检索范例](integration/sentences.xl)一次编码三句话，写入 vectordb，再查询含有相近含义的句子。需在 Windows x64 运行目录备齐 `onnxruntime` 0.1.0 及配套 DLL，并在当前扩展目录备齐 `tokenizers` 2.0.0。使用 `-DXL_EMBEDDINGS_ONNX` 启用可选接口。只使用静态词向量时无需此参数或这些依赖。
+
+验证使用 [all-MiniLM-L6-v2 固定版本](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/tree/1110a243fdf4706b3f48f1d95db1a4f5529b4d41)的 `onnx/model.onnx` 和 `tokenizer.json`。仅加载可信模型。下面的路径对应验证工具的本地文件，`XLANG_PACKAGE_PATH` 指向包含 embeddings、tokenizers 和 vectordb 的预览目录。
+
+```powershell
+$d = "C:/xlang-dev-materials/core-extlibs/downloads"
+.\release\win_x64\xl.exe run lib/bindings/embeddings/integration/sentences.xl -DXL_EMBEDDINGS_ONNX -- "$d/all-MiniLM-L6-v2-model.onnx" "$d/all-MiniLM-L6-v2-tokenizer.json"
+```
+
+- `embeddings.SentenceEncoder(graph, vocabulary, maxTokens=256, pooling="mean")` 加载本地 ONNX 和 BERT 分词器，使用 CPU 推理。要求动态二维 int64 输入 `input_ids`、`attention_mask`，可选 `token_type_ids`。输出 `last_hidden_state` 为三维 float32，最后一维固定。分词器需要 `[PAD]`。不支持直接返回二维句向量的模型。
+- `dimensions()` 返回维度。上述模型为 384 维。maxTokens 包含特殊词元，超过限制时截断，取值 3 到 512。请按训练时使用的上下文长度设置。
+- `encode(text, normalizeResult=true)` 返回浮点数组。`encodeBatch(texts, normalizeResult=true)` 按输入顺序返回多条，右侧补齐到本批最长长度。mean 和 max 只使用有效词元，cls 取首个词元。默认做 L2 归一化。空文本也按分词器的特殊词元编码。
+- 每批需要同时容纳整批隐藏状态，长短句差异较大时建议分批处理。同一实例请按顺序使用，`close()` 释放分词器和推理会话。独立 EXE 需要 `xlang_tokenizers.dll` 和同版本的 ONNX Runtime 依赖。可保留运行目录中 `extlibs/onnxruntime/bin` 的相对布局，或用当前进程的 `ONNXRUNTIME_XLANG_DLL` 指向该目录内的 `onnxruntime_xlang.dll` 并将该目录加入进程 PATH。
+
 ## 回归
 
 运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[流式读取](test/stream.xl)、[流式异常](test/stream_errors.xl)、[二进制边界与错误](test/binary.xl)、[权重与精度](test/weighted.xl)、旧版用例、教学课程和跨包检索。
 
 运行 `python -B tools/check_embeddings_extlib.py --work C:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`，在仓库外解包复验。脚本校验 [Gensim 4.3.3 的三份词向量样本](https://github.com/piskvorky/gensim/tree/4.3.3/gensim/test/test_data)的摘要，逐项对比向量、均值方向、近邻 ID 和余弦得分。其中 euclidean_vectors.bin 由独立 Python struct 读取，逐项核对 2,747 个向量的全部分量与三个词的加权池化结果。另生成 10 万行 16 维词表，在独立进程测量全部加载和只保留 3 个词时的内存。模型数据不随包发布。
+
+Windows 上在上面的验证命令后增加 `--transformer` 会额外运行[句向量对照](integration/transformer.xl)和跨包检索。需 CPython 3.12、NumPy、Pillow 和已验收的 tokenizers 2.0.0 归档。可用 `--tokenizers` 指向相同摘要的归档。验证工具会检查模型、分词器及两个 Python 参考包的 SHA-256，用 Python ONNX Runtime 和 NumPy 独立执行分词后的前向计算与池化，逐项对照 31 条向量。模型和外部依赖不打进词向量源码包。

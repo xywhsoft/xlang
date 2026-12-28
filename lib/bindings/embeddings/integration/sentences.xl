@@ -1,0 +1,20 @@
+// Run with -DXL_EMBEDDINGS_ONNX and supply a local model.onnx and tokenizer.json.
+import embeddings
+import vectordb
+
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Pass model.onnx and tokenizer.json" end
+    auto encoder = embeddings.SentenceEncoder(string(arg[1]),string(arg[2]))
+    try
+        auto db = vectordb.Index(encoder.dimensions())
+        auto vectors = encoder.encodeBatch(["A dog is playing outside.","A man is cooking dinner.","It is snowing."])
+        db.upsert("dog",vectors[0])
+        db.upsert("food",vectors[1])
+        db.upsert("snow",vectors[2])
+        auto hits = db.search(encoder.encode("A puppy plays in the park."),1)
+        println(hits[0].id)
+    finally
+        encoder.close()
+    end
+    return 0
+end

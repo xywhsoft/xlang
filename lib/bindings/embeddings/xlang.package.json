@@ -1,14 +1,15 @@
 {
   "format": "xlang-package-1",
   "name": "embeddings",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
     "xlSources": [
       "src/embeddings.xl",
-      "src/binary.xl"
+      "src/binary.xl",
+      "src/transformer.xl"
     ],
     "cSources": []
   },

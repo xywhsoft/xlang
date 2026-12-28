@@ -8,6 +8,7 @@ import platform
 import shutil
 import struct
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -242,7 +243,11 @@ def main():
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--verify-rebuild", action="store_true")
+    parser.add_argument("--transformer", action="store_true", help="Include optional Windows MiniLM inference")
+    parser.add_argument("--tokenizers", type=Path, help="Path to the pinned tokenizers 2.0.0 archive")
     args = parser.parse_args()
+    if args.transformer and (not WINDOWS or sys.version_info[:2] != (3, 12)):
+        parser.error("Use Windows x64 and CPython 3.12 for the optional transformer comparison")
     base = args.work.resolve()
     if base.is_relative_to(ROOT):
         parser.error("Use an external work directory")
@@ -255,6 +260,9 @@ def main():
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_embeddings_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py",
                  "fixtures/embeddings_binary.xl", "fixtures/embeddings_reference.xl", "fixtures/embeddings_large.xl")}
+    if args.transformer:
+        builders.update({f: sha(ROOT / "tools" / f) for f in
+                         ("check_embeddings_onnx.py", "check_clip_extlib.py")})
     archive, package = build(work)
     tests, reports, measurements = exercise(work, package, args.fetch)
     report = {
@@ -269,6 +277,14 @@ def main():
                    "all real vectors and eight top-8 queries checked independently per mode",
                    "100000-row subset, separate full and subset AOT process measurements"],
     }
+    if args.transformer:
+        from check_embeddings_onnx import verify_transformer
+        extra, proof = verify_transformer(work, package, args)
+        tests.extend(extra)
+        report["reference"]["transformer"] = proof
+        report["checks"].extend(["MiniLM CPU vs Python: masked mean, CLS and maximum, normalized and raw",
+                                 "batched and single encoding, padding, empty text, truncation and model errors",
+                                 "semantic top-1 retrieval with vectordb"])
     if args.verify_rebuild:
         other = Path(tempfile.mkdtemp(prefix=f"embeddings-{PLATFORM}-repeat-", dir=base))
         second, _ = build(other)

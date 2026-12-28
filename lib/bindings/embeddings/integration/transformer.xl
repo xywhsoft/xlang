@@ -1,0 +1,79 @@
+import embeddings
+
+func emit(array<float> vector)
+    assert vector.length == 384
+    println(json.stringify(vector))
+end
+
+func main(...) as int
+    if arg.length != 4 then throw ValueError "Expected a model, vocabulary and an incompatible model" end
+    string graph = string(arg[1])
+    string vocabulary = string(arg[2])
+    array<string> texts = ["A dog is playing outside.","Dogs run.","","Hello, 世界!","  A  puppy  plays in the park. ","It is snowing.","Numbers: 1234.56"]
+    for pooling in ["mean","cls","max"]
+        auto encoder = embeddings.SentenceEncoder(graph,vocabulary,32,pooling)
+        assert encoder.dimensions() == 384
+        array<string> none = []
+        assert encoder.encodeBatch(none).length == 0
+        auto vectors = encoder.encodeBatch(texts)
+        assert vectors.length == texts.length
+        for vector in vectors
+            emit(vector)
+        end
+        emit(encoder.encode(texts[1]))
+        emit(encoder.encode(texts[0],false))
+        string longText = "hello world "
+        for i in range(6)
+            longText += longText
+        end
+        emit(encoder.encode(longText))
+        encoder.close()
+        encoder.close()
+        try
+            encoder.encode(texts[0])
+            assert false, "closed session"
+        catch RuntimeError problem
+        end
+        assert vectors[0].length == 384
+    end
+    auto standard = embeddings.SentenceEncoder(graph,vocabulary)
+    string longQuery = "dog cat "
+    for i in range(8)
+        longQuery += longQuery
+    end
+    emit(standard.encode(longQuery))
+    standard.close()
+    for invalid in [0,1,2,513]
+        try
+            auto bad = embeddings.SentenceEncoder(graph,vocabulary,invalid)
+            bad.close()
+            assert false, "token limit"
+        catch ValueError problem
+        end
+    end
+    try
+        auto bad = embeddings.SentenceEncoder(graph,vocabulary,pooling="sum")
+        bad.close()
+        assert false, "unsupported pooling"
+    catch ValueError problem
+    end
+    try
+        auto missing = embeddings.SentenceEncoder(graph+".missing",vocabulary)
+        missing.close()
+        assert false, "missing model"
+    catch IOError problem
+    end
+    try
+        auto wrong = embeddings.SentenceEncoder(string(arg[3]),vocabulary)
+        wrong.close()
+        assert false, "unexpected ports"
+    catch ValueError problem
+    end
+    try
+        auto bad = embeddings.SentenceEncoder(graph+"\0.onnx",vocabulary)
+        bad.close()
+        assert false, "null byte in path"
+    catch ValueError problem
+    end
+    return 0
+end

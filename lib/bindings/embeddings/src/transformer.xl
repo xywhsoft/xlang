@@ -1,0 +1,168 @@
+// Optional transformer support. Plain word-vector builds need neither dependency.
+#ifdef XL_EMBEDDINGS_ONNX
+import tokenizers
+import onnxruntime
+
+func tensorIds(int count, int width, array<int> values) as string
+    return "{\"dtype\":\"int64\",\"shape\":["+string(count)+","+string(width)+"],\"data\":"+json.stringify(values)+"}"
+end
+
+export class SentenceEncoder
+    // The runtime exports the session factory, not its concrete result type.
+    private var session
+    private tokenizers.Tokenizer tokenizer
+    private bool closed = true
+    private bool segmentIds = false
+    private int width
+    private int padId
+    private string mode
+
+    create(string graph, string vocabulary, int maxTokens = 256, string pooling = "mean")
+        if maxTokens < 3 or maxTokens > 512 then throw ValueError "Expected 3 to 512 tokens, including special tokens" end
+        if pooling != "mean" and pooling != "cls" and pooling != "max" then throw ValueError "Unknown sentence pooling" end
+        if graph == "" or string.contains(graph,"\0") then throw ValueError "Invalid model path" end
+        if not file.exists(graph) then throw IOError "Sentence encoder model not found" end
+        self.mode = pooling
+        self.tokenizer = tokenizers.Tokenizer(vocabulary)
+        self.padId = self.tokenizer.tokenToId("[PAD]")
+        if self.padId < 0 then throw ValueError "Expected a BERT tokenizer with [PAD]" end
+        self.tokenizer.disablePadding()
+        self.tokenizer.setTruncation(maxTokens)
+        auto settings = onnxruntime.CpuSessionOptions(1,1)
+        try
+            self.session = onnxruntime.InferenceSession(graph,settings)
+        finally
+            settings.release()
+        end
+        if not self.session.valid() then throw RuntimeError string(self.session.error()) end
+        self.closed = false
+        self.checkPorts()
+    end
+
+    private func checkPorts()
+        var inputs = json.parse(string(self.session.get_inputs()))
+        bool ids = false
+        bool mask = false
+        for port in inputs
+            if port["dtype"] != "int64" or json.stringify(port["shape"]) != "[-1,-1]" then
+                throw ValueError "Expected dynamic int64 inputs of rank two"
+            end
+            string name = string(port["name"])
+            if name == "input_ids" then
+                ids = true
+            elseif name == "attention_mask" then
+                mask = true
+            elseif name == "token_type_ids" then
+                self.segmentIds = true
+            else
+                throw ValueError "Unexpected sentence encoder input"
+            end
+        end
+        if not ids or not mask then throw ValueError "Expected input_ids and attention_mask" end
+        var outputs = json.parse(string(self.session.get_outputs()))
+        for port in outputs
+            if port["name"] == "last_hidden_state" and port["dtype"] == "float32"
+                var shape = port["shape"]
+                if shape.length == 3 and int(shape[0]) == -1 and int(shape[1]) == -1 and int(shape[2]) > 0
+                    self.width = int(shape[2])
+                    return
+                end
+            end
+        end
+        throw ValueError "Expected float32 last_hidden_state [batch,tokens,dimensions]"
+    end
+
+    func dimensions() as int
+        if self.closed then throw RuntimeError "Sentence encoder is closed" end
+        return self.width
+    end
+
+    func close()
+        if self.closed then return end
+        self.closed = true
+        self.session.release()
+        self.tokenizer.close()
+    end
+
+    destroy()
+        self.close()
+    end
+
+    private func pool(var result, int offset, int tokens, bool normalizeResult) as array<float>
+        array<float> row = []
+        if self.mode == "cls" then tokens = 1 end
+        for i in range(tokens)
+            for j in range(self.width)
+                float value = float(result.float_at(offset+j))
+                if not math.isFinite(value) then throw RuntimeError "Non-finite hidden state" end
+                if i == 0 then
+                    row.push(value)
+                elseif self.mode == "max" then
+                    if value > row[j] then row[j] = value end
+                else
+                    row[j] += value
+                end
+            end
+            offset += self.width
+        end
+        if self.mode == "mean"
+            for j in range(self.width)
+                row[j] /= float(tokens)
+            end
+        end
+        if normalizeResult then return unit(row) end
+        return row
+    end
+
+    func encodeBatch(array<string> texts, bool normalizeResult = true) as array<array<float>>
+        int width = self.dimensions()
+        if texts.length == 0 then return [] end
+        array<tokenizers.Encoding> rows = []
+        int longest = 0
+        for text in texts
+            auto row = self.tokenizer.encode(text)
+            if row.ids.length == 0 then throw ValueError "Tokenizer returned no tokens" end
+            rows.push(row)
+            if row.ids.length > longest then longest = row.ids.length end
+        end
+        if texts.length > 2147483647 / longest / width then throw ValueError "Too many output values" end
+        array<int> ids = []
+        array<int> mask = []
+        array<int> types = []
+        for row in rows
+            for i in range(longest)
+                if i < row.ids.length then
+                    ids.push(row.ids[i])
+                    mask.push(1)
+                    if self.segmentIds then types.push(row.typeIds[i]) end
+                else
+                    ids.push(self.padId)
+                    mask.push(0)
+                    if self.segmentIds then types.push(0) end
+                end
+            end
+        end
+        int count = texts.length
+        string feed = "{\"input_ids\":"+tensorIds(count,longest,ids)+",\"attention_mask\":"+tensorIds(count,longest,mask)
+        if self.segmentIds then feed += ",\"token_type_ids\":"+tensorIds(count,longest,types) end
+        auto result = self.session.run("[\"last_hidden_state\"]",feed+"}")
+        try
+            if not result.ok() then throw RuntimeError string(result.error()) end
+            if string(result.float_shape_json()) != json.stringify([count,longest,width]) or int(result.float_count()) != count*longest*width then
+                throw RuntimeError "Unexpected sentence encoder output"
+            end
+            array<array<float>> vectors = []
+            for i in range(count)
+                vectors.push(self.pool(result,i*longest*width,rows[i].ids.length,normalizeResult))
+            end
+            return vectors
+        finally
+            result.release()
+        end
+    end
+
+    func encode(string text, bool normalizeResult = true) as array<float>
+        return self.encodeBatch([text],normalizeResult)[0]
+    end
+end
+#end

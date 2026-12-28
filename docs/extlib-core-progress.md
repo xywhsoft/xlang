@@ -50,14 +50,14 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 ### 首批设计
 
 1. `vectordb` 提供定长向量的本地精确检索。按字符串 ID 批量写入、删除、分页和查询，支持余弦相似度、内积、欧氏距离和曼哈顿距离。可用字符串标签筛选并限定分数范围。按得分和 ID 确定结果次序。保存后可重建索引。原有召回估计仅作兼容。
-2. `embeddings` 流式读取带表头或无表头的词向量文本，支持按词筛选、查词、均值与加权均值池化和单位化。用教学词表与真实词向量样本联测文本检索。此范围不包含 Transformer 推理。
+2. `embeddings` 流式读取带表头或无表头的词向量文本，支持按词筛选、查词、均值与加权均值池化和单位化。用教学词表与真实词向量样本联测文本检索。1.4.0 起可另外启用 Transformer 句向量推理。
 3. `dataframe` 接收有列名的矩形文本表，复制输入，按列投影、筛选、连接、处理独立的缺失值，对指定列做严格数值解析并分组统计。验收覆盖订单分类汇总和库存全外连接。CSV 方言交给专门的文件解析库。
 
 运行 `python -B tools/check_core_progress.py` 核对清单、候选数量、当前源码、测试哈希和执行方式。已恢复外部材料时，加 `--archives` 逐包核对两份归档、包内源码和动态库。工具按源码哈希选择对应的 Windows x64 报告，同一份联合复测报告只统计一次。这个检查复核已有证据，不重新运行各库或修改安装状态。用 `python -B tools/test_check_core_progress.py` 可运行检查工具自身的回归测试。
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。下一批完善文本向量推理与检索。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。下一批复核默认 Linux 配置并完善增量语法查询。
 
 ### 原生机器学习包设计
 
@@ -333,6 +333,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 已验证的源码候选
 
+[embeddings 1.4.0](../lib/bindings/embeddings/README.md) 可用 `-DXL_EMBEDDINGS_ONNX` 启用 `SentenceEncoder`，需 tokenizers 2.0.0 及配套的 ONNX Runtime。原有静态词表默认不引入推理依赖。[19 个 Windows x64 入口](../dev/release-materials/provenance/core-data-embeddings-minilm-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复归档比对。使用固定版本 all-MiniLM-L6-v2 分别在 JIT 和 AOT 对照 Python ONNX Runtime、tokenizers 和 NumPy。每种方式核对 31 条 384 维向量共 11,904 个分量，包括掩码均值、首词元、最大值、批量填充、32 和 256 词元截断、原始和归一化结果。另验与 vectordb 的语义检索、端口不匹配和关闭后调用。用 `python -B tools/check_embeddings_extlib.py --work C:/xlang-dev-materials/core-extlibs --transformer --fetch --verify-rebuild` 复测。
+
 [dataframe 1.3.0 的 10 个 Linux x64 入口](../dev/release-materials/provenance/core-data-dataframe-linux-x64-20261228.json)在无网络的虚拟机内运行通过，包括排序、分页、连接和 SQLite 生成的对照结果。运行 `python -B tools/check_core_linux_aot.py dataframe --work C:/xlang-dev-materials/core-extlibs` 复查。
 
 [embeddings 1.3.0 的 11 个 Linux x64 入口](../dev/release-materials/provenance/core-data-embeddings-linux-x64-20261228.json)在无网络的虚拟机内运行通过，覆盖文本词表、二进制边界、池化和配套 vectordb 查询，未在 Linux 重跑外部预训练词表和内存对照。运行 `python -B tools/check_core_linux_aot.py embeddings --work C:/xlang-dev-materials/core-extlibs` 复查。
@@ -343,7 +345,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 [embeddings 1.3.0](../lib/bindings/embeddings/README.md) 可按条、按词或完整载入 word2vec 二进制词表。支持无分隔和 LF、CRLF 分隔的记录。运行 `python -B tools/check_embeddings_extlib.py --work C:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[17 个入口](../dev/release-materials/provenance/core-data-embeddings-binary-win-x64-20261228.json)通过 Windows x64 检查、JIT 和 AOT。用 Python struct 独立解码 Gensim 4.3.3 二进制样本，逐项核对 2,747 个词的 27,470 个 float32 分量及加权池化。另测 UTF-8、浮点数跨块、非正规数、损坏数据、缺词和关闭。原有两份文本词表和 10 万行内存测试仍通过。两次归档一致，Transformer 语句推理仍待实现。
+[17 个入口](../dev/release-materials/provenance/core-data-embeddings-binary-win-x64-20261228.json)通过 Windows x64 检查、JIT 和 AOT。用 Python struct 独立解码 Gensim 4.3.3 二进制样本，逐项核对 2,747 个词的 27,470 个 float32 分量及加权池化。另测 UTF-8、浮点数跨块、非正规数、损坏数据、缺词和关闭。原有两份文本词表和 10 万行内存测试仍通过。两次归档一致，可选 Transformer 句向量推理见 1.4.0。
 
 [vectordb 1.3.0 的 10 个入口](../dev/release-materials/provenance/core-data-vectordb-linux-x64-20261228.json)在 Windows 主机交叉编译为 Linux x64 ELF，在不联网的 Tiny Core 虚拟机内逐一运行。覆盖旧用例、范例、标签索引、快照、异常和独立的四种度量对照。核对返回码及输出字节。复查命令为 `python -B tools/check_core_linux_aot.py vectordb --work C:/xlang-dev-materials/core-extlibs`。需要配套的 Linux x64 Clang 工具链、CorePure64-16.2.iso、QEMU 和 7-Zip，可用 `--vm` 和 `--seven` 指定路径。此项为 Linux AOT 证据，Windows 统计单列。Linux 本机 JIT 未测。
 
