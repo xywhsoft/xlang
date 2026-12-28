@@ -458,20 +458,32 @@ export class Window
         return self.runWindow(nativeWindowHandle)
     end
 
+    // An exact OK from bind is required to enter the loop. In particular,
+    // DUPLICATE must leave the existing registration in place.
+    private func runScoped(point window, string name, Handler handler) as c_int
+        self.running = true
+        try
+            return _runBinding(window, name, func(point request) as c_int
+                handler(_id(request), _json(request))
+                return 0
+            end)
+        finally
+            self.running = false
+        end
+    end
+
     func runWith(string name, Handler handler)
         point window = self.checked()
         if self.running then throw RuntimeError "WebView event loop is already active" end
         if name == "" then throw ValueError "WebView binding name is empty" end
-        string binding = checkedText(name)
-        self.running = true
-        try
-            check(_runBinding(window, binding, func(point request) as c_int
-                handler(_id(request), _json(request))
-                return 0
-            end))
-        finally
-            self.running = false
-        end
+        check(self.runScoped(window, checkedText(name), handler))
+    end
+
+    func runWithStatus(string name, Handler handler) as c_int
+        point window = _ownerWindow(self.handle)
+        if window == null or self.running then return WEBVIEW_ERROR_INVALID_STATE end
+        if hasNul(name) then return WEBVIEW_ERROR_INVALID_ARGUMENT end
+        return self.runScoped(window, name, handler)
     end
 
     func stop()

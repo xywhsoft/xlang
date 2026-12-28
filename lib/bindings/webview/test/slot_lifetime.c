@@ -60,7 +60,8 @@ void *test_get_window(webview_t w)
 }
 static unsigned holds, drops, calls, rejects, stops;
 static int pump_sibling, unbind_in_hold;
-static int refuse, run_status, unbind_status, dispatch_status;
+static int refuse, bind_status, run_status, unbind_status, dispatch_status;
+static unsigned runs, removals;
 static void (*request_callback)(const char *, const char *, void *);
 static void (*action_callback)(webview_t, void *);
 static void *request_token, *action_token;
@@ -88,7 +89,7 @@ webview_error_t test_bind(webview_t w, const char *name,
     request_callback = fn;
     request_token = token;
     if (close_while_binding) native_closed = 1;
-    return WEBVIEW_ERROR_OK;
+    return bind_status;
 }
 
 webview_error_t test_dispatch(webview_t w, void (*fn)(webview_t, void *), void *token)
@@ -111,6 +112,7 @@ webview_error_t test_unbind(webview_t w, const char *name)
 {
     assert(w == &instance && strcmp(name, "host") == 0);
     during_install(w);
+    ++removals;
     return unbind_status;
 }
 
@@ -140,6 +142,7 @@ webview_error_t test_eval(webview_t w, const char *script)
 webview_error_t test_run(webview_t w)
 {
     static char sibling;
+    ++runs;
     assert(!native_closed && w == &instance && active_loop == w);
     assert(xl_webview_run(&sibling) == WEBVIEW_ERROR_INVALID_STATE);
     assert(xl_webview_destroy(w) == WEBVIEW_ERROR_INVALID_STATE);
@@ -675,12 +678,26 @@ int main(void)
     assert(calls == 1 && holds == drops + 1);
     assert(!xl_webview_unbind(w, "host"));
 
+    // Failed installs must not run the pump or unbind a prior owner.
+    // Retained request tokens cannot reach the borrowed stack callback.
+    unsigned before_run = runs, before_remove = removals;
+    const int errors[] = {WEBVIEW_ERROR_DUPLICATE, WEBVIEW_ERROR_UNSPECIFIED};
+    for (unsigned i = 0; i < sizeof(errors) / sizeof(errors[0]); ++i) {
+        bind_status = errors[i];
+        assert(xl_webview_run_binding(w, "host", handler, w) == bind_status);
+        request_callback("id", "[]", request_token);
+        assert(runs == before_run && removals == before_remove);
+        assert(!slots && calls == 1 && !active_loop && !installations);
+    }
+    bind_status = WEBVIEW_ERROR_OK;
     unbind_status = WEBVIEW_ERROR_UNSPECIFIED;
     assert(xl_webview_run_binding(w, "host", handler, w) == unbind_status);
     request_callback("id", "[]", request_token);
     run_status = WEBVIEW_ERROR_CANCELED;
     assert(xl_webview_run_binding(w, "host", handler, w) == run_status);
     request_callback("id", "[]", request_token);
+    assert(runs == before_run + 2 && removals == before_remove + 2);
+    puts("WebView scoped bind, run and unbind status precedence ok");
     assert(!slots && calls == 1);
 
     dispatch_status = WEBVIEW_ERROR_CANCELED;

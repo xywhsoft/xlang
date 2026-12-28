@@ -1,0 +1,47 @@
+import webview
+
+// The host already uses count() for the shipped quantity. A returns
+// panel tries its preferred binding and can fall back to a private name.
+func main(...)
+    auto window = webview.Window()
+    int shipped = 32
+    int returned = 0
+    int queries = 0
+    try
+        window.title("Returns · B17")
+        window.size(440, 260)
+        window.bind("count", func(string id, string args)
+            queries += 1
+            window.replyJson(id, shipped)
+        end)
+        webview.Handler record = func(string id, string args)
+            var items = json.parse(args)
+            assert(items is array and items.length == 1)
+            returned = int(items[0])
+            assert(returned >= 0 and returned <= shipped)
+            window.reply(id)
+            window.stop()
+        end
+        window.html("<meta charset='utf-8'><style>body{font:17px system-ui;color:#193650;margin:28px}" +
+            "strong{display:block;font-size:27px;color:#12614a;margin-top:14px}</style>" +
+            "<h2>Batch B17</h2><div id='line'></div><strong id='total'></strong>" +
+            "<script>async function report(){if(!window.recordReturns){setTimeout(report,25);return}" +
+            "const sent=await count(),received=29;" +
+            "document.getElementById('line').textContent=sent+' shipped · '+received+' kept';" +
+            "document.getElementById('total').textContent=(sent-received)+' returned';" +
+            "await recordReturns(sent-received)}report()</script>")
+        c_int status = window.runWithStatus("count", record)
+        if status == webview.WEBVIEW_ERROR_DUPLICATE then
+            status = window.runWithStatus("recordReturns", record)
+        end
+        if status != webview.WEBVIEW_ERROR_OK then
+            throw RuntimeError "Returns window failed with status " + string(int(status))
+        end
+        assert(queries == 1 and returned == 3)
+        assert(window.unbind("count"))
+        assert(not window.unbind("recordReturns"))
+        print("B17 returns " + string(returned) + " of " + string(shipped))
+    finally
+        window.close()
+    end
+end

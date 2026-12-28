@@ -1,0 +1,52 @@
+import webview
+
+func main(...)
+    auto window = webview.Window()
+    c_int ok = webview.WEBVIEW_ERROR_OK
+    c_int invalid = webview.WEBVIEW_ERROR_INVALID_STATE
+    int callbacks = 0
+    bool caught = false
+    webview.Handler unexpected = func(string id, string args)
+        throw RuntimeError "Unexpected scoped WebView callback"
+    end
+    try
+        assert(window.runWithStatus("bad\0key", unexpected) == webview.WEBVIEW_ERROR_INVALID_ARGUMENT)
+        window.bind("reserved", unexpected)
+        assert(window.runWithStatus("reserved", unexpected) == webview.WEBVIEW_ERROR_DUPLICATE)
+        assert(window.unbindStatus("reserved") == ok)
+
+        // An exception still crosses the callback boundary. Both the
+        // registration and the running flag must be released before retry.
+        window.html("<script>function start(){if(typeof window['']==='function')window[''](41).catch(()=>{});else setTimeout(start,25)}start()</script>")
+        try
+            window.runWithStatus("", func(string id, string args)
+                callbacks += 1
+                assert args == "[41]"
+                assert(window.runWithStatus("nested", unexpected) == invalid)
+                assert(window.closeStatus() == invalid)
+                throw ValueError "scoped error"
+            end)
+        catch ValueError error
+            caught = error.message == "scoped error"
+        end
+        assert(caught and callbacks == 1)
+        assert(window.unbindStatus("") == webview.WEBVIEW_ERROR_NOT_FOUND)
+
+        window.html("<script>function retry(){if(window.authorize)authorize(42);else setTimeout(retry,25)}retry()</script>")
+        c_int result = window.runWithStatus("authorize", func(string id, string args)
+            callbacks += 1
+            assert args == "[42]"
+            assert(window.unbind("authorize"))
+            window.bind("authorize", unexpected)
+            window.reply(id)
+            window.stop()
+        end)
+        assert(result == ok and callbacks == 2)
+        assert(window.unbindStatus("authorize") == ok)
+        window.close()
+        assert(window.runWithStatus("closed", unexpected) == invalid)
+    finally
+        window.close()
+    end
+    print("WebView scoped status and retry ok")
+end

@@ -8,7 +8,7 @@ WebKitGTK 4.1 on Linux.
 
 `Window` provides title, sizing, navigation, inline HTML, initialization and
 evaluation of JavaScript, and a blocking event loop. Use `bind` and `unbind`
-to manage named JavaScript functions individually, or `runWith` to register
+to manage named JavaScript functions individually, or `runWith` and `runWithStatus` to register
 one for the duration of the event loop. Each handler receives an opaque
 request ID and a JSON array of arguments. `reply` returns a JSON value, and
 `replyStatus` accepts the integer status defined by the upstream API. Calling
@@ -26,12 +26,12 @@ Use `Window.tryCreate()` to get `null` when the platform backend cannot
 create a window. It accepts the same debug and host arguments as `Window`.
 `titleStatus`, `sizeStatus`, `navigateStatus`, `htmlStatus`, `initStatus`,
 `evalStatus`, `bindStatus`, `bindSyncStatus`, `unbindStatus`, `dispatchStatus`, `runStatus`,
-`stopStatus`, `closeStatus`, and `returnStatus` expose the operation's
+`runWithStatus`, `stopStatus`, `closeStatus`, and `returnStatus` expose the operation's
 `c_int` status. `returnStatus` takes a separate JavaScript promise status.
 An empty reply resolves or rejects with `undefined`. The default reply
 is JSON `null`.
 
-`bindStatus` and `unbindStatus` accept an empty JavaScript property name
+`bindStatus`, `runWithStatus`, and `unbindStatus` accept an empty JavaScript property name
 (`window[""]`). Duplicate binding and missing unbinding return
 `WEBVIEW_ERROR_DUPLICATE` and `WEBVIEW_ERROR_NOT_FOUND` respectively.
 Both satisfy `succeeded` as defined by upstream. The status methods
@@ -123,6 +123,21 @@ WebView2 添加文档脚本时可能处理其他窗口的消息。若回调在�
 
 `test/slot_lifetime.c` 使用可控的嵌套回调验证初始化、注册、解除失败及重试，
 并检查注册引用的保留和释放。真实引擎运行无法保证嵌套消息的到达时刻。
+
+## 处理临时绑定的重名和退出状态
+
+[退货核对](examples/return_count.xl)中，宿主的 `count()` 返回发货量 32。
+退货面板第一次注册同名函数时得到 `WEBVIEW_ERROR_DUPLICATE`，于是改用
+`recordReturns`。页面读取原函数的发货量，减去签收的 29 件，回传 3 件退货。
+
+- `runWithStatus(name, handler)` 只在注册返回 `WEBVIEW_ERROR_OK` 后进入事件循环。
+  处理重名时应检查具体状态，`succeeded` 也会接受正值的重名状态。
+- 事件循环失败时优先返回运行状态。循环成功时返回解除绑定的状态。回调主动解绑后，
+  即使提交了同名新绑定，退出时也只清理原注册。窗口已由系统关闭时不再调用原生解绑。
+- 回调抛出的 xlang 异常仍会传到调用方。可在捕获后重试。
+  若原生解绑失败，旧回调已失效，可使用 `unbindStatus` 重试清理或关闭窗口。
+- 与 `bindStatus` 一致，此方法接受空属性名。原来的 `runWith` 仍要求非空名称，
+  并对非零状态抛出异常。
 
 ## 请求中更换绑定
 
