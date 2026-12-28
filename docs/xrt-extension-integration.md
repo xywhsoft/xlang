@@ -8785,3 +8785,11 @@ Windows x64 的 7 个源码契约和 8 个独立范例通过 JIT、独立程序�
 Windows 专项共 8 个映像、22 组对照、308 份进程记录。14 组热调用分配中位数与 C 一致，7 组的每对首次及热调用均一致。搜索 `protocol` 可比较直接判断与先复制字符串的差异。此处只统计两个包。新版完整清单共有 190 组，进度表保留上一轮完整测量结果。
 
 工具的 29 项测试通过。用原 SDK 和源码重放第 4 版全部 176 组，逐对分配报告与存档一致。重放时保留原始目录，使用 `--verify-only` 并将输出指向新文件。
+
+## 2026-12-28 WebSocket 子协议的安装包复验
+
+[安装和接口检查记录](../dev/release-materials/provenance/xrt-ws-protocol-installed-20261228.json) · [客户端范例](../lib/bindings/xws-client/examples/check_subprotocol.xl) · [服务端范例](../lib/bindings/xws-server/examples/check_subprotocol.xl)
+
+Windows x64 在隔离目录安装 XWS-Client 与 XWS-Server，核对了两包的源码、范例、原生文件及所依赖的静态和动态文件。每包 7 个契约测试和 8 个范例分别通过自动、静态和动态三种选择，JIT 和独立程序的输出与源码模式一致。另各用 2 次 JIT、1 次动态独立程序验证错误 ABI 和缺失符号会被拒绝。合计 94 次 JIT、92 次独立程序。客户端还复验了获取结果与同步连接时的对端失败。
+
+898 个范例对应的接口目录共有 16,299 条声明，新增客户端握手、服务端握手视图和升级连接视图的 `matchesProtocol`。25 包静态检查覆盖了 3,352 个函数、5,375 个字段以及 3,073 个常量。实际调用覆盖率单独核算。

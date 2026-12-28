@@ -1,0 +1,179 @@
+{
+  "platform": "Windows x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "packages": {
+    "xws-server": {
+      "cases": [
+        "accept_contract",
+        "add_upgrade_headers",
+        "await_upgrade",
+        "check_subprotocol",
+        "configure_server",
+        "deflate_policy_contract",
+        "future_contract",
+        "route_by_room",
+        "route_contract",
+        "route_tls_contract",
+        "select_deflate_window",
+        "server_contract",
+        "upgrade_over_loopback",
+        "version_required",
+        "wss_contract"
+      ],
+      "exampleCount": 8,
+      "negative": "xws-server provider rejected ABI and symbol mismatches",
+      "providers": {
+        "xhttp": {
+          "dynamic": "ee045fd002e87379c7ea71ce6141b1abea63f7487c5a6e474e78798559ad1e6a",
+          "static": "52414361d2a5c75fa44bdb314fbbfa8a2a013aa4caf7a167860ef3e447f83532"
+        },
+        "xhttp-server": {
+          "dynamic": "3b34bdf7c6b5b44679b25f384f1c44a4991b6f4e1d6e5e5cf1e6be69c0243155",
+          "static": "633742baf8fd729e0ffcefd43b129bf3f94ec4c2daceb906a2e0682cfd202245"
+        },
+        "xws": {
+          "dynamic": "40aa5f35b81668cdc47851c0dd095c4996c51eac7f0d2a85f4a877ab14aa52ba",
+          "static": "a239715fc4512f6ba531f44610c76435d31630ff7bce6c9b4975b32d62dfdae5"
+        },
+        "xws-server": {
+          "dynamic": "22dbaf0a638c1475dc51b7eec06c1879e96735585b246b32d17026955ac399e9",
+          "static": "8ba7e51bbe9d67dc892d5bd452050cc6242d2635255d93fa99feeb3693002c9e"
+        }
+      },
+      "jitModes": [
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "filesComparedExcludingReadme": 28,
+      "jit": 47,
+      "standalone": 46
+    },
+    "xws-client": {
+      "cases": [
+        "attach_contract",
+        "attach_upgraded_stream",
+        "check_subprotocol",
+        "connect_failures",
+        "connect_over_loopback",
+        "connect_synchronously",
+        "connect_with_future",
+        "connection_contract",
+        "future_contract",
+        "handshake_contract",
+        "inspect_result",
+        "send_fragments",
+        "take_contract",
+        "verify_upgrade",
+        "writer_contract"
+      ],
+      "exampleCount": 8,
+      "negative": "xws-client provider rejected ABI and symbol mismatches",
+      "providers": {
+        "xhttp": {
+          "dynamic": "ee045fd002e87379c7ea71ce6141b1abea63f7487c5a6e474e78798559ad1e6a",
+          "static": "52414361d2a5c75fa44bdb314fbbfa8a2a013aa4caf7a167860ef3e447f83532"
+        },
+        "xhttp-policy": {
+          "dynamic": "68c62aabe3aad82645657e8e2720485117c4d2d6f0584de61f4e64ddc25fa19d",
+          "static": "789eed168272324fc06d2626d2141b594d7660e7e3abb2d6dd2461da42102700"
+        },
+        "xhttp-client": {
+          "dynamic": "c00220411433828fae0f6edae42389791b32685cd51279e2f5ae4f0e70d8fd25",
+          "static": "901505dc557d952c1274b7149509116efa2af99186e088221e702baac3d47da7"
+        },
+        "xws": {
+          "dynamic": "40aa5f35b81668cdc47851c0dd095c4996c51eac7f0d2a85f4a877ab14aa52ba",
+          "static": "a239715fc4512f6ba531f44610c76435d31630ff7bce6c9b4975b32d62dfdae5"
+        },
+        "xws-client": {
+          "dynamic": "2f3ea7d6ef5de957fb72ceacf41aae599a8bf2cd8eb75d90816023cc05766f77",
+          "static": "3bc05586b54f03866c1b26e504d1bf17fa10a4a05be6715c69f223666bdb1ac4"
+        }
+      },
+      "jitModes": [
+        "auto",
+        "static",
+        "dynamic"
+      ],
+      "filesComparedExcludingReadme": 29,
+      "jit": 47,
+      "standalone": 46
+    }
+  },
+  "jit": 94,
+  "standalone": 92,
+  "additionalClientFailureChecks": [
+    "inspect_result",
+    "connect_synchronously"
+  ],
+  "catalog": {
+    "entries": 16299,
+    "newNames": [
+      "xws_client.Handshake.matchesProtocol",
+      "xws_server.HandshakeView.matchesProtocol",
+      "xws_server.UpgradeConnectionView.matchesProtocol"
+    ]
+  },
+  "abi": {
+    "aliases": 161,
+    "callbackFields": 85,
+    "callbacks": 118,
+    "enumerators": 2372,
+    "fields": 5375,
+    "functions": 3352,
+    "inline": 42,
+    "macros": 704,
+    "records": 1190
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3073,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "surfaces": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "scope": "Isolated installed WebSocket packages checked against the 898-program Windows kit. Each API rejection case uses auto and dynamic JIT and dynamic AOT only. Static API traceability for all packages is independent of runtime coverage.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "kit674/kit/report.json": "7dbd5677903b24c7c368bd4cba014660ef8a4be4540481243e0bb1c967bc4e82",
+    "protocol670/stage2.log": "6bcff5f18554e5f9d482426ac2c8b9e1b91248ba8d511754107d6a64dab1fb0f",
+    "protocol670/stage2/installed.txt": "3cec3e9772ae26e43b7f87daafab41bdba76788c1ee1b2a4f8113aaf0f132e58",
+    "protocol670/stage2/installed/report.json": "afa86aec387602b397aa716abb281f448b96fb126c6200f6c783fe0ff05d6189",
+    "protocol670/src1/source/report.json": "554187da47979b387a74dc7491276f0e2f9716a2ba641d6f6ffd6ab7420b88d0",
+    "protocol670/stage2/build/build.json": "da82fe33dcc8cdf8ef39c8b815ed7ab603f9e124c954b74f978d2a5199159aff",
+    "protocol670/verify.py": "c954ae569f70a35169310040d1159c2e5b4f367318c7831e632e43e10fe4352c",
+    "selection671/stage1.log": "a1b237b6968c87533d527db7797c44ea1e7ffb27d85fb6bd36758ba2c6b90ac8",
+    "selection671/stage1/installed.txt": "b4653d518ce0f3dab9052865d1661b2656ac3acdb4c56d9926a126e239b2bba4",
+    "selection671/stage1/installed/report.json": "f3d332aa0d1b5448f755f03089910c4d22878d68d63a70b05d4bc2f7de71373c",
+    "selection671/src2/source/report.json": "fa368b6b63d409a696663fd412164c72b3f824d576a2503e6e33c8dfad922ec3",
+    "selection671/stage1/build/build.json": "d1616a70d7b42e92bbfe7901fbae0cd778a58fc7ab20a79a9a70c8b612acab4d",
+    "selection671/verify.py": "dc56929a2d9d655131798fa48c042ab382fd30a4a6586a092a94b5adbb74a04d",
+    "selection671/src2/source.txt": "ff872dcf82f3360225e729a90b732345192bbf3114b62271537975ccbeffda87",
+    "kit674/catalog1-catalog/commands.json": "40cfa4b7fe3fe69b251697a560602adfb1b6a072c5fa5702e0f19663914ac365",
+    "sync656/catalog1-catalog/commands.json": "2e9020dd69e8a43669b626170c56bb24d195fcd71ad135c9b4b16c6d852e6cea",
+    "kit674/catalog1-catalog/frontend/build-report.json": "45b68d9c16dfb0f0c4ba8e2b474e2d9cfd96685f2be25fe96c8e284c2d5d9389",
+    "kit674/catalog1-pin.json": "6dc39d5b02d8ad2b89c738ec1b4d6035c02d314313e084894961cc99609ca3d1",
+    "kit674/catalog1.log": "1d5c34caf83a3068f18d688d5cae73b645fe7cdea0ec35ffdadb74ed4a076787",
+    "kit674/catalog.py": "b88bd4f010baf631dbdf98f9b9def6b68de1076f3754267220bd9bb671824937",
+    "kit674/abi1.json": "bf3b766633c132e24e981c27931208bc2aed5882c77c1e0b4d550ced409e1c8e",
+    "kit674/trace1.json": "5db41d75ea6b0b27d12e3ef0ec0f0ebfc6f3e2a1d9cd864fa6f4922daea1d0d5",
+    "kit674/qualify.py": "cee12530e3de88623310a29f99604195261fea64393bcc1b4f6ea9d185a7686a"
+  },
+  "sourceSha256": {}
+}
