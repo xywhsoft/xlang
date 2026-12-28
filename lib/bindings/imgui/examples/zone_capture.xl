@@ -1,0 +1,36 @@
+import imgui
+
+// Compare a point on the floor plan before and after the work-zone overlay.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(460, 320, "Zone inspection", false)
+        assert ui.desktopFrame()
+        assert ui.beginWindow("Packing lane", 302, 182)
+        ui.text("Aisle 2 / floor and closure")
+        assert ui.canvas(250, 80, func()
+            ui.fillPolygon([imgui.vec2(4, 20), imgui.vec2(244, 20),
+                imgui.vec2(244, 60), imgui.vec2(4, 60)], imgui.vec4(0, 1, 0, 1))
+            ui.drawMarker(1)
+            ui.fillPolygon([imgui.vec2(96, 4), imgui.vec2(154, 4),
+                imgui.vec2(154, 76), imgui.vec2(96, 76)], imgui.vec4(1, 0, 0, 1))
+            ui.drawMarker(2)
+        end)
+        auto lane = ui.lastItem()
+        auto scale = ui.io().DisplayFramebufferScale
+        int x = int((lane.minimum.x + 120) * scale.x)
+        int y = int((lane.minimum.y + 40) * scale.y)
+        ui.endWindow()
+        int floor = -1
+        int overlay = -1
+        ui.drawDesktopWithMarkers(func(int id)
+            if id == 1 then floor = ui.desktopMarkerPixel(x, y) end
+            if id == 2 then overlay = ui.desktopMarkerPixel(x, y) end
+        end)
+        assert floor == 65280 and overlay == 16711680 and ui.desktopPixel(x, y) == overlay
+        ui.presentDesktop()
+    finally
+        ui.close()
+    end
+    println("Aisle 2 changed from clear to closed")
+end

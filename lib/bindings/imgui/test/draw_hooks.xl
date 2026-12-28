@@ -1,0 +1,60 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    ui.newFrame(430, 260)
+    assert ui.beginWindow("Aisle", 280, 160)
+    ui.text("First pass")
+    ui.drawMarker(7)
+    ui.drawMarker(2147483647)
+    assert ui.canvas(70, 30, func()
+        other.makeCurrent()
+        ui.drawMarker(7)
+        ui.polyline([imgui.vec2(1, 2), imgui.vec2(12, 14)], imgui.vec4(1, 0, 0, 1))
+    end)
+    for id in range(1, 129)
+        ui.drawMarker(id)
+    end
+    ui.text("Last pass")
+    ui.endWindow()
+    ui.render()
+    array<int> seen = []
+    assert ui.visitDrawMarkers(func(int id)
+        seen.append(id)
+        other.makeCurrent()
+    end) == 131
+    assert seen.length == 131 and seen[0] == 7 and seen[1] == 2147483647 and seen[2] == 7
+    for i in range(128)
+        assert seen[i + 3] == i + 1
+    end
+    auto snapshot = ui.drawMesh().snapshot
+    int again = 0
+    assert ui.visitDrawMarkers(func(int id)
+        assert id == seen[again]
+        again += 1
+    end) == 131
+    assert again == 131
+    ui.newFrame(430, 260)
+    assert ui.beginWindow("Aisle")
+    ui.text("No markers")
+    ui.endWindow()
+    ui.render()
+    assert ui.visitDrawMarkers(func(int id)
+        assert false
+    end) == 0
+    ui.close()
+    other.close()
+    int index = 0
+    for command in snapshot.commands
+        if command.hasCallback then
+            assert not command.drawable() and command.elementCount == 0
+            assert command.markerId == seen[index]
+            index += 1
+        else
+            assert command.markerId == 0
+        end
+    end
+    assert index == 131
+    println("ImGui ordered markers and copied IDs ok")
+end

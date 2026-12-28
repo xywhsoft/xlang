@@ -1,0 +1,32 @@
+import imgui
+
+// Report how much geometry each section of the manifest contributed.
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(480, 290)
+    assert ui.beginWindow("Packing list", 310, 200)
+    ui.drawMarker(1)
+    ui.text("Carton 042")
+    ui.drawMarker(2)
+    ui.text("4 filters")
+    ui.text("1 instruction sheet")
+    ui.drawMarker(3)
+    ui.endWindow()
+    ui.render()
+    auto frame = ui.drawSnapshot()
+    ui.close()
+
+    int section = 0
+    int heading = 0
+    int contents = 0
+    for command in frame.commands
+        if command.markerId > 0 then
+            section = command.markerId
+        elseif command.drawable() then
+            if section == 1 then heading += command.elementCount end
+            if section == 2 then contents += command.elementCount end
+        end
+    end
+    assert section == 3 and heading > 0 and contents > heading
+    println("Packing list body uses more triangles than its heading")
+end

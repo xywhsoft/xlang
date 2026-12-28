@@ -1,0 +1,69 @@
+import imgui
+
+func expectUnavailable(imgui.Context ui)
+    bool refused = false
+    try
+        ui.visitDrawMarkers(func(int id)
+            assert false
+        end)
+    catch RuntimeError
+        refused = true
+    end
+    assert refused
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    expectUnavailable(ui)
+    ui.newFrame(420, 270)
+    int refused = 0
+    try
+        ui.drawMarker(1)
+    catch RuntimeError
+        refused += 1
+    end
+    assert ui.beginWindow("Case")
+    for id in [-1, 0, 2147483648, 4294967297]
+        try
+            ui.drawMarker(id)
+        catch ValueError
+            refused += 1
+        end
+    end
+    assert refused == 5
+    ui.drawMarker(21)
+    ui.cancelFrame()
+    expectUnavailable(ui)
+    ui.newFrame(420, 270)
+    assert ui.beginWindow("Case")
+    ui.drawMarker(4)
+    ui.drawMarker(5)
+    ui.endWindow()
+    ui.render()
+    int calls = 0
+    bool raised = false
+    try
+        ui.visitDrawMarkers(func(int id)
+            calls += 1
+            assert id == 4
+            expectUnavailable(ui)
+            try
+                ui.close()
+            catch RuntimeError
+                refused += 1
+            end
+            throw ValueError "Stop at first marker"
+        end)
+    catch ValueError
+        raised = true
+    end
+    assert raised and calls == 1 and refused == 6
+    int total = 0
+    assert ui.visitDrawMarkers(func(int id)
+        total += id
+    end) == 2
+    assert total == 9
+    ui.close()
+    expectUnavailable(ui)
+    println("ImGui marker guards, cancellation and retry ok")
+end

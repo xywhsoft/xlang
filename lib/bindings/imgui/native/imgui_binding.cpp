@@ -1,4 +1,5 @@
 #include <dcimgui.h>
+#include <climits>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -111,6 +112,106 @@ XL_EXPORT ImDrawData *xl_imgui_render(ImGuiContext *context)
     ImGui_SetCurrentContext(context);
     ImGui_Render();
     return ImGui_GetDrawData();
+}
+
+// The draw list owns only a copied integer. Borrow the xlang trampoline for
+// the synchronous traversal, even when a renderer replays a frame later.
+using MarkerVisitor = int (*)(void *, int);
+struct MarkerRun {
+    ImGuiContext *context;
+    MarkerVisitor visitor;
+    void *user;
+    int count;
+};
+static thread_local MarkerRun *current_markers;
+
+static void draw_marker(const ImDrawList *list, const ImDrawCmd *cmd);
+
+static int read_marker(const ImDrawList *list, const ImDrawCmd *cmd)
+{
+    if (cmd->UserCallback != draw_marker) return 0;
+    const auto &buffer = list->_CallbacksDataBuf;
+    const int offset = cmd->UserCallbackDataOffset;
+    if (cmd->UserCallbackDataSize != int(sizeof(int)) || !buffer.Data ||
+        buffer.Size < int(sizeof(int)) || buffer.Size > buffer.Capacity ||
+        offset < 0 || offset > buffer.Size - int(sizeof(int)) ||
+        cmd->UserCallbackData != buffer.Data + offset) return -1;
+    // Raw callbacks may put an odd number of bytes before this marker.
+    int id;
+    std::memcpy(&id, cmd->UserCallbackData, sizeof(id));
+    return id > 0 ? id : -1;
+}
+
+static void draw_marker(const ImDrawList *list, const ImDrawCmd *cmd)
+{
+    MarkerRun *run = current_markers;
+    if (!run || run->count < 0 || ImGui_GetCurrentContext() != run->context) return;
+    const int id = read_marker(list, cmd);
+    if (id <= 0 || run->count == INT_MAX) {
+        run->count = -1;
+        return;
+    }
+    // Do not dispatch unrelated raw callback replays during the visitor.
+    current_markers = nullptr;
+    int ok = run->visitor(run->user, id);
+    ImGui_SetCurrentContext(run->context);
+    current_markers = run;
+    run->count = ok ? run->count + 1 : -1;
+}
+
+XL_EXPORT int xl_imgui_add_marker(int id)
+{
+    ImDrawList *list = ImGui_GetWindowDrawList();
+    if (id <= 0 || !list || list->CmdBuffer.Size < 1 ||
+        list->_CallbacksDataBuf.Size > INT_MAX - int(sizeof(id))) return 0;
+    ImDrawList_AddCallbackEx(list, draw_marker, &id, sizeof(id));
+    return 1;
+}
+
+XL_EXPORT int xl_imgui_marker_id(const ImDrawData *frame, int index, int command)
+{
+    if (!frame || !frame->Valid || index < 0 || index >= frame->CmdListsCount ||
+        index >= frame->CmdLists.Size || frame->CmdLists.Size > frame->CmdLists.Capacity ||
+        !frame->CmdLists.Data) return -1;
+    const ImDrawList *list = frame->CmdLists.Data[index];
+    if (!list || !list->CmdBuffer.Data || command < 0 || command >= list->CmdBuffer.Size ||
+        list->CmdBuffer.Size > list->CmdBuffer.Capacity) return -1;
+    return read_marker(list, &list->CmdBuffer.Data[command]);
+}
+
+#ifdef XL_IMGUI_DESKTOP
+extern "C" int xl_imgui_desktop_draw(ImGuiContext *, float, float, float);
+#endif
+
+XL_EXPORT int xl_imgui_visit_markers(void *handle, int desktop, float r, float g, float b,
+                                     MarkerVisitor visitor, void *user)
+{
+    auto *context = static_cast<ImGuiContext *>(handle);
+    if (!context || !visitor || current_markers) return -1;
+    ImGui_SetCurrentContext(context);
+    const ImDrawData *frame = ImGui_GetDrawData();
+    if (!frame || !frame->Valid) return -1;
+    MarkerRun run{context, visitor, user, 0};
+    current_markers = &run;
+    if (desktop) {
+#ifdef XL_IMGUI_DESKTOP
+        if (!xl_imgui_desktop_draw(context, r, g, b)) run.count = -1;
+#else
+        (void)r; (void)g; (void)b;
+        run.count = -1;
+#endif
+    } else {
+        // CPU inspection must never invoke an arbitrary renderer callback.
+        for (int i = 0; i < frame->CmdListsCount && run.count >= 0; ++i) {
+            const ImDrawList *list = frame->CmdLists.Data[i];
+            for (int j = 0; j < list->CmdBuffer.Size && run.count >= 0; ++j) {
+                const ImDrawCmd *cmd = &list->CmdBuffer.Data[j];
+                if (cmd->UserCallback == draw_marker) draw_marker(list, cmd);
+            }
+        }
+    }
+    current_markers = nullptr;
+    return run.count;
 }
 
 XL_EXPORT int xl_imgui_lists(const ImDrawData *data) { return data ? data->CmdListsCount : 0; }

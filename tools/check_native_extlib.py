@@ -607,6 +607,13 @@ def main():
                           'test/choice_input.xl': 'ImGui choice input ok',
                           'test/choice_lifetime.xl': 'ImGui choice recovery ok',
                           'examples/product_picker.xl': 'Lighting-10042'})
+        if 'test/draw_hooks.xl' in metadata['coverage']['tests']:
+            cases.update({'test/draw_hooks.xl': 'ImGui ordered markers and copied IDs ok',
+                          'test/draw_hook_errors.xl': 'ImGui marker guards, cancellation and retry ok',
+                          'examples/draw_timeline.xl': 'Packing list body uses more triangles than its heading'})
+        if 'test/desktop_hooks.xl' in metadata['coverage']['tests']:
+            cases.update({'test/desktop_hooks.xl': 'ImGui OpenGL marker samples, failure and recovery ok',
+                          'examples/zone_capture.xl': 'Aisle 2 changed from clear to closed'})
         if 'test/canvas.xl' in metadata['coverage']['tests']:
             cases.update({'test/canvas.xl': 'ImGui clipped canvas meshes and local coordinates ok',
                           'test/canvas_limits.xl': 'ImGui canvas validation and exception recovery ok',

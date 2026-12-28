@@ -662,6 +662,11 @@ static inline bool xl_imgui_input(const char *label, const char *hint, void *buf
 #ifdef __cplusplus
 extern "C" {
 #endif
+typedef int (*XlImGuiMarkerVisitor)(void *, int);
+int xl_imgui_add_marker(int id);
+int xl_imgui_marker_id(const ImDrawData *frame, int index, int command);
+int xl_imgui_visit_markers(void *handle, int desktop, float r, float g, float b,
+                           XlImGuiMarkerVisitor visitor, void *user);
 unsigned int xl_imgui_attach_face(unsigned int id, int pixels, int face, const int *ranges,
                                    int count, const char *data, size_t length);
 int xl_imgui_edit_dynamic(const char *label, const char *hint, void *storage, bool multiline,

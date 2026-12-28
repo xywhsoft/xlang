@@ -1,0 +1,85 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    auto other = imgui.Context()
+    int refused = 0
+    try
+        ui.openDesktop(410, 300, "Marker ordering", false)
+        try
+            ui.desktopMarkerPixel(1, 1)
+        catch RuntimeError
+            refused += 1
+        end
+        assert ui.desktopFrame() and ui.beginWindow("Order", 250, 170)
+        array<imgui.ImVec2> rect = [imgui.vec2(2, 2), imgui.vec2(62, 2), imgui.vec2(62, 40), imgui.vec2(2, 40)]
+        assert ui.canvas(72, 64, func()
+            ui.fillPolygon(rect, imgui.vec4(1, 0, 0, 1))
+            ui.drawMarker(81)
+            ui.fillPolygon(rect, imgui.vec4(0, 1, 0, 1))
+            ui.drawMarker(82)
+            ui.fillPolygon(rect, imgui.vec4(0, 0, 1, 1))
+        end)
+        auto box = ui.lastItem()
+        auto scale = ui.io().DisplayFramebufferScale
+        int x = int((box.minimum.x + 24) * scale.x)
+        int y = int((box.minimum.y + 15) * scale.y)
+        ui.endWindow()
+        array<int> samples = []
+        ui.drawDesktopWithMarkers(func(int id)
+            assert id == 81 + samples.length
+            samples.append(ui.desktopMarkerPixel(x, y))
+            try
+                ui.close()
+            catch RuntimeError
+                refused += 1
+            end
+            other.makeCurrent()
+        end)
+        assert samples.length == 2 and samples[0] == 16711680 and samples[1] == 65280
+        assert ui.desktopPixel(x, y) == 255 and refused == 3
+        ui.presentDesktop()
+
+        assert ui.desktopFrame() and ui.beginWindow("Order")
+        ui.drawMarker(10)
+        ui.drawMarker(11)
+        ui.endWindow()
+        int calls = 0
+        bool raised = false
+        try
+            ui.drawDesktopWithMarkers(func(int id)
+                calls += 1
+                assert id == 10
+                throw ValueError "Abort visitor"
+            end)
+        catch ValueError
+            raised = true
+        end
+        assert raised and calls == 1
+        try
+            ui.presentDesktop()
+        catch RuntimeError
+            refused += 1
+        end
+        try
+            ui.desktopMarkerPixel(x, y)
+        catch RuntimeError
+            refused += 1
+        end
+        assert refused == 5
+        assert ui.visitDrawMarkers(func(int id)
+            assert id == 10 or id == 11
+        end) == 2
+        assert ui.desktopFrame() and ui.beginWindow("Order")
+        ui.drawMarker(100)
+        ui.text("No visitor")
+        ui.endWindow()
+        ui.drawDesktop()
+        ui.presentDesktop()
+        assert calls == 1
+    finally
+        ui.close()
+        other.close()
+    end
+    println("ImGui OpenGL marker samples, failure and recovery ok")
+end

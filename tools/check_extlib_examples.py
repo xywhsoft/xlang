@@ -84,6 +84,7 @@ OFFLINE = {
         'station_colors': 'Station B03 ready RGB 0 255 0 opacity 75%',
         'dock_history': 'Last 20 min 108 accepted, 4 damaged',
         'dock_load': 'Dock 3 8 pallets 144 trays',
+        'draw_timeline': 'Packing list body uses more triangles than its heading',
         'loading_bay': 'Gate 3 to dock B, 4 segments around one obstacle',
         'packing_proof': 'Packing label N12-0042 has 8 inked glyphs',
         'release_load': 'Truck N12 released with 12 seals',

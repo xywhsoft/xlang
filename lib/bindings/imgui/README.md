@@ -596,6 +596,30 @@ the same managed context from a sampler raises `RuntimeError`.
 - 复制成本随顶点和索引数量增长。纹理、原生回调及其数据不在副本中。
   如需完整绘制，请在原帧内使用渲染后端。
 
+## 在绘制过程中检查图层
+
+[装箱单绘制统计](examples/draw_timeline.xl)在标题和明细之间插入分界，
+关闭上下文后根据快照分别统计两段的索引数。无需图形后端。
+[通道封闭检查](examples/zone_capture.xl)在隐藏的 GLFW 窗口中先画绿色通道，
+再覆盖红色作业区。它在两次绘制之间和覆盖后读取同一像素，需要 OpenGL 3.3。
+
+- 在可见窗口内调用 `ui.drawMarker(id)`，也可以在 `canvas` 回调中调用。
+  编号为 1 到 2147483647 的整数，可以重复。每次调用生成一条单独的绘制命令。
+  SDK 复制编号，绘制列表不保存 xlang 闭包。标记会打断批处理，适合放在图层边界。
+- `render()` 后，`visitDrawMarkers(func(int id) ... end)` 按最终绘制列表顺序
+  访问标记并返回次数。可重复访问，下一帧开始或关闭上下文后上帧数据失效。
+  这项操作跳过其他原生回调。快照中的 `DrawCommand.markerId` 为标记编号，
+  其他命令为 0。标记命令的 `hasCallback` 为真，`drawable()` 为假。
+- 桌面帧可用 `drawDesktopWithMarkers(visit, red, green, blue)` 绘制，
+  三个背景色分量可省略。OpenGL 执行到标记时同步调用 `visit`。
+  在此回调中，`desktopMarkerPixel(x, y)` 读取当前后缓冲区的 RGB 值。
+  坐标以帧缓冲区左上角为原点，逻辑位置需乘 `ui.io().DisplayFramebufferScale`。
+  请在绘制前保存缩放比例。像素回读可能导致 GPU 同步等待。
+- 回调期间不能关闭或重入当前上下文。回调抛错时跳过后续标记通知，
+  恢复上下文后向调用方传递异常。已发出的绘制命令不会回滚。
+  出错的桌面帧不能提交，请重新开始一帧。`drawDesktop()` 无需提供回调，
+  仍可正常绘制带标记的帧。
+
 ## 在月台平面图上规划路线
 
 [月台路线](examples/loading_bay.xl)在 CPU 上生成网格。红色的 L 形货区旁有

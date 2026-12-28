@@ -115,6 +115,7 @@ end
 // Context members
     private bool cpuStarted
     private bool desktop
+    private bool renderingMarkers
     private bool backBuffer
 
     func openDesktop(int width, int height, string title="Dear ImGui", bool visible=true)
@@ -219,9 +220,36 @@ end
         return stats
     end
 
+    // The OpenGL renderer calls the visitor at each marker in draw order.
+    func drawDesktopWithMarkers(DrawMarkerAction visit, c_float red=0.1, c_float green=0.1, c_float blue=0.1) as DrawStats
+        self.desktopHandle()
+        finite(red)
+        finite(green)
+        finite(blue)
+        auto stats = self.render()
+        self.renderingMarkers = true
+        try
+            self.dispatchMarkers(visit, 1, red, green, blue)
+        finally
+            self.renderingMarkers = false
+        end
+        self.backBuffer = true
+        return stats
+    end
+
     func desktopPixel(int x, int y) as int
         point handle = self.desktopHandle()
         if not self.backBuffer then throw RuntimeError "Read pixels after drawing and before presentation" end
+        return self.readPixel(handle, x, y)
+    end
+
+    // Sample the current back buffer at the marker, before later commands run.
+    func desktopMarkerPixel(int x, int y) as int
+        if not self.renderingMarkers or not self.inCallback then throw RuntimeError "Read inside a desktop draw marker" end
+        return self.readPixel(self.handle, x, y)
+    end
+
+    private func readPixel(point handle, int x, int y) as int
         if x < 0 or y < 0 or x > 2147483647 or y > 2147483647 then throw ValueError "Invalid desktop pixel coordinates" end
         int rgb = int(_desktopPixel(handle, c_int(x), c_int(y)))
         if rgb < 0 then throw ValueError "Desktop pixel unavailable" end

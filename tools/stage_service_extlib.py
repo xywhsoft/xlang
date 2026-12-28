@@ -315,6 +315,7 @@ def main():
                          'examples/dispatch.xl', 'examples/dispatch_board.xl',
                          'test/desktop_image.xl', 'test/desktop_image_lifetime.xl',
                          'test/desktop_textures.xl', 'test/desktop_canvas.xl', 'examples/bay_preview.xl',
+                         'test/desktop_hooks.xl', 'examples/zone_capture.xl',
                          'examples/route_heatmap.xl', 'test/desktop_regions.xl',
                          'test/desktop_region_input.xl',
                          'test/desktop_region_errors.xl', 'examples/icon_strip.xl',
@@ -382,7 +383,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.20.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.43.1', 'webview': '2.16.0', 'mysql': '2.31.0', 'glad': '2.1.7',
-                        'imgui': '2.35.0', 'mongodb': '2.57.0', 'jieba': '2.19.0'}
+                        'imgui': '2.36.0', 'mongodb': '2.57.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.15.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -601,6 +602,7 @@ def main():
                                               'test/draw_textures.xl', 'test/texture_limits.xl',
                                               'examples/packing_proof.xl',
                                               'test/canvas.xl', 'test/canvas_limits.xl', 'examples/loading_bay.xl',
+                                              'test/draw_hooks.xl', 'test/draw_hook_errors.xl', 'examples/draw_timeline.xl',
                                               'test/font_lifetime.xl', 'test/font_remove.xl', 'examples/price_fit.xl',
                                               'test/font_stack.xl', 'test/font_stack_errors.xl',
                                               'examples/bin_label.xl', 'examples/zone_sign.xl',

@@ -70,6 +70,12 @@ export typedef ChildAction = func()
 export typedef TabAction = func()
 export typedef TreeAction = func()
 export typedef MenuAction = func()
+export typedef DrawMarkerAction = func(int)
+typedef NativeMarkerVisitor = func(c_int) as c_int
+extern "xl_imgui_add_marker" @header("imgui_widgets.h") @no_raise func _addMarker(c_int id) as c_int
+extern "xl_imgui_marker_id" @c_const(0) @header("imgui_widgets.h") @no_raise func _markerId(ImDrawData frame, c_int list, c_int index) as c_int
+extern "xl_imgui_visit_markers" @header("imgui_widgets.h") @c_sync_callback(5,-1,0,"first","imgui_widgets.h") func _visitMarkers(point handle, c_int desktop, c_float red, c_float green, c_float blue, NativeMarkerVisitor visitor) as c_int
+
 export typedef CanvasAction = func()
 extern "xl_imgui_canvas" @header("imgui_widgets.h") @no_raise @c_array_group(0,0,1,"int",1) @c_array_input(0,0,"const ImVec2_t*","value") func _canvas(array<ImVec2> points, int count, ImVec2 origin, ImVec4 color, c_int mode, c_float thickness) as c_int
 export typedef DisabledAction = func()
@@ -662,6 +668,7 @@ export class DrawCommand
     int baseVertex
     int elementCount
     bool hasCallback
+    int markerId
     int textureIndex = -1
     c_ulonglong textureId
     int left
@@ -777,6 +784,10 @@ func readCommand(ImDrawData frame, c_int list, c_int index) as DrawCommand
     result.baseVertex = int(baseOffset)
     result.elementCount = int(count)
     result.hasCallback = callback != 0
+    if result.hasCallback then
+        result.markerId = int(_markerId(frame, list, index))
+        if result.markerId < 0 then throw RuntimeError "Invalid ImGui draw marker" end
+    end
     result.left = int(left)
     result.top = int(top)
     result.right = int(right)
@@ -1306,6 +1317,17 @@ export class Context
 
     private func selectWindow()
         ImGui_SetCurrentContext(ImGuiContext(self.widgetWindow()))
+    end
+
+    // The draw list stores a copy of the ID, never an xlang closure.
+    func drawMarker(int id)
+        if id <= 0 or id > 2147483647 then throw ValueError "Expected a positive 32-bit draw marker" end
+        if self.inCanvas then
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+        else
+            self.selectWindow()
+        end
+        if _addMarker(c_int(id)) == 0 then throw RuntimeError "Cannot add ImGui draw marker" end
     end
 
     // Reserve one layout item. The callback draws in local coordinates.
@@ -2518,6 +2540,28 @@ export class Context
         self.checked()
         if self.draw == null then throw RuntimeError "Render an ImGui frame first" end
         return self.draw
+    end
+
+    private func dispatchMarkers(DrawMarkerAction visit, c_int desktop, c_float red, c_float green, c_float blue) as int
+        self.drawData()
+        NativeMarkerVisitor callback = func(c_int id) as c_int
+            visit(int(id))
+            return 1
+        end
+        self.inCallback = true
+        try
+            int count = int(_visitMarkers(self.handle, desktop, red, green, blue, callback))
+            if count < 0 then throw RuntimeError "Cannot dispatch ImGui draw markers" end
+            return count
+        finally
+            self.inCallback = false
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+        end
+    end
+
+    // Inspect the rendered frame in command order, excluding raw renderer callbacks.
+    func visitDrawMarkers(DrawMarkerAction visit) as int
+        return self.dispatchMarkers(visit, 0, 0, 0, 0)
     end
 
     // Only command metadata is copied. Textures, callbacks and mesh data stay with the renderer.
