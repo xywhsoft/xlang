@@ -1,0 +1,180 @@
+{
+  "platform": "Windows x64",
+  "scope": "Both Windows upgrades are isolated copies. The 47-lesson result is an intermediate cross-check. All 57 final lessons have source, inputs, JIT and standalone results verified. No installation into release.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "prior": "xrt-sync-upgrade-20261228.json",
+  "preview": "xrt-desktop896-sync-20261228.json",
+  "archive": "xrt-trial896-sync-20261228.json",
+  "previousPackages": 218,
+  "packages": 224,
+  "preserved": 196,
+  "added": [
+    "xcron",
+    "xhttp-client",
+    "xhttp-policy",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xoauth2",
+    "xpop3",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xtp",
+    "xwork",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "retired": [
+    "crontab",
+    "xhttp.body",
+    "xhttp.body_async",
+    "xhttp.body_codec",
+    "xhttp.body_decode",
+    "xhttp.body_file",
+    "xhttp.body_stream",
+    "xhttp.client",
+    "xhttp.form_data",
+    "xhttp.multipart",
+    "xhttp.protocol"
+  ],
+  "replaced": [
+    "xacme",
+    "xhttp",
+    "xhttp-server",
+    "xmail",
+    "xmqtt",
+    "xredis",
+    "xssh",
+    "xws"
+  ],
+  "migrated": [
+    "volc.core",
+    "volc.phone",
+    "volc.sts"
+  ],
+  "existingDependencyIssues": [
+    {
+      "actual": {
+        "abiVersion": "2",
+        "version": "3.0.0"
+      },
+      "package": "xge_shape_ex",
+      "required": {
+        "abiVersion": "1",
+        "name": "_xge_native",
+        "version": "2.0.0"
+      }
+    }
+  ],
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "combined": 25,
+  "archives": 24,
+  "hostSymbols": 69,
+  "dependentLessons": 9,
+  "lessons": [
+    {
+      "xrt": 46,
+      "globalCount": 1805,
+      "programs": 55,
+      "skipped": [],
+      "runtime": "5e47d33bf946df195e8ecfb273a5f208c9b71a5a5196e49cddb39b05c42d522d"
+    },
+    {
+      "xrt": 47,
+      "globalCount": 1806,
+      "programs": 56,
+      "skipped": [],
+      "runtime": "0811f6926fcbc5e4961efbb6628592c2993a6e3d94ddd42b3779368424541175"
+    },
+    {
+      "xrt": 48,
+      "globalCount": 1807,
+      "programs": 57,
+      "skipped": [],
+      "runtime": "e97f830e07f89aeb4188f1246fa31419950f02e3ec583a90d144d5f1910c2f92"
+    }
+  ],
+  "newLessons": [
+    "extlibs/mqtt/04_reuse_publish_buffers.xl",
+    "extlibs/xhttp-client/01_check_worker_capacity.xl"
+  ],
+  "http": [
+    "stdlib_http_client",
+    "stdlib_http_server",
+    "stdlib_http_server_app",
+    "stdlib_query",
+    "stdlib_url",
+    "url_batch_builder"
+  ],
+  "pairs": [
+    "mqtt",
+    "mqtt_c",
+    "mqtt_tcp",
+    "mqtt_tcp_c",
+    "redis",
+    "redis_c",
+    "redis_live",
+    "redis_live_c"
+  ],
+  "httpC": [
+    "stdlib_http_client_c",
+    "stdlib_http_server_c",
+    "stdlib_query_c",
+    "stdlib_url_c"
+  ],
+  "httpCRepeats": 5,
+  "notes": [
+    "The two import probe files are identical after CRLF normalization. The recorded raw hashes and both versions are retained.",
+    "This run predates the new XWS-Client and XWS-Server handshake examples. Its catalog uses the 896-example toolchain."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "course-upgrade668/stage.py": "263bc2d401640f8dc20feb71c62791bb543df4937c6f7f76fb2c95ada16d13bb",
+    "course-upgrade668/final1-sources.json": "283c3677845c6c51c00c2365a667b8948ec28e8f01e36e6341e69ff4b9109496",
+    "course-upgrade668/final1-prepare.txt": "3b97a16786f5eeac928d04f36a39e0db569e03cdb88a32ac436f12570efcceb1",
+    "course-upgrade668/final1-combined.txt": "aa6cdf8a73f4d70132bbcd23a97065b4b0ff4c361436e0ccafcc186e430bf9bc",
+    "course-upgrade668/final1.log": "8ca9d804990c3293cd66e947c002bd7458aa0d24ab31988b9c22fc60478ff08c",
+    "course-upgrade668/final1/report.json": "7feee0b192cb0d5db5888cdd59984f0c885f40eacec55341e1b741dc08926936",
+    "course-upgrade668/final1-staged/report.json": "af7b78db794185c71375f42a6d80f29e88f805ded0ba1f2eaa9ab214d10817d1",
+    "course-upgrade668/final1-staged/runtime/examples/learn/catalog.json": "612693a02fc902e43fac214a024dcf0de4c811f1c1823eff2f88392da30e54b7",
+    "sync656/after.py": "23474f71d6147dc5c2a59b2aacb09784db60c0872c92b05edb738c0b56a0f803",
+    "sync656/upgrade1.txt": "42d076ece47f8163f32cbfb193b16a454d330c5f86c6a1840329d9d9bf9e8e65",
+    "sync656/upgrade1-stage.txt": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "sync656/upgrade1-staged/report.json": "157ad6c1aa3f4237a3d2a27e751964f46c647266209c89ab0384f2fc36201fda",
+    "sync656/upgrade1-staged/runtime/examples/learn/catalog.json": "f6f4eb853f2b242a3de7a17010a980cfe903bc7274f61f4aec125cc5abf3e544",
+    "sync656/kit/report.json": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371",
+    "sync656/stage/report.json": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b",
+    "sync656/upgrade1/xlir_extlib_xrt25_imports.xl": "6c51e62f83630ff916f5a532cacf04e64ea533589d668596b9726555bd4ad92b",
+    "sync656/upgrade1/combined.json": "984670801c82b5d51994c062ee96eb2ab10555defe92d041110319ef9c972ce8",
+    "sync656/upgrade1/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "sync656/upgrade1/lessons.json": "1477eb1d4acdb98ffb529798b505c7d3ff771f39e886629ca5569d7cbd7bd646",
+    "sync656/upgrade1/http/report.json": "15b8b06a898f08bbf775ddf36d62a86846d69c771409dce05d2bbc1ac2b9901b",
+    "sync656/upgrade1/http-c/results.json": "d9bc24ebee9f98c3bd04dd44bc7c86f7f372d8d9313318e75a320751e0672bd3",
+    "sync656/upgrade1/pairs/results.json": "ed649c16e89ec607ee3fb83cef70a6342f371526944c6db4112132300c690340",
+    "exercise659/paired2/xlir_extlib_xrt25_imports.xl": "6c51e62f83630ff916f5a532cacf04e64ea533589d668596b9726555bd4ad92b",
+    "exercise659/paired2/combined.json": "d0bb701fca42e753034a46f58ce1a332e0a274b821b539b2ff5fbf9fae2179e3",
+    "exercise659/paired2/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "exercise659/paired2/lessons.json": "44daa210b4bd8df4e4304971dfbccdf9671e519881b93f727a5f490c9aa81173",
+    "exercise659/paired2/http/report.json": "7ee4204c1cb47458c1b777cae31f7f73ad32c0795c50ded83a5282dcedd56daf",
+    "exercise659/paired2/http-c/results.json": "8c43d1307a988c313be8149ff9090b41053b0c8b1d207106b60345a0ca0235e1",
+    "exercise659/paired2/pairs/results.json": "e560402a91c1df46c10d0bd407da38441c1923c44cc3861b25b261023beb1cb2",
+    "course-upgrade668/final1-check/xlir_extlib_xrt25_imports.xl": "f94af9c2c4800c0e5f7434238061bfac06ff34917c26243ffb1b3fe5194c23f0",
+    "course-upgrade668/final1-check/combined.json": "4c3275f4b496683189616a9415e60eac50250b6e900c1ec2c0c44667e1866fd8",
+    "course-upgrade668/final1-check/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "course-upgrade668/final1-check/lessons.json": "38f42a2e6868c5549a2f15bd5c05ad47dc7add091d806fa63cc8b8fb5840af44",
+    "course-upgrade668/final1-check/http/report.json": "60569f0a45398e7cdfada11d95a75f9cdd4c6111bb054f99e2df4a8a7524dd36",
+    "course-upgrade668/final1-check/http-c/results.json": "73db823010d4a72b4731cca79ee4d498c6010629930c5e2b65f1398caf57af31",
+    "course-upgrade668/final1-check/pairs/results.json": "71e0de2eb6add7fdcbdc6f87d3f92537c766d70f0ced912e672ec8f62acb0e98"
+  },
+  "sourceSha256": {}
+}
