@@ -41,6 +41,8 @@
 
 ### Windows 893 试用版
 
+[全量运行结果](#2026-12-28-windows-893-全量运行)
+
 [接口和升级验证](#2026-12-28-windows-893-接口和升级验证) · [性能对照](#2026-12-28-windows-893-版的-162-组性能对照)
 
 [Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reader603/xlang-xrt25-windows-x64-893-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reader603/xrt25-893.html) · [核验记录](#2026-12-28-windows-893-试用包)
@@ -8474,3 +8476,11 @@ IDE 从 25 个包中各运行一个范例，另测 `find_provider`、`observe_co
 - 升级后重新验证联合导入、55 个旧范例、4 对 MQTT 与 Redis 程序、6 个 HTTP 应用及 4 个 C 对照程序。Volc 传输另在私有验证环境执行 13 次，未更改系统信任配置。
 
 这次演练使用独立目录，未替换本机的全局安装。
+
+## 2026-12-28 Windows 893 全量运行
+
+[分包统计与核验记录](../dev/release-materials/provenance/xrt-runs893-20261228.json) · [试用包与手册](#windows-893-试用版)
+
+25 个包中的 893 个独立范例在 Windows 上全部通过 JIT 和独立编译运行，两份输出均与预期一致。未复用旧批次的运行结果。另核对了每个独立程序的输入清单、产物摘要和对应范例，涉及 1,675 个文件和 3 个系统库。
+
+新增的 [XHTTP 范例](../lib/bindings/xhttp/examples/read_query_snapshot.xl)演示如何在快照上定位字段，区分无值标志和二进制数据。两种运行方式都读回了 `weather`、`flag true` 和 `data 0 255`。
