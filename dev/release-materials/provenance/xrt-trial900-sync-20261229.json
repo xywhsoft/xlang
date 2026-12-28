@@ -1,0 +1,185 @@
+{
+  "platform": "Windows x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "feature": "xl6SyncCallbackBeginDirectV1",
+  "trial": {
+    "zip": "xlang-xrt25-windows-x64-900-sync.zip",
+    "sha256": "e42412ea82e7b80828b4a55d78a833d7560e382ceff3e672fe88158fb8c8edb5",
+    "bytes": 38276583,
+    "files": 1985,
+    "runtimeSha256": "2b70668b4c986f9a7edaefefeda6f87c6cde13ae778af902ea12b25718b25bad",
+    "tree": {
+      "runtimeSha256": "2b70668b4c986f9a7edaefefeda6f87c6cde13ae778af902ea12b25718b25bad",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1970,
+      "guide": {
+        "programs": 900,
+        "support": 12,
+        "multiFile": 109
+      }
+    },
+    "guide": {
+      "programs": 900,
+      "support": 12,
+      "multiFile": 109
+    },
+    "notices": {
+      "LICENSE": "818317f97b0d86350fc4c28c6ffb91581271f6bb0d0ed09dc8c49f2f9d7bdb77",
+      "LICENSES/GPL-2.0.txt": "498d32907f132c2cd7d3ae269f304aed87156293f63e724b83d9f62ed787d55a",
+      "THIRD_PARTY_NOTICES.md": "f07bcf4d0f3be573a5c9f3fd662c5d77315b4db3468fe870d7fdb616f517655a",
+      "lib/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/GPL-2.0.txt": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+      "notices/tcc/XLANG-LICENSE-NOTICE.md": "5aaae5e13c12aaaa0acfccda2663175b92bd1f45dedde7288b1748976c874967"
+    }
+  },
+  "review": {
+    "runtimeSha256": "2b70668b4c986f9a7edaefefeda6f87c6cde13ae778af902ea12b25718b25bad",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1970,
+    "checkedFiles": 912,
+    "guide": {
+      "programs": 900,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "jitCases": [
+    "extlibs/xacme/examples/find_provider.xl",
+    "extlibs/xhttp-client/examples/scoped_request.xl",
+    "extlibs/xhttp-server/examples/observe_connection.xl",
+    "extlibs/xhttp/examples/append_query_safely.xl",
+    "extlibs/xhttp/examples/edit_request_fields.xl",
+    "extlibs/xhttp/examples/form_in_place.xl",
+    "extlibs/xhttp/examples/query_buffer.xl",
+    "extlibs/xhttp/examples/query_mixed_fields.xl",
+    "extlibs/xhttp/examples/query_snapshot.xl",
+    "extlibs/xhttp/examples/query_values.xl",
+    "extlibs/xhttp/examples/read_query_snapshot.xl",
+    "extlibs/xhttp/examples/refresh_query_snapshot.xl",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl",
+    "extlibs/xllm-session/examples/borrow_messages.xl",
+    "extlibs/xllm-session/examples/compact_gain.xl",
+    "extlibs/xllm-session/examples/reuse_config.xl",
+    "extlibs/xllm-session/examples/round_limit.xl",
+    "extlibs/xllm-session/examples/state_buffer.xl",
+    "extlibs/xllm-session/examples/tool_pause.xl",
+    "extlibs/xllm-session/examples/watch_rounds.xl",
+    "extlibs/xllm/examples/client_defaults.xl",
+    "extlibs/xllm/examples/reuse_message.xl",
+    "extlibs/xllm/examples/stream_receipt.xl",
+    "extlibs/xmail/examples/list_part_ranges.xl",
+    "extlibs/xmail/examples/locate_part.xl",
+    "extlibs/xmqtt/examples/copy_publish_payload.xl",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl",
+    "extlibs/xoauth2/examples/choose_scope.xl",
+    "extlibs/xrudp/examples/endpoint_chunks.xl",
+    "extlibs/xwork/examples/reconnect_model.xl",
+    "extlibs/xwork/examples/recover_draft.xl",
+    "extlibs/xws-client/examples/attach_upgraded_stream.xl",
+    "extlibs/xws-client/examples/check_subprotocol.xl",
+    "extlibs/xws-client/examples/connect_synchronously.xl",
+    "extlibs/xws-client/examples/inspect_result.xl",
+    "extlibs/xws-group/examples/inspect_results.xl",
+    "extlibs/xws-server/examples/await_upgrade.xl",
+    "extlibs/xws-server/examples/check_subprotocol.xl",
+    "extlibs/xws-server/examples/route_by_room.xl"
+  ],
+  "standaloneCases": [
+    "extlibs/xhttp-client/examples/scoped_request.xl"
+  ],
+  "abi": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2372,
+      "fields": 5375,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1190
+    },
+    "excluded": {}
+  },
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "catalog": {
+    "programs": 900,
+    "support": 12,
+    "multiFile": 109,
+    "entries": 16310,
+    "catalogSha256": "1aef5d7270ebdf60f2b395ebcf842e1dbb7db00775510c8e7bfac721c12b6cb9",
+    "guideSha256": "bdbae5040e044ec4bd65fba60d554265fe0280d6f4759d616eae417adae5234f",
+    "extlibsSha256": "7f761059dca21726b81bad1eadc624bf5d9a2c2dbb4cc93caa114446f57bea93"
+  },
+  "lessons": 48,
+  "scope": "Isolated Windows trial, not installed. Selective execution with the complete guide and 912 checks. Includes the scoped HTTP client and the XHTTP query snapshot comparison. Full execution tracked separately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "release700/kit/report.json": "76cbf7f58ac97305d489d5a8e144a0334ac05173d402c686f8749c7d77d4789f",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544",
+    "release700/stage.py": "56bb8c66ca9848d382ef2261673bcc40909840f38bf56e76794be78cd2d34037",
+    "release700/current/sources.json": "2cc7580e267fa915bda430938da53dec275c1424a75760bc258de9ad62786685",
+    "release700/fullreview.py": "2ef715878ec8610e7566f30ec3476c5f60d15603b45c139cbe4d893446d7f8f6",
+    "release700/verifykit1.json": "2761d43705b392e95e27e11b739005642e9afbb4fa9b393deaf63067630dc4c7",
+    "release700/verifykit1.log": "e9ff939d3a5fbb2127328a548b7978e5964dcdd8061df5e266c653c9a7fce64f",
+    "release700/catalog.py": "371c835aa85549a60ad3c349d723cd4377eacf8c5435c19629683cd332ab5e53",
+    "release700/catalog2-pin.json": "37f1b1be659746800b548957a177a96de765ed333cc69e861b72a0007d77dca9",
+    "release700/catalog2-catalog/commands.json": "1aef5d7270ebdf60f2b395ebcf842e1dbb7db00775510c8e7bfac721c12b6cb9",
+    "release700/catalog2.log": "113febc86751d46144b780f4437e947da8ece256416a33e6d4dbae65cfd4a05b",
+    "release700/catalog2-catalog/frontend/build-report.json": "6c17960d876b898639d64c39e6a6f8cb0dc527d7e2d088a24974f5b1038ea1a3",
+    "release700/nbrowser1.json": "777e80265406528aabc5af82e1b4e9cb29e8180496faa807bf179d0709af9752",
+    "release700/ntrial1-step.log": "be7cc6ce1771ef3b3b6e8e76b494c77c42c131b1da06b6938ce80e4008812722",
+    "release700/nbrowser1-step.log": "104670b8742b91b38e23de2dc756b1bacefe6538765b1ac9a13b64f6f455d882",
+    "release700/extra1-step.log": "b7dac389f37714c4830966ad0c6f1bf0c9cfa920fd4f57c49332c1ac21cfdfe9",
+    "release700/ntrial1/inputs.json": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832",
+    "release700/sdk.json": "1aea9bb583475fc53267465734f4dab72d475fc25336389e2d6f0736e7df6a21",
+    "release700/browser5.py": "ed35928c359015d20f1ba150c4995be4594ed570e0077d201860cbac4c912782",
+    "release700/pack3.py": "308e55373a4e8766647f8a4d3341292658eeb9c80fcaf7026183a9bb4ba3b585",
+    "release700/extra.py": "f0ff04c63260d456b045a4753270068c8ae5769039cf3961179f21aa77c54756",
+    "release700/extra1/report.json": "64c2c876608aa70f6fb2f110eca5bd44031b808be9c58967f37bd2a90fe75984",
+    "release700/combined1/passed.json": "d12af071eed8483ebf1c401706748827df1bde2356403485a92bf04c4c6a41b8",
+    "release700/abi1.json": "75ef110d73ae079bf9071977e830389080c82a1c7570e5347d138953a9bc9adc",
+    "release700/ntrial1/trial.json": "92711a73d68cc8384e164f27e892c5cae87f4841544e2927e892d7f00b2269d2",
+    "release700/extra1/line-endings.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+    "release700/portable1.log": "577945854003379dcae8ab62b267237265bd318c8d9be0f953d1d852509bf017",
+    "release700/review900.log": "c045baba8b376c684bae93554c44b46c8f784b639bf8fe3211334e4062feb724",
+    "release700/deliver.py": "33f82d2d8d95303d75e08c1f1af987a1f4f1709219458e5621b42638199e1890",
+    "release700/stage1.log": "43b16262d1b88f922c2356f6e4cde7b1913a40b83126d3e5ea2c1ed023c9e6b5",
+    "release700/xlang-xrt25-windows-x64-900-sync.zip": "e42412ea82e7b80828b4a55d78a833d7560e382ceff3e672fe88158fb8c8edb5",
+    "release700/xrt25-900.html": "bdbae5040e044ec4bd65fba60d554265fe0280d6f4759d616eae417adae5234f",
+    "direct641/build3-sdk.json": "3d857ed9be5d2b332e100fbc3e9c35a862235df6a563caa3651beaa9c69f8199"
+  },
+  "scopedClient": true,
+  "containsSnapshotMatch": true,
+  "inventory": {
+    "runtimeSha256": "2b70668b4c986f9a7edaefefeda6f87c6cde13ae778af902ea12b25718b25bad",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1970,
+    "archiveFiles": 1985,
+    "inventorySha256": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832",
+    "checkedFiles": 912,
+    "guide": {
+      "programs": 900,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "changedPrograms": [
+    "extlibs/xhttp-client/examples/scoped_request.xl"
+  ],
+  "sourceSha256": {}
+}
