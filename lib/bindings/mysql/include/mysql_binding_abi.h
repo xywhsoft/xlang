@@ -99,6 +99,10 @@ int xl_mysql_field_data(void *field, int kind, void **data, size_t *size);
 void *xl_mysql_send_query(void *connection, const char *sql, size_t length);
 int xl_mysql_read_query_result(void *request, int buffered);
 int xl_mysql_local_input_enabled(void *connection);
+typedef int (*XlMysqlLocalRead)(void *, void *, int);
+int xl_mysql_local_chunk(void *block, const char *data, size_t bytes);
+void *xl_mysql_load_local_stream(void *connection, const char *sql, size_t length, const char *name,
+                                 XlMysqlLocalRead reader, void *user);
 void *xl_mysql_load_local(void *connection, const char *sql, size_t length, const char *name,
                           const char *data, size_t bytes);
 void *xl_mysql_query_text(void *connection, const char *sql);

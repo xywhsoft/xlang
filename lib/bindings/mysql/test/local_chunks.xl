@@ -1,0 +1,67 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    string sql = "LOAD DATA LOCAL INFILE 'parts.tsv' INTO TABLE xl_parts"
+    try
+        assert db.query("CREATE TEMPORARY TABLE xl_parts(id INT, label LONGBLOB)").ok()
+        int calls = 0
+        auto empty = db.loadLocalStream(sql, "parts.tsv", func(int capacity) as bytes?
+            calls += 1
+            return null
+        end)
+        assert calls == 1 and empty.ok() and empty.affectedRows == 0
+        auto keep = db.prepare("SELECT 7")
+        auto closeLater = db.prepare("SELECT 13")
+        int blocked = 0
+        int part = 0
+        int width = 0
+        auto result = db.loadLocalStream(sql, "parts.tsv", func(int capacity) as bytes?
+            part += 1
+            assert capacity > 0
+            if part == 1 then
+                try
+                    db.ping()
+                catch RuntimeError
+                    blocked += 1
+                end
+                try
+                    db.close()
+                catch RuntimeError
+                    blocked += 1
+                end
+                try
+                    keep.execute()
+                catch RuntimeError
+                    blocked += 1
+                end
+                closeLater.close()
+                return b"1\tA\0"
+            end
+            if part == 2 then return b"B\n2\t" end
+            if part == 3 then
+                width = capacity
+                return string.bytes(string.repeat("x", capacity))
+            end
+            if part == 4 then return b"\n" end
+            return null
+        end)
+        assert result.ok() and result.affectedRows == 2 and blocked == 3 and part == 5
+        assert not closeLater.ready()
+        assert (keep.execute().cell(0, 0) ?? b"") == b"7"
+        keep.close()
+        auto rows = db.query("SELECT label FROM xl_parts ORDER BY id")
+        assert (rows.cell(0, 0) ?? b"") == b"A\0B"
+        assert (rows.cell(1, 0) ?? b"") == string.bytes(string.repeat("x", width))
+        assert db.loadLocal(sql, "parts.tsv", b"3\tC\n").ok()
+    finally
+        db.close()
+    end
+    println("MySQL local stream boundaries and statement reuse ok")
+end

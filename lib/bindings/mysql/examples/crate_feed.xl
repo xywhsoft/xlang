@@ -1,0 +1,33 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Feed each delivery as it arrives. The connector provides space per read.
+func main(...)
+    auto db = connectDb()
+    try
+        assert db.query("CREATE TEMPORARY TABLE xl_receiving(crate_id VARCHAR(12), units INT)").ok()
+        int index = 0
+        array<string> rows = ["A17\t8\n", "B03\t4\n", "C12\t9\n"]
+        string sql = "LOAD DATA LOCAL INFILE 'crates.tsv' INTO TABLE xl_receiving"
+        auto receipt = db.loadLocalStream(sql, "crates.tsv", func(int capacity) as bytes?
+            if index == rows.length then return null end
+            string row = rows[index]
+            if string.byteLen(row) > capacity then throw ValueError "Split the delivery row before sending" end
+            index += 1
+            return string.bytes(row)
+        end)
+        assert receipt.ok() and receipt.affectedRows == 3
+        auto total = db.query("SELECT COUNT(*), SUM(units) FROM xl_receiving")
+        string crates = Buffer(total.cell(0, 0) ?? b"").text()
+        string units = Buffer(total.cell(0, 1) ?? b"").text()
+        assert crates == "3" and units == "21"
+        println(crates + " crates received, " + units + " units")
+    finally
+        db.close()
+    end
+end

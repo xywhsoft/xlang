@@ -82,6 +82,9 @@ def check(sdk, includes, compiler, target, catalog):
                 'const char *, unsigned int, void *, const char *, const char *, const char *, '
                 'const char *, const char *)')
     bridge_signatures = {
+        'xl_mysql_local_chunk': 'int (*)(void *, const char *, size_t)',
+        'xl_mysql_load_local_stream': ('void *(*)(void *, const char *, size_t, const char *, '
+                                       'int (*)(void *, void *, int), void *)'),
         'xl_mysql_replica_new': 'void *(*)(void)',
         'xl_mysql_replica_close': 'void (*)(void *)',
         'xl_mysql_replica_set': 'int (*)(void *, const char *, unsigned, unsigned, unsigned, int)',

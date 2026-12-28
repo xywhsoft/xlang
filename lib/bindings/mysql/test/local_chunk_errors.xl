@@ -1,0 +1,64 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    string sql = "LOAD DATA LOCAL INFILE 'crate.tsv' INTO TABLE xl_crate"
+    try
+        assert db.query("CREATE TEMPORARY TABLE xl_crate(id INT)").ok()
+        int calls = 0
+        mysql.LocalReader never = func(int capacity) as bytes?
+            calls += 1
+            return null
+        end
+        assert not db.loadLocalStream(sql, "different.tsv", never).ok()
+        assert not db.loadLocalStream("SELECT 1", "crate.tsv", never).ok()
+        assert calls == 0 and db.ping()
+        int rejected = 0
+        for name in ["", "crate.tsv\0bad"]
+            try
+                db.loadLocalStream(sql, name, never)
+            catch ValueError
+                rejected += 1
+            end
+        end
+        for mode in [0, 1, 2]
+            int step = 0
+            try
+                db.loadLocalStream(sql, "crate.tsv", func(int capacity) as bytes?
+                    step += 1
+                    if mode == 0 then return b"" end
+                    if mode == 1 then return string.bytes(string.repeat("x", capacity + 1)) end
+                    if step == 1 then return b"8\n" end
+                    throw RangeError "Input interrupted"
+                end)
+            catch RangeError interrupted
+                assert mode == 2 and step == 2
+                rejected += 1
+            catch ValueError invalid
+                assert mode < 2
+                rejected += 1
+            end
+            assert db.ping()
+        end
+        assert rejected == 5 and calls == 0
+        // A prefix may already have been applied. Reset the temporary test table.
+        assert db.query("DELETE FROM xl_crate").ok()
+        int step = 0
+        auto retry = db.loadLocalStream(sql, "crate.tsv", func(int capacity) as bytes?
+            step += 1
+            if step == 1 then return b"9\n" end
+            return null
+        end)
+        assert retry.ok() and retry.affectedRows == 1
+        assert (db.query("SELECT SUM(id) FROM xl_crate").cell(0, 0) ?? b"") == b"9"
+    finally
+        db.close()
+    end
+    println("MySQL local stream errors and recovery ok")
+end

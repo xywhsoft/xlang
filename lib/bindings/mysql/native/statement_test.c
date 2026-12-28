@@ -546,6 +546,86 @@ static void test_connection_attributes(void)
     xl_mysql_attributes_close(NULL);
 }
 
+typedef struct {
+    int calls;
+    int fail;
+    void *session;
+} LocalTestSource;
+
+static int read_local_block(void *user, void *block, int capacity)
+{
+    LocalTestSource *source = user;
+    assert(capacity >= 3);
+    if (source->session) assert(xl_mysql_busy(source->session));
+    ++source->calls;
+    if (source->calls > 1) return 0;
+    if (source->fail) return -1;
+    assert(xl_mysql_local_chunk(block, "xyz", (size_t)capacity + 1) == -1);
+    assert(xl_mysql_local_chunk(block, NULL, 1) == -1);
+    assert(xl_mysql_local_chunk(block, "", 0) == -1);
+    int sent = xl_mysql_local_chunk(block, "A\0B", 3);
+    assert(xl_mysql_local_chunk(block, "C", 1) == -1);
+    return sent;
+}
+
+static void test_local_blocks(void *db, int transfer)
+{
+    LocalTestSource source = {0};
+    MysqlLocalInput input = {.name = "input", .reader = read_local_block, .user = &source};
+    char buffer[] = "-----";
+    void *info;
+    assert(!local_input_init(&info, "input", &input));
+    assert(local_input_read(info, buffer + 1, 3) == 3);
+    assert(!memcmp(buffer, "-A\0B-", 5));
+    assert(!local_input_read(info, buffer, 3) && input.eof && source.calls == 2);
+    assert(!local_input_read(info, buffer, 3) && source.calls == 2);
+    local_input_end(info);
+    assert(local_input_read(info, buffer, 3) == -1);
+
+    source = (LocalTestSource){.fail = 1};
+    input = (MysqlLocalInput){.name = "input", .reader = read_local_block, .user = &source};
+    assert(!local_input_init(&info, "input", &input));
+    assert(local_input_read(info, buffer, 3) == -1 && input.callback_failed);
+    assert(local_input_read(info, buffer, 3) == -1 && source.calls == 1);
+    local_input_end(info);
+
+    source = (LocalTestSource){.session = db};
+    size_t before = live;
+    fail_after = 1;
+    assert(!xl_mysql_load_local_stream(db, "SELECT 1", 8, "input", read_local_block, &source));
+    assert(!fail_after && live == before && !source.calls && !xl_mysql_busy(db));
+    void *result = xl_mysql_load_local_stream(db, "SELECT 1", 8, "input", read_local_block, &source);
+    assert(result && xl_mysql_code(result) && !source.calls && !xl_mysql_busy(db));
+    xl_mysql_dispose(result);
+    assert(live == before);
+    if (!transfer) return;
+
+    const char ddl[] = "CREATE TEMPORARY TABLE xl_stream_alloc(label VARBINARY(8))";
+    const char load[] = "LOAD DATA LOCAL INFILE 'input' INTO TABLE xl_stream_alloc";
+    result = xl_mysql_query(db, ddl, sizeof(ddl) - 1);
+    assert(result && !xl_mysql_code(result));
+    xl_mysql_dispose(result);
+    MYSQL *client = ((MysqlConnection *)db)->client;
+    const struct st_mysql_options saved = client->options;
+    for (int i = 0; i < 8; ++i) {
+        source = (LocalTestSource){.session = db, .fail = i % 2};
+        result = xl_mysql_load_local_stream(db, load, sizeof(load) - 1, "input", read_local_block, &source);
+        if (source.fail) {
+            assert(!result && source.calls == 1);
+        } else {
+            assert(result && !xl_mysql_code(result) && source.calls == 2 && xl_mysql_affected(result) == 1);
+            xl_mysql_dispose(result);
+        }
+        assert(!xl_mysql_busy(db) && live == before);
+        assert(client->options.local_infile_init == saved.local_infile_init &&
+               client->options.local_infile_read == saved.local_infile_read &&
+               client->options.local_infile_end == saved.local_infile_end &&
+               client->options.local_infile_error == saved.local_infile_error &&
+               client->options.local_infile_userdata == saved.local_infile_userdata);
+        assert(!mysql_ping(client));
+    }
+}
+
 static void test_local_input(void *db)
 {
     const char data[] = "A\0BC";
@@ -1058,6 +1138,16 @@ int main(int argc, char **argv)
                              setting("XLANG_MYSQL_SOCKET", ""), 5);
     if (!xl_mysql_ready(db)) fprintf(stderr, "MySQL fixture connection: %s\n", xl_mysql_connection_error(db));
     assert(xl_mysql_ready(db));
+    if (argc == 2 && !strcmp(argv[1], "--local-only")) {
+        test_local_input(db);
+        test_local_blocks(db, 1);
+        assert(!((MysqlConnection *)db)->statements);
+        xl_mysql_close(db);
+        assert(!live);
+        mysql_library_end();
+        puts("MySQL local callbacks restored after success and failure");
+        return 0;
+    }
     int bulk_only = argc == 2 && !strcmp(argv[1], "--bulk-only");
     assert(argc == 1 || bulk_only);
     test_metrics(db);
@@ -1071,6 +1161,7 @@ int main(int argc, char **argv)
     test_split_query(db);
     if (!bulk_only) test_catalog(db);
     test_connection_attributes();
+    test_local_blocks(db, 0);
     test_local_input(db);
     test_bulk(db, bulk_only);
     test_async_batch(bulk_only, 0);

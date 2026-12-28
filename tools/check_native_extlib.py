@@ -198,7 +198,7 @@ def main():
     mysql_subset.add_argument('--mysql-attributes-only', action='store_true',
                               help='Run connection attribute checks without stored procedures')
     mysql_subset.add_argument('--mysql-local-only', action='store_true',
-                              help='Run the in-memory LOAD DATA cases on a local-import test server')
+                              help='Run fixed and streamed LOAD DATA cases on a local-import test server')
     mysql_subset.add_argument('--mysql-pending-only', action='store_true',
                               help='Run split query, catalog and server option checks without stored procedures')
     mysql_subset.add_argument('--mysql-direct-only', action='store_true',
@@ -889,6 +889,10 @@ def main():
                           'test/attribute_errors.xl': 'MySQL attribute guards ok',
                           'test/attribute_sessions.xl': 'MySQL session attributes ok',
                           'examples/batch_tags.xl': 'Receiving B-14\nPacking B-15'})
+        if 'test/local_chunks.xl' in metadata['coverage']['tests']:
+            cases.update({'test/local_chunks.xl': 'MySQL local stream boundaries and statement reuse ok',
+                          'test/local_chunk_errors.xl': 'MySQL local stream errors and recovery ok',
+                          'examples/crate_feed.xl': '3 crates received, 21 units'})
         if 'test/local_input.xl' in metadata['coverage']['tests']:
             cases.update({'test/local_input.xl': 'MySQL counted local input and reuse ok',
                           'test/local_input_errors.xl': 'MySQL local input rejection and recovery ok',
@@ -987,8 +991,10 @@ def main():
     if args.mysql_local_only:
         if 'test/local_input.xl' not in cases:
             parser.error('The package has no local input cases')
-        cases = {key: cases[key] for key in ('test/local_input.xl', 'test/local_input_errors.xl',
-                                             'examples/inbound_csv.xl')}
+        selected = ['test/local_input.xl', 'test/local_input_errors.xl', 'examples/inbound_csv.xl']
+        if 'test/local_chunks.xl' in cases:
+            selected.extend(['test/local_chunks.xl', 'test/local_chunk_errors.xl', 'examples/crate_feed.xl'])
+        cases = {key: cases[key] for key in selected}
     if args.mysql_pending_only:
         if 'test/pending_query.xl' not in cases:
             parser.error('The package has no split query cases')
