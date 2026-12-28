@@ -1,0 +1,59 @@
+import glad
+
+// Write the two live status colours at the offsets from the linked program.
+func palette(glad.UniformBlock block) as glad.Memory
+    if block.name != "Status" or block.members.length != 1 then throw ValueError "Expected the Status block" end
+    auto colors = block.members[0]
+    if colors.name != "lights[0]" or colors.kind != glad.GL_FLOAT_VEC4 or colors.elements != 2 or colors.arrayStride < 16 then
+        throw ValueError "Expected two status colours"
+    end
+    auto pixels = glad.Memory(block.byteSize)
+    int left = colors.offset
+    int right = left + colors.arrayStride
+    for offset in [left, right]
+        pixels.writeFloat(offset, 0)
+        pixels.writeFloat(offset + 4, 0)
+        pixels.writeFloat(offset + 8, 0)
+        pixels.writeFloat(offset + 12, 1)
+    end
+    pixels.writeFloat(left + 4, 1)
+    pixels.writeFloat(right, 1)
+    return pixels
+end
+
+func main(...)
+    auto window = glad.Context(32, 16, "Packing stations", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nconst vec2 p[3]=vec2[3](vec2(-1,-1),vec2(3,-1),vec2(-1,3));\nvoid main(){ gl_Position=vec4(p[gl_VertexID],0,1); }"
+    string fragment = "#version 330 core\nlayout(std140) uniform Status { vec4 lights[2]; };\nout vec4 pixel;\nvoid main(){ pixel=lights[gl_FragCoord.x<16.0 ? 0 : 1]; }"
+    auto linked = gl.buildProgram(vertex, fragment)
+    auto ids = glad.Memory(8)
+    gl.glGenVertexArrays(1, ids.pointer())
+    gl.glGenBuffers(1, ids.pointer(4))
+    try
+        assert linked.ok()
+        auto blocks = gl.activeUniformBlocks(linked.program)
+        assert blocks.length == 1
+        auto block = blocks[0]
+        auto data = palette(block)
+        gl.glBindBuffer(glad.GL_UNIFORM_BUFFER, ids.readUInt(4))
+        gl.glBufferData(glad.GL_UNIFORM_BUFFER, c_ssize(data.size()), data.pointer(), glad.GL_STATIC_DRAW)
+        data.close()
+        gl.glBindBufferBase(glad.GL_UNIFORM_BUFFER, c_uint(block.binding), ids.readUInt(4))
+        gl.glBindVertexArray(ids.readUInt())
+        gl.glUseProgram(linked.program)
+        gl.glViewport(0, 0, 32, 16)
+        window.clear(0, 0, 0)
+        gl.glDrawArrays(glad.GL_TRIANGLES, 0, 3)
+        assert window.pixel(8, 8) == 65280 and window.pixel(24, 8) == 16711680
+        assert gl.glGetError() == glad.GL_NO_ERROR
+        println("Station A ready in green, station B stopped in red")
+    finally
+        gl.glUseProgram(0)
+        gl.glDeleteBuffers(1, ids.pointer(4))
+        gl.glDeleteVertexArrays(1, ids.pointer())
+        gl.glDeleteProgram(linked.program)
+        ids.close()
+        window.close()
+    end
+end

@@ -151,6 +151,27 @@ Keep that window alive and current while using the address.
   名称预算不含结尾零字节。预算不足、程序失效或未链接时抛出 `ValueError`。
   查询不会调用 `glUseProgram`。关闭窗口后仍可读快照，重新链接后须重新查询位置。
 
+## 按 uniform 块布局填充缓冲区
+
+[工位状态灯](examples/status_palette.xl)从链接程序中取得 `Status` 块，核对 `lights[0]` 是两个
+`vec4` 的数组。根据偏移和步幅写入绿色与红色，上传到块当前使用的绑定点，再读回两个工位的像素。
+运行时需要支持 OpenGL 3.3 的桌面。
+
+- `gl.activeUniformBlocks(program, maxBlocks=256, maxMembers=4096, maxNameBytes=65536)`
+  返回命名块的快照。普通 uniform 仍用 `activeUniforms` 查询。块的 `index` 用于
+  `glUniformBlockBinding`，`binding` 是查询时的缓冲区绑定点，`byteSize` 是驱动报告的最小容量。
+  修改绑定不会改变旧快照，重新链接后需要重新查询。
+- `members` 中每项的 `index` 对应整个程序的活跃 uniform 索引。按 `name` 查找，
+  用 `kind`、`elements` 核对 GL 类型和元素数量。名称保留驱动返回的数组下标和限定符。
+- `offset` 从块起点算起。数组元素间隔用 `arrayStride`。矩阵的 `rowMajor` 为真时
+  `matrixStride` 是相邻行的间隔，否则是相邻列的间隔。以上距离均为字节数。
+  非数组成员的数组步幅、非矩阵成员的矩阵步幅均为零。
+  详见 [Khronos 对 uniform 缓冲区的规定](https://registry.khronos.org/OpenGL/extensions/ARB/ARB_uniform_buffer_object.txt)。
+- 成员数预算按所有块合计，名称长度按每个块名或成员名单独限制，均不包含结尾零字节。
+  预算为负、预算不足或程序未链接时抛出 `ValueError`。无命名块时返回空数组。
+  [布局测试](test/uniform_blocks.xl)检查两种矩阵排列、数组和绑定变更。
+  [边界测试](test/uniform_block_errors.xl)检查恰好够用的预算和错误后再次查询。
+
 ## 从 RGBA 像素上传货位图
 
 [拣货格](examples/pick_grid.xl)按从上到下的顺序写入四个货位，把纹理接到读取帧缓冲，

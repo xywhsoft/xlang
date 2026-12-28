@@ -1,0 +1,42 @@
+import glad
+
+func rejected(glad.GL gl, c_uint program, int blocks, int members, int nameBytes) as bool
+    try
+        gl.activeUniformBlocks(program, blocks, members, nameBytes)
+    catch ValueError
+        return true
+    end
+    return false
+end
+
+func main(...)
+    auto window = glad.Context(16, 16, "Block budgets", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nvoid main(){ gl_Position=vec4(1); }"
+    auto plain = gl.buildProgram(vertex, "#version 330 core\nuniform vec4 plainColor; out vec4 color; void main(){ color=plainColor; }")
+    assert plain.ok() and gl.activeUniformBlocks(plain.program, 0, 0, 0).length == 0
+    gl.glDeleteProgram(plain.program)
+    auto empty = gl.glCreateProgram()
+    assert rejected(gl, empty, 2, 2, 16)
+    gl.glDeleteProgram(empty)
+    assert rejected(gl, 0, 2, 2, 16)
+    string fragment = "#version 330 core\nlayout(std140) uniform Font { vec4 shade; };\nlayout(std140) uniform Gloss { vec4 strength; };\nout vec4 color; void main(){ color=shade+strength; }"
+    auto shader = gl.buildProgram(vertex, fragment)
+    assert shader.ok()
+    c_uint id = shader.program
+    assert rejected(gl, id, -1, 2, 8) and rejected(gl, id, 2, -1, 8) and rejected(gl, id, 2, 2, -1)
+    assert rejected(gl, id, 1, 2, 8) and rejected(gl, id, 2, 1, 8)
+    assert rejected(gl, id, 2, 2, 3) and rejected(gl, id, 2, 2, 7)
+    assert gl.activeUniformBlocks(id, 2, 2, 8).length == 2
+    gl.glDeleteProgram(id)
+    assert rejected(gl, id, 2, 2, 8) and gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    bool closed = false
+    try
+        gl.activeUniformBlocks(id)
+    catch RuntimeError
+        closed = true
+    end
+    assert closed
+    println("GLAD uniform block budgets and cleanup ok")
+end

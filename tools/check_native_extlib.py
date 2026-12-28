@@ -734,6 +734,10 @@ def main():
                  'test/resolver.xl': 'GLAD resolver ok',
                  'test/memory.xl': 'GLAD client memory ok',
                  'test/lifetime.xl': 'GLAD dispatch lifetime ok'}
+        if 'test/uniform_blocks.xl' in metadata['coverage']['tests']:
+            cases.update({'test/uniform_blocks.xl': 'GLAD uniform offsets, strides and block bindings ok',
+                          'test/uniform_block_errors.xl': 'GLAD uniform block budgets and cleanup ok',
+                          'examples/status_palette.xl': 'Station A ready in green, station B stopped in red'})
         if 'test/program_inputs.xl' in metadata['coverage']['tests']:
             cases.update({'test/program_inputs.xl': 'GLAD active input snapshots ok',
                           'test/program_input_errors.xl': 'GLAD reflection budgets and link state ok',

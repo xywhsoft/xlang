@@ -410,6 +410,26 @@ export class ProgramInput
     int location
 end
 
+// Block members are addressed in bytes, not by glUniform locations.
+export class UniformMember
+    string name
+    int index
+    int elements
+    c_uint kind
+    int offset
+    int arrayStride
+    int matrixStride
+    bool rowMajor
+end
+
+export class UniformBlock
+    string name
+    int index
+    int binding
+    int byteSize
+    array<UniformMember> members = []
+end
+
 export class GL
     private _State? state
 
@@ -514,6 +534,15 @@ export class GL
         return value
     end
 
+    private func inputName(Memory text, int length) as string
+        if length <= 0 or length >= text.size() then throw RuntimeError "Invalid program input name length" end
+        point copy = _read(text.pointer(), c_size(length + 1))
+        if copy == null then throw RuntimeError "Cannot copy program input name" end
+        string name = cstring.take(copy, length, _free)
+        _validateName(name)
+        return name
+    end
+
     // The driver counts the trailing NUL in MAX_LENGTH, but excludes it
     // from the length written for each name. Never query a truncated name.
     private func activeInputs(c_uint program, bool uniforms, int maxInputs, int maxNameBytes) as array<ProgramInput>
@@ -548,16 +577,12 @@ export class GL
                         self.glGetActiveAttrib(program, c_uint(i), c_int(capacity), fields.pointer(), fields.pointer(4), fields.pointer(8), text.pointer())
                     end
                     int length = int(fields.readInt())
-                    if length <= 0 or length >= capacity then throw RuntimeError "Invalid program input name length" end
                     auto item = ProgramInput()
                     item.index = i
                     item.elements = int(fields.readInt(4))
                     item.kind = fields.readUInt(8)
                     if item.elements < 1 or item.kind == 0 then throw RuntimeError "Invalid program input description" end
-                    point copy = _read(text.pointer(), c_size(length + 1))
-                    if copy == null then throw RuntimeError "Cannot copy program input name" end
-                    item.name = cstring.take(copy, length, _free)
-                    _validateName(item.name)
+                    item.name = self.inputName(text, length)
                     if uniforms then
                         item.location = int(self.glGetUniformLocation(program, text.pointer()))
                     else
@@ -581,6 +606,105 @@ export class GL
 
     func activeUniforms(c_uint program, int maxInputs=4096, int maxNameBytes=65536) as array<ProgramInput>
         return self.activeInputs(program, true, maxInputs, maxNameBytes)
+    end
+
+    private func blockInt(c_uint program, c_uint index, c_uint key, Memory field) as int
+        field.writeInt(0, -1)
+        self.glGetActiveUniformBlockiv(program, index, key, field.pointer())
+        int value = int(field.readInt())
+        if value < 0 then throw RuntimeError "Cannot read uniform block information" end
+        return value
+    end
+
+    private func nameBuffer(int capacity, int limit) as Memory
+        if capacity < 2 then throw RuntimeError "Invalid uniform name capacity" end
+        if capacity - 1 > limit then throw ValueError "Uniform name exceeds budget" end
+        return Memory(capacity)
+    end
+
+    // The first column holds program-wide uniform indices. Query the remaining
+    // columns in that order, even if the driver sorted members differently.
+    private func blockMembers(c_uint program, UniformBlock block, int count, int uniformCount, int nameLimit, Memory fields)
+        if count == 0 then return end
+        if count > uniformCount then throw RuntimeError "Invalid uniform block member count" end
+        int width = count * 4
+        auto columns = Memory(width * 6)
+        try
+            self.glGetActiveUniformBlockiv(program, c_uint(block.index), GL_UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES, columns.pointer())
+            for i in range(count)
+                int index = int(columns.readInt(i * 4))
+                if index < 0 or index >= uniformCount then throw RuntimeError "Invalid uniform member index" end
+            end
+            c_int n = c_int(count)
+            self.glGetActiveUniformsiv(program, n, columns.pointer(), GL_UNIFORM_NAME_LENGTH, columns.pointer(width))
+            self.glGetActiveUniformsiv(program, n, columns.pointer(), GL_UNIFORM_OFFSET, columns.pointer(width * 2))
+            self.glGetActiveUniformsiv(program, n, columns.pointer(), GL_UNIFORM_ARRAY_STRIDE, columns.pointer(width * 3))
+            self.glGetActiveUniformsiv(program, n, columns.pointer(), GL_UNIFORM_MATRIX_STRIDE, columns.pointer(width * 4))
+            self.glGetActiveUniformsiv(program, n, columns.pointer(), GL_UNIFORM_IS_ROW_MAJOR, columns.pointer(width * 5))
+            for i in range(count)
+                int pos = i * 4
+                auto item = UniformMember()
+                item.index = int(columns.readInt(pos))
+                item.offset = int(columns.readInt(width * 2 + pos))
+                item.arrayStride = int(columns.readInt(width * 3 + pos))
+                item.matrixStride = int(columns.readInt(width * 4 + pos))
+                item.rowMajor = columns.readInt(width * 5 + pos) != 0
+                if item.offset < 0 or item.offset >= block.byteSize or item.arrayStride < 0 or item.matrixStride < 0 then
+                    throw RuntimeError "Invalid uniform member layout"
+                end
+                auto text = self.nameBuffer(int(columns.readInt(width + pos)), nameLimit)
+                try
+                    fields.writeInt(0, 0)
+                    self.glGetActiveUniform(program, c_uint(item.index), c_int(text.size()), fields.pointer(), fields.pointer(4), fields.pointer(8), text.pointer())
+                    item.name = self.inputName(text, int(fields.readInt()))
+                    item.elements = int(fields.readInt(4))
+                    item.kind = fields.readUInt(8)
+                    if item.elements < 1 or item.kind == 0 then throw RuntimeError "Invalid uniform member type" end
+                finally
+                    text.close()
+                end
+                block.members.push(item)
+            end
+        finally
+            columns.close()
+        end
+    end
+
+    func activeUniformBlocks(c_uint program, int maxBlocks=256, int maxMembers=4096, int maxNameBytes=65536) as array<UniformBlock>
+        if maxBlocks < 0 or maxMembers < 0 or maxNameBytes < 0 then throw ValueError "Negative uniform block budget" end
+        if self.glIsProgram(program) == 0 then throw ValueError "Unknown OpenGL program" end
+        array<UniformBlock> result = []
+        auto fields = Memory(12)
+        try
+            if self.programInt(program, GL_LINK_STATUS, fields) == 0 then throw ValueError "Program is not linked" end
+            int count = self.programInt(program, GL_ACTIVE_UNIFORM_BLOCKS, fields)
+            if count > maxBlocks then throw ValueError "Too many uniform blocks" end
+            int uniformCount = self.programInt(program, GL_ACTIVE_UNIFORMS, fields)
+            int remaining = maxMembers
+            for i in range(count)
+                c_uint index = c_uint(i)
+                int members = self.blockInt(program, index, GL_UNIFORM_BLOCK_ACTIVE_UNIFORMS, fields)
+                if members > remaining then throw ValueError "Too many uniform block members" end
+                remaining -= members
+                auto block = UniformBlock()
+                block.index = i
+                block.binding = self.blockInt(program, index, GL_UNIFORM_BLOCK_BINDING, fields)
+                block.byteSize = self.blockInt(program, index, GL_UNIFORM_BLOCK_DATA_SIZE, fields)
+                auto text = self.nameBuffer(self.blockInt(program, index, GL_UNIFORM_BLOCK_NAME_LENGTH, fields), maxNameBytes)
+                try
+                    fields.writeInt(0, 0)
+                    self.glGetActiveUniformBlockName(program, index, c_int(text.size()), fields.pointer(), text.pointer())
+                    block.name = self.inputName(text, int(fields.readInt()))
+                finally
+                    text.close()
+                end
+                self.blockMembers(program, block, members, uniformCount, maxNameBytes, fields)
+                result.push(block)
+            end
+        finally
+            fields.close()
+        end
+        return result
     end
 
     private func recordBuild(c_uint id, bool program, ShaderLog report, int limit)

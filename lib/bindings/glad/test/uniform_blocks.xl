@@ -1,0 +1,54 @@
+import glad
+
+func main(...)
+    auto window = glad.Context(24, 24, "Uniform layout", false)
+    auto gl = window.api()
+    string vertex = "#version 330 core\nlayout(std140) uniform View { mat4 transform; };\nin vec4 pointIn;\nvoid main(){ gl_Position=transform*pointIn; }"
+    string fragment = "#version 330 core\nlayout(std140,row_major) uniform Paint { vec4 inks[2]; mat2x3 tone; };\nuniform float alpha;\nout vec4 pixel;\nvoid main(){ pixel=vec4(tone*(inks[0].rg+inks[1].rg),alpha); }"
+    auto linked = gl.buildProgram(vertex, fragment)
+    assert linked.ok()
+    auto blocks = gl.activeUniformBlocks(linked.program, 2, 3, 9)
+    auto uniforms = gl.activeUniforms(linked.program)
+    assert blocks.length == 2 and uniforms.length == 4
+    int seen = 0
+    for block in blocks
+        assert block.binding == 0
+        gl.glUniformBlockBinding(linked.program, c_uint(block.index), c_uint(block.index + 1))
+        if block.name == "Paint" then
+            assert block.byteSize == 80 and block.members.length == 2
+        else
+            assert block.name == "View" and block.byteSize == 64 and block.members.length == 1
+        end
+        for item in block.members
+            auto source = uniforms[item.index]
+            assert source.name == item.name and source.location == -1
+            assert source.kind == item.kind and source.elements == item.elements
+            if item.name == "transform" then
+                assert block.name == "View" and item.kind == glad.GL_FLOAT_MAT4
+                assert item.offset == 0 and item.matrixStride == 16 and not item.rowMajor
+                assert item.arrayStride == 0 and item.elements == 1
+                seen += 1
+            elseif item.name == "inks[0]" then
+                assert block.name == "Paint" and item.kind == glad.GL_FLOAT_VEC4
+                assert item.offset == 0 and item.arrayStride == 16 and item.elements == 2
+                assert item.matrixStride == 0 and not item.rowMajor
+                seen += 2
+            elseif item.name == "tone" then
+                assert block.name == "Paint" and item.kind == glad.GL_FLOAT_MAT2x3
+                assert item.offset == 32 and item.matrixStride == 16 and item.rowMajor
+                assert item.arrayStride == 0 and item.elements == 1
+                seen += 4
+            end
+        end
+    end
+    assert seen == 7
+    auto rebound = gl.activeUniformBlocks(linked.program)
+    gl.glDeleteProgram(linked.program)
+    assert gl.glGetError() == glad.GL_NO_ERROR
+    window.close()
+    for group in rebound
+        assert group.binding == group.index + 1 and blocks[group.index].binding == 0
+        assert group.name == blocks[group.index].name and group.members[0].name != ""
+    end
+    println("GLAD uniform offsets, strides and block bindings ok")
+end
