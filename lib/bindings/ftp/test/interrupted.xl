@@ -1,10 +1,32 @@
 import ftp
 
+func interruptedResume(int port, string prefix)
+    for mode in ["nosize","badsize","huge","long","norest","refused","ignored","short","incomplete"]
+        auto client = ftp.Client("127.0.0.1",port,10000)
+        string name = prefix + mode
+        assert file.writeText(name,"old")
+        try
+            client.login(mode,"")
+            assert client.pwd() == "/test\"path"
+            client.resumeDownload("partial",name)
+            assert false, "invalid restart accepted"
+        catch ValueError problem
+            assert mode == "long" and client.connected()
+        catch IOError problem
+            bool before = mode == "nosize" or mode == "badsize" or mode == "huge" or mode == "norest"
+            assert mode != "long" and client.connected() == before
+        finally
+            client.close()
+        end
+        assert file.readText(name) == "old"
+    end
+end
+
 func main(...) as int
     int port = int(arg[1])
     for mode in ["abort", "drop", "invalid", "timeout"]
-        int timeout = 5000
-        if mode == "timeout" then timeout = 500 end
+        int timeout = 15000
+        if mode == "timeout" then timeout = 3000 end
         auto client = ftp.Client("127.0.0.1", port, timeout)
         string filename = string(arg[2]) + mode
         assert file.writeText(filename, "old")
@@ -26,5 +48,6 @@ func main(...) as int
         end
         assert not client.connected() and file.readText(filename) == "old"
     end
+    interruptedResume(port,string(arg[2]))
     return 0
 end

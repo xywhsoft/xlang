@@ -229,16 +229,46 @@ export class Client
         end
     end
 
+    // TYPE I 在登录时选定，SIZE 和 REST 都使用字节数。
+    private func remoteSize(string remote, uint64 until) as int
+        auto result = self.command("SIZE " + remote, until)
+        expectReply(result, 213)
+        string value = result.text
+        int n = string.byteLen(value)
+        if n > 19 or (n == 19 and value > "9223372036854775807") then throw IOError "FTP size out of range" end
+        int size = decimal(value, 19)
+        if size < 0 then throw IOError "Invalid FTP size" end
+        return size
+    end
+
+    func size(string remote) as int
+        safeArgument(remote)
+        return self.remoteSize(remote, self.deadline())
+    end
+
     // Do not reuse the command channel if we fail between the preliminary and final replies.
     private func transfer(string request, IoReader? source, File? target) as bytes
-        uint64 until = self.deadline()
+        return self.moveData(request, source, target, self.deadline(), 0, -1, null)
+    end
+
+    private func moveData(string request, IoReader? source, File? target, uint64 until, int offset,
+                          int expectedBytes, Sha256? digest) as bytes
         auto data = self.passive(until)
         auto collected = Buffer()
         bool pending = false
         try
+            if offset > 0
+                // 一旦 REST 成功，RETR 未完成就关闭会话，避免偏移影响下一次传输。
+                auto restart = self.command("REST " + string(offset), until)
+                if restart.code != 350
+                    pending = restart.code < 400
+                    throw IOError "FTP restart refused " + string(restart.code)
+                end
+                pending = true
+            end
             auto first = self.command(request, until)
             if first.code != 125 and first.code != 150
-                pending = first.code < 200 or (first.code >= 300 and first.code < 400)
+                pending = pending or first.code < 200 or (first.code >= 300 and first.code < 400)
                 throw IOError "FTP transfer refused " + string(first.code)
             end
             pending = true
@@ -260,7 +290,9 @@ export class Client
                     bytes part = data.recv(65536, remaining(until))
                     if part.length == 0 then break end
                     total += part.length
+                    if expectedBytes >= 0 and total > expectedBytes then throw IOError "FTP download exceeds SIZE" end
                     if total > self.limit then throw ValueError "FTP download exceeds transfer limit" end
+                    if digest != null then digest.update(part) end
                     if target != null
                         if target.writeAll(part) != part.length then throw IOError "FTP file write failed" end
                     elseif not collected.append(part)
@@ -270,6 +302,7 @@ export class Client
             end
             auto last = self.reply(until)
             if last.code != 226 and last.code != 250 then throw IOError "FTP transfer incomplete " + string(last.code) end
+            if expectedBytes >= 0 and total != expectedBytes then throw IOError "FTP download shorter than SIZE" end
             pending = false
             return collected.toBytes()
         finally
@@ -297,23 +330,79 @@ export class Client
         return self.transfer("RETR " + remote, null, null)
     end
 
-    func downloadFile(string remote, string localPath)
+    // 复制原本的前缀到同目录临时文件，失败时不改动调用方提供的文件。
+    private func copyPrefix(string target, File output, int size, Sha256? digest) as int
+        auto input = io.openReader(target)
+        try
+            int offset = input.size()
+            if offset < 0 or offset > size then throw ValueError "FTP local prefix exceeds remote file size" end
+            int copied = 0
+            while true
+                bytes part = input.read(65536)
+                if part.length == 0 then break end
+                copied += part.length
+                if copied > offset then throw IOError "FTP local prefix grew while reading" end
+                if output.writeAll(part) != part.length then throw IOError "FTP prefix write failed" end
+                if digest != null then digest.update(part) end
+            end
+            if copied != offset then throw IOError "FTP local prefix size changed" end
+            return offset
+        finally
+            input.close()
+        end
+    end
+
+    private func saveDownload(string remote, string localPath, bool resume, string expectedSha256) as int
         safeArgument(remote)
         string target = path.abs(localPath)
+        uint64 until = self.deadline()
+        int size = -1
+        Sha256? digest = null
+        if resume
+            if expectedSha256 != ""
+                if string.byteLen(expectedSha256) != 64 then throw ValueError "Invalid FTP SHA-256" end
+                for c in string.bytes(expectedSha256)
+                    if not ((c >= 48 and c <= 57) or (c >= 65 and c <= 70) or (c >= 97 and c <= 102))
+                        throw ValueError "Invalid FTP SHA-256"
+                    end
+                end
+                digest = crypto.sha256Stream()
+            end
+            size = self.remoteSize(remote, until)
+            if size > self.limit then throw ValueError "FTP download exceeds transfer limit" end
+        end
         auto output = file.temp(path.dir(target), "ftp-", ".tmp")
         string staging = output.tempPath
         bool published = false
         try
-            self.transfer("RETR " + remote, null, output)
+            int offset = 0
+            bool existing = resume and file.exists(target)
+            if existing then offset = self.copyPrefix(target, output, size, digest) end
+            if not existing or offset < size
+                self.moveData("RETR " + remote, null, output, until, offset, size - offset, digest)
+            end
+            if digest != null and digest.hex() != string.lower(expectedSha256)
+                throw ValueError "FTP SHA-256 mismatch"
+            end
+            if existing and offset == size then return 0 end
             if not output.keep() or not output.close() then throw IOError "Cannot close FTP download" end
             if not file.replace(staging, target) then throw IOError "Cannot publish FTP download" end
             published = true
+            return size - offset
         finally
             if not published
                 output.close()
                 if file.exists(staging) then file.delete(staging) end
             end
         end
+    end
+
+    func downloadFile(string remote, string localPath)
+        self.saveDownload(remote, localPath, false, "")
+    end
+
+    func resumeDownload(string remote, string localPath, string expectedSha256="") as int
+        return self.saveDownload(remote, localPath, true, expectedSha256)
     end
 
     private func store(string remote, IoReader source)

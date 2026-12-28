@@ -14,7 +14,7 @@ import tarfile
 import tempfile
 import threading
 
-from check_ml_extlibs import (PLATFORM, ROOT, archive_package, compiler_identity, download, sha, tree, verify)
+from check_ml_extlibs import (PLATFORM, ROOT, EXPECTED, archive_package, compiler_identity, download, sha, tree, verify)
 
 
 BINDING = ROOT / "lib/bindings/ftp"
@@ -54,7 +54,7 @@ class Faults(socketserver.StreamRequestHandler):
         return self.rfile.readline(8192).decode("ascii").rstrip("\r\n")
 
     def handle(self):
-        self.connection.settimeout(15)
+        self.connection.settimeout(25)
         self.send("120 Wait")
         self.send("220-Welcome")
         self.send("200 This line does not terminate the greeting")
@@ -78,17 +78,42 @@ class Faults(socketserver.StreamRequestHandler):
         if self.request_line() != "PWD":
             return
         self.send('257 "/test""path" is current')
+        restart = mode not in ("abort", "drop")
+        if restart:
+            if self.request_line() != "SIZE partial":
+                return
+            fail = {"nosize": "502 No SIZE", "badsize": "213 -1",
+                    "huge": "213 9223372036854775808", "long": "213 2"}
+            if mode in fail:
+                self.send(fail[mode])
+                self.server.observed.append(mode)
+                return
+            self.send("213 9")
         if self.request_line() != "EPSV":
             return
         with socket.create_server((HOST, 0)) as listener:
-            listener.settimeout(12)
+            listener.settimeout(20)
             self.send(f"229 Passive (|||{listener.getsockname()[1]}|)")
             data, _ = listener.accept()
             with data:
+                if restart:
+                    if self.request_line() != "REST 3":
+                        return
+                    if mode == "norest":
+                        self.send("502 No restart")
+                        self.server.observed.append(mode)
+                        return
+                    self.send("350 Restart accepted")
                 if self.request_line() != "RETR partial":
                     return
+                if mode == "refused":
+                    self.send("550 Not available")
+                    self.server.observed.append(mode)
+                    return
                 self.send("150 Data")
-                data.sendall(b"partial")
+                data.sendall({"ignored": b"old123456", "short": b"1234", "incomplete": b"123456"}.get(mode, b"partial"))
+        if restart and mode != "incomplete":
+            self.send("226 Done")
         if mode == "abort":
             self.send("426 Transfer aborted")
         self.server.observed.append(mode)
@@ -103,11 +128,15 @@ def peers(work):
 
     config_logging(level=logging.ERROR)
     uploads = []
-    counts = {"epsv": 0, "pasv": 0}
+    counts = {"epsv": 0, "pasv": 0, "offsets": []}
 
     class Standard(FTPHandler):
         auth_failed_timeout = 0.05
         authorizer = DummyAuthorizer()
+
+        def ftp_REST(self, line):
+            counts["offsets"].append(int(line))
+            return super().ftp_REST(line)
 
         def on_file_received(self, filename):
             if Path(filename).name == "large":
@@ -162,12 +191,30 @@ def peers(work):
 
 def exercise(work, package):
     outputs = []
+    resumed = []
+    examples = []
+    EXPECTED["ftp"]["examples/resume.xl"] = str(len(PAYLOAD) - 4096) + "\n"
 
     def prepare(case, source):
         if source.name == "download.xl":
             return [ports[0]]
         if source.name == "interrupted.xl":
             return lambda mode: [ports[2], mode]
+        if source.name == "resume.xl" and source.parent.name == "examples":
+            def example(mode):
+                path = case / (mode + ".bin")
+                path.write_bytes(PAYLOAD[:4096])
+                examples.append(path)
+                return [ports[0], path, DIGEST]
+            return example
+        if source.name == "resume.xl":
+            def resume_arguments(mode):
+                for method, offset in (("epsv", 65539), ("pasv", 262147)):
+                    prefix = case / f"{mode}.{method}"
+                    prefix.write_bytes(PAYLOAD[:offset])
+                    resumed.extend([prefix, case / f"{mode}.{method}.new"])
+                return [*ports[:2], mode, DIGEST]
+            return resume_arguments
         if source.name == "exchange.xl":
             def arguments(mode):
                 for method in ("epsv", "pasv"):
@@ -182,13 +229,18 @@ def exercise(work, package):
         tests = verify(package, None, work, prepare=prepare)
     if uploads != [DIGEST] * 4 or [sha(path) for path in outputs] != uploads:
         raise ValueError("Server upload or client download mismatch")
-    if min(counts.values()) < 2 or list(work.glob("case-*/ftp-*.tmp")):
+    if min(counts["epsv"], counts["pasv"]) < 2 or list(work.glob("case-*/ftp-*.tmp")):
         raise ValueError("Missing passive mode coverage or leaked staging file")
-    modes = ["abort", "drop", "invalid", "timeout"] * 2
+    if (counts["offsets"] != [4096, 4096] + [65539, 5, 262147, 5] * 2
+            or [sha(p) for p in resumed + examples] != [DIGEST] * 10):
+        raise ValueError(f"Unexpected REST commands or incorrect download: {counts}")
+    modes = ["abort", "drop", "invalid", "timeout", "nosize", "badsize", "huge", "long",
+             "norest", "refused", "ignored", "short", "incomplete"] * 2
     if sorted(interrupted) != sorted(modes):
         raise ValueError(f"Missing interrupted sessions: {interrupted}")
     return tests, {"payloadBytes": len(PAYLOAD), "sha256": DIGEST, "uploadsChecked": len(uploads),
-                   "downloadsChecked": len(outputs), "passiveCommands": counts, "interrupted": sorted(interrupted)}
+                   "downloadsChecked": len(outputs), "resumeAndFreshFilesChecked": len(resumed) + len(examples),
+                   "passiveCommands": counts, "interrupted": sorted(interrupted)}
 
 
 def main():
@@ -207,7 +259,7 @@ def main():
     print(work, flush=True)
     dependencies(work, args.fetch)
     compiler, sources = compiler_identity(), tree(BINDING)
-    builders = {name: sha(ROOT / "tools" / name) for name in ("check_ftp_extlib.py", "check_ml_extlibs.py")}
+    builders = {name: sha(ROOT / "tools" / name) for name in ("check_ftp_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
     archive, package = build(work)
     tests, exchange = exercise(work, package)
     report = {
@@ -217,6 +269,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "pyftpdlib 2.2.0, EPSV and PASV with ignored alternate address",
                    "anonymous, wrong password, reconnect, directories, rename, remove, listing and binary transfers",
                    "server and client SHA-256 checks in both modes, empty files and transfer limits",
+                   "SIZE, REST before RETR, preserved prefix, digest mismatch, ignored or refused restart and short data",
                    "multi-line greetings, timeouts, bad replies, abort, EOF before completion, atomic destination"],
     }
     if args.verify_rebuild:

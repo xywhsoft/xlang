@@ -1,0 +1,54 @@
+import ftp
+
+func runResume(int port, string target, int prefix, string digest)
+    auto client = ftp.Client("127.0.0.1", port, 30000)
+    try
+        client.login("anonymous","local@example.test")
+        string name = "reference.bin"
+        int size = client.size(name)
+        assert size == 1048579
+        assert client.resumeDownload(name,target,digest) == size - prefix
+        assert client.resumeDownload(name,target,string.upper(digest)) == 0
+        assert crypto.sha256Hex(file.readBytes(target)) == digest
+        for wrong in ["xx", string.repeat("z",64), string.repeat("0",64)]
+            try
+                client.resumeDownload(name,target,wrong)
+                assert false, "digest mismatch"
+            catch ValueError problem
+            end
+        end
+        string corrupt = target + ".bad"
+        assert file.writeText(corrupt,"wrong")
+        try
+            client.resumeDownload(name,corrupt,digest)
+            assert false, "local prefix mismatch"
+        catch ValueError problem
+        end
+        assert client.connected() and file.readText(corrupt) == "wrong"
+        assert client.resumeDownload(name,target+".new") == size
+        assert client.pwd() == "/"
+        client.quit()
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    string filename = string(arg[3])
+    string digest = string(arg[4])
+    runResume(int(arg[1]),filename+".epsv",65539,digest)
+    runResume(int(arg[2]),filename+".pasv",262147,digest)
+    auto small = ftp.Client("127.0.0.1", int(arg[1]), 15000, 1024)
+    try
+        small.login("anonymous","local@example.test")
+        try
+            small.resumeDownload("reference.bin",filename+".limit")
+            assert false, "expected transfer limit"
+        catch ValueError problem
+        end
+        assert not file.exists(filename+".limit") and small.connected()
+    finally
+        small.close()
+    end
+    return 0
+end

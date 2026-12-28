@@ -1,0 +1,143 @@
+{
+  "name": "ftp",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/download.xl": "6cd9fb0f1779530f057479f38b00efc82824e9df2dcba2256548d1bda1cc54f1",
+    "examples/resume.xl": "121a97cb4b3e774a3bbc5a8de130e9e23633645f07a10cf29d55a01898c0c96d",
+    "README.md": "c7ad90a5e3e23dcd57bc71df7e079d39ff965d3537bd79fa704a93b6496a586f",
+    "src/client.xl": "91350b1100e959a9cea60bbb8b1480af00ea1a10a90c3df0973f256b71452e93",
+    "src/legacy.xl": "55159cf63f1b56f4fb5c2d784cd3597f2923a292955dfcf771d7482c49ea3405",
+    "src/protocol.xl": "000d159386060998baca6a1b03d5b8be389e08ae3ede0fbc81f27cdb0d9be2b0",
+    "test/exchange.xl": "98465a1c79a63c9c4ea3016aaeb4f01a8a82e266b7457d5bb89b27306be58a7c",
+    "test/interrupted.xl": "7de215edc8f33cfd78787ca2051e2a49969478c5e14d985f93793cc6daaa8504",
+    "test/protocol.xl": "cfb98a850c41d6de99dca76518c4c0b5a7bee2e91a94dd30edd2087cfc88c158",
+    "test/resume.xl": "f0ba6a03d03757b17812c0024186bf924914ea79ebc64e96c7904547c0bc9be8",
+    "xlang.package.json": "8587a0033135098a64eebc0447dd5f4663a44bb7f5c4530f470f73e423b9d1e2"
+  },
+  "tests": [
+    {
+      "source": "extlib_ftp.xl",
+      "sha256": "17bfad364e6a71658161c6bfea84bf3ad60c7108b1c9ae59a8537d03e58bd2ab"
+    },
+    {
+      "source": "download.xl",
+      "sha256": "6cd9fb0f1779530f057479f38b00efc82824e9df2dcba2256548d1bda1cc54f1"
+    },
+    {
+      "source": "resume.xl",
+      "sha256": "121a97cb4b3e774a3bbc5a8de130e9e23633645f07a10cf29d55a01898c0c96d"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "98465a1c79a63c9c4ea3016aaeb4f01a8a82e266b7457d5bb89b27306be58a7c"
+    },
+    {
+      "source": "interrupted.xl",
+      "sha256": "7de215edc8f33cfd78787ca2051e2a49969478c5e14d985f93793cc6daaa8504"
+    },
+    {
+      "source": "protocol.xl",
+      "sha256": "cfb98a850c41d6de99dca76518c4c0b5a7bee2e91a94dd30edd2087cfc88c158"
+    },
+    {
+      "source": "resume.xl",
+      "sha256": "f0ba6a03d03757b17812c0024186bf924914ea79ebc64e96c7904547c0bc9be8"
+    },
+    {
+      "source": "01_distinguish_start_and_completion_replies.xl",
+      "sha256": "bfbcecdbb8cc5b513a2f4f6d0b22d602a280bc4261ddd85a8d953e2806b61b7a"
+    },
+    {
+      "source": "02_decode_a_passive_address_and_port.xl",
+      "sha256": "cabbf9f321fb6ee2534c4d28b38d42cecd48bef7bdc637d031918d453583335f"
+    },
+    {
+      "source": "03_check_whether_the_login_step_completed.xl",
+      "sha256": "78b42c6bfaa8dddf11d519333c7f233f6fe331bbb80b1ba4682454f702b81aff"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/ftp-win_x64-9r6c_ypq/ftp-win_x64.zip",
+  "archiveSha256": "80415ae54c7623bae349b3a4ddcdbf4dbbdc41e064456d4436b8eaff54e491b9",
+  "loopback": {
+    "payloadBytes": 1048579,
+    "sha256": "5f55fdd34a8491de08eb733e0c4d4539b9ead160e145b823e3f6cbf9f8858b1f",
+    "uploadsChecked": 4,
+    "downloadsChecked": 4,
+    "resumeAndFreshFilesChecked": 10,
+    "passiveCommands": {
+      "epsv": 32,
+      "pasv": 24,
+      "offsets": [
+        4096,
+        4096,
+        65539,
+        5,
+        262147,
+        5,
+        65539,
+        5,
+        262147,
+        5
+      ]
+    },
+    "interrupted": [
+      "abort",
+      "abort",
+      "badsize",
+      "badsize",
+      "drop",
+      "drop",
+      "huge",
+      "huge",
+      "ignored",
+      "ignored",
+      "incomplete",
+      "incomplete",
+      "invalid",
+      "invalid",
+      "long",
+      "long",
+      "norest",
+      "norest",
+      "nosize",
+      "nosize",
+      "refused",
+      "refused",
+      "short",
+      "short",
+      "timeout",
+      "timeout"
+    ]
+  },
+  "testDependencies": {
+    "https://files.pythonhosted.org/packages/f9/42/8751c5f58ae59b09e070da4fa322ae9693a340d2cc456b5a380b2c1ee47a/pyftpdlib-2.2.0.tar.gz": "4ba0642078792df63dd3b2e9c8f838f2a3ecf428c7518d5921c0530d53512acf",
+    "https://files.pythonhosted.org/packages/4e/43/035dfe0cb01687c1940fdc008f46a43c41067e226e862df49327469764a0/pyasyncore-1.0.5.tar.gz": "dd483d5103a6d59b66b86e0ca2334ad43dca732ff23a0ac5d63c88c52510542e",
+    "https://files.pythonhosted.org/packages/ec/d2/b41df9021c12ca314146abcde7bdd3d9d37d44cc01559d7f13df459ee586/pyasynchat-1.0.5.tar.gz": "36665473ae730dac51e6d7dad70f8295962120c830ab692f0a31efba32687e24"
+  },
+  "builders": {
+    "check_ftp_extlib.py": "5a137382d1fdef34c105300b85bf6ab1d290538f842c3139d04e84e152e2c68b",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "pyftpdlib 2.2.0, EPSV and PASV with ignored alternate address",
+    "anonymous, wrong password, reconnect, directories, rename, remove, listing and binary transfers",
+    "server and client SHA-256 checks in both modes, empty files and transfer limits",
+    "SIZE, REST before RETR, preserved prefix, digest mismatch, ignored or refused restart and short data",
+    "multi-line greetings, timeouts, bad replies, abort, EOF before completion, atomic destination",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/ftp-win_x64-repeat-t1mi01ws/ftp-win_x64.zip",
+    "archiveSha256": "80415ae54c7623bae349b3a4ddcdbf4dbbdc41e064456d4436b8eaff54e491b9"
+  }
+}

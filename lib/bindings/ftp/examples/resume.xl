@@ -1,0 +1,16 @@
+import ftp
+
+// 本地匿名测试服务提供 reference.bin，目标文件可以是该文件已有的前缀。
+func main(...) as int
+    if arg.length != 4 then throw ValueError "Expected port, local file and SHA-256" end
+    auto client = ftp.Client("127.0.0.1", int(arg[1]), 30000)
+    try
+        client.login("anonymous","example@localhost")
+        int added = client.resumeDownload("reference.bin", string(arg[2]), string(arg[3]))
+        println(added)
+        client.quit()
+    finally
+        client.close()
+    end
+    return 0
+end
