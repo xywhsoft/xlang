@@ -1,0 +1,246 @@
+{
+  "scope": "Linux x86-64 QEMU. 896 kit with candidate XHTTP-Client rebuilt for scoped calls. Excludes the subsequent scoped_expiry negative test. Results cross-checked with Windows for four programs and eight workloads.",
+  "toolchain": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+    "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+    "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+  },
+  "kitBase": "ffb12f34fda0290e6b0487616b5f5be1e7702ff184a32174228678c1101878ef",
+  "programs": {
+    "scoped_client/auto": {
+      "inputs": "f986eecc4bcfca8318b4b23464ae48d49d2d994e0c53f047ea5c9613210c4ae6",
+      "binary": "109f8bea6c47440e426e5dfd6ae879440fe1c2c81009512a6d599c6cdecfde66",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "xhttp-client scoped open, cleanup and rollback passed"
+    },
+    "scoped_client/dynamic": {
+      "inputs": "3298ba65ca9ae83068924d0fbf260283b5d120824ef6162511ed1bd87729a20d",
+      "binary": "c8403869e18b31b589f0162942ab031d7b4ece689b6ac57eb6c4a7486a58fd5c",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libxhttp_client_native.so",
+        "libxhttp_native.so",
+        "libxhttp_policy_native.so",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "xhttp-client scoped open, cleanup and rollback passed"
+    },
+    "scoped_client/static": {
+      "inputs": "e18a351994ccdf2d745dcc8a55081e1d3824b90a5c98cc786b00ba50324ba827",
+      "binary": "8395cc9e242598118da84507e4d3cb090408861566f3def049f5a6a0a193c849",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "xhttp-client scoped open, cleanup and rollback passed"
+    },
+    "resolver_contract/auto": {
+      "inputs": "c9a846f2b627ea758fd6b9558790714b4116f22c3be48d1b14d6b1902f442491",
+      "binary": "7f8fa344bb7882a29050696fe4d1d5b49be052be38399c10a28b7d0f64b8e1c9",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "xhttp-client resolver loan, interrupted visitor and rollback passed"
+    },
+    "resolver_contract/dynamic": {
+      "inputs": "a11e7ccfb3b8bd8ad3b0490292303cb134399fd34fcdaa60a931b6a98ff06674",
+      "binary": "259f713dcda2f5053691353c53c07ab1175c10f2b12ffd759b31e24416b1de4d",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libxhttp_client_native.so",
+        "libxhttp_native.so",
+        "libxhttp_policy_native.so",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "xhttp-client resolver loan, interrupted visitor and rollback passed"
+    },
+    "resolver_contract/static": {
+      "inputs": "ec3e1a1e8d4cfea7806ab22ceefd007c57626c456d5adb4310afb808231046ba",
+      "binary": "f30f73d8d6c061409f829da3c4f959b7af54dc024d4f00c8994500ae5b7c1a12",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "xhttp-client resolver loan, interrupted visitor and rollback passed"
+    },
+    "scoped_request/auto": {
+      "inputs": "b239575556b60f523a0c87acc78150e36a2938aad83f9a025e5e94d768585f4d",
+      "binary": "188718daa6ea9c29ffe8b770d0c9998bef81f06dc8c9e029e345dd37070e5d53",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "after scope 204"
+    },
+    "scoped_request/dynamic": {
+      "inputs": "5d4e78a898fa67113b7cc66914c38d5f4f7697f3cb9334d971ac186a5d290341",
+      "binary": "988a96e01c765b54edbb41de6861bd2dfe7623c77b55e81f4d2be8679d0753c7",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libxhttp_client_native.so",
+        "libxhttp_native.so",
+        "libxhttp_policy_native.so",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "after scope 204"
+    },
+    "scoped_request/static": {
+      "inputs": "9229a7f8c87557f79645943c48b195274b7bb234aa5fd6a74eb0701b4e4ff12d",
+      "binary": "07535f33be3d1d0f5390a74d290946b78398ff13b0e1812c0677a2239481fbb6",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "after scope 204"
+    },
+    "get_over_loopback/auto": {
+      "inputs": "d9c2266330335a248528300a222a010e9a2e32fd61cd48d02e0ea8586e4ce47e",
+      "binary": "571c438eaa39358299f5f2c07ce3ce0b3478dccc9768375564bd651a4048c50d",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "200 hello"
+    },
+    "get_over_loopback/dynamic": {
+      "inputs": "cf90faf2e772911fa63fea47845be0bfd938acf78fa1342526298b3064a79077",
+      "binary": "7e8032cee39c0df5eae63e1be009a71ef2eee0d196bf346c3011050093e0afc7",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libxhttp_client_native.so",
+        "libxhttp_native.so",
+        "libxhttp_policy_native.so",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "200 hello"
+    },
+    "get_over_loopback/static": {
+      "inputs": "3ed593e2a1508df03853b44fa5091d5842db18c0c4e8264ba9aa731768c677ed",
+      "binary": "697b1cff694bc0ac4984fac1cc280f991a0030317e9baa0f59c789bc0d478c8f",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "output": "200 hello"
+    }
+  },
+  "matchedSourceSha256": {
+    "lib/bindings/xhttp-client/bench/client_workload.xl": "76d5949e72c319cb3144560bfcd26dd07a50b0d28943fffafd372a57afec88e1",
+    "lib/bindings/xhttp-client/bench/client_reference.c": "35e59afd89a7ab1fafb0fcbdd3309c5e83cb5c842022162bc67b1e8dd1f3cf40",
+    "lib/bindings/xhttp-client/src/client.xl": "357a5f76b7cea9f4d344180fc07c4784492b90aba7aae9f753744bd31075c0ef",
+    "lib/bindings/xhttp-client/include/xlang_http_client_api.h": "05d1bf909a5c9c698126546584436e6405a8cef00083b8c403c9b220842bd3a3",
+    "lib/bindings/xhttp-client/test/scoped_client.xl": "7b803783650c9acfb6e24155bc8b833facb1885f3f1c875c06aeac8f5485c1e4",
+    "lib/bindings/xhttp-client/examples/scoped_request.xl": "59b17d4b5cd652e9ebec77f8b3e17a9ea817f95d89cb5255bd75815100e24b48",
+    "lib/bindings/xhttp-client/test/resolver_contract.xl": "7e00ed81788bef5ab367670584b25192f17169b9096230490dd8ff4ca0014def",
+    "lib/bindings/xhttp-client/examples/get_over_loopback.xl": "7025a099cb3c7c41ebc806670b89523c659891a0e7046acb119ff245004f0a67"
+  },
+  "jit": 12,
+  "standalone": 12,
+  "drivers": {
+    "static/open": {
+      "inputs": "47895841cf32734e2241bf0e37a7845005bc5dfcf951305f1cd9594a549e4c86",
+      "binary": "b327c5b9c0afa12ef770ad43f2b6aa06bd12febd5239c0e0af6ea09010aaa85d"
+    },
+    "static/open-tls": {
+      "inputs": "47895841cf32734e2241bf0e37a7845005bc5dfcf951305f1cd9594a549e4c86",
+      "binary": "b327c5b9c0afa12ef770ad43f2b6aa06bd12febd5239c0e0af6ea09010aaa85d"
+    },
+    "static/scoped": {
+      "inputs": "47895841cf32734e2241bf0e37a7845005bc5dfcf951305f1cd9594a549e4c86",
+      "binary": "b327c5b9c0afa12ef770ad43f2b6aa06bd12febd5239c0e0af6ea09010aaa85d"
+    },
+    "static/scoped-tls": {
+      "inputs": "47895841cf32734e2241bf0e37a7845005bc5dfcf951305f1cd9594a549e4c86",
+      "binary": "b327c5b9c0afa12ef770ad43f2b6aa06bd12febd5239c0e0af6ea09010aaa85d"
+    },
+    "dynamic/open": {
+      "inputs": "69866244d97e6978071000d8577b819d9463b204b72e78866de1e841645d6fdc",
+      "binary": "95599fee1a1e3b4a6ae17622bdb176b72b68d7e1d3edce403fa418febe92fc3f"
+    },
+    "dynamic/open-tls": {
+      "inputs": "69866244d97e6978071000d8577b819d9463b204b72e78866de1e841645d6fdc",
+      "binary": "95599fee1a1e3b4a6ae17622bdb176b72b68d7e1d3edce403fa418febe92fc3f"
+    },
+    "dynamic/scoped": {
+      "inputs": "69866244d97e6978071000d8577b819d9463b204b72e78866de1e841645d6fdc",
+      "binary": "95599fee1a1e3b4a6ae17622bdb176b72b68d7e1d3edce403fa418febe92fc3f"
+    },
+    "dynamic/scoped-tls": {
+      "inputs": "69866244d97e6978071000d8577b819d9463b204b72e78866de1e841645d6fdc",
+      "binary": "95599fee1a1e3b4a6ae17622bdb176b72b68d7e1d3edce403fa418febe92fc3f"
+    }
+  },
+  "windows": "xrt-scoped-client-20261229.json",
+  "allocationDifferencePerCall": {
+    "static/open": 2,
+    "static/open-tls": 2,
+    "static/scoped": 0,
+    "static/scoped-tls": 0,
+    "dynamic/open": 2,
+    "dynamic/open-tls": 2,
+    "dynamic/scoped": 0,
+    "dynamic/scoped-tls": 0
+  },
+  "pairs": 7,
+  "warm": 8,
+  "profiledProcesses": 112,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-493/vm.log": "a0a3be453ec5b5566e3c482fc5a90c029a98cd8df2b1c1a52e7c0d3841b6edc3",
+    "pass25e-493/check1.log": "0147721c027d45d4b5781f0d6aa303ba36ccb5d757048e4ad656b856962bfb15",
+    "pass25e-493/pinned.json": "17970499924a07996489cf17348827ad70a672aa698fc0d7e3f7c6937117ee5d",
+    "pass25e-493/image-single.py": "c68d8fe1bade726d245b4a33ea44939aaf161f2cc82e905023e8b9f50b5aa8a5",
+    "pass25e-493/prior.json": "2088240b026ca5270cb607680c766e0875341f1aa70577aecc4bbbd9a03e6df1",
+    "pass25e-493/qualify-single.py": "ecbba616413fa85c95a582fa9ffa84001a0ce8af823f9f67fdebaa94827582d5",
+    "pass25e-493/changes/qualify.py": "060f19e54cb17728c653a486ea0c4e855793f53c4e1f76a66f72e43cc1c62de9",
+    "pass25e-493/changes/inputs.json": "3acf12e806cea55033ab4307327e09613769dad8ee6612776cde32c3e77a5be5",
+    "pass25e-493/reports/xhttp-client.json": "024b1a4fadea9814764ac18d362f93bb414102b8b0844bb9489fa0112ba0af99",
+    "pass25e-493/overlay.gz": "889f12247c9ff67883d7fd68bd2ce0289287e7fe7ed863246c06a0f65f2648b1",
+    "client719/audit1.log": "b96dd059aaaa09188fcd6b93a8b133b880414b48b2e986205b270191053e3931",
+    "client719/check.py": "fc4e821ea786576f6b1a762331ba584852a64968774c67b668b609c9eb5c5028",
+    "client719/audit1/raw-sha.json": "9f2e41611d37fba003aea54a58becc5813ffa63408d6410d0a73e44416ff7303",
+    "client719/audit1/summary.json": "e660450af4148038a5a1afd73a77e95f183e396692657f8add8291489da462ae",
+    "release700/regression1/report.json": "51dfcc2c70bd60b9bd93a315b631f6e5a3ec4e04342f9602b4f0e61c6c64d166",
+    "release700/src/tools/check_xhttp_server_bench.py": "427bb1f72d3c19725c1363691c4c55dd8a20c5b6986d13f8ed58e08737d14da5",
+    "client719/audit1/dynamic-open-tls.jsonl": "5a89e88b9b726adb69f1e823d94ca187cd885d75174270b4886092d367b49799",
+    "client719/audit1/dynamic-open.jsonl": "d16b630b9ba6a9e8556496ff1fbdcff57b126c0204735b50d32e63ff6c9b7274",
+    "client719/audit1/dynamic-scoped-tls.jsonl": "2f87ffc93f93c5f9d99ffa1143e11503bbaac14f94325e5e5b5b09e0879af8a6",
+    "client719/audit1/dynamic-scoped.jsonl": "67a5628923cd88dd689782cc1df91a957c495e5b5e55034afe55f17617aab28e",
+    "client719/audit1/static-open-tls.jsonl": "538550b3a55869cd3cef0f114b7b7fedc55dc0a506136ee47292c7f7f4ad3368",
+    "client719/audit1/static-open.jsonl": "fced7e2f26b9036177e9cda68e00c85b053caca2c587d1233eccad802a47be40",
+    "client719/audit1/static-scoped-tls.jsonl": "785cd3aa2532a24421435554d79c41794c6dccb9bfe2f920e97e0710c926d1be",
+    "client719/audit1/static-scoped.jsonl": "8c4ce518d11708a078390070d10f1bebeafd2d1afc2227506c49bfd39bbca69e"
+  },
+  "sourceSha256": {}
+}
