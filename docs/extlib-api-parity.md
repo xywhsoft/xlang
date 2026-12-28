@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MySQL 动态列与 SQL 互操作
+
+[MySQL 2.34.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-dynamic-sql-20261228.json)覆盖 116 个主程序，其中包含 36 个范例。静态检查、JIT 和独立 AOT 均通过。[补货卡](../lib/bindings/mysql/examples/restock_card.xl)使用预处理语句读取并更新 B17 的库存，补货 7 件后共 21 件。
+
+在临时 MariaDB 10.11.18 中验证了含零字节的二进制内容、命名和编号两类键、异步绑定及关闭后的结果读取。另用禁用动态列的 Windows 测试构建验证 SQL NULL 和整数参数回退。Linux 3.4.9 的头文件和导出已核对，运行仍待验收。
+
+[第 159 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-159.json)完成两轮静态检查，共 487 个范例。15 个库的 300 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,426 项，含 479 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 158 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 LevelDB 分段追加和写入错误
 
 [LevelDB 2.29.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-append-views-20261228.json)覆盖 66 个主程序，其中包含 29 个范例。静态检查、JIT 和独立 AOT 均通过。[运单日志](../lib/bindings/kv_native/examples/shipment_journal.xl)从扫码缓冲区和补录单视图各截取四个字节。JIT 和独立程序均写入 `B017B018`。
