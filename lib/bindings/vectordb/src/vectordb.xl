@@ -40,6 +40,16 @@ export class Hit
     end
 end
 
+export class Group
+    string key
+    array<Hit> hits
+
+    create(string key, array<Hit> hits)
+        self.key = key
+        self.hits = hits
+    end
+end
+
 // Smaller distances and larger similarities rank first. IDs break ties.
 func better(float a, string aId, Hit b, bool distance) as bool
     if a == b.score then return aId < b.id end
@@ -479,6 +489,52 @@ export class Index
             ranked(heap, distance)
         end
         return results
+    end
+
+    // 先按标签保留组内前几条，再按最佳命中选择组。避免同一文档的片段挤掉其他文档。
+    func searchGroups(array<float> query, string groupBy, int k, int perGroup=1,
+        dict<string>? filters=null, float? threshold=null) as array<Group>
+        if groupBy == "" then throw ValueError "Expected a non-empty group tag" end
+        if k < 1 or perGroup < 1 then throw ValueError "Expected positive group and hit limits" end
+        if threshold != null and not math.isFinite(threshold) then throw ValueError "Expected a finite threshold" end
+        auto fields = copyTags(filters)
+        auto q = self.prepare(query)
+        bool distance = self.measure == "euclidean" or self.measure == "manhattan"
+        bool checkTags = self.needsCheck(fields)
+        dict<array<Hit>> groups = {}
+        for id, row in self.candidates(fields)
+            if not self.metadata.contains(id) then continue end
+            auto tags = self.metadata[id]
+            if not tags.contains(groupBy) then continue end
+            if checkTags and not self.matches(id, fields) then continue end
+            float value = self.score(q, row)
+            if not math.isFinite(value) then throw ValueError "Score out of range" end
+            if threshold != null and ((distance and value > threshold) or (not distance and value < threshold))
+                continue
+            end
+            string key = tags[groupBy]
+            if not groups.contains(key)
+                array<Hit> empty = []
+                groups[key] = empty
+            end
+            retain(groups[key], perGroup, id, value, distance)
+        end
+
+        // 组间同分仍按最佳命中的 ID 排序。仅对入选组的堆排序。
+        array<Hit> leaders = []
+        for key, heap in groups
+            auto best = heap[0]
+            for hit in heap
+                if better(hit.score, hit.id, best, distance) then best = hit end
+            end
+            retain(leaders, k, best.id, best.score, distance)
+        end
+        array<Group> result = []
+        for leader in ranked(leaders, distance)
+            string key = self.metadata[leader.id][groupBy]
+            result.push(Group(key, ranked(groups[key], distance)))
+        end
+        return result
     end
 
     func save(string filename, bool stream=false, int maxLineBytes=67108864)

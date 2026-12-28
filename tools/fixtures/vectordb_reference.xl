@@ -50,6 +50,16 @@ func query(string snapshot, string metric, int count, array<string> lines)
             lines.push(hit.id + " " + float.format(hit.score, ".17g"))
         end
     end
+    for q in queries
+        auto groups = index.searchGroups(q, "group", 5, 4, {"area":"1"})
+        assert groups.length == 5
+        for group in groups
+            assert group.hits.length == 4
+            for hit in group.hits
+                lines.push(group.key + " " + hit.id + " " + float.format(hit.score, ".17g"))
+            end
+        end
+    end
 end
 
 func main(...) as int

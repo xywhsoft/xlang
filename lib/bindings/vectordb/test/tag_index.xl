@@ -13,6 +13,17 @@ func compare(vectordb.Index indexed, vectordb.Index scan)
                 assert allHits[q][n].score == expected[q][n].score
             end
         end
+        auto groups = indexed.searchGroups([1.0,0.0], "tier", 2, 4, fields, 1.0)
+        auto wanted = scan.searchGroups([1.0,0.0], "tier", 2, 4, fields, 1.0)
+        assert groups.length == wanted.length
+        for i in range(groups.length)
+            assert groups[i].key == wanted[i].key
+            assert groups[i].hits.length == wanted[i].hits.length
+            for j in range(wanted[i].hits.length)
+                assert groups[i].hits[j].id == wanted[i].hits[j].id
+                assert groups[i].hits[j].score == wanted[i].hits[j].score
+            end
+        end
         string cursor = ""
         while true
             auto actual = indexed.scroll(3,cursor,fields)

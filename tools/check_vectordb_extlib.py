@@ -88,10 +88,26 @@ def check_output(output, count):
                     name, actual = next(lines).split()
                     if name != key or not math.isclose(float(actual), sign * value, rel_tol=1e-12, abs_tol=1e-14):
                         raise ValueError(f"{metric}: expected {key} {sign*value}, got {name} {actual}")
+        # Rank all eligible rows, then gather by first occurrence of the group.
+        area = [key for key in rows if int(key[1:]) % 3 == 1]
+        for delta in (17, 26, 41):
+            query = vector(count + delta)
+            ordered = sorted((sign * score(metric, rows[key], query), key) for key in area)
+            groups = {}
+            for value, key in ordered:
+                group = str(int(key[1:]) % 7)
+                groups.setdefault(group, []).append((key, sign * value))
+            for group in list(groups)[:5]:
+                for key, expected in groups[group][:4]:
+                    label, name, actual = next(lines).split()
+                    if (label != group or name != key
+                            or not math.isclose(float(actual), expected, rel_tol=1e-12, abs_tol=1e-14)):
+                        raise ValueError(f"{metric}: wrong grouped result for {group}/{key} at offset {delta}")
     if next(lines, None) is not None:
         raise ValueError("Extra results")
     return {"rowsPerMetric": count, "dimensions": 16, "filteredRows": len(filtered),
-            "queries": 24, "hitsChecked": 480, "pageIdsChecked": 184, "snapshotBytes": snapshots}
+            "queries": 24, "hitsChecked": 480, "pageIdsChecked": 184, "snapshotBytes": snapshots,
+            "groupQueries": 12, "groupsChecked": 60, "groupHitsChecked": 240}
 
 
 def tag_performance(work, package):
@@ -191,6 +207,7 @@ def main():
                    "invalid batches, filters, limits, interrupted snapshots and invalid field types",
                    "Python snapshot validation and independent top-k scoring with and without filters",
                    "equality indexes, tag changes, query parity and AOT timings for 96 filtered queries",
+                   "grouped search vs complete sorted lists for four metrics with indexed area filtering",
                    "ID pagination, deterministic ties and inclusive thresholds",
                    "25000 vectors per metric, four build/save/load/query cycles in a separate AOT process"],
     }

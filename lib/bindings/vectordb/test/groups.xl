@@ -1,0 +1,63 @@
+import vectordb
+
+func invalid(vectordb.Index index, array<float> q, string key, int k=2, int limit=1, float? threshold=null)
+    try
+        index.searchGroups(q, key, k, limit, threshold=threshold)
+        assert false, "invalid grouped search"
+    catch ValueError caught
+    end
+end
+
+func verify(vectordb.Index index)
+    array<float> q = [0.0]
+    auto groups = index.searchGroups(q, "doc", 3, 2)
+    assert groups.length == 3
+    assert groups[0].key == "乙" and groups[0].hits.length == 2
+    assert groups[0].hits[0].id == "a" and groups[0].hits[1].id == "b"
+    assert groups[0].hits[1].score == 1.0
+    assert groups[1].key == "甲" and groups[1].hits[0].id == "c"
+    assert groups[2].key == "" and groups[2].hits[0].id == "e"
+    assert index.searchGroups(q, "doc", 1)[0].hits.length == 1
+    auto selected = index.searchGroups(q, "doc", 8, 3, {"lang":"zh"}, 1.0)
+    assert selected.length == 2 and selected[0].hits.length == 2
+    assert selected[1].hits.length == 1 and selected[1].hits[0].id == "c"
+    assert index.searchGroups(q, "doc", 4, filters={"lang":"missing"}).length == 0
+    assert index.searchGroups(q, "doc", 4, filters={"lang":"zh","doc":"甲"})[0].hits[0].id == "c"
+    assert index.searchGroups(q, "missing", 5).length == 0
+    assert index.searchGroups(q, "doc", 3, threshold=0.0).length == 0
+    groups[0].hits[0].id = "changed"
+    assert index.searchGroups(q, "doc", 1)[0].hits[0].id == "a"
+end
+
+func main(...) as int
+    auto index = vectordb.Index(1, "manhattan")
+    index.upsert("none", [0.0])
+    index.upsert("other", [0.0], {"lang":"zh"})
+    index.upsert("f", [4.0], {"doc":"甲","lang":"en"})
+    index.upsert("e", [2.0], {"doc":""})
+    index.upsert("d", [-1.0], {"doc":"乙","lang":"en"})
+    index.upsert("c", [1.0], {"doc":"甲","lang":"zh"})
+    index.upsert("b", [1.0], {"doc":"乙","lang":"zh"})
+    index.upsert("a", [-1.0], {"doc":"乙","lang":"zh"})
+    verify(index)
+    assert index.createTagIndex("doc") and index.createTagIndex("lang")
+    verify(index)
+    index.setTags("a", {"doc":"甲","lang":"en"})
+    assert index.searchGroups([0.0], "doc", 1)[0].key == "甲"
+    assert index.remove("a")
+    assert index.searchGroups([0.0], "doc", 1)[0].key == "乙"
+    invalid(index, [1.0], "")
+    invalid(index, [1.0], "doc", 0)
+    invalid(index, [1.0], "doc", 1, -1)
+    invalid(index, [1.0, 2.0], "doc")
+    invalid(index, [math.nan], "doc")
+    invalid(index, [1.0], "doc", threshold=math.nan)
+    auto dot = vectordb.Index(1, "dot")
+    dot.upsert("z", [1e300], {"doc":"x"})
+    invalid(dot, [1e300], "doc")
+    dot.upsert("z", [3.0], {"doc":"x"})
+    dot.upsert("y", [2.0], {"doc":"y"})
+    assert dot.searchGroups([2.0], "doc", 2, threshold=6.0).length == 1
+    assert dot.searchGroups([2.0], "doc", 2, threshold=6.1).length == 0
+    return 0
+end

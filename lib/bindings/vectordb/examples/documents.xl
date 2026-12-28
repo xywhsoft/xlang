@@ -1,0 +1,11 @@
+import vectordb
+
+// 每份文档由多个片段组成。按最相关的片段选择文档，并返回该文档的前两个片段。
+auto docs = vectordb.Index(2, "dot")
+docs.upsert("a1", [1.0, 0.0], {"doc":"茶叶"})
+docs.upsert("a2", [0.9, 0.1], {"doc":"茶叶"})
+docs.upsert("b1", [0.8, 0.2], {"doc":"奶茶"})
+docs.upsert("c1", [0.3, 0.7], {"doc":"咖啡"})
+auto groups = docs.searchGroups([1.0, 0.0], "doc", 2, perGroup=2)
+assert groups[0].key == "茶叶" and groups[0].hits[1].id == "a2"
+assert groups[1].key == "奶茶" and groups[1].hits[0].id == "b1"
