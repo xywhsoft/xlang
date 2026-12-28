@@ -1,0 +1,388 @@
+{
+  "platform": "Linux x86-64 QEMU",
+  "trial": "xrt-trial896-linux-20261229.json",
+  "windows": "xrt-sync-sites-20261228.json",
+  "test": "lib/bindings/xmqtt/test/server_session_hooks_contract.xl",
+  "normalizedSource": "61d37f97b6d6fac5bf21e256ed9ec32cad31575fc8b25979f324162bd3267f9f",
+  "jit": 4,
+  "standalone": 20,
+  "physicalUnloadChecked": false,
+  "cases": {
+    "baseline-dynamic": {
+      "artifact": "097921cfc1ec4efee98be69a582f044cc96be6730e34bad31fe316bead1fbdd1",
+      "inputs": "6d9aa90824ded3c69d6f1106518c5f7fe4377d80e85d3f62a354b064d5667940",
+      "jitMode": "dynamic",
+      "provider": "190d02f29959050a8abc9532355d972ca23a7c8930a7ec3136028a0c3e824e49",
+      "runs": 5
+    },
+    "baseline-static": {
+      "artifact": "2804a1e2427aa6c91f19a5f51ff2f4c7ddf30a45763f61e07931f286f3ea2f73",
+      "direct": 0,
+      "generated": "54b5b774e7a338ff92169c64d7469cc4fe0a0a88a293e6c8c321d14789307718",
+      "inputs": "d4bdcabba497bfbb1bf24c51b7160d841efe8cd6552b1320e01f8b38d51c5df8",
+      "jitMode": "auto",
+      "legacy": 6,
+      "provider": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+      "runs": 5
+    },
+    "candidate-dynamic": {
+      "artifact": "a3ab483c82e5b7083a260d823fd7e8f78c36483cac764988283da31216973c42",
+      "inputs": "1f3d45e45ff5efd53cca8dec5cab3b11d23ee074891f67ae15822c37a9b6acb3",
+      "jitMode": "dynamic",
+      "provider": "190d02f29959050a8abc9532355d972ca23a7c8930a7ec3136028a0c3e824e49",
+      "runs": 5
+    },
+    "candidate-static": {
+      "artifact": "d77829bcb9a56f7d6faaac647315626f7eb1a5b3f5c070ed0b732794428f1c4b",
+      "direct": 1,
+      "generated": "69a05a75ffdad079448e72ff781e78ea4b95fd4ceabb0df1956af22425097638",
+      "inputs": "8cf3378483261f3cab229aafdb98b28ba1b9815957808d76be83ec885daadf4c",
+      "jitMode": "auto",
+      "legacy": 6,
+      "provider": "bd5d8bbd1da115d1fa76f34001999b2a7107f9a4add83fea9bb7a9e72cb64446",
+      "runs": 5
+    }
+  },
+  "host": {
+    "compilerLibrarySha256": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+    "librarySha256": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+    "nativePackages": 24,
+    "platform": "linux_x64",
+    "runtimeSymbols": {
+      "xl6AcmeAccountPemV1": [
+        "xacme"
+      ],
+      "xl6AcmeCleanupPendingV1": [
+        "xacme"
+      ],
+      "xl6AcmeCleanupV1": [
+        "xacme"
+      ],
+      "xl6AcmeClientControlV1": [
+        "xacme"
+      ],
+      "xl6AcmeClientCreateV1": [
+        "xacme"
+      ],
+      "xl6AcmeConfigCreateV1": [
+        "xacme"
+      ],
+      "xl6AcmeConfigEngineV1": [
+        "xacme"
+      ],
+      "xl6AcmeDropV1": [
+        "xacme"
+      ],
+      "xl6AcmeGrantRenewedV1": [
+        "xacme"
+      ],
+      "xl6AcmeGrantTakeV1": [
+        "xacme"
+      ],
+      "xl6AcmeIssueV1": [
+        "xacme"
+      ],
+      "xl6AcmeObtainV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCallV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCapsV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCountV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCreateV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCustomV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderIdV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderIndexV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderRegistryIdV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderValidateV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreListDomainsV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreLoadV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreNeedRenewV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreSaveV1": [
+        "xacme"
+      ],
+      "xl6ArrayErasedReadV1": [
+        "xhttp-server"
+      ],
+      "xl6ArrayErasedSizeV1": [
+        "xhttp-server"
+      ],
+      "xl6BufferHandlePolicyV1Get": [
+        "xhttp-server",
+        "xws"
+      ],
+      "xl6CallbackFailureRecordV1": [
+        "xhttp-server",
+        "xredis",
+        "xrudp",
+        "xssh",
+        "xws-client",
+        "xws-server"
+      ],
+      "xl6CancellationTokenHandlePolicyV1Get": [
+        "xhttp-client",
+        "xllm",
+        "xmqtt",
+        "xssh",
+        "xws-group"
+      ],
+      "xl6ErrorScopeBegin": [
+        "xhttp-client",
+        "xhttp-server",
+        "xoauth2",
+        "xredis",
+        "xrudp",
+        "xssh",
+        "xws-client",
+        "xws-server"
+      ],
+      "xl6ErrorScopeEnd": [
+        "xhttp-client",
+        "xhttp-server",
+        "xoauth2",
+        "xredis",
+        "xrudp",
+        "xssh",
+        "xws-client",
+        "xws-server"
+      ],
+      "xl6ExecutionResourceEnterV1": [
+        "xhttp-client",
+        "xhttp-server",
+        "xmqtt",
+        "xredis",
+        "xrudp",
+        "xssh"
+      ],
+      "xl6ExecutionResourceLeaveV1": [
+        "xhttp-client",
+        "xhttp-server",
+        "xmqtt",
+        "xredis",
+        "xrudp",
+        "xssh"
+      ],
+      "xl6ExecutionResourceReleaseV1": [
+        "xmqtt",
+        "xredis"
+      ],
+      "xl6ExecutionResourceRetainV1": [
+        "xmqtt",
+        "xredis"
+      ],
+      "xl6ForeignDataSnapshotV1": [
+        "xacme"
+      ],
+      "xl6ForeignNetClientVisitV1": [
+        "xhttp-client",
+        "xhttp-server",
+        "xllm",
+        "xmqtt",
+        "xoauth2",
+        "xredis",
+        "xssh"
+      ],
+      "xl6ForeignNetDeferViewsV1": [
+        "xhttp-server"
+      ],
+      "xl6ForeignTcpVisitV1": [
+        "xmqtt",
+        "xssh",
+        "xtp"
+      ],
+      "xl6ForeignViewCallBeginV1": [
+        "xllm",
+        "xmqtt"
+      ],
+      "xl6ForeignViewCallEndV1": [
+        "xllm",
+        "xmqtt"
+      ],
+      "xl6ForeignViewCloseV1": [
+        "xmqtt"
+      ],
+      "xl6ForeignViewNativePinV1": [
+        "xllm"
+      ],
+      "xl6ForeignViewNativeUnpinV1": [
+        "xllm"
+      ],
+      "xl6ForeignViewOwnershipV1": [
+        "xllm"
+      ],
+      "xl6FsFileHandlePolicyV1Get": [
+        "xmqtt"
+      ],
+      "xl6FsRootHandlePolicyV1Get": [
+        "xhttp-server"
+      ],
+      "xl6HostXrtResolveV1": [
+        "xcron",
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server",
+        "ximap",
+        "xjwt",
+        "xllm",
+        "xllm-session",
+        "xmail",
+        "xmqtt",
+        "xoauth2",
+        "xpop3",
+        "xredis",
+        "xrpc",
+        "xrudp",
+        "xsmtp",
+        "xssh",
+        "xtp",
+        "xwork",
+        "xws",
+        "xws-client",
+        "xws-group",
+        "xws-server"
+      ],
+      "xl6NativeHandleAccessBeginV1": [
+        "xhttp-client",
+        "xhttp-server",
+        "xllm",
+        "xmqtt",
+        "xredis",
+        "xrudp",
+        "xssh",
+        "xws",
+        "xws-group"
+      ],
+      "xl6NativeHandleAccessEndV1": [
+        "xhttp-client",
+        "xhttp-server",
+        "xllm",
+        "xmqtt",
+        "xredis",
+        "xrudp",
+        "xssh",
+        "xws",
+        "xws-group"
+      ],
+      "xl6NetAddressHandlePolicyV1Get": [
+        "xhttp-server",
+        "xmqtt",
+        "xredis"
+      ],
+      "xl6NetAddressListHandlePolicyV1Get": [
+        "xhttp-server",
+        "xmqtt",
+        "xredis"
+      ],
+      "xl6NetBytesHandlePolicyV1Get": [
+        "xhttp-server",
+        "xws"
+      ],
+      "xl6NetEngineHandlePolicyV1Get": [
+        "xmqtt",
+        "xredis",
+        "xrudp"
+      ],
+      "xl6NetProxyHandlePolicyV1Get": [
+        "xhttp-client"
+      ],
+      "xl6NetRefFromBytesV1": [
+        "xhttp-server",
+        "xws",
+        "xws-group"
+      ],
+      "xl6NetResolverHandlePolicyV1Get": [
+        "xhttp-client",
+        "xmqtt",
+        "xredis",
+        "xssh"
+      ],
+      "xl6TaskNativeBeginV1": [
+        "xhttp-server"
+      ],
+      "xl6TaskNativeEndV1": [
+        "xhttp-server"
+      ],
+      "xl6TaskPoolHandlePolicyV1Get": [
+        "xhttp-server"
+      ],
+      "xl6TlsIdentityHandlePolicyV1Get": [
+        "xmqtt",
+        "xredis"
+      ],
+      "xl6TlsServerContextHandlePolicyV1Get": [
+        "xhttp-server",
+        "xmqtt"
+      ],
+      "xl6TlsStreamOptionsHandlePolicyV1Get": [
+        "xhttp-server",
+        "xmqtt"
+      ],
+      "xl6X509StoreSnapshotHandlePolicyV1Get": [
+        "xllm"
+      ],
+      "xrtAcmeStoreLoadAccount": [
+        "xacme"
+      ],
+      "xrtAcmeStoreLoadCert": [
+        "xacme"
+      ],
+      "xrtAcmeStoreLoadCertCa": [
+        "xacme"
+      ],
+      "xrtFree": [
+        "xacme"
+      ]
+    },
+    "sdkXrtHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "synchronousCallbackSymbols": [
+      "xl6SyncCallbackBeginV1",
+      "xl6SyncCallbackBeginDirectV1"
+    ]
+  },
+  "inputs": "a81d064d733cd474eb2c26dd461c33f834b7c4aac5a0377474350ee2e04706e5",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-472/pinned.json": "756fb370a386e9ea953502342c019dc562dd5f749fb6ae7c73185717acf0f505",
+    "pass25e-472/inputs/qualify.py": "04dce2e0ffe9ad03a48f18f86d02d6fd61c5c86e362efdc8ede493f17d29ea3c",
+    "pass25e-472/prior.json": "2088240b026ca5270cb607680c766e0875341f1aa70577aecc4bbbd9a03e6df1",
+    "pass25e-472/vm.log": "5a13019b79e1c874b1cc4b05fc033a0e680f9630229f6c2f2547fbd21cd8507b",
+    "pass25e-472/check1.log": "4d3bba2ba079c67c18aeec3ae52f393d735f5c905ea9eead4897039a407e50ce",
+    "pass25e-472/qualify-single.py": "d27431aa04f6656dd43f77d78da0ff3d5a6a0de883a153e7e3c43552cff0f814",
+    "pass25e-472/launch.py": "8a0c711ddd84bb1cd8a5998aeda26f328c74a494deaa39f892a5d68bb3bc474d",
+    "pass25e-472/reports/xmqtt.json": "f7ce1e261e278c22467222ddb5de9d703e897050e11ee56a2043798a1e9828c3",
+    "worker650/baseline.xl": "11a14b09144f26b482ee89a6de0f748969c661dcc58276c163b30bc0f0c3bec6",
+    "pass25e-472/inputs/mqtt-worker/baseline.xl": "11a14b09144f26b482ee89a6de0f748969c661dcc58276c163b30bc0f0c3bec6",
+    "worker650/candidate.xl": "61d37f97b6d6fac5bf21e256ed9ec32cad31575fc8b25979f324162bd3267f9f",
+    "pass25e-472/inputs/mqtt-worker/candidate.xl": "61d37f97b6d6fac5bf21e256ed9ec32cad31575fc8b25979f324162bd3267f9f",
+    "worker650/server_fault_peer.c": "abb284cd5ba7bbbe45c2de527c239477f2e4d79a574de7e90bb4447b6d8397b2",
+    "pass25e-472/inputs/lib/bindings/xmqtt/test/server_fault_peer.c": "abb284cd5ba7bbbe45c2de527c239477f2e4d79a574de7e90bb4447b6d8397b2",
+    "worker650/transaction_socket_peer.c": "eaaf3c7a799d22bcc6f8e97cb618335d090b4c599561051214041f8f9545cd9c",
+    "pass25e-472/inputs/lib/bindings/xmqtt/test/transaction_socket_peer.c": "eaaf3c7a799d22bcc6f8e97cb618335d090b4c599561051214041f8f9545cd9c",
+    "portable689/trial1/inventory.json": "5e793913e08720723a226b03537f58c90513872c81136d77c57e95474bb05868"
+  },
+  "sourceSha256": {}
+}
