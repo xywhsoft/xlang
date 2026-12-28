@@ -1,0 +1,108 @@
+import opus
+
+auto batch = opus.Repacketizer()
+assert batch.frames() == 0
+try
+    batch.packet()
+    assert false
+catch ValueError caught
+end
+
+// Structural checks only. Short, uneven payloads must survive VBR packet headers.
+bytes first = b"\x80a"
+bytes second = b"\x80bc"
+batch.add(first)
+batch.add(second)
+assert batch.packet() == b"\x82\x01abc"
+batch.add(first)
+assert batch.packet() == b"\x83\x83\x01\x02abca"
+bytes saved = batch.packet()
+bytes padded = batch.frameRange(1, 2, 800)
+assert padded.length == 800
+assert batch.frameRange(0, 1) == first and batch.frameRange(1, 1) == second
+array<bytes> invalid = [b"", b"\x03", b"\x83\x00", b"\x83\x41\x04x", b"\x83\x41\x01a\x01", b"\x84a", b"\x88a"]
+for packet in invalid
+    try
+        batch.add(packet)
+        assert false
+    catch ValueError caught
+    end
+    assert batch.frames() == 3 and batch.packet() == saved
+end
+array<int> invalidSizes = [-1, 1, 65536, 4294967296]
+for size in invalidSizes
+    try
+        batch.packet(size)
+        assert false
+    catch ValueError caught
+    end
+end
+array<int> starts = [-1, 2, 3, 4294967296]
+for pos in starts
+    try
+        batch.frameRange(pos, 2)
+        assert false
+    catch ValueError caught
+    end
+end
+array<int> counts = [0, -1, 4, 4294967297]
+for count in counts
+    try
+        batch.frameRange(0, count)
+        assert false
+    catch ValueError caught
+    end
+end
+batch.reset()
+batch.add(padded)
+assert batch.frames() == 2
+assert batch.frameRange(0, 1) == second and batch.frameRange(1, 1) == first
+assert batch.packet() == b"\x82\x02bca"
+batch.reset()
+
+// Reuse a 2.5 ms packet with the largest supported padding 48 times.
+auto encoder = opus.Encoder(48000, 1, 2051)
+encoder.setBitrate(64000)
+encoder.setVbr(false)
+bytes original = encoder.encode(string.bytes(string.repeat("a\0", 120)))
+batch.add(original)
+bytes large = batch.packet(65535)
+assert large.length == 65535
+batch.reset()
+int i = 0
+while i < 48
+    batch.add(large)
+    i += 1
+end
+assert batch.frames() == 48
+bytes full = batch.packet()
+assert opus.packetSamples(full) == 5760
+try
+    batch.add(original)
+    assert false
+catch ValueError caught
+end
+assert batch.packet() == full and batch.frameRange(47, 1) == original
+assert opus.Decoder(48000, 1).decode(full).length == 11520
+batch.reset()
+batch.add(full)
+assert batch.frames() == 48 and batch.packet() == full
+batch.close()
+batch.close()
+encoder.close()
+assert saved == b"\x83\x83\x01\x02abca" and padded.length == 800
+try
+    batch.add(original)
+    assert false
+catch RuntimeError caught
+end
+try
+    batch.packet()
+    assert false
+catch RuntimeError caught
+end
+try
+    batch.reset()
+    assert false
+catch RuntimeError caught
+end

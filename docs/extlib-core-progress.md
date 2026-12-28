@@ -69,7 +69,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总和文章检索三个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。已复查三条跨库工作流。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。下一批完善音频处理。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总和文章检索三个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。已复查三条跨库工作流。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。下一批完善音频文件的内存读写。
 
 ### 原生机器学习包设计
 
@@ -148,6 +148,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 构建命令增加 `--verify-rebuild` 可重复此检查。脚本固定 ZIP 内文件时间和权限，使用相对 DLL 输出路径，并去掉编译时文件名中的临时目录。Faiss 独立对照程序曾有一次写出文件后超时，现将这个仅处理两条记录的程序限制为单线程，包本身的测试仍使用原环境。
 
 ### 音频处理候选
+
+[opus 2.1.0](../lib/bindings/opus/README.md) 支持压缩帧合并、分段提取和定长填充。保留此前的编解码接口。[Windows x64 的 10 个入口](../dev/release-materials/provenance/core-audio-opus-repacketize-win-x64-20261228.json)通过检查、JIT 和 AOT。两份重建归档相同。上游 opus_demo 产生的 12 帧双声道样本逐帧拆回后字节一致。扩展解码两个 120 ms 包，opus_demo 解码四个 60 ms 包，均与原顺序解码的 46,080 字节 PCM 一致。覆盖 48 帧、变长帧、跨批复用和不兼容输入。仅支持单流原始包和全零填充，带非零扩展数据的包会被拒绝。最近的组合预览仍为 opus 2.0.0。
 
 [sox 2.0.0](../lib/bindings/sox/README.md) 调用本机 SoX 解码、混音、裁剪、归一化、重采样和滤波，支持内存 PCM 与原子写入 WAV。运行 `python -B tools/check_sox_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。运行时需另备 SoX 程序。
 

@@ -1,4 +1,4 @@
-# opus 2.0.0
+# opus 2.1.0
 
 使用 [libopus 1.5.2](https://github.com/xiph/opus/tree/v1.5.2) 的通用浮点实现，在有符号 PCM16LE 音频帧和原始 Opus 包之间转换。可处理单声道或双声道连续流，检查包的时长和带宽，发生丢包时可做补偿或带内前向纠错。接口不读写 Ogg 容器、WAV 文件头或 RTP 包头。
 
@@ -39,6 +39,36 @@ decoder.close()
 - `packetSamples(packet, rate = 48000)` 给出按指定输出采样率计算的时长，`packetChannels(packet)` 给出编码声道数，`packetFrames(packet)` 返回内部帧数。`bandwidth(packetBandwidth(packet))` 可查看带宽名称。
 - `reset()` 清空流历史，`finalRange()` 查询最近一次编解码状态，`close()` 可重复调用。已返回的字节串可独立保留。每个实例按顺序使用。
 
+## 调整传输包的时长
+
+已编码的单流帧可直接合并或拆开，省去解码和重新编码。下面把三个 20 ms 的单声道包合并为一个 512 字节的包，再读取末尾一帧。完整范例见 [repacketize.xl](examples/repacketize.xl)。
+
+```xlang
+import opus
+
+auto encoder = opus.Encoder(48000, 1, 2051)
+encoder.setBitrate(64000)
+encoder.setVbr(false)
+bytes pcm = string.bytes(string.repeat("\0", 1920))
+auto batch = opus.Repacketizer()
+batch.add(encoder.encode(pcm))
+batch.add(encoder.encode(pcm))
+batch.add(encoder.encode(pcm))
+bytes wire = batch.packet(512)
+assert opus.packetSamples(wire) == 2880
+batch.reset()
+batch.add(wire)
+bytes last = batch.frameRange(2, 1)
+assert opus.packetSamples(last) == 960
+batch.close()
+encoder.close()
+```
+
+- `add(packet)` 复制一整个包，保留帧顺序。`frames()` 统计内部帧数，一个输入包可能含多帧。同一批需有相同的模式、带宽、编码声道数和帧长。总时长最多 120 ms，最多 48 帧。编码器会自动切换配置，遇到不兼容的有效包时可先输出当前批，调用 `reset()` 后再加入该包。
+- `packet(paddedSize = 0)` 输出全部帧。`frameRange(first, count, paddedSize = 0)` 从零开始取连续的 count 帧。两者都不消耗帧。默认生成紧凑包，传入正数则填充到指定字节数。重复读取、重置或关闭后，先前返回的字节串仍可使用。
+- 每个输入包和目标长度上限均为 65535 字节。只处理单路原始 Opus 包和普通全零填充。带非零扩展数据的包会被拒绝，以免拆分时丢失附加信息。不处理多流封装。帧结构校验不能证明压缩音频完整。
+- 空批输出、越界取帧、目标过小、结构错误、超时长和不兼容的包抛出 ValueError，已加入的帧仍可读取。`close()` 可重复调用，关闭后读写抛出 RuntimeError。参见 [libopus 重组接口](https://opus-codec.org/docs/opus_api-1.5/group__opus__repacketizer.html)。
+
 ## 丢包时怎样处理
 
 1. 发送端用 `setFec(true)` 和 `setPacketLoss(percent)` 告知编码器预期丢包率。是否写入冗余信息由当前编码模式和信号决定。
@@ -57,4 +87,4 @@ python -B tools/check_opus_extlib.py --work D:/xlang-dev-materials/core-extlibs 
 
 将脚本最后输出的包目录的父目录 `extlibs` 设为当前终端的 `XLANG_PACKAGE_PATH`，用 `xl run lib/bindings/opus/examples/roundtrip.xl` 试用。部署 Windows 独立程序时将 `native/xlang_opus.dll` 放在 EXE 旁。
 
-验收使用同版本上游独立编译的 `opus_demo`，交换连续 12 帧、48 kHz、双声道、128 kbit/s 的扫频测试信号。分别核对包内容、最终区间值和解码 PCM，另测补偿算法延迟后的信噪比。数值仅描述这组测试信号。
+验收使用同版本上游独立编译的 `opus_demo`，交换连续 12 帧、48 kHz、双声道、128 kbit/s 的扫频测试信号。分别核对包内容、最终区间值和解码 PCM，另测补偿算法延迟后的信噪比。数值仅描述这组测试信号。还把每 6 个参考包合并，核对紧凑包布局和逐帧拆分结果，用扩展解码两个填充到 2560 字节的 120 ms 包。因上游 opus_demo 限制每包最多 1500 字节，另给它解码四个填充到 1280 字节的 60 ms 包。两组结果分别与原顺序解码的 PCM 逐字节比较。

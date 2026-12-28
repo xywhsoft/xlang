@@ -20,5 +20,34 @@ func main(...) as int
         assert file.writeBytes(prefix + stem + ".pcm", decoded)
         i += 1
     end
+    auto batch = opus.Repacketizer()
+    auto split = opus.Repacketizer()
+    auto joinedDecoder = opus.Decoder(48000, 2)
+    int start = 0
+    while start < 12
+        batch.reset()
+        i = 0
+        while i < 6
+            batch.add(file.readBytes(string(start + i) + ".packet"))
+            i += 1
+        end
+        string stem = prefix + "-joined-" + string(start)
+        bytes compact = batch.packet()
+        bytes wire = batch.packet(2560)
+        assert batch.frames() == 6 and opus.packetSamples(wire) == 5760
+        assert file.writeBytes(stem + ".packet", compact)
+        assert file.writeBytes(stem + ".first", batch.frameRange(0, 3, 1280))
+        assert file.writeBytes(stem + ".last", batch.frameRange(3, 3, 1280))
+        assert file.writeBytes(stem + ".pcm", joinedDecoder.decode(wire))
+        split.reset()
+        split.add(wire)
+        assert split.packet() == compact
+        i = 0
+        while i < 6
+            assert split.frameRange(i, 1) == file.readBytes(string(start + i) + ".packet")
+            i += 1
+        end
+        start += 6
+    end
     return 0
 end

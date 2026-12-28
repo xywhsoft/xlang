@@ -164,3 +164,103 @@ xbytesview xl_opus_data(void *handle) {
     }
     return result;
 }
+
+// opus_repacketizer_cat retains frame pointers until reset. Each batch owns a
+// fixed arena so neither a collected xlang temporary nor a realloc invalidates them.
+enum { BATCH_LIMIT = 65535 };
+typedef struct {
+    OpusRepacketizer *state;
+    size_t used;
+    size_t size;
+    unsigned char input[BATCH_LIMIT];
+    unsigned char output[BATCH_LIMIT];
+} Batch;
+
+void *xl_opus_rp_create(void) {
+    Batch *b = calloc(1, sizeof(*b));
+    if (!b) return NULL;
+    b->state = opus_repacketizer_create();
+    if (!b->state) {
+        free(b);
+        return NULL;
+    }
+    return b;
+}
+
+void xl_opus_rp_close(void *handle) {
+    Batch *b = handle;
+    if (!b) return;
+    opus_repacketizer_destroy(b->state);
+    free(b);
+}
+
+int xl_opus_rp_reset(void *handle) {
+    Batch *b = handle;
+    if (!b) return OPUS_INVALID_STATE;
+    opus_repacketizer_init(b->state);
+    b->used = b->size = 0;
+    return OPUS_OK;
+}
+
+int xl_opus_rp_frames(void *handle) {
+    Batch *b = handle;
+    return b ? opus_repacketizer_get_nb_frames(b->state) : OPUS_INVALID_STATE;
+}
+
+int xl_opus_rp_add(void *handle, const char *data, size_t size) {
+    Batch *b = handle;
+    if (!b) return OPUS_INVALID_STATE;
+    if (!data || !size || size > BATCH_LIMIT) return OPUS_BAD_ARG;
+    const unsigned char *packet = (const unsigned char *)data;
+    opus_int16 lengths[48];
+    int offset;
+    int count = opus_packet_parse(packet, (opus_int32)size, NULL, NULL, lengths, &offset);
+    if (count < 0) return count;
+
+    // Ordinary zero padding is safe to discard. Reject extension data instead
+    // of silently dropping it when a subrange is split out of a multi-frame packet.
+    for (int i = 0; i < count; ++i) offset += lengths[i];
+    for (size_t i = (size_t)offset; i < size; ++i)
+        if (packet[i] != 0) return OPUS_INVALID_PACKET;
+
+    // Compact before copying into the arena, so padding does not consume space
+    // needed by later frames. A batch contains at most 48 frames of <=1275 bytes.
+    memcpy(b->output, packet, size);
+    b->size = 0;
+    int n = opus_packet_unpad(b->output, (opus_int32)size);
+    if (n < 0) return n;
+    if ((size_t)n > BATCH_LIMIT - b->used) return OPUS_BUFFER_TOO_SMALL;
+    unsigned char *dst = b->input + b->used;
+    memcpy(dst, b->output, (size_t)n);
+    int err = opus_repacketizer_cat(b->state, dst, n);
+    if (err == OPUS_OK) b->used += (size_t)n;
+    return err;
+}
+
+int xl_opus_rp_emit(void *handle, int first, int count, int padded_size) {
+    Batch *b = handle;
+    if (!b) return OPUS_INVALID_STATE;
+    b->size = 0;
+    int frames = opus_repacketizer_get_nb_frames(b->state);
+    if (first < 0 || count < 1 || count > frames || first > frames - count ||
+        padded_size < 0 || padded_size > BATCH_LIMIT) return OPUS_BAD_ARG;
+    int n = opus_repacketizer_out_range(b->state, first, first + count, b->output, BATCH_LIMIT);
+    if (n < 0) return n;
+    if (padded_size) {
+        int err = opus_packet_pad(b->output, n, padded_size);
+        if (err < 0) return err;
+        n = padded_size;
+    }
+    b->size = (size_t)n;
+    return OPUS_OK;
+}
+
+xbytesview xl_opus_rp_data(void *handle) {
+    Batch *b = handle;
+    xbytesview result = {NULL, 0};
+    if (b && b->size) {
+        result.Data = b->output;
+        result.Size = b->size;
+    }
+    return result;
+}

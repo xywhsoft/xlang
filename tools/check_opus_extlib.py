@@ -80,7 +80,7 @@ def build(work, cc, fetch):
              "-o", os.path.relpath(lib, root)], root)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "opus", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "opus", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/opus.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -133,6 +133,35 @@ def compare_exchange(work, case, expected, mode):
     command([work / DEMO, "-d", "48000", "2", f"{mode}.bit", f"{mode}.pcm"], case)
     if len(pcm) != FRAMES * BLOCK or pcm != (case / f"{mode}.pcm").read_bytes():
         raise ValueError(f"{mode} decoder differs from opus_demo")
+    # Rebuild the expected CBR sequence directly from opus_demo (six frames
+    # per 120 ms packet). Decode the padded wire stream with the standalone tool.
+    grouped = bytearray()
+    grouped_pcm = bytearray()
+    for start in range(0, FRAMES, 6):
+        stem = f"{mode}-joined-{start}"
+        frames = [(case / f"{i}.packet").read_bytes() for i in range(start, start + 6)]
+        if any(p[0] != frames[0][0] or p[0] & 3 for p in frames):
+            raise ValueError("Expected compatible single-frame reference packets")
+        expected_packet = bytes((frames[0][0] | 3, 6)) + b"".join(p[1:] for p in frames)
+        if (case / f"{stem}.packet").read_bytes() != expected_packet:
+            raise ValueError("Merged packet differs from reference CBR layout")
+        # opus_demo caps an input packet at 1500 bytes and returns success
+        # even when rejecting a longer packet. Give it two adjacent halves.
+        for suffix, last in (("first", start + 2), ("last", start + 5)):
+            padded = (case / f"{stem}.{suffix}").read_bytes()
+            if len(padded) != 1280:
+                raise ValueError("Wrong transmission length")
+            final_range = int((case / f"{mode}{last}.range").read_text())
+            grouped.extend(struct.pack(">II", len(padded), final_range))
+            grouped.extend(padded)
+        grouped_pcm.extend((case / f"{stem}.pcm").read_bytes())
+    (case / f"{mode}-joined.bit").write_bytes(grouped)
+    command([work / DEMO, "-d", "48000", "2", f"{mode}-joined.bit", f"{mode}-joined.pcm"], case)
+    decoded = (case / f"{mode}-joined.pcm").read_bytes()
+    if len(decoded) != FRAMES * BLOCK:
+        raise ValueError(f"opus_demo produced {len(decoded)} bytes after regrouping")
+    if grouped_pcm != pcm or decoded != pcm:
+        raise ValueError("Decoded audio changed after regrouping")
     delay = int((case / f"{mode}-delay.txt").read_text())
     if not 0 < delay < SAMPLES:
         raise ValueError("Unexpected encoder lookahead")
@@ -147,7 +176,9 @@ def compare_exchange(work, case, expected, mode):
         raise ValueError(f"Unexpected signal degradation in test sweeps: {scores}")
     return {"frames": FRAMES, "sampleRate": 48000, "samplesPerFrame": SAMPLES, "bitrate": 128000,
             "delaySamples": delay, "signalToNoiseDb": scores, "streamSha256": sha(case / f"{mode}.bit"),
-            "decodedSha256": sha(case / f"{mode}.pcm")}
+            "decodedSha256": sha(case / f"{mode}.pcm"), "mergedPackets": FRAMES // 6,
+            "referencePackets": FRAMES // 3, "referencePacketBytes": 1280, "mergedStreamSha256": sha(case / f"{mode}-joined.bit"),
+            "mergedDecodedSha256": sha(case / f"{mode}-joined.pcm")}
 
 
 def main():
@@ -188,6 +219,8 @@ def main():
         "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "checks": ["check", "JIT", "AOT", "5 sample rates x 2 channel layouts x 6 durations",
                    "detected LBRR and recovered audio differs from concealment for identical history",
+                   "split and regroup 12 reference packets, decode four padded 60 ms packets with opus_demo",
+                   "48 frames, VBR lengths, padding, incompatible packets and reset",
                    "opus_demo packet, final range and PCM comparisons", "delay-aligned stereo sweeps"],
     }
     if args.verify_rebuild:

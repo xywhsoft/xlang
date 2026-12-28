@@ -1,0 +1,26 @@
+import opus
+
+// Pack three 20 ms mono frames for transport. Split off the last frame at the peer.
+auto source = opus.Encoder(48000, 1, 2051)
+source.setBitrate(64000)
+source.setVbr(false)
+bytes pcm = string.bytes(string.repeat("\0", 1920))
+auto sender = opus.Repacketizer()
+sender.add(source.encode(pcm))
+sender.add(source.encode(pcm))
+sender.add(source.encode(pcm))
+bytes wire = sender.packet(512)
+assert wire.length == 512 and opus.packetSamples(wire) == 2880
+source.close()
+sender.close()
+
+auto receiver = opus.Repacketizer()
+receiver.add(wire)
+assert receiver.frames() == 3
+bytes first = receiver.frameRange(0, 2)
+bytes last = receiver.frameRange(2, 1)
+receiver.close()
+auto decoder = opus.Decoder(48000, 1)
+assert decoder.decode(first).length == 3840
+assert decoder.decode(last).length == 1920
+decoder.close()
