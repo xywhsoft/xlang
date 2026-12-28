@@ -48,6 +48,12 @@
 
 下载后解压到新目录，打开 `learn.html`。在同目录的 PowerShell 中运行页面上的命令。练习包包含 25 个扩展包，短课用到其中 11 个。要改源码，请编辑 `examples/learn` 中的对应文件。
 
+### Linux x86-64 899 试用版
+
+[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-899-版组包和起步范例)
+
+在新目录解压，使用包内的 `./xl`。本版含 899 个独立范例和 48 节短课，带有 WebSocket 子协议判断和 XHTTP 查询追加。快照的 `matchesAt` 和临时客户端 `HttpClient.scoped` 需要更新的包。
+
 ### Linux x86-64 同步回调试用版
 
 [Linux 896 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/xlang-xrt25-linux-x64-896-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-896-版组包和起步范例)
@@ -9295,3 +9301,11 @@ Linux x86-64 使用优化具名回调前的 896 工具链。核验了虚拟机�
 比较普通和 TLS 客户端的 `open` 与 `scoped`，静态和动态链接共 8 组。每组 7 对独立进程，共 112 个进程。首轮和接下来的 8 次循环逐对检查。两种 `scoped` 的 XRT 分配及重分配次数与手写 C 完全一致，需单独持有的客户端每次多 2 次分配。结果与 Windows 的分配差值相同。
 
 该候选早于过期引用负例 `scoped_expiry`。此处不计入该负例，也不据此推断完整客户端的耗时或正式安装状态。
+
+## 2026-12-29 Linux 899 版组包和起步范例
+
+[试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz) · [归档与运行记录](../dev/release-materials/provenance/xrt-trial899-linux-20261229.json) · [Windows 899 版](#windows-899-试用版)
+
+Linux x86-64 命令行包 SHA-256 为 `d2eb06aeb47f6036cc0884fcbd0676acfd2ee2ea0ea11161861cb3be75cf64d2`。逐一核对 1,960 个文件。25 个包中含 899 个独立范例和 12 个辅助源码，与 Windows 899 版相同。XACME 使用常驻组件，其余 24 个包的共享库和 27 个归档目标文件通过 ELF 类型及架构核对。
+
+在带中文和空格的目录中解压后，依次复核邮件解析、内置 DNS 服务商查询与本机连接槽状态。三条起步命令的 JIT 和独立程序输出符合说明，核对了 168 个包内输入和 237 个系统输入。此记录只覆盖这三条起步命令和归档内容，全量执行另计。

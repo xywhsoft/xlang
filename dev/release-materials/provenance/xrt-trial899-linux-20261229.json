@@ -1,0 +1,140 @@
+{
+  "trial": {
+    "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz",
+    "bytes": 34375872,
+    "inventory": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/inventory.json",
+    "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "inventorySha256": "b142a888c3c6c4cd5fd08c811977cb81f963d8acb0932c759fe08b5feb5043f2",
+    "notices": {
+      "LICENSE": "818317f97b0d86350fc4c28c6ffb91581271f6bb0d0ed09dc8c49f2f9d7bdb77",
+      "LICENSES/GPL-2.0.txt": "498d32907f132c2cd7d3ae269f304aed87156293f63e724b83d9f62ed787d55a",
+      "THIRD_PARTY_NOTICES.md": "f07bcf4d0f3be573a5c9f3fd662c5d77315b4db3468fe870d7fdb616f517655a",
+      "lib/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/GPL-2.0.txt": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+      "notices/tcc/XLANG-LICENSE-NOTICE.md": "5aaae5e13c12aaaa0acfccda2663175b92bd1f45dedde7288b1748976c874967"
+    }
+  },
+  "linux": {
+    "sha256": "d2eb06aeb47f6036cc0884fcbd0676acfd2ee2ea0ea11161861cb3be75cf64d2",
+    "runtimeSha256": "79423bf3a53e38524745452dd02134ebb7be00646a0e79be2a702b19a4b33c99",
+    "windowsExamplesMatched": 911,
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    },
+    "programs": 899,
+    "staticObjects": {
+      "xcron": 1,
+      "xhttp-client": 1,
+      "xhttp-policy": 1,
+      "xhttp-server": 1,
+      "xhttp": 1,
+      "ximap": 1,
+      "xjwt": 4,
+      "xllm-session": 1,
+      "xllm": 1,
+      "xmail": 1,
+      "xmqtt": 1,
+      "xoauth2": 1,
+      "xpop3": 1,
+      "xredis": 1,
+      "xrpc": 1,
+      "xrudp": 1,
+      "xsmtp": 1,
+      "xssh": 1,
+      "xtp": 1,
+      "xwork": 1,
+      "xws-client": 1,
+      "xws-group": 1,
+      "xws-server": 1,
+      "xws": 1
+    },
+    "objects": 27,
+    "shared": 24,
+    "runtimeFiles": 1946,
+    "lessons": 48,
+    "packages": 25,
+    "prior": {
+      "sha256": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b",
+      "bytes": 9147297,
+      "runtimeSha256": "79423bf3a53e38524745452dd02134ebb7be00646a0e79be2a702b19a4b33c99",
+      "prior": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-480"
+    }
+  },
+  "readmeSmoke": {
+    "archive": "d2eb06aeb47f6036cc0884fcbd0676acfd2ee2ea0ea11161861cb3be75cf64d2",
+    "inputs": 168,
+    "linkedExamples": {
+      "extlibs/xacme/examples/find_provider.xl": {
+        "artifactSha256": "e4ee180ef6b2a8863d0fb627c8ac101984aa4745bba958abb10d23ab48e3ed1b",
+        "inputSha256": "ae8966685c98eedd579dd8ca5ee58be9ee02a3b8d92baca871c87d394371a036",
+        "output": "tencent 2\nlocal-only unavailable",
+        "static": [],
+        "used": 241
+      },
+      "extlibs/xhttp-server/examples/observe_connection.xl": {
+        "artifactSha256": "f16e9632560292b51db4cce233ab2f0ce0b6f2cbbf103a20dd6f84d723756683",
+        "inputSha256": "7e59ed7754caaa6a0b2ed3d7170b9b19507dc352454688ca05f605ca52bf5b6a",
+        "output": "closed endpoint 0 tls false",
+        "static": [
+          "extlibs/xhttp-server/native/static/libxhttp_server_native.a",
+          "extlibs/xhttp/native/static/libxhttp_native.a"
+        ],
+        "used": 336
+      },
+      "extlibs/xmail/examples/inspect_message.xl": {
+        "artifactSha256": "6e829422aa43e50c8f5b56b4b14853a7537d5d8308e5a8054626853925953d2d",
+        "inputSha256": "e47869b061565639b1a5c7e85abd4097197b836439cd9544e8aeffa29d14d085",
+        "output": "headers 2 tag bytes 6 body bytes 4",
+        "static": [
+          "extlibs/xmail/native/static/libxmail_native.a"
+        ],
+        "used": 206
+      }
+    },
+    "system": 237
+  },
+  "allPackagesExecuted": false,
+  "installed": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "portable690/intro.md": "7e250797a00d1a8149ba123c260db02e60f052e60898da47a9bcc20ec957ac70",
+    "portable690/plan.json": "bcefe4310091b738d43f8743fac63927c6fc4f486797579af7f646be3bc509d1",
+    "portable690/pack.py": "314080cd9a78ce70abcc7962790b4654f718d853f1c2feee0362e9954c47d5ff",
+    "portable690/trial1.log": "a4898ef82eec90ac73cdd484f22541171e1b92a4015058dc72c854c99676d929",
+    "portable690/trial1/inventory.json": "b142a888c3c6c4cd5fd08c811977cb81f963d8acb0932c759fe08b5feb5043f2",
+    "portable690/trial1/report.json": "b68bebad1ae024a0d44c74832c246c9100f9b4456d1fc731e4e09f099034d302",
+    "portable690/review.py": "4c3bf7b349e95147d0554649542581ab54d9a5a143642976f4f34c46a0048557",
+    "portable690/arch1.json": "02fc204fa23018d0e46952945e2b401cca5fe2dcf674b458b3cc5df115cc5462",
+    "portable690/arch1-complete.json": "ebab494ca74d1a3d03e8bfdfdc2e5966a7a501d5eb763c7408a9e57a002b6843",
+    "portable690/readback.py": "f15d89de023bde5c512c7718161ea6abfe823cecd2d352bfe0cdaf49c593b29f",
+    "portable690/intro1.log": "7e210696e91e55cb4d5684f07fad998259bbb204bd28287c0702bbf4d9d1e904",
+    "portable690/intro1/inputs.json": "b0679d711fb3ca0e51362b79c4728a691319aaf66e50a268adcc5bd4d96edd7b",
+    "portable690/intro1/system.json": "821a4b135afa90f528a497ec07202f93d0303179c82cf2aea21c41f6f202f3bf",
+    "portable690/intro1/results.json": "888f7f5bcfab70bec007e52ecef0e321a82fe2bcd5db6b7b30f78d9da62bb68f",
+    "portable690/intro1/capture.log": "f8e681da3f0575e33ce59a18cbaf23529f23729d5172c6f65cc6219e28deb68a",
+    "pass25e-491/pinned.json": "805dbc330a2d7101f910c47026b3c56a3741bc5d0b99f2d4f9c5fa45a198401f",
+    "pass25e-491/programs.json": "fb65bde70bd684018a61d1d60728b64ca52fdaa8f8e2f88fd4a7e6e889c5bd13",
+    "pass25e-491/guest.py": "4f6bc3af960b1294d9b95434cabb3ea9aa01ff721458cb9a4f3b081822e399c6",
+    "pass25e-491/qualify.py": "d0fdd0814f97c69ac9caa401030ff9cf51861eee13528a7dda063ca74f48bde9",
+    "pass25e-491/start": "0356d5bdec348b8cb3ba266d41551194ae008b692f3ef9125e305bcdc7d2fbd1",
+    "pass25e-480/inputs/sources.json": "d13494e2efc96b5beb1c462b9b9a90728939741b1c55abc4b01bdb7d7f639373",
+    "release683/stage/report.json": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+    "pass25e-481/pinned.json": "c0c3bf2f4a4c5d5131a0c4ac2a36baf5405e0d13f98ab9b08ad724c927d170ff",
+    "pass25e-481/prior.tar.gz": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b",
+    "portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz": "d2eb06aeb47f6036cc0884fcbd0676acfd2ee2ea0ea11161861cb3be75cf64d2",
+    "pass25e-481/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-482/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-483/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-485/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-486/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-487/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24",
+    "pass25e-488/prior.json": "8cad7ad1af5575220ddb9211769e5fb1cc42f42fc9b597bb21a9e61538cefa24"
+  },
+  "sourceSha256": {}
+}
