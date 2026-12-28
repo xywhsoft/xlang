@@ -12,6 +12,41 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Drag quantities and limits
+
+[Check carton weights](examples/weight_window.xl) moves the lower threshold
+from 460 to 480 grams. Three cartons stay within the 480–530 gram interval.
+
+```xlang
+auto changed, first, last = ui.dragIntRange("Grams", low, high, 1, 400, 600, imgui.ImGuiSliderFlags_AlwaysClamp)
+if changed then
+    low = first
+    high = last
+end
+```
+
+Call these methods inside a window. Keep the returned values for the next
+frame. Use distinct labels or hidden IDs such as `"Weight##line2"`.
+
+- `dragInt8`, `dragUInt8`, `dragInt16`, `dragUInt16`, `dragInt32`, `dragUInt32`,
+  `dragInt64`, `dragUInt64`, `dragFloat` and `dragDouble` take a label and value,
+  then optional speed, lower bound, upper bound and flags. The default speed
+  is one unit per pixel. Zero asks ImGui to derive a speed from the interval.
+  A pair of zero bounds leaves the drag unrestricted unless you specify
+  `ImGuiSliderFlags_ClampZeroRange`. Manual entry can exceed the bounds by
+  default. Use `ImGuiSliderFlags_ClampOnInput` for manual entry too.
+- Append `N` to edit a nonempty array. The result is a separate array in the
+  original native type. Changes never write into the caller's array. The
+  native copy is freed after the result has been read, including on failure.
+- `dragIntRange` and `dragFloatRange` edit both endpoints and report a change
+  flag plus both values. Each handle accounts for the other endpoint.
+  Equal outer bounds select the SDK's unrestricted range mode for these pairs.
+- The methods forward public slider flags, including logarithmic motion,
+  wrapping, format rounding and speed controls. The SDK selects its standard
+  display formats. Invalid flags, reversed bounds, nonfinite input and
+  signed spans too wide for the SDK's speed, logarithm or wrap arithmetic
+  raise `ValueError`. Use an explicit speed for unbounded integer pairs.
+
 ## Edit a station marker
 
 Run `xl run examples/station_colors.xl` without a display. A click on the

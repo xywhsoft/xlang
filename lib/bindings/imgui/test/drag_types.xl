@@ -1,0 +1,111 @@
+import imgui
+
+// Each drag crosses the mouse threshold. Keep the base value in the native type.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        for index in range(10)
+            for frame in range(7)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then ui.mousePosition(x + 12, y) end
+                if frame == 5 then ui.mouseButton(0, false) end
+                ui.newFrame(620, 390)
+                ui.beginWindow("Quantities", 460, 280)
+                imgui.ImGui_SetNextItemWidth(360)
+                c_int flags = imgui.ImGuiSliderFlags_NoSpeedTweaks | imgui.ImGuiSliderFlags_NoInput
+                if index == 0 then
+                    auto next = ui.dragInt8("##qtyS8", 10, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 1 then
+                    auto next = ui.dragUInt8("##qtyU8", 10, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 2 then
+                    auto next = ui.dragInt16("##qtyS16", 10, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 3 then
+                    auto next = ui.dragUInt16("##qtyU16", 10, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 4 then
+                    auto next = ui.dragInt32("##qtyS32", 10, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 5 then
+                    auto next = ui.dragUInt32("##qtyU32", 10, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 6 then
+                    auto next = ui.dragInt64("##qtyS64", -9007199254740993, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == -9007199254740981 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == -9007199254740993
+                    end
+                end
+                if index == 7 then
+                    auto next = ui.dragUInt64("##qtyU64", 9007199254740993, 1, flags=flags)
+                    if frame == 4 then
+                        assert next == 9007199254741005 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 9007199254740993
+                    end
+                end
+                if index == 8 then
+                    auto next = ui.dragFloat("##qtyFloat", 10, 0.125, flags=flags)
+                    if frame == 4 then
+                        assert next == 11.5 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                if index == 9 then
+                    auto next = ui.dragDouble("##qtyDouble", 10, 0.125, flags=flags)
+                    if frame == 4 then
+                        assert next == 11.5 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next == 10
+                    end
+                end
+                auto start = imgui.ImGui_GetItemRectMin()
+                x = start.x + 180
+                y = start.y + 8
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui ten scalar drags ok")
+end

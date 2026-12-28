@@ -1,0 +1,131 @@
+import imgui
+
+// Each drag crosses the mouse threshold. Keep the base value in the native type.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        for index in range(10)
+            for frame in range(7)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then ui.mousePosition(x + 12, y) end
+                if frame == 5 then ui.mouseButton(0, false) end
+                ui.newFrame(620, 390)
+                ui.beginWindow("Quantities", 460, 280)
+                imgui.ImGui_SetNextItemWidth(360)
+                c_int flags = imgui.ImGuiSliderFlags_NoSpeedTweaks | imgui.ImGuiSliderFlags_NoInput
+                if index == 0 then
+                    array<imgui.ImS8> original = [7, 10, 9]
+                    auto next = ui.dragInt8N("##rowS8", original, 1, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 1 then
+                    array<imgui.ImU8> original = [7, 10, 9]
+                    auto next = ui.dragUInt8N("##rowU8", original, 1, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 2 then
+                    array<imgui.ImS16> original = [7, 10, 9]
+                    auto next = ui.dragInt16N("##rowS16", original, 1, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 3 then
+                    array<imgui.ImU16> original = [7, 10, 9]
+                    auto next = ui.dragUInt16N("##rowU16", original, 1, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 4 then
+                    array<imgui.ImS32> original = [7, 10, 9]
+                    auto next = ui.dragInt32N("##rowS32", original, 1, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 5 then
+                    array<imgui.ImU32> original = [7, 10, 9]
+                    auto next = ui.dragUInt32N("##rowU32", original, 1, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 22 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 6 then
+                    array<imgui.ImS64> original = [7, -9007199254740993, 9]
+                    auto next = ui.dragInt64N("##rowS64", original, 1, flags=flags)
+                    assert original[1] == -9007199254740993 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == -9007199254740981 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == -9007199254740993
+                    end
+                end
+                if index == 7 then
+                    array<imgui.ImU64> original = [7, 9007199254740993, 9]
+                    auto next = ui.dragUInt64N("##rowU64", original, 1, flags=flags)
+                    assert original[1] == 9007199254740993 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 9007199254741005 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 9007199254740993
+                    end
+                end
+                if index == 8 then
+                    array<c_float> original = [7, 10, 9]
+                    auto next = ui.dragFloatN("##rowFloat", original, 0.125, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 11.5 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                if index == 9 then
+                    array<c_double> original = [7, 10, 9]
+                    auto next = ui.dragDoubleN("##rowDouble", original, 0.125, flags=flags)
+                    assert original[1] == 10 and next.length == 3 and next[0] == 7 and next[2] == 9
+                    if frame == 4 then
+                        assert next[1] == 11.5 and imgui.ImGui_IsItemEdited()
+                    else
+                        assert next[1] == 10
+                    end
+                end
+                auto start = imgui.ImGui_GetItemRectMin()
+                x = start.x + 180
+                y = start.y + 8
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui middle component drags ok")
+end

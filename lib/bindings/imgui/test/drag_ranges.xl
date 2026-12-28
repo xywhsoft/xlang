@@ -1,0 +1,55 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        for index in range(6)
+            for frame in range(7)
+                if frame == 2 then ui.mousePosition(x, y) end
+                if frame == 3 then ui.mouseButton(0, true) end
+                if frame == 4 then
+                    if index == 1 then
+                        ui.mousePosition(x - 16, y)
+                    else
+                        ui.mousePosition(x + 16, y)
+                    end
+                end
+                if frame == 5 then ui.mouseButton(0, false) end
+                ui.newFrame(600, 360)
+                ui.beginWindow("Limits", 440, 270)
+                imgui.ImGui_SetNextItemWidth(320)
+                if index == 0 then
+                    auto changed, left, right = ui.dragIntRange("##pair", 2, 6, 1, 0, 10)
+                    if frame == 4 then assert changed and left == 6 and right == 6 end
+                elseif index == 1 then
+                    auto changed, left, right = ui.dragFloatRange("##weight", 2.5, 5, 0.25, 0, 10)
+                    if frame == 4 then assert changed and left == 2.5 and right == 2.5 end
+                elseif index == 2 then
+                    auto next = ui.dragInt16("##cycle", 8, 0.25, 0, 9, imgui.ImGuiSliderFlags_WrapAround)
+                    if frame == 4 then assert next == 2 end
+                elseif index == 3 then
+                    auto next = ui.dragFloat("##zero", 0, 1, 0, 0, imgui.ImGuiSliderFlags_ClampZeroRange)
+                    assert next == 0 and not imgui.ImGui_IsItemEdited()
+                elseif index == 4 then
+                    auto next = ui.dragDouble("##auto", 3, 0, 0, 100)
+                    if frame == 4 then assert next == 19 end
+                else
+                    auto next = ui.dragFloat("##log", 1, 1, 1, 100, imgui.ImGuiSliderFlags_Logarithmic)
+                    if frame == 4 then assert next > 2 and next < 2.2 end
+                end
+                auto origin = imgui.ImGui_GetItemRectMin()
+                x = origin.x + 70
+                if index == 1 then x = origin.x + 240 end
+                y = origin.y + 8
+                ui.endWindow()
+                ui.render()
+            end
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui coupled limits wrapping and speed ok")
+end

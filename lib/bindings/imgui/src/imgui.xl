@@ -48,6 +48,28 @@ extern "xl_imgui_component_Float" @header("imgui_widgets.h") @no_raise func _com
 extern "xl_imgui_components_Double" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _componentsDouble(string label, array<c_double> source, int count, c_double step, c_double fast, c_int flags) as point
 extern "xl_imgui_component_Double" @header("imgui_widgets.h") @no_raise func _componentDouble(point values, c_int index) as c_double
 extern "xl_imgui_components_free" @header("imgui_widgets.h") @no_raise func _freeComponents(point values)
+extern "xl_imgui_drag_S8" @header("imgui_widgets.h") @no_raise func _dragInt8(string label, ImS8 value, c_float speed, ImS8 low, ImS8 high, c_int flags) as ImS8
+extern "xl_imgui_drag_group_S8" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS8*","value") func _dragInt8N(string label, array<ImS8> source, int count, c_float speed, ImS8 low, ImS8 high, c_int flags) as point
+extern "xl_imgui_drag_U8" @header("imgui_widgets.h") @no_raise func _dragUInt8(string label, ImU8 value, c_float speed, ImU8 low, ImU8 high, c_int flags) as ImU8
+extern "xl_imgui_drag_group_U8" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU8*","value") func _dragUInt8N(string label, array<ImU8> source, int count, c_float speed, ImU8 low, ImU8 high, c_int flags) as point
+extern "xl_imgui_drag_S16" @header("imgui_widgets.h") @no_raise func _dragInt16(string label, ImS16 value, c_float speed, ImS16 low, ImS16 high, c_int flags) as ImS16
+extern "xl_imgui_drag_group_S16" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS16*","value") func _dragInt16N(string label, array<ImS16> source, int count, c_float speed, ImS16 low, ImS16 high, c_int flags) as point
+extern "xl_imgui_drag_U16" @header("imgui_widgets.h") @no_raise func _dragUInt16(string label, ImU16 value, c_float speed, ImU16 low, ImU16 high, c_int flags) as ImU16
+extern "xl_imgui_drag_group_U16" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU16*","value") func _dragUInt16N(string label, array<ImU16> source, int count, c_float speed, ImU16 low, ImU16 high, c_int flags) as point
+extern "xl_imgui_drag_S32" @header("imgui_widgets.h") @no_raise func _dragInt32(string label, ImS32 value, c_float speed, ImS32 low, ImS32 high, c_int flags) as ImS32
+extern "xl_imgui_drag_group_S32" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS32*","value") func _dragInt32N(string label, array<ImS32> source, int count, c_float speed, ImS32 low, ImS32 high, c_int flags) as point
+extern "xl_imgui_drag_U32" @header("imgui_widgets.h") @no_raise func _dragUInt32(string label, ImU32 value, c_float speed, ImU32 low, ImU32 high, c_int flags) as ImU32
+extern "xl_imgui_drag_group_U32" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU32*","value") func _dragUInt32N(string label, array<ImU32> source, int count, c_float speed, ImU32 low, ImU32 high, c_int flags) as point
+extern "xl_imgui_drag_S64" @header("imgui_widgets.h") @no_raise func _dragInt64(string label, ImS64 value, c_float speed, ImS64 low, ImS64 high, c_int flags) as ImS64
+extern "xl_imgui_drag_group_S64" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImS64*","value") func _dragInt64N(string label, array<ImS64> source, int count, c_float speed, ImS64 low, ImS64 high, c_int flags) as point
+extern "xl_imgui_drag_U64" @header("imgui_widgets.h") @no_raise func _dragUInt64(string label, ImU64 value, c_float speed, ImU64 low, ImU64 high, c_int flags) as ImU64
+extern "xl_imgui_drag_group_U64" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const ImU64*","value") func _dragUInt64N(string label, array<ImU64> source, int count, c_float speed, ImU64 low, ImU64 high, c_int flags) as point
+extern "xl_imgui_drag_Float" @header("imgui_widgets.h") @no_raise func _dragFloat(string label, c_float value, c_float speed, c_float low, c_float high, c_int flags) as c_float
+extern "xl_imgui_drag_group_Float" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const float*","value") func _dragFloatN(string label, array<c_float> source, int count, c_float speed, c_float low, c_float high, c_int flags) as point
+extern "xl_imgui_drag_Double" @header("imgui_widgets.h") @no_raise func _dragDouble(string label, c_double value, c_float speed, c_double low, c_double high, c_int flags) as c_double
+extern "xl_imgui_drag_group_Double" @header("imgui_widgets.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _dragDoubleN(string label, array<c_double> source, int count, c_float speed, c_double low, c_double high, c_int flags) as point
+extern "xl_imgui_drag_int_range" @header("imgui_widgets.h") @no_raise @c_outputs(-1,7,8) func _dragIntRange(string label, c_int first, c_int last, c_float speed, c_int low, c_int high, c_int flags) as (c_int,c_int,c_int)
+extern "xl_imgui_drag_float_range" @header("imgui_widgets.h") @no_raise @c_outputs(-1,7,8) func _dragFloatRange(string label, c_float first, c_float last, c_float speed, c_float low, c_float high, c_int flags) as (c_int,c_float,c_float)
 extern "xl_imgui_vertical_S8" @header("imgui_widgets.h") @no_raise func _verticalInt8(string label, ImVec2 size, ImS8 value, ImS8 low, ImS8 high, c_int flags) as ImS8
 extern "xl_imgui_vertical_U8" @header("imgui_widgets.h") @no_raise func _verticalUInt8(string label, ImVec2 size, ImU8 value, ImU8 low, ImU8 high, c_int flags) as ImU8
 extern "xl_imgui_vertical_S16" @header("imgui_widgets.h") @no_raise func _verticalInt16(string label, ImVec2 size, ImS16 value, ImS16 low, ImS16 high, c_int flags) as ImS16
@@ -2065,10 +2087,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
         self.componentCount(source.length)
         point data = _componentsInt8(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeInt8Components(data, source.length)
+    end
+
+    private func takeInt8Components(point data, int count) as array<ImS8>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImS8> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentInt8(data, c_int(i)))
             end
             return result
@@ -2081,10 +2107,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
         self.componentCount(source.length)
         point data = _componentsUInt8(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeUInt8Components(data, source.length)
+    end
+
+    private func takeUInt8Components(point data, int count) as array<ImU8>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImU8> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentUInt8(data, c_int(i)))
             end
             return result
@@ -2097,10 +2127,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
         self.componentCount(source.length)
         point data = _componentsInt16(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeInt16Components(data, source.length)
+    end
+
+    private func takeInt16Components(point data, int count) as array<ImS16>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImS16> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentInt16(data, c_int(i)))
             end
             return result
@@ -2113,10 +2147,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
         self.componentCount(source.length)
         point data = _componentsUInt16(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeUInt16Components(data, source.length)
+    end
+
+    private func takeUInt16Components(point data, int count) as array<ImU16>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImU16> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentUInt16(data, c_int(i)))
             end
             return result
@@ -2129,10 +2167,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
         self.componentCount(source.length)
         point data = _componentsInt32(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeInt32Components(data, source.length)
+    end
+
+    private func takeInt32Components(point data, int count) as array<ImS32>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImS32> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentInt32(data, c_int(i)))
             end
             return result
@@ -2145,10 +2187,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
         self.componentCount(source.length)
         point data = _componentsUInt32(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeUInt32Components(data, source.length)
+    end
+
+    private func takeUInt32Components(point data, int count) as array<ImU32>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImU32> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentUInt32(data, c_int(i)))
             end
             return result
@@ -2161,10 +2207,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step < 0 or fastStep < 0 or (step == 0 and fastStep != 0))
         self.componentCount(source.length)
         point data = _componentsInt64(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeInt64Components(data, source.length)
+    end
+
+    private func takeInt64Components(point data, int count) as array<ImS64>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImS64> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentInt64(data, c_int(i)))
             end
             return result
@@ -2177,10 +2227,14 @@ export class Context
         flags = self.scalarFlags(flags, false, step == 0 and fastStep != 0)
         self.componentCount(source.length)
         point data = _componentsUInt64(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeUInt64Components(data, source.length)
+    end
+
+    private func takeUInt64Components(point data, int count) as array<ImU64>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<ImU64> result = []
-            for i in range(source.length)
+            for i in range(count)
                 result.append(_componentUInt64(data, c_int(i)))
             end
             return result
@@ -2198,10 +2252,14 @@ export class Context
             finiteScalar(source[index])
         end
         point data = _componentsFloat(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeFloatComponents(data, source.length)
+    end
+
+    private func takeFloatComponents(point data, int count) as array<c_float>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<c_float> result = []
-            for i in range(source.length)
+            for i in range(count)
                 auto value = _componentFloat(data, c_int(i))
                 finiteScalar(value)
                 result.append(value)
@@ -2221,10 +2279,14 @@ export class Context
             finiteScalar(source[index])
         end
         point data = _componentsDouble(cstring(label), source, source.length, step, fastStep, flags)
-        if data == null then throw RuntimeError "Cannot allocate ImGui input components" end
+        return self.takeDoubleComponents(data, source.length)
+    end
+
+    private func takeDoubleComponents(point data, int count) as array<c_double>
+        if data == null then throw RuntimeError "Cannot allocate ImGui components" end
         try
             array<c_double> result = []
-            for i in range(source.length)
+            for i in range(count)
                 auto value = _componentDouble(data, c_int(i))
                 finiteScalar(value)
                 result.append(value)
@@ -2233,6 +2295,194 @@ export class Context
         finally
             _freeComponents(data)
         end
+    end
+
+    // DragScalar and DragScalarN use the same public flags. A zero interval
+    // leaves values unbounded unless ClampZeroRange was explicitly selected.
+    private func dragOptions(c_float speed, c_int flags, bool invalid)
+        self.selectWindow()
+        finite(speed)
+        c_int allowed = ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_NoRoundToFormat | ImGuiSliderFlags_NoInput | ImGuiSliderFlags_WrapAround | ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoSpeedTweaks
+        if (flags & allowed) != flags then throw ValueError "Unsupported ImGui drag flags" end
+        if invalid then throw ValueError "Invalid ImGui drag bounds" end
+    end
+
+    // For these modes DragBehavior subtracts the endpoints in the native
+    // signed type. Test the span without performing an overflowing subtraction.
+    private func dragSpan(ImS64 low, ImS64 high, ImS64 limit, c_float speed, c_int flags)
+        if (flags & ImGuiSliderFlags_WrapAround) != 0 then
+            limit -= 1
+        elseif speed != 0 and (flags & ImGuiSliderFlags_Logarithmic) == 0 then
+            return
+        end
+        if low <= 0 and high > low + limit then throw ValueError "ImGui drag span is too wide" end
+    end
+
+    func dragInt8(string label, ImS8 value, c_float speed=1, ImS8 low=0, ImS8 high=0, c_int flags=0) as ImS8
+        self.dragOptions(speed, flags, low > high)
+        return _dragInt8(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragInt8N(string label, array<ImS8> source, c_float speed=1, ImS8 low=0, ImS8 high=0, c_int flags=0) as array<ImS8>
+        self.dragOptions(speed, flags, low > high)
+        self.componentCount(source.length)
+        point data = _dragInt8N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeInt8Components(data, source.length)
+    end
+
+    func dragUInt8(string label, ImU8 value, c_float speed=1, ImU8 low=0, ImU8 high=0, c_int flags=0) as ImU8
+        self.dragOptions(speed, flags, low > high)
+        return _dragUInt8(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragUInt8N(string label, array<ImU8> source, c_float speed=1, ImU8 low=0, ImU8 high=0, c_int flags=0) as array<ImU8>
+        self.dragOptions(speed, flags, low > high)
+        self.componentCount(source.length)
+        point data = _dragUInt8N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeUInt8Components(data, source.length)
+    end
+
+    func dragInt16(string label, ImS16 value, c_float speed=1, ImS16 low=0, ImS16 high=0, c_int flags=0) as ImS16
+        self.dragOptions(speed, flags, low > high)
+        return _dragInt16(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragInt16N(string label, array<ImS16> source, c_float speed=1, ImS16 low=0, ImS16 high=0, c_int flags=0) as array<ImS16>
+        self.dragOptions(speed, flags, low > high)
+        self.componentCount(source.length)
+        point data = _dragInt16N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeInt16Components(data, source.length)
+    end
+
+    func dragUInt16(string label, ImU16 value, c_float speed=1, ImU16 low=0, ImU16 high=0, c_int flags=0) as ImU16
+        self.dragOptions(speed, flags, low > high)
+        return _dragUInt16(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragUInt16N(string label, array<ImU16> source, c_float speed=1, ImU16 low=0, ImU16 high=0, c_int flags=0) as array<ImU16>
+        self.dragOptions(speed, flags, low > high)
+        self.componentCount(source.length)
+        point data = _dragUInt16N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeUInt16Components(data, source.length)
+    end
+
+    func dragInt32(string label, ImS32 value, c_float speed=1, ImS32 low=0, ImS32 high=0, c_int flags=0) as ImS32
+        self.dragOptions(speed, flags, low > high)
+        self.dragSpan(low, high, 2147483647, speed, flags)
+        return _dragInt32(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragInt32N(string label, array<ImS32> source, c_float speed=1, ImS32 low=0, ImS32 high=0, c_int flags=0) as array<ImS32>
+        self.dragOptions(speed, flags, low > high)
+        self.dragSpan(low, high, 2147483647, speed, flags)
+        self.componentCount(source.length)
+        point data = _dragInt32N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeInt32Components(data, source.length)
+    end
+
+    func dragUInt32(string label, ImU32 value, c_float speed=1, ImU32 low=0, ImU32 high=0, c_int flags=0) as ImU32
+        self.dragOptions(speed, flags, low > high)
+        return _dragUInt32(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragUInt32N(string label, array<ImU32> source, c_float speed=1, ImU32 low=0, ImU32 high=0, c_int flags=0) as array<ImU32>
+        self.dragOptions(speed, flags, low > high)
+        self.componentCount(source.length)
+        point data = _dragUInt32N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeUInt32Components(data, source.length)
+    end
+
+    func dragInt64(string label, ImS64 value, c_float speed=1, ImS64 low=0, ImS64 high=0, c_int flags=0) as ImS64
+        self.dragOptions(speed, flags, low > high)
+        self.dragSpan(low, high, 9223372036854775807, speed, flags)
+        return _dragInt64(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragInt64N(string label, array<ImS64> source, c_float speed=1, ImS64 low=0, ImS64 high=0, c_int flags=0) as array<ImS64>
+        self.dragOptions(speed, flags, low > high)
+        self.dragSpan(low, high, 9223372036854775807, speed, flags)
+        self.componentCount(source.length)
+        point data = _dragInt64N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeInt64Components(data, source.length)
+    end
+
+    func dragUInt64(string label, ImU64 value, c_float speed=1, ImU64 low=0, ImU64 high=0, c_int flags=0) as ImU64
+        self.dragOptions(speed, flags, low > high)
+        return _dragUInt64(cstring(label), value, speed, low, high, flags)
+    end
+
+    func dragUInt64N(string label, array<ImU64> source, c_float speed=1, ImU64 low=0, ImU64 high=0, c_int flags=0) as array<ImU64>
+        self.dragOptions(speed, flags, low > high)
+        self.componentCount(source.length)
+        point data = _dragUInt64N(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeUInt64Components(data, source.length)
+    end
+
+    func dragFloat(string label, c_float value, c_float speed=1, c_float low=0, c_float high=0, c_int flags=0) as c_float
+        self.dragOptions(speed, flags, low > high)
+        finiteScalar(low)
+        finiteScalar(high)
+        finiteScalar(value)
+        auto edited = _dragFloat(cstring(label), value, speed, low, high, flags)
+        finiteScalar(edited)
+        return edited
+    end
+
+    func dragFloatN(string label, array<c_float> source, c_float speed=1, c_float low=0, c_float high=0, c_int flags=0) as array<c_float>
+        self.dragOptions(speed, flags, low > high)
+        finiteScalar(low)
+        finiteScalar(high)
+        self.componentCount(source.length)
+        for i in range(source.length)
+            finiteScalar(source[i])
+        end
+        point data = _dragFloatN(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeFloatComponents(data, source.length)
+    end
+
+    func dragDouble(string label, c_double value, c_float speed=1, c_double low=0, c_double high=0, c_int flags=0) as c_double
+        self.dragOptions(speed, flags, low > high)
+        finiteScalar(low)
+        finiteScalar(high)
+        finiteScalar(value)
+        auto edited = _dragDouble(cstring(label), value, speed, low, high, flags)
+        finiteScalar(edited)
+        return edited
+    end
+
+    func dragDoubleN(string label, array<c_double> source, c_float speed=1, c_double low=0, c_double high=0, c_int flags=0) as array<c_double>
+        self.dragOptions(speed, flags, low > high)
+        finiteScalar(low)
+        finiteScalar(high)
+        self.componentCount(source.length)
+        for i in range(source.length)
+            finiteScalar(source[i])
+        end
+        point data = _dragDoubleN(cstring(label), source, source.length, speed, low, high, flags)
+        return self.takeDoubleComponents(data, source.length)
+    end
+
+    func dragIntRange(string label, c_int first, c_int last, c_float speed=1, c_int low=0, c_int high=0, c_int flags=0) as (bool,c_int,c_int)
+        self.dragOptions(speed, flags, first > last or low > high)
+        if low == high then
+            self.dragSpan(-2147483648, 2147483647, 2147483647, speed, flags)
+        else
+            self.dragSpan(low, high, 2147483647, speed, flags)
+        end
+        auto changed, left, right = _dragIntRange(cstring(label), first, last, speed, low, high, flags)
+        return changed != 0, left, right
+    end
+
+    func dragFloatRange(string label, c_float first, c_float last, c_float speed=1, c_float low=0, c_float high=0, c_int flags=0) as (bool,c_float,c_float)
+        self.dragOptions(speed, flags, first > last or low > high)
+        finite(first)
+        finite(last)
+        finite(low)
+        finite(high)
+        auto changed, left, right = _dragFloatRange(cstring(label), first, last, speed, low, high, flags)
+        finite(left)
+        finite(right)
+        return changed != 0, left, right
     end
 
     // VSliderScalar uses the exact native width and does not open a text editor.

@@ -307,7 +307,7 @@ def main():
     if args.name == 'imgui':
         desktop_cases = ('examples/desktop.xl', 'test/desktop.xl', 'test/desktop_clip.xl',
                          'test/desktop_components.xl', 'test/desktop_vertical.xl',
-                         'test/desktop_plots.xl', 'test/desktop_colors.xl',
+                         'test/desktop_plots.xl', 'test/desktop_colors.xl', 'test/desktop_drag.xl',
                          'test/desktop_popup.xl', 'test/desktop_scalar.xl',
                          'test/desktop_font_stack.xl', 'test/desktop_font_faces.xl',
                          'test/desktop_fonts.xl', 'test/desktop_font_data.xl',
@@ -383,7 +383,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.45.0', 'webview': '2.17.0', 'mysql': '2.35.0', 'glad': '2.1.7',
-                        'imgui': '2.36.0', 'mongodb': '2.63.0', 'jieba': '2.20.0'}
+                        'imgui': '2.37.0', 'mongodb': '2.63.0', 'jieba': '2.20.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.16.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -584,6 +584,9 @@ def main():
                                               'test/plot_errors.xl', 'examples/dock_history.xl',
                                               'test/color_input.xl', 'test/color_restore.xl',
                                               'test/color_errors.xl', 'examples/station_colors.xl',
+                                              'test/drag_types.xl', 'test/drag_arrays.xl',
+                                              'test/drag_ranges.xl', 'test/drag_errors.xl',
+                                              'examples/weight_window.xl',
                                               'test/vertical_types.xl', 'test/vertical_scale.xl',
                                               'test/vertical_errors.xl', 'examples/dock_load.xl',
                                               'test/component_types.xl', 'test/component_steps.xl',

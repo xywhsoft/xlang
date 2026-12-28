@@ -1,0 +1,44 @@
+import imgui
+
+// A packing line accepts cartons between the two scale limits, in grams.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.focus(true)
+        c_int low = 460
+        c_int high = 530
+        c_float x = 0
+        c_float y = 0
+        int accepted = 0
+        for frame in range(7)
+            // Move the lower threshold from 460 to 480 g.
+            if frame == 2 then ui.mousePosition(x, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 4 then ui.mousePosition(x + 20, y) end
+            if frame == 5 then ui.mouseButton(0, false) end
+            ui.newFrame(600, 350)
+            if ui.beginWindow("Carton weight check", 470, 260) then
+                imgui.ImGui_SetNextItemWidth(320)
+                auto changed, first, last = ui.dragIntRange("Grams", low, high, 1, 400, 600, imgui.ImGuiSliderFlags_AlwaysClamp)
+                if changed then
+                    low = first
+                    high = last
+                end
+                auto origin = imgui.ImGui_GetItemRectMin()
+                x = origin.x + 60
+                y = origin.y + 8
+                accepted = 0
+                for weight in [465, 480, 503, 530, 554]
+                    if weight >= low and weight <= high then accepted += 1 end
+                end
+                ui.text("Accepted " + string(accepted) + " of 5")
+            end
+            ui.endWindow()
+            ui.render()
+        end
+        assert low == 480 and high == 530 and accepted == 3
+        println("Accepted", accepted, "of 5 cartons between", low, "and", high, "g")
+    finally
+        ui.close()
+    end
+end

@@ -392,13 +392,29 @@ static inline type xl_imgui_vertical_##kind(const char *label, ImVec2 size, type
     ImGui_VSliderScalarEx(label, size, ImGuiDataType_##kind, &value, &low, &high, NULL, flags); \
     return value; \
 } \
-static inline void *xl_imgui_components_##kind(const char *label, const type *input, int count, \
-                                               type step, type fast, int flags) { \
+static inline type xl_imgui_drag_##kind(const char *label, type value, float speed, \
+                                       type low, type high, int flags) { \
+    ImGui_DragScalarEx(label, ImGuiDataType_##kind, &value, speed, &low, &high, NULL, flags); \
+    return value; \
+} \
+static inline type *xl_imgui_copy_##kind(const type *input, int count) { \
     if (!input || count < 1 || count > INT_MAX / (int)sizeof(type)) return NULL; \
     size_t size = (size_t)count * sizeof(type); \
     type *values = (type *)malloc(size); \
+    if (values) memcpy(values, input, size); \
+    return values; \
+} \
+static inline void *xl_imgui_drag_group_##kind(const char *label, const type *input, int count, \
+                                             float speed, type low, type high, int flags) { \
+    type *values = xl_imgui_copy_##kind(input, count); \
     if (!values) return NULL; \
-    memcpy(values, input, size); \
+    ImGui_DragScalarNEx(label, ImGuiDataType_##kind, values, count, speed, &low, &high, NULL, flags); \
+    return values; \
+} \
+static inline void *xl_imgui_components_##kind(const char *label, const type *input, int count, \
+                                               type step, type fast, int flags) { \
+    type *values = xl_imgui_copy_##kind(input, count); \
+    if (!values) return NULL; \
     ImGui_InputScalarNEx(label, ImGuiDataType_##kind, values, count, \
                          step ? &step : NULL, fast ? &fast : NULL, format, flags); \
     return values; \
@@ -420,6 +436,23 @@ XL_IMGUI_SCALAR(Double, double, "%.17g")
 
 static inline void xl_imgui_components_free(void *values) {
     free(values);
+}
+
+/* Both handles use the most recently edited value of the other endpoint. */
+static inline int xl_imgui_drag_int_range(const char *label, int first, int last,
+                                          float speed, int low, int high, int flags,
+                                          int *left, int *right) {
+    *left = first;
+    *right = last;
+    return ImGui_DragIntRange2Ex(label, left, right, speed, low, high, "%d", NULL, flags);
+}
+
+static inline int xl_imgui_drag_float_range(const char *label, float first, float last,
+                                            float speed, float low, float high, int flags,
+                                            float *left, float *right) {
+    *left = first;
+    *right = last;
+    return ImGui_DragFloatRange2Ex(label, left, right, speed, low, high, "%.3f", NULL, flags);
 }
 
 static inline int xl_imgui_slider_int(const char *label, int value, int low, int high) {

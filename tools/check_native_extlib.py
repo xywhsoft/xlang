@@ -565,6 +565,14 @@ def main():
                           'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
         if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
             cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
+        if 'test/drag_types.xl' in metadata['coverage']['tests']:
+            cases.update({'test/drag_types.xl': 'ImGui ten scalar drags ok',
+                          'test/drag_arrays.xl': 'ImGui middle component drags ok',
+                          'test/drag_ranges.xl': 'ImGui coupled limits wrapping and speed ok',
+                          'test/drag_errors.xl': 'ImGui invalid drag settings and recovery ok',
+                          'examples/weight_window.xl': 'Accepted 3 of 5 cartons between 480 and 530 g'})
+        if 'test/desktop_drag.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_drag.xl'] = 'ImGui desktop drag handle colors ok'
         if 'test/vertical_types.xl' in metadata['coverage']['tests']:
             cases.update({'test/vertical_types.xl': 'ImGui vertical slider endpoints ok',
                           'test/vertical_scale.xl': 'ImGui vertical linear and log scales ok',

@@ -1,0 +1,78 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int rejected = 0
+    try
+        ui.dragFloat("Outside", 1)
+    catch RuntimeError
+        rejected += 1
+    end
+    ui.newFrame(620, 390)
+    ui.beginWindow("Validation", 460, 270)
+    try
+        ui.dragDouble("Speed", 2, c_float(1.0e60))
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.dragInt8("Bad\0label", 7)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.dragInt32("Span", 1, 0, -2147483648, 2147483647)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.dragInt64("Wide", 1, 1, -3, 9223372036854775807, imgui.ImGuiSliderFlags_Logarithmic)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.dragUInt32("Bounds", 10, 1, 3, 2)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        array<imgui.ImU16> empty = []
+        ui.dragUInt16N("Empty", empty)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        array<c_float> values = [1, c_float(1.0e60)]
+        ui.dragFloatN("Overflow", values)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.dragFloatRange("Range", 8, 2)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.dragIntRange("Flag", 2, 8, flags=4)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        ui.dragIntRange("Wrap", 5, 8, 1, 0, 2147483647, imgui.ImGuiSliderFlags_WrapAround)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 11
+    assert ui.dragInt32("Full", 6, 1, -2147483648, 2147483647) == 6
+    assert ui.dragUInt64("Exact", uint64(0xffffffffffffffff)) == uint64(0xffffffffffffffff)
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    try
+        ui.dragFloatRange("Closed", 0, 1)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 12
+    println("ImGui invalid drag settings and recovery ok")
+end

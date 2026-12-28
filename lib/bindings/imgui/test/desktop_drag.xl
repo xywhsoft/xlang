@@ -1,0 +1,47 @@
+import imgui
+
+// Verify that the second handle changes and that the two fields draw independently.
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(590, 360, "Weight limits", false)
+        ui.focus(true)
+        c_float x = 0
+        c_float y = 0
+        c_int high = 500
+        for frame in range(8)
+            if frame == 2 then ui.mousePosition(x, y) end
+            if frame == 3 then ui.mouseButton(0, true) end
+            if frame == 4 then ui.mousePosition(x + 24, y) end
+            if frame == 6 then ui.mouseButton(0, false) end
+            assert ui.desktopFrame()
+            ui.beginWindow("Scale", 420, 220)
+            imgui.ImGui_SetNextItemWidth(300)
+            auto blue = imgui.vec4(0, 0, 1, 1)
+            auto green = imgui.vec4(0, 1, 0, 1)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBg, blue)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBgHovered, blue)
+            imgui.ImGui_PushStyleColorImVec4(imgui.ImGuiCol_FrameBgActive, green)
+            auto changed, left, right = ui.dragIntRange("Grams", 470, high, 1, 400, 600)
+            imgui.ImGui_PopStyleColorEx(3)
+            assert left == 470
+            if changed then high = right end
+            auto start = imgui.ImGui_GetItemRectMin()
+            x = start.x + 200
+            y = start.y + 9
+            ui.endWindow()
+            ui.drawDesktop()
+            auto snap = ui.drawSnapshot()
+            if frame == 4 then
+                int a = ui.desktopPixel(int((start.x + 12) * snap.scaleX), int(y * snap.scaleY))
+                int b = ui.desktopPixel(int((start.x + 164) * snap.scaleX), int(y * snap.scaleY))
+                assert a == 0x0000ff and b == 0x00ff00
+                assert high == 524
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop drag handle colors ok")
+end
