@@ -8212,3 +8212,11 @@ Linux 在无外部网络的 QEMU 客户机中运行，耗时只适合同环境�
 | [优化版](../dev/release-materials/provenance/xrt-trial895-view-20261228.json) | 1,977 | `96755c5fa20d7320f602b70643efc1bd22de619e8f6ba75cd85f1219bbdc3ec8` |
 
 首版使用配套 SDK 重建 24 个静态包。与 893 版相比，除新增的两个程序外，865 个范例源文件字节发生变化，统一换行后内容全部相同。优化版沿用首版的编译器、运行库和 24 个静态包，更新 [XACME 名称查询](../dev/release-materials/provenance/xrt-acme-literals-20261228.json)。两个版本均保留原始记录，全部程序的运行结果另行统计。试用包未覆盖正式运行目录。
+
+### 2026-12-28 XACME 常驻组件调用覆盖
+
+两个 Windows 895 候选各完成 16 个程序的独立采集和原始计数重放。覆盖率工具在重编译时加入当前安装包的头文件目录，链接与编译器生成代码匹配的值比较实现。前者用于按名称查找服务商，后者用于版本存储测试。
+
+每版都实际观察到 43 个上游函数中的 42 个。查询范例调用服务商数量接口 10 次、标识接口 8 次。[语言层](../lib/bindings/xacme/src/xacme.xl)的 `Client.Issue()` 将备用链选项设为假，通过[常驻组件](../src/runtime/xl6_xacme.c)调用 `xrtAcmeClientIssueEx`。短入口 `xrtAcmeClientIssue` 的调用计数仍为零。证书流程使用本地模拟服务。
+
+[链接修复和两次采集记录](../dev/release-materials/provenance/xrt-acme-profile-link-20261228.json)

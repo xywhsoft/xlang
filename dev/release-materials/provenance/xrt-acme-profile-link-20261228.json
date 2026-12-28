@@ -1,0 +1,76 @@
+{
+  "scope": "Windows x64, 16 isolated programs with a loopback ACME server, compiled modules linked to a gcov resident and replayed from raw profiles.",
+  "variants": {
+    "first": {
+      "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+      "programs": 16,
+      "verifiedArtifacts": 235,
+      "providerCalls": {
+        "xrtAcmeDnsProviderCount": 10,
+        "xrtAcmeDnsProviderId": 8
+      },
+      "flowIssueEx": 2,
+      "observed": 42,
+      "declared": 43,
+      "notCalled": [
+        "xrtAcmeClientIssue"
+      ],
+      "headers": 1943,
+      "compiler": {
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+      }
+    },
+    "view": {
+      "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+      "programs": 16,
+      "verifiedArtifacts": 235,
+      "providerCalls": {
+        "xrtAcmeDnsProviderCount": 10,
+        "xrtAcmeDnsProviderId": 8
+      },
+      "flowIssueEx": 2,
+      "observed": 42,
+      "declared": 43,
+      "notCalled": [
+        "xrtAcmeClientIssue"
+      ],
+      "headers": 1943,
+      "compiler": {
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+      }
+    }
+  },
+  "notes": [
+    "In the first build the link fix alone was needed. The view build uses the matching staged include directory as well.",
+    "Issue uses IssueNative with alternate=false and stored=false. This reaches xrtAcmeClientIssueEx. Do not count the short wrapper as directly executed."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "profiles622/calls2/report.json": "857ea5f9ca0f7f63ab07f1712e7a63741bf0aebb9349c7d215ae3b0c87bc6dd7",
+    "profiles622/calls2/inputs.json": "ba0a92586a9f957db8ed27e9bf0cd82901b2244c6bd44b33f2dfa0e3946a7a87",
+    "profiles622/calls2-test.txt": "78b875efb9b467f059767f2c55847c08b4e4c0650fca9debcbf496fd5fd67390",
+    "profiles622/calls2-run.txt": "2d67d7fe28ea5f6d0758ac19a7b2b2f78cdfb1d0e73673e065d52d09b82398a2",
+    "profiles622/calls2-verify.txt": "e708099f5bf3a112ee0f500381304294f2e4d7480bc1dbda966be13495229fd6",
+    "profiles622/calls2.log": "ebd7cb7c902d8330f94cd822dc9cee65827124594b269782308355bf71e9cf54",
+    "profiles622/src/tools/check_xacme_calls.py": "b5c47d5a9c2e502166bca9e099262d18b44d108174e5dc460227636e3d4238e1",
+    "profiles622/src/tools/test_check_xacme_calls.py": "573212ce1741c325af99a90fefd17715768738b4319e29b37e4eb59697c4a719",
+    "match608/stage/report.json": "e42fa72ab2d1607436fc59b9b87fd653c5edf92a3488168487de7a756e4bb176",
+    "profile624/calls5/report.json": "133a69763a7d28a50975111d1b2df8b33660fbe982c76cdc427e185ead0fceac",
+    "profile624/calls5/inputs.json": "04186531e5584d0a62bebc42011c6341fbfdca5ab56a050a917bbb5789281d49",
+    "profile624/calls5-test.txt": "843ebccab79749fda57a3afa67d26df6248798dc61ec2eecef0c49918ce01a24",
+    "profile624/calls5-run.txt": "2d67d7fe28ea5f6d0758ac19a7b2b2f78cdfb1d0e73673e065d52d09b82398a2",
+    "profile624/calls5-verify.txt": "e708099f5bf3a112ee0f500381304294f2e4d7480bc1dbda966be13495229fd6",
+    "profile624/calls5.log": "ebd7cb7c902d8330f94cd822dc9cee65827124594b269782308355bf71e9cf54",
+    "profile624/optimized/tools/check_xacme_calls.py": "b1d5dcb6174a3e4b1a63665c72cb7aaca2ba32071ce8ef33e6d3d2f3ef2a49bd",
+    "profile624/optimized/tools/test_check_xacme_calls.py": "60c75c0659d6c163ce12c3c23c1a7775760bc576ceff622b7eb4394c07052835",
+    "view619/stage/report.json": "49c0a7d9a164e469d4f003fc3b77c142e396ea6a1f63798a56d45fd746b1c1d2"
+  },
+  "sourceSha256": {
+    "tools/check_xacme_calls.py": "b1d5dcb6174a3e4b1a63665c72cb7aaca2ba32071ce8ef33e6d3d2f3ef2a49bd",
+    "tools/test_check_xacme_calls.py": "60c75c0659d6c163ce12c3c23c1a7775760bc576ceff622b7eb4394c07052835"
+  }
+}

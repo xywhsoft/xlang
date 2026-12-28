@@ -40,7 +40,7 @@ ownership_domain_execution_failures ownership_domain_execution_net_engine
 ownership_domain_execution_source ownership_domain_list ownership_domain_sequence
 ownership_domain_sequence_future ownership_domain_set ownership_plan sequence
 set set_graph set_key_policy slot static_module string_type string_value text_binary
-value_admission value_copy_collections value_index_read value_index_write value_named_read value_named_write
+value_admission value_copy_collections value_equal value_index_read value_index_write value_named_read value_named_write
 value_object_fields value_text
 """.split()
 FLOW = "test/flow.xl"
@@ -89,6 +89,11 @@ def generated_source(runtime, stdout, stderr):
 def compiler_flags(sdk):
     return ["gcc", "-std=c11", "-O0", "-DXL_STATIC_EMBED", "-ffunction-sections", "-fdata-sections",
             "-I", str(ROOT), "-I", str(sdk.parent), "-I", str(sdk), "-I", str(sdk / "__xl_runtime")]
+
+
+def module_flags(sdk, package):
+    # Recompile the saved module against the same installed headers as xl.
+    return [*compiler_flags(sdk), "-I", str(package / "include")]
 
 
 def build_runtime(sdk, folder, timeout):
@@ -183,7 +188,7 @@ def build_program(relative, expected, xl, package, sdk, objects, folder, timeout
                 env=environment() | {"XACME_LANGUAGE_ROOT": str(folder / "normal-store")})
         output(folder / "normal", expected)
     obj = folder / "module.o"
-    command(folder, "compile", [*compiler_flags(sdk), "-c", module, "-o", obj], timeout)
+    command(folder, "compile", [*module_flags(sdk, package), "-c", module, "-o", obj], timeout)
     libs = (["-lWs2_32", "-lAdvapi32", "-lIphlpapi", "-lBcrypt", "-lCrypt32", "-lUser32",
              "-lShell32", "-lOle32", "-lOleAut32", "-lm"] if os.name == "nt" else ["-lm", "-pthread", "-ldl"])
     command(folder, "link", ["gcc", "-Wl,--gc-sections", obj, *objects, *libs,

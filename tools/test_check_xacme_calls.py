@@ -27,6 +27,16 @@ class AcmeProfiles(unittest.TestCase):
         for path in selected:
             self.assertTrue((calls.ROOT / path).is_file(), path)
 
+    def test_store_version_comparisons_link_value_equality(self):
+        # The generated store contract uses xl6ValueEqualV1 for dynamic values.
+        self.assertIn("src/runtime/xl6_value_equal.c", calls.sources())
+
+    def test_module_uses_staged_provider_header(self):
+        sdk = self.root / "include"
+        package = self.root / "runtime copy/extlibs/xacme"
+        self.assertEqual(calls.module_flags(sdk, package),
+                         [*calls.compiler_flags(sdk), "-I", str(package / "include")])
+
     def test_kept_module_must_belong_to_this_compiler(self):
         path = self.root / "tmp" / "with space"
         path.mkdir(parents=True)
