@@ -853,6 +853,10 @@ def main():
             cases.update({'test/binlog_events.xl': 'MySQL binlog frames and SDK checkpoints ok',
                           'test/binlog_errors.xl': 'MySQL binlog truncation and checkpoint guards ok',
                           'examples/resume_orders.xl': 'Order log orders.000012 resumes at 58'})
+        if 'test/dynamic_cells.xl' in metadata['coverage']['tests']:
+            cases.update({'test/dynamic_cells.xl': 'MySQL dynamic cell ownership ok',
+                          'test/dynamic_sql.xl': 'MySQL dynamic prepared bindings ok',
+                          'examples/restock_card.xl': 'Restocked B17 to 21'})
         if 'test/dynamic_columns.xl' in metadata['coverage']['tests']:
             cases.update({'test/dynamic_columns.xl': 'MySQL dynamic column platform and batches ok',
                           'test/dynamic_errors.xl': 'MySQL dynamic column failure atomicity ok',

@@ -1,0 +1,54 @@
+import mysql
+
+// Compute a restock update without creating tables or changing server data.
+func restock(mysql.Connection db, int64 current, int64 delivery)
+    auto card = mysql.DynamicColumns()
+    auto sku = mysql.DynamicField("sku", mysql.DYN_STRING)
+    sku.data = b"B17"
+    auto qty = mysql.DynamicField("qty", mysql.DYN_INT)
+    qty.integer = current
+    card.replace([sku, qty])
+    auto update = db.prepare("SELECT COLUMN_ADD(?, 'qty', CAST(COLUMN_GET(?, 'qty' AS SIGNED) + ? AS SIGNED))")
+    if not update.ready() then throw RuntimeError "Cannot prepare the stock card update" end
+    update.bindDynamic(0, card)
+    update.bindDynamic(1, card)
+    update.bindInt64(2, delivery)
+    card.close()
+    auto response = update.execute()
+    update.close()
+    if not response.ok() then throw RuntimeError "Stock card update failed" end
+    auto revised = response.dynamicCell(0, 0)
+    if revised == null then throw RuntimeError "Missing updated stock card" end
+    try
+        auto bin = revised.get("sku")
+        auto units = revised.get("qty")
+        assert bin != null and bin.data == b"B17"
+        assert units != null and units.kind == mysql.DYN_INT and units.integer == current + delivery
+    finally
+        revised.close()
+    end
+end
+
+func main(...)
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    int64 current = int64(14)
+    int64 delivery = int64(7)
+    try
+        if mysql.dynamicColumnsAvailable() and db.isMariaDB() then
+            restock(db, current, delivery)
+        else
+            auto total = db.prepare("SELECT CAST(? AS SIGNED) + CAST(? AS SIGNED)")
+            assert total.ready()
+            total.bindInt64(0, current)
+            total.bindInt64(1, delivery)
+            auto response = total.execute()
+            total.close()
+            assert response.ok() and (response.cell(0, 0) ?? b"") == b"21"
+        end
+    finally
+        db.close()
+    end
+    println("Restocked B17 to " + string(current + delivery))
+end

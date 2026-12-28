@@ -40,7 +40,17 @@ Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9
 
 [原生测试](../lib/bindings/mysql/native/dynamic_test.c)可单独编译，使用同一组头文件、生成配置和 Connector/C 动态库。Windows 链接 `ws2_32`。两种优化级别下分别通过 15 个桥接层分配失败位置和 32 轮正常生命周期。该测试不注入 SDK 内部分配失败。定义 `XL_MYSQL_NO_DYNCOL` 可验证无动态列接口的构建。
 
-Linux 3.4.9 的对照库没有动态列导出。Windows 禁用动态列后的模拟运行不计为 Linux 验收。尚未验证数据库服务器的动态列 SQL 函数互操作。客户端没有 `mariadb_dyncol_prepare_decimal` 导出。类型、排序规则、深度和容量限制见[使用说明](../lib/bindings/mysql/README.md#包裹标签和动态列)。
+Linux 3.4.9 的对照库没有动态列导出。Windows 禁用动态列后的模拟运行不计为 Linux 验收。客户端没有 `mariadb_dyncol_prepare_decimal` 导出。类型、排序规则、深度和容量限制见[使用说明](../lib/bindings/mysql/README.md#包裹标签和动态列)。
+
+### 2.34.0 预处理语句和动态列
+
+[联机测试](../lib/bindings/mysql/test/dynamic_sql.xl)在 Windows x64 的 Connector/C 3.4.11
+和本机临时 MariaDB 10.11.18 上以 JIT 和独立程序分别通过。要求执行 MariaDB 分支。
+服务器用 `COLUMN_CHECK`、`COLUMN_GET` 读取带内嵌零字节的客户端载荷，用
+`COLUMN_ADD` 修改命名列，再用 `COLUMN_CREATE` 生成编号列。关闭连接后分别核对 41 和 -16。
+另检查异步参数绑定、流式行、SQL NULL、零列和已关闭的源对象。
+[离线测试](../lib/bindings/mysql/test/dynamic_cells.xl)核对空值、格式错误和对象独立性。
+本轮不增加 SDK 导出数。Linux 3.4.9 仍需单独验证不支持动态列时的行为。
 
 ## 服务器诊断
 

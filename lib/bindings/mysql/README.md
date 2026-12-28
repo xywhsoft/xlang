@@ -55,6 +55,25 @@ end
 - `checkStatus()` 原样返回检查状态。3.4.11 会把零整数存为零字节，后面还有列时可能因偏移相同返回 -1。`restore` 会另外检查目录和类型长度，并在此情况下逐项解包。`jsonBytes()` 保留客户端的文本格式，包括浮点值的引号，仅接受排序规则 33 的字符串。客户端不会完整转义所有键名，不应将其输出直接当作任意输入下的标准 JSON。
 - 单列名上限为 16383 字节，名称合计和列数分别限制为 65535，打包字节串最多 536870911 字节。更新会在写入前合并计算旧值与本批次的容量，接近限制时可用 `replace` 提交最终集合。格式、类型或范围问题抛出 `ValueError`，分配失败和已关闭对象抛出 `RuntimeError`。
 
+## 用预处理语句更新补货卡
+
+[补货卡](examples/restock_card.xl)把货号 B17 和库存 14 作为动态列传给 MariaDB。
+服务器用 `COLUMN_GET` 读取数量，再用 `COLUMN_ADD` 更新为 21。程序检查货号未变。
+只执行查询，无需创建表。若客户端缺少动态列导出或服务器不是 MariaDB，
+范例改用两个整数参数计算同一件数。
+
+- `Statement.bindDynamic(index, value)` 和 `AsyncConnection.bindDynamic(index, value)`
+  绑定当时的二进制副本。绑定后可以修改或关闭原对象。`null` 绑定为 SQL NULL。
+- `Result.dynamicCell(row, column)` 与 `Row.dynamicCell(column)` 返回独立的
+  `DynamicColumns`，读取 SQL NULL 时返回 `null`。每次读取都产生新对象，用完后调用
+  `close()`。空字节串表示零列。无效载荷抛出异常，原结果仍可读取。
+- `DynamicColumns.fromPacked(data)` 用于解包已有字节串。这三个读取入口都接受
+  可选的 `namedWhenEmpty`，默认使用命名键。编号列为空时可传 `false`。
+  非空编码自带键类型。缺少动态列支持时，SQL NULL 仍可读写，解包非空值或空字节串
+  会抛出 `RuntimeError`。
+- 在提供动态列的客户端和 MariaDB 测试实例上运行 [联机测试](test/dynamic_sql.xl)时，
+  设置 `XLANG_MYSQL_REQUIRE_DYNAMIC_SQL=1` 可要求实际执行双向动态列查询。
+
 ## 用 TLS 检查调度数据库
 
 [开班检查](examples/dock_health.xl)创建 TCP 连接，确认协商到的密码套件非空并执行 `ping()`。对专用测试库设置已有的 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，再将 `XLANG_MYSQL_TLS_CA` 设为受信任 CA 文件的绝对路径。

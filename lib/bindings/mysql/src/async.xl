@@ -389,6 +389,15 @@ export class AsyncConnection
         _bound(_bindBytes(self.statement(), self.position(index), value))
     end
 
+    // bindBytes copies the payload into statement-owned storage.
+    func bindDynamic(int index, DynamicColumns? value)
+        if value == null then
+            self.bindNull(index)
+        else
+            self.bindBytes(index, value.packed())
+        end
+    end
+
     func bindDecimal(int index, string value)
         _bound(_bindDecimal(self.statement(), self.position(index), value))
     end

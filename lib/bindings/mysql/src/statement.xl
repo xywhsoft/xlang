@@ -194,6 +194,15 @@ export class Statement
         _bound(_bindBytes(self.handle, self.position(index), value))
     end
 
+    // bindBytes copies the payload into statement-owned storage.
+    func bindDynamic(int index, DynamicColumns? value)
+        if value == null then
+            self.bindNull(index)
+        else
+            self.bindBytes(index, value.packed())
+        end
+    end
+
     func bindDecimal(int index, string value)
         _bound(_bindDecimal(self.handle, self.position(index), value))
     end

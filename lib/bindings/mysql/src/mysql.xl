@@ -165,6 +165,10 @@ export class Result
         end
         return self.values[row * self.columnNames.length + column]
     end
+
+    func dynamicCell(int row, int column, bool namedWhenEmpty=true) as DynamicColumns?
+        return _decodeDynamicCell(self.cell(row, column), namedWhenEmpty)
+    end
 end
 
 func _copyCell(point handle, c_uint column) as bytes?

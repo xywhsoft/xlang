@@ -23,6 +23,11 @@ export const int SESSION_TRACK_TRANSACTION_STATE = 5
 
 export class Row
     array<bytes?> values = []
+
+    func dynamicCell(int column, bool namedWhenEmpty=true) as DynamicColumns?
+        if column < 0 or column >= self.values.length then throw ValueError "MySQL row index is out of range" end
+        return _decodeDynamicCell(self.values[column], namedWhenEmpty)
+    end
 end
 
 extern "xl_mysql_send_query" @header("mysql_binding_abi.h") @no_raise @c_span(1,"const char*","size_t") func _sendQuery(point session, string sql) as point

@@ -1,0 +1,58 @@
+import mysql
+
+func main(...)
+    auto row = mysql.Row()
+    row.values.append(null)
+    row.values.append(b"")
+    row.values.append(b"x")
+    assert row.dynamicCell(0) == null
+    bool rangeError = false
+    try
+        row.dynamicCell(-1)
+    catch ValueError error
+        rangeError = true
+    end
+    assert rangeError
+
+    if not mysql.dynamicColumnsAvailable() then
+        bool unavailable = false
+        try
+            row.dynamicCell(1)
+        catch RuntimeError error
+            unavailable = true
+        end
+        assert unavailable
+    else
+        auto named = row.dynamicCell(1)
+        auto numbered = row.dynamicCell(1, false)
+        if named == null then throw RuntimeError "Missing named value" end
+        if numbered == null then throw RuntimeError "Missing numbered value" end
+        assert named.named() and not numbered.named() and named.count() == 0 and numbered.count() == 0
+        named.close()
+        numbered.close()
+        bool invalid = false
+        try
+            row.dynamicCell(2)
+        catch ValueError error
+            invalid = true
+        end
+        assert invalid
+        auto n = mysql.numberedField(33, mysql.DYN_INT)
+        n.integer = int64(-4)
+        auto source = mysql.DynamicColumns(false)
+        source.replace([n])
+        row.values.append(source.packed())
+        source.close()
+        auto item = row.dynamicCell(3)
+        auto copy = row.dynamicCell(3)
+        if item == null then throw RuntimeError "Missing packed value" end
+        if copy == null then throw RuntimeError "Missing packed copy" end
+        assert not item.named()
+        item.update([mysql.numberedField(33)])
+        item.close()
+        auto field = copy.get(33)
+        copy.close()
+        assert field != null and field.integer == int64(-4)
+    end
+    println("MySQL dynamic cell ownership ok")
+end

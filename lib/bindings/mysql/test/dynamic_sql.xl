@@ -1,0 +1,144 @@
+import mysql
+
+func connectDb() as mysql.AsyncConnection
+    return mysql.connectStart(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func finish(mysql.AsyncConnection db)
+    while db.pending()
+        db.wait(250)
+    end
+    if db.errorCode() != 0 then throw RuntimeError db.errorMessage() end
+end
+
+func packet() as mysql.DynamicColumns
+    auto original = mysql.DynamicColumns()
+    auto qty = mysql.DynamicField("qty", mysql.DYN_INT)
+    qty.integer = int64(14)
+    auto sku = mysql.DynamicField("sku", mysql.DYN_STRING)
+    sku.charset = 63
+    sku.data = b"A\0B"
+    original.replace([qty, sku])
+    return original
+end
+
+func asyncCopy()
+    auto db = connectDb()
+    try
+        finish(db)
+        db.prepare("SELECT ?, ?")
+        finish(db)
+        auto source = packet()
+        db.bindDynamic(0, source)
+        db.bindDynamic(1, null)
+        source.close()
+        db.execute()
+        finish(db)
+        auto result = db.takeResult()
+        assert result.ok() and result.dynamicCell(0, 1) == null
+        auto value = result.dynamicCell(0, 0)
+        if value == null then throw RuntimeError "Missing asynchronous cell" end
+        auto restored = value.get("sku")
+        value.close()
+        assert restored != null and restored.data == b"A\0B"
+    finally
+        db.close()
+    end
+end
+
+func viaRows(mysql.Connection db)
+    auto q = db.prepare("SELECT ?, ?, ?")
+    assert q.ready()
+    auto source = packet()
+    q.bindDynamic(0, source)
+    source.close()
+    auto empty = mysql.DynamicColumns(false)
+    q.bindDynamic(1, empty)
+    empty.close()
+    q.bindDynamic(2, null)
+    bool closed = false
+    try
+        q.bindDynamic(0, source)
+    catch RuntimeError error
+        closed = true
+    end
+    assert closed
+    auto rows = q.rows()
+    auto row = rows.read()
+    rows.close()
+    q.close()
+    if row == null then throw RuntimeError "Missing prepared row" end
+    assert row.dynamicCell(2) == null
+    auto value = row.dynamicCell(0)
+    auto blank = row.dynamicCell(1, false)
+    if value == null then throw RuntimeError "Missing packed value" end
+    if blank == null then throw RuntimeError "Empty value returned SQL NULL" end
+    assert not blank.named() and blank.count() == 0
+    auto qty = value.get("qty")
+    assert qty != null and qty.integer == int64(14)
+    value.close()
+    blank.close()
+end
+
+func serverRoundTrip(mysql.Connection db) as mysql.Result
+    auto q = db.prepare("SELECT COLUMN_CHECK(?), COLUMN_GET(?, 'sku' AS BINARY), " +
+        "COLUMN_GET(?, 'qty' AS SIGNED), COLUMN_ADD(?, 'qty', CAST(41 AS SIGNED)), " +
+        "COLUMN_CREATE(7, CAST(-16 AS SIGNED))")
+    assert q.ready()
+    auto original = packet()
+    for i in range(4)
+        q.bindDynamic(i, original)
+    end
+    original.update([mysql.DynamicField("qty")])
+    original.close()
+    auto result = q.execute()
+    q.close()
+    return result
+end
+
+func main(...)
+    mysql.Connection db = mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+    if (env.get("XLANG_MYSQL_REQUIRE_DYNAMIC_SQL") ?? "") == "1" then
+        assert mysql.dynamicColumnsAvailable() and db.isMariaDB()
+    end
+    if not mysql.dynamicColumnsAvailable() then
+        // No dynamic-column exports are needed for SQL NULL.
+        auto q = db.prepare("SELECT ?")
+        assert q.ready()
+        q.bindDynamic(0, null)
+        auto result = q.execute()
+        assert result.ok() and result.dynamicCell(0, 0) == null
+        q.close()
+        db.close()
+    else
+        viaRows(db)
+        asyncCopy()
+        if db.isMariaDB() then
+            auto result = serverRoundTrip(db)
+            db.close()
+            assert result.ok() and result.rowCount == 1
+            assert (result.cell(0, 0) ?? b"") == b"1" and (result.cell(0, 1) ?? b"") == b"A\0B"
+            assert (result.cell(0, 2) ?? b"") == b"14"
+            auto changed = result.dynamicCell(0, 3, false)
+            auto numbered = result.dynamicCell(0, 4)
+            if changed == null then throw RuntimeError "Missing named columns" end
+            if numbered == null then throw RuntimeError "Missing numbered columns" end
+            assert changed.named() and not numbered.named()
+            auto qty = changed.get("qty")
+            auto sku = changed.get("sku")
+            auto delta = numbered.get(7)
+            changed.close()
+            numbered.close()
+            assert qty != null and qty.integer == int64(41)
+            assert sku != null and sku.data == b"A\0B"
+            assert delta != null and delta.integer == int64(-16)
+        else
+            db.close()
+        end
+    end
+    println("MySQL dynamic prepared bindings ok")
+end

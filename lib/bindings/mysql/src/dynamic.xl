@@ -148,6 +148,11 @@ func _dynRead(point list, int index, DynamicField field)
     field.negative = negative != 0
 end
 
+func _decodeDynamicCell(bytes? data, bool namedWhenEmpty) as DynamicColumns?
+    if data == null then return null end
+    return DynamicColumns.fromPacked(data, namedWhenEmpty)
+end
+
 export class DynamicColumns
     private point handle = null
 
@@ -155,6 +160,19 @@ export class DynamicColumns
         _dynRequire()
         self.handle = _dynNew(c_int(int(named)), 0)
         if self.handle == null then throw RuntimeError "Cannot allocate dynamic columns" end
+    end
+
+    // Non-empty payloads supply their own key format. The empty
+    // representation alone cannot distinguish named and numbered fields.
+    static func fromPacked(bytes data, bool namedWhenEmpty=true) as DynamicColumns
+        auto result = DynamicColumns(namedWhenEmpty)
+        try
+            result.restore(data)
+        catch error
+            result.close()
+            throw
+        end
+        return result
     end
 
     destroy()
