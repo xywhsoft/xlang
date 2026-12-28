@@ -67,8 +67,18 @@ class ProgressTests(unittest.TestCase):
         self.assertTrue(previous < current)
         self.assertEqual(len(current), 206)
 
+    def test_prepared_callback_cost_includes_setup_and_reuse(self):
+        previous = progress.benchmark_workloads({"workloadVersion": 8})
+        current = progress.benchmark_workloads({"workloadVersion": 9})
+        self.assertEqual(current - previous, {
+            f"xcron/{mode}/scheduler_{case}" for mode in ("static", "dynamic")
+            for case in ("prepared", "prepare_each")
+        })
+        self.assertTrue(previous < current)
+        self.assertEqual(len(current), 210)
+
     def test_invalid_workload_versions(self):
-        for version in (0, -1, 9, False, True, "2", None):
+        for version in (0, -1, 10, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
                 progress.benchmark_workloads({"workloadVersion": version})
 

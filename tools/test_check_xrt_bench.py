@@ -179,6 +179,22 @@ class PairedBenchTests(unittest.TestCase):
         for name in extra + matches:
             self.assertIn(f'args[3] == "{name}"', program)
 
+    def test_prepared_callback_workloads_leave_prior_programs_unchanged(self):
+        earlier = bench.workload_catalog(8)
+        current = bench.workload_catalog(9)
+        self.assertEqual({k for k in current if current[k] != earlier[k]}, {"xcron"})
+        old = earlier["xcron"].programs()
+        recent = current["xcron"].programs()
+        self.assertEqual([p.source for p in old], ["workload", "schedule_workload"])
+        self.assertEqual(old[1:], recent[1:-1])
+        added = recent[-1]
+        self.assertEqual(added.scenarios, ("scheduler_prepared", "scheduler_prepare_each"))
+        self.assertEqual(added.reference, old[-1].reference)
+        program = (bench.BINDINGS / "xcron/bench" / (added.source + ".xl")).read_text(encoding="utf8")
+        for scenario in added.scenarios:
+            self.assertIn(f'arg[3] == "{scenario}"', program)
+        self.assertIn("scheduler.addPrepared(rule, action)", program)
+
     def test_scheduler_reuse_keeps_earlier_calendar_results_replayable(self):
         previous = bench.workload_catalog(7)
         latest = bench.workload_catalog(8)

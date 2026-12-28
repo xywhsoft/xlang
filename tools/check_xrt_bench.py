@@ -29,7 +29,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 8
+WORKLOAD_VERSION = 9
 QUERY_MATCHES = ("reader_match", "reader_match_bytes")
 QUERY_READERS = ("flags_text", "flags", "reader_new", "reader_seek", "reader_refill")
 
@@ -40,7 +40,9 @@ CASES = {
     "xcron": Case("workload", ("compile", "match"),
                   additional=(Case("schedule_workload",
                                    ("scheduler_open", "scheduler_named", "scheduler_saved", "scheduler_idle"),
-                                   "schedule_reference"),)),
+                                   "schedule_reference"),
+                              Case("prepared_workload", ("scheduler_prepared", "scheduler_prepare_each"),
+                                   "schedule_reference"))),
     "xhttp": Case("query", ("direct", "match", "snapshot", "snapshot_cursor",
                             "snapshot_text", "snapshot_match",
                             "find_fields", "find_index", "find_bytes", "find_value",
@@ -84,6 +86,9 @@ def workload_catalog(version):
     catalog = CASES.copy()
     if version < 8:
         catalog["xcron"] = replace(CASES["xcron"], additional=())
+    elif version == 8:
+        cron = catalog["xcron"]
+        catalog["xcron"] = replace(cron, additional=cron.additional[:1])
     if version < 7:
         catalog["xhttp-client"] = replace(CASES["xhttp-client"], scenarios=("open", "open-tls", "stats"))
     if version < 6:
@@ -337,6 +342,8 @@ def report_identity(verified):
 RELATED = {
     "xcron": {
         "scheduler_open": ("scheduler_named", "移除任务后可在原调度器上继续注册。调度器改在循环外创建和关闭。"),
+        "scheduler_saved": ("scheduler_prepared", "多次注册同一个动作时，可在循环外准备一次回调。每个任务仍独立保留引用。"),
+        "scheduler_prepare_each": ("scheduler_prepared", "同一回调反复使用时，让准备对象跨轮次存活。右侧计量不包含它的一次性创建与关闭。"),
         "scheduler_named": ("scheduler_saved", "循环外保存一次回调，再传给 add。调度器仍会为每个任务保留回调。"),
     },
     "xacme": {

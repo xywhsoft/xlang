@@ -1,0 +1,262 @@
+{
+  "scope": "Windows XCRON prepared callback candidate, not the sealed 900 kit.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "providers": {
+    "dynamic": "d1848e1316e5388df0352a8b2f9f3744e07a551dc726375a64e571b4ae7df886",
+    "static": "40ba98da028396a6e266119578a7ceeaaaf09b7893192faa78531c8a5d5ce8d2"
+  },
+  "compiler": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+  "feature": "xrt-xcron-prepared-20261229.json",
+  "workloadVersion": 9,
+  "tests": 42,
+  "linkages": [
+    "static",
+    "dynamic"
+  ],
+  "scenarios": 16,
+  "processes": 224,
+  "pairs": 7,
+  "warm": 128,
+  "allPairsMatch": 8,
+  "driverOrder": [
+    "c",
+    "xlang"
+  ],
+  "scheduler": {
+    "static/scheduler_open": {
+      "allocationsPerCall": [
+        3,
+        10
+      ],
+      "coldMicroseconds": [
+        26.40002639964223,
+        94.59996363148093
+      ],
+      "warmMicroseconds": [
+        3.984374870924512,
+        24.50156262057135
+      ]
+    },
+    "static/scheduler_named": {
+      "allocationsPerCall": [
+        0,
+        4
+      ],
+      "coldMicroseconds": [
+        16.69995253905654,
+        46.7000063508749
+      ],
+      "warmMicroseconds": [
+        0.41640623749117367,
+        10.514843779674266
+      ]
+    },
+    "static/scheduler_saved": {
+      "allocationsPerCall": [
+        0,
+        2
+      ],
+      "coldMicroseconds": [
+        16.80001150816679,
+        36.59998765215278
+      ],
+      "warmMicroseconds": [
+        0.43125010051880963,
+        7.028124855423812
+      ]
+    },
+    "static/scheduler_idle": {
+      "allocationsPerCall": [
+        0,
+        0
+      ],
+      "coldMicroseconds": [
+        2.300017513334751,
+        14.399993233382702
+      ],
+      "warmMicroseconds": [
+        0.014062607078813016,
+        0.5335937203199137
+      ]
+    },
+    "static/scheduler_prepared": {
+      "allocationsPerCall": [
+        0,
+        0
+      ],
+      "coldMicroseconds": [
+        17.000013031065464,
+        30.499999411404133
+      ],
+      "warmMicroseconds": [
+        0.37500012695090845,
+        2.778124780888902
+      ]
+    },
+    "static/scheduler_prepare_each": {
+      "allocationsPerCall": [
+        0,
+        5
+      ],
+      "coldMicroseconds": [
+        17.599959392100573,
+        60.19999273121357
+      ],
+      "warmMicroseconds": [
+        0.397656094719423,
+        15.682031062169699
+      ]
+    },
+    "dynamic/scheduler_open": {
+      "allocationsPerCall": [
+        3,
+        10
+      ],
+      "coldMicroseconds": [
+        32.00001083314419,
+        94.30001955479383
+      ],
+      "warmMicroseconds": [
+        4.035156507598003,
+        22.175781396072125
+      ]
+    },
+    "dynamic/scheduler_named": {
+      "allocationsPerCall": [
+        0,
+        4
+      ],
+      "coldMicroseconds": [
+        20.499981474131346,
+        50.69997860118747
+      ],
+      "warmMicroseconds": [
+        0.3820309757429641,
+        9.903906175168231
+      ]
+    },
+    "dynamic/scheduler_saved": {
+      "allocationsPerCall": [
+        0,
+        2
+      ],
+      "coldMicroseconds": [
+        19.799976143985987,
+        45.79999949783087
+      ],
+      "warmMicroseconds": [
+        0.38515599953825586,
+        6.535156444442691
+      ]
+    },
+    "dynamic/scheduler_idle": {
+      "allocationsPerCall": [
+        0,
+        0
+      ],
+      "coldMicroseconds": [
+        3.0999653972685337,
+        14.599994756281376
+      ],
+      "warmMicroseconds": [
+        0.017187630874104798,
+        0.46718741941731423
+      ]
+    },
+    "dynamic/scheduler_prepared": {
+      "allocationsPerCall": [
+        0,
+        0
+      ],
+      "coldMicroseconds": [
+        19.300030544400215,
+        30.29999788850546
+      ],
+      "warmMicroseconds": [
+        0.4031248863611836,
+        2.8265626497159246
+      ]
+    },
+    "dynamic/scheduler_prepare_each": {
+      "allocationsPerCall": [
+        0,
+        5
+      ],
+      "coldMicroseconds": [
+        19.099970813840628,
+        65.7000346109271
+      ],
+      "warmMicroseconds": [
+        0.3710938472067937,
+        16.085937659227056
+      ]
+    }
+  },
+  "baseline": {
+    "version": 8,
+    "scenarios": 12,
+    "matched": true,
+    "replay": "legacy1",
+    "note": "First replay used the 900 source root. Repeated with the original cron735 input paths."
+  },
+  "linuxAccepted": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cbbench741/paired1/suite/report.json": "a6a07047432bb668b61ffc099db13152e1acbc3509b201ba6bc3bfd1cb2827c9",
+    "cbbench741/paired1/pairs.json": "67f886e7ea389fdccf3fd8bfa98a370e6d3f682d0feaa7c2ef8be9b549081d77",
+    "cbbench741/paired1/replay.json": "67f886e7ea389fdccf3fd8bfa98a370e6d3f682d0feaa7c2ef8be9b549081d77",
+    "cbbench741/paired1/counts.json": "1253e20507bb532484d7584a750e7a7987d3219c310942f10c8d82bf470a91de",
+    "cbbench741/paired1/unit.log": "01754a040a31a1e382718348bb968cf2913bd975f01e4ce67c68f8d8e6385eff",
+    "cbbench741/paired1/measure.log": "1c42ac9862fd32ff2dc6f57401651fe7b6428995751cbc906b2ee37be6b44ceb",
+    "cbbench741/paired1/verify.log": "fb0a00f6fac83f947c263270ab58433d3c05ad07b3d029031643e21ff1a7f868",
+    "cbbench741/paired1/xcron.html": "a4d3fb967a11a7043ce68b52196b9e06726642f77248bd193acd63cdea84c1f9",
+    "cbbench741/bench.py": "c2d03345b6c1f975a96489e7ee8f0d3f467cfcb7dae991b7d4ebb8de766a0b90",
+    "cbbench741/replay.py": "565eaf6681d32021cef2ef91dc7b64c9fcd3f05ca88d92aab13c9f842d007866",
+    "cbbench741/legacy1/previous.log": "bad1f44a7c7560f2d59264aa5dab7369bd3180d543a8df9b923dc60e9155f947",
+    "cbbench741/legacy1/previous.json": "2bcb6a45057b486e359a53ada4b6efaf3f17c2e5df0a903a774a453da50dee07",
+    "cbbench741/legacy1.log": "f0f07248e4f0a5e65dff15ef71295a1d232bae92c81d34e15ec1e47404dac652",
+    "cbbench741/paired1/previous.log": "b220f65a764ab998290f606852a437442f037d094e05fccb3192726c74719866",
+    "cron735/paired2/replay.json": "2bcb6a45057b486e359a53ada4b6efaf3f17c2e5df0a903a774a453da50dee07",
+    "prepared738/verify3/build/build.json": "8a6b16d4177bf8dbd3cb477732d47959a44e46ef47bd083e1c74cde210f830b7",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_open/samples.jsonl": "c83bca1c2eb74031451fe6f2ee5cbbf348d1b875f58b9cfc161797462b54adfb",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_open/report.json": "ca38c789de309d339fa35c687ab7df00ed7fa191f4a5c011758fa2cc46e2330e",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/inputs.json": "5bab5bd4db2be6cdd70d906bbaa2b1d14eaf446d0f1dd663cd886bba7bc4fe66",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_named/samples.jsonl": "920aaf0c021c2f88a47595a208e06325ffc432ba1d423da3a6d342a7ce2ddc50",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_named/report.json": "cbf4e0db0a079cdc47e84c2c009f2eed7c8e8c47b79d6109e4eed6acf013c13f",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_saved/samples.jsonl": "0b7783d877e804b0ac4da1fd9f82948d8301734c542052feec6af53ce33a1734",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_saved/report.json": "f6c614ca81bbc959cfff219261281425a2baa791cc460e6cbef2458cc1c39ec4",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_idle/samples.jsonl": "23192aef6d8fac0e32e3c633bc98b553da947d13490794a0dab591ed4fd0b820",
+    "cbbench741/paired1/suite/xcron/static/programs/schedule_workload/scheduler_idle/report.json": "2cdf422b06030092bd7dd60c3423aba745293839d21e7a040e52a9a3a4cc3f9f",
+    "cbbench741/paired1/suite/xcron/static/programs/prepared_workload/scheduler_prepared/samples.jsonl": "a6176f2812e4872b6b30c237446a780174e79798840eba6a39ef34b191b3299f",
+    "cbbench741/paired1/suite/xcron/static/programs/prepared_workload/scheduler_prepared/report.json": "1aa9d4bdf4cf5a3884b4d311197fa82955658956037d44bfe0732cffa16491b1",
+    "cbbench741/paired1/suite/xcron/static/programs/prepared_workload/inputs.json": "18f0f39007c91023a9dfecf38328354ba3e9bdd9daa3030de5f078864c5a6fef",
+    "cbbench741/paired1/suite/xcron/static/programs/prepared_workload/scheduler_prepare_each/samples.jsonl": "ddecc3ba7e02a68b5ad2399e70c5515f42095ad2c3ebf872005c307657681dda",
+    "cbbench741/paired1/suite/xcron/static/programs/prepared_workload/scheduler_prepare_each/report.json": "069f8c2c745ae5e8eccc2f038edac9c281f05ae9fd6abbb6ca9d8b10d920d6b7",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_open/samples.jsonl": "a9fd6fa63a508da5bb91e10e6fd675e8ef949053408e4b89b1a8f1084be8af5c",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_open/report.json": "fa13a6dba067664e78d4aff9a937828cc887b35c720cfa42db3a5526048e4fb2",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/inputs.json": "dad27a9ed061d03e21c9e07d11eb552f3da40b43879be50f992642b04edde198",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_named/samples.jsonl": "c6c8eaf98816374b8896e5a167bf2386bea1aa9dc38284e7e8c2f4fb120df99e",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_named/report.json": "1899b8b518067c6a78e778ab27aa79c208185aa5036589063691140f2ceec85e",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_saved/samples.jsonl": "f4c696859e51f656f6ce5984300ec2da6485e1893c1ea65cb104189b1faf0b86",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_saved/report.json": "e8ccbca2b10d2bde41455edf8455770c3c891176ca49eeb754a45dc90faf889e",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_idle/samples.jsonl": "7b0e3cb916a90a4eb1f3387d24dc46bfc28d88243f05de690c65576a221b94c3",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/schedule_workload/scheduler_idle/report.json": "49ea5938e925c0f82aece9f830d9b877e070cb3355da45ed4437bc750150c206",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/prepared_workload/scheduler_prepared/samples.jsonl": "c72623b1080aa7c6496493d8bf07b85b0aa28de858d3630f9a3562aa3b56b369",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/prepared_workload/scheduler_prepared/report.json": "971d660c65e664542165fec20e3b6c1a5715c392699b422b888885abcf94fd1b",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/prepared_workload/inputs.json": "ba3442c25f21a69016135136b0b412c70e40dcacbf41a6c17d662a709fa65100",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/prepared_workload/scheduler_prepare_each/samples.jsonl": "d2a9c7ce6e80222e60168271fcd9ad58e4a1c0d362075e7798a1d41058b421c9",
+    "cbbench741/paired1/suite/xcron/dynamic/programs/prepared_workload/scheduler_prepare_each/report.json": "f07274938fc745614afe7a4b18dcada331999eef11aa15354b89aed8f8c93d36",
+    "cbbench741/src/lib/bindings/xcron/bench/prepared_workload.xl": "f2ba7a2ba9a2b163d93ae15469a577961aa1af91ab9c7f8f5ed3c03cbd3edf63",
+    "cbbench741/src/tools/check_xrt_bench.py": "3e8c4724686274180d748ee1830c4fa49871730c1d69c6fb3ef452802a832b02",
+    "cbbench741/src/tools/test_check_xrt_bench.py": "56cf871e64fa57457ab532780bcdda1c9a91ded592869629ce2acd26d5d173f6",
+    "cbbench741/src/tools/test_check_xrt_progress.py": "0465a7cb5d2e75e8e9af29521f91471984878d1edb82ac571310bcfc6dc4bdc6",
+    "cbbench741/src/dev/extlibs/portable.lock.json": "884eabfcdbbb0e8d4eb33df04e15481866332e26f7cf366c51546e8f182f1dd5"
+  },
+  "sourceSha256": {
+    "lib/bindings/xcron/bench/prepared_workload.xl": "f2ba7a2ba9a2b163d93ae15469a577961aa1af91ab9c7f8f5ed3c03cbd3edf63",
+    "tools/check_xrt_bench.py": "3e8c4724686274180d748ee1830c4fa49871730c1d69c6fb3ef452802a832b02",
+    "tools/test_check_xrt_bench.py": "56cf871e64fa57457ab532780bcdda1c9a91ded592869629ce2acd26d5d173f6",
+    "tools/test_check_xrt_progress.py": "0465a7cb5d2e75e8e9af29521f91471984878d1edb82ac571310bcfc6dc4bdc6",
+    "dev/extlibs/portable.lock.json": "884eabfcdbbb0e8d4eb33df04e15481866332e26f7cf366c51546e8f182f1dd5"
+  }
+}
