@@ -6,6 +6,8 @@
 
 ### Windows 895 试用版
 
+[IDE 预览操作说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop629/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop629/preview/lessons) · [GUI 运行验证](#2026-12-28-windows-895-的-ide-预览)
+
 [接口和升级验证](#2026-12-28-windows-895-优化版升级) · [性能对照](#2026-12-28-windows-895-优化版性能对照) · [语言服务](#2026-12-28-语言服务验证服务商查询与连接状态)
 
 [Windows x64 优化版](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view619/xlang-xrt25-windows-x64-895-view.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view619/xrt25-895.html) · [核验记录](#2026-12-28-windows-895-试用包)
@@ -8337,3 +8339,13 @@ Windows 上的 11 个范例和 4 个契约程序在源码、自动、静态与�
 在[刷新查询快照](../lib/bindings/xhttp/examples/refresh_query_snapshot.xl)中，`fields.replaceFrom(query)` 跳转到 [QueryParamsSnapshot 的方法](../lib/bindings/xhttp/src/query_params.xl#L123)。方法补全为 `func(xhttp.QueryParams)`，参数提示为 `fields.replaceFrom(xhttp.QueryParams)`，调用没有返回值。
 
 [语言服务记录](../dev/release-materials/provenance/xrt-editor-896-20261228.json)包含 25 个包的 59 份独立交互，核对诊断、定义位置、悬停、补全和适用的签名提示。此项通过标准输入输出调用 `xlangs.exe`，图形界面的运行任务单独验证。
+
+## 2026-12-28 Windows 895 的 IDE 预览
+
+[本机打开说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop629/preview/README.md) · [验收记录](../dev/release-materials/provenance/xrt-desktop-895-20261228.json)
+
+此预览使用 Windows 895 优化版的配套工具链，独立于主仓库的 `release/`。共核对 3,192 个文件，其中 1,977 个与命令行包逐文件一致。可编辑的副本包括 895 个程序和 12 个辅助文件。此版包含名称查询、连接槽状态和查询快照定位，后续的快照刷新范例从 896 版开始提供。
+
+- IDE 在 25 个包中各执行一个范例，另测 `find_provider`、`observe_connection` 和 `read_query_snapshot`。28 项全部取得成功记录，核对进程退出码、目标文件、构建与运行结果、至少 60 帧渲染和 1280 × 820 截图。截图只核对格式、分辨率和哈希。
+- 默认诊断设置下 16 项成功。其余 12 项在高负载下遇到非零退出码，IDE 的等待上限为 30 秒。关闭自动诊断复测通过 9 项。对余下的 XLLM-Session、XMAIL 和 XWS-Client，另将隐藏的 IDE 测试进程优先级临时调到高于正常后通过。保留全部首轮与重试结果，未改动 IDE 超时时限。
+- 另核对 58 份语言服务交互和 13 次命令行运行输出。其中一次在工作副本中将表单末字节从 255 改为 65，运行包的源码保持不变。

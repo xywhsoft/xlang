@@ -1,0 +1,416 @@
+{
+  "scope": "Windows x64 desktop preview for the optimized 895 lesson archive. Editor GUI tasks, language server and command line outputs checked independently.",
+  "trial": "xrt-trial895-view-20261228.json",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop629/preview",
+  "manifest": "457726e59fb5353238bd26dbef4bfd05fb3103f27952f932f3587af8c26ffe43",
+  "files": 3192,
+  "cliFiles": 1977,
+  "lessonFiles": 907,
+  "cliRuns": 13,
+  "languageServer": {
+    "probes": 58,
+    "inputs": {
+      "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+      "compiler": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+      "packages": "548b280056bfc10a716637c4f5cf86f0c16604dcf14bcf56d453f4bc979e7305",
+      "catalog": "23e1143a3210d308e280bfff0e318c935c7de1875a03637bf26e9e25f01635eb"
+    }
+  },
+  "gui": {
+    "xacme": {
+      "stage": "gui1",
+      "example": "registry.xl",
+      "frames": 557,
+      "sourceSha256": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d",
+      "screenSha256": "5e1e6ef21f23c2611a3069df168da06f958314f726fb4293af039a61bb68b7ef",
+      "taskSha256": "ee42ae735492132359f38d22b6b7b803769bfd6b6de730fa1e510f6f3cd8251b",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xcron": {
+      "stage": "gui1",
+      "example": "describe_local.xl",
+      "frames": 370,
+      "sourceSha256": "e3c6bbe638c351e1d1e0e19e23598d53c5a1cff71383235c69e1b07e16e16197",
+      "screenSha256": "3d599afe9a179b594922157b2bf215b40fa7759caa77211a8b55af808b878fbf",
+      "taskSha256": "72452924a0717acaf74477aac3c15195d2076db8568d9ce699b9ee453eab6190",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "ximap": {
+      "stage": "gui1",
+      "example": "watch_local_mailbox.xl",
+      "frames": 1020,
+      "sourceSha256": "da78647c7c667319952e2c8175dc8ccd70bab67da4701a3be942fad8cedf5876",
+      "screenSha256": "04a9a8fef8846abe09a229cd4a6b24627d916445284c94e7b9fa8bfa10172a04",
+      "taskSha256": "e8c4da972ff282cc584fa71cb12785eb6b064791de16bf0b71abe7e358bfb6d5",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xllm": {
+      "stage": "gui1",
+      "example": "estimate_text.xl",
+      "frames": 542,
+      "sourceSha256": "f8d21de03fdd10e3d035c9993d2eab6599675b523cbc02d9af686497cb1f657a",
+      "screenSha256": "053fc2355971c8d6aabee051b13d2a4a7eeea5298fe141741de2e0d29ecb0156",
+      "taskSha256": "9e2c8f6d45287a41aa719efd3693889986af8ded88d4d475dc68b6471ed9cd80",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xmqtt": {
+      "stage": "gui1",
+      "example": "compat_subscribe.xl",
+      "frames": 1116,
+      "sourceSha256": "c7a1d4bb09eb140093ec5dfa61bdde8756603005d26ef6c459534291d738ec39",
+      "screenSha256": "7165e3c58050f057c99fefbc559642f3148a44f92801cd551c8955144ffbaf0f",
+      "taskSha256": "137c07823b9e201fb2605c5da155f7be89db52e9bd03e587559eb0705a6b6d3f",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xoauth2": {
+      "stage": "gui1",
+      "example": "reuse_transport.xl",
+      "frames": 676,
+      "sourceSha256": "1d4634d7a37399b986a7d888d27b30c43d796640c095ab7e4255e342ea7f48e0",
+      "screenSha256": "40f94c9b30b8d9b54d2a5ea9d9bc3d7b28faebd70c2ce3be2019879fc28c5f43",
+      "taskSha256": "e2dd4fb514ccea9af3a88a58c53e954492f79beed5b1f1c9896ea24f2962797f",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xpop3": {
+      "stage": "gui1",
+      "example": "capability_line.xl",
+      "frames": 576,
+      "sourceSha256": "6440b0e5afeecaedcc0b0105d55834ca360b1c67afa7ed9d314a5a7d5d4344c0",
+      "screenSha256": "132b9f81c37361402258c4ab3ed47349f52f539042ee79e103bba6b81a99b35d",
+      "taskSha256": "bc402b87052492e8eeb1772daa8cef8658ffd17e2063de8dcb6f37788ea8019a",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xredis": {
+      "stage": "gui1",
+      "example": "compat_arguments.xl",
+      "frames": 759,
+      "sourceSha256": "922a8b1db303723151aff45072ea8518f6db73f4767e80028a915de86af4aa64",
+      "screenSha256": "b70615c8881a50582821b02a4192fe89a05d0e8cacd0a57e0f6dd4e25448af90",
+      "taskSha256": "3b9eae7922cdcf1dbe431af08fcc69b7589a5cb630863d592fcf17e10101d582",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xrpc": {
+      "stage": "gui1",
+      "example": "methods_lookup.xl",
+      "frames": 623,
+      "sourceSha256": "8f55e13cf8422e32c2aac80060dbee7d809f4ddd5c8b6d12e3188acab59e5d09",
+      "screenSha256": "68b31811f6e87d490ac94ee2cf37587b7ee444ccd2af5ecd71b06fc05d2bdade",
+      "taskSha256": "3b8d4652f134c8e41aa381e56e60374467bf580c88b0cec08d228c25a3f593b3",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xrudp": {
+      "stage": "gui1",
+      "example": "transport_parameters.xl",
+      "frames": 502,
+      "sourceSha256": "ac59e76a6dc0d5ae7331f5aed8924c0978c70584cb5010229279c2584394e746",
+      "screenSha256": "862f092d48a80c0f967ee139a4f59eb53ca6856676d6a863e0bb010c5c395bd9",
+      "taskSha256": "e74d851b7dc155d77e6a80ab2183c81daca826b9924e944239d791600abc9cbc",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xsmtp": {
+      "stage": "gui1",
+      "example": "reply_sequence.xl",
+      "frames": 426,
+      "sourceSha256": "e0c7be3bfce93f703c875de0e0da5eb28c327a587bc1787154b9b21e46477993",
+      "screenSha256": "1aa6db2e6cf294a11b1c168adbc6432e084843d4e7df79bd2bd30b06a772529e",
+      "taskSha256": "94ba019374e4cc583204d1544f586571f61f44570ba8b516d12162cbda0f1bb3",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xssh": {
+      "stage": "gui1",
+      "example": "methods_identity.xl",
+      "frames": 541,
+      "sourceSha256": "7c9181675494ca30e0855d673defc769f3978306d617899ecb32959353743061",
+      "screenSha256": "90c842870b34b5051ac4d0364eca09c1bf50ff5872a365364329755b12cb1980",
+      "taskSha256": "273b13c75d3ac2105395aa2119bd84d8372bbde2bab8a65b64eef75d15862831",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xtp": {
+      "stage": "gui1",
+      "example": "tls_preferences.xl",
+      "frames": 551,
+      "sourceSha256": "5ca48693c93229f3e55977f453d062b2b15335167d03ddf7a957a2b2e40f69ee",
+      "screenSha256": "5e054234e4329827dd70a739b26440af5d0b6dc31f57db054bb87c6bc2ebf18c",
+      "taskSha256": "e2b8bbb4db8e820fd13ca20bd52a52937fde723908edaa96ad71094c09c2bb8f",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws": {
+      "stage": "gui1",
+      "example": "configure_connection.xl",
+      "frames": 346,
+      "sourceSha256": "953684b0a93e44d688d848d2d7d787c031e23cda44988b2d9e9718aeff2f3ef4",
+      "screenSha256": "938ea50adf21949d5e131e9b885488957574276be14f4a5241dfbe8a354e155c",
+      "taskSha256": "ea34667e8be3b26194cabbf64cbb72b5e572112c947a92958a95433a0ff708c7",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-group": {
+      "stage": "gui1",
+      "example": "group_lifecycle.xl",
+      "frames": 254,
+      "sourceSha256": "f29525198f06109567486d41ed4b6b337ac90b97c1785059c1bde4cb9f8c93ba",
+      "screenSha256": "30fd82ce64b8766e2ebca3c3048a76517388437fde80391cce1d4420d71c1039",
+      "taskSha256": "5b5d33868302f7953dd6cb6deb9f8c49c5e51608772aa533648d0d51c1563e77",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "read_query_snapshot": {
+      "stage": "lesson1",
+      "example": "read_query_snapshot.xl",
+      "frames": 1074,
+      "sourceSha256": "9fb0311fad98e051181da59d6024482c6518d7737b855eec58517efb940038f1",
+      "screenSha256": "9717c8ade02dccdfe9d4814aa114766feb29e8c7d875632f26dfa1cfa168fc44",
+      "taskSha256": "575635961596cd783101caa5b441cc7fe9edc23f3d7da5d52cfbed7218310d7a",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "find_provider": {
+      "stage": "bounded1",
+      "example": "find_provider.xl",
+      "frames": 467,
+      "sourceSha256": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0",
+      "screenSha256": "f293d433513908011c753e30f3ecbcef4ef40d63b39526714311b8ce386517ae",
+      "taskSha256": "2bf94bd761a6f462b5f62940df02af31625a067128e0c2c27fb3ac5268075e61",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "observe_connection": {
+      "stage": "bounded1",
+      "example": "observe_connection.xl",
+      "frames": 682,
+      "sourceSha256": "cd687f1b1b582741084ff3ecaedbba71fe78987d9cedef5f62357ebd350ab1b3",
+      "screenSha256": "0a6a058b2b11f19eb074202914cfc3b6946f35d216a8708a7af0663fa947a6a4",
+      "taskSha256": "d844c6d6e7b13ff0f785c9d97cfbd6bb7e1112da90eb691fc9fc7ee1ef694d96",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp": {
+      "stage": "bounded1",
+      "example": "inspect_set_cookie.xl",
+      "frames": 1180,
+      "sourceSha256": "b73ae6323cca941a4859c8707a83f278b3c843778e395e2c7952bd9d634ea1ad",
+      "screenSha256": "cbd5114957653e5880bad99c4eb0f58311d1d5d4a8460ec56928135b3963f0e5",
+      "taskSha256": "b7eb6341ce6c52f96e41e1ef64163f96a496ec18c981d902345193b09b7321c9",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp-client": {
+      "stage": "bounded1",
+      "example": "reuse_cached_response.xl",
+      "frames": 1076,
+      "sourceSha256": "2fc4bfa6f405acb20b0629e6c33893200b00dd0a6101fc7d380bf167f448a4da",
+      "screenSha256": "5d12a615b0baadfc563fc82b6e097df475f99139c40a7ad69836cf38aba86ecf",
+      "taskSha256": "f29e0e4f39d17b70ec03d293f6da18d34afbd0561f103f734399f6e2a833fa38",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp-policy": {
+      "stage": "bounded1",
+      "example": "choose_retry_delay.xl",
+      "frames": 1318,
+      "sourceSha256": "8232f7c5ccc8e03852549da201faac2c81529647b7102cbba8039a48b22f88ac",
+      "screenSha256": "0f4462a6904b957095cf9274e05b8017b176a068ab0978ed3585a7322715a89c",
+      "taskSha256": "4d82a5f767c70f1a333797f208419244d84b665e47522f123f0f5c3555a831bc",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp-server": {
+      "stage": "bounded1",
+      "example": "configure_event_reply.xl",
+      "frames": 854,
+      "sourceSha256": "3ec78b74279f3a8703567020fd6cb3a9dae6b756f5d523e26881db0909520441",
+      "screenSha256": "90eb0e3b8eac72514759de790092ae4b88c042ae574a52a65c9320c7d7c848a1",
+      "taskSha256": "a335b8ad4306282138f38db72a9562f7fe6c3abd1276ad90c4a9cc489baba22e",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xjwt": {
+      "stage": "bounded1",
+      "example": "require_issuer_and_audience.xl",
+      "frames": 234,
+      "sourceSha256": "a982bac8a7812877399aba2614d9c12a41bc13f6a9f301aac1435df626512cf8",
+      "screenSha256": "baca4c32a49d02b9872ce1db4982713628c0a3c2c2b3462861e209dd32124ad1",
+      "taskSha256": "c326bfb5986a3d8ff63443e20d2b06e7730e50dc8a3107960d72d9b00b1b538e",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xwork": {
+      "stage": "bounded1",
+      "example": "error_names.xl",
+      "frames": 1158,
+      "sourceSha256": "c2ed8f4800438a7493941f95f2b03e95c15fa2b091b905df8b6f73c8d13beed8",
+      "screenSha256": "13c54268696d60869d1baee5a242bcbe44557693ced391f9581d8971ab8e427c",
+      "taskSha256": "f25db5dc4e3a2eee17b03ead27593f5aa41f84079b24b5585dcde6f199ed1c6c",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-server": {
+      "stage": "bounded1",
+      "example": "configure_server.xl",
+      "frames": 930,
+      "sourceSha256": "48c7c18015c1985f836e90bc5733efe1ae91d6712478d76717c5b2d29d499c84",
+      "screenSha256": "2962f9bf343f971f2cc6807dc6c7217af503c99666bf64fb2623dc412d06178d",
+      "taskSha256": "b93b38a7ab1e327eb2ab8a661f684a451fb8da3d163e6ae8e39a7888863e8163",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xllm-session": {
+      "stage": "priority1",
+      "example": "output_budget.xl",
+      "frames": 407,
+      "sourceSha256": "1ca6022f9ec85cb4c144903b0ec41386ba056aff99ea4e2c2c7f80516beaa2c6",
+      "screenSha256": "837e134821dccdce6d287f79bc186f7db600a2813a0343f101c6bdbea9dc8659",
+      "taskSha256": "8fcb0d960b2a623bbca1df69a3fe8676bfbb2794d2e007fc9eb7658e97220d61",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xmail": {
+      "stage": "priority1",
+      "example": "inspect_multipart.xl",
+      "frames": 454,
+      "sourceSha256": "c45b83eea52ab29dfccdcdb026431119c075f970d2b051455899dc4472dbf767",
+      "screenSha256": "3d3094da2464ec003054d7b6798deadd3f5e6be21c414d507f3f865ecef5a0c3",
+      "taskSha256": "5ab7ee1e776ca23c4ce3984fecde6a535079bcc042dcb90efda8f552b250956f",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-client": {
+      "stage": "priority1",
+      "example": "connect_synchronously.xl",
+      "frames": 1377,
+      "sourceSha256": "c18b0817d3126c2651dbde7046357cc05e8d8b0fd656262b9121cf4b87e14729",
+      "screenSha256": "9856213af359e77a2f72bcfc324449837ff94de17b3b4735f4e4f015c568f349",
+      "taskSha256": "f0ba6ae9b370d1d76471db316095e434d8bcf0d8f590ae927a912334a94edbb2",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    }
+  },
+  "attempts": {
+    "gui1": {
+      "passed": 15,
+      "failed": [
+        "xhttp",
+        "xhttp-client",
+        "xhttp-policy",
+        "xhttp-server",
+        "xjwt",
+        "xllm-session",
+        "xmail",
+        "xwork",
+        "xws-client",
+        "xws-server"
+      ]
+    },
+    "lesson1": {
+      "passed": 1,
+      "failed": [
+        "find_provider",
+        "observe_connection"
+      ]
+    },
+    "bounded1": {
+      "passed": 9,
+      "failed": [
+        "xllm-session",
+        "xmail",
+        "xws-client"
+      ]
+    },
+    "priority1": {
+      "passed": 3,
+      "failed": []
+    }
+  },
+  "failedAttempts": {
+    "gui1/xhttp": {
+      "task": "94c1fcd13741f74c6b3f28f23690e1ab4aedb86961ef75a0311a072996891194",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "gui1/xhttp-client": {
+      "task": "e810e7f74d8b2dfd928eb98204b7538bedd162bec1a07d962c4bbbc40f0d9b67",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "gui1/xhttp-policy": {
+      "task": "df0d748c5f6cbe6c538f590d7b2cb048f4a6799bc4b585440c1ac1d1c48503d5",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "gui1/xhttp-server": {
+      "task": "b24e6d8570a87db29264b75742d7946d6a7b240479a7ab90d5345b8293b0f310",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "gui1/xjwt": {
+      "task": "2e4e0fd440a34582700cef1ef613776d50f653b1315592928e4c15ac12039cb2",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "gui1/xllm-session": {
+      "task": "5a2947f390b3ab19fa09f8aff2a2c026d89cbdff08a3517b4b5c0984950ef89e",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "gui1/xmail": {
+      "task": "7bd98ee73f15f79e4157ab8cdec1224ced5a7f58feec506ceacfa1ca73b48920",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "gui1/xwork": {
+      "task": "933fcfb16dfa8476cac133350e5fd63597bf03119b3dae440f33b8c84a87c5a7",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=1 built=0 ran=0 code=0 tested=0 kind=1"
+    },
+    "gui1/xws-client": {
+      "task": "3cd5b8e9665b961750a2e53855c1df599c2bc16035a90e828af595c1a7a78439",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=1 built=0 ran=0 code=0 tested=0 kind=1"
+    },
+    "gui1/xws-server": {
+      "task": "768abc5ca572bbe9f83043249a8e607e68284996a959cd4b4cc34db72f8ba124",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "lesson1/find_provider": {
+      "task": "0f4badb17ec5faffa419b6df2b383247f72cb2a1ec1a4eca8d011f58daee7d0c",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "lesson1/observe_connection": {
+      "task": "763eb0e83797a4bea59381c5abd0a9a3a6837418b818728c77169f5d0b09765d",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "bounded1/xllm-session": {
+      "task": "15be37ca1dfb9558e392cfe1715941951d1b3cfad5618301786c31e9bc613c76",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "bounded1/xmail": {
+      "task": "ab5b4926c4bedabef9e2631e5d9c91a4635bdcf0c03799f0fd12d3d8a9e6615e",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    },
+    "bounded1/xws-client": {
+      "task": "41463d96c071f6cdc5097cff5fd74287b31ea1096e59798eea8beb466b6708de",
+      "stderr": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+      "state": "Task #1: state=3 built=1 ran=1 code=0 tested=0 kind=1"
+    }
+  },
+  "notes": [
+    "The preview has isolated tools and editable lesson copies. It excludes the later refresh_query_snapshot example.",
+    "Each accepted run requires a zero exit code, the intended file, a successful build/run, at least 60 frames and a 1280x820 screenshot.",
+    "Initial failures are retained. The first retry disabled automatic diagnostics. The second also started the hidden IDE with above-normal scheduling priority. No task result from a failed process is counted."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desktop629/manifest.json": "457726e59fb5353238bd26dbef4bfd05fb3103f27952f932f3587af8c26ffe43",
+    "desktop629/composeNext.py": "531a6b688be43d5414d49705aa72151d715c64c7a4fd0566dc603c7fe6bbd0a5",
+    "desktop629/compose2.log": "1aa9bacc3e2f5b2eae128a2bc274b94cb44d45bd3a09e040dbd9d431614df4b9",
+    "desktop629/preview.py": "bb478b618a91cb71126745f84c903b09acf66c2df97a9c7a67e95bc8d8632195",
+    "desktop629/preview1/results.json": "fde38f8633f317d9af9386aba3d552d7f138646f28bf5e241558363bbb3771f3",
+    "desktop629/lsp1/report.json": "dbf38f609110e95c63a21296fc8342a017cb2348e35313abaf9472d1778c81f5",
+    "desktop629/gui.py": "2e8a7068098679cf07974f3a399c6e879c0738aac3925939140cf786d329c43d",
+    "desktop629/bounded.py": "0df8f04cc0e5e51b62927389136b787c3b4cacf2272534cbeae444f7a5ccbdea",
+    "desktop629/standard.py": "398b41935b63930b21877cd1098e8f85807d9f1e698b094c66bbd736d75792b4",
+    "desktop629/priority.py": "ab0958a5b1ae50c2653b1c2e0e6994bd6b2a1a81239891d0a4367673d6931374",
+    "desktop629/boundedPriority.py": "6cf20b8d7f2cb65128ee2649b07ac606dd82a7927b44bc914c3177eac96b5624",
+    "desktop629/preview/README.md": "ced43e7e92c556b7521e6e11a6289ec35bb574fb3ddd7225cde50f6a46e1ed4a",
+    "desktop629/gui1/report.json": "941910c6d663fc8407ac4fea3aecd965c92f361cf7a050fe8b5962e32c3d0acb",
+    "desktop629/gui1.log": "0ddac9b26d86eb71b09a4f4e82fb232cca201d4bb92337c83392898051bcccc1",
+    "desktop629/lesson1/report.json": "2c3f9e475d569f0062aadabe9a36340876a2ddb49949f1fa2e67930ceb9808f5",
+    "desktop629/lesson1.log": "16c5441411db61fa2b83262a7dba4181ddf18e01032a018d33f9fdb2b2506ab9",
+    "desktop629/bounded1/report.json": "f94481fefa197638bb590b56a2bee4c34f48ead3e7378dc8612b9155873f024a",
+    "desktop629/bounded1.log": "659ae6ee27ed0375a1ae0fa77777eb5b0c172477715bf34613eb9d9c11ddf553",
+    "desktop629/priority1/report.json": "b8d1b632a4127a861c6d3f7838f59fc26f9c9234e2e280d23fc23caabfa5271f",
+    "desktop629/priority1.log": "d42e86928cbb8f09010dad895795322a9049c23b11ba733182ad8d4d135168df"
+  },
+  "sourceSha256": {}
+}
