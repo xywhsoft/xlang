@@ -1,0 +1,139 @@
+import mongodb
+
+func main(...)
+    auto source = mongodb.Document("{\"n\":18,\"a\":{\"ok\":true}}")
+    int rejected = 0
+    for limit in [4, -1, 2147483648]
+        try
+            mongodb.BsonProjection(source, limit)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    auto small = mongodb.BsonProjection(source, 12)
+    try
+        small.copyField("n", "nn")
+    catch ValueError
+        rejected += 1
+    end
+    try
+        small.append(source)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        small.beginDocument("a")
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 6
+    assert small.snapshot().equal(mongodb.Document())
+    assert small.copyField("n")
+    assert small.snapshot().equal(mongodb.Document("{\"n\":18}"))
+    small.close()
+    small.close()
+
+    auto p = mongodb.BsonProjection(source)
+    try
+        p.leave()
+    catch ValueError
+        rejected += 1
+    end
+    try
+        p.endDocument()
+    catch ValueError
+        rejected += 1
+    end
+    try
+        p.matches("n", mongodb.BSON_TYPE_EOD)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        p.copyField("n", "key", 23)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        p.copyField("n", "a\0b")
+    catch ValueError
+        rejected += 1
+    end
+    try
+        p.enter("a\0")
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 12
+    assert p.enter("a")
+    try
+        p.snapshot()
+    catch ValueError
+        rejected += 1
+    end
+    p.beginDocument("a")
+    assert p.copyField("ok")
+    p.leave()
+    try
+        p.snapshot()
+    catch ValueError
+        rejected += 1
+    end
+    p.endDocument()
+    assert p.copyField("n")
+    assert p.snapshot().equal(mongodb.Document("{\"a\":{\"ok\":true},\"n\":18}"))
+    p.close()
+    source.close()
+    try
+        p.copyField("n")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        mongodb.BsonProjection(source)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 16
+
+    auto nested = mongodb.Document()
+    int depth = 0
+    while depth < 100
+        auto parent = mongodb.Document()
+        parent.appendDocument("x", nested)
+        nested.close()
+        nested = parent
+        depth += 1
+    end
+    auto deep = mongodb.BsonProjection(nested, 797)
+    depth = 0
+    while depth < 99
+        assert deep.enter("x")
+        deep.beginDocument("x")
+        depth += 1
+    end
+    try
+        deep.enter("x")
+    catch ValueError
+        rejected += 1
+    end
+    try
+        deep.beginDocument("x")
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 18
+    while depth > 0
+        deep.endDocument()
+        deep.leave()
+        depth -= 1
+    end
+    assert deep.snapshot().toBytes().length == 797
+    deep.close()
+    auto interrupted = mongodb.BsonProjection(nested)
+    interrupted.beginDocument("pending")
+    assert interrupted.enter("x")
+    interrupted.close()
+    nested.close()
+    println("MongoDB BSON projection limits and recovery ok")
+end

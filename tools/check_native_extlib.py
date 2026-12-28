@@ -356,6 +356,10 @@ def main():
             cases.update({'test/bson_files.xl': 'MongoDB BSON files and checkpoints ok',
                           'test/bson_file_errors.xl': 'MongoDB BSON file guards ok',
                           'examples/resume_import.xl': 'A17 received 18 after resume'})
+        if 'test/projection.xl' in metadata['coverage']['tests']:
+            cases.update({'test/projection.xl': 'MongoDB BSON projection contexts and wire fidelity ok',
+                          'test/projection_errors.xl': 'MongoDB BSON projection limits and recovery ok',
+                          'examples/dispatch_label.xl': 'Dispatch B07 to North, 18 units, 2 boxes'})
         if 'test/reader_switch.xl' in metadata['coverage']['tests']:
             cases.update({'test/reader_switch.xl': 'MongoDB BSON callback handoff and cumulative position ok',
                           'test/reader_switch_errors.xl': 'MongoDB BSON handoff guards and cleanup errors ok',

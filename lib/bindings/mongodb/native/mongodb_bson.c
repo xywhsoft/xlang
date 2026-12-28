@@ -673,6 +673,8 @@ static bool extract_field(bson_t *source, const char *key, bson_iter_t *found)
     return bcon_extract(source, key, BCONE_ITER(*found), (void *)NULL);
 }
 
+#include "mongodb_projection.inc"
+
 // Match by BSON type, not by example value. A dry run first sizes the complete
 // result. Copy scalar encodings verbatim, including explicit lengths, subtypes
 // and embedded zeros. Only container lengths and terminators need rebuilding.

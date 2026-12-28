@@ -1,0 +1,102 @@
+extern "xl_bson_projection_new" @header("mongodb_binding_abi.h") @no_raise @c_const(0) func _projectionNew(_Bson source, c_int limit) as point
+extern "xl_bson_projection_destroy" @header("mongodb_binding_abi.h") @no_raise func _projectionDestroy(point projection)
+extern "xl_bson_projection_enter" @header("mongodb_binding_abi.h") @no_raise func _projectionEnter(point projection, string key) as c_int
+extern "xl_bson_projection_leave" @header("mongodb_binding_abi.h") @no_raise func _projectionLeave(point projection) as c_int
+extern "xl_bson_projection_matches" @header("mongodb_binding_abi.h") @no_raise func _projectionMatches(point projection, string key, c_uint kind) as bool
+extern "xl_bson_projection_begin" @header("mongodb_binding_abi.h") @no_raise func _projectionBegin(point projection, string key) as c_int
+extern "xl_bson_projection_end" @header("mongodb_binding_abi.h") @no_raise func _projectionEnd(point projection) as c_int
+extern "xl_bson_projection_append" @header("mongodb_binding_abi.h") @no_raise @c_const(1) func _projectionAppend(point projection, _Bson fields) as c_int
+extern "xl_bson_projection_copy" @header("mongodb_binding_abi.h") @no_raise func _projectionCopy(point projection, string key, string name, c_uint kind) as c_int
+extern "xl_bson_projection_snapshot" @header("mongodb_binding_abi.h") @no_raise func _projectionSnapshot(point projection, _Bson result) as c_int
+
+// Independent read and write contexts allow renaming, flattening and regrouping.
+export class BsonProjection
+    private point handle
+
+    create(Document source, int maxBytes=16777216)
+        if maxBytes < 5 or maxBytes > 2147483647 then throw ValueError "Invalid BSON projection limit" end
+        self.handle = _projectionNew(_Bson(source.nativeHandle()), c_int(maxBytes))
+        if self.handle == null then throw RuntimeError "Cannot start BSON projection" end
+    end
+
+    destroy()
+        _projectionDestroy(self.handle)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "BSON projection is closed" end
+        return self.handle
+    end
+
+    private func checkStatus(c_int status) as bool
+        if status == -1 then throw ValueError "BSON projection exceeds size or nesting limit" end
+        if status == -2 then throw ValueError "Unbalanced BSON projection sections" end
+        if status < 0 then throw RuntimeError "Cannot copy projected BSON fields" end
+        return status == 1
+    end
+
+    private func checkType(c_uint kind)
+        if (kind < 1 or kind > 19) and kind != BSON_TYPE_MINKEY and kind != BSON_TYPE_MAXKEY then
+            throw ValueError "Invalid BSON projection type"
+        end
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _projectionDestroy(old)
+    end
+
+    // Only enter a subdocument on a match. A failed match never needs leave().
+    func enter(string key) as bool
+        point state = self.checked()
+        _validate(key)
+        return self.checkStatus(_projectionEnter(state, key))
+    end
+
+    func leave()
+        self.checkStatus(_projectionLeave(self.checked()))
+    end
+
+    func matches(string key, c_uint kind) as bool
+        point state = self.checked()
+        _validate(key)
+        self.checkType(kind)
+        return _projectionMatches(state, key, kind)
+    end
+
+    func beginDocument(string key)
+        point state = self.checked()
+        _validate(key)
+        self.checkStatus(_projectionBegin(state, key))
+    end
+
+    func endDocument()
+        self.checkStatus(_projectionEnd(self.checked()))
+    end
+
+    // A missing field or type mismatch leaves the output unchanged.
+    func copyField(string key, string? name=null, c_uint kind=BSON_TYPE_EOD) as bool
+        point state = self.checked()
+        _validate(key)
+        if name != null then _validate(name) end
+        if kind != BSON_TYPE_EOD then self.checkType(kind) end
+        return self.checkStatus(_projectionCopy(state, key, name ?? key, kind))
+    end
+
+    func append(Document fields)
+        point state = self.checked()
+        self.checkStatus(_projectionAppend(state, _Bson(fields.nativeHandle())))
+    end
+
+    func snapshot() as Document
+        point state = self.checked()
+        auto result = Document()
+        auto status = _projectionSnapshot(state, _Bson(result.nativeHandle()))
+        if status != 1 then
+            result.close()
+            self.checkStatus(status)
+        end
+        return result
+    end
+end

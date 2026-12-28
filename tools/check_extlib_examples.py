@@ -154,6 +154,7 @@ OFFLINE = {
         'handoff_delay': 'B-17 late by 2375 ms',
         'packing_slip': 'Pack A17 x 24',
         'shelf_preview': 'B17 shelf preview fits 8 bytes',
+        'dispatch_label': 'Dispatch B07 to North, 18 units, 2 boxes',
         'shift_handoff': 'Two shifts, 18 units in 32 BSON bytes',
         'parcel_buffer': 'N12 parcel 18 units',
         'scan_batch': 'Loaded 3 scans with 42 items',

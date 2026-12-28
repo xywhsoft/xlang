@@ -62,6 +62,16 @@ void bson_iter_timestamp(const bson_iter_t *, uint32_t *, uint32_t *);
 
 int xl_bson_replace_json(bson_t *, const char *, size_t, unsigned int *, unsigned int *, void **);
 int xl_bson_replace_bytes(bson_t *, xbytesview, unsigned int *, unsigned int *, void **);
+void *xl_bson_projection_new(const bson_t *, int);
+void xl_bson_projection_destroy(void *);
+int xl_bson_projection_enter(void *, const char *);
+int xl_bson_projection_leave(void *);
+bool xl_bson_projection_matches(void *, const char *, unsigned int);
+int xl_bson_projection_begin(void *, const char *);
+int xl_bson_projection_end(void *);
+int xl_bson_projection_append(void *, const bson_t *);
+int xl_bson_projection_copy(void *, const char *, const char *, unsigned int);
+int xl_bson_projection_snapshot(void *, bson_t *);
 void *xl_bson_storage_new(int);
 void xl_bson_storage_destroy(void *);
 int xl_bson_storage_capacity(void *);

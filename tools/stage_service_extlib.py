@@ -383,7 +383,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.20.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.43.1', 'webview': '2.16.0', 'mysql': '2.31.0', 'glad': '2.1.7',
-                        'imgui': '2.36.0', 'mongodb': '2.57.0', 'jieba': '2.19.0'}
+                        'imgui': '2.36.0', 'mongodb': '2.58.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.15.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -442,7 +442,7 @@ def main():
         manifest['links'].append(bson_spec)
         manifest['loadlibs'].append(bson_spec)
         manifest['artifact']['xlSources'].extend(('src/uri.xl', 'src/cursor.xl', 'src/utf8.xl', 'src/numbers.xl', 'src/object_id.xl', 'src/document.xl', 'src/gridfs.xl', 'src/grid_store.xl',
-                                                  'src/bulk.xl', 'src/batch.xl', 'src/buffer.xl',
+                                                  'src/bulk.xl', 'src/batch.xl', 'src/buffer.xl', 'src/projection.xl',
                                                   'src/policy.xl', 'src/streams.xl', 'src/socket.xl',
                                                   'src/socket_stream.xl',
                                                   'src/monitor.xl', 'src/structured_log.xl',
@@ -461,6 +461,8 @@ def main():
                                               'test/bson_streams.xl', 'test/bson_stream_errors.xl',
                                               'test/reader_switch.xl', 'test/reader_switch_errors.xl',
                                               'examples/shift_handoff.xl',
+                                              'test/projection.xl', 'test/projection_errors.xl',
+                                              'examples/dispatch_label.xl',
                                               'test/error_labels.xl', 'test/reply_labels.xl',
                                               'examples/retry_review.xl',
                                               'test/key_bytes.xl', 'test/key_byte_errors.xl',

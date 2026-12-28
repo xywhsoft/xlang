@@ -499,21 +499,38 @@ def main():
         }
     if 'xl_bson_extract' in checked:
         required = {'bcon_extract', 'bson_bcone_magic'}
+        projection = 'xl_bson_projection_new' in checked
+        if projection:
+            required.update({'bcon_append', 'bcon_append_ctx', 'bcon_append_ctx_init', 'bcon_append_ctx_va',
+                             'bcon_extract_ctx', 'bcon_extract_ctx_init', 'bcon_extract_ctx_va',
+                             'bcon_new', 'bson_bcon_magic'})
         evidence = report['catalogEvidence']
         if not required <= set(evidence['nativeOnly'] + evidence['directAndNative']):
             raise ValueError('Missing BSON BCON extraction imports')
         remaining = set(report['numericInlineEvidence']['unresolvedAfterNumericCalls'])
-        helper = 'bcon_ensure_bson_iter_ptr'
-        paths = inline_call_paths(cmd, numeric_source, {'xl_bson_extract'}, {helper} & remaining)
-        if helper not in paths:
-            raise ValueError('Missing BCONE_ITER storage check in the extraction path')
+        helpers = {'bcon_ensure_bson_iter_ptr'}
+        roots = {'xl_bson_extract'}
+        if projection:
+            helpers = {name for name in names if name.startswith('bcon_ensure_')}
+            if len(helpers) != 24:
+                raise ValueError('Unexpected BSON BCON type check inventory')
+            roots.update(name for name in checked if name.startswith('xl_bson_projection_'))
+        paths = inline_call_paths(cmd, numeric_source, roots, helpers & remaining)
+        if helpers != paths.keys():
+            raise ValueError(f'Missing BSON BCON type check paths: {sorted(helpers - paths.keys())}')
         report['bconExtraction'] = {
-            'scope': 'Fixed BCON iterator extraction. Local helper path from a separate non-inlined build.',
+            'scope': 'Fixed BCON operations. Local helper paths from a separate non-inlined build.',
             'imports': sorted(required),
             'headerSha256': sha(sdk / 'bson-2.5.10/bson/bson-bcon.h'),
             'paths': paths,
             'unresolvedAfterExtraction': sorted(remaining - paths.keys()),
         }
+        if projection:
+            context = {'bcon_extract_va'}
+            report['bconExtraction'].update(
+                projectionSha256=sha(BINDING / 'native/mongodb_projection.inc'),
+                unusedContextExports=sorted(key for key in context if hasattr(bson, key)),
+                unavailableContextDeclarations=sorted(key for key in context if not hasattr(bson, key)))
     if 'xl_bson_storage_append' in checked:
         required = {'bson_new_from_buffer', 'bson_concat', 'bson_reinit', 'bson_get_data', 'bson_destroy'}
         evidence = report['catalogEvidence']

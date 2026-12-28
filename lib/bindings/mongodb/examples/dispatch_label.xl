@@ -1,0 +1,39 @@
+import mongodb
+
+// Print only the destination and packed quantities, leaving internal notes behind.
+func makeLabel(mongodb.Document order) as mongodb.Document?
+    auto label = mongodb.BsonProjection(order, 256)
+    try
+        if not label.copyField("bay", "dock", mongodb.BSON_TYPE_UTF8) then return null end
+        if not label.enter("address") then return null end
+        if not label.copyField("zone", "to", mongodb.BSON_TYPE_UTF8) then return null end
+        label.leave()
+        label.beginDocument("load")
+        if not label.enter("packing") then return null end
+        if not label.copyField("qty", "units", mongodb.BSON_TYPE_INT32) then return null end
+        if not label.copyField("cartons", "boxes", mongodb.BSON_TYPE_INT32) then return null end
+        label.leave()
+        label.endDocument()
+        return label.snapshot()
+    finally
+        label.close()
+    end
+end
+
+func main(...)
+    auto invalid = mongodb.Document("{\"bay\":\"A01\",\"address\":{\"zone\":\"West\"},\"packing\":{\"qty\":\"6\"}}")
+    assert makeLabel(invalid) == null
+    auto order = mongodb.Document("{\"bay\":\"B07\",\"address\":{\"zone\":\"North\",\"note\":\"ring bell\"},\"packing\":{\"qty\":18,\"cartons\":2}}")
+    auto label = makeLabel(order)
+    order.close()
+    if label == null then throw ValueError "Incomplete dispatch label" end
+    assert label.equal(mongodb.Document("{\"dock\":\"B07\",\"to\":\"North\",\"load\":{\"units\":18,\"boxes\":2}}"))
+    auto load = label.requireField("load").asDocument()
+    string dock = label.requireField("dock").asString()
+    string zone = label.requireField("to").asString()
+    int units = int(load.requireField("units").asInt32())
+    int boxes = int(load.requireField("boxes").asInt32())
+    println("Dispatch " + dock + " to " + zone + ", " + string(units) + " units, " + string(boxes) + " boxes")
+    load.close()
+    label.close()
+end

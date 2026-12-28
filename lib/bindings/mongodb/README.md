@@ -42,6 +42,31 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
   错误选项、重复主键及清空后再提交。不要在多个线程同时操作同一个批次。
   驱动内存分配器耗尽时仍遵循 libbson 的终止约定，容量限制只约束文档数量。
 
+## 从嵌套单据生成出库标签
+
+运行 `xl run examples/dispatch_label.xl`。[出库标签](examples/dispatch_label.xl)从订单取出货位、
+目的区和装箱数量，跳过数量写成字符串的记录。输出保留数值类型，省去内部备注。无需启动数据库。
+
+- `BsonProjection(source, maxBytes=16777216)` 保存输入文档的独立副本。构造后可修改或关闭原件。
+  输入和输出各有一套独立的文档层级，默认位于根。每侧最多同时打开 99 层子文档。
+- `enter(key)` 进入输入子文档，`leave()` 返回上一层。没有对应字段、字段是数组或其他类型时，
+  `enter` 返回 false，读取位置不动。键名是区分大小写的字面文本。点号和括号没有特殊含义。
+  重名字段取第一个。键名可以为空，不能包含零字节。
+- `matches(key, kind)` 只检查当前层的字段类型。`copyField(key, name=null, kind=BSON_TYPE_EOD)`
+  把字段复制到当前输出层。默认保留键名，接受任意 BSON 值类型。可指定新名字和确切的
+  `BSON_TYPE_*` 常量。字段缺失或类型不符时返回 false，输出不变。数组和文档按整体复制。
+- `beginDocument(key)` 和 `endDocument()` 在输出中建立子文档。
+  `append(fields)` 追加一份文档的所有字段，保留顺序和重复键。输入层级不随输出改变。
+- 两侧回到根以后，`snapshot()` 返回当前结果的独立副本。可继续追加和取快照。
+  `close()` 可以在任一层丢弃未完成的结果，重复关闭无效。关闭后再操作会抛出 `RuntimeError`。
+- 大小上限为 5 到 2147483647 字节，含 BSON 文档长度和结束字节。上限只约束输出，
+  不包含源副本和工作区。超限、层级未配对或参数无效时抛出 `ValueError`，此前成功的字段仍可使用。
+  仍需遵守 libbson 内存耗尽时的终止约定。
+- 绑定用固定参数调用 libbson，读写上下文不保存 xlang 字符串指针。嵌套查找使用
+  `bcon_extract_ctx_va`，退出已打开的子文档直接调用 `bcon_extract_ctx`。2.5.10 的
+  `BCON_EXTRACT_CTX` 宏实际调用 `bcon_extract`，不能用来延续先前状态。
+  数组可以整体复制，若要按位置提取数组的前缀请使用 `Document.extract`。
+
 ## 按类型提取交接单
 
 运行 `xl run examples/handover.xl`。[交接单范例](examples/handover.xl)只取货位和第一批箱数。
