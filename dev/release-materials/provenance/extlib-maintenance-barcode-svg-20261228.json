@@ -1,0 +1,388 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "before": "b595183b3531f59ed5820c0f8f6c6101295f2c42cfefe8cc7bb149edf00642fc",
+  "after": "1b09d67c865edce2a6d2592a8c8d26234adc8bf67827c46bf501859c6f1ad34f",
+  "changed": {
+    "extlibs/barcode/xlang.package.json": [
+      "1d2f66be6785a4c19acfbe8f17a07b1df211f7e53b9120fb1300ad85fbddec70",
+      "9820b972857a1751eb97af7919363efeac22960027c44cbf9edcde34b77699e9"
+    ],
+    "extlibs/barcode/README.md": [
+      "793a1f930b898687db42c4d75e082ce717b009461d814e9eca3cf8f0fb9ce33a",
+      "be8fab27dfcdc03a115195b0c0ca3910f0357325d749a85dd4bf570eb2aabcd9"
+    ],
+    "extlibs/barcode/barcode_native.c": [
+      "ca0be48f38ab0709ca2ce6bd01e4f42e105226b8fe85f9745b1351faf6ed18d7",
+      "702b63902ddc580267664ff1b4966f5c232faaa9b9f0e8b617ae3fab5fd7f8f9"
+    ],
+    "extlibs/barcode/test/test_barcode.c": [
+      "a5be459d185252ab5964057904ceec93c355ca9c51ef34dff240a980821f3e51",
+      "dac50482319b0d689263decc40be84e917c6125bfcb4acb1be6c52a7a08ef645"
+    ],
+    "extlibs/barcode/test/dump_modules.c": [
+      "4c31966a0a0d106de7b56733bec5d811f14d67980596c8fd5bcd5574e5fff238",
+      "29af614f753c246d1da975183a858d398456e8fb92cfc8659d9c7f71f45e74e6"
+    ],
+    "extlibs/barcode/test/check_decode.py": [
+      "9a442cfcc4e996d378a4f86fd30eee6a890a4a13a400ab626ad1e39fab8b954e",
+      "5083b001159de8c7a4a71d8d0ed5f364ef1156fc5f643c3301eeb7ec6356c53f"
+    ],
+    "extlibs/barcode/test/owned_results.xl": [
+      "2faea77a7aeac6ebbc2b344a2df2a2ed239b3bc493b85d11a38862f763b1fb54",
+      "fc0e845a6b08f8b618f58a51b556ba3dbc578391308b7d5e59ef7fd5f32adb1e"
+    ],
+    "extlibs/barcode/test/check.py": [
+      "c670b284f0b5eeb7ca8a6d8c9dfe6fc1a0c4727d04ea2ea0141f3e33e0a67c42",
+      "2d0b450878f32672910c7f7109a5eb6b309ba8ec62395dfc66a9362d2c3081dc"
+    ],
+    "extlibs/barcode/test/check.sh": [
+      "c0292ccb9f334b68c52ed62511be0288290460af706f8e1a1e1277d878551adc",
+      "d60f11e0bebad8b9bee7d42afb396f580a63c7d6c1d4bca3bbed363fb0da9723"
+    ],
+    "extlibs/barcode/test/xrt_runtime.c": [
+      "fd03bada648cfb2308356a9f5c67ab2c1ac1a7e55bda5705a9440b8c6000edd5",
+      "866801d865932bed2b362f2d218f72632a21d25c534fd4c8731af8ae003af115"
+    ]
+  },
+  "inputs": {
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "release/win_x64/examples/extlibs/graphics/barcode.xl": "20ca34af34ae19641a46fc683144623560e1ff730bf0930c22e3e1ef12792c0e",
+    "test/cases/extlib_barcode.xl": "80ad2fc26ed7287b0b3da84549b6e7d21362de4af8553a587b8a9af3db62b66c",
+    "test/cases/extlib_barcode_boundaries.xl": "215594df412bfdd9b47669a42f3832347eabcdba7fb2b4ead6cd3e36c6d5182f",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "examples/learn/extlibs/barcode/01_check_ean13_checksum.xl": "415d000f159c1160d116922298d64bf70676774287c6b86d49bd85e66bc47c54",
+    "examples/learn/extlibs/barcode/02_read_ean13_guard_pattern.xl": "75a2bd1ad1b77daafbeefcf5cca137e0372fb880aacbe5aeea24c6516d3ac03b",
+    "examples/learn/extlibs/barcode/03_write_upc_svg.xl": "8e31c92b5ad7db5e10bdbb549eb1f049a3d6dc1d32d56d19d7af4f5337365d23"
+  },
+  "catalog": {
+    "catalog": "62a19226a87f80923485cb0233706b1b28e1500d3b9205022da6213a2db8d6d9",
+    "index": "00cfe3e8328ea1bb43670f77c470ff93beeff53321e1d780458b6c5980788bd5",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/barcode/xlang.package.json",
+      "release/win_x64/extlibs/barcode/README.md"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/barcode-svg/package.patch": "20b08dbebc17d7f2b9d775db2c41e3971f64225a4e429ad56e4fa0ef935bf31a"
+  },
+  "patchVerification": "Reapplied the package patch to saved inputs and compared the outputs byte for byte to both the candidate and installed trees. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8.",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/barcode",
+  "scope": "Generate an owned SVG string in one allocation. Count black modules and bound each bar by the rightmost coordinate with the same height and scale. Remove the unused buffer dependency. Preserve dimensions, quiet zones, bytes, public signatures and error recovery.",
+  "windows": {
+    "original": {
+      "passLines": 33,
+      "standalone": 8,
+      "exit": 0,
+      "log": "fe4c441be8f39c8e80a620fa93dade52609d78713e380885d4758fe100a4de8c",
+      "seconds": 84.844
+    },
+    "candidate": {
+      "passLines": 36,
+      "standalone": 9,
+      "exit": 0,
+      "log": "272b3a24346d3428503dd9edb21fe57a472560e460ff590ba985fc6169dc267a",
+      "seconds": 84.531
+    },
+    "rebuilt": {
+      "passLines": 36,
+      "standalone": 9,
+      "exit": 0,
+      "log": "272b3a24346d3428503dd9edb21fe57a472560e460ff590ba985fc6169dc267a",
+      "seconds": 78.578
+    },
+    "installed": {
+      "passLines": 36,
+      "standalone": 9,
+      "exit": 0,
+      "log": "272b3a24346d3428503dd9edb21fe57a472560e460ff590ba985fc6169dc267a",
+      "seconds": 131.265
+    }
+  },
+  "samples": {
+    "original": {
+      "allocations": {
+        "4": 438,
+        "5": 744,
+        "6": 268,
+        "7": 2
+      },
+      "exit": 0,
+      "svg": "2228a38941eaff1a808abddd27b0ff4bb469c75eb8eb9ab97cfc413976026633",
+      "counts": "355683850b1024899b7ace8e46b4a3d4d691fba3fc8cdbfed1ccc91afe87ec31",
+      "source": "179bc7bdca9d6ae06be9d9c897f49c5fcfcc080c3bccf6ab1725d430f0a4655b",
+      "program": "849f87c63959de70bec50c9c0395e154b18e8c9e4fedec2b545a37e0ba0b773c"
+    },
+    "new": {
+      "allocations": {
+        "1": 1452
+      },
+      "exit": 0,
+      "svg": "2228a38941eaff1a808abddd27b0ff4bb469c75eb8eb9ab97cfc413976026633",
+      "counts": "8fd8074af52061a973b3bb6692fd3172066fd934b0f0e0e9bb54458d3e977c1d",
+      "source": "179bc7bdca9d6ae06be9d9c897f49c5fcfcc080c3bccf6ab1725d430f0a4655b",
+      "program": "743913b36c7439daf1360978cd5cbac08ff9a56ef52f4e198e7320f615c68d6f"
+    }
+  },
+  "regression": {
+    "old-c-limit": {
+      "exit": 1,
+      "log": "3bad4c6e4c49b20fcac7554fcc815429e3e8b05fd81ca47917da125e88a9e9d9",
+      "seconds": 0.125
+    },
+    "old-budgets-jit": {
+      "exit": 1,
+      "log": "c9e59d6340fc7f577037e14f77502a223a280939ab16a5c88a919b8a985735c3",
+      "seconds": 0.938
+    },
+    "old-budgets-exe": {
+      "exit": 1,
+      "log": "c9e59d6340fc7f577037e14f77502a223a280939ab16a5c88a919b8a985735c3",
+      "seconds": 0.328
+    },
+    "new-bars-jit": {
+      "exit": 1,
+      "log": "b581be5f3b0d0e3be7d99b19b3abe3d1a0442dba59ef43c79b8b447a040fbe5d",
+      "seconds": 0.375
+    },
+    "new-bars-build": {
+      "exit": 1,
+      "log": "b581be5f3b0d0e3be7d99b19b3abe3d1a0442dba59ef43c79b8b447a040fbe5d",
+      "seconds": 0.656
+    },
+    "explanation": "The new one-allocation limit failed in C, XLang JIT and standalone with the old native code. The C boundary test previously needed the package runner. A direct invocation lacked its header path. Added a relative include and the TCC-only implementation, then verified wrapper, direct JIT and standalone. An exploratory xl check on C was inapplicable to that XLang frontend and is not counted.",
+    "single-file-run": {
+      "exit": 0,
+      "log": "d3713bd8e6e842214b3c9669a0ba49feb05c33ca1d98e86db20b84bc393c40c2",
+      "seconds": 0.438
+    },
+    "single-file-build": {
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "seconds": 14.437
+    },
+    "single-file-standalone": {
+      "exit": 0,
+      "log": "d3713bd8e6e842214b3c9669a0ba49feb05c33ca1d98e86db20b84bc393c40c2",
+      "seconds": 0.484
+    },
+    "single-file-wrapper": {
+      "exit": 0,
+      "log": "d3713bd8e6e842214b3c9669a0ba49feb05c33ca1d98e86db20b84bc393c40c2",
+      "seconds": 9.422
+    }
+  },
+  "lessons": {
+    "examples/learn/extlibs/barcode/01_check_ean13_checksum.xl": {
+      "output": "6901234567892\ntrue\nfalse\n",
+      "before": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0"
+      },
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fec069c793bda7afd3ef70f3adffc937a3374c92508cce3db1580861b681c8f0"
+      }
+    },
+    "examples/learn/extlibs/barcode/02_read_ean13_guard_pattern.xl": {
+      "output": "95\n101\n",
+      "before": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776"
+      },
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e693cf41750438d8044ff0676382567872b9bfb9c907743588eff7ec2112c776"
+      }
+    },
+    "examples/learn/extlibs/barcode/03_write_upc_svg.xl": {
+      "output": "true\n",
+      "before": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74"
+      },
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74"
+      }
+    }
+  },
+  "decoder": {
+    "base": {
+      "cases": 4,
+      "exit": 0,
+      "log": "d666da007f431be5bfd1db47941739e066b0fec114c588dc52fbef997f493d6d",
+      "seconds": 27.141
+    },
+    "candidate": {
+      "cases": 24,
+      "exit": 0,
+      "log": "27accc147ae056e693325a14be49a9a007d1c472b5b4b4e3cc07a2a64e8ec79e",
+      "seconds": 23.0
+    },
+    "installed": {
+      "cases": 24,
+      "exit": 0,
+      "log": "27accc147ae056e693325a14be49a9a007d1c472b5b4b4e3cc07a2a64e8ec79e",
+      "seconds": 44.469
+    },
+    "method": "Original: four ASCII samples. Candidate and installed: module array, ASCII and XML path geometry compared, then decode the SVG scanline in ZXing-C++ 3.1.1. Local test dependency only.",
+    "binary": "61538e8df1aefa2b04ce9307b9b4d27d3c7c68b7f2eb3ac55b46f94435c0ce30",
+    "outputs": [
+      "ean 000638133393 0006381333935",
+      "ean 0006381333935 0006381333935",
+      "ean 100638133393 1006381333934",
+      "ean 1006381333934 1006381333934",
+      "ean 200638133393 2006381333933",
+      "ean 2006381333933 2006381333933",
+      "ean 300638133393 3006381333932",
+      "ean 3006381333932 3006381333932",
+      "ean 400638133393 4006381333931",
+      "ean 4006381333931 4006381333931",
+      "ean 500638133393 5006381333930",
+      "ean 5006381333930 5006381333930",
+      "ean 600638133393 6006381333939",
+      "ean 6006381333939 6006381333939",
+      "ean 700638133393 7006381333938",
+      "ean 7006381333938 7006381333938",
+      "ean 800638133393 8006381333937",
+      "ean 8006381333937 8006381333937",
+      "ean 900638133393 9006381333936",
+      "ean 9006381333936 9006381333936",
+      "upc 03600029145 0036000291452",
+      "upc 036000291452 0036000291452",
+      "upc 12345678901 0123456789012",
+      "upc 123456789012 0123456789012"
+    ]
+  },
+  "comparison": {
+    "source": "dev/extlibs/qualification/barcode_svg.c",
+    "sha256": "179bc7bdca9d6ae06be9d9c897f49c5fcfcc080c3bccf6ab1725d430f0a4655b",
+    "method": "GCC -O2. Same driver against each version, retry every allocation failure through success. Compare concatenated SVG bytes for 12 inputs and all 121 combinations of 11 heights and 11 scales. Sizes range from 1 to 1000000."
+  },
+  "writtenSVG": {
+    "runs/before3/jit.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    },
+    "runs/before3/exe.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    },
+    "runs/candidate3/jit.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    },
+    "runs/candidate3/exe.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    },
+    "runs/rebuilt3/jit.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    },
+    "runs/rebuilt3/exe.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    },
+    "runs/installed3/jit.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    },
+    "runs/installed3/exe.svg": {
+      "sha256": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+      "text": "0123456789012"
+    }
+  },
+  "linux": {
+    "environment": "Offline Linux x64 under QEMU TCG",
+    "manifest": "6fabaf6408a6e3409c2448c03e04965862e2f94df3a0e988220c52fab8061d4b",
+    "inputs": 683,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "verifier": "0f9b9fb88c931c0f3d58128188adfd92d259e31ace99b44667f19d5b9c8137fe",
+    "exit": 0,
+    "log": "04232abb9d4340b8e544c510956c73620e0ab29ea78b7990c8e35ec78e9e4804",
+    "jit": 8,
+    "standalone": 9,
+    "lessons": 3,
+    "tutorialSvg": "c961cc1b675aa9360ce66d074a2683fff66f234ed49a6011becc8e4cbf218111",
+    "timing": "Shell tracing and per-command timeout increases only in the guest copy, 90 to 1800 seconds and 30 to 600."
+  },
+  "limits": [
+    "Geometry and digital scan lines only. No physical printer, label grade, camera or scanner certification.",
+    "Whole-delivery verification reports the pre-existing xl.exe hash difference. The installed compiler was not modified."
+  ]
+}

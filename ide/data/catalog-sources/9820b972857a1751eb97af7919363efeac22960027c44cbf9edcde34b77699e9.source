@@ -11,7 +11,6 @@
         "includeDirs": ["include"],
         "xrtModules": [
             "XRT_MODULE_VALUE_CONTAINER",
-            "XRT_MODULE_BUFFER",
             "XRT_MODULE_STRING"
         ]
     },

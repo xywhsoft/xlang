@@ -438,6 +438,12 @@ Windows 普通运行目录修复后，默认 Clang 构建仍选中了旧的便�
 
 Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程序。后 36 步重跑全部 12 个语言用例的即时运行、编译和执行。Diff 重跑最后 4 份独立程序的构建与执行，扣除重复项后覆盖 57 步，另核对两个教程在两种模式下的完整输出。以上为分段覆盖，首轮没有整体退出码。详见[分段复验记录](../../dev/release-materials/provenance/extlib-maintenance-statistics-diff-linux-20261228.json)。
 
+### Barcode 的 SVG 输出与解码复验
+
+[补丁](../../dev/extlibs/barcode-svg/package.patch)按黑条数和最右坐标预留输出，直接写入一次分配的字符串。[对照用例](../../dev/extlibs/qualification/barcode_svg.c)覆盖 12 个输入和 121 种尺寸组合，1,452 份 SVG 与旧版逐字节相同。逐个注入分配失败并重试，分配次数从每份 4 至 7 次降到 1 次。补齐 C 边界用例的直接运行与独立编译路径。
+
+[复验记录](../../dev/release-materials/provenance/extlib-maintenance-barcode-svg-20261228.json)包含 Windows 安装版与重编版、Linux x64 虚拟机的 JIT、独立程序、3 个教程及 IDE 目录校验。用 ZXing-C++ 读回 24 组 EAN-13 和 UPC-A 的 SVG 扫描线，并比对教程实际写出的文件。没有测试打印质量或实体扫码设备。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -531,7 +537,7 @@ Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程�
 | --- | --- | --- | --- |
 | `ansi` | 终端 ANSI 转义序列 | 按公开范围有包级通过记录，升级后需复验。 | 修复假名组合浊点和半浊点列宽。Windows、Linux x64 模拟环境及 19 个教程通过，未验证全部终端的渲染效果。 |
 | `argon2` | 口令派生与 PHC 字符串 | 按公开范围有包级通过记录，升级后需复验。 | Windows 联合 64 项与 6 个常规输入通过，Linux 基础示例已检查，完整运行待验 |
-| `barcode` | 条形码生成 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `barcode` | 条形码生成 | 按公开范围有包级通过记录，升级后需复验。 | SVG 只分配一次，1,452 份输出保持一致。Windows 36 项和 24 组独立解码通过，Linux 通过 8 次直接运行、9 份独立程序及 3 个教程。 |
 | `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 待复验 |
 | `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |

@@ -1,0 +1,485 @@
+diff --git a/extlibs/barcode/barcode_native.c b/extlibs/barcode/barcode_native.c
+--- a/extlibs/barcode/barcode_native.c
++++ b/extlibs/barcode/barcode_native.c
+@@ -6,9 +6,6 @@
+ 
+ #ifndef XRT_MODULE_VALUE_CONTAINER
+ #define XRT_MODULE_VALUE_CONTAINER
+-#endif
+-#ifndef XRT_MODULE_BUFFER
+-#define XRT_MODULE_BUFFER
+ #endif
+ #ifndef XRT_MODULE_STRING
+ #define XRT_MODULE_STRING
+@@ -138,16 +135,20 @@
+ 
+ /* ------------ 独立拥有的文本渲染结果 ------------ */
+ 
+-static int xb_append(xbuffer *output, const char *text) {
+-    return xrtBufferAppend(output, (xbytesview){(const uint8 *)text, strlen(text)});
++/* 同一张图的条宽和条高固定，最右一条的坐标占用位数最多。 */
++static int xb_bar(char *out, size_t capacity, int64_t x, int64_t scale, int64_t height) {
++    return snprintf(out, capacity, "M%lld,0h%lldv%lldh-%lldz",
++        (long long)x, (long long)scale, (long long)height, (long long)scale);
+ }
+ 
+ char *xb_svg(const char *digits, size_t size, bool upc, int64_t height, int64_t scale) {
+-    char normalized[14], modules[96], part[256];
+-    xbuffer output;
++    static const char end[] = "\"/>\n</svg>\n";
++    char normalized[14], modules[96], header[256], last[64];
+     const int quiet_left = upc ? 9 : 11;
+     const int quiet_right = upc ? 9 : 7;
+-    int i, count;
++    int i, prefix, longest;
++    size_t bars = 0, capacity, used;
++    char *svg;
+     xrtClearError();
+     if (height < 1 || height > 1000000 || scale < 1 || scale > 1000000) {
+         xb_fail("SVG height and scale must be 1..1000000");
+@@ -155,26 +156,38 @@
+     }
+     if (!xb_normalize(digits, size, upc, normalized)) return NULL;
+     xb_build_modules(normalized, modules);
+-    if (!xrtBufferInit(&output)) return NULL;
+-    count = snprintf(part, sizeof(part),
++    prefix = snprintf(header, sizeof(header),
+         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+         "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %lld %lld\">\n"
+         "  <rect width=\"100%%\" height=\"100%%\" fill=\"#ffffff\"/>\n"
+         "  <path fill=\"#000000\" d=\"",
+         (long long)((95 + quiet_left + quiet_right) * scale), (long long)height);
+-    if (count < 0 || (size_t)count >= sizeof(part) || !xb_append(&output, part)) goto fail;
++    longest = xb_bar(last, sizeof(last), (94 + quiet_left) * scale, scale, height);
++    if (prefix < 0 || (size_t)prefix >= sizeof(header) ||
++        longest < 0 || (size_t)longest >= sizeof(last)) {
++        xb_fail("SVG dimensions could not be formatted");
++        return NULL;
++    }
++    /* 上界 255 + 95 * 63 + sizeof(end)，包含末尾的 NUL。 */
++    for (i = 0; i < 95; ++i) bars += modules[i] == '1';
++    capacity = (size_t)prefix + bars * (size_t)longest + sizeof(end);
++    svg = (char *)xrtMalloc(capacity);
++    if (svg == NULL) return NULL;
++    used = (size_t)prefix;
++    memcpy(svg, header, used);
+     for (i = 0; i < 95; ++i) {
++        int count;
+         if (modules[i] != '1') continue;
+-        count = snprintf(part, sizeof(part), "M%lld,0h%lldv%lldh-%lldz",
+-            (long long)(i + quiet_left) * scale, (long long)scale,
+-            (long long)height, (long long)scale);
+-        if (count < 0 || (size_t)count >= sizeof(part) || !xb_append(&output, part)) goto fail;
+-    }
+-    if (!xb_append(&output, "\"/>\n</svg>\n") || !xrtBufferAppendByte(&output, 0)) goto fail;
+-    return (char *)xrtBufferTake(&output, NULL, NULL);
+-fail:
+-    xrtBufferUnit(&output);
+-    return NULL;
++        count = xb_bar(svg + used, capacity - used, (i + quiet_left) * scale, scale, height);
++        if (count < 0 || count > longest) {
++            xrtFree(svg);
++            xb_fail("SVG bar could not be formatted");
++            return NULL;
++        }
++        used += (size_t)count;
++    }
++    memcpy(svg + used, end, sizeof(end));
++    return svg;
+ }
+ 
+ char *xb_ascii(const char *digits, size_t size, bool upc) {
+diff --git a/extlibs/barcode/README.md b/extlibs/barcode/README.md
+--- a/extlibs/barcode/README.md
++++ b/extlibs/barcode/README.md
+@@ -1,6 +1,16 @@
+ # barcode
+ 
+ 包级门禁使用 `release/win_x64` 和 `release/linux_x64` 各自的发布目录；无需创建平铺路径或额外设置包搜索路径。
++
++## SVG 生成与独立扫码复验
++
++`ean13Svg` 和 `upcASvg` 先统计黑色模块，再按最右一条的坐标长度为所有条纹预留空间，直接写入返回值。成功时只分配一次结果内存。两种条码的静区、条纹顺序与 SVG 文本格式保持不变。分配失败仍抛出 `MemoryError`，下一次调用可以重试。
++
++Windows 在仓库根目录运行 `python -B release/win_x64/extlibs/barcode/test/check.py`，Linux 运行 `bash release/linux_x64/extlibs/barcode/test/check.sh`。两者都逐条核对最小、最大和中间尺寸的坐标，并核对 C 单文件测试的即时运行与独立程序输出。
++
++可选的 `test/check_decode.py` 需要 Python 的 `numpy` 和 `zxing-cpp`。它先比较公开模块数组与 ASCII，再从 SVG 的路径还原扫描线，核对静区后交给 ZXing 读回。24 组输入涵盖 EAN-13 的十种首位及两组 UPC-A，每组分别验证自动补校验和完整码。扫描线测试不代表实体标签的印刷质量。
++
++## 历史记录
+ 
+ 2026-10-28 完整文本返回链收口：四个公开 SVG/ASCII 入口直接通过
+ 拥有型调用临时值 `??` 转移结果，保留原有 ValueError 消息和可空
+diff --git a/extlibs/barcode/test/check.py b/extlibs/barcode/test/check.py
+--- a/extlibs/barcode/test/check.py
++++ b/extlibs/barcode/test/check.py
+@@ -53,7 +53,7 @@
+     (work / "inputs.before.json").write_text(json.dumps(hashes, indent=2), encoding="utf-8")
+     run("GCC version", "gcc", "--version")
+     run("manifest C syntax", "gcc", "-std=c11", "-Wall", "-Wextra", "-Werror",
+-        "-DXRT_MODULE_VALUE_CONTAINER", "-DXRT_MODULE_BUFFER",
++        "-DXRT_MODULE_VALUE_CONTAINER",
+         "-DXRT_MODULE_STRING", "-Ilib/xrt", "-Irelease/win_x64/extlibs/barcode/include",
+         "-fsyntax-only", "release/win_x64/extlibs/barcode/barcode_native.c")
+     flags = ["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+@@ -71,7 +71,11 @@
+     run("XLang recovery", str(XL), "run", "release/win_x64/extlibs/barcode/test/recovery.xl")
+     run("XLang allocation", str(XL), "run", "release/win_x64/extlibs/barcode/test/allocations.xl")
+     run("XLang result budgets", str(XL), "run", "release/win_x64/extlibs/barcode/test/owned_results.xl")
+-    c_source("C boundaries", "release/win_x64/extlibs/barcode/test/test_barcode.c")
++    c_test = "release/win_x64/extlibs/barcode/test/test_barcode.c"
++    expected_test = "barcode C: PASS\n"
++    if (c_source("C boundaries", c_test) != expected_test or
++            run("direct C boundaries", str(XL), "run", c_test) != expected_test):
++        raise AssertionError("barcode C boundary output differs")
+ 
+     generated = work / "owned_probe.c"
+     run("whole-call ownership cgen", str(XL), "cgen",
+@@ -101,6 +105,7 @@
+         for name, source in (
+             ("core", "release/win_x64/extlibs/barcode/test/aot_core.xl"),
+             ("central", "test/cases/extlib_barcode.xl"),
++            ("native", c_test),
+             ("boundaries", "test/cases/extlib_barcode_boundaries.xl"),
+             ("recovery", "release/win_x64/extlibs/barcode/test/recovery.xl"),
+             ("allocations", "release/win_x64/extlibs/barcode/test/allocations.xl"),
+@@ -109,6 +114,8 @@
+             executable = work / f"aot_{name}.exe"
+             run(f"AOT {name} build", str(XL), "build", source, "-o", str(executable))
+             output = run(f"AOT {name}", str(executable))
++            if name == "native" and output != expected_test:
++                raise AssertionError("barcode C boundary AOT output differs")
+             if name == "core" and output:
+                 raise AssertionError("barcode AOT core produced unexpected output")
+         for name, source in (("XLang", "release/win_x64/examples/extlibs/graphics/barcode.xl"),
+diff --git a/extlibs/barcode/test/check.sh b/extlibs/barcode/test/check.sh
+--- a/extlibs/barcode/test/check.sh
++++ b/extlibs/barcode/test/check.sh
+@@ -47,6 +47,13 @@
+     printf 'missing Linux xlang runner: %s\n' "$xl" >&2
+     exit 1
+ fi
++c_test=release/linux_x64/extlibs/barcode/test/test_barcode.c
++printf 'barcode C: PASS\n' > "$work/native.expected"
++timeout 90s "$xl" run "$c_test" > "$work/native.jit"
++diff -u "$work/native.expected" "$work/native.jit"
++timeout 90s "$xl" build "$c_test" -o "$work/native"
++timeout 30s "$work/native" > "$work/native.aot"
++diff -u "$work/native.expected" "$work/native.aot"
+ timeout 90s "$xl" run test/cases/extlib_barcode.xl
+ timeout 90s "$xl" run test/cases/extlib_barcode_boundaries.xl
+ timeout 90s "$xl" run release/linux_x64/extlibs/barcode/test/recovery.xl
+diff --git a/extlibs/barcode/test/check_decode.py b/extlibs/barcode/test/check_decode.py
+--- a/extlibs/barcode/test/check_decode.py
++++ b/extlibs/barcode/test/check_decode.py
+@@ -1,10 +1,50 @@
+ """用独立 ZXing 扫码器读回 EAN-13 / UPC-A 的公开模块输出。"""
+ 
+ import importlib.util
++import re
++import xml.etree.ElementTree as ET
+ import subprocess
+ import sys
+ import tempfile
+ from pathlib import Path
++
++
++def svg_row(xml, kind, height, scale):
++    """按实际 SVG 路径构造扫描线，保留静区，拒绝额外或重叠图元。"""
++    root = ET.fromstring(xml)
++    ns = "{http://www.w3.org/2000/svg}"
++    assert root.tag == ns + "svg" and len(root) == 2
++    assert root.attrib == {"viewBox": f"0 0 {113 * scale} {height}"}
++    background, bars = root
++    assert background.tag == ns + "rect"
++    assert background.attrib == {"width": "100%", "height": "100%", "fill": "#ffffff"}
++    assert bars.tag == ns + "path" and bars.get("fill") == "#000000"
++    path = bars.attrib["d"]
++    row = bytearray([255]) * (113 * scale)
++    offset = 0
++    last = 0
++    for match in re.finditer(r"M([0-9]+),0h([0-9]+)v([0-9]+)h-([0-9]+)z", path):
++        assert offset == match.start()
++        offset = match.end()
++        x, width, h, back = map(int, match.groups())
++        assert last <= x and x % scale == 0 and x + width <= len(row)
++        assert width == scale == back and h == height
++        row[x:x + width] = bytes(width)
++        last = x + width
++    assert offset == len(path)
++    assert row.index(0) == (11 if kind == "ean" else 9) * scale
++    assert len(row) - last == (7 if kind == "ean" else 9) * scale
++    return row
++
++
++def samples():
++    for kind, data in [("ean", f"{d}00638133393") for d in range(10)] + [
++            ("upc", "03600029145"), ("upc", "12345678901")]:
++        total = sum(int(digit) * (3 if i % 2 == 0 else 1)
++                    for i, digit in enumerate(reversed(data)))
++        full = data + str(-total % 10)
++        yield kind, data, full
++        yield kind, full, full
+ 
+ 
+ def main():
+@@ -17,18 +57,14 @@
+ 
+     package = Path(__file__).resolve().parents[1]
+     root = package.parents[3]
+-    flags = ["gcc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
++    flags = ["gcc", "-std=c11", "-D_GNU_SOURCE", "-O2", "-Wall", "-Wextra", "-Werror",
+              f"-I{root / 'lib/xrt'}", f"-I{package / 'include'}"]
+     links = ["-lm"]
+     if sys.platform == "win32":
+         links = ["-lWs2_32", "-lAdvapi32", "-lIphlpapi", *links]
+ 
+-    samples = [
+-        ("ean", "400638133393", "4006381333931"),
+-        ("ean", "4006381333931", "4006381333931"),
+-        ("upc", "03600029145", "036000291452"),
+-        ("upc", "036000291452", "036000291452"),
+-    ]
++    else:
++        links.extend(["-ldl", "-pthread"])
+     with tempfile.TemporaryDirectory(prefix="xl_barcode_decode_") as work:
+         runtime = Path(work) / "xrt_runtime.o"
+         executable = Path(work) / ("dump_modules.exe" if sys.platform == "win32" else "dump_modules")
+@@ -37,20 +73,26 @@
+         subprocess.run(flags + [str(package / "test/dump_modules.c"),
+                                 str(runtime), *links, "-o", str(executable)],
+                        cwd=root, check=True)
+-        for kind, given, expected in samples:
+-            modules = subprocess.run([str(executable), kind, given], cwd=root,
+-                                     capture_output=True, check=True).stdout.strip()
++        for kind, given, expected in samples():
++            raw = subprocess.run([str(executable), kind, given, "--svg"], cwd=root,
++                                 capture_output=True, check=True, timeout=30).stdout
++            modules, xml = raw.split(b"\n", 1)
++            modules = modules.rstrip(b"\r")
+             assert len(modules) == 95 and set(modules) <= {ord("0"), ord("1")}
+             quiet = 11 if kind == "ean" else 9
+-            row = np.array([255] * quiet +
+-                           [0 if bit == ord("1") else 255 for bit in modules] +
+-                           [255] * (18 - quiet), dtype=np.uint8)
+-            image = np.tile(np.repeat(row, 4), (120, 1))
++            row = bytes([255] * quiet + [0 if bit == ord("1") else 255 for bit in modules]
++                        + [255] * (18 - quiet))
++            pixels = svg_row(xml, kind, 120, 4)
++            assert pixels == b"".join(bytes([pixel]) * 4 for pixel in row)
++            image = np.tile(np.frombuffer(pixels, dtype=np.uint8), (120, 1))
+             scanned = zxingcpp.read_barcode(image)
+             assert scanned is not None, (kind, given)
+-            accepted = (expected, "0" + expected) if kind == "upc" else (expected,)
+-            assert scanned.text in accepted, (
+-                kind, given, scanned.text)
++            accepted = {expected}
++            if kind == "upc":
++                accepted.add("0" + expected)
++            elif expected.startswith("0"):
++                accepted.add(expected[1:])
++            assert scanned.text in accepted, (kind, given, scanned.text)
+             print(kind, given, scanned.text)
+     print("barcode independent decode: PASS")
+ 
+diff --git a/extlibs/barcode/test/dump_modules.c b/extlibs/barcode/test/dump_modules.c
+--- a/extlibs/barcode/test/dump_modules.c
++++ b/extlibs/barcode/test/dump_modules.c
+@@ -2,27 +2,36 @@
+ #include <stdio.h>
+ #include <string.h>
+ 
+-/* 扫码测试只读取公开 ASCII 结果，不复制编码器内部位图。 */
++/* 保留单行模块输出。扫码测试可追加 SVG，两者均对照公开数组。 */
+ int main(int argc, char **argv) {
+-    char *modules;
+-    int upc, i;
+-    if (argc != 3) return 2;
++    char *ascii;
++    xvalue *modules;
++    size_t size;
++    int upc, i, status = 1;
++    if (argc != 3 && (argc != 4 || strcmp(argv[3], "--svg") != 0)) return 2;
+     upc = strcmp(argv[1], "upc") == 0;
+     if (!upc && strcmp(argv[1], "ean") != 0) return 2;
+-    modules = xb_ascii(argv[2], strlen(argv[2]), upc != 0);
+-    if (modules == NULL) return 1;
+-    if (strlen(modules) != 95) {
+-        xrtFree(modules);
+-        return 1;
+-    }
++    size = strlen(argv[2]);
++    ascii = xb_ascii(argv[2], size, upc != 0);
++    if (ascii == NULL) return 1;
++    modules = upc ? xb_upc_a(argv[2], size) : xb_ean13(argv[2], size);
++    if (!modules || xrtValueCount(modules) != 95 || strlen(ascii) != 95) goto done;
+     for (i = 0; i < 95; ++i) {
+-        if (modules[i] != '#' && modules[i] != ' ') {
+-            xrtFree(modules);
+-            return 1;
+-        }
+-        putchar(modules[i] == '#' ? '1' : '0');
++        int64 bit;
++        if (!xrtValueGetInt(xrtValueArrayAt(modules, i), &bit) ||
++            (bit != 0 && bit != 1) || ascii[i] != (bit ? '#' : ' ')) goto done;
++        putchar(bit ? '1' : '0');
+     }
+     putchar('\n');
+-    xrtFree(modules);
+-    return 0;
++    if (argc == 4) {
++        char *svg = xb_svg(argv[2], size, upc != 0, 120, 4);
++        if (svg == NULL) goto done;
++        fputs(svg, stdout);
++        xrtFree(svg);
++    }
++    status = ferror(stdout) != 0;
++done:
++    xrtValueRelease(modules);
++    xrtFree(ascii);
++    return status;
+ }
+diff --git a/extlibs/barcode/test/owned_results.xl b/extlibs/barcode/test/owned_results.xl
+--- a/extlibs/barcode/test/owned_results.xl
++++ b/extlibs/barcode/test/owned_results.xl
+@@ -12,19 +12,17 @@
+ end
+ 
+ func main(...) as int
+-    array<int> needed = [4, 5, 1, 1]
+     int rejected = 0
+     for method in range(4)
+         string code = "4006381333931"
+         if method % 2 == 1 then code = "12345678901" end
+         string held = render(method, code)
+         if method < 2 then assert held.contains("</svg>") else assert held.length == 95 end
+-        array<int> budgets = [0, needed[method]]
+-        for budget in budgets
++        for budget in range(2)
+             string result = ""
+             bool memoryCaught = false
+             bool triggered = false
+-            // C 本身的缓冲增长/结果分配之外不能再复制正文。
++            // 只有返回值本身的一次分配，不再逐步扩充 SVG 缓冲。
+             assert failAfter(uint64(budget))
+             try
+                 result = render(method, code)
+diff --git a/extlibs/barcode/test/test_barcode.c b/extlibs/barcode/test/test_barcode.c
+--- a/extlibs/barcode/test/test_barcode.c
++++ b/extlibs/barcode/test/test_barcode.c
+@@ -1,7 +1,7 @@
+ #define XRT_MODULE_VALUE_CONTAINER
+ #define XRT_MODULE_MEMORY_DEBUG
+ #include "xrt.h"
+-#include "barcode_native.h"
++#include "../include/barcode_native.h"
+ 
+ #include <stdio.h>
+ #include <string.h>
+@@ -178,6 +178,49 @@
+     return 0;
+ }
+ 
++/* 按公开的模块数组核对每一条的起点、宽度、高度与静区。 */
++static int test_svg_bars(void) {
++    static const int sizes[][2] = {{1, 1}, {9, 10}, {1000, 99}, {60, 3}, {1000000, 1000000}};
++    int kind;
++    for (kind = 0; kind < 2; ++kind) {
++        const char *code = kind ? "03600029145" : "690123456789";
++        size_t n = strlen(code), j;
++        int left = kind ? 9 : 11;
++        xvalue *modules = kind ? xb_upc_a(code, n) : xb_ean13(code, n);
++        CHECK(modules != NULL && xrtValueCount(modules) == 95);
++        for (j = 0; j < sizeof(sizes) / sizeof(sizes[0]); ++j) {
++            int i, height = sizes[j][0], scale = sizes[j][1];
++            char part[96];
++            char *svg;
++            const char *next;
++            CHECK(xrtMemDebugFailAfter(1));
++            svg = xb_svg(code, n, kind != 0, height, scale);
++            CHECK(!xrtMemDebugFailTriggered());
++            xrtMemDebugFailClear();
++            CHECK(svg != NULL && xrtGetError() == NULL);
++            snprintf(part, sizeof(part), "viewBox=\"0 0 %d %d\"", 113 * scale, height);
++            CHECK(strstr(svg, part) != NULL);
++            next = strstr(svg, " d=\"");
++            CHECK(next != NULL);
++            next += strlen(" d=\"");
++            for (i = 0; i < 95; ++i) {
++                int64 bit;
++                CHECK(xrtValueGetInt(xrtValueArrayAt(modules, i), &bit));
++                if (bit == 0) continue;
++                CHECK(bit == 1);
++                snprintf(part, sizeof(part), "M%d,0h%dv%dh-%dz", (left + i) * scale,
++                    scale, height, scale);
++                CHECK(strncmp(next, part, strlen(part)) == 0);
++                next += strlen(part);
++            }
++            CHECK(strcmp(next, "\"/>\n</svg>\n") == 0);
++            xrtFree(svg);
++        }
++        xrtValueRelease(modules);
++    }
++    return 0;
++}
++
+ static int test_allocation_errors(void) {
+     int api;
+     for (api = 0; api < 4; ++api) {
+@@ -213,19 +256,17 @@
+     return 0;
+ }
+ 
+-/* 固定短条码的完整格式化预算；不把多次缓冲增长算作桥接复制。 */
++/* SVG 和 ASCII 均只分配一次结果；分配失败后可立即重试。 */
+ static int test_owned_result_budgets(void) {
+-    static const unsigned needed[] = {4u, 5u, 1u, 1u};
+     unsigned method;
+     for (method = 0u; method < 4u; ++method) {
+         const char *code = method % 2u ? "12345678901" : "4006381333931";
+         size_t length = method % 2u ? 11u : 13u;
+         char *held = method < 2u ? xb_svg(code, length, method % 2u != 0u, 60, 3) :
+             xb_ascii(code, length, method % 2u != 0u);
+-        unsigned attempt;
++        unsigned budget;
+         CHECK(held != NULL);
+-        for (attempt = 0u; attempt < 2u; ++attempt) {
+-            unsigned budget = attempt == 0u ? 0u : needed[method];
++        for (budget = 0u; budget <= 1u; ++budget) {
+             char *result;
+             bool triggered, memory_error;
+             CHECK(xrtMemDebugFailAfter(budget));
+@@ -275,8 +316,13 @@
+ 
+ int main(void) {
+     if (test_codes() || test_ean_parity() || test_checksum_matrix() ||
+-        test_rendering() || test_allocation_errors() ||
++        test_rendering() || test_svg_bars() || test_allocation_errors() ||
+         test_error_recovery() || test_owned_result_budgets()) return 1;
+     puts("barcode C: PASS");
+     return 0;
+ }
++
++/* xl run 和 xl build 的单文件 C 测试自带实现。GCC 另行链接。 */
++#ifdef __TINYC__
++#include "../barcode_native.c"
++#endif
+diff --git a/extlibs/barcode/test/xrt_runtime.c b/extlibs/barcode/test/xrt_runtime.c
+--- a/extlibs/barcode/test/xrt_runtime.c
++++ b/extlibs/barcode/test/xrt_runtime.c
+@@ -1,5 +1,4 @@
+ #define XRT_MODULE_VALUE_CONTAINER
+-#define XRT_MODULE_BUFFER
+ #define XRT_MODULE_STRING
+ #define XRT_MODULE_MEMORY_DEBUG
+ #define XRT_IMPLEMENTATION
+diff --git a/extlibs/barcode/xlang.package.json b/extlibs/barcode/xlang.package.json
+--- a/extlibs/barcode/xlang.package.json
++++ b/extlibs/barcode/xlang.package.json
+@@ -11,7 +11,6 @@
+         "includeDirs": ["include"],
+         "xrtModules": [
+             "XRT_MODULE_VALUE_CONTAINER",
+-            "XRT_MODULE_BUFFER",
+             "XRT_MODULE_STRING"
+         ]
+     },
