@@ -1,0 +1,316 @@
+{
+  "platform": "Windows x64",
+  "scope": "Paired WebSocket workloads only, plus a version 4 replay of the 176-case SDK. The version 5 selection count includes unmeasured packages.",
+  "workloadVersion": 5,
+  "tests": 29,
+  "previousScenarios": 176,
+  "currentSelection": 190,
+  "added": [
+    "xws-client/dynamic/protocol",
+    "xws-client/dynamic/protocol_copy",
+    "xws-client/static/protocol",
+    "xws-client/static/protocol_copy",
+    "xws-server/dynamic/inspect",
+    "xws-server/dynamic/present",
+    "xws-server/dynamic/protocol",
+    "xws-server/dynamic/protocol_copy",
+    "xws-server/dynamic/snapshot",
+    "xws-server/static/inspect",
+    "xws-server/static/present",
+    "xws-server/static/protocol",
+    "xws-server/static/protocol_copy",
+    "xws-server/static/snapshot"
+  ],
+  "images": 8,
+  "processes": 308,
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+  },
+  "extlibsSha256": "3e8da663a2d84dbff4349f7eaa352b2a53e682dd3f619037c7412ddc43b5bf94",
+  "allocationPairs": {
+    "scenarios": 22,
+    "pairs": 7,
+    "warm": 128,
+    "fields": [
+      "allocations",
+      "reallocations"
+    ],
+    "units": "integer totals per measured block",
+    "allColdMatch": 8,
+    "allWarmMatch": 14,
+    "allMatch": 7,
+    "benchmarkSha256": "d2c51ff1b8aa6c04adfac99ce03124e831ff5c4af410b9ea41d65926684de7b5"
+  },
+  "warmMedians": {
+    "xws-client/static/writer": [
+      [
+        4.0,
+        0.0
+      ],
+      [
+        4.0,
+        0.0
+      ]
+    ],
+    "xws-client/static/protocol": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-client/static/protocol_copy": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        2.0,
+        0.0
+      ]
+    ],
+    "xws-client/dynamic/writer": [
+      [
+        4.0,
+        0.0
+      ],
+      [
+        4.0,
+        0.0
+      ]
+    ],
+    "xws-client/dynamic/protocol": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-client/dynamic/protocol_copy": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        2.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/empty": [
+      [
+        11.0,
+        0.0
+      ],
+      [
+        11.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/dispatch": [
+      [
+        35.0078125,
+        0.0
+      ],
+      [
+        35.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/dispatch_copy": [
+      [
+        35.0,
+        0.0
+      ],
+      [
+        36.015625,
+        0.0
+      ]
+    ],
+    "xws-server/static/present": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/inspect": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/snapshot": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/protocol": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/protocol_copy": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        2.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/empty": [
+      [
+        11.0,
+        0.0
+      ],
+      [
+        11.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/dispatch": [
+      [
+        35.0078125,
+        0.0
+      ],
+      [
+        35.015625,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/dispatch_copy": [
+      [
+        35.0078125,
+        0.0
+      ],
+      [
+        36.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/present": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/inspect": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/snapshot": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/protocol": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/protocol_copy": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        2.0,
+        0.0
+      ]
+    ]
+  },
+  "units": "[C, xlang], each [allocations, reallocations] per call",
+  "html": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/coverage673/web1-898.html",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "coverage673/web1-898.html": "89b7e54be722926d640bf557f972c5ccfef3d181b264630470ab4f1da505b3c7",
+    "coverage673/web1/xws-client/static/writer/samples.jsonl": "15b01924d3398bb719b11c7faab54d31c85b73c713d3f8b83b24a9263206804e",
+    "coverage673/web1/xws-client/static/programs/handshake_workload/protocol/samples.jsonl": "4afdbd538004b06c1ade6689e0795d0c0e7dd61711d4f019037bc2941962651a",
+    "coverage673/web1/xws-client/static/programs/handshake_workload/protocol_copy/samples.jsonl": "88756baf96b3b1571b3e6405e2d4d258982952e1f41e002d58fac8f3673fea42",
+    "coverage673/web1/xws-client/dynamic/writer/samples.jsonl": "6fe4cd58cd0a600e8c7f2392703e0804f10ebca950318c77e178552e1282842c",
+    "coverage673/web1/xws-client/dynamic/programs/handshake_workload/protocol/samples.jsonl": "e3eafe7eb125f0e0d70f59bb063c409191a315c9e37e364c2991ae8e352bcb26",
+    "coverage673/web1/xws-client/dynamic/programs/handshake_workload/protocol_copy/samples.jsonl": "dd34424fca86455d7431ada1ec6e3d21740ad42088e04c495ef805331c18946f",
+    "coverage673/web1/xws-server/static/empty/samples.jsonl": "1084bd870370428bc967babcdf50a4b619a7a9022c1d4ebff58b3993af635324",
+    "coverage673/web1/xws-server/static/dispatch/samples.jsonl": "89cfa8d49149162d4816c4e9a96e5950538668c37715d29904e332297b1b0009",
+    "coverage673/web1/xws-server/static/dispatch_copy/samples.jsonl": "040c0c8e330027f99aae383fe7bea4a42e30cc822605a5188e88a069a5caeb44",
+    "coverage673/web1/xws-server/static/programs/preview_workload/present/samples.jsonl": "2daea9ce626529b943b4d908a07efc8f1f88d667e7aa0b135063e146c2c9b495",
+    "coverage673/web1/xws-server/static/programs/preview_workload/inspect/samples.jsonl": "360c123b93ec7710b8667a3d94c1c96e4bafbffffea2ff1186fd99f5b1b8e222",
+    "coverage673/web1/xws-server/static/programs/preview_workload/snapshot/samples.jsonl": "82a6063013b2e33766ce0b82b647cce880c7e59356ab7f604f34bcd753e8959f",
+    "coverage673/web1/xws-server/static/programs/preview_workload/protocol/samples.jsonl": "cca2dde52cf106106f7e8651a81ddb0745828ea831528f0071307b0e7fb4717b",
+    "coverage673/web1/xws-server/static/programs/preview_workload/protocol_copy/samples.jsonl": "c308c81218b473a27d2d71c986f936053c8e0ca3eb613da5b2fb7f544bd46774",
+    "coverage673/web1/xws-server/dynamic/empty/samples.jsonl": "699723e594ab4a60c5c55c5a38beb2e3ee23ffeb9119ffc91a13f4ac276793dc",
+    "coverage673/web1/xws-server/dynamic/dispatch/samples.jsonl": "906546809f996f84ad6a124e5400246c225620f30599c7c01afdbb8a024ec5fa",
+    "coverage673/web1/xws-server/dynamic/dispatch_copy/samples.jsonl": "5d43e30fb0d494ff9e35ff630cb0c5ff658eb42454a579d38524fe80caf018b0",
+    "coverage673/web1/xws-server/dynamic/programs/preview_workload/present/samples.jsonl": "5970ae2c9b1f965645808721e5cb5a6e5b89d92310ae2ac4296a7cf8146a8670",
+    "coverage673/web1/xws-server/dynamic/programs/preview_workload/inspect/samples.jsonl": "fec891df266edd15399ec92655bd40e7d380aa978f76e04a48aec3ad063e19df",
+    "coverage673/web1/xws-server/dynamic/programs/preview_workload/snapshot/samples.jsonl": "1a093f488ad76952cef8cf945da7806996d6ebdf7c58d454921faf362381f9f2",
+    "coverage673/web1/xws-server/dynamic/programs/preview_workload/protocol/samples.jsonl": "9efa418fbef322698a618cc17f085c605676825ceacf2f86672327696e9a9f27",
+    "coverage673/web1/xws-server/dynamic/programs/preview_workload/protocol_copy/samples.jsonl": "2a4fa3509a8b8aa7a7e212936fbabd3299a979c76467251a9c991d72556a64dc",
+    "coverage673/sdk.json": "ad07f3ca603659d73810220581d598a8fdbd915e643616212bfd5789d7967e52",
+    "coverage673/runner.py": "6d41b3d28462522a8b24149e67d8c360865a34b59a24dd6a5461e5dfcc91e996",
+    "coverage673/old1.log": "e34f21267f4372eabee2f44824ab2170f0d2fe223dc1ba27c4f8381790b2fa7d",
+    "coverage673/old1-tools.txt": "2f4b09ea7c4b7bd331750044d832841c494841b01a7906746e00ab5a33db8fc3",
+    "coverage673/old1-version4.txt": "8c56782d3ee28f04f0caf1f7306e79f705ea2ef553b051505c47ce01a1d08ec9",
+    "coverage673/old1-pairs.json": "235514f3248a43893f7f50a9c77d7ceb139b4e806ff60ac612fbb05049d8678c",
+    "coverage673/web1.log": "997190371524a77c5e52f822689a5e28d56f06e31931226b3259e06a669da45e",
+    "coverage673/web1-measure.txt": "f56df1fbb49ac96ace02840b25615ce34123551e4b466832ea01f0836173ea51",
+    "coverage673/web1-replay.txt": "29ad4e7ea12036736ec0ab6789f72fbb41288a570254dc8d0d1021e4b434b53a",
+    "coverage673/web1-measure.json": "0681b5b4c2c9994294c7f72200810fee96feb2faf429d41c8e2275007ac84100",
+    "coverage673/web1-replay.json": "0681b5b4c2c9994294c7f72200810fee96feb2faf429d41c8e2275007ac84100",
+    "coverage673/web1/report.json": "d2c51ff1b8aa6c04adfac99ce03124e831ff5c4af410b9ea41d65926684de7b5",
+    "sync656/full4-verify-pairs.json": "235514f3248a43893f7f50a9c77d7ceb139b4e806ff60ac612fbb05049d8678c"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "0ce5d60d21f2da64748c3238a1d69816615cfa1756be7fed14a62891070ca00d",
+    "tools/check_xrt_progress.py": "a6be3e12656d689c2620e8d3b7e5120ad43d87941b72b710f0ede8f2f36bb35c",
+    "tools/test_check_xrt_bench.py": "0b00b16bb35ff39a78a97b4a382cc9f56bcfa4c0f07cd212b25252a2e43a05bb",
+    "tools/test_check_xrt_progress.py": "77a171483c886675810e45bea4b14b03e41a067b00cf62c92c391862d9ac50d8"
+  }
+}

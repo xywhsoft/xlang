@@ -44,13 +44,30 @@ class PairedBenchTests(unittest.TestCase):
         for name, case in bench.CASES.items():
             modes = {mode for key, mode in chosen if key == name}
             self.assertEqual(modes, {"resident"} if name == "xacme" else {"static", "dynamic"})
-            self.assertTrue(case.scenarios)
-            self.assertEqual(len(case.scenarios), len(set(case.scenarios)))
-            self.assertNotIn(name, case.dependencies)
-            self.assertTrue(set(case.dependencies) <= bench.CASES.keys())
-            root = bench.BINDINGS / name / "bench"
-            for file in (case.source + ".xl", case.reference + ".c"):
-                self.assertTrue((root / file).is_file(), (name, file))
+            seen = set()
+            for program in case.programs():
+                self.assertTrue(program.scenarios)
+                self.assertEqual(len(program.scenarios), len(set(program.scenarios)))
+                self.assertFalse(seen.intersection(program.scenarios))
+                seen.update(program.scenarios)
+                self.assertNotIn(name, program.dependencies)
+                self.assertTrue(set(program.dependencies) <= bench.CASES.keys())
+                root = bench.BINDINGS / name / "bench"
+                for file in (program.source + ".xl", program.reference + ".c"):
+                    self.assertTrue((root / file).is_file(), (name, file))
+
+    def test_websocket_programs_preserve_existing_command_lines(self):
+        from check_xws_handshake_bench import WORKLOADS as client
+        from check_xws_server_bench import WORKLOADS as server
+        current = bench.workload_catalog(5)
+        previous = bench.workload_catalog(4)
+        self.assertEqual({n for n in current if current[n] != previous[n]}, {"xws-client", "xws-server"})
+        for name, scenarios in (("xws-client", client["handshake"]), ("xws-server", server["preview"])):
+            main, extra = current[name].programs()
+            self.assertEqual(main.scenarios, previous[name].scenarios)
+            self.assertEqual(extra.scenarios, scenarios)
+            for version in (1, 2, 3, 4):
+                self.assertFalse(bench.workload_catalog(version)[name].additional)
 
     def test_session_reuse_preserves_the_legacy_measurements(self):
         current = bench.workload_catalog(2)
@@ -312,7 +329,7 @@ class PairedBenchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dynamic benchmark provider"):
             bench.verify_sources(*args)
 
-    def test_replay_verifies_the_whole_run_without_building_or_rewriting(self):
+    def replay_fixture(self):
         xl = self.root / "sdk" / ("xl.exe" if os.name == "nt" else "xl")
         packages = xl.parent / "extlibs"
         manifest, _, static = self.native_package(packages / "xcron")
@@ -344,6 +361,40 @@ class PairedBenchTests(unittest.TestCase):
                     row["sampleDelayMs"] = kwargs["sample_delay_ms"]
                 (folder / "report.json").write_text(json.dumps(row))
 
+        return xl, manifest, collect
+
+    def test_replay_verifies_each_image_and_rejects_colliding_names(self):
+        xl, _, collect = self.replay_fixture()
+        root = self.root / "bindings"
+        bench_dir = root / "xcron" / "bench"
+        bench_dir.mkdir(parents=True)
+        for file in ("first.xl", "second.xl", "reference.c"):
+            (bench_dir / file).write_text(file)
+        args = (xl, self.root / "multi", ["xcron"], "static", 1, 4)
+        second = bench.Case("second", ("foo", "bar"))
+        first = bench.Case("first", ("compile", "match"), additional=(second,))
+        with patch.object(bench, "BINDINGS", root), patch.dict(bench.CASES, xcron=first):
+            with patch.object(bench, "measure_installed", side_effect=collect) as build:
+                counts = {}
+                data = bench.measure(*args, allocation_pairs=counts)
+                self.assertEqual(build.call_count, 2)
+            row = data["packages"]["xcron"]["static"]
+            self.assertEqual(row["additionalPrograms"]["second"]["scenarios"], ["foo", "bar"])
+            self.assertEqual(set(row["scenarios"]), {"compile", "match", "foo", "bar"})
+            self.assertEqual(bench.allocation_report(data, counts)["scenarios"], 4)
+            self.assertEqual(bench.measure(*args, verify_only=True), data)
+            directory = args[1] / "xcron/static/programs/second"
+            (directory / ("xcron-bench.exe" if os.name == "nt" else "xcron-bench")).write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "image does not match"):
+                bench.measure(*args, verify_only=True)
+
+        for case in (bench.Case("first", ("other",)), bench.Case("duplicate", ("match",))):
+            invalid = bench.Case("first", ("compile", "match"), additional=(case,))
+            with patch.dict(bench.CASES, xcron=invalid), self.assertRaisesRegex(ValueError, "duplicate benchmark"):
+                bench.measure(*args, verify_only=True)
+
+    def test_replay_verifies_the_whole_run_without_building_or_rewriting(self):
+        xl, manifest, collect = self.replay_fixture()
         out = self.root / "results"
         args = (xl, out, ["xcron"], "static", 1, 4)
         with patch.object(bench, "measure_installed", side_effect=collect):

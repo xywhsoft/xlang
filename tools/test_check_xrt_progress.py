@@ -27,8 +27,20 @@ class ProgressTests(unittest.TestCase):
         self.assertEqual(current, old | {f"xhttp/{mode}/{name}" for mode in ("static", "dynamic") for name in names})
         self.assertEqual(len(current), 176)
 
+    def test_websocket_selection_counts_every_driver_in_both_modes(self):
+        old = progress.benchmark_workloads({"workloadVersion": 4})
+        current = progress.benchmark_workloads({"workloadVersion": 5})
+        expected = {f"{package}/{mode}/{scenario}"
+                    for package in ("xws-client", "xws-server") for mode in ("static", "dynamic")
+                    for scenario in ("protocol", "protocol_copy")}
+        expected.update(f"xws-server/{mode}/{scenario}" for mode in ("static", "dynamic")
+                        for scenario in ("present", "inspect", "snapshot"))
+        self.assertEqual(current - old, expected)
+        self.assertFalse(old - current)
+        self.assertEqual(len(current), 190)
+
     def test_invalid_workload_versions(self):
-        for version in (0, -1, 5, False, True, "2", None):
+        for version in (0, -1, 6, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
                 progress.benchmark_workloads({"workloadVersion": version})
 

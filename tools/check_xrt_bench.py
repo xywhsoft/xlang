@@ -19,11 +19,16 @@ class Case:
     scenarios: tuple
     reference: str = "reference"
     dependencies: tuple = ()
+    additional: tuple = ()
+
+    def programs(self):
+        """Keep the original driver first so its input paths stay stable."""
+        return (self, *self.additional)
 
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 4
+WORKLOAD_VERSION = 5
 QUERY_READERS = ("flags_text", "flags", "reader_new", "reader_seek", "reader_refill")
 
 # Scenarios are reviewed together with each program's argument parser. A single
@@ -56,17 +61,25 @@ CASES = {
     "xtp": Case("workload", ("table", "decode"), dependencies=("xws", "xrudp")),
     "xwork": Case("workload", ("snapshot-row", "snapshot-value"), dependencies=(*HTTP, "xllm", "xllm-session")),
     "xws": Case("close_workload", ("snapshot", "visit", "reuse"), "payload_reference", (*HTTP, "xws-client")),
-    "xws-client": Case("writer_workload", ("writer",), "writer_reference", WS[:-1]),
+    "xws-client": Case("writer_workload", ("writer",), "writer_reference", WS[:-1],
+                       additional=(Case("handshake_workload", ("protocol", "protocol_copy"),
+                                        "handshake_reference", WS[:-1]),)),
     "xws-group": Case("result_workload", ("callback", "status", "reuse", "batch"), dependencies=WS),
-    "xws-server": Case("route_workload", ("empty", "dispatch", "dispatch_copy"), dependencies=("xhttp", "xhttp-server", "xws")),
+    "xws-server": Case("route_workload", ("empty", "dispatch", "dispatch_copy"),
+                       dependencies=("xhttp", "xhttp-server", "xws"),
+                       additional=(Case("preview_workload", ("present", "inspect", "snapshot", "protocol", "protocol_copy"),
+                                        dependencies=("xhttp", "xhttp-server", "xws")),)),
 }
 
 
 def workload_catalog(version):
     """Select the scenario list recorded with each set of raw samples."""
-    if type(version) is not int or version not in (1, 2, 3, WORKLOAD_VERSION):
+    if type(version) is not int or version not in (1, 2, 3, 4, WORKLOAD_VERSION):
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 5:
+        for key in ("xws-client", "xws-server"):
+            catalog[key] = replace(catalog[key], additional=())
     if version < 4:
         query = CASES["xhttp"]
         catalog["xhttp"] = replace(query, scenarios=tuple(s for s in query.scenarios if s not in QUERY_READERS))
@@ -146,6 +159,37 @@ def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=Non
     return report
 
 
+def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm, *,
+                    verify_only, schema, xhttp_build, sample_delay_ms, allocation_pairs):
+    bench = BINDINGS / name / "bench"
+    source = bench / (case.source + ".xl")
+    ref = bench / (case.reference + ".c")
+    peers = () if mode == "resident" else (*case.dependencies, name)
+    if not verify_only:
+        print(f"Building {name} ({mode}, {case.source})", flush=True)
+        measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
+                          peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build,
+                          sample_delay_ms=sample_delay_ms)
+    proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode)
+    image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
+    artifact = proof["artifact"]
+    if Path(artifact["path"]).resolve() != image.resolve() or artifact["sha256"].lower() != digest(image):
+        raise ValueError(f"benchmark image does not match compiler inputs: {image}")
+    cases = {}
+    for scenario in case.scenarios:
+        folder = work / scenario
+        args = [scenario] if len(case.scenarios) > 1 else []
+        counts = {} if allocation_pairs is not None else None
+        report = verify_pair(folder, image, compiler, mode, pairs, warm,
+                             scenario_args=args if schema == 2 else None, sample_delay_ms=sample_delay_ms,
+                             counts=counts)
+        if allocation_pairs is not None:
+            allocation_pairs[f"{name}/{mode}/{scenario}"] = paired_allocations(counts)
+        cases[scenario] = dict(reportSha256=digest(folder / "report.json"), measurements=report["measurements"])
+    return dict(sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=digest(image),
+                inputsSha256=digest(work / "inputs.json"), scenarios=cases)
+
+
 def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
             verify_only=False, sample_delay_ms=0, allocation_pairs=None):
     """Check the same inputs, executables and samples on initial collection and later replay."""
@@ -183,36 +227,26 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
         out.mkdir(parents=True)
     catalog = workload_catalog(version)
     for name, mode in selected:
-        case = catalog[name]
-        bench = BINDINGS / name / "bench"
-        source = bench / (case.source + ".xl")
-        ref = bench / (case.reference + ".c")
-        work = out / name / mode
-        peers = () if mode == "resident" else (*case.dependencies, name)
-        if not verify_only:
-            print(f"Building {name} ({mode})", flush=True)
-            measure_installed(xl, work, name, mode, pairs, warm, source=source, reference=ref,
-                              peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build,
-                              sample_delay_ms=sample_delay_ms)
-        proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode)
-        image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
-        artifact = proof["artifact"]
-        if Path(artifact["path"]).resolve() != image.resolve() or artifact["sha256"].lower() != digest(image):
-            raise ValueError(f"benchmark image does not match compiler inputs: {image}")
-        cases = {}
-        for scenario in case.scenarios:
-            folder = work / scenario
-            args = [scenario] if len(case.scenarios) > 1 else []
-            counts = {} if allocation_pairs is not None else None
-            report = verify_pair(folder, image, compiler, mode, pairs, warm,
-                                 scenario_args=args if schema == 2 else None, sample_delay_ms=sample_delay_ms,
-                                 counts=counts)
-            if allocation_pairs is not None:
-                allocation_pairs[f"{name}/{mode}/{scenario}"] = paired_allocations(counts)
-            cases[scenario] = dict(reportSha256=digest(folder / "report.json"), measurements=report["measurements"])
-        results.setdefault(name, {})[mode] = dict(
-            sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=digest(image),
-            inputsSha256=digest(work / "inputs.json"), scenarios=cases)
+        directory = out / name / mode
+        programs = catalog[name].programs()
+        sources = [program.source for program in programs]
+        scenarios = [key for program in programs for key in program.scenarios]
+        if len(set(sources)) != len(sources) or len(set(scenarios)) != len(scenarios):
+            raise ValueError(f"duplicate benchmark program or scenario for {name}")
+        for i, program in enumerate(programs):
+            work = directory if i == 0 else directory / "programs" / program.source
+            result = measure_program(xl, packages, compiler, work, name, mode, program, pairs, warm,
+                                     verify_only=verify_only, schema=schema, xhttp_build=xhttp_build,
+                                     sample_delay_ms=sample_delay_ms, allocation_pairs=allocation_pairs)
+            if i == 0:
+                primary = result
+                results.setdefault(name, {})[mode] = primary
+            else:
+                # Each driver owns its inputs, image and argument list. Keep
+                # package/mode/scenario keys flat for the HTML and pair checks.
+                rows = result.pop("scenarios")
+                primary["scenarios"].update(rows)
+                primary.setdefault("additionalPrograms", {})[program.source] = dict(result, scenarios=list(rows))
     if tree_hash(packages) != installed or toolchain(xl) != chain:
         raise ValueError("the installed kit changed during benchmarking")
     result = dict(schema=schema, toolchain=chain, extlibsSha256=installed, pairs=pairs, warm=warm,

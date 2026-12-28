@@ -81,7 +81,7 @@ def refresh(text, rows):
 def benchmark_workloads(bench):
     catalog = workload_catalog(bench.get("workloadVersion", 1))
     return {f"{name}/{mode}/{case}" for name, mode in selection(None, "both")
-            for case in catalog[name].scenarios}
+            for program in catalog[name].programs() for case in program.scenarios}
 
 
 def check(benchmark, document, write):
