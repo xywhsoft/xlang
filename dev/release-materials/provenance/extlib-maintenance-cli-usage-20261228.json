@@ -1,0 +1,496 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "before": "5a3a592a10679e99d926d4da44b27630f91230730ca23b4bbce8cce3c097919b",
+  "after": "9ca1add1d860d0b983f4db7a7a9545ce1230a63705876c836e1db1bdb94b117c",
+  "changed": {
+    "extlibs/cli/test/test_cli.c": [
+      "0a5549e20c352811b02c72f96c251e3e3d9191b627203c20536e8413a4b54e5a",
+      "843ff6ec8791e2f243cd1052ad6ea30b9d222ae66be4b3b4c21095293434c8d5"
+    ],
+    "extlibs/cli/src/cli.xl": [
+      "0d1e9d6aa07e7b7efd8ca1fed0bc19358b558d28a786598a8b59297f0354c861",
+      "cc6817907fda51b7293880263cc0c5b29abe23791cbf96097686cbb157be2c5f"
+    ],
+    "extlibs/cli/cli_native.c": [
+      "fd448cf1b9ad15bf1de93cc0352e6fd38796e46b1021e5adb169c597eeefa5fa",
+      "27be548087abad4ba8c0c4b78a8a4994fca062c1866cddccad1dd7aa3a0df72e"
+    ],
+    "extlibs/cli/README.md": [
+      "904ef455cdf4817a98a3b1104f930f96cb4f5fd7b1b6b904c076f6b98676652c",
+      "58d005bc09391e1153a955273697fbee26a6aa5bbbe0fcc3a1a1dd1a2d2e9ef7"
+    ]
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/cases/extlib_cli.xl": "c3215f2bb7e3a7604931ef8009074063c70c6cc33fd63bb327e754afcd537a80",
+    "test/cases/extlib_cli_parse_os.xl": "a35856e44cccec961ec5e0e5f5436b0ae766e349e2bace99fad8e5878d6f0b6d",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "dev/extlib_blockers/cli_os_args_symbol.xl": "fcb2de983dc4b14cf3096e238b967fa43c20ecefd7c2cd70a65822e2e01be3b5",
+    "dev/extlib_blockers/cli_args_projection.xl": "9429fb4d61f7688ec4b1b93c709a8dd2e36e69a2e871712beb1ef3774ccab077",
+    "dev/extlib_blockers/cli_args_projection.c": "ea4816efd485b7886057c986073f042cde8bbddcc8e1f1dc079eda27837d7d31",
+    "examples/learn/extlibs/cli/01_named_option.xl": "7d42b2fdb72ac1a66807c8895f8afa08021b2a9ba6577be4e55b1af1e724d2c2",
+    "examples/learn/extlibs/cli/02_reject_option.xl": "c0f11164d6d4c8af938ded3f7056a1a354153ea940fabf3d98c793802dd3e1b0",
+    "examples/learn/extlibs/cli/03_parse_a_bundle_of_short_flags.xl": "a9208c27f1cae2634b4499ae4852909cc1980258080c4ffeecba5ec77fd5c327",
+    "examples/learn/extlibs/cli/04_read_a_value_attached_to_a_short_option.xl": "b58f1c3e0780813e805343b85d05d306e94c66e5a7e3a847bf0e39ebbd646719",
+    "examples/learn/extlibs/cli/05_allow_an_explicit_empty_value_to_override_a_default.xl": "1a850fcba343070ace20281e8dd6e0fb03f69fdc73cced711475495dae82fc10",
+    "examples/learn/extlibs/cli/06_read_the_last_value_of_a_repeated_option.xl": "b0c537b76a9a69bcc7d9d8b33070c2e2323bf612894b3589e5747ffd7753daaa",
+    "examples/learn/extlibs/cli/07_keep_dashed_arguments_after_the_option_separator.xl": "e60d6fa9c2649070bb0336f51fcd06f9e8d5af6bcc4dda3ff537fd80c7008039",
+    "examples/learn/extlibs/cli/08_report_the_first_bad_argument_and_stop.xl": "6d000774e406c9ed8e44c6d2245b881f94be1110b61f92476207cf6c01210451",
+    "examples/learn/extlibs/cli/09_distinguish_an_invalid_spec_from_a_bad_argument.xl": "ebc53ad943644bf0a9020648ad85ff5f9bc79618e69b7485b9dba3a957e3c111",
+    "examples/learn/extlibs/cli/10_generate_usage_from_an_option_spec.xl": "e81f3527952410d3473062a47deebd0b51c2535293ace1d7bf15209d57f8cd61",
+    "examples/learn/extlibs/cli/11_parse_the_arguments_passed_to_a_script.xl": "0caa85349dc1368dace5e9b7a8b34210d11d5027525b4bb432da8eb8f7a38a2c",
+    "examples/learn/extlibs/cli/12_read_the_program_name_from_host_arguments.xl": "b7c2f9ca2e27a52ec2602cf1f556d4385995234a1a361bc82151c33dd4b7fe6e"
+  },
+  "catalog": {
+    "catalog": "13fbcb3355c71291b28e9620e65e99a9a4257c913a768da39a8e925a14226190",
+    "index": "2fa59b5fb54a5d794f60aeae7a22c55695fe2e4e3e497d8ed472ca454d96f558",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/cli/src/cli.xl",
+      "release/win_x64/extlibs/cli/README.md"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/cli-usage/package.patch": "618900325ad68d6a1d9f205269a59c814f2e53961b68c74829d585d1e026ac6a"
+  },
+  "patchVerification": "Reapplied the package patch to saved inputs and compared the outputs byte for byte to both the candidate and installed trees. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8.",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/cli",
+  "scope": "Reject U+061C in declaration names only. Reuse the parser in usage() to reject invalid specs, including short alias collisions and undeclared defaults. Keep valid multilingual names and values.",
+  "windows": {
+    "baseline": {
+      "report": "fea70a6462a5845c26864cc3e76b0b3a80f360b351ce2888078a82d7cfc8e6ec",
+      "inputs": 2341,
+      "unchanged": true,
+      "checks": 67,
+      "standalone": 11,
+      "defaultsCombinations": 36,
+      "defaultsFaults": 882,
+      "flagLookupCases": 48,
+      "flagLookupFaults": 83,
+      "exit": 0,
+      "log": "8b5b80604ffbad0bae83a4787ad2e7d5df58953a23d9860c8d471d869826cffb",
+      "seconds": 300.828
+    },
+    "fixed": {
+      "report": "8b5698dc04a4b3cf1a76c8564afb519cbddcf0c9e79185ff2bc6a21263a2a890",
+      "inputs": 2341,
+      "unchanged": true,
+      "checks": 67,
+      "standalone": 11,
+      "defaultsCombinations": 36,
+      "defaultsFaults": 882,
+      "flagLookupCases": 48,
+      "flagLookupFaults": 83,
+      "exit": 0,
+      "log": "8b5b80604ffbad0bae83a4787ad2e7d5df58953a23d9860c8d471d869826cffb",
+      "seconds": 294.516
+    },
+    "source": {
+      "report": "a5a2babdef52a6248ff0ba2eaff5bb80fbe6c348f4cd87c691b3573018721518",
+      "inputs": 2341,
+      "unchanged": true,
+      "checks": 67,
+      "standalone": 11,
+      "defaultsCombinations": 36,
+      "defaultsFaults": 882,
+      "flagLookupCases": 48,
+      "flagLookupFaults": 83,
+      "exit": 0,
+      "log": "8b5b80604ffbad0bae83a4787ad2e7d5df58953a23d9860c8d471d869826cffb",
+      "seconds": 248.734
+    },
+    "installed": {
+      "report": "97beaa468ed67ba61b7c678007020e1d224a1c35442dab02e0d3f1c268f3b884",
+      "inputs": 2341,
+      "unchanged": true,
+      "checks": 67,
+      "standalone": 11,
+      "defaultsCombinations": 36,
+      "defaultsFaults": 882,
+      "flagLookupCases": 48,
+      "flagLookupFaults": 83,
+      "exit": 0,
+      "log": "8b5b80604ffbad0bae83a4787ad2e7d5df58953a23d9860c8d471d869826cffb",
+      "seconds": 176.39
+    }
+  },
+  "regression": {
+    "probe": {
+      "output": [
+        "usage: demo [--verbose]",
+        "usage: 另存 [--输出 VALUE]",
+        "true",
+        "22"
+      ],
+      "exit": 0,
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "f0a5c49b815935f711a8e6f4b9e6d86bc9469ce3adc1498a16e6df8895ba8bd8",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "f0a5c49b815935f711a8e6f4b9e6d86bc9469ce3adc1498a16e6df8895ba8bd8"
+    },
+    "probe2": {
+      "output": [
+        "usage: demo [--verbose] [--quiet] [--name VALUE] [--jobs VALUE] <first> <last>",
+        "usage: demo [--dry-run] [--output VALUE] <text>",
+        "usage: demo [--dry-run]",
+        "usage: demo [--output VALUE] [--offset VALUE]"
+      ],
+      "exit": 0,
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "af838baf176ee91bcb7f5ae5bac13ce21fcabedf6bbccbaa5f806b508ae4c036",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "af838baf176ee91bcb7f5ae5bac13ce21fcabedf6bbccbaa5f806b508ae4c036"
+    },
+    "prior-case": {
+      "output": [
+        "uncaught xlang error: AssertionError: invalid declaration accepted by parse",
+        "  at test\\cases\\extlib_cli.xl:19:5"
+      ],
+      "exit": 1,
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "ebba3b3fa079473ca407f5a152b3e791f71987e37992bc9ba5a61d4bb01803e9",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "ebba3b3fa079473ca407f5a152b3e791f71987e37992bc9ba5a61d4bb01803e9"
+    },
+    "new-one": {
+      "output": [
+        "usage: demo [--verbose]",
+        "usage: 另存 [--输出 VALUE]",
+        "invalid name",
+        "invalid spec"
+      ],
+      "exit": 0,
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "d05145a6781765f98104435d6472dc7285c932c648cf70d49b4f5166f88d77d3",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "d05145a6781765f98104435d6472dc7285c932c648cf70d49b4f5166f88d77d3"
+    },
+    "new-two": {
+      "output": [
+        "usage: demo [--verbose] [--quiet] [--name VALUE] [--jobs VALUE] <first> <last>",
+        "usage: demo [--dry-run] [--output VALUE] <text>",
+        "invalid spec",
+        "collision"
+      ],
+      "exit": 0,
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "3b93b27f3a8a9e94b3e515932dddbb975538ee5afae6eb38050dafa14ecc5085",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "3b93b27f3a8a9e94b3e515932dddbb975538ee5afae6eb38050dafa14ecc5085"
+    }
+  },
+  "lessons": {
+    "examples/learn/extlibs/cli/01_named_option.xl": {
+      "output": "4\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7de1555df0c2700329e815b93b32c571c3ea54dc967b89e81ab73b9972b72d1d"
+      }
+    },
+    "examples/learn/extlibs/cli/02_reject_option.xl": {
+      "output": "unknown option\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "739348a8b226d6e6d36fc8adad6cc05c2bee2ed93e1f21849b0808edf13e1c6c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "739348a8b226d6e6d36fc8adad6cc05c2bee2ed93e1f21849b0808edf13e1c6c"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "739348a8b226d6e6d36fc8adad6cc05c2bee2ed93e1f21849b0808edf13e1c6c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "739348a8b226d6e6d36fc8adad6cc05c2bee2ed93e1f21849b0808edf13e1c6c"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "739348a8b226d6e6d36fc8adad6cc05c2bee2ed93e1f21849b0808edf13e1c6c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "739348a8b226d6e6d36fc8adad6cc05c2bee2ed93e1f21849b0808edf13e1c6c"
+      }
+    },
+    "examples/learn/extlibs/cli/03_parse_a_bundle_of_short_flags.xl": {
+      "output": "true\ntrue\nfalse\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec"
+      }
+    },
+    "examples/learn/extlibs/cli/04_read_a_value_attached_to_a_short_option.xl": {
+      "output": "报告.csv\ninput.txt\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "6b37f38f1ff56bd64eed23117467dd9a00830b5b40a8fa1ddcfedf759751c95b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "6b37f38f1ff56bd64eed23117467dd9a00830b5b40a8fa1ddcfedf759751c95b"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "6b37f38f1ff56bd64eed23117467dd9a00830b5b40a8fa1ddcfedf759751c95b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "6b37f38f1ff56bd64eed23117467dd9a00830b5b40a8fa1ddcfedf759751c95b"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "6b37f38f1ff56bd64eed23117467dd9a00830b5b40a8fa1ddcfedf759751c95b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "6b37f38f1ff56bd64eed23117467dd9a00830b5b40a8fa1ddcfedf759751c95b"
+      }
+    },
+    "examples/learn/extlibs/cli/05_allow_an_explicit_empty_value_to_override_a_default.xl": {
+      "output": "demo\n0\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5f658f5f1ac3b6fbdebbdb761c336ca7bfbef94ddbe303e9ff65e9d2d1530da4",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5f658f5f1ac3b6fbdebbdb761c336ca7bfbef94ddbe303e9ff65e9d2d1530da4"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5f658f5f1ac3b6fbdebbdb761c336ca7bfbef94ddbe303e9ff65e9d2d1530da4",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5f658f5f1ac3b6fbdebbdb761c336ca7bfbef94ddbe303e9ff65e9d2d1530da4"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5f658f5f1ac3b6fbdebbdb761c336ca7bfbef94ddbe303e9ff65e9d2d1530da4",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5f658f5f1ac3b6fbdebbdb761c336ca7bfbef94ddbe303e9ff65e9d2d1530da4"
+      }
+    },
+    "examples/learn/extlibs/cli/06_read_the_last_value_of_a_repeated_option.xl": {
+      "output": "8\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "aa67a169b0bba217aa0aa88a65346920c84c42447c36ba5f7ea65f422c1fe5d8"
+      }
+    },
+    "examples/learn/extlibs/cli/07_keep_dashed_arguments_after_the_option_separator.xl": {
+      "output": "true\n-input\n--literal\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0145b62ea90b8545f5df28384a4dbc37a081342fe6b57d020ced07c21685c3f5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0145b62ea90b8545f5df28384a4dbc37a081342fe6b57d020ced07c21685c3f5"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0145b62ea90b8545f5df28384a4dbc37a081342fe6b57d020ced07c21685c3f5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0145b62ea90b8545f5df28384a4dbc37a081342fe6b57d020ced07c21685c3f5"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0145b62ea90b8545f5df28384a4dbc37a081342fe6b57d020ced07c21685c3f5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0145b62ea90b8545f5df28384a4dbc37a081342fe6b57d020ced07c21685c3f5"
+      }
+    },
+    "examples/learn/extlibs/cli/08_report_the_first_bad_argument_and_stop.xl": {
+      "output": "false\nunknown short option -z\nfalse\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0d0e30b421d92461a0320ee1f05dbda201890ea2ef2c30fa314f0dd38fbd8579",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0d0e30b421d92461a0320ee1f05dbda201890ea2ef2c30fa314f0dd38fbd8579"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0d0e30b421d92461a0320ee1f05dbda201890ea2ef2c30fa314f0dd38fbd8579",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0d0e30b421d92461a0320ee1f05dbda201890ea2ef2c30fa314f0dd38fbd8579"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0d0e30b421d92461a0320ee1f05dbda201890ea2ef2c30fa314f0dd38fbd8579",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0d0e30b421d92461a0320ee1f05dbda201890ea2ef2c30fa314f0dd38fbd8579"
+      }
+    },
+    "examples/learn/extlibs/cli/09_distinguish_an_invalid_spec_from_a_bad_argument.xl": {
+      "output": "false\ninvalid spec\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "047256fe39be1756a4d286e78de4178a48a5496220b8bb280f039e1a6b74fd3d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "047256fe39be1756a4d286e78de4178a48a5496220b8bb280f039e1a6b74fd3d"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "047256fe39be1756a4d286e78de4178a48a5496220b8bb280f039e1a6b74fd3d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "047256fe39be1756a4d286e78de4178a48a5496220b8bb280f039e1a6b74fd3d"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "047256fe39be1756a4d286e78de4178a48a5496220b8bb280f039e1a6b74fd3d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "047256fe39be1756a4d286e78de4178a48a5496220b8bb280f039e1a6b74fd3d"
+      }
+    },
+    "examples/learn/extlibs/cli/10_generate_usage_from_an_option_spec.xl": {
+      "output": "usage: copy [--dry-run] [--jobs VALUE] <source>\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5d90d8552747d8c1664abf70d9c690147223249d96de6ce4209d9809a49337bd",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5d90d8552747d8c1664abf70d9c690147223249d96de6ce4209d9809a49337bd"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5d90d8552747d8c1664abf70d9c690147223249d96de6ce4209d9809a49337bd",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5d90d8552747d8c1664abf70d9c690147223249d96de6ce4209d9809a49337bd"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5d90d8552747d8c1664abf70d9c690147223249d96de6ce4209d9809a49337bd",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5d90d8552747d8c1664abf70d9c690147223249d96de6ce4209d9809a49337bd"
+      }
+    },
+    "examples/learn/extlibs/cli/11_parse_the_arguments_passed_to_a_script.xl": {
+      "output": "3\ninput file.txt\n",
+      "arguments": [
+        "-j3",
+        "input file.txt"
+      ],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0f4298ed0e642a63c37218c2209dfe7e4182bb27f58a4d1003af37815e75fed1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0f4298ed0e642a63c37218c2209dfe7e4182bb27f58a4d1003af37815e75fed1"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0f4298ed0e642a63c37218c2209dfe7e4182bb27f58a4d1003af37815e75fed1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0f4298ed0e642a63c37218c2209dfe7e4182bb27f58a4d1003af37815e75fed1"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0f4298ed0e642a63c37218c2209dfe7e4182bb27f58a4d1003af37815e75fed1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0f4298ed0e642a63c37218c2209dfe7e4182bb27f58a4d1003af37815e75fed1"
+      }
+    },
+    "examples/learn/extlibs/cli/12_read_the_program_name_from_host_arguments.xl": {
+      "output": "true\ntrue\n",
+      "arguments": [],
+      "fixed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "21d91041c5d1a59661f8936571ee5c87e96f6f0c7a532b52ec17c5b9bea8220b"
+      }
+    }
+  },
+  "case": {
+    "test/cases/extlib_cli.xl": [
+      "da1266025555102387c32b9ee3c71809974824c4da6659490fcd7349f234f1df",
+      "c3215f2bb7e3a7604931ef8009074063c70c6cc33fd63bb327e754afcd537a80"
+    ]
+  },
+  "linux": {
+    "environment": "Offline Linux x64 under QEMU TCG",
+    "manifest": "6dac4bd9b175ca20ddb21ed6b81582ab36d293274a2ff22feb6feba721478894",
+    "inputs": 699,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "verifier": "434b3db989d221d9e4a0d90cbfa5f02f4856716e847a7c956c1a32f18825e95d",
+    "status": "Inputs verified before launch. Pending full Linux gate, host args and 12 tutorial runs. No Linux pass claimed."
+  },
+  "limits": [
+    "usage() constructs one temporary parse result for an empty argument list to share the exact native validation path. No change to argv selection.",
+    "The Windows checks cover the pinned compilers and current inputs. The global delivery gate still reports the existing xl.exe digest mismatch."
+  ]
+}

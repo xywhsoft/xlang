@@ -1,0 +1,59 @@
+diff --git a/extlibs/cli/cli_native.c b/extlibs/cli/cli_native.c
+--- a/extlibs/cli/cli_native.c
++++ b/extlibs/cli/cli_native.c
+@@ -137,7 +137,7 @@
+ /* 名称必须是 UTF-8；Unicode 空白和控制字符会令命令行难以辨认。 */
+ static bool xcli_name_forbidden(uint32 scalar) {
+     return scalar <= 0x20u || (scalar >= 0x7fu && scalar <= 0x9fu) ||
+-        scalar == '=' || scalar == 0xa0u || scalar == 0x1680u ||
++        scalar == '=' || scalar == 0xa0u || scalar == 0x061cu || scalar == 0x1680u ||
+         (scalar >= 0x2000u && scalar <= 0x200fu) ||
+         (scalar >= 0x2028u && scalar <= 0x202eu) ||
+         scalar == 0x202fu || scalar == 0x205fu ||
+diff --git a/extlibs/cli/README.md b/extlibs/cli/README.md
+--- a/extlibs/cli/README.md
++++ b/extlibs/cli/README.md
+@@ -11,6 +11,17 @@
+ 命令行。它读取 `os.args()` 的完整参数向量（含 argv[0]）；在 `xl run`
+ 中也包含编译器自身的参数。需要处理脚本入口参数时，显式调用
+ `cli.parse(arg, spec)`，不要把两个参数向量混用。
++
++生成帮助文本前，`cli.usage` 用空参数数组调用同一个解析器校验声明。这样，
++短别名冲突、未声明的默认项和无效名称都会像 `cli.parse` 一样抛出
++`ValueError`，避免展示无法实际解析的选项。这一步会构造临时解析结果。
++名称中不允许出现阿拉伯字母标记（U+061C）。普通阿拉伯文、中文名称仍可用，
++选项值和位置参数内容不应用名称规则。
++
++```xlang
++var spec = {"flags": ["详细"], "options": {"输出": "o"}, "positional": ["文件"]}
++println(cli.usage("copy", spec))  // usage: copy [--详细] [--输出 VALUE] <文件>
++```
+ 
+ 在仓库根目录运行 `release/win_x64/extlibs/cli/test/check_c.ps1` 或
+ `bash release/linux_x64/extlibs/cli/test/check_c.sh`。需要相应发布工具链
+diff --git a/extlibs/cli/src/cli.xl b/extlibs/cli/src/cli.xl
+--- a/extlibs/cli/src/cli.xl
++++ b/extlibs/cli/src/cli.xl
+@@ -25,6 +25,8 @@
+ 
+ // usage 由 spec 生成简短用法说明文本
+ export func usage(string program, var spec) as string
++    // 让帮助文本和实际解析遵守同一份声明规则，不读取宿主参数。
++    parse([], spec)
+     string text = "usage: " + program
+     var flags = spec["flags"]
+     if flags != null then
+diff --git a/extlibs/cli/test/test_cli.c b/extlibs/cli/test/test_cli.c
+--- a/extlibs/cli/test/test_cli.c
++++ b/extlibs/cli/test/test_cli.c
+@@ -750,7 +750,9 @@
+ 		fputs("cli UTF-8 option or positional name was not preserved\n", stderr);
+ 		return 1;
+ 	}
+-	if (!test_invalid_unicode_name("a\xC2\xA0" "b", 4u, false) ||
++	if (!test_invalid_unicode_name("a\xD8\x9C" "b", 4u, false) ||
++		!test_invalid_unicode_name("a\xD8\x9C" "b", 4u, true) ||
++		!test_invalid_unicode_name("a\xC2\xA0" "b", 4u, false) ||
+ 		!test_invalid_unicode_name("a\xE3\x80\x80" "b", 5u, true) ||
+ 		!test_invalid_unicode_name("a\xC2\x85" "b", 4u, true) ||
+ 		!test_invalid_unicode_name("a\xE2\x80\xAF" "b", 5u, false) ||

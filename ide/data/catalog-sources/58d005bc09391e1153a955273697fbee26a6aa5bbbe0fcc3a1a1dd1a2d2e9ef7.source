@@ -12,6 +12,17 @@
 中也包含编译器自身的参数。需要处理脚本入口参数时，显式调用
 `cli.parse(arg, spec)`，不要把两个参数向量混用。
 
+生成帮助文本前，`cli.usage` 用空参数数组调用同一个解析器校验声明。这样，
+短别名冲突、未声明的默认项和无效名称都会像 `cli.parse` 一样抛出
+`ValueError`，避免展示无法实际解析的选项。这一步会构造临时解析结果。
+名称中不允许出现阿拉伯字母标记（U+061C）。普通阿拉伯文、中文名称仍可用，
+选项值和位置参数内容不应用名称规则。
+
+```xlang
+var spec = {"flags": ["详细"], "options": {"输出": "o"}, "positional": ["文件"]}
+println(cli.usage("copy", spec))  // usage: copy [--详细] [--输出 VALUE] <文件>
+```
+
 在仓库根目录运行 `release/win_x64/extlibs/cli/test/check_c.ps1` 或
 `bash release/linux_x64/extlibs/cli/test/check_c.sh`。需要相应发布工具链
 和 GCC。门禁比较三组 C/XLang 黄金输出，核对生成 ABI、默认值和旗标

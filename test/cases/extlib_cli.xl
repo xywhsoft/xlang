@@ -2,7 +2,50 @@ import cli
 
 
 
+// 声明错误应同时阻止解析和帮助文本生成。
+func expect_invalid_spec(var spec)
+    bool parseRejected = false
+    bool usageRejected = false
+    try
+        cli.parse([], spec)
+    catch ValueError err
+        parseRejected = true
+    end
+    try
+        cli.usage("demo", spec)
+    catch ValueError err
+        usageRejected = true
+    end
+    assert parseRejected, "invalid declaration accepted by parse"
+    assert usageRejected, "invalid declaration shown by usage"
+end
+
+
+
+// 拒绝嵌入的方向标记，正常的多语言名称和选项值仍保持原样。
+func check_usage()
+    expect_invalid_spec({"flags": ["ver\u061Cbose"]})
+    expect_invalid_spec({"options": {"位\u061C置": "o"}})
+    expect_invalid_spec({"positional": ["文\u061C件"]})
+    expect_invalid_spec({"flags": ["dry-run"], "shorts": {"unknown": "d"}})
+    expect_invalid_spec({"options": {"output": "o", "offset": "o"}})
+    expect_invalid_spec(json.parse(r"""{"defaults":{"undeclared":"2"}}"""))
+
+    var spec = {"flags": ["输出"], "options": {"اسم": "n"}, "positional": ["文件"]}
+    string expected = "usage: demo [--输出] [--اسم VALUE] <文件>"
+    assert cli.usage("demo", spec) == expected
+    string value = "a\u061Cb"
+    var result = cli.parse(["--输出", "-n", value, "1.txt"], spec)
+    assert result["ok"] and result["flags"]["输出"]
+    assert result["options"]["اسم"] == value
+    assert result["positional"]["文件"] == "1.txt"
+    assert cli.usage("demo", json.parse(r"""{"flags":["dry-run"]}""")) == "usage: demo [--dry-run]"
+end
+
+
+
 func main(...) as int
+    check_usage()
     var spec = {
         "flags": ["verbose", "force"],
         "shorts": {"verbose": "v", "force": "f"},

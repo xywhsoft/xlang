@@ -444,6 +444,12 @@ Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程�
 
 [复验记录](../../dev/release-materials/provenance/extlib-maintenance-barcode-svg-20261228.json)包含 Windows 安装版与重编版、Linux x64 虚拟机的 JIT、独立程序、3 个教程及 IDE 目录校验。用 ZXing-C++ 读回 24 组 EAN-13 和 UPC-A 的 SVG 扫描线，并比对教程实际写出的文件。没有测试打印质量或实体扫码设备。
 
+### Cli 的选项声明与帮助文本
+
+[补丁](../../dev/extlibs/cli-usage/package.patch)拒绝名称里的 U+061C 方向标记，普通阿拉伯文和中文名称、含标记的选项值仍按原文处理。生成帮助文本时用空参数调用同一个解析器，代价是构造一次临时解析结果。别名冲突、无效名称、未声明的默认项都会触发 `ValueError`。[回归用例](../../test/cases/extlib_cli.xl)在旧版直接运行和独立程序中都能复现错误。
+
+[Windows 复验记录](../../dev/release-materials/provenance/extlib-maintenance-cli-usage-20261228.json)覆盖安装版和重编版的 67 项检查、11 份独立程序与 12 个教程。核对 48 个标志查询场景、83 个分配失败点、36 种默认值组合、882 个失败点及恢复行为。两份 IDE 目录已同步，Linux x64 的宿主参数和完整测试另行复验。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -538,7 +544,7 @@ Statistics 前 60 步涵盖 C 内存检查、数值对照和 8 份独立 C 程�
 | `ansi` | 终端 ANSI 转义序列 | 按公开范围有包级通过记录，升级后需复验。 | 修复假名组合浊点和半浊点列宽。Windows、Linux x64 模拟环境及 19 个教程通过，未验证全部终端的渲染效果。 |
 | `argon2` | 口令派生与 PHC 字符串 | 按公开范围有包级通过记录，升级后需复验。 | Windows 联合 64 项与 6 个常规输入通过，Linux 基础示例已检查，完整运行待验 |
 | `barcode` | 条形码生成 | 按公开范围有包级通过记录，升级后需复验。 | SVG 只分配一次，1,452 份输出保持一致。Windows 36 项和 24 组独立解码通过，Linux 通过 8 次直接运行、9 份独立程序及 3 个教程。 |
-| `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `cli` | 命令行参数解析 | 按公开范围有包级通过记录，升级后需复验。 | 修复名称方向标记和帮助文本接受无效声明的问题。Windows 67 项、11 份独立程序和 12 个教程通过。Linux 待核。 |
 | `clipboard` | Windows 剪贴板 | Windows 隔离窗口站验证，Linux 和 Android 实现缺失。 | 待复验 |
 | `color` | 颜色表示与转换 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `com` | Windows COM 调用与派发 | 限 Windows x64。 | Windows 包级检查通过，源码版即时运行和独立链接通过 |

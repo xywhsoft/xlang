@@ -25,6 +25,8 @@ end
 
 // usage 由 spec 生成简短用法说明文本
 export func usage(string program, var spec) as string
+    // 让帮助文本和实际解析遵守同一份声明规则，不读取宿主参数。
+    parse([], spec)
     string text = "usage: " + program
     var flags = spec["flags"]
     if flags != null then

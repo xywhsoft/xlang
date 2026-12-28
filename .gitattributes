@@ -388,3 +388,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/statistics-histogram/package.patch -text -whitespace
 /dev/extlibs/diff-results/package.patch -text -whitespace
 /dev/extlibs/barcode-svg/package.patch -text -whitespace
+/dev/extlibs/cli-usage/package.patch -text -whitespace
