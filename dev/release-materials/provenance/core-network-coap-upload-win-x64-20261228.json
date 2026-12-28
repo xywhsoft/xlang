@@ -1,0 +1,335 @@
+{
+  "name": "coap",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/download.xl": "088f36228853eaf1e53a31912681962ffbdd0fd38cbfc3012b7a08cbbcb78711",
+    "examples/put_file.xl": "af746cd57fc6546494b6ac31461261311834ff2b32c034f651ff1717714acad6",
+    "examples/temperature.xl": "9214837a25260125026870998182ed0ae13c1ab1cb72a2b5ab5cf72543054d55",
+    "README.md": "f03d03366b6ef26d20f9c21dfda4be2aba2a283c4f58cc7e4cdffac3e48a4ec5",
+    "src/blocks.xl": "b502e1cab52d6dfdd17a200837c4e2c5cf91a8f47451e801d95c465970b393b5",
+    "src/client.xl": "4e505f759283ff445e38b62e4508ef3d961682998a77fee7a75991ee79f9780a",
+    "src/legacy.xl": "6319fd797d45c7ffc2632b8dda530a5df40a97cd3fa698c31a8f0dc15e8b3e4f",
+    "src/message.xl": "e87d3daf8bab59846ed8252c98c4f68b9fc3bd90f57b6e0678b1fce38360c6eb",
+    "src/receiver.xl": "4969672744123dce7c68ebc5cf1dfa43a3dd54a4228e393581da0902150589d9",
+    "src/request.xl": "87556b18ac9c76945ce0880003c0a1cb19f33e6f837c69aa94bd967772052ae2",
+    "src/upload.xl": "235bfb92cc133c9a9b799b86ce52cfcad3d0156bac420465fec6837840d8b42b",
+    "test/assembly.xl": "ebbdccdedc775a7e673e51f38b089164093c80a087976ae6cf474f78baf26ec4",
+    "test/block_options.xl": "3197d0e261dc9aa44d22b6fe9ddb8afdd886fb0dc9bac0c5d47879f96e5e1381",
+    "test/blocks.xl": "cec5d83109b78dbe407d3e80c5c8fa361ad57efdb98793baec9de436f460788c",
+    "test/blockserver.xl": "cde838a298da5b8c191809e515973148daf7b9cfd9e72d48fd6fa559f4d35f55",
+    "test/compat.xl": "9e09b9f9d206e2a5941c86fd303411564eaa72e2ff2f5e5613d3b3503e15e44a",
+    "test/errors.xl": "aa768d30b2f4c1e2d554e29664cfd212555e06e2c99fab11ba432bce3cf47cfb",
+    "test/matching.xl": "3e289c1e911552dc819be93ff2636061aaff4f5261aeb24a8102eaec096a0c8e",
+    "test/protocol.xl": "d0dc23c77d6d3a02154a30f7dcf14ad31f763785f16226fda12085cea0cdcd85",
+    "test/receiver.xl": "87ca1aa514d58039c846e48a4b04d56df0c37f4b8e00238ecb68d3f954ab64f9",
+    "test/resource.xl": "e816d83ffb1924f8e24eeeee33798dc88acec2c6600bc5cc76a232a7f0fa0999",
+    "test/server.xl": "742f15f99ab26f04531d4fede04dd6cf52706f6b1120645ebb1e69c824369883",
+    "test/upload.xl": "ab8a54e71fa048e5b57e19a6a461a20e74d79198480717a426ef3412bfd9c43e",
+    "xlang.package.json": "ac005145071876b5ddb50377ae88f8f5fa2eced69ad3b8f5131aaeace66edeb9"
+  },
+  "tests": [
+    {
+      "source": "extlib_coap.xl",
+      "sha256": "04d98f24e96a9c1d55dc022c225305cfb18654214fb55d8837ff84a82f8b9e52"
+    },
+    {
+      "source": "download.xl",
+      "sha256": "088f36228853eaf1e53a31912681962ffbdd0fd38cbfc3012b7a08cbbcb78711"
+    },
+    {
+      "source": "put_file.xl",
+      "sha256": "af746cd57fc6546494b6ac31461261311834ff2b32c034f651ff1717714acad6"
+    },
+    {
+      "source": "temperature.xl",
+      "sha256": "9214837a25260125026870998182ed0ae13c1ab1cb72a2b5ab5cf72543054d55"
+    },
+    {
+      "source": "assembly.xl",
+      "sha256": "ebbdccdedc775a7e673e51f38b089164093c80a087976ae6cf474f78baf26ec4"
+    },
+    {
+      "source": "block_options.xl",
+      "sha256": "3197d0e261dc9aa44d22b6fe9ddb8afdd886fb0dc9bac0c5d47879f96e5e1381"
+    },
+    {
+      "source": "blocks.xl",
+      "sha256": "cec5d83109b78dbe407d3e80c5c8fa361ad57efdb98793baec9de436f460788c"
+    },
+    {
+      "source": "blockserver.xl",
+      "sha256": "cde838a298da5b8c191809e515973148daf7b9cfd9e72d48fd6fa559f4d35f55"
+    },
+    {
+      "source": "compat.xl",
+      "sha256": "9e09b9f9d206e2a5941c86fd303411564eaa72e2ff2f5e5613d3b3503e15e44a"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "aa768d30b2f4c1e2d554e29664cfd212555e06e2c99fab11ba432bce3cf47cfb"
+    },
+    {
+      "source": "matching.xl",
+      "sha256": "3e289c1e911552dc819be93ff2636061aaff4f5261aeb24a8102eaec096a0c8e"
+    },
+    {
+      "source": "protocol.xl",
+      "sha256": "d0dc23c77d6d3a02154a30f7dcf14ad31f763785f16226fda12085cea0cdcd85"
+    },
+    {
+      "source": "receiver.xl",
+      "sha256": "87ca1aa514d58039c846e48a4b04d56df0c37f4b8e00238ecb68d3f954ab64f9"
+    },
+    {
+      "source": "resource.xl",
+      "sha256": "e816d83ffb1924f8e24eeeee33798dc88acec2c6600bc5cc76a232a7f0fa0999"
+    },
+    {
+      "source": "server.xl",
+      "sha256": "742f15f99ab26f04531d4fede04dd6cf52706f6b1120645ebb1e69c824369883"
+    },
+    {
+      "source": "upload.xl",
+      "sha256": "ab8a54e71fa048e5b57e19a6a461a20e74d79198480717a426ef3412bfd9c43e"
+    },
+    {
+      "source": "01_encode_get_path.xl",
+      "sha256": "629cabdffbdafb23c693bc3fe935824596ce61e4d048c3946c71f6309b1cb475"
+    },
+    {
+      "source": "02_read_response_header.xl",
+      "sha256": "70426410f724825177ca47d5d37e6c6190039c44c09135b88242d66df98bee79"
+    }
+  ],
+  "installed": false,
+  "archive": "E:/xlang-dev-materials/core-extlibs/coap-win_x64-a8xcn6rq/coap-win_x64.zip",
+  "archiveSha256": "06ab9ef608f16c7a243c9e4edb9daf750d53f3df648a72c3a40a2aff99a6c205",
+  "reference": {
+    "aiocoapVersion": "0.4.18",
+    "wheelUrl": "https://files.pythonhosted.org/packages/4a/9a/265fd29af28ed2f775a9618421d3334e921767585819b337b5552f69b4aa/aiocoap-0.4.18-py3-none-any.whl",
+    "wheelSha256": "e07847c516ab4b5b90a92cd436ffe43b8b11198b14246a690d7e7b3ec0cd49c6",
+    "modes": {
+      "jit": {
+        "blockPeer": [
+          "Block2 negotiation, same endpoint, distinct MID and token",
+          "size estimate, duplicate CON",
+          "ETag, format, missing block, number and size changes",
+          "malformed options, length and byte budget",
+          "single exchange still rejects Block2",
+          "error response, timeout and recovery"
+        ],
+        "blockClient": {
+          "bytes": 4097,
+          "blocks": 33,
+          "etag": "bin"
+        },
+        "legacy": 4,
+        "matching": [
+          "loss and retransmission",
+          "peer, token and ID matching",
+          "separate CON after empty ACK",
+          "reset",
+          "critical option",
+          "RST for invalid separate ETag",
+          "NON timeout",
+          "recovery"
+        ],
+        "uploadClient": {
+          "bytes": 4097,
+          "maxBlockSize": 128,
+          "response": "stored"
+        },
+        "sensor": [
+          [
+            "GET",
+            [
+              "unit=C",
+              "label=a&b"
+            ],
+            0
+          ],
+          [
+            "POST",
+            "00ff",
+            42
+          ],
+          [
+            "PUT",
+            "32362e30",
+            0
+          ],
+          [
+            "GET",
+            [],
+            null
+          ],
+          [
+            "DELETE"
+          ],
+          [
+            "GET",
+            [],
+            null
+          ],
+          [
+            "GET archive",
+            70013
+          ],
+          [
+            "PUT archive",
+            70013
+          ],
+          [
+            "POST archive",
+            32
+          ]
+        ],
+        "client": "PUT 2.04, binary Content-Format 42",
+        "uploadPeer": {
+          "blockwiseUploads": 17,
+          "negotiatedSizes": [
+            32,
+            16
+          ],
+          "numbers": [
+            0,
+            2,
+            3
+          ],
+          "malformedResponses": 14,
+          "error": "4.13",
+          "plainRequests": 3,
+          "checks": [
+            "new tokens, stable Request-Tag, MID and endpoint",
+            "duplicate separate CON",
+            "timeout, recovery, exact block and empty payload"
+          ]
+        }
+      },
+      "aot": {
+        "blockPeer": [
+          "Block2 negotiation, same endpoint, distinct MID and token",
+          "size estimate, duplicate CON",
+          "ETag, format, missing block, number and size changes",
+          "malformed options, length and byte budget",
+          "single exchange still rejects Block2",
+          "error response, timeout and recovery"
+        ],
+        "blockClient": {
+          "bytes": 4097,
+          "blocks": 33,
+          "etag": "bin"
+        },
+        "legacy": 4,
+        "matching": [
+          "loss and retransmission",
+          "peer, token and ID matching",
+          "separate CON after empty ACK",
+          "reset",
+          "critical option",
+          "RST for invalid separate ETag",
+          "NON timeout",
+          "recovery"
+        ],
+        "uploadClient": {
+          "bytes": 4097,
+          "maxBlockSize": 128,
+          "response": "stored"
+        },
+        "sensor": [
+          [
+            "GET",
+            [
+              "unit=C",
+              "label=a&b"
+            ],
+            0
+          ],
+          [
+            "POST",
+            "00ff",
+            42
+          ],
+          [
+            "PUT",
+            "32362e30",
+            0
+          ],
+          [
+            "GET",
+            [],
+            null
+          ],
+          [
+            "DELETE"
+          ],
+          [
+            "GET",
+            [],
+            null
+          ],
+          [
+            "GET archive",
+            70013
+          ],
+          [
+            "PUT archive",
+            70013
+          ],
+          [
+            "POST archive",
+            32
+          ]
+        ],
+        "client": "PUT 2.04, binary Content-Format 42",
+        "uploadPeer": {
+          "blockwiseUploads": 17,
+          "negotiatedSizes": [
+            32,
+            16
+          ],
+          "numbers": [
+            0,
+            2,
+            3
+          ],
+          "malformedResponses": 14,
+          "error": "4.13",
+          "plainRequests": 3,
+          "checks": [
+            "new tokens, stable Request-Tag, MID and endpoint",
+            "duplicate separate CON",
+            "timeout, recovery, exact block and empty payload"
+          ]
+        }
+      }
+    }
+  },
+  "builders": {
+    "check_coap_extlib.py": "b82520a248c8828ec4ae6b699fc747fc76686f1c5426b64c1022e2331c1a1590",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "legacy helpers, binary codec, extended and repeated options",
+    "aiocoap IPv4 resource GET POST PUT DELETE and reverse-direction binary PUT",
+    "IPv6 loss and retransmission, source/MID/token matching and separate response ACK",
+    "Block2: 70013 bytes from aiocoap and 4097 bytes to aiocoap, scripted IPv6 edge cases",
+    "Block1: aiocoap PUT 70013 bytes, POST 32 bytes, scripted IPv6 negotiation, limits and recovery",
+    "4097 byte PUT from aiocoap to xlang with 128 byte negotiation and exact server-side comparison",
+    "reset, unsupported critical option, timeout and recovery, bad packets and size bounds",
+    "byte-identical source archive in another directory"
+  ],
+  "rebuild": {
+    "archive": "E:/xlang-dev-materials/core-extlibs/coap-win_x64-repeat-m3_vrbsh/coap-win_x64.zip",
+    "archiveSha256": "06ab9ef608f16c7a243c9e4edb9daf750d53f3df648a72c3a40a2aff99a6c205"
+  }
+}

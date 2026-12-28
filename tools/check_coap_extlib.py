@@ -87,6 +87,18 @@ async def resource_server(ready, stop, results):
             results.append(("GET archive", len(LARGE)))
             return coap.Message(payload=LARGE, content_format=42, etag=b"v1")
 
+        async def render_put(self, request):
+            expect((request.opt.uri_query, request.opt.accept, request.opt.content_format), (("rev=2", "tag=a&b"), 0, 42))
+            if request.payload != LARGE:
+                raise ValueError("Block1 PUT failed to reassemble the original bytes")
+            results.append(("PUT archive", len(request.payload)))
+            return coap.Message(code=coap.CHANGED, payload=b"stored", content_format=0)
+
+        async def render_post(self, request):
+            expect((request.opt.content_format, request.payload), (42, b"0123456789abcdef" * 2))
+            results.append(("POST archive", len(request.payload)))
+            return coap.Message(code=coap.CREATED, payload=b"accepted")
+
     site = resource.Site()
     site.add_resource(("archive",), Archive())
     site.add_resource(("sensors", "茶"), Sensor())
@@ -102,7 +114,7 @@ async def resource_server(ready, stop, results):
         await server.shutdown()
 
 
-async def resource_client(port_file, stop, blocks=False):
+async def resource_client(port_file, stop, blocks=False, upload=False):
     import aiocoap as coap
 
     while not stop.is_set():
@@ -116,6 +128,12 @@ async def resource_client(port_file, stop, blocks=False):
     port = int(data)
     context = await coap.Context.create_client_context(transports=["simple6"])
     try:
+        if upload:
+            request = coap.Message(code=coap.PUT, uri=f"coap://127.0.0.1:{port}/store",
+                                   payload=SMALL, content_format=42)
+            response = await asyncio.wait_for(context.request(request).response, 45)
+            expect((response.code, response.payload, response.opt.content_format), (coap.CHANGED, b"stored", 0))
+            return {"bytes": len(SMALL), "maxBlockSize": 128, "response": "stored"}
         if blocks:
             request = coap.Message(code=coap.GET, uri=f"coap://127.0.0.1:{port}/chunk", accept=42)
             response = await asyncio.wait_for(context.request(request).response, 35)
@@ -154,7 +172,8 @@ def live_resource(pool):
         stop.set()
         task.result(timeout=20)
     expect(events, [("GET", ["unit=C", "label=a&b"], 0), ("POST", "00ff", 42), ("PUT", "32362e30", 0),
-                    ("GET", [], None), ("DELETE",), ("GET", [], None), ("GET archive", len(LARGE))])
+                    ("GET", [], None), ("DELETE",), ("GET", [], None), ("GET archive", len(LARGE)),
+                    ("PUT archive", len(LARGE)), ("POST archive", 32)])
 
 
 def frame(kind, code, mid, token=b"", suffix=b""):
@@ -303,6 +322,107 @@ def block_udp(peer, other, stop):
             "single exchange still rejects Block2", "error response, timeout and recovery"]
 
 
+def upload_udp(peer, other, stop):
+    import aiocoap as coap
+
+    body = b"0123456789abcdef" * 3 + b"\x00\xff"
+    tags = set()
+
+    def receive():
+        while not stop.is_set():
+            try:
+                return peer.recvfrom(65535)
+            except socket.timeout:
+                continue
+        raise RuntimeError("Block1 peer stopped early")
+
+    def incoming(path, block=(0, True, 1), previous=None):
+        wire, remote = receive()
+        msg = coap.Message.decode(wire)
+        method = coap.PUT if path in ("store", "timeout", "small") else coap.POST
+        expect((msg.mtype, msg.code, msg.opt.uri_path, msg.opt.block1), (coap.CON, method, (path,), block))
+        if block is None:
+            expect((msg.opt.size1, tuple(msg.opt.request_tag)), (None, ()))
+            return msg, remote
+        if path == "store":
+            expect((msg.opt.uri_query, msg.opt.content_format, msg.opt.accept), (("a=1", "a=2"), 42, 0))
+        number, more, exponent = block
+        size = 16 << exponent
+        expect(msg.payload, body[number * size:(number + 1) * size])
+        expect(msg.opt.size1, len(body))
+        tag, = msg.opt.request_tag
+        expect(len(tag), 8)
+        if previous is not None:
+            last, addr = previous
+            expect(remote, addr)
+            expect(msg.mid, (last.mid + 1) & 65535)
+            expect(msg.opt.request_tag, last.opt.request_tag)
+            if msg.token == last.token:
+                raise ValueError("Repeated Block1 token")
+        elif tag in tags:
+            raise ValueError("Repeated Request-Tag between uploads")
+        else:
+            tags.add(tag)
+        return msg, remote
+
+    def reply(pair, block=(0, True, 1), code=95, payload=b"", separate=False, **options):
+        req, remote = pair
+        msg = coap.Message(code=code, payload=payload, **options)
+        msg.mtype, msg.mid, msg.token = coap.ACK, req.mid, req.token
+        if block is not None:
+            msg.opt.block1 = block
+        if separate:
+            peer.sendto(frame(2, 0, req.mid), remote)
+            msg.mtype = coap.CON
+            msg.mid ^= 0x8000
+        peer.sendto(msg.encode(), remote)
+        return msg
+
+    first = incoming("store")
+    con = reply(first, (0, True, 0), separate=True)
+    expect(receive(), (frame(2, 0, con.mid), first[1]))
+    second = incoming("store", (2, True, 0), first)
+    peer.sendto(con.encode(), second[1])
+    expect(receive(), (frame(2, 0, con.mid), first[1]))
+    reply(second, (2, True, 0))
+    last = incoming("store", (3, False, 0), second)
+    reply(last, (3, False, 0), 68, b"done")
+
+    reply(incoming("number"), (1, True, 1))
+    reply(incoming("missing"), None)
+    reply(incoming("size"), (0, True, 2))
+    for path, suffix in (("szx", b"\xd1\x0e\x0f"), ("duplicate", b"\xd1\x0e\x09\x01\x09"),
+                         ("wide", b"\xd4\x0e\x00\x00\x00\x09")):
+        msg, remote = incoming(path)
+        peer.sendto(frame(2, 95, msg.mid, msg.token, suffix), remote)
+    reply(incoming("early"), (0, False, 1), 68)
+    reply(incoming("flag"), (0, False, 1))
+    reply(incoming("tag"), request_tag=(b"invalid",))
+    reply(incoming("partial"), block2=(0, True, 0))
+    for path, block, code in (("continue", (1, False, 1), 95), ("more", (1, True, 1), 68),
+                              ("last", (0, False, 1), 68), ("lastmissing", None, 68)):
+        first = incoming(path)
+        reply(first)
+        reply(incoming(path, (1, False, 1), first), block, code)
+    first = incoming("limit")
+    reply(first)
+    reply(incoming("limit", (1, False, 1), first), (1, False, 1), 141, b"too big")
+    reply(incoming("plain", None), (0, False, 1), 68)
+    first = incoming("timeout")
+    reply(first)
+    incoming("timeout", (1, False, 1), first)
+    small = incoming("small", None)
+    expect(small[0].payload, body[:16])
+    reply(small, None, 68, b"small")
+    empty = incoming("empty", None)
+    expect(empty[0].payload, b"")
+    reply(empty, None, 65)
+    return {"blockwiseUploads": len(tags), "negotiatedSizes": [32, 16], "numbers": [0, 2, 3],
+            "malformedResponses": 14, "error": "4.13", "plainRequests": 3,
+            "checks": ["new tokens, stable Request-Tag, MID and endpoint", "duplicate separate CON",
+                       "timeout, recovery, exact block and empty payload"]}
+
+
 @contextmanager
 def udp_peer(pool, stop, script=scripted_udp):
     with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as peer, \
@@ -354,6 +474,9 @@ def exercise(work, package):
                     port, data["sensor"] = stack.enter_context(live_resource(pool))
                     return [str(port)]
                 stop = threading.Event()
+                if source.name == "upload.xl":
+                    port, data["uploadPeer"] = stack.enter_context(udp_peer(pool, stop, upload_udp))
+                    return [str(port)]
                 if source.name == "blocks.xl":
                     port, data["blockPeer"] = stack.enter_context(udp_peer(pool, stop, block_udp))
                     return [str(port)]
@@ -363,16 +486,20 @@ def exercise(work, package):
                 path = case / f"{mode}.port"
                 stack.callback(stop.set)
                 blocks = source.name == "blockserver.xl"
-                if blocks:
+                upload = source.name == "receiver.xl"
+                if blocks or upload:
                     (case / "body.bin").write_bytes(SMALL)
-                data["blockClient" if blocks else "client"] = pool.submit(asyncio.run, resource_client(path, stop, blocks))
+                key = "uploadClient" if upload else "blockClient" if blocks else "client"
+                data[key] = pool.submit(asyncio.run, resource_client(path, stop, blocks, upload))
                 return [str(path)]
-            return arguments if source.name in ("compat.xl", "resource.xl", "matching.xl", "server.xl", "blocks.xl", "blockserver.xl") else []
+            network = ("compat.xl", "resource.xl", "matching.xl", "server.xl", "blocks.xl", "blockserver.xl",
+                       "upload.xl", "receiver.xl")
+            return arguments if source.name in network else []
 
         tests = verify(package, None, work, prepare=prepare)
         for data in results.values():
             data["legacy"] = check_legacy(data["legacy"])
-            for key in ("matching", "client", "blockPeer", "blockClient"):
+            for key in ("matching", "client", "blockPeer", "blockClient", "uploadPeer", "uploadClient"):
                 data[key] = data[key].result(timeout=30)
     return tests, results
 
@@ -406,6 +533,8 @@ def main():
                    "aiocoap IPv4 resource GET POST PUT DELETE and reverse-direction binary PUT",
                    "IPv6 loss and retransmission, source/MID/token matching and separate response ACK",
                    "Block2: 70013 bytes from aiocoap and 4097 bytes to aiocoap, scripted IPv6 edge cases",
+                   "Block1: aiocoap PUT 70013 bytes, POST 32 bytes, scripted IPv6 negotiation, limits and recovery",
+                   "4097 byte PUT from aiocoap to xlang with 128 byte negotiation and exact server-side comparison",
                    "reset, unsupported critical option, timeout and recovery, bad packets and size bounds"],
     }
     if args.verify_rebuild:

@@ -1,12 +1,12 @@
 {
   "format": "xlang-package-1",
   "name": "coap",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
     "kind": "source",
-    "xlSources": ["src/message.xl", "src/request.xl", "src/legacy.xl", "src/client.xl", "src/blocks.xl"],
+    "xlSources": ["src/message.xl", "src/request.xl", "src/legacy.xl", "src/client.xl", "src/blocks.xl", "src/upload.xl", "src/receiver.xl"],
     "cSources": []
   },
   "links": [],

@@ -1,0 +1,80 @@
+import coap
+
+func code(coap.Message? value) as int
+    if value == null then throw RuntimeError "expected a reply" end
+    return value.code
+end
+
+func part(int block, bytes data, string path="/file", bytes tag=b"work", int format=42) as coap.Message
+    return coap.request(3, path, data, format).addUint(27, block).add(292, tag)
+end
+
+func main(...) as int
+    auto peer = NetAddress.loopback(4, 8888)
+    auto state = coap.UploadReceiver(peer, maxBlockSize=16, maxBytes=50)
+    bytes base = b"0123456789abcdef"
+    auto first = part(9, base + base)
+    auto next = part(40, base)
+    auto last = part(48, b"\x00\xff")
+    try
+        state.finish()
+        assert false, "premature commit"
+    catch RuntimeError problem
+    end
+    try
+        state.accept(NetAddress.loopback(4, 8889), first)
+        assert false, "different endpoint"
+    catch ValueError problem
+    end
+    assert code(state.accept(peer, next)) == 136
+    assert code(state.accept(peer, part(8,b"short"))) == 128
+    assert code(state.accept(peer, part(0,base+b"x"))) == 128
+    assert code(state.accept(peer, part(15,base))) == 130
+    assert code(state.accept(peer, part(8,base).addUint(27,8))) == 130
+    assert code(state.accept(peer, part(8,base).addUint(23,0))) == 130
+    assert code(state.accept(peer, part(8,base,tag=b"123456789"))) == 130
+    assert state.received() == 0 and not state.complete()
+    auto ack = state.accept(peer, first)
+    assert ack != null and ack.code == 95 and ack.uintValue(27) == 8
+    assert ack != null and ack.id == first.id and ack.token == first.token
+    auto repeated = state.accept(peer, coap.decode(first.encode()))
+    assert repeated != null and repeated.code == 95 and repeated.uintValue(27) == 8
+    try
+        state.payload()
+        assert false, "partial body"
+    catch RuntimeError problem
+    end
+    assert code(state.accept(peer,last)) == 136
+    assert code(state.accept(peer,part(40,base,"/other"))) == 136
+    assert code(state.accept(peer,part(40,base,"/file?new"))) == 136
+    assert code(state.accept(peer,part(40,base,tag=b"new"))) == 136
+    assert code(state.accept(peer,part(40,base,format=0))) == 136
+    assert code(state.accept(peer,part(17,b"x"))) == 136
+    assert state.received() == 32
+    assert code(state.accept(peer,next)) == 95 and state.received() == 48
+    assert code(state.accept(peer,part(48,b"end"))) == 141
+    assert state.received() == 48 and not state.complete()
+    assert state.accept(peer,last) == null
+    assert state.complete() and state.payload() == base+base+base+b"\x00\xff"
+    try
+        state.finish(95)
+        assert false, "continue after last"
+    catch ValueError problem
+    end
+    auto final = state.finish(68,b"ok",0)
+    assert final.uintValue(27) == 48 and final.id == last.id and final.token == last.token
+    final.payload = b"modified"
+    auto replay = state.accept(peer,last)
+    assert replay != null and replay.code == 68 and replay.payload == b"ok"
+    assert state.received() == 50
+    try
+        state.finish()
+        assert false, "duplicate commit"
+    catch RuntimeError problem
+    end
+    auto empty = coap.UploadReceiver(peer, maxBytes=0)
+    assert code(empty.accept(peer,first)) == 141
+    assert empty.accept(peer,coap.request(2,"/empty")) == null
+    assert empty.payload() == b"" and empty.finish(65).uintValue(27) == -1
+    return 0
+end

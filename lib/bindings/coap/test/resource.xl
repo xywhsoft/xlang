@@ -22,6 +22,10 @@ func main(...) as int
     assert archive.success() and archive.code == 69 and archive.contentFormat == 42
     assert archive.etag == b"v1" and archive.blocks == 69 and archive.blockSize == 1024
     assert archive.payload == file.readBytes("archive.bin") and archive.payload.length == 70013
+    auto stored = coap.upload(address, 3, "/archive?rev=2&tag=a%26b", archive.payload, 42, 0, timeoutMs=60000)
+    assert stored.code == 68 and stored.payload == b"stored" and stored.uintValue(12) == 0
+    auto posted = coap.upload(address, 2, "/archive", b"0123456789abcdef0123456789abcdef", 42, blockSize=16)
+    assert posted.code == 65 and posted.payload == b"accepted"
     auto absent = coap.download(address, "/absent", timeoutMs=30000)
     assert absent.code == 132 and not absent.success() and absent.blockSize == 0
     return 0

@@ -1,0 +1,53 @@
+import coap
+
+func main(...) as int
+    auto peer = NetAddress.loopback(6, int(arg[1]))
+    bytes data = b"0123456789abcdef0123456789abcdef0123456789abcdef\x00\xff"
+    for method in [0, 1, 4]
+        try
+            coap.upload(peer, method, "/reject", data)
+            assert false, "unsupported upload method"
+        catch ValueError caught
+        end
+    end
+    for size in [0, 8, 48, 2048]
+        try
+            coap.upload(peer, 2, "/reject", data, blockSize=size)
+            assert false, "invalid upload block size"
+        catch ValueError caught
+        end
+    end
+    try
+        coap.upload(peer, 2, "/reject", string.bytes(string.repeat("x",1048577)), blockSize=16)
+        assert false, "message ID limit"
+    catch ValueError caught
+    end
+
+    auto result = coap.upload(peer, 3, "/store?a=1&a=2", data, 42, 0, 32, 30000)
+    assert result.code == 68 and result.payload == b"done"
+    for path in ["/number", "/missing", "/size", "/szx", "/duplicate", "/wide", "/early", "/flag",
+                 "/tag", "/partial", "/continue", "/more", "/last", "/lastmissing"]
+        try
+            coap.upload(peer, 2, path, data, blockSize=32, timeoutMs=15000)
+            assert false, "invalid Block1 acknowledgement"
+        catch ValueError caught
+        end
+    end
+    auto refused = coap.upload(peer, 2, "/limit", data, blockSize=32, timeoutMs=15000)
+    assert refused.code == 141 and refused.payload == b"too big" and not refused.success()
+    try
+        coap.exchange(peer, coap.request(2, "/plain", b"test"), 15000)
+        assert false, "ordinary exchange should reject Block1"
+    catch ValueError caught
+    end
+    try
+        coap.upload(peer, 3, "/timeout", data, blockSize=32, timeoutMs=1500)
+        assert false, "no response to final block"
+    catch TimeoutError caught
+    end
+    auto plain = coap.upload(peer, 3, "/small", b"0123456789abcdef", blockSize=16)
+    assert plain.payload == b"small"
+    auto empty = coap.upload(peer, 2, "/empty", b"", blockSize=32)
+    assert empty.code == 65
+    return 0
+end

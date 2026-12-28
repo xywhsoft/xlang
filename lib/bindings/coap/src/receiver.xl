@@ -1,0 +1,109 @@
+// 把同一操作的路径、格式、查询串和 Request-Tag 等选项固化成键。
+// 每块独立变化的编号、令牌、Block1 与大小提示不参与匹配。
+func uploadKey(Message incoming) as bytes
+    auto key = Message(0, incoming.code, 0)
+    for i in range(incoming.optionCount())
+        int number = incoming.optionNumber(i)
+        if number == 27 or number == 60 then continue end
+        bytes data = incoming.optionData(i)
+        if number == 292 and data.length > 8 then throw ValueError "coap: invalid Request-Tag" end
+        key.add(number, data)
+    end
+    return key.encode()
+end
+
+// 每次上传单独创建实例。收到完整请求后只让调用方处理一次，再重放已缓存的应答。
+export class UploadReceiver
+    private NetAddress peer
+    private int limit
+    private int exponent
+    private int count = 0
+    private Buffer body = Buffer()
+    private bytes key = b""
+    private bytes last = b""
+    private bytes answer = b""
+    private bool ready = false
+
+    create(NetAddress peer, int maxBytes=16777216, int maxBlockSize=1024)
+        if peer.port < 1 then throw ValueError "coap: expected peer with port" end
+        if maxBytes < 0 or maxBytes > 67108864 then throw ValueError "coap: invalid upload byte limit" end
+        self.peer = peer
+        self.limit = maxBytes
+        self.exponent = blockExponent(maxBlockSize)
+    end
+
+    func received() as int
+        return self.body.length
+    end
+
+    func complete() as bool
+        return self.ready
+    end
+
+    func payload() as bytes
+        if not self.ready then throw RuntimeError "coap: incomplete upload" end
+        return self.body.toBytes()
+    end
+
+    // 非空返回值由调用方发回对端。null 表示可以读取完整正文并决定最终应答。
+    func accept(NetAddress sender, Message incoming) as Message?
+        if not sender.equals(self.peer) then throw ValueError "coap: different upload endpoint" end
+        if incoming.kind > 1 or (incoming.code != 2 and incoming.code != 3)
+            throw ValueError "coap: expected POST or PUT"
+        end
+        bytes wire = incoming.encode()
+        if self.last == wire and self.answer.length > 0 then return decode(self.answer) end
+        if self.ready then throw RuntimeError "coap: upload already complete" end
+        if incoming.values(23).length > 0 then return reply(incoming, 130) end
+        int block = -1
+        bytes key = b""
+        try
+            block = blockValue(incoming, 27)
+            incoming.uintValue(60)
+            if incoming.uintValue(12) > 65535 or incoming.uintValue(17) > 65535 then return reply(incoming, 130) end
+            key = uploadKey(incoming)
+        catch ValueError caught
+            return reply(incoming, 130)
+        end
+        if self.count > 0 and (key != self.key or block < 0) then return reply(incoming, 136) end
+        int nextSize = self.exponent
+        bool more = false
+        int length = incoming.payload.length
+        if block >= 0
+            int size = 16 << (block & 7)
+            more = (block & 8) != 0
+            if length > size or (more and length != size) then return reply(incoming, 128) end
+            if (block >> 4) * size != self.body.length then return reply(incoming, 136) end
+            if self.count > 0 and (block & 7) > self.exponent then return reply(incoming, 136) end
+            if (block & 7) < nextSize then nextSize = block & 7 end
+        end
+        int space = self.limit - self.body.length
+        if length > space or (more and (length == space or self.count >= 65535))
+            return reply(incoming, 141).addUint(60, self.limit)
+        end
+        if length > 0 and not self.body.append(incoming.payload) then throw IOError "coap: cannot append upload" end
+        self.count += 1
+        self.key = key
+        self.last = wire
+        self.exponent = nextSize
+        if more
+            auto response = reply(incoming, 95).addUint(27, ((block >> 4) << 4) | 8 | nextSize)
+            self.answer = response.encode()
+            return response
+        end
+        self.ready = true
+        self.answer = b""
+        return null
+    end
+
+    func finish(int code=68, bytes payload=b"", int contentFormat=-1) as Message
+        if not self.ready or self.answer.length > 0 then throw RuntimeError "coap: no pending upload response" end
+        if code == 95 then throw ValueError "coap: expected a final response" end
+        auto incoming = decode(self.last)
+        auto response = reply(incoming, code, payload, contentFormat)
+        int block = blockValue(incoming, 27)
+        if block >= 0 then response.addUint(27, block) end
+        self.answer = response.encode()
+        return response
+    end
+end

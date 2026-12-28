@@ -1,0 +1,49 @@
+import coap
+
+// 接收 aiocoap 的 PUT。先核对完整正文，再提交一次最终应答。
+func main(...) as int
+    bytes expected = file.readBytes("body.bin")
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto channel = udp.bind(engine, NetAddress.loopback(4, 0))
+        try
+            assert channel.wait(UdpWait.open, 10000) == NetStatus.ok
+            file.writeText(string(arg[1]), string(channel.localAddress().port) + "\n")
+            auto packet = channel.recv(30000)
+            auto receiver = coap.UploadReceiver(packet.remote, maxBytes=expected.length, maxBlockSize=128)
+            int sent = 0
+            while true
+                assert not packet.truncated
+                auto incoming = coap.decode(packet.bytes())
+                assert incoming.code == 3 and incoming.values(11)[0] == b"store"
+                assert incoming.uintValue(12) == 42 and incoming.uintValue(27) >= 0
+                auto result = receiver.accept(packet.remote, incoming)
+                if result == null
+                    assert receiver.complete() and receiver.received() == expected.length
+                    assert receiver.payload() == expected
+                    auto saved = receiver.finish(68, b"stored", 0)
+                    assert channel.sendTo(packet.remote, saved.encode()) == NetStatus.ok
+                    sent += 1
+                    break
+                end
+                assert result.code == 95 and not receiver.complete()
+                assert channel.sendTo(packet.remote, result.encode()) == NetStatus.ok
+                sent += 1
+                packet = channel.recv(30000)
+            end
+            assert sent > 1
+            uint64 limit = time.monotonic() + uint64(5000)
+            while channel.snapshot().sentPackets < uint64(sent)
+                assert time.monotonic() < limit
+                time.sleep(1)
+            end
+        finally
+            channel.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -1,4 +1,4 @@
-// RFC 7959 的 Block2 选项。UDP 的 SZX 范围为 0 到 6。
+// RFC 7959 的 Block1、Block2 选项。UDP 的 SZX 范围为 0 到 6。
 func blockExponent(int size) as int
     for exponent in range(7)
         if size == (16 << exponent) then return exponent end
@@ -6,12 +6,12 @@ func blockExponent(int size) as int
     throw ValueError "coap: expected a power-of-two block size from 16 to 1024"
 end
 
-func blockValue(Message message) as int
-    auto fields = message.values(23)
+func blockValue(Message message, int number=23) as int
+    auto fields = message.values(number)
     if fields.length == 0 then return -1 end
-    if fields.length != 1 or fields[0].length > 3 then throw ValueError "coap: invalid Block2 option" end
-    int block = message.uintValue(23)
-    if (block & 7) == 7 then throw ValueError "coap: invalid UDP Block2 size" end
+    if fields.length != 1 or fields[0].length > 3 then throw ValueError "coap: invalid block option" end
+    int block = message.uintValue(number)
+    if (block & 7) == 7 then throw ValueError "coap: invalid UDP block size" end
     return block
 end
 
@@ -87,7 +87,7 @@ func collectBlocks(UdpSocket channel, NetAddress address, Message initial, int e
             outgoing.add(initial.optionNumber(i), initial.optionData(i))
         end
         outgoing.addUint(23, (index << 4) | exponent)
-        auto current = perform(channel, address, outgoing, outgoing.encode(), deadline, retries, true, previous)
+        auto current = perform(channel, address, outgoing, outgoing.encode(), deadline, retries, 23, previous)
         int block = blockValue(current)
         if block < 0
             if index != 0 and current.success() then throw ValueError "coap: missing Block2 continuation" end

@@ -1,0 +1,17 @@
+import coap
+
+// 明确给出主机、端口、目标路径和本地文件时才发送 PUT。
+func main(...) as int
+    if arg.length == 1
+        auto preview = coap.request(3, "/archive", b"example", 42)
+        assert coap.decode(preview.encode()).payload == b"example"
+        return 0
+    end
+    if arg.length != 5 then throw ValueError "Expected host, port, target path and input file" end
+    auto server = net.resolve(string(arg[1]), int(arg[2]))
+    bytes data = file.readBytes(string(arg[4]))
+    auto response = coap.upload(server, 3, string(arg[3]), data, contentFormat=42, blockSize=512)
+    println(coap.codeName(response.code))
+    if not response.success() then return 1 end
+    return 0
+end

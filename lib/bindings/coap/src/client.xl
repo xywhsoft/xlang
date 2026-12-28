@@ -14,11 +14,11 @@ func remaining(uint64 deadline) as int
     return int(deadline - now)
 end
 
-// Only the Block2 client can interpret a partial representation.
-func validateResponse(Message message, bool blockwise)
+// Each blockwise operation accepts only the option it knows how to process.
+func validateResponse(Message message, int blockOption)
     for i in range(message.optionCount())
         int number = message.optionNumber(i)
-        if number == 23 and blockwise
+        if number == 23 and blockOption == 23
             int block = blockValue(message)
             int size = 16 << (block & 7)
             if message.payload.length > size or ((block & 8) != 0 and message.payload.length != size)
@@ -26,6 +26,11 @@ func validateResponse(Message message, bool blockwise)
             end
             continue
         end
+        if number == 27 and blockOption == 27
+            blockValue(message, 27)
+            continue
+        end
+        if number == 292 then throw ValueError "coap: unexpected Request-Tag in response" end
         if (number & 1) != 0 then throw ValueError "coap: unsupported critical response option " + string(number) end
         int size = message.optionData(i).length
         if number == 4 and (size < 1 or size > 8) then throw ValueError "coap: invalid ETag" end
@@ -34,14 +39,15 @@ func validateResponse(Message message, bool blockwise)
     end
     message.uintValue(12)
     message.uintValue(14)
-    if blockwise
+    if blockOption == 27 then message.uintValue(60) end
+    if blockOption == 23
         message.uintValue(28)
         if message.values(4).length > 1 then throw ValueError "coap: repeated response ETag" end
     end
 end
 
 func perform(UdpSocket channel, NetAddress address, Message outgoing, bytes wire, uint64 deadline, int retries,
-             bool blockwise=false, Message? previous=null) as Message
+             int blockOption=0, Message? previous=null) as Message
     auto status = channel.wait(UdpWait.open, remaining(deadline))
     if status == NetStatus.timeout then throw TimeoutError "coap: UDP open timed out" end
     if status != NetStatus.ok then throw IOError "coap: UDP open failed" end
@@ -100,7 +106,7 @@ func perform(UdpSocket channel, NetAddress address, Message outgoing, bytes wire
             continue
         end
         try
-            validateResponse(value, blockwise)
+            validateResponse(value, blockOption)
         catch ValueError caught
             if value.kind == 0 then sendWire(channel, header(3, 0, value.id, 0), deadline) end
             throw ValueError "coap: invalid or unsupported response options"
