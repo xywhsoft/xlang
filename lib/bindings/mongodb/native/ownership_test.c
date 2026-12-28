@@ -314,9 +314,109 @@ static void test_pool_wait(const char *uri)
     puts("MongoDB bounded pool ownership ok");
 }
 
-#ifdef XL_MONGO_TEST_POOL_ONLY
-int main(void)
+/* Keep this test independent of a running server. Do not pass a Windows
+ * CRT descriptor to a driver DLL that may use another descriptor table. */
+static int open_reader_fixture(const char *path, const uint8_t *data, size_t bytes)
 {
+#ifdef _WIN32
+    int fd = _open(path, _O_RDWR | _O_CREAT | _O_EXCL | _O_BINARY | _O_NOINHERIT,
+                   _S_IREAD | _S_IWRITE);
+    assert(fd >= 0 && _write(fd, data, (unsigned)bytes) == (int)bytes && !_lseek(fd, 0, SEEK_SET));
+#else
+    int fd = open(path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    assert(fd >= 0 && write(fd, data, bytes) == (ssize_t)bytes && !lseek(fd, 0, SEEK_SET));
+#endif
+    return fd;
+}
+
+static void test_transferred_descriptors(void)
+{
+    const char path[] = "xl-bson-reader-ownership.tmp";
+    const uint8_t json[] = "{\"qty\":32}";
+    bson_t expected = BSON_INITIALIZER;
+    assert(BSON_APPEND_INT32(&expected, "qty", 32));
+    for (int i = 0; i < 32; ++i) {
+        bool binary = !(i & 1), read_row = (i & 2) != 0;
+        int fd = binary ? open_reader_fixture(path, bson_get_data(&expected), expected.len)
+                        : open_reader_fixture(path, json, sizeof(json) - 1);
+        // Constructor failures leave the original usable, without advancing it.
+        fail_next = 1;
+        assert(!xl_bson_reader_take_fd(fd, 1024) && !fail_next);
+        fail_next = 1;
+        assert(!xl_json_reader_take_fd(fd) && !fail_next);
+        assert(!xl_bson_reader_take_fd(fd, 4));
+        void *input = binary ? xl_bson_reader_take_fd(fd, expected.len) : xl_json_reader_take_fd(fd);
+        assert(input);
+        int extra = mongo_input_copy_fd(fd);
+        assert(extra >= 0);
+        mongo_input_close_fd(extra);
+#ifdef _WIN32
+        HANDLE original = (HANDLE)_get_osfhandle(fd);
+        assert(original != INVALID_HANDLE_VALUE);
+#endif
+        bson_t saved = BSON_INITIALIZER;
+        if (read_row) {
+            int rc = binary ? xl_bson_reader_next(input, &saved, NULL, NULL)
+                            : xl_json_reader_next(input, &saved, NULL, NULL);
+            assert(rc == 1);
+        }
+        if (binary) xl_bson_reader_close(input);
+        else xl_json_reader_close(input);
+#ifdef _WIN32
+        DWORD flags;
+        assert(!GetHandleInformation(original, &flags) && GetLastError() == ERROR_INVALID_HANDLE);
+#else
+        assert(fcntl(fd, F_GETFD) < 0 && errno == EBADF);
+#endif
+        if (read_row) assert(bson_equal(&expected, &saved));
+        bson_destroy(&saved);
+        if (binary) {
+            // The driver opens and closes its own file in both environments.
+            bson_error_t err = {0};
+            bson_reader_t *sdk = bson_reader_new_from_file(path, &err);
+            assert(sdk);
+            bool eof = false;
+            const bson_t *row = bson_reader_read(sdk, &eof);
+            assert(row && !eof && bson_equal(&expected, row));
+            assert(bson_reader_tell(sdk) == (int64_t)expected.len);
+            assert(!bson_reader_read(sdk, &eof) && eof);
+            bson_reader_destroy(sdk);
+            MongoBsonInput *file = xl_bson_reader_file(path, expected.len, 0);
+            bson_t copy = BSON_INITIALIZER;
+            assert(file && xl_bson_reader_next(file, &copy, NULL, NULL) == 1);
+            assert(xl_bson_reader_tell(file) == expected.len && bson_equal(&copy, &expected));
+            assert(xl_bson_reader_next(file, &copy, NULL, NULL) == 0);
+            xl_bson_reader_close(file);
+            bson_destroy(&copy);
+        }
+#ifndef _WIN32
+        int owned = open(path, O_RDONLY | O_CLOEXEC);
+        assert(owned >= 0);
+        if (binary) {
+            bson_reader_t *sdk = bson_reader_new_from_fd(owned, true);
+            assert(sdk);
+            bson_reader_destroy(sdk);
+        } else {
+            bson_json_reader_t *sdk = bson_json_reader_new_from_fd(owned, true);
+            assert(sdk);
+            bson_json_reader_destroy(sdk);
+        }
+        assert(fcntl(owned, F_GETFD) < 0 && errno == EBADF);
+#endif
+        assert(!remove(path));
+    }
+    bson_destroy(&expected);
+}
+
+#ifdef XL_MONGO_TEST_POOL_ONLY
+int main(int argc, char **argv)
+{
+    if (argc == 2 && !strcmp(argv[1], "--readers")) {
+        assert(mongo_initialize());
+        test_transferred_descriptors();
+        puts("MongoDB owned descriptors and SDK file readers ok");
+        return 0;
+    }
     const char *uri = getenv("XLANG_MONGODB_URI");
     assert(uri && *uri && mongo_initialize());
     test_reader_handoff();
@@ -1576,6 +1676,7 @@ int mongo_test_ownership(void)
     test_field_branches();
     test_field_edits();
     test_json_streams();
+    test_transferred_descriptors();
     test_input_descriptors();
     test_reader_handoff();
     test_binary_streams();

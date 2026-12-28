@@ -301,6 +301,10 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/bson_owned_pipe.xl' in metadata['coverage']['tests']:
+            cases.update({'test/bson_owned_pipe.xl': 'MongoDB owned BSON pipe and limit ok',
+                          'test/json_owned_pipe.xl': 'MongoDB owned JSON pipe and error ok',
+                          'examples/scan_dispatches.xl': '2 ready, 1250 grams, 1 held'})
         if 'test/bson_pipe.xl' in metadata['coverage']['tests']:
             cases.update({'test/bson_pipe.xl': 'MongoDB bounded BSON pipe ok',
                           'test/json_pipe.xl': 'MongoDB JSON pipe and errors ok',
@@ -2413,11 +2417,13 @@ def main():
             if args.name == 'mongodb':
                 if case == 'examples/catalog_budget.xl':
                     failure['storage_budget'] = True
-                elif case == 'test/bson_pipe.xl':
+                elif case in ('test/bson_pipe.xl', 'test/bson_owned_pipe.xl'):
                     failure['stdin'] = (b'\x0e\0\0\0\x10qty\0\r\n\x1a\0\0'
                                         b'\x05\0\0\0\0\x0f\0\0\0')
-                elif case == 'test/json_pipe.xl':
+                elif case in ('test/json_pipe.xl', 'test/json_owned_pipe.xl'):
                     failure['stdin'] = '{"tag":"甲乙"}\n{"tag":'.encode('utf-8')
+                elif case == 'examples/scan_dispatches.xl':
+                    failure['stdin'] = '{"state":"ready","grams":750}\n{"state":"hold"}\n{"state":"ready","grams":500}\n'
                 elif case == 'examples/receive_pipe.xl':
                     failure['stdin'] = ('{"units":5}\n{"units":0}\n{"units":{"$numberLong":"12"}}\n'
                                         '{"units":"4"}\n')

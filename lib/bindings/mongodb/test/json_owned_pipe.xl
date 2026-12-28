@@ -1,0 +1,36 @@
+import mongodb
+
+func main(...)
+    int rejected = 0
+    for fd in [-1, 2147483648]
+        try
+            mongodb.JsonReader.takeFd(fd)
+        catch ValueError
+            rejected += 1
+        end
+        try
+            mongodb.BsonReader.takeFd(fd)
+        catch ValueError
+            rejected += 1
+        end
+    end
+    auto input = mongodb.JsonReader.takeFd(0)
+    auto saved = input.next()
+    if saved == null then throw RuntimeError "Expected JSON record" end
+    try
+        input.next()
+    catch ValueError
+        rejected += 1
+    end
+    auto domain, code = input.errorCodes()
+    assert domain != 0 and code != 0
+    input.close()
+    input.close()
+    try
+        input.next()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert saved.requireField("tag").asString() == "甲乙" and rejected == 6
+    println("MongoDB owned JSON pipe and error ok")
+end

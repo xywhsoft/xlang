@@ -1,0 +1,36 @@
+import mongodb
+
+// This command owns stdin until EOF. Count only packages cleared for dispatch.
+func main(...)
+    auto input = mongodb.JsonReader.takeFd(0)
+    int ready = 0
+    int held = 0
+    int mass = 0
+    try
+        while true
+            auto parcel = input.next()
+            if parcel == null then break end
+            try
+                if parcel.requireField("state").asString() == "ready" then
+                    auto grams = parcel.requireField("grams")
+                    if grams.kind() != mongodb.BSON_TYPE_INT32 and grams.kind() != mongodb.BSON_TYPE_INT64 then
+                        throw ValueError "Weight must be an integer in grams"
+                    end
+                    int weight = int(grams.coerceInt64())
+                    if weight <= 0 or mass > 9223372036854775807 - weight then
+                        throw ValueError "Weight outside the dispatch range"
+                    end
+                    ready += 1
+                    mass += weight
+                else
+                    held += 1
+                end
+            finally
+                parcel.close()
+            end
+        end
+    finally
+        input.close()
+    end
+    println(string(ready) + " ready, " + string(mass) + " grams, " + string(held) + " held")
+end

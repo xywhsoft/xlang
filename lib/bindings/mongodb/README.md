@@ -733,6 +733,13 @@ hello 和 errorMessage，内容可能包含业务数据，避免直接写日志�
   文件打开成功后由 `next()` 单独检查文档，解析失败时不回退。无效路径参数、
   负偏移或超出范围的长度上限会抛出 `ValueError`。分配读取器失败抛出 `RuntimeError`。
 - `JsonReader.fromFd(fd)` 与 `BsonReader.fromFd(fd, maxDocumentBytes=16777216)` 从当前位置读取阻塞式文件或管道。传 0 读取标准输入。Windows 传同一 C 运行库的文件描述符，不可传系统句柄。绑定复制描述符，关闭时只释放副本。原描述符可先关闭。两者共享底层读位置，请勿交替使用其他缓冲流或多个读取器。Linux 拒绝非阻塞描述符，Windows 的副本启用二进制模式。
+- `JsonReader.takeFd(fd)` 和 `BsonReader.takeFd(fd, maxDocumentBytes=16777216)` 接管原描述符。构造失败时仍由调用方负责关闭。成功后请勿再操作或关闭原描述符，即使读取报错也是如此。读取器关闭时会同时关闭原描述符和工作副本，即使尚未开始读取。需要保留标准输入时请用 `fromFd(0)`。
+- [按发货单汇总重量](examples/scan_dispatches.xl)独占标准输入，逐条读 JSON。仅累加状态为 `ready` 的包裹，其余计入暂缓。待发货重量必须是正整数克，累计重量不能超过 64 位有符号整数上限。示例不连接数据库。在范例目录运行以下命令，输出为 `2 ready, 1250 grams, 1 held`。
+
+  ```powershell
+  '{"state":"ready","grams":750}', '{"state":"hold"}', '{"state":"ready","grams":500}' | xl run scan_dispatches.xl
+  ```
+
 - 这两种读取器都不支持 `reset()`。JSON 解析器可能预读后续记录，提前关闭会丢弃预读数据。BSON 先读取四字节长度，按单条记录限制读取，遇到超限或截断会停止。`tell()` 从本次打开时的 0 开始计数，只计入验证完成的记录。发生错误后不能把该计数当作描述符的实际偏移。
 - `JsonReader(text)` 复制 UTF-8 输入。`JsonReader.fromFile(path)` 打开文件并在关闭时释放文件句柄。Windows 上，非 ASCII 文件名由适配层以宽字符打开，避免将一个 C 运行库的文件描述符传给另一个运行库。
 - `JsonReader(null, input, bufferSize)` 通过同步回调按需取字节。容量为 1 字节到 16 MiB，默认 4096。允许短读、跨块的 UTF-8 字符和长于缓冲区的记录。空字节串表示输入结束，之后不会再次调用。输入源由调用者管理。缓冲区大小不限制单份文档的总长度。

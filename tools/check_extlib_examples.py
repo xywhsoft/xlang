@@ -183,6 +183,7 @@ OFFLINE = {
         'scan_relay': 'A17 received 18 units',
         'merge_scans': 'A17 2 scans 18 units',
         'scan_lot': 'Lot 0042 price 12.50',
+        'scan_dispatches': '2 ready, 1250 grams, 1 held',
         'receive_pipe': '2 deliveries, 17 units, 2 rejected',
         'retry_review': 'Check commit 1 retry transaction 1 review 1',
         'scan_labels': '15 pieces, 1 scan rejected',
@@ -473,6 +474,8 @@ def run_offline(cli, root, timeout, selected=None):
             stdin = None
             if name == 'yaml' and stem == 'manifest_pipe':
                 stdin = 'dock: A17\nunits: 24\n---\ndock: B03\nunits: 8\n'
+            elif name == 'mongodb' and stem == 'scan_dispatches':
+                stdin = '{"state":"ready","grams":750}\n{"state":"hold"}\n{"state":"ready","grams":500}\n'
             elif name == 'mongodb' and stem == 'receive_pipe':
                 stdin = '{"units":5}\n{"units":0}\n{"units":{"$numberLong":"12"}}\n{"units":"4"}\n'
             actual = check_output([cli, 'run', source], jit, jit_dir, expected, timeout, stdin=stdin)

@@ -1,0 +1,33 @@
+import mongodb
+
+// Same binary pipe as bson_pipe. Only the second reader takes ownership.
+func main(...)
+    int rejected = 0
+    try
+        mongodb.BsonReader.takeFd(0, 4)
+    catch ValueError
+        rejected += 1
+    end
+    auto first = mongodb.BsonReader.fromFd(0, 14)
+    auto item = first.next()
+    first.close()
+    if item == null then throw RuntimeError "Missing first record" end
+    auto rest = mongodb.BsonReader.takeFd(0, 14)
+    auto empty = rest.next()
+    assert empty != null and empty.size() == 0 and rest.tell() == 5
+    try
+        rest.next()
+    catch ValueError
+        rejected += 1
+    end
+    rest.close()
+    rest.close()
+    assert item.toBytes() == b"\x0e\0\0\0\x10qty\0\r\n\x1a\0\0"
+    try
+        rest.next()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 3
+    println("MongoDB owned BSON pipe and limit ok")
+end

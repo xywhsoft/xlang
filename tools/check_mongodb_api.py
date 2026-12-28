@@ -859,6 +859,11 @@ def main():
         if not required <= set(re.findall(r'\bbson_\w+', symbols.decode('utf-8', 'replace'))):
             raise ValueError('Missing bounded BSON or platform JSON constructor')
         report['descriptorReaderImports'] = sorted(required)
+    if 'test/bson_owned_pipe.xl' in metadata['coverage']['tests']:
+        transfer = {'xl_bson_reader_take_fd', 'xl_json_reader_take_fd'}
+        if not transfer <= checked or 'descriptorReaderImports' not in report:
+            raise ValueError('Missing BSON or JSON descriptor ownership route')
+        report['descriptorTransfers'] = sorted(transfer)
     field_spans = {'xl_bson_fields_first_case', 'xl_bson_find_span', 'xl_bson_dup_utf8',
                    'xl_bson_decimal_span', 'xl_bson_regex_span'}
     if field_spans & checked:

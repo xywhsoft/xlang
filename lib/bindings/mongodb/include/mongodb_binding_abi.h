@@ -285,6 +285,7 @@ int xl_bson_reader_file_status(const char *, int, int64_t, char *, size_t, void 
 int xl_json_reader_file_status(const char *, char *, size_t, void **, unsigned int *, unsigned int *);
 void *xl_bson_reader_file(const char *, int, int64_t);
 void *xl_bson_reader_fd(int, int);
+void *xl_bson_reader_take_fd(int, int);
 void xl_bson_reader_close(void *);
 int xl_bson_input_copy(void *, int, xbytesview);
 int xl_bson_reader_next(void *, void *, XlBsonRead, void *);
@@ -294,6 +295,7 @@ bool xl_bson_reader_reset(void *);
 void *xl_json_reader_open(const char *, size_t, bool, int);
 void *xl_json_reader_file(const char *);
 void *xl_json_reader_fd(int);
+void *xl_json_reader_take_fd(int);
 void xl_json_reader_close(void *);
 bool xl_json_reader_reset(void *);
 int xl_json_reader_next(void *, void *, XlBsonRead, void *);

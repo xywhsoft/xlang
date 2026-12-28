@@ -115,8 +115,17 @@ static ssize_t BSON_CALL mongo_input_read_fd(void *context, uint8_t *buffer, siz
     return got;
 }
 
+/* The working descriptor is always a private binary duplicate. A transfer
+ * keeps the original open until reader destruction and commits only after
+ * the full constructor succeeds. Other constructors leave taken false. */
+typedef struct {
+    int fd;
+    bool taken;
+} MongoInputSource;
+
 typedef struct {
     bson_reader_t *reader;
+    MongoInputSource source;
     FILE *file;
     int fd;
     uint8_t *owned;
@@ -146,6 +155,7 @@ API void xl_bson_reader_close(void *handle)
     if (!input) return;
     if (input->reader) bson_reader_destroy(input->reader);
     else mongo_stream_release(input); /* never read, or construction failed */
+    if (input->source.taken) mongo_input_close_fd(input->source.fd);
     free(input->owned);
     free(input);
 }
@@ -241,6 +251,13 @@ API void *xl_bson_reader_fd(int fd, int limit)
     if (input->fd >= 0) return input;
     xl_bson_reader_close(input);
     return NULL;
+}
+
+API void *xl_bson_reader_take_fd(int fd, int limit)
+{
+    MongoBsonInput *input = xl_bson_reader_fd(fd, limit);
+    if (input) input->source = (MongoInputSource){fd, true};
+    return input;
 }
 
 API int xl_bson_input_copy(void *buffer, int capacity, xbytesview bytes)
@@ -376,6 +393,7 @@ API bool xl_bson_reader_reset(void *handle)
 
 typedef struct {
     bson_json_reader_t *reader;
+    MongoInputSource source;
     char *owned;
     size_t size;
     int capacity;
@@ -415,6 +433,7 @@ API void xl_json_reader_close(void *handle)
     if (input->file) fclose(input->file);
     if (input->owns_fd) mongo_input_close_fd(input->fd);
 #endif
+    if (input->source.taken) mongo_input_close_fd(input->source.fd);
     free(input->owned);
     free(input);
 }
@@ -485,6 +504,13 @@ API void *xl_json_reader_fd(int fd)
     if (input->reader) return input;
     xl_json_reader_close(input);
     return NULL;
+}
+
+API void *xl_json_reader_take_fd(int fd)
+{
+    MongoJsonInput *input = xl_json_reader_fd(fd);
+    if (input) input->source = (MongoInputSource){fd, true};
+    return input;
 }
 
 static void *mongo_json_file(const char *path, bson_error_t *error)
