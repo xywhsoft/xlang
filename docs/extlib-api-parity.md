@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MongoDB 稳定 API 配置
+
+[MongoDB 2.60.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-api-profiles-20261228.json)覆盖 212 个主程序，其中 62 个是范例。静态检查、JIT 和独立 AOT 均通过。[夜间导入](../lib/bindings/mongodb/examples/api_profile.xl)演示继承默认值、显式关闭严格模式和清除弃用检查。配置关闭后，派生配置仍能独立使用。
+
+组合测试检查了任务与默认配置的 81 种取值。两种优化级别的原生测试各检查 144 种组合。命令监控确认直连客户端保留显式的 `false`，连接池客户端清除弃用检查后省略对应字段。Linux 新版仍待验证。
+
+[第 147 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-147.json)完成两轮静态检查，共 475 个范例。15 个库的 292 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,393 项，含 467 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 146 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 PDF 压缩调色板
 
 [PDFio 2.21.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-palette-filters-20261228.json)覆盖 58 个主程序，其中 21 个是范例。静态检查、JIT 和独立 AOT 均通过。195 个上游函数中 146 个直接声明，49 个通过适配器调用。读取查找表的测试使用独立构造的 8 种预测设置，另测行长、截断、错误和恢复。[限制说明](../lib/bindings/pdf/README.md)列出支持的 TIFF 和 PNG 布局。Linux 新版仍待验证。
