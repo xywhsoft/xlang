@@ -49,6 +49,8 @@ def cases(package, work):
             args = " /drinks.vec"
         if package.name == "pkg.math" and source.name == "comparison.xl":
             args = " linux.csv"
+        if package.name == "pcap" and source.name == "exchange.xl":
+            args = " linux"
         yield source, expected, args
     if package.name == "vectordb":
         source, expected = reference_case(work)
@@ -59,8 +61,27 @@ def cases(package, work):
         yield source, expected, ""
 
 
-def prepare(work, package):
+def pcap_samples(work, files, fetch):
+    import io
+    from check_pcap_extlib import COUNT, NAMES, WHEEL, WHEEL_SHA, captures, reference, sections
+
+    dpkt = reference(work, fetch)
+    digests = {}
+    for name in NAMES:
+        data = b"".join(captures(dpkt, name))
+        reader = dpkt.pcapng.Reader if name.endswith("ng") else dpkt.pcap.Reader
+        if sum(1 for _ in reader(io.BytesIO(data))) != COUNT:
+            raise ValueError(f"Unexpected number of records in {name}")
+        files[name] = data
+        digests[name] = hashlib.sha256(data).hexdigest()
+    files["mixed.pcapng"] = sections(dpkt.pcapng)
+    return {"wheel": WHEEL, "wheelSha256": WHEEL_SHA, "packetsPerFile": COUNT,
+            "identicalOutputs": digests, "mixedSectionsSha256": hashlib.sha256(files["mixed.pcapng"]).hexdigest()}
+
+
+def prepare(work, package, fetch):
     tests, files, script = [], {}, [INIT]
+    reference = None
     env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
     if package.name == "embeddings":
         files["drinks.vec"] = (package / "examples/drinks.vec").read_bytes()
@@ -70,6 +91,11 @@ def prepare(work, package):
         files["inputs.json"] = (work / "inputs.json").read_bytes()
         script.append("cp /inputs.json inputs.json || failed inputs")
     for i, (source, expected, args) in enumerate(cases(package, work)):
+        exchange = package.name == "pcap" and source.name == "exchange.xl"
+        if exchange:
+            reference = pcap_samples(work, files, fetch)
+            for filename in [*reference["identicalOutputs"], "mixed.pcapng"]:
+                script.append(f"cp /{filename} {filename} || failed input-{filename}")
         name = f"test-{i}"
         target = work / name
         options = ["--target", "linux_x64", "--extlibs", package.parent]
@@ -92,6 +118,10 @@ def prepare(work, package):
             script.append(f"test ! -s current || failed {name}")
         if package.name == "pkg.math" and source.name == "comparison.xl":
             script.extend(["echo BEGIN-MATH-CSV", "cat linux.csv || failed math", "echo", "echo END-MATH-CSV"])
+        if exchange:
+            # Compare to the original fixtures, not the working copies.
+            for filename in reference["identicalOutputs"]:
+                script.append(f"cmp /{filename} linux-{filename} || failed output-{filename}")
         script.append(f"echo PASSED-{i}")
         base = work if source.is_relative_to(work) else ROOT
         tests.append({"source": source.relative_to(base).as_posix(), "sha256": sha(source),
@@ -99,7 +129,9 @@ def prepare(work, package):
         print(f"BUILT {source.name}", flush=True)
     script.extend(["echo ALL-PASSED", "poweroff -f", ""])
     files["test-init"] = "\n".join(script).encode("ascii")
-    return tests, files
+    if package.name == "pcap" and not reference:
+        raise RuntimeError("Missing pcap exchange fixture")
+    return tests, files, reference
 
 
 def run(work, qemu, tests, files):
@@ -136,8 +168,9 @@ def math_reference(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math"))
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap"))
     parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--fetch", action="store_true", help="Fetch the pinned dpkt wheel for pcap")
     parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
     parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
     args = parser.parse_args()
@@ -153,12 +186,15 @@ def main():
         "core_linux_guest.py", "core_device_guest.py")}
     if args.name == "pkg.math":
         builders["check_pkg_math_extlib.py"] = sha(ROOT / "tools/check_pkg_math_extlib.py")
+    if args.name == "pcap":
+        builders["check_pcap_extlib.py"] = sha(ROOT / "tools/check_pcap_extlib.py")
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     guest["clangSha256"] = sha(CLANG)
     package, sources = stage(work, args.name)
-    tests, files = prepare(work, package)
+    tests, files, reference = prepare(work, package, args.fetch)
     log_hash = run(work, qemu, tests, files)
-    reference = math_reference(work) if args.name == "pkg.math" else None
+    if args.name == "pkg.math":
+        reference = math_reference(work)
     if compiler_identity() != compiler or any(tree(PACKAGES / k) != v for k, v in sources.items()):
         raise RuntimeError("Bindings or compiler changed during verification")
     if any(sha(ROOT / "tools" / name) != expected for name, expected in builders.items()):
@@ -170,6 +206,9 @@ def main():
               "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output"]}
     if reference:
         report["reference"] = reference
+    if args.name == "pcap":
+        report["checks"].append("dpkt captures, mixed sections and six byte-exact Linux PCAP and PCAPNG rewrites")
+    if args.name == "pkg.math":
         report["checks"].append("Linux statistical and vector results vs Python fsum, statistics, hypot and dist")
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} Linux AOT cases for {args.name}")

@@ -1,0 +1,121 @@
+{
+  "name": "pcap",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/records.xl": "085de006efe0b60374f2da5b9c2593957e8116bd296c67f3783452a038d4d553",
+    "README.md": "86a4409220679efe897f8bb06c9493f87fc36d6910795bcfe9f9620835fb42f9",
+    "src/format.xl": "e35c94049b6fff80098d6c2b2217b2a17731a01e5019041a1a20ad536742cf24",
+    "src/legacy.xl": "61ce8a790d379921b5cf49fe8f76a6feaabff9aaea18bcb070d094dc1684d64e",
+    "src/reader.xl": "240b54f2cd435b0a3a6df5568944db2106730ffff54a3ae927f4201359dc5145",
+    "src/writer.xl": "0faa6326c2dce6ab1864f81a5a5c4097e73bcbd33082f51c2ceb4b1e0205c2fc",
+    "test/errors.xl": "c8e1ae84fd966790b0465376db1b54a6e95f90641b9ee37a5fd15c039d18972d",
+    "test/exchange.xl": "fe76b25e9640ef79f28fd6750e156621f2a35f7a094d548c44650a439b4d926c",
+    "test/files.xl": "4117e74ce67079a3317320a6e74f6fa336df85a5ee103e1dded29d87bf945872",
+    "xlang.package.json": "4eb836ae688a647ab105b3117b2ac72f7fe52ae86bae07f05c40161a3f839ced"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_pcap.xl",
+      "sha256": "db0dd2335d4311d4c837de48ddc35392aeb6f62d7a598975272256b328ffe103",
+      "elfSha256": "3013c114a2e3cea9aaf5ab3e256366a5095495abba190fd129ee92984a5faec9",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pcap/examples/records.xl",
+      "sha256": "085de006efe0b60374f2da5b9c2593957e8116bd296c67f3783452a038d4d553",
+      "elfSha256": "2250d3f471a7009ff78d96b793257ba94dea9059c1810bbd74e2519cc9a23906",
+      "stdoutSha256": "5eb6032b92f725283f2e82514341af281593c7d7fbf91e5ead0a5d79d9a7893b"
+    },
+    {
+      "source": "extlibs/pcap/test/errors.xl",
+      "sha256": "c8e1ae84fd966790b0465376db1b54a6e95f90641b9ee37a5fd15c039d18972d",
+      "elfSha256": "f86842cf3a685b8d511b4fde6b0604638cdb16a82a6903d353400bc77b207af5",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pcap/test/exchange.xl",
+      "sha256": "fe76b25e9640ef79f28fd6750e156621f2a35f7a094d548c44650a439b4d926c",
+      "elfSha256": "64813c81bc0d959ca1af195a80713632629fdc82614141ff6234ff5ee365fdc6",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pcap/test/files.xl",
+      "sha256": "4117e74ce67079a3317320a6e74f6fa336df85a5ee103e1dded29d87bf945872",
+      "elfSha256": "e38929ffe6825c3e6a4ec332b4f75273c1da556011043f2e27a2a5b9c84f1df7",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/pcap/01_identify_the_pcap_timestamp_format.xl",
+      "sha256": "081ca775f51a2b33070e3583285203976c27eec235b95775de830e833b214df9",
+      "elfSha256": "91616bec98a3acdceca1aafc28822dd43ed775392f521d40947b0b64a5174f91",
+      "stdoutSha256": "ae0c26bc6ae4e8f9977977ee988dd50afcca07d06453d10a81db8ae1a25c4267"
+    },
+    {
+      "source": "examples/learn/extlibs/pcap/02_read_mac_addresses_and_ethertype.xl",
+      "sha256": "381e0d6df23a55293512ad49c313fcb7e00c15521f75d877aadfc26f7b4f235d",
+      "elfSha256": "389cc15819ad0af3f74b36799c968687b0e4d4b522ba71568e201ff814481bab",
+      "stdoutSha256": "296620e1c5134fd68df20de083f30c65e94aa500c66c2a1a5aae0a2973b00c01"
+    },
+    {
+      "source": "examples/learn/extlibs/pcap/03_read_ipv4_addresses_and_protocol.xl",
+      "sha256": "af2ddc884028411805c5afa6cd2d8e9badd01d545c02ee76b3d226cc8472226a",
+      "elfSha256": "4ba33894aedbf2c9cdb7c24816b80c256b9bf394e1ad02774dcf64e75e3c4c77",
+      "stdoutSha256": "8463c67fb2eb930b9d3a850afd9e64bf2d73e7e5ebf1e74547403bd6041b4b19"
+    },
+    {
+      "source": "examples/learn/extlibs/pcap/04_read_tcp_ports_and_flags.xl",
+      "sha256": "d74eae11cfb7187183f7d3056d6c9aa592908adbb6eeb75c21be561b83b6e4b2",
+      "elfSha256": "d39a92a1e1f1b8736887082266103120e115d186023efb0740d4b4f404ea26de",
+      "stdoutSha256": "a9d6fa8ae080cca68c6022fe07aa294cec68967ab2c42e9f98413615d41b2df7"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_linux_aot.py": "128512f501e280fd62a832a6166e1a0955c50cea2718dc8c34ed31d6b52cfa6a",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "check_dataframe_extlib.py": "30ee588dcd6c226301fb00cbd5dce1673239f75ae0c3ebbbbb0c396df4c6738c",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "check_pcap_extlib.py": "8c7deb3ae6eaf94dfd5f98297e3d88b61666db7935451cd752b67f544604e7cf"
+  },
+  "serialSha256": "d0a8b2dbcd0987ba102f14eb83b749752484b965f4b7b6eb0a95fb45028723f5",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "dpkt captures, mixed sections and six byte-exact Linux PCAP and PCAPNG rewrites"
+  ],
+  "reference": {
+    "wheel": "dpkt-1.9.8-py3-none-any.whl",
+    "wheelSha256": "4da4d111d7bf67575b571f5c678c71bddd2d8a01a3d57d489faf0a92c748fbfd",
+    "packetsPerFile": 1024,
+    "identicalOutputs": {
+      "le-us.pcap": "03b8fd58d19874da08692384e6600c18f27f21cde11f7aaa49ab55e0fe94f303",
+      "le-ns.pcap": "8b858f97f6e7645810c3edc94fc9bb1ffd3de8b8d56a21ce93749056de8c7289",
+      "be-us.pcap": "0c36eafaaa5fa80a436519989c61d04dab66b767ca72c4e2d25ab6a0392ef12c",
+      "be-ns.pcap": "696bee5557387443000e19926f6938a5e9efde050922e970eb96214d4b440019",
+      "le-ns.pcapng": "d61e94f8f35d3a246a02ef2f28dd6661c219ee395f23fe8c264b68937d2e032a",
+      "be-us.pcapng": "9e674a69ae6493d380d79579c7fb8e30ced4772fd74b31ea19e56a90c99436e9"
+    },
+    "mixedSectionsSha256": "4e9d5456f627b2619b54225dae83bf765dfefd5ed1d588f3fdba96f3646d9036"
+  }
+}

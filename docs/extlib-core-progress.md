@@ -62,7 +62,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。下一批复查 Linux 离线抓包文件互操作。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。下一批完善 tokenizers 批量编码和动态填充。
 
 ### 原生机器学习包设计
 
@@ -236,6 +236,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 网络协议候选
 
+[pcap 2.0.1](../lib/bindings/pcap/README.md) 另通过 [Linux x64 的 9 个入口](../dev/release-materials/provenance/core-network-pcap-linux-x64-20261228.json)。在 Windows 上交叉编译 ELF，用隔离的 Linux 虚拟机执行离线测试。dpkt 构造六种布局共 6,144 条记录，逐份比对写出字节，样本摘要也与 Windows 记录一致。另验证混合字节序、多个接口、截短数据和取消写入。可用 `python -B tools/check_core_linux_aot.py pcap --work E:/xlang-dev-materials/core-extlibs --fetch` 复查。Linux 本机 JIT 和大文件性能待验证。
+
 [coap 2.1.0](../lib/bindings/coap/README.md) 支持 GET 分块读取和服务端按块应答，同一次下载保持端口并限制总时间与正文大小。Windows x64 的[14 个入口](../dev/release-materials/provenance/core-network-coap-block2-win-x64-20261228.json)通过检查、JIT、AOT 和重复归档比对。两种执行方式各从 aiocoap 读取 69 块共 70,013 字节，反向提供 33 块共 4,097 字节，均逐字节一致。IPv6 回环另验块大小协商、重复 CON、ETag 或格式变化、错序、超时恢复和单报文兼容性。尚未支持 Block1 上传和 DTLS。
 
 [upnp 2.0.0](../lib/bindings/upnp/README.md) 支持从指定 HTTP 端点读取设备描述、嵌入式服务与 SCPD，按声明顺序发出 SOAP 动作并解析结果和错误。运行 `python -B tools/check_upnp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查，依赖 xml.etree 1.0.0。
@@ -268,7 +270,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 [pcap 2.0.1](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
-[9 个入口](../dev/release-materials/provenance/core-network-pcap-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏、写入取消和解析失败后旧字段的清理。两次源码归档相同。后续验证 Linux、较大文件性能和更多 PCAPNG 选项的保留。
+[9 个入口](../dev/release-materials/provenance/core-network-pcap-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏、写入取消和解析失败后旧字段的清理。两次源码归档相同。后续验证较大文件性能和更多 PCAPNG 选项的保留。
 
 [ntp 2.0.0](../lib/bindings/ntp/README.md) 用纯 xlang 实现 NTP v3/v4 单播查询，支持 IPv4、IPv6、对端和原始时间戳匹配、跨纪元时间还原、往返延迟和时钟偏差估算。保留 3 个旧接口。运行 `python -B tools/check_ntp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
 
