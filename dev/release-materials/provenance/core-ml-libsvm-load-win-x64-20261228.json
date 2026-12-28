@@ -1,0 +1,88 @@
+{
+  "name": "libsvm",
+  "platform": "win_x64",
+  "upstreamSha256": "fb90fe1cfa257af59d24cb96c4c033e4541d384952227faa4fbe014eb7e0ac9f",
+  "upstreamVersion": "3.36",
+  "nativeSha256": "4e4bdaf9416a0da1818aba224785248cfed35ef7b4426cd3e81efdcc8de28d00",
+  "archive": "C:/xlang-dev-materials/core-extlibs/libsvm-win_x64-vkfo6dqd/libsvm-win_x64.zip",
+  "archiveSha256": "482d5731deb7abf736e1355cac199701d2c1e6c65ba811d659a31e622b0b3769",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/classify.xl": "847833e69767c043a189b792fba1d204090df3871c31c73226ac5684de8a6cf5",
+    "examples/reload.xl": "40f1b8ba8caadb0ae0221ac0b2a6efc2954dbda7426ae843ec24267758009a76",
+    "include/xl_libsvm.h": "bbbdc66ba39c732e3cf5099d25a9e20bdc96a60988b895b6309d1da8cc1484f8",
+    "native/binding.cc": "8225e50d04cd5032d1cd7f7f12db2e2695810e998e7c7e157beec4aae3644f48",
+    "native/model_io.h": "54d87d0ac32531ad2e9f036d20bd38372298413544b1c7eb199424d5624d678a",
+    "README.md": "0dbcdb35febc0063ca0e86aad84c983f470195ac0a6bbec60a5e802439eb0063",
+    "src/libsvm.xl": "10eeef0e6842ccda99fa7c94f84ae3d1fbaf9dc132a6b2d499f4cc5866516e6d",
+    "test/errors.xl": "fb1d67a2f40b06a72237a8e24f2220b126aefa6df9fd31dc7a079cf0578aa762",
+    "test/import.xl": "3f9c83be1f2981b03c5dd5f0135a8016e48814ec75af61bee708c34f603441b2",
+    "test/model_export.xl": "5359e730478ab9bad399174c265d242cf2fb1eaa853d3eb9cf030638859df101",
+    "test/tasks.xl": "948343557fc82fd9b6d53f73274373ed2372bc94961b69e27393560609e6b8b8"
+  },
+  "tests": [
+    {
+      "source": "extlib_libsvm.xl",
+      "sha256": "1c5f537a06d7d0a466dc644c5a66190883421b8674f793da1e7f460805860513"
+    },
+    {
+      "source": "classify.xl",
+      "sha256": "847833e69767c043a189b792fba1d204090df3871c31c73226ac5684de8a6cf5"
+    },
+    {
+      "source": "reload.xl",
+      "sha256": "40f1b8ba8caadb0ae0221ac0b2a6efc2954dbda7426ae843ec24267758009a76"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "fb1d67a2f40b06a72237a8e24f2220b126aefa6df9fd31dc7a079cf0578aa762"
+    },
+    {
+      "source": "import.xl",
+      "sha256": "3f9c83be1f2981b03c5dd5f0135a8016e48814ec75af61bee708c34f603441b2"
+    },
+    {
+      "source": "model_export.xl",
+      "sha256": "5359e730478ab9bad399174c265d242cf2fb1eaa853d3eb9cf030638859df101"
+    },
+    {
+      "source": "tasks.xl",
+      "sha256": "948343557fc82fd9b6d53f73274373ed2372bc94961b69e27393560609e6b8b8"
+    },
+    {
+      "source": "01_compare_rbf_scores.xl",
+      "sha256": "af686785e4b5a2cf5d7032acb2143887c16e1a266bdeb7bcfa5717e7299b7b2b"
+    },
+    {
+      "source": "02_measure_hinge_loss.xl",
+      "sha256": "5844bc79e0aaf31c4d698db97ccc1da131f197bcdce0cc1a517a19d72d83e547"
+    },
+    {
+      "source": "reference_import.xl",
+      "sha256": "6d394051ada39151fbfac1ab7ed1b7b0ad111466555b355f1136925dabe7e81f"
+    }
+  ],
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "svm-predict",
+    "svm-train: 4 probability-enabled models, C-SVC and epsilon-SVR, linear and RBF",
+    "128 svm-predict comparisons per mode, exact labels and SVR tolerance 1e-10",
+    "identical svm-predict output after JIT and AOT re-export of all four models",
+    "byte-identical package in second directory with shared dependency cache"
+  ],
+  "installed": false,
+  "builders": {
+    "check_ml_extlibs.py": "8d494e0791a7a128bd3d7624480c8d636f2d9f54f5a48f85ad330674854a5535",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "rebuild": {
+    "archive": "C:/xlang-dev-materials/core-extlibs/libsvm-win_x64-repeat-43ldr9k4/libsvm-win_x64.zip",
+    "archiveSha256": "482d5731deb7abf736e1355cac199701d2c1e6c65ba811d659a31e622b0b3769"
+  }
+}

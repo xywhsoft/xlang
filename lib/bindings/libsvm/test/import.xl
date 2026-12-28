@@ -1,0 +1,104 @@
+import libsvm
+
+func reject(string filename, string text, int dimensions = 2, int limit = 10000)
+    assert file.writeBytes(filename,string.bytes(text))
+    try
+        auto broken = libsvm.load(filename,dimensions,maxBytes=limit)
+        broken.close()
+        assert false, "invalid model"
+    catch IOError problem
+    end
+end
+
+func main(...) as int
+    string folder = dir.temp(prefix="svm-model-")
+    string name = path.join(folder,"分类和回归.model")
+    try
+        try
+            auto missing = libsvm.load(name,2)
+            missing.close()
+            assert false, "missing file"
+        catch IOError problem
+        end
+        for kernel in ["linear","rbf"]
+            for task in ["C_SVC","EPSILON_SVR"]
+                auto trained = libsvm.Model(3,task,kernel,cost=10.0)
+                trained.add(2.0,[-1.000000000123,0.0,0.0])
+                trained.add(5.0,[0.0,1.2,0.0])
+                trained.add(9.0,[1.000000000654,0.0,0.0])
+                trained.train()
+                trained.save(name)
+                auto row = [0.875,0.0,0.0]
+                float expected = trained.predict(row)
+                int count = trained.supportCount()
+                trained.close()
+                auto loaded = libsvm.load(name,3)
+                assert loaded.supportCount() == count
+                assert loaded.predict(row) == expected
+                try
+                    loaded.train()
+                    assert false, "loaded models are fitted"
+                catch RuntimeError problem
+                end
+                try
+                    loaded.add(1.0,row)
+                    assert false, "loaded models are immutable"
+                catch RuntimeError problem
+                end
+                try
+                    loaded.predict([1.0,0.0])
+                    assert false, "wrong query width"
+                catch ValueError problem
+                end
+                try
+                    loaded.save(folder)
+                    assert false, "cannot replace a directory"
+                catch RuntimeError problem
+                end
+                loaded.save(name)
+                loaded.close()
+                loaded.close()
+                auto again = libsvm.load(name,3)
+                assert again.predict(row) == expected
+                again.close()
+            end
+        end
+
+        string head = "svm_type c_svc\nkernel_type linear\nnr_class 2\ntotal_sv 2\nrho 0\n"
+        string rest = "label 1 -1\nnr_sv 1 1\nSV\n"
+        string rows = "0.5 1:1 2:1\n-0.5 1:-1\n"
+        string ok = head + rest + rows
+        reject(name,ok,1)
+        reject(name,ok,2,16)
+        reject(name,"")
+        reject(name,head)
+        reject(name,ok+"0 1:1\n")
+        reject(name,head+"probA 1\n"+rest+rows)
+        reject(name,head+"rho 0\n"+rest+rows)
+        reject(name,head+"label 1 1\nnr_sv 1 1\nSV\n"+rows)
+        reject(name,head+"label 1 -1\nnr_sv 3 -1\nSV\n"+rows)
+        reject(name,head+"label 1 -1\nnr_sv 1 2\nSV\n"+rows)
+        reject(name,head+rest+"1 1:1\n")
+        for invalid in ["1 2:1 1:2","1 1:2 1:2","1 0:3","1 2:","1 1:2x","1 nan:1","1 1:inf","nan 1:2","1 1:1e999"]
+            reject(name,head+rest+invalid+"\n-1 1:1\n")
+        end
+        try
+            auto invalid = libsvm.load(name,2,maxBytes=0)
+            invalid.close()
+            assert false, "invalid budget"
+        catch ValueError problem
+        end
+        // A constant SVR can have zero support vectors.
+        string flat = "svm_type epsilon_svr\r\nkernel_type linear\r\nnr_class 2\r\ntotal_sv 0\r\nrho -3.5\r\nSV\r\n"
+        assert file.writeBytes(name,string.bytes(flat))
+        auto constant = libsvm.load(name,2)
+        assert constant.supportCount() == 0
+        assert constant.predict([1.0,2.0]) == 3.5
+        constant.save(name)
+        constant.close()
+    finally
+        if file.exists(name) then file.delete(name) end
+        assert dir.delete(folder)
+    end
+    return 0
+end

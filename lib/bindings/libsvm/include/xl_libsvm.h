@@ -5,6 +5,7 @@ extern "C" {
 #endif
 
 void *xl_svm_create(int width, int regression, int radial, double cost, double gamma, double epsilon);
+void *xl_svm_load(const char *path, int width, long long maxBytes);
 void xl_svm_close(void *owner);
 int xl_svm_add(void *owner, double target, const double *row, int width);
 int xl_svm_train(void *owner);

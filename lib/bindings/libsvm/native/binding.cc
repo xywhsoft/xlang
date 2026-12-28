@@ -1,5 +1,6 @@
 #include "xl_libsvm.h"
 #include "svm.h"
+#include "model_io.h"
 
 #include <cmath>
 #include <climits>
@@ -17,10 +18,11 @@ struct Model {
     // svm_train borrows node storage until svm_free_and_destroy_model.
     std::vector<Row> rows;
     std::vector<double> labels;
+    std::unique_ptr<model_io::Loaded> loaded;
     svm_model *trained = nullptr;
 
     ~Model() {
-        if (trained) svm_free_and_destroy_model(&trained);
+        if (trained && !loaded) svm_free_and_destroy_model(&trained);
     }
 
     bool encode(Row &out, const double *x, int n) const {
@@ -56,6 +58,18 @@ void *xl_svm_create(int width, int regression, int radial, double cost, double g
         p.eps = 0.001;
         p.cache_size = 64;
         p.shrinking = 1;
+        return model.release();
+    } catch (...) { return nullptr; }
+}
+
+void *xl_svm_load(const char *path, int width, long long maxBytes) {
+    if (!path || !*path || width <= 0 || maxBytes <= 0) return nullptr;
+    try {
+        auto model = std::make_unique<Model>();
+        model->width = width;
+        model->loaded = std::make_unique<model_io::Loaded>();
+        model->loaded->load(path, width, maxBytes);
+        model->trained = &model->loaded->view;
         return model.release();
     } catch (...) { return nullptr; }
 }
@@ -114,9 +128,7 @@ int xl_svm_export(void *owner, const char *path) {
     auto *m = static_cast<Model *>(owner);
     if (!m || !m->trained || !path || !*path) return 0;
     try {
-        // LIBSVM temporarily changes the numeric locale when saving.
-        static std::mutex writer;
-        std::lock_guard<std::mutex> guard(writer);
-        return svm_save_model(path, m->trained) == 0;
+        model_io::save(*m->trained, path);
+        return 1;
     } catch (...) { return 0; }
 }

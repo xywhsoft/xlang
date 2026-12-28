@@ -1,10 +1,16 @@
 extern "xl_svm_create" @no_raise func _create(c_int width, c_int regression, c_int radial, c_double cost, c_double gamma, c_double epsilon) as point
+extern "xl_svm_load" @no_raise func _load(string filename, c_int width, c_longlong maxBytes) as point
 extern "xl_svm_close" @no_raise func _close(point handle)
 extern "xl_svm_add" @header("xl_libsvm.h") @no_raise @c_array_group(2,2,1,"int",3) @c_array_input(2,0,"const double*","value") func _add(point handle, c_double target, array<c_double> row, int width) as c_int
 extern "xl_svm_train" @no_raise func _train(point handle) as c_int
 extern "xl_svm_support_count" @no_raise func _supportCount(point handle) as c_int
 extern "xl_svm_predict" @header("xl_libsvm.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const double*","value") func _predict(point handle, array<c_double> row, int width) as c_double
 extern "xl_svm_export" @no_raise func _exportFile(point handle, string filename) as c_int
+
+func fileName(string filename) as string
+    if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid model filename" end
+    return path.abs(filename)
+end
 
 export class Model
     private point handle
@@ -21,6 +27,15 @@ export class Model
         self.width = dimensions
         self.handle = _create(c_int(dimensions), c_int(int(task == "EPSILON_SVR")), c_int(int(kernel == "rbf")), c_double(cost), c_double(gamma), c_double(epsilon))
         if self.handle == null then throw RuntimeError "Cannot initialize LIBSVM" end
+    end
+
+    create(string trustedFile, int dimensions, int maxBytes = 67108864)
+        if dimensions <= 0 or dimensions > 2147483647 then throw ValueError "Invalid feature count" end
+        if maxBytes < 1 then throw ValueError "Invalid model file size limit" end
+        self.width = dimensions
+        self.handle = _load(fileName(trustedFile),c_int(dimensions),c_longlong(maxBytes))
+        if self.handle == null then throw IOError "Cannot load compatible LIBSVM model within limit" end
+        self.fitted = true
     end
 
     destroy()
@@ -79,9 +94,35 @@ export class Model
 
     func save(string filename)
         self.check(true)
-        if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid model filename" end
-        if int(_exportFile(self.handle, filename)) == 0 then throw RuntimeError "Cannot save model" end
+        string target = fileName(filename)
+        try
+            self.publish(target)
+        catch IOError problem
+            throw RuntimeError "Cannot save model"
+        end
     end
+
+    private func publish(string target)
+        auto temporary = file.temp(path.dir(target),"libsvm-",".tmp")
+        string staging = temporary.tempPath
+        bool published = false
+        try
+            if not temporary.keep() or not temporary.close() then throw RuntimeError "Cannot stage model" end
+            if int(_exportFile(self.handle, staging)) == 0 then throw RuntimeError "Cannot save model" end
+            if not file.replace(staging,target) then throw RuntimeError "Cannot publish model" end
+            published = true
+        finally
+            if not published
+                temporary.close()
+                if file.exists(staging) then file.delete(staging) end
+            end
+        end
+    end
+end
+
+// The LIBSVM sparse format omits trailing zero columns and the original width.
+export func load(string filename, int dimensions, int maxBytes=67108864) as Model
+    return Model(filename,dimensions,maxBytes)
 end
 
 // Preserve the original names and allow signed and fractional kernel inputs.

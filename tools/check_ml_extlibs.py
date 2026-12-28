@@ -69,7 +69,7 @@ EXPECTED = {
     "git": {"examples/history.xl": "main\n保存第一份笔记\ntea\n",
             "extlibs/git/02_compare_demonstration_hash.xl": "6\n40\ntrue\n"},
     "openvino": {"examples/relu.xl": "0.0\n0.5\n3.0\n"},
-    "libsvm": {"examples/classify.xl": "-1\n1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
+    "libsvm": {"examples/classify.xl": "-1\n1\n", "examples/reload.xl": "1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
     "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n", "examples/snapshot.xl": "10\n"},
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
     "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n"},
@@ -118,7 +118,7 @@ EXPECTED = {
     )},
 }
 EXPORTS = {
-    "libsvm": ("xl_svm_", "create add close train predict support_count export"),
+    "libsvm": ("xl_svm_", "create add close train predict support_count export load"),
     "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query size label distance free load save"),
     "faiss": ("xl_faiss_", "create close load save width lists inner trained probes count contains "
                            "remove train add search stride id score free"),
@@ -199,7 +199,7 @@ def upstream(name, cache, work, fetch):
                       (relative.startswith(("src/", "third_party/")) or relative in (
                           "config.h.in", "python/test/test_model.model", "python/test/test_ja_model.model")))
             if not is_header and not is_faiss and not is_spm and relative not in (
-                    notice, "svm.cpp", "svm.h", "svm-predict.c"):
+                    notice, "svm.cpp", "svm.h", "svm-predict.c", "svm-train.c"):
                 continue
             if not entry.isfile() or not (source / relative).resolve().is_relative_to(source):
                 raise ValueError(entry.name)
@@ -302,11 +302,12 @@ def build(name, source, work, cxx, fetch):
              "-shared", "-s", binding / "native/binding.cc", *units, *link,
              "-o", os.path.relpath(library, source)], source)
     if name == "libsvm":
-        command([cxx, *flags, source / "svm.cpp", source / "svm-predict.c",
-                 "-o", work / ("predict.exe" if WINDOWS else "predict")], work)
+        for cli in ("predict", "train"):
+            command([cxx, *flags, source / "svm.cpp", source / f"svm-{cli}.c",
+                     "-o", work / (cli + ".exe" if WINDOWS else cli)], work)
     spec = "native/" + library.name
     manifest = {
-        "name": name, "version": "2.1.0" if name == "hnswlib" else "2.0.0", "format": "xlang-package-1",
+        "name": name, "version": "2.1.0" if name in ("libsvm", "hnswlib") else "2.0.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": [f"src/{name}.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -315,6 +316,58 @@ def build(name, source, work, cxx, fetch):
     }
     (package / "xlang.package.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     return package, library
+
+
+def reference_svm(work):
+    """Generate models and reference predictions with the unmodified LIBSVM CLIs."""
+    rng = random.Random(5529)
+    rows = [[rng.randrange(-30, 31) / 10 for _ in range(4)] for _ in range(128)]
+    queries = [[rng.randrange(-30, 31) / 10 for _ in range(4)] for _ in range(32)]
+
+    def sparse(y, row):
+        return str(y) + "".join(f" {i}:{v}" for i, v in enumerate(row, 1) if v) + "\n"
+
+    (work / "predict.txt").write_text("".join(sparse(0, x) for x in queries), encoding="ascii")
+    lines = ["import libsvm", "func main(...) as int", "    string mode = string(arg[1])"]
+    for task in ("svc", "svr"):
+        def label(x):
+            if task == "svc":
+                return (-7, 3, 11)[x[:3].index(max(x[:3]))]
+            return 1.7 * x[0] - x[1] + x[2] * x[3]
+        train = "".join(sparse(label(x), x) for x in rows)
+        (work / "train.txt").write_text(train, encoding="ascii")
+        for kernel in ("linear", "rbf"):
+            key = task + "_" + kernel
+            args = ["-s", "0" if task == "svc" else "3", "-t", "0" if kernel == "linear" else "2"]
+            command([work / ("train.exe" if WINDOWS else "train"), "-q", "-b", "1", *args,
+                     "train.txt", key + ".model"], work)
+            command([work / ("predict.exe" if WINDOWS else "predict"), "-q", "predict.txt",
+                     key + ".model", key + ".txt"], work)
+            expected = list(map(float, (work / (key + ".txt")).read_text(encoding="ascii").splitlines()))
+            if len(expected) != len(queries) or not all(map(math.isfinite, expected)):
+                raise ValueError("Unexpected LIBSVM reference output")
+            lines.append(f'    auto {key} = libsvm.load("../{key}.model",4)')
+            for row, y in zip(queries, expected):
+                prediction = f"{key}.predict({json.dumps(row)})"
+                if task == "svc":
+                    lines.append(f"    assert {prediction} == {y!r}")
+                else:
+                    lines.append(f"    assert math.abs({prediction} - ({y!r})) < 1e-10")
+            lines.extend([f'    {key}.save(mode + "-{key}.model")', f"    {key}.close()"])
+    lines.extend(["    return 0", "end"])
+    source = work / "reference_import.xl"
+    source.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return source, ""
+
+
+def compare_import(work, case, mode):
+    for key in ("svc_linear", "svc_rbf", "svr_linear", "svr_rbf"):
+        reference = work / (key + ".txt")
+        output = case / (mode + "-" + key + ".txt")
+        command([work / ("predict.exe" if WINDOWS else "predict"), "-q", work / "predict.txt",
+                 mode + "-" + key + ".model", output.name], case)
+        if output.read_bytes() != reference.read_bytes():
+            raise ValueError(f"Predictions changed after {mode} re-export of {key}")
 
 
 def reference_search(work):
@@ -448,6 +501,8 @@ def fixtures(package, work):
         if lesson["path"].startswith(f"extlibs/{package.name}/"):
             expected = EXPECTED.get(package.name, {}).get(lesson["path"], lesson["stdout"])
             yield catalog.parent / lesson["path"], expected
+    if package.name == "libsvm":
+        yield reference_svm(work)
     if package.name == "hnswlib":
         yield reference_search(work)
     if package.name == "faiss":
@@ -483,6 +538,7 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         case_args = prepare(case, source) if prepare else []
         binary = case / ("test.exe" if WINDOWS else "test")
         command([XL, "check", source], case, env)
+        imported = source.name == "reference_import.xl"
         export = source.name == "model_export.xl"
         exchange = source.name == "interop.xl"
         if exchange:
@@ -493,6 +549,8 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
             command([probe, "produce", f"input.{extension}"], case, probe_env)
 
         def arguments(mode):
+            if imported:
+                return [mode]
             if export:
                 return [f"{mode}.model"]
             if exchange:
@@ -518,6 +576,9 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         if exchange:
             for mode in ("jit", "aot"):
                 command([probe, "inspect", f"{mode}.{extension}"], case, probe_env)
+        if imported:
+            compare_import(work, case, "jit")
+            compare_import(work, case, "aot")
         if export:
             compare_export(work, case, "jit", jit)
             compare_export(work, case, "aot", aot)
@@ -571,14 +632,18 @@ def main():
               "compiler": compiler, "sources": binding, "tests": tests,
               "checks": ["check", "JIT", "AOT"], "installed": False}
     if args.name == "libsvm":
-        report["checks"].append("svm-predict")
+        report["checks"].extend(["svm-predict",
+                                 "svm-train: 4 probability-enabled models, C-SVC and epsilon-SVR, linear and RBF",
+                                 "128 svm-predict comparisons per mode, exact labels and SVR tolerance 1e-10",
+                                 "identical svm-predict output after JIT and AOT re-export of all four models"])
+    if args.name in ("libsvm", "hnswlib"):
+        report["builders"] = {name: sha(ROOT / "tools" / name) for name in
+                              ("check_ml_extlibs.py", "check_core_extlibs.py")}
     if args.name == "hnswlib":
         report["checks"].extend(["exhaustive top-5 comparison after deletion: 3 spaces, 4 queries",
                                  "unmodified hnswlib v0.8.0 reads and writes native indexes in both directions",
                                  "257-point byte-identical graph round trip, deletion labels, growth and updates",
                                  "three metrics, empty graphs, bounded load, Unicode paths and invalid files"])
-        report["builders"] = {name: sha(ROOT / "tools" / name) for name in
-                              ("check_ml_extlibs.py", "check_core_extlibs.py")}
     if args.name == "faiss":
         report["checks"].extend(["native Faiss index exchange in both directions",
                                  "Flat and full-probe IVFFlat top-5 IDs and scores after deletion: L2 and IP, 24 queries each"])

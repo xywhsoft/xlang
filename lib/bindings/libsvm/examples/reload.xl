@@ -1,0 +1,19 @@
+import libsvm
+
+string folder = dir.temp(prefix="libsvm-example-")
+string name = path.join(folder, "分类器.model")
+try
+    auto training = libsvm.Model(2, kernel="linear")
+    training.add(-1.0, [-1.0, 0.0])
+    training.add(1.0, [1.0, 0.0])
+    training.train()
+    training.save(name)
+    training.close()
+
+    auto classifier = libsvm.load(name, 2)
+    println(int(classifier.predict([0.8, 0.0])))
+    classifier.close()
+finally
+    if file.exists(name) then file.delete(name) end
+    dir.delete(folder)
+end
