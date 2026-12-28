@@ -1,0 +1,2284 @@
+{
+  "workloadVersion": 3,
+  "toolchain": {
+    "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+    "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+    "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+  },
+  "extlibsSha256": "7dfa5809b28c1c2db93a14794220d4dfe7665d7aee47cc8a3493e06d6a1da9d6",
+  "images": 49,
+  "scenarios": 166,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 2324,
+  "allocationMedians": {
+    "all": 166,
+    "same": 115,
+    "extra": 51
+  },
+  "perPackage": {
+    "xacme": {
+      "all": 4,
+      "same": 1,
+      "extra": 3
+    },
+    "xcron": {
+      "all": 4,
+      "same": 4
+    },
+    "xhttp": {
+      "all": 28,
+      "extra": 16,
+      "same": 12
+    },
+    "xhttp-client": {
+      "all": 6,
+      "extra": 4,
+      "same": 2
+    },
+    "xhttp-policy": {
+      "all": 4,
+      "same": 4
+    },
+    "xhttp-server": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "ximap": {
+      "all": 4,
+      "same": 4
+    },
+    "xjwt": {
+      "all": 4,
+      "same": 4
+    },
+    "xllm": {
+      "all": 8,
+      "same": 6,
+      "extra": 2
+    },
+    "xllm-session": {
+      "all": 8,
+      "extra": 4,
+      "same": 4
+    },
+    "xmail": {
+      "all": 14,
+      "extra": 6,
+      "same": 8
+    },
+    "xmqtt": {
+      "all": 16,
+      "same": 12,
+      "extra": 4
+    },
+    "xoauth2": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xpop3": {
+      "all": 4,
+      "same": 4
+    },
+    "xredis": {
+      "all": 4,
+      "same": 4
+    },
+    "xrpc": {
+      "all": 4,
+      "same": 4
+    },
+    "xrudp": {
+      "all": 4,
+      "same": 4
+    },
+    "xsmtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xssh": {
+      "all": 4,
+      "same": 4
+    },
+    "xtp": {
+      "all": 4,
+      "same": 4
+    },
+    "xwork": {
+      "all": 4,
+      "same": 4
+    },
+    "xws": {
+      "all": 6,
+      "same": 4,
+      "extra": 2
+    },
+    "xws-client": {
+      "all": 2,
+      "same": 2
+    },
+    "xws-group": {
+      "all": 8,
+      "extra": 2,
+      "same": 6
+    },
+    "xws-server": {
+      "all": 6,
+      "same": 2,
+      "extra": 4
+    }
+  },
+  "changes": {
+    "xws-server/static/dispatch": [
+      [
+        [
+          388.462503,
+          35.0,
+          0.0
+        ],
+        [
+          546.041407,
+          35.0625,
+          0.0
+        ]
+      ],
+      [
+        [
+          373.468752,
+          34.992188,
+          0.0
+        ],
+        [
+          403.855469,
+          35.015625,
+          0.0
+        ]
+      ]
+    ],
+    "xws-server/static/dispatch_copy": [
+      [
+        [
+          528.939843,
+          35.015625,
+          0.0
+        ],
+        [
+          737.339061,
+          36.023438,
+          0.0
+        ]
+      ],
+      [
+        [
+          498.781252,
+          35.03125,
+          0.0
+        ],
+        [
+          398.859378,
+          36.015625,
+          0.0
+        ]
+      ]
+    ],
+    "xws-server/dynamic/dispatch": [
+      [
+        [
+          831.536721,
+          35.039062,
+          0.0
+        ],
+        [
+          847.571872,
+          35.015625,
+          0.0
+        ]
+      ],
+      [
+        [
+          490.089064,
+          35.023438,
+          0.0
+        ],
+        [
+          409.801568,
+          35.03125,
+          0.0
+        ]
+      ]
+    ],
+    "xws-server/dynamic/dispatch_copy": [
+      [
+        [
+          735.178124,
+          35.046875,
+          0.0
+        ],
+        [
+          849.124998,
+          36.023438,
+          0.0
+        ]
+      ],
+      [
+        [
+          423.067188,
+          35.03125,
+          0.0
+        ],
+        [
+          473.639846,
+          36.03125,
+          0.0
+        ]
+      ]
+    ]
+  },
+  "added": [
+    "xacme/resident/index",
+    "xacme/resident/missing",
+    "xhttp-server/dynamic/status",
+    "xhttp-server/static/status"
+  ],
+  "units": "Each result is [C, xlang]. Each item is [median microseconds, median XRT allocations, median XRT reallocations] per iteration.",
+  "warmResults": {
+    "xacme/resident/count": [
+      [
+        0.005469,
+        0.0,
+        0.0
+      ],
+      [
+        0.094531,
+        0.0,
+        0.0
+      ]
+    ],
+    "xacme/resident/id": [
+      [
+        0.044531,
+        0.0,
+        0.0
+      ],
+      [
+        1.020313,
+        1.0,
+        0.0
+      ]
+    ],
+    "xacme/resident/index": [
+      [
+        0.053125,
+        0.0,
+        0.0
+      ],
+      [
+        0.827344,
+        1.0,
+        0.0
+      ]
+    ],
+    "xacme/resident/missing": [
+      [
+        0.072656,
+        0.0,
+        0.0
+      ],
+      [
+        0.897656,
+        1.0,
+        0.0
+      ]
+    ],
+    "xcron/static/compile": [
+      [
+        0.125,
+        0.0,
+        0.0
+      ],
+      [
+        0.232812,
+        0.0,
+        0.0
+      ]
+    ],
+    "xcron/static/match": [
+      [
+        0.128906,
+        0.0,
+        0.0
+      ],
+      [
+        0.21875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xcron/dynamic/compile": [
+      [
+        0.125,
+        0.0,
+        0.0
+      ],
+      [
+        0.238281,
+        0.0,
+        0.0
+      ]
+    ],
+    "xcron/dynamic/match": [
+      [
+        0.128125,
+        0.0,
+        0.0
+      ],
+      [
+        0.224219,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/direct": [
+      [
+        0.271875,
+        0.0,
+        0.0
+      ],
+      [
+        23.134375,
+        21.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/match": [
+      [
+        0.2625,
+        0.0,
+        0.0
+      ],
+      [
+        2.238281,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot": [
+      [
+        3.957031,
+        3.0,
+        0.0
+      ],
+      [
+        192.378906,
+        118.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_cursor": [
+      [
+        4.038282,
+        3.0,
+        0.0
+      ],
+      [
+        74.067188,
+        37.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_text": [
+      [
+        4.0125,
+        3.0,
+        0.0
+      ],
+      [
+        35.716406,
+        26.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_match": [
+      [
+        3.946875,
+        3.0,
+        0.0
+      ],
+      [
+        14.260156,
+        5.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/find_fields": [
+      [
+        0.078125,
+        0.0,
+        0.0
+      ],
+      [
+        7.219531,
+        4.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/find_index": [
+      [
+        0.076563,
+        0.0,
+        0.0
+      ],
+      [
+        1.377344,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/find_bytes": [
+      [
+        0.075,
+        0.0,
+        0.0
+      ],
+      [
+        1.282813,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/find_value": [
+      [
+        0.125781,
+        0.0,
+        0.0
+      ],
+      [
+        7.582031,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/buffer": [
+      [
+        0.211719,
+        0.0,
+        0.0
+      ],
+      [
+        20.496093,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/snapshot_buffer": [
+      [
+        4.045312,
+        3.0,
+        0.0
+      ],
+      [
+        57.10625,
+        16.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/clone_buffer": [
+      [
+        4.026562,
+        3.0,
+        0.0
+      ],
+      [
+        35.407031,
+        5.0,
+        0.0
+      ]
+    ],
+    "xhttp/static/reuse_buffer": [
+      [
+        0.5375,
+        0.0,
+        0.0
+      ],
+      [
+        23.6,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/direct": [
+      [
+        0.283594,
+        0.0,
+        0.0
+      ],
+      [
+        23.375781,
+        21.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/match": [
+      [
+        0.278125,
+        0.0,
+        0.0
+      ],
+      [
+        2.1875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot": [
+      [
+        3.829688,
+        3.0,
+        0.0
+      ],
+      [
+        188.909375,
+        118.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_cursor": [
+      [
+        3.892188,
+        3.0,
+        0.0
+      ],
+      [
+        74.578125,
+        37.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_text": [
+      [
+        4.233594,
+        3.0,
+        0.0
+      ],
+      [
+        35.879687,
+        26.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_match": [
+      [
+        4.152344,
+        3.0,
+        0.0
+      ],
+      [
+        14.200781,
+        5.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/find_fields": [
+      [
+        0.077344,
+        0.0,
+        0.0
+      ],
+      [
+        7.196875,
+        4.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/find_index": [
+      [
+        0.079688,
+        0.0,
+        0.0
+      ],
+      [
+        1.221875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/find_bytes": [
+      [
+        0.079688,
+        0.0,
+        0.0
+      ],
+      [
+        1.364844,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/find_value": [
+      [
+        0.127344,
+        0.0,
+        0.0
+      ],
+      [
+        7.909375,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/buffer": [
+      [
+        0.203906,
+        0.0,
+        0.0
+      ],
+      [
+        21.226562,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/snapshot_buffer": [
+      [
+        3.927344,
+        3.0,
+        0.0
+      ],
+      [
+        57.299218,
+        16.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/clone_buffer": [
+      [
+        3.909375,
+        3.0,
+        0.0
+      ],
+      [
+        33.867969,
+        5.0,
+        0.0
+      ]
+    ],
+    "xhttp/dynamic/reuse_buffer": [
+      [
+        0.482031,
+        0.0,
+        0.0
+      ],
+      [
+        22.629687,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-client/static/open": [
+      [
+        219001.0,
+        99.0,
+        0.0
+      ],
+      [
+        214972.360937,
+        101.0,
+        0.0
+      ]
+    ],
+    "xhttp-client/static/open-tls": [
+      [
+        164696.379687,
+        9.0,
+        0.0
+      ],
+      [
+        172136.014063,
+        11.0,
+        0.0
+      ]
+    ],
+    "xhttp-client/static/stats": [
+      [
+        0.202344,
+        0.0,
+        0.0
+      ],
+      [
+        0.7,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-client/dynamic/open": [
+      [
+        157000.584375,
+        99.0,
+        0.0
+      ],
+      [
+        170876.932031,
+        101.0,
+        0.0
+      ]
+    ],
+    "xhttp-client/dynamic/open-tls": [
+      [
+        120445.264062,
+        9.0,
+        0.0
+      ],
+      [
+        118622.06875,
+        11.0,
+        0.0
+      ]
+    ],
+    "xhttp-client/dynamic/stats": [
+      [
+        0.210156,
+        0.0,
+        0.0
+      ],
+      [
+        0.685937,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-policy/static/replay": [
+      [
+        0.838281,
+        0.0,
+        0.0
+      ],
+      [
+        1.399219,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-policy/static/cache": [
+      [
+        0.134375,
+        0.0,
+        0.0
+      ],
+      [
+        0.55625,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-policy/dynamic/replay": [
+      [
+        0.769531,
+        0.0,
+        0.0
+      ],
+      [
+        1.271875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-policy/dynamic/cache": [
+      [
+        0.133593,
+        0.0,
+        0.0
+      ],
+      [
+        0.548438,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-server/static/state": [
+      [
+        0.034375,
+        0.0,
+        0.0
+      ],
+      [
+        0.457031,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-server/static/retain": [
+      [
+        0.076563,
+        0.0,
+        0.0
+      ],
+      [
+        7.890625,
+        2.0,
+        0.0
+      ]
+    ],
+    "xhttp-server/static/status": [
+      [
+        0.035156,
+        0.0,
+        0.0
+      ],
+      [
+        0.544531,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-server/dynamic/state": [
+      [
+        0.038282,
+        0.0,
+        0.0
+      ],
+      [
+        0.441406,
+        0.0,
+        0.0
+      ]
+    ],
+    "xhttp-server/dynamic/retain": [
+      [
+        0.075781,
+        0.0,
+        0.0
+      ],
+      [
+        7.732812,
+        2.0,
+        0.0
+      ]
+    ],
+    "xhttp-server/dynamic/status": [
+      [
+        0.039844,
+        0.0,
+        0.0
+      ],
+      [
+        0.534375,
+        0.0,
+        0.0
+      ]
+    ],
+    "ximap/static/reply": [
+      [
+        0.053125,
+        0.0,
+        0.0
+      ],
+      [
+        0.314844,
+        0.0,
+        0.0
+      ]
+    ],
+    "ximap/static/buffer": [
+      [
+        0.057031,
+        0.0,
+        0.0
+      ],
+      [
+        1.457031,
+        0.0,
+        0.0
+      ]
+    ],
+    "ximap/dynamic/reply": [
+      [
+        0.053125,
+        0.0,
+        0.0
+      ],
+      [
+        0.322656,
+        0.0,
+        0.0
+      ]
+    ],
+    "ximap/dynamic/buffer": [
+      [
+        0.057812,
+        0.0,
+        0.0
+      ],
+      [
+        1.538282,
+        0.0,
+        0.0
+      ]
+    ],
+    "xjwt/static/verify": [
+      [
+        41.378907,
+        21.0,
+        0.0
+      ],
+      [
+        42.257031,
+        21.0,
+        0.0
+      ]
+    ],
+    "xjwt/static/header": [
+      [
+        14.69375,
+        11.0,
+        0.0
+      ],
+      [
+        15.45,
+        11.0,
+        0.0
+      ]
+    ],
+    "xjwt/dynamic/verify": [
+      [
+        41.928906,
+        21.0,
+        0.0
+      ],
+      [
+        40.245312,
+        21.0,
+        0.0
+      ]
+    ],
+    "xjwt/dynamic/header": [
+      [
+        14.740625,
+        11.0,
+        0.0
+      ],
+      [
+        14.957031,
+        11.0,
+        0.0
+      ]
+    ],
+    "xllm/static/text": [
+      [
+        0.013281,
+        0.0,
+        0.0
+      ],
+      [
+        0.105469,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm/static/message": [
+      [
+        0.040625,
+        0.0,
+        0.0
+      ],
+      [
+        9.661719,
+        3.0,
+        0.0
+      ]
+    ],
+    "xllm/static/messageReset": [
+      [
+        0.041406,
+        0.0,
+        0.0
+      ],
+      [
+        1.477344,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm/static/messageResetText": [
+      [
+        0.205468,
+        0.0,
+        0.0
+      ],
+      [
+        2.075781,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm/dynamic/text": [
+      [
+        0.013281,
+        0.0,
+        0.0
+      ],
+      [
+        0.103125,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm/dynamic/message": [
+      [
+        0.041407,
+        0.0,
+        0.0
+      ],
+      [
+        9.758594,
+        3.0,
+        0.0
+      ]
+    ],
+    "xllm/dynamic/messageReset": [
+      [
+        0.035156,
+        0.0,
+        0.0
+      ],
+      [
+        1.496875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm/dynamic/messageResetText": [
+      [
+        0.192188,
+        0.0,
+        0.0
+      ],
+      [
+        2.094531,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm-session/static/state": [
+      [
+        0.053125,
+        0.0,
+        0.0
+      ],
+      [
+        0.701562,
+        1.0,
+        0.0
+      ]
+    ],
+    "xllm-session/static/stateBuffer": [
+      [
+        0.014063,
+        0.0,
+        0.0
+      ],
+      [
+        1.175781,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm-session/static/configOwner": [
+      [
+        0.013281,
+        0.0,
+        0.0
+      ],
+      [
+        10.053125,
+        3.0,
+        0.0
+      ]
+    ],
+    "xllm-session/static/configReset": [
+      [
+        0.015625,
+        0.0,
+        0.0
+      ],
+      [
+        1.457031,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm-session/dynamic/state": [
+      [
+        0.054687,
+        0.0,
+        0.0
+      ],
+      [
+        0.684375,
+        1.0,
+        0.0
+      ]
+    ],
+    "xllm-session/dynamic/stateBuffer": [
+      [
+        0.016406,
+        0.0,
+        0.0
+      ],
+      [
+        1.183594,
+        0.0,
+        0.0
+      ]
+    ],
+    "xllm-session/dynamic/configOwner": [
+      [
+        0.014844,
+        0.0,
+        0.0
+      ],
+      [
+        9.742969,
+        3.0,
+        0.0
+      ]
+    ],
+    "xllm-session/dynamic/configReset": [
+      [
+        0.016406,
+        0.0,
+        0.0
+      ],
+      [
+        1.449219,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/static/inspect": [
+      [
+        0.210156,
+        0.0,
+        0.0
+      ],
+      [
+        10.196094,
+        3.0,
+        0.0
+      ]
+    ],
+    "xmail/static/lookup": [
+      [
+        0.334375,
+        0.0,
+        0.0
+      ],
+      [
+        11.945313,
+        5.0,
+        0.0
+      ]
+    ],
+    "xmail/static/info": [
+      [
+        0.196094,
+        0.0,
+        0.0
+      ],
+      [
+        0.320312,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/static/header-info": [
+      [
+        0.335938,
+        0.0,
+        0.0
+      ],
+      [
+        0.510937,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/static/multipart": [
+      [
+        0.371875,
+        0.0,
+        0.0
+      ],
+      [
+        20.275781,
+        6.0,
+        0.0
+      ]
+    ],
+    "xmail/static/multipart-info": [
+      [
+        0.36875,
+        0.0,
+        0.0
+      ],
+      [
+        0.534375,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/static/part-info": [
+      [
+        0.364844,
+        0.0,
+        0.0
+      ],
+      [
+        0.6125,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/dynamic/inspect": [
+      [
+        0.182813,
+        0.0,
+        0.0
+      ],
+      [
+        10.769531,
+        3.0,
+        0.0
+      ]
+    ],
+    "xmail/dynamic/lookup": [
+      [
+        0.290625,
+        0.0,
+        0.0
+      ],
+      [
+        12.703906,
+        5.0,
+        0.0
+      ]
+    ],
+    "xmail/dynamic/info": [
+      [
+        0.189063,
+        0.0,
+        0.0
+      ],
+      [
+        0.307031,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/dynamic/header-info": [
+      [
+        0.31875,
+        0.0,
+        0.0
+      ],
+      [
+        0.516407,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/dynamic/multipart": [
+      [
+        0.407031,
+        0.0,
+        0.0
+      ],
+      [
+        21.38125,
+        6.0,
+        0.0
+      ]
+    ],
+    "xmail/dynamic/multipart-info": [
+      [
+        0.340625,
+        0.0,
+        0.0
+      ],
+      [
+        0.510937,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmail/dynamic/part-info": [
+      [
+        0.385156,
+        0.0,
+        0.0
+      ],
+      [
+        0.640625,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/header": [
+      [
+        0.032813,
+        0.0,
+        0.0
+      ],
+      [
+        3.898438,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/publish": [
+      [
+        1.560156,
+        2.0,
+        0.0
+      ],
+      [
+        18.2375,
+        14.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/payload": [
+      [
+        1.391406,
+        2.0,
+        0.0
+      ],
+      [
+        19.6875,
+        12.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/payload_range": [
+      [
+        0.115625,
+        0.0,
+        0.0
+      ],
+      [
+        1.608594,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/payload_into": [
+      [
+        0.119531,
+        0.0,
+        0.0
+      ],
+      [
+        2.585937,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/reuse": [
+      [
+        0.121094,
+        0.0,
+        0.0
+      ],
+      [
+        1.464844,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/buffer": [
+      [
+        0.117187,
+        0.0,
+        0.0
+      ],
+      [
+        2.530469,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/static/buffer_size": [
+      [
+        0.080469,
+        0.0,
+        0.0
+      ],
+      [
+        1.439844,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/header": [
+      [
+        0.039062,
+        0.0,
+        0.0
+      ],
+      [
+        3.811719,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/publish": [
+      [
+        1.584375,
+        2.0,
+        0.0
+      ],
+      [
+        18.560157,
+        14.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/payload": [
+      [
+        1.489062,
+        2.0,
+        0.0
+      ],
+      [
+        20.576562,
+        12.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/payload_range": [
+      [
+        0.152344,
+        0.0,
+        0.0
+      ],
+      [
+        1.499219,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/payload_into": [
+      [
+        0.160938,
+        0.0,
+        0.0
+      ],
+      [
+        2.764063,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/reuse": [
+      [
+        0.157812,
+        0.0,
+        0.0
+      ],
+      [
+        1.610156,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/buffer": [
+      [
+        0.16875,
+        0.0,
+        0.0
+      ],
+      [
+        2.661719,
+        0.0,
+        0.0
+      ]
+    ],
+    "xmqtt/dynamic/buffer_size": [
+      [
+        0.11875,
+        0.0,
+        0.0
+      ],
+      [
+        1.528125,
+        0.0,
+        0.0
+      ]
+    ],
+    "xoauth2/static/defaults": [
+      [
+        0.023437,
+        0.0,
+        0.0
+      ],
+      [
+        0.130469,
+        0.0,
+        0.0
+      ]
+    ],
+    "xoauth2/static/client": [
+      [
+        0.214844,
+        0.0,
+        0.0
+      ],
+      [
+        11.3125,
+        3.0,
+        0.0
+      ]
+    ],
+    "xoauth2/static/configure": [
+      [
+        0.152344,
+        0.0,
+        0.0
+      ],
+      [
+        1.3,
+        0.0,
+        0.0
+      ]
+    ],
+    "xoauth2/dynamic/defaults": [
+      [
+        0.022656,
+        0.0,
+        0.0
+      ],
+      [
+        0.123438,
+        0.0,
+        0.0
+      ]
+    ],
+    "xoauth2/dynamic/client": [
+      [
+        0.226562,
+        0.0,
+        0.0
+      ],
+      [
+        11.871094,
+        3.0,
+        0.0
+      ]
+    ],
+    "xoauth2/dynamic/configure": [
+      [
+        0.141406,
+        0.0,
+        0.0
+      ],
+      [
+        1.303906,
+        0.0,
+        0.0
+      ]
+    ],
+    "xpop3/static/reply": [
+      [
+        0.032812,
+        0.0,
+        0.0
+      ],
+      [
+        0.225781,
+        0.0,
+        0.0
+      ]
+    ],
+    "xpop3/static/buffer": [
+      [
+        0.036719,
+        0.0,
+        0.0
+      ],
+      [
+        1.345312,
+        0.0,
+        0.0
+      ]
+    ],
+    "xpop3/dynamic/reply": [
+      [
+        0.029688,
+        0.0,
+        0.0
+      ],
+      [
+        0.216407,
+        0.0,
+        0.0
+      ]
+    ],
+    "xpop3/dynamic/buffer": [
+      [
+        0.032031,
+        0.0,
+        0.0
+      ],
+      [
+        1.272656,
+        0.0,
+        0.0
+      ]
+    ],
+    "xredis/static/size": [
+      [
+        0.024219,
+        0.0,
+        0.0
+      ],
+      [
+        1.296094,
+        0.0,
+        0.0
+      ]
+    ],
+    "xredis/static/write": [
+      [
+        0.064063,
+        0.0,
+        0.0
+      ],
+      [
+        2.6,
+        0.0,
+        0.0
+      ]
+    ],
+    "xredis/dynamic/size": [
+      [
+        0.025781,
+        0.0,
+        0.0
+      ],
+      [
+        1.298437,
+        0.0,
+        0.0
+      ]
+    ],
+    "xredis/dynamic/write": [
+      [
+        0.057031,
+        0.0,
+        0.0
+      ],
+      [
+        2.578125,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrpc/static/size": [
+      [
+        1.635156,
+        0.0,
+        0.0
+      ],
+      [
+        1.746093,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrpc/static/write": [
+      [
+        1.967969,
+        0.0,
+        0.0
+      ],
+      [
+        3.395312,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrpc/dynamic/size": [
+      [
+        1.590625,
+        0.0,
+        0.0
+      ],
+      [
+        1.811719,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrpc/dynamic/write": [
+      [
+        1.821094,
+        0.0,
+        0.0
+      ],
+      [
+        3.569532,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrudp/static/decode": [
+      [
+        0.01875,
+        0.0,
+        0.0
+      ],
+      [
+        0.271875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrudp/static/encode": [
+      [
+        0.017187,
+        0.0,
+        0.0
+      ],
+      [
+        1.417187,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrudp/dynamic/decode": [
+      [
+        0.019531,
+        0.0,
+        0.0
+      ],
+      [
+        0.274219,
+        0.0,
+        0.0
+      ]
+    ],
+    "xrudp/dynamic/encode": [
+      [
+        0.017969,
+        0.0,
+        0.0
+      ],
+      [
+        1.510938,
+        0.0,
+        0.0
+      ]
+    ],
+    "xsmtp/static/reply": [
+      [
+        0.027344,
+        0.0,
+        0.0
+      ],
+      [
+        0.239844,
+        0.0,
+        0.0
+      ]
+    ],
+    "xsmtp/static/buffer": [
+      [
+        0.030469,
+        0.0,
+        0.0
+      ],
+      [
+        1.409375,
+        0.0,
+        0.0
+      ]
+    ],
+    "xsmtp/dynamic/reply": [
+      [
+        0.030469,
+        0.0,
+        0.0
+      ],
+      [
+        0.2375,
+        0.0,
+        0.0
+      ]
+    ],
+    "xsmtp/dynamic/buffer": [
+      [
+        0.036719,
+        0.0,
+        0.0
+      ],
+      [
+        1.329688,
+        0.0,
+        0.0
+      ]
+    ],
+    "xssh/static/read": [
+      [
+        0.014844,
+        0.0,
+        0.0
+      ],
+      [
+        0.160937,
+        0.0,
+        0.0
+      ]
+    ],
+    "xssh/static/buffer": [
+      [
+        0.014844,
+        0.0,
+        0.0
+      ],
+      [
+        1.30625,
+        0.0,
+        0.0
+      ]
+    ],
+    "xssh/dynamic/read": [
+      [
+        0.015625,
+        0.0,
+        0.0
+      ],
+      [
+        0.178125,
+        0.0,
+        0.0
+      ]
+    ],
+    "xssh/dynamic/buffer": [
+      [
+        0.016406,
+        0.0,
+        0.0
+      ],
+      [
+        1.321875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xtp/static/table": [
+      [
+        0.126563,
+        0.0,
+        0.0
+      ],
+      [
+        3.841406,
+        0.0,
+        0.0
+      ]
+    ],
+    "xtp/static/decode": [
+      [
+        0.104687,
+        0.0,
+        0.0
+      ],
+      [
+        0.382813,
+        0.0,
+        0.0
+      ]
+    ],
+    "xtp/dynamic/table": [
+      [
+        0.117969,
+        0.0,
+        0.0
+      ],
+      [
+        3.783594,
+        0.0,
+        0.0
+      ]
+    ],
+    "xtp/dynamic/decode": [
+      [
+        0.098437,
+        0.0,
+        0.0
+      ],
+      [
+        0.405469,
+        0.0,
+        0.0
+      ]
+    ],
+    "xwork/static/snapshot-row": [
+      [
+        0.067188,
+        0.0,
+        0.0
+      ],
+      [
+        5.589063,
+        0.0,
+        0.0
+      ]
+    ],
+    "xwork/static/snapshot-value": [
+      [
+        0.067188,
+        0.0,
+        0.0
+      ],
+      [
+        1.510938,
+        0.0,
+        0.0
+      ]
+    ],
+    "xwork/dynamic/snapshot-row": [
+      [
+        0.071094,
+        0.0,
+        0.0
+      ],
+      [
+        5.269531,
+        0.0,
+        0.0
+      ]
+    ],
+    "xwork/dynamic/snapshot-value": [
+      [
+        0.074219,
+        0.0,
+        0.0
+      ],
+      [
+        1.646094,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws/static/snapshot": [
+      [
+        0.136719,
+        0.0,
+        0.0
+      ],
+      [
+        0.566406,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws/static/visit": [
+      [
+        0.148437,
+        0.0,
+        0.0
+      ],
+      [
+        7.897656,
+        2.0,
+        0.0
+      ]
+    ],
+    "xws/static/reuse": [
+      [
+        0.139063,
+        0.0,
+        0.0
+      ],
+      [
+        3.946094,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws/dynamic/snapshot": [
+      [
+        0.146094,
+        0.0,
+        0.0
+      ],
+      [
+        0.707031,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws/dynamic/visit": [
+      [
+        0.120313,
+        0.0,
+        0.0
+      ],
+      [
+        8.535156,
+        2.0,
+        0.0
+      ]
+    ],
+    "xws/dynamic/reuse": [
+      [
+        0.123438,
+        0.0,
+        0.0
+      ],
+      [
+        4.160156,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-client/static/writer": [
+      [
+        29.94375,
+        4.0,
+        0.0
+      ],
+      [
+        34.284375,
+        4.0,
+        0.0
+      ]
+    ],
+    "xws-client/dynamic/writer": [
+      [
+        32.109375,
+        4.0,
+        0.0
+      ],
+      [
+        34.28125,
+        4.0,
+        0.0
+      ]
+    ],
+    "xws-group/static/callback": [
+      [
+        0.154687,
+        0.0,
+        0.0
+      ],
+      [
+        13.330469,
+        2.0,
+        0.0
+      ]
+    ],
+    "xws-group/static/status": [
+      [
+        0.150781,
+        0.0,
+        0.0
+      ],
+      [
+        1.041406,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-group/static/reuse": [
+      [
+        0.150781,
+        0.0,
+        0.0
+      ],
+      [
+        7.591406,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-group/static/batch": [
+      [
+        0.214844,
+        0.0,
+        0.0
+      ],
+      [
+        5.346875,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-group/dynamic/callback": [
+      [
+        0.144531,
+        0.0,
+        0.0
+      ],
+      [
+        12.944531,
+        2.0,
+        0.0
+      ]
+    ],
+    "xws-group/dynamic/status": [
+      [
+        0.192188,
+        0.0,
+        0.0
+      ],
+      [
+        1.023437,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-group/dynamic/reuse": [
+      [
+        0.138281,
+        0.0,
+        0.0
+      ],
+      [
+        7.219532,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-group/dynamic/batch": [
+      [
+        0.210156,
+        0.0,
+        0.0
+      ],
+      [
+        5.135937,
+        0.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/empty": [
+      [
+        21.839844,
+        11.0,
+        0.0
+      ],
+      [
+        25.747656,
+        11.0,
+        0.0
+      ]
+    ],
+    "xws-server/static/dispatch": [
+      [
+        373.468752,
+        34.992188,
+        0.0
+      ],
+      [
+        403.855469,
+        35.015625,
+        0.0
+      ]
+    ],
+    "xws-server/static/dispatch_copy": [
+      [
+        498.781252,
+        35.03125,
+        0.0
+      ],
+      [
+        398.859378,
+        36.015625,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/empty": [
+      [
+        23.500781,
+        11.0,
+        0.0
+      ],
+      [
+        27.396094,
+        11.0,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/dispatch": [
+      [
+        490.089064,
+        35.023438,
+        0.0
+      ],
+      [
+        409.801568,
+        35.03125,
+        0.0
+      ]
+    ],
+    "xws-server/dynamic/dispatch_copy": [
+      [
+        423.067188,
+        35.03125,
+        0.0
+      ],
+      [
+        473.639846,
+        36.03125,
+        0.0
+      ]
+    ]
+  },
+  "scope": "Windows x64 895 initial wrapper. Matched pairs in separate processes with local inputs and loopback servers.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-trial895-20261228.json",
+  "baseline": "xrt-bench-893-20261228.json",
+  "allocationPairs": {
+    "scenarios": 166,
+    "pairs": 7,
+    "warm": 128,
+    "fields": [
+      "allocations",
+      "reallocations"
+    ],
+    "units": "integer totals per measured block",
+    "allColdMatch": 117,
+    "allWarmMatch": 115,
+    "allMatch": 115,
+    "benchmarkSha256": "233fe781503e36bc0e21098a74f98c0be2735e5b1f7fbc4ced589e9327a88a17"
+  },
+  "notes": [
+    "Cold checks compare total allocations and reallocations for the first operation in each pair. Warm checks compare total counts for the following 128 operations. Times in microseconds per operation are medians, not a speed guarantee.",
+    "The four added groups compare literal provider lookup hits and misses and retained connection status under both linkage modes."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "match608/stage/report.json": "e42fa72ab2d1607436fc59b9b87fd653c5edf92a3488168487de7a756e4bb176",
+    "suite609/full3/report.json": "233fe781503e36bc0e21098a74f98c0be2735e5b1f7fbc4ced589e9327a88a17",
+    "suite609/recompute.py": "cf9b4c0cc188957e1d5682fef16f035629a40aaec75ab8dbea2a7379bb7c229c",
+    "suite609/recalculated.json": "807e5f3c1d791890864fcbb5eabbdbafcfb3d5807156e3d18ee82a706e2d70cd",
+    "suite609/pairedNext.py": "56a60fba5e0cf8011948a7a2c509fe6dc89f4eeb7f57adb31349e9eba98d6001",
+    "suite609/full3.log": "b6a36a064c9817946ece6d13f7ef1893ec0e409c7130ad15e0a7c31bd9bd5c3d",
+    "suite609/full3-measure.txt": "55fdba6bab810308e475a9e13ad3c0bae1d48b100d15712c19306f48e48dd5d6",
+    "suite609/full3-verify.txt": "97d7c484c27851286acb7d0d404dd9bbfd720246ee4e7f4004386b7b3ef05668",
+    "suite609/src/tools/check_xrt_bench.py": "b49f1de40360850210c2295fc348f2920391e2019608a2ae7f8788366a28de19",
+    "suite609/src/tools/check_xrt_progress.py": "ec3799e4a67bf7244319be0438949cf34a126d8af0260e712b5a31c605821af6",
+    "suite609/recount1.log": "35349933c844c7db08ce1cba3badd8b8dab1b06a8951a40dc03c47a8acb9cc8f",
+    "pairs616/verify3-895.json": "cf13f21f47cdb8e3b3b3d849646bf85a5b641cb384c3043da963ca9ec07b0dc6",
+    "pairs616/initial895.py": "311e6118a0a2cc0284ea5aa58f07bcac7f28bc9a2bfb701f61b405f389a24d73",
+    "pairs616/verify3-replay.txt": "302fd4b558388f405e391bab99c5bb869d376e72b00dbb069fcf25798b30c3d5",
+    "pairs616/verify3-pins.json": "c697d2b8d2417d225a9c532c7bb5e16f1a594736386e9c97e9024322cfccad63",
+    "pairs616/verify3.log": "9365dc0631d8a9d28b3a76979d9907a0c510c62f7b8ddf33b9ba93040389a9d0",
+    "pairs616/src/tools/check_xrt_bench.py": "d57d39b42536adae77ba720b54a648d42e1c95a7316afe462710b88d9255bc77"
+  },
+  "sourceSha256": {}
+}
