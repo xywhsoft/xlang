@@ -1,0 +1,133 @@
+{
+  "name": "embeddings",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/drinks.vec": "441e41e15ab92e1d7b2ed4827371f40dd88ced72654e25d6389cc345aaf8fedd",
+    "examples/drinks.xl": "d57fa375d8cb892016b57a401ec5f482720ac029b08bbcdee87cdc4c5356d285",
+    "examples/index.xl": "8a1b5b12a3afc15000c448b82a3f05d9a78fb4aeae583add97ed949227d18d04",
+    "README.md": "7bae19478cc3df6f653bd25681e4207dc5bf132d5687f8ce1cb2ce0932c7ea0c",
+    "src/binary.xl": "0b088728241d1cb2b973ea25a1e7e3a875cebfc39542ba9eb203433e70c9e824",
+    "src/embeddings.xl": "35eefa1649db0ba79c9b276c99f42974da8744dd75286f021ca71e04b2a7cba9",
+    "test/binary.xl": "34b440fc8723cd5ced5fed1b96e486ca0ecccd23f7528df953c4f3e114faad85",
+    "test/errors.xl": "adc0b2558b8ebb2e0dbff6d516a3bcd0d3f0c932fb42623fe73a72389c76a574",
+    "test/stream.xl": "814113956f8da1ef2f3535d9b7561e0cdfded0ef56666dd611738e17dd26056e",
+    "test/stream_errors.xl": "923705dc1c8415fa6113590ce578e41fffa1d9aae7b14726dc8a12be9bea42cc",
+    "test/vectors.xl": "63b89802932ee012ad21f877f3d2eb84401679eb3065500422d1d12b113dbcd3",
+    "test/weighted.xl": "8800a5ca171ac74f4d6be5c948b4eafafdd5439ab8fd990eb2e13496ba2181a1",
+    "xlang.package.json": "deda0e63f357802b9471220ca597e0fcb9c50b0e9385a75e0d50828bd74b9499"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_embeddings.xl",
+      "sha256": "e9c6e6809e6eb34efbb85811fde4a52dbb34dd6da504fbb547995af135b482b6",
+      "elfSha256": "091c3ce55e83bf4257d13e79de76c997c58ff4f3fe4bedaaee126ce49288c21e",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/embeddings/examples/drinks.xl",
+      "sha256": "d57fa375d8cb892016b57a401ec5f482720ac029b08bbcdee87cdc4c5356d285",
+      "elfSha256": "bb4acbe0f3d9c422323ee9912f2e7a8acb7f63a780d6808e2429126c080737b9",
+      "stdoutSha256": "1d4fc8d2aa491170223a1793799c800a49f7fb3547ca6eb3f5759d2b92f3e95f"
+    },
+    {
+      "source": "extlibs/embeddings/examples/index.xl",
+      "sha256": "8a1b5b12a3afc15000c448b82a3f05d9a78fb4aeae583add97ed949227d18d04",
+      "elfSha256": "49ee237996284822dd874765e3eb925646740fd63cc70cabba5275830ca45975",
+      "stdoutSha256": "582926e63806284010d820923504b72e2a24ae1e9445845b92e596914a2fef86"
+    },
+    {
+      "source": "extlibs/embeddings/test/binary.xl",
+      "sha256": "34b440fc8723cd5ced5fed1b96e486ca0ecccd23f7528df953c4f3e114faad85",
+      "elfSha256": "395c5311705d02e09c40aad71a5c20339af3bd9c1e23f1e607e7ccb57f08b016",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/embeddings/test/errors.xl",
+      "sha256": "adc0b2558b8ebb2e0dbff6d516a3bcd0d3f0c932fb42623fe73a72389c76a574",
+      "elfSha256": "e26f032cc7f855a2520bd0aa73046901a0aa2f9d1f417d8adb2dee338f4b20a6",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/embeddings/test/stream.xl",
+      "sha256": "814113956f8da1ef2f3535d9b7561e0cdfded0ef56666dd611738e17dd26056e",
+      "elfSha256": "079f7e9070cbd8b2e68ba8dcea1485bf86ef3003de6035c7f33f3c62993ef70f",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/embeddings/test/stream_errors.xl",
+      "sha256": "923705dc1c8415fa6113590ce578e41fffa1d9aae7b14726dc8a12be9bea42cc",
+      "elfSha256": "d1c20a4f332a1cc731d64bed93de9f603422fa2da6f99c759cec0512026ceae1",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/embeddings/test/vectors.xl",
+      "sha256": "63b89802932ee012ad21f877f3d2eb84401679eb3065500422d1d12b113dbcd3",
+      "elfSha256": "50020de37e42d0e50ef0ff998e15f62428ba3ad1c60cda16fe120dae934afff5",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/embeddings/test/weighted.xl",
+      "sha256": "8800a5ca171ac74f4d6be5c948b4eafafdd5439ab8fd990eb2e13496ba2181a1",
+      "elfSha256": "0565cd63c22eb47966f2116ff0d302b92a769c06f615806720427cde11b2f096",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/embeddings/01_normalize_vector.xl",
+      "sha256": "ef45a97c9f090c43b7585679df1ac25b335ff1136125b61dd505bc467aa4a48c",
+      "elfSha256": "6f1b6ebc98e06a463030cfef6edff87be0133fe840654ffd8ffcd54c922754e7",
+      "stdoutSha256": "7f05e581c958ad4d0c41918c2f77643a34dc36668259e360a4091185f22386e7"
+    },
+    {
+      "source": "examples/learn/extlibs/embeddings/02_read_model_input_limits.xl",
+      "sha256": "4ef029966b4d4b85988d3f1f69602e04c7f2d4dd8ca3fa3c5ba5125788d52118",
+      "elfSha256": "a536cd6eac1bbf2d0d33be868d12103309bd43c5c4f2d0766890675f9c884a36",
+      "stdoutSha256": "a25ed8099a8d234d00b04e29be4c114736f6f0899109763ef414a687ea2ef293"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {
+    "vectordb": {
+      "examples/catalog.xl": "0bad037c44f3c4809c5d755e9bd410474d9319def2bc6dd553387e1af4430f76",
+      "examples/search.xl": "07581b35a3ebe19a9871d89c691dd8c5e6efab0fc27aeb617e15eaefb8ca23a7",
+      "README.md": "0f9da2dad52af14c06e5d81d0d6619cd1076f2ad586dc80b4fd41f262012000e",
+      "src/vectordb.xl": "a30a4f4a005fd8cb36cef409a68e2fc82afb55d9c5c4658866fbb3ecd85e8c75",
+      "test/index.xl": "b4d81e74335db9a1758cf252ce5e817916f862bcf505a52e3f80e80c5a87c644",
+      "test/persistence.xl": "5a7adfb60b64bd70d53d09952e9c0e37a2cd60e2bd39388d00acd3a2629321c7",
+      "test/records.xl": "e605b4a90c90868380983a77ddf556941a4592dde9111a4194a5a1d8671b6afe",
+      "test/stream.xl": "fa928d084e533e562d221cba500d248c2352b20072336b616e0c7bdcdbff01f3",
+      "test/tag_index.xl": "f6b1a43a792810312828a90fe65f5c2996730b4d8bab2ad1000626a6b3f72a12",
+      "xlang.package.json": "89d56914f60fe8e6161551dfdd977da44f991d3be8fef70e94f7dbe0f05f2f8f"
+    }
+  },
+  "builders": {
+    "check_core_linux_aot.py": "cbaf081166e84e25f16e95cdbd6d60f6bb8f57640e061fa96db58d04884e5130",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "check_dataframe_extlib.py": "e13f2e6536e043d661c753e98ef4af9ae3d505932c278bbd66692509d39ddcea",
+    "check_ml_extlibs.py": "1c71720588be8135d3989faa1f742abdfe650242b8c6cedbc8017c00560da70c",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f"
+  },
+  "serialSha256": "55e8fe3ab6d83daf5230611d41ae0ac03e2fc6bac0a6d62db532117209e067da",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output"
+  ]
+}
