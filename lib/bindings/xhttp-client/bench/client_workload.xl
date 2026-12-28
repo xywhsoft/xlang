@@ -59,6 +59,26 @@ func openTlsLoop(NetEngine engine, TlsClientContext trust, int iterations) as ui
     return checksum
 end
 
+func checkScoped(client.HttpScopedClient http) as bool
+    return http.state == client.XHTTP_CLIENT_RUNNING
+end
+
+func scopedLoop(NetEngine engine, TlsClientContext? trust, int iterations) as uint64
+    uint64 checksum = 0
+    if trust == null then
+        for iteration in range(iterations)
+            client.HttpClient.scoped(engine, checkScoped)
+            checksum += 1
+        end
+    else
+        for iteration in range(iterations)
+            client.HttpClient.scoped(engine, trust, checkScoped)
+            checksum += 1
+        end
+    end
+    return checksum
+end
+
 func statsLoop(client.HttpClient http, int iterations) as uint64
     uint64 checksum = 0
     for iteration in range(iterations)
@@ -162,7 +182,7 @@ func cold(string mode, NetEngine engine, TlsClientContext trust)
 end
 
 // Prepare the optional TLS context outside the sample. No connection is made.
-func pairedOpen(NetEngine engine, TlsClientContext? trust, bool native, int warm)
+func pairedOpen(NetEngine engine, TlsClientContext? trust, bool native, int warm, bool scoped=false)
     for phase in range(2)
         int count = phase == 0 ? 1 : warm
         if native then
@@ -172,7 +192,7 @@ func pairedOpen(NetEngine engine, TlsClientContext? trust, bool native, int warm
         else
             auto before = heap()
             auto start = now()
-            auto checksum = trust == null ? openLoop(engine, count) : openTlsLoop(engine, trust, count)
+            auto checksum = scoped ? scopedLoop(engine, trust, count) : (trust == null ? openLoop(engine, count) : openTlsLoop(engine, trust, count))
             auto elapsed = now() - start
             auto after = heap()
             assert before.Enabled and after.Enabled and checksum == uint64(count)
@@ -218,6 +238,10 @@ func main(...) as int
             assert warm > 0 and warm <= 100000
             if args[3] == "open" then
                 pairedOpen(engine, null, native, warm)
+            elseif args[3] == "scoped" then
+                pairedOpen(engine, null, native, warm, true)
+            elseif args[3] == "scoped-tls" then
+                pairedOpen(engine, lessonClientContext(), native, warm, true)
             elseif args[3] == "open-tls" then
                 pairedOpen(engine, lessonClientContext(), native, warm)
             else

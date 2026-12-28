@@ -68,6 +68,35 @@ int xl6XhttpClientOpenTls(xvalue* engine, xvalue* context, xhttpclient** output)
 int xl6XhttpClientOpenConfigured(xvalue* engine, const XL6XhttpClientConfig* config,
     xvalue* context, xvalue* proxy, xcookiejar* cookies, xhttpcache* cache, xhttpclient** output);
 
+/* Only the client loan ends here. Successful submissions own their work
+ * independently, just as they do after a normal client drain and close. */
+static inline bool xl6XhttpVisitClient(xhttpclient* client, XL6XhttpResolverVisit visit, void* data)
+{
+    bool ok = visit(client, data);
+    xerror* cause = xrtTakeError();
+    if (ok) ok = xrtHttpClientDrain(client);
+    if (!ok) (void)xrtHttpClientAbort(client);
+    xrtHttpClientDestroy(client);
+    if (cause) xrtSetErrorTake(cause);
+    if (!ok && !xrtGetError()) xrtSetErrorKind(XERR_STATE);
+    return ok;
+}
+
+static inline bool xl6XhttpScopedClient(xvalue* engine, XL6XhttpResolverVisit visit, void* data)
+{
+    xhttpclient* client = NULL;
+    if (xl6XhttpClientOpen(engine, NULL, &client) != 0) return false;
+    return xl6XhttpVisitClient(client, visit, data);
+}
+
+static inline bool xl6XhttpScopedClientTls(xvalue* engine, xvalue* context,
+    XL6XhttpResolverVisit visit, void* data)
+{
+    xhttpclient* client = NULL;
+    if (xl6XhttpClientOpenTls(engine, context, &client) != 0) return false;
+    return xl6XhttpVisitClient(client, visit, data);
+}
+
 int xl6XhttpClientDoAsync(xhttpclient* client, const xhttprequest* request,
     const XL6XhttpCallOptions* options, xvalue* proxy, xstrview customTarget,
     xbytesview cookiePartition, xbytesview cachePartition, xfuture** output);

@@ -8,6 +8,7 @@
 
 ```sh
 ./xl run extlibs/xhttp-client/examples/get_over_loopback.xl
+./xl run extlibs/xhttp-client/examples/scoped_request.xl
 ./xl run extlibs/xhttp-client/examples/cancel_pending_request.xl
 ./xl run extlibs/xhttp-client/examples/reuse_cached_response.xl
 ./xl run extlibs/xhttp-client/examples/retry_get_over_loopback.xl
@@ -113,6 +114,29 @@ func poll(client.HttpClient http, EngineCheck inspect)
     end
 end
 ```
+
+## 一次请求用完就关闭客户端
+
+[回调结束后读取响应](examples/scoped_request.xl) 使用本机回环端口。程序先在回调里提交请求，离开回调后才发送响应。收到 `after scope 204` 表明请求跨过了回调边界。
+
+```xl
+import "xhttp-client" as client
+
+func checkReady(client.HttpScopedClient http) as bool
+    return http.state == client.XHTTP_CLIENT_RUNNING
+end
+
+func checkClients(NetEngine engine, TlsClientContext trust)
+    client.HttpClient.scoped(engine, checkReady)
+    client.HttpClient.scoped(engine, trust, checkReady)
+end
+```
+
+传入已启动的引擎。普通版使用 `open` 的默认配置，第二种调用复用 `openTls` 的 TLS 上下文检查。临时客户端没有手动关闭接口。借用只在本次回调内有效。即使保存了引用，离开回调后再访问也会报错，在同一线程开始下一次回调也不会恢复有效。回调返回 `true` 后停止接收新请求，已提交的工作继续排空。返回 `false` 或抛出异常会中止未完成的工作，调用方会收到错误。由调用方持有的 Future、结果和响应仍要分别关闭。
+
+需要跨多次调用复用连接池、修改客户端配置或显式等待关闭时，请使用 `open`、`openTls` 或 `openConfigured`。使用外部解析器时，`withResolver` 在返回前还要等待解析器借用结束。
+
+对照测试位于 [client_workload.xl](bench/client_workload.xl)。`scoped` 和 `scoped-tls` 直接传入具名函数，对应的 `open` 和 `open-tls` 返回客户端对象。各组使用相同的手写 C 基线。捕获变量的回调仍使用闭包，示例中保存 Future 的回调就属于这种情况。
 
 ## 使用共享解析器
 

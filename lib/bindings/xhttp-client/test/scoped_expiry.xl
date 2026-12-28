@@ -1,0 +1,37 @@
+import "xhttp-client" as client
+
+func mustReject(client.HttpScopedClient stored)
+    bool rejected = false
+    try
+        auto state = stored.state
+        println("unexpected state", state)
+    catch failure
+        rejected = failure.message.length > 0
+    end
+    assert rejected
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    client.HttpScopedClient? stored = null
+    try
+        client.HttpClient.scoped(engine, func(client.HttpScopedClient http) as bool
+            stored = http
+            return http.state == client.XHTTP_CLIENT_RUNNING
+        end)
+        auto old = stored
+        if old == null then throw RuntimeError "missing scope" end
+        mustReject(old)
+        client.HttpClient.scoped(engine, func(client.HttpScopedClient http) as bool
+            mustReject(old)
+            return http.state == client.XHTTP_CLIENT_RUNNING
+        end)
+        mustReject(old)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("expired loan rejected")
+    return 0
+end

@@ -1,0 +1,96 @@
+import "xhttp-client" as client
+from "../../../../examples/learn/stdlib/21-tls/tls_lesson_identity.xl" import lessonClientContext
+from "retry_loopback.xl" import engineForRetry
+
+extern "xrtMemDebugFailAfter" @header("xrt_decl.h") @no_raise func failAfter(uint64 budget) as bool
+extern "xrtMemDebugFailClear" @header("xrt_decl.h") @no_raise func clearFailure()
+extern "xrtMemDebugFailTriggered" @header("xrt_decl.h") @no_raise func failureTriggered() as bool
+
+func idle(client.HttpScopedClient http) as bool
+    return http.state == client.XHTTP_CLIENT_RUNNING and http.stats().RequestsStarted == 0
+end
+
+func reject(client.HttpScopedClient http) as bool
+    assert idle(http)
+    return false
+end
+
+func rollback(NetEngine engine, TlsClientContext trust)
+    for budget in range(96)
+        bool caught = false
+        bool failed = false
+        try
+            assert failAfter(uint64(budget))
+            client.HttpClient.scoped(engine, trust, idle)
+        catch failure
+            caught = true
+        finally
+            failed = failureTriggered()
+            clearFailure()
+        end
+        assert caught == failed
+        if not failed then
+            assert budget > 0
+            return
+        end
+    end
+    throw RuntimeError "scoped client failure sweep did not finish"
+end
+
+// Keep the peer silent. Only the failing callback should stop the request.
+func interrupt(NetEngine engine, bool raiseError)
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    client.HttpFuture? pending = null
+    bool entered = false
+    bool caught = false
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/pending"
+        try
+            client.HttpClient.scoped(engine, func(client.HttpScopedClient http) as bool
+                auto request = http.getAsync(url)
+                pending = request
+                assert request.waitFor(0) == client.XWAIT_TIMEOUT
+                entered = true
+                if raiseError then throw RuntimeError "stop the visit" end
+                return false
+            end)
+        catch failure
+            caught = true
+            if raiseError then assert string.contains(failure.message, "stop the visit") end
+        end
+        assert entered and caught
+        auto future = pending
+        if future == null then throw RuntimeError "missing pending request" end
+        assert future.waitFor(5000) == client.XWAIT_OK
+        assert future.state == client.XFUTURE_FAILED or future.state == client.XFUTURE_CANCELLED
+    finally
+        auto future = pending
+        if future != null then future.close() end
+        listener.close()
+    end
+end
+
+func main(...) as int
+    auto engine = engineForRetry()
+    try
+        auto trust = lessonClientContext()
+        client.HttpClient.scoped(engine, idle)
+        client.HttpClient.scoped(engine, trust, idle)
+        bool refused = false
+        try
+            client.HttpClient.scoped(engine, trust, reject)
+        catch failure
+            refused = true
+        end
+        assert refused
+        interrupt(engine, true)
+        interrupt(engine, false)
+        rollback(engine, trust)
+        client.HttpClient.scoped(engine, idle)
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("xhttp-client scoped open, cleanup and rollback passed")
+    return 0
+end

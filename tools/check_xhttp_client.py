@@ -17,6 +17,8 @@ BINDINGS = ROOT / "lib/bindings"
 PACKAGE = BINDINGS / "xhttp-client"
 PEERS = ("xhttp", "xhttp-policy", "xhttp-client")
 CONTRACTS = {
+    "scoped_client": "xhttp-client scoped open, cleanup and rollback passed",
+    "scoped_expiry": "expired loan rejected",
     "generated_retry": "xhttp-client generated PUT replay and one-shot upload passed",
     "stream_call_contract": "xhttp-client HTTP/1 worker handoff, reuse, cancellation and rollback passed",
     "resolver_contract": "xhttp-client resolver loan, interrupted visitor and rollback passed",
@@ -39,7 +41,8 @@ CONTRACTS = {
     "easy_contract": "xhttp-client direct convenience calls, bodies, proxy and token passed",
     "easy_failures": "xhttp-client convenience validation and allocation rollback passed",
 }
-EXAMPLES = {"request_over_tunnel": "tunnel 200",
+EXAMPLES = {"scoped_request": "after scope 204",
+            "request_over_tunnel": "tunnel 200",
             "pause_sse": "resumed 2",
             "reconnect_sse": "reconnects 1 status 204",
             "reuse_connection": "requests 2 opened 1 reused 1",

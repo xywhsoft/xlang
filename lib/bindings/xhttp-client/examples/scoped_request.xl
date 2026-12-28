@@ -1,0 +1,54 @@
+// 在回调中提交请求，在回调结束后读取结果。所有通信都在本机完成。
+import "xhttp-client" as client
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+    client.HttpFuture? pending = null
+    try
+        string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/status"
+        client.HttpClient.scoped(engine, func(client.HttpScopedClient http) as bool
+            pending = http.getAsync(url)
+            return true
+        end)
+
+        // http 的借用已经结束。Future 仍然由调用方持有。
+        auto peer = listener.accept(5000)
+        try
+            auto headers = Buffer()
+            while not string.contains(headers.text(), "\r\n\r\n")
+                bytes part = peer.recv(512, 5000)
+                assert part.length > 0 and headers.append(part)
+            end
+            assert string.startsWith(headers.text(), "GET /status HTTP/1.1\r\n")
+            assert peer.send(b"HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n") == NetStatus.ok
+            auto request = pending
+            if request == null then throw RuntimeError "missing request" end
+            assert request.waitFor(5000) == client.XWAIT_OK
+            request.raiseCause()
+            auto result = request.result()
+            if result == null then throw RuntimeError "missing result" end
+            try
+                auto response = result.takeResponse()
+                if response == null then throw RuntimeError "missing response" end
+                try
+                    println("after scope", response.status)
+                finally
+                    response.close()
+                end
+            finally
+                result.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        auto request = pending
+        if request != null then request.close() end
+        listener.close()
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

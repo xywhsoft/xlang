@@ -1,0 +1,208 @@
+{
+  "platform": "Windows x64",
+  "checks": {
+    "scoped_request": {
+      "output": "after scope 204",
+      "results": {
+        "auto": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "6009fb3bf36f07db628c9ef0348190d749770d3f053bf0695a87c62a9aabd425",
+          "imageSha256": "0eba34dc65e5ab6666a1fffb11408e5fb28c3f58802758587eaa531c320b36d5"
+        },
+        "dynamic": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "20bf2e1ae2c66bc64b469f6eda3d7ade5f387ffaebae79534cf1953e01f2a096",
+          "imageSha256": "d2379551ee41c360619a13fc71596fc736f5a2ed950537aff67cd768896d068d"
+        },
+        "static": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "00ddbc6fb65aa0ffb87402125bede5ba7343f0375fcb6d6f262f4e60c7a7a698",
+          "imageSha256": "8d93cfeafb9869acde98751b2ce85d069b0852824777d3ff8e9628aa6a6fd015"
+        },
+        "source": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "ae2340e4493567be738a390fd79168f9c6dd199b2d20416bacf94790a9464986",
+          "imageSha256": "73b253a2e5e7712884794c24070e43223dc8d995a7fe874d1f3b32fe76ee1d85"
+        }
+      }
+    },
+    "scoped_client": {
+      "output": "xhttp-client scoped open, cleanup and rollback passed",
+      "results": {
+        "auto": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "efb17ae2d3881dcb2d308afd05e16b5a8c9622c557826d99f649de2b574480f3",
+          "imageSha256": "9c22a58df1f2c3486f4984d68c764ae51d622eaf1167bdf5fb7afa296ef28429"
+        },
+        "dynamic": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "fbae9a908aa9baa908964ffe03dfc51b0d0ffd0000b7a020f2ae86e306bc6b74",
+          "imageSha256": "58ad3df57c646ddde06e2a561f295c17317229485e5a4b734b974d9636e347d5"
+        },
+        "static": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "7cabc85b97db1e5d942975f7528944ee94f9a5dac9ffd4ece4d6e25fcd749325",
+          "imageSha256": "e44db46aa0f66e22d837d1fd76db76ff0f2f3a500391938abcec0adfdff2db78"
+        },
+        "source": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "098033bae6d17c6db50412827f6b02dbc1e8499f9e484bd410894144927b2c6b",
+          "imageSha256": "9f95add313cdafc923102848e955343e84c43c17c2f69ae935eca6856e4b3e29"
+        }
+      }
+    },
+    "scoped_expiry": {
+      "output": "expired loan rejected",
+      "results": {
+        "auto": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "8d2ebd2bd0c58d99fd0eebdeb9bfae595716ea6d3aa61e856a1f61bee9222f4b",
+          "imageSha256": "51c24ad007cc8774b78afd2f661bb9eb6ae80b75778ee303f8d600f7158a42cf"
+        },
+        "dynamic": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "2c70b34f6b544664c82762d109af57d3c0acd6fbb8e73d520e2dc1b9ace134f7",
+          "imageSha256": "cf05a8f778fe8d98215accf5a2ef0e556793c156f6f5386277f2105adca8d98c"
+        },
+        "static": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "43ab8e529ac4a207e15e5e08a05b517662f085264cd93e87033f06b2015e7ea3",
+          "imageSha256": "8f2cf1c9b1b18a15ff2e6424c95767fc736e421adcae268c7b51ef9c264c7c0f"
+        },
+        "source": {
+          "jit": true,
+          "standalone": true,
+          "inputSha256": "f8a58ab7598d0a33faf44266a30bce36e243c5698a91d32d57872fd79bc20288",
+          "imageSha256": "e24fb03df47f19ac05e488baeacf21ca68a5c8d2cc205ce40aa173cd8dbdeed4"
+        }
+      }
+    }
+  },
+  "programs": 900,
+  "package": "xhttp-client",
+  "bindingSha256": "e04dcb7f45cdf320b94ab9ba2cee4e73c4a13f85676a19e5da4b0b807c91b6b0",
+  "measurements": {
+    "static/open": {
+      "c": 99,
+      "xlang": 101,
+      "report": "058dfcb82ed0066b1f4eed2ab84f53d79f58c693c95bd12a004b06cdcd8868db",
+      "raw": "53b484df50b9f85912335064319630573913f9b0b6e9b9441e47b270ad924e1f"
+    },
+    "static/open-tls": {
+      "c": 9,
+      "xlang": 11,
+      "report": "c9f89461db3a0ab93fe3eccb5044cb084fef9b7bb499c37eca86a598b12fbb17",
+      "raw": "a13a55b385f6e50ef5c53a2f68b4070a70acb743c459c378b1860b47490fadba"
+    },
+    "static/scoped": {
+      "c": 99,
+      "xlang": 99,
+      "report": "3cfecd615a907857cc0fe7eb59f71e72a1701e723a1e9e6b33d9220fc9a2d5ab",
+      "raw": "dc000d280dc0932a6172dd7cb7c4ab7656cabd68f5fedd9eb56356376fc5a266"
+    },
+    "static/scoped-tls": {
+      "c": 9,
+      "xlang": 9,
+      "report": "bd3c2701f05526a3d2ab6482f8b29b1eed507d15deaed275332d06bb90f0d034",
+      "raw": "6647966abc864cb6bc5b5e8c31f36021eec31857711acb2af9ee41c3b9b259e3"
+    },
+    "dynamic/open": {
+      "c": 99,
+      "xlang": 101,
+      "report": "cb35cf45447120ab66dd9899686b2cb992903b7a228032d97e4ee7bbed62c827",
+      "raw": "bb015f23faf8a8dbffc82cdcc841ff603b4409e3e66960628500732840634d53"
+    },
+    "dynamic/open-tls": {
+      "c": 9,
+      "xlang": 11,
+      "report": "6ebcdc90092ce35c3adc8dea2f1f68b8b4404781b05571dc904bc808bfe73a39",
+      "raw": "53a863ccc26229b0a09e53b5c140b3d2323adaf2380056f59ff9228c611d68a5"
+    },
+    "dynamic/scoped": {
+      "c": 99,
+      "xlang": 99,
+      "report": "658681542cf9ba74b6f5fdc5373862230e9debad34d05521019dc8055fe42c5a",
+      "raw": "122aa1a20bb318c183623a2366441789736d0c8b141c39bdf9dfa2dc33eb04d1"
+    },
+    "dynamic/scoped-tls": {
+      "c": 9,
+      "xlang": 9,
+      "report": "57a2048a181ca6f6d082557f54e61871d1af3e4940dab2490dae041341a448b5",
+      "raw": "5993a478dba5489e10c2af008b5f86e2dd3dd383ba2731f9f72279c15b1da87e"
+    }
+  },
+  "processPairs": 7,
+  "warmRounds": 8,
+  "execution": {
+    "jit": 12,
+    "standalone": 12
+  },
+  "scope": "New API, sample and two tests only. Linux and full distribution validation are recorded separately. No runtime changes.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "scoped697/stage1/probe/report.json": "d79bc32e0874f3d9164d0c17a10f9778fbf0f27f622702d43cce5f294f7131ed",
+    "scoped697/stage1/probe/scoped_request/auto/inputs.json": "6009fb3bf36f07db628c9ef0348190d749770d3f053bf0695a87c62a9aabd425",
+    "scoped697/stage1/probe/scoped_request/dynamic/inputs.json": "20bf2e1ae2c66bc64b469f6eda3d7ade5f387ffaebae79534cf1953e01f2a096",
+    "scoped697/stage1/probe/scoped_request/static/inputs.json": "00ddbc6fb65aa0ffb87402125bede5ba7343f0375fcb6d6f262f4e60c7a7a698",
+    "scoped697/contract1/report.json": "c5842b90fa2bccac17fb24fa722501599d318a6a91f5bd874c318e7b89309bb7",
+    "scoped697/contract1/scoped_client/auto/inputs.json": "efb17ae2d3881dcb2d308afd05e16b5a8c9622c557826d99f649de2b574480f3",
+    "scoped697/contract1/scoped_client/dynamic/inputs.json": "fbae9a908aa9baa908964ffe03dfc51b0d0ffd0000b7a020f2ae86e306bc6b74",
+    "scoped697/contract1/scoped_client/static/inputs.json": "7cabc85b97db1e5d942975f7528944ee94f9a5dac9ffd4ece4d6e25fcd749325",
+    "scoped697/source1/report.json": "10dbc46ff365f5cb52a609d280427f26194727950505baaab5e71cfaf047e07c",
+    "scoped697/source1/scoped_client/source/inputs.json": "098033bae6d17c6db50412827f6b02dbc1e8499f9e484bd410894144927b2c6b",
+    "scoped697/source1/scoped_request/source/inputs.json": "ae2340e4493567be738a390fd79168f9c6dd199b2d20416bacf94790a9464986",
+    "scoped697/native1/report.json": "71e70d0dd92bf4045546c4231d65a73386b6e6f152e0a8d709a4e549ca5f0546",
+    "scoped697/native1/scoped_expiry/auto/inputs.json": "8d2ebd2bd0c58d99fd0eebdeb9bfae595716ea6d3aa61e856a1f61bee9222f4b",
+    "scoped697/native1/scoped_expiry/dynamic/inputs.json": "2c70b34f6b544664c82762d109af57d3c0acd6fbb8e73d520e2dc1b9ace134f7",
+    "scoped697/native1/scoped_expiry/static/inputs.json": "43ab8e529ac4a207e15e5e08a05b517662f085264cd93e87033f06b2015e7ea3",
+    "scoped697/orig1/report.json": "a349d1d883bee66d793dbe0f55ccd6fde9ce49672aab084075d35dd81fa1b045",
+    "scoped697/orig1/scoped_expiry/source/inputs.json": "f8a58ab7598d0a33faf44266a30bce36e243c5698a91d32d57872fd79bc20288",
+    "scoped697/initial-check.py": "0abf19039d373292d3f4de76a988eb9898bd2fd0c24d8492b9ffe6a09f7ded9a",
+    "scoped697/stage.py": "5b14324e63053635ff74d7b2c8730ef3901fdc66eaabe8afcd8e736fb33c6ade",
+    "scoped697/stage1/native/build.json": "f46898915425431c31791f8087ab19003b953fbcb6f078d3037f090e13daf253",
+    "scoped697/stage1.log": "90abd1fad3efbf62c7169b29a52a1bc3eae935a0d9236ece648e19818b82b456",
+    "scoped697/source1.log": "27ee5bacfe7bd8de5964cbc0aab23a1117caeaac424e2eae27e5aae1456a3d9c",
+    "scoped697/contract1.log": "45ee9e471621fd5b29eecd8785225cc3db71ee312c3d1bbefb360529afdbaa40",
+    "scoped697/native1.log": "1c4a0a8199066029b05d63f3f0b8c1720397b1b521e94aec3628f56a2d5f158d",
+    "scoped697/orig1.log": "1c4a0a8199066029b05d63f3f0b8c1720397b1b521e94aec3628f56a2d5f158d",
+    "scoped697/qualify.py": "567031b2f668698adc31a57b0365a55c819d1d5cef2538256719bfcc2f41bdd1",
+    "scoped697/expired.py": "036da98fb0d81b29b60bc213bb94584a042ef99c124abb6528cd241dcda3aa48",
+    "scoped697/escapes.py": "81c2fa6a890112319fd3abd542cf847bf5ad6e02b89fadfb8747a083c81d4eed",
+    "scoped697/escape1.log": "2c8bb866d5756528dc36258adf04a3e88e9eee60e5799b3d3b3f76a7ad4cdf88",
+    "scoped697/lifetime.py": "454227948e35816ee675dda8cd88e7f9515aa37f957bba40aea32dceb1593f87",
+    "scoped697/expiry1.log": "1f24604ca1e50506950cd4e400e31932a773ec590dcc46e33ac322331b29fc75",
+    "scoped697/measure.py": "1d2938a9c6f06578ffe2a6b2a7b2162062e3609741cedb1c18d69b5cc22a35f8",
+    "scoped697/comparison1.log": "592de8e7f2336154b4057cd53e1d0a0bd57126387c63945daa3facf5c6e7aabe",
+    "scoped697/comparison1/summary.json": "6829b55ae2dec325e6902da1ae07051e36b7abfc3cfc4b94f2176e00fbd989db",
+    "clientreport699/verify.py": "d53c3647af1377f76f4923d5d09771a2a4f8b08398aef27c2b2e1fdf9ce0d290",
+    "clientreport699/check1.log": "02f6dce02357044ebb88c9303412416ead36daf099e2b46df6577504c8d90054",
+    "clientreport699/check1/verified.json": "258505ec27acbf285cebca3cf09b16ba4335becd5f30d68d694356eb8352c305",
+    "release700/catalog1.err": "ed51a32f10d055bed21849fbfde4e8bfb95f3484c5378c1f1defe6498211a8f3",
+    "release700/catalog2.log": "113febc86751d46144b780f4437e947da8ece256416a33e6d4dbae65cfd4a05b",
+    "release700/catalog2-catalog/commands.json": "1aef5d7270ebdf60f2b395ebcf842e1dbb7db00775510c8e7bfac721c12b6cb9",
+    "scoped697/comparison1/static/inputs.json": "e8b10114bb73543dc26c5e25d0f9bf9e5fe4639ee153b92d37bd59acba9f9fd3",
+    "scoped697/comparison1/dynamic/inputs.json": "9ba9e43e1e4ed566b8df34fc65216f98617b01da0f55f9940d59fb4de97720c7"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/include/xlang_http_client_api.h": "05d1bf909a5c9c698126546584436e6405a8cef00083b8c403c9b220842bd3a3",
+    "lib/bindings/xhttp-client/src/client.xl": "357a5f76b7cea9f4d344180fc07c4784492b90aba7aae9f753744bd31075c0ef",
+    "lib/bindings/xhttp-client/examples/scoped_request.xl": "59b17d4b5cd652e9ebec77f8b3e17a9ea817f95d89cb5255bd75815100e24b48",
+    "lib/bindings/xhttp-client/test/scoped_client.xl": "7b803783650c9acfb6e24155bc8b833facb1885f3f1c875c06aeac8f5485c1e4",
+    "lib/bindings/xhttp-client/bench/client_workload.xl": "76d5949e72c319cb3144560bfcd26dd07a50b0d28943fffafd372a57afec88e1",
+    "lib/bindings/xhttp-client/README.md": "682a8bc42cc3f23aee60f8c9545e5587a9f831b1abfdd49b8079c9fe7770e9f7",
+    "tools/check_xhttp_client.py": "1ebf5e51173ec8a15d4ff73b820cc92524a54c913931817c066804c903078126",
+    "dev/extlibs/portable.lock.json": "42d04b20449243c783f414f41473a5df9fa0fe1b2f7555abf02a9863f12d4f50",
+    "lib/bindings/xhttp-client/test/scoped_expiry.xl": "97352a1a3119057ea212bc88e7a76f77d0d471f19458024db49597d0385415a6"
+  }
+}

@@ -255,6 +255,9 @@ extern "xrtHttpCacheRelease" @header("xlang_http_client_api.h") @no_raise @nonbl
 
 export extern "xhttpclient*" class HttpClient @header("xlang_http_client_api.h") @lifetime("owned") @policy("xl6XhttpClientPolicy")
     native point handle
+    // The callback borrows the client. A successful return drains queued work.
+    static extern "xl6XhttpScopedClient" @no_raise @c_sync_callback(1,-1,0,"last","xlang_http_client_api.h") @c_result("bool_status") func scoped(NetEngine engine, func(HttpScopedClient) as bool visit)
+    static extern "xl6XhttpScopedClientTls" @no_raise @c_sync_callback(2,-1,0,"last","xlang_http_client_api.h") @c_result("bool_status") func scoped(NetEngine engine, TlsClientContext context, func(HttpScopedClient) as bool visit)
     static extern "xl6XhttpWithResolver" @no_raise @c_ref(2) @c_sync_callback(3,-1,0,"last","xlang_http_client_api.h") @c_result("bool_status") func withResolver(NetEngine engine, NetResolver resolver, HttpClientConfig config, func(HttpResolverClient) as bool visit)
     static extern "xl6XhttpWithResolverContext" @no_raise @c_ref(2) @c_sync_callback(4,-1,0,"last","xlang_http_client_api.h") @c_result("bool_status") func withResolver(NetEngine engine, NetResolver resolver, HttpClientConfig config, TlsClientContext context, func(HttpResolverClient) as bool visit)
     static extern "xl6XhttpClientConfigInit" @no_raise @c_output(0) func defaults() as HttpClientConfig
@@ -372,6 +375,9 @@ export extern "xhttpresult*" class HttpResult @header("xlang_http_client_api.h")
     extern "xl6XhttpResultTakeTls" @header("xlang_http_upgrade.h") @no_raise @c_result("owned_view") @factory(1,0,_rollbackHttpUpgradeTls) func takeTls() as HttpUpgradeTls?
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
 end
+
+// Both scopes expose the same restricted request operations.
+export typedef HttpScopedClient = HttpResolverClient
 
 // The resolver remains admitted on this thread until all pending calls stop.
 export extern "xhttpclient*" class HttpResolverClient @header("xlang_http_client_api.h") @lifetime("callback")
