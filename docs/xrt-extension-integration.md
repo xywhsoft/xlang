@@ -9013,3 +9013,11 @@ Linux x64 虚拟机运行了读取快照范例、快照契约与分配失败测�
 XACME 使用常驻组件。其余 24 个扩展包各有一个动态库和一个静态库，24 个动态库与 27 个静态目标文件的 ELF 类型和 x86-64 架构已核对。解压目录包含中文和空格，运行前清除了额外包路径和动态库路径。在 Linux 虚拟机上，`find_provider`、`observe_connection` 和 `inspect_message` 的 JIT 和独立程序输出均与说明一致。核对了构建报告中的 168 个包内文件与 237 个系统输入，邮件及 HTTP 服务端使用归档内的静态库。
 
 本次记录限定为组包和三条起步命令。尚未据此确认其余范例或正式安装。Linux 版可通过 `examples/README.md` 和 `examples/learn/README.md` 浏览范例。
+
+## 2026-12-29 Windows 同步回调的公开源码构建验证
+
+[完整构建与回归记录](../dev/release-materials/provenance/xrt-sync-public-20261229.json) · [Linux 验证](../dev/release-materials/provenance/xrt-sync-linux-20261228.json)
+
+在独立目录禁用对象缓存，重新编译了 1,531 个翻译单元。测试驱动加载与同步回调试用包一致的 `xlc.dll` 和 `xl.dll`。去重后复核了 17,107 个输入和构建文件的哈希。前次尝试因 PowerShell 环境中无法使用 `Get-FileHash` 停止，保留原有日志。
+
+30 个步骤均符合预期。20 项正常生成、编译或运行，覆盖 C 头文件 ABI、O0 和 O2、IR、运行库、TCC 模块及独立程序。10 项错误声明被拒绝。两份生成的 C 文件各有 12 处直接同步调用和 41 处原有回调调用。此项只验证同步回调及其两种调用路径。
