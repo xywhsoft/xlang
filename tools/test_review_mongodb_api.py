@@ -31,6 +31,29 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(result['reviewGroups']['unclassified'], ['future_call'])
         self.assertEqual(result['directOrNative'] + result['inlinePaths'] + result['reviewNames'], 4)
 
+    def test_reader_helpers_require_new_edges_and_imports(self):
+        catalog, api = fixture()
+        api['bridge'].append('xl_bson_reader_file_status')
+        with self.assertRaises(ValueError):
+            review.review(catalog, api, False)
+        helpers = ['bson_error_clear', 'bson_error_reset']
+        imports = ['bson_set_error', 'bson_strerror_r']
+        for name in helpers + imports:
+            catalog['declarations'].append({'kind': 'FunctionDecl', 'header': 'error.h', 'name': name})
+        api['catalogEvidence']['names'] += 4
+        api['catalogEvidence']['nativeOnly'] += imports
+        api['catalogEvidence']['unresolved'] += helpers
+        for step, remaining in review.STEPS:
+            api[step][remaining] = sorted(api[step][remaining] + helpers)
+        api['readerErrorEvidence'] = {
+            'paths': {key: ['xl_bson_reader_file_status', key] for key in helpers},
+            'imports': imports, 'unresolvedAfterReaderErrors': ['future_call', 'mongoc_cursor_get_hint']}
+        result = review.review(catalog, api, False)
+        self.assertEqual((result['directOrNative'], result['inlinePaths'], result['reviewNames']), (3, 3, 2))
+        api['readerErrorEvidence']['imports'] = []
+        with self.assertRaises(ValueError):
+            review.review(catalog, api, False)
+
     def test_reject_inconsistent_evidence(self):
         for field in ('duplicate', 'direct', 'unknown', 'wrongTarget', 'wrongRoot', 'overlap', 'remainder', 'alias'):
             with self.subTest(field=field):

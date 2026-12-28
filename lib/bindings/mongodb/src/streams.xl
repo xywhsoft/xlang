@@ -17,6 +17,23 @@ extern "xl_bson_writer_length" @header("mongodb_binding_abi.h") @no_raise func _
 extern "xl_bson_writer_view" @header("mongodb_binding_abi.h") @no_raise @c_result("bytes_view") func _writerView(point writer) as bytes
 extern "xl_bson_writer_reset" @header("mongodb_binding_abi.h") @no_raise func _writerReset(point writer) as bool
 
+// File diagnostics are snapshots. Parsing errors still belong to the open reader.
+export class ReaderDiagnostic
+    c_uint domain = 0
+    c_uint code = 0
+    string message = ""
+end
+
+extern "xl_bson_reader_file_status" @header("mongodb_binding_abi.h") @no_raise @c_span(3,"char*","size_t") @c_outputs(-1,5,6,7) func _readerFileStatus(string path, c_int limit, int64 offset, Buffer message) as (c_int,point,c_uint,c_uint)
+extern "xl_json_reader_file_status" @header("mongodb_binding_abi.h") @no_raise @c_span(1,"char*","size_t") @c_outputs(-1,3,4,5) func _jsonReaderFileStatus(string path, Buffer message) as (c_int,point,c_uint,c_uint)
+
+func _setFileError(ReaderDiagnostic detail, c_uint domain, c_uint code, Buffer message, c_int count)
+    if domain == 0 then throw RuntimeError "Unable to allocate input reader" end
+    detail.domain = domain
+    detail.code = code
+    detail.message = encoding.decodeUtf8(message.toBytes(int(count)), 1)
+end
+
 export class BsonReader
     private point handle
     private BsonInput? input
@@ -38,12 +55,15 @@ export class BsonReader
         if self.handle == null then throw RuntimeError "Unable to allocate BSON reader" end
     end
 
-    private create(string path, int limit, int offset)
+    private create(string path, int limit, int offset, ReaderDiagnostic detail)
         _validate(path)
         if path == "" or offset < 0 then throw ValueError "Invalid BSON file or start offset" end
         if limit < 5 or limit > 1073741824 then throw ValueError "Invalid BSON document limit" end
-        self.handle = _readerFile(path, c_int(limit), int64(offset))
-        if self.handle == null then throw RuntimeError "Cannot open or position BSON input file" end
+        auto text = Buffer(b"")
+        text.resize(503)
+        auto count, handle, domain, code = _readerFileStatus(path, c_int(limit), int64(offset), text)
+        self.handle = handle
+        if handle == null then _setFileError(detail, domain, code, text, count) end
     end
 
     private create(int fd, int limit)
@@ -57,8 +77,17 @@ export class BsonReader
         return BsonReader(fd, maxDocumentBytes)
     end
 
+    static func tryFromFile(string path, int maxDocumentBytes=16777216, int startOffset=0) as (BsonReader?,ReaderDiagnostic?)
+        auto detail = ReaderDiagnostic()
+        auto reader = BsonReader(path, maxDocumentBytes, startOffset, detail)
+        if reader.handle == null then return null, detail end
+        return reader, null
+    end
+
     static func fromFile(string path, int maxDocumentBytes=16777216, int startOffset=0) as BsonReader
-        return BsonReader(path, maxDocumentBytes, startOffset)
+        auto reader = BsonReader(path, maxDocumentBytes, startOffset, ReaderDiagnostic())
+        if reader.handle == null then throw RuntimeError "Cannot open or position BSON input file" end
+        return reader
     end
 
     destroy()
@@ -176,11 +205,14 @@ export class JsonReader
         if self.handle == null then throw RuntimeError "Unable to allocate JSON reader" end
     end
 
-    private create(string path, bool fileSource)
+    private create(string path, bool fileSource, ReaderDiagnostic detail)
         _validate(path)
         if not fileSource or path == "" then throw ValueError "Expected a JSON input file" end
-        self.handle = _jsonReaderFile(path)
-        if self.handle == null then throw RuntimeError "Cannot open JSON input file" end
+        auto text = Buffer(b"")
+        text.resize(503)
+        auto count, handle, domain, code = _jsonReaderFileStatus(path, text)
+        self.handle = handle
+        if handle == null then _setFileError(detail, domain, code, text, count) end
     end
 
     private create(int fd)
@@ -193,8 +225,17 @@ export class JsonReader
         return JsonReader(fd)
     end
 
+    static func tryFromFile(string path) as (JsonReader?,ReaderDiagnostic?)
+        auto detail = ReaderDiagnostic()
+        auto reader = JsonReader(path, true, detail)
+        if reader.handle == null then return null, detail end
+        return reader, null
+    end
+
     static func fromFile(string path) as JsonReader
-        return JsonReader(path, true)
+        auto reader = JsonReader(path, true, ReaderDiagnostic())
+        if reader.handle == null then throw RuntimeError "Cannot open JSON input file" end
+        return reader
     end
 
     destroy()

@@ -156,6 +156,7 @@ OFFLINE = {
         'handoff_delay': 'B-17 late by 2375 ms',
         'packing_slip': 'Pack A17 x 24',
         'shelf_preview': 'B17 shelf preview fits 8 bytes',
+        'import_fallback': 'Imported backup order 41 then current order 42',
         'api_profile': 'Importer checks deprecations, preview uses server default',
         'retry_budget': 'Dispatch deferred after driver retry',
         'dispatch_label': 'Dispatch B07 to North, 18 units, 2 boxes',

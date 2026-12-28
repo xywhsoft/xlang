@@ -1,0 +1,41 @@
+import mongodb
+
+func checkOpen(string folder, string stem)
+    string jsonName = path.join(folder, stem + ".json")
+    string bsonName = path.join(folder, stem + ".bson")
+    auto missing, first = mongodb.JsonReader.tryFromFile(jsonName)
+    if missing != null or first == null then throw RuntimeError "Missing JSON diagnostic" end
+    assert first.domain == 2 and first.code == 1 and first.message != ""
+    string saved = first.message
+    auto absent, second = mongodb.BsonReader.tryFromFile(bsonName)
+    if absent != null or second == null then throw RuntimeError "Missing BSON diagnostic" end
+    assert second.domain == 2 and second.code == 1 and second.message != ""
+
+    assert file.writeBytes(jsonName, b"{\"sku\":17}")
+    auto expected = mongodb.Document("{\"sku\":17}")
+    bytes row = expected.toBytes()
+    assert file.writeBytes(bsonName, b"v1" + row)
+    auto json, jsonFailure = mongodb.JsonReader.tryFromFile(jsonName)
+    if json == null or jsonFailure != null then throw RuntimeError "JSON open failed" end
+    auto a = json.next()
+    assert a != null and a.equal(expected) and json.next() == null
+    json.close()
+    auto bson, bsonFailure = mongodb.BsonReader.tryFromFile(bsonName, row.length, 2)
+    if bson == null or bsonFailure != null then throw RuntimeError "BSON open failed" end
+    auto b = bson.next()
+    assert b != null and b.equal(expected) and bson.next() == null
+    assert bson.tell() == row.length
+    bson.close()
+    assert first.message == saved and first.domain == 2 and first.code == 1
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-bson-open-", "")
+    try
+        checkOpen(folder, "items")
+        checkOpen(folder, "到货")
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB reader diagnostics and reopen ok")
+end

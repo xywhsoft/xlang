@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BINDING = ROOT / 'lib/bindings/mongodb'
 DECL = re.compile(r'^extern "(\w+)" (.*?)func \w+\(([^)]*)\)(?: as (.+))?$', re.M)
 TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double': 'double',
-         'string': 'const char*', 'bool': 'bool', 'point': 'void*', '_Bson': 'bson_t*',
+         'string': 'const char*', 'bool': 'bool', 'point': 'void*', 'Buffer': 'char*', '_Bson': 'bson_t*',
          '_ArrayNative': 'bson_array_builder_t*', '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
          '_BsonVisitor': 'XlBsonVisitor', '_TransactionBody': 'XlTransactionBody', '': 'void'}
 
@@ -53,6 +53,17 @@ def signature(attributes, inputs, result):
         params[int(index)] = 'const ' + params[int(index)]
     for index in re.findall(r'@c_span\((\d+),"const char\*","size_t"\)', attributes):
         params.insert(int(index) + 1, 'size_t')
+    if 'char*' in params:
+        spans = re.findall(r'@c_span\((\d+),"char\*","size_t"\)', attributes)
+        if (params.count('char*') != 1 or spans != [str(params.index('char*'))]
+                or result != '(c_int,point,c_uint,c_uint)'):
+            raise ValueError('Expected a writable reader diagnostic buffer')
+        params.insert(params.index('char*') + 1, 'size_t')
+        outputs = ','.join(str(i) for i in range(len(params), len(params) + 3))
+        if f'@c_outputs(-1,{outputs})' not in attributes:
+            raise ValueError('Invalid reader diagnostic outputs')
+        params.extend(['void**', 'unsigned int*', 'unsigned int*'])
+        result = 'c_int'
     if result == '(c_int,c_uint,c_uint,point)' and len(params) in (2, 3):
         outputs = ','.join(str(i) for i in range(len(params), len(params) + 3))
         assert f'@c_outputs(-1,{outputs})' in attributes
@@ -535,6 +546,25 @@ def main():
                 projectionSha256=sha(BINDING / 'native/mongodb_projection.inc'),
                 unusedContextExports=sorted(key for key in context if hasattr(bson, key)),
                 unavailableContextDeclarations=sorted(key for key in context if not hasattr(bson, key)))
+    if 'test/reader_open.xl' in metadata['coverage']['tests']:
+        roots = {'xl_bson_reader_file_status', 'xl_json_reader_file_status', 'xl_json_reader_reset'}
+        if not roots <= (checked - direct):
+            raise ValueError('Missing BSON and JSON file diagnostic adapters')
+        evidence = report['catalogEvidence']
+        required = {'bson_set_error', 'bson_strerror_r'}
+        if not required <= set(evidence['nativeOnly'] + evidence['directAndNative']):
+            raise ValueError('Missing BSON file diagnostic imports')
+        remaining = set(report['bconExtraction']['unresolvedAfterExtraction'])
+        helpers = {'bson_error_clear', 'bson_error_reset'}
+        stream_source = BINDING / 'native/mongodb_stream.c'
+        paths = inline_call_paths(cmd, stream_source, roots, helpers & remaining)
+        if helpers != paths.keys():
+            raise ValueError(f'Missing BSON reader error helpers: {sorted(helpers - paths.keys())}')
+        report['readerErrorEvidence'] = {
+            'paths': paths, 'imports': sorted(required),
+            'sourceSha256': sha(stream_source), 'headerSha256': sha(sdk / 'bson-2.5.10/bson/error.h'),
+            'unresolvedAfterReaderErrors': sorted(remaining - paths.keys()),
+        }
     if 'xl_bson_storage_append' in checked:
         required = {'bson_new_from_buffer', 'bson_concat', 'bson_reinit', 'bson_get_data', 'bson_destroy'}
         evidence = report['catalogEvidence']

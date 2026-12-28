@@ -51,8 +51,30 @@ static int read_part(void *state, void *target, int wanted)
     return 1;
 }
 
+static void test_reader_open_status(void)
+{
+    /* The exported ABI returns a count, never an unowned message pointer. */
+    unsigned int domain = 71, code = 82;
+    char message[6] = ".....";
+    void *reader = message;
+    int copied = xl_bson_reader_file_status("", 64, 0, message + 1, 3, &reader, &domain, &code);
+    assert(!reader && copied == 0 && domain == 0 && code == 0);
+    copied = xl_bson_reader_file_status("missing/record.bson", 64, 0, message + 1, 3, &reader, &domain, &code);
+    assert(!reader && domain == BSON_ERROR_READER && code == BSON_ERROR_READER_BADFD);
+    assert(copied > 0 && copied <= 3 && message[0] == '.' && message[4] == '.');
+    copied = xl_json_reader_file_status("missing/order.json", NULL, 0, &reader, &domain, &code);
+    assert(!reader && !copied && domain == BSON_ERROR_READER && code == BSON_ERROR_READER_BADFD);
+    fail_next = 1;
+    copied = xl_json_reader_file_status("missing/order.json", message, 5, &reader, &domain, &code);
+    assert(!reader && !copied && !domain && !code && !fail_next);
+    fail_next = 1;
+    copied = xl_bson_reader_file_status("missing/record.bson", 64, 0, message, 5, &reader, &domain, &code);
+    assert(!reader && !copied && !domain && !code && !fail_next);
+}
+
 static void test_reader_handoff(void)
 {
+    test_reader_open_status();
     xbytesview empty = {0};
     bson_t out = BSON_INITIALIZER;
     const uint8_t packet[] = {5, 0, 0, 0, 0};

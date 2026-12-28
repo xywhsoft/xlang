@@ -320,6 +320,10 @@ def main():
             cases.update({'test/process_handshake.xl': 'MongoDB shared handshake reached direct and pooled clients',
                           'test/handshake_errors.xl': 'MongoDB handshake rejects NUL and late changes',
                           'examples/scanner_startup.xl': 'West dock scanner ready'})
+        if 'test/reader_open.xl' in metadata['coverage']['tests']:
+            cases.update({'test/reader_open.xl': 'MongoDB reader diagnostics and reopen ok',
+                          'test/reader_open_errors.xl': 'MongoDB reader positioning and argument guards ok',
+                          'examples/import_fallback.xl': 'Imported backup order 41 then current order 42'})
         if 'test/api_defaults.xl' in metadata['coverage']['tests']:
             cases.update({'test/api_defaults.xl': 'MongoDB 81 stable API flag combinations ok',
                           'examples/api_profile.xl': 'Importer checks deprecations, preview uses server default'})

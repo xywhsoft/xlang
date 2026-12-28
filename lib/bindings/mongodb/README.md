@@ -685,6 +685,14 @@ hello 和 errorMessage，内容可能包含业务数据，避免直接写日志�
   '{"units":5}', '{"units":0}', '{"units":{"$numberLong":"12"}}', '{"units":"4"}' | xl run receive_pipe.xl
   ```
 
+- `JsonReader.tryFromFile(path)` 和 `BsonReader.tryFromFile(path, maxDocumentBytes=16777216, startOffset=0)`
+  返回读取器与 `ReaderDiagnostic`，成功时诊断为空，打开或定位失败时读取器为空。
+  诊断包含错误域 `domain`、错误码 `code` 和独立复制的 `message`。文件打开失败使用
+  libbson 的读取器错误域 2 和文件描述符错误码 1。BSON 起始位置超出文件时使用相同分类，
+  消息说明定位失败。请勿根据系统错误文本分支。原来的 `fromFile` 仍抛出异常。
+- [订单备份回退](examples/import_fallback.xl)只在当天文件打不开时使用上一次导出。
+  文件打开成功后由 `next()` 单独检查文档，解析失败时不回退。无效路径参数、
+  负偏移或超出范围的长度上限会抛出 `ValueError`。分配读取器失败抛出 `RuntimeError`。
 - `JsonReader.fromFd(fd)` 与 `BsonReader.fromFd(fd, maxDocumentBytes=16777216)` 从当前位置读取阻塞式文件或管道。传 0 读取标准输入。Windows 传同一 C 运行库的文件描述符，不可传系统句柄。绑定复制描述符，关闭时只释放副本。原描述符可先关闭。两者共享底层读位置，请勿交替使用其他缓冲流或多个读取器。Linux 拒绝非阻塞描述符，Windows 的副本启用二进制模式。
 - 这两种读取器都不支持 `reset()`。JSON 解析器可能预读后续记录，提前关闭会丢弃预读数据。BSON 先读取四字节长度，按单条记录限制读取，遇到超限或截断会停止。`tell()` 从本次打开时的 0 开始计数，只计入验证完成的记录。发生错误后不能把该计数当作描述符的实际偏移。
 - `JsonReader(text)` 复制 UTF-8 输入。`JsonReader.fromFile(path)` 打开文件并在关闭时释放文件句柄。Windows 上，非 ASCII 文件名由适配层以宽字符打开，避免将一个 C 运行库的文件描述符传给另一个运行库。

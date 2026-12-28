@@ -1,0 +1,55 @@
+import mongodb
+
+func main(...)
+    string folder = dir.temp("", "xl-bson-guard-", "")
+    try
+        string name = path.join(folder, "records.bson")
+        assert file.writeBytes(name, b"\x05\0\0\0\0")
+        auto denied, reason = mongodb.BsonReader.tryFromFile(name, 5, 6)
+        if denied != null or reason == null then throw RuntimeError "Missing seek diagnostic" end
+        assert reason.domain == 2 and reason.code == 1 and reason.message == "Cannot position BSON input file"
+        auto atEnd, failure = mongodb.BsonReader.tryFromFile(name, 5, 5)
+        if atEnd == null or failure != null then throw RuntimeError "Cannot position at EOF" end
+        assert atEnd.next() == null
+        atEnd.close()
+        int invalid = 0
+        try
+            mongodb.BsonReader.tryFromFile(name, 4)
+        catch ValueError
+            invalid += 1
+        end
+        try
+            mongodb.BsonReader.tryFromFile(name, 5, -1)
+        catch ValueError
+            invalid += 1
+        end
+        try
+            mongodb.JsonReader.tryFromFile(name + "\0suffix")
+        catch ValueError
+            invalid += 1
+        end
+        try
+            mongodb.JsonReader.tryFromFile("")
+        catch ValueError
+            invalid += 1
+        end
+        assert invalid == 4
+
+        // Opening is independent of parsing the first document.
+        assert file.writeBytes(name, b"{\"sku\": }")
+        auto broken, opening = mongodb.JsonReader.tryFromFile(name)
+        if broken == null or opening != null then throw RuntimeError "Expected an open JSON file" end
+        bool rejected = false
+        try
+            broken.next()
+        catch ValueError
+            rejected = true
+        finally
+            broken.close()
+        end
+        assert rejected and reason.message == "Cannot position BSON input file"
+    finally
+        assert dir.delete(folder)
+    end
+    println("MongoDB reader positioning and argument guards ok")
+end

@@ -92,7 +92,15 @@ def review(catalog, api, cse_enabled):
     imported = set().union(*groups[:3])
     pending = set(evidence['unresolved'])
     inline = {}
-    for step, remainder in STEPS:
+    steps = STEPS
+    if 'xl_bson_reader_file_status' in api['bridge'] or 'readerErrorEvidence' in api:
+        reader = api.get('readerErrorEvidence', {})
+        if set(reader.get('paths', {})) != {'bson_error_clear', 'bson_error_reset'}:
+            raise ValueError('Missing reader error helper paths')
+        if set(reader.get('imports', [])) != {'bson_set_error', 'bson_strerror_r'} or not imported.issuperset(reader['imports']):
+            raise ValueError('Invalid reader error imports')
+        steps += (('readerErrorEvidence', 'unresolvedAfterReaderErrors'),)
+    for step, remainder in steps:
         paths = api[step]['paths']
         for name, path in paths.items():
             if name not in pending or len(path) < 2 or path[0] not in api['bridge'] or path[-1] != name:

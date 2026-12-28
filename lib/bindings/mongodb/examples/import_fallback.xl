@@ -1,0 +1,41 @@
+import mongodb
+
+// Try today's JSON export. Only a file-open failure permits a fallback.
+// A malformed order in an open file must stop the import.
+func firstOrder(string folder) as mongodb.Document?
+    auto incoming, issue = mongodb.JsonReader.tryFromFile(path.join(folder, "orders.json"))
+    if incoming != null then
+        try
+            return incoming.next()
+        finally
+            incoming.close()
+        end
+    end
+    if issue == null or issue.domain != 2 or issue.code != 1 then
+        throw RuntimeError "Cannot inspect the incoming file"
+    end
+    auto backup, failure = mongodb.BsonReader.tryFromFile(path.join(folder, "backup.bson"))
+    if failure != null then throw RuntimeError failure.message end
+    if backup == null then throw RuntimeError "No backup reader" end
+    try
+        return backup.next()
+    finally
+        backup.close()
+    end
+end
+
+func main(...)
+    string folder = dir.temp("", "xl-order-import-", "")
+    try
+        auto previous = mongodb.Document("{\"order\":41}")
+        assert file.writeBytes(path.join(folder, "backup.bson"), previous.toBytes())
+        auto restored = firstOrder(folder)
+        assert restored != null and restored.equal(previous)
+        assert file.writeBytes(path.join(folder, "orders.json"), b"{\"order\":42}")
+        auto current = firstOrder(folder)
+        assert current != null and current.equal(mongodb.Document("{\"order\":42}"))
+        println("Imported backup order 41 then current order 42")
+    finally
+        assert dir.delete(folder)
+    end
+end

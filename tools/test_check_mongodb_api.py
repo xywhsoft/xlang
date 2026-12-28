@@ -5,6 +5,19 @@ from check_mongodb_api import catalog_evidence, signature, vector_inline_paths
 
 
 class FieldRangesTest(unittest.TestCase):
+    def test_writable_reader_diagnostics(self):
+        result = '(c_int,point,c_uint,c_uint)'
+        attrs = '@c_span(1,"char*","size_t") @c_outputs(-1,3,4,5)'
+        self.assertEqual(signature(attrs, 'string path, Buffer msg', result),
+                         'int (*)(const char*, char*, size_t, void**, unsigned int*, unsigned int*)')
+        self.assertEqual(signature('@c_span(3,"char*","size_t") @c_outputs(-1,5,6,7)',
+                                   'string path, c_int limit, int64 offset, Buffer msg', result),
+                         'int (*)(const char*, int, int64_t, char*, size_t, void**, unsigned int*, unsigned int*)')
+        for failed in (attrs.replace('char*', 'const char*'), attrs.replace('span(1', 'span(0'),
+                       attrs.replace('-1,3,4,5', '-1,2,3,4')):
+            with self.assertRaises(ValueError):
+                signature(failed, 'string path, Buffer msg', result)
+
     def test_driver_wait_snapshot(self):
         result = '(c_int,int64,int64,int64,int64,int64,int64,int64)'
         self.assertEqual(signature('@c_outputs(-1,2,3,4,5,6,7,8)', 'point connection, bool reset', result),

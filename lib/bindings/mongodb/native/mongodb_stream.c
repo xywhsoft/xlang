@@ -33,8 +33,14 @@ static FILE *mongo_stream_open(const char *path)
 {
 #ifdef _WIN32
     wchar_t *wide = mongo_stream_path(path);
-    FILE *file = wide ? _wfopen(wide, L"rb") : NULL;
+    if (!wide) {
+        errno = EINVAL;
+        return NULL;
+    }
+    FILE *file = _wfopen(wide, L"rb");
+    int saved = errno;
     free(wide);
+    errno = saved;
     return file;
 #else
     return fopen(path, "rb");
@@ -167,19 +173,60 @@ fail:
 
 /* Keep the length-gated read callback for files too. The raw libbson file
  * constructor lets each record choose the allocation size before validation. */
-API void *xl_bson_reader_file(const char *path, int limit, int64_t offset)
+static void mongo_file_error(bson_error_t *error, int number)
 {
+    char text[BSON_ERROR_BUFFER_SIZE] = {0};
+    const char *message = number ? bson_strerror_r(number, text, sizeof(text)) : NULL;
+    if (!message || !*message || !bson_utf8_validate(message, strlen(message), false))
+        message = "Cannot open input file";
+    bson_set_error(error, BSON_ERROR_READER, BSON_ERROR_READER_BADFD, "%s", message);
+}
+
+/* Copy the diagnostic before the reader and its library-owned storage go
+ * away. Return a byte count, never a pointer into the stack or the CRT. */
+static int mongo_file_result(const bson_error_t *error, char *buffer, size_t capacity,
+                              unsigned int *domain, unsigned int *code)
+{
+    size_t size = strlen(error->message);
+    if (size > capacity) size = capacity;
+    if (!buffer) size = 0;
+    if (size) memcpy(buffer, error->message, size);
+    *domain = error->domain;
+    *code = error->code;
+    return (int)size;
+}
+
+static void *mongo_bson_file(const char *path, int limit, int64_t offset, bson_error_t *error)
+{
+    bson_error_reset(error);
     if (!path || !*path || offset < 0) return NULL;
     xbytesview empty = {0};
     MongoBsonInput *input = xl_bson_reader_open(empty, 1, limit);
     if (!input) return NULL;
     input->file = mongo_stream_open(path);
-    if (!input->file || !mongo_stream_position(input->file, offset)) {
-        xl_bson_reader_close(input);
-        return NULL;
+    if (!input->file) {
+        mongo_file_error(error, errno);
+    } else if (!mongo_stream_position(input->file, offset)) {
+        bson_set_error(error, BSON_ERROR_READER, BSON_ERROR_READER_BADFD, "Cannot position BSON input file");
+    } else {
+        return input;
     }
-    input->received = input->consumed = offset;
-    return input;
+    xl_bson_reader_close(input);
+    return NULL;
+}
+
+API void *xl_bson_reader_file(const char *path, int limit, int64_t offset)
+{
+    return mongo_bson_file(path, limit, offset, NULL);
+}
+
+API int xl_bson_reader_file_status(const char *path, int limit, int64_t offset,
+                                   char *buffer, size_t capacity, void **reader,
+                                   unsigned int *domain, unsigned int *code)
+{
+    bson_error_t error;
+    *reader = mongo_bson_file(path, limit, offset, &error);
+    return mongo_file_result(&error, buffer, capacity, domain, code);
 }
 
 API void *xl_bson_reader_fd(int fd, int limit)
@@ -379,7 +426,7 @@ API bool xl_json_reader_reset(void *handle)
     bson_json_data_reader_ingest(reader, (const uint8_t *)input->owned, input->size);
     if (input->reader) bson_json_reader_destroy(input->reader);
     input->reader = reader;
-    memset(&input->error, 0, sizeof(input->error));
+    bson_error_clear(&input->error);
     return true;
 }
 
@@ -437,8 +484,9 @@ API void *xl_json_reader_fd(int fd)
     return NULL;
 }
 
-API void *xl_json_reader_file(const char *path)
+static void *mongo_json_file(const char *path, bson_error_t *error)
 {
+    bson_error_reset(error);
     if (!path || !*path) return NULL;
     MongoJsonInput *input = calloc(1, sizeof(*input));
     if (!input) return NULL;
@@ -451,14 +499,30 @@ API void *xl_json_reader_file(const char *path)
         input->file = mongo_stream_open(path);
         if (input->file)
             input->reader = bson_json_reader_new(input->file, mongo_json_file_read, NULL, true, 0);
+        else
+            mongo_file_error(error, errno);
     } else
 #endif
     {
-        input->reader = bson_json_reader_new_from_file(path, &input->error);
+        input->reader = bson_json_reader_new_from_file(path, error);
     }
     if (input->reader) return input;
     xl_json_reader_close(input);
     return NULL;
+}
+
+API void *xl_json_reader_file(const char *path)
+{
+    return mongo_json_file(path, NULL);
+}
+
+API int xl_json_reader_file_status(const char *path,
+                                   char *buffer, size_t capacity, void **reader,
+                                   unsigned int *domain, unsigned int *code)
+{
+    bson_error_t error;
+    *reader = mongo_json_file(path, &error);
+    return mongo_file_result(&error, buffer, capacity, domain, code);
 }
 
 API int xl_json_reader_next(void *handle, void *target, XlBsonRead read, void *user)
