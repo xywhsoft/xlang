@@ -209,6 +209,9 @@ static void *mongo_bson_file(const char *path, int limit, int64_t offset, bson_e
     } else if (!mongo_stream_position(input->file, offset)) {
         bson_set_error(error, BSON_ERROR_READER, BSON_ERROR_READER_BADFD, "Cannot position BSON input file");
     } else {
+        // Both counters use absolute file offsets, including before the
+        // first read and when positioning directly at EOF.
+        input->received = input->consumed = offset;
         return input;
     }
     xl_bson_reader_close(input);

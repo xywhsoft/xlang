@@ -22,10 +22,28 @@ func checkOpen(string folder, string stem)
     json.close()
     auto bson, bsonFailure = mongodb.BsonReader.tryFromFile(bsonName, row.length, 2)
     if bson == null or bsonFailure != null then throw RuntimeError "BSON open failed" end
+    assert bson.tell() == 2
     auto b = bson.next()
     assert b != null and b.equal(expected) and bson.next() == null
-    assert bson.tell() == row.length
+    int checkpoint = bson.tell()
+    assert checkpoint == 2 + row.length
     bson.close()
+    // Resume across constructors and preserve the last good absolute position
+    // when the next record is truncated.
+    assert file.writeBytes(bsonName, b"v1" + row + row + b"\x05\0")
+    auto resumed = mongodb.BsonReader.fromFile(bsonName, row.length, checkpoint)
+    assert resumed.tell() == checkpoint
+    auto nextRow = resumed.next()
+    assert nextRow != null and nextRow.equal(expected)
+    assert resumed.tell() == checkpoint + row.length
+    bool rejected = false
+    try
+        resumed.next()
+    catch ValueError
+        rejected = true
+    end
+    assert rejected and resumed.tell() == checkpoint + row.length
+    resumed.close()
     assert first.message == saved and first.domain == 2 and first.code == 1
 end
 

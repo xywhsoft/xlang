@@ -10,7 +10,7 @@ func main(...)
         assert reason.domain == 2 and reason.code == 1 and reason.message == "Cannot position BSON input file"
         auto atEnd, failure = mongodb.BsonReader.tryFromFile(name, 5, 5)
         if atEnd == null or failure != null then throw RuntimeError "Cannot position at EOF" end
-        assert atEnd.next() == null
+        assert atEnd.tell() == 5 and atEnd.next() == null and atEnd.tell() == 5
         atEnd.close()
         int invalid = 0
         try
