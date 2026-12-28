@@ -1,0 +1,19 @@
+import etcd
+
+// 仅在两个键都不存在时发布同一版本的配置。使用专用测试前缀。
+func main(...) as int
+    if arg.length != 3 then throw ValueError "Expected local port and key prefix" end
+    string prefix = string(arg[2])
+    if prefix == "" then throw ValueError "Expected nonempty prefix" end
+    bytes host = string.bytes(prefix + "/host")
+    bytes port = string.bytes(prefix + "/port")
+    auto store = etcd.Client(port=int(arg[1]), timeoutMs=30000)
+    try
+        auto result = store.transact([etcd.Revision(host, 0), etcd.Revision(port, 0)],
+            [etcd.Change(host, b"localhost"), etcd.Change(port, b"8080")])
+        if result.succeeded then println("published") else println("conflict") end
+    finally
+        store.close()
+    end
+    return 0
+end

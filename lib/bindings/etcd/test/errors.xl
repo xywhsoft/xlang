@@ -73,3 +73,32 @@ try
     assert false
 catch ValueError caught
 end
+
+// 无效的批次必须在建立连接之前拒绝。
+func rejectBatch(etcd.Client store, array<etcd.Revision> checks, array<etcd.Change> ops)
+    try
+        store.transact(checks, ops)
+        assert false, "expected invalid transaction"
+    catch ValueError caught
+    end
+end
+
+auto closed = etcd.Client()
+closed.close()
+rejectBatch(closed, [], [])
+rejectBatch(closed, [], [etcd.Change(b"", b"v")])
+rejectBatch(closed, [], [etcd.Change(b"key", null, 1)])
+rejectBatch(closed, [], [etcd.Change(b"key", b"value", -1)])
+rejectBatch(closed, [], [etcd.Change(b"x", b""), etcd.Change(b"x", null)])
+rejectBatch(closed, [etcd.Revision(b"", 0)], [etcd.Change(b"x", null)])
+rejectBatch(closed, [etcd.Revision(b"x", -1)], [etcd.Change(b"x", null)])
+array<etcd.Revision> checks = []
+array<etcd.Change> changes = []
+for i in range(129)
+    checks.push(etcd.Revision(string.bytes(string(i)), 0))
+    changes.push(etcd.Change(string.bytes(string(i)), b""))
+end
+rejectBatch(closed, checks, [etcd.Change(b"x", null)])
+rejectBatch(closed, [], changes)
+bytes big = string.bytes(string.repeat("a", 1572864))
+rejectBatch(closed, [], [etcd.Change(b"a", big), etcd.Change(b"b", big)])

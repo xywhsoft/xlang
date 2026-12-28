@@ -3,6 +3,7 @@ import argparse
 import base64
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -18,16 +19,14 @@ import time
 import urllib.request
 import zipfile
 
-from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity,
+from check_ml_extlibs import (EXPECTED, PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity,
                               download, sha, tree, verify)
 
 
 BINDING = ROOT / "lib/bindings/etcd"
 VERSION = "v3.6.7"
-ARCHIVE = "etcd-" + VERSION + ("-windows-amd64.zip" if WINDOWS else "-linux-amd64.tar.gz")
-URL = f"https://storage.googleapis.com/etcd/{VERSION}/{ARCHIVE}"
-DIGEST = ("ff5afa4051477d415132648e0e0a2a97dae485f37eeefb365edd3c1d269e9343" if WINDOWS else
-          "cf8af880c5a01ee5363cefa14a3e0cb7e5308dcf4ed17a6973099c9a7aee5a9a")
+WINDOWS_SHA = "ff5afa4051477d415132648e0e0a2a97dae485f37eeefb365edd3c1d269e9343"
+LINUX_SHA = "cf8af880c5a01ee5363cefa14a3e0cb7e5308dcf4ed17a6973099c9a7aee5a9a"
 
 
 def build(work):
@@ -100,16 +99,55 @@ def ctl(exe, port, *args, value=None):
         print("etcdctl readback timed out, repeating the read", flush=True)
 
 
+TXN = ["lost", "short", "extra", "header", "conflict", "type", "mixed", "delete-count", "ok"]
 FAULTS = ["unavailable", "missing", "badjson", "content", "revision", "base64", "other",
-          "count", "truncated", "invalid", "version", "duplicate", "no-retry", "absent"]
+          "count", "truncated", "invalid", "version", "duplicate", "no-retry", *("txn-" + k for k in TXN), "absent"]
 
 
 class BadResponse(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def transaction(self, obj):
+        key = base64.b64decode(obj["compare"][0]["key"], validate=True).decode("ascii")
+        expected = {"compare": [{"key": base64.b64encode(key.encode()).decode(), "target": "MOD",
+                                 "result": "EQUAL", "mod_revision": "9007199254740993"}],
+                    "success": [{"request_put": {"key": "YQ==", "value": ""}},
+                                {"request_delete_range": {"key": "Yg=="}}]}
+        if obj != expected or key not in TXN:
+            self.send_error(400)
+            return
+        self.server.seen.append("txn-" + key)
+        if key == "lost":
+            self.close_connection = True
+            return
+        header = {"revision": "9007199254740994"}
+        put = {"response_put": {"header": header}}
+        remove = {"response_delete_range": {"header": header, "deleted": "1"}}
+        rows = [put, remove]
+        if key == "short":
+            rows.pop()
+        if key == "extra":
+            rows.append(put)
+        if key == "header":
+            put["response_put"]["header"] = {"revision": "9007199254740993"}
+        if key == "type":
+            rows.reverse()
+        if key == "mixed":
+            put.update(remove)
+        if key == "delete-count":
+            remove["response_delete_range"]["deleted"] = "2"
+        raw = json.dumps({"header": header, "succeeded": key != "conflict", "responses": rows}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
     def do_POST(self):
         data = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/v3/kv/txn":
+            return self.transaction(json.loads(data))
         encoded = json.loads(data)["key"]
         key = base64.b64decode(encoded, validate=True).decode("ascii")
         if self.path == "/v3/kv/put" and key == "no-retry":
@@ -163,52 +201,142 @@ def faults():
             worker.join()
 
 
-def exercise(work, package, fetch):
-    path = work.parent / "downloads" / ARCHIVE
-    download(path, URL, DIGEST, fetch)
-    folder = work / "server"
-    if WINDOWS:
-        with zipfile.ZipFile(path) as z:
-            z.extractall(folder)
-    else:
-        with tarfile.open(path) as tar:
-            tar.extractall(folder, filter="data")
-    exe = next(folder.glob("*/etcd.exe" if WINDOWS else "*/etcd"))
-    cli = exe.with_name("etcdctl.exe" if WINDOWS else "etcdctl")
+@contextmanager
+def guest_server(work, qemu, path, expected, fixture):
+    from core_linux_guest import SETUP, initrd, start
+
+    files = {}
+    with tarfile.open(path) as tar:
+        for cmd in ("etcd", "etcdctl"):
+            files[cmd] = tar.extractfile(f"etcd-{VERSION}-linux-amd64/{cmd}").read()
+            fixture[cmd + "Sha256"] = hashlib.sha256(files[cmd]).hexdigest()
+    # Seed both modes before any client tests. After the host signals completion, read the
+    # full keyspace via gRPC. The guest has no host filesystem or outbound network access.
+    script = SETUP + r"""mkdir /data
+mount -t tmpfs -o size=900m tmpfs /data
+export GOMAXPROCS=2 HOME=/tmp
+/etcd --data-dir=/data --log-level=error --listen-client-urls=http://0.0.0.0:2379 --advertise-client-urls=http://127.0.0.1:2379 &
+pid=$!
+ctl() { /etcdctl --command-timeout=90s --dial-timeout=60s "$@"; }
+for mode in jit aot; do
+    seed=$(printf '\000\001\377from-cli' | ctl -w json put /seed/$mode) || exit 1
+    echo "SEED $mode $seed"
+done
+echo "FIXTURE READY"
+while [ "$(ctl get /fixture/finish --print-value-only)" != "yes" ]; do sleep 5; done
+ctl del /fixture/finish >/dev/null || exit 1
+rows=$(ctl -w json get "" --from-key) || exit 1
+echo "READBACK $rows"
+wait $pid
+"""
+    files["test-init"] = script.encode("ascii")
+    initrd(work, files, work)
+    log = work / "serial.log"
+    with start(work, qemu, work, 2379, ram=2048) as (proc, port):
+        def wait_for(prefix):
+            deadline = time.monotonic() + 420
+            while proc.poll() is None and time.monotonic() < deadline:
+                if log.exists():
+                    for line in log.read_text(encoding="utf-8", errors="replace").splitlines(keepends=True):
+                        if line.startswith(prefix) and line.endswith("\n"):
+                            return line[len(prefix):].strip()
+                time.sleep(0.5)
+            raise RuntimeError(f"Missing {prefix} in {log}")
+
+        wait_for("FIXTURE READY")
+        for mode in ("jit", "aot"):
+            expected[f"/seed/{mode}"] = json.loads(wait_for(f"SEED {mode} "))["header"]["revision"]
+        result = {}
+        yield port, result
+        signal = json.dumps({"key": base64.b64encode(b"/fixture/finish").decode(), "value": "eWVz"}).encode()
+        request = urllib.request.Request(f"http://127.0.0.1:{port}/v3/kv/put", data=signal,
+                                         headers={"Content-Type": "application/json"})
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(request, timeout=30) as response:
+            if "header" not in json.load(response):
+                raise RuntimeError("Could not request etcdctl readback")
+        result.update(json.loads(wait_for("READBACK ")))
+
+
+def exercise(work, package, args):
+    guest, qemu = {}, None
+    if args.linux_server:
+        from core_linux_guest import prepare_guest
+        qemu, guest = prepare_guest(work, args.linux_server.resolve(), args.seven.resolve())
+    archive = f"etcd-{VERSION}-" + ("windows-amd64.zip" if WINDOWS and not qemu else "linux-amd64.tar.gz")
+    digest = WINDOWS_SHA if WINDOWS and not qemu else LINUX_SHA
+    url = f"https://storage.googleapis.com/etcd/{VERSION}/{archive}"
+    path = work.parent / "downloads" / archive
+    download(path, url, digest, args.fetch)
     expected = {}
+    fixture = {"version": VERSION, "archiveUrl": url, "sha256": digest}
+    if qemu:
+        fixture["linuxGuest"] = guest
+    else:
+        folder = work / "server"
+        if WINDOWS:
+            with zipfile.ZipFile(path) as z:
+                z.extractall(folder)
+        else:
+            with tarfile.open(path) as tar:
+                tar.extractall(folder, filter="data")
+        exe = next(folder.glob("*/etcd.exe" if WINDOWS else "*/etcd"))
+        cli = exe.with_name("etcdctl.exe" if WINDOWS else "etcdctl")
+        fixture.update(etcdSha256=sha(exe), etcdctlSha256=sha(cli))
+    EXPECTED["etcd"]["examples/publish.xl"] = "published\n"
 
     def prepare(case, source):
         if source.name == "responses.xl":
             return [str(peer.server_address[1])]
         if source.name == "register.xl":
             return [str(port), "/example"]
+        if source.name in ("transaction.xl", "publish.xl"):
+            prefix = "txn" if source.name == "transaction.xl" else "config"
+            return lambda mode: [str(port), f"/{prefix}/{mode}"]
         if source.name == "store.xl":
             def arguments(mode):
                 key = f"/seed/{mode}"
-                result = ctl(cli, port, "put", key, value=b"\x00\x01\xfffrom-cli")
-                expected[key] = result["header"]["revision"]
+                if not qemu:
+                    result = ctl(cli, port, "put", key, value=b"\x00\x01\xfffrom-cli")
+                    expected[key] = result["header"]["revision"]
                 return [str(port), key]
             return arguments
         return []
 
-    with server(work, exe) as port, faults() as peer:
-        tests = verify(package, None, work, prepare=prepare)
-        result = ctl(cli, port, "get", "", "--from-key")
+    with faults() as peer:
+        if qemu:
+            with guest_server(work, qemu, path, expected, fixture) as (port, result):
+                tests = verify(package, None, work, prepare=prepare)
+        else:
+            with server(work, exe) as port:
+                tests = verify(package, None, work, prepare=prepare)
+                result = ctl(cli, port, "get", "", "--from-key")
     if peer.seen != FAULTS * 2:
         raise ValueError(f"Unexpected REST request sequence: {peer.seen}")
-    if len(expected) != 2 or result["count"] != 2 or len(result["kvs"]) != 2:
-        raise ValueError("Expected only the two independently seeded keys")
+    if len(expected) != 2 or result["count"] != 10 or len(result["kvs"]) != 10:
+        raise ValueError("Expected only two seeds, four transaction keys and four published settings")
+    stored = {base64.b64decode(row["key"], validate=True).decode("ascii"): row for row in result["kvs"]}
     revisions = {}
-    for row in result["kvs"]:
-        key = base64.b64decode(row["key"], validate=True).decode("ascii")
-        value = base64.b64decode(row["value"], validate=True)
-        if value != b"\xfffrom-xl\x00" or row["version"] != 2 or key in revisions:
+    for key, created in expected.items():
+        row = stored[key]
+        if base64.b64decode(row["value"], validate=True) != b"\xfffrom-xl\x00" or row["version"] != 2:
             raise ValueError(f"Wrong stored value or version at {key}")
-        if row["create_revision"] != expected[key] or row["mod_revision"] <= expected[key]:
+        if row["create_revision"] != created or row["mod_revision"] <= created:
             raise ValueError(f"Unexpected revision at {key}")
-        revisions[key] = {"created": expected[key], "updated": row["mod_revision"]}
-    return tests, {"version": VERSION, "archiveUrl": URL, "sha256": DIGEST, "etcdSha256": sha(exe),
-                   "etcdctlSha256": sha(cli), "revisions": revisions, "scriptedRequestsPerMode": FAULTS}
+        revisions[key] = {"created": created, "updated": row["mod_revision"]}
+    commits = {}
+    for mode in ("jit", "aot"):
+        for group, values in (("txn", (("left", b"20", 2), ("right", b"\0\xff10", 1))),
+                              ("config", (("host", b"localhost", 1), ("port", b"8080", 1)))):
+            prefix = f"/{group}/{mode}"
+            for suffix, value, version in values:
+                row = stored[f"{prefix}/{suffix}"]
+                revision = row["mod_revision"]
+                if (revision != commits.setdefault(prefix, revision) or row["version"] != version
+                        or (row["create_revision"] == revision) != (version == 1)
+                        or base64.b64decode(row["value"], validate=True) != value):
+                    raise ValueError(f"Wrong transaction state at {prefix}/{suffix}")
+    return tests, {**fixture, "revisions": revisions, "transactions": commits, "scriptedRequestsPerMode": FAULTS}
 
 
 def main():
@@ -216,6 +344,9 @@ def main():
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--verify-rebuild", action="store_true")
+    parser.add_argument("--linux-server", type=Path, metavar="VM_ROOT",
+                        help="Run Linux etcd and etcdctl with this directory's QEMU and Tiny Core ISO")
+    parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
     args = parser.parse_args()
     base = args.work.resolve()
     if base.is_relative_to(ROOT) or sys.version_info < (3, 12):
@@ -228,8 +359,10 @@ def main():
     compiler, sources = compiler_identity(), tree(BINDING)
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_etcd_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
+    if args.linux_server:
+        builders["core_linux_guest.py"] = sha(ROOT / "tools/core_linux_guest.py")
     archive, package = build(work)
-    tests, reference = exercise(work, package, args.fetch)
+    tests, reference = exercise(work, package, args)
     report = {
         "name": "etcd", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
@@ -237,6 +370,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "isolated etcd and etcdctl cross-check via JSON gateway and gRPC",
                    "binary keys, empty values, past revisions and prefix pagination under concurrent change",
                    "conditional create and update, rejected stale write, lease grant, revoke and rejected reuse",
+                   "multi-key transactions, conflict, mixed put/delete, stale lease, etcdctl commit revisions",
                    "malformed HTTP responses, wrong keys, invalid metadata, lost write reply without retry"],
     }
     if args.verify_rebuild:

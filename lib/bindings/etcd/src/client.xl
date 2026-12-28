@@ -57,12 +57,15 @@ export class Client
 
     // A zero expected revision means the key must not exist. One server-side transaction.
     func comparePut(bytes key, int expectedRevision, bytes value, int lease=0) as bool
-        if expectedRevision < 0 then throw ValueError "Expected a non-negative etcd revision" end
-        string comparison = keyField(key) + ",\"result\":\"EQUAL\",\"target\":\"MOD\",\"mod_revision\":\"" + string(expectedRevision) + "\""
-        string request = "{\"compare\":[{" + comparison + "}],\"success\":[{\"request_put\":" + putBody(key, value, lease) + "}]}"
+        auto result = self.transact([Revision(key, expectedRevision)], [Change(key, value, lease)])
+        return result.succeeded
+    end
+
+    // 所有条件与变更一次交给服务端。冲突时不执行任何写入。
+    func transact(array<Revision> conditions, array<Change> changes) as CommitResult
+        string request = transactionBody(conditions, changes)
         var reply = self.gateway.request("kv/txn", request)
-        revisionOf(reply)
-        return flag(reply, "succeeded")
+        return transactionResult(reply, changes)
     end
 
     func grant(int ttlSeconds) as int

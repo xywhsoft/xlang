@@ -1,0 +1,143 @@
+{
+  "name": "etcd",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/publish.xl": "67827aa2a9b642473d2330ab83e220d4492f9d0b71f92b0aa4be9dba42daab1c",
+    "examples/register.xl": "3c5c64658616d9308748a62595b4666218edb7f03d4dad91f532c645a7e81348",
+    "README.md": "fd9f89af75bb56ba4e5256f2ae062ff97213fa910652469157547c8ec1ac34bf",
+    "src/client.xl": "3b2e42143572af68115b64af0a3a8c4bf573953335f8be973588e07bb5e268e9",
+    "src/gateway.xl": "6de4d478afbc9fd197d6ab6aa7ad440d3def7b44eb8408bcb4070a7eece8088d",
+    "src/legacy.xl": "e1aba020dd25f6db236cb3d6ddcaf784d522a9e4ba76df14b3390d008941099d",
+    "src/protocol.xl": "9cb9142312cd9277c968943ae57150e0943c9fdefb1bd0bea6ab5ed29e483bee",
+    "src/transaction.xl": "709a7e5fc4597faa97eba7d9060e6efb7cd75546027ab8270eb3571ae4c962a4",
+    "test/errors.xl": "966ada864624bd730742c173c2cd6921899b5a76a46de42e6b444d90817aa2d4",
+    "test/responses.xl": "76f0f27b8653fba5e46cb9160d02785035f3321b9f55d08943566c53f73767d9",
+    "test/store.xl": "bf1816f4952b39b9b69346927c0db1ea6a0fd2fdbf5c663062fdb5ab28e5ac03",
+    "test/transaction.xl": "6f7e127102a09a165421b575051e0411f17eb38bf838e10e12f4267538911dfa",
+    "xlang.package.json": "f2b8c8195789a3de1e1bbdb1152668cd0cf76d21c7efd33ba1d688b8f24ae120"
+  },
+  "tests": [
+    {
+      "source": "extlib_etcd.xl",
+      "sha256": "dfec77353cdec67f8bfbd9b02f2cddcd9131cfe93cd1bc9fe059fa466ed5d50d"
+    },
+    {
+      "source": "publish.xl",
+      "sha256": "67827aa2a9b642473d2330ab83e220d4492f9d0b71f92b0aa4be9dba42daab1c"
+    },
+    {
+      "source": "register.xl",
+      "sha256": "3c5c64658616d9308748a62595b4666218edb7f03d4dad91f532c645a7e81348"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "966ada864624bd730742c173c2cd6921899b5a76a46de42e6b444d90817aa2d4"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "76f0f27b8653fba5e46cb9160d02785035f3321b9f55d08943566c53f73767d9"
+    },
+    {
+      "source": "store.xl",
+      "sha256": "bf1816f4952b39b9b69346927c0db1ea6a0fd2fdbf5c663062fdb5ab28e5ac03"
+    },
+    {
+      "source": "transaction.xl",
+      "sha256": "6f7e127102a09a165421b575051e0411f17eb38bf838e10e12f4267538911dfa"
+    },
+    {
+      "source": "01_round_trip_key_hex.xl",
+      "sha256": "02dc19aed1d47b1ef627efbaf1c16217d4333cbcae976267fa9f1c50cc15434c"
+    },
+    {
+      "source": "02_format_endpoint_address.xl",
+      "sha256": "00a52ce4d90df86f6304fbf93259450cde894bc6641fcde0dd4eb31c10f42586"
+    }
+  ],
+  "installed": false,
+  "archive": "E:/xlang-dev-materials/core-extlibs/etcd-win_x64-fvpll7j7/etcd-win_x64.zip",
+  "archiveSha256": "7eab4ee2e16197f38711978c896a4e6a7f34b49a08676c15bd01d3b30c445dc4",
+  "reference": {
+    "version": "v3.6.7",
+    "archiveUrl": "https://storage.googleapis.com/etcd/v3.6.7/etcd-v3.6.7-linux-amd64.tar.gz",
+    "sha256": "cf8af880c5a01ee5363cefa14a3e0cb7e5308dcf4ed17a6973099c9a7aee5a9a",
+    "linuxGuest": {
+      "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+      "iso": "CorePure64-16.2.iso",
+      "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+      "bootSha256": {
+        "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+        "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+      }
+    },
+    "etcdSha256": "ca7a8c2e95c311257f6c628619253a65ff10c215e0de500786c37e07099c36ea",
+    "etcdctlSha256": "a14e39a212e828313da156dc1c261374247cbf32a20aa8aa15e12203318d7fef",
+    "revisions": {
+      "/seed/jit": {
+        "created": 2,
+        "updated": 10
+      },
+      "/seed/aot": {
+        "created": 3,
+        "updated": 26
+      }
+    },
+    "transactions": {
+      "/txn/jit": 44,
+      "/config/jit": 4,
+      "/txn/aot": 49,
+      "/config/aot": 5
+    },
+    "scriptedRequestsPerMode": [
+      "unavailable",
+      "missing",
+      "badjson",
+      "content",
+      "revision",
+      "base64",
+      "other",
+      "count",
+      "truncated",
+      "invalid",
+      "version",
+      "duplicate",
+      "no-retry",
+      "txn-lost",
+      "txn-short",
+      "txn-extra",
+      "txn-header",
+      "txn-conflict",
+      "txn-type",
+      "txn-mixed",
+      "txn-delete-count",
+      "txn-ok",
+      "absent"
+    ]
+  },
+  "builders": {
+    "check_etcd_extlib.py": "4814ba5306699da09ca881486e7c02b33e1b1da2c1b424de074e84fa9b6494b0",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "isolated etcd and etcdctl cross-check via JSON gateway and gRPC",
+    "binary keys, empty values, past revisions and prefix pagination under concurrent change",
+    "conditional create and update, rejected stale write, lease grant, revoke and rejected reuse",
+    "multi-key transactions, conflict, mixed put/delete, stale lease, etcdctl commit revisions",
+    "malformed HTTP responses, wrong keys, invalid metadata, lost write reply without retry",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "E:/xlang-dev-materials/core-extlibs/etcd-win_x64-repeat-jvcvc7hk/etcd-win_x64.zip",
+    "archiveSha256": "7eab4ee2e16197f38711978c896a4e6a7f34b49a08676c15bd01d3b30c445dc4"
+  }
+}

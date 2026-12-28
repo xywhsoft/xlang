@@ -1,0 +1,59 @@
+import etcd
+
+func readEntry(etcd.Client store, bytes key, int revision=0) as etcd.KeyValue
+    auto entry = store.get(key, revision)
+    if entry == null then throw IOError "Expected a transaction record" end
+    return entry
+end
+
+func main(...) as int
+    int port = int(arg[1])
+    auto store = etcd.Client(port=port, timeoutMs=30000)
+    auto other = etcd.Client(port=port, timeoutMs=30000)
+    bytes prefix = string.bytes(string(arg[2]))
+    bytes left = prefix + b"/left"
+    bytes right = prefix + b"/right"
+    bytes pending = prefix + b"/pending\0\xff"
+    try
+        auto created = store.transact([], [etcd.Change(left, b"30"), etcd.Change(pending, b"")])
+        assert created.succeeded and created.deleted == 0
+        assert readEntry(other, pending).value == b""
+        array<etcd.Revision> guards = [etcd.Revision(left, created.revision),
+            etcd.Revision(right, 0), etcd.Revision(pending, created.revision)]
+        array<etcd.Change> updates = [etcd.Change(left, b"20"), etcd.Change(right, b"\0\xff10"),
+            etcd.Change(pending, null)]
+        int changed = other.put(pending, b"ready")
+        auto stale = store.transact(guards, updates)
+        assert not stale.succeeded and stale.revision == changed and stale.deleted == 0
+        assert readEntry(other, left).value == b"30" and other.get(right) == null
+        assert readEntry(other, pending).value == b"ready"
+        guards[2] = etcd.Revision(pending, changed)
+        auto committed = store.transact(guards, updates)
+        assert committed.succeeded and committed.revision > changed and committed.deleted == 1
+        auto a = readEntry(other, left)
+        auto b = readEntry(other, right)
+        assert a.modRevision == committed.revision and b.modRevision == committed.revision
+        assert a.value == b"20" and b.value == b"\0\xff10" and other.get(pending) == null
+        assert readEntry(other, left, changed).value == b"30"
+        assert readEntry(other, pending, changed).value == b"ready" and other.get(right, changed) == null
+        assert not store.transact(guards, updates).succeeded
+        auto noop = store.transact([], [etcd.Change(pending, null)])
+        assert noop.succeeded and noop.deleted == 0 and noop.revision == committed.revision
+
+        int lease = store.grant(300)
+        auto online = store.transact([etcd.Revision(pending, 0)], [etcd.Change(pending, b"", lease)])
+        assert online.succeeded and readEntry(other, pending).lease == lease
+        other.revoke(lease)
+        try
+            store.transact([], [etcd.Change(left, b"lost"), etcd.Change(pending, b"stale", lease)])
+            assert false, "revoked lease in transaction"
+        catch IOError caught
+            assert caught.message.contains("etcd HTTP")
+        end
+        assert readEntry(other, left).modRevision == committed.revision and other.get(pending) == null
+    finally
+        store.close()
+        other.close()
+    end
+    return 0
+end

@@ -17,6 +17,17 @@ func main(...) as int
             assert false, "write with missing reply appeared successful"
         catch IOError caught
         end
+        for name in ["lost", "short", "extra", "header", "conflict", "type", "mixed", "delete-count"]
+            try
+                client.transact([etcd.Revision(string.bytes(name), 9007199254740993)],
+                    [etcd.Change(b"a", b""), etcd.Change(b"b", null)])
+                assert false, "accepted invalid transaction result"
+            catch IOError caught
+            end
+        end
+        auto accepted = client.transact([etcd.Revision(b"ok", 9007199254740993)],
+            [etcd.Change(b"a", b""), etcd.Change(b"b", null)])
+        assert accepted.succeeded and accepted.deleted == 1 and accepted.revision == 9007199254740994
         assert client.get(b"absent") == null
     finally
         client.close()

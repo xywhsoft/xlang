@@ -1,0 +1,106 @@
+// 期望的修改修订号为 0 表示该键必须不存在。
+export class Revision
+    bytes key
+    int expected
+
+    create(bytes key, int expected)
+        self.key = key
+        self.expected = expected
+    end
+end
+
+// null 表示删除，零长度的字节串仍然是写入。每个键只能改动一次。
+export class Change
+    bytes key
+    bytes value
+    bool removing
+    int lease
+
+    create(bytes key, bytes? value, int lease=0)
+        self.key = key
+        self.removing = value == null
+        if value == null then self.value = b"" else self.value = value end
+        self.lease = lease
+    end
+end
+
+export class CommitResult
+    bool succeeded
+    int revision
+    int deleted
+
+    create(bool succeeded, int revision)
+        self.succeeded = succeeded
+        self.revision = revision
+        self.deleted = 0
+    end
+end
+
+func addFragment(Buffer body, string text)
+    if body.length + string.byteLen(text) > 4194304 then throw ValueError "Oversized etcd transaction" end
+    if not body.append(text) then throw IOError "Cannot encode etcd transaction" end
+end
+
+func transactionBody(array<Revision> conditions, array<Change> changes) as string
+    if conditions.length > 128 or changes.length == 0 or changes.length > 128
+        throw ValueError "Invalid etcd transaction size"
+    end
+    auto body = Buffer("{\"compare\":[")
+    for i in range(conditions.length)
+        auto guard = conditions[i]
+        if guard.expected < 0 then throw ValueError "Expected a non-negative etcd revision" end
+        if i > 0 then addFragment(body, ",") end
+        addFragment(body, "{" + keyField(guard.key) + ",\"result\":\"EQUAL\",\"target\":\"MOD\",\"mod_revision\":\"" + string(guard.expected) + "\"}")
+    end
+    addFragment(body, "],\"success\":[")
+    for i in range(changes.length)
+        auto op = changes[i]
+        for prev in range(i)
+            if changes[prev].key == op.key then throw ValueError "Repeated etcd transaction key" end
+        end
+        if i > 0 then addFragment(body, ",") end
+        if op.removing
+            if op.lease != 0 then throw ValueError "Cannot lease an etcd deletion" end
+            addFragment(body, "{\"request_delete_range\":{" + keyField(op.key) + "}}")
+        else
+            addFragment(body, "{\"request_put\":" + putBody(op.key, op.value, op.lease) + "}")
+        end
+    end
+    addFragment(body, "]}")
+    return body.text()
+end
+
+func transactionResult(var reply, array<Change> changes) as CommitResult
+    auto result = CommitResult(flag(reply, "succeeded"), revisionOf(reply))
+    if not hasField(reply, "responses")
+        if result.succeeded then throw IOError "Missing etcd transaction results" end
+        return result
+    end
+    var rows = reply["responses"]
+    if not (rows is array) then throw IOError "Invalid etcd transaction results" end
+    int index = 0
+    for row in rows
+        if not result.succeeded or index >= changes.length or not (row is dict)
+            throw IOError "Unexpected etcd transaction result"
+        end
+        bool remove = changes[index].removing
+        string name = "response_put"
+        if remove then name = "response_delete_range" end
+        for field in row
+            if string(field) != name then throw IOError "Unexpected etcd transaction operation" end
+        end
+        var entry = row[name]
+        if not (entry is dict) or not (entry["header"] is dict)
+            throw IOError "Missing etcd transaction operation"
+        end
+        if revisionOf(entry) != result.revision then throw IOError "Inconsistent etcd transaction revision" end
+        if remove
+            int count = number(entry, "deleted")
+            if count > 1 then throw IOError "Invalid etcd transaction delete count" end
+            result.deleted += count
+        end
+        index += 1
+    end
+    if result.succeeded and index != changes.length then throw IOError "Incomplete etcd transaction results" end
+    return result
+end

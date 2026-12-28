@@ -59,7 +59,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。下一批完善 etcd 多键条件事务。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。下一批复查 Linux 离线抓包文件互操作。
 
 ### 原生机器学习包设计
 
@@ -156,6 +156,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [6 个入口](../dev/release-materials/provenance/core-audio-taglib-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。Mutagen 核对 MP3、FLAC、Ogg Vorbis、Ogg Opus 和 M4A 标签，以及 MP3 与 FLAC 封面增删。FFmpeg 解码的 14 个输出与各自原文件的 PCM 逐字节一致。验证了保存失败后重试、源文件变更和放弃编辑。复用同一静态 SDK 的两次归档相同。未覆盖压缩 ID3v2 帧、私有帧保真和 Linux 实机。
 
 ### 数据库与存储候选
+
+[etcd 2.1.0](../lib/bindings/etcd/README.md) 支持一次比较多个修订号，并原子提交写入和删除。Windows x64 客户端的[9 个入口](../dev/release-materials/provenance/core-storage-etcd-transactions-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复归档比对。本机 Windows 服务启动超时，改用隔离的 Linux x64 单节点 etcd 3.6.7。两客户端验证冲突、删除不存在的键、过期修订号、历史快照和已撤销租约。etcdctl 独立复查 10 个键的版本、修订号和字节内容。每种执行方式还检查 23 次受控请求，包括事务响应丢失、条数或类型错误和超过 2⁵³ 的修订号。复查命令为 `python -B tools/check_etcd_extlib.py --work E:/xlang-dev-materials/core-extlibs --linux-server D:/linux --verify-rebuild`。
 
 [minio 2.1.0](../lib/bindings/minio/README.md) 增加分片上传、手动合并与撤销，小文件和空文件沿用单次写入。Windows x64 客户端的[9 个入口](../dev/release-materials/provenance/core-storage-minio-multipart-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复归档比对。Windows 本机服务启动超时，本次用隔离的 Linux x64 MinIO 分别验证 HTTP 和 HTTPS。每次都将 17,825,797 字节分四片上传，用 Python 逐字节读回、检查对象列表和未完成上传。每种执行方式另测 19 次受控请求，覆盖长上传 ID、HTTP 200 内嵌错误、分片失败和撤销失败。复查命令为 `python -B tools/check_minio_extlib.py --work E:/xlang-dev-materials/core-extlibs --linux-server D:/linux --verify-rebuild`。
 
