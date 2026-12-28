@@ -69,6 +69,70 @@ class PortableTreeTests(unittest.TestCase):
             result = portable.check_tree(self.archive(kind), "kit/", "linux_x64", self.expected)
             self.assertEqual((result["packages"], result["staticVariants"], result["files"]), (2, 1, 6))
 
+    def full_archive(self, *, as_zip=False, mode=0o755, extra=None):
+        path = self.root / ("full.zip" if as_zip else "full.tar.gz")
+        files = {p.relative_to(self.runtime).as_posix(): p.read_bytes()
+                 for p in self.runtime.rglob("*") if p.is_file()}
+        for k in ("xl", "libxlc.so", "libxl.so", "include/xrt.h", "include/xl_foreign_net.h",
+                  "include/xl_foreign_error.h", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md"):
+            files[k] = k.encode()
+        inventory = self.root / "files.json"
+        inventory.write_text(json.dumps({k: hashlib.sha256(v).hexdigest() for k, v in files.items()}))
+        if as_zip:
+            with zipfile.ZipFile(path, "w") as handle:
+                for key, data in files.items():
+                    entry = zipfile.ZipInfo("kit/" + key)
+                    entry.external_attr = (mode if key == "xl" else 0o644) << 16
+                    handle.writestr(entry, data)
+        else:
+            with tarfile.open(path, "w:gz") as handle:
+                for key, data in files.items():
+                    entry = tarfile.TarInfo("kit/" + key)
+                    entry.mode = mode if key == "xl" else 0o644
+                    entry.size = len(data)
+                    handle.addfile(entry, io.BytesIO(data))
+                if extra:
+                    handle.addfile(tarfile.TarInfo(extra), io.BytesIO())
+        return path, inventory
+
+    def test_complete_cli_inventory(self):
+        for as_zip in (False, True):
+            archive, inventory = self.full_archive(as_zip=as_zip)
+            info = portable.check_tree(archive, "kit", "linux_x64", self.expected, inventory=inventory)
+            self.assertEqual((info["files"], info["archiveFiles"]), (6, 15))
+            self.assertEqual(info["inventorySha256"], digest(inventory))
+            archive, inventory = self.full_archive(as_zip=as_zip, mode=0o644)
+            with self.assertRaisesRegex(ValueError, "not executable"):
+                portable.check_tree(archive, "kit", "linux_x64", self.expected, inventory=inventory)
+
+    def test_cli_inventory_detects_replacements_and_missing_files(self):
+        archive, inventory = self.full_archive()
+        files = json.loads(inventory.read_bytes())
+        for key in ("libxl.so", "LICENSE", "include/xrt.h", "examples/README.md"):
+            inventory.write_text(json.dumps({**files, key: "0" * 64}))
+            with self.assertRaisesRegex(ValueError, "differs from inventory"):
+                portable.check_tree(archive, "kit", "linux_x64", self.expected, inventory=inventory)
+        inventory.write_text(json.dumps({**files, "extra.txt": "0" * 64}))
+        with self.assertRaisesRegex(ValueError, "missing archive file"):
+            portable.check_tree(archive, "kit", "linux_x64", self.expected, inventory=inventory)
+        del files["xl"]
+        inventory.write_text(json.dumps(files))
+        with self.assertRaisesRegex(ValueError, "incomplete CLI"):
+            portable.check_tree(archive, "kit", "linux_x64", self.expected, inventory=inventory)
+
+    def test_rejects_extra_members_and_ambiguous_inventory(self):
+        for key in ("kit/xl", "kit/extra.txt", "other/file", "kit/../xl"):
+            archive, inventory = self.full_archive(extra=key)
+            with self.assertRaisesRegex(ValueError, "unexpected or duplicate"):
+                portable.check_tree(archive, "kit", "linux_x64", self.expected, inventory=inventory)
+        for invalid in ('{"xl": "x", "xl": "y"}', '{"xl": false}', '[]', '{"../xl": "' + "0" * 64 + '"}'):
+            inventory.write_text(invalid)
+            with self.assertRaisesRegex(ValueError, "inventory"):
+                portable.read_inventory(inventory, "linux_x64")
+        inventory.write_text(json.dumps({"xl.exe": "0" * 64, "XL.exe": "1" * 64}))
+        with self.assertRaisesRegex(ValueError, "ambiguous Windows"):
+            portable.read_inventory(inventory, "win_x64")
+
     def test_wrong_platform_and_missing_variant(self):
         with self.assertRaisesRegex(ValueError, "dynamic provider"):
             portable.check_tree(self.archive(), "kit", "win_x64", self.expected)

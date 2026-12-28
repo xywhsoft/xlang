@@ -1,0 +1,57 @@
+{
+  "archives": {
+    "linux_x64": {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/xlang-xrt25-linux-x64-896-sync.tar.gz",
+      "sha256": "94e8f1c6eb3c60fc09c55ec6d9359e4d2e5076d6354d8ceeff38ce330f4ad74a",
+      "inventory": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/inventory.json",
+      "verified": {
+        "runtimeSha256": "290d88b82be58a2c8e908a774d62a3067bb0e25934aa842649becf48eb1db500",
+        "platform": "linux_x64",
+        "packages": 25,
+        "staticVariants": 24,
+        "files": 1940,
+        "archiveFiles": 1954,
+        "inventorySha256": "5e793913e08720723a226b03537f58c90513872c81136d77c57e95474bb05868"
+      }
+    },
+    "win_x64": {
+      "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release683/xlang-xrt25-windows-x64-899-sync.zip",
+      "sha256": "0e4f70e063361632e024579683a3abdc27e5cfb04fcc86d1edf35b431ccb9b4d",
+      "inventory": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release683/ntrial1/inputs.json",
+      "verified": {
+        "runtimeSha256": "b38b97a9718564880a337dcfd89150604b02ecff32c59ea708ff1096bcbd86aa",
+        "platform": "win_x64",
+        "packages": 25,
+        "staticVariants": 24,
+        "files": 1969,
+        "archiveFiles": 1984,
+        "inventorySha256": "c2591972d34976873e1bd6d231ec7059cdf79ebe3c7daca6a6382f12c957e012",
+        "checkedFiles": 911,
+        "guide": {
+          "programs": 899,
+          "support": 12,
+          "multiFile": 109
+        }
+      }
+    }
+  },
+  "tests": 14,
+  "executionClaim": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "inventory695/verify.py": "e3cac2ffc2238f684af5c1469c01fca464da1152e4f2361dd131d332ded82c08",
+    "inventory695/check1.log": "09189ec1042f12294f99326c590068fb499c700cbe0761e34a8ab28953579107",
+    "inventory695/check1/tests.txt": "e4d85745f5879b73061c790577ae0aaac4d719c9ea182f9c788dbc3bab10271c",
+    "inventory695/check1/linux_x64.json": "74a83e42e2ce7a1702158e28b3e464ea8609b11d1a13f27bfbe0dd5ac6fe4743",
+    "inventory695/check1/win_x64.json": "257287817366f9eb1ca3079ab19906e0f867213657a35bb6d373703f758f0248",
+    "release683/stage/report.json": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+    "portable689/trial1/report.json": "a69df51cb1844931735809c3831023f2d589dccae69a290f23a8416bcd8e4c9e",
+    "portable689/trial1/inventory.json": "5e793913e08720723a226b03537f58c90513872c81136d77c57e95474bb05868",
+    "release683/ntrial1/trial.json": "10f4b2de442f0a893d0f77a1eb930f46105c0c7d64722392d4c6ac14a2a44e15",
+    "release683/ntrial1/inputs.json": "c2591972d34976873e1bd6d231ec7059cdf79ebe3c7daca6a6382f12c957e012"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_portable.py": "fd61733f1fb175fb6b628c78c7e57eaaa90fc224b247532b687f4051b4b85901",
+    "tools/test_check_xrt_portable.py": "6e6e7c1be6e65474bfd0e9219ab6e411e0babea9b80e67f3197b28fba21078ed"
+  }
+}

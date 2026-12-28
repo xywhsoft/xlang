@@ -163,12 +163,48 @@ def check_downloads(html, sources, *, staged=None, outputs=None, platform=None, 
     return dict(programs=len(programs), support=len(sources) - len(programs), multiFile=multiple)
 
 
-def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_report=None, run_report=None):
+def read_inventory(path, platform):
+    """Read a separately supplied file list for the CLI, legal notices and kit."""
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate inventory entry: {key}")
+            result[key] = value
+        return result
+
+    raw = path.read_bytes()
+    files = json.loads(raw, object_pairs_hook=unique)
+    if not isinstance(files, dict):
+        raise ValueError("expected an inventory mapping relative paths to SHA-256 hashes")
+    for key, value in files.items():
+        if ("\\" in key or any(part in ("", ".", "..") for part in key.split("/"))
+                or not isinstance(value, str) or len(value) != 64
+                or any(c not in "0123456789abcdef" for c in value)):
+            raise ValueError(f"invalid inventory entry: {key}")
+    required = {"include/xrt.h", "include/xl_foreign_net.h", "include/xl_foreign_error.h",
+                "LICENSE", "THIRD_PARTY_NOTICES.md"}
+    if platform == "win_x64":
+        required.update(("xl.exe", "xlc.dll", "xl.dll"))
+        if len({key.casefold() for key in files}) != len(files):
+            raise ValueError("ambiguous Windows inventory paths")
+    else:
+        required.update(("xl", "libxlc.so", "libxl.so"))
+    if missing := required.difference(files):
+        raise ValueError(f"incomplete CLI inventory: {sorted(missing)}")
+    return files, hashlib.sha256(raw).hexdigest()
+
+
+def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_report=None, run_report=None,
+               inventory=None):
     """Match the digest of stage_xrt_distribution's runtime, excluding the added CLI."""
     if run_report is not None and stage_report is None:
         raise ValueError("an execution report requires a stage report")
     if stage_report is not None and guide is None:
         raise ValueError("a stage report requires a guide")
+    if inventory is not None:
+        pending, inventory_hash = read_inventory(inventory, platform)
+        file_count = len(pending)
     toolchain = {}
     hashes = {}
     manifests = {}
@@ -181,26 +217,40 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
         raise ValueError("expected a guide filename in the kit root")
     prefix = prefix.rstrip("/") + "/"
 
-    def record(path, stream):
+    def record(path, stream, mode):
         nonlocal html
-        if guide is not None and path == prefix + guide:
+        key = path.removeprefix(prefix)
+        if inventory is not None:
+            if key == path or key not in pending:
+                raise ValueError(f"unexpected or duplicate archive file: {path}")
+            if platform == "linux_x64" and key == "xl" and not mode & stat.S_IXUSR:
+                raise ValueError("Linux xl is not executable")
+        elif key == path:
+            return
+        if guide is not None and key == guide:
             if html is not None:
                 raise ValueError("duplicate guide in archive")
-            html = stream.read().decode("utf-8")
-            return
-        key = path.removeprefix(prefix)
-        if key == path:
-            return
-        if stage_report is not None and (key.startswith("include/") or key in {
+            content = stream.read()
+            html = content.decode("utf-8")
+            checksum = hashlib.sha256(content).hexdigest()
+        elif stage_report is not None and (key.startswith("include/") or key in {
                 "xl.exe", "xlc.dll", "xl.dll", "xl", "libxlc.so", "libxl.so"}):
             if key in toolchain:
                 raise ValueError(f"duplicate toolchain member: {key}")
-            toolchain[key] = hashlib.file_digest(stream, "sha256").hexdigest()
+            checksum = toolchain[key] = hashlib.file_digest(stream, "sha256").hexdigest()
+        elif key.startswith(("extlibs/", "examples/")):
+            record_runtime(key, stream)
+            checksum = hashes[key].hex()
+        elif inventory is not None:
+            checksum = hashlib.file_digest(stream, "sha256").hexdigest()
+        else:
             return
-        if not key.startswith(("extlibs/", "examples/")):
-            return
+        if inventory is not None and pending.pop(key) != checksum:
+            raise ValueError(f"archive file differs from inventory: {key}")
+
+    def record_runtime(key, stream):
         if key in hashes or "\\" in key or any(p in ("", ".", "..") for p in key.split("/")):
-            raise ValueError(f"duplicate or noncanonical kit path: {path}")
+            raise ValueError(f"duplicate or noncanonical kit path: {prefix}{key}")
         # examples/learn/extlibs/... belongs to a separate lesson catalog.
         parts = key.split("/")
         if (guide is not None and len(parts) >= 4 and parts[0] == "extlibs" and parts[1] in XRT_BINDINGS
@@ -226,7 +276,7 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
                     raise ValueError(f"symlink in ZIP: {entry.filename}")
                 if not entry.is_dir():
                     with handle.open(entry) as stream:
-                        record(entry.filename, stream)
+                        record(entry.filename, stream, entry.external_attr >> 16)
     else:
         with tarfile.open(archive, "r:*") as handle:
             for entry in handle:
@@ -235,8 +285,10 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
                 if not entry.isfile():
                     raise ValueError(f"non-file in tarball: {entry.name}")
                 with handle.extractfile(entry) as stream:
-                    record(entry.name, stream)
+                    record(entry.name, stream, entry.mode)
 
+    if inventory is not None and pending:
+        raise ValueError(f"missing archive file: {min(pending)}")
     if tree_digest(hashes) != runtime_sha256:
         raise ValueError("archive contents differ from the staged runtime")
 
@@ -290,6 +342,8 @@ def check_tree(archive, prefix, platform, runtime_sha256, *, guide=None, stage_r
 
     result = dict(runtimeSha256=runtime_sha256, platform=platform, packages=len(names),
                   staticVariants=len(static), files=len(hashes))
+    if inventory is not None:
+        result.update(archiveFiles=file_count, inventorySha256=inventory_hash)
     if guide is not None:
         if html is None:
             raise ValueError(f"missing guide in archive: {guide}")
@@ -313,13 +367,16 @@ if __name__ == "__main__":
     parser.add_argument("--prefix", required=True, help="path containing extlibs/ and examples/ inside the archive")
     parser.add_argument("--platform", choices=("win_x64", "linux_x64"), required=True)
     parser.add_argument("--runtime-sha256", required=True, help="runtimeSha256 from the original kit report")
+    parser.add_argument("--inventory", type=Path,
+                        help="verify every file against a separate CLI inventory JSON of relative paths and SHA-256")
     parser.add_argument("--guide", help="also check this HTML filename in the archive root and its source ZIPs")
     parser.add_argument("--stage-report", type=Path, help="match the CLI, headers and lessons to check_xrt_examples.py")
     parser.add_argument("--run-report", type=Path, help="match guide outputs to a full --reviewed sample run")
     args = parser.parse_args()
     try:
         result = check_tree(args.archive, args.prefix, args.platform, args.runtime_sha256, guide=args.guide,
-                            stage_report=args.stage_report, run_report=args.run_report)
+                            stage_report=args.stage_report, run_report=args.run_report,
+                            inventory=args.inventory)
         print(json.dumps(result))
     except (OSError, ValueError, KeyError, IndexError, TypeError, tarfile.TarError, zipfile.BadZipFile) as error:
         parser.exit(1, f"XRT archive check failed: {error}\n")
