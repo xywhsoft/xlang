@@ -1,0 +1,103 @@
+{
+  "platform": "Windows x64",
+  "featureCommit": "a270f1d4b",
+  "hostCheckCommit": "b6c8cc90c",
+  "isolated": true,
+  "build": {
+    "resumedAfterLink": true,
+    "unchanged": {
+      "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+      "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+      "xl.def": "3fdd761b5258bc27fb211be09fe2ccc31d3dae6b30c03287d668b7c4033e1999",
+      "xlc.def": "2d76df8c65fdf031b2dc4db93668e54461a8abbc583513a2b51df07569b2d63d"
+    },
+    "restoredEmbeddingFiles": 14,
+    "sdkFiles": 2314
+  },
+  "pairs": {
+    "candidate": {
+      "files": {
+        "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+        "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+        "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+      },
+      "exitCode": 0,
+      "report": "eea47300bc5ed6370080771fc0b231454e763c67e976117ba0a4f79ffa39ec51"
+    },
+    "missing": {
+      "files": {
+        "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+        "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+      },
+      "exitCode": 1
+    },
+    "legacy": {
+      "files": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+        "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+      },
+      "exitCode": 0,
+      "report": "97ea51b5429baea1d67c378f0d0cb7dd37174d8b6e326f7abbc48094323dd45d"
+    }
+  },
+  "host": {
+    "runtimeSymbols": 69,
+    "nativeSDKs": 24,
+    "callbackRequirements": {
+      "candidate": 2,
+      "legacy": 1
+    },
+    "missing": "xl6SyncCallbackBeginDirectV1"
+  },
+  "owner": {
+    "generatedDirect": 2,
+    "generatedClosure": 0,
+    "artifact": "243a127a160e0ae3e9754cb171e3869a3804301c0fde61707af10b21383f5c59",
+    "processes": 3,
+    "exportsPerProcess": 2,
+    "leasesPerExport": 1,
+    "checkedUnitCallsPerProcess": 1,
+    "retireCallsPerProcess": 2,
+    "unloaded": 3
+  },
+  "scope": "Host checks compare exports and SDK inputs. The separate owner module executes with the new compiler and runtime only. No change to the installed SDK.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "direct641/sources.json": "0f2501ab0715054760057374d9f78c8c783f4d0638ddebb236e4a2041641b29a",
+    "direct641/rebuild.py": "36360144ecb60ba565951d3863d063ce9bab1f7b47c21d5b03ac7c7a18ad9c09",
+    "direct641/build2.txt": "2fa92ac81a83bbcd81e193fc2ed7b86016a6760b9fa009d08285cd0269cd0e5d",
+    "direct641/build2.err": "00f486099a8bcf6c49ef0b153c10deb24d4edd9594768af421c107802c5640f2",
+    "direct641/pre3.json": "ea2be907c6ece6c52515fc456bd755a1b73d723d60d045c400a0eb878fe0e520",
+    "direct641/finish.py": "b25184e4d89930fa4019e488f3550aaed6f9d548f3b77381f873ce77ee74e2ed",
+    "direct641/src/finish_cli.bat": "ef6be6a4994a6d148e2bcc529e695b41536f5308e8dc5e88c348ffb456bf6040",
+    "direct641/src/finish_dll.bat": "473444f67cae5aabb6cc72bb72fde9fb415adb1f0d34e59977ddd954cd2d3b2b",
+    "direct641/build3.txt": "acf957cb0dcc18fe039f6384c2a912b15847884a593b9392787b0ffc88b7109e",
+    "direct641/build3.log": "7c2720f43c4327ad7777f8f6567adbfe4eca84a41ffeece0c231d7b112009dd3",
+    "direct641/build3-sdk.json": "3d857ed9be5d2b332e100fbc3e9c35a862235df6a563caa3651beaa9c69f8199",
+    "direct641/owner2/build.txt": "0625aee4bed9e0785224c74ad4f837b9665ec5333f2b527c3765c3cf1eec8f9e",
+    "direct641/owner4.py": "a8f2f9b294dcb2fba510b4b74f19c1714ab014c098cd7e005bc370b24ad7eb5d",
+    "direct641/owner3.log": "7ffc42781fd126d7d3e0e5912ffa1c77bee658b5133ca46622acb450b681a108",
+    "direct641/owner3/owner.xl": "6ef42402f23b63e92d5f085e1431e0708abff912cb9d090bac3f1d5688e8d04b",
+    "direct641/owner3/owner.h": "069351c66c94c6f5b01b2c322b0ec90a347584e26fd81fb7190b43769d014f83",
+    "direct641/owner3/loader.py": "3ca8013ab8e650fb4bb599dbfc88cd1f379fb2e67f5ba55441f7ec6ec5fd71dd",
+    "direct641/owner3/inspect.c": "eef07a5fc524150d27bb393c4bfbe2f98f472f2cdd58688e2948f0bfacd3e05c",
+    "direct641/owner3/owner.dll": "243a127a160e0ae3e9754cb171e3869a3804301c0fde61707af10b21383f5c59",
+    "direct641/owner3/build.json": "b554eb6e5bf677988550cee0e00cea9e54d45fad7f2dc44c6495e18fba9e5e75",
+    "direct641/owner3/loads0.txt": "1a2d27ff5d82f54ffe3e92ad44ef96b815b1155d22882fd9f005192838db5b47",
+    "direct641/owner3/loads1.txt": "1a2d27ff5d82f54ffe3e92ad44ef96b815b1155d22882fd9f005192838db5b47",
+    "direct641/owner3/loads2.txt": "1a2d27ff5d82f54ffe3e92ad44ef96b815b1155d22882fd9f005192838db5b47",
+    "preflight645/src/tools/check_xrt_upgrade.py": "101fad6370fe24fc1d66a027145b5802c56a49dc9bdec83455dd6703c3b3aa95",
+    "preflight645/mix3.py": "92fbf2e7909ad47e811174eab7de10b3bbfe88eb683b8430df5d43f94a35b1a7",
+    "preflight645/mix2.log": "d8515a4240d79149e0a2dbea324e6a69daeb473afe914ff6ea0e2ad10eeb5fc3",
+    "preflight645/mix2/pairs.json": "d79034c35bd035826057caae35afa75394e19a3769e66c35b47c7accd1e2ce1c",
+    "preflight645/mix2/candidate-host/host.json": "eea47300bc5ed6370080771fc0b231454e763c67e976117ba0a4f79ffa39ec51",
+    "preflight645/mix2/legacy-host/host.json": "97ea51b5429baea1d67c378f0d0cb7dd37174d8b6e326f7abbc48094323dd45d",
+    "preflight645/mix2/missing.txt": "11ab9d414f34698f7e00b30b992cb1594889a70d82fc67ab5a9ae3c7d7390bc9"
+  },
+  "sourceSha256": {}
+}
