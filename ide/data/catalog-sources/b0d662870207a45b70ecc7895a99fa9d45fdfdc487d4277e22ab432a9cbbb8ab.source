@@ -188,7 +188,7 @@ class DinoV3Model
 	end
 
 	func set_input_shape(int width, int height) as bool
-		if width <= 0 or height <= 0 then
+		if width <= 0 or height <= 0 or width > 2147483647 or height > 2147483647 then
 			return false
 		end
 		self.input_width = width
@@ -219,7 +219,7 @@ class DinoV3Model
 	end
 
 	func set_resize_short(int value) as bool
-		if value <= 0 then
+		if value <= 0 or value > 2147483647 then
 			return false
 		end
 		self.resize_short = value
@@ -237,6 +237,12 @@ class DinoV3Model
 	end
 
 	func set_normalize(float scale, float mean0, float mean1, float mean2, float std0, float std1, float std2) as bool
+		if not math.isFinite(scale) or not math.isFinite(mean0) or not math.isFinite(mean1) or not math.isFinite(mean2) then
+			return false
+		end
+		if not math.isFinite(std0) or not math.isFinite(std1) or not math.isFinite(std2) then
+			return false
+		end
 		if std0 == 0 or std1 == 0 or std2 == 0 then
 			return false
 		end

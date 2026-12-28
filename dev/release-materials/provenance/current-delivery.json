@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localDinoXfeatBindings": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-dinov3-xfeat-guards-20261228.json",
+    "provenanceSha256": "7132b9f2cda1534d34480918f5da12188f2eb97dd3f0bd308d01838ad4459c6e",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localOnnxRuntimeImages": {
     "date": "2026-12-28",
     "platform": "win_x64",

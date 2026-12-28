@@ -218,14 +218,10 @@ func xfeat_create_session(string model_path, int intra_threads, int inter_thread
 	if options.valid() == false then
 		return null
 	end
-	options.set_graph_optimization_level(99)
-	if intra_threads > 0 then
-		options.set_intra_op_num_threads(intra_threads)
-	end
-	if inter_threads > 0 then
-		options.set_inter_op_num_threads(inter_threads)
-	end
-	options.set_execution_mode(0)
+	if not options.set_graph_optimization_level(99) then return null end
+	if intra_threads > 0 and not options.set_intra_op_num_threads(intra_threads) then return null end
+	if inter_threads > 0 and not options.set_inter_op_num_threads(inter_threads) then return null end
+	if not options.set_execution_mode(0) then return null end
 	return xfeat_session_create_native(model_path, options.handle)
 end
 
@@ -236,15 +232,12 @@ end
 func xfeat_open(string query_model_path, string target_model_path, int intra_threads, int inter_threads) as point
 	xfeat_require_c_text(query_model_path)
 	xfeat_require_c_text(target_model_path)
+	if intra_threads > 2147483647 or inter_threads > 2147483647 then return null end
 	point query_session = xfeat_create_session(query_model_path, intra_threads, inter_threads)
+	if query_session == null then return null end
 	point target_session = xfeat_create_session(target_model_path, intra_threads, inter_threads)
-	if query_session == null or target_session == null then
-		if query_session != null then
-			xfeat_release_session(query_session)
-		end
-		if target_session != null then
-			xfeat_release_session(target_session)
-		end
+	if target_session == null then
+		xfeat_release_session(query_session)
 		return null
 	end
 	point engine = xfeat_engine_create_native(query_session, target_session)
@@ -283,6 +276,7 @@ func xfeat_prepare_query_add(point query_set, point query_session, string query_
 end
 
 func xfeat_prepare_query(point engine, string query_path) as point
+	xfeat_require_c_text(query_path)
 	point query_session = xfeat_engine_query_session_native(engine)
 	if query_session == null then
 		return null
@@ -291,16 +285,19 @@ func xfeat_prepare_query(point engine, string query_path) as point
 	if query_set == null then
 		return null
 	end
-	xfeat_prepare_query_add(query_set, query_session, query_path, 0.70)
-	xfeat_prepare_query_add(query_set, query_session, query_path, 0.85)
-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.00)
-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.15)
-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.30)
-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.50)
-	if xfeat_query_count_native(query_set) <= 0 then
-		xfeat_query_release_native(query_set)
-		return null
+	bool ready = false
+	try
+		xfeat_prepare_query_add(query_set, query_session, query_path, 0.70)
+		xfeat_prepare_query_add(query_set, query_session, query_path, 0.85)
+		xfeat_prepare_query_add(query_set, query_session, query_path, 1.00)
+		xfeat_prepare_query_add(query_set, query_session, query_path, 1.15)
+		xfeat_prepare_query_add(query_set, query_session, query_path, 1.30)
+		xfeat_prepare_query_add(query_set, query_session, query_path, 1.50)
+		ready = xfeat_query_count_native(query_set) > 0
+	finally
+		if not ready then xfeat_query_release_native(query_set) end
 	end
+	if not ready then return null end
 	return query_set
 end
 

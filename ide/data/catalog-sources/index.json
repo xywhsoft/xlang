@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "2e6a0cf802e3b9fb1525592ff87ff0db0dd80a10c0fea3c1addb12d59f92087d",
+  "catalogSha256": "747904306a02569ac28b436239d85f13d19a1a2be56018c7dcc78bb69168a1b7",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -519,12 +519,12 @@
     },
     {
       "path": "release/win_x64/extlibs/dinov3/README.md",
-      "sha256": "f001b4c8fa665904eefdae364aae6e363dd60aeb02741473daee88be21080056",
+      "sha256": "106eef296a1eb1bf31074ecb2259cc270b162329f03b0e40f40413b9a472d7d2",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sha256": "75cf7672ffaab6886887047187f43332f855a6de6bddf5d5a22fe2cacb3a42df",
+      "sha256": "b0d662870207a45b70ecc7895a99fa9d45fdfdc487d4277e22ab432a9cbbb8ab",
       "state": "available"
     },
     {
@@ -2614,12 +2614,12 @@
     },
     {
       "path": "release/win_x64/extlibs/xfeat/README.md",
-      "sha256": "d2474d264e0bcb3e1fcd11fb4248a3c4818242830e19ef34e7650ce8a293d2cd",
+      "sha256": "2bc2eef0b7ee005927d8a580c27da1317e235b2d503b40183d6c1a203f5baedd",
       "state": "available"
     },
     {
       "path": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sha256": "5da249a224a3764e233c11654105a0d4f72d580ba27a6bec807e74147b80a598",
+      "sha256": "b0fe528bdfdb246dd4d106396dcea3532ba2f87327d51a48db85fd47b3402ffa",
       "state": "available"
     },
     {

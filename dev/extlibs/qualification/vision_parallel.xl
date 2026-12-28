@@ -1,0 +1,99 @@
+// Run from the repository root with the Windows OpenCV and ONNX Runtime packages.
+// These small deterministic models exercise the bindings without external weights.
+import dinov3
+import xfeat
+from "../../../examples/learn/extlibs/dinov3/channel_fixture.xl" import writeChannelFixture
+from "../../../examples/learn/extlibs/xfeat/feature_fixture.xl" import writeFeatureFixture
+
+func checkEmbedding(string work, bool alternate)
+    auto model = dinov3.DinoV3(path.join(work, "channel-means.onnx"))
+    assert model.set_input_shape(2, 2)
+    assert model.set_direct_resize(true)
+    assert model.set_normalize(1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+    assert not model.set_input_shape(2147483648, 1)
+    assert not model.set_normalize(math.nan, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0)
+
+    string filename = path.join(work, "pixels.png")
+    assert model.set_input_name("wrong_input")
+    auto failed = model.op_call(filename)
+    assert not failed.ok()
+    assert model.set_input_name("image")
+    int first = alternate ? 32 : 64
+    for iteration in range(3)
+        auto output = model.op_call(filename)
+        assert output.ok(), output.error()
+        string snapshot
+        try
+            assert output.count() == 3
+            snapshot = output.embedding_json()
+        finally
+            assert output.release()
+        end
+        auto values = json.parse(snapshot)
+        for channel in range(3)
+            assert values[channel] == first + channel * 64
+        end
+    end
+end
+
+func checkLocation(string work)
+    string queryModel = path.join(work, "query.onnx")
+    string targetModel = path.join(work, "target.onnx")
+    assert xfeat.open(queryModel, targetModel, 1, 4294967296) == null
+    point engine = xfeat.open(queryModel, targetModel, 1, 1)
+    assert engine != null, xfeat.last_error()
+    string saved
+    try
+        string query = path.join(work, "query.pgm")
+        string target = path.join(work, "target.pgm")
+        saved = xfeat.locate_json(engine, query, target)
+        point prepared = xfeat.prepare_query(engine, query)
+        assert prepared != null, xfeat.last_error()
+        try
+            for iteration in range(3)
+                auto result = json.parse(xfeat.locate_json(engine, prepared, target))
+                assert bool(result["found"])
+            end
+        finally
+            assert xfeat.release_query(prepared)
+        end
+    finally
+        assert xfeat.close(engine)
+    end
+    auto direct = json.parse(saved)
+    assert bool(direct["found"]) and int(direct["matches"]) == 9 and int(direct["inliers"]) == 9
+    auto box = direct["bbox_xywh"]
+    assert int(box[0]) == 20 and int(box[1]) == 24 and int(box[2]) == 16 and int(box[3]) == 16
+end
+
+func worker(bool alternate) as int
+    string work = dir.temp(prefix="xlang-vision-")
+    try
+        writeChannelFixture(work, alternate)
+        writeFeatureFixture(work)
+        checkEmbedding(work, alternate)
+        checkLocation(work)
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end
+
+func originalWorker() as int
+    return worker(false)
+end
+
+func alternateWorker() as int
+    return worker(true)
+end
+
+func main(...) as int
+    thread first = thread(originalWorker)
+    thread second = thread(alternateWorker)
+    bool firstDone = first.wait()
+    bool secondDone = second.wait()
+    assert firstDone and secondDone
+    assert first.exitCode() == 0 and second.exitCode() == 0, "vision worker failed"
+    println("parallel vision bindings: PASS")
+    return 0
+end

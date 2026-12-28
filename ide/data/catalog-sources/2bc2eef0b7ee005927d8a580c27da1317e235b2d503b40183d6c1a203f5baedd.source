@@ -1,5 +1,13 @@
 # xfeat
 
+正的线程数必须能用 C int 表达，设置会话选项失败时 `open` 返回空指针。
+查询路径若包含 NUL，`prepare_query` 在创建查询集之前抛出 `ValueError`。
+没有任何可用尺度或提取中途抛异常时，临时查询集会被释放。
+
+当前 XRT 在 JSON 写入器内部保存状态，省去单独分配。固定样本下 C 的
+三条返回路径分别分配 12、6、11 次，XLang 为 12、9、11、15、13 次。
+测试逐点注入分配故障并核对成功返回，保留原来的结果所有权检查。
+
 2026-10-28：统计与定位 JSON 直接移交拥有型结果，可空成功辅助
 函数不再复制正文；五条固定公开路径各少一次 XRT 分配，由
 14/11/13/17/15 降为 13/10/12/16/14。四个 locate_json 重载统一
@@ -51,7 +59,7 @@ ONNX 会话所有权、XLang 图片保存与参数边界、核心及公开范例
 
 XFeat 特征匹配扩展库：通过 OpenCV 读取图片、ONNX Runtime 提取特征，使用双向描述子匹配和 RANSAC 仿射估计定位目标。
 
-Windows 真实模型调用层已按上述范围验收；这不是 Linux 图像后端或插件内部的发布认证。权重不随本包分发。包内 `test/assets/target.png` 与 `unrelated.png` 来自本仓库 IDE 文档截图，分别提供可分发的正例目标和不相关负例。创建引擎必须显式提供 `xfeat.open(query_model_path, target_model_path)`；无模型的假默认入口已删除。`release/examples/extlibs/xfeat.xl` 只验证 ABI 与失败路径，`examples/live_model.xl` 才运行真实定位。
+Windows 真实模型调用层已按上述范围验收；这不是 Linux 图像后端或插件内部的发布认证。权重不随本包分发。包内 `test/assets/target.png` 与 `unrelated.png` 来自本仓库 IDE 文档截图，分别提供可分发的正例目标和不相关负例。创建引擎必须显式提供 `xfeat.open(query_model_path, target_model_path)`；无模型的假默认入口已删除。`release/win_x64/examples/extlibs/ai_ml/xfeat.xl` 只验证 ABI 与失败路径，`examples/live_model.xl` 才运行真实定位。
 
 `include/xfeat.h` 提供 C 接口。JSON 结果是独立持有的 XRT 字符串：C 调用 `xfeat_stats_json_native` 或 `xfeat_location_json_native` 后以 `xrtFree` 释放；失败返回 `NULL`，不能当作空 JSON。XLang 包装层自动接管成功结果，失败时抛 `RuntimeError`；正常未找到则返回包含 `"found":false` 的 JSON。`last_error` 借用当前线程的错误槽，不应跨线程保存。统计桶为进程共享状态，读写由 XRT 互斥锁保护。
 
@@ -65,13 +73,13 @@ Windows 真实模型调用层已按上述范围验收；这不是 Linux 图像�
 `-SkipAot` 只用于 C/JIT 聚焦复验，不能作为发布签收：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/xfeat/test/check.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/xfeat/test/check.ps1
 ```
 
 Linux C 核心门禁（含 ASan/UBSan）：
 
 ```sh
-sh release/extlibs/xfeat/test/check.sh
+sh release/linux_x64/extlibs/xfeat/test/check.sh
 ```
 
 Linux 脚本同时运行无模型 `test/aot_core.xl`，核对 XLang 包导入与

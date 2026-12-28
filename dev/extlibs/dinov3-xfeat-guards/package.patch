@@ -1,0 +1,668 @@
+diff --git a/extlibs/dinov3/README.md b/extlibs/dinov3/README.md
+--- a/extlibs/dinov3/README.md
++++ b/extlibs/dinov3/README.md
+@@ -1,4 +1,13 @@
+ # dinov3
++
++当前配置检查要求输入宽高和短边长度都在正的 C int 范围内，归一化参数
++必须是有限数，各通道标准差不能为零。配置无效时返回 false，保留原来的值。
++没有有效结果时，先用 `ok()` 和 `error()` 判断失败，读取嵌入会抛出
++`RuntimeError`。
++
++当前 XRT 在 JSON 写入器内部保存状态，省去单独分配。固定样本下 C 的
++两个返回路径分别分配 9、13 次，XLang 为 11、14 次。测试仍在每次分配前
++注入故障，然后核对成功返回、已持有结果和资源释放。
+ 
+ 2026-10-28 收口：C 红例确认上一项首因修复也必须隔离旧线程错误，
+ 否则旧 OOM 会把下一次非法 count 误报为内存不足。现在新的 shape
+@@ -50,7 +59,7 @@
+ 
+ DinoV3 图片嵌入扩展库使用 OpenCV 预处理和 ONNX Runtime 执行模型。创建模型必须传入实际权重文件路径：`dinov3.DinoV3(modelPath)`。本包不携带权重，也不提供假默认模型。输入/输出名称、尺寸和归一化参数必须与所用模型匹配。
+ 
+-Windows 真实模型调用链已按上述范围复验；权重不属于本包，也不随发布物分发。ONNX 桥接 DLL 只验调用链，其内部算法由插件自身维护。`release/examples/extlibs/dinov3.xl` 是缺模型负例和 ABI smoke；真实推理范例在 `examples/live_model.xl` 和 `examples/live_model_c.c`。
++Windows 真实模型调用链已按上述范围复验；权重不属于本包，也不随发布物分发。ONNX 桥接 DLL 只验调用链，其内部算法由插件自身维护。`release/win_x64/examples/extlibs/ai_ml/dinov3.xl` 是缺模型负例和 ABI smoke；真实推理范例在 `examples/live_model.xl` 和 `examples/live_model_c.c`。
+ 
+ ## 接口和所有权
+ 
+@@ -64,14 +73,14 @@
+ 
+ ## 当前测试
+ 
+-Windows：`powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/dinov3/test/check.ps1`
++Windows：`powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/dinov3/test/check.ps1`
+ 
+ 只运行 C、真实桥接和 XLang JIT 聚焦检查时可加 `-SkipAot`；
+ 签收真实模型调用链时应提供模型与图片，并保留默认 AOT 检查。
+ 默认门禁在无输出核心 AOT 之后还构建并运行公开的缺模型范例、
+ 名称校验和无效结果负例，核对固定输出或退出状态。
+ 
+-Linux：`sh release/extlibs/dinov3/test/check.sh`
++Linux：`sh release/linux_x64/extlibs/dinov3/test/check.sh`
+ 
+ 两套门禁以链接期五函数测试桩验证 C 结果处理：嵌入向量、shape/count、NaN、长度错误、长路径 JSON 和独立所有权；Linux C 使用 ASan/UBSan。两套门禁均运行 XLang 输入/输出名称 NUL 和无效输出负例。Windows 另以发布目录的真实 `onnxruntime_xlang.dll` 验证 C 桥接装载，并运行 XLang 导入与缺模型负例。设置 `DINOV3_MODEL` 和 `DINOV3_TEST_IMAGE` 后，Windows 门禁额外运行 C/XLang 同图真实模型范例及 XLang 独立 EXE，要求 384 维输出且全部元素逐项误差不超过 `1e-5`；模型与图片路径均由调用方提供。加 `-ParallelLive` 时，再让两条线程各自创建会话、推理并对照串行结果。测试桩和两线程 smoke 均不代替后端长期稳定性认证。
+ 
+@@ -92,7 +101,7 @@
+ C/XLang 同图 384 个元素对照及双线程各一次真实推理；未验证完整范例 AOT。
+ 
+ 2026-10-18：使用本机外部兼容权重和
+-`release/extlibs/xfeat/test/assets/target.png`，重跑
++`release/win_x64/extlibs/xfeat/test/assets/target.png`，重跑
+ `test/check.ps1 -ParallelLive`。严格 C 结果处理、真实桥接装载、
+ XLang 缺模型与名称边界、核心 AOT、C/XLang 384 维逐项对照及
+ 两线程独立推理全部通过；权重仍由调用方提供，完整范例 AOT 未签收。
+diff --git a/extlibs/dinov3/src/dinov3.xl b/extlibs/dinov3/src/dinov3.xl
+--- a/extlibs/dinov3/src/dinov3.xl
++++ b/extlibs/dinov3/src/dinov3.xl
+@@ -188,7 +188,7 @@
+ 	end
+ 
+ 	func set_input_shape(int width, int height) as bool
+-		if width <= 0 or height <= 0 then
++		if width <= 0 or height <= 0 or width > 2147483647 or height > 2147483647 then
+ 			return false
+ 		end
+ 		self.input_width = width
+@@ -219,7 +219,7 @@
+ 	end
+ 
+ 	func set_resize_short(int value) as bool
+-		if value <= 0 then
++		if value <= 0 or value > 2147483647 then
+ 			return false
+ 		end
+ 		self.resize_short = value
+@@ -237,6 +237,12 @@
+ 	end
+ 
+ 	func set_normalize(float scale, float mean0, float mean1, float mean2, float std0, float std1, float std2) as bool
++		if not math.isFinite(scale) or not math.isFinite(mean0) or not math.isFinite(mean1) or not math.isFinite(mean2) then
++			return false
++		end
++		if not math.isFinite(std0) or not math.isFinite(std1) or not math.isFinite(std2) then
++			return false
++		end
+ 		if std0 == 0 or std1 == 0 or std2 == 0 then
+ 			return false
+ 		end
+diff --git a/extlibs/dinov3/test/check.ps1 b/extlibs/dinov3/test/check.ps1
+--- a/extlibs/dinov3/test/check.ps1
++++ b/extlibs/dinov3/test/check.ps1
+@@ -1,7 +1,7 @@
+ param([switch]$ParallelLive, [switch]$SkipAot)
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$release = Join-Path $root 'release'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = Join-Path $root 'release/win_x64'
+ $buildRoot = Join-Path $root 'build/test'
+ $build = Join-Path $buildRoot ("dinov3_{0}" -f [guid]::NewGuid().ToString('N'))
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -18,10 +18,10 @@
+ $log = Join-Path $build 'commands.log'
+ $inputs = @(Get-ChildItem -LiteralPath (Join-Path $release 'extlibs/dinov3') -Recurse -File |
+     ForEach-Object { $_.FullName })
+-$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/xl.exe', 'release/xl.dll',
+-    'release/xlc.dll', 'release/examples/extlibs/dinov3.xl',
+-    'release/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx',
+-    'release/extlibs/xfeat/test/assets/target.png') | ForEach-Object { Join-Path $root $_ }
++$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/xl.exe', 'release/win_x64/xl.dll',
++    'release/win_x64/xlc.dll', 'release/win_x64/examples/extlibs/ai_ml/dinov3.xl', 'test/cases/extlib_dinov3.xl',
++    'release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx',
++    'release/win_x64/extlibs/xfeat/test/assets/target.png') | ForEach-Object { Join-Path $root $_ }
+ foreach ($dependency in @('opencv', 'onnxruntime')) {
+     $inputs += Get-ChildItem -LiteralPath (Join-Path $release "extlibs/$dependency") -Recurse -File |
+         Where-Object { $_.Extension -in @('.c', '.h', '.xl', '.dll') -or $_.Name -eq 'xlang.package.json' } |
+@@ -54,21 +54,21 @@
+     Run 'strict C build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+         '-DXRT_MODULE_VALUE_CONTAINER', '-DXRT_MODULE_JSON', '-DXRT_MODULE_BUFFER',
+         '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY',
+-        '-Ilib/xrt', '-Irelease/extlibs/dinov3/include',
+-        'release/extlibs/dinov3/test/test_dinov3.c',
+-        'release/extlibs/dinov3/src/dinov3_artifact.c',
+-        'release/extlibs/dinov3/test/fake_ort.c',
+-        'release/extlibs/dinov3/test/runtime.c',
++        '-Ilib/xrt', '-Irelease/win_x64/extlibs/dinov3/include',
++        'release/win_x64/extlibs/dinov3/test/test_dinov3.c',
++        'release/win_x64/extlibs/dinov3/src/dinov3_artifact.c',
++        'release/win_x64/extlibs/dinov3/test/fake_ort.c',
++        'release/win_x64/extlibs/dinov3/test/runtime.c',
+         '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm', '-o', $test)
+     Run 'C result processing' $test @()
+     Run 'real bridge C build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+         '-DXRT_MODULE_VALUE_CONTAINER', '-DXRT_MODULE_JSON', '-DXRT_MODULE_BUFFER',
+         '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY',
+-        '-Ilib/xrt', '-Irelease/extlibs/dinov3/include',
+-        'release/extlibs/dinov3/test/live_bridge.c',
+-        'release/extlibs/dinov3/src/dinov3_artifact.c',
+-        'release/extlibs/onnxruntime/src/onnxruntime_artifact.c',
+-        'release/extlibs/dinov3/test/runtime.c',
++        '-Ilib/xrt', '-Irelease/win_x64/extlibs/dinov3/include',
++        'release/win_x64/extlibs/dinov3/test/live_bridge.c',
++        'release/win_x64/extlibs/dinov3/src/dinov3_artifact.c',
++        'release/win_x64/extlibs/onnxruntime/src/onnxruntime_artifact.c',
++        'release/win_x64/extlibs/dinov3/test/runtime.c',
+         '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm', '-o', $live)
+     if (-not (Test-Path -LiteralPath $bridge)) { throw 'ONNX bridge DLL is missing' }
+     $oldBridge = $env:ONNXRUNTIME_XLANG_DLL
+@@ -77,7 +77,7 @@
+         Run 'real bridge C load' $live @()
+         Push-Location $release
+         try {
+-            $jitOutput = @(Run 'XLang missing-model boundary' (Join-Path $release 'xl.exe') @('run', 'examples/extlibs/dinov3.xl'))
++            $jitOutput = @(Run 'XLang missing-model boundary' (Join-Path $release 'xl.exe') @('run', 'examples/extlibs/ai_ml/dinov3.xl'))
+             if (($jitOutput -join "`n").Trim() -cne 'dinov3 extlib ok') {
+                 throw "XLang public example output differs: $($jitOutput -join '; ')"
+             }
+@@ -102,15 +102,20 @@
+     } finally {
+         $env:ONNXRUNTIME_XLANG_DLL = $oldBridge
+     }
++    Run 'XLang repository contract' (Join-Path $release 'xl.exe') @('run', 'test/cases/extlib_dinov3.xl')
+     if (-not $SkipAot) {
++        $contract = Join-Path $build 'contract.exe'
++        Run 'XLang repository contract AOT build' (Join-Path $release 'xl.exe') @(
++            'build', 'test/cases/extlib_dinov3.xl', '-o', $contract)
++        Run 'XLang repository contract AOT' $contract @()
+         $core = Join-Path $build 'aot_core.exe'
+         Run 'XLang AOT core build' (Join-Path $release 'xl.exe') @(
+-            'build', 'release/extlibs/dinov3/test/aot_core.xl', '-o', $core)
++            'build', 'release/win_x64/extlibs/dinov3/test/aot_core.xl', '-o', $core)
+         Run 'XLang AOT core' $core @()
+ 
+         $example = Join-Path $build 'dinov3_example.exe'
+         Run 'XLang public example AOT build' (Join-Path $release 'xl.exe') @(
+-            'build', 'release/examples/extlibs/dinov3.xl', '-o', $example)
++            'build', 'release/win_x64/examples/extlibs/ai_ml/dinov3.xl', '-o', $example)
+         $oldBridge = $env:ONNXRUNTIME_XLANG_DLL
+         try {
+             $env:ONNXRUNTIME_XLANG_DLL = $bridge
+@@ -121,7 +126,7 @@
+             foreach ($case in @('nul_names', 'invalid_output', 'owned_results')) {
+                 $target = Join-Path $build "$case.exe"
+                 Run "XLang $case AOT build" (Join-Path $release 'xl.exe') @(
+-                    'build', "release/extlibs/dinov3/test/$case.xl", '-o', $target)
++                    'build', "release/win_x64/extlibs/dinov3/test/$case.xl", '-o', $target)
+                 $caseArguments = if ($case -eq 'owned_results') { @($transportModel, $transportImage) } else { @() }
+                 Run "XLang $case AOT" $target $caseArguments
+             }
+@@ -140,11 +145,11 @@
+             '-DXRT_MODULE_VALUE_CONTAINER', '-DXRT_MODULE_JSON', '-DXRT_MODULE_BUFFER',
+             '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-DXRT_MODULE_CHARSET',
+             '-DXRT_MODULE_PATH_SYSTEM', '-DXRT_MODULE_ENVIRONMENT', '-DXRT_MODULE_STRING',
+-            '-Ilib/xrt', 'release/extlibs/dinov3/examples/live_model_c.c',
+-            'release/extlibs/dinov3/src/dinov3_artifact.c',
+-            'release/extlibs/onnxruntime/src/onnxruntime_artifact.c',
+-            'release/extlibs/opencv/opencv_artifact.c',
+-            'release/extlibs/dinov3/test/runtime.c',
++            '-Ilib/xrt', 'release/win_x64/extlibs/dinov3/examples/live_model_c.c',
++            'release/win_x64/extlibs/dinov3/src/dinov3_artifact.c',
++            'release/win_x64/extlibs/onnxruntime/src/onnxruntime_artifact.c',
++            'release/win_x64/extlibs/opencv/opencv_artifact.c',
++            'release/win_x64/extlibs/dinov3/test/runtime.c',
+             '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm', '-o', $cModel)
+         Push-Location $release
+         try {
+diff --git a/extlibs/dinov3/test/check.sh b/extlibs/dinov3/test/check.sh
+--- a/extlibs/dinov3/test/check.sh
++++ b/extlibs/dinov3/test/check.sh
+@@ -1,6 +1,6 @@
+ #!/bin/sh
+ set -eu
+-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
+ BUILD_ROOT=$(CDPATH= cd -- "${TMPDIR:-/tmp}" && pwd)
+ BUILD=$(mktemp -d "$BUILD_ROOT/xlang-dinov3-XXXXXX")
+ cleanup() {
+@@ -25,22 +25,22 @@
+         return 1
+     fi
+ }
+-find "$ROOT/release/extlibs/dinov3" -type f -exec sha256sum {} + > "$BUILD/inputs.sha256"
+-sha256sum "$ROOT/lib/xrt/xrt.h" "$ROOT/release/xl" >> "$BUILD/inputs.sha256"
++find "$ROOT/release/linux_x64/extlibs/dinov3" -type f -exec sha256sum {} + > "$BUILD/inputs.sha256"
++sha256sum "$ROOT/lib/xrt/xrt.h" "$ROOT/release/linux_x64/xl" >> "$BUILD/inputs.sha256"
+ run 'C compiler version' "${CC:-cc}" --version
+ run 'C sanitizer build' "${CC:-cc}" -std=c11 -D_POSIX_C_SOURCE=200809L -O1 -g -Wall -Wextra -Werror \
+     -fsanitize=address,undefined -fno-omit-frame-pointer \
+     -DXRT_MODULE_VALUE_CONTAINER -DXRT_MODULE_JSON -DXRT_MODULE_BUFFER \
+     -DXRT_MODULE_ONCE -DXRT_MODULE_THREAD_KEY \
+-    -I"$ROOT/lib/xrt" -I"$ROOT/release/extlibs/dinov3/include" \
+-    "$ROOT/release/extlibs/dinov3/test/test_dinov3.c" \
+-    "$ROOT/release/extlibs/dinov3/src/dinov3_artifact.c" \
+-    "$ROOT/release/extlibs/dinov3/test/fake_ort.c" \
+-    "$ROOT/release/extlibs/dinov3/test/runtime.c" \
++    -I"$ROOT/lib/xrt" -I"$ROOT/release/linux_x64/extlibs/dinov3/include" \
++    "$ROOT/release/linux_x64/extlibs/dinov3/test/test_dinov3.c" \
++    "$ROOT/release/linux_x64/extlibs/dinov3/src/dinov3_artifact.c" \
++    "$ROOT/release/linux_x64/extlibs/dinov3/test/fake_ort.c" \
++    "$ROOT/release/linux_x64/extlibs/dinov3/test/runtime.c" \
+     -ldl -lm -pthread -o "$BUILD/test_dinov3_linux"
+ run 'C result processing and allocation budgets' "$BUILD/test_dinov3_linux"
+ cd "$ROOT"
+-run 'XLang name boundaries' timeout 90s ./release/xl run release/extlibs/dinov3/test/nul_names.xl
+-run 'XLang unavailable output' timeout 90s ./release/xl run release/extlibs/dinov3/test/invalid_output.xl
++run 'XLang name boundaries' timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/dinov3/test/nul_names.xl
++run 'XLang unavailable output' timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/dinov3/test/invalid_output.xl
+ sha256sum -c "$BUILD/inputs.sha256" > "$BUILD/inputs.recheck"
+ printf '[dinov3] Linux C sanitizer and XLang negative boundaries: PASS\n'
+diff --git a/extlibs/dinov3/test/nul_names.xl b/extlibs/dinov3/test/nul_names.xl
+--- a/extlibs/dinov3/test/nul_names.xl
++++ b/extlibs/dinov3/test/nul_names.xl
+@@ -2,6 +2,19 @@
+ 
+ func main(...) as int
+     auto model = dinov3.DinoV3("__missing_dinov3_model__.onnx")
++    assert model.set_input_shape(320, 240)
++    assert not model.set_input_shape(2147483648, 224)
++    assert not model.set_input_shape(224, 2147483648)
++    assert model.input_width == 320 and model.input_height == 240
++    assert model.set_resize_short(256)
++    assert not model.set_resize_short(2147483648) and model.resize_short == 256
++    assert model.set_normalize(1.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0)
++    assert not model.set_normalize(math.inf, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++    assert not model.set_normalize(0.5, math.nan, 0.0, 0.0, 1.0, 1.0, 1.0)
++    assert not model.set_normalize(0.5, 0.0, 0.0, 0.0, 1.0, -math.inf, 1.0)
++    assert not model.set_normalize(0.5, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0)
++    assert model.scale == 1.0 and model.mean0 == 1.0 and model.std1 == 5.0
++
+     bool rejected = false
+     try
+         model.set_input_name("image\0hidden")
+diff --git a/extlibs/dinov3/test/owned_results.xl b/extlibs/dinov3/test/owned_results.xl
+--- a/extlibs/dinov3/test/owned_results.xl
++++ b/extlibs/dinov3/test/owned_results.xl
+@@ -24,7 +24,7 @@
+     for operation in range(2)
+         int succeeded = -1
+         // 固定两值/两维结果，分别保留原生解析与写出所需分配，不允许正文副本。
+-        int needed = operation == 0 ? 12 : 15
++        int needed = operation == 0 ? 11 : 14
+         for budget in range(needed + 1)
+             string text = ""
+             bool rejected = false
+diff --git a/extlibs/dinov3/test/test_dinov3.c b/extlibs/dinov3/test/test_dinov3.c
+--- a/extlibs/dinov3/test/test_dinov3.c
++++ b/extlibs/dinov3/test/test_dinov3.c
+@@ -35,7 +35,7 @@
+     (void)dinov3_embedding_json_native(NULL);
+     for (operation = 0; operation < 2; ++operation) {
+         int budget;
+-        int needed = operation == 0 ? 10 : 14;
++        int needed = operation == 0 ? 9 : 13;
+         int success = 0;
+         for (budget = 0; budget <= needed; ++budget) {
+             xmemdebugsnapshot before, after;
+diff --git a/extlibs/xfeat/README.md b/extlibs/xfeat/README.md
+--- a/extlibs/xfeat/README.md
++++ b/extlibs/xfeat/README.md
+@@ -1,4 +1,12 @@
+ # xfeat
++
++正的线程数必须能用 C int 表达，设置会话选项失败时 `open` 返回空指针。
++查询路径若包含 NUL，`prepare_query` 在创建查询集之前抛出 `ValueError`。
++没有任何可用尺度或提取中途抛异常时，临时查询集会被释放。
++
++当前 XRT 在 JSON 写入器内部保存状态，省去单独分配。固定样本下 C 的
++三条返回路径分别分配 12、6、11 次，XLang 为 12、9、11、15、13 次。
++测试逐点注入分配故障并核对成功返回，保留原来的结果所有权检查。
+ 
+ 2026-10-28：统计与定位 JSON 直接移交拥有型结果，可空成功辅助
+ 函数不再复制正文；五条固定公开路径各少一次 XRT 分配，由
+@@ -51,7 +59,7 @@
+ 
+ XFeat 特征匹配扩展库：通过 OpenCV 读取图片、ONNX Runtime 提取特征，使用双向描述子匹配和 RANSAC 仿射估计定位目标。
+ 
+-Windows 真实模型调用层已按上述范围验收；这不是 Linux 图像后端或插件内部的发布认证。权重不随本包分发。包内 `test/assets/target.png` 与 `unrelated.png` 来自本仓库 IDE 文档截图，分别提供可分发的正例目标和不相关负例。创建引擎必须显式提供 `xfeat.open(query_model_path, target_model_path)`；无模型的假默认入口已删除。`release/examples/extlibs/xfeat.xl` 只验证 ABI 与失败路径，`examples/live_model.xl` 才运行真实定位。
++Windows 真实模型调用层已按上述范围验收；这不是 Linux 图像后端或插件内部的发布认证。权重不随本包分发。包内 `test/assets/target.png` 与 `unrelated.png` 来自本仓库 IDE 文档截图，分别提供可分发的正例目标和不相关负例。创建引擎必须显式提供 `xfeat.open(query_model_path, target_model_path)`；无模型的假默认入口已删除。`release/win_x64/examples/extlibs/ai_ml/xfeat.xl` 只验证 ABI 与失败路径，`examples/live_model.xl` 才运行真实定位。
+ 
+ `include/xfeat.h` 提供 C 接口。JSON 结果是独立持有的 XRT 字符串：C 调用 `xfeat_stats_json_native` 或 `xfeat_location_json_native` 后以 `xrtFree` 释放；失败返回 `NULL`，不能当作空 JSON。XLang 包装层自动接管成功结果，失败时抛 `RuntimeError`；正常未找到则返回包含 `"found":false` 的 JSON。`last_error` 借用当前线程的错误槽，不应跨线程保存。统计桶为进程共享状态，读写由 XRT 互斥锁保护。
+ 
+@@ -65,13 +73,13 @@
+ `-SkipAot` 只用于 C/JIT 聚焦复验，不能作为发布签收：
+ 
+ ```powershell
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/xfeat/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/xfeat/test/check.ps1
+ ```
+ 
+ Linux C 核心门禁（含 ASan/UBSan）：
+ 
+ ```sh
+-sh release/extlibs/xfeat/test/check.sh
++sh release/linux_x64/extlibs/xfeat/test/check.sh
+ ```
+ 
+ Linux 脚本同时运行无模型 `test/aot_core.xl`，核对 XLang 包导入与
+diff --git a/extlibs/xfeat/src/xfeat.xl b/extlibs/xfeat/src/xfeat.xl
+--- a/extlibs/xfeat/src/xfeat.xl
++++ b/extlibs/xfeat/src/xfeat.xl
+@@ -218,14 +218,10 @@
+ 	if options.valid() == false then
+ 		return null
+ 	end
+-	options.set_graph_optimization_level(99)
+-	if intra_threads > 0 then
+-		options.set_intra_op_num_threads(intra_threads)
+-	end
+-	if inter_threads > 0 then
+-		options.set_inter_op_num_threads(inter_threads)
+-	end
+-	options.set_execution_mode(0)
++	if not options.set_graph_optimization_level(99) then return null end
++	if intra_threads > 0 and not options.set_intra_op_num_threads(intra_threads) then return null end
++	if inter_threads > 0 and not options.set_inter_op_num_threads(inter_threads) then return null end
++	if not options.set_execution_mode(0) then return null end
+ 	return xfeat_session_create_native(model_path, options.handle)
+ end
+ 
+@@ -236,15 +232,12 @@
+ func xfeat_open(string query_model_path, string target_model_path, int intra_threads, int inter_threads) as point
+ 	xfeat_require_c_text(query_model_path)
+ 	xfeat_require_c_text(target_model_path)
++	if intra_threads > 2147483647 or inter_threads > 2147483647 then return null end
+ 	point query_session = xfeat_create_session(query_model_path, intra_threads, inter_threads)
++	if query_session == null then return null end
+ 	point target_session = xfeat_create_session(target_model_path, intra_threads, inter_threads)
+-	if query_session == null or target_session == null then
+-		if query_session != null then
+-			xfeat_release_session(query_session)
+-		end
+-		if target_session != null then
+-			xfeat_release_session(target_session)
+-		end
++	if target_session == null then
++		xfeat_release_session(query_session)
+ 		return null
+ 	end
+ 	point engine = xfeat_engine_create_native(query_session, target_session)
+@@ -283,6 +276,7 @@
+ end
+ 
+ func xfeat_prepare_query(point engine, string query_path) as point
++	xfeat_require_c_text(query_path)
+ 	point query_session = xfeat_engine_query_session_native(engine)
+ 	if query_session == null then
+ 		return null
+@@ -291,16 +285,19 @@
+ 	if query_set == null then
+ 		return null
+ 	end
+-	xfeat_prepare_query_add(query_set, query_session, query_path, 0.70)
+-	xfeat_prepare_query_add(query_set, query_session, query_path, 0.85)
+-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.00)
+-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.15)
+-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.30)
+-	xfeat_prepare_query_add(query_set, query_session, query_path, 1.50)
+-	if xfeat_query_count_native(query_set) <= 0 then
+-		xfeat_query_release_native(query_set)
+-		return null
+-	end
++	bool ready = false
++	try
++		xfeat_prepare_query_add(query_set, query_session, query_path, 0.70)
++		xfeat_prepare_query_add(query_set, query_session, query_path, 0.85)
++		xfeat_prepare_query_add(query_set, query_session, query_path, 1.00)
++		xfeat_prepare_query_add(query_set, query_session, query_path, 1.15)
++		xfeat_prepare_query_add(query_set, query_session, query_path, 1.30)
++		xfeat_prepare_query_add(query_set, query_session, query_path, 1.50)
++		ready = xfeat_query_count_native(query_set) > 0
++	finally
++		if not ready then xfeat_query_release_native(query_set) end
++	end
++	if not ready then return null end
+ 	return query_set
+ end
+ 
+diff --git a/extlibs/xfeat/test/check.ps1 b/extlibs/xfeat/test/check.ps1
+--- a/extlibs/xfeat/test/check.ps1
++++ b/extlibs/xfeat/test/check.ps1
+@@ -1,9 +1,9 @@
+ ﻿param([switch]$ParallelLive, [switch]$SkipAot)
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
+ $buildRoot = Join-Path $root 'build/test/xfeat'
+ $build = Join-Path $buildRoot ('guard_' + [guid]::NewGuid().ToString('N'))
+-$release = Join-Path $root 'release'
++$release = Join-Path $root 'release/win_x64'
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+ if ($ParallelLive -and -not $env:XFEAT_MODEL) {
+     throw '-ParallelLive requires XFEAT_MODEL'
+@@ -19,8 +19,8 @@
+ $log = Join-Path $build 'commands.log'
+ $inputs = @(Get-ChildItem -LiteralPath (Join-Path $release 'extlibs/xfeat') -Recurse -File |
+     ForEach-Object { $_.FullName })
+-$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/xl.exe', 'release/xl.dll',
+-    'release/xlc.dll', 'release/examples/extlibs/xfeat.xl', 'test/cases/extlib_xfeat.xl') |
++$inputs += @('lib/xrt/xrt.h', 'lib/xruntime/xruntime.h', 'release/win_x64/xl.exe', 'release/win_x64/xl.dll',
++    'release/win_x64/xlc.dll', 'release/win_x64/examples/extlibs/ai_ml/xfeat.xl', 'test/cases/extlib_xfeat.xl') |
+     ForEach-Object { Join-Path $root $_ }
+ $inputs += $sessionModel
+ foreach ($dependency in @('opencv', 'onnxruntime')) {
+@@ -56,21 +56,21 @@
+         '-DXRT_MODULE_PATH_SYSTEM', '-DXRT_MODULE_ENVIRONMENT', '-DXRT_MODULE_ONCE',
+         '-DXRT_MODULE_MUTEX', '-DXRT_MODULE_THREAD_KEY',
+         '-DXRT_MODULE_VALUE_CONTAINER', '-DXRT_MODULE_JSON', '-DXRT_MODULE_BUFFER',
+-        '-Ilib/xrt', '-Irelease/extlibs/xfeat/include', 'release/extlibs/xfeat/test/test_match.c',
+-        'release/extlibs/xfeat/test/runtime.c', '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm',
++        '-Ilib/xrt', '-Irelease/win_x64/extlibs/xfeat/include', 'release/win_x64/extlibs/xfeat/test/test_match.c',
++        'release/win_x64/extlibs/xfeat/test/runtime.c', '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm',
+         '-o', (Join-Path $build 'test_match.exe'))
+     Run 'matching core' (Join-Path $build 'test_match.exe') @()
+     Run 'fake bridge build' $gcc @('-std=c11', '-Wall', '-Wextra', '-Werror', '-shared',
+-        'release/extlibs/xfeat/test/fake_ort.c', '-o', $fake)
++        'release/win_x64/extlibs/xfeat/test/fake_ort.c', '-o', $fake)
+     Copy-Item -LiteralPath $fake -Destination $utf8Fake -Force
+     Run 'C bridge build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+         '-DXRT_MODULE_PATH_SYSTEM', '-DXRT_MODULE_ENVIRONMENT', '-DXRT_MODULE_ONCE',
+         '-DXRT_MODULE_MUTEX', '-DXRT_MODULE_THREAD_KEY',
+         '-DXRT_MODULE_VALUE_CONTAINER', '-DXRT_MODULE_JSON', '-DXRT_MODULE_BUFFER',
+         '-DXRT_MODULE_MEMORY_DEBUG',
+-        '-Ilib/xrt', '-Irelease/extlibs/xfeat/include',
+-        'release/extlibs/xfeat/test/test_loader.c', 'release/extlibs/xfeat/src/xfeat_artifact.c',
+-        'release/extlibs/xfeat/test/runtime.c', '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm',
++        '-Ilib/xrt', '-Irelease/win_x64/extlibs/xfeat/include',
++        'release/win_x64/extlibs/xfeat/test/test_loader.c', 'release/win_x64/extlibs/xfeat/src/xfeat_artifact.c',
++        'release/win_x64/extlibs/xfeat/test/runtime.c', '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm',
+         '-o', (Join-Path $build 'test_loader.exe'))
+     $oldBridge = $env:ONNXRUNTIME_XLANG_DLL
+     try {
+@@ -92,7 +92,7 @@
+     }
+     Push-Location $release
+     try {
+-        $smoke = @(Run 'XLang ABI example' (Join-Path $release 'xl.exe') @('run', 'examples/extlibs/xfeat.xl'))
++        $smoke = @(Run 'XLang ABI example' (Join-Path $release 'xl.exe') @('run', 'examples/extlibs/ai_ml/xfeat.xl'))
+         if (($smoke -join "`n").Trim() -cne 'xfeat extlib ok') {
+             throw "XLang ABI smoke failed: $($smoke -join "`n")"
+         }
+@@ -112,18 +112,18 @@
+         if ($text -match 'xfeat_take_json') { throw 'XFeat copied its nullable success value' }
+         Run 'XLang saved image result' (Join-Path $release 'xl.exe') @('run', 'extlibs/xfeat/test/save_result.xl')
+         Run 'XLang NUL argument boundaries' (Join-Path $release 'xl.exe') @('run', 'extlibs/xfeat/test/nul_arguments.xl')
+-        Run 'XLang catalog contract' (Join-Path $release 'xl.exe') @('run', '../test/cases/extlib_xfeat.xl')
++        Run 'XLang catalog contract' (Join-Path $release 'xl.exe') @('run', '../../test/cases/extlib_xfeat.xl')
+     } finally {
+         Pop-Location
+     }
+     if (-not $SkipAot) {
+         $core = Join-Path $build 'aot_core.exe'
+         Run 'XLang AOT core build' (Join-Path $release 'xl.exe') @(
+-            'build', 'release/extlibs/xfeat/test/aot_core.xl', '-o', $core)
++            'build', 'release/win_x64/extlibs/xfeat/test/aot_core.xl', '-o', $core)
+         Run 'XLang AOT core' $core @()
+         $example = Join-Path $build 'xfeat_example.exe'
+         Run 'XLang AOT example build' (Join-Path $release 'xl.exe') @(
+-            'build', 'release/examples/extlibs/xfeat.xl', '-o', $example)
++            'build', 'release/win_x64/examples/extlibs/ai_ml/xfeat.xl', '-o', $example)
+         $oldBridge = $env:ONNXRUNTIME_XLANG_DLL
+         try {
+             $env:ONNXRUNTIME_XLANG_DLL = $realBridge
+@@ -135,10 +135,10 @@
+         } finally {
+             $env:ONNXRUNTIME_XLANG_DLL = $oldBridge
+         }
+-        foreach ($case in @('owned_results', 'json_failure', 'nul_arguments', 'save_result')) {
++        foreach ($case in @('owned_results', 'json_failure', 'nul_arguments', 'save_result', 'session_lifetime')) {
+             $target = Join-Path $build ($case + '.exe')
+             Run "XLang $case AOT build" (Join-Path $release 'xl.exe') @('build',
+-                "release/extlibs/xfeat/test/$case.xl", '-o', $target)
++                "release/win_x64/extlibs/xfeat/test/$case.xl", '-o', $target)
+             Push-Location $release
+             try { Run "XLang $case AOT" $target @() } finally { Pop-Location }
+         }
+@@ -160,11 +160,11 @@
+             '-DXRT_MODULE_MUTEX', '-DXRT_MODULE_THREAD_KEY', '-DXRT_MODULE_VALUE_CONTAINER',
+             '-DXRT_MODULE_JSON', '-DXRT_MODULE_BUFFER', '-DXRT_MODULE_CHARSET',
+             '-DXRT_MODULE_STRING', '-Ilib/xrt',
+-            'release/extlibs/xfeat/examples/live_model_c.c',
+-            'release/extlibs/xfeat/src/xfeat_artifact.c',
+-            'release/extlibs/onnxruntime/src/onnxruntime_artifact.c',
+-            'release/extlibs/opencv/opencv_artifact.c',
+-            'release/extlibs/xfeat/test/runtime.c',
++            'release/win_x64/extlibs/xfeat/examples/live_model_c.c',
++            'release/win_x64/extlibs/xfeat/src/xfeat_artifact.c',
++            'release/win_x64/extlibs/onnxruntime/src/onnxruntime_artifact.c',
++            'release/win_x64/extlibs/opencv/opencv_artifact.c',
++            'release/win_x64/extlibs/xfeat/test/runtime.c',
+             '-lws2_32', '-ladvapi32', '-liphlpapi', '-lm', '-o', $cModel)
+         Push-Location $release
+         try {
+diff --git a/extlibs/xfeat/test/check.sh b/extlibs/xfeat/test/check.sh
+--- a/extlibs/xfeat/test/check.sh
++++ b/extlibs/xfeat/test/check.sh
+@@ -1,6 +1,6 @@
+ #!/bin/sh
+ set -eu
+-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../.." && pwd)
++ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../../../../.." && pwd)
+ WORK_ROOT=$(CDPATH= cd -- "${TMPDIR:-/tmp}" && pwd)
+ work=$(mktemp -d "$WORK_ROOT/xlang-xfeat-XXXXXX")
+ cleanup() {
+@@ -25,11 +25,11 @@
+         return 1
+     fi
+ }
+-find "$ROOT/release/extlibs/xfeat" "$ROOT/release/extlibs/opencv" \
+-    "$ROOT/release/extlibs/onnxruntime" "$ROOT/release/include" \
++find "$ROOT/release/linux_x64/extlibs/xfeat" "$ROOT/release/linux_x64/extlibs/opencv" \
++    "$ROOT/release/linux_x64/extlibs/onnxruntime" "$ROOT/release/linux_x64/include" \
+     -type f -exec sha256sum {} + > "$work/inputs.sha256"
+ sha256sum "$ROOT/lib/xrt/xrt.h" "$ROOT/lib/xruntime/xruntime.h" \
+-    "$ROOT/release/xl" "$ROOT/release/libxl.so" "$ROOT/release/libxlc.so" \
++    "$ROOT/release/linux_x64/xl" "$ROOT/release/linux_x64/libxl.so" "$ROOT/release/linux_x64/libxlc.so" \
+     >> "$work/inputs.sha256"
+ mkdir -p "$work/中文路径"
+ run 'C compiler version' "${CC:-cc}" --version
+@@ -39,12 +39,12 @@
+     -DXRT_MODULE_MUTEX -DXRT_MODULE_THREAD_KEY \
+     -DXRT_MODULE_VALUE_CONTAINER -DXRT_MODULE_JSON -DXRT_MODULE_BUFFER \
+     -I"$ROOT/lib/xrt" \
+-    "$ROOT/release/extlibs/xfeat/test/test_match.c" \
+-    "$ROOT/release/extlibs/xfeat/test/runtime.c" -ldl -lm -pthread \
++    "$ROOT/release/linux_x64/extlibs/xfeat/test/test_match.c" \
++    "$ROOT/release/linux_x64/extlibs/xfeat/test/runtime.c" -ldl -lm -pthread \
+     -o "$work/test_match_linux"
+ run 'matching core' "$work/test_match_linux"
+ run 'fake bridge build' "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -shared -fPIC \
+-    "$ROOT/release/extlibs/xfeat/test/fake_ort.c" \
++    "$ROOT/release/linux_x64/extlibs/xfeat/test/fake_ort.c" \
+     -o "$work/中文路径/fake_ort.so"
+ run 'loader sanitizer build' "${CC:-cc}" -std=c11 -O1 -g -Wall -Wextra -Werror \
+     -fsanitize=address,undefined -fno-omit-frame-pointer \
+@@ -52,20 +52,20 @@
+     -DXRT_MODULE_MUTEX -DXRT_MODULE_THREAD_KEY \
+     -DXRT_MODULE_VALUE_CONTAINER -DXRT_MODULE_JSON -DXRT_MODULE_BUFFER \
+     -DXRT_MODULE_MEMORY_DEBUG \
+-    -I"$ROOT/lib/xrt" -I"$ROOT/release/extlibs/xfeat/include" \
+-    "$ROOT/release/extlibs/xfeat/test/test_loader.c" \
+-    "$ROOT/release/extlibs/xfeat/src/xfeat_artifact.c" \
+-    "$ROOT/release/extlibs/xfeat/test/runtime.c" -ldl -lm -pthread \
++    -I"$ROOT/lib/xrt" -I"$ROOT/release/linux_x64/extlibs/xfeat/include" \
++    "$ROOT/release/linux_x64/extlibs/xfeat/test/test_loader.c" \
++    "$ROOT/release/linux_x64/extlibs/xfeat/src/xfeat_artifact.c" \
++    "$ROOT/release/linux_x64/extlibs/xfeat/test/runtime.c" -ldl -lm -pthread \
+     -o "$work/test_loader_linux"
+ run 'UTF-8 bridge, rows, and owned budgets' env ONNXRUNTIME_XLANG_DLL="$work/中文路径/fake_ort.so" \
+     "$work/test_loader_linux"
+ cd "$ROOT"
+-run 'XLang no-model core' timeout 90s ./release/xl run release/extlibs/xfeat/test/aot_core.xl
+-run 'XLang JSON failures' timeout 90s ./release/xl run release/extlibs/xfeat/test/json_failure.xl
+-run 'XLang owned budgets' timeout 90s ./release/xl run release/extlibs/xfeat/test/owned_results.xl
+-run 'XLang NUL arguments' timeout 90s ./release/xl run release/extlibs/xfeat/test/nul_arguments.xl
+-run 'XLang catalog contract' timeout 90s ./release/xl run test/cases/extlib_xfeat.xl
+-run 'XLang owned AOT build' timeout 90s ./release/xl build release/extlibs/xfeat/test/owned_results.xl -o "$work/owned_results"
++run 'XLang no-model core' timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/xfeat/test/aot_core.xl
++run 'XLang JSON failures' timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/xfeat/test/json_failure.xl
++run 'XLang owned budgets' timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/xfeat/test/owned_results.xl
++run 'XLang NUL arguments' timeout 90s ./release/linux_x64/xl run release/linux_x64/extlibs/xfeat/test/nul_arguments.xl
++run 'XLang catalog contract' timeout 90s ./release/linux_x64/xl run test/cases/extlib_xfeat.xl
++run 'XLang owned AOT build' timeout 90s ./release/linux_x64/xl build release/linux_x64/extlibs/xfeat/test/owned_results.xl -o "$work/owned_results"
+ run 'XLang owned AOT' timeout 90s "$work/owned_results"
+ sha256sum -c "$work/inputs.sha256" > "$work/inputs.recheck"
+ printf '[xfeat] Linux C sanitizer and no-model language checks: PASS\n'
+diff --git a/extlibs/xfeat/test/nul_arguments.xl b/extlibs/xfeat/test/nul_arguments.xl
+--- a/extlibs/xfeat/test/nul_arguments.xl
++++ b/extlibs/xfeat/test/nul_arguments.xl
+@@ -2,6 +2,14 @@
+ 
+ func main(...) as int
+     bool rejected = false
++    try
++        xfeat.prepare_query(null, "query.png\0suffix")
++    catch ValueError e
++        rejected = true
++    end
++    assert rejected, "query text must be checked before allocating a query set"
++
++    rejected = false
+     try
+         xfeat.open("__missing_model__.onnx\0hidden", "__missing_target__.onnx")
+     catch ValueError e
+diff --git a/extlibs/xfeat/test/owned_results.xl b/extlibs/xfeat/test/owned_results.xl
+--- a/extlibs/xfeat/test/owned_results.xl
++++ b/extlibs/xfeat/test/owned_results.xl
+@@ -17,7 +17,7 @@
+ 
+ func main(...) as int
+     assert xfeat.reset_stats()
+-    array<int> budgets = [13, 10, 12, 16, 14]
++    array<int> budgets = [12, 9, 11, 15, 13]
+     for operation in range(5)
+         string held = readResult(operation)
+         var original = json.parse(held)
+diff --git a/extlibs/xfeat/test/session_lifetime.xl b/extlibs/xfeat/test/session_lifetime.xl
+--- a/extlibs/xfeat/test/session_lifetime.xl
++++ b/extlibs/xfeat/test/session_lifetime.xl
+@@ -10,8 +10,19 @@
+         rejected = true
+     end
+     assert rejected, "target path must be checked before opening any session"
++    assert xfeat.open(model, model, 4294967296, 1) == null, "invalid intra-op thread count"
++    assert xfeat.open(model, model, 1, 4294967296) == null, "invalid inter-op thread count"
++    assert xfeat.open(model, "__missing_model__.onnx") == null
+     point engine = xfeat.open(model, model)
+     assert engine != null, "ONNX sessions should open"
++    bool invalidQuery = false
++    try
++        xfeat.prepare_query(engine, "missing.png\0suffix")
++    catch ValueError e
++        invalidQuery = true
++    end
++    assert invalidQuery
++    assert xfeat.prepare_query(engine, "__missing_query__.png") == null
+     assert xfeat.close(engine), "both ONNX sessions should close once"
+     point configured = xfeat.open(model, model, 1, 1)
+     assert configured != null, "configured ONNX sessions should open"
+diff --git a/extlibs/xfeat/test/test_loader.c b/extlibs/xfeat/test/test_loader.c
+--- a/extlibs/xfeat/test/test_loader.c
++++ b/extlibs/xfeat/test/test_loader.c
+@@ -59,7 +59,7 @@
+     if (require(xfeat_stats_reset_native(), "reset owned statistics fixture")) return 1;
+     for (operation = 0; operation < 3; ++operation) {
+         int budget;
+-        const int budgets[3] = {13, 7, 12};
++        const int budgets[3] = {12, 6, 11};
+         int succeeded = -1;
+         for (budget = 0; budget <= budgets[operation]; ++budget) {
+             xmemdebugsnapshot before, after;

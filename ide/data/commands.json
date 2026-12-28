@@ -440,11 +440,11 @@
     },
     {
       "path": "release/win_x64/extlibs/dinov3/README.md",
-      "sha256": "f001b4c8fa665904eefdae364aae6e363dd60aeb02741473daee88be21080056"
+      "sha256": "106eef296a1eb1bf31074ecb2259cc270b162329f03b0e40f40413b9a472d7d2"
     },
     {
       "path": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sha256": "75cf7672ffaab6886887047187f43332f855a6de6bddf5d5a22fe2cacb3a42df"
+      "sha256": "b0d662870207a45b70ecc7895a99fa9d45fdfdc487d4277e22ab432a9cbbb8ab"
     },
     {
       "path": "release/win_x64/extlibs/dinov3/xlang.package.json",
@@ -2136,11 +2136,11 @@
     },
     {
       "path": "release/win_x64/extlibs/xfeat/README.md",
-      "sha256": "d2474d264e0bcb3e1fcd11fb4248a3c4818242830e19ef34e7650ce8a293d2cd"
+      "sha256": "2bc2eef0b7ee005927d8a580c27da1317e235b2d503b40183d6c1a203f5baedd"
     },
     {
       "path": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sha256": "5da249a224a3764e233c11654105a0d4f72d580ba27a6bec807e74147b80a598"
+      "sha256": "b0fe528bdfdb246dd4d106396dcea3532ba2f87327d51a48db85fd47b3402ffa"
     },
     {
       "path": "release/win_x64/extlibs/xfeat/xlang.package.json",
@@ -209815,7 +209815,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 253,
+      "sourceLine": 259,
       "sections": [
         "package:dinov3"
       ]
@@ -209844,7 +209844,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 322,
+      "sourceLine": 328,
       "sections": [
         "package:dinov3"
       ]
@@ -209880,7 +209880,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 326,
+      "sourceLine": 332,
       "sections": [
         "package:dinov3"
       ]
@@ -209916,7 +209916,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 330,
+      "sourceLine": 336,
       "sections": [
         "package:dinov3"
       ]
@@ -209959,7 +209959,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 334,
+      "sourceLine": 340,
       "sections": [
         "package:dinov3"
       ]
@@ -210002,7 +210002,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 338,
+      "sourceLine": 344,
       "sections": [
         "package:dinov3"
       ]
@@ -210023,7 +210023,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 342,
+      "sourceLine": 348,
       "sections": [
         "package:dinov3"
       ]
@@ -210044,7 +210044,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 346,
+      "sourceLine": 352,
       "sections": [
         "package:dinov3"
       ]
@@ -210065,7 +210065,7 @@
       "version": "0.1.0",
       "requiredImport": "dinov3",
       "source": "release/win_x64/extlibs/dinov3/src/dinov3.xl",
-      "sourceLine": 350,
+      "sourceLine": 356,
       "sections": [
         "package:dinov3"
       ]
@@ -304677,7 +304677,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 413,
+      "sourceLine": 410,
       "sections": [
         "package:xfeat"
       ]
@@ -304727,7 +304727,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 416,
+      "sourceLine": 413,
       "sections": [
         "package:xfeat"
       ]
@@ -304756,7 +304756,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 419,
+      "sourceLine": 416,
       "sections": [
         "package:xfeat"
       ]
@@ -304792,7 +304792,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 422,
+      "sourceLine": 419,
       "sections": [
         "package:xfeat"
       ]
@@ -304821,7 +304821,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 425,
+      "sourceLine": 422,
       "sections": [
         "package:xfeat"
       ]
@@ -304842,7 +304842,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 428,
+      "sourceLine": 425,
       "sections": [
         "package:xfeat"
       ]
@@ -304863,7 +304863,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 431,
+      "sourceLine": 428,
       "sections": [
         "package:xfeat"
       ]
@@ -304906,7 +304906,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 434,
+      "sourceLine": 431,
       "sections": [
         "package:xfeat"
       ]
@@ -304949,7 +304949,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 437,
+      "sourceLine": 434,
       "sections": [
         "package:xfeat"
       ]
@@ -305006,7 +305006,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 440,
+      "sourceLine": 437,
       "sections": [
         "package:xfeat"
       ]
@@ -305063,7 +305063,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 443,
+      "sourceLine": 440,
       "sections": [
         "package:xfeat"
       ]
@@ -305113,7 +305113,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 446,
+      "sourceLine": 443,
       "sections": [
         "package:xfeat"
       ]
@@ -305163,7 +305163,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 449,
+      "sourceLine": 446,
       "sections": [
         "package:xfeat"
       ]
@@ -305184,7 +305184,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 452,
+      "sourceLine": 449,
       "sections": [
         "package:xfeat"
       ]
@@ -305205,7 +305205,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 455,
+      "sourceLine": 452,
       "sections": [
         "package:xfeat"
       ]
@@ -305226,7 +305226,7 @@
       "version": "0.1.0",
       "requiredImport": "xfeat",
       "source": "release/win_x64/extlibs/xfeat/src/xfeat.xl",
-      "sourceLine": 458,
+      "sourceLine": 455,
       "sections": [
         "package:xfeat"
       ]
@@ -808252,7 +808252,7 @@
     {
       "id": "package:dinov3",
       "title": "dinov3 使用说明",
-      "markdown": "# dinov3\n\n2026-10-28 收口：C 红例确认上一项首因修复也必须隔离旧线程错误，\n否则旧 OOM 会把下一次非法 count 误报为内存不足。现在新的 shape\n读取开始时清理旧线程错误，仅保留本次读取/解析首因；负例检查\n准确的包诊断与 XRT 错误槽，原 26/29 组预算不变。Windows 默认\n完整门禁和 Linux C ASan/UBSan、语言负例再次通过。\n\n2026-10-28：两条 JSON 成功返回不再经过可空参数辅助函数复制，\n仍用 `@owned string?`，NULL 保留原 `RuntimeError` 消息；形状解析\nOOM 不再被清掉并误报为格式错误。有效输出的自然析构只释放原生\n句柄，不写回退役字段；显式 `release()` 的清空与幂等行为不变。\n\nWindows 默认完整门禁通过，新增随包 OCR 模型的两浮点结果传输\nJIT/AOT、自然析构与固定 29 组预算：两条语言路径分别从 13/16\n降为 12/15 次 XRT 分配。OCR 只验证真实 ONNX 结果的传输、JSON\n及生命周期，不代表 DinoV3 特征正确性。C 链接桩另覆盖 26 组预算\n（固定三值结果为 10/14）、每点失败首因及活动分配平衡；Linux\nC ASan/UBSan 与名称/无效结果语言负例通过。两种夹具和后端不同，\n不能将预算差额解释为全部桥接成本，也不称整条路径零开销。\n形状解析/JSON writer/借用诊断及形状快照/strlen 等仍有成本。\n\n本轮未提供外部 DinoV3 权重，真实 384 维推理及双线程对照仍为下方\n历史证据。门禁固定依赖/模型/图片与发布物指纹；成功只删除本次\n目录，失败保留命令、诊断和输入。首次新 AOT 用例暴露相对夹具路径\n错误，已改为显式模型/图片参数，并从不同工作目录复验通过。\n\n2026-10-27：两条 JSON 结果的 C 原型明确为拥有型 `char*`，XLang\n使用 `@owned string?` 直接接管 XRT writer 的分配；空结果仍抛\n`RuntimeError`。C 调用方继续以 `xrtFree` 释放，不涉及插件内部推理。\n\n2026-10-26 当前 Windows 发布版设置 `DINOV3_MODEL` 与\n`DINOV3_TEST_IMAGE` 后，完整门禁及 `-ParallelLive` 均退出 0。\n真实图片的 384 维嵌入在 C、XLang JIT、XLang 独立 EXE 间逐项\n误差不超过 `1e-5`，两线程各自建会话推理通过；严格 C、桥接装载、\n失败路径与公开范例 AOT 亦通过。所用外部权重\n`dinov3-vits16plus_fp32.onnx` SHA-256 为\n`B0D0DB6ECA35DAABC39CAE1131B3922ED5F26FC18609737BB1A23E200C661923`，\n不随包分发。Linux C ASan/UBSan 与无模型语言边界门禁通过；\nLinux 图像后端和第三方插件内部长期稳定性不在本次验收范围。\n本任务按 Windows 公开 C/XLang 调用链签收。\n\n2026-10-24 发布版复验：Windows 默认门禁通过严格 C、真实 ONNX\n桥接装载、XLang 缺模型/名称/无效结果负例，以及核心、公开范例和\n两份负例的独立 AOT 构建与执行。旧共享 AOT 链接阻断不再复现。\n本次没有提供外部权重，因此未重新运行真实图像推理；此前兼容模型\n的 C/XLang 384 维逐项对照和双线程调用仍是独立的历史证据，\n不能用本次无模型门禁替代。插件算法、设备矩阵及长期稳定性\n不属于本包公开调用链的验收范围。\n\nDinoV3 图片嵌入扩展库使用 OpenCV 预处理和 ONNX Runtime 执行模型。创建模型必须传入实际权重文件路径：`dinov3.DinoV3(modelPath)`。本包不携带权重，也不提供假默认模型。输入/输出名称、尺寸和归一化参数必须与所用模型匹配。\n\nWindows 真实模型调用链已按上述范围复验；权重不属于本包，也不随发布物分发。ONNX 桥接 DLL 只验调用链，其内部算法由插件自身维护。`release/examples/extlibs/dinov3.xl` 是缺模型负例和 ABI smoke；真实推理范例在 `examples/live_model.xl` 和 `examples/live_model_c.c`。\n\n## 接口和所有权\n\n`DinoV3Model.op_call(imagePath)` 返回 `DinoV3Output`。输入/输出名称配置拒绝内嵌 NUL，避免传给 ONNX C 接口时静默截断；空名称仍返回 `false`。输出对象独占 ONNX 结果句柄，`release()` 可提前释放，析构时自动释放；`shape_json()`、`count()`、`at()` 只借用句柄，不额外释放。不要将已释放输出的裸 `handle` 传给 C。C 公开接口在 `include/dinov3.h`；`embedding_json` 和 `output_json` 返回独立持有的 XRT 字符串，调用方用 `xrtFree` 释放，XLang 包装层自动接管。`last_error` 借用当前线程错误槽。\n\n缺模型、图片或推理失败时，`op_call` 可以返回 `ok() == false` 的结果对象，调用方可用 `error()` 查询原因或调用 `release()`；读取该对象的维度、元素、范数或 JSON 会抛 `RuntimeError`，不会把失败伪装成零向量、`[]` 或 `{}`。`at(index)` 对有效结果的越界索引抛 `ValueError`。快捷入口 `embedding_json`、`infer_json`、`similarity` 和 `cosine_similarity` 在无有效结果时也抛 `RuntimeError`；合法的零范数或零相似度仍返回 `0`。C 的两个 JSON 入口收到空句柄时返回 `NULL`，并在 `last_error` 留下诊断；成功结果仍由调用方释放。包内 C 操作成功后清空包内错误，不再回退呈现 ONNX 旧诊断。\n\n包内 C 结果处理直接复用 `onnxruntime` 的公开 C ABI，不再额外加载一份桥接 DLL。结果 shape 必须为非空维度数组，元素乘积与结果数一致，最多 100000 个浮点值；非有限值拒绝输出。JSON 使用 XRT 结构化写入，路径不受旧固定缓冲区限制。\n\n`docs/site.html` 是官网详情页的可维护源文件，公开使用方法及 Windows 调用链的验收边界，不代表其他平台或插件内部均已验收。\n\n## 当前测试\n\nWindows：`powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/dinov3/test/check.ps1`\n\n只运行 C、真实桥接和 XLang JIT 聚焦检查时可加 `-SkipAot`；\n签收真实模型调用链时应提供模型与图片，并保留默认 AOT 检查。\n默认门禁在无输出核心 AOT 之后还构建并运行公开的缺模型范例、\n名称校验和无效结果负例，核对固定输出或退出状态。\n\nLinux：`sh release/extlibs/dinov3/test/check.sh`\n\n两套门禁以链接期五函数测试桩验证 C 结果处理：嵌入向量、shape/count、NaN、长度错误、长路径 JSON 和独立所有权；Linux C 使用 ASan/UBSan。两套门禁均运行 XLang 输入/输出名称 NUL 和无效输出负例。Windows 另以发布目录的真实 `onnxruntime_xlang.dll` 验证 C 桥接装载，并运行 XLang 导入与缺模型负例。设置 `DINOV3_MODEL` 和 `DINOV3_TEST_IMAGE` 后，Windows 门禁额外运行 C/XLang 同图真实模型范例及 XLang 独立 EXE，要求 384 维输出且全部元素逐项误差不超过 `1e-5`；模型与图片路径均由调用方提供。加 `-ParallelLive` 时，再让两条线程各自创建会话、推理并对照串行结果。测试桩和两线程 smoke 均不代替后端长期稳定性认证。\n\n门禁每次使用独占临时构建目录，成功后只清理本次目录，失败保留现场，\n不复用上次构建的可执行文件。Windows 的 `test/owned_results.xl`\n需显式传入随包 OCR 模型与测试图片路径；默认门禁已负责提供绝对路径。\n\n2026-10-23：`-SkipAot` 聚焦门禁的严格 C、真实桥接加载及 XLang\n缺模型/名称/输出边界通过；默认门禁的核心 AOT 通过，但公开范例 AOT\n构建在共享 `xl6ValueDataSnapshotV1` 缺符号处失败。公开范例的 JIT 输出\n已固定为 `dinov3 extlib ok`；完整 AOT 与整包发布级仍未签收。\n\n2026-10-15：manifest 声明原生结果处理实际使用的 XRT 值容器、JSON、\nBuffer、once 和线程键模块。无模型 `test/aot_core.xl` 调用公开\n`available()`，同一 Windows AOT 从 4,213,760 降至 1,351,168 字节，\n构建和运行均通过，已纳入包级门禁；严格 C、真实桥接加载与缺模型\nXLang 负例复跑通过。随后用本机兼容模型验证了真实 384 维推理和\nC/XLang 同图 384 个元素对照及双线程各一次真实推理；未验证完整范例 AOT。\n\n2026-10-18：使用本机外部兼容权重和\n`release/extlibs/xfeat/test/assets/target.png`，重跑\n`test/check.ps1 -ParallelLive`。严格 C 结果处理、真实桥接装载、\nXLang 缺模型与名称边界、核心 AOT、C/XLang 384 维逐项对照及\n两线程独立推理全部通过；权重仍由调用方提供，完整范例 AOT 未签收。\n",
+      "markdown": "# dinov3\n\n当前配置检查要求输入宽高和短边长度都在正的 C int 范围内，归一化参数\n必须是有限数，各通道标准差不能为零。配置无效时返回 false，保留原来的值。\n没有有效结果时，先用 `ok()` 和 `error()` 判断失败，读取嵌入会抛出\n`RuntimeError`。\n\n当前 XRT 在 JSON 写入器内部保存状态，省去单独分配。固定样本下 C 的\n两个返回路径分别分配 9、13 次，XLang 为 11、14 次。测试仍在每次分配前\n注入故障，然后核对成功返回、已持有结果和资源释放。\n\n2026-10-28 收口：C 红例确认上一项首因修复也必须隔离旧线程错误，\n否则旧 OOM 会把下一次非法 count 误报为内存不足。现在新的 shape\n读取开始时清理旧线程错误，仅保留本次读取/解析首因；负例检查\n准确的包诊断与 XRT 错误槽，原 26/29 组预算不变。Windows 默认\n完整门禁和 Linux C ASan/UBSan、语言负例再次通过。\n\n2026-10-28：两条 JSON 成功返回不再经过可空参数辅助函数复制，\n仍用 `@owned string?`，NULL 保留原 `RuntimeError` 消息；形状解析\nOOM 不再被清掉并误报为格式错误。有效输出的自然析构只释放原生\n句柄，不写回退役字段；显式 `release()` 的清空与幂等行为不变。\n\nWindows 默认完整门禁通过，新增随包 OCR 模型的两浮点结果传输\nJIT/AOT、自然析构与固定 29 组预算：两条语言路径分别从 13/16\n降为 12/15 次 XRT 分配。OCR 只验证真实 ONNX 结果的传输、JSON\n及生命周期，不代表 DinoV3 特征正确性。C 链接桩另覆盖 26 组预算\n（固定三值结果为 10/14）、每点失败首因及活动分配平衡；Linux\nC ASan/UBSan 与名称/无效结果语言负例通过。两种夹具和后端不同，\n不能将预算差额解释为全部桥接成本，也不称整条路径零开销。\n形状解析/JSON writer/借用诊断及形状快照/strlen 等仍有成本。\n\n本轮未提供外部 DinoV3 权重，真实 384 维推理及双线程对照仍为下方\n历史证据。门禁固定依赖/模型/图片与发布物指纹；成功只删除本次\n目录，失败保留命令、诊断和输入。首次新 AOT 用例暴露相对夹具路径\n错误，已改为显式模型/图片参数，并从不同工作目录复验通过。\n\n2026-10-27：两条 JSON 结果的 C 原型明确为拥有型 `char*`，XLang\n使用 `@owned string?` 直接接管 XRT writer 的分配；空结果仍抛\n`RuntimeError`。C 调用方继续以 `xrtFree` 释放，不涉及插件内部推理。\n\n2026-10-26 当前 Windows 发布版设置 `DINOV3_MODEL` 与\n`DINOV3_TEST_IMAGE` 后，完整门禁及 `-ParallelLive` 均退出 0。\n真实图片的 384 维嵌入在 C、XLang JIT、XLang 独立 EXE 间逐项\n误差不超过 `1e-5`，两线程各自建会话推理通过；严格 C、桥接装载、\n失败路径与公开范例 AOT 亦通过。所用外部权重\n`dinov3-vits16plus_fp32.onnx` SHA-256 为\n`B0D0DB6ECA35DAABC39CAE1131B3922ED5F26FC18609737BB1A23E200C661923`，\n不随包分发。Linux C ASan/UBSan 与无模型语言边界门禁通过；\nLinux 图像后端和第三方插件内部长期稳定性不在本次验收范围。\n本任务按 Windows 公开 C/XLang 调用链签收。\n\n2026-10-24 发布版复验：Windows 默认门禁通过严格 C、真实 ONNX\n桥接装载、XLang 缺模型/名称/无效结果负例，以及核心、公开范例和\n两份负例的独立 AOT 构建与执行。旧共享 AOT 链接阻断不再复现。\n本次没有提供外部权重，因此未重新运行真实图像推理；此前兼容模型\n的 C/XLang 384 维逐项对照和双线程调用仍是独立的历史证据，\n不能用本次无模型门禁替代。插件算法、设备矩阵及长期稳定性\n不属于本包公开调用链的验收范围。\n\nDinoV3 图片嵌入扩展库使用 OpenCV 预处理和 ONNX Runtime 执行模型。创建模型必须传入实际权重文件路径：`dinov3.DinoV3(modelPath)`。本包不携带权重，也不提供假默认模型。输入/输出名称、尺寸和归一化参数必须与所用模型匹配。\n\nWindows 真实模型调用链已按上述范围复验；权重不属于本包，也不随发布物分发。ONNX 桥接 DLL 只验调用链，其内部算法由插件自身维护。`release/win_x64/examples/extlibs/ai_ml/dinov3.xl` 是缺模型负例和 ABI smoke；真实推理范例在 `examples/live_model.xl` 和 `examples/live_model_c.c`。\n\n## 接口和所有权\n\n`DinoV3Model.op_call(imagePath)` 返回 `DinoV3Output`。输入/输出名称配置拒绝内嵌 NUL，避免传给 ONNX C 接口时静默截断；空名称仍返回 `false`。输出对象独占 ONNX 结果句柄，`release()` 可提前释放，析构时自动释放；`shape_json()`、`count()`、`at()` 只借用句柄，不额外释放。不要将已释放输出的裸 `handle` 传给 C。C 公开接口在 `include/dinov3.h`；`embedding_json` 和 `output_json` 返回独立持有的 XRT 字符串，调用方用 `xrtFree` 释放，XLang 包装层自动接管。`last_error` 借用当前线程错误槽。\n\n缺模型、图片或推理失败时，`op_call` 可以返回 `ok() == false` 的结果对象，调用方可用 `error()` 查询原因或调用 `release()`；读取该对象的维度、元素、范数或 JSON 会抛 `RuntimeError`，不会把失败伪装成零向量、`[]` 或 `{}`。`at(index)` 对有效结果的越界索引抛 `ValueError`。快捷入口 `embedding_json`、`infer_json`、`similarity` 和 `cosine_similarity` 在无有效结果时也抛 `RuntimeError`；合法的零范数或零相似度仍返回 `0`。C 的两个 JSON 入口收到空句柄时返回 `NULL`，并在 `last_error` 留下诊断；成功结果仍由调用方释放。包内 C 操作成功后清空包内错误，不再回退呈现 ONNX 旧诊断。\n\n包内 C 结果处理直接复用 `onnxruntime` 的公开 C ABI，不再额外加载一份桥接 DLL。结果 shape 必须为非空维度数组，元素乘积与结果数一致，最多 100000 个浮点值；非有限值拒绝输出。JSON 使用 XRT 结构化写入，路径不受旧固定缓冲区限制。\n\n`docs/site.html` 是官网详情页的可维护源文件，公开使用方法及 Windows 调用链的验收边界，不代表其他平台或插件内部均已验收。\n\n## 当前测试\n\nWindows：`powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/dinov3/test/check.ps1`\n\n只运行 C、真实桥接和 XLang JIT 聚焦检查时可加 `-SkipAot`；\n签收真实模型调用链时应提供模型与图片，并保留默认 AOT 检查。\n默认门禁在无输出核心 AOT 之后还构建并运行公开的缺模型范例、\n名称校验和无效结果负例，核对固定输出或退出状态。\n\nLinux：`sh release/linux_x64/extlibs/dinov3/test/check.sh`\n\n两套门禁以链接期五函数测试桩验证 C 结果处理：嵌入向量、shape/count、NaN、长度错误、长路径 JSON 和独立所有权；Linux C 使用 ASan/UBSan。两套门禁均运行 XLang 输入/输出名称 NUL 和无效输出负例。Windows 另以发布目录的真实 `onnxruntime_xlang.dll` 验证 C 桥接装载，并运行 XLang 导入与缺模型负例。设置 `DINOV3_MODEL` 和 `DINOV3_TEST_IMAGE` 后，Windows 门禁额外运行 C/XLang 同图真实模型范例及 XLang 独立 EXE，要求 384 维输出且全部元素逐项误差不超过 `1e-5`；模型与图片路径均由调用方提供。加 `-ParallelLive` 时，再让两条线程各自创建会话、推理并对照串行结果。测试桩和两线程 smoke 均不代替后端长期稳定性认证。\n\n门禁每次使用独占临时构建目录，成功后只清理本次目录，失败保留现场，\n不复用上次构建的可执行文件。Windows 的 `test/owned_results.xl`\n需显式传入随包 OCR 模型与测试图片路径；默认门禁已负责提供绝对路径。\n\n2026-10-23：`-SkipAot` 聚焦门禁的严格 C、真实桥接加载及 XLang\n缺模型/名称/输出边界通过；默认门禁的核心 AOT 通过，但公开范例 AOT\n构建在共享 `xl6ValueDataSnapshotV1` 缺符号处失败。公开范例的 JIT 输出\n已固定为 `dinov3 extlib ok`；完整 AOT 与整包发布级仍未签收。\n\n2026-10-15：manifest 声明原生结果处理实际使用的 XRT 值容器、JSON、\nBuffer、once 和线程键模块。无模型 `test/aot_core.xl` 调用公开\n`available()`，同一 Windows AOT 从 4,213,760 降至 1,351,168 字节，\n构建和运行均通过，已纳入包级门禁；严格 C、真实桥接加载与缺模型\nXLang 负例复跑通过。随后用本机兼容模型验证了真实 384 维推理和\nC/XLang 同图 384 个元素对照及双线程各一次真实推理；未验证完整范例 AOT。\n\n2026-10-18：使用本机外部兼容权重和\n`release/win_x64/extlibs/xfeat/test/assets/target.png`，重跑\n`test/check.ps1 -ParallelLive`。严格 C 结果处理、真实桥接装载、\nXLang 缺模型与名称边界、核心 AOT、C/XLang 384 维逐项对照及\n两线程独立推理全部通过；权重仍由调用方提供，完整范例 AOT 未签收。\n",
       "source": "release/win_x64/extlibs/dinov3/README.md",
       "sourceLine": 1
     },
@@ -808931,7 +808931,7 @@
     {
       "id": "package:xfeat",
       "title": "xfeat 使用说明",
-      "markdown": "# xfeat\n\n2026-10-28：统计与定位 JSON 直接移交拥有型结果，可空成功辅助\n函数不再复制正文；五条固定公开路径各少一次 XRT 分配，由\n14/11/13/17/15 降为 13/10/12/16/14。四个 locate_json 重载统一\n由 try/finally 消费定位句柄，序列化抛错时也会释放；原来只在\n成功后释放的重复代码已移除。NULL/RuntimeError、错误消息和\n合法 found:false 语义不变，C ABI/原生算法/插件均未改。\n\nWindows 完整门禁通过，含真实 ONNX 会话、保存图片、原有线程/\n名称/NUL/故障边界，以及新增预算、JSON 故障、参数和图片保存\n独立 EXE。Linux C ASan/UBSan、无模型 JIT 与预算 AOT 通过。\nC 35 组覆盖统计、NULL 定位和真实合成匹配定位的 13/7/12 预算，\n逐点检查内存错误和活动分配平衡；XL 70 组覆盖五条固定路径，\n先红后绿并检查持有结果与恢复。预算预热线程诊断槽，只统计 XRT\n逻辑分配；原生 writer、NUL 检查、字面量、strlen、错误作用域等\n仍有成本，不能宣称整桥零开销。有效合成定位的故障扫描是 C 证据，\n本轮未供 XFeat 权重，不冒充非空定位的语言异常释放端到端测试。\n\n`locate_and_save` 保留一处 try 内局部 JSON 返回复制，通用最小\n复现见 `dev/extlib_blockers/owned_string_try_return_copy.md`。\nJSON 仍在写盘前生成，不为去掉副本把序列化改到写盘后；函数不\n承诺任意失败的文件事务原子性，现有返回副本也可能在写出后 OOM。\n借用诊断、图片/推理内部成本不在本次移交优化范围。\n\n两平台门禁固定输入指纹、记录命令/退出码并保留失败现场，成功只\n清理本次独占目录。首次新增 C 平衡检查将线程诊断槽的首次持有误\n认为泄漏，现显式预热后再测单次调用；没有改产品分配器或抬高预算。\n\n2026-10-27：统计与定位 JSON 的 C 原型明确为拥有型 `char*`，XLang\n用 `@owned string?` 直接接管 `xrtJsonWriterTake` 的分配；失败仍按原合同\n抛 `RuntimeError`。调用方在 C 中继续用 `xrtFree` 释放，不涉及推理插件内部。\n\n2026-10-26 当前 Windows 发布版设置 `XFEAT_MODEL` 后，默认门禁及\n`-ParallelLive` 均退出 0。固定目标图的局部查询得到 177 次匹配、\n63 个内点，C/XLang JIT 与真实模型独立 EXE 输出逐行一致；不相关\n图片两端均报告未找到，双线程短轮次定位通过。使用的外部\n`xfeat.onnx` SHA-256 为\n`BE15502E8132C065C6368C5763723E21D4BCACCD352EE96779272012A589EFAB`，\n权重不进入发布包。Linux C ASan/UBSan 与无模型语言门禁也通过，\n但 Linux OpenCV 图像桥接尚未提供，不声称其图片推理可用。\n本任务按 Windows 公开 C/XLang 调用层签收；插件内部长期稳定性\n仍由插件维护者负责。\n\n2026-10-24 从当前源码重建 Windows 发布版后，默认\n`test/check.ps1` 完整通过严格 C、匹配核心、UTF-8 桥接、真实\nONNX 会话所有权、XLang 图片保存与参数边界、核心及公开范例 AOT。\n本次未设置 `XFEAT_MODEL`，因此没有重跑需外部 XFeat 权重的真实\n图片定位；此前的真实模型验收记录仍是独立历史证据，不能由本次\n无模型门禁替代。\n\nXFeat 特征匹配扩展库：通过 OpenCV 读取图片、ONNX Runtime 提取特征，使用双向描述子匹配和 RANSAC 仿射估计定位目标。\n\nWindows 真实模型调用层已按上述范围验收；这不是 Linux 图像后端或插件内部的发布认证。权重不随本包分发。包内 `test/assets/target.png` 与 `unrelated.png` 来自本仓库 IDE 文档截图，分别提供可分发的正例目标和不相关负例。创建引擎必须显式提供 `xfeat.open(query_model_path, target_model_path)`；无模型的假默认入口已删除。`release/examples/extlibs/xfeat.xl` 只验证 ABI 与失败路径，`examples/live_model.xl` 才运行真实定位。\n\n`include/xfeat.h` 提供 C 接口。JSON 结果是独立持有的 XRT 字符串：C 调用 `xfeat_stats_json_native` 或 `xfeat_location_json_native` 后以 `xrtFree` 释放；失败返回 `NULL`，不能当作空 JSON。XLang 包装层自动接管成功结果，失败时抛 `RuntimeError`；正常未找到则返回包含 `\"found\":false` 的 JSON。`last_error` 借用当前线程的错误槽，不应跨线程保存。统计桶为进程共享状态，读写由 XRT 互斥锁保护。\n\n已修正 C `int` 与 XLang `int` 的 ABI 声明，动态尺寸、索引和最小内点数在收窄到 `c_int` 前检查范围。匹配核心拒绝不足三个内点和无效阈值，避免读取未初始化仿射。传给 C 的模型路径、图片路径和结果名称会拒绝内嵌 NUL，避免静默截断；在分配定位结果前完成检查。ONNX 桥接通过 XRT UTF-8 路径加载，并使用 XRT once 处理并发首次加载；旧 ANSI 加载和无效候选目录已移除。JSON 由 XRT 结构化写入，不再复用全局缓冲或截断长名称。\n\n`test/test_match.c` 用合成特征点验证平移、拒绝匹配和参数边界；它包含实现文件以构造内部特征行，这不是公开 C 构造 API。`test/test_loader.c` 使用极小的测试桥接 DLL，验证中文路径、公开 C 特征行读取、匹配、补零区过滤、长 JSON、八线程冷加载、错误隔离和统计计数。ONNX 输出形状只接受 `[N,67]` 或 `[B,N,67]`，总数必须匹配，最多 10 万行；零特征合法，非有限坐标和描述子明确失败。`test/session_lifetime.xl` 使用真实 ONNX 桥接和已有 OCR 权重，只验证普通和带线程选项的会话创建/关闭。真实 XFeat 推理已另用兼容模型验证。会话归引擎持有；特征提取调用 C ABI 时只借用会话句柄，不再让临时拥有型对象提前释放它。\n\n预处理固定为 BGR 转 RGB、按 `1/255` 归一化、右下补零到 32 的倍数，C 结果解析过滤补零区坐标。定位器有意拒绝宽或高超过目标图一半的结果，因此整图对自身不是正例；`examples/live_model.xl` 将目标图中心四分之一区域另存为查询图，再验证局部定位。`locate_and_save` 在正常未找到时保存原图，在读图、绘图或写盘失败时抛 `IOError`，不返回成功 JSON；输出路径由调用者提供，建议使用构建目录。\n\n在仓库根目录运行 Windows 门禁；默认还构建运行公开 XLang 范例 AOT，\n`-SkipAot` 只用于 C/JIT 聚焦复验，不能作为发布签收：\n\n```powershell\npowershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/xfeat/test/check.ps1\n```\n\nLinux C 核心门禁（含 ASan/UBSan）：\n\n```sh\nsh release/extlibs/xfeat/test/check.sh\n```\n\nLinux 脚本同时运行无模型 `test/aot_core.xl`，核对 XLang 包导入与\n`available()` 调用。2026-10-18 中央用例已按显式引擎 API 修正，\n并纳入 Windows/Linux 包级门禁。中央用例只验证无模型失败路径；\n实际桥接可用性和真实模型推理由 Windows 专项门禁负责。\n\n`test/test_loader.c` 在测试版 XRT 上遍历 JSON 内存故障点，确认 C 层不把失败伪装为有效结果；Windows/Linux 同时运行 `test/json_failure.xl`。Windows 另用真实图片夹具运行 `test/save_result.xl`，覆盖保存成功、缺输入不改写已有输出和写盘失败。Linux 当前未提供可加载的 OpenCV 桥接，因此不把图片保存的 XLang 测试列入 Linux 门禁；它不能作为 Linux 图片保存能力的验收依据。\n\n设置 `XFEAT_MODEL` 后，Windows 门禁自动使用包内两张图片，运行 C/XLang 的真实定位正例和不相关图片负例，并构建真实模型 XLang 独立 EXE 核对同输出；可用 `XFEAT_TEST_IMAGE` 覆盖默认正例，此时跳过只针对固定夹具的负例。加 `-ParallelLive` 时，两条线程各自创建引擎和查询集，独立定位同一目标，均需成功。模型仍由调用者提供；插件内部长期并发稳定性由插件维护者验收。`docs/site.html` 已作为官网详情页的可维护源文件接入，页面明确标注这些边界。\n\nC 范例现在与 XLang `prepare_query` 一样提取 0.70、0.85、1.00、1.15、1.30、1.50 六个尺度，并按相同得分选最佳定位；真实模型门禁逐行比较两种语言的正例输出，而非仅核对 `found=true`。不相关图片继续分别验证未找到路径。\n\n2026-10-15：manifest 声明原生代码使用的 XRT 路径、环境、once、互斥锁、\n线程键、值容器、JSON、Buffer 和 Unicode 模块。无模型\n`test/aot_core.xl` 调用公开 `available()`，同一 Windows AOT 从\n4,162,048 降至 1,301,504 字节，构建和运行均通过，已纳入包级门禁。\n严格 C、桥接调用、真实 ONNX 会话所有权和 XLang 失败路径复跑通过；\n随后用本机兼容模型与真实局部图验证了 `found:true`，并复跑\nWindows 严格门禁及 Linux ASan/UBSan C 门禁；模型不进入仓库。\n\n2026-10-18：复用本机外部兼容模型执行 `test/check.ps1 -ParallelLive`，\n严格 C、UTF-8 桥接、真实 ONNX 会话、XLang ABI/参数边界和核心 AOT\n均通过；固定正例的 C/XLang 六尺度定位 JSON 逐行相同（177 次匹配、\n63 个内点），不相关图片两端均拒绝，两线程独立推理通过。模型权重\n仍不随包分发；完整范例 AOT 与插件长期并发稳定性未因此签收。\n\n2026-10-20：Windows 门禁的 `中文路径` 原位于无 BOM UTF-8 脚本中，\nPowerShell 5.1 会按系统代码页误读。脚本现带 UTF-8 BOM；默认门禁\n通过严格 C、假桥接中文路径、真实 ONNX 会话、XLang ABI/参数边界和\n无输出核心 AOT。未运行需要外部模型的 `-ParallelLive`，也不将本次\n门禁视为插件内部长期并发或完整范例 AOT 的签收。\n\n2026-10-20：Windows/Linux 包级门禁现为每次运行创建独立临时构建目录，\n结束时仅清理本次目录，避免并行门禁互相覆盖产物；保留已有固定目录\n中的文件。Windows 默认门禁和 Linux C ASan/UBSan、XLang 用例均通过。\n这只改测试隔离，不改变包 ABI，也不解除完整带输出 AOT 的主线阻断。\n\n2026-10-23：默认门禁新增公开范例 AOT 构建与固定输出检查；当前严格 C、\n真实 ONNX 会话、XLang JIT 与无输出核心 AOT 均通过，范例 AOT 在共享\n`xl6ValueDataSnapshotV1` 未解析处准确失败。`-SkipAot` 聚焦模式通过，\n独占构建目录在成功和失败后均已清理；不据此签收整包发布级。\n",
+      "markdown": "# xfeat\n\n正的线程数必须能用 C int 表达，设置会话选项失败时 `open` 返回空指针。\n查询路径若包含 NUL，`prepare_query` 在创建查询集之前抛出 `ValueError`。\n没有任何可用尺度或提取中途抛异常时，临时查询集会被释放。\n\n当前 XRT 在 JSON 写入器内部保存状态，省去单独分配。固定样本下 C 的\n三条返回路径分别分配 12、6、11 次，XLang 为 12、9、11、15、13 次。\n测试逐点注入分配故障并核对成功返回，保留原来的结果所有权检查。\n\n2026-10-28：统计与定位 JSON 直接移交拥有型结果，可空成功辅助\n函数不再复制正文；五条固定公开路径各少一次 XRT 分配，由\n14/11/13/17/15 降为 13/10/12/16/14。四个 locate_json 重载统一\n由 try/finally 消费定位句柄，序列化抛错时也会释放；原来只在\n成功后释放的重复代码已移除。NULL/RuntimeError、错误消息和\n合法 found:false 语义不变，C ABI/原生算法/插件均未改。\n\nWindows 完整门禁通过，含真实 ONNX 会话、保存图片、原有线程/\n名称/NUL/故障边界，以及新增预算、JSON 故障、参数和图片保存\n独立 EXE。Linux C ASan/UBSan、无模型 JIT 与预算 AOT 通过。\nC 35 组覆盖统计、NULL 定位和真实合成匹配定位的 13/7/12 预算，\n逐点检查内存错误和活动分配平衡；XL 70 组覆盖五条固定路径，\n先红后绿并检查持有结果与恢复。预算预热线程诊断槽，只统计 XRT\n逻辑分配；原生 writer、NUL 检查、字面量、strlen、错误作用域等\n仍有成本，不能宣称整桥零开销。有效合成定位的故障扫描是 C 证据，\n本轮未供 XFeat 权重，不冒充非空定位的语言异常释放端到端测试。\n\n`locate_and_save` 保留一处 try 内局部 JSON 返回复制，通用最小\n复现见 `dev/extlib_blockers/owned_string_try_return_copy.md`。\nJSON 仍在写盘前生成，不为去掉副本把序列化改到写盘后；函数不\n承诺任意失败的文件事务原子性，现有返回副本也可能在写出后 OOM。\n借用诊断、图片/推理内部成本不在本次移交优化范围。\n\n两平台门禁固定输入指纹、记录命令/退出码并保留失败现场，成功只\n清理本次独占目录。首次新增 C 平衡检查将线程诊断槽的首次持有误\n认为泄漏，现显式预热后再测单次调用；没有改产品分配器或抬高预算。\n\n2026-10-27：统计与定位 JSON 的 C 原型明确为拥有型 `char*`，XLang\n用 `@owned string?` 直接接管 `xrtJsonWriterTake` 的分配；失败仍按原合同\n抛 `RuntimeError`。调用方在 C 中继续用 `xrtFree` 释放，不涉及推理插件内部。\n\n2026-10-26 当前 Windows 发布版设置 `XFEAT_MODEL` 后，默认门禁及\n`-ParallelLive` 均退出 0。固定目标图的局部查询得到 177 次匹配、\n63 个内点，C/XLang JIT 与真实模型独立 EXE 输出逐行一致；不相关\n图片两端均报告未找到，双线程短轮次定位通过。使用的外部\n`xfeat.onnx` SHA-256 为\n`BE15502E8132C065C6368C5763723E21D4BCACCD352EE96779272012A589EFAB`，\n权重不进入发布包。Linux C ASan/UBSan 与无模型语言门禁也通过，\n但 Linux OpenCV 图像桥接尚未提供，不声称其图片推理可用。\n本任务按 Windows 公开 C/XLang 调用层签收；插件内部长期稳定性\n仍由插件维护者负责。\n\n2026-10-24 从当前源码重建 Windows 发布版后，默认\n`test/check.ps1` 完整通过严格 C、匹配核心、UTF-8 桥接、真实\nONNX 会话所有权、XLang 图片保存与参数边界、核心及公开范例 AOT。\n本次未设置 `XFEAT_MODEL`，因此没有重跑需外部 XFeat 权重的真实\n图片定位；此前的真实模型验收记录仍是独立历史证据，不能由本次\n无模型门禁替代。\n\nXFeat 特征匹配扩展库：通过 OpenCV 读取图片、ONNX Runtime 提取特征，使用双向描述子匹配和 RANSAC 仿射估计定位目标。\n\nWindows 真实模型调用层已按上述范围验收；这不是 Linux 图像后端或插件内部的发布认证。权重不随本包分发。包内 `test/assets/target.png` 与 `unrelated.png` 来自本仓库 IDE 文档截图，分别提供可分发的正例目标和不相关负例。创建引擎必须显式提供 `xfeat.open(query_model_path, target_model_path)`；无模型的假默认入口已删除。`release/win_x64/examples/extlibs/ai_ml/xfeat.xl` 只验证 ABI 与失败路径，`examples/live_model.xl` 才运行真实定位。\n\n`include/xfeat.h` 提供 C 接口。JSON 结果是独立持有的 XRT 字符串：C 调用 `xfeat_stats_json_native` 或 `xfeat_location_json_native` 后以 `xrtFree` 释放；失败返回 `NULL`，不能当作空 JSON。XLang 包装层自动接管成功结果，失败时抛 `RuntimeError`；正常未找到则返回包含 `\"found\":false` 的 JSON。`last_error` 借用当前线程的错误槽，不应跨线程保存。统计桶为进程共享状态，读写由 XRT 互斥锁保护。\n\n已修正 C `int` 与 XLang `int` 的 ABI 声明，动态尺寸、索引和最小内点数在收窄到 `c_int` 前检查范围。匹配核心拒绝不足三个内点和无效阈值，避免读取未初始化仿射。传给 C 的模型路径、图片路径和结果名称会拒绝内嵌 NUL，避免静默截断；在分配定位结果前完成检查。ONNX 桥接通过 XRT UTF-8 路径加载，并使用 XRT once 处理并发首次加载；旧 ANSI 加载和无效候选目录已移除。JSON 由 XRT 结构化写入，不再复用全局缓冲或截断长名称。\n\n`test/test_match.c` 用合成特征点验证平移、拒绝匹配和参数边界；它包含实现文件以构造内部特征行，这不是公开 C 构造 API。`test/test_loader.c` 使用极小的测试桥接 DLL，验证中文路径、公开 C 特征行读取、匹配、补零区过滤、长 JSON、八线程冷加载、错误隔离和统计计数。ONNX 输出形状只接受 `[N,67]` 或 `[B,N,67]`，总数必须匹配，最多 10 万行；零特征合法，非有限坐标和描述子明确失败。`test/session_lifetime.xl` 使用真实 ONNX 桥接和已有 OCR 权重，只验证普通和带线程选项的会话创建/关闭。真实 XFeat 推理已另用兼容模型验证。会话归引擎持有；特征提取调用 C ABI 时只借用会话句柄，不再让临时拥有型对象提前释放它。\n\n预处理固定为 BGR 转 RGB、按 `1/255` 归一化、右下补零到 32 的倍数，C 结果解析过滤补零区坐标。定位器有意拒绝宽或高超过目标图一半的结果，因此整图对自身不是正例；`examples/live_model.xl` 将目标图中心四分之一区域另存为查询图，再验证局部定位。`locate_and_save` 在正常未找到时保存原图，在读图、绘图或写盘失败时抛 `IOError`，不返回成功 JSON；输出路径由调用者提供，建议使用构建目录。\n\n在仓库根目录运行 Windows 门禁；默认还构建运行公开 XLang 范例 AOT，\n`-SkipAot` 只用于 C/JIT 聚焦复验，不能作为发布签收：\n\n```powershell\npowershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/xfeat/test/check.ps1\n```\n\nLinux C 核心门禁（含 ASan/UBSan）：\n\n```sh\nsh release/linux_x64/extlibs/xfeat/test/check.sh\n```\n\nLinux 脚本同时运行无模型 `test/aot_core.xl`，核对 XLang 包导入与\n`available()` 调用。2026-10-18 中央用例已按显式引擎 API 修正，\n并纳入 Windows/Linux 包级门禁。中央用例只验证无模型失败路径；\n实际桥接可用性和真实模型推理由 Windows 专项门禁负责。\n\n`test/test_loader.c` 在测试版 XRT 上遍历 JSON 内存故障点，确认 C 层不把失败伪装为有效结果；Windows/Linux 同时运行 `test/json_failure.xl`。Windows 另用真实图片夹具运行 `test/save_result.xl`，覆盖保存成功、缺输入不改写已有输出和写盘失败。Linux 当前未提供可加载的 OpenCV 桥接，因此不把图片保存的 XLang 测试列入 Linux 门禁；它不能作为 Linux 图片保存能力的验收依据。\n\n设置 `XFEAT_MODEL` 后，Windows 门禁自动使用包内两张图片，运行 C/XLang 的真实定位正例和不相关图片负例，并构建真实模型 XLang 独立 EXE 核对同输出；可用 `XFEAT_TEST_IMAGE` 覆盖默认正例，此时跳过只针对固定夹具的负例。加 `-ParallelLive` 时，两条线程各自创建引擎和查询集，独立定位同一目标，均需成功。模型仍由调用者提供；插件内部长期并发稳定性由插件维护者验收。`docs/site.html` 已作为官网详情页的可维护源文件接入，页面明确标注这些边界。\n\nC 范例现在与 XLang `prepare_query` 一样提取 0.70、0.85、1.00、1.15、1.30、1.50 六个尺度，并按相同得分选最佳定位；真实模型门禁逐行比较两种语言的正例输出，而非仅核对 `found=true`。不相关图片继续分别验证未找到路径。\n\n2026-10-15：manifest 声明原生代码使用的 XRT 路径、环境、once、互斥锁、\n线程键、值容器、JSON、Buffer 和 Unicode 模块。无模型\n`test/aot_core.xl` 调用公开 `available()`，同一 Windows AOT 从\n4,162,048 降至 1,301,504 字节，构建和运行均通过，已纳入包级门禁。\n严格 C、桥接调用、真实 ONNX 会话所有权和 XLang 失败路径复跑通过；\n随后用本机兼容模型与真实局部图验证了 `found:true`，并复跑\nWindows 严格门禁及 Linux ASan/UBSan C 门禁；模型不进入仓库。\n\n2026-10-18：复用本机外部兼容模型执行 `test/check.ps1 -ParallelLive`，\n严格 C、UTF-8 桥接、真实 ONNX 会话、XLang ABI/参数边界和核心 AOT\n均通过；固定正例的 C/XLang 六尺度定位 JSON 逐行相同（177 次匹配、\n63 个内点），不相关图片两端均拒绝，两线程独立推理通过。模型权重\n仍不随包分发；完整范例 AOT 与插件长期并发稳定性未因此签收。\n\n2026-10-20：Windows 门禁的 `中文路径` 原位于无 BOM UTF-8 脚本中，\nPowerShell 5.1 会按系统代码页误读。脚本现带 UTF-8 BOM；默认门禁\n通过严格 C、假桥接中文路径、真实 ONNX 会话、XLang ABI/参数边界和\n无输出核心 AOT。未运行需要外部模型的 `-ParallelLive`，也不将本次\n门禁视为插件内部长期并发或完整范例 AOT 的签收。\n\n2026-10-20：Windows/Linux 包级门禁现为每次运行创建独立临时构建目录，\n结束时仅清理本次目录，避免并行门禁互相覆盖产物；保留已有固定目录\n中的文件。Windows 默认门禁和 Linux C ASan/UBSan、XLang 用例均通过。\n这只改测试隔离，不改变包 ABI，也不解除完整带输出 AOT 的主线阻断。\n\n2026-10-23：默认门禁新增公开范例 AOT 构建与固定输出检查；当前严格 C、\n真实 ONNX 会话、XLang JIT 与无输出核心 AOT 均通过，范例 AOT 在共享\n`xl6ValueDataSnapshotV1` 未解析处准确失败。`-SkipAot` 聚焦模式通过，\n独占构建目录在成功和失败后均已清理；不据此签收整包发布级。\n",
       "source": "release/win_x64/extlibs/xfeat/README.md",
       "sourceLine": 1
     },
@@ -815048,8 +815048,8 @@
       "release/win_x64/extlibs/diff/README.md": "09c1f9c91913725d486d97c30cb99020887c7a79cf5707b4ce1209f790ec59e7",
       "release/win_x64/extlibs/diff/src/diff.xl": "e9c5cb4d5217bfc768eb5e1960acda226a1c934fcda93373b90ec92041e28429",
       "release/win_x64/extlibs/diff/xlang.package.json": "be2a370495ca03dc5280537f9a3148a244a40c8d003bb27c48376bae77f9b778",
-      "release/win_x64/extlibs/dinov3/README.md": "f001b4c8fa665904eefdae364aae6e363dd60aeb02741473daee88be21080056",
-      "release/win_x64/extlibs/dinov3/src/dinov3.xl": "75cf7672ffaab6886887047187f43332f855a6de6bddf5d5a22fe2cacb3a42df",
+      "release/win_x64/extlibs/dinov3/README.md": "106eef296a1eb1bf31074ecb2259cc270b162329f03b0e40f40413b9a472d7d2",
+      "release/win_x64/extlibs/dinov3/src/dinov3.xl": "b0d662870207a45b70ecc7895a99fa9d45fdfdc487d4277e22ab432a9cbbb8ab",
       "release/win_x64/extlibs/dinov3/xlang.package.json": "59621f3de175d5437a05a2bd00a56e624ef4dd950a336e91e2519869aa8bd7c8",
       "release/win_x64/extlibs/dns/README.md": "cdabfb234f3e2e932fc08f1548415c8b57c63014785f5671358f7d5b7a53dfa8",
       "release/win_x64/extlibs/dns/src/dns.xl": "794fd4968f11c3e0bb5b69ba6b2796a0fed3885a8165e5a88d64a3f391b37bea",
@@ -815472,8 +815472,8 @@
       "release/win_x64/extlibs/xcdp/src/handlers.xl": "b0b5d9fa8e4d9e754975329b58a32e8c8d2fb79ee0b6d29ec77d60437cd3a527",
       "release/win_x64/extlibs/xcdp/src/transport.xl": "3009d0de3e85729d80f1a92d7bbc8782e36c8c5352ed2cd689635d7a200a29c7",
       "release/win_x64/extlibs/xcdp/xlang.package.json": "aa57e4a22059ec3ae363da0932d999c2550dd45b00a764b861c4d6d9b0032501",
-      "release/win_x64/extlibs/xfeat/README.md": "d2474d264e0bcb3e1fcd11fb4248a3c4818242830e19ef34e7650ce8a293d2cd",
-      "release/win_x64/extlibs/xfeat/src/xfeat.xl": "5da249a224a3764e233c11654105a0d4f72d580ba27a6bec807e74147b80a598",
+      "release/win_x64/extlibs/xfeat/README.md": "2bc2eef0b7ee005927d8a580c27da1317e235b2d503b40183d6c1a203f5baedd",
+      "release/win_x64/extlibs/xfeat/src/xfeat.xl": "b0fe528bdfdb246dd4d106396dcea3532ba2f87327d51a48db85fd47b3402ffa",
       "release/win_x64/extlibs/xfeat/xlang.package.json": "faa1e238c83028323aae4b024065a7dff089c885e729047c78ab2dca25e81ac1",
       "release/win_x64/extlibs/xge/README.md": "2e44713d8c285c0a4d8263c9fd5175113cac0dd1620ac84b7335918b95657d23",
       "release/win_x64/extlibs/xge/src/async_load.xl": "5be3bf1aef61d0278c2ac981204e1103814c162b290782de1eb44b90a0da618a",

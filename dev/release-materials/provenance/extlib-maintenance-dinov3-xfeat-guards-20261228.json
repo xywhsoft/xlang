@@ -1,0 +1,550 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "evidenceRoot": "build/extlib-maintenance/opencv-care",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "packages": {
+    "dinov3": {
+      "before": "e0a80e47fb8ff821c40456dbf19fbd75a4845d4ba8ead803887dabe5c7a501f4",
+      "after": "95f9a6853119272660c1130b571c6e2f3d856cc464c5140f61edda0ab27132e6",
+      "inputs": {
+        "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+        "release/win_x64/examples/extlibs/ai_ml/dinov3.xl": "dd560d1f3412e0ae69ef9f422fdbd2e08ce0d071319e866a9c39e7786bb59c72",
+        "test/cases/extlib_dinov3.xl": "f3b5ea0baed0a4293a764483b560d9cdce1d6330663352faef994a726db578f9",
+        "release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+        "examples/learn/extlibs/dinov3/01_read_channel_means_from_a_probe_model.xl": "105a3294dacca852321817c46973b6173c20ef90aa47c9b55c7d2a61d0175f33",
+        "examples/learn/extlibs/dinov3/02_read_embedding_json_after_releasing_output.xl": "c434ed0567a544b42d59c55447c81d999cdf01a4edcdbd5e0170e3980597ff4d",
+        "examples/learn/extlibs/dinov3/03_recover_from_a_wrong_input_name.xl": "d687a72f1e794bbfe832237a9b777be2c77d9acf9ef25a217f36d295f5590b62",
+        "examples/learn/extlibs/dinov3/channel_fixture.xl": "fc27b52c898081c208d19a7e634b28e4100454a647ec44937142fc7c45581a2f"
+      },
+      "examples": {
+        "examples/learn/extlibs/dinov3/01_read_channel_means_from_a_probe_model.xl": {
+          "stdout": "[1,3]\n64\n128\n192",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "1aa0a7a4ae6d51ecf1ee53af671ad884649fb9315500170af3702ff594b57877",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "1aa0a7a4ae6d51ecf1ee53af671ad884649fb9315500170af3702ff594b57877"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "1aa0a7a4ae6d51ecf1ee53af671ad884649fb9315500170af3702ff594b57877",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "1aa0a7a4ae6d51ecf1ee53af671ad884649fb9315500170af3702ff594b57877"
+          }
+        },
+        "examples/learn/extlibs/dinov3/02_read_embedding_json_after_releasing_output.xl": {
+          "stdout": "true\n3\n128",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "047ee605a99601fe5fc6b692e230d2ea7562344fc7782328f93e11449fdf16b3",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "047ee605a99601fe5fc6b692e230d2ea7562344fc7782328f93e11449fdf16b3"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "047ee605a99601fe5fc6b692e230d2ea7562344fc7782328f93e11449fdf16b3",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "047ee605a99601fe5fc6b692e230d2ea7562344fc7782328f93e11449fdf16b3"
+          }
+        },
+        "examples/learn/extlibs/dinov3/03_recover_from_a_wrong_input_name.xl": {
+          "stdout": "false\ntrue\n64",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "31e4dc63a407da7b818e5f2f1fd6b0f047240cb753228e0693daa2df7519fe93",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "31e4dc63a407da7b818e5f2f1fd6b0f047240cb753228e0693daa2df7519fe93"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "31e4dc63a407da7b818e5f2f1fd6b0f047240cb753228e0693daa2df7519fe93",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "31e4dc63a407da7b818e5f2f1fd6b0f047240cb753228e0693daa2df7519fe93"
+          }
+        },
+        "test/cases/extlib_dinov3.xl": {
+          "stdout": "",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "allocations": {
+        "C": [
+          9,
+          13
+        ],
+        "XL": [
+          11,
+          14
+        ]
+      },
+      "windows": {
+        "fixed": {
+          "verification": "isolated stock pwsh",
+          "passLabels": 23,
+          "exit": 0,
+          "log": "c37439ecb4b0f15056d17768448a59cde05eefee6873ba07f43fb12ed126248d"
+        },
+        "rebuilt-ps51": {
+          "verification": "isolated rebuild Windows PowerShell 5.1",
+          "passLabels": 23,
+          "exit": 0,
+          "log": "77475917e7584179d48a8d42d956c3b923c82749206db3488115ccd44acccd23"
+        },
+        "installed": {
+          "verification": "installed runtime pwsh",
+          "passLabels": 23,
+          "exit": 0,
+          "log": "c37439ecb4b0f15056d17768448a59cde05eefee6873ba07f43fb12ed126248d"
+        }
+      },
+      "linux": {
+        "exit": 0,
+        "elapsedSeconds": 1376.65,
+        "jit": 2,
+        "standalone": 0,
+        "checks": [
+          "[dinov3] C compiler version: PASS",
+          "[dinov3] C sanitizer build: PASS",
+          "[dinov3] C result processing and allocation budgets: PASS",
+          "[dinov3] XLang name boundaries: PASS",
+          "[dinov3] XLang unavailable output: PASS",
+          "[dinov3] Linux C sanitizer and XLang negative boundaries: PASS"
+        ]
+      }
+    },
+    "xfeat": {
+      "before": "4f3c894d02288e2392281ee51b4b1bd8399c04285ebd3bd002e1cd7ad2cf4565",
+      "after": "ffcd8bf1f1dd06bf6899087d10185eb5779683dd8cdbfc564c0e72898baa592a",
+      "inputs": {
+        "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+        "release/win_x64/examples/extlibs/ai_ml/xfeat.xl": "25095844699d4ffca1d3dd5640e18532c2d453080706da97f3da1d0d8bf86cf0",
+        "test/cases/extlib_xfeat.xl": "fb1c7677c3094a38442303dd45aad28c770ba48cf2621a02b65f1ef74a2b7b06",
+        "release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+        "examples/learn/extlibs/xfeat/01_handle_a_missing_model.xl": "3324741aceab767fc82aeabac35f534c45e1ad8df437e0a661a40045d8894f34",
+        "examples/learn/extlibs/xfeat/02_locate_nine_points_with_known_translation.xl": "710c4e7b0c2a469cfdcb4c2d778eb4f5551537ff30e9c3ed4f7a6ad544e13f84",
+        "examples/learn/extlibs/xfeat/03_reuse_one_prepared_query.xl": "8a3b2a2d801950ed6903cd59177d32a2d65e2622ae585275d7e77c56858f7eeb",
+        "examples/learn/extlibs/xfeat/feature_fixture.xl": "d7c904c123bb3905db788e3ab946052c4516a70e1a5bd78eedbeb4c190b3d7a6"
+      },
+      "examples": {
+        "examples/learn/extlibs/xfeat/01_handle_a_missing_model.xl": {
+          "stdout": "false\ntrue",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+          }
+        },
+        "examples/learn/extlibs/xfeat/02_locate_nine_points_with_known_translation.xl": {
+          "stdout": "true\naffine\n9\n9\n20\n24",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "f940a25e79f46d54c48b23a1618002c55b17c589e89233431d9f7cd13a21362d",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "f940a25e79f46d54c48b23a1618002c55b17c589e89233431d9f7cd13a21362d"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "f940a25e79f46d54c48b23a1618002c55b17c589e89233431d9f7cd13a21362d",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "f940a25e79f46d54c48b23a1618002c55b17c589e89233431d9f7cd13a21362d"
+          }
+        },
+        "examples/learn/extlibs/xfeat/03_reuse_one_prepared_query.xl": {
+          "stdout": "2\n0\n2",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "911df223a8689c50b15f5cb6ef3c0e39636faa2f11dce692f5b6345471c6b2e9",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "911df223a8689c50b15f5cb6ef3c0e39636faa2f11dce692f5b6345471c6b2e9"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "911df223a8689c50b15f5cb6ef3c0e39636faa2f11dce692f5b6345471c6b2e9",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "911df223a8689c50b15f5cb6ef3c0e39636faa2f11dce692f5b6345471c6b2e9"
+          }
+        },
+        "test/cases/extlib_xfeat.xl": {
+          "stdout": "",
+          "stock": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          },
+          "rebuilt": {
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        }
+      },
+      "allocations": {
+        "C": [
+          12,
+          6,
+          11
+        ],
+        "XL": [
+          12,
+          9,
+          11,
+          15,
+          13
+        ]
+      },
+      "windows": {
+        "fixed": {
+          "verification": "isolated stock pwsh",
+          "passLabels": 30,
+          "exit": 0,
+          "log": "05c365b20bd67b09ad872f9bae60d9f9b447f5f43cb1f626ef251d2ccce554c7"
+        },
+        "rebuilt-ps51": {
+          "verification": "isolated rebuild Windows PowerShell 5.1",
+          "passLabels": 30,
+          "exit": 0,
+          "log": "a431f5461db13b5d6a8fa5fd4033901b8c1efcd529b8857dbdfdc7f075a5db19"
+        },
+        "installed": {
+          "verification": "installed runtime pwsh",
+          "passLabels": 30,
+          "exit": 0,
+          "log": "05c365b20bd67b09ad872f9bae60d9f9b447f5f43cb1f626ef251d2ccce554c7"
+        }
+      },
+      "linux": {
+        "exit": 0,
+        "elapsedSeconds": 2038.74,
+        "jit": 5,
+        "standalone": 1,
+        "checks": [
+          "[xfeat] C compiler version: PASS",
+          "[xfeat] matching sanitizer build: PASS",
+          "[xfeat] matching core: PASS",
+          "[xfeat] fake bridge build: PASS",
+          "[xfeat] loader sanitizer build: PASS",
+          "[xfeat] UTF-8 bridge, rows, and owned budgets: PASS",
+          "[xfeat] XLang no-model core: PASS",
+          "[xfeat] XLang JSON failures: PASS",
+          "[xfeat] XLang owned budgets: PASS",
+          "[xfeat] XLang NUL arguments: PASS",
+          "[xfeat] XLang catalog contract: PASS",
+          "[xfeat] XLang owned AOT build: PASS",
+          "[xfeat] XLang owned AOT: PASS",
+          "[xfeat] Linux C sanitizer and no-model language checks: PASS"
+        ]
+      }
+    }
+  },
+  "catalog": {
+    "catalog": "747904306a02569ac28b436239d85f13d19a1a2be56018c7dcc78bb69168a1b7",
+    "index": "92556e6c0941f7113f41db8f2778b2cd483e7bace578a3d3048d51fc87a15643",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/dinov3/src/dinov3.xl",
+      "release/win_x64/extlibs/dinov3/README.md",
+      "release/win_x64/extlibs/xfeat/src/xfeat.xl",
+      "release/win_x64/extlibs/xfeat/README.md"
+    ]
+  },
+  "dependencies": {
+    "opencv": "d608a72eb466c446d44b7b95fa887de4a7419aa2c2928a71adb8947e15ef4612",
+    "onnxruntime": "78c62894769b191d9e9d4afc35c45752f0afe3945a5cee9ab825397ba126ef08"
+  },
+  "changed": {
+    "extlibs/dinov3/src/dinov3.xl": [
+      "75cf7672ffaab6886887047187f43332f855a6de6bddf5d5a22fe2cacb3a42df",
+      "b0d662870207a45b70ecc7895a99fa9d45fdfdc487d4277e22ab432a9cbbb8ab"
+    ],
+    "extlibs/dinov3/test/nul_names.xl": [
+      "24c9b8c5666589bbcd7c37c9823ee3b2dc89bde4bb81e6276180a3fef4bdb236",
+      "afcf16ff8c8d7d80f6de8cd1cb8e942efa8261719c472b4fb87bf54887792ea1"
+    ],
+    "extlibs/dinov3/test/test_dinov3.c": [
+      "4dff22c83a2589333788c23381ea8d2840a50df5c9b2689bcb646369c50b3652",
+      "fd1af504c77e471fc10eab74c5b79b3f8e79d91bc707a189c18673f5556de763"
+    ],
+    "extlibs/dinov3/test/owned_results.xl": [
+      "bf7963b699be3b6d83b256ad35d53da4bab4b80e7b79d9826cfe015ecc753ec2",
+      "fc2231d1c9c4aa2d40b66ef18df7020ba42e5822d1d9267bdafc7e3136ab3108"
+    ],
+    "extlibs/dinov3/test/check.ps1": [
+      "4a6e1d75dc6babebc4aa374eb4c2d4354c35717d971097e64e08e72236a8312e",
+      "6f72c5471ff8ee996ceb37c2dc2c0b827e4ab11a7ffe5bbe9aab07b578cb9085"
+    ],
+    "extlibs/dinov3/test/check.sh": [
+      "af79b6139d3cd69f6f1f24b9c51cc8f28a04b9cba574625ac2e441854a79207a",
+      "86d8c05970e4c3c359644cdd50694a1447a6d44c2f15de2a1ea5695af4d5288b"
+    ],
+    "extlibs/dinov3/README.md": [
+      "f001b4c8fa665904eefdae364aae6e363dd60aeb02741473daee88be21080056",
+      "106eef296a1eb1bf31074ecb2259cc270b162329f03b0e40f40413b9a472d7d2"
+    ],
+    "extlibs/xfeat/src/xfeat.xl": [
+      "5da249a224a3764e233c11654105a0d4f72d580ba27a6bec807e74147b80a598",
+      "b0fe528bdfdb246dd4d106396dcea3532ba2f87327d51a48db85fd47b3402ffa"
+    ],
+    "extlibs/xfeat/test/nul_arguments.xl": [
+      "64452cf0b12b4d3c96ae6198b9ca7c9d8a8a4fb075031f9ea0236b40b699e8dc",
+      "c3cfa73c4b6f48322f7f4beda89e37db2f4d1f9bb79b6db97478eee41abd4313"
+    ],
+    "extlibs/xfeat/test/session_lifetime.xl": [
+      "8e310b80bc7fdc5118ba1f1c2950f600570dde27be527997a6a52bb1c9d83fca",
+      "65163f4c9da23469a816537f3c554a9997e8ec5898cebe242995d047efbe0a7f"
+    ],
+    "extlibs/xfeat/test/test_loader.c": [
+      "01124f7a1319360df69ba4fa9e64fc20755db474a10710ed56c4912857e591d6",
+      "5f5ea50dffbe92f6ab72a6daa4b0f7a344ca6fd154c09859100b14cdbd8f7c02"
+    ],
+    "extlibs/xfeat/test/owned_results.xl": [
+      "8b0899d7faadb7f6c3ce3d2053243a2b6b0cec39eb5126336e06af08ab8f356e",
+      "81ebacc97ce21948016ae732088015d9b9733f50d608b8c8213dd965b1af0bd1"
+    ],
+    "extlibs/xfeat/test/check.ps1": [
+      "e9fb0265c1baadca57bb2c872f54554e1cd92bd6e301abe7b0d077d4535c691f",
+      "f3a2afe6683e0fa751261dc3bc16d3ef10687ac359bf8759dddb9dcae6637c19"
+    ],
+    "extlibs/xfeat/test/check.sh": [
+      "a7a3c43a081981a75dfa3db0e26dc5da42fc2bc02b90dbf2f3eadcaa8450d042",
+      "b45a5e4a6678a29d9ec2e8865996cd5cfd398d36e2c7cb327e2a555b8fe023f7"
+    ],
+    "extlibs/xfeat/README.md": [
+      "d2474d264e0bcb3e1fcd11fb4248a3c4818242830e19ef34e7650ce8a293d2cd",
+      "2bc2eef0b7ee005927d8a580c27da1317e235b2d503b40183d6c1a203f5baedd"
+    ]
+  },
+  "baseline": {
+    "dinov3-initial": {
+      "exit": 1,
+      "log": "41d8b7b55e5f2b0460909bc58e461e16c24d2652ea8437f28ab9d4f9e877f666"
+    },
+    "dinov3-paths-only": {
+      "exit": 1,
+      "log": "e7fb5aed562af70656dc55a427aab04f7341aa943b2a6e01ef2786dcdd7c402e"
+    },
+    "dinov3-source": {
+      "exit": 1,
+      "log": "ac44a5a5adab465d0dfff36276b8b4103fe042797353e5b80b269eafc19454cd"
+    },
+    "xfeat-initial": {
+      "exit": 1,
+      "log": "41bbc15c45c6d6b1718c91289007fce86facc39dd0c3dbb0f6f4344c5cbbae92"
+    },
+    "xfeat-paths-only": {
+      "exit": 1,
+      "log": "01b1f077672edf0c172eeaa7c03cccd8e2dfd598bc0a7430b480ea34be9e6587"
+    },
+    "xfeat-source": {
+      "exit": 1,
+      "log": "0a20c49235a0d69991f4005919f97c87cbdadcb18c78966d736177aee0f52fd4"
+    },
+    "description": "After path correction the C budgets failed for both packages. The current XRT JSON writer embeds its Core instead of allocating it separately. Each path now uses exactly one fewer allocation. Generated C still uses the owned results directly.",
+    "dimension-jit": {
+      "exit": 1,
+      "log": "c7f2ccbe7768fd41f64ff64473fb6a844f350d27ffbfa279ddb3b212e40d9294"
+    },
+    "threads-jit": {
+      "exit": 0,
+      "log": "7cb5205a62014b1b1be24a04125c124d93d7542d11dc93c469beb66f9c3a3d38"
+    },
+    "contract-jit": {
+      "exit": 1,
+      "log": "0365458af89b072246f5ecf957ac3595104919cc9fcf542fd150b6bc40feb1b7"
+    },
+    "dimension-exe": {
+      "exit": 1,
+      "log": "c7f2ccbe7768fd41f64ff64473fb6a844f350d27ffbfa279ddb3b212e40d9294"
+    },
+    "threads-exe": {
+      "exit": 0,
+      "log": "7cb5205a62014b1b1be24a04125c124d93d7542d11dc93c469beb66f9c3a3d38"
+    },
+    "contract-exe": {
+      "exit": 1,
+      "log": "bad8993b0b951b31dca49204849269b0ee15e5ca2366d284d7753581a2f0330a"
+    },
+    "probeDetails": "Before: set_input_shape accepted 2147483648. Both xfeat.open calls with 4294967296 as intra/inter count returned non-null. The old DINOv3 repository case expected [] after a missing image, contrary to the documented RuntimeError. The old standalone program also failed to resolve ONNX Runtime from the repository root."
+  },
+  "scope": "DINOv3 model input dimensions and normalization, XFeat session options and query lifetime, package and repository test paths. Exact failure injection through the first successful allocation endpoint on all twelve JSON paths. No distributed model weights.",
+  "inputs": {
+    "dev/extlibs/qualification/vision_parallel.xl": "f68e3f042ad756186fcb6b6cc547cd2e8f53986187bb7b92b092745f45d40556",
+    "dev/extlibs/qualification/check_windows_guards.ps1": "fae746d107df189374263346ff6efcae5d6490acd6d09b3fc2e579f92bc54eb9",
+    "release/win_x64/extlibs/xfeat/test/assets/target.png": "86d747b2c934a5939baf1c677833055f3b7a95b5d8fb6c8d1e677821e10f6b55"
+  },
+  "windowsPowerShell": "The inherited pwsh PSModulePath prevented Windows PowerShell 5.1 from resolving Get-FileHash before the gate. Removed the inherited module search path only in the child environment and reran with the standard Windows PowerShell modules.",
+  "windowsGuardParsing": {
+    "pwsh.exe": {
+      "checked": 119,
+      "exit": 0,
+      "log": "7400993d6bea03c00379adb4a7bb5b315ae5baeea4c6ced834b58adf487fc98c"
+    },
+    "powershell.exe": {
+      "checked": 119,
+      "exit": 0,
+      "log": "c7d48c564891ef906c5eeed071a1f23098f0417f71828b289921c6233c2bbdae"
+    }
+  },
+  "parallel": {
+    "path": "dev/extlibs/qualification/vision_parallel.xl",
+    "workers": 2,
+    "perWorker": "Separate files and sessions. Wrong input then 3 embeddings, one direct nine-point localization with a known translation, 3 prepared searches. Check retained JSON after release.",
+    "runs": {
+      "vision-stage": {
+        "jit": 1,
+        "standalone": 1,
+        "compile": {
+          "check": {
+            "exit": 0,
+            "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+          },
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "logs": {
+          "vision-stage-vision_parallel-jit": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-stage-vision_parallel-exe": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe"
+        }
+      },
+      "vision-source": {
+        "jit": 6,
+        "standalone": 6,
+        "compile": {
+          "check": {
+            "exit": 0,
+            "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+          },
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "logs": {
+          "vision-source-vision_parallel-jit": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-vision_parallel-exe": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-jit-1": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-jit-2": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-jit-3": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-jit-4": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-jit-5": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-exe-1": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-exe-2": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-exe-3": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-exe-4": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-source-repeat-exe-5": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe"
+        }
+      },
+      "vision-installed": {
+        "jit": 6,
+        "standalone": 6,
+        "compile": {
+          "check": {
+            "exit": 0,
+            "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+          },
+          "build": {
+            "exit": 0,
+            "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+          }
+        },
+        "logs": {
+          "vision-installed-vision_parallel-jit": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-vision_parallel-exe": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-jit-1": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-jit-2": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-jit-3": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-jit-4": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-jit-5": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-exe-1": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-exe-2": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-exe-3": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-exe-4": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe",
+          "vision-installed-repeat-exe-5": "d55404f0e248c7ec64d7a7a336b35d7a8c88179fded19c1d64a43b9c3a9a71fe"
+        }
+      }
+    }
+  },
+  "limits": [
+    "Two deterministic ONNX fixtures and a bundled OCR classifier exercise transport, memory ownership and localization. No external DINOv3 or XFeat weights supplied. The real-weight and ParallelLive suites remain unverified for this revision. No Linux image backend or sustained concurrency claim.",
+    "The original global delivery index does not match the installed xl.exe. This local verification retains the same compiler as the preceding package receipts."
+  ],
+  "linux": {
+    "environment": "QEMU TCG x86_64 offline. No graphics or production inference weights.",
+    "inputs": 746,
+    "manifest": "f8a985677bdf913b5e0ce69f06cc5d1b3fe5fdc2ac0faf4056eb0c4cf19852e4",
+    "verificationRoot": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d",
+    "verifier": "936eb09aa27707760768cb6b0634d67b7d6f2cb1ee0ffad7f9e2812d6468777b",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "timings": "In-guest copies use 360 s for xl run and 600 s for xl build. Package timeout defaults unchanged.",
+    "ortRetry": {
+      "manifest": "0d9c298ff55bff98dc122400bf1498a9c37982597ec1d45d804a489b9e34a6bb",
+      "inputs": 21,
+      "verifier": "9a4f0dd2befd2b54579f76b13165b9c267af40949b6466770a344e17c152b8e6",
+      "log": "2fb903de8f2fe51942cb18c90eece04cb5a630fa35b3a3816c56356694b1cfff",
+      "exit": 0,
+      "explanation": "The optional ONNX C probe initially passed two XRT defines to runtime.c which defines them itself. GCC rejected the duplicate defines. Compiled runtime.c separately and ran the same package batch count check with strict GCC, ASan and UBSan."
+    },
+    "log": "720773d166d7f278ce67560f5fdafc198b165b845bde9e74903fe4158e80a811",
+    "combinedExit": 1,
+    "failed": [
+      "onnxruntime"
+    ],
+    "packageGateExits": {
+      "dinov3": 0,
+      "xfeat": 0
+    },
+    "recheckedSeparately": [
+      "onnxruntime"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/dinov3-xfeat-guards/package.patch": "c2e06d41ce79aa8320c9866cb2657e283769e6bb593d9e413c39ae22a6dcea41"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
