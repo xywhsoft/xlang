@@ -1,0 +1,351 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "before": "b18e8d6fea72e3b74f3343e887afd5069a5349feaafbd3452b99c9d2ef097cee",
+  "after": "7a2d41f26731c5cd03736df290415337a905297201d4f1f83de54c52e2040c0d",
+  "changed": {
+    "extlibs/clipboard/clipboard_native.c": [
+      "1a2abbeff7482d05f94e737dd519c4e273bd95c0abe565cfff5b577b735a732a",
+      "9f596f99c96b38209a88e9fec6dfaf02dd1c34acfe9d8b4fec741a171748257b"
+    ],
+    "extlibs/clipboard/test/test_clipboard.c": [
+      "454ec9725823b4a0ff33e5e387f475524c34fd4fd1fddb880c2c034bd91d0cf1",
+      "77248fd7db646c0cebcd8dac5ef7d5279d2ff108d760d198f7359bbc7ef46dbc"
+    ],
+    "extlibs/clipboard/test/readonly.xl": [
+      "042968c6af2a2a70e043beba14fbb844c8eca830988e8983483dbc5dc8c49b43",
+      "d901040d2219c4c337052a8fc99f32db07e2978cbb9046db89793e046d41edd9"
+    ],
+    "extlibs/clipboard/README.md": [
+      "e4486c3eaafc89829b4c580b57e26f59f4df8d630213357bffceeb2863c083d4",
+      "f3d9cdb0470994cae2133ff81f7a5b9c34d81a36f2061a1e44ebcd0a61f5202f"
+    ],
+    "extlibs/clipboard/test/test_graphic_snapshot.c": [
+      "085e4adc34f6aee60f1867b5997f65bbd1abea74e5bbc11a5dff41747ebc8834",
+      "ea59e5002d527888da86195ce2abc883212300f09d2f2b6ebb08e0206721de31"
+    ],
+    "extlibs/clipboard/test/file_pack.c": [
+      "e3ea4a59aeefa46ac8466949969ad713dc52c053c14d7151f75261307fa36ce3",
+      "d2fb563558cb29ecba51431f0bf1d19dbdadc248b4cfdb236e3ec2379c36296f"
+    ],
+    "extlibs/clipboard/test/context_lifecycle.c": [
+      "f9317c394dcc2d656576741337dbd0a2efad78d1530def6ad36e298b119aeb54",
+      "4dcc40ccc41be16252bed9670ce2321bcd20bf1a87c2dff66c6d94a7db1f3328"
+    ],
+    "extlibs/clipboard/test/isolated_runner.c": [
+      "3daeb80542bef799c67b291e7d027315174190c46efde14519e9614f00832531",
+      "97dc139e40b38f0742d3fe2f822b7abcdeaf1118964d70545d2ef181064ccb88"
+    ],
+    "extlibs/clipboard/test/isolated_station.h": [
+      null,
+      "dc53d185c5e40a493c15917fdde9952c5d6797802dd5f2ae2269c3dd8f9cafdd"
+    ]
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "release/win_x64/examples/extlibs/system/clipboard.xl": "275c1f2563a663b852e5dec0ef128d5b9e26deb1d271a5efd6417c6687b8b20c",
+    "examples/learn/extlibs/clipboard/01_label_known_clipboard_formats.xl": "53039a72684fb8ebfb035d6a2f3a6daf7182350a236f4e5bb248fc7bc8be8b01"
+  },
+  "catalog": {
+    "catalog": "79e36b404280693283223e88f53fa51109396ac3102cf60551e3c02953534751",
+    "index": "d504fd3945e8753c31b1d70cfebbbea442102c55b5b464f1c4e07c220dc7f39d",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/clipboard/README.md"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/clipboard-errors/package.patch": "86562f402a3a8638d2847befc83649db5830002a029245f8a5a8abde4e46fb4c"
+  },
+  "patchVerification": "Reapplied the package patch to saved inputs and compared the outputs byte for byte to both the candidate and installed trees. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8.",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/clipboard",
+  "scope": "Windows clipboard text and registered name conversion errors, five display format names and per-process test isolation. No backend changes for other platforms.",
+  "windows": {
+    "original": {
+      "report": "d6814ed8c63ad73d2827319048d5f0da3ae060f6462ca5126a3ffd35834db69d",
+      "inputs": 42,
+      "checks": 54,
+      "exit": 0,
+      "log": "e4e46de7ca19683aef0dc19144aecd97f9754d3658b8490ca2806167a0fc3664",
+      "seconds": 284.828,
+      "generatedPrototypes": 26,
+      "standalone": 11,
+      "flsSlots": 4065,
+      "isolationUpdate": false
+    },
+    "fixed": {
+      "report": "d651e01ab79ab4c4aa92d19fe9d54a2f17956970857f3722f8a1c873551e5887",
+      "inputs": 42,
+      "checks": 22,
+      "exit": 1,
+      "log": "fb3e89a109dce4feeec596c1a9da15099f0bd3dc6b7cb819f7a1316e2ba6b591",
+      "seconds": 156.266,
+      "failure": "Before isolation fix the invalid file list child passed, but the outer runner detected changed clipboard text during a parallel gate. Not counted as a pass.",
+      "isolationUpdate": false
+    },
+    "source": {
+      "report": "1474a6dcc37a3673380e255674de2722073a60b6d4310e6a85b4a80068cfb6c5",
+      "inputs": 42,
+      "checks": 54,
+      "exit": 0,
+      "log": "d46741a19c4c6eae67fd71c7ddef454111e33a9589fbfa227bcbeeb6a95d30bd",
+      "seconds": 255.75,
+      "generatedPrototypes": 26,
+      "standalone": 11,
+      "flsSlots": 4065,
+      "isolationUpdate": false
+    },
+    "separate-fixed": {
+      "report": "7ed85a1bda63cb3205b18f39e330b6badafd7faaad9d2a4d59f59fc011f5eef1",
+      "inputs": 43,
+      "checks": 54,
+      "exit": 0,
+      "log": "023bdcb10ff8dcff80e5473994e939c8a8d46516a1306af455524c4cac042c9f",
+      "seconds": 288.469,
+      "generatedPrototypes": 26,
+      "standalone": 11,
+      "flsSlots": 4065,
+      "isolationUpdate": true
+    },
+    "separate-source": {
+      "report": "f6a3f3a4bc83ed264955a77ce4407ab7fa85c26cc3fd48ed747baf1651938610",
+      "inputs": 43,
+      "checks": 54,
+      "exit": 0,
+      "log": "cf7427f20ee5c593bdf16e1a224a8c35ef9f4b70f2e6395c3358e0de549bbe44",
+      "seconds": 299.094,
+      "generatedPrototypes": 26,
+      "standalone": 11,
+      "flsSlots": 4065,
+      "isolationUpdate": true
+    },
+    "installed": {
+      "report": "6f50a393e3f8e4ceebce48c4d60f4b3b1933982533ba82f15f2da2bea6b2420f",
+      "inputs": 43,
+      "checks": 54,
+      "exit": 0,
+      "log": "20fa7acc182c4106f3d16f8a72ab8b9b623e17b5e68da7a9eb4787027488420e",
+      "seconds": 211.188,
+      "generatedPrototypes": 26,
+      "standalone": 11,
+      "flsSlots": 4065,
+      "isolationUpdate": true
+    }
+  },
+  "regression": {
+    "preFix": [
+      "text 0: trigger=1 result= error=",
+      "text 1: trigger=0 result=probe-测试 error=",
+      "text 2: trigger=0 result=probe-测试 error=",
+      "text 3: trigger=0 result=probe-测试 error=",
+      "bad utf8: clipboard: operation failed",
+      "format 128 -> FORMAT_128",
+      "format 129 -> FORMAT_129",
+      "format 130 -> FORMAT_130",
+      "format 131 -> FORMAT_131",
+      "format 142 -> FORMAT_142",
+      "format 143 -> FORMAT_143",
+      "format fault 0: clipboard: out of memory",
+      "format fault 1: clipboard: invalid input or data",
+      "format fault 2: clipboard: out of memory",
+      "format fault 3: clipboard: out of memory",
+      "format fault 4: ",
+      "format fault 5: ",
+      "clipboard isolated C: PASS"
+    ],
+    "postFix": [
+      "text 0: trigger=1 result= error=clipboard: out of memory",
+      "text 1: trigger=0 result=probe-测试 error=",
+      "text 2: trigger=0 result=probe-测试 error=",
+      "text 3: trigger=0 result=probe-测试 error=",
+      "bad utf8: clipboard: invalid input or data",
+      "format 128 -> CF_OWNERDISPLAY",
+      "format 129 -> CF_DSPTEXT",
+      "format 130 -> CF_DSPBITMAP",
+      "format 131 -> CF_DSPMETAFILEPICT",
+      "format 142 -> CF_DSPENHMETAFILE",
+      "format 143 -> FORMAT_143",
+      "format fault 0: clipboard: out of memory",
+      "format fault 1: clipboard: out of memory",
+      "format fault 2: clipboard: out of memory",
+      "format fault 3: clipboard: out of memory",
+      "format fault 4: ",
+      "format fault 5: ",
+      "clipboard isolated C: PASS"
+    ],
+    "station": [
+      "same session-default name = 1",
+      "exclusive default created = 0, error = 183",
+      "different from session default = 1"
+    ],
+    "explanation": "The old registered format conversion masked allocation failures. Text conversion left no error on an allocation failure. Verify immediate error, retry, malformed UTF-8, empty text, four format failure sites and ownership. Parallel gates use exclusive window stations. Windows references are confined to the installed SDKs and the documented API.",
+    "logs": {
+      "isolator": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 6.891
+      },
+      "station-build": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 8.344
+      },
+      "station": {
+        "exit": 0,
+        "log": "fdae9072d07034b2dc4617a2b481ebac5ff8746fbdc5b5584be495c2100a32d3",
+        "seconds": 0.515
+      },
+      "old-compile": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 18.11
+      },
+      "old-test": {
+        "exit": 0,
+        "log": "33430ebfde63597c5bab72cf229d768fe60fbf502611bc6fe7e22fb023c8e102",
+        "seconds": 0.312
+      },
+      "new-compile": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 22.468
+      },
+      "new-test": {
+        "exit": 0,
+        "log": "047c2c02b4f4d5b43a20f0188af529e0ca327be934fe0731421a1fd26af020fc",
+        "seconds": 0.657
+      },
+      "negative-compile": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 25.593
+      },
+      "negative-test": {
+        "exit": 1,
+        "log": "639bad12d8cdf1a068f70701b4c738552154120ce86827a302a426850cbf88b9",
+        "seconds": 0.375
+      },
+      "positive-compile": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 18.938
+      },
+      "positive-test": {
+        "exit": 0,
+        "log": "5fa7daf88d2957fce532c9a85d794f8851fb7f5e0041992dbeace65498b145a5",
+        "seconds": 0.671
+      }
+    },
+    "supplementalProbes": {
+      "diag.c": "b8f28d9a029390a171c61cde142b45fbd3f3790b8734979f8567766627263564",
+      "station.c": "b108c65661925e74c897832475ee239d8547709e3a489188ec91cc46710fc756"
+    },
+    "stationApi": "https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-createwindowstationw"
+  },
+  "exercises": {
+    "old-lesson": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d"
+    },
+    "old-formats": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "a5a7fbe486631df0ede221c5cba8b7f6d36dd8cacac3487ab3a0376d3d03d54d",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "a5a7fbe486631df0ede221c5cba8b7f6d36dd8cacac3487ab3a0376d3d03d54d"
+    },
+    "fixed-lesson": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d"
+    },
+    "fixed-formats": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "cd8b27a0b07e9f74b7f511ef34f1c16638359a2783085a711bd5d7e8c3239ae7",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "cd8b27a0b07e9f74b7f511ef34f1c16638359a2783085a711bd5d7e8c3239ae7"
+    },
+    "source-lesson": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d"
+    },
+    "source-formats": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "cd8b27a0b07e9f74b7f511ef34f1c16638359a2783085a711bd5d7e8c3239ae7",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "cd8b27a0b07e9f74b7f511ef34f1c16638359a2783085a711bd5d7e8c3239ae7"
+    },
+    "installed-lesson": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "1667b906110b16aea4ffdf515fd45bc314f0f5e7e875069c00313fdb549ba45d"
+    },
+    "installed-formats": {
+      "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+      "jit": "cd8b27a0b07e9f74b7f511ef34f1c16638359a2783085a711bd5d7e8c3239ae7",
+      "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exe": "cd8b27a0b07e9f74b7f511ef34f1c16638359a2783085a711bd5d7e8c3239ae7"
+    }
+  },
+  "sdk": {
+    "D:/software/w64devkit/include/winuser.h": "f4f0b3305a46afd7f477843ee2a2fbbe370c3b8218f0005e6e12e4709ddbc788",
+    "res/tcc/win64/x86_64/include/winapi/winuser.h": "6ab2c6bc534de687eca031b6fd2d7ea985caf4cbde410f7b125beed9c13942b5"
+  },
+  "formatIds": {
+    "1": "CF_TEXT",
+    "2": "CF_BITMAP",
+    "3": "CF_METAFILEPICT",
+    "4": "CF_SYLK",
+    "5": "CF_DIF",
+    "6": "CF_TIFF",
+    "7": "CF_OEMTEXT",
+    "8": "CF_DIB",
+    "9": "CF_PALETTE",
+    "10": "CF_PENDATA",
+    "11": "CF_RIFF",
+    "12": "CF_WAVE",
+    "13": "CF_UNICODETEXT",
+    "14": "CF_ENHMETAFILE",
+    "15": "CF_HDROP",
+    "16": "CF_LOCALE",
+    "17": "CF_DIBV5",
+    "128": "CF_OWNERDISPLAY",
+    "129": "CF_DSPTEXT",
+    "130": "CF_DSPBITMAP",
+    "131": "CF_DSPMETAFILEPICT",
+    "142": "CF_DSPENHMETAFILE"
+  },
+  "limits": [
+    "Windows x64 only. No interactive user clipboard read or written. Display format labels do not imply snapshot support for those formats.",
+    "The fallback for accounts unable to name a station waits up to about 15 seconds for exclusive creation. This machine tested exclusive contention but not a separate non-administrator account.",
+    "The installed compiler is untouched. The full delivery checker still reports the pre-existing xl.exe digest difference."
+  ]
+}

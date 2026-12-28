@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localClipboardErrors": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-clipboard-errors-20261228.json",
+    "provenanceSha256": "647567fdebf98b33a0183c975b8a521408bf364b2944ade5f883f49af9fecf01",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localColorHue": {
     "date": "2026-12-28",
     "platform": "win_x64",

@@ -1,0 +1,263 @@
+diff --git a/extlibs/clipboard/clipboard_native.c b/extlibs/clipboard/clipboard_native.c
+--- a/extlibs/clipboard/clipboard_native.c
++++ b/extlibs/clipboard/clipboard_native.c
+@@ -264,7 +264,7 @@
+ 	DWORD code = GetLastError();
+ 	(void)op;
+ 	errno = code == ERROR_NOT_ENOUGH_MEMORY ? ENOMEM :
+-		(code == ERROR_INVALID_PARAMETER ? EINVAL :
++		((code == ERROR_INVALID_PARAMETER || code == ERROR_NO_UNICODE_TRANSLATION) ? EINVAL :
+ 		(code == ERROR_FILE_NOT_FOUND ? ENOENT : EIO));
+ }
+ 
+@@ -412,11 +412,14 @@
+ 
+ static char* xclip_wide_to_utf8(const wchar_t* src)
+ {
++	char* out;
+ 	if ( src == NULL ) {
+ 		xclip_set_error("wide text is null");
+ 		return NULL;
+ 	}
+-	return xrtUtf16To8((const uint16*)src, NULL);
++	out = xrtUtf16To8((const uint16*)src, NULL);
++	if ( out == NULL ) xclip_set_xrt_error();
++	return out;
+ }
+ 
+ static char* xclip_multibyte_to_utf8(const char* src, UINT code_page)
+@@ -468,6 +471,11 @@
+ 	case CF_HDROP: return "CF_HDROP";
+ 	case CF_LOCALE: return "CF_LOCALE";
+ 	case CF_DIBV5: return "CF_DIBV5";
++	case CF_OWNERDISPLAY: return "CF_OWNERDISPLAY";
++	case CF_DSPTEXT: return "CF_DSPTEXT";
++	case CF_DSPBITMAP: return "CF_DSPBITMAP";
++	case CF_DSPMETAFILEPICT: return "CF_DSPMETAFILEPICT";
++	case CF_DSPENHMETAFILE: return "CF_DSPENHMETAFILE";
+ 	default: return NULL;
+ 	}
+ }
+@@ -500,7 +508,6 @@
+ 		if ( length > 0 ) {
+ 			name = xclip_wide_to_utf8(wide);
+ 			xrtFree(wide);
+-			if ( name == NULL ) xclip_set_error("invalid clipboard format name");
+ 			return name;
+ 		}
+ 		xrtFree(wide);
+diff --git a/extlibs/clipboard/README.md b/extlibs/clipboard/README.md
+--- a/extlibs/clipboard/README.md
++++ b/extlibs/clipboard/README.md
+@@ -46,6 +46,12 @@
+ 
+ ## 当前约定
+ 
++- 标准格式名称包括 `CF_OWNERDISPLAY`、`CF_DSPTEXT`、`CF_DSPBITMAP`、
++  `CF_DSPMETAFILEPICT` 和 `CF_DSPENHMETAFILE`。识别名称不表示支持复制该格式。
++  未知正编号仍显示为 `FORMAT_编号`。
++- 读取 Unicode 文本得到空串时，请立即检查 `last_error()`。转换缓冲分配
++  失败返回内存不足，非法 UTF-8 输入返回参数错误，重试成功后错误清空。
++
+ - 输入字符串与路径固定为 UTF-8；无效 UTF-8 不回退到本地代码页。读取传统 `CF_TEXT`/`CF_OEMTEXT` 时，按 Windows 声明的代码页解码后转成 UTF-8。
+ - 注册格式名通过 Win32 Unicode 接口读取，再完整转换为 UTF-8；`format_name`、`formats` 和 `formats_json` 不使用固定 256 字节结果缓冲。过长名称超过受支持上限时显式失败，不静默截断。
+ - XLang 的 `set_text`、`register_format`、`set_file`、`set_image`、`save_image` 在进入 NUL 终止的 C 接口前拒绝内嵌 NUL，抛 `ValueError`，不会把前缀当作完整输入写入。`set_files` 使用长度感知的 `xvalue` 路径，含 NUL 项返回 false。C 入口仍遵循 C 字符串的 NUL 终止约定。
+@@ -64,7 +70,8 @@
+ powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/clipboard/test/check.ps1
+ ```
+ 
+-门禁在独立 Windows window station 中运行剪贴板用例，不读写交互桌面的剪贴板。它覆盖严格 GCC、UTF-8/中文路径、文本和文件列表、120 字符中文格式名、真实 `CF_HDROP` 结构、`CF_BITMAP`/`CF_ENHMETAFILE`/`CF_METAFILEPICT` 快照与重复恢复、GDI 句柄与 FLS 槽、BMP 往返、26 个生成 C 原型以及双语 JIT/AOT。测试故障注入不随包进入生产配置。失败保留报告，`-SkipAot` 只用于聚焦开发。范例路径和预期输出见 [双语范例说明](examples/README.md)。
++门禁为每个测试进程创建独立的 Windows 窗口站，不读写交互桌面的剪贴板。
++无法指定名称时最多等待约 15 秒以独占默认窗口站，无法独占则停止测试。它覆盖严格 GCC、UTF-8/中文路径、文本和文件列表、120 字符中文格式名、真实 `CF_HDROP` 结构、`CF_BITMAP`/`CF_ENHMETAFILE`/`CF_METAFILEPICT` 快照与重复恢复、GDI 句柄与 FLS 槽、BMP 往返、26 个生成 C 原型以及双语 JIT/AOT。测试故障注入不随包进入生产配置。失败保留报告，`-SkipAot` 只用于聚焦开发。范例路径和预期输出见 [双语范例说明](examples/README.md)。
+ 
+ 两份 C 范例可直接使用 `xl run` 或 `xl build`，不必手动添加头路径、包源码和 Windows 链接库。`basic_c.c` 只读取能力与格式信息；`snapshot_c.c` 会改写剪贴板，务必在隔离桌面测试。包门禁使用独立 window station 分别运行 JIT 与构建产物，并验证恢复后的内容。
+ 
+diff --git a/extlibs/clipboard/test/context_lifecycle.c b/extlibs/clipboard/test/context_lifecycle.c
+--- a/extlibs/clipboard/test/context_lifecycle.c
++++ b/extlibs/clipboard/test/context_lifecycle.c
+@@ -1,4 +1,4 @@
+-#include <windows.h>
++#include "isolated_station.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include "xl.h"
+@@ -38,7 +38,7 @@
+     int initial, plain, imported;
+     int i;
+     if (argc != 4) return 2;
+-    HWINSTA station = CreateWindowStationW(NULL, 0, WINSTA_ALL_ACCESS, NULL);
++    HWINSTA station = xclip_test_station();
+     if (!station || !SetProcessWindowStation(station)) return 3;
+     HDESK desktop = CreateDesktopW(L"clipboard-lifecycle", NULL, NULL, 0, GENERIC_ALL, NULL);
+     if (!desktop || !SetThreadDesktop(desktop)) return 3;
+diff --git a/extlibs/clipboard/test/file_pack.c b/extlibs/clipboard/test/file_pack.c
+--- a/extlibs/clipboard/test/file_pack.c
++++ b/extlibs/clipboard/test/file_pack.c
+@@ -1,6 +1,6 @@
+ /* 在隔离剪贴板验证尺寸、顺序、双 NUL 和 XRT 临时分配数。 */
+ #include "clipboard.h"
+-#include <windows.h>
++#include "isolated_station.h"
+ #include <shellapi.h>
+ #include <shlobj.h>
+ #include <stdio.h>
+@@ -40,7 +40,7 @@
+ 
+ int main(int argc, char** argv)
+ {
+-    HWINSTA station = CreateWindowStationW(NULL, 0, WINSTA_ALL_ACCESS, NULL);
++    HWINSTA station = xclip_test_station();
+     CHECK(station && SetProcessWindowStation(station));
+     HDESK desktop = CreateDesktopW(L"clipboard-pack", NULL, NULL, 0, GENERIC_ALL, NULL);
+     CHECK(desktop && SetThreadDesktop(desktop));
+diff --git a/extlibs/clipboard/test/isolated_runner.c b/extlibs/clipboard/test/isolated_runner.c
+--- a/extlibs/clipboard/test/isolated_runner.c
++++ b/extlibs/clipboard/test/isolated_runner.c
+@@ -1,4 +1,4 @@
+-#include <windows.h>
++#include "isolated_station.h"
+ #include <fcntl.h>
+ #include <io.h>
+ #include <stdio.h>
+@@ -54,7 +54,7 @@
+         !wide_from_utf8(argv[3], directory, 512)) return 2;
+ 
+     /* 每个测试进程独占一个 window station 和剪贴板。 */
+-    HWINSTA station = CreateWindowStationW(NULL, 0, WINSTA_ALL_ACCESS, NULL);
++    HWINSTA station = xclip_test_station();
+     if (!station || !SetProcessWindowStation(station)) return 3;
+     HDESK desktop = CreateDesktopW(L"clipboard-test", NULL, NULL, 0,
+                                     GENERIC_ALL, NULL);
+diff --git a/extlibs/clipboard/test/isolated_station.h b/extlibs/clipboard/test/isolated_station.h
+new file mode 100644
+--- /dev/null
++++ b/extlibs/clipboard/test/isolated_station.h
+@@ -0,0 +1,28 @@
++#ifndef XCLIP_TEST_STATION_H
++#define XCLIP_TEST_STATION_H
++
++#include <windows.h>
++#include <wchar.h>
++
++/* 同一登录会话内，默认名称可能指向另一个测试的窗口站。
++   只接受新建实例，避免改动其他进程持有的剪贴板。 */
++static HWINSTA xclip_test_station(void)
++{
++    wchar_t name[64];
++    int n = swprintf(name, sizeof(name) / sizeof(name[0]),
++                     L"xlang-clipboard-%lu-%lu",
++                     (unsigned long)GetCurrentProcessId(), (unsigned long)GetTickCount());
++    if (n <= 0 || (size_t)n >= sizeof(name) / sizeof(name[0])) return NULL;
++    HWINSTA station = CreateWindowStationW(name, CWF_CREATE_ONLY, WINSTA_ALL_ACCESS, NULL);
++    if (station) return station;
++
++    /* 无权指定名称时，等待独占默认站。超时后退出，不连接已有站。 */
++    for (int attempt = 0; attempt < 300; ++attempt) {
++        station = CreateWindowStationW(NULL, CWF_CREATE_ONLY, WINSTA_ALL_ACCESS, NULL);
++        if (station || GetLastError() != ERROR_ALREADY_EXISTS) return station;
++        Sleep(50);
++    }
++    return NULL;
++}
++
++#endif
+diff --git a/extlibs/clipboard/test/readonly.xl b/extlibs/clipboard/test/readonly.xl
+--- a/extlibs/clipboard/test/readonly.xl
++++ b/extlibs/clipboard/test/readonly.xl
+@@ -3,6 +3,12 @@
+ func main(...) as int
+     assert clipboard.available()
+     assert clipboard.format_name(13) == "CF_UNICODETEXT"
++    assert clipboard.format_name(128) == "CF_OWNERDISPLAY"
++    assert clipboard.format_name(129) == "CF_DSPTEXT"
++    assert clipboard.format_name(130) == "CF_DSPBITMAP"
++    assert clipboard.format_name(131) == "CF_DSPMETAFILEPICT"
++    assert clipboard.format_name(142) == "CF_DSPENHMETAFILE"
++    assert clipboard.format_name(143) == "FORMAT_143"
+     assert clipboard.format_name(0) == ""
+     assert clipboard.last_error() != ""
+     assert clipboard.count_formats() >= 0
+diff --git a/extlibs/clipboard/test/test_clipboard.c b/extlibs/clipboard/test/test_clipboard.c
+--- a/extlibs/clipboard/test/test_clipboard.c
++++ b/extlibs/clipboard/test/test_clipboard.c
+@@ -1,4 +1,4 @@
+-#include <windows.h>
++#include "isolated_station.h"
+ #include <stdio.h>
+ #include <string.h>
+ 
+@@ -117,7 +117,7 @@
+     }
+     CHECK(xrtMemDebugEnable(true));
+     /* 单独的 window station 有自己的剪贴板，不碰交互桌面的内容。 */
+-    HWINSTA station = CreateWindowStationW(NULL, 0, WINSTA_ALL_ACCESS, NULL);
++    HWINSTA station = xclip_test_station();
+     if (!station || !SetProcessWindowStation(station)) {
+         fprintf(stderr, "isolated station: %lu\n", (unsigned long)GetLastError());
+         return 1;
+@@ -164,6 +164,25 @@
+     CHECK(value_equals(x_clipboard_get_text(), "你好-clipboard"));
+     CHECK(x_clipboard_count_formats() > 0);
+     CHECK(value_contains(x_clipboard_formats_json(), "CF_UNICODETEXT"));
++
++    /* 空文本与转换失败都可能返回空串，调用方依靠错误类别区分。 */
++    CHECK(xrtMemDebugFailAfter(0u));
++    xvalue* failed_read = x_clipboard_get_text();
++    const char* read_error = x_clipboard_last_error();
++    int read_triggered = xrtMemDebugFailTriggered();
++    xrtMemDebugFailClear();
++    CHECK(read_triggered && value_equals(failed_read, ""));
++    CHECK(strcmp(read_error, "clipboard: out of memory") == 0);
++    xrtClearError();
++    CHECK(value_equals(x_clipboard_get_text(), "你好-clipboard"));
++    CHECK(x_clipboard_last_error()[0] == '\0');
++    CHECK(!x_clipboard_set_text("\xc0\x80"));
++    CHECK(strcmp(x_clipboard_last_error(), "clipboard: invalid input or data") == 0);
++    CHECK(value_equals(x_clipboard_get_text(), "你好-clipboard"));
++    CHECK(x_clipboard_set_text(""));
++    CHECK(value_equals(x_clipboard_get_text(), ""));
++    CHECK(x_clipboard_last_error()[0] == '\0');
++    CHECK(x_clipboard_set_text("你好-clipboard"));
+ 
+     /* UTF-8 转换缓冲分配失败时，不能清空已有剪贴板内容。 */
+     CHECK(xrtMemDebugFailAfter(0u));
+@@ -235,6 +254,13 @@
+     CHECK(memcmp(first.Data, "C:\\测试\\file.txt", first.Size) == 0);
+     xrtValueRelease(files);
+ 
++    CHECK(value_equals(x_clipboard_format_name(CF_OWNERDISPLAY), "CF_OWNERDISPLAY"));
++    CHECK(value_equals(x_clipboard_format_name(CF_DSPTEXT), "CF_DSPTEXT"));
++    CHECK(value_equals(x_clipboard_format_name(CF_DSPBITMAP), "CF_DSPBITMAP"));
++    CHECK(value_equals(x_clipboard_format_name(CF_DSPMETAFILEPICT), "CF_DSPMETAFILEPICT"));
++    CHECK(value_equals(x_clipboard_format_name(CF_DSPENHMETAFILE), "CF_DSPENHMETAFILE"));
++    CHECK(value_equals(x_clipboard_format_name(143), "FORMAT_143"));
++
+     int64_t custom = x_clipboard_register_format("xlang.clipboard.test");
+     CHECK(custom > 0);
+     xvalue* format_name = x_clipboard_format_name(custom);
+@@ -276,6 +302,7 @@
+             ++format_successes;
+         } else {
+             CHECK(triggered);
++            CHECK(strcmp(x_clipboard_last_error(), "clipboard: out of memory") == 0);
+             ++format_failures;
+         }
+         xrtValueRelease(candidate);
+diff --git a/extlibs/clipboard/test/test_graphic_snapshot.c b/extlibs/clipboard/test/test_graphic_snapshot.c
+--- a/extlibs/clipboard/test/test_graphic_snapshot.c
++++ b/extlibs/clipboard/test/test_graphic_snapshot.c
+@@ -1,4 +1,4 @@
+-#include <windows.h>
++#include "isolated_station.h"
+ #include <stdio.h>
+ #include <string.h>
+ 
+@@ -113,7 +113,7 @@
+ int main(void)
+ {
+     /* 独立 window station 的剪贴板与当前交互桌面隔离。 */
+-    HWINSTA station = CreateWindowStationW(NULL, 0, WINSTA_ALL_ACCESS, NULL);
++    HWINSTA station = xclip_test_station();
+     HDESK desktop;
+     CHECK(station != NULL && SetProcessWindowStation(station));
+     desktop = CreateDesktopW(L"clipboard-graphics-test", NULL, NULL, 0,
