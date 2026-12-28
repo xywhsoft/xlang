@@ -48,12 +48,16 @@ def source_package(name, packages, spec):
             "examples": len(list((package / "examples").rglob("*.xl")))}
 
 
-def copy_example(source, destination):
-    destination.parent.mkdir(parents=True, exist_ok=True)
+def example_bytes(source):
     data = source.read_bytes()
     if source.suffix in (".xl", ".md", ".c", ".h"):
         data = data.replace(b"\r\n", b"\n")
-    destination.write_bytes(data)
+    return data
+
+
+def copy_example(source, destination):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(example_bytes(source))
 
 
 def lessons(destination, specs):

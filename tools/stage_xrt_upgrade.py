@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from check_xrt_http_c import FILES as HTTP_C
 from check_xrt_package_inputs import ROOT, member, read
 from eco_packages import XRT_BINDINGS, digest
-from stage_xrt_distribution import save
+from stage_xrt_distribution import example_bytes, save
 from stage_xrt_examples import COMPANIONS, IMPORTS, REWRITES, stage as stage_examples
 from stage_xrt_volc import DEPENDENTS, migrate as migrate_volc
 
@@ -77,20 +77,51 @@ def check_graph(before, after):
     return pending
 
 
-def merge_catalog(old, updates):
-    """Match existing paths, retaining order, metadata and non-XRT lessons."""
+def check_additions(rows, source, installed):
+    """Accept only new course files that agree with the repository and have a free slot."""
+    authored = ROOT / "examples/learn"
+    catalog = read(authored / "catalog.json")
+    expected = {row["path"]: row for row in catalog["lessons"]}
+    if len(expected) != len(catalog["lessons"]):
+        raise ValueError("duplicate lesson path in source catalog")
+    occupied = {p.relative_to(installed).as_posix().casefold() for p in installed.rglob("*")}
+    for row in rows:
+        key = row["path"]
+        if expected.get(key) != row:
+            raise ValueError(f"unreviewed new XRT lesson: {key}")
+        files = [(Path(key).parent / extra).as_posix() for extra in row.get("files", [])]
+        for name in [key, *files]:
+            kit_file = member(source, name)
+            if kit_file.read_bytes() != example_bytes(member(authored, name)):
+                raise ValueError(f"new XRT lesson content differs: {name}")
+            if name.casefold() in occupied:
+                raise ValueError(f"new XRT lesson would overwrite an existing file: {name}")
+
+
+def merge_catalog(old, updates, *, source=None, installed=None):
+    """Preserve existing order and unrelated metadata. Add verified lessons in kit order."""
     if old["schema"] != updates["schema"]:
         raise ValueError("incompatible lesson catalog schema")
     rows = {r["path"]: r for r in updates["lessons"]}
     paths = {r["path"] for r in old["lessons"]}
-    if len(paths) != len(old["lessons"]) or len(rows) != len(updates["lessons"]):
+    occupied = {key.casefold() for key in paths}
+    if (len(occupied) != len(old["lessons"])
+            or len({key.casefold() for key in rows}) != len(updates["lessons"])):
         raise ValueError("duplicate lesson path")
     targets = {r["path"] for r in old["lessons"] if r.get("extension", {}).get("name") in REPLACED}
-    if targets != rows.keys():
-        raise ValueError(f"review changed XRT lessons: {sorted(targets ^ rows.keys())}")
-    if any(row["extension"]["name"] not in XRT_BINDINGS for row in rows.values()):
+    missing = targets - rows.keys()
+    conflicts = {key for key in rows if key.casefold() in occupied and key not in targets}
+    if missing or conflicts:
+        raise ValueError(f"review changed XRT lessons: {sorted(missing | conflicts)}")
+    if any(row.get("extension", {}).get("name") not in XRT_BINDINGS for row in rows.values()):
         raise ValueError("unknown migrated lesson package")
-    return {**old, "lessons": [rows.get(row["path"], row) for row in old["lessons"]]}
+    additions = [row for key, row in rows.items() if key not in paths]
+    if additions:
+        if source is None or installed is None:
+            raise ValueError("review changed XRT lessons before adding files")
+        check_additions(additions, source, installed)
+    merged = [rows.get(row["path"], row) for row in old["lessons"]]
+    return {**old, "lessons": merged + additions}
 
 
 def rewrite_index(path, text):
@@ -103,7 +134,11 @@ def examples(kit, legacy, runtime, report):
     check_http_c(legacy / "examples/http_apps", source / "http_apps")
     shutil.copytree(legacy / "examples", target)
     catalog = Path("learn/catalog.json")
-    merged = merge_catalog(read(target / catalog), read(source / catalog))
+    updates = read(source / catalog)
+    if len(updates["lessons"]) != report["lessons"]:
+        raise ValueError("kit lesson count changed")
+    merged = merge_catalog(read(target / catalog), updates,
+                           source=source / "learn", installed=target / "learn")
     save(target / catalog, merged)
     # The input SDK may have changed since the kit was assembled.
     with TemporaryDirectory(dir=runtime.parent) as scratch:
@@ -112,7 +147,7 @@ def examples(kit, legacy, runtime, report):
         for item in report["migrated"] + report["companions"]:
             if member(source / "extlibs", item).read_bytes() != member(staged, item).read_bytes():
                 raise ValueError(f"kit example differs from the current migration of {item}")
-    for row in read(source / catalog)["lessons"]:
+    for row in updates["lessons"]:
         member(source / "learn", row["path"])
         spec = row["extension"]
         package = read(runtime / "extlibs" / spec["name"] / "xlang.package.json")

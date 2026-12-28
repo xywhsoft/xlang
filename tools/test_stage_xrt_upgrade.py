@@ -3,6 +3,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from stage_xrt_distribution import save
 from stage_xrt_upgrade import HTTP_C, check_graph, check_http_c, merge_catalog, upgrade
@@ -28,6 +29,54 @@ class CatalogTests(unittest.TestCase):
                      [dict(self.row, extension=dict(name="other"))]):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 merge_catalog(self.old, dict(schema=1, lessons=rows))
+
+    def test_case_alias_in_catalog_conflicts_even_without_installed_file(self):
+        alias = dict(path="INTRO.xl", extension=dict(name="xmqtt"))
+        with self.assertRaisesRegex(ValueError, "INTRO.xl"):
+            merge_catalog(self.old, dict(schema=1, lessons=[self.row, alias]))
+        duplicate = dict(self.old, lessons=self.old["lessons"] + [dict(path="Intro.xl")])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            merge_catalog(duplicate, self.updates)
+
+    def test_new_lessons_need_reviewed_catalog_and_unoccupied_files(self):
+        extra = dict(path="extlibs/mqtt/04.xl", extension=dict(name="xmqtt"), files=["data.txt"])
+        updates = dict(schema=1, lessons=[self.row, extra])
+        with TemporaryDirectory() as temp, patch("stage_xrt_upgrade.ROOT", Path(temp)):
+            root = Path(temp)
+            source, installed = root / "kit", root / "installed"
+            authored = root / "examples/learn"
+            for folder in (source, installed, authored):
+                (folder / "extlibs/mqtt").mkdir(parents=True)
+            save(authored / "catalog.json", updates)
+            (authored / extra["path"]).write_bytes(b"import xmqtt\r\n")
+            (source / extra["path"]).write_bytes(b"import xmqtt\n")
+            for folder in (source, authored):
+                (folder / "extlibs/mqtt/data.txt").write_bytes(b"abc")
+
+            def merge(rows=updates):
+                return merge_catalog(self.old, rows, source=source, installed=installed)
+
+            self.assertEqual(merge()["lessons"], [self.general, self.row, self.volc, extra])
+            with self.assertRaises(ValueError):
+                merge_catalog(self.old, updates)
+            for row in (dict(extra, title="edited"), dict(extra, path="extra.xl"),
+                        dict(extra, path="intro.xl"), dict(extra, path="REDIS/A.XL")):
+                with self.subTest(row=row), self.assertRaises(ValueError):
+                    merge(dict(schema=1, lessons=[self.row, row]))
+            for name in (extra["path"], "extlibs/mqtt/data.txt"):
+                with self.subTest(name=name):
+                    item = source / name
+                    original = item.read_bytes()
+                    item.write_bytes(b"other")
+                    with self.assertRaisesRegex(ValueError, "content differs"):
+                        merge()
+                    item.write_bytes(original)
+                    local = installed / name
+                    local.write_bytes(b"keep this")
+                    with self.assertRaisesRegex(ValueError, "overwrite"):
+                        merge()
+                    self.assertEqual(local.read_bytes(), b"keep this")
+                    local.unlink()
 
     def test_preserve_existing_unrelated_mismatch_only(self):
         peer = dict(name="peer", version="1", abiVersion="1")

@@ -1,0 +1,139 @@
+{
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "runtimeSha256": "0811f6926fcbc5e4961efbb6628592c2993a6e3d94ddd42b3779368424541175",
+  "oldTreeSha256": {
+    "examples": "5287943d224042f48249df52e96beafbc19f3be5e201d54a1cd7ef909de61d92",
+    "extlibs": "a9d8cca93cb305e30568aaa869ba8e0a464c98c316254a09bf641cc291257d1f"
+  },
+  "original": 218,
+  "total": 224,
+  "retired": [
+    "crontab",
+    "xhttp.body",
+    "xhttp.body_async",
+    "xhttp.body_codec",
+    "xhttp.body_decode",
+    "xhttp.body_file",
+    "xhttp.body_stream",
+    "xhttp.client",
+    "xhttp.form_data",
+    "xhttp.multipart",
+    "xhttp.protocol"
+  ],
+  "added": [
+    "xcron",
+    "xhttp-client",
+    "xhttp-policy",
+    "ximap",
+    "xjwt",
+    "xllm",
+    "xllm-session",
+    "xoauth2",
+    "xpop3",
+    "xrpc",
+    "xrudp",
+    "xsmtp",
+    "xtp",
+    "xwork",
+    "xws-client",
+    "xws-group",
+    "xws-server"
+  ],
+  "replaced": [
+    "xacme",
+    "xhttp",
+    "xhttp-server",
+    "xmail",
+    "xmqtt",
+    "xredis",
+    "xssh",
+    "xws"
+  ],
+  "migrated": [
+    "volc.core",
+    "volc.phone",
+    "volc.sts"
+  ],
+  "unrelatedDependencyIssues": [
+    {
+      "actual": {
+        "abiVersion": "2",
+        "version": "3.0.0"
+      },
+      "package": "xge_shape_ex",
+      "required": {
+        "abiVersion": "1",
+        "name": "_xge_native",
+        "version": "2.0.0"
+      }
+    }
+  ],
+  "platform": "Windows x64",
+  "compiler": "Windows 896 refresh",
+  "unitTests": 46,
+  "unchangedPackages": 196,
+  "kitFilesUnchanged": 1961,
+  "changedInKit": {
+    "examples/learn/catalog.json": "6632e73c28eefc29db6f0ae869cd41b1bd02af32c6aee6a5e1653f4f44a7f1e5",
+    "examples/learn/extlibs/mqtt/04_reuse_publish_buffers.xl": "bdd3cc69ea0c6685dca283e501c712e14f9cb30489bd0d6ee75f1e577fd62ac8",
+    "examples/learn/extlibs/mqtt/README.md": "f955f0565694dbd37a4e70c397b26b984462b36e1a1f4757c881d48e3401036e"
+  },
+  "lessonCatalog": {
+    "old": 1805,
+    "new": 1806,
+    "appended": "extlibs/mqtt/04_reuse_publish_buffers.xl",
+    "existingOrderAndMetadataPreservedComparedWithPriorMigration": true
+  },
+  "combinedPackages": 25,
+  "lessons": {
+    "selected": 56,
+    "passed": 56,
+    "previousOutputsMatched": 55,
+    "new": {
+      "archives": {
+        "xmqtt": "3fb85b74f87764f853eefc041b1c83052dc71402c909e53a2e986a8bee87ccca"
+      },
+      "binarySha256": "5a19ccb916f90409e8adca225b99ef679413de1b711597bac0368e9c9cb15015",
+      "inputsSha256": "d67c88c850ad7cdcca751fc901eb037211f30f821942375959755090f035162a",
+      "outputSha256": "18a4766af2008f996ce3920c20368f530506be686dce2ede10ddd35c74f7c433",
+      "packages": [
+        "xmqtt"
+      ],
+      "sourceSha256": "bdd3cc69ea0c6685dca283e501c712e14f9cb30489bd0d6ee75f1e577fd62ac8"
+    }
+  },
+  "scope": "Staged only. Two independent staging runs produced identical reports and runtime digests. Includes imports and lesson checks. HTTP and other integration runs tracked separately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "kit630/kit/report.json": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371",
+    "kit630/upgrade1/combined.json": "21ff5a43c52babc76581b09cd3cb203f870aadc9cd4e33d5118826b6858f2af3",
+    "kit630/upgrade1/lessons.json": "fe09ed1aba5a2001765e769844207da6cff2fb69bd31d5e7979e1a919fc9a673",
+    "kit630/upgrade1-staged/report.json": "157ad6c1aa3f4237a3d2a27e751964f46c647266209c89ab0384f2fc36201fda",
+    "kit630/upgrade1-staged/runtime/examples/learn/catalog.json": "f6f4eb853f2b242a3de7a17010a980cfe903bc7274f61f4aec125cc5abf3e544",
+    "additions655/assemble.py": "d5444094122f707bb40c332c11e13b8ad76db9b25790eb6cce4e699861b51358",
+    "additions655/kit1-proof.json": "0e7377227f77b0cf90881c1229a0370487b9097edfade2d7aec652b1776c0456",
+    "additions655/kit1/report.json": "c8a18284d7ac4d3e462e81f37aafbfd74e5f0802e5fd25a054f87e80521b3d5a",
+    "additions655/upgrade.py": "30537253db8cac16d55929a16286f817288539d38246389099d6c95f99cbf72c",
+    "additions655/move1-staged/report.json": "ba3d0600955cdd54a38e1dd39de70346a782c7de11d508bb840b16586abbf8c4",
+    "additions655/move1/combined.json": "a5fb7e7ffb88a0a1f7a7782dd00b256f530b7e0fa602dc450d8ca2b2eb915bfb",
+    "additions655/move1/host.json": "adeaf528ad02587bf29db1fde9aefe8c06346e2102d55d07d3c0fe3eadc9ffbe",
+    "additions655/move1/lessons.json": "799573c4690a199a25c7fd5029e1adf041bcff2469beae00518af7611730f94e",
+    "additions655/src/tools/check_xrt_upgrade.py": "101fad6370fe24fc1d66a027145b5802c56a49dc9bdec83455dd6703c3b3aa95",
+    "additions655/src/tools/stage_xrt_distribution.py": "015a8299efa56482fa78541a07a82fe2460187832f3a716086dae3c6664746ab",
+    "additions655/src/tools/stage_xrt_upgrade.py": "cf1479ff717d8335153b3a56724bf600d73667a6e079d5bba641d5de65a41358",
+    "additions655/src/tools/test_stage_xrt_upgrade.py": "4e84fedaadd1264052cce249d128d43ac546336b757f4c6fca6b47582e874a7e",
+    "new-lessons658/check.py": "b8432ca3165f13efd614ed7d2f783bd39f9883eb8ce589ec5508901999501a4e",
+    "new-lessons658/check1.log": "9d0495cbaa9340ebf86ae4b3ebb34da64a678c85b3d91315b0125c4f2df87837",
+    "new-lessons658/check1-tests.txt": "f1c19122bbebd926f1d1d49c332b8f25295b8468d9c2be25c56fe95d63fedb73",
+    "new-lessons658/check1-staged/report.json": "ba3d0600955cdd54a38e1dd39de70346a782c7de11d508bb840b16586abbf8c4",
+    "new-lessons658/check1-staged/runtime/examples/learn/catalog.json": "e110f813dffdbee43518125627e8ab22c5aa986d6530b555a40d783b0aa829cd",
+    "new-lessons658/src/tools/stage_xrt_distribution.py": "015a8299efa56482fa78541a07a82fe2460187832f3a716086dae3c6664746ab",
+    "new-lessons658/src/tools/stage_xrt_upgrade.py": "21f8749ddd90700bb8d5a25481a9232e41ac55070382f32138e9923afb66b2de",
+    "new-lessons658/src/tools/test_stage_xrt_upgrade.py": "34fcbbf6bd14609bff76bedc0f340c1507d87584958ba0883eb76192eeaef90d"
+  },
+  "sourceSha256": {
+    "tools/stage_xrt_distribution.py": "015a8299efa56482fa78541a07a82fe2460187832f3a716086dae3c6664746ab",
+    "tools/stage_xrt_upgrade.py": "21f8749ddd90700bb8d5a25481a9232e41ac55070382f32138e9923afb66b2de",
+    "tools/test_stage_xrt_upgrade.py": "34fcbbf6bd14609bff76bedc0f340c1507d87584958ba0883eb76192eeaef90d"
+  }
+}
