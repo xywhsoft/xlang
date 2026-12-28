@@ -35,6 +35,8 @@
 
 ### Windows 892 试用版
 
+[全量运行结果](#2026-12-28-windows-892-全量运行)
+
 [Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xlang-xrt25-windows-x64-892-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xrt25-892.html) · [核验记录](#2026-12-28-windows-892-试用包) · [模块和迁移](#2026-12-28-windows-892-的模块和旧包迁移) · [性能对照](#2026-12-28-windows-892-版的-162-组性能对照) · [模型包迁移指南](xrt-model-4-migration.md)
 
 [IDE 本机预览说明](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/README.md) · [可编辑的范例](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/lessons) · [IDE 运行结果](#2026-12-28-windows-892-的-ide-预览)
@@ -8279,3 +8281,11 @@ XACME 的两种字面量查询从每次多分配一次降至零。下列四组�
 | 查询未命中 | 0.0758 | 0.0875 |
 | 连接槽状态，静态 | 0.0344 | 0.5141 |
 | 连接槽状态，动态 | 0.0383 | 0.4977 |
+
+## 2026-12-28 Windows 892 全量运行
+
+[分包统计与核验记录](../dev/release-materials/provenance/xrt-runs892-20261228.json) · [试用包与手册](#windows-892-试用版)
+
+25 个包中的 892 个独立范例在 Windows 上全部通过 JIT 和独立编译运行，两份输出均与预期一致。未复用旧批次的运行结果。另核对了每个独立程序的输入清单、产物摘要和对应范例，涉及 1,674 个文件和 3 个系统库。
+
+新增的 [XLLM-Session 范例](../lib/bindings/xllm-session/examples/reuse_config.xl)先用通用样式和 4,096 的输出上限创建会话，重置配置后再创建第二个会话。两种运行方式都分别读回了 `general 4096` 和 `default 131072`。
