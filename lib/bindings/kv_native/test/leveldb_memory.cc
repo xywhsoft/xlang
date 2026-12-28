@@ -55,9 +55,53 @@ static void check_scratch_views()
     xl_leveldb_status_dispose(error);
 }
 
+static void check_partial_reads()
+{
+    size_t length = 0;
+    void *copy = nullptr;
+    void *error = nullptr;
+    auto partial = [](Slice *out, char *scratch, size_t n) {
+        assert(n == 4);
+        std::memcpy(scratch, "ZA\0B", n);
+        *out = Slice(scratch + 1, 3);
+        return Status::IOError("short sector");
+    };
+    read_file(4, &copy, &length, &error, partial);
+    assert(xl_leveldb_status_code(error) == io_error && !copy && !length);
+    xl_leveldb_status_dispose(error);
+    read_file(4, &copy, &length, &error, partial, true);
+    assert(xl_leveldb_status_code(error) == io_error && length == 3 && copy);
+    xl_leveldb_status_dispose(error);
+    assert(!std::memcmp(copy, "A\0B", length));
+    xl_leveldb_sst_free(copy);
+
+    char buffer[] = "......";
+    read_into(buffer, 6, 1, 4, &length, &error, partial, true);
+    assert(xl_leveldb_status_code(error) == io_error && length == 3);
+    assert(!std::memcmp(buffer, ".A\0B", 4) && buffer[5] == '.');
+    xl_leveldb_status_dispose(error);
+    auto invalid = [](Slice *out, char *scratch, size_t n) {
+        *out = Slice(scratch + n - 1, 2);
+        return Status::IOError("invalid subview");
+    };
+    read_file(4, &copy, &length, &error, invalid, true);
+    assert(xl_leveldb_status_code(error) == corruption && !copy && !length);
+    xl_leveldb_status_dispose(error);
+    read_into(buffer, 6, 0, 4, &length, &error, invalid, true);
+    assert(xl_leveldb_status_code(error) == corruption && !length);
+    xl_leveldb_status_dispose(error);
+    read_file(0, &copy, &length, &error, [](Slice *, char *, size_t n) {
+        assert(n == 0);
+        return Status::IOError("no data");
+    }, true);
+    assert(xl_leveldb_status_code(error) == io_error && !copy && !length);
+    xl_leveldb_status_dispose(error);
+}
+
 int main()
 {
     check_scratch_views();
+    check_partial_reads();
     std::unique_ptr<leveldb::Env> reference(leveldb::NewMemEnv(leveldb::Env::Default()));
     std::string dir;
     assert(reference->GetTestDirectory(&dir).ok());

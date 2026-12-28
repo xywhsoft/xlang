@@ -22,8 +22,8 @@ ROUTES = {
     'Iterator': 'Iterator, cleanup registration, TableIterator, empty/error factories, CppIteratorProvider decorators and counted prefix filtering.',
     'Logger': 'Logger.writeLine uses a literal %s with Logv. FileLogger.openStatus preserves errors. MemoryLogger collects counted Logv output with sequence numbers, truncation and eviction counters. LoggerProvider '
               'instances can be shared with OpenOptions.setLogger. Raw variadic formatting is not public.',
-    'RandomAccessFile': 'RandomAccessFile.openStatus, read and close.',
-    'SequentialFile': 'SequentialFile.openStatus, read, skip and close.',
+    'RandomAccessFile': 'RandomAccessFile.openStatus, read, readInto and close. keepPartial preserves a valid prefix with a non-OK status.',
+    'SequentialFile': 'SequentialFile.openStatus, read, readInto, skip and close. keepPartial preserves a valid prefix with a non-OK status.',
     'WritableFile': 'WritableFile.openStatus, append, flush, sync and close.',
     'Options': 'OpenOptions, settings snapshots, reuse_logs and dependency setters.',
     'ReadOptions': 'ReadOptions and Snapshot references.',

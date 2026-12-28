@@ -253,12 +253,49 @@ int xl_leveldb_fixture_cache_stat(int index)
 
 static std::atomic<int> env_stats[4]{};
 
+// Return a scratch subview from sequential reads and a borrowed constant
+// from positional reads. Both providers report an error after the prefix.
+class DamagedFile final : public leveldb::SequentialFile, public leveldb::RandomAccessFile {
+    bool consumed = false;
+public:
+    leveldb::Status Read(size_t n, leveldb::Slice *out, char *scratch) override
+    {
+        *out = leveldb::Slice();
+        if (!consumed && n >= 4) {
+            std::memcpy(scratch, "ZA\0B", 4);
+            *out = leveldb::Slice(scratch + 1, 3);
+            consumed = true;
+        }
+        return leveldb::Status::IOError("damaged page");
+    }
+
+    leveldb::Status Read(uint64_t offset, size_t n, leveldb::Slice *out, char *) const override
+    {
+        *out = (offset == 7 && n >= 3) ? leveldb::Slice("C\0D", 3) : leveldb::Slice();
+        return leveldb::Status::IOError("damaged page");
+    }
+
+    leveldb::Status Skip(uint64_t) override { return leveldb::Status::NotSupported("skip"); }
+};
+
 class StockEnv final : public ProviderOwner, public leveldb::EnvWrapper {
 public:
     explicit StockEnv(leveldb::Env *delegate) : EnvWrapper(delegate) { ++env_stats[0]; }
     ~StockEnv() override {
         if (target()->FileExists("/lease/marker")) ++env_stats[2];
         ++env_stats[3];
+    }
+
+    leveldb::Status NewSequentialFile(const std::string& path, leveldb::SequentialFile **out) override {
+        if (path != "/lease/partial") return target()->NewSequentialFile(path, out);
+        *out = new DamagedFile();
+        return leveldb::Status::OK();
+    }
+
+    leveldb::Status NewRandomAccessFile(const std::string& path, leveldb::RandomAccessFile **out) override {
+        if (path != "/lease/partial") return target()->NewRandomAccessFile(path, out);
+        *out = new DamagedFile();
+        return leveldb::Status::OK();
     }
 
     leveldb::Status NewWritableFile(const std::string& path, leveldb::WritableFile **out) override {

@@ -255,6 +255,18 @@ XL_LEVELDB_SST_API void xl_leveldb_sst_sequential_read_into(void *file, char *bu
                                                             int64_t start, int64_t count, size_t *length, void **status);
 XL_LEVELDB_SST_API void xl_leveldb_sst_random_read_into(void *file, uint64_t offset, char *buffer, size_t size,
                                                         int64_t start, int64_t count, size_t *length, void **status);
+// With keep_partial, a nonempty result can accompany a non-OK status.
+// Release both outputs independently. Empty failures return null data.
+XL_LEVELDB_SST_API void xl_leveldb_sst_sequential_read_ex(void *handle, size_t wanted, int keep_partial,
+                                                          void **data, size_t *length, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_sst_random_read_ex(void *handle, uint64_t offset, size_t wanted, int keep_partial,
+                                                      void **data, size_t *length, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_sst_sequential_read_into_ex(void *handle, char *buffer, size_t size,
+                                                               int64_t start, int64_t count, int keep_partial,
+                                                               size_t *length, void **error);
+XL_LEVELDB_SST_API void xl_leveldb_sst_random_read_into_ex(void *handle, uint64_t offset, char *buffer, size_t size,
+                                                           int64_t start, int64_t count, int keep_partial,
+                                                           size_t *length, void **error);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_sequential_skip(void *file, uint64_t wanted);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_writable_append(void *file, const char *data, size_t length);
 XL_LEVELDB_SST_API void *xl_leveldb_sst_writable_flush(void *file);

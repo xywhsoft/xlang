@@ -401,8 +401,19 @@ library. The pinned Windows build compiles this module for UCRT.
   Set the writable length with `resize()` first. A count of -1 selects the
   remaining buffer. Invalid ranges return `InvalidArgument` before any I/O.
   Reads leave the buffer length unchanged. After a short read, use only the
-  reported bytes. On a file error, discard the requested region. A provider
-  may use it as scratch even when the read fails.
+  reported bytes. On a file error, discard the requested region by default.
+  A provider may use it as scratch even when the read fails.
+- Set `keepPartial=true` on `read` or `readInto` to preserve a nonempty
+  prefix returned alongside a file error. Check the status even when bytes
+  are available. For `readInto`, only the reported prefix at `start` is
+  usable. Errors without data return null or zero. A successful zero-byte
+  read returns empty bytes or zero. The option does not retry or rewind.
+  A positional read past EOF can return a short prefix from the memory
+  environment or an I/O error with no data from the Windows disk backend.
+  Bound the request by the remaining file size when possible.
+  [Recover scan records](examples/recover_records.xl) writes only complete
+  records from a truncated page. The [custom file test](test/leveldb_providers.xl)
+  injects actual non-OK results, including borrowed and shifted slices.
 - Use `tableOptions()` to initialize the native default table settings.
   `TableBuilder(file, options?)` writes entries in ascending binary key order.
   `add` rejects duplicate or out-of-order keys before writing. Inspect

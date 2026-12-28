@@ -1,0 +1,44 @@
+import leveldb
+
+func checkPage(leveldb.Environment fs, string name, bool memory)
+    assert fs.writeFile(name, b"A\0BC").ok()
+    auto seq = fs.newSequentialFile(name)
+    auto randomFile = fs.newRandomAccessFile(name)
+    fs.close()
+
+    auto invalid, nothing = seq.readInto(Buffer(b".."), -1, keepPartial=true)
+    assert invalid.isInvalidArgument() and nothing == 0
+    auto part, bytesRead = seq.read(9, keepPartial=true)
+    assert part.ok() and (bytesRead ?? b"") == b"A\0BC"
+    auto done, empty = seq.read(9, keepPartial=true)
+    assert done.ok() and empty != null and empty == b""
+    seq.close()
+
+    // Some disk providers reject reads past EOF. Compare with the same
+    // provider's normal result before testing reads fully inside the file.
+    auto base, original = randomFile.read(uint64(2), 5)
+    auto beyond, fragment = randomFile.read(uint64(2), 5, keepPartial=true)
+    assert beyond.code == base.code
+    if memory or base.ok() then
+        assert beyond.ok() and (fragment ?? b"") == b"BC" and (original ?? b"") == b"BC"
+    else
+        assert (base.isIOError() or base.isInvalidArgument()) and original == null and fragment == null
+    end
+    auto endStatus, final = randomFile.read(uint64(2), 2, keepPartial=true)
+    assert endStatus.ok() and (final ?? b"") == b"BC"
+    auto target = Buffer(b"......")
+    auto status, count = randomFile.readInto(uint64(1), target, 2, 3, keepPartial=true)
+    assert status.ok() and count == 3 and target.toBytes(5) == b"..\0BC"
+    randomFile.close()
+    assert (bytesRead ?? b"") == b"A\0BC" and (final ?? b"") == b"BC"
+end
+
+func main(...)
+    checkPage(leveldb.Environment(memory=true), "page", true)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    if root == "" then throw ValueError "Expected a new directory" end
+    auto disk = leveldb.Environment()
+    assert not disk.fileExists(root) and disk.createDir(root).ok()
+    checkPage(disk, path.join(root, "page"), false)
+    println("leveldb partial read boundaries ok")
+end

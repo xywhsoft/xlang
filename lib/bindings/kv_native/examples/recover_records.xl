@@ -1,0 +1,54 @@
+import leveldb
+
+func entryPath(string root, string name) as string
+    if root == "" then return name end
+    return path.join(root, name)
+end
+
+// Each scan occupies four bytes. A short read can be followed by more
+// bytes, so stop only at EOF, an I/O error or the end of the page.
+func recoverPage(leveldb.SequentialFile source, leveldb.Environment fs, string output) as (int,int,bool)
+    auto page = Buffer(b"............")
+    int used = 0
+    bool failed = false
+    while used < 12
+        auto status, count = source.readInto(page, used, 12 - used, keepPartial=true)
+        used += count
+        if not status.ok() then
+            failed = true
+            break
+        end
+        if count == 0 then break end
+    end
+    int tail = used % 4
+    int complete = used - tail
+    if not fs.writeFile(output, page.toBytes(complete)).ok() then
+        throw RuntimeError "Cannot save complete scan records"
+    end
+    return int(complete / 4), tail, failed
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    if root != "" then
+        if fs.fileExists(root) or not fs.createDir(root).ok() then
+            throw RuntimeError "Expected a fresh recovery directory"
+        end
+    end
+    string source = entryPath(root, "scan-page")
+    string output = entryPath(root, "recovered")
+    assert fs.writeFile(source, b"A172B125C3").ok()
+    auto reader = fs.newSequentialFile(source)
+    try
+        auto records, tail, failed = recoverPage(reader, fs, output)
+        if failed then throw RuntimeError "Read failed, inspect recovered records" end
+        auto status, saved = fs.readFile(output)
+        assert status.ok() and (saved ?? b"") == b"A172B125"
+        assert records == 2 and tail == 2
+        println("Recovered " + string(records) + " records, skipped " + string(tail) + " bytes")
+    finally
+        reader.close()
+        fs.close()
+    end
+end

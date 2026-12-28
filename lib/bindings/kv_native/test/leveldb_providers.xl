@@ -396,6 +396,51 @@ func reverseTable(string storage)
     assert after.loggers_destroyed == before.loggers_destroyed + 1
 end
 
+func partialReads()
+    auto memory = leveldb.Environment(memory=true)
+    auto fs = memory.withProvider(stockEnvironment(0))
+    auto buffered = fs.bufferedReads()
+    string source = "/lease/partial"
+    auto discard = fs.newSequentialFile(source)
+    auto seq = fs.newSequentialFile(source)
+    auto streaming = fs.newSequentialFile(source)
+    auto direct = fs.newRandomAccessFile(source)
+    auto cached = buffered.newRandomAccessFile(source)
+    buffered.close()
+    fs.close()
+    memory.close()
+
+    auto bad, ignored = discard.read(4)
+    assert bad.isIOError() and ignored == null
+    discard.close()
+    auto fault, prefix = seq.read(4, keepPartial=true)
+    assert fault.isIOError() and (prefix ?? b"") == b"A\0B"
+    auto more, absent = seq.read(4, keepPartial=true)
+    assert more.isIOError() and absent == null
+    seq.close()
+
+    auto target = Buffer(b"......")
+    auto invalid, none = streaming.readInto(target, 4, 4, keepPartial=true)
+    assert invalid.isInvalidArgument() and none == 0
+    auto failure, count = streaming.readInto(target, 1, 4, keepPartial=true)
+    assert failure.isIOError() and count == 3 and target.toBytes(4) == b".A\0B"
+    streaming.close()
+    for file in [direct, cached]
+        auto old, zero = file.readInto(uint64(7), target, 1, 4)
+        assert old.isIOError() and zero == 0
+        auto problem, chunk = file.read(uint64(7), 4, keepPartial=true)
+        assert problem.isIOError() and (chunk ?? b"") == b"C\0D"
+        auto dest = Buffer(b"......")
+        auto lost, length = file.readInto(uint64(7), dest, 2, 4, keepPartial=true)
+        assert lost.isIOError() and length == 3 and dest.toBytes(5) == b"..C\0D"
+        auto endStatus, empty = file.read(uint64(10), 4, keepPartial=true)
+        assert endStatus.isIOError() and empty == null
+        file.close()
+        assert (chunk ?? b"") == b"C\0D"
+    end
+    assert (prefix ?? b"") == b"A\0B"
+end
+
 func main(...) as int
     string path = env.get("XLANG_KV_PATH") ?? ""
     if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
@@ -480,6 +525,7 @@ func main(...) as int
     customEnvironment(path + "-env")
     customOwners()
     cppPolicies(path + "-cpp")
+    partialReads()
     println("leveldb native providers ok")
     return 0
 end
