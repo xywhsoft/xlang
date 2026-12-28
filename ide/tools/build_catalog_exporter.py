@@ -13,6 +13,13 @@ SOURCES = ('src/lexer/xl6_token.c', 'src/lexer/xl6_lexer_api.c', 'src/lexer/xl6_
            'src/common/xl6_console.c', 'src/sem/xl6_completion.c')
 
 
+def frontend_sources(root):
+    '''Track textual includes such as the preprocessor compiled into the lexer.'''
+    src = root / 'src'
+    return [root / name for name in SOURCES] + sorted(
+        path for path in src.rglob('*') if path.suffix in ('.h', '.inc') and path.is_file())
+
+
 def build(root, output, gcc=None, release_directory=None):
     root, output = Path(root).resolve(), Path(output).resolve()
     gcc = Path(gcc or shutil.which('gcc') or '').resolve(strict=True)
@@ -23,8 +30,8 @@ def build(root, output, gcc=None, release_directory=None):
     if not release_directory and not release.is_dir():
         release = root / 'release'
     runtime = release / ('xlc.dll' if windows else 'libxlc.so')
-    inputs = [root / p for p in SOURCES] + list((root / 'src').rglob('*.h'))
-    inputs += list((release / 'include').glob('*.h'))
+    sources = frontend_sources(root)
+    inputs = sources + list((release / 'include').glob('*.h'))
     inputs += [root / 'lib/xrt/xrt.h', root / 'lib/xruntime/xruntime.h', runtime,
                Path(__file__), Path(__file__).with_name('dump_extension_catalog.c'), gcc]
     before = {str(p): sha(p) for p in inputs}
@@ -51,7 +58,7 @@ def build(root, output, gcc=None, release_directory=None):
     executable = output / ('dump-extension-catalog.exe' if windows else 'dump-extension-catalog')
     run(objects + [str(runtime), '-Wl,--gc-sections', '-lm'] + (['-Wl,--no-insert-timestamp', '-lbcrypt', '-lole32', '-lws2_32', '-ladvapi32'] if windows else ['-ldl', '-pthread', '-Wl,-rpath,$ORIGIN']) + ['-o', str(executable)])
     shutil.copy2(runtime, output / runtime.name)
-    if any(sha(Path(p)) != value for p, value in before.items()):
+    if sources != frontend_sources(root) or any(sha(Path(p)) != value for p, value in before.items()):
         raise ValueError('Catalog frontend build inputs changed')
     report.update(status='passed', executableSha256=sha(executable), runtimeSha256=sha(runtime))
     report_file.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

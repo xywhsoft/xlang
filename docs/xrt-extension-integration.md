@@ -9153,3 +9153,11 @@ XHTTP-Client 新增四组临时客户端对照，静态与动态链接下的每�
 [运行记录和构建摘要](../dev/release-materials/provenance/xrt-targets900-client-20261229.json) · [试用包](#windows-900-试用版)
 
 20 个 XHTTP-Client 范例均通过 JIT、构建和独立运行，输出与预期逐项相符。核验了 20 个独立映像和编译输入。192 个包内文件与 ZIP 中的文件一致，另核验 3 个 Windows 系统文件。此次执行包含临时客户端的回调和响应读取，其他包的范例另行验收。
+
+## 2026-12-29 扩展目录导出时核对编译器的包含文件
+
+[生成记录与改动检测](../dev/release-materials/provenance/xrt-catalog-includes-20261229.json) · [导出工具](../ide/tools/build_catalog_exporter.py) · [测试](../tools/test_build_catalog_exporter.py)
+
+Linux 896 版独立导出目录时，词法分析器找不到 `src/preprocess/xl6_preprocess.inc`。原测试镜像只带了 74 个编译器包含文件，导出工具也没有记录 `.inc` 输入。新工具将 `src` 中的 `.inc` 和 `.h` 一起纳入构建检查。在独立目录复现导出时，应保留这些文件的原始相对路径。
+
+Windows 900 版重新导出后，构建报告中有 1,587 个输入，包括 383 个 `.inc` 文件。目录整体摘要随生成工具和输入清单变化。逐字段对比确认 25 包的 16,310 条扩展声明、文档及公共 API 摘要均未改变。在副本中修改 `xl6_pp_expand.inc` 后，检查命令明确指出该文件已变，复原后通过。四项单元测试覆盖清单登记与构建期间的新增、删除和修改。Linux 已补齐输入待复验，原有发布目录和历史记录保持原样。

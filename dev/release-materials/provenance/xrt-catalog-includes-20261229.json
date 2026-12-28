@@ -1,0 +1,40 @@
+{
+  "platform": "Windows x64",
+  "previous": "xrt-trial900-sync-20261229.json",
+  "publicApiSha256": "68ce1fdfa8d784b479eae4d0ba94a6663093cd0f844a194cf4899379a5dfd0ad",
+  "entries": 16310,
+  "packages": 25,
+  "buildInputs": 1587,
+  "sourceFragments": 383,
+  "missingFragmentsInPreviousLinuxImage": 309,
+  "unitTests": 4,
+  "negativeControl": "src/preprocess/xl6_pp_expand.inc",
+  "generationPassed": true,
+  "unchangedApi": true,
+  "byteIdenticalCatalog": false,
+  "linuxRecheck": false,
+  "installed": false,
+  "scope": "Changed catalog exporter and frontend input hashes only. The initial whole-file identity assertion failed as expected from the added metadata. The subsequent comparison checked every differing field, followed by a current, stale, restored sequence. Frozen published catalogs were left intact.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "frontend704/catalog.py": "cdba0d1e7ebcf26de776c6449e2d3eba9998ba916e341a46f5f27b43e7d5fe0d",
+    "frontend704/verify2.log": "f015fb0dd7913e86d51e3ced003932f85860ff4e0f8382d8b15ddecbd2ff12ab",
+    "frontend704/verify2.err": "d1efa372d8e497f4b55080c0f7077d171040deee9a63e405bef446259be247bd",
+    "frontend704/verify2-frontend.log": "f49aeb0d63ead170dac91caec36951bc212d2cc493fb99570016f3acf07e8f33",
+    "frontend704/verify2-pin.json": "bb9f86bb499d96af3ce67377477247c114eeae85df23cc976388def7c8479e71",
+    "frontend704/compare.py": "f5abb417dbb9d21fa4ac0033cfccf61fe36040c081acecc8f399609ee74dc21a",
+    "frontend704/check1.log": "5e50fcf22e6dd4205efd62ebde5b59467771acac06d471aedcc9d4ec997ecd48",
+    "frontend704/verify2-catalog/commands.json": "ed61832d6347ccdaeaa442b5983946474ed59553cb8ef082ed0ed477389a566c",
+    "frontend704/verify2-catalog/generation-report.json": "3ad87141c8ddab5c5c748c20813232003419ffd29a3402cdb54fc307ab9c5296",
+    "frontend704/verify2-catalog/frontend/build-report.json": "0ef8876bbd8aca7df9fbb8954d3c5d653d9421191e0c5a3ce4f91cfb2bd31e21",
+    "release700/catalog2-catalog/commands.json": "1aef5d7270ebdf60f2b395ebcf842e1dbb7db00775510c8e7bfac721c12b6cb9",
+    "pass25e-464/vm.log": "38e02659d93e32bd03356e7fe2bbae76acb8d641a3dd575bdb3450a3e7f5829f",
+    "pass25e-464/pinned.json": "2065274f2acf914051f8a9cb77c584feb6dd5f8d2ad9557482c8e6028269755a",
+    "pass25e-495/pinned.json": "a3e990790ef71a017dc16c9c5ced6c612aa9f409d9f9f8a5e0410003e5d3918e",
+    "pass25e-496/pinned.json": "547123bb1749ec0ced0ffee97036614f727e2bb7575ec46f74141ad246af8ea0"
+  },
+  "sourceSha256": {
+    "ide/tools/build_catalog_exporter.py": "94ff4558f6fa6871a7a09c087070e727059eb0a9562cd5778f61f713727b47c6",
+    "tools/test_build_catalog_exporter.py": "509398c58af0b78f449be17e031d740cdf3813d48a7ca2508c8b6cfae88a1d38"
+  }
+}
