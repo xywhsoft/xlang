@@ -1,0 +1,65 @@
+import yaml
+
+func main(...)
+    int caught = 0
+    for size in [-1, 0, 2147483648]
+        try
+            yaml.ByteAllocator.segmented(size)
+        catch ValueError
+            caught += 1
+        end
+    end
+    for groups in [0, 32, 4294967297]
+        try
+            yaml.ByteAllocator.segmented(1, groups)
+        catch ValueError
+            caught += 1
+        end
+    end
+    auto plain = yaml.ByteAllocator()
+    assert (plain.capabilities() & yaml.FYACF_CAN_FREE_INDIVIDUAL) != 0
+    try
+        plain.segmentUsage()
+    catch ValueError
+        caught += 1
+    end
+    plain.close()
+    auto pool = yaml.ByteAllocator.segmented()
+    assert pool.maxGroups() == 31 and pool.setMaxGroups(1)
+    try
+        pool.group()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        pool.allocate(2, 3)
+    catch ValueError
+        caught += 1
+    end
+    auto a = pool.allocate(1)
+    try
+        a.write(1, b"X")
+    catch ValueError
+        caught += 1
+    end
+    assert a.snapshot() == b"\0" and pool.reset() == 1
+    try
+        a.snapshot()
+    catch RuntimeError
+        caught += 1
+    end
+    pool.close()
+    try
+        pool.segmentUsage()
+    catch RuntimeError
+        caught += 1
+    end
+    try
+        pool.capabilities()
+    catch RuntimeError
+        caught += 1
+    end
+    a.close()
+    assert caught == 13
+    println("YAML segmented limits and invalid handles ok")
+end

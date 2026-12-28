@@ -214,9 +214,11 @@ XL_YAML_API void xl_yaml_arena_dump(void *handle)
     fy_allocator_dump(arena->allocator);
 }
 
-// Only for the pinned 0.9.6 malloc backend. The private type is defined
-// alongside the SDK sources whose hashes are checked before compilation.
+// Private layouts and implementations are pinned by stage_yaml_extlib.py.
 #include "fy-allocator-malloc.h"
+#include "fy-allocator-mremap.h"
+
+_Static_assert(FY_MALLOC_TAG_MAX == FY_MREMAP_TAG_MAX, "Review group limits");
 
 // libfyaml reserves tag zero. Each open group owns a separate tag and
 // retains the pool until close and release of its last outstanding block.
@@ -224,6 +226,7 @@ typedef struct {
     struct fy_allocator *allocator;
     unsigned groups;
     unsigned limit;
+    bool segmented;
 } XlYamlHeapPool;
 
 typedef struct {
@@ -237,6 +240,7 @@ typedef struct {
 typedef struct XlYamlBlock {
     XlYamlHeap *owner;
     struct fy_malloc_entry *entry;
+    uint8_t *data;
     size_t length;
     struct XlYamlBlock *prev, *next;
 } XlYamlBlock;
@@ -267,7 +271,7 @@ static XlYamlHeap *heap_group(XlYamlHeapPool *pool)
     return heap;
 }
 
-XL_YAML_API void *xl_yaml_heap_limited(unsigned max_groups)
+static void *create_heap(unsigned max_groups, const struct fy_mremap_allocator_cfg *segments)
 {
     // Keep the SDK's default table. Shrinking the 0.9.6 malloc table
     // discards higher tags, even those with live entries. Enforce a quota
@@ -275,9 +279,11 @@ XL_YAML_API void *xl_yaml_heap_limited(unsigned max_groups)
     if (!max_groups || max_groups >= FY_MALLOC_TAG_MAX) return NULL;
     XlYamlHeapPool *pool = calloc(1, sizeof(*pool));
     if (!pool) return NULL;
-    pool->allocator = fy_allocator_create("malloc", NULL);
+    pool->segmented = segments != NULL;
+    pool->allocator = fy_allocator_create(segments ? "mremap" : "malloc", segments);
+    unsigned required = segments ? FYACF_CAN_FREE_TAG : FYACF_CAN_FREE_INDIVIDUAL;
     if (pool->allocator &&
-        (fy_allocator_get_caps(pool->allocator) & FYACF_CAN_FREE_INDIVIDUAL) &&
+        (fy_allocator_get_caps(pool->allocator) & required) &&
         fy_allocator_get_tag_count(pool->allocator) == FY_MALLOC_TAG_MAX) {
         pool->limit = max_groups;
         XlYamlHeap *first = heap_group(pool);
@@ -286,6 +292,49 @@ XL_YAML_API void *xl_yaml_heap_limited(unsigned max_groups)
     if (pool->allocator) fy_allocator_destroy(pool->allocator);
     free(pool);
     return NULL;
+}
+
+XL_YAML_API void *xl_yaml_heap_limited(unsigned max_groups)
+{
+    return create_heap(max_groups, NULL);
+}
+
+XL_YAML_API void *xl_yaml_heap_segmented(size_t minimum, unsigned max_groups)
+{
+    if (!minimum || minimum > INT_MAX) return NULL;
+    // In 0.9.6 reset_tag drops the arenas but retains the geometric growth
+    // target. Use the requested size (at least minimum) on every miss.
+    const struct fy_mremap_allocator_cfg cfg = {
+        .minimum_arena_size = minimum, .big_alloc_threshold = 1, .arena_type = FYMRAT_MALLOC,
+    };
+    return create_heap(max_groups, &cfg);
+}
+
+XL_YAML_API unsigned xl_yaml_heap_caps(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    return heap && !heap->closed ? fy_allocator_get_caps(heap->pool->allocator) : 0;
+}
+
+XL_YAML_API int xl_yaml_heap_segments(void *handle, size_t *count, size_t *used, size_t *reserved)
+{
+    XlYamlHeap *heap = handle;
+    if (!count || !used || !reserved) return -1;
+    *count = *used = *reserved = 0;
+    if (!heap || heap->closed) return -1;
+    if (!heap->pool->segmented) return 0;
+    struct fy_allocator_info *info = fy_allocator_get_info(heap->pool->allocator, heap->tag);
+    if (!info) return -1;
+    // The top-level totals span every tag, even when filtering by id.
+    int rc = -1;
+    if (info->num_tag_infos == 1 && info->tag_infos[0].tag == heap->tag) {
+        *count = info->tag_infos[0].num_arena_infos;
+        *used = info->tag_infos[0].used;
+        *reserved = info->tag_infos[0].total;
+        rc = 1;
+    }
+    free(info);
+    return rc;
 }
 
 XL_YAML_API void *xl_yaml_heap_create(void)
@@ -343,21 +392,34 @@ XL_YAML_API void *xl_yaml_heap_allocate(void *handle, size_t length, size_t alig
     XlYamlBlock *block = malloc(sizeof(*block));
     if (!block) return NULL;
     size_t size = length ? length : 1;
-    void *data = fy_allocator_alloc(heap->pool->allocator, heap->tag, size, alignment);
-    if (!data) {
-        free(block);
-        return NULL;
+    struct fy_malloc_entry *entry = NULL;
+    uint8_t *data;
+    if (heap->pool->segmented) {
+        // The SDK aligns offsets relative to a malloc base. Align the real
+        // address within the zeroed range instead, even across page sizes.
+        uint8_t *raw = fy_allocator_alloc(heap->pool->allocator, heap->tag, size + alignment - 1, 1);
+        if (!raw) {
+            free(block);
+            return NULL;
+        }
+        data = raw + (-(uintptr_t)raw & (alignment - 1));
+    } else {
+        data = fy_allocator_alloc(heap->pool->allocator, heap->tag, size, alignment);
+        if (!data) {
+            free(block);
+            return NULL;
+        }
+        // fy_malloc_tag_alloc places the entry after the aligned payload.
+        // Verify the entry before keeping it. On failure tag cleanup owns it.
+        size_t offset = fy_size_t_align(size, _Alignof(struct fy_malloc_entry));
+        entry = (void *)(data + offset);
+        if (entry->mem != data || entry->size != size || ((uintptr_t)data & (alignment - 1))) {
+            free(block);
+            return NULL;
+        }
+        memset(data, 0, size);
     }
-    // fy_malloc_tag_alloc places the entry after the aligned payload.
-    // Verify the entry before keeping it. On failure tag cleanup owns it.
-    size_t offset = fy_size_t_align(size, _Alignof(struct fy_malloc_entry));
-    struct fy_malloc_entry *entry = (void *)((uint8_t *)data + offset);
-    if (entry->mem != data || entry->size != size || ((uintptr_t)data & (alignment - 1))) {
-        free(block);
-        return NULL;
-    }
-    memset(data, 0, size);
-    *block = (XlYamlBlock){heap, entry, length, NULL, heap->first};
+    *block = (XlYamlBlock){heap, entry, data, length, NULL, heap->first};
     if (heap->first) heap->first->prev = block;
     heap->first = block;
     heap->live++;
@@ -369,14 +431,14 @@ XL_YAML_API int xl_yaml_block_write(void *handle, size_t offset, const uint8_t *
     XlYamlBlock *block = handle;
     if (!block || !block->owner || (!data && length) || offset > block->length || length > block->length - offset)
         return 0;
-    if (length) memmove((uint8_t *)block->entry->mem + offset, data, length);
+    if (length) memmove(block->data + offset, data, length);
     return 1;
 }
 
 XL_YAML_API void xl_yaml_block_snapshot(void *handle, xbytesview *view)
 {
     XlYamlBlock *block = handle;
-    view->Data = block && block->owner ? block->entry->mem : NULL;
+    view->Data = block && block->owner ? block->data : NULL;
     view->Size = block ? block->length : 0;
 }
 
@@ -395,7 +457,7 @@ static void detach_block(XlYamlBlock *block)
     if (block->next) block->next->prev = block->prev;
     // fy_malloc_tag_free in 0.9.6 uses container_of(data, ..., mem) and
     // frees entry->mem. It takes the address of that field for this backend.
-    fy_allocator_free(heap->pool->allocator, heap->tag, &block->entry->mem);
+    if (block->entry) fy_allocator_free(heap->pool->allocator, heap->tag, &block->entry->mem);
     *block = (XlYamlBlock){0};
     heap->live--;
     if (heap->closed && !heap->live) destroy_heap(heap);
@@ -416,6 +478,8 @@ XL_YAML_API size_t xl_yaml_heap_reset(void *handle)
     // fy_malloc_reset_tag in 0.9.6 frees the trailing entry itself. Use
     // individual release to free each aligned payload and retain this tag.
     while (heap->first) detach_block(heap->first);
+    // Segments belong to the tag, including storage of already closed blocks.
+    if (heap->pool->segmented) fy_allocator_reset_tag(heap->pool->allocator, heap->tag);
     return count;
 }
 

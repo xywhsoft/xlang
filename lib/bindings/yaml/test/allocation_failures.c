@@ -343,6 +343,61 @@ static void check_display(void)
     xl_yaml_close(doc);
 }
 
+static void check_segmented_groups(void)
+{
+    size_t count, used, total, first_total = 0;
+    assert(!xl_yaml_heap_segmented(0, 1) && !xl_yaml_heap_segmented(SIZE_MAX, 1));
+    assert(!xl_yaml_heap_segmented(1, 0) && !xl_yaml_heap_segmented(1, 32));
+    for (int step = 1; step <= 2; ++step) {
+        fail_allocation = call_count + step;
+        assert(!xl_yaml_heap_segmented(1, 1) && call_count == fail_allocation);
+        fail_allocation = 0;
+    }
+    void *root = xl_yaml_heap_segmented(4096, 2);
+    void *peer = xl_yaml_heap_group(root);
+    assert(peer && !xl_yaml_heap_group(peer));
+    assert(xl_yaml_heap_caps(root) & FYACF_CAN_FREE_TAG);
+    assert(!(xl_yaml_heap_caps(peer) & FYACF_CAN_FREE_INDIVIDUAL));
+    void *keep = xl_yaml_heap_allocate(peer, 3, 8);
+    assert(keep && xl_yaml_block_write(keep, 0, (const uint8_t *)"B03", 3));
+    for (unsigned round = 0; round < 128; ++round) {
+        assert(xl_yaml_heap_segments(root, &count, &used, &total) == 1);
+        assert(!count && !used && !total);
+        void *a = xl_yaml_heap_allocate(root, 4096, 4096);
+        void *b = xl_yaml_heap_allocate(root, 131072, 65536);
+        assert(a && b && xl_yaml_heap_count(root) == 2);
+        xbytesview view;
+        xl_yaml_block_snapshot(a, &view);
+        assert(view.Size == 4096 && !((uintptr_t)view.Data & 4095));
+        assert(xl_yaml_block_write(a, 4095, (const uint8_t *)"X", 1));
+        xl_yaml_block_snapshot(b, &view);
+        assert(view.Size == 131072 && !((uintptr_t)view.Data & 65535));
+        assert(!((const uint8_t *)view.Data)[131071]);
+        assert(xl_yaml_block_write(b, 131071, (const uint8_t *)"Y", 1));
+        xl_yaml_block_close(a);
+        fail_allocation = call_count + 1;
+        assert(!xl_yaml_heap_allocate(root, 10, 8) && call_count == fail_allocation);
+        fail_allocation = 0;
+        xl_yaml_heap_trim(root);
+        assert(xl_yaml_heap_count(root) == 1);
+        assert(xl_yaml_heap_segments(root, &count, &used, &total) == 1);
+        assert(count == 2 && used == 4096 + 4095 + 131072 + 65535 && total > used);
+        if (!round) first_total = total;
+        assert(first_total == total);
+        assert(xl_yaml_heap_reset(root) == 1 && !xl_yaml_block_valid(b));
+        xl_yaml_block_snapshot(b, &view);
+        assert(!view.Data && !view.Size);
+        xl_yaml_block_close(b);
+        xl_yaml_block_snapshot(keep, &view);
+        assert(view.Size == 3 && !memcmp(view.Data, "B03", 3));
+    }
+    xl_yaml_heap_close(peer);
+    assert(!xl_yaml_heap_caps(peer) && xl_yaml_heap_segments(peer, &count, &used, &total) < 0);
+    xl_yaml_block_close(keep);
+    assert(xl_yaml_heap_groups(root) == 1);
+    xl_yaml_heap_close(root);
+}
+
 static void check_group_allocation(void)
 {
     assert(!xl_yaml_heap_limited(0) && !xl_yaml_heap_limited(32));
@@ -2406,6 +2461,7 @@ int main(void)
 #endif
     check_path_scan();
     check_display();
+    check_segmented_groups();
     check_group_allocation();
     check_group_reset();
     check_individual_blocks();

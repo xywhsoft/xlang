@@ -1,0 +1,31 @@
+import yaml
+
+// Release the manifest for one truck while the pickup desk keeps its tickets.
+func main(...)
+    auto manifest = yaml.parse("truck: [PK103, PK109, PK114]\npickup: PK121")
+    auto truck = yaml.ByteAllocator.segmented(1024, 2)
+    auto desk = truck.group()
+    try
+        array<yaml.ByteBlock> tickets = []
+        for item in manifest.requireNode("/truck").items()
+            string code = item.scalar() ?? ""
+            auto ticket = truck.allocate(string.byteLen(code), 8)
+            ticket.write(0, string.bytes(code))
+            tickets.append(ticket)
+        end
+        string waiting = manifest.scalar("/pickup") ?? ""
+        auto pickup = desk.allocate(string.byteLen(waiting))
+        pickup.write(0, string.bytes(waiting))
+        auto segments, used, capacity = truck.segmentUsage()
+        assert segments == 1 and used <= capacity and tickets.length == 3
+        auto receipt = tickets[2].snapshot()
+        int sent = truck.reset()
+        assert sent == tickets.length and receipt == b"PK114"
+        assert not tickets[0].valid() and pickup.snapshot() == b"PK121"
+        println(string(sent) + " parcels dispatched, " + string(desk.liveBlocks()) + " held for pickup")
+    finally
+        truck.close()
+        desk.close()
+        manifest.close()
+    end
+end

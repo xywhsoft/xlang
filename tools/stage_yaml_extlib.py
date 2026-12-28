@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.68.0')
+    parser.add_argument('--package-version', default='2.69.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -79,6 +79,8 @@ def main():
         ('fy-allocator-linear.c', 'c452658452fb1d1417baaa619e5b3ed914dbd6bc23e5dcfd760e990ad973afc3'),
         ('fy-allocator-dedup.h', '5e6b33527df91e5cce06ab51d73abc16d796ddfe4b4c871f52da39f9eb5fba1a'),
         ('fy-allocator-linear.h', 'c68643e6061ccc88b25adb9aef05e05228734f675318fb5a612e8b02f6052154'),
+        ('fy-allocator-mremap.c', '70b523d3b3b8a09c164febf5e7ed90c44f96fceac647d165185af4494f8ae2e7'),
+        ('fy-allocator-mremap.h', '4f5cf6e341962304b17ae5580b7b61e5ac04347382c154297402e78c01cdefc7'),
         ('fy-allocator-malloc.c', '0362be95be6a9784868e663854613698201f70f92dddeb27159cd4025a4693a1'),
         ('fy-allocator-malloc.h', '4caec2589a290ffa74967bb41358e2ad21f770f8ee54a2b6a99fac83bc256f88'),
     ):
@@ -151,6 +153,7 @@ def main():
              'test/fixed_index.xl', 'test/fixed_index_limits.xl',
              'test/allocator_reset.xl', 'test/allocator_reset_lifetime.xl',
              'test/byte_blocks.xl', 'test/block_bounds.xl',
+             'test/group_arenas.xl', 'test/group_arenas_errors.xl',
              'test/allocation_groups.xl', 'test/group_limits.xl', 'test/group_resize.xl',
              'test/pool_progress.xl', 'test/pool_poll.xl',
              'test/pool.xl', 'test/pool_jobs.xl',

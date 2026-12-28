@@ -1,0 +1,46 @@
+import yaml
+
+func main(...)
+    auto dock = yaml.ByteAllocator.segmented(1024, 2)
+    auto next = dock.group()
+    assert (dock.capabilities() & yaml.FYACF_CAN_FREE_TAG) != 0
+    assert (next.capabilities() & yaml.FYACF_CAN_FREE_INDIVIDUAL) == 0
+    auto ticket = next.allocate(4, 16)
+    ticket.write(1, b"A\0B")
+    for i in range(64)
+        auto label = dock.allocate(4, 64)
+        assert label.snapshot() == b"\0\0\0\0"
+        label.write(0, b"BOX1")
+        auto saved = label.snapshot()
+        auto large = dock.allocate(131072, 4096)
+        large.write(131071, b"x")
+        auto empty = dock.allocate(0)
+        assert empty.snapshot() == b""
+        large.close()
+        dock.trim()
+        auto count, used, total = dock.segmentUsage()
+        assert count >= 2 and used == 4 + 63 + 131072 + 4095 + 1 and total > used
+        assert dock.liveBlocks() == 2 and label.snapshot() == saved
+        assert dock.reset() == 2 and not empty.valid() and not label.valid()
+        auto after, bytesUsed, capacity = dock.segmentUsage()
+        assert after == 0 and bytesUsed == 0 and capacity == 0
+        assert saved == b"BOX1" and ticket.snapshot() == b"\0A\0B"
+        auto segments, size, reserved = next.segmentUsage()
+        assert segments == 1 and size == 19 and reserved >= 1024
+        empty.close()
+        label.close()
+    end
+    auto closed = dock.allocate(5)
+    closed.close()
+    auto held, occupied, allocated = dock.segmentUsage()
+    assert held == 1 and occupied == 5 and allocated >= 1024
+    assert dock.reset() == 0
+    auto left, payload, storage = dock.segmentUsage()
+    assert left == 0 and payload == 0 and storage == 0
+    next.close()
+    assert not dock.setMaxGroups(1) and ticket.snapshot() == b"\0A\0B"
+    ticket.close()
+    assert dock.setMaxGroups(1)
+    dock.close()
+    println("YAML segmented batches and independent storage ok")
+end

@@ -131,9 +131,9 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     arena_calls = set(re.findall(r'\b(fy_\w+)\(', arena_source))
     if len(alignment_names) != 6 or alignment_names - arena_calls:
         raise ValueError(f'Alignment API mismatch: {sorted(alignment_names - arena_calls)}')
-    private_calls = {'fy_allocator_create_internal'}
+    private_calls = {'fy_allocator_create_internal', 'fy_allocator_get_info'}
     if not private_calls <= arena_calls:
-        raise ValueError('Missing pinned in-place allocator route')
+        raise ValueError('Missing pinned allocator route')
     allocator_calls = arena_calls - alignment_names - private_calls
     # Neither the fixed linear arena nor its deduplicating child supports individual frees.
     if len(allocator_names) != 23 or allocator_names != allocator_calls:
@@ -237,6 +237,8 @@ def main():
                 'test/allocator_reset.xl': 'YAML group reset, reuse and trim ok',
                 'test/allocator_reset_lifetime.xl': 'YAML reset handles outlive pool safely',
                 'test/group_resize.xl': 'YAML live allocation limits and delayed release ok',
+                'test/group_arenas.xl': 'YAML segmented batches and independent storage ok',
+                'test/group_arenas_errors.xl': 'YAML segmented limits and invalid handles ok',
                 'test/group_limits.xl': 'YAML allocation group limits and closed handles ok',
                 'test/byte_blocks.xl': 'YAML independent blocks and release order ok',
                 'test/block_bounds.xl': 'YAML independent block ranges and stale handles ok',
@@ -346,6 +348,7 @@ def main():
              ('examples/label_batches.xl', 'Printed B03, active batches 2'),
              ('examples/cold_chain.xl', 'N12 peak 5.13 C, hold for review'),
              ('examples/dispatch_route.xl', 'Dispatch N12 via gate 6'),
+             ('examples/sort_parcels.xl', '3 parcels dispatched, 1 held for pickup'),
              ('examples/pallet_weights.xl', '2 pallets, 100 kg, 3 to review'),
              ('examples/arrival_index.xl', 'Two trucks, 4 labels, 1 repeat'),
              ('examples/batch_reset.xl', '2 drafts discarded, B03 and A18 ready'),
@@ -407,6 +410,7 @@ def main():
                    headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',
                    headers.parent / 'src/lib/fy-input.h', archive.parent / 'config.h']
         inputs += [headers.parent / 'src/allocator' / name for name in (
+            'fy-allocator-mremap.c', 'fy-allocator-mremap.h',
             'fy-allocator-malloc.c', 'fy-allocator-malloc.h', 'fy-allocator.c', 'fy-allocator.h',
             'fy-allocator-dedup.c', 'fy-allocator-linear.c', 'fy-allocator-dedup.h', 'fy-allocator-linear.h')]
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
@@ -506,6 +510,7 @@ def main():
                             'individual_block_release': True, 'block_alignments': 13,
                             'pool_readiness_gate': True, 'pool_completion_samples': True,
                             'pool_input_faults': True, 'pool_join_lifetime': True,
+                            'segmented_reset_cycles': 128, 'segmented_address_alignment': 65536,
                             'aligned_arena_offsets': True, 'aligned_arena_faults': True,
                             'composition_batches': True,
                             'path_scan_suppression': True,
