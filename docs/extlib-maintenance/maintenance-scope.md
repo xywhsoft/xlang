@@ -400,6 +400,12 @@ Windows 安装版、隔离安装版和重建工具各通过 35 项检查。测�
 
 详见[运行包和范例补丁](../../dev/extlibs/opencv-loader/package.patch)及[本地验证记录](../../dev/release-materials/provenance/extlib-maintenance-opencv-loader-20261228.json)。全量交付核对另报 `xl.exe` 与原索引不符，本次编译器与上批本地记录相同。
 
+### ONNX Runtime 图像张量
+
+原先设置无效的 `OPENCV_XLANG_DLL` 后，张量桥接仍会载入默认 DLL。即时运行与独立程序都能复现。两张图片的元素数相同但宽高不同时，批量转换按预期失败，随后传入合法图片虽能成功，`last_error()` 仍保留旧错误。此次修复这两条路径，检查批次元素总数能否由 C 接口表达，修正独立程序从仓库根目录启动时的默认 DLL 路径、模型路径和测试入口。
+
+Windows 安装版、隔离安装版和重建工具各通过 38 项检查，包含显式桥接缺失和符号不完整、批量失败后重试，以及释放源图后使用 192×48 张量推理。真实分类模型输出两项非负值，和与 1 的误差小于 0.0001。两个版本的工具都通过 3 个教程、仓库用例和目录测试。范围为 Windows x64 CPU 调用层，未验证 GPU 或其他推理提供者。详见[补丁](../../dev/extlibs/onnxruntime-images/package.patch)和[复验记录](../../dev/release-materials/provenance/extlib-maintenance-onnxruntime-images-20261228.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -514,7 +520,7 @@ Windows 安装版、隔离安装版和重建工具各通过 35 项检查。测�
 | `langdetect` | 语言识别 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验打分参考实现与语料对照，Linux 待验 |
 | `linalg` | 线性代数与数值计算 | 按公开范围有包级通过记录，升级后需复验。 | 修复二阶矩阵求逆的中间下溢和示例路径。Windows 双工具、Linux x64 模拟环境和 17 个教程通过，额外 10,014 个矩阵对照通过。 |
 | `md4c` | Markdown 解析与渲染 | 按公开范围有包级通过记录，升级后需复验。 | Windows 48 项通过，已验 12 个原型及渲染边界，Linux 待验 |
-| `onnxruntime` | ONNX 模型推理 | Windows 插件公开调用层有真实模型证据，具体模型和运行库需匹配。 | 待复验 |
+| `onnxruntime` | ONNX 模型推理 | Windows 插件公开调用层有真实模型证据，具体模型和运行库需匹配。 | 修复显式图像桥接失败时的错误回退、批次错误残留和平台路径。Windows 双工具真实 CPU 模型推理、图像张量、3 个教程和独立程序通过。 |
 | `op` | Windows 自动化插件 | 仅覆盖插件公开调用层，设备和驱动兼容性需另验。 | 待复验 |
 | `opencv` | OpenCV 图像处理 | Windows 插件的读图、缩放和 ABI 路径有实测。 | 修复仓库根目录的 DLL 和夹具定位，Windows 两版工具、两课和文件输入范例通过。活动桌面截图待验，Linux 仅验证编译与加载失败路径。 |
 | `pinyin` | 汉字拼音转换 | 按公开范围有包级通过记录，升级后需复验。 | Windows 42 项通过，已验 完整返回值及直接接管，Linux 待验 |

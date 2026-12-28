@@ -1,0 +1,215 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "build/extlib-maintenance/opencv-care",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "before": "6445427189c99f04e9c78a0cc6b98855c2aad21b8d27ee5b55bfa7611e9c6968",
+  "after": "78c62894769b191d9e9d4afc35c45752f0afe3945a5cee9ab825397ba126ef08",
+  "scope": "ONNX Runtime CPU provider and optional OpenCV tensor bridge on Windows x64. Honor explicit DLL failures, resolve relative paths before DLL load, check batch element counts before allocation, clear local image errors on success. No public API changes.",
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/examples/extlibs/ai_ml/onnxruntime.xl": "2ebbb825967e2d65465d9c3d0eab9525e34bf63fa810de48dc4d8d62189eb584",
+    "test/cases/extlib_onnxruntime.xl": "7ce4f73f5fc888d087ae158c3bec97693223ab011d4eda9c0e0bbf76cf36d622",
+    "release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c",
+    "examples/learn/extlibs/onnxruntime/01_read_model_signature.xl": "bd2b9440d6bc98a4dc6b3fde5e6e6b9f5155e5d348a72f898f28c02032a1162d",
+    "examples/learn/extlibs/onnxruntime/02_run_echo_model.xl": "f0ec68f157ca73ef2611e1a10ca72af7d24feaa2f53b9bda7f2d0670d2faeafa",
+    "examples/learn/extlibs/onnxruntime/03_recover_from_wrong_shape.xl": "fdc844984a9c2495dd41691ece0955f0fb5c0e63aaad703eee2ecf3fdb5825a5",
+    "examples/learn/extlibs/onnxruntime/echo_fixture.xl": "c72896fe2655a7e0836f99b8486b224548f7d94b1316facf67a5a9a38597a0b1"
+  },
+  "dependencies": {
+    "opencv": "d608a72eb466c446d44b7b95fa887de4a7419aa2c2928a71adb8947e15ef4612"
+  },
+  "changed": {
+    "extlibs/onnxruntime/src/onnxruntime_artifact.c": [
+      "9778f41de4e1aea3f182366e21cb14fb833b476243140048b7fdfe9de5f12f02",
+      "602ea9ca7d66486d6d56113321c70317081a3315207608a6156ac82f77d526a5"
+    ],
+    "extlibs/onnxruntime/test/check.ps1": [
+      "3c2b7ce8d98a747153cfd9be351a7ba4346e94d722865c06f619c009ef389ff9",
+      "8891e92c4e89885f080041b58d585aa797f7c4a9e99ae77e84bc22dd212ce7f3"
+    ],
+    "extlibs/onnxruntime/test/catalog_call.xl": [
+      "5e695684f0dec3b1ef241ccd70f515c1731f4836a035d410684ff67230dad532",
+      "a7913bae40211840fe759b6b14650f9bc18e8d94c09cc6fe9157c21db5ad14a1"
+    ],
+    "extlibs/onnxruntime/test/image_bridge.xl": [
+      null,
+      "ede23018dfd3c6e226e08df44ae39a21a656f2c178e0f1027da75e44f7cc48ab"
+    ],
+    "extlibs/onnxruntime/test/batch_counts.c": [
+      null,
+      "24c6e22ffe91c14313889d3a435aa0de3ce67268fdc4bcafad465ea4920c3da5"
+    ],
+    "extlibs/onnxruntime/README.md": [
+      "71363b62d31f193d6e147e8cf567620efacdd6111463e25c283e4962154469b7",
+      "bea48020f80390ab99a38d7b143f659b81e9ec3e076b6046392cc274d8f2d456"
+    ]
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "catalog": {
+    "catalog": "2e6a0cf802e3b9fb1525592ff87ff0db0dd80a10c0fea3c1addb12d59f92087d",
+    "index": "52cc1492c4185241aac0b62a4fa604571a22ff42662b96a7278f105685e9e009",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/onnxruntime/README.md"
+    ]
+  },
+  "examples": {
+    "examples/learn/extlibs/onnxruntime/01_read_model_signature.xl": {
+      "stdout": "samples\nfloat32\n[1,2]\necho",
+      "stock": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9fbeab8899667f9445b74028fbde783e54a31dcb0c5f1bccf407717a66e7b29e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9fbeab8899667f9445b74028fbde783e54a31dcb0c5f1bccf407717a66e7b29e"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9fbeab8899667f9445b74028fbde783e54a31dcb0c5f1bccf407717a66e7b29e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9fbeab8899667f9445b74028fbde783e54a31dcb0c5f1bccf407717a66e7b29e"
+      }
+    },
+    "examples/learn/extlibs/onnxruntime/02_run_echo_model.xl": {
+      "stdout": "[1,2]\n2\n2.0\n-1.0",
+      "stock": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "1bbee8a60cb420a7d990d4d78d409e8b69ff00195be9fa4c64b22fe374a7b559",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "1bbee8a60cb420a7d990d4d78d409e8b69ff00195be9fa4c64b22fe374a7b559"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "1bbee8a60cb420a7d990d4d78d409e8b69ff00195be9fa4c64b22fe374a7b559",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "1bbee8a60cb420a7d990d4d78d409e8b69ff00195be9fa4c64b22fe374a7b559"
+      }
+    },
+    "examples/learn/extlibs/onnxruntime/03_recover_from_wrong_shape.xl": {
+      "stdout": "shape rejected\n2",
+      "stock": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "6586588774629e19b57b0d30d3e955caabe260f5686f01ed386d456f7469d2e4",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "6586588774629e19b57b0d30d3e955caabe260f5686f01ed386d456f7469d2e4"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "6586588774629e19b57b0d30d3e955caabe260f5686f01ed386d456f7469d2e4",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "6586588774629e19b57b0d30d3e955caabe260f5686f01ed386d456f7469d2e4"
+      }
+    },
+    "test/cases/extlib_onnxruntime.xl": {
+      "stdout": "",
+      "stock": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "baseline": {
+    "onnxruntime-initial": {
+      "exit": 1,
+      "log": "5af7610a2f7374f1c702efddc18e206aea213f49515e1adaf117e96f1f218d5e"
+    },
+    "onnxruntime-paths-only": {
+      "exit": 1,
+      "log": "f0f297b93e51e4fe25e2446de574046878d1eb385cebe9b56717854c54c7b834"
+    },
+    "onnxruntime-counted": {
+      "exit": 0,
+      "log": "84437ad6282635f2e36dfc2db0f7e6b5c821b7b08014d9cec09fe12c611c11ae"
+    },
+    "old-bridge-tensor_path-jit": {
+      "exit": 0,
+      "log": "e3949a4b725d800a0fe4abecf0429f8f90154826911cca138b05e47bdc683bd2"
+    },
+    "old-bridge-tensor_path-exe": {
+      "exit": 0,
+      "log": "e3949a4b725d800a0fe4abecf0429f8f90154826911cca138b05e47bdc683bd2"
+    },
+    "old-contract-catalog_call-jit": {
+      "exit": 1,
+      "log": "2e961d33113c630d6384a86e421549a24cbaabd8560136aeb60630a9f98097ed"
+    },
+    "old-contract-catalog_call-exe": {
+      "exit": 1,
+      "log": "249719348659fff6f69fc850e74335793a8f8047a740e7610c7239988a836b21"
+    },
+    "old-contract-extlib_onnxruntime-exe": {
+      "exit": 1,
+      "log": "5e4264850685f5f8b67a01f195f71501341b806ba1a967d026da31234a4fa441"
+    },
+    "onnx-old-image-2": {
+      "exit": 1,
+      "log": "2510160db7499f1106b7759b80f973428e8bbe712c33a7095c6201c848f9bc28"
+    },
+    "onnx-old-stale": {
+      "exit": 1,
+      "log": "55c05c8abbf90631cffa55031151323135ffc6b02dfd8d849749c8a026b03dc9"
+    },
+    "details": "Old script ran from release/release. After fixing both paths the old 26 checks passed while standalone lookup and root catalog inference failed. Missing OPENCV_XLANG_DLL returned valid tensors in both modes. A shape mismatch persisted in last_error after successful retry."
+  },
+  "windows": {
+    "ort-final": {
+      "run": "pwsh isolated stock",
+      "checks": 38,
+      "exit": 0,
+      "log": "3ba7e603f49cf01a7e58166e16f58811b4b211ae49d5ca0b00ac3138bcaf1889"
+    },
+    "ort-source": {
+      "run": "Windows PowerShell isolated rebuild",
+      "checks": 38,
+      "exit": 0,
+      "log": "4a7e62b98855a2e2e8e3825dc1a6ecaad1f961b4418a0be1f57f99ae51fca4f0"
+    },
+    "ort-installed": {
+      "run": "pwsh installed runtime",
+      "checks": 38,
+      "exit": 0,
+      "log": "3ba7e603f49cf01a7e58166e16f58811b4b211ae49d5ca0b00ac3138bcaf1889"
+    }
+  },
+  "tensorChecks": [
+    "single image",
+    "2x2 vs 4x1 batch rejection then valid batch and cleared error",
+    "192x48 resize, release image before classification, two nonnegative outputs summing to 1 within 1e-4",
+    "missing and incomplete image DLLs with a working default installed",
+    "C arithmetic only at upper limits for each supported batch count"
+  ],
+  "limits": [
+    "Windows x64 CPU binding and provided models. No claims about plugin builds, other providers or GPU operation.",
+    "No replacement of the installed toolchain. The full release check still reports a pre-existing xl.exe mismatch."
+  ],
+  "patches": {
+    "dev/extlibs/onnxruntime-images/package.patch": "1d30b950879a5f1971bb7ac4afed7f9fec9b9abe7a2d9a8c56bd50c53e642502"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

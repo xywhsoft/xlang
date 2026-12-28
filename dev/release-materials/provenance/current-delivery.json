@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localOnnxRuntimeImages": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-onnxruntime-images-20261228.json",
+    "provenanceSha256": "a2e0228544eaf3d7099b3313132cbc2e300d44852e1bbdb0cf19052376f6c65a",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localOpenCvLoader": {
     "date": "2026-12-28",
     "platform": "win_x64",

@@ -1,0 +1,439 @@
+diff --git a/extlibs/onnxruntime/README.md b/extlibs/onnxruntime/README.md
+--- a/extlibs/onnxruntime/README.md
++++ b/extlibs/onnxruntime/README.md
+@@ -1,4 +1,15 @@
+ # onnxruntime 扩展库
++
++当程序从仓库根目录启动时，包装层也能在 `release/win_x64/extlibs/`
++中找到随包的 ONNX Runtime 和 OpenCV 桥接库。独立部署时可在程序旁保留
++`extlibs/onnxruntime/bin/`，使用图像张量时还需要 `extlibs/opencv/bin/`。
++`ONNXRUNTIME_XLANG_DLL` 和 `OPENCV_XLANG_DLL` 分别指定对应库。
++如需自定义路径，请在第一次使用前设置。指定的库缺失或不提供所需接口时，
++对应调用失败，不能用另一个 DLL 解释已有的图像句柄。
++
++`test/image_bridge.xl` 从仓库根目录运行，验证单张图、缩放后推理与批量输入。
++同批图片的通道数、宽度和高度必须分别相等。批次使用 1 到 6 张图，
++元素总数必须能用 C 的 `int` 表达。示例还演示了尺寸不匹配后如何重试。
+ 
+ 2026-10-26 当前 Windows 默认包门禁退出 0：真实模型 C/XLang 调用、
+ UTF-8 DLL 路径、残缺桥接拒绝、隐式句柄清理、C 单文件构建，以及
+@@ -28,8 +39,8 @@
+ 在仓库根目录运行：
+ 
+ ```powershell
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/onnxruntime/test/check.ps1 -SkipAot
+-powershell -NoProfile -ExecutionPolicy Bypass -File release/extlibs/onnxruntime/test/check.ps1
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/onnxruntime/test/check.ps1 -SkipAot
++powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/onnxruntime/test/check.ps1
+ ```
+ 
+ 门禁覆盖严格 GCC、59 个 C 入口的公开声明、56 个桥接符号的装载检查、
+@@ -39,11 +50,11 @@
+ 输出。默认门禁还验证 C 直接构建、无输出推理 AOT、带输出模型信息范例
+ 及公开 API 范例的 AOT；`-SkipAot` 只用于 C/JIT
+ 聚焦检查。测试模型借用
+-`release/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx`；这只是
++`release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx`；这只是
+ 测试资产，不是运行时包依赖。范例位于 `examples/model_info.xl` 和
+ `examples/model_info_c.c`。两个文件故意使用不同主名，避免 `xl build`
+ 自动混编同名 `.c` 时产生两个 `main`。
+-从 `release` 目录可直接运行 `xl run extlibs/onnxruntime/examples/model_info_c.c`，
++从 `release/win_x64` 目录可直接运行 `xl run extlibs/onnxruntime/examples/model_info_c.c`，
+ 或直接 `xl build` 为 C 可执行文件；单文件 TCC 路径复用包内装载包装层，
+ 桥接 DLL 仍动态装载。包门禁将 GCC 分离构建、直接 JIT、直接构建执行和
+ XLang 范例的真实模型元数据逐字对照，构建产物仅存于本次独占目录。
+@@ -71,12 +82,12 @@
+ 
+ `test/catalog_call.xl` 与 `test/implicit_handles_cleanup.xl` 已登记为
+ `coverage.tests`；前者从仓库根目录运行真实模型零张量推理，
+-后者由包级门禁从 `release` 目录验证六类句柄的隐式清理。
++后者由包级门禁从 `release/win_x64` 目录验证六类句柄的隐式清理。
+ 通用目录门禁只覆盖公开调用链，不覆盖桥接内部实现。
+ 
+ 2026-10-22：包级脚本原默认在无输出推理 AOT 通过后报告全绿，未构建公开模型信息范例。当时新增该范例 AOT 并与 C 输出对照；彼时默认门禁在完整范例构建处报主线缺少 `xl6ValueDataSnapshotV1`。该日期的缺符号结论不适用于当前发布物。
+ 
+-2026-10-23：`release/examples/extlibs/onnxruntime.xl` 的公开 API 范例
++2026-10-23：`release/win_x64/examples/extlibs/ai_ml/onnxruntime.xl` 的公开 API 范例
+ 不再只检查退出码；JIT 固定输出 `onnxruntime extlib ok`，默认门禁也加入
+ 该范例的独立 AOT 构建和同输出核对。Windows 聚焦门禁通过真实模型、
+ 中文路径、残缺桥接拒绝和公开语言调用；默认门禁的无输出推理 AOT
+diff --git a/extlibs/onnxruntime/src/onnxruntime_artifact.c b/extlibs/onnxruntime/src/onnxruntime_artifact.c
+--- a/extlibs/onnxruntime/src/onnxruntime_artifact.c
++++ b/extlibs/onnxruntime/src/onnxruntime_artifact.c
+@@ -11,6 +11,7 @@
+ #include <dlfcn.h>
+ #include <unistd.h>
+ #endif
++#include <limits.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -122,6 +123,7 @@
+ 
+ typedef struct CvBridgeApi {
+ 	int loaded;
++	int explicit_path;
+ #if defined(_WIN32) || defined(_WIN64)
+ 	HMODULE module;
+ #else
+@@ -247,6 +249,8 @@
+ static HMODULE ort_win_load_library(const char* path)
+ {
+ 	wchar_t* wide;
++	wchar_t* full;
++	DWORD capacity, written;
+ 	HMODULE module;
+ 	int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, NULL, 0);
+ 	if ( count <= 0 ) return NULL;
+@@ -256,17 +260,26 @@
+ 		free(wide);
+ 		return NULL;
+ 	}
+-	module = LoadLibraryExW(wide, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
++	/* Resolve relative UTF-8 paths before requesting the DLL's dependency directory. */
++	capacity = GetFullPathNameW(wide, 0, NULL, NULL);
++	if ( capacity == 0 || capacity > 32768 ) { free(wide); return NULL; }
++	full = (wchar_t*)malloc((size_t)capacity * sizeof(wchar_t));
++	if ( full == NULL ) { free(wide); return NULL; }
++	written = GetFullPathNameW(wide, capacity, full, NULL);
+ 	free(wide);
++	if ( written == 0 || written >= capacity ) { free(full); return NULL; }
++	module = LoadLibraryExW(full, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
++	free(full);
+ 	return module;
+ }
+ 
+-static char* ort_win_env_path(const wchar_t* name)
++static char* ort_win_env_path(const wchar_t* name, int* configured)
+ {
+ 	wchar_t* wide;
+ 	char* utf8;
+ 	DWORD count = GetEnvironmentVariableW(name, NULL, 0);
+ 	int bytes;
++	*configured = count != 0;
+ 	if ( count == 0 || count > 32768 ) return NULL;
+ 	wide = (wchar_t*)malloc((size_t)count * sizeof(wchar_t));
+ 	if ( wide == NULL ) return NULL;
+@@ -487,44 +500,53 @@
+ /* OpenCV 辅助桥接与主 ONNX 桥接各自完成一次原子装载。 */
+ static bool cv_bridge_load_once(ptr unused)
+ {
+-	int env_loaded;
++	int configured;
+ 	(void)unused;
+ 	{
+ #if defined(_WIN32) || defined(_WIN64)
+-		char* env_path = ort_win_env_path(L"OPENCV_XLANG_DLL");
++		char* env_path = ort_win_env_path(L"OPENCV_XLANG_DLL", &configured);
+ #else
+ 		const char* env_path = getenv("OPENCV_XLANG_DLL");
+-#endif
+-		env_loaded = env_path != NULL && env_path[0] != '\0' && cv_bridge_try_load(env_path);
++		configured = env_path != NULL && env_path[0] != '\0';
++#endif
++		/* An explicit path selects the image ABI. Never substitute another provider. */
++		g_cv_bridge.explicit_path = configured;
++		if ( configured && env_path != NULL ) cv_bridge_try_load(env_path);
+ #if defined(_WIN32) || defined(_WIN64)
+ 		free(env_path);
+ #endif
+ 	}
+-	if ( env_loaded ) return true;
++	if ( configured ) return true;
+ 	if ( cv_bridge_try_load_from_exe("extlibs\\opencv\\bin\\opencv_xlang.dll") ) return true;
+ 	if ( cv_bridge_try_load("extlibs\\opencv\\bin\\opencv_xlang.dll") ) return true;
+-	ort_set_error("opencv_xlang.dll with tensor bridge symbols was not found");
++#if defined(_WIN32) || defined(_WIN64)
++	if ( cv_bridge_try_load("release\\win_x64\\extlibs\\opencv\\bin\\opencv_xlang.dll") ) return true;
++#endif
+ 	return true;
+ }
+ 
+ static int cv_bridge_load(void)
+ {
+ 	if ( xrtOnce(&g_cv_bridge_once, cv_bridge_load_once, NULL) && g_cv_bridge.loaded ) return 1;
+-	ort_set_error("opencv_xlang.dll with tensor bridge symbols was not found");
++	ort_set_error(g_cv_bridge.explicit_path ?
++		"OPENCV_XLANG_DLL could not supply the OpenCV tensor bridge" :
++		"opencv_xlang.dll with tensor bridge symbols was not found");
+ 	return 0;
+ }
+ 
+ static bool ort_load_once(ptr unused)
+ {
++	int configured;
+ 	(void)unused;
+ 	ort_set_error("");
+ 	{
+ #if defined(_WIN32) || defined(_WIN64)
+-		char* env_path = ort_win_env_path(L"ONNXRUNTIME_XLANG_DLL");
++		char* env_path = ort_win_env_path(L"ONNXRUNTIME_XLANG_DLL", &configured);
+ #else
+ 		const char* env_path = getenv("ONNXRUNTIME_XLANG_DLL");
+-#endif
+-		if ( env_path != NULL && env_path[0] != '\0' ) {
++		configured = env_path != NULL && env_path[0] != '\0';
++#endif
++		if ( configured ) {
+ 			if ( !ort_try_load(env_path) ) {
+ 				char* error = ort_error_buffer(0);
+ 				if ( error == NULL || error[0] == '\0' ) {
+@@ -542,6 +564,9 @@
+ 	}
+ 	if ( ort_try_load_from_exe("extlibs\\onnxruntime\\bin\\onnxruntime_xlang.dll") ) return true;
+ 	if ( ort_try_load("extlibs\\onnxruntime\\bin\\onnxruntime_xlang.dll") ) return true;
++#if defined(_WIN32) || defined(_WIN64)
++	if ( ort_try_load("release\\win_x64\\extlibs\\onnxruntime\\bin\\onnxruntime_xlang.dll") ) return true;
++#endif
+ 	{
+ 		char* error = ort_error_buffer(0);
+ 		if ( error == NULL || error[0] == '\0' ) {
+@@ -645,6 +670,7 @@
+ 		tensor = g_ort.tensor_from_f32(data, count, shape, 4);
+ 	}
+ 	if ( data != NULL ) g_cv_bridge.release_tensor_f32(data);
++	if ( tensor != NULL ) ort_set_error("");
+ 	return tensor;
+ }
+ 
+@@ -662,7 +688,8 @@
+ 		ort_set_error("onnxruntime tensor_from_f32 is unavailable");
+ 		return NULL;
+ 	}
+-	if ( !cv_bridge_load() || g_cv_bridge.to_chw_tensor_f32_resized == NULL || g_cv_bridge.release_tensor_f32 == NULL ) {
++	if ( !cv_bridge_load() ) return NULL;
++	if ( g_cv_bridge.to_chw_tensor_f32_resized == NULL ) {
+ 		ort_set_error("OpenCV resized CHW tensor bridge is unavailable");
+ 		return NULL;
+ 	}
+@@ -677,7 +704,16 @@
+ 		tensor = g_ort.tensor_from_f32(data, count, shape, 4);
+ 	}
+ 	if ( data != NULL ) g_cv_bridge.release_tensor_f32(data);
++	if ( tensor != NULL ) ort_set_error("");
+ 	return tensor;
++}
++
++/* Check both the signed tensor ABI and the byte size before allocating. */
++static int ort_batch_fits(int count, int batch_count)
++{
++	return count > 0 && batch_count > 0 && batch_count <= 6 &&
++		count <= INT_MAX / batch_count &&
++		(size_t)count <= (size_t)-1 / sizeof(float) / (size_t)batch_count;
+ }
+ 
+ XL_EXPORT void* ort_tensor_from_opencv_batch_native(int batch_count, void* image0, void* image1, void* image2, void* image3, void* image4, void* image5, double scale, double mean0, double mean1, double mean2, double std0, double std1, double std2)
+@@ -721,6 +757,11 @@
+ 			return NULL;
+ 		}
+ 		if ( i == 0 ) {
++			if ( !ort_batch_fits(count, batch_count) ) {
++				g_cv_bridge.release_tensor_f32(data);
++				ort_set_error("OpenCV batch element count is too large");
++				return NULL;
++			}
+ 			per_image_count = count;
+ 			batch_shape[0] = batch_count;
+ 			batch_shape[1] = shape[1];
+@@ -748,6 +789,7 @@
+ 		tensor = g_ort.tensor_from_f32(batch_data, per_image_count * batch_count, batch_shape, 4);
+ 	}
+ 	free(batch_data);
++	if ( tensor != NULL ) ort_set_error("");
+ 	return tensor;
+ }
+ 
+diff --git a/extlibs/onnxruntime/test/batch_counts.c b/extlibs/onnxruntime/test/batch_counts.c
+new file mode 100644
+--- /dev/null
++++ b/extlibs/onnxruntime/test/batch_counts.c
+@@ -0,0 +1,16 @@
++/* Exercise the actual pre-allocation bound without constructing giant images. */
++#include "../src/onnxruntime_artifact.c"
++
++int main(void)
++{
++    int batch;
++    if (ort_batch_fits(0, 1) || ort_batch_fits(-1, 1) ||
++        ort_batch_fits(1, 0) || ort_batch_fits(1, -1) || ort_batch_fits(1, 7)) return 1;
++    for (batch = 1; batch <= 6; ++batch) {
++        size_t samples = (size_t)-1 / sizeof(float);
++        int limit = (samples < INT_MAX ? (int)samples : INT_MAX) / batch;
++        if (!ort_batch_fits(limit, batch)) return 2;
++        if (limit < INT_MAX && ort_batch_fits(limit + 1, batch)) return 3;
++    }
++    return 0;
++}
+diff --git a/extlibs/onnxruntime/test/catalog_call.xl b/extlibs/onnxruntime/test/catalog_call.xl
+--- a/extlibs/onnxruntime/test/catalog_call.xl
++++ b/extlibs/onnxruntime/test/catalog_call.xl
+@@ -1,10 +1,10 @@
+ import onnxruntime
+ 
+ func main(...) as int
+-    // 通用门禁从 demo6 根目录运行；这里验证真实模型推理及结果所有权。
++    // 通用门禁从 仓库根目录运行；这里验证真实模型推理及结果所有权。
+     assert onnxruntime.available()
+     auto session = onnxruntime.InferenceSession(
+-        "release/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx")
++        "release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx")
+     assert session.valid(), session.error()
+     auto tensor = onnxruntime.TensorZerosF32("[1,3,48,192]")
+     assert tensor.valid(), tensor.error()
+diff --git a/extlibs/onnxruntime/test/check.ps1 b/extlibs/onnxruntime/test/check.ps1
+--- a/extlibs/onnxruntime/test/check.ps1
++++ b/extlibs/onnxruntime/test/check.ps1
+@@ -1,8 +1,8 @@
+ param([switch]$SkipAot)
+ 
+ $ErrorActionPreference = 'Stop'
+-$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../..')).Path
+-$release = Join-Path $root 'release'
++$root = (Resolve-Path (Join-Path $PSScriptRoot '../../../../..')).Path
++$release = Join-Path $root 'release/win_x64'
+ $workRoot = Join-Path $root 'build/test'
+ $work = Join-Path $workRoot ('onnxruntime_guard_' + [guid]::NewGuid().ToString('N'))
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -28,11 +28,11 @@
+ Push-Location $release
+ try {
+     $runtime = Join-Path $work 'runtime.o'
+-    $null = Run 'XRT once runtime build' $gcc @('-std=c11', '-O2', '-I../lib/xrt',
++    $null = Run 'XRT once runtime build' $gcc @('-std=c11', '-O2', '-I../../lib/xrt',
+         '-c', 'extlibs/onnxruntime/test/runtime.c', '-o', $runtime)
+     $cTest = Join-Path $work 'test_onnxruntime.exe'
+     $null = Run 'C test build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-        '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-I../lib/xrt', $native,
++        '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-I../../lib/xrt', $native,
+         'extlibs/onnxruntime/test/test_onnxruntime.c', $runtime, '-lm', '-o', $cTest)
+     $null = Run 'C model inference' $cTest @($model)
+ 
+@@ -61,7 +61,7 @@
+     $null = Run 'partial shim build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra',
+         '-Werror', '-shared', 'extlibs/onnxruntime/test/partial_shim.c', '-o', $partialDll)
+     $null = Run 'partial probe build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra',
+-        '-Werror', '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-I../lib/xrt',
++        '-Werror', '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-I../../lib/xrt',
+         $native, 'extlibs/onnxruntime/test/partial_probe.c', $runtime, '-lm',
+         '-o', $partialProbe)
+     try {
+@@ -80,7 +80,7 @@
+ 
+     $cExample = Join-Path $work 'model_info_c.exe'
+     $null = Run 'C example build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+-        '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-I../lib/xrt', $native,
++        '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-I../../lib/xrt', $native,
+         'extlibs/onnxruntime/examples/model_info_c.c', $runtime, '-o', $cExample)
+     $cOutput = Run 'C example' $cExample @()
+     $directOutput = Run 'C example direct JIT' $xl @('run', 'extlibs/onnxruntime/examples/model_info_c.c')
+@@ -91,7 +91,7 @@
+         if ($cOutput -cne $directAot) { throw 'C direct executable metadata differs' }
+     }
+ 
+-    $publicOutput = Run 'XLang existing API example' $xl @('run', 'examples/extlibs/onnxruntime.xl')
++    $publicOutput = Run 'XLang existing API example' $xl @('run', 'examples/extlibs/ai_ml/onnxruntime.xl')
+     if ($publicOutput -cne 'onnxruntime extlib ok') {
+         throw "XLang public API example output differs: $publicOutput"
+     }
+@@ -119,11 +119,45 @@
+ 
+         $publicExe = Join-Path $work 'onnxruntime_public_xl.exe'
+         $null = Run 'XLang public API example AOT build' $xl @(
+-            'build', 'examples/extlibs/onnxruntime.xl', '-o', $publicExe)
++            'build', 'examples/extlibs/ai_ml/onnxruntime.xl', '-o', $publicExe)
+         $publicAot = Run 'XLang public API example AOT' $publicExe @()
+         if ($publicAot -cne $publicOutput) {
+             throw 'XLang public API example JIT/AOT output differs'
+         }
++    }
++
++    $countProbe = Join-Path $work 'batch_counts.exe'
++    $null = Run 'C batch count probe build' $gcc @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
++        '-DXRT_MODULE_ONCE', '-DXRT_MODULE_THREAD_KEY', '-I../../lib/xrt',
++        'extlibs/onnxruntime/test/batch_counts.c', $runtime, '-lm', '-o', $countProbe)
++    $null = Run 'C batch limits without large allocations' $countProbe @()
++
++    $priorCv = $env:OPENCV_XLANG_DLL
++    Push-Location $root
++    try {
++        $env:ONNXRUNTIME_XLANG_DLL = $null
++        $env:OPENCV_XLANG_DLL = $null
++        $catalog = Join-Path $release 'extlibs/onnxruntime/test/catalog_call.xl'
++        $images = Join-Path $release 'extlibs/onnxruntime/test/image_bridge.xl'
++        $missing = Join-Path $partialDir 'missing.dll'
++        $null = Run 'XLang catalog from repository root' $xl @('run', $catalog)
++        $null = Run 'XLang image tensors and real model' $xl @('run', $images)
++        $null = Run 'XLang missing OpenCV override' $xl @('run', $images, '--', $missing)
++        $null = Run 'XLang incomplete OpenCV override' $xl @('run', $images, '--', $partialDll)
++        if (!$SkipAot) {
++            $catalogExe = Join-Path $work 'catalog.exe'
++            $imageExe = Join-Path $work 'image_bridge.exe'
++            $null = Run 'XLang root catalog build' $xl @('build', $catalog, '-o', $catalogExe)
++            $null = Run 'XLang root catalog standalone' $catalogExe @()
++            $null = Run 'XLang image tensor build' $xl @('build', $images, '-o', $imageExe)
++            $null = Run 'XLang image tensors and real model AOT' $imageExe @()
++            $null = Run 'XLang missing OpenCV override AOT' $imageExe @($missing)
++            $null = Run 'XLang incomplete OpenCV override AOT' $imageExe @($partialDll)
++        }
++    } finally {
++        $env:ONNXRUNTIME_XLANG_DLL = $priorDll
++        $env:OPENCV_XLANG_DLL = $priorCv
++        Pop-Location
+     }
+ } finally {
+     Pop-Location
+diff --git a/extlibs/onnxruntime/test/image_bridge.xl b/extlibs/onnxruntime/test/image_bridge.xl
+new file mode 100644
+--- /dev/null
++++ b/extlibs/onnxruntime/test/image_bridge.xl
+@@ -0,0 +1,50 @@
++import opencv
++import onnxruntime
++
++func main(...) as int
++    assert onnxruntime.available(), onnxruntime.last_error()
++    auto image = opencv.read("release/win_x64/extlibs/opencv/test/fixture.ppm")
++    assert image.valid(), opencv.last_error()
++    point ptr = image.handle
++    point none = null
++    if arg.length > 1 then
++        // The image already exists. Only the independent tensor bridge will read this override.
++        env.set("OPENCV_XLANG_DLL", string(arg[1]))
++        auto single = onnxruntime.TensorFromOpenCV(ptr, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++        assert not single.valid(), "explicit bridge failure fell back to a different DLL"
++        assert string.contains(onnxruntime.last_error(), "OPENCV_XLANG_DLL")
++        auto scaled = onnxruntime.TensorFromOpenCVResized(ptr, 192, 48, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++        assert not scaled.valid() and string.contains(onnxruntime.last_error(), "OPENCV_XLANG_DLL")
++        auto many = onnxruntime.TensorFromOpenCVBatch(2, ptr, ptr, none, none, none, none, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++        assert not many.valid() and string.contains(onnxruntime.last_error(), "OPENCV_XLANG_DLL")
++        assert image.release()
++        return 0
++    end
++
++    auto direct = onnxruntime.TensorFromOpenCV(ptr, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++    assert direct.valid() and direct.release(), onnxruntime.last_error()
++    auto other = image.resize(4, 1)
++    assert other.valid()
++    // Equal element counts do not make the two shapes interchangeable.
++    auto invalid = onnxruntime.TensorFromOpenCVBatch(2, ptr, other.handle, none, none, none, none, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++    assert not invalid.valid()
++    assert string.contains(onnxruntime.last_error(), "same CHW shape")
++    assert other.release()
++    auto batch = onnxruntime.TensorFromOpenCVBatch(2, ptr, ptr, none, none, none, none, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++    assert batch.valid(), onnxruntime.last_error()
++    assert onnxruntime.last_error() == "", "stale error after a valid batch"
++    assert batch.release()
++    auto tensor = onnxruntime.TensorFromOpenCVResized(ptr, 192, 48, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
++    assert tensor.valid(), onnxruntime.last_error()
++    assert image.release()
++    auto session = onnxruntime.InferenceSession("release/win_x64/extlibs/rapidocr/models/ch_ppocr_mobile_v2.0_cls_infer.onnx")
++    assert session.valid(), session.error()
++    auto result = session.run_tensor("x", tensor, "[\"save_infer_model/scale_0.tmp_1\"]")
++    assert result.valid(), result.error()
++    assert result.float_count() == 2
++    float a = result.float_at(0)
++    float b = result.float_at(1)
++    assert a >= 0.0 and b >= 0.0 and a + b > 0.9999 and a + b < 1.0001
++    assert result.release() and tensor.release() and session.release()
++    return 0
++end

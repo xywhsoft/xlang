@@ -1,6 +1,6 @@
 {
   "format": "xlang-catalog-sources-1",
-  "catalogSha256": "4c33b056e796c7acd7b54e0a3d1615e610f820ee5d6ac1ae4f748d3f53f93e4e",
+  "catalogSha256": "2e6a0cf802e3b9fb1525592ff87ff0db0dd80a10c0fea3c1addb12d59f92087d",
   "entries": [
     {
       "path": "docs/HTTP标准库实施与验收.md",
@@ -1424,7 +1424,7 @@
     },
     {
       "path": "release/win_x64/extlibs/onnxruntime/README.md",
-      "sha256": "71363b62d31f193d6e147e8cf567620efacdd6111463e25c283e4962154469b7",
+      "sha256": "bea48020f80390ab99a38d7b143f659b81e9ec3e076b6046392cc274d8f2d456",
       "state": "available"
     },
     {
