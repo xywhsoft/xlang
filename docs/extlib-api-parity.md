@@ -634,7 +634,7 @@ PDFio 为 195/195，LevelDB 为 68/68，独立 WebView 为 17/17，FreeType 两�
 libusb 的公开函数、内联函数和字节序别名也已逐项对照，Windows 的三个轮询入口
 标记为平台不支持，单独列在 [libusb 接口核对](#libusb-2160-公开接口核对) 中。
 
-下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1129 个、Linux x64 有 1127 个
+下表取每个库一份候选报告，按包名和用例路径去重。Windows x64 有 1139 个、Linux x64 有 1137 个
 xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三项为 RocksDB 列族导入、
 索引批次固定读取和 SST 空间管理器。Linux 另有一项旧版 managed 选项拒绝路径测试。
 各次验收的运行时版本见对应记录。12 月 18 日至 12 月 19 日重新运行了全部 15 个库的双端候选用例。
@@ -650,7 +650,7 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 | RabbitMQ | [2.20.1](../dev/release-materials/provenance/extlib-api-parity-rabbitmq-frame-deadlines-20261227.json) | 55 | 55 |
 | RocksDB | [2.17.0](../dev/release-materials/provenance/extlib-api-parity-rocksdb-events-20261220.json) | 70 | 68 |
 | FreeType | [2.26.0](../dev/release-materials/provenance/extlib-api-parity-freetype-predicates-20261226.json) | 68 | 68 |
-| GLAD | [2.11.0](../dev/release-materials/provenance/extlib-api-parity-glad-upload-20261225.json) | 35 | 35 |
+| GLAD | [2.15.0](../dev/release-materials/provenance/extlib-api-parity-glad-materials-20261228.json) | 45 | 45 |
 | ImGui | [2.29.0](../dev/release-materials/provenance/extlib-api-parity-imgui-desktop-pixels-20261227.json) | 118 | 118 |
 | Jieba | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-jieba-dictionary-edits-20261227.json) | 50 | 50 |
 | PDF | [2.18.0](../dev/release-materials/provenance/extlib-api-parity-pdf-palettes-20261226.json) | 49 | 49 |
@@ -661,6 +661,12 @@ xlang 用例同时通过静态检查、JIT 和独立 AOT。Windows 专有的三�
 运行 [`python tools/check_extlib_parity_progress.py`](../tools/check_extlib_parity_progress.py)
 可从表中链接的历史记录复核候选版本、逐项结果和总数。加上 `--json` 可查看每个库的
 用例数及各平台独有的用例路径。此命令只读取验收记录，未重新执行测试。
+
+## GLAD 2.15.0 双端材质和程序输入验收
+
+[双端验收记录](../dev/release-materials/provenance/extlib-api-parity-glad-materials-20261228.json)覆盖每端 45 个程序，其中 18 个为范例。两端通过静态检查、JIT 和独立 AOT，48 份 xlang 源码和 3 个公共头文件逐字节一致。[材质预览](../lib/bindings/glad/examples/material_check.xl)拒绝颜色类型不符的新程序后，在两端都读回旧材质的绿色像素。Linux 另复测 28 个程序并通过带地址、未定义行为和泄漏检查的原生测试。
+
+两端使用 GLAD 2.0.8 MX。Windows 使用 GLFW 3.5.1，Linux 使用 GLFW 3.4 和 Xvfb 下的 Mesa 22.3.6 llvmpipe 软件渲染。测试入口在两端核对了 2,975 个命令、9,821 个参数位置、5,636 个常量以及相同的 619 个扩展名称。硬件对各项命令的支持仍取决于设备和驱动。
 
 ## MySQL 2.30.0 双端线程与连接验收
 
