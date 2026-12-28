@@ -40,6 +40,36 @@ class OfflineExamples(unittest.TestCase):
             (self.package / 'examples/packing_strip.xl').unlink()
             self.assertFalse(examples.offline_names(self.root))
 
+    def test_jieba_supplier_feed_has_its_own_dictionary(self):
+        package = self.root / 'jieba'
+        for folder in ('examples', 'native', 'resources'):
+            (package / folder).mkdir(parents=True)
+        source = package / 'examples/term_intake.xl'
+        source.write_text('dictionary + "/../examples/logistics.utf8"', encoding='utf-8')
+        dictionary = package / 'examples/logistics.utf8'
+        dictionary.write_bytes(b'Supplier 12 n')
+        selected = {'jieba/term_intake'}
+        inputs = examples.runtime_inputs(self.root, selected)
+        self.assertEqual(inputs, {'jieba/examples/logistics.utf8': sha256(dictionary.read_bytes()).hexdigest()})
+        seen = []
+
+        def check(command, environment, cwd, expected, timeout, **kwargs):
+            resources = Path(environment['XLANG_JIEBA_DICT'])
+            location = resources.parent / 'examples' / dictionary.name
+            if 'run' in command:
+                self.assertEqual(location, dictionary)
+                seen.append('jit')
+            else:
+                self.assertEqual(location, cwd / 'examples' / dictionary.name)
+                self.assertNotIn('XLANG_PACKAGE_PATH', environment)
+                seen.append('aot')
+            self.assertEqual(location.read_bytes(), dictionary.read_bytes())
+            return expected
+
+        with patch.object(native, 'check_output', check), patch.object(native, 'run'):
+            examples.run_offline(self.root / 'xl.exe', self.root, 10, selected)
+        self.assertEqual(seen, ['jit', 'aot'])
+
     def test_isolated_engine_copy_and_recorded_input(self):
         fake = SimpleNamespace(name='nt', environ={'XLANG_SCITER_ENGINES': 'wrong', 'XLANG_PACKAGE_PATH': 'wrong'})
         seen = []

@@ -394,10 +394,12 @@ def fixtures(folder, stem):
         yield 'IMGUI_FONT', folder / 'test/fixtures/metrics_fixture.ttf'
     if folder.name == 'jieba':
         yield 'JIEBA_DICT', folder / 'resources'
-        if stem in ('route_terms', 'route_snapshot', 'import_terms', 'scan_fields', 'unit_labels', 'dispatch_terms'):
-            yield None, folder / 'examples/logistics.utf8'
-        if stem == 'ticket_keywords':
-            yield None, folder / 'examples/ticket.idf'
+        # Each standalone run gets its own directory. A file used by another
+        # example in the suite is not automatically present in this one.
+        source = (folder / 'examples' / (stem + '.xl')).read_text(encoding='utf-8')
+        for name in ('logistics.utf8', 'ticket.idf'):
+            if name in source:
+                yield None, folder / 'examples' / name
     if folder.name == 'pdf' and stem == 'embed_font':
         yield 'PDF_FONT_FIXTURE', folder / 'resources/OpenSans-Regular.ttf'
     if folder.name == 'freetype':
