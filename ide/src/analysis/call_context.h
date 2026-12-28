@@ -40,4 +40,7 @@ int xlsCallContextLookup(const xls_call_context* context,size_t offset,xls_call_
  * the current argument. sourceError marks that recovery is still required;
  * never publish it as a semantic signature without native parser projection. */
 int xlsCallContextLookupRecovering(const xls_call_context* context,size_t offset,xls_call_site* site);
+/* Exact primitive type of a single positional string/bytes literal in a closed
+ * call, or NULL. Independent of cursor position within the argument. */
+const char* xlsCallArgumentLiteralType(const xls_call_context* context,const xls_call_site* site);
 #endif

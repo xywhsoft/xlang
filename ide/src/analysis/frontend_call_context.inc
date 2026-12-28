@@ -10,6 +10,7 @@
 typedef struct xls_call_token {XL6_TokenKind kind;const char* text;size_t len,startOffset,endOffset;} xls_call_token;
 typedef struct xls_call_tokens {xls_call_token* tokens;size_t count,capacity;} xls_call_tokens;
 typedef struct xls_call_state {size_t call,argument,namedStart,namedEnd;int known,embedded;size_t begin;} xls_call_state;
+enum { XLS_CALL_OTHER_LITERAL=1, XLS_CALL_STRING, XLS_CALL_BYTES };
 typedef struct xls_call_point {
     size_t start,end,commentStart,commentEnd;
     xls_call_state state;
@@ -112,9 +113,12 @@ xls_call_context* xlsCallContextCreate(xls_text* text,size_t limit,int (*cancell
         point->commentStart=point->commentEnd=XLS_CALL_NONE;
         for(size_t j=previousEnd;j<point->start && j<result->size;++j)if(!xlsCallWhitespace((unsigned char)source[j])){if(point->commentStart==XLS_CALL_NONE)point->commentStart=j;point->commentEnd=j+1;}
         previousEnd=point->end;
-        point->literal=token->kind==XL6_TK_STRING || token->kind==XL6_TK_BYTES || token->kind==XL6_TK_CHAR || token->kind==XL6_TK_FSTRING || token->kind==XL6_TK_DOC;
+        if(token->kind==XL6_TK_STRING)point->literal=XLS_CALL_STRING;
+        else if(token->kind==XL6_TK_BYTES)point->literal=XLS_CALL_BYTES;
+        else if(token->kind==XL6_TK_CHAR || token->kind==XL6_TK_FSTRING || token->kind==XL6_TK_DOC)point->literal=XLS_CALL_OTHER_LITERAL;
+        else point->literal=0;
         point->embedded=token->kind==XL6_TK_FSTRING;point->error=token->kind==XL6_TK_ERROR;
-        if(point->error){XL6_LiteralFrame literal;size_t content;if(xl6LiteralOpening(source,result->size,token->startOffset,&literal,&content)){point->literal=1;point->embedded=literal.interpolated!=0;}}
+        if(point->error){XL6_LiteralFrame literal;size_t content;if(xl6LiteralOpening(source,result->size,token->startOffset,&literal,&content)){point->literal=XLS_CALL_OTHER_LITERAL;point->embedded=literal.interpolated!=0;}}
         if(i<skip){point->state=xlsCallState(stack,depth);continue;}
         int explicitType=token->kind==XL6_TK_LT && i && tokens.tokens[i-1].kind==XL6_TK_SCOPE;
         int containerType=token->kind==XL6_TK_LT && i && xlsCallContainer(&tokens.tokens[i-1]);
@@ -179,6 +183,30 @@ cancel:reason="call context cancelled";
 failed:
     xl6LexerClose(&lexer);xrtFree(expressions);xrtFree(tokens.tokens);xlsCallContextRelease(result);
     if(error && capacity)snprintf(error,capacity,"%s",reason);
+    return NULL;
+}
+/* The call index already retains token boundaries, including skipped comments.
+ * Use a whole token only. Expressions beginning with a literal may have a
+ * completely different result type. */
+const char* xlsCallArgumentLiteralType(const xls_call_context* context,const xls_call_site* site)
+{
+    if(!context || !site || !site->closed || !site->argumentKnown || site->sourceError ||
+       site->embedded || site->namedEnd>site->namedStart || site->argumentStart>=site->argumentsEnd)return NULL;
+    size_t lo=0,hi=context->count;
+    while(lo<hi){
+        size_t mid=lo+(hi-lo)/2;
+        if(context->points[mid].end<=site->argumentStart)lo=mid+1;
+        else hi=mid;
+    }
+    if(lo+1>=context->count)return NULL;
+    const xls_call_point* arg=&context->points[lo];
+    const xls_call_point* after=arg+1;
+    if(arg->error || arg->start<site->argumentStart || arg->state.begin!=site->argumentStart ||
+       after->start>site->argumentsEnd || after->start>=context->size || after->error)return NULL;
+    const char* source=xlsTextData(context->text)+context->bom;
+    if(after->start!=site->argumentsEnd && source[after->start]!=',')return NULL;
+    if(arg->literal==XLS_CALL_BYTES)return "bytes";
+    if(arg->literal==XLS_CALL_STRING)return "string";
     return NULL;
 }
 static int xlsCallLookup(const xls_call_context* context,size_t offset,xls_call_site* site,int recovering)

@@ -36,6 +36,10 @@ static int xlsSignaturePrefer(const xls_signature_data* data,const xls_signature
            last.argument>site->argument && (oldLimit>last.argument)!=(newLimit>last.argument))
             return newLimit>last.argument;
     }
+    /* Keep the projected expression out of semantic analysis. A complete
+     * literal can resolve a tie without overriding earlier arguments. */
+    if(next->rank==old->rank && next->count==old->count && next->active==old->active)
+        return next->literalMatch>old->literalMatch;
     return next->rank<old->rank;
 }
 int xlsSignatureAppend(xls_signature_scope* scope,xls_signature_record record)

@@ -11,7 +11,7 @@ typedef struct xls_signature_record {
     char* label;size_t labelCapacity;
     const char* documentation;
     xls_signature_parameter* parameters;size_t count,active;
-    uint64_t symbol,rank;int ranked;
+    uint64_t symbol,rank;int ranked,literalMatch;
 } xls_signature_record;
 typedef struct xls_signature_data {
     xls_call_context* index;
@@ -19,6 +19,7 @@ typedef struct xls_signature_data {
     char* path;const char* error;
     xls_call_site site;xarray records;
     int hasSite,projected;
+    const char* literalType;
     xls_syntax* syntax;xls_signature_parse_work parseWork;
 } xls_signature_data;
 struct xls_signature_help {

@@ -86,6 +86,30 @@ def exercise(client, entry, offsets, cases):
     doc.expect('c.'+label, 1, 'int y', count=2)
     cases.append('instance-method')
 
+    text = 'func field(int i,string key) as bool\n return true\nend\n'
+    raw = 'func field(int i,bytes key) as bool\n return false\nend\n'
+    call = 'func test() as bool\n return field(2, '
+    for defs in (text+raw, raw+text):
+        for value, kind in (('b"flag"|', 'bytes'), ('|b"flag"', 'bytes'), ('"字段"|', 'string'),
+                            ('/* 😀 */ b""| /* trailing */', 'bytes')):
+            doc.change(defs+call+value+tail)
+            doc.expect(f'field(int i, {kind} key) as bool', 1, kind+' key', count=2)
+            cases.append('complete literal '+kind)
+    for value in ('|', 'b"x"| + b"y"', 'b"data"|[0]', 'key=b"key"|'):
+        doc.change(text+raw+call+value+tail)
+        doc.expect('field(int i, string key) as bool', 1, 'string key', count=2)
+        cases.append('preserve projection '+value)
+    doc.change(text+raw.replace('int i', 'string i')+call+'b"flag"|'+tail)
+    doc.expect('field(int i, string key) as bool', 1, 'string key', count=2)
+    cases.append('previous argument wins over current literal')
+    triple = (text+raw).replace(' key)', ' key,bool bare)')
+    doc.change(triple+call+'b"flag"|, true'+tail)
+    doc.expect('field(int i, bytes key, bool bare) as bool', 1, 'bytes key', count=2)
+    cases.append('complete literal before comma')
+    doc.change(text+raw+call+'b"flag"|\nend\n')
+    doc.expect('field(int i, string key) as bool', 1, 'string key', count=2)
+    cases.append('unclosed call preserves projection')
+
 
 if __name__ == '__main__':
     run_completion_cases(exercise, 'signature overload', __doc__)

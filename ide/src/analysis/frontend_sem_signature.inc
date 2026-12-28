@@ -101,6 +101,10 @@ static int xlsSemSignatureOfferAt(XL6_SemContext* ctx,const XL6_AstNode* decl,co
         else if(site->argument<count)record.active=site->argument;
         else if(record.parameters[count-1].variadic)record.active=count-1;
     }
+    if(scope->data->literalType && record.active<count){
+        const XL6_AstNode* type=types->children[record.active];
+        record.literalMatch=type && type->text && xl6TextEquals(type->text,scope->data->literalType);
+    }
     xlsSignatureRank(ctx,scope,decl,types,&record,value);record.label=label.Data;record.labelCapacity=label.Capacity;
     if(!xlsSignatureAppend(scope,record)){ctx->completionQuery->error=scope->data->error;return 0;}return 1;
 }

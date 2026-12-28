@@ -162,7 +162,7 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
 
 
 def check_http_signatures(result, call, detail, kinds, result_type, variants):
-    """The server projects away the current argument while the user is editing it."""
+    """Check the active slot, including the literal overloads in the snapshot lesson."""
     def qualified(kind):
         if kind == "func(HttpScopedClient) as bool":
             # Signature help resolves the exported alias in the lesson's import namespace.
@@ -189,6 +189,10 @@ def check_http_signatures(result, call, detail, kinds, result_type, variants):
     active = actual[result["activeSignature"]]
     require(result.get("activeParameter") == slot and len(active) == len(selected)
             and active[:-1] == selected[:-1], f"incorrect active signature for {call}")
+    # The snapshot probes put a complete literal in the ambiguous slot.
+    alternatives = {types[-1] for types in expected if types and types[:-1] == selected[:-1]}
+    if alternatives == {"string", "bytes"}:
+        require(active == selected, f"incorrect active signature for {call}")
 
 
 def http_fields(runtime, rows, out, run_probe):

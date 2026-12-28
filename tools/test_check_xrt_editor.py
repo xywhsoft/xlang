@@ -199,6 +199,14 @@ class EditorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "active signature"):
             check_http_signatures(dict(result, activeSignature=1), *args)
 
+        for index in (0, 2):
+            types = variants[index]
+            two = dict(result, activeSignature=index, activeParameter=1)
+            args = (call, f"func(int,{types[1]}) as bool", types, "bool", variants)
+            check_http_signatures(two, *args)
+            with self.assertRaisesRegex(ValueError, "active signature"):
+                check_http_signatures(dict(two, activeSignature=2-index), *args)
+
     def test_network_lessons_reject_missing_or_duplicated_scoped_overloads(self):
         symbol = "xhttp_client.HttpClient.scoped"
         row = dict(parameters=[dict(type="NetEngine"), dict(type="func(HttpScopedClient) as bool")], returns="")

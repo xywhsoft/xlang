@@ -35,6 +35,7 @@ static xls_signature_help* createSignature(xls_context* context,const char* entr
     else found=xlsCallContextLookupRecovering(data->index,offset,&data->site);
     if(found<0){xlsSignatureDataDestroy(data);goto invalid;}
     data->hasSite=found>0 && !data->site.inComment && !data->site.embedded;
+    if(data->hasSite)data->literalType=xlsCallArgumentLiteralType(data->index,&data->site);
     if(found && data->site.embedded)data->error="signature query needs embedded expression recovery";
     xls_semantic_completion* semantic=batch ? xlsSemanticSignatureCreateBatch(cache,batch,queryKey,offset,data,xlsSignatureSemantic(previous),cancelled,user,error,capacity) : xlsSemanticSignatureCreateInContext(context,entry,path,offset,inputs,count,data,cache,xlsSignatureSemantic(previous),memoEnabled,cancelled,user,error,capacity);
     if(!semantic)return NULL;
