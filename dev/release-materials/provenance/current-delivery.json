@@ -10,6 +10,14 @@
     "installedCompilerUpdated": false,
     "externalPublishPerformed": false
   },
+  "localGraphBfs": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-graph-bfs-20261228.json",
+    "provenanceSha256": "bbef44d578b92e36b20e63de482287e4136d2c22416ccb8c521ed0f726c948db",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localEpubLines": {
     "date": "2026-12-28",
     "platform": "win_x64",

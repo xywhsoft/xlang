@@ -392,3 +392,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/color-hue/package.patch -text -whitespace
 /dev/extlibs/clipboard-errors/package.patch -text -whitespace
 /dev/extlibs/epub-lines/package.patch -text -whitespace
+/dev/extlibs/graph-bfs/package.patch -text -whitespace

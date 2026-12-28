@@ -1,0 +1,398 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "before": "3a029955b6e29b57bec810c3f8634d03b0466aa916cc3eaf367d71e1eff8b104",
+  "after": "22cedec179a4f4ef5aa12e6a67eee6e1b76acbe77b7d01b5e46ef4ffbadf894c",
+  "changed": {
+    "extlibs/graph/graph_traversal.c": [
+      "e397a5b4ccb1e7354fdaca0bea6bf4962bbf3c5970a82b2e02b2d79879726a8a",
+      "202873cd6abb6cb3bccd0e231d9599bff6be06caacbff2c9330d021faa8f2b69"
+    ],
+    "extlibs/graph/test/boundaries.xl": [
+      "906e6514dd15be42ecd66d00cca3db103faec24cb9521c6bad32f73236c3eac1",
+      "9ab6294544a9723fdf03339c19801ad43aefba0a4d836ada8207ad4df27039a7"
+    ],
+    "extlibs/graph/README.md": [
+      "074f2c4016e988b41ee1ff5bd1874ac806a8035ecf9d4cad71aa1a8a36db8740",
+      "3f047f15d1b744bb28908244c4f331f3ea59d399ee8812e4f6dada93e9991fb0"
+    ]
+  },
+  "inputs": {
+    "tools/check_extlib_graph.ps1": "e46c8553573c64758eda72b39d3ca6c312aea336eb021e36c1f757d6b3d9380e",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/support/extlib_graph_runtime.c": "342591b2d20d05cd815c958d3c9923610bd49b6604d1385420267f908ffc3f69",
+    "test/cases/extlib_graph.xl": "d596ec27fe46ff383b8d8e3642ed9ac99502d134d0e64c38fb4d068fd0e91ded",
+    "test/support/extlib_runtime_host.c": "f4f177879b063fb7877707c404905c0788d42beb68a2e9da07ee475826807a10",
+    "dev/extlib_blockers/graph_var_array_projection.xl": "5fceba72d4115991730b9bbd0e35b119ebb88a80a515f826a408726cabeebfd2",
+    "tools/check_extlib_graph.sh": "f4ba692c577f6c2ee8336041e71c062795b1f5c923e6100b9150c8175b28b41e",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "test/fixtures/extlib_boundary_pending/string_byte_len_nul.xl": "bc0fe65813d1bfda76935fb577878ec5a5e3c487d42a16a4e42abbd035bd19a8",
+    "test/fixtures/extlib_boundary_pending/graph_nul_name.xl": "06f82715e2d2c67dd17aa12a1ae612d230583d9632f9d7728d8b4426b0eedfea",
+    "test/fixtures/extlib_boundary_pending/string_join_symbol.xl": "d500abb93b8692b7f7116ed4f6896bd05b87707d0b203a3275bb7b5bbfc29a32",
+    "release/win_x64/examples/extlibs/algo/graph.xl": "8c6e6ce646d3190311bf20dfcd3383eb2e22454e4649d840b3296b13fbe6d538",
+    "release/win_x64/examples/extlibs/algo/graph_basic.xl": "90ef15c3cb1cc705b25ea30abeeb85c8ab4c711f95507a8d6b416d5be76fdbf6",
+    "release/win_x64/examples/extlibs/algo/graph_basic.expected.txt": "4023d2f9d9376f8d06cd56f244ba68f1cf21c67e25f4d38f0c35ce79014d86b1",
+    "examples/learn/extlibs/graph/01_find_fewest_hops.xl": "54c090627831da1408a1433bb5dfe9e90cec1fe27adc9b298856249243dfe585",
+    "examples/learn/extlibs/graph/02_compare_weighted_routes.xl": "27466771b4a2be628e7860419a99c6a0eff40fade90504d180e1120a1b1a8964",
+    "examples/learn/extlibs/graph/03_recognize_an_unreachable_destination.xl": "6ec72da5a4cbcfbb19a9b4f2f3d6a66750fded8df2e0aea98884b8470792365d",
+    "examples/learn/extlibs/graph/04_compare_neighbors_with_reachable_nodes.xl": "2d2083765088d87c1ae92e88a6b16f843fb41afb31dad53e79819999768dba98",
+    "examples/learn/extlibs/graph/05_schedule_steps_with_topological_order.xl": "f8a940bc7dfbd3b35f8247ab8dc7d40192e4cd0cb317d9fec671d3da1e0c6bc3",
+    "examples/learn/extlibs/graph/06_handle_a_cycle_in_the_dependency_graph.xl": "262b65b4417555509933522ac73135ae7b5c3025d89ba626ed89fe50c53705de",
+    "examples/learn/extlibs/graph/07_compare_weak_and_strong_components.xl": "79e4eefe1409da281cab7d9a851408655cad5b901cdb7361e6ac51a40ed788d4",
+    "examples/learn/extlibs/graph/08_read_a_weighted_edge_list_from_json.xl": "ce4ace6383f423671f4969a4a56ebba2a1f21ac7f7d81b128359798c9bf90455"
+  },
+  "catalog": {
+    "catalog": "39dd6cd058b83e69eaac1aef5e13169a20ed68f1027ae2890f55c4f44a5a16a6",
+    "index": "3b5f543534177af07b2d5cf0c0c05da527a5e1679390dab916c501078ffe5e3e",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/graph/README.md"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/graph-bfs/package.patch": "ff99c80552d816ebe240c19d673b0e50f0bc839564f34c9592205d7afb97f20f"
+  },
+  "patchVerification": "Reapplied the package patch to saved inputs and compared the outputs byte for byte to both the candidate and installed trees. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8.",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/graph",
+  "scope": "After validating all rows and endpoints, return the same-node path without a queue. End single-target traversal on first discovery. Preserve full BFS, tie-breaking, unreachable errors and result ownership.",
+  "windows": {
+    "original": {
+      "report": "d4285cf0436f769b8ca160aac5435a863f59df5068e1e4255eb3fd8c71fa2382",
+      "inputs": 2354,
+      "checks": 80,
+      "standalone": 11,
+      "prototypes": 9,
+      "sharedStringCases": 2,
+      "allocationFailureSites": 218,
+      "records": {
+        "ordered.jsonl": "6b25c526638a870d9b8b74e274ceeb6458e73bdf07f1d506a7654e0a726321ff",
+        "weighted.tsv": "0b7b95ff79eb754a4cc3c6e965d77c936e25cbea768aa05f037585112c76179e"
+      },
+      "exit": 0,
+      "log": "dc39bcded910bec9d4a5469cf7fd6758d789db3b8b6889ecf4e75e96951ad771",
+      "seconds": 196.938
+    },
+    "candidate": {
+      "report": "b78afea2bbc5e4a1c50283c7e23104ecfecf4235b717860ce93c141b7c4aa3e0",
+      "inputs": 2354,
+      "checks": 80,
+      "standalone": 11,
+      "prototypes": 9,
+      "sharedStringCases": 2,
+      "allocationFailureSites": 218,
+      "records": {
+        "ordered.jsonl": "6b25c526638a870d9b8b74e274ceeb6458e73bdf07f1d506a7654e0a726321ff",
+        "weighted.tsv": "0b7b95ff79eb754a4cc3c6e965d77c936e25cbea768aa05f037585112c76179e"
+      },
+      "exit": 0,
+      "log": "3cc39e602de3b6ce8931d0ceaa7c4adea97aadaa239d2196c09d4759943d670d",
+      "seconds": 313.797
+    },
+    "separate": {
+      "report": "a1efab809ba04c58ec70d9b0de66cacddb2af1daffb609779debd1751e51c6ca",
+      "inputs": 2354,
+      "checks": 80,
+      "standalone": 11,
+      "prototypes": 9,
+      "sharedStringCases": 2,
+      "allocationFailureSites": 218,
+      "records": {
+        "ordered.jsonl": "6b25c526638a870d9b8b74e274ceeb6458e73bdf07f1d506a7654e0a726321ff",
+        "weighted.tsv": "0b7b95ff79eb754a4cc3c6e965d77c936e25cbea768aa05f037585112c76179e"
+      },
+      "exit": 0,
+      "log": "21145de1ea3a4e9c5020ab6dc0f76ce36eefc17d9cd6d7ef7291a6c8af5a1aa0",
+      "seconds": 308.25
+    },
+    "installed": {
+      "report": "32ddb8caabe76255ba68c85e7b2037f4fe695fd3b865a29fbfa35c51969059ca",
+      "inputs": 2354,
+      "checks": 80,
+      "standalone": 11,
+      "prototypes": 9,
+      "sharedStringCases": 2,
+      "allocationFailureSites": 218,
+      "records": {
+        "ordered.jsonl": "6b25c526638a870d9b8b74e274ceeb6458e73bdf07f1d506a7654e0a726321ff",
+        "weighted.tsv": "0b7b95ff79eb754a4cc3c6e965d77c936e25cbea768aa05f037585112c76179e"
+      },
+      "exit": 0,
+      "log": "cbc7f801fc5ace79893430af32657bc8d17ff3d563d05505f15815fc2a860214",
+      "seconds": 400.516
+    }
+  },
+  "expansions": {
+    "original": {
+      "output": [
+        "target=0 expanded=4096",
+        "target=1 expanded=4096",
+        "target=2048 expanded=4096",
+        "target=4095 expanded=4096",
+        "full BFS expanded=4096"
+      ],
+      "compile": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 2.312
+      },
+      "run": {
+        "exit": 1,
+        "log": "78e8477fe642be30be14d9fb89bb5604f54933ee0e12b9e82398cea7d40a681f",
+        "seconds": 0.406
+      }
+    },
+    "candidate": {
+      "output": [
+        "target=0 expanded=0",
+        "target=1 expanded=1",
+        "target=2048 expanded=2048",
+        "target=4095 expanded=4095",
+        "full BFS expanded=4096"
+      ],
+      "compile": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 2.0
+      },
+      "run": {
+        "exit": 0,
+        "log": "b6421789fe7d74e15a9019cd71fa992dde2247b396f0fe3df1e5e7a6afccc799",
+        "seconds": 0.484
+      }
+    },
+    "installed": {
+      "output": [
+        "target=0 expanded=0",
+        "target=1 expanded=1",
+        "target=2048 expanded=2048",
+        "target=4095 expanded=4095",
+        "full BFS expanded=4096"
+      ],
+      "compile": {
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 4.047
+      },
+      "run": {
+        "exit": 0,
+        "log": "b6421789fe7d74e15a9019cd71fa992dde2247b396f0fe3df1e5e7a6afccc799",
+        "seconds": 0.985
+      }
+    }
+  },
+  "method": {
+    "driver": {
+      "dev/extlibs/qualification/graph_walk.c": "e389383b89a539b725e8cf6ba20f50e166b2d5175f00022d6c34f1b95f5b5293"
+    },
+    "description": "Compile graph_walk.c with the graph package include path; count xgNodes accesses in the traversal unit only. Link the identical native-0 and runtime objects from the original Windows gate. This counts dequeued nodes whose adjacency is examined, not loading, validation, time or output cost. Check every path node and reject a trailing invalid row even for a same-node query.",
+    "objects": {
+      "native-0.o": "a52f49ef3a209325001273fef416030ccf543f4a2d8600a111b8de0147d16423",
+      "runtime.o": "1b9edb16c3c554894259497b18ba45f467c54da5a1d0fda5381a69ecbffd2080"
+    },
+    "chain": 4096
+  },
+  "reference": "128 graphs plus 27,776 ordered records on 1,152 graphs with four negative controls and 3,072 Bellman-Ford records, 123 range cases. Output files must be identical to baseline and to independently compiled records.",
+  "configuration": "Original / candidate / installed use the installed Windows SDK. Separate uses the rebuilt xl.exe with installed public xl.dll and xlc.dll for both host checks, and explicit XL6_TCC_DLL pointing to the separate rebuilt TCC backend. Source lessons use the rebuilt toolchain and the TCC backend directly.",
+  "lessons": {
+    "examples/learn/extlibs/graph/01_find_fewest_hops.xl": {
+      "expected": "gate\nhall\nexit\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "2d98b895fded5b9f1bb77d0d5a2e757d6d82cf0510e6a02a6f87eeaef66c2d4e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "2d98b895fded5b9f1bb77d0d5a2e757d6d82cf0510e6a02a6f87eeaef66c2d4e"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "2d98b895fded5b9f1bb77d0d5a2e757d6d82cf0510e6a02a6f87eeaef66c2d4e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "2d98b895fded5b9f1bb77d0d5a2e757d6d82cf0510e6a02a6f87eeaef66c2d4e"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "2d98b895fded5b9f1bb77d0d5a2e757d6d82cf0510e6a02a6f87eeaef66c2d4e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "2d98b895fded5b9f1bb77d0d5a2e757d6d82cf0510e6a02a6f87eeaef66c2d4e"
+      }
+    },
+    "examples/learn/extlibs/graph/02_compare_weighted_routes.xl": {
+      "expected": "5\n7\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "356e704cfa78ef09630adf688579db932f95f9126e704255b1831b26831e5f9d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "356e704cfa78ef09630adf688579db932f95f9126e704255b1831b26831e5f9d"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "356e704cfa78ef09630adf688579db932f95f9126e704255b1831b26831e5f9d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "356e704cfa78ef09630adf688579db932f95f9126e704255b1831b26831e5f9d"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "356e704cfa78ef09630adf688579db932f95f9126e704255b1831b26831e5f9d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "356e704cfa78ef09630adf688579db932f95f9126e704255b1831b26831e5f9d"
+      }
+    },
+    "examples/learn/extlibs/graph/03_recognize_an_unreachable_destination.xl": {
+      "expected": "unreachable\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7bceaba824e1a425f516c9673f2601e89e2953ca1334b49bfddae0f929a87f92",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7bceaba824e1a425f516c9673f2601e89e2953ca1334b49bfddae0f929a87f92"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7bceaba824e1a425f516c9673f2601e89e2953ca1334b49bfddae0f929a87f92",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7bceaba824e1a425f516c9673f2601e89e2953ca1334b49bfddae0f929a87f92"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7bceaba824e1a425f516c9673f2601e89e2953ca1334b49bfddae0f929a87f92",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7bceaba824e1a425f516c9673f2601e89e2953ca1334b49bfddae0f929a87f92"
+      }
+    },
+    "examples/learn/extlibs/graph/04_compare_neighbors_with_reachable_nodes.xl": {
+      "expected": "2\n4\ngate\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8c6be14531cc0dca2a83871f5fef33ac3881fe687f5611267d62dccecc20be4a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8c6be14531cc0dca2a83871f5fef33ac3881fe687f5611267d62dccecc20be4a"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8c6be14531cc0dca2a83871f5fef33ac3881fe687f5611267d62dccecc20be4a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8c6be14531cc0dca2a83871f5fef33ac3881fe687f5611267d62dccecc20be4a"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8c6be14531cc0dca2a83871f5fef33ac3881fe687f5611267d62dccecc20be4a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8c6be14531cc0dca2a83871f5fef33ac3881fe687f5611267d62dccecc20be4a"
+      }
+    },
+    "examples/learn/extlibs/graph/05_schedule_steps_with_topological_order.xl": {
+      "expected": "mix\nrest\nbake\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9277df94e7cda7b49963318ef6332460e3990129adeeee3995ffcf2f33869174",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9277df94e7cda7b49963318ef6332460e3990129adeeee3995ffcf2f33869174"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9277df94e7cda7b49963318ef6332460e3990129adeeee3995ffcf2f33869174",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9277df94e7cda7b49963318ef6332460e3990129adeeee3995ffcf2f33869174"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9277df94e7cda7b49963318ef6332460e3990129adeeee3995ffcf2f33869174",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9277df94e7cda7b49963318ef6332460e3990129adeeee3995ffcf2f33869174"
+      }
+    },
+    "examples/learn/extlibs/graph/06_handle_a_cycle_in_the_dependency_graph.xl": {
+      "expected": "false\ntrue\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+      }
+    },
+    "examples/learn/extlibs/graph/07_compare_weak_and_strong_components.xl": {
+      "expected": "2\n3\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fcb9cc30b0f3e4715d032f3a0ce158e4d6bea8c618bda0f5d1f167300a087b8a"
+      }
+    },
+    "examples/learn/extlibs/graph/08_read_a_weighted_edge_list_from_json.xl": {
+      "expected": "4\n5\n",
+      "candidate": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "ab2fafd33682c9e5457b36098c493a9f06572e6bd9b562f2513943b7869560a1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "ab2fafd33682c9e5457b36098c493a9f06572e6bd9b562f2513943b7869560a1"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "ab2fafd33682c9e5457b36098c493a9f06572e6bd9b562f2513943b7869560a1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "ab2fafd33682c9e5457b36098c493a9f06572e6bd9b562f2513943b7869560a1"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "ab2fafd33682c9e5457b36098c493a9f06572e6bd9b562f2513943b7869560a1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "ab2fafd33682c9e5457b36098c493a9f06572e6bd9b562f2513943b7869560a1"
+      }
+    }
+  },
+  "limits": [
+    "The graph model is still built and fully checked per call. An unreachable goal still examines all reachable nodes. No timing claim.",
+    "Whole-delivery verification still reports the existing xl.exe digest mismatch. No compiler or release metadata baseline replacement."
+  ],
+  "linux": {
+    "status": "Pinned guest package and exercises. Complete Linux run pending, no pass claimed.",
+    "manifest": "aac3a15b0481c054ff020b887ef26cccf04f641e3cd8f21b885e3a4a7bb88606",
+    "verifier": "c526eff7a133d5f272f003da2486eda19eb4c77e996c8a43de0ea91fed93860a",
+    "inputs": 706
+  }
+}

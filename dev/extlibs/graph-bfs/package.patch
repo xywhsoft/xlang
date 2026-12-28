@@ -1,0 +1,73 @@
+diff --git a/extlibs/graph/graph_traversal.c b/extlibs/graph/graph_traversal.c
+--- a/extlibs/graph/graph_traversal.c
++++ b/extlibs/graph/graph_traversal.c
+@@ -47,7 +47,7 @@
+ }
+ 
+ /* 一次 BFS 同时生成访问序与父节点，最短路无需重跑遍历。 */
+-static int breadthFirst(xgmodel* g, int start, int* order, int* parent)
++static int breadthFirst(xgmodel* g, int start, int target, int* order, int* parent)
+ {
+     int head = 0, tail = 0;
+     for (size_t i = 0; i < g->Nodes.Count; ++i) parent[i] = -2;
+@@ -60,6 +60,8 @@
+             if (parent[to] != -2) continue;
+             parent[to] = node;
+             order[tail++] = to;
++            /* 首次入队已确定最少边路径及同层顺序。完整遍历时 target 为 -1。 */
++            if (to == target) return tail;
+         }
+     }
+     return tail;
+@@ -74,10 +76,14 @@
+     if (!xgLoad(&g, edges)) return NULL;
+     if ((s = xgFind(&g, start, startSize)) < 0) goto done;
+     if (path && (t = xgFind(&g, target, targetSize)) < 0) goto done;
++    if (s == t) {
++        result = xgNodeList(&g, &s, 1);
++        goto done;
++    }
+     work = xrtCalloc(g.Nodes.Count, 2 * sizeof(*work));
+     if (!work) goto done;
+     parent = work + g.Nodes.Count;
+-    count = breadthFirst(&g, s, work, parent);
++    count = breadthFirst(&g, s, t, work, parent);
+     if (path) {
+         if (parent[t] == -2) {
+             xgError(XERR_VALUE, "no path connects the two nodes");
+diff --git a/extlibs/graph/README.md b/extlibs/graph/README.md
+--- a/extlibs/graph/README.md
++++ b/extlibs/graph/README.md
+@@ -123,6 +123,8 @@
+ 其他算法不使用权重，但仍检查其类型和有限性，允许有限负权。
+ 
+ 拓扑队列按节点首次出现顺序初始化，随后按出边顺序入队，不承诺字母序。
++最少边路径仍先校验整张图和两个端点。起点等于终点时直接返回单节点路径，
++否则在终点首次入队时停止搜索。完整 BFS 不提前结束。
+ BFS 和最少边路径同长度时依据出边顺序选择。连通分量及其内部节点按输入节点首次出现
+ 顺序排列，而不是底层 DFS 的发现顺序。输入顺序相同则这些输出顺序稳定。
+ 
+diff --git a/extlibs/graph/test/boundaries.xl b/extlibs/graph/test/boundaries.xl
+--- a/extlibs/graph/test/boundaries.xl
++++ b/extlibs/graph/test/boundaries.xl
+@@ -15,6 +15,20 @@
+     assert graph.neighbors(labels, "")[0] == "中文", "empty name"
+     assert graph.shortestPath(labels, startName, "中文").length == 3, "Unicode shortest path"
+     assert graph.dijkstra(labels, startName)["中文"] == 2, "Unicode distance"
++
++    // 同层等长路径按出边次序选择。提前结束不跳过输入校验。
++    var tied = [["s", "z"], ["s", "a"], ["z", "t"], ["a", "t"], ["t", "tail"]]
++    var path = graph.shortestPath(tied, "s", "t")
++    assert path.length == 3 and path[1] == "z"
++    assert graph.bfs(tied, "s").length == 5
++    assert graph.shortestPath(tied, "s", "s").length == 1
++    bool invalidTail = false
++    try
++        graph.shortestPath([["s", "t"], []], "s", "s")
++    catch ValueError error
++        invalidTail = true
++    end
++    assert invalidTail
+ 
+     // 同一对节点可有不同权重；最少边数与最小权重是两种查询。
+     var weighted = [["a", "b", 9], ["a", "b", 2], ["a", "c", 1], ["c", "b", 2]]
