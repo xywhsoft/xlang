@@ -11,9 +11,9 @@ from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
 from inventory_xrt_extlibs import BASELINE, inventory
-from xrt_native_archive import native_archive
+from xrt_native_archive import native_archive, native_shared
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import stage
 
 
@@ -206,7 +206,7 @@ def build(package, sdk, out, *, source_adapters=False, gcov=False):
         table = out / "xhttp.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
-    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
+    native_shared(out, env, image, hosted, *link, gcov=gcov)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError("the shared image exports a different xhttp ABI")
 

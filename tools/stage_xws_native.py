@@ -11,10 +11,10 @@ from tempfile import TemporaryDirectory
 
 from check_xhttp_policy import artifacts
 from check_xjwt import ROOT, run, sha256
-from xrt_native_archive import native_archive
+from xrt_native_archive import native_archive, native_shared
 from stage_xhttp_client_native import dependency as http_dependency
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import BASELINE, stage
 
 
@@ -164,7 +164,7 @@ def build(package, sdk, out, root, *, gcov=False):
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
         if name == "xws-group":
             link.append("-lm")
-    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
+    native_shared(out, env, image, hosted, *link, gcov=gcov)
     if exports_from_binary(image, out, env) != exports:
         raise ValueError("xws dynamic provider exposes an unexpected surface")
 

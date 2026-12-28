@@ -11,8 +11,8 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from check_xjwt import PACKAGE, ROOT, run, sha256
-from xrt_native_archive import native_archive
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_native_archive import native_archive, native_shared
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import stage
 
 
@@ -136,7 +136,7 @@ def build(package, sdk, out, with_static=False, *, gcov=False):
         export_file = out / "xjwt-native.map"
         write_text(export_file, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{binary.name}", f"-Wl,--version-script={export_file}", "-Wl,-z,defs"]
-    run(["gcc", *link_flags(gcov), "-shared", linked, *link, "-o", binary], out, env)
+    native_shared(out, env, binary, linked, *link, gcov=gcov)
     if exports_from_binary(binary, out, env) != exports:
         raise ValueError("the linked xjwt image exports a different ABI from its declared surface")
 

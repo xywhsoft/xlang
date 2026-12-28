@@ -12,9 +12,9 @@ from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
 from check_xrt_package_inputs import member
-from xrt_native_archive import native_archive
+from xrt_native_archive import native_archive, native_shared
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import stage, tls_server_role_header
 
 
@@ -236,7 +236,7 @@ def build_variants(package, sdk, work, static_clang=None, *, gcov=False):
         spec = work / "xmqtt.map"
         write_text(spec, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{binary.name}", f"-Wl,--version-script={spec}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", *link_flags(gcov), "-shared", hosted, *stack_probe, *link, "-o", binary], work, env)
+    native_shared(work, env, binary, hosted, *stack_probe, *link, gcov=gcov)
     if exports_from_binary(binary, work, env) != shared_exports:
         raise ValueError("the shared object has an unexpected export table")
 

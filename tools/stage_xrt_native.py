@@ -11,13 +11,19 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
-from xrt_native_archive import native_archive
+from xrt_native_archive import native_archive, native_shared
 from stage_xjwt_dynamic import exports_from_binary, undefined_symbols, write_text, xrt_imports
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import stage
 
 
 TEMPLATES = Path(__file__).resolve().parent / "xrt_hosted"
+
+
+def staged_macro_path(package):
+    # XRT diagnostics expand __FILE__ in the adapters. Preserve the product
+    # and source location without embedding the randomized candidate path.
+    return f"-fmacro-prefix-map={package}=extlibs/{package.name}"
 
 
 def hosted_templates():
@@ -81,7 +87,9 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
     platform = "win_x64" if windows else "linux_x64"
     include = package / "include"
     flags = ["-std=gnu11", "-O2", "-Wall", "-Wextra", "-Werror", "-ffunction-sections", "-fdata-sections"]
-    if not windows:
+    if windows:
+        flags.append(staged_macro_path(package))
+    else:
         flags.append("-fPIC")
     flags += [*(f"-D{name}" for name in native["xrtModules"]), "-I", sdk, "-I", include,
               "-I", package / "native", "-I", out, "-I", host_include]
@@ -269,7 +277,7 @@ def build(package, sdk, host_include, repository, out, *, product, audit, core_r
         table = out / f"{product}.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", *link_flags(gcov), "-shared", hosted, *images, *link, "-o", image], out, env)
+    native_shared(out, env, image, hosted, *images, *link, gcov=gcov)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError(f"the shared image exports a different {product} ABI")
 

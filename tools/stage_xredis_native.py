@@ -10,11 +10,11 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, run, sha256
-from xrt_native_archive import native_archive
+from xrt_native_archive import native_archive, native_shared
 from check_xredis import PACKAGE, STREAM_FIELDS, audit, selected
 from xrt_declaration_probe import field_names
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import stage
 
 
@@ -113,7 +113,7 @@ def build(package, sdk, host_include, repository, out, *, gcov=False):
         table = out / "xredis.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in shared_exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
+    native_shared(out, env, image, hosted, *link, gcov=gcov)
     if exports_from_binary(image, out, env) != shared_exports:
         raise ValueError("the shared image exports a different xredis ABI")
 

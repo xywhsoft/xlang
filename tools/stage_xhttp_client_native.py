@@ -11,9 +11,9 @@ from tempfile import TemporaryDirectory
 
 from check_xhttp_policy import artifacts
 from check_xjwt import ROOT, binary_imports, run, sha256
-from xrt_native_archive import native_archive
+from xrt_native_archive import native_archive, native_shared
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import stage
 
 
@@ -163,7 +163,7 @@ def build(package, sdk, dependencies_root, out, *, gcov=False):
         table = out / "xhttp-client.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs", "-lm"]
-    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
+    native_shared(out, env, image, hosted, *link, gcov=gcov)
     peer_images = {row["artifacts"]["dynamic"].name for row in peers.values()}
     if exports_from_binary(image, out, env) != exports or peer_images.intersection(binary_imports(image, out, env, run)):
         raise ValueError("xhttp-client shared image does not have the required ABI and provider resolution")

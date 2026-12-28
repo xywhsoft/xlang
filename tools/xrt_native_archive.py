@@ -1,9 +1,11 @@
 """Build native extension archives accepted by the embedded xlang linker."""
 
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from check_xjwt import run
+from xrt_gcov import link_flags
 
 
 # ANON_OBJECT_HEADER_BIGOBJ, version 2, IMAGE_FILE_MACHINE_AMD64.
@@ -34,7 +36,24 @@ def _member(source, scratch, cwd, env):
     return target
 
 
-def native_archive(cwd, env, archive, *objects, flags="rcs"):
+def native_shared(cwd, env, image, *inputs, gcov=False):
+    """Link a provider without using the staging directory as part of its PE image base."""
+    command = ["gcc", *link_flags(gcov), "-shared"]
+    if os.name == "nt":
+        # MinGW hashes the -o argument for --enable-auto-image-base. Keep
+        # the provider name distinct, independent of the temporary root.
+        root = Path(cwd).resolve()
+        inputs = [root / item if isinstance(item, Path) else item for item in inputs]
+        target = root / image
+        run([*command, *inputs, "-Wl,--no-insert-timestamp", "-o", target.name], target.parent, env)
+    else:
+        run([*command, *inputs, "-o", image], cwd, env)
+
+
+def native_archive(cwd, env, archive, *objects, flags=None):
+    if flags is None:
+        # GNU ar in MinGW can default to recording member modification times.
+        flags = "rcsD" if os.name == "nt" else "rcs"
     if len({Path(p).name for p in objects}) != len(objects):
         raise ValueError(f"duplicate archive member in {archive}")
     with TemporaryDirectory(dir=cwd, prefix="coff-") as work:

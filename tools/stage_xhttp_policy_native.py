@@ -10,9 +10,9 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from check_xjwt import ROOT, binary_imports, run, sha256
-from xrt_native_archive import native_archive
+from xrt_native_archive import native_archive, native_shared
 from stage_xjwt_dynamic import exports_from_binary, write_text, xrt_imports
-from xrt_gcov import add_gcov_option, compile_flags, link_flags
+from xrt_gcov import add_gcov_option, compile_flags
 from stage_xrt_source_package import stage
 
 
@@ -162,7 +162,7 @@ def build(package, sdk, xhttp, out, *, gcov=False):
         table = out / "xhttp-policy.map"
         write_text(table, "{\n    global:\n" + "".join(f"        {name};\n" for name in exports) + "    local: *;\n};\n")
         link = [f"-Wl,-soname,{image.name}", f"-Wl,--version-script={table}", "-Wl,-z,defs"]
-    run(["gcc", *link_flags(gcov), "-shared", hosted, *link, "-o", image], out, env)
+    native_shared(out, env, image, hosted, *link, gcov=gcov)
     if exports_from_binary(image, out, env) != exports or peer.name in binary_imports(image, out, env, run):
         raise ValueError("xhttp-policy shared image does not have the required native ABI")
 

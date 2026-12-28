@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from stage_xhttp_native import compile_adapters
+from stage_xrt_native import staged_macro_path
 from stage_xrt_sdk_headers import stage
 import xrt_native_archive as archive
 
@@ -77,6 +78,57 @@ class NativeInputs(unittest.TestCase):
         flat.unlink()
         self.assertEqual(stage(self.sdk, root=self.root), 0)
         self.assertFalse(flat.exists())
+
+    def test_native_link_arguments(self):
+        source = Path("unit.o")
+        image = Path("nested/libtest.so")
+        flags = ["-Wl,-soname,libtest.so", "-lm"]
+        with patch.object(archive, "run") as run, patch.object(archive, "os") as host:
+            host.name = "posix"
+            archive.native_shared(self.root, {}, image, source, *flags, gcov=True)
+            run.assert_called_once_with(["gcc", "--coverage", "-shared", source, *flags,
+                                         "-o", image], self.root, {})
+            run.reset_mock()
+            host.name = "nt"
+            archive.native_shared(self.root, {}, image.with_suffix(".dll"), source, "-lws2_32", gcov=True)
+            run.assert_called_once_with(["gcc", "--coverage", "-shared", self.root / source, "-lws2_32",
+                                         "-Wl,--no-insert-timestamp", "-o", "libtest.dll"], self.root / "nested", {})
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires GCC")
+    def test_diagnostics_keep_product_without_the_temporary_path(self):
+        files = []
+        for folder in ("staging-one", "two with spaces"):
+            package = self.root / folder / "xssh"
+            source = package / "native/example.c"
+            source.parent.mkdir(parents=True)
+            source.write_text("const char location[] = __FILE__;\n", encoding="ascii")
+            image = package / "example.o"
+            subprocess.run(["gcc", staged_macro_path(package), "-c", source, "-o", image], check=True)
+            data = image.read_bytes()
+            self.assertNotIn(folder.encode(), data)
+            self.assertIn(b"extlibs/xssh/native/example.c", data.replace(b"\\", b"/"))
+            files.append(data)
+        self.assertEqual(*files)
+
+    @unittest.skipUnless(os.name == "nt" and all(shutil.which(exe) for exe in
+                         ("gcc", "objcopy", "nm", "ar")), "requires MinGW")
+    def test_provider_bytes_do_not_depend_on_staging_directory(self):
+        src = self.root / "answer.c"
+        src.write_text("__declspec(dllexport) int answer(void) { return 42; }\n")
+        obj = self.root / "answer.o"
+        subprocess.run(["gcc", "-c", src, "-o", obj], check=True)
+        versions = []
+        for index, directory in enumerate(("one", "longer temp folder")):
+            target = self.root / directory
+            target.mkdir()
+            env = os.environ.copy()
+            os.utime(obj, (1700000000 + index, 1700000000 + index))
+            archive.native_shared(self.root, env, target / "answer.dll", Path(obj.name))
+            archive.native_archive(self.root, env, target / "answer.a", obj)
+            lib = (target / "answer.a").read_bytes()
+            self.assertEqual(int(lib[24:36]), 0)
+            versions.append((lib, (target / "answer.dll").read_bytes()))
+        self.assertEqual(versions[0], versions[1])
 
     def test_archive_guards(self):
         obj = self.root / "one.o"
