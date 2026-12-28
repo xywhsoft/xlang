@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 LevelDB 分段追加和写入错误
+
+[LevelDB 2.29.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-append-views-20261228.json)覆盖 66 个主程序，其中包含 29 个范例。静态检查、JIT 和独立 AOT 均通过。[运单日志](../lib/bindings/kv_native/examples/shipment_journal.xl)从扫码缓冲区和补录单视图各截取四个字节。JIT 和独立程序均写入 `B017B018`。
+
+自定义 C++ 写入器每次只接受一字节便返回错误。两次追加后内存文件内容为 `AC`，没有自动重试。刷新、同步和关闭时的不同错误以及错误消息内的零字节均在关闭后保留。另有 8 项原生测试和后台加载检查。未模拟物理介质故障，Linux 新版仍待运行。
+
+[第 158 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-158.json)完成两轮静态检查，共 486 个范例。15 个库的 300 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,423 项，含 478 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 157 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 WebView 临时绑定的状态和重试
 
 [WebView 2.17.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-scoped-status-20261228.json)覆盖 34 个常规程序和 4 个宿主程序，其中有 14 个范例。静态检查、JIT 和独立 AOT 均通过。[退货核对](../lib/bindings/webview/examples/return_count.xl)遇到重名时通过 `runWithStatus` 切换到备用函数，保留宿主发货量查询，核对 32 件中的 3 件退货。
