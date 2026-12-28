@@ -128,6 +128,27 @@ def rewrite_index(path, text):
     path.write_text(text.rstrip() + "\n", encoding="utf8", newline="\n")
 
 
+CHAPTER_STAMP = "<!-- stage_xrt_upgrade: generated lesson index -->"
+
+
+def install_lesson_indexes(source, target):
+    """Keep chapter guides from the full SDK, including their non-XRT lessons."""
+    index = (source / "README.md").read_text(encoding="utf8")
+    for page in sorted((source / "extlibs").glob("*/README.md")):
+        key = page.relative_to(source)
+        dest = target / key
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.exists() and not dest.read_bytes().startswith(CHAPTER_STAMP.encode()):
+            # A shared chapter (for example xacme) can also document PKCS or TOTP.
+            dest = dest.with_name("XRT.md")
+            if dest.exists() and not dest.read_bytes().startswith(CHAPTER_STAMP.encode()):
+                raise ValueError(f"review existing chapter index before replacing {dest}")
+            index = index.replace(f"({key.as_posix()})", f"({key.with_name(dest.name).as_posix()})")
+        text = page.read_text(encoding="utf8").replace("(../../README.md)", "(../../XRT.md)")
+        rewrite_index(dest, CHAPTER_STAMP + "\n" + text)
+    rewrite_index(target / "XRT.md", index)
+
+
 def examples(kit, legacy, runtime, report):
     source = kit / "examples"
     target = runtime / "examples"
@@ -154,11 +175,14 @@ def examples(kit, legacy, runtime, report):
         if (spec["name"] != package["name"] or spec["version"] != package["version"]
                 or spec.get("abiVersion", package["abiVersion"]) != package["abiVersion"]):
             raise ValueError(f"lesson dependency changed for {row['path']}")
+    install_lesson_indexes(source / "learn", target / "learn")
     for path in source.rglob("*"):
         key = path.relative_to(source)
         if not path.is_file() or key == catalog:
             continue
-        if key in (Path("README.md"), Path("learn/README.md")):
+        if key == Path("learn/README.md") or key.match("learn/extlibs/*/README.md"):
+            continue
+        if key == Path("README.md"):
             key = key.with_name("XRT.md")
         dest = target / key
         dest.parent.mkdir(parents=True, exist_ok=True)

@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from stage_xrt_distribution import save
-from stage_xrt_upgrade import HTTP_C, check_graph, check_http_c, merge_catalog, upgrade
+from stage_xrt_upgrade import HTTP_C, check_graph, check_http_c, install_lesson_indexes, merge_catalog, upgrade
 
 
 class CatalogTests(unittest.TestCase):
@@ -113,6 +113,45 @@ class MigrationTests(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "locally modified", check_http_c, self.legacy, self.kit)
             old.write_bytes(b"example\r\n")
             check_http_c(self.legacy, self.kit)
+
+    def stage_chapter(self, lesson="first.xl"):
+        folder = self.kit / "extlibs/xacme"
+        folder.mkdir(parents=True, exist_ok=True)
+        (self.kit / "README.md").write_text("[xacme](extlibs/xacme/README.md)\n", encoding="utf8")
+        (folder / "README.md").write_text(
+            f"# xacme\n\n[All](../../README.md)\n\n- [Demo]({lesson})\n", encoding="utf8")
+        install_lesson_indexes(self.kit, self.legacy)
+
+    def test_shared_chapter_keeps_authored_guide_and_refreshes_lesson_links(self):
+        folder = self.legacy / "extlibs/xacme"
+        folder.mkdir(parents=True)
+        original = "# PKCS 与 TOTP\r\n\r\n[Other](other.xl)\r\n".encode("utf-8-sig")
+        (folder / "README.md").write_bytes(original)
+        self.stage_chapter()
+        self.stage_chapter("second.xl")
+        self.assertEqual((folder / "README.md").read_bytes(), original)
+        self.assertIn("(extlibs/xacme/XRT.md)", (self.legacy / "XRT.md").read_text(encoding="utf8"))
+        guide = (folder / "XRT.md").read_text(encoding="utf8")
+        self.assertIn("(../../XRT.md)", guide)
+        self.assertIn("(second.xl)", guide)
+        self.assertNotIn("first.xl", guide)
+
+    def test_new_chapter_keeps_readme_name_on_repeated_upgrade(self):
+        self.stage_chapter()
+        self.stage_chapter("second.xl")
+        folder = self.legacy / "extlibs/xacme"
+        self.assertFalse((folder / "XRT.md").exists())
+        self.assertIn("(extlibs/xacme/README.md)", (self.legacy / "XRT.md").read_text(encoding="utf8"))
+        self.assertIn("(second.xl)", (folder / "README.md").read_text(encoding="utf8"))
+
+    def test_conflicting_chapter_sidecar_is_not_overwritten(self):
+        folder = self.legacy / "extlibs/xacme"
+        folder.mkdir(parents=True)
+        for file in ("README.md", "XRT.md"):
+            (folder / file).write_bytes(b"Handwritten")
+        with self.assertRaisesRegex(ValueError, "existing chapter index"):
+            self.stage_chapter()
+        self.assertEqual((folder / "XRT.md").read_bytes(), b"Handwritten")
 
     def test_never_write_in_place(self):
         for target in (self.legacy, self.kit, self.kit / "new", self.legacy / "output"):

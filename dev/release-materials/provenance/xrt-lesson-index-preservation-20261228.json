@@ -1,0 +1,135 @@
+{
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "platform": "Windows x64",
+  "tests": 36,
+  "upgrades": {
+    "first1": {
+      "original": 218,
+      "total": 224,
+      "lessonsBefore": 1805,
+      "lessonsAfter": 1807,
+      "chapters": 16,
+      "linked": 48,
+      "unchangedChapterSha256": {
+        "extlibs/xacme/README.md": "4d985cb34ddd9ab32bf9ea62ce7fc835ab1bb3a6be8ca7eb1b6690f23182a778",
+        "extlibs/xhttp/README.md": "dcc1a50b0fa73a75fbb2bd9651fc399587dca3c66e10e7833e75d8d5953f21d5",
+        "extlibs/xmail/README.md": "70f7e84c831a1d8fedaf0975a97bfc3d4a589b0b59af32c519e0adf44a8d2f12"
+      },
+      "keptPackages": 196,
+      "added": 17,
+      "retired": 11,
+      "replaced": 8,
+      "preexistingIssue": [
+        {
+          "actual": {
+            "abiVersion": "2",
+            "version": "3.0.0"
+          },
+          "package": "xge_shape_ex",
+          "required": {
+            "abiVersion": "1",
+            "name": "_xge_native",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    },
+    "retest1": {
+      "original": 224,
+      "total": 224,
+      "lessonsBefore": 2850,
+      "lessonsAfter": 2850,
+      "chapters": 16,
+      "linked": 48,
+      "unchangedChapterSha256": {
+        "extlibs/xacme/README.md": "addda9e5747e6378c0301ba45add849a991494b0a9e1b8047bf9f529c5d3e0b0",
+        "extlibs/xhttp/README.md": "e5ab01060c7f0355590c4c3d9a56428f28a3778bb355766de2debb243f9ca7da",
+        "extlibs/xmail/README.md": "6b2ff27d0537641ea9aed7df2a9c3d6d0595e51f8c838b29145efc019497d5f9"
+      },
+      "keptPackages": 196,
+      "added": 0,
+      "retired": 0,
+      "replaced": 25,
+      "preexistingIssue": [
+        {
+          "actual": {
+            "abiVersion": "2",
+            "version": "3.0.0"
+          },
+          "package": "xge_shape_ex",
+          "required": {
+            "abiVersion": "1",
+            "name": "_xge_native",
+            "version": "2.0.0"
+          }
+        }
+      ]
+    }
+  },
+  "changedPackagesInRepeat": [
+    "xws-client",
+    "xws-server"
+  ],
+  "scope": "Two isolated upgrade staging checks, with the installed and authored course catalogs. The repeat starts from a 224-package snapshot with an authored 2850-lesson overlay. Installation, run results and Linux are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "chapter680/first.py": "9051f8c0927b045f6ba8c6832763d3f632cb2877481c69d918e145c3016d3a96",
+    "chapter680/stage.py": "23d168eac0c3ab985ec1fc0abe84b283ce57a830645578225b4b50c3b46e239a",
+    "chapter680/first1.log": "4b5da99b564d70458790f072d34cf851a066358f20f1be6942ecc93116aed2b5",
+    "chapter680/first1-stage.txt": "3b97a16786f5eeac928d04f36a39e0db569e03cdb88a32ac436f12570efcceb1",
+    "chapter680/first1-proof.json": "4e332ecc1a6febd9b6ab84af3b7e5a7ddfd6456bb44de1989d64111f21a639e7",
+    "chapter680/retest1-stage.txt": "a0d9faadd101d2325400a141458a3cb927f51b5b34713f21cc64874fdba62837",
+    "chapter680/retest1-unit.txt": "a96fad7c764d94e38e4d94a3d3975f090830417788fe4c486fc7a325c82f74db",
+    "chapter680/retest1-preservation.json": "e23e068e2e4aa55c07fba3556d10fb5fad3be011d7f852e2bd15f8267cb5e8ec",
+    "chapter680/src/tools/stage_xrt_distribution.py": "015a8299efa56482fa78541a07a82fe2460187832f3a716086dae3c6664746ab",
+    "kit674/kit/report.json": "7dbd5677903b24c7c368bd4cba014660ef8a4be4540481243e0bb1c967bc4e82",
+    "repeat679/authored.json": "cb0ec4d802408cc7c11b25c82b717a87fc509fdeeaaa057cd430aa1aef28d141",
+    "repeat679/second1-staged/report.json": "53cadac0de20e23cd797bd523058af7cc3c8acbceb8926e727bb84cd9276e36e",
+    "repeat679/second1.err": "dfbff3151e453d4f91a5920ac1a24983a42c7db2573f5bb9643e54b9e61d73fc",
+    "repeat679/second1-stage.txt": "a0d9faadd101d2325400a141458a3cb927f51b5b34713f21cc64874fdba62837",
+    "chapter680/first1-staged/report.json": "9b6b1cf092117d9d398dd6d8221d0204a40acfee0bf2cae34b72b5e7a2dac130",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/crontab/README.md": "b18787e79f05545619a9c0de4e74524603e344f3d7a2ada89ff59052508cd5d0",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/mqtt/README.md": "2724d0fdf9f6b0bae37f9a2761901d3c3c4ff635f72ce35b54d62519af124466",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/redis/README.md": "6f91efcfdcb5f6858f7ea6a884d2560b10cb18ced886c6784aac8f9a20ac6123",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xacme/XRT.md": "fb7c5d0bd386413fa6ed09c425eaaf23c1451cfa508e4b9392be55d78ad321b3",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp/XRT.md": "60e854ce6980adb574963f0468ce24ceede14d2da49ee2e4dd573c8d6cb4fa0b",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-body/README.md": "22b6dd2f0fa3c9422b55759caed600b89c085bf3a0c9882e6ca5adc3fa8a9328",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-body-async/README.md": "d57cddfe4a6f403529615bea050f50e31390fb9828b55f978aa854758d725ac0",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-body-codec/README.md": "37076b727ed9860b883a8695d4e6e58e0507819087426a9902ac2e5f9c0c321b",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-body-decode/README.md": "6ef2c904e208c812f4399f15e62225c8d77d321626552a4e1e50ac28913525e0",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-body-stream/README.md": "7ec48cc9ecfe0b8c0c95fbb596c33625322ffd509b53c790c9c6c09a3b0cb5ea",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-client/README.md": "65df5450a85e9d4404190595973f7106783c86a1ae60be3d1418cabd219627f3",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-form-data/README.md": "077196fe55136bbb9efa83e3274b757be3425d87e0e7ede239f3e66d3b1a8098",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-multipart/README.md": "0825af808447a5b8a0fbcfdf87aaf6abb2495e1d6f7fb74ca049a8dede2f3308",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xhttp-protocol/README.md": "ff45d34bb5ab78e8eff4793cd2e844c2c51d84d6857a50cd916897504e7a82a8",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xmail/XRT.md": "41da4de91fae810e902bf442d8853a5b181c62b58211103cb996e84def86d6fc",
+    "chapter680/first1-staged/runtime/examples/learn/extlibs/xssh/README.md": "809ae9fc7c0119de1b574519eb6de81f0323f13538d6d3a2c3b93434bc6b64bf",
+    "chapter680/first1-staged/runtime/examples/learn/README.md": "aa027bb6d84609923a0a7c8d3362bc6ae149ebfdcacc6954dd99a73b98d218fb",
+    "chapter680/first1-staged/runtime/examples/learn/XRT.md": "da9be3921c71c60cdba79bea962eb5cc40f8878bb157c8baddea98451e62bd0b",
+    "chapter680/first1-staged/runtime/examples/learn/catalog.json": "612693a02fc902e43fac214a024dcf0de4c811f1c1823eff2f88392da30e54b7",
+    "chapter680/retest1-staged/report.json": "5c14454d59656d358a643921d0dfd781831f17798bf07882286f3f3c39d7d019",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/crontab/README.md": "b18787e79f05545619a9c0de4e74524603e344f3d7a2ada89ff59052508cd5d0",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/mqtt/README.md": "2724d0fdf9f6b0bae37f9a2761901d3c3c4ff635f72ce35b54d62519af124466",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/redis/README.md": "6f91efcfdcb5f6858f7ea6a884d2560b10cb18ced886c6784aac8f9a20ac6123",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xacme/XRT.md": "fb7c5d0bd386413fa6ed09c425eaaf23c1451cfa508e4b9392be55d78ad321b3",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp/XRT.md": "60e854ce6980adb574963f0468ce24ceede14d2da49ee2e4dd573c8d6cb4fa0b",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-body/README.md": "22b6dd2f0fa3c9422b55759caed600b89c085bf3a0c9882e6ca5adc3fa8a9328",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-body-async/README.md": "d57cddfe4a6f403529615bea050f50e31390fb9828b55f978aa854758d725ac0",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-body-codec/README.md": "37076b727ed9860b883a8695d4e6e58e0507819087426a9902ac2e5f9c0c321b",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-body-decode/README.md": "6ef2c904e208c812f4399f15e62225c8d77d321626552a4e1e50ac28913525e0",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-body-stream/README.md": "7ec48cc9ecfe0b8c0c95fbb596c33625322ffd509b53c790c9c6c09a3b0cb5ea",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-client/README.md": "65df5450a85e9d4404190595973f7106783c86a1ae60be3d1418cabd219627f3",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-form-data/README.md": "077196fe55136bbb9efa83e3274b757be3425d87e0e7ede239f3e66d3b1a8098",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-multipart/README.md": "0825af808447a5b8a0fbcfdf87aaf6abb2495e1d6f7fb74ca049a8dede2f3308",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xhttp-protocol/README.md": "ff45d34bb5ab78e8eff4793cd2e844c2c51d84d6857a50cd916897504e7a82a8",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xmail/XRT.md": "41da4de91fae810e902bf442d8853a5b181c62b58211103cb996e84def86d6fc",
+    "chapter680/retest1-staged/runtime/examples/learn/extlibs/xssh/README.md": "809ae9fc7c0119de1b574519eb6de81f0323f13538d6d3a2c3b93434bc6b64bf",
+    "chapter680/retest1-staged/runtime/examples/learn/README.md": "103def7614d99f0a06294bcdf716fb13d27b0464a985eb4765b443e3397b52ed",
+    "chapter680/retest1-staged/runtime/examples/learn/XRT.md": "da9be3921c71c60cdba79bea962eb5cc40f8878bb157c8baddea98451e62bd0b",
+    "chapter680/retest1-staged/runtime/examples/learn/catalog.json": "554a33afe1ef5d0dac69b1e3679cb40145bdf3f8ffbc6cf1fa29047356b0571e"
+  },
+  "sourceSha256": {
+    "tools/stage_xrt_upgrade.py": "7a53c7a416b78f6d19698a298e5e179891fabaea1371394b09e9d6a1047febc5",
+    "tools/test_stage_xrt_upgrade.py": "1bfdd1ae4bc5e0a7295b7eb984c933e4adce92923892d1e6928020bab4e159d7"
+  }
+}
