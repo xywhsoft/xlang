@@ -1,0 +1,58 @@
+{
+  "scope": "Offline plus loopback generated C relinked with a profiled resident XACME. Includes internal calls.",
+  "platform": "Windows x64",
+  "trial": "xrt-trial900-sync-20261229.json",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "toolchain": {
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+  },
+  "tests": 11,
+  "examples": 8,
+  "contracts": 8,
+  "replayedArtifacts": 235,
+  "inputs": "4dac0acce5dfc35ac79175a99c541311bfc6643ab5a0eafac34e6613d15b4482",
+  "declared": 43,
+  "observed": 42,
+  "zero": [
+    "xrtAcmeClientIssue"
+  ],
+  "flowIssueEx": 2,
+  "findProvider": {
+    "xrtAcmeDnsProviderCount": 10,
+    "xrtAcmeDnsProviderId": 8
+  },
+  "changedCounters": [
+    {
+      "program": "test/registry.xl",
+      "function": "xrtAcmeDnsProviderCount",
+      "old": 1361,
+      "new": 1616
+    },
+    {
+      "program": "test/registry.xl",
+      "function": "xrtAcmeDnsProviderId",
+      "old": 1106,
+      "new": 1310
+    }
+  ],
+  "priorReport": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/profiles622/calls2/report.json",
+  "priorSha256": "857ea5f9ca0f7f63ab07f1712e7a63741bf0aebb9349c7d215ae3b0c87bc6dd7",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "acme710/resident.py": "b8876456e37ac2d718fc2a83d0656fd6f789271e611a806006231e571edddf3b",
+    "acme710/calls2.log": "ebd7cb7c902d8330f94cd822dc9cee65827124594b269782308355bf71e9cf54",
+    "acme710/calls2-run.txt": "2d67d7fe28ea5f6d0758ac19a7b2b2f78cdfb1d0e73673e065d52d09b82398a2",
+    "acme710/calls2-verify.txt": "e708099f5bf3a112ee0f500381304294f2e4d7480bc1dbda966be13495229fd6",
+    "acme710/calls2-test.txt": "ed90b32e51f462d17c117ed4960df2228ef7c6861b2ed21eff15d0866b3d8972",
+    "acme710/calls2/inputs.json": "4dac0acce5dfc35ac79175a99c541311bfc6643ab5a0eafac34e6613d15b4482",
+    "acme710/calls2/report.json": "96443f941cde04b84d4127a6d273d3986751138bdd1e026e9d65d8cda406cc36",
+    "acme710/src/tools/check_xacme_calls.py": "b1d5dcb6174a3e4b1a63665c72cb7aaca2ba32071ce8ef33e6d3d2f3ef2a49bd",
+    "acme710/src/tools/test_check_xacme_calls.py": "60c75c0659d6c163ce12c3c23c1a7775760bc576ceff622b7eb4394c07052835",
+    "acme710/src/lib/bindings/xacme/test/registry.xl": "4a9498aa3e206a60533a8e27a49f58215d55b251353dab9840eb37c8d36610ff",
+    "acme710/src/src/runtime/xl6_xacme.c": "1802c6696e5c24a829a07ce9617fb832c2f4acb31b091a4e2fe42d099ff0cd30",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544"
+  },
+  "sourceSha256": {}
+}
