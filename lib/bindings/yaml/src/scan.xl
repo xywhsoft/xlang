@@ -12,15 +12,15 @@ export class ScannedValue
     bytes bytesValue
 end
 
-extern "xl_yaml_scan_field" @header("yaml_io_abi.h") @no_raise @c_outputs(4,5,6,7,8,9) @c_output_view(9,"bytes") func _scanField(_NativeNode? base, string format, c_size size, c_size offset) as (c_int,c_size,int64,uint64,c_double,bytes)
+extern "xl_yaml_scan_field_ex" @header("yaml_io_abi.h") @no_raise @c_outputs(5,6,7,8,9,10) @c_output_view(10,"bytes") func _scanField(_NativeNode? base, string format, c_size size, c_size offset, c_int exact) as (c_int,c_size,int64,uint64,c_double,bytes)
 
-func scanFields(_NativeNode? base, string format) as array<ScannedValue>
+func scanFields(_NativeNode? base, string format, bool exact) as array<ScannedValue>
     if string.indexOf(format, "\0") >= 0 then throw ValueError "YAML scan format contains a zero byte" end
     array<ScannedValue> values = []
     auto size = c_size(string.byteLen(format))
     c_size offset = 0
     while offset < size
-        auto kind, next, integer, natural, number, text = _scanField(base, format, size, offset)
+        auto kind, next, integer, natural, number, text = _scanField(base, format, size, offset, c_int(int(exact)))
         if kind == 0 then break end
         if kind == -1 then throw ValueError "Invalid YAML scan format" end
         if kind == -2 then throw ValueError "YAML scan value out of range" end

@@ -247,6 +247,34 @@ static void check_path_scan(void)
     xl_yaml_scan_field(row, lane, strlen(lane), next, &kind, &next, &s, &u, &real, &text);
     assert(!kind && !real && !text.Size && next == strlen(lane));
 
+    // libfyaml uses one output per path, even with skipped suffixes.
+    const char suffix[] = "/row/count %dpk /row/batch %*3c-%u/%*c";
+    count = 0;
+    lot = 0;
+    assert(fy_document_scanf(tree, suffix, &count, &lot) == 2 && count == 42 && lot == 2048);
+    xl_yaml_scan_field_ex(root, suffix, strlen(suffix), 0, 1, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 1 && s == count && !u && !text.Size);
+    xl_yaml_scan_field_ex(root, suffix, strlen(suffix), next, 1, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 2 && u == lot && !s && next == strlen(suffix));
+    const char mismatch[] = "/count %dg /batch %*3c-%u/%*u";
+    assert(fy_node_scanf(row, mismatch, &count, &lot) == 2 && count == 42 && lot == 2048);
+    xl_yaml_scan_field(row, mismatch, strlen(mismatch), 0, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 1 && s == count);
+    size_t second = next;
+    xl_yaml_scan_field(row, mismatch, strlen(mismatch), second, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 2 && u == lot);
+    xl_yaml_scan_field_ex(row, mismatch, strlen(mismatch), second, 1, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 0 && next == strlen(mismatch) && !u && !text.Size);
+
+    // A late allocation failure must not return a previously parsed field.
+    const char trailing[] = "/long %1c%*lf%*[.]";
+    fail_allocation = call_count + 1;
+    xl_yaml_scan_field_ex(row, trailing, strlen(trailing), 0, 1, &kind, &next, &s, &u, &real, &text);
+    assert(kind == -3 && call_count == fail_allocation && !next && !text.Size);
+    fail_allocation = 0;
+    xl_yaml_scan_field_ex(row, trailing, strlen(trailing), 0, 1, &kind, &next, &s, &u, &real, &text);
+    assert(kind == 4 && text.Size == 1 && text.Data[0] == '1' && next == strlen(trailing));
+
     const char skipped[] = "/long %*lf%2c";
     fail_allocation = call_count + 1;
     xl_yaml_scan_field(row, skipped, strlen(skipped), 0, &kind, &next, &s, &u, &real, &text);

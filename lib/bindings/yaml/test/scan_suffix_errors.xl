@@ -1,0 +1,24 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{v: '42kg', short: '42', empty: '', nul: \"42kg\\0bad\", digit: '42/999999999999999999999999', trail: '42kg ', start: ' 42kg', limit: '256kg'}")
+    for fmt in ["/v %d%u", "/v %dkg%*", "/v %dkg%*0s", "/v %dkg%*n", "/v %dkg%p", "/v %dkg%",
+                "/v %*ukg", "/v %d%*[]", "/absent %d%u", "/limit %hhukg", "/v %*u%*s"]
+        bool rejected = false
+        try
+            doc.scanExact(fmt)
+        catch ValueError error
+            rejected = true
+        end
+        assert rejected
+    end
+    for fmt in ["/v %d", "/v %1dkg", "/empty %d", "/v %dkg%*c", "/v %dkg%%", "/nul %dkg",
+                "/short %dkg", "/absent %dkg", "/trail %dkg", "/v %*x:%d", "/v %d%*3c"]
+        assert doc.scanExact(fmt).length == 0
+    end
+    assert doc.scan("/nul %dkg")[0].signedValue == 42
+    assert doc.scanExact("/start %dkg")[0].signedValue == 42
+    assert doc.scanExact("/digit %u/%*hhu")[0].unsignedValue == 42
+    assert doc.scanExact("/v %dkg")[0].signedValue == 42
+    println("YAML exact field errors and zero bytes ok")
+end

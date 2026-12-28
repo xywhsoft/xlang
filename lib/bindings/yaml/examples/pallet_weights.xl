@@ -1,0 +1,22 @@
+import yaml
+
+// Each accepted label has a measured weight in kg and one dock letter.
+// Avoid treating a value in grams or a second unit as kilograms.
+func main(...)
+    auto doc = yaml.parse("{p1: '48kg/A', p2: '750g/A', p3: '52kg/B', p4: '9kg/AB', p5: '7kg'}")
+    int accepted = 0
+    int review = 0
+    int total = 0
+    for path in ["/p1", "/p2", "/p3", "/p4", "/p5"]
+        auto fields = doc.requireNode(path).scanExact("%dkg/%*1[A-Z]")
+        if fields.length != 1 or fields[0].signedValue <= 0 then
+            review += 1
+        else
+            accepted += 1
+            total += int(fields[0].signedValue)
+        end
+    end
+    doc.close()
+    assert accepted == 2 and total == 100 and review == 3
+    println(string(accepted) + " pallets, " + string(total) + " kg, " + string(review) + " to review")
+end

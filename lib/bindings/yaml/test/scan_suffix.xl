@@ -1,0 +1,25 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("{box: {mass: '42kg', key: 'LOT-003/A', code: 'AZ:19', rate: '85%', text: 'West 1|42', extra: '2kg!'}}")
+    auto box = doc.requireNode("/box")
+    auto values = doc.scanExact("/box/mass %ukg /box/key %*3[A-Z]-%u/%*1[A-Z] /box/rate %u%%")
+    assert values.length == 3 and values[0].unsignedValue == 42
+    assert values[1].unsignedValue == 3 and values[2].unsignedValue == 85
+    auto keys = box.scanExact("/code %2c:%*u /text %[^|]|%*u")
+    assert keys.length == 2
+    assert box.scanExact("/mass %dkg /extra %dkg /rate %u%%").length == 1
+    assert box.scanExact("/key %*3c-%u/%*c")[0].unsignedValue == 3
+    assert box.scanExact("/code %2c:%*u")[0].bytesValue == b"AZ"
+    assert box.scanExact("/text %*[A-Za-z 0-9]|%d")[0].signedValue == 42
+    assert box.scanExact("/mass %lfkg")[0].realValue == 42.0
+    // A mismatch following the assignment does not undo scanf's result.
+    auto loose = box.scan("/mass %ug /key %*3c-%u/%*u /rate %u%%")
+    assert loose.length == 3 and loose[0].unsignedValue == 42 and loose[1].unsignedValue == 3
+    assert box.scanExact("/mass %ug").length == 0
+    assert box.scanExact("/key %*3c-%u/%*u").length == 0
+    assert doc.requireNode("/box/rate").scanExact("%d%%")[0].signedValue == 85
+    doc.close()
+    assert keys[0].bytesValue == b"AZ" and keys[1].bytesValue == b"West 1"
+    println("YAML exact fields and suppressed suffixes ok")
+end

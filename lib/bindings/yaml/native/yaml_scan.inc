@@ -188,7 +188,7 @@ static int scan_value(const char **cursor, const char *stop, const XlYamlSpec *s
     return SCAN_BYTES;
 }
 
-XL_YAML_API void xl_yaml_scan_field(struct fy_node *base, const char *format, size_t size, size_t offset,
+XL_YAML_API void xl_yaml_scan_field_ex(struct fy_node *base, const char *format, size_t size, size_t offset, int exact,
                                     int *kind, size_t *next, int64_t *s, uint64_t *u, double *real, xbytesview *bytes)
 {
     *kind = SCAN_BAD_FORMAT;
@@ -217,23 +217,25 @@ XL_YAML_API void xl_yaml_scan_field(struct fy_node *base, const char *format, si
     const char *stop = cursor ? memchr(cursor, 0, length) : NULL;
     if (cursor && !stop) stop = cursor + length;
 
-    // libfyaml advances one output pointer per path. A suppressed conversion
-    // consumes input but must share its format with one final assignment.
+    // The SDK consumes one output pointer per path. Once an assignment
+    // succeeds, scanf still returns one if a trailing literal or suppressed
+    // conversion does not match. Exact mode requires the full scalar.
+    const char *begin = cursor;
+    int assigned = -1;
+    int64_t integer = 0;
+    uint64_t natural = 0;
+    double number = 0;
+    xbytesview view = *bytes;
     for (;;) {
         XlYamlSpec spec;
         const char *after = scan_spec(&spec, percent + 1, end);
-        if (!after) return;
-        if (!spec.suppressed) {
-            if (after < end && !scan_space(*after)) return;
-            *kind = scan_value(&cursor, stop, &spec, s, u, real, bytes);
-            *next = (size_t)(after - format);
-            return;
-        }
-        int result = scan_value(&cursor, stop, &spec, s, u, real, bytes);
+        if (!after || (!spec.suppressed && assigned >= 0)) return;
+        int result = scan_value(&cursor, stop, &spec, &integer, &natural, &number, &view);
         if (result < 0) {
             *kind = result;
             return;
         }
+        if (!spec.suppressed) assigned = result;
         // Keep validating the rest of this group after a mismatch.
         if (result == SCAN_STOP) cursor = NULL;
         percent = after;
@@ -246,6 +248,23 @@ XL_YAML_API void xl_yaml_scan_field(struct fy_node *base, const char *format, si
             else cursor = NULL;
             ++percent;
         }
-        if (percent == end || *percent != '%') return;
+        if (percent == end || *percent != '%') break;
     }
+    if (assigned < 0) return;
+    *next = (size_t)(percent - format);
+    if (!assigned || (exact && (!cursor || (size_t)(cursor - begin) != length))) {
+        *kind = SCAN_STOP;
+        return;
+    }
+    *kind = assigned;
+    *s = integer;
+    *u = natural;
+    *real = number;
+    *bytes = view;
+}
+
+XL_YAML_API void xl_yaml_scan_field(struct fy_node *base, const char *format, size_t size, size_t offset,
+                                    int *kind, size_t *next, int64_t *s, uint64_t *u, double *real, xbytesview *bytes)
+{
+    xl_yaml_scan_field_ex(base, format, size, offset, 0, kind, next, s, u, real, bytes);
 }

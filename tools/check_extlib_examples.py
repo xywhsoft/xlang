@@ -292,6 +292,7 @@ OFFLINE = {
         'dock_manifest': 'Dock 3 unload 72 boxes',
         'slot_manifest': 'Dock A offset 64 Dock B offset 128',
         'label_batches': 'Printed B03, active batches 2',
+        'pallet_weights': '2 pallets, 100 kg, 3 to review',
         'arrival_index': 'Two trucks, 4 labels, 1 repeat',
         'batch_reset': '2 drafts discarded, B03 and A18 ready',
         'reprint_queue': '1 pending label for B03',
