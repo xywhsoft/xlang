@@ -56,7 +56,7 @@
 
 ### Linux x86-64 899 试用版
 
-[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-899-版组包和起步范例) · [全量检查](#2026-12-29-linux-899-版类型检查与分批核对)
+[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/xlang-xrt25-linux-x64-899-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-899-版组包和起步范例) · [解压运行全部 25 个包](#2026-12-29-linux-899-版逐包解压验证) · [全量检查](#2026-12-29-linux-899-版类型检查与分批核对)
 
 在新目录解压，使用包内的 `./xl`。本版含 899 个独立范例和 48 节短课，带有 WebSocket 子协议判断和 XHTTP 查询追加。快照的 `matchesAt` 和临时客户端 `HttpClient.scoped` 需要更新的包。
 
@@ -9404,3 +9404,11 @@ Windows 900 版静态、动态两种链接下，JIT 和独立程序的单次分�
 Windows 898 版的 25 个包共 898 个程序，逐一重新执行 JIT、构建独立程序并运行。两种输出都符合预期，898 个独立程序的哈希各不相同。核对了 1,681 个包内输入与 3 个系统文件，以及归档中的 898 个程序和 12 个辅助文件。
 
 与同步回调 896 版相比，已有 896 个程序输出相同。新增两个 WebSocket 子协议范例分别拒绝了 `demo.v1` 和 `chat.v1`，接受了 `demo.v2` 和 `chat.v2`。与 899 版交叉核对时，已有 910 份源码和 898 个程序的输出均未变化，899 版增加了一个查询串追加范例。
+
+## 2026-12-29 Linux 899 版逐包解压验证
+
+[归档和运行记录](../dev/release-materials/provenance/xrt-unpack899-linux-20261229.json) · [31 项输入与输出](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable690/complete1/results.json) · [Windows 同版执行](#2026-12-29-windows-899-版完整执行)
+
+在 Linux x86-64 虚拟机的中文及空格路径解压 899 版，逐包执行 31 个程序。JIT 与独立程序结果相同，也与 Windows 同版一致。31 个独立程序各有不同的哈希。逐一核对 788 个包内输入、237 个系统输入。24 个原生包的程序都链接了所属包的静态库，两个 XACME 范例使用常驻组件。
+
+新增的查询串范例在偏移 11 识别错误转义，已有字段仍为 `page=1`。两个子协议范例分别接受 `demo.v2` 和 `chat.v2`。本轮解压验证覆盖全部 25 个包中的 31 个程序，其余 868 个程序的 Linux 运行结果另计。
