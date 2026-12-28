@@ -1,0 +1,251 @@
+{
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "platform": "Windows x64",
+  "package": "xws-server",
+  "workload": "preview",
+  "toolchain": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+  },
+  "providers": "c94095b3efbc8654cee3f3a2f12a7ceabd4d6fb095f8dd2bb04c5bc6dbf2aebd",
+  "runOrder": [
+    "sample2",
+    "previous1",
+    "repeat1"
+  ],
+  "changedDriver": [
+    "sample2",
+    "repeat1"
+  ],
+  "warm": 128,
+  "pairs": 7,
+  "processes": 420,
+  "counts": {
+    "previous1": {
+      "static/present": {
+        "cold": 5,
+        "warm": 0
+      },
+      "static/inspect": {
+        "cold": 2,
+        "warm": 0
+      },
+      "static/snapshot": {
+        "cold": 6,
+        "warm": 0
+      },
+      "static/protocol": {
+        "cold": 4,
+        "warm": 0
+      },
+      "static/protocol_copy": {
+        "cold": 7,
+        "warm": 7
+      },
+      "dynamic/present": {
+        "cold": 7,
+        "warm": 0
+      },
+      "dynamic/inspect": {
+        "cold": 1,
+        "warm": 0
+      },
+      "dynamic/snapshot": {
+        "cold": 5,
+        "warm": 0
+      },
+      "dynamic/protocol": {
+        "cold": 3,
+        "warm": 0
+      },
+      "dynamic/protocol_copy": {
+        "cold": 7,
+        "warm": 7
+      }
+    },
+    "sample2": {
+      "static/present": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/inspect": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/snapshot": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/protocol": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/protocol_copy": {
+        "cold": 7,
+        "warm": 7
+      },
+      "dynamic/present": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/inspect": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/snapshot": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/protocol": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/protocol_copy": {
+        "cold": 7,
+        "warm": 7
+      }
+    },
+    "repeat1": {
+      "static/present": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/inspect": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/snapshot": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/protocol": {
+        "cold": 0,
+        "warm": 0
+      },
+      "static/protocol_copy": {
+        "cold": 7,
+        "warm": 7
+      },
+      "dynamic/present": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/inspect": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/snapshot": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/protocol": {
+        "cold": 0,
+        "warm": 0
+      },
+      "dynamic/protocol_copy": {
+        "cold": 7,
+        "warm": 7
+      }
+    }
+  },
+  "previousUnequalColdDirect": 33,
+  "updatedUnequalColdDirect": [
+    0,
+    0
+  ],
+  "scope": "Five scenarios on the same SDK, with static and dynamic linkage. Counts are differing process pairs per phase. The client consumes and validates the protocol response before the first measured inspection. Earlier data remains unchanged. No production runtime or package API change.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "release683/sdk.json": "d6217f085986df9dd6ca82683b85e78908b10c2ebcec2d945fd5d5c8f23480f4",
+    "settle687/retake.py": "35a74b3c25056cab9f20c9d214622d05dd5f84897a70a0be0be7b7754d3668b7",
+    "settle687/prior.py": "cf0df70c02339432fb93731a10ec884f09ac06f156fc59ca4777e573915d1c3b",
+    "settle687/compare.py": "c6b8c0fb15e047f9376bb42c1ff954e8ab18f783bd0af7f025a1b50542daef47",
+    "settle687/sample1/static.txt": "03104e32d1042cdbca5aa215ee791109d399fca9448fac51ea894de9576f9e42",
+    "settle687/control1.log": "dec7c3357b612e888d948561909f1e3a7b8ddabd37fc4d53ab2ea0af1a37626c",
+    "settle687/original/lib/bindings/xws-server/bench/preview_workload.xl": "a821b7126600df59d2c0eb62714cf05237c3ac8b106b7855413ffd90a064e435",
+    "settle687/src/lib/bindings/xws-server/bench/preview_workload.xl": "a43c6adf6a703bb31798cf30d5a773db5075ec64f247b178f33e8ac76576b6d8",
+    "settle687/previous1.log": "49d8069388fc11300d07f08852999bdbeaa63814aa17fb633d0fe95675e9a73a",
+    "settle687/previous1/static/inputs.json": "ffb53f45fdd6a55e2f96c6e654b3664d047c58388ba0240acf6132b6bc188cfe",
+    "settle687/previous1/static.txt": "c37ef62db7427fe2af17e10af79b60e9e5fa1c945779f9ce5957d5e59d3724ce",
+    "settle687/previous1/static/present/report.json": "ec86090b2553abb9e236688aa3d5829e5d58880b66bf98ade7707d159821e1c2",
+    "settle687/previous1/static/present/samples.jsonl": "84dd0cb918f4ce3273b5f7541a4a4f9da2bb9ef5ff71a221a42e2782ae21c971",
+    "settle687/previous1/static/inspect/report.json": "9f7088dcb59d767580d66988af09fc14bcc1d5e800326dd897150431e09ce78b",
+    "settle687/previous1/static/inspect/samples.jsonl": "aa750311ddadb5d7aabaa1df7effa283fb7fd3b43f778619133aa2e1e27b4f5a",
+    "settle687/previous1/static/snapshot/report.json": "16cde8af75f18e6590cd3a1f57a10886798e88b19d3e54025399fb490cf4932f",
+    "settle687/previous1/static/snapshot/samples.jsonl": "585e887551e6723fd92465075b988fc091ee3ab48b8a23c686a30073ab405dcf",
+    "settle687/previous1/static/protocol/report.json": "fa4731915fbcdd184d605bc6f77566c1c776fc1c2d3037eab9c2c0d866d249b2",
+    "settle687/previous1/static/protocol/samples.jsonl": "0f32527e8bff36b301345f0e1a26ef4c10a0e5044153dffe6828b65251b7993d",
+    "settle687/previous1/static/protocol_copy/report.json": "20051f8d2d3e2a84b14ad295d404b0f34a7c9528798919eca220c7d8b9b9af75",
+    "settle687/previous1/static/protocol_copy/samples.jsonl": "e42c77dbf53e74fd336321ac688b76ba9bd1a4056149117140a006b81690907b",
+    "settle687/previous1/dynamic/inputs.json": "a57059041841359a168ad52ebfe54a9dbb2e8b85caa2e8193cf9c17445b20758",
+    "settle687/previous1/dynamic.txt": "5deccf2716558df02ecf9a497ba77c49406596fc26e3bb505c1ba9b78b671bd2",
+    "settle687/previous1/dynamic/present/report.json": "4f245221b4fe64221d86e8ee2fe62dc1be0e0bfb635de61c64a79b7475e19730",
+    "settle687/previous1/dynamic/present/samples.jsonl": "f4767f362b04abad0a98798fb3d4d403f4df96084878d2d357e2c7568e801438",
+    "settle687/previous1/dynamic/inspect/report.json": "0fdd152fd1088202564001c36211dc09aa17cd4e812ac665070a25be3daf5dca",
+    "settle687/previous1/dynamic/inspect/samples.jsonl": "76c8704d18db1dcc733dd80ab5d52e22069f559a800157003802050fb0949dd8",
+    "settle687/previous1/dynamic/snapshot/report.json": "ea5cca1a629fbdd27e3e1ddb8ae265799d231d98ad8e6d899043141b2830d82c",
+    "settle687/previous1/dynamic/snapshot/samples.jsonl": "a57a56e745639ebb93a07f7322f947ec68ca30ce337134a042858f9f1b753d19",
+    "settle687/previous1/dynamic/protocol/report.json": "3a5ca6eddb42bde63bd9f2aec0c6ed0de0f1acb4b6e86ab4ea930394bec78b5e",
+    "settle687/previous1/dynamic/protocol/samples.jsonl": "b4d8ac666931f02cc782ffcdbae40994c24da04335d1cb758910c0b7ad24c5c4",
+    "settle687/previous1/dynamic/protocol_copy/report.json": "2ef68c518b452b3ae0f9a11894d392bb45f19312937a4d3d75051be60f1bff0a",
+    "settle687/previous1/dynamic/protocol_copy/samples.jsonl": "98044c71567093610ecc9639962bd2e0c57f02e758980eb4ca000caa0e22f93a",
+    "settle687/sample2.log": "a3bc28c2513f8a3f8db8d5ba1b63cb27ec6de0399f90efba3095fe5f5c8cf7f1",
+    "settle687/sample2/static/inputs.json": "6a659885fe7692a6162a8748667082076ad4689632a9d5026f4becb8b14097e8",
+    "settle687/sample2/static.txt": "8131149dd2da1df0209b9ea69a294ebc79cb2778171c99fe713cedc6543e761a",
+    "settle687/sample2/static/present/report.json": "a5b73264d4faf034da4b479a525b31b93a2f047955343356ba89de2566b9920b",
+    "settle687/sample2/static/present/samples.jsonl": "17895c642fc3b689a0f3038ee7e6ac2cb621500d72f8896da1d4cd2a276a30b8",
+    "settle687/sample2/static/inspect/report.json": "200f5c8c80058495125bdddfabaf62055a44b0df56783ed2583c273ef47bfee7",
+    "settle687/sample2/static/inspect/samples.jsonl": "c95aaf0bfb7ea3cd26e2b254e4977fc0f82707376cdef419d64d301534fe396a",
+    "settle687/sample2/static/snapshot/report.json": "f2a1c8f6bfa0efe23843abbf0e3c6fbb9ae36b97fd294b78dfb32131d579b2a4",
+    "settle687/sample2/static/snapshot/samples.jsonl": "111ae536e06638cb5c72353484dc35759910b492f9e54ad34d62a7cd99d7ab7e",
+    "settle687/sample2/static/protocol/report.json": "894bf3b2cd1fdeafcb6d270a1324b45f0b4684b13a037b7237fed6c3f5b552da",
+    "settle687/sample2/static/protocol/samples.jsonl": "7a43645ea2c1ac1deb520381d1ae1019bf58b0712a8f27973fc8277c02228656",
+    "settle687/sample2/static/protocol_copy/report.json": "61d22bce1800f6b38aa5da39ab6fb53d942eea6418d63b8826e357d9299dbb26",
+    "settle687/sample2/static/protocol_copy/samples.jsonl": "84e6b9a145d9da31822eadd822c4d9f02b77d06a174684e2f042ec75d4f4acfb",
+    "settle687/sample2/dynamic/inputs.json": "3b39d9613d9a59f8076cb30946590a031dbad231394cfa618705dffdc646ec8b",
+    "settle687/sample2/dynamic.txt": "67a55531e6d9c766c5b4fe1740e8e6895ac5ded48a6a13ca9551b6dd3fb68965",
+    "settle687/sample2/dynamic/present/report.json": "2174b45d2ba6bf56a117e61406b77748937fc889e9094ec6743e47ad2d92610d",
+    "settle687/sample2/dynamic/present/samples.jsonl": "c5b83f3b2e7d2d214b405a0d291536d9874419b950cc03962d754ac0eb5f2032",
+    "settle687/sample2/dynamic/inspect/report.json": "aaec5cc963d74847acbea0542727e2ce40a50697d2e32add924131ad6d7e9268",
+    "settle687/sample2/dynamic/inspect/samples.jsonl": "abc1c9e28151b362ad12abd7f2679e1d4fc6ea157c131e449ec5733b2d7b0383",
+    "settle687/sample2/dynamic/snapshot/report.json": "cfaafae344840dcf91152b102ad964ba8932d7c57ecbf35f1648c6ac68546ba4",
+    "settle687/sample2/dynamic/snapshot/samples.jsonl": "67aee321ba6703abc437fc16f073005046ef6ff538fef0212e739d5e684ab05f",
+    "settle687/sample2/dynamic/protocol/report.json": "e429f1882104c5f09d3af192e66a2971b86f9bc8d5bf03ac060fbe34dbac80cb",
+    "settle687/sample2/dynamic/protocol/samples.jsonl": "63e70f4005b8f840cfa31288e8de88216553aadbac4a1336005154115144c40d",
+    "settle687/sample2/dynamic/protocol_copy/report.json": "88583952cfa96571d9fb928b1f7d620ff915edeecf4f8b017a823736053b2a9b",
+    "settle687/sample2/dynamic/protocol_copy/samples.jsonl": "3b505751105047770d1d40b7b6c2cbc07fb7a8fd0fa8f0bf5070e5c7d4b01fa4",
+    "settle687/repeat1.log": "a3bc28c2513f8a3f8db8d5ba1b63cb27ec6de0399f90efba3095fe5f5c8cf7f1",
+    "settle687/repeat1/static/inputs.json": "761620d3190d64c66438d9da059b977973a2e68a898dd788395c0a25da90d041",
+    "settle687/repeat1/static.txt": "78d3f1fb49d0f07f64377e6380375824a15ab82ad0608e4cdd56e7aedf046b31",
+    "settle687/repeat1/static/present/report.json": "65f6d4b7743dba2825933ac8c7e446e747ad0762b9f35ae15108fdf4ab8ea43f",
+    "settle687/repeat1/static/present/samples.jsonl": "0efae0e2c74ae122c1d96db731633201fb8dd29406a395edbb282f40fa00b1ed",
+    "settle687/repeat1/static/inspect/report.json": "f04f5bf31bc0016d25cf23ac41ede7d8090b0580241b93be7f67ca3c33f8c94c",
+    "settle687/repeat1/static/inspect/samples.jsonl": "8b5b6625e38b836f59af4de10b9a9c6131199e38aa2896adef1c0f12540c75b5",
+    "settle687/repeat1/static/snapshot/report.json": "4af94f8cfc9287c77e45bb6e1cbc6f37eeb3dd668bf4450f6dc3cbf485e9e11b",
+    "settle687/repeat1/static/snapshot/samples.jsonl": "66328b2926d03010e5455eb556226b20670a67997d542d01273d607fc85eec9f",
+    "settle687/repeat1/static/protocol/report.json": "cd4b31119ba47dadd6b605831894d96bf70c84d64a194bdbb96c111e8d02b7b1",
+    "settle687/repeat1/static/protocol/samples.jsonl": "80f5db130f1a9c7909ca8d0940fd7e5fc54efe91f328c7727ef76bec2b520bf0",
+    "settle687/repeat1/static/protocol_copy/report.json": "0aa8e0855fe6cf213d3018cf83446fefb73820e030c780d35ebbe5ff01a2c0f4",
+    "settle687/repeat1/static/protocol_copy/samples.jsonl": "40d6593a54af039a6ad73b0fd8d616238710a3a3dd33238d54c9bd34c8f38b45",
+    "settle687/repeat1/dynamic/inputs.json": "9ef38f5b8f45607e44ec5120996ee7931fdf257a91982e68129ea6f09243d3f0",
+    "settle687/repeat1/dynamic.txt": "45c4f4c65145e1248fd950a4bc024da4434ec460b4428534f7dd21f105e266ff",
+    "settle687/repeat1/dynamic/present/report.json": "5794497814087eb4affe3c8f0b8918e1048718ac339940a91b1a4b171e83698a",
+    "settle687/repeat1/dynamic/present/samples.jsonl": "41b768b0d20c81f7291bea04a1bcc1503217ee977862071552aef3da45775cc0",
+    "settle687/repeat1/dynamic/inspect/report.json": "e276b07293f3adb11ef5fe796ccdda46290508af9d6cf56ac273d983abe81b30",
+    "settle687/repeat1/dynamic/inspect/samples.jsonl": "bb99c21b854a5881cc3a65cc1726757d069a16a046661c24789d424afa56cd1f",
+    "settle687/repeat1/dynamic/snapshot/report.json": "a8a81c6376fe5fe0c857dd7d38fe09636ac2287a909a5b2645d0ad77928c2515",
+    "settle687/repeat1/dynamic/snapshot/samples.jsonl": "2c48f1594e2c7b359baec73a567b2177472a868eee72786f8d8f302f68329ae7",
+    "settle687/repeat1/dynamic/protocol/report.json": "879fe9d22181f10de85294501deddf48bacc2ea1bccc0d32eb7ae649f834b38b",
+    "settle687/repeat1/dynamic/protocol/samples.jsonl": "1d4661283fd49e758fca69b8611b0d064823f315e6058ea59602a8f49804a09a",
+    "settle687/repeat1/dynamic/protocol_copy/report.json": "ed458502cfe9c3fc85f526bba4a0a15acccd8c802ca3b457c1f5f168ddd60d0b",
+    "settle687/repeat1/dynamic/protocol_copy/samples.jsonl": "1c65651f258ac033e8d16246a7e48c2fe1302aad57875a4f8cf183492d0a6f3f"
+  },
+  "sourceSha256": {
+    "lib/bindings/xws-server/bench/preview_workload.xl": "a43c6adf6a703bb31798cf30d5a773db5075ec64f247b178f33e8ac76576b6d8",
+    "dev/extlibs/portable.lock.json": "3c72d0e9dd20b8752876741a6a45de903f8177ba50d0221748b2e57ee0377c98"
+  }
+}

@@ -1,6 +1,7 @@
 import "xhttp-server" as http
 import "xws" as ws
 import "xws-server" as websocket
+import "../examples/loopback_wire.xl" as wire
 
 extern "UpgradeBenchHeap" struct BenchHeap @header("reference.h")
     uint64 Allocations
@@ -97,6 +98,10 @@ func main(...) as int
                     auto result = pending.result()
                     if result == null then throw RuntimeError "missing result" end
                     try
+                        // Finish the HTTP exchange before sampling process-wide heap counters.
+                        // Do not inspect the UpgradeResult until the first measured call.
+                        auto response = wire.responseHead(peer)
+                        assert response.statusCode == 101 and client.checkResponse(response).protocol == "demo.v1"
                         measure(result, native, details, snapshot, protocol, copy, 1)
                         measure(result, native, details, snapshot, protocol, copy, warm)
                         auto owned = result.takeConnection()
