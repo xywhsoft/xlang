@@ -1,10 +1,23 @@
 import unittest
 from threading import Event
 
-from check_native_extlib import apply_mysql_tls_profile, mysql_tls_profile, qualify_parallel
+from check_native_extlib import apply_mysql_tls_profile, mysql_tls_profile, qualify_parallel, storage_budget_result
 
 
 class NativeQualificationTests(unittest.TestCase):
+    def test_live_storage_budget_accepts_complete_measurements(self):
+        prefix = 'Database storage check '
+        for remaining in (0, 9012, 67108864):
+            self.assertEqual(storage_budget_result(prefix + f'within 64 MiB, {remaining} bytes free'), 'within')
+        self.assertEqual(storage_budget_result(prefix + 'exceeded 64 MiB after 3 entries'), 'exceeded')
+
+    def test_storage_budget_rejects_incomplete_or_out_of_range_values(self):
+        for tail in ('', 'within 64 MiB, 67108865 bytes free', 'within 64 MiB, -1 bytes free',
+                     'within 64 MiB, 2 bytes free\nunexpected', 'exceeded 64 MiB after 0 entries',
+                     'exceeded 64 MiB after 9223372036854775808 entries', 'exceeded 64 MiB after 03 entries'):
+            with self.subTest(tail=tail), self.assertRaises(RuntimeError):
+                storage_budget_result('Database storage check ' + tail)
+
     def test_dedicated_mysql_tls_profile_is_case_local(self):
         fields = ('HOST', 'PORT', 'USER', 'PASSWORD')
         settings = {'XLANG_MYSQL_TLS_' + key: object() for key in fields}

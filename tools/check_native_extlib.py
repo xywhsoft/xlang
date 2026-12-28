@@ -111,9 +111,23 @@ def run(cmd, env, cwd, timeout=60, expected_exit=0, diagnostic=None, *, stdin=No
     return result.stdout.strip()
 
 
+def storage_budget_result(actual):
+    # The live server may allocate pages between the JIT and AOT invocations.
+    # Check the entire line and amount, then compare the two budget decisions.
+    within = re.fullmatch(r'Database storage check within 64 MiB, (0|[1-9][0-9]{0,7}) bytes free', actual)
+    if within and int(within[1]) <= 64 * 1024 * 1024:
+        return 'within'
+    exceeded = re.fullmatch(r'Database storage check exceeded 64 MiB after ([1-9][0-9]{0,18}) entries', actual)
+    if exceeded and int(exceeded[1]) <= (1 << 63) - 1:
+        return 'exceeded'
+    raise RuntimeError('Invalid MongoDB database storage check result')
+
+
 def check_output(cmd, environ, work, expected, timeout, numeric_lines=0, *, expected_exit=0,
-                 diagnostic=None, stdin=None):
+                 diagnostic=None, stdin=None, storage_budget=False):
     actual = run(cmd, environ, work, timeout=timeout, expected_exit=expected_exit, diagnostic=diagnostic, stdin=stdin)
+    if storage_budget:
+        return storage_budget_result(actual)
     if numeric_lines:
         lines = actual.splitlines()
         if (len(lines) != numeric_lines + 1 or lines[-1] != expected or
@@ -2397,7 +2411,9 @@ def main():
             failure = ({'expected_exit': 1, 'diagnostic': 'Sciter window failure sentinel'}
                        if args.name == 'sciter' and case == 'test/window_unwind.xl' else {})
             if args.name == 'mongodb':
-                if case == 'test/bson_pipe.xl':
+                if case == 'examples/catalog_budget.xl':
+                    failure['storage_budget'] = True
+                elif case == 'test/bson_pipe.xl':
                     failure['stdin'] = (b'\x0e\0\0\0\x10qty\0\r\n\x1a\0\0'
                                         b'\x05\0\0\0\0\x0f\0\0\0')
                 elif case == 'test/json_pipe.xl':
