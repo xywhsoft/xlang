@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 YAML 分组重置
+
+[YAML 2.66.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-group-reset-20261228.json)覆盖 202 个主程序，其中 67 个是范例。静态检查、JIT 和独立 AOT 均通过。另有 4 项绑定、常量和原生检查。[撤销草稿](../lib/bindings/yaml/examples/batch_reset.xl)丢弃待审分组中的两个草稿，保留已确认标签 B03，再为 A18 创建新标签。
+
+按锁定的 libfyaml 0.9.6 分配布局逐块释放。故障注入检查了重置不依赖新分配，分配器销毁后仍可关闭失效句柄。其他分组和已复制的快照保持有效。Linux 新版仍待运行。
+
+[第 151 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-151.json)完成两轮静态检查，共 479 个范例。15 个库的 295 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,404 项，含 471 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 150 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 文件打开诊断
 
 [MongoDB 2.61.1 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-reader-open-20261228.json)覆盖 215 个主程序，其中 63 个是范例。静态检查、JIT 和独立 AOT 均通过。[导入回退](../lib/bindings/mongodb/examples/import_fallback.xl)在 JSON 文件缺失时读取 BSON 备份，文件恢复后再读取新订单。打开失败与后续读取、解析失败分别处理。2.61.0 的断点续读在回归中失败。2.61.1 修复了非零起点的绝对位置，并覆盖跨构造方法续读和截断后的检查点。
