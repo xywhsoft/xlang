@@ -57,7 +57,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。下一批复核 Linux 默认配置并更新本机预览。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。下一批更新本机预览。
 
 ### 原生机器学习包设计
 
@@ -334,6 +334,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [7 个入口](../dev/release-materials/provenance/core-ui-ratatui-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。核对组合字符、中文宽度、非法内容和重定向。在伪终端启动范例、发送选择键与回车、核对进度变化和光标恢复。锁定 Rust 依赖并保留声明，两份独立归档相同。Linux、动态调整尺寸回归和鼠标支持待验证或开发。
 
 ### 已验证的源码候选
+
+[embeddings 1.4.0 的 11 个 Linux x64 入口](../dev/release-materials/provenance/core-data-embeddings-default-linux-x64-20261228.json)在无网络的虚拟机内按默认配置运行通过，覆盖二进制词向量与 vectordb 查询。未启用可选的 ONNX 模型和分词后端。运行 `python -B tools/check_core_linux_aot.py embeddings --work C:/xlang-dev-materials/core-extlibs` 复查。
 
 [embeddings 1.4.0](../lib/bindings/embeddings/README.md) 可用 `-DXL_EMBEDDINGS_ONNX` 启用 `SentenceEncoder`，需 tokenizers 2.0.0 及配套的 ONNX Runtime。原有静态词表默认不引入推理依赖。[19 个 Windows x64 入口](../dev/release-materials/provenance/core-data-embeddings-minilm-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复归档比对。使用固定版本 all-MiniLM-L6-v2 分别在 JIT 和 AOT 对照 Python ONNX Runtime、tokenizers 和 NumPy。每种方式核对 31 条 384 维向量共 11,904 个分量，包括掩码均值、首词元、最大值、批量填充、32 和 256 词元截断、原始和归一化结果。另验与 vectordb 的语义检索、端口不匹配和关闭后调用。用 `python -B tools/check_embeddings_extlib.py --work C:/xlang-dev-materials/core-extlibs --transformer --fetch --verify-rebuild` 复测。
 
