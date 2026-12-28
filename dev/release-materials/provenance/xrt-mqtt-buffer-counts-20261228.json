@@ -1,0 +1,165 @@
+{
+  "calls": [
+    1,
+    128
+  ],
+  "scenarios": [
+    "header",
+    "publish",
+    "payload",
+    "payload_range",
+    "payload_into",
+    "reuse",
+    "buffer",
+    "buffer_size"
+  ],
+  "pairedProcesses": 336,
+  "allocationsPerCall": {
+    "header": {
+      "c": 0,
+      "xlang": 0
+    },
+    "publish": {
+      "c": 2,
+      "xlang": 14
+    },
+    "payload": {
+      "c": 2,
+      "xlang": 12
+    },
+    "payload_range": {
+      "c": 0,
+      "xlang": 0
+    },
+    "payload_into": {
+      "c": 0,
+      "xlang": 0
+    },
+    "reuse": {
+      "c": 0,
+      "xlang": 0
+    },
+    "buffer": {
+      "c": 0,
+      "xlang": 0
+    },
+    "buffer_size": {
+      "c": 0,
+      "xlang": 0
+    }
+  },
+  "reallocations": 0,
+  "componentAllocationsPerCall": {
+    "length": 0,
+    "empty": 1,
+    "create": 2,
+    "publish": 14,
+    "publishBytes": 14,
+    "publishAdopt": 12,
+    "payload": 12,
+    "payloadAdopt": 12,
+    "fresh": 13,
+    "localAdopt": 12,
+    "passAdopt": 12,
+    "locallySized": 12,
+    "resized": 12,
+    "view": 14,
+    "localTopic": 14,
+    "userView": 12
+  },
+  "linuxBuilds": {
+    "mqtt": {
+      "image": "d44cb6b10e71a0070bdfa70fbd99c02c97fdec7790d2ad69bf34ebe46c5e63e6",
+      "inputReport": "048d1abf07520764e4c41b92f9a0fa5b7b00cde7c75157d1730b3af8b708d12e",
+      "files": 265
+    },
+    "component": {
+      "image": "f0b3343e52b49b9064a83af81871593a87e87a07f3ae179ad28323a558c6cbb6",
+      "inputReport": "84826530878f8919fe3bf9e9633c5e3bd9f9a2e49283b4c86ca531e7d2ec38d0",
+      "files": 262
+    }
+  },
+  "scope": "XMQTT 3.1.1 compatibility functions. Observed allocations and reallocations only, measured in the body of each benchmark loop.",
+  "windows": "xrt-bench-896-20261228.json",
+  "linux": "QEMU TCG x86-64, Linux CLI, XMQTT source package",
+  "platforms": [
+    "Windows static",
+    "Windows dynamic",
+    "Linux source"
+  ],
+  "examples": {
+    "inspect_publish_payload": "7 2 256",
+    "copy_publish_payload": "first 3 0100ff\nnext 2 8000",
+    "reuse_publish_frame": "first 32080001740007610062\nnext 780079"
+  },
+  "method": "Seven alternating C and xlang pairs for every task and configuration. Every cold and warm sample was checked for exact counts. Separate diagnostic program executed via JIT and AOT per OS.",
+  "limits": [
+    "Preallocated output and caller-owned frame are outside measured sections. Payload range refers to the original frame.",
+    "The component probe includes control experiments with different semantics. It does not attribute all additional allocations to any one runtime function.",
+    "Linux elapsed time under emulation is excluded. These measurements do not establish general equivalence with C."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "suite633/full4/report.json": "966fd6bb173d9c446f02918d8a01118053f694945fa46bc6dc0dc328ebc90ae4",
+    "pass25e-470/audit.py": "db863f731bc7eaf433d5eb0c974a19c58de187f8d89b9f4a29231ca021025993",
+    "linux642/link1/proof.json": "be53b0929a6fccb22775c833b685ec1c66cec1181cbef34dce20083689daa5b9",
+    "pass25e-470/prepare.py": "0dcf9db31dded035c31d7849ba88f628779f8248213fd6c21e5dbe4d075f370d",
+    "pass25e-470/resume.py": "d1450d6ac9061866dbd941ccfc068a70ca700d2b5b71d8e5b10574e290760e39",
+    "pass25e-470/prepare1.err": "f887e323b8006700cbe35667a9ecff5639983aa4e62a8df74f0fb3d958075601",
+    "pass25e-470/prepare2.log": "3d901300b1c14c82555eb0a1d0aff671dcbec1d33f1eb3655935ded8d8ae3122",
+    "pass25e-470/start": "f569d31dbc7f26fdca386efd964663140e6d75577344cf9ce329f3bba7e62985",
+    "pass25e-470/guest.py": "61643fc1dcdb2c4bdceaba28d837c7b9dad7d7e87f8c53296c07bc8170ddd0c3",
+    "pass25e-470/retry.py": "51be26a2e76b4e0ac1ec67aef85599d45681893da0709b0efcfd6e6d9ed896c5",
+    "pass25e-470/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-470/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-470/pinned.json": "522031bc5637fe5f77e42fbb057eeb10c476a16cdfdecf21a0f27e47b4855987",
+    "pass25e-470/check1.log": "0df1a9f4342b407706489c10d4f08c653d1521441cffca96efd538ff2beba2df",
+    "pass25e-470/vm.log": "d673a19f4494334e2725ba6e70a04ca3e3da7b48edfcfd8b89964930893d76ae",
+    "mqtt648/step3.xl": "e35209df1767280ff9a64dfe7a1d079f618ad2e9ed53e947460661522758c6d6",
+    "mqtt648/compare.h": "23aa704f62c0938c33e8711616468452e6aa4a240178f2159592c1579299d225",
+    "mqtt648/measure2.py": "a34539f690cdccad7432da5c0f22d17834dcdf91b31353ca20000b7780348163",
+    "mqtt648/step3.log": "4db4e33589f8ad1ec95dfe35779fa504db270883136d83da49766c6ad62d5d1c",
+    "mqtt648/step3/aot.txt": "afc502e2999dca5fe47c4baf009edee935924c33492fab385bae0a3661daaf95",
+    "mqtt648/step3/jit.txt": "afc502e2999dca5fe47c4baf009edee935924c33492fab385bae0a3661daaf95",
+    "mqtt648/step3/inputs.json": "b0b2b0ac8ad6393cdf52e7f6595f9a5398c50d2e5dd08aa2b5536ec28867bdc4",
+    "mqtt648/step3/sample.exe": "5ee6d03329180dcab94dbc22808cfe4eca7a60843cfaa1d59566156d3306e9c9",
+    "mqtt648/step3/code.c": "459291190211c8f88f83427dc18e78c44f86517e30d233b306134a0984d326c0",
+    "suite633/full4/xmqtt/static/inputs.json": "c018cf7d7aa50155ba90fa0aba0aeab58c6ca54a41a61ab089c8396bdebdd67a",
+    "suite633/full4/xmqtt/static/xmqtt-bench.exe": "13216355357877cd3fc37510726864c638f7442d5bcf89a3fd67fb2735125dd9",
+    "suite633/full4/xmqtt/static/header/samples.jsonl": "853081cb6107be32ca80c675076b6b11533b058bf26e9129740f58419d6458c9",
+    "suite633/full4/xmqtt/static/header/report.json": "647031a086333bd28135c281225d1dc58e1887b676b9951f8c217a908843289d",
+    "suite633/full4/xmqtt/static/publish/samples.jsonl": "df1e56d5b874264e962671e01ee9f3401ae7593d653e17cc200027836046c93c",
+    "suite633/full4/xmqtt/static/publish/report.json": "d907b8c1f594238f6dd93000095db2f439ee1f8d077a1c10e09005a21556d810",
+    "suite633/full4/xmqtt/static/payload/samples.jsonl": "27fdf6154113fbcf23e8d5063a672c60ec15054677a1b9e1e16f29da8aa8f8d4",
+    "suite633/full4/xmqtt/static/payload/report.json": "63d1e9b20485833773f689c0ad37d1e0bf042d22b263373b8641a8ad4f198aa2",
+    "suite633/full4/xmqtt/static/payload_range/samples.jsonl": "8fcbe153cd467b8dc4bbb3b9ae4e762d6360b2bdc73bd5b464021d725a17d6d6",
+    "suite633/full4/xmqtt/static/payload_range/report.json": "06d84e2276eff98923fee0a6afab12113292ff6cf037764f3c79c46e3be64a36",
+    "suite633/full4/xmqtt/static/payload_into/samples.jsonl": "066a556530f6ecae293635eeaa2f7f7fa18e282037e4fd94838fc5898628bd34",
+    "suite633/full4/xmqtt/static/payload_into/report.json": "e0f92eb54d43d350a014de26c0930784d356e06abb51de9ddfe9c65c1a013ea3",
+    "suite633/full4/xmqtt/static/reuse/samples.jsonl": "86f83f378e25d0755fdaa8d43132455147f74a285df9c093918d738eff241586",
+    "suite633/full4/xmqtt/static/reuse/report.json": "50595e68f9a8b284def840424be20d79cbabdeb8e33624d772fceb1ca1227e75",
+    "suite633/full4/xmqtt/static/buffer/samples.jsonl": "0eda32495c6998e20ce99e8af190373129c74ffe29478631d9c1612068143a1a",
+    "suite633/full4/xmqtt/static/buffer/report.json": "534581eba217c9a5ca67801c3dc5f9b4cd513952a204a6e66f49c46c8bc0d0b4",
+    "suite633/full4/xmqtt/static/buffer_size/samples.jsonl": "ba457a60611c38cd0e333016c342600751a2dc3d9ef8420bc9d6dd21b510163c",
+    "suite633/full4/xmqtt/static/buffer_size/report.json": "1d0491dc283118ea68e3c064e1fb185a003713cf02bb0cc98910f36dd60970ea",
+    "suite633/full4/xmqtt/dynamic/inputs.json": "dccf77e843b2e87d3b8ada012f18621862a8771a9a681b83340f1ee51480d531",
+    "suite633/full4/xmqtt/dynamic/xmqtt-bench.exe": "1e1af037c0677ea9725727b51d1f7c1b6135bf3369d38100b8b74c5c7ac1e959",
+    "suite633/full4/xmqtt/dynamic/header/samples.jsonl": "e57bca526323f5cbf269329686bcb8966d322330a06392e9d370b678bfd01a68",
+    "suite633/full4/xmqtt/dynamic/header/report.json": "f24540443e576e785ee2b6c1283ad1fe20b6cec520375cab6eb1228d405d5e80",
+    "suite633/full4/xmqtt/dynamic/publish/samples.jsonl": "24e1090712ad527e21e6251c340878fee2bcca959a116a36ab8206efe572a37b",
+    "suite633/full4/xmqtt/dynamic/publish/report.json": "0c9a569b6178859b74562d3999ad86d73dc6c8691fffbd81be8a2ce6049b03d9",
+    "suite633/full4/xmqtt/dynamic/payload/samples.jsonl": "68611f9561f864cc1ef823772bdd83a10d3b98a10f76fbf36291bb8b52b7b452",
+    "suite633/full4/xmqtt/dynamic/payload/report.json": "4d1ba9e4159f97bff23a40c1f377c75de5af3e432738339bade4160bddfd09f0",
+    "suite633/full4/xmqtt/dynamic/payload_range/samples.jsonl": "128fca4121c63f245e77122276363cdea9351bcc8eff6ecfac6b3b18559aed14",
+    "suite633/full4/xmqtt/dynamic/payload_range/report.json": "9772b8c58fb68f88243b75bb899873b77d9b7ed169c1b9779f3a2772909d374c",
+    "suite633/full4/xmqtt/dynamic/payload_into/samples.jsonl": "08fdc0479f746739b0bbc0301f892926278c700bfcc35edcc16770cf427c3271",
+    "suite633/full4/xmqtt/dynamic/payload_into/report.json": "4eebf119e838df0a321302a758cebdb8a5aa2fddfa1fa3539cbf077e0cc60d74",
+    "suite633/full4/xmqtt/dynamic/reuse/samples.jsonl": "0b01eb72a909b9d0578c521234af7d0954b7b83c43d3c2ee6c57f940bd514dd1",
+    "suite633/full4/xmqtt/dynamic/reuse/report.json": "76965b23eb2a91de3ae4186813a06bd1901e6afbb741d185410f7e04d46d98cc",
+    "suite633/full4/xmqtt/dynamic/buffer/samples.jsonl": "f3ac98180ce23d4be4c717baeab2d8b8cd71e61f67f2b78e41236b6ed8251f33",
+    "suite633/full4/xmqtt/dynamic/buffer/report.json": "0516475bfda55a1be9c544c60ab525923de03afc37411f1aa73bcc68f513a353",
+    "suite633/full4/xmqtt/dynamic/buffer_size/samples.jsonl": "03fb846df8bb439709c80d51eb6776e910ea920c15ab818f196b025bfe279b14",
+    "suite633/full4/xmqtt/dynamic/buffer_size/report.json": "f26601b48351984165befd4a34773b66a1492e69e72bef067f2c7bf12f65a883"
+  },
+  "sourceSha256": {}
+}
