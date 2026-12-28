@@ -1,0 +1,137 @@
+{
+  "name": "openvino",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/relu.xl": "78870fd8340b217a83d1e0add903492775963ef76d7cff58fec4a9324ca16e06",
+    "include/xl_openvino.h": "285fe8ab4b404912c145a055b76e723df04199729ac10d4a9eb3f17a754b00ff",
+    "native/binding.cc": "db9740290f538760205c8e6a24473efb08bf21faa530108cdf3886803a090c50",
+    "README.md": "6703a916a89969411c61f993960e850d3071dfddf404154e64039e068d5fec1a",
+    "src/legacy.xl": "533f61d995411669429f97bce043ba979e83b562710b375d538519af19d92876",
+    "src/model.xl": "f60303464ae821dd0527166870603add89669b2b8e7d6e5f025488379fa380ff",
+    "test/dynamic.xl": "3b871d615150a74536b9a5ad4e31a60edfc7d9d6bb272f7978e63face77eb26d",
+    "test/errors.xl": "6bee23feae9762f752349c55cb56c8da919fb29c1831cf9042d964b0ee54138f",
+    "test/inference.xl": "aaf4ddd5681d9d9a173c4243089050b5b9c5bd324508fd27c0510547be1e7e01",
+    "test/multi.xl": "f648aa2111631c0f065f59b33165b251471bdf3025f14f4f952a8fbc7a665678"
+  },
+  "tests": [
+    {
+      "source": "extlib_openvino.xl",
+      "sha256": "9d9ebeb32d894e2e5b171e7545c3f426db8f9a37525f7c9eebd98377d6b0104d"
+    },
+    {
+      "source": "relu.xl",
+      "sha256": "78870fd8340b217a83d1e0add903492775963ef76d7cff58fec4a9324ca16e06"
+    },
+    {
+      "source": "dynamic.xl",
+      "sha256": "3b871d615150a74536b9a5ad4e31a60edfc7d9d6bb272f7978e63face77eb26d"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "6bee23feae9762f752349c55cb56c8da919fb29c1831cf9042d964b0ee54138f"
+    },
+    {
+      "source": "inference.xl",
+      "sha256": "aaf4ddd5681d9d9a173c4243089050b5b9c5bd324508fd27c0510547be1e7e01"
+    },
+    {
+      "source": "multi.xl",
+      "sha256": "f648aa2111631c0f065f59b33165b251471bdf3025f14f4f952a8fbc7a665678"
+    },
+    {
+      "source": "01_compare_tensor_byte_counts.xl",
+      "sha256": "7725655cf14db3397eac7f3d9d8a5896de1c93ad114f19b5b135d0f9af93fb58"
+    }
+  ],
+  "installed": false,
+  "archive": "C:/xlang-dev-materials/core-extlibs/openvino-win_x64-j7rzyun1/openvino-win_x64.zip",
+  "archiveSha256": "255c0375beea44ded33f0a4b92c2aa9727b6a67fee3ec2c0f4d6c9a846f2c677",
+  "upstream": {
+    "version": "2025.4.1",
+    "url": "https://files.pythonhosted.org/packages/64/c2/582bd6d01fc6588bfe35c0f363d294a54daa4587cafe30e932fa51420d04/openvino-2025.4.1-20426-cp312-cp312-win_amd64.whl",
+    "sha256": "c50293d1463698012eaa526dcc83f841b85a3f4952eea4c9445c83e0346f8e80"
+  },
+  "cxx": "g++ (GCC) 15.2.0",
+  "native": {
+    "openvino.dll": "28fc34988e653d3710a75c654be1a8a18f26c00c35809db3846ebe5083335082",
+    "openvino_c.dll": "df1cc77e10b97fcb2cb86caca4450b81d9f2cd6d4a0c7594b83ff166e6a100b3",
+    "openvino_intel_cpu_plugin.dll": "e4d224cd5b51905416a7c1687c7fea63f14fc282a07c53d2bdb76b555d2f87cd",
+    "openvino_ir_frontend.dll": "825046f9aa991c03a19f7b34005952587fc37d7b96feb2dede92802bf650d123",
+    "openvino_onnx_frontend.dll": "287080fd413711e645667f4a3a56172a639fd999dd10ca700ce4c2a82d1449b7",
+    "tbb12.dll": "18866358d94d8657feabf3cd05e205904b6cee2da99a00a5e08f82eb7c41ad02",
+    "xlang_openvino.dll": "3973dfb52ea810cd3ef2976fc6aa228c4ce663182b9da6843d72f3b1d531d0e8"
+  },
+  "builders": {
+    "check_openvino_extlib.py": "cb7e3aebcee7869717fd58efc2c80a14503d20ccc175e0b6ef932a66bd6201a5",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "ir": "9e5e79d1c2302e5ffb5dfb90c88f0a5ed4c151b9c626c4769e1af42b18856dff",
+    "weights": "bb6c33d916f25e73d26687106caa35d34d91b13591ba9a1c91f7c6b064598bae",
+    "onnx": "fe6811c7d8ff671b052bc6007ac9c6329ddea131d498bacc67ce92372d3134eb",
+    "batches": 32,
+    "outputs": {
+      "jit": {
+        "values": 192,
+        "maxAbsoluteError": 7.103884214210154e-08,
+        "sha256": "6e5a0919bf240994981052cd8326e6950e82a8b931ae81907fd45d5886a058e4"
+      },
+      "aot": {
+        "values": 192,
+        "maxAbsoluteError": 7.103884214210154e-08,
+        "sha256": "6e5a0919bf240994981052cd8326e6950e82a8b931ae81907fd45d5886a058e4"
+      }
+    },
+    "dynamic": {
+      "ir": "39d7d5e78468421be1827b7008b9ae3ead3a914a56f17bb08eac931b3d33ae5d",
+      "rows": [
+        1,
+        4,
+        8,
+        2,
+        7
+      ],
+      "stepsPerSize": 4,
+      "outputs": {
+        "jit": {
+          "values": 264,
+          "maxAbsoluteError": 7.103884214210154e-08,
+          "sha256": "ded12b40de91383c31dd30d1cf9fb070352f51bd0d72bf820d0b21c35a6a6748"
+        },
+        "aot": {
+          "values": 264,
+          "maxAbsoluteError": 7.103884214210154e-08,
+          "sha256": "ded12b40de91383c31dd30d1cf9fb070352f51bd0d72bf820d0b21c35a6a6748"
+        }
+      },
+      "onnx": "594d871ee864017a342f503459d64d6bda048363d1b5d4ba43d2b6fd7e2a94b3",
+      "onnxRows": [
+        1,
+        3,
+        17
+      ],
+      "matrix": "c6bd678f434157412467a89951d2b55bc987cb2d68c72845ac09e5bc2ae2bcec",
+      "scalar": "6e98dbfc9d3f78da16a7bfb0cde64e4944f6ce8559ed2d7251b5429e236ed90b"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "CPU plugin, IR v11 MatMul, bias, Softmax vs Python",
+    "ONNX two-input Add and Sub, two outputs, float arrays and packed bytes",
+    "specialize bounded dynamic IR and two-input dynamic ONNX, reject invalid and oversized shapes",
+    "malformed files, unresolved or integer ports, invalid inputs, independent result lifetime",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "C:/xlang-dev-materials/core-extlibs/openvino-win_x64-repeat-as3fuxo5/openvino-win_x64.zip",
+    "archiveSha256": "255c0375beea44ded33f0a4b92c2aa9727b6a67fee3ec2c0f4d6c9a846f2c677"
+  }
+}

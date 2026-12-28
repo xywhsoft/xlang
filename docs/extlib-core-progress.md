@@ -31,7 +31,7 @@
 
 ### 在独立目录试用
 
-[本机 Windows x64 预览记录](../dev/release-materials/provenance/core-local-preview-ml-win-x64-20261228.json)列出本批 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。这里复查了 465 个原有测试入口的记录，分组导入只核对解析结果。
+[本机 Windows x64 预览记录](../dev/release-materials/provenance/core-local-preview-ml-win-x64-20261228.json)列出预览时 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。此目录中 openvino 为 2.0.0，未包含后续的动态形状支持。这里复查了 465 个原有测试入口的记录，分组导入只核对解析结果。
 
 在本机仓库根目录打开新的 PowerShell 终端，执行下面的命令即可试用。关闭该终端即可恢复原有环境。其他机器需先取得对应候选包和运行依赖。
 
@@ -59,7 +59,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。本机预览已同步这两个版本。下一批完善 OpenVINO 动态输入。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。下一批复核 Linux 数值计算。
 
 ### 原生机器学习包设计
 
@@ -99,6 +99,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 - 依赖源码归档按 SHA-256 锁定，工作树和动态库放在外部目录。测试通过候选包路径加载，分开验证检查、JIT 和携带动态库的 AOT。已安装包保留不动。
 
 ### 原生包验收
+
+[openvino 2.1.0](../lib/bindings/openvino/README.md) 支持在加载时为动态输入指定形状。静态轴、维度区间和总元素数在编译前检查。一个模型实例复用一组尺寸，切换批量需要重新加载。Windows x64 CPU 的[7 个入口](../dev/release-materials/provenance/core-ml-openvino-dynamic-win-x64-20261228.json)通过检查、JIT、AOT 和重复归档比对。每种执行方式分别复算固定输入的 192 个、动态输入的 264 个分类概率，覆盖批量 1、4、8、2、7。ONNX 另测双输入、同时指定两条动态轴、标量和错误尺寸。尚未验证 Linux、GPU 和 NPU。
 
 [sentencepiece 2.1.0](../lib/bindings/sentencepiece/README.md) 新增内存语料训练、模型类型、Unigram 候选切分和随机采样、BPE 丢弃采样。[10 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-sentencepiece-training-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复构建。上游 `spm_encode`、`spm_decode` 读取两种模式分别训练的 Unigram 和 BPE 模型，对照 4 句中英文输入。两份上游模型还核对前 4 个切分的 ID 和词片。完整语料载入内存，未核实大语料性能和 Linux。
 

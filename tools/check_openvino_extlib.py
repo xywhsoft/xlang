@@ -59,7 +59,7 @@ def build(work, args):
              "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "openvino", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "openvino", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/model.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": ["native/" + name for name in RUNTIME] + [spec], "dependencies": [],
@@ -74,7 +74,7 @@ WEIGHTS = [(i % 7 - 3) / 4 for i in range(12)]
 BIAS = [0.125, -0.25, 0.5]
 
 
-def classifier():
+def classifier(dynamic=False):
     net = ET.Element("net", name="classifier", version="11")
     layers = ET.SubElement(net, "layers")
     edges = ET.SubElement(net, "edges")
@@ -101,12 +101,15 @@ def classifier():
             port(ET.SubElement(node, "output"), len(sources), shape, names=name)
         return index, str(len(sources)), shape
 
-    x = layer("Parameter", "data", (2, 4))
+    batch = -1 if dynamic else 2
+    x = layer("Parameter", "data", (batch, 4))
+    if dynamic:
+        layers[0].find("data").set("shape", "1..8,4")
     weights = layer("Const", "weights", (4, 3), offset="0", size="48")
     bias = layer("Const", "bias", (3,), offset="48", size="12")
-    y = layer("MatMul", "linear", (2, 3), (x, weights), transpose_a="false", transpose_b="false")
-    z = layer("Add", "biased", (2, 3), (y, bias), auto_broadcast="numpy")
-    probs = layer("SoftMax", "prob", (2, 3), (z,), axis="1")
+    y = layer("MatMul", "linear", (batch, 3), (x, weights), transpose_a="false", transpose_b="false")
+    z = layer("Add", "biased", (batch, 3), (y, bias), auto_broadcast="numpy")
+    probs = layer("SoftMax", "prob", (batch, 3), (z,), axis="1")
     layer("Result", "result", (), (probs,))
     return ET.tostring(net, encoding="utf-8")
 
@@ -114,28 +117,33 @@ def classifier():
 def write_ir(case):
     weights = struct.pack("<15f", *WEIGHTS, *BIAS)
     (case / "分类.xml").write_bytes(classifier())
+    (case / "批量.xml").write_bytes(classifier(dynamic=True))
     (case / "分类.bin").write_bytes(weights)
     (case / "short.bin").write_bytes(weights[:-4])
 
 
-def expected():
-    for step in range(32):
-        values = [((i * 3 + 11 * step) % 41 - 20) / 8 for i in range(8)]
-        for start in (0, 4):
+DYNAMIC_BATCHES = (1, 4, 8, 2, 7)
+
+
+def expected(batch=2, steps=32):
+    for step in range(steps):
+        values = [((i * 3 + 11 * step) % 41 - 20) / 8 for i in range(batch * 4)]
+        for start in range(0, len(values), 4):
             logits = [BIAS[j] + sum(values[start + i] * WEIGHTS[3 * i + j] for i in range(4)) for j in range(3)]
             exp = [math.exp(v - max(logits)) for v in logits]
             yield from (v / sum(exp) for v in exp)
 
 
-def compare(path):
+def compare(path, dynamic=False):
+    reference = (v for batch in DYNAMIC_BATCHES for v in expected(batch, 4)) if dynamic else expected()
     values = [v for v, in struct.iter_unpack("<f", path.read_bytes())]
-    errors = [abs(got - ref) for got, ref in zip(values, expected(), strict=True)]
+    errors = [abs(got - ref) for got, ref in zip(values, reference, strict=True)]
     if not all(e <= 2e-6 for e in errors):
         raise ValueError(f"{path} does not match reference classifier")
     return {"values": len(values), "maxAbsoluteError": max(errors), "sha256": sha(path)}
 
 
-def arithmetic(dtype=1, dynamic=False):
+def arithmetic(dtype=1, dynamic=False, variable_width=False, scalar=False):
     """ONNX IR 8, opset 13. Both inputs feed Add and Sub. All fields are tiny."""
     def varint(n):
         return bytes([n]) if n < 128 else bytes([128 + n % 128]) + varint(n >> 7)
@@ -149,7 +157,8 @@ def arithmetic(dtype=1, dynamic=False):
 
     def tensor(name):
         batch = field(2, "n") if dynamic else field(1, 2)
-        shape = field(1, batch) + field(1, field(1, 3))
+        width = field(2, "m") if variable_width else field(1, 3)
+        shape = b"" if scalar else field(1, batch) + field(1, width)
         return field(1, name) + field(2, field(1, field(1, dtype) + field(2, shape)))
 
     def node(op, output):
@@ -165,6 +174,8 @@ def write_onnx(case):
     (case / "ops.onnx").write_bytes(arithmetic())
     (case / "integers.onnx").write_bytes(arithmetic(dtype=6))
     (case / "dynamic.onnx").write_bytes(arithmetic(dynamic=True))
+    (case / "matrix.onnx").write_bytes(arithmetic(dynamic=True, variable_width=True))
+    (case / "scalar.onnx").write_bytes(arithmetic(scalar=True))
     (case / "inputs.f32").write_bytes(struct.pack("<12f", *range(12)))
     (case / "inf.f32").write_bytes(struct.pack("<12f", *range(11), math.inf))
 
@@ -191,14 +202,14 @@ def main():
     runs = {}
 
     def prepare(case, source):
-        if source.name in ("errors.xl", "inference.xl"):
+        if source.name in ("errors.xl", "inference.xl", "dynamic.xl"):
             write_ir(case)
         if source.name in ("errors.xl", "multi.xl"):
             write_onnx(case)
         if source.name == "multi.xl":
             runs["onnx"] = case
-        if source.name == "inference.xl":
-            runs["ir"] = case
+        if source.name in ("inference.xl", "dynamic.xl"):
+            runs["ir" if source.name == "inference.xl" else "dynamic"] = case
             return lambda mode: [f"{mode}.bin"]
         return []
 
@@ -206,6 +217,8 @@ def main():
     tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare, companions=companions)
     case = runs["ir"]
     outputs = {mode: compare(case / f"{mode}.bin") for mode in ("jit", "aot")}
+    shaped = runs["dynamic"]
+    specialized = {mode: compare(shaped / f"{mode}.bin", dynamic=True) for mode in ("jit", "aot")}
     report = {
         "name": "openvino", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
@@ -213,10 +226,16 @@ def main():
         "cxx": command([args.cxx, "--version"], work).splitlines()[0],
         "native": tree(package / "native"), "builders": builders,
         "reference": {"ir": sha(case / "分类.xml"), "weights": sha(case / "分类.bin"),
-                      "onnx": sha(runs["onnx"] / "ops.onnx"), "batches": 32, "outputs": outputs},
+                      "onnx": sha(runs["onnx"] / "ops.onnx"), "batches": 32, "outputs": outputs,
+                      "dynamic": {"ir": sha(shaped / "批量.xml"), "rows": DYNAMIC_BATCHES,
+                                  "stepsPerSize": 4, "outputs": specialized,
+                                  "onnx": sha(runs["onnx"] / "dynamic.onnx"), "onnxRows": [1, 3, 17],
+                                  "matrix": sha(runs["onnx"] / "matrix.onnx"),
+                                  "scalar": sha(runs["onnx"] / "scalar.onnx")}},
         "checks": ["check", "JIT", "AOT", "CPU plugin, IR v11 MatMul, bias, Softmax vs Python",
                    "ONNX two-input Add and Sub, two outputs, float arrays and packed bytes",
-                   "malformed files, dynamic and integer ports, invalid inputs, independent result lifetime"],
+                   "specialize bounded dynamic IR and two-input dynamic ONNX, reject invalid and oversized shapes",
+                   "malformed files, unresolved or integer ports, invalid inputs, independent result lifetime"],
     }
     if args.verify_rebuild:
         other = Path(tempfile.mkdtemp(prefix=f"openvino-{PLATFORM}-repeat-", dir=base))

@@ -1,6 +1,41 @@
 import openvino
 
+func checkDynamic()
+    bytes graph = file.readBytes("dynamic.onnx")
+    for rows in [1, 3, 17]
+        auto model = openvino.Model(graph, b"", [[rows, 3], [rows, 3]])
+        assert model.inputShape(1)[0] == rows and model.outputShape(1)[0] == rows
+        array<float> left = []
+        array<float> right = []
+        int i = 0
+        while i < rows * 3
+            left.push(float(i))
+            right.push(float(-2 * i))
+            i += 1
+        end
+        auto result = model.inferMany([left, right])
+        model.close()
+        assert result.count() == rows * 3 and result.count(1) == rows * 3
+        i = 0
+        while i < rows * 3
+            assert result.value(i) == float(-i)
+            assert result.value(i, 1) == float(3 * i)
+            i += 1
+        end
+        result.close()
+    end
+end
+
 func main(...) as int
+    checkDynamic()
+    auto matrix = openvino.load("matrix.onnx", "", [[1, 2], [1, 2]])
+    assert matrix.inputShape(1)[1] == 2 and matrix.outputShape()[1] == 2
+    assert matrix.inferMany([[5.0, -2.0], [2.0, 4.0]]).value(1, 1) == -6.0
+    matrix.close()
+    auto scalar = openvino.load("scalar.onnx", "", [[], []])
+    assert scalar.inputShape().length == 0 and scalar.outputShape().length == 0
+    assert scalar.inferMany([[5.0], [2.0]]).value(0) == 7.0
+    scalar.close()
     auto model = openvino.load("ops.onnx")
     assert model.inputCount() == 2 and model.outputCount() == 2
     assert model.inputName() == "left" and model.inputName(1) == "right"

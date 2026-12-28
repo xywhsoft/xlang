@@ -7,6 +7,7 @@ extern "xl_ov_result*" class _Result @header("xl_openvino.h") @lifetime("caller"
 end
 
 extern "xl_ov_load" @header("xl_openvino.h") @no_raise @c_span(0,"const char*","size_t") @c_span(1,"const char*","size_t") func _load(bytes graph, bytes weights) as _Model?
+extern "xl_ov_load_shaped" @header("xl_openvino.h") @no_raise @c_array_group(0,0,1,"int",1) @c_array_input(0,0,"const int*","value") @c_span(2,"const char*","size_t") @c_span(3,"const char*","size_t") func _loadShaped(array<c_int> spec, int count, bytes graph, bytes weights) as _Model?
 extern "xl_ov_close" @header("xl_openvino.h") @no_raise func _close(_Model? model)
 extern "xl_ov_ports" @header("xl_openvino.h") @no_raise func _ports(_Model model, c_int output) as c_int
 extern "xl_ov_dim" @header("xl_openvino.h") @no_raise func _dim(_Model model, c_int output, c_int port, c_int axis) as c_int
@@ -78,12 +79,31 @@ export class Result
     end
 end
 
+// 每个端口先写维度数，再写各轴的长度。转为 C 整数前检查范围。
+func compileGraph(bytes graph, bytes weights, array<array<int>>? inputShapes) as _Model?
+    if inputShapes == null then return _load(graph, weights) end
+    if inputShapes.length < 1 or inputShapes.length > 256 then throw ValueError "Invalid OpenVINO input count" end
+    array<c_int> spec = []
+    int port = 0
+    while port < inputShapes.length
+        array<int> axes = inputShapes[port]
+        if axes.length > 16 then throw ValueError "Invalid OpenVINO input rank" end
+        spec.push(c_int(axes.length))
+        for dim in axes
+            if dim < 1 or dim > 16777216 then throw ValueError "Invalid OpenVINO input dimension" end
+            spec.push(c_int(dim))
+        end
+        port += 1
+    end
+    return _loadShaped(spec, spec.length, graph, weights)
+end
+
 export class Model
     private _Model? handle
 
-    create(bytes graph, bytes weights=b"")
-        auto model = _load(graph, weights)
-        if model == null then throw ValueError "Cannot compile OpenVINO CPU model with static float32 ports" end
+    create(bytes graph, bytes weights=b"", array<array<int>>? inputShapes=null)
+        auto model = compileGraph(graph, weights, inputShapes)
+        if model == null then throw ValueError "Cannot compile OpenVINO CPU model with the requested float32 shapes" end
         self.handle = model
     end
 
@@ -173,7 +193,7 @@ export class Model
     end
 end
 
-export func load(string path, string weightsPath="") as Model
-    if weightsPath == "" then return Model(file.readBytes(path)) end
-    return Model(file.readBytes(path), file.readBytes(weightsPath))
+export func load(string path, string weightsPath="", array<array<int>>? inputShapes=null) as Model
+    if weightsPath == "" then return Model(file.readBytes(path), b"", inputShapes) end
+    return Model(file.readBytes(path), file.readBytes(weightsPath), inputShapes)
 end

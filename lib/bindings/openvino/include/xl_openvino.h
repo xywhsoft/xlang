@@ -8,6 +8,8 @@ extern "C" {
 typedef struct xl_ov_model xl_ov_model;
 typedef struct xl_ov_result xl_ov_result;
 xl_ov_model *xl_ov_load(const char *graph, size_t size, const char *weights, size_t length);
+xl_ov_model *xl_ov_load_shaped(const int *spec, int spec_length, const char *graph, size_t size,
+                               const char *weights, size_t length);
 void xl_ov_close(xl_ov_model *model);
 int xl_ov_ports(xl_ov_model *model, int output);
 int xl_ov_dim(xl_ov_model *model, int output, int port, int axis);

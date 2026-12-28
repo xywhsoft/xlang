@@ -1,0 +1,31 @@
+import openvino
+
+// 用同一份带权重的动态 IR 编译不同批量，导出概率给 Python 逐项复算。
+func main(...) as int
+    auto output = Buffer()
+    for rows in [1, 4, 8, 2, 7]
+        auto model = openvino.load("批量.xml", "分类.bin", [[rows, 4]])
+        try
+            assert model.inputShape()[0] == rows and model.inputShape()[1] == 4
+            assert model.outputShape()[0] == rows and model.outputShape()[1] == 3
+            int step = 0
+            while step < 4
+                array<float> values = []
+                int i = 0
+                while i < rows * 4
+                    values.push(float((i * 3 + step * 11) % 41 - 20) / 8.0)
+                    i += 1
+                end
+                auto result = model.infer(values)
+                assert result.count() == rows * 3
+                assert output.append(result.bytesF32())
+                result.close()
+                step += 1
+            end
+        finally
+            model.close()
+        end
+    end
+    assert file.writeBytesAtomic(string(arg[1]), output.toBytes())
+    return 0
+end

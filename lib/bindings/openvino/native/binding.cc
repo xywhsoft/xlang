@@ -31,7 +31,65 @@ struct Shape {
     ~Shape() { if (shape.dims) ov_shape_free(&shape); }
 };
 
-// Reject dynamic shapes and unsupported precisions before the CPU plugin
+struct Partial {
+    ov_partial_shape_t shape{};
+    ~Partial() { if (shape.dims) ov_partial_shape_free(&shape); }
+};
+
+bool accepts(ov_dimension_t range, int value) {
+    return value >= range.min && (range.max < 0 || value <= range.max);
+}
+
+// Read [rank, d0, ..., rank, ...] in input-port order. Keep all dimension
+// buffers alive through the single reshape so related inputs change together.
+bool specialize(ov_model_t *model, const int *spec, int length) {
+    size_t count = 0;
+    if (!spec || length <= 0 || ov_model_inputs_size(model, &count) != OK ||
+        count == 0 || count > 256) return false;
+    std::vector<size_t> indices;
+    std::vector<std::vector<ov_dimension_t>> dims(count);
+    std::vector<ov_partial_shape_t> shapes;
+    size_t total = 0;
+    int pos = 0;
+    for (size_t i = 0; i < count; ++i) {
+        if (pos >= length) return false;
+        int rank = spec[pos++];
+        if (rank < 0 || rank > 16 || rank > length - pos) return false;
+        Owner<ov_output_const_port_t, ov_output_const_port_free> handle;
+        Partial declared;
+        if (ov_model_const_input_by_index(model, i, &handle.ptr) != OK ||
+            ov_port_get_partial_shape(handle.ptr, &declared.shape) != OK ||
+            !accepts(declared.shape.rank, rank)) return false;
+        // Fixed scalar inputs already have their final shape. Passing an empty
+        // dimension vector back to the reshape API can reject a valid scalar.
+        const bool fixed_rank = declared.shape.rank.min >= 0 && declared.shape.rank.min == declared.shape.rank.max;
+        if (fixed_rank && rank > 0 && !declared.shape.dims) return false;
+        bool dynamic = !fixed_rank;
+        size_t elements = 1;
+        for (int axis = 0; axis < rank; ++axis) {
+            int value = spec[pos++];
+            if (value < 1 || size_t(value) > max_values / elements) return false;
+            if (fixed_rank) {
+                const auto range = declared.shape.dims[axis];
+                if (!accepts(range, value)) return false;
+                dynamic = dynamic || range.min < 0 || range.min != range.max;
+            }
+            elements *= size_t(value);
+            dims[i].push_back({value, value});
+        }
+        if (elements > max_values - total) return false;
+        total += elements;
+        if (dynamic) {
+            indices.push_back(i);
+            shapes.push_back({{rank, rank}, dims[i].data()});
+        }
+    }
+    if (pos != length) return false;
+    return shapes.empty() ||
+           ov_model_reshape_by_port_indexes(model, indices.data(), shapes.data(), shapes.size()) == OK;
+}
+
+// Reject residual dynamic shapes and unsupported precisions before the CPU plugin
 // allocates request buffers. An unnamed port remains accessible by index.
 bool describe(ov_model_t *model, bool output, std::vector<Port> &ports, size_t &total) {
     size_t n = 0;
@@ -98,9 +156,14 @@ struct xl_ov_result {
 };
 
 xl_ov_model *xl_ov_load(const char *graph, size_t size, const char *weights, size_t length) {
+    return xl_ov_load_shaped(nullptr, 0, graph, size, weights, length);
+}
+
+xl_ov_model *xl_ov_load_shaped(const int *spec, int spec_length, const char *graph, size_t size,
+                               const char *weights, size_t length) {
     try {
         auto m = std::make_unique<xl_ov_model>();
-        if (!size || size > 256u * 1024 * 1024 || length > 256u * 1024 * 1024 ||
+        if (!graph || (length && !weights) || !size || size > 256u * 1024 * 1024 || length > 256u * 1024 * 1024 ||
             ov_core_create(&m->core.ptr) != OK) return nullptr;
         if (length) {
             // IR constants can share the tensor's storage long after this call.
@@ -113,6 +176,7 @@ xl_ov_model *xl_ov_load(const char *graph, size_t size, const char *weights, siz
         }
         size_t out_size = 0;
         if (ov_core_read_model_from_memory_buffer(m->core.ptr, graph, size, m->weights.ptr, &m->graph.ptr) != OK ||
+            (spec_length != 0 && !specialize(m->graph.ptr, spec, spec_length)) ||
             !describe(m->graph.ptr, false, m->inputs, m->count) ||
             !describe(m->graph.ptr, true, m->outputs, out_size)) return nullptr;
         if (ov_core_compile_model(m->core.ptr, m->graph.ptr, "CPU", 4, &m->program.ptr,
