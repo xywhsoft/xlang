@@ -31,12 +31,12 @@
 
 ### 在独立目录试用
 
-[本机 Windows x64 预览记录](../dev/release-materials/provenance/core-local-preview-articles-win-x64-20261228.json)列出预览时 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `csv`、`zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。该目录包含新版 dataframe、html5、vectordb、embeddings、gpio、tokenizers 和 clip。这里复查了 491 个原有测试入口的记录，分组导入只核对解析结果。
+[本机 Windows x64 预览记录](../dev/release-materials/provenance/core-local-preview-relay-win-x64-20261228.json)列出预览时 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `csv`、`zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。该目录已包含 coap 2.2.0、pdfium 2.1.0 和 ftp 2.1.0。这里复查了 499 个原有测试入口的记录，分组导入只核对解析结果。
 
 在本机仓库根目录打开新的 PowerShell 终端，执行下面的命令即可试用。关闭该终端即可恢复原有环境。其他机器需先取得对应候选包和运行依赖。
 
 ```powershell
-$record = Get-Content -Raw -Encoding UTF8 dev/release-materials/provenance/core-local-preview-articles-win-x64-20261228.json | ConvertFrom-Json
+$record = Get-Content -Raw -Encoding UTF8 dev/release-materials/provenance/core-local-preview-relay-win-x64-20261228.json | ConvertFrom-Json
 $env:XLANG_PACKAGE_PATH = $record.preview
 .\release\win_x64\xl.exe run .\tools\fixtures\core_workflow.xl
 .\release\win_x64\xl.exe run .\tools\fixtures\core_measurements.xl
@@ -45,11 +45,13 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 [联调范例](../tools/fixtures/core_workflow.xl)用 SentencePiece 训练 BPE 分词器，调用 embeddings 查询词向量，由 libsvm 判断类别，用 vectordb、Faiss 和 hnswlib 交叉核对最近的饮品，最后用 dataframe 从 CSV 读入订单并汇总。JIT 与独立 EXE 都输出 `奶茶 2 22.50`。
 
-[传感器范例](../tools/fixtures/core_measurements.xl)在本地重放 CoAP 分块请求和响应。Tree-sitter 筛选温度、湿度并排除序号，dataframe 统计样本数和均值。LMDB 在一次事务中写入原始消息和汇总，重新以只读方式打开后核对。JIT 与独立 EXE 均输出 `温度 2 21.5` 和 `湿度 2 48`。
+[传感器范例](../tools/fixtures/core_measurements.xl)在本地重放 CoAP Block2 下载。Tree-sitter 筛选温度、湿度并排除序号，dataframe 统计样本数和均值。把汇总表转为 CSV 并重放 Block1 上传，接收端收齐再解析。LMDB 在一次事务中写入原始消息和汇总，重新以只读方式打开后核对。JIT 与独立 EXE 均输出 `温度 2 21.5` 和 `湿度 2 48`。
 
 [文章检索范例](../tools/fixtures/core_articles.xl)从 CSV 读入段落，用 embeddings 生成词向量、vectordb 按文章分组检索，再用 html5 编辑列表，序列化后回读。JIT 与独立 EXE 均输出 `茶 & 水 绿茶、茶叶` 和 `茶 <入门> 红茶`。
 
-[上一版双范例预览](../dev/release-materials/provenance/core-local-preview-storage-win-x64-20261228.json)保留了先前的包版本和运行结果。
+[上一版文章检索预览](../dev/release-materials/provenance/core-local-preview-articles-win-x64-20261228.json)中的 coap 为 2.1.0，可运行饮品和文章检索。新版传感器范例需 coap 2.2.0。
+
+[双范例预览](../dev/release-materials/provenance/core-local-preview-storage-win-x64-20261228.json)保留了先前的包版本和运行结果。
 
 [此前的机器学习预览](../dev/release-materials/provenance/core-local-preview-ml-win-x64-20261228.json)还运行了 [JSON 查询筛选](../lib/bindings/treesitter/examples/filter.xl) 与 [MiniLM 句向量检索](../lib/bindings/embeddings/integration/sentences.xl)。前者依次选出茶和 id 两个字段，后者在启用 `XL_EMBEDDINGS_ONNX` 并提供外部模型时命中 `dog`。参见 [embeddings 的依赖与启动命令](../lib/bindings/embeddings/README.md)。
 
@@ -67,7 +69,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总和文章检索三个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。已复查三条跨库工作流。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。下一批复查独立预览和依赖版本。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总和文章检索三个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。已复查三条跨库工作流。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。下一批完善音频处理。
 
 ### 原生机器学习包设计
 
@@ -251,7 +253,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 [ftp 2.1.0](../lib/bindings/ftp/README.md) 增加远端字节数查询和断点下载。先复制本地前缀，再续传剩余内容，检查实际长度和可选的完整 SHA-256 后原子替换目标。[Windows x64 记录](../dev/release-materials/provenance/core-network-ftp-resume-win-x64-20261228.json)在 JIT 和 AOT 下分别连接本机 pyftpdlib 的 EPSV 和 PASV 服务，核对偏移、整文件摘要及新建文件。另复查 13 种异常会话，包括非法大小、拒绝或忽略偏移、短传输和结束应答丢失。
 
-[coap 2.2.0](../lib/bindings/coap/README.md) 增加 Block1 分块上传和按请求组装正文。支持 POST、PUT、缩小块大小、重复确认和上限检查。服务端收到完整正文后由应用提交并生成应答。[Windows x64 验证记录](../dev/release-materials/provenance/core-network-coap-upload-win-x64-20261228.json)中，JIT 和 AOT 各向本地 aiocoap 发送 70,013 字节 PUT 与 32 字节 POST，反向接收并逐字节核对 4,097 字节。独立 IPv6 对端将块从 32 字节调到 16 字节，核实编号 0、2、3、延迟应答、14 种异常确认、拒绝、超时及恢复。当前独立预览的 coap 仍为 2.1.0。
+[coap 2.2.0](../lib/bindings/coap/README.md) 增加 Block1 分块上传和按请求组装正文。支持 POST、PUT、缩小块大小、重复确认和上限检查。服务端收到完整正文后由应用提交并生成应答。[Windows x64 验证记录](../dev/release-materials/provenance/core-network-coap-upload-win-x64-20261228.json)中，JIT 和 AOT 各向本地 aiocoap 发送 70,013 字节 PUT 与 32 字节 POST，反向接收并逐字节核对 4,097 字节。独立 IPv6 对端将块从 32 字节调到 16 字节，核实编号 0、2、3、延迟应答、14 种异常确认、拒绝、超时及恢复。
 
 [pcap 2.0.1](../lib/bindings/pcap/README.md) 另通过 [Linux x64 的 9 个入口](../dev/release-materials/provenance/core-network-pcap-linux-x64-20261228.json)。在 Windows 上交叉编译 ELF，用隔离的 Linux 虚拟机执行离线测试。dpkt 构造六种布局共 6,144 条记录，逐份比对写出字节，样本摘要也与 Windows 记录一致。另验证混合字节序、多个接口、截短数据和取消写入。可用 `python -B tools/check_core_linux_aot.py pcap --work E:/xlang-dev-materials/core-extlibs --fetch` 复查。Linux 本机 JIT 和大文件性能待验证。
 

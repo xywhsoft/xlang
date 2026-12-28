@@ -45,6 +45,36 @@ func summarize(bytes body) as dataframe.Frame
     return rows.aggregate(["metric"], [dataframe.Measure("count"), dataframe.Measure("mean", "reading")])
 end
 
+// 把统计数据编码为 CSV，在本地重放一次 PUT。接收端只在末块到齐后读取整表。
+func relay(dataframe.Frame totals) as dataframe.Frame
+    bytes body = string.bytes(dataframe.toCsv(totals))
+    auto data = NetBytes(body)
+    auto fromPeer = NetAddress.loopback(4, 5683)
+    auto upload = coap.UploadReceiver(fromPeer, maxBytes=4096, maxBlockSize=16)
+    int offset = 0
+    while offset < body.length
+        int length = body.length - offset
+        int block = (offset >> 4) << 4
+        if length > 16
+            length = 16
+            block = block | 8
+        end
+        auto part = coap.request(3, "/summary", data.toBytes(length, offset), 0)
+        part.addUint(27, block).addUint(60, body.length).add(292, b"report")
+        auto ack = upload.accept(fromPeer, coap.decode(part.encode()))
+        offset += length
+        if offset < body.length
+            assert ack != null and ack.code == 95 and ack.uintValue(27) == block
+        else
+            assert ack == null and upload.complete()
+        end
+    end
+    assert offset > 16 and upload.payload() == body
+    auto result = dataframe.parseCsv(Buffer(upload.payload()).text())
+    assert result.count() == totals.count() and upload.finish().code == 68
+    return result
+end
+
 func save(string folder, bytes body, dataframe.Frame totals)
     auto env = lmdb.Environment(folder, databases=["raw", "summary"], createMissing=true)
     try
@@ -90,7 +120,7 @@ end
 
 func main(...) as int
     bytes body = readings()
-    auto totals = summarize(body)
+    auto totals = relay(summarize(body))
     string folder = dir.temp(prefix="lmdb-sensor-")
     try
         save(folder, body, totals)
