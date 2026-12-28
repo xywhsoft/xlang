@@ -73,6 +73,19 @@ class EditorTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, "incorrect signature"):
                 check_member_call(method, "first.copyConfig(", wrong, params, "bool")
 
+    def test_snapshot_refresh_uses_query_input_and_no_return_value(self):
+        symbol = "xhttp.QueryParamsSnapshot.replaceFrom"
+        name = "fields.replaceFrom("
+        params = [("source", "QueryParams")]
+        case = dict(completion="func(xhttp.QueryParams)", signature=name + "xhttp.QueryParams)")
+        check_member_call(symbol, name, case, params, "")
+        for field in case:
+            for value in (case[field].replace("xhttp.", ""), case[field].replace("QueryParams", "QueryParamsSnapshot"),
+                          case[field] + " as bool"):
+                wrong = {**case, field: value}
+                with self.subTest(field=field, value=value), self.assertRaisesRegex(ValueError, "incorrect signature"):
+                    check_member_call(symbol, name, wrong, params, "")
+
     def test_provider_lookup_uses_signed_result_and_slot_preserves_its_alias(self):
         method = "xacme.DnsProvider.IndexOf"
         call = method + "("

@@ -358,7 +358,7 @@ def query_overloads(runtime, rows, out, run_probe):
 def check_member_call(symbol, call, case, parameters, result):
     """Compare method signatures as displayed under the aliases used in the lesson."""
     aliases = {"PartInfo": "mail.PartInfo", "SessionConfig": "sessions.SessionConfig",
-               "HttpConnectionStatus": "http.HttpConnectionStatus"}
+               "HttpConnectionStatus": "http.HttpConnectionStatus", "QueryParams": "xhttp.QueryParams"}
     types = [aliases.get(t, t) for _, t in parameters]
     suffix = " as " + aliases.get(result, result) if result else ""
     # The original language wrapper names the argument. Static extern help uses only the type.
@@ -374,6 +374,7 @@ def lesson_members(runtime, rows, out, run_probe):
     """Check the public signatures and source locations used in the lessons."""
     cases = {}
     members = [
+        ("xhttp.QueryParamsSnapshot.replaceFrom", "refresh_query_snapshot", "fields", ""),
         ("xacme.DnsProvider.IndexOf", "find_provider", "xacme.DnsProvider", "int"),
         ("xhttp_server.HttpConnectionSlot.status", "observe_connection", "slot", "HttpConnectionStatus"),
         ("xllm.ModelError.diagnosticResponseStatus", "stream_receipt", "issue", "c_ushort"),
@@ -395,6 +396,8 @@ def lesson_members(runtime, rows, out, run_probe):
         parameters = []
         if recovery:
             parameters = [("streamRetryLimit", "c_uint"), ("correctArguments", "bool")]
+        elif name == "replaceFrom":
+            parameters = [("source", "QueryParams")]
         elif name == "IndexOf":
             parameters = [("name", "string")]
             require(row["signature"].startswith("static "), f"expected static lookup for {symbol}")
@@ -470,7 +473,7 @@ def verify(server, runtime, catalog, out):
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
                   publishOverloads=publish, httpFields=fields, modelReconnect=model,
                   lessonMembers=members,
-                  scope="One call per package plus 14 XHTTP, nine MQTT, two XWORK, three XLLM, two XLLM-Session, "
+                  scope="One call per package plus 15 XHTTP, nine MQTT, two XWORK, three XLLM, two XLLM-Session, "
                         "one XMAIL, one XACME and one XHTTP-Server probe via stdio. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 

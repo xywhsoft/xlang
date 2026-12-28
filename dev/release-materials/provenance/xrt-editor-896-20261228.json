@@ -1,0 +1,48 @@
+{
+  "scope": "Windows x64 stdio LSP using the 896 package set. Language features only, separate from IDE GUI tasks.",
+  "inputs": {
+    "server": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "compiler": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+    "packages": "53da51f18eaa3a43a34d40b66dd778ca6eb598342bc18c9b1f9c543a46049db0",
+    "catalog": "64bc604fb12b209423739d1b92f2c4de808744ced0284b566a78a2d8ddfb70c4"
+  },
+  "probes": {
+    "cases": 25,
+    "queryOverloads": 2,
+    "queryBuffers": 2,
+    "publishOverloads": 3,
+    "httpFields": 10,
+    "modelReconnect": 9,
+    "lessonMembers": 10
+  },
+  "verifiedTranscripts": 59,
+  "refresh": {
+    "example": "refresh_query_snapshot.xl",
+    "sourceSha256": "5607f9de037c2180d54e2e7d9410b320af7e66d133d096517ee7e324c6fd4628",
+    "catalogId": "extension:xhttp.QueryParamsSnapshot.replaceFrom:c7f684c5b66dfe7e",
+    "symbol": "xhttp.QueryParamsSnapshot.replaceFrom",
+    "definition": "release/win_x64/extlibs/xhttp/src/query_params.xl",
+    "line": 123,
+    "signature": "fields.replaceFrom(xhttp.QueryParams)",
+    "completion": "func(xhttp.QueryParams)",
+    "transcriptSha256": "38bcce66f0afeb95d178287be31d96f6561c47cd218823ea346abb21cfde53fa"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desktop629/preview/release/win_x64/xlangs.exe": "471b3e3ec851540b6b96d8108cbeb2cdd6b3549ef2fb46b32360c1fa621ca55e",
+    "kit630/stage/win_x64/xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+    "kit630/catalog1-catalog/commands.json": "64bc604fb12b209423739d1b92f2c4de808744ced0284b566a78a2d8ddfb70c4",
+    "hints632/editor2/report.json": "92b8c711f717f44ce1b7591d00ce135c3595589d4a5831d985d99fba5eb4d970",
+    "hints632/editor2.log": "2631074f96e5f30fd2f644ad64c5f6dc2635a423e69ba3015a6274f633812115",
+    "hints632/editorNext.py": "b4c05865999d12438c5d5187649cf429d9c5c6f9502d965c6618423376f50f63",
+    "hints632/editor2/members/replaceFrom/transcript.json": "38bcce66f0afeb95d178287be31d96f6561c47cd218823ea346abb21cfde53fa",
+    "kit630/src/lib/bindings/xhttp/examples/refresh_query_snapshot.xl": "5607f9de037c2180d54e2e7d9410b320af7e66d133d096517ee7e324c6fd4628",
+    "kit630/src/lib/bindings/xhttp/src/query_params.xl": "b14c75092a12eee517d18bbd252e47ff4e37e9144162a782f577c6b42fed6d7d",
+    "hints632/src/tools/check_xrt_editor.py": "177683a4ab99d863f7b7bd84a0b73bfac79794f6eb64aaea3597e984431ecac0",
+    "kit630/kit/report.json": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_editor.py": "177683a4ab99d863f7b7bd84a0b73bfac79794f6eb64aaea3597e984431ecac0",
+    "tools/test_check_xrt_editor.py": "6bb96c3385524f6bf23a07177ce1a15c3661f8b13785cf731c630bccb5c94725"
+  }
+}

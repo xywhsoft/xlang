@@ -8331,3 +8331,9 @@ Windows 上的 11 个范例和 4 个契约程序在源码、自动、静态与�
 - `reader_new` 每轮创建快照，`reader_seek` 在已有快照中定位，`reader_refill` 将新字段复制到已有快照。
 
 [检查器回归记录](../dev/release-materials/provenance/xrt-workloads-query-20261228.json)核对了 10 份旧版报告的场景清单。用新版检查器读取 895 优化版的 2,324 份进程输出，166 组的逐对差异与原记录完全相同，其中 117 组所有冷、热配对的分配和重分配次数都与 C 相同。旧版报告沿用测量时的清单。
+
+## 2026-12-28 Windows 896 查询快照的语言服务
+
+在[刷新查询快照](../lib/bindings/xhttp/examples/refresh_query_snapshot.xl)中，`fields.replaceFrom(query)` 跳转到 [QueryParamsSnapshot 的方法](../lib/bindings/xhttp/src/query_params.xl#L123)。方法补全为 `func(xhttp.QueryParams)`，参数提示为 `fields.replaceFrom(xhttp.QueryParams)`，调用没有返回值。
+
+[语言服务记录](../dev/release-materials/provenance/xrt-editor-896-20261228.json)包含 25 个包的 59 份独立交互，核对诊断、定义位置、悬停、补全和适用的签名提示。此项通过标准输入输出调用 `xlangs.exe`，图形界面的运行任务单独验证。
