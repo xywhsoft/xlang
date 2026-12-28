@@ -1,0 +1,58 @@
+// 用单次发布的槽把连接交给监听线程之外的代码观察。
+import "xhttp-server" as http
+
+func observe(NetEngine engine, http.HttpConnectionSlot slot)
+    auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(),
+        func(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request)
+            assert conn.retainInto(slot)
+            assert conn.close()
+        end)
+    try
+        auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+        try
+            assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+            assert peer.recv(1, 10000).length == 0
+        finally
+            peer.close()
+        end
+    finally
+        assert service.drain()
+        auto done = service.waitAsync()
+        try
+            assert done.waitFor(10000) == http.XWAIT_OK
+            done.raiseCause()
+        finally
+            done.close()
+            service.close()
+        end
+    end
+end
+
+func capture() as http.HttpConnectionStatus
+    auto slot = http.HttpConnectionSlot.open()
+    // 有连接发布之前，只读取 Present。
+    auto info = slot.status()
+    try
+        assert not info.Present
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+        engine.start()
+        try
+            observe(engine, slot)
+        finally
+            engine.close()
+            assert engine.wait(10000)
+        end
+        info = slot.status()
+    finally
+        slot.close()
+    end
+    return info
+end
+
+func main(...) as int
+    // 状态是值副本。此时连接槽和网络引擎都已关闭。
+    auto info = capture()
+    assert info.Present and info.State == http.XHTTP_CONN_CLOSED
+    println("closed endpoint", int(info.Endpoint), "tls", info.Secure)
+    return 0
+end

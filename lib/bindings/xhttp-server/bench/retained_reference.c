@@ -29,6 +29,16 @@ bool retainedBenchLocal(const xhttpserver* server, int n)
     return true;
 }
 
+/* The reference and the slot pin the same connection before timing starts. */
+bool retainedBenchStatus(const xhttpconn* connection, int n)
+{
+    for (int i = 0; i < n; ++i) {
+        if (xrtHttpConnEndpoint(connection) != 0 || xrtHttpConnSecure(connection) ||
+            xrtHttpConnState(connection) != XHTTP_CONN_CLOSED) return false;
+    }
+    return true;
+}
+
 bool retainedBenchRef(xhttpconn* connection, int n, bool clone)
 {
     for (int i = 0; i < n; ++i) {

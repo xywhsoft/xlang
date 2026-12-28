@@ -163,6 +163,8 @@
 
 `connection.withLocal` 和 `withRemote` 提供地址族、端口、作用域和 IP 字节。`connection.worker()`、`tcp()` 和 `service.withNetwork` 只提供当前作用域内的观察视图。需要稍后查看连接时，先在调用线程创建 `HttpConnectionSlot.open()`，在请求中调用 `connection.retainInto(slot)`。槽只接受一次移交。稍后通过 `slot.withConnection` 查看状态、端点、统计和错误，最后关闭槽。[保留连接范例](examples/retain_connection.xl)展示网络引擎关闭后的状态和地址查询。
 
+[在其他线程读取连接状态](examples/observe_connection.xl)使用 `slot.status()`，一次取得 `HttpConnectionStatus`。先判断 `Present`。未发布时它为假，其他字段没有含义。发布后，`State` 是读取时的协议阶段，`Endpoint` 是从零开始的端点序号，`Secure` 表示是否使用 TLS。已结束的连接仍有 `Present == true`，且 `State == http.XHTTP_CONN_CLOSED`。状态副本可以在槽关闭后继续使用。需要独立控制连接时再调用 `slot.retain()`。
+
 [请求与传输统计](examples/request_transport.xl)发送一条 54 字节的明文请求。引擎退出后，程序依次打印 `requests 1`、`received 54` 和 `wait errors 0`。三个数字分别来自 HTTP 服务、TCP 连接和网络工作线程。
 
 - 请求回调中，使用 `connection.tcpStats()` 取得 TCP 流的累计收发字节、缓冲区和读写状态。HTTPS 的底层计数包含握手和加密数据。长连接复用时，计数也包括此前的请求。

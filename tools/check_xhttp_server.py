@@ -21,6 +21,7 @@ EXAMPLES = {
     "listener_options": "worker 1",
     "retain_request": "GET 3",
     "retain_connection": "closed endpoint 0",
+    "observe_connection": "closed endpoint 0 tls false",
     "serve_worker_addresses": "127.0.0.1 worker-0\n127.0.0.2 worker-1",
     "serve_two_addresses": "127.0.0.1 public\n127.0.0.2 staff",
     "upgrade_echo": "101 hello", "upgrade_echo_tls": "101 secure hello",

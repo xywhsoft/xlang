@@ -1,0 +1,273 @@
+{
+  "scope": "XHTTP-Server. Read a value snapshot of the connection published to a slot. Windows x64.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "example": "xhttp-server/examples/observe_connection.xl",
+  "compiler": "74aa6112190141364839368bc1db2f5b84e181a72d35c2b1da027ad6ecc1b01c",
+  "providers": {
+    "xhttp": {
+      "dynamic": "2ae0e41ad60ce1859396e32f55bb7b038f72cdac38da34b6ba711a0f7ae8223e",
+      "static": "6937f41f248b0d287e5a24c8dc7b1753202c2bd83bd79225efd21c3218bc7b21"
+    },
+    "xhttp-server": {
+      "dynamic": "33d3e44893e5c860ed06744acd81e484a58e8d7280a222c407525350b3f55b5f",
+      "static": "2c39be573cb051aba170e211746f2f2c107d88cfe1200969c55f0ccfe2449494"
+    }
+  },
+  "expected": {
+    "examples": {
+      "observe_connection": "closed endpoint 0 tls false",
+      "resume_upload": "200 resumed",
+      "retain_connection": "closed endpoint 0"
+    },
+    "tests": {
+      "connection_control_contract": "xhttp-server endpoint scopes, off-worker resume, close and abort passed",
+      "service_tls_contract": "xhttp-server direct and routed HTTPS trust, selector lifetime and resumption passed"
+    }
+  },
+  "jit": 20,
+  "standalone": 20,
+  "linkages": [
+    "source",
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "catalogPrograms": 894,
+  "packageSha256": "47f33d18df88cc70d6de4b198e6b832455a08bb4b31bb6726737c1a37e8bbdda",
+  "toolTests": 355,
+  "benchmark": {
+    "warm": 128,
+    "pairs": 7,
+    "processes": 168,
+    "units": [
+      "microseconds",
+      "allocations",
+      "reallocations"
+    ],
+    "order": [
+      "C",
+      "xlang"
+    ],
+    "warmResults": {
+      "retained/static/paused": [
+        [
+          0.035156,
+          0.0,
+          0.0
+        ],
+        [
+          0.453906,
+          0.0,
+          0.0
+        ]
+      ],
+      "retained/static/local": [
+        [
+          0.023438,
+          0.0,
+          0.0
+        ],
+        [
+          6.907031,
+          2.0,
+          0.0
+        ]
+      ],
+      "retained/static/value": [
+        [
+          0.021875,
+          0.0,
+          0.0
+        ],
+        [
+          0.414844,
+          0.0,
+          0.0
+        ]
+      ],
+      "retained/static/state": [
+        [
+          0.0375,
+          0.0,
+          0.0
+        ],
+        [
+          0.436719,
+          0.0,
+          0.0
+        ]
+      ],
+      "retained/static/retain": [
+        [
+          0.071875,
+          0.0,
+          0.0
+        ],
+        [
+          7.507031,
+          2.0,
+          0.0
+        ]
+      ],
+      "retained/static/status": [
+        [
+          0.036719,
+          0.0,
+          0.0
+        ],
+        [
+          0.5125,
+          0.0,
+          0.0
+        ]
+      ],
+      "retained/dynamic/paused": [
+        [
+          0.042187,
+          0.0,
+          0.0
+        ],
+        [
+          0.495313,
+          0.0,
+          0.0
+        ]
+      ],
+      "retained/dynamic/local": [
+        [
+          0.028125,
+          0.0,
+          0.0
+        ],
+        [
+          7.052344,
+          2.0,
+          0.0
+        ]
+      ],
+      "retained/dynamic/value": [
+        [
+          0.026562,
+          0.0,
+          0.0
+        ],
+        [
+          0.396094,
+          0.0,
+          0.0
+        ]
+      ],
+      "retained/dynamic/state": [
+        [
+          0.036719,
+          0.0,
+          0.0
+        ],
+        [
+          0.411719,
+          0.0,
+          0.0
+        ]
+      ],
+      "retained/dynamic/retain": [
+        [
+          0.075,
+          0.0,
+          0.0
+        ],
+        [
+          7.813281,
+          2.0,
+          0.0
+        ]
+      ],
+      "retained/dynamic/status": [
+        [
+          0.040625,
+          0.0,
+          0.0
+        ],
+        [
+          0.51875,
+          0.0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "notes": [
+    "Both sides inspect state, endpoint, and TLS on the same closed connection. C keeps the connection directly. xlang uses an already populated slot. Publication and setup costs excluded.",
+    "Retaining an independent reference for control has different semantics and still allocates. Status cannot be used to issue commands.",
+    "Five Linux cases are pinned separately in batch 445. No Linux results claimed here."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "observe604/fast.py": "d2b818dea7750aae99ebaed59ea31a441640b102f27f54bc0880723b9f525d1f",
+    "observe604/fast2.log": "e3db2557e22f03e2a829e14147ebf7283e36b124a736471b76ece64b5731ebaa",
+    "observe604/run.py": "195a7e05a4ba7b17752f71ec54fafc304239209e4e597fa2bf0e87ccbd1a4f2f",
+    "observe604/run1.log": "8c3115450c31ffe7a1822783cfd4354b26b6e6aa5e0516c61b08b6ed78fa16d3",
+    "observe604/run1/source/report.json": "d6e55bbefd7a973e9326ff25c47c7c8132cedb30670c3ad9d0c336fcebfc1aec",
+    "observe604/run1/build/build.json": "2a32a0d9b5c21b96fb38089279baec4ba966a25ed20e812e5ae33e81db8184ba",
+    "observe604/run1/expected.json": "b2aec6713af3c4356ecd433e9c49eed0ad1c88cce86779d1152fe5836dc1f3ce",
+    "observe604/src/dev/extlibs/portable.lock.json": "e752af51994a199cb14c1496d2fdd1ff9fa491dea2803a3268318519c34f0a18",
+    "observe604/bench.py": "dc7cc4c2fb0b6bf85b70c31cf3df65be31faf8c52e190d6bf3ac942bbb795d29",
+    "observe604/bench1.log": "bdc8eef6e257245b51e75b1a5ba9477ecc4b0884adb6a3bc002ca762b3673fa4",
+    "observe604/run1/native/report.json": "bd66edd3abdbf9640ceb10df9f786522b5e4ba38d53d02abded38ada280e3bf0",
+    "observe604/run1/pinned.json": "6470bbf1dca411c600c67db57534505ca7ca5bcf347bb9b141977dcf8109a18f",
+    "observe604/unit2.json": "33efae8631b01dbeeaec5fc848f119ee98db1c2a78804ae381e21e3e64345c68",
+    "observe604/unit2.log": "42aa97a00890f9e887a7fadf883b947e074c7b823ba11c4a1af2525001535d05",
+    "observe604/unit.py": "800c8b0822be7161f108472825b4e7d31a478e446df6c104686df6022b960d56",
+    "observe604/src/tools/check_xrt_bench.py": "7b5780870c0a4acf5f16f402a8820056767fa214d0d4e09b50a655652a44ea79",
+    "observe604/src/tools/check_xhttp_server_bench.py": "ee5d10c9e243bf8831e982772ea07b8ede918896b6ffdbf761006c278c4f5b09",
+    "observe604/src/tools/check_xhttp_server.py": "4ebd8b551f78e1c570ca43da22894e813856c8750de11fd898538e7fcda9cf0a",
+    "pass25e-445/pinned.json": "a5b323e88645d38fae2cadfd8d15ac1755d9433c2a244c101e91b50cdaab73c8",
+    "pass25e-445/inputs/verify.py": "c8416f5ec07580dfc25b167400fc35f5c099494e0d09ce39952918355709df65",
+    "pass25e-445/inputs/files.json": "3dc4b67262cd336dc455b24bc90fbeb89a8a3fd7c4d74b04da06cd3aae153c3b",
+    "pass25e-445/inputs/cases.json": "76aeecd773c6dffc609a494abfc4c070dbcd63b01571b67fa501cb73f7eea290",
+    "observe604/bench1/retained/static/inputs.json": "c293eeed3a04862485d689f69a5d3a139ad0e8a9fdfc1b6104a4d153756d7b8a",
+    "observe604/bench1/retained/static/retained-bench.exe": "e108c52d86bc35b1ff63f55cb2c2d150691de4a19e6d215093f06de140a9b3bf",
+    "observe604/bench1/retained-static.txt": "b0ea7a5400aeae43be0bfaa355edbc9fc6447ba6605fae8f03b392b500c15f71",
+    "observe604/bench1/retained/static/paused/report.json": "2558840c2e576db8cfa307d2e5b71368e05cddba4a9342d589e4179746777514",
+    "observe604/bench1/retained/static/paused/samples.jsonl": "fc9a39a9a7f98bf0f0232648efce6dd70ad3a79eaba2eadaed206cc23a779738",
+    "observe604/bench1/retained/static/local/report.json": "f985f71b90a75dcb896ee3464fc66582e846fe04d223fc62aa5c18b1ad0527fc",
+    "observe604/bench1/retained/static/local/samples.jsonl": "51f726201bc0110c44ec6998c2fe76a297dccf4f0ab492498934224f17e67f0e",
+    "observe604/bench1/retained/static/value/report.json": "1d1a69726dcf4049f3d456257721180e1c0531d1ae3e82bdd24d3bfe5480c8ab",
+    "observe604/bench1/retained/static/value/samples.jsonl": "52bf0431815b52267ba2d76f945226fa9d3c40c66924606f7eed6d55781afddf",
+    "observe604/bench1/retained/static/state/report.json": "0595ab9f03cd7e028a8186ea6b9f7a1b7bc9baa3e7b7f838822cf5e832067dae",
+    "observe604/bench1/retained/static/state/samples.jsonl": "eaa1266747a65ec5e78142457a54eed66b9199d544ecad8f40366c664ef0edd4",
+    "observe604/bench1/retained/static/retain/report.json": "2c789d97555c7d9b210d2033292551e8a436368fc7d80957dc749622c7b3dcc4",
+    "observe604/bench1/retained/static/retain/samples.jsonl": "43221130bf12dab551b356658ff7623aecece7954f002ad38f0b851a2fcb36ee",
+    "observe604/bench1/retained/static/status/report.json": "ba046fc57d58a435c9e1e761458bd968d9b3d465e80f950aa531b191d77be572",
+    "observe604/bench1/retained/static/status/samples.jsonl": "e48d8f6f3775b00efba8ca93fa544725808f04aa11e9da1c010db73d53987112",
+    "observe604/bench1/retained/dynamic/inputs.json": "a8d7b5ad026315c84d0ee0337e69a82b7005a1e98ef7747e908c42daff3d3f24",
+    "observe604/bench1/retained/dynamic/retained-bench.exe": "5511c780967dec912ef5b25c5e33eb3bb844e2d46f48bce827eb6d6d1a898653",
+    "observe604/bench1/retained-dynamic.txt": "3bcb5a60a27df03c1bc83a0d34e77f6de28cf1581db4cc8efcaed4d89decce9d",
+    "observe604/bench1/retained/dynamic/paused/report.json": "cb8f39486bcf027a689b751d64a80975044b1446daf3f86019adb24afda71259",
+    "observe604/bench1/retained/dynamic/paused/samples.jsonl": "d832180001c051dd838248188261c0aa7e6308d8a26228d46db7931e580b3c3a",
+    "observe604/bench1/retained/dynamic/local/report.json": "6c556d2ae26a4fe11b1a10c0a66f089996d9dea10ca2dace9084584189ca4a62",
+    "observe604/bench1/retained/dynamic/local/samples.jsonl": "c119667d1fc15792fb7b89a6985d8d53fd120f7bdacca8177e9e9ac590270750",
+    "observe604/bench1/retained/dynamic/value/report.json": "e4234056866d6ba17b5b3ca37833d2f78e5b94f8217ff692e5cbc897165cdf3b",
+    "observe604/bench1/retained/dynamic/value/samples.jsonl": "55a8656f4843a588e80d6a2968ddb1f3cff45f84e8eaa0505258b47c009bd83a",
+    "observe604/bench1/retained/dynamic/state/report.json": "422814e7ee5e808b8eca7dba8e7c28b8825b0d9704eaa9bd2a675d14e23a8b4e",
+    "observe604/bench1/retained/dynamic/state/samples.jsonl": "76565c76474c9dd5f5cba61bd34130692782be7b0f84ee54df02b2db1c4d00fb",
+    "observe604/bench1/retained/dynamic/retain/report.json": "9a6878a05e5e1e6093755ff58c2444d337eee62ef71760e14d76db85450bbd5e",
+    "observe604/bench1/retained/dynamic/retain/samples.jsonl": "e1e635978ab04a29c220dedb74817fcec4173327659f82cdc05ad242f8ada508",
+    "observe604/bench1/retained/dynamic/status/report.json": "a23d8bbfb6ad13ed31afd161b30d59909b3ba2bdb1f1f374b6c71569838e83ca",
+    "observe604/bench1/retained/dynamic/status/samples.jsonl": "6e1cf8b193dd8e1ddf72d20c258b962225f3948ea01b648cbf5a54c07f4a9858"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/include/xlang_http_wire.h": "f89b04b8a19270745f1f23cdd4609fc6f9c0a33ff86943e2a13b2f47c37ada2c",
+    "lib/bindings/xhttp-server/native/wire.c": "26edd25167a2c0d150d161129787dc5eaccbdeea36eca2ce5f30b54ff66942c3",
+    "lib/bindings/xhttp-server/src/wire.xl": "875c1cc1214b6d45075da5b064968786075fc927c2e549943f35bf179ae9bbf1",
+    "lib/bindings/xhttp-server/examples/observe_connection.xl": "0cb7f302175788ad20196af4e1353fc4307f0ce63ba363d045b345fe5c836474",
+    "lib/bindings/xhttp-server/test/connection_control_contract.xl": "df907937bb82b67b0e0567812f9a9516b751bc46539172d5614e2dd27df38ce2",
+    "lib/bindings/xhttp-server/test/service_tls_contract.xl": "b8194a057941f980917e348b27bc3a63996102c20917efefb4ef72e9c564f462",
+    "lib/bindings/xhttp-server/bench/retained_workload.xl": "ffc585630764e76feaf5781b3df12ea794a1f06a8aa7d481bfe08de898e6b80f",
+    "lib/bindings/xhttp-server/bench/retained_reference.c": "cdc223ce9979020481236c88eeac4e7825b1f51ddf2244f05f63c10c3d220af1",
+    "lib/bindings/xhttp-server/bench/retained_reference.h": "e04d353f70f79d092353bdedc0ed4752baf04e4d46aca787ce27d2e23adcf236",
+    "lib/bindings/xhttp-server/README.md": "3ef7d4eb13b967f9f6ece5938b96b951a1801f36186773fcdfd6cba938254d80",
+    "tools/check_xhttp_server.py": "4ebd8b551f78e1c570ca43da22894e813856c8750de11fd898538e7fcda9cf0a",
+    "tools/check_xhttp_server_bench.py": "ee5d10c9e243bf8831e982772ea07b8ede918896b6ffdbf761006c278c4f5b09",
+    "dev/extlibs/portable.lock.json": "2078dc9cff668e210b1929579cd5b0cffd263d78de7ae02476cf89e3a9595f34"
+  }
+}

@@ -146,7 +146,15 @@ static inline bool xl6HttpRaiseConnectionError(const xhttpconn* connection)
     return false;
 }
 
+typedef struct XL6HttpConnectionStatus {
+    size_t Endpoint;
+    unsigned State;
+    bool Secure;
+    bool Present;
+} XL6HttpConnectionStatus;
+
 typedef struct XL6HttpConnectionSlot XL6HttpConnectionSlot;
+void xl6HttpSlotStatus(const XL6HttpConnectionSlot*, XL6HttpConnectionStatus*);
 extern const XL6_ForeignViewDescriptorV1 xl6HttpConnectionSlotPolicy;
 int xl6HttpConnectionSlotOpen(XL6HttpConnectionSlot**);
 void xl6HttpConnectionSlotDrop(XL6HttpConnectionSlot*);

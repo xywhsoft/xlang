@@ -31,6 +31,15 @@ func parsedRequest(Observed observed) as server.HttpServerRequestHandler
         if transport == null then throw RuntimeError "missing native TLS transport" end
         checkTransport(connection, transport)
         assert connection.secure and connection.stats().Secure
+        auto slot = server.HttpConnectionSlot.open()
+        try
+            assert connection.retainInto(slot)
+            auto current = slot.status()
+            assert current.Present and current.Secure and current.Endpoint == connection.endpoint
+            assert current.State == connection.state
+        finally
+            slot.close()
+        end
         assert transport.version != c_uint(0) and transport.cipher != c_uint(0)
         assert (transport.protocol() ?? b"") == b"http/1.1"
         assert request.method() == "GET" and request.target() == b"/tls"

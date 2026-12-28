@@ -12,6 +12,25 @@ extern "retainedBenchLocal" @header("retained_reference.h") @no_raise @c_const(0
 
 extern "retainedBenchRef" @header("retained_reference.h") @no_raise func refC(http.HttpConnectionRef held, c_int n, bool clone) as bool
 
+extern "retainedBenchStatus" @header("retained_reference.h") @no_raise @c_const(0) func statusC(http.HttpConnectionRef held, c_int n) as bool
+
+func measureStatus(http.HttpConnectionRef held, http.HttpConnectionSlot slot, bool native, int n)
+    auto before = heap()
+    c_double start = now()
+    if native then
+        assert statusC(held, c_int(n))
+    else
+        for i in range(n)
+            auto current = slot.status()
+            assert current.Present and current.Endpoint == 0 and not current.Secure
+            assert current.State == http.XHTTP_CONN_CLOSED
+        end
+    end
+    c_double elapsed = now() - start
+    auto after = heap()
+    println(n, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func measureRef(http.HttpConnectionRef held, bool native, bool clone, int n)
     auto before = heap()
     c_double start = now()
@@ -92,7 +111,7 @@ end
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
-    assert args[3] == "paused" or args[3] == "local" or args[3] == "value" or args[3] == "state" or args[3] == "retain"
+    assert args[3] == "paused" or args[3] == "local" or args[3] == "value" or args[3] == "state" or args[3] == "retain" or args[3] == "status"
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
     engine.start()
     try
@@ -104,7 +123,15 @@ func main(...) as int
                     return info.state == http.XHTTP_CONN_CLOSED
                 end)
                 bool native = args[1] == "c"
-                if args[3] == "state" or args[3] == "retain" then
+                if args[3] == "status" then
+                    auto held = slot.retain()
+                    try
+                        measureStatus(held, slot, native, 1)
+                        measureStatus(held, slot, native, int(args[2]))
+                    finally
+                        held.close()
+                    end
+                elseif args[3] == "state" or args[3] == "retain" then
                     auto held = slot.retain()
                     try
                         bool clone = args[3] == "retain"

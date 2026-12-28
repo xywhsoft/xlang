@@ -96,6 +96,18 @@ bool xl6HttpConnectionCapture(xhttpconn* connection, XL6HttpConnectionSlot* slot
 /* The foreign call pins the slot. Publication is one-way and the reference
  * stays in place until slot destruction. None of these calls lend a pointer
  * or grant the caller access to the Worker's request/response state. */
+void xl6HttpSlotStatus(const XL6HttpConnectionSlot* slot, XL6HttpConnectionStatus* output)
+{
+    xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);
+    *output = (XL6HttpConnectionStatus){0};
+    if (!connection) return;
+    /* Endpoint and transport are fixed at publication. Only state changes. */
+    output->Endpoint = xrtHttpConnEndpoint(connection);
+    output->Secure = xrtHttpConnSecure(connection);
+    output->State = (unsigned)xrtHttpConnState(connection);
+    output->Present = true;
+}
+
 bool xl6HttpSlotPaused(const XL6HttpConnectionSlot* slot)
 {
     xhttpconn* connection = xrtAtomicPtrLoad(&slot->Connection, XMEMORY_ACQUIRE);

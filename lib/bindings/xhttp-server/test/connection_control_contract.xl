@@ -80,6 +80,9 @@ func exchange(NetEngine engine, int mode, Observed seen, int port, sem ready, se
         auto held = seen.saved
         if held == null then throw RuntimeError "missing retained connection" end
         assert held.requestBodyPaused and held.endpoint == c_size(1) and not held.secure
+        auto current = slot.status()
+        assert current.Present and current.State == held.state
+        assert current.Endpoint == held.endpoint and not current.Secure
         assert held.stats().RequestBodyPaused and int(held.localAddress().Port) == port
         assert held.remoteAddress().Port != 0
         held.raiseCause()
@@ -138,7 +141,7 @@ func probe(NetEngine engine, int mode)
         catch Error
             empty = true
         end
-        assert empty
+        assert empty and not slot.status().Present
         assert not slot.requestBodyPaused and not slot.resumeRequestBody()
         assert not slot.closeConnection() and not slot.abortConnection()
         auto ready = sem(0, 1)
@@ -163,6 +166,9 @@ func probe(NetEngine engine, int mode)
         assert slot.withConnection(func(http.HttpConnectionInfo info) as bool
             return info.state == http.XHTTP_CONN_CLOSED
         end)
+        auto stopped = slot.status()
+        assert stopped.Present and stopped.State == http.XHTTP_CONN_CLOSED
+        assert stopped.Endpoint == c_size(1) and not stopped.Secure
         bool refused = false
         try
             slot.resumeRequestBody()
@@ -173,6 +179,13 @@ func probe(NetEngine engine, int mode)
     finally
         slot.close()
     end
+    bool expired = false
+    try
+        auto stale = slot.status()
+    catch Error
+        expired = true
+    end
+    assert expired
     auto held = seen.saved
     if held == null then throw RuntimeError "missing saved connection" end
     auto independent = held.retain()
