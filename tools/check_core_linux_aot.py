@@ -56,9 +56,10 @@ def cases(package, work):
         source, expected = reference_case(work)
         yield source, expected, ""
     if package.name == "dataframe":
-        from check_dataframe_extlib import sql_reference
+        from check_dataframe_extlib import EXCHANGE, sql_reference
         source, expected, _ = sql_reference(work)
         yield source, expected, ""
+        yield EXCHANGE, "", " actual.tsv"
 
 
 def pcap_samples(work, files, fetch):
@@ -83,6 +84,12 @@ def prepare(work, package, fetch):
     tests, files, script = [], {}, [INIT]
     reference = None
     env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
+    if package.name == "dataframe":
+        from check_dataframe_extlib import csv_reference
+        _, reference = csv_reference(work)
+        for name in ("records.csv", "expected.tsv"):
+            files[name] = (work / name).read_bytes()
+        script.append("cp /records.csv records.csv || failed input-csv")
     if package.name == "embeddings":
         files["drinks.vec"] = (package / "examples/drinks.vec").read_bytes()
     if package.name == "pkg.math":
@@ -118,6 +125,8 @@ def prepare(work, package, fetch):
             script.append(f"test ! -s current || failed {name}")
         if package.name == "pkg.math" and source.name == "comparison.xl":
             script.extend(["echo BEGIN-MATH-CSV", "cat linux.csv || failed math", "echo", "echo END-MATH-CSV"])
+        if package.name == "dataframe" and source.name == "dataframe_delimited.xl":
+            script.append("cmp /expected.tsv actual.tsv || failed output-tsv")
         if exchange:
             # Compare to the original fixtures, not the working copies.
             for filename in reference["identicalOutputs"]:
@@ -182,8 +191,11 @@ def main():
     print(work, flush=True)
     compiler = compiler_identity()
     builders = {name: sha(ROOT / "tools" / name) for name in (
-        "check_core_linux_aot.py", "check_core_extlibs.py", "check_dataframe_extlib.py", "check_ml_extlibs.py",
+        "check_core_linux_aot.py", "check_core_extlibs.py", "check_ml_extlibs.py",
         "core_linux_guest.py", "core_device_guest.py")}
+    if args.name == "dataframe":
+        for name in ("check_dataframe_extlib.py", "fixtures/dataframe_delimited.xl"):
+            builders[name] = sha(ROOT / "tools" / name)
     if args.name == "pkg.math":
         builders["check_pkg_math_extlib.py"] = sha(ROOT / "tools/check_pkg_math_extlib.py")
     if args.name == "pcap":
@@ -191,6 +203,14 @@ def main():
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     guest["clangSha256"] = sha(CLANG)
     package, sources = stage(work, args.name)
+    runtime = {}
+    if args.name == "dataframe":
+        # Only SDK sources are needed. Cross builds use an explicit isolated package path.
+        dependency = XL.parent / "extlibs/csv"
+        runtime["csv"] = tree(dependency)
+        csv = shutil.copytree(dependency, package.parent / "csv")
+        if tree(csv) != runtime["csv"]:
+            raise ValueError("CSV runtime sources changed during staging")
     tests, files, reference = prepare(work, package, args.fetch)
     log_hash = run(work, qemu, tests, files)
     if args.name == "pkg.math":
@@ -199,6 +219,8 @@ def main():
         raise RuntimeError("Bindings or compiler changed during verification")
     if any(sha(ROOT / "tools" / name) != expected for name, expected in builders.items()):
         raise RuntimeError("Verification tools changed during verification")
+    if any(tree(XL.parent / "extlibs" / k) != v for k, v in runtime.items()):
+        raise RuntimeError("Runtime dependency changed during verification")
     report = {"name": args.name, "platform": "linux_x64", "host": "win_x64", "compiler": compiler,
               "installed": False, "sources": sources[args.name], "tests": tests, "guest": guest,
               "dependencies": {k: v for k, v in sources.items() if k != args.name},
@@ -206,6 +228,9 @@ def main():
               "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output"]}
     if reference:
         report["reference"] = reference
+    if args.name == "dataframe":
+        report["runtimeDependencies"] = runtime
+        report["checks"].append("Python CSV input and exact TSV bytes on Linux with SDK csv sources")
     if args.name == "pcap":
         report["checks"].append("dpkt captures, mixed sections and six byte-exact Linux PCAP and PCAPNG rewrites")
     if args.name == "pkg.math":
