@@ -1,0 +1,140 @@
+import hnswlib
+
+func reject(string filename, bytes contents)
+    assert file.writeBytes(filename,contents)
+    try
+        auto broken = hnswlib.load(filename,2,"l2")
+        broken.close()
+        assert false, "corrupt graph"
+    catch IOError problem
+    end
+end
+
+func main(...) as int
+    string folder = dir.temp(prefix="hnsw-snapshot-")
+    try
+        string fileName = path.join(folder,"测试索引.bin")
+        for metric in ["l2","ip","cosine"]
+            auto index = hnswlib.Index(2,4,metric,m=4,construction=32,ef=32)
+            index.save(fileName)
+            auto empty = hnswlib.load(fileName,2,metric)
+            assert empty.count() == 0
+            empty.upsert(5,[1.0,0.0])
+            assert empty.contains(5)
+            empty.close()
+            index.upsert(7,[1.0,0.0])
+            index.upsert(4294967301,[0.0,1.0])
+            index.upsert(12,[-1.0,0.0])
+            index.upsert(44,[0.0,-1.0])
+            assert index.remove(12)
+            auto original = index.search([0.5,1.0],3)
+            index.save(fileName)
+            index.close()
+            auto restored = hnswlib.load(fileName,2,metric,ef=32)
+            assert restored.count() == 3 and not restored.contains(12)
+            assert restored.contains(4294967301)
+            auto hits = restored.search([0.5,1.0],3)
+            assert hits.length == 3
+            for i in range(3)
+                assert hits[i].id == original[i].id and hits[i].distance == original[i].distance
+            end
+            try
+                restored.upsert(20,[1.0,1.0])
+                assert false, "deleted slot still reserved"
+            catch ValueError problem
+            end
+            restored.upsert(12,[1.0,1.0])
+            restored.grow(16)
+            restored.upsert(20,[0.0,2.0])
+            restored.save(fileName)
+            restored.close()
+            auto again = hnswlib.load(fileName,2,metric)
+            assert again.contains(12) and again.contains(20) and again.count() == 5
+            again.close()
+        end
+        for bad in [1,3]
+            try
+                auto broken = hnswlib.load(fileName,bad,"l2")
+                broken.close()
+                assert false, "wrong dimensions"
+            catch IOError problem
+            end
+        end
+        try
+            auto tooBig = hnswlib.load(fileName,2,"cosine",maxBytes=96)
+            tooBig.close()
+            assert false, "snapshot limit"
+        catch IOError problem
+        end
+        auto last = hnswlib.load(fileName,2,"cosine")
+        try
+            last.save(folder)
+            assert false, "cannot replace a directory"
+        catch IOError problem
+        end
+        assert last.count() == 5
+        last.close()
+        try
+            last.save(fileName)
+            assert false, "closed index"
+        catch RuntimeError problem
+        end
+        bytes valid = file.readBytes(fileName)
+        reject(fileName,Buffer(valid).toBytes(valid.length - 1))
+        reject(fileName,valid + b"x")
+        // v0.8.0 x64 header, followed by the first level-0 row at byte 96.
+        for offset in [8,16,24,32,40,52,56,64,72,96,100]
+            auto corrupt = Buffer(valid)
+            corrupt[offset] = 255
+            if offset == 8 then corrupt[11] = 127 end
+            reject(fileName,corrupt.toBytes())
+        end
+        // Duplicate the first row's label in the next row (m=4, dim=2).
+        auto duplicate = Buffer(valid)
+        for i in range(8)
+            duplicate[96+52+44+i] = duplicate[96+44+i]
+        end
+        reject(fileName,duplicate.toBytes())
+
+        auto small = hnswlib.Index(2,5000)
+        small.upsert(1,[3.0,4.0])
+        small.save(fileName)
+        small.close()
+        assert file.readBytes(fileName).length < 4096
+        try
+            auto oversized = hnswlib.load(fileName,2,"l2",maxBytes=4096)
+            oversized.close()
+            assert false, "capacity exceeds budget"
+        catch IOError problem
+        end
+        try
+            auto nonUnit = hnswlib.load(fileName,2,"cosine")
+            nonUnit.close()
+            assert false, "expected normalized vectors"
+        catch IOError problem
+        end
+        assert file.writeBytes(fileName,b"truncated")
+        try
+            auto broken = hnswlib.load(fileName,2,"l2")
+            broken.close()
+            assert false, "short header"
+        catch IOError problem
+        end
+        assert file.delete(fileName)
+        try
+            auto broken = hnswlib.load(fileName,2,"l2")
+            broken.close()
+            assert false, "file missing"
+        catch IOError problem
+        end
+        try
+            auto broken = hnswlib.load("bad\0name",2,"l2")
+            broken.close()
+            assert false, "bad file name"
+        catch ValueError problem
+        end
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

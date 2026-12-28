@@ -2,11 +2,21 @@
 
 #include <algorithm>
 #include <cmath>
+#include <climits>
+#include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <limits>
+#include <sstream>
 #include <memory>
 #include <vector>
 
 #include "hnswlib/hnswlib.h"
+
+#ifndef XL_HNSW_SNAPSHOT_IO
+#error "Prepare the pinned hnswlib headers using tools/check_ml_extlibs.py"
+#endif
 
 namespace {
 using Space = hnswlib::SpaceInterface<float>;
@@ -27,6 +37,14 @@ struct Index {
         graph.setEf(ef);
     }
 
+    Index(int n, bool inner, int ef, const std::string &snapshot, size_t capacity)
+        : width(n),
+          space(inner ? static_cast<Space *>(new hnswlib::InnerProductSpace(n))
+                      : static_cast<Space *>(new hnswlib::L2Space(n))),
+          graph(space.get(), snapshot, false, capacity) {
+        graph.setEf(ef);
+    }
+
     // HNSW 0.8.0 keeps marked entries in the label table. Each handle is used serially.
     bool active(long long id) const {
         auto it = graph.label_lookup_.find(id);
@@ -44,6 +62,116 @@ struct Index {
         return true;
     }
 };
+
+// File layout of the pinned hnswlib 0.8.0 x64 writer. Keep the native
+// payload intact so an upstream reader can consume the exported file.
+struct Header {
+    size_t level0, capacity, count, stride, label, data;
+    int maxLevel;
+    unsigned int entry;
+    size_t maxM, maxM0, m;
+    double multiplier;
+    size_t construction;
+};
+static_assert(sizeof(Header) == 96 && sizeof(size_t) == 8 && sizeof(float) == 4);
+static_assert(sizeof(hnswlib::tableint) == 4 && sizeof(hnswlib::linklistsizeint) == 4);
+
+template <class T> T get(const char *p) {
+    T value;
+    std::memcpy(&value, p, sizeof(T));
+    return value;
+}
+
+bool checkLinks(const char *row, size_t maximum, size_t count, size_t i) {
+    size_t length = get<uint16_t>(row);
+    if (length > maximum) return false;
+    for (size_t j = 1; j <= length; ++j) {
+        auto other = get<uint32_t>(row + j * 4);
+        if (other >= count || other == i) return false;
+    }
+    return true;
+}
+
+// The format is intended for trusted local snapshots. Check the geometry,
+// link spans and labels before the upstream loader allocates graph storage.
+bool compatible(const std::string &bytes, const Header &h, int width, size_t limit, bool cosine) {
+    if (!h.capacity || h.capacity > INT_MAX || h.count > h.capacity ||
+        h.level0 || h.m < 2 || h.m > 10000 || h.maxM != h.m || h.maxM0 != 2 * h.m ||
+        h.construction < h.m || h.construction > INT_MAX || !std::isfinite(h.multiplier) ||
+        std::abs(h.multiplier - 1.0 / std::log(double(h.m))) > 1e-9 ||
+        h.data != 4 + 4 * h.maxM0 || h.label != h.data + 4 * size_t(width) ||
+        h.stride != h.label + sizeof(hnswlib::labeltype) ||
+        h.capacity > limit / (h.stride + sizeof(std::mutex) + sizeof(char *) + sizeof(int)) ||
+        h.count > (bytes.size() - sizeof(Header)) / (h.stride + 4)) return false;
+    if (h.count) {
+        if (h.entry >= h.count || h.maxLevel < 0 || h.maxLevel > 64) return false;
+    } else if (h.maxLevel != -1 || h.entry != UINT_MAX) {
+        return false;
+    }
+
+    size_t pos = sizeof(Header) + h.count * h.stride;
+    const size_t layer = 4 + 4 * h.m;
+    const double bound = std::sqrt(8.0e37 / width) * 1.000001;
+    for (size_t i = 0; i < h.count; ++i) {
+        const char *row = bytes.data() + sizeof(Header) + i * h.stride;
+        if (get<uint16_t>(row + 2) > 1 || get<uint64_t>(row + h.label) > LLONG_MAX ||
+            !checkLinks(row, h.maxM0, h.count, i))
+            return false;
+        double norm = 0;
+        for (int j = 0; j < width; ++j) {
+            double value = get<float>(row + h.data + size_t(j) * 4);
+            if (!std::isfinite(value) || std::abs(value) > bound) return false;
+            norm += value * value;
+        }
+        if (cosine && std::abs(norm - 1.0) > 1e-5) return false;
+        if (bytes.size() - pos < 4) return false;
+        size_t span = get<uint32_t>(bytes.data() + pos);
+        pos += 4;
+        if (span > bytes.size() - pos || span % layer || span > size_t(h.maxLevel) * layer ||
+            (i == h.entry && span != size_t(h.maxLevel) * layer)) return false;
+        for (size_t j = 0; j < span; j += layer)
+            if (!checkLinks(bytes.data() + pos + j, h.maxM, h.count, i)) return false;
+        pos += span;
+    }
+    return pos == bytes.size();
+}
+}
+
+int xl_hnsw_save(void *handle, const char *path) {
+    if (!handle || !path || !*path) return 0;
+    try {
+        static_cast<Index *>(handle)->graph.saveIndex(path);
+        return 1;
+    } catch (...) { return 0; }
+}
+
+void *xl_hnsw_load(const char *path, int width, int metric, int ef, long long maxBytes) {
+    if (!path || !*path || width <= 0 || metric < 0 || metric > 2 || ef <= 0 || maxBytes <= 0)
+        return nullptr;
+    try {
+        std::ifstream file(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
+        if (!file) return nullptr;
+        std::streamoff n = file.tellg();
+        if (n < static_cast<std::streamoff>(sizeof(Header)) || n > maxBytes) return nullptr;
+        file.seekg(0);
+        std::string snapshot(static_cast<size_t>(n), '\0');
+        if (!file.read(snapshot.data(), n)) return nullptr;
+        auto header = get<Header>(snapshot.data());
+        if (!compatible(snapshot, header, width, static_cast<size_t>(maxBytes), metric == 2))
+            return nullptr;
+        auto index = std::make_unique<Index>(width, metric != 0, ef, snapshot, header.capacity);
+        const auto &graph = index->graph;
+        if (graph.label_lookup_.size() != header.count) return nullptr;
+        for (size_t i = 0; i < header.count; ++i) {
+            for (int level = 1; level <= graph.element_levels_[i]; ++level) {
+                const auto *links = graph.get_linklist_at_level(i, level);
+                size_t length = get<uint16_t>(reinterpret_cast<const char *>(links));
+                for (size_t j = 1; j <= length; ++j)
+                    if (graph.element_levels_[links[j]] < level) return nullptr;
+            }
+        }
+        return index.release();
+    } catch (...) { return nullptr; }
 }
 
 void *xl_hnsw_create(int width, int capacity, int inner, int degree, int construction, int ef) {

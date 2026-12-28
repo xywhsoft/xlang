@@ -1,4 +1,6 @@
 extern "xl_hnsw_create" @no_raise func _create(c_int width, c_int capacity, c_int inner, c_int degree, c_int construction, c_int ef) as point
+extern "xl_hnsw_save" @no_raise func _save(point handle, string filename) as c_int
+extern "xl_hnsw_load" @no_raise func _load(string filename, c_int width, c_int metric, c_int ef, c_longlong maxBytes) as point
 extern "xl_hnsw_close" @no_raise func _close(point handle)
 extern "xl_hnsw_count" @no_raise func _count(point handle) as c_int
 extern "xl_hnsw_contains" @no_raise func _contains(point handle, c_longlong id) as c_int
@@ -27,6 +29,11 @@ func positive(int value) as c_int
     return c_int(value)
 end
 
+func fileName(string filename) as string
+    if filename == "" or string.contains(filename,"\0") then throw ValueError "Invalid HNSW filename" end
+    return path.abs(filename)
+end
+
 export class Index
     private point handle
     private int width
@@ -41,6 +48,19 @@ export class Index
         self.handle = _create(positive(dimensions), positive(capacity), c_int(int(space != "l2")), positive(m), positive(construction), positive(ef))
         if self.handle == null then throw RuntimeError "Cannot allocate HNSW index" end
         // Keep the worst-case squared distance within float32 range.
+        self.bound = math.sqrt(8.0e37 / float(dimensions))
+    end
+
+    create(string trustedFile, int dimensions, string space, int ef = 50, int maxBytes = 536870912)
+        if space != "l2" and space != "ip" and space != "cosine" then throw ValueError "Unknown HNSW space" end
+        if maxBytes < 1 then throw ValueError "Invalid HNSW snapshot size limit" end
+        self.width = dimensions
+        self.cosine = space == "cosine"
+        int metric = 0
+        if space == "ip" then metric = 1 end
+        if self.cosine then metric = 2 end
+        self.handle = _load(fileName(trustedFile),positive(dimensions),c_int(metric),positive(ef),c_longlong(maxBytes))
+        if self.handle == null then throw IOError "Cannot load compatible HNSW graph within limit" end
         self.bound = math.sqrt(8.0e37 / float(dimensions))
     end
 
@@ -103,6 +123,25 @@ export class Index
         return int(_contains(self.checked(), c_longlong(id))) == 1
     end
 
+    func save(string filename)
+        point owner = self.checked()
+        string target = fileName(filename)
+        auto temporary = file.temp(path.dir(target),"hnsw-",".tmp")
+        string staging = temporary.tempPath
+        bool published = false
+        try
+            if not temporary.keep() or not temporary.close() then throw IOError "Cannot stage HNSW index" end
+            if int(_save(owner,staging)) != 1 then throw IOError "Cannot write HNSW index" end
+            if not file.replace(staging,target) then throw IOError "Cannot publish HNSW index" end
+            published = true
+        finally
+            if not published
+                temporary.close()
+                if file.exists(staging) then file.delete(staging) end
+            end
+        end
+    end
+
     func setEf(int ef)
         _ef(self.checked(), positive(ef))
     end
@@ -144,6 +183,11 @@ export class Index
             _free(hits)
         end
     end
+end
+
+// Native graph files do not encode the caller's metric or search ef.
+export func load(string filename, int dimensions, string space, int ef=50, int maxBytes=536870912) as Index
+    return Index(filename,dimensions,space,ef,maxBytes)
 end
 
 // Original compatibility helpers. They do not change the graph configuration.

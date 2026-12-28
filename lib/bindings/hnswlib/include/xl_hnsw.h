@@ -5,6 +5,8 @@ extern "C" {
 #endif
 
 void *xl_hnsw_create(int width, int capacity, int inner, int degree, int construction, int ef);
+int xl_hnsw_save(void *handle, const char *path);
+void *xl_hnsw_load(const char *path, int width, int metric, int ef, long long maxBytes);
 void xl_hnsw_close(void *handle);
 int xl_hnsw_count(void *handle);
 int xl_hnsw_contains(void *handle, long long id);

@@ -1,0 +1,84 @@
+{
+  "name": "hnswlib",
+  "platform": "win_x64",
+  "upstreamSha256": "cf61d7dd8dc9bfba7f4abe0ed26698e90ac9f49a0badb2e1b0f3ba89b72cf3bb",
+  "upstreamVersion": "0.8.0",
+  "nativeSha256": "6b150a9d537b106594ace44c713ad48ad26c8b5d3e5262e9022db9871ff8668b",
+  "archive": "C:/xlang-dev-materials/core-extlibs/hnswlib-win_x64-whal5f1v/hnswlib-win_x64.zip",
+  "archiveSha256": "cec4cd52549aa2d4aa486438207f4a9ca335b9131a6ebaae44d4302be8578cae",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/nearby.xl": "0eb954848f1eb24b66761be4fe6a536d981d17c4a0292fdee1ba07c43ed46661",
+    "examples/snapshot.xl": "c41c5abe2882ef5af7efdedb72cc2909b025cffed6bbfb687dee9894eaa9de36",
+    "include/xl_hnsw.h": "4d0e1f86f0339c0b5691c8bdecf875bb40a9a56867f1da2eb604b926361e8a4e",
+    "native/binding.cc": "9ec54bd6345f7995581d16eca064e80c0c4c4a0a03af49107e935081635c6498",
+    "native/interop.cc": "cfc48dc5fb0389a9210c0f9c14d9336e99bed92c91af7676bf0be006c16f6b2b",
+    "README.md": "1b72f7459486f702ba168e801499bab7e0871126a6b436822b46adb538c8adff",
+    "src/hnswlib.xl": "c8e439433ff2cacac76a2af6e3e66c84d65e59b8994cca81c7b5b1ee0a4edcf6",
+    "test/errors.xl": "ee86ee33f1dcbb23372261f38553b1e0bf0d7002ef0827fccfe7753890dedf2d",
+    "test/interop.xl": "1158331372a8edc07d679bd5ea26c0038996102c47980bd7f65f27e4ff4769d8",
+    "test/mutations.xl": "9e1071ce2095d1d5639a05b8d80446c7abc8e81f381c5dbf4577059823ee2934",
+    "test/persistence.xl": "0da0731320125afa382663a942cc375fedc8bb413c42ec5b16ef1de1e6c4040a"
+  },
+  "tests": [
+    {
+      "source": "extlib_hnswlib.xl",
+      "sha256": "e02a66cf8553c77da0625503ba2b5395aab3477cb8466619705f0c72f936cd82"
+    },
+    {
+      "source": "nearby.xl",
+      "sha256": "0eb954848f1eb24b66761be4fe6a536d981d17c4a0292fdee1ba07c43ed46661"
+    },
+    {
+      "source": "snapshot.xl",
+      "sha256": "c41c5abe2882ef5af7efdedb72cc2909b025cffed6bbfb687dee9894eaa9de36"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "ee86ee33f1dcbb23372261f38553b1e0bf0d7002ef0827fccfe7753890dedf2d"
+    },
+    {
+      "source": "interop.xl",
+      "sha256": "1158331372a8edc07d679bd5ea26c0038996102c47980bd7f65f27e4ff4769d8"
+    },
+    {
+      "source": "mutations.xl",
+      "sha256": "9e1071ce2095d1d5639a05b8d80446c7abc8e81f381c5dbf4577059823ee2934"
+    },
+    {
+      "source": "persistence.xl",
+      "sha256": "0da0731320125afa382663a942cc375fedc8bb413c42ec5b16ef1de1e6c4040a"
+    },
+    {
+      "source": "01_compare_squared_distances.xl",
+      "sha256": "d491e02c720912e8f7623ab25cd9e8d13c221489e9fb5a8b0c54898a5e74338e"
+    },
+    {
+      "source": "exhaustive.xl",
+      "sha256": "e5c797f926780503fa37601a891ec19fe50837663e79e05d7224c219cd07db3c"
+    }
+  ],
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "exhaustive top-5 comparison after deletion: 3 spaces, 4 queries",
+    "unmodified hnswlib v0.8.0 reads and writes native indexes in both directions",
+    "257-point byte-identical graph round trip, deletion labels, growth and updates",
+    "three metrics, empty graphs, bounded load, Unicode paths and invalid files",
+    "byte-identical package in second directory with shared dependency cache"
+  ],
+  "installed": false,
+  "builders": {
+    "check_ml_extlibs.py": "d395a3c14b9f564194419d950263a181396529e78f7368ea75270ca25eeac5bb",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "rebuild": {
+    "archive": "C:/xlang-dev-materials/core-extlibs/hnswlib-win_x64-repeat-o_v9k20u/hnswlib-win_x64.zip",
+    "archiveSha256": "cec4cd52549aa2d4aa486438207f4a9ca335b9131a6ebaae44d4302be8578cae"
+  }
+}

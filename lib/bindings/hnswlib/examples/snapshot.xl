@@ -1,0 +1,18 @@
+import hnswlib
+
+string folder = dir.temp(prefix="hnsw-example-")
+string filename = path.join(folder, "商品.hnsw")
+try
+    auto index = hnswlib.Index(2, 32, "cosine")
+    index.upsert(10, [1.0, 0.0])
+    index.upsert(11, [0.0, 1.0])
+    index.save(filename)
+    index.close()
+
+    auto restored = hnswlib.load(filename, 2, "cosine", ef=64)
+    println(restored.search([0.9, 0.1], 1)[0].id)
+    restored.close()
+finally
+    if file.exists(filename) then file.delete(filename) end
+    dir.delete(folder)
+end

@@ -70,7 +70,7 @@ EXPECTED = {
             "extlibs/git/02_compare_demonstration_hash.xl": "6\n40\ntrue\n"},
     "openvino": {"examples/relu.xl": "0.0\n0.5\n3.0\n"},
     "libsvm": {"examples/classify.xl": "-1\n1\n", "test/model_export.xl": "0\n1\n1\n0\n"},
-    "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n"},
+    "hnswlib": {"examples/nearby.xl": "101 1.0\n103 4.0\n", "examples/snapshot.xl": "10\n"},
     "faiss": {"examples/nearest.xl": "102 0.0\n103 1.0\n"},
     "sentencepiece": {"examples/tokenize.xl": "151 ▁He\n88 ll\n21 o\n887 ▁world\n147 !\nHello world!\n"},
     "tokenizers": {"examples/encode.xl": "2 [CLS]\n5 hello\n8 read\n9 ##ing\n7 !\n3 [SEP]\nhello reading!\n"},
@@ -119,7 +119,7 @@ EXPECTED = {
 }
 EXPORTS = {
     "libsvm": ("xl_svm_", "create add close train predict support_count export"),
-    "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query size label distance free"),
+    "hnswlib": ("xl_hnsw_", "create close count contains put remove grow ef query size label distance free load save"),
     "faiss": ("xl_faiss_", "create close load save width lists inner trained probes count contains "
                            "remove train add search stride id score free"),
     "sentencepiece": ("xl_spm_", "load close size special lookup piece encode normalize decode "
@@ -230,6 +230,28 @@ def faiss_inputs(source, package, cxx, fetch):
     return flags, deps
 
 
+def hnsw_io(source):
+    """Adapt I/O only in the disposable copy of the pinned 0.8.0 headers."""
+    header = source / "hnswlib/hnswalg.h"
+    contents = header.read_text(encoding="utf-8")
+    changes = (
+        ("std::ofstream output(location, std::ios::binary);",
+         "std::ofstream output(std::filesystem::u8path(location), std::ios::binary);"),
+        ("output.close();", 'output.close(); if (!output) throw std::runtime_error("write failed");'),
+        # The wrapper has already read and checked a bounded immutable snapshot.
+        # Loading the same bytes prevents a second path lookup during deserialization.
+        ("std::ifstream input(location, std::ios::binary);",
+         "std::istringstream input(location, std::ios::binary);"),
+        ("if (!input.is_open())", "if (!input)"),
+        ("input.close();", 'if (!input) throw std::runtime_error("read failed");'),
+    )
+    for before, after in changes:
+        if contents.count(before) != 1:
+            raise ValueError(f"Unexpected hnswlib header for {before!r}")
+        contents = contents.replace(before, after)
+    header.write_text("#define XL_HNSW_SNAPSHOT_IO 1\n" + contents, encoding="utf-8", newline="\n")
+
+
 def build(name, source, work, cxx, fetch):
     binding = ROOT / "lib/bindings" / name
     package = work / "extlibs" / name
@@ -255,6 +277,11 @@ def build(name, source, work, cxx, fetch):
         exports.write_text("{ global: " + prefix + "*; local: *; };\n", encoding="ascii")
         link.append(f"-Wl,--version-script={exports}")
     units = [source / "svm.cpp"] if name == "libsvm" else []
+    if name == "hnswlib":
+        # Compile the independent reader/writer against the unchanged upstream source.
+        command([cxx, *flags, "-s", binding / "native/interop.cc", *(["-static"] if WINDOWS else []),
+                 "-o", work / ("interop.exe" if WINDOWS else "interop")], source)
+        hnsw_io(source)
     if name == "faiss":
         flags, units = faiss_inputs(source, package, cxx, fetch)
         flags.extend(["-I", package / "include"])
@@ -279,7 +306,7 @@ def build(name, source, work, cxx, fetch):
                  "-o", work / ("predict.exe" if WINDOWS else "predict")], work)
     spec = "native/" + library.name
     manifest = {
-        "name": name, "version": "2.0.0", "format": "xlang-package-1",
+        "name": name, "version": "2.1.0" if name == "hnswlib" else "2.0.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": [f"src/{name}.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -460,16 +487,16 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         exchange = source.name == "interop.xl"
         if exchange:
             probe = work / ("interop.exe" if WINDOWS else "interop")
-            # This standalone probe exchanges just two records. Leave the
-            # package's own OpenMP and BLAS environment unchanged.
+            # Keep the probe's thread limits local to the independent reader/writer.
             probe_env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
-            command([probe, "produce", "input.faiss"], case, probe_env)
+            extension = "hnsw" if package.name == "hnswlib" else "faiss"
+            command([probe, "produce", f"input.{extension}"], case, probe_env)
 
         def arguments(mode):
             if export:
                 return [f"{mode}.model"]
             if exchange:
-                return ["input.faiss", f"{mode}.faiss"]
+                return [f"input.{extension}", f"{mode}.{extension}"]
             if package.name == "sentencepiece" and source.name == "tokenize.xl":
                 return [SPM_MODELS[0], "Hello world!"]
             return case_args(mode) if callable(case_args) else case_args
@@ -490,7 +517,7 @@ def verify(package, library, work, *, extra=(), prepare=None, companions=()):
         aot = command([binary, *arguments("aot")], case, deploy)
         if exchange:
             for mode in ("jit", "aot"):
-                command([probe, "inspect", f"{mode}.faiss"], case, probe_env)
+                command([probe, "inspect", f"{mode}.{extension}"], case, probe_env)
         if export:
             compare_export(work, case, "jit", jit)
             compare_export(work, case, "aot", aot)
@@ -546,7 +573,12 @@ def main():
     if args.name == "libsvm":
         report["checks"].append("svm-predict")
     if args.name == "hnswlib":
-        report["checks"].append("exhaustive top-5 comparison after deletion: 3 spaces, 4 queries")
+        report["checks"].extend(["exhaustive top-5 comparison after deletion: 3 spaces, 4 queries",
+                                 "unmodified hnswlib v0.8.0 reads and writes native indexes in both directions",
+                                 "257-point byte-identical graph round trip, deletion labels, growth and updates",
+                                 "three metrics, empty graphs, bounded load, Unicode paths and invalid files"])
+        report["builders"] = {name: sha(ROOT / "tools" / name) for name in
+                              ("check_ml_extlibs.py", "check_core_extlibs.py")}
     if args.name == "faiss":
         report["checks"].extend(["native Faiss index exchange in both directions",
                                  "Flat and full-probe IVFFlat top-5 IDs and scores after deletion: L2 and IP, 24 queries each"])

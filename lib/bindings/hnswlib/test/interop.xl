@@ -1,0 +1,23 @@
+import hnswlib
+
+func main(...) as int
+    string input = string(arg[1])
+    string output = string(arg[2])
+    auto index = hnswlib.load(input,4,"l2",ef=100)
+    try
+        assert index.count() == 256
+        assert not index.contains(5000000012)
+        auto top = index.search([123.0,0.0,4.0,2.0],1)
+        assert top.length == 1 and top[0].id == 5000000123 and top[0].distance == 0.0
+        index.save(output)
+        assert file.readBytes(input) == file.readBytes(output)
+        index.grow(420)
+        index.upsert(5000000012,[999.0,2.0,3.0,4.0])
+        assert index.remove(5000000013)
+        index.upsert(5000001000,[1200.0,2.0,3.0,4.0])
+        index.save(output)
+    finally
+        index.close()
+    end
+    return 0
+end
