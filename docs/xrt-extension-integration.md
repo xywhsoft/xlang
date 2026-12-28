@@ -8,7 +8,7 @@
 
 [IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview/lessons) · [IDE 验收](#2026-12-29-windows-900-版-ide-重载提示复测)
 
-[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/compare717/win2/xrt25-windows.html) · [查看相关用法](#2026-12-29-性能报告中的相关用法) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
+[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/full737/offline1/xrt25-windows.html) · [查看相关用法](#2026-12-29-性能报告中的相关用法) · [206 组性能对照](#2026-12-29-windows-900-版的-206-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
 
 [Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xlang-xrt25-windows-x64-900-sync.zip) · [离线手册与独立编译命令](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/manual730/guide1/xrt25-900.html) · [归档和运行记录](#2026-12-29-windows-900-试用包)
 
@@ -496,7 +496,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 900 版装包清单](../dev/release-materials/provenance/xrt-stage900-sync-20261229.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-29-windows-900-版的-198-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 145/198，要求每对首次和热调用均一致时同为 145/198。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,120、212 个 `.xl` 文件，包含辅助代码。[XCRON 调度器对照](#2026-12-29-xcron-复用调度器与任务回调)单独列出。
+独立范例按 [Windows 900 版装包清单](../dev/release-materials/provenance/xrt-stage900-sync-20261229.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-29-windows-900-版的-206-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 147/206，要求每对首次和热调用均一致时同为 147/206。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,120、212 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器。901 版新增的[准备回调对照](#2026-12-29-xcron-准备和重复注册的成本)单独列出。
 
 用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-900-sync-20261229.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
@@ -519,7 +519,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | [ximap](../lib/bindings/ximap/README.md) | `xmail` | 101 | 29 | 4/4 | 候选映射 101/101 个函数。支持登录、TLS、邮箱操作、IDLE、正文、MIME 树、上传与压缩。[会话验收](#2026-12-19-ximap-会话与邮箱) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | [xpop3](../lib/bindings/xpop3/README.md) | `xmail` | 47 | 13 | 4/4 | 候选映射 47/47 个函数。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | [xsmtp](../lib/bindings/xsmtp/README.md) | `xmail` | 43 | 14 | 4/4 | 候选映射 43/43 个函数。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
-| 4 | [xcron](../lib/bindings/xcron/README.md) |  | 16 | 12 | 4/4 | 已映射 16/16 个函数，含 7 个调度器入口。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次创建、注册、移除和关闭比 C 多 7 次分配。[复用调度器和回调](#2026-12-29-xcron-复用调度器与任务回调)后，每次注册、移除及空轮询多 2 次。[预先准备回调](#2026-12-29-xcron-复用已准备的回调)可省去重复分配，[准备成本与实测耗时](#2026-12-29-xcron-准备和重复注册的成本)另列。旧包退役及正式交付待验收 |
+| 4 | [xcron](../lib/bindings/xcron/README.md) |  | 16 | 12 | 6/12 | 已映射 16/16 个函数，含 7 个调度器入口。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次创建、注册、移除和关闭比 C 多 7 次分配。[复用调度器和回调](#2026-12-29-xcron-复用调度器与任务回调)后，每次注册、移除及空轮询多 2 次。[预先准备回调](#2026-12-29-xcron-复用已准备的回调)可省去重复分配，[准备成本与实测耗时](#2026-12-29-xcron-准备和重复注册的成本)另列。旧包退役及正式交付待验收 |
 | 4 | [xmqtt](../lib/bindings/xmqtt/README.md) |  | 228 | 48 | 12/16 | [复制载荷](../lib/bindings/xmqtt/examples/copy_publish_payload.xl)和[采样缓冲区](../lib/bindings/xmqtt/examples/publish_buffer.xl)分别演示接收与发送时的缓冲区复用。228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。[旧 `mqtt` 的 3.1.1 报文与握手入口](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)已验证。显式传入原生取消指针的程序要改用取消令牌。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | [xredis](../lib/bindings/xredis/README.md) |  | 215 | 40 | 4/4 | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。[旧包的 RESP2 入口和 5 个快捷命令](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)已接入。旧包退役、额外分配和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | [xrpc](../lib/bindings/xrpc/README.md) |  | 63 | 21 | 4/4 | 已映射 63/63 个函数、108 个常量和 170 个字段。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
@@ -9464,3 +9464,13 @@ Windows 901 版候选目录包含 16,314 条扩展声明，保留 900 版的 16,
 在复用回调范例中输入第一个表达式和逗号后，语言服务选中第二个参数 `xcron.PreparedCallback`。打开准备对象时提示的回调类型为 `func()`，注册任务返回 `uint64`。三个方法都经过修改标识符、补全、还原、悬停和定义跳转验证。旧版缺少整组声明和范例时跳过这三项，声明与范例不配套时会报错。
 
 22 项单元测试和 25 个包的 72 项语言服务检查通过。本轮通过标准输入输出与语言服务交互，图形界面操作另计。
+
+## 2026-12-29 Windows 900 版的 206 组性能对照
+
+[交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/full737/offline1/xrt25-windows.html) · [原始数据索引与中位数](../dev/release-materials/provenance/xrt-bench-900-scheduler-20261229.json) · [此前的 198 组](#2026-12-29-windows-900-版的-198-组性能对照)
+
+这次沿用 900 版试用包，在原有 198 组基础上加入 8 组调度器操作。55 个测试程序共启动 2,884 个独立进程。每组交替运行 7 对手写 C 与 xlang，每个进程测首次调用和随后的 128 次操作。已逐条复算时间、XRT 分配与重分配次数，并核对离线报告。40 项工具测试及桌面和窄屏浏览器检查通过。
+
+- 首次调用有 148 组逐对一致，热调用有 147 组逐对一致，两项都符合的有 147 组。按热调用中位数看，58 组的 xlang 分配更多，另 1 组更少。
+- 静态和动态两种链接下，XCRON 空闲轮询均与 C 一致。每次重建调度器多 7 次分配，重复注册具名函数多 4 次，注册已保存的回调多 2 次。901 版增加的复用方法未计入本表。
+- 与上次相同的 198 组中，只有 XWS-Server 的 4 组消息分发出现分配中位数变化。变化幅度最多为每 128 次操作相差 5 次分配。两轮都保留逐对记录，无法据此把波动归因于某一层。分配次数相同也不能说明耗时相同。
