@@ -6,7 +6,7 @@
 
 ### Windows 900 试用版
 
-[IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/lessons) · [IDE 验收](#2026-12-29-windows-900-版-ide-预览)
+[IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview/lessons) · [IDE 验收](#2026-12-29-windows-900-版-ide-重载提示复测)
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/identity715/win1/xrt25-windows.html) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
 
@@ -9257,3 +9257,11 @@ Linux x86-64 在 QEMU 中完成 25 包、49 个独立映像、176 组场景。�
 原版语言服务在编辑当前参数时会跳过整个表达式。这让 `fields.matchesAt(2, b"flag")` 的签名提示选中了文本重载，而补全和跳转指向字节串重载。现在，若前置参数的匹配程度、参数个数和当前槽位相同，服务会用已有词法索引中的完整字符串或字节串区分重载。未闭合调用、具名参数和复合表达式继续使用原有规则。
 
 Windows 配套重建了语言服务和图形 IDE。旧版可复现问题，新版通过 64 个重载场景和 25 包共 69 组语言服务交互。10 组网络调用另行重测，只有上述提示改变，补全和定义行保持一致。GUI 验证包含 C 和 xlang 的点击聚焦、输入、删除、撤销、中文输入法、参数提示及窗口渲染。原安装目录保持不变。
+
+## 2026-12-29 Windows 900 版 IDE 重载提示复测
+
+[新版预览](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview/README.md) · [查询快照运行截图](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/tasks2/xhttp/read_query_snapshot/view.png) · [运行记录](../dev/release-materials/provenance/xrt-desktop900-overloads-20261229.json)
+
+在[配套重建](#2026-12-29-查询快照的字节串重载提示)后复核了全部 3,273 个文件。CLI 工具链、XGE、25 个扩展包、范例和课程与[上一份预览](#2026-12-29-windows-900-版-ide-预览)相同。两份预览均保留，旧的工作副本不受影响。
+
+每包运行一个代表范例，另跑查询快照、追加查询、临时客户端和客户端与服务端的子协议检查。30 次 IDE 构建运行均通过，逐项核对任务文件、退出状态、渲染帧数和截图摘要。查询快照范例的终端依次显示 `weather`、`flag true` 和 `data 0 255`。

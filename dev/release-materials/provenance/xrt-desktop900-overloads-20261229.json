@@ -1,0 +1,270 @@
+{
+  "scope": "Windows x64 paired language server and IDE preview. 25 representative and five network GUI runs with hidden windows, automatic diagnostics disabled and above-normal priority.",
+  "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/lsp712/pair2/preview",
+  "previous": "xrt-desktop900-sync-20261229.json",
+  "editor": "xrt-lsp-literal-overloads-20261229.json",
+  "files": 3273,
+  "changes": {
+    "release/win_x64/xlang_ide.exe": "72968897366062f5dec5151db8349a174dc2d652cd1a097bf9c3c0702a75f0d5",
+    "release/win_x64/xlangs.exe": "8011b826a2ee77d41ef64f53e91b29675fa55e684c7876563c0f11d7f2a02e2d"
+  },
+  "framesAtLeast": 98,
+  "tasks": {
+    "xacme/registry": {
+      "example": "registry.xl",
+      "frames": 119,
+      "sourceSha256": "ab3ccd5a0c980fe288893ae0adf89c6801071796c7b24e1773149b58f87d2a1d",
+      "screenSha256": "102e1a358bf67d7b55cfc7c1d162bdf04cac3ff225454115609dce6628982ffe",
+      "taskSha256": "affdda76e2c4dd510f7713e759630031400ecb2b8093dcd7a3d03a47b013855d",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xcron/describe_local": {
+      "example": "describe_local.xl",
+      "frames": 112,
+      "sourceSha256": "e3c6bbe638c351e1d1e0e19e23598d53c5a1cff71383235c69e1b07e16e16197",
+      "screenSha256": "773b61b77a70f63573650e052fbf42eccc40ddbce529745067987fdfe1f404b3",
+      "taskSha256": "2aaec20022614e8296f2d8cd2d33a9154de62f94880a1377c966bb6b64edfd83",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp/inspect_set_cookie": {
+      "example": "inspect_set_cookie.xl",
+      "frames": 186,
+      "sourceSha256": "b73ae6323cca941a4859c8707a83f278b3c843778e395e2c7952bd9d634ea1ad",
+      "screenSha256": "bd6d1aed5b02e96d78ff372cdaf5deb3b7b43c0482329d2436d48eb0e376dbdf",
+      "taskSha256": "e1725a5a2b8aaff9d0ce2bf18e1cfa7c849ea61d5af0a884d288f526491a0f9b",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp-client/reuse_cached_response": {
+      "example": "reuse_cached_response.xl",
+      "frames": 337,
+      "sourceSha256": "2fc4bfa6f405acb20b0629e6c33893200b00dd0a6101fc7d380bf167f448a4da",
+      "screenSha256": "741d765b452143d5ab2caf21e7c9f1652a293202fe7e0ced5df7f9dc7831eff5",
+      "taskSha256": "49e4ee3d3d9da3e610fb8ae781f9958eccdca3d7183deab347e428da5ef93c91",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp-policy/choose_retry_delay": {
+      "example": "choose_retry_delay.xl",
+      "frames": 250,
+      "sourceSha256": "8232f7c5ccc8e03852549da201faac2c81529647b7102cbba8039a48b22f88ac",
+      "screenSha256": "8b3e50823acc3998f901696755ee8e5b86ae7281123462bf0e2f1f48b24951f0",
+      "taskSha256": "c706f5e3905d55b7ad12653d3e0567da8470efe45cf7a56170a843b7403e044b",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp-server/configure_event_reply": {
+      "example": "configure_event_reply.xl",
+      "frames": 389,
+      "sourceSha256": "3ec78b74279f3a8703567020fd6cb3a9dae6b756f5d523e26881db0909520441",
+      "screenSha256": "0062fe29f28285a85771ee8160bd9f01fe66ed25eb99e8ec9620a0e504cdf55d",
+      "taskSha256": "0f3dbc8305ce07a3b4b21cdbe4489b10741ba81b8a39e0f03640a1aa0fb308b9",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "ximap/watch_local_mailbox": {
+      "example": "watch_local_mailbox.xl",
+      "frames": 175,
+      "sourceSha256": "da78647c7c667319952e2c8175dc8ccd70bab67da4701a3be942fad8cedf5876",
+      "screenSha256": "a4f4b9d09c56eede57dfd7707c5e3e1d8c5a2ef03e6a96533a3a13944ecb43f0",
+      "taskSha256": "5f04f72495ae9e58e94c457a8b55af41e66c635038454d3513f06dbfb003e91c",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xjwt/require_issuer_and_audience": {
+      "example": "require_issuer_and_audience.xl",
+      "frames": 113,
+      "sourceSha256": "a982bac8a7812877399aba2614d9c12a41bc13f6a9f301aac1435df626512cf8",
+      "screenSha256": "68b1afbfe20294bddb1ca8ed58013dc5612449b88911967002f45ddcc3f2a9c6",
+      "taskSha256": "d76c61c1c7930e2a0d6de5ea6cb92431a50f29695e3475f8dedf0a0dc560895b",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xllm/estimate_text": {
+      "example": "estimate_text.xl",
+      "frames": 119,
+      "sourceSha256": "f8d21de03fdd10e3d035c9993d2eab6599675b523cbc02d9af686497cb1f657a",
+      "screenSha256": "e9f2f10f7cd7218769d1d6c8d8ad90ef67bc3d287ce8d5b3628b77fdc4825cd4",
+      "taskSha256": "58ef9c65b00b2d890e15fb606099f0a8e13de5284780ffa0adfdcbb7cb7fb32d",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xllm-session/output_budget": {
+      "example": "output_budget.xl",
+      "frames": 169,
+      "sourceSha256": "1ca6022f9ec85cb4c144903b0ec41386ba056aff99ea4e2c2c7f80516beaa2c6",
+      "screenSha256": "837e134821dccdce6d287f79bc186f7db600a2813a0343f101c6bdbea9dc8659",
+      "taskSha256": "d0033441c404b450c48b4743a9b7cb37c0f894ca4ecb49b142b7920fc07126bb",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xmail/inspect_multipart": {
+      "example": "inspect_multipart.xl",
+      "frames": 157,
+      "sourceSha256": "c45b83eea52ab29dfccdcdb026431119c075f970d2b051455899dc4472dbf767",
+      "screenSha256": "3d3094da2464ec003054d7b6798deadd3f5e6be21c414d507f3f865ecef5a0c3",
+      "taskSha256": "e81711f875e9f6d2ecde73eb97c76b2b0ea0c8a03df96f66019ff2c86166e20f",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xmqtt/compat_subscribe": {
+      "example": "compat_subscribe.xl",
+      "frames": 239,
+      "sourceSha256": "c7a1d4bb09eb140093ec5dfa61bdde8756603005d26ef6c459534291d738ec39",
+      "screenSha256": "ed58e31f9a4ca73137b7eb99c5ef179468ac3fd1af88dd60cb15c7daac029122",
+      "taskSha256": "fdb16f130f65c4d46e46ef1ee85be42f2bdafc90943f24e793c6c120f5aee0c6",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xoauth2/reuse_transport": {
+      "example": "reuse_transport.xl",
+      "frames": 178,
+      "sourceSha256": "1d4634d7a37399b986a7d888d27b30c43d796640c095ab7e4255e342ea7f48e0",
+      "screenSha256": "0abc466ea4812b96332710117f87e4ae208b8a3a68c34f35f5ed181bf6878f36",
+      "taskSha256": "b4829b334d646ce3555708025c8380a9223b17e06e431ee7e224068a859c0b8c",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xpop3/capability_line": {
+      "example": "capability_line.xl",
+      "frames": 197,
+      "sourceSha256": "6440b0e5afeecaedcc0b0105d55834ca360b1c67afa7ed9d314a5a7d5d4344c0",
+      "screenSha256": "c3f114d946f868e0d48648e4576d2c249aaa004ab1d3db4ab48713e4bdf40cab",
+      "taskSha256": "6db5f918a6c846667fc047479034ec846458bbea43636f1111b4ff8cd0592067",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xredis/compat_arguments": {
+      "example": "compat_arguments.xl",
+      "frames": 161,
+      "sourceSha256": "922a8b1db303723151aff45072ea8518f6db73f4767e80028a915de86af4aa64",
+      "screenSha256": "00e50ca6a7967da84061bf553f22222d2cdfb13aa1752d88a61ca4b34a98cf74",
+      "taskSha256": "df5b822848236c91fe24e52e0d61fa7aad7c020a4c347875d82fed724a9ffeac",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xrpc/methods_lookup": {
+      "example": "methods_lookup.xl",
+      "frames": 156,
+      "sourceSha256": "8f55e13cf8422e32c2aac80060dbee7d809f4ddd5c8b6d12e3188acab59e5d09",
+      "screenSha256": "7d1400d122d655c757e1d85881d52258f083a773e5718e4a4a214a2795131702",
+      "taskSha256": "a87dcbb37c03dc425eb59b2d71373fe8a9a704a539869f3dd227d8a703d115a3",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xrudp/transport_parameters": {
+      "example": "transport_parameters.xl",
+      "frames": 125,
+      "sourceSha256": "ac59e76a6dc0d5ae7331f5aed8924c0978c70584cb5010229279c2584394e746",
+      "screenSha256": "eddf1c99abfab390d2995c5233af405133ff089daeca8ec2f6b859418db5dee3",
+      "taskSha256": "abec660655dd6391a0eb2eee6046cf09e98d3f5e3e6ce44600f08b8a75af4ef1",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xsmtp/reply_sequence": {
+      "example": "reply_sequence.xl",
+      "frames": 146,
+      "sourceSha256": "e0c7be3bfce93f703c875de0e0da5eb28c327a587bc1787154b9b21e46477993",
+      "screenSha256": "23f8c9a20f1cce7c91cfeafd9602ec124800936f58c1b10704ed8227bf434328",
+      "taskSha256": "56ab04f04beadd5d81715314fccbe45590ce326cf122a637616ecff8e86cb5d9",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xssh/methods_identity": {
+      "example": "methods_identity.xl",
+      "frames": 158,
+      "sourceSha256": "7c9181675494ca30e0855d673defc769f3978306d617899ecb32959353743061",
+      "screenSha256": "2cd5eb51fd2dec677c897219e633477771ec8b5d403e6d4aea009ce40bc361fe",
+      "taskSha256": "9eb48b2c6ab245cd09e84919e6a27b42b9b189da1e7c24adfcb1eeab5cac120d",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xtp/tls_preferences": {
+      "example": "tls_preferences.xl",
+      "frames": 218,
+      "sourceSha256": "5ca48693c93229f3e55977f453d062b2b15335167d03ddf7a957a2b2e40f69ee",
+      "screenSha256": "cf914a0ff1ab1fdab4d83ec697f1ec41e8206820fd2fa55bf3e1475b7b8c12ed",
+      "taskSha256": "beb92c24b65775ea667c076f1ba60a341b8e4c6334c6c20eaea833ee81d76993",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xwork/error_names": {
+      "example": "error_names.xl",
+      "frames": 424,
+      "sourceSha256": "c2ed8f4800438a7493941f95f2b03e95c15fa2b091b905df8b6f73c8d13beed8",
+      "screenSha256": "da1ff1e556a953e8f16cce5966d3cc8727772ecad6249dba1f5049cf8a01c3dd",
+      "taskSha256": "1ae61fb8efc5cf226c2c02b8e17584e1a8bb9a31e991de6b032bc972ff809f8a",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws/configure_connection": {
+      "example": "configure_connection.xl",
+      "frames": 130,
+      "sourceSha256": "953684b0a93e44d688d848d2d7d787c031e23cda44988b2d9e9718aeff2f3ef4",
+      "screenSha256": "896f2886452ed8c38ceb014ee6c126766f52409c95abb01edfdab31569a8c8bf",
+      "taskSha256": "b117801fc8ee50a3d3bb50df15495477968c4412abaf2d9ca389fc6e0981cd6c",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-client/connect_synchronously": {
+      "example": "connect_synchronously.xl",
+      "frames": 543,
+      "sourceSha256": "c18b0817d3126c2651dbde7046357cc05e8d8b0fd656262b9121cf4b87e14729",
+      "screenSha256": "5ade97891f6690359f871779b53b91e6c4924fe58e32e5722f8076c0be806332",
+      "taskSha256": "8fb61f3cf92c2bf94ea1ecaafb8a58e27460dd740abfdacdbf83045e75966f3f",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-group/group_lifecycle": {
+      "example": "group_lifecycle.xl",
+      "frames": 98,
+      "sourceSha256": "f29525198f06109567486d41ed4b6b337ac90b97c1785059c1bde4cb9f8c93ba",
+      "screenSha256": "6933bf5811566c21d5222af0e338c93a0cf2744dbfb163e8d03fb714ad9dd161",
+      "taskSha256": "30ec7d5b09a0d36e4fd58189195c329c3e75dded901a04bed1b959fb62bce4cf",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-server/configure_server": {
+      "example": "configure_server.xl",
+      "frames": 417,
+      "sourceSha256": "48c7c18015c1985f836e90bc5733efe1ae91d6712478d76717c5b2d29d499c84",
+      "screenSha256": "d8357e49d09ed8a05e860b1f43714a56fc700e4e4889f2717c3d19b033cff77d",
+      "taskSha256": "d4c846ce29d66e5330b6c2139b683f43060a8a977068e2eca648262c28879a48",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp/read_query_snapshot": {
+      "example": "read_query_snapshot.xl",
+      "frames": 185,
+      "sourceSha256": "3b22aecab47e867b4d62490b2aa170668034c19a6b3068081adc65933734e7e3",
+      "screenSha256": "a24eb61fd75b2b1bc12d9c34749a938f8c9c0b02eeec41789dfb3978842f5eb9",
+      "taskSha256": "c6449eae30cc37609ce37835a549a45d9a35c270b35b34ba76b818ea4a588542",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp/append_query_safely": {
+      "example": "append_query_safely.xl",
+      "frames": 218,
+      "sourceSha256": "3a88cea0b8af623900207d5adf4eeed1c80268935c23d2bfb4513d3240e693e8",
+      "screenSha256": "f890e41c546ec0ed1219da6ff503bfeba7b47ca42ad7614e693840350dd0fe84",
+      "taskSha256": "f57a824e738dd5bb64c2835e003542a1641170832de161448215a7a4d76e6657",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xhttp-client/scoped_request": {
+      "example": "scoped_request.xl",
+      "frames": 275,
+      "sourceSha256": "59b17d4b5cd652e9ebec77f8b3e17a9ea817f95d89cb5255bd75815100e24b48",
+      "screenSha256": "52f434b116b310cfc463f06a5f8cff05982bcfaa053d42e4dc56cdb62c47ed3c",
+      "taskSha256": "ac1c3336b1a8f72afee3e5b3c3cdb502afaeca92f8ba55a398c1255dd5893449",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-client/check_subprotocol": {
+      "example": "check_subprotocol.xl",
+      "frames": 577,
+      "sourceSha256": "73d484f23844c85896e71f03ecef4db0950b9d584d06d0aaf110a26a4b28ef18",
+      "screenSha256": "cc9bfb1e1f1918978d8a808c0e3097df52e03ea5a0d06335dba1325eb2cf9096",
+      "taskSha256": "443ac5a7ff86ce271b353d03a891408a8bd4f63ace4708246431b7794ed579ff",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    },
+    "xws-server/check_subprotocol": {
+      "example": "check_subprotocol.xl",
+      "frames": 467,
+      "sourceSha256": "8f2d8752c38658116ac15db9fceba31aab51326378ddde5a6107197bd1a8aa63",
+      "screenSha256": "942c353266f015c35e0403a76c1b4d57c8d275d37b46eebddbadae26a3352c76",
+      "taskSha256": "9a25614db2455d4e8f2af54969058004868448e56aafb875695b823956a1627d",
+      "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+    }
+  },
+  "failed": {},
+  "manifest": "59caa2c4c27d0fe6b60841b9f287d5da3d62de71116fa392b2617a46c403039d",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "lsp712/tasks2/results.json": "68be9c60234ada51c3e4f20271d61e47a6b277679ffc8b20de9f922e4a16ddb0",
+    "lsp712/tasks2.log": "0a367222b9bb62e6d0d1be112526f071e56024172f77ce0a6aa56799233e125d",
+    "lsp712/tasks.py": "7e776bb4e84f318d4245845773b649376c588751bbde668ca51a1e7a7ba30f33",
+    "desktop705/boundedPriority.py": "46baafca5ecc08ecc790b75b7411b6f74e65c4bd8055a1cd20296b4f83bbdc7e",
+    "lsp712/pair2/manifest.json": "59caa2c4c27d0fe6b60841b9f287d5da3d62de71116fa392b2617a46c403039d",
+    "lsp712/pair2/results.json": "9485da8b9a7f61ef8fe34878681456783c486d0068ad1df8c6eef56909c590b0",
+    "desktop705/manifest.json": "026456989c3a9653ff52f92e72140c84894cff855518c7bc4f13340c0702936a",
+    "release700/ntrial1/inputs.json": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832",
+    "lsp712/pair2/preview/README.md": "86ed91249fc1e446409d4382dea3b378f87a85d93dee22871dd685efceae091d",
+    "lsp712/tasks2/xhttp/read_query_snapshot/view.png": "a24eb61fd75b2b1bc12d9c34749a938f8c9c0b02eeec41789dfb3978842f5eb9"
+  },
+  "sourceSha256": {}
+}
