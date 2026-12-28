@@ -10,6 +10,15 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 别名注释和绘制标记
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-aliases-markers-20261228.json)覆盖 346 个主程序，其中 107 个是范例。两库主程序均通过静态检查、JIT 和独立 AOT。Linux 新版仍待验收。
+
+- YAML 2.65.0 通过 199 个程序和 4 项附加检查。[线路提示](../lib/bindings/yaml/examples/route_notes.xl)给共用取件时间的两处别名分别添加提示。另测编辑后旧快照、复制和分配失败时的状态。libfyaml 0.9.6 会输出别名右侧的注释，重新解析时跳过这些注释。如需保留提示，请把注释写在映射键上。
+- ImGui 2.36.0 桌面版通过 147 个程序。[装箱单绘制统计](../lib/bindings/imgui/examples/draw_timeline.xl)按绘制顺序统计标题和明细的索引数。[通道封闭检查](../lib/bindings/imgui/examples/zone_capture.xl)在隐藏的 OpenGL 窗口中按绘制标记回读像素。另行通过 CPU 版 115 个程序。两种构建的原生测试均以两个优化级别核对了未对齐数据、外部回调和 32 个中止位置。
+
+[第 142 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-142.json)完成两轮静态检查，共 469 个范例。15 个库的 286 个离线范例通过 JIT 和独立 AOT。各包主套件合计 1,375 项，含 461 个范例。另有 8 个 USB 范例使用模拟设备。其余 13 个包与第 141 轮逐文件相同。
+
 ### Windows x64 读取交接和服务器诊断
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-handoff-diagnostics-20261228.json)覆盖 310 个主程序，其中 92 个是范例。两库主程序均通过静态检查、JIT 和独立 AOT，Linux 新版仍待验收。
