@@ -7,13 +7,13 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win154a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win155a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
 ```
 
-程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 297 个离线范例。
+程序按顺序输出 `west api`、`west cache`、`west mail`。切换到其他地区时，读取器跳过不需要的子树。若只需检查语法和类型，将 `run` 换成 `check`。也可以一次检查所有范例，并在临时目录运行 15 个库的 298 个离线范例。
 
 ```powershell
 python tools/check_extlib_examples.py --cli $xl --package-root $packages --run-offline --jobs 2 --timeout 1200
@@ -280,11 +280,12 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | RabbitMQ 2.20.1 | [部署前检查](../lib/bindings/rabbitmq/examples/tls_preflight.xl) | 使用支持 TLS 的包，离线检查两个服务的虚拟主机和证书策略。 |
 | PostgreSQL 2.20.0 | [扫描标签](../lib/bindings/postgresql/examples/scanner_labels.xl) | 在本地检查三条扫描记录，分别统计可用条码、含零字节的待复核条码和缺失值。无需数据库服务。 |
 | PostgreSQL 2.20.0 | [构造查询结果](../lib/bindings/postgresql/examples/result_construction.xl) | 本地构造结果集并核对字段和行数据，无需连接服务器。 |
-| MySQL 2.32.0 | [包裹标签](../lib/bindings/mysql/examples/parcel_labels.xl) | 把 B5 货位的 18 件库存打包存储，恢复后增加 5 件，按每箱 12 件取整得到 2 箱。缺少动态列支持时用普通字段完成计算。无需服务。 |
-| MySQL 2.32.0 | [服务检查](../lib/bindings/mysql/examples/service_report.xl) | 使用测试服务器检查连接与统计信息。在专用测试实例设置 `XLANG_MYSQL_DUMP_DEBUG=1` 时会请求服务器写诊断日志。默认关闭此项。 |
-| MySQL 2.32.0 | [标签容量](../lib/bindings/mysql/examples/label_workers.xl) | 用两个线程计算 240 字节标签栏在两种编码下能保证容纳的字符数。 |
-| MySQL 2.32.0 | [开班检查](../lib/bindings/mysql/examples/dock_health.xl) | 将 `XLANG_MYSQL_TLS_CA` 指向受信任的 CA 文件，用 TCP 连接专用测试库，检查 TLS 密码套件和连接状态。 |
-| MySQL 2.32.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
+| MySQL 2.33.0 | [订单续读](../lib/bindings/mysql/examples/resume_orders.xl) | 从两次提交中取最后一个位置，在本地读回复制设置。无需数据库。 |
+| MySQL 2.33.0 | [包裹标签](../lib/bindings/mysql/examples/parcel_labels.xl) | 把 B5 货位的 18 件库存打包存储，恢复后增加 5 件，按每箱 12 件取整得到 2 箱。缺少动态列支持时用普通字段完成计算。无需服务。 |
+| MySQL 2.33.0 | [服务检查](../lib/bindings/mysql/examples/service_report.xl) | 使用测试服务器检查连接与统计信息。在专用测试实例设置 `XLANG_MYSQL_DUMP_DEBUG=1` 时会请求服务器写诊断日志。默认关闭此项。 |
+| MySQL 2.33.0 | [标签容量](../lib/bindings/mysql/examples/label_workers.xl) | 用两个线程计算 240 字节标签栏在两种编码下能保证容纳的字符数。 |
+| MySQL 2.33.0 | [开班检查](../lib/bindings/mysql/examples/dock_health.xl) | 将 `XLANG_MYSQL_TLS_CA` 指向受信任的 CA 文件，用 TCP 连接专用测试库，检查 TLS 密码套件和连接状态。 |
+| MySQL 2.33.0 | [标签批次预算](../lib/bindings/mysql/examples/label_payload.xl) | 用 utf8mb4 的最大宽度估算 4096 字节能存下 32 条标签，十六进制显示以零开头的标记。无需服务端。 |
 
 上表选取了常用入口。完整的离线运行清单见[范例索引](extlib-example-index.md)。较早版本的候选目录只运行其中存在的范例。
 
@@ -299,7 +300,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | ImGui | 31 | 工位配色、月台历史、竖向滑块、标签裁剪、多选列表、手柄输入回放、纯 CPU 界面帧、控件、尺寸约束、数值和文本输入、本地剪贴板和商品目录 |
 | RabbitMQ | 5 | 包裹路由、离线发布记录、帧组装和部署前配置检查 |
 | MongoDB | 39 | 交接单、发货报文、称重预警、回环收货、扫描批号、管道收货、错误标签、事务策略、BSON 编解码、报价更新、分块写入、嵌套读写、向量、分批读取、文件续读、分段读写和连续 JSON 对象 |
-| MySQL | 6 | 文本行解码、批次连接属性、客户端缓冲区和标签净载荷预算 |
+| MySQL | 7 | 文本行解码、批次连接属性、客户端缓冲区和标签净载荷预算 |
 | PostgreSQL | 3 | 构造结果、复核扫描标签和验证线程锁 |
 | libusb | 2 | 内置字符串描述符、等时音频丢包统计 |
 | GLAD | 1 | 查询渲染入口和编译宏 |
@@ -325,26 +326,26 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | --- | --- | --- |
 | MongoDB 2.62.0 | [包装台复核](../lib/bindings/mongodb/examples/packing_lane.xl) | 通过 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB` 指定测试库。只读查询 `packing_lane`，模拟连接被扫描游标占用，释放后重试成功。 |
 | MongoDB 2.62.0 | [低库存清单](../lib/bindings/mongodb/examples/stock_audit.xl) | 配置 `XLANG_MONGODB_URI` 和 `XLANG_MONGODB_TEST_DB`。按 majority 读取 inventory 中 quantity 小于 5 的记录，显示总数和前十项。 |
-| MySQL 2.32.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
-| MySQL 2.32.0 | [传感器读数](../lib/bindings/mysql/examples/sensor_rows.xl) | 建临时表，按设备汇总最高读数和标签数量。MariaDB 使用固定行距的批量写入，MySQL 使用单行写入。 |
-| MySQL 2.32.0 | [库存预览](../lib/bindings/mysql/examples/stock_preview.xl) | 模拟慢查询，只等一次 50 毫秒轮询。超过等待预算时关闭连接并显示缓存库存 42。 |
-| MySQL 2.32.0 | [分批打印装运标签](../lib/bindings/mysql/examples/shipment_pages.xl) | 连接测试库。每页读取两行，三张标签分两页输出 2 sheets A17 B21 / C04。 |
-| MySQL 2.32.0 | [检查会话可见性](../lib/bindings/mysql/examples/session_visibility.xl) | 连接测试库并检查当前连接 ID，成功时只输出 Current session visible。 |
-| MySQL 2.32.0 | [装箱计划](../lib/bindings/mysql/examples/carton_plan.xl) | 连接测试库，流式读取固定查询，按每箱容量向上取整，输出 A17 x 3, B21 x 2。 |
-| MySQL 2.32.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
-| MySQL 2.32.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
-| MySQL 2.32.0 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
-| MySQL 2.32.0 | [库存汇总](../lib/bindings/mysql/examples/warehouse_totals.xl) | 在两条连接上发送只读查询，反向取回结果。北仓 19 件，南仓 23 件，合计 42 件。 |
-| MySQL 2.32.0 | [可发货数量](../lib/bindings/mysql/examples/async_warehouse.xl) | 分别异步读取库存和预留量，得到可发货数量 42。 |
-| MySQL 2.32.0 | [送货单导入检查](../lib/bindings/mysql/examples/delivery_columns.xl) | 在会话临时表上异步核对商品编号、数量和装卸区的列名及顺序。 |
-| MySQL 2.32.0 | [到货单 CSV](../lib/bindings/mysql/examples/inbound_csv.xl) | 连接允许本地导入的测试库，用内存中的三行 CSV 填充临时表，汇总 AV-10 和 AV-12 的数量，分别为 13 和 4。 |
-| MySQL 2.32.0 | [批次标记](../lib/bindings/mysql/examples/batch_tags.xl) | 离线复用连接属性，输出 `Receiving B-14` 和 `Packing B-15`。 |
-| MySQL 2.32.0 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
-| MySQL 2.32.0 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
-| MySQL 2.32.0 | [拣货单](../lib/bindings/mysql/examples/pick_ticket.xl) | 离线读取文本行中的库位和数量，检查空标签与缺失备注，输出 A17 24 units no note。 |
-| MySQL 2.32.0 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
-| MySQL 2.32.0 | [收银台交接](../lib/bindings/mysql/examples/counter_handoff.xl) | 同一连接重新登录后，小票号和临时表均已清空，下一单共 5 件。要验证不同账号，另设 `XLANG_MYSQL_NEXT_USER` 和 `XLANG_MYSQL_NEXT_PASSWORD`，两个账号都需要在测试库创建临时表的权限。 |
-| MySQL 2.32.0 | [换班装箱](../lib/bindings/mysql/examples/shift_change.xl) | 在测试库显式重连，检查连接编号已变且上一班的会话变量已清空。每箱装 12 件，85 件共需 8 箱。 |
+| MySQL 2.33.0 | [整批到货](../lib/bindings/mysql/examples/bulk_stock.xl) | 配置 `XLANG_MYSQL_HOST`、`XLANG_MYSQL_PORT`、`XLANG_MYSQL_USER`、`XLANG_MYSQL_PASSWORD`，可选 `XLANG_MYSQL_SOCKET`。需在 mysql 库建 InnoDB 临时表的权限。写入前探测批量能力，失败时不重复导入。 |
+| MySQL 2.33.0 | [传感器读数](../lib/bindings/mysql/examples/sensor_rows.xl) | 建临时表，按设备汇总最高读数和标签数量。MariaDB 使用固定行距的批量写入，MySQL 使用单行写入。 |
+| MySQL 2.33.0 | [库存预览](../lib/bindings/mysql/examples/stock_preview.xl) | 模拟慢查询，只等一次 50 毫秒轮询。超过等待预算时关闭连接并显示缓存库存 42。 |
+| MySQL 2.33.0 | [分批打印装运标签](../lib/bindings/mysql/examples/shipment_pages.xl) | 连接测试库。每页读取两行，三张标签分两页输出 2 sheets A17 B21 / C04。 |
+| MySQL 2.33.0 | [检查会话可见性](../lib/bindings/mysql/examples/session_visibility.xl) | 连接测试库并检查当前连接 ID，成功时只输出 Current session visible。 |
+| MySQL 2.33.0 | [装箱计划](../lib/bindings/mysql/examples/carton_plan.xl) | 连接测试库，流式读取固定查询，按每箱容量向上取整，输出 A17 x 3, B21 x 2。 |
+| MySQL 2.33.0 | [报价比较](../lib/bindings/mysql/examples/compare_offers.xl) | 在测试连接上用参数限制最高报价，定位末行核对入选上限 16，再通过书签回到备选供应商 West。只查询内联数据。 |
+| MySQL 2.33.0 | [运费报价](../lib/bindings/mysql/examples/freight_quote.xl) | 在测试连接上绑定目的地和包裹数，查询内联费率表，核对西区四件包裹运费为 19。 |
+| MySQL 2.33.0 | [清空发货批次](../lib/bindings/mysql/examples/dispatch_session.xl) | 在单独的测试连接上设置配送区域，重置后确认会话变量已清空，不需要建表。 |
+| MySQL 2.33.0 | [库存汇总](../lib/bindings/mysql/examples/warehouse_totals.xl) | 在两条连接上发送只读查询，反向取回结果。北仓 19 件，南仓 23 件，合计 42 件。 |
+| MySQL 2.33.0 | [可发货数量](../lib/bindings/mysql/examples/async_warehouse.xl) | 分别异步读取库存和预留量，得到可发货数量 42。 |
+| MySQL 2.33.0 | [送货单导入检查](../lib/bindings/mysql/examples/delivery_columns.xl) | 在会话临时表上异步核对商品编号、数量和装卸区的列名及顺序。 |
+| MySQL 2.33.0 | [到货单 CSV](../lib/bindings/mysql/examples/inbound_csv.xl) | 连接允许本地导入的测试库，用内存中的三行 CSV 填充临时表，汇总 AV-10 和 AV-12 的数量，分别为 13 和 4。 |
+| MySQL 2.33.0 | [批次标记](../lib/bindings/mysql/examples/batch_tags.xl) | 离线复用连接属性，输出 `Receiving B-14` 和 `Packing B-15`。 |
+| MySQL 2.33.0 | [回读标签](../lib/bindings/mysql/examples/print_label.xl) | 连接测试库，对带单引号、反斜杠和中文的机架标签做会话转义，再读回并核对原文。 |
+| MySQL 2.33.0 | [标签批量估算](../lib/bindings/mysql/examples/driver_profile.xl) | 离线读取客户端缓冲区和最大包限制，估算一次能否发送 64 张标签。 |
+| MySQL 2.33.0 | [拣货单](../lib/bindings/mysql/examples/pick_ticket.xl) | 离线读取文本行中的库位和数量，检查空标签与缺失备注，输出 A17 24 units no note。 |
+| MySQL 2.33.0 | [装箱单查询流量](../lib/bindings/mysql/examples/query_budget.xl) | 对比读取 8 KiB 全文和只取字节数的流量，检查汇总请求与回复是否合计在 1 KiB 内。 |
+| MySQL 2.33.0 | [收银台交接](../lib/bindings/mysql/examples/counter_handoff.xl) | 同一连接重新登录后，小票号和临时表均已清空，下一单共 5 件。要验证不同账号，另设 `XLANG_MYSQL_NEXT_USER` 和 `XLANG_MYSQL_NEXT_PASSWORD`，两个账号都需要在测试库创建临时表的权限。 |
+| MySQL 2.33.0 | [换班装箱](../lib/bindings/mysql/examples/shift_change.xl) | 在测试库显式重连，检查连接编号已变且上一班的会话变量已清空。每箱装 12 件，85 件共需 8 箱。 |
 | PostgreSQL 2.20.0 | [整单预留](../lib/bindings/postgresql/examples/transactions.xl) | 设置 `XLANG_PG_CONNINFO`，需可创建临时表。第二单缺货时验证前一项的扣减也已撤销。 |
 | PostgreSQL 2.20.0 | [收货汇总](../lib/bindings/postgresql/examples/receipts_csv.xl) | 设置 XLANG_PG_CONNINFO，需可创建临时表。用 COPY 导入分段 CSV 并导出汇总，核对两种商品共 11 件。 |
 | PostgreSQL 2.20.0 | [订单发货](../lib/bindings/postgresql/examples/dispatch_notice.xl) | 设置 `XLANG_PG_CONNINFO`，用两个连接订阅、发送并接收订单提交后的通知，无需建表。 |

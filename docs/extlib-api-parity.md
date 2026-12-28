@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MySQL 复制检查点
+
+[MySQL 2.33.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-20261228.json)覆盖 113 个主程序，其中 35 个是范例。静态检查、JIT 和独立 AOT 均通过。[订单续读](../lib/bindings/mysql/examples/resume_orders.xl)从两次提交中提取最后的检查点，将五项设置经客户端回读，确认从第 58 字节续读。
+
+两端客户端均核对 6 个复制接口的签名及导出，详见[接口核对](extlib-mysql-gaps.md)。原生文件打开探针在 Windows 异常退出。当前版本仅在内存解析明文 v4 事件公共头及 XID，未验证实际复制。Linux 运行仍待验收。
+
+[第 155 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-155.json)完成两轮静态检查，共 483 个范例。15 个库的 298 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,416 项，含 475 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 154 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 Jieba 词典行长度
 
 [Jieba 2.20.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-line-limit-20261228.json)覆盖 56 个主程序，其中 19 个是范例。静态检查、JIT 和独立 AOT 均通过。[供应商词条](../lib/bindings/jieba/examples/term_intake.xl)为每行设置 24 字节上限，接收头尾两行，跳过中间超长行的所有片段。
