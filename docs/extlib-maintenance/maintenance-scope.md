@@ -414,6 +414,12 @@ Windows 安装版、隔离副本和重建工具分别通过 DINOv3 的 23 项和
 
 离线 Linux x64 两包的 C 内存检查与错误路径测试通过，XFeat 另跑独立程序。合并任务中附加的 ONNX 批量检查因重复定义宏构建失败，改为单独编译运行时对象后复测通过。没有在 Linux 验证图像推理。详见[补丁](../../dev/extlibs/dinov3-xfeat-guards/package.patch)和[复验记录](../../dev/release-materials/provenance/extlib-maintenance-dinov3-xfeat-guards-20261228.json)。
 
+### Statistics 直方图分界与错误恢复
+
+`statistics.histogram([0, 29, 100], 100)` 原先把 29 放进下标 28。区间跨过零时，略小于中点的负数也可能落到右箱。现在只在位置接近分界时，使用固定大小的栈空间精确比较输入的二进制浮点值与分界。相等归右箱，最大值仍在最后一箱。对公开 C 接口运行[分数对照](../../dev/extlibs/qualification/statistics_histogram.py)，24,709 组输入的错分从 2,638 组降至 0。覆盖次正规数、极大数、分界和相邻可表示数。
+
+原有 XLang 测试把异常对象分配也算成了输入分配。保留 C 层的提前拒绝检查，在 XLang 逐点注入故障，核对参数异常、内存异常和下一次合法调用。Windows 安装版、隔离副本与重建工具分别通过 96 项检查。两版工具的 18 个教程逐一核对了即时运行与独立程序输出。离线 Linux x64 初次镜像缺头文件，补齐后前 23 步通过，包含 C 内存检查、平移和调和平均数对照。Linux 全量验收另记。详见[补丁](../../dev/extlibs/statistics-histogram/package.patch)和[复验记录](../../dev/release-materials/provenance/extlib-maintenance-statistics-histogram-20261228.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -541,7 +547,7 @@ Windows 安装版、隔离副本和重建工具分别通过 DINOv3 的 23 项和
 | `sitemap` | 站点地图 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `slugify` | URL 短名生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发、返回字符串接管和接口原型，Linux 待验 |
 | `srt` | 字幕解析与生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 63 项通过，已验 字幕构造与原始数组输入，Linux 待验 |
-| `statistics` | 统计计算 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `statistics` | 统计计算 | 按公开范围有包级通过记录，升级后需复验。 | 修复直方图错分，补齐分配故障与恢复检查。Windows 96 项、18 个教程与 24,709 组精确分箱对照通过。Linux C 与数值检查通过，全量待验。 |
 | `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | Windows 59 项、Linux 双语写图与 108 个 BMP 文件头通过，Linux 完整检测待验 |
 | `sysinfo` | 系统信息查询 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `terraform_state` | Terraform 状态读取 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |

@@ -1,0 +1,211 @@
+diff --git a/extlibs/statistics/README.md b/extlibs/statistics/README.md
+--- a/extlibs/statistics/README.md
++++ b/extlibs/statistics/README.md
+@@ -5,7 +5,13 @@
+ 通过公开只读视图读取 XRT 和 XLang 数组，包括类型化输入。不复制整份输入，
+ 也不为每个类型化数值创建 `xvalue`。`count` 和极值扫描不分配整数组；排序、
+ 中心化等算法仍保留原有 `double` 工作区。双参数允许同一数组，不修改输入。
+-接口和数值算法不变；本包不承诺任意浮点输入下正确舍入。
++公开接口不变。本包不承诺任意浮点输入下正确舍入。
++
++`histogram` 使用等宽区间。每箱左闭右开，最后一箱包含最大值。所有值
++相同时都计入第一箱。对于转换到 binary64 后的有限输入，若浮点计算的
++位置接近内部分界，改用整数比较判定位置。恰好在分界的样本归右箱，
++分界左侧的样本不会因舍入被吸到右箱。例如 `[0, 29, 100]` 分 100 箱时，
++29 归入下标 29。比较过程只在可能跨界时使用栈上的固定大小工作区。
+ 
+ 见 [五组双语范例](examples/README.md)。从仓库根目录运行完整门禁，需要 GCC 和 Python 3：
+ 
+diff --git a/extlibs/statistics/statistics_native.c b/extlibs/statistics/statistics_native.c
+--- a/extlibs/statistics/statistics_native.c
++++ b/extlibs/statistics/statistics_native.c
+@@ -778,6 +778,59 @@
+     return result;
+ }
+ 
++/* The position is usually far from an edge. At a possible tie, compare
++ * bins*x with (bins-edge)*lo + edge*hi exactly, using the original doubles.
++ * A normalized binary64 significand starts at exponent e-53, -1073 <= e <=
++ * 1024. The maximum shift of 2097 bits plus 53 bits fit in 68 base-2^32 words.
++ * Each signed word collects at most three products by weights <= 100000. */
++static void xstat_edge_term(int64_t *words, double x, int64_t weight) {
++    int e, shift, index;
++    uint64_t bits;
++    if (x == 0.0) return;
++    if (x < 0.0) weight = -weight;
++    bits = (uint64_t)ldexp(frexp(fabs(x), &e), 53);
++    index = (e + 1073) / 32;
++    shift = (e + 1073) % 32;
++    while (bits != 0) {
++        words[index++] += weight * (int64_t)((bits << shift) & 0xffffffffu);
++        bits >>= 32 - shift;
++        shift = 0;
++    }
++}
++
++static int xstat_before_edge(double x, double lo, double hi, int64_t bins, int64_t edge) {
++    int64_t words[68] = {0};
++    int64_t carry = 0;
++    const int64_t base = 4294967296LL;
++    size_t i;
++    xstat_edge_term(words, x, bins);
++    xstat_edge_term(words, lo, edge - bins);
++    xstat_edge_term(words, hi, -edge);
++    for (i = 0; i < 68; ++i) {
++        int64_t word = words[i] + carry;
++        /* Signed division truncates toward zero. Carry the floor instead. */
++        carry = word / base - (word % base < 0);
++    }
++    return carry < 0;
++}
++
++static int64_t xstat_bin(double x, double lo, double hi, double span, int64_t bins) {
++    double ratio, position;
++    int64_t edge;
++    if (x <= lo || bins == 1) return 0;
++    if (x >= hi) return bins - 1;
++    ratio = isfinite(span) ? (x - lo) / span :
++        (x / 2.0 - lo / 2.0) / (hi / 2.0 - lo / 2.0);
++    position = ratio * (double)bins;
++    edge = (int64_t)(position + 0.5);
++    /* Bound rounding from the subtractions, division and multiplication.
++     * This only selects the exact comparison, it never snaps a sample. */
++    if (edge > 0 && edge < bins &&
++        fabs(position - (double)edge) <= 8.0 * DBL_EPSILON * (double)bins)
++        return edge - xstat_before_edge(x, lo, hi, bins, edge);
++    return position >= (double)bins ? bins - 1 : (int64_t)position;
++}
++
+ xvalue *xstat_histogram(xvalue *values, int64_t bins) {
+     double *a;
+     int64_t *counts;
+@@ -805,17 +858,7 @@
+         return xrtValueNull();
+     }
+     for (i = 0; i < n; ++i) {
+-        long long bin;
+-        if (span == 0) {
+-            bin = 0;
+-        } else {
+-            /* 极值相减可能溢出；等比例缩半后再定位箱位。 */
+-            double ratio = isfinite(span) ? (a[i] - lo) / span :
+-                (a[i] / 2.0 - lo / 2.0) / (hi / 2.0 - lo / 2.0);
+-            bin = (long long)floor(ratio * (double)bins);
+-            if (bin >= bins) bin = bins - 1;
+-            if (bin < 0) bin = 0;
+-        }
++        int64_t bin = xstat_bin(a[i], lo, hi, span, bins);
+         counts[bin] += 1;
+     }
+     xrtFree(a);
+diff --git a/extlibs/statistics/test/allocations.xl b/extlibs/statistics/test/allocations.xl
+--- a/extlibs/statistics/test/allocations.xl
++++ b/extlibs/statistics/test/allocations.xl
+@@ -36,20 +36,30 @@
+     assert triggered and memoryError and not valueError
+     assert statistics.min(values) == 1
+ 
+-    // 非法箱数应在复制输入前拒绝；预留一次分配给 XRT 错误对象。
+-    memoryError = false
+-    valueError = false
+-    assert failAfter(1)
+-    try
+-        statistics.histogram(values, 0)
+-    catch MemoryError e
+-        memoryError = true
+-    catch ValueError e
+-        valueError = true
++    // C verifies rejection before input allocation. XLang also materializes
++    // the exception. The second allocation must preserve the first value error.
++    for budget in range(3)
++        memoryError = false
++        valueError = false
++        triggered = false
++        assert failAfter(uint64(budget))
++        try
++            statistics.histogram(values, 0)
++        catch MemoryError e
++            memoryError = true
++        catch ValueError e
++            valueError = true
++        finally
++            triggered = failTriggered()
++            failClear()
++        end
++        if budget == 0 then
++            assert triggered and memoryError and not valueError
++        else
++            assert valueError and not memoryError, "invalid bins must precede input allocation"
++            assert triggered == (budget == 1), "unexpected XLang error allocation count"
++        end
++        assert statistics.histogram(values, 2)[0] == 1, "histogram must recover after rejection"
+     end
+-    triggered = failTriggered()
+-    failClear()
+-    assert valueError and not memoryError and not triggered, "invalid bins must precede input allocation"
+-    assert statistics.histogram(values, 2)[0] == 1, "histogram must recover after rejection"
+     return 0
+ end
+diff --git a/extlibs/statistics/test/boundaries.xl b/extlibs/statistics/test/boundaries.xl
+--- a/extlibs/statistics/test/boundaries.xl
++++ b/extlibs/statistics/test/boundaries.xl
+@@ -120,6 +120,13 @@
+     assert fitOverflowRejected, "non-finite slope must be rejected"
+     var buckets = statistics.histogram(extremes, 2)
+     assert buckets[0] == 1 and buckets[1] == 1, "extreme histogram bins"
++    // 29/100 rounds down. Only an exact boundary is assigned to its right.
++    var exactBins = statistics.histogram([0, 29, 100], 100)
++    assert exactBins[28] == 0 and exactBins[29] == 1 and exactBins[99] == 1
++    var nearBins = statistics.histogram([-1.0, -1e-30, 0.0, 1.0], 2)
++    assert nearBins[0] == 2 and nearBins[1] == 2
++    var wideBins = statistics.histogram([-1.7e308, -1.0, 0.0, 1.7e308], 2)
++    assert wideBins[0] == 2 and wideBins[1] == 2
+     bool overflowRejected = false
+     try
+         statistics.sum([1e308, 1e308])
+diff --git a/extlibs/statistics/test/test_statistics.c b/extlibs/statistics/test/test_statistics.c
+--- a/extlibs/statistics/test/test_statistics.c
++++ b/extlibs/statistics/test/test_statistics.c
+@@ -196,6 +196,34 @@
+     return 0;
+ }
+ 
++/* A boundary belongs to its right bin, its predecessor to the left. */
++static int test_histogram_edges(void)
++{
++    const double scales[] = {0x1p-1074, 0x1p-1022, 1.0, 0x1p+1017};
++    size_t k;
++    for (k = 0; k < sizeof(scales) / sizeof(scales[0]); ++k) {
++        const double scale = scales[k];
++        xvalue *values = xrtValueArray();
++        xvalue *buckets;
++        int64_t i;
++        CHECK(values != NULL);
++        for (i = 0; i <= 100; ++i)
++            CHECK(xrtValueArrayAppendNew(values, xrtValueFloat((double)i * scale)));
++        for (i = 1; i < 100; ++i)
++            CHECK(xrtValueArrayAppendNew(values, xrtValueFloat(nextafter((double)i * scale, 0.0))));
++        buckets = xstat_histogram(values, 100);
++        CHECK(buckets && xrtValueCount(buckets) == 100);
++        for (i = 0; i < 100; ++i) {
++            int64_t count = 0;
++            CHECK(xrtValueGetInt(xrtValueArrayAt(buckets, i), &count));
++            CHECK(count == 2);
++        }
++        xrtValueRelease(buckets);
++        xrtValueRelease(values);
++    }
++    return 0;
++}
++
+ /* 箱数固定时，中间计数不应为每个样本反复分配 xvalue。 */
+ static int test_histogram_allocation_bound(void)
+ {
+@@ -257,6 +285,7 @@
+     CHECK(test_integer_reference() == 0);
+     CHECK(test_pair_reference() == 0);
+     CHECK(test_histogram_allocation_bound() == 0);
++    CHECK(test_histogram_edges() == 0);
+ 
+     CHECK(values && empty && append_numbers(values, numbers, 8));
+     CHECK(xstat_count(values) == 8);

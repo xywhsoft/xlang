@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localStatisticsHistogram": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-statistics-histogram-20261228.json",
+    "provenanceSha256": "bd53699c1a4c3386d84d23668449750a039929281fea9320051b4a7d4e5e47ca",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localDinoXfeatBindings": {
     "date": "2026-12-28",
     "platform": "win_x64",

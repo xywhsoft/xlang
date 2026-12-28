@@ -1,0 +1,303 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/statistics-audit",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "before": "3b2db9dda31d9f15fd0ac396a02b7396e7b0180941ea5e11382c0ff9f7186f7b",
+  "after": "0908384e6e3aa909c0d2e8b28907c3d52c4de1e423eb6e14d6bd14a95e5afc80",
+  "changed": {
+    "extlibs/statistics/statistics_native.c": [
+      "753c2adc061d900b60f458811ba4f2e759d3264a81e58e4808aaf6614272827e",
+      "0c3652169ffff8ea355e9c72197797ca9811ee24887020febaab17109f199438"
+    ],
+    "extlibs/statistics/test/allocations.xl": [
+      "3da2766d44962e89c6477cc9b7536f2032bf4930cc16d5d93fbddbf601323ac9",
+      "9342da7553b2489152a13b1923765d89fd76d03674bbc35c8f168adff061c3e6"
+    ],
+    "extlibs/statistics/test/boundaries.xl": [
+      "971ce4e201fbbc6af1ef66aefe28b97bddc5af08614f006ddc55bdb7e6966193",
+      "10343ed71ce7b997851f33fd0edd69774431cdb6e8793b4fb8f499ee1d715b6b"
+    ],
+    "extlibs/statistics/test/test_statistics.c": [
+      "c742009d148fa3218074b46848e880a233b3c6e5a9d05c96ff2b3fa4fefb46e4",
+      "57bf6d0dd4eeecb8ab8f298124988fc9583e32586818c7db74531be93c64a33b"
+    ],
+    "extlibs/statistics/README.md": [
+      "5461d719e1348705ed157a6437b40ad169644d8df570c4a49afce8a4b244808c",
+      "b409f143d79cf75926b1a546bdf4e592aee708b70d99e54840a23f13c58bd891"
+    ]
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/cases/extlib_statistics.xl": "85f1a991d76b763997b9b77ebb07a72383c4ece3f5118918b41713921c2a7c7b",
+    "release/win_x64/examples/extlibs/algo/statistics.xl": "f375e7a567d531722a665241efc2a5c0c9693f667b6f460163cb4f698589e3f3",
+    "release/win_x64/include/xl_value_read.h": "dc24f4959669e7004aa9043f26bc53f4beb40ed5c9c1120c9c5a5087b8e63b37",
+    "release/win_x64/include/xrt_decl.h": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "dev/extlib_blockers/statistics_math_native_collision.xl": "6d0b6fad3849bc5816fc325f1357306f7ad5f7ed3ea68447be9b0c747b60c833",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf"
+  },
+  "lessons": {
+    "examples/learn/extlibs/statistics/01_mean_and_median.xl": {
+      "sha256": "91d255cec5ca02e835d04df4a85f02e166d4341c09d7d8f3429fae5f78038e8d",
+      "stdout": "8.0\n5.0",
+      "normal": "52e4aac5323dc8deeb43dbf5ef2885aaee351291995c93ad19e226fd030c7964",
+      "rebuilt": "52e4aac5323dc8deeb43dbf5ef2885aaee351291995c93ad19e226fd030c7964"
+    },
+    "examples/learn/extlibs/statistics/02_read_percentiles.xl": {
+      "sha256": "24359c4c6cc9b3f9fd7b4eeff7fc1e61186a2cee736c8751056d9e67d15a919b",
+      "stdout": "30.0\n40.0",
+      "normal": "d0d4834b6cddcf687ff56792491ce88ae2f75f76c1a580f74821e8dc093f0991",
+      "rebuilt": "d0d4834b6cddcf687ff56792491ce88ae2f75f76c1a580f74821e8dc093f0991"
+    },
+    "examples/learn/extlibs/statistics/03_count_and_sum.xl": {
+      "sha256": "4ac286355735758d7e4b67321c444cba4d4bafd754e884e3bb94b86beb6449b5",
+      "stdout": "4\n32.0",
+      "normal": "ab4252e4ab6404a9ca17a3be5c106b0dc2fefe5ba22a9e0afebf3012c6910745",
+      "rebuilt": "ab4252e4ab6404a9ca17a3be5c106b0dc2fefe5ba22a9e0afebf3012c6910745"
+    },
+    "examples/learn/extlibs/statistics/04_endpoints.xl": {
+      "sha256": "fb6007a7f932ebb7717d7ed28ed7be58827207952c764c5312add6ae7d5c56bc",
+      "stdout": "2.0\n20.0\n18.0",
+      "normal": "9f40633dd431e8ea4e23a8ae39165a45a8881fe2b4e38ede9453dc29c3bb91ce",
+      "rebuilt": "9f40633dd431e8ea4e23a8ae39165a45a8881fe2b4e38ede9453dc29c3bb91ce"
+    },
+    "examples/learn/extlibs/statistics/05_most_common.xl": {
+      "sha256": "02c820d75cf0395c7057c9e11f1e6a5bc7cc2e4172337f84cb7410081e44de87",
+      "stdout": "4.0\n5.0",
+      "normal": "198ee9c86521d77cd8fc39168fdd784af9aeab7352a7ca05c0bf8d5b6b07e7c4",
+      "rebuilt": "198ee9c86521d77cd8fc39168fdd784af9aeab7352a7ca05c0bf8d5b6b07e7c4"
+    },
+    "examples/learn/extlibs/statistics/06_interpolate_percentile.xl": {
+      "sha256": "dde124cd9dca654776d60372ea00fe5538912965f9657c41a247717b519c13c8",
+      "stdout": "1.0\n1.75\n4.0",
+      "normal": "45e03c799a898648f150ed79df820228595d2167abda1e5381496be44b8f6c2b",
+      "rebuilt": "45e03c799a898648f150ed79df820228595d2167abda1e5381496be44b8f6c2b"
+    },
+    "examples/learn/extlibs/statistics/07_interquartile_range.xl": {
+      "sha256": "28682fc0188d0e3a3ebb711657489f80d049a087af515cb31556ef3def1eb64c",
+      "stdout": "1.75\n2.5\n3.25\n1.5\ntrue",
+      "normal": "97679dc337e0d47dd168c67dc371eccf92cf8a4e0f33f369e1ec7aa74c5d5f89",
+      "rebuilt": "97679dc337e0d47dd168c67dc371eccf92cf8a4e0f33f369e1ec7aa74c5d5f89"
+    },
+    "examples/learn/extlibs/statistics/08_histogram.xl": {
+      "sha256": "ca0ddcb16d29044feee92e9d7992ce89622599934e9d781bed61378c6e0e9401",
+      "stdout": "3\n1\n1\n5",
+      "normal": "f81df0b0dcbbcfd89f000653fce57984189043e413a01e624785ab7ba7e2cd8e",
+      "rebuilt": "f81df0b0dcbbcfd89f000653fce57984189043e413a01e624785ab7ba7e2cd8e"
+    },
+    "examples/learn/extlibs/statistics/09_mean_absolute_deviation.xl": {
+      "sha256": "9c6a5d9776ff5226e9e845a6bd20a2a4370c1765e65525fb1a090d5e47648c0a",
+      "stdout": "6.0\n5.6",
+      "normal": "84d2ddcb9800424ada598edd9d90a8f9510ec4b093d6c50c2278e1f0ce153a8f",
+      "rebuilt": "84d2ddcb9800424ada598edd9d90a8f9510ec4b093d6c50c2278e1f0ce153a8f"
+    },
+    "examples/learn/extlibs/statistics/10_variance.xl": {
+      "sha256": "92607de9e21a7e8f3528d24669f7422f7701872682597ba508c9207a5d31c3b6",
+      "stdout": "1.0\n2.0",
+      "normal": "5287b2e8b45923a8b3d3f7a56abfa4f34baa4812cdd8184f85f93c990c40b878",
+      "rebuilt": "5287b2e8b45923a8b3d3f7a56abfa4f34baa4812cdd8184f85f93c990c40b878"
+    },
+    "examples/learn/extlibs/statistics/11_standard_deviation.xl": {
+      "sha256": "cec32e610bf289b23d9099e7ff89d43730a4e7fc981e77de7ac1b314466547ef",
+      "stdout": "4.0\n2.0\n2.14",
+      "normal": "a961801094c949dd12a0dad55094ce9efa683b02d53787ac27f2e94e0c735784",
+      "rebuilt": "a961801094c949dd12a0dad55094ce9efa683b02d53787ac27f2e94e0c735784"
+    },
+    "examples/learn/extlibs/statistics/12_sample_size.xl": {
+      "sha256": "dff76630f2e59bf20c04944dc64099ffa8b01e7b03f5e332c805dc83d1a29a30",
+      "stdout": "0.0\nneed two samples",
+      "normal": "d7dda05ad9aedab838fa868e257ff888152237177d0acb40c4c58ac267ef64cd",
+      "rebuilt": "d7dda05ad9aedab838fa868e257ff888152237177d0acb40c4c58ac267ef64cd"
+    },
+    "examples/learn/extlibs/statistics/13_growth_factors.xl": {
+      "sha256": "86dc4cd0874c64ecc4170eee7f25a260a1aca73caa1efbbf947128eb3655916d",
+      "stdout": "4.0\n16.0",
+      "normal": "8bf71da14a4c22957e6b3201689783f6cc29d3afcb8d0b01a4cbe28378c31272",
+      "rebuilt": "8bf71da14a4c22957e6b3201689783f6cc29d3afcb8d0b01a4cbe28378c31272"
+    },
+    "examples/learn/extlibs/statistics/14_average_speed.xl": {
+      "sha256": "b7f5f160a06a21b2a379b498f1de7763bea60bfc1a19cd5288f5daf7ffe3603a",
+      "stdout": "40.0\n45.0",
+      "normal": "de76a56e7a86669d08494ee62cee56e0fc0bf098f21f507bee5a0e99914762b6",
+      "rebuilt": "de76a56e7a86669d08494ee62cee56e0fc0bf098f21f507bee5a0e99914762b6"
+    },
+    "examples/learn/extlibs/statistics/15_covariance.xl": {
+      "sha256": "2d09101aa29557e8e67c5664cb3032e93e95ba517247ac41c99772393ab710b3",
+      "stdout": "4.0\n5.0",
+      "normal": "1dd16bc766f7bcf28a7b528625f43451f84f1e21563bf6e5d32166efbc8945d9",
+      "rebuilt": "1dd16bc766f7bcf28a7b528625f43451f84f1e21563bf6e5d32166efbc8945d9"
+    },
+    "examples/learn/extlibs/statistics/16_correlation.xl": {
+      "sha256": "74caaab85706fe1fbaa118ae71f34b5ea817438eb9ac780acca798d4b668ea91",
+      "stdout": "1.00\n-1.00",
+      "normal": "2e514dc0206cbc6ed2376edf723a08f8e285507f573e0f2244ee7b1568eb7938",
+      "rebuilt": "2e514dc0206cbc6ed2376edf723a08f8e285507f573e0f2244ee7b1568eb7938"
+    },
+    "examples/learn/extlibs/statistics/17_linear_fit.xl": {
+      "sha256": "f44e85714a5fc8d467356315b59171f564584a0a1d02011fa75d272871867e02",
+      "stdout": "2.0\n3.0\n11.0",
+      "normal": "b61e9f87eaa3cf2ef9da2a88d666c208d0e90e5173e271566826156403928abb",
+      "rebuilt": "b61e9f87eaa3cf2ef9da2a88d666c208d0e90e5173e271566826156403928abb"
+    },
+    "examples/learn/extlibs/statistics/18_match_pairs.xl": {
+      "sha256": "ec8723a68c6bf1f778c7bd892d0f1e331326782d504678337482319e41316cb9",
+      "stdout": "different lengths\nconstant column",
+      "normal": "2c2162134d2ce33135c9dab86db934296a5ba96e384bc45c2d9735bd7c5f9464",
+      "rebuilt": "2c2162134d2ce33135c9dab86db934296a5ba96e384bc45c2d9735bd7c5f9464"
+    }
+  },
+  "windows": {
+    "before": {
+      "report": "before/run_8b2219796e00429ba8c2e9bc96850edb.json",
+      "reportSha256": "2535940af4fcfaebcabf0a82e6e7c84cb8e5a13cc2b1e9ed2a90f90a7d6b4b94",
+      "checks": 70,
+      "inputs": 54,
+      "changed": 0,
+      "exit": 1,
+      "log": "66988e5cc00576f12d6d611868f1f441705d334eac87931435b376936e9dc578",
+      "seconds": 155.594
+    },
+    "repaired": {
+      "report": "repaired/run_253c2377b5b34972ab8e34e1b4228fe2.json",
+      "reportSha256": "142dd1ec288df88f5073efe59b833da08f3647ce432def8c5fd93aba31db4583",
+      "checks": 96,
+      "inputs": 54,
+      "changed": 0,
+      "exit": 0,
+      "log": "237e0fe39a6e29dda25dd57397926a35cfb119e7d755d98d1f219e8c3069c327",
+      "seconds": 198.75
+    },
+    "source": {
+      "report": "source/run_4d0e38315c6443ea85c4f74905d9021b.json",
+      "reportSha256": "68f2827e025c732a03b07cc55f79f08dd089c3d8c984d325271114f0cce55ba6",
+      "checks": 96,
+      "inputs": 54,
+      "changed": 0,
+      "exit": 0,
+      "log": "3a4020377797d9414e4e66328494a04cdbeb58cb9011514325a3963692596a6a",
+      "seconds": 193.594
+    },
+    "installed": {
+      "report": "installed/run_3efbc65244ba4a27a563bd93529ac10d.json",
+      "reportSha256": "02fa15d119bbfa7982a80b12009e52ef31f558b363c2e262c584a10197573c40",
+      "checks": 96,
+      "inputs": 54,
+      "changed": 0,
+      "exit": 0,
+      "log": "a4948b8f9e8e34c7c71d823eb2d01e47fb6e4c0c385df43e82da5153bcab479b",
+      "seconds": 223.641
+    },
+    "config": "PowerShell 7 package script. before: old installed tree. repaired: isolated copy. source: rebuilt toolchain on an identical package. installed: in place. Original toolchain unless otherwise stated."
+  },
+  "catalog": {
+    "catalog": "3bb1b97e9fbe000131653c900e1fc24fba767b6198b1885e0300bd8de1915c19",
+    "index": "fa471bea18223a71f65a66303cd408eed81818c01a901c0b3da38ae188ca9d6b",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/statistics/README.md"
+    ]
+  },
+  "scope": "Keep the public statistics interface. Compare finite binary64 histogram samples with equal-width edges exactly near ties. Test the invalid-bin exception through both allocation failures, recovery and first success.",
+  "faults": {
+    "sha256": "d7cf8972dcfe5ce3e4cf5dfd65b331e89e3d3ea1fdcf59de74c537f17e870563",
+    "stdout": "0 0 true true false\n0 1 true false true\n0 2 false false true\n1 0 true true false\n1 1 true true false\n1 2 false false true\n2 0 true true false\n2 1 true true false\n2 2 true true false\n2 3 true true false\n2 4 true true false\n2 5 true true false\n2 6 true true false\n2 7 false false false",
+    "resultSha256": "782eee31a167b573c0b6ef5dee085e018792d5719f040b7c2d7de22860643c9d",
+    "description": "The C guard already separately checks rejection before sample allocation. The first Windows failure was the 70th check, allocations.xl. Fail-after(1) also fires during XLang exception handling. Require MemoryError at 0, the original ValueError at 1 and 2, and no fault at 2. Verify recovery each time."
+  },
+  "edges": {
+    "original-edges": {
+      "sha256": "bee09c326baed5f1afaedff7c6c72b7d6a7f1830d4f58aed61bcbafb5c01603e",
+      "stdout": "1\n0\n1\n3\n1\n3",
+      "resultSha256": "6cdd9a3f10190bb702d413d6c096f8bf01a03fd2a2ae2f4f8d51661d96c683dc"
+    },
+    "proposed": {
+      "sha256": "bee09c326baed5f1afaedff7c6c72b7d6a7f1830d4f58aed61bcbafb5c01603e",
+      "stdout": "0\n1\n2\n2\n2\n2",
+      "resultSha256": "dd16e8d5571eeda9327d84cd1a0b7f41ce155870171e2329fa73e9ad34967112"
+    },
+    "description": "XLang JIT and standalone counts in bins 28,29 of [0,29,100], then both bins for [-1,-1e-30,0,1] and [-1.7e308,-1,0,1.7e308]."
+  },
+  "reference": {
+    "path": "dev/extlibs/qualification/statistics_histogram.py",
+    "sha256": "c64e1f7fd8a88bd8bbf76c9010e40155893a9a06f43593cdecc96bb61342ac4a",
+    "initialScript": "ebce75e9d7b75d4d89756011de9e9519cfd4057cfe6acb8350c2fba53255f778",
+    "compiler": "GCC C11 -O2 -Wall -Wextra -Werror, Windows x64",
+    "cases": 24709,
+    "method": "Feed the public xstat_histogram interface exact binary64 triples. Subtract endpoints and compare each remaining bin to a Python Fraction quotient. The checked-in script adds the Linux feature define used in check.sh on non-Windows systems.",
+    "before": {
+      "failures": 2638,
+      "exit": 1,
+      "log": "509339bebcf3ab3a82ed8aac53b2f25af853bd67777c9add3807757e6c34be28",
+      "seconds": 24.937
+    },
+    "fixed": {
+      "failures": 0,
+      "exit": 0,
+      "log": "a45025affb2e5d07f895bb305c236219c0a98d58ed8e1c714e24bb62c8cac3e5",
+      "seconds": 25.125
+    },
+    "installed": {
+      "failures": 0,
+      "exit": 0,
+      "log": "a45025affb2e5d07f895bb305c236219c0a98d58ed8e1c714e24bb62c8cac3e5",
+      "seconds": 26.609
+    }
+  },
+  "limitations": [
+    "The result is based on binary64 samples after conversion. No exact rounding claim for other statistics or arbitrary decimal inputs.",
+    "Global delivery verification still detects the existing installed xl.exe hash difference. No compiler replacement or external publication."
+  ],
+  "linux": {
+    "platform": "Linux x64, offline QEMU TCG",
+    "status": "Partial verification only. End-to-end gate is tracked separately.",
+    "manifest": "de51e3b60e5cfe2682c610296c5d2edcd47af525fb757ed23d0289b439b6d2b3",
+    "inputs": 703,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "verifier": "514a754e75e4836097b4098ccec15189224dd6a4b88e5ba45b1d1ce005b5c042",
+    "retry": "The first test image lacked xl_value_read.h and failed before executing any test. Added the matching header to the image. Package inputs unchanged. Only the guest script copy extends the timeouts and enables shell tracing.",
+    "firstAttempt": {
+      "manifest": "9c1d68ce499e607464bdc9b62b7133b1969c7589b6b86a510d26b8398c22460a",
+      "log": "24d4eb47c181f27110ecdc0920d15fafd85972a689e765d58c5575c5efe217a9",
+      "gate": 1,
+      "phases": 0
+    },
+    "verifiedPrefix": 23,
+    "checks": [
+      "statistics translation: 160 checks, 0 failures",
+      "statistics harmonic: 2019 cases, 14217 checks, 2 OOM, 0 failures",
+      "statistics Fraction oracle: 1024 cases, 10240 results, 0 failures",
+      "statistics harmonic oracle: 3043 records, 3040 finite, 3 rejected, 3 controls, PASS",
+      "statistics harmonic oracle: 3043 records, 3040 finite, 3 rejected, 3 controls, PASS"
+    ],
+    "traceBeforePhase24Sha256": "8bf6998f0e4e1b73f68934df2c8ed4c9c5074b1f942154de952542eb5b9ea124"
+  },
+  "patches": {
+    "dev/extlibs/statistics-histogram/package.patch": "f6f6a3a8b698fe07d4ca7b99ee1756584aa2425e3583174b8949c1501b8db3a0"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}
