@@ -6,7 +6,7 @@
 
 ### Windows 892 试用版
 
-[Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xlang-xrt25-windows-x64-892-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xrt25-892.html) · [核验记录](#2026-12-28-windows-892-试用包) · [模块和迁移](#2026-12-28-windows-892-的模块和旧包迁移) · [性能对照](#2026-12-28-windows-892-版的-158-组性能对照) · [模型包迁移指南](xrt-model-4-migration.md)
+[Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xlang-xrt25-windows-x64-892-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xrt25-892.html) · [核验记录](#2026-12-28-windows-892-试用包) · [模块和迁移](#2026-12-28-windows-892-的模块和旧包迁移) · [性能对照](#2026-12-28-windows-892-版的-162-组性能对照) · [模型包迁移指南](xrt-model-4-migration.md)
 
 [IDE 本机预览说明](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/README.md) · [可编辑的范例](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/lessons) · [IDE 运行结果](#2026-12-28-windows-892-的-ide-预览)
 
@@ -365,9 +365,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 892 装包清单](../dev/release-materials/provenance/xrt-trial892-20261228.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-28-windows-892-版的-158-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,117、208 个 `.xl` 文件，包含辅助代码。
+独立范例按 [Windows 892 装包清单](../dev/release-materials/provenance/xrt-trial892-20261228.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-28-windows-892-版的-162-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。每种链接方式单独计数。25 个包的 `src`、`test`、`bench` 目录分别有 183、1,117、208 个 `.xl` 文件，包含辅助代码。
 
-用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-892-20261228.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
+用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-892-reuse-20261228.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -396,7 +396,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 4 | [xssh](../lib/bindings/xssh/README.md) |  | 586 | 146 | 4/4 | 已核对 586 个原生函数，语言层覆盖线格式、编解码、通道管理、回复队列、消息、收发、终端参数、通道请求、多通道集合、传输层消息、KEXINIT、传输状态、更新策略、传输对象、公钥、指纹、主机记录检查、密钥交换、认证消息、资源限制、认证方法、认证会话、转发报文、连接会话、统一会话核心、TCP 传输、TCP 会话、会话读取器、OpenSSH 密钥容器、客户端核心、双向流式会话、事件驱动客户端、客户端通道、会话请求、异步等待、入站连接接管和主机名拨号的全部 586 个函数、451 个常量。完整性能验证、旧包替换和正式交付待完成。[客户端拨号验收记录](../dev/release-materials/provenance/xrt-ssh-client-dial-candidate-20261220.json) |
 | 4 | [xtp](../lib/bindings/xtp/README.md) | `xws`, `xrudp` | 42 | 27 | 4/4 | 已映射 42/42 个原生函数、6 个内联函数、72 个常量。TCP、TLS、WebSocket、XRUDP 写入均已有用例。TLS 的网络线程切换成本仍待优化。[双平台候选记录](../dev/release-materials/provenance/xrt-xtp-tls-candidate-20261219.json) |
 | 5 | [xllm](../lib/bindings/xllm/README.md) |  | 78 | 57 | 6/8 | 4.0 支持[流中断诊断](../lib/bindings/xllm/examples/stream_receipt.xl)、[本机交换回调](../lib/bindings/xllm/examples/offline_exchange.xl)、[预算与请求条件](../lib/bindings/xllm/examples/request_conditions.xl)和[检查点](../lib/bindings/xllm/examples/checkpoint.xl)。模型客户端负责提交请求。 |
-| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 94 | 71 | 0/4 | 4.0 有 92 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
+| 5 | [xllm-session](../lib/bindings/xllm-session/README.md) | `xllm` | 94 | 71 | 4/8 | 4.0 有 92 项独立函数和两项与 XLLM 共用的估算函数。会话管理历史、快照、预算和压缩。见[一次离线问答](../lib/bindings/xllm-session/examples/bind_request.xl)和[轮次限制](../lib/bindings/xllm-session/examples/round_limit.xl)。 |
 | 5 | [xwork](../lib/bindings/xwork/README.md) | `xllm-session`, `xhttp-client` | 217 | 92 | 4/4 | 4.0 支持[草稿恢复](../lib/bindings/xwork/examples/recover_draft.xl)、[工具执行器](../lib/bindings/xwork/examples/executor_session.xl)、[技能目录](../lib/bindings/xwork/examples/skill_catalog.xl)、[中断恢复](../lib/bindings/xwork/examples/finish_interrupted.xl)和[模型重连](../lib/bindings/xwork/examples/reconnect_model.xl)。 |
 
 `xjwt` 已将静态归档和平台动态库纳入同一安装包。Windows 和 Linux 在隔离运行树验证三种选择模式的五组 JIT 与独立 AOT 合同、两个教学示例，并由原生宿主加载、调用和卸载两种下游共享模块。默认 JIT 使用动态库，默认 AOT 使用静态归档；所选产物缺失或 ABI 不匹配时报告错误。正式运行树安装仍待验收。 [接口及成本回执](../dev/release-materials/provenance/xrt-xjwt-api-and-cost-candidate-20261204.json) · [源码交付候选回执](../dev/release-materials/provenance/xrt-xjwt-source-delivery-20261204.json) · [动态交付候选回执](../dev/release-materials/provenance/xrt-xjwt-dynamic-candidate-20261204.json) · [统一安装包回执](../dev/release-materials/provenance/xrt-xjwt-unified-native-candidate-20261204.json)
@@ -8016,3 +8016,11 @@ Linux x86-64 虚拟机中，5 个范例和 7 个测试通过 JIT 和独立程序
 四种操作的重分配中位数均为 0。复用配置降低了耗时与分配次数。状态名写入缓冲区省去了一次分配，本轮用时却高于直接获取字符串。缓冲区和复用配置均在计时前准备。
 
 新版报告用 `workloadVersion` 区分场景清单，25 包完整清单增至 162 组。对原有 158 组报告复核时，470 个结果文件的大小和修改时间保持不变，分配统计与原报告一致。355 项工具测试通过。另与 XRT `7f48c769` 核对，25 个包和 50 个头文件均与锁定版本一致。
+
+## 2026-12-28 Windows 892 版的 162 组性能对照
+
+[逐组结果和原始文件索引](../dev/release-materials/provenance/xrt-bench-892-reuse-20261228.json) · [会话性能的四种操作](#2026-12-28-会话性能的四种操作) · [各包统计](#产品与首轮工作顺序)
+
+在 892 版上重新测量了 25 个包的 162 组场景。每组运行 7 对独立进程，每个进程执行一次初始调用和 128 次热调用。复算 49 个程序的 2,268 份记录后，113 组 XRT 分配和重分配中位数与 C 一致，49 组有额外分配。
+
+这次对同一套 892 版 SDK 重新测量，未复用先前的进程结果。新增的状态缓冲区、原地重置配置各测静态和动态两种链接方式，四组分配和重分配中位数均为 0。在原有 158 组中，分配中位数变化限于 XWS-Server 的 4 组本机回环测试。直接分发的两组样本从略低于 C 变成略高于 C，差异受回环调度影响。分配一致不能证明耗时一致。
