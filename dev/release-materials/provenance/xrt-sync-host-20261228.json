@@ -1,0 +1,92 @@
+{
+  "scope": "Check generated synchronous callback requirements independently from package imports before an XRT upgrade.",
+  "unitTests": 31,
+  "entry": "xl6SyncCallbackBeginDirectV1",
+  "windows": {
+    "accepted": "xrt-trial896-20261228.json",
+    "callbacks": [
+      "xl6SyncCallbackBeginV1"
+    ],
+    "packageRuntimeSymbols": 69,
+    "nativePackages": 24,
+    "unchangedInputs": {
+      "default": {
+        "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+        "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+        "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+        "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+      },
+      "matched": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+      },
+      "kit": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371",
+      "script": "101fad6370fe24fc1d66a027145b5802c56a49dc9bdec83455dd6703c3b3aa95"
+    },
+    "priorDefaultRejected": true
+  },
+  "linux": {
+    "guest": "QEMU TCG x86-64",
+    "packages": [
+      "xacme",
+      "xws",
+      "xws-group"
+    ],
+    "packageRuntimeSymbols": 36,
+    "pairs": {
+      "old": {
+        "compiler": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29",
+        "runtime": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "callbacks": [
+          "xl6SyncCallbackBeginV1"
+        ]
+      },
+      "current": {
+        "compiler": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+        "runtime": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+        "callbacks": [
+          "xl6SyncCallbackBeginV1",
+          "xl6SyncCallbackBeginDirectV1"
+        ]
+      },
+      "legacy": {
+        "compiler": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29",
+        "runtime": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+        "callbacks": [
+          "xl6SyncCallbackBeginV1"
+        ]
+      },
+      "mixed": {
+        "compiler": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+        "runtime": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "missing": "xl6SyncCallbackBeginDirectV1"
+      }
+    }
+  },
+  "limits": [
+    "Reads the export tables of the adjacent compiler and runtime libraries. Does not execute mismatched pairs.",
+    "The Windows trial used in this receipt predates direct calls. The mixed library pairs here were checked with the Linux binaries."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "preflight645/tests2.txt": "ee2265284c5c8c60a766538b82478c6d1b1d0411abe021681c4330574b6e98cd",
+    "preflight645/check.py": "9f4acd8b3b0ff241413ea62f8f65cb6b0e80fcb053e7539420ff1acd51f36a66",
+    "preflight645/host1/inputs.json": "ef9cf408ac404ffc033a8a60974ed0d710bc519d3cdd1f9e5f30b04a6bf74b65",
+    "preflight645/host1/matched/host.json": "45c200f02b4d2cbba90a59a41c5d35e546953cd38e41e634d4beb21cf01241ec",
+    "preflight645/host1/matched.log": "d56ce53df9eb1f35cbdf8e80796bf2f9a5f772b39ea96561aae53bf6dc354ae0",
+    "preflight645/host1/default.log": "829dd4e34a78d5d79015da5f5526a5b74ff30135c332bbf8d5c4f326b39bce51",
+    "preflight645/host1.log": "eba09d4194251df5beda4638ddc20e743ab69ed1b0985f44c62d57fbd01c8676",
+    "pass25e-469/prepare.py": "09bf2b604ccac3766f268b778ccf3120359c75119547e12cfa31bf4c58ac2a0e",
+    "pass25e-469/start": "c21036391cef4122f183d3e0dbb9a0945f2990f4108816c05794a19a60716cfb",
+    "pass25e-469/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-469/guest.py": "6e1fe6972502ae4ce54b554d2d5e29c26cd953811855694572652cb5c6d5d9a3",
+    "pass25e-469/pinned.json": "c3d7bf873f81b4f3f52b460006da6121fe818a0ad872089885898d1ebbe4678e",
+    "pass25e-469/preflight.log": "31a30bb9fac23ea6cc73e999874d0ad4000294feb417d55d277ff062cd2aad9d"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_upgrade.py": "101fad6370fe24fc1d66a027145b5802c56a49dc9bdec83455dd6703c3b3aa95",
+    "tools/test_check_xrt_upgrade_host.py": "5975e13831ce368a4398775fbe4f2bb6549f1def044db05f513e5a18490ce8fa"
+  }
+}

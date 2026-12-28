@@ -114,6 +114,24 @@ def acme_runtime_symbols(root, artifact):
     return symbols
 
 
+def compiler_callbacks(sdk):
+    """The generated adapter calls these entries, outside the package manifests."""
+    name = "xlc.dll" if os.name == "nt" else "libxlc.so"
+    if not (sdk / name).is_file():
+        return None, []
+    library = member(sdk, name)
+    before = digest(library)
+    exports = set(exports_from_binary(library, sdk, os.environ.copy()))
+    if not exports:
+        raise ValueError(f"cannot read compiler exports from {library}")
+    if digest(library) != before:
+        raise ValueError("compiler library changed during host check")
+    # Keep matched older pairs usable. A compiler without the direct
+    # entry still lowers all synchronous functions to closure calls.
+    entries = ("xl6SyncCallbackBeginV1", "xl6SyncCallbackBeginDirectV1")
+    return before, [key for key in entries if key in exports]
+
+
 def check_host(sdk, packages, names, native_sdks):
     """Match both linkage manifests against the runtime that will execute the lessons."""
     platform = "win_x64" if os.name == "nt" else "linux_x64"
@@ -124,6 +142,7 @@ def check_host(sdk, packages, names, native_sdks):
     exports = set(exports_from_binary(library, sdk, os.environ.copy()))
     if not exports:
         raise ValueError(f"cannot read runtime exports from {library}")
+    compiler_hash, callbacks = compiler_callbacks(sdk)
     required = {}
     incompatible = set(native_sdks) - set(names)
     native_count = 0
@@ -159,6 +178,9 @@ def check_host(sdk, packages, names, native_sdks):
     errors = []
     if issues:
         errors.append("missing runtime exports " + ", ".join(issues))
+    missing = set(callbacks) - exports
+    if missing:
+        errors.append("missing compiler callback exports " + ", ".join(sorted(missing)))
     if incompatible:
         errors.append("native SDK or platform mismatch, restage " + ", ".join(sorted(incompatible)))
     if digest(library) != before or digest(header) != header_hash:
@@ -166,6 +188,7 @@ def check_host(sdk, packages, names, native_sdks):
     if errors:
         raise ValueError(f"{library} " + " / ".join(errors))
     return dict(platform=platform, librarySha256=before, sdkXrtHeaderSha256=header_hash,
+                compilerLibrarySha256=compiler_hash, synchronousCallbackSymbols=callbacks,
                 nativePackages=native_count, runtimeSymbols={k: sorted(v) for k, v in sorted(required.items())})
 
 
@@ -232,6 +255,9 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     library = "xl.dll" if os.name == "nt" else "libxl.so"
     if tools[library] != host["librarySha256"] or tools["include/xrt.h"] != host["sdkXrtHeaderSha256"]:
         raise ValueError("runtime or SDK changed after host check")
+    frontend = "xlc.dll" if os.name == "nt" else "libxlc.so"
+    if tools.get(frontend) != host["compilerLibrarySha256"]:
+        raise ValueError("compiler library changed after host check")
     compiler = runtime / xl.name
     packages = runtime / "extlibs"
     expected = set(XRT_BINDINGS) | set(DEPENDENTS)

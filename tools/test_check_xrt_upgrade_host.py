@@ -111,6 +111,42 @@ class HostRequirementsTests(unittest.TestCase):
             check_kit_host(compiler, kit, out)
         self.assertFalse(out.exists())
 
+    def test_compiler_generated_callbacks_follow_the_installed_compiler(self):
+        library = self.sdk / ("xlc.dll" if os.name == "nt" else "libxlc.so")
+        library.write_bytes(b"compiler")
+        legacy = "xl6SyncCallbackBeginV1"
+        direct = "xl6SyncCallbackBeginDirectV1"
+        compiler = [legacy]
+        runtime = ["common", "static", "dynamic", legacy]
+        self.exports.side_effect = lambda path, *_: compiler if path == library else runtime
+        self.assertEqual(self.check()["synchronousCallbackSymbols"], [legacy])
+        compiler.append(direct)
+        with self.assertRaisesRegex(ValueError, "missing compiler callback exports " + direct):
+            self.check()
+        runtime.append(direct)
+        host = self.check()
+        self.assertEqual(host["compilerLibrarySha256"], digest(library))
+        self.assertEqual(host["synchronousCallbackSymbols"], [legacy, direct])
+        self.assertNotIn(direct, host["runtimeSymbols"])
+        compiler.remove(direct)
+        self.assertEqual(self.check()["synchronousCallbackSymbols"], [legacy])
+
+    def test_reject_unreadable_or_changed_compiler_library(self):
+        library = self.sdk / ("xlc.dll" if os.name == "nt" else "libxlc.so")
+        library.write_bytes(b"compiler")
+        self.exports.side_effect = lambda path, *_: [] if path == library else ["common", "static", "dynamic"]
+        with self.assertRaisesRegex(ValueError, "cannot read compiler exports"):
+            self.check()
+
+        def change(path, *_):
+            if path == library:
+                library.write_bytes(b"changed")
+            return ["common", "static", "dynamic"]
+
+        self.exports.side_effect = change
+        with self.assertRaisesRegex(ValueError, "compiler library changed during host check"):
+            self.check()
+
     def test_both_linkages_and_deduplicated_names(self):
         result = self.check()
         self.assertEqual(result["librarySha256"], digest(self.lib))
