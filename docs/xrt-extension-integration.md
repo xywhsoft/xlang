@@ -38,7 +38,7 @@
 
 [Linux 896 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/xlang-xrt25-linux-x64-896-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-896-版组包和起步范例)
 
-在新目录解压，使用包内的 `./xl`。这一版附 46 节短课和 Markdown 目录。已在 Linux 虚拟机验证说明里的三条运行命令。较新的 WebSocket 子协议判断和 XHTTP 查询追加、快照比较仍需更新的包。
+在新目录解压，使用包内的 `./xl`。这一版附 46 节短课和 Markdown 目录。已在 Linux 虚拟机验证[覆盖全部 25 个包的 28 个范例](#2026-12-29-linux-896-版解压后运行全部-25-个包的代表范例)，其中包括说明里的三条运行命令。较新的 WebSocket 子协议判断和 XHTTP 查询追加、快照比较仍需更新的包。
 
 ### Windows 同步回调试用版
 
@@ -9096,3 +9096,11 @@ XHTTP 的 100 个程序与 XWS-Server 的 8 个程序均通过 JIT 和独立运�
 [两套执行记录和输入摘要](../dev/release-materials/provenance/xrt-runs896-both-20261229.json) · [初版](../dev/release-materials/provenance/xrt-trial896-20261228.json) · [同步回调版](../dev/release-materials/provenance/xrt-trial896-sync-20261228.json)
 
 两套历史版本分别跑完 25 包的 896 个独立范例，每套均重新执行 896 次 JIT、构建并运行 896 个独立程序。每套的 896 个独立映像摘要互不相同。两个版本的所有输出逐项一致，也符合范例预期。每套均核验 1,679 个包内输入与 3 个系统库。这里验证的是程序行为与构建来源，分配次数另看性能对照。
+
+## 2026-12-29 Linux 896 版解压后运行全部 25 个包的代表范例
+
+[运行与链接记录](../dev/release-materials/provenance/xrt-trial896-linux-smoke-20261229.json) · [试用包与核验范围](#2026-12-29-linux-896-版组包和起步范例)
+
+在 Linux x86-64 虚拟机中从归档解压到带中文和空格的目录，清除额外包路径与动态库路径，使用包内的 `./xl` 运行 28 个范例。每个包至少一个。所有 JIT 和独立程序的输出均符合预期，28 个独立映像的摘要互不相同。构建输入中的 785 个包内文件与清单逐项一致，另记录 237 个系统输入。两项 XACME 范例使用常驻组件，其余 26 项实际链接到归档内的 24 个静态库。
+
+这次验证了从归档解压到执行的流程，未覆盖全部 896 个程序或动态库卸载。
