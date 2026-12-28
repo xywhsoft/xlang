@@ -1,0 +1,86 @@
+{
+  "scope": "Windows x64 IDE preview, same GUI and language service as the 900 overload candidate. No change to the default runtime. Bounded hidden task checks with auto diagnostics disabled, local settings, 1280 x 820. Language service checks reused after matching inputs.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-trial901-sync-20261229.json",
+  "preview": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk758/ready1/preview",
+  "files": 3275,
+  "prior": "xrt-desktop900-overloads-20261229.json",
+  "languageService": "xrt-xcron-editor-20261229.json",
+  "inputs": {
+    "server": "8011b826a2ee77d41ef64f53e91b29675fa55e684c7876563c0f11d7f2a02e2d",
+    "compiler": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "packages": "3869258761b81cf5f1ae685cde69bd91c3de03c413251273edcd1fd5514b580c",
+    "catalog": "029da2c6234421faa0fca0f2d901505ff00c8d7c2210efd7d5f806a88e67f9a5"
+  },
+  "checks": {
+    "exercise": {
+      "reuse_callback.xl": "ticks 1",
+      "exercise.xl": "ticks 2"
+    },
+    "tasks": {
+      "reuse_callback.xl": {
+        "example": "reuse_callback.xl",
+        "frames": 83,
+        "sourceSha256": "ed84c5c896d535c8d33811f72c81fddd8e09c74a9d07cdf0189fecbf74a8d5fc",
+        "screenSha256": "2fd069467a0873716c09f1e67662c4aaec51b370390c6d03b208e5fc703afc1c",
+        "taskSha256": "5f3da4f54c7689c793d210d0bd96ed841312ab0100ef2d48ba383f8f43f69ca9",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "poll_scheduler.xl": {
+        "example": "poll_scheduler.xl",
+        "frames": 160,
+        "sourceSha256": "d82b3dea9aaeea30a09b26d4cb4a89c57e760106a094dc3ba69f2df8ec0c9826",
+        "screenSha256": "a2d0604d9340fe0f31d8820c664827339c71e708f42c84efae21bfd30c51484d",
+        "taskSha256": "2b63d090441efb52f7e72ce9f467604ce6a695f87480e4b51a418e18f6a83fdb",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      },
+      "scoped_request.xl": {
+        "example": "scoped_request.xl",
+        "frames": 331,
+        "sourceSha256": "59b17d4b5cd652e9ebec77f8b3e17a9ea817f95d89cb5255bd75815100e24b48",
+        "screenSha256": "52f434b116b310cfc463f06a5f8cff05982bcfaa053d42e4dc56cdb62c47ed3c",
+        "taskSha256": "d49574f2886aab669367df3f3ea381472a976ca243a0c4c8853e68a87d9115be",
+        "stderrSha256": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1"
+      }
+    },
+    "manifest": "ecd01480050428d3dd9a2469432cfb86ebbf4416f45b344b0b5a7916ab2612d7",
+    "commands": 16314,
+    "packages": 25
+  },
+  "programs": 901,
+  "support": 12,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "desk758/ready1/tasks/reuse_callback/view.png": "2fd069467a0873716c09f1e67662c4aaec51b370390c6d03b208e5fc703afc1c",
+    "desk758/ready1/tasks/reuse_callback/stdout.log": "5f3da4f54c7689c793d210d0bd96ed841312ab0100ef2d48ba383f8f43f69ca9",
+    "desk758/ready1/tasks/reuse_callback/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "desk758/ready1/tasks/poll_scheduler/view.png": "a2d0604d9340fe0f31d8820c664827339c71e708f42c84efae21bfd30c51484d",
+    "desk758/ready1/tasks/poll_scheduler/stdout.log": "2b63d090441efb52f7e72ce9f467604ce6a695f87480e4b51a418e18f6a83fdb",
+    "desk758/ready1/tasks/poll_scheduler/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "desk758/ready1/tasks/scoped_request/view.png": "52f434b116b310cfc463f06a5f8cff05982bcfaa053d42e4dc56cdb62c47ed3c",
+    "desk758/ready1/tasks/scoped_request/stdout.log": "d49574f2886aab669367df3f3ea381472a976ca243a0c4c8853e68a87d9115be",
+    "desk758/ready1/tasks/scoped_request/stderr.log": "1c72364d645d162181bab82b8277a3d2efb14482062f5845ebe606fcc41a66e1",
+    "desk758/ready1/checks.json": "359f4cba6c33062a8e36437390e5db14cbac730945aa3df760582bfb536c0770",
+    "desk758/ready1/manifest.json": "ecd01480050428d3dd9a2469432cfb86ebbf4416f45b344b0b5a7916ab2612d7",
+    "desk758/ready1/catalog.log": "3d12691df5fdb4ae2bc6f246f8eb610ea53aacac0291e9335bdd9aa9d5ff3dee",
+    "desk758/ready1/exercise.xl": "d04754f4094f2f0eea9ae22314c0cb190d0ea0b6c94f284e9486d585fec793ff",
+    "desk758/ready1/preview/README.md": "0dfbaa883492a5a6bc86daa78644216b6866d2e3b17d68b053fc7fdd8b6ecc16",
+    "desk758/ready1/preview/xrt25-901.html": "2ed942cb56e70cd4803ff037a3b6128f0050ad682b62d9c88da54bd18c4d3d59",
+    "desk758/ready1/preview/lessons/xcron/examples/reuse_callback.xl": "ed84c5c896d535c8d33811f72c81fddd8e09c74a9d07cdf0189fecbf74a8d5fc",
+    "desk758/ready1/preview/release/win_x64/xlang_ide.exe": "72968897366062f5dec5151db8349a174dc2d652cd1a097bf9c3c0702a75f0d5",
+    "desk758/ready1/preview/release/win_x64/xlangs.exe": "8011b826a2ee77d41ef64f53e91b29675fa55e684c7876563c0f11d7f2a02e2d",
+    "desk758/ready1/preview/release/win_x64/xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "desk758/ready1/preview/release/win_x64/xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "desk758/ready1/preview/release/win_x64/xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "desk758/ready1/preview/release/win_x64/data/commands.json": "029da2c6234421faa0fca0f2d901505ff00c8d7c2210efd7d5f806a88e67f9a5",
+    "desk758/ready1/preview/release/win_x64/xge.dll": "171b6e52f3f480d1b96d0b13ba5e9191be7cdc31abbf8bf042ab0a58f2bce6a7",
+    "desk758/preview.py": "fe75d4afbfc4713c9452e1e9730104b41aa5ab9f9f42acf94e0ccb04c012eae0",
+    "desk758/ready1.log": "b953e39ba6cf9d270bd8c43b97306863525e0dc109c6dc1c0313e29a21b61823",
+    "lsp712/pair2/manifest.json": "59caa2c4c27d0fe6b60841b9f287d5da3d62de71116fa392b2617a46c403039d",
+    "desktop705/boundedPriority.py": "46baafca5ecc08ecc790b75b7411b6f74e65c4bd8055a1cd20296b4f83bbdc7e",
+    "trial746/ntrial1/inputs.json": "6955595599e0eba41eb986f722512262a06ffade8c0dbe6289fbb9999b76cb6f",
+    "trial746/current/sources.json": "9c498d11f8303ac31db716816eedcdaa8f63a39a0cca5a93e94294ac5801dcad",
+    "editor749/all1/editor/report.json": "c3ba94939ef6ad20c8fe0354fadd0975923c0c38e42ee8ec2a678e265b126756"
+  },
+  "sourceSha256": {}
+}
