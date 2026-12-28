@@ -1,0 +1,755 @@
+{
+  "schema": "xlang-extlib-parity-windows-scoped-status-v1",
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "baseRevision": "7454cb293ed07332989e045d490b6aa50e96f3a8",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 34 main programs include 14 examples. Four additional host programs, two focused repeats of four programs and native tests are tracked separately.",
+  "packages": {
+    "webview": {
+      "version": "2.17.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/wv218a/webview",
+      "receipts": {
+        "wv218a-verified.json": "f23721cd39ba3c01ae2dc7dde68945225a1112c711dc69562d0bfff18dff0e39"
+      },
+      "files": 45,
+      "manifest": "fad91befc287f665346fc3d3987173b775efe5d17d223879edfd13bc84599b1b",
+      "treeSha256": "9c03fe406d0849cb2bd7e7bd1ce286b0e3fe113e67bcdcd8dd21f6844d3c59d0",
+      "treeFiles": 52,
+      "suiteCases": 38,
+      "examples": [
+        "examples/batch_signoff.xl",
+        "examples/dispatch_manual.xl",
+        "examples/expand_label.xl",
+        "examples/order_preview.xl",
+        "examples/packing_preview.xl",
+        "examples/pick_list.xl",
+        "examples/return_count.xl",
+        "examples/shift_handover.xl",
+        "examples/shipping_fee.xl",
+        "examples/startup.xl",
+        "examples/stock_balance.xl",
+        "examples/stock_report.xl",
+        "examples/synchronous.xl",
+        "examples/window.xl"
+      ],
+      "revision": "7454cb293ed07332989e045d490b6aa50e96f3a8",
+      "frozenFiles": 56,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/wv218a.gz",
+        "sha256": "0462836cdeaf55c50616c2d2794c8b89406e8e4f06bd1f99e12620290fcaf57d"
+      },
+      "sample": "examples/return_count.xl",
+      "qualification": {
+        "receipt": {
+          "package": "webview",
+          "platform": "win_x64",
+          "backend_version": "webview 0.12.0",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "fad91befc287f665346fc3d3987173b775efe5d17d223879edfd13bc84599b1b",
+          "native_sha256": {
+            "libwebview-0.12.dll": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+            "xlang_webview.dll": "cd31485191c8fd5c7e15cd663c33a7334f652cf0e9ed59e9c45a309ed3b59a67"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {
+            "examples/dispatch_manual.html": "c72f879af3b2ba3fd1034fe24c42b41aebbbaba622e122418cbc52b6d936a29e",
+            "test/embedding.c": "a5f75998afffd97d528a401e24a7d0a4030371c5e9d10a1cc6accc1be0e96573",
+            "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3"
+          },
+          "source_sha256": {
+            "src/webview.xl": "de8868a13fbf7ca4cc3bfed389ce33f97a0cb920525d8f92f20f1b49056426c6",
+            "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3",
+            "examples/window.xl": "effcd089b12807451dae85ec4a5b5e439e332ceda858767f3ad4535fe3d08867",
+            "test/integration.xl": "bb791e39fbd40fb4cb30dd309b3ed97b14f6d30e80b57104ce88c435438bed48",
+            "test/status.xl": "b14f4295ecf4659077e540c7bfabda14d6b552202aea6d2a27ae278c1521c2b3",
+            "examples/synchronous.xl": "627e092e218d6e2b17fc3311408650c255b4a978cdf24e3debb03af099cf2e21",
+            "test/synchronous.xl": "c51a8c5a0871cf77e0ed034ad9ebc259ffdb2932a8669f197b9860fe139167f4",
+            "test/binding_scope.xl": "236720c2f0079a15fdebb52e88fc648cc1d410cd564d251e49ef38248f21cf23",
+            "test/callback_errors.xl": "9887d68cd61ae20482d7982a55905af5109b47737825072b74f3eb5607afb3cb",
+            "test/worker.xl": "7b5633cea2a84f994f6dd60d49a354a2bffaeb3d89be7c209df507a27af501f7",
+            "examples/startup.xl": "0c469fb81975b4482ae5978e90e371e5147ea62b05a0056f017a137436e8d2db",
+            "test/creation.xl": "3fa99e9dcdfa1e82339600b6ab58de82992dd61e3b49cda7594f1a2082a2d93d",
+            "test/close_retry.xl": "5f376bbb5aff8421512a1ca5b2b4ac124deeb180dd5398ed601ffc5de4930d13",
+            "examples/batch_signoff.xl": "0e174425cc6f86573cbecfdabcde3f8604271498f675294b27050f410b8cc6bd",
+            "examples/expand_label.xl": "d825304f595c286c1040ac4e365933a395060376bff0fb3842126d4b84ab7bb0",
+            "test/owner_cleanup.xl": "35c6ee9c440547a917bcbf641db2a583bd4e8fc01f02574ff069aff514951ac6",
+            "examples/packing_preview.xl": "e9bb6afb923c0c309d0b813964d5bc3a0a89540469cea3ac05db22ce1a874f65",
+            "examples/return_count.xl": "434f4276c8c0f0a9e0afce16b8dd3e22cd7b115771bd8ce6c9112ab42aa8fe9e",
+            "test/scoped_status.xl": "b3e14d9762363515a96aef08ab7104cb651a80ce223261a7eac71f158e6114e8",
+            "examples/stock_balance.xl": "01a5883d286db18e87d64bfb225983779505da8aac7399bed601c7a78c434626",
+            "test/parallel_dispatch.xl": "ffcc5afd41b780fd2190fbe57b76cc0dc980409d5bb5a869f941f6903c76a8fd",
+            "test/two_owners.xl": "1622c17d30d86ea2f887431a2f9e476ef137a8a90882297acd18a541f9a558e3",
+            "examples/stock_report.xl": "ade45c743d1bf32b4f177844812c9aae86b1a4efc6e5ce8a130108020a0dde8d",
+            "test/worker_close.xl": "910c7d7b5cf76a51c0f21307087d52488410dfbf3d986e2809928199993a7ad2",
+            "examples/shift_handover.xl": "d0dff9c1b24166921f44bf4cb75cbf27a571dacf6ddc8d0a28e167a1b4990800",
+            "test/json_handler.xl": "4187a819cabb7ca9cd22a7f6a5c6323ebb029396376ef1151e4d5efae581733c",
+            "examples/shipping_fee.xl": "efeb3b53990a44d577ca0541b802b21889eb9be3f6f42fbbc0f1b768362eff86",
+            "test/json_bridge.xl": "ecbd64db49d66f8c41101ff3fa839259bd8c6542188b428def203671a7599edb",
+            "test/file_url.xl": "bb891d497cbba58773f9abe0c65b62bcfa396836238dd0e8425bbc9c14251504",
+            "test/file_navigation.xl": "60208feafd509e0668804364a72e6bf8fa1481ea5311a56bec593ae48bc5aa71",
+            "examples/dispatch_manual.xl": "a93f5d2b43fa803cf390e4dd3fa7030aced3bf5b127bffdca40351c20bb0c3a8",
+            "examples/pick_list.xl": "c28707e92ac41c4f4d62fcf8cbff079f71998a4ea3e4eadb36b9f2795deaeed9",
+            "test/reply_values.xl": "519c7e5a07b684b19e42f3a6d47a5ba7a870d073063e4347d764e990b56ee6f5",
+            "examples/order_preview.xl": "195c39f7f38b83a9d2f49672b7f41e142126c3813817fb49656de356fbbd3229",
+            "test/siblings.xl": "2de788db2f71023f35054688c5854381996e3c419bde112d1fb601cb27e9c6b7",
+            "test/sibling_errors.xl": "ad501f0014d93eae1a680b0bd2e51faa2e1a2e73a12f3e5b8bc8eca309fb29de"
+          },
+          "results": [
+            {
+              "case": "examples/window.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/synchronous.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/synchronous.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/binding_scope.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/callback_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/worker.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/startup.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/creation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/close_retry.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/batch_signoff.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/expand_label.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/owner_cleanup.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/packing_preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/return_count.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/scoped_status.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_balance.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/parallel_dispatch.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/two_owners.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/stock_report.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/worker_close.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shift_handover.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_handler.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shipping_fee.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/json_bridge.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_url.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/file_navigation.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dispatch_manual.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pick_list.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/reply_values.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/order_preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/siblings.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/sibling_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/webview_binding_abi.h": "02b034350819cb72fed09a17f3f208df7a33e63b7eb2667b2af80d8fe301a203"
+          }
+        },
+        "host": {
+          "platform": "win_x64",
+          "manifest_sha256": "fad91befc287f665346fc3d3987173b775efe5d17d223879edfd13bc84599b1b",
+          "cli_sha256": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "binding_sha256": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+          "sdk_header_sha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+          "nativeEmbedding": true,
+          "slotLifetime": true,
+          "results": [
+            {
+              "case": "test/hosted.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/unavailable.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/native_close.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/window_layout.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "failureCondition": "COM MTA instead of STA",
+          "inputs": {
+            "xlang.package.json": "fad91befc287f665346fc3d3987173b775efe5d17d223879edfd13bc84599b1b",
+            "native/libwebview-0.12.dll": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+            "native/xlang_webview.dll": "cd31485191c8fd5c7e15cd663c33a7334f652cf0e9ed59e9c45a309ed3b59a67",
+            "include/webview_binding_abi.h": "02b034350819cb72fed09a17f3f208df7a33e63b7eb2667b2af80d8fe301a203",
+            "src/webview.xl": "de8868a13fbf7ca4cc3bfed389ce33f97a0cb920525d8f92f20f1b49056426c6",
+            "test/hosted.xl": "00948535f555bcda75c682b8a1fbd3be88167b174026b9281d9f9938b424c328",
+            "test/unavailable.xl": "ee7073bec36da77abb674b524db73207e38b6ac3c4f8317d67827331c68b16a3",
+            "test/native_close.xl": "451251ad5e69186fcf2f6d5747d27bc13be310500ad0c5b06161e312477969ce",
+            "test/window_layout.xl": "d88cfafb748ec7bf4cb6aadac04849b3858c4370eed9b6ce9362bb517cf2a728",
+            "test/host_fixture.c": "0975d503e4db908d3ef267713ff7ab9c26cff8b940377ae19e117c65cdb96e92",
+            "test/host_fixture.xl": "bed5dc2ef83691859df6398da55917943a66ab30d94ed80ab3ffcdf5d4b0a7aa",
+            "test/embedding.c": "a5f75998afffd97d528a401e24a7d0a4030371c5e9d10a1cc6accc1be0e96573",
+            "test/slot_lifetime.c": "26b8dd1d422f2c69390fadcb3be3342001ee11193fcce48c0b400ae9720350cc",
+            "test/owner_threads.c": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8"
+          },
+          "simulatedOwnerThreads": 2,
+          "simulatedScriptReentry": true,
+          "replyPairs": 6,
+          "balancedReplyOwners": true,
+          "closeRetryAfterDrain": true,
+          "creationDiagnostics": true,
+          "diagnosticsHeaderSha256": "77309676b78e804489a12a13767069d805c6eccab66a062c33132eabf7e15adb"
+        },
+        "api": {
+          "package": "webview",
+          "version": "2.17.0",
+          "platform": "win_x64",
+          "headerSha256": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b",
+          "receiptSha256": "a54fc3ee3a7e007cf82a9669591f9d4f4f4ab0760ebaa428225ac305cdbdd91f",
+          "manifestSha256": "fad91befc287f665346fc3d3987173b775efe5d17d223879edfd13bc84599b1b",
+          "runtimeSha256": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+          "bridgeSha256": "cd31485191c8fd5c7e15cd663c33a7334f652cf0e9ed59e9c45a309ed3b59a67",
+          "versionFields": {
+            "version.major": [
+              0,
+              4
+            ],
+            "version.minor": [
+              4,
+              4
+            ],
+            "version.patch": [
+              8,
+              4
+            ],
+            "version_number": [
+              12,
+              32
+            ],
+            "pre_release": [
+              44,
+              48
+            ],
+            "build_metadata": [
+              92,
+              48
+            ]
+          },
+          "constants": {
+            "WEBVIEW_VERSION_MAJOR": 0,
+            "WEBVIEW_VERSION_MINOR": 12,
+            "WEBVIEW_VERSION_PATCH": 0,
+            "WEBVIEW_VERSION_NUMBER": "0.12.0",
+            "WEBVIEW_VERSION_PRE_RELEASE": "",
+            "WEBVIEW_VERSION_BUILD_METADATA": "",
+            "WEBVIEW_HINT_NONE": 0,
+            "WEBVIEW_HINT_MIN": 1,
+            "WEBVIEW_HINT_MAX": 2,
+            "WEBVIEW_HINT_FIXED": 3,
+            "WEBVIEW_NATIVE_HANDLE_KIND_UI_WINDOW": 0,
+            "WEBVIEW_NATIVE_HANDLE_KIND_UI_WIDGET": 1,
+            "WEBVIEW_NATIVE_HANDLE_KIND_BROWSER_CONTROLLER": 2,
+            "WEBVIEW_ERROR_MISSING_DEPENDENCY": -5,
+            "WEBVIEW_ERROR_CANCELED": -4,
+            "WEBVIEW_ERROR_INVALID_STATE": -3,
+            "WEBVIEW_ERROR_INVALID_ARGUMENT": -2,
+            "WEBVIEW_ERROR_UNSPECIFIED": -1,
+            "WEBVIEW_ERROR_OK": 0,
+            "WEBVIEW_ERROR_DUPLICATE": 1,
+            "WEBVIEW_ERROR_NOT_FOUND": 2
+          },
+          "functions": {
+            "webview_create": {
+              "bridge": "xl_webview_session_create",
+              "alias": "_create",
+              "method": "tryCreate",
+              "case": "test/status.xl"
+            },
+            "webview_destroy": {
+              "bridge": "xl_webview_session_close",
+              "alias": "_closeSession",
+              "method": "closeStatus",
+              "case": "test/status.xl"
+            },
+            "webview_run": {
+              "bridge": "xl_webview_run",
+              "alias": "_run",
+              "method": "run",
+              "case": "test/integration.xl"
+            },
+            "webview_terminate": {
+              "bridge": "xl_webview_session_stop",
+              "alias": "_stop",
+              "method": "stop",
+              "case": "test/integration.xl"
+            },
+            "webview_dispatch": {
+              "bridge": "xl_webview_session_dispatch",
+              "alias": "_dispatch",
+              "method": "dispatch",
+              "case": "test/integration.xl"
+            },
+            "webview_get_window": {
+              "bridge": "xl_webview_window",
+              "alias": "_window",
+              "method": "nativeWindow",
+              "case": "test/integration.xl"
+            },
+            "webview_get_native_handle": {
+              "bridge": "xl_webview_native_handle",
+              "alias": "_handle",
+              "method": "nativeHandle",
+              "case": "test/integration.xl"
+            },
+            "webview_set_title": {
+              "bridge": "xl_webview_title",
+              "alias": "_title",
+              "method": "title",
+              "case": "test/integration.xl"
+            },
+            "webview_set_size": {
+              "bridge": "xl_webview_size",
+              "alias": "_size",
+              "method": "size",
+              "case": "test/integration.xl"
+            },
+            "webview_navigate": {
+              "bridge": "xl_webview_url",
+              "alias": "_url",
+              "method": "navigateStatus",
+              "case": "test/status.xl"
+            },
+            "webview_set_html": {
+              "bridge": "xl_webview_html",
+              "alias": "_html",
+              "method": "html",
+              "case": "test/integration.xl"
+            },
+            "webview_init": {
+              "bridge": "xl_webview_init",
+              "alias": "_init",
+              "method": "init",
+              "case": "test/integration.xl"
+            },
+            "webview_eval": {
+              "bridge": "xl_webview_eval",
+              "alias": "_eval",
+              "method": "evalStatus",
+              "case": "test/status.xl"
+            },
+            "webview_bind": {
+              "bridge": "xl_webview_bind",
+              "alias": "_bind",
+              "method": "bind",
+              "case": "test/integration.xl"
+            },
+            "webview_unbind": {
+              "bridge": "xl_webview_unbind",
+              "alias": "_unbind",
+              "method": "unbind",
+              "case": "test/integration.xl"
+            },
+            "webview_return": {
+              "bridge": "xl_webview_session_return",
+              "alias": "_sessionReply",
+              "method": "returnStatus",
+              "case": "test/status.xl",
+              "nativeWrapper": "xl_webview_return",
+              "managedAdapter": "Cancellable GUI dispatch and evaluation of the copied reply"
+            },
+            "webview_version": {
+              "bridge": "xl_webview_version",
+              "alias": "_version",
+              "method": "version",
+              "case": "test/integration.xl"
+            }
+          },
+          "scope": "Pinned C signatures, version layout, constants, linked symbols, xlang declarations and representative passing tests. No inference of exhaustive runtime branch coverage."
+        },
+        "focused": {
+          "test/scoped_status.xl": {
+            "source": "b3e14d9762363515a96aef08ab7104cb651a80ce223261a7eac71f158e6114e8",
+            "runs": [
+              {
+                "mode": "jit",
+                "log": "scoped_status-0-jit.log",
+                "sha256": "7bd3009285feb1060888b213bd678342577b222a4b0cfb088cd31286f37aa6a1"
+              },
+              {
+                "mode": "aot",
+                "log": "scoped_status-0-aot.log",
+                "sha256": "7bd3009285feb1060888b213bd678342577b222a4b0cfb088cd31286f37aa6a1"
+              },
+              {
+                "mode": "jit",
+                "log": "scoped_status-1-jit.log",
+                "sha256": "7bd3009285feb1060888b213bd678342577b222a4b0cfb088cd31286f37aa6a1"
+              },
+              {
+                "mode": "aot",
+                "log": "scoped_status-1-aot.log",
+                "sha256": "7bd3009285feb1060888b213bd678342577b222a4b0cfb088cd31286f37aa6a1"
+              }
+            ],
+            "check": true,
+            "build": true,
+            "exe": "0e16b6dfbafb7f3cd0d95ee1740f6c0650d7d73095e9adce9f98b2b99fb9220e"
+          },
+          "examples/return_count.xl": {
+            "source": "434f4276c8c0f0a9e0afce16b8dd3e22cd7b115771bd8ce6c9112ab42aa8fe9e",
+            "runs": [
+              {
+                "mode": "jit",
+                "log": "return_count-0-jit.log",
+                "sha256": "71009a00d6d8cc104f11d367cebdf9d55ff5ec03422763d8c2b855fc3969feb9"
+              },
+              {
+                "mode": "aot",
+                "log": "return_count-0-aot.log",
+                "sha256": "71009a00d6d8cc104f11d367cebdf9d55ff5ec03422763d8c2b855fc3969feb9"
+              },
+              {
+                "mode": "jit",
+                "log": "return_count-1-jit.log",
+                "sha256": "71009a00d6d8cc104f11d367cebdf9d55ff5ec03422763d8c2b855fc3969feb9"
+              },
+              {
+                "mode": "aot",
+                "log": "return_count-1-aot.log",
+                "sha256": "71009a00d6d8cc104f11d367cebdf9d55ff5ec03422763d8c2b855fc3969feb9"
+              }
+            ],
+            "check": true,
+            "build": true,
+            "exe": "15ed68a859357ed8c9464880def4d5e5685d3d8c5503332e1b09897f423349ff"
+          },
+          "test/callback_errors.xl": {
+            "source": "9887d68cd61ae20482d7982a55905af5109b47737825072b74f3eb5607afb3cb",
+            "runs": [
+              {
+                "mode": "jit",
+                "log": "callback_errors-0-jit.log",
+                "sha256": "1c297bd78a353112455d7ba9deec3d5f93a1ffe6b76a9351b9597268dea3e838"
+              },
+              {
+                "mode": "aot",
+                "log": "callback_errors-0-aot.log",
+                "sha256": "1c297bd78a353112455d7ba9deec3d5f93a1ffe6b76a9351b9597268dea3e838"
+              },
+              {
+                "mode": "jit",
+                "log": "callback_errors-1-jit.log",
+                "sha256": "1c297bd78a353112455d7ba9deec3d5f93a1ffe6b76a9351b9597268dea3e838"
+              },
+              {
+                "mode": "aot",
+                "log": "callback_errors-1-aot.log",
+                "sha256": "1c297bd78a353112455d7ba9deec3d5f93a1ffe6b76a9351b9597268dea3e838"
+              }
+            ],
+            "check": true,
+            "build": true,
+            "exe": "64c6a58b9c2e50d279cbede8f09e9f387cb9c3a06301ba07bca72302734c7478"
+          },
+          "test/binding_scope.xl": {
+            "source": "236720c2f0079a15fdebb52e88fc648cc1d410cd564d251e49ef38248f21cf23",
+            "runs": [
+              {
+                "mode": "jit",
+                "log": "binding_scope-0-jit.log",
+                "sha256": "0f5ff527c36b6b3bdcefd3f48e7b1077fdda11f21b699e413082b185f9efb559"
+              },
+              {
+                "mode": "aot",
+                "log": "binding_scope-0-aot.log",
+                "sha256": "0f5ff527c36b6b3bdcefd3f48e7b1077fdda11f21b699e413082b185f9efb559"
+              },
+              {
+                "mode": "jit",
+                "log": "binding_scope-1-jit.log",
+                "sha256": "0f5ff527c36b6b3bdcefd3f48e7b1077fdda11f21b699e413082b185f9efb559"
+              },
+              {
+                "mode": "aot",
+                "log": "binding_scope-1-aot.log",
+                "sha256": "0f5ff527c36b6b3bdcefd3f48e7b1077fdda11f21b699e413082b185f9efb559"
+              }
+            ],
+            "check": true,
+            "build": true,
+            "exe": "aeff85bc7ef054fa0d7f7c1c596ee85fd8168e8532fe009cca6bf6117dd25bda"
+          }
+        },
+        "native": {
+          "pthreads": {
+            "slots-O1": {
+              "exe": "892a32e7dacf30a2ed69ecab7f7c7e31f9f530b58deb7d5fd7fc61e932fe3ff0",
+              "log": "b8d485be0b26169e04e592654380e161a4381c3257c27e6e80f3076bac925e93",
+              "source": "26b8dd1d422f2c69390fadcb3be3342001ee11193fcce48c0b400ae9720350cc",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            },
+            "slots-O2": {
+              "exe": "af8a5b14fe24c6ea08d61774dad865b1a0da79601900d678759905e65554a5f5",
+              "log": "b8d485be0b26169e04e592654380e161a4381c3257c27e6e80f3076bac925e93",
+              "source": "26b8dd1d422f2c69390fadcb3be3342001ee11193fcce48c0b400ae9720350cc",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            },
+            "owners-O1": {
+              "exe": "c1f6824d5d091cf7e29f16a4fee21da9f9cba1df8fed95b739a3614c9d381658",
+              "log": "c7b8d39a7e84bffa3f25278009672ce4f7aef0242de6bff294e79465c3160991",
+              "source": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            },
+            "owners-O2": {
+              "exe": "3c026fe4ec038769faff34dfb1b39b378a176297e2e3b076d766d832bf20ddc6",
+              "log": "c7b8d39a7e84bffa3f25278009672ce4f7aef0242de6bff294e79465c3160991",
+              "source": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            }
+          },
+          "win32": {
+            "slots-O1": {
+              "exe": "8d01399cfa8f7f624986d2a69602cf250f741fd7910192caa23c350e3a763303",
+              "log": "b8d485be0b26169e04e592654380e161a4381c3257c27e6e80f3076bac925e93",
+              "source": "26b8dd1d422f2c69390fadcb3be3342001ee11193fcce48c0b400ae9720350cc",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            },
+            "slots-O2": {
+              "exe": "4b75a53907b1803a8e8156ed7f983b3df70938a92502b93b4fbaacdbdf8b20d0",
+              "log": "b8d485be0b26169e04e592654380e161a4381c3257c27e6e80f3076bac925e93",
+              "source": "26b8dd1d422f2c69390fadcb3be3342001ee11193fcce48c0b400ae9720350cc",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            },
+            "owners-O1": {
+              "exe": "0b1d8b61b211d18962eefd17dd9eae2662f6660fe65879709a4b25fd3498ecf4",
+              "log": "c7b8d39a7e84bffa3f25278009672ce4f7aef0242de6bff294e79465c3160991",
+              "source": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            },
+            "owners-O2": {
+              "exe": "ea8596ba2719a5654bb2c6de3066dc9b4a9674df1326cba83c364b9d398fd417",
+              "log": "c7b8d39a7e84bffa3f25278009672ce4f7aef0242de6bff294e79465c3160991",
+              "source": "efbe8098ceb1373b5863448b8af8254736285bcda0b86ae592c3dc48d3cd76e8",
+              "runtime": "ce788fbd2d6473fc2d6d564167aec30e91944217b04c9c13c2022d1632aaa7c7",
+              "binding": "a962004ca5318affe66170fce1789a8f5e50e6842840c65293057c4f2d8f46c7",
+              "sdk": "b1ff6e11431d031e5f7917e5301f4bcdf3910a2763a0720abfd291994eee7f7b"
+            }
+          }
+        }
+      },
+      "behavior": [
+        "Conditional registration leaves the preexisting count function installed. The example reads 32 shipped units through that function and reports three returns through a temporary fallback binding.",
+        "A thrown handler exception reaches the caller. The same window then runs again. A replacement callback installed during a request survives scoped cleanup.",
+        "Injected registration errors do not enter the loop or unbind the previous name. A run failure takes precedence over an unbind failure. Late tokens cannot invoke a borrowed closure after return."
+      ],
+      "howToRepeat": "Use the pinned WebView 0.12.0 SDK with diagnostics. Run check_webview_host.py, check_native_extlib.py webview and check_webview_api.py in sequence on an isolated graphical desktop.",
+      "limitations": [
+        "An initial hosted browser creation failed while a separate focused suite was running. The cause is unconfirmed. Only the successful standalone rerun counts. The API ledger checks 17 C functions, not every backend behavior. Linux 2.17.0 remains pending."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/wv218a-frozen.json": "ab7f56943ed734444c5d4166954c996ed55b601de93686799efee9bc2fb1ab01",
+    "E:/xlang-ext15-20261221/continuation25/wv218a-verified.json": "f23721cd39ba3c01ae2dc7dde68945225a1112c711dc69562d0bfff18dff0e39",
+    "E:/xlang-ext15-20261221/continuation25/wv218a-main.json": "a54fc3ee3a7e007cf82a9669591f9d4f4f4ab0760ebaa428225ac305cdbdd91f",
+    "E:/xlang-ext15-20261221/continuation25/wv218a-api.json": "b6885e1140b7dfde9d8f5db837c465e10d26899bb0d7cd409a54b7b5345617ff",
+    "E:/xlang-ext15-20261221/continuation25/wv218a-host.json": "0356d1fea9a1249a4a84aa24dd9e68a82ee8e4d1bb5901902cb57c8c13ba7263",
+    "E:/xlang-ext15-20261221/continuation25/wv218/proof.json": "da1a09cbddb84d1132e6b5be3329986bc47f0bc11a0805ae6fb2f207ef361bd3",
+    "E:/xlang-ext15-20261221/continuation25/wv218/win32/proof.json": "3e7bd4dbad63c8c59d84c60b71f19c71fa33aaff7a93da4eefa2ea31f9f6e786",
+    "E:/xlang-ext15-20261221/continuation25/wv218a-input/unit.log": "251173f10b70fe74759f56d20dd61120e82344038416f3ab61ab0e2d3627b12d",
+    "E:/xlang-ext15-20261221/continuation25/wv218a-input/host.log": "a607e7485e5093e028d95cf1cdf065eeabca7268b0bf49d7d9407c62b99d46d4",
+    "E:/xlang-ext15-20261221/continuation25/wv218a-input/isolateb.log": "457d627c58507793a2546872c4f7d8f876667ee48e44c1c9e7e6295edf2080f8",
+    "D:/git/x-lang/build/ext15/tmp-round152/webview218/trial2/focused/result.json": "5ec894ccbcb162c3498ec206ed1a1e70f73df060175bb031a40e791b42d39f85"
+  }
+}

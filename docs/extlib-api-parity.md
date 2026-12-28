@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 WebView 临时绑定的状态和重试
+
+[WebView 2.17.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-scoped-status-20261228.json)覆盖 34 个常规程序和 4 个宿主程序，其中有 14 个范例。静态检查、JIT 和独立 AOT 均通过。[退货核对](../lib/bindings/webview/examples/return_count.xl)遇到重名时通过 `runWithStatus` 切换到备用函数，保留宿主发货量查询，核对 32 件中的 3 件退货。
+
+原生测试覆盖了注册失败、运行与解绑同时失败和迟到的回调。4 个重点程序各额外运行两轮。首次并行运行时宿主窗口创建失败，原因未确认，本次记录只计入单独复测通过的完整结果。17 个公开 C 函数的映射保持不变。Linux 新版仍需运行。
+
+[第 157 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-157.json)完成两轮静态检查，共 485 个范例。15 个库的 299 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,421 项，含 477 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 156 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 固定去重索引
 
 [YAML 2.67.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-fixed-index-20261228.json)覆盖 205 个主程序，其中 68 个是范例。静态检查、JIT 和独立 AOT 均通过，另有 4 项绑定、常量和原生检查。[到货复核](../lib/bindings/yaml/examples/arrival_index.xl)为每辆车重置同一份索引，五次扫描得到四条有效记录和一条重复记录。

@@ -7,7 +7,7 @@
 在仓库根目录打开 PowerShell。将 `$packages` 指向包含 `yaml`、`imgui` 等 15 个目录的候选包根目录。以下路径是本机隔离副本，不随 Git 分发。
 
 ```powershell
-$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win156a/extlibs').Path
+$packages = (Resolve-Path 'E:/xlang-ext15-20261221/examples/joint19win157a/extlibs').Path
 $xl = (Resolve-Path 'release/win_x64/xl.exe').Path
 $env:XLANG_PACKAGE_PATH = $packages
 & $xl run "$packages/yaml/examples/region.xl"
@@ -218,7 +218,7 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 | GLAD 2.16.0 | [状态灯着色器热重载](../lib/bindings/glad/examples/program_reload.xl) | 需要图形环境。尝试替换着色器，检验编译失败时原程序仍显示绿色，并回读中心像素。 |
 | GLAD 2.16.0 | [拣货格](../lib/bindings/glad/examples/pick_grid.xl) | 需要图形环境。上传带行填充的四格图，核对 2 格可拣、1 格暂缓和 1 格空闲。 |
 | GLAD 2.16.0 | [货架缩略图](../lib/bindings/glad/examples/atlas_preview.xl) | 需要图形环境。生成半尺寸的纹理层级，只用 8 字节读取两个货位的颜色。 |
-| 独立 WebView 2.16.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
+| 独立 WebView 2.17.0 | [按重量报价](../lib/bindings/webview/examples/shipping_fee.xl) | 直接调用页面使用的 JSON 处理函数，核对续重边界和 1750 克包裹的 840 分运费。 |
 | MongoDB 2.62.0 | [货架标签](../lib/bindings/mongodb/examples/shelf_code.xl) | 从 BSON 订单读取批次，检测定长输出截断并扩容到 9 字节。无需启动数据库。 |
 | MongoDB 2.62.0 | [导入回退](../lib/bindings/mongodb/examples/import_fallback.xl) | 主文件缺失时从 BSON 备份导入订单 41，主文件恢复后从 JSON 导入订单 42。无需启动数据库。 |
 | MongoDB 2.62.0 | [夜间导入](../lib/bindings/mongodb/examples/api_profile.xl) | 继承团队默认配置，导入任务保留弃用检查，预览任务交给服务器决定。无需启动数据库。 |
@@ -377,13 +377,14 @@ python "$packages/rabbitmq/test/update_peer.py" pressure $xl run "$packages/rabb
 | Sciter 2.44.0 | [月台容量](../lib/bindings/sciter/examples/dock_limits.xl) | 使用标准引擎，两个窗口共享整数数组，更新容量后东区剩 3 个空位，西区剩 5 个。撤销后核对旧页面不再返回容量值。 |
 | Sciter 2.44.0 | [标签分流](../lib/bindings/sciter/examples/label_route.xl) | 在标准引擎中挂接并移除打印机标记。A17 先选择打印，移除后转为人工处理。无需连接打印机。 |
 | Sciter 2.44.0 | [电子秤显示](../lib/bindings/sciter/examples/scale_display.xl) | 设置 XLANG_SCITER_ENGINES 为包内 resources 目录。在 Windows 中挂接真实的子窗口显示重量，解除关联后销毁。Linux 路径使用网页文字。示例读数固定为 12.50 kg，无需连接电子秤。 |
-| 独立 WebView 2.16.0 | [库存结算](../lib/bindings/webview/examples/stock_balance.xl) | 需要系统浏览器后端。两个工作线程分别回复入库和出库数量，页面核对后自动关闭，输出 `N12 closing stock 45`。 |
-| 独立 WebView 2.16.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
-| 独立 WebView 2.16.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
-| 独立 WebView 2.16.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
-| 独立 WebView 2.16.0 | [装箱预览](../lib/bindings/webview/examples/packing_preview.xl) | 页面提交 17 件货物，工作线程计算箱数。消息循环退出后在创建线程回收窗口。 |
-| 独立 WebView 2.16.0 | [展开包裹标签](../lib/bindings/webview/examples/expand_label.xl) | 在系统浏览器后端显示包裹编号，页面调用 xlang 加宽窗口，确认配送详情出现后自动退出。 |
-| 独立 WebView 2.16.0 | [装箱复核](../lib/bindings/webview/examples/batch_signoff.xl) | 首次扫码 22 件，补扫 2 件后页面显示复核结果，通知主线程结束循环并关窗。 |
+| 独立 WebView 2.17.0 | [退货核对](../lib/bindings/webview/examples/return_count.xl) | 使用系统浏览器后端。保留已有的发货量查询，遇到重名时使用备用绑定，输出 `B17 returns 3 of 32`。 |
+| 独立 WebView 2.17.0 | [库存结算](../lib/bindings/webview/examples/stock_balance.xl) | 需要系统浏览器后端。两个工作线程分别回复入库和出库数量，页面核对后自动关闭，输出 `N12 closing stock 45`。 |
+| 独立 WebView 2.17.0 | [交接班](../lib/bindings/webview/examples/shift_handover.xl) | 需要配套浏览器后端。在同一页面重新绑定处理函数，完成后自动退出并报告第 17 批共 84 件。 |
+| 独立 WebView 2.17.0 | [拣货单](../lib/bindings/webview/examples/pick_list.xl) | 使用系统浏览器后端，核对两条逆序回复。笔已预留 3 支，笔记本缺 2 本。 |
+| 独立 WebView 2.17.0 | [出库复核单](../lib/bindings/webview/examples/dispatch_manual.xl) | 将 `XLANG_WEBVIEW_MANUAL` 指向同目录 `dispatch_manual.html` 的绝对路径，页面报告 4 号工位和三项复核内容。 |
+| 独立 WebView 2.17.0 | [装箱预览](../lib/bindings/webview/examples/packing_preview.xl) | 页面提交 17 件货物，工作线程计算箱数。消息循环退出后在创建线程回收窗口。 |
+| 独立 WebView 2.17.0 | [展开包裹标签](../lib/bindings/webview/examples/expand_label.xl) | 在系统浏览器后端显示包裹编号，页面调用 xlang 加宽窗口，确认配送详情出现后自动退出。 |
+| 独立 WebView 2.17.0 | [装箱复核](../lib/bindings/webview/examples/batch_signoff.xl) | 首次扫码 22 件，补扫 2 件后页面显示复核结果，通知主线程结束循环并关窗。 |
 
 ## 在 Linux 来宾查询虚拟磁盘
 
