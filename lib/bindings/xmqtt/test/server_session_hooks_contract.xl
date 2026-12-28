@@ -254,6 +254,21 @@ func seeEdits(xmqtt.ServerSessionRequest request, bool adding)
     assert count == 1
 end
 
+// Decode while the transaction still owns the record on the network Worker.
+func checkWorkerPacket(xmqtt.ServerTransactionRecipient recipient) as bool
+    auto packet = xmqtt.Packet.open(c_size(0), c_size(0))
+    try
+        auto wire = recipient.copyPublish()
+        assert packet.read5(wire, xmqtt.XMQTT_SERVER_TO_CLIENT).Status == xmqtt.XMQTT_CODEC_DONE
+        assert packet.copyTopic() == b"sample"
+        assert packet.copyPayload() == b"q"
+    finally
+        packet.close()
+    end
+    return false
+end
+
+
 func submitTransaction(Transactions evidence, xmqtt.ServerSessionRequest request)
     auto op = request.info()
     auto fields = request.transactionInfo()
@@ -298,6 +313,7 @@ func submitTransaction(Transactions evidence, xmqtt.ServerSessionRequest request
             return false
         end)
         assert not full
+        assert not request.visitRecipients(checkWorkerPacket)
         evidence.ingress.ticket = request.take()
         evidence.ingress.seen.store(1)
         return

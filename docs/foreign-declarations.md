@@ -877,6 +877,8 @@ Event、DrawContext、原生快照和 C 字符串视图。带 owner 的声明继
 和派生视图都在读取地址前解析当前上下文中的 epoch，回调结束后 checked 拒绝。
 需要长期保存的数据通过显式复制 API 获取。
 
+2026-12-28 在 Windows 896 试用包中重新检查了这个场景。现行[会话事务契约](../lib/bindings/xmqtt/test/server_session_hooks_contract.xl)在处理 QoS 1 发布时，先运行读取字段的捕获式访问器，再直接传入具名函数。在工作线程内创建 `Packet`，解码接收方的 MQTT 5 发布帧，检查主题和载荷，在 `finally` 中关闭。两种 JIT 选择和两种独立链接方式都正常退出。共享模块静态和动态链接各通过 100 次独立进程卸载。[本次回执](../dev/release-materials/provenance/xrt-mqtt-worker-20261228.json)使用早于具名回调优化的编译器。这个用例基于当前契约重建，未定位历史超时的根因。下段保留当时的观测。
+
 在 MQTT 回归中，Worker 上的长期回调可以嵌套同步访问器。访问器读取字段和复制字节的对照用例正常退出。在同一访问器内额外创建、初始化并关闭一个受管 `Packet` 后，Windows JIT、Windows 独立静态 AOT 和 Linux JIT 示例都完成协议交互并输出成功。Windows 两种方式的进程均未在 20 秒内退役，Linux JIT 未在 30 秒内退役。回归用例在 Worker 内直接校验字节，独立的应用线程路径负责需要受管资源的处理。根因和其他受管类型的适用范围仍待定位。 同批共享模块的常规卸载通过。重复验证仍观测到 Windows 分步退役返回 `FAILED`，Linux 静态共享进程也曾超过压力测试的等待上限。两种现象之间的关系仍待核实。 [复现及编译器回执](../dev/release-materials/provenance/xrt-xmqtt-server-transactions-candidate-20261205.json)
 
 `xmqttClientWsAttachTcp` 和 `xmqttClientWsAttachTls` 接收已验证 HTTP Upgrade 的底层 TCP/TLS 流、可选的独占预读缓冲和原生 `mqtt` 客户端策略。调用必须发生在流的 Worker 上。失败时流、缓冲和输出槽均由原调用方保留，成功时原生客户端接管两份所有权；WSS 还要求原始 TLS 流由 OwnedV1 工厂创建，且交接时没有额外的事件绑定或正在执行的读回调。xlang 的标准 WS 工厂已在宿主内部实现流与预读缓冲的提交，分别清空语言流的原生槽及预读缓冲的原生槽。公开的网络借用回调只在动态范围内提供借用，通用句柄 `Take` 接管的是整个宿主包装，仍需要宿主提交底层流和缓冲。扩展库需要一项共同的所有权交接操作，由宿主保留 Worker、互斥与父对象，调用成功时失效原有别名，调用失败时保留源对象与原生错误。标准 WS 与 MQTT 可共用该操作。[TCP 工厂](../src/runtime/xl6_ws_stream_tcp.c) · [TLS 工厂](../src/runtime/xl6_ws_stream_tls.c) · [网络借用实现](../src/runtime/xl6_foreign_net.c)

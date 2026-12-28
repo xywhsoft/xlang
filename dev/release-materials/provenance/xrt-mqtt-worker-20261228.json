@@ -1,0 +1,111 @@
+{
+  "old2": {
+    "executions": {
+      "candidate-static": 5,
+      "baseline-static": 5,
+      "candidate-dynamic": 5,
+      "baseline-dynamic": 5
+    },
+    "stage": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba"
+  },
+  "share1": {
+    "executions": {
+      "static": 100,
+      "dynamic": 100
+    },
+    "stage": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba"
+  },
+  "sitesDirectAndClosure": {
+    "baseline": [
+      0,
+      6
+    ],
+    "candidate": [
+      0,
+      7
+    ]
+  },
+  "toolchain": {
+    "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+    "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+    "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "providerSha256": {
+    "static": "3fb85b74f87764f853eefc041b1c83052dc71402c909e53a2e986a8bee87ccca",
+    "shared": "ca757d92dbd9c185f77bd42026e18fdf7802ebc468baeb55d3d1a1893f1c3688"
+  },
+  "forcedStaticJit": "Rejected for both programs by the Windows JIT. Static linkage uses the PE loader in standalone and shared builds.",
+  "sectionRelativeRelocations": {
+    "xmqttJWCurrent": 14
+  },
+  "scope": "Windows x64 XMQTT session transaction contract. Candidate retains the original captured visitor and adds a named visitor which creates, decodes and closes a managed Packet on the worker.",
+  "trial": "xrt-trial896-20261228.json",
+  "priorBindingSha256": "50f85b64f947ef3066e0fb205e1d82ef2a54b4efad6df4859ca36a7e0e55edee",
+  "newBindingSha256": "1c439907656dad0fbe751a127a04fb1d6729df7d33f6865aead34a510687e2d7",
+  "results": {
+    "jitSelection": [
+      "auto",
+      "dynamic"
+    ],
+    "jitRuns": 4,
+    "standaloneRuns": 20,
+    "standaloneLinkage": [
+      "static",
+      "dynamic"
+    ],
+    "candidateSharedProcesses": 200,
+    "checkedConsumerUnload": true,
+    "checkedDynamicProviderUnload": true
+  },
+  "limits": [
+    "Reconstructed the scenario in the current contract. The original 2026-12-05 probe files were unavailable at their recorded paths. No attribution of the historical timeout.",
+    "The Windows trial predates direct named callback lowering. The paired compiler run and native Linux checks are separate.",
+    "Only the test changes the binding digest. No change to shipped code, manifests or application data."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "worker650/audit.py": "d56009f1a4104e282b46004ac892608034bf4a3f376ccc0efb9c1dddb9fe3c00",
+    "worker650/run.py": "2f40e99fa57af60fefa0aeeeb7244e7be1edbaafd91cb2d5d26223c70c76aa5b",
+    "worker650/worker.py": "4d79cca73673d7359fc18882a7682e4818f5e5ef68bb1bc4498edffe5c04dcd7",
+    "worker650/shared.py": "d4d913f5b5e37a9493a081e89de68116c693aecdd5623a7daa9141acc4fb129e",
+    "worker650/baseline.xl": "11a14b09144f26b482ee89a6de0f748969c661dcc58276c163b30bc0f0c3bec6",
+    "worker650/candidate.xl": "61d37f97b6d6fac5bf21e256ed9ec32cad31575fc8b25979f324162bd3267f9f",
+    "worker650/host.py": "24432dec57b883c04db4077bb516fd0d856013f3f24c82336662810238849db8",
+    "worker650/old1.log": "5670af2224fe6638d260c74611700fa077ddd85a18f07e8b05026fcf250097cb",
+    "worker650/old1.err": "00cfccb76e45b5915137a456f7901c370fc031d689dd4b04b450c7029293587b",
+    "worker650/old1/candidate-static-jit.txt": "ea0fead9332e8c6e36117eb5a9e7c462ecbf69fdacbbc99a1ab450ac81f561ce",
+    "worker650/old1/baseline-static-jit.txt": "ea0fead9332e8c6e36117eb5a9e7c462ecbf69fdacbbc99a1ab450ac81f561ce",
+    "worker650/old2.log": "08bf1a7a8614b40692a81c6c979b814c23ab9adac2cb7b41ed03259b315bbf8a",
+    "worker650/share1.log": "45be04054756f0bb8fd9684411ac958434c3462463a8a4ee2afd2d3404acf9be",
+    "worker650/old2/report.json": "5219e0db70b6d672b7637ca91f1a60cd1955fc64be4dd9f85f32276e20cddb5e",
+    "worker650/share1/report.json": "6d27ddce2a97bc9872441f86bdf8944cc1eca566f3ddaa9a862d7bda5c370264",
+    "worker650/server_fault_peer.c": "abb284cd5ba7bbbe45c2de527c239477f2e4d79a574de7e90bb4447b6d8397b2",
+    "worker650/server_fault_peer.h": "b48f8767e0b194b9bdf65f741089467ba6112ff84036a59b79441a0cf9810cf8",
+    "worker650/transaction_socket_peer.c": "eaaf3c7a799d22bcc6f8e97cb618335d090b4c599561051214041f8f9545cd9c",
+    "worker650/transaction_socket_peer.h": "d1d574f2f156d1f4caf5228958d2183065f2bf2472aa8ca0b5e5c5eddd0cd985",
+    "worker650/old2/baseline-dynamic/inputs.json": "6e466c17bb74603bd649c3307a355e1fbf67d849f92297d976fe9463c3e3ca88",
+    "worker650/old2/baseline-dynamic/passed.json": "8b44baee5e9dc6604d4e84c34b297381726e3855d27b562265e7647999f926e3",
+    "worker650/old2/baseline-static/inputs.json": "d8e2dad533e1e2c4fd53c40f5243e2e55a79a2cfab856a5d1c793251ddcfc025",
+    "worker650/old2/baseline-static/passed.json": "da10585efcd8de439efa672a99dd70d86d7a7d1a2a64ad86c47ae0dcb4a0d487",
+    "worker650/old2/baseline-static/code.c": "500bab71448de02e0c1a4b580cc9590ff6966f75b5dcc6fe711fab73dda4f040",
+    "worker650/old2/candidate-dynamic/inputs.json": "08d29adb51d28f6db183419b46aefd58d5cde484a65df63fd335d736e1cce380",
+    "worker650/old2/candidate-dynamic/passed.json": "4ccc973fc6c69edcd4b37e77c2ecc38574ac4a1fd6646387e24808f5aa5dda00",
+    "worker650/old2/candidate-static/inputs.json": "cec19b656a3b81f9e22b9561aad84351ad7d37d60b1e3e884210a30b6dc911cd",
+    "worker650/old2/candidate-static/passed.json": "cd476b539fef9585ca968dc67d24ad145e286874e8ab814c59f167ed1a8154fa",
+    "worker650/old2/candidate-static/code.c": "c665cc42b49fef381d4b058079a7251fcd72e6114f58242c28f0533a00867523",
+    "worker650/share1/candidate-dynamic/inputs.json": "17703c7728731ab92adf9ac1cbb7c025bd5b5409451062796fa3208a59ca1553",
+    "worker650/share1/candidate-dynamic/passed.json": "42b1fa84b301858726bd175899432e9a642fdc2bef63479bb4827c71e5142557",
+    "worker650/share1/candidate-static/inputs.json": "c74d0a90da0047d0c68874852113c956a15edc2437fbf5ed5a6ee9300776ef67",
+    "worker650/share1/candidate-static/passed.json": "8bb7d6ae16ba9698e1059f90a347a7ef28f1663425ad4de8785a828fcc0951d7",
+    "kit630/stage/report.json": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba",
+    "kit630/kit/report.json": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371"
+  },
+  "sourceSha256": {
+    "lib/bindings/xmqtt/test/server_session_hooks_contract.xl": "61d37f97b6d6fac5bf21e256ed9ec32cad31575fc8b25979f324162bd3267f9f",
+    "dev/extlibs/portable.lock.json": "a9395544b4a720ba4fbaa97264642e6572ed063c176417f0f114e749f59162cd",
+    "docs/foreign-declarations.md": "0ebd7716da47ebe42dfb9500905c63c8aa5db33f5626800ce3756b953dec743f"
+  }
+}

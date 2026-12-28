@@ -8549,3 +8549,13 @@ Windows x64 的静态库、动态库与 Linux x64 的源码包使用相同的基
 [Linux 运行记录](../dev/release-materials/provenance/xrt-mqtt-lesson-linux-20261228.json) · [Windows 运行记录与用法](#2026-12-28-mqtt-收发缓冲区复用课)
 
 Linux x64 在 QEMU 中使用源码包对四节课逐一检查并执行 JIT，课程文件与 Windows 验收时一致。第三课在回环端口完成发布与确认。第四课另构建了独立程序，构建报告记录了 361 个输入文件，程序连续运行三次。各次输出都与课程目录登记值相同。未连接外部服务。
+
+## 2026-12-28 Windows MQTT 事务回调中的 Packet
+
+[新增回归](../lib/bindings/xmqtt/test/server_session_hooks_contract.xl) · [原生包、退出及卸载记录](../dev/release-materials/provenance/xrt-mqtt-worker-20261228.json) · [历史现象](../docs/foreign-declarations.md)
+
+服务端在接收 QoS 1 发布时，对同一请求先运行捕获变量的访问器，再把具名函数直接交给 `visitRecipients`。第二次访问在工作线程内创建 `Packet`，读取并解码收件方的 MQTT 5 帧，检查主题和二进制载荷，最后关闭对象。程序还要等网络引擎和工作线程都退出。旧探针在原路径不可用，本次基于现行契约重建场景。
+
+使用优化前的 896 版试用包，对照程序和新增检查的程序共通过 4 次 JIT、20 次独立程序运行。新用例生成共享模块后，静态和动态链接各启动 100 个进程，每个进程均核对导出成功、模块回收和物理卸载。动态链接还核对了提供方 DLL 已卸载。未复现历史超时，未确定当时的根因。
+
+JIT 覆盖自动选择和显式动态链接。额外强制静态 JIT 时，两个程序都被拒绝。该归档中的 `xmqttJWCurrent` 使用 Windows 原生线程局部存储，TCC 要求由 PE 加载器处理。静态库已通过独立程序和共享模块测试。本次仅修改包内测试及其锁定摘要，跨平台和新版编译器结果单独记录。
