@@ -17,6 +17,28 @@ class PairedBenchTests(unittest.TestCase):
         self.addCleanup(work.cleanup)
         self.root = Path(work.name).resolve()
 
+    def test_phase_filters_keep_paired_differences_separate(self):
+        path = self.root / "both.html"
+        cases = {name: {"measurements": {}} for name in ("same", "first", "later", "both")}
+        result = dict(pairs=3, warm=7, packages={"example": {"static": {"scenarios": cases}}})
+        pair = dict(pair=1, c=[7, 0], xlang=[7, 1])
+        differences = {
+            "example/static/first": {"cold": [pair]},
+            "example/static/later": {"warm": [pair]},
+            "example/static/both": {"cold": [pair], "warm": [pair]},
+        }
+        proof = dict(bench.allocation_report(result, {"example/static/same": {}, **differences}),
+                     benchmarkSha256="b" * 64)
+        self.assertEqual((proof["allMatch"], proof["allColdMatch"], proof["allWarmMatch"]), (1, 2, 2))
+        bench.write_html(path, result, proof)
+        html = path.read_text(encoding="utf8")
+        for pattern in ("matched", "first", "later", "both"):
+            self.assertEqual(html.count(f'data-pattern="{pattern}"'), 1)
+            self.assertEqual(html.count(f'<option value="{pattern}"'), 1)
+        data = json.loads(html.split('<script id="data" type="application/json">')[1].split("</script>")[0])
+        self.assertEqual(data["differences"], differences)
+        self.assertEqual(set(data["cases"]) - data["differences"].keys(), {"example/static/same"})
+
     def test_html_embeds_verified_counts_without_exposing_input_paths(self):
         path = self.root / "results.html"
         name = "probe</script>示例"

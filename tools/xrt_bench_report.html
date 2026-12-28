@@ -20,6 +20,11 @@ strong{font-weight:650}
 .totals b{display:block;font:600 30px/1.4 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .totals span{color:#d2e7e2;font-size:13px}
 nav{align-items:end}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.phases button{display:flex;justify-content:space-between;align-items:center;height:auto;text-align:left;gap:6px;color:#305653;font-size:13px}
+.phases b{font-size:16px;font-variant-numeric:tabular-nums;color:#006650}
+.phases button[aria-pressed=true]{background:#d7eee7;border-color:#308675;color:#12463a}
+@media(max-width:820px){.phases{grid-template-columns:repeat(2,minmax(0,1fr))}}
 input,select,button{border:1px solid #c9d4d2;border-radius:6px;color:inherit;background:white;padding:8px 11px;font:14px "Segoe UI","Microsoft YaHei",sans-serif;height:38px}
 select,input{display:block;color:#162f3b;margin-top:4px;width:100%}
 label:first-child{flex:1;min-width:160px}
@@ -63,24 +68,31 @@ footer{padding-top:14px;overflow-wrap:anywhere}
 <header><div><div class="brand">XLANG / XRT</div><h1>xlang 与手写 C 的性能对照</h1></div><span class="note" id="scope"></span></header>
 <section class="totals" aria-live="polite">
 <div><span>当前筛选 · 场景</span><b id="count"></b></div>
-<div><span>分配中位数一致</span><b id="same"></b></div>
-<div><span>每对分配都一致</span><b id="exact"></b></div>
+<div><span id="median-label">分配中位数一致</span><b id="same"></b></div>
+<div><span id="exact-label">每对分配都一致</span><b id="exact"></b></div>
 <div><span>中位数一致但配对有差异</span><b id="unstable"></b></div>
 </section>
 <nav>
 <label>搜索<input type="search" id="search" placeholder="包名或场景，如 xws 或 visit"></label>
 <label>链接方式<select id="mode"><option value="">全部方式</option><option value="static">静态</option><option value="dynamic">动态</option><option value="resident">常驻</option></select></label>
 <label>测量阶段<select id="phase"><option value="warm">热循环</option><option value="cold">首次调用</option></select></label>
-<label>分配与重分配<select id="filter"><option value="">全部结果</option><option value="extra">中位数有差异</option><option value="mixed">仅配对有差异</option><option value="equal">每对一致</option></select></label>
+<label>分配与重分配<select id="filter"><option value="">全部结果</option><optgroup label="当前阶段"><option value="extra">中位数有差异</option><option value="mixed">仅配对有差异</option><option value="equal">每对一致</option></optgroup>
+<optgroup label="首次调用和热循环"><option value="matched">两阶段均一致</option><option value="first">仅首次有差异</option><option value="later">仅热循环有差异</option><option value="both">两阶段都有差异</option></optgroup></select></label>
 <label>排序<select id="sort"><option value="delta">额外分配次数</option><option value="diff">耗时差值</option><option value="time">xlang 耗时</option><option value="pairs">不一致对数</option><option value="name">按包名</option></select></label>
 <button type="button" id="reset">重置</button>
 </nav>
+<div class="phases" role="group" aria-label="按搜索内容和链接方式统计两阶段分配次数，点击筛选，再次点击取消">
+<button type="button" data-pattern="matched">两阶段均一致<b></b></button>
+<button type="button" data-pattern="first">仅首次有差异<b></b></button>
+<button type="button" data-pattern="later">仅热循环有差异<b></b></button>
+<button type="button" data-pattern="both">两阶段都有差异<b></b></button>
+</div>
 <div class="sheet" tabindex="0" role="region" aria-label="各个场景的性能结果">
 <table><thead><tr><th>包 / 场景</th><th>链接</th><th>C 耗时 μs</th><th>xlang 耗时 μs</th><th>差值 μs</th><th>分配 C → xlang</th><th>重分配 C → xlang</th><th>不一致对数</th></tr></thead>
 <tbody id="rows"></tbody></table>
 <div id="empty" hidden>没有匹配的场景，请调整筛选条件。</div>
 </div>
-<div class="note">点击场景名查看耗时范围与分配明细。表中耗时和次数均为每轮中位数，差值为 xlang 减去 C。每一对的分配与重分配按整段的原始整数比较。</div>
+<div class="note">四个阶段筛选按钮按搜索内容和链接方式统计。任一对的分配或重分配次数不同，该阶段即有差异。点击场景名查看当前阶段的耗时范围与分配明细。表中耗时和次数均为每轮中位数，差值为 xlang 减去 C。每一对的分配与重分配按整段的原始整数比较。</div>
 <footer>计数只覆盖 XRT 分配器。分配次数相等仍可能存在复制、同步、错误处理或资源管理成本。回环通信和系统负载也会影响耗时。<br>测量摘要 SHA-256　<span id="sha"></span></footer>
 </main>
 <script id="data" type="application/json">__XRT_MEASUREMENTS__</script>
@@ -98,12 +110,19 @@ const packages = new Set(all.map(([key]) => key.split("/")[0]));
 byId("sha").textContent = data.sha256;
 byId("scope").textContent = `清单 v${data.version}　·　${packages.size} 个包　·　每组 ${data.pairs} 对进程　·　热循环 ${data.warm} 次`;
 
+const patterns = document.querySelectorAll(".phases button");
+function patternFor(key) {
+    const row = data.differences[key];
+    if (row?.cold?.length) return row.warm?.length ? "both" : "first";
+    return row?.warm?.length ? "later" : "matched";
+}
+
 function compare([key, values], phase) {
     const [pkg, mode, name] = key.split("/");
     const {c, xlang:x} = values[phase];
     const different = data.differences[key]?.[phase] ?? [];
     const match = allocations.every(field => c[field] === x[field]);
-    return {key, pkg, mode, name, c, x, different, pairs:different.length,
+    return {key, pkg, mode, name, c, x, different, pairs:different.length, pattern:patternFor(key),
         result:match ? (different.length ? "mixed" : "equal") : "extra",
         diff:x.medianMicroseconds-c.medianMicroseconds, time:x.medianMicroseconds,
         delta:x.medianAllocations-c.medianAllocations};
@@ -137,9 +156,17 @@ function render() {
     const query = byId("search").value.trim().toLowerCase().split(/\s+/);
     const mode = byId("mode").value, phase = byId("phase").value;
     const filter = byId("filter").value, order = byId("sort").value;
-    const rows = all.map(entry => compare(entry, phase)).filter(row =>
-        (!mode || row.mode===mode) && (!filter || row.result===filter)
-        && query.every(part => row.key.toLowerCase().includes(part)));
+    const candidates = all.map(entry => compare(entry, phase)).filter(row =>
+        (!mode || row.mode===mode) && query.every(part => row.key.toLowerCase().includes(part)));
+    for (const button of patterns) {
+        const pattern = button.dataset.pattern;
+        button.setAttribute("aria-pressed", String(filter === pattern));
+        button.querySelector("b").textContent = candidates.filter(row => row.pattern === pattern).length;
+    }
+    const rows = candidates.filter(row => !filter || row.result===filter || row.pattern===filter);
+    const title = phase==="warm" ? "热循环" : "首次调用";
+    byId("median-label").textContent = title+" · 中位数一致";
+    byId("exact-label").textContent = title+" · 每对一致";
     rows.sort((a,b) => (order==="name" ? 0 : b[order]-a[order]) || a.key.localeCompare(b.key));
     const exact = rows.filter(r => r.result==="equal").length;
     const mixed = rows.filter(r => r.result==="mixed").length;
@@ -178,8 +205,17 @@ byId("reset").onclick = () => {
     byId("search").value = "";
     render();
 };
+function choosePattern(value) {
+    byId("filter").value = value;
+    if (value==="first" || value==="later") byId("phase").value = value==="first" ? "cold" : "warm";
+    render();
+}
+for (const button of patterns) {
+    button.onclick = () => choosePattern(button.getAttribute("aria-pressed")==="true" ? "" : button.dataset.pattern);
+}
 byId("search").oninput = render;
 for (const select of document.querySelectorAll("select")) select.onchange = render;
+byId("filter").onchange = event => choosePattern(event.target.value);
 render();
 </script>
 </html>

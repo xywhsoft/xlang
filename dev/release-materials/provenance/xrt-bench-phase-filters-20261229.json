@@ -1,0 +1,35 @@
+{
+  "platform": "Windows x64",
+  "benchmark": "xrt-bench-899-sync-20261229.json",
+  "measurementsSha256": "4a0627147f7a20ee3011e504f600cd68f66c80e3d55b2b6d6263d5f958a130b7",
+  "originalSha256": "d09a5201a3995e68df25eab989f79995541f74852960c1fcf4f145241d6a7f42",
+  "report": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/phases693/preview1/xrt25-both.html",
+  "reportSha256": "b5a5dd91016f592567ff2b5ae308f5f0417c8126bf4474c241040349fc1d9c8e",
+  "unitTests": 31,
+  "scenarios": 190,
+  "bothMatch": 129,
+  "onlyColdDifferent": 8,
+  "onlyWarmDifferent": 0,
+  "bothDifferent": 53,
+  "scope": "Existing v5 inputs are identical after rendering. Includes live browser checks of phase selection, counts, reset, search, sorting, drill-down and empty state. The compact screenshot uses a 390px iframe.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "phases693/preview1/xrt25-both.html": "b5a5dd91016f592567ff2b5ae308f5f0417c8126bf4474c241040349fc1d9c8e",
+    "release683/suite5-899.html": "d09a5201a3995e68df25eab989f79995541f74852960c1fcf4f145241d6a7f42",
+    "release683/suite5/report.json": "4a0627147f7a20ee3011e504f600cd68f66c80e3d55b2b6d6263d5f958a130b7",
+    "release683/suite5-replay.json": "02e84a114435ff61490f78238e2322d0205b9f87907e6c0c3e3f753df0aecd9a",
+    "phases693/first-test.py": "00c1eac5740b7e4ffe0f11cfed959b82f5ba3558e905221a7b722ed3e4af96af",
+    "phases693/test1.log": "d1b5d09fbd8eafde3473d0b59dc9549a6745c0797a7432f8a95805ed419835b2",
+    "phases693/test2.log": "bdba70d27ac669e4f2c94de214924c56c9d9c723403f59d08f170acd83daa316",
+    "phases693/units2.py": "cad8f66cc13bccc12086a6c6cf533eaba691336aad4fbce7ab344f87740da0df",
+    "phases693/phases.py": "29b72f4be4d3b62564b746b06fcf4189e527e0dd4e6dafd2ca1aa0b2208db9a9",
+    "phases693/preview1.log": "6eae3f075f31e9f7a8f312b460a0e21a06dd276e387387ec950ca1fbeb656e12",
+    "phases693/preview1/controls.log": "40ecfa1a1c82144a24148b67d3831fdff5b0f7c253e2102608a4747636fc3e71",
+    "phases693/preview1/desktop.png": "61589b0775fbe9a1eee9a1ee06010e65c2ada5f26dde80b96c9b7d0efd723a77",
+    "phases693/preview1/mobile.png": "bf9bf6f7d715cb643f49368e41986b4dcca289b6abab014faae5cd5e1cd89c18"
+  },
+  "sourceSha256": {
+    "tools/xrt_bench_report.html": "537c19231f2ec92f25dc86f9a0203f3540889f0eb13de9259d0b177c7c71eac0",
+    "tools/test_check_xrt_bench.py": "e2af470d3b7155247fe63c49a3b98a7c73a30128d1b5a375dc8203a170d662bf"
+  }
+}
