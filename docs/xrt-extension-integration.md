@@ -26,6 +26,12 @@
 
 下载后解压到新目录，打开 `learn.html`。在同目录的 PowerShell 中运行页面上的命令。练习包包含 25 个扩展包，短课用到其中 11 个。要改源码，请编辑 `examples/learn` 中的对应文件。
 
+### Linux x86-64 同步回调试用版
+
+[Linux 896 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/xlang-xrt25-linux-x64-896-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/inventory.json) · [组包和起步范例](#2026-12-29-linux-896-版组包和起步范例)
+
+在新目录解压，使用包内的 `./xl`。这一版附 46 节短课和 Markdown 目录。已在 Linux 虚拟机验证说明里的三条运行命令。较新的 WebSocket 子协议判断和 XHTTP 查询追加、快照比较仍需更新的包。
+
 ### Windows 同步回调试用版
 
 [升级演练和旧包迁移](#2026-12-28-用-48-节短课复验旧包迁移)
@@ -8997,3 +9003,13 @@ Linux x64 虚拟机运行了读取快照范例、快照契约与分配失败测�
 `tools/check_xrt_portable.py` 增加可选参数 `--inventory`。传入由打包过程单独保存的 JSON，键为包内相对路径，值为文件的 SHA-256。核对记录给出了清单本身的摘要，可先与交付时保存的摘要比对。原有的 `--runtime-sha256` 继续核对扩展库和范例。
 
 加入清单后会逐文件核对编译器、运行库、头文件、许可说明和文档，检查缺失、重复、多余或内容不符的文件，并确认 Linux 包中所有者可以执行 `xl`。14 项单元测试通过。Linux 896 版 tar.gz 的 1,954 个文件和 Windows 899 版 ZIP 的 1,984 个文件全部吻合。Windows 还复核了手册里的 899 个独立范例、12 个配套文件与 109 个多文件下载包。程序运行结果另行记录。
+
+## 2026-12-29 Linux 896 版组包和起步范例
+
+[Linux 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable689/trial1/xlang-xrt25-linux-x64-896-sync.tar.gz) · [文件与执行记录](../dev/release-materials/provenance/xrt-trial896-linux-20261229.json) · [双平台文件核验](#2026-12-29-核对命令行试用包的完整文件清单)
+
+归档 SHA-256 为 `94e8f1c6eb3c60fc09c55ec6d9359e4d2e5076d6354d8ceeff38ce330f4ad74a`。解压后有 25 个扩展包、896 个独立程序、12 个配套源码文件和 46 节短课。范例与辅助源码逐字节匹配 Windows 896 同步回调版。编译器与运行库对应[已验收的 Linux 同步回调版本](../dev/release-materials/provenance/xrt-sync-linux-20261228.json)，三个公开头文件与 Windows 一致。
+
+XACME 使用常驻组件。其余 24 个扩展包各有一个动态库和一个静态库，24 个动态库与 27 个静态目标文件的 ELF 类型和 x86-64 架构已核对。解压目录包含中文和空格，运行前清除了额外包路径和动态库路径。在 Linux 虚拟机上，`find_provider`、`observe_connection` 和 `inspect_message` 的 JIT 和独立程序输出均与说明一致。核对了构建报告中的 168 个包内文件与 237 个系统输入，邮件及 HTTP 服务端使用归档内的静态库。
+
+本次记录限定为组包和三条起步命令。尚未据此确认其余范例或正式安装。Linux 版可通过 `examples/README.md` 和 `examples/learn/README.md` 浏览范例。
