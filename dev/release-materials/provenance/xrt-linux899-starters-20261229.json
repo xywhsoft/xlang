@@ -1,0 +1,299 @@
+{
+  "scope": "Linux x86-64 guest. Forty installed samples with matching JIT and standalone output, plus one combined-import standalone program. The full 899 Linux case run is independent.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "platform": "linux_x64",
+  "trial": "xrt-trial899-linux-20261229.json",
+  "stage": "xrt-parity-linux-stages-20261229.json",
+  "stageSha256": "72b092ff757dd4a503b28e64b3dbf0f5e3a3bf939caad242c918e0cf6b5d9c75",
+  "inputs": 11986,
+  "packages": 25,
+  "checked": 911,
+  "jit": 40,
+  "standalone": 41,
+  "windowsOutputMatches": 40,
+  "distribution": {
+    "distribution": "6e71255664448fe45ec7bbe4fc2bd3e946c5382f674e8f6443c5b0cda6cc6ae5",
+    "runtime": "79423bf3a53e38524745452dd02134ebb7be00646a0e79be2a702b19a4b33c99",
+    "sourceIndex": "d13494e2efc96b5beb1c462b9b9a90728939741b1c55abc4b01bdb7d7f639373",
+    "review": "90135cf13c602a430cd0e11682b9e659498d06aea8143ecf072eb957ce65954c",
+    "extlibsSha256": "8bb9cb4fde32f678b649fd7d3dd0fea06ce21a436f0f6a0cc6e0d68f045cd53f",
+    "toolchain": {
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+      "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+      "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    }
+  },
+  "cases": {
+    "extlibs/xacme/examples/find_provider.xl": {
+      "output": "tencent 2\nlocal-only unavailable",
+      "standaloneSha256": "a860a76eca6b0bcf69864f069918d5ddf5a359dfabe00235e833ccf6cade072b",
+      "inputsReportSha256": "db8eb18ed381479299c2e6fb8e172f6f11a29607949d485aec5d32fb8dc9d6f7",
+      "jit": true
+    },
+    "extlibs/xacme/examples/registry.xl": {
+      "output": "5\nali\ncf\ntencent\naws\nhuawei",
+      "standaloneSha256": "dc349ecbaca80a4908ba5f93759cf26bdbc7089c598ca58dcc256b70a18eced7",
+      "inputsReportSha256": "7dfba7e664ecec6af1eb0da7a9c446359d6196e1680915695a0607dbddfb4ee3",
+      "jit": true
+    },
+    "extlibs/xcron/examples/local_schedule.xl": {
+      "output": "two local appointments",
+      "standaloneSha256": "4959d5d5a3429edba84a4de8849fcd8d8e779bd5e8f1bb7151321a687d812f6f",
+      "inputsReportSha256": "54bc157439b072882c453f39ff9e217ec5b41bccd81a1cabc802f3e47c642fb2",
+      "jit": true
+    },
+    "extlibs/xhttp-client/examples/inspect_http_engine.xl": {
+      "output": "HTTP workers 2",
+      "standaloneSha256": "a42c2199035451a35bacd6c939c64b4bb80cc7bc8d7a98c3e81992c7ef703d1b",
+      "inputsReportSha256": "68b005c271de5f22b45c99b840d7956c8466b9beda6422d8b25c322424bcebf2",
+      "jit": true
+    },
+    "extlibs/xhttp-policy/examples/cookie_snapshot.xl": {
+      "output": "0 1 color blue",
+      "standaloneSha256": "a6a265d5bff5ce8a7dcdd275153deaf6efd49f837140d586901fa6152dd6ca21",
+      "inputsReportSha256": "fb8138efe83c66e10e291864d72fe98044cf46f0812a3f34d2cc3ad5488449db",
+      "jit": true
+    },
+    "extlibs/xhttp-server/examples/listener_address.xl": {
+      "output": "127.0.0.1\n127.0.0.2",
+      "standaloneSha256": "0fd05742f513002db15944ab70aca94da409d146218336d6c1d54df794ca1834",
+      "inputsReportSha256": "955358328f132aa25e55c7d47c4b09acfd96e3a8fec50f5942083a964c0759df",
+      "jit": true
+    },
+    "extlibs/xhttp-server/examples/observe_connection.xl": {
+      "output": "closed endpoint 0 tls false",
+      "standaloneSha256": "d98aabbaa49300186e5da6a741d73736ee72a3c0b03e05d8dcf79e4530bf45b3",
+      "inputsReportSha256": "c0afbc141b3a0de1d865981ae058cac62920bd688cf947db3f7222d488a2a6f1",
+      "jit": true
+    },
+    "extlibs/xhttp/examples/append_query_safely.xl": {
+      "output": "bad escape 11\npage=1\naccepted 13 20",
+      "standaloneSha256": "43afebc91208502da7aa2205117835d3cecabe13fda6d84169b42ff8ef8d7508",
+      "inputsReportSha256": "5fb68794e0f89e41673f3521ec3ec3ee5a127c43ab14dc0bb3823c02df04fd02",
+      "jit": true
+    },
+    "extlibs/xhttp/examples/edit_request_fields.xl": {
+      "output": "2 1\nready",
+      "standaloneSha256": "466b9a591e9509434b312c46aa7a72028f7fc3a2090824f8a9dbc9ab4833a462",
+      "inputsReportSha256": "3f5d5f07c8e4212d87acca528a4b408c038854624d53dd50c0b6af46d7248295",
+      "jit": true
+    },
+    "extlibs/xhttp/examples/form_in_place.xl": {
+      "output": "space 32\nsample 2 0 255",
+      "standaloneSha256": "b6e6d6a15b2027ec50a991a33c492363f0ef9a49a05407ca20b8dd2bf66cd865",
+      "inputsReportSha256": "92e80b3b52e1b0dadc55b4943bfba2d6f28437453bf78dbf04c6c2ef849306fd",
+      "jit": true
+    },
+    "extlibs/xhttp/examples/query_values.xl": {
+      "output": "sample 2 255\nflag\nempty\nsample 1 127",
+      "standaloneSha256": "9527fba49a094fdb3be28dfea5dacf9f99b56c2c2bfd02798193172307935795",
+      "inputsReportSha256": "fc86893813e2dbfd289108c0152764a9959298b48c9d3fafadadaa40e4ac44c2",
+      "jit": true
+    },
+    "extlibs/xhttp/examples/read_query_snapshot.xl": {
+      "output": "weather\nflag true\ndata 0 255",
+      "standaloneSha256": "490eeec1f50d573874e0b1ab92989d0229522d9d6dd0b73ef53318c14862e68c",
+      "inputsReportSha256": "ffa9d6c60773ad378a28adc7d8ab838b4aabf369cc24a66c26a9fc0c754fd68c",
+      "jit": true
+    },
+    "extlibs/xhttp/examples/refresh_query_snapshot.xl": {
+      "output": "page 1\npage 2\nflag true",
+      "standaloneSha256": "53fd44be0669c48df6aa01d75023b73c9a4b1a272f02447089e9cfdaa6861aa6",
+      "inputsReportSha256": "a02fddf3694cc0a69608001c72fbedc5aabf7920097961e219022fdee93778bb",
+      "jit": true
+    },
+    "extlibs/ximap/examples/write_command.xl": {
+      "output": "A1 SELECT \"Tea \\\"A\\\"\"",
+      "standaloneSha256": "e114246e999a644a1711c98faa36638b65544f6d139a6c05701bbc14889731ad",
+      "inputsReportSha256": "91851c68e199bed0379ce37ffe5a22a44d72ee3c243e633b6db4816e85ec4152",
+      "jit": true
+    },
+    "extlibs/xjwt/examples/sign_and_verify.xl": {
+      "output": "account-42",
+      "standaloneSha256": "e70005338a75eda97378d2a7e412fc3e65c97fdcee0cf3e3766e4cd14771e0ad",
+      "inputsReportSha256": "dd349961a55f3d94346ac302865e31af0e274d152678c85a98ada5b9673532c0",
+      "jit": true
+    },
+    "extlibs/xllm-session/examples/reuse_config.xl": {
+      "output": "general 4096\ndefault 131072",
+      "standaloneSha256": "edd0ce01cc390c1844cc70a676392ceefb8f324cd6363c01232cea2b81a35e84",
+      "inputsReportSha256": "364dbb2932a09cfd07e8a94774974724df30b55833f26394c17e835e0f47cb88",
+      "jit": true
+    },
+    "extlibs/xllm-session/examples/state_buffer.xl": {
+      "output": "model_in_flight\nidle",
+      "standaloneSha256": "ed7675c576c85792a3aca3a4c1cdad3dda07de903879cd2bf3f33b50afac5397",
+      "inputsReportSha256": "465239e7f32dd066c263ff0e175c89babc9435fdf669a04e116bd6f731addf52",
+      "jit": true
+    },
+    "extlibs/xllm/examples/reuse_message.xl": {
+      "output": "几点出发？\n八点。",
+      "standaloneSha256": "4bd29be3b5b10b413d030e61d22e64939288d6be5a7577e5e23e189bc945e9bd",
+      "inputsReportSha256": "75fbd3cb2f41ade5b17a9256c217320283876c3546a56135bb183153b8f8ee61",
+      "jit": true
+    },
+    "extlibs/xllm/examples/stream_receipt.xl": {
+      "output": "local.42 200 unfinished",
+      "standaloneSha256": "d718e555cfe8ebe9067a1f210ea98166d8b9bf98062f5400bcd4ba567b6b980c",
+      "inputsReportSha256": "25f2772ad1b95bf36cb47d4767baedcbe5aaf210000d56f46d247344cab30ff0",
+      "jit": true
+    },
+    "extlibs/xmail/examples/list_part_ranges.xl": {
+      "output": "bytes 3 first 116\nbytes 2 first 0",
+      "standaloneSha256": "18e338ec0d670d5120f8d86cb596cfb6fbac03019808596ec35dd3cb663d3f7c",
+      "inputsReportSha256": "e925f08f1f73cf17dbf67ebee53e66f3c4470dc0c2c290f1cab554bb05e37bcd",
+      "jit": true
+    },
+    "extlibs/xmail/examples/locate_part.xl": {
+      "output": "attachment bytes 4 last byte 255",
+      "standaloneSha256": "0723e6ebb2fc57782f56ed7b0484cb1d2f4b5305e3e39c10281066134fdae49d",
+      "inputsReportSha256": "5bffef143af48ffe9f4c2c6efa6009e186cfbe1202a7159f5c5493e9011db8a7",
+      "jit": true
+    },
+    "extlibs/xmqtt/examples/copy_publish_payload.xl": {
+      "output": "first 3 0100ff\nnext 2 8000",
+      "standaloneSha256": "7e34e279e2a316630f7b6735b0a4e0702c1eef4efbfa5b9ba6f5cae190103382",
+      "inputsReportSha256": "95945d0be4950597f25727558938751d6af85d74a57fad39ab04ad71b3e97c09",
+      "jit": true
+    },
+    "extlibs/xoauth2/examples/choose_scope.xl": {
+      "output": "preview profile\nselected email",
+      "standaloneSha256": "835d65068f491cca4d08f89d35d1717ee3aff03189d0372d4e1dae991b46bf55",
+      "inputsReportSha256": "263938566f1017f9f4d02f2490b4758901fdaaaeaa1e7b580ab55220de35282e",
+      "jit": true
+    },
+    "extlibs/xpop3/examples/client_settings.xl": {
+      "output": "110 true",
+      "standaloneSha256": "23a372f4dcf0f63f050dca1a03c87633fd61f40a91b0e762c8630258aa4bcaa4",
+      "inputsReportSha256": "71cf139711bdd347c90fe9ce894ea0732b9b3661d18f91fef2430450202bb918",
+      "jit": true
+    },
+    "extlibs/xredis/examples/compat_arguments.xl": {
+      "output": "cover bytes 3",
+      "standaloneSha256": "3171b611029be8231ca075406350f1b8610c1d813e769213cc8f5fbd42cb9aaa",
+      "inputsReportSha256": "6137d91766324aee54fd23c86175d53bedca654bc1aa921afde8a2728551257e",
+      "jit": true
+    },
+    "extlibs/xrpc/examples/pending_deadlines.xl": {
+      "output": "expired 30\ndrained 80",
+      "standaloneSha256": "f4ad0b49f781192ee80b83b349205caa3278a7879c8ac86127d3f6f99092449d",
+      "inputsReportSha256": "768162f09bb0f1b4bde12def315634ed460982b7455874f8eec2125490828fae",
+      "jit": true
+    },
+    "extlibs/xrudp/examples/transport_parameters.xl": {
+      "output": "default message limit 0\nmessage limit 4096\nidle timeout ms 30000",
+      "standaloneSha256": "e91a313607693b0e8d0913510774f7b630a69b6cf0686ca8c9615117c8ebd6cc",
+      "inputsReportSha256": "0a9da95e76f84d4cdc38dec35b5c197bf0bbf91f84fdf2c473b06c438b5fe2b6",
+      "jit": true
+    },
+    "extlibs/xsmtp/examples/client_settings.xl": {
+      "output": "25 100",
+      "standaloneSha256": "4faed9f7cf941c6d39fcd8bf059808ff1ae8a844973bd36e8a81bcfb56e9d403",
+      "inputsReportSha256": "a3cf31e7e0bb2065f6feb71e47bb547c2aa24414d882d1fc2353106222717d00",
+      "jit": true
+    },
+    "extlibs/xssh/examples/service_packet.xl": {
+      "output": "message byte: 5\nservice: ssh-userauth\nempty key fingerprint: SHA256:47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU\nxssh example: PASS",
+      "standaloneSha256": "ea756e7903617664cb74cb7ca1dd98f331fb16859a460597414292e0738b9cc1",
+      "inputsReportSha256": "7b6c4e75b5722c3cd13f68d97e762f222fd2a0f64117e7b4025dec09d5c64b1b",
+      "jit": true
+    },
+    "extlibs/xtp/examples/limits.xl": {
+      "output": "1048576 64 256",
+      "standaloneSha256": "4f0b8c7a8b397b2f5b8a822a19c4ee4dce8e49d431fa235315ba9256cd132616",
+      "inputsReportSha256": "a4cd2948aa6ac1cd8fe32bd1fb3849b9798cf612d35598bcf279295872d1f148",
+      "jit": true
+    },
+    "extlibs/xwork/examples/recover_draft.xl": {
+      "output": "重新生成\ncomplete 2 1",
+      "standaloneSha256": "d3273b9b9e13d4cd3d67619f56a670d90cbb93af66f57d9e5d7f9b244772349d",
+      "inputsReportSha256": "82fb6be271c63395e54e061c09717d7de7ddeca06d01925c85c9aa5522646ed7",
+      "jit": true
+    },
+    "extlibs/xwork/examples/skill_catalog.xl": {
+      "output": "Inspect build alpha",
+      "standaloneSha256": "78b91238f4d3da26de7ad4e8168fcd123d4c2565a238daf0b7110abdfdc2843f",
+      "inputsReportSha256": "63603a0e55bf366cd3e89579b756942e75cb1c3b821404b20e3b0de9dcce12f5",
+      "jit": true
+    },
+    "extlibs/xws-client/examples/check_subprotocol.xl": {
+      "output": "demo.v1 false\ndemo.v2 true",
+      "standaloneSha256": "a39904d8768892b0db5e5b9d0cd423906d2cb99e99ae0d293c2a223b554e0845",
+      "inputsReportSha256": "0ec821b62f2d757f04ab0bd99c4841c39e0ea909290211ad855db0d341b3b242",
+      "jit": true
+    },
+    "extlibs/xws-client/examples/connect_synchronously.xl": {
+      "output": "online",
+      "standaloneSha256": "ef278384a9a99a075d5b5741f8e9716bc5e07a6b44d94013df9268e043f3221b",
+      "inputsReportSha256": "7acf78bd70416a1306df881fbb7d312da48594b7e998d5a725dd2201ea115d47",
+      "jit": true
+    },
+    "extlibs/xws-client/examples/inspect_result.xl": {
+      "output": "101 events.v1",
+      "standaloneSha256": "daa0afd16c382844fa25e7b1261c6e2a51de77a608dc56c99539ac532bc2d4c2",
+      "inputsReportSha256": "9564e758e55ee194f9585b37973d7d88841f0a5171b4e13f0857722c1aab44d8",
+      "jit": true
+    },
+    "extlibs/xws-client/examples/verify_upgrade.xl": {
+      "output": "tea.v1",
+      "standaloneSha256": "40fdfa1577d5db84bf17b1d5619b55ecb4d840c539a83a332df51e5109f7d1a8",
+      "inputsReportSha256": "084d2911870d7376c31cf9731af727072a2d320af48ef2a1886e099f7d7012f5",
+      "jit": true
+    },
+    "extlibs/xws-group/examples/group_lifecycle.xl": {
+      "output": "0 0 true",
+      "standaloneSha256": "5f208c0a153a862bc1f9d5fc7cf4a787f4b9a5de54159de48b0bbc216f4539ba",
+      "inputsReportSha256": "a0829d42a1f0d3643e3eefd2fe70c530b35ac2a0743d4f21e57200bede8c3a2b",
+      "jit": true
+    },
+    "extlibs/xws-server/examples/check_subprotocol.xl": {
+      "output": "chat.v1 false\nchat.v2 true",
+      "standaloneSha256": "03ae68608d15178750ca320e60165a691c3ee875c44b911d64a6b0fe8b600431",
+      "inputsReportSha256": "291162956aa81b13295621a572652dc41c36c4718b4de691f903445ee0b9d8da",
+      "jit": true
+    },
+    "extlibs/xws-server/examples/route_by_room.xl": {
+      "output": "403 101 ready",
+      "standaloneSha256": "f30d89df5e1c078e51596ee294db12ee066806686bbcfb4d1972ff07adaac57b",
+      "inputsReportSha256": "9d146a318b2b39e664f9165799eaa92b29f4e92766a2d3b9499a8e6d506c7c23",
+      "jit": true
+    },
+    "extlibs/xws/examples/configure_connection.xl": {
+      "output": "client 65536 16384 5000",
+      "standaloneSha256": "9363e3c62b137bcb71440920845b34ef0f975aaec08d57c4d79a4f59de030194",
+      "inputsReportSha256": "a4c2e8d8c8c0b219d64598c59b96e6e2783cde7549c90f98bff46fd8b821793d",
+      "jit": true
+    },
+    "combined": {
+      "output": "",
+      "standaloneSha256": "4806035c4509ba323f636568342e763e1727c71fb311000c8c68473e0af913a1",
+      "inputsReportSha256": "3f83ddd21cda7ad748de36d4ca022d6c070c11262b6b17833b94da4a0fc40119",
+      "jit": false
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-480/launch4.py": "e65e64d085840851649d079791e2cee1c4fbd596d36a399dd13e60e9a62e373c",
+    "pass25e-480/inputs/qualify.py": "18513e2962274b198a122510e84f35fab712757e353168f2431688e1059bf205",
+    "pass25e-480/qualify-single.py": "00aeb4f46b46cdca6793cf1ece57cce43c0b26a2b2129ca8af0d6c6a49b964b2",
+    "pass25e-480/check4.log": "5aec4ea603c75a810ebb9aa0751f80c3a846b2c76e001b53159350259afe97ac",
+    "pass25e-480/build-guest.log": "de1eeee60415f1160ff999f58af236370b7c33ba75ce8566157dc81891688637",
+    "pass25e-480/boot-single.log": "49c84c1948e6ce40cd60f5a95885fe965ec9c1007abe7d5262169f9304ce24e9",
+    "pass25e-480/pinned.json": "33b331e327c44af6732d4ad439c533ac7381fb1a25e265b6b2d000f0eceff047",
+    "pass25e-480/vm.log": "6b25d81301472f8cc877ef51001f4693b73b380097e16c8de2c5c36159cd0877",
+    "pass25e-480/inputs/smoke.json": "f92dc20167ea576582be52879b79200d17a4c982851f73325cc9fe55776862b9",
+    "pass25e-480/kit.tar.gz": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b",
+    "pass25e-480/report.json": "72b092ff757dd4a503b28e64b3dbf0f5e3a3bf939caad242c918e0cf6b5d9c75",
+    "pass25e-480/inputs/sources.json": "d13494e2efc96b5beb1c462b9b9a90728939741b1c55abc4b01bdb7d7f639373",
+    "type726/899read1/proof.json": "929934c08d2d2987888c61fc7cf9627fa4ebf75b613371f47b053bc474921ad1",
+    "type726/899read1/stage.json": "72b092ff757dd4a503b28e64b3dbf0f5e3a3bf939caad242c918e0cf6b5d9c75",
+    "type726/899read1/kit/report.json": "6e71255664448fe45ec7bbe4fc2bd3e946c5382f674e8f6443c5b0cda6cc6ae5",
+    "release683/stage/report.json": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+    "release683/runs1/report.json": "1438fbe9e2f361e6dfaf72c2e3b4e41fb6c46b65e7e37c87fc7e0712bd34fef6",
+    "pass25e-486/prior.tar.gz": "c105688a7074232b78b7bd7ade653e75d8aa9c473c91f9c311dea022858eb35b"
+  },
+  "sourceSha256": {}
+}

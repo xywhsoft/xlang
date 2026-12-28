@@ -9362,7 +9362,7 @@ Windows 在含中文和空格的目录中运行了 6 个范例，直接运行和
 
 ## 2026-12-29 Linux 899 版类型检查与分批核对
 
-[双平台检查记录](../dev/release-materials/provenance/xrt-parity-linux-stages-20261229.json) · [核对工具](../tools/check_xrt_example_parity.py) · [Windows 899 执行](#2026-12-29-windows-899-版完整执行)
+[双平台检查记录](../dev/release-materials/provenance/xrt-parity-linux-stages-20261229.json) · [40 个程序和联合导入](#2026-12-29-linux-899-版在组包目录运行-40-个范例) · [核对工具](../tools/check_xrt_example_parity.py) · [Windows 899 执行](#2026-12-29-windows-899-版完整执行)
 
 在 Linux x86-64 上执行 `xl check`，899 个独立范例和 12 个辅助文件均通过。25 包联合导入单独计一次。检查报告里的文件名、角色、源码哈希、分包数量以及联合导入结果均与 Windows 899 版一致。另从 Linux 日志中取出组包原件，对照试用包清单核验 1,946 个运行文件。
 
@@ -9499,3 +9499,11 @@ python tools/check_xcron_cost.py --xl $xl --linkage static --out $out --verify-o
 ```
 
 首条命令的输出目录须尚未创建。TCC 可另选 `--linkage dynamic`。使用 Clang 时，两条命令都追加 `--clang $clang --sysroot $sysroot`，每种配置单独指定输出目录。
+
+## 2026-12-29 Linux 899 版在组包目录运行 40 个范例
+
+[执行记录与产物摘要](../dev/release-materials/provenance/xrt-linux899-starters-20261229.json) · [同次构建的类型检查](#2026-12-29-linux-899-版类型检查与分批核对) · [解压后的逐包验证](#2026-12-29-linux-899-版逐包解压验证)
+
+Linux x86-64 虚拟机在完成 911 个文件的类型检查后，继续从组包目录运行覆盖 25 个包的 40 个范例。每个范例的 JIT 和独立程序输出都与 Windows 899 版相同。另将 25 个包联合导入，编译为一个独立程序并运行成功。共核对 41 份可执行文件与编译输入报告的摘要。
+
+客户机正常退出。最终组包归档与分批运行任务取用的归档逐字节一致，最终检查报告也与此前从日志提取的报告一致。重新核对了 11,986 个输入文件。解压测试可能与这批范例重复，不能把两项次数直接相加作为独立范例覆盖数。
