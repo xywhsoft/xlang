@@ -1,0 +1,69 @@
+diff --git a/extlibs/epub/epub_native.c b/extlibs/epub/epub_native.c
+--- a/extlibs/epub/epub_native.c
++++ b/extlibs/epub/epub_native.c
+@@ -83,10 +83,12 @@
+         size_t end = pos;
+         xstrview line;
+         int level = 0;
+-        while (end < text.Size && text.Data[end] != '\n') ++end;
++        while (end < text.Size && text.Data[end] != '\n' && text.Data[end] != '\r')
++            ++end;
+         line = (xstrview){text.Data + pos, end - pos};
+-        if (line.Size != 0 && line.Data[line.Size - 1] == '\r') --line.Size;
+-        if (memchr(line.Data, '\r', line.Size) != NULL) return 0;
++        /* CRLF 只换一次行，单独的 CR 或 LF 也可以结束一行。 */
++        if (end < text.Size && text.Data[end] == '\r' &&
++            end + 1 < text.Size && text.Data[end + 1] == '\n') ++end;
+         if (line.Size > 2 && line.Data[0] == '#' && line.Data[1] == ' ')
+             level = 1;
+         else if (line.Size > 3 && line.Data[0] == '#' &&
+diff --git a/extlibs/epub/README.md b/extlibs/epub/README.md
+--- a/extlibs/epub/README.md
++++ b/extlibs/epub/README.md
+@@ -15,7 +15,7 @@
+ int bytes = epub.build("book.epub", meta, chapters)
+ ```
+ 
+-`meta` 必须有非空 `title`、`language`、`identifier`；`author` 可选。`identifier` 应由作者为每部出版物提供稳定且唯一的值，不再使用固定默认 ID。`modified` 可选，默认当前 UTC 时间；显式指定时必须是有效的 `YYYY-MM-DDThh:mm:ssZ`。章节数组为 1 到 100 项，每项必须有非空 `title`，`text` 可为空。行首 `# ` / `## ` 转成一、二级标题，空行分段；其他文本按纯文本处理并进行 XML 转义，不解析完整 Markdown。
++`meta` 必须有非空 `title`、`language`、`identifier`；`author` 可选。`identifier` 应由作者为每部出版物提供稳定且唯一的值，不再使用固定默认 ID。`modified` 可选，默认当前 UTC 时间；显式指定时必须是有效的 `YYYY-MM-DDThh:mm:ssZ`。章节数组为 1 到 100 项，每项必须有非空 `title`，`text` 可为空。正文支持 LF、CRLF 和单独的 CR，可在同一章混用。CRLF 只换一次行，元数据和章节标题仍保留原始空白。行首 `# ` / `## ` 转成一、二级标题，空行分段；其他文本按纯文本处理并进行 XML 转义，不解析完整 Markdown。
+ 
+ `modified` 会按真实日历校验：闰年的 `2024-02-29T00:00:00Z` 有效，
+ `2024-02-30T00:00:00Z` 无效；非法日期不会覆盖已有目标文件。
+diff --git a/extlibs/epub/test/aot_core.xl b/extlibs/epub/test/aot_core.xl
+--- a/extlibs/epub/test/aot_core.xl
++++ b/extlibs/epub/test/aot_core.xl
+@@ -4,11 +4,13 @@
+     var meta = {"title": "AOT 测试", "language": "zh-CN",
+         "identifier": "urn:xlang:test:epub-aot",
+         "modified": "2026-08-01T00:00:00Z"}
+-    var chapters = [{"title": "一", "text": "# 标题\n\n内容"}]
++    var chapters = [{"title": "一", "text": "# 标题\r一\r\n二\r\r正文\n## 小节\r尾行\r"}]
+     string outputPath = path.join(path.temp(),
+         "xlang-epub-aot-" + crypto.randomString(20) + ".epub")
++    assert epub.build(outputPath, meta, chapters) > 0
+     try
+-        assert epub.build(outputPath, meta, chapters) > 0
++        string page = epub.readEntry(outputPath, "OEBPS/ch1.xhtml")
++        assert page.contains("<h1>标题</h1>\n<p>一 二</p>\n<p>正文</p>\n<h2>小节</h2>\n<p>尾行</p>")
+     finally
+         file.delete(outputPath)
+     end
+diff --git a/extlibs/epub/test/test_epub.c b/extlibs/epub/test/test_epub.c
+--- a/extlibs/epub/test/test_epub.c
++++ b/extlibs/epub/test/test_epub.c
+@@ -168,6 +168,15 @@
+         strstr(entry, "urn:xlang:test:epub-c") != NULL);
+     xrtFree(entry);
+     xrtFree(second);
++    /* 混用三种行尾。CRLF 算一次，连续两个 CR 划分段落。 */
++    CHECK(put(chapter, "text", "# 顶部\r一\r\n二\r\r三\n## 子题\r结尾\r"));
++    CHECK(xep_build(broken, meta, chapters) > 0);
++    entry = xep_read_entry(broken, "OEBPS/ch1.xhtml");
++    CHECK(entry != NULL && strstr(entry,
++        "<h1>顶部</h1>\n<p>一 二</p>\n<p>三</p>\n<h2>子题</h2>\n<p>结尾</p>") != NULL);
++    xrtFree(entry);
++    CHECK(xrtFileDelete(broken));
++    CHECK(put(chapter, "text", long_line));
+     CHECK(put(meta, "title", "Line\rTitle") &&
+         put(meta, "author", "A\tB\nC") &&
+         put(meta, "language", "zh\tCN") &&

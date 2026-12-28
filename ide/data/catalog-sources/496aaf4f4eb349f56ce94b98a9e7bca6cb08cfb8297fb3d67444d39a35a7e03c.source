@@ -15,7 +15,7 @@ var chapters = [
 int bytes = epub.build("book.epub", meta, chapters)
 ```
 
-`meta` 必须有非空 `title`、`language`、`identifier`；`author` 可选。`identifier` 应由作者为每部出版物提供稳定且唯一的值，不再使用固定默认 ID。`modified` 可选，默认当前 UTC 时间；显式指定时必须是有效的 `YYYY-MM-DDThh:mm:ssZ`。章节数组为 1 到 100 项，每项必须有非空 `title`，`text` 可为空。行首 `# ` / `## ` 转成一、二级标题，空行分段；其他文本按纯文本处理并进行 XML 转义，不解析完整 Markdown。
+`meta` 必须有非空 `title`、`language`、`identifier`；`author` 可选。`identifier` 应由作者为每部出版物提供稳定且唯一的值，不再使用固定默认 ID。`modified` 可选，默认当前 UTC 时间；显式指定时必须是有效的 `YYYY-MM-DDThh:mm:ssZ`。章节数组为 1 到 100 项，每项必须有非空 `title`，`text` 可为空。正文支持 LF、CRLF 和单独的 CR，可在同一章混用。CRLF 只换一次行，元数据和章节标题仍保留原始空白。行首 `# ` / `## ` 转成一、二级标题，空行分段；其他文本按纯文本处理并进行 XML 转义，不解析完整 Markdown。
 
 `modified` 会按真实日历校验：闰年的 `2024-02-29T00:00:00Z` 有效，
 `2024-02-30T00:00:00Z` 无效；非法日期不会覆盖已有目标文件。

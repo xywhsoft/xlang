@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localEpubLines": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-epub-lines-20261228.json",
+    "provenanceSha256": "2c4040e90bf15c8e4eb79fa7b48dbc9a8a339e745a0a097e344c9bbc83f5e4cd",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localClipboardErrors": {
     "date": "2026-12-28",
     "platform": "win_x64",
