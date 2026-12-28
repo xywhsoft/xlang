@@ -1,0 +1,91 @@
+import xcron
+from "../../../../test/xrt/paired_sample.xl" import heap, now
+
+extern "xcronBenchScheduleStart" @header("schedule_reference.h") @no_raise func openReference()
+extern "xcronBenchScheduleEnd" @header("schedule_reference.h") @no_raise func closeReference()
+extern "xcronBenchSchedule" @header("schedule_reference.h") @no_raise @c_text_view(2) func reference(c_int mode, c_int count, string rule) as int64
+
+func unexpected()
+    assert false
+end
+
+// Remove the job before polling. A dispatch indicates a broken workload.
+func idle(xcron.Scheduler scheduler) as bool
+    auto state, report = scheduler.poll()
+    return state == xcron.XCRON_SCHEDULE_IDLE and report.Count == 0 and not report.HasNext
+end
+
+func language(c_int mode, c_int count, string rule, xcron.Scheduler? shared, xcron.SchedulerCallback saved) as int64
+    int64 sum = 0
+    for unused in range(int(count))
+        if mode == 0 then
+            auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_UNIX5)
+            auto job = scheduler.add(rule, unexpected)
+            scheduler.remove(job)
+            if idle(scheduler) then sum += 1 end
+            scheduler.close()
+        elseif shared == null then
+            throw RuntimeError "missing scheduler"
+        else
+            if mode == 1 then
+                auto job = shared.add(rule, unexpected)
+                shared.remove(job)
+            elseif mode == 2 then
+                auto job = shared.add(rule, saved)
+                shared.remove(job)
+            end
+            if idle(shared) then sum += 1 end
+        end
+    end
+    return sum
+end
+
+func main(...) as int
+    assert arg.length == 4 and (arg[1] == "c" or arg[1] == "xlang")
+    bool nativeRun = arg[1] == "c"
+    int warm = int(arg[2])
+    assert warm > 0 and warm <= 100000
+    c_int mode = 0
+    if arg[3] == "scheduler_named" then
+        mode = 1
+    elseif arg[3] == "scheduler_saved" then
+        mode = 2
+    elseif arg[3] == "scheduler_idle" then
+        mode = 3
+    else
+        assert arg[3] == "scheduler_open"
+    end
+    string rule = "*/15 * * * *"
+    xcron.Scheduler? shared = null
+    xcron.SchedulerCallback saved = unexpected
+    if mode != 0 then
+        if nativeRun then
+            openReference()
+        else
+            shared = xcron.Scheduler.open(c_size(1), xcron.XCRON_UNIX5)
+        end
+    end
+    try
+        for phase in range(2)
+            c_int count = c_int(phase == 0 ? 1 : warm)
+            int64 result = 0
+            auto before = heap()
+            auto start = now()
+            if nativeRun then
+                result = reference(mode, count, rule)
+            else
+                result = language(mode, count, rule, shared, saved)
+            end
+            auto elapsed = now() - start
+            auto after = heap()
+            assert result == count and before.Enabled and after.Enabled
+            assert after.LiveCount == before.LiveCount and after.LiveBytes == before.LiveBytes
+            assert after.AllocCount - before.AllocCount == after.FreeCount - before.FreeCount
+            println(count, elapsed, after.AllocCount - before.AllocCount, after.ReallocCount - before.ReallocCount)
+        end
+    finally
+        if nativeRun and mode != 0 then closeReference() end
+        if shared != null then shared.close() end
+    end
+    return 0
+end

@@ -29,7 +29,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 7
+WORKLOAD_VERSION = 8
 QUERY_MATCHES = ("reader_match", "reader_match_bytes")
 QUERY_READERS = ("flags_text", "flags", "reader_new", "reader_seek", "reader_refill")
 
@@ -37,7 +37,10 @@ QUERY_READERS = ("flags_text", "flags", "reader_new", "reader_seek", "reader_ref
 # scenario uses the original two-argument driver (implementation and count).
 CASES = {
     "xacme": Case("workload", ("count", "id", "index", "missing")),
-    "xcron": Case("workload", ("compile", "match")),
+    "xcron": Case("workload", ("compile", "match"),
+                  additional=(Case("schedule_workload",
+                                   ("scheduler_open", "scheduler_named", "scheduler_saved", "scheduler_idle"),
+                                   "schedule_reference"),)),
     "xhttp": Case("query", ("direct", "match", "snapshot", "snapshot_cursor",
                             "snapshot_text", "snapshot_match",
                             "find_fields", "find_index", "find_bytes", "find_value",
@@ -76,9 +79,11 @@ CASES = {
 
 def workload_catalog(version):
     """Select the scenario list recorded with each set of raw samples."""
-    if type(version) is not int or version not in (1, 2, 3, 4, 5, 6, WORKLOAD_VERSION):
+    if type(version) is not int or not 1 <= version <= WORKLOAD_VERSION:
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 8:
+        catalog["xcron"] = replace(CASES["xcron"], additional=())
     if version < 7:
         catalog["xhttp-client"] = replace(CASES["xhttp-client"], scenarios=("open", "open-tls", "stats"))
     if version < 6:
@@ -330,6 +335,10 @@ def report_identity(verified):
 # Each suggestion describes when the caller may change the work or lifetime.
 # Compare measured samples only within a single build, package and linkage.
 RELATED = {
+    "xcron": {
+        "scheduler_open": ("scheduler_named", "移除任务后可在原调度器上继续注册。调度器改在循环外创建和关闭。"),
+        "scheduler_named": ("scheduler_saved", "循环外保存一次回调，再传给 add。调度器仍会为每个任务保留回调。"),
+    },
     "xacme": {
         "id": ("index", "已知名称时用 DnsProvider.IndexOf 查编号。需要显示名称时仍要取回字符串。"),
     },

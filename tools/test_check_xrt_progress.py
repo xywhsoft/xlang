@@ -57,8 +57,18 @@ class ProgressTests(unittest.TestCase):
         })
         self.assertEqual(len(current), 198)
 
+    def test_scheduler_workloads_include_both_linkages(self):
+        previous = progress.benchmark_workloads({"workloadVersion": 7})
+        current = progress.benchmark_workloads({"workloadVersion": 8})
+        self.assertEqual(current - previous, {
+            f"xcron/{mode}/scheduler_{case}" for mode in ("static", "dynamic")
+            for case in ("open", "named", "saved", "idle")
+        })
+        self.assertTrue(previous < current)
+        self.assertEqual(len(current), 206)
+
     def test_invalid_workload_versions(self):
-        for version in (0, -1, 8, False, True, "2", None):
+        for version in (0, -1, 9, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
                 progress.benchmark_workloads({"workloadVersion": version})
 

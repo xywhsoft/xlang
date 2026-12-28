@@ -179,6 +179,21 @@ class PairedBenchTests(unittest.TestCase):
         for name in extra + matches:
             self.assertIn(f'args[3] == "{name}"', program)
 
+    def test_scheduler_reuse_keeps_earlier_calendar_results_replayable(self):
+        previous = bench.workload_catalog(7)
+        latest = bench.workload_catalog(8)
+        self.assertEqual({k for k in latest if latest[k] != previous[k]}, {"xcron"})
+        for version in range(1, 8):
+            self.assertEqual(bench.workload_catalog(version)["xcron"], bench.Case("workload", ("compile", "match")))
+        extra, = latest["xcron"].additional
+        self.assertEqual(extra.scenarios, ("scheduler_open", "scheduler_named", "scheduler_saved", "scheduler_idle"))
+        source = bench.BINDINGS / "xcron/bench" / (extra.source + ".xl")
+        program = source.read_text(encoding="utf8")
+        for name in extra.scenarios:
+            self.assertIn(f'arg[3] == "{name}"', program)
+        self.assertIn("shared.add(rule, saved)", program)
+        self.assertIn("shared.add(rule, unexpected)", program)
+
     def test_scoped_clients_share_the_previous_open_reference(self):
         latest = bench.workload_catalog(7)
         previous = bench.workload_catalog(6)
@@ -489,6 +504,7 @@ class PairedBenchTests(unittest.TestCase):
             with patch.dict(bench.CASES, xcron=invalid), self.assertRaisesRegex(ValueError, "duplicate benchmark"):
                 bench.measure(*args, verify_only=True)
 
+    @patch.dict(bench.CASES, xcron=bench.workload_catalog(7)["xcron"])
     def test_replay_verifies_the_whole_run_without_building_or_rewriting(self):
         xl, manifest, collect = self.replay_fixture()
         out = self.root / "results"

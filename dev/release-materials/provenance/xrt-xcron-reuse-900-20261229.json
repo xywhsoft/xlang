@@ -1,0 +1,104 @@
+{
+  "scope": "Windows 900 toolchain with schedule_workload in a separate benchmark build. Callbacks registered then removed before polling. No callback dispatch, module unload or Linux conclusion.",
+  "trial": "xrt-trial900-sync-20261229.json",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "platform": "win_x64",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+  },
+  "packagesSha256": "7f761059dca21726b81bad1eadc624bf5d9a2c2dbb4cc93caa114446f57bea93",
+  "workloadVersion": 8,
+  "unitTests": 40,
+  "previousScenariosReplayed": 198,
+  "scenarios": 12,
+  "processes": 168,
+  "schedulerProcesses": 112,
+  "jit": 16,
+  "pairs": 7,
+  "warm": 128,
+  "firstAndRepeatedAllocationsPerIteration": {
+    "open": {
+      "c": 3,
+      "xlang": 10
+    },
+    "named": {
+      "c": 0,
+      "xlang": 4
+    },
+    "saved": {
+      "c": 0,
+      "xlang": 2
+    },
+    "idle": {
+      "c": 0,
+      "xlang": 0
+    }
+  },
+  "reallocations": 0,
+  "retainedRegistrationsInGeneratedC": 3,
+  "savedCallbackEventBytes": [
+    80,
+    64
+  ],
+  "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/cron735/paired2/xcron.html",
+  "localPaths": "Legacy reports refer to measurement/win_x64. The initial attempt with stage/win_x64 failed the input path check. Replayed using original paths.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "cron735/jit.py": "12548a57523940bef9a2fe5eb624e4c38d04ea2dae16d5ad595a0ddd2e3e4e55",
+    "cron735/jit2.log": "51b9f56e0759f63e8cee6bb04772c4cc301d4b5b7e4a25bc8ff73d861bce8ec2",
+    "cron735/jit2/audit.json": "5ec5027c8426a252f6067303f800d3375c47445042380d012847d6a1f3cfc723",
+    "cron735/jit2/generated.c": "dd1ba596b852de59262e8cc0b6a6339011ad0d1453b055c5fca27948e9fc77ff",
+    "cron735/jit2/jit.json": "c2f1179e9d4e0053aa37e8463e1de95591990e175b09cb1b87f077512b80d3ca",
+    "cron735/events.py": "433c4ceb840eba88bfc7f3dc797c3ae7217d99fc76c9b8a9b80d3c4ab8cdfdb6",
+    "cron735/trace1/scheduler_saved.txt": "a447478e3e034f77d2e9d82fc2e63863d5d17da1a0cab894d0db0056972224fe",
+    "cron735/trace1/inputs.json": "f5e8d765750406ccbf614261f44cfe03c56dc087c000ec23f8f81526ef91dd12",
+    "cron735/bench.py": "0641a6bc67594a473cd7316d269ca175ca7916b8dcc0c03450dc4488199ad25a",
+    "cron735/paired2.log": "e3efad668d27ce3432a389ddd93d31c7673faad77c669c5118eac846e28aa341",
+    "cron735/paired2.err": "c0d09eda18aa4ae7506de29a5b1af046a336c715b30e1c83fc6608f835979d94",
+    "cron735/paired2/unit.log": "df40e6a01da02cb111a4bbcc9c94d050e50965fd6040e21bcef2f27952390a5c",
+    "cron735/paired2/measure.log": "ac1f640fbfb01582f04ad610870d447f91c40174d5b6c1e7da4ccff4292ffcb2",
+    "cron735/paired2/verify.log": "bad1f44a7c7560f2d59264aa5dab7369bd3180d543a8df9b923dc60e9155f947",
+    "cron735/paired2/counts.json": "d5c47b0df37ce023dba15991fc37b91ea61c560f22a04cf97efcff855304fc65",
+    "cron735/paired2/suite/report.json": "c337b4a53e59a04304d4741eafad1e6a0a76d089ff2045bb65d4014445b36313",
+    "cron735/paired2/pairs.json": "2bcb6a45057b486e359a53ada4b6efaf3f17c2e5df0a903a774a453da50dee07",
+    "cron735/paired2/replay.json": "2bcb6a45057b486e359a53ada4b6efaf3f17c2e5df0a903a774a453da50dee07",
+    "cron735/paired2/xcron.html": "db6e8935688eb9d41dcc5287c85f22b02fe2bea46241a4431c9628d0de77fabe",
+    "cron735/older.py": "41d1d8fd10faf11f0204f7f19e2a76281003fabd4c51363eeedd804b7625ee19",
+    "cron735/legacy1.log": "32c71ae48711bfb3f4629ee795edd62f334c7601ffd09f2d472722beebb15a01",
+    "cron735/legacy1/previous.json": "218c165c639ec9880a19d2a5368726785ac68fabe4d124423a5690022a94be48",
+    "cron735/legacy1/previous.log": "7c32e86fade0d49a6dfeec9b6088bf9c4ede0846791ae54f5853df15a6d2d0ae",
+    "cron735/src/test/xrt/paired_sample.xl": "5ce2f33423dcec05d4263e22e69833ed5ffa9fed6c92400c77cfaffed113f8c1",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544",
+    "release700/suite7-replay.json": "218c165c639ec9880a19d2a5368726785ac68fabe4d124423a5690022a94be48",
+    "pass25e-508/pinned.json": "a76d09f44cf114b9179c2a8b2a27875f66e8911102f88cef5e275d048c3ca189",
+    "pass25e-508/changes/qualify.py": "868e4eb0d303f893f8c1cc49b9a3b6ff66c47f3cefe08a73ceb831b59404ed60",
+    "cron735/paired2/suite/xcron/dynamic/compile/samples.jsonl": "328170c20152ba9f86b381f6fbdaff52ef1d0c214cb2c61c5ac4e5a94c17b48c",
+    "cron735/paired2/suite/xcron/dynamic/match/samples.jsonl": "a216bcfc70189e142ececbb9af8519209b43d0435cfe361de19e000db3c0830d",
+    "cron735/paired2/suite/xcron/dynamic/programs/schedule_workload/scheduler_idle/samples.jsonl": "e70843f9c3738c5417b41ab4ff8990c2f52cd171703d0d7ffd0400690ffc6a64",
+    "cron735/paired2/suite/xcron/dynamic/programs/schedule_workload/scheduler_named/samples.jsonl": "6c1de71d6723dfd5ad15346104260981209228ef6c375933c4533adb1f107350",
+    "cron735/paired2/suite/xcron/dynamic/programs/schedule_workload/scheduler_open/samples.jsonl": "a32e80f55bb7a42e545309579f5106da4a5e972d1bc1e3015e5903e3ba0f01a7",
+    "cron735/paired2/suite/xcron/dynamic/programs/schedule_workload/scheduler_saved/samples.jsonl": "0984432ede5106468aaa599db7f1dbd797cb60db24300e7f8bc6f1d093e4f070",
+    "cron735/paired2/suite/xcron/static/compile/samples.jsonl": "c814e6015739bb425b9e10cb598b5b7847994c33a921f95e69321cb2d14a3847",
+    "cron735/paired2/suite/xcron/static/match/samples.jsonl": "aaec2224b73c93fd877cd1c2fd8aa9dc5f6c2247014bfc32ad3f50294ef4598f",
+    "cron735/paired2/suite/xcron/static/programs/schedule_workload/scheduler_idle/samples.jsonl": "a4d1c7d01adc6fe15b66949c13eec139eaca5aa61d37f5ed0f929151b0fe5bfa",
+    "cron735/paired2/suite/xcron/static/programs/schedule_workload/scheduler_named/samples.jsonl": "c11d3ab572abe18e858376891d55dcc84c6f23830f9abe7c1a1d345296e40ef3",
+    "cron735/paired2/suite/xcron/static/programs/schedule_workload/scheduler_open/samples.jsonl": "40baa4ee0ad410da0571f449d0647e829ec069690288b0521cf4f9310efaebf2",
+    "cron735/paired2/suite/xcron/static/programs/schedule_workload/scheduler_saved/samples.jsonl": "f347491c71b2064fc100d6f57fb7ed39ad255436cfb62f25f6d22ee4dcf0f493",
+    "cron735/paired2/suite/xcron/dynamic/inputs.json": "9fe2b846e97aa0c4330009245b99c7dffaebd7063f973802ac5098d77d0c7891",
+    "cron735/paired2/suite/xcron/dynamic/programs/schedule_workload/inputs.json": "cf58a19ab02ffee774de30770496abe17f787324d80cde624bd28844e9fdab1a",
+    "cron735/paired2/suite/xcron/static/inputs.json": "0ab735f41e698b1eeb4176aae514da32735fba125f5425046ce32870fef8692c",
+    "cron735/paired2/suite/xcron/static/programs/schedule_workload/inputs.json": "dc53713f520fdbbc6724d2100eaba29f0e74a968b45334e1367e2b75c0ffd8ce"
+  },
+  "sourceSha256": {
+    "lib/bindings/xcron/bench/schedule_workload.xl": "2afe730b191cb26a34dff60b46d464a7224e717711852ec4fe7d5673755dbc78",
+    "lib/bindings/xcron/bench/schedule_reference.c": "f745d20245384b35a6f3b34e0550b22781fd681d12111726b6d9e55bf51954c9",
+    "lib/bindings/xcron/bench/schedule_reference.h": "75cf0e7b07e02f158c8ccdc529ad06a264143173b63431aa9abb3f8ad66eaeab",
+    "tools/check_xrt_bench.py": "5409b015c694cee99c177cd80e99bcf9d296db5cc710704f24652f949bfbf6d5",
+    "tools/test_check_xrt_bench.py": "a6d50b004684986ac9fa9aa02f5e2f9db97305a4aa96a35709b45c341a0c05d5",
+    "tools/test_check_xrt_progress.py": "1ed4945e8b9dc40043aa765eba523fd01ad7a556cbab8587ae2a9a903c532254",
+    "dev/extlibs/portable.lock.json": "de6fa26943cee3f404bd7c7ad0c5ac90bfe8ffad3e179e58318df1903a9bdef2"
+  }
+}
