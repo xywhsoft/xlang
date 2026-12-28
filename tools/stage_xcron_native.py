@@ -22,7 +22,7 @@ PUBLIC = {
     "xcronCalendarCursorInitCivil": ("Calendar.cursorCivil", "CalendarCursor.resetCivil"),
     "xcronCalendarCursorStep": ("CalendarCursor.step",), "xcronCalendarCursorStepCivil": ("CalendarCursor.stepCivil",),
     "xcronSchedulerCreate": ("Scheduler.open",), "xcronSchedulerDestroy": ("Scheduler.close",),
-    "xcronSchedulerAdd": ("Scheduler.add",), "xcronSchedulerRemove": ("Scheduler.remove",),
+    "xcronSchedulerAdd": ("Scheduler.add", "Scheduler.addPrepared"), "xcronSchedulerRemove": ("Scheduler.remove",),
     "xcronSchedulerPoll": ("Scheduler.poll",), "xcronSchedulerWait": ("Scheduler.wait",),
     "xcronSchedulerWake": ("Scheduler.wake", "Scheduler.wakeHandle", "WakeHandle.signal"),
 }
@@ -64,7 +64,7 @@ def mapping(table):
         raise ValueError("unexpected XCRON language constants")
     rows = {name: dict(c=single(table["functions"][name]), methods=[methods.pop(k) for k in names])
             for name, names in PUBLIC.items()}
-    if set(methods) != {"CalendarCursor.close", "WakeHandle.close"}:
+    if set(methods) != {"CalendarCursor.close", "WakeHandle.close", "PreparedCallback.open", "PreparedCallback.close"}:
         raise ValueError("unexpected XCRON language methods")
     return rows, constants
 

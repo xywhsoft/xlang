@@ -1,6 +1,6 @@
 # XCRON 日历与调度示例
 
-前七课使用固定输入。第 8、9 课使用系统时钟，有界等待任务到期或其他线程唤醒，无需网络。使用已安装配套扩展的编译器，从安装目录执行以下命令。Linux 用 `./xl`，换一个文件名即可运行下一课。
+前七课使用固定输入。第 8、9、13 课使用系统时钟，有界等待任务到期或其他线程唤醒，无需网络。使用已安装配套扩展的编译器，从安装目录执行以下命令。Linux 用 `./xl`，换一个文件名即可运行下一课。
 
 ```powershell
 .\xl.exe run extlibs/xcron/examples/diagnose.xl
@@ -20,5 +20,6 @@
 | 10 [连续查找本地分钟](local_schedule.xl) | 使用 Unix 秒并排除起始时刻 | `two local appointments` |
 | 11 [描述本地规则](describe_local.xl) | 用包别名迁移 crontab 调用 | `minute=5/15; hour=9-17; day=*; month=*; weekday=1-5` |
 | 12 [非阻塞轮询](poll_scheduler.xl) | 在事件循环中查询下一次任务，移除任务后比较空闲和超时 | `next true`、`idle 0 false`、`timeout 0` |
+| 13 [复用任务回调](reuse_callback.xl) | 同一个动作注册两个任务，只保留一个，关闭准备对象后等待它执行 | `ticks 1` |
 
 前四课中的时间戳采用 UTC 毫秒。民用时间只描述日历上的年月日与时分秒。把它转换成当地时刻之前，需要先决定怎样处理夏令时造成的重复或消失的时间。第 6、7 课在 `finally` 中关闭游标。

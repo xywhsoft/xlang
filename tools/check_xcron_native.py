@@ -13,6 +13,7 @@ from check_xrt_shared_consumer import verify as shared
 CONTRACTS = {
     "local_contract": "xcron local expression, description and time bounds passed",
     "scheduler_contract": "xcron scheduler contract checks passed",
+    "scheduler_prepared": "xcron prepared callbacks passed",
     "calendar_contract": "xcron calendar contract checks passed",
     "calendar_allocation_failures": "xcron calendar allocation checks passed",
 }

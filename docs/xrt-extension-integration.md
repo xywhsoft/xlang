@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线共有 900 个独立程序，包含[回调结束后取得 HTTP 响应](#2026-12-29-xhttp-client-临时客户端)、[直接比较快照字段](#2026-12-29-xhttp-直接比较快照字段)、[定位非法查询参数](#2026-12-28-xhttp-定位非法查询参数)、[客户端判断协商子协议](#2026-12-28-xws-client-判断协商子协议)、[服务端判断协商子协议](#2026-12-28-xws-server-判断协商子协议)、[刷新查询快照](#2026-12-28-xhttp-刷新查询快照)、[按名称查找 DNS 服务商](#2026-12-28-xacme-按名称查找-dns-服务商)、[读取连接槽状态](#2026-12-28-xhttp-server-读取连接槽状态)、[定位查询快照](#2026-12-28-xhttp-定位查询快照)、[复用会话配置](#2026-12-28-xllm-session-复用会话配置)、[诊断流中断与重新生成](#2026-12-28-模型中断与草稿恢复)、[逐段读取邮件位置](#2026-12-28-xmail-逐段读取邮件位置)、[在缓冲区解码表单](#2026-12-28-xhttp-在缓冲区解码表单)、[编辑请求头与 Trailer](#2026-12-28-xhttp-编辑请求头和-trailer)、[重选授权范围](#2026-12-27-xoauth2-复用客户端调整授权范围)、[复用 MQTT 载荷缓冲区](#2026-12-27-xmqtt-复用载荷缓冲区)、[复用缓冲区记录会话状态](#2026-12-27-xllm-session-状态名称写入缓冲区)、[按名称读取二进制查询值](#2026-12-27-xhttp-按名称读取重复查询值)、[定位二进制附件](#2026-12-27-xmail-直接定位-mime-分段)、[直接读取 MQTT 载荷](#2026-12-27-xmqtt-直接读取发布载荷)、[查询备份复用](#2026-12-27-xhttp-复用查询备份)和[复用消息填写问答](#2026-12-27-xllm-复用消息对象)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 901 个独立程序，包含[复用调度任务的回调](#2026-12-29-xcron-复用已准备的回调)、[回调结束后取得 HTTP 响应](#2026-12-29-xhttp-client-临时客户端)、[直接比较快照字段](#2026-12-29-xhttp-直接比较快照字段)、[定位非法查询参数](#2026-12-28-xhttp-定位非法查询参数)、[客户端判断协商子协议](#2026-12-28-xws-client-判断协商子协议)、[服务端判断协商子协议](#2026-12-28-xws-server-判断协商子协议)、[刷新查询快照](#2026-12-28-xhttp-刷新查询快照)、[按名称查找 DNS 服务商](#2026-12-28-xacme-按名称查找-dns-服务商)、[读取连接槽状态](#2026-12-28-xhttp-server-读取连接槽状态)、[定位查询快照](#2026-12-28-xhttp-定位查询快照)、[复用会话配置](#2026-12-28-xllm-session-复用会话配置)、[诊断流中断与重新生成](#2026-12-28-模型中断与草稿恢复)、[逐段读取邮件位置](#2026-12-28-xmail-逐段读取邮件位置)、[在缓冲区解码表单](#2026-12-28-xhttp-在缓冲区解码表单)、[编辑请求头与 Trailer](#2026-12-28-xhttp-编辑请求头和-trailer)、[重选授权范围](#2026-12-27-xoauth2-复用客户端调整授权范围)、[复用 MQTT 载荷缓冲区](#2026-12-27-xmqtt-复用载荷缓冲区)、[复用缓冲区记录会话状态](#2026-12-27-xllm-session-状态名称写入缓冲区)、[按名称读取二进制查询值](#2026-12-27-xhttp-按名称读取重复查询值)、[定位二进制附件](#2026-12-27-xmail-直接定位-mime-分段)、[直接读取 MQTT 载荷](#2026-12-27-xmqtt-直接读取发布载荷)、[查询备份复用](#2026-12-27-xhttp-复用查询备份)和[复用消息填写问答](#2026-12-27-xllm-复用消息对象)。[接入与测试记录](#2026-12-27-三个模型相关包同步至主线)区分了静态核对、程序执行与正式安装。
 
 ### Windows 900 试用版
 
@@ -496,7 +496,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 900 版装包清单](../dev/release-materials/provenance/xrt-stage900-sync-20261229.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-29-windows-900-版的-198-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 145/198，要求每对首次和热调用均一致时同为 145/198。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,119、211 个 `.xl` 文件，包含辅助代码。[XCRON 调度器对照](#2026-12-29-xcron-复用调度器与任务回调)单独列出。
+独立范例按 [Windows 900 版装包清单](../dev/release-materials/provenance/xrt-stage900-sync-20261229.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-29-windows-900-版的-198-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 145/198，要求每对首次和热调用均一致时同为 145/198。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,120、211 个 `.xl` 文件，包含辅助代码。[XCRON 调度器对照](#2026-12-29-xcron-复用调度器与任务回调)单独列出。
 
 用 `python tools/check_xrt_progress.py --benchmark dev/release-materials/provenance/xrt-bench-900-sync-20261229.json` 核对表格。工具同时检查安装树、声明清单和性能场景。核对新版记录时可加 `--write` 刷新三列数字，其余文字与历史记录保持不变。
 
@@ -519,7 +519,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 3 | [ximap](../lib/bindings/ximap/README.md) | `xmail` | 101 | 29 | 4/4 | 候选映射 101/101 个函数。支持登录、TLS、邮箱操作、IDLE、正文、MIME 树、上传与压缩。[会话验收](#2026-12-19-ximap-会话与邮箱) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | [xpop3](../lib/bindings/xpop3/README.md) | `xmail` | 47 | 13 | 4/4 | 候选映射 47/47 个函数。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
 | 3 | [xsmtp](../lib/bindings/xsmtp/README.md) | `xmail` | 43 | 14 | 4/4 | 候选映射 43/43 个函数。已接入直接 TLS、STARTTLS、认证、DATA、BDAT 和 XMAIL 消息提交。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xsmtp-会话与提交) |
-| 4 | [xcron](../lib/bindings/xcron/README.md) |  | 16 | 12 | 4/4 | 已映射 16/16 个函数，含 7 个调度器入口。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次创建、注册、移除和关闭比 C 多 7 次分配。[复用调度器和回调](#2026-12-29-xcron-复用调度器与任务回调)后，每次注册、移除及空轮询多 2 次。旧包退役及正式交付待验收 |
+| 4 | [xcron](../lib/bindings/xcron/README.md) |  | 16 | 12 | 4/4 | 已映射 16/16 个函数，含 7 个调度器入口。已增加[本地时间与描述兼容入口](../dev/release-materials/provenance/xrt-xcron-local-20261221.json)。每次创建、注册、移除和关闭比 C 多 7 次分配。[复用调度器和回调](#2026-12-29-xcron-复用调度器与任务回调)后，每次注册、移除及空轮询多 2 次。[预先准备回调](#2026-12-29-xcron-复用已准备的回调)可省去重复分配。旧包退役及正式交付待验收 |
 | 4 | [xmqtt](../lib/bindings/xmqtt/README.md) |  | 228 | 48 | 12/16 | [复制载荷](../lib/bindings/xmqtt/examples/copy_publish_payload.xl)和[采样缓冲区](../lib/bindings/xmqtt/examples/publish_buffer.xl)分别演示接收与发送时的缓冲区复用。228 个原生入口已纳入双端动态库与静态归档候选。TCP、TLS、WS 和 WSS 客户端覆盖数字地址、主机名、预设端点、会话、持久化及 MQTT 5 增强认证。自动重连支持按代租约、订阅意图和原生日志恢复。TCP、TLS、WS 和 WSS 服务端支持混合监听、原生授权、TLS 证书策略和 MQTT 5 增强认证。服务端支持离线快照恢复、保留消息在线提交、在线会话及合并事务。[已升级的 WS 和 WSS 流](../dev/release-materials/provenance/xrt-xmqtt-handoff-candidate-20261221.json)可独占移交给 MQTT 客户端。原生函数中可追踪 227 个调用路径，另有 1 个等价入口。[旧 `mqtt` 的 3.1.1 报文与握手入口](../dev/release-materials/provenance/xrt-xmqtt-compat-20261221.json)已验证。显式传入原生取消指针的程序要改用取消令牌。历史 Inbox 恢复沿用原生离线接口 |
 | 4 | [xredis](../lib/bindings/xredis/README.md) |  | 215 | 40 | 4/4 | 已映射 215 个函数、297 个常量、568 个字段和 12 种回调。双平台候选覆盖命令、回复、发布订阅、订阅恢复与自动重连、TCP、拨号、事务、WATCH、TLS、客户端证书、独占池和共享池、租约、ASKING、自动补连、客户端缓存跟踪、ROLE、Sentinel 发现、主节点连接池与切换订阅、集群拓扑、逐次路由、节点连接池、地图刷新与托管集群客户端。[工作线程退出](../dev/release-materials/provenance/xrt-xredis-worker-20261221.json)已通过双平台回归。[旧包的 RESP2 入口和 5 个快捷命令](../dev/release-materials/provenance/xrt-xredis-compat-20261221.json)已接入。旧包退役、额外分配和正式交付待处理。[客户端回执](../dev/release-materials/provenance/xrt-xredis-cluster-client-candidate-20261215.json) |
 | 4 | [xrpc](../lib/bindings/xrpc/README.md) |  | 63 | 21 | 4/4 | 已映射 63/63 个函数、108 个常量和 170 个字段。方法索引可独立保留，回调按分派传入。创建和保留索引的额外分配待优化。[方法表验收记录](../dev/release-materials/provenance/xrt-rpc-methods-candidate-20261219.json) |
@@ -9412,3 +9412,13 @@ Windows 898 版的 25 个包共 898 个程序，逐一重新执行 JIT、构建�
 在 Linux x86-64 虚拟机的中文及空格路径解压 899 版，逐包执行 31 个程序。JIT 与独立程序结果相同，也与 Windows 同版一致。31 个独立程序各有不同的哈希。逐一核对 788 个包内输入、237 个系统输入。24 个原生包的程序都链接了所属包的静态库，两个 XACME 范例使用常驻组件。
 
 新增的查询串范例在偏移 11 识别错误转义，已有字段仍为 `page=1`。两个子协议范例分别接受 `demo.v2` 和 `chat.v2`。本轮解压验证覆盖全部 25 个包中的 31 个程序，其余 868 个程序的 Linux 运行结果另计。
+
+## 2026-12-29 XCRON 复用已准备的回调
+
+[独立范例](../lib/bindings/xcron/examples/reuse_callback.xl) · [生命周期测试](../lib/bindings/xcron/test/scheduler_prepared.xl) · [分配失败测试](../lib/bindings/xcron/test/calendar_allocation_failures.xl) · [Windows 回执](../dev/release-materials/provenance/xrt-xcron-prepared-20261229.json)
+
+多条调度规则需要执行同一动作时，先创建 `xcron.PreparedCallback.open(callback)`，再分别调用 `scheduler.addPrepared(rule, action)`。任务各有独立编号，共享回调捕获的状态。关闭准备对象会使别名失效，已有任务继续持有回调。撤销任务需要用对应的任务编号调用 `remove`。范例撤销第一个任务，关闭准备对象，再等待第二个任务执行，输出 `ticks 1`。这项功能需要新版 XCRON 绑定，未写入已封存的 900 版试用包。
+
+Windows x64 重新构建了静态与动态库。验证了同一动作跨两个调度器使用、非法规则、容量耗尽、槽位复用、关闭别名、回调抛错和分配失败回滚。连续 128 轮注册和移除期间禁止新分配，分配和释放计数均未增加。生成代码只创建一份保活记录，两个任务分别持有它。未使用同步直调入口，编译器、运行时和 XRT 均保持不变。
+
+源码包与安装包各自通过 5 项合同测试和 13 个范例。额外的原生包矩阵通过 56 次 JIT 和 55 次独立运行，含 ABI 拒绝测试。10 个共享模块各执行两次后完成物理卸载。Linux 复验另计。上表继续按 Windows 900 版装包清单统计。

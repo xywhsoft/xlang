@@ -13,6 +13,14 @@ export extern "xcronpoll" struct PollResult @header("xlang_xcron_scheduler.h")
     int64 Next
 end
 
+extern "xl6XcronPreparedFree" @header("xlang_xcron_scheduler.h") @no_raise @nonblocking @c_result("local_drop") func _dropPrepared(PreparedCallback entry)
+
+export extern "XL6XcronEntry*" class PreparedCallback @header("xlang_xcron_scheduler.h") @lifetime("owned") @policy("xl6XcronPreparedPolicy")
+    native point handle
+    static extern "xl6XcronPrepare" @no_raise @c_owned_callback(0,-1,"XL6XcronCallbackOwner",0) @c_result("owned_view") @factory(3,0,_dropPrepared) func open(SchedulerCallback callback) as PreparedCallback
+    extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
+end
+
 extern "xl6XcronSchedulerRollback" @header("xlang_xcron_scheduler.h") @no_raise @nonblocking @c_result("local_drop") func _dropScheduler(Scheduler scheduler)
 extern "xl6XcronWakeFree" @header("xlang_xcron_scheduler.h") @no_raise @nonblocking @c_result("local_drop") func _dropWake(WakeHandle wake)
 
@@ -20,6 +28,7 @@ export extern "XL6XcronScheduler*" class Scheduler @header("xlang_xcron_schedule
     native point handle
     static extern "xl6XcronSchedulerCreate" @no_raise @c_result("owned_view") @factory(2,0,_dropScheduler) func open(c_size capacity, c_int dialect) as Scheduler
     extern "xl6XcronSchedulerAdd" @no_raise @c_text_view(0) @c_owned_callback(1,0,"XL6XcronCallbackOwner",0) @c_output(5,1) func add(string expression, SchedulerCallback callback) as uint64
+    extern "xl6XcronSchedulerAddPrepared" @no_raise @c_text_view(0) @c_output(3,1) func addPrepared(string expression, PreparedCallback entry) as uint64
     extern "xl6XcronSchedulerRemove" @no_raise @c_result("bool_status") func remove(uint64 job)
     extern "xl6XcronSchedulerPoll" @no_raise @c_outputs(-1,1) func poll() as (c_int,PollResult)
     extern "xl6XcronSchedulerWait" @no_raise @c_outputs(-1,2) func wait(int64 timeout) as (c_int,PollResult)

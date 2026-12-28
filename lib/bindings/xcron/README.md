@@ -4,7 +4,7 @@
 
 ## 运行示例
 
-从[十二个本机示例](examples/README.md)入手。在 SDK 根目录运行第一个诊断示例。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xcron/examples/` 中的文件。
+从[十三个本机示例](examples/README.md)入手。在 SDK 根目录运行第一个诊断示例。直接测试仓库源码时，将 `XLANG_PACKAGE_PATH` 设为 `lib/bindings` 的绝对路径，使用配套的 `xl` 运行 `lib/bindings/xcron/examples/` 中的文件。
 
 ```sh
 ./xl run extlibs/xcron/examples/diagnose.xl
@@ -44,6 +44,7 @@ scheduler.close()
 ```
 
 - `Scheduler.open` 设置最大任务数和表达式方言。`add` 返回一个任务编号。移除后重新使用相同槽位会生成新的编号。旧编号无法移除新任务。
+- [复用任务回调](examples/reuse_callback.xl)适合多条规则执行同一动作，或频繁更新调度规则的场景。先在驱动线程调用 `xcron.PreparedCallback.open(callback)`，再用 `scheduler.addPrepared(expression, action)` 注册任务。每个任务各自持有一次引用。关闭 `action` 会让它和别名都不能再注册任务，已有任务仍然可以执行。取消任务用 `scheduler.remove(job)`。多个任务共享同一份捕获变量。
 - 在创建线程调用 `poll()` 执行已到期任务，或用 `wait(毫秒)` 等待。`wait(0)` 立即检查，`xcron.WAIT_FOREVER` 允许无限等待。回调在驱动线程同步执行，异常传回调用者。禁止从回调重入驱动、增删任务或关闭调度器。
 - 返回值包括调度状态和 `PollResult`。`Count` 是本次执行的任务数，只有 `HasNext` 为真时才读取 `Next`，单位为 UTC 毫秒。`IDLE` 表示轮询时无到期任务，`TIMEOUT` 表示等待到期，`WOKEN` 表示被唤醒。
 - `scheduler.wake()` 用于调度器本身。跨线程传递 `scheduler.wakeHandle()` 返回的独立句柄，工作线程调用 `signal()`。调度器关闭后，尚存的句柄会拒绝唤醒。先结束工作线程，再分别关闭句柄和调度器。

@@ -6,11 +6,11 @@ static bool schedulerError(xerrkind kind, cstr message)
     return false;
 }
 
-typedef struct XL6XcronEntry {
+struct XL6XcronEntry {
     xcroncallback callback;
     void* context;
     XL6XcronCallbackOwner owner;
-} XL6XcronEntry;
+};
 
 typedef struct XL6XcronSlot {
     XL6XcronScheduler* scheduler;
@@ -65,6 +65,61 @@ static bool holdOwner(const XL6XcronCallbackOwner* owner)
     if (!xrtGetError()) schedulerError(XERR_STATE, "scheduler callback retention failed");
     return false;
 }
+
+static bool validCallback(xcroncallback callback, const XL6XcronCallbackOwner* owner)
+{
+    return callback && owner && owner->Hold && owner->Drop && owner->reference.Data && owner->reference.Ops;
+}
+
+/* The prepared handle and each live slot own independent references to
+ * the same callback. No scheduler ever borrows the handle's storage. */
+int xl6XcronPrepare(xcroncallback callback, void* context, const XL6XcronCallbackOwner* owner,
+    XL6XcronEntry** output)
+{
+    *output = NULL;
+    if (!validCallback(callback, owner)) {
+        schedulerError(XERR_ARGUMENT, "scheduler requires an owned callback");
+        return -1;
+    }
+    XL6XcronEntry* entry = xrtMalloc(sizeof(*entry));
+    if (!entry) return -1;
+    if (!holdOwner(owner)) {
+        xrtFree(entry);
+        return -1;
+    }
+    *entry = (XL6XcronEntry){callback, context, *owner};
+    *output = entry;
+    return 0;
+}
+
+void xl6XcronPreparedFree(XL6XcronEntry* entry)
+{
+    if (!entry) return;
+    (void)dropOwner(&entry->owner);
+    xrtFree(entry);
+}
+
+static bool destroyPrepared(void* raw)
+{
+    xl6XcronPreparedFree(raw);
+    return true;
+}
+
+static bool tracePrepared(const void* raw, XL6_ModuleOwnershipVisit visit, void* user)
+{
+    const XL6XcronEntry* entry = raw;
+    return visit(entry->owner.reference, user);
+}
+
+const XL6_ForeignViewDescriptorV1 xl6XcronPreparedPolicy = {
+    .size = sizeof(XL6_ForeignViewDescriptorV1),
+    .abiTag = XL6_FOREIGN_VIEW_V1_TAG,
+    .family = "xcron.prepared_callback",
+    .watchAlignment = 1,
+    .callAlignment = 1,
+    .Destroy = destroyPrepared,
+    .TraceRaw = tracePrepared
+};
 
 static bool retireSlot(XL6XcronSlot* slot)
 {
@@ -184,7 +239,7 @@ int xl6XcronSchedulerAdd(XL6XcronScheduler* scheduler, xstrview expression, xcro
     xcronscheduler* native = scheduler->native;
     uint32 index = xl6XcronNextSlotV1(native);
     bool ok = false;
-    if (!callback || !owner || !owner->Hold || !owner->Drop || !owner->reference.Data || !owner->reference.Ops) {
+    if (!validCallback(callback, owner)) {
         schedulerError(XERR_ARGUMENT, "scheduler requires an owned callback");
     } else if (index == UINT32_MAX) {
         ok = xcronSchedulerAdd(native, expression, callback, context, output);
@@ -204,6 +259,12 @@ int xl6XcronSchedulerAdd(XL6XcronScheduler* scheduler, xstrview expression, xcro
     }
     scheduler->active = false;
     return ok;
+}
+
+int xl6XcronSchedulerAddPrepared(XL6XcronScheduler* scheduler, xstrview expression,
+    XL6XcronEntry* entry, xcronjobid* output)
+{
+    return xl6XcronSchedulerAdd(scheduler, expression, entry->callback, entry->context, &entry->owner, output);
 }
 
 bool xl6XcronSchedulerRemove(XL6XcronScheduler* scheduler, xcronjobid job)

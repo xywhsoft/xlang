@@ -15,6 +15,7 @@ PACKAGE = ROOT / "lib/bindings/xcron"
 CONTRACTS = {
     "local_contract": "xcron local expression, description and time bounds passed",
     "scheduler_contract": "xcron scheduler contract checks passed",
+    "scheduler_prepared": "xcron prepared callbacks passed",
     "calendar_contract": "xcron calendar contract checks passed",
     "calendar_allocation_failures": "xcron calendar allocation checks passed",
 }
@@ -24,6 +25,7 @@ EXAMPLES = {
     "describe_local": "minute=5/15; hour=9-17; day=*; month=*; weekday=1-5",
     "schedule_job": "job ran\ndispatched 1",
     "wake_scheduler": "woken 0",
+    "reuse_callback": "ticks 1",
     "poll_scheduler": "next true\nidle 0 false\ntimeout 0",
     "diagnose": "2\ntrue",
     "next_utc": "900000",

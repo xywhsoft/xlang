@@ -1,0 +1,73 @@
+import xcron
+
+func checkReuse()
+    int calls = 0
+    auto action = xcron.PreparedCallback.open(func()
+        calls += 1
+    end)
+    auto alias = action
+    auto first = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+    auto second = xcron.Scheduler.open(c_size(2), xcron.XCRON_SECONDS6)
+    bool bad = false
+    try
+        first.addPrepared("60 * * * * *", action)
+    catch Error error
+        bad = error.domain == "xrt.cron" and error.code == xcron.XCRON_EXPRESSION_RANGE
+    end
+    assert(bad)
+    auto old = first.addPrepared("* * * * * *", action)
+    bool full = false
+    try
+        first.addPrepared("* * * * * *", action)
+    catch Error error
+        full = error.domain == "xrt.cron.scheduler"
+    end
+    assert(full)
+    first.remove(old)
+    auto live = first.addPrepared("* * * * * *", alias)
+    assert(live != old)
+    auto keep = second.addPrepared("* * * * * *", action)
+    auto cancel = second.addPrepared("* * * * * *", alias)
+    first.close()
+    second.remove(cancel)
+    action.close()
+
+    bool closed = false
+    try
+        second.addPrepared("* * * * * *", alias)
+    catch Error
+        closed = true
+    end
+    assert(closed and calls == 0)
+    auto status, report = second.wait(4000)
+    assert(status == xcron.XCRON_SCHEDULE_DISPATCHED and report.Count == 1 and calls == 1)
+    second.remove(keep)
+    auto state, empty = second.poll()
+    assert(state == xcron.XCRON_SCHEDULE_IDLE and not empty.HasNext)
+    second.close()
+end
+
+func checkThrow()
+    auto scheduler = xcron.Scheduler.open(c_size(1), xcron.XCRON_SECONDS6)
+    auto action = xcron.PreparedCallback.open(func()
+        throw RuntimeError "prepared callback failed"
+    end)
+    auto job = scheduler.addPrepared("* * * * * *", action)
+    action.close()
+    bool reported = false
+    try
+        scheduler.wait(4000)
+    catch Error error
+        reported = error.message == "prepared callback failed"
+    end
+    assert(reported)
+    scheduler.remove(job)
+    scheduler.close()
+end
+
+func main(...) as int
+    checkReuse()
+    checkThrow()
+    println("xcron prepared callbacks passed")
+    return 0
+end

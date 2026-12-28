@@ -1,0 +1,25 @@
+import xcron
+
+// 多个计划共用同一份回调。每个任务都有自己的编号，可以单独撤销。
+auto scheduler = xcron.Scheduler.open(c_size(2), xcron.XCRON_SECONDS6)
+try
+    int ticks = 0
+    auto action = xcron.PreparedCallback.open(func()
+        ticks += 1
+    end)
+    uint64 live = 0
+    try
+        auto first = scheduler.addPrepared("0 * * * * *", action)
+        live = scheduler.addPrepared("* * * * * *", action)
+        scheduler.remove(first)
+    finally
+        // 关闭后不能再注册新任务，已有任务仍然持有回调。
+        action.close()
+    end
+    auto status, report = scheduler.wait(4000)
+    assert status == xcron.XCRON_SCHEDULE_DISPATCHED and report.Count == 1
+    scheduler.remove(live)
+    println("ticks", ticks)
+finally
+    scheduler.close()
+end

@@ -129,6 +129,27 @@ func checkSchedulerAllocations()
         auto job = scheduler.add("* * * * * *", jobCallback)
         scheduler.remove(job)
     end)
+    sweepScheduler(func()
+        auto action = xcron.PreparedCallback.open(jobCallback)
+        action.close()
+    end)
+    auto action = xcron.PreparedCallback.open(jobCallback)
+    string rule = "* * * * * *"
+    auto start = heapSnapshot()
+    bool injected = false
+    assert(failAfter(uint64(0)))
+    try
+        for unused in range(128)
+            auto job = scheduler.addPrepared(rule, action)
+            scheduler.remove(job)
+        end
+    finally
+        injected = failureTriggered()
+        clearFailure()
+    end
+    auto finish = heapSnapshot()
+    assert(not injected and finish.AllocCount == start.AllocCount and finish.FreeCount == start.FreeCount)
+    action.close()
     auto idle, finalReport = scheduler.poll()
     assert(idle == xcron.XCRON_SCHEDULE_IDLE and not finalReport.HasNext)
     scheduler.close()
