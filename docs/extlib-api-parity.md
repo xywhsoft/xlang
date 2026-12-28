@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 LevelDB 读取错误与部分数据
+
+[LevelDB 2.28.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-partial-reads-20261228.json)覆盖 64 个主程序，其中 28 个是范例。静态检查、JIT 和独立 AOT 均通过。[恢复扫描记录](../lib/bindings/kv_native/examples/recover_records.xl)从末页提取两条完整记录，跳过尾部 2 字节。该范例只涉及短读。另用 C++ 文件提供程序注入 I/O 错误，验证默认丢弃和 `keepPartial=true` 同时保留状态、有效前缀两种行为。
+
+8 项原生测试、文件提供程序和后台加载检查分别通过。Windows 磁盘文件和内存文件对越过文件末尾的读取返回不同状态，按各自的提供程序结果核对。Linux 新版仍待运行。
+
+[第 149 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-149.json)完成两轮静态检查，共 477 个范例。15 个库的 293 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,398 项，含 469 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 148 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 Sciter 宿主控件
 
 [Sciter 2.44.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-gtk-widgets-20261228.json)覆盖 130 个主程序，其中 44 个是范例。静态检查、JIT 和独立 AOT 均通过。[补货卡片](../lib/bindings/sciter/examples/reorder_tile.xl)在 Windows 经典引擎独立窗口中重新计算整箱订货量。Windows 端也验证了平台不支持 GTK、错误尺寸和不兼容绘图参数的处理。
