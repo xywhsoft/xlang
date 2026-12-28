@@ -1,0 +1,63 @@
+{
+  "platform": "Linux x86_64 QEMU TCG",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "runs": {
+    "xhttp": {
+      "toolchain": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+        "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2"
+      },
+      "jit": 1,
+      "standalone": 3,
+      "cases": {
+        "read_query_snapshot": {
+          "output": "weather\nflag true\ndata 0 255",
+          "imageSha256": "d2e1a0e2f4a72d73c7bf3035c80332098bd4856c713acf7b57e0b747b0d22501",
+          "buildInputsSha256": "63bc96e313b701529713b7f9ecbba06b10c259878c6136343e1b233a74f29fbe",
+          "buildInputs": 357,
+          "sourceSha256": "3b22aecab47e867b4d62490b2aa170668034c19a6b3068081adc65933734e7e3"
+        },
+        "query_snapshot_contract": {
+          "output": "xhttp query snapshot checks passed",
+          "imageSha256": "699cda0495c94656353e1a5bbb2688ecd172b677f21f24a2e6f7587c266a6cfd",
+          "buildInputsSha256": "198e90a7472bc3577d5d6af46f7e166b39517fc63b9e2da46203954412f1fc26",
+          "buildInputs": 356,
+          "sourceSha256": "60a34b75386e42ede19c28c0db2eab1b036779e83803a76d940a100f943e2002"
+        },
+        "url_allocation_failures": {
+          "output": "xhttp allocation failure checks passed",
+          "imageSha256": "24cecfffa1bc1fea06740251ece856f95f69a3cd4659a0282c7efd6aa3c18de6",
+          "buildInputsSha256": "e2db361dbba4b0c4316dd1fc9c60ed40ac0e2ad527777d83123804c9bfcbcf71",
+          "buildInputs": 368,
+          "sourceSha256": "898377ef5eb655fc020308ccb476e2c93b81a5eac681ce7ab5fc580293c2ac28"
+        }
+      },
+      "benchmarkSha256": "b7726b58d48a0128461900b439dd2ed2ac036ba106771b9c63f6a81e41c97b11",
+      "benchmarkInputsSha256": "abe188490e233a19b5a1f0920547e611fa81dbf076ee633234501eedc802a218",
+      "allocationsPerCall": 0,
+      "reallocationsPerCall": 0
+    }
+  },
+  "programs": 3,
+  "jitRuns": 3,
+  "standaloneRuns": 9,
+  "pairsPerInput": 7,
+  "measurementProcesses": 28,
+  "scope": "Source package with paired Linux compiler and runtime. Text and bytes on a prebuilt private snapshot. First operation and 128 warm operations checked independently. Timing is not compared across platforms.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-484/vm.log": "d02cb082559154c108c00de1558d778e637d10310b9186f22166bb21b5f3730a",
+    "pass25e-484/guest.py": "cb3e94a3f5f281c990a4c87174d2b637f4e2f847898855c66c035c2981125e11",
+    "pass25e-484/pinned.json": "eae82502dfa0bf7100cdd7df6febabea96cc3421c5578a957bbd3d0f5aae78d6",
+    "pass25e-484/start": "82829b4c43146813f035503afb2d9ccc81cfc7165aed87fd524a6d2af3f1ae66",
+    "pass25e-484/inputs/files.json": "5cf9f77b4bb6417d70eb343c9f0aa5d9db8e48174476bd824690613343f49b70",
+    "pass25e-484/check1.log": "58e3e9fcd9a1efc5220b91c1e867e551ae0764e44049fab68b1c0f9643b8b5fd",
+    "pass25e-484/prepare.py": "5b4b251009918956f3d1c28d8d7bed1fcf7810c717a4f789d151523792fca0e7",
+    "pass25e-484/linux.py": "9f7157b0e4c7e873661da8b3c749260a19d6e1733bd37552607b53506df414e4",
+    "pass25e-484/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-484/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "match686/run1/native/report.json": "bb2471bf48323146debac15e6a568f45ec7330475a3d52e9d4cef52826341982"
+  },
+  "sourceSha256": {}
+}
