@@ -131,7 +131,10 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     arena_calls = set(re.findall(r'\b(fy_\w+)\(', arena_source))
     if len(alignment_names) != 6 or alignment_names - arena_calls:
         raise ValueError(f'Alignment API mismatch: {sorted(alignment_names - arena_calls)}')
-    allocator_calls = arena_calls - alignment_names
+    private_calls = {'fy_allocator_create_internal'}
+    if not private_calls <= arena_calls:
+        raise ValueError('Missing pinned in-place allocator route')
+    allocator_calls = arena_calls - alignment_names - private_calls
     # Neither the fixed linear arena nor its deduplicating child supports individual frees.
     if len(allocator_names) != 23 or allocator_names != allocator_calls:
         raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
@@ -211,6 +214,8 @@ def main():
                 'test/write_comments.xl': 'YAML annotated template ok',
                 'test/values.xl': 'YAML owned values ok',
                 'test/node_metadata.xl': 'YAML metadata snapshots ok',
+                'test/fixed_index.xl': 'YAML fixed dedup index and storage accounting ok',
+                'test/fixed_index_limits.xl': 'YAML fixed index bounds and recovery ok',
                 'test/byte_set.xl': 'YAML byte set ok',
                 'test/byte_set_limits.xl': 'YAML byte set limits ok',
                 'test/aligned_arena.xl': 'YAML aligned storage and deterministic offsets ok',
@@ -339,6 +344,7 @@ def main():
              ('examples/label_batches.xl', 'Printed B03, active batches 2'),
              ('examples/cold_chain.xl', 'N12 peak 5.13 C, hold for review'),
              ('examples/dispatch_route.xl', 'Dispatch N12 via gate 6'),
+             ('examples/arrival_index.xl', 'Two trucks, 4 labels, 1 repeat'),
              ('examples/batch_reset.xl', '2 drafts discarded, B03 and A18 ready'),
              ('examples/shift_capacity.xl', 'B03 acknowledged, back to 1 lane'),
              ('examples/reprint_queue.xl', '1 pending label for B03'),
@@ -397,7 +403,9 @@ def main():
         inputs += [headers.parent / 'src/lib/fy-docbuilder.h', headers.parent / 'src/lib/fy-doc.h',
                    headers.parent / 'src/thread/fy-thread.h', headers.parent / 'src/lib/fy-parse.h',
                    headers.parent / 'src/lib/fy-input.h', archive.parent / 'config.h']
-        inputs += [headers.parent / 'src/allocator' / name for name in ('fy-allocator-malloc.c', 'fy-allocator-malloc.h')]
+        inputs += [headers.parent / 'src/allocator' / name for name in (
+            'fy-allocator-malloc.c', 'fy-allocator-malloc.h', 'fy-allocator.c', 'fy-allocator.h',
+            'fy-allocator-dedup.c', 'fy-allocator-linear.c', 'fy-allocator-dedup.h', 'fy-allocator-linear.h')]
         for header in ('libfyaml-core.h', 'libfyaml-util.h', 'libfyaml-path-exec.h', 'libfyaml-dociter.h',
                        'libfyaml-composer.h', 'libfyaml-vlsize.h', 'libfyaml-allocator.h', 'libfyaml-align.h', 'libfyaml-docbuild.h',
                        'libfyaml-thread.h', 'libfyaml-atomics.h'):
@@ -490,6 +498,7 @@ def main():
                             'custom_tree_builder_faults': True, 'accepted_pair_faults': True,
                             'comment_token_rollback': True,
                             'tree_directive_faults': True, 'tree_stream_faults': True,
+                            'fixed_index_reset_rollback': True, 'fixed_index_capacity': True,
                             'group_reset_without_allocation': True, 'group_reset_stale_handles': True,
                             'individual_block_release': True, 'block_alignments': 13,
                             'pool_readiness_gate': True, 'pool_completion_samples': True,

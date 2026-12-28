@@ -1,0 +1,36 @@
+import yaml
+
+// Allocate the same index for each truck and account for the space taken
+// by a new key. An extra scan of the same cargo should use no more bytes.
+func main(...)
+    auto sheet = yaml.parse("north: [B03, B03, C45]\nsouth: [B03, D10]\n")
+    auto cargo = yaml.ByteSet.indexed(8192, 7, 10)
+    try
+        int initial = cargo.unusedBytes()
+        int accepted = 0
+        int repeats = 0
+        for truck in ["north", "south"]
+            cargo.reset()
+            assert cargo.unusedBytes() == initial
+            int i = 0
+            while true
+                auto label = sheet.scalar("/" + truck + "/" + string(i))
+                if label == null then break end
+                int before = cargo.unusedBytes()
+                if cargo.add(string.bytes(label)) then
+                    assert cargo.unusedBytes() < before
+                    accepted += 1
+                else
+                    assert cargo.unusedBytes() == before
+                    repeats += 1
+                end
+                i += 1
+            end
+        end
+        assert accepted == 4 and repeats == 1
+        println("Two trucks, " + string(accepted) + " labels, " + string(repeats) + " repeat")
+    finally
+        cargo.close()
+        sheet.close()
+    end
+end

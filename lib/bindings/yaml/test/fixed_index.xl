@@ -1,0 +1,39 @@
+import yaml
+
+func main(...)
+    int minimum = yaml.ByteSet.minimumCapacity(7, 10)
+    assert minimum == 5264
+    auto small = yaml.ByteSet.indexed(minimum, 7, 10)
+    auto large = yaml.ByteSet.indexed(16384, 9, 12)
+    auto compact = yaml.ByteSet.indexed(16384, 7, 10)
+    assert compact.unusedBytes() > large.unusedBytes()
+    int initial = small.unusedBytes()
+    assert initial > 0 and initial < minimum
+    assert small.addPair(b"bay\0", b"17")
+    int left = small.unusedBytes()
+    assert left < initial and small.contains(b"bay\x0017")
+    assert not small.add(b"bay\x0017") and small.unusedBytes() == left
+    assert small.add(b"") and not small.addPair(b"", b"")
+    small.reset()
+    assert small.count() == 0 and small.unusedBytes() == initial
+    assert not small.contains(b"bay\x0017") and not small.contains(b"")
+    for i in range(180)
+        auto key = string.bytes("SKU-" + string(i))
+        assert compact.add(key) and large.add(key)
+        assert not compact.addPair(b"SKU-", string.bytes(string(i)))
+    end
+    for i in range(180)
+        assert compact.containsPair(b"SKU-", string.bytes(string(i)))
+    end
+    assert large.count() == 180 and compact.count() == 180
+    small.close()
+    large.close()
+    compact.close()
+    auto regular = yaml.ByteSet()
+    int before = regular.unusedBytes()
+    assert regular.add(b"record") and regular.unusedBytes() < before
+    regular.reset()
+    assert regular.unusedBytes() == before
+    regular.close()
+    println("YAML fixed dedup index and storage accounting ok")
+end

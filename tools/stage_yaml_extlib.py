@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.66.0')
+    parser.add_argument('--package-version', default='2.67.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -71,12 +71,19 @@ def main():
     source = source_tree(work)
     # The 0.9.6 per-object release adapter depends on the malloc entry layout
     # and the exact argument convention in fy_malloc_tag_free.
+    # Fixed dedup indexes share a linear parent using the in-place constructor's private call.
     for filename, expected in (
+        ('fy-allocator.c', 'c048f38137dff638b81d2a2c0caf6c94f44c438a8a5186a21c5cd772e747acd1'),
+        ('fy-allocator.h', '924789c633b084d5c0cf746921650b5b46e48d2d67eb0718340a795136f4b21c'),
+        ('fy-allocator-dedup.c', 'b3a835e108a15aeef3cb8a35cbf5c52cf69d6bf26ff082066d99286eedf41bb7'),
+        ('fy-allocator-linear.c', 'c452658452fb1d1417baaa619e5b3ed914dbd6bc23e5dcfd760e990ad973afc3'),
+        ('fy-allocator-dedup.h', '5e6b33527df91e5cce06ab51d73abc16d796ddfe4b4c871f52da39f9eb5fba1a'),
+        ('fy-allocator-linear.h', 'c68643e6061ccc88b25adb9aef05e05228734f675318fb5a612e8b02f6052154'),
         ('fy-allocator-malloc.c', '0362be95be6a9784868e663854613698201f70f92dddeb27159cd4025a4693a1'),
         ('fy-allocator-malloc.h', '4caec2589a290ffa74967bb41358e2ad21f770f8ee54a2b6a99fac83bc256f88'),
     ):
         if hashlib.sha256((source / 'src/allocator' / filename).read_bytes()).hexdigest() != expected:
-            raise ValueError(f'Review YAML individual block release for changed {filename}')
+            raise ValueError(f'Review YAML allocator adapter for changed {filename}')
     objects = work / f'libfyaml-{platform_name}'
     run('cmake', '-S', source, '-B', objects, '-G', 'Ninja',
         '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_TESTING=OFF', '-DENABLE_NETWORK=OFF',
@@ -141,6 +148,7 @@ def main():
              'test/rename_keys.xl', 'test/rename_errors.xl',
              'test/compare_values.xl', 'test/compare_guards.xl',
              'test/lookup_values.xl', 'test/lookup_lifetime.xl',
+             'test/fixed_index.xl', 'test/fixed_index_limits.xl',
              'test/allocator_reset.xl', 'test/allocator_reset_lifetime.xl',
              'test/byte_blocks.xl', 'test/block_bounds.xl',
              'test/allocation_groups.xl', 'test/group_limits.xl', 'test/group_resize.xl',

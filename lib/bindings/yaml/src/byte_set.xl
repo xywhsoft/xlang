@@ -1,3 +1,6 @@
+extern "xl_yaml_set_minimum" @header("yaml_io_abi.h") @no_raise func _setMinimum(c_uint buckets, c_uint bloom) as c_size
+extern "xl_yaml_set_indexed" @header("yaml_io_abi.h") @no_raise func _setIndexed(c_size size, c_uint buckets, c_uint bloom) as point
+extern "xl_yaml_set_unused" @header("yaml_io_abi.h") @no_raise func _setUnused(point handle) as int64
 extern "xl_yaml_set_open" @header("yaml_io_abi.h") @no_raise func _setOpen(c_size size) as point
 extern "xl_yaml_set_close" @header("yaml_io_abi.h") @no_raise func _setClose(point handle)
 extern "xl_yaml_set_caps" @header("yaml_io_abi.h") @no_raise func _setCaps(point handle) as c_uint
@@ -15,6 +18,31 @@ export class ByteSet
         if capacity < FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE then throw ValueError "YAML byte set requires at least 4096 bytes" end
         self.handle = _setOpen(c_size(capacity))
         if self.handle == null then throw RuntimeError "Unable to create a YAML byte set" end
+    end
+
+    static func minimumCapacity(int bucketBits, int bloomBits) as int
+        if bucketBits < 7 or bucketBits > 24 or bloomBits < bucketBits or bloomBits > 30 then
+            throw ValueError "Expected 7..24 bucket bits and bucketBits..30 Bloom bits"
+        end
+        return int(_setMinimum(c_uint(bucketBits), c_uint(bloomBits)))
+    end
+
+    private create(int capacity, int bucketBits, int bloomBits)
+        if capacity < ByteSet.minimumCapacity(bucketBits, bloomBits) then
+            throw ValueError "YAML byte set cannot fit this index"
+        end
+        self.handle = _setIndexed(c_size(capacity), c_uint(bucketBits), c_uint(bloomBits))
+        if self.handle == null then throw RuntimeError "Unable to create indexed YAML byte set" end
+    end
+
+    static func indexed(int capacity, int bucketBits, int bloomBits) as ByteSet
+        return ByteSet(capacity, bucketBits, bloomBits)
+    end
+
+    func unusedBytes() as int
+        int freeBytes = int(_setUnused(self.checked()))
+        if freeBytes < 0 then throw RuntimeError "Cannot query YAML byte set storage" end
+        return freeBytes
     end
 
     private func checked() as point

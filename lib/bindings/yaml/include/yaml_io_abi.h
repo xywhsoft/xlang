@@ -17,6 +17,9 @@ typedef struct {
 typedef int (*XlYamlInput)(void *buffer, int capacity, void *context);
 typedef int (*XlYamlOutput)(int kind, const char *text, size_t length, void *context);
 
+size_t xl_yaml_set_minimum(unsigned bucket_bits, unsigned bloom_bits);
+void *xl_yaml_set_indexed(size_t capacity, unsigned bucket_bits, unsigned bloom_bits);
+int64_t xl_yaml_set_unused(void *handle);
 void *xl_yaml_set_open(size_t capacity);
 void xl_yaml_set_close(void *handle);
 unsigned xl_yaml_set_caps(void *handle);

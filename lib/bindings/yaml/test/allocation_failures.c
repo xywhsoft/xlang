@@ -7,6 +7,7 @@
 #include <libfyaml/libfyaml-atomics.h>
 #include <libfyaml/libfyaml-align.h>
 #include <libfyaml/libfyaml-allocator.h>
+#include <limits.h>
 #include <assert.h>
 #include <stddef.h>
 #include <stdatomic.h>
@@ -1851,6 +1852,49 @@ static void check_log_capture(void)
     xl_yaml_free(output);
 }
 
+static void check_fixed_index(void)
+{
+    const size_t minimum = xl_yaml_set_minimum(7, 10);
+    const uint8_t key[] = {'Q', 0, '7'};
+    assert(minimum == 5264 && !xl_yaml_set_minimum(6, 6));
+    assert(!xl_yaml_set_minimum(24, 23) && !xl_yaml_set_minimum(25, 30));
+    assert(!xl_yaml_set_minimum(7, 31) && !xl_yaml_set_minimum(UINT_MAX, UINT_MAX));
+    assert(!xl_yaml_set_indexed(minimum - 1, 7, 10));
+    assert(!xl_yaml_set_indexed(SIZE_MAX, 7, 10));
+    assert(!xl_yaml_set_indexed(minimum, 0, 0));
+    for (int i = 1; i <= 2; ++i) {
+        fail_allocation = call_count + i;
+        assert(!xl_yaml_set_indexed(minimum, 7, 10));
+        fail_allocation = 0;
+        void *set = xl_yaml_set_indexed(minimum, 7, 10);
+        assert(set);
+        int64_t empty = xl_yaml_set_unused(set);
+        assert(empty > 0 && empty < (int64_t)minimum);
+        assert(xl_yaml_set_key(set, key, 1, key + 1, 2, 1) == 1);
+        int64_t left = xl_yaml_set_unused(set);
+        assert(left > 0 && left < empty);
+        fail_allocation = call_count + i;
+        assert(!xl_yaml_set_reset(set));
+        fail_allocation = 0;
+        assert(xl_yaml_set_count(set) == 1 && xl_yaml_set_unused(set) == left);
+        assert(xl_yaml_set_key(set, key, 3, NULL, 0, 0) == 1);
+        assert(xl_yaml_set_key(set, key, 3, NULL, 0, 1) == 0);
+        assert(xl_yaml_set_unused(set) == left);
+        assert(xl_yaml_set_reset(set) && !xl_yaml_set_count(set));
+        assert(xl_yaml_set_unused(set) == empty);
+        xl_yaml_set_close(set);
+    }
+
+    // With the same Bloom filter, doubling the number of buckets costs
+    // 128 pointers and 128 occupancy bits on the two supported x64 hosts.
+    void *a = xl_yaml_set_indexed(16384, 7, 10);
+    void *b = xl_yaml_set_indexed(16384, 8, 10);
+    assert(a && b);
+    assert(xl_yaml_set_unused(a) - xl_yaml_set_unused(b) == 128 * 8 + 16);
+    xl_yaml_set_close(a);
+    xl_yaml_set_close(b);
+}
+
 static void check_byte_set(void)
 {
     assert(!xl_yaml_set_open(FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE - 1));
@@ -2319,6 +2363,7 @@ int main(void)
     assert(text);
     xl_yaml_reader_close(reader);
     xl_yaml_free(text);
+    check_fixed_index();
     check_byte_set();
     check_aligned_arena();
     check_linear_arena();

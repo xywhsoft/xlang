@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <libfyaml/libfyaml-align.h>
 #include <libfyaml/libfyaml-allocator.h>
 
@@ -429,7 +430,9 @@ typedef struct {
     struct fy_allocator *allocator;
     int tag;
     void *storage;
+    uint8_t *aligned;
     size_t capacity, count;
+    unsigned bucket_bits, bloom_bits;
 } XlYamlSet;
 
 XL_YAML_API void xl_yaml_set_close(void *handle)
@@ -444,15 +447,47 @@ XL_YAML_API void xl_yaml_set_close(void *handle)
     free(set);
 }
 
-XL_YAML_API void *xl_yaml_set_open(size_t capacity)
+// Reserve the SDK minimum for control blocks and alignment in addition to
+// the bucket array, its occupancy bitmap and the Bloom filter.
+XL_YAML_API size_t xl_yaml_set_minimum(unsigned bucket_bits, unsigned bloom_bits)
 {
-    if (capacity < FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE || capacity > PTRDIFF_MAX) return NULL;
+    if (bucket_bits < 7 || bucket_bits > 24 || bloom_bits < bucket_bits || bloom_bits > 30)
+        return 0;
+    size_t buckets = (size_t)1 << bucket_bits;
+    return FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE + buckets * sizeof(void *) +
+           buckets / 8 + ((size_t)1 << (bloom_bits - 3));
+}
+
+static XlYamlSet *yaml_set_create(size_t capacity, unsigned bucket_bits, unsigned bloom_bits)
+{
+    if (capacity < FY_DEDUP_ALLOCATOR_IN_PLACE_MIN_SIZE ||
+        capacity > PTRDIFF_MAX - (FY_CACHELINE_SIZE - 1)) return NULL;
     XlYamlSet *set = calloc(1, sizeof(*set));
     if (!set) return NULL;
-    set->storage = calloc(1, capacity);
+    // The SDK aligns its linear control block to a cache line. Give it
+    // exactly capacity bytes after alignment so a reset keeps the budget.
+    set->storage = calloc(1, capacity + FY_CACHELINE_SIZE - 1);
     if (!set->storage) goto fail;
+    set->aligned = fy_ptr_align(set->storage, FY_CACHELINE_SIZE);
     set->capacity = capacity;
-    set->allocator = fy_dedup_allocator_create_in_place(set->storage, capacity);
+    if (!bucket_bits) {
+        set->allocator = fy_dedup_allocator_create_in_place(set->aligned, capacity);
+    } else {
+        // Match the 0.9.6 in-place constructor: both the index and all
+        // key storage must use the same linear parent, including on reset.
+        struct fy_allocator *parent = fy_linear_allocator_create_in_place(set->aligned, capacity);
+        if (!parent) goto fail;
+        struct fy_dedup_allocator_cfg cfg = {
+            .parent_allocator = parent,
+            .bucket_count_bits = bucket_bits,
+            .bloom_filter_bits = bloom_bits,
+            .chain_length_grow_trigger = UINT_MAX,
+            .minimum_bucket_occupancy = 1.0f,
+        };
+        set->allocator = fy_allocator_create_internal("dedup", parent, 0, &cfg);
+        set->bucket_bits = bucket_bits;
+        set->bloom_bits = bloom_bits;
+    }
     if (!set->allocator) goto fail;
     set->tag = fy_allocator_get_tag(set->allocator);
     if (set->tag < 0) goto fail;
@@ -460,6 +495,29 @@ XL_YAML_API void *xl_yaml_set_open(size_t capacity)
 fail:
     xl_yaml_set_close(set);
     return NULL;
+}
+
+XL_YAML_API void *xl_yaml_set_open(size_t capacity)
+{
+    return yaml_set_create(capacity, 0, 0);
+}
+
+XL_YAML_API void *xl_yaml_set_indexed(size_t capacity, unsigned bucket_bits, unsigned bloom_bits)
+{
+    size_t minimum = xl_yaml_set_minimum(bucket_bits, bloom_bits);
+    if (!minimum || capacity < minimum) return NULL;
+    return yaml_set_create(capacity, bucket_bits, bloom_bits);
+}
+
+XL_YAML_API int64_t xl_yaml_set_unused(void *handle)
+{
+    XlYamlSet *set = handle;
+    size_t used = 0;
+    const uint8_t *base = fy_allocator_get_tag_single_linear(set->allocator, set->tag, &used);
+    const uint8_t *start = set->aligned;
+    if (!base || base < start || base > start + set->capacity) return -1;
+    size_t total = set->capacity - (size_t)(base - start);
+    return used <= total ? (int64_t)(total - used) : -1;
 }
 
 XL_YAML_API unsigned xl_yaml_set_caps(void *handle)
@@ -504,7 +562,7 @@ XL_YAML_API int xl_yaml_set_reset(void *handle)
 {
     XlYamlSet *set = handle;
     // The in-place parent cannot reset a dedup tag. Retain the original on failure.
-    XlYamlSet *next = xl_yaml_set_open(set->capacity);
+    XlYamlSet *next = yaml_set_create(set->capacity, set->bucket_bits, set->bloom_bits);
     if (!next) return 0;
     XlYamlSet previous = *set;
     *set = *next;

@@ -1,0 +1,49 @@
+import yaml
+
+func rejected(int capacity, int buckets, int bloom)
+    try
+        yaml.ByteSet.indexed(capacity, buckets, bloom)
+    catch ValueError
+        return
+    end
+    throw RuntimeError "Invalid byte set configuration accepted"
+end
+
+func main(...)
+    int capacity = yaml.ByteSet.minimumCapacity(7, 7)
+    rejected(capacity - 1, 7, 7)
+    rejected(-1, 7, 7)
+    rejected(65536, 6, 7)
+    rejected(65536, 25, 30)
+    rejected(65536, 7, 31)
+    rejected(65536, 8, 7)
+    rejected(65536, 4294967303, 4294967303)
+    auto index = yaml.ByteSet.indexed(capacity, 7, 7)
+    int initial = index.unusedBytes()
+    int count = 0
+    while count < capacity
+        try
+            assert index.add(string.bytes("batch/" + string(count)))
+        catch RuntimeError
+            break
+        end
+        count += 1
+    end
+    assert count > 0 and count < capacity and index.count() == count
+    int left = index.unusedBytes()
+    for i in range(count)
+        assert index.containsPair(b"batch/", string.bytes(string(i)))
+    end
+    assert not index.add(b"batch/0") and index.unusedBytes() == left
+    index.reset()
+    assert index.unusedBytes() == initial and index.add(b"batch/0")
+    index.close()
+    index.close()
+    try
+        index.unusedBytes()
+    catch RuntimeError
+        println("YAML fixed index bounds and recovery ok")
+        return
+    end
+    throw RuntimeError "Closed index reported unused bytes"
+end
