@@ -1,0 +1,24 @@
+import coap
+
+// 可传入主机名、端口和路径下载文件。无参数时演示如何分块应答。
+func main(...) as int
+    if arg.length > 3
+        auto server = net.resolve(string(arg[1]), int(arg[2]))
+        auto data = coap.download(server, string(arg[3]), blockSize=512)
+        println(coap.codeName(data.code))
+        if data.success()
+            println(data.blocks)
+            println(data.payload.length)
+            if arg.length > 4 then assert file.writeBytesAtomic(string(arg[4]), data.payload) end
+        end
+        return 0
+    end
+    bytes content = b"0123456789abcdef\x00\xff"
+    auto first = coap.request(1, "/binary").addUint(23, 4)
+    auto part = coap.blockReply(first, content, 42, b"v1", 16)
+    assert part.payload == b"0123456789abcdef" and part.uintValue(23) == 8
+    auto next = coap.request(1, "/binary").addUint(23, 1 << 4)
+    auto last = coap.blockReply(next, content, 42, b"v1", 16)
+    assert last.uintValue(23) == 16 and last.payload == b"\x00\xff"
+    return 0
+end

@@ -1,0 +1,52 @@
+import coap
+
+func main(...) as int
+    bytes body = b"0123456789abcdef0123456789abcdefAB"
+    auto request = coap.request(1, "/item")
+    auto whole = coap.blockReply(request, body)
+    assert whole.payload == body and whole.uintValue(23) == -1 and whole.uintValue(28) == -1
+    auto first = coap.blockReply(request, body, 42, b"rev", 16)
+    assert first.payload == b"0123456789abcdef" and first.uintValue(23) == 8
+    assert first.uintValue(28) == 34 and first.values(4)[0] == b"rev"
+
+    // 请求从第 32 个字节起读。即使服务端只支持 16 字节一块，起点也不变。
+    auto later = coap.request(1, "/item").addUint(23, 17)
+    auto ending = coap.blockReply(later, body, 42, b"rev", 16)
+    assert ending.uintValue(23) == 32 and ending.payload == b"AB"
+    auto past = coap.request(1, "/item").addUint(23, 48)
+    assert coap.blockReply(past, body).code == 128
+    auto empty = coap.blockReply(coap.request(1, "/item").addUint(23, 0), b"")
+    assert empty.uintValue(23) == 0 and empty.uintValue(28) == 0 and empty.payload == b""
+    auto exact = coap.blockReply(coap.request(1, "/item").addUint(23, 8), first.payload)
+    assert exact.uintValue(23) == 0 and exact.payload == first.payload
+    for bad in [coap.request(2, "/item"), coap.request(1, "/").addUint(23, 7),
+                coap.request(1, "/").addUint(23, 0).addUint(23, 1),
+                coap.request(1, "/").add(23, b"\x00\x00\x00\x00")]
+        try
+            coap.blockReply(bad, body)
+            assert false, "bad request"
+        catch ValueError caught
+        end
+    end
+    try
+        coap.blockReply(request, body, etag=b"123456789")
+        assert false, "oversized ETag"
+    catch ValueError caught
+    end
+    auto address = NetAddress.loopback(4, 5683)
+    for invalid in [0, 8, 24, 2048, 4294967312]
+        try
+            coap.download(address, "/item", blockSize=invalid)
+            assert false, "bad block size"
+        catch ValueError caught
+        end
+    end
+    for limit in [-1, 67108865]
+        try
+            coap.download(address, "/item", maxBytes=limit)
+            assert false, "invalid byte budget"
+        catch ValueError caught
+        end
+    end
+    return 0
+end

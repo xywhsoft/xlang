@@ -1,6 +1,6 @@
-# coap 2.0.1
+# coap 2.1.0
 
-纯 xlang 实现 [RFC 7252](https://www.rfc-editor.org/rfc/rfc7252.html) 的 UDP 单播消息编解码和单次请求。支持 GET、POST、PUT、DELETE，二进制正文、令牌、重复选项、确认和延迟应答。应用无需安装 Python。
+纯 xlang 实现 [RFC 7252](https://www.rfc-editor.org/rfc/rfc7252.html) 的 UDP 单播消息编解码、请求应答和 [RFC 7959 Block2](https://www.rfc-editor.org/rfc/rfc7959.html#section-2.4) 分块下载。支持 GET、POST、PUT、DELETE，二进制正文、令牌、重复选项、确认和延迟应答。应用无需安装 Python。
 
 在包目录运行 `xl run examples/temperature.xl`，默认在本机编码请求并重放响应，打印十六进制请求、`2.05 Content` 和 `25.5`。若本机已有提供 `/sensors/temp` 的服务，可运行 `xl run examples/temperature.xl -- 127.0.0.1 5683` 读取响应码和十六进制正文。
 
@@ -26,6 +26,31 @@ end
 - 可确认请求首次等待 2 到 3 秒，每次重传后加倍，最多重传 4 次。超时参数限制总交换时间。非确认请求只发送一次。客户端匹配来源、令牌和捎带响应编号，收到空 ACK 后停止重传并等待单独响应。单独的 CON 响应会收到 ACK。
 - 4.xx 和 5.xx 也会返回 `Message`。检查 `success()` 和 `code` 决定业务处理方式。超时抛出 `TimeoutError`，对端 RST 或发送失败抛出 `IOError`，不支持的关键响应选项抛出 `ValueError`。超时后对端可能已处理请求，重试非幂等操作前应核实结果。
 
+## 分块读取大响应
+
+[下载范例](examples/download.xl)无参数时在本机演示分块应答。有参数时，按主机名、端口、路径、可选的输出路径下载。使用前先启动自己的 CoAP 服务并确认资源路径。
+
+```powershell
+xl run examples/download.xl -- 127.0.0.1 5683 /archive result.bin
+```
+
+```xl
+import coap
+
+auto endpoint = NetAddress.loopback(4, 5683)
+auto data = coap.download(endpoint, "/archive?rev=1", accept=42, blockSize=512, maxBytes=1048576)
+if data.success()
+    println(data.blocks)
+    println(data.payload.length)
+end
+```
+
+- `download(address, target, accept=-1, blockSize=1024, maxBytes=16777216, timeoutMs=93000, maxRetransmit=4)` 发送可确认 GET。每块使用不同编号和令牌，重传时复用该次请求的原始字节。所有块共用一个 UDP 端口和总超时，每次请求各自计算重传次数。
+- `blockSize` 可取 16、32、64、128、256、512 或 1024。服务器可在首个响应中减小块大小。按收到的字节数执行上限，按 Block2 的 M 位决定是否继续，[Size2](https://www.rfc-editor.org/rfc/rfc7959.html#section-4) 只提供估计值。完整正文放在内存里，`maxBytes` 可设为 0 到 64 MiB。每次下载最多 65536 块，避免复用消息编号。超限抛出 `ValueError`。
+- 返回 `BlockResult`，包含 `code`、`contentFormat`、`etag`、`payload`、`blocks`、`blockSize` 和 `success()`。未指定格式返回 -1，无 ETag 返回空字节串。普通单报文响应的块大小为 0。若后续请求得到不分块的 4.xx 或 5.xx，返回该错误响应，丢弃已收集的内容。旧 `exchange` 和 `send` 保持单报文语义，遇到 Block2 仍报错。
+- 错序、缺块、非末块长度不足、块大小突变、响应码或格式变化、ETag 变化或消失都会中止拼接。资源可能变化时，服务器应提供稳定的 ETag。所有块都不提供 ETag 时无法验证版本一致性。
+- 服务端可用 `blockReply(incoming, body, contentFormat=-1, etag=b"", maxBlockSize=1024)` 从同一份资源快照生成响应，处理 GET、块大小协商、偏移换算和结束标志。ETag 最长 8 字节。请求起点越界时返回 4.00。见[分块服务端](test/blockserver.xl)。服务端仍由调用方负责维护快照和路由。
+
 ## 消息和应答
 
 在一次交换中，无法解码的报文会被忽略，继续等待匹配的响应。已匹配的响应若含无法处理的关键选项，会抛出 `ValueError`。调用方可以分别处理响应错误、对端复位和等待超时。
@@ -36,10 +61,10 @@ end
 
 收到请求后，可用 `reply(incoming, code, payload=b"", contentFormat=-1)` 生成带原令牌的捎带响应或非确认响应。见 [单请求服务端](test/server.xl)。应用负责资源路由、检查关键请求选项、去重和访问控制。
 
-单报文最多 65507 字节和 1024 个选项，实际网络传输还受路径 MTU 限制。当前只支持可信环境中的明文单播，不支持 DTLS、分块传输、Observe 订阅、多播、代理和长期服务端会话。`dtlsPort()` 仅返回端口号。
+单报文最多 65507 字节和 1024 个选项，实际网络传输还受路径 MTU 限制。当前只支持可信环境中的明文单播，不支持 DTLS、Block1 分块上传、Observe 订阅、多播、代理和长期服务端会话。`dtlsPort()` 仅返回端口号。
 
 ## 旧接口和复验
 
 保留 `buildHeader`、`get`、`put`、`response`、`getType`、`getCode`、`getMsgId`、`typeName`、`codeName`、`validPath`、`defaultPort` 和 `dtlsPort`。旧版请求函数仍把参数当作字面路径并跳过空段。修正了多段路径的选项增量和长选项的长度编码，拒绝非法头部参数和畸形十六进制文本。
 
-仓库根目录运行 `python -B tools/check_coap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。需要 Python 3.11 或更新版本，以及 IPv4 和 IPv6 回环接口。复验脚本在仓库外校验并加载 [aiocoap 0.4.18](https://pypi.org/project/aiocoap/0.4.18/)，双向验证客户端和服务端报文。独立 IPv6 对端检查重传、空 ACK、延迟应答和错误处理。Windows x64 为本轮验收平台，Linux 待验证。
+仓库根目录运行 `python -B tools/check_coap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。需要 Python 3.11 或更新版本，以及 IPv4 和 IPv6 回环接口。复验脚本在仓库外校验并加载 [aiocoap 0.4.18](https://pypi.org/project/aiocoap/0.4.18/)，双向验证客户端和服务端报文。分块测试从 aiocoap 读取 70,013 字节，也由 aiocoap 从 xlang 读取 4,097 字节并逐字节比较。独立 IPv6 对端检查重传、空 ACK、延迟应答、选项错误、资源版本变化和超时恢复。Windows x64 为本轮验收平台，Linux 待验证。

@@ -1,0 +1,31 @@
+import coap
+
+func main(...) as int
+    auto peer = NetAddress.loopback(6, int(arg[1]))
+    auto full = coap.download(peer, "/data?a=1&a=2", 42, 256, 20, 30000)
+    assert full.code == 69 and full.contentFormat == 42 and full.etag == b"abc"
+    assert full.payload == b"0123456789abcdef\x00\xffok" and full.blocks == 2 and full.blockSize == 16
+
+    for path in ["/etag", "/losttag", "/format", "/order", "/missing", "/resize", "/short", "/large", "/szx", "/repeat", "/long", "/over", "/limit", "/duplicatetag"]
+        try
+            coap.download(peer, path, blockSize=32, maxBytes=18, timeoutMs=15000)
+            assert false, "partial or malformed transfer"
+        catch ValueError caught
+        end
+    end
+    try
+        coap.exchange(peer, coap.request(1, "/plain"), 15000)
+        assert false, "single exchange should reject Block2"
+    catch ValueError caught
+    end
+    auto changed = coap.download(peer, "/gone", blockSize=32, timeoutMs=15000)
+    assert changed.code == 132 and changed.payload == b"gone" and not changed.success()
+    try
+        coap.download(peer, "/timeout", blockSize=32, timeoutMs=1500)
+        assert false, "no response to the continuation"
+    catch TimeoutError caught
+    end
+    auto plain = coap.download(peer, "/final", blockSize=32, timeoutMs=15000)
+    assert plain.payload == b"done" and plain.blocks == 1 and plain.blockSize == 0
+    return 0
+end

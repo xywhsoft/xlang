@@ -18,5 +18,11 @@ func main(...) as int
     assert coap.exchange(address, coap.request(4, "/sensors/茶"), 30000).code == 66
     auto missing = coap.exchange(address, coap.request(1, "/sensors/茶"), 30000)
     assert not missing.success() and missing.code == 132
+    auto archive = coap.download(address, "/archive?rev=1&tag=a%26b", accept=42, timeoutMs=30000)
+    assert archive.success() and archive.code == 69 and archive.contentFormat == 42
+    assert archive.etag == b"v1" and archive.blocks == 69 and archive.blockSize == 1024
+    assert archive.payload == file.readBytes("archive.bin") and archive.payload.length == 70013
+    auto absent = coap.download(address, "/absent", timeoutMs=30000)
+    assert absent.code == 132 and not absent.success() and absent.blockSize == 0
     return 0
 end

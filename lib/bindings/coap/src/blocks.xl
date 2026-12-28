@@ -1,0 +1,137 @@
+// RFC 7959 的 Block2 选项。UDP 的 SZX 范围为 0 到 6。
+func blockExponent(int size) as int
+    for exponent in range(7)
+        if size == (16 << exponent) then return exponent end
+    end
+    throw ValueError "coap: expected a power-of-two block size from 16 to 1024"
+end
+
+func blockValue(Message message) as int
+    auto fields = message.values(23)
+    if fields.length == 0 then return -1 end
+    if fields.length != 1 or fields[0].length > 3 then throw ValueError "coap: invalid Block2 option" end
+    int block = message.uintValue(23)
+    if (block & 7) == 7 then throw ValueError "coap: invalid UDP Block2 size" end
+    return block
+end
+
+// 从调用方提供的同一份资源快照中按字节位置截取一块。
+export func blockReply(Message incoming, bytes body, int contentFormat=-1, bytes etag=b"", int maxBlockSize=1024) as Message
+    if incoming.code != 1 or incoming.kind > 1 then throw ValueError "coap: Block2 requires a GET request" end
+    if etag.length > 8 then throw ValueError "coap: ETag exceeds 8 bytes" end
+    int exponent = blockExponent(maxBlockSize)
+    int block = blockValue(incoming)
+    int start = 0
+    if block >= 0
+        int requested = block & 7
+        start = (block >> 4) * (16 << requested)
+        if requested < exponent then exponent = requested end
+    end
+    int size = 16 << exponent
+    int index = start >> (exponent + 4)
+    if index > 1048575 or (start > 0 and start >= body.length) then return reply(incoming, 128) end
+    int length = body.length - start
+    int more = 0
+    if length > size
+        length = size
+        more = 8
+    end
+    bytes part = NetBytes(body).toBytes(length, start)
+    auto result = reply(incoming, 69, part, contentFormat)
+    if etag.length != 0 then result.add(4, etag) end
+    if block >= 0 or more != 0
+        result.addUint(23, (index << 4) | more | exponent)
+        result.addUint(28, body.length)
+    end
+    return result
+end
+
+// 完整的资源可能比一个 UDP 报文大，单独保存正文和传输信息。
+export class BlockResult
+    int code
+    int contentFormat
+    bytes etag
+    bytes payload
+    int blocks
+    int blockSize
+
+    create(Message message, bytes payload, int blocks, int blockSize)
+        self.code = message.code
+        self.contentFormat = message.uintValue(12)
+        self.etag = responseTag(message)
+        self.payload = payload
+        self.blocks = blocks
+        self.blockSize = blockSize
+    end
+
+    func success() as bool
+        return self.code >= 64 and self.code < 96
+    end
+end
+
+func responseTag(Message message) as bytes
+    auto tags = message.values(4)
+    if tags.length == 0 then return b"" end
+    return tags[0]
+end
+
+func collectBlocks(UdpSocket channel, NetAddress address, Message initial, int exponent,
+                   int maxBytes, uint64 deadline, int retries) as BlockResult
+    auto body = Buffer()
+    Message? previous = null
+    int index = 0
+    while true
+        // 每次交换用新编号和令牌。重传仍由 perform 发送原始字节。
+        auto outgoing = Message(0, 1, (initial.id + index) & 65535, crypto.randomBytes(8))
+        for i in range(initial.optionCount())
+            outgoing.add(initial.optionNumber(i), initial.optionData(i))
+        end
+        outgoing.addUint(23, (index << 4) | exponent)
+        auto current = perform(channel, address, outgoing, outgoing.encode(), deadline, retries, true, previous)
+        int block = blockValue(current)
+        if block < 0
+            if index != 0 and current.success() then throw ValueError "coap: missing Block2 continuation" end
+            if current.payload.length > maxBytes then throw ValueError "coap: resource exceeds byte limit" end
+            return BlockResult(current, current.payload, 1, 0)
+        end
+        if (block >> 4) != index then throw ValueError "coap: unexpected Block2 number" end
+        int chosen = block & 7
+        if chosen > exponent or (index != 0 and chosen != exponent) then throw ValueError "coap: unexpected Block2 size" end
+        exponent = chosen
+        if previous != null
+            if current.code != previous.code or current.uintValue(12) != previous.uintValue(12)
+                throw ValueError "coap: response code or format changed during transfer"
+            end
+            if responseTag(current) != responseTag(previous) then throw ValueError "coap: ETag changed during transfer" end
+        end
+        if current.payload.length > maxBytes - body.length then throw ValueError "coap: resource exceeds byte limit" end
+        if current.payload.length > 0 and not body.append(current.payload) then throw IOError "coap: cannot append block" end
+        index += 1
+        if (block & 8) == 0 then return BlockResult(current, body.toBytes(), index, 16 << exponent) end
+        if index == 65536 or body.length >= maxBytes then throw ValueError "coap: resource exceeds transfer limit" end
+        previous = current
+    end
+end
+
+// 按协商的块大小顺序收取 GET 正文，整个传输共享 UDP 端口和截止时间。
+export func download(NetAddress address, string target, int accept=-1, int blockSize=1024,
+                     int maxBytes=16777216, int timeoutMs=93000, int maxRetransmit=4) as BlockResult
+    checkExchange(address, timeoutMs, maxRetransmit)
+    if maxBytes < 0 or maxBytes > 67108864 then throw ValueError "coap: invalid byte limit" end
+    int exponent = blockExponent(blockSize)
+    auto initial = request(1, target, accept=accept)
+    uint64 deadline = time.monotonic() + uint64(timeoutMs)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    try
+        engine.start()
+        auto channel = udp.connect(engine, address)
+        try
+            return collectBlocks(channel, address, initial, exponent, maxBytes, deadline, maxRetransmit)
+        finally
+            channel.close()
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end

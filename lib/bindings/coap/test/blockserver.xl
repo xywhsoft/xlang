@@ -1,0 +1,41 @@
+import coap
+
+// 同一快照供多次 GET 使用，最后一块发送完成后退出测试服务。
+func main(...) as int
+    bytes data = file.readBytes("body.bin")
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1))
+    engine.start()
+    try
+        auto channel = udp.bind(engine, NetAddress.loopback(4, 0))
+        try
+            assert channel.wait(UdpWait.open, 10000) == NetStatus.ok
+            file.writeText(string(arg[1]), string(channel.localAddress().port) + "\n")
+            int index = 0
+            while true
+                auto packet = channel.recv(30000)
+                assert not packet.truncated
+                auto incoming = coap.decode(packet.bytes())
+                assert incoming.code == 1 and incoming.values(11)[0] == b"chunk"
+                assert incoming.uintValue(17) == 42
+                if index > 0 then assert incoming.uintValue(23) == (index << 4) + 3 end
+                auto part = coap.blockReply(incoming, data, 42, b"bin", 128)
+                assert (part.uintValue(23) >> 4) == index
+                assert channel.sendTo(packet.remote, part.encode()) == NetStatus.ok
+                index += 1
+                if (part.uintValue(23) & 8) == 0 then break end
+            end
+            assert index == 33
+            uint64 limit = time.monotonic() + uint64(5000)
+            while channel.snapshot().sentPackets < uint64(index)
+                assert time.monotonic() < limit
+                time.sleep(1)
+            end
+        finally
+            channel.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

@@ -23,6 +23,10 @@ URL = ("https://files.pythonhosted.org/packages/4a/9a/"
 DIGEST = "e07847c516ab4b5b90a92cd436ffe43b8b11198b14246a690d7e7b3ec0cd49c6"
 
 
+LARGE = bytes((i * 37 + 9) % 256 for i in range(70013))
+SMALL = LARGE[:4097]
+
+
 def build(work):
     package = work / "extlibs/coap"
     shutil.copytree(BINDING, package)
@@ -77,7 +81,14 @@ async def resource_server(ready, stop, results):
             results.append(("DELETE",))
             return coap.Message(code=coap.DELETED)
 
+    class Archive(resource.Resource):
+        async def render_get(self, request):
+            expect((list(request.opt.uri_query), request.opt.accept), (["rev=1", "tag=a&b"], 42))
+            results.append(("GET archive", len(LARGE)))
+            return coap.Message(payload=LARGE, content_format=42, etag=b"v1")
+
     site = resource.Site()
+    site.add_resource(("archive",), Archive())
     site.add_resource(("sensors", "茶"), Sensor())
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind(("127.0.0.1", 0))
@@ -91,7 +102,7 @@ async def resource_server(ready, stop, results):
         await server.shutdown()
 
 
-async def resource_client(port_file, stop):
+async def resource_client(port_file, stop, blocks=False):
     import aiocoap as coap
 
     while not stop.is_set():
@@ -105,6 +116,12 @@ async def resource_client(port_file, stop):
     port = int(data)
     context = await coap.Context.create_client_context(transports=["simple6"])
     try:
+        if blocks:
+            request = coap.Message(code=coap.GET, uri=f"coap://127.0.0.1:{port}/chunk", accept=42)
+            response = await asyncio.wait_for(context.request(request).response, 35)
+            expect((response.code, response.opt.content_format, response.opt.etag), (coap.CONTENT, 42, b"bin"))
+            expect(response.payload, SMALL)
+            return {"bytes": len(response.payload), "blocks": 33, "etag": "bin"}
         request = coap.Message(code=coap.PUT, uri=f"coap://127.0.0.1:{port}/light/level?u=1",
                                payload=b"\x00\xffon", content_format=42)
         response = await asyncio.wait_for(context.request(request).response, 20)
@@ -137,7 +154,7 @@ def live_resource(pool):
         stop.set()
         task.result(timeout=20)
     expect(events, [("GET", ["unit=C", "label=a&b"], 0), ("POST", "00ff", 42), ("PUT", "32362e30", 0),
-                    ("GET", [], None), ("DELETE",), ("GET", [], None)])
+                    ("GET", [], None), ("DELETE",), ("GET", [], None), ("GET archive", len(LARGE))])
 
 
 def frame(kind, code, mid, token=b"", suffix=b""):
@@ -199,14 +216,101 @@ def scripted_udp(peer, other, stop):
             "reset", "critical option", "RST for invalid separate ETag", "NON timeout", "recovery"]
 
 
+def block_udp(peer, other, stop):
+    import aiocoap as coap
+
+    def receive():
+        while not stop.is_set():
+            try:
+                return peer.recvfrom(65535)
+            except socket.timeout:
+                continue
+        raise RuntimeError("Block2 peer stopped early")
+
+    def incoming(path, block=(0, False, 1), previous=None):
+        wire, remote = receive()
+        msg = coap.Message.decode(wire)
+        expect((msg.mtype, msg.code, msg.opt.uri_path, msg.opt.block2), (coap.CON, coap.GET, (path,), block))
+        if previous is not None:
+            first, addr = previous
+            expect(remote, addr)
+            expect(msg.mid, (first.mid + 1) & 65535)
+            if msg.token == first.token:
+                raise ValueError("Repeated Block2 token")
+        if path == "data":
+            expect((msg.opt.uri_query, msg.opt.accept), (("a=1", "a=2"), 42))
+        return msg, remote
+
+    def reply(pair, block=(0, True, 0), body=b"0123456789abcdef", tag=b"abc", fmt=42, separate=False):
+        req, remote = pair
+        message = coap.Message(code=coap.CONTENT, payload=body, content_format=fmt)
+        message.mid = req.mid
+        message.token = req.token
+        message.mtype = coap.ACK
+        message.opt.etag = tag
+        message.opt.block2 = block
+        # Deliberately low estimate. It does not determine the end of a transfer.
+        message.opt.size2 = 10
+        if separate:
+            peer.sendto(frame(2, 0, req.mid), remote)
+            message.mtype = coap.CON
+            message.mid ^= 0x8000
+        peer.sendto(message.encode(), remote)
+        return message
+
+    first = incoming("data", (0, False, 4))
+    con = reply(first, separate=True)
+    expect(receive(), (frame(2, 0, con.mid), first[1]))
+    second = incoming("data", (1, False, 0), first)
+    peer.sendto(con.encode(), second[1])
+    expect(receive(), (frame(2, 0, con.mid), first[1]))
+    reply(second, (1, False, 0), b"\x00\xffok")
+
+    for path in ("etag", "losttag", "format", "order", "missing", "resize", "short", "large",
+                 "szx", "repeat", "long", "over", "limit", "duplicatetag", "plain", "gone", "timeout"):
+        first = incoming(path, None if path == "plain" else (0, False, 1))
+        req, remote = first
+        malformed = {
+            "szx": b"\xd1\x0a\x07", "repeat": b"\xd0\x0a\x00", "long": b"\xd4\x0a\x00\x00\x00\x00",
+            "duplicatetag": b"\x41a\x01a\xd0\x06",
+        }
+        if path in malformed:
+            peer.sendto(frame(2, 69, req.mid, req.token, malformed[path]), remote)
+        elif path == "short":
+            reply(first, body=b"short")
+        elif path == "large":
+            reply(first, (0, False, 2), b"large")
+        elif path == "over":
+            reply(first, (0, False, 0), b"z" * 17)
+        elif path == "plain":
+            reply(first)
+        else:
+            reply(first)
+            second = incoming(path, (1, False, 0), first)
+            if path == "timeout":
+                continue
+            if path == "gone":
+                req, remote = second
+                peer.sendto(frame(2, 132, req.mid, req.token, b"\xffgone"), remote)
+                continue
+            block = {"order": (2, False, 0), "missing": None, "resize": (1, False, 1)}.get(path, (1, False, 0))
+            tag = {"etag": b"xyz", "losttag": None}.get(path, b"abc")
+            reply(second, block, b"abc" if path == "limit" else b"ab", tag, 0 if path == "format" else 42)
+    req, remote = incoming("final")
+    peer.sendto(frame(2, 69, req.mid, req.token, b"\xffdone"), remote)
+    return ["Block2 negotiation, same endpoint, distinct MID and token", "size estimate, duplicate CON",
+            "ETag, format, missing block, number and size changes", "malformed options, length and byte budget",
+            "single exchange still rejects Block2", "error response, timeout and recovery"]
+
+
 @contextmanager
-def udp_peer(pool, stop):
+def udp_peer(pool, stop, script=scripted_udp):
     with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as peer, \
             socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as other:
         peer.bind(("::1", 0))
         other.bind(("::1", 0))
         peer.settimeout(0.25)
-        task = pool.submit(scripted_udp, peer, other, stop)
+        task = pool.submit(script, peer, other, stop)
         try:
             yield peer.getsockname()[1], task
         finally:
@@ -246,22 +350,29 @@ def exercise(work, package):
                     data["legacy"] = path
                     return [str(path)]
                 if source.name == "resource.xl":
+                    (case / "archive.bin").write_bytes(LARGE)
                     port, data["sensor"] = stack.enter_context(live_resource(pool))
                     return [str(port)]
                 stop = threading.Event()
+                if source.name == "blocks.xl":
+                    port, data["blockPeer"] = stack.enter_context(udp_peer(pool, stop, block_udp))
+                    return [str(port)]
                 if source.name == "matching.xl":
                     port, data["matching"] = stack.enter_context(udp_peer(pool, stop))
                     return [str(port)]
                 path = case / f"{mode}.port"
                 stack.callback(stop.set)
-                data["client"] = pool.submit(asyncio.run, resource_client(path, stop))
+                blocks = source.name == "blockserver.xl"
+                if blocks:
+                    (case / "body.bin").write_bytes(SMALL)
+                data["blockClient" if blocks else "client"] = pool.submit(asyncio.run, resource_client(path, stop, blocks))
                 return [str(path)]
-            return arguments if source.name in ("compat.xl", "resource.xl", "matching.xl", "server.xl") else []
+            return arguments if source.name in ("compat.xl", "resource.xl", "matching.xl", "server.xl", "blocks.xl", "blockserver.xl") else []
 
         tests = verify(package, None, work, prepare=prepare)
         for data in results.values():
             data["legacy"] = check_legacy(data["legacy"])
-            for key in ("matching", "client"):
+            for key in ("matching", "client", "blockPeer", "blockClient"):
                 data[key] = data[key].result(timeout=30)
     return tests, results
 
@@ -282,17 +393,19 @@ def main():
     print(work, flush=True)
     compiler, sources = compiler_identity(), tree(BINDING)
     reference(work, args.fetch)
+    builders = {name: sha(ROOT / "tools" / name) for name in
+                ("check_coap_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
     archive, package = build(work)
     tests, scenarios = exercise(work, package)
     report = {
         "name": "coap", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": {"aiocoapVersion": "0.4.18", "wheelUrl": URL, "wheelSha256": DIGEST, "modes": scenarios},
-        "builders": {name: sha(ROOT / "tools" / name)
-                     for name in ("check_coap_extlib.py", "check_ml_extlibs.py")},
+        "builders": builders,
         "checks": ["check", "JIT", "AOT", "legacy helpers, binary codec, extended and repeated options",
                    "aiocoap IPv4 resource GET POST PUT DELETE and reverse-direction binary PUT",
                    "IPv6 loss and retransmission, source/MID/token matching and separate response ACK",
+                   "Block2: 70013 bytes from aiocoap and 4097 bytes to aiocoap, scripted IPv6 edge cases",
                    "reset, unsupported critical option, timeout and recovery, bad packets and size bounds"],
     }
     if args.verify_rebuild:
@@ -304,6 +417,8 @@ def main():
         report["checks"].append("byte-identical source archive in another directory")
     if compiler_identity() != compiler or tree(BINDING) != sources:
         raise RuntimeError("Compiler or binding changed during verification")
+    if any(sha(ROOT / "tools" / name) != digest for name, digest in builders.items()):
+        raise RuntimeError("Verification tools changed during verification")
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} cases in {package}")
 

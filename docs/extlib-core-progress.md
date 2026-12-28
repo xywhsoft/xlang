@@ -59,7 +59,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已验证多列分组和全表汇总。下一批复测 Linux 分组结果并扩展 CoAP 传输。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已验证多列分组和全表汇总。`coap` 已双向验证 Block2。下一批核对 Linux 分组结果和 LMDB 子库。
 
 ### 原生机器学习包设计
 
@@ -226,6 +226,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 
 ### 网络协议候选
+
+[coap 2.1.0](../lib/bindings/coap/README.md) 支持 GET 分块读取和服务端按块应答，同一次下载保持端口并限制总时间与正文大小。Windows x64 的[14 个入口](../dev/release-materials/provenance/core-network-coap-block2-win-x64-20261228.json)通过检查、JIT、AOT 和重复归档比对。两种执行方式各从 aiocoap 读取 69 块共 70,013 字节，反向提供 33 块共 4,097 字节，均逐字节一致。IPv6 回环另验块大小协商、重复 CON、ETag 或格式变化、错序、超时恢复和单报文兼容性。尚未支持 Block1 上传和 DTLS。
 
 [upnp 2.0.0](../lib/bindings/upnp/README.md) 支持从指定 HTTP 端点读取设备描述、嵌入式服务与 SCPD，按声明顺序发出 SOAP 动作并解析结果和错误。运行 `python -B tools/check_upnp_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查，依赖 xml.etree 1.0.0。
 
