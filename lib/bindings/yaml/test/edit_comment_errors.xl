@@ -17,7 +17,10 @@ func main(...)
     reject(node, 4294967297, "wide")
     reject(node, yaml.COMMENT_RIGHT, "bad\0next")
     reject(node, yaml.COMMENT_RIGHT, "bad\rnext")
-    reject(doc.requireNode("/copy"), yaml.COMMENT_TOP, "alias")
+    auto alias = doc.requireNode("/copy")
+    alias.setComment(yaml.COMMENT_TOP, "reference")
+    reject(alias, yaml.COMMENT_RIGHT, "invalid\0note")
+    assert (alias.comments() ?? "") == "reference\n"
     string longText = "ab"
     while string.byteLen(longText) < 4096
         longText += longText

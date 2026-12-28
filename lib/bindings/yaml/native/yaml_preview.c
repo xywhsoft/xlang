@@ -65,6 +65,12 @@ static struct fy_token *copy_comment_target(struct fy_token *old)
             token->scalar.is_null = old->scalar.is_null;
         }
         return token;
+    case FYTT_ALIAS:
+        /* Parsed and constructed aliases in 0.9.6 own no path expression.
+         * Preserve the '*' mark separately from the anchor name's span. */
+        token = fy_token_create(old->type, &old->handle, (struct fy_path_expr *)NULL);
+        if (token) token->alias.style_start = old->alias.style_start;
+        return token;
     case FYTT_BLOCK_MAPPING_START:
     case FYTT_BLOCK_SEQUENCE_START:
     case FYTT_FLOW_MAPPING_START:
@@ -87,7 +93,7 @@ XL_YAML_API int xl_yaml_node_set_comment(struct fy_node *node, int placement,
     default: return -1;
     }
     struct fy_token *old = *slot;
-    if (!old || old->type == FYTT_ALIAS) return -1;
+    if (!old || (old->type == FYTT_ALIAS && old->alias.expr)) return -1;
     enum fy_comment_placement which = (enum fy_comment_placement)placement;
     if (!length && !fy_token_comment_handle(old, which, false)) return 0;
     struct fy_token *token = copy_comment_target(old);

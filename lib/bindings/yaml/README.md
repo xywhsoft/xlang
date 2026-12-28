@@ -850,7 +850,8 @@ Linux x86_64 使用 `python3` 构建，并通过 `XLANG_PACKAGE_PATH="$PWD/build
 
 - 用 `yaml.parse(source, yaml.PARSE_COMMENTS)` 保留原有注释。调用 `node.setComment(placement, text)` 修改指定位置，传空字符串可清除此处的注释。再次清除同一位置也可以。其他位置的注释保留，先前取得的令牌快照和文档副本保持原样。
 - `COMMENT_TOP`、`COMMENT_RIGHT` 和 `COMMENT_BOTTOM` 分别对应上方、右侧和下方。文本不含起始的 `# `，换行用 LF，单个位置最多 4096 个 UTF-8 字节。遍历回调内不能修改文档。
-- 可修改标量或带起始令牌的集合。合成或复制的集合可能没有起始令牌，这时会抛出 `ValueError`。别名本身不能写入，请先用 `resolveAlias()` 找到目标。
+- 可修改标量、别名或带起始令牌的集合。合成或复制的集合可能没有起始令牌，这时会抛出 `ValueError`。
+- [各线路的到站提示](examples/route_notes.xl)让两条线路共享同一取件时间。对别名调用 `setComment` 只改这一处引用的说明，其他引用和锚点目标都保持原样。要修改共享目标的注释，先调用 `resolveAlias()` 并检查返回值。范例核对发射文本中的行尾提示，再重新解析并检查两个别名的目标。libfyaml 0.9.6 重新解析时不会把这些行尾注释挂回别名。需要回读时，将提示写在对应映射键上方。
 - 用 `comment(placement)` 或 `comments()` 读取节点上的结果。输出文件时要启用 `EMIT_OUTPUT_COMMENTS`。libfyaml 0.9.6 在部分位置会省略注释，例如块映射值的上方和下方。生成配置优先采用键上方、单行值右侧的组合，再复读确认。
 
 ## 写入带注释的配置

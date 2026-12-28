@@ -1,0 +1,30 @@
+import yaml
+
+// One pickup schedule is shared by two routes. Each stop needs its own arrival note.
+func main(...)
+    auto routes = yaml.parse("pickup: &slot \"17:30\"\nnorth: *slot\nsouth: *slot\n", yaml.PARSE_COMMENTS)
+    routes.requireNode("/north").setComment(yaml.COMMENT_RIGHT, "15 min")
+    routes.requireNode("/south").setComment(yaml.COMMENT_RIGHT, "5 min")
+    c_uint flags = yaml.EMIT_DEFAULT | yaml.EMIT_MODE_BLOCK | yaml.EMIT_OUTPUT_COMMENTS
+    string text = string(routes.emit(flags))
+    string early = routes.requireNode("/north").comment(yaml.COMMENT_RIGHT) ?? ""
+    string late = routes.requireNode("/south").comment(yaml.COMMENT_RIGHT) ?? ""
+    routes.close()
+    assert early == "15 min" and late == "5 min"
+    assert string.indexOf(text, "north: *slot # " + early) >= 0
+    assert string.indexOf(text, "south: *slot # " + late) >= 0
+
+    // The scanner skips comments after aliases. Re-read the schedule and references.
+    auto posted = yaml.parse(text, yaml.PARSE_COMMENTS)
+    auto north = posted.requireNode("/north")
+    auto south = posted.requireNode("/south")
+    assert north.kind() == yaml.ALIAS and south.kind() == yaml.ALIAS
+    auto first = north.resolveAlias()
+    auto second = south.resolveAlias()
+    if first == null or second == null then throw ValueError "Schedule missing" end
+    assert first.compareText("17:30") and second.compareText("17:30")
+    assert posted.requireNode("/pickup").comments() == null
+    assert north.comments() == null and south.comments() == null
+    println("North " + early + ", South " + late)
+    posted.close()
+end

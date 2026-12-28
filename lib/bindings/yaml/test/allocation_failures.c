@@ -2020,6 +2020,33 @@ int xl_yaml_test_set_comment(struct fy_token *token, enum fy_comment_placement p
     return fy_token_set_comment(token, placement, text, size);
 }
 
+static void check_alias_comment(void)
+{
+    const char text[] = "base: &box 7\nslot: *box\nnext: *box\n";
+    void *doc = xl_yaml_open_flags(text, sizeof(text) - 1, 0);
+    assert(xl_yaml_valid(doc));
+    struct fy_node *base = xl_yaml_node(doc, "/base", 5);
+    struct fy_node *alias = xl_yaml_node(doc, "/slot", 5);
+    struct fy_node *next = xl_yaml_node(doc, "/next", 5);
+    assert(base && alias && next && fy_node_resolve_alias(alias) == base);
+    assert(!xl_yaml_node_set_comment(alias, fycp_right, "first", 5));
+    struct fy_token *saved = fy_node_get_scalar_token(alias);
+    assert(saved && !strcmp(fy_token_get_comments(saved), "first\n"));
+    reject_comment = 1;
+    for (int i = 0; i < 32; ++i) {
+        assert(xl_yaml_node_set_comment(alias, fycp_top, "retry", 5) == -2);
+        assert(fy_node_get_scalar_token(alias) == saved);
+        assert(!strcmp(fy_node_get_comments(alias), "first\n"));
+        assert(fy_node_resolve_alias(alias) == base);
+    }
+    reject_comment = 0;
+    assert(!xl_yaml_node_set_comment(alias, fycp_top, "second", 6));
+    assert(!strcmp(fy_node_get_comments(alias), "second\nfirst\n"));
+    assert(fy_node_resolve_alias(alias) == base && fy_node_resolve_alias(next) == base);
+    assert(!fy_node_get_comments(next) && !fy_node_get_comments(base));
+    xl_yaml_close(doc);
+}
+
 static void check_edit_comment(void)
 {
     void *doc = xl_yaml_open_flags("n: 7", 4, 0);
@@ -2284,6 +2311,7 @@ int main(void)
     check_sort_faults();
     check_compare_faults();
     check_tag_spans();
+    check_alias_comment();
     check_edit_comment();
     check_remove_pair();
     check_lookup_copy_fault();

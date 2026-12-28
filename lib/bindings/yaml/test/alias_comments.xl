@@ -1,0 +1,60 @@
+import yaml
+
+func main(...)
+    auto original = yaml.parse("route: &main A12 # template\nfirst: *main # old\nsecond: *main\n", yaml.PARSE_COMMENTS)
+    auto item = original.requireNode("/first")
+    // The pinned scanner skips a trailing alias comment. Seed the snapshot via editing.
+    assert item.comment(yaml.COMMENT_RIGHT) == null
+    item.setComment(yaml.COMMENT_RIGHT, "old")
+    auto saved = item.scalarToken()
+    if saved == null then throw RuntimeError "Missing alias token" end
+    auto copy = original.copy()
+    assert item.kind() == yaml.ALIAS
+    assert (saved.rightComment ?? "") == "old"
+    item.setComment(yaml.COMMENT_TOP, "分拣\n早班")
+    item.setComment(yaml.COMMENT_RIGHT, "early")
+    item.setComment(yaml.COMMENT_BOTTOM, "check")
+    assert (item.comments() ?? "") == "分拣\n早班\nearly\ncheck\n"
+    auto edited = item.scalarToken()
+    if edited == null then throw RuntimeError "Lost alias token" end
+    assert edited.kind == saved.kind and (edited.text ?? "") == "main"
+    assert (edited.styleStartMark?.column ?? -1) == 7
+    assert (edited.startMark?.column ?? -1) == 8
+    assert (edited.endMark?.column ?? -1) == (saved.endMark?.column ?? -2)
+    assert (edited.rightComment ?? "") == "early" and (saved.rightComment ?? "") == "old"
+    assert (copy.requireNode("/first").comment(yaml.COMMENT_RIGHT) ?? "") == "old"
+    assert original.requireNode("/second").comments() == null
+    auto target = item.resolveAlias()
+    if target == null then throw RuntimeError "Lost target" end
+    assert target.compareText("A12") and (target.comments() ?? "") == "template\n"
+    item.setComment(yaml.COMMENT_RIGHT, "")
+    item.setComment(yaml.COMMENT_RIGHT, "")
+    assert (item.comments() ?? "") == "分拣\n早班\ncheck\n"
+    item.setComment(yaml.COMMENT_BOTTOM, "")
+    item.setComment(yaml.COMMENT_TOP, "")
+    assert item.comments() == null and item.kind() == yaml.ALIAS
+    original.close()
+    assert (edited.comments ?? "") == "分拣\n早班\nearly\ncheck\n"
+    auto second = copy.requireNode("/second")
+    second.setComment(yaml.COMMENT_RIGHT, "late")
+    auto next = second.resolveAlias()
+    if next == null then throw RuntimeError "Missing copied anchor" end
+    assert next.compareText("A12") and (second.comments() ?? "") == "late\n"
+    copy.close()
+
+    // Value aliases have generated tokens. A reference can target an anchored path.
+    auto generated = yaml.parse("source: &branch {slot: A12}\nitems: []\n")
+    auto reference = generated.requireNode("/source/slot").referenceValue(generated.requireNode("/source"))
+    generated.appendValue("/items", reference)
+    generated.appendValue("/items", yaml.Value.alias("branch"))
+    auto part = generated.requireNode("/items/0")
+    auto whole = generated.requireNode("/items/1")
+    part.setComment(yaml.COMMENT_RIGHT, "slot")
+    whole.setComment(yaml.COMMENT_TOP, "all")
+    assert (part.comments() ?? "") == "slot\n" and (whole.comments() ?? "") == "all\n"
+    assert (generated.aliasPath("/items/0") ?? "") == "/source/slot"
+    assert (generated.aliasPath("/items/1") ?? "") == "/source"
+    assert generated.requireNode("/source/slot").comments() == null
+    generated.close()
+    println("YAML independent alias comments ok")
+end
