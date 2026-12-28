@@ -14,6 +14,7 @@ from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha,
 
 
 WORKFLOW = ROOT / "tools/fixtures/core_workflow.xl"
+MEASUREMENTS = ROOT / "tools/fixtures/core_measurements.xl"
 MANIFEST = "xlang.package.json"
 
 
@@ -136,24 +137,23 @@ def check_groups(work, env, packages, dependencies):
     require(used == set(packages) | set(dependencies), "Declared and loaded package sets differ")
 
 
-def run_workflow(work, env, packages, dependencies):
-    case = work / "workflow"
+def run_workflow(work, env, packages, dependencies, source, group, expected):
+    case = work / source.stem.removeprefix("core_")
     case.mkdir()
-    program = case / WORKFLOW.name
-    shutil.copyfile(WORKFLOW, program)
-    group = ("sentencepiece", "embeddings", "vectordb", "faiss", "hnswlib", "libsvm", "dataframe")
+    program = case / source.name
+    shutil.copyfile(source, program)
     used = check_sources(program, work, env, group, packages, dependencies)
     require(used == set(group), "Unexpected workflow dependencies")
     jit = command([XL, "run", program], case, env)
-    binary = case / "core_workflow.exe"
+    binary = program.with_suffix(".exe")
     command([XL, "build", program, "-o", binary], case, env)
     for name in group:
         for dll in (work / "extlibs" / name / "native").glob("*.dll"):
             require(not (case / dll.name).exists(), f"Duplicate runtime DLL {dll.name}")
             shutil.copy2(dll, case)
     aot = command([binary], case, dict(os.environ, XLANG_PACKAGE_PATH=""))
-    require(jit == aot == "奶茶 2 22.50\n", f"Unexpected workflow output: {jit!r}, {aot!r}")
-    print("PASS workflow", jit.strip(), flush=True)
+    require(jit == aot == expected, f"Unexpected {source.name} output: {jit!r}, {aot!r}")
+    print("PASS", source.name, jit.strip(), flush=True)
     return {"imports": list(group), "stdout": jit, "sourceSha256": sha(program), "exeSha256": sha(binary)}
 
 
@@ -169,7 +169,7 @@ def main():
     print(work, flush=True)
     compiler = compiler_identity()
     tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
-             ROOT / "tools/check_core_extlibs.py", WORKFLOW)
+             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS)
     builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
     packages, specs, snapshots, entries = stage(work)
     extlibs = work / "extlibs"
@@ -177,15 +177,19 @@ def main():
     dependencies = resolve_dependencies(extlibs, specs, runtime)
     env = dict(os.environ, XLANG_PACKAGE_PATH=str(extlibs))
     check_groups(work, env, packages, dependencies)
-    workflow = run_workflow(work, env, packages, dependencies)
+    workflow = run_workflow(work, env, packages, dependencies, WORKFLOW,
+                            ("sentencepiece", "embeddings", "vectordb", "faiss", "hnswlib", "libsvm", "dataframe"),
+                            "奶茶 2 22.50\n")
+    measurements = run_workflow(work, env, packages, dependencies, MEASUREMENTS,
+                                ("coap", "treesitter", "dataframe", "lmdb"), "温度 2 21.5\n湿度 2 48\n")
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
     require(resolve_dependencies(extlibs, specs, runtime) == dependencies, "Runtime dependencies changed")
     report = {"platform": "win_x64", "installed": False, "preview": extlibs.as_posix(), "compiler": compiler,
               "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
-              "workflow": workflow, "priorTestEntries": entries,
-              "checks": ["archive pairs", "grouped imports and manifest origins", "workflow check, JIT and AOT"]}
+              "workflow": workflow, "measurements": measurements, "priorTestEntries": entries,
+              "checks": ["archive pairs", "grouped imports and manifest origins", "both workflows checked in JIT and AOT"]}
     (work / "verification.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(packages)} packages with {len(dependencies)} runtime dependencies in {extlibs}")
 

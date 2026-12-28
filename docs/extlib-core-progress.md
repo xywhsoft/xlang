@@ -31,23 +31,26 @@
 
 ### 在独立目录试用
 
-[本机 Windows x64 预览记录](../dev/release-materials/provenance/core-local-preview-ml-win-x64-20261228.json)列出预览时 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。此目录中 openvino 为 2.0.0，未包含后续的动态形状支持。这里复查了 465 个原有测试入口的记录，分组导入只核对解析结果。
+[本机 Windows x64 预览记录](../dev/release-materials/provenance/core-local-preview-storage-win-x64-20261228.json)列出预览时 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。该目录包含新版 dataframe、coap、openvino、lmdb、minio 和 etcd。这里复查了 479 个原有测试入口的记录，分组导入只核对解析结果。
 
 在本机仓库根目录打开新的 PowerShell 终端，执行下面的命令即可试用。关闭该终端即可恢复原有环境。其他机器需先取得对应候选包和运行依赖。
 
 ```powershell
-$record = Get-Content -Raw -Encoding UTF8 dev/release-materials/provenance/core-local-preview-ml-win-x64-20261228.json | ConvertFrom-Json
+$record = Get-Content -Raw -Encoding UTF8 dev/release-materials/provenance/core-local-preview-storage-win-x64-20261228.json | ConvertFrom-Json
 $env:XLANG_PACKAGE_PATH = $record.preview
 .\release\win_x64\xl.exe run .\tools\fixtures\core_workflow.xl
+.\release\win_x64\xl.exe run .\tools\fixtures\core_measurements.xl
 ```
 
 [联调范例](../tools/fixtures/core_workflow.xl)用 SentencePiece 训练 BPE 分词器，调用 embeddings 查询词向量，由 libsvm 判断类别，用 vectordb、Faiss 和 hnswlib 交叉核对最近的饮品，最后用 dataframe 汇总订单。JIT 与独立 EXE 都输出 `奶茶 2 22.50`。
 
-本次还在同一目录中运行了 [JSON 查询筛选](../lib/bindings/treesitter/examples/filter.xl) 与 [MiniLM 句向量检索](../lib/bindings/embeddings/integration/sentences.xl)。前者依次选出茶和 id 两个字段，后者在启用 `XL_EMBEDDINGS_ONNX` 并提供外部模型时命中 `dog`。参见 [embeddings 的依赖与启动命令](../lib/bindings/embeddings/README.md)。
+[传感器范例](../tools/fixtures/core_measurements.xl)在本地重放 CoAP 分块请求和响应。Tree-sitter 筛选温度、湿度并排除序号，dataframe 统计样本数和均值。LMDB 在一次事务中写入原始消息和汇总，重新以只读方式打开后核对。JIT 与独立 EXE 均输出 `温度 2 21.5` 和 `湿度 2 48`。
 
-[上一版预览](../dev/release-materials/provenance/core-local-preview-win-x64-20261228.json)的[单程序导入测试](../dev/release-materials/provenance/core-preview-imports-win-x64-20261228.json)另用一个程序依次导入全部 59 个候选并输出 `combined`。第一次在 480 秒时停止，延长时限后 JIT 运行成功，用时 1,224.56 秒。该数字包含编译与加载，并受并行任务影响。此项只核实导入和启动，日常项目建议按需导入。
+[此前的机器学习预览](../dev/release-materials/provenance/core-local-preview-ml-win-x64-20261228.json)还运行了 [JSON 查询筛选](../lib/bindings/treesitter/examples/filter.xl) 与 [MiniLM 句向量检索](../lib/bindings/embeddings/integration/sentences.xl)。前者依次选出茶和 id 两个字段，后者在启用 `XL_EMBEDDINGS_ONNX` 并提供外部模型时命中 `dog`。参见 [embeddings 的依赖与启动命令](../lib/bindings/embeddings/README.md)。
 
-保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work C:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
+[首版预览](../dev/release-materials/provenance/core-local-preview-win-x64-20261228.json)的[单程序导入测试](../dev/release-materials/provenance/core-preview-imports-win-x64-20261228.json)另用一个程序依次导入全部 59 个候选并输出 `combined`。第一次在 480 秒时停止，延长时限后 JIT 运行成功，用时 1,224.56 秒。该数字包含编译与加载，并受并行任务影响。此项只核实导入和启动，日常项目建议按需导入。
+
+保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work E:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
 
 ### 首批设计
 
@@ -59,7 +62,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。下一批复查 Linux 离线抓包文件互操作。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。下一批复查 Linux 离线抓包文件互操作。
 
 ### 原生机器学习包设计
 
