@@ -656,6 +656,32 @@ static void test_local_input(void *db)
            client->options.local_infile_end == local_input_end &&
            client->options.local_infile_error == local_input_error &&
            client->options.local_infile_userdata == &input);
+
+    // Compare all callback addresses with the actual connector defaults.
+    MYSQL defaults = {0};
+    mysql_set_local_infile_default(&defaults);
+    assert(xl_mysql_local_file_policy(NULL, 0) == -1);
+    assert(xl_mysql_local_file_policy(client, 0) == 0);
+    for (int i = 0; i < 32; ++i) {
+        assert(xl_mysql_local_file_policy(client, 1) == 1);
+        assert(xl_mysql_local_file_policy(client, 3) == -1);
+        assert(xl_mysql_local_file_policy(client, 0) == 1);
+        info = &input;
+        assert(client->options.local_infile_init(&info, "unused", client->options.local_infile_userdata));
+        assert(!info && client->options.local_infile_read(info, buffer, sizeof(buffer)) < 0);
+        assert(client->options.local_infile_error(info, buffer, sizeof(buffer)) == 2000);
+        client->options.local_infile_end(info);
+        fail_after = 1;
+        assert(!xl_mysql_load_local(db, "SELECT 1", 8, "rows.tsv", data, sizeof(data) - 1));
+        assert(!fail_after && live == baseline && xl_mysql_local_file_policy(client, 0) == 1);
+        client->options.local_infile_userdata = &input;
+        assert(xl_mysql_local_file_policy(client, 2) == 0);
+        assert(client->options.local_infile_init == defaults.options.local_infile_init &&
+               client->options.local_infile_read == defaults.options.local_infile_read &&
+               client->options.local_infile_end == defaults.options.local_infile_end &&
+               client->options.local_infile_error == defaults.options.local_infile_error &&
+               client->options.local_infile_userdata == client);
+    }
     mysql_set_local_infile_handler(client, previous.local_infile_init, previous.local_infile_read,
                                    previous.local_infile_end, previous.local_infile_error,
                                    previous.local_infile_userdata);

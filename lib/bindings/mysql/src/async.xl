@@ -77,6 +77,19 @@ export class AsyncConnection
         return self.handle != null and _asyncReady(self.handle) != 0
     end
 
+    // Control ordinary SQL only. Keep the negotiated LOCAL capability unchanged.
+    func blockLocalFiles()
+        _filePolicy(_asyncIdleClient(self.checked()), 1)
+    end
+
+    func restoreLocalInputDefaults()
+        _filePolicy(_asyncIdleClient(self.checked()), 2)
+    end
+
+    func localFilesBlocked() as bool
+        return _filePolicy(_asyncIdleClient(self.checked()), 0)
+    end
+
     func tlsCipher() as string?
         point client = _asyncIdleClient(self.checked())
         if client == null then throw RuntimeError "Expected an idle MySQL connection" end

@@ -1,0 +1,69 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    string sql = "LOAD DATA LOCAL INFILE 'labels.tsv' INTO TABLE xl_gate"
+    int rejected = 0
+    try
+        bool enabled = db.localInputEnabled()
+        assert enabled and not db.localFilesBlocked()
+        assert db.query("CREATE TEMPORARY TABLE xl_gate(label VARBINARY(24))").ok()
+        db.blockLocalFiles()
+        db.blockLocalFiles()
+        assert db.localFilesBlocked() and db.localInputEnabled() == enabled
+        auto blocked = db.query(sql)
+        assert not blocked.ok() and blocked.errorCode == 2000 and db.ping()
+        auto ticket = db.sendQuery("SELECT 1")
+        try
+            db.restoreLocalInputDefaults()
+        catch RuntimeError
+            rejected += 1
+        end
+        assert ticket.readResult().ok() and db.localFilesBlocked()
+        assert not db.loadLocal(sql, "other.tsv", b"wrong\n").ok()
+        assert db.localFilesBlocked()
+        assert db.loadLocal(sql, "labels.tsv", b"A\nB\n").affectedRows == 2
+        int calls = 0
+        auto loaded = db.loadLocalStream(sql, "labels.tsv", func(int capacity) as bytes?
+            calls += 1
+            if calls > 1 then return null end
+            try
+                db.restoreLocalInputDefaults()
+            catch RuntimeError
+                rejected += 1
+            end
+            return b"C\n"
+        end)
+        assert loaded.ok() and loaded.affectedRows == 1 and calls == 2
+        try
+            db.loadLocalStream(sql, "labels.tsv", func(int capacity) as bytes?
+                throw ValueError "skipped batch"
+            end)
+        catch ValueError
+            rejected += 1
+        end
+        assert db.localFilesBlocked() and not db.query(sql).ok()
+        assert (db.query("SELECT COUNT(*) FROM xl_gate").cell(0, 0) ?? b"") == b"3"
+        db.restoreLocalInputDefaults()
+        db.restoreLocalInputDefaults()
+        assert not db.localFilesBlocked() and db.localInputEnabled() == enabled
+        assert db.loadLocal(sql, "labels.tsv", b"D\n").ok() and not db.localFilesBlocked()
+        db.blockLocalFiles()
+        assert db.resetConnection() and db.localFilesBlocked()
+    finally
+        db.close()
+    end
+    try
+        db.localFilesBlocked()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 4
+    println("MySQL local file policy and scoped readers ok")
+end

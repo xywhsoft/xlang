@@ -95,6 +95,37 @@ static void local_input_end(void *info)
     if (input) input->ended = 1;
 }
 
+// The session wrappers pass an idle MYSQL*. Keep all four callbacks set:
+// Connector/C reinstalls its file reader if even one is missing. A NULL
+// input makes local_input_init reject every name before any read.
+API int xl_mysql_local_file_policy(void *handle, int operation)
+{
+    MYSQL *client = handle;
+    if (!client) return -1;
+    switch (operation) {
+    case 0:
+        break;
+    case 1:
+        mysql_set_local_infile_handler(client, local_input_init, local_input_read,
+                                       local_input_end, local_input_error, NULL);
+        break;
+    case 2:
+        // Match mysql_handle_local_infile's lazy initialization. The SDK
+        // helper changes the callbacks but leaves any old userdata intact.
+        client->options.local_infile_userdata = client;
+        mysql_set_local_infile_default(client);
+        break;
+    default:
+        return -1;
+    }
+    const struct st_mysql_options *opt = &client->options;
+    return opt->local_infile_init == local_input_init &&
+           opt->local_infile_read == local_input_read &&
+           opt->local_infile_end == local_input_end &&
+           opt->local_infile_error == local_input_error &&
+           opt->local_infile_userdata == NULL;
+}
+
 API int xl_mysql_local_input_enabled(void *handle)
 {
     unsigned int enabled = 0;

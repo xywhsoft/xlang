@@ -1,0 +1,26 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Accept only the receipt bytes supplied by this job. Never read a path.
+func main(...)
+    auto db = connectDb()
+    try
+        db.blockLocalFiles()
+        assert db.query("CREATE TEMPORARY TABLE xl_receipts(sku VARCHAR(16), units INT)").ok()
+        string sql = "LOAD DATA LOCAL INFILE 'receipts.tsv' INTO TABLE xl_receipts"
+        auto input = db.loadLocal(sql, "receipts.tsv", b"A17\t9\nB03\t8\n")
+        assert input.ok() and input.affectedRows == 2 and db.localFilesBlocked()
+        auto summary = db.query("SELECT COUNT(*), SUM(units) FROM xl_receipts")
+        string receipts = Buffer(summary.cell(0, 0) ?? b"").text()
+        string units = Buffer(summary.cell(0, 1) ?? b"").text()
+        assert receipts == "2" and units == "17"
+        println(receipts + " receipts accepted, " + units + " units, local files blocked")
+    finally
+        db.close()
+    end
+end

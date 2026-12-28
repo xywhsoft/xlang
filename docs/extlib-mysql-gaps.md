@@ -1,4 +1,4 @@
-# MySQL 2.35.0 客户端接口核对
+# MySQL 2.36.0 客户端接口核对
 
 Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9 头文件与同版 ELF 库。
 两端均做了签名编译和符号核对。本文没有将交叉编译计入 Linux 运行验收。
@@ -7,10 +7,13 @@ Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9
 
 [分批收货](../lib/bindings/mysql/examples/crate_feed.xl)展示与 Connector/C 的本地导入回调同步供数。
 `loadLocalStream` 使用 `mysql_set_local_infile_handler` 注册一次性输入，结束后恢复之前的四个函数指针和用户数据。
-上游 3.4.11 的 `mysql_set_local_infile_default` 只设置函数指针。它不能单独恢复用户数据，仍列在未调用的导出中。
+[入库检查](../lib/bindings/mysql/examples/intake_gate.xl)在普通 SQL 不得读取文件时显式提供数据。
+同步和异步连接的 `restoreLocalInputDefaults` 都调用 `mysql_set_local_infile_default`。
+上游 3.4.11 的这个函数只设置四个函数指针，绑定同时把用户数据指向当前客户端。
+原生测试将四个指针逐个与 SDK 的默认值对照，另测 32 轮切换和分配失败恢复。
 
-客户端桥接签名从 20 个增至 22 个。两个新签名分别检查回调的参数顺序和字节块复制的长度类型。
-使用 `check_native_extlib.py mysql --mysql-local-only` 选择固定输入及分块输入的六个程序。
+客户端桥接签名共 23 个，包含文件处理方式的设置与查询、读取回调和字节块复制。
+使用 `check_native_extlib.py mysql --mysql-local-only` 选择固定输入、分块输入和文件处理的九个程序。
 用同一临时测试实例单独运行 `statement_test.c` 的 `--local-only`，检查读入成功或中断后
 能否继续访问数据库、回调能否恢复及分配计数能否归零。仅在启用本地导入的测试环境中运行。
 
@@ -22,7 +25,7 @@ Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9
 | 证据 | Windows 3.4.11 | Linux 3.4.9 |
 | --- | ---: | ---: |
 | 主头文件声明去重 | 236 | 235 |
-| 直接签名、桥接签名 | 20、22 | 20、22 |
+| 直接签名、桥接签名 | 20、23 | 20、23 |
 | 普通常量，含 9 个事件及复制常量 | 85 | 84 |
 | 独立复制头文件导出中有引用且签名通过 | 6 / 10 | 6 / 10 |
 
@@ -83,20 +86,20 @@ Linux 3.4.9 的对照库没有动态列导出。Windows 禁用动态列后的模
 ## 主头文件与运行库
 
 [接口检查工具](../tools/check_mysql_api.py)从 `mysql.h` 及其包含的 SDK 头文件取得
-236 个不同的函数声明，检查 20 个直接调用签名、22 个桥接签名和 85 个常量。Windows 另核对 10 个动态列常量。
-原生代码中另有 171 个 SDK 函数引用，其中 4 个也有直接声明。以下按函数名去重。
+236 个不同的函数声明，检查 20 个直接调用签名、23 个桥接签名和 85 个常量。Windows 另核对 10 个动态列常量。
+原生代码中另有 172 个 SDK 函数引用，其中 4 个也有直接声明。以下按函数名去重。
 
 | Windows 声明分组 | 数量 | 检查范围 |
 | --- | ---: | --- |
-| 有引用且 DLL 导出 | 187 | 直接调用或原生代码引用，含 2.31.0 的 6 个服务器诊断名称 |
-| DLL 导出但尚无引用 | 14 | 见下表 |
+| 有引用且 DLL 导出 | 188 | 直接调用或原生代码引用，含 2.31.0 的 6 个服务器诊断名称 |
+| DLL 导出但尚无引用 | 13 | 见下表 |
 | 头文件声明但 DLL 未导出 | 35 | 包含内部链表、网络缓冲和初始化辅助接口。需要逐项复核公开范围。 |
 
 | 尚无引用的导出 | 数量 | 待验证事项 |
 | --- | ---: | --- |
 | `mysql_client_find_plugin`、`mysql_client_register_plugin`、`mysql_load_plugin`、`mysql_load_plugin_v` | 4 | 插件参数、生命周期、支持的平台与构建选项 |
 | `mysql_kill`、`mysql_shutdown` 及各自的 `_start` 和 `_cont` | 6 | 服务器版本、权限、断开和异步完成语义 |
-| `mysql_debug`、`mysql_net_read_packet`、`mysql_server_end`、`mysql_set_local_infile_default` | 4 | 构建选项、协议状态、进程级清理和回调恢复 |
+| `mysql_debug`、`mysql_net_read_packet`、`mysql_server_end` | 3 | 构建选项、协议状态和进程级清理 |
 
 运行库还有主头文件清单之外的导出，包含其他头文件声明与数据符号。
 Windows 有 35 个，Linux 对照库有 15 个，两者的差集为

@@ -6,6 +6,7 @@ extern "xl_mysql_connection_error" @no_raise func _connectionError(point connect
 extern "xl_mysql_multi_statements" @header("mysql_binding_abi.h") @no_raise func _multiStatements(point client, c_int enabled) as c_int
 extern "xl_mysql_list" @header("mysql_binding_abi.h") @no_raise func _list(point connection, c_int kind, string table, string pattern) as point
 extern "xl_mysql_field_data" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3) func _fieldData(point field, c_int kind) as (c_int,point,c_size)
+extern "xl_mysql_local_file_policy" @header("mysql_binding_abi.h") @no_raise func _localFilePolicy(point client, c_int operation) as c_int
 extern "xl_mysql_local_input_enabled" @header("mysql_binding_abi.h") @no_raise func _localInputEnabled(point connection) as c_int
 export typedef LocalReader = func(int) as bytes?
 typedef _LocalRead = func(point, c_int) as c_int
@@ -266,6 +267,12 @@ export const int REFRESH_MASTER = 128
 func _refreshMask(int options) as c_int
     if options < 0 or options > 255 then throw ValueError "MySQL refresh options must fit in one byte" end
     return c_int(options)
+end
+
+func _filePolicy(point client, c_int operation) as bool
+    c_int state = _localFilePolicy(client, operation)
+    if state < 0 then throw RuntimeError "Expected an idle MySQL connection" end
+    return state != 0
 end
 
 class _Session
@@ -568,6 +575,19 @@ export class Connection
 
     func sendQuery(string sql) as PendingQuery
         return PendingQuery(self.session, sql)
+    end
+
+    // Control ordinary SQL only. Keep the negotiated LOCAL capability unchanged.
+    func blockLocalFiles()
+        _filePolicy(self.session.client(), 1)
+    end
+
+    func restoreLocalInputDefaults()
+        _filePolicy(self.session.client(), 2)
+    end
+
+    func localFilesBlocked() as bool
+        return _filePolicy(self.session.client(), 0)
     end
 
     func localInputEnabled() as bool
