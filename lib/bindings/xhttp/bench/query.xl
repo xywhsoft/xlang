@@ -286,6 +286,61 @@ func measureCopy(xhttp.QueryParams input, bool native, bool cursor, bool matchCo
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+func readSnapshot(xhttp.QueryParamsSnapshot fields, Buffer output)
+    int index = 0
+    while true
+        auto info = fields.nextInto(output)
+        if not info.Found then break end
+        assert info.Written and bufferCheck(output, info.NameBytes, info.ValueBytes, info.HasValue, c_size(index))
+        index += 1
+    end
+    assert index == 4
+end
+
+// Compare rebuilding the snapshot with reading one immutable copy repeatedly.
+// Both implementations prepare the shared buffer before starting the timer.
+func measureReader(xhttp.QueryParams input, bool native, bool rewind, int count)
+    auto output = Buffer(16)
+    assert output.resize(16)
+    if rewind and native then
+        auto copy = input.clone()
+        auto before = heap()
+        auto start = now()
+        assert bufferReference(copy, false, output, c_size(count))
+        auto elapsed = now() - start
+        auto after = heap()
+        copy.close()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    elseif rewind then
+        auto fields = xhttp.QueryParamsSnapshot.open(input)
+        auto before = heap()
+        auto start = now()
+        for i in range(count)
+            assert fields.seek(c_size(0))
+            readSnapshot(fields, output)
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        fields.close()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    else
+        auto before = heap()
+        auto start = now()
+        if native then
+            assert bufferReference(input, true, output, c_size(count))
+        else
+            for i in range(count)
+                auto fields = xhttp.QueryParamsSnapshot.open(input)
+                readSnapshot(fields, output)
+                fields.close()
+            end
+        end
+        auto elapsed = now() - start
+        auto after = heap()
+        println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+    end
+end
+
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
@@ -298,11 +353,16 @@ func main(...) as int
     bool buffered = args[3] == "buffer" or args[3] == "snapshot_buffer" or args[3] == "clone_buffer"
     bool reuse = args[3] == "reuse_buffer"
     bool value = args[3] == "find_value"
-    assert value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool reader = args[3] == "reader_new" or args[3] == "reader_seek"
+    assert reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if value then
+    if reader then
+        bool rewind = args[3] == "reader_seek"
+        measureReader(input, native, rewind, 1)
+        measureReader(input, native, rewind, int(args[2]))
+    elseif value then
         measureValue(input, native, 1)
         measureValue(input, native, int(args[2]))
     elseif reuse then

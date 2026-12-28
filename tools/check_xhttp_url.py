@@ -27,6 +27,7 @@ URL_EXAMPLES = {
     "match_query_fields.xl": "true false true\ntrue true",
     "query_values.xl": "sample 2 255\nflag\nempty\nsample 1 127",
     "query_buffer.xl": "value 4 2\nflag 4\nvalue 5 0\nvalue 4 3\nsaved 0 255",
+    "read_query_snapshot.xl": "weather\nflag true\ndata 0 255",
     "reuse_query_snapshot.xl": "2 true false\n1 false true",
     "query_mixed_fields.xl": "hot tea\ndata bytes 2\npreview false",
     "query_fields.xl": "compact\nreverse\nformat=[]",

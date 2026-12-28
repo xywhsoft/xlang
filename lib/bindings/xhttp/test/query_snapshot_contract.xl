@@ -454,7 +454,61 @@ func checkInterleavedSnapshot()
     assert fourth.hasValue and (finalKey ?? "") == "end"
 end
 
+func checkSnapshotReader()
+    auto query = xhttp.QueryParams.parse("tag=tea&flag&tag=&raw=%00%FF")
+    auto reader = xhttp.QueryParamsSnapshot.open(query)
+    auto alias = reader
+    query.clear()
+    query.close()
+    assert reader.count == 4 and reader.position == 0
+    auto state, key, value = reader.peekText()
+    assert state == xhttp.XQUERY_NEXT_ITEM and (key ?? "") == "tag" and (value ?? "") == "tea"
+    assert reader.position == 0
+    reader.advance()
+    assert alias.position == 1 and not alias.seek(c_size(5)) and reader.position == 1
+    auto missing, flag, none = alias.peekBytes()
+    assert missing == xhttp.XQUERY_NEXT_ITEM and (flag ?? b"") == b"flag" and none == null
+    auto ok, repeated, empty = reader.textAt(c_size(2))
+    assert ok == xhttp.XQUERY_NEXT_ITEM and (repeated ?? "") == "tag" and (empty ?? "-") == ""
+    assert reader.position == 1
+    auto output = Buffer(b"****")
+    auto entry = reader.nextInto(output)
+    assert entry.Written and not entry.HasValue and output.toBytes() == b"flag"
+    auto mark = reader.position
+    assert mark == 2 and reader.seek(c_size(3))
+    auto short = alias.nextInto(output)
+    assert short.Found and not short.Written and short.NameBytes == 3 and short.ValueBytes == 2
+    assert reader.position == 3 and output.toBytes() == b"flag"
+    assert output.resize(5)
+    auto data = reader.nextInto(output)
+    assert data.Written and data.HasValue and output.toBytes() == b"raw\0\xff"
+    assert alias.position == alias.count
+    alias.advance()
+    assert alias.position == alias.count and alias.seek(alias.count)
+    auto exhausted = alias.nextInto(output)
+    assert not exhausted.Found and not exhausted.Written and reader.position == 4
+    assert alias.seek(mark)
+    auto copied = reader.nextInto(output)
+    assert copied.Written and copied.HasValue and copied.ValueBytes == 0 and reader.position == 3
+    reader.close()
+    bool rejected = false
+    try
+        alias.seek(c_size(0))
+    catch Error
+        rejected = true
+    end
+    assert rejected and (value ?? "") == "tea"
+    auto blank = xhttp.QueryParams.createEmpty()
+    auto cursor = xhttp.QueryParamsSnapshot.open(blank)
+    blank.close()
+    assert cursor.count == 0 and cursor.seek(c_size(0)) and not cursor.seek(c_size(1))
+    cursor.advance()
+    assert cursor.position == 0
+    cursor.close()
+end
+
 func main(...) as int
+    checkSnapshotReader()
     checkFindValue()
     checkReplacement()
     checkBuffer()

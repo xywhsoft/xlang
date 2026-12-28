@@ -64,6 +64,7 @@ def check(xl, out, timeout, selected=None):
         "send-wire-chunks": (examples / "send_wire_chunks.xl", [], "sent two owned chunks"),
         "query-fields": (examples / "query_fields.xl", [], "compact\nreverse\nformat=[]"),
         "query-snapshot": (examples / "query_snapshot.xl", [], "fruit=apple\nflag\ntag=\nfruit=pear"),
+        "query-reader": (examples / "read_query_snapshot.xl", [], "weather\nflag true\ndata 0 255"),
         "query-reuse": (examples / "reuse_query_snapshot.xl", [], "2 true false\n1 false true"),
         "form-in-place": (examples / "form_in_place.xl", [], "space 32\nsample 2 0 255"),
         "form-codec-contract": (test / "query_and_form_contract.xl", [], "xhttp query and form codec checks passed"),

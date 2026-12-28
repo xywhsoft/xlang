@@ -1,0 +1,39 @@
+import xhttp
+
+// 记录二进制字段的位置。读完其他字段后，可以返回这里再次读取。
+func main(...) as int
+    auto query = xhttp.QueryParams.parse("topic=weather&data=%00%FF&flag")
+    try
+        auto fields = xhttp.QueryParamsSnapshot.open(query)
+        try
+            query.clear()
+            auto state, name, topic = fields.peekText()
+            assert state == xhttp.XQUERY_NEXT_ITEM and (name ?? "") == "topic"
+            println(topic ?? "")
+
+            fields.advance()
+            auto mark = fields.position
+            fields.advance()
+            auto flag, key, value = fields.peekText()
+            assert flag == xhttp.XQUERY_NEXT_ITEM and (key ?? "") == "flag"
+            println(key ?? "", value == null)
+
+            // 缓冲区太小时，游标留在原处，可以扩容后重试。
+            assert fields.seek(mark)
+            auto output = Buffer(b"****")
+            auto info = fields.nextInto(output)
+            if info.Found and not info.Written then
+                assert output.resize(int(info.NameBytes + info.ValueBytes))
+                info = fields.nextInto(output)
+            end
+            assert info.Written
+            auto bytesRead = output.toBytes()
+            println("data", int(bytesRead[4]), int(bytesRead[5]))
+        finally
+            fields.close()
+        end
+    finally
+        query.close()
+    end
+    return 0
+end

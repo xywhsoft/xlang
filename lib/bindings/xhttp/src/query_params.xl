@@ -109,14 +109,17 @@ export class QueryParam
     end
 end
 
-extern "xl6XhttpQuerySnapshotUnit" @header("xlang_xhttp_query_params.h") @no_raise @nonblocking @c_result("local_drop") func _dropSnapshot(_QuerySnapshot snapshot)
+extern "xl6XhttpQuerySnapshotUnit" @header("xlang_xhttp_query_params.h") @no_raise @nonblocking @c_result("local_drop") func _dropSnapshot(QueryParamsSnapshot snapshot)
 
-extern "XL6XhttpQuerySnapshot*" class _QuerySnapshot @header("xlang_xhttp_query_params.h") @lifetime("owned") @policy("xl6XhttpQuerySnapshotPolicy")
+// Immutable fields and one shared cursor. The end position is valid.
+export extern "XL6XhttpQuerySnapshot*" class QueryParamsSnapshot @header("xlang_xhttp_query_params.h") @lifetime("owned") @policy("xl6XhttpQuerySnapshotPolicy")
     native point handle
 
-    static extern "xl6XhttpQuerySnapshotInit" @no_raise @c_result("owned_view") @factory(0,0,_dropSnapshot) @c_inplace("XL6XhttpQuerySnapshot") func open(QueryParams params) as _QuerySnapshot
+    static extern "xl6XhttpQuerySnapshotInit" @no_raise @c_result("owned_view") @factory(0,0,_dropSnapshot) @c_inplace("XL6XhttpQuerySnapshot") func open(QueryParams params) as QueryParamsSnapshot
     extern "xl6ForeignViewCloseV1" @no_raise @c_control(0) @c_result("bool_status") func close()
     extern "xl6XhttpQuerySnapshotCount" @no_raise @c_const(0) get count() as c_size
+    extern "xl6XhttpQuerySnapshotPosition" @no_raise @c_const(0) get position() as c_size
+    extern "xl6XhttpQuerySnapshotSeek" @no_raise func seek(c_size index) as bool
     extern "xl6XhttpQuerySnapshotTextAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"text") @c_output_view(4,"text") func textAt(c_size index) as (c_int,string?,string?)
     extern "xl6XhttpQuerySnapshotText" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"text") @c_output_view(3,"text") func peekText() as (c_int,string?,string?)
     extern "xl6XhttpQuerySnapshotBytes" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func peekBytes() as (c_int,bytes?,bytes?)
@@ -127,10 +130,10 @@ end
 // The snapshot owns both the clone and the cursor. Materialize an item
 // before committing its position so a failed conversion can be retried.
 export class QueryParamsIter
-    private _QuerySnapshot snapshot
+    private QueryParamsSnapshot snapshot
 
     create(QueryParams params)
-        self.snapshot = _QuerySnapshot.open(params)
+        self.snapshot = QueryParamsSnapshot.open(params)
     end
 
     get count() as int

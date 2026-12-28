@@ -316,6 +316,18 @@ static inline size_t xl6XhttpQuerySnapshotCount(const XL6XhttpQuerySnapshot* sna
     return xrtQueryParamsCount(snapshot->params);
 }
 
+static inline size_t xl6XhttpQuerySnapshotPosition(const XL6XhttpQuerySnapshot* snapshot)
+{
+    return snapshot->index;
+}
+
+static inline bool xl6XhttpQuerySnapshotSeek(XL6XhttpQuerySnapshot* snapshot, size_t index)
+{
+    if (index > xrtQueryParamsCount(snapshot->params)) return false;
+    snapshot->index = index;
+    return true;
+}
+
 static inline int xl6XhttpQuerySnapshotTextAt(const XL6XhttpQuerySnapshot* snapshot, size_t index,
     int* state, xstrview* name, xstrview* value)
 {
@@ -336,7 +348,7 @@ static inline int xl6XhttpQuerySnapshotBytes(const XL6XhttpQuerySnapshot* snapsh
 
 static inline void xl6XhttpQuerySnapshotAdvance(XL6XhttpQuerySnapshot* snapshot)
 {
-    ++snapshot->index;
+    if (snapshot->index < xrtQueryParamsCount(snapshot->params)) ++snapshot->index;
 }
 
 static inline void xl6XhttpQuerySnapshotNextInto(XL6XhttpQuerySnapshot* snapshot,

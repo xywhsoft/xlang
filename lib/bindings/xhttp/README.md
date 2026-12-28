@@ -52,6 +52,10 @@
 
 [查询参数快照](examples/query_snapshot.xl)保留原顺序和重复键。旧包的 `for field in query` 改为 `for field in xhttp.QueryParamsIter(query)`。快照深复制一次，原容器随后可以改写或关闭。迭代器有自己的游标，提前跳出后再次遍历会从下一项继续，随机读取 `entries.at(index)` 不影响游标。逐项遍历、`nextText()`、`nextBytes()` 和 `nextInto(output)` 共用一个位置。转换失败或目标太短时，可在同一项改用字节读取或扩容后重试。需要及时释放快照时采用示例中的 `try` 和 `finally`。
 
+[在查询快照中记录位置](examples/read_query_snapshot.xl)适合需要回看某些字段的解析器。用 `fields = xhttp.QueryParamsSnapshot.open(query)` 复制一次查询。原查询可以立即改写或关闭。`position` 是从零开始的下一项位置，`seek(mark)` 可以定位到任一项或末尾 `count`。超过末尾会返回 `false`，原位置不变。多个变量持有同一快照时共用游标，使用完毕应调用 `close()`。
+
+用 `peekText()`、`peekBytes()` 查看当前位置，或用 `textAt(index)` 按序号读取，都不会移动游标。`advance()` 前进一项，已到末尾时保持不动。`nextInto(output)` 把名称和值连续写入缓冲区，只有完整写入才会前进。`Found` 为真而 `Written` 为假时，按 `NameBytes + ValueBytes` 扩容并重试。需要再次遍历同一份数据时可调用 `seek(c_size(0))`。要保存更新后的查询内容，请重新打开快照。
+
 [反复更新同一个备份](examples/reuse_query_snapshot.xl)时，可先创建一次 `saved = xhttp.QueryParams.createEmpty()`，每次用 `saved.replaceFrom(query)` 保存独立副本。复制保留字段顺序、重复键、原始字节、无等号项与显式空值。关闭或清空原查询不会影响结果。目标容器沿用自己的大小限制，可预先调用 `saved.reserve(query.count, query.bytes)`。源和目标为同一对象时保持原样。
 
 此方法会清除旧备份。容量不足时自动扩容，若扩容失败或某项超过目标限制则抛出异常，目标为空，可以重试。若需保留上一次成功的结果，先用 `query.clone()` 创建独立对象，成功后再替换。

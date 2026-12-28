@@ -117,6 +117,35 @@ end
 
 // A prepared cursor needs no allocation to write into a reusable buffer.
 // A short destination must stay intact and must not consume the item.
+func checkSnapshotSeek(xhttp.QueryParams query)
+    check(func()
+        auto snapshot = xhttp.QueryParamsSnapshot.open(query)
+        snapshot.close()
+    end)
+    auto reader = xhttp.QueryParamsSnapshot.open(query)
+    auto output = Buffer(10)
+    assert output.resize(10)
+    try
+        bool injected = false
+        assert failAfter(uint64(0))
+        try
+            assert reader.seek(c_size(1))
+            auto value = reader.nextInto(output)
+            assert value.Written and reader.position == 2
+            assert not reader.seek(c_size(5)) and reader.position == 2
+            assert reader.seek(reader.count)
+            reader.advance()
+            assert reader.position == 4 and reader.seek(c_size(0))
+        finally
+            injected = failureTriggered()
+            clearFailure()
+        end
+        assert not injected and output.toBytes() == b"taghot pot"
+    finally
+        reader.close()
+    end
+end
+
 func checkSnapshotBuffer(xhttp.QueryParams query)
     auto fields = xhttp.QueryParamsIter(query)
     auto output = Buffer(10)
@@ -269,6 +298,7 @@ func checkQueryParams()
         assert(not unexpected)
         checkQueryBuffer(query)
         checkSnapshotBuffer(query)
+        checkSnapshotSeek(query)
         checkRefill(query)
         checkQueryCursor(query, false)
         checkQueryCursor(query, true)
