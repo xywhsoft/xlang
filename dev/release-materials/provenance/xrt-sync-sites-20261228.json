@@ -1,0 +1,104 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial896-sync-20261228.json",
+  "sample": {
+    "prior": {
+      "direct": 0,
+      "legacy": 87,
+      "closures": 139
+    },
+    "direct": {
+      "direct": 9,
+      "legacy": 78,
+      "closures": 130
+    },
+    "changed": {
+      "extlibs/xhttp/examples/build_a_binary_record.xl": 1,
+      "extlibs/xhttp-client/examples/inspect_before_take.xl": 1,
+      "extlibs/xhttp-client/examples/inspect_http_engine.xl": 1,
+      "extlibs/xhttp-server/examples/static_response.xl": 2,
+      "extlibs/xrpc/examples/methods_dispatch.xl": 1,
+      "extlibs/xssh/examples/client_message.xl": 2,
+      "extlibs/xssh/examples/client_open.xl": 1
+    },
+    "files": 85,
+    "packages": 14
+  },
+  "worker": {
+    "next2": {
+      "executions": {
+        "candidate-static": 5,
+        "baseline-static": 5,
+        "candidate-dynamic": 5,
+        "baseline-dynamic": 5
+      },
+      "stage": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b"
+    },
+    "nextShare2": {
+      "executions": {
+        "static": 100,
+        "dynamic": 100
+      },
+      "stage": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b"
+    },
+    "sitesDirectAndClosure": {
+      "baseline": [
+        0,
+        6
+      ],
+      "candidate": [
+        1,
+        6
+      ]
+    },
+    "toolchain": {
+      "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+      "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+      "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+    },
+    "providerSha256": {
+      "static": "3fb85b74f87764f853eefc041b1c83052dc71402c909e53a2e986a8bee87ccca",
+      "shared": "ca757d92dbd9c185f77bd42026e18fdf7802ebc468baeb55d3d1a1893f1c3688"
+    }
+  },
+  "workerJIT": [
+    "auto",
+    "dynamic"
+  ],
+  "lessonChapter": "extlibs/mqtt",
+  "chapterPassed": 4,
+  "scope": "Sampled programs selected by possible synchronous callback names. Counts are generated call sites, not runtime hits. Worker test executes one of each call style and checks provider retirement. Baseline summary in xrt-mqtt-worker-20261228.json.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "sync-sites652/audit.py": "fffa59842189e142c69eb3a4b4445c76281d7d37111adadd1877de37cf0737e6",
+    "sync-sites652/checked1.json": "f2d0b72b2ba50c4f5c7f98e2c95491425ac83184efff2ea036e0dff306e31bd8",
+    "sync-sites652/checked1.log": "c1a113809666635655d3b9f4016ffed6a8e2f8a561af9da6f8bbffcfba025acf",
+    "sync-sites652/sites3.py": "30d386c545a562dbbf38ca6dc4794fe26a5ba00505b095d316f7fdddcdf048e0",
+    "sync-sites652/before1/report.json": "7838e96b882ce0824541f7fe2178c30ef36c6494a82d273d9222004f05565199",
+    "sync-sites652/direct2/report.json": "7ee5c91a0e1cf9b5b071bbdd7c40b8d6a52d67e924da6609b2d883cbfe4aa451",
+    "sync-sites652/before1/selection.json": "8f40f7573fcbcebee871b0b2bba036e4c15c8c7e4d3cd1fa7b39265477318af0",
+    "sync-sites652/direct2/selection.json": "8f40f7573fcbcebee871b0b2bba036e4c15c8c7e4d3cd1fa7b39265477318af0",
+    "sync-sites652/direct2.log": "ab461a7fd613599ee1f8d08d21f1f836a9cb9bd9cacc61887a75dc71ee98e8d2",
+    "worker650/worker3.py": "908e3b364df184eb9473d284e9594681eb8acb7a140b1e90fbdbeef8287361c6",
+    "worker650/audit3.py": "a6350fee8378c61acbe9fd05b7a620da482ed61d362d000484a4269142d89ec8",
+    "worker650/shared3.py": "e9f5e675e0f2cde8aeb8f56562995e418d3d70a090151e7ef38857ff6a93600c",
+    "worker650/next2.log": "f06a8ace4ae1beeeecc8663e86c4a7eae5020dc57e194586be4a6b4986e3acfb",
+    "worker650/nextShare2.log": "f11ce6585a791adaf205cf50657e186a9077d59bd98d9affea2080eff189f92c",
+    "worker650/next2/report.json": "59ac2908a9c822d931ff51bca47fb7ec73c3ab2ed49c247f8fa790521b4a895c",
+    "worker650/nextShare2/report.json": "75e22b9f6071c95a95ba2c1a061082aad8b9868eccbc6a771a7c8270ca212843",
+    "worker650/baseline.xl": "11a14b09144f26b482ee89a6de0f748969c661dcc58276c163b30bc0f0c3bec6",
+    "worker650/candidate.xl": "61d37f97b6d6fac5bf21e256ed9ec32cad31575fc8b25979f324162bd3267f9f",
+    "worker650/host.py": "24432dec57b883c04db4077bb516fd0d856013f3f24c82336662810238849db8",
+    "worker650/server_fault_peer.c": "abb284cd5ba7bbbe45c2de527c239477f2e4d79a574de7e90bb4447b6d8397b2",
+    "worker650/transaction_socket_peer.c": "eaaf3c7a799d22bcc6f8e97cb618335d090b4c599561051214041f8f9545cd9c",
+    "worker650/next2/candidate-static/code.c": "5f054b4bc3e39d8ef08e68d0704029967165c27df57825f02680dd0f7762a14a",
+    "kit630/stage/report.json": "e79bca35071b75e87354265864bdfa979a5281dbe169a5a94d31df9de73681ba",
+    "sync656/stage/report.json": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b",
+    "lesson649/verify3.py": "a0fac8e0799d88bde7d86e1728b7a325a8f339875d6e4e7a7819b947c0532b7f",
+    "lesson649/direct2/report.json": "1ef9da016dcccd41bbf0b0b226f074d92b10976bf4102d3876bb4021f455a733"
+  },
+  "sourceSha256": {}
+}
