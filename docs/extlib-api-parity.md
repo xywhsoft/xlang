@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MongoDB 定长字符串
+
+[MongoDB 2.62.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bounded-text-20261228.json)覆盖 218 个主程序，其中 64 个是范例。静态检查、JIT 和独立 AOT 均通过。[货架标签](../lib/bindings/mongodb/examples/shelf_code.xl)用格式化返回值检测截断，按完整内容和终止零的长度扩容。两种优化级别的原生测试比较了 0 至 24 字节的每种容量，并检查写入边界。
+
+1,121 个 SDK 名称中，880 个有直接声明或原生导入，61 个有编译确认的内联路径，180 个待复核。格式化接口仅支持单个带类型的字段。Linux 新版仍待运行。
+
+[第 153 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-153.json)完成两轮静态检查，共 481 个范例。15 个库的 296 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,410 项，含 473 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 152 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 GLAD uniform 块布局
 
 [GLAD 2.16.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-uniform-blocks-20261228.json)覆盖 48 个主程序，其中 19 个是范例。静态检查、JIT 和独立 AOT 均通过。[工位状态灯](../lib/bindings/glad/examples/status_palette.xl)按驱动给出的块成员偏移和数组步幅上传调色板，回读两个工位的像素分别为绿色与红色。另测两种矩阵排列、重新绑定、预算边界与快照寿命。
