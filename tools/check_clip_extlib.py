@@ -46,7 +46,7 @@ WHEELS = {
     "65/71/0670843133a43d43070abeb1949abfdef12a86d490bea9cd9e18e37c5ff7/tokenizers-0.22.2-cp39-abi3-win_amd64.whl":
         "c9ea31edff2968b44a88f97d784c2f16dc0729b8b143ed004699ebca91f05c48",
 }
-TOKEN_REPORT = ROOT / "dev/release-materials/provenance/core-ml-tokenizers-typed-win-x64-20261227.json"
+TOKEN_REPORT = ROOT / "dev/release-materials/provenance/core-ml-tokenizers-batch-win-x64-20261228.json"
 
 
 def download(path, url, expected, fetch):
@@ -86,11 +86,11 @@ def link(work, package, ort, cxx):
 def manifest(package, lib):
     spec = "native/" + LIBRARY
     data = {
-        "name": "clip", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "clip", "version": "2.0.1", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/model.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": ["native/" + RUNTIME, spec],
-        "dependencies": [{"name": "tokenizers", "version": "2.0.0", "abiVersion": "1"}],
+        "dependencies": [{"name": "tokenizers", "version": "2.1.0", "abiVersion": "1"}],
         "native": {"singleton": True, "loadName": lib.name, "version": ORT,
                    "linkage": "dynamic", "platform": PLATFORM, "sha256": sha(lib)},
     }
@@ -115,7 +115,7 @@ def dependency(work, args):
     report = json.loads(TOKEN_REPORT.read_text(encoding="utf-8"))
     archive = args.tokenizers or Path(report["archive"])
     if not archive.is_file() or sha(archive) != report["archiveSha256"]:
-        raise ValueError(f"Pass --tokenizers with a tokenizers 2.0.0 ZIP matching {TOKEN_REPORT}")
+        raise ValueError(f"Pass --tokenizers with a tokenizers 2.1.0 ZIP matching {TOKEN_REPORT}")
     with zipfile.ZipFile(archive) as z:
         z.extractall(work / "unpacked")
     return work / "unpacked/extlibs/tokenizers/native/xlang_tokenizers.dll", report["archiveSha256"]
@@ -195,7 +195,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--cxx", default="g++")
-    parser.add_argument("--tokenizers", type=Path, help="Verified tokenizers 2.0.0 archive")
+    parser.add_argument("--tokenizers", type=Path, help="Verified tokenizers 2.1.0 archive")
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--verify-rebuild", action="store_true")
     args = parser.parse_args()
@@ -242,7 +242,7 @@ def main():
         "upstream": {"version": ORT, "url": ZIP_URL, "sha256": ZIP_SHA},
         "cxx": command([args.cxx, "--version"], work).splitlines()[0],
         "native": tree(package / "native"), "builders": builders,
-        "dependency": {"name": "tokenizers", "version": "2.0.0", "archiveSha256": token_digest},
+        "dependency": {"name": "tokenizers", "version": "2.1.0", "archiveSha256": token_digest},
         "models": {"url": MODEL_URL, "sha256": MODELS, "packaged": False},
         "reference": {"wheels": WHEELS, "pillow": Image.__version__, "numpy": np.__version__,
                       "photos": PHOTOS, "source": PHOTO_URL, "outputs": outputs},

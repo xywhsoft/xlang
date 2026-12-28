@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 from check_ml_extlibs import (
-    ROOT, PLATFORM, WINDOWS, archive_package, command, compiler_identity,
+    ROOT, PLATFORM, WINDOWS, EXPECTED, archive_package, command, compiler_identity,
     download, sha, tree, verify,
 )
 
@@ -112,7 +112,7 @@ def build(work, fetch):
             raise ValueError(f"Build path leaked into {lib.name}")
     spec = "native/" + lib.name
     manifest = {
-        "name": "tokenizers", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "tokenizers", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/tokenizers.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -207,6 +207,42 @@ def describe(model, output, first, second):
             model.decode(output.ids), model.decode(output.ids, skip_special_tokens=False)]
 
 
+def batch_cases(model, name, lines, expected):
+    singles = ["Hello world!", "", "🙂 and 茶", "ＡＢＣ  e\u0301", "你好 café!", "hello world again"]
+    pairs = [("Hello", "你好!"), ("one", ""), ("", "world"), ("🙂 and 茶", "Hello world!")]
+    overflow = ["one two three four five six seven eight nine ten", "two", ""]
+
+    def append(texts, pairs, special):
+        encoded = model.encode_batch(texts, add_special_tokens=special)
+        if len(encoded) != len(texts):
+            raise ValueError("Unexpected reference batch length")
+        columns = list(zip(*texts)) if pairs else [texts]
+        args = ", ".join(json.dumps(column, ensure_ascii=False) for column in columns)
+        method = "encodePairBatch" if pairs else "encodeBatch"
+        lines.append(f"    for row in model.{method}({args}, {str(special).lower()})")
+        lines.extend(["        emit(model, row)", "        println(row.overflowing.length)",
+                      "        for window in row.overflowing", "            emit(model, window)",
+                      "        end", "    end"])
+        for sample, row in zip(texts, encoded):
+            first, second = sample if pairs else (sample, None)
+            expected.extend(describe(model, row, first, second))
+            expected.append(str(len(row.overflowing)))
+            for window in row.overflowing:
+                expected.extend(describe(model, window, first, second))
+
+    append(singles, False, False)
+    for direction, multiple in (("right", None), ("left", 4)):
+        model.enable_padding(direction=direction, pad_id=0, pad_token=model.id_to_token(0), pad_type_id=7,
+                             pad_to_multiple_of=multiple)
+        lines.append(f'    model.setBatchPadding(0, "{direction}", 7, {multiple or 0})')
+        append(singles, False, True)
+        append(pairs, True, True)
+    if name == "bert-base-uncased":
+        model.enable_truncation(max_length=7, stride=2)
+        lines.append("    model.setTruncation(7, 2)")
+        append(overflow, False, True)
+
+
 def compare(tok, work, name, path):
     model = tok.Tokenizer.from_file(str(path))
     lines = [PRELUDE]
@@ -218,6 +254,7 @@ def compare(tok, work, name, path):
         method = "encode" if second is None else "encodePair"
         values = ", ".join(json.dumps(v, ensure_ascii=False) for v in args + [special])
         lines.append(f"    emit(model, model.{method}({values}))")
+    batch_cases(model, name, lines, expected)
     if name == "bert-base-uncased":
         model.enable_truncation(max_length=7, stride=2)
         model.enable_padding(length=8, pad_id=0, pad_token="[PAD]", direction="left")
@@ -235,6 +272,7 @@ def compare(tok, work, name, path):
 
 
 def validate(tok, models, package, work):
+    EXPECTED["tokenizers"]["examples/padded.xl"] = "[CLS] hello read ##ing ! [SEP]\n[CLS] 你 好 [SEP] [PAD] [PAD]\n"
     comparisons = {}
     exports = []
     for name, path in models.items():
@@ -247,8 +285,10 @@ def validate(tok, models, package, work):
             shutil.copy2(path, case / "tokenizer.json")
             exports.append((case, model))
             return lambda mode: [f"{mode}.json"]
-        if source.name in ("encode.xl", "errors.xl", "model.xl", "persistence.xl"):
+        if source.name in ("encode.xl", "errors.xl", "model.xl", "persistence.xl", "padded.xl", "batch.xl"):
             shutil.copy2(package / "examples/wordpiece.json", case)
+        if source.name == "padded.xl":
+            return ["wordpiece.json"]
         return ["wordpiece.json", "Hello reading!"] if source.name == "encode.xl" else []
 
     extra = [(file, case[0]) for file, case in comparisons.items()]
@@ -258,6 +298,8 @@ def validate(tok, models, package, work):
             restored = tok.Tokenizer.from_file(str(case / f"{mode}.json"))
             if original.get_vocab() != restored.get_vocab():
                 raise ValueError(f"Vocabulary mismatch in {case} {mode}")
+            if original.padding != restored.padding or original.truncation != restored.truncation:
+                raise ValueError(f"Restored padding/truncation mismatch in {case} {mode}")
             for sample in ("Hello world!", "one two three four five six seven eight nine ten"):
                 a, b = original.encode(sample), restored.encode(sample)
                 before = [describe(original, w, sample, None) for w in [a, *a.overflowing]]
@@ -297,6 +339,7 @@ def main():
         "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "checks": ["check", "JIT", "AOT", "no native source, Cargo home or target paths in library",
                    "Python reference for 4 model formats and 10 inputs each",
+                   "107 batch rows including pairs, dynamic left/right padding, multiples and overflow",
                    "tokens, IDs, masks, byte offsets, word/sequence IDs, both decodes and BERT overflow",
                    "load all 8 xlang exports in the official Python binding and compare vocabulary and encodings"],
     }

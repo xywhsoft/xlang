@@ -3,7 +3,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::{ptr, slice, str};
 use tokenizers::{
-    Encoding, PaddingDirection, PaddingParams, PaddingStrategy, PostProcessor, Tokenizer,
+    EncodeInput, Encoding, PaddingDirection, PaddingParams, PaddingStrategy, PostProcessor, Tokenizer,
     TruncationDirection, TruncationParams, TruncationStrategy,
 };
 
@@ -172,14 +172,32 @@ pub extern "C" fn xl_tok_truncate(m: &mut Model, length: i32, stride: i32, strat
 
 #[no_mangle]
 pub extern "C" fn xl_tok_pad(m: &mut Model, length: i32, id: i64, left: i32, type_id: i32) -> i32 {
+    padding(m, length, id, left, type_id, 0)
+}
+
+#[no_mangle]
+pub extern "C" fn xl_tok_batch_pad(m: &mut Model, id: i64, left: i32, type_id: i32, multiple: i32) -> i32 {
+    padding(m, -1, id, left, type_id, multiple)
+}
+
+fn padding(m: &mut Model, length: i32, id: i64, left: i32, type_id: i32, multiple: i32) -> i32 {
     m.apply(0, |t| {
         let params = if length == 0 {
             None
         } else {
+            let strategy = if length == -1 {
+                PaddingStrategy::BatchLongest
+            } else {
+                PaddingStrategy::Fixed(usize::try_from(length).map_err(|e| e.to_string())?)
+            };
             Some(PaddingParams {
-                strategy: PaddingStrategy::Fixed(usize::try_from(length).map_err(|e| e.to_string())?),
+                strategy,
                 direction: if left == 0 { PaddingDirection::Right } else { PaddingDirection::Left },
-                pad_to_multiple_of: None,
+                pad_to_multiple_of: match multiple {
+                    0 => None,
+                    1..=4096 => Some(multiple as usize),
+                    _ => return Err("Invalid padding multiple".into()),
+                },
                 pad_token: token(t, id)?,
                 pad_id: id as u32,
                 pad_type_id: u32::try_from(type_id).map_err(|e| e.to_string())?,
@@ -199,25 +217,78 @@ pub unsafe extern "C" fn xl_tok_encode(
         if let Some(limit) = t.get_truncation() {
             check_limit(t, limit, pair != 0, special != 0)?;
         }
-        let mut data = if pair == 0 {
+        let data = if pair == 0 {
             t.encode(first, special != 0)
         } else {
             t.encode((first, text(b, len)?), special != 0)
         }.map_err(|e| e.to_string())?;
-        let rest = data.take_overflowing();
-        if rest.len() >= i32::MAX as usize {
-            return Err("Too many overflow windows".into());
-        }
-        let mut windows = Vec::with_capacity(rest.len() + 1);
-        for data in std::iter::once(data).chain(rest) {
-            if data.len() > i32::MAX as usize {
-                return Err("Token count exceeds the array limit".into());
-            }
-            let sequences = data.get_sequence_ids();
-            windows.push(Window { data, sequences });
-        }
-        Ok(Box::into_raw(Box::new(Output(windows))))
+        Ok(Box::into_raw(Box::new(collect_windows(data)?)))
     })
+}
+
+fn collect_windows(mut data: Encoding) -> Result<Output, String> {
+    let rest = data.take_overflowing();
+    if rest.len() >= i32::MAX as usize {
+        return Err("Too many overflow windows".into());
+    }
+    let mut windows = Vec::with_capacity(rest.len() + 1);
+    for data in std::iter::once(data).chain(rest) {
+        if data.len() > i32::MAX as usize {
+            return Err("Token count exceeds the array limit".into());
+        }
+        let sequences = data.get_sequence_ids();
+        windows.push(Window { data, sequences });
+    }
+    Ok(Output(windows))
+}
+
+#[repr(C)]
+pub struct Input {
+    first: View,
+    second: View,
+}
+
+pub struct Batch(Vec<Output>);
+
+#[no_mangle]
+pub unsafe extern "C" fn xl_tok_batch(
+    m: &mut Model, items: *const Input, count: i32, pair: i32, special: i32,
+) -> *mut Batch {
+    m.apply(ptr::null_mut(), |t| {
+        if items.is_null() || !(1..=4096).contains(&count) {
+            return Err("Invalid tokenizer batch size".into());
+        }
+        if let Some(limit) = t.get_truncation() {
+            check_limit(t, limit, pair != 0, special != 0)?;
+        }
+        let rows = slice::from_raw_parts(items, count as usize);
+        let mut inputs: Vec<EncodeInput> = Vec::with_capacity(rows.len());
+        for item in rows {
+            let first = text(item.first.data, item.first.size)?;
+            inputs.push(if pair == 0 {
+                first.into()
+            } else {
+                (first, text(item.second.data, item.second.size)?).into()
+            });
+        }
+        // Keep each overflow group attached to its source row. The upstream
+        // batch call pads the rows together when BatchLongest is enabled.
+        let encoded = t.encode_batch(inputs, special != 0).map_err(|e| e.to_string())?;
+        let outputs = encoded.into_iter().map(collect_windows).collect::<Result<Vec<_>, _>>()?;
+        Ok(Box::into_raw(Box::new(Batch(outputs))))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn xl_tok_batch_item(batch: &mut Batch, index: i32) -> *mut Output {
+    batch.0.get_mut(index as usize).map_or(ptr::null_mut(), |item| item as *mut Output)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn xl_tok_batch_free(batch: *mut Batch) {
+    if !batch.is_null() {
+        drop(Box::from_raw(batch));
+    }
 }
 
 #[no_mangle]

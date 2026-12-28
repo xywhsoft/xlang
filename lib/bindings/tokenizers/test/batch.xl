@@ -1,0 +1,79 @@
+import tokenizers
+
+auto model = tokenizers.Tokenizer("wordpiece.json")
+assert model.encodeBatch([]).length == 0
+assert model.encodePairBatch([], []).length == 0
+auto raw = model.encodeBatch(["", "你好", "Hello reading!"], false)
+assert raw[0].ids.length == 0 and raw[1].ids.length == 2 and raw[2].ids.length == 4
+auto binary = model.encodeBatch(["Hello\0world", "world"])
+assert binary[0].ids.length == model.encode("Hello\0world").ids.length
+assert binary[1].tokens[1] == "world"
+
+model.setBatchPadding(0, "left", typeId=7, multiple=4)
+auto rows = model.encodeBatch(["Hello reading!", "你好", ""])
+assert rows.length == 3
+for row in rows
+    assert row.ids.length == 8 and row.tokens[0] == "[PAD]"
+    assert row.specialTokensMask[0] == 1 and row.sequenceIds[0] == -1 and row.wordIds[0] == -1
+    assert row.attentionMask[0] == 0 and row.typeIds[0] == 7
+end
+assert rows[1].tokens[5] == "你" and rows[1].endBytes[6] == 6
+assert rows[2].attentionMask[5] == 0 and rows[2].attentionMask[6] == 1
+
+auto restored = tokenizers.Tokenizer(string.bytes(model.toJson()))
+auto pair = restored.encodePairBatch(["a", "你好"], ["", "Café"])
+assert pair[0].ids.length == 8 and pair[0].tokens[4] == "[CLS]"
+assert pair[1].sequenceIds[6] == 1 and pair[1].tokens[6] == "cafe"
+assert pair[1].endBytes[6] == 5 and pair[1].beginBytes[6] == 0
+restored.close()
+model.setBatchPadding(0)
+model.setTruncation(6, 1)
+auto windows = model.encodeBatch(["a", "a b c d e f g", ""])
+assert windows[0].overflowing.length == 0 and windows[2].overflowing.length == 0
+assert windows[1].overflowing.length == 1 and windows[0].ids.length == 6
+assert model.decode(windows[1].overflowing[0].ids) == "d e f g"
+model.setPadding(9, 0)
+assert model.encodeBatch(["hello"])[0].ids.length == 9
+model.disablePadding()
+assert model.encodeBatch(["hello"])[0].ids.length == 3
+
+try
+    model.encodePairBatch(["one"], [])
+    assert false
+catch ValueError caught
+end
+for multiple in [-1, 4097, 4294967297]
+    try
+        model.setBatchPadding(0, multiple=multiple)
+        assert false
+    catch ValueError caught
+    end
+end
+try
+    model.setBatchPadding(-1)
+    assert false
+catch ValueError caught
+end
+model.setTruncation(3)
+try
+    model.encodePairBatch(["hello", "a"], ["world", "b"])
+    assert false
+catch ValueError caught
+end
+array<string> many = []
+for i in range(4097)
+    many.push("")
+end
+try
+    model.encodeBatch(many)
+    assert false
+catch ValueError caught
+end
+assert model.encodeBatch(["hello"])[0].tokens[1] == "hello"
+model.close()
+try
+    model.encodeBatch([])
+    assert false
+catch RuntimeError caught
+end
+assert windows[1].overflowing[0].tokens[1] == "d" and pair[1].tokens[3] == "你"

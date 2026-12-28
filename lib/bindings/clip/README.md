@@ -1,10 +1,10 @@
-# clip 2.0.0
+# clip 2.0.1
 
 在 Windows x64 上运行 [CLIP ViT-B/32](https://huggingface.co/Xenova/clip-vit-base-patch32) 图文双编码模型。可用一句话搜索照片，也可给定图片从候选描述中找最匹配的一条。两个编码器在同一空间输出 512 维单位向量。
 
 ## 准备和运行
 
-需要本仓库 [tokenizers 2.0.0](../tokenizers/README.md) 候选包、[ONNX Runtime 1.24.1](https://github.com/microsoft/onnxruntime/releases/tag/v1.24.1) 的 CPU 库及 x64 的 Visual C++ 运行库。候选包内含以私有名称加载的 ONNX Runtime 和许可文件。将已解压的 `clip`、`tokenizers` 放在同一个扩展目录，确保使用正确版本。AOT 程序需要 `xlang_clip.dll`、`xlang_clip_ort.dll` 和 `xlang_tokenizers.dll`。
+需要本仓库 [tokenizers 2.1.0](../tokenizers/README.md) 候选包、[ONNX Runtime 1.24.1](https://github.com/microsoft/onnxruntime/releases/tag/v1.24.1) 的 CPU 库及 x64 的 Visual C++ 运行库。候选包内含以私有名称加载的 ONNX Runtime 和许可文件。将已解压的 `clip`、`tokenizers` 放在同一个扩展目录，确保使用正确版本。AOT 程序需要 `xlang_clip.dll`、`xlang_clip_ort.dll` 和 `xlang_tokenizers.dll`。
 
 模型、分词器配置及照片单独准备。以下命令使用验证器在外部目录下载并校验的文件，输出 `cat`。
 

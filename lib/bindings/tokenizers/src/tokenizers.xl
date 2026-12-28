@@ -9,6 +9,10 @@ extern "xl_tok_json" @no_raise func _json(point handle) as c_int
 extern "xl_tok_truncate" @no_raise func _truncate(point handle, c_int length, c_int stride, c_int strategy, c_int left) as c_int
 extern "xl_tok_pad" @no_raise func _pad(point handle, c_int length, c_longlong id, c_int left, c_int typeId) as c_int
 extern "xl_tok_encode" @header("xl_tokenizers.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _encode(point handle, string first, string second, c_int pair, c_int special) as point
+extern "xl_tok_batch_pad" @no_raise func _batchPad(point model, c_longlong id, c_int left, c_int typeId, c_int multiple) as c_int
+extern "xl_tok_batch" @header("xl_tokenizers.h") @no_raise @c_array_group(1,1,2,"int",3) @c_array_record(1,"xl_tok_input") @c_array_span_field(1,"first.Data","first.Size",0,"const char*","size_t") @c_array_span_field(1,"second.Data","second.Size",1,"const char*","size_t") func _batch(point model, array<string> first, array<string> second, int count, c_int pair, c_int special) as point
+extern "xl_tok_batch_item" @header("xl_tokenizers.h") @no_raise func _batchItem(point batch, c_int index) as point
+extern "xl_tok_batch_free" @no_raise func _batchFree(point batch)
 extern "xl_tok_decode" @header("xl_tokenizers.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const size_t*","value") func _decode(point handle, array<c_size> ids, int count, c_int skip) as c_int
 extern "xl_tok_windows" @no_raise func _windows(point result) as c_int
 extern "xl_tok_length" @no_raise func _length(point result, c_int window) as c_int
@@ -47,6 +51,15 @@ func windowAt(point result, int window) as Encoding
         output.wordIds.push(int(_field(result, w, pos, c_int(6))))
         output.sequenceIds.push(int(_field(result, w, pos, c_int(7))))
         i += 1
+    end
+    return output
+end
+
+func readEncoding(point result) as Encoding
+    auto output = windowAt(result, 0)
+    int count = int(_windows(result))
+    for i in range(1, count)
+        output.overflowing.push(windowAt(result, i))
     end
     return output
 end
@@ -161,14 +174,7 @@ export class Tokenizer
         point result = _encode(self.checked(), text, second, c_int(int(pair)), c_int(int(special)))
         if result == null then throw ValueError _text(self.handle) end
         try
-            auto output = windowAt(result, 0)
-            int count = int(_windows(result))
-            int i = 1
-            while i < count
-                output.overflowing.push(windowAt(result, i))
-                i += 1
-            end
-            return output
+            return readEncoding(result)
         finally
             _free(result)
         end
@@ -180,6 +186,44 @@ export class Tokenizer
 
     func encodePair(string first, string second, bool addSpecialTokens = true) as Encoding
         return self.convert(first, second, true, addSpecialTokens)
+    end
+
+    func setBatchPadding(int padId, string direction = "right", int typeId = 0, int multiple = 0)
+        if typeId < 0 or typeId > 2147483647 or multiple < 0 or multiple > 4096 then
+            throw ValueError "Invalid padding type ID or multiple"
+        end
+        if int(_batchPad(self.checked(), c_longlong(padId), leftSide(direction), c_int(typeId), c_int(multiple))) != 1 then
+            throw ValueError _text(self.handle)
+        end
+    end
+
+    private func batch(array<string> first, array<string> second, bool pair, bool special) as array<Encoding>
+        point model = self.checked()
+        if first.length != second.length then throw ValueError "Expected one second sequence per input" end
+        if first.length > 4096 then throw ValueError "Too many tokenizer inputs in a single batch" end
+        array<Encoding> outputs = []
+        if first.length == 0 then return outputs end
+        point batch = _batch(model, first, second, first.length, c_int(int(pair)), c_int(int(special)))
+        if batch == null then throw ValueError _text(model) end
+        try
+            for i in range(first.length)
+                point item = _batchItem(batch, c_int(i))
+                if item == null then throw RuntimeError "Incomplete tokenizer batch" end
+                outputs.push(readEncoding(item))
+            end
+            return outputs
+        finally
+            _batchFree(batch)
+        end
+    end
+
+    func encodeBatch(array<string> texts, bool addSpecialTokens = true) as array<Encoding>
+        // Both columns borrow the input. The native single-sequence path only reads the first.
+        return self.batch(texts, texts, false, addSpecialTokens)
+    end
+
+    func encodePairBatch(array<string> first, array<string> second, bool addSpecialTokens = true) as array<Encoding>
+        return self.batch(first, second, true, addSpecialTokens)
     end
 
     func decode(array<int> ids, bool skipSpecialTokens = true) as string

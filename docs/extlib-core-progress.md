@@ -62,9 +62,13 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。下一批完善 tokenizers 批量编码和动态填充。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。下一批完善 embeddings 句对推理与分批执行。
 
 ### 原生机器学习包设计
+
+[tokenizers 2.1.0](../lib/bindings/tokenizers/README.md) 支持批量编码单句和句对，按批内最大长度左填充或右填充，可向上对齐到指定倍数。Windows x64 的[12 个入口](../dev/release-materials/provenance/core-ml-tokenizers-batch-win-x64-20261228.json)通过检查、JIT、AOT 和重复归档比对。BERT、GPT-2、WordLevel 和 Unigram 分别对照官方 Python 绑定。每种执行方式另核对 107 条批量输入的词片、编号、掩码、偏移、窗口与解码结果。导出的 8 个模型均可在 Python 中重新加载，填充和截断配置一致。
+
+[clip 2.0.1](../lib/bindings/clip/README.md) 同步依赖 tokenizers 2.1.0。Windows x64 的[7 个入口](../dev/release-materials/provenance/core-ml-clip-tokenizers-win-x64-20261228.json)已重新验证两份量化 ONNX 编码器、3 张图像、3 条文本与双向检索，JIT 与 AOT 的输出一致。归档中保留匹配的分词器版本要求。
 
 [clip 2.0.0](../lib/bindings/clip/README.md) 配合 tokenizers 2.0.0 使用 ONNX Runtime 1.24.1 在 CPU 上运行 CLIP ViT-B/32，支持图像和文本编码、余弦相似度与双向检索。使用安装了 NumPy、Pillow 的 Python 3.12 执行 `python -B tools/check_clip_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。模型、分词配置、测试照片均保留在外部目录。
 

@@ -1,0 +1,16 @@
+import tokenizers
+
+func main(...) as int
+    if arg.length != 2 then throw ValueError "Specify a WordPiece tokenizer.json" end
+    auto model = tokenizers.Tokenizer(string(arg[1]))
+    try
+        model.setBatchPadding(model.tokenToId("[PAD]"))
+        auto rows = model.encodeBatch(["Hello reading!", "你好"])
+        for row in rows
+            println(string.join(row.tokens, " "))
+        end
+    finally
+        model.close()
+    end
+    return 0
+end
