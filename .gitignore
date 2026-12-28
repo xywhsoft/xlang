@@ -888,6 +888,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-diff-results-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-statistics-histogram-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-dinov3-xfeat-guards-20261228.json
 !/dev/release-materials/provenance/extlib-maintenance-onnxruntime-images-20261228.json

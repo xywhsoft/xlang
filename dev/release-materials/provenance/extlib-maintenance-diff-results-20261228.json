@@ -1,0 +1,248 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "build/extlib-maintenance/opencv-care",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "before": "5bb52c92e82f4ca84e42cfec776435c8e8f0a645d1e7a5e568928af4ac661359",
+  "after": "e3f90ea09f31502d29e07b45e0282b557940a1ddecd487368b52e4f06c1e2e82",
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/cases/extlib_diff.xl": "d0ce4b9050bd94405a434c03d97cf707b4395ebceb7d676e5cf26a61cb5a93f7",
+    "release/win_x64/examples/extlibs/data_format/diff.xl": "416232a7daaa255b63d3f82754dac1fea79974eb6afbe6fa5a7ac95c95fe08de",
+    "examples/learn/extlibs/diff/01_show_changes.xl": "616d2860eded8c981cd7f18b7c230a065c2aa6f7fe76d664c007b7ba1b82b4b7",
+    "examples/learn/extlibs/diff/02_count_changes.xl": "8c96fa7f57c478db131ce4b45f3fa02631b97dbfb811422138ec9c4949921d1f"
+  },
+  "changed": {
+    "extlibs/diff/test/owned_results.xl": [
+      "a210e6a69717cd5f23ef0379208c8e8c4f4874aa3690e8d4549dacf213100b14",
+      "454c9ecdf720e3226494a6771484ff4d9ad2e75bbbd03a54a310a72e89fb6209"
+    ],
+    "extlibs/diff/test/boundaries.xl": [
+      "f6b9abed448b4c89e7fec4b3035f3c12d7abd81b4e76651f315460461ae0631c",
+      "29c1c9b92969fcd1f9f97a464729c96b89bfb9200d65560da8f76b89cc66125a"
+    ],
+    "extlibs/diff/README.md": [
+      "09c1f9c91913725d486d97c30cb99020887c7a79cf5707b4ce1209f790ec59e7",
+      "0c1db479d15695c5782825d6f3f5a58d0548c0e08cc4536390a5b2ccc021e950"
+    ]
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "windows": {
+    "normal": {
+      "exit": 0,
+      "phases": 57,
+      "inputs": 2340,
+      "negativeControls": [
+        "oracle rejects wrong-output",
+        "oracle rejects wrong-stats",
+        "oracle rejects truncated",
+        "wrong C prototype negative control"
+      ],
+      "independentPrograms": 9,
+      "log": "fa0c7f88803d7869f2798b59ce478612ef53cb76745a602c6a27f8b84ff2986f",
+      "report": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/diff/iso/build/test/diff-gate-jobygwi9/results.json",
+      "reportSha256": "0060f0ee6d9f967629d9503538d94e41ce62117050338db25e6481d42437b135",
+      "corpus": {
+        "cases": 1691,
+        "exhaustiveBinaryPairs": 961,
+        "maxLines": 2048,
+        "maxTextBytes": 8388608,
+        "bytes": 25507277,
+        "sha256": "2af62197d715cff77da4778c02374b54c0e27716971a1426c97720a76a672eaf",
+        "seed": "0xD1FF",
+        "reference": "full matrix, bottom-right exact match first, insert on tie",
+        "smallSequenceIndependentBruteForce": true,
+        "format": "8-byte magic, u32 count, four u32 sizes, four byte strings"
+      }
+    },
+    "patched": {
+      "exit": 0,
+      "phases": 57,
+      "inputs": 2340,
+      "negativeControls": [
+        "oracle rejects wrong-output",
+        "oracle rejects wrong-stats",
+        "oracle rejects truncated",
+        "wrong C prototype negative control"
+      ],
+      "independentPrograms": 9,
+      "log": "9c8e8c62240da98305761574cf112c2e9a59c86a08cbe7e4c89bced4cb6dd123",
+      "report": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/diff/iso/build/test/diff-gate-7hav1xn8/results.json",
+      "reportSha256": "4c970673c8ee2489210ed9076930efbe65c82e03eca543246349a12760f8a6ca",
+      "corpus": {
+        "cases": 1691,
+        "exhaustiveBinaryPairs": 961,
+        "maxLines": 2048,
+        "maxTextBytes": 8388608,
+        "bytes": 25507277,
+        "sha256": "2af62197d715cff77da4778c02374b54c0e27716971a1426c97720a76a672eaf",
+        "seed": "0xD1FF",
+        "reference": "full matrix, bottom-right exact match first, insert on tie",
+        "smallSequenceIndependentBruteForce": true,
+        "format": "8-byte magic, u32 count, four u32 sizes, four byte strings"
+      }
+    },
+    "rebuilt": {
+      "exit": 0,
+      "phases": 57,
+      "inputs": 2340,
+      "negativeControls": [
+        "oracle rejects wrong-output",
+        "oracle rejects wrong-stats",
+        "oracle rejects truncated",
+        "wrong C prototype negative control"
+      ],
+      "independentPrograms": 9,
+      "log": "1b105d44eaca47a391135f76288db313acaf038062b1ee2b00d94f9de0954eb5",
+      "report": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/diff/source/build/test/diff-gate-0opj5qwh/results.json",
+      "reportSha256": "b1da097f86e87edf3dc559db1536389f5e02b79a05514c7134c0318f37e84d62",
+      "corpus": {
+        "cases": 1691,
+        "exhaustiveBinaryPairs": 961,
+        "maxLines": 2048,
+        "maxTextBytes": 8388608,
+        "bytes": 25507277,
+        "sha256": "2af62197d715cff77da4778c02374b54c0e27716971a1426c97720a76a672eaf",
+        "seed": "0xD1FF",
+        "reference": "full matrix, bottom-right exact match first, insert on tie",
+        "smallSequenceIndependentBruteForce": true,
+        "format": "8-byte magic, u32 count, four u32 sizes, four byte strings"
+      }
+    },
+    "installed": {
+      "exit": 0,
+      "phases": 57,
+      "inputs": 2340,
+      "negativeControls": [
+        "oracle rejects wrong-output",
+        "oracle rejects wrong-stats",
+        "oracle rejects truncated",
+        "wrong C prototype negative control"
+      ],
+      "independentPrograms": 9,
+      "log": "bdb8b58d0d6cabfa5f99a2709e42a34456054e576043d52c8ae948d7e1845442",
+      "report": "D:/git/x-lang/build/test/diff-gate-tclc8qrl/results.json",
+      "reportSha256": "5523b88c1fc8e48d8f9343c778146532134e6516b077f073b03117ea59492996",
+      "corpus": {
+        "cases": 1691,
+        "exhaustiveBinaryPairs": 961,
+        "maxLines": 2048,
+        "maxTextBytes": 8388608,
+        "bytes": 25507277,
+        "sha256": "2af62197d715cff77da4778c02374b54c0e27716971a1426c97720a76a672eaf",
+        "seed": "0xD1FF",
+        "reference": "full matrix, bottom-right exact match first, insert on tie",
+        "smallSequenceIndependentBruteForce": true,
+        "format": "8-byte magic, u32 count, four u32 sizes, four byte strings"
+      }
+    },
+    "description": "normal is the unmodified copy. patched is the candidate copy with stock compiler. rebuilt runs the same candidate using the source compiler and matching SDK. installed runs in the repository. Four negative controls deliberately return 1 for each gate."
+  },
+  "lessons": {
+    "examples/learn/extlibs/diff/01_show_changes.xl": {
+      "output": " mode=dev\n-port=8080\n+port=9090\n",
+      "patched": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "f286329dff5933de6db90beb05211050407024b8df17d4903e37a8c63d482445",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "f286329dff5933de6db90beb05211050407024b8df17d4903e37a8c63d482445"
+      },
+      "rebuilt-sdk": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "f286329dff5933de6db90beb05211050407024b8df17d4903e37a8c63d482445",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "f286329dff5933de6db90beb05211050407024b8df17d4903e37a8c63d482445"
+      },
+      "initial": {
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "5774d38303a63942ae67e092bc16d722ba52ef02c07b194e91a67fcb200748f2"
+      }
+    },
+    "examples/learn/extlibs/diff/02_count_changes.xl": {
+      "output": "1,0,1\n",
+      "patched": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "afe2d7dcf4f497d9e335c29551a11323e030c9fca063c483bfd720039d71f10f",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "afe2d7dcf4f497d9e335c29551a11323e030c9fca063c483bfd720039d71f10f"
+      },
+      "rebuilt-sdk": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "afe2d7dcf4f497d9e335c29551a11323e030c9fca063c483bfd720039d71f10f",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "afe2d7dcf4f497d9e335c29551a11323e030c9fca063c483bfd720039d71f10f"
+      },
+      "initial": {
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "gateRoot": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/diff",
+  "catalog": {
+    "catalog": "ebaee1d82198c07e65a601932f3501bf9f27dac33e8d24a0f7cd78021463845b",
+    "index": "a8bbcb6875f36294f4aac680121f9697800c7918098775f6b3e336794ee8cf73",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/diff/README.md"
+    ]
+  },
+  "scope": "No production code or ABI change. The resource limit section previously described a full LCS matrix. Corrected it to the current single row and optional two-bit trace. Added XLang failure and lifetime tests.",
+  "faults": {
+    "operations": [
+      "lines, empty",
+      "stats, empty",
+      "lines, old to new",
+      "stats, old to new"
+    ],
+    "firstSuccess": [
+      3,
+      3,
+      7,
+      6
+    ],
+    "failedAllocations": 19,
+    "retries": 19,
+    "description": "Previously only budget zero and first success were covered. Check every failing allocation, then retry with injection disabled."
+  },
+  "boundaries": "Assert exact order for mixed CRLF/LF, Chinese and blank lines. Reject NUL after a multibyte prefix, verify recovery, tie order and retention of the old output.",
+  "lessonRetry": "The standalone tutorial launcher initially omitted the rebuilt compiler SDK settings (tccdefs.h unavailable). Retried with the same XL6_TCC_* paths as the passing package gate, without changing the installed toolchain.",
+  "limitations": [
+    "The line diff is bounded to 2048 lines and 8 MiB per input. No patch file format or arbitrary large-file support.",
+    "The installed compiler still differs from the global delivery hash. No compiler replacement, push or publication."
+  ],
+  "linux": {
+    "status": "Offline Linux x64 QEMU TCG. Only compiler identity and manifest compile claimed here. Full Linux gate tracked separately.",
+    "inputs": 689,
+    "manifest": "11d429d8c08716d2b507ce19db436c326118cac34a5c0058d2af5280a123b7f6",
+    "verifier": "2698f86bc408cd93ce12f5cfc062095f5edffe7dcee85860fe2242972b82ea7b",
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "timing": "Only the guest script copy extends the per-command deadline from 150 s to 4800 s for TCG."
+  },
+  "patches": {
+    "dev/extlibs/diff-results/package.patch": "a9db40f214e9d8f1558e6b41e9fac3459fa1adc20b48993b66a202bed1e6ea26"
+  },
+  "patchVerification": "Reapplied to saved package inputs, compared byte for byte to the installed files. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8."
+}

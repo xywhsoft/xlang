@@ -386,3 +386,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/onnxruntime-images/package.patch -text -whitespace
 /dev/extlibs/dinov3-xfeat-guards/package.patch -text -whitespace
 /dev/extlibs/statistics-histogram/package.patch -text -whitespace
+/dev/extlibs/diff-results/package.patch -text -whitespace
