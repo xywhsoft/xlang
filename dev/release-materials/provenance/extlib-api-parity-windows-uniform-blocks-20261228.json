@@ -1,0 +1,541 @@
+{
+  "schema": "xlang-extlib-parity-windows-uniform-blocks-v1",
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "baseRevision": "3969a263a06522e82a6f59e3ea11b7008e8b6bb8",
+  "distribution": {
+    "published": false,
+    "installedRuntimeModified": false
+  },
+  "scope": "Windows x64. The 48 main programs include 19 examples. Native and API checks are separate.",
+  "packages": {
+    "glad": {
+      "version": "2.16.0",
+      "root": "E:/xlang-ext15-20261221/continuation25/gl216a/glad",
+      "receipts": {
+        "gl216a-main.json": "a9d9667db91913c32af8d034452c888d5fdec0aad6e031f872c8212e1dbe5abf"
+      },
+      "files": 56,
+      "manifest": "f23d8ad03c3b9939317fb1904e91558144cdebfbd6959c6a0e48baee042f628d",
+      "treeSha256": "3147cfec16f5848d56f9dfef67041497d46e3e343121cf305f7a75ed5e27e87b",
+      "treeFiles": 60,
+      "suiteCases": 48,
+      "examples": [
+        "examples/atlas_preview.xl",
+        "examples/compute.xl",
+        "examples/context.xl",
+        "examples/debug_events.xl",
+        "examples/debug_log.xl",
+        "examples/dock_lights.xl",
+        "examples/driver_features.xl",
+        "examples/frame_budget.xl",
+        "examples/label_preview.xl",
+        "examples/material_check.xl",
+        "examples/pick_grid.xl",
+        "examples/program_reload.xl",
+        "examples/rack_signal.xl",
+        "examples/renderer_plan.xl",
+        "examples/shelf_map.xl",
+        "examples/status_palette.xl",
+        "examples/texture_budget.xl",
+        "examples/texture_quality.xl",
+        "examples/triangle.xl"
+      ],
+      "revision": "3969a263a06522e82a6f59e3ea11b7008e8b6bb8",
+      "frozenFiles": 61,
+      "linuxPending": {
+        "overlay": "E:/xlang-ext15-20261221/continuation25/linux/gl216a.gz",
+        "sha256": "52a95ad88a58f08e297e99ecdd6e41fb794f1acc8f25c537bb0cc6ec4ac8ee28"
+      },
+      "sample": "examples/status_palette.xl",
+      "nativeSha256": {
+        "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+        "xlang_glad.dll": "41f8db5ffc238b659df4ae9d10854cbd1184271cb7a1830e33f07c839f2487a4"
+      },
+      "qualification": {
+        "receipt": {
+          "package": "glad",
+          "platform": "win_x64",
+          "backend_version": "GLAD 2.0.8 MX GL 4.6, GLFW 3.5.1",
+          "installed_resolver": false,
+          "runtime_sha256": {
+            "xl.exe": "459528902d3650b39c8ece9e12bd0605d5cd887f2bfc90861082386de29622e2",
+            "xl.dll": "c8ed671cc93884cd47611e8fe1bac83e54e6d7d4d787fd87ebd02d2bd1d9b421",
+            "xlc.dll": "99314be2414dc6636da2995d463a501ec36a98353f229321397bfb0b74e503ec"
+          },
+          "manifest_sha256": "f23d8ad03c3b9939317fb1904e91558144cdebfbd6959c6a0e48baee042f628d",
+          "native_sha256": {
+            "glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "xlang_glad.dll": "41f8db5ffc238b659df4ae9d10854cbd1184271cb7a1830e33f07c839f2487a4"
+          },
+          "resource_sha256": {},
+          "fixture_sha256": {},
+          "source_sha256": {
+            "src/core.xl": "8600711dd51ec6f33c62eaeed6bc79a4a7b689083b6be5a3758f128cbba00c73",
+            "src/glad.xl": "f9b9abe4a08332ec5c584ee649a92277decf43c63db8945e60ff8ad8e65a85be",
+            "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+            "examples/context.xl": "28c0dac12d2ce3c3093b69513b8cdd41d16b72db29d7a565163c33a21f027603",
+            "test/integration.xl": "b801ea0d1962c009397098eda429c0d818df7cbfd98a5b3ef41e2384392bc602",
+            "examples/triangle.xl": "152b4ec5dae01fc01ff532d21dec288ce3a5c9d8788dd67ee277096fb6ff2d73",
+            "test/buffers.xl": "b0c8b25657aa9506fbefc7ed5dcf6f7b6512e943d3068eadaa07e3cb6e7dba13",
+            "test/resolver.xl": "7fbcc412d219262fbad9349087ee6c9bd7ff7bb104566cab50f1e90c696f50be",
+            "test/memory.xl": "c3087c15342e25555fe6bc052c6523c2cad0416f92a5e35c01fcedd747570760",
+            "test/lifetime.xl": "8710ddd0216fbeb1d61526088d52a3be2b718a8ad82bdeff12a38d7122494873",
+            "test/uniform_blocks.xl": "0b62bf28fff233d1b451f87b2d845f77f3032c8bd5eb3b8f81da9d7f8714aba0",
+            "test/uniform_block_errors.xl": "61c711e5db4c1a17028bd1951d7e81721d7bc0ae832fcc33e16af615f6cc5358",
+            "examples/status_palette.xl": "7d2232e5bd90ae0c1945e9f5e9df23a702772c0e35b402654a9bc2be0984c97c",
+            "test/program_inputs.xl": "39930e0c2b55841cc494f581412fadbfa8ab84d60f5cf087f71a8274516a2e2b",
+            "test/program_input_errors.xl": "7cb695643cbe1b465b60d5694b87c1384e20053c4ee33562e6f50bc652805e9d",
+            "examples/material_check.xl": "96d18cfecd11887842a4449d067c5167d1d6d666d85f352efe56138e2dd3791c",
+            "test/program_build.xl": "3ae937c215e1ccbad2c62cc6ddb9309bfcd1a3d025aa239dc0b7f406ca44e383",
+            "test/program_errors.xl": "dd6f67f8b502a9f59abc94b26242d8f5d6cfa9b150fea0b9ab7da23bf9b3048f",
+            "examples/program_reload.xl": "939c6babc07fac5dbcc503b041e02c5642c5aadbe78210bdd1874d3fae6037ee",
+            "test/texture_read.xl": "7b5685dec17dcf0b7c7927dd277e430390c881d86aa76cddfc675ad017540a31",
+            "test/texture_limits.xl": "dd1f7ee7f7fc1bc12a41ece88c97e94f9bae68ad8a90f54d180037781815860c",
+            "examples/atlas_preview.xl": "a055501e9376dddb9bd48040d3b53260ec3e45642319a6b1c129911fe143732c",
+            "test/texture_update.xl": "628c3cacad00c5c0e14efff85cf30e157a97a04582b6a1e16e976da24e85121b",
+            "test/texture_update_errors.xl": "3878a1fbbfd85e8fe702506cf8c566a494df1b30c631c57f6b0588337d68e21e",
+            "examples/dock_lights.xl": "37109658f636ddc6e45d000cee24623dc4013a3b8ebdc8999b5cb1fec8216063",
+            "test/upload_rgba.xl": "ea3ef50e86fbcd2a9e0a2da00070bbf070101aea771f8a9b0db4634716a24ee4",
+            "test/upload_errors.xl": "71709ca800c3b6c254f04280f5aa433dd1cb301056cc594e9135ed6d5c751f3f",
+            "examples/pick_grid.xl": "f6a6a4f6e085a85afdf6cf014411e70dbf2d3745fe2c87dcecc33488c2eb492e",
+            "test/read_back.xl": "083ed302bf08b00ad9fafbd4dfb12ffcc29e14d5797a87d5683ac1d8a1204ea5",
+            "test/read_back_errors.xl": "d3774095a745c54a848136227af4dccb305f0543abe0509ef2fe1233a4dad24f",
+            "examples/label_preview.xl": "d8d1c60cd761697bfad45b0f2a92256952b4ccd846450ad389e761a2182e5c23",
+            "examples/renderer_plan.xl": "251422d6f9879ca13cc529c902d463f6511f70965ec005660f3bfbd8b9943b59",
+            "test/command_inventory.xl": "1597c80cd00a088d1b674f1b371d54675cc92b6a24c6ed9fe606cc6aac967cba",
+            "examples/shelf_map.xl": "d4d22901a5bd0177f25780fb72aea5f4eb102bac9eb993a56c7d7c7a23d70e65",
+            "test/owner_thread.xl": "d1051cd515768b0cce57a2c2116763153f726ed1fc756de747960a673654fe03",
+            "test/retire.xl": "ecb48adaf845e8f2436223e1652e97ae69f544a0c2344f89bedc19d0ea4df5be",
+            "test/compatibility.xl": "2300093de247ed78ef1ed7031aa6d0a38e7fe21f4fc3c9e569bf37c570359667",
+            "examples/rack_signal.xl": "4d85483df795d4590225546ec785cfa362214594a388ca56d7dc35a0c8b332a8",
+            "examples/compute.xl": "4ff0e5cd715a39efffa4b6778e3f34577f84ba4af3948466fde2df5ac479b43e",
+            "examples/debug_log.xl": "1375de06368c047fc65a8a2c3b0504c93619122761c66d130ccaa0ed7f7add98",
+            "test/core4.xl": "3996a4ccd7d4be3521c792dc26457d061b361ba4387c4a6aa27dd05105daa16c",
+            "examples/frame_budget.xl": "4017af43fb58e8cb99fefbebc603f71751acf0f57975b07617dd0a62268b11f2",
+            "examples/debug_events.xl": "7ba225689eabca2980381b631d3a1c69b16ea9c99cadd28f2935a07df818bac6",
+            "test/debug_queue.xl": "bcf564e7cf923a8d2a48fe6614e9ac8373ca34ed989c2c6acc7f8cf311ce6a7a",
+            "test/debug_lifetime.xl": "ea54115aee975c5bdd0b4ff86097043892cf6d1d4f17751726ad422b20f472ad",
+            "test/catalog.xl": "b05437f8b0e631a68dbf73399d3ab8a4473ed7d8f9e2878feed3c1844b9e2354",
+            "examples/texture_budget.xl": "24d6cab36656ae072a0faf68c30641765330a6a2d0d2f811678201af670a1ae5",
+            "examples/driver_features.xl": "c48cb4a4405275e1fd435235ddfcf177e952b296662d9e6b64de4628f518103d",
+            "examples/texture_quality.xl": "45e499195a4eebf229c44060b0d79998ba995423ba4fa35e851761d1e230b20f",
+            "test/extensions.xl": "3c6ccce1b322ace91c56642f46a3a14d9bcc5290ffab83647eaa2e63e6db9fad",
+            "test/residency.xl": "19398435d03a46dd4bf9d56406e112f8cf7d0f80c0a54149cf37654e5107bdfc"
+          },
+          "results": [
+            {
+              "case": "examples/context.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/integration.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/triangle.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/buffers.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/resolver.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/memory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/uniform_blocks.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/uniform_block_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/status_palette.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/program_inputs.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/program_input_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/material_check.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/program_build.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/program_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/program_reload.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/texture_read.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/texture_limits.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/atlas_preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/texture_update.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/texture_update_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/dock_lights.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/upload_rgba.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/upload_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/pick_grid.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/read_back.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/read_back_errors.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/label_preview.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/renderer_plan.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/command_inventory.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/shelf_map.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/owner_thread.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/retire.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/compatibility.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/rack_signal.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/compute.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/debug_log.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/core4.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/frame_budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/debug_events.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/debug_queue.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/debug_lifetime.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/catalog.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/texture_budget.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/driver_features.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "examples/texture_quality.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/extensions.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            },
+            {
+              "case": "test/residency.xl",
+              "check": true,
+              "jit": true,
+              "aot": true
+            }
+          ],
+          "header_sha256": {
+            "include/glad_binding_abi.h": "a4d6d990fb3511efe5bfca50e82bcf7a65c99c4a000ffbdf3711c17b9a93ecf0",
+            "include/glad/gl.h": "9374ed77a2a453c06c28decee908e3f653056526212c8fc29e714db29c3975ac",
+            "include/KHR/khrplatform.h": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
+          }
+        },
+        "focused": {
+          "test/uniform_blocks.xl": {
+            "source": "0b62bf28fff233d1b451f87b2d845f77f3032c8bd5eb3b8f81da9d7f8714aba0",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "abbb0eeee8dce2eaa7d1e7f0968d0e2eec80c276ad8f41ff94b6950e81911645",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "abbb0eeee8dce2eaa7d1e7f0968d0e2eec80c276ad8f41ff94b6950e81911645",
+            "exe": "516bc458fc6a598f2e4cd2da9665b23de8d712664787913981590f0dd63936aa"
+          },
+          "test/uniform_block_errors.xl": {
+            "source": "61c711e5db4c1a17028bd1951d7e81721d7bc0ae832fcc33e16af615f6cc5358",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "d5b513e9bb1fc38bec15930aba6ef0934d1e8034541acad3ab44b5aafe556dbe",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "d5b513e9bb1fc38bec15930aba6ef0934d1e8034541acad3ab44b5aafe556dbe",
+            "exe": "8a53007223b00f8a64073f9088e6f6c8d239850fb84133496277913708bc6b38"
+          },
+          "examples/status_palette.xl": {
+            "source": "7d2232e5bd90ae0c1945e9f5e9df23a702772c0e35b402654a9bc2be0984c97c",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "c273b1a852327fef3f1367adc684af440d8a4ab98c1d456558173b9da2a4fcc3",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "c273b1a852327fef3f1367adc684af440d8a4ab98c1d456558173b9da2a4fcc3",
+            "exe": "6d01f66b5678c250a4630133c253bb775b10e411d4a0a42857d29a5f53038cc5"
+          },
+          "test/program_inputs.xl": {
+            "source": "39930e0c2b55841cc494f581412fadbfa8ab84d60f5cf087f71a8274516a2e2b",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "8904d7fbd2ca001f5b7bb79cbe8a010a6ee517e5156447e4afa10684f4f970a2",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "8904d7fbd2ca001f5b7bb79cbe8a010a6ee517e5156447e4afa10684f4f970a2",
+            "exe": "19bfc9cf7066f7e91434bc1bdf6e83ffdab44cf7dc48b259b8f0842e3af8a857"
+          },
+          "test/program_input_errors.xl": {
+            "source": "7cb695643cbe1b465b60d5694b87c1384e20053c4ee33562e6f50bc652805e9d",
+            "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+            "jit": "629f47532c8e998d67e09a0613f33c09fb0388cc87133b1e3c81ca694f6f64dd",
+            "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "aot": "629f47532c8e998d67e09a0613f33c09fb0388cc87133b1e3c81ca694f6f64dd",
+            "exe": "6b0bc5c54f3ae06022b88bb120a668108d6c56c90e35a80df1f9c7bfc46e412b"
+          }
+        },
+        "api": {
+          "commands": 2975,
+          "argument_slots": 9821,
+          "constants": 5636,
+          "version_fields": 19,
+          "api": "gl:compatibility=4.6",
+          "loaders": [
+            "GLADloadfunc",
+            "GLADuserptrloadfunc"
+          ],
+          "fixture": "typed test entry points, no real driver",
+          "tested_versions": [
+            "3.3",
+            "4.0",
+            "4.1",
+            "4.2",
+            "4.3",
+            "4.4",
+            "4.5",
+            "4.6"
+          ],
+          "check": true,
+          "jit": true,
+          "standalone_aot": true,
+          "inputs": {
+            "include/glad/gl.h": "9374ed77a2a453c06c28decee908e3f653056526212c8fc29e714db29c3975ac",
+            "xlang.package.json": "f23d8ad03c3b9939317fb1904e91558144cdebfbd6959c6a0e48baee042f628d",
+            "src/core.xl": "8600711dd51ec6f33c62eaeed6bc79a4a7b689083b6be5a3758f128cbba00c73",
+            "src/glad.xl": "f9b9abe4a08332ec5c584ee649a92277decf43c63db8945e60ff8ad8e65a85be",
+            "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+            "native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "native/xlang_glad.dll": "41f8db5ffc238b659df4ae9d10854cbd1184271cb7a1830e33f07c839f2487a4"
+          }
+        },
+        "extensionCount": 619,
+        "inventory": {
+          "commands": 2975,
+          "optional": 1908,
+          "multiple_providers": 564,
+          "rows_sha256": "683ad36502dcb02e1fb57be4bc22f70e5af44a787a4ee4464fc83fb6d8f8673b",
+          "core_reference_sha256": "2fca8059da2bcfd85212603196d2d102ad064bd2a31b3d9f50105408b25d031b",
+          "gl_c_sha256": "a377e6f28ba0dd5ffaa994572322875e7c432453367adc9d377daf9007dd8bb9",
+          "check": true,
+          "jit": true,
+          "standalone_aot": true,
+          "inputs": {
+            "xlang.package.json": "f23d8ad03c3b9939317fb1904e91558144cdebfbd6959c6a0e48baee042f628d",
+            "src/core.xl": "8600711dd51ec6f33c62eaeed6bc79a4a7b689083b6be5a3758f128cbba00c73",
+            "src/glad.xl": "f9b9abe4a08332ec5c584ee649a92277decf43c63db8945e60ff8ad8e65a85be",
+            "src/memory.xl": "a770b7ae31001618be9702b530b7f7d9579d40e7ebb4a7bca1dbf6c55d75d820",
+            "native/glfw3.dll": "534ab15c88593f5846f819a6cf9b32b3592477bf40ca207188efe08a90c5b270",
+            "native/xlang_glad.dll": "41f8db5ffc238b659df4ae9d10854cbd1184271cb7a1830e33f07c839f2487a4"
+          }
+        }
+      },
+      "behavior": [
+        "The uniform block tests compared named block members with the program-wide active uniforms, then checked offsets, array stride, both matrix layouts, changed bindings, lifetime and aggregate budgets.",
+        "The station palette was uploaded at the reported offsets. Both sampled pixels matched the expected green and red colours in real GLFW windows on an isolated Windows desktop."
+      ],
+      "howToRepeat": "Stage GLAD 2.0.8 MX compatibility 4.6 with all extensions and GLFW 3.5.1. Run the GLAD main, inventory and typed API suites and debug_queue_test.c on a desktop with OpenGL 3.3 or newer.",
+      "limitations": [
+        "The typed fixture does not execute every extension on hardware. Linux 2.16.0 is pending."
+      ]
+    }
+  },
+  "localFilesSha256": {
+    "E:/xlang-ext15-20261221/continuation25/gl216a-frozen.json": "b7f32c2321be3d48e07128d85ad26e36f5f706cff08e891f4c5592ec258a7d6b",
+    "E:/xlang-ext15-20261221/continuation25/gl216a-main.json": "a9d9667db91913c32af8d034452c888d5fdec0aad6e031f872c8212e1dbe5abf",
+    "E:/xlang-ext15-20261221/continuation25/gl216a-api.json": "ac8849bfac756211a829293d7b1d4c4b8d4748c7e0ef3c2333e79d43383d3134",
+    "E:/xlang-ext15-20261221/continuation25/gl216a-inventory.json": "d120908326d7c9ef233d1b937a50a3cedf4c2fe0b6e7720156c9a663b3d94121",
+    "E:/xlang-ext15-20261221/continuation25/gl216/focus1/proof.json": "6ba7a23d769de557a1925202257f3d13d83790dd142758ed5eca3cdc6beef49e",
+    "E:/xlang-ext15-20261221/continuation25/gl216/unit.log": "f56f9f47e9321891cee1fbce73964773c0967ba1d77c898f61d2f149176811bf",
+    "E:/xlang-ext15-20261221/continuation25/gl216/desktop.out": "4bdabfef524c2db28e686bec4afd93c7758860c05e2415d43fdca5f26337ecf7",
+    "E:/xlang-ext15-20261221/continuation25/gl216/run216.py": "f223f3dc0dcf174c3988d353168a7876aec5ae24a7995d47aca37897afef862a",
+    "E:/xlang-ext15-20261221/continuation25/gl216/native-O1.log": "cf57a11e3bdc39f8ae64713011e341fe6d11e65126efb001bbab1d398abd2179",
+    "E:/xlang-ext15-20261221/continuation25/gl216/native-O2.log": "cf57a11e3bdc39f8ae64713011e341fe6d11e65126efb001bbab1d398abd2179"
+  }
+}
