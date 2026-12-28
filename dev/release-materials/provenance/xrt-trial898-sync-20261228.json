@@ -1,0 +1,163 @@
+{
+  "platform": "Windows x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "feature": "xl6SyncCallbackBeginDirectV1",
+  "trial": {
+    "zip": "xlang-xrt25-windows-x64-898-sync.zip",
+    "sha256": "330fc03089da8d78fef0af0cd88cdca5907bb36415eff6e855776244f8c083a5",
+    "bytes": 38269146,
+    "files": 1983,
+    "runtimeSha256": "884369143b3a96b7eb4ea7f04e7c65f09bf4650088532f66dae7f982da9e9bed",
+    "tree": {
+      "runtimeSha256": "884369143b3a96b7eb4ea7f04e7c65f09bf4650088532f66dae7f982da9e9bed",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1968,
+      "guide": {
+        "programs": 898,
+        "support": 12,
+        "multiFile": 109
+      }
+    },
+    "guide": {
+      "programs": 898,
+      "support": 12,
+      "multiFile": 109
+    },
+    "notices": {
+      "LICENSE": "818317f97b0d86350fc4c28c6ffb91581271f6bb0d0ed09dc8c49f2f9d7bdb77",
+      "LICENSES/GPL-2.0.txt": "498d32907f132c2cd7d3ae269f304aed87156293f63e724b83d9f62ed787d55a",
+      "THIRD_PARTY_NOTICES.md": "f07bcf4d0f3be573a5c9f3fd662c5d77315b4db3468fe870d7fdb616f517655a",
+      "lib/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/COPYING": "9b183e7f0356c398cc0a65c4a2d2cd56f2149a8e244264c4d26ac59e9dada3e8",
+      "notices/tcc/GPL-2.0.txt": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+      "notices/tcc/XLANG-LICENSE-NOTICE.md": "5aaae5e13c12aaaa0acfccda2663175b92bd1f45dedde7288b1748976c874967"
+    }
+  },
+  "review": {
+    "runtimeSha256": "884369143b3a96b7eb4ea7f04e7c65f09bf4650088532f66dae7f982da9e9bed",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1968,
+    "checkedFiles": 910,
+    "guide": {
+      "programs": 898,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "jitCases": [
+    "extlibs/xacme/examples/find_provider.xl",
+    "extlibs/xhttp-server/examples/observe_connection.xl",
+    "extlibs/xhttp/examples/edit_request_fields.xl",
+    "extlibs/xhttp/examples/form_in_place.xl",
+    "extlibs/xhttp/examples/query_buffer.xl",
+    "extlibs/xhttp/examples/query_mixed_fields.xl",
+    "extlibs/xhttp/examples/query_snapshot.xl",
+    "extlibs/xhttp/examples/query_values.xl",
+    "extlibs/xhttp/examples/read_query_snapshot.xl",
+    "extlibs/xhttp/examples/refresh_query_snapshot.xl",
+    "extlibs/xhttp/examples/reuse_query_snapshot.xl",
+    "extlibs/xllm-session/examples/borrow_messages.xl",
+    "extlibs/xllm-session/examples/compact_gain.xl",
+    "extlibs/xllm-session/examples/reuse_config.xl",
+    "extlibs/xllm-session/examples/round_limit.xl",
+    "extlibs/xllm-session/examples/state_buffer.xl",
+    "extlibs/xllm-session/examples/tool_pause.xl",
+    "extlibs/xllm-session/examples/watch_rounds.xl",
+    "extlibs/xllm/examples/client_defaults.xl",
+    "extlibs/xllm/examples/reuse_message.xl",
+    "extlibs/xllm/examples/stream_receipt.xl",
+    "extlibs/xmail/examples/list_part_ranges.xl",
+    "extlibs/xmail/examples/locate_part.xl",
+    "extlibs/xmqtt/examples/copy_publish_payload.xl",
+    "extlibs/xmqtt/examples/inspect_publish_payload.xl",
+    "extlibs/xoauth2/examples/choose_scope.xl",
+    "extlibs/xrudp/examples/endpoint_chunks.xl",
+    "extlibs/xwork/examples/reconnect_model.xl",
+    "extlibs/xwork/examples/recover_draft.xl",
+    "extlibs/xws-client/examples/attach_upgraded_stream.xl",
+    "extlibs/xws-client/examples/check_subprotocol.xl",
+    "extlibs/xws-client/examples/connect_synchronously.xl",
+    "extlibs/xws-client/examples/inspect_result.xl",
+    "extlibs/xws-group/examples/inspect_results.xl",
+    "extlibs/xws-server/examples/await_upgrade.xl",
+    "extlibs/xws-server/examples/check_subprotocol.xl",
+    "extlibs/xws-server/examples/route_by_room.xl"
+  ],
+  "standaloneCases": [
+    "extlibs/xws-client/examples/attach_upgraded_stream.xl",
+    "extlibs/xws-client/examples/check_subprotocol.xl",
+    "extlibs/xws-server/examples/await_upgrade.xl",
+    "extlibs/xws-server/examples/check_subprotocol.xl",
+    "extlibs/xws-server/examples/route_by_room.xl"
+  ],
+  "abi": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2372,
+      "fields": 5375,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1190
+    },
+    "excluded": {}
+  },
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "catalog": {
+    "programs": 898,
+    "support": 12,
+    "multiFile": 109,
+    "entries": 16299,
+    "catalogSha256": "40cfa4b7fe3fe69b251697a560602adfb1b6a072c5fa5702e0f19663914ac365",
+    "guideSha256": "f92cf4f104e47cf00a43ee31a319d431b0f662e573ecfccf58728fce638ea49a",
+    "extlibsSha256": "397310af8073c0882997e9b3fab5489ce3cc98f03fa53c7b1ca3e89fbfdc133d"
+  },
+  "lessons": 48,
+  "scope": "Isolated Windows trial, not installed. Selective execution with the complete guide and 910 checks. Fresh 898-program execution and timing tracked separately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "kit674/kit/report.json": "7dbd5677903b24c7c368bd4cba014660ef8a4be4540481243e0bb1c967bc4e82",
+    "kit674/stage/report.json": "e609723f6d99ccc0f2693278890ce967fb747c16fe1cf13904040b9d6009a2bf",
+    "kit674/buildkit.py": "459a23ffe4d1853a866de46ab0e0cde80c678a571f9db3f291c35fc640d0d79f",
+    "kit674/catalog.py": "b88bd4f010baf631dbdf98f9b9def6b68de1076f3754267220bd9bb671824937",
+    "kit674/catalog1-pin.json": "6dc39d5b02d8ad2b89c738ec1b4d6035c02d314313e084894961cc99609ca3d1",
+    "kit674/catalog1-catalog/commands.json": "40cfa4b7fe3fe69b251697a560602adfb1b6a072c5fa5702e0f19663914ac365",
+    "kit674/catalog1.log": "1d5c34caf83a3068f18d688d5cae73b645fe7cdea0ec35ffdadb74ed4a076787",
+    "kit674/catalog1-catalog/frontend/build-report.json": "45b68d9c16dfb0f0c4ba8e2b474e2d9cfd96685f2be25fe96c8e284c2d5d9389",
+    "kit674/nbrowser1.json": "62fd852bcf7abe500b96b0d23848d165a091a154f8519a0fc3dd93b045a1085f",
+    "kit674/ntrial1-step.log": "61948591f10ef79676aff4e9009f391a7147fa242b22550dba47da0a1e159313",
+    "kit674/nbrowser1-next-step.log": "a7ea7edcf7fc5ea79ed4a6f302d3ebee7f49f9cd76cdeba76e65c12c5b58a713",
+    "kit674/nbrowser1-step.log": "f36eff53fe8149f9cefacc65e9b287fef8ccd1ea75cf07327d098acde92236e6",
+    "kit674/portable1.err": "69f604f4886447b54a52d1ddd07dd2f090171a7841b4bc0eb9c5134656dc57d0",
+    "kit674/sdk.json": "9925c3a977837046f2fa875ee47f909d24883eeaeb4b89b105ffae6c7780c097",
+    "kit674/browser5.py": "8ec15edddbf1573c921a9787fb079a18c5127e5decc09bf4a710638bf555d166",
+    "kit674/pack3.py": "1377bbbac138c335a6007155a73573b9ff9d3ef0cf9df8501d99a308e1739a42",
+    "kit674/extra.py": "a19b363607ae584a589e6b186e31652c6885387e1350cfb5ef97365f2415039a",
+    "kit674/extra1/report.json": "19513ccc08986a8b3c43e18e261dbdd26fba4d925591cdda420b868d1c1b5c9c",
+    "kit674/combined1/passed.json": "0176d37f736a13aef0f036efe922b6e61ac52fae672869e04ae4fac582c70321",
+    "kit674/abi1.json": "bf3b766633c132e24e981c27931208bc2aed5882c77c1e0b4d550ced409e1c8e",
+    "kit674/ntrial1/trial.json": "2a90b65d7b5a54879f8d7a53737f3bff2cc856726951f8a6668dc66169ea6f17",
+    "kit674/ntrial1/inputs.json": "ceae982810fd56e74c2c82baf005895648ae0ecf6266acfb0703ad8ae711f0c0",
+    "kit674/portable2.log": "e268a354b30d985d80dab68ca50ce4eb03119bfecb1d7b3dd866fbf8032eb445",
+    "kit674/review898.log": "ceb77ff018ca5d71b84f5dbd67ea60e7252694c30c7103ed703974f3c2528139",
+    "kit674/portable.py": "9663b1b2927c0f81a17b4cc7249c3504f2cd0dc1a4fb0144c3cf3ac1174121cd",
+    "kit674/kit1.log": "735aee39f2557faa0732e40105e27345458f08195de3a1198b30f86a15e658d1",
+    "kit674/xlang-xrt25-windows-x64-898-sync.zip": "330fc03089da8d78fef0af0cd88cdca5907bb36415eff6e855776244f8c083a5",
+    "kit674/xrt25-898.html": "f92cf4f104e47cf00a43ee31a319d431b0f662e573ecfccf58728fce638ea49a",
+    "direct641/build3-sdk.json": "3d857ed9be5d2b332e100fbc3e9c35a862235df6a563caa3651beaa9c69f8199"
+  },
+  "sourceSha256": {}
+}
