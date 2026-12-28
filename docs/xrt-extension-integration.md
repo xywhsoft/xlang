@@ -6,6 +6,8 @@
 
 ### Windows 900 试用版
 
+[联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
+
 [Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xlang-xrt25-windows-x64-900-sync.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xrt25-900.html) · [归档和运行记录](#2026-12-29-windows-900-试用包)
 
 解压到新目录后打开 `xrt25-900.html`，搜索 `HttpClient.scoped`。在解压目录中运行下面的命令，程序在本机提交请求，等回调返回后再读取响应，输出 `after scope 204`。
@@ -9122,3 +9124,11 @@ XHTTP 的 100 个程序与 XWS-Server 的 8 个程序均通过 JIT 和独立运�
 Windows x64 试用包包含 25 个扩展包、900 个独立范例、12 个辅助源码文件和 48 节短课。912 份源码均通过编译检查。上一版的 911 个文件未变，新范例为 `scoped_request.xl`。手册收录 16,310 条语言声明，新增两个 `HttpClient.scoped` 重载与 `HttpScopedClient` 类型别名。109 个多文件范例可按组下载。
 
 使用独立清单逐项核对 ZIP 的 1,985 个文件，在带中文和空格的目录解压后运行 39 个 JIT 范例。另从手册中提取新范例，核对构建输入以及 JIT 和独立程序的输出。压缩包 SHA-256 为 `e42412ea82e7b80828b4a55d78a833d7560e382ceff3e672fe88158fb8c8edb5`。正式运行目录保持原样。
+
+## 2026-12-29 Windows 900 版联合导入和模块卸载
+
+[检查记录](../dev/release-materials/provenance/xrt-stage900-sync-20261229.json) · [对应试用包](#windows-900-试用版)
+
+单个消费者同时导入 25 个扩展包，验证 JIT、独立程序、24 个静态归档与同步回调入口。25 个静态链接和 25 个动态链接的消费者模块分别连续执行两次，输出一致，并验证消费者与选定依赖已经物理卸载。
+
+组包结果包含 100 个 XHTTP 范例、20 个 XHTTP-Client 范例和 38 个 WebSocket 范例。此处的测试对象是 25 包的联合导入与模块消费者。逐个范例的运行结果另记。
