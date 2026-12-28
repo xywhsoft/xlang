@@ -23,12 +23,12 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 2
+WORKLOAD_VERSION = 3
 
 # Scenarios are reviewed together with each program's argument parser. A single
 # scenario uses the original two-argument driver (implementation and count).
 CASES = {
-    "xacme": Case("workload", ("count", "id")),
+    "xacme": Case("workload", ("count", "id", "index", "missing")),
     "xcron": Case("workload", ("compile", "match")),
     "xhttp": Case("query", ("direct", "match", "snapshot", "snapshot_cursor",
                             "snapshot_text", "snapshot_match",
@@ -36,7 +36,7 @@ CASES = {
                             "buffer", "snapshot_buffer", "clone_buffer", "reuse_buffer"), "query_reference"),
     "xhttp-client": Case("client_workload", ("open", "open-tls", "stats"), "client_reference", HTTP[:-1]),
     "xhttp-policy": Case("guard_workload", ("replay", "cache"), "guard_reference", ("xhttp",)),
-    "xhttp-server": Case("retained_workload", ("state", "retain"), "retained_reference", ("xhttp",)),
+    "xhttp-server": Case("retained_workload", ("state", "retain", "status"), "retained_reference", ("xhttp",)),
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xjwt": Case("workload", ("verify", "header")),
     "xllm": Case("workload", ("text", "message", "messageReset", "messageResetText")),
@@ -61,13 +61,16 @@ CASES = {
 
 
 def workload_catalog(version):
-    """Use the recorded selection when checking runs from before session reuse."""
-    if type(version) is not int or version not in (1, WORKLOAD_VERSION):
+    """Select the scenario list recorded with each set of raw samples."""
+    if type(version) is not int or version not in (1, 2, WORKLOAD_VERSION):
         raise ValueError(f"unknown XRT workload version {version}")
+    catalog = CASES.copy()
+    if version < 3:
+        catalog["xacme"] = replace(CASES["xacme"], scenarios=("count", "id"))
+        catalog["xhttp-server"] = replace(CASES["xhttp-server"], scenarios=("state", "retain"))
     if version == 1:
-        original = replace(CASES["xllm-session"], scenarios=("state", "configOwner"))
-        return {**CASES, "xllm-session": original}
-    return CASES
+        catalog["xllm-session"] = replace(CASES["xllm-session"], scenarios=("state", "configOwner"))
+    return catalog
 
 
 def selection(names, linkage):

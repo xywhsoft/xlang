@@ -33,7 +33,7 @@ class PairedBenchTests(unittest.TestCase):
                 self.assertTrue((root / file).is_file(), (name, file))
 
     def test_session_reuse_preserves_the_legacy_measurements(self):
-        current = bench.workload_catalog(bench.WORKLOAD_VERSION)
+        current = bench.workload_catalog(2)
         legacy = bench.workload_catalog(1)
         changed = {k for k in current if current[k] != legacy[k]}
         self.assertEqual(changed, {"xllm-session"})
@@ -45,6 +45,22 @@ class PairedBenchTests(unittest.TestCase):
         program = source.read_text(encoding="utf8")
         for key in session.scenarios:
             self.assertEqual(program.count(f'if name == "{key}" then mode = '), 1)
+
+    def test_provider_and_slot_measurements_preserve_both_earlier_catalogs(self):
+        current = bench.workload_catalog(bench.WORKLOAD_VERSION)
+        self.assertEqual(current["xacme"].scenarios, ("count", "id", "index", "missing"))
+        self.assertEqual(current["xhttp-server"].scenarios, ("state", "retain", "status"))
+        for version in (1, 2):
+            old = bench.workload_catalog(version)
+            self.assertEqual(old["xacme"].scenarios, ("count", "id"))
+            self.assertEqual(old["xhttp-server"].scenarios, ("state", "retain"))
+        for key, condition in (("xacme", 'name == "{}"'), ("xhttp-server", 'args[3] == "{}"')):
+            case = current[key]
+            driver = bench.BINDINGS / key / "bench" / (case.source + ".xl")
+            program = driver.read_text(encoding="utf8")
+            for scenario in case.scenarios:
+                self.assertIn(condition.format(scenario), program)
+        self.assertEqual(bench.CASES, current)
 
     def test_selection(self):
         self.assertEqual(bench.selection(["xws", "xacme"], "dynamic"),

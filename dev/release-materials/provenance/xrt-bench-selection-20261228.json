@@ -1,0 +1,86 @@
+{
+  "scope": "Benchmark selection and compatibility, no performance or delivery claims.",
+  "history": {
+    "bench-892-20261228": {
+      "scenarios": 158,
+      "version": 1,
+      "trial": "xrt-trial892-20261228.json",
+      "packages": 25
+    },
+    "bench-892-reuse-20261228": {
+      "scenarios": 162,
+      "version": 2,
+      "trial": "xrt-trial892-20261228.json",
+      "packages": 25
+    },
+    "bench-893-20261228": {
+      "scenarios": 162,
+      "version": 2,
+      "trial": "xrt-trial893-20261228.json",
+      "packages": 25
+    },
+    "new": [
+      "xacme/resident/index",
+      "xacme/resident/missing",
+      "xhttp-server/dynamic/status",
+      "xhttp-server/static/status"
+    ],
+    "programs": {
+      "xacme": 9,
+      "xcron": 12,
+      "xhttp": 98,
+      "xhttp-client": 19,
+      "xhttp-policy": 25,
+      "xhttp-server": 51,
+      "ximap": 29,
+      "xjwt": 10,
+      "xllm": 57,
+      "xllm-session": 71,
+      "xmail": 30,
+      "xmqtt": 48,
+      "xoauth2": 12,
+      "xpop3": 13,
+      "xredis": 40,
+      "xrpc": 21,
+      "xrudp": 35,
+      "xsmtp": 14,
+      "xssh": 146,
+      "xtp": 27,
+      "xwork": 92,
+      "xws": 14,
+      "xws-client": 7,
+      "xws-group": 8,
+      "xws-server": 7
+    },
+    "tools": {
+      "check_xrt_bench.py": "b49f1de40360850210c2295fc348f2920391e2019608a2ae7f8788366a28de19",
+      "test_check_xrt_bench.py": "a7dad42ca053aa2933b96f438e136cbf7570eaf9948d0590401d6c3f478f42bb",
+      "test_check_xrt_progress.py": "529613b41656d71406a8c3bbd2c7efc80d1818d0760d5cfe8ad50c7de962f402"
+    }
+  },
+  "version": 3,
+  "groups": 166,
+  "packages": 25,
+  "images": 49,
+  "unitTests": 363,
+  "combinedTests": 367,
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "suite609/qualify.py": "2bd09c977e39c9faa1edfa2d89a51c214df044ab6cb3c1d2b1d7eb6f4758c1ac",
+    "suite609/history1.json": "77ea9287dd3d5e413901e04910443e279a0d2a958a49d98b5f5a2d253d28c9e2",
+    "suite609/history1.log": "8e3138a85cd31af3f0d8ccfeb1b02117abd3b3d70c82ee11dae0ea96da71ae2a",
+    "suite609/tests3-audit.json": "6c19684211746001416b709181a31f2e331166bf4b51cd323fc96e38501b466d",
+    "suite609/tests3.log": "e32a91f573eae689cc5ff2a25397507f7e0e5b64b66a344fb2feb5d5123baa06",
+    "suite609/tests3.json": "5a494b6b17c2431b24280a007ad04defa02a9e5dfb408cd500c9949959a22cf2",
+    "suite609/unit.py": "d2ed7481bbb1d8656e6d369ef6d401278c30100c7e50f8edf099e6bc04d4c793",
+    "validate614/info.json": "0e7871f85db82949228704ee420160528e741b0e83da9f62f6fa04c7e67d77b9",
+    "validate614/unit3.json": "b9b615470b6e2acafec29fbbd1c148681d61e1d0128f6f0555dc5f630d3f78b9",
+    "validate614/unit3.log": "cbf1e37bbd67595b66c147fa60e9fbc418099b6c5879c498f9a8116dd0c088fb",
+    "validate614/unit3-audit.json": "6c19684211746001416b709181a31f2e331166bf4b51cd323fc96e38501b466d"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "b49f1de40360850210c2295fc348f2920391e2019608a2ae7f8788366a28de19",
+    "tools/test_check_xrt_bench.py": "a7dad42ca053aa2933b96f438e136cbf7570eaf9948d0590401d6c3f478f42bb",
+    "tools/test_check_xrt_progress.py": "529613b41656d71406a8c3bbd2c7efc80d1818d0760d5cfe8ad50c7de962f402"
+  }
+}

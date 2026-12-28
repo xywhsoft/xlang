@@ -11,7 +11,17 @@ class ProgressTests(unittest.TestCase):
                                             for mode in ("static", "dynamic")
                                             for key in ("stateBuffer", "configReset")})
         self.assertFalse(legacy - current)
-        for version in (0, -1, 3, False, True, "2", None):
+
+    def test_provider_is_resident_and_server_uses_both_linkages(self):
+        previous = progress.benchmark_workloads({"workloadVersion": 2})
+        current = progress.benchmark_workloads({"workloadVersion": 3})
+        self.assertEqual(current - previous, {"xacme/resident/index", "xacme/resident/missing",
+                                               "xhttp-server/static/status", "xhttp-server/dynamic/status"})
+        self.assertFalse(previous - current)
+        self.assertEqual(len(current), 166)
+
+    def test_invalid_workload_versions(self):
+        for version in (0, -1, 4, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
                 progress.benchmark_workloads({"workloadVersion": version})
 
