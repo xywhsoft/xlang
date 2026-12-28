@@ -676,6 +676,12 @@ Windows 使用 MariaDB Connector/C 3.4.11，Linux 使用 3.4.9。首次 Linux �
 
 Windows 使用 libpq 18.7，Linux 使用 libpq 18.6，两端分别连接隔离的 PostgreSQL 18.6 服务。Linux 在无网卡的 QEMU 虚拟机内运行，额外验证了 glibc 分配失败。OAuth 使用测试验证器，未接入外部身份提供商或 GSS 服务。
 
+## 2026-12-28 第三十七批本地候选包
+
+[第三十七批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261228-37.json)对应 Windows 1,129 项、Linux 1,127 项。MySQL 更新到 2.30.0，另外 14 个库与第三十六批逐文件相同。每端包含 388 个范例和 403 个有效本地链接。两次组装的同平台 ZIP、文件索引和验收清单逐字节一致。归档保存在 `E:/xlang-ext15-20261221/candidates-20261228-37/`。
+
+Windows 合并目录的 388 个范例均通过静态检查。15 个库共 222 个离线范例通过 JIT 和独立 AOT，新增 MySQL [标签工单](../lib/bindings/mysql/examples/label_workers.xl)。运行后再次校验了归档。Linux 合并包采用逐库验收结果。USB 范例中 Windows 的 7 个和 Linux 的 6 个只通过模拟设备测试，Linux 存储查询另用 QEMU 验证。未验收实体硬件，未替换安装目录或对外发布。
+
 ## 2026-12-28 第三十六批本地候选包
 
 [第三十六批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261228-36.json)对应 Windows 1,120 项、Linux 1,118 项。Sciter 更新到 2.43.1，另外 14 个库与第三十五批逐文件相同。每端有 385 个范例和 400 个有效本地链接。两次组装的同平台 ZIP、文件索引和验收清单逐字节一致，文件保存在 `E:/xlang-ext15-20261221/candidates-20261228-36/`。
