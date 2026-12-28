@@ -9090,3 +9090,9 @@ Windows 的源码包和原生包三种链接选择均通过一个范例与两组
 [执行证据](../dev/release-materials/provenance/xrt-targets899b-20261229.json) · [试用包版本](../dev/release-materials/provenance/xrt-trial899b-sync-20261229.json)
 
 XHTTP 的 100 个程序与 XWS-Server 的 8 个程序均通过 JIT 和独立运行，覆盖查询快照的 `matchesAt`。108 个构建映像的摘要互不相同，275 个包内输入与试用包一致。另核对了 3 个 Windows 系统文件。其余 23 个包另行验证。
+
+## 2026-12-29 Windows 两套 896 版完整执行
+
+[两套执行记录和输入摘要](../dev/release-materials/provenance/xrt-runs896-both-20261229.json) · [初版](../dev/release-materials/provenance/xrt-trial896-20261228.json) · [同步回调版](../dev/release-materials/provenance/xrt-trial896-sync-20261228.json)
+
+两套历史版本分别跑完 25 包的 896 个独立范例，每套均重新执行 896 次 JIT、构建并运行 896 个独立程序。每套的 896 个独立映像摘要互不相同。两个版本的所有输出逐项一致，也符合范例预期。每套均核验 1,679 个包内输入与 3 个系统库。这里验证的是程序行为与构建来源，分配次数另看性能对照。
