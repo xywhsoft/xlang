@@ -47,6 +47,8 @@
 
 ### Windows 891 试用版
 
+[全量运行结果](#2026-12-28-windows-891-全量运行)
+
 [Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/guide593/xlang-xrt25-windows-x64-891-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/guide593/xrt25-891.html) · [核验记录](#2026-12-28-windows-891-试用包) · [模块和迁移](#2026-12-28-windows-891-的模块和旧包迁移) · [性能对照](#2026-12-28-windows-891-版的-158-组性能对照) · [模型包迁移指南](xrt-model-4-migration.md)
 
 [IDE 本机预览说明](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor594/preview/README.md) · [可编辑的范例](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor594/preview/lessons) · [IDE 运行结果](#2026-12-28-windows-891-的-ide-预览)
@@ -8220,3 +8222,11 @@ Linux 在无外部网络的 QEMU 客户机中运行，耗时只适合同环境�
 每版都实际观察到 43 个上游函数中的 42 个。查询范例调用服务商数量接口 10 次、标识接口 8 次。[语言层](../lib/bindings/xacme/src/xacme.xl)的 `Client.Issue()` 将备用链选项设为假，通过[常驻组件](../src/runtime/xl6_xacme.c)调用 `xrtAcmeClientIssueEx`。短入口 `xrtAcmeClientIssue` 的调用计数仍为零。证书流程使用本地模拟服务。
 
 [链接修复和两次采集记录](../dev/release-materials/provenance/xrt-acme-profile-link-20261228.json)
+
+## 2026-12-28 Windows 891 全量运行
+
+[分包统计与核验记录](../dev/release-materials/provenance/xrt-runs891-20261228.json) · [试用包与手册](#windows-891-试用版)
+
+25 个包中的 891 个独立范例在 Windows 上全部通过 JIT 和独立编译运行，两份输出均与预期一致。未复用旧批次的运行结果。另核对了每个独立程序的输入清单、产物摘要和对应范例，涉及 1,673 个文件和 3 个系统库。
+
+[XLLM 流式回执](../lib/bindings/xllm/examples/stream_receipt.xl)在本机服务返回 HTTP 200 且内容中断时输出 `local.42 200 unfinished`。[XWORK 草稿恢复](../lib/bindings/xwork/examples/recover_draft.xl)验证重新生成后的结果 `complete 2 1`。这两项均使用本地数据。
