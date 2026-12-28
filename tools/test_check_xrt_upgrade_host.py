@@ -2,12 +2,13 @@
 
 import json
 import os
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xrt_upgrade import check_host, digest
+from check_xrt_upgrade import acme_runtime_symbols, check_host, digest
 
 
 class HostRequirementsTests(unittest.TestCase):
@@ -53,6 +54,53 @@ class HostRequirementsTests(unittest.TestCase):
         self.exports.return_value = ["dynamic"]
         with self.assertRaisesRegex(ValueError, r"common \(api\)"):
             self.check()
+
+    def test_acme_declarations_match_the_resident_registry(self):
+        root = Path(__file__).resolve().parents[1]
+        source = root / "lib/bindings/xacme"
+        package = json.loads((source / "xlang.package.json").read_bytes())
+        registry = (root / "src/runtime/xl6_xacme_symbols.inc").read_text(encoding="utf8")
+        resident = set(re.findall(r"(?m)^XL6_TEXT_EXPORT\((\w+),\s*XACME\)", registry))
+        self.assertTrue(resident)
+        self.assertEqual(acme_runtime_symbols(source, package["artifact"]),
+                         resident | {"xl6ForeignDataSnapshotV1", "xrtFree"})
+
+    def test_acme_needs_the_symbols_of_the_installed_binding(self):
+        base = self.packages / "xacme"
+        base.mkdir()
+        main = base / "xlang.package.json"
+        artifact = dict(kind="source", xlSources=["provider.xl", "store.xl"], runtimeSymbols=["common"])
+        main.write_text(json.dumps(dict(name="xacme", artifact=artifact)), encoding="utf8")
+        provider = base / "provider.xl"
+        old = ('// extern "ignored" func Removed()\n'
+               'extern "IgnoredType" class Holder\n'
+               '    private extern "make" create()\n'
+               '    extern "drop" @no_raise destroy()\n'
+               '    extern "readId" get Id() as string\n'
+               'end\n')
+        provider.write_text(old, encoding="utf-8-sig")
+        (base / "store.xl").write_text('static extern "store" @owned func Load() as string\n', encoding="utf8")
+        self.exports.return_value = ["common", "make", "drop", "readId", "store"]
+        host = check_host(self.sdk, self.packages, {"xacme"}, {})
+        self.assertEqual(host["runtimeSymbols"], {key: ["xacme"] for key in self.exports.return_value})
+        lookup = "xl6AcmeProviderIndexV1"
+        provider.write_text(old + f'extern "{lookup}" func Find(string name) as int\n', encoding="utf8")
+        with self.assertRaisesRegex(ValueError, r"missing runtime exports xl6AcmeProviderIndexV1 \(xacme\)"):
+            check_host(self.sdk, self.packages, {"xacme"}, {})
+        self.exports.return_value.append(lookup)
+        host = check_host(self.sdk, self.packages, {"xacme"}, {})
+        self.assertEqual(host["runtimeSymbols"][lookup], ["xacme"])
+
+    def test_acme_requires_readable_binding_declarations(self):
+        base = self.packages / "xacme"
+        base.mkdir()
+        (base / "empty.xl").write_text("// no imports\n", encoding="utf8")
+        for sources in ([], "empty.xl", ["empty.xl"], ["../api.xl"], ["missing.xl"]):
+            with self.subTest(sources=sources), self.assertRaises(ValueError):
+                artifact = dict(kind="source", xlSources=sources)
+                (base / "xlang.package.json").write_text(
+                    json.dumps(dict(name="xacme", artifact=artifact)), encoding="utf8")
+                check_host(self.sdk, self.packages, {"xacme"}, {})
 
     def test_reports_missing_symbols_and_header_mismatch_together(self):
         self.exports.return_value = ["common"]

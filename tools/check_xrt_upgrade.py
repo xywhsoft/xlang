@@ -4,6 +4,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -86,6 +87,23 @@ def check_combined(xl, packages, out, timeout, native_sdks):
     return result
 
 
+def acme_runtime_symbols(root, artifact):
+    """Read the installed XACME declarations, including private constructors and drops."""
+    sources = artifact.get("xlSources")
+    if not isinstance(sources, list) or not sources:
+        raise ValueError("missing XACME binding sources")
+    # XACME calls the resident runtime directly. It has no native provider manifest.
+    declaration = re.compile(
+        r'(?m)^[ \t]*(?:(?:export|private|static)[ \t]+)*extern[ \t]+"([A-Za-z_]\w*)"[ \t]+'
+        r'(?:@\w+[ \t]+)*(?:func|get|set|create|destroy)\b')
+    symbols = set()
+    for path in sources:
+        symbols.update(declaration.findall(member(root, path).read_text(encoding="utf-8-sig")))
+    if not symbols:
+        raise ValueError("missing XACME resident declarations")
+    return symbols
+
+
 def check_host(sdk, packages, names, native_sdks):
     """Match both linkage manifests against the runtime that will execute the lessons."""
     platform = "win_x64" if os.name == "nt" else "linux_x64"
@@ -104,6 +122,9 @@ def check_host(sdk, packages, names, native_sdks):
         main = read(member(root, "xlang.package.json"))
         manifests = [main]
         native = main.get("native")
+        if name == "xacme":
+            for key in acme_runtime_symbols(root, main["artifact"]):
+                required.setdefault(key, set()).add(name)
         if native:
             native_count += 1
             manifests.append(read(member(root, native["variants"]["static"])))

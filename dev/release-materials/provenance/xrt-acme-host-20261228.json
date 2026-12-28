@@ -1,0 +1,205 @@
+{
+  "scope": "Preflight for the XACME source package during isolated XRT upgrades. Windows host matrix and Linux ELF dynamic exports only.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "baseline": "xrt-trial893-20261228.json",
+  "matrix": {
+    "previousHostPreviousPackage": "passed",
+    "candidateHostPreviousPackage": "passed",
+    "previousHostCandidatePackage": "rejected",
+    "candidateHostCandidatePackage": "passed"
+  },
+  "testsPerBinding": 25,
+  "previous": {
+    "librarySha256": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "packageSha256": "62f9d0a6953a62a62c78c90a64a40373fb2955e12055a2a55e22b2f6ee1e5600",
+    "symbols": [
+      "xl6AcmeAccountPemV1",
+      "xl6AcmeCleanupPendingV1",
+      "xl6AcmeCleanupV1",
+      "xl6AcmeClientControlV1",
+      "xl6AcmeClientCreateV1",
+      "xl6AcmeConfigCreateV1",
+      "xl6AcmeConfigEngineV1",
+      "xl6AcmeDropV1",
+      "xl6AcmeGrantRenewedV1",
+      "xl6AcmeGrantTakeV1",
+      "xl6AcmeIssueV1",
+      "xl6AcmeObtainV1",
+      "xl6AcmeProviderCallV1",
+      "xl6AcmeProviderCapsV1",
+      "xl6AcmeProviderCountV1",
+      "xl6AcmeProviderCreateV1",
+      "xl6AcmeProviderCustomV1",
+      "xl6AcmeProviderIdV1",
+      "xl6AcmeProviderRegistryIdV1",
+      "xl6AcmeProviderValidateV1",
+      "xl6AcmeStoreListDomainsV1",
+      "xl6AcmeStoreLoadV1",
+      "xl6AcmeStoreNeedRenewV1",
+      "xl6AcmeStoreSaveV1",
+      "xl6ForeignDataSnapshotV1",
+      "xrtAcmeStoreLoadAccount",
+      "xrtAcmeStoreLoadCert",
+      "xrtAcmeStoreLoadCertCa",
+      "xrtFree"
+    ]
+  },
+  "candidate": "64b0ba1a3dfbbf792101a3537b7ba07714149b248891d152067e01814c281aac",
+  "failure": "E:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\reader603\\stage\\win_x64\\xl.dll missing runtime exports xl6AcmeProviderIndexV1 (xacme)",
+  "current": {
+    "platform": "win_x64",
+    "librarySha256": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+    "sdkXrtHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "nativePackages": 0,
+    "runtimeSymbols": {
+      "xl6AcmeAccountPemV1": [
+        "xacme"
+      ],
+      "xl6AcmeCleanupPendingV1": [
+        "xacme"
+      ],
+      "xl6AcmeCleanupV1": [
+        "xacme"
+      ],
+      "xl6AcmeClientControlV1": [
+        "xacme"
+      ],
+      "xl6AcmeClientCreateV1": [
+        "xacme"
+      ],
+      "xl6AcmeConfigCreateV1": [
+        "xacme"
+      ],
+      "xl6AcmeConfigEngineV1": [
+        "xacme"
+      ],
+      "xl6AcmeDropV1": [
+        "xacme"
+      ],
+      "xl6AcmeGrantRenewedV1": [
+        "xacme"
+      ],
+      "xl6AcmeGrantTakeV1": [
+        "xacme"
+      ],
+      "xl6AcmeIssueV1": [
+        "xacme"
+      ],
+      "xl6AcmeObtainV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCallV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCapsV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCountV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCreateV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderCustomV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderIdV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderIndexV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderRegistryIdV1": [
+        "xacme"
+      ],
+      "xl6AcmeProviderValidateV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreListDomainsV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreLoadV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreNeedRenewV1": [
+        "xacme"
+      ],
+      "xl6AcmeStoreSaveV1": [
+        "xacme"
+      ],
+      "xl6ForeignDataSnapshotV1": [
+        "xacme"
+      ],
+      "xrtAcmeStoreLoadAccount": [
+        "xacme"
+      ],
+      "xrtAcmeStoreLoadCert": [
+        "xacme"
+      ],
+      "xrtAcmeStoreLoadCertCa": [
+        "xacme"
+      ],
+      "xrtFree": [
+        "xacme"
+      ]
+    }
+  },
+  "linux": {
+    "librarySha256": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+    "functionExports": 12725,
+    "matched": [
+      "xl6AcmeAccountPemV1",
+      "xl6AcmeCleanupPendingV1",
+      "xl6AcmeCleanupV1",
+      "xl6AcmeClientControlV1",
+      "xl6AcmeClientCreateV1",
+      "xl6AcmeConfigCreateV1",
+      "xl6AcmeConfigEngineV1",
+      "xl6AcmeDropV1",
+      "xl6AcmeGrantRenewedV1",
+      "xl6AcmeGrantTakeV1",
+      "xl6AcmeIssueV1",
+      "xl6AcmeObtainV1",
+      "xl6AcmeProviderCallV1",
+      "xl6AcmeProviderCapsV1",
+      "xl6AcmeProviderCountV1",
+      "xl6AcmeProviderCreateV1",
+      "xl6AcmeProviderCustomV1",
+      "xl6AcmeProviderIdV1",
+      "xl6AcmeProviderIndexV1",
+      "xl6AcmeProviderRegistryIdV1",
+      "xl6AcmeProviderValidateV1",
+      "xl6AcmeStoreListDomainsV1",
+      "xl6AcmeStoreLoadV1",
+      "xl6AcmeStoreNeedRenewV1",
+      "xl6AcmeStoreSaveV1",
+      "xl6ForeignDataSnapshotV1",
+      "xrtAcmeStoreLoadAccount",
+      "xrtAcmeStoreLoadCert",
+      "xrtAcmeStoreLoadCertCa",
+      "xrtFree"
+    ]
+  },
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "host611/verify2.py": "182889a7166d431c308e7d5f18b066bb52e0802bcc9a8c1117a32c02209c1cdd",
+    "host611/verify2.json": "b9e547e8b3ac74f840cbb6d01d42f736d141e6d7587bc0af2e21d70984d8d9b1",
+    "host611/verify2.log": "a07b2e816adfa6c695564c3df8a504c32a451cf9601360d39439f6c805a0f25e",
+    "host611/previous-test.txt": "cc13b338884f953a9505c70d51587ec85b6c13ebb05f587ea7a9d6985d0299fe",
+    "host611/proposed-test.txt": "dbc7dcdca716698187dc8144011148bdadfcee8ecd1ed78473ba0d8faba33424",
+    "reader603/stage/win_x64/xl.dll": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+    "index606/src/release/win_x64/xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+    "linux607/link1/linux_x64/libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+    "linux607/link1/proof.json": "d12b82d92f12c9670fc397acf3b4eebf07364be64c51eb5763804a44dc83d79b",
+    "match608/sourcekit/report.json": "af8878b887a656817b5f9fe72f06b4758b53502687988c0b044e13e761a06f52",
+    "match608/src/src/runtime/xl6_xacme_symbols.inc": "c04a3dda60db93ce3f8a0d38b42fbacfa36ccd415a9969a44cc8bc7c3866784f",
+    "reader603/stage/win_x64/extlibs/xacme/xlang.package.json": "838b1c163ba70c53f6c38a52ee0f27291d92ca4e02e45c0cec8fdc24f3f58690",
+    "reader603/stage/win_x64/extlibs/xacme/src/xacme.xl": "d0102214c7b33ab55865e3a719785f77482030fe2041f48460d045dce7c1f30f",
+    "match608/sourcekit/runtime/extlibs/xacme/xlang.package.json": "838b1c163ba70c53f6c38a52ee0f27291d92ca4e02e45c0cec8fdc24f3f58690",
+    "match608/sourcekit/runtime/extlibs/xacme/src/xacme.xl": "e634c5a77c547fdb57deec25cd7486011315b56eb67408ccd043a1bdabd61d40"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_upgrade.py": "d70364562e027f690cac815167957060d23ba07ffc2d5abeb9d79c40e9c362a2",
+    "tools/test_check_xrt_upgrade_host.py": "bae1a717e8402c26dc5a5832386418e1fcbc9b8b1afce237b4d73622c8b3d747"
+  }
+}
