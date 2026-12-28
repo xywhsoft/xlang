@@ -330,6 +330,33 @@ end)
   会抛出 `ValueError`，文档内容和数组下标保持不变。`appendNowUtc` 沿用当前 SDK 的系统时间
   转换限制，Windows 上处理 2038 年以后的日期请传显式值。
 
+## 观察驱动重试等待
+
+[重试预算](examples/retry_budget.xl)用临时本机监听套接字模拟一个接受连接但不回复握手的端点。驱动会在下一次扫描前等待。范例捕获选服失败，检查等待计数，再决定是否延后发货。无需启动数据库。
+
+```xlang
+client.watchDriverWaits()
+try
+    client.selectServer()
+catch RuntimeError
+    auto stats = client.driverWaits(true)
+    println(stats.calls, stats.requestedUs, stats.elapsedUs)
+finally
+    client.watchDriverWaits(false)
+end
+```
+
+只有独立客户端可安装观察器。用 `watchDriverWaits(false)` 恢复驱动默认休眠，不清除已收集的数据。反复启用或停用不会改变计数。`driverWaits()` 取得独立快照，`driverWaits(true)` 先取快照再清零，保留启用状态。读写同一客户端时应串行操作。
+
+| DriverWaitStats 字段 | 含义 |
+| --- | --- |
+| `enabled`、`calls` | 当前启用状态和已完成的驱动休眠次数 |
+| `requestedUs`、`elapsedUs`、`longestUs` | 请求总时长、单调时钟测得的总时长、最长一次实测时长，单位为微秒 |
+| `lastRequestedUs`、`lastElapsedUs` | 最近一次请求和实测时长，单位为微秒 |
+| `lastStartUnixUs` | 最近一次开始休眠时的 Unix 时间戳，单位为微秒。无记录为 0，读取时钟失败为 -1 |
+
+计数和累计时长达到 64 位有符号整数上限后保持上限。观察器调用驱动原有休眠函数，进程调度会影响实测时长。指标只覆盖通过该钩子发起的等待，不包括 DNS、套接字收发或整条命令的耗时。锁定驱动还会向同一拓扑的 OIDC 缓存传递此钩子，启用相关功能时不能仅凭计数判断执行了几次选服。连接池借出的客户端、会话和已关闭的连接会拒绝设置和读取。
+
 ## 给发货检查和队列读取设置不同的网络超时
 
 [发货前检查](examples/dispatch_probe.xl)先用 10 秒套接字超时执行 `ping`，再把超时调到 30 秒，

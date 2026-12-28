@@ -1,6 +1,8 @@
 extern "xl_mongo_open" @no_raise func _open(string uri) as point
 extern "xl_mongo_ready" @no_raise func _ready(point connection) as c_int
 extern "xl_mongo_append_handshake" @header("mongodb_binding_abi.h") @no_raise func _appendHandshake(string name, string version, string platform) as bool
+extern "xl_mongo_watch_waits" @header("mongodb_binding_abi.h") @no_raise func _watchWaits(point connection, bool enabled) as bool
+extern "xl_mongo_driver_waits" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,2,3,4,5,6,7,8) func _driverWaits(point connection, bool reset) as (c_int,int64,int64,int64,int64,int64,int64,int64)
 extern "xl_mongo_set_socket_timeout" @header("mongodb_binding_abi.h") @no_raise func _setSocketTimeout(point connection, c_int milliseconds) as bool
 extern "xl_mongo_close" @no_raise func _close(point connection)
 extern "xl_mongo_message" @no_raise func _message(point connection) as string
@@ -51,6 +53,17 @@ func _request(string database, string collection, string filter, string options)
     if database == "" or collection == "" then throw ValueError "Empty MongoDB namespace" end
     _validate(filter)
     _validate(options)
+end
+
+export class DriverWaitStats
+    bool enabled
+    int64 calls
+    int64 requestedUs
+    int64 elapsedUs
+    int64 longestUs
+    int64 lastRequestedUs
+    int64 lastElapsedUs
+    int64 lastStartUnixUs
 end
 
 export class Reply
@@ -344,6 +357,27 @@ export class Connection
         return _disableLogs(self.nativeHandle())
     end
 
+
+    func watchDriverWaits(bool enabled=true)
+        if not _watchWaits(self.nativeHandle(), enabled) then
+            throw RuntimeError "Wait observation requires a standalone MongoDB client"
+        end
+    end
+
+    func driverWaits(bool reset=false) as DriverWaitStats
+        auto result = DriverWaitStats()
+        auto state, count, requested, elapsed, longest, lastRequest, lastElapsed, started = _driverWaits(self.nativeHandle(), reset)
+        if state < 0 then throw RuntimeError "Wait observation requires a standalone MongoDB client" end
+        result.enabled = state != 0
+        result.calls = count
+        result.requestedUs = requested
+        result.elapsedUs = elapsed
+        result.longestUs = longest
+        result.lastRequestedUs = lastRequest
+        result.lastElapsedUs = lastElapsed
+        result.lastStartUnixUs = started
+        return result
+    end
 
     func setSocketTimeoutMs(int milliseconds)
         point c = self.nativeHandle()

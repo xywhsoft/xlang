@@ -83,8 +83,41 @@ static void test_reader_handoff(void)
     bson_destroy(&out);
 }
 
+static void test_driver_wait_accounting(const char *uri)
+{
+    MongoConnection *root = xl_mongo_open(uri);
+    assert(root && root->client);
+    assert(!xl_mongo_watch_waits(NULL, true));
+    int64_t n, requested, elapsed, longest, last_requested, last_elapsed, last_start;
+    assert(!xl_mongo_driver_waits(root, false, &n, &requested, &elapsed, &longest,
+                                  &last_requested, &last_elapsed, &last_start));
+    assert(!n && !requested && !elapsed && !longest && !last_requested && !last_elapsed && !last_start);
+    for (int i = 0; i < 32; ++i) {
+        assert(xl_mongo_watch_waits(root, true));
+        observe_driver_wait(1000, &root->waits);
+        assert(xl_mongo_watch_waits(root, false));
+        assert(!xl_mongo_driver_waits(root, false, &n, &requested, &elapsed, &longest,
+                                      &last_requested, &last_elapsed, &last_start));
+        assert(n == i + 1 && requested == n * 1000 && last_requested == 1000);
+        assert(last_start > 0 && last_elapsed >= 0 && elapsed >= longest && longest >= last_elapsed);
+    }
+    root->waits.calls = INT64_MAX;
+    root->waits.requested = INT64_MAX - 1;
+    root->waits.elapsed = INT64_MAX;
+    assert(xl_mongo_watch_waits(root, true));
+    observe_driver_wait(1000, &root->waits);
+    assert(xl_mongo_driver_waits(root, true, &n, &requested, &elapsed, &longest,
+                                 &last_requested, &last_elapsed, &last_start) == 1);
+    assert(n == INT64_MAX && requested == INT64_MAX && elapsed == INT64_MAX);
+    assert(xl_mongo_driver_waits(root, false, &n, &requested, &elapsed, &longest,
+                                 &last_requested, &last_elapsed, &last_start) == 1);
+    assert(!n && !requested && !elapsed && !longest && !last_requested && !last_elapsed && !last_start);
+    xl_mongo_close(root);
+}
+
 static void test_pool_wait(const char *uri)
 {
+    test_driver_wait_accounting(uri);
     mongoc_uri_t *bounded = mongoc_uri_new(uri);
     assert(bounded && mongoc_uri_set_option_as_int32(bounded, MONGOC_URI_WAITQUEUETIMEOUTMS, 40));
     MongoPool *queue = xl_mongo_uri_pool(bounded, NULL);

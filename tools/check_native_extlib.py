@@ -320,6 +320,10 @@ def main():
             cases.update({'test/process_handshake.xl': 'MongoDB shared handshake reached direct and pooled clients',
                           'test/handshake_errors.xl': 'MongoDB handshake rejects NUL and late changes',
                           'examples/scanner_startup.xl': 'West dock scanner ready'})
+        if 'test/driver_waits.xl' in metadata['coverage']['tests']:
+            cases.update({'test/driver_waits.xl': 'MongoDB measured driver retry waits ok',
+                          'test/driver_wait_errors.xl': 'MongoDB driver wait ownership guards ok',
+                          'examples/retry_budget.xl': 'Dispatch deferred after driver retry'})
         if 'test/socket_timeout.xl' in metadata['coverage']['tests']:
             cases.update({'test/socket_timeout.xl': 'MongoDB client and pool socket timeouts ok',
                           'test/socket_timeout_errors.xl': 'MongoDB timeout range and borrowed clients ok',

@@ -88,6 +88,10 @@ def signature(attributes, inputs, result):
     if '@c_outputs(-1,1,2)' in attributes and result == '(c_int,c_uint,c_uint)':
         params.extend(['unsigned int*', 'unsigned int*'])
         result = 'c_int'
+    if ('@c_outputs(-1,2,3,4,5,6,7,8)' in attributes
+            and result == '(c_int,int64,int64,int64,int64,int64,int64,int64)'):
+        params.extend(['int64_t*'] * 7)
+        result = 'c_int'
     returns = 'xstrview' if '@c_result("text_view")' in attributes else TYPES[result.rstrip('?')]
     return f'{returns} (*)({", ".join(params) or "void"})'
 
@@ -626,6 +630,13 @@ def main():
         if symbol not in names or not re.search(rb'\bmongoc_handshake_data_append\b', symbols):
             raise ValueError('MongoDB global metadata must use the process handshake API')
         report['processHandshakeImport'] = symbol
+    if 'test/driver_waits.xl' in metadata['coverage']['tests']:
+        expected = {'mongoc_client_set_usleep_impl', 'mongoc_usleep_default_impl',
+                    'bson_gettimeofday', 'bson_get_monotonic_time'}
+        used = set(report['catalogEvidence']['nativeOnly']) | set(report['catalogEvidence']['directAndNative'])
+        if not {'xl_mongo_watch_waits', 'xl_mongo_driver_waits'} <= set(checked) or not expected <= used:
+            raise ValueError('Incomplete MongoDB driver wait imports')
+        report['driverWaitImports'] = sorted(expected)
     if 'test/pool_wait.xl' in metadata['coverage']['tests']:
         required = {'mongoc_client_pool_' + name for name in ('pop', 'try_pop', 'push')}
         if not {'xl_mongo_pop', 'xl_mongo_pool_wait_ms'} <= set(checked) or not required <= set(report['catalogEvidence']['nativeOnly']):

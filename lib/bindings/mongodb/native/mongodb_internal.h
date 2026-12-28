@@ -27,6 +27,11 @@ typedef struct {
     size_t references;
 } MongoPool;
 
+typedef struct {
+    int64_t calls, requested, elapsed, longest;
+    int64_t last_requested, last_elapsed, last_start;
+} MongoWaitStats;
+
 /* Each session owns a reference to the exact client from which it was
  * created. A cursor retains its connection until the cursor is destroyed. */
 typedef struct MongoConnection {
@@ -43,6 +48,8 @@ typedef struct MongoConnection {
      * or session. The client and optional session are borrowed from it. */
     mongoc_database_t *database;
     mongoc_collection_t *collection;
+    bool watch_waits;
+    MongoWaitStats waits;
 } MongoConnection;
 
 void *mongo_copy_grid_collection(MongoConnection *owner, mongoc_collection_t *borrowed);

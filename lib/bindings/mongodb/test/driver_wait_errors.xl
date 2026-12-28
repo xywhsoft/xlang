@@ -1,0 +1,43 @@
+import mongodb
+
+func rejects(mongodb.Connection client)
+    bool noWatch = false
+    bool noReset = false
+    try
+        client.watchDriverWaits()
+    catch RuntimeError
+        noWatch = true
+    end
+    try
+        client.driverWaits(true)
+    catch RuntimeError
+        noReset = true
+    end
+    assert noWatch and noReset
+end
+
+func main(...)
+    auto socket = mongodb.Socket.tcp()
+    socket.bind("127.0.0.1", 0)
+    auto address, port = socket.localAddress()
+    auto uri = "mongodb://" + address + ":" + string(port) + "/?directConnection=true&connectTimeoutMS=100&serverSelectionTimeoutMS=200"
+    auto pool = mongodb.Pool(uri)
+    try
+        auto pooled = pool.tryAcquire()
+        if pooled == null then throw RuntimeError "No test client" end
+        rejects(pooled)
+        pooled.close()
+    finally
+        pool.close()
+    end
+    for i in range(8)
+        auto single = mongodb.connect(uri)
+        single.watchDriverWaits()
+        auto view = single.database("warehouse")
+        single.close()
+        rejects(single)
+        view.close()
+    end
+    socket.close()
+    println("MongoDB driver wait ownership guards ok")
+end

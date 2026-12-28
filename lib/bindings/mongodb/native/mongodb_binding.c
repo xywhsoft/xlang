@@ -334,6 +334,67 @@ API bool xl_mongo_append_handshake(const char *name, const char *version, const 
                                         platform && *platform ? platform : NULL);
 }
 
+/* The sleep callback belongs to a topology. A checked-out pooled client
+ * shares it with other threads, so only a standalone client may install it.
+ * Keep the callback data alive for as long as any child retains the root. */
+static bool own_topology(const MongoConnection *c)
+{
+    return c && c->client && !c->parent && !c->session && !c->pool && !c->database && !c->collection;
+}
+
+static int64_t mongo_wait_sum(int64_t current, int64_t amount)
+{
+    if (amount <= 0) return current;
+    return INT64_MAX - current < amount ? INT64_MAX : current + amount;
+}
+
+static void BSON_CALL observe_driver_wait(int64_t usec, void *context)
+{
+    MongoWaitStats *stats = context;
+    struct timeval tv;
+    int64_t wall = bson_gettimeofday(&tv) == 0 ? (int64_t)tv.tv_sec * 1000000 + tv.tv_usec : -1;
+    int64_t start = bson_get_monotonic_time();
+    mongoc_usleep_default_impl(usec, NULL);
+    int64_t end = bson_get_monotonic_time();
+    int64_t elapsed = end > start ? end - start : 0;
+    stats->calls = mongo_wait_sum(stats->calls, 1);
+    stats->requested = mongo_wait_sum(stats->requested, usec);
+    stats->elapsed = mongo_wait_sum(stats->elapsed, elapsed);
+    stats->last_requested = usec;
+    stats->last_elapsed = elapsed;
+    stats->last_start = wall;
+    if (elapsed > stats->longest) stats->longest = elapsed;
+}
+
+API bool xl_mongo_watch_waits(void *connection, bool enabled)
+{
+    MongoConnection *c = connection;
+    if (!own_topology(c)) return false;
+    if (c->watch_waits != enabled) {
+        mongoc_client_set_usleep_impl(c->client, enabled ? observe_driver_wait : mongoc_usleep_default_impl,
+                                      enabled ? &c->waits : NULL);
+        c->watch_waits = enabled;
+    }
+    return true;
+}
+
+API int xl_mongo_driver_waits(void *connection, bool reset, int64_t *calls, int64_t *requested, int64_t *elapsed,
+                              int64_t *longest, int64_t *last_requested, int64_t *last_elapsed, int64_t *last_start)
+{
+    MongoConnection *c = connection;
+    *calls = *requested = *elapsed = *longest = *last_requested = *last_elapsed = *last_start = 0;
+    if (!own_topology(c)) return -1;
+    *calls = c->waits.calls;
+    *requested = c->waits.requested;
+    *elapsed = c->waits.elapsed;
+    *longest = c->waits.longest;
+    *last_requested = c->waits.last_requested;
+    *last_elapsed = c->waits.last_elapsed;
+    *last_start = c->waits.last_start;
+    if (reset) c->waits = (MongoWaitStats){0};
+    return c->watch_waits ? 1 : 0;
+}
+
 API bool xl_mongo_set_socket_timeout(void *handle, int milliseconds)
 {
     MongoConnection *c = handle;
@@ -362,6 +423,7 @@ API void xl_mongo_close(void *handle)
         mongoc_client_pool_push(c->pool->pool, c->client);
         xl_mongo_pool_close(c->pool);
     } else if (c->client) {
+        if (c->watch_waits) xl_mongo_watch_waits(c, false);
         mongoc_client_destroy(c->client);
         mongo_monitor_detach(c->monitor);
         mongo_monitor_detach(c->logs);

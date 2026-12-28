@@ -5,6 +5,11 @@ from check_mongodb_api import catalog_evidence, signature, vector_inline_paths
 
 
 class FieldRangesTest(unittest.TestCase):
+    def test_driver_wait_snapshot(self):
+        result = '(c_int,int64,int64,int64,int64,int64,int64,int64)'
+        self.assertEqual(signature('@c_outputs(-1,2,3,4,5,6,7,8)', 'point connection, bool reset', result),
+                         'int (*)(void*, bool, int64_t*, int64_t*, int64_t*, int64_t*, int64_t*, int64_t*, int64_t*)')
+
     def test_consuming_wire_output(self):
         self.assertEqual(signature('@c_outputs(-1,1,2)', '_Bson doc', '(c_int,point,c_uint)'),
                          'int (*)(bson_t*, void**, unsigned int*)')

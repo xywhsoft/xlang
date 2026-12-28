@@ -1,0 +1,42 @@
+import mongodb
+
+func main(...)
+    // Reserve an ephemeral loopback listener. No database accepts the handshake.
+    auto fixture = mongodb.Socket.tcp()
+    fixture.bind("127.0.0.1", 0)
+    fixture.listen()
+    auto address, port = fixture.localAddress()
+    auto client = mongodb.connect("mongodb://" + address + ":" + string(port) + "/?directConnection=true&serverSelectionTryOnce=false&connectTimeoutMS=120&serverSelectionTimeoutMS=2800")
+    try
+        auto before = client.driverWaits()
+        assert not before.enabled and before.calls == 0 and before.lastStartUnixUs == 0
+        client.watchDriverWaits()
+        client.watchDriverWaits(true)
+        bool unavailable = false
+        try
+            client.selectServer()
+        catch RuntimeError
+            unavailable = true
+        end
+        assert unavailable
+        auto observed = client.driverWaits()
+        assert observed.enabled and observed.calls > 0
+        assert observed.requestedUs >= observed.lastRequestedUs and observed.lastRequestedUs > 0
+        assert observed.elapsedUs >= observed.longestUs and observed.longestUs >= observed.lastElapsedUs
+        assert observed.lastElapsedUs > 0 and observed.lastStartUnixUs > 0
+        client.watchDriverWaits(false)
+        auto paused = client.driverWaits(true)
+        assert not paused.enabled and paused.calls == observed.calls
+        assert paused.elapsedUs == observed.elapsedUs
+        auto clear = client.driverWaits()
+        assert clear.calls == 0 and clear.requestedUs == 0 and clear.elapsedUs == 0
+        assert clear.longestUs == 0 and clear.lastElapsedUs == 0 and clear.lastStartUnixUs == 0
+        assert observed.calls > 0
+        client.watchDriverWaits()
+        assert client.driverWaits(true).enabled
+    finally
+        client.close()
+        fixture.close()
+    end
+    println("MongoDB measured driver retry waits ok")
+end

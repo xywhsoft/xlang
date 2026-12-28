@@ -321,6 +321,9 @@ void xl_mongo_session_set_time(void *options, unsigned int timestamp, unsigned i
 int xl_mongo_session_options_time(void *options, unsigned int *timestamp, unsigned int *increment);
 void xl_mongo_session_set_defaults(void *options, void *transaction);
 bool xl_mongo_append_handshake(const char *name, const char *version, const char *platform);
+bool xl_mongo_watch_waits(void *connection, bool enabled);
+int xl_mongo_driver_waits(void *connection, bool reset, int64_t *calls, int64_t *requested, int64_t *elapsed,
+                          int64_t *longest, int64_t *last_requested, int64_t *last_elapsed, int64_t *last_start);
 bool xl_mongo_set_socket_timeout(void *connection, int milliseconds);
 bool xl_mongo_is_session(void *connection);
 int xl_mongo_transaction_state(void *connection);

@@ -1,0 +1,27 @@
+import mongodb
+
+// Use a local, unresponsive endpoint to demonstrate the retry budget.
+func main(...)
+    auto endpoint = mongodb.Socket.tcp()
+    endpoint.bind("127.0.0.1", 0)
+    endpoint.listen()
+    auto address, port = endpoint.localAddress()
+    auto uri = "mongodb://" + address + ":" + string(port) + "/?directConnection=true&serverSelectionTryOnce=false&connectTimeoutMS=100&serverSelectionTimeoutMS=2200"
+    auto client = mongodb.connect(uri)
+    try
+        client.watchDriverWaits()
+        try
+            client.selectServer()
+        catch RuntimeError
+            auto waits = client.driverWaits(true)
+            if waits.calls > 0 and waits.elapsedUs > 0 then
+                println("Dispatch deferred after driver retry")
+            else
+                println("Dispatch deferred before retry")
+            end
+        end
+    finally
+        client.close()
+        endpoint.close()
+    end
+end
