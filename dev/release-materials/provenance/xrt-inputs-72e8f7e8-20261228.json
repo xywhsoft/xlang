@@ -1,0 +1,80 @@
+{
+  "compiler": "gcc (GCC) 15.2.0",
+  "target": "x86_64-w64-mingw32",
+  "comparison": {
+    "lockedRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+    "comparedRevision": "72e8f7e8240267f163b52854fcdde4b0a156385a",
+    "extensionsMatch": true,
+    "matchingProducts": 25,
+    "matchingHeaders": 50,
+    "sharedChanges": [],
+    "added": [],
+    "removed": [],
+    "changed": {},
+    "coreHeaderSha256": {
+      "locked": "704fe72cd0eda1d51d811cfd55433b68d056b7c5d12282940200aed51f014408",
+      "compared": "995e61735cc1dbe30138cb6fec37273dc65a46b1466b212e04dfca64fe003a94"
+    }
+  },
+  "hostBackport": {
+    "schema": 1,
+    "coreBaseCommit": "8bcad033df9a4e9bb59a87544244cdf5c5ae2bb3",
+    "integration": "Local source delta on the pinned XRT core. Apply the patch at the base revision and regenerate with python tools/amalgamate.py. No change to the upstream pin, public declarations or xruntime.",
+    "sourcePatch": "dev/extlibs/pkcs-oid/xrt-source.patch",
+    "sourcePatchSha256": "7A9CDAD532DAE3A97341883BFAB5A534AA52703D2ACC7507C6AE3F0E5E9BAD0D",
+    "sections": [
+      "source: src/asn1/der.c"
+    ],
+    "baseImplementationSha256": "1B43AB5F61317987C2E0FB01D9FB195C6E7AB585FBE365243808D993663C44F7",
+    "implementationSha256": "4F97A47CBEE80A1B8EA26469543145BC767591297D9C668A86348871B5859A4B",
+    "declarationSha256": "450A0BCCE01AF2E99C02737D9AFD0FC4D77CBE75080C2FA4936FD496C76EC398",
+    "validation": [
+      "amalgamate.py --check",
+      "tests/asn1/test_der.c",
+      "pkcs/test/oid_errors_c.c"
+    ],
+    "evidence": "dev/release-materials/provenance/extlib-maintenance-pkcs-oid-20261228.json"
+  },
+  "core": {
+    "host": {
+      "revision": "8bcad033df9a4e9bb59a87544244cdf5c5ae2bb3",
+      "implementationSha256": "1b43ab5f61317987c2e0fb01d9fb195c6e7ab585fbe365243808d993663c44f7",
+      "declarationsSha256": "450a0bcce01af2e99c02737d9afd0fc4d77cbe75080c2fa4936fd496c76ec398",
+      "expandedSha256": "33607a262b5d8d6909b4643b62793f99ce9a0af9390e2ce6fdd1c0a3c5517227"
+    },
+    "locked": {
+      "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+      "implementationSha256": "704fe72cd0eda1d51d811cfd55433b68d056b7c5d12282940200aed51f014408",
+      "declarationsSha256": "c67de31c7a70e8189a37ca22a2447eb911eb2c2c291325737fc64f1a498cf534",
+      "expandedSha256": "33607a262b5d8d6909b4643b62793f99ce9a0af9390e2ce6fdd1c0a3c5517227"
+    },
+    "compared": {
+      "revision": "72e8f7e8240267f163b52854fcdde4b0a156385a",
+      "implementationSha256": "995e61735cc1dbe30138cb6fec37273dc65a46b1466b212e04dfca64fe003a94",
+      "declarationsSha256": "d18945e887af8c9995f23c1e705fb16da4977199576c1f66e5b23762d6aa70e2",
+      "expandedSha256": "131b2161dcc572ebf71e5dc85e19f9d94aac63bb467f5095f4d8188502c93d36"
+    }
+  },
+  "preprocessedChange": [
+    "-    if ( __builtin_choose_expr ( __builtin_types_compatible_p (__typeof__ (Limit), double), __isnan((double)(Limit)), __builtin_choose_expr ( __builtin_types_compatible_p (__typeof__ (Limit), float), __isnanf((float)(Limit)), __builtin_choose_expr ( __builtin_types_compatible_p (__typeof__ (Limit), long double), __isnanl((long double)(Limit)), (__builtin_trap(),(int)0)))) || Limit < 0 ) { __xrtWaitInvalid(); return 0; }",
+    "+    if ( Limit != Limit || Limit < 0 ) { __xrtWaitInvalid(); return 0; }"
+  ],
+  "scope": "Windows GCC preprocessed public declaration headers only. The paired compiler and runtime retain the recorded local patch. No new core runtime build or execution on 72e8f7e8 is implied.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "headers678/compare.py": "e8899ad272d108bc85db8a43f24297e335c6764905ed6db735ee8784fb4f1be4",
+    "headers678/verify.py": "22219c2bc53007ed55dff691dbda5b2a6526e9ce4011e33e0acf978d0a5a8a0f",
+    "headers678/recheck.py": "d6ba5cbdbab67798426fc6de0a41c46fa3b297787948bbfcef050c4b7fee9e7e",
+    "headers678/check1.err": "970c03afc7478c94c67aa5ffe89100dd0401411e76f31f221e1d2e94dee58a49",
+    "headers678/check2.err": "0aec54374ba7c5a0858ab6d89cff88ec382b493db2d855aa502cf74a17972583",
+    "headers678/check3.log": "c295d4001b89ff52ab169d052638ca5363ce8b1e976ae240d29319ec62d80584",
+    "headers678/check3/checked.json": "c4cd7d8c1bafc3b80d3c5b439ba1a90ae253f3560aa24c5037ffff7220b089a0",
+    "kit674/src/tools/snapshot_xrt_extlibs.py": "ff0100a6432ea46b9ca3befb3437a3b43ad37658d719206fb2cb61397325e7f0",
+    "kit674/src/dev/extlibs/xrt-integration/upstream.json": "1c763e55ad4703e215f9065f5079d2516c3535fcab14d35c3ab0a7da01537f51",
+    "kit674/src/lib/xrt/upstream.json": "6bc340285f647164072766223364364ebf39532858e16fda9e66ecf68413dc4e",
+    "kit674/src/lib/xrt/xrt.snapshot.json": "6c2972bb8e33401b6963ef259662a724411510c094fd542d5418dc2c52519fd4",
+    "kit674/src/lib/xrt/backports/der_oid_diagnostics.json": "8c9c67132d3339652190b9ef7916cacff8744696fe5cfa307afc5b91f0070d16",
+    "kit674/abi1.json": "bf3b766633c132e24e981c27931208bc2aed5882c77c1e0b4d550ced409e1c8e"
+  },
+  "sourceSha256": {}
+}
