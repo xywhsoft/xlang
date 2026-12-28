@@ -59,7 +59,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。下一批复核 Linux 数值计算。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。下一批完善数据表分组分析。
 
 ### 原生机器学习包设计
 
@@ -186,6 +186,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [8 个入口](../dev/release-materials/provenance/core-storage-lmdb-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 mdb_load 写入 1026 条记录，分别经 JIT 和 AOT 修改后，mdb_dump 导出的 686 条记录均与预期逐项一致。覆盖空值、零字节、511 字节键、溢出页、只读重开、事务回滚、写锁冲突与映射空间耗尽后的重试。两次从源码重建的归档相同。后续验证命名子库、多进程并发和 Linux。
 
 ### 数值计算候选
+
+[pkg.math 2.0.0 的 7 个 Linux x64 入口](../dev/release-materials/provenance/core-math-pkg-math-linux-x64-20261228.json)在隔离虚拟机中执行。回传 70 组数据的 840 个数值，逐项用 Python 的 statistics、math.fsum、hypot 和 dist 核对，相对容差 3×10⁻¹³，参考值为零时要求精确相等。运行 `python -B tools/check_core_linux_aot.py pkg.math --work E:/xlang-dev-materials/core-extlibs` 复查交叉编译和执行。`python -B tools/test_check_core_linux_aot.py` 检查串口换行、缺失或重复标记、数据截断和非有限值。
 
 [pkg.math 2.0.0](../lib/bindings/pkg.math/README.md) 增加补偿求和、均值、总体和样本方差及标准差、分位数、中位数、点积、范数、距离、等距网格、二分求根与复合 Simpson 积分。保留原有带点包名、默认参数和导出名。运行 `python -B tools/check_pkg_math_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
 

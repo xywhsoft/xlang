@@ -47,6 +47,8 @@ def cases(package, work):
         args = ""
         if package.name == "embeddings" and source.parent == package / "examples":
             args = " /drinks.vec"
+        if package.name == "pkg.math" and source.name == "comparison.xl":
+            args = " linux.csv"
         yield source, expected, args
     if package.name == "vectordb":
         source, expected = reference_case(work)
@@ -62,6 +64,11 @@ def prepare(work, package):
     env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
     if package.name == "embeddings":
         files["drinks.vec"] = (package / "examples/drinks.vec").read_bytes()
+    if package.name == "pkg.math":
+        from check_pkg_math_extlib import samples, prepare_inputs
+        prepare_inputs(work, samples())
+        files["inputs.json"] = (work / "inputs.json").read_bytes()
+        script.append("cp /inputs.json inputs.json || failed inputs")
     for i, (source, expected, args) in enumerate(cases(package, work)):
         name = f"test-{i}"
         target = work / name
@@ -83,6 +90,8 @@ def prepare(work, package):
             script.append(f"cmp current /expected-{i} || failed {name}")
         else:
             script.append(f"test ! -s current || failed {name}")
+        if package.name == "pkg.math" and source.name == "comparison.xl":
+            script.extend(["echo BEGIN-MATH-CSV", "cat linux.csv || failed math", "echo", "echo END-MATH-CSV"])
         script.append(f"echo PASSED-{i}")
         base = work if source.is_relative_to(work) else ROOT
         tests.append({"source": source.relative_to(base).as_posix(), "sha256": sha(source),
@@ -108,9 +117,26 @@ def run(work, qemu, tests, files):
     return sha(log)
 
 
+def math_reference(work):
+    from check_pkg_math_extlib import compare, samples
+    # The fixture writes ASCII without a trailing newline. Recover rows from
+    # the serial console, ignoring only the guest's LF to CRLF conversion.
+    lines = (work / "serial.log").read_bytes().replace(b"\r\n", b"\n").split(b"\n")
+    start, end = b"BEGIN-MATH-CSV", b"END-MATH-CSV"
+    if lines.count(start) != 1 or lines.count(end) != 1 or lines.index(start) >= lines.index(end):
+        raise RuntimeError("Missing or ambiguous Linux reference output")
+    rows = lines[lines.index(start) + 1:lines.index(end)]
+    inputs = samples()
+    if len(rows) != len(inputs) or any(not row or b"\r" in row for row in rows):
+        raise ValueError("Unexpected Linux reference row count or encoding")
+    (work / "linux.csv").write_bytes(b"\n".join(rows))
+    return {"inputs": len(inputs), "inputsSha256": sha(work / "inputs.json"),
+            "results": compare(work, inputs, "linux")}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe"))
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math"))
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
     parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
@@ -125,11 +151,14 @@ def main():
     builders = {name: sha(ROOT / "tools" / name) for name in (
         "check_core_linux_aot.py", "check_core_extlibs.py", "check_dataframe_extlib.py", "check_ml_extlibs.py",
         "core_linux_guest.py", "core_device_guest.py")}
+    if args.name == "pkg.math":
+        builders["check_pkg_math_extlib.py"] = sha(ROOT / "tools/check_pkg_math_extlib.py")
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     guest["clangSha256"] = sha(CLANG)
     package, sources = stage(work, args.name)
     tests, files = prepare(work, package)
     log_hash = run(work, qemu, tests, files)
+    reference = math_reference(work) if args.name == "pkg.math" else None
     if compiler_identity() != compiler or any(tree(PACKAGES / k) != v for k, v in sources.items()):
         raise RuntimeError("Bindings or compiler changed during verification")
     if any(sha(ROOT / "tools" / name) != expected for name, expected in builders.items()):
@@ -139,6 +168,9 @@ def main():
               "dependencies": {k: v for k, v in sources.items() if k != args.name},
               "builders": builders, "serialSha256": log_hash,
               "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output"]}
+    if reference:
+        report["reference"] = reference
+        report["checks"].append("Linux statistical and vector results vs Python fsum, statistics, hypot and dist")
     (work / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(tests)} Linux AOT cases for {args.name}")
 

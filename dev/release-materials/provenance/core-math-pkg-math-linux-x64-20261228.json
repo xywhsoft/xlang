@@ -1,0 +1,104 @@
+{
+  "name": "pkg.math",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/measurements.xl": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc",
+    "README.md": "3e394fce6a40a3dd1611ace3e163967d38a4c2b599435c61367325e747f6c9b3",
+    "src/legacy.xl": "8764ecb1605897196433a481310c5d6a4a3007b965102ad5d8b04c763be76f3a",
+    "src/numerical.xl": "864beef43b545dc23361d962bf2da4ef3a93026efa60f665545988dbec575bba",
+    "src/statistics.xl": "79ff9f59dbb44946ea5844ccee9b776ff79446e535948a844f8cb50e057c8ed4",
+    "test/comparison.xl": "e406c966f7d87f62e71872997b6d70b6156c03719ba407a5f65fa77409d1b4d7",
+    "test/errors.xl": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897",
+    "test/numerical.xl": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6",
+    "test/statistics.xl": "ab91dabc379e4ae30616dca04e2663d3d3fd29ab754856048482a90958b94d58",
+    "xlang.package.json": "7c880962d6c70939b66580ae1cbdfe621ab518aad2f4425274fff39e67c1835d"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_pkg_math.xl",
+      "sha256": "79bf05da2945befa7daaf4fc098044ab71f9b6a7a4710166c8f047c276626535",
+      "elfSha256": "104543b4d05beff45642d817bbd233d08cd607b7bcc8e4cc653ee5e5c336de37",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/examples/measurements.xl",
+      "sha256": "56390b7937d667db210f03345fc6bdffe3ac3c3f7857f81382478f043bd9c7fc",
+      "elfSha256": "7e0041af6b9a5928dc436ba7b6067fa4644cdb8c7995aa186de7a942a0a36fcc",
+      "stdoutSha256": "229b5335aa9ef78bca8641358be82c782f3196cd31b2b2edab1a00f9427ce154"
+    },
+    {
+      "source": "extlibs/pkg.math/test/comparison.xl",
+      "sha256": "e406c966f7d87f62e71872997b6d70b6156c03719ba407a5f65fa77409d1b4d7",
+      "elfSha256": "88782a95cd75ad01c4656459b6ced2674e2293c7a805ce3eae80b4183b5e3ae1",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/errors.xl",
+      "sha256": "da662f7718eb6d4ac7a76e3b11cf2236c03f15307581c67b6abcc0ca0dc2b897",
+      "elfSha256": "730cd850d9f725ae8389c1cbde527fb6cf6a8ac958a6a00c846a3cbd7222654e",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/numerical.xl",
+      "sha256": "2b0cb5565ef07d569a2662924b77b4ea68df7b8f5b9c4ce4c611c6b1e1d84ac6",
+      "elfSha256": "d342331d4e1760987e61cb0e7d39822fbf8cf50461d847ffe00139246ed049be",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pkg.math/test/statistics.xl",
+      "sha256": "ab91dabc379e4ae30616dca04e2663d3d3fd29ab754856048482a90958b94d58",
+      "elfSha256": "1cb370c6dcac7f8664578c6a56346318c102a0639df2e41f7f19886676fa287f",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/pkg.math/01_call_dotted_package.xl",
+      "sha256": "62cf746f7e4bac5d0ad59f978a5ec33c9e9352d452fd454acd649f9faea7c90c",
+      "elfSha256": "1588205536366d29e9231454ce13be7663fe07e098cb1954e35cad30539bacb4",
+      "stdoutSha256": "cb7dbbb6d97c9a78850c97c9649a849b1a4a08225eab9ded7260c2d48c91c51b"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_linux_aot.py": "00a3530319b4e9e1eddf0ad225ff2e30a33e877e8d215ee5da2777f512556fdb",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "check_dataframe_extlib.py": "e13f2e6536e043d661c753e98ef4af9ae3d505932c278bbd66692509d39ddcea",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "check_pkg_math_extlib.py": "8751eb1b280bb9b7f69fed96d33691cc4f5f530ed8093ed48c8d684f5ff6c2a9"
+  },
+  "serialSha256": "2febb05d2522c93f319936ebd718479505375f73cf06c6aa593c8436eb05dffd",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "Linux statistical and vector results vs Python fsum, statistics, hypot and dist"
+  ],
+  "reference": {
+    "inputs": 70,
+    "inputsSha256": "c7278d9d19dd56e9dd80fcab0edaa65447096f883e40503b7eb04b20055a4904",
+    "results": {
+      "comparisons": 840,
+      "maxRelativeError": 9.041133609651482e-16,
+      "sha256": "14ea35065761d8f257759789c2843dabebe516f06a98069dd99d66c02b7ade4a"
+    }
+  }
+}
