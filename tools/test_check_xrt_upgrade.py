@@ -2,13 +2,87 @@
 
 import json
 import os
+import shutil
 from pathlib import Path
 from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xrt_upgrade import check_combined, check_lesson, digest
+from check_xrt_upgrade import check_combined, check_lesson, check_upgrade_inputs, digest, tree_hash, verify
+
+
+class UpgradeInputTests(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name).resolve()
+        self.upgrade = root / "upgrade"
+        self.source = self.upgrade / "runtime"
+        self.sdk = root / "sdk"
+        self.installed = root / "installed"
+        self.lesson = "examples/learn/intro.xl"
+        self.package = "extlibs/xhttp/src/http.xl"
+        for name in (self.lesson, self.package):
+            path = self.source / name
+            path.parent.mkdir(parents=True)
+            path.write_text(name, encoding="utf8")
+        self.runtime_hash = tree_hash(self.source)
+        self.report = self.upgrade / "report.json"
+        self.report.write_text(json.dumps(dict(runtimeSha256=self.runtime_hash)), encoding="utf8")
+        self.report_hash = digest(self.report)
+        shutil.copytree(self.source, self.installed)
+        self.tools = {}
+        for name in ("xl", "include/xrt.h"):
+            for folder in (self.sdk, self.installed):
+                path = folder / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(name, encoding="utf8")
+            self.tools[name] = digest(path)
+
+    def check(self):
+        check_upgrade_inputs(self.upgrade, self.report_hash, self.runtime_hash, self.sdk, self.tools, self.installed)
+
+    def test_compiler_scratch_is_not_a_lesson(self):
+        (self.installed / "tmp").mkdir()
+        (self.installed / "tmp/work.c").write_bytes(b"scratch")
+        self.check()
+
+    def test_changed_installed_lesson_or_package_rejected(self):
+        for name in (self.lesson, self.package):
+            path = self.installed / name
+            path.write_bytes(b"edited")
+            with self.assertRaisesRegex(ValueError, "installed .* changed"):
+                self.check()
+            shutil.copyfile(self.source / name, path)
+
+    def test_equal_changes_on_both_sides_do_not_match_the_original(self):
+        for tree in (self.installed, self.source):
+            (tree / self.package).write_bytes(b"replacement")
+        with self.assertRaisesRegex(ValueError, "staged migration changed"):
+            self.check()
+
+    def test_toolchain_change_on_either_side_rejected(self):
+        for name in self.tools:
+            for directory in (self.installed, self.sdk):
+                path = directory / name
+                before = path.read_bytes()
+                path.write_bytes(b"replacement")
+                with self.assertRaisesRegex(ValueError, "toolchain changed"):
+                    self.check()
+                path.write_bytes(before)
+
+    def test_host_only_detects_report_change_before_writing_a_receipt(self):
+        out = self.sdk.parent / "out"
+
+        def change(*args):
+            self.report.write_bytes(self.report.read_bytes() + b" ")
+            return dict(runtimeSymbols={}, nativePackages=0)
+
+        with patch("check_xrt_upgrade.check_host", side_effect=change):
+            with self.assertRaisesRegex(ValueError, "upgrade report changed"):
+                verify(self.sdk / "xl", self.upgrade, out, 1, 30, host_only=True)
+        self.assertFalse(out.exists())
 
 
 class ImportTests(unittest.TestCase):

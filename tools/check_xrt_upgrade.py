@@ -233,14 +233,36 @@ def check_kit_host(xl, kit, out):
     return True
 
 
+def check_upgrade_inputs(upgrade, report_hash, runtime_hash, sdk, tools, installed=None):
+    """Recheck both the staged tree and what ran, excluding compiler scratch files."""
+    if digest(member(upgrade, "report.json")) != report_hash:
+        raise ValueError("upgrade report changed during validation")
+    source = member(upgrade, "runtime", True)
+    if tree_hash(source) != runtime_hash:
+        raise ValueError("staged migration changed during validation")
+    if installed is not None:
+        for name in ("extlibs", "examples"):
+            if tree_hash(member(installed, name, True)) != tree_hash(member(source, name, True)):
+                raise ValueError(f"installed {name} changed during validation")
+    for directory in (sdk,) if installed is None else (sdk, installed):
+        for key, expected in tools.items():
+            if digest(member(directory, key)) != expected:
+                raise ValueError(f"toolchain changed during validation: {directory / key}")
+
+
 def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     if out.is_relative_to(upgrade) or out.is_relative_to(xl.parent):
         raise ValueError("choose an output outside both inputs")
-    report = read(upgrade / "report.json")
-    source = upgrade / "runtime"
+    receipt = member(upgrade, "report.json")
+    report_hash = digest(receipt)
+    compiler_hash = digest(xl)
+    report = read(receipt)
+    source = member(upgrade, "runtime", True)
     if tree_hash(source) != report["runtimeSha256"]:
         raise ValueError("staged migration changed")
     host = check_host(xl.parent, source / "extlibs", XRT_BINDINGS, report.get("nativeSdks", {}))
+    if host_only:
+        check_upgrade_inputs(upgrade, report_hash, report["runtimeSha256"], xl.parent, {xl.name: compiler_hash})
     out.mkdir(parents=True)
     save(out / "host.json", host)
     print(f"{len(host['runtimeSymbols'])} runtime symbols and {host['nativePackages']} native SDKs matched")
@@ -252,6 +274,8 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     if tree_hash(runtime) != report["runtimeSha256"]:
         raise ValueError("installed package or example changed during copy")
     tools = stage_toolchain(xl, runtime)
+    if tools[xl.name] != compiler_hash:
+        raise ValueError("compiler changed after host check")
     library = "xl.dll" if os.name == "nt" else "libxl.so"
     if tools[library] != host["librarySha256"] or tools["include/xrt.h"] != host["sdkXrtHeaderSha256"]:
         raise ValueError("runtime or SDK changed after host check")
@@ -295,9 +319,13 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     compare_pairs(compiler, out / "pairs", timeout)
     verify_http(compiler, examples / "http_apps", out / "http", timeout)
     check_http_c(compiler, out / "http-c", timeout)
-    if tree_hash(packages) != tree_hash(source / "extlibs"):
-        raise ValueError("packages changed during validation")
-    return passed == len(results)
+    check_upgrade_inputs(upgrade, report_hash, report["runtimeSha256"], xl.parent, tools, runtime)
+    if passed != len(results):
+        return False
+    save(out / "verified.json", dict(upgradeReportSha256=report_hash, runtimeSha256=report["runtimeSha256"],
+                                     toolchain=tools, selected=len(selected), passed=passed, skipped=skipped,
+                                     lessonsSha256=digest(out / "lessons.json"), combinedSha256=digest(out / "combined.json")))
+    return True
 
 
 if __name__ == "__main__":

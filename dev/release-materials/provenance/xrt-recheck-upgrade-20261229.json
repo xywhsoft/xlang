@@ -1,0 +1,48 @@
+{
+  "combinedSha256": "bea6a049e9d7cf8e7d8707a0c0af299c195ae8554c6bfc97c6a768496a596bd1",
+  "lessonsSha256": "2462e87a55ec0651b7e41b30e79ab971afb84a98a87bfd96bd08d5a189331efa",
+  "passed": 57,
+  "runtimeSha256": "c9a1b952cfbeb44fa27ab447f00cbadfa71e7da60bc8ca21a15c09d29fc83456",
+  "selected": 57,
+  "skipped": [],
+  "toolchain": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+  },
+  "upgradeReportSha256": "9d6c8bf0af2db84f7c9e0cb2e4258992437129100d127079135935cc9fce7fd3",
+  "scope": "Windows x64. Recheck the source and installed copies of the 900 trial upgrade on a 2850-lesson tree. All 57 selected lessons and the combined program executed both ways.",
+  "unitTests": 41,
+  "previous": "xrt-upgrade900-sync-20261229.json",
+  "cases": {
+    "http": 6,
+    "companions": 8,
+    "httpC": 4
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "verify714/audit.py": "2ac15038cf4ea49a868d68f091b20046cead1f22d2fc308578f7a5224112b58a",
+    "verify714/verify1.log": "d37f24181aa6835ed562a5d91acecf70aa5a8b751a28bdec1aa1fa3648482470",
+    "verify714/verify1/unit.txt": "9caa669d8940a85802511f920638e922348bd8c13537695e6b563c275d0260c1",
+    "verify714/verify1/host/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "verify714/full1.log": "bc1ff6b093a1ceeb1bb519769db2faf9bc9799919fe27ee1f061bb26a4ddcd1e",
+    "verify714/full1/full.txt": "c2ce019b4bfd7e37f205f0651751b35f839dd8dc796582370d88604430e73be2",
+    "verify714/full1/integrated/verified.json": "b2eb4c37ef6ac22484e19b84a1f963def484effef686fd4a7eb6163c2b2f9993",
+    "verify714/full1/integrated/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "verify714/full1/integrated/lessons.json": "2462e87a55ec0651b7e41b30e79ab971afb84a98a87bfd96bd08d5a189331efa",
+    "verify714/full1/integrated/combined.json": "bea6a049e9d7cf8e7d8707a0c0af299c195ae8554c6bfc97c6a768496a596bd1",
+    "verify714/full1/integrated/pairs/results.json": "f9f684bdcd0a7f4e0c691efad4ffd54cd21fac0018be7d9025fbb0114f79b494",
+    "verify714/full1/integrated/http/report.json": "cebda123bec4b9f10fa9613fcc5a9c59faa98091e78fbb0d9addfad5bdbb097a",
+    "verify714/full1/integrated/http-c/results.json": "8a665b163a18f9bb726a1e2521b66d549cb589c0c45c81727a0ad991450dbc2b",
+    "upgrade711/stage1/repeat/report.json": "9d6c8bf0af2db84f7c9e0cb2e4258992437129100d127079135935cc9fce7fd3",
+    "upgrade711/stage1/repeat-verified/lessons.json": "e2d5fd1410144a52be1805dc6c78078eb644bea10f55bed3eacb6c874dbcd15e",
+    "upgrade711/stage1/repeat-verified/combined.json": "85adc32cac8a3a90aa17589f635770d4c7f9c7f3399c5041b30fbc7b2fe2ef65"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_upgrade.py": "47ca8b08e34516534ebeb37bddfc6450771fb84a2f02620d2926db8dfc564cfc",
+    "tools/test_check_xrt_upgrade.py": "34c06473ce6ff66f53da7cc2d54ab49884c0e84f9b905f4e43db77fd1c2f0da6"
+  }
+}
