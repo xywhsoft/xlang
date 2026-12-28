@@ -10,6 +10,15 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 BSON 投影和事务快照
+
+[两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-projection-snapshots-20261228.json)覆盖 349 个主程序，其中 102 个是范例。两库均通过静态检查、JIT 和独立 AOT。Linux 新版仍待验收。
+
+- MongoDB 2.58.0 通过 207 个程序。[出库标签](../lib/bindings/mongodb/examples/dispatch_label.xl)从嵌套订单中取出货位和装箱数量，按标签格式重组，保留数值类型。原生测试以两种优化级别核对了全部 BSON 值类型、99 层嵌套和提前释放。[接口复核](extlib-mongodb-gaps.md)记录 866 个直接声明或原生导入、59 条内联调用路径和 196 个待核名称。
+- RocksDB 2.42.0 通过 142 个程序和 9 组原生测试。[交班盘点](../lib/bindings/kv_native/examples/shift_inventory.xl)记录开始盘点时的 18 件库存，更新快照后记录交班时的 23 件。乐观和悲观事务均验证了保存点恢复、延迟通知、迭代器失效和更新读取时旧快照的生命周期。
+
+[第 143 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-143.json)对 471 个范例执行了两轮静态检查。15 个库的 288 个离线范例通过 JIT 和独立 AOT。各包主套件合计 1,381 项，含 463 个范例。另有 8 个 USB 范例使用模拟设备。其余 13 个包与第 142 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 别名注释和绘制标记
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-aliases-markers-20261228.json)覆盖 346 个主程序，其中 107 个是范例。两库主程序均通过静态检查、JIT 和独立 AOT。Linux 新版仍待验收。
