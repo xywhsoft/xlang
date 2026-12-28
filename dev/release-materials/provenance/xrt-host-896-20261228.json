@@ -1,0 +1,87 @@
+{
+  "scope": "Read-only Windows host preflight against the same distribution, before any global package migration.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "kitSha256": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371",
+  "runtimeSha256": "d6d83ff31adfc839b17e58d8dc9384da96f93e5ec4e8e9472b40722313c087ab",
+  "inputs": {
+    "default": {
+      "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+      "include/xrt.h": "df3339a5bf2d22c6690ae0e81f95376231586133771f42aaab1f4e61ce11bf0d"
+    },
+    "matched": {
+      "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+      "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+      "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+    },
+    "kit": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371",
+    "script": "05cb7f9039ce71079fc523a8ad34c2b66204006442d62cb3f2d97d1f3d1769c1"
+  },
+  "toolTests": 29,
+  "matched": {
+    "nativePackages": 24,
+    "runtimeSymbols": 69
+  },
+  "default": {
+    "missingSymbols": {
+      "xl6AcmeProviderIndexV1": [
+        "xacme"
+      ],
+      "xl6ForeignNetDeferViewsV1": [
+        "xhttp-server"
+      ],
+      "xl6NetRefFromBytesV1": [
+        "xhttp-server",
+        "xws",
+        "xws-group"
+      ]
+    },
+    "headerMismatch": [
+      "xcron",
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy",
+      "xhttp-server",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xmail",
+      "xmqtt",
+      "xoauth2",
+      "xpop3",
+      "xredis",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xssh",
+      "xtp",
+      "xwork",
+      "xws",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ]
+  },
+  "limits": [
+    "The compiler path is hashed but not executed. Runtime exports and native SDK identity alone do not verify code generation, JIT, standalone execution or interoperability.",
+    "The live release refers to the local directory at verification time. No SDK or extension installation performed."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "host637/check.py": "6f8a82f8f802a90845a13deb152a9f7a2735d13773d9c5e7d4dd1c466b5d6d5b",
+    "host637/host2.log": "eba09d4194251df5beda4638ddc20e743ab69ed1b0985f44c62d57fbd01c8676",
+    "host637/unit3.txt": "1e8d137330a18ea83e7f2fb9cb302b01dce5e41ba9ebfae0f285e766d89b3507",
+    "host637/host2/inputs.json": "1b733767b30427f71492e22cb4caf75b80c1f0a52f05c177b31f8d62a23255b5",
+    "host637/host2/matched.log": "d56ce53df9eb1f35cbdf8e80796bf2f9a5f772b39ea96561aae53bf6dc354ae0",
+    "host637/host2/default.log": "829dd4e34a78d5d79015da5f5526a5b74ff30135c332bbf8d5c4f326b39bce51",
+    "host637/host2/matched/host.json": "5498164f9c9f3bb7a4fde99699b01abbe4007954b3140dcf08d02a38399500bb",
+    "kit630/kit/report.json": "580c46baca8ff47ae51c7aec678d0912b413466b37bbf9c8f3ddde1918a72371"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_upgrade.py": "05cb7f9039ce71079fc523a8ad34c2b66204006442d62cb3f2d97d1f3d1769c1",
+    "tools/test_check_xrt_upgrade_host.py": "069cf097a62424f5023e21c64058eb3be500ca74f89c8d6704fb6cd8f5016510"
+  }
+}

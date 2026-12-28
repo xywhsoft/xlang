@@ -8361,3 +8361,23 @@ python tools/check_xrt_bench.py --xl $xl --out $out --pairs 7 --warm 128 --verif
 ```
 
 在热循环中筛选“仅配对有差异”，可以看到 XWS-Server 的静态和动态分派。两种模式均有 6 对分配计数不同。点击场景名可展开耗时范围和不一致的原始整数。搜索 `xws visit` 和 `xws reuse` 可比较传递函数名和复用回调的分配成本。计数一致不能证明耗时、复制或其他开销相同。
+
+## 2026-12-28 Windows 896 迁移前的运行库检查
+
+[预检结果与文件摘要](../dev/release-materials/provenance/xrt-host-896-20261228.json) · [检查工具](../tools/check_xrt_upgrade.py)
+
+用 `--kit` 传入带有 `report.json` 和 `runtime/` 的装包目录，可在复制旧包前检查平台、运行库导出、XRT 核心头文件、两种链接清单和原生库文件。下例从仓库根目录运行，`$kit` 指向装包目录，输出路径应为新目录。成功时生成 `host.json`。此命令不启动编译器，不执行范例。
+
+```powershell
+python tools/check_xrt_upgrade.py --kit $kit --xl release/win_x64/xl.exe --out build/xrt-host-check
+```
+
+配套的 896 候选工具链通过 69 个符号和 24 个原生包的 SDK 检查。本机 `release/win_x64` 在核对时使用另一版核心头文件，24 个原生包均不匹配，且 `xl.dll` 缺少以下入口。
+
+| 缺少的入口 | 使用该入口的包 |
+| --- | --- |
+| `xl6AcmeProviderIndexV1` | XACME |
+| `xl6ForeignNetDeferViewsV1` | XHTTP-Server |
+| `xl6NetRefFromBytesV1` | XHTTP-Server、XWS、XWS-Group |
+
+试用时请保留候选包内配套的编译器、运行库和头文件。正式目录未更新。此项通过后仍需分别验证安装、执行和卸载。

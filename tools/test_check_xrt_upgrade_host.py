@@ -3,19 +3,21 @@
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xrt_upgrade import acme_runtime_symbols, check_host, digest
+from check_xrt_upgrade import acme_runtime_symbols, check_host, check_kit_host, digest, tree_hash
 
 
 class HostRequirementsTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        self.sdk = Path(temp.name)
+        self.sdk = Path(temp.name) / "sdk"
+        self.sdk.mkdir()
         self.lib = self.sdk / ("xl.dll" if os.name == "nt" else "libxl.so")
         self.lib.write_bytes(b"runtime")
         self.header = self.sdk / "include/xrt.h"
@@ -40,6 +42,74 @@ class HostRequirementsTests(unittest.TestCase):
         self.main.write_text(json.dumps(self.primary), encoding="utf8")
         self.variant.write_text(json.dumps(self.alternate), encoding="utf8")
         return check_host(self.sdk, self.packages, {"api"}, self.sdks)
+
+    def kit(self):
+        self.check()
+        kit = self.sdk.parent / "kit"
+        root = kit / "runtime"
+        api = root / "extlibs/api"
+        shutil.copytree(self.packages, root / "extlibs")
+        provider = self.sdks["api"].copy()
+        for kind, filename, manifest in (("static", "api.a", self.variant), ("shared", "api.so", self.main)):
+            (api / filename).write_bytes(kind.encode())
+            provider[kind] = dict(file=filename, sha256=digest(api / filename), manifestSha256=digest(manifest))
+        row = dict(sha256=tree_hash(api), native=provider)
+        report = dict(packages={"api": row}, runtimeSha256=tree_hash(root))
+        compiler = self.sdk / "xl"
+        compiler.write_bytes(b"not executable")
+        return compiler, kit, self.sdk.parent / "report", report
+
+    @patch("check_xrt_upgrade.XRT_BINDINGS", ("api",))
+    def test_direct_kit_probe_only_reads_the_compiler_and_kit(self):
+        compiler, kit, out, data = self.kit()
+        receipt = kit / "report.json"
+        receipt.write_text(json.dumps(data), encoding="utf8")
+        self.assertTrue(check_kit_host(compiler, kit, out))
+        self.assertEqual(list(out.iterdir()), [out / "host.json"])
+        result = json.loads((out / "host.json").read_bytes())
+        self.assertEqual(result["kitReportSha256"], digest(receipt))
+        self.assertEqual(result["compilerSha256"], digest(compiler))
+        self.assertEqual(result["runtimeSha256"], tree_hash(kit / "runtime"))
+        self.assertEqual(set(result["runtimeSymbols"]), {"common", "dynamic", "static"})
+        with self.assertRaises(FileExistsError):
+            check_kit_host(compiler, kit, out)
+        for folder in (kit, self.sdk):
+            with self.assertRaisesRegex(ValueError, "outside both"):
+                check_kit_host(compiler, kit, folder / "result")
+
+    @patch("check_xrt_upgrade.XRT_BINDINGS", ("api",))
+    def test_direct_kit_probe_rejects_partial_or_stale_kit(self):
+        compiler, kit, out, data = self.kit()
+        row = data["packages"]["api"]
+        native = row["native"]
+        bad = "0" * 64
+        for target, field, value, why in (
+                (data, "packages", {}, "unexpected distribution"),
+                (data, "runtimeSha256", bad, "distribution changed"),
+                (row, "sha256", bad, "package api"),
+                (native, "sdkXrtHeaderSha256", bad, "restage api"),
+                (native["static"], "manifestSha256", bad, "static provider"),
+                (native["shared"], "sha256", bad, "shared provider"),
+                (native["static"], "file", "../other.a", "invalid package path")):
+            with self.subTest(field=field), patch.dict(target, {field: value}):
+                (kit / "report.json").write_text(json.dumps(data), encoding="utf8")
+                with self.assertRaisesRegex(ValueError, why):
+                    check_kit_host(compiler, kit, out)
+                self.assertFalse(out.exists())
+
+    @patch("check_xrt_upgrade.XRT_BINDINGS", ("api",))
+    def test_reject_kit_change_during_export_check(self):
+        compiler, kit, out, data = self.kit()
+        (kit / "report.json").write_text(json.dumps(data), encoding="utf8")
+
+        def change(*_):
+            (kit / "runtime/extlibs/api/api.a").write_bytes(b"changed")
+            return ["common", "dynamic", "static"]
+
+        self.exports.side_effect = change
+        with self.assertRaisesRegex(ValueError, "changed during host check"):
+            check_kit_host(compiler, kit, out)
+        self.assertFalse(out.exists())
 
     def test_both_linkages_and_deduplicated_names(self):
         result = self.check()

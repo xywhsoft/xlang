@@ -169,6 +169,47 @@ def check_host(sdk, packages, names, native_sdks):
                 nativePackages=native_count, runtimeSymbols={k: sorted(v) for k, v in sorted(required.items())})
 
 
+def check_kit_host(xl, kit, out):
+    """Check a distribution before copying any global packages or launching the compiler."""
+    if out.is_relative_to(kit) or out.is_relative_to(xl.parent):
+        raise ValueError("choose an output outside both inputs")
+    receipt = member(kit, "report.json")
+    receipt_hash = digest(receipt)
+    compiler_hash = digest(xl)
+    report = read(receipt)
+    source = member(kit, "runtime", True)
+    packages = member(source, "extlibs", True)
+    if tree_hash(source) != report["runtimeSha256"]:
+        raise ValueError("distribution changed")
+    names = set(XRT_BINDINGS)
+    if set(report["packages"]) != names or {p.name for p in packages.iterdir() if p.is_dir()} != names:
+        raise ValueError("unexpected distribution packages")
+    sdks = {}
+    for name, row in report["packages"].items():
+        root = member(packages, name, True)
+        if tree_hash(root) != row["sha256"]:
+            raise ValueError(f"changed distribution package {name}")
+        if "native" not in row:
+            continue
+        native = row["native"]
+        main = member(root, "xlang.package.json")
+        alternate = member(root, read(main)["native"]["variants"]["static"])
+        for kind, manifest in (("shared", main), ("static", alternate)):
+            entry = native[kind]
+            if (digest(manifest) != entry["manifestSha256"]
+                    or digest(member(root, entry["file"])) != entry["sha256"]):
+                raise ValueError(f"changed {kind} provider or manifest for {name}")
+        sdks[name] = {key: native[key] for key in ("platform", "sdkXrtHeaderSha256")}
+    host = check_host(xl.parent, packages, names, sdks)
+    if digest(receipt) != receipt_hash or tree_hash(source) != report["runtimeSha256"] or digest(xl) != compiler_hash:
+        raise ValueError("distribution or compiler changed during host check")
+    out.mkdir(parents=True)
+    save(out / "host.json", dict(host, kitReportSha256=receipt_hash, runtimeSha256=report["runtimeSha256"],
+                                 compilerSha256=compiler_hash))
+    print(f"{len(host['runtimeSymbols'])} runtime symbols and {host['nativePackages']} native SDKs matched")
+    return True
+
+
 def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
     if out.is_relative_to(upgrade) or out.is_relative_to(xl.parent):
         raise ValueError("choose an output outside both inputs")
@@ -236,7 +277,9 @@ def verify(xl, upgrade, out, jobs, timeout, *, host_only=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", required=True, type=Path)
-    parser.add_argument("--upgrade", required=True, type=Path)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--upgrade", type=Path, help="staged global package migration")
+    inputs.add_argument("--kit", type=Path, help="only check the distribution against the host before migration")
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--host-only", action="store_true",
                         help="check runtime exports and native SDK compatibility without running programs")
@@ -246,8 +289,11 @@ if __name__ == "__main__":
     if args.jobs < 1 or args.timeout < 1:
         parser.error("use positive --jobs and --timeout")
     try:
-        ok = verify(args.xl.resolve(), args.upgrade.resolve(), args.out.resolve(), args.jobs, args.timeout,
-                    host_only=args.host_only)
+        if args.kit:
+            ok = check_kit_host(args.xl.resolve(), args.kit.resolve(), args.out.resolve())
+        else:
+            ok = verify(args.xl.resolve(), args.upgrade.resolve(), args.out.resolve(), args.jobs, args.timeout,
+                        host_only=args.host_only)
     except (OSError, KeyError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"XRT migration checks failed: {error}\n")
     raise SystemExit(0 if ok else 1)
