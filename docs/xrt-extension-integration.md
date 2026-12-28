@@ -22,7 +22,7 @@
 
 [Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/inventory.json) · [组包与专项验证](#2026-12-29-linux-900-版组包和四项专项) · [选择 Linux 运行命令](#2026-12-29-用离线手册构建独立程序)
 
-在新目录解压后，进入 `xlang-xrt25-linux-x64-900-sync`，用 `./xl run extlibs/xhttp-client/examples/scoped_request.xl` 运行本机请求。此包已核对文件并在组包目录实跑四项专项，压缩包解压后的运行另验。
+在新目录解压后，进入 `xlang-xrt25-linux-x64-900-sync`，用 `./xl run extlibs/xhttp-client/examples/scoped_request.xl` 运行本机请求。[解压验证](#2026-12-29-linux-900-版解压运行四条起步命令)已核对 4 条起步命令的 JIT 和独立程序输出。
 
 ### Windows 899b 试用版
 
@@ -9439,3 +9439,18 @@ Windows x64 重新构建了静态与动态库。验证了同一动作跨两个�
 Windows x64 的新版 XCRON 共测 16 组，静态和动态各 8 组。每组交替运行 7 对独立进程，每个进程测首次调用和随后 128 轮。上表各行的分配差值在每一对中一致。预先准备的热路径仍约为 C 的 7 倍。时间包含语言调用和资源检查，受并行任务影响。这里未计入任务等待与回调执行时间。
 
 负载清单第 9 版把两种准备方式放在新驱动程序中。用原始输入路径重新校验第 8 版 XCRON 的 12 组样本，分配统计逐项相同。复测新版本请配套使用含 `addPrepared` 的 XCRON 包。
+
+## 2026-12-29 Linux 900 版解压运行四条起步命令
+
+[命令说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/intro.md) · [运行回执](../dev/release-materials/provenance/xrt-intro900-linux-20261229.json) · [逐例输入和输出](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/intro1/results.json)
+
+在 Linux x86-64 虚拟机的中文和空格路径中解压试用包，先核对 1,961 个文件，再按说明运行四个范例。四次 JIT 和四次独立执行均通过。回读构建清单时核对了 235 个归档内输入及 237 个系统输入。
+
+| 程序 | 实际结果 |
+| --- | --- |
+| XHTTP-Client 临时客户端 | 离开回调后读取状态码，输出 `after scope 204` |
+| XMAIL 邮件解析 | 2 个头字段，标签 6 字节，正文 4 字节 |
+| XACME 服务商查询 | 找到 `tencent`，编号为 2，未找到 `local-only` |
+| XHTTP-Server 连接槽 | `closed endpoint 0 tls false` |
+
+四份源码均与 Windows 900 版相同。Windows 同版抽测覆盖其中三个程序，输出一致。邮件解析结果与 Linux 899 版同一份源码的输出相同。本记录只使用了前四个程序的日志，后续逐包运行另计。
