@@ -1,0 +1,87 @@
+{
+  "platform": "Windows x64",
+  "lesson": {
+    "path": "extlibs/xhttp-client/01_check_worker_capacity.xl",
+    "title": "用同步回调检查 HTTP 客户端的工作线程数",
+    "stdout": "workers 1\nneed 1 true\nneed 2 false\n",
+    "extension": {
+      "name": "xhttp-client",
+      "version": "1.0.0",
+      "abiVersion": "1"
+    }
+  },
+  "runs": {
+    "prior": {
+      "direct": 0,
+      "closure": 2,
+      "sdk": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+      },
+      "packages": {
+        "xhttp-client": "a03bfd53c5f84b29b06616af5a5a9c82dacc7dd50979976aa3a57c73305fbc2c",
+        "xhttp-policy": "273c489d61cd442babdcdffd0adfdd2c139a623ac4348a1c9733d3688f27ae62",
+        "xhttp": "10c1f1294db95771b823976ecaf7a92c35fd6054fc8c76cc00c250272943e73e"
+      }
+    },
+    "direct": {
+      "direct": 1,
+      "closure": 1,
+      "sdk": {
+        "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+        "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+        "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+      },
+      "packages": {
+        "xhttp-client": "a03bfd53c5f84b29b06616af5a5a9c82dacc7dd50979976aa3a57c73305fbc2c",
+        "xhttp-policy": "273c489d61cd442babdcdffd0adfdd2c139a623ac4348a1c9733d3688f27ae62",
+        "xhttp": "10c1f1294db95771b823976ecaf7a92c35fd6054fc8c76cc00c250272943e73e"
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "standalone",
+    "two-worker JIT",
+    "generated C"
+  ],
+  "catalog": {
+    "all": 2850,
+    "xrt": 48,
+    "mergedPreview": 1807,
+    "fromCounts": [
+      1805,
+      1806
+    ]
+  },
+  "scope": "Two independent catalog merges and navigation checks. Only the new chapter executed here. No runtime installed.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "engine662/run.py": "be6740db60f96d7424563f677511ddc102025d90a37b07a5131067144c317efe",
+    "engine662/check1.log": "f97cb19bcacb690b49979ccf0712ad979dfc69765a9d15edac2fde9bd6097deb",
+    "engine662/check1/two.xl": "e88dbc34b9be2dfa3c8f3e33cedcb57810a221989044e09ef07ba9f34a380bcf",
+    "catalog663/join.py": "9709b8511238b207900cbe642e8bd8647691d90d2bbf9c9ed74c91840e27d511",
+    "catalog663/merge1.log": "55852f45dbd0f4c367de7838a24f1d96caa5c9de8fce1a3575f6bc1f8e50297c",
+    "catalog663/merge1/catalog-1805.json": "612693a02fc902e43fac214a024dcf0de4c811f1c1823eff2f88392da30e54b7",
+    "catalog663/merge1/catalog-1806.json": "612693a02fc902e43fac214a024dcf0de4c811f1c1823eff2f88392da30e54b7",
+    "catalog663/merge1/learn/catalog.json": "2a25681d8818f052bc1e884ff1fbd14549578d3620a696c4ec22d891d713ff1b",
+    "catalog663/merge1/learn/README.md": "986ae6706dbadb983f709785c505391fb8147101d4c6fbfd4fe64f33c43491fb",
+    "catalog663/merge1/learn/extlibs/xhttp-client/README.md": "827fe2e415f512a356e9819b3b7b8ccf1ac418a71bdf6b8c82bbc2ee96ff4edc",
+    "catalog663/merge1/learn/extlibs/xhttp-client/01_check_worker_capacity.xl": "e1ed18065dff6bfe772ed7a69ad0033aa74e325e7f42c4151ecbf238517d11be",
+    "engine662/check1/prior.json": "a4191f41aefbe5cae20259f04ac8ec34d9f67d1f36222cf6cd7f1f0ad0e78912",
+    "engine662/check1/prior.txt": "82bc99bd7ad73cd55b85e6a7f25468957cea7af74ed0d64586c6170efbe1e716",
+    "engine662/check1/prior-two.txt": "09a6344c074037fdea91fcb3abb0114483d0f7a831391c9855e4766fe6f1e065",
+    "engine662/check1/prior-probe.c": "ed4b9e5f121df6d51d1d598d69527472b3777318fd9dc333eea71b1ddfa57905",
+    "engine662/check1/direct.json": "7333ebef1b5db8d038922940825b0341ea56d93aa6898f5067c6edd6dbf5ce99",
+    "engine662/check1/direct.txt": "82bc99bd7ad73cd55b85e6a7f25468957cea7af74ed0d64586c6170efbe1e716",
+    "engine662/check1/direct-two.txt": "09a6344c074037fdea91fcb3abb0114483d0f7a831391c9855e4766fe6f1e065",
+    "engine662/check1/direct-probe.c": "15ca93878f3141ac19d0631bd936639bc911def6fc7c1037df110a23fb2e22d1"
+  },
+  "sourceSha256": {
+    "examples/learn/extlibs/xhttp-client/01_check_worker_capacity.xl": "e1ed18065dff6bfe772ed7a69ad0033aa74e325e7f42c4151ecbf238517d11be",
+    "examples/learn/catalog.json": "0fba3b34686b5da0c54372bb32b94487eba4a49f5cf998c8bbba564d951272ce",
+    "examples/learn/extlibs/README.md": "304f95eed29140527b03174fe375a05ff5544cc7ac4703738568bc14c56824d6"
+  }
+}

@@ -383,6 +383,8 @@ Whisper 1.0.0 从语音片段的显示时间以及识别任务的选项入手。
 
 [跟着 HTTP 扩展路线](xhttp/README.md)学习 URL、查询参数、正文与表单，最后在本机收发一次 HTTP 请求。
 
+[用同步回调检查 HTTP 客户端的工作线程数](xhttp-client/01_check_worker_capacity.xl)。用配套的 `xhttp-client` 1.0.0 运行这一课。先读快照，再用外层的阈值判断线程数是否足够。将线程数从 1 改成 2，观察第二个判断的变化。
+
 ### 云 API 的离线处理（Windows）
 
 [云 API 查询、签名预览与响应](volc-core/README.md)从查询编码推进到云手机响应和 STS 临时凭证字段。课例使用固定占位值与响应样本。

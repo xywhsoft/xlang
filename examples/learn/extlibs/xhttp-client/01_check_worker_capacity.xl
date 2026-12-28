@@ -1,0 +1,41 @@
+// xl run examples/learn/extlibs/xhttp-client/01_check_worker_capacity.xl
+// 需要配套的 xhttp-client。只启动本机引擎，不发送请求。
+// 将工作线程数改为 2，再观察第二个容量判断。
+
+import "xhttp-client" as client
+
+// 视图只在这次调用中有效。返回普通数值或判断结果，不保存视图。
+func showWorkers(client.HttpEngineView view) as bool
+    auto snapshot = view.stats()
+    println("workers", snapshot.Workers)
+    return snapshot.Workers == view.workerCount
+end
+
+func checkCapacity(client.HttpClient http, c_uint required)
+    // 本次回调要用外层的 required。withEngine 将回调的判断结果传回调用处。
+    bool enough = http.withEngine(func(client.HttpEngineView view) as bool
+        return view.workerCount >= required
+    end)
+    println("need", required, enough)
+end
+
+func main(...) as int
+    auto options = NetEngineOptions().withWorkers(1).withBackend(NetBackend.select)
+    auto engine = NetEngine(options)
+    engine.start()
+    try
+        auto http = client.HttpClient.open(engine)
+        try
+            // 无需外层变量时，直接传入具名函数。
+            assert http.withEngine(showWorkers)
+            checkCapacity(http, 1)
+            checkCapacity(http, 2)
+        finally
+            http.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    return 0
+end

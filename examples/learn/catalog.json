@@ -26265,6 +26265,16 @@
       }
     },
     {
+      "path": "extlibs/xhttp-client/01_check_worker_capacity.xl",
+      "title": "用同步回调检查 HTTP 客户端的工作线程数",
+      "stdout": "workers 1\nneed 1 true\nneed 2 false\n",
+      "extension": {
+        "name": "xhttp-client",
+        "version": "1.0.0",
+        "abiVersion": "1"
+      }
+    },
+    {
       "path": "extlibs/xml-dom/01_read_node.xl",
       "title": "从 XML 节点读取属性和文字",
       "stdout": "A1\ntea\n",
