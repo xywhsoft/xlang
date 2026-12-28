@@ -47,7 +47,7 @@ def order(pairs):
             yield pair, kind
 
 
-def summarize(path, pairs, warm, *, scenario_args=None):
+def summarize(path, pairs, warm, *, scenario_args=None, counts=None):
     samples = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
     if [(sample["pair"], sample["kind"]) for sample in samples] != list(order(pairs)):
         raise ValueError(f"missing or out-of-order process pairs in {path}")
@@ -62,6 +62,9 @@ def summarize(path, pairs, warm, *, scenario_args=None):
             if (int(count) != n or not math.isfinite(micros) or micros < 0
                     or int(allocated) < 0 or int(reallocated) < 0):
                 raise ValueError(f"invalid measurement in {path}: {row}")
+            if counts is not None:
+                results = counts.setdefault(phase, {}).setdefault(sample["pair"], {})
+                results[sample["kind"]] = int(allocated), int(reallocated)
             data[phase][sample["kind"]].append((micros, int(allocated) / n, int(reallocated) / n))
     result = {}
     for phase, kinds in data.items():

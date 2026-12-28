@@ -194,6 +194,30 @@ class PairedBenchTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "scenario"):
                 bench.verify_pair(*args, scenario_args=[folder.name])
 
+    def test_single_mismatch_survives_median_and_reversed_process_order(self):
+        raw = self.root / "samples.jsonl"
+        rows = []
+        for pair, kind in driver.order(3):
+            allocation = 1 if pair == 1 and kind == "c" else 0
+            reallocation = 1 if pair == 2 and kind == "xlang" else 0
+            rows.append(dict(pair=pair, kind=kind, stdout=f"1 0 {allocation} 0\n4 0 8 {reallocation}"))
+        raw.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf8")
+        counts = {}
+        stats = driver.summarize(raw, 3, 4, counts=counts)
+        for phase in ("cold", "warm"):
+            self.assertEqual(stats[phase]["c"]["medianAllocations"], stats[phase]["xlang"]["medianAllocations"])
+            self.assertEqual(stats[phase]["c"]["medianReallocations"], stats[phase]["xlang"]["medianReallocations"])
+        self.assertEqual(bench.paired_allocations(counts), {
+            "cold": [dict(pair=1, c=(1, 0), xlang=(0, 0))],
+            "warm": [dict(pair=2, c=(8, 0), xlang=(8, 1))]})
+
+    def test_pair_comparison_keeps_exact_counts_above_double_precision(self):
+        big = 2**53
+        counts = {"cold": {1: dict(c=(0, 0), xlang=(0, 0))},
+                  "warm": {1: dict(c=(big, 0), xlang=(big + 1, 0))}}
+        self.assertEqual(bench.paired_allocations(counts), {
+            "warm": [dict(pair=1, c=(big, 0), xlang=(big + 1, 0))]})
+
     def test_sample_shape_and_order(self):
         raw = self.root / "samples.jsonl"
         for count, order, seconds in ((4, ("xlang", "c"), "1"), (4, ("c",), "1"),
@@ -307,7 +331,14 @@ class PairedBenchTests(unittest.TestCase):
         report = out / "report.json"
         before = {f: (f.stat().st_mtime_ns, f.read_bytes()) for f in out.rglob("*") if f.is_file()}
         with patch.object(bench, "measure_installed", side_effect=AssertionError("unexpected build")):
-            verified = bench.measure(*args, verify_only=True)
+            pairs = {}
+            verified = bench.measure(*args, verify_only=True, allocation_pairs=pairs)
+            proof = bench.allocation_report(verified, pairs)
+            self.assertEqual(proof["scenarios"], 2)
+            self.assertEqual(proof["allWarmMatch"], 1)
+            self.assertEqual(len(proof["differences"]), 2 - proof["allMatch"])
+            with self.assertRaisesRegex(ValueError, "cover"):
+                bench.allocation_report(verified, {})
             self.assertEqual(result, verified)
             self.assertTrue(bench.allocation_summary(verified).startswith("1/2 "))
             self.assertEqual(before, {f: (f.stat().st_mtime_ns, f.read_bytes()) for f in out.rglob("*") if f.is_file()})

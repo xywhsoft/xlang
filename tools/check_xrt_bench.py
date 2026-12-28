@@ -120,7 +120,7 @@ def verify_sources(inputs, packages, name, case, source, reference, mode):
     return proof
 
 
-def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=None, sample_delay_ms=0):
+def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=None, sample_delay_ms=0, counts=None):
     """Recompute results from raw stdout before publishing a summary."""
     report = read(folder / "report.json")
     raw = folder / "samples.jsonl"
@@ -136,12 +136,13 @@ def verify_pair(folder, image, compiler, mode, pairs, warm, *, scenario_args=Non
             or report["compilerSha256"] != compiler or report["imageSha256"] != digest(image)
             or report["inputsSha256"] != digest(folder.parent / "inputs.json")
             or report["samplesSha256"] != digest(raw)
-            or report["measurements"] != summarize(raw, pairs, warm, scenario_args=recorded)):
+            or report["measurements"] != summarize(raw, pairs, warm, scenario_args=recorded, counts=counts)):
         raise ValueError(f"stale benchmark output at {folder}")
     return report
 
 
-def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_only=False, sample_delay_ms=0):
+def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
+            verify_only=False, sample_delay_ms=0, allocation_pairs=None):
     """Check the same inputs, executables and samples on initial collection and later replay."""
     selected = selection(names, linkage)
     if (out.is_relative_to(xl.parent) or out.is_relative_to((ROOT / "release").resolve())
@@ -197,8 +198,12 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
         for scenario in case.scenarios:
             folder = work / scenario
             args = [scenario] if len(case.scenarios) > 1 else []
+            counts = {} if allocation_pairs is not None else None
             report = verify_pair(folder, image, compiler, mode, pairs, warm,
-                                 scenario_args=args if schema == 2 else None, sample_delay_ms=sample_delay_ms)
+                                 scenario_args=args if schema == 2 else None, sample_delay_ms=sample_delay_ms,
+                                 counts=counts)
+            if allocation_pairs is not None:
+                allocation_pairs[f"{name}/{mode}/{scenario}"] = paired_allocations(counts)
             cases[scenario] = dict(reportSha256=digest(folder / "report.json"), measurements=report["measurements"])
         results.setdefault(name, {})[mode] = dict(
             sourceSha256=digest(source), referenceSha256=digest(ref), imageSha256=digest(image),
@@ -217,6 +222,34 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *, verify_on
     else:
         (out / "report.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
     return result
+
+
+def paired_allocations(counts):
+    """Compare integer totals before any per-iteration division or rounding."""
+    details = {}
+    for phase in ("cold", "warm"):
+        differences = []
+        for pair, results in counts[phase].items():
+            if results["c"] != results["xlang"]:
+                differences.append(dict(pair=pair, **results))
+        if differences:
+            details[phase] = differences
+    return details
+
+
+def allocation_report(verified, records):
+    """Include the discrepant pairs, including when the two medians still match."""
+    keys = {f"{package}/{mode}/{name}" for package, modes in verified["packages"].items()
+            for mode, run in modes.items() for name in run["scenarios"]}
+    if keys != set(records):
+        raise ValueError("allocation samples do not cover the verified scenarios")
+    different = {key: records[key] for key in sorted(keys) if records[key]}
+    total = len(keys)
+    return dict(scenarios=total, pairs=verified["pairs"], warm=verified["warm"],
+                fields=["allocations", "reallocations"], units="integer totals per measured block",
+                allColdMatch=total - sum("cold" in item for item in different.values()),
+                allWarmMatch=total - sum("warm" in item for item in different.values()),
+                allMatch=total - len(different), differences=different)
 
 
 def allocation_summary(result):
@@ -245,10 +278,23 @@ if __name__ == "__main__":
     parser.add_argument("--xhttp-build", type=Path)
     parser.add_argument("--verify-only", action="store_true",
                         help="recheck --out with the original SDK, sources and options without running programs")
+    parser.add_argument("--allocation-pairs", type=Path, metavar="FILE",
+                        help="save per-pair differences in cold and warm allocation counts to a new JSON file")
     args = parser.parse_args()
     try:
+        records = {} if args.allocation_pairs else None
+        if args.allocation_pairs and args.allocation_pairs.exists():
+            raise ValueError("use a new path for the allocation report")
         verified = measure(args.xl.resolve(), args.out.resolve(), args.package, args.linkage, args.pairs, args.warm,
-                           args.xhttp_build, verify_only=args.verify_only, sample_delay_ms=args.sample_delay_ms)
+                           args.xhttp_build, verify_only=args.verify_only, sample_delay_ms=args.sample_delay_ms,
+                           allocation_pairs=records)
         print(allocation_summary(verified))
+        if records is not None:
+            proof = allocation_report(verified, records)
+            proof["benchmarkSha256"] = digest(args.out / "report.json")
+            with args.allocation_pairs.open("x", encoding="utf8", newline="\n") as stream:
+                json.dump(proof, stream, indent=2)
+                stream.write("\n")
+            print(f"{proof['allMatch']}/{proof['scenarios']} scenarios match on every cold and warm pair")
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as error:
         parser.exit(1, f"XRT paired benchmark failed: {error}\n")

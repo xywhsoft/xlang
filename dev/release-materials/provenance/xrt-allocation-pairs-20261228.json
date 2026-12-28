@@ -1,0 +1,39 @@
+{
+  "scenarios": 162,
+  "pairs": 7,
+  "warm": 128,
+  "fields": [
+    "allocations",
+    "reallocations"
+  ],
+  "units": "integer totals per measured block",
+  "allColdMatch": 114,
+  "allWarmMatch": 113,
+  "allMatch": 113,
+  "benchmarkSha256": "5f190c6d75648d77d891e91b1217185f17a356cc423c91d6322b68759de1ac8c",
+  "scope": "Read-only Windows 893 verification against its original installation, benchmark sources and report hashes. Per-pair integer counts before division by the number of calls.",
+  "bench": "xrt-bench-893-20261228.json",
+  "pairsPerPhase": 1134,
+  "differentPairs": {
+    "cold": 330,
+    "warm": 343
+  },
+  "verificationFiles": 325,
+  "toolTests": 23,
+  "primaryReport": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pairs616/verify2-893.json",
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pairs616/check.py": "43d141cbd81f6943745f67d4c22d59ba728f92bf672fcaaac0866c20e903136c",
+    "pairs616/verify2-tests.txt": "f40d7e21058a27f5c4b049dc982df905a4c7d7a9ea43f438a9130a1548fe1f21",
+    "pairs616/verify2-replay.txt": "7823583476d37d2128cf08df23aac9eb7599ab64f3ef32889aacb9a633afc885",
+    "pairs616/verify2.log": "8ab5d16b56be39e982a386f9311d76fab74750b39bcdcf0e3ab9ffdce37524cd",
+    "pairs616/verify2-pins.json": "b5d19dd24b9dddeae15eb91882b3153a007349572c6c5d7b50a474f19293366c",
+    "pairs616/verify2-893.json": "fa779fc2ef7e9a0fcf074239a1d4e130daf99f48901dcaa0e0b025fe7c20aa95",
+    "reader603/full1/report.json": "5f190c6d75648d77d891e91b1217185f17a356cc423c91d6322b68759de1ac8c"
+  },
+  "sourceSha256": {
+    "tools/check_xhttp_server_bench.py": "c0e923342f5f29caf04e2f86c015675dad387cb32d39741fa99d95d93543868d",
+    "tools/check_xrt_bench.py": "d57d39b42536adae77ba720b54a648d42e1c95a7316afe462710b88d9255bc77",
+    "tools/test_check_xrt_bench.py": "d5c3e9e95355cef01ee6f71c74e9715db63989548e0cd7b5c178293d54067db9"
+  }
+}
