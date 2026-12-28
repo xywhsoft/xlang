@@ -36,7 +36,7 @@
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/phases693/preview1/xrt25-both.html) · [190 组性能对照](#2026-12-29-windows-899-版的-190-组性能对照) · [联合导入和卸载](#2026-12-29-windows-899-版联合导入和模块卸载)
 
-[Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release683/xlang-xrt25-windows-x64-899-sync.zip) · [899 个范例的离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release683/xrt25-899.html) · [归档和运行记录](#2026-12-29-windows-899-试用包)
+[Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release683/xlang-xrt25-windows-x64-899-sync.zip) · [899 个范例的离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release683/xrt25-899.html) · [归档和运行记录](#2026-12-29-windows-899-试用包) · [全部 899 个程序](#2026-12-29-windows-899-版完整执行)
 
 解压到新目录，打开 `xrt25-899.html`，搜索 `tryParseAppend`。用非法转义范例查看失败的位置和回滚结果。试用包与 Linux 检查使用相同的 911 个范例和辅助文件。本版组包后新增的 `QueryParamsSnapshot.matchesAt` 需使用更新的 XHTTP 源码。
 
@@ -9341,3 +9341,11 @@ Linux x86-64 的归档 SHA-256 为 `014b0dd2f2a545f6da7c0603a332310067e5ad8da41e
 组包目录里的临时请求、查询快照、过期引用、临时客户端清理与失败回滚均通过检查、JIT 和独立执行，输出与 Windows 对应程序一致。新加入的过期引用测试打印 `expired loan rejected`。所用的静态归档都与最终压缩包内的文件一致。
 
 两端有 1,852 个同路径文件逐字节一致。复核了全部 49 份包清单的公共字段，另查了 6 个包在 Windows 上的预加载头文件。XWORK 和 XREDIS 的宿主符号计数分别为 Windows 184、105，Linux 183、107。静动态库中观察到的名称差异相同，Windows 的 XWORK 多 `xrtUtf16Encode`，Linux 的 XREDIS 多 `xrtNetEngineBackendInfo` 和 `xrtNetStreamSendRefs`。这里只对照嵌入的名称，不计为运行命中。
+
+## 2026-12-29 Windows 899 版完整执行
+
+[运行及文件核对](../dev/release-materials/provenance/xrt-runs899-sync-20261229.json) · [查询串错误定位](../lib/bindings/xhttp/examples/append_query_safely.xl) · [客户端子协议](../lib/bindings/xws-client/examples/check_subprotocol.xl) · [服务端子协议](../lib/bindings/xws-server/examples/check_subprotocol.xl)
+
+Windows 899 版的 25 个包共 899 个程序，每个程序都重新运行 JIT、构建独立程序并执行。两种输出均符合预期，899 个独立程序的哈希各不相同。复算构建清单、1,682 个套件输入与 3 个系统文件的哈希，另核对压缩包里的 911 个范例及辅助文件。
+
+同一工具链下，同步回调版 896 个已有程序的输出均保持一致，其中三个 WebSocket 范例的源码有更新。新增的查询串示例在偏移 11 拒绝错误转义，保留了 `page=1`。另外两个范例分别确认客户端选择了 `demo.v2`、服务端选择了 `chat.v2`。本记录仅对应 899 版。

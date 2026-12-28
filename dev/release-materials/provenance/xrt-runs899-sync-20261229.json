@@ -1,0 +1,94 @@
+{
+  "scope": "Windows 899. Separate JIT and standalone verification of all reviewed programs.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "archive": "xlang-xrt25-windows-x64-899-sync.zip",
+  "trial": "xrt-trial899-sync-20261229.json",
+  "stageSha256": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+  "counts": {
+    "xacme": 9,
+    "xcron": 12,
+    "xhttp": 100,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 51,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 57,
+    "xllm-session": 71,
+    "xmail": 30,
+    "xmqtt": 48,
+    "xoauth2": 12,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 92,
+    "xws": 14,
+    "xws-client": 8,
+    "xws-group": 8,
+    "xws-server": 8
+  },
+  "verified": {
+    "runtimeSha256": "b38b97a9718564880a337dcfd89150604b02ecff32c59ea708ff1096bcbd86aa",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1969,
+    "checkedFiles": 911,
+    "verifiedOutputs": 899,
+    "guide": {
+      "programs": 899,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 899,
+  "reused": 0,
+  "recordedPaths": 1685,
+  "kitInputs": 1682,
+  "verifiedWindowsLibraries": {
+    "IPHLPAPI.dll": "12cfa67d12cb37a6473411479b2afe30afa6a4e68b0fa17ec83de09d39a2d469",
+    "Ole32.dll": "705c45994808bbd29ebb2ddaa7358138d68936cb1d11d20f4c243b668f3c0a94",
+    "ucrtbase.dll": "18ed36d47831baf05497058acbe4cf150e3fe3bf2ca25486978946b1308e6c45"
+  },
+  "runsResolvedTo": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release683/runs1",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "release683/stage/report.json": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+    "release683/runs1/report.json": "1438fbe9e2f361e6dfaf72c2e3b4e41fb6c46b65e7e37c87fc7e0712bd34fef6",
+    "release683/ntrial1/trial.json": "10f4b2de442f0a893d0f77a1eb930f46105c0c7d64722392d4c6ac14a2a44e15",
+    "release683/n-runs-audit.json": "9dd5cc510f865d13ee1c2bd32cde91d21a525f431177257f51c236f39d270329",
+    "release683/current-runs.json": "a43cf6625866e1ece6dea10bf8c68d5319a613dc420fc9d33459146727e3b32c",
+    "release683/check_xrt_sample_runs.py-log.txt": "3a3bfbfe93f91a35dac82128840d37da0a75fbff6e73ca8bdef4b1eaf25a0894",
+    "release683/proof.py-log.txt": "f45f3932b0c3ee532936a40be2af78eb75e0cf1efea27fa14cf57e62d04124ac",
+    "release683/guideverify.py-log.txt": "8ff1a6f1facfe6a6d7c3d0bef723aea23c4fa91999269bc34a9df32ecbe0c783",
+    "release683/recheck1.log": "ed5d9e7e8450e1e315a9eb21eb8c6df99ff88b1d190a52fba84e1a8c5a6a6524",
+    "release683/recheck.py": "502a3eeb5399cef069f635ecba2a8509ce393611da629b037abf05468f0fc38a",
+    "release683/proof.py": "b9569b0bedc9d50eba4e43ae00fe43d254854531e6f48bb079e726be59c08620",
+    "release683/guideverify.py": "eaa05dad297162e3b151cd85430dc0a8b446c6b6ed8843d220259b3301144071",
+    "release683/xlang-xrt25-windows-x64-899-sync.zip": "0e4f70e063361632e024579683a3abdc27e5cfb04fcc86d1edf35b431ccb9b4d",
+    "release683/src/tools/check_xrt_portable.py": "60b919942c80624ec7980cf911a61ec2023bddee5fc8e965b5ae652a7aee26b6",
+    "sync656/stage/report.json": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b",
+    "sync656/runs1/report.json": "8708907f54c6298b2cf00ca023e992ff44d3ec38e222fddb66a4c94f2a4c4f85"
+  },
+  "comparison": {
+    "previous": "xrt-runs896-both-20261229.json",
+    "folder": "sync656",
+    "changedSources": [
+      "extlibs/xws-client/examples/attach_upgraded_stream.xl",
+      "extlibs/xws-server/examples/await_upgrade.xl",
+      "extlibs/xws-server/examples/route_by_room.xl"
+    ],
+    "changedOutputs": [],
+    "newExamples": {
+      "xhttp/append_query_safely": "bad escape 11\npage=1\naccepted 13 20",
+      "xws-client/check_subprotocol": "demo.v1 false\ndemo.v2 true",
+      "xws-server/check_subprotocol": "chat.v1 false\nchat.v2 true"
+    },
+    "matchedOutputs": 896
+  },
+  "sourceSha256": {}
+}
