@@ -1,0 +1,64 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendInt32("prior", 1)
+    bytes before = doc.toBytes()
+    array<mongodb.Document> saved = []
+    int blocked = 0
+    bool accepted = doc.appendFields(func(mongodb.Document draft) as bool
+        saved.append(draft)
+        draft.appendInt32("discard", 2)
+        try
+            doc.close()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            doc.appendString("busy", "no")
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            draft.takeBytes()
+        catch RuntimeError
+            blocked += 1
+        end
+        return false
+    end)
+    assert not accepted and blocked == 3 and doc.toBytes() == before
+    try
+        doc.appendFields(func(mongodb.Document draft) as bool
+            saved.append(draft)
+            draft.appendInt32("partial", 3)
+            draft.appendString("bad\0key", "no")
+            return true
+        end)
+    catch ValueError
+        blocked += 1
+    end
+    assert blocked == 4 and doc.toBytes() == before
+    try
+        doc.appendFields(func(mongodb.Document draft) as bool
+            draft.appendInt32("closed", 4)
+            draft.close()
+            return true
+        end)
+    catch RuntimeError
+        blocked += 1
+    end
+    for draft in saved
+        try
+            draft.appendInt32("expired", 5)
+        catch RuntimeError
+            blocked += 1
+        end
+    end
+    assert blocked == 7 and doc.toBytes() == before
+    accepted = doc.appendFields(func(mongodb.Document draft) as bool
+        draft.appendInt32("final", 6)
+        return true
+    end)
+    assert accepted and doc.size() == 2 and doc.requireField("final").asInt32() == 6
+    println("MongoDB staged field cancellation and reuse ok")
+end

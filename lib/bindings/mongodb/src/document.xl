@@ -110,6 +110,8 @@ export typedef DocumentWriter = func(Document)
 export typedef ArrayWriter = func(ArrayBuilder)
 extern "xl_bson_write_binary" @header("mongodb_binding_abi.h") @c_sync_callback(5,-1,-1,"first","mongodb_binding_abi.h") func _writeBinary(_Bson? doc, _ArrayNative? array, string key, c_uint subtype, c_uint length, _BsonVisitor fill) as bool
 extern "xl_bson_binary_chunk" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(1) func _binaryChunk(point handle, bytes chunk) as bool
+export typedef FieldWriter = func(Document) as bool
+extern "xl_bson_append_fields" @header("mongodb_binding_abi.h") @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _appendFields(_Bson target, _BsonVisitor write) as c_int
 extern "xl_bson_write_indexed" @header("mongodb_binding_abi.h") @c_sync_callback(3,-1,-1,"first","mongodb_binding_abi.h") func _writeIndexed(_Bson? doc, _ArrayNative? array, string key, _BsonVisitor callback) as bool
 extern "xl_bson_write_child" @header("mongodb_binding_abi.h") @c_sync_callback(4,-1,-1,"first","mongodb_binding_abi.h") func _writeChild(_Bson? doc, _ArrayNative? array, string key, bool nestedArray, _BsonVisitor callback) as bool
 export typedef FieldVisitor = func(Fields) as bool
@@ -480,6 +482,30 @@ export class Document
 
     func concat(Document other)
         _appended(_concat(self.checked(), self.source(other)))
+    end
+
+    // The callback sees an empty document. Publish every field in order
+    // only on true. A cancelled or failed callback leaves the parent intact.
+    func appendFields(FieldWriter write) as bool
+        auto target = self.checked()
+        _BsonVisitor invoke = func(point current) as c_int
+            auto draft = Document(_Bson(current))
+            try
+                if not write(draft) then return 0 end
+                draft.nativeHandle()
+                return 1
+            finally
+                draft.close()
+            end
+        end
+        self.writing = true
+        try
+            c_int result = _appendFields(target, invoke)
+            if result < 0 then throw RuntimeError "Cannot append BSON fields" end
+            return result == 1
+        finally
+            self.writing = false
+        end
     end
 
     // Return true to stop, false to visit the next field in wire order.

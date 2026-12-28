@@ -1,0 +1,24 @@
+import mongodb
+
+// Only attach the inspection fields when a cold-chain shipment passes.
+func main(...)
+    auto lot = mongodb.Document()
+    lot.appendString("sku", "A17")
+    int retry = 0
+    for temperature in [12, 4]
+        bool passed = lot.appendFields(func(mongodb.Document draft) as bool
+            draft.appendInt32("temperature", c_int(temperature))
+            draft.appendInt32("retries", c_int(retry))
+            return temperature >= 2 and temperature <= 8
+        end)
+        if passed then break end
+        assert lot.size() == 1
+        retry += 1
+    end
+    string sku = lot.requireField("sku").asString()
+    int reading = int(lot.requireField("temperature").asInt32())
+    int retries = int(lot.requireField("retries").asInt32())
+    assert lot.size() == 3 and reading == 4 and retries == 1
+    println(sku + " passed at " + string(reading) + " C after " + string(retries) + " retry")
+    lot.close()
+end

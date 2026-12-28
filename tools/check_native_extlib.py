@@ -320,6 +320,10 @@ def main():
             cases.update({'test/process_handshake.xl': 'MongoDB shared handshake reached direct and pooled clients',
                           'test/handshake_errors.xl': 'MongoDB handshake rejects NUL and late changes',
                           'examples/scanner_startup.xl': 'West dock scanner ready'})
+        if 'test/append_fields.xl' in metadata['coverage']['tests']:
+            cases.update({'test/append_fields.xl': 'MongoDB staged fields and copies ok',
+                          'test/append_fields_errors.xl': 'MongoDB staged field cancellation and reuse ok',
+                          'examples/inspection_fields.xl': 'A17 passed at 4 C after 1 retry'})
         if 'test/cstring_text.xl' in metadata['coverage']['tests']:
             cases.update({'test/cstring_text.xl': 'MongoDB bounded string copies and formats ok',
                           'test/cstring_errors.xl': 'MongoDB format guards and retained buffers ok',

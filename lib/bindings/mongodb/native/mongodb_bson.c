@@ -977,6 +977,21 @@ API bool xl_bson_write_binary(bson_t *doc, bson_array_builder_t *builder, const 
     return ok;
 }
 
+// A stack-owned draft never aliases the destination, even if the writer
+// appends enough data for the SDK to replace the inline buffer.
+API int xl_bson_append_fields(bson_t *doc, XlBsonVisitor write, void *user)
+{
+    if (!doc || !write) return -1;
+    bson_t draft;
+    bson_init(&draft);
+    int decision = write(user, &draft);
+    int status = 0;
+    if (decision != 0)
+        status = decision == 1 && bson_concat(doc, &draft) ? 1 : -1;
+    bson_destroy(&draft);
+    return status;
+}
+
 // Preserve explicit numeric keys until the callback returns. Only publish
 // a complete, ordered array. A failed element must not advance a builder.
 API bool xl_bson_write_indexed(bson_t *doc, bson_array_builder_t *builder, const char *key,

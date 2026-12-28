@@ -1,0 +1,40 @@
+import mongodb
+
+func main(...)
+    auto doc = mongodb.Document()
+    doc.appendString("lot", "A17")
+    bytes before = doc.toBytes()
+    assert doc.appendFields(func(mongodb.Document draft) as bool
+        return draft.size() == 0
+    end)
+    assert doc.toBytes() == before
+    array<mongodb.Document> snapshots = []
+    array<mongodb.Document> temporary = []
+    auto ok = doc.appendFields(func(mongodb.Document draft) as bool
+        temporary.append(draft)
+        draft.appendInt32("units", 18)
+        draft.writeDocument("check", func(mongodb.Document result)
+            bool added = result.appendFields(func(mongodb.Document values) as bool
+                values.appendBool("sealed", true)
+                return true
+            end)
+            assert added
+        end)
+        snapshots.append(draft.copy())
+        return true
+    end)
+    assert ok and doc.size() == 3
+    assert doc.requireField("check").asDocument().requireField("sealed").asBool()
+    auto expected = mongodb.Document(wire=before)
+    expected.concat(snapshots[0])
+    assert doc.toBytes() == expected.toBytes()
+    bool invalid = false
+    try
+        temporary[0].size()
+    catch RuntimeError
+        invalid = true
+    end
+    doc.close()
+    assert invalid and snapshots[0].requireField("units").asInt32() == 18
+    println("MongoDB staged fields and copies ok")
+end

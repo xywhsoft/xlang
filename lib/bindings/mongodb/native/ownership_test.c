@@ -51,6 +51,60 @@ static int read_part(void *state, void *target, int wanted)
     return 1;
 }
 
+typedef struct {
+    int decision;
+    int calls;
+    bool large;
+} FieldDecision;
+
+static int stage_inspection(void *context, void *document)
+{
+    FieldDecision *request = context;
+    bson_t *draft = document;
+    assert(bson_empty(draft) && draft->len == 5);
+    ++request->calls;
+    assert(bson_append_int32(draft, "units", -1, 18));
+    if (request->large) {
+        uint8_t payload[8192];
+        memset(payload, 0x4d, sizeof(payload));
+        assert(bson_append_binary(draft, "notes", -1, BSON_SUBTYPE_BINARY, payload, sizeof(payload)));
+    }
+    return request->decision;
+}
+
+static void test_staged_fields(void)
+{
+    bson_t destination = BSON_INITIALIZER;
+    assert(bson_append_int32(&destination, "units", -1, 3));
+    FieldDecision request = {0};
+    assert(xl_bson_append_fields(NULL, stage_inspection, &request) == -1 && !request.calls);
+    assert(xl_bson_append_fields(&destination, NULL, &request) == -1);
+    for (int round = 0; round < 16; ++round) {
+        request.large = (round % 2) != 0;
+        bson_t *expected = bson_copy(&destination);
+        for (int decision = -1; decision <= 2; ++decision) {
+            if (decision == 1) continue;
+            request.decision = decision;
+            request.calls = 0;
+            int status = xl_bson_append_fields(&destination, stage_inspection, &request);
+            assert(status == (decision == 0 ? 0 : -1) && request.calls == 1);
+            assert(bson_equal(expected, &destination));
+        }
+        request.decision = 1;
+        request.calls = 0;
+        bson_t reference;
+        bson_init(&reference);
+        assert(stage_inspection(&request, &reference) == 1);
+        assert(bson_concat(expected, &reference));
+        bson_destroy(&reference);
+        assert(xl_bson_append_fields(&destination, stage_inspection, &request) == 1);
+        assert(request.calls == 2 && bson_equal(expected, &destination));
+        assert(bson_validate(&destination, BSON_VALIDATE_NONE, NULL));
+        bson_destroy(expected);
+    }
+    bson_destroy(&destination);
+}
+
 static void test_bounded_strings(void)
 {
     const uint8_t input[] = { 'a', 0, 'c' };
@@ -129,6 +183,7 @@ static void test_reader_open_status(void)
 
 static void test_reader_handoff(void)
 {
+    test_staged_fields();
     test_bounded_strings();
     test_reader_open_status();
     xbytesview empty = {0};

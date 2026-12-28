@@ -300,6 +300,11 @@ order.writeArray("lines", func(mongodb.ArrayBuilder lines)
 end)
 ```
 
+- `Document.appendFields(write)` 在同一层成组追加字段。回调接收一个空的临时文档。
+  返回 `true` 时按写入顺序追加，返回 `false` 时丢弃整组并返回 `false`。回调抛错时保留原文档并传回异常。
+  语义与 `concat` 一致，重复字段名不会覆盖旧值。业务需要唯一字段名时，在调用前检查。
+  回调期间不要读写、关闭父文档或转移临时文档的缓冲区。回调结束后只可使用 `copy()` 等独立副本。
+  这是本地 BSON 操作，不会向服务器发送写入。见[冷链复检](examples/inspection_fields.xl)。
 - `Document.writeDocument(key, writer)` 和 `writeArray(key, writer)` 追加一个字段。
   `ArrayBuilder` 的同名方法省略键名，追加一个元素。调用顺序决定字段顺序，允许重复键。
 - 回调里的子对象只在本次调用期间可用。要保留文档，用 `copy()` 取独立副本。

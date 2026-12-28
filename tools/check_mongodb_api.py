@@ -597,6 +597,13 @@ def main():
         if missing:
             raise ValueError(f'Missing native BSON batch imports {sorted(missing)}')
         report['batchImports'] = sorted(required)
+    if 'xl_bson_append_fields' in checked:
+        required = {'bson_init', 'bson_concat', 'bson_destroy'}
+        evidence = report['catalogEvidence']
+        missing = required - set(evidence['nativeOnly'] + evidence['directAndNative'])
+        if missing:
+            raise ValueError(f'Missing staged field imports {sorted(missing)}')
+        report['stagedFieldImports'] = sorted(required)
     if 'xl_bson_write_indexed' in checked:
         required = {'bson_append_array_unsafe_begin', 'bson_append_array_end', 'bson_array_builder_append_iter'}
         if not required <= (names & imported):

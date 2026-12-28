@@ -159,6 +159,7 @@ OFFLINE = {
         'handoff_delay': 'B-17 late by 2375 ms',
         'packing_slip': 'Pack A17 x 24',
         'shelf_preview': 'B17 shelf preview fits 8 bytes',
+        'inspection_fields': 'A17 passed at 4 C after 1 retry',
         'shelf_code': 'Shelf A17-0042 fits after resizing to 9 bytes',
         'import_fallback': 'Imported backup order 41 then current order 42',
         'api_profile': 'Importer checks deprecations, preview uses server default',
