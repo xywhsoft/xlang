@@ -10,6 +10,14 @@
 
 ## 2026-12-28 进度
 
+### Windows x64 MySQL 动态列
+
+[MySQL 2.32.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-dynamic-columns-20261228.json)覆盖 110 个主程序，其中 34 个是范例。静态检查、JIT 和独立 AOT 均通过。另通过 62 次专项运行和独立的 TLS 拒绝测试。首次拒绝测试缺少探针文件，补齐并验明来源后在全新实例重跑，只有复测结果计入。未接触生产服务。
+
+[包裹标签](../lib/bindings/mysql/examples/parcel_labels.xl)从二进制恢复货位和数量，补货至 23 件后计算需用 2 箱。Windows 3.4.11 导出和桥接导入中的 20 个动态列函数一致。两种优化级别分别通过 15 个桥接层分配失败位置和 32 轮正常生命周期。Linux 3.4.9 客户端没有这组导出，Windows 禁用动态列后的运行结果单列。Linux 新版及服务器 SQL 互操作仍待验证。[接口说明](extlib-mysql-gaps.md)记录零整数偏移、截断状态和排序规则限制。
+
+[第 144 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-144.json)完成两轮静态检查，共 472 个范例。15 个库的 289 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,385 项，含 464 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 143 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 BSON 投影和事务快照
 
 [两库验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-projection-snapshots-20261228.json)覆盖 349 个主程序，其中 102 个是范例。两库均通过静态检查、JIT 和独立 AOT。Linux 新版仍待验收。
