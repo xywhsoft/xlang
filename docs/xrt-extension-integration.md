@@ -6,6 +6,8 @@
 
 ### Windows 900 试用版
 
+[IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/README.md) · [可编辑的范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/lessons) · [IDE 验收](#2026-12-29-windows-900-版-ide-预览)
+
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/controls1/xrt25-900.html) · [198 组性能对照](#2026-12-29-windows-900-版的-198-组性能对照) · [联合导入和卸载](#2026-12-29-windows-900-版联合导入和模块卸载)
 
 [Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xlang-xrt25-windows-x64-900-sync.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release700/xrt25-900.html) · [归档和运行记录](#2026-12-29-windows-900-试用包)
@@ -9179,3 +9181,13 @@ Windows 900 版 IDE 预览通过 25 包的 69 组语言服务检查。每组先�
 临时客户端的普通和 TLS 签名分别选中第二、第三个参数。目录保留 `HttpScopedClient` 别名，签名提示将回调参数展开成 `client.HttpResolverClient`。查询追加的返回值为 `(c_int, c_size)`。握手与升级连接的子协议检查均返回布尔值。
 
 快照比较的四个重载均核对了补全位置和定义行。签名提示按已输入完的前置参数筛选。编辑第二个参数时，`fields.matchesAt(2, b"flag")` 仍可能突出显示文本签名，补全明细和跳转则对应字节版本。输入第二个逗号后，已有的字节键会选中三参数字节签名。
+
+## 2026-12-29 Windows 900 版 IDE 预览
+
+[启动说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/README.md) · [临时客户端范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/preview/lessons/xhttp-client/examples/scoped_request.xl) · [运行截图](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desktop705/new1/xhttp-client-scoped_request/view.png) · [验收记录](../dev/release-materials/provenance/xrt-desktop900-sync-20261229.json)
+
+本机 Windows x64 预览含 900 个独立范例、12 个辅助文件和 48 节短课。编辑 `lessons` 内的工作副本即可试验，仓库运行目录保持原样。逐项核对了 3,273 个文件，900 试用包的 1,985 个文件与预览中的对应文件完全一致。用新清单生成的目录与语言服务使用同一套库。
+
+GUI 共运行 36 次，包含每包一个代表范例、9 次接口专项和两节短课。逐次核对了任务目标、构建和运行状态、进程退出码、至少 60 帧渲染与 1280 × 820 截图摘要。抽查临时客户端的截图，终端显示 `after scope 204`。隐藏窗口测试关闭自动诊断，进程优先级设为高于正常。
+
+另做 18 次命令行检查，含修改输入后再次运行的对照。预览原有的 59 组语言服务检查与[扩展到 69 组的复测](#2026-12-29-语言服务检查临时客户端快照与子协议)使用相同的语言服务、编译器、扩展包和目录。
