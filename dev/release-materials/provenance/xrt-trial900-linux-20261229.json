@@ -1,0 +1,202 @@
+{
+  "scope": "Linux x86-64 QEMU. Four focused programs exercised from an assembled SDK with the same source and archive hashes as the CLI tarball. Independent tarball extraction runs and full-suite verification are separate. Binary name differences are observations, not runtime calls.",
+  "trial": {
+    "path": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz",
+    "bytes": 34379165,
+    "inventory": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/inventory.json",
+    "inventorySha256": "1220aaef66dbcedbb52af55d8bf444b92098c08e562e05627a053a382660afc7",
+    "sha256": "014b0dd2f2a545f6da7c0603a332310067e5ad8da41e8d4620c3f74faf130dfd"
+  },
+  "windows": "xrt-trial900-sync-20261229.json",
+  "cli": "xrt-cli-source-parity-20261229.json",
+  "linux": {
+    "sha256": "014b0dd2f2a545f6da7c0603a332310067e5ad8da41e8d4620c3f74faf130dfd",
+    "runtimeSha256": "6d24130af644537d2a9207db1be67039326a11ddc3a73c04be0fd29d83f96fdd",
+    "windowsExamplesMatched": 912,
+    "toolchain": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    },
+    "programs": 900,
+    "staticObjects": {
+      "xcron": 1,
+      "xhttp-client": 1,
+      "xhttp-policy": 1,
+      "xhttp-server": 1,
+      "xhttp": 1,
+      "ximap": 1,
+      "xjwt": 4,
+      "xllm-session": 1,
+      "xllm": 1,
+      "xmail": 1,
+      "xmqtt": 1,
+      "xoauth2": 1,
+      "xpop3": 1,
+      "xredis": 1,
+      "xrpc": 1,
+      "xrudp": 1,
+      "xsmtp": 1,
+      "xssh": 1,
+      "xtp": 1,
+      "xwork": 1,
+      "xws-client": 1,
+      "xws-group": 1,
+      "xws-server": 1,
+      "xws": 1
+    },
+    "objects": 27,
+    "shared": 24,
+    "runtimeFiles": 1947,
+    "lessons": 48,
+    "packages": 25,
+    "prior": {
+      "sha256": "e08c53abb0b9c1f3f827df0bde14347e118466056fd6888a4fc5db66f07ef40e",
+      "bytes": 9147784,
+      "runtimeSha256": "6d24130af644537d2a9207db1be67039326a11ddc3a73c04be0fd29d83f96fdd",
+      "prior": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-494"
+    }
+  },
+  "verified": {
+    "runtimeSha256": "6d24130af644537d2a9207db1be67039326a11ddc3a73c04be0fd29d83f96fdd",
+    "host": {
+      "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+      "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+      "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "libxl.so": "770ed4f63f0d1a8e6a7543d8a6ec446f3d7ef19a7b29f95dbc98e487491af2b2",
+      "libxlc.so": "79daa70c24d7cf4bd8202de1ee6b6af5ff2015b96b75ab490bb8ee2b34f675de",
+      "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4"
+    },
+    "archive": "014b0dd2f2a545f6da7c0603a332310067e5ad8da41e8d4620c3f74faf130dfd",
+    "match": "e42412ea82e7b80828b4a55d78a833d7560e382ceff3e672fe88158fb8c8edb5",
+    "cases": {
+      "scoped_request": {
+        "sourceSha256": "59b17d4b5cd652e9ebec77f8b3e17a9ea817f95d89cb5255bd75815100e24b48",
+        "packages": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy"
+        ],
+        "archives": {
+          "xhttp-client": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45",
+          "xhttp": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985",
+          "xhttp-policy": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+        },
+        "binarySha256": "3f9e74b1f3d66f69871a29b8df3000261425bb72e6c400a64464a576dbd749bc",
+        "inputsSha256": "ef2d36baeccbaa1a5b79be6fa4d7e279d9828984f5a2dd528c33c0eba98faa54",
+        "outputSha256": "a61666f6f7bfa2f88e99a9c5b45c0e015c614c1575e791c60daac4ec543d7a77"
+      },
+      "read_query_snapshot": {
+        "sourceSha256": "3b22aecab47e867b4d62490b2aa170668034c19a6b3068081adc65933734e7e3",
+        "packages": [
+          "xhttp"
+        ],
+        "archives": {
+          "xhttp": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985"
+        },
+        "binarySha256": "628e204622e6f7571c5a480a0344b54d84912c4715341406bfbe56488e7ea93c",
+        "inputsSha256": "d2485a2d964815d6cd4db1b001631509ab585403a7fbbf5be290cf2a86f4404c",
+        "outputSha256": "756f31fe19c78cc8bf214e03add99863cc8a41ad0c5a5ea857f7ca58f728b27d"
+      },
+      "scoped_expiry": {
+        "sourceSha256": "97352a1a3119057ea212bc88e7a76f77d0d471f19458024db49597d0385415a6",
+        "packages": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy"
+        ],
+        "archives": {
+          "xhttp-client": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45",
+          "xhttp": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985",
+          "xhttp-policy": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+        },
+        "binarySha256": "f3e60ff02da13b50be923316186418c87f0b1398864b10e0eea9ab0dc1e4d864",
+        "inputsSha256": "4f3b434899e7757a2ea68084ac1c878c4d6140c1d4160893322ce9f97fa9214e",
+        "outputSha256": "f3f3fe59d9aff7ec8af0df1a95c203436ea314832892ccbec7ebb5071f989aa0"
+      },
+      "scoped_client": {
+        "sourceSha256": "7b803783650c9acfb6e24155bc8b833facb1885f3f1c875c06aeac8f5485c1e4",
+        "packages": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy"
+        ],
+        "archives": {
+          "xhttp-client": "034bd71fe1ea2c1110b4b1a08eb121d20ccd48fd2f62dc402c87acf240e13e45",
+          "xhttp": "8d83ea08dde4a66fdb49254803f0c2952d607a64625730ab3fcfd2c748a04985",
+          "xhttp-policy": "5df9e5560258f5e4a54f41027978cb604262c12dbef2d0a0583b6a19a26410a1"
+        },
+        "binarySha256": "769fda1530953844842bfd3d5b4694955f8e1dba440c57ab2346d2aa571bb62c",
+        "inputsSha256": "6d613f85209ba374d9f0ab4dd1a31cdaefb014636d3b0337761449bef787aee8",
+        "outputSha256": "58f01d3cd7973ddfdadce74a8ab3a135f09bb6308ab7148506a6ce80589f743c"
+      }
+    },
+    "manifests": 49,
+    "preloads": [
+      "ximap",
+      "xllm-session",
+      "xpop3",
+      "xsmtp",
+      "xtp",
+      "xwork"
+    ],
+    "common": 1852,
+    "different": 82,
+    "onlyWindows": 51,
+    "onlyLinux": 27,
+    "nativeStringDifferences": {
+      "xwork": {
+        "winCount": 184,
+        "linuxCount": 183,
+        "onlyWin": [
+          "xrtUtf16Encode"
+        ],
+        "onlyLinux": []
+      },
+      "xredis": {
+        "winCount": 105,
+        "linuxCount": 107,
+        "onlyWin": [],
+        "onlyLinux": [
+          "xrtNetEngineBackendInfo",
+          "xrtNetStreamSendRefs"
+        ]
+      }
+    }
+  },
+  "installed": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "linux725/check.py": "4c873ffabaaeeaffc11fff234e3114cf892b4d686acd2c74081ea68678c35105",
+    "linux725/audit2.log": "5689872255e31472bde326b2550d8f5f6783b5c3ce5867f73cd477fba8d1e244",
+    "linux725/audit2/summary.json": "c50ef0c91771b49e7f7e5212733d27ed8c592dd8830a9f552a0e94a42f07d905",
+    "linux725/audit2/capture.log": "77dc36ea9fa9ed713df634f5b7764ff7b82c0acd403a5b46fc63af6d1dd00681",
+    "portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz": "014b0dd2f2a545f6da7c0603a332310067e5ad8da41e8d4620c3f74faf130dfd",
+    "portable708/trial1/inventory.json": "1220aaef66dbcedbb52af55d8bf444b92098c08e562e05627a053a382660afc7",
+    "portable708/trial1/report.json": "0d0bbbd82bff2dde0c9b22ad7fa6ff0aa475894929b9ebb1a563c231e9b8242e",
+    "portable708/arch1.json": "3df700739008ba368e4b96f686602e4a578166c7a6e78a173ca8a258f6ebe4c2",
+    "portable708/arch1-complete.json": "472d5f6e7daec2f9f6e675bfcaa7abdc8ea5153d77bc7db53cb14646ebec2d42",
+    "portable708/plan.json": "bb457bd44726e857435c7db1ced6d031407bf4dcd2d1a6846da01d6475ac92e8",
+    "portable708/pack.py": "314080cd9a78ce70abcc7962790b4654f718d853f1c2feee0362e9954c47d5ff",
+    "portable708/review.py": "70da992ba06de99befee918d252aaa7ec8539ae9615f00e888bd7565a39b3971",
+    "portable708/intro.md": "dfbd0b46ea44328dbc01db5425781996b2e91775ee58a114ce9d9e49a6c7c273",
+    "portable708/arch1.log": "c7dd11b661d79f5ec0f4fb1e4c49f10b7495f23494cf445d54b391046457c643",
+    "portable708/trial1.log": "d14c4f821c78c2f737e373bf1086ecd0a6bc13c81fa913de0fa0d6eb58251e53",
+    "pass25e-494/pinned.json": "4ca6413f083d4720740a7fb4ffb9dcc691d42c0cfd23ad36b74666ff82a84385",
+    "pass25e-494/inputs/inputs.json": "43c96ab6eb7badaa0e4cfe77f3b66088017b6969d528b258e0abee95f6ddbb02",
+    "pass25e-494/inputs/qualify.py": "499c15ffb7e3cf4c60f8e88e2fbd95f69879cebe451e766d1b42e3332e55b96d",
+    "pass25e-494/inputs/tools/check_xrt_upgrade.py": "101fad6370fe24fc1d66a027145b5802c56a49dc9bdec83455dd6703c3b3aa95",
+    "pass25e-494/overlay.gz": "b4166abd1379524572a108e334ce1158b316e09f41c3076e24f7aeafca5b23d1",
+    "pass25e-497/prior.json": "ae929eede17154d3c2ab31d64d20fd39e7b3157567744c6ee9c39d77218de62e",
+    "pass25e-498/prior.tar.gz": "e08c53abb0b9c1f3f827df0bde14347e118466056fd6888a4fc5db66f07ef40e",
+    "pass25e-499/pinned.json": "fc59008577f10770abec1e0ff1f75c71ccd73ec5fbb54b7ba76191af7ee00b24",
+    "desktop705/preview1/results.json": "40f941018faabd25d2955e5c0f8ce623067a6b15dc7b6a4f2a70699c54b2b2e7",
+    "release700/regression1/report.json": "51dfcc2c70bd60b9bd93a315b631f6e5a3ec4e04342f9602b4f0e61c6c64d166",
+    "release700/ntrial1/trial.json": "92711a73d68cc8384e164f27e892c5cae87f4841544e2927e892d7f00b2269d2",
+    "release700/ntrial1/inputs.json": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832"
+  },
+  "sourceSha256": {}
+}

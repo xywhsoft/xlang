@@ -18,6 +18,12 @@
 .\xl.exe run extlibs/xhttp-client/examples/scoped_request.xl
 ```
 
+### Linux x86-64 900 候选包
+
+[Linux 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/xlang-xrt25-linux-x64-900-sync.tar.gz) · [运行说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/intro.md) · [文件清单](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable708/trial1/inventory.json) · [组包与专项验证](#2026-12-29-linux-900-版组包和四项专项)
+
+在新目录解压后，进入 `xlang-xrt25-linux-x64-900-sync`，用 `./xl run extlibs/xhttp-client/examples/scoped_request.xl` 运行本机请求。此包已核对文件并在组包目录实跑四项专项，压缩包解压后的运行另验。
+
 ### Windows 899b 试用版
 
 [交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/query692/controls1/xrt25-899b.html) · [194 组性能对照](#2026-12-29-windows-899b-版的-194-组性能对照) · [联合导入和卸载](#2026-12-29-windows-899b-版联合导入和模块卸载)
@@ -9325,3 +9331,13 @@ Linux x86-64 命令行包 SHA-256 为 `d2eb06aeb47f6036cc0884fcbd0676acfd2ee2ea0
 将同一个事务测试改为导出函数，沿用已核对的 MQTT 库、编译器和运行库。静态或动态链接 MQTT 各生成一个共享消费者。每个消费者由 10 个独立宿主进程分别装入并运行一次，覆盖网络工作线程中的具名同步访问器及捕获变量的回调。
 
 20 次均通过模块退役和物理卸载检查。宿主在装入前、装入后和关闭后用 `RTLD_NOLOAD` 查询。动态模式运行时可见 MQTT 原生库，关闭后消费者和原生库都不再驻留。这里没有计入同一进程内反复装载的情况。
+
+## 2026-12-29 Linux 900 版组包和四项专项
+
+[组包目录验证](../dev/release-materials/provenance/xrt-trial900-linux-20261229.json) · [源码清单核对](#2026-12-29-双平台命令行包的源码一致性) · [临时客户端](../lib/bindings/xhttp-client/examples/scoped_request.xl)
+
+Linux x86-64 的归档 SHA-256 为 `014b0dd2f2a545f6da7c0603a332310067e5ad8da41e8d4620c3f74faf130dfd`。共 1,961 个文件，含 25 个扩展包、900 个独立范例、12 个辅助文件和 48 节短课。组包目录核对了 69 个运行时符号和两个同步回调入口。提取前四项专项所在的原始日志，重算套件哈希并核对 11,990 个输入文件。
+
+组包目录里的临时请求、查询快照、过期引用、临时客户端清理与失败回滚均通过检查、JIT 和独立执行，输出与 Windows 对应程序一致。新加入的过期引用测试打印 `expired loan rejected`。所用的静态归档都与最终压缩包内的文件一致。
+
+两端有 1,852 个同路径文件逐字节一致。复核了全部 49 份包清单的公共字段，另查了 6 个包在 Windows 上的预加载头文件。XWORK 和 XREDIS 的宿主符号计数分别为 Windows 184、105，Linux 183、107。静动态库中观察到的名称差异相同，Windows 的 XWORK 多 `xrtUtf16Encode`，Linux 的 XREDIS 多 `xrtNetEngineBackendInfo` 和 `xrtNetStreamSendRefs`。这里只对照嵌入的名称，不计为运行命中。
