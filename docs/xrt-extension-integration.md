@@ -10,6 +10,12 @@
 
 下载后解压到新目录，打开 `learn.html`。在同目录的 PowerShell 中运行页面上的命令。练习包包含 25 个扩展包，短课用到其中 11 个。要改源码，请编辑 `examples/learn` 中的对应文件。
 
+### Windows 同步回调试用版
+
+[Windows x64 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sync656/xlang-xrt25-windows-x64-896-sync.zip) · [896 个范例的离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/sync656/xrt25-896.html) · [工具链及运行记录](#2026-12-28-windows-896-同步回调试用包)
+
+需要直接检索接口和下载独立范例时使用这一版。编译器、运行库及 25 个包与上面的练习包一致。随包保留 46 节短课，另两节见 48 节练习包。两份压缩包解压到各自的新目录即可使用。
+
 ### Windows 896 试用版
 
 [接口、卸载和升级演练](#2026-12-28-windows-896-版的接口和升级演练)
@@ -8636,3 +8642,11 @@ Windows 练习包的 48 节课逐一通过检查、JIT 和独立程序运行。�
 ```powershell
 python tools/xrt_learning_guide.py --runtime $sdk --platform win_x64 --out learn.html
 ```
+
+## 2026-12-28 Windows 896 同步回调试用包
+
+[归档、ABI 检查和抽测记录](../dev/release-materials/provenance/xrt-trial896-sync-20261228.json) · [回调性能对照](#2026-12-28-windows-websocket-同步回调的分配对照)
+
+配套工具链通过 25 包联合导入检查和 908 个文件的 `xl check`，包含 896 个独立入口和 12 个辅助文件。核对 3,352 个上游函数、5,375 个字段及 118 个回调。离线手册收录 16,296 条语言层声明，109 个范例可下载多文件组合。
+
+归档中 24 个原生包的静态和动态文件均已核对，XACME 使用常驻组件。解压后抽测 33 个 JIT 范例，另验证刷新查询快照的独立程序。其余执行结果与完整的性能对照另记。压缩包 SHA-256 为 `6446691d9f7120f9fb3c83d570b550f147b7ac9ddb42aa6b3748ced3c3cf8132`。
