@@ -1,0 +1,162 @@
+{
+  "name": "minio",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/fingerprint.xl": "156cd434c0b0f4876ae481015e7951b7e375aa3196bac91bc528b752aba71b67",
+    "examples/upload.xl": "0cbf0fbe35ca5b5d1ffb19a8775769ea7afb7ee5ad51e442755b9698bde45c9f",
+    "README.md": "7619933e14af2b9225f3c19c7d0a7891edfb8f8834a898e28e6525142d7a2081",
+    "src/client.xl": "965a833342b81319169a6b0a83e96beabde4c7feaea871e7d3bdff8e752dbdba",
+    "src/legacy.xl": "9bb7ea5ca8c5e86fe1ff8a5bce14a31374aec186835267717ef1218697c3068f",
+    "src/list.xl": "bdcc04929de4fc04d492b1113f2f717f85c837fd620f2aadead45821a7ddf40f",
+    "src/multipart.xl": "fa7fef104c6b431f0d7626ac62ac8a2a0ea376c1bd05413265abeca0c98951a4",
+    "src/sign.xl": "38d9baea7478331882074589d516aeedac796e876f1d2aa8c10eef63f0084c4a",
+    "test/errors.xl": "22edb248cd116527939e3982db95e7be5e833156f0e478342a93e9f2e291c1ec",
+    "test/multipart.xl": "89e68e9ca15f6cd84b883b74cfa4862ac1daca0fc4a7c019863940bc6d0809e1",
+    "test/responses.xl": "6cf401f8e1100e47dc1b99a9e6b040dca8c3483375ba2e0911fb2cb8718aacb4",
+    "test/service.xl": "234c8282d96324441875fe3b08f011251284f74e25ad35313c1727fea0c2471d",
+    "xlang.package.json": "316e090140909b01fc0e98ad2a8576d77be0690e34f6e34f50978d753a724d3f"
+  },
+  "tests": [
+    {
+      "source": "extlib_minio.xl",
+      "sha256": "af40024f2cac75a329e142db4621a99a4a18d47b9fd03b634ad9466edebff799"
+    },
+    {
+      "source": "fingerprint.xl",
+      "sha256": "156cd434c0b0f4876ae481015e7951b7e375aa3196bac91bc528b752aba71b67"
+    },
+    {
+      "source": "upload.xl",
+      "sha256": "0cbf0fbe35ca5b5d1ffb19a8775769ea7afb7ee5ad51e442755b9698bde45c9f"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "22edb248cd116527939e3982db95e7be5e833156f0e478342a93e9f2e291c1ec"
+    },
+    {
+      "source": "multipart.xl",
+      "sha256": "89e68e9ca15f6cd84b883b74cfa4862ac1daca0fc4a7c019863940bc6d0809e1"
+    },
+    {
+      "source": "responses.xl",
+      "sha256": "6cf401f8e1100e47dc1b99a9e6b040dca8c3483375ba2e0911fb2cb8718aacb4"
+    },
+    {
+      "source": "service.xl",
+      "sha256": "234c8282d96324441875fe3b08f011251284f74e25ad35313c1727fea0c2471d"
+    },
+    {
+      "source": "01_check_bucket_names.xl",
+      "sha256": "ca3ff124afe547cbdb5e4eb10e139fdb730454313bb5bd95d862e3466c212b65"
+    },
+    {
+      "source": "02_compose_an_object_address.xl",
+      "sha256": "18419b3f916867f13f463586b8b8558d3ad1ccc61628f744419eca4cc3f3c0a2"
+    }
+  ],
+  "installed": false,
+  "archive": "E:/xlang-dev-materials/core-extlibs/minio-win_x64-tr5t5h8x/minio-win_x64.zip",
+  "archiveSha256": "fe7b4f2045255a48faaccb6c7ded5b1f2934980c2a8e02e612229f40e29c1f4b",
+  "reference": {
+    "version": "RELEASE.2025-09-07T16-13-09Z",
+    "url": "https://github.com/minio/minio/releases/download/RELEASE.2025-09-07T16-13-09Z/minio.linux-amd64.RELEASE.2025-09-07T16-13-09Z",
+    "sha256": "7c5bd8512c6e966455b1d198209358b2d191c77a83ab377c4073281065fb855f",
+    "cryptography": "51.0.1",
+    "linuxGuest": {
+      "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+      "iso": "CorePure64-16.2.iso",
+      "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+      "bootSha256": {
+        "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+        "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+      }
+    },
+    "readBackObjects": {
+      "http": 4,
+      "https": 4
+    },
+    "roundTripBytes": 2097408,
+    "roundTripSha256": "ad4707187ce2c9c3d16909bd20eb1c440fa9d2717bff5b836db2d32f997da4d2",
+    "multipart": {
+      "readBackObjects": {
+        "http": 6,
+        "https": 6
+      },
+      "fileBytes": 17825797,
+      "fileSha256": "c0900584dbf2cca5689479c915521f2c3d74209ba42da442fad9a939e5d5b042",
+      "partBytes": 5242880,
+      "parts": 4
+    },
+    "scriptedRequestsPerMode": [
+      "lost",
+      "truncated",
+      "denied",
+      "redirect",
+      "wrong",
+      "malformed",
+      "size",
+      "loop",
+      "start-duplicate",
+      "start-mismatch",
+      "start-oversize",
+      "start-long",
+      "no-tag",
+      "complete-embedded",
+      "complete-done",
+      "start-cleanup",
+      "part-cleanup",
+      "abort-cleanup",
+      "ok%3F"
+    ]
+  },
+  "builders": {
+    "check_minio_extlib.py": "05f8f930c95fd127c56fe5e5378d9f92a9b70a4f281ce8cf56a67ede9d780f44",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e"
+  },
+  "dependencies": {
+    "xml.etree": {
+      "docs/site.html": "40c2fabaf32b84acb0f26fff750ff9674d0ba5c1acdf751c65c80583ad0989f5",
+      "examples/pretty_space.expected.txt": "11a7786bd8c1dce4bb7691697737609e56196791c53969d35207e82570bfea3f",
+      "examples/pretty_space.xl": "fdfc8286616baa21dd4e265800ccfde1dc358c0e8b42d7e550ec47f7b51c9447",
+      "examples/pretty_space_c.c": "95cb8d8e2450fef0b8d46b6addc1653bdc50309eb82fd5e38805cb375d276746",
+      "include/xrt_xml_etree.h": "25cf6c1f6a0dae74be67068a2739572b5cdfe4eeb298a83efaed5871387510a4",
+      "README.md": "4ce1c4897619eb37069fd9398b6b8d28daae0a816f2a3ef8b29521c80c9d3697",
+      "src/etree.xl": "efe0f6f9ecfb57822f3a2fbcd0df4565669478bd7f877f57ca79ea69e4d8e76e",
+      "test/allocations.xl": "840621f612115abb4e8cb4a2b01a057f4660ee48a4c26744f4fe9f6df2c7263b",
+      "test/boundaries.xl": "766d34e6acf1103a126aa587c73e90f4021f823b56fe5629f070e5794eec1970",
+      "test/constructor_access_negative.xl": "b7d5be3ad4121e83ec2043625e53281e3c1fbc986a0a9384317f6711fe7acf41",
+      "test/private_native_negative.xl": "adb533516e0247fb5dc9c42301487374fd4764a1a45cdf0442d01ff839a12bce",
+      "test/private_pointer_negative.xl": "f947d9a22240b8fbfa2c47c941650338be9cba2dca7fd5b81261b251a005f72b",
+      "test/test_xml_etree.c": "538688443eda7f18986471e9f4817ca43d450d88136d39337ded52a22091b0a7",
+      "xlang.package.json": "92564fd5cff1e353c665947fc1089d572c868e0441b78670d9c059e2f7ac1d98",
+      "xml_etree_native.c": "9b893b6cbf0f074ca285b0e49307935a657a5214b1fdc7e46c3d4f9ea5824777",
+      "xrt_xml_etree_internal.h": "ddb8bb69a2e9c48a0bfc19da1b885dc7eb6abca730ed02ece96f4d634a011e70",
+      "xrt_xml_etree_parser.c": "15f1024e360973bf56b5421df41fe929192316df170bfcf4031fbaf73594a086",
+      "xrt_xml_etree_tree.c": "10235a2cf13d31f374633cfab7e2a70ea1588f09fd444ebb31c388ff48172df1",
+      "xrt_xml_etree_writer.c": "ca7c44ecda3ec0d7c744d8a17c4fde9174172d7d0206960cb613d60b95f45c43"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "isolated MinIO HTTP and HTTPS servers, per-run CA and credentials",
+    "Python SigV4 upload, independent list and readback, binary round trips, HEAD and byte ranges",
+    "bucket lifecycle, overwrite, URL-encoded keys, prefix pagination, missing and empty objects",
+    "multipart HTTP and TLS, range crossing part boundary, manual completion and abort, empty file",
+    "independent full readback, no pending uploads, embedded errors and failed cleanup",
+    "invalid XML, sizes, range and token, redirects, truncated body and lost PUT without retry",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "E:/xlang-dev-materials/core-extlibs/minio-win_x64-repeat-o7inx7xf/minio-win_x64.zip",
+    "archiveSha256": "fe7b4f2045255a48faaccb6c7ded5b1f2934980c2a8e02e612229f40e29c1f4b"
+  }
+}

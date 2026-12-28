@@ -28,7 +28,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 
-from check_ml_extlibs import (PLATFORM, ROOT, WINDOWS, XL, archive_package, compiler_identity, sha, tree, verify)
+from check_ml_extlibs import (EXPECTED, PLATFORM, ROOT, WINDOWS, XL, archive_package, compiler_identity, sha, tree, verify)
 
 
 BINDING = ROOT / "lib/bindings/minio"
@@ -36,6 +36,9 @@ VERSION = "RELEASE.2025-09-07T16-13-09Z"
 FILENAME = f"minio.windows-amd64.{VERSION}.exe"
 URL = f"https://github.com/minio/minio/releases/download/{VERSION}/{FILENAME}"
 DIGEST = "af709e6ba68488404e85acdd22a3030d0f5e56a108d4b27d744f18ceb50861b4"
+LINUX_FILENAME = f"minio.linux-amd64.{VERSION}"
+LINUX_URL = f"https://github.com/minio/minio/releases/download/{VERSION}/{LINUX_FILENAME}"
+LINUX_DIGEST = "7c5bd8512c6e966455b1d198209358b2d191c77a83ab377c4073281065fb855f"
 HOST = "127.0.0.1"
 ACCESS = "xlangfixture"
 
@@ -46,17 +49,17 @@ def build(work):
     return archive_package(package, work)
 
 
-def download(path, fetch):
+def download(path, fetch, url, digest):
     if fetch and not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        with urllib.request.urlopen(URL, timeout=180) as response:
+        with urllib.request.urlopen(url, timeout=180) as response:
             payload = response.read(160 * 1024 * 1024)
-        if hashlib.sha256(payload).hexdigest() != DIGEST:
-            raise ValueError(f"Unexpected download from {URL}")
+        if hashlib.sha256(payload).hexdigest() != digest:
+            raise ValueError(f"Unexpected download from {url}")
         with path.open("xb") as file:
             file.write(payload)
-    if not path.is_file() or sha(path) != DIGEST:
-        raise ValueError(f"Need {path} with SHA-256 {DIGEST} from {URL}")
+    if not path.is_file() or sha(path) != digest:
+        raise ValueError(f"Need {path} with SHA-256 {digest} from {url}")
 
 
 def identity(folder):
@@ -91,50 +94,80 @@ def identity(folder):
 
 
 @contextmanager
-def server(work, exe, secure):
+def local_process(folder, exe, secret):
     with socket.socket() as sock:
         sock.bind((HOST, 0))
         port = sock.getsockname()[1]
+    args = [exe, "server", "--quiet", "--address", f"{HOST}:{port}", "--certs-dir", folder / "certs", folder / "data"]
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("MINIO", "AWS_"))}
+    env.update(HOME=str(folder), USERPROFILE=str(folder), GOMAXPROCS="2", MINIO_BROWSER="off",
+               MINIO_ROOT_USER=ACCESS, MINIO_ROOT_PASSWORD=secret, MINIO_UPDATE="off")
+    with (folder / "server.log").open("wb") as log:
+        with subprocess.Popen(args, cwd=folder, env=env, stdout=log, stderr=log) as proc:
+            try:
+                yield proc, port
+            finally:
+                if proc.poll() is None:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=8)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+
+
+@contextmanager
+def linux_process(folder, exe, secret, qemu):
+    from core_linux_guest import SETUP, initrd, start
+
+    script = SETUP + f"""mkdir -p /data /certs
+mount -t tmpfs -o size=1024m tmpfs /data
+if [ -f /private.key ]; then mv /private.key /public.crt /certs/; fi
+export HOME=/tmp GOMAXPROCS=2 MINIO_BROWSER=off MINIO_ROOT_USER={ACCESS} MINIO_UPDATE=off
+export MINIO_ROOT_PASSWORD=$(cat /fixture.key)
+exec /minio server --quiet --address :9000 --certs-dir /certs /data
+"""
+    files = {"minio": exe.read_bytes(), "test-init": script.encode("ascii"), "fixture.key": secret.encode("ascii")}
+    for name in ("private.key", "public.crt"):
+        path = folder / "certs" / name
+        if path.is_file():
+            files[name] = path.read_bytes()
+    try:
+        initrd(folder, files, folder.parent)
+        with start(folder, qemu, folder.parent, 9000, ram=2048) as pair:
+            yield pair
+    finally:
+        (folder / "guest.img").unlink(missing_ok=True)
+
+
+@contextmanager
+def server(work, exe, secure, qemu=None):
     folder = work / ("tls" if secure else "http")
     folder.mkdir()
     certs = folder / "certs"
     certs.mkdir()
     secret = secrets.token_hex(24)
-    endpoint = f"{HOST}:{port}"
-    args = [exe, "server", "--quiet", "--address", endpoint, "--certs-dir", certs, folder / "data"]
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("MINIO", "AWS_"))}
-    env.update(HOME=str(folder), USERPROFILE=str(folder), GOMAXPROCS="2", MINIO_BROWSER="off",
-               MINIO_ROOT_USER=ACCESS, MINIO_ROOT_PASSWORD=secret, MINIO_UPDATE="off")
     try:
         handlers = [urllib.request.ProxyHandler({})]
         if secure:
             handlers.append(urllib.request.HTTPSHandler(context=identity(certs)))
         opener = urllib.request.build_opener(*handlers)
-        url = ("https://" if secure else "http://") + endpoint
-        with (folder / "server.log").open("wb") as log:
-            with subprocess.Popen(args, cwd=folder, env=env, stdout=log, stderr=log) as proc:
+        service = linux_process(folder, exe, secret, qemu) if qemu else local_process(folder, exe, secret)
+        with service as (proc, port):
+            url = ("https://" if secure else "http://") + f"{HOST}:{port}"
+            deadline = time.monotonic() + 420
+            while True:
+                if proc.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError(f"MinIO startup failed, see logs in {folder}")
                 try:
-                    deadline = time.monotonic() + 100
-                    while True:
-                        if proc.poll() is not None or time.monotonic() > deadline:
-                            raise RuntimeError(f"MinIO startup failed, see {log.name}")
-                        try:
-                            with opener.open(url + "/minio/health/ready", timeout=4) as response:
-                                if response.status == 200 and (folder / "data/.minio.sys").is_dir():
-                                    break
-                        except OSError:
-                            pass
-                        time.sleep(0.2)
-                    path = folder / "fixture.key"
-                    path.write_text(secret, encoding="ascii")
-                    yield port, path, certs / "root.der", opener, url
-                finally:
-                    if proc.poll() is None:
-                        proc.terminate()
-                        try:
-                            proc.wait(timeout=8)
-                        except subprocess.TimeoutExpired:
-                            proc.kill()
+                    with opener.open(url + "/minio/health/ready", timeout=4) as response:
+                        if response.status == 200 and (qemu or (folder / "data/.minio.sys").is_dir()):
+                            break
+                except OSError:
+                    pass
+                time.sleep(0.2)
+            path = folder / "fixture.key"
+            path.write_text(secret, encoding="ascii")
+            yield port, path, certs / "root.der", opener, url
     finally:
         (certs / "private.key").unlink(missing_ok=True)
         (folder / "fixture.key").unlink(missing_ok=True)
@@ -178,15 +211,85 @@ def read_back(opener, url, key, mode):
     return len(rows)
 
 
-FAULTS = ["lost", "truncated", "denied", "redirect", "wrong", "malformed", "size", "loop", "ok%3F"]
+def check_multipart(opener, url, key, mode, source):
+    secret = key.read_text(encoding="ascii")
+    bucket = "/parts-" + mode
+    expected = {"目录/试 +&%文.bin": source.read_bytes(), "binary": b"\x00one\xff", "empty": b""}
+    page = ET.fromstring(request(opener, url, bucket, secret, query="list-type=2"))
+    rows = {n.findtext("{*}Key"): int(n.findtext("{*}Size")) for n in page.findall("{*}Contents")}
+    if rows != {k: len(v) for k, v in expected.items()}:
+        raise ValueError("Unexpected multipart object names or lengths")
+    for name, data in expected.items():
+        if request(opener, url, bucket + "/" + name, secret) != data:
+            raise ValueError("Multipart object content mismatch")
+    uploads = ET.fromstring(request(opener, url, bucket, secret, query="uploads="))
+    if not uploads.tag.endswith("ListMultipartUploadsResult") or uploads.findall("{*}Upload"):
+        raise ValueError("Incomplete uploads remain")
+    return len(expected)
+
+
+FAULTS = ["lost", "truncated", "denied", "redirect", "wrong", "malformed", "size", "loop",
+          "start-duplicate", "start-mismatch", "start-oversize", "start-long", "no-tag", "complete-embedded", "complete-done",
+          "start-cleanup", "part-cleanup", "abort-cleanup", "ok%3F"]
 
 
 class BadResponse(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def respond(self, status, data=b""):
+        self.send_response(status)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_POST(self):
+        raw = self.rfile.read(int(self.headers["Content-Length"]))
+        path = urllib.parse.urlsplit(self.path)
+        key = path.path.rsplit("/", 1)[1]
+        if key in ("duplicate", "mismatch", "oversize", "long", "cleanup") and path.query == "uploads=" and not raw:
+            self.server.seen.append("start-" + key)
+            fields = "<UploadId>a+/=&amp;</UploadId>"
+            if key in ("oversize", "long"):
+                fields = "<UploadId>" + "a" * (4096 + (key == "oversize")) + "</UploadId>"
+            if key == "duplicate":
+                fields *= 2
+            if key == "mismatch":
+                key = "other"
+            self.respond(200, (f"<InitiateMultipartUploadResult><Bucket>items</Bucket><Key>{key}</Key>"
+                               f"{fields}</InitiateMultipartUploadResult>").encode())
+            return
+        if key in ("embedded", "done") and path.query == "uploadId=a%2B%2F%3D%26":
+            root = ET.fromstring(raw)
+            parts = [(n.findtext("PartNumber"), n.findtext("ETag")) for n in root.findall("Part")]
+            if root.tag == "CompleteMultipartUpload" and parts == [("1", '"a&b"'), ("2", '"<c>"')]:
+                self.server.seen.append("complete-" + key)
+                if key == "embedded":
+                    self.respond(200, b" \r\n<Error><Code>InternalError</Code></Error>")
+                else:
+                    self.respond(200, b"\r\n <CompleteMultipartUploadResult><Bucket>items</Bucket><Key>done</Key>"
+                                      b"<ETag>&quot;success&quot;</ETag></CompleteMultipartUploadResult>")
+                return
+        self.respond(400)
+
+    def do_DELETE(self):
+        if self.path == "/items/cleanup?uploadId=a%2B%2F%3D%26":
+            self.server.seen.append("abort-cleanup")
+            # A failed abort must not replace the part failure.
+            self.respond(503)
+        else:
+            self.respond(400)
+
     def do_PUT(self):
         body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path == "/items/cleanup?partNumber=1&uploadId=a%2B%2F%3D%26" and len(body) == 5242880:
+            self.server.seen.append("part-cleanup")
+            self.respond(409)
+            return
+        if self.path == "/items/no-tag?partNumber=10000&uploadId=a%2B%2F%3D%26" and body == b"binary":
+            self.server.seen.append("no-tag")
+            self.respond(200)
+            return
         if self.path == "/items/lost" and body == b"abc":
             self.server.seen.append("lost")
         self.close_connection = True
@@ -228,18 +331,45 @@ def faults():
             worker.join()
 
 
-def exercise(work, package, fetch):
-    exe = work.parent / "downloads" / FILENAME
-    download(exe, fetch)
+def exercise(work, package, args):
+    qemu = None
+    if args.linux_server:
+        from core_linux_guest import prepare_guest
+        qemu, guest = prepare_guest(work, args.linux_server.resolve(), args.seven.resolve())
+        filename, url, digest = LINUX_FILENAME, LINUX_URL, LINUX_DIGEST
+    else:
+        filename, url, digest = FILENAME, URL, DIGEST
+    fixture = {"version": VERSION, "url": url, "sha256": digest, "cryptography": cryptography.__version__}
+    if qemu:
+        fixture["linuxGuest"] = guest
+    exe = work.parent / "downloads" / filename
+    download(exe, args.fetch, url, digest)
     payload = work / "large.bin"
     payload.write_bytes(bytes(range(256)) * 8193)
+    source_file = work / "multipart.bin"
+    # Each part has distinct bytes, so a duplicate or out-of-order part cannot match.
+    with source_file.open("wb") as stream:
+        for index, mib in enumerate((5, 5, 5, 2)):
+            stream.write(bytes((i + index * 17) % 256 for i in range(256)) * (mib * 4096))
+        stream.write(b"\x00\xffxyz")
+    EXPECTED["minio"]["examples/upload.xl"] = f"{payload.stat().st_size}\n"
     runs = []
+    multipart_runs = []
 
     def prepare(case, source):
+        if source.name == "upload.xl":
+            return [ACCESS, str(http_key), str(http_port), "readme", "file/medium.bin", str(payload)]
         if source.name == "fingerprint.xl":
             return [ACCESS, str(http_key), str(http_port), "readme", "读取 +.bin"]
         if source.name == "responses.xl":
-            return [str(peer.server_address[1])]
+            return [str(peer.server_address[1]), str(source_file)]
+        if source.name == "multipart.xl":
+            (case / "empty.bin").write_bytes(b"")
+
+            def parts(mode):
+                multipart_runs.append(mode)
+                return [mode, str(source_file), str(http_port), str(http_key), str(tls_port), str(tls_key), str(root)]
+            return parts
         if source.name == "service.xl":
             def arguments(mode):
                 runs.append(mode)
@@ -247,19 +377,28 @@ def exercise(work, package, fetch):
             return arguments
         return []
 
-    with server(work, exe, False) as plain, server(work, exe, True) as secure, faults() as peer:
+    with server(work, exe, False, qemu) as plain, server(work, exe, True, qemu) as secure, faults() as peer:
         http_port, http_key, _, opener, url = plain
         tls_port, tls_key, root, _, _ = secure
         seed = http_key.read_text(encoding="ascii")
         request(opener, url, "/readme", seed, "PUT")
         request(opener, url, "/readme/读取 +.bin", seed, "PUT", b"Python to xlang\x00\xff")
         tests = verify(package, None, work, prepare=prepare)
+        if request(opener, url, "/readme/file/medium.bin", seed) != payload.read_bytes():
+            raise RuntimeError("Upload example content mismatch")
         counts = {scheme: sum(read_back(endpoint[3], endpoint[4], endpoint[1], mode) for mode in runs)
                   for scheme, endpoint in [("http", plain), ("https", secure)]}
+        multi = {scheme: sum(check_multipart(endpoint[3], endpoint[4], endpoint[1], mode, source_file)
+                             for mode in multipart_runs)
+                 for scheme, endpoint in [("http", plain), ("https", secure)]}
+    if multipart_runs != ["jit", "aot"] or multi != {"http": 6, "https": 6}:
+        raise RuntimeError("Missing multipart verification")
     if peer.seen != FAULTS * 2 or runs != ["jit", "aot"] or counts != {"http": 4, "https": 4}:
         raise RuntimeError("Missing operations or unexpected retries")
-    return tests, {"version": VERSION, "url": URL, "sha256": DIGEST, "cryptography": cryptography.__version__,
+    return tests, {**fixture,
                    "readBackObjects": counts, "roundTripBytes": payload.stat().st_size, "roundTripSha256": sha(payload),
+                   "multipart": {"readBackObjects": multi, "fileBytes": source_file.stat().st_size,
+                                 "fileSha256": sha(source_file), "partBytes": 5242880, "parts": 4},
                    "scriptedRequestsPerMode": FAULTS}
 
 
@@ -268,6 +407,9 @@ def main():
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--verify-rebuild", action="store_true")
+    parser.add_argument("--linux-server", type=Path, metavar="VM_ROOT",
+                        help="Run pinned Linux MinIO in isolated guests using this directory's QEMU and Tiny Core ISO")
+    parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
     args = parser.parse_args()
     base = args.work.resolve()
     if base.is_relative_to(ROOT) or sys.version_info < (3, 12):
@@ -280,12 +422,14 @@ def main():
     compiler, sources = compiler_identity(), tree(BINDING)
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_minio_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
+    if args.linux_server:
+        builders["core_linux_guest.py"] = sha(ROOT / "tools/core_linux_guest.py")
     dependency = XL.parent / "extlibs/xml.etree"
     xml = tree(dependency)
     if not xml or json.loads((dependency / "xlang.package.json").read_text(encoding="utf-8-sig"))["version"] != "1.0.0":
         raise ValueError("Need xml.etree 1.0.0")
     archive, package = build(work)
-    tests, reference = exercise(work, package, args.fetch)
+    tests, reference = exercise(work, package, args)
     report = {
         "name": "minio", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
@@ -294,6 +438,8 @@ def main():
         "checks": ["check", "JIT", "AOT", "isolated MinIO HTTP and HTTPS servers, per-run CA and credentials",
                    "Python SigV4 upload, independent list and readback, binary round trips, HEAD and byte ranges",
                    "bucket lifecycle, overwrite, URL-encoded keys, prefix pagination, missing and empty objects",
+                   "multipart HTTP and TLS, range crossing part boundary, manual completion and abort, empty file",
+                   "independent full readback, no pending uploads, embedded errors and failed cleanup",
                    "invalid XML, sizes, range and token, redirects, truncated body and lost PUT without retry"],
     }
     if args.verify_rebuild:

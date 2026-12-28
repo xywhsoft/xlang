@@ -41,6 +41,37 @@ func main(...) as int
         assert false, "range overflow"
     catch ValueError problem
     end
+    for number in [-1, 0, 10001, 4294967297]
+        try
+            client.uploadPart("valid", "item", "a", number, b"")
+            assert false, "invalid part number"
+        catch ValueError problem
+        end
+    end
+    for id in ["", "a\nb", "a\0b", string.repeat("a", 4097)]
+        try
+            client.abortMultipart("valid", "item", id)
+            assert false, "invalid upload id"
+        catch ValueError problem
+        end
+    end
+    for size in [0, 5242879, 16777217, 4294967297]
+        try
+            client.uploadFile("valid", "item", "unused", partSize=size)
+            assert false, "invalid part size"
+        catch ValueError problem
+        end
+    end
+    try
+        client.completeMultipart("valid", "item", "a", [])
+        assert false, "empty part list"
+    catch ValueError problem
+    end
+    try
+        client.completeMultipart("valid", "item", "a", ["part-1", ""])
+        assert false, "empty ETag"
+    catch ValueError problem
+    end
     client.close()
     client.close()
     try

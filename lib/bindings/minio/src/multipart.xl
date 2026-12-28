@@ -1,0 +1,68 @@
+import xml.etree
+
+func uploadQuery(string id) as string
+    printable(id, 4096)
+    return "uploadId=" + codec.percentEncode(id)
+end
+
+// 完成分片时 HTTP 200 仍可能携带 Error，必须核对 XML 根节点和对象标识。
+func multipartResult(bytes body, string bucket, string key, bool starting) as string
+    try
+        string text = string.trim(Buffer(body).text())
+        auto root = xml.etree.parse(text, 65536, 65536, 8192, 128, 128, 8)
+        if root.name == "Error" then throw IOError "MinIO rejected multipart operation" end
+        string kind = "CompleteMultipartUploadResult"
+        string field = "ETag"
+        if starting
+            kind = "InitiateMultipartUploadResult"
+            field = "UploadId"
+        end
+        if root.name != kind then throw IOError "Unexpected MinIO multipart response" end
+        for name in ["Bucket", "Key", field]
+            if root.findAll(name).length != 1 then throw IOError "Missing or repeated MinIO multipart field" end
+        end
+        if root.find("Bucket").text != bucket or root.find("Key").text != key
+            throw IOError "MinIO multipart object mismatch"
+        end
+        string value = root.find(field).text
+        if starting then printable(value, 4096) else printable(value, 128) end
+        return value
+    catch ValueError problem
+        throw IOError "Invalid MinIO multipart response"
+    end
+end
+
+func completionXml(array<string> etags) as bytes
+    if etags.length < 1 or etags.length > 10000 then throw ValueError "Expected 1 to 10000 MinIO parts" end
+    auto data = Buffer("<CompleteMultipartUpload>")
+    int index = 0
+    for tag in etags
+        printable(tag, 128)
+        string text = string.replace(tag, "&", "&amp;")
+        text = string.replace(text, "<", "&lt;")
+        text = string.replace(text, ">", "&gt;")
+        index += 1
+        string part = "<Part><PartNumber>" + string(index) + "</PartNumber><ETag>" + text + "</ETag></Part>"
+        if not data.append(part) then throw IOError "Cannot encode MinIO part" end
+    end
+    if not data.append("</CompleteMultipartUpload>") then throw IOError "Cannot encode MinIO parts" end
+    return data.toBytes()
+end
+
+// 文件读取允许短读。即使中途被截断也不能把短块当成完整的末块提交。
+func readPart(IoReader source, int length) as bytes
+    if length == 0 then return b"" end
+    bytes first = source.read(length)
+    if first.length == length then return first end
+    auto chunk = Buffer(first)
+    while chunk.length < length
+        bytes more = source.read(length - chunk.length)
+        if more.length == 0 then throw IOError "MinIO input file was truncated" end
+        if not chunk.append(more) then throw IOError "Cannot buffer MinIO part" end
+    end
+    return chunk.toBytes()
+end
+
+func checkEnd(IoReader source, int expected)
+    if source.read(1).length != 0 or source.size() != expected then throw IOError "MinIO input length changed" end
+end

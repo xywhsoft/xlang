@@ -1,7 +1,7 @@
 {
   "format": "xlang-package-1",
   "name": "minio",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
@@ -10,6 +10,7 @@
       "src/legacy.xl",
       "src/sign.xl",
       "src/list.xl",
+      "src/multipart.xl",
       "src/client.xl"
     ],
     "cSources": []

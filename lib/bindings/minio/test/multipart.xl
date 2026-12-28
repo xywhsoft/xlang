@@ -1,0 +1,46 @@
+import minio
+
+func exercise(int port, string secret, string cert, string mode, string source)
+    TlsClientContext? context = null
+    if cert != "-"
+        auto trust = TrustStore()
+        assert trust.add(Certificate.fromDer(file.readBytes(cert)))
+        context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    end
+    auto client = minio.Client("xlangfixture", secret, "127.0.0.1", port, context, timeoutMs=60000)
+    try
+        string bucket = "parts-" + mode
+        client.createBucket(bucket)
+        string key = "目录/试 +&%文.bin"
+        string tag = client.uploadFile(bucket, key, source, "application/x-parts", 5242880)
+        auto info = client.statObject(bucket, key)
+        assert info.size == 17825797 and info.etag == tag and info.contentType == "application/x-parts"
+        assert client.getRange(bucket, key, 5242878, 5) == b"\xfe\xff\x11\x12\x13"
+        assert client.getRange(bucket, key, 17825792, 8) == b"\x00\xffxyz"
+
+        string id = client.startMultipart(bucket, "cancel")
+        client.uploadPart(bucket, "cancel", id, 1, b"unused")
+        client.abortMultipart(bucket, "cancel", id)
+        assert not client.objectExists(bucket, "cancel")
+
+        string manual = client.startMultipart(bucket, "binary")
+        string last = client.uploadPart(bucket, "binary", manual, 1, b"\x00one\xff")
+        string finalTag = client.completeMultipart(bucket, "binary", manual, [last])
+        assert client.statObject(bucket, "binary").etag == finalTag
+        assert client.getObject(bucket, "binary") == b"\x00one\xff"
+
+        string empty = client.uploadFile(bucket, "empty", "empty.bin")
+        assert empty == client.statObject(bucket, "empty").etag
+        assert client.getObject(bucket, "empty") == b""
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    string mode = string(arg[1])
+    string source = string(arg[2])
+    exercise(int(arg[3]), file.readText(string(arg[4])), "-", mode, source)
+    exercise(int(arg[5]), file.readText(string(arg[6])), string(arg[7]), mode, source)
+    return 0
+end

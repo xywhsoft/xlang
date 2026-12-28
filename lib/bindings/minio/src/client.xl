@@ -149,6 +149,81 @@ export class Client
         return reply.header("ETag")
     end
 
+    func startMultipart(string bucket, string key, string mime="application/octet-stream") as string
+        printable(mime, 255)
+        auto reply = self.request("POST", objectPath(bucket, key), 200, query="uploads=", mime=mime)
+        return multipartResult(reply.body, bucket, key, true)
+    end
+
+    func uploadPart(string bucket, string key, string uploadId, int partNumber, bytes data) as string
+        if partNumber < 1 or partNumber > 10000 then throw ValueError "Invalid MinIO part number" end
+        string query = "partNumber=" + string(partNumber) + "&" + uploadQuery(uploadId)
+        auto reply = self.request("PUT", objectPath(bucket, key), 200, data, query)
+        string tag = reply.header("ETag")
+        try
+            printable(tag, 128)
+        catch ValueError problem
+            throw IOError "Invalid MinIO part ETag"
+        end
+        return tag
+    end
+
+    func completeMultipart(string bucket, string key, string uploadId, array<string> etags) as string
+        string query = uploadQuery(uploadId)
+        auto reply = self.request("POST", objectPath(bucket, key), 200, completionXml(etags), query, "application/xml")
+        return multipartResult(reply.body, bucket, key, false)
+    end
+
+    func abortMultipart(string bucket, string key, string uploadId)
+        self.request("DELETE", objectPath(bucket, key), 204, query=uploadQuery(uploadId))
+    end
+
+    // 仅在文件上传失败后尝试一次撤销。保留最初的读写或服务异常。
+    private func cancelUpload(string bucket, string key, string id)
+        try
+            self.abortMultipart(bucket, key, id)
+        catch cleanup
+            // 服务端可能已经完成合并，或者连接仍不可用。
+        end
+    end
+
+    func uploadFile(string bucket, string key, string filename, string mime="application/octet-stream", int partSize=8388608) as string
+        objectPath(bucket, key)
+        printable(mime, 255)
+        if partSize < 5242880 or partSize > 16777216 then throw ValueError "Expected a 5 to 16 MiB part size" end
+        if filename == "" or filename.contains("\0") then throw ValueError "Invalid upload path" end
+        auto source = io.openReader(filename)
+        try
+            int size = source.size()
+            if size < 0 or size > partSize * 10000 then throw ValueError "MinIO file exceeds part limit" end
+            if size <= partSize
+                bytes data = readPart(source, size)
+                checkEnd(source, size)
+                return self.putObject(bucket, key, data, mime)
+            end
+            string id = self.startMultipart(bucket, key, mime)
+            bool completed = false
+            try
+                array<string> tags = []
+                int left = size
+                while left > 0
+                    int length = partSize
+                    if left < length then length = left end
+                    tags.push(self.uploadPart(bucket, key, id, tags.length + 1, readPart(source, length)))
+                    left -= length
+                end
+                checkEnd(source, size)
+                string tag = self.completeMultipart(bucket, key, id, tags)
+                completed = true
+                return tag
+            finally
+                if not completed then self.cancelUpload(bucket, key, id) end
+            end
+        finally
+            source.close()
+        end
+    end
+
     func getObject(string bucket, string key) as bytes
         return self.request("GET", objectPath(bucket, key), 200).body
     end

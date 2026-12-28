@@ -27,6 +27,35 @@ func main(...) as int
             catch IOError problem
             end
         end
+        for item in ["duplicate", "mismatch", "oversize"]
+            try
+                client.startMultipart("items", item)
+                assert false, "invalid upload result"
+            catch IOError problem
+            end
+        end
+        string longId = client.startMultipart("items", "long")
+        assert string.byteLen(longId) == 4096 and not longId.contains("b")
+        string id = "a+/=&"
+        try
+            client.uploadPart("items", "no-tag", id, 10000, b"binary")
+            assert false, "missing part ETag"
+        catch IOError problem
+        end
+        array<string> tags = ["\"a&b\"", "\"<c>\""]
+        try
+            client.completeMultipart("items", "embedded", id, tags)
+            assert false, "HTTP 200 with embedded error"
+        catch IOError problem
+            assert problem.message.contains("rejected multipart")
+        end
+        assert client.completeMultipart("items", "done", id, tags) == "\"success\""
+        try
+            client.uploadFile("items", "cleanup", string(arg[2]), partSize=5242880)
+            assert false, "failed part"
+        catch IOError problem
+            assert problem.message.contains("409"), "abort must preserve the original error"
+        end
         assert client.getObject("items", "ok?") == b"ok"
     finally
         client.close()
