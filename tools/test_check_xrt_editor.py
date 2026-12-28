@@ -4,7 +4,8 @@ import unittest
 
 from check_xrt_editor import (CASES, check_buffer_signature, check_http_signatures, check_member_call,
                               check_publish_signature,
-                              completion, http_fields, lesson_members, location, network_lessons, publish_overloads,
+                              completion, http_fields, lesson_members, location, network_lessons, prepared_callbacks,
+                              publish_overloads,
                               query_overloads, reconnect)
 from eco_packages import XRT_BINDINGS
 
@@ -110,6 +111,38 @@ class EditorTests(unittest.TestCase):
             wrong = {**slot, field: slot[field].replace("http.", "")}
             with self.subTest(field=field), self.assertRaisesRegex(ValueError, "incorrect signature"):
                 check_member_call(method, "slot.status(", wrong, [], "HttpConnectionStatus")
+
+    def test_prepared_callback_type_alias_and_return_type(self):
+        factory = dict(completion="func(func()) as xcron.PreparedCallback",
+                       signature="xcron.PreparedCallback.open(func()) as xcron.PreparedCallback")
+        check_member_call("xcron.PreparedCallback.open", "xcron.PreparedCallback.open(", factory,
+                          [("callback", "SchedulerCallback")], "PreparedCallback")
+        add = dict(completion="func(string,xcron.PreparedCallback) as uint64",
+                   signature="scheduler.addPrepared(string, xcron.PreparedCallback) as uint64")
+        parameters = [("expression", "string"), ("entry", "PreparedCallback")]
+        check_member_call("xcron.Scheduler.addPrepared", "scheduler.addPrepared(", add, parameters, "uint64")
+        for changed in (dict(add, completion="func(string,func()) as uint64"),
+                        dict(add, signature=add["signature"].replace("uint64", "int"))):
+            with self.assertRaisesRegex(ValueError, "incorrect signature"):
+                check_member_call("xcron.Scheduler.addPrepared", "scheduler.addPrepared(", changed,
+                                  parameters, "uint64")
+
+    def test_prepared_callback_requires_matching_lesson_and_catalog(self):
+        with tempfile.TemporaryDirectory() as temp:
+            runtime = Path(temp)
+            self.assertEqual(prepared_callbacks(runtime, {}, None, None), {})
+            key = ("xcron", "xcron.PreparedCallback.open")
+            with self.assertRaisesRegex(ValueError, "missing XCRON"):
+                prepared_callbacks(runtime, {key: [{}]}, None, None)
+            lesson = runtime / "extlibs/xcron/examples/reuse_callback.xl"
+            lesson.parent.mkdir(parents=True)
+            lesson.write_text("import xcron", encoding="utf8")
+            for records in ([], [{}, {}]):
+                with self.assertRaisesRegex(ValueError, "expected one catalog"):
+                    prepared_callbacks(runtime, {key: records}, None, None)
+            wrong = dict(signature="open()", returns="PreparedCallback", parameters=[])
+            with self.assertRaisesRegex(ValueError, "incorrect catalog"):
+                prepared_callbacks(runtime, {key: [wrong]}, None, None)
 
     def test_completion_must_have_correct_span_and_declaration(self):
         span = dict(start=5, end=7)

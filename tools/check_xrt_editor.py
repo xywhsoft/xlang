@@ -123,6 +123,10 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
             require(help_result["activeParameter"] == 1 and
                     [p["label"] for p in active["parameters"]] == ["c_uint", "bool"],
                     "expected the tool argument correction switch")
+        elif row["name"] == "xcron.Scheduler.addPrepared":
+            require(help_result["activeParameter"] == 1 and
+                    [p["label"] for p in active["parameters"]] == ["string", "xcron.PreparedCallback"],
+                    "expected the prepared callback after the cron expression")
         elif http_signature:
             check_http_signatures(help_result, call, detail, *http_signature)
         elif payload:
@@ -365,7 +369,8 @@ def query_overloads(runtime, rows, out, run_probe):
 def check_member_call(symbol, call, case, parameters, result):
     """Compare method signatures as displayed under the aliases used in the lesson."""
     aliases = {"PartInfo": "mail.PartInfo", "SessionConfig": "sessions.SessionConfig",
-               "HttpConnectionStatus": "http.HttpConnectionStatus", "QueryParams": "xhttp.QueryParams"}
+               "HttpConnectionStatus": "http.HttpConnectionStatus", "QueryParams": "xhttp.QueryParams",
+               "SchedulerCallback": "func()", "PreparedCallback": "xcron.PreparedCallback"}
     types = [aliases.get(t, t) for _, t in parameters]
     suffix = " as " + aliases.get(result, result) if result else ""
     # The original language wrapper names the argument. Static extern help uses only the type.
@@ -422,6 +427,44 @@ def lesson_members(runtime, rows, out, run_probe):
         case = run_probe(work, entry, call, row, target, typed="c_uint(1), " if recovery else "")
         if not getter:
             check_member_call(symbol, call, case, parameters, result)
+        cases[symbol] = case
+    return cases
+
+
+def prepared_callbacks(runtime, rows, out, run_probe):
+    """Check the callback factory, registration argument and independent close on supporting kits."""
+    example = runtime / "extlibs/xcron/examples/reuse_callback.xl"
+    plans = [
+        ("PreparedCallback.open", "xcron.PreparedCallback", [("callback", "SchedulerCallback")],
+         "PreparedCallback", ""),
+        ("Scheduler.addPrepared", "scheduler", [("expression", "string"), ("entry", "PreparedCallback")],
+         "uint64", '"0 * * * * *", '),
+        ("PreparedCallback.close", "action", [], "", ""),
+    ]
+    # Older trial archives contain neither the lesson nor the public declarations.
+    if not example.exists() and not any(
+            package == "xcron" and (key.startswith("xcron.PreparedCallback") or key == "xcron.Scheduler.addPrepared")
+            for package, key in rows):
+        return {}
+    require(example.is_file(), "missing XCRON callback lesson")
+    cases = {}
+    for member_name, receiver, parameters, result, typed in plans:
+        word = member_name.split(".")[-1]
+        symbol = "xcron." + member_name
+        found = rows.get(("xcron", symbol), [])
+        require(len(found) == 1, f"expected one catalog item for {symbol}")
+        row = found[0]
+        require(row["signature"].startswith("static ") == (word == "open") and row["returns"] == result
+                and [(p["name"], p["type"]) for p in row["parameters"]] == parameters,
+                f"incorrect catalog for {symbol}")
+        work = out / "scheduler" / word
+        work.mkdir(parents=True)
+        entry = work / example.name
+        shutil.copyfile(example, entry)
+        call = f"{receiver}.{word}("
+        require(call + typed in entry.read_text("utf8"), f"missing example call for {symbol}")
+        case = run_probe(work, entry, call, row, location(runtime, "xcron", row, word), typed=typed)
+        check_member_call(symbol, call, case, parameters, result)
         cases[symbol] = case
     return cases
 
@@ -537,13 +580,14 @@ def verify(server, runtime, catalog, out):
     model = reconnect(runtime, rows, out, run_probe)
     members = lesson_members(runtime, rows, out, run_probe)
     network = network_lessons(runtime, rows, out, run_probe)
+    scheduler = prepared_callbacks(runtime, rows, out, run_probe)
     require(inputs() == original, "server, runtime or catalog changed during validation")
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
                   publishOverloads=publish, httpFields=fields, modelReconnect=model,
-                  lessonMembers=members, networkLessons=network,
+                  lessonMembers=members, networkLessons=network, preparedCallbacks=scheduler,
                   scope="One call per package plus 15 XHTTP, nine MQTT, two XWORK, three XLLM, two XLLM-Session, "
                         "one XMAIL, one XACME and one XHTTP-Server probe, plus ten network lesson calls via stdio. "
-                        "No GUI validation.")
+                        f"Prepared XCRON calls checked: {len(scheduler)}. No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 

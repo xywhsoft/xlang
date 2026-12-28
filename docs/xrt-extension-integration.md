@@ -9415,7 +9415,7 @@ Windows 898 版的 25 个包共 898 个程序，逐一重新执行 JIT、构建�
 
 ## 2026-12-29 XCRON 复用已准备的回调
 
-[独立范例](../lib/bindings/xcron/examples/reuse_callback.xl) · [生命周期测试](../lib/bindings/xcron/test/scheduler_prepared.xl) · [分配失败测试](../lib/bindings/xcron/test/calendar_allocation_failures.xl) · [Windows 回执](../dev/release-materials/provenance/xrt-xcron-prepared-20261229.json)
+[独立范例](../lib/bindings/xcron/examples/reuse_callback.xl) · [生命周期测试](../lib/bindings/xcron/test/scheduler_prepared.xl) · [分配失败测试](../lib/bindings/xcron/test/calendar_allocation_failures.xl) · [Windows 回执](../dev/release-materials/provenance/xrt-xcron-prepared-20261229.json) · [编辑器检查](#2026-12-29-xcron-准备回调的编辑器检查)
 
 多条调度规则需要执行同一动作时，先创建 `xcron.PreparedCallback.open(callback)`，再分别调用 `scheduler.addPrepared(rule, action)`。任务各有独立编号，共享回调捕获的状态。关闭准备对象会使别名失效，已有任务继续持有回调。撤销任务需要用对应的任务编号调用 `remove`。范例撤销第一个任务，关闭准备对象，再等待第二个任务执行，输出 `ticks 1`。这项功能需要新版 XCRON 绑定，未写入已封存的 900 版试用包。
 
@@ -9454,3 +9454,13 @@ Windows x64 的新版 XCRON 共测 16 组，静态和动态各 8 组。每组交
 | XHTTP-Server 连接槽 | `closed endpoint 0 tls false` |
 
 四份源码均与 Windows 900 版相同。Windows 同版抽测覆盖其中三个程序，输出一致。邮件解析结果与 Linux 899 版同一份源码的输出相同。本记录只使用了前四个程序的日志，后续逐包运行另计。
+
+## 2026-12-29 XCRON 准备回调的编辑器检查
+
+[编辑器验收记录](../dev/release-materials/provenance/xrt-xcron-editor-20261229.json) · [范例](../lib/bindings/xcron/examples/reuse_callback.xl)
+
+Windows 901 版候选目录包含 16,314 条扩展声明，保留 900 版的 16,310 条签名。新增 `PreparedCallback`、它的 `open` 和 `close` 方法，以及 `Scheduler.addPrepared`。
+
+在复用回调范例中输入第一个表达式和逗号后，语言服务选中第二个参数 `xcron.PreparedCallback`。打开准备对象时提示的回调类型为 `func()`，注册任务返回 `uint64`。三个方法都经过修改标识符、补全、还原、悬停和定义跳转验证。旧版缺少整组声明和范例时跳过这三项，声明与范例不配套时会报错。
+
+22 项单元测试和 25 个包的 72 项语言服务检查通过。本轮通过标准输入输出与语言服务交互，图形界面操作另计。
