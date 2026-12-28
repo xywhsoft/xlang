@@ -1,0 +1,42 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ByteAllocator(1)
+    auto old = pool.allocate(3)
+    auto handle = old
+    old.write(0, b"raw")
+    assert pool.reset() == 1
+    auto fresh = pool.allocate(3)
+    pool.close()
+    assert fresh.valid() and not handle.valid()
+    fresh.write(0, b"new")
+    assert fresh.snapshot() == b"new"
+    fresh.close()
+    assert not fresh.valid()
+    int rejected = 0
+    try
+        handle.snapshot()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        old.write(0, b"")
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        pool.reset()
+    catch RuntimeError
+        rejected += 1
+    end
+    try
+        pool.trim()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 4
+    handle.close()
+    old.close()
+    pool.close()
+    println("YAML reset handles outlive pool safely")
+end

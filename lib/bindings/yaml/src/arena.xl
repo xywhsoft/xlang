@@ -9,6 +9,9 @@ extern "xl_yaml_heap_set_limit" @header("yaml_io_abi.h") @no_raise func _heapSet
 extern "xl_yaml_heap_groups" @header("yaml_io_abi.h") @no_raise func _heapGroups(point heap) as c_uint
 extern "xl_yaml_heap_close" @header("yaml_io_abi.h") @no_raise func _heapClose(point heap)
 extern "xl_yaml_heap_count" @header("yaml_io_abi.h") @no_raise func _heapCount(point heap) as c_size
+extern "xl_yaml_heap_reset" @header("yaml_io_abi.h") @no_raise func _heapReset(point heap) as c_size
+extern "xl_yaml_heap_trim" @header("yaml_io_abi.h") @no_raise func _heapTrim(point heap)
+extern "xl_yaml_block_valid" @header("yaml_io_abi.h") @no_raise func _blockValid(point block) as c_int
 extern "xl_yaml_heap_allocate" @header("yaml_io_abi.h") @no_raise func _heapAllocate(point heap, c_size size, c_size alignment) as point
 extern "xl_yaml_block_write" @header("yaml_io_abi.h") @no_raise @c_span(2,"const uint8_t*","size_t") func _blockWrite(point block, c_size offset, bytes data) as c_int
 extern "xl_yaml_block_snapshot" @header("yaml_io_abi.h") @no_raise @c_output(1) @c_output_view(1,"bytes") func _blockSnapshot(point block) as bytes
@@ -83,8 +86,13 @@ export class ByteBlock
         _blockClose(self.handle)
     end
 
+    func valid() as bool
+        return _blockValid(self.handle) != 0
+    end
+
     private func checked() as point
         if self.handle == null then throw RuntimeError "YAML block is closed" end
+        if not self.valid() then throw RuntimeError "YAML allocation group was reset" end
         return self.handle
     end
 
@@ -160,6 +168,15 @@ export class ByteAllocator
 
     func liveBlocks() as int
         return int(_heapCount(self.checked()))
+    end
+
+    // Discard the current group's blocks without returning its tag to the pool.
+    func reset() as int
+        return int(_heapReset(self.checked()))
+    end
+
+    func trim()
+        _heapTrim(self.checked())
     end
 
     func close()

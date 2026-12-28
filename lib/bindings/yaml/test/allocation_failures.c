@@ -371,6 +371,53 @@ static void check_group_allocation(void)
     for (unsigned i = 0; i < 31; ++i) xl_yaml_heap_close(groups[i]);
 }
 
+static void check_group_reset(void)
+{
+    assert(!xl_yaml_heap_reset(NULL) && !xl_yaml_block_valid(NULL));
+    xl_yaml_heap_trim(NULL);
+    void *root = xl_yaml_heap_limited(2);
+    void *peer = xl_yaml_heap_group(root);
+    void *pending = xl_yaml_heap_allocate(peer, 1, 8);
+    assert(root && peer && pending && xl_yaml_block_write(pending, 0, (const uint8_t *)"B", 1));
+    void *blocks[65];
+    for (unsigned i = 0; i < 65; ++i) {
+        blocks[i] = xl_yaml_heap_allocate(root, i, (size_t)1 << (i % 13));
+        assert(xl_yaml_block_valid(blocks[i]));
+    }
+    for (unsigned i = 1; i < 65; i += 2)
+        xl_yaml_block_close(blocks[i]);
+    fail_allocation = call_count + 1;
+    assert(!xl_yaml_heap_allocate(root, 10, 16) && call_count == fail_allocation);
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_heap_count(root) == 33);
+    xl_yaml_heap_trim(root);
+    assert(xl_yaml_heap_reset(root) == 33 && !xl_yaml_heap_reset(root));
+    assert(call_count + 1 == fail_allocation);
+    fail_allocation = 0;
+    assert(!xl_yaml_heap_count(root) && xl_yaml_heap_groups(root) == 2);
+    assert(!xl_yaml_heap_group(root));
+    void *fresh = xl_yaml_heap_allocate(root, 2, 16);
+    assert(fresh && xl_yaml_block_valid(fresh));
+    xl_yaml_heap_close(root);
+    assert(!xl_yaml_heap_reset(root) && xl_yaml_block_valid(fresh));
+    xl_yaml_heap_trim(root);
+    xl_yaml_block_close(fresh);
+    xbytesview view;
+    xl_yaml_block_snapshot(pending, &view);
+    assert(view.Size == 1 && !memcmp(view.Data, "B", 1));
+    assert(xl_yaml_heap_groups(peer) == 1);
+    xl_yaml_heap_close(peer);
+    xl_yaml_block_close(pending);
+    // The pool is gone. Each detached wrapper must still be safe to query and close.
+    for (unsigned i = 0; i < 65; i += 2) {
+        assert(!xl_yaml_block_valid(blocks[i]));
+        assert(!xl_yaml_block_write(blocks[i], 0, NULL, 0));
+        xl_yaml_block_snapshot(blocks[i], &view);
+        assert(!view.Data && !view.Size);
+        xl_yaml_block_close(blocks[i]);
+    }
+}
+
 static void check_individual_blocks(void)
 {
     fail_allocation = call_count + 1;
@@ -2287,6 +2334,7 @@ int main(void)
     check_path_scan();
     check_display();
     check_group_allocation();
+    check_group_reset();
     check_individual_blocks();
     check_descriptors();
     check_file_output();

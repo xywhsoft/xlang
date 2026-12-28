@@ -1,0 +1,39 @@
+import yaml
+
+func main(...)
+    auto pool = yaml.ByteAllocator(2)
+    auto peer = pool.group()
+    auto pending = peer.allocate(3)
+    pending.write(0, b"B03")
+    for i in range(64)
+        auto first = pool.allocate(1)
+        auto a = pool.allocate(4, 4096)
+        auto middle = pool.allocate(3)
+        auto b = pool.allocate(0, 8)
+        auto last = pool.allocate(1)
+        first.close()
+        middle.close()
+        last.close()
+        a.write(1, b"A\0B")
+        auto saved = a.snapshot()
+        pool.trim()
+        assert pool.liveBlocks() == 2 and b.valid() and a.valid()
+        assert pool.reset() == 2 and pool.liveBlocks() == 0
+        assert not a.valid() and not b.valid()
+        assert pool.reset() == 0 and pool.activeGroups() == 2
+        assert pending.valid() and pending.snapshot() == b"B03"
+        auto next = pool.allocate(4, 4096)
+        assert next.snapshot() == b"\0\0\0\0" and saved == b"\0A\0B"
+        a.close()
+        b.close()
+        assert next.valid() and pool.liveBlocks() == 1
+        next.close()
+    end
+    peer.close()
+    pool.trim()
+    assert pool.reset() == 0 and pending.valid() and pool.activeGroups() == 2
+    pending.close()
+    assert pool.activeGroups() == 1
+    pool.close()
+    println("YAML group reset, reuse and trim ok")
+end

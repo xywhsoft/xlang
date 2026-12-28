@@ -1,0 +1,30 @@
+import yaml
+
+// Discard a rejected print batch while a confirmed order stays in the queue.
+func label(yaml.ByteAllocator lane, string code) as yaml.ByteBlock
+    auto block = lane.allocate(string.byteLen(code), 16)
+    block.write(0, string.bytes(code))
+    return block
+end
+
+func main(...)
+    auto order = yaml.parse("confirmed: B03\ndrafts: [A17, C09]\nreplacement: A18")
+    auto queue = yaml.ByteAllocator(2)
+    auto drafts = queue.group()
+    try
+        auto ready = label(queue, order.scalar("/confirmed") ?? "")
+        auto a = label(drafts, order.scalar("/drafts/0") ?? "")
+        auto b = label(drafts, order.scalar("/drafts/1") ?? "")
+        auto audit = a.snapshot()
+        int dropped = drafts.reset()
+        assert dropped == 2 and not a.valid() and not b.valid()
+        auto corrected = label(drafts, order.scalar("/replacement") ?? "")
+        assert ready.snapshot() == b"B03" and audit == b"A17"
+        assert corrected.snapshot() == b"A18"
+        println(dropped, "drafts discarded, B03 and A18 ready")
+    finally
+        drafts.close()
+        queue.close()
+        order.close()
+    end
+end

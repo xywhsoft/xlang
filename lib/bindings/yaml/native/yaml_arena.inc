@@ -230,12 +230,14 @@ typedef struct {
     int tag;
     bool closed;
     size_t live;
+    struct XlYamlBlock *first;
 } XlYamlHeap;
 
-typedef struct {
+typedef struct XlYamlBlock {
     XlYamlHeap *owner;
     struct fy_malloc_entry *entry;
     size_t length;
+    struct XlYamlBlock *prev, *next;
 } XlYamlBlock;
 
 static void destroy_heap(XlYamlHeap *heap)
@@ -354,7 +356,9 @@ XL_YAML_API void *xl_yaml_heap_allocate(void *handle, size_t length, size_t alig
         return NULL;
     }
     memset(data, 0, size);
-    *block = (XlYamlBlock){heap, entry, length};
+    *block = (XlYamlBlock){heap, entry, length, NULL, heap->first};
+    if (heap->first) heap->first->prev = block;
+    heap->first = block;
     heap->live++;
     return block;
 }
@@ -362,7 +366,7 @@ XL_YAML_API void *xl_yaml_heap_allocate(void *handle, size_t length, size_t alig
 XL_YAML_API int xl_yaml_block_write(void *handle, size_t offset, const uint8_t *data, size_t length)
 {
     XlYamlBlock *block = handle;
-    if (!block || (!data && length) || offset > block->length || length > block->length - offset)
+    if (!block || !block->owner || (!data && length) || offset > block->length || length > block->length - offset)
         return 0;
     if (length) memmove((uint8_t *)block->entry->mem + offset, data, length);
     return 1;
@@ -371,21 +375,53 @@ XL_YAML_API int xl_yaml_block_write(void *handle, size_t offset, const uint8_t *
 XL_YAML_API void xl_yaml_block_snapshot(void *handle, xbytesview *view)
 {
     XlYamlBlock *block = handle;
-    view->Data = block ? block->entry->mem : NULL;
+    view->Data = block && block->owner ? block->entry->mem : NULL;
     view->Size = block ? block->length : 0;
+}
+
+XL_YAML_API int xl_yaml_block_valid(void *handle)
+{
+    XlYamlBlock *block = handle;
+    return block && block->owner;
+}
+
+// A reset invalidates the payload but leaves each wrapper to its own close.
+static void detach_block(XlYamlBlock *block)
+{
+    XlYamlHeap *heap = block->owner;
+    if (block->prev) block->prev->next = block->next;
+    else heap->first = block->next;
+    if (block->next) block->next->prev = block->prev;
+    // fy_malloc_tag_free in 0.9.6 uses container_of(data, ..., mem) and
+    // frees entry->mem. It takes the address of that field for this backend.
+    fy_allocator_free(heap->pool->allocator, heap->tag, &block->entry->mem);
+    *block = (XlYamlBlock){0};
+    heap->live--;
+    if (heap->closed && !heap->live) destroy_heap(heap);
 }
 
 XL_YAML_API void xl_yaml_block_close(void *handle)
 {
     XlYamlBlock *block = handle;
-    if (!block) return;
-    XlYamlHeap *heap = block->owner;
-    // fy_malloc_tag_free in 0.9.6 uses container_of(data, ..., mem) and
-    // frees entry->mem. It takes the address of that field for this backend.
-    fy_allocator_free(heap->pool->allocator, heap->tag, &block->entry->mem);
+    if (block && block->owner) detach_block(block);
     free(block);
-    heap->live--;
-    if (heap->closed && !heap->live) destroy_heap(heap);
+}
+
+XL_YAML_API size_t xl_yaml_heap_reset(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    if (!heap || heap->closed) return 0;
+    size_t count = heap->live;
+    // fy_malloc_reset_tag in 0.9.6 frees the trailing entry itself. Use
+    // individual release to free each aligned payload and retain this tag.
+    while (heap->first) detach_block(heap->first);
+    return count;
+}
+
+XL_YAML_API void xl_yaml_heap_trim(void *handle)
+{
+    XlYamlHeap *heap = handle;
+    if (heap && !heap->closed) fy_allocator_trim_tag(heap->pool->allocator, heap->tag);
 }
 
 // Keep the index, descriptors and key bytes inside a single owned block.
