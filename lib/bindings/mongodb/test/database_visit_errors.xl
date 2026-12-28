@@ -1,0 +1,49 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI" end
+    auto client = mongodb.connect(uri)
+    int calls = 0
+    int rejected = 0
+    mongodb.DatabaseVisitor count = func(mongodb.Document row) as bool
+        calls += 1
+        return true
+    end
+    try
+        try
+            client.visitDatabases(count, "{")
+        catch RuntimeError
+            rejected += 1
+        end
+        try
+            client.visitDatabases(count, "{}\0")
+        catch ValueError
+            rejected += 1
+        end
+        auto failure, stopped = client.visitDatabases(count, "{\"filter\":42}")
+        assert not failure.ok() and failure.count == 0 and not stopped
+        assert calls == 0 and failure.errorMessage != ""
+        try
+            client.visitDatabases(func(mongodb.Document row) as bool
+                calls += 1
+                throw ValueError "Stop on first database"
+            end)
+        catch ValueError
+            rejected += 1
+        end
+        assert calls == 1 and client.isOpen()
+        auto again, cut = client.visitDatabases(count)
+        assert again.ok() and again.count == calls - 1 and not cut
+        assert not failure.ok() and failure.errorMessage != ""
+    finally
+        client.close()
+    end
+    try
+        client.visitDatabases(count)
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 4
+    println("MongoDB database visit error isolation and retry ok")
+end

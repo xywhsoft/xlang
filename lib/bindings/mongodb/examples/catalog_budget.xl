@@ -1,0 +1,32 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI" end
+    auto client = mongodb.connect(uri)
+    // Inspect visible database sizes up to a 64 MiB budget. Do not print names.
+    int64 remaining = 64 * 1024 * 1024
+    try
+        auto report, exceeded = client.visitDatabases(func(mongodb.Document row) as bool
+            auto field = row.requireField("sizeOnDisk")
+            int64 size = 0
+            if field.kind() == mongodb.BSON_TYPE_INT32 then
+                size = int64(field.asInt32())
+            else
+                size = field.asInt64()
+            end
+            if size < 0 then throw ValueError "Negative database size" end
+            if size > remaining then return false end
+            remaining -= size
+            return true
+        end)
+        if not report.ok() then throw RuntimeError report.errorMessage end
+        if exceeded then
+            println("Database storage check exceeded 64 MiB after", report.count, "entries")
+        else
+            println("Database storage check within 64 MiB,", remaining, "bytes free")
+        end
+    finally
+        client.close()
+    end
+end

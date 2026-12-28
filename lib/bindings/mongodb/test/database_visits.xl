@@ -1,0 +1,56 @@
+import mongodb
+
+func closeSnapshots(array<mongodb.Document> rows)
+    for item in rows
+        item.close()
+    end
+end
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    if uri == "" then throw ValueError "Set XLANG_MONGODB_URI" end
+    auto client = mongodb.connect(uri)
+    array<mongodb.Document> held = []
+    try
+        auto names = client.databaseNames()
+        assert names.length > 0
+        auto status, stopped = client.visitDatabases(func(mongodb.Document row) as bool
+            held.append(row)
+            return true
+        end)
+        assert status.ok() and not stopped and status.count == names.length
+        assert held.length == names.length
+        for i in range(held.length)
+            string key = held[i].requireField("name").asString()
+            bool found = false
+            for entry in names
+                if entry == key then found = true end
+            end
+            assert found and held[i].has("sizeOnDisk")
+        end
+
+        auto first, early = client.visitDatabases(func(mongodb.Document row) as bool
+            assert row.has("name") and not row.has("sizeOnDisk")
+            assert client.databaseNames().length == names.length
+            row.close()
+            return false
+        end, "{\"nameOnly\":true}")
+        assert first.ok() and first.count == 1 and early
+
+        auto nothing, cancelled = client.visitDatabases(func(mongodb.Document row) as bool
+            throw ValueError "Unexpected item"
+        end, "{\"filter\":{\"name\":{\"$in\":[]}}}")
+        assert nothing.ok() and nothing.count == 0 and not cancelled
+
+        auto finalStatus, cut = client.visitDatabases(func(mongodb.Document row) as bool
+            client.close()
+            return true
+        end)
+        assert finalStatus.ok() and finalStatus.count == names.length and not cut
+        assert not client.isOpen() and held[0].requireField("name").asString() != ""
+    finally
+        client.close()
+        closeSnapshots(held)
+    end
+    println("MongoDB database visits and retained snapshots ok")
+end

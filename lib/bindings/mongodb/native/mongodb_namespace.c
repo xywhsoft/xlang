@@ -226,7 +226,9 @@ API void *xl_mongo_database_names(void *handle, const char *options)
     mongo_clear(c);
     bson_t *opts = mongo_options(c, options);
     if (!opts) return NULL;
-    char **names = mongoc_client_get_database_names_with_opts(c->client, opts, &c->error);
+    // The legacy no-options function dispatches with NULL. Keep session
+    // fields and non-empty filters on the explicit options path.
+    char **names = mongoc_client_get_database_names_with_opts(c->client, bson_empty(opts) ? NULL : opts, &c->error);
     bson_destroy(opts);
     if (!names && !c->error.code) mongo_report(c, "Unable to list MongoDB database names");
     return names;

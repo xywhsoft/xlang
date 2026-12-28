@@ -428,6 +428,10 @@ def main():
             cases.update({'test/field_coercion.xl': 'MongoDB typed field conversions ok',
                           'test/bson_compare.xl': 'MongoDB binary and wire comparison ok',
                           'examples/scan_labels.xl': '15 pieces, 1 scan rejected'})
+        if 'test/database_visits.xl' in metadata['coverage']['tests']:
+            cases.update({'test/database_visits.xl': 'MongoDB database visits and retained snapshots ok',
+                          'test/database_visit_errors.xl': 'MongoDB database visit error isolation and retry ok',
+                          'examples/catalog_budget.xl': 'Database storage check'})
         if 'test/client_databases.xl' in metadata['coverage']['tests']:
             cases.update({'test/client_databases.xl': 'MongoDB filtered client catalog ok',
                           'test/client_database_errors.xl': 'MongoDB default database and handshake snapshot ok',

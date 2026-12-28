@@ -347,7 +347,8 @@ API void *xl_mongo_scope_list(void *handle, const char *options)
     mongoc_cursor_t *cursor;
     if (c->database) cursor = mongoc_database_find_collections_with_opts(c->database, opts);
     else if (c->collection) cursor = mongoc_collection_find_indexes_with_opts(c->collection, opts);
-    else cursor = mongoc_client_find_databases_with_opts(c->client, opts);
+    // Match the no-options SDK call without its unused error parameter.
+    else cursor = mongoc_client_find_databases_with_opts(c->client, bson_empty(opts) ? NULL : opts);
     bson_destroy(opts);
     return retain_cursor(c, cursor, NULL);
 }

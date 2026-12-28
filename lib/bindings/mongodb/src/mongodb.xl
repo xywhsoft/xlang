@@ -262,6 +262,8 @@ export class Pool
     end
 end
 
+export typedef DatabaseVisitor = func(Document) as bool
+
 export class Connection
     private point handle
     private bool runningBody = false
@@ -446,6 +448,30 @@ export class Connection
 
     func listDatabases(string options="{}") as Cursor
         return Cursor.databases(self, options)
+    end
+
+    // Count delivered documents, including the one that asked us to stop.
+    // The cursor owns the connection while each visitor receives its own copy.
+    func visitDatabases(DatabaseVisitor visit, string options="{}") as (Reply,bool)
+        auto catalog = self.listDatabases(options)
+        int64 delivered = 0
+        try
+            while true
+                auto row = Document()
+                auto reply = catalog.readInto(row)
+                if not reply.ok() or reply.count == 0 then
+                    reply.count = delivered
+                    return reply, false
+                end
+                delivered += 1
+                if not visit(row) then
+                    reply.count = delivered
+                    return reply, true
+                end
+            end
+        finally
+            catalog.close()
+        end
     end
 
     func database(string name) as Database
