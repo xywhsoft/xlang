@@ -1,0 +1,429 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "before": "60db03804b149f2d05cc9abff2e18ae2c33a689b52df3bf51ee169d5c0217e0b",
+  "after": "2445a8aecf256f1bfd25ae4ee90ad7c8a78f96d735bfdcacee3b46d36f273be6",
+  "changed": {
+    "extlibs/json.patch/json_patch_native.c": [
+      "c34579b7a07f3e060a4bb30525087e68e07eebe72a298bf77586716b449072cd",
+      "312cc43d316b004ad197ef52210bea522a45ef6563ca9c8b54a303abc626740e"
+    ],
+    "extlibs/json.patch/test/move_ownership_c.c": [
+      "a07042a6dbd6ea1e57c9e43e5954b0035173d5b7bf9a1006a32969e29d759c17",
+      "e53237b547992b81eddfac4a0402dc32e5cb3cc5b37b46a877fcbc8030c866ca"
+    ],
+    "extlibs/json.patch/test/check.ps1": [
+      "7490269e573210c66ee07be139a8cfba9cacad788426f4b73850d179012afaa3",
+      "a7bbd1b907c8c01b8aeecc6973e412a62b2cceb258b98955a8fc14ed8c71d8b0"
+    ],
+    "extlibs/json.patch/test/check.sh": [
+      "0d55369f5444aac0382944761d46824d08f4986b32b587753a66aa66a380028c",
+      "3901039594e57817eb2fa31585c396820568053ae436c43542132eb1d479b280"
+    ],
+    "extlibs/json.patch/README.md": [
+      "b8c178d14fcd7583cecc37f0f58af3939c7072ec724553d3dc65f5a9b5ef9e6f",
+      "6a4ef3a7da6bbe67c50accf2f62406f830fac15967a4f177ecda19bfa07164a4"
+    ]
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "test/cases/extlib_json_patch.xl": "d9404d1914e05172b7304317ff2baf44ff1ffee84e67b2a9e6095d86676a5703",
+    "dev/extlib_blockers/json_patch_source_var_array.xl": "94b243c94737c29eb5c462404ca4b297a5f511a746e24ab42e8bb0b2da6de532",
+    "release/win_x64/examples/extlibs/data_format/json_patch.xl": "decbac12e99fe141ac337377809240438483ea0b63e35fafef7d67a9ca9a6640",
+    "examples/learn/extlibs/json-patch/01_nested_pointer.xl": "154baf67e5f3b96737de188a12c5cbfef3f69e037a4e13c66e057f87c017224d",
+    "examples/learn/extlibs/json-patch/02_merge_defaults.xl": "023d45ca638484f4c0d989cdff9ebc9916d0004411bc60a1fc8b10955a1f4075",
+    "examples/learn/extlibs/json-patch/03_encode_special_characters_in_a_pointer.xl": "3a725b78767011736f271bb9f3476380c06e57f74ea20239f2b407ed977e3003",
+    "examples/learn/extlibs/json-patch/04_distinguish_the_root_from_an_empty_key.xl": "c49b16496eb30051d9d3e7d46d92a0bae3d68a66a2e6e4add3db89aa3a5defcf",
+    "examples/learn/extlibs/json-patch/05_tell_a_null_value_from_a_missing_field.xl": "318ab5502b4784e80e5f48a79c61bb7e62ca42edb4a62853084ce4dece294e8a",
+    "examples/learn/extlibs/json-patch/06_append_an_item_to_a_json_array.xl": "16d4b2851be20fcf223905100580aebe18f3b9fc1b443356e7478eef0dce36b0",
+    "examples/learn/extlibs/json-patch/07_remove_an_item_and_observe_shifted_indexes.xl": "347b40a5d72511423980b37554b7ad864c9b6f2c517b4e5cee34f6a6d7964276",
+    "examples/learn/extlibs/json-patch/08_copy_a_subtree_then_edit_the_copy.xl": "3370471f2fd2e3a571cd64c1130fbe0cfbc1262cb23609866d352b5d8f6182b0",
+    "examples/learn/extlibs/json-patch/09_move_an_array_item_to_a_new_index.xl": "d822356b9e01338368cb051eb0c1c118f55589d7e502a5bc1d7c5fdba0a27fce",
+    "examples/learn/extlibs/json-patch/10_apply_an_update_only_after_a_revision_test.xl": "e762f6dd8abe4853374c2bacbc1855d05785551c801ad6fd711aa28940ab0c7c",
+    "examples/learn/extlibs/json-patch/11_keep_the_input_when_a_later_test_fails.xl": "510fc961d6b6322600256acd1ff43cdee0ab2e99c14e89b20e4398c13df575e9",
+    "examples/learn/extlibs/json-patch/12_remove_a_field_with_a_merge_patch.xl": "dae115f8a2c9460dbc4343ea7eeedc8ef0eef5d0a5fca9e2d7bc92efc74c89ca",
+    "examples/learn/extlibs/json-patch/13_replace_an_array_with_a_merge_patch.xl": "8f1feb0eca3b8c4da31e6670766832a32c35adf3365c4ff5c0a6e39feb77f21c",
+    "examples/learn/extlibs/json-patch/14_set_then_remove_one_value_by_pointer.xl": "8d6b00cad94a97575f25bc0bdef8801747cde293ed609993045adfa5908e77d6"
+  },
+  "catalog": {
+    "catalog": "3762bd2714405275edc7a2e93d3a163556a52ca78aba8dff2bac7c2ebff40927",
+    "index": "aed2aeda172c3c033512c8ffb260ece8c240aa5a8f0c82af3996150c686b9437",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/json.patch/README.md"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/json-patch-root/package.patch": "0af3bd4e9eea55265455b27dcda9ec46b67d1e2352987d60a5e21a6215e3270a"
+  },
+  "patchVerification": "Reapplied the package patch to saved inputs and compared the outputs byte for byte to both the candidate and installed trees. Use git -c core.autocrlf=false apply in an isolated platform root containing extlibs/.",
+  "treeDigest": "SHA256 of sorted package file rows, each lowercase SHA256, two spaces, package-relative slash path and LF, encoded UTF-8.",
+  "scope": [
+    "json.patch"
+  ],
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/json.patch",
+  "windows": {
+    "stage": {
+      "exit": 0,
+      "log": "917f0bd0e2941168871a0deb8537ef4e510ff7fb96e63d392108a3b6bcea2fd2",
+      "seconds": 484.031,
+      "report": "2b639abd43799a9c40b141dfa6baadd5492f030a57f8241ab85d815eaee9854c",
+      "checks": 96,
+      "inputs": 2355,
+      "changedInputs": 0,
+      "aotRuns": 20,
+      "standaloneSemantics": true
+    },
+    "source": {
+      "exit": 0,
+      "log": "94b6d91a48e4eff7bdb0f118f11ba12a88e38578ae4da554c4260715510a8e1e",
+      "seconds": 711.922,
+      "report": "be273ed6eb737d2a561304c634eed7106b0c440f18dbb26a15041c884ed8748e",
+      "checks": 96,
+      "inputs": 2355,
+      "changedInputs": 0,
+      "aotRuns": 20,
+      "standaloneSemantics": true
+    },
+    "installed": {
+      "exit": 0,
+      "log": "7b08d8e13e713d8ae880810d12f5ba64c551622acc83f18ec83d8f22f72b5682",
+      "seconds": 123.765,
+      "report": "8c3fffc7fb187fd6e1913be53eba8c58912387e9ca8bf119d9a235a4bfd7d76e",
+      "checks": 96,
+      "inputs": 2355,
+      "changedInputs": 0,
+      "aotRuns": 20,
+      "standaloneSemantics": true
+    }
+  },
+  "linux": {
+    "environment": "Offline Linux x64 under QEMU TCG",
+    "manifest": "e5d3dbbd4b29e37adf7aea9f5afbc87d32cf1b35d857ea7c8ed45bf00ca4aef7",
+    "inputs": 713,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "verifier": "62d10005bc909897dc30b72867f72fba9d7a5cfdcd111598b2f81e3fb19342f6",
+    "exit": 0,
+    "log": "3b925d473b2370abe7a3c203aa230591c04f53bec483c33d5137c40abf98ca31",
+    "steps": 96,
+    "lessons": 14,
+    "initrd": "576111e30382f66f57063139dca0a205a4c257bb7541676649b36357571b1f57",
+    "report": "a39fb94c616a7ed4a85a118fca90f60df8e1c4a36dbfb5bd4ee566395b989780",
+    "adjustments": "Copied gate and semantic checker with longer timeouts and shell phase logging under emulation."
+  },
+  "lessons": {
+    "examples/learn/extlibs/json-patch/01_nested_pointer.xl": {
+      "expected": "8080\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5eab4b7190201cf7f6308297ef8eae74089aae672402847a0c8af46370ca365c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5eab4b7190201cf7f6308297ef8eae74089aae672402847a0c8af46370ca365c"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5eab4b7190201cf7f6308297ef8eae74089aae672402847a0c8af46370ca365c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5eab4b7190201cf7f6308297ef8eae74089aae672402847a0c8af46370ca365c"
+      }
+    },
+    "examples/learn/extlibs/json-patch/02_merge_defaults.xl": {
+      "expected": "2\n1\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "451d660bc5f37a981539cf07c4c6a182693a7d165b4589ecb1165a72555ff90a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "451d660bc5f37a981539cf07c4c6a182693a7d165b4589ecb1165a72555ff90a"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "451d660bc5f37a981539cf07c4c6a182693a7d165b4589ecb1165a72555ff90a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "451d660bc5f37a981539cf07c4c6a182693a7d165b4589ecb1165a72555ff90a"
+      }
+    },
+    "examples/learn/extlibs/json-patch/03_encode_special_characters_in_a_pointer.xl": {
+      "expected": "/a~1b~0\n42\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9c5656e7a3ce6f73960ef563dd925448d11d408aecffd519c56bfa90931b30ab",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9c5656e7a3ce6f73960ef563dd925448d11d408aecffd519c56bfa90931b30ab"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9c5656e7a3ce6f73960ef563dd925448d11d408aecffd519c56bfa90931b30ab",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9c5656e7a3ce6f73960ef563dd925448d11d408aecffd519c56bfa90931b30ab"
+      }
+    },
+    "examples/learn/extlibs/json-patch/04_distinguish_the_root_from_an_empty_key.xl": {
+      "expected": "root\nempty key\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "df67e8e874e94ce939c1404dca24e3ddcf9001a3d22c19bab4c1f8311e7376b1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "df67e8e874e94ce939c1404dca24e3ddcf9001a3d22c19bab4c1f8311e7376b1"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "df67e8e874e94ce939c1404dca24e3ddcf9001a3d22c19bab4c1f8311e7376b1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "df67e8e874e94ce939c1404dca24e3ddcf9001a3d22c19bab4c1f8311e7376b1"
+      }
+    },
+    "examples/learn/extlibs/json-patch/05_tell_a_null_value_from_a_missing_field.xl": {
+      "expected": "true\ntrue\nfalse\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0823bd24a3b200a27310872ca7794008d70b316ae5841675b1acf789e4169aec"
+      }
+    },
+    "examples/learn/extlibs/json-patch/06_append_an_item_to_a_json_array.xl": {
+      "expected": "rice\n3\n2\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "551df44da31c6ee873f2b44d817b3cca8e2d38a59e020e0fad38bc68c12db252",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "551df44da31c6ee873f2b44d817b3cca8e2d38a59e020e0fad38bc68c12db252"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "551df44da31c6ee873f2b44d817b3cca8e2d38a59e020e0fad38bc68c12db252",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "551df44da31c6ee873f2b44d817b3cca8e2d38a59e020e0fad38bc68c12db252"
+      }
+    },
+    "examples/learn/extlibs/json-patch/07_remove_an_item_and_observe_shifted_indexes.xl": {
+      "expected": "rice\n2\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0ff1a28c73c38902cc201f0264dc76ec9559df187d2c5a3e5052b3a665dc5652",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0ff1a28c73c38902cc201f0264dc76ec9559df187d2c5a3e5052b3a665dc5652"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "0ff1a28c73c38902cc201f0264dc76ec9559df187d2c5a3e5052b3a665dc5652",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "0ff1a28c73c38902cc201f0264dc76ec9559df187d2c5a3e5052b3a665dc5652"
+      }
+    },
+    "examples/learn/extlibs/json-patch/08_copy_a_subtree_then_edit_the_copy.xl": {
+      "expected": "Draft\nEdited\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7dfd6758af6741f91f9c6e307e2ceeeb00c8f9d0d19486c4fb353b9ad1411e7d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7dfd6758af6741f91f9c6e307e2ceeeb00c8f9d0d19486c4fb353b9ad1411e7d"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7dfd6758af6741f91f9c6e307e2ceeeb00c8f9d0d19486c4fb353b9ad1411e7d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7dfd6758af6741f91f9c6e307e2ceeeb00c8f9d0d19486c4fb353b9ad1411e7d"
+      }
+    },
+    "examples/learn/extlibs/json-patch/09_move_an_array_item_to_a_new_index.xl": {
+      "expected": "rice\ntea\ntea\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "f0c7924194fedac1e67cda30f352ff7dc59ff3b18c2222378093ca16b635bb11",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "f0c7924194fedac1e67cda30f352ff7dc59ff3b18c2222378093ca16b635bb11"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "f0c7924194fedac1e67cda30f352ff7dc59ff3b18c2222378093ca16b635bb11",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "f0c7924194fedac1e67cda30f352ff7dc59ff3b18c2222378093ca16b635bb11"
+      }
+    },
+    "examples/learn/extlibs/json-patch/10_apply_an_update_only_after_a_revision_test.xl": {
+      "expected": "2\nready\n1\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "3499a28ec9b17a05df56a1abcfbabba4ef4d766d86536833f228c0ee32eb9c40",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "3499a28ec9b17a05df56a1abcfbabba4ef4d766d86536833f228c0ee32eb9c40"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "3499a28ec9b17a05df56a1abcfbabba4ef4d766d86536833f228c0ee32eb9c40",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "3499a28ec9b17a05df56a1abcfbabba4ef4d766d86536833f228c0ee32eb9c40"
+      }
+    },
+    "examples/learn/extlibs/json-patch/11_keep_the_input_when_a_later_test_fails.xl": {
+      "expected": "true\ndraft\n7\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b3adee517b36340f037539c782d9d8689278e9e23f4ad36df88ea3851fd30a6c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b3adee517b36340f037539c782d9d8689278e9e23f4ad36df88ea3851fd30a6c"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b3adee517b36340f037539c782d9d8689278e9e23f4ad36df88ea3851fd30a6c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b3adee517b36340f037539c782d9d8689278e9e23f4ad36df88ea3851fd30a6c"
+      }
+    },
+    "examples/learn/extlibs/json-patch/12_remove_a_field_with_a_merge_patch.xl": {
+      "expected": "false\ntrue\n8080\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "410ff4ccc190b0f42bc8be970c5c30fa4854f55a5610cfa64319012eff73dad0",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "410ff4ccc190b0f42bc8be970c5c30fa4854f55a5610cfa64319012eff73dad0"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "410ff4ccc190b0f42bc8be970c5c30fa4854f55a5610cfa64319012eff73dad0",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "410ff4ccc190b0f42bc8be970c5c30fa4854f55a5610cfa64319012eff73dad0"
+      }
+    },
+    "examples/learn/extlibs/json-patch/13_replace_an_array_with_a_merge_patch.xl": {
+      "expected": "rice\n1\n2\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "46cb7307e948741010618f5ad0163922bbe43ca446297fa927ba71b1ce18f1b9",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "46cb7307e948741010618f5ad0163922bbe43ca446297fa927ba71b1ce18f1b9"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "46cb7307e948741010618f5ad0163922bbe43ca446297fa927ba71b1ce18f1b9",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "46cb7307e948741010618f5ad0163922bbe43ca446297fa927ba71b1ce18f1b9"
+      }
+    },
+    "examples/learn/extlibs/json-patch/14_set_then_remove_one_value_by_pointer.xl": {
+      "expected": "fast\nfalse\ntrue\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "ddca42b2d349754f84f2bcf483cf5015cdf88342cdee78c82cbbb343de5916e1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "ddca42b2d349754f84f2bcf483cf5015cdf88342cdee78c82cbbb343de5916e1"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "ddca42b2d349754f84f2bcf483cf5015cdf88342cdee78c82cbbb343de5916e1",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "ddca42b2d349754f84f2bcf483cf5015cdf88342cdee78c82cbbb343de5916e1"
+      }
+    }
+  },
+  "portable": {
+    "previous": "77b966b2412e7249ada77dbf138e46b1ecbd3510d9a0d5057ebfa8f9c952b692",
+    "installed": "ddc1b9c37eb641b37c2f89c2785c7eb79967e6ed13f9be3d0e4e975841b73bc6",
+    "test": "release/win_x64/extlibs/json.patch/test/boundaries.xl",
+    "configuration": "Clang -O0, common/json.patch only",
+    "targets": {
+      "win_x64": {
+        "binary": "d764f42452a55b3fca81d51b2755d629b3a483ff1724717584fdcb62316d6847",
+        "plan": "a3ac3fbfb39e2b5f9b0f2e6591ad39563622497df5787fb14b0876bf2390ba40",
+        "triple": "x86_64-w64-windows-gnu",
+        "build": {
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 195.921
+        },
+        "run": {
+          "exit": 0,
+          "log": "bfc54199a0e4e5dd6bf3f82ccedee94eff2ad5ec5909703eadc7f0cd82460632",
+          "seconds": 0.922
+        }
+      },
+      "linux_x64": {
+        "binary": "d38d11ecc881118e02a2665c1351428e50dabbe4144840400baef01f2a8e29fe",
+        "plan": "d1f423c8beb9d8e34512215a507b6517dbaed08ea39ed0fb33da218810771d63",
+        "triple": "x86_64-linux-gnu",
+        "build": {
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 181.141
+        },
+        "run": {
+          "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/graph/linux-host",
+          "verifier": "b813dd682e9f5fb7626324326c5cc96768ec9a4e83340c79690a457045c9668b",
+          "manifest": "d80ad11567a7e722d6281387825a62bfbbe4e173a5f428767115fc341592d33e",
+          "expected": "json.patch boundaries: ok",
+          "marker": "PORTABLE PASS json.patch",
+          "scope": "Independent command exit and exact output checked before graph tests. Only this command is used here."
+        }
+      },
+      "android_arm64": {
+        "binary": "159c2e2767f2987c137412a15e7a2130231b35662a4a69c8fc548fca04bb582e",
+        "plan": "3456ebb551e64636e325682622f13cff786b53c7e6f2c5359395962f6acde696",
+        "triple": "aarch64-linux-android24",
+        "build": {
+          "exit": 0,
+          "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "seconds": 147.5
+        }
+      }
+    }
+  },
+  "regression": {
+    "old": {
+      "exit": 1,
+      "log": "b2bea8be39b7a25509f4674e5364026d8c9d14ab1186677ccea79293d52b1df0",
+      "seconds": 1.141
+    },
+    "fixed": {
+      "exit": 0,
+      "log": "ff61e5d593cf863609d60dd9401408dac66062716744486cd629fb25bb6a40cf",
+      "seconds": 0.828
+    },
+    "rebuilt": {
+      "exit": 0,
+      "log": "ff61e5d593cf863609d60dd9401408dac66062716744486cd629fb25bb6a40cf",
+      "seconds": 1.172
+    },
+    "cases": 48,
+    "oomPaths": 24,
+    "semanticsMismatch": 0,
+    "extraClonesBefore": 12,
+    "extraClonesAfter": 0
+  },
+  "method": "Count native deep clones in the existing ownership fixture, with eight new cases in both release orders. Cover / versus empty pointer, escaped slash and tilde, embedded NUL, root overwrite then mutation or failure, input fidelity, retries and an empty patch. Test and merge oracle totals 5808 and 2325 plus three negative controls run via GCC, TCC and standalone.",
+  "limits": [
+    "Only first-operation root add, replace and remove skip the previous document copy. No wall-clock speedup inferred.",
+    "Android arm64 build only. Windows and offline Linux x64 were executed."
+  ]
+}

@@ -249,7 +249,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "77b966b2412e7249ada77dbf138e46b1ecbd3510d9a0d5057ebfa8f9c952b692",
+      "sha256": "ddc1b9c37eb641b37c2f89c2785c7eb79967e6ed13f9be3d0e4e975841b73bc6",
       "version": "1.0.0"
     },
     "json5": {

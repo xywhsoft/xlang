@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localJsonPatchRoot": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-json-patch-root-20261228.json",
+    "provenanceSha256": "32d1ddfbaeeb61f458673fdc8169583d7589ecf1714551eb974b813b27b256da",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localUiaEvents": {
     "date": "2026-12-28",
     "platform": "win_x64",

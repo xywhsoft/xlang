@@ -394,3 +394,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/epub-lines/package.patch -text -whitespace
 /dev/extlibs/graph-bfs/package.patch -text -whitespace
 /dev/extlibs/uia-events/package.patch -text -whitespace
+/dev/extlibs/json-patch-root/package.patch -text -whitespace

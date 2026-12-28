@@ -1,0 +1,155 @@
+diff --git a/extlibs/json.patch/json_patch_native.c b/extlibs/json.patch/json_patch_native.c
+--- a/extlibs/json.patch/json_patch_native.c
++++ b/extlibs/json.patch/json_patch_native.c
+@@ -174,8 +174,9 @@
+ }
+ 
+ /* Apply one operation to the (cloned) root. Returns 1 on success. */
+-static int xjp_apply_op(xvalue **rootRef, xvalue *op) {
++static int xjp_apply_op(xvalue **rootRef, xvalue *op, xvalue *doc) {
+     xvalue *root = *rootRef;
++    int add, remove, replace;
+     xstrview opName;
+     xstrview pathText;
+     xjp_token tokens[XJP_MAX_TOKENS];
+@@ -203,7 +204,20 @@
+         return 0;
+     }
+ 
+-    if (opName.Size == 3 && memcmp(opName.Data, "add", 3) == 0) {
++    add = opName.Size == 3 && memcmp(opName.Data, "add", 3) == 0;
++    remove = opName.Size == 6 && memcmp(opName.Data, "remove", 6) == 0;
++    replace = opName.Size == 7 && memcmp(opName.Data, "replace", 7) == 0;
++    /* 只有首条操作可以没有工作副本。直接覆盖根值时，旧文档从未被读取或修改。 */
++    if (root == NULL && (count != 0 || !(add || remove || replace))) {
++        root = xrtValueDeepClone(doc);
++        if (root == NULL) {
++            xjp_error("apply failed to clone the document");
++            return 0;
++        }
++        *rootRef = root;
++    }
++
++    if (add) {
+         xvalue *value = xjp_object_get(op, XJP_KEY("value"));
+         xvalue *item;
+         if (value == NULL) {
+@@ -213,7 +227,7 @@
+         if (count == 0) {
+             item = xrtValueDeepClone(value);
+             if (item == NULL) return 0;
+-            xrtValueRelease(root);
++            if (root != NULL) xrtValueRelease(root);
+             *rootRef = item;
+             return 1;
+         }
+@@ -250,11 +264,11 @@
+         return 0;
+     }
+ 
+-    if (opName.Size == 6 && memcmp(opName.Data, "remove", 6) == 0) {
++    if (remove) {
+         if (count == 0) {
+             xvalue *empty = xrtValueNull();
+             if (empty == NULL) return 0;
+-            xrtValueRelease(root);
++            if (root != NULL) xrtValueRelease(root);
+             *rootRef = empty;
+             return 1;
+         }
+@@ -267,7 +281,7 @@
+         return 1;
+     }
+ 
+-    if (opName.Size == 7 && memcmp(opName.Data, "replace", 7) == 0) {
++    if (replace) {
+         xvalue *value = xjp_object_get(op, XJP_KEY("value"));
+         if (value == NULL) {
+             xjp_error("replace requires 'value'");
+@@ -276,7 +290,7 @@
+         if (count == 0) {
+             xvalue *replacement = xrtValueDeepClone(value);
+             if (replacement == NULL) return 0;
+-            xrtValueRelease(root);
++            if (root != NULL) xrtValueRelease(root);
+             *rootRef = replacement;
+             return 1;
+         }
+@@ -547,15 +561,16 @@
+     if (doc == NULL || patch == NULL || !xjp_is_array(patch)) {
+         return xjp_null_fail("apply requires a document and a patch array");
+     }
+-    root = xrtValueDeepClone(doc);
+-    if (root == NULL) {
+-        return xjp_null_fail("apply failed to clone the document");
+-    }
+     n = xrtValueCount(patch);
++    root = NULL;
++    if (n == 0) {
++        root = xrtValueDeepClone(doc);
++        if (root == NULL) return xjp_null_fail("apply failed to clone the document");
++    }
+     for (i = 0; i < n; ++i) {
+         xvalue *op = xrtValueArrayAt(patch, i);
+-        if (op == NULL || !xjp_apply_op(&root, op)) {
+-            xrtValueRelease(root);
++        if (op == NULL || !xjp_apply_op(&root, op, doc)) {
++            if (root != NULL) xrtValueRelease(root);
+             return xrtValueNull();
+         }
+     }
+diff --git a/extlibs/json.patch/README.md b/extlibs/json.patch/README.md
+--- a/extlibs/json.patch/README.md
++++ b/extlibs/json.patch/README.md
+@@ -123,7 +123,7 @@
+ assert json.patch.get(old, "/values/1") == 2
+ ```
+ 
+-- `apply(document, operations)`：支持 add/remove/replace/move/copy/test，先复制文档；失败不改输入。补丁数组的每一项必须是对象，`null`、数字、字符串和数组项均报 `ValueError`，不会泄露底层对象读取的类型错误。空指针 `""` 定位根；根 remove 映射为 JSON `null`，作为本包的可表示结果约定。
++- `apply(document, operations)`：支持 add/remove/replace/move/copy/test。空补丁返回独立副本。首条操作以空路径添加、替换或删除根值时，直接创建新根；其他情况先复制文档。后续操作只修改工作副本，失败不改输入或补丁。补丁数组的每一项必须是对象，`null`、数字、字符串和数组项均报 `ValueError`，不会泄露底层对象读取的类型错误。空指针 `""` 定位根；根 remove 映射为 JSON `null`，作为本包的可表示结果约定。
+ - `move` 的源与目标为同一路径时，确认源存在后直接保留当前文档，不重复复制和删除；缺失的源仍报错。
+ - 移动到同级、数组位置或根时，在独立副本内部移交已有值；`copy` 仍为
+   独立副本，随后修改目标不改变源。移动之后的操作若失败，整个结果仍
+diff --git a/extlibs/json.patch/test/check.ps1 b/extlibs/json.patch/test/check.ps1
+--- a/extlibs/json.patch/test/check.ps1
++++ b/extlibs/json.patch/test/check.ps1
+@@ -76,7 +76,7 @@
+     $null=Run 'optional oracle runner compile' $compiler ($flags+@($native,"$release/extlibs/json.patch/test/oracle_cases.c",$runtime)+$links+@('-o',$oracle))
+     $source="$release/extlibs/json.patch/test/move_ownership_c.c";$move=Join-Path $work 'move.exe'
+     $null=Run 'move ownership compile' $compiler ($flags+@($source,$runtime)+$links+@('-o',$move))
+-    $expected='json.patch move: 32 cases, 16 OOM paths, 0 semantic failures, 0 clone-budget failures'
++    $expected='json.patch move: 48 cases, 24 OOM paths, 0 semantic failures, 0 clone-budget failures'
+     if((Run 'move ownership' $move @()) -cne $expected){throw 'Incomplete move matrix'}
+     $costs=Run 'move allocation costs' $move @('--costs')
+     if(@($costs -split "`n").Count -ne 12){throw 'Incomplete allocation corpus'}
+diff --git a/extlibs/json.patch/test/check.sh b/extlibs/json.patch/test/check.sh
+--- a/extlibs/json.patch/test/check.sh
++++ b/extlibs/json.patch/test/check.sh
+@@ -67,7 +67,7 @@
+ source=$release/extlibs/json.patch/test/move_ownership_c.c
+ compile "$source" "$work/runtime.o" -no-pie -lm -ldl -o "$work/move"
+ run 120 "$work/move" > "$work/move.txt"
+-printf 'json.patch move: 32 cases, 16 OOM paths, 0 semantic failures, 0 clone-budget failures\n' > "$work/move.expected"
++printf 'json.patch move: 48 cases, 24 OOM paths, 0 semantic failures, 0 clone-budget failures\n' > "$work/move.expected"
+ diff -u "$work/move.expected" "$work/move.txt"
+ run 120 "$work/move" --costs > "$work/gcc-costs.tsv"
+ test "$(wc -l < "$work/gcc-costs.tsv")" -eq 12
+diff --git a/extlibs/json.patch/test/move_ownership_c.c b/extlibs/json.patch/test/move_ownership_c.c
+--- a/extlibs/json.patch/test/move_ownership_c.c
++++ b/extlibs/json.patch/test/move_ownership_c.c
+@@ -18,6 +18,15 @@
+ #define DOC "{\"src\":{\"items\":[1,{\"name\":\"old\"}]},\"dst\":0}"
+ #define OP(kind,from,to) "[{\"op\":\"" kind "\",\"from\":\"" from "\",\"path\":\"" to "\"}]"
+ static const test_case cases[] = {
++    /* 首条操作覆盖根值、后继操作、失败回滚及空补丁。 */
++    {DOC,"[{\"op\":\"add\",\"path\":\"\",\"value\":{\"v\":[1,2]}}]","{\"v\":[1,2]}",1},
++    {DOC,"[{\"op\":\"replace\",\"path\":\"\",\"value\":[0,1]}]","[0,1]",1},
++    {DOC,"[{\"op\":\"remove\",\"path\":\"\"},{\"op\":\"add\",\"path\":\"\",\"value\":{\"v\":1}}]","{\"v\":1}",1},
++    {DOC,"[{\"op\":\"replace\",\"path\":\"\",\"value\":{\"v\":[4,5]}},{\"op\":\"remove\",\"path\":\"/v/0\"}]","{\"v\":[5]}",1},
++    {DOC,"[{\"op\":\"add\",\"path\":\"\",\"value\":{\"a/b~\\u0000\":[\"ok\"]}},{\"op\":\"test\",\"path\":\"/a~1b~0\\u0000/0\",\"value\":\"ok\"}]","{\"a/b~\\u0000\":[\"ok\"]}",1},
++    {DOC,"[{\"op\":\"add\",\"path\":\"\",\"value\":{\"v\":0}},{\"op\":\"test\",\"path\":\"/v\",\"value\":1}]",NULL,1},
++    {DOC,"[{\"op\":\"remove\",\"path\":\"/src\"},{\"op\":\"replace\",\"path\":\"\",\"value\":{\"done\":true}}]","{\"done\":true}",2},
++    {DOC,"[]","{\"src\":{\"items\":[1,{\"name\":\"old\"}]},\"dst\":0}",1},
+     {DOC,OP("move","/src","/dst"),"{\"dst\":{\"items\":[1,{\"name\":\"old\"}]}}",1},
+     {DOC,OP("copy","/src","/dst"),"{\"src\":{\"items\":[1,{\"name\":\"old\"}]},\"dst\":{\"items\":[1,{\"name\":\"old\"}]}}",2},
+     {DOC,OP("move","/src",""),"{\"items\":[1,{\"name\":\"old\"}]}",1},
