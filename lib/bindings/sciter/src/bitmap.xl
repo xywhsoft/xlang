@@ -2,6 +2,7 @@ extern "void*" class _BitmapHandle @header("sciter_bitmap_abi.h") @lifetime("cal
     native point handle
 end
 
+extern "xl_sciter_bitmap_open_d3d11" @header("sciter_bitmap_abi.h") @no_raise func _bitmapD3D11(string path, c_uint width, c_uint height, c_int driver) as _BitmapHandle?
 extern "xl_sciter_bitmap_open" @header("sciter_bitmap_abi.h") @no_raise func _bitmapOpen(string path, c_uint width, c_uint height) as _BitmapHandle?
 extern "xl_sciter_bitmap_discard" @header("sciter_bitmap_abi.h") @no_raise func _bitmapDiscard(_BitmapHandle? handle)
 extern "xl_sciter_bitmap_close" @header("sciter_bitmap_abi.h") @no_raise func _bitmapClose(_BitmapHandle? handle) as c_int
@@ -31,10 +32,17 @@ end
 export class BitmapView
     private _BitmapHandle? handle
 
-    create(string engine, int width, int height)
+    create(string engine, int width, int height, c_int directX=0)
         _bitmapSize(width, height)
         if engine == "" then throw ValueError "Missing Sciter engine path" end
-        self.handle = _bitmapOpen(text(engine), c_uint(width), c_uint(height))
+        if directX == 0 then
+            self.handle = _bitmapOpen(text(engine), c_uint(width), c_uint(height))
+        elseif directX == DX_WARP or directX == DX_HARDWARE then
+            self.handle = _bitmapD3D11(text(engine), c_uint(width), c_uint(height), directX)
+            if self.handle == null then throw RuntimeError "Sciter D3D11 texture requires a compatible standard Windows engine and device" end
+        else
+            throw ValueError "Invalid Sciter bitmap device"
+        end
         if self.handle == null then throw RuntimeError "Sciter bitmap creation requires a compatible standard engine" end
     end
 

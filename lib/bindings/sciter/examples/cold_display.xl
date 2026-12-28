@@ -1,0 +1,29 @@
+import sciter
+
+// Send just the warning band to a small cold storage display.
+func band(sciter.BitmapView view, int degrees) as bytes
+    string color = "#20bc60"
+    if degrees > 4 then color = "#ff3020" end
+    view.loadHtml("<html style='background:#202020'><body style='margin:0;padding:0'><div style='height:4px'></div><div style='height:5px;background:" + color + "'></div></body></html>")
+    return view.paintRegion(3, 4, 41, 5)
+end
+
+func main(...)
+    string engine = sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "")
+#if XL_OS_WINDOWS
+    auto panel = sciter.BitmapView(engine, 47, 21, directX=sciter.DX_WARP)
+#else
+    auto panel = sciter.BitmapView(engine, 47, 21)
+#end
+    try
+        auto normal = band(panel, 3)
+        auto alarm = band(panel, 7)
+        assert alarm.length == 820 and normal.length == 820
+        for i in range(205)
+            assert normal[4*i+1] == 188 and alarm[4*i+1] == 48
+        end
+        println("Cold room 7 C, alert band 820 bytes")
+    finally
+        panel.close()
+    end
+end

@@ -1,3 +1,6 @@
+#ifdef _WIN32
+#include <d3d11.h>
+#endif
 #include <cstdint>
 #include <standard/sciter-x-api.h>
 #include <standard/sciter-x-graphics.h>

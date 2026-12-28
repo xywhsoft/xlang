@@ -1,3 +1,16 @@
+# Sciter 2.45.0 的无窗口 D3D11 纹理
+
+[标准版位图接口](../lib/bindings/sciter/src/bitmap.xl)可在 Windows 请求
+`SL_TARGET_DX11_TEXTURE`。[冷库警示带](../lib/bindings/sciter/examples/cold_display.xl)
+用区域读回更新小屏。普通内存位图保留原有调用方式。经典版 `Window` 的 DirectX 接口独立。
+
+标准版 SDK 在 WARP 上连续更换两个设备时，第二次创建、设置尺寸和加载均成功，
+绘制返回 0。复用同一设备的连续绘制和穿插内存位图的绘制成功。因此绑定按引擎保留
+设备，拒绝切换驱动和跨线程复用，每个视图保有独立的纹理。测试只覆盖软件设备。
+经典版的 GDI、WARP、D2D、SKIA 和 AUTO 五种图层各尝试透明和不透明模式，
+本机锁定的 Windows 引擎在十次独立进程中均拒绝 `SXM_CREATE`。经典版无窗口
+接口、OpenGL 和硬件驱动均未据此验收。
+
 # Sciter 2.44.0 的 GTK 子控件
 
 [子控件接口](../lib/bindings/sciter/native/sciter_gtk.inc)调用经典版 Linux 专有的

@@ -1,6 +1,4 @@
-#if defined(_WIN32) && !defined(SCITER_STANDARD)
-// The DXGI swap chain belongs to the view. The engine must see WM_DESTROY
-// before the last Direct3D reference is released.
+#ifdef _WIN32
 template<class T>
 struct DxRef {
     T *p = nullptr;
@@ -10,11 +8,71 @@ struct DxRef {
     ~DxRef() { if (p) p->Release(); }
 };
 
-struct DirectXFrame {
+struct DxDevice {
     DxRef<ID3D11Device> device;
     DxRef<ID3D11DeviceContext> context;
+    unsigned width = 0, height = 0;
+};
+
+static bool dx_texture(ID3D11Device *device, unsigned width, unsigned height, ID3D11Texture2D **target)
+{
+    D3D11_TEXTURE2D_DESC desc{};
+    desc.Width = width;
+    desc.Height = height;
+    desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    desc.SampleDesc.Count = desc.MipLevels = desc.ArraySize = 1;
+    desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
+    return SUCCEEDED(device->CreateTexture2D(&desc, nullptr, target));
+}
+
+static int dx_copy(const DxDevice &frame, ID3D11Texture2D *target, unsigned x, unsigned y,
+                   unsigned width, unsigned height, bool bottom_up, void **data, size_t *length)
+{
+    D3D11_TEXTURE2D_DESC desc{};
+    target->GetDesc(&desc);
+    if (desc.Width != frame.width || desc.Height != frame.height ||
+        desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM || desc.SampleDesc.Count != 1) return XL_SCITER_REJECTED;
+    if (!width || !height || x >= desc.Width || y >= desc.Height ||
+        width > desc.Width - x || height > desc.Height - y) return XL_SCITER_BAD_INPUT;
+    // The standard ABI 10 texture has a bottom-left origin. Translate the
+    // crop into texture space before copying, then restore top-first rows.
+    if (bottom_up) y = desc.Height - y - height;
+    desc.Width = width;
+    desc.Height = height;
+    desc.Usage = D3D11_USAGE_STAGING;
+    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+    desc.BindFlags = 0;
+    desc.MiscFlags = 0;
+    DxRef<ID3D11Texture2D> copy;
+    if (FAILED(frame.device.p->CreateTexture2D(&desc, nullptr, &copy.p))) return XL_SCITER_REJECTED;
+    // Transfer only the requested rows and columns. Mapped rows may be padded.
+    D3D11_BOX box{x, y, 0, x + width, y + height, 1};
+    frame.context.p->CopySubresourceRegion(copy.p, 0, 0, 0, 0, target, 0, &box);
+    D3D11_MAPPED_SUBRESOURCE mapped{};
+    if (FAILED(frame.context.p->Map(copy.p, 0, D3D11_MAP_READ, 0, &mapped))) return XL_SCITER_REJECTED;
+    size_t row = static_cast<size_t>(desc.Width) * 4;
+    size_t bytes = row * desc.Height;
+    auto *pixels = static_cast<unsigned char *>(std::malloc(bytes));
+    if (pixels) {
+        auto *source = static_cast<const unsigned char *>(mapped.pData);
+        for (size_t i = 0; i < desc.Height; ++i) {
+            size_t index = bottom_up ? desc.Height - 1 - i : i;
+            std::memcpy(pixels + i * row, source + index * mapped.RowPitch, row);
+        }
+    }
+    frame.context.p->Unmap(copy.p, 0);
+    if (!pixels) return XL_SCITER_NO_MEMORY;
+    *data = pixels;
+    *length = bytes;
+    return HV_OK;
+}
+#endif
+
+#if defined(_WIN32) && !defined(SCITER_STANDARD)
+// The DXGI swap chain belongs to the view. The engine must see WM_DESTROY
+// before the last Direct3D reference is released.
+struct DirectXFrame : DxDevice {
     DxRef<IDXGISwapChain> swap;
-    UINT width, height;
 };
 
 LRESULT CALLBACK dx_proc(HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam)
@@ -72,35 +130,6 @@ static bool dx_create(DirectXFrame &frame, HWND hwnd, int driver)
                             &frame.device.p, nullptr, &frame.context.p));
 }
 
-static int dx_copy(DirectXFrame &frame, ID3D11Texture2D *target, void **data, size_t *length)
-{
-    D3D11_TEXTURE2D_DESC desc{};
-    target->GetDesc(&desc);
-    if (desc.Width != frame.width || desc.Height != frame.height ||
-        desc.Format != DXGI_FORMAT_B8G8R8A8_UNORM || desc.SampleDesc.Count != 1) return XL_SCITER_REJECTED;
-    desc.Usage = D3D11_USAGE_STAGING;
-    desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
-    desc.BindFlags = 0;
-    desc.MiscFlags = 0;
-    DxRef<ID3D11Texture2D> copy;
-    if (FAILED(frame.device.p->CreateTexture2D(&desc, nullptr, &copy.p))) return XL_SCITER_REJECTED;
-    frame.context.p->CopyResource(copy.p, target);
-    D3D11_MAPPED_SUBRESOURCE mapped{};
-    if (FAILED(frame.context.p->Map(copy.p, 0, D3D11_MAP_READ, 0, &mapped))) return XL_SCITER_REJECTED;
-    size_t row = static_cast<size_t>(desc.Width) * 4;
-    size_t bytes = row * desc.Height;
-    auto *pixels = static_cast<unsigned char *>(std::malloc(bytes));
-    if (pixels) {
-        auto *source = static_cast<const unsigned char *>(mapped.pData);
-        for (size_t y = 0; y < desc.Height; ++y)
-            std::memcpy(pixels + y * row, source + y * mapped.RowPitch, row);
-    }
-    frame.context.p->Unmap(copy.p, 0);
-    if (!pixels) return XL_SCITER_NO_MEMORY;
-    *data = pixels;
-    *length = bytes;
-    return HV_OK;
-}
 #endif
 
 void *open_directx(const char *path, int width, int height, int driver)
@@ -158,15 +187,7 @@ int paint_directx(void *opaque, void *element, int mode, void **data, size_t *le
     DxRef<ID3D11Texture2D> target;
     bool ok;
     if (mode == 2) {
-        D3D11_TEXTURE2D_DESC desc{};
-        desc.Width = frame.width;
-        desc.Height = frame.height;
-        desc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
-        desc.SampleDesc.Count = 1;
-        desc.MipLevels = desc.ArraySize = 1;
-        desc.Usage = D3D11_USAGE_DEFAULT;
-        desc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE;
-        if (FAILED(frame.device.p->CreateTexture2D(&desc, nullptr, &target.p))) return XL_SCITER_REJECTED;
+        if (!dx_texture(frame.device.p, frame.width, frame.height, &target.p)) return XL_SCITER_REJECTED;
         DxRef<IDXGISurface> surface;
         if (FAILED(target.p->QueryInterface(IID_PPV_ARGS(&surface.p)))) return XL_SCITER_REJECTED;
         ok = api->SciterRenderOnDirectXTexture(window->handle, node, surface.p) != 0;
@@ -179,7 +200,7 @@ int paint_directx(void *opaque, void *element, int mode, void **data, size_t *le
     }
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
     if (!ok) return XL_SCITER_REJECTED;
-    int status = dx_copy(frame, target.p, data, length);
+    int status = dx_copy(frame, target.p, 0, 0, frame.width, frame.height, false, data, length);
     if (status == HV_OK && mode != 2 && IsWindowVisible(window->handle) &&
         FAILED(frame.swap.p->Present(0, 0))) {
         std::free(*data);

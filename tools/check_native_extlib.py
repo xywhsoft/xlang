@@ -1769,6 +1769,10 @@ def main():
             cases.update({'examples/scan_queue.xl': 'Two scans, 12 kg',
                           'test/pump_messages.xl': 'Sciter scoped message budget and quit preservation ok',
                           'test/pump_callback.xl': 'Sciter nested message dispatch and close ok'})
+        if 'test/bitmap_texture.xl' in metadata['coverage']['tests']:
+            cases.update({'examples/cold_display.xl': 'Cold room 7 C, alert band 820 bytes',
+                          'test/bitmap_texture.xl': 'Sciter texture crops and retained snapshots ok',
+                          'test/bitmap_texture_errors.xl': 'Sciter texture device and lifecycle guards ok'})
         if 'test/bitmap_region.xl' in metadata['coverage']['tests']:
             cases.update({'examples/shelf_lights.xl': 'Shelf B restocked: 32 green pixels',
                           'test/bitmap_region.xl': 'Sciter bitmap regions ok'})

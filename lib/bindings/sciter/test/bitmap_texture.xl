@@ -1,0 +1,48 @@
+import sciter
+
+func capture(string engine, c_int device) as bytes
+    auto view = sciter.BitmapView(engine, 53, 29, directX=device)
+    try
+        assert view.resolution(96)
+        view.loadHtml("<html style='background:#212121;overflow:hidden'><body style='margin:0;padding:0'><div style='width:27px;height:13px;background:#a0a0a0'></div></body></html>")
+        assert view.paintRegion(2, 1, 3, 2)[1] == 160
+        assert view.paintRegion(2, 26, 3, 2)[1] == 33
+        auto crop = view.paintRegion(20, 8, 17, 9)
+        auto frame = view.paint()
+        assert crop.length == 17 * 9 * 4 and frame.length == 53 * 29 * 4
+        for y in range(9)
+            for i in range(17 * 4)
+                assert crop[y*68+i] == frame[(y+8)*212+80+i]
+            end
+        end
+        assert crop[1] == 160 and crop[29] == 33 and crop[341] == 33
+        view.resize(19, 12)
+        view.loadHtml("<html style='background:#1042a0;overflow:hidden'><body style='margin:0;padding:0;overflow:hidden'></body></html>")
+        auto resized = view.paintRegion(0, 0, 19, 12)
+        assert resized.length == 19 * 12 * 4
+        for i in range(19 * 12)
+            assert resized[i*4+1] == 66 and resized[i*4+3] == 255
+        end
+        return frame
+    finally
+        view.close()
+    end
+end
+
+func main(...)
+    string engine = sciter.enginePath(env.get("XLANG_SCITER_ENGINES") ?? "")
+    auto reference = capture(engine, 0)
+#if XL_OS_WINDOWS
+    c_int device = sciter.DX_WARP
+#else
+    c_int device = 0
+#end
+    for cycle in range(3)
+        auto next = capture(engine, device)
+        for i in range(reference.length)
+            assert reference[i] == next[i]
+        end
+    end
+    assert reference[1] == 160 and reference[reference.length-3] == 33
+    println("Sciter texture crops and retained snapshots ok")
+end

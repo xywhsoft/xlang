@@ -264,7 +264,7 @@ auto status, pixels = view.paintDirectXTexture()
 view.close()
 ```
 
-- `directX` 默认为 0。仅 Windows 经典引擎支持非零值。`DX_WARP` 用软件设备，
+- `Window` 的 `directX` 默认为 0。仅 Windows 经典引擎窗口支持非零值。`DX_WARP` 用软件设备，
   `DX_HARDWARE` 请求硬件设备，创建失败时不自动降级。每边至多 16,384 像素，
   总像素数至多 16,777,216，实际可用尺寸还受设备能力限制。此模式自建固定尺寸
   的窗口和交换链，不能同时指定 `Win32Host`。
@@ -338,8 +338,17 @@ end
   毫秒计数。`focus(got)`、`mouse(event, x, y, buttons, modifiers)`
   和 `key(event, code, modifiers)` 转发输入。使用标准引擎的
   `KEYBOARD_STATE_*` 修饰位，`KEY_CHAR` 接收 Unicode 标量。
-  这些消息返回引擎的处理标记，未处理时宿主可继续分发。接口只提供
-  SDK 位图目标，未接入 OpenGL 或 DirectX 纹理输出。
+  这些消息返回引擎的处理标记，未处理时宿主可继续分发。
+- 默认 `directX=0` 创建内存位图。Windows 上可用
+  `sciter.BitmapView(engine, 47, 21, directX=sciter.DX_WARP)` 选择 D3D11
+  软件设备，或用 `DX_HARDWARE` 请求硬件设备。仅标准引擎支持这条无窗口路径。
+  [冷库警示带](examples/cold_display.xl)只读回 41 × 5 个像素，Linux 使用内存位图。
+  纹理格式为 BGRA8。读取时只复制所选矩形，按从上到下的顺序去除行填充，返回独立的字节串。
+- 每个标准引擎首次创建 D3D11 设备后，在桥接模块生存期内固定使用该设备和创建线程，
+  关闭最后一个视图也不会切换设备。同一引擎可交替使用内存位图和纹理。每个视图独立
+  持有自己的纹理，调整尺寸成功后才释放旧纹理。请选择一种驱动，在主 GUI 线程使用。
+  参数非法抛出 `ValueError`，非 Windows、跨线程创建纹理、驱动切换或设备不可用时
+  抛出 `RuntimeError`。接口不暴露设备地址，不做硬件到软件的自动回退。
 - `close()` 可重复调用，也会使同一视图的所有别名失效。对已关闭的视图
   绘制或发送输入会抛出 `RuntimeError`。若引擎拒绝关闭，显式 `close()`
   抛出异常并保留句柄，可在创建线程重试。构造失败或析构时若引擎仍拒绝销毁，

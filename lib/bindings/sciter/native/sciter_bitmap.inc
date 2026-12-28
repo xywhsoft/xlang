@@ -15,12 +15,72 @@ bool bitmap_size_valid(unsigned width, unsigned height)
     return width && height && width <= 16384 && height <= 16384 && width * height <= (1u << 24);
 }
 
+#ifdef _WIN32
+// Load D3D only when a texture was explicitly requested.
+bool create_bitmap_device(DxDevice &target, int driver)
+{
+    if (driver != 1 && driver != 2) return false;
+    static HMODULE library = LoadLibraryExW(L"d3d11.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    auto address = library ? GetProcAddress(library, "D3D11CreateDevice") : nullptr;
+    if (!address) return false;
+    decltype(&D3D11CreateDevice) create;
+    static_assert(sizeof(address) == sizeof(create));
+    std::memcpy(&create, &address, sizeof(create));
+    auto type = driver == 1 ? D3D_DRIVER_TYPE_WARP : D3D_DRIVER_TYPE_HARDWARE;
+    return SUCCEEDED(create(nullptr, type, nullptr, D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                            nullptr, 0, D3D11_SDK_VERSION, &target.device.p,
+                            nullptr, &target.context.p));
+}
+
+// ABI 10 keeps the first D3D device even across SXM_DESTROY. Supplying a
+// different device can succeed at CREATE and SIZE but fail at first PAINT.
+// Keep one reference per loaded engine and serialize use on its GUI thread.
+bool bitmap_device(const ISciterAPI *api, DxDevice &target, int driver)
+{
+    struct Entry {
+        std::thread::id thread;
+        int driver = 0;
+        DxRef<ID3D11Device> device;
+    };
+    static std::mutex mutex;
+    static std::map<const ISciterAPI *, Entry> devices;
+    const auto thread = std::this_thread::get_id();
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        auto it = devices.find(api);
+        if (it != devices.end()) {
+            auto &entry = it->second;
+            if (entry.driver != driver || entry.thread != thread) return false;
+            target.device.p = entry.device.p;
+            target.device.p->AddRef();
+            target.device.p->GetImmediateContext(&target.context.p);
+            return true;
+        }
+    }
+    if (!create_bitmap_device(target, driver)) return false;
+    // Device creation runs outside the lock. A competing creator must never
+    // submit its own device after another thread claimed the same engine.
+    std::lock_guard<std::mutex> lock(mutex);
+    auto result = devices.try_emplace(api);
+    if (!result.second) return false;
+    auto &entry = result.first->second;
+    entry.thread = thread;
+    entry.driver = driver;
+    entry.device.p = target.device.p;
+    entry.device.p->AddRef();
+    return true;
+}
+
+struct BitmapHost : DxDevice {
+    DxRef<ID3D11Texture2D> texture;
+#else
 struct BitmapHost {
+    unsigned width = 0, height = 0;
+#endif
     const ISciterAPI *api;
     BitmapHost *pending_next = nullptr;
     std::thread::id owner = std::this_thread::get_id();
     std::vector<unsigned char> pixels;
-    unsigned width = 0, height = 0;
 
     // Like the SDK's sciter::lite, use a stable private address as the view id.
     HWINDOW id() { return reinterpret_cast<HWINDOW>(this); }
@@ -35,6 +95,19 @@ struct BitmapHost {
     {
         if (!bitmap_size_valid(w, h)) return XL_SCITER_BAD_INPUT;
         if (w == width && h == height) return 1;
+#ifdef _WIN32
+        if (device.p) {
+            DxRef<ID3D11Texture2D> next;
+            if (!dx_texture(device.p, w, h, &next.p)) return XL_SCITER_REJECTED;
+            SL_SURFACE target{};
+            target.texture = next.p;
+            if (!send(SCITER_X_MSG_SIZE(w, h, target))) return 0;
+            std::swap(texture.p, next.p);
+            width = w;
+            height = h;
+            return 1;
+        }
+#endif
         try {
             // The engine borrows the surface until another SIZE or DESTROY.
             // Keep the old storage alive while it processes the new message.
@@ -93,12 +166,20 @@ bool retry_bitmaps()
     return !pending_bitmaps;
 }
 
-BitmapHost *create_bitmap(const ISciterAPI *api, unsigned width, unsigned height)
+BitmapHost *create_bitmap(const ISciterAPI *api, unsigned width, unsigned height, int driver = 0)
 {
     if (!api || !api->SciterProcX || !api->SciterLoadHtml || !retry_bitmaps()) return nullptr;
     auto host = std::make_unique<BitmapHost>();
     host->api = api;
-    if (!host->send(SCITER_X_MSG_CREATE(SL_TARGET_BITMAP))) return nullptr;
+#ifdef _WIN32
+    if (driver) {
+        if (!bitmap_device(api, *host, driver) ||
+            !host->send(SCITER_X_MSG_CREATE(SL_TARGET_DX11_TEXTURE, host->device.p))) return nullptr;
+    }
+#else
+    if (driver) return nullptr;
+#endif
+    if (!driver && !host->send(SCITER_X_MSG_CREATE(SL_TARGET_BITMAP))) return nullptr;
     if (host->resize(width, height) != 1) {
         discard_bitmap(host.release());
         return nullptr;
@@ -107,6 +188,20 @@ BitmapHost *create_bitmap(const ISciterAPI *api, unsigned width, unsigned height
 }
 
 } // namespace
+
+BITMAP_EXPORT void *xl_sciter_bitmap_open_d3d11(const char *path, unsigned width, unsigned height, int driver)
+{
+    if (!path || !*path || !bitmap_size_valid(width, height) || (driver != 1 && driver != 2)) return nullptr;
+#ifdef _WIN32
+    try {
+        return create_bitmap(load_engine(path), width, height, driver);
+    } catch (...) {
+        return nullptr;
+    }
+#else
+    return nullptr;
+#endif
+}
 
 BITMAP_EXPORT void *xl_sciter_bitmap_open(const char *path, unsigned width, unsigned height)
 {
@@ -168,6 +263,12 @@ int paint_bitmap(BitmapHost *host, unsigned x, unsigned y, unsigned width, unsig
     RECT area{static_cast<int>(x), static_cast<int>(y),
               static_cast<int>(x + width), static_cast<int>(y + height)};
     if (!host->send(SCITER_X_MSG_PAINT(area))) return 0;
+#ifdef _WIN32
+    if (host->texture.p) {
+        int status = dx_copy(*host, host->texture.p, x, y, width, height, true, data, length);
+        return status == HV_OK ? 1 : status;
+    }
+#endif
     // The target has the full surface stride even when only a tile is painted.
     // Return tightly packed, separately owned rows.
     const size_t stride = size_t(host->width) * 4;

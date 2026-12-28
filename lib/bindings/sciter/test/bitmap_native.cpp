@@ -145,6 +145,58 @@ void region_lifetime()
     disposed = false;
 }
 
+void texture_lifetime(const char *engine)
+{
+    assert(!xl_sciter_bitmap_open_d3d11(engine, 10, 10, 3));
+#ifdef _WIN32
+    fake_api.SciterProcX = failed_message;
+    fake_api.SciterLoadHtml = test_load;
+    auto *trial = create_bitmap(&fake_api, 19, 7, 1);
+    assert(trial && trial->texture.p && trial->pixels.empty());
+    auto *original = trial->texture.p;
+    assert(!create_bitmap(&fake_api, 12, 7, 2));
+    std::thread rival([] { assert(!create_bitmap(&fake_api, 12, 7, 1)); });
+    rival.join();
+    reject = true;
+    assert(xl_sciter_bitmap_resize(trial, 8, 4) == 0);
+    assert(trial->texture.p == original && trial->width == 19 && trial->height == 7);
+    assert(xl_sciter_bitmap_close(trial) == 0 && trial->texture.p == original);
+    reject = false;
+    assert(xl_sciter_bitmap_close(trial) == 1 && !active);
+
+    for (unsigned cycle = 0; cycle < 3; ++cycle) {
+        auto *view = xl_sciter_bitmap_open_d3d11(engine, 73, 37, 1);
+        assert(view);
+        std::thread worker([&] {
+            void *frame = view;
+            size_t size = 1;
+            assert(xl_sciter_bitmap_paint(view, &frame, &size) == XL_SCITER_BUSY && !frame && !size);
+            assert(xl_sciter_bitmap_close(view) == XL_SCITER_BUSY);
+        });
+        worker.join();
+        const char html[] = "<html style='background:#333333'><body style='margin:0;padding:0'>"
+                            "<div style='height:22px;background:#1042a0'></div></body></html>";
+        assert(xl_sciter_bitmap_load(view, html, sizeof(html) - 1, nullptr, 0) == 1);
+        void *frame = nullptr;
+        size_t length = 0;
+        assert(xl_sciter_bitmap_region(view, 9, 3, 17, 19, &frame, &length) == 1);
+        assert(length == 17 * 19 * 4);
+        assert(xl_sciter_bitmap_resize(view, 32, 16) == 1);
+        void *next = nullptr;
+        size_t bytes = 0;
+        assert(xl_sciter_bitmap_paint(view, &next, &bytes) == 1 && bytes == 32 * 16 * 4);
+        std::free(next);
+        assert(xl_sciter_bitmap_close(view) == 1);
+        const auto *p = static_cast<const unsigned char *>(frame);
+        for (size_t i = 0; i < length; i += 4)
+            assert(p[i] == 0xa0 && p[i + 1] == 0x42 && p[i + 2] == 0x10 && p[i + 3] == 0xff);
+        std::free(frame);
+    }
+#else
+    assert(!xl_sciter_bitmap_open_d3d11(engine, 10, 10, 1));
+#endif
+}
+
 void surface_lifetime()
 {
     ISciterAPI api{};
@@ -178,6 +230,7 @@ int main(int argc, char **argv)
     loader_lifetime();
     destroy_retry();
     region_lifetime();
+    texture_lifetime(argv[1]);
     surface_lifetime();
     assert(!xl_sciter_bitmap_open(argv[1], 0xffffffffu, 0xffffffffu));
     auto *view = xl_sciter_bitmap_open(argv[1], 48, 24);

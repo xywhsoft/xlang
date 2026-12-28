@@ -5,6 +5,7 @@
 extern "C" {
 #endif
 
+void *xl_sciter_bitmap_open_d3d11(const char *path, unsigned width, unsigned height, int driver);
 void *xl_sciter_bitmap_open(const char *path, unsigned width, unsigned height);
 void xl_sciter_bitmap_discard(void *handle);
 int xl_sciter_bitmap_close(void *handle);

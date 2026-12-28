@@ -1,0 +1,56 @@
+import sciter
+
+func unavailable(string engine, c_int device) as bool
+    try
+        auto view = sciter.BitmapView(engine, 19, 5, directX=device)
+        view.close()
+    catch RuntimeError
+        return true
+    end
+    return false
+end
+
+func main(...)
+    string folder = env.get("XLANG_SCITER_ENGINES") ?? ""
+    string engine = sciter.enginePath(folder)
+    bool invalid = false
+    try
+        auto bad = sciter.BitmapView(engine, 11, 3, directX=3)
+        bad.close()
+    catch ValueError
+        invalid = true
+    end
+    assert invalid
+    assert unavailable(sciter.enginePath(folder, true), sciter.DX_WARP)
+#if XL_OS_WINDOWS
+    auto view = sciter.BitmapView(engine, 19, 5, directX=sciter.DX_WARP)
+    assert unavailable(engine, sciter.DX_HARDWARE)
+#else
+    assert unavailable(engine, sciter.DX_WARP)
+    assert unavailable(engine, sciter.DX_HARDWARE)
+    auto view = sciter.BitmapView(engine, 19, 5)
+#end
+    view.loadHtml("<html style='background:#303030'><body></body></html>")
+    auto alias = view
+    int rejected = 0
+    try
+        view.paintRegion(17, 3, 3, 2)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        view.resize(0, 3)
+    catch ValueError
+        rejected += 1
+    end
+    assert view.paintRegion(18, 4, 1, 1)[1] == 48
+    view.close()
+    alias.close()
+    try
+        alias.paint()
+    catch RuntimeError
+        rejected += 1
+    end
+    assert rejected == 3
+    println("Sciter texture device and lifecycle guards ok")
+end
