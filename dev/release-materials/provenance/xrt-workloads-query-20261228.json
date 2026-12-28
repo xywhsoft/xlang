@@ -1,0 +1,60 @@
+{
+  "scope": "Extend the XRT paired benchmark with all XHTTP query scenarios, retaining previous report versions.",
+  "workloadVersion": 4,
+  "added": [
+    "xhttp/dynamic/flags",
+    "xhttp/dynamic/flags_text",
+    "xhttp/dynamic/reader_new",
+    "xhttp/dynamic/reader_refill",
+    "xhttp/dynamic/reader_seek",
+    "xhttp/static/flags",
+    "xhttp/static/flags_text",
+    "xhttp/static/reader_new",
+    "xhttp/static/reader_refill",
+    "xhttp/static/reader_seek"
+  ],
+  "scenarios": 176,
+  "tests": 25,
+  "verifiedCatalogs": {
+    "1": 158,
+    "2": 162,
+    "3": 166,
+    "4": 176,
+    "xrt-bench-886-20261227.json": "30050d58206274e4d48cc5c4ab0a00fc62e1e6f8f251ab94126cf831bdbd2477",
+    "xrt-bench-887-20261228.json": "86a673e44aba2b633878af5fed4d722c4fd91ab7094356dab39c2369ec47bd11",
+    "xrt-bench-888-20261228.json": "c50c5fa876e2db0694c89a1fe7f02f50d5d302c243ca1036dd1cd371417de9c2",
+    "xrt-bench-889-20261228.json": "3d67ad8e266055ba20004882881b75cec268f16f5c10e87b55e3febf01b345cf",
+    "xrt-bench-891-20261228.json": "10f969364c798557d1ea49c953947e8ffc6196b337c0df6380f535c032c530ee",
+    "xrt-bench-892-20261228.json": "8c8bb97f61fd7fcb1cb7a2c41df9b8d0ef54859f36cd099ed49dec0ee592c9c7",
+    "xrt-bench-892-reuse-20261228.json": "9da72cc3ce9ca4b617d254bbc721345993443bd51ab6c850798769aaf8c1c5c3",
+    "xrt-bench-893-20261228.json": "95e6fc58b4a84a4dd092ddefc72d3f57739adac70402642f2a28ebe59bc5f9a1",
+    "xrt-bench-895-20261228.json": "0159dcd887eca90ca2b4d0e85c5df3cdd0c40bcb9cd9aa0cf8cd1fc523bafeed",
+    "xrt-bench-895-view-20261228.json": "3d92b608aaacbcac9d5bd56e02a94ddda8792f72810f7f55512d2d46551a023f"
+  },
+  "previousReplay": {
+    "benchmark": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view619/full4/report.json",
+    "sha256": "58a44f0990f9936d5052f74197fbfd423355590078edbba4b7c2039bc03465f4",
+    "receipt": "xrt-bench-895-view-20261228.json",
+    "processes": 2324,
+    "scenarios": 166,
+    "matchingAllPairs": 117
+  },
+  "limits": "The replay checks v3. This receipt does not include full v4 timing results.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "suite633/unit.py": "b05f1bd7698fa24388b9d3ce8cc77fe6ea61c991d632487dc9e51ad68a4a9014",
+    "suite633/unit1.log": "73c3d2df4c4141ddd9d1fbed265015d68ead145781cf7ffaa9447905fafa2ae3",
+    "suite633/unit1.json": "ecb2ff2511d0906cb5c27b9c8b05a12afcca4eff78a8a4a476177c3c987b3571",
+    "suite633/replay.py": "45dbe04865af81631e1ece40642aa61084be28b3988373cc543019d1dd84fa9d",
+    "suite633/replay1.log": "6860ce59ed801a3a64bd5f697180db2bfe1146a24dda4001ad630fd40544f293",
+    "suite633/replay1.json": "6be5ec3ecaf69b75cd37981347bbef96f53095f456ef2abd736389c5e75ab218",
+    "kit630/src/lib/bindings/xhttp/bench/query.xl": "d5d08179a15629a7ac012068b485d0b00897520aca49d92e3729f5165c6f7dfe",
+    "kit630/src/lib/bindings/xhttp/bench/query_reference.c": "82e1abc48fc04aa61b5881726db963f5fcf52139f476d2a5586d6481e70dea63",
+    "kit630/src/tools/check_xhttp_query_bench.py": "d5415d97e12ed61dd273a66d21fc40d6947bf5c578f8f1d609fcd02e3c0d32ba"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "12fa15be524250d668c07941ddc647401a25aa4457e432e73177b6b2685729b0",
+    "tools/test_check_xrt_bench.py": "5ffd3bb39c9f9b4fba8a6a0e8dd7b03c34cb9367f6ce786a79db862e3a95eb9f",
+    "tools/test_check_xrt_progress.py": "7d6b8ae9e31587ac6a6d2f1204d5bc271e86d9040867448b51c748b65db4f9bb"
+  }
+}

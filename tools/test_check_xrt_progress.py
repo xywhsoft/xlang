@@ -20,8 +20,15 @@ class ProgressTests(unittest.TestCase):
         self.assertFalse(previous - current)
         self.assertEqual(len(current), 166)
 
+    def test_query_readers_require_both_linkages(self):
+        old = progress.benchmark_workloads({"workloadVersion": 3})
+        current = progress.benchmark_workloads({"workloadVersion": 4})
+        names = ("flags_text", "flags", "reader_new", "reader_seek", "reader_refill")
+        self.assertEqual(current, old | {f"xhttp/{mode}/{name}" for mode in ("static", "dynamic") for name in names})
+        self.assertEqual(len(current), 176)
+
     def test_invalid_workload_versions(self):
-        for version in (0, -1, 4, False, True, "2", None):
+        for version in (0, -1, 5, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
                 progress.benchmark_workloads({"workloadVersion": version})
 
