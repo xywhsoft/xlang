@@ -52,6 +52,32 @@ class NativeInputs(unittest.TestCase):
         self.assertEqual([p.read_bytes() for p in paths], [b"implementation"] + [b"declarations"] * 2)
         self.assertEqual(stage(self.sdk, root=self.root, check=True), 0)
 
+    def test_refresh_only_installed_callback_and_acme_abi_headers(self):
+        runtime = self.root / "src/runtime"
+        runtime.mkdir(parents=True)
+        names = ("xl6_sync_callback.h", "xl6_xacme_abi.h")
+        stale = {}
+        for name in names:
+            for prefix in ("", "__xl_runtime", "__xl_compiler/src/runtime"):
+                path = self.sdk / prefix / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b"old")
+                stale[path] = name.encode()
+        (runtime / names[0]).write_bytes(names[0].encode())
+        with self.assertRaises(FileNotFoundError):
+            stage(self.sdk, root=self.root)
+        (runtime / names[1]).write_bytes(names[1].encode())
+        with self.assertRaisesRegex(ValueError, "xl6_sync_callback"):
+            stage(self.sdk, root=self.root, check=True)
+        self.assertTrue(all(path.read_bytes() == b"old" for path in stale))
+        self.assertEqual(stage(self.sdk, root=self.root), 6)
+        self.assertEqual({path: path.read_bytes() for path in stale}, stale)
+        self.assertEqual(stage(self.sdk, root=self.root, check=True), 0)
+        flat = self.sdk / names[0]
+        flat.unlink()
+        self.assertEqual(stage(self.sdk, root=self.root), 0)
+        self.assertFalse(flat.exists())
+
     def test_archive_guards(self):
         obj = self.root / "one.o"
         with self.assertRaisesRegex(ValueError, "duplicate"):

@@ -23,14 +23,23 @@ def stage(include, *, check=False, root=ROOT):
             raise ValueError(f"XRT SDK input does not match the snapshot: {source}")
         headers[source.name] = data
 
+    # These xlang ABI headers can shadow the built-in declarations in older
+    # SDKs. Refresh existing aliases only, including the flat include path.
+    paths = [include / rel for rel in ("__xl_runtime/xrt_decl.h", "__xl_runtime/xrt.h",
+                                      "__xl_compiler/include/xrt_decl.h")]
+    for name in ("xl6_sync_callback.h", "xl6_xacme_abi.h"):
+        for prefix in ("", "__xl_runtime", "__xl_compiler/src/runtime"):
+            paths.append(include / prefix / name)
+
     updates = []
-    for rel in ("__xl_runtime/xrt_decl.h", "__xl_runtime/xrt.h", "__xl_compiler/include/xrt_decl.h"):
-        path = include / rel
+    for path in paths:
         # A minimal compiler can intentionally rely entirely on its VFS.
         if not path.exists():
             continue
         if path.resolve() != path or not path.is_file():
             raise ValueError(f"expected a regular private SDK header: {path}")
+        if path.name not in headers:
+            headers[path.name] = (root / "src/runtime" / path.name).read_bytes()
         if path.read_bytes() != headers[path.name]:
             updates.append(path)
     if check and updates:

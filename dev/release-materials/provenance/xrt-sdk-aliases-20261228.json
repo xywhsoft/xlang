@@ -1,0 +1,51 @@
+{
+  "platforms": [
+    "Windows x64",
+    "Linux x64 on QEMU"
+  ],
+  "headers": [
+    "xl6_sync_callback.h",
+    "xl6_xacme_abi.h"
+  ],
+  "prefixes": [
+    "include",
+    "include/__xl_runtime",
+    "include/__xl_compiler/src/runtime"
+  ],
+  "staleAliasesPerPlatform": 6,
+  "checkedCConsumersPerPlatform": 4,
+  "privateManifestHeadersPerPlatform": 573,
+  "windowsUnitTests": 4,
+  "skippedMissingAliases": true,
+  "installedRuntimeModified": false,
+  "scope": "Isolated upgrade of existing aliases only. Both SDK layouts used the same 591 pinned files, including six old headers from the local Windows SDK. C syntax and signature checks, no new link or timing claim.",
+  "replay": "The first host wrapper looked for a lesson-specific banner after shutdown. The independent replay checks the guest exit marker, each executed assertion, both platform logs and the pinned inputs.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "headers660/prepare.py": "1c5dc7d38b6b589291c68f881189974bb5b46a1b5fba7bb184e375afd590372e",
+    "headers660/verify.py": "ab2cf2b85521f5ebd8a00956013aa19e961a70df42ee9fdffafe977409f1d436",
+    "headers660/probe.c": "a08f5313163e40f3b8973ab43c06b85fedc2e787d0dec7ba5364aa82524c0240",
+    "headers660/windows.py": "945dfce7ea2dfd8a75f2d8a1907a98dc2cc694a79c923ddc33e901c16b766c47",
+    "headers660/win1.log": "a80aeff4d265a66d2cda383954c685e2ed65938b58e16167693fe45086ea2f4c",
+    "headers660/win1.err": "63cf2408ff24f52a76c03cafc73e27eb339dc1541cb263f558916361bbaad7ad",
+    "headers660/win1-stage/vfs/results.json": "287177f7a6f049f77b860d4b707d6075925876d932dd43af0a74e558b7f189bf",
+    "headers660/src/files.json": "a67022bc5907165cba9c37a4259563a4b962ff9737b467fd2ebf5ed53c52637e",
+    "headers660/audit.py": "eec6b6a44a522745f52d4f1463959ae84a8d6776789bae90c3ff1ef824396875",
+    "headers660/audit1.log": "30ec26439e347b5206f0b65bd065893c92b1dbd00eb5e04dca95804d8a16d822",
+    "headers660/src/tools/stage_xrt_sdk_headers.py": "c3558de9b67751246c20463551b9b504fd3a072153bbbd7e0c0b550f3f8fb08b",
+    "headers660/src/tools/test_xrt_native_inputs.py": "1ae1d2f0b362c716608da5d0208169bed6b36b46c3a131dfd08a9ec6cd9f06d7",
+    "pass25e-474/pinned.json": "4c21dab19d206704f0caf277875343fad3213c2d08f8bd559cb27d92bcd52baa",
+    "pass25e-474/linux.py": "6cbed31e53b27138e62fc6a6a837a64f78d50b45e75f5c2fabdc4e37714e0da2",
+    "pass25e-474/start": "27d41919e44bb294289d09315f3a427f506f6a458e63026443593abcaf8fd2bb",
+    "pass25e-474/image-local.py": "2f81c260729ea67be19b30f729f3f80996e1d2c8e984a3ef06e62bffe2359458",
+    "pass25e-474/boot-local.py": "cf2915323f4f7bd0b819bccfe44d9ae33bdc249b2ca4036f4f859236c9efe97d",
+    "pass25e-474/overlay.gz": "c16fce94d816d91554d7ef3e878836fd3ef5c6102c6af4220fff258946da0d0b",
+    "pass25e-474/vm.log": "33e5a9bdc5a2847dd72bb1b1d7f01eb323483b7e8101fd80d04aa03a5e230130",
+    "pass25e-474/check1.log": "f8fc5f3f123f88810a3354fb02d9981de2a3997416ab7bd4a3bd65dbba7aad27",
+    "pass25e-474/check1.err": "dc95b0bdd2e8ff6dd3ddcccf1c45a07c3934f41bc08dd93370765744eadbeb60"
+  },
+  "sourceSha256": {
+    "tools/stage_xrt_sdk_headers.py": "c3558de9b67751246c20463551b9b504fd3a072153bbbd7e0c0b550f3f8fb08b",
+    "tools/test_xrt_native_inputs.py": "1ae1d2f0b362c716608da5d0208169bed6b36b46c3a131dfd08a9ec6cd9f06d7"
+  }
+}
