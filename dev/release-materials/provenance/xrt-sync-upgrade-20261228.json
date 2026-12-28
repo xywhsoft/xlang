@@ -1,0 +1,80 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial896-sync-20261228.json",
+  "migration": "xrt-upgrade-lessons-20261228.json",
+  "globalPackages": 224,
+  "lessonCatalog": 1806,
+  "combined": 25,
+  "lessons": 56,
+  "outputsMatched": 56,
+  "prior": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+    "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+    "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+  },
+  "direct": {
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+  },
+  "runtimeSha256": "0811f6926fcbc5e4961efbb6628592c2993a6e3d94ddd42b3779368424541175",
+  "examples": {
+    "http-c": [
+      "stdlib_http_client_c",
+      "stdlib_http_server_c",
+      "stdlib_query_c",
+      "stdlib_url_c"
+    ],
+    "pairs": [
+      "mqtt",
+      "mqtt_c",
+      "mqtt_tcp",
+      "mqtt_tcp_c",
+      "redis",
+      "redis_c",
+      "redis_live",
+      "redis_live_c"
+    ],
+    "http": [
+      "stdlib_http_client",
+      "stdlib_http_server",
+      "stdlib_http_server_app",
+      "stdlib_query",
+      "stdlib_url",
+      "url_batch_builder"
+    ]
+  },
+  "httpCStandaloneRuns": 20,
+  "scope": "Isolated replacement with 47 XRT and 9 dependent lessons. The 48th XRT lesson has separate evidence. Replay checks the empty skip list, hashes, programs and counts independently of the outer wrapper.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "exercise659/run2.py": "850421a54763dde51e62bcc36f55d2aee51f18fe1828858cdcc3241dcaca5ea6",
+    "exercise659/paired2.txt": "debbe00548e47b2e2dac04a2fe97f47b957a18f7a1c6ebb8801fb7650acb06b2",
+    "exercise659/paired2.err": "b41325b0d295b1aeba5175596503e233eb7ead80900e59b2768c1a3ca1f893a6",
+    "exercise659/audit.py": "1dd9ba055e9f7b67cec2525db4d18c2c751d7ba2902335f5d5be7e131732cee5",
+    "exercise659/audit1.log": "ba3d3a42d37848ba36427d79765fe03cfc2252be5628a3bae3423b59ecc1db52",
+    "additions655/move1-exercise.txt": "debbe00548e47b2e2dac04a2fe97f47b957a18f7a1c6ebb8801fb7650acb06b2",
+    "new-lessons658/check1-staged/report.json": "ba3d0600955cdd54a38e1dd39de70346a782c7de11d508bb840b16586abbf8c4",
+    "additions655/move1-staged/report.json": "ba3d0600955cdd54a38e1dd39de70346a782c7de11d508bb840b16586abbf8c4",
+    "sync656/stage/report.json": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b",
+    "additions655/move1/lessons.json": "799573c4690a199a25c7fd5029e1adf041bcff2469beae00518af7611730f94e",
+    "additions655/move1/host.json": "adeaf528ad02587bf29db1fde9aefe8c06346e2102d55d07d3c0fe3eadc9ffbe",
+    "additions655/move1/combined.json": "a5fb7e7ffb88a0a1f7a7782dd00b256f530b7e0fa602dc450d8ca2b2eb915bfb",
+    "additions655/move1/http/report.json": "3373a5448c9f5a313f3d4981cd9ab15916899330024edd01c2a8e4f28d6a8b64",
+    "additions655/move1/pairs/results.json": "1bd9934d7f521245a6e745d3be881254cb552f8c685c90514adc0baf4b0f8e6c",
+    "additions655/move1/http-c/results.json": "39102b70038c977087472824f83528a64663db9e602ee8c643012442bcda1a3a",
+    "exercise659/paired2/lessons.json": "44daa210b4bd8df4e4304971dfbccdf9671e519881b93f727a5f490c9aa81173",
+    "exercise659/paired2/host.json": "a8c779077b8903f341a4165ab94e4a9f445b2a8eef89afa827556e81a55e059a",
+    "exercise659/paired2/combined.json": "d0bb701fca42e753034a46f58ce1a332e0a274b821b539b2ff5fbf9fae2179e3",
+    "exercise659/paired2/http/report.json": "7ee4204c1cb47458c1b777cae31f7f73ad32c0795c50ded83a5282dcedd56daf",
+    "exercise659/paired2/pairs/results.json": "e560402a91c1df46c10d0bd407da38441c1923c44cc3861b25b261023beb1cb2",
+    "exercise659/paired2/http-c/results.json": "8c43d1307a988c313be8149ff9090b41053b0c8b1d207106b60345a0ca0235e1"
+  },
+  "sourceSha256": {}
+}
