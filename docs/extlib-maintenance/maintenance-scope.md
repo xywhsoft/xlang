@@ -426,6 +426,12 @@ Windows 安装版、隔离副本和重建工具分别通过 DINOv3 的 23 项和
 
 Windows 安装版、隔离副本和重建工具各通过 57 项检查，包含 9 份独立程序和 4 项反例。1,691 组独立对照在 GCC、恒定哈希、即时运行和独立程序下各通过 5,073 项断言。两版工具的两个教程均已逐字核对，保留未修改行的前导空格。重建工具单跑教程时需指定配套 TCC 头文件。Linux x64 已核对编译器与清单宏编译，全量另验。详见[补丁](../../dev/extlibs/diff-results/package.patch)和[复验记录](../../dev/release-materials/provenance/extlib-maintenance-diff-results-20261228.json)。
 
+### Statistics 和 Diff 便携包
+
+Windows 普通运行目录修复后，默认 Clang 构建仍选中了旧的便携包。使用[同一份双库用例](../../dev/extlibs/qualification/statistics_diff.xl)，旧便携产物在 29 的分箱检查处失败。同步包和锁记录后，核对两份离线组装结果、安装内容以及构建计划中的包路径。默认即时运行与独立程序通过，Clang 的 Windows x64 和 Linux x64 产物均已执行通过，Android ARM64 仅验证编译链接。
+
+本机工具链锁文件还列有已删除的独立 `mqtt` 和 `redis`，没有其他包依赖这两条记录。按[原移除记录](../../dev/release-materials/provenance/mqtt-redis-retirement-20261226.json)比对已安装替代包的摘要后，修正本机锁文件的名称和元数据。未改 XRT 包文件。仓库的便携锁仅更新 Statistics 和 Diff 两项。详见[复验记录](../../dev/release-materials/provenance/extlib-maintenance-statistics-diff-portable-20261228.json)。
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。

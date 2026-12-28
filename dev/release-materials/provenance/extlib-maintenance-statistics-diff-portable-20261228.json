@@ -1,0 +1,145 @@
+{
+  "date": "2026-12-28",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/statistics-diff-clang",
+  "installedCompilerUpdated": false,
+  "externalPublishPerformed": false,
+  "stage": "Portable implementation of the already verified statistics and diff trees. No change to production sources or XRT packages.",
+  "packages": {
+    "statistics": {
+      "provenance": "dev/release-materials/provenance/extlib-maintenance-statistics-histogram-20261228.json",
+      "before": "17f9c76d0f394d61c576e8ab50a9f1da653a5084ca0dc1c43dc6e3fbe51ed631",
+      "after": "644578e0e4f34ec1dc230b5c0ae5cbbecea28abad421440b882c93c78d0f4abd",
+      "tree": "0908384e6e3aa909c0d2e8b28907c3d52c4de1e423eb6e14d6bd14a95e5afc80",
+      "locations": [
+        "release/win_x64/extlibs/statistics",
+        "release/win_x64/toolchains/packages/common/statistics",
+        "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/statistics-diff-clang/assembled/statistics",
+        "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/statistics-diff-clang/runtime-assembled/statistics"
+      ]
+    },
+    "diff": {
+      "provenance": "dev/release-materials/provenance/extlib-maintenance-diff-results-20261228.json",
+      "before": "435f388a0293216d638962d2d802a05c71db220e9d5cc00792d8ed280989b760",
+      "after": "c03afa2bbe23e503292ea49a895aaa07d9228e91b2a1c4d5c6c4dfb60d8d06df",
+      "tree": "e3f90ea09f31502d29e07b45e0282b557940a1ddecd487368b52e4f06c1e2e82",
+      "locations": [
+        "release/win_x64/extlibs/diff",
+        "release/win_x64/toolchains/packages/common/diff",
+        "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/statistics-diff-clang/assembled/diff",
+        "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/statistics-diff-clang/runtime-assembled/diff"
+      ]
+    }
+  },
+  "probe": "dev/extlibs/qualification/statistics_diff.xl",
+  "probeSha256": "05c70337ac3ebc647c3124f9f8ac2345a24ebe745198f869d2f12dfd4f24c312",
+  "digest": "tools/eco_packages.py digest on the actual package directory",
+  "retirement": {
+    "source": "dev/release-materials/provenance/mqtt-redis-retirement-20261226.json",
+    "sha256": "c2828330dcfa6795c0488bfc82653d216a5cb63a43065d422caf6543d5f3bde7",
+    "runtimeLockOnly": true,
+    "names": {
+      "mqtt": "xmqtt",
+      "redis": "xredis"
+    },
+    "description": "Stale local lock still named the retired standalone packages. No dependents. Replaced only those records and roots with metadata of the already installed XRT replacements, matched against the recorded installed digests. No changes to binding sources."
+  },
+  "locks": {
+    "dev/extlibs/portable.lock.json": {
+      "before": "bf6f286fdabf328a72ac067174772de33510c7e87890cd2f7fe433bb0722f5c3",
+      "after": "802584163a989c06e08ae1773f448ff0ff7f456dfb6775eaab587b539c640962"
+    },
+    "release/win_x64/toolchains/packages/common/portable.lock.json": {
+      "before": "e08de4c5fd96a5834a8c987cb95df4be346c23f754ef83559cb0fd2bfbbcfedd",
+      "after": "9799498697f5cfb2057c32c833df525e788d2234b5a604e7019934186b7cdbb7"
+    }
+  },
+  "clang": {
+    "before-win_x64": {
+      "exit": 0,
+      "seconds": 44.156,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "plan": "cba3da086b89fc639986b1da494a96e75f1262e329530883c0cdfef28375d951",
+      "artifact": "d2b004a8ea6fb3554c50aef315cbfacdf2644232710d8190c3e44616dd301c95",
+      "clang": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "run": true,
+      "execution": {
+        "exit": 1,
+        "seconds": 0.109,
+        "log": "1d23517d212ab7af49ddde2bb0651087b98b2d2602a16bdb306034db279e8b66"
+      },
+      "result": "AssertionError: 29 of 100"
+    },
+    "after-win_x64": {
+      "exit": 0,
+      "seconds": 44.562,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "plan": "b74c13378eca0be4b7d51da3e3e1c3b6f6f042d953f65069369be927c230dcbc",
+      "artifact": "354826138eb7d7cb14f8c7d43f2edab87d1d42319e0fa4b70a6c44444533cc91",
+      "clang": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "run": true,
+      "execution": {
+        "exit": 0,
+        "seconds": 0.25,
+        "log": "d40855e1ad068182e3c7bdc859408f13d903b7fc5ffaf583112d23a1b5bd64c8"
+      },
+      "result": "statistics and diff: PASS"
+    },
+    "after-linux_x64": {
+      "exit": 0,
+      "seconds": 48.782,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "plan": "1cb1fd59cd055867867dc268ac2231fda9c70ae482387ffd7db756e59df2493f",
+      "artifact": "5e5861b7dbd5ac0cf7c876409c73241396cf91f3b2d8325acee4b136a08dea46",
+      "clang": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "run": true,
+      "execution": {
+        "exit": 0,
+        "environment": "Linux x64 QEMU TCG",
+        "log": "a34ba8db2cfceadcea911a6501ec2f00959def077c851b1233f5c03542e6e452",
+        "manifest": "46668e20a5ffec6e62820f9c480ca6c6187df7ea7b439679efca8ad587e49fa6",
+        "result": "statistics and diff: PASS"
+      }
+    },
+    "after-android_arm64": {
+      "exit": 0,
+      "seconds": 63.75,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "plan": "2b677a8c3172ea917f80179df4182fff0a139acdc6f82360e4536cb43a1b19a3",
+      "artifact": "15b8783a3b74fa283c5efbae9379dfee9dd2f969196587c6184d708480088f7a",
+      "clang": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+      "run": false
+    }
+  },
+  "ordinaryWindows": {
+    "check": {
+      "exit": 0,
+      "seconds": 0.219,
+      "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "jit": {
+      "exit": 0,
+      "seconds": 1.047,
+      "log": "d40855e1ad068182e3c7bdc859408f13d903b7fc5ffaf583112d23a1b5bd64c8"
+    },
+    "build": {
+      "exit": 0,
+      "seconds": 1.89,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "exe": {
+      "exit": 0,
+      "seconds": 0.469,
+      "log": "d40855e1ad068182e3c7bdc859408f13d903b7fc5ffaf583112d23a1b5bd64c8"
+    }
+  },
+  "limits": [
+    "Android arm64 compile and link only. This is an offline check of these two portable packages, not the whole SDK or the complete Linux package gates.",
+    "Other lock entries preserved. Existing xl.exe mismatch in the global delivery index."
+  ]
+}
