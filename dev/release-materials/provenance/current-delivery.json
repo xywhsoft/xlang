@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localStatisticsDiffLinux": {
+    "date": "2026-12-28",
+    "platform": "linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-statistics-diff-linux-20261228.json",
+    "provenanceSha256": "827c42ec2c2916b1ccc7a0fef06edd76a9df67cea79e28df36ab0df78c58f787",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localStatisticsDiffPortable": {
     "date": "2026-12-28",
     "platform": "win_x64",

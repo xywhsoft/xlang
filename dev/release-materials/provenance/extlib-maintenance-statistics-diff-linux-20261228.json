@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-28",
+  "platform": "linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "environment": "Offline Linux x64, QEMU TCG",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518",
+  "packages": {
+    "statistics": {
+      "previous": "dev/release-materials/provenance/extlib-maintenance-statistics-histogram-20261228.json",
+      "packageSha256": "0908384e6e3aa909c0d2e8b28907c3d52c4de1e423eb6e14d6bd14a95e5afc80",
+      "manifest": "de51e3b60e5cfe2682c610296c5d2edcd47af525fb757ed23d0289b439b6d2b3",
+      "inputs": 703,
+      "tools": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+        "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+      },
+      "priorRoot": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/statistics-audit/linux-headers",
+      "priorScript": "514a754e75e4836097b4098ccec15189224dd6a4b88e5ba45b1d1ce005b5c042",
+      "priorTrace": "7c5203ba023ec7c986b7cd84fdf7db515830312de87c147f3059f28cfd99eb1b",
+      "secondScript": "46a0c9cbf96067ebae0cfd55e5bd34802e9dc70df5097329e7e96642599cbe29",
+      "secondTrace": "5b9ba0e005694667b5bde3f8da165a060f07f06423d71ee3f96e2d9e8237c0e8",
+      "secondExit": 0,
+      "priorCommandsUsed": 60,
+      "priorObservedSuccess": 67,
+      "priorInterrupted": 68,
+      "languageChecks": [
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/examples/measurement_offsets.xl",
+        "600s ./release/linux_x64/xl run test/cases/extlib_statistics.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/test/boundaries.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/test/allocations.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/examples/basic.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/examples/trend.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/examples/distribution.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/examples/extlibs/algo/statistics.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/examples/harmonic_scales.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/test/borrowed_inputs.xl",
+        "600s ./release/linux_x64/xl run release/linux_x64/extlibs/statistics/test/array_var_projection_repro.xl",
+        "600s ./release/linux_x64/xl run dev/extlib_blockers/statistics_math_native_collision.xl"
+      ],
+      "overlap": 7,
+      "secondCommands": 36,
+      "uniqueCommands": 96,
+      "standalone": {
+        "c": 8,
+        "xlang": 12
+      },
+      "result": "Strict C sanitizers and reference checks from the first part. Replayed the complete final XLang loop including the five example output comparisons in both modes."
+    },
+    "diff": {
+      "previous": "dev/release-materials/provenance/extlib-maintenance-diff-results-20261228.json",
+      "packageSha256": "e3f90ea09f31502d29e07b45e0282b557940a1ddecd487368b52e4f06c1e2e82",
+      "manifest": "11d429d8c08716d2b507ce19db436c326118cac34a5c0058d2af5280a123b7f6",
+      "inputs": 689,
+      "tools": {
+        "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+        "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+        "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+      },
+      "priorRoot": "C:/Users/Administrator/AppData/Local/Temp/xlang-extlibs-vision-20261228-7b5160a4d/diff/linux",
+      "priorScript": "2698f86bc408cd93ce12f5cfc062095f5edffe7dcee85860fe2242972b82ea7b",
+      "priorTrace": "2929a474acf05977673f3bd6b2006b4a57418379c540dea3720f231048cfc814",
+      "secondScript": "1c9fede4146760afcd87645deb770c3c285aaacc1c64d5c7d220e861e590c4ea",
+      "secondTrace": "94eba0b9f8ab026d27bf1842d96681ba3e8e0f1c892e0eb5245b80b7246232ea",
+      "secondExit": 0,
+      "priorObservedSuccess": 53,
+      "secondCommands": 8,
+      "overlap": 4,
+      "uniqueCommands": 57,
+      "standalone": 9,
+      "lessons": [
+        "LESSON PASS examples/learn/extlibs/diff/01_show_changes.xl",
+        "LESSON PASS examples/learn/extlibs/diff/02_count_changes.xl"
+      ],
+      "negativeControls": [
+        "[diff] oracle rejects wrong-output: PASS (exit 1)",
+        "[diff] oracle rejects wrong-stats: PASS (exit 1)",
+        "[diff] oracle rejects truncated: PASS (exit 1)",
+        "[diff] wrong C prototype negative control: PASS (exit 1)"
+      ],
+      "result": "Kept the C, oracle, ownership, JIT and AOT checks observed in the original trace. Rebuilt and ran both pairs of C and XLang examples (AOT 5-8) and compared both tutorials to exact outputs in JIT and AOT."
+    }
+  },
+  "limits": [
+    "Both earlier processes ended before their final exit and after-hash checks. No overall pass or timing is inferred for those runs. Commands covered in separate invocations with overlapping checks and matching input hashes. Emulation timeouts extended only in the guest copies.",
+    "No installed SDK or compiler change. This records Linux test observations, not a global delivery check."
+  ]
+}
