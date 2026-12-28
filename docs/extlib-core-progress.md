@@ -62,7 +62,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。下一批完善 dataframe 的 CSV 和 TSV 读写。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索和传感器汇总两个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。下一批完善 dataframe 的 CSV 和 TSV 读写。
 
 ### 原生机器学习包设计
 
@@ -357,6 +357,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [7 个入口](../dev/release-materials/provenance/core-ui-ratatui-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。核对组合字符、中文宽度、非法内容和重定向。在伪终端启动范例、发送选择键与回车、核对进度变化和光标恢复。锁定 Rust 依赖并保留声明，两份独立归档相同。Linux、动态调整尺寸回归和鼠标支持待验证或开发。
 
 ### 已验证的源码候选
+
+[embeddings 1.5.0](../lib/bindings/embeddings/README.md) 默认静态词表在 Linux x64 复查了 [11 个入口](../dev/release-materials/provenance/core-data-embeddings-batch-default-linux-x64-20261228.json)。Windows 交叉编译的 ELF 在 Tiny Core Linux 虚拟机运行，覆盖二进制与文本词表、流式读入、加权向量、错误处理和向量检索。本轮没有在 Linux 验证 JIT 或可选 ONNX 推理。
 
 [embeddings 1.5.0](../lib/bindings/embeddings/README.md) 在可选的 ONNX 模式中改用 tokenizers 2.1.0。可将一对文本联合编码为一条向量。单句和句对批量输入均可指定每次推理的条数。Windows x64 的[19 个入口](../dev/release-materials/provenance/core-data-embeddings-pairs-win-x64-20261228.json)通过检查、JIT、AOT 和重复归档比对。对照 Python 分词、MiniLM CPU 推理和三种池化。每种执行方式检查 56 条 384 维向量的 21,504 个分量，含 18 条句对结果及按 3 条分批的 7 条结果。最大绝对误差小于 4.45 × 10⁻¹⁶。另测不等长句对、空批次、参数越界和关闭后使用。用 `python -B tools/check_embeddings_extlib.py --work E:/xlang-dev-materials/core-extlibs --verify-rebuild --transformer` 复查。
 
