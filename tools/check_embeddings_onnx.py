@@ -53,9 +53,16 @@ def reference(rt, tk, graph, vocabulary):
     short = infer([SENTENCES[1]], 32)
     raw = infer([SENTENCES[0]], 32)
     truncated = infer(["hello world " * 64], 32)
+    pairs = [("A dog", "outside"), ("", "空"), ("茶", ""), ("hello world " * 64, "Hello"), ("café", "cafe")]
+    paired = [infer(pairs[i:i + 2], 32) for i in range(0, len(pairs), 2)]
+    unscaled = infer([("red", "blue")], 32)
     rows = []
     for mode in ("mean", "cls", "max"):
         rows.extend([pool(mode, data), pool(mode, short), pool(mode, raw, False), pool(mode, truncated)])
+        rows.extend(pool(mode, batch) for batch in paired)
+        rows.append(pool(mode, unscaled, False))
+        if mode == "mean":
+            rows.extend(pool(mode, infer(SENTENCES[i:i + 3], 32)) for i in range(0, len(SENTENCES), 3))
     rows.append(pool("mean", infer(["dog cat " * 256], 256)))
     return np.vstack(rows)
 
@@ -133,4 +140,4 @@ def verify_transformer(work, package, args):
                    "runtimeTreeSha256": hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest(),
                    "runtimeDllSha256": {p.name: sha(p) for p in driver.parent.glob("*.dll")},
                    "pooling": ["mean", "cls", "max"], "maxTokens": [32, 256], "atol": 1e-5,
-                   "retrieved": "dog", "vectors": results}
+                   "retrieved": "dog", "pairVectors": 18, "batchSizes": [2, 3, 4096], "vectors": results}

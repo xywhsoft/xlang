@@ -27,8 +27,39 @@ func main(...) as int
             longText += longText
         end
         emit(encoder.encode(longText))
+        array<string> first = ["A dog", "", "茶", longText, "café"]
+        array<string> second = ["outside", "空", "", "Hello", "cafe"]
+        auto pairs = encoder.encodePairBatch(first, second, batchSize=2)
+        assert pairs.length == 5
+        for row in pairs
+            emit(row)
+        end
+        emit(encoder.encodePair("red","blue",false))
+        if pooling == "mean"
+            for item in encoder.encodeBatch(texts, batchSize=3)
+                emit(item)
+            end
+        end
+        assert encoder.encodePairBatch([], []).length == 0
+        try
+            encoder.encodePairBatch(first, ["only one"])
+            assert false, "mismatched number of paired inputs"
+        catch ValueError problem
+        end
+        for size in [0, -1, 4097, 4294967297]
+            try
+                encoder.encodeBatch(texts, batchSize=size)
+                assert false, "invalid batch size"
+            catch ValueError problem
+            end
+        end
         encoder.close()
         encoder.close()
+        try
+            encoder.encodePair("a", "b")
+            assert false, "closed sentence pair session"
+        catch RuntimeError problem
+        end
         try
             encoder.encode(texts[0])
             assert false, "closed session"

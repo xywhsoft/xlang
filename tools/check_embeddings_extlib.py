@@ -244,7 +244,7 @@ def main():
     parser.add_argument("--fetch", action="store_true")
     parser.add_argument("--verify-rebuild", action="store_true")
     parser.add_argument("--transformer", action="store_true", help="Include optional Windows MiniLM inference")
-    parser.add_argument("--tokenizers", type=Path, help="Path to the pinned tokenizers 2.0.0 archive")
+    parser.add_argument("--tokenizers", type=Path, help="Path to the pinned tokenizers 2.1.0 archive")
     args = parser.parse_args()
     if args.transformer and (not WINDOWS or sys.version_info[:2] != (3, 12)):
         parser.error("Use Windows x64 and CPython 3.12 for the optional transformer comparison")
@@ -284,6 +284,7 @@ def main():
         report["reference"]["transformer"] = proof
         report["checks"].extend(["MiniLM CPU vs Python: masked mean, CLS and maximum, normalized and raw",
                                  "batched and single encoding, padding, empty text, truncation and model errors",
+                                 "paired inputs, matching counts, split batches and order preservation",
                                  "semantic top-1 retrieval with vectordb"])
     if args.verify_rebuild:
         other = Path(tempfile.mkdtemp(prefix=f"embeddings-{PLATFORM}-repeat-", dir=base))

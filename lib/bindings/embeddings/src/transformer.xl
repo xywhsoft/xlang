@@ -114,18 +114,13 @@ export class SentenceEncoder
         return row
     end
 
-    func encodeBatch(array<string> texts, bool normalizeResult = true) as array<array<float>>
-        int width = self.dimensions()
-        if texts.length == 0 then return [] end
-        array<tokenizers.Encoding> rows = []
+    private func infer(array<tokenizers.Encoding> rows, int width, bool normalizeResult) as array<array<float>>
         int longest = 0
-        for text in texts
-            auto row = self.tokenizer.encode(text)
+        for row in rows
             if row.ids.length == 0 then throw ValueError "Tokenizer returned no tokens" end
-            rows.push(row)
             if row.ids.length > longest then longest = row.ids.length end
         end
-        if texts.length > 2147483647 / longest / width then throw ValueError "Too many output values" end
+        if rows.length > 2147483647 / longest / width then throw ValueError "Too many output values" end
         array<int> ids = []
         array<int> mask = []
         array<int> types = []
@@ -142,7 +137,7 @@ export class SentenceEncoder
                 end
             end
         end
-        int count = texts.length
+        int count = rows.length
         string feed = "{\"input_ids\":"+tensorIds(count,longest,ids)+",\"attention_mask\":"+tensorIds(count,longest,mask)
         if self.segmentIds then feed += ",\"token_type_ids\":"+tensorIds(count,longest,types) end
         auto result = self.session.run("[\"last_hidden_state\"]",feed+"}")
@@ -159,6 +154,46 @@ export class SentenceEncoder
         finally
             result.release()
         end
+    end
+
+    // 分批进入分词器和推理会话，按原始顺序保留每条输入的结果。
+    private func batches(array<string> first, array<string> second, bool pairs, bool normalizeResult, int batchSize) as array<array<float>>
+        int width = self.dimensions()
+        if pairs and first.length != second.length then throw ValueError "Expected matching sentence pair counts" end
+        if batchSize < 1 or batchSize > 4096 then throw ValueError "Expected 1 to 4096 inputs per batch" end
+        array<array<float>> vectors = []
+        int offset = 0
+        while offset < first.length
+            array<string> a = []
+            array<string> b = []
+            while a.length < batchSize and offset < first.length
+                a.push(first[offset])
+                if pairs then b.push(second[offset]) end
+                offset += 1
+            end
+            array<tokenizers.Encoding> rows = []
+            if pairs then
+                rows = self.tokenizer.encodePairBatch(a, b)
+            else
+                rows = self.tokenizer.encodeBatch(a)
+            end
+            for vector in self.infer(rows, width, normalizeResult)
+                vectors.push(vector)
+            end
+        end
+        return vectors
+    end
+
+    func encodeBatch(array<string> texts, bool normalizeResult = true, int batchSize = 4096) as array<array<float>>
+        return self.batches(texts, [], false, normalizeResult, batchSize)
+    end
+
+    func encodePairBatch(array<string> first, array<string> second, bool normalizeResult = true, int batchSize = 4096) as array<array<float>>
+        return self.batches(first, second, true, normalizeResult, batchSize)
+    end
+
+    func encodePair(string first, string second, bool normalizeResult = true) as array<float>
+        return self.encodePairBatch([first], [second], normalizeResult)[0]
     end
 
     func encode(string text, bool normalizeResult = true) as array<float>
