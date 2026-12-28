@@ -8306,6 +8306,8 @@ XACME 的两种字面量查询从每次多分配一次降至零。下列四组�
 
 ## 2026-12-28 XHTTP 刷新查询快照
 
+[Linux 源码版运行和配对结果](#2026-12-28-linux-查询快照复用)
+
 [两页查询范例](../lib/bindings/xhttp/examples/refresh_query_snapshot.xl) · [行为测试](../lib/bindings/xhttp/test/query_snapshot_contract.xl) · [分配失败测试](../lib/bindings/xhttp/test/url_allocation_failures.xl) · [Windows 核验记录](../dev/release-materials/provenance/xrt-query-refresh-20261228.json)
 
 已有的 `QueryParamsSnapshot` 可以调用 `fields.replaceFrom(query)`，独立复制新字段并将游标移回开头。多个引用观察同一份快照。随后可以清空或关闭原查询。要回看同一批字段时，直接使用 `fields.seek(0)` 即可。
@@ -8404,3 +8406,19 @@ python tools/check_xrt_upgrade.py --kit $kit --xl release/win_x64/xl.exe --out b
 - 同时导入 25 个包成功，896 个程序与 12 个辅助文件全部通过 `xl check`。
 - 在含空格的中文解压目录运行 33 个 JIT 范例并逐一核对输出。另从手册下载刷新快照范例，单独验证 JIT、独立编译和运行，以及编译输入来源。
 - 此记录不代表 896 个程序均已执行完毕。全量运行、原生库升级与性能另行核验。未覆盖全局 SDK。
+
+## 2026-12-28 Linux 查询快照复用
+
+[Linux 原始记录摘要](../dev/release-materials/provenance/xrt-query-refresh-linux-20261228.json) · [Windows 四种模式](#2026-12-28-xhttp-刷新查询快照)
+
+在无外网的 Linux x86_64 虚拟机内，用配套工具链直接编译 XHTTP 源码。11 个范例和 4 个契约程序均通过 JIT 和独立 AOT 运行，输出与 Windows 测试夹具一致。程序覆盖刷新后的游标重置、原查询清空、超限、关闭以及分配失败后重试。
+
+在同一独立程序中交替运行 C 和 xlang，3 组各 7 对，共 42 次进程运行。每次先调用一轮，再连续运行 128 轮。下表为热循环每轮 XRT 分配次数的中位数。
+
+| 操作 | C | xlang |
+| --- | ---: | ---: |
+| 新建快照 | 3 | 6 |
+| 定位已有快照 | 0 | 0 |
+| 刷新已有快照 | 0 | 0 |
+
+已有快照容量足够时，定位和刷新两组的每对首次与热循环都没有 XRT 分配或重分配。记录中的耗时来自 QEMU 软件模拟，不能据此判断原生平台速度。此处只覆盖源码包，原生静态库和动态库另验。
