@@ -1,0 +1,29 @@
+{
+  "snapshot": "release700",
+  "archive": "e42412ea82e7b80828b4a55d78a833d7560e382ceff3e672fe88158fb8c8edb5",
+  "staging": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544",
+  "packages": {
+    "xhttp-client": 20
+  },
+  "jit": 20,
+  "standalone": 20,
+  "standaloneImages": 20,
+  "packageInputs": 192,
+  "recordedInputs": 195,
+  "allPackages": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "release700/ntrial1/trial.json": "92711a73d68cc8384e164f27e892c5cae87f4841544e2927e892d7f00b2269d2",
+    "release700/ntrial1/inputs.json": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544",
+    "release700/targets1/report.json": "284f1363dc015033bc19d46a1da538efc682242ae15e63fc2ce84177579d90c5",
+    "release700/clients.py": "9039493c13af0d3ba2fb2d98f545efb70e646b245eba948c0ab58ae53fba2252",
+    "release700/targets1.log": "a309d909875fd3ab04b9e2fa3192f086dfd2637cfa0977413eec0c3ac305c3ca",
+    "release700/src/tools/xrt_example_outputs.py": "90135cf13c602a430cd0e11682b9e659498d06aea8143ecf072eb957ce65954c",
+    "release700/src/tools/check_xrt_sample_runs.py": "2abeafb29f35aab6a87c59f85c69fb230c13915bb4c49a9ac2d197876305f25f",
+    "clients703/targets.py": "9b77de8a91c333cba76974956a6f05377441a6f9e05122e9e3fd8977e43f1781",
+    "clients703/targets1.log": "261b8974387a8fb37103568d04d60ea7700a537f6a1bc4651ce0c7240d3ab8fa",
+    "clients703/targets1.json": "414161e42fbd9f242ff57f8cb873d29596058bdf1539a64ab7c8b1c5bb9d9c8d"
+  },
+  "sourceSha256": {}
+}
