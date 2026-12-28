@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localEpubLinesLinux": {
+    "date": "2026-12-28",
+    "platform": "linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-epub-linux-20261228.json",
+    "provenanceSha256": "13e3622ed16433d41a9649c8de5e54a1ddb01d2ec60832c031aecb31bf39d29a",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localCliColorLinux": {
     "date": "2026-12-28",
     "platform": "linux_x64",

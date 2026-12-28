@@ -1,0 +1,36 @@
+{
+  "date": "2026-12-28",
+  "platform": "linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "epub": {
+    "environment": "Offline Linux x64 under QEMU TCG",
+    "manifest": "f990aa4b6fbcfd3132280084104a098a3ff231399781cc77a26539aad96089a8",
+    "inputs": 686,
+    "tools": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "verifier": "157d67737a2fe5dd0d2d487720ee101ba30023bec3dca3f4c219adcf3468496f",
+    "exit": 0,
+    "log": "09e1b47ae09612c67578943b9d88d0d4a234a505c0a66b2d80414c6404671df5",
+    "package": "85153928f3d03934981154fdded67a3f3f06340b5aafee5cb70523a2e33a5a51",
+    "receipt": "dev/release-materials/provenance/extlib-maintenance-epub-lines-20261228.json",
+    "receiptSha256": "2c4040e90bf15c8e4eb79fa7b48dbc9a8a339e745a0a097e344c9bbc83f5e4cd",
+    "initrd": "110600167a9fe31c9816c75322bf1d1374b6146ea39e51807a9550124845a167",
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/epub/linux",
+    "tutorials": 2,
+    "tutorialModes": [
+      "JIT",
+      "standalone"
+    ],
+    "book": "5ced499c7afd75a023acf358d63353357dcf5681414386ddd875122a0e8415b5",
+    "adjustments": "Extend command deadlines only in a guest script copy, enable shell tracing and allow up to 2,000 seconds per external archive test command.",
+    "run": 7,
+    "standalone": 7,
+    "archiveVariants": 81,
+    "windowsBookIdentical": true,
+    "coverage": "Package C ASan/UBSan, direct execution, independent executables and archive ZIP/XML validations. Two additional tutorials in both modes. No e-reader hardware."
+  }
+}
