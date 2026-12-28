@@ -164,8 +164,11 @@ image streams that require row alignment.
 
 - `document.createIndexedImage(indices, width, height, rgb, interpolate = false, decode = null)` 接收按行排列的索引，每个像素输入一个字节。调色板是连续的 1 至 256 个 RGB 三元组，编号从 0 开始。输入尺寸、数量或编号出错时抛出 `ValueError`，不会创建图像对象。
 - 写入时按调色板长度选择 1、2、4 或 8 位，从高位开始打包，每行末尾补零后用 Flate 压缩。`visitImageRows` 返回解压后的打包行，`readImageRgba8` 展开为 RGBA。
-- 读取支持直接或间接引用的 `Indexed` 数组，基色为 `DeviceRGB` 或 `DeviceGray`。查找表可以是内嵌字节串或指向无过滤器或仅含 `FlateDecode` 的流的引用，不支持查找表的 `DecodeParms`。要求表长与最大编号一致。绘图时的色彩管理不在此转换范围内。
+- 读取支持直接或间接引用的 `Indexed` 数组，基色为 `DeviceRGB` 或 `DeviceGray`。查找表可以是内嵌字节串或指向无过滤器或仅含 `FlateDecode` 的流的引用。解码后的表长必须与最大编号一致。绘图时的色彩管理不在此转换范围内。
 - 多幅图使用相同颜色时，用 `document.createIndexedPalette(rgb)` 写入一个共享颜色表。每幅图调用 `document.createIndexedImageWithPalette(indices, width, height, palette, interpolate = false, decode = null)`。各图可以有不同的尺寸和 `Decode`。颜色表属于创建它的文档，传给另一个文档会抛出 `ValueError`，原文档关闭后不能继续写入。
+- `document.createCompressedIndexedPalette(rgb)` 也能创建共享颜色表，适合颜色逐渐变化的色带。输入为 1 至 256 个 RGB 三元组。写入时按相邻颜色的各通道差值存成一行，使用 PNG Sub 预测与 Flate 压缩。短表可直接用 `createIndexedPalette`，避免额外流对象的开销。两种颜色表都由原文档持有。
+- [充电站负载图](examples/load_band.xl)把 4 小时的 16 次读数和图例绑定到同一份压缩颜色表，重读后逐个核对 RGB。达到 12 kW 的时段共 3 个。
+- 读取查找表时支持单个 Flate 过滤器及直接的 `DecodeParms` 字典。支持无预测、PNG 10 至 15 和每分量 8 位且每行至少两字节的 TIFF 2。行宽取决于表自己的 `Columns`、`Colors` 和 `BitsPerComponent`。有效行须完整覆盖表，最多 768 字节。其他 TIFF 布局、间接参数和过滤器数组不在支持范围内。参数或额外完整行错误抛出 `ValueError`，样本不足和解码诊断抛出 `RuntimeError`。与图像流一样，只能检查 [PDFio 1.6.6 解码器](https://github.com/michaelrsweet/pdfio/blob/v1.6.6/pdfio-stream.c) 返回的行和诊断。
 - [座位预订变化](examples/seat_changes.xl)将早晚两个座位图并排写入 `seat_changes.pdf`。两张图共享一个颜色表。读回后对比 24 个座位，输出 `Seats booked 3 released 1`。
 - [仓位容量图](examples/bin_capacity.xl)用相同的两位样本绘制已用和可用容量，第二行设 `Decode` 为 `[3 0]`。读回时核对六个仓位共余 8 格。
 - 省略 `decode` 时，编号必须落在调色板内。传入同一文档创建的两个有限数值时，输入可覆盖整个位深。根据调色板数量选择 1、2、4 或 8 位，按两个端点线性映射后限制在调色板范围，再取最近的整数，半整数向上取整。例如三色表的两位编码 `0 1 2 3` 用 `[0 2]` 映射为 `0 1 1 2`。

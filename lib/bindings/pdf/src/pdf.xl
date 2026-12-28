@@ -607,11 +607,16 @@ export class Document
             checkedNumber(gx), checkedNumber(gy), checkedNumber(bx), checkedNumber(by)))
     end
 
-    func createPaletteColorSpace(bytes rgb) as PdfArray
-        auto file = self._writeHandle()
-        if rgb.length == 0 or rgb.length % 3 != 0 or rgb.length / 3 > 256 then
+    private func paletteEntries(bytes rgb) as int
+        if rgb.length == 0 or rgb.length % 3 != 0 or rgb.length > 768 then
             throw ValueError "PDF color palette requires 1 to 256 RGB triples"
         end
+        return rgb.length / 3
+    end
+
+    func createPaletteColorSpace(bytes rgb) as PdfArray
+        auto file = self._writeHandle()
+        self.paletteEntries(rgb)
         return self.colorArray(_paletteColor(file, rgb))
     end
 
@@ -690,7 +695,34 @@ export class Document
     end
 
     func createIndexedPalette(bytes rgb) as IndexedPalette
-        return IndexedPalette._make(self, rgb)
+        return IndexedPalette._make(self, self.createPaletteColorSpace(rgb), rgb.length / 3)
+    end
+
+    func createCompressedIndexedPalette(bytes rgb) as IndexedPalette
+        self._writeHandle()
+        int entries = self.paletteEntries(rgb)
+        // A single row of RGB entries, encoded as differences between
+        // adjacent colors. The same lookup stream can serve many images.
+        auto params = self.createDictionary()
+        params.setNumber("Predictor", 11)
+        params.setNumber("Colors", 3)
+        params.setNumber("Columns", c_double(entries))
+        params.setNumber("BitsPerComponent", 8)
+        auto info = self.createDictionary()
+        info.setDictionary("DecodeParms", params)
+        auto lookup = self.createObject(info)
+        auto stream = lookup.createStream(FILTER_FLATE)
+        try
+            stream.write(rgb)
+        finally
+            stream.close()
+        end
+        auto space = self.createArray()
+        space.appendName("Indexed")
+        space.appendName("DeviceRGB")
+        space.appendNumber(c_double(entries - 1))
+        space.appendObject(lookup)
+        return IndexedPalette._make(self, space, entries)
     end
 
     func createIndexedImageWithPalette(bytes indices, int width, int height, IndexedPalette palette,
@@ -704,10 +736,8 @@ export class Document
     func createIndexedImage(bytes indices, int width, int height, bytes rgb, bool interpolate = false,
                             PdfArray? decode = null, PdfArray? colorKey = null, PdfObject? explicitMask = null) as PdfObject
         self._writeHandle()
-        if rgb.length == 0 or rgb.length % 3 != 0 or rgb.length > 768 then
-            throw ValueError "Invalid PDF RGB palette"
-        end
-        return self.writeIndexed(indices, width, height, rgb.length / 3, rgb, null, interpolate, decode, colorKey, explicitMask)
+        int entries = self.paletteEntries(rgb)
+        return self.writeIndexed(indices, width, height, entries, rgb, null, interpolate, decode, colorKey, explicitMask)
     end
 
     private func writeIndexed(bytes indices, int width, int height, int codes, bytes? rgb, PdfObject? sharedSpace,

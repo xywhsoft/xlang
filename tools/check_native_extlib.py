@@ -1368,6 +1368,10 @@ def main():
         cases.update({'test/image_rgba.xl': 'PDF RGBA samples and soft masks ok',
                       'test/image_rgba_errors.xl': 'PDF malformed image planes rejected',
                       'examples/stamp_coverage.xl': 'Stamp opaque 7 translucent 8'})
+    if args.name == 'pdf' and 'test/palette_filters.xl' in metadata.get('coverage', {}).get('tests', []):
+        cases.update({'test/palette_filters.xl': 'PDF table predictors and shared colors ok',
+                      'test/palette_filter_errors.xl': 'PDF table options, bounds and recovery ok',
+                      'examples/load_band.xl': 'Peak load intervals 3 of 16'})
     if args.name == 'pdf' and 'test/stencils.xl' in metadata.get('coverage', {}).get('tests', []):
         cases.update({'test/stencils.xl': 'PDF stencils, polarity and mask scaling ok',
                       'test/stencil_errors.xl': 'PDF stencil errors, limits and recovery ok',

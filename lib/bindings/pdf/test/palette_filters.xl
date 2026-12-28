@@ -1,0 +1,74 @@
+import pdf
+
+// Flate payloads assembled independently of the PDFio writer. Each table
+// contains four gray entries in two rows. Image rows have a different width.
+func fixture(pdf.Document doc, int mode, bytes compressed) as int
+    auto options = doc.createDictionary()
+    options.setNumber("Predictor", c_double(mode))
+    options.setNumber("Columns", 2)
+    auto info = doc.createDictionary()
+    info.setName("Filter", "FlateDecode")
+    info.setDictionary("DecodeParms", options)
+    auto table = doc.createObject(info)
+    auto stream = table.createStream()
+    stream.write(compressed)
+    stream.close()
+    auto colors = doc.createArray()
+    colors.appendName("Indexed")
+    colors.appendName("DeviceGray")
+    colors.appendNumber(3)
+    colors.appendObject(table)
+    auto header = doc.createDictionary()
+    header.setName("Type", "XObject")
+    header.setName("Subtype", "Image")
+    header.setNumber("Width", 4)
+    header.setNumber("Height", 1)
+    header.setNumber("BitsPerComponent", 2)
+    header.setArray("ColorSpace", colors)
+    auto image = doc.createObject(header)
+    auto samples = image.createStream()
+    samples.write(b"\x1b")
+    samples.close()
+    return image.number()
+end
+
+func check(pdf.Document doc, int id, bytes expected)
+    auto image = doc.findObject(id)
+    if image == null then throw RuntimeError "Missing indexed chart" end
+    assert image.readImageRgba8(expected.length) == expected
+    assert image.readImageRgba8(expected.length) == expected
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "table-filters.pdf"
+    auto doc = pdf.create(path)
+    // 10, 40 and 30, 50. Modes 10 to 14 use PNG filters 0 to 4.
+    // Mode 15 switches from Sub in the first row to Up in the second.
+    auto ids = [
+        fixture(doc, 1, b"\x78\x9c\xe3\xd2\x90\x33\x02\x00\x01\x12\x00\x83"),
+        fixture(doc, 2, b"\x78\x9c\xe3\x92\x93\x13\x01\x00\x00\xd6\x00\x5b"),
+        fixture(doc, 10, b"\x78\x9c\x63\xe0\xd2\x60\x90\x33\x02\x00\x01\x46\x00\x83"),
+        fixture(doc, 11, b"\x78\x9c\x63\xe4\x92\x63\x94\x13\x01\x00\x01\x09\x00\x5d"),
+        fixture(doc, 12, b"\x78\x9c\x63\xe2\xd2\x60\x12\xe1\x02\x00\x01\x1c\x00\x55"),
+        fixture(doc, 13, b"\x78\x9c\x63\xe6\x52\x66\x96\xe4\x07\x00\x01\x20\x00\x5c"),
+        fixture(doc, 14, b"\x78\x9c\x63\xe1\x92\x63\x11\xe1\x02\x00\x01\x06\x00\x4f"),
+        fixture(doc, 15, b"\x78\x9c\x63\xe4\x92\x63\x12\xe1\x02\x00\x00\xee\x00\x4a")
+    ]
+    auto first = doc.createCompressedIndexedPalette(b"rgb")
+    int single = doc.createIndexedImageWithPalette(b"\0", 1, 1, first).number()
+    auto ramp = doc.createCompressedIndexedPalette(b"\0\x80\xff" + string.bytes(string.repeat("XYZ", 254)) + b"abc")
+    int forward = doc.createIndexedImageWithPalette(b"\0\x20\xff", 3, 1, ramp).number()
+    int back = doc.createIndexedImageWithPalette(b"\xff\0", 1, 2, ramp).number()
+    doc.addTextPage("Table filters")
+    doc.close()
+
+    auto reader = pdf.open(path)
+    for id in ids
+        check(reader, id, b"\x0a\x0a\x0a\xff\x28\x28\x28\xff\x1e\x1e\x1e\xff\x32\x32\x32\xff")
+    end
+    check(reader, single, b"rgb\xff")
+    check(reader, forward, b"\0\x80\xff\xffXYZ\xffabc\xff")
+    check(reader, back, b"abc\xff\0\x80\xff\xff")
+    reader.close()
+    println("PDF table predictors and shared colors ok")
+end

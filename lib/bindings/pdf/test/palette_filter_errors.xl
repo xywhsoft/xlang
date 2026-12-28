@@ -1,0 +1,116 @@
+import pdf
+
+func invalid(pdf.Document doc, string mistake, bytes compressed) as int
+    auto params = doc.createDictionary()
+    params.setNumber("Predictor", 12)
+    params.setNumber("Columns", 2)
+    if mistake == "predictor" then params.setNumber("Predictor", 8) end
+    if mistake == "zero" then params.setNumber("Predictor", 0) end
+    if mistake == "fraction" then params.setNumber("Colors", 1.5) end
+    if mistake == "depth" then params.setNumber("BitsPerComponent", 3) end
+    if mistake == "wide" then params.setNumber("Columns", 65537) end
+    if mistake == "partial" then params.setNumber("Columns", 3) end
+    if mistake == "type" then params.setName("Columns", "Two") end
+    if mistake == "tooMany" then params.setNumber("Colors", 33) end
+    if mistake == "tiff" then
+        params.setNumber("Predictor", 2)
+        params.setNumber("BitsPerComponent", 16)
+    end
+    auto holder = doc.createDictionary()
+    if mistake != "missing" then
+        if mistake == "filter" then
+            holder.setName("Filter", "Unknown")
+        else
+            holder.setName("Filter", "FlateDecode")
+        end
+    end
+    if mistake == "options" then
+        holder.setNumber("DecodeParms", 42)
+    else
+        holder.setDictionary("DecodeParms", params)
+    end
+    auto table = doc.createObject(holder)
+    auto stream = table.createStream()
+    stream.write(compressed)
+    stream.close()
+    auto space = doc.createArray()
+    space.appendName("Indexed")
+    space.appendName("DeviceGray")
+    space.appendNumber(3)
+    space.appendObject(table)
+    auto info = doc.createDictionary()
+    info.setName("Type", "XObject")
+    info.setName("Subtype", "Image")
+    info.setNumber("Width", 1)
+    info.setNumber("Height", 1)
+    info.setNumber("BitsPerComponent", 2)
+    info.setArray("ColorSpace", space)
+    auto image = doc.createObject(info)
+    auto samples = image.createStream()
+    samples.write(b"\0")
+    samples.close()
+    return image.number()
+end
+
+func rejected(pdf.Document doc, bytes colors)
+    bool failed = false
+    try
+        doc.createCompressedIndexedPalette(colors)
+    catch ValueError error
+        failed = true
+    end
+    assert failed
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "table-errors.pdf"
+    auto doc = pdf.create(path)
+    int start = doc.createImage(b"abc", 1, 1, 3).number()
+    rejected(doc, b"")
+    rejected(doc, b"xy")
+    rejected(doc, string.bytes(string.repeat("rgb", 257)))
+    assert doc.createImage(b"abc", 1, 1, 3).number() == start + 1
+    array<int> bad = []
+    for key in ["predictor", "zero", "fraction", "depth", "wide", "partial", "type", "tooMany", "tiff", "missing", "filter", "options"]
+        bad.append(invalid(doc, key, b"\x78\x9c\x63\x4a\x4c\x62\x4a\x4e\x01\x00\x04\xaf\x01\x8f"))
+    end
+    bad.append(invalid(doc, "extra", b"\x78\x9c\x63\x4a\x4c\x62\x4a\x4e\x61\x4a\x4d\x03\x00\x0a\x92\x02\x5c"))
+    int shortId = invalid(doc, "short", b"\x78\x9c\x63\x4a\x4c\x02\x00\x01\x2d\x00\xc6")
+    int broken = invalid(doc, "badFilterByte", b"\x78\x9c\x63\x4a\x4c\x62\x4f\x4e\x01\x00\x04\xbe\x01\x94")
+    auto colors = doc.createCompressedIndexedPalette(b"rgbXYZ")
+    int normal = doc.createIndexedImageWithPalette(b"\x01", 1, 1, colors).number()
+    doc.addTextPage("Palette errors")
+    doc.close()
+
+    auto reader = pdf.open(path)
+    auto valid = reader.findObject(normal)
+    if valid == null then throw RuntimeError "Missing reference image" end
+    for id in bad
+        auto image = reader.findObject(id)
+        if image == null then throw RuntimeError "Missing invalid image" end
+        bool refused = false
+        try
+            image.readImageRgba8(4)
+        catch ValueError error
+            refused = true
+        end
+        assert refused
+        assert valid.readImageRgba8(4) == b"XYZ\xff"
+    end
+    for id in [shortId, broken]
+        auto image = reader.findObject(id)
+        if image == null then throw RuntimeError "Missing incomplete image" end
+        bool refused = false
+        try
+            image.readImageRgba8(4)
+        catch RuntimeError error
+            refused = true
+        end
+        assert refused
+        assert valid.readImageRgba8(4) == b"XYZ\xff"
+    end
+    auto retained = valid.readImageRgba8(4)
+    reader.close()
+    assert retained == b"XYZ\xff"
+    println("PDF table options, bounds and recovery ok")
+end

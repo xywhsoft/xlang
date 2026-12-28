@@ -381,7 +381,7 @@ def main():
 
     hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(native.iterdir())}
     spec = f'native/{bridge}'
-    default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.20.0', 'rabbitmq': '2.20.1',
+    default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.43.1', 'webview': '2.16.0', 'mysql': '2.32.0', 'glad': '2.1.7',
                         'imgui': '2.36.0', 'mongodb': '2.59.0', 'jieba': '2.19.0'}
     if args.name == 'glad' and glad_version == '4.6':
@@ -805,6 +805,8 @@ def main():
                                              'examples/check_marks.xl', 'test/color_key.xl',
                                              'test/color_key_errors.xl',
                                              'test/stencils.xl', 'test/stencil_errors.xl', 'examples/parcel_seals.xl',
+                                             'test/palette_filters.xl', 'test/palette_filter_errors.xl',
+                                             'examples/load_band.xl',
                                              'test/shared_palette_errors.xl', 'examples/seat_changes.xl'))
         vendor_link = f'native/{args.library[0].name}'
         manifest['links'].append(vendor_link)

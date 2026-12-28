@@ -370,6 +370,49 @@ export class PdfObject
         return width, height, stride, bits, colors, info, palette, mapping
     end
 
+    private func paletteOption(Dictionary params, string key, int fallback, int limit) as int
+        if params.typeAt(key) == VALUE_NONE then return fallback end
+        auto value = params.number(key) ?? 0.0
+        if not math.isFinite(value) or value < 1 or value > limit or float(int(value)) != value then
+            throw ValueError "Invalid PDF palette option " + key
+        end
+        return int(value)
+    end
+
+    // Predictor rows belong to the lookup stream. Their shape is independent
+    // of both the image dimensions and the number of palette components.
+    private func paletteStride(Dictionary info, int required) as int
+        bool filtered = info.typeAt("Filter") != VALUE_NONE
+        if filtered and (info.name("Filter") ?? "") != "FlateDecode" then
+            throw ValueError "Unsupported PDF palette filter"
+        end
+        if info.typeAt("DecodeParms") == VALUE_NONE or info.typeAt("DecodeParms") == VALUE_NULL then
+            return required
+        end
+        auto params = info.dictionary("DecodeParms")
+        if not filtered or params == null then throw ValueError "Expected PDF palette decode options" end
+        int predictor = self.paletteOption(params, "Predictor", 1, 15)
+        int colors = self.paletteOption(params, "Colors", 1, 32)
+        int columns = self.paletteOption(params, "Columns", 1, 65536)
+        int bits = self.paletteOption(params, "BitsPerComponent", 8, 16)
+        if bits != 1 and bits != 2 and bits != 4 and bits != 8 and bits != 16 then
+            throw ValueError "Invalid PDF palette predictor depth"
+        end
+        if predictor == 1 then return required end
+        int stride = (bits * colors * columns + 7) / 8
+        // PDFio 1.6.6 implements TIFF differencing byte by byte and
+        // requires a TIFF buffer of at least two bytes.
+        if predictor == 2 then
+            if bits != 8 or stride < 2 then throw ValueError "Unsupported PDF TIFF palette layout" end
+        elseif predictor < 10 then
+            throw ValueError "Unsupported PDF palette predictor"
+        end
+        if stride > required or required % stride != 0 then
+            throw ValueError "Incomplete PDF palette predictor row"
+        end
+        return stride
+    end
+
     private func imagePalette(PdfArray space) as (bytes,int)
         string base = space.name(1) ?? ""
         int channels = 1
@@ -387,11 +430,9 @@ export class PdfObject
             auto lookup = space.objectValue(3)
             if lookup == null then throw ValueError "Missing PDF palette object" end
             auto info = lookup.dictionary()
-            if info == null or info.typeAt("DecodeParms") != VALUE_NONE then throw ValueError "Invalid PDF palette stream" end
-            if info.typeAt("Filter") != VALUE_NONE and (info.name("Filter") ?? "") != "FlateDecode" then
-                throw ValueError "Unsupported PDF palette filter"
-            end
-            return lookup.readPlane(required, 1), channels
+            if info == null then throw ValueError "Invalid PDF palette stream" end
+            int stride = self.paletteStride(info, required)
+            return lookup.readPlane(stride, required / stride), channels
         end
         auto table = space.binary(3)
         if table == null or table.length != required then throw ValueError "Invalid PDF palette length" end

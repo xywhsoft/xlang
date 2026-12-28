@@ -1,0 +1,63 @@
+import pdf
+
+func label(pdf.WriteStream page, string text, int x, int y, int size)
+    page.setFillColorDeviceRGB(0.09, 0.17, 0.25)
+    page.beginText()
+    page.setTextFont("Bold", c_double(size))
+    page.moveTextTo(c_double(x), c_double(y))
+    page.showText(text)
+    page.endText()
+end
+
+func main(...)
+    string path = env.get("XLANG_PDF_FIXTURE") ?? "load_band.pdf"
+    auto writer = pdf.create(path, "Charging station demand")
+    // Quarter-hour readings in kW, indexed by whole kW. Orange starts at 12.
+    bytes demand = b"\x03\x04\x06\x09\x0b\x0d\x0f\x0c\x09\x08\x06\x05\x04\x06\x07\x05"
+    bytes scale = b"\xe1\xf3\xf1\xca\xe9\xe6\xb3\xdf\xdb\x9c\xd5\xd0"
+    scale = scale + b"\x85\xcb\xc5\x6e\xc1\xba\x57\xb7\xaf\x40\xad\xa4"
+    scale = scale + b"\x29\xa3\x99\x20\x92\x8a\x17\x81\x7b\x0e\x70\x6c"
+    scale = scale + b"\xff\xb0\x54\xf9\x93\x40\xf3\x76\x2c\xed\x59\x18"
+    auto palette = writer.createCompressedIndexedPalette(scale)
+    auto chart = writer.createIndexedImageWithPalette(demand, 16, 1, palette)
+    auto key = writer.createIndexedImageWithPalette(b"\0\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0a\x0b\x0c\x0d\x0e\x0f", 16, 1, palette)
+    int id = chart.number()
+    auto sheet = writer.createDictionary()
+    sheet.setRectangle("MediaBox", pdf.Rectangle(0, 0, 448, 226))
+    sheet.addImage("Demand", chart)
+    sheet.addImage("Key", key)
+    sheet.addFont("Bold", writer.createBaseFont("Helvetica-Bold"))
+    auto page = writer.createPage(sheet)
+    label(page, "Charging station demand", 32, 184, 21)
+    label(page, "15-minute intervals   /   Orange marks loads of 12 kW or more", 32, 161, 11)
+    page.drawImage("Demand", 32, 103, 384, 44)
+    page.setFillColorDeviceGray(1)
+    for n in range(1, 16)
+        page.rectangle(c_double(31 + n * 24), 103, 2, 44)
+    end
+    page.fill()
+    auto times = ["08:00", "09:00", "10:00", "11:00"]
+    for n in range(4)
+        label(page, times[n], 32 + n * 96, 86, 10)
+    end
+    page.drawImage("Key", 32, 46, 384, 13)
+    label(page, "0 kW", 32, 28, 10)
+    label(page, "12", 324, 28, 10)
+    label(page, "15 kW", 384, 28, 10)
+    page.close()
+    writer.close()
+
+    auto reader = pdf.open(path)
+    auto image = reader.findObject(id)
+    if image == null then throw RuntimeError "Demand chart missing" end
+    auto pixels = image.readImageRgba8(64)
+    reader.close()
+    int peaks = 0
+    for i in range(16)
+        for channel in range(3)
+            assert pixels[4 * i + channel] == scale[3 * demand[i] + channel]
+        end
+        if demand[i] >= 12 then peaks += 1 end
+    end
+    println("Peak load intervals", peaks, "of", demand.length)
+end

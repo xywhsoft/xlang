@@ -39,10 +39,10 @@ export class IndexedPalette
         self.entries = entries
     end
 
-    static func _make(Document owner, bytes rgb) as IndexedPalette
-        auto object = owner.createArrayObject(owner.createPaletteColorSpace(rgb))
+    static func _make(Document owner, PdfArray colors, int entries) as IndexedPalette
+        auto object = owner.createArrayObject(colors)
         object.finish()
-        return IndexedPalette(object, rgb.length / 3)
+        return IndexedPalette(object, entries)
     end
 
     func _linked(Document document) as (PdfObject,int)

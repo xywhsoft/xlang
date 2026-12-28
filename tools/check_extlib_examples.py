@@ -201,6 +201,7 @@ OFFLINE = {
         'stamp_coverage': 'Stamp opaque 7 translucent 8',
         'gray_strip': 'Gray levels 0 64 128 191 255',
         'negative': '10 film samples inverted',
+        'load_band': 'Peak load intervals 3 of 16',
         'parcel_seals': 'Order 0042, two labels, 26 painted cells each',
         'check_marks': 'N12 checked twice with 18 white pixels per mark',
         'seat_changes': 'Seats booked 3 released 1',
