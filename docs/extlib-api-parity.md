@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 YAML 标量完整匹配
+
+[YAML 2.68.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-scan-exact-20261228.json)覆盖 208 个主程序，含 69 个范例。静态检查、JIT 和独立 AOT 均通过，另有 4 项绑定、常量和原生检查。[托盘称重](../lib/bindings/yaml/examples/pallet_weights.xl)验收两条共 100 公斤的记录，另有三条需要复核。
+
+原生测试对照了文档及节点的格式扫描，验证后缀不匹配时保留已赋的值，以及后缀分配失败时不返回部分数据。完整匹配还会拒绝内嵌零字节和尾随空格。每个路径限一次赋值。Linux 新版仍待运行。
+
+[第 160 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-160.json)完成两轮静态检查，共 488 个范例。15 个库的 301 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,429 项，含 480 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 159 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 动态列与 SQL 互操作
 
 [MySQL 2.34.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-dynamic-sql-20261228.json)覆盖 116 个主程序，其中包含 36 个范例。静态检查、JIT 和独立 AOT 均通过。[补货卡](../lib/bindings/mysql/examples/restock_card.xl)使用预处理语句读取并更新 B17 的库存，补货 7 件后共 21 件。
