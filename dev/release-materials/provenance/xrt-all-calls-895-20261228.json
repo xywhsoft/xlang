@@ -1,0 +1,627 @@
+{
+  "scope": "Per-product declaration union. Includes indirect and internal calls, not a branch, semantic, performance or delivery check. An equivalent implementation is not a native hit.",
+  "platform": "win_x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "residentXacme": {
+    "inputsSha256": "ba0a92586a9f957db8ed27e9bf0cd82901b2244c6bd44b33f2dfa0e3946a7a87",
+    "programs": 16,
+    "reportSha256": "857ea5f9ca0f7f63ab07f1712e7a63741bf0aebb9349c7d215ae3b0c87bc6dd7",
+    "scope": "Offline plus loopback generated C relinked with a profiled resident XACME. Includes internal calls.",
+    "summary": {
+      "declared": 43,
+      "hits": {
+        "xrtAcmeAccountConfigInit": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeCleanupPending": {
+          "test/basic.xl": 2,
+          "test/callback_retry.xl": 1,
+          "test/flow.xl": 3,
+          "test/providers.xl": 6,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeClientAccountPem": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeClientCleanup": {
+          "test/flow.xl": 3
+        },
+        "xrtAcmeClientConfigInit": {
+          "test/flow.xl": 3
+        },
+        "xrtAcmeClientCreate": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeClientDeactivate": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeClientDestroy": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeClientIssueEx": {
+          "test/flow.xl": 2
+        },
+        "xrtAcmeClientIssueStored": {
+          "test/flow.xl": 3
+        },
+        "xrtAcmeClientRevoke": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeClientRollover": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeDnsAli": {
+          "test/basic.xl": 1,
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAliConfigInit": {
+          "test/basic.xl": 1,
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAliProviderUnit": {
+          "test/basic.xl": 1,
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAws": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAwsConfigInit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsAwsProviderUnit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsCf": {
+          "test/providers.xl": 1,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeDnsCfConfigInit": {
+          "test/providers.xl": 1,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeDnsCfProviderUnit": {
+          "test/providers.xl": 1,
+          "test/retirement.xl": 1
+        },
+        "xrtAcmeDnsHuawei": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsHuaweiConfigInit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsHuaweiProviderUnit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsProviderCount": {
+          "examples/find_provider.xl": 10,
+          "examples/registry.xl": 6,
+          "test/basic.xl": 2,
+          "test/registry.xl": 1361
+        },
+        "xrtAcmeDnsProviderId": {
+          "examples/find_provider.xl": 8,
+          "examples/registry.xl": 5,
+          "test/basic.xl": 1,
+          "test/registry.xl": 1106
+        },
+        "xrtAcmeDnsProviderValidate": {
+          "examples/local_callback.xl": 1,
+          "examples/propagation.xl": 2,
+          "test/basic.xl": 2,
+          "test/callback_retry.xl": 2,
+          "test/flow.xl": 4,
+          "test/providers.xl": 5,
+          "test/retirement.xl": 2
+        },
+        "xrtAcmeDnsTencent": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsTencentConfigInit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeDnsTencentProviderUnit": {
+          "test/providers.xl": 1
+        },
+        "xrtAcmeGrantUnit": {
+          "examples/local_callback.xl": 1,
+          "examples/propagation.xl": 1,
+          "examples/update_grant.xl": 2,
+          "test/basic.xl": 3,
+          "test/callback_retry.xl": 1,
+          "test/flow.xl": 9,
+          "test/providers.xl": 10,
+          "test/retirement.xl": 3,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeObtain": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeObtainConfigInit": {
+          "test/flow.xl": 1
+        },
+        "xrtAcmeStoreListDomains": {
+          "examples/update_grant.xl": 1,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreLoadAccount": {
+          "examples/account_store.xl": 2,
+          "test/flow.xl": 1
+        },
+        "xrtAcmeStoreLoadCert": {
+          "examples/cert_origin.xl": 1,
+          "test/flow.xl": 4,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreLoadCertCa": {
+          "examples/cert_origin.xl": 2,
+          "test/provenance.xl": 3,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreLoadGrant": {
+          "examples/update_grant.xl": 2,
+          "test/flow.xl": 2,
+          "test/store_versions.xl": 2
+        },
+        "xrtAcmeStoreNeedRenew": {
+          "test/flow.xl": 4
+        },
+        "xrtAcmeStoreSaveAccount": {
+          "examples/account_store.xl": 3,
+          "test/flow.xl": 2
+        },
+        "xrtAcmeStoreSaveCert": {
+          "examples/cert_origin.xl": 2,
+          "test/provenance.xl": 2
+        },
+        "xrtAcmeStoreSaveGrant": {
+          "examples/update_grant.xl": 2,
+          "test/flow.xl": 1,
+          "test/store_versions.xl": 3
+        }
+      },
+      "observed": 42,
+      "zero": [
+        "xrtAcmeClientIssue"
+      ]
+    }
+  },
+  "summary": {
+    "additionalContracts": 557,
+    "additionalSuites": 66,
+    "declared": 3352,
+    "equivalentZero": 9,
+    "examples": 2675,
+    "noCounter": 45,
+    "observed": 3298,
+    "unobserved": 0
+  },
+  "examplePrograms": 886,
+  "contractPrograms": 990,
+  "trial": "xrt-trial895-20261228.json",
+  "classificationChanges": 0,
+  "transitions": {},
+  "sharedProviderHits": {
+    "xllm-session/xllmEstimateMessageTokens": {
+      "contracts": 401,
+      "examples": 159
+    },
+    "xllm-session/xllmEstimateTextTokens": {
+      "contracts": 1798,
+      "examples": 712
+    }
+  },
+  "replayed": {
+    "contracts1": {
+      "digest": "bf3a7839a29aabd68688ba9cb839bc53360a55e20af96335b5b427916dd5c937",
+      "profiles": 22,
+      "summary": {
+        "declared": 3352,
+        "noCounter": 96,
+        "observed": 3054,
+        "programs": 990,
+        "zero": 202
+      }
+    },
+    "examples1": {
+      "digest": "38a51efc4584a1c885b5885699cbbcd0106d7ffc023c8d46510ebb76657224c0",
+      "profiles": 24,
+      "summary": {
+        "declared": 3352,
+        "noCounter": 45,
+        "observed": 2675,
+        "programs": 886,
+        "zero": 632
+      }
+    }
+  },
+  "suiteCaseCounts": {
+    "http": 2,
+    "jwt": 6,
+    "mqtt": 38,
+    "oauth": 24,
+    "stdio": 2,
+    "store": 9
+  },
+  "byPackage": {
+    "xacme": {
+      "noCounter": 43,
+      "observed": 0,
+      "declared": 43
+    },
+    "xcron": {
+      "examples": 16,
+      "observed": 16,
+      "declared": 16
+    },
+    "xhttp": {
+      "examples": 481,
+      "additionalContracts": 238,
+      "observed": 719,
+      "declared": 719
+    },
+    "xhttp-client": {
+      "examples": 70,
+      "additionalContracts": 17,
+      "observed": 87,
+      "declared": 87
+    },
+    "xhttp-policy": {
+      "examples": 115,
+      "additionalContracts": 20,
+      "observed": 135,
+      "declared": 135
+    },
+    "xhttp-server": {
+      "examples": 99,
+      "additionalContracts": 34,
+      "equivalentZero": 8,
+      "observed": 133,
+      "declared": 141
+    },
+    "ximap": {
+      "examples": 101,
+      "observed": 101,
+      "declared": 101
+    },
+    "xjwt": {
+      "examples": 20,
+      "additionalSuites": 4,
+      "observed": 24,
+      "declared": 24
+    },
+    "xllm": {
+      "examples": 78,
+      "observed": 78,
+      "declared": 78
+    },
+    "xllm-session": {
+      "examples": 91,
+      "noCounter": 2,
+      "additionalContracts": 1,
+      "observed": 92,
+      "declared": 94
+    },
+    "xmail": {
+      "examples": 89,
+      "observed": 89,
+      "declared": 89
+    },
+    "xmqtt": {
+      "examples": 160,
+      "additionalSuites": 55,
+      "additionalContracts": 12,
+      "equivalentZero": 1,
+      "observed": 227,
+      "declared": 228
+    },
+    "xoauth2": {
+      "examples": 26,
+      "additionalSuites": 1,
+      "observed": 27,
+      "declared": 27
+    },
+    "xpop3": {
+      "examples": 47,
+      "observed": 47,
+      "declared": 47
+    },
+    "xredis": {
+      "additionalContracts": 54,
+      "examples": 161,
+      "observed": 215,
+      "declared": 215
+    },
+    "xrpc": {
+      "examples": 63,
+      "observed": 63,
+      "declared": 63
+    },
+    "xrudp": {
+      "examples": 163,
+      "additionalContracts": 57,
+      "observed": 220,
+      "declared": 220
+    },
+    "xsmtp": {
+      "examples": 43,
+      "observed": 43,
+      "declared": 43
+    },
+    "xssh": {
+      "additionalContracts": 116,
+      "examples": 470,
+      "observed": 586,
+      "declared": 586
+    },
+    "xtp": {
+      "examples": 42,
+      "observed": 42,
+      "declared": 42
+    },
+    "xwork": {
+      "examples": 208,
+      "additionalSuites": 6,
+      "additionalContracts": 3,
+      "observed": 217,
+      "declared": 217
+    },
+    "xws": {
+      "examples": 63,
+      "additionalContracts": 5,
+      "observed": 68,
+      "declared": 68
+    },
+    "xws-client": {
+      "examples": 17,
+      "observed": 17,
+      "declared": 17
+    },
+    "xws-group": {
+      "examples": 38,
+      "observed": 38,
+      "declared": 38
+    },
+    "xws-server": {
+      "examples": 14,
+      "observed": 14,
+      "declared": 14
+    }
+  },
+  "addedBySuites": {
+    "xjwt": [
+      "xjwtEs256",
+      "xjwtRs256",
+      "xjwtRs384",
+      "xjwtRs512"
+    ],
+    "xmqtt": [
+      "xmqttClientConnectSessionAuth",
+      "xmqttClientConnectStoreAuth",
+      "xmqttClientDialAddressesAuth",
+      "xmqttClientDialAddressesSession",
+      "xmqttClientDialAddressesSessionAuth",
+      "xmqttClientDialAddressesStore",
+      "xmqttClientDialAddressesStoreAuth",
+      "xmqttClientDialAuth",
+      "xmqttClientDialSession",
+      "xmqttClientDialSessionAuth",
+      "xmqttClientDialStore",
+      "xmqttClientDialStoreAuth",
+      "xmqttClientDisconnect",
+      "xmqttClientInfo",
+      "xmqttClientReauthenticate",
+      "xmqttClientTlsConnectAuth",
+      "xmqttClientTlsConnectSession",
+      "xmqttClientTlsConnectSessionAuth",
+      "xmqttClientTlsConnectStore",
+      "xmqttClientTlsConnectStoreAuth",
+      "xmqttClientTlsDial",
+      "xmqttClientTlsDialAddresses",
+      "xmqttClientTlsDialAddressesAuth",
+      "xmqttClientTlsDialAddressesSession",
+      "xmqttClientTlsDialAddressesSessionAuth",
+      "xmqttClientTlsDialAddressesStore",
+      "xmqttClientTlsDialAddressesStoreAuth",
+      "xmqttClientTlsDialAuth",
+      "xmqttClientTlsDialSession",
+      "xmqttClientTlsDialSessionAuth",
+      "xmqttClientTlsDialStore",
+      "xmqttClientTlsDialStoreAuth",
+      "xmqttClientTlsTakeResume",
+      "xmqttClientUnsubscribe",
+      "xmqttClientUnsubscribeAsync",
+      "xmqttClientWsConnect",
+      "xmqttClientWsConnectUriStore",
+      "xmqttClientWsDial",
+      "xmqttClientWsDialAddresses",
+      "xmqttClientWssConnect",
+      "xmqttClientWssConnectUriStore",
+      "xmqttClientWssDial",
+      "xmqttClientWssDialAddresses",
+      "xmqttReconnectSubscribeIntent",
+      "xmqttReconnectUnsubscribeIntent",
+      "xmqttServerCreateAuth",
+      "xmqttServerEnableOutboundTransactions",
+      "xmqttServerEnableQos1Transactions",
+      "xmqttServerEnableRetainedTransactions",
+      "xmqttServerEnableSessionExpiryTransactions",
+      "xmqttServerEnableWillTransactions",
+      "xmqttServerSetSessionCommit",
+      "xmqttServerSetSessionReset",
+      "xmqttServerVisitTransactionRecipients",
+      "xmqttStoreSessionRestoreAssigned"
+    ],
+    "xoauth2": [
+      "xoauth2NonceConsume"
+    ],
+    "xwork": [
+      "xworkAgentFindMcpSelection",
+      "xworkAgentMcpSelection",
+      "xworkAgentRestoreMcpTool",
+      "xworkMcpClientCallTool",
+      "xworkMcpClientConnect",
+      "xworkMcpClientRefreshTools"
+    ]
+  },
+  "equivalentZero": {
+    "xhttp-server": [
+      "xrtHttpServerAny",
+      "xrtHttpServerDelete",
+      "xrtHttpServerGet",
+      "xrtHttpServerPatch",
+      "xrtHttpServerPost",
+      "xrtHttpServerPut",
+      "xrtHttpServerRoute",
+      "xrtHttpServerUse"
+    ],
+    "xmqtt": [
+      "xmqttServerCompleteSessionReset"
+    ]
+  },
+  "withoutSeparateCounters": {
+    "xacme": [
+      "xrtAcmeAccountConfigInit",
+      "xrtAcmeCleanupPending",
+      "xrtAcmeClientAccountPem",
+      "xrtAcmeClientCleanup",
+      "xrtAcmeClientConfigInit",
+      "xrtAcmeClientCreate",
+      "xrtAcmeClientDeactivate",
+      "xrtAcmeClientDestroy",
+      "xrtAcmeClientIssue",
+      "xrtAcmeClientIssueEx",
+      "xrtAcmeClientIssueStored",
+      "xrtAcmeClientRevoke",
+      "xrtAcmeClientRollover",
+      "xrtAcmeDnsAli",
+      "xrtAcmeDnsAliConfigInit",
+      "xrtAcmeDnsAliProviderUnit",
+      "xrtAcmeDnsAws",
+      "xrtAcmeDnsAwsConfigInit",
+      "xrtAcmeDnsAwsProviderUnit",
+      "xrtAcmeDnsCf",
+      "xrtAcmeDnsCfConfigInit",
+      "xrtAcmeDnsCfProviderUnit",
+      "xrtAcmeDnsHuawei",
+      "xrtAcmeDnsHuaweiConfigInit",
+      "xrtAcmeDnsHuaweiProviderUnit",
+      "xrtAcmeDnsProviderCount",
+      "xrtAcmeDnsProviderId",
+      "xrtAcmeDnsProviderValidate",
+      "xrtAcmeDnsTencent",
+      "xrtAcmeDnsTencentConfigInit",
+      "xrtAcmeDnsTencentProviderUnit",
+      "xrtAcmeGrantUnit",
+      "xrtAcmeObtain",
+      "xrtAcmeObtainConfigInit",
+      "xrtAcmeStoreListDomains",
+      "xrtAcmeStoreLoadAccount",
+      "xrtAcmeStoreLoadCert",
+      "xrtAcmeStoreLoadCertCa",
+      "xrtAcmeStoreLoadGrant",
+      "xrtAcmeStoreNeedRenew",
+      "xrtAcmeStoreSaveAccount",
+      "xrtAcmeStoreSaveCert",
+      "xrtAcmeStoreSaveGrant"
+    ],
+    "xllm-session": [
+      "xllmEstimateMessageTokens",
+      "xllmEstimateTextTokens"
+    ]
+  },
+  "notes": [
+    "The first hit in examples, contract programs or suites determines the category. Includes calls made internally.",
+    "Resident XACME is reported separately. Two XLLM-Session slots share XLLM implementations. No claim of exhaustive behavioral coverage."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "calls612/matched2.json": "e3753d7b489e2042dca5dd16542ff3c1f4cc260bd1e4a29473e9775cc5c4b058",
+    "calls612/matched2.txt": "ed22e78cae8b7e6d6cdde506cc0ea24f1f621d9cf687e81badf8c5fcb9623f2f",
+    "calls612/pipeline.py": "6cec2fc6b5f1cdc7c970244536987b8cd7d5026a1078fd644f5cc05c6c35c930",
+    "calls612/replay.py": "c34553b2ff934712fd655f7070bfa291007d31fdba012faa0a210b6946c6194c",
+    "calls612/replay1.json": "363b1a127d48542d23e23bbfe624fa5df2204a9b920fed5265f3b8de58c96b74",
+    "calls612/pins1.json": "0905e142398cfa4e327d2da9a2f6d4be9da90355e72298223b33293d6ef173be",
+    "calls612/preflight1.json": "66e300da9bbca3d58004142c1d6fd3953ea9379418184b759da5d41f909b45af",
+    "calls612/join1.json": "ee587f28787903be2268cde50175b08849582dd1782299e1fb4414d7f07a4048",
+    "calls612/suites1.txt": "4665dcbcc86934979c602c5684f6dcd108dad09bca40b3cb88b897ae5b399411",
+    "calls612/contracts1.txt": "906738f0ebd95df5e82c1c6080218fc0cbf667dfa7008995163a812195b11ec4",
+    "calls612/examples1.txt": "c785539f63e4afd4cb1c2a71defa1c8926a9a4dd09015de6f0faa7d5b6d2a6f2",
+    "profiles622/calls2/inputs.json": "ba0a92586a9f957db8ed27e9bf0cd82901b2244c6bd44b33f2dfa0e3946a7a87",
+    "profiles622/calls2/report.json": "857ea5f9ca0f7f63ab07f1712e7a63741bf0aebb9349c7d215ae3b0c87bc6dd7",
+    "match608/kit/report.json": "a5b396e2117a1d115cdf3abfb510226f1334a9857c52c2ed8f0514aaee53ddb3",
+    "match608/abi1.json": "e73956b2549437c30b79fc0d75d7041bca80d40a57d39aaeb9c9c8e23fea3df3",
+    "calls612/examples1/report.json": "38a51efc4584a1c885b5885699cbbcd0106d7ffc023c8d46510ebb76657224c0",
+    "calls612/contracts1/contracts.json": "bf3a7839a29aabd68688ba9cb839bc53360a55e20af96335b5b427916dd5c937",
+    "match608/src/dev/extlibs/xrt-integration/declarations.json": "7650814a044d46dfc31f459c9c607c4023e285f2eb01ed07ff973b11bc77bc74",
+    "calls612/instrumented/providers.json": "6878607527b592095192a8cc5174b15c825130599406feb8f831e977a378365d",
+    "calls612/suites1/suites.json": "af8ae3ed66a93e124ee08919d0fba45492f95f809ce50ee8d32775cf2e4eea34",
+    "match608/trace1.json": "77301e971cf737ba32baab3660b2a4b313e5ef1751fef41ad70c2675b1f77a88",
+    "calls612/examples1/xcron/counts.json": "251344cbe53d3ad7d695d195cb152deb0e76323394c142edd9418793442bfdfc",
+    "calls612/examples1/xhttp/counts.json": "14c0e80c6514909b6d65b5b8a064ba38c6ba6e1c7e137b8537f01e64a91309b3",
+    "calls612/examples1/xhttp-client/counts.json": "432ba7304523b36ed2762740fbdb11c09f00c54c7e5bb172c70aa6178d2595fc",
+    "calls612/examples1/xhttp-policy/counts.json": "d8addaa8679e2a77302a3fe0a968b57effa7c8e3c83f91725212a8c90b535808",
+    "calls612/examples1/xhttp-server/counts.json": "dc7233caf2843e4a41d8179dd5b9a707b20384884e28293b80bed2ba27dfb338",
+    "calls612/examples1/ximap/counts.json": "e246326dcd37db80c5cabb2e43908aa3307439edc4766472d15977022f6507ce",
+    "calls612/examples1/xjwt/counts.json": "b282d6daf401d9a734ef16639f48b9dfc27377fff32fbf9e57b4575763280b2f",
+    "calls612/examples1/xllm/counts.json": "5934877557e370eff29e842106504815061a01895f9db2ed060c5e04ba3fa316",
+    "calls612/examples1/xllm-session/counts.json": "1bd209f4ee264feb40ce29e9eddae30c5100f3b0730aa8e88404d9c648dc5046",
+    "calls612/examples1/xmail/counts.json": "60bf71618526f736838289756fdda8798418b34a50ebdb6a829f7ebf78deab37",
+    "calls612/examples1/xmqtt/counts.json": "e00f3f07d339a5959860528ad5507b61a559bde5c14bd9a0cd8b9fdffcff7a7f",
+    "calls612/examples1/xoauth2/counts.json": "7d749bd7e232d49af47dc93d99c5ff977a2f9365680307b1dc9be1bf6c3a9cb1",
+    "calls612/examples1/xpop3/counts.json": "120a7fb37a63e314087a47a0be1cdffc9f6b7037822c3512b38607034e9b8e6f",
+    "calls612/examples1/xredis/counts.json": "4af335ab9311ad391d94b6f5c26d71e8b6795303e2477259cfa0d48362374a84",
+    "calls612/examples1/xrpc/counts.json": "f3e7118d7a8cabf49f28d6c0d010512a9c596057c70f3fd96546a7810d0d1dc0",
+    "calls612/examples1/xrudp/counts.json": "3e7f8a38cf1ffda85d1739b1dea29f83fb9bf14e819d167839a592680ba950ce",
+    "calls612/examples1/xsmtp/counts.json": "4891963d9a2f086763cc39b9336e6be599bf89c4c24e7d6b3301b6add2713e0f",
+    "calls612/examples1/xssh/counts.json": "1ed506c488f2ab4a70e76b6be41a1421cd9e714b6cddbdf174f9cf69be10a415",
+    "calls612/examples1/xtp/counts.json": "32f36890fbf06104281c3354ebaa4d0fa270d42e2d8f3f1f15fb368ad282f43a",
+    "calls612/examples1/xwork/counts.json": "bcbcab9a99d374ec2cac2ffb766c1474bee8de16ff39feee4dcd3d1757c5262b",
+    "calls612/examples1/xws/counts.json": "e77c42c7d01467fc879ffc1c23b55c8606e072edeaf431d8c4eb94175ad94b49",
+    "calls612/examples1/xws-client/counts.json": "82350e11d6b83a2769585b3e03850b686eb36f14ab8dcdcdb3eca102148c195c",
+    "calls612/examples1/xws-group/counts.json": "0af566710db25d573a2384bb8d076a97a09b2eb95cbe45c9139ff2963b5cfd71",
+    "calls612/examples1/xws-server/counts.json": "aca65f83dc48687a281f1b495b5630b44745ec9684562cdb884d9db0c5c2d74c",
+    "calls612/contracts1/xcron/counts.json": "ac65a57909fb03112e569efa86ab5418ef8462e1b0d56b2bc6b3ade551e7335d",
+    "calls612/contracts1/xhttp/counts.json": "5aba6a2a4626d3f5939f67a8e0c898a635c7a78a1cba5c63714dd1f00cb2af82",
+    "calls612/contracts1/xhttp-client/counts.json": "e6179270bd5115ce30fd2d7ad3cb39271ecafe6e302878b98363746939019e75",
+    "calls612/contracts1/xhttp-policy/counts.json": "030ae360ce86974f68d6529eb4dac107c48f6dd7fc5066d164393b4d0f37c212",
+    "calls612/contracts1/xhttp-server/counts.json": "e7a2910abc2d49ae048ee7f2b1d622356e3163365287d82cbbc049bb8f8fb63a",
+    "calls612/contracts1/ximap/counts.json": "f915d93feb6197d550b486ed331d01ab12696f6bc4600166655dac712850ea51",
+    "calls612/contracts1/xllm/counts.json": "a076d852d7e839b1a850b3a8c61f8b7e238c0f6e0d418a9306829de9b308d7e4",
+    "calls612/contracts1/xllm-session/counts.json": "87f8faca042ae02a9942baa8e423f0def024f59a502c21caea5c8f078f87446f",
+    "calls612/contracts1/xmail/counts.json": "374b0c53263ec901347f38d39d340e29b4c57d12b5d6c438d8c88ba01eb209e9",
+    "calls612/contracts1/xmqtt/counts.json": "eca41f0126f982408bc9550ba6c6171be4ea0442c0c3569069f37429623c81df",
+    "calls612/contracts1/xpop3/counts.json": "f047ac251fd2ebe569073f5996bb19406771588e642090dc2fd2c375e611de7a",
+    "calls612/contracts1/xredis/counts.json": "9c3ac21f720b2b140639e0b387bb80c406068867070644eae3584000c22e2ba5",
+    "calls612/contracts1/xrpc/counts.json": "629858f7d55cb9b6690ea435dd13d11ab40bc1f83c2d3bcc35602e777a47285d",
+    "calls612/contracts1/xrudp/counts.json": "5b64e16b442dcc1478184003a43eb29ec3741d6673798bdfd656ff838e3f8869",
+    "calls612/contracts1/xsmtp/counts.json": "d7d8d9716f309859c37b172b82f1d101db43398632136dc908d7dc079851648e",
+    "calls612/contracts1/xssh/counts.json": "8090970ea551ecc578fe6a6ec1880f645008dcfa3c4c71723a71399d187925da",
+    "calls612/contracts1/xtp/counts.json": "7807b210e9682a090121871aa4b5f616b3ec27c76b9298dc4037dafcfd21420d",
+    "calls612/contracts1/xwork/counts.json": "746c231128c7017e0d4284e657e3d55eb348407d4b785a7b6294beb80c05eb30",
+    "calls612/contracts1/xws/counts.json": "af39ccbd15813ecbd2ad1dd11d51495c3ddb271794b57cf346f358d57c50b5c4",
+    "calls612/contracts1/xws-client/counts.json": "f42ae3ce7c4cf64cee210d60e0d895beec93da0b1dec50dc60d2bfb36e5e3a31",
+    "calls612/contracts1/xws-group/counts.json": "0abebfe6704b3932dde20ed7aa68604c0e731c12bf5e56217459e869edc6f04a",
+    "calls612/contracts1/xws-server/counts.json": "b4f8cd8622aa030f865c14106bc24ecf4834422c99648ee2c84742ae6205f48f",
+    "calls612/suites1/http/counts.json": "cc5f901da512c35eca9908bfe4b25bd6e642e87556af906845113f4488eca71c",
+    "calls612/suites1/http/run/report.json": "33f329a033b6beedfe2bf2913a0e116440187d6bb53ceafcfb316c82ab168172",
+    "calls612/suites1/jwt/counts.json": "6ab61cd53052e1638683d5fc68e4da09ed9da6ee8523b36ea869a95f25e0e3d1",
+    "calls612/suites1/jwt/run/checks.json": "a0035729f7365d9ecc64de91bce660604a2f7c864ef474ec32ee60f295fcf870",
+    "calls612/suites1/mqtt/counts.json": "a96bf91af40106c437cc64c79dc1460c6d7955a404f906cd9b45e3ca5a8c4427",
+    "calls612/suites1/mqtt/run/checks.json": "2552e16e316dc8116a2ed2e14a5d5109ea58cabda5975fa57324b9c530a5f577",
+    "calls612/suites1/oauth/counts.json": "d7951b8cea99a1ed43e76d8cf7b65b89793125ca9609d0bcbd8143f504dedd50",
+    "calls612/suites1/oauth/run/report.json": "c14d8dbc124ddb8358e570416079d29d5eb06cf4be324670b2ad63fd57aff74b",
+    "calls612/suites1/stdio/counts.json": "e4f0c441eb5d1cca8b4ba4d0d5218a91ccd8b96b8c920344231ee1f9f29bf257",
+    "calls612/suites1/stdio/run/report.json": "4f18c81d35ecc081b6a4154d03e4a63af25202ea58ebdfb825eb0b4ea7e07444",
+    "calls612/suites1/store/counts.json": "084de9cec8a62d6d467bb1f2fda178983896519ced3da28248f2ad6e11c7bc66",
+    "calls612/suites1/store/run/checks.json": "cfc216f9f29a22970436fee5b57500f0af77b80195923576f83d120c56e44714",
+    "calls612/instrument1.log": "ef3d98355c5341b48fa6986d93b9671f4855bf13547762321ed76a253254c31f",
+    "calls612/instrument1.err": "84da894d146b14039d33445b6dac0da16e34065e988f8693eed44f045c20980b",
+    "calls612/matchNext.py": "15b3d888b687532d6f6521069b464b240efbbbf7980c32c78d392699d81ad111",
+    "calls612/matched2.log": "31adc23cd5c4f99f6b17bd0532bb673f949f2fb1115093c5f456d714daa7e1af",
+    "profiles622/calls2.log": "ebd7cb7c902d8330f94cd822dc9cee65827124594b269782308355bf71e9cf54"
+  },
+  "base": "xrt-all-calls-892-20261228.json",
+  "baseSha256": "0856660ed580257e318306b0e3d81e76177e202b30efc6a9df0bae9d5ff56115",
+  "contractSources": 1022,
+  "sourceSha256": {}
+}
