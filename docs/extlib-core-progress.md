@@ -43,6 +43,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 [联调范例](../tools/fixtures/core_workflow.xl)用 SentencePiece 训练 BPE 分词器，调用 embeddings 查询词向量，由 libsvm 判断类别，用 vectordb、Faiss 和 hnswlib 交叉核对最近的饮品，最后用 dataframe 汇总订单。JIT 与独立 EXE 都输出 `奶茶 2 22.50`。
 
+[单程序导入测试](../dev/release-materials/provenance/core-preview-imports-win-x64-20261228.json)另用一个程序依次导入全部 59 个候选并输出 `combined`。第一次在 480 秒时停止，延长时限后 JIT 运行成功，用时 1,224.56 秒。该数字包含编译与加载，并受并行任务影响。此项只核实导入和启动，日常项目建议按需导入。
+
 保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work C:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
 
 ### 首批设计
