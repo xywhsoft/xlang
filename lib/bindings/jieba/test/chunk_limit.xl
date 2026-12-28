@@ -1,0 +1,63 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    int calls = 0
+    int caught = 0
+    auto reader = jieba.DictionaryInput(func() as bytes?
+        calls += 1
+        if calls == 1 then return b"\xe8" end
+        if calls == 2 then throw RuntimeError "Interrupted" end
+        if calls == 3 then return b"\x8b\xb9\r" end
+        if calls == 4 then return b"\n1234" end
+        if calls == 5 then return b"5" end
+        if calls == 6 then return b"" end
+        if calls == 7 then return b"6789\nabcde\n  #\n x\nab" end
+        if calls == 8 then return b"\0c" end
+        return null
+    end, 4)
+    try
+        reader.nextLine()
+    catch RuntimeError
+        caught += 1
+    end
+    assert (reader.nextLine(false) ?? "") == "苹\r" and calls == 4
+    try
+        reader.nextLine()
+    catch RangeError
+        caught += 1
+    end
+    assert calls == 5
+    try
+        reader.nextModelLine(model)
+    catch ValueError
+        caught += 1
+    end
+    try
+        reader.nextModelLine(model)
+    catch RangeError
+        caught += 1
+    end
+    assert calls == 7 and caught == 4
+    assert (reader.nextModelLine(model) ?? "") == "x" and calls == 7
+    assert (reader.nextLine() ?? "") == "ab\0c" and calls == 9
+    assert reader.nextLine() == null and reader.nextLine() == null and calls == 9
+    reader.close()
+    model.close()
+
+    int pulled = 0
+    auto endless = jieba.DictionaryInput(func() as bytes?
+        pulled += 1
+        assert pulled <= 3
+        return b"xx"
+    end, 4)
+    try
+        endless.nextLine()
+    catch RangeError
+        caught += 1
+    end
+    endless.close()
+    assert caught == 5 and pulled == 3
+    println("Jieba bounded chunks stop early and recover ok")
+end

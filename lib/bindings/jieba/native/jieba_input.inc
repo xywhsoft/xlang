@@ -5,6 +5,9 @@ struct JiebaInput {
     std::string line;
     std::string partial;
     bool chunks = false;
+    size_t limit = 0;
+    bool dropping = false;
+    bool failed = false;
 };
 
 XL_EXPORT void *xl_jieba_input_buffer(xbytesview source, int chunks)
@@ -24,8 +27,21 @@ XL_EXPORT void *xl_jieba_input_buffer(xbytesview source, int chunks)
 XL_EXPORT int xl_jieba_input_feed(void *handle, xbytesview source, int finished)
 {
     auto &input = *static_cast<JiebaInput *>(handle);
-    if (!input.chunks || !input.stream.eof() || (source.Size && !source.Data)) return 0;
+    if (input.failed || !input.chunks || !input.stream.eof() || (source.Size && !source.Data)) return 0;
     try {
+        // In bounded mode never concatenate chunks. The scanner owns the
+        // unfinished prefix and remembers whether it is skipping a long row.
+        if (input.limit) {
+            if (finished) {
+                if (source.Size) return 0;
+                input.chunks = false;
+            } else {
+                if (!source.Size) return 0;
+                input.buffer.str(std::string(reinterpret_cast<const char *>(source.Data), source.Size));
+                input.stream.clear();
+            }
+            return 1;
+        }
         if (finished) {
             if (source.Size) return 0;
             input.buffer.str(input.partial);
@@ -50,6 +66,7 @@ XL_EXPORT int xl_jieba_input_feed(void *handle, xbytesview source, int finished)
         input.partial.swap(suffix);
         return 1;
     } catch (...) {
+        if (input.limit) input.failed = true;
         return 0;
     }
 }
@@ -73,6 +90,9 @@ XL_EXPORT int xl_jieba_input_reset(void *handle)
     try {
         input.stream.clear();
         input.stream.seekg(0);
+        if (!input.stream.good()) return 0;
+        input.partial.clear();
+        input.dropping = input.failed = false;
         input.line.clear();
         return input.stream.good();
     } catch (...) {
@@ -93,6 +113,65 @@ XL_EXPORT int xl_jieba_input_next(void *handle, void *model, int strip_cr)
             input.line.pop_back();
         return 1;
     } catch (...) {
+        return -1;
+    }
+}
+
+// Return -2 as soon as the first excess byte is consumed. A retry skips
+// to the next LF, including across reader calls. No suffix may become a row.
+static int bounded_line(JiebaInput &input, Model *model, int strip_cr)
+{
+    using traits = std::char_traits<char>;
+    for (;;) {
+        auto c = input.stream.get();
+        if (traits::eq_int_type(c, traits::eof())) {
+            if (input.stream.bad() || !input.stream.eof()) return -1;
+            if (input.chunks || input.partial.empty()) return 0;
+        } else if (c != '\n') {
+            if (input.dropping) continue;
+            if (input.partial.size() == input.limit) {
+                input.partial.clear();
+                input.dropping = true;
+                return -2;
+            }
+            input.partial.push_back(traits::to_char_type(c));
+            continue;
+        }
+        if (input.dropping) {
+            input.dropping = false;
+            continue;
+        }
+        if (!model) {
+            input.line.swap(input.partial);
+            if (strip_cr && !input.line.empty() && input.line.back() == '\r')
+                input.line.pop_back();
+            return 1;
+        }
+        // Let the SDK trim and classify one complete, size-checked row.
+        std::stringbuf buffer(input.partial, std::ios::in);
+        std::ifstream row;
+        static_cast<std::istream &>(row).rdbuf(&buffer);
+        input.partial.clear();
+        bool accepted = (*model)->GetLine(row, input.line);
+        if (row.bad() || (!accepted && !row.eof())) return -1;
+        if (accepted) return 1;
+        input.line.clear();
+    }
+}
+
+XL_EXPORT int xl_jieba_input_bounded(void *handle, void *model, int strip_cr, size_t limit)
+{
+    auto &input = *static_cast<JiebaInput *>(handle);
+    if (!limit || input.failed || (input.limit && input.limit != limit)) return -1;
+    input.limit = limit;
+    input.line.clear();
+    try {
+        int status = bounded_line(input, static_cast<Model *>(model), strip_cr);
+        input.failed = status == -1;
+        return status;
+    } catch (...) {
+        // Never surface a suffix as a valid row after a failed allocation.
+        input.failed = true;
         return -1;
     }
 }

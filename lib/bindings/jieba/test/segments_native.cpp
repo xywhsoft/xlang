@@ -289,6 +289,64 @@ static void check_dictionary_views(const char *path, Dictionary *dict, Model *mo
     std::cout << "Dictionary view retention ok, constructor faults " << attempts << std::endl;
 }
 
+static xbytesview input_bytes(const std::string &text)
+{
+    return {reinterpret_cast<const unsigned char *>(text.data()), text.size()};
+}
+
+static void check_bounded_input(Model *model)
+{
+    // Warm up the streams before comparing live allocations.
+    const std::string text = " # skip\n  " + std::string(256, 'a') + "\nend\n";
+    size_t failures = 0;
+    for (size_t at = 0; at < 128; ++at) {
+        auto before = live_blocks;
+        auto *input = xl_jieba_input_buffer(input_bytes(text), 0);
+        assert(input);
+        injected = false;
+        fail_at = at;
+        auto code = xl_jieba_input_bounded(input, model, 1, 258);
+        fail_at = 0;
+        bool hit = injected;
+        if (hit) {
+            ++failures;
+            assert(code == -1 && xl_jieba_input_bounded(input, nullptr, 1, 258) == -1);
+            assert(xl_jieba_input_reset(input));
+            code = xl_jieba_input_bounded(input, model, 1, 258);
+        }
+        assert(code == 1 && static_cast<JiebaInput *>(input)->line == std::string(256, 'a'));
+        xl_jieba_input_close(input);
+        if (at) assert(before == live_blocks);
+        if (at && !hit) break;
+    }
+    assert(failures && failures < 127);
+
+    const std::string block(4096, 'x');
+    const auto before = live_blocks;
+    auto *stream = static_cast<JiebaInput *>(xl_jieba_input_buffer({}, 1));
+    assert(stream && xl_jieba_input_bounded(stream, nullptr, 1, 8) == 0);
+    for (int i = 0; i < 256; ++i) {
+        assert(xl_jieba_input_feed(stream, input_bytes(block), 0));
+        int code = xl_jieba_input_bounded(stream, nullptr, 1, 8);
+        if (!i) {
+            assert(code == -2 && stream->dropping);
+            code = xl_jieba_input_bounded(stream, nullptr, 1, 8);
+        }
+        assert(code == 0 && stream->partial.empty() && stream->partial.capacity() < block.size());
+    }
+    assert(xl_jieba_input_feed(stream, XRT_BYTES_LITERAL("tail\nok\n"), 0));
+    assert(xl_jieba_input_bounded(stream, nullptr, 1, 8) == 1 && stream->line == "ok");
+    assert(xl_jieba_input_bounded(stream, nullptr, 1, 8) == 0);
+    injected = false;
+    fail_at = 1;
+    assert(!xl_jieba_input_feed(stream, input_bytes(block), 0) && injected);
+    fail_at = 0;
+    assert(xl_jieba_input_bounded(stream, nullptr, 1, 8) == -1);
+    xl_jieba_input_close(stream);
+    assert(live_blocks == before);
+    std::cout << "Jieba bounded input 1 MiB, " << failures << " row failures ok\n";
+}
+
 static void check_input(const char *path)
 {
     injected = false;
@@ -332,6 +390,7 @@ int main(int argc, char **argv)
     auto *dict = xl_jieba_dict_open(argv[1], "", 1);
     auto *model = xl_jieba_model_open(argv[2]);
     assert(dict && model);
+    check_bounded_input(model);
     // A valid prefix must not mask binary suffixes, even in a model file.
     cppjieba::EmitProbMap entries;
     auto &live = **model;

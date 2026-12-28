@@ -6,6 +6,7 @@ extern "xl_jieba_input_open" @no_raise func _inputOpen(string path) as point
 extern "xl_jieba_input_close" @no_raise func _inputClose(point input)
 extern "xl_jieba_input_reset" @no_raise func _inputReset(point input) as c_int
 extern "xl_jieba_input_next" @no_raise func _inputNext(point input, point model, c_int stripCR) as c_int
+extern "xl_jieba_input_bounded" @no_raise func _inputBounded(point input, point model, c_int stripCR, c_size limit) as c_int
 extern "xl_jieba_input_value" @header("jieba_binding_abi.h") @no_raise @c_result("text_view") func _inputValue(point input) as string
 extern "xl_jieba_wide_path" @header("jieba_binding_abi.h") @no_raise @c_outputs(-1,1) func _widePath(string path) as (c_int,point)
 extern "xl_jieba_wide_count" @no_raise func _wideCount(point text) as c_size
@@ -18,21 +19,28 @@ export class DictionaryInput
 
     private InputReader? source
     private bool streaming
+    private int limit
     private bool busy
 
-    create(bytes data)
+    create(bytes data, int maxLineBytes=0)
+        if maxLineBytes < 0 then throw ValueError "Negative Jieba line byte limit" end
+        self.limit = maxLineBytes
         self.handle = _inputBuffer(data, 0)
         if self.handle == null then throw RuntimeError "Unable to copy Jieba input" end
     end
 
-    create(InputReader reader)
+    create(InputReader reader, int maxLineBytes=0)
+        if maxLineBytes < 0 then throw ValueError "Negative Jieba line byte limit" end
+        self.limit = maxLineBytes
         self.source = reader
         self.streaming = true
         self.handle = _inputBuffer(b"", 1)
         if self.handle == null then throw RuntimeError "Unable to allocate Jieba stream" end
     end
 
-    create(string path)
+    create(string path, int maxLineBytes=0)
+        if maxLineBytes < 0 then throw ValueError "Negative Jieba line byte limit" end
+        self.limit = maxLineBytes
         self.handle = _inputOpen(checkedPath(path))
         if self.handle == null then throw RuntimeError "Unable to open Jieba input" end
     end
@@ -63,7 +71,13 @@ export class DictionaryInput
                 // A reader may close the model. Recheck it after each call.
                 point owner = null
                 if model != null then owner = model._handle() end
-                auto result = _inputNext(input, owner, c_int(stripCR))
+                c_int result = 0
+                if self.limit > 0 then
+                    result = _inputBounded(input, owner, c_int(stripCR), c_size(self.limit))
+                    if result == -2 then throw RangeError "Jieba input line exceeds byte limit" end
+                else
+                    result = _inputNext(input, owner, c_int(stripCR))
+                end
                 if result < 0 then throw RuntimeError "Unable to read Jieba input" end
                 if result > 0 then return _inputValue(input) end
                 auto reader = self.source

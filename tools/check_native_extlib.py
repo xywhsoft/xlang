@@ -1115,6 +1115,10 @@ def main():
             cases.update({'test/chunk_input.xl': 'Jieba lazy chunks and buffered model input ok',
                           'test/chunk_errors.xl': 'Jieba reader retry and reentry ok',
                           'examples/import_terms.xl': 'Loaded 2 dispatch terms'})
+        if 'test/line_limit.xl' in metadata['coverage']['tests']:
+            cases.update({'test/line_limit.xl': 'Jieba line byte limits and model rewind ok',
+                          'test/chunk_limit.xl': 'Jieba bounded chunks stop early and recover ok',
+                          'examples/term_intake.xl': 'Supplier terms accepted 2, oversized 1'})
         if 'test/retained_dictionary.xl' in metadata['coverage']['tests']:
             cases.update({'test/retained_dictionary.xl': 'Jieba retained dictionary readers ok',
                           'test/retained_dictionary_errors.xl': 'Jieba file and shared view guards ok',

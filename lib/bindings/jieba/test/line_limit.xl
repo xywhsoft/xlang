@@ -1,0 +1,63 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    int rejected = 0
+    try
+        jieba.DictionaryInput(b"", -1)
+    catch ValueError
+        rejected += 1
+    end
+    auto copy = jieba.DictionaryInput(b"abc\r\nxyz\n\nA\0B\n1234", 3)
+    try
+        copy.nextLine()
+    catch RangeError
+        rejected += 1
+    end
+    assert (copy.nextLine() ?? "") == "xyz"
+    assert (copy.nextLine() ?? "EOF") == ""
+    auto kept = copy.nextLine()
+    try
+        copy.nextLine()
+    catch RangeError
+        rejected += 1
+    end
+    assert copy.nextLine() == null and copy.nextLine() == null
+    copy.rewind()
+    try
+        copy.nextLine(false)
+    catch RangeError
+        rejected += 1
+    end
+    copy.close()
+    assert (kept ?? "") == "A\0B"
+
+    // The first line fits on both platforms. Check the untrimmed size before
+    // accepting a model row and discard its suffix even on a plain read.
+    auto file = jieba.DictionaryInput(fixtures + "/词典-𠮷.utf8", 12)
+    try
+        file.nextModelLine(model)
+    catch RangeError
+        rejected += 1
+    end
+    assert (file.nextLine() ?? "") == "青\0空"
+    assert (file.nextModelLine(model) ?? "") == "最后一行"
+    assert file.nextModelLine(model) == null
+    file.rewind()
+    assert (file.nextLine() ?? "") == "  # header"
+    file.close()
+    auto comments = jieba.DictionaryInput(b"#long\n  #\n   \nx\r\ny", 3)
+    try
+        comments.nextModelLine(model)
+    catch RangeError
+        rejected += 1
+    end
+    assert (comments.nextModelLine(model) ?? "") == "x"
+    assert (comments.nextLine() ?? "") == "y"
+    assert comments.nextLine() == null
+    comments.close()
+    model.close()
+    assert rejected == 6
+    println("Jieba line byte limits and model rewind ok")
+end

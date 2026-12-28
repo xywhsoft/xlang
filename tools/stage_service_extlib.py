@@ -383,7 +383,7 @@ def main():
     spec = f'native/{bridge}'
     default_versions = {'freetype': '2.28.0', 'libusb': '2.21.1', 'pdf': '2.21.0', 'rabbitmq': '2.20.1',
                         'sciter': '2.44.0', 'webview': '2.16.0', 'mysql': '2.32.0', 'glad': '2.1.7',
-                        'imgui': '2.36.0', 'mongodb': '2.62.0', 'jieba': '2.19.0'}
+                        'imgui': '2.36.0', 'mongodb': '2.62.0', 'jieba': '2.20.0'}
     if args.name == 'glad' and glad_version == '4.6':
         default_versions['glad'] = ('2.16.0' if glad_profile == 'compatibility' else
                                     '2.7.6' if len(glad_extensions) == 619 else
@@ -436,6 +436,8 @@ def main():
                                               'examples/route_snapshot.xl',
                                               'test/retained_dictionary.xl', 'test/retained_dictionary_errors.xl',
                                               'examples/dispatch_terms.xl',
+                                              'test/line_limit.xl', 'test/chunk_limit.xl',
+                                              'examples/term_intake.xl',
                                               'test/word_edits.xl', 'examples/unit_labels.xl'))
     if args.name == 'mongodb':
         bson_spec = f'native/libbson2{mongo_suffix}'

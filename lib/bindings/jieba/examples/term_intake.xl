@@ -1,0 +1,41 @@
+import jieba
+
+// Import a supplier feed. The reader supplies fixed transport blocks and
+// oversized rows are rejected before they reach the live dictionary.
+func main(...)
+    string directory = env.get("XLANG_JIEBA_DICT") ?? ""
+    auto terms = jieba.Dictionary(directory + "/../examples/logistics.utf8")
+    int block = 0
+    auto feed = jieba.DictionaryInput(func() as bytes?
+        block += 1
+        if block == 1 then return string.bytes("生鲜专线 30 cold\n误填备注 80 ") end
+        if block == 2 then return string.bytes("this-tag-is-too-long") end
+        if block == 3 then return string.bytes("附加词 20 bad\n夜间") end
+        if block == 4 then return string.bytes("补给 15 night") end
+        return null
+    end, 24)
+    int loaded = 0
+    int rejected = 0
+    try
+        while true
+            string? row = null
+            try
+                row = feed.nextLine()
+            catch RangeError
+                rejected += 1
+                continue
+            end
+            if row == null then break end
+            terms.loadUserLine(row)
+            loaded += 1
+        end
+        assert loaded == 2 and rejected == 1
+        assert terms.lookupTag("生鲜专线") == "cold"
+        assert terms.lookupTag("夜间补给") == "night"
+        assert not terms.find("附加词") and not terms.find("误填备注")
+        println("Supplier terms accepted " + string(loaded) + ", oversized " + string(rejected))
+    finally
+        feed.close()
+        terms.close()
+    end
+end

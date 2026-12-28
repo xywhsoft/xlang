@@ -99,6 +99,7 @@ OFFLINE = {
     'jieba': {
         'cut': 'Jieba cut ok',
         'dictionary': 'Jieba dictionary example ok',
+        'term_intake': 'Supplier terms accepted 2, oversized 1',
         'dispatch_terms': 'Dispatch 冷链直送 express indexed',
         'unit_labels': 'A17 carton / B05 crate / C12 insulated',
         'scan_fields': 'A-17 005 units n v',

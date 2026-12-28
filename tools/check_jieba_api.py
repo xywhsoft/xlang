@@ -317,6 +317,8 @@ def main():
             raise ValueError('Missing range conversion or byte decoder')
         if 'test/chunk_input.xl' in cases and not {'xl_jieba_input_buffer', 'xl_jieba_input_feed'} <= names:
             raise ValueError('Missing buffered or streaming input bridge')
+        if 'test/line_limit.xl' in cases and 'xl_jieba_input_bounded' not in names:
+            raise ValueError('Missing bounded line reader')
         diagnostics = 'test/diagnostics.xl' in cases
         if diagnostics and not {'xl_jieba_debug_word', 'xl_jieba_debug_rune', 'xl_jieba_debug_keyword'} <= names:
             raise ValueError('Missing a diagnostic record formatter')
