@@ -9199,3 +9199,11 @@ GUI 共运行 36 次，包含每包一个代表范例、9 次接口专项和两�
 在 900 版 Windows 工具链上重新编译 8 个范例和 8 个测试，使用带计数的 XACME 常驻组件重链接。采集工具的 11 项测试通过，原始记录复验通过，核对了 235 个产物的摘要。逐程序比较上一次的 688 个计数，变化集中在 `test/registry.xl` 对服务商数量和标识的两项调用。
 
 含内部调用共观察到 42/43 个上游入口。回环签发过程进入 `xrtAcmeClientIssueEx` 两次。上游的 `xrtAcmeClientIssue` 是转调入口，单列为未命中。此次验证使用本机模拟服务，未向公网 CA 申请证书。
+
+## 2026-12-29 Windows 900 版 XHTTP-Client 链接与生命周期
+
+[临时客户端](../lib/bindings/xhttp-client/examples/scoped_request.xl) · [过期引用测试](../lib/bindings/xhttp-client/test/scoped_expiry.xl) · [链接和运行记录](../dev/release-materials/provenance/xrt-client900-linkage-20261229.json)
+
+在与 900 版试用包一致的隔离 SDK 上，23 个契约程序和 20 个范例分别通过自动、动态、静态三种模式的 JIT 和独立执行。再加上原生绑定负例的两次 JIT 和一次动态独立执行，共 131 次 JIT、130 次独立执行。负例确认了 ABI 和符号不匹配会被拒绝。
+
+独立复核 130 份编译输入和映像。200 个 SDK 文件与试用包清单逐项相符，此外还有 28 个测试文件、1 份本机 TLS 教学材料及 3 个系统文件。自动和静态构建使用归档库。44 个动态程序各加载 XHTTP、XHTTP-Policy 和 XHTTP-Client，核验了 132 份 DLL 副本。独立程序均不依赖 xlang 引擎动态库。

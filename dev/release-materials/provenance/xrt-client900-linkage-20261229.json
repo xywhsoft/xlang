@@ -1,0 +1,108 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial900-sync-20261229.json",
+  "verified": {
+    "archive": "e42412ea82e7b80828b4a55d78a833d7560e382ceff3e672fe88158fb8c8edb5",
+    "contracts": 23,
+    "dllCopies": 132,
+    "examples": 20,
+    "images": 130,
+    "inputs": {
+      "lesson": 1,
+      "sdk": 200,
+      "system": 3,
+      "tests": 28
+    },
+    "modes": {
+      "jit/auto": 44,
+      "jit/dynamic": 44,
+      "jit/static": 43,
+      "standalone/auto": 43,
+      "standalone/dynamic": 44,
+      "standalone/static": 43
+    },
+    "rejection": 1,
+    "sha256": "51dfcc2c70bd60b9bd93a315b631f6e5a3ec4e04342f9602b4f0e61c6c64d166"
+  },
+  "toolchain": {
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+  },
+  "providers": {
+    "xhttp": {
+      "dynamic": "95fcb44cb59bebbee94c13fbeeaad368718c5e7b39349163314654451c12231f",
+      "static": "b419c379f79b5b7e884bd93798a57fe4d3c92c25a76f5a1e764fce671b2a3bcf"
+    },
+    "xhttp-policy": {
+      "dynamic": "68c62aabe3aad82645657e8e2720485117c4d2d6f0584de61f4e64ddc25fa19d",
+      "static": "789eed168272324fc06d2626d2141b594d7660e7e3abb2d6dd2461da42102700"
+    },
+    "xhttp-client": {
+      "dynamic": "a5cd1ec22845c0637d7c31e46fbc53c1bebd2c9e9c6601bb9419226874be498f",
+      "static": "df97f5f4120269c8765a11e03b5d6e9962fad0be55c4e84df63f5e42740431e3"
+    }
+  },
+  "cases": {
+    "scoped_client": "xhttp-client scoped open, cleanup and rollback passed",
+    "scoped_expiry": "expired loan rejected",
+    "generated_retry": "xhttp-client generated PUT replay and one-shot upload passed",
+    "stream_call_contract": "xhttp-client HTTP/1 worker handoff, reuse, cancellation and rollback passed",
+    "resolver_contract": "xhttp-client resolver loan, interrupted visitor and rollback passed",
+    "borrow_contract": "xhttp-client scoped engine, worker, response and transport access passed",
+    "client_contract": "xhttp-client real loopback, pool, redirect and ownership passed",
+    "client_failures": "xhttp-client allocation rollback, cancellation and error causes passed",
+    "client_only_https": "xhttp-client standalone HTTPS started and cancelled",
+    "https_contract": "xhttp-client verified TLS, name rejection and session ticket reuse passed",
+    "client_suffix_contract": "xhttp-client retained suffix policy survives client shutdown",
+    "client_policy_contract": "xhttp-client proxy, cookies, response decoding and partitioned cache passed",
+    "retry_contract": "xhttp-client retry defaults, Retry-After and replay contract passed",
+    "retry_failures": "xhttp-client retry validation, allocation, transport and timer cancellation passed",
+    "sse_contract": "xhttp-client SSE reconnect, pause and callback lifetimes passed",
+    "sse_failures": "xhttp-client SSE callback errors, cancellation and allocation rollback passed",
+    "call_contract": "xhttp-client direct Call, streaming callbacks and response transfer passed",
+    "call_failures": "xhttp-client direct Call callback causes, cancellation and allocation rollback passed",
+    "call_async_body": "xhttp-client asynchronous request producer, framing and cancellation passed",
+    "upgrade_contract": "xhttp-client TCP and TLS Upgrade ownership, buffered bytes and raw I/O passed",
+    "upgrade_failures": "xhttp-client Upgrade slot occupancy, allocation rollback and abandoned transport cleanup passed",
+    "easy_contract": "xhttp-client direct convenience calls, bodies, proxy and token passed",
+    "easy_failures": "xhttp-client convenience validation and allocation rollback passed",
+    "scoped_request": "after scope 204",
+    "request_over_tunnel": "tunnel 200",
+    "pause_sse": "resumed 2",
+    "reconnect_sse": "reconnects 1 status 204",
+    "reuse_connection": "requests 2 opened 1 reused 1",
+    "follow_redirect": "redirects 1 here",
+    "send_binary_methods": "POST PATCH PUT 3",
+    "retain_client_policy": "cookies 1 cached 0",
+    "share_resolver": "two clients shared one resolver",
+    "inspect_http_engine": "HTTP workers 2",
+    "inspect_before_take": "status 200 format csv",
+    "get_over_loopback": "200 hello",
+    "cancel_pending_request": "request cancelled",
+    "reuse_cached_response": "200 cached",
+    "retry_get_over_loopback": "200 ready 1",
+    "receive_sse_over_loopback": "reading 21.5 7",
+    "stream_response_body": "streamed 9 hello sse",
+    "post_generated_body": "uploaded 7",
+    "upgrade_tcp_over_loopback": "buffered 3",
+    "post_over_loopback": "accepted 202",
+    "native_binding_contract": "xhttp-client provider rejected ABI and symbol mismatches"
+  },
+  "scope": "Installed in isolation. Includes native rejection with a C peer. DLL imports and copies checked independently. No default SDK writes.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "release700/regression.py": "05fefbf9f4406387c16f696c37180d8d9028987f77c447e8c43352a828e98615",
+    "release700/regression1.log": "55adee994abdd89657811eba6b428e8408556760838f8fab5eb8493c4690a669",
+    "release700/regression1/report.json": "51dfcc2c70bd60b9bd93a315b631f6e5a3ec4e04342f9602b4f0e61c6c64d166",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544",
+    "release700/ntrial1/inputs.json": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832",
+    "release700/ntrial1/trial.json": "92711a73d68cc8384e164f27e892c5cae87f4841544e2927e892d7f00b2269d2",
+    "release700/src/tools/check_xhttp_client.py": "1ebf5e51173ec8a15d4ff73b820cc92524a54c913931817c066804c903078126",
+    "release700/src/examples/learn/stdlib/21-tls/tls_lesson_identity.xl": "065ac2258efb219c7a2de85f7edb0474da5677d9b0cf98c01529f1924df96ed2",
+    "client713/verify.py": "30c5f45026d3d774d493366b5d91a144c0e360caf65cc6bb36d059a9531d5b5f",
+    "client713/check2-index.json": "4758f43ea1db956d24b4ec2f72dcf812ab8d62671cac408c469109bc0b297227",
+    "client713/check2-summary.json": "3e31ce1863926057797bc75151b53c7771113148d275f0552bb5b0829833da2b",
+    "client713/check2.log": "023eea4316cfb91df59eb21c509f43ef3f0d2396474663b95bbc4a4a14b09522"
+  },
+  "sourceSha256": {}
+}
