@@ -6,7 +6,7 @@
 
 ### Windows 892 试用版
 
-[Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xlang-xrt25-windows-x64-892-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xrt25-892.html) · [核验记录](#2026-12-28-windows-892-试用包) · [模型包迁移指南](xrt-model-4-migration.md)
+[Windows x64 原生试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xlang-xrt25-windows-x64-892-work4.zip) · [离线手册](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/reset596/xrt25-892.html) · [核验记录](#2026-12-28-windows-892-试用包) · [模块和迁移](#2026-12-28-windows-892-的模块和旧包迁移) · [模型包迁移指南](xrt-model-4-migration.md)
 
 [IDE 本机预览说明](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/README.md) · [可编辑的范例](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/editor597/preview/lessons) · [IDE 运行结果](#2026-12-28-windows-892-的-ide-预览)
 
@@ -7981,3 +7981,13 @@ Linux x86-64 虚拟机中，5 个范例和 7 个测试通过 JIT 和独立程序
 在 Windows 888 版上，25 个包的 888 个独立范例全部通过 JIT 和独立编译运行。每个程序的两份输出均与预期一致，未复用其他批次的运行结果。核对了每个程序的编译清单、独立程序摘要和运行包中的对应源码，共涉及 1,670 个开发包和运行包文件、3 个系统库。
 
 新增的 XHTTP 表单解码范例先输出 `space 32`，再输出 `sample 2 0 255`，保留了零字节和 255。使用配套归档检查工具另核对了手册、编译清单及全部 888 组运行输出。这是 Windows 试用包的验证记录，Linux 单独验收。
+
+## 2026-12-28 Windows 892 的模块和旧包迁移
+
+[模块与迁移核验](../dev/release-materials/provenance/xrt-upgrade-892-20261228.json) · [试用包和手册](#windows-892-试用版)
+
+892 版的 25 个包通过 3,352 个函数声明、5,375 个字段与 3,073 个常量的核对。联合导入程序通过 JIT 和独立运行。每个包各有静态及动态链接的消费模块，50 个模块均完成两次调用和实际卸载。XACME 的 14 个离线程序和本机证书流程复测了 42 个入口。XACME 的输入文件与 891 版一致。简写入口 `xrtAcmeClientIssue` 没有直接调用。
+
+在隔离副本中从 218 个包迁移到 224 个包。196 个包原样保留，8 个替换、11 个退役、3 个迁移依赖，另加 17 个。55 个教学程序、联合导入、6 个 HTTP 范例、4 个 C 程序及 4 对 xlang 和 C 程序均通过。迁移后的 Volc 客户端使用专用的本机回环验证环境，13 次运行均得到预期的成功和拒绝响应。
+
+旧 SDK 的 `xge_shape_ex` 仍要求 `_xge_native` 2.0.0、ABI 1，实际是 3.0.0、ABI 2。该问题已在输入中存在，保留了对应文件。正式安装目录未改动。

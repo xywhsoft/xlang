@@ -1,0 +1,226 @@
+{
+  "scope": "Windows x64 892. Clean staged SDK and legacy migration in separate directories. No global installation.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-trial892-20261228.json",
+  "runtimeSha256": "b56d282e94291d2416547a8335f9c49ce3d76230006ff207a7d50037808c3a26",
+  "declarations": {
+    "checked": {
+      "aliases": 161,
+      "callbackFields": 85,
+      "callbacks": 118,
+      "enumerators": 2372,
+      "fields": 5375,
+      "functions": 3352,
+      "inline": 42,
+      "macros": 704,
+      "records": 1190
+    },
+    "excluded": {}
+  },
+  "languageConstants": {
+    "functionMacros": 3,
+    "matched": 3073,
+    "missing": 0,
+    "otherExports": 271
+  },
+  "assertionsByPackage": {
+    "xacme": 38,
+    "xcron": 39,
+    "xhttp": 419,
+    "xhttp-client": 128,
+    "xhttp-policy": 255,
+    "xhttp-server": 118,
+    "ximap": 84,
+    "xjwt": 22,
+    "xllm": 122,
+    "xllm-session": 65,
+    "xmail": 74,
+    "xmqtt": 305,
+    "xoauth2": 14,
+    "xpop3": 27,
+    "xredis": 297,
+    "xrpc": 108,
+    "xrudp": 177,
+    "xsmtp": 28,
+    "xssh": 451,
+    "xtp": 72,
+    "xwork": 176,
+    "xws": 29,
+    "xws-client": 2,
+    "xws-group": 11,
+    "xws-server": 12
+  },
+  "paths": {
+    "declared": 3352,
+    "equivalent": 9,
+    "paths": 3296,
+    "resident": 43,
+    "shared": 4,
+    "untraced": 0
+  },
+  "combined": {
+    "imports": 25,
+    "staticArchives": 24,
+    "output": "xrt import check"
+  },
+  "shared": {
+    "passed": 25,
+    "linkages": [
+      "static",
+      "dynamic"
+    ],
+    "callsPerConsumer": 2,
+    "verifiedPhysicalUnload": true
+  },
+  "upgrade": {
+    "original": 218,
+    "total": 224,
+    "added": [
+      "xcron",
+      "xhttp-client",
+      "xhttp-policy",
+      "ximap",
+      "xjwt",
+      "xllm",
+      "xllm-session",
+      "xoauth2",
+      "xpop3",
+      "xrpc",
+      "xrudp",
+      "xsmtp",
+      "xtp",
+      "xwork",
+      "xws-client",
+      "xws-group",
+      "xws-server"
+    ],
+    "migrated": [
+      "volc.core",
+      "volc.phone",
+      "volc.sts"
+    ],
+    "replaced": [
+      "xacme",
+      "xhttp",
+      "xhttp-server",
+      "xmail",
+      "xmqtt",
+      "xredis",
+      "xssh",
+      "xws"
+    ],
+    "retired": [
+      "crontab",
+      "xhttp.body",
+      "xhttp.body_async",
+      "xhttp.body_codec",
+      "xhttp.body_decode",
+      "xhttp.body_file",
+      "xhttp.body_stream",
+      "xhttp.client",
+      "xhttp.form_data",
+      "xhttp.multipart",
+      "xhttp.protocol"
+    ],
+    "unrelatedDependencyIssues": [
+      {
+        "actual": {
+          "abiVersion": "2",
+          "version": "3.0.0"
+        },
+        "package": "xge_shape_ex",
+        "required": {
+          "abiVersion": "1",
+          "name": "_xge_native",
+          "version": "2.0.0"
+        }
+      }
+    ]
+  },
+  "preserved": 196,
+  "migrationChecks": {
+    "programs": 55,
+    "allImports": 25,
+    "httpExamples": 6,
+    "httpC": 4,
+    "pairs": 4
+  },
+  "residentXacme": {
+    "changedInputs": [],
+    "programs": 15,
+    "observed": 42,
+    "zero": [
+      "xrtAcmeClientIssue"
+    ]
+  },
+  "volc": {
+    "privateVerifier": true,
+    "runs": 13,
+    "actions": [
+      {
+        "action": "Read",
+        "status": 200,
+        "tls": "TLSv1.3"
+      },
+      {
+        "action": "Reject",
+        "status": 400,
+        "tls": "TLSv1.3"
+      }
+    ],
+    "manualDeployment": false
+  },
+  "notes": [
+    "Rebuilt XLLM-Session and XWORK for the 892 trial. The XACME inputs were identical to 891. Module and declaration tests do not establish full behavioral coverage or performance.",
+    "The unrelated XGE dependency issue in the input SDK is recorded and its bytes have been preserved."
+  ],
+  "sourceSha256": {},
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "reset596/volc.py": "f79f9e08d21ca280a57a15688a5baca9eccef1a3c8b45e9189426fbee3ee11ba",
+    "reset596/volc1/report.json": "e9075c53592f962a0956f485346730b3e821ec99476c0c1353bac0ebeae3beaa",
+    "reset596/volc1/inputs.json": "88b1680d51651d6d11896e5ba7c16b573c321c8afdd178b3b62a5b67b4e3cbee",
+    "reset596/volc1/dynamic/inputs.json": "a2a1ef0e3449a881141ad82bcb2e47e5ab5052c99ec66355b1018fe6e6aa7df4",
+    "reset596/upgrade2-stage.txt": "0042f4ae8d1ea2d08bcfb5897442f9a34d77ba798e08ccc55f2ea7d9a725e0c4",
+    "reset596/upgrade2-staged/report.json": "6b37b6ebbf7f4645b28bf621ffacb85e100d7b8456fd9f03c1146d9f2cac3ef4",
+    "reset596/stage/report.json": "7284902c383f6f90c152c441ae8c5d2250fb7226f2f597497770e43d2a956253",
+    "reset596/after.py": "e1b6229f20bb18029077c9fd0d4a18575c83d79fefa7bb04baeeaaea8c327cd8",
+    "reset596/upgrade2-staged/runtime/extlibs/volc.core/src/volc_core.xl": "08c1c41aca71761caf6279e856e39c7a8564211beb12ee1cb58f34b364ce5180",
+    "reset596/upgrade2-staged/runtime/extlibs/volc.core/xlang.package.json": "d795183f17d679a73ce745a9e58c21a164b49e332cb064d42a48880391902dc4",
+    "reset596/upgrade2-staged/runtime/extlibs/volc.core/x_volc_core_native.c": "8d97fb7cdb862c66e473ba17101f4e529ed9947253ab964c7b6be4690d42f7ec",
+    "reset596/src/tools/stage_xrt_volc.py": "611e0955c65163cdf5d4150e2611e9285161fbdcdfa620945a34d61c9827af2a",
+    "reset596/src/tools/test_stage_xrt_volc.py": "185864cee6758ccdfa2d3a308229b3d26b6ea1c535aec717a61bbb830add0c6e",
+    "reset596/src/tools/check_xrt_volc_transport.py": "7e00688b4b7740d33d4fc9288f168b99db5c02a76ade8ffa887c28d1d080f878",
+    "reset596/src/tools/stage_xrt_upgrade.py": "4d6c2a0599eccc6e70221e1e823a33557462dcb8cb0ef2680ae78a78e514fe24",
+    "reset596/src/test/xrt/volc_transport.xl": "ed4ac2471e6597122bf3f7d77cf225f761d3067a2a723275dcc64a9eae4f5bcc",
+    "reset596/src/test/xrt/volc_test_client.h": "b531bf13fbc5065d3b6faa51c108c817bdfffb2d4af9db17ec40772b71a9c401",
+    "guide593/acme1/inputs.json": "a46e1f1e00f2993c2ac069e62f8ca8a307b055411c0ecc23b51cfabee9e1b6a9",
+    "reset596/acme1.log": "fd0611adaf9dc57ca86642d07f954409289df5fa857ab9aceca2f8bcda90307b",
+    "reset596/acme1/report.json": "9178574a835af121658b9aa046f69aefadee0563a18eb581520b0355316e427a",
+    "reset596/acme1/inputs.json": "a46e1f1e00f2993c2ac069e62f8ca8a307b055411c0ecc23b51cfabee9e1b6a9",
+    "reset596/resident.py": "1aa9f94d1043864ff5e88252ff0250acf0d64e603144119db39b1dc6238590d1",
+    "reset596/kit/report.json": "ddcfe38f31af42253423803f69cfbbd5942d7c363cc3fcee2503db647a6962dc",
+    "reset596/checkall1.log": "a5a2e3817d39f671bdea70d3bcedb2279be8d7b2e450966c372fcc73b3669ebe",
+    "reset596/trace1.json": "33db944b09843b8de97853c6cb4a3e8792d7659a6b0424a7e44acb7c4b73587d",
+    "reset596/combined1/passed.json": "a460d85e3be97cc6f377bdf137f8e173c3ad0f039c414e3aa91f595ddd764d25",
+    "reset596/abi1.json": "35ce12ce9bcff9bec1f13b08ba67d9093571c097db19fecc1224d130d84cab3d",
+    "reset596/joint1/report.json": "68a5cf39bbca828239bba13c27c327403a7bfd3c3a0db06e590cffa72fbe40ff",
+    "reset596/abi1-check.log": "804e59bb92858f181a4babf151834d1e8067b3caf030c8444296bdd013d26102",
+    "reset596/joint1-check.log": "e058bcb051856e16b82899a818666cac742ec4d9c5ce20181dc401651aeae255",
+    "reset596/combined1-check.log": "9cfdf6d0a03b8146e7a52861ed745565003bf1ad18555d512934e5b7b22abde0",
+    "reset596/trace1-check.log": "37e3267bfe26603f4744418c0249b43d32908886ad50e6c2c48f82e27f4f5661",
+    "reset596/upgrade2.log": "9250417d2a275a6ebd97598cda31eaba5157aeb6d739a94e58ebbb1b95188309",
+    "reset596/upgrade2.txt": "74cf25a00dbac4bfc3026026e8361712b02c87b0463f21f5968972a40fac83eb",
+    "reset596/upgrade2/lessons.json": "9af2b4aa1f14dfe16d9fd8b8f29a32dcd7e90902d549f553d438dc39e2c3516a",
+    "reset596/upgrade2/combined.json": "693a589012bc9d8750e2cbfa54bac6c171e9b9c72281b1b662578c58565c13b5",
+    "reset596/upgrade2/host.json": "15d7ef0ba35a435a02ed5efcafb53a3f93f1a0c0b40e0d72784d0c3540d3347c",
+    "reset596/upgrade2/http/report.json": "12f9ad7b5ff1c4f965857fe3d0d6f2d5e1c3aeb5a4130bf633bed9dbc6813499",
+    "reset596/upgrade2/pairs/results.json": "08ce385452c1fb36dabe863aa0158b07c6eba30df00e629902d78bd3882f70d2",
+    "reset596/upgrade2/http-c/results.json": "598b83438600b7383f24ed061d24ee4742cc28f90245b4195163fb56337c1d54",
+    "reset596/review892.log": "94ab26bf67a8de9c96956fe53cf1ce93d91033a98559357c544a56d355a83c72",
+    "reset596/ntrial1/trial.json": "c5ddc6b0492a50d1b046533c69983c98e92e5c666b59d9bfbfad83c761c241c1",
+    "session595/unit2.log": "f40ceb346c2a57b882d43c01555d78a76cd34770e78910f5cf044528c8034640",
+    "session595/unit2.json": "aece308a5ec10af944fa7764bce6b7da0fb1ec6813e3b8a9261119b7c98d4aac",
+    "reset596/src/tools/check_xrt_upgrade.py": "ca872548c403dcff3475229c7288280bb143a32e5cca2258ebe454a2905dabb8"
+  }
+}
