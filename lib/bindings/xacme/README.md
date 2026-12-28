@@ -9,6 +9,8 @@
 
 [按名称查询](examples/find_provider.xl)使用 `DnsProvider.IndexOf(name)`。输入当前运行库内置服务商的完整标识，区分大小写。找到时返回从零开始的索引，找不到或输入为空时返回 `-1`。不会访问 DNS、读取凭据或调用自定义回调。索引随构建启用的服务商变化，请保存名称。使用此方法需要包含 `xl6AcmeProviderIndexV1` 的编译器和运行库。仍可用 `Count()` 和 `ProviderId(index)` 枚举服务商。
 
+查询时只借用名称的字节和长度，字符串变量和直接写入的字面量都能使用。内嵌零字节会参与比较，`"cf\0x"` 不会匹配 `"cf"`。如果名称不变且需要反复使用索引，可以在循环前查询一次。
+
 `Store.LoadCertCa` 返回 `string?`：没有 CA 溯源时是正常的 null，文件系统等
 真实错误仍通过异常传播；非空返回直接接管 XRT 分配。`test/provenance.xl`
 覆盖无溯源、已有溯源和读取错误，不需要 CA 或 DNS 服务。

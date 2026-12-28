@@ -78,14 +78,14 @@ def stage(name, root):
         shutil.copy2(manifest_file, staging)
         shutil.copy2(source / "README.md", staging)
         # XACME ships a compiler-resident provider. Its manifest names
-        # language sources only, and its pinned headers live in upstream/.
+        # language sources and a text-view adapter. The XRT headers live in upstream/.
         parts = ["src", "native", inputs, "examples"]
         if name == "xacme":
             declaration = product["declarationHeader"]
             if sha256(source / inputs / Path(declaration["path"]).name) != declaration["sha256"]:
                 raise ValueError("XACME declarations differ from the pinned XRT baseline")
             shutil.copy2(source / "api-map.json", staging)
-        else:
+        if name != "xacme" or "include" in manifest["artifact"].get("includeDirs", []):
             parts.append("include")
         for part in parts:
             shutil.copytree(source / part, staging / part, ignore=shutil.ignore_patterns(".gitattributes"))

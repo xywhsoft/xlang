@@ -9,6 +9,7 @@
     "xlSources": [
       "src/xacme.xl"
     ],
+    "includeDirs": ["include"],
     "xrtModules": []
   },
   "links": [],

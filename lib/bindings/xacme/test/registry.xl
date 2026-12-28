@@ -45,6 +45,9 @@ func checkLookup()
     string missing = "local-only"
     assert failAfter(0)
     try
+        assert p.DnsProvider.IndexOf("cf") == 1
+        assert p.DnsProvider.IndexOf("local-only") == -1
+        assert p.DnsProvider.IndexOf("cf\0x") == -1
         assert p.DnsProvider.IndexOf(known) == 4
         assert p.DnsProvider.IndexOf(missing) == -1
         assert not failureTriggered()

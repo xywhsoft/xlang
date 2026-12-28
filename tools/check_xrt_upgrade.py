@@ -98,7 +98,17 @@ def acme_runtime_symbols(root, artifact):
         r'(?:@\w+[ \t]+)*(?:func|get|set|create|destroy)\b')
     symbols = set()
     for path in sources:
-        symbols.update(declaration.findall(member(root, path).read_text(encoding="utf-8-sig")))
+        text = member(root, path).read_text(encoding="utf-8-sig")
+        symbols.update(declaration.findall(text))
+        # The inline adapter is compiled into the caller. Only its callee
+        # must be exported by the installed runtime.
+        if re.search(r'(?m)^\s*static\s+extern\s+"xlAcmeProviderIndex"', text):
+            if "include" not in artifact.get("includeDirs", []):
+                raise ValueError("missing XACME provider include directory")
+            header = member(root, "include/xacme_provider.h").read_text(encoding="utf-8-sig")
+            if not re.search(r'(?m)^extern\s+int64_t\s+xl6AcmeProviderIndexV1\s*\(xstrview\);', header):
+                raise ValueError("missing XACME provider lookup declaration")
+            symbols.add("xl6AcmeProviderIndexV1")
     if not symbols:
         raise ValueError("missing XACME resident declarations")
     return symbols

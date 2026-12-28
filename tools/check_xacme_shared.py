@@ -19,7 +19,7 @@ def verify(xl, out):
     for relative in ("upstream/source.json", "upstream/xacme.h"):
         if sha256(package / relative) != sha256(PACKAGE / relative):
             raise ValueError(f"the staged XACME package differs from the source input: {relative}")
-    for relative in ("xlang.package.json", "src/xacme.xl"):
+    for relative in ("xlang.package.json", "src/xacme.xl", "include/xacme_provider.h"):
         if (package / relative).read_text(encoding="utf-8") != (PACKAGE / relative).read_text(encoding="utf-8"):
             raise ValueError(f"the staged XACME package differs from the source input: {relative}")
 
@@ -31,8 +31,10 @@ def verify(xl, out):
     report = out / "shared-inputs.json"
     run([xl, "build", source, "--shared", "-o", library, "--input-report", report], out, env)
     inputs = json.loads(report.read_bytes())
-    files = {Path(row["path"]).resolve() for row in inputs["files"]}
-    if not inputs["complete"] or inputs.get("XLANG_PACKAGE_PATH") or package / "xlang.package.json" not in files:
+    files = {Path(row["path"]).resolve(): row["sha256"].lower() for row in inputs["files"]}
+    expected = [package / name for name in ("xlang.package.json", "src/xacme.xl", "include/xacme_provider.h")]
+    if (not inputs["complete"] or inputs.get("XLANG_PACKAGE_PATH")
+            or any(files.get(path) != sha256(path) for path in expected)):
         raise ValueError("the consumer module did not use the staged default XACME package")
     host = SHARED_HOST.replace("xjwt_delivery_check", "xacme_delivery_check")
     run([sys.executable, "-B", "-c", host, library], out, env)

@@ -45,7 +45,8 @@ def verify_package(package):
     # Only lessons ship with a source package. Keep regression programs in
     # the repository and check the selected package in each input report.
     lessons = [rel for rel in CASES if rel.startswith("examples/")]
-    for path in ("xlang.package.json", "api-map.json", "src/xacme.xl", "native/xacme_impl.c", *lessons):
+    for path in ("xlang.package.json", "api-map.json", "src/xacme.xl", "include/xacme_provider.h",
+                 "native/xacme_impl.c", *lessons):
         if (package / path).read_text(encoding="utf8") != (PACKAGE / path).read_text(encoding="utf8"):
             raise ValueError(f"stale XACME candidate {path}")
 
@@ -72,6 +73,8 @@ def check(xl, out, source, pairs, warm):
         if not info["complete"] or bool(info.get("XLANG_PACKAGE_PATH")) != source:
             raise ValueError("unexpected XACME package selection")
         required = [program, package / "xlang.package.json", package / "src/xacme.xl"]
+        if sidecars or program.name == "find_provider.xl" or program == PACKAGE / "test/registry.xl":
+            required.append(package / "include/xacme_provider.h")
         if sidecars:
             required += [program.parent / "reference.c", program.parent / "reference.h",
                          package / "upstream/xacme_decl.h"]

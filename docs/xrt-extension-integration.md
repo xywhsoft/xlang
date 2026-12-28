@@ -8162,3 +8162,20 @@ Windows 同一运行库对照中，直接在循环内写字符串字面量时，
 Linux x86-64 另在无外部网络的 QEMU 客户机中从默认安装和源码各运行 12 个程序，核对所有 JIT 和独立程序的输出、编译输入和产物摘要。共享模块先调用两次，再核对卸载。
 
 直接写入字面量的首版，每次查询比 C 多一次 XRT 分配。将同样的字符串放在循环外准备，命中和未命中各 7 对进程在首次调用和 128 次预热调用中都没有分配和重分配。两份测试的 C 代码相同。虚拟机耗时只用于同环境对照。以上记录只对应首版，未修改正式运行树。
+
+## 2026-12-28 XACME 借用名称字面量
+
+[Windows x64 试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view621/preview1/xlang-xacme-view-windows-x64.zip) · [Linux x86-64 试用包](E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view621/preview1/xlang-xacme-view-linux-x86_64.tar.gz) · [双平台记录](../dev/release-materials/provenance/xrt-acme-literals-20261228.json) · [查询范例](../lib/bindings/xacme/examples/find_provider.xl)
+
+`DnsProvider.IndexOf("cf")` 可以直接传入字面量。绑定借助[内联函数](../lib/bindings/xacme/include/xacme_provider.h)把字节地址和长度传给 `xl6AcmeProviderIndexV1`，调用结束后不持有名称。调用方式、返回类型、常驻入口和 XRT 均保持不变。升级检查会核对安装包的头文件与宿主导出。此前缺少常驻入口的运行库仍需要更新。
+
+与[首版](#2026-12-28-xacme-首版独立命令行包)对照，保留原来的查询循环和 C 参考代码。每种查询在每个平台各执行 7 对进程，每个进程先调用 1 次，再循环 128 次。逐对核对原始计数，两端命中和未命中均由每次多 1 次 XRT 分配降到 0 次，重分配也为 0 次。`ProviderId` 仍然需要为返回的字符串分配内存。
+
+| 平台与场景 | C 热调用中位数（微秒） | xlang 热调用中位数（微秒） |
+| --- | ---: | ---: |
+| Windows 命中 | 0.0539 | 0.0688 |
+| Windows 未命中 | 0.0703 | 0.0773 |
+| Linux 客户机 命中 | 0.7867 | 0.9206 |
+| Linux 客户机 未命中 | 1.0442 | 1.0650 |
+
+Linux 在无外部网络的 QEMU 客户机中运行，耗时只适合同环境比较。两个平台均从压缩包重新解压，核对全部 38 个文件，每端通过 8 个离线范例的 JIT 和独立 AOT。源码与默认导入另在 Windows 各跑 12 个程序，在 Linux 各跑 3 个注册表专项程序。两端均验证共享模块两次调用及卸载。Windows 另通过本地签发与回调生命周期回归。两个试用包都只带 XACME 扩展，未替换正式运行目录。

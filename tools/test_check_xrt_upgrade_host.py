@@ -91,6 +91,22 @@ class HostRequirementsTests(unittest.TestCase):
         host = check_host(self.sdk, self.packages, {"xacme"}, {})
         self.assertEqual(host["runtimeSymbols"][lookup], ["xacme"])
 
+    def test_inline_adapter_needs_the_host_lookup_and_its_header(self):
+        base = self.packages / "xacme"
+        (base / "include").mkdir(parents=True)
+        artifact = dict(xlSources=["provider.xl"], includeDirs=["include"])
+        (base / "provider.xl").write_text(
+            '    static extern "xlAcmeProviderIndex" @header("xacme_provider.h") '
+            '@no_raise @c_text_view(0) func IndexOf(string name) as int\n', encoding="utf8")
+        header = base / "include/xacme_provider.h"
+        header.write_text("extern int64_t xl6AcmeProviderIndexV1(xstrview);\n", encoding="utf8")
+        self.assertEqual(acme_runtime_symbols(base, artifact), {"xl6AcmeProviderIndexV1"})
+        with self.assertRaisesRegex(ValueError, "include directory"):
+            acme_runtime_symbols(base, dict(artifact, includeDirs=[]))
+        header.write_text("extern int64_t xl6AcmeProviderIndexV1(char*);\n", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "lookup declaration"):
+            acme_runtime_symbols(base, artifact)
+
     def test_acme_requires_readable_binding_declarations(self):
         base = self.packages / "xacme"
         base.mkdir()

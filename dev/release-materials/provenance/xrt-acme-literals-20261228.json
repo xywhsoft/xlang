@@ -1,0 +1,758 @@
+{
+  "scope": "The same resident lookup and public API with a synchronous C text view at the call site. Standalone Windows and Linux verification without changing XRT, the compiler or the shipped release.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "sourceBase": "5ee0e0c198034e7d3b77977cb952b1e68ba21ddd",
+  "baseline": "xrt-provider-index-20261228.json",
+  "packageSha256": "c152aae8e521a5c7eda050cc309ff1c121c38a86d8a4899fc2248ff3cc061b46",
+  "toolTests": 369,
+  "headerTests": 4,
+  "windows": {
+    "installed": {
+      "toolchain": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+        "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+      },
+      "package": "d814434efd980e4cf0f8e9e44275060f272a910264a392cf51a580194911bc81",
+      "source": "c152aae8e521a5c7eda050cc309ff1c121c38a86d8a4899fc2248ff3cc061b46"
+    },
+    "host": {
+      "previous": {
+        "librarySha256": "b662d751bd17358c2dcfdff7dd7fe6374d5a88f290128ff48843750368ae5110",
+        "packageSha256": "62f9d0a6953a62a62c78c90a64a40373fb2955e12055a2a55e22b2f6ee1e5600",
+        "symbols": [
+          "xl6AcmeAccountPemV1",
+          "xl6AcmeCleanupPendingV1",
+          "xl6AcmeCleanupV1",
+          "xl6AcmeClientControlV1",
+          "xl6AcmeClientCreateV1",
+          "xl6AcmeConfigCreateV1",
+          "xl6AcmeConfigEngineV1",
+          "xl6AcmeDropV1",
+          "xl6AcmeGrantRenewedV1",
+          "xl6AcmeGrantTakeV1",
+          "xl6AcmeIssueV1",
+          "xl6AcmeObtainV1",
+          "xl6AcmeProviderCallV1",
+          "xl6AcmeProviderCapsV1",
+          "xl6AcmeProviderCountV1",
+          "xl6AcmeProviderCreateV1",
+          "xl6AcmeProviderCustomV1",
+          "xl6AcmeProviderIdV1",
+          "xl6AcmeProviderRegistryIdV1",
+          "xl6AcmeProviderValidateV1",
+          "xl6AcmeStoreListDomainsV1",
+          "xl6AcmeStoreLoadV1",
+          "xl6AcmeStoreNeedRenewV1",
+          "xl6AcmeStoreSaveV1",
+          "xl6ForeignDataSnapshotV1",
+          "xrtAcmeStoreLoadAccount",
+          "xrtAcmeStoreLoadCert",
+          "xrtAcmeStoreLoadCertCa",
+          "xrtFree"
+        ]
+      },
+      "candidate": "d814434efd980e4cf0f8e9e44275060f272a910264a392cf51a580194911bc81",
+      "failure": "E:\\xlang-dev-materials\\xrt25\\01a28921-f065-7653-870c-594820d7d803\\reader603\\stage\\win_x64\\xl.dll missing runtime exports xl6AcmeProviderIndexV1 (xacme)",
+      "current": {
+        "platform": "win_x64",
+        "librarySha256": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "sdkXrtHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+        "nativePackages": 0,
+        "runtimeSymbols": {
+          "xl6AcmeAccountPemV1": [
+            "xacme"
+          ],
+          "xl6AcmeCleanupPendingV1": [
+            "xacme"
+          ],
+          "xl6AcmeCleanupV1": [
+            "xacme"
+          ],
+          "xl6AcmeClientControlV1": [
+            "xacme"
+          ],
+          "xl6AcmeClientCreateV1": [
+            "xacme"
+          ],
+          "xl6AcmeConfigCreateV1": [
+            "xacme"
+          ],
+          "xl6AcmeConfigEngineV1": [
+            "xacme"
+          ],
+          "xl6AcmeDropV1": [
+            "xacme"
+          ],
+          "xl6AcmeGrantRenewedV1": [
+            "xacme"
+          ],
+          "xl6AcmeGrantTakeV1": [
+            "xacme"
+          ],
+          "xl6AcmeIssueV1": [
+            "xacme"
+          ],
+          "xl6AcmeObtainV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderCallV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderCapsV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderCountV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderCreateV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderCustomV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderIdV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderIndexV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderRegistryIdV1": [
+            "xacme"
+          ],
+          "xl6AcmeProviderValidateV1": [
+            "xacme"
+          ],
+          "xl6AcmeStoreListDomainsV1": [
+            "xacme"
+          ],
+          "xl6AcmeStoreLoadV1": [
+            "xacme"
+          ],
+          "xl6AcmeStoreNeedRenewV1": [
+            "xacme"
+          ],
+          "xl6AcmeStoreSaveV1": [
+            "xacme"
+          ],
+          "xl6ForeignDataSnapshotV1": [
+            "xacme"
+          ],
+          "xrtAcmeStoreLoadAccount": [
+            "xacme"
+          ],
+          "xrtAcmeStoreLoadCert": [
+            "xacme"
+          ],
+          "xrtAcmeStoreLoadCertCa": [
+            "xacme"
+          ],
+          "xrtFree": [
+            "xacme"
+          ]
+        }
+      },
+      "linux": {
+        "librarySha256": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "functionExports": 12725,
+        "matched": [
+          "xl6AcmeAccountPemV1",
+          "xl6AcmeCleanupPendingV1",
+          "xl6AcmeCleanupV1",
+          "xl6AcmeClientControlV1",
+          "xl6AcmeClientCreateV1",
+          "xl6AcmeConfigCreateV1",
+          "xl6AcmeConfigEngineV1",
+          "xl6AcmeDropV1",
+          "xl6AcmeGrantRenewedV1",
+          "xl6AcmeGrantTakeV1",
+          "xl6AcmeIssueV1",
+          "xl6AcmeObtainV1",
+          "xl6AcmeProviderCallV1",
+          "xl6AcmeProviderCapsV1",
+          "xl6AcmeProviderCountV1",
+          "xl6AcmeProviderCreateV1",
+          "xl6AcmeProviderCustomV1",
+          "xl6AcmeProviderIdV1",
+          "xl6AcmeProviderIndexV1",
+          "xl6AcmeProviderRegistryIdV1",
+          "xl6AcmeProviderValidateV1",
+          "xl6AcmeStoreListDomainsV1",
+          "xl6AcmeStoreLoadV1",
+          "xl6AcmeStoreNeedRenewV1",
+          "xl6AcmeStoreSaveV1",
+          "xl6ForeignDataSnapshotV1",
+          "xrtAcmeStoreLoadAccount",
+          "xrtAcmeStoreLoadCert",
+          "xrtAcmeStoreLoadCertCa",
+          "xrtFree"
+        ]
+      }
+    },
+    "mockChecks": [
+      "inventory",
+      "native-contract",
+      "native-mock",
+      "independent-grant-pair",
+      "basic-jit",
+      "basic-aot-build",
+      "basic-aot",
+      "owned-jit",
+      "owned-aot-build",
+      "owned-aot",
+      "retirement-jit",
+      "retirement-aot-build",
+      "retirement-aot",
+      "flow-jit",
+      "flow-aot-build",
+      "flow-aot",
+      "provenance-jit",
+      "provenance-aot-build",
+      "provenance-aot",
+      "read_account-jit",
+      "read_account-aot-build",
+      "read_account-aot",
+      "native-compiler-version"
+    ],
+    "casesPerReport": {
+      "installed": 12,
+      "source": 12
+    },
+    "shared": {
+      "compilerVersion": "xlang 0.8.0 (0x00000800)",
+      "toolchainSha256": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+      },
+      "upstreamRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+      "packageManifestSha256": "d97ecd65ffd451d77d39aa6c2af6605540a08bdf44249c0be77b894bc0b50bbd",
+      "inputReportSha256": "62c4a758095b3d226755aff324ff91299a6888865bd836ef20b5125a1c089ae1",
+      "consumerSha256": "c2250c034d9ef159b9ba08bfa7b5f7f553a2ed9ec7e7c60ce8b5245a4f6f725a",
+      "driverSourceSha256": "21bd711042250ad3cc07773cee63ceabef0d7a99382944ebff9a937e07b72d35",
+      "passed": [
+        "default import",
+        "native host module init",
+        "two exported calls",
+        "checked unit",
+        "unload"
+      ]
+    },
+    "warm": {
+      "count": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.0054687916417606175,
+          "microsecondsRange": [
+            0.004687535692937672,
+            0.0054687916417606175
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.09374980436405167,
+          "microsecondsRange": [
+            0.07812514013494365,
+            0.09765653885551728
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "id": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.044531589082907885,
+          "microsecondsRange": [
+            0.041406565287616104,
+            0.04921912477584556
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.9187497198581696,
+          "microsecondsRange": [
+            0.7570311026938725,
+            1.1132810868730303
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "index": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.05390620572143234,
+          "microsecondsRange": [
+            0.049999925977317616,
+            0.060156253312015906
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.0687500687490683,
+          "microsecondsRange": [
+            0.06406253305613063,
+            0.07187509254436009
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "missing": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.07031212589936331,
+          "microsecondsRange": [
+            0.06250002115848474,
+            0.07734342943876982
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.0773438841861207,
+          "microsecondsRange": [
+            0.06953132469789125,
+            0.09062523531611077
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "benchmarkPairs": 7,
+    "warmIterations": 128,
+    "kitReplay": {
+      "scenarios": 4,
+      "pairs": 7,
+      "warm": 128,
+      "fields": [
+        "allocations",
+        "reallocations"
+      ],
+      "units": "integer totals per measured block",
+      "allColdMatch": 3,
+      "allWarmMatch": 3,
+      "allMatch": 3,
+      "benchmarkSha256": "840240673a5f749ad6783bb4b5a6126bcfd82438e5f77df0a9761b5fdd66e0a5",
+      "different": [
+        "xacme/resident/id"
+      ]
+    }
+  },
+  "linux": {
+    "casesPerReport": {
+      "lookup": 3,
+      "source": 3
+    },
+    "shared": {
+      "compilerVersion": "xlang 0.8.0 (0x00000800)",
+      "toolchainSha256": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29"
+      },
+      "upstreamRevision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+      "packageManifestSha256": "d97ecd65ffd451d77d39aa6c2af6605540a08bdf44249c0be77b894bc0b50bbd",
+      "inputReportSha256": "4becf01d5c56fb3957b1e9ac1271d3a166ffc53a50a8d10c145c498b527df3e0",
+      "consumerSha256": "d2fd618b78b54ce31374691a44cb03d018e0fff28994a59cf7e04bcf09d74ee1",
+      "driverSourceSha256": "21bd711042250ad3cc07773cee63ceabef0d7a99382944ebff9a937e07b72d35",
+      "passed": [
+        "default import",
+        "native host module init",
+        "two exported calls",
+        "checked unit",
+        "unload"
+      ]
+    },
+    "warm": {
+      "count": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.04892187455141084,
+          "microsecondsRange": [
+            0.04422656374458711,
+            0.09040625137402003
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.7919531253008927,
+          "microsecondsRange": [
+            0.6196015629456042,
+            0.909359375356189
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "id": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.34854687491758796,
+          "microsecondsRange": [
+            0.3083125008629395,
+            0.9019687503553087
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 6.0706718745251464,
+          "microsecondsRange": [
+            4.768703124824469,
+            1043.1685859373374
+          ],
+          "medianAllocations": 1.0,
+          "allocationRange": [
+            1.0,
+            1.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "index": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 0.7867109381720638,
+          "microsecondsRange": [
+            0.7751250006293731,
+            0.9301796879412905
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 0.9205546867008252,
+          "microsecondsRange": [
+            0.8444765615678307,
+            1.0277031261551883
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      },
+      "missing": {
+        "c": {
+          "samples": 7,
+          "medianMicroseconds": 1.0442265629961867,
+          "microsecondsRange": [
+            0.9368359368266965,
+            1.187773438715567
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        },
+        "xlang": {
+          "samples": 7,
+          "medianMicroseconds": 1.0649687496311344,
+          "microsecondsRange": [
+            0.9946015619988202,
+            9.126398436976046
+          ],
+          "medianAllocations": 0.0,
+          "allocationRange": [
+            0.0,
+            0.0
+          ],
+          "medianReallocations": 0.0
+        }
+      }
+    },
+    "benchmarkPairs": 7,
+    "warmIterations": 128,
+    "platform": "Linux x86_64 in offline QEMU TCG"
+  },
+  "archives": {
+    "linux-x86_64": {
+      "archive": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view621/preview1/xlang-xacme-view-linux-x86_64.tar.gz",
+      "sha256": "b540c0e8dc3fce1ec70453b4db4cab66c4853bff4ce58c7eddc40d3d3ecc0ad7",
+      "bytes": 26539972,
+      "files": 38,
+      "toolchain": {
+        "xl": "208d831dc93e7dd2eb9516f1ee03ed4f1c59feda58c092b8b9c8e3fa9b7fd1a4",
+        "libxl.so": "3214f4aea7bd7c09ac4c12c43ea82902b08b3375dcc2fdb61cb76c5feec2eba3",
+        "libxlc.so": "ef5f3923822f3a4e3411f246be7bbef0bfcd757c1610d2bdf0a970718515ab29"
+      },
+      "lessons": {
+        "examples/find_provider.xl": {
+          "program": "789505184fc7c469a8aef3835067d14ac31a05de66dd4465a8531b7399f60306",
+          "binary": "ba2e406a5333f466b09b5c56a634eccccdfa716f166269880b3c2f407c3aee8d",
+          "inputs": "3b415bbb0b26d587d178c4744b0b3170ffd237010fe690cd4873d31c98355bfa",
+          "stdout": "tencent 2\nlocal-only unavailable"
+        },
+        "examples/registry.xl": {
+          "program": "b7b23621c01e75cee98b4ec23a8f3069c071267a6ca1d03b6655c86ccd060f85",
+          "binary": "665c47ec77206ec69ec8ed60981cdede26e8fc16a84c833e138fd8bc9102c29b",
+          "inputs": "5864b7071f8a8ee559dfbc3bbe9cbd4cc4c2c22a4ab3dfc32866c9ecfa539982",
+          "stdout": "5\nali\ncf\ntencent\naws\nhuawei"
+        },
+        "examples/settings.xl": {
+          "program": "d7984b0893713535e248c81f6ad786986f6430c83b7cb107a1b1a2baf3f2f45d",
+          "binary": "5a988bd93bb685c0afe559c35d933a02fbe9a17a42ca7b902d6877827932cc72",
+          "inputs": "d807898f75ee8a8b2accaf80a167bd2f6d95bcf00dd8a96ca8161285abcc51e7",
+          "stdout": "30000 120000\ntrue"
+        },
+        "examples/local_callback.xl": {
+          "program": "497f3dc272540ea1ee59be65a9e5cd41442c14d806756ca3a0c847908a60af04",
+          "binary": "2ca6111aab17879d5d5f63d6bc999674522db696d3b9de68a34f41ac47124f7e",
+          "inputs": "753b935e42569551c4bc528b6324f5b1119acd1166cdb6968f1d6307bdfa8543",
+          "stdout": "true\nfalse"
+        },
+        "examples/propagation.xl": {
+          "program": "a4166b7357b930c97fbee0fed2877717019d076f912ef401315ee46b20224653",
+          "binary": "24df7933fd90d603d9798c91465bf5208668cfeae869fd3041a5c1efa7e4614f",
+          "inputs": "7a782bb205f5440664d0be6131ce51391babaf5c6bb8014c715b721b17040433",
+          "stdout": "true\ntrue"
+        },
+        "examples/cert_origin.xl": {
+          "program": "4ad510b80aff04da7cd921990eff0a033c211ff84660da6a3f3a72b4e271bf63",
+          "binary": "748242a9181d2d32cdc4d182209e89c9f85826d9f99cc278e972457e7ebaf608",
+          "inputs": "a69a6c928e38bf3359de11b4aabec9cbe0186a72809972cc6f686d422d961fdc",
+          "stdout": "unknown\nnew chain\nhttps://ca.example.test/directory"
+        },
+        "examples/update_grant.xl": {
+          "program": "53cb22c7e01ccd35166620a59d85f86205bd8ceca8a3956d5c65edc02d391e75",
+          "binary": "c9dc0ecd3957e7aaa9d496362e77235a0ebd769a6c5828d7e01dd72d616c8bab",
+          "inputs": "c19fd48be2ed83f872d75b074c896ca082980017ea5f06b47466a9ceb2d62b81",
+          "stdout": "chain 1\nchain 2\n*.example.test"
+        },
+        "examples/account_store.xl": {
+          "program": "7f486a75c3f9cf4561af87fd3698e3792aaddfb471fd03c9de5d23f2c1726a7c",
+          "binary": "40fb03ba6426c65493c24edb8366dc411c7150a06a4d82493ab526f99649e986",
+          "inputs": "516110407383d90d4788fae3bb7baeef1a122546dcaf73ca37eb23bea21d6a82",
+          "stdout": "true\ntrue"
+        }
+      }
+    },
+    "windows-x64": {
+      "archive": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/view621/preview1/xlang-xacme-view-windows-x64.zip",
+      "sha256": "60f8e859015d323078e36e40285435bfa7a946b2aa91d2b9e1799add0fe7541c",
+      "bytes": 27305578,
+      "files": 38,
+      "toolchain": {
+        "xl.exe": "874645e13ef85aacb40e8b07321dfd541a42bc08fa7da4325e5df1329b191771",
+        "xl.dll": "6e9d43746efdc540e1b01760896e941eb46d1dc75b480d9735042167b27fedf2",
+        "xlc.dll": "7b25b78db449e7c1526e3097fb4281d2250f601ee7c634446140d05e17bb425d"
+      },
+      "lessons": {
+        "examples/registry.xl": {
+          "program": "b7b23621c01e75cee98b4ec23a8f3069c071267a6ca1d03b6655c86ccd060f85",
+          "binary": "8f4a2d06a26838ddf5e1995716f0448243d65d7c8b659b6abb327bbd89f64f13",
+          "inputs": "63adc29fb1ec405ac825aa3adc44c7528eba135d4c839d5ef4558b1f4e0e6a87",
+          "stdout": "5\nali\ncf\ntencent\naws\nhuawei"
+        },
+        "examples/find_provider.xl": {
+          "program": "789505184fc7c469a8aef3835067d14ac31a05de66dd4465a8531b7399f60306",
+          "binary": "22d50192dde40ad85c3125015adc44abccd6409580564576fe03ce35bf17fb89",
+          "inputs": "bb2db80591675dd47eb361928bcaaf8019200bb9b189d112eddd323be0fe6182",
+          "stdout": "tencent 2\nlocal-only unavailable"
+        },
+        "examples/settings.xl": {
+          "program": "d7984b0893713535e248c81f6ad786986f6430c83b7cb107a1b1a2baf3f2f45d",
+          "binary": "bed7a32fcaf3ef7bec9c7ae3d2c94a19589a04a97c709ce0fbcd4b52d9f3acc2",
+          "inputs": "deb871175376085c23e93286a13a546ee3681214f318043c4ae5e44a6f9023ca",
+          "stdout": "30000 120000\ntrue"
+        },
+        "examples/local_callback.xl": {
+          "program": "497f3dc272540ea1ee59be65a9e5cd41442c14d806756ca3a0c847908a60af04",
+          "binary": "653c0da7e637b21a617f9a6162157dc62a442218865b51478698a03005935477",
+          "inputs": "8ec8486486da3835aaab089078f9679134947d6a6c7202a55fc325901f5e6a73",
+          "stdout": "true\nfalse"
+        },
+        "examples/propagation.xl": {
+          "program": "a4166b7357b930c97fbee0fed2877717019d076f912ef401315ee46b20224653",
+          "binary": "c0e483ea4126d05d0d3c94d896e8149a49656b78be4bcbfa31a51229490578b3",
+          "inputs": "16ba8399ad5b1357e6445f494860e22b9e1122942976da8abd36fd760a3216b3",
+          "stdout": "true\ntrue"
+        },
+        "examples/cert_origin.xl": {
+          "program": "4ad510b80aff04da7cd921990eff0a033c211ff84660da6a3f3a72b4e271bf63",
+          "binary": "9ba4fc47f1d9b5b29bbb650e4b5b1dfd0d37897a957c055b7fa6f6abcb3828cf",
+          "inputs": "41a70cb75fbc9449232058bc73f1e364ac8d665d125297ad5b479ccbfc349c04",
+          "stdout": "unknown\nnew chain\nhttps://ca.example.test/directory"
+        },
+        "examples/update_grant.xl": {
+          "program": "53cb22c7e01ccd35166620a59d85f86205bd8ceca8a3956d5c65edc02d391e75",
+          "binary": "a9eb5b810b18e4c6f8652f8e8250f129b4ebc9dc5369134a31f579c3231bdfca",
+          "inputs": "d1a6a60ee16819fb9f3c8d1b6b56f7a0c54663fc0a64161c01e1605537b10b86",
+          "stdout": "chain 1\nchain 2\n*.example.test"
+        },
+        "examples/account_store.xl": {
+          "program": "7f486a75c3f9cf4561af87fd3698e3792aaddfb471fd03c9de5d23f2c1726a7c",
+          "binary": "39f67b7bf2e28c41e7d994be55bf9173443a7c391cbfa23300c209088ed8bcea",
+          "inputs": "55273495a102fcdecbb7c10419254290dc0624f81bade22389dd9cad8b532ddf",
+          "stdout": "true\ntrue"
+        }
+      }
+    }
+  },
+  "notes": [
+    "Same benchmark text and C reference as dd5e46329. The literal calls now use C text views with the same runtime export. No changes to the upstream library or the exposed string and signed index types.",
+    "Each cold call and each warm block of 128 calls across all 7 process pairs had zero XRT allocations and reallocations on lookup hits and misses. This does not prove speed parity. ProviderId still allocates.",
+    "All 8 offline lessons were executed with JIT and standalone AOT from each freshly extracted preview. The Windows repeat saved the outputs again in a Unicode working directory.",
+    "On the Windows kit, 12 unchanged XACME files originally differed only by line endings. Their prior bytes were retained. Actual SDK binaries and the other 24 packages are identical to the first 895 candidate."
+  ],
+  "evidenceRoot": "E:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "view619/qa.py": "97aba85b2e0f7caf4ab29bcccf03094ba0805014e96632a433fffdd57c2c0863",
+    "view619/qa1.log": "8cb8378fae1a43cde7ec6831bd9e1d558e68921f35d3201c23c5041c0e52c0d0",
+    "view619/qa1/audit.json": "ee87ab5e91b911582085e57af5624e5e2b85cb3f11e73b5bb71004b17455bbbd",
+    "view619/qa1/find_provider.txt": "254047117d9362b13aa0b922ad14262b5ac30db5d9eb5d1f3cc2c8288f7fa744",
+    "view619/qa1/registry.txt": "187ddee91d998d41120b65f8d8d116011eeeb48d35f67c37e6c1c24d64de9e87",
+    "view619/qa1/pin.json": "ba1560bb7ac7be7422b69fe2e00bbfe98bb04b490b98df8c40857b1658e5562c",
+    "view619/qa1/mock/result.json": "e649c2860599e5e050608faa614b4303f74c5544f862dcebd94ad19d2b3257af",
+    "view619/qa1/mock.txt": "67d0192df7622a23c6f6dd6ac736b06dd5b77273b0334ab91d16a9a3dc02e31b",
+    "view619/tests1.log": "a76fc8060516991c7615c2da02e072d14c408cf794ac233eb7a019d7b05b3423",
+    "view619/tests1-audit.json": "ee87ab5e91b911582085e57af5624e5e2b85cb3f11e73b5bb71004b17455bbbd",
+    "view619/tests1.json": "d58e8f5dc8bb690b2ec4373b90627ea09d9f970242a277b1131d84d6a3ab21b1",
+    "view619/tests1.err": "38af64269a16c8f76fb79f3a5a5ccbc49ed3218843f93776773ccb5660a676be",
+    "view619/unit.py": "2e6c3aa9ac5775eed26bcad45d72142610dde0ebebc0dd1749c30bde9ff675e6",
+    "view619/host1.log": "a07b2e816adfa6c695564c3df8a504c32a451cf9601360d39439f6c805a0f25e",
+    "view619/host1.json": "f9daf94b019d2739cebfc4efe3423b52482093e1bc8ab02bb54111e4dfff6880",
+    "view619/verify.py": "80e4f0d1d215e14f1b5f09e7aee26e1fdc16368f92c071046d8ac8282bd6baee",
+    "view619/editor2.log": "a563111c2d785c36ad4d49daeb8f43b33df0a9dbe8cff76f758eea52b09a6e17",
+    "view619/editor2/0/transcript.json": "71776bfdcddd41227802569ee530b8b7b4bf2755b90ac2a1e845fad912ddb74a",
+    "view619/survey2.py": "f9a04f5c85cbd322dc8a26a38e7d6d6b2a336fc54309fb2b7952c42258a8ee2a",
+    "view619/inputs.json": "492903dbef495d06506bb4661e789c540bf8cbb2e043adb9d17682361b6d4e3b",
+    "view619/archive.json": "2746fb98d2d5ce5bd6d0c8cd7162c49b273114f7756b77dd12eea34a72144848",
+    "view619/kit4/report.json": "1c40badc4321fb85405177e1aeae4c9798ec59c248551487e20243712bb337ea",
+    "view619/kit4/line-endings.json": "82c3a2f9a6fab2e0385c6f63609a2570f9653626acd1410517c995081ad48f1d",
+    "view619/pilot/collect.json": "915130c16ab325cc9937234049c13b0f3a1b8e22515354e3b5ec2325d52079e6",
+    "view619/pilot/verify.json": "915130c16ab325cc9937234049c13b0f3a1b8e22515354e3b5ec2325d52079e6",
+    "view619/pilot/inputs.json": "79d26ea0ae3d722d0d3d8e16d8f74057d7a4a160f6698234cb1f376039dbb0ba",
+    "view619/pilot/bench/report.json": "840240673a5f749ad6783bb4b5a6126bcfd82438e5f77df0a9761b5fdd66e0a5",
+    "view619/kit4.log": "987c0eed8148d745b19a7e4995b6b71a3d52a2e7a96f5bad8715eeb58be43788",
+    "view619/assemble.py": "f261c7218e3cc7d82982d48d01260ef85ba91dbd4a152744d93bd5c1c72dd99b",
+    "view619/qa1/installed/report.json": "8aef7e4045f150e8f1aa7d7320116c80eb777472c7120779c3c9b1cd74054861",
+    "view619/qa1/source/report.json": "acaa4fa6958cce980a9de820648f95d97877430c0e73f5fc54d1f8be5efeb585",
+    "view619/qa1/shared/checks.json": "7e35d2d18bb81ee872c0ccfacc3af00ef5ec64a415e918e8c165fb3d3beb5515",
+    "view619/qa1/installed/bench/count.jsonl": "e99b012382b7d544152d7c80583d8249a49d4be906af43936fe5a59960973c35",
+    "view619/qa1/installed/bench/id.jsonl": "8d1584e6ee50f9d92b132d0125117019cf1831e6eded2f30bcb364cd7d17970e",
+    "view619/qa1/installed/bench/index.jsonl": "bcf4d094118e944315f5ee6cf3c1b22a95501d002ce362d1fa644b90d9b818cb",
+    "view619/qa1/installed/bench/missing.jsonl": "69352b8f94ef130d2699e0e6173a780665e4c6d7b7adaf2c07eab290abe15d84",
+    "view619/pilot/bench/xacme/resident/index/samples.jsonl": "d8adff0b1eb28262070b5b79fa3c439822ce08df492ba581f7e821f2fa344d10",
+    "view619/pilot/bench/xacme/resident/index/report.json": "7d88191329418777129300207c51d5e231ce63718d46371d30b24be58e4c7b91",
+    "view619/pilot/bench/xacme/resident/missing/samples.jsonl": "69d2d75c6ea8dbd500c58a306706287690b51a0d5084a1649f77f43f0e51072a",
+    "view619/pilot/bench/xacme/resident/missing/report.json": "325221d386b573b070a693ff77a69a21a7339be2c4c717317534c28e0fba12fe",
+    "pass25e-453/reports/lookup/report.json": "9d1f77565b2c0e00716ac70d9a6a5098b6b60fb3a4846e9d769eaba395606a65",
+    "pass25e-453/reports/source/report.json": "20240ed0d4ab2d0086498ae833ffa8533d8fa7d9c99f3095df4529604736e497",
+    "pass25e-453/reports/shared/checks.json": "1d484e9a836c6896ee4da146c62d9eccd9f6bbe23c65247fb31c793be21bbc98",
+    "pass25e-453/reports/benchmark/bench/count.jsonl": "e6615db5da4e64bb9cae3bc43922a054722258140489e39bcd5f4a6827894e1e",
+    "pass25e-453/reports/benchmark/bench/id.jsonl": "495995dbea446a3b3f183499ab0316918f0332a37109efcd1c8b3253dced9d3a",
+    "pass25e-453/reports/benchmark/bench/index.jsonl": "49d031325f3f9b43ba0c27845aa80279b47adf98ee23ef963489ebd38f259f3d",
+    "pass25e-453/reports/benchmark/bench/missing.jsonl": "d912f7f8f60e3f53e1301588c6bad40d3e9679667ab1a66f6ab8f866547db49d",
+    "pass25e-453/index1.log": "3a332279be69f76e79e7fc5df15beb1ab255c3a3313c5fa4c07bbdcd746c7bc8",
+    "pass25e-453/qualify.py": "ee22cc5ef1183c9080547fb7037fead6be4d2c89413c4954d9ad17bc0ff00440",
+    "pass25e-453/vm.log": "5d8ac9d6e5ef1a99f309adb8ac1d572311e75f40e6ab525a06e74cf606f1fb2a",
+    "pass25e-453/verify.py": "48922cbe0d5e898da8c24aba409a3b58c610a57beb4cdf0c6b8d48b0747dc9d5",
+    "pass25e-453/pinned.json": "760eefd18709eefa7b4ef4ab9cc606c59e3e2fa50a550348363fb38ab6d7513b",
+    "pass25e-453/reports.tar.gz": "0a35c59826438121236aadb1cd4f99fcc248b5cd54f0993bd6f1e4d3fe6b4617",
+    "pass25e-453/reports/benchmark/report.json": "3912ff3a610cd6e28dc772ce57a7dde971aaf84462c6dff059ebf7b546aceca3",
+    "pass25e-453/image-local.py": "e887f478c76bcafe5714796ae3124e310d71b2a4cff4f9bb9243927cb274ab37",
+    "pass25e-453/boot-local.py": "2ec8087117275dfa8f0ebfd3443b0a1a5d17ead8850e8fad3f412100a79d76a8",
+    "view621/pack.py": "5a68d4cb7a56d0f607bd7a2f17f3061b3627dbf1ddce1d870b041f32c0c7ed56",
+    "view621/verify.py": "8295d8e3608bad57911c18544cf067cd05f0c3bdd8eb3f15bfe6f0c26bdc47c0",
+    "view621/preview1.log": "2f160ab3908335a163bac2ea2628d223bc0a864e5238869d97fb42b7114b30e6",
+    "view621/preview1/archives.json": "a85ff82476486d51774ae21f850883b8598c638568dd1fec702e877b077c283f",
+    "view621/check1/proof.json": "da0daf002cd9ac49e845ab840c23259ce81994817b695b83f5822a726fd01c65",
+    "view621/repeat1.log": "a8d6fddf167aa269617ab303595b113dde4e96e4f41965b669b8071bc57c3508",
+    "pass25e-454/check1.log": "38bdbdc736eca77adeb1be76e9afc576271b1305697f5c56164c036336752d3a",
+    "pass25e-454/vm.log": "1d617c1586e66fb0f2ca63209137a213d93ad553a592741f3ff69043a7cf7756",
+    "pass25e-454/pinned.json": "afff8e7aedfdc3c8a6bd19ca694f87a860bd25b82633c7ae348a65f08e294745",
+    "pass25e-454/qualify.py": "b33f4217c6366f0a3e6aee480ce683f8f133714f83543632231e737cea3a8064",
+    "pass25e-454/image-local.py": "e887f478c76bcafe5714796ae3124e310d71b2a4cff4f9bb9243927cb274ab37",
+    "pass25e-454/boot-local.py": "2ec8087117275dfa8f0ebfd3443b0a1a5d17ead8850e8fad3f412100a79d76a8",
+    "pass25e-454/start": "c149ea0fbadb51bea64106eacac29c5672177f327c28a2f96427f0d009862620",
+    "view621/preview1/xlang-xacme-view-linux-x86_64.tar.gz": "b540c0e8dc3fce1ec70453b4db4cab66c4853bff4ce58c7eddc40d3d3ecc0ad7",
+    "view621/preview1/xlang-xacme-view-linux-x86_64.json": "fcb28c4e6cd0d20ba3587f4338609f6b6758262629240fb62cccc2116cf49833",
+    "view621/preview1/xlang-xacme-view-windows-x64.zip": "60f8e859015d323078e36e40285435bfa7a946b2aa91d2b9e1799add0fe7541c",
+    "view621/preview1/xlang-xacme-view-windows-x64.json": "eb154a6dade82aad0b1f994dbef65c8a5d5785d7b27b82130bddbebb793443fd",
+    "view621/repeat.py": "4d61a321ccda4b93a414883e1778482ea77c710e4e54b00a84379d2dc0fbde8d",
+    "view621/extract.py": "1ae2d572d4911f9c8f9107f57a5bec5a6f57817b2c0b2d6640c0e6c802408788"
+  },
+  "sourceSha256": {
+    "lib/bindings/xacme/src/xacme.xl": "f644c83bb5a5956fda4b66dcde8cd038c43265480bc92754246d25380f31a1eb",
+    "lib/bindings/xacme/xlang.package.json": "d97ecd65ffd451d77d39aa6c2af6605540a08bdf44249c0be77b894bc0b50bbd",
+    "lib/bindings/xacme/include/xacme_provider.h": "19a6a0f1ae254213dfab027685ba7afed4637f8fff4d35f0af624ca8f516958a",
+    "lib/bindings/xacme/test/registry.xl": "4a9498aa3e206a60533a8e27a49f58215d55b251353dab9840eb37c8d36610ff",
+    "lib/bindings/xacme/README.md": "f8e522fa66ac1f0cfa33f5d7a403b22018b9051da227ed7f79752ef74767ffb0",
+    "tools/stage_xrt_source_package.py": "a85faeedaac12e72b87400b687ce90bf5e398fb9312f65be368606287ab768a8",
+    "tools/check_xacme_offline.py": "2a68091d7dfeb3611eda8bac0a347c2af2657bc283fa4056b45d2e387dad0872",
+    "tools/check_xacme_shared.py": "57a0e65c18aaf90a88b8b5866535329f81ebe16844d629bde0a9fcd476b868f6",
+    "tools/check_xrt_upgrade.py": "4b97887bd664f6e15b3f86403a812f296b7783d5f25ba1ac15cce905032c74a6",
+    "tools/test_check_xrt_upgrade_host.py": "76a3b71781968d583cbd9004aba5d403e9266f1504f6ca2c1931b3798d0d9f59",
+    "dev/extlibs/portable.lock.json": "38a828051730a924eea6ca95e16292ad9ce9fcff83348db64c28aef1333243ab"
+  }
+}
