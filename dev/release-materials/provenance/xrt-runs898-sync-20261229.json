@@ -1,0 +1,101 @@
+{
+  "scope": "Windows 898. Separate JIT and standalone verification of all reviewed programs.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "archive": "xlang-xrt25-windows-x64-898-sync.zip",
+  "trial": "xrt-trial898-sync-20261228.json",
+  "stageSha256": "e609723f6d99ccc0f2693278890ce967fb747c16fe1cf13904040b9d6009a2bf",
+  "counts": {
+    "xacme": 9,
+    "xcron": 12,
+    "xhttp": 99,
+    "xhttp-client": 19,
+    "xhttp-policy": 25,
+    "xhttp-server": 51,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 57,
+    "xllm-session": 71,
+    "xmail": 30,
+    "xmqtt": 48,
+    "xoauth2": 12,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 92,
+    "xws": 14,
+    "xws-client": 8,
+    "xws-group": 8,
+    "xws-server": 8
+  },
+  "verified": {
+    "runtimeSha256": "884369143b3a96b7eb4ea7f04e7c65f09bf4650088532f66dae7f982da9e9bed",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1968,
+    "checkedFiles": 910,
+    "verifiedOutputs": 898,
+    "guide": {
+      "programs": 898,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 898,
+  "reused": 0,
+  "recordedPaths": 1684,
+  "kitInputs": 1681,
+  "verifiedWindowsLibraries": {
+    "IPHLPAPI.dll": "12cfa67d12cb37a6473411479b2afe30afa6a4e68b0fa17ec83de09d39a2d469",
+    "Ole32.dll": "705c45994808bbd29ebb2ddaa7358138d68936cb1d11d20f4c243b668f3c0a94",
+    "ucrtbase.dll": "18ed36d47831baf05497058acbe4cf150e3fe3bf2ca25486978946b1308e6c45"
+  },
+  "runsResolvedTo": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/kit674/runs1",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "kit674/stage/report.json": "e609723f6d99ccc0f2693278890ce967fb747c16fe1cf13904040b9d6009a2bf",
+    "kit674/runs1/report.json": "e17e0334cac40a8159ad33b9e3736902a30e62f17371c860febcc01f0fbc6333",
+    "kit674/ntrial1/trial.json": "2a90b65d7b5a54879f8d7a53737f3bff2cc856726951f8a6668dc66169ea6f17",
+    "kit674/n-runs-audit.json": "204c8462a5446704434f083040f081ba139d403daf43c90ad9e44f9cb121d7bb",
+    "kit674/current-runs.json": "83f4d85e9b75e87e4dd1969b8a55f4e5920801002e4134afd8cab4ef953bf7be",
+    "kit674/check_xrt_sample_runs.py-log.txt": "587140ded08f555980e3ad77e9998b7b350703d20d8b43c77e5cb95bfbb83462",
+    "kit674/proof.py-log.txt": "384466a2b6fc7c712ff7db389aa1c48b06319a4a9ee16f498886b4415f708c01",
+    "kit674/guideverify.py-log.txt": "9883f97bd181a2fc80714324b93b78779267ba9e5e0e6a248966de35c8c5296c",
+    "kit674/recheck2.log": "e80ba09031fab300190706bee888e41075d77e7ac15a311a485e1eeb29125336",
+    "kit674/replay898.py": "039334e62b7ccce824d5b3854f056b2f598ba67542b3bb4d56d3dd35b31d3da1",
+    "kit674/proof.py": "389b3544be9f7162bfbda087a06e52388da73062faa8af78b2c6e090df61ab95",
+    "kit674/guideverify.py": "41c3ef35d8a471b5a19e175f5840515a8ed3df04c9dd693a2c9ec6738c0cae09",
+    "kit674/xlang-xrt25-windows-x64-898-sync.zip": "330fc03089da8d78fef0af0cd88cdca5907bb36415eff6e855776244f8c083a5",
+    "kit674/src/tools/check_xrt_portable.py": "60b919942c80624ec7980cf911a61ec2023bddee5fc8e965b5ae652a7aee26b6",
+    "sync656/stage/report.json": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b",
+    "sync656/runs1/report.json": "8708907f54c6298b2cf00ca023e992ff44d3ec38e222fddb66a4c94f2a4c4f85",
+    "release683/stage/report.json": "972081c8f9054d7db5a6d477f0192838104d431b35db8bb550acad0d1faf3151",
+    "release683/runs1/report.json": "1438fbe9e2f361e6dfaf72c2e3b4e41fb6c46b65e7e37c87fc7e0712bd34fef6"
+  },
+  "comparison": {
+    "previous": "xrt-runs896-both-20261229.json",
+    "folder": "sync656",
+    "changedSources": [
+      "extlibs/xws-client/examples/attach_upgraded_stream.xl",
+      "extlibs/xws-server/examples/await_upgrade.xl",
+      "extlibs/xws-server/examples/route_by_room.xl"
+    ],
+    "changedOutputs": [],
+    "newExamples": {
+      "xws-client/check_subprotocol": "demo.v1 false\ndemo.v2 true",
+      "xws-server/check_subprotocol": "chat.v1 false\nchat.v2 true"
+    },
+    "matchedOutputs": 896
+  },
+  "successor": {
+    "trial": "xrt-runs899-sync-20261229.json",
+    "unchangedFiles": 910,
+    "matchedOutputs": 898,
+    "newExample": "xhttp/append_query_safely"
+  },
+  "sourceSha256": {}
+}
