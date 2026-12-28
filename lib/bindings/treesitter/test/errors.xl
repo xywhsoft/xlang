@@ -36,7 +36,11 @@ func main(...) as int
         assert false, "partial UTF-8"
     catch ValueError caught
     end
-    for pattern in ["", "(", "(bogus) @x", "(number) @x\0", "((number) @n (#eq? @n \"1\"))"]
+    for pattern in ["", "(", "(bogus) @x", "(number) @x\0",
+                    "((number) @n (#match? @n \"1\"))", "((number) @n (#set! flag))",
+                    "((number) @n (#eq? @n))", "((number) @n (#eq? @n \"1\" \"2\"))",
+                    "((number) @n (#eq? \"1\" @n))", "((number) @n (#any-of? @n))",
+                    "((number) @n (#any-of? @n @n))", "(number) @x ((string) @k (#eq? @x \"1\"))"]
         try
             t.query(pattern)
             assert false, "invalid or unsupported query"

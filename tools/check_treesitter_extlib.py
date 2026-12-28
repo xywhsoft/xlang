@@ -9,7 +9,7 @@ import sys
 import tarfile
 import tempfile
 
-from check_ml_extlibs import (ROOT, PLATFORM, WINDOWS, archive_package, command, compiler_identity,
+from check_ml_extlibs import (EXPECTED, ROOT, PLATFORM, WINDOWS, archive_package, command, compiler_identity,
                               download, sha, tree, verify)
 
 
@@ -60,7 +60,7 @@ def link_package(work, cxx, flags, objects):
              "-I", CORE / "include", BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "treesitter", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "treesitter", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/tree.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -129,6 +129,47 @@ def fixtures(case, oracle):
     return counts
 
 
+def predicate_fixture(work):
+    # Compute UTF-8 spans from the exact JSON fragments before passing them to the parser.
+    source = work / "filtered.xl"
+    source.write_text(r'''import treesitter
+
+func main(...) as int
+    auto t = treesitter.Tree("json", file.readText("records.json"))
+    try
+        assert not t.hasError()
+        string pattern = "((pair key: (string (string_content) @k) value: (number) @v) (#any-of? @k \"id\" \"茶\" \"杯数\") (#not-eq? @v \"3\"))"
+        for hit in t.query(pattern)
+            println(hit.capture + " " + hit.text + " " + string(hit.span.startByte) + " " + string(hit.span.endByte))
+        end
+    finally
+        t.close()
+    end
+    return 0
+end
+''', encoding="utf-8", newline="\n")
+    data = bytearray(b"[")
+    expected = []
+    count = 257
+    for i in range(count):
+        key = ("id", "茶", "ID", "杯数", "sku", "编号")[i % 6]
+        value = (i * 17) % 101 - 50
+        record = json.dumps({key: value}, ensure_ascii=False, separators=(",", ":")).encode()
+        if i:
+            data.extend(b",\r\n")
+        key_start = len(data) + 2
+        key_end = key_start + len(key.encode())
+        data.extend(record)
+        if key in {"id", "茶", "杯数"} and value != 3:
+            expected.extend([f"k {key} {key_start} {key_end}\n",
+                             f"v {value} {key_end + 2} {len(data) - 1}\n"])
+    data.extend(b"]")
+    path = work / "records.json"
+    path.write_bytes(data)
+    return (source, "".join(expected)), {"records": count, "capturesPerMode": len(expected),
+                                         "jsonSha256": sha(path)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work", type=Path, required=True)
@@ -151,12 +192,17 @@ def main():
     archive, package = build(work, args, reference=True)
     counts = {}
 
+    EXPECTED["treesitter"]["examples/filter.xl"] = "key 茶\nvalue 8\nkey id\nvalue 27\n"
+    filtered, reference = predicate_fixture(work)
+
     def prepare(case, source):
         if source.name == "replay.xl":
             counts.update(fixtures(case, work / ORACLE))
+        elif source == filtered[0]:
+            shutil.copy2(work / "records.json", case)
         return []
 
-    tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare)
+    tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare, extra=[filtered])
     if counts != {"json": 21, "c": 21}:
         raise RuntimeError(f"Missing reference versions: {counts}")
     report = {
@@ -166,9 +212,11 @@ def main():
         "cc": command([args.cc, "--version"], work).splitlines()[0],
         "cxx": command([args.cxx, "--version"], work).splitlines()[0],
         "native": tree(package / "native"), "builders": builders,
-        "reference": {"versionsPerMode": counts, "oracleSha256": sha(work / ORACLE)},
+        "reference": {"versionsPerMode": counts, "oracleSha256": sha(work / ORACLE),
+                      "filteredJson": reference},
         "checks": ["check", "JIT", "AOT", "incremental parses vs independent full parses and tree cursor traversal",
                    "JSON and C captures, byte ranges and points, missing nodes, error recovery and snapshot lifetime",
+                   "six text predicates, repeated captures, mixed patterns and independent JSON spans",
                    "UTF-8 boundaries, invalid queries, unsupported predicates and capture limits"],
     }
     if args.verify_rebuild:

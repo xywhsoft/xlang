@@ -1,0 +1,119 @@
+{
+  "name": "treesitter",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/filter.xl": "96a847115229ffd561fed8f9bf51821b7c5c2026ae4f38516ff24996776990ab",
+    "examples/rename.xl": "5ca013b61e5a022470179ff3dc2bbf978465a492b3e0dbcc5e76b59086a66161",
+    "include/xl_treesitter.h": "baee525b53b480eb0c8c06de7eced97483083b7eb2f7f2eebd23b169da7c86c2",
+    "native/binding.cc": "a8569337c62f6df3696447f791a0f9852c8bd30f90cfab385a67bff6af17727d",
+    "native/predicates.hpp": "2a5b033a4dc92afca772ce552f641fa2a9481dab8d2a877f688fcef7717e580f",
+    "native/reference.c": "69678eb1c544dadca1463ff70111338aa167ae0b7731d9638429f822119639f0",
+    "README.md": "f0d5b3a93e585c23104fbe2966b52d66cc12d1a74d9261589eacc1b6a9b96c87",
+    "src/legacy.xl": "4d2825e82a42fd6ccec82e887de7c7297242cf95f1defcdf877401346c28c5b0",
+    "src/tree.xl": "8dbbe2c976d0df8242675b9da9a16630cd66c8108bf05fc91987e0dd7914a1c7",
+    "test/errors.xl": "97b03b939017afff69a76644e2dc321cf210b2150efbb95fd43632d95e806b1d",
+    "test/nodes.xl": "1cd15a0d232713b95a81686dd171e81ba0ab65bd4232c3e13789424b234fbdd3",
+    "test/predicates.xl": "00a7650e672d93457636aba936d6707dfd39682a53ef9427d54d91f0bad7646b",
+    "test/replay.xl": "45fc93b5a63acc18a5e36d7d7b4af774e71a13e796276dc4b60eecb1bbb3e002"
+  },
+  "tests": [
+    {
+      "source": "extlib_treesitter.xl",
+      "sha256": "4584cef93b13e324d81e894d294d581f3915d77db8600ffd1d4303915973cfe1"
+    },
+    {
+      "source": "filter.xl",
+      "sha256": "96a847115229ffd561fed8f9bf51821b7c5c2026ae4f38516ff24996776990ab"
+    },
+    {
+      "source": "rename.xl",
+      "sha256": "5ca013b61e5a022470179ff3dc2bbf978465a492b3e0dbcc5e76b59086a66161"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "97b03b939017afff69a76644e2dc321cf210b2150efbb95fd43632d95e806b1d"
+    },
+    {
+      "source": "nodes.xl",
+      "sha256": "1cd15a0d232713b95a81686dd171e81ba0ab65bd4232c3e13789424b234fbdd3"
+    },
+    {
+      "source": "predicates.xl",
+      "sha256": "00a7650e672d93457636aba936d6707dfd39682a53ef9427d54d91f0bad7646b"
+    },
+    {
+      "source": "replay.xl",
+      "sha256": "45fc93b5a63acc18a5e36d7d7b4af774e71a13e796276dc4b60eecb1bbb3e002"
+    },
+    {
+      "source": "01_count_bracket_nesting.xl",
+      "sha256": "849eb95bb70625451f09ccdc72af38e1dfe831b8a411704bcc0e696fe0caf251"
+    },
+    {
+      "source": "02_observe_quoted_bracket_counting.xl",
+      "sha256": "6776bc8b6238aa0cc4f6b14e371b48073eb9e1a6e15572423dea3fdfe6a710c3"
+    },
+    {
+      "source": "filtered.xl",
+      "sha256": "c374ba18b93ee939958ecaab04585823aa6d60c2c942a6503c20eb5092c05773"
+    }
+  ],
+  "installed": false,
+  "archive": "C:/xlang-dev-materials/core-extlibs/treesitter-win_x64-r7bw3xt0/treesitter-win_x64.zip",
+  "archiveSha256": "a5dc5ed625e7fa2382bd61b069f3fd1046f2eae0722583316fc7976c7ae5f92e",
+  "upstream": {
+    "tree-sitter": {
+      "version": "0.25.10",
+      "sha256": "ad5040537537012b16ef6e1210a572b927c7cdc2b99d1ee88d44a7dcdc3ff44c"
+    },
+    "tree-sitter-c": {
+      "version": "0.24.1",
+      "sha256": "25dd4bb3dec770769a407e0fc803f424ce02c494a56ce95fedc525316dcf9b48"
+    },
+    "tree-sitter-json": {
+      "version": "0.24.8",
+      "sha256": "acf6e8362457e819ed8b613f2ad9a0e1b621a77556c296f3abea58f7880a9213"
+    }
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "native": {
+    "xlang_treesitter.dll": "e85b9fb10a74eacf518312a10baf2f48897ebfd16ce9355ec6316183f74d5a54"
+  },
+  "builders": {
+    "check_treesitter_extlib.py": "c33b438d4c26ee47e8c0e8861a4d064ad64c7ffb40f652cc71d703cfd2fa69cd",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "reference": {
+    "versionsPerMode": {
+      "json": 21,
+      "c": 21
+    },
+    "oracleSha256": "e88b844be326f8e1ff1a121edbc66d6d219266ea48fa4a7b7a318217f7a57af4",
+    "filteredJson": {
+      "records": 257,
+      "capturesPerMode": 254,
+      "jsonSha256": "d6585c4e0b84737ab27ec13fa99103893f0c4f5b8c8764fc21bb9349b951d560"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "incremental parses vs independent full parses and tree cursor traversal",
+    "JSON and C captures, byte ranges and points, missing nodes, error recovery and snapshot lifetime",
+    "six text predicates, repeated captures, mixed patterns and independent JSON spans",
+    "UTF-8 boundaries, invalid queries, unsupported predicates and capture limits",
+    "byte-identical archives built in separate directories"
+  ],
+  "rebuild": {
+    "archive": "C:/xlang-dev-materials/core-extlibs/treesitter-win_x64-repeat-kya2n9ul/treesitter-win_x64.zip",
+    "archiveSha256": "a5dc5ed625e7fa2382bd61b069f3fd1046f2eae0722583316fc7976c7ae5f92e"
+  }
+}

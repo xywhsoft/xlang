@@ -57,7 +57,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。下一批复核默认 Linux 配置并完善增量语法查询。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。下一批复核 Linux 默认配置并更新本机预览。
 
 ### 原生机器学习包设计
 
@@ -202,6 +202,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [7 个入口](../dev/release-materials/provenance/core-documents-html5-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。用 html5lib 1.1 对照 20 份文档中 123 个元素的顺序、父标签、文本和属性。覆盖错误嵌套、补齐表格结构、实体、注释、属性回读、非法查询、元素持有文档与显式关闭后的访问。两次构建的归档相同。当前支持内存内 UTF-8 文档，Linux、片段解析和流式加载待验证或开发。
 
 ### 开发工具候选
+
+[treesitter 2.1.0](../lib/bindings/treesitter/README.md) 增加六种查询谓词，能按源码文本选择键值对、比较两个捕获、检查重复捕获。带谓词时按完整匹配筛选，再按源码位置输出，限制只计入通过筛选的捕获。Windows x64 的[10 个入口](../dev/release-materials/provenance/core-tools-treesitter-predicates-win-x64-20261228.json)通过检查、JIT 和 AOT。对照 42 版 C 与 JSON 源码的完整解析结果，并用 Python 从 257 条 JSON 记录独立计算 254 个捕获的文本、顺序与 UTF-8 字节区间。两次构建归档一致。暂未支持正则谓词和指令。
 
 [git 2.0.0](../lib/bindings/git/README.md) 通过本地 Git 直接执行参数数组，支持初始化、状态、暂存、差异、提交、创建分支、历史查询和读取版本文件。保留枚举和 `hashObject` 调用方式，原演示指纹已改为实际的 Git SHA-1 blob ID。运行 `python -B tools/check_git_extlib.py --work D:/xlang-dev-materials/core-extlibs --verify-rebuild` 可复查。
 

@@ -9,7 +9,7 @@ extern "xl_ts_has_error" @header("xl_treesitter.h") @no_raise func _hasError(_Tr
 extern "xl_ts_edit" @header("xl_treesitter.h") @no_raise func _edit(_Tree doc, c_int start, c_int stop, string replacement) as c_int
 extern "xl_ts_changed" @header("xl_treesitter.h") @no_raise func _changed(_Tree doc, c_int index)
 extern "xl_ts_select" @header("xl_treesitter.h") @no_raise func _select(_Tree doc, c_int start, c_int stop, c_int named) as c_int
-extern "xl_ts_query" @header("xl_treesitter.h") @no_raise @c_outputs(-1,2) func _query(_Tree doc, string pattern) as (c_int,c_int)
+extern "xl_ts_query_limit" @header("xl_treesitter.h") @no_raise @c_outputs(-1,3) func _query(_Tree doc, string pattern, c_int limit) as (c_int,c_int)
 extern "xl_ts_next" @header("xl_treesitter.h") @no_raise func _next(_Tree doc) as c_int
 extern "xl_ts_finish" @header("xl_treesitter.h") @no_raise func _finish(_Tree doc)
 extern "xl_ts_kind" @header("xl_treesitter.h") @no_raise func _kind(_Tree doc) as string
@@ -21,7 +21,7 @@ extern "xl_ts_span" @header("xl_treesitter.h") @no_raise @c_outputs(1,2,3,4,5,6)
 func checkStatus(int code)
     if code == -1 then throw ValueError "Invalid Tree-sitter argument or UTF-8 boundary" end
     if code == -3 then throw ValueError "Tree-sitter size or match limit exceeded" end
-    if code == -4 then throw ValueError "Query predicates are not supported" end
+    if code == -4 then throw ValueError "Invalid or unsupported Tree-sitter predicate or directive" end
     if code < 0 then throw RuntimeError "Tree-sitter operation failed" end
 end
 
@@ -155,7 +155,7 @@ export class Tree
         if limit < 1 or limit > 100000 then throw ValueError "Invalid query limit" end
         array<Node> results = []
         try
-            auto code, offset = _query(doc, pattern)
+            auto code, offset = _query(doc, pattern, c_int(limit))
             if int(code) <= -10 then throw ValueError "Invalid Tree-sitter query at byte " + string(int(offset)) end
             checkStatus(int(code))
             while true

@@ -5,6 +5,7 @@
 #include <string>
 
 #include "xl_treesitter.h"
+#include "predicates.hpp"
 
 extern "C" const TSLanguage *tree_sitter_c(void);
 extern "C" const TSLanguage *tree_sitter_json(void);
@@ -42,6 +43,9 @@ struct xl_ts_tree {
     std::string source;
     std::unique_ptr<TSQuery, decltype(&ts_query_delete)> query{nullptr, ts_query_delete};
     std::unique_ptr<TSQueryCursor, decltype(&ts_query_cursor_delete)> cursor{nullptr, ts_query_cursor_delete};
+    std::vector<filters::Capture> accepted;
+    size_t position = 0;
+    size_t limit = 0;
     size_t emitted = 0;
 
     // Node and capture data are consumed synchronously and copied to xlang values.
@@ -139,12 +143,21 @@ int xl_ts_select(xl_ts_tree *doc, int start, int end, int named) {
 void xl_ts_finish(xl_ts_tree *doc) {
     doc->cursor.reset();
     doc->query.reset();
+    doc->accepted.clear();
+    doc->position = 0;
     doc->emitted = 0;
 }
 
 int xl_ts_query(xl_ts_tree *doc, const char *pattern, int *offset) {
+    return xl_ts_query_limit(doc, pattern, 100000, offset);
+}
+
+int xl_ts_query_limit(xl_ts_tree *doc, const char *pattern, int limit, int *offset) {
+    if (!doc || !offset) return invalid;
     xl_ts_finish(doc);
     *offset = 0;
+    if (limit < 1 || limit > 100000) return invalid;
+    doc->limit = size_t(limit);
     if (!pattern || !*pattern || std::strlen(pattern) > 65536) return invalid;
     TSQueryError error{};
     uint32_t pos = 0;
@@ -154,31 +167,70 @@ int xl_ts_query(xl_ts_tree *doc, const char *pattern, int *offset) {
     auto *query = doc->query.get();
     if (!query) return -10 - int(error);
     if (ts_query_pattern_count(query) == 0) return invalid;
-    // libtree-sitter delegates predicate evaluation to the language binding.
-    for (uint32_t i = 0; i < ts_query_pattern_count(query); ++i) {
-        uint32_t count = 0;
-        ts_query_predicates_for_pattern(query, i, &count);
-        if (count != 0) return predicate;
-    }
-    doc->cursor.reset(ts_query_cursor_new());
-    if (!doc->cursor) return failed;
-    ts_query_cursor_set_match_limit(doc->cursor.get(), 4096);
-    ts_query_cursor_exec(doc->cursor.get(), query, ts_tree_root_node(doc->tree.get()));
-    return 0;
+    try {
+        std::vector<filters::Pattern> patterns;
+        if (!filters::compile(query, patterns)) return predicate;
+        decltype(doc->cursor) cursor{ts_query_cursor_new(), ts_query_cursor_delete};
+        if (!cursor) return failed;
+        ts_query_cursor_set_match_limit(cursor.get(), 4096);
+        ts_query_cursor_exec(cursor.get(), query, ts_tree_root_node(doc->tree.get()));
+        if (patterns.empty()) {
+            doc->cursor.swap(cursor);
+            return 0;
+        }
+
+        // A later sibling can still reject an earlier capture. Evaluate whole
+        // matches, then merge their captures back into document order.
+        TSQueryMatch match{};
+        std::vector<filters::Capture> accepted;
+        size_t bytes = 0;
+        while (ts_query_cursor_next_match(cursor.get(), &match)) {
+            if (ts_query_cursor_did_exceed_match_limit(cursor.get())) return overflow;
+            const auto &checks = patterns[match.pattern_index];
+            if (!std::all_of(checks.begin(), checks.end(), [&](const auto &check) {
+                    return check.matches(match, doc->source);
+                })) continue;
+            if (accepted.size() + match.capture_count > doc->limit) return overflow;
+            for (uint32_t i = 0; i < match.capture_count; ++i) {
+                auto cap = match.captures[i];
+                auto start = ts_node_start_byte(cap.node);
+                auto end = ts_node_end_byte(cap.node);
+                if (end < start || end > doc->source.size()) return failed;
+                uint32_t length = 0;
+                ts_query_capture_name_for_id(query, cap.index, &length);
+                bytes += end - start + length;
+                if (bytes > max_output) return overflow;
+                accepted.push_back({cap, start, match.pattern_index, match.id});
+            }
+        }
+        if (ts_query_cursor_did_exceed_match_limit(cursor.get())) return overflow;
+        std::stable_sort(accepted.begin(), accepted.end(), [](const auto &a, const auto &b) {
+            return a.start != b.start ? a.start < b.start : a.pattern < b.pattern;
+        });
+        doc->accepted.swap(accepted);
+        return 0;
+    } catch (...) { return failed; }
 }
 
 int xl_ts_next(xl_ts_tree *doc) {
-    TSQueryMatch m{};
-    uint32_t i = 0;
-    auto *cursor = doc->cursor.get();
-    if (!cursor) return invalid;
-    bool ok = ts_query_cursor_next_capture(cursor, &m, &i);
-    if (ts_query_cursor_did_exceed_match_limit(cursor)) return overflow;
-    if (!ok) return 0;
-    auto cap = m.captures[i];
+    if (!doc->query) return invalid;
+    filters::Capture item{};
+    if (auto *cursor = doc->cursor.get()) {
+        TSQueryMatch m{};
+        uint32_t i = 0;
+        bool ok = ts_query_cursor_next_capture(cursor, &m, &i);
+        if (ts_query_cursor_did_exceed_match_limit(cursor)) return overflow;
+        if (!ok) return 0;
+        if (doc->position >= doc->limit) return overflow;
+        item = {m.captures[i], 0, m.pattern_index, m.id};
+    } else {
+        if (doc->position >= doc->accepted.size()) return 0;
+        item = doc->accepted[doc->position];
+    }
+    ++doc->position;
     uint32_t len = 0;
-    auto name = ts_query_capture_name_for_id(doc->query.get(), cap.index, &len);
-    return doc->select(cap.node, m.pattern_index, m.id, name, len);
+    auto name = ts_query_capture_name_for_id(doc->query.get(), item.capture.index, &len);
+    return doc->select(item.capture.node, item.pattern, item.match, name, len);
 }
 
 const char *xl_ts_kind(xl_ts_tree *doc) { return ts_node_type(doc->node); }

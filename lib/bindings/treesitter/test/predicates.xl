@@ -1,0 +1,86 @@
+import treesitter
+
+func checkPairs()
+    string pattern = "((pair key: (string (string_content) @k) value: (number) @v) (#any-of? @k \"茶\" \"id\") (#not-eq? @v \"0\"))"
+    auto t = treesitter.Tree("json", "{\"id\":0,\"茶\":1,\"ID\":2,\"id\":3}")
+    try
+        auto hits = t.query(pattern, 4)
+        assert hits.length == 4
+        assert hits[0].text == "茶" and hits[1].text == "1"
+        assert hits[2].text == "id" and hits[3].text == "3"
+        assert hits[0].matchId == hits[1].matchId and hits[1].matchId != hits[2].matchId
+        assert hits[0].capture == "k" and hits[1].capture == "v"
+        assert hits[0].span.startByte == 9 and hits[0].span.endByte == 12
+        try
+            t.query(pattern, 3)
+            assert false, "one match would exceed the capture limit"
+        catch ValueError caught
+        end
+        auto excluded = t.query("((string_content) @k (#not-any-of? @k \"茶\" \"id\"))", 1)
+        assert excluded.length == 1 and excluded[0].text == "ID"
+        assert t.query("((number) @n (#eq? @n \"100\"))", 1).length == 0
+        t.edit(hits[1].span.startByte, hits[1].span.endByte, "0")
+        auto changed = t.query(pattern, 2)
+        assert changed.length == 2 and changed[1].text == "3" and hits[1].text == "1"
+        auto mixed = t.query("((number) @hit (#eq? @hit \"2\")) (number) @all")
+        assert mixed.length == 5 and mixed[0].text == "0"
+        assert mixed[2].patternIndex == 0 and mixed[2].capture == "hit"
+        assert mixed[3].patternIndex == 1 and mixed[3].capture == "all"
+        assert mixed[2].span.startByte == mixed[3].span.startByte
+    finally
+        t.close()
+    end
+end
+
+func checkIdentifiers()
+    auto t = treesitter.Tree("c", "int f(int a, int b) { return a * a + a * b; }")
+    try
+        string prefix = "((binary_expression left: (identifier) @x right: (identifier) @y) "
+        auto same = t.query(prefix + "(#eq? @x @y))")
+        assert same.length == 2 and same[0].text == "a" and same[1].text == "a"
+        auto different = t.query(prefix + "(#not-eq? @x @y))")
+        assert different.length == 2 and different[0].text == "a" and different[1].text == "b"
+    finally
+        t.close()
+    end
+end
+
+func checkRepeated()
+    auto t = treesitter.Tree("c", "// first\n// keep\n// last\nint x;")
+    try
+        string prefix = "((comment)+ @c (declaration) "
+        assert t.query(prefix + "(#any-eq? @c \"// keep\"))").length == 3
+        assert t.query(prefix + "(#any-not-eq? @c \"// keep\"))").length == 3
+        assert t.query(prefix + "(#any-eq? @c \"// missing\"))").length == 0
+        assert t.query(prefix + "(#eq? @c \"// keep\"))").length == 0
+        assert t.query(prefix + "(#not-eq? @c \"// keep\"))").length == 0
+        assert t.query(prefix + "(#not-eq? @c \"// missing\"))").length == 3
+        assert t.query(prefix + "(#any-of? @c \"// first\" \"// keep\"))").length == 0
+    finally
+        t.close()
+    end
+end
+
+func checkGroups()
+    auto t = treesitter.Tree("json", "[{\"first\":1,\"second\":2}]")
+    try
+        string nested = "((object (pair value: (number) @first) (pair value: (number) @last)) @outer (#eq? @last \"2\")) (string_content) @key"
+        auto hits = t.query(nested)
+        assert hits.length == 5 and hits[0].capture == "outer"
+        assert hits[1].text == "first" and hits[2].text == "1"
+        assert hits[3].text == "second" and hits[4].text == "2"
+        assert hits[0].matchId == hits[2].matchId and hits[0].matchId == hits[4].matchId
+        t.edit(hits[4].span.startByte, hits[4].span.endByte, "9")
+        assert t.query(nested, 2).length == 2
+    finally
+        t.close()
+    end
+end
+
+func main(...) as int
+    checkGroups()
+    checkPairs()
+    checkIdentifiers()
+    checkRepeated()
+    return 0
+end

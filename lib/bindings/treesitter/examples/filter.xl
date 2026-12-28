@@ -1,0 +1,16 @@
+import treesitter
+
+// 同时筛选字段名和数值。每次命中都会保留同一对中的两个节点。
+func main(...) as int
+    auto tree = treesitter.Tree("json", "{\"id\":0,\"茶\":8,\"库存\":9,\"id\":27}")
+    try
+        string pattern = "((pair key: (string (string_content) @key) value: (number) @value) (#any-of? @key \"id\" \"茶\") (#not-eq? @value \"0\"))"
+        auto hits = tree.query(pattern)
+        for node in hits
+            println(node.capture + " " + node.text)
+        end
+    finally
+        tree.close()
+    end
+    return 0
+end

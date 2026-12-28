@@ -13,6 +13,7 @@ int xl_ts_edit(xl_ts_tree *doc, int start, int end, const char *replacement);
 void xl_ts_changed(xl_ts_tree *doc, int index);
 int xl_ts_select(xl_ts_tree *doc, int start, int end, int named);
 int xl_ts_query(xl_ts_tree *doc, const char *pattern, int *offset);
+int xl_ts_query_limit(xl_ts_tree *doc, const char *pattern, int limit, int *offset);
 int xl_ts_next(xl_ts_tree *doc);
 void xl_ts_finish(xl_ts_tree *doc);
 const char *xl_ts_kind(xl_ts_tree *doc);
