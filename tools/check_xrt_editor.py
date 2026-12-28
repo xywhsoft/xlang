@@ -164,6 +164,9 @@ def probe(client, entry, call, row, target, *, alternatives=(), typed="", buffer
 def check_http_signatures(result, call, detail, kinds, result_type, variants):
     """The server projects away the current argument while the user is editing it."""
     def qualified(kind):
+        if kind == "func(HttpScopedClient) as bool":
+            # Signature help resolves the exported alias in the lesson's import namespace.
+            return "func(client.HttpResolverClient) as bool"
         return "xhttp." + kind if kind.startswith(("Form", "Http")) else kind
 
     def labels(types):
@@ -171,7 +174,7 @@ def check_http_signatures(result, call, detail, kinds, result_type, variants):
 
     expected = {labels(types) for types in variants}
     selected = labels(kinds)
-    suffix = " as " + qualified(result_type)
+    suffix = " as " + qualified(result_type) if result_type else ""
     require(selected in expected and detail == f"func({','.join(selected)})" + suffix,
             f"incorrect completion for {call}")
     signatures = result["signatures"]
@@ -179,7 +182,7 @@ def check_http_signatures(result, call, detail, kinds, result_type, variants):
     require(len(actual) == len(expected) and set(actual) == expected,
             f"incomplete or duplicated signatures for {call}")
     for item, types in zip(signatures, actual):
-        require(item["label"] == call + ", ".join(types) + ")" + suffix, f"incorrect signature for {call}")
+        require(item["label"] == call + ", ".join(types) + ")" + suffix.replace(",", ", "), f"incorrect signature for {call}")
     # Before the first comma a string and a Buffer may be indistinguishable.
     # Once the comma is typed the preceding argument must select the overload.
     slot = len(kinds) - 1 if kinds else None
@@ -419,6 +422,66 @@ def lesson_members(runtime, rows, out, run_probe):
     return cases
 
 
+def network_lessons(runtime, rows, out, run_probe):
+    """Exercise queries, scoped callbacks and negotiated protocols using the installed examples."""
+    callback = "func(HttpScopedClient) as bool"
+    scoped = "xhttp_client.HttpClient.scoped"
+    snapshot = "xhttp.QueryParamsSnapshot.matchesAt"
+    # Text already present after the opening parenthesis determines where to request help.
+    plans = [
+        (scoped, "scoped_request", "client.HttpClient", "", {
+            ("NetEngine", callback): "engine, ",
+            ("NetEngine", "TlsClientContext", callback): "engine, trust, ",
+        }),
+        (snapshot, "read_query_snapshot", "fields", "bool", {
+            ("int", "string"): '2, "flag"',
+            ("int", "string", "string"): '2, "flag", ',
+            ("int", "bytes"): '2, b"flag"',
+            ("int", "bytes", "bytes"): '1, b"data", ',
+        }),
+        ("xhttp.QueryParams.tryParseAppend", "append_query_safely", "params", "(c_int,c_size)", {("string",): ""}),
+        ("xws_client.Handshake.matchesProtocol", "check_subprotocol", "reply", "bool", {("string",): ""}),
+        ("xws_server.HandshakeView.matchesProtocol", "check_subprotocol", "handshake", "bool", {("string",): ""}),
+        ("xws_server.UpgradeConnectionView.matchesProtocol", "check_subprotocol", "connection", "bool",
+         {("string",): ""}),
+    ]
+    results = {}
+    for symbol, lesson, receiver, returns, variants in plans:
+        module, owner, word = symbol.split(".")
+        package = module.replace("_", "-")
+        found = rows.get((package, symbol), [])
+        choices = {tuple(p["type"] for p in row["parameters"]): row for row in found}
+        require(len(found) == len(variants) and choices.keys() == variants.keys()
+                and all(row["returns"] == returns for row in found), f"incorrect catalog for {symbol}")
+        targets = {types: location(runtime, package, row, word) for types, row in choices.items()}
+        example = runtime / "extlibs" / package / "examples" / (lesson + ".xl")
+        for index, (types, typed) in enumerate(variants.items()):
+            key = f"{symbol}-{index}"
+            work = out / "network" / key
+            work.mkdir(parents=True)
+            entry = work / example.name
+            body = example.read_text("utf8")
+            # Exercise otherwise unrepresented overloads in a private copy of the lesson.
+            if symbol == scoped and len(types) == 3:
+                body += (
+                    "\nfunc tryTls(NetEngine engine, TlsClientContext trust)\n"
+                    "    client.HttpClient.scoped(engine, trust, func(client.HttpScopedClient http) as bool\n"
+                    "        return true\n    end)\nend\n")
+            elif symbol == snapshot and types == ("int", "bytes"):
+                body = body.replace('fields.matchesAt(2, "flag")', 'fields.matchesAt(2, b"flag")', 1)
+            elif owner == "UpgradeConnectionView":
+                body += (
+                    "\nfunc checkUpgrade(websocket.UpgradeConnectionView connection) as bool\n"
+                    '    return connection.matchesProtocol("chat.v1")\nend\n')
+            entry.write_text(body, encoding="utf8")
+            call = f"{receiver}.{word}("
+            require(call + typed in body, f"missing call in {example.name}: {call}{typed}")
+            alternatives = tuple(target for kinds, target in targets.items() if kinds != types)
+            results[key] = run_probe(work, entry, call, choices[types], targets[types], typed=typed,
+                                     alternatives=alternatives, http_signature=(types, returns, variants))
+    return results
+
+
 def verify(server, runtime, catalog, out):
     compiler = runtime / ("xl.exe" if os.name == "nt" else "xl")
     packages = runtime / "extlibs"
@@ -469,12 +532,14 @@ def verify(server, runtime, catalog, out):
     fields = http_fields(runtime, rows, out, run_probe)
     model = reconnect(runtime, rows, out, run_probe)
     members = lesson_members(runtime, rows, out, run_probe)
+    network = network_lessons(runtime, rows, out, run_probe)
     require(inputs() == original, "server, runtime or catalog changed during validation")
     result = dict(inputsSha256=original, cases=cases, queryOverloads=overloads, queryBuffers=buffers,
                   publishOverloads=publish, httpFields=fields, modelReconnect=model,
-                  lessonMembers=members,
+                  lessonMembers=members, networkLessons=network,
                   scope="One call per package plus 15 XHTTP, nine MQTT, two XWORK, three XLLM, two XLLM-Session, "
-                        "one XMAIL, one XACME and one XHTTP-Server probe via stdio. No GUI validation.")
+                        "one XMAIL, one XACME and one XHTTP-Server probe, plus ten network lesson calls via stdio. "
+                        "No GUI validation.")
     (out / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 

@@ -4,7 +4,8 @@ import unittest
 
 from check_xrt_editor import (CASES, check_buffer_signature, check_http_signatures, check_member_call,
                               check_publish_signature,
-                              completion, http_fields, lesson_members, location, publish_overloads, query_overloads, reconnect)
+                              completion, http_fields, lesson_members, location, network_lessons, publish_overloads,
+                              query_overloads, reconnect)
 from eco_packages import XRT_BINDINGS
 
 
@@ -162,6 +163,48 @@ class EditorTests(unittest.TestCase):
                      (dict(native, returns="Other"), call, 1, detail)]:
             with self.subTest(args=args), self.assertRaises(ValueError):
                 check_buffer_signature(*args)
+
+    def test_scoped_client_checks_callback_alias_and_tls_slot(self):
+        call = "client.HttpClient.scoped("
+        callback = "func(client.HttpResolverClient) as bool"
+        variants = (("NetEngine", "func(HttpScopedClient) as bool"),
+                    ("NetEngine", "TlsClientContext", "func(HttpScopedClient) as bool"))
+        params = [(*kinds[:-1], callback) for kinds in variants]
+        signatures = [dict(label=call + ", ".join(kinds) + ")", parameters=[dict(label=t) for t in kinds])
+                      for kinds in params]
+        for index, kinds in enumerate(variants):
+            result = dict(signatures=signatures, activeSignature=index, activeParameter=index + 1)
+            args = (call, "func(" + ",".join(params[index]) + ")", kinds, "", variants)
+            check_http_signatures(result, *args)
+            with self.assertRaisesRegex(ValueError, "active signature"):
+                check_http_signatures(dict(result, activeSignature=1 - index), *args)
+            with self.assertRaisesRegex(ValueError, "incorrect completion"):
+                check_http_signatures(result, call, "func(NetEngine,func() as bool)", *args[2:])
+
+    def test_query_append_tuple_and_overloaded_bytes_match(self):
+        call = "params.tryParseAppend("
+        item = dict(label=call + "string) as (c_int, c_size)", parameters=[dict(label="string")])
+        result = dict(signatures=[item], activeSignature=0, activeParameter=0)
+        args = (call, "func(string) as (c_int,c_size)", ("string",), "(c_int,c_size)", (("string",),))
+        check_http_signatures(result, *args)
+        with self.assertRaisesRegex(ValueError, "incorrect signature"):
+            check_http_signatures(dict(result, signatures=[dict(item, label=call + "string) as c_int")]), *args)
+        call = "fields.matchesAt("
+        variants = (("int", "string"), ("int", "string", "string"), ("int", "bytes"), ("int", "bytes", "bytes"))
+        signatures = [dict(label=call + ", ".join(kinds) + ") as bool", parameters=[dict(label=t) for t in kinds])
+                      for kinds in variants]
+        result = dict(signatures=signatures, activeSignature=3, activeParameter=2)
+        args = (call, "func(int,bytes,bytes) as bool", variants[3], "bool", variants)
+        check_http_signatures(result, *args)
+        with self.assertRaisesRegex(ValueError, "active signature"):
+            check_http_signatures(dict(result, activeSignature=1), *args)
+
+    def test_network_lessons_reject_missing_or_duplicated_scoped_overloads(self):
+        symbol = "xhttp_client.HttpClient.scoped"
+        row = dict(parameters=[dict(type="NetEngine"), dict(type="func(HttpScopedClient) as bool")], returns="")
+        for items in ([], [row], [row, row]):
+            with self.assertRaisesRegex(ValueError, "incorrect catalog"):
+                network_lessons(None, {("xhttp-client", symbol): items}, None, None)
 
     def test_http_signature_must_match_completed_arguments_and_all_variants(self):
         variants = (("string",), ("string", "FormLimits"), ("Buffer",), ("Buffer", "FormLimits"))
