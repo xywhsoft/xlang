@@ -1,0 +1,30 @@
+{
+  "snapshot": "query692",
+  "archive": "cb3360567c9595a2c959825c5ec6b328e1be17180947448ddffc652a62511b0a",
+  "staging": "3beb39457195fb207e905940f3c9b463a42eb2c1c63f3da9963b80205412b759",
+  "packages": {
+    "xhttp": 100,
+    "xws-server": 8
+  },
+  "jit": 108,
+  "standalone": 108,
+  "standaloneImages": 108,
+  "packageInputs": 275,
+  "recordedInputs": 278,
+  "allPackages": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "query692/ntrial1/trial.json": "b9abb983d38e6547155fbe347afe1202474fb88624dea13cc8d9cdcdc1a2799d",
+    "query692/ntrial1/inputs.json": "4e9caaecb2e84a443754a2f2c40c16aca65f26f22c9ed971e76344c3fdf10a88",
+    "query692/stage/report.json": "3beb39457195fb207e905940f3c9b463a42eb2c1c63f3da9963b80205412b759",
+    "query692/targets1/report.json": "0fc93e8f5314244a71e0ae313abf8a8bdddf7a17b2c7d7b9b1a60113d9c4105b",
+    "query692/runws.py": "12cc6ed5f64c02b23c6a6459fa4684ff4f82a6670ad68948263fa54be5f25ec5",
+    "query692/targets1.log": "1eca27acfdbf53245fa1b6b538716a89612e3778391984d4c9147835be6fa43e",
+    "query692/src/tools/xrt_example_outputs.py": "90135cf13c602a430cd0e11682b9e659498d06aea8143ecf072eb957ce65954c",
+    "query692/src/tools/check_xrt_sample_runs.py": "2abeafb29f35aab6a87c59f85c69fb230c13915bb4c49a9ac2d197876305f25f",
+    "verify701/targets.py": "beb6b83e3fac76dea3187bfefa1efbc882aa70ce5abfe5a7c509543176b46933",
+    "verify701/targets1.log": "3670c68ba8824871beb8984ff62646ebd8e9ff62e3b23a4c02267eac9d5cdb71",
+    "verify701/targets1.json": "2788dcc2685e0090490a5a9f4f91ee2d2d8a5387ad0b6c34d61264f366e864a3"
+  },
+  "sourceSha256": {}
+}
