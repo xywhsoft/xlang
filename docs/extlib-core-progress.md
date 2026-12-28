@@ -59,7 +59,7 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 本轮进度
 
-2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。下一批完善数据表分组分析。
+2026-12-28 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，七包联调通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已验证多列分组和全表汇总。下一批复测 Linux 分组结果并扩展 CoAP 传输。
 
 ### 原生机器学习包设计
 
@@ -340,6 +340,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 [7 个入口](../dev/release-materials/provenance/core-ui-ratatui-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。核对组合字符、中文宽度、非法内容和重定向。在伪终端启动范例、发送选择键与回车、核对进度变化和光标恢复。锁定 Rust 依赖并保留声明，两份独立归档相同。Linux、动态调整尺寸回归和鼠标支持待验证或开发。
 
 ### 已验证的源码候选
+
+[dataframe 1.4.0](../lib/bindings/dataframe/README.md) 支持多列分组和全表汇总。一次扫描可计算计数、文本去重、首尾非空值、合计、均值和数值极值。结果为可排序和连接的新表。Windows x64 的[15 个入口](../dev/release-materials/provenance/core-data-dataframe-aggregate-win-x64-20261228.json)通过检查、JIT、AOT 与重复归档比对。两种执行方式各对照 SQLite 3,799 行，含 21 行汇总结果。另测缺失键与空字符串、嵌入 NUL、空表、求和抵消与溢出。用 `python -B tools/check_dataframe_extlib.py --work E:/xlang-dev-materials/core-extlibs --verify-rebuild` 复查。
 
 [embeddings 1.4.0 的 11 个 Linux x64 入口](../dev/release-materials/provenance/core-data-embeddings-default-linux-x64-20261228.json)在无网络的虚拟机内按默认配置运行通过，覆盖二进制词向量与 vectordb 查询。未启用可选的 ONNX 模型和分词后端。运行 `python -B tools/check_core_linux_aot.py embeddings --work C:/xlang-dev-materials/core-extlibs` 复查。
 

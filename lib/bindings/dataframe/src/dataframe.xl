@@ -141,13 +141,17 @@ func textValue(string? value, string? replacement) as string
     throw ValueError "Missing value: use a nullable accessor or specify a replacement"
 end
 
-// Null keys do not compare equal. Length prefixes keep embedded delimiters and NUL unambiguous.
-func keyOf(array<string?> row, array<int> positions) as string?
-    if positions.length == 1 then return row[positions[0]] end
+// Joins reject null keys. Grouping encodes null separately from empty strings and NUL.
+func keyOf(array<string?> row, array<int> positions, bool matchMissing=false) as string?
+    if not matchMissing and positions.length == 1 then return row[positions[0]] end
     auto key = Buffer()
     for pos in positions
         string? value = row[pos]
-        if value == null then return null end
+        if value == null
+            if not matchMissing then return null end
+            key.append("-:")
+            continue
+        end
         key.append(string(string.byteLen(value)) + ":")
         key.append(value)
     end
@@ -647,6 +651,20 @@ export class Frame
     end
 
     // Emit one summary per key in the order of first appearance.
+    func aggregate(array<string> keys, array<Measure> measures) as Frame
+        if measures.length == 0 then throw ValueError "Expected at least one aggregate" end
+        auto keyPositions = self.indexes(keys)
+        array<int> inputs = []
+        for m in measures
+            if m.column == "" and m.operation == "count"
+                inputs.push(-1)
+            else
+                inputs.push(self.position(m.column))
+            end
+        end
+        return summarize(self.rows, copyFields(keys), keyPositions, measures, inputs)
+    end
+
     func groupBy(string key, string numericColumn, bool skipMissing=false) as array<Group>
         int keyPos = self.position(key)
         int valuePos = self.position(numericColumn)

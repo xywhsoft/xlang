@@ -1,4 +1,4 @@
-# dataframe 1.3.0
+# dataframe 1.4.0
 
 面向能放入内存的文本记录。适合处理从 CSV、数据库或业务代码取得的行。调用方先完成文件解析，再把各字段作为字符串交给表。
 
@@ -90,6 +90,35 @@ assert groups[0].mean == 0.75
 
 兼容原来的名称查询及 `mean(data)`、`median(data)`。这两个函数接受逗号分隔的数值，空输入保留返回零的行为。中位数处理全部分量。
 
+## 多列分组与汇总
+
+`frame.aggregate(keys, measures)` 返回一个新表，可以继续排序、筛选或与其他表连接。例如按门店和日期汇总订单，已付款笔数只计算有金额的订单。
+
+```xlang
+import dataframe
+
+auto sales = dataframe.Frame(["shop", "day", "amount", "product"])
+sales.append(["西店", "周三", "8.5", "绿茶"])
+sales.appendNullable(["西店", "周三", null, "红茶"])
+sales.append(["西店", "周三", "12", "绿茶"])
+sales.append(["东店", "周三", "7", "红茶"])
+auto totals = sales.aggregate(["shop", "day"], [
+    dataframe.Measure("count", name="orders"),
+    dataframe.Measure("count", "amount", "paid"),
+    dataframe.Measure("sum", "amount", "revenue"),
+    dataframe.Measure("nunique", "product", "kinds")])
+auto top = totals.sort("revenue", numeric=true, descending=true)
+assert top.count() == 2 and top.value(0, "shop") == "西店"
+assert top.value(0, "orders") == "3" and top.value(0, "paid") == "2"
+assert top.value(0, "revenue") == "20.5" and top.value(0, "kinds") == "2"
+```
+
+- `Measure(operation, column="", name="")` 定义一个指标。缺省结果列名是操作名和输入列名以下划线连接，例如 `sum_amount`。不指定输入列的 `count` 默认名为 `count`。结果先放分组列，再按给定顺序放指标。分组列名不能重复，指标至少一个，结果列名必须唯一。
+- 分组键按文本精确匹配，缺失键也参与分组。两个缺失键归入同一组，缺失与空字符串分开。输出组按首次出现排列。空表按列分组得到空表。传入 `[]` 作为分组键时对全表做一次汇总，即使没有记录也返回一行。
+- 不指定列的 `count` 计算行数。指定列后，`count` 只计非缺失值，`nunique` 计算非缺失文本的不同取值数，`first` 和 `last` 按输入顺序取首尾非缺失文本。空字符串是有效文本，`"0"` 和 `"0.0"` 在去重时不同。
+- `sum`、`mean`、`min`、`max` 都按数值计算，跳过缺失值，遇到非法数值报错。结果用 17 位有效数字格式保存，继续排序时指定 `numeric=true`。一组中某列全部缺失时，该列的计数与去重数为零，其余指标为缺失。
+- 按行扫描一次，相同列的多个指标共享解析与累计。内存主要随组数和使用的列数增长，去重还需存储每组对应列的不同文本。只需要单列分组的五个数值统计时仍可使用原有的 `groupBy`。
+
 ## 稳定排序与分页
 
 单列排序使用 `frame.sort(name,numeric=false,descending=false,nullsFirst=false)`。按文本升序排列，缺失值放最后。设为数值排序时先按有限浮点数解析每个非缺失单元格，空字符串和非法数值会报错。文本排序区分大小写，按原文比较，不按语言习惯折叠。数值相等时保留原来的字符串和输入次序。
@@ -116,6 +145,6 @@ assert sales.value(0,"order") == "W"
 
 ## 验收
 
-运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。SQLite 对照覆盖单键、复合键、笛卡尔积和多列排序，逐行比较次序及内容。
+运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
 
-运行 `python -B tools/check_dataframe_extlib.py --work C:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文三段 xlang 示例，比较两次构建摘要并生成验收记录。
+运行 `python -B tools/check_dataframe_extlib.py --work C:/xlang-dev-materials/core-extlibs --verify-rebuild` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文四段 xlang 示例，比较两次构建摘要并生成验收记录。

@@ -1,0 +1,170 @@
+// 每个指标指定一种操作、输入列和可选的结果列名。
+export class Measure
+    string operation
+    string column
+    string name
+
+    create(string operation, string column="", string name="")
+        self.operation = operation
+        self.column = column
+        self.name = name
+    end
+end
+
+// 同一输入列的所有指标共用一次读取与解析。只求极值时不做加法。
+class MeasureInput
+    int position
+    bool numeric = false
+    bool summing = false
+    bool distinct = false
+
+    create(int position)
+        self.position = position
+    end
+
+    func includeOperation(string op)
+        if op == "sum" or op == "mean"
+            self.summing = true
+            self.numeric = true
+        elseif op == "min" or op == "max"
+            self.numeric = true
+        elseif op == "nunique"
+            self.distinct = true
+        elseif op != "count" and op != "first" and op != "last"
+            throw ValueError "Unknown aggregate operation " + op
+        end
+    end
+end
+
+class MeasureState
+    int count = 0
+    int uniqueCount = 0
+    string? firstValue
+    string? lastValue
+    float minimum = 0.0
+    float maximum = 0.0
+    Total total
+    dict<int> seen = {}
+
+    create()
+        self.total = Total()
+    end
+
+    func update(MeasureInput source, array<string?> row)
+        if source.position < 0
+            self.count += 1
+            return
+        end
+        string? cell = row[source.position]
+        if cell == null then return end
+        string raw = textValue(cell, null)
+        if self.count == 0 then self.firstValue = raw end
+        self.lastValue = raw
+        if source.distinct and not self.seen.contains(raw)
+            self.seen[raw] = 1
+            self.uniqueCount += 1
+        end
+        if source.numeric
+            float value = number(raw)
+            if self.count == 0 or value < self.minimum then self.minimum = value end
+            if self.count == 0 or value > self.maximum then self.maximum = value end
+            if source.summing then self.total.add(value) end
+        end
+        self.count += 1
+    end
+
+    func result(string op) as string?
+        string? output = null
+        if op == "count"
+            output = string(self.count)
+        elseif op == "nunique"
+            output = string(self.uniqueCount)
+        elseif self.count != 0
+            if op == "first"
+                output = self.firstValue
+            elseif op == "last"
+                output = self.lastValue
+            elseif op == "min"
+                output = float.format(self.minimum, ".17g")
+            elseif op == "max"
+                output = float.format(self.maximum, ".17g")
+            else
+                float value = self.total.result()
+                if op == "mean" then value /= float(self.count) end
+                output = float.format(value, ".17g")
+            end
+        end
+        return output
+    end
+end
+
+class RowGroup
+    array<string?> keys = []
+    array<MeasureState> states = []
+
+    create(array<MeasureInput> sources)
+        for source in sources
+            self.states.push(MeasureState())
+        end
+    end
+end
+
+// 仅为每个组保留键与累计值，按首行出现顺序输出。
+func summarize(array<array<string?>> rows, array<string> names, array<int> keys,
+               array<Measure> measures, array<int> positions) as Frame
+    array<MeasureInput> sources = []
+    dict<int> byColumn = {}
+    array<int> slots = []
+    int i = 0
+    for m in measures
+        if not byColumn.contains(m.column)
+            byColumn[m.column] = sources.length
+            sources.push(MeasureInput(positions[i]))
+        end
+        int slot = byColumn[m.column]
+        sources[slot].includeOperation(m.operation)
+        slots.push(slot)
+        if m.name != ""
+            names.push(m.name)
+        elseif m.column == ""
+            names.push(m.operation)
+        else
+            names.push(m.operation + "_" + m.column)
+        end
+        i += 1
+    end
+    auto result = Frame(names)
+    array<RowGroup> groups = []
+    dict<int> lookup = {}
+    if keys.length == 0 then groups.push(RowGroup(sources)) end
+    for row in rows
+        int index = 0
+        if keys.length != 0
+            string token = textValue(keyOf(row, keys, true), null)
+            if not lookup.contains(token)
+                lookup[token] = groups.length
+                auto nextGroup = RowGroup(sources)
+                for key in keys
+                    nextGroup.keys.push(row[key])
+                end
+                groups.push(nextGroup)
+            end
+            index = lookup[token]
+        end
+        RowGroup group = groups[index]
+        i = 0
+        for source in sources
+            group.states[i].update(source, row)
+            i += 1
+        end
+    end
+    for group in groups
+        i = 0
+        for m in measures
+            group.keys.push(group.states[slots[i]].result(m.operation))
+            i += 1
+        end
+        result.appendNullable(group.keys)
+    end
+    return result
+end

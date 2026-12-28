@@ -1,4 +1,4 @@
-"""Check nullable dataframe joins and stable sorting against SQLite and verify an unpacked source package."""
+"""Check nullable dataframe joins, aggregation and stable sorting against SQLite and verify an unpacked source package."""
 import argparse
 import json
 from pathlib import Path
@@ -81,6 +81,26 @@ def sql_reference(work):
         lines += ['println("cross")', 'dump(a.select(["l"]).crossJoin(b.select(["y"])))']
         expected.append("cross")
         expected.extend("|".join(v.encode().hex() for v in row) for row in rows)
+        # Include exact text keys with embedded NUL and null components. Group
+        # ordering is by first source row, not collation order.
+        for label, fields in (("aggregate-all", []), ("aggregate-k", ["k"]),
+                              ("aggregate-compound", ["k", "part"])):
+            prefix = ", ".join(fields) + ", " if fields else ""
+            suffix = " GROUP BY " + ", ".join(fields) + " ORDER BY MIN(rowid)" if fields else ""
+            rows = db.execute(f"SELECT {prefix}COUNT(*),COUNT(x),COUNT(DISTINCT x),"
+                              "SUM(CAST(l AS REAL)),AVG(CAST(l AS REAL)),"
+                              "MIN(CAST(l AS REAL)),MAX(CAST(l AS REAL)) FROM a" + suffix).fetchall()
+            counts[label] = len(rows)
+            lines.extend([f'println("{label}")', f'dump(a.aggregate({json.dumps(fields)}, ['
+                          'dataframe.Measure("count"), dataframe.Measure("count","x"), '
+                          'dataframe.Measure("nunique","x"), dataframe.Measure("sum","l"), '
+                          'dataframe.Measure("mean","l"), dataframe.Measure("min","l"), '
+                          'dataframe.Measure("max","l")]))'])
+            expected.append(label)
+            for row in rows:
+                cells = [format(v, ".17g") if isinstance(v, float) else str(v) if v is not None else None for v in row]
+                expected.append("|".join("-" if v is None else v.encode().hex() for v in cells))
+
         # Repeated values reveal unstable ties. Include both missing and empty
         # text, signed zero, embedded NUL, scientific notation and Unicode.
         labels = ["", "a", "a\0", "a\0b", "b", "茶", "猫", "🥛", None]
@@ -147,6 +167,7 @@ def main():
         "builders": builders,
         "checks": ["check", "JIT", "AOT", "legacy statistics and orders, README examples",
                    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
+                   "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
                    "SQLite ordered result comparison for one and two keys and a cross join",
                    "nullable projection, grouping, dropping, forward/backward fill, mean, zero and interpolation",
                    "duplicate keys and row limits, null, empty string, NUL, Unicode and column errors"],

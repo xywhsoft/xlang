@@ -1,0 +1,86 @@
+import dataframe
+
+func checkGroups()
+    auto t = dataframe.Frame(["shop", "day", "sku", "price", "qty"])
+    t.appendNullable([null, "", "红", "1e16", "1"])
+    t.appendNullable(["", null, null, null, "2"])
+    t.appendNullable([null, "", "红", "1", "4"])
+    t.appendNullable([null, "", "绿", "-1e16", null])
+    t.append(["", "", "", "0", "8"])
+    t.append(["", "", "0", "2", "5"])
+    t.append(["", "", "0.0", "3", "2"])
+    array<string> keys = ["shop", "day"]
+    auto grouped = t.aggregate(keys, [dataframe.Measure("count"),
+        dataframe.Measure("count", "sku"), dataframe.Measure("nunique", "sku"),
+        dataframe.Measure("first", "sku"), dataframe.Measure("last", "sku"),
+        dataframe.Measure("sum", "price"), dataframe.Measure("mean", "price"),
+        dataframe.Measure("min", "qty"), dataframe.Measure("max", "qty", "high")])
+    assert grouped.count() == 3 and keys.length == 2
+    assert grouped.isMissing(0, "shop") and grouped.value(0, "day") == ""
+    assert grouped.value(0, "count") == "3" and grouped.value(0, "count_sku") == "3"
+    assert grouped.value(0, "first_sku") == "红" and grouped.value(0, "last_sku") == "绿"
+    assert grouped.value(0, "nunique_sku") == "2" and grouped.value(0, "sum_price") == "1"
+    assert float(grouped.value(0, "mean_price")) == 1.0 / 3.0
+    assert grouped.value(0, "min_qty") == "1" and grouped.value(0, "high") == "4"
+    assert grouped.value(1, "shop") == "" and grouped.isMissing(1, "day")
+    assert grouped.value(1, "count") == "1" and grouped.value(1, "count_sku") == "0"
+    assert grouped.value(1, "nunique_sku") == "0" and grouped.isMissing(1, "first_sku")
+    assert grouped.isMissing(1, "sum_price") and grouped.isMissing(1, "mean_price")
+    assert grouped.value(1, "min_qty") == "2" and grouped.value(1, "high") == "2"
+    assert grouped.value(2, "first_sku") == "" and grouped.value(2, "nunique_sku") == "3"
+    assert grouped.sort("high", true, true).value(0, "sum_price") == "5"
+    auto summary = t.aggregate([], [dataframe.Measure("first", "sku"), dataframe.Measure("last", "sku")])
+    assert summary.count() == 1 and summary.value(0, "last_sku") == "0.0"
+    assert t.count() == 7 and t.columns().length == 5
+end
+
+func checkGlobal()
+    auto t = dataframe.Frame(["tag", "value"])
+    array<dataframe.Measure> measures = [dataframe.Measure("count"), dataframe.Measure("nunique", "tag"),
+        dataframe.Measure("min", "value"), dataframe.Measure("max", "value"),
+        dataframe.Measure("first", "tag"), dataframe.Measure("last", "tag")]
+    auto empty = t.aggregate([], measures)
+    assert empty.count() == 1 and empty.value(0, "count") == "0"
+    assert empty.value(0, "nunique_tag") == "0" and empty.isMissing(0, "min_value")
+    assert empty.isMissing(0, "first_tag") and empty.isMissing(0, "last_tag")
+    assert t.aggregate(["value"], measures).count() == 0
+    t.appendNullable([null, null])
+    t.append(["a", "1e308"])
+    t.append(["a\0b", "1e308"])
+    t.appendNullable([null, null])
+    auto all = t.aggregate([], measures)
+    assert all.value(0, "first_tag") == "a" and all.value(0, "last_tag") == "a\0b"
+    assert all.value(0, "nunique_tag") == "2" and float(all.value(0, "max_value")) == 1e308
+    try
+        t.aggregate([], [dataframe.Measure("sum", "value")])
+        assert false, "overflow"
+    catch ValueError problem
+    end
+end
+
+func rejects(dataframe.Frame t, array<string> keys, array<dataframe.Measure> measures)
+    try
+        t.aggregate(keys, measures)
+        assert false, "invalid aggregate"
+    catch ValueError problem
+    end
+end
+
+func main(...) as int
+    checkGroups()
+    checkGlobal()
+    auto t = dataframe.Frame(["k", "v"])
+    auto count = dataframe.Measure("count")
+    rejects(t, [], [])
+    rejects(t, ["k", "k"], [count])
+    rejects(t, ["bad"], [count])
+    rejects(t, [], [dataframe.Measure("mean")])
+    rejects(t, [], [dataframe.Measure("count", "bad")])
+    rejects(t, [], [dataframe.Measure("bogus", "v")])
+    rejects(t, ["k"], [dataframe.Measure("min", "v", "k")])
+    rejects(t, [], [count, count])
+    t.append(["a", "bad"])
+    rejects(t, [], [dataframe.Measure("max", "v")])
+    assert t.aggregate([], [dataframe.Measure("count", "v")]).value(0, "count_v") == "1"
+    return 0
+end
