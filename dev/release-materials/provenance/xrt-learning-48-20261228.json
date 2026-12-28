@@ -1,0 +1,76 @@
+{
+  "platform": "Windows x64",
+  "trial": {
+    "file": "xlang-xrt25-win64-learn48.zip",
+    "sha256": "140bed29eabc856995cb5f6fdfa07d025a513825163fc7644794a27d36dcaabd",
+    "bytes": 37204398,
+    "files": 1981,
+    "runtimeSha256": "2d1199ef4d25994a1cce71f09237321cbcea1c6355c9ed9592a9c7a59b3df298",
+    "guide": "a8dc51d056635aa36e22e9912ef3dd29a54a5e6b65db33dcc339e997cb54fdb2",
+    "lessons": 48,
+    "packages": 25,
+    "extractedSamples": {
+      "extlibs/xhttp-client/01_check_worker_capacity.xl": "63fe5c2137f8a411a841f9e0472e9297f92e526b2ebc45706352383c9f3349da",
+      "extlibs/mqtt/04_reuse_publish_buffers.xl": "18a4766af2008f996ce3920c20368f530506be686dce2ede10ddd35c74f7c433",
+      "extlibs/xmail/06_submit_dot_prefixed_text_over_smtp.xl": "ed2dd95e840bbb4cf34d2130dc17690d2a236b73c2963d6dae22d2b75ebe4ca6"
+    },
+    "tree": {
+      "runtimeSha256": "2d1199ef4d25994a1cce71f09237321cbcea1c6355c9ed9592a9c7a59b3df298",
+      "platform": "win_x64",
+      "packages": 25,
+      "staticVariants": 24,
+      "files": 1966
+    }
+  },
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227"
+  },
+  "lessons": {
+    "checked": 48,
+    "jit": 48,
+    "standalone": 48,
+    "packages": 11
+  },
+  "browser": {
+    "offline": true,
+    "widths": [
+      390,
+      1300
+    ],
+    "companions": 3,
+    "copyTest": "clipboard stub and manual selection fallback"
+  },
+  "scope": "Teaching bundle. Three commands executed from a fresh extraction. The CLI, package and course files were checked before packaging. Standalone program suite of 896 and Linux tracked separately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "study666/second.html": "a8dc51d056635aa36e22e9912ef3dd29a54a5e6b65db33dcc339e997cb54fdb2",
+    "study666/ui.py": "baa5cba4c1429990f8c92dc87c83f8a844159757fbb3f07b24387f8d8d6c76b4",
+    "study666/rig.py": "15dcd240e59bf9e1201c468a6e8e5a279ba530273e305b622059d253a9e1fc0b",
+    "study666/validate.py": "8ae6f96a2dd84a7501694c3c1db7c84ca2f0e55d95884079294786437ff6205d",
+    "study666/full1.log": "fd7eb5c820f0f5e4b22b1fe162c2152aa7f946d0bb51ae1fdc39b0f119c3b473",
+    "study666/second.log": "b0ba89baed3d29640f928d15606d61e72b022d70d1f89b2e06842c7956ccd611",
+    "study666/second-unit.txt": "1cf03f52dcc21bc9d73f50081f49741f606dd77a6c9f4539cae20b6b95388fea",
+    "study666/second/shot1300.png": "760dd365814169cc0e216a851745da6ea913e184aeda2b1018e7c4004dd327bd",
+    "study666/second/shot390.png": "fc685cc35a75f37e31a7372368af365ad6db783fa47394df72fff8a0f81ae47a",
+    "lessons665/intro.md": "427f1a2e9fe7fbf36c8f64ae396ebb1e31719dbe374572050708d2c603fb36eb",
+    "lessons665/verify.py": "0391ef2642abcd3f386a39f93a7aec175e5df59f9e549ebdeb5b60d0179fa537",
+    "lessons665/bundle.py": "2906ae7ddab5a8997816de69616c5fa3337590864cc328522fb2b90981bb8e6f",
+    "lessons665/lessons1.log": "023c5d4cd58ef0e3eaa98e29bf636308bf14ae833066a48542be6279f46ff6bf",
+    "lessons665/lessons1/runtime.json": "7feee0b192cb0d5db5888cdd59984f0c885f40eacec55341e1b741dc08926936",
+    "lessons665/lessons1/results.json": "371ac18830bb64477bba3dc2509fc1a7089c92a7fade337a9d3e41b3324d61c9",
+    "lessons665/lessons1/before.json": "706e0b71be1b9ec3eabc186804405093b7690649e66419c73f54ab167c043c8b",
+    "lessons665/trial1/trial.json": "f2baa05bbb9b585cfa0263b539bcc5f70372c047573552e10cbad1af79262a8e",
+    "lessons665/trial1/archive-files.json": "93dcc74542145264882e025f162a467f0522acf9aefb49e731ae9c9200188f5e",
+    "lessons665/trial1.log": "e08ab14d8a3bebadad592274ac5ab950db9ec75b57fe70fb7bc32fbe4d706842",
+    "lessons665/trial1/xlang-xrt25-win64-learn48.zip": "140bed29eabc856995cb5f6fdfa07d025a513825163fc7644794a27d36dcaabd",
+    "sync656/stage/report.json": "cf9dcdb6def9e0f2b95ed881d39d3ea134fe4e4f37ef01968afbd25bbe9d009b"
+  },
+  "sourceSha256": {
+    "tools/xrt_learning_guide.py": "11fb9849b701a54b531cce65560ad1bf43685f0442cfe9589b79dcac47bdef81",
+    "tools/xrt_learning_guide.html": "14ede5917e0323645a2412d23763e0ac1b42d0d1a15ebb3c607e1466e9fbc665",
+    "tools/test_xrt_learning_guide.cjs": "f53c1cc78dc48a2daf06a096b5d4ff4e206936dce562ae603a7ae90aebdf5342",
+    "tools/test_xrt_learning_guide.py": "91c30498ee0496f991ef37e62ce7f57d7dd1d5661674c609f43d9202171cde06"
+  }
+}

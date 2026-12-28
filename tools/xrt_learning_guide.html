@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>XRT 扩展练习册 · xlang</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#1c3032;background:#fbfbf8;--green:#006b56;--line:#d8e1dc;--muted:#526966;--mono:Consolas,"Liberation Mono",monospace}
+body,h1,p,pre{margin:0}
+button,input,select{font:inherit;color:inherit}
+button,select{cursor:pointer}
+button{background:none;border:0;border-radius:6px;padding:6px 10px}
+button:hover{background:#e2efe8;color:var(--green)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #d88919;outline-offset:2px}
+header,.row,#nav,.control,.tabs,.bar,.step{display:flex;align-items:center;gap:12px}
+header{height:62px;padding:0 26px;background:white;border-bottom:1px solid var(--line)}
+.logo{font:bold 23px var(--mono);letter-spacing:-1px;color:var(--green)}
+.logo span{display:inline-block;padding:4px 7px 5px;background:var(--green);color:#fff;border-radius:7px;margin-right:7px;font-size:18px}
+header b{font-size:16px;font-weight:600;border-left:1px solid var(--line);padding-left:16px}
+#platform,#counts,.num{font:13px var(--mono);color:var(--muted)}
+#platform,#nav{margin-left:auto}
+#shell{display:grid;grid-template-columns:330px minmax(0,1fr);height:calc(100dvh - 62px)}
+aside{display:flex;flex-direction:column;background:#f1f5f1;border-right:1px solid var(--line);min-height:0}
+#filter{padding:20px 18px 12px}
+input,select{display:block;width:100%;min-width:0;border:1px solid #c7d5cb;padding:8px 11px;border-radius:7px;background:white}
+select{padding:6px 8px}
+.control{margin:10px 0 0}
+#counts{white-space:nowrap}
+#list{overflow:auto;min-height:0;padding:0 12px 16px;scrollbar-width:thin}
+.item{display:flex;align-items:baseline;gap:12px;width:100%;text-align:left;padding:11px 10px;line-height:1.5;font-size:14px}
+.num{font-size:12px}
+.item[aria-current]{background:#d9ede3;color:#004e40;font-weight:650;box-shadow:inset 3px 0 var(--green)}
+main{min-width:0;overflow:auto}
+article{max-width:1100px;margin:auto;padding:24px clamp(22px,3.7vw,60px) 44px}
+.row{flex-wrap:wrap;gap:6px 14px}
+#pkg,.step{color:var(--green);font:600 14px var(--mono)}
+#nav{gap:3px;font-size:14px}
+h1{font-size:clamp(24px,2.05vw,34px);line-height:1.4;letter-spacing:-.4px;margin:13px 0 22px;text-wrap:balance}
+.step{font-family:inherit;gap:8px;margin:18px 0 9px}
+.step span{border-radius:50%;background:#deede6;flex:0 0 23px;text-align:center;font:600 13px/23px var(--mono)}
+pre{font:14px/1.68 var(--mono);tab-size:4}
+.bar{justify-content:space-between;background:#edf3ee;border-radius:8px;padding:8px 12px 8px 16px}
+.bar pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.bar button,.tabs button{font-size:13px;white-space:nowrap}
+.bar button{color:white;background:var(--green)}
+.bar button:hover{background:#004e40}
+#output{border-left:3px solid #94baa6;padding:3px 15px;background:#f4f6f2;overflow:auto}
+#output:empty::before{content:"（无输出）";color:var(--muted)}
+.editor{background:#14272d;color:#e7f0f1;border-radius:10px;overflow:hidden}
+.tabs{padding:7px 10px;background:#20373f;gap:5px}
+.tabs button:hover,.tabs button[aria-pressed=true]{background:#33515b;color:white}
+#files{display:flex;overflow:auto;gap:4px}
+#files button{font-family:var(--mono);color:#d4e7e5}
+#files button[aria-pressed=true]{box-shadow:inset 0 -2px #72dabc}
+#copyCode{margin-left:auto}
+#code{padding:16px 20px 23px;overflow:auto;tab-size:4}
+.comment{color:#a0beb7}
+.word{color:#8de1cd}
+.string{color:#ffda90}
+#message{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#004e40;color:white;border-radius:8px;padding:9px 18px;z-index:5}
+#message:empty{display:none}
+#empty{margin:30px 20px;color:var(--muted)}
+#mobile{display:none}
+@media(max-width:840px){
+ header{height:56px;gap:9px;padding:0 12px}
+ header b{font-size:15px;padding-left:10px}
+ .logo span,#platform{display:none}
+ #shell{display:block;height:auto}
+ aside{border-right:0;border-bottom:1px solid var(--line)}
+ #filter{padding:12px 15px}
+ #mobile{display:block;margin-left:auto;font-size:14px;color:var(--green)}
+ #list{max-height:42dvh}
+ aside:not(.open){display:none}
+ main{overflow:visible}
+ article{padding:16px 15px 30px}
+ .tabs{align-items:flex-start;gap:5px;flex-direction:column}
+ #files{flex-wrap:wrap;max-width:100%}
+ #files button{white-space:normal;overflow-wrap:anywhere;text-align:left;max-width:100%}
+ #copyCode{padding:3px 10px}
+ #code{padding:12px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+ .bar{align-items:flex-start;flex-direction:column;gap:6px}
+}
+</style>
+<header>
+ <div class="logo"><span>&gt;_</span>xlang</div><b>XRT 扩展练习册</b>
+ <span id="platform"></span><button id="mobile" aria-controls="side" aria-expanded="false">课程目录</button>
+</header>
+<div id="shell">
+ <aside id="side">
+  <div id="filter">
+   <input id="query" type="search" placeholder="搜索标题、函数名或源码" aria-label="搜索课程">
+   <div class="control"><select id="packages" aria-label="按扩展包筛选"><option value="">全部扩展包</option></select>
+    <span id="counts" role="status"></span></div>
+  </div>
+  <nav id="list" aria-label="课程目录"></nav>
+ </aside>
+ <main>
+  <p id="empty" hidden>没有匹配的课程。<button id="reset">清除筛选</button></p>
+  <article>
+   <div class="row">
+    <span id="pkg"></span>
+    <div id="nav"><button id="prev">← 上一课</button><button id="next">下一课 →</button></div>
+   </div>
+   <h1></h1>
+   <div class="step"><span>1</span>在解压后的 SDK 根目录运行</div>
+   <div class="bar"><pre id="command"></pre><button id="copy">复制命令</button></div>
+   <div class="step"><span>2</span>对照预期输出</div>
+   <pre id="output"></pre>
+   <div class="step"><span>3</span>阅读源码并尝试修改</div>
+   <div class="editor">
+    <div class="tabs"><div id="files"></div><button id="copyCode">复制源码</button></div>
+    <pre id="code" tabindex="0"></pre>
+   </div>
+  </article>
+ </main>
+</div>
+<div id="message" role="status"></div>
+<script id="courses" type="application/json">@@COURSES@@</script>
+<script>
+"use strict";
+const $ = selector => document.querySelector(selector);
+const {platform, lessons} = JSON.parse($("#courses").textContent);
+const menu = $("#packages"), query = $("#query");
+const index = lessons.map(row => [row.title,row.package,row.path,...Object.values(row.files)].join(" ").toLowerCase());
+const packages = [...new Set(lessons.map(row => row.package))].sort();
+for (const name of packages) menu.add(new Option(name, name));
+$("#platform").textContent = (platform === "win_x64" ? "Windows" : "Linux") + " x64";
+let visible = [], current, notice;
+function button(label, fn) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.onclick = fn;
+  return b;
+}
+function source(name) {
+  for (const b of $("#files").children) b.setAttribute("aria-pressed", String(b.textContent === name));
+  const code = $("#code"), content = current.files[name];
+  code.replaceChildren();
+  const tokens = /\/\/[^\n]*|b?"(?:\\.|[^"\\\n])*"|\b(?:as|assert|auto|bool|bytes|const|else|elseif|end|false|finally|for|from|func|if|import|in|int|null|return|string|then|throw|true|try|while)\b/g;
+  let start = 0;
+  for (const match of content.matchAll(tokens)) {
+    const node = document.createElement("span");
+    node.textContent = match[0];
+    node.className = match[0].startsWith("//") ? "comment" : match[0].includes('"') ? "string" : "word";
+    code.append(content.slice(start, match.index), node);
+    start = match.index + match[0].length;
+  }
+  code.append(content.slice(start));
+  code.scrollLeft = 0;
+}
+function toggle(open) {
+  $("#side").classList.toggle("open",open);
+  $("#mobile").setAttribute("aria-expanded",String(open));
+}
+function show(row, closeMenu = true) {
+  current = row;
+  if (closeMenu) toggle(false);
+  const at = visible.indexOf(row);
+  $("#prev").disabled = at <= 0;
+  $("#next").disabled = at === visible.length - 1;
+  for (const [i,b] of [...$("#list").children].entries()) {
+    if (i === at) b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  }
+  $("#pkg").textContent = row.package + "  /  " + row.version;
+  $("h1").textContent = row.title;
+  $("#command").textContent = row.command;
+  $("#output").textContent = row.stdout;
+  const names = Object.keys(row.files);
+  $("#files").replaceChildren(...names.map(name => button(name, () => source(name))));
+  source(names[0]);
+  $("main").scrollTop = 0;
+  if (closeMenu) {
+    window.scrollTo(0,0);
+    const selected = $("#list [aria-current]");
+    if (selected) selected.scrollIntoView({block:"nearest"});
+  }
+}
+function filter() {
+  const q = query.value.trim().toLowerCase();
+  visible = lessons.filter((row,i) => (!menu.value || menu.value === row.package) && index[i].includes(q));
+  $("#counts").textContent = visible.length + " / " + lessons.length;
+  $("article").hidden = !visible.length;
+  $("#empty").hidden = !!visible.length;
+  $("#list").replaceChildren(...visible.map((row,i) => {
+    const b = button(row.title, () => show(row));
+    const n = document.createElement("span");
+    n.className = "num";
+    n.textContent = String(i + 1).padStart(2,"0");
+    b.prepend(n);
+    b.className = "item";
+    return b;
+  }));
+  if (visible.length) show(visible.includes(current) ? current : visible[0], false);
+}
+async function copy(selector) {
+  const node = $(selector);
+  try {
+    await navigator.clipboard.writeText(node.textContent);
+    $("#message").textContent = "已复制";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    $("#message").textContent = "已选中，请手动复制";
+  }
+  clearTimeout(notice);
+  notice = setTimeout(() => $("#message").textContent = "", 2000);
+}
+$("#mobile").onclick = () => toggle(!$("#side").classList.contains("open"));
+$("#prev").onclick = () => show(visible[visible.indexOf(current)-1]);
+$("#next").onclick = () => show(visible[visible.indexOf(current)+1]);
+$("#copy").onclick = () => copy("#command");
+$("#copyCode").onclick = () => copy("#code");
+$("#reset").onclick = () => { query.value = menu.value = ""; filter(); query.focus(); };
+query.oninput = menu.onchange = filter;
+filter();
+</script>
+</html>
