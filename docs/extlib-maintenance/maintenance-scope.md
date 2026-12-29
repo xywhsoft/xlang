@@ -550,6 +550,12 @@ Linux 复验在编译测试用 XRT 时耗尽 1,536 MiB 虚拟机的内存。原�
 
 Windows 重建版通过 587 项检查，包含 356 次 C 冷启动、即时和独立程序各 87 次冷启动，以及与 Python plistlib 的双向读写检查。两套编译器都通过 2 个教程。便携包用 Clang 构建，Windows 实际运行通过，Linux x64 与 Android ARM64 完成链接。安装版全量复验和 Linux 运行结果另记。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-plist-xml-leaves-20261229.json)
 
+### 串口回环和验证目录
+
+[Windows 串口检查](../../tools/check_extlib_serial.ps1)按搜索顺序选择第一个 GCC，使用仓库的进程超时和清理工具。失败测试用两个同名程序复现了路径拼接错误。修复后第一个程序返回了预期的失败码，工作目录立即删除，旁边预先放置的文件保持不变。指定的父目录可以包含空格。
+
+Windows 安装版和重建版各通过 37 项检查，包含 2 个预期拒绝的输入。12 个回环教程的即时和独立输出都符合预期。Linux 伪终端和实体串口单独验证。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-serial-guard-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -673,7 +679,7 @@ Windows 重建版通过 587 项检查，包含 356 次 C 冷启动、即时和�
 | `qr` | 二维码编码 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验编码边界与 C / xlang 输出对照，Linux 待验 |
 | `rss` | RSS 与 Atom 数据 | 按公开范围有包级通过记录，升级后需复验。 | Windows 85 项通过，含 Atom 关系、对象投影和示例，Linux 待验 |
 | `semver` | 语义版本解析与比较 | 按公开范围有包级通过记录，升级后需复验。 | 修复开放区间交集被提前拒绝，11,147 项对照通过。Windows 双工具、Linux x64 模拟环境和 7 个教程复验通过。Android ARM64 仅编译链接。 |
-| `serial` | 串口通信 | 含回环验证，目标设备及驱动另验。 | 待复验 |
+| `serial` | 串口通信 | 含回环验证，目标设备及驱动另验。 | Windows 两版各 37 项和 12 个回环教程通过。Linux 伪终端和硬件待核。 |
 | `sitemap` | 站点地图 | 按公开范围有包级通过记录，升级后需复验。 | 按字符增量检查地址上限，保留空字段。Windows 74 项、12 个教程通过。Linux 待核。 |
 | `slugify` | URL 短名生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验并发、返回字符串接管和接口原型，Linux 待验 |
 | `srt` | 字幕解析与生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 63 项通过，已验 字幕构造与原始数组输入，Linux 待验 |

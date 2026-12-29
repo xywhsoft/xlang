@@ -1,0 +1,307 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/serial",
+  "package": "7f19b5e6c19c3b90cf9121429243e3e950db8b6385acd60b92dce8a308b6b3b4",
+  "helpers": {
+    "tools/check_extlib_serial.ps1": "5ea2b6798ae117b365bd55c8c5eba0280e14f796edb2c76263b175df11eb0a0e",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/cases/extlib_serial.xl": "3fc7290a2011fcb83f7a8f8e96df192b933836934bcf4c74efbd49094978762b",
+    "release/win_x64/examples/extlibs/system/serial.xl": "9bb28e0b9d2e6cff4b124895a3dfdbbd4089da334b2b5e289ff55311a529c835",
+    "release/win_x64/examples/extlibs/system/serial_c.c": "4e14e4d2b6d9281e78e5b6877ef88afdc6cc84689807fe5f3ae2accd65c89015",
+    "examples/learn/extlibs/serial/01_loopback_text.xl": "700e35c2d1d6a132e49311ba5d2288438980efecf0b2a84268c3d9182ba5d1d7",
+    "examples/learn/extlibs/serial/02_loopback_bytes.xl": "410a9ef65dd236f0f4edd7dc2dcef2ba9fd37f1ffcc859848ffd46dc2cb2f05a",
+    "examples/learn/extlibs/serial/03_read_the_loopback_port_metadata.xl": "fbb6a858dd7c4676e4312da6c9a28b510262d43dfb917b249918129c318136ec",
+    "examples/learn/extlibs/serial/04_count_the_utf8_bytes_written_to_the_port.xl": "c6aba81b287c594e27c2bab36586535557f1cc7ff2e54cba677beb6f083733d9",
+    "examples/learn/extlibs/serial/05_read_part_of_the_queue_then_read_the_rest.xl": "3bc25c1268276991efc7157fa60508f1558b7cd7e606e28fe139a958a1253a29",
+    "examples/learn/extlibs/serial/06_request_zero_bytes_without_consuming_the_queue.xl": "132093abf2b254ff787b159e68d5050f90b71dcc64bb04d393df0ba6f0444b95",
+    "examples/learn/extlibs/serial/07_retry_the_remainder_after_a_short_write.xl": "52d4f2399b459df816c73b8d7593eb94edfa7bc2771dfc7ce3ef8f71ed302040",
+    "examples/learn/extlibs/serial/08_join_utf8_fragments_before_decoding.xl": "45f867f367f5f2fb5584fc82da2e5b915d387bde5e46615079336483026f6a8c",
+    "examples/learn/extlibs/serial/09_flush_unread_bytes_before_a_new_message.xl": "1a3889f79f8619c587aa161e770e8b35cf4343589766deeec0a754e6d5266d63",
+    "examples/learn/extlibs/serial/10_keep_received_bytes_after_leaving_the_port_scope.xl": "3e141df72bee9101546f35b2fb2f6cf5822a74790553f927c5753c3366dfb6e0",
+    "examples/learn/extlibs/serial/11_recover_after_requesting_an_invalid_read_length.xl": "d3979bf847051d487361bb45636d8e2e3186c21305f74ac0ae930053c5cd11d2",
+    "examples/learn/extlibs/serial/12_read_an_empty_loopback_then_wait_for_data.xl": "74499fbed5d4d283fce948a6269f62db1238e34f4213844c28626516fa34d2dd"
+  },
+  "windows": {
+    "finalsource": {
+      "phases": 37,
+      "report": "55bdb2505f858d34e1c58df2574d70fcab7138b9c692e3707c0e740358988370",
+      "log": {
+        "seconds": 216.281,
+        "exit": 0,
+        "log": "bf11b0bc0bf5f57e7bdb800dd100199c49f90e171d1ece7ee416c6ef3353c796"
+      }
+    },
+    "installed": {
+      "phases": 37,
+      "report": "f2bbf9f16003c881ffe7e6f5280d53554377b16f970252139e8620d42c47802c",
+      "log": {
+        "seconds": 245.656,
+        "exit": 0,
+        "log": "0654296845e4b8d16c283ebd456822388478385891775405ef4f0d1a22ab055d"
+      },
+      "checks": [
+        "gcc-runtime",
+        "gcc-native",
+        "gcc-test_serial",
+        "test_serial",
+        "gcc-test_serial_alloc",
+        "test_serial_alloc",
+        "gcc-test_serial_text",
+        "test_serial_text",
+        "gcc-windows-timeouts",
+        "windows-timeouts",
+        "cgen",
+        "generated-c-prototypes",
+        "c-jit",
+        "xlang-jit",
+        "read_text-jit",
+        "read_text-build",
+        "read_text-aot",
+        "teardown_repro-jit",
+        "teardown_repro-build",
+        "teardown_repro-aot",
+        "class_teardown_control-jit",
+        "class_teardown_control-build",
+        "class_teardown_control-aot",
+        "xlang-private_text_negative",
+        "xlang-private_bytes_negative",
+        "xlang-nul-port",
+        "device-c-direct-build",
+        "xlang-build",
+        "xlang-aot",
+        "example-xlang",
+        "example-c",
+        "example-gcc-build",
+        "example-gcc",
+        "example-c-build",
+        "example-c-aot",
+        "example-xlang-build",
+        "example-xlang-aot"
+      ]
+    }
+  },
+  "lessons": {
+    "examples/learn/extlibs/serial/01_loopback_text.xl": {
+      "expected": "AB\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7167a273aea114c65e741c2b287e24748542a292aab9607a3d586c1cb051ed6c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7167a273aea114c65e741c2b287e24748542a292aab9607a3d586c1cb051ed6c"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "7167a273aea114c65e741c2b287e24748542a292aab9607a3d586c1cb051ed6c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "7167a273aea114c65e741c2b287e24748542a292aab9607a3d586c1cb051ed6c"
+      }
+    },
+    "examples/learn/extlibs/serial/02_loopback_bytes.xl": {
+      "expected": "3\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "1121cfccd5913f0a63fec40a6ffd44ea64f9dc135c66634ba001d10bcf4302a2"
+      }
+    },
+    "examples/learn/extlibs/serial/03_read_the_loopback_port_metadata.xl": {
+      "expected": "true\nLOOPBACK\n115200\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "3361429fb23ebdafe6cc58db4ce824922460466eb95050fbc6973444b9dd6a0d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "3361429fb23ebdafe6cc58db4ce824922460466eb95050fbc6973444b9dd6a0d"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "3361429fb23ebdafe6cc58db4ce824922460466eb95050fbc6973444b9dd6a0d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "3361429fb23ebdafe6cc58db4ce824922460466eb95050fbc6973444b9dd6a0d"
+      }
+    },
+    "examples/learn/extlibs/serial/04_count_the_utf8_bytes_written_to_the_port.xl": {
+      "expected": "3\n茶\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5e280d150436dfc0296da36849da2107836f906319b4db8afbf8f12357c7db3c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5e280d150436dfc0296da36849da2107836f906319b4db8afbf8f12357c7db3c"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "5e280d150436dfc0296da36849da2107836f906319b4db8afbf8f12357c7db3c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "5e280d150436dfc0296da36849da2107836f906319b4db8afbf8f12357c7db3c"
+      }
+    },
+    "examples/learn/extlibs/serial/05_read_part_of_the_queue_then_read_the_rest.xl": {
+      "expected": "ab\n2\ncd\n0\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "25252995286445a7135f4fdac715c27ece0590db8e93ca5c4508cda1b5a650fe",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "25252995286445a7135f4fdac715c27ece0590db8e93ca5c4508cda1b5a650fe"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "25252995286445a7135f4fdac715c27ece0590db8e93ca5c4508cda1b5a650fe",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "25252995286445a7135f4fdac715c27ece0590db8e93ca5c4508cda1b5a650fe"
+      }
+    },
+    "examples/learn/extlibs/serial/06_request_zero_bytes_without_consuming_the_queue.xl": {
+      "expected": "0\n2\nAB\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "84a9c668ab4455a1abc49f998578b424b3fc4208e1a30528dfe3dde8f39d90e5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "84a9c668ab4455a1abc49f998578b424b3fc4208e1a30528dfe3dde8f39d90e5"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "84a9c668ab4455a1abc49f998578b424b3fc4208e1a30528dfe3dde8f39d90e5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "84a9c668ab4455a1abc49f998578b424b3fc4208e1a30528dfe3dde8f39d90e5"
+      }
+    },
+    "examples/learn/extlibs/serial/07_retry_the_remainder_after_a_short_write.xl": {
+      "expected": "2\n0\n4096\n1\nz\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b0a754ad791ba57dcaf848a05997ce639538b4231909a008d347e9fd5a0b0691",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b0a754ad791ba57dcaf848a05997ce639538b4231909a008d347e9fd5a0b0691"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b0a754ad791ba57dcaf848a05997ce639538b4231909a008d347e9fd5a0b0691",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b0a754ad791ba57dcaf848a05997ce639538b4231909a008d347e9fd5a0b0691"
+      }
+    },
+    "examples/learn/extlibs/serial/08_join_utf8_fragments_before_decoding.xl": {
+      "expected": "1\n2\n茶\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "1e3ad18773ee5dd54ccf9a0836a7dbb999845be18b8f716086da9dfab80c229d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "1e3ad18773ee5dd54ccf9a0836a7dbb999845be18b8f716086da9dfab80c229d"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "1e3ad18773ee5dd54ccf9a0836a7dbb999845be18b8f716086da9dfab80c229d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "1e3ad18773ee5dd54ccf9a0836a7dbb999845be18b8f716086da9dfab80c229d"
+      }
+    },
+    "examples/learn/extlibs/serial/09_flush_unread_bytes_before_a_new_message.xl": {
+      "expected": "3\n0\nnew\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "349add5dafe94930161d624e25109e766d394995fcd9e396d61df619baf3e870",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "349add5dafe94930161d624e25109e766d394995fcd9e396d61df619baf3e870"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "349add5dafe94930161d624e25109e766d394995fcd9e396d61df619baf3e870",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "349add5dafe94930161d624e25109e766d394995fcd9e396d61df619baf3e870"
+      }
+    },
+    "examples/learn/extlibs/serial/10_keep_received_bytes_after_leaving_the_port_scope.xl": {
+      "expected": "3\n65\n0\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "2014b0cc02e8c474ee984f5e4e3b49ec2c4365575a360cafa701a537e6d720c3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "2014b0cc02e8c474ee984f5e4e3b49ec2c4365575a360cafa701a537e6d720c3"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "2014b0cc02e8c474ee984f5e4e3b49ec2c4365575a360cafa701a537e6d720c3",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "2014b0cc02e8c474ee984f5e4e3b49ec2c4365575a360cafa701a537e6d720c3"
+      }
+    },
+    "examples/learn/extlibs/serial/11_recover_after_requesting_an_invalid_read_length.xl": {
+      "expected": "invalid length\n2\nAB\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "17a4a7b5719808a90ef8f10f51e3b09065dbd2ba563a58709fa3d8561ce42c55",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "17a4a7b5719808a90ef8f10f51e3b09065dbd2ba563a58709fa3d8561ce42c55"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "17a4a7b5719808a90ef8f10f51e3b09065dbd2ba563a58709fa3d8561ce42c55",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "17a4a7b5719808a90ef8f10f51e3b09065dbd2ba563a58709fa3d8561ce42c55"
+      }
+    },
+    "examples/learn/extlibs/serial/12_read_an_empty_loopback_then_wait_for_data.xl": {
+      "expected": "0\nok\n",
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9dbd5131695af2d8636ea64178344ffcb5d682333c2ac8342153b5f8a999037a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9dbd5131695af2d8636ea64178344ffcb5d682333c2ac8342153b5f8a999037a"
+      },
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "9dbd5131695af2d8636ea64178344ffcb5d682333c2ac8342153b5f8a999037a",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "9dbd5131695af2d8636ea64178344ffcb5d682333c2ac8342153b5f8a999037a"
+      }
+    }
+  },
+  "regression": {
+    "before": {
+      "seconds": 7.469,
+      "exit": 1,
+      "log": "8deb0427032e764c0778be5fb6ff63e05f7af9e5d732da4e62bfe8e749d6a9c2"
+    },
+    "after": {
+      "seconds": 10.875,
+      "exit": 1,
+      "log": "8d0eb95ec874a9b6d9e0f47b2f0e9575957f138588527f25815cf39506af861c"
+    },
+    "firstMatchExit": 2,
+    "scope": "Two GCC candidates on PATH. A failing stand-in was selected first. Observed a runner error from the combined path before the fix, then the expected compiler failure. A sibling sentinel survived. Each run left only the JSON report and that sentinel in its caller directory."
+  },
+  "linux": {
+    "plannedInputs": 707,
+    "manifest": "694e1d98773a43c5ced96357c7c8481843e822fa4a3fe8fc9e9dfe72b0c7a239",
+    "status": "Offline Linux PTY gate queued separately."
+  },
+  "limits": "Windows loopback and timeout logic, no physical serial hardware. The package was unchanged. Tutorial runs do not depend on the guard script."
+}

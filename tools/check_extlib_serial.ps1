@@ -4,9 +4,12 @@ $ErrorActionPreference = "Stop"
 if ($Root -eq "") { $Root = Split-Path -Parent $PSScriptRoot }
 $Root = (Resolve-Path -LiteralPath $Root).Path
 $xl = Join-Path $Root "release\win_x64\xl.exe"
-$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop).Source
-if ($WorkRoot -eq "") { $WorkRoot = Join-Path $Root "build\test\serial_guard" }
-$work = Join-Path $WorkRoot ("run_" + [guid]::NewGuid().ToString("N"))
+$gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+if (!$WorkRoot) { $WorkRoot = [IO.Path]::GetTempPath() }
+$WorkRoot = [IO.Path]::GetFullPath($WorkRoot)
+$work = Join-Path $WorkRoot ("serial_guard_" + [guid]::NewGuid().ToString("N"))
+$reportPath = "$work.json"
+. (Join-Path $PSScriptRoot "extlib_smoke_process.ps1")
 $utf8 = [Text.UTF8Encoding]::new($false)
 $checks = [Collections.Generic.List[object]]::new()
 $binaries = @("release/win_x64/xl.exe", "release/win_x64/xl.dll", "release/win_x64/xlc.dll", "lib/xrt/xrt.h")
@@ -16,46 +19,30 @@ $sourceHashes = @{}
 $sourceFiles = @(Get-ChildItem -LiteralPath (Join-Path $Root "release/win_x64/extlibs/serial") -Recurse -File |
     Where-Object { $_.Extension -in @(".c", ".h", ".xl", ".json") } | ForEach-Object { $_.FullName })
 $sourceFiles += @("tools/check_extlib_serial.ps1", "test/cases/extlib_serial.xl",
+    "tools/extlib_smoke_process.ps1", "tools/xlir_native_process.ps1",
     "release/win_x64/examples/extlibs/system/serial.xl", "release/win_x64/examples/extlibs/system/serial_c.c") |
     ForEach-Object { Join-Path $Root $_ }
 foreach ($file in $sourceFiles) {
     $relative = $file.Substring($Root.Length + 1).Replace('\', '/')
     $sourceHashes[$relative] = (Get-FileHash -LiteralPath $file).Hash
 }
-[IO.Directory]::CreateDirectory($work) | Out-Null
 
 
 
 # 每个检查独立进程、固定工作目录和超时；不触碰共享构建对象或宿主内存策略。
 function Run-Check([string]$Name, [string]$Program, [string[]]$Arguments, [bool]$ExpectFailure = $false) {
-    $process = [Diagnostics.Process]::new()
-    $process.StartInfo.FileName = $Program
-    $process.StartInfo.WorkingDirectory = $Root
-    $process.StartInfo.UseShellExecute = $false
-    $process.StartInfo.CreateNoWindow = $true
-    $process.StartInfo.RedirectStandardOutput = $true
-    $process.StartInfo.RedirectStandardError = $true
-    $process.StartInfo.StandardOutputEncoding = $utf8
-    $process.StartInfo.StandardErrorEncoding = $utf8
-    # 参数都是本脚本构造的独立路径/选项，不包含引号或末尾反斜线。
-    $process.StartInfo.Arguments = ($Arguments | ForEach-Object { '"' + $_ + '"' }) -join ' '
-    try {
-        if (!$process.Start()) { throw "Unable to start $Name" }
-        $stdout = $process.StandardOutput.ReadToEndAsync()
-        $stderr = $process.StandardError.ReadToEndAsync()
-        if (!$process.WaitForExit(60000)) { $process.Kill(); $process.WaitForExit(); throw "$Name timed out" }
-        $text = $stdout.GetAwaiter().GetResult().Replace("`r`n", "`n").TrimEnd("`n")
-        $errors = $stderr.GetAwaiter().GetResult()
-        $checks.Add([ordered]@{ name = $Name; exitCode = $process.ExitCode; stdout = $text; stderr = $errors })
-        if ($ExpectFailure) {
-            if ($process.ExitCode -eq 0) { throw "$Name unexpectedly passed" }
-            Write-Host "[serial] ${Name}: rejected as expected"
-            return "$errors`n$text"
-        }
-        if ($process.ExitCode -ne 0) { throw "$Name failed: $errors`n$text" }
-        Write-Host "[serial] ${Name}: PASS"
-        return $text
-    } finally { $process.Dispose() }
+    $result = Invoke-ExtlibSmokeProcess $Program $Arguments $Root 180
+    $text = $result.stdout.Replace("`r`n", "`n").TrimEnd("`n")
+    $checks.Add([ordered]@{ name = $Name; status = $result.status; expectedFailure = $ExpectFailure
+        exitCode = $result.exitCode; stdout = $text; stderr = $result.stderr })
+    if ($ExpectFailure -and $result.status -eq "fail") {
+        Write-Host "[serial] ${Name}: rejected as expected"
+        return "$($result.stderr)`n$text"
+    }
+    if ($result.status -ne "pass") { throw "$Name $($result.status): $($result.stderr)`n$text" }
+    if ($ExpectFailure) { throw "$Name unexpectedly passed" }
+    Write-Host "[serial] ${Name}: PASS"
+    return $text
 }
 
 
@@ -67,6 +54,7 @@ $runtime = Join-Path $work "runtime.o"
 $nativeObject = Join-Path $work "serial.o"
 $links = @($nativeObject, $runtime, "-lWs2_32", "-lIPHLPAPI", "-lShell32")
 $outcome = "failed"
+[IO.Directory]::CreateDirectory($work) | Out-Null
 try {
     $null = Run-Check "gcc-runtime" $gcc ($flags + @("-c", "$package/test/serial_runtime.c", "-o", $runtime))
     $null = Run-Check "gcc-native" $gcc ($flags + @("-c", $native, "-o", $nativeObject))
@@ -163,11 +151,23 @@ try {
     }
     $outcome = "passed"
 } finally {
-    $report = [ordered]@{
-        date = (Get-Date).ToString("o"); package = "serial"; outcome = $outcome
-        scope = "Windows x64 loopback, C ABI, ownership, threads, allocation, JIT/AOT; no physical device"
-        artifacts = $before; sources = $sourceHashes; checks = @($checks.ToArray())
+    try {
+        $report = [ordered]@{
+            date = (Get-Date).ToString("o"); package = "serial"; outcome = $outcome
+            scope = "Windows x64 loopback, C ABI, ownership, threads, allocation, JIT/AOT; no physical device"
+            artifacts = $before; sources = $sourceHashes; checks = @($checks.ToArray())
+        }
+        [IO.File]::WriteAllText($reportPath, ($report | ConvertTo-Json -Depth 8), $utf8)
+        Write-Host "[serial] report: $reportPath"
+    } finally {
+        $item = Get-Item -LiteralPath $work -Force
+        $parent = $WorkRoot.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
+        if (!$item.FullName.StartsWith($parent, [StringComparison]::OrdinalIgnoreCase) -or
+            $item.Name -notmatch '^serial_guard_[0-9a-f]{32}$' -or
+            ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Unsafe serial cleanup path: $work"
+        }
+        Remove-Item -LiteralPath $item.FullName -Recurse -Force
     }
-    [IO.File]::WriteAllText((Join-Path $work "results.json"), ($report | ConvertTo-Json -Depth 8), $utf8)
 }
-Write-Host "Serial verification passed. Report: $work/results.json. Physical device validation remains separate."
+Write-Host "Serial verification passed. Physical device validation remains separate."

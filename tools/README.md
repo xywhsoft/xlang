@@ -741,6 +741,7 @@ Representative and cross-cutting guards include:
 `check_extlib_mqtt.ps1` keeps the Phase 1 entry point and runs `check_extlib_protocols.py` with Python 3. It checks that the old standalone `mqtt` and `redis` packages have been removed, validates the installed `xmqtt` and `xredis` inputs, and runs the focused cases, compatibility tests and paired C/xlang examples through JIT and AOT. All network tests use local peers. `check_extlib_mqtt.sh` checks the two MQTT C examples under Linux ASan/UBSan.
 
 `check_extlib_serial.ps1` verifies the serial C ABI and generated prototypes, allocation-failure handling, JIT/AOT behavior, C/xlang example parity, and fixed-build hashes without requiring a physical serial device.
+Each run uses a unique directory under `-WorkRoot` or the system temporary directory. The script removes that directory after success or failure and writes a sibling `serial_guard_<id>.json` report. Timeouts and process launch errors fail the run even for negative tests.
 
 `check_extlib_argon2_bloom.ps1` verifies exact generated prototypes against the public C headers, malformed parameters and serialization, isolated allocation failures, C/xlang JIT/AOT, tutorials and paired golden-output examples. It uses the pinned XRT snapshot; vendor-only constant-range warnings are locally excluded, not the native ABI checks. The saved report records inputs and does not certify untested algorithm performance or deployment limits.
 

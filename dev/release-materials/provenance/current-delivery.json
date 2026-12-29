@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localSerialGuard": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-serial-guard-20261229.json",
+    "provenanceSha256": "4962e2561da0c14616c1a74bdf881a98729e8cd573fd78273c1b3627d87bbf4c",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localPlistXmlLeaves": {
     "date": "2026-12-29",
     "platform": "win_x64",
