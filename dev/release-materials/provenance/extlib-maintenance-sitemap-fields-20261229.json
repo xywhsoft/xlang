@@ -1,0 +1,500 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "878e603fd8f51ab27a68286f79529294179343bd502a80369cebdcd8d0058e2d",
+  "after": "8088b2f2531dbd658c31869580dd5ff4ac8ed87ff656963f7a6aac67681b77d0",
+  "portable": {
+    "before": "a911d3095b8ca43811d82dd5a5a4d0dc228f7890420d7e32df329c2e1691b57a",
+    "after": "f9ff1631d53521e2d3fc38e75d723f53d68da33831409d52a044288e08cfd6e7"
+  },
+  "changed": {
+    "extlibs/sitemap/sitemap_xml.c": [
+      "0ab8417249309c66b48600843c31ced52c3ac91e5e156d753622377b3953aed8",
+      "4b9f0e0e4c0c1752e40b5c51eb354b049c621258539ea1ade53600710cea5546"
+    ],
+    "extlibs/sitemap/test/test_sitemap.c": [
+      "b2b289199481d10decb76e25ca37b61ad5fc88e79ce49a80089b655a8b7df089",
+      "65968d352a177933374ce398f123a5530ed9fb69e5acb7851b0f290fc7ced5e1"
+    ],
+    "extlibs/sitemap/test/boundaries.xl": [
+      "073093c37648915df50c88ef17f12f1d3b754dd91e061c448a654356a515e401",
+      "12ab08f76c514adde4e8f7bfe02a4768247392e3fc798de379c9b58cce8d60b9"
+    ],
+    "extlibs/sitemap/test/check.ps1": [
+      "90c040c2bb326c82ab8ad80c2e668e4acf7dfa3ade7dee99341052468f8ff27b",
+      "0516723066fbb5dddb2ca13bb70ab5389f51453711e4a389be00586ad3d31805"
+    ],
+    "extlibs/sitemap/test/check.sh": [
+      "05a4d451b1eef12fa8d1a3ff56fa34d77a8ff005ec4f50b66d615f6c6abecd51",
+      "785514859ce70ee4a1f721dbbbac617d32233131d36746762e9be0c565e43f52"
+    ],
+    "extlibs/sitemap/README.md": [
+      "b09cd35274ef1f858ed911395848326e0d68578185c4b839439b6b84aeff04e6",
+      "b34dbeafb1766e51dd23bf887938c758cacbeb27a165147ae38bd610a44d9435"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/sitemap-fields/package.patch": "f2d7d50a5fd22d7329fc70961862c9726ca45de3344a5a6080a18af391a1d818"
+  },
+  "scope": "sitemap",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/sitemap",
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "release/win_x64/extlibs/_common/xl_value_read_wire.h": "00105239b9a8c1abc536c4d201a4e67413b825430c38160e5abcbbb375072b1c",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "test/cases/extlib_sitemap.xl": "2766cf2b4d6c64d9c8d78d8b32c7e75b004317dc8cb9317fd7c155f11ece0d35",
+    "dev/extlib_blockers/sitemap_build_var_array_projection.xl": "2265480eaaf15532be98919cdc2ec4ccb163b9d363d48021bf1a319225f8fa31",
+    "release/win_x64/examples/extlibs/data_format/sitemap_pair.xl": "da04256980e2ea32bc1819b20756e4dd69b0028cf40a092788e7bff3b03e9256",
+    "release/win_x64/examples/extlibs/data_format/sitemap.xl": "d7dc32237a812345079d050c0ae37d34b91fcc588edeb5b62ca2d9df63922c20",
+    "examples/learn/extlibs/sitemap/01_round_trip_page_url.xl": "6ea5769af0a8c5cbfd6ed309fd35d8c2ac911c74191007e239c247f9dfa5bfb1",
+    "examples/learn/extlibs/sitemap/02_index_two_sitemaps.xl": "ea0b30f2ee873034f867fe0cb9986f79c041097eccc058c1577e3f699fc45b96",
+    "examples/learn/extlibs/sitemap/03_compare_robots_rules.xl": "a75452750a9a95e57586e818c845fff835bf193ee738b7ab252650c12f26be03",
+    "examples/learn/extlibs/sitemap/04_round_trip_optional_page_metadata.xl": "b1c324e76d026ec012b5d735ac999723c618f8afd8f2e003c4d6a817055b1705",
+    "examples/learn/extlibs/sitemap/05_select_the_parser_for_the_document_root.xl": "bbe2768e8b290d036d0734774f7669c3c6f650f01fdf704517a95622abf767d7",
+    "examples/learn/extlibs/sitemap/06_check_the_namespace_of_a_page_address.xl": "9b22bdb1856f913de7d2079342f814ccf21f01070e04cd311c039893047ca897",
+    "examples/learn/extlibs/sitemap/07_choose_the_exact_robots_agent_group.xl": "2852854985d3eaf3eec8b29573cf0bfd18fdc54fb5b049a7cb8a922d5d6d3ae5",
+    "examples/learn/extlibs/sitemap/08_anchor_a_robots_rule_at_the_end.xl": "8349998cc37227de95a79e8b983a7f24174d25026f23d24b8afcb9a88af1d9a3",
+    "examples/learn/extlibs/sitemap/09_allow_a_robots_path_when_rules_tie.xl": "ec0195500b03f9b8ae05a80c7433a32870eaea11d1f4a0f2d6e628f421558170",
+    "examples/learn/extlibs/sitemap/10_read_sitemap_declarations_from_robots.xl": "2c0c591fbb8ffa2ec1746494392aa5febb2d3be69f06f13cf9147ea1b3ba7022",
+    "examples/learn/extlibs/sitemap/11_require_an_address_when_building.xl": "3b0c740603cd03f62f52908c9e27b8e21126f75ea648195d3df6def5ddacaa58",
+    "examples/learn/extlibs/sitemap/12_build_a_sitemap_from_xml_events.xl": "da7ec89e6eeb5dd651dc6b7062e161c846f7675a46675d799704feb32c3f1572",
+    "release/win_x64/extlibs/xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+    "release/win_x64/extlibs/_expat": "a5302e9141d98ca983885bb63a7dd381c644cff7cce8c56ba37c092a7c69ac56"
+  },
+  "catalog": {
+    "catalog": "99d51958cb187f4e1211adab1ea916cec0feb165dff230fb8aac46bf31e2bce1",
+    "index": "b85bd9dc7fb2224b5efdc9d529220c8c0a745578a231bbacdafe9def6d46f804",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/sitemap/README.md"
+    ]
+  },
+  "lessons": {
+    "examples/learn/extlibs/sitemap/01_round_trip_page_url.xl": {
+      "expected": "true\nhttps://menu.example.test/items?kind=tea&page=2\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fc7698ddd841387743d11d0eefb764446d5c6ad708a29e69fcbbf85558f01efd",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fc7698ddd841387743d11d0eefb764446d5c6ad708a29e69fcbbf85558f01efd"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "fc7698ddd841387743d11d0eefb764446d5c6ad708a29e69fcbbf85558f01efd",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "fc7698ddd841387743d11d0eefb764446d5c6ad708a29e69fcbbf85558f01efd"
+      }
+    },
+    "examples/learn/extlibs/sitemap/02_index_two_sitemaps.xl": {
+      "expected": "2\nhttps://menu.example.test/pages.xml\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "572f1732cf6c33345713aec5493784bf0bf51a68b21ddbf27122c565332f4551",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "572f1732cf6c33345713aec5493784bf0bf51a68b21ddbf27122c565332f4551"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "572f1732cf6c33345713aec5493784bf0bf51a68b21ddbf27122c565332f4551",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "572f1732cf6c33345713aec5493784bf0bf51a68b21ddbf27122c565332f4551"
+      }
+    },
+    "examples/learn/extlibs/sitemap/03_compare_robots_rules.xl": {
+      "expected": "false\ntrue\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+      }
+    },
+    "examples/learn/extlibs/sitemap/04_round_trip_optional_page_metadata.xl": {
+      "expected": "2026-01-02\nweekly\n0.6\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "70bccaed2f88c9f8be1d127f97dc6e05f642a76fd874809bd7e5aa733ef73c41",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "70bccaed2f88c9f8be1d127f97dc6e05f642a76fd874809bd7e5aa733ef73c41"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "70bccaed2f88c9f8be1d127f97dc6e05f642a76fd874809bd7e5aa733ef73c41",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "70bccaed2f88c9f8be1d127f97dc6e05f642a76fd874809bd7e5aa733ef73c41"
+      }
+    },
+    "examples/learn/extlibs/sitemap/05_select_the_parser_for_the_document_root.xl": {
+      "expected": "expected urlset\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "4252501d00657bbd38e15427f10443ccb5a1209451412fa55460278320b902ac",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "4252501d00657bbd38e15427f10443ccb5a1209451412fa55460278320b902ac"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "4252501d00657bbd38e15427f10443ccb5a1209451412fa55460278320b902ac",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "4252501d00657bbd38e15427f10443ccb5a1209451412fa55460278320b902ac"
+      }
+    },
+    "examples/learn/extlibs/sitemap/06_check_the_namespace_of_a_page_address.xl": {
+      "expected": "wrong namespace\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "4443c53998771743636e8ee4c334c595d5dc93e04ea94d9b3c888dbad451cc19",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "4443c53998771743636e8ee4c334c595d5dc93e04ea94d9b3c888dbad451cc19"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "4443c53998771743636e8ee4c334c595d5dc93e04ea94d9b3c888dbad451cc19",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "4443c53998771743636e8ee4c334c595d5dc93e04ea94d9b3c888dbad451cc19"
+      }
+    },
+    "examples/learn/extlibs/sitemap/07_choose_the_exact_robots_agent_group.xl": {
+      "expected": "true\nfalse\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "acb2b288b9f028830645d94e3a4417e5ffc574a024576d6f69b53d989e9d93ea"
+      }
+    },
+    "examples/learn/extlibs/sitemap/08_anchor_a_robots_rule_at_the_end.xl": {
+      "expected": "false\ntrue\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "b8c77a864147a827751b38954756ea3294b6e725092a22825bd82be8cff2ec1c"
+      }
+    },
+    "examples/learn/extlibs/sitemap/09_allow_a_robots_path_when_rules_tie.xl": {
+      "expected": "true\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74"
+      }
+    },
+    "examples/learn/extlibs/sitemap/10_read_sitemap_declarations_from_robots.xl": {
+      "expected": "2\nhttps://menu.example.test/news.xml\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "02b7bceb5e538afbd1dc1612ffd7098c990cd76952088fd4dbe676c9522c86a5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "02b7bceb5e538afbd1dc1612ffd7098c990cd76952088fd4dbe676c9522c86a5"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "02b7bceb5e538afbd1dc1612ffd7098c990cd76952088fd4dbe676c9522c86a5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "02b7bceb5e538afbd1dc1612ffd7098c990cd76952088fd4dbe676c9522c86a5"
+      }
+    },
+    "examples/learn/extlibs/sitemap/11_require_an_address_when_building.xl": {
+      "expected": "missing loc\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "52e1ae0784489482cbfc59716f4cb5edf2fb3073ab8a18fe8eb16544ac08fcfa",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "52e1ae0784489482cbfc59716f4cb5edf2fb3073ab8a18fe8eb16544ac08fcfa"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "52e1ae0784489482cbfc59716f4cb5edf2fb3073ab8a18fe8eb16544ac08fcfa",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "52e1ae0784489482cbfc59716f4cb5edf2fb3073ab8a18fe8eb16544ac08fcfa"
+      }
+    },
+    "examples/learn/extlibs/sitemap/12_build_a_sitemap_from_xml_events.xl": {
+      "expected": "2\nhttps://menu.example.test/tea\nhttps://menu.example.test/rice\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8ac9e0e533851e626c95bb35c493d263c5ffe0f39bed40fb58a0dd0a41d95b19",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8ac9e0e533851e626c95bb35c493d263c5ffe0f39bed40fb58a0dd0a41d95b19"
+      },
+      "rebuilt": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "8ac9e0e533851e626c95bb35c493d263c5ffe0f39bed40fb58a0dd0a41d95b19",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "8ac9e0e533851e626c95bb35c493d263c5ffe0f39bed40fb58a0dd0a41d95b19"
+      }
+    }
+  },
+  "windows": {
+    "source": {
+      "report": "ab1352f80a2f624714e0d278f7379e1f846fd8812f5c226f91a2a69d5a7a61ef",
+      "phases": 74,
+      "result": {
+        "seconds": 721.641,
+        "exit": 0,
+        "log": "b36645b3f9605ea24885c0c9c8324725856b3ab7b300d1de47b15acb2ce0ddb5"
+      }
+    },
+    "installed": {
+      "report": "d2ad78a09e07cbf076b8d2b88ca09aa86f8547bb63236b2883a65dbaffd6e04e",
+      "phases": 74,
+      "checks": [
+        "GCC version",
+        "GCC cc1 path",
+        "Python version",
+        "strict manifest and ten C declarations",
+        "strict fixtures",
+        "C compile release/win_x64/extlibs/sitemap/test/xrt_runtime.c",
+        "C compile release/win_x64/extlibs/_expat/vendor/expat/lib/xmlparse.c",
+        "C compile release/win_x64/extlibs/_expat/vendor/expat/lib/xmlrole.c",
+        "C compile release/win_x64/extlibs/_expat/vendor/expat/lib/xmltok.c",
+        "C compile release/win_x64/extlibs/_expat/expat_random.c",
+        "C compile release/win_x64/extlibs/xml.sax/xrt_xml_common.c",
+        "C compile release/win_x64/extlibs/xml.sax/xrt_xml_sax.c",
+        "C compile release/win_x64/extlibs/xml.sax/xml_sax_native.c",
+        "C compile release/win_x64/extlibs/sitemap/sitemap_wire.c",
+        "GCC test_sitemap build",
+        "GCC test_sitemap",
+        "TCC test_sitemap JIT",
+        "GCC test_robots_newlines build",
+        "GCC test_robots_newlines",
+        "TCC test_robots_newlines JIT",
+        "XLang robots newlines JIT",
+        "actual ABI cgen",
+        "six actual generated prototypes",
+        "wrong parse return rejected",
+        "GCC sitemap build",
+        "GCC sitemap",
+        "C sitemap JIT",
+        "GCC/JIT independent XML oracle",
+        "corrupt XML golden rejected",
+        "C sitemap AOT build",
+        "C sitemap AOT",
+        "GCC robots_policy build",
+        "GCC robots_policy",
+        "C robots_policy JIT",
+        "XLang policy JIT",
+        "C robots_policy AOT build",
+        "C robots_policy AOT",
+        "XLang policy AOT build",
+        "XLang policy AOT",
+        "C newlines AOT build",
+        "C newlines AOT",
+        "XLang newlines AOT build",
+        "XLang newlines AOT",
+        "test/cases/extlib_sitemap.xl JIT",
+        "test/cases/extlib_sitemap.xl AOT build",
+        "test/cases/extlib_sitemap.xl AOT",
+        "dev/extlib_blockers/sitemap_build_var_array_projection.xl JIT",
+        "dev/extlib_blockers/sitemap_build_var_array_projection.xl AOT build",
+        "dev/extlib_blockers/sitemap_build_var_array_projection.xl AOT",
+        "release/win_x64/extlibs/sitemap/test/boundaries.xl JIT",
+        "release/win_x64/extlibs/sitemap/test/boundaries.xl AOT build",
+        "release/win_x64/extlibs/sitemap/test/boundaries.xl AOT",
+        "release/win_x64/extlibs/sitemap/test/allocations.xl JIT",
+        "release/win_x64/extlibs/sitemap/test/allocations.xl AOT build",
+        "release/win_x64/extlibs/sitemap/test/allocations.xl AOT",
+        "release/win_x64/extlibs/sitemap/test/protocol_limits.xl JIT",
+        "release/win_x64/extlibs/sitemap/test/protocol_limits.xl AOT build",
+        "release/win_x64/extlibs/sitemap/test/protocol_limits.xl AOT",
+        "release/win_x64/extlibs/sitemap/test/borrowed_inputs.xl JIT",
+        "release/win_x64/extlibs/sitemap/test/borrowed_inputs.xl AOT build",
+        "release/win_x64/extlibs/sitemap/test/borrowed_inputs.xl AOT",
+        "release/win_x64/extlibs/sitemap/test/borrowed_costs.xl JIT",
+        "release/win_x64/extlibs/sitemap/test/borrowed_costs.xl AOT build",
+        "release/win_x64/extlibs/sitemap/test/borrowed_costs.xl AOT",
+        "release/win_x64/examples/extlibs/data_format/sitemap.xl JIT",
+        "release/win_x64/examples/extlibs/data_format/sitemap.xl AOT build",
+        "release/win_x64/examples/extlibs/data_format/sitemap.xl AOT",
+        "original XLang XML example",
+        "C/XLang XML oracle",
+        "original core AOT build",
+        "original core AOT",
+        "original XLang XML AOT build",
+        "original XLang XML AOT",
+        "C/XLang AOT XML oracle"
+      ],
+      "result": {
+        "seconds": 876.703,
+        "exit": 0,
+        "log": "b36645b3f9605ea24885c0c9c8324725856b3ab7b300d1de47b15acb2ce0ddb5"
+      }
+    }
+  },
+  "standaloneExcludingTutorials": [
+    "C sitemap AOT",
+    "C robots_policy AOT",
+    "XLang policy AOT",
+    "C newlines AOT",
+    "XLang newlines AOT",
+    "test/cases/extlib_sitemap.xl AOT",
+    "dev/extlib_blockers/sitemap_build_var_array_projection.xl AOT",
+    "release/win_x64/extlibs/sitemap/test/boundaries.xl AOT",
+    "release/win_x64/extlibs/sitemap/test/allocations.xl AOT",
+    "release/win_x64/extlibs/sitemap/test/protocol_limits.xl AOT",
+    "release/win_x64/extlibs/sitemap/test/borrowed_inputs.xl AOT",
+    "release/win_x64/extlibs/sitemap/test/borrowed_costs.xl AOT",
+    "release/win_x64/examples/extlibs/data_format/sitemap.xl AOT",
+    "original core AOT",
+    "original XLang XML AOT"
+  ],
+  "clang": {
+    "pre-win_x64": {
+      "target": "win_x64",
+      "plan": "af92949b4bc47b5d51dbedd41fadd52c7573b3962126fe38a7e33929aeb8bdb6",
+      "input": "12ab08f76c514adde4e8f7bfe02a4768247392e3fc798de379c9b58cce8d60b9",
+      "packages": {
+        "sitemap": "878e603fd8f51ab27a68286f79529294179343bd502a80369cebdcd8d0058e2d",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "78bdd07f8a2d0cf4fb239836e550ad64638acd9e9910720272018eb876b95554",
+      "compile": {
+        "seconds": 169.672,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "run": {
+        "seconds": 0.672,
+        "exit": 1,
+        "log": "bec90c1f71d44ce8db10b408f6e98d3005a316d4bf20b1f15207e334f1adebde"
+      }
+    },
+    "portable-win_x64": {
+      "target": "win_x64",
+      "plan": "6fc8f2c608839f596420da7152e4628e1c2071ca49e7fdc0a6b97ebadc23a2fa",
+      "input": "12ab08f76c514adde4e8f7bfe02a4768247392e3fc798de379c9b58cce8d60b9",
+      "packages": {
+        "sitemap": "8088b2f2531dbd658c31869580dd5ff4ac8ed87ff656963f7a6aac67681b77d0",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "21b250a297c5ba24f6708ca8addcc25499704d21cc79848b55817603539fc01f",
+      "compile": {
+        "seconds": 203.25,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "run": {
+        "seconds": 1.016,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "portable-linux_x64": {
+      "target": "linux_x64",
+      "plan": "e402231fb1550b56eac3447c76a9890edb00a3f8036ce6fff2e3d34935c0888b",
+      "input": "12ab08f76c514adde4e8f7bfe02a4768247392e3fc798de379c9b58cce8d60b9",
+      "packages": {
+        "sitemap": "8088b2f2531dbd658c31869580dd5ff4ac8ed87ff656963f7a6aac67681b77d0",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "a94f25512024fffc12a1bcaa9256b35678f418f9811280dae502fbbf7554e8f0",
+      "compile": {
+        "seconds": 207.859,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "portable-android_arm64": {
+      "target": "android_arm64",
+      "plan": "77281fa321644622d963d46bdde8e8b85caf450cb360ca081cc19e1bff5237da",
+      "input": "12ab08f76c514adde4e8f7bfe02a4768247392e3fc798de379c9b58cce8d60b9",
+      "packages": {
+        "sitemap": "8088b2f2531dbd658c31869580dd5ff4ac8ed87ff656963f7a6aac67681b77d0",
+        "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+        "_expat": "b2771321f5ba2b3d940ebd725bbb08c1c9dc38e0840bbea1a8629f44216d5bbc"
+      },
+      "binary": "0317b5ac7812cc203efa07ba7f35b5d8d24740e4695592b3bd3a4e99c6a7c427",
+      "compile": {
+        "seconds": 207.422,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "patchVerification": "Replayed on the original package in an isolated platform root. Verified the package digest and both lock assemblies. Android Expat config is adapted by eco_packages.py. Both dependencies matched their installed portable copies.",
+  "treeDigest": "SHA256 over sorted UTF-8 rows with lowercase SHA256, two spaces, package-relative slash path and LF.",
+  "regression": {
+    "old-xl": {
+      "seconds": 12.266,
+      "exit": 1,
+      "log": "f57cfed827886f451a36060b7987c96283a4102de62e0942a3b890e8b29e700b"
+    },
+    "bounded-xl": {
+      "seconds": 9.875,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "empty-old-xl": {
+      "seconds": 11.906,
+      "exit": 1,
+      "log": "dfd3eccfbb4b5fc1958c2569ef27a2ced0aad3fe75215b6ee557d1c1003c63d8"
+    },
+    "empty-fix-xl": {
+      "seconds": 13.969,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "failure": {
+      "seconds": 23.093,
+      "exit": 1,
+      "log": "673c789cabb4ed08cbe80b3649e49fe094788ac30b48c9198920add7134d5ffe"
+    }
+  },
+  "linux": {
+    "manifest": "dd9a12a6678af1b11d035a174bdaefbc2b9eca3025a617232f7d58e4637670cf",
+    "verifier": "5a918a059c8f121e8e2e3c790947615ef448bf28634d415641b9b8a5f3141c7c",
+    "inputs": 765,
+    "status": "Linux x64 guard failure cleanup verified, full gate pending."
+  },
+  "limits": "No semantic date or URL validation. Only 2047 Unicode characters allowed in loc. Explicit empty optional fields emit empty elements. Windows clang binary executed, Linux and Android ELF built only."
+}

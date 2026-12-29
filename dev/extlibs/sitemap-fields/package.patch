@@ -1,0 +1,314 @@
+diff --git a/extlibs/sitemap/README.md b/extlibs/sitemap/README.md
+--- a/extlibs/sitemap/README.md
++++ b/extlibs/sitemap/README.md
+@@ -41,6 +41,8 @@
+ 
+ robots 匹配以传入路径的 UTF-8 字节为准，不做 URL 解析、百分号编码规范化或爬虫厂商专有扩展解释。适用于站点常规规则决策，**不承诺与所有搜索引擎的完整 robots 实现逐项一致**。XML 只公开上述字段；生成时 URL 条目仅允许 `loc`、`lastmod`、`changefreq`、`priority`，索引条目仅允许 `loc`、`lastmod`，未知键会报错而不会被静默丢弃。图片/视频扩展元素等额外命名空间目前不进入这个包的结构模型，也不校验日期/优先级字段的业务格式或自动拆分超大站点地图。生成与解析均按 [Sitemaps 协议](https://www.sitemaps.org/protocol.html)限制 `loc` 少于 2,048 个字符，但不作完整 URI/IRI 校验。构建时要求字段为有效 UTF-8 且符合 XML 1.0 字符范围，U+FFFE/U+FFFF 会被拒绝。输入格式错误抛 `ValueError`，不再返回空字符串掩盖生成失败。
+ robots 长规则按 `*` 分段向前匹配；长字面片段用 KMP，单条规则的匹配耗时随规则和路径字节数线性增长。匹配所需内存分配失败时，C 入口返回 `-1` 并保留 `XERR_MEMORY`，不会误报为“允许访问”。
++未提供的可选字段不会写入 XML。显式传入空字符串时会生成空元素，解析后仍是空字符串。解析器跨文本块、实体和 CDATA 累计 loc 的字符数，遇到第 2,048 个字符时即报错。
++
+ 生成 XML 时对字段中的 CR 使用字符引用，避免 XML 解析器将其规范化为 LF；这保证已接受的字段可原值往返，不表示 `loc` 或日期文本经过协议语义校验。
+ 按 [Sitemaps 协议](https://www.sitemaps.org/en_GB/protocol.html)，URL 集合和索引文件均限 50,000 条、未压缩 XML 限 52,428,800 字节（50 MiB）。生成与解析都在包边界检查；转义后才超限的生成结果也拒绝，C 侧报告 `XERR_RANGE`，XLang 抛 `RangeError`，不会返回截断内容。本包不自动拆分超限站点地图。
+ C 的零结尾 `xsm_parse` / `xsm_parse_index` 最多探测到 50 MiB 上限外一个字节；超限时先返回 `XERR_RANGE`，不对整个未知长度输入执行无界 `strlen`。非零结尾缓冲区应调用 `_n` 入口并提供真实长度。
+@@ -67,7 +69,7 @@
+ 在仓库根执行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/sitemap/test/check.ps1`；Linux 执行 `bash release/linux_x64/extlibs/sitemap/test/check.sh`。两端均需要 GCC 和 Python 3；具体范例命令见 [双语范例说明](examples/README.md)。
+ 
+ 当前门禁使用有界子进程，记录命令、真实退出码、stdout/stderr和输入/
+-工具指纹；失败保留隔离现场，Windows另保留JSON报告。先运行原生边界、
++工具指纹。验证结束后删除临时目录，保留报告和失败摘要。先运行原生边界、
+ 只读robots的新双语例、JIT/AOT、实际原型与独立XML正反例，再运行原有
+ 语言容器生成正例；不会把共享M1改为预期错误或删掉。`-SkipAot`仅用于
+ 聚焦开发，不代表完整验收。新[双语范例说明](examples/README.md)与
+diff --git a/extlibs/sitemap/sitemap_xml.c b/extlibs/sitemap/sitemap_xml.c
+--- a/extlibs/sitemap/sitemap_xml.c
++++ b/extlibs/sitemap/sitemap_xml.c
+@@ -59,21 +59,20 @@
+     return 1;
+ }
+ 
+-/* 协议要求 loc 少于 2048 个字符；字节预筛可避免扫描超大非法字段。 */
+-static int xsm_loc_valid(xstrview value) {
++/* 按解析后的 Unicode 字符计数。超过上限的文本块不放入字段缓冲区。 */
++static int xsm_count_loc(size_t *total, xstrview part) {
+     size_t count;
+-    if (value.Size == 0) return 0;
+-    if (value.Size >= 2048u * 4u) {
+-        xrtSetErrorInfo(XERR_RANGE, XSM_DOMAIN, 0, "sitemap loc exceeds 2047 characters");
+-        return 0;
+-    }
+-    count = xrtUtf8Count(value);
+-    if (count == XRT_NPOS) return 0;
+-    if (count >= 2048u) {
+-        xrtSetErrorInfo(XERR_RANGE, XSM_DOMAIN, 0, "sitemap loc exceeds 2047 characters");
+-        return 0;
+-    }
+-    return 1;
++    size_t limit = 2048u - *total;
++    if (part.Size < limit * 4u) {
++        count = xrtUtf8Count(part);
++        if (count == XRT_NPOS) return 0;
++        if (count < limit) {
++            *total += count;
++            return 1;
++        }
++    }
++    xrtSetErrorInfo(XERR_RANGE, XSM_DOMAIN, 0, "sitemap loc exceeds 2047 characters");
++    return 0;
+ }
+ 
+ /* XML 解析会把字面 CR 规范化为 LF；字符引用保留字段原值。 */
+@@ -109,10 +108,12 @@
+     if (field.kind == XVALUE_NULL && field.ref == NULL) return !required;
+     if (field.kind != XVALUE_STRING) return 0;
+     value = field.data.text;
+-    if (required && !xsm_loc_valid(value)) return 0;
+-    if (!value.Size) return 1;
++    if (required) {
++        size_t count = 0;
++        if (!value.Size || !xsm_count_loc(&count, value)) return 0;
++    }
+     return xsm_literal(buffer, "    <") && xsm_append(buffer, name.Data, name.Size) &&
+-           xsm_literal(buffer, ">") && xsm_escape(buffer, value) &&
++           xsm_literal(buffer, ">") && (!value.Size || xsm_escape(buffer, value)) &&
+            xsm_literal(buffer, "</") && xsm_append(buffer, name.Data, name.Size) &&
+            xsm_literal(buffer, ">\n");
+ }
+@@ -208,6 +209,7 @@
+     const char *fieldName;
+     int depth;
+     int index;
++    size_t locCharacters;
+     int hasLoc;
+     int namespaced;
+ } XsmParser;
+@@ -245,20 +247,26 @@
+             }
+             parser->entry = xrtValueObject();
+             parser->hasLoc = 0;
++            parser->locCharacters = 0;
+             if (parser->entry == NULL) return false;
+         } else if (parser->depth == 3) {
+             if (parser->namespaced != (event->sNamespaceUri && event->sNamespaceUri[0]) ||
+                 (parser->namespaced && strcmp(event->sNamespaceUri, XSM_NS) != 0)) return false;
+             parser->fieldName = xsm_field_name(event, parser->index);
+-            if (parser->fieldName == NULL) return false;
++            if (!parser->fieldName || xrtValueObjectGet(parser->entry,
++                    (xstrview){parser->fieldName, strlen(parser->fieldName)}) != NULL) return false;
+             xrtBufferClear(&parser->text);
+         } else return false;
+         return true;
+     }
+     if (event->iType == XRT_XML_EVENT_TEXT) {
+         const char *p = event->sText ? event->sText : "";
+-        if (parser->depth == 3)
+-            return xsm_append(&parser->text, p, strlen(p)) != 0;
++        if (parser->depth == 3) {
++            size_t size = strlen(p);
++            if (strcmp(parser->fieldName, "loc") == 0 &&
++                !xsm_count_loc(&parser->locCharacters, (xstrview){p, size})) return false;
++            return xsm_append(&parser->text, p, size) != 0;
++        }
+         while (*p) {
+             if (*p != ' ' && *p != '\t' && *p != '\r' && *p != '\n') return false;
+             ++p;
+@@ -271,10 +279,8 @@
+             xvalue *value;
+             xstrview key;
+             str owned;
+-            if (xrtValueObjectGet(parser->entry, (xstrview){parser->fieldName, strlen(parser->fieldName)}) != NULL) return false;
+             if (strcmp(parser->fieldName, "loc") == 0) {
+-                if (!xsm_loc_valid((xstrview){
+-                        bytes.Data ? (const char *)bytes.Data : "", bytes.Size})) return false;
++                if (!parser->locCharacters) return false;
+                 parser->hasLoc = 1;
+             }
+             owned = (str)xrtBufferTake(&parser->text, NULL, NULL);
+diff --git a/extlibs/sitemap/test/boundaries.xl b/extlibs/sitemap/test/boundaries.xl
+--- a/extlibs/sitemap/test/boundaries.xl
++++ b/extlibs/sitemap/test/boundaries.xl
+@@ -73,6 +73,10 @@
+         raised = 1
+     end
+     assert raised == 1, "missing loc rejected"
++    var optionalEntries = sitemap.parse(sitemap.build([{"loc": "x", "lastmod": "", "priority": "", "changefreq": ""}]))
++    assert optionalEntries[0]["lastmod"] == "" and optionalEntries[0]["priority"] == "" and optionalEntries[0]["changefreq"] == "", "empty fields survive"
++    var optionalIndexes = sitemap.parseIndex(sitemap.buildIndex([{"loc": "z", "lastmod": ""}]))
++    assert optionalIndexes[0]["lastmod"] == "", "empty index field survives"
+     string longLoc = "https://example.test/" + string.repeat("a", 2047 - string.len("https://example.test/"))
+     string longXml = sitemap.build([{"loc": longLoc}])
+     assert sitemap.parse(longXml)[0]["loc"] == longLoc, "2047 character loc accepted"
+@@ -90,6 +94,21 @@
+         raised = 1
+     end
+     assert raised == 1, "2048 character loc rejected by parser"
++    string splitLoc = string.repeat("🙂", 2045) + "&amp;<![CDATA[中]]>"
++    string splitValue = string.repeat("🙂", 2045) + "&中"
++    string page = "<urlset><url><loc>" + splitLoc + "</loc></url></urlset>"
++    assert sitemap.parse(page)[0]["loc"] == splitValue, "count Unicode characters across XML events"
++    raised = 0
++    try
++        sitemap.parseIndex("<sitemapindex><sitemap><loc>" + splitLoc + "&#x41;<extra/></loc></sitemap></sitemapindex>")
++    catch RangeError error
++        raised = 1
++    catch other
++        raised = 2
++    end
++    assert raised == 1, "loc limit must stop before nested elements"
++    assert sitemap.parseIndex("<sitemapindex><sitemap><loc>ok</loc></sitemap></sitemapindex>")[0]["loc"] == "ok"
++
+     raised = 0
+     try
+         sitemap.build([{"loc": "https://example.test/\uFFFE"}])
+diff --git a/extlibs/sitemap/test/check.ps1 b/extlibs/sitemap/test/check.ps1
+--- a/extlibs/sitemap/test/check.ps1
++++ b/extlibs/sitemap/test/check.ps1
+@@ -45,7 +45,8 @@
+         $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$program) + $arguments
+         $program = $shell
+     }
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 @{LC_ALL='C';TMP=$work;TEMP=$work}
++    $seconds = if ($name -eq 'C compile release/win_x64/extlibs/sitemap/test/xrt_runtime.c') {600} else {180}
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root $seconds @{LC_ALL='C';TMP=$work;TEMP=$work}
+     $checks.Add([ordered]@{name=$name;program=$program;arguments=$arguments;expectedExit=$expected;result=$result})
+     [IO.File]::AppendAllText((Join-Path $work 'commands.log'),
+         "${name}: $program $($arguments -join ' ')`nstatus=$($result.status) exit=$($result.exitCode)`nstdout:`n$($result.stdout)`nstderr:`n$($result.stderr)`n")
+@@ -191,16 +192,22 @@
+     if ($SkipAot) {Write-Output 'sitemap Windows C/XLang (AOT skipped) gate: PASS'}
+     else {Write-Output 'sitemap Windows full C/XLang/AOT gate: PASS'}
+ } catch {
+-    [IO.File]::WriteAllText((Join-Path $work 'failure.txt'),$_.Exception.Message,[Text.UTF8Encoding]::new($false))
++    [IO.File]::WriteAllText(($work + '.failure.txt'),$_.Exception.Message,[Text.UTF8Encoding]::new($false))
+     throw
+ } finally {
+-    Pop-Location
+-    VerifyInputs
+     $resolved = [IO.Path]::GetFullPath($work)
+-    if (!$resolved.StartsWith($safeRoot + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase) -or
+-        !([IO.Path]::GetFileName($resolved)).StartsWith('sitemap_guard_')) {throw 'Unsafe sitemap cleanup path'}
+-    [ordered]@{passed=$passed;inputs=$hashes;checks=$checks} | ConvertTo-Json -Depth 10 |
+-        Set-Content ($work + '.report.json') -Encoding UTF8
+-    if ($passed) {Remove-Item -LiteralPath $resolved -Recurse -Force}
+-    else {Write-Warning "sitemap failure artifacts retained: $resolved"}
+-}
++    $prefix = $safeRoot.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
++    if (!$resolved.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or
++        !([IO.Path]::GetFileName($resolved)).StartsWith('sitemap_guard_') -or
++        ((Get-Item -LiteralPath $resolved).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++        throw 'Unsafe sitemap cleanup path'
++    }
++    try {
++        Pop-Location
++        VerifyInputs
++        [ordered]@{passed=$passed;inputs=$hashes;checks=$checks} | ConvertTo-Json -Depth 10 |
++            Set-Content ($work + '.report.json') -Encoding UTF8
++    } finally {
++        Remove-Item -LiteralPath $resolved -Recurse -Force
++    }
++}
+diff --git a/extlibs/sitemap/test/check.sh b/extlibs/sitemap/test/check.sh
+--- a/extlibs/sitemap/test/check.sh
++++ b/extlibs/sitemap/test/check.sh
+@@ -6,23 +6,28 @@
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-sitemap-XXXXXX")
+ record_failure() {
+     local code=$1 line=$2 command=$3
+-    if [[ ! -f "$work/failure.txt" ]]; then
+-        printf 'exit=%s\nline=%s\ncommand=%s\n' "$code" "$line" "$command" > "$work/failure.txt"
++    if [[ ! -f "$work.failure.txt" ]]; then
++        printf 'exit=%s\nline=%s\ncommand=%s\n' "$code" "$line" "$command" > "$work.failure.txt"
+     fi
+ }
+ cleanup() {
+     local code=$?
+-    trap - EXIT
++    trap - EXIT ERR
++    set +e
+     if [[ -f "$work/inputs.before.sha256" ]]; then
+         if ! sha256sum -c "$work/inputs.before.sha256" > "$work/inputs.after.txt"; then code=1; fi
+     fi
+     if [[ -f "$work/commands.log" ]]; then
+-        printf 'exit=%s\nphases=%s\n' "$code" "$(wc -l < "$work/commands.log")" > "$work.report.txt"
+-        cat "$work/commands.log" >> "$work.report.txt"
++        printf 'exit=%s\nphases=%s\n' "$code" "$(wc -l < "$work/commands.log")" > "$work.report.txt" || code=1
++        cat "$work/commands.log" >> "$work.report.txt" || code=1
+     fi
+-    if [[ -f "$work/inputs.before.sha256" ]]; then cp "$work/inputs.before.sha256" "$work.inputs.sha256"; fi
+-    if ((code == 0)); then rm -rf -- "$work"
+-    else printf '[sitemap] FAIL exit=%s artifacts=%s\n' "$code" "$work" >&2; fi
++    if [[ -f "$work/inputs.before.sha256" ]]; then cp "$work/inputs.before.sha256" "$work.inputs.sha256" || code=1; fi
++    if [[ $work == "${TMPDIR:-/tmp}"/xlang-sitemap-?????? && -d $work && ! -L $work ]]; then
++        rm -rf -- "$work" || code=1
++    else
++        code=1
++    fi
++    if ((code != 0)); then printf '[sitemap] FAIL exit=%s report=%s.report.txt\n' "$code" "$work" >&2; fi
+     exit "$code"
+ }
+ trap cleanup EXIT
+diff --git a/extlibs/sitemap/test/test_sitemap.c b/extlibs/sitemap/test/test_sitemap.c
+--- a/extlibs/sitemap/test/test_sitemap.c
++++ b/extlibs/sitemap/test/test_sitemap.c
+@@ -282,6 +282,32 @@
+     return 0;
+ }
+ 
++static int empty_optional_fields(void) {
++    xvalue *entries = xrtValueArray();
++    xvalue *entry = url("https://example.test/empty");
++    int index;
++    CHECK(entries != NULL && entry != NULL);
++    CHECK(xrtValueObjectSetNew(entry, (xstrview){"lastmod", 7},
++        xrtValueString((xstrview){"", 0})));
++    CHECK(xrtValueArrayAppendNew(entries, entry));
++    for (index = 0; index < 2; ++index) {
++        char *xml = index ? (char *)xsm_build_index(entries) : (char *)xsm_build(entries);
++        xvalue *parsed, *back, *field;
++        xstrview text;
++        CHECK(xml != NULL && strstr(xml, "<lastmod></lastmod>") != NULL);
++        parsed = index ? xsm_parse_index(xml) : xsm_parse(xml);
++        CHECK(parsed != NULL && xrtValueType(parsed) == XVALUE_ARRAY);
++        back = xrtValueArrayAt(parsed, 0);
++        field = xrtValueObjectGet(back, (xstrview){"lastmod", 7});
++        CHECK(field && xrtValueGetString(field, &text) && text.Size == 0);
++        CHECK(!xrtValueObjectGet(back, (xstrview){"priority", 8}));
++        xrtValueRelease(parsed);
++        xrtFree(xml);
++    }
++    xrtValueRelease(entries);
++    return 0;
++}
++
+ static int loc_limit(void) {
+     const char *prefix = "https://example.test/";
+     size_t prefixSize = strlen(prefix);
+@@ -323,6 +349,22 @@
+     xrtValueRelease(parsed);
+     CHECK(snprintf(document, 2300u,
+         "<sitemapindex><sitemap><loc>%s</loc></sitemap></sitemapindex>",
++        location) > 0);
++    parsed = xsm_parse_index(document);
++    CHECK(parsed != NULL && xrtValueType(parsed) == XVALUE_NULL &&
++        xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    xrtValueRelease(parsed);
++
++    /* 达到上限时立即终止，不能先消费多余的子元素。 */
++    CHECK(snprintf(document, 2300u,
++        "<urlset><url><loc>%.2047s&#x1F642;<extra/></loc></url></urlset>",
++        location) > 0);
++    parsed = xsm_parse(document);
++    CHECK(parsed != NULL && xrtValueType(parsed) == XVALUE_NULL &&
++        xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    xrtValueRelease(parsed);
++    CHECK(snprintf(document, 2300u,
++        "<sitemapindex><sitemap><loc>%.2046s&amp;<![CDATA[z]]><extra/></loc></sitemap></sitemapindex>",
+         location) > 0);
+     parsed = xsm_parse_index(document);
+     CHECK(parsed != NULL && xrtValueType(parsed) == XVALUE_NULL &&
+@@ -462,6 +504,7 @@
+     CHECK(xml_line_endings() == 0);
+     CHECK(xml_escaping() == 0);
+     CHECK(allocation_errors() == 0);
++    CHECK(empty_optional_fields() == 0);
+     CHECK(loc_limit() == 0);
+     CHECK(protocol_limits() == 0);
+     CHECK(robots_limit() == 0);

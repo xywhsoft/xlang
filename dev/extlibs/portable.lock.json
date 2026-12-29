@@ -414,7 +414,7 @@
         }
       ],
       "notices": [],
-      "sha256": "a911d3095b8ca43811d82dd5a5a4d0dc228f7890420d7e32df329c2e1691b57a",
+      "sha256": "f9ff1631d53521e2d3fc38e75d723f53d68da33831409d52a044288e08cfd6e7",
       "version": "1.0.0"
     },
     "slugify": {
