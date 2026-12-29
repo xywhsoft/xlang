@@ -61,9 +61,11 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 [首版预览](../dev/release-materials/provenance/core-local-preview-win-x64-20261228.json)的[单程序导入测试](../dev/release-materials/provenance/core-preview-imports-win-x64-20261228.json)另用一个程序依次导入全部 59 个候选并输出 `combined`。第一次在 480 秒时停止，延长时限后 JIT 运行成功，用时 1,224.56 秒。该数字包含编译与加载，并受并行任务影响。此项只核实导入和启动，日常项目建议按需导入。
 
-保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work E:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
+运行预览脚本和测试需在 Python 环境安装 reportlab、pypdf 和 lxml，用于生成并独立检查交接清单样本。保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work E:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
 
 ### 验证目录和成品归档
+
+[文档跨库联测](../dev/release-materials/provenance/core-stored-packages-documents-win-x64-20261229.json)核对 59 个 Windows x64 候选、560 个既有测试入口的记录和 7 个 SDK 依赖。分组检查全部候选，并分别用 JIT 和独立程序运行七个跨库范例。[生成交接清单](../tools/fixtures/core_reading_pack.xl)用 dataframe 读取清单、pdfium 在两份 PDF 共五页中按完整批次号抽取三页、html5 复用行模板生成带页码链接的目录。独立读取目录与 PDF，对照每一行的中文、链接、页序和文字，排除 B020 对 B02 的干扰。[偏差诊断](../tools/fixtures/core_diagnostics.xl)把偏差最大的批次写入演讲者备注，单独检查表格及备注。七组输出均通过，未安装候选，临时目录已回收。
 
 [标签筛选和词表阈值联测](../dev/release-materials/provenance/core-stored-packages-filtered-win-x64-20261229.json)核对 59 个 Windows x64 候选包、551 个既有测试入口的记录和 7 个 SDK 依赖。分组解析包含 git 2.2.0 的全部候选，并重新执行六个跨库范例的检查、JIT 和独立程序。[偏差诊断](../tools/fixtures/core_diagnostics.xl)把 ncnn 计算的三组残差交给 hnswlib 2.2.0 批量检索，排除距离更近的停用图样和其他设备图样，核对写入 PPTX 的三行结果。[文章检索](../tools/fixtures/core_articles.xl)在余弦阈值为 1 时，用 embeddings 1.7.1 和 vectordb 1.5.1 同时核对完全同向的词和近似同向的词。[传感器汇总](../tools/fixtures/core_measurements.xl)用 dataframe 1.9.0 合并列序不同的缓存和本次上报，根据序号和指标保留最新值。复查更正、重复上报和 LMDB 写入后的统计结果。六个范例的输出与前次一致，临时目录已回收。
 

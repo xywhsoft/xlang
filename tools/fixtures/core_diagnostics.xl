@@ -41,9 +41,11 @@ func main(...) as int
         auto batches = index.searchBatch(residuals, 1, allow=[0,1,2,3], exclude=[3])
         assert batches.length == samples.length
         array<array<string>> rows = [["批次", "最近图样", "均方偏差"]]
+        int peak = 0
         for i, matches in batches
             assert matches.length == 1 and matches[0].id == i
             float mse = errors[i]
+            if mse > errors[peak] then peak = i end
             string label = labels[matches[0].id]
             rows.push([string(i + 1), label, string(int(mse))])
             println(label + " " + string(int(mse)))
@@ -53,6 +55,10 @@ func main(...) as int
         auto slide = deck.addSlide("F3F7F5")
         slide.addText("采样偏差记录", 60, 48, 840, 60, 36, "205147", true)
         slide.addTable(rows, 60, 140, 840, 270, [180, 360, 300], ["center", "left", "right"], size=20)
+        string method = "每批均方偏差取四个采样点与基线之差的平方均值。"
+        auto largest = rows[peak + 1]
+        string review = "请复查第 " + largest[0] + " 批的" + largest[1] + "，均方偏差为 " + largest[2] + "。"
+        slide.setNotes(method + "\n" + review)
         deck.save("diagnostics.pptx")
     finally
         index.close()

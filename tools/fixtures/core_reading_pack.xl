@@ -1,0 +1,64 @@
+// 按交接清单提取两份记录中的指定批次，生成 PDF 和带页码链接的网页目录。
+import dataframe
+import pdfium
+import html5
+
+func findPage(pdfium.Document doc, string batch) as int
+    int page = -1
+    for i in range(doc.pageCount())
+        if doc.search(i, batch, wholeWord=true).length > 0
+            if page >= 0 then throw ValueError "Batch occurs on multiple pages" end
+            page = i
+        end
+    end
+    if page < 0 then throw ValueError "Batch not found" end
+    return page
+end
+
+func main(...) as int
+    auto jobs = dataframe.parseCsv("文件,批次,产地\nfield.pdf,B02,北坡 & 南坡\nstore.pdf,C11,仓库 <一号>\nfield.pdf,A01,溪畔\n")
+    auto book = pdfium.Document()
+    auto page = html5.Document("<html lang='zh'><head><meta charset='utf-8'><title>交接清单</title></head><body><main><table></table></main></body></html>")
+    auto templateDoc = html5.Document("<table><tr><td></td><td><a></a></td></tr></table>")
+    try
+        auto table = page.queryAll("table")[0]
+        table.setInnerHTML("<thead><tr><th>产地<th>批次</thead><tbody></tbody>")
+        auto body = table.queryAll("tbody")[0]
+        auto row = templateDoc.queryAll("tr")[0]
+        for i in range(jobs.count())
+            string batch = jobs.value(i, "批次")
+            auto source = pdfium.load(jobs.value(i, "文件"))
+            try
+                book.importPages(source, [findPage(source, batch)])
+            finally
+                source.close()
+            end
+            auto entry = body.appendCopy(row)
+            entry.children()[0].setText(jobs.value(i, "产地"))
+            auto link = entry.queryAll("a")[0]
+            link.setAttribute("href", "pack.pdf#page=" + string(book.pageCount()))
+            link.setText(batch)
+        end
+        templateDoc.close()
+        table.insertAdjacentHTML("afterbegin", "<caption>交接清单</caption>")
+        book.save("pack.pdf")
+        assert file.writeBytesAtomic("index.html", string.bytes(page.html()))
+    finally
+        templateDoc.close()
+        page.close()
+        book.close()
+    end
+
+    auto saved = pdfium.load("pack.pdf")
+    try
+        assert saved.pageCount() == jobs.count()
+        for i in range(jobs.count())
+            string batch = jobs.value(i, "批次")
+            assert findPage(saved, batch) == i
+            println(batch + " " + string(i + 1))
+        end
+    finally
+        saved.close()
+    end
+    return 0
+end

@@ -7,7 +7,8 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from stage_core_extlibs import MANIFEST, main, check_sources, read_diagnostics, resolve_dependencies, sha, unpack
+from stage_core_extlibs import (MANIFEST, main, check_sources, read_diagnostics, read_pack, make_records,
+                                resolve_dependencies, sha, unpack)
 
 
 class StagingTests(unittest.TestCase):
@@ -82,17 +83,57 @@ class StagingTests(unittest.TestCase):
             cells = ["".join(f"<a:tc><a:t>{value}</a:t></a:tc>" for value in row) for row in rows]
             return "<a:tbl>" + "".join(f"<a:tr>{row}</a:tr>" for row in cells) + "</a:tbl>"
 
-        def write(body):
+        def write(body, note="请复查第 3 批的单点突增，均方偏差为 16。", link="notesSlide1.xml"):
             with zipfile.ZipFile(target, "w") as archive:
                 archive.writestr("ppt/slides/slide1.xml",
                                  f'<root xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">{body}</root>')
+                archive.writestr("ppt/slides/_rels/slide1.xml.rels",
+                                 f'<rels><rel Type="r/notesSlide" Target="../notesSlides/{link}"/></rels>')
+                archive.writestr("ppt/notesSlides/notesSlide1.xml",
+                                 '<root xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">'
+                                 '<a:p><a:t>每批均方偏差取四个采样点与基线之差的平方均值。</a:t></a:p>'
+                                 f'<a:p><a:t>{note}</a:t></a:p></root>')
 
         write(table("16"))
-        self.assertEqual(read_diagnostics(target), {"sha256": sha(target), "dataRows": 3})
-        for bad in ("<a:t>16</a:t>", table("16") * 2, table("8")):
+        self.assertEqual(read_diagnostics(target), {"sha256": sha(target), "dataRows": 3, "notesParagraphs": 2})
+        for change in ({"note": "批次错误"}, {"link": "notesSlide2.xml"}):
+            write(table("16"), **change)
+            with self.assertRaises(ValueError):
+                read_diagnostics(target)
+        for bad in ("<a:t>16</a:t>", table("16") * 2, table("8"),
+                    table("16") + "<a:t>请复查第 3 批的单点突增，均方偏差为 16。</a:t>"):
             write(bad)
             with self.assertRaises(ValueError):
                 read_diagnostics(target)
+
+    def test_index_requires_correct_links_and_batch_contents(self):
+        from pypdf import PdfReader, PdfWriter
+
+        make_records(self.work)
+        field, store = [PdfReader(self.work / name) for name in ("field.pdf", "store.pdf")]
+        index, pack = self.work / "index.html", self.work / "pack.pdf"
+        body = ('<meta charset="utf-8"><main><table><caption>交接清单</caption><tbody>'
+                '<tr><td>北坡 &amp; 南坡</td><td><a href="pack.pdf#page=1">B02</a></td></tr>'
+                '<tr><td>仓库 &lt;一号&gt;</td><td><a href="pack.pdf#page=2">C11</a></td></tr>'
+                '<tr><td>溪畔</td><td><a href="pack.pdf#page=3">A01</a></td></tr></tbody></table></main>')
+
+        def export(first):
+            with PdfWriter() as pdf:
+                for page in [field.pages[first], store.pages[1], field.pages[0]]:
+                    pdf.add_page(page)
+                pdf.write(pack)
+
+        export(2)
+        index.write_text(body, encoding="utf-8")
+        self.assertEqual(read_pack(self.work)["linkedPages"], 3)
+        for old, new in (("page=1", "page=0"), ("B02", "B020"), ("&lt;一号&gt;", "二号")):
+            index.write_text(body.replace(old, new), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                read_pack(self.work)
+        index.write_text(body, encoding="utf-8")
+        export(1)
+        with self.assertRaisesRegex(ValueError, "Incorrect PDF page"):
+            read_pack(self.work)
 
     def test_wrong_hash(self):
         with self.assertRaises(ValueError):

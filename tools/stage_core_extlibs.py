@@ -20,6 +20,7 @@ ARTICLES = ROOT / "tools/fixtures/core_articles.xl"
 AUDIO = ROOT / "tools/fixtures/core_audio.xl"
 QUEUES = ROOT / "tools/fixtures/core_queues.xl"
 DIAGNOSTICS = ROOT / "tools/fixtures/core_diagnostics.xl"
+READING_PACK = ROOT / "tools/fixtures/core_reading_pack.xl"
 MANIFEST = "xlang.package.json"
 
 
@@ -144,10 +145,14 @@ def check_groups(work, env, packages, dependencies):
 
 
 def read_diagnostics(path):
-    """Read the visible cells from an independently opened PPTX archive."""
+    """Check the visible table and the speaker notes in separate PPTX parts."""
     with zipfile.ZipFile(path) as archive:
         require(archive.testzip() is None, "Damaged diagnostics presentation")
         slide = ET.fromstring(archive.read("ppt/slides/slide1.xml"))
+        links = ET.fromstring(archive.read("ppt/slides/_rels/slide1.xml.rels"))
+        targets = [rel.get("Target") for rel in links if rel.get("Type", "").endswith("/notesSlide")]
+        require(targets == ["../notesSlides/notesSlide1.xml"], "Missing notes relationship")
+        notes = ET.fromstring(archive.read("ppt/notesSlides/notesSlide1.xml"))
     ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
     tables = slide.findall(".//a:tbl", ns)
     require(len(tables) == 1, "Expected a single editable table")
@@ -155,7 +160,46 @@ def read_diagnostics(path):
             for row in tables[0].findall("a:tr", ns)]
     require(rows == [["批次", "最近图样", "均方偏差"], ["1", "平稳", "0"], ["2", "整体偏高", "4"],
                      ["3", "单点突增", "16"]], "Unexpected diagnostic rows")
-    return {"sha256": sha(path), "dataRows": len(rows) - 1}
+    paragraphs = ["".join(t.text or "" for t in para.findall(".//a:t", ns)) for para in notes.findall(".//a:p", ns)]
+    require(paragraphs == ["每批均方偏差取四个采样点与基线之差的平方均值。", "请复查第 3 批的单点突增，均方偏差为 16。"],
+            "Unexpected diagnostics notes")
+    require(not any(line in "".join(slide.itertext()) for line in paragraphs), "Notes leaked onto the slide")
+    return {"sha256": sha(path), "dataRows": len(rows) - 1, "notesParagraphs": len(paragraphs)}
+
+
+def make_records(folder):
+    """Source order differs from the checklist. B020 is a partial match for B02."""
+    from reportlab.pdfgen.canvas import Canvas
+
+    for name, batches in (("field", ("A01", "B020", "B02")), ("store", ("C10", "C11"))):
+        pdf = Canvas(str(folder / f"{name}.pdf"), pagesize=(340, 180), invariant=1)
+        for batch in batches:
+            pdf.drawString(20, 120, f"{name} {batch}")
+            pdf.showPage()
+        pdf.save()
+
+
+def read_pack(folder):
+    """Compare all links and labels to the actual page contents via independent readers."""
+    from lxml import html
+    from pypdf import PdfReader
+
+    index, book = folder / "index.html", folder / "pack.pdf"
+    expected = [("北坡 & 南坡", "field", "B02"), ("仓库 <一号>", "store", "C11"), ("溪畔", "field", "A01")]
+    document = html.fromstring(index.read_bytes())
+    rows = document.xpath("//main/table/tbody/tr")
+    require(document.xpath("//main/table/caption/text()") == ["交接清单"], "Unexpected index caption")
+    require(len(rows) == len(expected) == len(document.xpath("//a")), "Incorrect index length")
+    with book.open("rb") as stream:
+        pdf = PdfReader(stream, strict=True)
+        require(len(pdf.pages) == len(expected), "Incorrect PDF length")
+        for i, (title, source, batch) in enumerate(expected):
+            row = rows[i]
+            require(row.xpath("./td[1]/text()") == [title] and row.xpath("./td[2]/a/text()") == [batch],
+                    "Incorrect index row")
+            require(row.xpath("./td[2]/a/@href") == [f"pack.pdf#page={i + 1}"], "Incorrect PDF page link")
+            require(pdf.pages[i].extract_text().strip() == f"{source} {batch}", "Incorrect PDF page")
+    return {"pdfSha256": sha(book), "htmlSha256": sha(index), "linkedPages": len(rows)}
 
 
 def run_workflow(work, env, packages, dependencies, source, group, expected, runtime=()):
@@ -167,12 +211,22 @@ def run_workflow(work, env, packages, dependencies, source, group, expected, run
     imports = set(group) | set(runtime)
     used = check_sources(program, work, env, imports, packages, dependencies)
     require(used == imports, "Unexpected workflow dependencies")
-    jit = command([XL, "run", program], case, env)
+    if source == READING_PACK:
+        make_records(case)
     files = {}
-    if source == DIAGNOSTICS:
-        presentation = case / "diagnostics.pptx"
-        files["jit"] = read_diagnostics(presentation)
-        presentation.unlink()
+
+    def inspect(mode):
+        if source == DIAGNOSTICS:
+            presentation = case / "diagnostics.pptx"
+            files[mode] = read_diagnostics(presentation)
+            presentation.unlink()
+        elif source == READING_PACK:
+            files[mode] = read_pack(case)
+            for name in ("index.html", "pack.pdf"):
+                (case / name).unlink()
+
+    jit = command([XL, "run", program], case, env)
+    inspect("jit")
     binary = program.with_suffix(".exe")
     command([XL, "build", program, "-o", binary], case, env)
     for name in group:
@@ -180,11 +234,11 @@ def run_workflow(work, env, packages, dependencies, source, group, expected, run
             require(not (case / dll.name).exists(), f"Duplicate runtime DLL {dll.name}")
             shutil.copy2(dll, case)
     aot = command([binary], case, dict(os.environ, XLANG_PACKAGE_PATH=""))
-    if source == DIAGNOSTICS:
-        files["aot"] = read_diagnostics(presentation)
+    inspect("aot")
     require(jit == aot == expected, f"Unexpected {source.name} output: {jit!r}, {aot!r}")
     print("PASS", source.name, jit.strip(), flush=True)
-    return {**({"presentations": files} if files else {}), "imports": list(group), "runtimeImports": list(runtime), "stdout": jit,
+    key = "presentations" if source == DIAGNOSTICS else "packs"
+    return {**({key: files} if files else {}), "imports": list(group), "runtimeImports": list(runtime), "stdout": jit,
             "sourceSha256": sha(program), "exeSha256": sha(binary)}
 
 
@@ -227,9 +281,13 @@ def main():
 
 
 def verify_preview(work, store):
+    import lxml
+    import pypdf
+    import reportlab
+
     compiler = compiler_identity()
     tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
-             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO, QUEUES, DIAGNOSTICS)
+             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO, QUEUES, DIAGNOSTICS, READING_PACK)
     builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
     packages, specs, snapshots, entries = stage(work, store)
     extlibs = work / "extlibs"
@@ -255,6 +313,9 @@ def verify_preview(work, store):
     diagnostics = run_workflow(work, env, packages, dependencies, DIAGNOSTICS,
                                ("ncnn", "hnswlib", "pkg.math", "pptx"), "平稳 0\n整体偏高 4\n单点突增 16\n",
                                runtime=("zip", "_libzip", "_zlib"))
+    reading_pack = run_workflow(work, env, packages, dependencies, READING_PACK,
+                                ("dataframe", "pdfium", "html5"), "B02 1\nC11 2\nA01 3\n", runtime=("csv",))
+    reading_pack["reference"] = {"lxml": lxml.__version__, "pypdf": pypdf.__version__, "reportlab": reportlab.Version}
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
@@ -262,9 +323,9 @@ def verify_preview(work, store):
     report = {"platform": "win_x64", "installed": False, "preview": extlibs.as_posix(), "compiler": compiler,
               "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
               "workflow": workflow, "measurements": measurements, "articles": articles, "audio": audio, "queues": queues,
-              "priorTestEntries": entries, "diagnostics": diagnostics,
+              "priorTestEntries": entries, "diagnostics": diagnostics, "readingPack": reading_pack,
               "checks": ["retained packages" if store else "archive pairs",
-                         "grouped imports and manifest origins", "six workflows checked in JIT and AOT"]}
+                         "grouped imports and manifest origins", "seven workflows checked in JIT and AOT"]}
     return report
 
 
