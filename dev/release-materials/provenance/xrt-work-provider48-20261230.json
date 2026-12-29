@@ -1,0 +1,330 @@
+{
+  "platform": "win_x64",
+  "bindingsRevision": "d5ad3ad1195a23743277e01e5406ecccac269f42",
+  "binding": "3c7cec65e8a1ca67ddf153cda7c489e0f7898d470a6323ad102db60054400758",
+  "compilerSha256": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "scope": "Instrumented source XWORK allocator only, with the 926 compiler. Not an installed SDK or total XRT bridge cost measurement.",
+  "rollback": {
+    "jit": 1,
+    "standalone": 6,
+    "output": "xwork provider allocation rollback and retry passed"
+  },
+  "samples": 48,
+  "equal": 48,
+  "nonzeroLive": 0,
+  "verifiedInputs": 200,
+  "controls": [
+    {
+      "chars": 99,
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70013
+    },
+    {
+      "chars": 101,
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70017
+    },
+    {
+      "chars": 105,
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70025
+    },
+    {
+      "chars": 117,
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70049
+    }
+  ],
+  "perOperation": {
+    "error": {
+      "requests": 0,
+      "bytes": 0,
+      "live": 0
+    },
+    "config": {
+      "requests": 0,
+      "bytes": 0,
+      "live": 0
+    },
+    "runtime": {
+      "requests": 4,
+      "bytes": 68216,
+      "live": 0
+    },
+    "job": {
+      "requests": 15,
+      "bytes": 72287,
+      "live": 0
+    },
+    "snapshots": {
+      "requests": 20,
+      "bytes": 72556,
+      "live": 0
+    },
+    "window": {
+      "requests": 16,
+      "bytes": 72291,
+      "live": 0
+    },
+    "wait": {
+      "requests": 15,
+      "bytes": 72287,
+      "live": 0
+    },
+    "restore": {
+      "requests": 27,
+      "bytes": 142757,
+      "live": 0
+    },
+    "recurrence": {
+      "requests": 0,
+      "bytes": 0,
+      "live": 0
+    },
+    "register": {
+      "requests": 8,
+      "bytes": 68667,
+      "live": 0
+    },
+    "idle": {
+      "requests": 8,
+      "bytes": 68667,
+      "live": 0
+    },
+    "due": {
+      "requests": 19,
+      "bytes": 72738,
+      "live": 0
+    },
+    "rollback": {
+      "requests": 11,
+      "bytes": 69057,
+      "live": 0
+    },
+    "resume": {
+      "requests": 16,
+      "bytes": 137334,
+      "live": 0
+    },
+    "text": {
+      "requests": 1,
+      "bytes": 5,
+      "live": 0
+    },
+    "image": {
+      "requests": 1,
+      "bytes": 3,
+      "live": 0
+    },
+    "scope": {
+      "requests": 1,
+      "bytes": 8,
+      "live": 0
+    },
+    "store": {
+      "requests": 1,
+      "bytes": 24,
+      "live": 0
+    },
+    "drain": {
+      "requests": 3,
+      "bytes": 896,
+      "live": 0
+    },
+    "account": {
+      "requests": 3,
+      "bytes": 896,
+      "live": 0
+    },
+    "preview": {
+      "requests": 5,
+      "bytes": 1408,
+      "live": 0
+    },
+    "definition": {
+      "requests": 3,
+      "bytes": 259,
+      "live": 0
+    },
+    "direct": {
+      "requests": 15,
+      "bytes": 70017,
+      "live": 0
+    },
+    "bound": {
+      "requests": 15,
+      "bytes": 70015,
+      "live": 0
+    },
+    "driver": {
+      "requests": 15,
+      "bytes": 70015,
+      "live": 0
+    },
+    "catalog": {
+      "requests": 110,
+      "bytes": 88693,
+      "live": 0
+    },
+    "serial": {
+      "requests": 129,
+      "bytes": 92562,
+      "live": 0
+    },
+    "watch": {
+      "requests": 15,
+      "bytes": 70015,
+      "live": 0
+    },
+    "batch": {
+      "requests": 124,
+      "bytes": 90203,
+      "live": 0
+    },
+    "subagents": {
+      "requests": 29,
+      "bytes": 71826,
+      "live": 0
+    },
+    "recovery": {
+      "requests": 21,
+      "bytes": 70485,
+      "live": 0
+    },
+    "run": {
+      "requests": 28,
+      "bytes": 75030,
+      "live": 0
+    },
+    "resume-turn": {
+      "requests": 30,
+      "bytes": 75103,
+      "live": 0
+    },
+    "notices": {
+      "requests": 41,
+      "bytes": 80097,
+      "live": 0
+    },
+    "artifact-miss": {
+      "requests": 4,
+      "bytes": 68216,
+      "live": 0
+    },
+    "mcp-server": {
+      "requests": 11,
+      "bytes": 69382,
+      "live": 0
+    },
+    "mcp-stdio": {
+      "requests": 9,
+      "bytes": 69312,
+      "live": 0
+    },
+    "async-create": {
+      "requests": 17,
+      "bytes": 75222,
+      "live": 0
+    },
+    "async-wait": {
+      "requests": 17,
+      "bytes": 75222,
+      "live": 0
+    },
+    "executor": {
+      "requests": 16,
+      "bytes": 70111,
+      "live": 0
+    },
+    "tool-register": {
+      "requests": 23,
+      "bytes": 70268,
+      "live": 0
+    },
+    "tool-replace": {
+      "requests": 23,
+      "bytes": 70256,
+      "live": 0
+    },
+    "process-owner": {
+      "requests": 15,
+      "bytes": 70015,
+      "live": 0
+    },
+    "mcp-auth": {
+      "requests": 4,
+      "bytes": 68216,
+      "live": 0
+    },
+    "subagent-row": {
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70017
+    },
+    "subagent-policy": {
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70017
+    },
+    "subagent-literal": {
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70017
+    },
+    "subagent-reuse": {
+      "requests": 14,
+      "bytes": 1811,
+      "live": 0,
+      "setupRequests": 15,
+      "setupBytes": 70017
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "work1214/provider.py": "48fd12f77a8f31cb2e77cb6e375cc1b667ccc859384b455b53b36f114b4f3cf9",
+    "work1214/cost1.log": "a455dfe83fd9c11208ba558bd262f64f9059d2ae57b177e6373711a76b63d5e1",
+    "work1214/probe_inputs.py": "f807fa2fe7e96aeceb10ad968f20418f287a01bbaa448e7740ec1785fb3fa0f8",
+    "work1214/size3.log": "74eed641378b9acae74f052e0e3815b738f98adf499a4e005558ddc6e91b3191",
+    "work1214/focus1/result.json": "3162d9cb72a512718431564bfcd3b0f7b842275e78b2361885615e4b55ba9049",
+    "work1214/length.py": "c7e84b08fed7e70ea9bb5ccd5be79f31e9940e1c70f8b31de4e3aa11bd62e8ff",
+    "work1214/cost1/count-inputs.json": "ed048efb4f14cbe9f84f79e8f2877f717819fae28c35e99fbc2329046d54d6a8",
+    "work1214/cost1/extra.json": "ef7381beefb41ca208567803d5441c98d0fd6f8822fb740d70591648da51bf10",
+    "work1214/cost1/inputs.json": "ce71177df549f5549e1217fcd9abaa2973b8299c2dc3616557394eb376ddd9ca",
+    "work1214/cost1/patch.json": "ee920a163f982dd8e00347da55224f8c0ed0f03f4416b76301c315e21ddc00ac",
+    "work1214/cost1/report.json": "5b8fc0c19cbef70be52278efcb9d22ebb67700053e458f5029f33159c7e58e78",
+    "work1214/size3/controls.json": "ccebd51cba8222ceec17a759922f80efaaf86731caee4118d255be2954802144",
+    "work1214/size3/count-inputs.json": "25545d837ae9f5d3f7861cb19c413c22e8dc91d4b19492f2ae6e1afcfdc0ad51",
+    "work1214/size3/image.json": "cfccc64c3620e95a69a82b9f5dcb68953ff67b6417923c2ae1f7f0f4905409c9"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/include/xlang_xwork_subagents.h": "f7a1bbd05c846273d1c8863e404faeb58433d93bf29bf003e5fce13b768c63b4",
+    "lib/bindings/xwork/src/xwork.xl": "825576ba8e5735b65c8866928121f05f1509db076e4f167fb2abb2619984b978",
+    "lib/bindings/xwork/examples/refresh_subagent.xl": "46b27ba1bae78d882416ad07ec64f26d88d235d4212d703e5450b37f3deead94",
+    "lib/bindings/xwork/test/subagent_refresh.xl": "2773b5edde4976380b00ddadac5676ee5a87a881309bbceec8358aba2dd2e787",
+    "lib/bindings/xwork/bench/workload.xl": "3e8eede87c526419c6a481e5764239d40bbc03fb6a389fbddf23112311b3de28",
+    "lib/bindings/xwork/bench/reference.c": "26bd4457a9ce8b20feddbfa490a905dd27337b5f1aa64e3b31b23dea5c2380e0",
+    "tools/check_xwork.py": "fcda9467244d7cb620c1ebec7d5edc46214e4897d2cf288a6ba4f2aaa2ef0984",
+    "tools/check_xwork_bench.py": "d4f0f47982557542bdd8f8633af1e73cc9f5123bb362e5e0ed1250c000f06dce",
+    "tools/check_xwork_allocations.py": "72126bf92160b34942eac04480f9eb753341cb9e186012073868a5a48d721460",
+    "lib/bindings/xwork/test/allocator/failures.xl": "d37c32fd42111d8e95be9fde7ed7ee1725e376a13ed2b474d94057846c1ba4c5"
+  }
+}
