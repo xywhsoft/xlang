@@ -1,0 +1,149 @@
+{
+  "scope": "One starter per package drawn from the Windows/Linux 900 native archive parity run. Commands use the root of each extracted native kit. Compared source and output for each selected case. No external services required.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "prior": "xrt-parity900-archives-20261229.json",
+  "programs": 25,
+  "links": 54,
+  "normalizedLineEndings": [
+    "xmail",
+    "xwork"
+  ],
+  "cases": {
+    "xacme": {
+      "source": "extlibs/xacme/examples/find_provider.xl",
+      "output": "tencent 2\nlocal-only unavailable",
+      "sha256": "bae68fae09a78a22773e345744033532dafc89326cd975ac0c53fc6263f887a0"
+    },
+    "xcron": {
+      "source": "extlibs/xcron/examples/wake_scheduler.xl",
+      "output": "woken 0",
+      "sha256": "99878f6b998f2736bf75329837339e96c02ab44effd6d7b30ffb5859d8d00224"
+    },
+    "xhttp-client": {
+      "source": "extlibs/xhttp-client/examples/get_over_loopback.xl",
+      "output": "200 hello",
+      "sha256": "7025a099cb3c7c41ebc806670b89523c659891a0e7046acb119ff245004f0a67"
+    },
+    "xhttp-policy": {
+      "source": "extlibs/xhttp-policy/examples/find_uncached_bytes.xl",
+      "output": "request bytes 0 1\nrequest bytes 5 9",
+      "sha256": "edb40a3a6208ea785f31e2c6aac19a818100db2fb4520ee10ef03f9470b05b6f"
+    },
+    "xhttp-server": {
+      "source": "extlibs/xhttp-server/examples/route_pattern.xl",
+      "output": "lee a%2Fb/c",
+      "sha256": "dea48071b8cd8e1f659c1865d092630806b8076f555f68dcb1e9f77901c190fb"
+    },
+    "xhttp": {
+      "source": "extlibs/xhttp/examples/append_query_safely.xl",
+      "output": "bad escape 11\npage=1\naccepted 13 20",
+      "sha256": "3a88cea0b8af623900207d5adf4eeed1c80268935c23d2bfb4513d3240e693e8"
+    },
+    "ximap": {
+      "source": "extlibs/ximap/examples/capabilities.xl",
+      "output": "IMAP4rev1\nIDLE\nMOVE",
+      "sha256": "07030bc4f5c4cddc833be7bda358c5d20e9cc7d8e4a9478dbe68d094686aec44"
+    },
+    "xjwt": {
+      "source": "extlibs/xjwt/examples/require_issuer_and_audience.xl",
+      "output": "example-service",
+      "sha256": "a982bac8a7812877399aba2614d9c12a41bc13f6a9f301aac1435df626512cf8"
+    },
+    "xllm-session": {
+      "source": "extlibs/xllm-session/examples/borrow_messages.xl",
+      "output": "2 今天",
+      "sha256": "52fb1bf6d3881b326d5e9a5b3b983544e2c0fd72a592ee762acf86f2de7179e0"
+    },
+    "xllm": {
+      "source": "extlibs/xllm/examples/client_defaults.xl",
+      "output": "1800000 65536\n5000 512",
+      "sha256": "3623dc168b05345398012464dc6596333cdc18fba0bca50dd8436c37806f2137"
+    },
+    "xmail": {
+      "source": "extlibs/xmail/examples/inspect_message.xl",
+      "output": "headers 2 tag bytes 6 body bytes 4",
+      "sha256": "9f05808c34099e64dedadcc629dd05a08bdb28cd7476b7c90386de0bf653d640"
+    },
+    "xmqtt": {
+      "source": "extlibs/xmqtt/examples/measure_a_split_header.xl",
+      "output": "more\n131",
+      "sha256": "e5f18b3f4a77a7dcf95a290ef9bb71a79063d702d0632d7bdc686aec85f1183e"
+    },
+    "xoauth2": {
+      "source": "extlibs/xoauth2/examples/select_provider.xl",
+      "output": "GitHub authorization URL prepared locally",
+      "sha256": "b98690a032931c16734ecb59342c4bbb3779633be42d610bf5caa64d1647b740"
+    },
+    "xpop3": {
+      "source": "extlibs/xpop3/examples/mailbox_size.xl",
+      "output": "12 4096",
+      "sha256": "a582bb84835f4f16f075dc181814aad29971db839e4436a1d4c4caad6053ad12"
+    },
+    "xredis": {
+      "source": "extlibs/xredis/examples/client_ping.xl",
+      "output": "PING -> PONG",
+      "sha256": "670d4b344398d9ad5c585693e5d139d90be308c23d7757e72a998fc20a9c066a"
+    },
+    "xrpc": {
+      "source": "extlibs/xrpc/examples/decode_requests.xl",
+      "output": "call \"add\" id 42\nnotification \"log\"",
+      "sha256": "7a0f78cbd7b4605c209ab9bc07f00fcf83c56ed6178fc4b59ecb5f1f7de96587"
+    },
+    "xrudp": {
+      "source": "extlibs/xrudp/examples/ack_ranges.xl",
+      "output": "ranges before 2\nmerged 5 7\nlargest at 101",
+      "sha256": "4d734b6bd19c580db37a1e0afc340da01d1873354ed0d69013f5c0dc61e37938"
+    },
+    "xsmtp": {
+      "source": "extlibs/xsmtp/examples/reply_line.xl",
+      "output": "250 4 5",
+      "sha256": "0e4d414c421299887d7efd5b850b44786b28644688373a7b1e91e7730ce731c7"
+    },
+    "xssh": {
+      "source": "extlibs/xssh/examples/packet_dimensions.xl",
+      "output": "8 12 16",
+      "sha256": "f5e08b4ea600d490bfa1c93a7359e77bee28ed2efc19bf448a4873f750df1b1d"
+    },
+    "xtp": {
+      "source": "extlibs/xtp/examples/array.xl",
+      "output": "true 3",
+      "sha256": "6b5b51e9e63bb7ddc55e53274cdd7fe80dc13e557e16699c89d0218310a005be"
+    },
+    "xwork": {
+      "source": "extlibs/xwork/examples/batch_resource.xl",
+      "output": "books.txt 1",
+      "sha256": "65ec2379926a640289eb2b1529a2155528701d6eeae8452f6c81361ef3a0857c"
+    },
+    "xws-client": {
+      "source": "extlibs/xws-client/examples/check_subprotocol.xl",
+      "output": "demo.v1 false\ndemo.v2 true",
+      "sha256": "73d484f23844c85896e71f03ecef4db0950b9d584d06d0aaf110a26a4b28ef18"
+    },
+    "xws-group": {
+      "source": "extlibs/xws-group/examples/group_lifecycle.xl",
+      "output": "0 0 true",
+      "sha256": "f29525198f06109567486d41ed4b6b337ac90b97c1785059c1bde4cb9f8c93ba"
+    },
+    "xws-server": {
+      "source": "extlibs/xws-server/examples/check_subprotocol.xl",
+      "output": "chat.v1 false\nchat.v2 true",
+      "sha256": "8f2d8752c38658116ac15db9fceba31aab51326378ddde5a6107197bd1a8aa63"
+    },
+    "xws": {
+      "source": "extlibs/xws/examples/configure_connection.xl",
+      "output": "client 65536 16384 5000",
+      "sha256": "953684b0a93e44d688d848d2d7d787c031e23cda44988b2d9e9718aeff2f3ef4"
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "update781/starters.json": "467d97f2f39cc71789b90d5f8b63533b170ff971b43b0b961a84835b1992231a",
+    "parity763/compare2/windows.json": "53fd9989b0bf82c2161922d8532d3163cc4a3de2735136933c1d847042920ab3",
+    "release700/ntrial1/inputs.json": "69b893f845e5fc73938414b7b6bc1b24355336d8b22707da0e8bf00d0637c832",
+    "portable708/trial1/inventory.json": "1220aaef66dbcedbb52af55d8bf444b92098c08e562e05627a053a382660afc7",
+    "update781/current/sources.json": "83cafcfb07a23487e8ce1c0af595b97d5fc9939de7343a6d72433f0061721603"
+  },
+  "sourceSha256": {
+    "docs/xrt-quick-start.md": "3818b782948bcfe1baa78b30e07fdb69d531b243babc06b90476bc66d679700c"
+  }
+}
