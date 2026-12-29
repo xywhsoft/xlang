@@ -69,6 +69,29 @@ def check_constants(package, headers, work, compiler, env):
     return len(checks)
 
 
+def check_allocator_calls(allocators, alignment, atomics, arena_source):
+    allocator_names = set(re.findall(r'^(fy_\w+)\(', allocators, re.M))
+    alignment_names = set(re.findall(r'^static inline [^(]+?\b(fy_\w+)\(', alignment, re.M))
+    arena_calls = set(re.findall(r'\b(fy_\w+)\(', arena_source))
+    if len(alignment_names) != 6 or alignment_names - arena_calls:
+        raise ValueError(f'Alignment API mismatch: {sorted(alignment_names - arena_calls)}')
+    private_calls = {'fy_allocator_create_internal', 'fy_allocator_get_info'}
+    if not private_calls <= arena_calls:
+        raise ValueError('Missing pinned allocator route')
+
+    # The Windows mapped trim path reads two FY_ATOMIC fields. This SDK
+    # macro belongs to libfyaml-atomics.h, not the allocator function list.
+    macros = arena_calls & {'fy_atomic_load'}
+    if macros and not re.search(r'^\s*#\s*define\s+fy_atomic_load\(', atomics, re.M):
+        raise ValueError('Missing fy_atomic_load macro in the pinned atomics header')
+    allocator_calls = arena_calls - alignment_names - private_calls - macros
+    if len(allocator_names) != 23 or allocator_names != allocator_calls:
+        raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
+    return {'alignment_header_calls': sorted(alignment_names),
+            'allocator_header_calls': sorted(allocator_calls),
+            'allocator_atomic_macros': sorted(macros)}
+
+
 def check_bindings(package, manifest, binary, source_root, windows, work, env):
     sources = '\n'.join((package / unit).read_text(encoding='utf-8')
                         for unit in manifest['artifact']['xlSources'])
@@ -123,21 +146,12 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
     builder_calls = set(re.findall(r'\b(fy_(?:document_builder_\w+|parse_load_document_with_builder))\(', native))
     if len(builder_names) != 15 or builder_names != builder_calls:
         raise ValueError(f'Document builder API mismatch: {sorted(builder_names ^ builder_calls)}')
-    allocators = (package / 'include/libfyaml/libfyaml-allocator.h').read_text(encoding='utf-8')
-    allocator_names = set(re.findall(r'^(fy_\w+)\(', allocators, re.M))
-    arena_source = (source_root / 'native/yaml_arena.inc').read_text(encoding='utf-8')
-    alignment = (package / 'include/libfyaml/libfyaml-align.h').read_text(encoding='utf-8')
-    alignment_names = set(re.findall(r'^static inline [^(]+?\b(fy_\w+)\(', alignment, re.M))
-    arena_calls = set(re.findall(r'\b(fy_\w+)\(', arena_source))
-    if len(alignment_names) != 6 or alignment_names - arena_calls:
-        raise ValueError(f'Alignment API mismatch: {sorted(alignment_names - arena_calls)}')
-    private_calls = {'fy_allocator_create_internal', 'fy_allocator_get_info'}
-    if not private_calls <= arena_calls:
-        raise ValueError('Missing pinned allocator route')
-    allocator_calls = arena_calls - alignment_names - private_calls
-    # Neither the fixed linear arena nor its deduplicating child supports individual frees.
-    if len(allocator_names) != 23 or allocator_names != allocator_calls:
-        raise ValueError(f'Allocator API mismatch: {sorted(allocator_names ^ allocator_calls)}')
+    include = package / 'include/libfyaml'
+    allocator_inventory = check_allocator_calls(
+        (include / 'libfyaml-allocator.h').read_text(encoding='utf-8'),
+        (include / 'libfyaml-align.h').read_text(encoding='utf-8'),
+        (include / 'libfyaml-atomics.h').read_text(encoding='utf-8'),
+        (source_root / 'native/yaml_arena.inc').read_text(encoding='utf-8'))
     digest = (package / 'include/libfyaml/libfyaml-blake3.h').read_text(encoding='utf-8')
     digest_names = set(re.findall(r'^(fy_blake3_\w+)\(', digest, re.M))
     digest_source = (source_root / 'native/yaml_blake3.inc').read_text(encoding='utf-8')
@@ -147,8 +161,7 @@ def check_bindings(package, manifest, binary, source_root, windows, work, env):
         raise ValueError(f'Digest API mismatch: {sorted(digest_names ^ digest_calls)}')
     return {'builder_header_calls': sorted(builder_calls),
             'digest_header_calls': sorted(digest_calls),
-            'alignment_header_calls': sorted(alignment_names),
-            'allocator_header_calls': sorted(allocator_calls),
+            **allocator_inventory,
             'size_header_calls': sorted(size_names), 'composer_header_calls': sorted(path_names), 'dociter_header_calls': sorted(iterator_names), 'case': 'bindings', 'direct': sorted(direct), 'inline': inline,
             'bridge_imports': len(bridge), 'callback_casts': casts, 'path_header_calls': sorted(declared)}
 
@@ -432,6 +445,8 @@ def main():
     results = []
     with tempfile.TemporaryDirectory(prefix='xlang-yaml-test-') as directory:
         work = Path(directory)
+        if args.native_work:
+            bindings = check_bindings(package, manifest, binary, source_root, windows, work, compiler_env)
         routes = work / '线路 #1.yaml'
         shutil.copyfile(route_file, routes)
         broken = work / 'broken.yml'
@@ -482,7 +497,7 @@ def main():
         run([native], deployed, artifact_env, 'YAML C boundaries ok')
         results.append({'case': 'test/native.c', 'dynamic_c_consumer': True})
         if args.native_work:
-            results.append(check_bindings(package, manifest, binary, source_root, windows, work, compiler_env))
+            results.append(bindings)
             faults = work / ('allocation-failures' + executable_suffix)
             options = [] if windows else ['-D_POSIX_C_SOURCE=200809L', '-pthread']
             common = ['gcc', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror', '-DXL_YAML_TEST_PARSE_GATE', *options,
