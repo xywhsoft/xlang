@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localTotpGuard": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-totp-guard-20261229.json",
+    "provenanceSha256": "7837649608ee91e9200f7f4221e5980996c18078714a1c05f95eaedfc9f4dd19",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localProcpsStatm": {
     "date": "2026-12-29",
     "platform": "win_x64",

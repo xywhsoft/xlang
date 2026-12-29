@@ -574,6 +574,12 @@ Linux x64 离线环境通过 71 个阶段和 8 个教程。独立程序生成的
 
 [限时验证脚本](../../tools/check_extlib_op_delay.ps1)通过 C、即时和独立程序验证超限错误及后续恢复。另核对随机区间、未绑定上下文、屏幕尺寸和 4 个基础教程。其余插件接口与硬件兼容性另验。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-op-delay-20261229.json)
 
+### TOTP 测试目录回收
+
+Windows 的每个验证步骤使用有超时限制的独立进程。报告记录输入哈希、阶段名和退出状态，省略程序标准输出。Windows 和 Linux 脚本在成功或失败后都会清除本次工作目录。计算逻辑和公开接口保持不变。
+
+两套 Windows 编译器各通过 26 项检查、6 个独立程序和 3 个公开测试向量教程。模拟编译失败后已确认工作目录删除、报告可读。Linux 原生验证另记。[补丁](../../dev/extlibs/totp-guard/package.patch)和[验证记录](../../dev/release-materials/provenance/extlib-maintenance-totp-guard-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -705,7 +711,7 @@ Linux x64 离线环境通过 71 个阶段和 8 个教程。独立程序生成的
 | `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | Windows 59 项、Linux 双语写图与 108 个 BMP 文件头通过，Linux 完整检测待验 |
 | `sysinfo` | 系统信息查询 | 按公开范围有包级通过记录，升级后需复验。 | 修复内存统计行内零字节的误读。Windows 49 项、1 个教程通过。Linux 原生待核。 |
 | `terraform_state` | Terraform 状态读取 | 按公开范围有包级通过记录，升级后需复验。 | 负序列号处理一致。Windows 28 项、Linux x64 包级检查通过。两端均验证 4 个教程。 |
-| `totp` | 动态口令 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `totp` | 动态口令 | 按公开范围有包级通过记录，升级后需复验。 | Windows 两版各 26 项、6 个独立程序和 3 个教程通过。失败时清理临时文件，Linux 待核。 |
 | `ui.auto` | Windows UI 自动化 | 受控桌面窗口验证，第三方应用兼容性另验。 | 修复跨进程查找与范例路径。受控窗口 C、JIT、独立程序、5 次截图检查和 3 个教程通过。第三方应用另验。 |
 | `uia` | Windows UI Automation | Windows 受控窗口验证，长时间压力另验。 | 修复事件退订后关闭、限时只读查找与定位器重查。严格 C、8 份 XLang 独立程序及 3 个教程通过。长时压力另验。 |
 | `units` | 单位换算 | 按公开范围有包级通过记录，升级后需复验。 | Windows 通过，已验换算边界、分配失败与并发，Linux 待验 |

@@ -1,0 +1,162 @@
+diff --git a/extlibs/totp/README.md b/extlibs/totp/README.md
+--- a/extlibs/totp/README.md
++++ b/extlibs/totp/README.md
+@@ -17,7 +17,7 @@
+ Windows/Linux 默认完整门禁通过严格 GCC/TCC C、Linux ASan/UBSan、
+ RFC/最大密钥/时钟故障、线程、旧新语言回归与双语 JIT/AOT。测试
+ 运行库按产品 SHA1/TIME 模块加线程/内存调试构建；输入指纹收尾核对，
+-失败保留命令和现场，主线/XRT 未改。
++Windows 按步骤限制执行时间，报告保存输入指纹和步骤状态，不保存程序的标准输出。
+ 
+ 2026-10-27 所有权收口：三条验证码生成入口的 C 原型明确为拥有型
+ `char*`，XLang 以 `@owned string?` 直接接管 XRT 分配，不再经过
+@@ -87,7 +87,7 @@
+ 
+ Windows 可从仓库根目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File release/win_x64/extlibs/totp/test/check.ps1`：严格 GCC 宏检查、C 边界和线程、中央及包内 XLang 用例，以及包运行器 C、单文件 C、XLang 范例分别与固定 RFC 输出比较。默认还构建运行中央核心与完整范例 AOT，并对照同一固定 RFC 输出；`-SkipAot` 只运行 C/JIT 快测。Linux 专属的系统时钟故障注入仍由 `test/check.sh` 检查。
+ 
+-当前默认门禁还构建并运行包内边界、分配故障、拥有型结果预算三份 AOT，与同次 JIT 输出对照；Windows 另用严格 GCC 运行 C 边界及预算。两平台使用独占目录，成功清理，失败保留命令、输入指纹与产物。
++当前默认门禁还构建并运行包内边界、分配故障、拥有型结果预算三份 AOT，与同次 JIT 输出对照；Windows 另用严格 GCC 运行 C 边界及预算。两平台使用独占工作目录，成功和失败都清理编译产物。Windows 可用 -WorkRoot 指定父目录，Linux 使用 TMPDIR，报告和输入指纹保存在工作目录之外。
+ 
+ 2026-10-14 补 C 公开入口的失败后成功/不匹配连续调用回归，修复旧线程错误残留；Windows 严格 GCC、C/XLang 边界与 Linux ASan/UBSan 均通过，完整 AOT 阻断不变。
+ 
+diff --git a/extlibs/totp/test/check.ps1 b/extlibs/totp/test/check.ps1
+--- a/extlibs/totp/test/check.ps1
++++ b/extlibs/totp/test/check.ps1
+@@ -1,11 +1,16 @@
+-param([switch]$SkipAot)
++param([switch]$SkipAot, [string]$WorkRoot)
+ 
+ $ErrorActionPreference = 'Stop'
+ [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $xl = Join-Path $root 'release/win_x64/xl.exe'
+ $runner = Join-Path $root 'tools/run_extlib_c.ps1'
+-$workRoot = Join-Path $root 'build/test'
++if (!$WorkRoot) { $WorkRoot = Join-Path $root 'build/test' }
++$workRoot = [IO.Path]::GetFullPath($WorkRoot)
++. (Join-Path $root 'tools/extlib_smoke_process.ps1')
++$powershell = Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'
++$environment = @{XLANG_PACKAGE_PATH = Join-Path $root 'release/win_x64/extlibs'}
++$checks = [Collections.Generic.List[object]]::new()
+ $work = Join-Path $workRoot ('totp_guard_' + [guid]::NewGuid().ToString('N'))
+ $expected = [string]::Join("`n", (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'totp.expected.txt') -Encoding UTF8))
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+@@ -18,6 +23,8 @@
+     'release/win_x64/include/xl_extlib_abi.h', 'tools/run_extlib_c.ps1',
+     'test/cases/extlib_totp.xl', 'release/win_x64/examples/extlibs/crypto/totp.xl') |
+     ForEach-Object { Join-Path $root $_ }
++$inputs += @($gcc, $powershell, (Join-Path $root 'tools/extlib_smoke_process.ps1'),
++    (Join-Path $root 'tools/xlir_native_process.ps1'))
+ $hashes = @{}
+ foreach ($path in $inputs) { $hashes[$path] = (Get-FileHash -LiteralPath $path).Hash }
+ $passed = $false
+@@ -28,25 +35,22 @@
+ }
+ 
+ function Run([string] $name, [string] $program, [string[]] $arguments) {
+-    $previousPreference = $ErrorActionPreference
+-    $ErrorActionPreference = 'Continue'
+-    try {
+-        $output = @(& $program @arguments 2>&1 | ForEach-Object { $_.ToString() })
+-        $code = $LASTEXITCODE
+-    } finally {
+-        $ErrorActionPreference = $previousPreference
++    if ([IO.Path]::GetExtension($program) -eq '.ps1') {
++        $arguments = @('-NoProfile','-ExecutionPolicy','Bypass','-File',$program) + $arguments
++        $program = $powershell
+     }
+-    [IO.File]::AppendAllText((Join-Path $work 'commands.log'),
+-        "${name}: $program $($arguments -join ' ')`nexit=$code`n$($output -join "`n")`n")
+-    if ($code -ne 0) { throw "${name}: exit $code`n$($output -join "`n")" }
++    $result = Invoke-ExtlibSmokeProcess $program $arguments $root 180 $environment
++    $checks.Add([ordered]@{name=$name; status=$result.status; exitCode=$result.exitCode})
++    if ($result.status -ne 'pass') {
++        throw "${name}: $($result.status) exit=$($result.exitCode)`n$($result.stderr)"
++    }
+     Write-Host "[totp] ${name}: PASS"
+-    return $output
++    return $result.stdout.Replace("`r`n","`n").TrimEnd("`n").Split("`n")
+ }
+ 
+ Push-Location $root
+ try {
+     [IO.Directory]::CreateDirectory($work) | Out-Null
+-    $hashes | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $work 'inputs.before.json')
+     $null = Run 'manifest macro compile' $gcc (@('-std=c11', '-Wall', '-Wextra',
+         '-Werror', '-fsyntax-only', '-Ilib/xrt', '-Irelease/win_x64/extlibs/totp/include') +
+         $moduleFlags + @('release/win_x64/extlibs/totp/totp_native.c'))
+@@ -133,21 +137,23 @@
+     Write-Output $(if ($SkipAot) { 'totp Windows C/XLang quick gate: PASS (AOT skipped)' }
+         else { 'totp Windows C/XLang/AOT gate: PASS' })
+ } finally {
+-    Pop-Location
+-    if (Test-Path -LiteralPath $work -PathType Container) {
+-        $resolved = (Resolve-Path -LiteralPath $work).Path
+-        $base = [IO.Path]::GetFullPath($workRoot).TrimEnd('\', '/')
+-        if (-not $resolved.StartsWith($base + [IO.Path]::DirectorySeparatorChar,
+-                [StringComparison]::OrdinalIgnoreCase)) {
+-            throw "totp temporary work path escaped build/test: $resolved"
+-        }
+-        if ($passed) {
+-            Get-ChildItem -LiteralPath $resolved -File | ForEach-Object {
+-                Remove-Item -LiteralPath $_.FullName -Force
++    try {
++        Pop-Location
++        $report = [ordered]@{passed=$passed; aotSkipped=[bool]$SkipAot; inputs=$hashes;
++            checks=@($checks.ToArray())}
++        [IO.File]::WriteAllText(($work+'.json'), ($report | ConvertTo-Json -Depth 5),
++            [Text.UTF8Encoding]::new($false))
++        Write-Host "[totp] report: $work.json"
++    } finally {
++        if (Test-Path -LiteralPath $work -PathType Container) {
++            $item = Get-Item -LiteralPath $work -Force
++            $parent = $workRoot.TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
++            if (!$item.FullName.StartsWith($parent, [StringComparison]::OrdinalIgnoreCase) -or
++                $item.Name -notmatch '^totp_guard_[0-9a-f]{32}$' -or
++                ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++                throw "Unsafe totp cleanup path: $work"
+             }
+-            Remove-Item -LiteralPath $resolved -Force
+-        } else {
+-            Write-Warning "totp failure artifacts retained: $resolved"
++            Remove-Item -LiteralPath $item.FullName -Recurse -Force
+         }
+     }
+ }
+diff --git a/extlibs/totp/test/check.sh b/extlibs/totp/test/check.sh
+--- a/extlibs/totp/test/check.sh
++++ b/extlibs/totp/test/check.sh
+@@ -6,22 +6,26 @@
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-totp-XXXXXX")
+ cleanup() {
+     result=$?
+-    trap - EXIT
++    trap - EXIT ERR
+     set +e
+-    if ((result == 0)); then
+-        rm -rf -- "$work" || result=$?
++    if [[ -f "$work/inputs.before.sha256" ]]; then
++        cp -- "$work/inputs.before.sha256" "$work.inputs.sha256" || result=125
++    fi
++    if [[ $work == "${TMPDIR:-/tmp}"/xlang-totp-?????? && -d $work && ! -L $work ]]; then
++        rm -rf -- "$work" || result=125
+     else
+-        printf '[totp] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2
++        result=125
+     fi
++    printf 'exit=%s\n' "$result" > "$work.report.txt" || result=125
++    printf '[totp] report: %s.report.txt\n' "$work"
+     exit "$result"
+ }
+ trap cleanup EXIT
+ record_failure() {
+-    printf 'exit=%s\nline=%s\ncommand=%s\npipeline=%s\n' "$@" > "$work/failure.txt"
+-    cat "$work/failure.txt" >&2
++    printf 'exit=%s\nline=%s\ncommand=%s\npipeline=%s\n' "$@" > "$work.failure.txt"
++    cat "$work.failure.txt" >&2
+ }
+ trap 'record_failure "$?" "$LINENO" "$BASH_COMMAND" "${PIPESTATUS[*]}"' ERR
+-exec > >(tee "$work/output.log") 2>&1
+ cc=${CC:-gcc}
+ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt
+        -Irelease/linux_x64/extlibs/totp/include -fsanitize=address,undefined
