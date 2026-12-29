@@ -16,6 +16,7 @@ from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha,
 WORKFLOW = ROOT / "tools/fixtures/core_workflow.xl"
 MEASUREMENTS = ROOT / "tools/fixtures/core_measurements.xl"
 ARTICLES = ROOT / "tools/fixtures/core_articles.xl"
+AUDIO = ROOT / "tools/fixtures/core_audio.xl"
 MANIFEST = "xlang.package.json"
 
 
@@ -173,7 +174,7 @@ def main():
     print(work, flush=True)
     compiler = compiler_identity()
     tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
-             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES)
+             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO)
     builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
     packages, specs, snapshots, entries = stage(work)
     extlibs = work / "extlibs"
@@ -189,15 +190,17 @@ def main():
     articles = run_workflow(work, env, packages, dependencies, ARTICLES,
                             ("dataframe", "embeddings", "vectordb", "html5"),
                             "茶 & 水 绿茶、茶叶\n茶 <入门> 红茶\n", runtime=("csv",))
+    audio = run_workflow(work, env, packages, dependencies, AUDIO,
+                        ("libsndfile", "opus", "sox"), "校准片段 5760 1024\n")
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
     require(resolve_dependencies(extlibs, specs, runtime) == dependencies, "Runtime dependencies changed")
     report = {"platform": "win_x64", "installed": False, "preview": extlibs.as_posix(), "compiler": compiler,
               "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
-              "workflow": workflow, "measurements": measurements, "articles": articles,
+              "workflow": workflow, "measurements": measurements, "articles": articles, "audio": audio,
               "priorTestEntries": entries,
-              "checks": ["archive pairs", "grouped imports and manifest origins", "three workflows checked in JIT and AOT"]}
+              "checks": ["archive pairs", "grouped imports and manifest origins", "four workflows checked in JIT and AOT"]}
     (work / "verification.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"Verified {len(packages)} packages with {len(dependencies)} runtime dependencies in {extlibs}")
 

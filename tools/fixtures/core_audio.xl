@@ -1,0 +1,52 @@
+import libsndfile
+import opus
+import sox
+
+// Pack six 20 ms calibration blocks into a WAV file without using a device.
+auto samples = Buffer()
+int i = 0
+while i < 6
+    assert samples.append(string.bytes(string.repeat("\0\x10\0\0\0\x08\0\0", 240)))
+    i += 1
+end
+bytes wav = sox.Audio(samples.toBytes(), 48000, 1).wav()
+auto input = libsndfile.Reader(wav)
+assert input.container() == "WAV" and input.frames() == 5760
+
+// Keep one decoder on the original packet boundaries as a reference.
+auto encoder = opus.Encoder(input.rate(), input.channels(), 2051)
+encoder.setBitrate(64000)
+encoder.setVbr(false)
+auto reference = opus.Decoder(48000, 1)
+auto expected = Buffer()
+auto sender = opus.Repacketizer()
+while input.tell() < input.frames()
+    bytes packet = encoder.encode(input.readPcm16(960))
+    sender.add(packet)
+    assert expected.append(reference.decode(packet))
+end
+bytes wire = sender.packet(1024)
+assert sender.frames() == 6 and wire.length == 1024
+input.close()
+encoder.close()
+reference.close()
+sender.close()
+
+// Read two halves from the wire packet. Archive the decoded samples in FLAC.
+auto received = opus.Repacketizer()
+received.add(wire)
+auto decoder = opus.Decoder(48000, 1)
+auto output = libsndfile.Writer(48000, 1, "flac")
+output.setTag("title", "校准片段")
+assert output.writePcm16(decoder.decode(received.frameRange(0, 3))) == 2880
+assert output.writePcm16(decoder.decode(received.frameRange(3, 3))) == 2880
+decoder.close()
+received.close()
+
+auto result = libsndfile.Reader(output.finish())
+assert result.container() == "FLAC" and result.frames() == 5760
+assert result.rate() == 48000 and result.channels() == 1
+assert result.tag("title") == "校准片段"
+assert result.readPcm16(5760) == expected.toBytes()
+println(result.tag("title") + " " + string(result.frames()) + " " + string(wire.length))
+result.close()
