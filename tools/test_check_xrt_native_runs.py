@@ -1,11 +1,55 @@
 """Check explicit native package selection without invoking a compiler."""
 
+import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from check_xrt_native_runs import check_inputs, closure, digest, exercise_module, starter_module
+from check_xrt_native_runs import CASES, check_inputs, closure, digest, exercise_module, starter_module, verify
+
+
+class NativeRunCleanup(unittest.TestCase):
+    def test_failure_or_interruption_discards_only_the_fresh_build(self):
+        for failure in (RuntimeError("failed JIT"), KeyboardInterrupt()):
+            with self.subTest(failure=type(failure).__name__), TemporaryDirectory() as tmp:
+                stage = Path(tmp).resolve()
+                out = stage / "results"
+                check = dict(passed=1, total=1, packages=dict.fromkeys(CASES), toolchain={}, extlibsSha256="kit")
+                report = stage / "report.json"
+                report.write_text(json.dumps(check), encoding="utf8")
+                before = digest(report)
+                marker = stage / "prior"
+                marker.write_bytes(b"keep")
+                inherited = os.environ.get("TEMP")
+                called = []
+
+                def interrupt(command, work, env, expected, **kwargs):
+                    called.append(work)
+                    self.assertEqual(work.parent, out)
+                    self.assertEqual({env[k] for k in ("TMP", "TEMP", "TMPDIR")}, {str(work / "tmp")})
+                    (work / "tmp/partial.o").write_bytes(b"temporary")
+                    (work / "image").write_bytes(b"temporary")
+                    raise failure
+
+                with patch("check_xrt_native_runs.tree_hash", return_value="kit"), \
+                        patch("check_xrt_native_runs.providers", return_value=({"xhttp": []}, {})), \
+                        patch("check_xrt_native_runs.run", side_effect=interrupt):
+                    if isinstance(failure, KeyboardInterrupt):
+                        with self.assertRaises(KeyboardInterrupt):
+                            verify(stage, out, 1, 30, ["xhttp"])
+                        self.assertEqual(list(out.iterdir()), [])
+                    else:
+                        self.assertFalse(verify(stage, out, 1, 30, ["xhttp"]))
+                        self.assertEqual(list(out.iterdir()), [out / "report.json"])
+                        recorded = json.loads((out / "report.json").read_bytes())
+                        self.assertEqual(recorded["cases"]["xhttp"]["error"], "failed JIT")
+                self.assertEqual(len(called), 1)
+                self.assertFalse(called[0].exists())
+                self.assertEqual(os.environ.get("TEMP"), inherited)
+                self.assertEqual(marker.read_bytes(), b"keep")
+                self.assertEqual(digest(report), before)
 
 
 class SharedStarters(unittest.TestCase):

@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+from tempfile import TemporaryDirectory
 
 from check_xjwt import binary_imports, run
 from check_xrt_package_inputs import dependencies, digest, member, read
@@ -124,17 +125,25 @@ def verify(stage, out, jobs, timeout, names, *, shared=False):
         raise ValueError("installed packages or compiler changed after xl check")
     graph, variants = providers(root, checks)
     known = {pair["dynamic"].name.lower() for pair in variants.values()}
-    env = dict(os.environ)
-    env.pop("XLANG_PACKAGE_PATH", None)
-    env.pop("XLANG_SDK_ROOT", None)
+    base_env = dict(os.environ)
+    base_env.pop("XLANG_PACKAGE_PATH", None)
+    base_env.pop("XLANG_SDK_ROOT", None)
     out.mkdir(parents=True)
     execute = partial(run, timeout=timeout)
 
     def test(name):
+        # Keep both linkage variants until the consumer has exited and
+        # unloaded its modules. Persist only their verification records.
+        with TemporaryDirectory(dir=out.resolve(), prefix=f"{name}-") as scratch:
+            work = Path(scratch)
+            temp = work / "tmp"
+            temp.mkdir()
+            env = dict(base_env, TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp))
+            return exercise(name, work, env)
+
+    def exercise(name, work, env):
         row = {}
         stem, expected = CASES[name]
-        work = out / name
-        work.mkdir()
         src = root / name / "examples" / (stem + ".xl")
         required = closure(graph, name)
         try:
@@ -210,7 +219,8 @@ if __name__ == "__main__":
     parser.add_argument("--shared", action="store_true",
                         help="test standalone shared consumers with both linkage modes and check physical unload")
     parser.add_argument("--stage", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True,
+                        help="new report directory, each package build is deleted after its checks")
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--timeout", type=int, default=240)
     parser.add_argument("--package", choices=sorted(CASES), action="append")
