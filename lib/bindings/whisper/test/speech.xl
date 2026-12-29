@@ -4,7 +4,8 @@ func main(...) as int
     auto model = whisper.load(string(arg[1]))
     assert not model.multilingual()
     auto wav = file.readBytes("语音.wav")
-    for name in ["rate.wav", "stereo.wav", "truncated.wav", "bad-size.wav"]
+    for name in ["rate.wav", "stereo.wav", "truncated.wav", "bad-size.wav",
+                 "unlisted.wav", "three.wav", "half-frame.wav", "short.wav", "unsigned.wav"]
         try
             model.transcribeFile(name)
             assert false, "invalid WAV format"
@@ -28,8 +29,8 @@ func main(...) as int
         assert false, "invalid thread count"
     catch ValueError caught
     end
-    auto first = model.transcribe(wav)
-    auto raw = model.transcribePCM(file.readBytes("sample.pcm"), "en")
+    auto first = model.transcribe(wav, threads=1)
+    auto raw = model.transcribePCM(file.readBytes("sample.pcm"), "en", threads=1)
     model.close()
     model.close()
     assert first.language == "en" and first.segments.length > 0

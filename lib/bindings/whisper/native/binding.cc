@@ -11,15 +11,11 @@
 #include <vector>
 
 #include "xl_whisper.h"
+#include "audio.h"
 
 namespace {
-uint16_t u16(const char *p) {
-    return uint16_t(uint8_t(p[0])) | (uint16_t(uint8_t(p[1])) << 8);
-}
-
-uint32_t u32(const char *p) {
-    return uint32_t(u16(p)) | (uint32_t(u16(p + 2)) << 16);
-}
+using whisper_audio::u32;
+static_assert(WHISPER_SAMPLE_RATE == whisper_audio::target_rate);
 
 // Check the record boundaries before handing a model to the upstream loader.
 // In particular, a test model with no tensors must never pass as usable weights.
@@ -74,37 +70,6 @@ bool valid_model(const char *bytes, size_t size) {
     return !names.empty();
 }
 
-bool wav_payload(const char *&p, size_t &n) {
-    if (n < 12 || std::memcmp(p, "RIFF", 4) || std::memcmp(p + 8, "WAVE", 4) || u32(p + 4) != n - 8)
-        return false;
-    const char *pcm = nullptr;
-    size_t size = 0;
-    bool format = false;
-    for (size_t pos = 12; pos < n;) {
-        if (n - pos < 8) return false;
-        const char *tag = p + pos;
-        const size_t length = u32(tag + 4);
-        pos += 8;
-        const size_t padded = length + (length & 1);
-        if (padded > n - pos) return false;
-        const char *data = p + pos;
-        if (!std::memcmp(tag, "fmt ", 4)) {
-            if (format || length < 16 || u16(data) != 1 || u16(data + 2) != 1 ||
-                u32(data + 4) != WHISPER_SAMPLE_RATE || u32(data + 8) != 2 * WHISPER_SAMPLE_RATE ||
-                u16(data + 12) != 2 || u16(data + 14) != 16) return false;
-            format = true;
-        } else if (!std::memcmp(tag, "data", 4)) {
-            if (pcm) return false;
-            pcm = data;
-            size = length;
-        }
-        pos += padded;
-    }
-    if (!format || !pcm) return false;
-    p = pcm;
-    n = size;
-    return true;
-}
 } // namespace
 
 struct xl_whisper_model {
@@ -147,24 +112,19 @@ xl_whisper_model *xl_whisper_load(const char *bytes, size_t size) {
 void xl_whisper_close(xl_whisper_model *model) { delete model; }
 int xl_whisper_multilingual(xl_whisper_model *model) { return whisper_is_multilingual(model->ctx); }
 
-xl_whisper_result *xl_whisper_run(xl_whisper_model *model, const char *data, size_t size,
-                                  int wave, const char *language, int translate, int threads) {
+static xl_whisper_result *decode(xl_whisper_model *model, const char *data, size_t size,
+                                 bool wave, int rate, int channels,
+                                 const char *language, int translate, int threads) {
     try {
-        if (threads < 1 || threads > 32 || size > 32u * 1024 * 1024) return nullptr;
-        if (wave && !wav_payload(data, size)) return nullptr;
-        if ((size & 1) || size < 2 * WHISPER_SAMPLE_RATE / 10 || size > 2 * WHISPER_SAMPLE_RATE * 900)
-            return nullptr;
+        if (threads < 1 || threads > 32 || !language) return nullptr;
         const bool detect = !std::strcmp(language, "auto");
         if (!detect && whisper_lang_id(language) < 0) return nullptr;
         if (!xl_whisper_multilingual(model)) {
             if (translate || (!detect && std::strcmp(language, "en") != 0)) return nullptr;
             language = "en";
         }
-        std::vector<float> samples(size / 2);
-        for (size_t i = 0; i < samples.size(); ++i) {
-            const int v = u16(data + 2 * i);
-            samples[i] = float(v < 32768 ? v : v - 65536) / 32768.0f;
-        }
+        auto samples = whisper_audio::convert(data, size, wave, rate, channels);
+        if (samples.empty()) return nullptr;
         auto params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
         params.n_threads = threads;
         params.language = language;
@@ -190,6 +150,16 @@ xl_whisper_result *xl_whisper_run(xl_whisper_model *model, const char *data, siz
         }
         return result.release();
     } catch (...) { return nullptr; }
+}
+
+xl_whisper_result *xl_whisper_run(xl_whisper_model *model, const char *data, size_t size,
+                                  int wave, const char *language, int translate, int threads) {
+    return decode(model, data, size, wave != 0, WHISPER_SAMPLE_RATE, 1, language, translate, threads);
+}
+
+xl_whisper_result *xl_whisper_run_pcm(xl_whisper_model *model, const char *data, size_t size,
+                                      int rate, int channels, const char *language, int translate, int threads) {
+    return decode(model, data, size, false, rate, channels, language, translate, threads);
 }
 
 void xl_whisper_free(xl_whisper_result *result) { delete result; }

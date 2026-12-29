@@ -10,6 +10,7 @@ extern "xl_whisper_load" @header("xl_whisper.h") @no_raise @c_span(0,"const char
 extern "xl_whisper_close" @header("xl_whisper.h") @no_raise func _close(_Model? model)
 extern "xl_whisper_multilingual" @header("xl_whisper.h") @no_raise func _multi(_Model model) as c_int
 extern "xl_whisper_run" @header("xl_whisper.h") @no_raise @c_span(1,"const char*","size_t") func _run(_Model model, bytes audio, c_int wave, string language, c_int translate, c_int threads) as _Result?
+extern "xl_whisper_run_pcm" @header("xl_whisper.h") @no_raise @c_span(1,"const char*","size_t") func _runPCM(_Model model, bytes audio, c_int rate, c_int channels, string language, c_int translate, c_int threads) as _Result?
 extern "xl_whisper_free" @header("xl_whisper.h") @no_raise func _free(_Result? result)
 extern "xl_whisper_count" @header("xl_whisper.h") @no_raise func _count(_Result result) as c_int
 extern "xl_whisper_language" @header("xl_whisper.h") @no_raise func _language(_Result result) as string
@@ -35,7 +36,7 @@ export class Transcript
     array<Segment> segments
 
     create(_Result? result)
-        if result == null then throw ValueError "Invalid 16 kHz mono audio, unsupported language or decode failure" end
+        if result == null then throw ValueError "Invalid PCM16 audio, unsupported language or decode failure" end
         try
             self.language = _language(result)
             self.segments = []
@@ -101,11 +102,17 @@ export class Model
         return int(_multi(self.checked())) != 0
     end
 
-    private func decode(bytes data, int wave, string lang, int threads, bool translate) as Transcript
+    private func decode(bytes data, int wave, string lang, int threads, bool translate, int sampleRate=16000, int channels=1) as Transcript
         auto model = self.checked()
         if lang == "" or lang.contains("\0") or threads < 1 or threads > 32 then throw ValueError "Invalid Whisper options" end
         int target = 0
         if translate then target = 1 end
+        if wave == 0
+            if sampleRate < 8000 or sampleRate > 96000 or channels < 1 or channels > 2
+                throw ValueError "Invalid PCM sample rate or channel count"
+            end
+            return Transcript(_runPCM(model, data, c_int(sampleRate), c_int(channels), lang, c_int(target), c_int(threads)))
+        end
         return Transcript(_run(model, data, c_int(wave), lang, c_int(target), c_int(threads)))
     end
 
@@ -113,8 +120,8 @@ export class Model
         return self.decode(wav, 1, lang, threads, translate)
     end
 
-    func transcribePCM(bytes pcm, string lang="auto", int threads=2, bool translate=false) as Transcript
-        return self.decode(pcm, 0, lang, threads, translate)
+    func transcribePCM(bytes pcm, string lang="auto", int threads=2, bool translate=false, int sampleRate=16000, int channels=1) as Transcript
+        return self.decode(pcm, 0, lang, threads, translate, sampleRate, channels)
     end
 
     func transcribeFile(string filename, string lang="auto", int threads=2, bool translate=false) as Transcript

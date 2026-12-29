@@ -1,0 +1,27 @@
+import whisper
+
+func main(...) as int
+    auto model = whisper.load(string(arg[1]))
+    auto pcm = file.readBytes("paired.pcm")
+    for rate in [0, 7999, 16001, 96001, 4295015296]
+        try
+            model.transcribePCM(pcm, sampleRate=rate, channels=2)
+            assert false, "unsupported sample rate"
+        catch ValueError caught
+        end
+    end
+    for channels in [0, 3, 4294967298]
+        try
+            model.transcribePCM(pcm, sampleRate=48000, channels=channels)
+            assert false, "unsupported channels"
+        catch ValueError caught
+        end
+    end
+    auto paired = model.transcribeFile("paired.wav", threads=1)
+    auto direct = model.transcribePCM(pcm, "en", threads=1, sampleRate=48000, channels=2)
+    assert paired.language == "en" and paired.text == direct.text and paired.srt() == direct.srt()
+    assert file.writeBytesAtomic(string(arg[2]) + "-paired.txt", encoding.encodeUtf8(paired.text))
+    assert file.writeBytesAtomic(string(arg[2]) + "-paired.srt", encoding.encodeUtf8(paired.srt()))
+    model.close()
+    return 0
+end

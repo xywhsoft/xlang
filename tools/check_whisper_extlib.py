@@ -1,6 +1,7 @@
 """Build whisper.cpp and verify English WAV and PCM recognition and timed subtitles."""
 import argparse
 import json
+import math
 from pathlib import Path
 import wave
 import os
@@ -44,7 +45,7 @@ def compile_whisper(work, args):
         cmd += ["-G", "MinGW Makefiles"]
     for step in [cmd, ["cmake", "--build", "build", "--target", "whisper", "--parallel", str(args.jobs)]]:
         with (work / "compile.log").open("ab") as log:
-            result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=2100,
+            result = subprocess.run(step, cwd=work, stdout=log, stderr=subprocess.STDOUT, timeout=5400,
                                     env=dict(os.environ, SOURCE_DATE_EPOCH="946684800"))
         if result.returncode:
             raise RuntimeError(f"whisper.cpp build failed. See {log.name}")
@@ -77,7 +78,7 @@ def link_package(work, cxx, archives):
              BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "whisper", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "whisper", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/model.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -98,6 +99,62 @@ def build(work, args):
     return link_package(work, args.cxx, archive)
 
 
+def check_resampling(work, cxx):
+    """Compare the same converter used by the binding to analytic audio signals."""
+    probe = work / "resample.cc"
+    probe.write_text(r"""
+#include "audio.h"
+#include <fstream>
+#include <iterator>
+
+int main(int argc, char **argv) {
+    std::ofstream output("resampled.f32", std::ios::binary);
+    for (int i = 1; i < argc; ++i) {
+        std::ifstream input(argv[i], std::ios::binary);
+        std::vector<char> data(std::istreambuf_iterator<char>(input), {});
+        auto samples = whisper_audio::convert(data.data(), data.size(), true, 0, 0);
+        if (samples.empty()) return 1;
+        output.write(reinterpret_cast<const char *>(samples.data()), samples.size() * sizeof(float));
+    }
+    return output.flush() ? 0 : 2;
+}
+""", encoding="ascii")
+    binary = work / ("resample.exe" if WINDOWS else "resample")
+    command([cxx, "-std=c++17", "-O2", "-I", BINDING / "native", probe, "-o", binary], work)
+    tests = []
+    for rate in (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000, 88200, 96000):
+        # The second channel reverses the DC offset. High tones should be
+        # rejected before decimation rather than aliasing into the passband.
+        for freq in ([997, 9750] if rate >= 22050 else [997]):
+            path = work / f"tone-{rate}-{freq}.wav"
+            frames = rate // 5 + 7
+            pcm = bytearray()
+            for i in range(frames):
+                value = round(16384 * math.sin(math.tau * freq * i / rate))
+                pcm.extend(struct.pack("<hh", value + 4000, value - 4000))
+            with wave.open(str(path), "wb") as wav:
+                wav.setparams((2, 2, rate, 0, "NONE", ""))
+                wav.writeframes(pcm)
+            tests.append((path, freq, math.ceil(frames * 16000 / rate)))
+    command([binary, *(p for p, _, _ in tests)], work)
+    actual = (work / "resampled.f32").read_bytes()
+    offset = 0
+    maximum = {"passband": 0, "stopband": 0}
+    for path, freq, count in tests:
+        samples = struct.unpack_from(f"<{count}f", actual, offset)
+        offset += count * 4
+        if not all(math.isfinite(v) for v in samples):
+            raise ValueError(f"Non-finite samples in {path}")
+        band = "passband" if freq < 8000 else "stopband"
+        # Exclude just the edge region influenced by the endpoint extension.
+        for i in range(48, count - 48):
+            expected = 0.5 * math.sin(math.tau * freq * i / 16000) if freq < 8000 else 0
+            maximum[band] = max(maximum[band], abs(samples[i] - expected))
+    if offset != len(actual) or max(maximum.values()) > 0.0002:
+        raise ValueError(f"Wrong output length, gain, phase or aliasing: {maximum}")
+    return {"rates": 11, "tones": len(tests), "samples": offset // 4, "maxAbsoluteError": maximum}
+
+
 def fixtures(case, model, audio, errors=False):
     if errors:
         # A complete vocabulary without any tensor records is an upstream test stub.
@@ -114,6 +171,23 @@ def fixtures(case, model, audio, errors=False):
         if (sample.getnchannels(), sample.getframerate(), sample.getsampwidth()) != (1, 16000, 2):
             raise ValueError("Expected mono 16 kHz PCM16")
         (case / "sample.pcm").write_bytes(sample.readframes(sample.getnframes()))
+    # Convert each mono frame to three stereo frames at 48 kHz. Different
+    # channels exercise averaging while retaining the original sample mean.
+    stereo = bytearray()
+    for value, in struct.iter_unpack("<h", (case / "sample.pcm").read_bytes()):
+        delta = min(3000, 32767 - value, value + 32768)
+        stereo.extend(struct.pack("<hh", value - delta, value + delta) * 3)
+    (case / "paired.pcm").write_bytes(stereo)
+    with wave.open(str(case / "paired.wav"), "wb") as wav:
+        wav.setparams((2, 2, 48000, 0, "NONE", ""))
+        wav.writeframes(stereo)
+    for name, rate, channels, width, length in (
+            ("unlisted", 16001, 1, 2, 4000), ("three", 16000, 3, 2, 12000),
+            ("half-frame", 16000, 2, 2, 8002), ("short", 48000, 2, 2, 4799 * 4),
+            ("unsigned", 8000, 1, 1, 4000)):
+        with wave.open(str(case / f"{name}.wav"), "wb") as wav:
+            wav.setparams((channels, width, rate, 0, "NONE", ""))
+            wav.writeframes(bytes(length))
     data = audio.read_bytes()
     (case / "语音.wav").write_bytes(data)
     (case / "truncated.wav").write_bytes(data[:-1])
@@ -161,25 +235,30 @@ def exercise(work, package, model):
     audio = work / f"whisper.cpp-{VERSION}/samples/jfk.wav"
     if sha(audio) != AUDIO_SHA:
         raise ValueError("Unexpected upstream speech sample")
-    cases = []
+    cases = {}
 
     def prepare(case, source):
         if source.name == "transcribe.xl":
             return [str(model), str(audio)]
         if source.name == "errors.xl":
             fixtures(case, model, audio, errors=True)
-        if source.name == "speech.xl":
+        if source.name in ("speech.xl", "stereo.xl"):
             fixtures(case, model, audio)
-            cases.append(case)
+            cases[source.stem] = case
             return lambda mode: [str(model), mode]
         return []
 
-    tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare)
-    case, = cases
+    # Each equivalence test performs two complete CPU transcriptions. Keep
+    # both in one process to verify model reuse and previous result lifetime.
+    tests = verify(package, package / "native" / LIBRARY, work, prepare=prepare, run_timeout=900)
+    case = cases["speech"]
+    stereo = cases["stereo"]
     results = {mode: compare(case, mode) for mode in ("jit", "aot")}
-    if results["jit"] != results["aot"] or sha(model) != MODEL_SHA:
+    paired = {mode: compare(stereo, mode + "-paired") for mode in ("jit", "aot")}
+    if results["jit"] != results["aot"] or paired["jit"] != paired["aot"] or sha(model) != MODEL_SHA:
         raise ValueError("Transcription or weights changed")
-    return tests, {"audio": AUDIO_SHA, "pcm": sha(case / "sample.pcm"), "results": results}
+    return tests, {"audio": AUDIO_SHA, "pcm": sha(case / "sample.pcm"), "results": results,
+                   "stereo48k": paired, "stereoPCM": sha(stereo / "paired.pcm")}
 
 
 def main():
@@ -206,6 +285,7 @@ def main():
         parser.error("Choose 1 to 32 compiler jobs")
     model = base / "downloads" / MODEL
     download(model, MODEL_URL, MODEL_SHA, args.fetch)
+    resampling = check_resampling(work, args.cxx)
     archive, package = build(work, args)
     tests, reference = exercise(work, package, model)
     report = {
@@ -217,9 +297,10 @@ def main():
         "cmake": command(["cmake", "--version"], work).splitlines()[0],
         "native": tree(package / "native"), "builders": builders,
         "model": {"name": MODEL, "url": MODEL_URL, "sha256": MODEL_SHA, "packaged": False},
-        "reference": reference,
+        "reference": {**reference, "resampling": resampling}, "runTimeoutSeconds": 900,
         "checks": ["check", "JIT", "AOT", "CPU English recognition of 11 seconds of upstream speech",
                    "all words vs reference, segment order, millisecond bounds, SRT and WAV vs PCM",
+                   "48 kHz stereo speech from WAVE and raw PCM, downmix and filtered conversion at 11 rates",
                    "truncated weights, missing tensors, invalid WAV and unsupported language, model lifetime"],
     }
     if args.verify_rebuild:
