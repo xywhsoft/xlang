@@ -1,0 +1,377 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": {
+    "lzma": "f7e83bcb237b790a439a05d1ccbaf1d67dd0415e1f1a28442fb9c16415241e05",
+    "miniz": "6d162ac3be293348e2b4a8ec27d97b3e21be45939287d35a04e5ad3531fd70a2",
+    "zstd": "ca0772d38a90489cd5b967b4f0cd54e547937d9768cb8f904db45c1da8698ccc",
+    "snappy": "abaf612a36a0356dc8541df51b807bb0736055f50847a7133b03c334058f6207"
+  },
+  "nativeOnly": {
+    "lzma": "c263ae3224a778bf66232420a17987fd58253ac6c46adadaef7ac40e26a0b8c2",
+    "miniz": "b170e688d12899e3ad230bfcf631344278e2c315076a550708eb13c433037ede",
+    "zstd": "6c08abad71148cb11375dd6c4547c1101c10a1b76b42aaef5f536901a7f563c3",
+    "snappy": "5193a7c77f02847edf841e05fbe8940f2839d4f18ce42e3c1d28c99116be349f"
+  },
+  "after": {
+    "lzma": "737c8dee22c895fce8f8e8857b8931a9c3e6b8009bea81d3363a6914c217421d",
+    "miniz": "8ae239faf7e4c032bc0a3184ed62dbbac0f7db70764d2d9268baa8de9b326dd3",
+    "zstd": "e24ed36ebabad0bd3c7a18242ee6a9f920d8f13218ae9f9d586540aa575f88b3",
+    "snappy": "2aae56deb8db9fda4b92adff760e84b0a94a2b42c5f02c5b090df056e78bad2d"
+  },
+  "portable": {
+    "lzma": {
+      "before": "6b0aa0f93fb6f601a6a8ded4f03b19062547fb11e4187066cea1bedb0e2405c3",
+      "after": "9a8916a79d9f9db068c19da209ecd024206cd729e4f5f98e7fa85adb0d4d211d"
+    },
+    "miniz": {
+      "before": "ffa83627838c6addc6ad3661c19fe4e959ae7d21d2cf9b05d35b6501a79fa4b9",
+      "after": "faae64b5e963897c4107e819ea28225a64ab259cd82b7d9f7d22dfee1a83700a"
+    },
+    "zstd": {
+      "before": "75732deb033be1f7c78a69bf2621c530677914b30f6789fb3e802b7e40825806",
+      "after": "f192adc7a299b520930844507c967f541c317f95753ab4657e4d0c94eb9a0f77"
+    },
+    "snappy": {
+      "before": "86ad12f5ffaec8597b58e140787caf064847d6e75d86e2213f84760959a6920d",
+      "after": "1546f92e5d36767d0c6866f447aa941ec04dfe6b0cdd2a4754a6347394e96705"
+    }
+  },
+  "changed": {
+    "extlibs/lzma/lzma_native.c": [
+      "7691d0f745268cbb7917a8329f4002f20466cee6137a28d00cdb3f5830af5a76",
+      "094bc2404ded1b9a4ea19ad9665f12d237e0d270dcaf1aa001a5f1ca3395af81"
+    ],
+    "extlibs/lzma/test/check.ps1": [
+      "dbcd3fdbfb8f40050c9187c6976c8d112af5f3c09082b7bd2b0c7a9b19021cfc",
+      "003f27a743a8b55eb78b090dfe64af95efadbd4cd9409092288a9499f07727ea"
+    ],
+    "extlibs/lzma/test/check.sh": [
+      "5221815c5127a9ad7884395659e0c6feda0b1a618d57fb8d8f075ed10928d949",
+      "f5967872890b0e630e04e0113a11e271d86331806a4b98bf6c5d54628151923d"
+    ],
+    "extlibs/miniz/miniz_native.c": [
+      "69e5741db043ee49f11631088271352a555f2cfb50781fd1df752ea1be635123",
+      "02ee0c119f79d1079af4088584a8d52cc1852a58e594d414868db62e4d901f21"
+    ],
+    "extlibs/miniz/test/check.ps1": [
+      "4c7ac2efd259c1f9865f48037e0dbb8242779ff2c294d8d3b788a62fcfacdfa0",
+      "ff6ad7b5d7972db2c32688723fd57d615f7addb67e8b90065e095c30566ccf38"
+    ],
+    "extlibs/miniz/test/check.sh": [
+      "697f492a3ea96761eab5589d1c750f65078bf3dd4c79c892df99475eb8a23ece",
+      "15a646b3f8e947dcf5822b21be3c691a118b40cfd901d54ddfaa6b1b6911b52c"
+    ],
+    "extlibs/zstd/zstd_native.c": [
+      "6ccaf3d63daa7c65bbf6f8c40b5dd7f49d913b64dca71c6d77123fa4cbfeea32",
+      "dc92af8ce47ce3c3b8369935199d0d25016059d1006c8d2c2ebde888dad71fe3"
+    ],
+    "extlibs/zstd/test/check.ps1": [
+      "ef12d6da87cf3ecac871319d8d169a2537a2d5a59b3d605b2dde54ba154cadc5",
+      "8a5029edd717f7a583ec008b094575f768213a6cd31499632a200b5f60eacfc1"
+    ],
+    "extlibs/zstd/test/check.sh": [
+      "894df9594c50c7aa90ffa46ec3ddc7e725141bb397f95932cb17cd75b2577d01",
+      "fdb0eccefebc4a3dcf6efe3889b69c65bc1c52ff7a6113500ffbaf28e472791f"
+    ],
+    "extlibs/snappy/snappy_native.c": [
+      "5ac76de597b8335d96cdf45451217fc47594459fc666509f48305e917bc8dd3a",
+      "ab34846aba9e0f947d348790aeb8860d86b47a5e4bdd405b6f68a9215ea5b045"
+    ],
+    "extlibs/snappy/test/check.ps1": [
+      "cf82855a8049156e77f8e58d9bd4fef96d5fa6bbd6e7690947e922d33d700a32",
+      "0b4c4e100a98fbeeb5c9d7053f3f77a9a6a7642c6ebb85b92b91f13221a5ad4d"
+    ],
+    "extlibs/snappy/test/check.sh": [
+      "a16c353d584cb78fb5c693f5f7cdd4a21c736613cead1d1dce7b6273e182b78a",
+      "065af0c003ee5d427cbd2efef86ff2ad9da7249727c317ad303ae4e2e2e0b71d"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/static-native-leaves/package.patch": "bd1cbadc831001417a87f0312275372786bb9f36ab56b69631dea832b11fd84a",
+    "dev/extlibs/native-codec-rollback/package.patch": "f6e5fd96cf69350ffb250e853fb499ba99324203e02d0150f0edf9cad06715ca"
+  },
+  "inputs": {
+    "tools/extlib_codec_workspace.sh": "dcc51cff7a04ea3e98eb50c667bd4afa4bb0e006238c33ed397ae985ff5878c7",
+    "tools/extlib_codec_workspace.ps1": "5d8308b1d73dcc76eb645f1cc6e6a133bf84796622f5bf2695f246b5a38fd5e4",
+    "test/support/extlib_codec_rollback_cleanup.h": "1e277fdf383aaaac3bbeaf870383ada38ec1799970130e4fe33d068eddde6b53",
+    "test/support/extlib_native_codec_file_rollback.h": "c112f2de952877ad4aebccd3fd25fb679017294d062c12a9b83c638ca24885f9",
+    "test/support/extlib_codec_runtime.c": "3911fbda34722a2a2d23ac575e06717d299cdd4aedf0af52f61cce2817e9e78c",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab"
+  },
+  "scriptTests": "nsmoke1",
+  "logs": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/compression",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "gcc": "30aa58f4e1e6c7dac000fc701d54d10dc0932c1701cc7ae6b87d68db38f61113",
+  "native": {
+    "lzma": {
+      "gcc": {
+        "original": {
+          "exit": 1,
+          "log": "e7813cefd300ac15e886c9e277911014f244634874f214bc858a9dcddbb48d6f",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "6315273dd49b6fb9711ea9129e3628dfd275870b0f83e02e868c9e3dc1583f79",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "9f25f913ee9f1bec04672cc4c228ee7d204f2ea0a6044ee51e82ae6173ac2a2e",
+          "extra": 0,
+          "fail": 0
+        }
+      },
+      "xl": {
+        "jit-closed": "6315273dd49b6fb9711ea9129e3628dfd275870b0f83e02e868c9e3dc1583f79",
+        "jit-open": "9f25f913ee9f1bec04672cc4c228ee7d204f2ea0a6044ee51e82ae6173ac2a2e",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe-closed": "6315273dd49b6fb9711ea9129e3628dfd275870b0f83e02e868c9e3dc1583f79",
+        "exe-open": "9f25f913ee9f1bec04672cc4c228ee7d204f2ea0a6044ee51e82ae6173ac2a2e"
+      },
+      "fixture": "cffe6bd7fbd723a2eda8326c2962df741bdc4e933fb90a10c3da2da16c7ae517",
+      "closed": 16,
+      "opened": 96
+    },
+    "miniz": {
+      "gcc": {
+        "original": {
+          "exit": 1,
+          "log": "46af9f65c2de1e5c9f0019748ec8d870af60c5ec426a1c713ec3af6cf5790332",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "3efd2cd06c59515032ce35ce5bc19fd47adeb6866184af7064469bd7d7d059e4",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "4d8fd5763a262a5414be9675b37cd657e10c25fe508633c1d00c0e00fe6fb19d",
+          "extra": 0,
+          "fail": 0
+        }
+      },
+      "xl": {
+        "jit-closed": "3efd2cd06c59515032ce35ce5bc19fd47adeb6866184af7064469bd7d7d059e4",
+        "jit-open": "4d8fd5763a262a5414be9675b37cd657e10c25fe508633c1d00c0e00fe6fb19d",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe-closed": "3efd2cd06c59515032ce35ce5bc19fd47adeb6866184af7064469bd7d7d059e4",
+        "exe-open": "4d8fd5763a262a5414be9675b37cd657e10c25fe508633c1d00c0e00fe6fb19d"
+      },
+      "fixture": "c7616b442ee63a0226bf3bbc07bf2a58318d4d51d43e12efba3ee6bc642fb251",
+      "closed": 16,
+      "opened": 96
+    },
+    "zstd": {
+      "gcc": {
+        "original": {
+          "exit": 1,
+          "log": "4842e6abc45c76f42b0c44019529debe8c375cdc40a95318604cfa60844df2e5",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "2ab072ad35dc8c2a6d42d631b5a7a236df71a2bdfd5fff55096cf5a58b0aa99e",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "47598e7b22ec2da4f5fa431451113daca5696e3118472adf3c05e7b68caba4a5",
+          "extra": 0,
+          "fail": 0
+        }
+      },
+      "xl": {
+        "jit-closed": "2ab072ad35dc8c2a6d42d631b5a7a236df71a2bdfd5fff55096cf5a58b0aa99e",
+        "jit-open": "47598e7b22ec2da4f5fa431451113daca5696e3118472adf3c05e7b68caba4a5",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe-closed": "2ab072ad35dc8c2a6d42d631b5a7a236df71a2bdfd5fff55096cf5a58b0aa99e",
+        "exe-open": "47598e7b22ec2da4f5fa431451113daca5696e3118472adf3c05e7b68caba4a5"
+      },
+      "fixture": "789beb73128734ae3f8e6dfb11178b7440e63831834fb3c01fd2691ca07e77e1",
+      "closed": 16,
+      "opened": 96
+    },
+    "snappy": {
+      "gcc": {
+        "original": {
+          "exit": 1,
+          "log": "f934f8b828b11d49731ca2828d65d5e1313d6c5092b8acfb24ac0c488f9a3e4d",
+          "extra": 0,
+          "fail": 2
+        },
+        "closed": {
+          "exit": 0,
+          "log": "335567fc0d9bc48f0635bcd25a04b60d3e0349590b2dbfb9e722205908f28fcc",
+          "extra": 0,
+          "fail": 0
+        },
+        "open": {
+          "exit": 0,
+          "log": "5ff056a01975777d551c304aaebe1132a23379dcdc4a5f7993e245d9c11809c4",
+          "extra": 0,
+          "fail": 0
+        }
+      },
+      "xl": {
+        "jit-closed": "335567fc0d9bc48f0635bcd25a04b60d3e0349590b2dbfb9e722205908f28fcc",
+        "jit-open": "5ff056a01975777d551c304aaebe1132a23379dcdc4a5f7993e245d9c11809c4",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe-closed": "335567fc0d9bc48f0635bcd25a04b60d3e0349590b2dbfb9e722205908f28fcc",
+        "exe-open": "5ff056a01975777d551c304aaebe1132a23379dcdc4a5f7993e245d9c11809c4"
+      },
+      "fixture": "8c50ecfd1b86386363dd3f6a60b456648849a217069ac397bd146e830510d6c4",
+      "closed": 16,
+      "opened": 96
+    }
+  },
+  "installed": {
+    "lzma": {
+      "test": "test/cases/extlib_lzma_progress.xl",
+      "sha256": "47dde644c560d7b48ade0ed7d9af9ba04a6cf2e2a96698ba9999655d25068d3a",
+      "steps": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "miniz": {
+      "test": "test/cases/extlib_miniz_progress.xl",
+      "sha256": "ffdf2e3cd0c6519b4a618ea2a31fce058f0d36af9a1aa998587bb5aa89daea3e",
+      "steps": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "zstd": {
+      "test": "test/cases/extlib_zstd_progress.xl",
+      "sha256": "5355d959f9dd6dacbd64c8f79a44965248e6e762ca26ac0e9f4fe1efb09d327b",
+      "steps": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "snappy": {
+      "test": "test/cases/extlib_snappy_progress.xl",
+      "sha256": "571fa1ac5489b894e0663e56c44bd3ab0919fb8c848e9a2152f8280783b597df",
+      "steps": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  },
+  "workspace": {
+    "lzma": {
+      "ps1": {
+        "script": "003f27a743a8b55eb78b090dfe64af95efadbd4cd9409092288a9499f07727ea",
+        "base": "dbcd3fdbfb8f40050c9187c6976c8d112af5f3c09082b7bd2b0c7a9b19021cfc",
+        "test": {
+          "seconds": 14.985,
+          "exit": 1,
+          "log": "b4004687b4ce2a569d53955a33a73ec799d1ad570e8a04353bfd627f63e2589e"
+        },
+        "report": "6f1c98b0b8930df104204f125dc7d145ebae7035afad5455419b51bdaea2dd94"
+      },
+      "sh": {
+        "script": "f5967872890b0e630e04e0113a11e271d86331806a4b98bf6c5d54628151923d",
+        "base": "5221815c5127a9ad7884395659e0c6feda0b1a618d57fb8d8f075ed10928d949",
+        "test": {
+          "seconds": 19.25,
+          "exit": 43,
+          "log": "9c74f7eedf3f338248a595e1cd5deda6f514f4de3c80c09bbbb28601931239b6"
+        },
+        "report": "9914e37db8ad5f9b5f6c7b19d841f1af0600d1908e8b7d87aea63b78f400a524"
+      }
+    },
+    "miniz": {
+      "ps1": {
+        "script": "ff6ad7b5d7972db2c32688723fd57d615f7addb67e8b90065e095c30566ccf38",
+        "base": "4c7ac2efd259c1f9865f48037e0dbb8242779ff2c294d8d3b788a62fcfacdfa0",
+        "test": {
+          "seconds": 7.265,
+          "exit": 1,
+          "log": "ae0b88eace89a99c31b0975590aba389b2561eae1878679d053dffeb60553a3f"
+        },
+        "report": "db8fc8b87eea0b696e78d45cfa9905ebea2f9e88818c49580a73d3a6d1bab4e8"
+      },
+      "sh": {
+        "script": "15a646b3f8e947dcf5822b21be3c691a118b40cfd901d54ddfaa6b1b6911b52c",
+        "base": "697f492a3ea96761eab5589d1c750f65078bf3dd4c79c892df99475eb8a23ece",
+        "test": {
+          "seconds": 15.453,
+          "exit": 43,
+          "log": "113b2415ee3c22aa846c7ef280142554366f46a9d409d193cca3923b4eb01a9b"
+        },
+        "report": "98265770c4cd447a69054d5d91b0a7463a5b17f47df90f73ffdec1b426602d3a"
+      }
+    },
+    "zstd": {
+      "ps1": {
+        "script": "8a5029edd717f7a583ec008b094575f768213a6cd31499632a200b5f60eacfc1",
+        "base": "ef12d6da87cf3ecac871319d8d169a2537a2d5a59b3d605b2dde54ba154cadc5",
+        "test": {
+          "seconds": 12.407,
+          "exit": 1,
+          "log": "73e85790f0148ff4a26b90758a37dd17046c9ceab27cb5c03a6b25760b72465f"
+        },
+        "report": "f6013f11add2450ebb3bf4e2e6ff755bf7f72abc4d265142caf1c5ed5846245e"
+      },
+      "sh": {
+        "script": "fdb0eccefebc4a3dcf6efe3889b69c65bc1c52ff7a6113500ffbaf28e472791f",
+        "base": "894df9594c50c7aa90ffa46ec3ddc7e725141bb397f95932cb17cd75b2577d01",
+        "test": {
+          "seconds": 19.969,
+          "exit": 43,
+          "log": "5801da0ee5e85db6b05c2ea8a6c5b207609f40613e34b2fb24867a20f4629f39"
+        },
+        "report": "8d7108b7246ea8ac83664a8538951bca1e08c0ef7068beebc1600c80af970d0e"
+      }
+    },
+    "snappy": {
+      "ps1": {
+        "script": "0b4c4e100a98fbeeb5c9d7053f3f77a9a6a7642c6ebb85b92b91f13221a5ad4d",
+        "base": "cf82855a8049156e77f8e58d9bd4fef96d5fa6bbd6e7690947e922d33d700a32",
+        "test": {
+          "seconds": 9.906,
+          "exit": 1,
+          "log": "07dbfbffb266c011205ad92319a46791894edf7a9ac5b38d852879858004ccca"
+        },
+        "report": "206100a5a8b19c7d1c7b5ad328ba971d53c66b5d8225851b654ab3b2f0b51b79"
+      },
+      "sh": {
+        "script": "065af0c003ee5d427cbd2efef86ff2ad9da7249727c317ad303ae4e2e2e0b71d",
+        "base": "a16c353d584cb78fb5c693f5f7cdd4a21c736613cead1d1dce7b6273e182b78a",
+        "test": {
+          "seconds": 19.609,
+          "exit": 43,
+          "log": "82f477005f42e85f206ae859ea538b02a06917f7436abf5a1d76e50651a0a4fa"
+        },
+        "report": "4514a967452b5496e192b84a643e97c6683e94ce6aa3604db302bde0fe6a0089"
+      }
+    }
+  },
+  "prior": "Apply the four matching manifest hunks from static-native-leaves then the twelve source and test files in native-codec-rollback. Both lock copies reassembled.",
+  "coverage": "Windows. Each native suite ran in GCC, XL JIT and XL standalone. Shell gate failure injection used a stub on Git Bash and pwsh on Windows. Full package lifetime checks and Linux codec tests separate."
+}

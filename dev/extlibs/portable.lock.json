@@ -273,7 +273,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "6b0aa0f93fb6f601a6a8ded4f03b19062547fb11e4187066cea1bedb0e2405c3",
+      "sha256": "9a8916a79d9f9db068c19da209ecd024206cd729e4f5f98e7fa85adb0d4d211d",
       "version": "1.0.0"
     },
     "md4c": {
@@ -305,7 +305,7 @@
       "notices": [
         "LICENSE"
       ],
-      "sha256": "ffa83627838c6addc6ad3661c19fe4e959ae7d21d2cf9b05d35b6501a79fa4b9",
+      "sha256": "faae64b5e963897c4107e819ea28225a64ab259cd82b7d9f7d22dfee1a83700a",
       "version": "1.0.0"
     },
     "modbus": {
@@ -430,7 +430,7 @@
       "notices": [
         "LICENSE"
       ],
-      "sha256": "86ad12f5ffaec8597b58e140787caf064847d6e75d86e2213f84760959a6920d",
+      "sha256": "1546f92e5d36767d0c6866f447aa941ec04dfe6b0cdd2a4754a6347394e96705",
       "version": "1.0.0"
     },
     "sqlite": {
@@ -1005,7 +1005,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "75732deb033be1f7c78a69bf2621c530677914b30f6789fb3e802b7e40825806",
+      "sha256": "f192adc7a299b520930844507c967f541c317f95753ab4657e4d0c94eb9a0f77",
       "version": "1.0.0"
     }
   },

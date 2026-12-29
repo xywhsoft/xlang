@@ -412,3 +412,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/netrc-toml-cleanup/package.patch -text -whitespace
 /dev/extlibs/csv-rollback/package.patch -text -whitespace
 /dev/extlibs/codec-rollback/package.patch -text -whitespace
+/dev/extlibs/native-codec-rollback/package.patch -text -whitespace
