@@ -70,21 +70,27 @@ def copy_kit(kit, runtime, inputs, header):
     return data
 
 
-def check_kit_lessons(package, lessons, row):
-    """Match every lesson to a source input, allowing normalized line endings."""
-    source = BINDINGS / package.name
+def kit_lesson_sources(name, *, native, bindings, root):
+    """Map installed lesson paths to their checkout files, including native MQTT imports."""
+    source = bindings / name
     expected = {}
     roots = [source]
-    if package.name == "xmqtt" and row.get("native"):
+    if name == "xmqtt" and native:
         roots.append(source / "hosted")
-        fixture = ROOT / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
+        fixture = root / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
         expected[Path("examples") / fixture.name] = fixture
-    for root in roots:
-        for path in (root / "examples").rglob("*.xl"):
-            relative = path.relative_to(root)
+    for folder in roots:
+        for path in (folder / "examples").rglob("*.xl"):
+            relative = path.relative_to(folder)
             if relative in expected:
                 raise ValueError(f"duplicate example {relative}")
             expected[relative] = path
+    return expected
+
+
+def check_kit_lessons(package, lessons, row):
+    """Match every lesson to a source input, allowing normalized line endings."""
+    expected = kit_lesson_sources(package.name, native=row.get("native"), bindings=BINDINGS, root=ROOT)
     if len(lessons) != row["examples"] or {p.relative_to(package) for p in lessons} != expected.keys():
         raise ValueError(f"incomplete example set for {package.name}")
     for path in lessons:

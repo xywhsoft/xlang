@@ -64,6 +64,54 @@ class PortableTreeTests(unittest.TestCase):
                     archive.addfile(tarfile.TarInfo(extra), io.BytesIO())
         return path
 
+    def test_checkout_examples_in_both_formats_without_a_guide(self):
+        bindings = self.root / "lib/bindings"
+        samples = {"xa/examples/start.xl": b"start\n", "xa/examples/helpers/input.xl": b"input\n",
+                   "xacme/examples/provider.xl": b"provider\n"}
+        for key, data in samples.items():
+            for root in (bindings, self.runtime / "extlibs"):
+                file = root / key
+                file.parent.mkdir(exist_ok=True, parents=True)
+                file.write_bytes(data if root == bindings else data.replace(b"\n", b"\r\n"))
+        expected = digest(self.runtime)
+        hashes = {k: hashlib.sha256(v).digest() for k, v in samples.items()}
+        for kind in (False, True):
+            result = portable.check_tree(self.archive(kind), "kit", "linux_x64", expected, example_checkout=self.root)
+            self.assertEqual(result["checkoutExamples"],
+                             dict(files=3, byPackage={"xa": 2, "xacme": 1}, normalizedSha256=portable.tree_digest(hashes)))
+        helper = bindings / "xa/examples/helpers/input.xl"
+        helper.write_bytes(b"changed\n")
+        with self.assertRaisesRegex(ValueError, "example differs.*helpers/input.xl"):
+            portable.check_tree(self.archive(), "kit", "linux_x64", expected, example_checkout=self.root)
+        helper.unlink()
+        (helper.parent / "other.xl").write_bytes(b"input\n")
+        with self.assertRaisesRegex(ValueError, "missing .*other.xl.*extra .*input.xl"):
+            portable.check_tree(self.archive(), "kit", "linux_x64", expected, example_checkout=self.root)
+
+    def test_hosted_examples_and_stdlib_fixture_must_have_one_source(self):
+        samples = {"xmqtt/examples/basic.xl": b"basic", "xmqtt/examples/session.xl": b"live",
+                   "xmqtt/examples/tls_lesson_identity.xl": b"lesson"}
+        with patch.object(portable, "XRT_BINDINGS", ("xmqtt",)):
+            package = self.root / "lib/bindings/xmqtt"
+            direct = package / "examples"
+            hosted = package / "hosted/examples"
+            fixture = self.root / "examples/learn/stdlib/21-tls/tls_lesson_identity.xl"
+            direct.mkdir(parents=True)
+            hosted.mkdir(parents=True)
+            fixture.parent.mkdir(parents=True)
+            (direct / "basic.xl").write_bytes(b"basic")
+            (hosted / "session.xl").write_bytes(b"live")
+            fixture.write_bytes(b"lesson")
+            result = portable.compare_examples(samples, self.root)
+            self.assertEqual(result["byPackage"], {"xmqtt": 3})
+            (hosted / fixture.name).write_bytes(b"lesson")
+            with self.assertRaisesRegex(ValueError, "duplicate example"):
+                portable.compare_examples(samples, self.root)
+
+    def test_missing_checkout_directory_is_not_a_match(self):
+        with self.assertRaisesRegex(ValueError, "no example sources for xa"):
+            portable.compare_examples({}, self.root)
+
     def test_same_tree_in_both_formats(self):
         for kind in (False, True):
             result = portable.check_tree(self.archive(kind), "kit/", "linux_x64", self.expected)

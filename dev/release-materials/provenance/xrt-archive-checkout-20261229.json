@@ -1,0 +1,56 @@
+{
+  "format": "xlang-xrt25-archive-checkout-1",
+  "comparison": {
+    "sourceRevision": "74777fb15d58b59706072fa3cec466b1ba6d95d8",
+    "archive": "94e6edc8bdf0f2542cda09276ed20f34dfbfa9a9cfa324ec0305fe9daa756a8d",
+    "examples": {
+      "files": 921,
+      "byPackage": {
+        "xacme": 9,
+        "xcron": 13,
+        "xhttp": 101,
+        "xhttp-client": 23,
+        "xhttp-policy": 25,
+        "xhttp-server": 53,
+        "ximap": 29,
+        "xjwt": 10,
+        "xllm": 57,
+        "xllm-session": 72,
+        "xmail": 30,
+        "xmqtt": 50,
+        "xoauth2": 12,
+        "xpop3": 13,
+        "xredis": 41,
+        "xrpc": 21,
+        "xrudp": 37,
+        "xsmtp": 14,
+        "xssh": 146,
+        "xtp": 27,
+        "xwork": 94,
+        "xws": 16,
+        "xws-client": 9,
+        "xws-group": 9,
+        "xws-server": 10
+      },
+      "normalizedSha256": "18014d5402f44ecfc3578a138ff47bb17c0e8b098862a4267d601a777eb73d59"
+    },
+    "tests": 85
+  },
+  "olderArchiveAgainstMain": "EXPECTED archive examples differ from checkout: missing ['xhttp-client/examples/keep_request_snapshot.xl', 'xhttp-client/examples/upgrade_tls_over_loopback.xl'], extra []",
+  "scope": "Compare only package example and helper sources, folding CRLF to LF. Real Windows 909 ZIP against its source revision and current mainline. Synthetic ZIP and tar.gz tests.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "source1079/check.py": "febce6f02d59fe0bdb06b77df9e7512d1d1622121b45f0683bb114c9e11dd06e",
+    "source1079/check1/checked.json": "a4bcc5f8345f7209a0008686ed186525f0ed7e57d39960e04fbaac1380d5639a",
+    "source1079/check1.log": "30373e6ec0c1acca03bb7d297802f7e18ee72eddec36111343218b925de46f2e",
+    "trial1034/trial1/inputs.json": "2d36da532c9f98ebb05f3d65824e6b6ca6a495cf18563d633667838f24f6e69b",
+    "trial1034/trial1/report.json": "56f08eca88da242ad88e9a47866b43aa1358655fe99827cd72602a1f28fb66e6",
+    "trial1034/trial1/checked.json": "348d29fcfd6c851529fdadb8a32028d11ae090fadac123b81cf0e10133d2e96e",
+    "trial1034/trial1/artifact.json": "436e3e6228b304caff43d0a7c793af19ae0cf39c7968ee364fe3db1947658160"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_portable.py": "6166cff2d14847d59dd7892061527b3c94be46643322a4ef24e17ef9d5b48b11",
+    "tools/test_check_xrt_portable.py": "2bad253d90bcbac58a0672b9980613f9eefe4a0f22c0b4cee0d907159b588e39",
+    "tools/check_xrt_examples.py": "4ca8ac639bc1ef0942b5cd5710a9738c53ee2812b182f7e9281e82c8bdc5125f"
+  }
+}

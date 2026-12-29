@@ -542,6 +542,8 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-901-r2-20261229.json)核对安装树、声明清单和性能场景。首页的主线数量按登记了预期输出的程序统计，包含原生 MQTT 范例，排除辅助文件。新增范例后用 `--write` 刷新首页和表格。只有切换实测版本时才更新总表性能链接。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
 
+核对归档与源码时，可在 `python tools/check_xrt_portable.py` 的归档参数后加 `--example-checkout .`。在对应版本的 xlang 仓库根目录运行。检查覆盖 25 个包的范例及辅助文件，包括 XMQTT 的原生范例和标准库教学证书。[核对范围与验证结果](#2026-12-29-归档与仓库范例对照)
+
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
 | 批次 | 产品文档 | 上游扩展依赖 | 函数声明 | 独立范例 | 分配一致 | 接入与验收记录 |
@@ -10191,3 +10193,11 @@ Windows 上已通过类型检查、JIT、静态构建、独立运行、4 次复�
 客户端的两个 HTTPS 范例从同级服务端目录导入教学证书。分片测试现将这份源码按原相对路径复制到临时目录，核对编译器报告的文件路径和摘要。测试会拒绝未使用副本或摘要不符的结果。临时目录在成功和失败时都会回收。
 
 将 HTTP 接收循环限制为每次一个字节后，HTTPS 会话复用、TLS 连接移交、请求副本以及 HTTPS 路由均通过类型检查、JIT、静态构建和独立运行。相关工具测试 65 项通过。
+
+## 2026-12-29 归档与仓库范例对照
+
+[归档检查工具](../tools/check_xrt_portable.py) · [验收记录](../dev/release-materials/provenance/xrt-archive-checkout-20261229.json)
+
+为 ZIP 和 tar.gz 增加可选参数 `--example-checkout`，参数值为对应版本的 xlang 仓库根目录。核对与装包共用一份来源规则。工具检查每个范例和辅助文件的安装路径及内容，只统一 CRLF 和 LF 行尾，并报告逐包文件数与规范化摘要。静态库、动态库和编译器仍按原有清单逐字节核对。
+
+Windows 909 版归档与提交 `74777fb15` 的 921 个范例源文件一致。改用 911 版主线时，检查指出旧归档缺少请求副本和 TLS 连接移交两个程序。共通过 85 项工具测试，包括同路径重名、缺少文件和辅助源码变化。
