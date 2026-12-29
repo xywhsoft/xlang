@@ -1,0 +1,26 @@
+import "./library.xl" as library
+import "./fixture.xl" as fixture
+
+func main(...) as int
+    string work = dir.temp(prefix="photo-case-")
+    try
+        fixture.samples(work)
+        string previews = path.join(work,"previews")
+        assert dir.create(previews)
+        auto data = library.scan(work,previews)
+        assert data.photos.length == 3 and data.copies == 1 and data.similar == 1
+        assert data.skipped.length == 1
+        assert data.photos[1].duplicate == 0 and data.photos[2].nearest == 0
+        assert data.photos[0].width == 128 and file.exists(path.join(previews,"thumb-1.png"))
+        string list = path.join(work,"pick.json")
+        assert file.writeText(list,json.stringify({"format":"pick-1","files":[data.photos[0]]}))
+        string chosen = path.join(work,"chosen")
+        assert dir.create(chosen)
+        assert library.collect(work,list,chosen) == 1
+        assert file.readBytes(path.join(chosen,data.photos[0].name)) == file.readBytes(path.join(work,data.photos[0].name))
+        println("photo scan OK")
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

@@ -1,0 +1,113 @@
+import "./library.xl" as library
+import "./fixture.xl" as fixture
+
+func html(library.Collection catalog) as string
+    // No source path or unescaped filename is used as markup.
+    string payload = string.replace(json.stringify(catalog),"<","\\u003c")
+    return `<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拾影 · 选片</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:#24302e;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#1f3430;color:#fff;padding:34px 5% 30px}header small{color:#f7b87b;letter-spacing:.18em}
+h1{font:600 36px/1.3 Georgia,"SimSun",serif;margin:.3em 0}p{margin:6px 0}header p{color:#c7d8d1}
+nav{position:sticky;top:0;padding:15px 5%;background:#fffefaf5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #e0ded8}
+button,select,input{max-width:100%;border:1px solid #d3d7ce;border-radius:7px;padding:9px 13px;font:inherit;color:inherit;background:#fff}
+button,select{cursor:pointer}button:hover{border-color:#367763}input[type=search]{flex:1;min-width:130px}
+#pick{background:#135642;color:#fff;border:0}button:disabled{opacity:.45}
+main{padding:24px 5% 52px}#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(245px,100%),1fr));gap:18px;margin:21px 0}
+article{border-radius:12px;padding:10px;background:white;border:2px solid transparent;box-shadow:0 2px 6px #2029250b;min-width:0}
+article.in{border-color:#23735e}article img{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#edf0ea;border-radius:6px}
+label{display:flex;align-items:center;gap:6px;font-weight:600;cursor:pointer;overflow-wrap:anywhere;padding:12px 0 8px}
+input[type=checkbox]{width:18px;height:18px;flex-shrink:0;accent-color:#146650}
+.meta,#visible,details{color:#596c63;font-size:14px}.compare{margin-top:12px;width:100%;background:#f6f3ec;border:none;text-align:left;font-size:14px}
+dialog{width:min(900px,95%);border:none;border-radius:12px;color:inherit;background:#fffdf7}dialog::backdrop{background:#122c25cb}
+#pair{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}figure{margin:0;overflow-wrap:anywhere}
+figure img{display:block;width:100%;object-fit:contain;height:min(50vh,370px);background:#e9e9e5}
+details{padding-top:18px;border-top:1px solid #d4d4cd}#tips{font-size:14px;color:#66736b;margin-bottom:18px}li{overflow-wrap:anywhere}
+@media(max-width:570px){nav{position:static}#pair{grid-template-columns:1fr}figure img{height:26vh}}
+</style>
+<header><small>拾影　/　LOCAL CONTACT SHEET</small><h1>选出想留下的画面</h1><p id="summary"></p></header>
+<nav><select aria-label="类型" id="type"><option value="all">全部图片</option><option value="copy">完全相同</option><option value="near">相似候选</option><option value="pick">已勾选</option></select>
+<input type="search" aria-label="按文件名搜索" id="query" placeholder="按文件名搜索">
+<button id="reset">每组保留一份</button><button id="pick">下载选择清单</button></nav>
+<main><div id="visible"></div><section id="tiles"></section><p id="tips">选片不会修改原图。下载清单后用 collect 命令复制勾选的原图。相似候选需人工比较。</p>
+<details><summary id="skipped"></summary><ul id="issues"></ul></details></main>
+<dialog><h2 id="reason"></h2><div id="pair"></div><button id="close">关闭对照</button></dialog>
+<script id="catalog" type="application/json">` + payload + `</script>
+<script>
+const $=id=>document.getElementById(id), data=JSON.parse($('catalog').textContent), photos=data.photos
+const picked=new Set(),dialog=document.querySelector('dialog')
+function node(parent,tag,text,cls=''){const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el}
+function image(host,p){const img=node(host,'img','');img.alt=p.name;img.loading='lazy';img.src=p.thumbnail}
+function compare(p,other,reason){
+ $('pair').replaceChildren();$('reason').textContent=reason
+ for(const item of [other,p]){const box=node($('pair'),'figure','');image(box,item);node(box,'figcaption',item.name+' · '+item.width+' × '+item.height)}
+ dialog.showModal()
+}
+function refresh(){
+ const type=$('type').value,needle=$('query').value.toLowerCase()
+ $('tiles').replaceChildren();let shown=0
+ for(const [i,p] of photos.entries()){
+   const copy=p.duplicate>=0, near=!copy&&p.nearest>=0
+   if((type==='copy'&&!copy)||(type==='near'&&!near)||(type==='pick'&&!picked.has(i))||!p.name.toLowerCase().includes(needle))continue
+   const tile=node($('tiles'),'article','',picked.has(i)?'in':'')
+   image(tile,p)
+   const label=node(tile,'label',''),box=node(label,'input','')
+   box.type='checkbox';box.checked=picked.has(i);node(label,'span',p.name)
+   box.onchange=()=>{if(box.checked)picked.add(i);else picked.delete(i);if(type==='pick')refresh();else{tile.classList.toggle('in',box.checked);counter()}}
+   node(tile,'div',p.width+' × '+p.height+'　·　'+(p.size/1024).toFixed(1)+' KB','meta')
+   if(copy||near){
+      const reason=copy?'完全相同':'相似候选 · 距离 '+p.distance
+      const link=node(tile,'button',reason+'　对照 ↗','compare')
+      link.onclick=()=>compare(p,photos[copy?p.duplicate:p.nearest],reason)
+   }
+   shown++
+ }
+ $('visible').textContent=shown?'当前显示 '+shown+' 张':'没有匹配的图片'
+ counter()
+}
+function counter(){$('pick').textContent='下载选择清单 · '+picked.size;$('pick').disabled=!picked.size}
+function reset(){picked.clear();photos.forEach((p,i)=>{if(p.duplicate<0)picked.add(i)});refresh()}
+$('summary').textContent=photos.length+' 张图像　/　'+data.copies+' 份副本　/　'+data.similar+' 张相似候选'
+$('skipped').textContent='跳过 '+data.skipped.length+' 个文件'
+data.skipped.forEach(message=>node($('issues'),'li',message))
+$('query').oninput=$('type').onchange=refresh;$('reset').onclick=reset;$('close').onclick=()=>dialog.close()
+$('pick').onclick=()=>{
+ const files=Array.from(picked,i=>({name:photos[i].name,digest:photos[i].digest}))
+ const a=document.createElement('a');a.download='picked.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'pick-1',files},null,2)],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+reset()
+</script></html>`
+end
+
+func render(string root, string target)
+    auto data = library.scan(root,target)
+    assert file.writeText(path.join(target,"catalog.json"),json.stringify(data,pretty=true))
+    assert file.writeText(path.join(target,"index.html"),html(data))
+    println("photos",data.photos.length,"copies",data.copies,"similar",data.similar,"skipped",data.skipped.length)
+end
+
+export func publish(string source, string destination, string list="", bool demo=false)
+    string output = path.abs(destination)
+    if path.exists(output) then throw FileError "请选择一个新目录，不能覆盖原有内容" end
+    string work = dir.temp(path.dir(output),"photo-stage-","")
+    bool moved = false
+    try
+        if demo then
+            string samples = path.join(work,"originals")
+            assert dir.create(samples)
+            fixture.samples(samples)
+            render(samples,work)
+        elseif list == "" then
+            render(path.abs(source),work)
+        else
+            int count = library.collect(path.abs(source),path.abs(list),work)
+            println("selected",count)
+        end
+        if not dir.move(work,output,false) then throw FileError "无法发布到目标目录" end
+        moved = true
+    finally
+        if not moved then assert dir.delete(work) end
+    end
+end

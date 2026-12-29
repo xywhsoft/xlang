@@ -1,0 +1,150 @@
+import stb_image as image
+import stb_image_resize2 as resize
+import stb_image_write as writer
+import imagehash
+
+export class Photo
+    derive value
+    string name = ""
+    string thumbnail = ""
+    int width = 0
+    int height = 0
+    int size = 0
+    string digest = ""
+    string visual = ""
+    int duplicate = -1
+    int nearest = -1
+    int distance = 65
+end
+
+export class Collection
+    derive value
+    array<Photo> photos = []
+    array<string> skipped = []
+    int copies = 0
+    int similar = 0
+end
+
+func supported(string name) as bool
+    return string.lower(path.ext(name)) in [".png",".jpg",".jpeg",".bmp",".tga"]
+end
+
+// Keep the full-resolution image local to this call. Only thumbnails go into the index.
+func inspect(string filename, string target, int index) as Photo
+    auto photo = Photo()
+    photo.name = path.name(filename)
+    if file.size(filename) > uint64(33554432) then throw ValueError "文件超过 32 MiB" end
+    string info = image.info(filename)
+    if not json.valid(info) then throw ValueError "无法读取图像头" end
+    var metadata = json.parse(info)
+    int w = int(metadata["width"])
+    int h = int(metadata["height"])
+    if w <= 0 or h <= 0 or w*h > 24000000 then throw ValueError "图像超过 2400 万像素" end
+    bytes content = file.readBytes(filename)
+    photo.size = content.length
+    photo.digest = codec.hexEncode(crypto.sha256(content))
+    photo.visual = imagehash.phash(filename)
+    auto picture = image.load(filename,4)
+    photo.width = int(picture.width())
+    photo.height = int(picture.height())
+    if photo.width != w or photo.height != h then throw ValueError "图像尺寸已变化" end
+    int width = w
+    int height = h
+    if w > 360 or h > 360 then
+        if w >= h then
+            width = 360
+            height = int(360*h/w)
+        else
+            height = 360
+            width = int(360*w/h)
+        end
+    end
+    if width < 1 then width = 1 end
+    if height < 1 then height = 1 end
+    auto small = resize.resize(picture.pixels(),w,h,4,width,height)
+    photo.thumbnail = "thumb-" + string(index+1) + ".png"
+    if not writer.writePng(path.join(target,photo.thumbnail),small,width,height,4) then
+        throw FileError "无法写入缩略图"
+    end
+    return photo
+end
+
+// Only byte-for-byte copies are deselected. Perceptual matches are suggestions.
+func comparePhoto(Collection catalog, Photo photo, string root)
+    for i in range(catalog.photos.length)
+        auto other = catalog.photos[i]
+        if other.duplicate != -1 then continue end
+        if other.digest == photo.digest and file.readBytes(path.join(root,other.name)) == file.readBytes(path.join(root,photo.name)) then
+            photo.duplicate = i
+            catalog.copies += 1
+            return
+        end
+        int distance = imagehash.hamming(other.visual,photo.visual)
+        if distance >= 0 and distance <= 6 and distance < photo.distance then
+            photo.nearest = i
+            photo.distance = distance
+        end
+    end
+    if photo.nearest >= 0 then catalog.similar += 1 end
+end
+
+export func scan(string root, string target) as Collection
+    array<string> names = []
+    for entry in dir.entries(root)
+        if not entry.isFile or not supported(entry.name) then continue end
+        if names.length >= 500 then throw ValueError "请分批扫描，每批最多 500 张图" end
+        int i = names.length
+        names.push(entry.name)
+        while i > 0 and names[i-1] > entry.name
+            names[i] = names[i-1]
+            i -= 1
+        end
+        names[i] = entry.name
+    end
+    auto catalog = Collection()
+    for name in names
+        try
+            auto photo = inspect(path.join(root,name),target,catalog.photos.length)
+            comparePhoto(catalog,photo,root)
+            catalog.photos.push(photo)
+        catch error
+            catalog.skipped.push(name+" · "+error.message)
+        end
+    end
+    if catalog.photos.length == 0 then throw ValueError "目录中没有可读取的图片" end
+    return catalog
+end
+
+// A selection is data only. Resolve its names against the actual source directory.
+export func collect(string root, string selection, string output) as int
+    if file.size(selection) > uint64(1048576) then throw ValueError "选择清单过大" end
+    string text = file.readText(selection)
+    if not json.valid(text) then throw ValueError "请选择拾影生成的清单" end
+    var data = json.parse(text)
+    if not (data is dict) or data["format"] != "pick-1" or not (data["files"] is array) then
+        throw ValueError "选择清单格式无效"
+    end
+    var chosen = data["files"]
+    if chosen.length < 1 or chosen.length > 500 then throw ValueError "请选择 1 至 500 项" end
+    array<string> names = []
+    for entry in dir.entries(root)
+        if entry.isFile and supported(entry.name) then names.push(entry.name) end
+    end
+    int count = 0
+    for row in chosen
+        if not (row is dict) or not (row["name"] is string) or not (row["digest"] is string) then
+            throw ValueError "清单条目无效"
+        end
+        string name = string(row["name"])
+        if not (name in names) then throw ValueError "原图已移走或清单文件名无效" end
+        string source = path.join(root,name)
+        if file.size(source) > uint64(33554432) then throw ValueError "文件超过 32 MiB" end
+        string dest = path.join(output,name)
+        if not file.copy(source,dest,false) then throw FileError "无法复制 " + name end
+        if codec.hexEncode(crypto.sha256(file.readBytes(dest))) != row["digest"] then
+            throw ValueError "原图内容已变化，请重新扫描 " + name
+        end
+        count += 1
+    end
+    return count
+end

@@ -1,0 +1,36 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "拾影",
+		"files": [
+			{
+				"id": "photodesk-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "photodesk-library",
+				"path": "library.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "photodesk-fixture",
+				"path": "fixture.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "photodesk-gallery",
+				"path": "gallery.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "photodesk-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

@@ -13,6 +13,7 @@
 | 07 | [潮灯邮路 · 可扩展的原创游戏](tidepost/README.md) | 通过 XGE 逐岛投递并返港，装载资源、脚本和示例模组，验证启停和存档兼容性 | Windows x64 已验收，脚本模组需要本机 SDK |
 | 08 | [工尺 · xlang 开发工具](xlens/README.md) | 创建和管理工程，接入编译器 API 与 LSP，定位诊断、运行程序并启用示例插件 | Windows x64 已验收 |
 | 09 | [同页 · 实时协作看板](board/README.md) | 用两个窗口同步分配、推进和完成卡片，验证旧版本冲突与持久化 | Windows x64 与 Chrome 已验收 |
+| 10 | [拾影 · 本地图像整理](photodesk/README.md) | 离线对照副本和近似图，勾选后导出原图，保留源目录 | Windows x64 与 Chrome 已验收 |
 
 ## 第二期进度
 
@@ -29,8 +30,8 @@
 | 潮灯邮路 | 航程回放 | 已通过存档保护、海流回放与九帧复测 |
 | 工尺 | 多工程检查 | 已通过故障隔离与 JSON 报告回归 |
 | 同页 | WebSocket 实时协作 | 已通过双窗口与数据回归 |
-| 新增 10 | 本地图像整理 | 进行中 |
-| 新增 11 | 离线文档发布 | 待开发 |
+| 拾影 | 本地图像整理 | 已通过离线选片、原图复制和失败清理 |
+| 新增 11 | 离线文档发布 | 进行中 |
 
 ## 打开工程
 
@@ -81,7 +82,7 @@ $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --only dbdesk xlens
 ~~~
 
-全部八项还要准备以下本机依赖，脚本不会安装软件或下载模型。
+全部工程还要准备以下本机依赖，脚本不会安装软件或下载模型。
 
 - 按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
 - 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。

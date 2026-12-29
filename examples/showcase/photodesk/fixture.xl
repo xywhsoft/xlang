@@ -1,0 +1,34 @@
+import stb_image_write as writer
+
+// Deterministic, locally generated fixtures for the scan and selection workflow.
+export func samples(string root)
+    auto pixels = Buffer()
+    for y in range(80)
+        for x in range(128)
+            int r = 39
+            int g = 104
+            int b = 132
+            if y < 46 then
+                r = 240
+                g = 170+y
+                b = 102+y
+            end
+            if (x-82)*(x-82)+(y-29)*(y-29) < 144 then
+                r = 255
+                g = 246
+                b = 183
+            end
+            if x+y > 137 or y-x > 27 then
+                r = 17
+                g = 63
+                b = 61
+            end
+            assert pixels.appendByte(r) and pixels.appendByte(g) and pixels.appendByte(b)
+        end
+    end
+    string first = path.join(root,"01 日落.png")
+    assert writer.writePng(first,pixels,128,80,3)
+    assert file.copy(first,path.join(root,"02 副本.png"),false)
+    assert writer.writeBmp(path.join(root,"03 原画.bmp"),pixels,128,80,3)
+    assert file.writeText(path.join(root,"04 损坏.jpg"),"invalid")
+end
