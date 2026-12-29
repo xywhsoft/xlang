@@ -324,8 +324,8 @@ export class Panel
 			auto s = self.state
 			self.text(s.tr("High ","高 ")+string(data.high)+"    "+s.tr("Low ","低 ")+string(data.low),350,y-18,220,36,ink)
 			self.text(s.tr("Rise ","上升沿 ")+string(data.rising)+"    "+s.tr("Fall ","下降沿 ")+string(data.falling),580,y-18,290,36,ink)
-			self.text("X  "+string(data.unknown)+"    Z  "+string(data.floating),890,y-18,180,36,amber)
-			self.text(s.tr("Total ","共 ")+string(count),1080,y-18,140,36,subtle,0,2)
+			self.text("X  "+string(data.unknown)+"    Z  "+string(data.floating),875,y-18,160,36,amber)
+			self.text(s.tr("Max H/L ","最长高/低 ")+string(data.longestHigh)+"/"+string(data.longestLow),1042,y-18,195,36,subtle,0,2)
 			return
 		end
 		self.line(344,y,1239,y,0x263A47FF,1)

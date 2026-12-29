@@ -17,6 +17,8 @@ export class Stats
 	int floating = 0
 	int rising = 0
 	int falling = 0
+	int longestHigh = 0
+	int longestLow = 0
 end
 
 
@@ -25,13 +27,18 @@ end
 export func measure(string values) as Stats
 	auto result = Stats()
 	string previous = ""
+	int streak = 0
 	for i in range(string.len(values))
 		string bit = string.slice(values,i,1)
+		if bit != previous then streak = 0 end
+		streak += 1
 		if bit == "1"
 			result.high += 1
+			if streak > result.longestHigh then result.longestHigh = streak end
 			if previous == "0" then result.rising += 1 end
 		elseif bit == "0"
 			result.low += 1
+			if streak > result.longestLow then result.longestLow = streak end
 			if previous == "1" then result.falling += 1 end
 		elseif bit == "X"
 			result.unknown += 1

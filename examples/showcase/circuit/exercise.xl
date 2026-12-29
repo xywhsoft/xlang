@@ -108,6 +108,19 @@ func scope(xui.Context ui, view.Panel p)
 	auto mixed = bench.measure("01X0Z110")
 	assert mixed.high == 3 and mixed.low == 3 and mixed.unknown == 1 and mixed.floating == 1
 	assert mixed.rising == 1 and mixed.falling == 1
+	assert mixed.longestHigh == 2 and mixed.longestLow == 1
+	auto gaps = bench.measure("111X1100Z00001")
+	assert gaps.longestHigh == 3 and gaps.longestLow == 4
+	assert bench.measure("ZZX").longestHigh == 0 and bench.measure("").longestLow == 0
+	assert bench.measure("00000000000000000000000000000000").longestLow == 32
+	bool refused = false
+	try
+		bench.measure("0?1")
+	catch error
+		refused = true
+	end
+	assert refused
+	println("pulse runs OK")
 	assert bench.measure("1Z0X1").rising == 0 and bench.measure("1Z0X1").falling == 0
 	tap(ui,p,1000,609)
 	assert not p.state.measuring and sim.tick() == 42
