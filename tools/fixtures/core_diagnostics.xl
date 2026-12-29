@@ -1,0 +1,47 @@
+// 把四个采样点与基线做差，在参考图样中寻找最近的一条，输出可编辑明细。
+import ncnn
+import hnswlib
+import pkg.math
+import pptx
+
+func main(...) as int
+    string graph = "7767517\n5 7\nInput current 0 1 observation 0=4\nInput reference 0 1 baseline 0=4\n"
+    graph += "BinaryOp subtract 2 1 observation baseline diff 0=1\nSplit copy 1 3 diff residual a b\n"
+    graph += "BinaryOp square 2 1 a b energy 0=2\n"
+    auto net = ncnn.Model(graph)
+    auto index = hnswlib.Index(4, 8)
+    try
+        array<string> labels = ["平稳", "整体偏高", "单点突增"]
+        index.upsert(0, [0.0, 0.0, 0.0, 0.0])
+        index.upsert(1, [2.5, 2.5, 2.5, 2.5])
+        index.upsert(2, [0.0, 0.0, 7.0, 0.0])
+
+        auto baseline = ncnn.Input([10.0, 12.0, 11.0, 9.0], 4)
+        array<array<float>> samples = [[10.0, 12.0, 11.0, 9.0], [12.0, 14.0, 13.0, 11.0], [10.0, 12.0, 19.0, 9.0]]
+        array<array<string>> rows = [["批次", "最近图样", "均方偏差"]]
+        for i, sample in samples
+            auto pair = net.inferMany({"baseline": baseline, "observation": ncnn.Input(sample, 4)})
+            auto difference = pair["residual"].values()
+            auto squares = pair["energy"].values()
+            pair["residual"].close()
+            pair["energy"].close()
+            auto matches = index.search(difference, 1)
+            assert matches.length == 1 and matches[0].id == i
+            float mse = pkg.math.mean(squares)
+            assert mse == pkg.math.dot(difference, difference) / 4.0
+            string label = labels[matches[0].id]
+            rows.push([string(i + 1), label, string(int(mse))])
+            println(label + " " + string(int(mse)))
+        end
+
+        auto deck = pptx.Presentation()
+        auto slide = deck.addSlide("F3F7F5")
+        slide.addText("采样偏差记录", 60, 48, 840, 60, 36, "205147", true)
+        slide.addTable(rows, 60, 140, 840, 270, [180, 360, 300], ["center", "left", "right"], size=20)
+        deck.save("diagnostics.pptx")
+    finally
+        index.close()
+        net.close()
+    end
+    return 0
+end

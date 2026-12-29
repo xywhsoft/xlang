@@ -8,6 +8,7 @@ import shutil
 import stat
 import tempfile
 import zipfile
+from xml.etree import ElementTree as ET
 
 from check_core_progress import inventory, reports, require, retained_zip, verify
 from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha, tree
@@ -18,6 +19,7 @@ MEASUREMENTS = ROOT / "tools/fixtures/core_measurements.xl"
 ARTICLES = ROOT / "tools/fixtures/core_articles.xl"
 AUDIO = ROOT / "tools/fixtures/core_audio.xl"
 QUEUES = ROOT / "tools/fixtures/core_queues.xl"
+DIAGNOSTICS = ROOT / "tools/fixtures/core_diagnostics.xl"
 MANIFEST = "xlang.package.json"
 
 
@@ -141,6 +143,21 @@ def check_groups(work, env, packages, dependencies):
     require(used == set(packages) | set(dependencies), "Declared and loaded package sets differ")
 
 
+def read_diagnostics(path):
+    """Read the visible cells from an independently opened PPTX archive."""
+    with zipfile.ZipFile(path) as archive:
+        require(archive.testzip() is None, "Damaged diagnostics presentation")
+        slide = ET.fromstring(archive.read("ppt/slides/slide1.xml"))
+    ns = {"a": "http://schemas.openxmlformats.org/drawingml/2006/main"}
+    tables = slide.findall(".//a:tbl", ns)
+    require(len(tables) == 1, "Expected a single editable table")
+    rows = [["".join(t.text or "" for t in cell.findall(".//a:t", ns)) for cell in row.findall("a:tc", ns)]
+            for row in tables[0].findall("a:tr", ns)]
+    require(rows == [["批次", "最近图样", "均方偏差"], ["1", "平稳", "0"], ["2", "整体偏高", "4"],
+                     ["3", "单点突增", "16"]], "Unexpected diagnostic rows")
+    return {"sha256": sha(path), "dataRows": len(rows) - 1}
+
+
 def run_workflow(work, env, packages, dependencies, source, group, expected, runtime=()):
     case = work / source.stem.removeprefix("core_")
     case.mkdir()
@@ -151,6 +168,11 @@ def run_workflow(work, env, packages, dependencies, source, group, expected, run
     used = check_sources(program, work, env, imports, packages, dependencies)
     require(used == imports, "Unexpected workflow dependencies")
     jit = command([XL, "run", program], case, env)
+    files = {}
+    if source == DIAGNOSTICS:
+        presentation = case / "diagnostics.pptx"
+        files["jit"] = read_diagnostics(presentation)
+        presentation.unlink()
     binary = program.with_suffix(".exe")
     command([XL, "build", program, "-o", binary], case, env)
     for name in group:
@@ -158,9 +180,11 @@ def run_workflow(work, env, packages, dependencies, source, group, expected, run
             require(not (case / dll.name).exists(), f"Duplicate runtime DLL {dll.name}")
             shutil.copy2(dll, case)
     aot = command([binary], case, dict(os.environ, XLANG_PACKAGE_PATH=""))
+    if source == DIAGNOSTICS:
+        files["aot"] = read_diagnostics(presentation)
     require(jit == aot == expected, f"Unexpected {source.name} output: {jit!r}, {aot!r}")
     print("PASS", source.name, jit.strip(), flush=True)
-    return {"imports": list(group), "runtimeImports": list(runtime), "stdout": jit,
+    return {**({"presentations": files} if files else {}), "imports": list(group), "runtimeImports": list(runtime), "stdout": jit,
             "sourceSha256": sha(program), "exeSha256": sha(binary)}
 
 
@@ -205,7 +229,7 @@ def main():
 def verify_preview(work, store):
     compiler = compiler_identity()
     tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
-             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO, QUEUES)
+             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO, QUEUES, DIAGNOSTICS)
     builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
     packages, specs, snapshots, entries = stage(work, store)
     extlibs = work / "extlibs"
@@ -226,6 +250,9 @@ def verify_preview(work, store):
     queues = run_workflow(work, env, packages, dependencies, QUEUES,
                           ("dataframe", "flatbuffers", "nanomsg", "zeromq"), "接单 3 隔离 1\n林 数量变化 3\n",
                           runtime=("csv",))
+    diagnostics = run_workflow(work, env, packages, dependencies, DIAGNOSTICS,
+                               ("ncnn", "hnswlib", "pkg.math", "pptx"), "平稳 0\n整体偏高 4\n单点突增 16\n",
+                               runtime=("zip", "_libzip", "_zlib"))
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
@@ -233,9 +260,9 @@ def verify_preview(work, store):
     report = {"platform": "win_x64", "installed": False, "preview": extlibs.as_posix(), "compiler": compiler,
               "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
               "workflow": workflow, "measurements": measurements, "articles": articles, "audio": audio, "queues": queues,
-              "priorTestEntries": entries,
+              "priorTestEntries": entries, "diagnostics": diagnostics,
               "checks": ["retained packages" if store else "archive pairs",
-                         "grouped imports and manifest origins", "five workflows checked in JIT and AOT"]}
+                         "grouped imports and manifest origins", "six workflows checked in JIT and AOT"]}
     return report
 
 

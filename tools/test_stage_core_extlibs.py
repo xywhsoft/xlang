@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from stage_core_extlibs import MANIFEST, main, check_sources, resolve_dependencies, sha, unpack
+from stage_core_extlibs import MANIFEST, main, check_sources, read_diagnostics, resolve_dependencies, sha, unpack
 
 
 class StagingTests(unittest.TestCase):
@@ -73,6 +73,26 @@ class StagingTests(unittest.TestCase):
         self.assertEqual((package / "LICENSE").read_bytes(), b"notice\n")
         with self.assertRaises(FileExistsError):
             unpack(path, sha(path), "pkg", self.work)
+
+    def test_diagnostics_requires_an_editable_table_with_every_reading(self):
+        target = self.work / "diagnostics.pptx"
+
+        def table(last):
+            rows = [["批次", "最近图样", "均方偏差"], ["1", "平稳", "0"], ["2", "整体偏高", "4"], ["3", "单点突增", last]]
+            cells = ["".join(f"<a:tc><a:t>{value}</a:t></a:tc>" for value in row) for row in rows]
+            return "<a:tbl>" + "".join(f"<a:tr>{row}</a:tr>" for row in cells) + "</a:tbl>"
+
+        def write(body):
+            with zipfile.ZipFile(target, "w") as archive:
+                archive.writestr("ppt/slides/slide1.xml",
+                                 f'<root xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">{body}</root>')
+
+        write(table("16"))
+        self.assertEqual(read_diagnostics(target), {"sha256": sha(target), "dataRows": 3})
+        for bad in ("<a:t>16</a:t>", table("16") * 2, table("8")):
+            write(bad)
+            with self.assertRaises(ValueError):
+                read_diagnostics(target)
 
     def test_wrong_hash(self):
         with self.assertRaises(ValueError):
