@@ -56,12 +56,15 @@ def test(exe, work):
                     pass
             b.sendall(frame("ping"))
             read(b, b"+PONG\r\n")
+            a.sendall(frame("MSETNX","北",7,"东",0)+frame("GET","北")+frame("MSETNX","北",8,"中",9))
+            read(a,b":0\r\n$-1\r\n:1\r\n")
         with connect() as cut:
             cut.sendall(frame("SET", "东", 8)[:-1])
         print("stockroom network OK")
     with running(exe, "tcp", path) as port:
         assert invoke(exe, "send", port, "MGET", "东", "西", "南", cwd=work).splitlines() == ["1", "2", "(未建仓)"]
         assert invoke(exe, "send", port, "INCRBY", "西", 1, cwd=work).strip() == ":3"
+        assert invoke(exe,"send",port,"MGET","北","中",cwd=work).splitlines()==["8","9"]
         print("stockroom restart OK")
 
 

@@ -114,7 +114,11 @@ export class Race
             runners[i] = selected
             int rank = i+1
             if i>0 and runners[i-1].best==selected.best then rank = int(result[i-1]["rank"]) end
-            result.append({"bib":selected.bib,"ms":selected.best,"attempts":selected.attempts,"rank":rank})
+            var rounds = []
+            for n in range(3)
+                rounds.append(self.lookup(selected.bib,n+1))
+            end
+            result.append({"rounds":rounds,"gapMs":selected.best-runners[0].best,"bib":selected.bib,"ms":selected.best,"attempts":selected.attempts,"rank":rank})
         end
         return {"count":self.attempts.length,"results":result}
     end

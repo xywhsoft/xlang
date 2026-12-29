@@ -50,7 +50,7 @@ end
 
 func main(...) as int
     if arg.length<3 then
-        println("outbox serve PORT INBOX | put OUTBOX ID TEXT | flush PORT OUTBOX | list OUTBOX | retry OUTBOX ID")
+        println("outbox serve PORT INBOX | put OUTBOX ID TEXT | flush PORT OUTBOX [ID] | list OUTBOX | retry OUTBOX ID")
         return 2
     end
     string command = string(arg[1])
@@ -69,7 +69,13 @@ func main(...) as int
         pending.mark(string(arg[3]),"queued",true)
         return 0
     end
-    if arg.length!=4 or not (command in ["serve","flush"]) then return 2 end
+    string target = ""
+    if command=="flush" and arg.length==5 then
+        target = string(arg[4])
+        if target=="" then return 2 end
+    elseif arg.length!=4 or not (command in ["serve","flush"]) then
+        return 2
+    end
     int port = http.decimal(string(arg[2]),65535)
     string filename = path.abs(string(arg[3]))
     auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
@@ -80,7 +86,7 @@ func main(...) as int
             return 0
         end
         auto pending = events.Log(filename)
-        return delivery.flush(engine,port,pending)
+        return delivery.flush(engine,port,pending,target)
     finally
         engine.close()
         engine.wait(5000)

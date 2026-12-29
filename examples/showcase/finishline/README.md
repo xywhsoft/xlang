@@ -42,3 +42,7 @@ $py = ".\release\win_x64\toolchains\apk\python\python.exe"
 ~~~
 
 [模型回归](check.xl)核对字节顺序、并列名次及写入失败。[网络回归](check_network.py)用两个 Python 套接字交叉收发，验证短包、冲突和重启。用总目录的统一验收命令还会运行[双屏回归](check_browser.cjs)，用实际 xlang 计时端更新成绩并比较暂停前后两个窗口。
+
+## 第六期 · 跟踪选手分轮成绩
+
+在排行榜输入选手号码，查看三轮用时以及与当前最快成绩的差距。`/standings` 的 `rounds` 按轮次排列，0 表示该轮未登记，`gapMs` 为落后毫秒数，并列第一均为 0。暂停刷新时保留当前快照。

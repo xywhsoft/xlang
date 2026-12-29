@@ -47,6 +47,8 @@ def test(exe, work):
             assert "error" in json.loads(a.recv(1000))
         assert path.read_bytes()==before
         saved = times()
+        assert [row["gapMs"] for row in saved["results"]]==[0,0,2800]
+        assert saved["results"][0]["rounds"]==[0,10200,0]
         assert [(row["bib"],row["rank"]) for row in saved["results"]]==[(302,1),(303,1),(301,3)]
         print("finishline network OK")
     with running(exe,"http",path) as port:

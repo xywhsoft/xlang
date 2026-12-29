@@ -98,6 +98,14 @@ def test(exe, work):
         assert pending(port)==rejected
         invoke(exe,"retry",outbox,"p18",cwd=work)
         assert json.loads(invoke(exe,"list",outbox,cwd=work))[1]["state"]=="queued"
+        invoke(exe,"put",outbox,"p19","优先通知",cwd=work)
+        result = json.loads(invoke(exe,"flush",port,outbox,"p19",cwd=work))
+        assert result["remaining"]==0
+        assert [(e["state"],e["attempts"]) for e in result["events"]][1:]==[("queued",1),("sent",1)]
+        assert exchange(port)[1]["events"][-1]["id"]=="p19"
+        before = outbox.read_bytes()
+        missing = subprocess.run([exe,"flush",str(port),outbox,"absent"],cwd=work,creationflags=HIDDEN,timeout=30)
+        assert missing.returncode==2 and outbox.read_bytes()==before
         print("outbox restart OK")
 
 

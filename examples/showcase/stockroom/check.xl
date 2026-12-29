@@ -31,9 +31,19 @@ try
         stock.execute(["INCRBY","cart","-9"])
     end)
     assert store.Inventory(filename).count("cart")==8
+    reject(func()
+        stock.execute(["MSETNX","新仓","5","新仓","6"])
+    end)
+    reject(func()
+        stock.execute(["MSETNX","新仓","5","空仓","-1"])
+    end)
+    assert stock.count("新仓")==-1 and store.Inventory(filename).count("新仓")==-1
     auto bad = store.Inventory(path.join(work,"missing","bins"))
     reject(func()
         bad.execute(["SET","new","8"])
+    end)
+    reject(func()
+        bad.execute(["MSETNX","new","1","more","2"])
     end)
     assert bad.count("new")==-1
     assert file.writeText(filename,"{}")

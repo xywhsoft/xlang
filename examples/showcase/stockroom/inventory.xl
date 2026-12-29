@@ -67,6 +67,10 @@ export class Inventory
         end
         updated.append({"key":key,"stock":units})
         if other!="" then updated.append({"key":other,"stock":target}) end
+        self.save(updated)
+    end
+
+    private func save(var updated)
         if updated.length>128 then throw ValueError "bin limit" end
         if not file.writeTextAtomic(self.filename,json.stringify({"format":"bins-1","bins":updated})) then
             throw FileError "save failed"
@@ -79,6 +83,27 @@ export class Inventory
         string op = string.upper(args[0])
         if op=="PING" and args.length==1 then return "+PONG\r\n" end
         if args.length<2 then throw ValueError "missing key" end
+        if op=="MSETNX" then
+            if args.length%2==0 or args.length>15 then throw ValueError "expected 1 to 7 pairs" end
+            var nextRows = []
+            for row in self.rows
+                nextRows.append(row)
+            end
+            array<string> seen = []
+            bool occupied = false
+            for i in range(int((args.length-1)/2))
+                string name = args[2*i+1]
+                if name in seen then throw ValueError "duplicate key" end
+                seen.push(name)
+                if self.count(name)>=0 then occupied = true end
+                int units = amount(args[2*i+2])
+                if units<0 or units>9999999 then throw ValueError "stock out of range" end
+                nextRows.append({"key":name,"stock":units})
+            end
+            if occupied then return ":0\r\n" end
+            self.save(nextRows)
+            return ":1\r\n"
+        end
         if op=="MGET" then
             string result = "*"+string(args.length-1)+"\r\n"
             for i in range(args.length-1)

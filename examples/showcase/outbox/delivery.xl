@@ -35,9 +35,12 @@ export func post(NetEngine engine, int port, string id, string message) as strin
     end
 end
 
-export func flush(NetEngine engine, int port, events.Log log) as int
+export func flush(NetEngine engine, int port, events.Log log, string target="") as int
     int remaining = 0
+    bool matched = false
     for row in log.items()
+        if target!="" and row["id"]!=target then continue end
+        matched = true
         if row["state"]=="sent" then continue end
         if row["state"]=="rejected" then
             remaining += 1
@@ -56,6 +59,10 @@ export func flush(NetEngine engine, int port, events.Log log) as int
             if state!="queued" then break end
         end
         if state!="sent" then remaining += 1 end
+    end
+    if target!="" and not matched then
+        println("unknown event")
+        return 2
     end
     println(json.stringify({"remaining":remaining,"events":log.items()}))
     if remaining>0 then return 3 end

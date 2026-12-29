@@ -15,6 +15,8 @@ async function test(){
             assert.equal(await page.locator('tr.leader').count(),2)
             assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
         }
+        await a.fill('#bib','301')
+        assert.match(await a.innerText('#detail'),/1 轮 13\.000 · 2 轮 — .*落后 2\.800 秒/)
         await a.click('#pause')
         const text=execFileSync(exe,['finish',port,'301','2','9801'],{encoding:'utf8',windowsHide:true,timeout:20000})
         assert.equal(JSON.parse(text).status,'stored')
@@ -23,6 +25,7 @@ async function test(){
         await a.click('#pause')
         await a.waitForFunction(()=>document.querySelector('#fast').textContent==='9.801')
         assert.equal(await a.locator('tr.leader td').nth(1).innerText(),'#301')
+        assert.match(await a.innerText('#detail'),/2 轮 9\.801 .*领先/)
         assert.deepEqual(errors,[])
         console.log('finishline browser OK')
     }finally{await browser.close()}
