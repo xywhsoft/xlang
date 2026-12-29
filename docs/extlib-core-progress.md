@@ -35,7 +35,19 @@
 
 此操作不重新编译和执行程序，也不要求保留之前的可执行文件。统计仅覆盖 `check_core_linux_aot.py` 为各包选取的入口，不能推断 Linux 本机 JIT、外部服务、图形界面或硬件已通过实测。回归测试见 [test_check_core_linux_progress.py](../tools/test_check_core_linux_progress.py)。
 
-### 在独立目录试用
+### 临时试用当前候选包
+
+本机 Windows x64 上可以直接运行[文章检索范例](../tools/fixtures/core_articles.xl)，不需要安装预览或修改终端环境。在仓库根目录执行以下命令。
+
+```powershell
+python -B tools/run_core_extlibs.py --store D:/xlang-dev-materials/core-extlibs/packages --packages dataframe,embeddings,vectordb,html5 tools/fixtures/core_articles.xl
+```
+
+[试用工具](../tools/run_core_extlibs.py)根据当前源码选择匹配的验收记录，按摘要核对 ZIP，只解包指定候选和它们声明的候选依赖，其他声明的依赖从同机 SDK 加载。运行前检查编译器实际选中的清单。源码已改变、归档缺失、指定的包没有导入或意外选中了旧包时，停止执行并报告原因。其他机器需要先准备对应的 ZIP 和匹配的运行目录。
+
+`--packages` 后列出脚本会导入的候选包，用英文逗号分隔。脚本路径后可用 `--` 传递参数。脚本沿用调用者的工作目录和标准输入输出，退出码原样返回。请只运行可信脚本，脚本在工作目录写入的数据会保留。试用工具只在子进程设置包搜索路径和临时目录，正常返回、脚本报错或中断时清理本次解包目录。可用 `python -B tools/test_run_core_extlibs.py` 复查选择、错误处理和清理。
+
+### 在独立目录试用旧预览
 
 [此前导出的 Windows x64 预览](../dev/release-materials/provenance/core-local-preview-audio-win-x64-20261229.json)列出预览时 59 个包的版本、归档摘要和本机路径。分 12 组导入，核对编译器实际选中的 59 份清单。另有 `csv`、`zip`、`_libzip`、`_zlib`、`xml.etree`、`xml.sax`、`_expat` 来自同机运行目录。该目录已包含 libsndfile 2.1.0 和 opus 2.1.0。这里复查了 503 个原有测试入口的记录，分组导入只核对解析结果。
 

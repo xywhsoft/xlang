@@ -107,8 +107,8 @@ def resolve_dependencies(extlibs, manifests, runtime):
     return dependencies
 
 
-def check_sources(script, work, env, expected, candidates, dependencies):
-    output = command([XL, "check", script, "--json", "--source-report"], work, env)
+def check_sources(script, work, env, expected, candidates, dependencies, *, cwd=None):
+    output = command([XL, "check", script, "--json", "--source-report"], cwd or work, env)
     result = json.loads(output)
     report = result["sourceReport"]
     require(result["ok"] and report["complete"], f"{script.name}: incomplete source report")
