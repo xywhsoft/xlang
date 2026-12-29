@@ -4,6 +4,9 @@
 
 | 想练习的能力 | 可运行项目 | 建议先读 | 动手实验 |
 | --- | --- | --- | --- |
+| RESP2 分包与流水线 | [仓格](stockroom/README.md) · TCP 8111 | [分帧](stockroom/resp.xl)、[调拨](stockroom/inventory.xl)、[会话](stockroom/main.xl) | 在中文货架名的字节中间断开一次发送，再把两条命令合在一起发送 |
+| 同号端口上的两种协议 | [冲线](finishline/README.md) · UDP 与 HTTP 8112 | [计时帧与排名](finishline/race.xl)、[收发循环](finishline/main.xl)、[成绩屏](finishline/web.xl) | 两个计时端重发同一轮，查看并列名次和暂停中的成绩屏 |
+| Webhook 可靠投递 | [回邮](outbox/README.md) · HTTP 8113 | [事件存档](outbox/events.xl)、[投递](outbox/delivery.xl)、[接收](outbox/main.xl) | 收件端落盘后丢掉应答，重启后重投并核对事件号 |
 | SSE 实时推送与重连 | [候铃](callboard/README.md) · 8101 | [订阅和广播](callboard/main.xl)、[事件记录](callboard/counter.xl)、[EventSource](callboard/web.xl) | 开两个窗口，断开一个订阅再用 Last-Event-ID 接续 |
 | HTTP 分段上传和范围下载 | [泊箱](parcel/README.md) · 8102 | [请求处理](parcel/main.xl)、[分段与区间](parcel/storage.xl)、[浏览器续传](parcel/web.xl) | 暂停后刷新续传，再下载文件中间三字节 |
 | MQTT 发布和订阅 | [温棚](greenhouse/README.md) · 8103 | [代理](greenhouse/broker.xl)、[主题与保留值](greenhouse/topics.xl)、[设备客户端](greenhouse/client.xl) | 先发布后订阅，比较保留消息与实时消息 |
@@ -28,6 +31,46 @@
 | [H06 按区间读取](../network/tasks.xl) | 纸舟和拾影的 Site.handle 用 ETag 判断当前副本是否可复用。对照课程中的 Range 读取，区分已有完整副本和只需要一段内容的请求 | [缓存测试](preview_check.cjs)检查命中标签时返回 304。预览服务不实现 Range |
 | [H07 WebSocket](../network/http.xl) | 同页从 Inbox.accept 到 Room.receive，再到 Board.change，分别处理消息组装、会话和卡片版本 | [协作测试](board/check_browser.cjs)检查领取后的两个窗口以及旧版本编辑 |
 | [W08 博客](../network/blog.xl) | 沿岸读 /api/articles/{id} 时传入 publicOnly，跟踪同一篇文章的公开版与新草稿 | [访客测试](journal/check_browser.cjs)核对公开版内容，并确认下架后同一地址返回 404 |
+
+## 第五期 · 三个协议实验与一次联调
+
+先按项目说明启动各服务。下面使用的是教学程序自己的小型协议或协议子集。想直接看自动实验，可从各行最后的网络测试开始，它们会临时编译、随机选端口并在结束后回收测试数据。
+
+### 1. 同一批发送里有几条命令
+
+[仓格的独立客户端](stockroom/check_network.py)先给东架设置 10 件，故意在「东」的 UTF-8 字节中间暂停。另一连接此时查询仍返回未建仓。第一条连接把余下内容和另外两条命令一起发送。
+
+- 在 [Frame.feed](stockroom/resp.xl) 里跟踪 count、size、body。命令何时才会进入 Inventory.execute？
+- 第一次 SET NX 返回 +OK，第二次原样执行返回空值，随后 GET 返回 10。流水线只减少等待往返的次数，每个命令仍会独立生效。
+- 再看[调拨逻辑](stockroom/inventory.xl)。与先扣减再增加的两次请求相比，一条 TRANSFER 只写一次快照。写入失败，源和目标都不变。
+
+### 2. 数据报与页面为何能用同一端口
+
+[冲线](finishline/main.xl)先绑定 TCP，再取实际端口号绑定 UDP。TCP 连接上的 GET /standings 只读排名，UDP 报文登记成绩。把两端的命令换到另一个端口时，两处都要改。
+
+| 字节偏移 | 长度 | 例值（十六进制） | 含义 |
+| --- | --- | --- | --- |
+| 0 | 2 | 46 4c | FL |
+| 2 | 1 | 01 | 版本 |
+| 3 | 1 | 02 | 第 2 轮 |
+| 4 | 2 | 01 01 | 257 号 |
+| 6 | 4 | 00 01 00 01 | 65537 毫秒 |
+
+[模型测试](finishline/check.xl)用固定字节串核对编码。[独立客户端](finishline/check_network.py)则使用 Python 的大端整数打包。同一轮改动一个字节使时间变化，接收方会回复 conflict。再看[双屏测试](finishline/check_browser.cjs)如何让一屏暂停，另一屏先看到新排名。
+
+### 3. HTTP 200 是否足以完成任务
+
+[回邮网络测试](outbox/check_network.py)先把消息转给真实收件服务，等它保存成功后丢掉回执。中转端第二次返回 503，第三次返回 200 但事件号不匹配。查看[投递逻辑](outbox/delivery.xl)中何时写回 sent，何时保留 queued。重启后重发相同事件，收到 duplicate 即可结束这一笔投递。
+
+### 4. 把 TCP 队列接到 HTTP 收件端
+
+按[联调教程](HANDOVER.md)打开三个终端。先读[工作者](handover.xl)，再查看[独立测试](check_handover.py)的两次领取。对照三种编号，检查任务重领时应复用哪一个。
+
+| 标识 | 由谁确定 | 何时变化 |
+| --- | --- | --- |
+| 任务 id | 接力的队列文件 | 每次 put 分配新编号 |
+| 领取 ticket | 当前服务进程 | 每次 take 重新分配，限原连接使用 |
+| 事件 id | 工作者用稳定的队列名与任务 id 组合 | 重投保持不变，新队列应使用新名字 |
 
 ## 第四期的三次断线实验
 
@@ -86,6 +129,9 @@ $rain = ".\examples\showcase\weatherhub\weatherhub.xlp"
 
 | 情况 | 示例行为 | 客户端下一步 |
 | --- | --- | --- |
+| 仓格扣减或调拨后没收到回复 | 库存可能已经改变 | 先用 MGET 查询两个余额，不能直接再扣一次 |
+| 冲线回执迟到 | 同一号码与轮次只保存一个成绩 | 原样重发，时间不一致时核对计时记录 |
+| 回邮接收端已保存但回复丢失 | 重发相同消息会得到重复回执 | 沿用原 id 与内容，确认回执中的编号相符 |
 | 屏幕短暂掉线 | 候铃回看最近 32 条事件 | EventSource 重连时带上最后收到的事件编号 |
 | 文件分段提交后断开 | 泊箱记录已保存字节数与前缀摘要 | 核对本地前缀，确认一致再从偏移处继续 |
 | MQTT 显示器重新上线 | 温棚按主题保留最近一次保留发布 | 重新订阅并识别保留位，勿将其当作新采样 |
@@ -120,12 +166,15 @@ try {
 $py = ".\release\win_x64\toolchains\apk\python\python.exe"
 $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --network --playwright playwright
+# 第五期三个新增应用和联调
+& $py -I -B -X utf8 $verify --only stockroom finishline outbox --playwright playwright
+& $py -I -B -X utf8 .\examples\showcase\check_handover.py
 # 第四期三个新增应用
 & $py -I -B -X utf8 $verify --only callboard parcel greenhouse
-# 无需浏览器的三个服务
-& $py -I -B -X utf8 $verify --only dispatch weatherhub greenhouse
+# 无需浏览器的五个服务
+& $py -I -B -X utf8 $verify --only dispatch weatherhub greenhouse stockroom outbox
 ~~~
 
-网络专项共 10 项 21 步。验收使用随机端口和独立数据目录。遇到失败，可按相同参数用 --only 加工程目录名单独复测，检查终端首尾输出的 JSON 记录。接力、雨尺、候铃、泊箱和温棚均编译独立程序并启动两次，检查重启后的业务状态。完整源码见[接力网络测试](dispatch/check_network.py)、[雨尺网络测试](weatherhub/check_network.py)和[本机进程管理](service_check.py)。
+网络专项共 13 项 27 步，另有一次跨服务联调。验收使用随机端口和独立数据目录。遇到失败，可按相同参数用 --only 加工程目录名单独复测，检查终端首尾输出的 JSON 记录。接力、雨尺、候铃、泊箱、温棚、仓格、冲线和回邮均编译独立程序并至少启动两次，检查重启后的业务状态。完整源码见[接力网络测试](dispatch/check_network.py)、[雨尺网络测试](weatherhub/check_network.py)和[本机进程管理](service_check.py)。
 
 所有服务均为本机教学实现。候铃、留席和同页没有账户隔离。泊箱需使用专用文件目录。接力、雨尺和温棚仅供本机客户端，未提供远程传输保护。请使用专门的演示数据，避免直接开放到外网。

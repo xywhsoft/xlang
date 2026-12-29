@@ -21,10 +21,45 @@
 | 15 | [候铃 · 实时叫号大厅](callboard/README.md) | 取号、叫号、多个大厅显示屏同步，补发遗漏事件 | Windows x64 与 Chrome 已验收 |
 | 16 | [泊箱 · 文件中转](parcel/README.md) | 分段上传、暂停后恢复、核对完整内容并按字节区间下载 | Windows x64 与 Chrome 已验收 |
 | 17 | [温棚 · MQTT 环境传感器](greenhouse/README.md) | 发布温湿度、通配符订阅、晚到客户端读取和清除保留值 | Windows x64 独立程序已验收 |
+| 18 | [仓格 · 双端库存调拨](stockroom/README.md) | 两个终端盘点、扣减和调拨库存，验证分包、流水线与重启恢复 | Windows x64 独立程序已验收 |
+| 19 | [冲线 · 现场计时与排名](finishline/README.md) | 两个计时器上报成绩，两块屏幕分别暂停、追赶和核对并列名次 | Windows x64 与 Chrome 已验收 |
+| 20 | [回邮 · 物流 Webhook 投递](outbox/README.md) | 保存待投通知、重发丢失回执的事件、隔离冲突并核对收件记录 | Windows x64 独立程序已验收 |
+
+## 第五期 · 多客户端与服务间协作
+
+先从[网络服务学习路线](NETWORK.md)选择要练习的协议。三个新增项目都能独立运行。再做一次[接力与回邮联调](HANDOVER.md)，把队列中待交付的通知送到 HTTP 接收端，比较中断前后的任务号、领取票号与收件记录。
+
+| 想动手解决的问题 | 建议从这里开始 | 观察结果 |
+| --- | --- | --- |
+| 两个终端同时扣减，库存够谁取 | [仓格](stockroom/README.md) · TCP 8111 | 库存 10 件，两端各取 7 件，只有一个成功。两个货架之间的调拨一次落盘 |
+| 计时帧丢包重发，排行榜会不会算两次 | [冲线](finishline/README.md) · UDP 与 HTTP 8112 | 同一选手同一轮只记一次，乱序到达仍按个人最好成绩排名 |
+| 接收方保存后，回执在路上丢失 | [回邮](outbox/README.md) · HTTP 8113 | 同一事件可以重投，收件记录保持一条。编号冲突的消息需要人工处理 |
+
+### 现有十七项的动手实验
+
+| 工程 | 试一试 |
+| --- | --- |
+| [表镜](dbdesk/README.md) | 对比 #2=货物-1 和 #2:货物-1，核对导出结果 |
+| [沿岸](journal/README.md) | 搜索关键词，按作者查看分类数量。修改草稿后公开统计保持不变 |
+| [墨页](assistant/README.md) | 用 @.md 「交接时间」检索来源和连续短语 |
+| [签收簿](office/README.md) | 对照每组复核原因的申报件数与数量无效行 |
+| [月笺](ledger/README.md) | 在预算页比较已支出金额与截至当天的均摊刻度 |
+| [脉冲台](circuit/README.md) | 切换测量视图，观察连续 X、Z 形成的最长不确定区间 |
+| [潮灯邮路](tidepost/README.md) | 回放中按空格跳到下一次投递，退出后核对进度 |
+| [工尺](xlens/README.md) | 用 compare 比较两个工程，分别查看增加、删除及内容变化的文件 |
+| [同页](board/README.md) | 一个窗口转交进行中的卡片，另一个窗口验证负责人和版本变化 |
+| [拾影](photodesk/README.md) | 在只看已选时取消勾选，再撤销找回隐藏的图片 |
+| [纸舟](press/README.md) | 在书签与检索词的交集里顺序翻页 |
+| [留席](seat/README.md) | 比较上午空位和上下午均空闲的座位，换座后重新核对 |
+| [接力](dispatch/README.md) | 撤销待领任务，对比租用中和已完成任务的拒绝响应 |
+| [雨尺](weatherhub/README.md) | 一次 UDP 请求列出窗口累计达标站和存在历史缺测的站 |
+| [候铃](callboard/README.md) | 跟踪号码，核对等待、正在呼叫和已经叫过三种状态 |
+| [泊箱](parcel/README.md) | 携带 If-Range 下载，比较强标签命中和旧标签失效的结果 |
+| [温棚](greenhouse/README.md) | 取消一条通配订阅，观察另一条重叠订阅继续接收消息 |
 
 ## 第四期 · 实时消息与传输恢复
 
-本期新增三个独立服务，也为已有十四个应用各增加一项可操作的功能。每个目录的 README 都包含运行命令和测试方法。[网络服务学习路线](NETWORK.md)列出十个本机服务的协议、端口、处理函数和失败实验。
+本期新增三个独立服务，也为已有十四个应用各增加一项可操作的功能。每个目录的 README 都包含运行命令和测试方法。[网络服务学习路线](NETWORK.md)列出各本机服务的协议、端口、处理函数和失败实验。
 
 | 想做的实验 | 从这里开始 | 客户端应该观察到什么 |
 | --- | --- | --- |
@@ -179,14 +214,17 @@ $verify = ".\examples\showcase\verify.py"
 & $py -I -B -X utf8 $verify --only seat dispatch weatherhub
 # 仅验证第四期三个新应用
 & $py -I -B -X utf8 $verify --only callboard parcel greenhouse
-# 验证全部十个本机网络服务
+# 第五期新增的三个服务与独立联调练习
+& $py -I -B -X utf8 $verify --only stockroom finishline outbox
+& $py -I -B -X utf8 .\examples\showcase\check_handover.py
+# 验证全部十三个本机网络服务
 & $py -I -B -X utf8 $verify --network
 ~~~
 
 全部工程还要准备以下本机依赖，脚本不会安装软件或下载模型。
 
 - 留席和沿岸均需按[沿岸说明](journal/README.md)准备课程锁定的包。需要 Node.js、Playwright 模块和本机 Chrome 或 Edge。浏览器路径可通过 XCDP_BROWSER 指定，模块路径通过 --playwright 指定。
-- 同页、拾影、纸舟、候铃和泊箱的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
+- 同页、拾影、纸舟、候铃、泊箱和冲线的浏览器回归也需要 Node.js、Playwright 和 Chrome 或 Edge。使用预览成品时无需 Node.js。拾影需要 SDK 中的 stb_image、stb_image_resize2、stb_image_write 和 imagehash。纸舟需要 md4c。
 - 温棚需要带有 MQTT 3.1.1 帧接口的 xmqtt 扩展。发布、订阅及重启测试在本机完成，不需要另装消息代理。
 - 按[签收簿说明](office/README.md)设置 OFFICE_PYTHON，指向已安装 pypdf 的解释器。另需 SDK 中的 RapidOCR 模型与 xbot.web。
 - 月笺使用 gcc.exe 编译隔离剪贴板测试，并使用 SDK 中的 Android 工具链。默认重新生成调试 APK。也可以传入 --apk 和已有 APK 的路径，检查指定包。
@@ -229,6 +267,6 @@ $result = Join-Path $env:TEMP ("showcase-summary-" + [guid]::NewGuid().ToString(
 & $py -I -B -X utf8 $summary $network $desktop $graphics --output $result
 ~~~
 
-用 `--output` 只会创建新文件。失败或中断时重跑对应分组，替换该组记录，避免重复计数。默认重建 APK 时完整验收为 17 项 86 步。用 `--apk` 指定已有包会少一个构建步骤，汇总中的 `android.rebuilt` 会标明差异。网络专项 10 项 21 步已包含在完整验收中。
+用 `--output` 只会创建新文件。失败或中断时重跑对应分组，替换该组记录，避免重复计数。默认重建 APK 时完整验收为 20 项 101 步。用 `--apk` 指定已有包会少一个构建步骤，汇总中的 `android.rebuilt` 会标明差异。网络专项 13 项 27 步已包含在完整验收中。跨服务联调另行执行，不计入 101 步。
 
 用 `& $py -I -B -X utf8 .\examples\showcase\check_summary.py $network` 执行[汇总工具回归](check_summary.py)。它使用临时副本制造缺项、重复、失败和输入变化等情况，最后核实原件未变。
