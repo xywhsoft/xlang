@@ -1,0 +1,51 @@
+import "./gauges.xl" as gauges
+
+func rejects(gauges.Hub hub, var input)
+    bool failed = false
+    try
+        hub.handle(input)
+    catch error
+        failed = true
+    end
+    assert failed
+end
+
+func main(...) as int
+    string root = dir.temp(prefix="gauge-")
+    try
+        string filename = path.join(root,"rain.json")
+        auto hub = gauges.Hub(filename)
+        var sample = {"op":"sample","station":"west","seq":1,"mm10":80}
+        assert hub.handle(sample)["status"]=="accepted"
+        assert hub.handle(sample)["status"]=="duplicate"
+        rejects(hub,{"op":"sample","station":"west","seq":1,"mm10":90})
+        var second = hub.handle({"op":"sample","station":"west","seq":4,"mm10":20})
+        assert second["gaps"]==2 and second["window10"]==100 and second["alert"]==true
+        assert hub.handle(sample)["status"]=="late"
+        for n in range(5)
+            hub.handle({"op":"sample","station":"west","seq":n+5,"mm10":0})
+        end
+        auto restored = gauges.Hub(filename)
+        var result = restored.handle({"op":"read","station":"west"})
+        assert result["total10"]==100 and result["received"]==7 and result["window10"]==20 and result["alert"]==false
+        rejects(restored,{"op":"sample","station":"west","seq":10,"mm10":-1})
+        rejects(restored,{"op":"sample","station":"west","seq":1.5,"mm10":3})
+        rejects(restored,{"op":"read","station":"absent"})
+        auto missing = gauges.Hub(path.join(root,"absent","rain.json"))
+        rejects(missing,sample)
+        assert missing.handle({"op":"list"})["stations"].length==0
+        assert file.writeText(filename,"{}")
+        bool failed = false
+        try
+            auto broken = gauges.Hub(filename)
+            println(broken.handle({"op":"list"}))
+        catch error
+            failed = true
+        end
+        assert failed and file.readText(filename)=="{}"
+        println("rain window OK")
+    finally
+        assert dir.delete(root)
+    end
+    return 0
+end

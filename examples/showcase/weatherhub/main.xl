@@ -1,0 +1,91 @@
+import "./gauges.xl" as gauges
+
+func reply(gauges.Hub hub, bytes packet) as string
+    try
+        string text = encoding.decodeUtf8(packet)
+        if not json.valid(text) then throw ValueError "invalid JSON" end
+        return json.stringify(hub.handle(json.parse(text)))
+    catch ValueError invalid
+        return json.stringify({"error":invalid.message})
+    catch error
+        return json.stringify({"error":"cannot process sample"})
+    end
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto hub = gauges.Hub(filename)
+    auto socket = udp.bind(engine,NetAddress.loopback(4,port))
+    try
+        assert socket.wait(UdpWait.open,5000) == NetStatus.ok
+        println(f"udp://127.0.0.1:{socket.localAddress().port}")
+        while true
+            auto packet = socket.recv()
+            string result = "{\"error\":\"packet size\"}"
+            if not packet.truncated and packet.length>0 and packet.length<=1024 then
+                result = reply(hub,packet.bytes())
+            end
+            if socket.sendTo(packet.remote,result) != NetStatus.ok then println("reply not queued") end
+        end
+    finally
+        socket.close()
+    end
+end
+
+// One connected UDP socket per operation. Retries send the same sequence and value.
+func exchange(NetEngine engine, int port, var input) as int
+    auto socket = udp.connect(engine,NetAddress.loopback(4,port))
+    try
+        assert socket.wait(UdpWait.open,5000)==NetStatus.ok
+        string request = json.stringify(input)
+        for attempt in range(3)
+            if socket.send(request)!=NetStatus.ok then continue end
+            try
+                auto packet = socket.recv(1500)
+                if packet.truncated then continue end
+                string text = encoding.decodeUtf8(packet.bytes())
+                var result = json.parse(text)
+                println(text)
+                if "error" in result then return 1 end
+                if input["op"]=="sample" and result["status"]=="late" then return 3 end
+                return 0
+            catch TimeoutError timeout
+                continue
+            end
+        end
+        throw RuntimeError "未收到回执，请使用相同序号和读数重试"
+    finally
+        socket.close()
+    end
+end
+
+func main(...) as int
+    if arg.length<3 then
+        println("weatherhub serve PORT [FILE] | sample PORT STATION SEQ MM10 | read PORT STATION | list PORT")
+        return 2
+    end
+    string action = string(arg[1])
+    int port = int.parse(string(arg[2]))
+    if port<0 or port>65535 then return 2 end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if action=="serve" and arg.length<=4 then
+            string filename = "rain.json"
+            if arg.length==4 then filename = string(arg[3]) end
+            serve(engine,port,path.abs(filename))
+            return 0
+        elseif action=="sample" and arg.length==6 then
+            int seq = int.parse(string(arg[4]))
+            int rain = int.parse(string(arg[5]))
+            return exchange(engine,port,{"op":"sample","station":string(arg[3]),"seq":seq,"mm10":rain})
+        elseif action=="read" and arg.length==4 then
+            return exchange(engine,port,{"op":"read","station":string(arg[3])})
+        elseif action=="list" and arg.length==3 then
+            return exchange(engine,port,{"op":"list"})
+        end
+        return 2
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end

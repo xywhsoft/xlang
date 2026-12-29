@@ -1,0 +1,112 @@
+// Rainfall is represented in tenths of a millimetre. Sequence gaps are never
+// filled with fabricated measurements.
+func number(var data, string key, int low, int high) as int
+    if not (data[key] is int) then throw ValueError "expected integer "+key end
+    int n = int(data[key])
+    if n<low or n>high then throw ValueError "out of range "+key end
+    return n
+end
+
+func station(var data) as string
+    if not (data["station"] is string) then throw ValueError "missing station" end
+    string name = string(data["station"])
+    if name=="" or string.len(name)>16 or string.trim(name)!=name then throw ValueError "invalid station" end
+    for i in range(string.len(name))
+        if not string.contains("abcdefghijklmnopqrstuvwxyz0123456789-_",string.slice(string.lower(name),i,1)) then
+            throw ValueError "invalid station"
+        end
+    end
+    return name
+end
+
+func describe(var row, string status) as var
+    int total = 0
+    for value in row["recent"]
+        total += int(value)
+    end
+    return {"status":status,"station":row["station"],"seq":row["seq"],"received":row["received"],"gaps":row["gaps"],"total10":row["total10"],"recent":row["recent"],"window10":total,"alert":total>=100}
+end
+
+export class Hub
+    private string filename
+    private var gauges = []
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(65536) then throw ValueError "snapshot too large" end
+        string text = file.readText(filename)
+        if not json.valid(text) then throw ValueError "broken snapshot" end
+        var data = json.parse(text)
+        if not (data is dict) or data["format"]!="rain-1" or not (data["gauges"] is array) then throw ValueError "invalid snapshot" end
+        array<string> names = []
+        for row in data["gauges"]
+            if not (row is dict) or names.length>=24 then throw ValueError "invalid gauge" end
+            string name = station(row)
+            if name in names then throw ValueError "duplicate station" end
+            names.push(name)
+            int seq = number(row,"seq",1,1000000000)
+            int seen = number(row,"received",1,seq)
+            int gaps = number(row,"gaps",0,seq-1)
+            int total = number(row,"total10",0,seen*5000)
+            int count = seen
+            if count>6 then count = 6 end
+            if seen+gaps != seq or not (row["recent"] is array) or row["recent"].length!=count then throw ValueError "invalid sequence" end
+            int sum = 0
+            for value in row["recent"]
+                if not (value is int) or value<0 or value>5000 then throw ValueError "invalid reading" end
+                sum += int(value)
+            end
+            if total<sum or total>sum+(seen-count)*5000 then throw ValueError "invalid total" end
+        end
+        self.gauges = data["gauges"]
+    end
+
+    func handle(var data) as var
+        if not (data is dict) then throw ValueError "expected object" end
+        if data["op"] == "list" then
+            var names = []
+            for item in self.gauges
+                names.append(item["station"])
+            end
+            return {"stations":names}
+        end
+        string name = station(data)
+        var old = {"station":name,"seq":0,"received":0,"gaps":0,"total10":0,"recent":[]}
+        var others = []
+        for item in self.gauges
+            if item["station"]==name then old = item else others.append(item) end
+        end
+        int last = int(old["seq"])
+        if data["op"]=="read" then
+            if last==0 then throw ValueError "station not found" end
+            return describe(old,"summary")
+        end
+        if data["op"]!="sample" then throw ValueError "unknown operation" end
+        int seq = number(data,"seq",1,1000000000)
+        int mm = number(data,"mm10",0,5000)
+        var history = old["recent"]
+        int size = int(history.length)
+        if seq<last then return describe(old,"late") end
+        if seq==last then
+            if history[size-1]!=mm then throw ValueError "sequence conflict" end
+            return describe(old,"duplicate")
+        end
+        if others.length>=24 then throw ValueError "station limit" end
+        var recent = []
+        for i in range(size)
+            if size<6 or i>0 then recent.append(history[i]) end
+        end
+        recent.append(mm)
+        int gaps = int(old["gaps"])+seq-last-1
+        int total = int(old["total10"])+mm
+        int seen = int(old["received"])+1
+        var updated = {"station":name,"seq":seq,"received":seen,"gaps":gaps,"total10":total,"recent":recent}
+        others.append(updated)
+        if not file.writeTextAtomic(self.filename,json.stringify({"format":"rain-1","gauges":others})) then
+            throw FileError "cannot save readings"
+        end
+        self.gauges = others
+        return describe(updated,"accepted")
+    end
+end
