@@ -1,5 +1,6 @@
 """Exercise a small MQTT 3.1.1 subset with an independent wire client and xlang CLI."""
 from pathlib import Path
+import json
 import socket
 import struct
 import sys
@@ -112,6 +113,15 @@ def test(exe,work):
             assert subscribe(empty,b"house/#")==packet(0x90,word(301)+b"\0")
             empty.sendall(packet(0xc0))
             assert frame(empty)==packet(0xd0)
+        def report():
+            return json.loads(invoke(exe,"report",saved,cwd=work))
+        assert report()==[]
+        assert "PUBACK" in cli("send","house/north/humidity","0")
+        assert report()==[dict(zone="north",humidity10=0,complete=False)]
+        assert "PUBACK" in cli("send","house/north/temp","-15")
+        assert report()==[dict(zone="north",humidity10=0,temp10=-15,complete=True)]
+        assert "PUBACK" in cli("clear","house/north/humidity")
+        assert report()==[dict(zone="north",temp10=-15,complete=False)]
         print("greenhouse restart OK",flush=True)
 
 

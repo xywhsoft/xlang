@@ -11,7 +11,7 @@ footer{border-top:1px solid #507974;padding-top:18px}button{font:inherit;font-we
 #issue{background:#124742;color:white}button:disabled{opacity:.48;cursor:default}small{color:#55685f}#note{min-height:2em;color:#875024}
 </style><main>
 <header><strong>候铃</strong><span id="link">正在连接…</span></header>
-<section><h1>请以下号码到服务台</h1><b id="called">—</b>
+<section><h1>请以下号码到服务台</h1><b id="called">—</b><p>最近叫号 · <span id="recent">暂无</span></p>
 <footer><span>等候人数　<b id="waiting">—</b></span><span>已发到　<b id="issued">—</b></span></footer></section>
 <div class="actions"><button id="issue" disabled>取一张号</button><button id="next" disabled>叫下一位</button></div>
 <p id="note" role="status">可以在另一个窗口打开大厅显示屏。</p>
@@ -30,12 +30,18 @@ function track(){
  $('position').textContent=!state||!raw?'':(!/^[0-9]{1,6}$/.test(raw)||n<1||n>state.issued)?'请核对号码':
    n<state.called?'已经叫过':n===state.called?'请到服务台':'前面等候 '+(n-state.called-1)+' 人'
 }
-$('ticket').oninput=track
+// 仅当前标签页保存跟踪号，重载后由最新 SSE 快照重新计算位置。
+try{$('ticket').value=sessionStorage.getItem('ticket')||''}catch{}
+$('ticket').oninput=()=>{
+ track()
+ try{sessionStorage.setItem('ticket',$('ticket').value)}catch{}
+}
 function render(s){
  if(state&&state.id>s.id)return
  state=s
  track()
  $('called').textContent=s.called?String(s.called).padStart(3,'0'):'—'
+ $('recent').textContent=Array.from({length:Math.min(5,s.called)},(_,i)=>String(s.called-i).padStart(3,'0')).join(' · ')||'暂无'
  $('waiting').textContent=s.waiting
  $('issued').textContent=s.issued
  buttons()

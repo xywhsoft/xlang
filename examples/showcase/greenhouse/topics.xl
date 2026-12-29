@@ -69,6 +69,31 @@ export class Readings
         return found
     end
 
+    // 同一快照里分区配对，区分缺报与真实零值。
+    func report() as var
+        var zones = []
+        var paired = []
+        for row in self.values
+            string topic = string(row["topic"])
+            auto parts = string.split(topic,"/")
+            string name = parts[1]
+            if name in zones then continue end
+            zones.append(name)
+            var record = {"zone":name,"complete":false}
+            int count = 0
+            for other in self.values
+                auto key = string.split(string(other["topic"]),"/")
+                if key[1]==name then
+                    record[key[2]+"10"] = int.parse(string(other["value"]))
+                    count += 1
+                end
+            end
+            record["complete"] = count==2
+            paired.append(record)
+        end
+        return paired
+    end
+
     func retain(string topic, string value)
         if not accepts(topic) then throw ValueError "bad topic" end
         if value!="" then validate(topic,value) end

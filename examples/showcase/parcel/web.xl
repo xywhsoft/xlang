@@ -13,7 +13,7 @@ div{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}#note{color:#14635b;ove
 </style><main><small>泊箱　/　本机文件中转</small><h1>从上次的位置继续</h1><p>重新选择原文件即可续传，上限&nbsp;2&nbsp;MiB。</p>
 <section><label>本地文件<br><input type="file" id="file"></label>
 <progress id="bar" value="0" max="1"></progress><output id="note" role="status">等待选择文件</output>
-<div><button id="start" disabled>开始或继续</button><button id="pause" disabled>暂停</button><a id="get" hidden>下载副本</a></div></section>
+<div><button id="start" disabled>开始或继续</button><button id="pause" disabled>暂停</button><a id="get" hidden>下载副本</a><button id="verify" hidden>回读校验</button></div></section>
 <p>每次传输 64 KiB。确认服务器进度后再发送下一段。浏览器只上传文件内容，原文件名保留在当前页面。</p></main>
 <script>
 const $=id=>document.getElementById(id),pick=$('file'),bar=$('bar'),download=$('get')
@@ -23,7 +23,21 @@ async function hash(blob){
  const result=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())
  return Array.from(new Uint8Array(result),v=>v.toString(16).padStart(2,'0')).join('')
 }
+const verify=$('verify')
+verify.onclick=async()=>{
+ verify.disabled=true;pick.disabled=true
+ note('正在回读副本…')
+ try{
+  const res=await fetch(download.href,{cache:'no-store'})
+  if(!res.ok)throw Error('无法回读，请重试')
+  const copy=await res.blob(),original=pick.files[0]
+  if(copy.size!==original.size||await hash(copy)!==await hash(original))throw Error('副本与原件不符，请核对存储目录')
+  note('回读一致 · '+copy.size+' 字节')
+ }catch(e){note(e.message)}
+ finally{verify.disabled=false;pick.disabled=false}
+}
 pick.onchange=()=>{
+ verify.hidden=true
  const f=pick.files[0],ok=!!f&&f.size>0&&f.size<=2097152
  bar.value=0;download.hidden=true;$('start').disabled=!ok
  note(ok?f.name+' · '+f.size+' 字节':'请选择 1 字节至 2 MiB 的文件')
@@ -50,7 +64,7 @@ $('start').onclick=async()=>{
   }
   if(at===f.size){
     note('传输完成 · '+at+' 字节')
-    download.href=url;download.download=f.name;download.hidden=false
+    download.href=url;download.download=f.name;download.hidden=false;verify.hidden=false
   }else note('已暂停 · 已确认 '+at+' 字节')
  }catch(e){note(e.message)}
  finally{pick.disabled=false;$('start').disabled=!download.hidden;$('pause').disabled=true}
