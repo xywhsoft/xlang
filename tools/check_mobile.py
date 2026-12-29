@@ -1,19 +1,59 @@
 """Check installed mobile packages, native programs and the two Android Activity paths."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
+import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 import zipfile
 
-from check_app_services import run
 from check_cross import check_binary
 from stage_mobile import ROOT, PACKAGE, SDK
 from xlpm_linux_guest import emit
 
 SAMPLE = "xlang 中文 😀"
 ASSET = "资料/示例.txt"
+
+
+def run_command(log, *args, extra_env, expected=None, timeout=600):
+    env = dict(os.environ, **extra_env)
+    env.pop("XL_APP_ISOLATED_STATION", None)
+    env.setdefault("GOMAXPROCS", "2")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    # A package manager child can outlive xl and keep a captured pipe open.
+    # Log directly to disk and terminate this command's tree before removing its workspace.
+    with log.open("wb") as stream, subprocess.Popen(
+            args, cwd=log.parent, env=env, stdin=subprocess.DEVNULL, stdout=stream,
+            stderr=subprocess.STDOUT, creationflags=flags) as process:
+        try:
+            code = process.wait(timeout=timeout)
+        except BaseException:
+            if os.name == "nt" and process.poll() is None:
+                taskkill = Path(os.environ["SystemRoot"]) / "System32/taskkill.exe"
+                try:
+                    subprocess.run([taskkill, "/PID", str(process.pid), "/T", "/F"],
+                                   capture_output=True, timeout=30, creationflags=flags)
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+            if process.poll() is None:
+                process.kill()
+            raise
+    text = log.read_text(encoding="utf8", errors="replace")
+    if code or (expected and expected not in text):
+        raise RuntimeError(f"{log} exit={code}\n{text[-1200:]}")
+    return text
+
+
+def run(log, *args, **kwargs):
+    # Workers run concurrently. Keep their compiler files and package caches separate.
+    temp = log.parent / "tmp"
+    temp.mkdir(exist_ok=True)
+    env = dict(TEMP=str(temp), TMP=str(temp), TMPDIR=str(temp), XLPM_CACHE=str(log.parent / "cache"))
+    return run_command(log, *args, extra_env=env, **kwargs)
 
 
 def build_native(sdk, folder, target):
@@ -24,7 +64,7 @@ def build_native(sdk, folder, target):
                                        resources=[], cSources=[])), encoding="utf8")
     shutil.copyfile(PACKAGE / "test/smoke.xl", folder / "main.xl")
     flags = ["--project", project, "--target", target, "--allow-native"]
-    run(folder / "add.log", xl, "pm", "add", "mobile", "--source", "sdk", *flags)
+    run(folder / "add.log", xl, "pm", "add", "mobile", "--source", "sdk", "--offline", *flags)
     run(folder / "restore.log", xl, "pm", "restore", "--locked", "--offline", *flags)
     clang = ["--target", target, "--cc", "clang"]
     run(folder / "project.log", xl, "check", project, *clang)
@@ -125,25 +165,46 @@ def android_apk(sdk, folder, name, source):
     print("APK", name, "passed", flush=True)
 
 
+def verify_case(output, name, check):
+    # Keep a digest of the tested files, never the build tree or package cache.
+    with tempfile.TemporaryDirectory(prefix=name + "-", dir=output) as temp:
+        folder = Path(temp) / "work"
+        check(folder)
+        hashes = {}
+        for path in sorted(folder.iterdir()):
+            if path.is_file() and (path.suffix in {".log", ".exe", ".apk", ".json"}
+                                   or path.name in {"smoke", "resources"}):
+                with path.open("rb") as handle:
+                    hashes[path.name] = hashlib.file_digest(handle, "sha256").hexdigest()
+    report = {"case": name, "passed": True, "sha256": hashes}
+    (output / (name + ".json")).write_text(json.dumps(report, indent=2) + "\n", encoding="utf8")
+
+
 def main():
+    targets = ("android_arm64", "linux_x64", "win_x64")
+    apks = {"plain": ROOT / "test/eco/app.xl", "xge": PACKAGE / "test/xge_activity.xl",
+            "assets": PACKAGE / "test/resources.xl", "picker": PACKAGE / "examples/pick_text.xl"}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, default=SDK)
     parser.add_argument("--vm", type=Path, help="prepared offline Linux guest, e.g. build/dap/linux")
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True, help="new directory for JSON reports only")
+    parser.add_argument("--case", choices=(*targets, *apks), action="append",
+                        help="select a check (repeatable, default: all)")
     args = parser.parse_args()
     sdk, output = args.sdk.resolve(), args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
 
-    def desktop(target):
-        build_native(sdk, output / target, target)
-        if target == "linux_x64" and args.vm:
-            guest(args.vm.resolve(), output / target)
+    def check(name, folder):
+        if name in apks:
+            android_apk(sdk, folder, name, apks[name])
+            return
+        build_native(sdk, folder, name)
+        if name == "linux_x64" and args.vm:
+            guest(args.vm.resolve(), folder)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        jobs = [pool.submit(desktop, t) for t in ("android_arm64", "linux_x64", "win_x64")]
-        for name, source in [("plain", ROOT / "test/eco/app.xl"), ("xge", PACKAGE / "test/xge_activity.xl"),
-                             ("assets", PACKAGE / "test/resources.xl"), ("picker", PACKAGE / "examples/pick_text.xl")]:
-            jobs.append(pool.submit(android_apk, sdk, output / name, name, source))
+        jobs = [pool.submit(verify_case, output, name, partial(check, name))
+                for name in dict.fromkeys(args.case or (*targets, *apks))]
         for job in jobs:
             job.result()
 

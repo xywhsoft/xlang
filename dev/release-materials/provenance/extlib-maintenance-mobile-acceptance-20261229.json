@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64, linux_x64, android_arm64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "prior": {
+    "date": "2026-12-29",
+    "platform": "win_x64, linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-mobile-resources-20261229.json",
+    "provenanceSha256": "18560f07c94229e05b651704fb5ce8609d19d4f4f3543895306a932a74abf7eb",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
+  "package": "41357f0f237bee97cb5b4c1beeedbdef1b77e61cc191164c8606eabbe3b9bd4c",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/mobile/logs",
+  "files": {
+    "tools/check_mobile.py": "94bbb1ef08e12978d6f745e9a984ad0e4aeacb812cea5b78919fe9c0ddb9399d",
+    "tools/check_app_services.py": "b8e9d7f5cc615ebe03e098686bf1bc4294f1a98dfaea4a90285d5ae100005554",
+    "tools/test_check_mobile.py": "04417c756f38bb28703f18aa375466ba9e208f4a8ce38ae21cbfb4c7360dae9a",
+    "tools/check_cross.py": "f35d48992b5f60b0ddb171f2619f2e2084bf3de358d9a19d9aec0620b26c3ccc",
+    "tools/stage_mobile.py": "e109a0aa7519d44d0e9aef1fbbea3ba9727281411230a1844a4bf475cc6084bd",
+    "release/win_x64/xlpm.exe": "1a9d7cd98b3ff8771c9bc95b4caeb75dcef140b1e1ec8ff10626029c895fbc0b",
+    "release/win_x64/toolchains/apk/build_android_apk.py": "2f0821a3a2ac2c1f4bbf418794e7f5be6deb0224d652556a3824eaf5e608aa70",
+    "release/win_x64/toolchains/apk/mobile-v1/classes.dex": "97ba6b23dae7bbe8bdff602efb69979ac595f96e0c014e6629f06d8c2d956863"
+  },
+  "checks": {
+    "android_arm64": {
+      "report": "8b35fd65899090fa4c18455fde317b8e6b3b47811a75a8194ebdbb72802bbd87",
+      "tested": {
+        "add.log": "5653ef7d26b1e3d5baf189f9739eeabfcc428050af757902d047ec520c855199",
+        "app.xlp.lock.json": "5653ef7d26b1e3d5baf189f9739eeabfcc428050af757902d047ec520c855199",
+        "project.log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "restore.log": "5653ef7d26b1e3d5baf189f9739eeabfcc428050af757902d047ec520c855199"
+      }
+    },
+    "linux_x64": {
+      "report": "619b135f6bd133f56291917b585d1a3a1cc52a900afde0df9dea662014b38e7d",
+      "tested": {
+        "add.log": "dde0770241cc9bcea414b3ba99d27f8da391eec348e9488eece90add108715fa",
+        "app.xlp.lock.json": "dde0770241cc9bcea414b3ba99d27f8da391eec348e9488eece90add108715fa",
+        "project.log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "resources": "5b554c53bb46bbf5a58d10cf3bf271e77641aaf17bbfe1563bcbac955253e7f7",
+        "resources-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "resources.json": "af9735aa28fe03e93c18e9f3c784188cdbe2e55cf43450c389f682d63f618639",
+        "restore.log": "dde0770241cc9bcea414b3ba99d27f8da391eec348e9488eece90add108715fa",
+        "smoke": "7dd18986c4fda3358888e3f6b6d6d50e0c1868598d6c276aff706564eaee0614",
+        "smoke-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "smoke.json": "18c7601347ad935a7e44d72e04eb5494223a0d4ab3771f2d50a01dd2437e7d09"
+      }
+    },
+    "win_x64": {
+      "report": "175d6c1b47f0a7a67c38ee0654d08099a4bf5894246413ec905c0cba781b15ef",
+      "tested": {
+        "add.log": "328efd999132fd33718fbf9989d3a8d0fa42406c10afe80fc810a182bcf3fba0",
+        "app.xlp.lock.json": "328efd999132fd33718fbf9989d3a8d0fa42406c10afe80fc810a182bcf3fba0",
+        "project.log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "resources-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "resources-run.log": "839ee570371e6c2c5d6eaf648a255569a5daed5d732ba6e85195f158fd9fa9ac",
+        "resources.exe": "73f71d846feaf8bbef7bb573b84a338923b3f9ca7f1b8d1f122cbac90afc2cb7",
+        "resources.json": "7e6113e64b0061cde08d21b0ae273e1e84df7532bccabb848f7aed32d7a6a689",
+        "restore.log": "328efd999132fd33718fbf9989d3a8d0fa42406c10afe80fc810a182bcf3fba0",
+        "smoke-build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "smoke-run.log": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6",
+        "smoke.exe": "76e49f60ed390b690ff05c07d6b17a59aeccfacc4fda4916a935cab8d2f73d5b",
+        "smoke.json": "4075fa25fbb8c6d39f7b55a0019080d0fb746f29ace868420b5d1111cd125d64",
+        "tcc.log": "fa31689dcf714df3547c181ecbdeb3ef14d2f34c727f9f8e597f86f3553b91f6"
+      }
+    },
+    "assets": {
+      "report": "1e7f9387c7e8006ad4a6e915062a73c06f548e526f77c741ac0029fef3b189c0",
+      "tested": {
+        "assets.apk": "f4cec95962643470afdde53ede8b36def16aa202007719c160491370af07ea38",
+        "build.log": "10a53cd76df61b998eae82b91b52c9811caad0a6d134dd447ca928a76d4d02ba",
+        "manifest.log": "787e6ac6df4194891be233ed4adfe3fa06479fa56c6034bf41e474670d0c8a33"
+      }
+    },
+    "picker": {
+      "report": "0d45bc356a224e1825508878d22d35668070ed6e0205aa5a082e8938db6cae98",
+      "tested": {
+        "build.log": "143a35376732ce8f26ab9a07396fb8af0bbb40928c58a59fe5297c1f7573fe74",
+        "manifest.log": "de493ad089bf6d16e4d8cde549eeec230fc95395d6053413de4f14c5a64d64b2",
+        "picker.apk": "83b35200eb69793ff6a0f465dc82b55a401ecdf6da80e4ebdfd6aeb6f979fae1"
+      }
+    }
+  },
+  "batch": {
+    "seconds": 224.532,
+    "exit": 0,
+    "log": "52c39c8553deb814f73b851939cfd6bb3e77a412505a75cb6a2888d80a1645b9"
+  },
+  "unit": {
+    "seconds": 4.797,
+    "exit": 0,
+    "log": "71748d1a1e3bc60d3b5d0d3ef50c20c52fe953daab025bb52ddb2ab899c39a76"
+  },
+  "timeoutProbe": {
+    "seconds": 16.343,
+    "exit": 0,
+    "log": "7f052be220ad1e70df1d053a246a3175a7715998cf1d44b7aedb98f57acf07c9"
+  },
+  "cleanup": "One private cache and temporary tree per case. After completion only five JSON reports remained. A separate Windows child process kept a file open until its parent timed out. The lock was released and the directory removed.",
+  "initialFailures": {
+    "mobile-batch": {
+      "seconds": 616.0,
+      "exit": 1,
+      "log": "63d1e29552c29ec0efccb8ca9258fbeb5f8046854becffb0826d49d38c749fed"
+    },
+    "sdk-android_arm64": {
+      "seconds": 662.531,
+      "exit": 1,
+      "log": "4c574d969b21637bbad738e81bec762afdaaa154afddeeb91f508b4cb5484c4f"
+    }
+  },
+  "retries": "An earlier add and a Linux check timed out. Offline add, locked restore and check subsequently passed for all three SDK targets, with matching lock digests on repeat runs. The verifier defaults GOMAXPROCS to 2 when unset. The cause of the stalls was not established.",
+  "scope": "Windows JIT and both standalone programs. Linux x64 binary format and build plans. Earlier ELF runtime results are separate. Android arm64 offline project check plus API 24 asset and document picker packages, v2/v3 signatures, manifest, native entry, DEX and Unicode asset inventory.",
+  "limits": "No Android device or emulator, no assertion of byte-for-byte identical APK or executable rebuilds. Only the five named cases were selected."
+}

@@ -604,6 +604,12 @@ Windows 安装版检查 8 个库和本地夹具共 24 项。10 个正常用例�
 
 脚本使用系统临时目录，每个用例结束即删除编译中间文件和可选的类型化 IR。3 个模拟检查覆盖逐项清理、缺少诊断以及写入中断。安装版实测后工作目录为空。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-constructor-workspaces-20261229.json)
 
+### Mobile 包管理和打包验收
+
+三个 SDK 目标均通过离线添加、锁定恢复和项目检查，重复运行的锁文件摘要相同。Windows 实跑两个独立程序，Linux x64 复核交叉编译和二进制格式。Android arm64 的资源与文档选择 APK 均通过 v2、v3 签名、清单、原生入口和 DEX 检查，中文资源内容及索引一致。未实测 Android 设备。
+
+早期加包和 Linux 项目检查分别超时一次，原因未确定。脚本按检查项隔离缓存和临时文件，五项同批复验通过，仅留下 JSON 摘要。7 个回归测试通过，另用持有文件的子进程验证了 Windows 超时清理。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-mobile-acceptance-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -686,7 +692,7 @@ Windows 安装版检查 8 个库和本地夹具共 24 项。10 个正常用例�
 | `crc32` | CRC32 校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 原生与中央用例通过，公开示例源码通过，安装版退出仍异常 |
 | `dns` | 系统地址解析、DNS 名称编码 | 本机解析与名称工具可用，完整 DNS 报文客户端、缓存和 IDNA 不在范围内。 | 修复连续根点和最长名称，56,150 项对照无差异。Windows 双工具通过，Linux 独立编译放宽时限复跑通过，Android ARM64 仅编译链接。 |
 | `md5` | MD5 兼容校验 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 原生与中央用例通过，公开示例源码通过，安装版退出仍异常 |
-| `mobile` | 移动宿主与资源访问 | Windows、Linux 有运行记录，Android 有构建和打包记录，真机生命周期待验。 | 完整校验资源名。Windows 两版、Linux x64 交叉编译程序和桌面 JVM 通过。旧 Linux SDK 的即时执行及 Android 真机待验。 |
+| `mobile` | 移动宿主与资源访问 | Windows、Linux 有运行记录，Android 有构建和打包记录，真机生命周期待验。 | 完整校验资源名。Windows、Linux 交叉编译程序、桌面 JVM、三目标离线恢复和两个 APK 通过。旧 Linux SDK 即时执行和真机待验。 |
 | `murmur3` | MurmurHash3 | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 37 项通过，含 23 项接口原型，Linux 待验 |
 | `sha3` | SHA-3 与 SHAKE | 曾列入冻结候选。本次核心样例在两种运行方式下通过。 | Windows 原生与公开示例通过，M3 源码通过，安装版未拒绝私有调用 |
 | `xregex` | 正则表达式匹配与替换 | 遵守匹配器并发使用限制。 | Windows 37 项通过，含分配失败及 50 项原型，Linux 待验 |

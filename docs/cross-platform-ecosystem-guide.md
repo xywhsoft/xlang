@@ -394,10 +394,10 @@ $apk = ".\release\win_x64\toolchains\apk\build.cmd"
 python tools/stage_mobile.py --output build/mobile-overlay
 python tools/test_eco_android.py
 python tools/check_mobile_activity.py
-python tools/check_mobile.py --vm build/dap/linux --output build/mobile-acceptance
+python tools/check_mobile.py --vm build/dap/linux --output reports/mobile-acceptance
 ```
 
-`check_mobile_activity.py` 在桌面 JVM 上运行实际 Activity 类和 JNI 桥，替换 Android 框架调用。`check_mobile.py` 使用已安装 SDK 创建三目标锁文件、离线恢复、执行 Windows 和 Linux 样例并生成四个 APK。没有 Linux 测试镜像时省略 `--vm`。设备验收还应覆盖首次授权、拒绝、取消、选择本地与云端文档、后台恢复、旋转及重建。
+`check_mobile_activity.py` 在桌面 JVM 上运行实际 Activity 类和 JNI 桥，替换 Android 框架调用。`check_mobile.py` 使用已安装 SDK 创建三目标锁文件、离线恢复、执行 Windows 和 Linux 样例并生成四个 APK。没有 Linux 测试镜像时省略 `--vm`。可重复指定 `--case`，例如 `--case android_arm64 --case assets` 只检查 Android 包依赖和资源打包。每项检查使用独立的临时目录和缓存，结束即删除，包括生成的 APK。请为 `--output` 指定新目录，成功的检查只保留各自的 JSON 摘要。设备验收还应覆盖首次授权、拒绝、取消、选择本地与云端文档、后台恢复、旋转及重建。
 
 ### 接入 C 宿主
 
