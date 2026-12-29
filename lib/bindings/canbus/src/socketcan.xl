@@ -1,0 +1,82 @@
+extern "xlcan_available" @header("xl_canbus.h") @no_raise func localAvailable() as c_int
+extern "xlcan_open" @header("xl_canbus.h") @no_raise @c_outputs(-1,2) func localOpen(string name, c_int fdMode) as (c_int,point)
+extern "xlcan_close" @header("xl_canbus.h") @no_raise func localClose(point handle)
+extern "xlcan_filter" @header("xl_canbus.h") @no_raise func localFilter(point handle, c_int id, c_int extended, c_int mask) as c_int
+extern "xlcan_send" @header("xl_canbus.h") @no_raise @c_span(6,"const char*","size_t") func localSend(point handle, c_int timeout, c_int id, c_int extended, c_int fd, c_int flags, bytes data) as c_int
+extern "xlcan_receive" @header("xl_canbus.h") @no_raise @c_outputs(-1,2,3,4,5,6) func localReceive(point handle, c_int timeout) as (c_int,c_int,c_int,c_int,c_int,int64)
+extern "xlcan_payload" @header("xl_canbus.h") @no_raise @c_result("bytes_view") func localPayload(point handle) as bytes
+
+export func hasSocketCAN() as bool
+    return int(localAvailable()) == 1
+end
+
+func localCheck(int status, string operation)
+    if status < 0 then throw IOError "SocketCAN " + operation + " failed, errno " + string(0-status) end
+end
+
+// Direct access to a preconfigured Linux network interface. No socketcand is needed.
+export class SocketCAN
+    private point handle
+    private int timeout
+    private bool acceptsFD
+
+    create(string bus, bool fd=false, int timeoutMs=5000)
+        checkInterface(bus)
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Invalid SocketCAN timeout" end
+        if not hasSocketCAN() then throw RuntimeError "SocketCAN is unavailable on this target" end
+        auto status, opened = localOpen(bus,c_int(fd))
+        localCheck(int(status),"open")
+        self.handle = opened
+        self.timeout = timeoutMs
+        self.acceptsFD = fd
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        localClose(old)
+    end
+
+    private func requireOpen() as point
+        if self.handle == null then throw RuntimeError "SocketCAN is closed" end
+        return self.handle
+    end
+
+    // A mask bit of 1 requires equality. Standard and extended IDs are distinct.
+    func setFilter(int id, bool extended=false, int mask=-1)
+        point bus = self.requireOpen()
+        int maximum = 0x7ff
+        if extended then maximum = 0x1fffffff end
+        if id < 0 or id > maximum or mask < -1 or mask > maximum then throw ValueError "Invalid CAN filter" end
+        if mask == -1 then mask = maximum end
+        localCheck(int(localFilter(bus,c_int(id),c_int(extended),c_int(mask))),"filter")
+    end
+
+    func clearFilter()
+        localCheck(int(localFilter(self.requireOpen(),c_int(-1),c_int(0),c_int(0))),"clear filter")
+    end
+
+    func send(Frame frame)
+        point bus = self.requireOpen()
+        checkFrame(frame.id,frame.extended,frame.data.length,frame.fd,frame.flags)
+        if frame.fd and not self.acceptsFD then throw ValueError "CAN FD is not enabled" end
+        int status = int(localSend(bus,c_int(self.timeout),c_int(frame.id),c_int(frame.extended),
+                                   c_int(frame.fd),c_int(frame.flags),frame.data))
+        localCheck(status,"send")
+        if status == 0 then throw TimeoutError "SocketCAN send timed out" end
+    end
+
+    func receive() as Frame
+        point bus = self.requireOpen()
+        auto status, id, extended, fd, flags, timestamp = localReceive(bus,c_int(self.timeout))
+        localCheck(int(status),"receive")
+        if int(status) == 0 then throw TimeoutError "SocketCAN receive timed out" end
+        auto frame = Frame(int(id),localPayload(bus),int(extended) != 0,int(fd) != 0,int(flags))
+        frame.timestampUs = int(timestamp)
+        return frame
+    end
+end

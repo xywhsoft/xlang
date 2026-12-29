@@ -1,7 +1,7 @@
 {
   "format": "xlang-package-1",
   "name": "canbus",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
@@ -9,9 +9,15 @@
     "xlSources": [
       "src/frame.xl",
       "src/protocol.xl",
-      "src/client.xl"
+      "src/client.xl",
+      "src/socketcan.xl"
     ],
-    "cSources": []
+    "cSources": [
+      "native/socketcan.c"
+    ],
+    "includeDirs": [
+      "include"
+    ]
   },
   "links": [],
   "loadlibs": [],

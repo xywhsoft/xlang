@@ -11,6 +11,40 @@ from core_nsq_linux import SCENARIOS, read_stats
 from check_pkg_math_extlib import expected, prepare_inputs, samples
 
 
+class SocketCANTests(unittest.TestCase):
+    def test_direct_examples_run_before_the_guest_gateway(self):
+        from check_ml_extlibs import ROOT
+        with tempfile.TemporaryDirectory() as folder:
+            items = list(cases(ROOT / "lib/bindings/canbus", Path(folder)))
+        names = [p.name for p, _, _ in items]
+        self.assertEqual(names[:2], ["loopback.xl", "socketcan.xl"])
+        self.assertNotIn("stream.xl", names)
+        self.assertEqual([(p.name, args) for p, _, args in items if args],
+                         [("demo.xl", " 29536"), ("virtual.xl", " 29536")])
+        self.assertEqual(items[0][1], "000102ff\n")
+
+    def test_exact_independent_bus_traffic_and_phase_order(self):
+        from core_canbus_linux import traffic
+        payload = "00FF102030405060" * 8
+        common = ["123#00AB7FFF", "456#FE00CAFE", "00000123#", "00000456#", "7FF#FF00010203040506",
+                  "1FFFFFFF#0102030405060708", "00000012##5" + payload, "012##5" + payload]
+        direct = ["321#000102FF", *common, "0000012A#41", "130#42", "125#43", "125#44",
+                  "00000125#45", "000##4", "000#46", "701#47"]
+        report = ["OBSERVED " + x for x in direct] + ["SOCKETCAND-START"]
+        report += ["OBSERVED " + x for x in common] + ["VCAN-END"]
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "serial.log"
+            log.write_text("\n".join(report), encoding="ascii")
+            self.assertEqual(traffic(log), {"socketCAN": direct, "socketcand": common})
+            for bad in (report[1:], report[:-1], report + report, report + ["OBSERVED 000#"],
+                        report[:4] + ["OBSERVED 123#"] + report[5:],
+                        report[:1] + ["OBSERVED bad"] + report[1:],
+                        [report[1], report[0], *report[2:]]):
+                log.write_text("\n".join(bad), encoding="ascii")
+                with self.assertRaises(ValueError):
+                    traffic(log)
+
+
 class PrometheusReferenceTests(unittest.TestCase):
     def test_http_comparisons_and_window_oracle(self):
         from core_prometheus_linux import command, inputs

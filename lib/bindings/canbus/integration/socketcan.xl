@@ -1,0 +1,116 @@
+import canbus
+
+func expectTimeout(canbus.SocketCAN local)
+    try
+        local.receive()
+        assert false, "expected an empty receive queue"
+    catch TimeoutError problem
+    end
+end
+
+func badFilter(canbus.SocketCAN local, int id, bool extended, int mask)
+    try
+        local.setFilter(id,extended,mask)
+        assert false, "invalid filter"
+    catch ValueError problem
+    end
+end
+
+func rejectSend(canbus.SocketCAN local, canbus.Frame frame)
+    try
+        local.send(frame)
+        assert false, "invalid or unsupported frame"
+    catch ValueError problem
+    end
+end
+
+assert canbus.hasSocketCAN()
+for name in ["lo","vcan1"]
+    try
+        auto wrong = canbus.SocketCAN(name,fd=true)
+        wrong.close()
+        assert false, "not an FD interface"
+    catch IOError problem
+    end
+end
+auto zero = canbus.SocketCAN("vcan1",timeoutMs=0)
+expectTimeout(zero)
+zero.close()
+zero.close()
+try
+    zero.clearFilter()
+    assert false
+catch RuntimeError problem
+end
+
+// The peer uses candump and cansend, independent of the binding.
+auto bus = canbus.SocketCAN("vcan0",fd=true)
+try
+    bus.send(canbus.Frame(0x123,codec.hexDecode("00ab7fff")))
+    auto reply = bus.receive()
+    assert reply.id == 0x456 and not reply.extended and not reply.fd and reply.flags == 0
+    assert reply.data == codec.hexDecode("fe00cafe") and reply.timestampUs > 0
+    bus.send(canbus.Frame(0x123,b"",true))
+    auto empty = bus.receive()
+    assert empty.id == 0x456 and empty.extended and not empty.fd and empty.data.length == 0
+    bus.send(canbus.Frame(0x7ff,codec.hexDecode("ff00010203040506")))
+    auto full = bus.receive()
+    assert full.pack() == "9fffffff080102030405060708"
+    bytes block = codec.hexDecode(string.repeat("00ff102030405060",8))
+    bus.send(canbus.Frame(0x12,block,true,true,1))
+    auto fast = bus.receive()
+    assert fast.id == 0x12 and fast.fd and not fast.extended and fast.flags == 1
+    assert fast.data == block and fast.timestampUs >= reply.timestampUs
+    assert reply.data == codec.hexDecode("fe00cafe")
+
+    auto classic = canbus.SocketCAN("vcan0",timeoutMs=80)
+    try
+        expectTimeout(classic)
+        rejectSend(classic,canbus.Frame(1,b"",fd=true))
+        auto altered = canbus.Frame(7,b"x")
+        altered.id = 0x80000001
+        rejectSend(bus,altered)
+        altered.id = 7
+        altered.flags = 1
+        rejectSend(bus,altered)
+        badFilter(classic,-1,false,0)
+        badFilter(classic,2048,false,0)
+        badFilter(classic,0,false,2048)
+        badFilter(classic,1,true,-2)
+        badFilter(classic,1,true,0x20000000)
+        // The masked standard range must reject both an extended ID and an adjacent range.
+        classic.setFilter(0x12b,mask=0x7f0)
+        bus.send(canbus.Frame(0x12a,b"A",extended=true))
+        bus.send(canbus.Frame(0x130,b"B"))
+        bus.send(canbus.Frame(0x125,b"C"))
+        auto rangeHit = classic.receive()
+        assert rangeHit.id == 0x125 and not rangeHit.extended and rangeHit.data == b"C"
+        classic.setFilter(0x125,extended=true)
+        bus.send(canbus.Frame(0x125,b"D"))
+        bus.send(canbus.Frame(0x125,b"E",extended=true))
+        auto exact = classic.receive()
+        assert exact.extended and exact.data == b"E"
+        classic.clearFilter()
+        bus.send(canbus.Frame(0,b"",fd=true))
+        bus.send(canbus.Frame(0,b"F"))
+        auto last = classic.receive()
+        assert not last.fd and last.id == 0 and last.data == b"F"
+        expectTimeout(classic)
+        classic.send(canbus.Frame(0x701,b"G"))
+        assert bus.receive().data == b"G"
+    finally
+        classic.close()
+    end
+finally
+    bus.close()
+end
+try
+    bus.receive()
+    assert false
+catch RuntimeError problem
+end
+try
+    bus.send(canbus.Frame(1,b""))
+    assert false
+catch RuntimeError problem
+end

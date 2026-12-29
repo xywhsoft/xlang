@@ -1,5 +1,6 @@
 """Exercise classic CAN and CAN FD through socketcand on a private Linux vcan interface."""
 import argparse
+import hashlib
 from contextlib import contextmanager
 import json
 from pathlib import Path
@@ -35,7 +36,18 @@ SOURCES = {
              "e4cf705c26102d08006d709bfc7b632c7664b8cdc19b853aade1edc35f573d23"),
 }
 FD = "00FF102030405060" * 8
-INIT = f"""#!/bin/sh
+ECHO = f"""/candump -L vcan0 | while read stamp iface frame; do
+    echo "OBSERVED $frame"
+    case "$frame" in
+        '123#00AB7FFF') /cansend vcan0 '456#FE00CAFE' ;;
+        '00000123#') /cansend vcan0 '00000456#' ;;
+        '7FF#FF00010203040506') /cansend vcan0 '1FFFFFFF#0102030405060708' ;;
+        '00000012##1{FD}'|'00000012##5{FD}') /cansend vcan0 '012##1{FD}' ;;
+    esac
+done &
+sleep 1
+"""
+INIT = """#!/bin/sh
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 [ -e /lib64 ] || ln -s /lib /lib64
 mount -t proc proc /proc
@@ -49,17 +61,7 @@ ifconfig eth0 10.0.2.15 netmask 255.255.255.0 up
 /busybox ip link add vcan0 type vcan
 /busybox ip link set vcan0 mtu 72
 ifconfig vcan0 up
-/candump -L vcan0 | while read stamp iface frame; do
-    echo "OBSERVED $frame"
-    case "$frame" in
-        '123#00AB7FFF') /cansend vcan0 '456#FE00CAFE' ;;
-        '00000123#') /cansend vcan0 '00000456#' ;;
-        '7FF#FF00010203040506') /cansend vcan0 '1FFFFFFF#0102030405060708' ;;
-        '00000012##1{FD}'|'00000012##5{FD}') /cansend vcan0 '012##1{FD}' ;;
-    esac
-done &
-sleep 1
-echo VCAN-INIT
+""" + ECHO + """echo VCAN-INIT
 exec /socketcand -n -i vcan0 -v
 """
 
@@ -97,11 +99,13 @@ def deb_files(path, names):
     return files
 
 
-def fixture(work, args):
-    paths = {name: obtain(work.parent / "downloads", name, *spec, args.fetch) for name, spec in SOURCES.items()}
-    files = deb_files(paths[KERNEL], {"e1000.ko", "can.ko", "can-dev.ko", "can-bcm.ko", "can-raw.ko",
-                                     "vcan.ko", "vmlinuz-6.1.0-50-amd64"})
-    boot, qemu, info = guest_kernel(work, args, files.pop("vmlinuz-6.1.0-50-amd64"))
+def device_files(work, fetch, *, ethernet):
+    paths = {name: obtain(work.parent / "downloads", name, *spec, fetch) for name, spec in SOURCES.items()}
+    modules = {"can.ko", "can-dev.ko", "can-bcm.ko", "can-raw.ko", "vcan.ko", "vmlinuz-6.1.0-50-amd64"}
+    if ethernet:
+        modules.add("e1000.ko")
+    files = deb_files(paths[KERNEL], modules)
+    kernel = files.pop("vmlinuz-6.1.0-50-amd64")
     files.update(deb_files(paths[BUSYBOX], {"busybox"}))
     files.update(deb_files(paths[UTILS], {"candump", "cansend"}))
     with zipfile.ZipFile(paths[SERVER]) as package:
@@ -115,11 +119,18 @@ def fixture(work, args):
     subprocess.run([CLANG, "--target=x86_64-linux-gnu", f"--sysroot={SYSROOT}", "-fuse-ld=lld", "-O2",
                     "-pthread", "-I.", "-Iinclude", "-o", "fixture", *(f"src/{x}.c" for x in units)],
                    cwd=source, check=True, timeout=120)
-    files.update({"test-init": INIT.encode("ascii"), "socketcand": (source / "fixture").read_bytes()})
+    files["socketcand"] = (source / "fixture").read_bytes()
+    return kernel, files
+
+
+def fixture(work, args):
+    kernel, files = device_files(work, args.fetch, ethernet=True)
+    boot, qemu, info = guest_kernel(work, args, kernel)
+    files["test-init"] = INIT.encode("ascii")
     initrd(work, files, boot)
     info["socketcandRevision"] = REVISION
     info["inputs"] = {name: spec[1] for name, spec in SOURCES.items()}
-    info["socketcandSha256"] = sha(source / "fixture")
+    info["socketcandSha256"] = hashlib.sha256(files["socketcand"]).hexdigest()
     return qemu, boot, info
 
 

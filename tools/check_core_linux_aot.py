@@ -45,8 +45,18 @@ def stage(work, name):
 
 
 def cases(package, work):
+    if package.name == "canbus":
+        # Both of these require direct kernel sockets. Run before starting socketcand.
+        yield package / "integration/loopback.xl", "000102ff\n", ""
+        yield package / "integration/socketcan.xl", "", ""
     for source, expected in fixtures(package, work):
         args = ""
+        if package.name == "canbus":
+            if source.name == "stream.xl":
+                # This case needs the independent Python peer on the Windows host.
+                continue
+            if source.name in ("demo.xl", "virtual.xl"):
+                args = " 29536"
         if package.name == "ntp":
             from core_ntp_linux import ARGUMENTS
             args = ARGUMENTS.get(source.name, "")
@@ -108,6 +118,10 @@ def prepare(work, package, fetch):
     tests, files, script = [], {}, [INIT]
     reference = None
     env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
+    if package.name == "canbus":
+        from core_canbus_linux import START, GATEWAY, STOP, inputs
+        reference = inputs(work, files, fetch)
+        script.append(START)
     if package.name == "ntp":
         from core_ntp_linux import AFTER, BEFORE, START, inputs
         reference = inputs(work, files)
@@ -157,6 +171,8 @@ def prepare(work, package, fetch):
         # Compare raw stdout in the guest. Serial-console newline conversion must
         # not turn failed output checks into successful ones.
         loopback = package.name == "ntp" and source.name == "loopback.xl"
+        if package.name == "canbus" and source.name == "demo.xl":
+            script.append(GATEWAY)
         if loopback:
             script.append(BEFORE)
         if package.name == "prometheus":
@@ -187,6 +203,8 @@ def prepare(work, package, fetch):
         tests.append({"source": source.relative_to(base).as_posix(), "sha256": sha(source),
                       "elfSha256": sha(target), "stdoutSha256": hashlib.sha256(expected.encode()).hexdigest()})
         print(f"BUILT {source.name}", flush=True)
+    if package.name == "canbus":
+        script.append(STOP)
     if package.name == "nsq":
         from core_nsq_linux import STOP
         script.append(STOP)
@@ -231,7 +249,7 @@ def math_reference(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq", "pptx", "prometheus", "ntp"))
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq", "pptx", "prometheus", "ntp", "canbus"))
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--fetch", action="store_true", help="Fetch pinned verification inputs for pcap, nsq, ntp or pptx")
     parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
@@ -287,6 +305,9 @@ def verify_linux(args, work):
         "check_core_extlibs.py", "check_ml_extlibs.py",
         "core_linux_guest.py", "core_device_guest.py")}
     builders["check_core_linux_aot.py"] = sha(Path(__file__))
+    if args.name == "canbus":
+        for name in ("core_canbus_linux.py", "check_canbus_extlib.py"):
+            builders[name] = sha(ROOT / "tools" / name)
     if args.name == "ntp":
         for name in ("core_ntp_linux.py", "fixtures/ntp_peer.c", "check_ntp_extlib.py", "check_canbus_extlib.py"):
             builders[name] = sha(ROOT / "tools" / name)
@@ -324,7 +345,12 @@ def verify_linux(args, work):
         if tree(copied) != runtime[name]:
             raise ValueError(f"{name} runtime sources changed during staging")
     tests, files, reference = prepare(work, package, args.fetch)
+    if args.name == "canbus":
+        from core_canbus_linux import kernel_metadata, traffic
+        kernel_metadata(work, guest)
     log_hash = run(work, qemu, tests, files)
+    if args.name == "canbus":
+        reference["observed"] = traffic(work / "serial.log")
     if args.name == "pptx":
         from core_pptx_linux import verify_files
         reference = verify_files(work, args.fetch)
@@ -348,6 +374,10 @@ def verify_linux(args, work):
               "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output"]}
     if reference:
         report["reference"] = reference
+    if args.name == "canbus":
+        report["checks"].extend(["direct Linux SocketCAN on vcan0 and vcan1 before starting socketcand",
+                                 "classic and CAN FD data, masked and exact ID filters, receive timeout recovery",
+                                 "candump and cansend: 17 direct frames and 8 via socketcand on guest loopback"])
     if args.name == "vectordb":
         report["checks"].append("72 dot products vs Python fsum and 96 cosines vs 80-digit Decimal")
     if args.name == "embeddings":

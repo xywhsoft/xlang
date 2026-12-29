@@ -1,0 +1,31 @@
+import canbus
+
+func badRequest(string name, int timeout)
+    try
+        auto bus = canbus.SocketCAN(name,timeoutMs=timeout)
+        bus.close()
+        assert false, "invalid SocketCAN parameters"
+    catch ValueError problem
+    end
+end
+
+for name in [".","..","","can 0","can0/0","can0\0other","abcdefghijklmnop"]
+    badRequest(name,10)
+end
+badRequest("vcan0",-1)
+badRequest("vcan0",2147483648)
+if canbus.hasSocketCAN()
+    try
+        auto missing = canbus.SocketCAN("xl_no_bus_9732")
+        missing.close()
+        assert false, "unexpected interface"
+    catch IOError problem
+    end
+else
+    try
+        auto unsupported = canbus.SocketCAN("vcan0")
+        unsupported.close()
+        assert false, "expected an unavailable Linux backend"
+    catch RuntimeError problem
+    end
+end

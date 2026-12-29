@@ -1,0 +1,19 @@
+import canbus
+
+// Only for a preconfigured isolated virtual interface. No gateway is running.
+auto listener = canbus.SocketCAN("vcan0",fd=true)
+try
+    listener.setFilter(0x321)
+    auto writer = canbus.SocketCAN("vcan0",fd=true)
+    try
+        writer.send(canbus.Frame(0x321,b"\x00\x01\x02\xff"))
+        auto copy = listener.receive()
+        assert copy.id == 0x321 and not copy.fd and not copy.extended
+        assert copy.timestampUs > 0
+        println(codec.hexEncode(copy.data))
+    finally
+        writer.close()
+    end
+finally
+    listener.close()
+end

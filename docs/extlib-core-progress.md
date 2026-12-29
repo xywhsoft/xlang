@@ -156,7 +156,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
 - Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接、订单耗时和设备时间校准九个跨库范例均通过 JIT 与独立程序验证。
-- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 114 个入口。另有 50 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- Linux x64 的隔离虚拟机已验证 `canbus`、`dataframe`、`embeddings`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 123 个入口。另有 49 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
 | 包 | 可运行范例 |
@@ -579,6 +579,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 [gpio 2.0.0](../lib/bindings/gpio/README.md) 提供 Linux GPIO 字符设备 v2 接口，支持独占申请、输入输出、初始值、低有效、偏置和边沿等待。保留 1.x 模拟器，设备不可用时明确报错。运行 `python -B tools/check_gpio_extlib.py --work C:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [6 个入口](../dev/release-materials/provenance/core-hardware-gpio-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT，覆盖原有模拟器、非法参数和不支持的平台。另用 Linux x64 AOT 在 Fedora 内核 gpio-sim 虚拟芯片上验证设备接口，独立脚本观测低有效输出、改变上拉和下拉并触发双边沿，检查超时、线路冲突和释放重用。两次源码归档一致。真实板卡、Linux 本机 JIT 和其他架构仍待验证。
+
+[canbus 2.1.0](../lib/bindings/canbus/README.md) 新增 Linux 原生 SocketCAN，可直接收发经典 CAN 和 CAN FD，支持按标识符宽度和掩码过滤、内核接收时间戳、非阻塞轮询和超时。保留 socketcand 客户端和原有帧接口。[Windows x64 的 8 个入口](../dev/release-materials/provenance/core-hardware-canbus-socketcan-win-x64-20261230.json)覆盖网关、流式收发及错误路径。[Linux x64 的 9 个入口](../dev/release-materials/provenance/core-hardware-canbus-socketcan-linux-x64-20261230.json)使用两条隔离的虚拟 CAN 总线，由独立工具核对 17 帧直连流量和 8 帧网关流量。尚未验证物理收发器和实车总线。
 
 [canbus 2.0.0](../lib/bindings/canbus/README.md) 通过 socketcand 收发经典 CAN 和 CAN FD 数据帧，保留 1.x 十六进制帧接口。运行 `python -B tools/check_canbus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 

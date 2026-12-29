@@ -7,6 +7,10 @@ end
 func checkBus(string host, int port, string bus, int timeoutMs)
     if host == "" or string.contains(host,"\0") or port < 1 or port > 65535 then throw ValueError "Invalid socketcand endpoint" end
     if timeoutMs < 1 or timeoutMs > 2147483647 then throw ValueError "Invalid CAN timeout" end
+    checkInterface(bus)
+end
+
+func checkInterface(string bus)
     if bus == "" or bus == "." or bus == ".." or string.byteLen(bus) > 15 then throw ValueError "Invalid CAN interface" end
     for c in string.bytes(bus)
         if c == 45 or c == 46 or c == 95 or (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) then continue end

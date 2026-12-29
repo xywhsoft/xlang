@@ -1,0 +1,161 @@
+{
+  "name": "canbus",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/demo.xl": "35b901c1f539c339e935132d55eabf0a6475f429d300c64f7ce6f16bd8a1edc3",
+    "include/xl_canbus.h": "7d71f04d5773b5e3cb15fa7bca6be149538331826f15ec1d9e2d185d90f1862c",
+    "integration/loopback.xl": "24d4c02026f374de6660568b2dfcd099a70746c7b882c7abc8316da818644ce3",
+    "integration/socketcan.xl": "355aa6f540d4d6f160b318b13ba3487b73afc190182dc3035ef683725bfb0399",
+    "native/socketcan.c": "6aa37bea30ee3f7ea52c9361f5a3e9674b66162730983ac1612de09ec1d506f9",
+    "README.md": "c67d652ce8bed00b63a3ec12e2afa5edee5fa2bef9b22193d609c66e0971d7e7",
+    "src/client.xl": "93b6d7666ce3649dacd20ac8bf5d37b6042aff0ff0fc1d2aaa4e0abdccfc1add",
+    "src/frame.xl": "4749265d1ca54a5af76dd80ea9bb38a4aed26606a21f562a2f082befe47d4615",
+    "src/protocol.xl": "12ba590616272945d070a59e7519c561d02668795101cd0d3a0bdf947d20e7d1",
+    "src/socketcan.xl": "623ad2f347e9e5bfee154aff864494e410bccd96c4c2d8ca925b70550c3b0953",
+    "test/errors.xl": "529cd361dbd712bc2d1a684e5b622e4bc7068a8321ad0a088452ba1d837cf954",
+    "test/socket_errors.xl": "caf7fefd60362672372750c814383475921b1c847527f2deaeca57cbcd5eb3f3",
+    "test/stream.xl": "e2607f9a8dc5aa809e21355f6b8d7bb5474056f844c76edd65c832a403722dc8",
+    "test/virtual.xl": "a776579ad4d86abb131e8353b323b93fbb6411517985aa765d4a7d548fcb6985",
+    "xlang.package.json": "4b8317501ec67bd0cf0ceed3e1c8c4c7477fb96f082dd5bc0beb0b57b6ff3e9f"
+  },
+  "tests": [
+    {
+      "source": "extlibs/canbus/integration/loopback.xl",
+      "sha256": "24d4c02026f374de6660568b2dfcd099a70746c7b882c7abc8316da818644ce3",
+      "elfSha256": "a45c567f32faacf9ac9107de3b11ac919c35e9bc6dfdd71068b27a7d84bebfd8",
+      "stdoutSha256": "897c850b97e9220d5a3f86cd1cd3ef65f1df9130018ef3ab8862e8b5101c5091"
+    },
+    {
+      "source": "extlibs/canbus/integration/socketcan.xl",
+      "sha256": "355aa6f540d4d6f160b318b13ba3487b73afc190182dc3035ef683725bfb0399",
+      "elfSha256": "d42f4711af94d922788ac5b45ec3e3a1bdb7574b5bfe933f6909b4d0bc776ef1",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "test/cases/extlib_canbus.xl",
+      "sha256": "42350bc1d8b31d5eb516978420b8189f99585202e0be49d362ac1ec41adc4a03",
+      "elfSha256": "c4579d358dcd52a03d81461fb39687a53231cd5377aef823013a565351d5ab11",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/canbus/examples/demo.xl",
+      "sha256": "35b901c1f539c339e935132d55eabf0a6475f429d300c64f7ce6f16bd8a1edc3",
+      "elfSha256": "e2250c7ce9fe5011da11d4a7a46e5f226be7af91387248e4f8b76651c290ec4d",
+      "stdoutSha256": "cd1964c630e92d99ddbcbfa7a116a6d7611a28f40e2aded8ab8a9c68456fb9e5"
+    },
+    {
+      "source": "extlibs/canbus/test/errors.xl",
+      "sha256": "529cd361dbd712bc2d1a684e5b622e4bc7068a8321ad0a088452ba1d837cf954",
+      "elfSha256": "eab91aa8e70f80cfd5297eb7a802f2a71955865bd18151aaea1bcd6471a75612",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/canbus/test/socket_errors.xl",
+      "sha256": "caf7fefd60362672372750c814383475921b1c847527f2deaeca57cbcd5eb3f3",
+      "elfSha256": "9a48beeb0df173031d6ee4d383c6a5c35d6bcdf5ba03f699767567bb123a9448",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/canbus/test/virtual.xl",
+      "sha256": "a776579ad4d86abb131e8353b323b93fbb6411517985aa765d4a7d548fcb6985",
+      "elfSha256": "eca5658d6d3d3ce202873c7be61e3f33bde0990b934bca92f1e98c1d8e89471a",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/canbus/01_round_trip_standard_fields.xl",
+      "sha256": "edc3a11aef5d48294eb9b60c4e3af2add96bf56948f776e776c26d95d2bfc03a",
+      "elfSha256": "4a7ea3c60fa459db66338e3c061d4c2637be5e337ed6874e40eda35d29f99238",
+      "stdoutSha256": "3a4c298fea825337b37780f93c8178a0792fb7ad15bd1aed1a0b5e569ebcbea5"
+    },
+    {
+      "source": "examples/learn/extlibs/canbus/02_compare_identifier_widths.xl",
+      "sha256": "72a60815746ba069b4098669332707356057ce92808636a1f402412c6bb2b3df",
+      "elfSha256": "d9fceb05a08cde1fa8a5c0f2c621a115d44bf1edb2474378b026621fde75b5fe",
+      "stdoutSha256": "77bce30ec79ea673981d8629373f5e09378f3548e4eb25371b805f1555298af8"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "653421d9774c0de27502ca010d572323b52a5d7141d067b9b04214bd24baca3a"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+    "kernelArchive": "linux-image-6.1.0-50-amd64-unsigned_6.1.176-1_amd64.deb",
+    "kernelArchiveSha256": "439422e41d2dbb840b60b81e3bf5e5955bfa56b7a8c268aec83c9ff882d421e6"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "check_ml_extlibs.py": "2328d7a98c3b5d3bb287e29b91e96da701f24ddf8962077845bf629fda5fbfbd",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "check_core_linux_aot.py": "f0abeb6dddef1c808e01e21bc0872239817c6d76fe030eb1e83377046dbb57f7",
+    "core_canbus_linux.py": "8492c20de8795068d6e324709c824d13027bdaf2558944ac989460c95fff7e36",
+    "check_canbus_extlib.py": "6aa2e05093d2dcf96a463687360e9355d2879c42bced1ad099d74c2b654ecfeb"
+  },
+  "serialSha256": "394f9090bb035beac314126c5386c06aa35a4046659eca54cc30e9f2e913a78f",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "direct Linux SocketCAN on vcan0 and vcan1 before starting socketcand",
+    "classic and CAN FD data, masked and exact ID filters, receive timeout recovery",
+    "candump and cansend: 17 direct frames and 8 via socketcand on guest loopback"
+  ],
+  "reference": {
+    "inputs": {
+      "linux-image-6.1.0-50-amd64-unsigned_6.1.176-1_amd64.deb": "439422e41d2dbb840b60b81e3bf5e5955bfa56b7a8c268aec83c9ff882d421e6",
+      "can-utils_2023.03-1_amd64.deb": "501b3c90f568ee8b888d0be7fe4666bc936fa0850c7e92e7f181fe02fedad8cd",
+      "busybox-static_1.35.0-4+deb12u1+b1_amd64.deb": "3d3fdbe91d4660c873e14b092c213fe81c1da6362daa236eb25d0171eb108744",
+      "socketcand-343fad6ff62fb3dd1275c4e33a08dc382c987020.zip": "e4cf705c26102d08006d709bfc7b632c7664b8cdc19b853aade1edc35f573d23"
+    },
+    "socketcandSha256": "da97066b817a9fa8b1f76a27a643c93ba93bd2da32438e0ecf77115a44246135",
+    "interfaces": {
+      "vcan0": 72,
+      "vcan1": 16
+    },
+    "observed": {
+      "socketCAN": [
+        "321#000102FF",
+        "123#00AB7FFF",
+        "456#FE00CAFE",
+        "00000123#",
+        "00000456#",
+        "7FF#FF00010203040506",
+        "1FFFFFFF#0102030405060708",
+        "00000012##500FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF102030405060",
+        "012##500FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF102030405060",
+        "0000012A#41",
+        "130#42",
+        "125#43",
+        "125#44",
+        "00000125#45",
+        "000##4",
+        "000#46",
+        "701#47"
+      ],
+      "socketcand": [
+        "123#00AB7FFF",
+        "456#FE00CAFE",
+        "00000123#",
+        "00000456#",
+        "7FF#FF00010203040506",
+        "1FFFFFFF#0102030405060708",
+        "00000012##500FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF102030405060",
+        "012##500FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF10203040506000FF102030405060"
+      ]
+    }
+  },
+  "scratchRemoved": true
+}
