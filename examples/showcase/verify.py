@@ -18,7 +18,8 @@ ROOT = HERE.parents[1]
 SDK = ROOT / "release/win_x64"
 XL = SDK / "xl.exe"
 APK = SDK / "toolchains/apk"
-NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens", "board", "photodesk", "press")
+NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens", "board", "photodesk", "press", "seat", "dispatch", "weatherhub")
+NETWORK = ("journal", "board", "photodesk", "press", "seat", "dispatch", "weatherhub")
 
 
 def digest(file):
@@ -41,6 +42,13 @@ def snapshot(name):
         raise ValueError("Incomplete or duplicate IDE source registration")
     inputs = {f.relative_to(folder).as_posix(): digest(f) for f in sorted(folder.rglob("*"))
               if f.suffix in {".xl", ".xlp", ".c", ".json", ".md", ".ps1", ".cjs", ".py"}}
+    if name in ("photodesk", "press"):
+        for filename in ("preview.xl", "preview_check.cjs"):
+            inputs["../" + filename] = digest(HERE / filename)
+    if name in ("dispatch", "weatherhub"):
+        inputs["../service_check.py"] = digest(HERE / "service_check.py")
+    if name == "seat":
+        inputs["../../network/store.xl"] = digest(folder / "../../network/store.xl")
     if name == "journal":
         for dep in ("accounts", "admin", "attachments", "client", "store", "wire"):
             key = f"../../network/{dep}.xl"
@@ -85,7 +93,7 @@ class Run:
                                 "-File", self.source / name, mode, *extra], *markers, timeout=timeout)
 
     def dbdesk(self):
-        self.step("SQLite and CSV", [XL, "run", self.source / "check.xl"], "dbdesk filter OK", "dbdesk storage OK")
+        self.step("SQLite and CSV", [XL, "run", self.source / "check.xl"], "dbdesk filter OK", "dbdesk JSONL OK", "dbdesk storage OK")
         self.step("XUI transaction preview", [XL, "run", self.source / "dbdesk.xlp", "--", "check"],
                   "dbdesk UI OK")
 
@@ -97,23 +105,29 @@ class Run:
         self.step("Article editions", [XL, "run", self.source / "check_posts.xl", "--extlibs", packages],
                   "journal editions OK")
         self.step("Four HTTP sessions", [XL, "run", project, "--extlibs", packages, "--", "check"],
-                  "journal feed OK", "journal HTTP OK")
+                  "journal feed OK", "edition API OK", "journal HTTP OK")
         self.step("Chrome publication workflow", ["node", self.source / "check_browser.cjs", project,
                   self.args.browser, self.args.playwright], "journal browser OK")
 
     def assistant(self):
         self.script("Knowledge, MCP, streaming and XUI", "ink.ps1", "Check",
-                    "multi source OK", "shelf OK", "MCP OK", "session OK", "SSE OK", "Ink UI OK")
+                    "multi source OK", "shelf OK", "MCP OK", "session OK", "SSE OK", "recall OK", "Ink UI OK")
 
     def office(self):
         dest = self.out / "office"
         self.script("Excel, PDF, OCR, Chrome and offline fallback", "office.ps1", "Check",
-                    "orders OK 9", "proofs OK", "review workbook OK", "office OK", "Office fallback OK",
+                    "orders OK 9", "proofs OK", "review workbook OK", "review reasons OK", "office OK", "Office fallback OK",
                     extra=["-Python", self.args.python, "-Browser", self.args.browser, "-OutputFolder", dest])
         for sub, counts in [("results", (2, 7)), ("unavailable", (0, 9))]:
             report = json.loads((dest / sub / "report.json").read_text(encoding="utf-8-sig"))
             if (report["accepted"], report["held"]) != counts or len(report["rows"]) != 9:
                 raise ValueError(f"Unexpected receipt totals in {sub}")
+            groups = {}
+            for item in report["rows"]:
+                if not item["receipt"]:
+                    groups.setdefault(item["reason"], []).append(item["row"])
+            if report["reasons"] != [{"message": k, "lines": v} for k, v in groups.items()]:
+                raise ValueError("Grouped review reasons differ from held rows")
             with zipfile.ZipFile(dest / sub / "review.xlsx") as book:
                 sheet = ET.fromstring(book.read("xl/worksheets/sheet1.xml"))
                 rows = sheet.findall(".//{*}row")[1:]
@@ -127,7 +141,7 @@ class Run:
 
     def ledger(self):
         self.script("SQLite sync and responsive UI", "ledger.ps1", "Check",
-                    "sync OK 10", "budget OK", "invalid packets OK 15", "pages OK 301", "ledger OK", "ledger UI OK")
+                    "sync OK 10", "budget OK", "daily allowance OK", "invalid packets OK 15", "pages OK 301", "ledger OK", "ledger UI OK")
         self.script("Isolated clipboard", "ledger.ps1", "Clipboard", "ledger clipboard OK")
         apk = self.args.apk
         if not apk:
@@ -157,7 +171,7 @@ class Run:
         shutil.copytree(self.source, sample, ignore=shutil.ignore_patterns(".xlang*", "__pycache__"))
         self.step("Board, cross-process restore and five views",
                   [sys.executable, "-I", "-B", "-X", "utf8", sample / "prepare.py", "all"],
-                  "board OK", "resume OK", "measure OK", "pulse UI OK", "Five distinct", timeout=3900)
+                  "board OK", "resume OK", "measure OK", "pulse runs OK", "pulse UI OK", "Five distinct", timeout=3900)
         actual = json.loads((self.out / "build/showcase/circuit/inputs.json").read_text())
         expected = json.loads((self.source / "tested-inputs.json").read_text())
         self.current["sameDemo2Inputs"] = actual == expected
@@ -165,23 +179,42 @@ class Run:
 
     def tidepost(self):
         self.script("Eight routes, mod, rollback and nine views", "build.ps1", "All",
-                    "replay OK", "switch OK", "save OK", "rollback OK", "tidepost OK", "tidepost UI OK",
+                    "replay OK", "redo OK", "switch OK", "save OK", "rollback OK", "tidepost OK", "tidepost UI OK",
                     "Nine distinct sea views OK", timeout=2100)
 
     def board(self):
-        self.step("Board revisions and storage", [XL, "run", self.source / "check.xl"], "board revisions OK")
+        self.step("Board revisions and storage", [XL, "run", self.source / "check.xl"], "claim OK", "board revisions OK")
         self.step("Two WebSocket clients and stale edits", ["node", self.source / "check_browser.cjs",
                   XL, self.args.browser, self.args.playwright], "board protocol OK", "board browser OK")
 
     def photodesk(self):
         self.step("Thumbnails, copies and visual matches", [XL, "run", self.source / "check.xl"], "photo scan OK")
         self.step("Offline photo selection and original export", ["node", self.source / "check_browser.cjs",
-                  XL, self.args.browser, self.args.playwright], "photo browser OK", timeout=1200)
+                  XL, self.args.browser, self.args.playwright], "photo browser OK", "HTTP preview OK", timeout=1200)
 
     def press(self):
         self.step("Markdown references and diagnostics", [XL, "run", self.source / "check.xl"], "press links OK")
         self.step("Portable manual, offline search and print", ["node", self.source / "check_browser.cjs",
-                  XL, self.args.browser, self.args.playwright], "press browser OK", timeout=1200)
+                  XL, self.args.browser, self.args.playwright], "press browser OK", "HTTP preview OK", timeout=1200)
+
+    def seat(self):
+        packages = SDK / "examples/network/.xlang/pm/blog.xlp/win_x64"
+        self.step("Seat transactions and restart", [XL, "run", self.source / "check.xl",
+                  "--extlibs", packages], "seat calendar OK")
+        self.step("Two HTTP clients competing for one desk", ["node", self.source / "check_browser.cjs",
+                  XL, self.args.browser, self.args.playwright], "seat contention OK", "seat browser OK")
+
+    def dispatch(self):
+        self.step("Lease expiry and durable receipts", [XL, "run", self.source / "check.xl"], "dispatch lease OK")
+        self.step("TCP framing, disconnect and restart",
+                  [sys.executable, "-I", "-B", "-X", "utf8", self.source / "check_network.py", XL],
+                  "dispatch TCP OK", "dispatch restart OK", timeout=1100)
+
+    def weatherhub(self):
+        self.step("Rain windows, duplicate and late readings", [XL, "run", self.source / "check.xl"], "rain window OK")
+        self.step("UDP replies to two senders and restart",
+                  [sys.executable, "-I", "-B", "-X", "utf8", self.source / "check_network.py", XL],
+                  "weather UDP OK", "weather restart OK", timeout=1100)
 
     def xlens(self):
         exe = self.out / "xlens.exe"
@@ -191,8 +224,11 @@ class Run:
             listed = json.loads(project.read_text(encoding="utf-8-sig"))["ide"]["files"]
             self.step(f"Read {name} manifest", [exe, "info", project],
                       *(f'+ {item["path"]}' for item in listed))
+            inventory = json.loads(self.step(f"Inventory {name} sources", [exe, "inventory", project]))
+            if inventory["ok"] is not True or inventory["sources"] != len(listed):
+                raise ValueError(f"Incorrect inventory for {name}")
         self.step("Project, compiler, LSP and plugin", [XL, "run", self.source / "verify.xl", "--", exe, SDK],
-                  "project OK", "batch OK", "API OK", "run and build OK", "LSP OK", "plugin OK", "xlens OK")
+                  "project OK", "inventory OK", "batch OK", "API OK", "run and build OK", "LSP OK", "plugin OK", "xlens OK")
 
     def verify(self, name):
         self.source = HERE / name
@@ -214,23 +250,31 @@ class Run:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--only", nargs="+", choices=NAMES, default=NAMES)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--only", nargs="+", choices=NAMES, default=NAMES)
+    selection.add_argument("--network", action="store_true", help="Verify the seven local network services")
     parser.add_argument("--browser", default=os.getenv("XCDP_BROWSER", r"C:\Program Files\Google\Chrome\Application\chrome.exe"))
     parser.add_argument("--python", default=os.getenv("OFFICE_PYTHON", shutil.which("python.exe") or sys.executable))
     parser.add_argument("--playwright", default="playwright", help="Node module name or absolute path")
     parser.add_argument("--apk", type=Path, help="Verify a specified APK instead of rebuilding")
     args = parser.parse_args()
+    if args.network:
+        args.only = NETWORK
     if args.apk:
         args.apk = args.apk.resolve(strict=True)
     with tempfile.TemporaryDirectory(prefix="xlang-showcase-") as work:
         audit = Run(args, Path(work).resolve())
         print(audit.report, flush=True)
+        audit.record["selected"] = [name for name in NAMES if name in args.only]
         for name in NAMES:
             if name in args.only:
                 audit.verify(name)
     stable = audit.record["sdk"] == {item.name: digest(item) for item in audit.tools}
     audit.record["sdkStable"] = stable
-    audit.record["passed"] = stable and all(r["passed"] for r in audit.record["projects"].values())
+    audit.record["runnerStable"] = audit.record["runner"] == digest(Path(__file__))
+    audit.record["passed"] = (stable and audit.record["runnerStable"]
+                              and list(audit.record["projects"]) == audit.record["selected"]
+                              and all(r["passed"] for r in audit.record["projects"].values()))
     audit.save()
     print(audit.report, flush=True)
     return 0 if audit.record["passed"] else 1
