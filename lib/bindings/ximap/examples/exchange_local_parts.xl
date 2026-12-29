@@ -20,7 +20,6 @@ func readMailbox(imap.Client client)
     client.write(payload + b"\r\n")
     auto stored, ack = client.receive()
     assert ack == b"C2 OK accepted" and stored.Response.Status == imap.XIMAP_STATUS_OK
-    client.abort()
     println(denied.Response.Tag.Size, payload.length)
 end
 
@@ -74,10 +73,14 @@ func main(...) as int
         auto client = imap.Client.open(engine, resolver, "127.0.0.1", cfg)
         try
             readMailbox(client)
+            // 客户端已读到回复时，服务线程可能还在检查最后一次发送。
+            assert worker.waitTimeout(15000)
+            assert worker.wait()
+            assert worker.exitCode() == 0
+            client.abort()
         finally
             client.release()
         end
-        assert worker.waitTimeout(15000) and worker.wait() and worker.exitCode() == 0
     finally
         listener.close()
         resolver.close()

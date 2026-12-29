@@ -9840,3 +9840,11 @@ python tools/check_xhttp_fragments.py --xl path/to/xl.exe --out response-results
 ```
 
 工具在临时副本中把每次接收 HTTP 响应的长度改成 1 字节。升级后读取回显的长度保持不变。相对前一批 25 个程序，增加了流式上传和含零字节的固定长度响应。27 个程序逐个通过检查、JIT 和独立运行。6 项单元测试验证读取位置、辅助文件、范围选择、成功和失败时的清理。完成后 `response-results` 中只有 `report.json`。
+
+## 2026-12-29 XIMAP 分段命令退出顺序
+
+[分段命令范例](../lib/bindings/ximap/examples/exchange_local_parts.xl) · [对照与复验](../dev/release-materials/provenance/xrt-imap-completion-20261229.json)
+
+Linux 分批运行时，原独立程序打印了 `2 3`，随后在服务线程的联合断言处失败。客户端收到最后的确认时，教学服务器可能还在检查发送完成状态。现在先等服务线程结束并核对退出码，再调用 `client.abort()`，客户端引用仍在 `finally` 中释放。线程超时、等待结果和退出码分别断言。
+
+在 Windows 测试副本中把最后一次发送检查推迟 400 毫秒。旧顺序 8 次都在输出后失败，新顺序 12 次全部通过，服务端每次都确认发送完成。正式范例未加延时，通过了类型检查、JIT 和首次独立运行，随后又连续独立运行 48 次。Linux 新版在此只完成了输入预检。

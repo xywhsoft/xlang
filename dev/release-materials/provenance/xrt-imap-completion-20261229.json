@@ -1,0 +1,39 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial901-r2-20261229.json",
+  "reportedBy": "pass25e-486/vm.log",
+  "diagnosticDelayMs": 400,
+  "before": {
+    "repeats": 8,
+    "failed": 8
+  },
+  "after": {
+    "delayed": 12,
+    "check": 1,
+    "jit": 1,
+    "standalone": 49
+  },
+  "outputs": [
+    "2 3"
+  ],
+  "archivedSourceSha256": "a1e7428f60232f47ae078c56c6dd61ee37ccfd8e3ed38038ee84043aaa461abd",
+  "candidateSourceSha256": "6d6ad6e454557e58cab65ad2fbb0145f99b82c4aaa1a59ccdc316e91e6382428",
+  "scope": "The older Linux run raised at the combined worker check after printing 2 3. Windows reproduced this ordering failure in an isolated delayed variant. No sleep was added to the lesson. The updated Linux binary is not counted here.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "drain854/probe.py": "48f3dc3904534c0e0420c2362a4c4b676905c9849dd49d2b7d74c2008023899a",
+    "drain854/run1.log": "2892a989366481170a5259c87302d318f34deabb3fb23f1b0a2e86709b8487b8",
+    "drain854/failure.log": "8e643c9589b37cd5ce020b010e04c1dfe4554559e6facb37c8cc954e0d2adb97",
+    "drain854/run1/previous.json": "66aaf08a4bf977741b2c7c24ed9e1c5fbdd28558777b9fc028a3c96c8bec2430",
+    "drain854/run1/delayed.json": "f02d5c65db9cdbfbd99702f05db0b019c99f4a5cc43b62bddd56dd9ce119be42",
+    "drain854/run1/natural.json": "1f73e97f5d0e2190f86e393002dbcf167e6fec0128ecebe789bba198cedd4203",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "pass25e-517/inspect.log": "1bd52ae4db033921f3f4ec122f4e547cbfb3432e9fbedc9cbe98c6dbe31226d7",
+    "pass25e-517/guest.py": "402abab03463b713a2eb41bb28d391cb1586b985d263bc4849d4cbed13e7215e",
+    "pass25e-517/diagnostic.xl": "037da9e21591000943f7398bf026913d9c331454b0623896c594f921ab9a107d"
+  },
+  "sourceSha256": {
+    "lib/bindings/ximap/examples/exchange_local_parts.xl": "6d6ad6e454557e58cab65ad2fbb0145f99b82c4aaa1a59ccdc316e91e6382428",
+    "dev/extlibs/portable.lock.json": "b526dfe239db4fbc62e5e6bf7dfe9ac497e8205acd2a59a56350e2b097af56d1"
+  }
+}
