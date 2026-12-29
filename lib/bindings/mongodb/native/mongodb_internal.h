@@ -19,7 +19,13 @@
 #endif
 
 typedef struct {
+    bool installed, active, calling;
+} MongoOidc;
+
+typedef struct {
     mongoc_client_pool_t *pool;
+    MongoOidc oidc;
+    bool accepts_oidc;
     struct MongoMonitor *monitor, *logs;
     bool used;
     int wait_ms;
@@ -53,6 +59,7 @@ typedef struct MongoConnection {
     uint32_t generation;
     size_t transaction_callbacks;
     bool stream_scope, in_initiator;
+    MongoOidc oidc;
     bool watch_waits;
     MongoWaitStats waits;
 } MongoConnection;
@@ -63,9 +70,15 @@ static inline MongoConnection *mongo_root_client(MongoConnection *c)
     return c;
 }
 
+static inline MongoOidc *mongo_owning_oidc(MongoConnection *connection)
+{
+    MongoConnection *root = mongo_root_client(connection);
+    return root->pool ? &root->pool->oidc : &root->oidc;
+}
+
 static inline bool mongo_connection_current(MongoConnection *c)
 {
-    if (!c || !c->client || mongo_root_client(c)->in_initiator) return false;
+    if (!c || !c->client || mongo_root_client(c)->in_initiator || mongo_owning_oidc(c)->calling) return false;
     if (!c->session) return true;
     if (c->database || c->collection) c = c->parent;
     return c->generation == mongo_root_client(c)->generation;

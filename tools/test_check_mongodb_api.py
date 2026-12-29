@@ -3,7 +3,27 @@ import unittest
 
 from check_mongodb_api import (ENDIAN_READERS, ID_LIST_READERS, INDEX_READERS, catalog_evidence,
                                signature, vector_inline_paths, verify_endian_readers, verify_id_list,
+                               OIDC_BRIDGE, OIDC_IMPORTS, oidc_evidence,
                                verify_index_readers)
+
+
+class OidcTest(unittest.TestCase):
+    def test_sync_scope_and_context(self):
+        attrs = '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")'
+        args = 'point owner, _OidcDispatch invoke'
+        self.assertEqual(signature(attrs, args, 'c_int'), 'int (*)(void*, XlOidcDispatch, void*)')
+        for bad in ('', attrs.replace('first', 'last'), attrs.replace('-1,-1', '-1,0')):
+            with self.assertRaises(ValueError):
+                signature(bad, args, 'c_int')
+        with self.assertRaises(ValueError):
+            signature(attrs, args, 'bool')
+
+    def test_all_oidc_entry_points(self):
+        self.assertEqual(len(OIDC_BRIDGE), 12)
+        self.assertEqual(len(oidc_evidence(OIDC_BRIDGE, OIDC_IMPORTS)), 18)
+        for name in OIDC_BRIDGE | OIDC_IMPORTS:
+            with self.assertRaisesRegex(ValueError, name):
+                oidc_evidence(OIDC_BRIDGE - {name}, OIDC_IMPORTS - {name})
 
 
 class FieldRangesTest(unittest.TestCase):

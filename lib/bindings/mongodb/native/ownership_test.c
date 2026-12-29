@@ -441,6 +441,124 @@ static void test_transferred_descriptors(void)
 #include <unistd.h>
 #endif
 
+/* Test-only constructors from the pinned driver's private callback header.
+ * These are exported by both fixture SDKs. Do not link them into the binding. */
+mongoc_oidc_callback_params_t *mongoc_oidc_callback_params_new(void);
+void mongoc_oidc_callback_params_destroy(mongoc_oidc_callback_params_t *);
+void mongoc_oidc_callback_params_set_user_data(mongoc_oidc_callback_params_t *, void *);
+void mongoc_oidc_callback_params_set_timeout(mongoc_oidc_callback_params_t *, int64_t);
+void mongoc_oidc_callback_params_unset_timeout(mongoc_oidc_callback_params_t *);
+void mongoc_oidc_callback_params_set_username(mongoc_oidc_callback_params_t *, const char *);
+bool mongoc_oidc_callback_params_get_cancelled_with_timeout(const mongoc_oidc_callback_params_t *);
+
+typedef struct {
+    mongoc_oidc_callback_params_t *params;
+    void *client, *pool, *source;
+    int mode, calls;
+} OidcFixture;
+
+#ifdef _WIN32
+static DWORD WINAPI oidc_other_thread(LPVOID data)
+#else
+static void *oidc_other_thread(void *data)
+#endif
+{
+    assert(!oidc_scope && !mongo_oidc_dispatch(data));
+    return 0;
+}
+
+static int oidc_work(void *data, void *handle)
+{
+    OidcFixture *test = data;
+    mongoc_oidc_callback_params_t *params = test->params;
+    MongoOidc *owner = test->pool ? &((MongoPool *)test->pool)->oidc : &((MongoConnection *)test->client)->oidc;
+    assert(oidc_scope && oidc_scope->owner == owner && owner->active && owner->installed);
+    if (handle) {
+        assert(owner->calling && !mongo_oidc_dispatch(params));
+        assert(xl_mongo_oidc_busy(test->pool ? test->pool : test->client, !!test->pool, false));
+        if (test->client) assert(!xl_mongo_ready(test->client));
+        assert(xl_mongo_oidc_version(handle) == 1);
+        ++test->calls;
+        if (test->mode == 0) {
+            assert(!xl_mongo_oidc_username(handle) && xl_mongo_oidc_deadline(handle) == -1);
+            assert(xl_mongo_oidc_remaining(-1) == -1);
+        } else {
+            assert(!strcmp(xl_mongo_oidc_username(handle), "fixture"));
+            assert(xl_mongo_oidc_deadline(handle) > 0 && xl_mongo_oidc_remaining(xl_mongo_oidc_deadline(handle)) > 0);
+        }
+        if (test->mode == 1) return 0;
+        if (test->mode == 2) return 2;
+        assert(xl_mongo_oidc_supply(handle, test->source));
+        assert(!xl_mongo_oidc_supply(handle, test->source));
+        if (test->mode == 3) mongoc_oidc_callback_params_set_timeout(params, 0);
+        return test->mode == 4 ? -1 : 1;
+    }
+    assert(!owner->calling);
+    assert(!xl_mongo_client_oidc(test->client, oidc_work, test));
+    assert(!xl_mongo_pool_oidc(test->pool, oidc_work, test));
+    assert(!mongo_oidc_dispatch(params)); /* no owner */
+    mongoc_oidc_callback_params_set_user_data(params, owner);
+#ifdef _WIN32
+    HANDLE thread = CreateThread(NULL, 0, oidc_other_thread, params, 0, NULL);
+    assert(thread && WaitForSingleObject(thread, 30000) == WAIT_OBJECT_0);
+    assert(CloseHandle(thread));
+#else
+    pthread_t thread;
+    assert(!pthread_create(&thread, NULL, oidc_other_thread, params));
+    assert(!pthread_join(thread, NULL));
+#endif
+    assert(!test->calls);
+    if (test->mode) {
+        mongoc_oidc_callback_params_set_username(params, "fixture");
+        int64_t deadline = test->mode == 5 ? 0 : bson_get_monotonic_time() + INT64_C(60000000);
+        mongoc_oidc_callback_params_set_timeout(params, deadline);
+    } else {
+        mongoc_oidc_callback_params_unset_timeout(params);
+    }
+    mongoc_oidc_credential_t *reply = mongo_oidc_dispatch(params);
+    assert(!owner->calling && test->calls == (test->mode == 5 ? 0 : 1));
+    if (test->mode == 0 || test->mode == 6) {
+        assert(reply && reply != test->source);
+        assert(!strcmp(xl_mongo_oidc_token(reply), xl_mongo_oidc_token(test->source)));
+        assert(xl_mongo_oidc_token(reply) != xl_mongo_oidc_token(test->source));
+        assert(xl_mongo_oidc_lifetime(reply) == xl_mongo_oidc_lifetime(test->source));
+        xl_mongo_oidc_close(reply);
+    } else assert(!reply);
+    assert(mongoc_oidc_callback_params_get_cancelled_with_timeout(params) ==
+           (test->mode == 2 || test->mode == 3 || test->mode == 5));
+    if (test->mode == 4) assert(!mongo_oidc_dispatch(params) && test->calls == 1);
+    return 1;
+}
+
+static void test_oidc_hooks(void)
+{
+    const char *uri = "mongodb://localhost:1/?authMechanism=MONGODB-OIDC&tls=true";
+    assert(!xl_mongo_oidc_credential(NULL, 0) && !xl_mongo_oidc_credential("", 0));
+    assert(!xl_mongo_oidc_credential("fixture", -2));
+    for (int pooled = 0; pooled < 2; ++pooled) {
+        OidcFixture state = {0};
+        if (pooled) state.pool = xl_mongo_pool_open(uri);
+        else state.client = xl_mongo_open(uri);
+        for (int mode = 0; mode <= 6; ++mode) {
+            state.mode = mode;
+            state.calls = 0;
+            state.params = mongoc_oidc_callback_params_new();
+            state.source = xl_mongo_oidc_credential("fixture", mode ? INT64_C(4294967297) : -1);
+            int rc = pooled ? xl_mongo_pool_oidc(state.pool, oidc_work, &state)
+                            : xl_mongo_client_oidc(state.client, oidc_work, &state);
+            assert(rc == (mode == 4 ? -1 : 1));
+            assert(!oidc_scope && !mongo_oidc_dispatch(state.params));
+            assert(!xl_mongo_oidc_busy(pooled ? state.pool : state.client, pooled, true));
+            assert(!strcmp(xl_mongo_oidc_token(state.source), "fixture"));
+            mongoc_oidc_callback_params_destroy(state.params);
+            xl_mongo_oidc_close(state.source);
+        }
+        xl_mongo_pool_close(state.pool);
+        xl_mongo_close(state.client);
+    }
+    puts("MongoDB OIDC callback lifetime and deadlines ok");
+}
+
 static void test_field_index(void)
 {
     void *index = &index;
@@ -1020,6 +1138,10 @@ static void test_buffer_ownership(void)
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--oidc")) {
+        test_oidc_hooks();
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--field-index")) {
         test_field_index();
         return 0;
@@ -2272,6 +2394,7 @@ int mongo_test_ownership(void)
     test_uri_ownership();
     test_driver_settings();
     test_server_api_ownership();
+    test_oidc_hooks();
     test_field_index();
     test_id_list();
     test_binary_numbers();

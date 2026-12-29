@@ -1,0 +1,31 @@
+import mongodb
+
+func main(...)
+    auto indefinite = mongodb.OidcCredential("test-only")
+    assert indefinite.expiresInMs() == -1
+    auto immediate = mongodb.OidcCredential("test-only", 0)
+    assert immediate.expiresInMs() == 0
+    immediate.close()
+    auto longLived = mongodb.OidcCredential("example", 4294967297)
+    assert longLived.expiresInMs() == 4294967297
+    string snapshot = longLived.accessToken()
+    longLived.close()
+    assert snapshot == "example"
+    auto client = mongodb.Connection("mongodb://localhost:1/?authMechanism=MONGODB-OIDC&serverSelectionTimeoutMS=60&tls=true")
+    int calls = 0
+    int operations = 0
+    mongodb.OidcProvider provide = func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+        calls += 1
+        return indefinite
+    end
+    for i in range(3)
+        client.withOidc(provide, func()
+            assert client.isOpen() and client.usesTls()
+            operations += 1
+        end)
+    end
+    assert operations == 3 and calls == 0
+    client.close()
+    indefinite.close()
+    println("MongoDB OIDC optional lifetime and lazy client ok")
+end

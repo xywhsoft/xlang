@@ -1,0 +1,74 @@
+import mongodb
+
+class Snapshot
+    mongodb.OidcRequest? saved
+end
+
+func main(...)
+    string address = "mongodb://localhost:1/?authMechanism=MONGODB-OIDC&tls=true"
+    auto client = mongodb.Connection(address)
+    auto pool = mongodb.Pool(address)
+    auto response = mongodb.OidcCredential("fixture", 4294967297)
+    int calls = 0
+    int rejected = 0
+    auto retained = Snapshot()
+    assert mongodb.testOidcRequest(1) == -3
+    client.withOidc(func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+        calls += 1
+        assert request.version == 1
+        if calls == 1 then
+            assert request.username == null and request.deadlineUs == -1
+            assert request.remainingUs() == -1 and not request.timedOut()
+            return null
+        end
+        assert (request.username ?? "") == "fixture" and request.remainingUs() > 0
+        assert not client.isOpen()
+        try
+            client.close()
+        catch RuntimeError error
+            rejected += 1
+        end
+        if calls == 2 then
+            request.cancelWithTimeout()
+            return null
+        end
+        retained.saved = request
+        return response
+    end, func()
+        assert mongodb.testOidcRequest(0) == 0
+        assert mongodb.testOidcRequest(1) == -2
+        assert mongodb.testOidcRequest(2) == -2
+        assert mongodb.testOidcRequest(1) == 1
+    end)
+    assert calls == 3 and rejected == 2 and client.isOpen()
+    auto stored = retained.saved
+    if stored == null then throw RuntimeError "Missing OIDC snapshot" end
+    assert stored.version == 1 and (stored.username ?? "") == "fixture"
+    bool caught = false
+    try
+        client.withOidc(func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+            throw ValueError "provider interrupted"
+        end, func()
+            mongodb.testOidcRequest(1)
+        end)
+    catch ValueError error
+        caught = true
+    end
+    assert caught and client.isOpen() and mongodb.testOidcRequest(1) == -3
+    client.close()
+    pool.withOidc(func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+        try
+            pool.tryAcquire()
+        catch RuntimeError error
+            rejected += 1
+        end
+        return response
+    end, func()
+        assert mongodb.testOidcRequest(1) == 1
+    end)
+    assert rejected == 3 and response.expiresInMs() == 4294967297
+    response.close()
+    pool.close()
+    assert (stored.username ?? "") == "fixture"
+    println("MongoDB managed OIDC request snapshots and callback recovery ok")
+end

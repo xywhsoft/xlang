@@ -1,0 +1,49 @@
+import mongodb
+
+func main(...)
+    string address = "mongodb://localhost:1/?authMechanism=MONGODB-OIDC&serverSelectionTimeoutMS=60&tls=true"
+    auto pool = mongodb.Pool(address)
+    int entered = 0
+    int rejected = 0
+    mongodb.OidcProvider decline = func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+        request.cancelWithTimeout()
+        return null
+    end
+    for i in range(2)
+        pool.withOidc(decline, func()
+            entered += 1
+            try
+                pool.close()
+            catch RuntimeError error
+                rejected += 1
+            end
+            auto client = pool.tryAcquire()
+            if client == null then throw RuntimeError "Expected a pooled connection" end
+            try
+                client.withOidc(decline, func()
+                    assert false
+                end)
+            catch RuntimeError error
+                rejected += 1
+            end
+            client.close()
+        end)
+    end
+    assert entered == 2 and rejected == 4
+    pool.close()
+
+    auto late = mongodb.Pool(address)
+    auto taken = late.tryAcquire()
+    if taken == null then throw RuntimeError "Expected an initial checkout" end
+    taken.close()
+    try
+        late.withOidc(decline, func()
+            assert false
+        end)
+    catch RuntimeError error
+        rejected += 1
+    end
+    late.close()
+    assert rejected == 5
+    println("MongoDB OIDC pool checkout ordering and owner guards ok")
+end

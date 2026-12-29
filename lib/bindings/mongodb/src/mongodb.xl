@@ -221,6 +221,7 @@ export class Pool
     end
 
     func close()
+        if _oidcBusy(self.handle, true, true) then throw RuntimeError "Cannot close the pool during OIDC work" end
         point old = self.handle
         self.handle = null
         _poolClose(old)
@@ -228,7 +229,12 @@ export class Pool
 
     func nativeHandle() as point
         if self.handle == null then throw RuntimeError "MongoDB pool is closed" end
+        if _oidcBusy(self.handle, true, false) then throw RuntimeError "Cannot reenter a pool from its OIDC provider" end
         return self.handle
+    end
+
+    func withOidc(OidcProvider provider, OidcWork work)
+        _withOidc(self.nativeHandle(), true, provider, work)
     end
 
     func waitQueueTimeoutMs() as int
@@ -342,11 +348,16 @@ export class Connection
 
     func close()
         _checkStreamIdle(self.handle)
+        if _oidcBusy(self.handle, false, true) then throw RuntimeError "Cannot close a client during OIDC work" end
         if _streamScope(self.handle) then throw RuntimeError "Cannot close a client during stream initiation" end
         if self.runningBody then throw RuntimeError "Cannot close a session during withTransaction" end
         point connection = self.handle
         self.handle = null
         _close(connection)
+    end
+
+    func withOidc(OidcProvider provider, OidcWork work)
+        _withOidc(self.nativeHandle(), false, provider, work)
     end
 
     // Only for the child after a fork. Close inherited cursors and sessions afterwards.

@@ -102,12 +102,25 @@ API void *xl_mongo_open(const char *text)
     return c;
 }
 
+static bool accepts_oidc(const mongoc_uri_t *uri)
+{
+    const char *method = mongoc_uri_get_auth_mechanism(uri);
+    if (!method || strcasecmp(method, "MONGODB-OIDC") != 0) return false;
+    bson_t properties;
+    if (!mongoc_uri_get_mechanism_properties(uri, &properties)) return true;
+    bson_iter_t it;
+    bool allowed = !bson_iter_init_find_case(&it, &properties, "ENVIRONMENT");
+    bson_destroy(&properties);
+    return allowed;
+}
+
 static void initialize_pool(MongoPool *pool, const mongoc_uri_t *uri)
 {
     /* Read the same option as mongoc_client_pool_pop before releasing
      * the URI. The driver takes its own snapshot at pool construction. */
     int32_t ms = mongoc_uri_get_option_as_int32(uri, MONGOC_URI_WAITQUEUETIMEOUTMS, -1);
     pool->wait_ms = ms > 0 ? ms : 0;
+    pool->accepts_oidc = accepts_oidc(uri);
     pool->pool = mongoc_client_pool_new_with_error(uri, &pool->error);
 }
 
@@ -367,13 +380,15 @@ static bool own_topology(const MongoConnection *c)
     return c && c->client && !c->parent && !c->session && !c->pool && !c->database && !c->collection;
 }
 
+#include "mongodb_oidc.inc"
+
 /* In the child, drop the inherited session registry without ending the
  * parent's sessions. Never send a reset into an active transaction callback
  * or to the shared topology of a pooled client. */
 API bool xl_mongo_reset_after_fork(void *handle)
 {
     MongoConnection *c = handle;
-    if (!own_topology(c) || c->stream_scope || c->transaction_callbacks || c->generation == UINT32_MAX) return false;
+    if (!own_topology(c) || c->stream_scope || c->oidc.active || c->transaction_callbacks || c->generation == UINT32_MAX) return false;
     mongoc_client_reset(c->client);
     ++c->generation;
     mongo_clear(c);
@@ -447,7 +462,7 @@ API bool xl_mongo_stream_scope(void *connection)
 API int xl_mongo_with_initiator(void *connection, XlStreamDispatch invoke, void *user)
 {
     MongoConnection *c = connection;
-    if (!own_topology(c) || !invoke || c->stream_scope || c->transaction_callbacks ||
+    if (!own_topology(c) || !invoke || c->stream_scope || c->oidc.active || c->transaction_callbacks ||
         mongoc_uri_get_tls(mongoc_client_get_uri(c->client))) return 0;
     MongoStreamScope scope = {c, invoke, user, false};
     ++c->references;

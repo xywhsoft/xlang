@@ -1,0 +1,26 @@
+import mongodb
+
+// 离线检查发货台的身份配置。只创建客户端，不发送请求，也不输出凭据。
+func main(...)
+    auto station = mongodb.Connection("mongodb://localhost:1/?authMechanism=MONGODB-OIDC&serverSelectionTimeoutMS=60&tls=true")
+    int requested = 0
+    bool ready = false
+    try
+        station.withOidc(func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+            requested += 1
+            if request.version != 1 then return null end
+            if request.timedOut() then
+                request.cancelWithTimeout()
+                return null
+            end
+            // 实际使用时在这里调用自己的身份提供方。离线检查不会请求凭据。
+            return null
+        end, func()
+            ready = station.isOpen() and station.usesTls()
+        end)
+    finally
+        station.close()
+    end
+    assert ready and requested == 0
+    println("Dispatch OIDC configured without requesting a credential")
+end

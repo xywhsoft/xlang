@@ -195,6 +195,7 @@ OFFLINE = {
         'scan_relay': 'A17 received 18 units',
         'merge_scans': 'A17 2 scans 18 units',
         'scan_lot': 'Lot 0042 price 12.50',
+        'dispatch_identity': 'Dispatch OIDC configured without requesting a credential',
         'reconcile_scans': 'Carton B17 short by 3 units after 3 scans',
         'resume_labels': 'Print 3 labels from position 1',
         'sensor_packet': 'Recheck channel 12 at packet 258',

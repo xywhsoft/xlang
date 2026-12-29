@@ -30,6 +30,7 @@ extern "xl_mongo_stream_timeout" @header("mongodb_binding_abi.h") @no_raise func
 extern "xl_mongo_stream_take" @header("mongodb_binding_abi.h") @no_raise func _streamTake(point request, point stream) as bool
 
 func _checkStreamIdle(point client)
+    if _oidcBusy(client, false, false) then throw RuntimeError "Cannot reenter a client from its OIDC provider" end
     if _streamDialing(client) then throw RuntimeError "Cannot reenter a MongoDB client from its stream factory" end
 end
 

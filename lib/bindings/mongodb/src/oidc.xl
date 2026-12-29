@@ -1,0 +1,109 @@
+// OIDC hooks are synchronous. Only value snapshots leave the request callback.
+typedef _OidcDispatch = func(point) as c_int
+extern "xl_mongo_client_oidc" @header("mongodb_binding_abi.h") @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _oidcClient(point owner, _OidcDispatch invoke) as c_int
+extern "xl_mongo_pool_oidc" @header("mongodb_binding_abi.h") @c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h") func _oidcPool(point owner, _OidcDispatch invoke) as c_int
+extern "xl_mongo_oidc_credential" @header("mongodb_binding_abi.h") @no_raise func _oidcCreate(string token, int64 duration) as point
+extern "xl_mongo_oidc_close" @header("mongodb_binding_abi.h") @no_raise func _oidcClose(point credential)
+extern "xl_mongo_oidc_token" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _oidcToken(point credential) as string
+extern "xl_mongo_oidc_lifetime" @header("mongodb_binding_abi.h") @no_raise func _oidcLifetime(point credential) as int64
+extern "xl_mongo_oidc_version" @header("mongodb_binding_abi.h") @no_raise func _oidcVersion(point request) as c_int
+extern "xl_mongo_oidc_deadline" @header("mongodb_binding_abi.h") @no_raise func _oidcDeadline(point request) as int64
+extern "xl_mongo_oidc_username" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _oidcUsername(point request) as string?
+extern "xl_mongo_oidc_remaining" @header("mongodb_binding_abi.h") @no_raise func _oidcRemaining(int64 deadline) as int64
+extern "xl_mongo_oidc_supply" @header("mongodb_binding_abi.h") @no_raise func _oidcSupply(point request, point credential) as bool
+extern "xl_mongo_oidc_busy" @header("mongodb_binding_abi.h") @no_raise func _oidcBusy(point owner, bool pool, bool closing) as bool
+
+export class OidcCredential
+    private point handle
+
+    create(string accessToken, int expiresInMs=-1)
+        _validate(accessToken)
+        if accessToken == "" or expiresInMs < -1 then throw ValueError "Invalid OIDC credential" end
+        self.handle = _oidcCreate(accessToken, int64(expiresInMs))
+        if self.handle == null then throw RuntimeError "Cannot create OIDC credential" end
+    end
+
+    destroy()
+        _oidcClose(self.handle)
+    end
+
+    func close()
+        point old = self.handle
+        self.handle = null
+        _oidcClose(old)
+    end
+
+    private func checked() as point
+        if self.handle == null then throw RuntimeError "OIDC credential is closed" end
+        return self.handle
+    end
+
+    func expiresInMs() as int
+        return int(_oidcLifetime(self.checked()))
+    end
+
+    func accessToken() as string
+        return _oidcToken(self.checked())
+    end
+
+    func _copyTo(_OidcSlot slot)
+        if not _oidcSupply(slot.request, self.checked()) then throw RuntimeError "Cannot copy OIDC credential" end
+    end
+end
+
+class _OidcSlot
+    point request
+end
+
+export class OidcRequest
+    int version
+    string? username
+    int deadlineUs
+    private bool cancelled
+
+    create(_OidcSlot slot)
+        self.version = int(_oidcVersion(slot.request))
+        self.username = _oidcUsername(slot.request)
+        self.deadlineUs = int(_oidcDeadline(slot.request))
+    end
+
+    func remainingUs() as int
+        return int(_oidcRemaining(int64(self.deadlineUs)))
+    end
+
+    func cancelWithTimeout()
+        self.cancelled = true
+    end
+
+    func timedOut() as bool
+        return self.cancelled or self.remainingUs() == 0
+    end
+end
+
+export typedef OidcProvider = func(OidcRequest) as OidcCredential?
+export typedef OidcWork = func()
+
+func _withOidc(point owner, bool pool, OidcProvider provider, OidcWork work)
+    _OidcDispatch invoke = func(point request) as c_int
+        if request == null then
+            work()
+            return 1
+        end
+        auto slot = _OidcSlot()
+        slot.request = request
+        auto params = OidcRequest(slot)
+        auto reply = provider(params)
+        if params.timedOut() then return 2 end
+        if reply == null then return 0 end
+        reply._copyTo(slot)
+        return 1
+    end
+    c_int result = 0
+    if pool then
+        result = _oidcPool(owner, invoke)
+    else
+        result = _oidcClient(owner, invoke)
+    end
+    if result == 0 then throw RuntimeError "Expected an idle OIDC client or a pool configured before first checkout" end
+    if result < 0 then throw RuntimeError "MongoDB OIDC operation interrupted" end
+end

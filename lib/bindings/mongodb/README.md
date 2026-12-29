@@ -5,6 +5,40 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
 `examples/aggregate.xl` groups an orders collection by category.
 `examples/bson.xl` works offline.
 
+## 在指定操作内提供 OIDC 凭据
+
+[发货台身份配置](examples/dispatch_identity.xl)在离线环境创建客户端，检查 TLS 配置并确认尚未请求凭据。它不连接身份服务，不能用来判断登录是否成功。
+
+`Connection.withOidc(provider, work)` 和 `Pool.withOidc(provider, work)` 在当前线程执行 `work()`。
+当驱动需要凭据时，它会同步调用 `provider(request)`。回调可返回 `OidcCredential(accessToken, expiresInMs)` 或 `null`。
+例如已有提供方 `issue` 和查询操作 `readOrders` 时可这样处理。
+
+```xlang
+client.withOidc(func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+    if request.version != 1 then return null end
+    int budget = request.remainingUs()
+    if budget == 0 then
+        request.cancelWithTimeout()
+        return null
+    end
+    return issue(request.username, budget)
+end, func()
+    readOrders(client)
+end)
+```
+
+- 只对使用 `MONGODB-OIDC` 的客户端或连接池安装。驱动已设置 `ENVIRONMENT` 时不能同时使用此回调。
+  第一次调用要在取用池内客户端之前。后续可在同一池上再调用。池内客户端和会话不能单独安装。
+- 回调参数是快照。用户名缺失时为 `null`。`deadlineUs` 是单调时钟上的绝对微秒值，
+  `remainingUs()` 返回剩余微秒数。两者用 -1 表示未指定时限。超时可以调用 `cancelWithTimeout()`。
+  进入回调前和返回驱动前会检查时限，超时优先。正在执行的提供方不会被强制打断，外部等待需自行使用剩余时间。
+- `expiresInMs()` 表示有效期的毫秒数，-1 表示未设置，0 是明确的零时长。访问令牌不能为空或包含零字节。
+  `accessToken()` 返回独立字符串，避免将其写入日志。驱动接收自己的凭据副本，原对象仍由调用者管理。
+- 安装的原生回调随客户端或池销毁。操作结束即解除对 xlang 闭包的借用。此后或在其他线程上请求新凭据时返回失败。
+  驱动可能缓存先前提供的令牌，离开作用域不清除缓存，也不一定会在下一次操作时重新请求。隔离不同身份时使用独立的客户端或池。
+- 提供方不能重入同一客户端或池。作用域不能嵌套，不能在执行过程中关闭所属对象。退出后可正常关闭。
+  取出的池内客户端仍应及时归还。调用者应在同一线程上完成操作和驱动回调。
+
 ## 按位置反复读取 BSON
 
 [装箱复核](examples/reconcile_scans.xl)从离线扫描仪的原始 BSON 中读取多次扫描和冲销。

@@ -18,11 +18,33 @@ TYPES = {'c_int': 'int', 'c_uint': 'unsigned int', 'int64': 'int64_t', 'c_double
          'string': 'const char*', 'bool': 'bool', 'point': 'void*', 'Buffer': 'char*', '_Bson': 'bson_t*',
          '_ArrayNative': 'bson_array_builder_t*', '_Iter': 'bson_iter_t*', 'bytes': 'xbytesview', '_BsonRead': 'XlBsonRead', '_GridWrite': 'XlGridWrite',
          '_BsonVisitor': 'XlBsonVisitor', '_TransactionBody': 'XlTransactionBody',
-         '_StreamDispatch': 'XlStreamDispatch', '': 'void'}
+         '_OidcDispatch': 'XlOidcDispatch', '_StreamDispatch': 'XlStreamDispatch', '': 'void'}
+
+
+OIDC_IMPORTS = {'mongoc_client_set_oidc_callback', 'mongoc_client_pool_set_oidc_callback'}
+OIDC_IMPORTS.update('mongoc_oidc_callback_' + suffix for suffix in (
+    'new', 'new_with_user_data', 'destroy', 'get_fn', 'get_user_data', 'set_user_data',
+    'params_get_user_data', 'params_get_version', 'params_get_timeout', 'params_get_username',
+    'params_cancel_with_timeout'))
+OIDC_IMPORTS.update('mongoc_oidc_credential_' + suffix for suffix in (
+    'new', 'new_with_expires_in', 'destroy', 'get_access_token', 'get_expires_in'))
+OIDC_BRIDGE = {'xl_mongo_client_oidc', 'xl_mongo_pool_oidc'}
+OIDC_BRIDGE.update('xl_mongo_oidc_' + suffix for suffix in (
+    'credential', 'close', 'token', 'lifetime', 'version', 'deadline', 'username', 'remaining', 'supply', 'busy'))
+
+
+def oidc_evidence(checked, native):
+    missing = (OIDC_BRIDGE - set(checked)) | (OIDC_IMPORTS - set(native))
+    if missing:
+        raise ValueError(f'Incomplete MongoDB OIDC support: {sorted(missing)}')
+    return sorted(OIDC_IMPORTS)
 
 
 def signature(attributes, inputs, result):
     params = [TYPES[x.split()[0].rstrip('?')] for x in inputs.split(',') if x]
+    if 'XlOidcDispatch' in params and (params != ['void*', 'XlOidcDispatch'] or
+            '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")' not in attributes or result != 'c_int'):
+        raise ValueError('Invalid MongoDB OIDC callback ABI')
     if 'XlStreamDispatch' in params and (params != ['void*', 'XlStreamDispatch'] or
             '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")' not in attributes or result != 'c_int'):
         raise ValueError('Invalid MongoDB stream callback ABI')
@@ -32,7 +54,8 @@ def signature(attributes, inputs, result):
     if (result == 'bytes') != ('@c_result("bytes_view")' in attributes):
         raise ValueError(f'BSON byte result annotation mismatch for {result}')
     if '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")' in attributes:
-        assert params in (['bson_t*', 'XlBsonVisitor'], ['void*', 'XlBsonRead'], ['void*', 'XlStreamDispatch'])
+        assert params in (['bson_t*', 'XlBsonVisitor'], ['void*', 'XlBsonRead'], ['void*', 'XlStreamDispatch'],
+                          ['void*', 'XlOidcDispatch'])
         params.append('void*')
     if '@c_sync_callback(2,-1,0,"first","mongodb_binding_abi.h")' in attributes:
         assert params in (['void*', 'void*', 'XlBsonRead'], ['void*', 'void*', 'XlTransactionBody'])
@@ -823,6 +846,8 @@ def main():
         if not hooks <= set(checked) or 'mongoc_client_set_stream_initiator' not in report['catalogEvidence']['nativeOnly']:
             raise ValueError('Incomplete MongoDB stream initiator bridge')
         report['streamInitiator'] = sorted(hooks)
+    if 'src/oidc.xl' in sources or 'test/oidc.xl' in metadata['coverage']['tests']:
+        report['oidcCallbackImports'] = oidc_evidence(checked, report['catalogEvidence']['nativeOnly'])
     if 'test/client_reset.xl' in metadata['coverage']['tests']:
         guards = {'xl_mongo_reset_after_fork', 'xl_mongo_bulk_current', 'xl_mongo_ready'}
         if not guards <= set(checked) or 'mongoc_client_reset' not in report['catalogEvidence']['nativeOnly']:

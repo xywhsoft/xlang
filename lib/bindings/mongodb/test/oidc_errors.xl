@@ -1,0 +1,65 @@
+import mongodb
+
+func invalid(string value, int expiry)
+    bool rejected = false
+    try
+        auto item = mongodb.OidcCredential(value, expiry)
+        item.close()
+    catch ValueError error
+        rejected = true
+    end
+    assert rejected
+end
+
+func main(...)
+    invalid("", -1)
+    invalid("a\0b", 1)
+    invalid("test-only", -2)
+    auto closedItem = mongodb.OidcCredential("test-only", 100)
+    closedItem.close()
+    closedItem.close()
+    int caught = 0
+    try
+        closedItem.accessToken()
+    catch RuntimeError error
+        caught += 1
+    end
+    mongodb.OidcProvider decline = func(mongodb.OidcRequest request) as mongodb.OidcCredential?
+        return null
+    end
+    auto plain = mongodb.Connection("mongodb://localhost:1/")
+    try
+        plain.withOidc(decline, func()
+            assert false
+        end)
+    catch RuntimeError error
+        caught += 1
+    end
+    plain.close()
+    auto client = mongodb.Connection("mongodb://localhost:1/?authMechanism=MONGODB-OIDC&serverSelectionTimeoutMS=60&tls=true")
+    try
+        client.withOidc(decline, func()
+            throw ValueError "work interrupted"
+        end)
+    catch ValueError error
+        caught += 1
+    end
+    client.withOidc(decline, func()
+        try
+            client.close()
+        catch RuntimeError error
+            caught += 1
+        end
+        try
+            client.withOidc(decline, func()
+                assert false
+            end)
+        catch RuntimeError error
+            caught += 1
+        end
+        assert client.isOpen()
+    end)
+    assert caught == 5
+    client.close()
+    println("MongoDB OIDC refusal nesting and exception recovery ok")
+end

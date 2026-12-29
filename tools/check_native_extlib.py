@@ -339,6 +339,11 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/oidc.xl' in metadata['coverage']['tests']:
+            cases.update({'test/oidc.xl': 'MongoDB OIDC optional lifetime and lazy client ok',
+                          'test/oidc_pool.xl': 'MongoDB OIDC pool checkout ordering and owner guards ok',
+                          'test/oidc_errors.xl': 'MongoDB OIDC refusal nesting and exception recovery ok',
+                          'examples/dispatch_identity.xl': 'Dispatch OIDC configured without requesting a credential'})
         if 'test/field_index.xl' in metadata['coverage']['tests']:
             cases.update({'test/field_index.xl': 'MongoDB repeated field positions and snapshots ok',
                           'test/indexed_scalars.xl': 'MongoDB indexed BSON values and time ranges ok',
