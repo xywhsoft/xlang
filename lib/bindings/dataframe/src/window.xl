@@ -143,6 +143,85 @@ func shiftedValues(array<string?> cells, array<int> rows, array<string?> output,
     end
 end
 
+// 分组保留行号，缺失、空字符串和含分隔符的键各自独立。
+func partitionRows(array<array<string?>> data, array<int> keys) as array<array<int>>
+    dict<int> positions = {}
+    array<array<int>> partitions = []
+    array<int> allRows = []
+    if keys.length == 0 then partitions.push(allRows) end
+    for i, row in data
+        int part = 0
+        if keys.length != 0
+            string token = textValue(keyOf(row, keys, true), null)
+            if not positions.contains(token)
+                positions[token] = partitions.length
+                array<int> nextRows = []
+                partitions.push(nextRows)
+            end
+            part = positions[token]
+        end
+        partitions[part].push(i)
+    end
+    return partitions
+end
+
+func emptyResults(int count) as array<string?>
+    array<string?> output = []
+    string? missing = null
+    for i in range(count)
+        output.push(missing)
+    end
+    return output
+end
+
+// 先稳定排序行号，再为每段并列记录计算一次排名或分布值。
+func rankValues(array<array<string?>> data, array<int> groups, array<OrderColumn> columns,
+                string method) as array<string?>
+    if method != "rank" and method != "dense_rank" and method != "row_number" and method != "percent_rank" and method != "cume_dist"
+        throw ValueError "Unknown ranking method " + method
+    end
+    auto output = emptyResults(data.length)
+    array<int> buffer = []
+    for rows in partitionRows(data, groups)
+        while buffer.length < rows.length
+            buffer.push(0)
+        end
+        sortRows(columns,rows,buffer,0,rows.length)
+        if method == "row_number"
+            for i, index in rows
+                output[index] = string(i + 1)
+            end
+            continue
+        end
+        int first = 0
+        int dense = 0
+        while first < rows.length
+            int stop = first + 1
+            while stop < rows.length and compareKeys(columns,rows[first],rows[stop]) == 0
+                stop += 1
+            end
+            dense += 1
+            string value = ""
+            if method == "rank"
+                value = string(first + 1)
+            elseif method == "dense_rank"
+                value = string(dense)
+            elseif method == "cume_dist"
+                value = windowText(float(stop) / float(rows.length))
+            elseif rows.length == 1
+                value = "0"
+            else
+                value = windowText(float(first) / float(rows.length - 1))
+            end
+            for i in range(first,stop)
+                output[rows[i]] = value
+            end
+            first = stop
+        end
+    end
+    return output
+end
+
 func windowValues(array<array<string?>> data, array<int> keys, array<string?> cells, string operation,
                   int periods, int minPeriods, int ddof) as array<string?>
     bool rolling = operation == "rolling_sum" or operation == "rolling_mean" or operation == "rolling_std"
@@ -163,27 +242,8 @@ func windowValues(array<array<string?>> data, array<int> keys, array<string?> ce
         throw ValueError "Invalid window degrees of freedom"
     end
 
-    array<string?> output = []
-    dict<int> positions = {}
-    array<array<int>> partitions = []
-    array<int> allRows = []
-    if keys.length == 0 then partitions.push(allRows) end
-    for i, row in data
-        string? missing = null
-        output.push(missing)
-        int part = 0
-        if keys.length != 0
-            string token = textValue(keyOf(row, keys, true), null)
-            if not positions.contains(token)
-                positions[token] = partitions.length
-                array<int> nextRows = []
-                partitions.push(nextRows)
-            end
-            part = positions[token]
-        end
-        partitions[part].push(i)
-    end
-    for rows in partitions
+    auto output = emptyResults(data.length)
+    for rows in partitionRows(data, keys)
         if rolling
             rollingValues(cells, rows, output, operation, periods, minPeriods, ddof)
         elseif cumulative

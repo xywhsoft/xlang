@@ -106,10 +106,10 @@ def sql_reference(work):
         # text, signed zero, embedded NUL, scientific notation and Unicode.
         labels = ["", "a", "a\0", "a\0b", "b", "茶", "猫", "🥛", None]
         amounts = ["-0", "0", "2", "2.0", "-10", "10", " 1e2 ", "0.125", None]
-        sales = [(str(i), rng.choice(labels), rng.choice(amounts)) for i in range(151)]
-        db.execute("CREATE TABLE sales(id TEXT, label TEXT, amount TEXT)")
-        db.executemany("INSERT INTO sales VALUES(?,?,?)", sales)
-        lines.append('auto sales = dataframe.Frame(["id","label","amount"])')
+        sales = [(str(i), rng.choice(labels), rng.choice(amounts), str(i % 7)) for i in range(151)]
+        db.execute("CREATE TABLE sales(id TEXT, label TEXT, amount TEXT, region TEXT)")
+        db.executemany("INSERT INTO sales VALUES(?,?,?,?)", sales)
+        lines.append('auto sales = dataframe.Frame(["id","label","amount","region"])')
         for row in sales:
             literal = json.dumps(row, ensure_ascii=False).replace("\\u0000", "\\0")
             lines.append(f"sales.appendNullable({literal})")
@@ -128,6 +128,28 @@ def sql_reference(work):
             lines += [f'println("{name}")', f"dump({command})"]
             expected.append(name)
             expected.extend("|".join("-" if v is None else v.encode().hex() for v in row) for row in rows)
+        # Only row_number uses the input position to break ties. All other
+        # functions must treat equal keys as peers, including pairs of NULLs.
+        amount_key = 'dataframe.SortKey("amount",true,true,true)'
+        order = "CAST(amount AS REAL) DESC NULLS FIRST"
+        for group, fields, sort, ordering in (
+                ("all", [], amount_key + ',dataframe.SortKey("label")', order + ", label ASC NULLS LAST"),
+                ("label", ["label"], amount_key, order),
+                ("compound", ["region", "label"], amount_key, order)):
+            partition = "PARTITION BY " + ", ".join(fields) + " " if fields else ""
+            for method in ("rank", "dense_rank", "row_number", "percent_rank", "cume_dist"):
+                name = f"rank-{group}-{method}"
+                stable = ", rowid" if method == "row_number" else ""
+                rows = db.execute(f"SELECT id, {method}() OVER ({partition}ORDER BY {ordering}{stable}) "
+                                  "FROM sales ORDER BY rowid").fetchall()
+                counts[name] = len(rows)
+                lines += [f'println("{name}")',
+                          f'dump(sales.rankBy([{sort}],"result","{method}",{json.dumps(fields)})'
+                          '.select(["id","result"]))']
+                expected.append(name)
+                for key, result in rows:
+                    value = format(result, ".17g") if isinstance(result, float) else str(result)
+                    expected.append(key.encode().hex() + "|" + value.encode().hex())
     finally:
         db.close()
     source.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
@@ -335,6 +357,7 @@ def main():
                    "Python CSV input, exact TSV bytes and field values, missing marker collision and file rollback",
                    "pivot and melt with missing cells vs Python tuple keys, three complete CSV outputs",
                    "ten window operations vs Python on whole input and compound partitions",
+                   "SQLite rank, dense_rank, row_number, percent_rank and cume_dist in original row order",
                    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
                    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",
                    "SQLite ordered result comparison for one and two keys and a cross join",

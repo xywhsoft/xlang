@@ -217,12 +217,12 @@ class OrderColumn
     end
 end
 
-func beforeOrEqual(array<OrderColumn> keys, int left, int right) as bool
+func compareKeys(array<OrderColumn> keys, int left, int right) as int
     for column in keys
         int compare = column.compare(left,right)
-        if compare != 0 then return compare < 0 end
+        if compare != 0 then return compare end
     end
-    return true
+    return 0
 end
 
 // Merge row numbers, preserving the input order for ties.
@@ -231,11 +231,11 @@ func sortRows(array<OrderColumn> keys, array<int> order, array<int> buffer, int 
     int mid = (start+stop) >> 1
     sortRows(keys,order,buffer,start,mid)
     sortRows(keys,order,buffer,mid,stop)
-    if beforeOrEqual(keys,order[mid-1],order[mid]) then return end
+    if compareKeys(keys,order[mid-1],order[mid]) <= 0 then return end
     int a = start
     int b = mid
     for i in range(start,stop)
-        if b == stop or (a < mid and beforeOrEqual(keys,order[a],order[b]))
+        if b == stop or (a < mid and compareKeys(keys,order[a],order[b]) <= 0)
             buffer[i] = order[a]
             a += 1
         else
@@ -619,9 +619,8 @@ export class Frame
     end
 
     // Validate and parse every key before sorting, including rows outside the page.
-    func orderBy(array<SortKey> keys, int limit=-1, int offset=0) as Frame
+    private func orderColumns(array<SortKey> keys) as array<OrderColumn>
         if keys.length == 0 then throw ValueError "Expected at least one sort key" end
-        if limit < -1 or offset < 0 then throw ValueError "Invalid page bounds" end
         array<OrderColumn> columns = []
         dict<int> seen = {}
         for key in keys
@@ -629,6 +628,12 @@ export class Frame
             seen[key.name] = 1
             columns.push(OrderColumn(key,self.nullableColumn(key.name)))
         end
+        return columns
+    end
+
+    func orderBy(array<SortKey> keys, int limit=-1, int offset=0) as Frame
+        if limit < -1 or offset < 0 then throw ValueError "Invalid page bounds" end
+        auto columns = self.orderColumns(keys)
         auto result = Frame(self.headers)
         if limit == 0 or offset >= self.count() then return result end
         int count = self.count()-offset
@@ -740,6 +745,26 @@ export class Frame
         return result
     end
 
+    private func appendResults(Frame result, array<string?> values) as Frame
+        for i, row in self.rows
+            auto fields = copyNullable(row)
+            fields.push(values[i])
+            result.rows.push(fields)
+        end
+        return result
+    end
+
+    // 按组计算排名，再将结果写回对应的原始行。
+    func rankBy(array<SortKey> keys, string output, string method="rank", array<string>? partitionBy=null) as Frame
+        auto names = self.columns()
+        names.push(output)
+        auto result = Frame(names)
+        array<int> groups = []
+        if partitionBy != null then groups = self.indexes(partitionBy) end
+        auto values = rankValues(self.rows, groups, self.orderColumns(keys), method)
+        return self.appendResults(result, values)
+    end
+
     // Compute in partition order, retaining the original order and row count.
     func window(string column, string operation, string output, int periods=1,
                 int minPeriods=-1, int ddof=1, array<string>? partitionBy=null) as Frame
@@ -749,12 +774,7 @@ export class Frame
         array<int> keys = []
         if partitionBy != null then keys = self.indexes(partitionBy) end
         auto values = windowValues(self.rows, keys, self.nullableColumn(column), operation, periods, minPeriods, ddof)
-        for i, row in self.rows
-            auto fields = copyNullable(row)
-            fields.push(values[i])
-            result.rows.push(fields)
-        end
-        return result
+        return self.appendResults(result, values)
     end
 
     // Emit one summary per key in the order of first appearance.

@@ -1,0 +1,80 @@
+import dataframe
+
+auto data = dataframe.Frame(["region","shop","score","name"])
+data.appendNullable(["N",null,"2","乙"])
+data.append(["N","","-0","丙"])
+data.appendNullable(["N",null,"2.0","甲"])
+data.appendNullable(["N",null,null,"缺"])
+data.appendNullable(["N",null,"5","丁"])
+data.append(["N","","0","戊"])
+data.appendNullable(["S",null,"3","己"])
+
+array<dataframe.SortKey> byScore = [dataframe.SortKey("score",true,true)]
+array<string> groups = ["region","shop"]
+auto ranks = data.rankBy(byScore,"r",partitionBy=groups)
+assert string.join(ranks.column("r"),",") == "2,1,2,4,1,1,1"
+assert ranks.isMissing(3,"score") and ranks.value(2,"score") == "2.0"
+assert string.join(ranks.column("name"),",") == "乙,丙,甲,缺,丁,戊,己"
+auto dense = data.rankBy(byScore,"d","dense_rank",groups)
+assert string.join(dense.column("d"),",") == "2,1,2,3,1,1,1"
+auto sequence = data.rankBy(byScore,"n","row_number",groups)
+assert string.join(sequence.column("n"),",") == "2,1,3,4,1,2,1"
+auto fractions = data.rankBy(byScore,"p","percent_rank",groups)
+assert fractions.value(0,"p") == fractions.value(2,"p")
+assert fractions.value(3,"p") == "1" and fractions.value(6,"p") == "0"
+auto distribution = data.rankBy(byScore,"c","cume_dist",groups)
+assert string.join(distribution.column("c"),",") == "0.75,1,0.75,1,0.25,1,1"
+assert data.columns().length == 4 and data.count() == 7
+
+// 数值键相同时继续比较姓名，缺失值的相对位置单独指定。
+auto byName = data.rankBy([dataframe.SortKey("score",true,true,true),dataframe.SortKey("name")],"n",partitionBy=groups)
+assert byName.value(0,"n") == "3" and byName.value(2,"n") == "4"
+assert byName.value(3,"n") == "1" and byName.value(4,"n") == "2"
+auto globalRanks = data.rankBy(byScore,"r")
+assert string.join(globalRanks.column("r"),",") == "3,5,3,7,1,5,2"
+auto empty = dataframe.Frame(["score"])
+assert empty.rankBy(byScore,"r",partitionBy=[]).count() == 0
+try
+    empty.rankBy([],"r")
+    assert false
+catch ValueError caught
+end
+try
+    empty.rankBy([byScore[0],byScore[0]],"r")
+    assert false
+catch ValueError caught
+end
+try
+    empty.rankBy([dataframe.SortKey("absent")],"r")
+    assert false
+catch ValueError caught
+end
+for output in ["","score"]
+    try
+        empty.rankBy(byScore,output)
+        assert false
+    catch ValueError caught
+    end
+end
+try
+    empty.rankBy(byScore,"r","unknown")
+    assert false
+catch ValueError caught
+end
+try
+    data.rankBy(byScore,"r",partitionBy=["region","region"])
+    assert false
+catch ValueError caught
+end
+try
+    empty.rankBy(byScore,"r",partitionBy=["missing"])
+    assert false
+catch ValueError caught
+end
+empty.append(["nan"])
+try
+    empty.rankBy(byScore,"r")
+    assert false
+catch ValueError caught
+end
+assert empty.value(0,"score") == "nan" and empty.columns().length == 1

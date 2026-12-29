@@ -1,4 +1,4 @@
-# dataframe 1.7.0
+# dataframe 1.8.0
 
 面向能放入内存的文本记录。可直接读写 CSV、TSV，或从数据库和业务代码逐行构造。分隔文件读写使用运行目录的 `csv` 1.0.0。
 
@@ -171,6 +171,38 @@ assert sales.value(0,"order") == "W"
 - offset 从 0 开始，limit 为 -1 时取剩余全部行。limit 为 0 或起点在末尾之后时返回保留列名的空表。空排序键列表、同列重复、列不存在、offset 为负或 limit 小于 -1 会报错。
 - 先校验全部排序列，再对行号做稳定归并排序，最后截取页面。输入有 n 行、k 个排序键时，最多做 O(k × n × log n) 次字段比较，额外保存 O(k × n) 个字段引用和已解析数值。即使只取一页也需要校验其他行的数值。
 
+## 分组排名
+
+`rankBy(keys, output, method="rank", partitionBy=null)` 根据一个或多个 SortKey 计算每行在组内的位置，返回追加结果列的新表。原始行序保持不变。省略分组列或传空数组时全表为一组。分组使用原始文本，缺失值和空字符串分开。
+
+[门店销售榜](examples/leaderboard.xl)按销售额降序为每家店独立排名。东店的两名销售员并列第一，下一名为第三。用 `filterEqual` 选出所有第一名时，两名并列者都会保留。
+
+```xlang
+import dataframe
+
+// 同店销售额相同时并列，保留导入时的行序。
+auto sales = dataframe.Frame(["门店","姓名","销售额"])
+sales.append(["东店","小林","90"])
+sales.append(["西店","小齐","86"])
+sales.append(["东店","小贺","120"])
+sales.append(["东店","小康","120.0"])
+array<dataframe.SortKey> keys = [dataframe.SortKey("销售额",numeric=true,descending=true)]
+auto places = sales.rankBy(keys,"名次",partitionBy=["门店"])
+assert string.join(places.column("名次"),",") == "3,1,1,1"
+auto leaders = places.filterEqual("名次","1")
+assert string.join(leaders.column("姓名"),",") == "小齐,小贺,小康"
+```
+
+| method | 规则 | 四行中前两行并列时的结果，按排序后次序列出 |
+| --- | --- | --- |
+| `rank` | 并列者取相同名次，占用后续名次 | 1、1、3、4 |
+| `dense_rank` | 每个不同的排序值组合占一个名次 | 1、1、2、3 |
+| `row_number` | 每行独立编号，并列时按输入顺序 | 1、2、3、4 |
+| `percent_rank` | (rank − 1) / (组内行数 − 1)，单行组为 0 | 0、0、2/3、1 |
+| `cume_dist` | 截至当前并列段末尾的行数占全组的比例 | 0.5、0.5、0.75、1 |
+
+所有排序列都相等时才并列。数值键中 `120` 与 `120.0` 相等。缺失值参与排名，按各列的 nullsFirst 确定位置。同列两项都缺失时继续比较下一列。两种比例按 17 位有效数字写入。输出名须非空且未使用。只对组内行号做稳定排序，临时缓冲区由各组复用。
+
 ## 时间序列与分组窗口
 
 `Frame.window(column, operation, output, periods=1, minPeriods=-1, ddof=1, partitionBy=null)` 返回追加一列的新表。按输入顺序计算，保留原表所有行。处理时间序列时，先按时间排好序。下面的两个测站交错采样，各自独立计算。
@@ -200,9 +232,9 @@ assert readings.columns().length == 2 and changes.count() == 5
 
 ## 验收
 
-运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。[长宽表测试](test/reshape.xl)覆盖含缺失值的复合键、重复单元格、输出限制及往返。SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
+运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。[长宽表测试](test/reshape.xl)覆盖含缺失值的复合键、重复单元格、输出限制及往返。[排名测试](test/rank.xl)检查并列、单行组、空表、重复键、非法输入和缺失值。SQLite 对照使用 151 行记录，按全表、单列分组与复合分组分别计算五种排名，逐行核对 2,265 个结果。其余 SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
 
-运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文六段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文七段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
 
 Python 还将打乱顺序的 907 条测量记录按二元组建表，逐字段核对 126 行宽表、1,134 行长表和跳过缺失值的 793 行长表。
 

@@ -1,0 +1,13 @@
+import dataframe
+
+// 同店销售额相同时并列，保留导入时的行序。
+auto sales = dataframe.Frame(["门店","姓名","销售额"])
+sales.append(["东店","小林","90"])
+sales.append(["西店","小齐","86"])
+sales.append(["东店","小贺","120"])
+sales.append(["东店","小康","120.0"])
+array<dataframe.SortKey> keys = [dataframe.SortKey("销售额",numeric=true,descending=true)]
+auto places = sales.rankBy(keys,"名次",partitionBy=["门店"])
+assert string.join(places.column("名次"),",") == "3,1,1,1"
+auto leaders = places.filterEqual("名次","1")
+assert string.join(leaders.column("姓名"),",") == "小齐,小贺,小康"
