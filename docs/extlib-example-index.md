@@ -1,6 +1,6 @@
 # 十五个扩展库的范例索引
 
-[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-166.json)覆盖 494 个范例。其中 304 个在合并目录中离线运行，另有 182 个在各自的包中运行，8 个使用模拟设备。
+[Windows x64 合并目录记录](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-167.json)覆盖 495 个范例。其中 304 个在合并目录中离线运行，另有 183 个在各自的包中运行，8 个使用模拟设备。
 
 按包名和范例名查找源码。[运行指南](extlib-examples.md)说明如何准备候选目录与测试环境。Linux 版本和验收范围见[双平台进度](extlib-api-parity.md)。
 
@@ -44,15 +44,15 @@ python tools/check_extlib_examples.py --cli $xl --package-root $packages --examp
 
 ## MySQL
 
-版本 2.35.0，共 37 个范例。
+版本 2.36.0，共 38 个范例。
 
 **合并目录离线运行（7）**
 
 [batch_tags](../lib/bindings/mysql/examples/batch_tags.xl)、[driver_profile](../lib/bindings/mysql/examples/driver_profile.xl)、[label_payload](../lib/bindings/mysql/examples/label_payload.xl)、[label_workers](../lib/bindings/mysql/examples/label_workers.xl)、[parcel_labels](../lib/bindings/mysql/examples/parcel_labels.xl)、[pick_ticket](../lib/bindings/mysql/examples/pick_ticket.xl)、[resume_orders](../lib/bindings/mysql/examples/resume_orders.xl)
 
-**逐包运行（30）**
+**逐包运行（31）**
 
-[async_arrivals](../lib/bindings/mysql/examples/async_arrivals.xl)、[async_pick](../lib/bindings/mysql/examples/async_pick.xl)、[async_reports](../lib/bindings/mysql/examples/async_reports.xl)、[async_restock](../lib/bindings/mysql/examples/async_restock.xl)、[async_warehouse](../lib/bindings/mysql/examples/async_warehouse.xl)、[bulk_stock](../lib/bindings/mysql/examples/bulk_stock.xl)、[carton_plan](../lib/bindings/mysql/examples/carton_plan.xl)、[check_import](../lib/bindings/mysql/examples/check_import.xl)、[compare_offers](../lib/bindings/mysql/examples/compare_offers.xl)、[counter_handoff](../lib/bindings/mysql/examples/counter_handoff.xl)、[crate_feed](../lib/bindings/mysql/examples/crate_feed.xl)、[delivery_columns](../lib/bindings/mysql/examples/delivery_columns.xl)、[dispatch_session](../lib/bindings/mysql/examples/dispatch_session.xl)、[dock_health](../lib/bindings/mysql/examples/dock_health.xl)、[freight_quote](../lib/bindings/mysql/examples/freight_quote.xl)、[inbound_csv](../lib/bindings/mysql/examples/inbound_csv.xl)、[prepared_query](../lib/bindings/mysql/examples/prepared_query.xl)、[print_label](../lib/bindings/mysql/examples/print_label.xl)、[query](../lib/bindings/mysql/examples/query.xl)、[query_budget](../lib/bindings/mysql/examples/query_budget.xl)、[read_pages](../lib/bindings/mysql/examples/read_pages.xl)、[restock_card](../lib/bindings/mysql/examples/restock_card.xl)、[sensor_rows](../lib/bindings/mysql/examples/sensor_rows.xl)、[service_report](../lib/bindings/mysql/examples/service_report.xl)、[session_visibility](../lib/bindings/mysql/examples/session_visibility.xl)、[shift_change](../lib/bindings/mysql/examples/shift_change.xl)、[shipment_pages](../lib/bindings/mysql/examples/shipment_pages.xl)、[stock_preview](../lib/bindings/mysql/examples/stock_preview.xl)、[stream_report](../lib/bindings/mysql/examples/stream_report.xl)、[warehouse_totals](../lib/bindings/mysql/examples/warehouse_totals.xl)
+[async_arrivals](../lib/bindings/mysql/examples/async_arrivals.xl)、[async_pick](../lib/bindings/mysql/examples/async_pick.xl)、[async_reports](../lib/bindings/mysql/examples/async_reports.xl)、[async_restock](../lib/bindings/mysql/examples/async_restock.xl)、[async_warehouse](../lib/bindings/mysql/examples/async_warehouse.xl)、[bulk_stock](../lib/bindings/mysql/examples/bulk_stock.xl)、[carton_plan](../lib/bindings/mysql/examples/carton_plan.xl)、[check_import](../lib/bindings/mysql/examples/check_import.xl)、[compare_offers](../lib/bindings/mysql/examples/compare_offers.xl)、[counter_handoff](../lib/bindings/mysql/examples/counter_handoff.xl)、[crate_feed](../lib/bindings/mysql/examples/crate_feed.xl)、[delivery_columns](../lib/bindings/mysql/examples/delivery_columns.xl)、[dispatch_session](../lib/bindings/mysql/examples/dispatch_session.xl)、[dock_health](../lib/bindings/mysql/examples/dock_health.xl)、[freight_quote](../lib/bindings/mysql/examples/freight_quote.xl)、[inbound_csv](../lib/bindings/mysql/examples/inbound_csv.xl)、[intake_gate](../lib/bindings/mysql/examples/intake_gate.xl)、[prepared_query](../lib/bindings/mysql/examples/prepared_query.xl)、[print_label](../lib/bindings/mysql/examples/print_label.xl)、[query](../lib/bindings/mysql/examples/query.xl)、[query_budget](../lib/bindings/mysql/examples/query_budget.xl)、[read_pages](../lib/bindings/mysql/examples/read_pages.xl)、[restock_card](../lib/bindings/mysql/examples/restock_card.xl)、[sensor_rows](../lib/bindings/mysql/examples/sensor_rows.xl)、[service_report](../lib/bindings/mysql/examples/service_report.xl)、[session_visibility](../lib/bindings/mysql/examples/session_visibility.xl)、[shift_change](../lib/bindings/mysql/examples/shift_change.xl)、[shipment_pages](../lib/bindings/mysql/examples/shipment_pages.xl)、[stock_preview](../lib/bindings/mysql/examples/stock_preview.xl)、[stream_report](../lib/bindings/mysql/examples/stream_report.xl)、[warehouse_totals](../lib/bindings/mysql/examples/warehouse_totals.xl)
 
 ## PostgreSQL
 

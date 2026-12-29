@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MySQL 本地文件处理
+
+[MySQL 2.36.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-file-policy-20261228.json)覆盖 122 个主程序，含 38 个范例。静态检查、JIT 和独立 AOT 均通过。[入库检查](../lib/bindings/mysql/examples/intake_gate.xl)禁止普通 SQL 读取本地文件后，显式传入两条记录并核对 17 件货物。
+
+同步和异步连接在等待应答时都会拒绝切换。两个优化级别的原生测试各运行 32 轮，逐一核对默认处理函数和客户端上下文。Windows 和 Linux 的主头文件各有 188 个函数具备代码引用及运行库导出。Linux 新版仍待运行。
+
+[第 167 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-167.json)完成两轮静态检查，共 495 个范例。15 个库的 304 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,453 项，含 487 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 166 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 YAML 分段内存与分组回收
 
 [YAML 2.69.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-segmented-groups-20261228.json)覆盖 211 个主程序，其中有 70 个范例。静态检查、JIT 和独立 AOT 均通过，另有 4 项绑定、常量和原生检查。[包裹分拣](../lib/bindings/yaml/examples/sort_parcels.xl)在发车后回收整批车运单，自提单和回执仍可读。
