@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 缓冲区缩容
+
+[MongoDB 2.69.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bson-trim-20261229.json)覆盖 242 个主程序，含 71 个范例。[装车交班](../lib/bindings/mongodb/examples/close_manifest.xl)在保留发运快照后，将预留空间从 4096 字节缩至 64 字节，供下一个装卸口复用。
+
+独立原生程序在两个优化级别各注入 32 次绑定层分配失败，检查指针、容量、文档与快照。另用 4 个 SDK 内存函数核对合法大小的读写与释放流程。仅测试程序调用这些函数，未计入适配器导入。Linux 单独验收。
+
+[第 183 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-183.json)完成两轮静态检查，共 510 个范例。15 个库的 315 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,512 项，含 502 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 182 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 LevelDB 批次字段切片
 
 [LevelDB 2.30.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-batch-views-20261229.json)覆盖 68 个主程序，含 30 个范例。另测了 C++ 文件提供器、后台加载器和 8 项原生用例。[扫码清单](../lib/bindings/kv_native/examples/scan_manifest.xl)直接截取包裹号和库位，整帧解析成功后才提交。范例在内存和磁盘上均已验证。
