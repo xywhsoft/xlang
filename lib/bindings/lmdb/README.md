@@ -1,4 +1,4 @@
-# lmdb 2.1.0
+# lmdb 2.2.0
 
 使用 [LMDB 0.9.35](https://github.com/LMDB/lmdb/tree/LMDB_0.9.35/libraries/liblmdb) 读写现有目录中的默认库或多个命名子库，按原始字节顺序存储键值。首次以可写方式打开会创建 data.mdb 和 lock.mdb。目录由调用者准备。
 
@@ -54,6 +54,23 @@ end
 - `createMissing` 默认为 false。只读环境不能创建子库。可写环境显式传 true 时，在同一事务中创建所有缺少的子库。若某个名称冲突或库的排序方式不兼容，撤销该次所有创建。创建事务独立于后续的数据事务。
 - 命名模式下，`begin(write=false, database="库名")` 要求明确指定已登记的库。使用 `txn.useDatabase(name)` 切换时保留事务的快照和未提交修改。换库会重置游标，指定未登记的名称抛出 `ValueError`，原游标不变。读写、计数和游标只针对当前库，`commit()` 和 `abort()` 作用于整笔事务。
 - 命名模式下主库存放子库目录，绑定禁止切回主库。请勿用默认模式修改带有子库目录的数据库。不要从其他进程删除正在使用的子库。
+
+## 复制整个数据库
+
+`env.copyTo(directory, compact=false)` 调用 [LMDB 的 mdb_env_copy2](https://github.com/LMDB/lmdb/blob/LMDB_0.9.35/libraries/liblmdb/lmdb.h)，同步复制整个环境。目标目录须已存在、可写且为空。不会覆盖已有备份。成功后可用 `lmdb.Environment(directory, readOnly=true)` 打开副本，锁文件在需要时重新创建。
+
+```xl
+auto source = lmdb.Environment("store", readOnly=true)
+try
+    source.copyTo("empty-backup", compact=true)
+finally
+    source.close()
+end
+```
+
+- 默认复制保留空闲页，`compact=true` 省去空闲页并重新编号，通常需要更多计算。两种方式都保留二进制键值和全部命名子库，即使当前环境仅登记了部分子库。按命名模式访问副本时仍需提供对应的 `databases`。
+- 复制读取开始时的已提交状态，已有读事务仍可持有较早的快照。请先结束当前环境的写事务，避免复制等待自身写锁。只读环境也可复制。其他进程在复制期间持续写入可能使源文件增长，请预留空间。
+- 只有调用正常返回才能使用副本。写入中断或磁盘空间不足时可能留下不完整的文件，请换用新的空目录再试。[可运行范例](examples/backup.xl)在临时目录内创建压缩副本，更新原库后再打开副本核对旧值。
 
 ## 环境与事务
 

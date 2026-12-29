@@ -10,6 +10,7 @@ extern "xl_lmdb_error" @header("xl_lmdb.h") @no_raise func _error(c_int code) as
 extern "xl_lmdb_open_named" @header("xl_lmdb.h") @no_raise @c_span(4,"const char*","size_t") @c_outputs(-1,6) func _open(string directory, c_longlong mapSize, c_int readOnly, c_int createMissing, bytes names) as (c_int,_Env?)
 extern "xl_lmdb_close" @header("xl_lmdb.h") @no_raise func _close(_Env? env)
 extern "xl_lmdb_sync" @header("xl_lmdb.h") @no_raise func _sync(_Env env) as c_int
+extern "xl_lmdb_copy" @header("xl_lmdb.h") @no_raise func _copy(_Env env, string directory, c_int compact) as c_int
 extern "xl_lmdb_begin_in" @header("xl_lmdb.h") @no_raise @c_outputs(-1,3) func _begin(_Env env, c_int write, string database) as (c_int,_Txn?)
 extern "xl_lmdb_select" @header("xl_lmdb.h") @no_raise func _select(_Txn txn, string database) as c_int
 extern "xl_lmdb_end" @header("xl_lmdb.h") @no_raise func _end(_Txn? txn, c_int commit) as c_int
@@ -199,6 +200,12 @@ export class Environment
 
     func sync()
         checkStatus(_sync(self.checked()))
+    end
+
+    // 从当前已提交状态复制整个环境，包含未登记的命名子库。
+    func copyTo(string directory, bool compact=false)
+        if directory == "" or directory.contains("\0") then throw ValueError "Invalid backup directory" end
+        checkStatus(_copy(self.checked(), path.abs(directory), c_int(compact)))
     end
 end
 

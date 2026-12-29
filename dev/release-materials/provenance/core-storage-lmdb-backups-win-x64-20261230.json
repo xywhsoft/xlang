@@ -1,0 +1,202 @@
+{
+  "name": "lmdb",
+  "platform": "win_x64",
+  "upstreamVersion": "0.9.35",
+  "upstreamSha256": "18b021fd589d30cc08860a9550a30ae51637117451385e9581616da751326632",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "tests": [
+    {
+      "source": "extlib_lmdb.xl",
+      "sha256": "94bee8715046893500773c815ed0501e8a5b82b5ec0f31efef17c151db8d5aad"
+    },
+    {
+      "source": "backup.xl",
+      "sha256": "7d2e44567de1d05e381e1e0995235642ae23d70ab62c8437dcece8748ea58fff"
+    },
+    {
+      "source": "ledger.xl",
+      "sha256": "921dd3f20f36e03a0ec550e5391a8b45d0dbc313a6789237a1ef421acfb2f681"
+    },
+    {
+      "source": "transfer.xl",
+      "sha256": "c8a063273c13be30a9fe342d54a7b35a36507f8a31d62b59f829ed2cc7241faf"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "b6e82a35f5678c69f1af2cb019cbcf7e518022b965ae969b931c48fe5927bd65"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "ed8ce1c26228f68203465dcb0bf0560310941ef8485cd7f95f73ad8ed32dd515"
+    },
+    {
+      "source": "named.xl",
+      "sha256": "198ddcc088c737665a846fb057af99e10334e7a6302016f3f739e5a47e5fb43e"
+    },
+    {
+      "source": "records.xl",
+      "sha256": "b6acce2181be43245b13186fbf932a7abe2139be56234a98155bff3b6435c660"
+    },
+    {
+      "source": "snapshot.xl",
+      "sha256": "627c266c4c29c0f46e7659a86b8937dabbbd4e3ec99f4f26a42d20b24175d8d3"
+    },
+    {
+      "source": "transactions.xl",
+      "sha256": "317a8ac099a66f0e4310a4c5b80d6aeff041133212657bb707b9fee4584c2ecf"
+    },
+    {
+      "source": "01_round_trip_key_value_record.xl",
+      "sha256": "f4ea066d93d8f6bf9025af25205147a747940694699fb21dd1133dc6ae67db1d"
+    },
+    {
+      "source": "02_estimate_pages_for_payload.xl",
+      "sha256": "0f661b2c96d675b4cb4047bf471ff60f4eaae77c8c5fc95500fe7f53176df877"
+    }
+  ],
+  "sources": {
+    "examples/backup.xl": "7d2e44567de1d05e381e1e0995235642ae23d70ab62c8437dcece8748ea58fff",
+    "examples/ledger.xl": "921dd3f20f36e03a0ec550e5391a8b45d0dbc313a6789237a1ef421acfb2f681",
+    "examples/transfer.xl": "c8a063273c13be30a9fe342d54a7b35a36507f8a31d62b59f829ed2cc7241faf",
+    "include/xl_lmdb.h": "9ddeb9e915da9dbec5cf8fd5c3445ba1dd3d6ee113c7fa6f8c043696ebe1f2fe",
+    "native/binding.cc": "1b203433cc4bc411a4a9b1a8e51e4066374d882c97f09ce34a4148440febf5b6",
+    "README.md": "2e3dac1408885abe9e9c7ba71fbf3ae2cbe199edd944db6f0d93682cf588b7a0",
+    "src/lmdb.xl": "508b2dd745225d59d102ad39193c88506bd9ed680b4b64c3d96e4bc72457729e",
+    "test/errors.xl": "b6e82a35f5678c69f1af2cb019cbcf7e518022b965ae969b931c48fe5927bd65",
+    "test/exchange.xl": "ed8ce1c26228f68203465dcb0bf0560310941ef8485cd7f95f73ad8ed32dd515",
+    "test/named.xl": "198ddcc088c737665a846fb057af99e10334e7a6302016f3f739e5a47e5fb43e",
+    "test/records.xl": "b6acce2181be43245b13186fbf932a7abe2139be56234a98155bff3b6435c660",
+    "test/snapshot.xl": "627c266c4c29c0f46e7659a86b8937dabbbd4e3ec99f4f26a42d20b24175d8d3",
+    "test/transactions.xl": "317a8ac099a66f0e4310a4c5b80d6aeff041133212657bb707b9fee4584c2ecf"
+  },
+  "installed": false,
+  "reference": {
+    "inputRecords": 1026,
+    "outputRecords": 686,
+    "backups": {
+      "jit": {
+        "before": {
+          "bytes": 53248,
+          "orderedHexDumpSha256": {
+            "stock": "4f6965d6e435e788d35be52ca21ff2f1cc3f6150def2fe31a948f09bc97d1b53",
+            "sales": "592c6e1459c3c88ead3fce9eb34e3ad64507e29987087654ce29484368cb8994"
+          }
+        },
+        "after": {
+          "bytes": 81920,
+          "orderedHexDumpSha256": {
+            "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+            "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+          }
+        },
+        "compact": {
+          "bytes": 32768,
+          "orderedHexDumpSha256": {
+            "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+            "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+          }
+        },
+        "readonly": {
+          "bytes": 32768,
+          "orderedHexDumpSha256": {
+            "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+            "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+          }
+        }
+      },
+      "aot": {
+        "before": {
+          "bytes": 53248,
+          "orderedHexDumpSha256": {
+            "stock": "4f6965d6e435e788d35be52ca21ff2f1cc3f6150def2fe31a948f09bc97d1b53",
+            "sales": "592c6e1459c3c88ead3fce9eb34e3ad64507e29987087654ce29484368cb8994"
+          }
+        },
+        "after": {
+          "bytes": 81920,
+          "orderedHexDumpSha256": {
+            "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+            "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+          }
+        },
+        "compact": {
+          "bytes": 32768,
+          "orderedHexDumpSha256": {
+            "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+            "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+          }
+        },
+        "readonly": {
+          "bytes": 32768,
+          "orderedHexDumpSha256": {
+            "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+            "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+          }
+        }
+      }
+    },
+    "named": {
+      "orderedHexDumpSha256": {
+        "jit": {
+          "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+          "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+        },
+        "aot": {
+          "stock": "a394acdeb36de2e676f45108efdd937f3face51405e4f86bf2704d126a294c8e",
+          "sales": "3f89177dd15791c2b7a10633496ed2844be48632b1d2a62cc33f1bf272e08420"
+        }
+      },
+      "concurrentWrites": 2,
+      "before": {
+        "stock": 258,
+        "sales": 1
+      },
+      "after": {
+        "stock": 259,
+        "sales": 2
+      }
+    },
+    "orderedHexDumpSha256": {
+      "jit": "c2c33c18dc2104e4d2cb65bbef85b4981ed3af9c78c2a0c0a99d2474d42395c3",
+      "aot": "c2c33c18dc2104e4d2cb65bbef85b4981ed3af9c78c2a0c0a99d2474d42395c3"
+    },
+    "tools": {
+      "mdb_load.exe": "68531e80eac2b7115baa26eb1a2357e9578a372f31f757fe2f2a5e89db5ab6b2",
+      "mdb_dump.exe": "d90fe4147d9274076ea88d40de3480d4f662ee8c01fefeebf467f0881136066c"
+    }
+  },
+  "native": {
+    "xlang_lmdb.dll": "82f49bff1d9dcdcb41e364ed6bed37c25bef829529e59435c2618a87538b588d"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-lmdb-5o__38ir/lmdb-win_x64-nc63ep5y/lmdb-win_x64.zip",
+  "archiveSha256": "31929dd5734b086297abe0672acc19a09aef22011c80c92c7bd98d4ee4f4d259",
+  "builders": {
+    "check_lmdb_extlib.py": "63af0ece4d3c220ae0d8f78fbaf75429b381ae1e6cc330a435fe9ca1009018ad",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "mdb_load and mdb_dump binary exchange",
+    "snapshot isolation, forward and reverse cursor, rollback, map full and retry, reopen",
+    "atomic named database setup, cursor switching, cross-database rollback and commit",
+    "separate mdb_load writer during a live two-database snapshot and mdb_dump -s comparison",
+    "full and compact backups during a live old snapshot, read-only source and duplicate target",
+    "legacy records including NULs and invalid lengths",
+    "byte-identical rebuild including upstream code in a fresh directory",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-lmdb-5o__38ir/lmdb-win_x64-repeat-n8czs0py/lmdb-win_x64.zip",
+    "archiveSha256": "31929dd5734b086297abe0672acc19a09aef22011c80c92c7bd98d4ee4f4d259"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/31929dd5734b086297abe0672acc19a09aef22011c80c92c7bd98d4ee4f4d259.zip"
+}

@@ -59,7 +59,7 @@ def build(work, cc, cxx, fetch, tools=True):
              "-I", XL.parent / "include", BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "lmdb", "version": "2.1.0", "format": "xlang-package-1",
+        "name": "lmdb", "version": "2.2.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/lmdb.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -136,6 +136,29 @@ def prepare_snapshot(work, case):
         for name, entries in initial.items():
             command([work / LOAD, "-s", name, mode], case, stdin=dump_input(entries))
         named_dump(work, case, mode, initial)
+        for kind in ("before", "after", "compact", "readonly", "occupied", "unused"):
+            (case / f"{mode}-{kind}").mkdir()
+        (case / f"{mode}-occupied/keep").write_bytes(b"keep")
+
+
+def check_backups(work, case, mode, before, after):
+    results = {}
+    occupied = case / f"{mode}-occupied"
+    if list(occupied.iterdir()) != [occupied / "keep"] or (occupied / "keep").read_bytes() != b"keep":
+        raise ValueError("Existing files changed during a refused copy")
+    if any((case / f"{mode}-unused").iterdir()):
+        raise ValueError("Closed environment created a backup")
+    for kind in ("before", "after", "compact", "readonly"):
+        label = f"{mode}-{kind}"
+        folder = case / label
+        if list(folder.iterdir()) != [folder / "data.mdb"]:
+            raise ValueError(f"Unexpected backup files for {label}")
+        expected = before if kind == "before" else after
+        results[kind] = {"bytes": (folder / "data.mdb").stat().st_size,
+                         "orderedHexDumpSha256": named_dump(work, case, label, expected)}
+    if results["compact"]["bytes"] >= results["after"]["bytes"]:
+        raise ValueError("Expected the compact copy to omit freed pages in this fixture")
+    return results
 
 
 def main():
@@ -184,12 +207,14 @@ def main():
     snapshot, = snapshots
     before, update, after = named_records()
     named = {mode: named_dump(work, snapshot, mode, after) for mode in ("jit", "aot")}
+    copies = {mode: check_backups(work, snapshot, mode, before, after) for mode in ("jit", "aot")}
     report = {
         "name": "lmdb", "platform": PLATFORM, "upstreamVersion": VERSION, "upstreamSha256": DIGEST,
         "compiler": compiler, "cc": command([args.cc, "--version"], work).splitlines()[0],
         "cxx": command([args.cxx, "--version"], work).splitlines()[0],
         "tests": tests, "sources": sources, "installed": False,
         "reference": {"inputRecords": len(initial), "outputRecords": len(final),
+                      "backups": copies,
                       "named": {"orderedHexDumpSha256": named, "concurrentWrites": len(update),
                                 "before": {k: len(v) for k, v in before.items()},
                                 "after": {k: len(v) for k, v in after.items()}},
@@ -200,6 +225,7 @@ def main():
                    "snapshot isolation, forward and reverse cursor, rollback, map full and retry, reopen",
                    "atomic named database setup, cursor switching, cross-database rollback and commit",
                    "separate mdb_load writer during a live two-database snapshot and mdb_dump -s comparison",
+                   "full and compact backups during a live old snapshot, read-only source and duplicate target",
                    "legacy records including NULs and invalid lengths"],
     }
     if args.verify_rebuild:

@@ -276,6 +276,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [minio 2.1.0](../lib/bindings/minio/README.md) 增加分片上传、手动合并与撤销，小文件和空文件沿用单次写入。Windows x64 客户端的[9 个入口](../dev/release-materials/provenance/core-storage-minio-multipart-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复归档比对。Windows 本机服务启动超时，本次用隔离的 Linux x64 MinIO 分别验证 HTTP 和 HTTPS。每次都将 17,825,797 字节分四片上传，用 Python 逐字节读回、检查对象列表和未完成上传。每种执行方式另测 19 次受控请求，覆盖长上传 ID、HTTP 200 内嵌错误、分片失败和撤销失败。复查命令为 `python -B tools/check_minio_extlib.py --work E:/xlang-dev-materials/core-extlibs --linux-server D:/linux --verify-rebuild`。
 
+[lmdb 2.2.0](../lib/bindings/lmdb/examples/backup.xl) 新增 `Environment.copyTo`，通过 LMDB 0.9.35 原生接口备份整个环境，支持压缩空闲页和只读源库。[Windows x64 验证](../dev/release-materials/provenance/core-storage-lmdb-backups-win-x64-20261230.json)包含 12 个入口，均通过检查、JIT 和独立程序测试。两轮各用 `mdb_dump` 核对 4 份副本的两个子库。写入前为 258 条库存和 1 条销售，更新后分别为 259 条和 2 条。旧读事务依然能读取更新前的快照，压缩副本和普通副本的键值一致。另复查非空目录、活动写事务、只读源库和关闭后调用。未验证 Linux 和复制时磁盘写满的情况。
+
 [lmdb 2.1.0](../lib/bindings/lmdb/README.md) 支持命名子库、跨库提交和回滚。Windows x64 的[11 个入口](../dev/release-materials/provenance/core-storage-lmdb-named-win-x64-20261228.json)通过检查、JIT、AOT 和重复归档比对。持有读快照时由独立的 mdb_load 进程提交变更，核对新旧视图。跨库写入后通过 mdb_dump 分别核对库存 259 条、销售 2 条，另覆盖中文库名、创建失败回滚、游标切换和默认库兼容。尚未验证 Linux、在线扩容与多值排序。
 
 [tdengine 2.1.0](../lib/bindings/tdengine/examples/meters.xl) 新增 `TableRows` 和 `Client.insertMany`，可对各表分别选列，在一个请求中写入多张表。`insert` 也支持指定列顺序。[Windows x64 验证](../dev/release-materials/provenance/core-storage-tdengine-multi-win-x64-20261230.json)使用隔离的 Linux TDengine 3.3.6.13，8 个入口通过检查、JIT 和独立程序测试。Python 独立读回 8 条双表采样和原有的 8 条时序记录，核对毫秒时间戳、缺省列、中文和空值。另核对完整请求，确认第二张表含错误时不发送、丢失回执时不重试。未验证多节点故障下的部分写入。

@@ -54,6 +54,7 @@ constexpr int duplicate = -40001;
 constexpr int writer_busy = -40002;
 constexpr int readonly = -40003;
 constexpr int unknown_database = -40004;
+constexpr int nonempty_target = -40005;
 
 int select_database(xl_lmdb_txn *txn, const char *name) {
     const auto &databases = txn->env->databases;
@@ -101,6 +102,7 @@ MDB_val span(const char *data, size_t size) {
 } // namespace
 
 const char *xl_lmdb_error(int code) {
+    if (code == nonempty_target) return "Backup directory must be empty";
     if (code == unknown_database) return "Database was not opened in this environment";
     if (code == duplicate) return "Environment already open";
     if (code == writer_busy) return "Write transaction already active";
@@ -177,6 +179,36 @@ void xl_lmdb_close(xl_lmdb_env *env) {
 
 int xl_lmdb_sync(xl_lmdb_env *env) {
     return env->readonly ? readonly : mdb_env_sync(env->db, 1);
+}
+
+int xl_lmdb_copy(xl_lmdb_env *env, const char *directory, int compact) {
+    if (!directory || !*directory) return EINVAL;
+    std::string target;
+    try {
+        const auto folder = fs::canonical(fs::u8path(directory));
+        if (!fs::is_directory(folder)) return ENOTDIR;
+        if (!fs::is_empty(folder)) return nonempty_target;
+        target = folder.u8string();
+    } catch (const fs::filesystem_error &error) {
+        return error.code().value() ? error.code().value() : EIO;
+    } catch (...) { return ENOMEM; }
+
+    {
+        std::lock_guard<std::mutex> guard(registry_lock);
+        if (!env || !environments.count(env) || env->closed) return EINVAL;
+        // A regular LMDB copy briefly acquires the writer lock. A writer on
+        // this thread would otherwise wait on itself. Keep readers usable.
+        if (env->writer) return writer_busy;
+        env->writer = true;
+        ++env->active;
+    }
+    // The source remains mapped without holding the registry lock during I/O.
+    const int rc = mdb_env_copy2(env->db, target.c_str(), compact ? MDB_CP_COMPACT : 0);
+    std::lock_guard<std::mutex> guard(registry_lock);
+    env->writer = false;
+    --env->active;
+    release(env);
+    return rc;
 }
 
 int xl_lmdb_begin(xl_lmdb_env *env, int write, xl_lmdb_txn **out) {

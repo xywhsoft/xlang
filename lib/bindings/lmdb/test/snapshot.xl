@@ -14,6 +14,12 @@ func main(...) as int
     reader.useDatabase("sales")
     expectValue(reader, b"a", b"before")
     assert reader.count() == 1
+    env.copyTo(directory + "-before")
+    try
+        env.copyTo(directory + "-before")
+        assert false, "overwriting an existing backup"
+    catch RuntimeError problem
+    end
 
     // 持有旧快照时，独立的 mdb_load 进程向同一目录提交新版本。
     auto command = process.cmd(string(arg[2]), ["-s", "stock", directory])
@@ -24,6 +30,11 @@ func main(...) as int
     assert reader.get(b"added") == null
 
     auto writer = env.begin(true, "stock")
+    try
+        env.copyTo(directory + "-after")
+        assert false, "copy cannot wait on the caller's write lock"
+    catch RuntimeError problem
+    end
     expectValue(writer, b"a", b"other process")
     expectValue(writer, b"added", b"\0\xff")
     assert writer.remove(b"a")
@@ -32,6 +43,9 @@ func main(...) as int
     assert writer.put(b"a", b"after")
     assert writer.put(b"added", b"\xff\0")
     writer.commit()
+    // 旧读事务仍存活。两种复制都应看到刚提交的两个子库。
+    env.copyTo(directory + "-after")
+    env.copyTo(directory + "-compact", compact=true)
     reader.useDatabase("sales")
     expectValue(reader, b"a", b"before")
     assert reader.get(b"added") == null
@@ -43,5 +57,29 @@ func main(...) as int
     assert view.get(b"a") == null and view.count() == 259
     view.abort()
     env.close()
+    try
+        env.copyTo(directory + "-unused")
+        assert false, "closed environment"
+    catch RuntimeError problem
+    end
+    // 只登记一个子库，备份必须仍然包含整个环境。
+    auto limited = lmdb.Environment(directory, readOnly=true, databases=["sales"])
+    try
+        for invalid in ["", "bad\0path"]
+            try
+                limited.copyTo(invalid)
+                assert false, "invalid backup path"
+            catch ValueError problem
+            end
+        end
+        try
+            limited.copyTo(directory + "-occupied")
+            assert false, "nonempty destination"
+        catch RuntimeError problem
+        end
+        limited.copyTo(directory + "-readonly", compact=true)
+    finally
+        limited.close()
+    end
     return 0
 end

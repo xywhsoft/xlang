@@ -1,0 +1,48 @@
+import lmdb
+
+// 打开一个临时数据库，压缩备份后更新原库，核对副本仍保留备份时的值。
+func main(...) as int
+    string source = dir.temp(prefix="lmdb-source-")
+    try
+        string destination = dir.temp(prefix="lmdb-copy-")
+        try
+            auto db = lmdb.Environment(source)
+            try
+                auto writer = db.begin(write=true)
+                try
+                    writer.put(b"order", b"pending")
+                    writer.commit()
+                finally
+                    writer.abort()
+                end
+                db.copyTo(destination, compact=true)
+                auto update = db.begin(write=true)
+                try
+                    update.put(b"order", b"sent")
+                    update.commit()
+                finally
+                    update.abort()
+                end
+            finally
+                db.close()
+            end
+            auto backup = lmdb.Environment(destination, readOnly=true)
+            try
+                auto snapshot = backup.begin()
+                try
+                    auto value = snapshot.get(b"order")
+                    assert value != null and value == b"pending"
+                finally
+                    snapshot.abort()
+                end
+            finally
+                backup.close()
+            end
+        finally
+            assert dir.delete(destination)
+        end
+    finally
+        assert dir.delete(source)
+    end
+    return 0
+end

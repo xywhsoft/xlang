@@ -14,6 +14,7 @@ int xl_lmdb_open_named(const char *directory, long long map_size, int readonly, 
                        const char *names, size_t length, xl_lmdb_env **out);
 void xl_lmdb_close(xl_lmdb_env *env);
 int xl_lmdb_sync(xl_lmdb_env *env);
+int xl_lmdb_copy(xl_lmdb_env *env, const char *directory, int compact);
 int xl_lmdb_begin(xl_lmdb_env *env, int write, xl_lmdb_txn **out);
 int xl_lmdb_begin_in(xl_lmdb_env *env, int write, const char *name, xl_lmdb_txn **out);
 int xl_lmdb_select(xl_lmdb_txn *txn, const char *name);
