@@ -9,6 +9,7 @@ $sdk = Join-Path $root "release\win_x64"
 if ($env:XLANG_HOME) { $sdk = (Resolve-Path $env:XLANG_HOME).Path }
 $xl = Join-Path $sdk "xl.exe"
 $out = Join-Path $root "build\showcase\tidepost"
+if ($env:XL_SHOWCASE_WORK) { $out = Join-Path $env:XL_SHOWCASE_WORK "tidepost" }
 $desktop = Join-Path $out "desktop"
 $exe = Join-Path $desktop "tidepost.exe"
 

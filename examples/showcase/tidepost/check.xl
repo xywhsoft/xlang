@@ -59,6 +59,21 @@ func switching(string base, string mod, string compiler, string folder)
     assert original.boat.won and original.best() == 6 and original.medals() == 1
     original.act("undo")
     assert original.boat.turn == 5 and not original.boat.won and original.best() == 6
+    string snapshot = file.readText(original.filename)
+    original.act("record")
+    assert original.watching and original.boat.turn == 0 and original.replayLength() == 6
+    for i in range(7)
+        original.act("forward")
+    end
+    assert original.boat.won and original.boat.turn == 6
+    original.act("backward")
+    original.act("next")
+    original.act("again")
+    assert original.index() == 0 and original.boat.turn == 5 and not original.boat.won
+    original.act("exit")
+    assert not original.watching and original.boat.turn == 5
+    assert file.readText(original.filename) == snapshot
+    println("replay OK")
     original.act("next")
     original.act("R")
     string before = file.readText(original.filename)

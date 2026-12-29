@@ -68,6 +68,8 @@ export class Session
     string filename
     private Log log
     ocean.Voyage boat
+    bool watching = false
+    private string recording = ""
     bool protected = false
     bool pending = false
     string note = ""
@@ -93,6 +95,28 @@ export class Session
 
     func best() as int
         return string.len(self.log.pages[self.index()].best)
+    end
+
+    // The active trail stays in the log. Only the temporary boat is moved.
+    func replayLength() as int
+        return string.len(self.recording)
+    end
+
+    func nextMove() as string
+        if self.boat.turn >= self.replayLength() then return "" end
+        return ocean.direction(string.slice(self.recording,self.boat.turn,1))
+    end
+
+    private func review(string command)
+        if command == "exit" then
+            self.boat = ocean.replay(self.boat.chart,self.log.pages[self.index()].trail)
+            self.watching = false
+            self.recording = ""
+        elseif command == "forward" and self.boat.turn < self.replayLength() then
+            assert self.boat.play(string.slice(self.recording,self.boat.turn,1))
+        elseif command == "backward" and self.boat.turn > 0 then
+            self.boat = ocean.replay(self.boat.chart,string.slice(self.recording,0,self.boat.turn-1))
+        end
     end
 
     func medals() as int
@@ -132,9 +156,24 @@ export class Session
 
     func act(string command)
         self.note = ""
+        if self.watching then
+            self.review(command)
+            return
+        end
         if self.protected and (command != "again" or not self.backup()) then return end
         auto run = self.boat
         auto page = self.log.pages[self.index()]
+        if command == "replay" or command == "record" then
+            self.recording = page.trail
+            if command == "record" then self.recording = page.best end
+            if self.recording == "" then
+                self.note = "还没有可回放的航步"
+                return
+            end
+            self.boat = ocean.Voyage(run.chart)
+            self.watching = true
+            return
+        end
         if command == "prev" or command == "next" then
             int count = self.atlas.charts.length
             int offset = 1

@@ -41,6 +41,14 @@ export func frame(xui.Context ui, view.Deck deck, int number) as string
         assert s.boat.turn == 2
         tap(ui,deck,873,657)
         assert s.boat.turn == 1
+        tap(ui,deck,398,38)
+        assert s.watching and s.boat.turn == 0
+        tap(ui,deck,1050,580)
+        assert s.boat.cell == 26
+        tap(ui,deck,896,580)
+        assert s.boat.cell == 24
+        tap(ui,deck,1080,44)
+        assert not s.watching and s.boat.cell == 26
         return "current"
     elseif number == 4 then
         tap(ui,deck,1080,44)
