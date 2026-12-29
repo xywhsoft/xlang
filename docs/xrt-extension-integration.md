@@ -6,13 +6,13 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 905 个独立程序。新增[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 906 个独立程序。新增[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 试用较新的范例 | [904 版](#2026-12-29-windows-904-试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release945/trial2/xrt25-904.html) | 每包一例和新增三例，另有三个下载副本。暂停下载范例仅在主线提供 |
+| 在 Windows 试用较新的范例 | [904 版](#2026-12-29-windows-904-试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release945/trial2/xrt25-904.html) | 每包一例和新增三例，另有三个下载副本。暂停下载和 HTTPS 票据范例仅在主线提供 |
 | 查看 Windows 完整运行记录 | [900 版](#2026-12-29-windows-900-版完整运行) | 900 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 901 第二版](#2026-12-29-windows-901-第二版的-242-组性能对照) | 总表的范例数和 242 组对照来自同一套安装文件 |
 
@@ -10058,3 +10058,13 @@ Windows 900 版的 900 个独立程序全部通过 JIT、静态编译和独立�
 旧测试假定两次写入对应两次回调且每次恰好 3 字节。把相同正文改为 1＋5 字节发送，JIT 和独立程序都在完成回调中报断言错误。修订后按顺序复制并累积每个非空片段，检查首段触发暂停、恢复后收到完整的 `abcdef`、保留的副本可读、借用视图已过期。每次都覆盖 1＋5、3＋3 和 5＋1 三种写入方式。
 
 常规模式和服务端逐字节读取请求的变体均通过 Windows 类型检查、JIT、静态构建和独立运行，各额外执行独立程序 6 次。三个临时工作目录均已删除。本次只改变测试和对应的包摘要，Linux 复验另计。
+
+## 2026-12-29 XHTTP-Client 在新连接上使用 HTTPS 会话票据
+
+[三次回环请求](../lib/bindings/xhttp-client/examples/resume_https.xl) · [分组记录与原生调用](../dev/release-materials/provenance/xrt-https-ticket-20261229.json)
+
+服务端使用课程教学身份，客户端验证 `localhost`。设置 `Pool.MaxIdle = 0`，逐次检查连接未复用。第一次缓存一张票据，第二次客户端命中缓存且服务端收到一次票据查询。清空缓存后第三次请求没有再查旧票据，并缓存新票据。输出 `ticket hits 1 cleared 1`。
+
+在这套 Windows 运行库中，首次回复带有 `Connection: close` 时未缓存票据。省略该字段时保存一张。空闲连接上限为 0 或 1 时分别复核了这两种响应。范例用连接池配置确保每次建立新连接。
+
+类型检查、JIT、静态构建和独立运行通过，另重复运行 10 次。动态计数观察到 3 次 `xrtHttp1CallTls` 调用、4 次票据统计读取和 1 次清空。离线指南校验涵盖 906 个独立程序和 12 个辅助文件，64 项工具测试通过。Linux 和新版打包另计。

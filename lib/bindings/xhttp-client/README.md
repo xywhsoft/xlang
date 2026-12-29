@@ -23,14 +23,29 @@
 ./xl run extlibs/xhttp-client/examples/share_resolver.xl
 ./xl run extlibs/xhttp-client/examples/request_over_tunnel.xl
 ./xl run extlibs/xhttp-client/examples/reuse_connection.xl
+./xl run extlibs/xhttp-client/examples/resume_https.xl
 ./xl run extlibs/xhttp-client/examples/follow_redirect.xl
 ./xl run extlibs/xhttp-client/examples/send_binary_methods.xl
 ./xl run extlibs/xhttp-client/examples/retain_client_policy.xl
 ```
 
-第一个示例从回环服务读取状态和正文，输出 `200 hello`。第二个在服务端尚未发送响应时取消请求，输出 `request cancelled`。第三个给客户端配置缓存，关闭回环服务后再读取同一 URL，输出 `200 cached`。第四个让客户端在收到一次 503 后重试 GET，输出 `200 ready 1`。第五个接收一条服务器发送事件，输出 `reading 21.5 7`，随后主动停止订阅。
+| 练习 | 观察结果 |
+| --- | --- |
+| [回环 GET](examples/get_over_loopback.xl) | 读取状态和正文，输出 `200 hello` |
+| [取消请求](examples/cancel_pending_request.xl) | 在服务端回复前取消，输出 `request cancelled` |
+| [复用缓存](examples/reuse_cached_response.xl) | 关闭回环服务后再次读取，输出 `200 cached` |
+| [重试 GET](examples/retry_get_over_loopback.xl) | 收到 503 后重试，输出 `200 ready 1` |
+| [接收服务器发送事件](examples/receive_sse_over_loopback.xl) | 输出 `reading 21.5 7` 后停止订阅 |
+| [流式接收正文](examples/stream_response_body.xl) | 按回调顺序合并正文，输出 `streamed 9 hello sse` |
+| [按需生成正文](examples/post_generated_body.xl) | 提交后再生成正文，输出 `uploaded 7` |
+| [移交 TCP 流](examples/upgrade_tcp_over_loopback.xl) | HTTP 101 后读取随响应头到达的协议数据，输出 `buffered 3` |
+| [提交二进制正文](examples/post_over_loopback.xl) | 使用固定长度的 POST，输出 `accepted 202` |
 
-第六个例子使用直接 Call 接收分块正文，输出 `streamed 9 hello sse`。第七个提交请求后再生成正文，输出 `uploaded 7`。第八个在 HTTP 101 后取得 TCP 流，读取和响应头一起收到的三字节协议数据，输出 `buffered 3`。第九个直接提交固定长度的二进制 POST，输出 `accepted 202`。
+## 在新连接上恢复 HTTPS 会话
+
+[会话票据](examples/resume_https.xl)使用配套的 [TLS 教学身份](../xhttp-server/examples/tls_lesson_identity.xl)，只在本机回环地址运行。客户端使用课程信任库验证 `localhost`。教学身份及固定验证时间只用于练习。
+
+三次请求都使用新连接。首次请求后缓存一张票据。第二次请求命中缓存，服务端收到一次票据查询。调用 `clearResume()` 删除缓存后再发请求，服务端的查询次数保持不变。程序输出 `ticket hits 1 cleared 1`。对比[复用连接](examples/reuse_connection.xl)，可以用 `result.info().ReusedConnection` 区分是否沿用了原连接。
 
 ## SSE 暂停和断线重连
 

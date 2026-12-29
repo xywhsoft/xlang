@@ -1,0 +1,101 @@
+// 仅使用本机教学证书。每次都关闭连接，观察新连接是否带回上次的会话票据。
+import "xhttp-client" as client
+from "../../xhttp-server/examples/tls_lesson_identity.xl" import lessonClientContext, lessonServerContext
+
+class TicketStore
+    TlsResume? saved
+    int lookups
+end
+
+func exchange(client.HttpClient http, TlsServer server, TicketStore tickets)
+    string url = "https://localhost:" + string(server.local().port) + "/reading"
+    auto pending = http.getAsync(url)
+    try
+        auto peer = server.accept(10000)
+        try
+            auto wire = Buffer()
+            while not string.contains(wire.text(), "\r\n\r\n")
+                bytes part = peer.recv(256, 10000)
+                assert part.length > 0 and wire.append(part) and wire.length <= 4096
+            end
+            assert string.startsWith(wire.text(), "GET /reading HTTP/1.1\r\n")
+
+            // 练习只保存一张票据。先签发，再写入响应，确保客户端有机会缓存票据。
+            auto issued = peer.issueTicket(b"reading-local", 90)
+            assert issued.status == TlsResult.ok
+            tickets.saved = issued.resume
+            bytes reply = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n21"
+            assert peer.send(reply, -1, 10000) == reply.length
+            assert pending.waitFor(10000) == client.XWAIT_OK
+            pending.raiseCause()
+        finally
+            peer.close()
+        end
+        auto result = pending.result()
+        if result == null then throw RuntimeError "missing HTTPS result" end
+        try
+            auto info = result.info()
+            assert info.Secure and not info.ReusedConnection
+            auto response = result.takeResponse()
+            if response == null then throw RuntimeError "missing HTTPS response" end
+            try
+                assert response.status == 200 and (response.body() ?? b"") == b"21"
+            finally
+                response.close()
+            end
+        finally
+            result.close()
+        end
+    finally
+        pending.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto tickets = TicketStore()
+        auto role = lessonServerContext().withProtocols([b"http/1.1"]).withResumeLookup(func(TlsResumeRequest request) as TlsResume?
+            if request.ticket != b"reading-local" then return null end
+            tickets.lookups += 1
+            return tickets.saved
+        end)
+        auto server = tls.listen(engine, TcpListenOptions(NetAddress.loopback(4, 0)), role)
+        try
+            auto config = client.HttpClient.defaults()
+            config.SystemTrust = false
+            config.Pool.MaxIdle = c_size(0)
+            auto http = client.HttpClient.openConfigured(engine, config, lessonClientContext())
+            try
+                exchange(http, server, tickets)
+                assert http.resumeStats().Entries == c_size(1) and tickets.lookups == 0, "first ticket"
+                exchange(http, server, tickets)
+                auto hits = http.resumeStats().Hits
+                assert hits == uint64(1) and tickets.lookups == 1, "second lookup"
+
+                // 第三次请求应重新建立会话，服务端不会再查找上次的票据。
+                auto cleared = http.clearResume()
+                assert cleared == c_size(1) and http.resumeStats().Entries == c_size(0)
+                exchange(http, server, tickets)
+                assert tickets.lookups == 1 and http.resumeStats().Entries == c_size(1), "new ticket"
+                println("ticket hits", hits, "cleared", cleared)
+                assert http.drain()
+                auto stopped = http.waitAsync()
+                try
+                    assert stopped.waitFor(10000) == client.XWAIT_OK
+                finally
+                    stopped.close()
+                end
+            finally
+                http.close()
+            end
+        finally
+            server.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

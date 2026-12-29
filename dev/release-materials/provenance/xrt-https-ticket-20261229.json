@@ -1,0 +1,95 @@
+{
+  "scope": "Windows x64, local HTTPS only. Three fresh connections, server ticket lookup, client cache clear and control. The table records a single request per configuration. Dynamic provider counters include indirect calls.",
+  "sample": {
+    "sourceSha256": "4dcc2abc126377b4cc7f23b10545d0fd7241c9ffda16cf158b785dd640febb22",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy"
+    ],
+    "archives": {
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "binarySha256": "51afe38bbed1bb2278bde1f472ddf804218b0ca964ec9e0ee89a84f4ef0e69e4",
+    "inputsSha256": "08338ac79809060d297c228a7e8018c70a7e4d14f1e7c674c3da10bbb2a1ef78",
+    "outputSha256": "346cb5ffca48b3c46c173470cd886ef33303983c8cf87ecf41ee8be2c00f86d1",
+    "helpers": {
+      "xhttp-server/examples/tls_lesson_identity.xl": "1aad1866e7aeac5246d36322ba7c7f23168fec543241ebe8c01109708656f4c4"
+    },
+    "additionalRuns": 10
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-client": {
+        "source": "4dcc2abc126377b4cc7f23b10545d0fd7241c9ffda16cf158b785dd640febb22",
+        "binding": "7ed74d220a6cc216d2c8f3efdbb324589b4c444c9c63de603c001d949c86b968",
+        "guide": "f9a38ed7ab54170c510fcf017aba73450d5bdac7c8ccdb2cbe9f8f27f57c5616",
+        "readme": "9d56dde439e1bbee8a4d7807bed77f67523e342a042a6ff5ad3468e754e28230",
+        "dependencies": [
+          "xhttp-server/examples/tls_lesson_identity.xl"
+        ],
+        "counts": {
+          "programs": 22,
+          "support": 1
+        }
+      }
+    },
+    "files": 918,
+    "support": 12,
+    "examples": 906,
+    "tests": 64
+  },
+  "firstRequest": {
+    "idle0-close1": {
+      "sha256": "84ac9ffc73fbc26551482e93731afd0330beff14e6a6325a438c655e2905b459",
+      "result": "stored 0 entries 0 lookups 0"
+    },
+    "idle0-close0": {
+      "sha256": "2964499550a26a5824ba93a10eaf2a368e8ae180fe47a35032a3fae9a1c1cefb",
+      "result": "stored 1 entries 1 lookups 0"
+    },
+    "idle1-close0": {
+      "sha256": "3a32c61366e74c4c363a71af59adac63e3be068b5a3f00d9cc99cab766e250f5",
+      "result": "stored 1 entries 1 lookups 0"
+    },
+    "idle1-close1": {
+      "sha256": "5972253c97d6591627b1ae2577bcd1487cd1f9cded67c5f6ba1c69f5da7ba52b",
+      "result": "stored 0 entries 0 lookups 0"
+    }
+  },
+  "profile": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+  "additionalFunctions": {
+    "xrtHttp1CallTls": 3,
+    "xrtHttpClientResumeClear": 1,
+    "xrtHttpClientResumeStats": 4
+  },
+  "baseline": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+  "packaged": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "resume979/validate.py": "12148197a962ab6e867b8989591615631091b12cebf50ea6bfdb117f90d49f46",
+    "resume979/meter.py": "9a29e694f4888ce38882cfa95b639063ecd93b205cc74588b23dbc428f5fd1b6",
+    "resume979/catalog.py": "056606151c64be237af55adb971c59b66c081b96ce87e679c5b202f7bd8244bc",
+    "resume979/matrix.py": "a70915fd7566ce18aaf5801cce23dbb88b46b54e125e6f541d96f353ef567068",
+    "resume979/programs.json": "23810f47485d0e8223834833cda6bc320795bb0b35c021590be4814dec609a7b",
+    "resume979/meter1/xhttp-client.json": "b2d4e468aaaa0bb7055091d5f10b1253708e981373c9ba3b50a1a56d71641811",
+    "resume979/try2/xhttp-client.json": "08dd951dc6d4622d5b35d3f6602e1a76821d38a7288a7ca8a29095d674db27bf",
+    "resume979/guide1/checked.json": "5beb9e27f7327acce41949c74fc1573a329c8b40548897fc83edb7a12e8efc2d",
+    "resume979/table1/cases.json": "0ce87f3248e4e0578a9c734ddd4e11298c5b2ec94a9b51a0a272bb3aa1f3fae5",
+    "resume979/try2.log": "add7c0bd8de5638fa4298d0a88b1ba887555d33c54378796eca34dd310640add",
+    "resume979/meter1.log": "4204b2a7052b7cc8c1de80c5147f202bfd5d8275cf8061229b8581f172db5b23",
+    "resume979/guide1.log": "42022ff0ede671288161a876a6e76483532f12e0c14b1a0a57f7ab914f05e4c7",
+    "resume979/table1.log": "082a8421c7a6f0ab902037dbc6f500c5f9161da83eb3b71c4a7d1006dc142195",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "release945/trial2/inputs.json": "d06ddff74a41807b9f9d067a2154cf841d7b9661f8504b8561fa2e6994d3c00b",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/resume_https.xl": "4dcc2abc126377b4cc7f23b10545d0fd7241c9ffda16cf158b785dd640febb22",
+    "lib/bindings/xhttp-client/README.md": "e8e87ad4318dde67f66cb82b84d3c657e75e9c8c2f4e7cb9413e5b4e38e860c4",
+    "tools/check_xhttp_client.py": "bd94f085610e696f36b8536e4e4cc087746c53f7785e3b11486f9673f61699c0",
+    "dev/extlibs/portable.lock.json": "35f8c94a76afb3ed907933f94e0479c324cb8ac9d2dbba72bfecd47e29fca83b"
+  }
+}
