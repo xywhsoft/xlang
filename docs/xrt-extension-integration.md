@@ -9943,3 +9943,18 @@ python tools/check_xrt_sample_runs.py --stage stage --out sample-results --revie
 只有还要复核原始编译文件时才指定 `--keep-checkpoints`，把这次输出放在临时目录中。下一步用 `--resume-from` 指向它，复核结束后立即清理临时目录。读取旧检查点不会修改其内容，也不会把旧程序复制到报告目录。
 
 61 项工具测试通过。Windows 实测 XJWT 默认清理，XHTTP-Policy 生成临时检查点后复用一次。两次正式输出目录都只含报告，续验临时目录已经删除。
+
+## 2026-12-29 XMQTT 返回缓冲区的成本
+
+[对照记录与复现输入](../dev/release-materials/provenance/xrt-mqtt-buffer-paths-20261229.json) · [复用发送缓冲区](../lib/bindings/xmqtt/examples/reuse_publish_frame.xl) · [复用接收缓冲区](../lib/bindings/xmqtt/examples/copy_publish_payload.xl)
+
+Windows 901 第二版静态库，三字节载荷含一个零字节。分别执行 1 次和 64 次，拆分实验各启 3 个进程。表中是每次操作的 XRT 内存分配次数，重分配均为 0。
+
+| 操作 | 局部使用 | 经普通函数返回 |
+| --- | ---: | ---: |
+| 创建空 Buffer | 1 | 11 |
+| 创建 Buffer 并调整到 3 字节 | 2 | 12 |
+
+单独调用原生构造并销毁 PUBLISH 帧或载荷均为 2 次。公开的 `publishFrame` 为 14 次，`payloadBytes` 为 12 次。生成的 C 代码显示，函数返回缓冲区时还需要创建托管对象。将新建的局部缓冲区交给 `payloadInto` 也测得 12 次。若频繁收发，建议在循环外分配一次并复用。
+
+改用字符串视图、展开辅助函数、先测长再写入等五种临时改法均未降低公开调用的分配次数。只测了成功路径，未采纳这些改法。此记录不用于判定运行时间或全部分配的来源。

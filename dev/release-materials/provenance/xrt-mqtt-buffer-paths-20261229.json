@@ -1,0 +1,97 @@
+{
+  "platform": "win_x64",
+  "scope": "Successful operations on a three-byte payload with embedded NUL. XRT heap counts only. Diagnostic alternatives, including no_raise, were not accepted or shipped.",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "archive": {
+    "file": "native/static/libxmqtt_native.a",
+    "sha256": "f092cae2c46c4b6176ead8f0c518285c852089896b84270772afbdcf7a46ad49",
+    "manifestSha256": "6b9d88e0f3b65a13c931792e7a9e9359cd9ca9856f6c3004648cdd664084b582"
+  },
+  "sources": {
+    "lib/bindings/xmqtt/src/compat.xl": "292d4054f82b930d6b8bbedfd09be52b6bf6230b7eb3fa0fbbeba299fe57f998",
+    "lib/bindings/xmqtt/bench/compat.xl": "249cceb130c0b86c0b39b4a3bb3905868b266e0eddc54546e88cc852f141bf64",
+    "lib/bindings/xmqtt/bench/compat_reference.c": "5a37675298c9ab6b1d78678a2a918900342d02b515f49c0a7e0a88e74177317d"
+  },
+  "bindings": {
+    "base": "292d4054f82b930d6b8bbedfd09be52b6bf6230b7eb3fa0fbbeba299fe57f998",
+    "inline": "caac6088d68fcbf2dc8d2bcb54843d1c55f8a000f4b43ab14a8097c2cb429f01",
+    "inline_base": "f65a725e1c4aa4c1b338ab8fab112e153b07dd9d863371aae9e2e1d567559e37",
+    "native": "72488b36ac0bb0a9d7273b1f3457c971b66270a256bf7842697a98c5371bca89",
+    "views": "b16fe37357f272764d79740c0cc91af0540725a31379d1a39f8842e48a196a1d",
+    "size": "8521eccac63ee39ade44e528b40ba45c655882f1b30b56d1f63a439d5a28811c"
+  },
+  "unchangedCountsPerOperation": {
+    "c": {
+      "publish": 2,
+      "payload": 2
+    },
+    "xlang": {
+      "publish": 14,
+      "payload": 12
+    }
+  },
+  "diagnostics": {
+    "processesPerProbe": 3,
+    "iterationsPerProcess": [
+      1,
+      64
+    ],
+    "allocationsPerOperation": {
+      "size": 0,
+      "raw_body": 2,
+      "raw_publish": 2,
+      "inline_body": 12,
+      "inline_publish": 12,
+      "create_empty": 1,
+      "create_body": 2,
+      "owned_body": 12,
+      "owned_publish": 14,
+      "owned_bytes": 14,
+      "into_owned": 13,
+      "use": 0,
+      "empty": 1,
+      "empty_return": 11,
+      "generated": 2,
+      "generated_return": 12,
+      "fresh_into": 12,
+      "extract": 12,
+      "inline_type": 12,
+      "inline_type_no_local": 12,
+      "take_body": 12,
+      "fixed_bytes": 2,
+      "fixed_text": 3
+    },
+    "allReallocations": 0
+  },
+  "generatedCode": "The raw constructor calls xl6BufferCreateV1 directly. Returned instances use xlir_native_handle_take_s1024. Observe the generated code in split3/code.json. These numbers do not isolate every individual allocation.",
+  "changes": "No candidate package, compiler, runtime or SDK change.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "frames913/probe.py": "c87c3006d5433f3c5d5cd9f3a9feec882ef49aba914d1dedda9cd8a56a112e0e",
+    "frames913/separate.py": "e43b2004a4e94f147bc2c6ce14126d03338597b69ee1203e6c13624bf6811645",
+    "frames913/boundary.py": "44fd33e5dcc94ea2fabd41a0ccd08900c0a98dabb51e62af270a44d2689141a7",
+    "frames913/writeinto.py": "5b2b2ce49a14c66316fa7f45f1bf3a5e7fcf5f27d3639ac802559d2b1e0357a5",
+    "frames913/trial1.log": "3eea96f3b67c6a7d5390006e5abc6d3e40d47d5b5a8ae2bb0ec92407fa9441a5",
+    "frames913/split2.log": "5e309b5f2da5f8d4b3623214616a06a9ab8ebd37099c053365b591cbe171c3a3",
+    "frames913/split3.log": "7d97ec621706fff3f4cc844a63fe399c19c67bb952a38740d8223ae3b8cbe87c",
+    "frames913/write1.log": "5037c56e77352704f92ea5f9e1520c4f4ee40dba00e3b59683ca94d193e3c84e",
+    "frames913/split2/report.json": "d0cf6f5fdccab363ab0ea51d6779a1bf7ff7402620b1dd1e53e600978537158e",
+    "frames913/split3/report.json": "e623a1d6aef3d3d74db62dfe98d7399b05225c86555618a84313145753643492",
+    "frames913/split2/code.json": "0437dfb410cadbca130a8d7adde74e26567fb83edd4a74ac0622449bcc9476f5",
+    "frames913/split3/code.json": "988b2e0d5437c083051a9d0d6983c2b632520cbfc52ef64ce0181eb4276f6554",
+    "frames913/trial1/base.json": "2447c3c0aff684784caca640c8e26f8cfc6dbfe25268ff42511385c673a233cc",
+    "frames913/trial1/inline.json": "479a97ac1aeda0421efc70db7e622ef30ecf5d10a417799df0453193d738c7ff",
+    "frames913/trial1/inline_base.json": "635802914f86077f5637c1ac5dd53f6d18f1b1a04143ba90fb7238fe8296a215",
+    "frames913/trial1/native.json": "0490fdaeb3ae3ce8bf0f25f17eb5a9a007e855967de5f4dd7d3b67c070b2c9d3",
+    "frames913/trial1/views.json": "56b57454ba9b048721de6a743745253622b9db16b4ab16d5a7dda5f7ecef342c",
+    "frames913/write1/size.json": "e0a13a2a1a791052c2558026962bb8d6007ac07140cfa750810edac9f749f480"
+  },
+  "sourceSha256": {}
+}
