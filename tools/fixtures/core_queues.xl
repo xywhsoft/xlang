@@ -1,0 +1,79 @@
+import flatbuffers
+import zeromq
+import nanomsg
+
+// One ingress per source. Each ZeroMQ message carries a topic and a binary record.
+auto schema = flatbuffers.Schema(`table Order { customer:string (required); count:uint; } root_type Order; file_identifier "ORDR";`)
+bytes record = schema.encode(`{"customer":"林","count":7}`)
+bytes broken = b"\xff\xff\xff\xffORDR\0"
+auto ctx = zeromq.Context()
+auto local = ctx.socket("PULL")
+auto remote = ctx.socket("PULL")
+auto sender = ctx.socket("PUSH")
+local.bind("inproc://local")
+sender.connect(remote.bind("inproc://remote"))
+assert sender.sendMultipart([b"order", broken])
+assert sender.sendMultipart([b"order", record])
+
+// The downstream worker and the rejected-message queue use separate nanomsg channels.
+auto jobs = nanomsg.Socket("PULL")
+auto rejected = nanomsg.Socket("PULL")
+auto dispatch = nanomsg.Socket("PUSH")
+auto quarantine = nanomsg.Socket("PUSH")
+jobs.bind("inproc://jobs")
+rejected.bind("inproc://rejected")
+dispatch.connect("inproc://jobs")
+quarantine.connect("inproc://rejected")
+
+array<zeromq.Socket> inputs = [local, remote]
+for i in range(2)
+    auto ready = zeromq.Socket.poll(inputs, [zeromq.POLLIN, zeromq.POLLIN], 2000)
+    assert ready[0] == 0 and ready[1] == zeromq.POLLIN
+    for j in range(inputs.length)
+        if (ready[j] & zeromq.POLLIN) == 0 then continue end
+        auto parts = inputs[j].receiveMultipart()
+        if parts == null then throw TimeoutError "Missing envelope" end
+        assert parts.length == 2 and parts[0] == b"order"
+        if schema.verify(parts[1])
+            assert dispatch.send(parts[1])
+        else
+            assert quarantine.send(parts[1])
+        end
+    end
+end
+
+array<nanomsg.Socket> queues = [jobs, rejected]
+int accepted = 0
+int refused = 0
+while accepted + refused < 2
+    auto ready = nanomsg.Socket.poll(queues, [nanomsg.POLLIN, nanomsg.POLLIN], 2000)
+    if ready[0] == 0 and ready[1] == 0 then throw TimeoutError "Missing downstream order" end
+    if ready[0] != 0
+        auto order = jobs.receive()
+        if order == null then throw TimeoutError "Missing job" end
+        assert order == record
+        string text = schema.decode(order)
+        var row = json.parse(text)
+        assert string(row["customer"]) == "林" and int(row["count"]) == 7
+        assert schema.encode(text) == record
+        accepted = accepted + 1
+    end
+    if ready[1] != 0
+        auto bad = rejected.receive()
+        if bad == null then throw TimeoutError "Missing rejected order" end
+        assert bad == broken and not schema.verify(bad)
+        refused = refused + 1
+    end
+end
+assert accepted == 1 and refused == 1
+println("接单 " + string(accepted) + " 隔离 " + string(refused))
+
+quarantine.close()
+dispatch.close()
+rejected.close()
+jobs.close()
+sender.close()
+remote.close()
+local.close()
+ctx.close()
+schema.close()

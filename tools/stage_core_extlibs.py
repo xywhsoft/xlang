@@ -17,6 +17,7 @@ WORKFLOW = ROOT / "tools/fixtures/core_workflow.xl"
 MEASUREMENTS = ROOT / "tools/fixtures/core_measurements.xl"
 ARTICLES = ROOT / "tools/fixtures/core_articles.xl"
 AUDIO = ROOT / "tools/fixtures/core_audio.xl"
+QUEUES = ROOT / "tools/fixtures/core_queues.xl"
 MANIFEST = "xlang.package.json"
 
 
@@ -204,7 +205,7 @@ def main():
 def verify_preview(work, store):
     compiler = compiler_identity()
     tools = (Path(__file__).resolve(), ROOT / "tools/check_core_progress.py", ROOT / "tools/check_ml_extlibs.py",
-             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO)
+             ROOT / "tools/check_core_extlibs.py", WORKFLOW, MEASUREMENTS, ARTICLES, AUDIO, QUEUES)
     builders = {p.relative_to(ROOT).as_posix(): sha(p) for p in tools}
     packages, specs, snapshots, entries = stage(work, store)
     extlibs = work / "extlibs"
@@ -222,16 +223,18 @@ def verify_preview(work, store):
                             "茶 & 水 绿茶、茶叶\n茶 <入门> 红茶\n", runtime=("csv",))
     audio = run_workflow(work, env, packages, dependencies, AUDIO,
                         ("libsndfile", "opus", "sox", "taglib"), "校准片段 5760 1024\n")
+    queues = run_workflow(work, env, packages, dependencies, QUEUES,
+                          ("flatbuffers", "nanomsg", "zeromq"), "接单 1 隔离 1\n")
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
     require(resolve_dependencies(extlibs, specs, runtime) == dependencies, "Runtime dependencies changed")
     report = {"platform": "win_x64", "installed": False, "preview": extlibs.as_posix(), "compiler": compiler,
               "builders": builders, "packages": packages, "runtimeDependencies": dependencies,
-              "workflow": workflow, "measurements": measurements, "articles": articles, "audio": audio,
+              "workflow": workflow, "measurements": measurements, "articles": articles, "audio": audio, "queues": queues,
               "priorTestEntries": entries,
               "checks": ["retained packages" if store else "archive pairs",
-                         "grouped imports and manifest origins", "four workflows checked in JIT and AOT"]}
+                         "grouped imports and manifest origins", "five workflows checked in JIT and AOT"]}
     return report
 
 
