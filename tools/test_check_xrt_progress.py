@@ -1,3 +1,5 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 import check_xrt_progress as progress
@@ -5,6 +7,35 @@ from check_xrt_bench import WORKLOAD_VERSION
 
 
 class ProgressTests(unittest.TestCase):
+    def test_source_count_is_independent_of_installed_programs(self):
+        doc = "主线范例清单共有 3 个独立程序。\r\n历史记录里共有 3 个独立程序。\r\n"
+        updated = progress.refresh_catalog(doc, 5)
+        self.assertEqual(updated, doc.replace("3", "5", 1))
+        self.assertEqual(progress.refresh_catalog(updated, 5), updated)
+        for bad in ("", doc * 2, doc.replace("3", "unknown"), doc + "主线范例清单共有 "):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "catalog count"):
+                progress.refresh_catalog(bad, 5)
+
+    def test_reviewed_sources_include_hosted_mqtt_but_skip_helpers(self):
+        with TemporaryDirectory() as name:
+            root = Path(name)
+            for item in ("p/examples/sub/run.xl", "p/examples/helper.xl", "xmqtt/examples/wire.xl",
+                         "xmqtt/hosted/examples/ws.xl"):
+                path = root / item
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            lessons = {"p": {"sub/run": ""}, "xmqtt": {"wire": "ok", "ws": "ok"}}
+            packages = {"p": {}, "xmqtt": {}}
+            self.assertEqual(progress.catalog_size(root, packages, lessons), 3)
+            with self.assertRaisesRegex(ValueError, "package list"):
+                progress.catalog_size(root, {"p": {}}, lessons)
+            (root / "xmqtt/examples/ws.xl").touch()
+            with self.assertRaisesRegex(ValueError, "ambiguous example source"):
+                progress.catalog_size(root, packages, lessons)
+            (root / "p/examples/sub/run.xl").unlink()
+            with self.assertRaisesRegex(ValueError, "p/sub/run"):
+                progress.catalog_size(root, packages, lessons)
+
     def test_find_current_benchmark_among_older_receipts(self):
         name = "xrt-bench-901-routes-20261229.json"
         doc = ("[旧结果](../dev/release-materials/provenance/xrt-bench-900.json)\n"

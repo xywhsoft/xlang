@@ -1,4 +1,4 @@
-"""Check or refresh only the numeric columns of the XRT package progress table."""
+"""Check the current lesson catalog and the measured XRT package table separately."""
 
 import argparse
 from collections import Counter
@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 
 from check_xrt_bench import selection, workload_catalog
-from check_xrt_package_inputs import ROOT, read
+from check_xrt_package_inputs import BINDINGS, ROOT, read
+from xrt_example_outputs import catalog
 
 
 DOCUMENT = ROOT / "docs/xrt-extension-integration.md"
@@ -91,6 +92,28 @@ def linked_benchmark(text):
     return ROOT / "dev/release-materials/provenance" / matches[0]
 
 
+def catalog_size(bindings, products, lessons):
+    """Count only reviewed program entries, including the hosted MQTT examples."""
+    require(lessons.keys() == products.keys(), "catalog package list mismatch")
+    for name, entries in lessons.items():
+        roots = [bindings / name / "examples"]
+        if name == "xmqtt":
+            roots.append(bindings / name / "hosted/examples")
+        require(entries, f"empty example catalog for {name}")
+        for stem in entries:
+            require(sum((root / f"{stem}.xl").is_file() for root in roots) == 1,
+                    f"missing or ambiguous example source for {name}/{stem}")
+    return sum(map(len, lessons.values()))
+
+
+def refresh_catalog(text, programs):
+    label = "主线范例清单共有 "
+    pattern = re.escape(label) + r"[0-9]+ 个独立程序"
+    updated, count = re.subn(pattern, f"{label}{programs} 个独立程序", text)
+    require(text.count(label) == count == 1, "expected one source catalog count")
+    return updated
+
+
 def check(benchmark, document, write):
     original = document.read_bytes()
     text = original.decode("utf8")
@@ -100,8 +123,10 @@ def check(benchmark, document, write):
     trial = bench["trial"]
     require(re.fullmatch(r"xrt-[\w-]+\.json", trial), "invalid trial file name")
     workloads = benchmark_workloads(bench)
-    rows = table_rows(read(INVENTORY), read(benchmark.parent / trial), bench, workloads)
-    updated = refresh(text, rows).encode("utf8")
+    inventory = read(INVENTORY)
+    rows = table_rows(inventory, read(benchmark.parent / trial), bench, workloads)
+    programs = catalog_size(BINDINGS, inventory["products"], catalog(hosted_mqtt=True))
+    updated = refresh_catalog(refresh(text, rows), programs).encode("utf8")
     if original != updated:
         require(write, f"stale package progress in {document}")
         require(document.read_bytes() == original, "document changed while checking")
@@ -114,10 +139,10 @@ if __name__ == "__main__":
     parser.add_argument("--benchmark", type=Path,
                         help="override the paired benchmark receipt linked from the progress table")
     parser.add_argument("--document", type=Path, default=DOCUMENT)
-    parser.add_argument("--write", action="store_true", help="update the three numeric columns in place")
+    parser.add_argument("--write", action="store_true", help="update the source count and three measured columns in place")
     args = parser.parse_args()
     try:
         count, programs, scenarios = check(args.benchmark, args.document, args.write)
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.exit(1, f"XRT progress check failed: {exc}\n")
-    print(f"{count} packages, {programs} programs, {scenarios} scenarios")
+    print(f"{count} packages, {programs} installed programs, {scenarios} scenarios")
