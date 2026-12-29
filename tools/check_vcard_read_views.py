@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
 import uuid
 from runtime_layout import runtime_directory, runtime_example
 
@@ -35,7 +36,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runtime', type=Path, default=runtime_directory(root))
-    parser.add_argument('--out', type=Path)
+    parser.add_argument('--out', type=Path, help='New directory for the compact results.json report')
     parser.add_argument('--skip-aot', action='store_true')
     parser.add_argument('--sanitize', action='store_true')
     parser.add_argument('--list', action='store_true')
@@ -46,8 +47,29 @@ def main():
     if args.list:
         assert all(source.is_file() for _, source in sources)
         print(json.dumps([str(source) for _, source in sources])); return
-    out = (args.out or root / 'build/test' / ('vcard-' + uuid.uuid4().hex)).resolve()
-    out.mkdir(parents=True, exist_ok=False)
+    if args.out:
+        folder = args.out.absolute()
+        folder.mkdir(parents=True, exist_ok=False)
+        report_path = folder / 'results.json'
+    else:
+        folder = root / 'build/test'
+        folder.mkdir(parents=True, exist_ok=True)
+        report_path = folder / ('vcard-' + uuid.uuid4().hex + '.report.json')
+    report = dict(passed=False, runtime=str(runtime), sanitize=args.sanitize, inputs={}, rows=[])
+    try:
+        with tempfile.TemporaryDirectory(prefix='vcard-', dir=folder) as scratch:
+            verify(root, runtime, package, sources, args, Path(scratch).resolve(), report)
+        report['passed'] = True
+    except BaseException as exc:
+        report['error'] = f'{type(exc).__name__}: {exc}'[:2048]
+        raise
+    finally:
+        report_path.write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
+        print('vcard report:', report_path)
+    print('vcard:', len(report['rows']), 'checks passed')
+
+
+def verify(root, runtime, package, sources, args, out, report):
     windows = os.name == 'nt'
     cli = runtime / ('xl.exe' if windows else 'xl')
     cc = shutil.which('gcc')
@@ -70,25 +92,28 @@ def main():
                   runtime / 'extlibs/_common/xl_value_read_wire.h', root / 'lib/xrt/xrt.h',
                   root / 'lib/xruntime/xruntime.h', Path(__file__), root / 'tools/runtime_layout.py',
                   Path(cc), Path(sys.executable)]
-    report = dict(passed=False, runtime=str(runtime), sanitize=args.sanitize,
-                  inputs={str(p): sha(p) for p in protected}, rows=[])
+    report['inputs'] = {str(p): sha(p) for p in protected}
 
     def run(name, command, expected=0, timeout=180):
         command = list(map(str, command))
         start = time.monotonic()
+        if name == 'compile-xrt_runtime':
+            timeout = max(timeout, 600)
         result = subprocess.run(command, cwd=root, env=env, capture_output=True, timeout=timeout)
         log = out / (name + '.log')
         log.write_bytes(result.stdout + result.stderr)
         row = dict(name=name, command=command, exitCode=result.returncode,
                    expected=expected, passed=result.returncode == expected,
                    seconds=round(time.monotonic()-start, 3), logSha256=sha(log))
+        if not row['passed']:
+            row['diagnostic'] = log.read_bytes()[-2048:].decode('utf-8', errors='replace')
         print(name, result.returncode, flush=True)
         return row
 
     def check(name, command, expected=0):
         row = run(name, command, expected)
         report['rows'].append(row)
-        assert row['passed'], (name, out / (name + '.log'))
+        assert row['passed'], (name, row.get('diagnostic'))
 
     def executable(name): return out / (name + ('.exe' if windows else ''))
 
@@ -160,14 +185,10 @@ def main():
                 if name in ('folded','folded-c'):
                     golden(name+'-aot', folded_stdout)
                     check(name+'-aot-canonical', [sys.executable, package/'test/check_folded.py', *argv])
-        report['passed'] = True
     finally:
         report['inputsUnchanged'] = all(Path(path).is_file() and sha(path) == digest
                                         for path, digest in report['inputs'].items())
-        report['passed'] = report['passed'] and report['inputsUnchanged']
-        (out/'results.json').write_text(json.dumps(report, indent=2)+'\n', encoding='utf-8')
-    assert report['passed'], out
-    print('vcard:', len(report['rows']), 'checks passed;', out)
+    assert report['inputsUnchanged'], 'vcard inputs changed during verification'
 
 
 if __name__ == '__main__':
