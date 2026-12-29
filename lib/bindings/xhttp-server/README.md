@@ -104,6 +104,7 @@ end
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/inspect_peer.xl
+./xl run extlibs/xhttp-server/examples/abort_one_connection.xl
 ./xl run extlibs/xhttp-server/examples/retry_file_body.xl
 ./xl run extlibs/xhttp-server/examples/serve_file_preview.xl
 ./xl run extlibs/xhttp-server/examples/negotiate_reply.xl
@@ -229,6 +230,8 @@ end
 [从应用线程恢复上传](examples/resume_upload.xl)在第一个正文块到达时保留连接、暂停交付，再通知应用线程。应用线程可以查询 `slot.requestBodyPaused`，用 `slot.resumeRequestBody()` 让原工作线程继续交付。暂停期间正文空闲超时仍然生效。空槽上的操作返回 `false`。恢复已关闭的连接会抛出状态错误。
 
 要停止连接，用 `slot.closeConnection()` 排空已受理的响应，或用 `slot.abortConnection()` 丢弃发送队列。最后调用 `slot.close()` 释放自己的引用。仅释放引用不会主动关闭连接。
+
+[中止一条连接](examples/abort_one_connection.xl) 演示 `conn.abort()` 和 `service.abort()` 的作用范围。前者在请求回调中终止当前连接，随后新连接仍能访问服务。后者停止整个服务，关闭引用前等待 `waitAsync()` 完成。正常停机并等待已有请求处理完毕时使用 `drain()`。
 
 [检查连接对端](examples/inspect_peer.xl) 用 `conn.server()` 在辅助函数中取得所属服务，检查服务和连接错误、当前请求状态及监听端口，再用 `remoteAddress()` 复制客户端地址。回环客户端核对服务返回的 `127.0.0.1`。地址来自 TCP 连接，经过反向代理时可能指向代理。
 

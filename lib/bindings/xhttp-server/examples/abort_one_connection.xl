@@ -1,0 +1,74 @@
+// xl run lib/bindings/xhttp-server/examples/abort_one_connection.xl
+// 先中止一条连接，再从新连接检查服务，最后停止整个监听服务。
+import "xhttp-server" as server
+
+func verify(NetEngine engine, int port, sem aborted)
+    auto peer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert peer.send(b"GET /cancel HTTP/1.1\r\nHost: localhost\r\n\r\n") == NetStatus.ok
+        assert aborted.waitTimeout(5000)
+        // 中止可能表现为连接重置，不能假定客户端会读到一条 HTTP 响应。
+        uint64 deadline = time.monotonic() + uint64(5000)
+        while peer.state != TcpStreamState.closed and time.monotonic() < deadline
+            time.sleep(1)
+        end
+        assert peer.state == TcpStreamState.closed
+    finally
+        peer.close()
+    end
+
+    auto nextPeer = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert nextPeer.send(b"GET /health HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        auto marker = Buffer(b"\r\n\r\nready")
+        while wire.indexOf(marker) < 0
+            auto part = nextPeer.recv(128, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert wire.indexOf(Buffer(b"HTTP/1.1 200 ")) == 0
+    finally
+        nextPeer.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto aborted = sem(0, 1)
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection conn, server.HttpRequestView request)
+                if request.target() == b"/cancel" then
+                    assert conn.abort()
+                    assert aborted.post()
+                    return
+                end
+                assert conn.reply(200, "text/plain", b"ready") == server.XNET_RESULT_OK
+            end)
+        try
+            verify(engine, int(service.localPort()), aborted)
+            assert service.state == server.XHTTP_SERVER_RUNNING
+        finally
+            // service.abort() 影响整个服务。等待停止完成后才能释放服务引用。
+            try
+                assert service.abort()
+                auto stopped = service.waitAsync()
+                try
+                    assert stopped.waitFor(5000) == server.XWAIT_OK
+                    stopped.raiseCause()
+                    assert service.state == server.XHTTP_SERVER_CLOSED
+                finally
+                    stopped.close()
+                end
+            finally
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(5000)
+    end
+    println("aborted ready stopped")
+    return 0
+end

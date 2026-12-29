@@ -1,0 +1,127 @@
+{
+  "format": "xlang-xrt25-xhttp-server-connection-abort-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/abort_one_connection.xl",
+    "text": "aborted ready stopped",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "10c08a58dc0555f9dfe03bccf8b276ca1b6b557cb4a40fef5abe12facadfce40",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "9116a51ee6956395d7b86f2354bd916e97f129efd338764511b571365c21ffe1",
+    "inputsSha256": "25296cded7d8be86ecf11114f651bc32f494de10a2698a5caac39590d088668e",
+    "outputSha256": "462333e2415a10606509bc31d590eb566e47cf0c13b72e973069392ac8e2d583",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "10c08a58dc0555f9dfe03bccf8b276ca1b6b557cb4a40fef5abe12facadfce40",
+        "binding": "c0a632b68023afaf6be50d853574906aed6a2d60316f6af8714fe029d3e29986",
+        "guide": "689ef23ec0f3344843711109b9b89f13b7d3386aa6df3369c7f83e6c5bb3899a",
+        "readme": "0919117f8cd1f491589d0fcdf747ec1b80821657008693df55195c1c65c23c33",
+        "dependencies": [],
+        "counts": {
+          "programs": 62,
+          "support": 2
+        }
+      }
+    },
+    "files": 936,
+    "support": 12,
+    "examples": 924,
+    "tests": 86
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpServerState": 2,
+    "xrtHttpServerAbort": 1,
+    "xrtHttpConnAbort": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 IPv4 loopback, abort the first connection, check service health on the second, then abort and wait for the service. Linux and packaged runs are separate.",
+  "oneByteReads": {
+    "sourceSha256": "a875c2431ff97759d473a0b835dd50198f883d6045687507d8ef7de2471a6ee1",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "f5472242288a0cbc0b5440fe2b937082bfa6f3c2607efd9f719144635e50743e",
+    "inputsSha256": "49e4c09c0783edbc175cd879848d075289ca840c244f41f805b97fce30ba4587",
+    "outputSha256": "462333e2415a10606509bc31d590eb566e47cf0c13b72e973069392ac8e2d583",
+    "original": "10c08a58dc0555f9dfe03bccf8b276ca1b6b557cb4a40fef5abe12facadfce40",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "newForServerExamples": {
+    "xrtHttpConnAbort": 1,
+    "xrtHttpServerAbort": 1
+  },
+  "coverageBasis": "dev/release-materials/provenance/xrt-server-file-retry-20261229.json",
+  "basisSha256": "9587759af4ea21d6828be6864c4c2e01f69fdf637ba979c9243d609e79a4cc6b",
+  "totalDistinct": 131,
+  "missingByStatus": {
+    "xrtHttpServerAny": "equivalent",
+    "xrtHttpServerDelete": "equivalent",
+    "xrtHttpServerGet": "equivalent",
+    "xrtHttpServerPatch": "equivalent",
+    "xrtHttpServerPost": "equivalent",
+    "xrtHttpServerPut": "equivalent",
+    "xrtHttpServerRoute": "equivalent",
+    "xrtHttpServerRouterDispatch": "limited",
+    "xrtHttpServerUse": "equivalent",
+    "xrtHttpUpgradeAbort": "limited"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "abort1189/validate3.py": "5d422bfa29aaa65dc4d2515ccb27626e450f5c3c13eafd8c63ebae47de00f388",
+    "abort1189/catalog.py": "dc1e09a6800bfceaeccc530e4821e7195d61b705078b9e11590f12914d33366b",
+    "abort1189/meter3.py": "6e45d21d8ad21f9609c7ee126f498c97780b15e0d924266c952c390ccd798f23",
+    "abort1189/programs.json": "b07691e36a42c91d1f8b6360a7c30d8694151b362fa18409a49209ba6144eb36",
+    "abort1189/try1/xhttp-server.json": "5b9dd8145711ace600d2e4a22714182935f5b0b1e15ef0b5c739f113514809ac",
+    "abort1189/coverage1/xhttp-server.json": "565dde79e28822bc755669e72b3afb3a23197dd7b67bc6419e014da5ff25e4f6",
+    "abort1189/links1/checked.json": "7b92fc6f38b9301e489cf50af00c03f03323fbce7d3ab4a6ddeedac9d72b13c1",
+    "abort1189/try1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "abort1189/links1.log": "6c3a830b4d82fb3c69df77fda629a72c058a05810faccb7b05cbf08ea6c015a6",
+    "abort1189/coverage1.log": "a0c83ef1fdbbb6e13273ece797fd87eb8a43c7a4682697983548495d5d30aa99",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "trial1139/trial1/inputs.json": "4b7e8ce28a505cee9a81565774e4adf96fa3c601973d26a8ca978b0d1d53c82c",
+    "abort1189/fragment.py": "eb34ec94acdc2f3533da2cf8b78e5930566c32a27b29b55569347b1b90538a98",
+    "abort1189/split1/xhttp-server.json": "21d5f59b86ba4893083d6025320408277bb80738de9f1bf358d00d1b1c6f44e2",
+    "abort1189/split1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/abort_one_connection.xl": "10c08a58dc0555f9dfe03bccf8b276ca1b6b557cb4a40fef5abe12facadfce40",
+    "lib/bindings/xhttp-server/README.md": "9c87995970e1ee4ff79e471ba1520bffd18923fe1ea5eb6b12c0d4148dc36294",
+    "tools/check_xhttp_server.py": "8749bce2cf6351a9cab346807d2afa226d0da5d57d3b3f058d17a06b7c3f25c1",
+    "dev/extlibs/portable.lock.json": "cd53eae8df580951029d6a1e4257adce1d2ed5b0a2c75afcfff4632de7fa3c0d"
+  }
+}
