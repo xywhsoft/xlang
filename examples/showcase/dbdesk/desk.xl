@@ -56,9 +56,29 @@ end
 
 // Match the displayed text, including hex blobs. Search never rewrites user SQL.
 // Resolve the column once for the query and each export. Numbering survives duplicate titles.
+// 区间模式按带符号十进制整数比较。超出 15 位、空白和小数都不参加匹配。
+func whole(string text) as int
+    int sign = 1
+    if string.startsWith(text,"-") then
+        text = string.slice(text,1)
+        sign = -1
+    end
+    if text=="" or string.len(text)>15 then throw ValueError "请填写 1 至 15 位整数" end
+    int value = 0
+    for i in range(string.len(text))
+        int digit = string.indexOf("0123456789",string.slice(text,i,1))
+        if digit<0 then throw ValueError "区间端点必须为整数" end
+        value = value*10+digit
+    end
+    return sign*value
+end
+
 class Filter
     int column = -1
     bool exact = false
+    bool interval = false
+    int low = 0
+    int high = 0
     string needle
 
     create(string keyword, int width)
@@ -72,6 +92,11 @@ class Filter
                 pos = eq
                 self.exact = true
             end
+            int bracket = string.indexOf(keyword,"[")
+            if bracket>=2 and (pos<0 or bracket<pos) then
+                pos = bracket
+                self.interval = true
+            end
             if pos < 2 then return end
             int n = 0
             for i in range(pos-1)
@@ -81,12 +106,29 @@ class Filter
             end
             if n < 1 or n > width then throw ValueError "筛选列号超出范围" end
             self.column = n-1
+            if self.interval then
+                if not string.endsWith(keyword,"]") then throw ValueError "请使用 #列号[下限..上限]" end
+                auto pair = string.split(string.slice(keyword,pos+1,string.len(keyword)-pos-2),"..")
+                if pair.length!=2 then throw ValueError "区间用两个点分隔" end
+                self.low = whole(pair[0])
+                self.high = whole(pair[1])
+                if self.high<self.low then throw ValueError "上限不能小于下限" end
+                return
+            end
             self.needle = string.slice(self.needle,pos+1)
             if self.needle == "" and not self.exact then throw ValueError "请填写列筛选关键词" end
         end
     end
 
     func matches(array<string> row) as bool
+        if self.interval and self.column>=0 then
+            try
+                int value = whole(row[self.column])
+                return value>=self.low and value<=self.high
+            catch ValueError invalid
+                return false
+            end
+        end
         if self.column >= 0 and self.exact then return string.lower(row[self.column]) == self.needle end
         if self.column >= 0 then return string.contains(string.lower(row[self.column]),self.needle) end
         return anyColumn(row,self.needle)

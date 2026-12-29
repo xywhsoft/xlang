@@ -55,6 +55,14 @@ try
         refused = true
     end
     assert refused
+    assert result.firstLine==3 and result.lastLine==3
+    assert file.writeText(first,"封面\r\n\r\n甲板\r\n交接时间\r\n\r\n末尾")
+    auto note = copy.search("@.md 「交接时间」")
+    assert note.firstLine==3 and note.lastLine==4
+    assert string.contains(note.quote(),"book.md · 第 3–4 行")
+    assert not string.contains(note.quote(),work)
+    assert copy.search("封面").citation()=="book.md · 第 1 行"
+    println("line citation OK")
     assert file.writeText(first,"@memo")
     assert copy.searchAll("@@memo").hits.length == 1
     println("source filter OK")

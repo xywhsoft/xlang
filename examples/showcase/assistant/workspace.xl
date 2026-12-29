@@ -221,7 +221,7 @@ export class Workspace
         self.selectedHit = index
         self.hit = self.results.hits[index]
         self.quoteTitle.setText(f"资料 {index+1} / {count}")
-        self.preview.setText(path.name(self.hit.source) + "\n\n" + self.hit.excerpt)
+        self.preview.setText(self.hit.citation() + "\n\n" + self.hit.excerpt)
         self.info(f"跳过 {self.results.skipped} 份   ·   " + self.hit.source)
     end
 

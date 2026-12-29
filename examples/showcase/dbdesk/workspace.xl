@@ -106,7 +106,7 @@ export class Workspace
         self.transfer = label(ui, root, "CSV")
         self.notice = label(ui, root, "")
         self.filter = input(ui, root, "筛选表名")
-        self.keyword = input(ui,root,"列包含 #2:词 或相等 #2=值")
+        self.keyword = input(ui,root,"#2:词  #2=值  #1[1..9]")
         self.applyFilter = button(ui,root,"筛选",1)
         self.resetFilter = button(ui,root,"清除")
         self.destination = input(ui, root, "导入为新表，输入表名")

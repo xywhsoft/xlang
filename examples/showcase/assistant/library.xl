@@ -7,12 +7,20 @@ end
 export class Match
     string source = ""
     string excerpt = ""
+    int firstLine = 0
+    int lastLine = 0
+
+    func citation() as string
+        string label = path.name(self.source)+" · 第 "+string(self.firstLine)
+        if self.lastLine>self.firstLine then label += "–"+string(self.lastLine) end
+        return label+" 行"
+    end
     int score = 0
     int skipped = 0
 
     func quote() as string
         if self.score == 0 then throw ValueError "请先检索资料" end
-        return "【资料 · " + path.name(self.source) + "】\n" + self.excerpt + "\n【资料结束】"
+        return "【资料 · " + self.citation() + "】\n" + self.excerpt + "\n【资料结束】"
     end
 end
 
@@ -146,6 +154,14 @@ export class Shelf
                         // 相邻摘录重叠 96 字，最长的短语跨片段边界也能命中。
                         offset += 324
                     end
+                end
+                // 在规范化换行后的正文中定位完整摘录。重复段落引用首次出现处。
+                if best.score>0 then
+                    int start = string.indexOf(body,best.excerpt)
+                    assert start>=0
+                    best.firstLine = 1
+                    if start>0 then best.firstLine = string.split(string.slice(body,0,start),"\n").length end
+                    best.lastLine = best.firstLine+string.split(best.excerpt,"\n").length-1
                 end
                 results.add(best)
             catch e
