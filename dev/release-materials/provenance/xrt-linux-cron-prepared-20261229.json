@@ -1,0 +1,296 @@
+{
+  "scope": "Linux x86-64 QEMU, pinned XCRON rebuild only. Allocation counts are paired. Timing in a guest is indicative only.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "binding": "317cf9a279d02d1ee9add270204fd3b2ad76b1844cbf6049b63dc3f1f33dd8a0",
+  "distribution": "a31865fe54c73cf759fdc6b9f112df5cbe193fafa7e43d4bf8ee9fda7e39093c",
+  "rebuilt": "e87cf54dbc7e889ac2a072e3c2f269d3c2269c3f62fbf4c55507a5dae587ad6e",
+  "archive": "4c6737ba111e97bf77039a8f73612bbb151b07f024f4aa6728a8b23484ff02b0",
+  "checkedAPIs": 16,
+  "negativeChecks": 6,
+  "contracts": [
+    "calendar_allocation_failures",
+    "native_binding_contract",
+    "reuse_callback",
+    "scheduler_contract",
+    "scheduler_prepared"
+  ],
+  "sharedVariants": {
+    "dynamic": {
+      "imageSha256": "5a61155812d2652af6b4ea2a9f3567d7dec9e942ed5f9030b7b923e3a3956239",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libxcron_native.so",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "inputsSha256": "43b35f6b9694a9ae9e199505227d44e02a6cf0fafc4bc0f779221c14a612d281",
+      "output": [
+        "shared consumer and selected providers physically unloaded",
+        "xcron prepared callbacks passed",
+        "xcron prepared callbacks passed"
+      ],
+      "providerSha256": "e87cf54dbc7e889ac2a072e3c2f269d3c2269c3f62fbf4c55507a5dae587ad6e"
+    },
+    "static": {
+      "imageSha256": "1e2c7a2dddc9378d70126ad36422a2ffb809b8e24efaf4b91c3979cb26378379",
+      "imports": [
+        "libm.so.6",
+        "libmvec.so.1",
+        "libc.so.6",
+        "ld-linux-x86-64.so.2"
+      ],
+      "inputsSha256": "161aa3d76659f1d838af7ff1aab7411dc3d1f7c50f2e633517bd4df3fc473e6d",
+      "output": [
+        "shared consumer and selected providers physically unloaded",
+        "xcron prepared callbacks passed",
+        "xcron prepared callbacks passed"
+      ],
+      "providerSha256": "4c6737ba111e97bf77039a8f73612bbb151b07f024f4aa6728a8b23484ff02b0"
+    }
+  },
+  "verification": "Host replay accepted the exact three expected output lines regardless of order, including physical unload. Preserved the original strict-order failure and guest results.",
+  "scenarios": 16,
+  "pairsPerScenario": 7,
+  "warm": 128,
+  "processes": 224,
+  "allPairsEqual": 8,
+  "differing": [
+    "xcron/dynamic/scheduler_named",
+    "xcron/dynamic/scheduler_open",
+    "xcron/dynamic/scheduler_prepare_each",
+    "xcron/dynamic/scheduler_saved",
+    "xcron/static/scheduler_named",
+    "xcron/static/scheduler_open",
+    "xcron/static/scheduler_prepare_each",
+    "xcron/static/scheduler_saved"
+  ],
+  "units": [
+    "allocs",
+    "reallocs",
+    "warm median microseconds"
+  ],
+  "warmResults": {
+    "xcron/dynamic/compile": {
+      "c": [
+        0.0,
+        0.0,
+        1.16813
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        3.32413
+      ]
+    },
+    "xcron/dynamic/match": {
+      "c": [
+        0.0,
+        0.0,
+        1.96141
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        3.52684
+      ]
+    },
+    "xcron/dynamic/scheduler_prepare_each": {
+      "c": [
+        0.0,
+        0.0,
+        6.21329
+      ],
+      "xlang": [
+        5.0,
+        0.0,
+        1402.55756
+      ]
+    },
+    "xcron/dynamic/scheduler_prepared": {
+      "c": [
+        0.0,
+        0.0,
+        6.67854
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        51.2114
+      ]
+    },
+    "xcron/dynamic/scheduler_idle": {
+      "c": [
+        0.0,
+        0.0,
+        0.19834
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        8.41124
+      ]
+    },
+    "xcron/dynamic/scheduler_named": {
+      "c": [
+        0.0,
+        0.0,
+        6.16155
+      ],
+      "xlang": [
+        4.0,
+        0.0,
+        1269.30425
+      ]
+    },
+    "xcron/dynamic/scheduler_open": {
+      "c": [
+        3.0,
+        0.0,
+        56.36073
+      ],
+      "xlang": [
+        10.0,
+        0.0,
+        2534.14869
+      ]
+    },
+    "xcron/dynamic/scheduler_saved": {
+      "c": [
+        0.0,
+        0.0,
+        6.35505
+      ],
+      "xlang": [
+        2.0,
+        0.0,
+        167.67632
+      ]
+    },
+    "xcron/static/compile": {
+      "c": [
+        0.0,
+        0.0,
+        1.18527
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        2.53906
+      ]
+    },
+    "xcron/static/match": {
+      "c": [
+        0.0,
+        0.0,
+        0.63134
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        1.86568
+      ]
+    },
+    "xcron/static/scheduler_prepare_each": {
+      "c": [
+        0.0,
+        0.0,
+        3.34729
+      ],
+      "xlang": [
+        5.0,
+        0.0,
+        1356.38259
+      ]
+    },
+    "xcron/static/scheduler_prepared": {
+      "c": [
+        0.0,
+        0.0,
+        2.98662
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        23.31466
+      ]
+    },
+    "xcron/static/scheduler_idle": {
+      "c": [
+        0.0,
+        0.0,
+        0.21329
+      ],
+      "xlang": [
+        0.0,
+        0.0,
+        3.88534
+      ]
+    },
+    "xcron/static/scheduler_named": {
+      "c": [
+        0.0,
+        0.0,
+        4.70773
+      ],
+      "xlang": [
+        4.0,
+        0.0,
+        1038.44666
+      ]
+    },
+    "xcron/static/scheduler_open": {
+      "c": [
+        3.0,
+        0.0,
+        20.49335
+      ],
+      "xlang": [
+        10.0,
+        0.0,
+        1339.86145
+      ]
+    },
+    "xcron/static/scheduler_saved": {
+      "c": [
+        0.0,
+        0.0,
+        3.98975
+      ],
+      "xlang": [
+        2.0,
+        0.0,
+        51.05117
+      ]
+    }
+  },
+  "reclaimed": {
+    "evidence": "13817caf54b0504e5140ea38d494bbd704e0f1dcb7fe2f5c616e79407945cb5d",
+    "vm": "c090f0065d962b07798d38be2650abbf8ea63446835e93dcc284acbeded8db73",
+    "verified": "4803feda62dd5d392d1ca4b3f86f3d1ab29dc6f81d992a95f1929ecbaf3eb843",
+    "recovered": {
+      "candidate": 46,
+      "python": 1461,
+      "temp": 0
+    },
+    "overlay": {
+      "sha256": "865e2f6d8bcef9cfa6ccceeb290443d9797a0ca8a2131bb82bf760a86442591c",
+      "size": 61100097
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-511/changes/qualify.py": "9facc1360f35e463c3011979d3bba401882c9a2274b6a846ca2c964d1e01cf3e",
+    "pass25e-511/pinned.json": "5f8422bc144f84530e9932baca2107eab0219eaa79804c566ea0031ccbebc916",
+    "pass25e-511/prior.json": "ae929eede17154d3c2ab31d64d20fd39e7b3157567744c6ee9c39d77218de62e",
+    "pass25e-511/reports/xcron.json": "13817caf54b0504e5140ea38d494bbd704e0f1dcb7fe2f5c616e79407945cb5d",
+    "pass25e-511/boot-single.log": "70e157efe0cdef2be668b175219459ad320c64f3506aa51b27198302fa0d0059",
+    "pass25e-511/vm.log": "c090f0065d962b07798d38be2650abbf8ea63446835e93dcc284acbeded8db73",
+    "pass25e-511/qualify-single.py": "39a9c95877fd318b004b41fe72c1e038a070f9227e3869a70791bbc5c6f07915",
+    "pass25e-511/check1.err": "f35c292697bb1dd3b1b9dd45eea888bf3cb57dcb006b3a0cca6e2e37a921cec3",
+    "pass25e-511/review.py": "0d251b8ab4398934780af90362f5ec8e3bda04ad17dc1478695fae4013b59a06",
+    "pass25e-511/review.log": "4803feda62dd5d392d1ca4b3f86f3d1ab29dc6f81d992a95f1929ecbaf3eb843",
+    "pass25e-511/cleared.json": "5086681ac691538f6a2fad2b85ca2390b9b9adc62e0e072f1f09ed6c489444d4"
+  },
+  "sourceSha256": {}
+}
