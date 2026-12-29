@@ -68,6 +68,26 @@ export class Repository
     end
 
     // Query text is matched literally. Guest searches cannot match a private revision.
+    // 分类计数取所有匹配的公开版本，不受当前页码和选中分类限制。
+    func categories(string term, string owner) as array<var>
+        if string.len(term)>160 then throw ValueError "无效查询" end
+        string sql = "SELECT e.category,count(*) FROM edition e JOIN article a ON e.article=a.id WHERE a.public=1"
+        sql += " AND (?1='' OR instr(lower(e.title),lower(?1))>0 OR instr(lower(e.body),lower(?1))>0)"
+        sql += " AND (?2='' OR a.owner=?2) GROUP BY e.category ORDER BY count(*) DESC,e.category LIMIT 50"
+        auto query = self.db.db.prepare(sql)
+        array<var> rows = []
+        try
+            assert query.bind(1,term)==sqlite.SQLITE_OK
+            assert query.bind(2,owner)==sqlite.SQLITE_OK
+            while query.row_ready()
+                rows.push({"name":query.column_text(0),"count":query.column_int(1)})
+            end
+        finally
+            query.finalize()
+        end
+        return rows
+    end
+
     func list(bool publicOnly, string term="", string category="", string id="", int page=1, string owner="") as array<Post>
         if page < 1 or page > 100000 or string.len(term) > 160 then throw ValueError "无效查询" end
         string sql = "SELECT a.id AS id,a.title AS title,a.body AS body,w.category AS category,a.owner AS owner,w.state,w.version,w.stamp,a.public,EXISTS(SELECT 1 FROM attachment f WHERE f.article=a.id) FROM article a JOIN workflow w ON w.article=a.id"

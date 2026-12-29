@@ -48,7 +48,16 @@ export class Calendar
         finally
             q.finalize()
         end
-        return {"day":day,"bookings":rows}
+        // 复用同一次查询，空位与预约列表来自同一份结果。
+        var free = []
+        for name in ["A1","A2","A3","B1","B2","B3"]
+            bool occupied = false
+            for item in rows
+                if item["desk"]==name then occupied = true end
+            end
+            if not occupied then free.append(name) end
+        end
+        return {"day":day,"bookings":rows,"freeBoth":free}
     end
 
     // Serialize the idempotency check and slot allocation in one write transaction.

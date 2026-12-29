@@ -15,7 +15,7 @@ article.busy{border-color:#b77945}article b{font:600 28px/1.3 Georgia,serif}arti
 </style>
 <header><b>留席</b>　/　阅览室</header><main><h1>选择座位</h1>
 <section><label>到访日期<input type="date" id="date"></label><label>时段<select id="slot"><option value="am">上午</option><option value="pm">下午</option></select></label><label>预约人<input id="name" maxlength="24" placeholder="输入姓名"></label><button id="reload">刷新余位</button></section>
-<p id="status" role="status"></p><div id="wall">窗边</div><div id="seats"></div>
+<p id="status" role="status"></p><p id="both"></p><div id="wall">窗边</div><div id="seats"></div>
 <small>本机共享值班台 · 同一天分上下午开放。取消会立即释放座位。网络中断后再次点击同一预约可重试。</small></main>
 <script>
 const $=id=>document.getElementById(id),day=$('date'),slot=$('slot'),message=text=>$('status').textContent=text
@@ -54,11 +54,12 @@ async function update(desk,booking){
 }
 async function refresh(clear=true){
  const seq=++read
- $('seats').replaceChildren()
+ $('seats').replaceChildren();$('both').textContent=''
  if(clear)message('正在更新…')
  try{
-   const items=(await api('day?date='+encodeURIComponent(day.value))).bookings
+   const {bookings:items,freeBoth}=await api('day?date='+encodeURIComponent(day.value))
    if(seq!==read)return
+   $('both').textContent='上下午均空闲 · '+(freeBoth.join('、')||'暂无')+'（仍按时段预约）'
    const rows=items.filter(i=>i.slot===slot.value)
    if(moving&&!rows.some(r=>r.ref===moving.ref))moving=null
    if(clear)message('空余 '+(6-rows.length)+' / 6 席')

@@ -52,6 +52,10 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     var none = json.parse(guest.request(engine,port,worker,"GET","/feed.json?author=absent","",200))
     assert none["items"].length == 0
     assert not string.contains(guest.request(engine,port,worker,"GET","/api/articles?author=absent","",200),"first")
+    var grouped = json.parse(guest.request(engine,port,worker,"GET","/api/categories?q=public&author="+byline,"",200))
+    assert grouped["items"].length==1 and grouped["items"][0]["name"]=="note" and grouped["items"][0]["count"]==1
+    assert json.parse(guest.request(engine,port,worker,"GET","/api/categories?q=revision","",200))["items"].length==0
+    assert json.parse(guest.request(engine,port,worker,"GET","/api/categories?author=absent","",200))["items"].length==0
     println("edition filters OK")
     var feed = json.parse(guest.request(engine,port,worker,"GET","/feed.json?category=note&q=public","",200))
     assert feed["items"][0]["content_text"] == "public&test"
@@ -67,6 +71,7 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     guest.request(engine,port,worker,"GET","/attachment/1","",404)
     guest.request(engine,port,worker,"GET","/post/1","",404)
     assert not string.contains(guest.request(engine,port,worker,"GET","/feed.json","",200),"public&test")
+    assert json.parse(guest.request(engine,port,worker,"GET","/api/categories","",200))["items"].length==0
     var hidden = json.parse(guest.request(engine,port,worker,"GET","/api/articles/1","",404))
     assert hidden["error"] == "not_published"
     println("edition API OK")

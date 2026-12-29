@@ -44,7 +44,7 @@ func listing(xweb.Context ctx, posts.Repository repo, bool live, bool html, stri
     bool more = result.length > 10
     if more then result.pop() end
     if html then
-        pages.index(ctx,result,term,category,page,more,selected)
+        pages.index(ctx,result,term,category,page,more,selected,repo.categories(term,selected))
     else
         ctx.json({"items":result,"page":page,"more":more})
     end
@@ -107,6 +107,15 @@ export func register(http.HttpServerRouter router, xweb.Worker worker, store.Sto
     end)
     worker.route(router,"GET","/feed.json",func(xweb.Context ctx)
         feed(ctx,repo,origin)
+    end)
+    worker.route(router,"GET","/api/categories",func(xweb.Context ctx)
+        ctx.header("Cache-Control","no-store")
+        string term = ctx.query("q")
+        if string.len(term)>160 then
+            ctx.json({"error":"query_too_long"},400)
+            return
+        end
+        ctx.json({"items":repo.categories(term,ctx.query("author"))})
     end)
     worker.route(router,"GET","/api/articles",func(xweb.Context ctx)
         listing(ctx,repo,true,false)

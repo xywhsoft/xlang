@@ -44,13 +44,21 @@ func link(string term, string category, int page, string author="") as string
     return "/?q=" + codec.percentEncode(term) + "&amp;category=" + codec.percentEncode(category) + "&amp;page=" + string(page) + filter
 end
 
-export func index(xweb.Context ctx, array<posts.Post> list, string term, string category, int page, bool more, string author)
+export func index(xweb.Context ctx, array<posts.Post> list, string term, string category, int page, bool more, string author, array<var> groups)
     string html = frame("文章")
     string heading = "最新文章"
     if category != "" then heading = category end
     if author != "" then heading = "作者 · " + author end
     if term != "" then heading = "搜索结果" end
     html += render("<section class='line hero'><h1>{$heading}</h1><form class='inline' action='/'><input aria-label='搜索文章' name='q' value='{$q}' placeholder='标题或正文'><input type='hidden' name='category' value='{$category}'><input type='hidden' name='author' value='{$author}'><button class='primary'>搜索</button></form></section>", {"heading":heading,"q":term,"category":category,"author":author})
+    if groups.length>0 or category!="" then
+        html += "<section id='categories'><a class='topic' href='"+link(term,"",1,author)+"'>全部分类</a>　"
+        for group in groups
+            string target = link(term,string(group["name"]),1,author)
+            html += "<a class='topic' href='"+target+"'>"+render("{$name} · {$count}",group)+"</a>　"
+        end
+        html += "</section>"
+    end
     string feedUrl = "/feed.json?q=" + codec.percentEncode(term) + "&amp;category=" + codec.percentEncode(category)
     if author != "" then
         feedUrl += "&amp;author=" + codec.percentEncode(author)

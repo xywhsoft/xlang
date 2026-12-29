@@ -10,6 +10,9 @@ func main(...) as int
         try
             assert calendar.update(item)==201 and calendar.update(item)==200
             assert calendar.update(competitor)==409
+            assert calendar.day("2028-02-29")["freeBoth"].length==5
+            assert calendar.day("2028-02-29")["freeBoth"][0]=="A2"
+            assert calendar.day("2028-03-01")["freeBoth"].length==6
             assert calendar.update({"ref":"r1","day":"2028-02-29","slot":"pm","desk":"A1","guest":"云"})==409
             assert calendar.update({"ref":"bad"},true)==404
             bool failed = false
@@ -27,6 +30,7 @@ func main(...) as int
             assert reopened.update(item)==200
             assert reopened.update(item,true)==200 and reopened.update(item,true)==200
             assert reopened.update(item)==410
+            assert reopened.day("2028-02-29")["freeBoth"].length==6
             assert reopened.update(competitor)==201
             assert reopened.day("2028-02-29")["bookings"][0]["ref"]=="r2"
             assert reopened.update({"ref":"alt","day":"2028-02-29","slot":"am","desk":"A2","guest":"周"})==201
