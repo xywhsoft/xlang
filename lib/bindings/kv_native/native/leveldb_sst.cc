@@ -802,6 +802,48 @@ void *xl_leveldb_status_make(int code, const char *first, size_t size1,
 
 void xl_leveldb_sst_free(void *data) { std::free(data); }
 
+// LevelDB uses a varint32 length for each field. Check every range
+// before touching the batch, including for callers outside xlang.
+static bool batch_field(const char *data, size_t size, size_t start, size_t count)
+{
+    return (!size || data) && start <= size && count <= size - start &&
+           count <= std::numeric_limits<uint32_t>::max();
+}
+
+static void *batch_change(leveldb_writebatch_t *batch, const char *key, size_t size,
+                          size_t start, size_t count, const char *value, size_t length,
+                          size_t offset, size_t n, bool put)
+{
+    return capture([&] {
+        if (!batch || !batch_field(key, size, start, count) || !batch_field(value, length, offset, n))
+            return Status::InvalidArgument("Invalid LevelDB write batch field");
+        const Slice k = bounded_slice(key, size, start, count);
+        try {
+            if (put) batch->rep.Put(k, bounded_slice(value, length, offset, n));
+            else batch->rep.Delete(k);
+        } catch (...) {
+            // 1.23 increments the record count before growing the string.
+            // Discard an incomplete batch so it cannot be submitted later.
+            batch->rep.Clear();
+            throw;
+        }
+        return Status::OK();
+    });
+}
+
+void *xl_leveldb_batch_put_views(leveldb_writebatch_t *batch,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n)
+{
+    return batch_change(batch, key, size, start, count, value, length, offset, n, true);
+}
+
+void *xl_leveldb_batch_delete_view(leveldb_writebatch_t *batch,
+    const char *key, size_t size, size_t start, size_t count)
+{
+    return batch_change(batch, key, size, start, count, nullptr, 0, 0, 0, false);
+}
+
 void xl_leveldb_batch_copy(const leveldb_writebatch_t *source, leveldb_writebatch_t **result, void **error)
 {
     *result = nullptr;

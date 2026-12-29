@@ -1,0 +1,73 @@
+import leveldb
+
+func expectBlocked(leveldb.WriteBatch batch)
+    auto key = leveldb.Slice(b"guard")
+    bool putBlocked = false
+    bool deleteBlocked = false
+    try
+        batch.put(key, key)
+    catch RuntimeError error
+        putBlocked = true
+    end
+    try
+        batch.remove(key)
+    catch RuntimeError error
+        deleteBlocked = true
+    end
+    assert putBlocked and deleteBlocked
+end
+
+func main(...)
+    auto frame = leveldb.Slice(b"#A\0Z:B\0C;old")
+    auto key = frame.view(1, 3)
+    auto value = frame.view(4, 5)
+    value.removePrefix(1)
+    auto endKey = frame.view(frame.size())
+    auto source = leveldb.WriteBatch()
+    source.put(b"old", b"obsolete")
+    source.put(key, value.view(0, 3))
+    source.put(endKey, endKey)
+    frame.view(9).removeFrom(source)
+    assert key.data() == b"A\0Z" and value.data() == b"B\0C;"
+    key.clear()
+    value.clear()
+    endKey.clear()
+    frame.clear()
+
+    auto batch = leveldb.WriteBatch(source)
+    int encoded = batch.approximateSize()
+    source.clear()
+    source.close()
+    expectBlocked(source)
+    int visits = 0
+    leveldb.BatchVisitor inspect = func(leveldb.BatchSlice k, leveldb.BatchSlice v, c_int put) as c_int
+        visits += 1
+        expectBlocked(batch)
+        if visits == 2 then assert k.copy == b"A\0Z" and v.copy == b"B\0C" and put == 1 end
+        if visits == 3 then assert k.length == 0 and v.length == 0 and put == 1 end
+        if visits == 4 then assert k.copy == b"old" and put == 0 end
+        return 0
+    end
+    auto status, code = batch.visitStatus(inspect)
+    assert status.ok() and code == 0 and visits == 4 and batch.approximateSize() == encoded
+    auto field = leveldb.Slice(b"/tail").view(1)
+    field.putInto(batch, field)
+    field.removePrefix(4)
+    batch.remove(field)
+    auto work = env.get("XLANG_KV_PATH") ?? ""
+    assert work != "" and dir.create(work)
+    auto mem = leveldb.Environment(memory=true)
+    auto options = leveldb.OpenOptions()
+    options.setCreateIfMissing(true)
+    options.setEnvironment(mem)
+    auto db = leveldb.open(path.join(work, "queue"), options)
+    options.close()
+    mem.close()
+    db.write(batch)
+    batch.close()
+    assert (db.get(b"A\0Z") ?? b"") == b"B\0C"
+    assert (db.get(b"tail") ?? b"") == b"tail"
+    assert db.get(b"old") == null and db.get(b"") == null
+    db.close()
+    println("leveldb batch field ownership ok")
+end

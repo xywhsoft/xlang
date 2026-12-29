@@ -1,0 +1,44 @@
+import leveldb
+
+// Each scan has an action, a four-byte parcel ID and a two-byte bin.
+// Reject a truncated frame before sending any operations to the database.
+func decode(leveldb.Slice frame) as leveldb.WriteBatch
+    if frame.size() % 7 != 0 then throw ValueError "Truncated scan" end
+    auto batch = leveldb.WriteBatch()
+    while not frame.empty()
+        auto parcel = frame.view(1, 4)
+        if frame.at(0) == 43 then
+            batch.put(parcel, frame.view(5, 2))
+        elseif frame.at(0) == 45 then
+            batch.remove(parcel)
+        else
+            throw ValueError "Expected a + or - scan"
+        end
+        frame.removePrefix(7)
+    end
+    return batch
+end
+
+func main(...)
+    string root = env.get("XLANG_KV_PATH") ?? ""
+    auto fs = leveldb.Environment(memory=(root == ""))
+    auto options = leveldb.OpenOptions()
+    options.setEnvironment(fs)
+    options.setCreateIfMissing(true)
+    options.setErrorIfExists(true)
+    if root == "" then root = "parcels" end
+    auto db = leveldb.open(root, options)
+    options.close()
+    fs.close()
+    try
+        auto scans = leveldb.Slice(b"+B017A1+B018B2-B017--")
+        auto batch = decode(scans)
+        scans.clear()
+        db.write(batch)
+        batch.close()
+        assert db.get(b"B017") == null and (db.get(b"B018") ?? b"") == b"B2"
+        println("B017 dispatched, B018 in bin B2")
+    finally
+        db.close()
+    end
+end

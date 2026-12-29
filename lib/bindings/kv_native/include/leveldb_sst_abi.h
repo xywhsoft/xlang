@@ -114,6 +114,11 @@ XL_LEVELDB_SST_API void xl_leveldb_status_dispose(void *status);
 XL_LEVELDB_SST_API void *xl_leveldb_status_make(int code, const char *first, size_t first_size,
                                                 const char *second, size_t second_size);
 XL_LEVELDB_SST_API void xl_leveldb_sst_free(void *data);
+XL_LEVELDB_SST_API void *xl_leveldb_batch_put_views(leveldb_writebatch_t *batch,
+    const char *key, size_t size, size_t start, size_t count,
+    const char *value, size_t length, size_t offset, size_t n);
+XL_LEVELDB_SST_API void *xl_leveldb_batch_delete_view(leveldb_writebatch_t *batch,
+    const char *key, size_t size, size_t start, size_t count);
 XL_LEVELDB_SST_API void xl_leveldb_batch_copy(const leveldb_writebatch_t *source,
                                                leveldb_writebatch_t **result, void **status);
 

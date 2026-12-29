@@ -2,6 +2,9 @@ extern "xl_leveldb_slice_data" @header("leveldb_sst_abi.h") @no_raise @c_span(0,
 extern "xl_leveldb_slice_at" @header("leveldb_sst_abi.h") @no_raise @c_span(0,"const char*","size_t") func _sliceAt(bytes value, c_size start, c_size count, c_size index) as c_int
 extern "xl_leveldb_slice_test" @header("leveldb_sst_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_span(3,"const char*","size_t") func _sliceTest(bytes value, c_size start, c_size count, bytes other, c_size offset, c_size n, c_int op) as c_int
 
+extern "xl_leveldb_batch_put_views" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(4,"const char*","size_t") func _batchPutViews(_NativeBatch batch, bytes key, c_size start, c_size count, bytes value, c_size offset, c_size n) as point
+extern "xl_leveldb_batch_delete_view" @header("leveldb_sst_abi.h") @no_raise @c_span(1,"const char*","size_t") func _batchDeleteView(_NativeBatch batch, bytes key, c_size start, c_size count) as point
+
 // Each view owns a reference to the source bytes and its own cursor.
 export class Slice
     private bytes storage
@@ -33,6 +36,16 @@ export class Slice
     // Use the current view without copying the payload or moving its cursor.
     func appendTo(WritableFile file) as Status
         return _cppStatus(_appendSliceRange(file.nativeHandle(), self.storage, int64(self.offset), int64(self.count)))
+    end
+
+    // LevelDB copies the visible fields into the batch before returning.
+    func putInto(WriteBatch batch, Slice value)
+        _cppThrow(_batchPutViews(batch.writableHandle(), self.storage, c_size(self.offset), c_size(self.count),
+            value.storage, c_size(value.offset), c_size(value.count)))
+    end
+
+    func removeFrom(WriteBatch batch)
+        _cppThrow(_batchDeleteView(batch.writableHandle(), self.storage, c_size(self.offset), c_size(self.count)))
     end
 
     func view(int start = 0, int length = -1) as Slice

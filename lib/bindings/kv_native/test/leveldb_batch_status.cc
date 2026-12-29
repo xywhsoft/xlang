@@ -15,8 +15,45 @@ static int check_entry(void *context, const char *key, size_t key_size, const ch
     return 41;
 }
 
+static void check_batch_views()
+{
+    auto *batch = leveldb_writebatch_create();
+    std::string line = std::string("#x\0y:", 5) + std::string(200, 'v') + "|z";
+    const char *data = line.data();
+    const size_t length = line.size();
+    assert(!xl_leveldb_batch_put_views(batch, data, length, 1, 3, data, length, 5, 200));
+    assert(!xl_leveldb_batch_delete_view(batch, data, length, 206, 1));
+    line.assign(length, '?');
+    WriteBatch expected;
+    expected.Put(Slice("x\0y", 3), std::string(200, 'v'));
+    expected.Delete("z");
+    auto invalid = [&](void *failure) {
+        assert(failure && xl_leveldb_status_code(failure) == invalid_argument);
+        xl_leveldb_status_dispose(failure);
+        assert(xl_leveldb_batch_size(batch) == expected.ApproximateSize());
+    };
+    invalid(xl_leveldb_batch_delete_view(batch, nullptr, 1, 0, 1));
+    invalid(xl_leveldb_batch_delete_view(batch, "a", 1, SIZE_MAX, 1));
+    invalid(xl_leveldb_batch_delete_view(batch, "a", 1, 1, SIZE_MAX));
+    invalid(xl_leveldb_batch_put_views(batch, "", 0, 0, 0, "ab", 2, 1, 2));
+    invalid(xl_leveldb_batch_put_views(nullptr, nullptr, 0, 0, 0, nullptr, 0, 0, 0));
+    if (SIZE_MAX > UINT32_MAX) {
+        const size_t too_long = static_cast<size_t>(UINT32_MAX) + 1;
+        invalid(xl_leveldb_batch_put_views(batch, "a", 1, 0, 1, "b", too_long, 0, too_long));
+    }
+    int count = 0, result = 0;
+    void *error = nullptr;
+    xl_leveldb_batch_iterate(batch, check_entry, &count, &error, &result);
+    assert(!error && result == 41 && count == 1);
+    assert(!xl_leveldb_batch_put_views(batch, "", 0, 0, 0, nullptr, 0, 0, 0));
+    assert(!xl_leveldb_batch_delete_view(batch, "ok", 2, 2, 0));
+    assert(xl_leveldb_batch_size(batch) == expected.ApproximateSize() + 5);
+    leveldb_writebatch_destroy(batch);
+}
+
 int main()
 {
+    check_batch_views();
     using leveldb::Slice;
     std::string payload(200, 'v');
     auto *original = leveldb_writebatch_create();

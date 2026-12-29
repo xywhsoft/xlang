@@ -502,6 +502,20 @@ uses `NewAppendableFile` for existing files. This also applies to DB calls
 and delegated operations through environment wrappers. Concurrent writes
 to an individual file still require application coordination.
 
+## 按扫码记录批量更新库位
+
+[扫码清单](examples/scan_manifest.xl)每次取出 7 个字节，依次读取操作符、4 字节包裹号和
+2 字节库位。程序把两次入库和一次出库放进同一批，整帧解析成功后才提交。默认在内存中
+运行。设置 `XLANG_KV_PATH` 可以写入新数据库，遇到已有数据库会拒绝打开。
+
+- `batch.put(key, value)` 可以接收两个 `Slice`，`batch.remove(key)` 接收一个。
+  等价的调用为 `key.putInto(batch, value)` 和 `key.removeFrom(batch)`。
+- 每个字段都取当前视图，支持空字段、内嵌零字节和共享同一帧的多个字段。无需先调用
+  `data()`。LevelDB 在调用返回前把字段复制进批次。原切片的游标不动，之后可以清空或前移。
+- 单个字段的长度必须能用无符号 32 位整数表示。字段越界、遍历期间修改或批次已关闭
+  都会在写入前报错。若原生写入在追加记录途中抛出异常，适配层会清空该批次并报错。
+  此时需从第一条记录重新组批。只有调用 `db.write(batch)` 才会写入数据库。
+
 ## 追加一段二进制数据
 
 [运单日志](examples/shipment_journal.xl)从扫码帧和补录单中各截取四个字节，

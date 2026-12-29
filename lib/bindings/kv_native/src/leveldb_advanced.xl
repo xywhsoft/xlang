@@ -117,8 +117,16 @@ export class WriteBatch
         _batchPut(self.writableHandle(), key, value)
     end
 
+    func put(Slice key, Slice value)
+        key.putInto(self, value)
+    end
+
     func remove(bytes key)
         _batchDelete(self.writableHandle(), key)
+    end
+
+    func remove(Slice key)
+        key.removeFrom(self)
     end
 
     func clear()

@@ -32,7 +32,7 @@ ROUTES = {
     'Status': 'Status, status factories and typed classifications. Native assignment maps to value snapshots.',
     'Table': 'Table.openStatus preserves Table::Open errors. Table over RandomAccessFile, TableIterator, offsets and retained options dependencies.',
     'TableBuilder': 'TableBuilder.openStatus, TableOptions, retained OpenOptions providers and rejection of conflicting filter or cache options.',
-    'WriteBatch': 'WriteBatch including assign, size, append and visitStatus.',
+    'WriteBatch': 'WriteBatch including put and remove with bytes or Slice arguments, assign, approximateSize, append and visitStatus.',
     'WriteBatch::Handler': 'BatchVisitor with synchronous borrowed views.',
     'CompressionType': 'NO_COMPRESSION and SNAPPY_COMPRESSION.',
 }
