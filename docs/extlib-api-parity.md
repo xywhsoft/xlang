@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 GLAD 缓冲区范围读写
+
+[GLAD 2.17.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-mapped-bytes-20261228.json)覆盖 51 个主程序，含 20 个范例。静态检查、JIT 和独立 AOT 均通过。[通道指示灯](../lib/bindings/glad/examples/lane_buffer.xl)只写入中间通道的 4 字节颜色，再次绘制后读回绿、红、绿三个像素。
+
+隔离桌面中的共享上下文验证已有映射、复制目标绑定和快照生命周期。模拟驱动另测 8 GiB 偏移、分配失败和解除映射失败。2,975 个命令经过类型夹具核对，未逐个在硬件上执行。Linux 新版仍待运行。
+
+[第 168 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-168.json)完成两轮静态检查，共 496 个范例。15 个库的 304 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,456 项，含 488 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 167 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 本地文件处理
 
 [MySQL 2.36.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-file-policy-20261228.json)覆盖 122 个主程序，含 38 个范例。静态检查、JIT 和独立 AOT 均通过。[入库检查](../lib/bindings/mysql/examples/intake_gate.xl)禁止普通 SQL 读取本地文件后，显式传入两条记录并核对 17 件货物。
