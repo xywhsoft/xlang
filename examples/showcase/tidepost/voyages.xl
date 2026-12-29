@@ -70,6 +70,11 @@ export class Session
     ocean.Voyage boat
     bool watching = false
     private string recording = ""
+    private string undone = ""
+
+    func canRedo() as bool
+        return self.undone != "" and not self.watching
+    end
     bool protected = false
     bool pending = false
     string note = ""
@@ -175,18 +180,30 @@ export class Session
             return
         end
         if command == "prev" or command == "next" then
+            self.undone = ""
             int count = self.atlas.charts.length
             int offset = 1
             if command == "prev" then offset = count-1 end
             self.log.selected = (self.index()+offset)%count
             self.boat = ocean.replay(self.atlas.charts[self.index()],self.log.pages[self.index()].trail)
         elseif command == "again" then
+            self.undone = ""
             self.boat = ocean.Voyage(run.chart)
             page.trail = ""
         elseif command == "undo" then
             if run.turn == 0 then return end
+            self.undone = string.slice(page.trail,run.turn-1,1)+self.undone
             page.trail = string.slice(page.trail,0,run.turn-1)
             self.boat = ocean.replay(run.chart,page.trail)
+        elseif command == "redo" then
+            if not self.canRedo() then
+                self.note = "没有可重做的航步"
+                return
+            end
+            string action = string.slice(self.undone,0,1)
+            if not run.play(action) then throw ValueError "航步与当前海图不符" end
+            page.trail = run.trail
+            self.undone = string.slice(self.undone,1)
         elseif command == "hint" then
             if run.won then return end
             string hint = run.hint()
@@ -202,6 +219,7 @@ export class Session
                 self.note = "这条航道无法通过"
                 return
             end
+            self.undone = ""
             page.trail = run.trail
             if run.won and (page.best == "" or run.turn < string.len(page.best)) then
                 page.best = run.trail

@@ -74,7 +74,23 @@ func switching(string base, string mod, string compiler, string folder)
     assert not original.watching and original.boat.turn == 5
     assert file.readText(original.filename) == snapshot
     println("replay OK")
+    assert original.canRedo()
+    original.act("undo")
+    assert original.boat.turn == 4
+    original.act("hint")
+    original.act("redo")
+    original.act("redo")
+    assert original.boat.won and not original.canRedo() and original.best() == 6
+    original.act("redo")
+    assert original.boat.turn == 6 and not original.canRedo()
+    original.act("undo")
+    original.act("W")
+    assert not original.canRedo() and original.boat.turn == 6
+    original.act("undo")
+    assert original.canRedo()
+    println("redo OK")
     original.act("next")
+    assert not original.canRedo()
     original.act("R")
     string before = file.readText(original.filename)
     assert not fleet.switchPack(false)

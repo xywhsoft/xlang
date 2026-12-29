@@ -136,6 +136,7 @@ export class Deck
         else
             if v.turn > 0 then self.key("回放本局","replay",324,19,144,46) end
             if s.best() > 0 then self.key("回放最佳","record",484,19,144,46) end
+            if s.canRedo() then self.key("重做 Y","redo",644,19,132,46) end
         end
         string marker = string(s.index()+1)
         if s.index() < 9 then marker = "0"+marker end
@@ -303,6 +304,7 @@ export class Deck
         if xge.keyPressed(xge.XGE_KEY_LEFT) != 0 then self.queue("L") end
         if xge.keyPressed(xge.XGE_KEY_SPACE) != 0 then self.queue("W") end
         if xge.keyPressed(90) != 0 then self.queue("undo") end
+        if xge.keyPressed(89) != 0 then self.queue("redo") end
         if xge.keyPressed(82) != 0 then self.queue("again") end
         if xge.keyPressed(72) != 0 then self.queue("hint") end
     end
