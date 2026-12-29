@@ -110,6 +110,24 @@ export class Queue
                 rows.append({"id":row["id"],"state":state,"text":row["text"],"result":row["result"]})
             end
             return {"items":rows}
+        elseif op == "cancel" then
+            if not (input["id"] is int) or input["id"]<1 then throw ValueError "invalid task id" end
+            int target = int(input["id"])
+            if self.owner(target)!=0 then throw ValueError "task in progress" end
+            var kept = []
+            bool found = false
+            for row in self.jobs
+                if row["id"]==target then
+                    if row["result"]!="" then throw ValueError "task already done" end
+                    found = true
+                else
+                    kept.append(row)
+                end
+            end
+            if not found then throw ValueError "unknown task" end
+            // 取消最后一项也保留下一编号，避免积压的消息误指后来任务。
+            self.save(kept,self.next)
+            return {"cancelled":target}
         elseif op == "put" then
             string title = textField(input,"text",240)
             var updated = []

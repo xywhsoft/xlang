@@ -17,6 +17,17 @@ func main(...) as int
         auto q = tasks.Queue(filename)
         assert q.handle(1,{"op":"put","text":"新任务"},0)["id"]==1
         var job = q.handle(2,{"op":"take"},1)
+        rejected(q,1,{"op":"cancel","id":1},2)
+        rejected(q,1,{"op":"cancel","id":"1"},3)
+        string cancelFile = path.join(folder,"cancel.json")
+        auto pending = tasks.Queue(cancelFile)
+        pending.handle(1,{"op":"put","text":"旧版本"},0)
+        assert pending.handle(1,{"op":"cancel","id":1},1)["cancelled"]==1
+        rejected(pending,1,{"op":"cancel","id":1},2)
+        auto again = tasks.Queue(cancelFile)
+        assert again.handle(2,{"op":"take"},3)["empty"]==true
+        assert again.handle(1,{"op":"put","text":"新版本"},4)["id"]==2
+        println("cancel OK")
         assert q.handle(3,{"op":"take"},30000)["empty"]==true
         var ack = {"op":"done","id":1,"ticket":job["ticket"],"result":"3"}
         rejected(q,3,ack,30000)

@@ -71,6 +71,18 @@ export class Hub
             end
             return {"stations":names}
         end
+        if data["op"]=="alerts" then
+            int threshold = number(data,"threshold10",1,30000)
+            // 仅传站名，24 站即使全部同时命中两类也能放在一个 1024 字节报文里。
+            var wet = []
+            var gaps = []
+            for item in self.gauges
+                var summary = describe(item,"summary")
+                if summary["window10"]>=threshold then wet.append(item["station"]) end
+                if item["gaps"]>0 then gaps.append(item["station"]) end
+            end
+            return {"threshold10":threshold,"wet":wet,"gaps":gaps}
+        end
         string name = station(data)
         var old = {"station":name,"seq":0,"received":0,"gaps":0,"total10":0,"recent":[]}
         var others = []

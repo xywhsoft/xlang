@@ -22,6 +22,18 @@ func main(...) as int
         var second = hub.handle({"op":"sample","station":"west","seq":4,"mm10":20})
         assert second["gaps"]==2 and second["window10"]==100 and second["alert"]==true
         assert hub.handle(sample)["status"]=="late"
+        var warnings = hub.handle({"op":"alerts","threshold10":100})
+        assert warnings["wet"][0]=="west" and warnings["gaps"][0]=="west"
+        assert hub.handle({"op":"alerts","threshold10":101})["wet"].length==0
+        rejects(hub,{"op":"alerts","threshold10":0})
+        auto full = gauges.Hub(path.join(root,"many.json"))
+        for i in range(24)
+            full.handle({"op":"sample","station":"S1234567890123"+string(10+i),"seq":2,"mm10":1})
+        end
+        var many = full.handle({"op":"alerts","threshold10":1})
+        assert many["wet"].length==24 and many["gaps"].length==24
+        assert encoding.encodeUtf8(json.stringify(many)).length<=1024
+        println("station alerts OK")
         var partial = hub.handle({"op":"history","station":"west","count":6})
         assert partial["count"]==2 and partial["sum10"]==100 and partial["peak10"]==80 and partial["values10"][1]==20
         rejects(hub,{"op":"history","station":"west","count":0})

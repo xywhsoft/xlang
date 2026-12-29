@@ -39,6 +39,8 @@ def test(exe, work):
         assert window["values10"] == [45,56] and window["gaps"] == 1
         assert "error" in request({"op":"history","station":"north","count":7})
         before=filename.read_bytes()
+        assert request(dict(op="alerts",threshold10=101))==dict(threshold10=101,wet=["north"],gaps=["north"])
+        assert "error" in request(dict(op="alerts",threshold10=-1))
         for invalid in (b"{",b"\xff",b"x"*1025,dict(first,mm10=-1),dict(first,seq=0),dict(first,station="")):
             assert "error" in request(invalid)
         assert filename.read_bytes()==before
@@ -52,6 +54,7 @@ def test(exe, work):
         assert client("sample","north",4,10)["total10"]==111
         history = client("history","north",2)
         assert history["values10"] == [56,10] and history["peak10"] == 56 and history["sum10"] == 66
+        assert client("alerts",112)==dict(threshold10=112,wet=[],gaps=["north"])
         assert client("read","south")["total10"]==0
         assert sorted(client("list")["stations"])==["north","south"]
         print("weather restart OK", flush=True)

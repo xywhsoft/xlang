@@ -18,7 +18,9 @@ export func run(NetEngine engine, int port, string action, string text)
     auto peer = TcpStream(engine,NetAddress.loopback(4,port))
     try
         if peer.wait(TcpWait.open,5000)!=NetStatus.ok then throw RuntimeError "连接失败" end
-        if action == "work" or action == "retry" then
+        if action == "cancel" then
+            println(json.stringify(exchange(peer,{"op":"cancel","id":int.parse(text)})))
+        elseif action == "work" or action == "retry" then
             var job = exchange(peer,{"op":"take"})
             if "empty" in job then
                 println("队列为空")
