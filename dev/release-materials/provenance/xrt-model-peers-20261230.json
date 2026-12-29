@@ -1,0 +1,49 @@
+{
+  "scope": "Focused Windows provider dependency and stream regressions. Linux and complete upstream suites tracked separately.",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "compiler": "xlang 0.8.0 (0x00000800)",
+  "rebuilt": [
+    "xllm",
+    "xllm-session",
+    "xwork"
+  ],
+  "modelMatchesStandaloneAudit": true,
+  "workLinkedImages": {
+    "xhttp_native.dll": "0e3d1b06e27aed820dc5740ed783257f19c47622e4c7f40336251af0a0e900f7",
+    "xhttp_client_native.dll": "55a66df3fcc429c685fda2e3e4f51f7963ff74c381e0878703d061f9098190cf",
+    "xllm_native.dll": "7836e00e0a256349b1bf6b2780f12b543bedeae6bc3876f49ac5a46feaeaaf95",
+    "xllm_session_native.dll": "d2dbce3be8863209ca65098c417162e75f8cd021aa4bbbd65527ef012c7e2c70"
+  },
+  "scenarios": [
+    "stream_dispatch",
+    "stream_rounds",
+    "draft_recovery",
+    "model_reconnect"
+  ],
+  "jit": 12,
+  "standalone": 12,
+  "modes": [
+    "auto",
+    "dynamic",
+    "static"
+  ],
+  "dependencyContracts": {
+    "xllm-session": "36a773b961d7980ebc35d3acdb9416dad54b43302207e0d848465c234f74444b",
+    "xwork": "94e2fcdf164b930468eb0bb7805403958d4850b1566a6ba080d452ec024ba292"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "llm1195/peers.py": "b1dedbc4625bf2f3fc5c33346f615b1515e906d1a8500640dd874ab746beda4e",
+    "llm1195/peers1.log": "2e43cc8141575628ffa58208fd5f17368fdec20297a71be50926788da096603e",
+    "llm1195/peers1/draft_recovery.json": "2c79bab73c98f398d58ad38b195d75d1b2ded2e29c2745951294457f1acc8c63",
+    "llm1195/peers1/model_reconnect.json": "011727de669efc1307c9dc670a935a6d2140f3ae465bb6033f5a2e0719a12573",
+    "llm1195/peers1/stream_dispatch.json": "b68c15b21d300e3d553865d1447dd5ad35218e4a0ed36e473797f47d86d2baab",
+    "llm1195/peers1/stream_rounds.json": "8689eee06588550d083337e2f9d2b265d6a70ee54bb8ad4eb873526cad07c1a4",
+    "llm1195/peers1/xllm-audit.json": "d01b628f688a45e2055775c0f78466f179850ed4ead0ca7e3d4df9d73a0334a9",
+    "llm1195/peers1/xllm-provider.json": "232a094179f35382a3e81a627c9ca4cba0e28b036b6623de71c7be7e4f755581",
+    "llm1195/peers1/xllm-session-audit.json": "2b6398dc4ad833e5b04eddc107825c3199f58a161a93ad814e9a8b90b4d9ebfe",
+    "llm1195/peers1/xllm-session-provider.json": "b7db0da90dc25d179972dd8e8b88d990f681a23e0f92734dd0584aacbea002c9",
+    "llm1195/peers1/xwork-audit.json": "84aa8eee86f4d8ded32b06a1b7c803d6ad543e0a0a03879a23ad095c9aa838b9",
+    "llm1195/peers1/xwork-provider.json": "d59baf6ce9aab9d1bee02744046bcb58eadfc12e6090e1ee2130c47e290f48bb"
+  }
+}
