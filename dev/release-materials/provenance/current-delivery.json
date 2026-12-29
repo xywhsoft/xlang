@@ -10,6 +10,14 @@
     "installedCompilerUpdated": false,
     "externalPublishPerformed": false
   },
+  "localOpDelayRange": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-op-delay-20261229.json",
+    "provenanceSha256": "479651347db6f69b191aabf6798672ef0d9232b2de43896535dff084f370bdcf",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localGraphLinux": {
     "date": "2026-12-29",
     "platform": "linux_x64",

@@ -1,0 +1,268 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "bad9b060189abb47cf5baba082aefbcfc89e81df0dea13be28f69384f1ea5ee6",
+  "after": "4c4b23527d0d3840a224175476047ec5a81a30ac63d4b0dffa0d8564c51da48e",
+  "patches": {
+    "dev/extlibs/op-delay/package.patch": "2705f2e564124559f52badfa487a724b219acf9b17bf35946347b6206acbade9"
+  },
+  "changed": {
+    "extlibs/op/op_native.c": [
+      "58a7e02bc608ed7ab96067a2225331d9d076dd3d0defdfe2088c341521ed6e53",
+      "e6171dd4e506ec15b5329c13a59655cc24125157eb3c83a30123186d70156ac2"
+    ],
+    "extlibs/op/test/delay.xl": [
+      "a27fab9d4091f828b9344b7eaed87e2e1cbc53784197bd806c2ef8d842c67bec",
+      "b05efaab2003963eba5ba1f22071f27bc3d0b9740365a976b93978ac4f30500c"
+    ],
+    "extlibs/op/test/delay_native.c": [
+      "f625ab170f612dc959761dcf3404ed87517fa4ba53524ec02f50289e2c0d5ec4",
+      "95cbadaae3db6ab38ef2a559d50e7973cccdd6ea14164ab816bbbe521a8c17f9"
+    ]
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/op",
+  "windows": {
+    "release/win_x64/extlibs/op/test/delay.xl": {
+      "expected": "op delay: PASS\n",
+      "input": "b05efaab2003963eba5ba1f22071f27bc3d0b9740365a976b93978ac4f30500c",
+      "check": {
+        "seconds": 0.484,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "jit": {
+        "seconds": 2.266,
+        "exit": 0,
+        "log": "38f746af5da052d6ecff03244ef91e1b872ba5fa817c1f8a663496dcacf22b13"
+      },
+      "build": {
+        "seconds": 3.25,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "seconds": 1.031,
+        "exit": 0,
+        "log": "38f746af5da052d6ecff03244ef91e1b872ba5fa817c1f8a663496dcacf22b13"
+      }
+    },
+    "release/win_x64/extlibs/op/test/random_int.xl": {
+      "expected": "op random int: PASS\n",
+      "input": "e0755c5879907bb50036ea8c087fa5c39f2823c22e46fc61071e4e502134b0a7",
+      "check": {
+        "seconds": 0.469,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "jit": {
+        "seconds": 2.078,
+        "exit": 0,
+        "log": "fdb53f0d9cc2f0015f6cf24a9e73a5560ee22b52c5db84aed7346cc366619407"
+      },
+      "build": {
+        "seconds": 2.562,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "seconds": 0.407,
+        "exit": 0,
+        "log": "fdb53f0d9cc2f0015f6cf24a9e73a5560ee22b52c5db84aed7346cc366619407"
+      }
+    },
+    "release/win_x64/extlibs/op/test/aot_core.xl": {
+      "expected": "",
+      "input": "2962c795790e5da22122067a95fa5b3318d83e8baf61836977324bbba917300e",
+      "check": {
+        "seconds": 0.484,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "jit": {
+        "seconds": 1.625,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "build": {
+        "seconds": 2.516,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "seconds": 0.75,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    "examples/learn/extlibs/op/01_read_an_unbound_context_state.xl": {
+      "expected": "true\n0\n",
+      "input": "5d58614f6598e1ea5574217d30a4e3b75351aa37d72045a4cad39563e583d6d7",
+      "check": {
+        "seconds": 0.828,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "jit": {
+        "seconds": 1.062,
+        "exit": 0,
+        "log": "542e6e399ba3555ba5ccd3348f27f9f130573cbb0f0c036baeaba7713bc8eb9d"
+      },
+      "build": {
+        "seconds": 2.875,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "seconds": 0.484,
+        "exit": 0,
+        "log": "542e6e399ba3555ba5ccd3348f27f9f130573cbb0f0c036baeaba7713bc8eb9d"
+      }
+    },
+    "examples/learn/extlibs/op/02_read_a_display_extent_as_dimensions.xl": {
+      "expected": "2\ntrue\n",
+      "input": "adc480a581929f54291b7746074fec84d18c81d67681363669f94a21c1023178",
+      "check": {
+        "seconds": 0.61,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "jit": {
+        "seconds": 1.562,
+        "exit": 0,
+        "log": "2d968004dd1156b9d6684ff8674ce8a40d2c2b01805bde5dc17ac9f1d2f02563"
+      },
+      "build": {
+        "seconds": 2.797,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "seconds": 0.797,
+        "exit": 0,
+        "log": "2d968004dd1156b9d6684ff8674ce8a40d2c2b01805bde5dc17ac9f1d2f02563"
+      }
+    },
+    "examples/learn/extlibs/op/03_sample_an_inclusive_integer_interval.xl": {
+      "expected": "true\n7\n",
+      "input": "c8257b95a56089b346be17bc2a3de96d3fa72a4596117e78eb800bd332d392e7",
+      "check": {
+        "seconds": 0.797,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "jit": {
+        "seconds": 1.156,
+        "exit": 0,
+        "log": "f19bda883af3e918e6745149fb3a20e4f55cf4b8c1fa9460c8c41a4127159706"
+      },
+      "build": {
+        "seconds": 1.625,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "seconds": 0.75,
+        "exit": 0,
+        "log": "f19bda883af3e918e6745149fb3a20e4f55cf4b8c1fa9460c8c41a4127159706"
+      }
+    },
+    "examples/learn/extlibs/op/04_handle_a_reversed_random_interval.xl": {
+      "expected": "rejected\n4\n",
+      "input": "1574707da56485e4b67d29ea49ad804a548bd500e9b30859b16adccf762927cd",
+      "check": {
+        "seconds": 0.891,
+        "exit": 0,
+        "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+      },
+      "jit": {
+        "seconds": 1.297,
+        "exit": 0,
+        "log": "27ec50cae594d20cb9aed8230f2caf23423547fe96e7e44c3044a25c16c9d865"
+      },
+      "build": {
+        "seconds": 2.562,
+        "exit": 0,
+        "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "exe": {
+        "seconds": 0.563,
+        "exit": 0,
+        "log": "27ec50cae594d20cb9aed8230f2caf23423547fe96e7e44c3044a25c16c9d865"
+      }
+    },
+    "release/win_x64/extlibs/op/test/delay_native.c": {
+      "expected": "op delay: PASS\n",
+      "result": {
+        "seconds": 8.718,
+        "exit": 0,
+        "log": "5fba4384baedc61907cfa7a7cd264a88475aba37e745bd853f937e538fd76b35"
+      }
+    },
+    "release/win_x64/extlibs/op/test/random_int_native.c": {
+      "expected": "op random int: PASS\n",
+      "result": {
+        "seconds": 7.531,
+        "exit": 0,
+        "log": "be3192b88aca27053ce2150b485c73a2128319153c04151cc06a71b85da31c29"
+      }
+    }
+  },
+  "helpers": {
+    "tools/check_extlib_op_delay.ps1": "080b524c30144d2b24a53be18be48c4065d379bc05d95a2621d3a5a7bc8396b6",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf"
+  },
+  "regression": {
+    "0-jit": {
+      "seconds": 480.453,
+      "exit": "timeout",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "before-stub": {
+      "seconds": 1.297,
+      "exit": 2,
+      "log": "ecc7190418c46c4338d3347bf0db0949636bb93ede1c8c2e47607085e888fb6a"
+    },
+    "corrected-stub": {
+      "seconds": 0.672,
+      "exit": 0,
+      "log": "f7c113ddf412b0236f3b0b9aef3590ffc4b1c24ce3afd5fa927c5a62f82765e3"
+    },
+    "runner-failure": {
+      "seconds": 50.453,
+      "exit": 1,
+      "log": "94b714c5587b8ced53a02745974a818574925d9ac32f1b3f60d51315a1a374cb"
+    },
+    "runner": {
+      "seconds": 26.032,
+      "exit": 0,
+      "log": "ddc23600660ea2a3a369a3540267b7936da1ea3ad6564e9b9ce9a766c9a3eab9"
+    }
+  },
+  "delayLimits": {
+    "lastAcceptedMs": 18446744073709551,
+    "firstRejectedMs": 18446744073709552,
+    "probes": {
+      "before-stub": {
+        "native": "58a7e02bc608ed7ab96067a2225331d9d076dd3d0defdfe2088c341521ed6e53",
+        "mock": "7c433a0e67cbaa07ddc29375d2f28001f96558597cac561cf9f08714a49f0d21"
+      },
+      "corrected-stub": {
+        "native": "e6171dd4e506ec15b5329c13a59655cc24125157eb3c83a30123186d70156ac2",
+        "mock": "80d02354a7ce81defe9e4ac3cd4dfe1de5002d34866ec1a6b61a2c5d71eef9d6"
+      }
+    }
+  },
+  "patchVerification": "Replayed in isolation on the original package, checked the full package checksum after installation.",
+  "treeDigest": "SHA256 over sorted UTF-8 rows with lowercase SHA256, two spaces, package-relative slash path and LF.",
+  "scope": "Tested C and XLang delay and random interval APIs, unbound context and positive display dimensions. Checked zero, negative, last accepted, first rejected, LLONG_MAX and zero again using a recording sleep stub. Overflow and recovery exercised on the real wrapper with bounded calls.",
+  "limits": "Did not wait the maximum accepted duration. No interactive effects, device tests or graphics integration exercised. No claim about other plugin APIs."
+}

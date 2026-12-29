@@ -1,0 +1,49 @@
+diff --git a/extlibs/op/op_native.c b/extlibs/op/op_native.c
+--- a/extlibs/op/op_native.c
++++ b/extlibs/op/op_native.c
+@@ -3054,6 +3054,12 @@
+             "delay requires non-negative milliseconds");
+         return;
+     }
++    /* 保持公开的毫秒转 uint64 微秒上限，不依赖底层睡眠是否分段。 */
++    if ((unsigned long long)ms > UINT64_MAX / 1000u) {
++        xrtSetErrorInfo(XERR_RANGE, "xlang.extlib.op", 0,
++            "delay exceeds the microsecond range");
++        return;
++    }
+     xrtSleep(ms);
+ }
+ 
+diff --git a/extlibs/op/test/delay.xl b/extlibs/op/test/delay.xl
+--- a/extlibs/op/test/delay.xl
++++ b/extlibs/op/test/delay.xl
+@@ -10,6 +10,15 @@
+     end
+     assert invalid
+ 
++    bool firstOverflow = false
++    try
++        op.delay(18446744073709552)
++    catch RangeError error
++        firstOverflow = true
++    end
++    assert firstOverflow
++    op.delay(0)
++
+     bool overflow = false
+     try
+         op.delay(9223372036854775807)
+diff --git a/extlibs/op/test/delay_native.c b/extlibs/op/test/delay_native.c
+--- a/extlibs/op/test/delay_native.c
++++ b/extlibs/op/test/delay_native.c
+@@ -15,6 +15,10 @@
+     CHECK(xrtGetError() == NULL);
+     xop_delay(-1);
+     CHECK(xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_VALUE);
++    xop_delay(18446744073709552LL);
++    CHECK(xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
++    xop_delay(0);
++    CHECK(xrtGetError() == NULL);
+     xop_delay(LLONG_MAX);
+     CHECK(xrtGetError() != NULL && xrtErrorKind(xrtGetError()) == XERR_RANGE);
+     xop_delay(0);
