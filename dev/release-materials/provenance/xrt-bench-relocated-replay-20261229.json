@@ -1,0 +1,50 @@
+{
+  "format": "xlang-xrt25-benchmark-relocated-replay-1",
+  "packages": {
+    "xacme": [
+      "resident"
+    ],
+    "xjwt": [
+      "static",
+      "dynamic"
+    ]
+  },
+  "platform": "win_x64",
+  "tests": 53,
+  "workloadVersion": 11,
+  "compactSchema": 3,
+  "runtimeSource": "dev/release-materials/provenance/xrt-trial917-20261229.json",
+  "runtimeArchive": "dec1257e3c1ff4bf5bc18dcba4dcdc11acd44df668b293964f63c4d1979f697c",
+  "source": "ae08178a1b91bcffb09962cc1aff634c751b9cac",
+  "scenarios": 8,
+  "pairs": 2,
+  "warm": 16,
+  "checks": [
+    "XACME resident, XJWT static and dynamic",
+    "removed original checkout and SDK before verification",
+    "compared results and HTML byte-for-byte",
+    "rejected missing path mapping and changed helper",
+    "checked unchanged records after failed replays"
+  ],
+  "limits": "Tests replay consistency on the same platform. Original executables are verified during collection, then removed.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "replay1157/live.py": "c90435758512cdf17c40aa8990fd6abdb872b0e2ce4ea39cc2016845cde0199b",
+    "replay1157/actual1.log": "1fe1cea0e3337136b448127f36d91cd5b81bb837a2d9e3dac0a201aa67899661",
+    "replay1157/unit2.log": "6f95c11cb42bc9220f7b6c32bf893e0cc8ac3136a6ce31ff5e3acdccb59df8b2",
+    "replay1157/actual1/changed_helper.log": "4cee35836788430a3a22a2484b1f05197d70f6e8c89c32acb052cba5b30d145a",
+    "replay1157/actual1/measure.html": "2d7b055cb8852d82c2e4717a6a8a6e79ab689e111e293c8c4e3704dc52f58a0a",
+    "replay1157/actual1/measure.json": "a75828b5817ee552559ef01ea6e82bbdd4199059ba97bfbb22483a116fc4a544",
+    "replay1157/actual1/measure.log": "35cf030237efaffd159ee4d0bada9ba89242ac0bad09493d093bdd7e4c952365",
+    "replay1157/actual1/records/records.zip": "88268d59ffe989130f2938e4ed0cfe4aff3e188173f67194cadd22c7c0abe4f4",
+    "replay1157/actual1/records/report.json": "d96a46df47b928585ef0fb4e03af299149ca10ed23c035ec3dcc88b1c0880d93",
+    "replay1157/actual1/replay.html": "2d7b055cb8852d82c2e4717a6a8a6e79ab689e111e293c8c4e3704dc52f58a0a",
+    "replay1157/actual1/replay.json": "a75828b5817ee552559ef01ea6e82bbdd4199059ba97bfbb22483a116fc4a544",
+    "replay1157/actual1/replay.log": "f1f215d132a0f1363f139a786430cb13986b9bca84756246b99ed3999890f25d",
+    "replay1157/actual1/unchanged_paths.log": "2b9dffee207b4d49ce0bd3b39af0b39971c9f1bb926b3c35006bf1127454cd88"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "f1fe93678e12015beafade00f1a340fdfa807c3db22f8494d47dcb954843d75b",
+    "tools/test_check_xrt_bench.py": "ff1788995c2b2455e8ce521a09d02faf1dd43dba8224d61fbf5fabe8b30508ba"
+  }
+}

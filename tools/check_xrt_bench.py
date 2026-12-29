@@ -140,11 +140,40 @@ def toolchain(xl):
     return {name: digest(xl.parent / name) for name in (xl.name, *libraries, "include/xrt.h")}
 
 
-def verify_sources(inputs, packages, name, case, source, reference, mode, *, archived=False):
+def replay_locations(recorded_roots, sdk):
+    """Map archived paths without requiring the original checkout or SDK to exist."""
+    if recorded_roots is None:
+        return ()
+    repo, kit = map(Path, recorded_roots)
+    if repo == kit or any(not p.is_absolute() or ".." in p.parts for p in (repo, kit)):
+        raise ValueError("recorded roots must be distinct absolute paths without '..'")
+    # An installed SDK can live inside the source tree. Match the longer prefix first.
+    return sorted(((repo, ROOT.resolve()), (kit, sdk.resolve())),
+                  key=lambda item: len(item[0].parts), reverse=True)
+
+
+def input_path(path, locations):
+    for recorded, current in locations:
+        if path.is_relative_to(recorded):
+            relative = path.relative_to(recorded)
+            candidate = (current / relative).resolve()
+            if ".." in relative.parts or not candidate.is_relative_to(current):
+                raise ValueError(f"benchmark input escapes its recorded root: {path}")
+            return candidate
+    return path.resolve()
+
+
+def verify_sources(inputs, packages, name, case, source, reference, mode, *, archived=False, locations=()):
     proof = read(inputs)
     if not proof["complete"] or proof.get("XLANG_PACKAGE_PATH"):
         raise ValueError("incomplete or overridden benchmark inputs")
-    files = {Path(row["path"]).resolve(): row["sha256"].lower() for row in proof["files"]}
+    files = {}
+    for row in proof["files"]:
+        path = input_path(Path(row["path"]), locations)
+        stamp = row["sha256"].lower()
+        if path in files and files[path] != stamp:
+            raise ValueError(f"conflicting benchmark input: {path}")
+        files[path] = stamp
     required = {source, reference}
     required.update(packages / peer / "xlang.package.json" for peer in (*case.dependencies, name))
     if name == "xacme":
@@ -233,7 +262,7 @@ def measurement_records(out, schema, verify_only):
 
 
 def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm, *,
-                    verify_only, schema, xhttp_build, sample_delay_ms, allocation_pairs):
+                    verify_only, schema, xhttp_build, sample_delay_ms, allocation_pairs, locations):
     bench = BINDINGS / name / "bench"
     source = bench / (case.source + ".xl")
     ref = bench / (case.reference + ".c")
@@ -244,7 +273,8 @@ def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm,
                           peers=peers, scenarios=case.scenarios, xhttp_build=xhttp_build,
                           sample_delay_ms=sample_delay_ms)
     archived = verify_only and schema == 3
-    proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode, archived=archived)
+    proof = verify_sources(work / "inputs.json", packages, name, case, source, ref, mode,
+                           archived=archived, locations=locations)
     image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
     artifact = proof["artifact"]
     image_hash = artifact["sha256"].lower()
@@ -271,7 +301,7 @@ def measure_program(xl, packages, compiler, work, name, mode, case, pairs, warm,
 
 
 def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
-            verify_only=False, sample_delay_ms=0, allocation_pairs=None, compact=True):
+            verify_only=False, sample_delay_ms=0, allocation_pairs=None, compact=True, recorded_roots=None):
     """Check executables live. Replay compact records against the SDK, sources and raw samples."""
     selected = selection(names, linkage)
     if (out.is_relative_to(xl.parent) or out.is_relative_to((ROOT / "release").resolve())
@@ -283,6 +313,9 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
         raise ValueError("use a nonnegative 32-bit millisecond delay")
     if verify_only and xhttp_build is not None:
         raise ValueError("--xhttp-build is only used when compiling benchmarks")
+    if recorded_roots is not None and not verify_only:
+        raise ValueError("--recorded-roots requires --verify-only")
+    locations = replay_locations(recorded_roots, xl.parent)
     packages = xl.parent / "extlibs"
     chain = toolchain(xl)
     compiler = chain[xl.name]
@@ -293,6 +326,8 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
     if verify_only:
         saved = read(out / "report.json")
         schema = saved["schema"]
+        if locations and schema != 3:
+            raise ValueError("only compact records support --recorded-roots")
         version = saved.get("workloadVersion", 1)
         if (type(schema) is not int or schema not in (1, 2, 3)
                 or saved["toolchain"] != chain or saved["extlibsSha256"] != installed
@@ -326,7 +361,8 @@ def measure(xl, out, names, linkage, pairs, warm, xhttp_build=None, *,
                 with program_records(out, work, program, records, verify_only) as folder:
                     result = measure_program(xl, packages, compiler, folder, name, mode, program, pairs, warm,
                                              verify_only=verify_only, schema=schema, xhttp_build=xhttp_build,
-                                             sample_delay_ms=sample_delay_ms, allocation_pairs=allocation_pairs)
+                                             sample_delay_ms=sample_delay_ms, allocation_pairs=allocation_pairs,
+                                             locations=locations)
                 if i == 0:
                     primary = result
                     results.setdefault(name, {})[mode] = primary
@@ -526,6 +562,9 @@ if __name__ == "__main__":
     parser.add_argument("--xhttp-build", type=Path)
     parser.add_argument("--verify-only", action="store_true",
                         help="recheck --out with the original SDK, sources and options without running programs")
+    parser.add_argument("--recorded-roots", type=Path, nargs=2, metavar=("REPO", "SDK"),
+                        help="with --verify-only, map the original absolute checkout and SDK paths to this checkout "
+                             "and the directory of --xl when replaying compact records")
     parser.add_argument("--allocation-pairs", type=Path, metavar="FILE",
                         help="save per-pair differences in cold and warm allocation counts to a new JSON file")
     parser.add_argument("--html", type=Path, metavar="FILE",
@@ -538,7 +577,7 @@ if __name__ == "__main__":
         records = {} if outputs else None
         verified = measure(args.xl.resolve(), args.out.resolve(), args.package, args.linkage, args.pairs, args.warm,
                            args.xhttp_build, verify_only=args.verify_only, sample_delay_ms=args.sample_delay_ms,
-                           allocation_pairs=records)
+                           allocation_pairs=records, recorded_roots=args.recorded_roots)
         print(allocation_summary(verified))
         if records is not None:
             proof = allocation_report(verified, records)

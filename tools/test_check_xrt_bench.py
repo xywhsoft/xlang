@@ -482,8 +482,8 @@ class PairedBenchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dynamic benchmark provider"):
             bench.verify_sources(*args)
 
-    def replay_fixture(self):
-        xl = self.root / "sdk" / ("xl.exe" if os.name == "nt" else "xl")
+    def replay_fixture(self, *, sdk=None, extras=()):
+        xl = (sdk or self.root / "sdk") / ("xl.exe" if os.name == "nt" else "xl")
         packages = xl.parent / "extlibs"
         manifest, _, static = self.native_package(packages / "xcron")
         lib = ("xl.dll", "xlc.dll") if os.name == "nt" else ("libxl.so", "libxlc.so")
@@ -495,7 +495,7 @@ class PairedBenchTests(unittest.TestCase):
             work.mkdir(parents=True)
             image = work / (name + ("-bench.exe" if os.name == "nt" else "-bench"))
             image.write_bytes(b"build")
-            files = [dict(path=str(p), sha256=bench.digest(p)) for p in (source, reference, manifest, static)]
+            files = [dict(path=str(p), sha256=bench.digest(p)) for p in (source, reference, manifest, static, *extras)]
             artifact = dict(path=str(image), sha256=bench.digest(image))
             inputs = work / "inputs.json"
             inputs.write_text(json.dumps(dict(complete=True, files=files, artifact=artifact)))
@@ -553,6 +553,68 @@ class PairedBenchTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "stale benchmark"):
                 bench.measure(*args, verify_only=True)
         self.assertEqual(set(out.iterdir()), {archive, out / "report.json"})
+
+    @patch.dict(bench.CASES, xcron=bench.workload_catalog(7)["xcron"])
+    def test_replay_after_cleanup_checks_relocated_sources_helpers_and_nested_sdk(self):
+        original = self.root / "first"
+        bindings = original / "lib/bindings"
+        target = bindings / "xcron/bench"
+        target.mkdir(parents=True)
+        for key in ("workload.xl", "reference.c"):
+            (target / key).write_text(key)
+        helper = original / "test" / "paired.xl"
+        helper.parent.mkdir()
+        helper.write_text("helper")
+        old_sdk = original / "release"
+        new_sdk = self.root / "second-sdk"
+        xl, _, collect = self.replay_fixture(sdk=old_sdk, extras=(helper,))
+        out = self.root / "records"
+        args = (out, ["xcron"], "static", 1, 4)
+        roots = (original, old_sdk)
+        with patch.object(bench, "ROOT", original), patch.object(bench, "BINDINGS", bindings), \
+                patch.object(bench, "measure_installed", side_effect=collect):
+            data = bench.measure(old_sdk / xl.name, *args)
+        before = {p.name: p.read_bytes() for p in out.iterdir()}
+        new_repo = self.root / "second"
+        old_sdk.rename(new_sdk)
+        original.rename(new_repo)
+        self.assertFalse(original.exists())
+        new_xl = new_sdk / xl.name
+        with patch.object(bench, "ROOT", new_repo), patch.object(bench, "BINDINGS", new_repo / "lib/bindings"), \
+                patch.object(bench, "measure_installed", side_effect=AssertionError("unexpected build")):
+            with self.assertRaisesRegex(ValueError, "benchmark input"):
+                bench.measure(new_xl, *args, verify_only=True)
+            replay = dict(verify_only=True, recorded_roots=roots)
+            self.assertEqual(bench.measure(new_xl, *args, **replay), data)
+            for path in (new_repo / "test/paired.xl", new_repo / "lib/bindings/xcron/bench/workload.xl"):
+                saved = path.read_bytes()
+                path.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "benchmark input"):
+                    bench.measure(new_xl, *args, **replay)
+                path.write_bytes(saved)
+            with self.assertRaisesRegex(ValueError, "benchmark input"):
+                bench.measure(new_xl, *args, verify_only=True, recorded_roots=(original, original / "other"))
+        self.assertEqual({p.name: p.read_bytes() for p in out.iterdir()}, before)
+        self.assertFalse(original.exists())
+
+    def test_relocation_rejects_invalid_roots_and_non_archived_runs(self):
+        xl, _, collect = self.replay_fixture()
+        out = self.root / "legacy"
+        args = (xl, out, ["xcron"], "static", 1, 4)
+        roots = (self.root, xl.parent)
+        with self.assertRaisesRegex(ValueError, "verify-only"):
+            bench.measure(*args, recorded_roots=roots)
+        self.assertFalse(out.exists())
+        for wrong in ((Path("relative"), xl.parent), (self.root, self.root), (self.root / "../x", xl.parent)):
+            with self.assertRaisesRegex(ValueError, "distinct absolute"):
+                bench.replay_locations(wrong, xl.parent)
+        with self.assertRaisesRegex(ValueError, "escapes"):
+            bench.input_path(xl.parent / ".." / "other", bench.replay_locations(roots, xl.parent))
+        with patch.dict(bench.CASES, xcron=bench.workload_catalog(7)["xcron"]), \
+                patch.object(bench, "measure_installed", side_effect=collect):
+            bench.measure(*args, compact=False)
+            with self.assertRaisesRegex(ValueError, "compact"):
+                bench.measure(*args, verify_only=True, recorded_roots=roots)
 
     def test_compact_build_cleans_each_driver_on_success_and_failure(self):
         xl, _, collect = self.replay_fixture()
