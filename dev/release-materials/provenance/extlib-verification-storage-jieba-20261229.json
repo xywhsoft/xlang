@@ -1,0 +1,23 @@
+{
+  "schema": "xlang-extlib-verification-storage-v1",
+  "date": "2026-12-29",
+  "published": false,
+  "releaseModified": false,
+  "ledgerRoot": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229",
+  "builds": [
+    {
+      "before": "E:/xlang-ext15-20261221/continuation25/jb220-work",
+      "records": "E:/xlang-ext15-20261221/continuation25/verification-records-20261229/jb220-work",
+      "ledger": "jb220-work.json",
+      "ledgerSha256": "23a31dc1026fd87b9ce991f24fb4244e52d897070cf20395f2a648aa27681edb",
+      "acceptance": "extlib-api-parity-windows-line-limit-20261228.json",
+      "removedFiles": 9,
+      "binaryBytes": 17600382,
+      "stagingCopies": 3,
+      "copyBytes": 47503062
+    }
+  ],
+  "verification": [
+    "Kept build and test scripts, all frozen inputs, logs and result records. Compared the five focused programs, two accepted native probes and three staged DLLs with their recorded hashes or retained originals. Two earlier probes have their own log files and recorded hashes. The release and the staged candidate remain in place."
+  ]
+}
