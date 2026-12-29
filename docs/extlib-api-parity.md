@@ -10,6 +10,14 @@
 
 ## 2026-12-30 进度
 
+### Windows x64 MongoDB 签收单归档
+
+[MongoDB 2.68.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-bson-archive-20261229.json)覆盖 239 个主程序，含 70 个范例。静态检查、JIT 和独立 AOT 均通过。[签收对账](../lib/bindings/mongodb/examples/count_receipts.xl)先核对清单，再逐条处理，得到 16 件可入库和 2 件破损。
+
+归档预检要求文件保持不变。记录边界在打开时检查，字段在读取时验证。Windows ASCII 路径导入驱动文件构造器，中文路径保留宽字符受限读取。884 个公开函数名有直接声明或原生导入证据，61 项有内联路径，176 项待核。Linux 描述符路径单独验收。
+
+[第 179 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-179.json)完成两轮静态检查，共 506 个范例。15 个库的 311 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,498 项，含 498 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 178 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MySQL 行变更
 
 [MySQL 2.39.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-binlog-rows-20261229.json)覆盖 133 个主程序，含 41 个范例。静态检查、JIT 和独立 AOT 均通过。[发货台账](../lib/bindings/mysql/examples/shipment_changes.xl)处理插入、更新和删除，4 次变更后库存净增 4 件。
