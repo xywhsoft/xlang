@@ -673,6 +673,42 @@ across all its aliases. The integration harness runs `test/rocksdb_restart.xl`
 in separate writer and recovery processes and interrupts the writer after
 its WAL has been synced.
 
+### 按列保存包裹记录
+
+[包裹出库](examples/parcel_record.xl)用同一个键保存状态、重量和路线。
+运行前将 `XLANG_KV_PATH` 指向一个尚未创建的目录。旧程序仍可用
+`db.get(b"P-17")` 读取状态。出库台用事务锁定整条记录，把状态改为
+`loaded`，连同原来的重量和路线一起写回。
+
+```xl
+auto fields = tx.getEntityForUpdate(b"P-17")
+if fields == null then throw RuntimeError "Parcel not found" end
+for field in fields
+    if field.name == b"" then field.value = b"loaded" end
+end
+tx.putEntity(b"P-17", fields)
+```
+
+- `rocksdb.WideColumn(name, value)` 的两个参数都是字节串，可含零字节。
+  空列名对应普通读取返回的默认值。同一记录内的列名必须唯一。
+  写入会按列名的字节顺序排列副本，保留调用者的数组顺序。
+- `Transaction.putEntity(key, fields, family)` 整行替换。省略的列在新版本中消失。
+  `putEntityUntracked` 跳过冲突跟踪，悲观事务仍需取得锁。两种写入都参与保存点、
+  提交和回滚。先检查重复列名，再把请求交给引擎。
+- `getEntity(key, family, snapshot)` 读取事务内的待提交修改和底层数据，
+  找不到精确的键时返回 `null`。普通键值显示为只有一个空列名的记录。
+  返回数组中的列名和值是独立副本，可在事务和数据库关闭后继续使用。
+- `getEntityForUpdate(key, family, exclusive, snapshot)` 默认请求独占访问，
+  传 `exclusive=false` 请求共享访问。键不存在时也会建立读取依赖。
+  在悲观事务中，读取成功取得锁后，复制结果失败仍可能保留锁。可回滚事务释放锁。
+  以上方法的 `family` 默认指向默认列族，读操作的 `snapshot` 默认为 `false`。
+  设为 `true` 时需要已有事务快照。
+- 事务写入使用上游 C++ 的 `PutEntity` 和 `PutEntityUntracked`。Windows 运行库未导出
+  构造和销毁 `PinnableWideColumns` 所需的 `Cleanable` 符号。两个平台都用事务迭代器
+  定位并核对完整键，读取 `columns()` 后立即复制并关闭迭代器。更新读取先用
+  `GetForUpdate` 建立依赖。此路径不计算为直接调用 `GetEntity` 或 `GetEntityForUpdate`。
+  读取一个键时需要建立迭代器，大批量查询应先评估成本。
+
 ### 在事务中更换快照
 
 [交班盘点](examples/shift_inventory.xl)把第一次写入盘点单时的库存作为期初数量。
@@ -705,7 +741,7 @@ its WAL has been synced.
 Transaction.metrics() 返回独立的 TransactionMetrics 快照。关闭数据库后仍能读取已有快照。请在提交、回滚或关闭前采集，同一事务及其别名不能并发使用。已决事务的所有别名再次采集都会抛出 RuntimeError。
 
 - trackedKeys 按列族和键去重。悲观事务统计当前锁住的键，乐观事务统计提交时要检查冲突的键。getForUpdate 也能增加这个计数。
-- puts、putEntities、deletes、merges 分别记录事务内的操作次数。重复写会累计，回到保存点后计数也随之恢复，不能据此推断最终行数。这里仅读取引擎的 putEntities 计数。
+- puts、putEntities、deletes、merges 分别记录事务内的操作次数。重复写会累计，回到保存点后计数也随之恢复，不能据此推断最终行数。putEntity 和 putEntityUntracked 成功时增加 putEntities。
 - elapsedMs 从事务开始计时，单位为毫秒。id 是引擎的事务编号，可能为零，请勿用作持久业务编号。
 - state 对应 SDK 的八个 TXN_ 常量。通常可观察到 TXN_STARTED 和 TXN_PREPARED。同步调用不保证能观测到过渡状态，提交或回滚成功后请使用调用结果判断结局。
 - 此接口依赖两套已锁定的 C++ 头文件、运行库和 db/c.cc 中的句柄布局。更换 RocksDB 时应一起重新核对。

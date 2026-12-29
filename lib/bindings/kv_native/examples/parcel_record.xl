@@ -1,0 +1,37 @@
+import rocksdb
+
+// Keep the tracking status available to older readers and attach two
+// named columns for the dispatch desk. Replace all fields in one write.
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path, exclusive=true)
+    try
+        auto parcel = db.begin()
+        try
+            parcel.putEntity(b"P-17", [rocksdb.WideColumn(b"route", b"B03"),
+                rocksdb.WideColumn(b"", b"ready"), rocksdb.WideColumn(b"grams", b"1250")])
+            parcel.commit()
+        finally
+            parcel.close()
+        end
+        assert (db.get(b"P-17") ?? b"") == b"ready"
+        auto desk = db.begin()
+        try
+            auto fields = desk.getEntityForUpdate(b"P-17")
+            if fields == null then throw RuntimeError "Parcel not found" end
+            assert fields.length == 3 and fields[0].name == b"" and fields[0].value == b"ready"
+            assert fields[1].name == b"grams" and fields[1].value == b"1250"
+            assert fields[2].name == b"route" and fields[2].value == b"B03"
+            fields[0].value = b"loaded"
+            desk.putEntity(b"P-17", fields)
+            desk.commit()
+        finally
+            desk.close()
+        end
+        assert (db.get(b"P-17") ?? b"") == b"loaded"
+        println("P-17 loaded on B03, 1250 grams")
+    finally
+        db.close()
+    end
+end

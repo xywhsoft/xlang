@@ -1,0 +1,61 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    auto other = rocksdb.openTransactionDatabase(path + "-other")
+    auto wrong = other.defaultColumnFamily()
+    auto tx = db.begin()
+    int errors = 0
+    auto watch = tx.setSnapshotOnNextOperation()
+    try
+        tx.putEntity(b"k", [rocksdb.WideColumn(b"\0", b"one"), rocksdb.WideColumn(b"", b""),
+            rocksdb.WideColumn(b"\0", b"two")])
+    catch ValueError
+        errors += 1
+    end
+    assert watch.deliveryCount() == 0 and tx.metrics().putEntities == uint64(0)
+    try
+        tx.getEntityForUpdate(b"k", snapshot=true)
+    catch ValueError
+        errors += 1
+    end
+    try
+        tx.putEntityUntracked(b"k", [rocksdb.WideColumn(b"v", b"1")], wrong)
+    catch ValueError
+        errors += 1
+    end
+    try
+        tx.getEntity(b"k", wrong)
+    catch ValueError
+        errors += 1
+    end
+    wrong.close()
+    other.close()
+    try
+        tx.getEntity(b"k", wrong)
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 5 and watch.deliveryCount() == 0
+    assert tx.getEntityForUpdate(b"missing") == null
+    assert watch.deliveryCount() == 1
+    watch.close()
+    tx.putEntity(b"k", [rocksdb.WideColumn(b"x", b"one")])
+    tx.rollback()
+    assert db.get(b"k") == null
+    try
+        tx.getEntity(b"k")
+    catch RuntimeError
+        errors += 1
+    end
+    try
+        tx.putEntity(b"k", [rocksdb.WideColumn(b"x", b"two")])
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 7
+    db.close()
+    println("RocksDB wide column names, ownership and state checks ok")
+end

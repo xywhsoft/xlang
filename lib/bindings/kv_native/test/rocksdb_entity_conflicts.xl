@@ -1,0 +1,46 @@
+import rocksdb
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    auto db = rocksdb.openTransactionDatabase(path)
+    auto family = db.createColumnFamily("outbound")
+    auto reader = db.begin()
+    auto writer = db.begin()
+    writer.setLockTimeout(0)
+    auto fields = [rocksdb.WideColumn(b"status", b"ready")]
+    assert reader.getEntityForUpdate(b"p", family, exclusive=false) == null
+    assert writer.getEntityForUpdate(b"p", family, exclusive=false) == null
+    assert db.lockOwners().length == 2
+    writer.undoGetForUpdate(b"p", family)
+    int conflicts = 0
+    try
+        writer.putEntityUntracked(b"p", fields, family)
+    catch RuntimeError
+        conflicts += 1
+    end
+    assert conflicts == 1 and writer.metrics().putEntities == uint64(0)
+    reader.rollback()
+    writer.putEntityUntracked(b"p", fields, family)
+    writer.commit()
+    auto replace = db.begin()
+    auto view = replace.getEntityForUpdate(b"p", family)
+    if view == null then throw RuntimeError "Missing pending record" end
+    auto waiting = db.begin()
+    waiting.setLockTimeout(0)
+    try
+        waiting.getEntityForUpdate(b"p", family)
+    catch RuntimeError
+        conflicts += 1
+    end
+    assert conflicts == 2
+    replace.putEntity(b"p", [rocksdb.WideColumn(b"status", b"sent")], family)
+    replace.commit()
+    auto current = waiting.getEntityForUpdate(b"p", family)
+    if current == null then throw RuntimeError "Missing committed record" end
+    assert current[0].value == b"sent" and view[0].value == b"ready"
+    waiting.rollback()
+    family.close()
+    db.close()
+    println("RocksDB shared and exclusive wide row locks ok")
+end

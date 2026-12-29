@@ -1,0 +1,59 @@
+import rocksdb
+
+func exercise(string path, bool optimistic)
+    auto db = rocksdb.openTransactionDatabase(path, optimistic)
+    auto family = db.createColumnFamily("labels")
+    db.put(b"k", b"old")
+    auto tx = db.begin()
+    tx.setSnapshot()
+    db.put(b"k", b"new")
+    auto initial = tx.getEntity(b"k", snapshot=true)
+    if initial == null then throw RuntimeError "Missing snapshot value" end
+    assert initial.length == 1 and initial[0].name == b"" and initial[0].value == b"old"
+
+    auto row = [rocksdb.WideColumn(b"z", b""), rocksdb.WideColumn(b"", b"first"),
+        rocksdb.WideColumn(b"b\0x", b"1\0A"), rocksdb.WideColumn(b"b", b"2")]
+    tx.putEntity(b"p\0a", row)
+    tx.putEntityUntracked(b"p\0a", [rocksdb.WideColumn(b"b", b"fragile")], family)
+    row[1].value = b"changed"
+    assert tx.metrics().putEntities == uint64(2)
+    assert tx.getEntity(b"p") == null and tx.getEntity(b"p\0b") == null
+    assert (tx.get(b"p\0a") ?? b"") == b"first"
+    auto pending = tx.getEntity(b"p\0a", snapshot=true)
+    if pending == null then throw RuntimeError "Missing transaction value" end
+    assert pending.length == 4 and pending[0].name == b"" and pending[0].value == b"first"
+    assert pending[1].name == b"b" and pending[1].value == b"2"
+    assert pending[2].name == b"b\0x" and pending[2].value == b"1\0A"
+    assert pending[3].name == b"z" and pending[3].value == b""
+    tx.savepoint()
+    tx.putEntity(b"p\0a", [rocksdb.WideColumn(b"color", b"red")])
+    assert tx.metrics().putEntities == uint64(3)
+    tx.rollbackToSavepoint()
+    assert tx.metrics().putEntities == uint64(2)
+    assert (tx.get(b"p\0a") ?? b"") == b"first"
+    tx.putEntity(b"", [rocksdb.WideColumn(b"", b"")])
+    tx.commit()
+
+    auto check = db.begin()
+    auto copy = check.getEntityForUpdate(b"p\0a", family, exclusive=false)
+    if copy == null then throw RuntimeError "Missing named column" end
+    assert copy.length == 1 and copy[0].name == b"b" and copy[0].value == b"fragile"
+    auto empty = check.getEntity(b"")
+    if empty == null then throw RuntimeError "Missing empty key" end
+    assert empty.length == 1 and empty[0].name == b"" and empty[0].value == b""
+    check.remove(b"p\0a")
+    assert check.getEntity(b"p\0a") == null
+    check.rollback()
+    assert (db.get(b"p\0a") ?? b"") == b"first"
+    family.close()
+    db.close()
+    assert copy[0].value == b"fragile" and pending[2].value == b"1\0A"
+end
+
+func main(...)
+    string path = env.get("XLANG_KV_PATH") ?? ""
+    if path == "" then throw ValueError "Set XLANG_KV_PATH to a fresh database directory" end
+    exercise(path, false)
+    exercise(path + "-optimistic", true)
+    println("RocksDB wide rows, snapshots and savepoints ok")
+end

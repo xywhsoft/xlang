@@ -1,4 +1,7 @@
 #include "rocksdb_transaction_metrics.h"
+#include <algorithm>
+#include <rocksdb/iterator.h>
+#include <rocksdb/wide_columns.h>
 #include <memory>
 #include <rocksdb/snapshot.h>
 #include <cstdlib>
@@ -22,6 +25,12 @@ struct rocksdb_transaction_t { Transaction *rep; };
 struct rocksdb_column_family_handle_t {
     ROCKSDB_NAMESPACE::ColumnFamilyHandle *rep;
     bool immortal;
+};
+
+// Pinned db/c.cc stores the read options inline, before its slice storage.
+struct rocksdb_readoptions_t {
+    ROCKSDB_NAMESPACE::ReadOptions rep;
+    ROCKSDB_NAMESPACE::Slice upper_bound, lower_bound, timestamp, iter_start_ts;
 };
 
 static_assert(Transaction::STARTED == 0 && Transaction::AWAITING_PREPARE == 1 &&
@@ -124,6 +133,78 @@ extern "C" int xl_txn_write_mode(rocksdb_transaction_t *handle, rocksdb_column_f
                                     code, subcode, detail);
         default: return 0;
         }
+    } catch (...) {
+        return 0;
+    }
+}
+
+extern "C" int xl_txn_put_entity(rocksdb_transaction_t *txn, rocksdb_t *db, rocksdb_column_family_handle_t *column,
+                                 const char *key, size_t length, const XlWideEntry *items, size_t count, int untracked,
+                                 int *code, int *subcode, void **detail)
+{
+    using namespace ROCKSDB_NAMESPACE;
+    if (!txn || !txn->rep || !db || (column && !column->rep) || (count && !items)) return 0;
+    try {
+        WideColumns columns;
+        columns.reserve(count);
+        for (size_t i = 0; i < count; ++i) {
+            const auto &item = items[i];
+            columns.emplace_back(Slice(item.data, item.name_size), Slice(item.data + item.name_size, item.value_size));
+        }
+        // Reject duplicates before acquiring locks or advancing a deferred snapshot.
+        std::sort(columns.begin(), columns.end(), [](const WideColumn &a, const WideColumn &b) {
+            return a.name().compare(b.name()) < 0;
+        });
+        for (size_t i = 1; i < count; ++i)
+            if (columns[i - 1].name() == columns[i].name()) return -1;
+
+        std::unique_ptr<rocksdb_column_family_handle_t, decltype(&rocksdb_column_family_handle_destroy)>
+            owner(column ? nullptr : rocksdb_get_default_column_family_handle(db), rocksdb_column_family_handle_destroy);
+        if (!column) column = owner.get();
+        if (!column || !column->rep) return 0;
+        Slice k(key ? key : "", length);
+        const Status status = untracked ? txn->rep->PutEntityUntracked(column->rep, k, columns)
+                                        : txn->rep->PutEntity(column->rep, k, columns);
+        return write_result(status, code, subcode, detail);
+    } catch (...) {
+        return 0;
+    }
+}
+
+// The Windows runtime does not export Cleanable's constructor and destructor
+// for PinnableWideColumns. A short-lived transaction iterator exposes the same
+// columns, including pending writes. Seek alone is not an exact-key lookup.
+extern "C" int xl_txn_read_entity(rocksdb_transaction_t *txn, rocksdb_t *db, rocksdb_column_family_handle_t *column,
+                                  const rocksdb_readoptions_t *options, const char *key, size_t length, int lock,
+                                  int (*append)(void *, const char *, size_t, const char *, size_t), void *context,
+                                  int *code, int *subcode, void **detail)
+{
+    using namespace ROCKSDB_NAMESPACE;
+    if (!txn || !txn->rep || !db || (column && !column->rep) || !options || !append) return 0;
+    try {
+        std::unique_ptr<rocksdb_column_family_handle_t, decltype(&rocksdb_column_family_handle_destroy)>
+            owner(column ? nullptr : rocksdb_get_default_column_family_handle(db), rocksdb_column_family_handle_destroy);
+        if (!column) column = owner.get();
+        if (!column || !column->rep) return 0;
+        Slice k(key ? key : "", length);
+        if (lock) {
+            // A null value requests only conflict tracking, even for a missing key.
+            const auto status = txn->rep->GetForUpdate(options->rep, column->rep, k,
+                                                       static_cast<std::string *>(nullptr), lock == 2);
+            if (!status.ok()) return write_result(status, code, subcode, detail);
+        }
+        std::unique_ptr<Iterator> it(txn->rep->GetIterator(options->rep, column->rep));
+        if (!it) return 0;
+        it->Seek(k);
+        const auto status = it->status();
+        if (!status.ok()) return write_result(status, code, subcode, detail);
+        if (!it->Valid() || it->key() != k) return 2;
+        for (const auto &entry : it->columns()) {
+            int result = append(context, entry.name().data(), entry.name().size(),
+                                entry.value().data(), entry.value().size());
+            if (result != 1) return result;
+        }
+        return 1;
     } catch (...) {
         return 0;
     }

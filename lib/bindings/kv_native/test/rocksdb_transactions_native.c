@@ -34,6 +34,65 @@ static void *open_columns(const char *path, int optimistic)
 }
 
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
+static void test_wide_rows(XlKvDatabase *db, XlRocksFamily *family)
+{
+    int code, subcode;
+    void *detail;
+    xbytesview part = {NULL, 99};
+    fail_at = 1;
+    assert(!xl_rocksdb_wide_create() && !fail_at);
+    xl_rocksdb_wide_close(NULL);
+    void *row = xl_rocksdb_wide_create();
+    assert(row && !xl_rocksdb_wide_count(row));
+    xl_rocksdb_wide_part(row, 0, 0, &part);
+    assert(!part.Data && !part.Size);
+    assert(!xl_rocksdb_wide_add(row, NULL, 1, NULL, 0));
+    assert(xl_rocksdb_wide_add(row, "k", 1, "v", UINT32_MAX) == -2);
+    for (int i = 1; i <= 2; ++i) {
+        fail_at = i;
+        assert(!xl_rocksdb_wide_add(row, NULL, 0, NULL, 0) && !fail_at);
+        assert(!xl_rocksdb_wide_count(row));
+    }
+    char key[] = "a\0b", value[] = "1\0x";
+    assert(xl_rocksdb_wide_add(row, key, 3, value, 3) == 1);
+    *key = *value = 'z';
+    xl_rocksdb_wide_part(row, 0, 0, &part);
+    assert(part.Size == 3 && !memcmp(part.Data, "a\0b", 3));
+    xl_rocksdb_wide_part(row, 0, 1, &part);
+    assert(part.Size == 3 && !memcmp(part.Data, "1\0x", 3));
+    for (int i = 0; i < 3; ++i)
+        assert(xl_rocksdb_wide_add(row, "xyz" + i, 1, NULL, 0) == 1);
+    fail_at = 1;
+    assert(!xl_rocksdb_wide_add(row, NULL, 0, "s", 1) && !fail_at && xl_rocksdb_wide_count(row) == 4);
+    assert(xl_rocksdb_wide_add(row, NULL, 0, "s", 1) == 1);
+    void *tx = xl_rocksdb_txn_begin(db, 0, 0, 0, -1, 50, 0, 1);
+    assert(tx);
+    assert(!xl_rocksdb_txn_entity(tx, family, row, 3, 0, NULL, 1, &code, &subcode, &detail));
+    assert(!code && !subcode && !detail);
+    assert(xl_rocksdb_txn_entity(tx, family, row, 3, 0, "w", 1, &code, &subcode, &detail) == 1);
+    assert(!code && !subcode && !detail);
+    assert(xl_rocksdb_wide_add(row, "a\0b", 3, "copy", 4) == 1);
+    assert(xl_rocksdb_txn_entity(tx, family, row, 4, 0, "w", 1, &code, &subcode, &detail) == -1);
+    xl_rocksdb_wide_close(row);
+    for (int i = 1; i <= 8; ++i) {
+        row = xl_rocksdb_wide_create();
+        assert(row);
+        fail_at = i <= 7 ? i : 0;
+        int rc = xl_rocksdb_txn_entity(tx, family, row, 0, 0, "w", 1, &code, &subcode, &detail);
+        assert(!fail_at && !code && !subcode && !detail);
+        if (i <= 7) {
+            assert(!rc);
+        } else {
+            assert(rc == 1 && xl_rocksdb_wide_count(row) == 5);
+            xl_rocksdb_wide_part(row, 1, 1, &part);
+            assert(part.Size == 3 && !memcmp(part.Data, "1\0x", 3));
+        }
+        xl_rocksdb_wide_close(row);
+    }
+    assert(!xl_rocksdb_txn_rollback(tx));
+    xl_rocksdb_txn_close(tx);
+}
+
 static void test_snapshot_controls(XlKvDatabase *db)
 {
     uint64_t seq = 12, count = 0, earlier = 0;
@@ -126,6 +185,7 @@ static void exercise(const char *path, int optimistic)
     assert(atomic_load(&db->references) == 2);
     assert(!xl_rocksdb_txdb_put(db, "x", 1, "prev", 4));
 #ifdef XL_ROCKSDB_TRANSACTION_METRICS
+    test_wide_rows(db, notes);
     test_snapshot_controls(db);
     assert(atomic_load(&db->references) == 2);
 #endif

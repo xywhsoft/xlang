@@ -179,6 +179,95 @@ int xl_rocksdb_txn_write_mode(void *handle, void *column, int mode, const char *
                              key, length, data, size, code, subcode, detail);
 }
 
+/* Own binary names and values across the individual xlang calls. No slices
+ * into the database, the transaction, or the managed array escape a call. */
+typedef struct XlWideRow {
+    XlWideEntry *items;
+    size_t count, capacity, bytes;
+} XlWideRow;
+
+void *xl_rocksdb_wide_create(void)
+{
+    return calloc(1, sizeof(XlWideRow));
+}
+
+void xl_rocksdb_wide_close(void *row)
+{
+    XlWideRow *fields = row;
+    if (!fields) return;
+    for (size_t i = 0; i < fields->count; ++i) free(fields->items[i].data);
+    free(fields->items);
+    free(fields);
+}
+
+int xl_rocksdb_wide_add(void *row, const char *name, size_t name_size, const char *value, size_t value_size)
+{
+    XlWideRow *fields = row;
+    if (!fields || (!name && name_size) || (!value && value_size)) return 0;
+    if (name_size > UINT32_MAX || value_size > UINT32_MAX || fields->count >= INT32_MAX ||
+        name_size + value_size > UINT32_MAX - fields->bytes) return -2;
+    if (fields->count == fields->capacity) {
+        size_t capacity = fields->capacity ? fields->capacity * 2 : 4;
+        XlWideEntry *items = malloc(capacity * sizeof(*items));
+        if (!items) return 0;
+        if (fields->count) memcpy(items, fields->items, fields->count * sizeof(*items));
+        free(fields->items);
+        fields->items = items;
+        fields->capacity = capacity;
+    }
+    size_t bytes = name_size + value_size;
+    char *copy = malloc(bytes ? bytes : 1);
+    if (!copy) return 0;
+    if (name_size) memcpy(copy, name, name_size);
+    if (value_size) memcpy(copy + name_size, value, value_size);
+    fields->items[fields->count++] = (XlWideEntry){copy, name_size, value_size};
+    fields->bytes += bytes;
+    return 1;
+}
+
+size_t xl_rocksdb_wide_count(void *row)
+{
+    return row ? ((XlWideRow *)row)->count : 0;
+}
+
+void xl_rocksdb_wide_part(void *row, size_t index, int value, xbytesview *out)
+{
+    XlWideRow *fields = row;
+    if (!out) return;
+    *out = (xbytesview){0};
+    if (!fields || index >= fields->count) return;
+    const XlWideEntry *item = &fields->items[index];
+    const char *start = item->data + (value ? item->name_size : 0);
+    size_t size = value ? item->value_size : item->name_size;
+    *out = (xbytesview){(const unsigned char *)(size ? start : ""), size};
+}
+
+int xl_rocksdb_txn_entity(void *handle, void *column, void *row, int mode, int snapshot,
+                          const char *key, size_t length, int *code, int *subcode, void **detail)
+{
+    XlRocksTransaction *txn = handle;
+    XlRocksFamily *family = column;
+    XlWideRow *fields = row;
+    if (!code || !subcode || !detail) return 0;
+    *code = *subcode = 0;
+    *detail = NULL;
+    if (!txn || txn->prepared || txn->resolved || !fields || (!key && length) || length > UINT32_MAX ||
+        (family && (!family->native || family->database != txn->db))) return 0;
+    rocksdb_column_family_handle_t *cf = family ? family->native : NULL;
+    if (mode == 3 || mode == 4) {
+        if (snapshot) return 0;
+        /* Bound the encoded entity, including up to two varint32 lengths
+         * per field, format tags, column count and the enclosing record. */
+        if (fields->bytes + 10 * fields->count + length + 32 > UINT32_MAX) return -2;
+        return xl_txn_put_entity(txn->native, txn->db->database, cf, key, length, fields->items, fields->count,
+                                 mode == 4, code, subcode, detail);
+    }
+    if (mode < 0 || mode > 2 || fields->count) return 0;
+    const rocksdb_readoptions_t *read = snapshot ? txn->snapshot_read : txn->db->read_options;
+    return xl_txn_read_entity(txn->native, txn->db->database, cf, read, key, length, mode,
+                              xl_rocksdb_wide_add, row, code, subcode, detail);
+}
+
 int xl_rocksdb_txn_pop_savepoint(void *handle)
 {
     XlRocksTransaction *txn = handle;

@@ -242,6 +242,8 @@ def main():
                                                'test/rocksdb_undo_read.xl', 'test/rocksdb_undo_errors.xl',
                                                'examples/choose_dock.xl',
                                                'test/rocksdb_txn_snapshots.xl', 'test/rocksdb_txn_snapshot_errors.xl',
+                                               'test/rocksdb_entities.xl', 'test/rocksdb_entity_errors.xl',
+                                               'test/rocksdb_entity_conflicts.xl', 'examples/parcel_record.xl',
                                                'examples/shift_inventory.xl',
                                                'test/rocksdb_txn_modes.xl', 'test/rocksdb_txn_conflicts.xl',
                                                'examples/gate_refresh.xl',
@@ -383,6 +385,8 @@ def main():
         sources.extend(('src/rocksdb_files.xl', 'src/rocksdb_transactions.xl', 'src/rocksdb_reads.xl'))
         tests.extend(('test/rocksdb_lock_owners.xl', 'test/rocksdb_lock_limits.xl', 'examples/dock_locks.xl'))
         tests.extend(('test/rocksdb_undo_read.xl', 'test/rocksdb_undo_errors.xl', 'examples/choose_dock.xl'))
+        tests.extend(('test/rocksdb_entities.xl', 'test/rocksdb_entity_errors.xl',
+                      'test/rocksdb_entity_conflicts.xl', 'examples/parcel_record.xl'))
         tests.extend(('test/rocksdb_txn_snapshots.xl', 'test/rocksdb_txn_snapshot_errors.xl',
                       'examples/shift_inventory.xl'))
         tests.extend(('test/rocksdb_txn_modes.xl', 'test/rocksdb_txn_conflicts.xl', 'examples/gate_refresh.xl'))
@@ -466,7 +470,7 @@ def main():
             tests.append('test/rocksdb_sst_manager.xl')
         links.append(f'native/{library.name}')
     manifest = {
-        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.30.0' if leveldb else '2.42.0',
+        'format': 'xlang-package-1', 'name': args.engine, 'version': '2.30.0' if leveldb else '2.43.0',
         'abiVersion': '1', 'kind': 'demo6-extlib',
         'artifact': {'kind': 'source', 'xlSources': sources,
                      'includeDirs': ['include'], 'xrtModules': []},

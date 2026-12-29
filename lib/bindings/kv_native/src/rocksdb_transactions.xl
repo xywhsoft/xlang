@@ -54,6 +54,13 @@ extern "xl_rocksdb_txn_delete" @header("rocksdb_transactions_abi.h") @no_raise @
 extern "xl_rocksdb_txn_iterator" @header("rocksdb_transactions_abi.h") @no_raise func _txnIterator(point transaction, point column, c_int snapshot) as point
 extern "xl_rocksdb_txn_iterator_live" @header("rocksdb_transactions_abi.h") @no_raise func _txnIteratorLive(point iterator) as c_int
 
+extern "xl_rocksdb_wide_create" @header("rocksdb_transactions_abi.h") @no_raise func _wideCreate() as point
+extern "xl_rocksdb_wide_close" @header("rocksdb_transactions_abi.h") @no_raise func _wideClose(point row)
+extern "xl_rocksdb_wide_add" @header("rocksdb_transactions_abi.h") @no_raise @c_span(1,"const char*","size_t") @c_span(2,"const char*","size_t") func _wideAdd(point row, bytes name, bytes value) as c_int
+extern "xl_rocksdb_wide_count" @header("rocksdb_transactions_abi.h") @no_raise func _wideCount(point row) as c_size
+extern "xl_rocksdb_wide_part" @header("rocksdb_transactions_abi.h") @no_raise @c_output(3) @c_output_view(3,"bytes") func _widePart(point row, c_size index, c_int value) as bytes
+extern "xl_rocksdb_txn_entity" @header("rocksdb_transactions_abi.h") @no_raise @c_span(5,"const char*","size_t") @c_outputs(-1,7,8,9) func _txnEntity(point handle, point column, point row, c_int mode, c_int snapshot, bytes key) as (c_int,c_int,c_int,point)
+
 export const int TXN_STARTED = 0
 export const int TXN_AWAITING_PREPARE = 1
 export const int TXN_PREPARED = 2
@@ -65,6 +72,34 @@ export const int TXN_LOCKS_STOLEN = 7
 
 typedef _LockOwnerVisitor = func(BatchSlice, c_uint, c_int, uint64) as c_int
 extern "xl_rocksdb_txdb_locks" @header("rocksdb_transactions_abi.h") @no_raise @c_sync_callback(3,-1,-16,"first","rocksdb_transactions_abi.h") @c_callback_span(3,0,"const char*","size_t") func _txdbLocks(point db, c_size owners, c_size keyBytes, _LockOwnerVisitor visitor) as c_int
+
+// The empty name denotes the default column returned by ordinary get().
+export class WideColumn
+    bytes name
+    bytes value
+
+    create(bytes name, bytes value)
+        self.name = name
+        self.value = value
+    end
+end
+
+func _checkEntity(c_int result, c_int code, c_int subcode, point detail)
+    if result == -1 then throw ValueError "Duplicate RocksDB wide column name" end
+    if result == -2 then throw ValueError "RocksDB wide row exceeds the record size limit" end
+    if result == 0 then throw RuntimeError "Unable to transfer RocksDB wide row" end
+    if code != 0 then
+        string reason = ""
+        if detail != null then
+            try
+                reason = " " + _errorText(detail)
+            finally
+                _free(detail)
+            end
+        end
+        throw RuntimeError "RocksDB entity operation failed " + string(code) + "/" + string(subcode) + reason
+    end
+end
 
 export class LockOwner
     uint32 familyId
@@ -598,6 +633,67 @@ export class Transaction
 
     func remove(bytes key, ColumnFamily? family = null)
         _raise(_txnDelete(self.active(), _transactionColumn(self.database, family), key))
+    end
+
+    private func storeEntity(bytes key, array<WideColumn> fields, ColumnFamily? family, c_int mode)
+        point handle = self.active()
+        point column = _transactionColumn(self.database, family)
+        point row = _wideCreate()
+        if row == null then throw RuntimeError "Unable to allocate RocksDB wide row" end
+        try
+            for field in fields
+                c_int copied = _wideAdd(row, field.name, field.value)
+                if copied == -2 then throw ValueError "RocksDB wide row exceeds the record size limit" end
+                if copied != 1 then throw RuntimeError "Unable to copy RocksDB wide column" end
+            end
+            auto result, code, subcode, detail = _txnEntity(handle, column, row, mode, c_int(0), key)
+            _checkEntity(result, code, subcode, detail)
+        finally
+            _wideClose(row)
+        end
+    end
+
+    func putEntity(bytes key, array<WideColumn> fields, ColumnFamily? family = null)
+        self.storeEntity(key, fields, family, c_int(3))
+    end
+
+    func putEntityUntracked(bytes key, array<WideColumn> fields, ColumnFamily? family = null)
+        self.storeEntity(key, fields, family, c_int(4))
+    end
+
+    private func readEntity(bytes key, ColumnFamily? family, bool snapshot, c_int mode) as array<WideColumn>?
+        point handle = self.active()
+        point column = _transactionColumn(self.database, family)
+        point row = _wideCreate()
+        if row == null then throw RuntimeError "Unable to allocate RocksDB wide row" end
+        try
+            auto result, code, subcode, detail = _txnEntity(handle, column, row, mode, c_int(snapshot), key)
+            _checkEntity(result, code, subcode, detail)
+            if result == 2 then return null end
+            array<WideColumn> fields = []
+            for i in range(int(_wideCount(row)))
+                fields.append(WideColumn(_widePart(row, c_size(i), c_int(0)), _widePart(row, c_size(i), c_int(1))))
+            end
+            return fields
+        finally
+            _wideClose(row)
+        end
+    end
+
+    func getEntity(bytes key, ColumnFamily? family = null, bool snapshot = false) as array<WideColumn>?
+        self.readSnapshot(snapshot)
+        return self.readEntity(key, family, snapshot, c_int(0))
+    end
+
+    func getEntityForUpdate(bytes key, ColumnFamily? family = null, bool exclusive = true, bool snapshot = false) as array<WideColumn>?
+        point owner = self.holdForUpdate(snapshot)
+        try
+            c_int mode = 1
+            if exclusive then mode = 2 end
+            return self.readEntity(key, family, snapshot, mode)
+        finally
+            _txnDropSnapshot(owner)
+        end
     end
 
     private func writeMode(c_int mode, bytes key, bytes data, ColumnFamily? family)
