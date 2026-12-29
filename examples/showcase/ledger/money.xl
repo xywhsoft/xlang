@@ -53,6 +53,19 @@ export func moveMonth(string month, int delta) as string
     return string.slice(day,0,7)
 end
 
+// Include today. Future months use the full month, closed months have no allowance.
+export func daily(string month, string now, int remaining) as string
+    checkDay(month+"-01")
+    checkDay(now)
+    string current = string.slice(now,0,7)
+    if month < current then return "该月已结束" end
+    int days = time.daysInMonth(int.parse(string.slice(month,0,4)),int.parse(string.slice(month,5,2)))
+    if month == current then days -= int.parse(string.slice(now,8,2))-1 end
+    if remaining < 0 then remaining = 0 end
+    int cents = int((remaining - remaining%days)/days)
+    return "余 "+string(days)+" 天   每天可用 "+money(cents)
+end
+
 export func categories() as array<string>
     return ["餐饮","交通","居住","购物","休闲","医疗","学习","工资","其他"]
 end

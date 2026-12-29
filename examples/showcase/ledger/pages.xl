@@ -135,7 +135,7 @@ export func budget(ui.Panel p, string month, book.Statement page, bool confirmin
     header(p,"月度预算")
     p.button("返回","back",p.w-110,14,92,48)
     int x = int((p.w-444)/2)
-    p.fill(x,99,444,152,0x144A45FF)
+    p.fill(x,99,444,168,0x144A45FF)
     p.text(month+"    已支出  "+cash.money(page.expense),x+18,109,410,38,ui.white)
     string caption = "本月还没有预算"
     c_uint color = 0xA5E3C9FF
@@ -150,6 +150,7 @@ export func budget(ui.Panel p, string month, book.Statement page, bool confirmin
         if left > 0 then fill = int(408.0*float(page.expense)/float(page.budget)) end
         p.fill(x+18,210,408,10,0x3D6A60FF)
         p.fill(x+18,210,fill,10,color)
+        p.text(cash.daily(month,cash.today(),left),x+18,224,408,36,ui.white)
     end
     p.text(caption,x+18,150,408,49,color,1)
     p.amount.setVisible(1)

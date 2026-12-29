@@ -9,6 +9,19 @@ func amounts()
     assert cash.moveMonth("2024-03",-1) == "2024-02"
     cash.checkDay("2024-02-29")
     cash.checkDay(cash.today())
+    assert cash.daily("2024-02","2024-02-27",301) == "余 3 天   每天可用 1.00"
+    assert cash.daily("2024-02","2024-02-29",99) == "余 1 天   每天可用 0.99"
+    assert cash.daily("2025-02","2025-01-31",2800) == "余 28 天   每天可用 1.00"
+    assert cash.daily("2024-12","2025-01-01",50) == "该月已结束"
+    assert cash.daily("2025-08","2025-08-09",-1) == "余 23 天   每天可用 0.00"
+    bool badDate = false
+    try
+        cash.daily("2025-02","2025-02-29",1)
+    catch error
+        badDate = true
+    end
+    assert badDate
+    println("daily allowance OK")
     for bad in ["0","0.00","-3.2","1.234","","12.","9e2",".10","1x","2..1","100000000"]
         bool rejected = false
         try
