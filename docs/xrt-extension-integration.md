@@ -10569,3 +10569,9 @@ Linux x64 在隔离虚拟机中按 XRT `ca51cb40` 重新编译 XLLM。78 个原�
 解压到新的可写目录，从解压目录运行 `.\xl.exe run extlibs/xllm/examples/classify_stream_failure.xl`。无需连接模型服务，预期依次输出 `interrupted server_error` 和 `refused insufficient_quota`。压缩包 SHA-256 为 `fbbc537e75df1442eeb13ca9f3aee45843983cada10370e87f5fab1cf679cff6`。
 
 此版采用 xlang `c853932e2` 的范例与 XRT `ca51cb40` 的扩展源码，25 包联合导入、925 个程序和 12 个辅助文件全部通过编译检查。IDE 前端重新提取并核对 16,326 条扩展声明。25 个入门程序和新增分类范例通过 JIT 及独立运行，另验证手册中下载的 4 个模型、会话和智能体程序。每个下载副本的源码、运行输出及静态依赖摘要均与包内版本一致。未覆盖全部 925 个程序的执行。后续新增的 XHTTP 查询快照按位置读取接口及第 926 个范例尚未收入此版。
+
+## 2026-12-30 Windows XLLM 和 XLLM-Session 上游回归
+
+在 Windows x64 用 GCC 15.2.0 和配套 Core SDK 一次连续跑完全部 8 组上游 C 测试，8 组均通过。核对了 XRT `ca51cb40` 的 23 份源码和夹具，以及 SDK 的 `xrt.h`。模型主套件、MDO、3 组分配失败测试、会话主套件、MDO 完整及故障测试共记录 2,385 行单项通过输出。未更改上游源码和超时。
+
+此前曾出现流式进度及 150 毫秒截止请求计数断言失败。另用诊断副本在断言后记录服务端计数，4 次均为总请求 9 次、慢请求 1 次，认证、模型及工具标志均为真。诊断没有复现失败，原因尚未确定，4 次单独运行未计入 8 组正式回归。原始失败和诊断记录一并保留。见 [上游回归记录](../dev/release-materials/provenance/xrt-llm-upstream-win-20261230.json)。

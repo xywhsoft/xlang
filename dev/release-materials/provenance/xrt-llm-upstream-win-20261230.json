@@ -1,0 +1,37 @@
+{
+  "platform": "win_x64",
+  "xrt": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "compiler": "gcc (GCC) 15.2.0",
+  "inputs": 24,
+  "runnerSha256": "fff90a29d0f5c07ae4ffc954052b2f6f10d42310e2120fb6ad4c8cd21bf6b18c",
+  "sdkHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "suitesPassed": 8,
+  "passLines": {
+    "test_single_xllm": 487,
+    "test_single_xllm_mdo": 797,
+    "test_single_xllm_mdo--oom-public-mutators": 5,
+    "test_single_xllm_mdo--oom-public-client": 6,
+    "test_single_xllm_mdo--oom-adapters": 8,
+    "test_single_xllm_session": 534,
+    "test_single_xllm_session_mdo--full": 483,
+    "test_single_xllm_session_mdo--faults": 65
+  },
+  "totalPassLines": 2385,
+  "earlierTimeoutAssertions": [
+    "decoded stream progress",
+    "deadline request count"
+  ],
+  "diagnosticRuns": 4,
+  "diagnosticFailures": 0,
+  "scope": "One complete pass of all eight upstream suites without instrumentation or time limit changes. Earlier loopback failures remain recorded. Diagnostic reruns are not counted.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "llm1195/clean2/results.json": "f15f7015da02cf77316b31ecf9613eae39cd6b943b2c0af682e108ef42f262d1",
+    "llm1195/clean2.log": "eb1084328c820f675557d964c52b0757b372c17921a1f478ec4daf8bc3efa2d9",
+    "llm1195/all_models.py": "a559f9b52205e3c2ff25f201c5ca14ddb6bd958c88b65be93d92ae592fe854d2",
+    "llm1195/clean1.err": "7af3760ea8ba18145307ef4ef6e3bdf2d013927505ef0d569ee88ff2c0c65559",
+    "llm1195/diagdeadline1/summary.json": "97bb7337566ee0af688f6511601c7eddef732c90bc88343b74c9a93384a59419",
+    "llm1195/mdodiag.py": "3de383a9c32837290b4fbd42ca0c8045db5726a171566619b6dcaae7c671ae25",
+    "llm1195/model4/results.json": "0ecf13736993137cfb69be5b2e23b1ead0359cdda2198f300ecdcbfd49e2ada6"
+  }
+}
