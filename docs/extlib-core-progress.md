@@ -173,6 +173,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [sentencepiece 2.1.0](../lib/bindings/sentencepiece/README.md) 新增内存语料训练、模型类型、Unigram 候选切分和随机采样、BPE 丢弃采样。[10 个 Windows x64 入口](../dev/release-materials/provenance/core-ml-sentencepiece-training-win-x64-20261228.json)通过静态检查、JIT、AOT 和重复构建。上游 `spm_encode`、`spm_decode` 读取两种模式分别训练的 Unigram 和 BPE 模型，对照 4 句中英文输入。两份上游模型还核对前 4 个切分的 ID 和词片。完整语料载入内存，未核实大语料性能和 Linux。
 
+[真实词表的标签筛选](../dev/release-materials/provenance/core-ml-vector-recall-filtered-win-x64-20261229.json)用 [64 条批量查询](../tools/fixtures/vector_words.xl)比较 embeddings 1.7.1、Faiss 和 hnswlib 2.2.0。在 2,682 个在用向量中允许编号为 17 的倍数，排除 5 的倍数，余下 125 个。43 条查询的全局前十名没有任何合格标签。HNSW 在搜索中应用条件，ef 为 100 时命中 Python 独立穷举的 640/640 项。JIT 和独立程序各核对 3,840 个标签和分数，次序一致。未筛选时，ef 为 10 和 100 分别命中 606 和 640 项。仅对固定样本统计召回，临时目录已回收。
+
 [真实词向量召回评测](../dev/release-materials/provenance/core-ml-vector-recall-words-win-x64-20261229.json)使用 Gensim 4.3.3 的 `euclidean_vectors.bin`。从 2,747 个词中每隔 43 个取一条，得到 64 次查询，再排除第 799 号词，搜索其余 2,682 个向量。Python 独立解码并穷举余弦分数。前十名共 640 个参考位置，embeddings 直查命中 640 个。Faiss IVFFlat 在 32 个分区中扫描 4 个时命中 577 个，全扫命中 640 个。hnswlib 在 ef 为 10 和 100 时分别命中 606 和 640 个。JIT 和独立程序各核对 3,200 个标签及分数，返回次序一致。这只衡量对该词表穷举结果的召回，不评价词义或其他语料。
 
 [联测程序](../tools/fixtures/vector_words.xl)将所有向量单位化，Faiss 使用内积，hnswlib 将余弦距离转为相似度。运行下方评测命令时增加 `--words E:/xlang-dev-materials/core-extlibs/downloads/gensim-4.3.3/euclidean_vectors.bin` 即可切换到此输入，脚本先核对文件摘要。

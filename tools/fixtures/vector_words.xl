@@ -65,11 +65,28 @@ func main(...) as int
             graph.upsert(ids[i], row)
         end
         assert graph.remove(799) and graph.count() == 2682
-        for ef in [10,100]
-            graph.setEf(ef)
-            for query in queries
-                string line = "ef" + string(ef)
-                for hit in graph.search(query, 10)
+        // 标签条件与查询无关。允许表中包含已删除的 799 号词和作为查询保留的词。
+        array<int> allow = []
+        array<int> exclude = []
+        for id in range(labels.length)
+            if id % 17 == 0 then allow.push(id) end
+            if id % 5 == 0 then exclude.push(id) end
+        end
+        for profile in ["ef10","ef100","filtered100"]
+            array<array<hnswlib.Hit>> batches = []
+            if profile == "ef10"
+                graph.setEf(10)
+            else
+                graph.setEf(100)
+            end
+            if profile == "filtered100"
+                batches = graph.searchBatch(queries,10,allow,exclude)
+            else
+                batches = graph.searchBatch(queries,10)
+            end
+            for hits in batches
+                string line = profile
+                for hit in hits
                     line += " " + string(hit.id) + " " + float.format(1.0 - hit.distance, ".17g")
                 end
                 println(line)

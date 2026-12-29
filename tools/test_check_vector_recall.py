@@ -46,9 +46,25 @@ class RecallTest(unittest.TestCase):
 class WordSearchTests(unittest.TestCase):
     def setUp(self):
         scores = {i: 1.0 - i / 16 for i in range(11)}
+        labels = [17 * i for i in range(1, 15) if i % 5][:11]
+        scores.update({label: 0.25 - i / 32 for i, label in enumerate(labels)})
+        scores[85] = 0.3
         self.expected = [(scores, set(range(10)))]
+        self.filtered = " ".join(f"{i} {scores[i]}" for i in labels[:10])
         self.row = " ".join(f"{i} {scores[i]}" for i in range(10))
         self.output = "\n".join(name + " " + self.row for name in ("words", "ivf4", "ivf32", "ef10", "ef100"))
+        self.output += "\nfiltered100 " + self.filtered
+
+    def test_filtered_truth_and_rejected_labels(self):
+        result, _ = compare_words(self.output, self.expected)
+        self.assertEqual(result["filtered100"]["matched"], 10)
+        self.assertEqual(result["filtered100"]["eligible"], 11)
+        self.assertEqual(result["filtered100"]["queriesWithNoEligibleGlobalTop10"], 1)
+        for label in ("1 0.9375", "85 0.3"):
+            with self.assertRaises(ValueError):
+                compare_words(self.output.replace("17 0.25", label), self.expected)
+        with self.assertRaises(ValueError):
+            compare_words(self.output.split("\nfiltered100")[0], self.expected)
 
     def test_exhaustive_and_partial_results(self):
         partial = self.row.replace("9 0.4375", "10 0.375")

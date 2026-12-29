@@ -148,13 +148,23 @@ def word_reference(path):
 
 
 def compare_words(output, references):
-    profiles = ("words", "ivf4", "ivf32", "ef10", "ef100")
+    # Recompute the top ten using every eligible label, even when no
+    # eligible result is among the ten best global matches.
+    selected = []
+    for scores, _ in references:
+        subset = {i: v for i, v in scores.items() if i % 17 == 0 and i % 5 != 0}
+        top = heapq.nlargest(11, subset, key=subset.get)
+        if len(top) < 11 or subset[top[9]] - subset[top[10]] <= 4e-6:
+            raise ValueError("Ambiguous or incomplete filtered reference")
+        selected.append((subset, set(top[:10])))
+    profiles = dict.fromkeys(("words", "ivf4", "ivf32", "ef10", "ef100"), references)
+    profiles["filtered100"] = selected
     hits = {name: [] for name in profiles}
     for line in output.splitlines():
         name, *parts = line.split()
         if name not in hits or len(parts) != 20 or len(hits[name]) >= len(references):
             raise ValueError(f"Invalid word recall output: {line}")
-        expected, _ = references[len(hits[name])]
+        expected, _ = profiles[name][len(hits[name])]
         ids = list(map(int, parts[::2]))
         scores = list(map(float, parts[1::2]))
         if len(set(ids)) != 10 or scores != sorted(scores, reverse=True):
@@ -169,10 +179,13 @@ def compare_words(output, references):
     for name, rows in hits.items():
         if not total or len(rows) != len(references):
             raise ValueError(f"Incomplete results for {name}")
-        matched = sum(len(truth.intersection(row)) for (_, truth), row in zip(references, rows))
+        matched = sum(len(truth.intersection(row)) for (_, truth), row in zip(profiles[name], rows))
         if name in ("words", "ivf32") and matched != total:
             raise ValueError(f"Exhaustive search changed for {name}")
         summary[name] = {"matched": matched, "total": total, "recallAt10": matched / total}
+    summary["filtered100"]["eligible"] = len(selected[0][0])
+    summary["filtered100"]["queriesWithNoEligibleGlobalTop10"] = sum(
+        set(scores).isdisjoint(truth) for (scores, _), (_, truth) in zip(selected, references))
     return summary, hits
 
 
@@ -230,6 +243,8 @@ def exercise(work, store, words):
         data, expected = exact()
     results = {}
     reference = None
+    # The word fixture also scans the entire vocabulary in xlang for each query.
+    run_timeout = 900 if words else 240
     for mode in ("AOT", "JIT"):
         case = work / mode
         case.mkdir()
@@ -238,9 +253,10 @@ def exercise(work, store, words):
             command([XL, "build", source, "-o", binary], case, env)
             for name in ("faiss", "hnswlib"):
                 shutil.copy2(work / f"extlibs/{name}/native/xlang_{name}.dll", case)
-            output = command([binary, *arguments], case, local)
+            output = command([binary, *arguments], case, local, timeout=run_timeout)
         else:
-            output = command([XL, "run", source, *(["--", *arguments] if arguments else [])], case, env)
+            output = command([XL, "run", source, *(["--", *arguments] if arguments else [])],
+                             case, env, timeout=run_timeout)
         log = case / "output.txt"
         log.write_text(output, encoding="utf-8", newline="\n")
         summary, hits = compare_words(output, expected) if words else compare(output, data, expected)
@@ -263,9 +279,10 @@ def exercise(work, store, words):
                          "rows": 2747, "dimensions": 10, "queries": 64, "queryStride": 43, "removed": 799,
                          "indexed": 2682, "k": 10, "metric": "cosine", "oracle": "Python exhaustive math.fsum"},
                 "method": {"words": "exclude queries and deleted word", "faiss": "IP IVFFlat 32 lists, probes 4/32",
-                           "hnswlib": "cosine M=12 efConstruction=100 efSearch=10/100"},
+                           "hnswlib": "cosine M=12 efConstruction=100 efSearch=10/100, searchBatch",
+                           "filtered100": "efSearch=100, allow IDs divisible by 17, exclude multiples of 5"},
                 "checks": ["check", "AOT", "JIT", "same ordered results in JIT and AOT",
-                           "3200 labels and scores per mode, compare top-10 sets against exhaustive cosine"]}
+                           "3840 labels and scores per mode, exhaustive global and filtered cosine references"]}
     report = {"platform": "win_x64", "installed": False, "packages": candidates, "compiler": compiler,
               "builders": tool_hashes, "work": work.as_posix(), "results": results,
               "data": {"seed": 20261228, "rows": 8192, "dimensions": 16, "removed": 5000000799,
