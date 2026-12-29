@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localMoneyShellCleanup": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-money-shell-cleanup-20261229.json",
+    "provenanceSha256": "dd628dfc60a564ca52400f70be3710f140262bd5e1d64885c85e741c3e51ea79",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localMixedXmlWorkspaces": {
     "date": "2026-12-29",
     "platform": "win_x64",

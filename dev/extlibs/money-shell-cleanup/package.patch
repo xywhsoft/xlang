@@ -1,0 +1,258 @@
+diff --git a/extlibs/money/test/check.ps1 b/extlibs/money/test/check.ps1
+--- a/extlibs/money/test/check.ps1
++++ b/extlibs/money/test/check.ps1
+@@ -1,13 +1,13 @@
+-﻿param([switch]$SkipAot)
++﻿param([switch]$SkipAot, [string]$WorkRoot='')
+ $ErrorActionPreference='Stop'
+ [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false)
+ $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $release='release/win_x64'
+ $pkg="$release/extlibs/money"
+ $sample="$release/examples/extlibs/algo/money.xl"
+-$workRoot=Join-Path $root 'build/test/money_guard'
+-$work=Join-Path $workRoot ('run_'+[guid]::NewGuid().ToString('N'))
+-[void][IO.Directory]::CreateDirectory($work)
++if(!$WorkRoot){$WorkRoot=[IO.Path]::GetTempPath()}
++$workRoot=[IO.Path]::GetFullPath($WorkRoot)
++$work=Join-Path $workRoot ('xlang-money-'+[guid]::NewGuid().ToString('N'))
+ . (Join-Path $root 'tools/extlib_smoke_process.ps1')
+ $cc=if($env:CC){$env:CC}else{'gcc'}
+ $python=if($env:PYTHON){$env:PYTHON}else{'python'}
+@@ -19,7 +19,7 @@
+ $utf8=[Text.UTF8Encoding]::new($false)
+ $checks=[Collections.Generic.List[object]]::new()
+ $inputs=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root "$release/extlibs";PYTHONDONTWRITEBYTECODE='1'}
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root "$release/extlibs";PYTHONDONTWRITEBYTECODE='1';TEMP=$work;TMP=$work;TMPDIR=$work}
+ $flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt',"-I$pkg/include")
+ $links=@('-lws2_32','-ladvapi32','-lm')
+ $outcome='failed';$failure='';$decls=@()
+@@ -48,7 +48,9 @@
+     $null=Run "$name integer oracle" $python @("$pkg/test/check_boxed_records.py",$path)
+     return $text
+ }
++if(Test-Path -LiteralPath $work){throw "Work directory already exists: $work"}
+ try {
++    [void][IO.Directory]::CreateDirectory($work)
+     $null=Run 'compiler version' $cc @('--version')
+     $null=Run 'Python version' $python @('-c','import sys; print(sys.version)')
+     $golden=Normalize (Get-Content -LiteralPath (Join-Path $root "$pkg/examples/money.expected.txt") -Raw -Encoding UTF8)
+@@ -118,17 +120,22 @@
+     $null=Run 'complete allocation JIT' $xl @('run',$allocation)
+     if(!$SkipAot){$target=Join-Path $work 'allocation.exe';$null=Run 'complete allocation build' $xl @('build',$allocation,'-o',$target);$null=Run 'complete allocation AOT' $target @()}
+     $outcome='passed'
+-}catch{$failure=$_.Exception.Message;throw}finally{
+-    $changed=@($inputs.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $inputs[$_]})
+-    $changed+=@(Paths|Where-Object{!$inputs.Contains($_)})
+-    if($changed.Count){$outcome='invalid-input-change'}
+-    [IO.File]::WriteAllText(($work+'.json'),([ordered]@{outcome=$outcome;failure=$failure;aotSkipped=[bool]$SkipAot;
+-        inputs=$inputs;changedInputs=$changed;generatedPrototypes=$decls.Count;checks=$checks.ToArray()}|ConvertTo-Json -Depth 8),$utf8)
+-    Write-Host "[money] report: $work.json"
+-    if($outcome -eq 'passed'){
+-        $safe=[IO.Path]::GetFullPath($work);$base=[IO.Path]::GetFullPath($workRoot).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
+-        if(!$safe.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)){throw 'Unsafe money work path'}
+-        Remove-Item -LiteralPath $safe -Recurse -Force
++}catch{$failure=$_.Exception.Message;throw}finally {
++    try {
++        $changed=@($inputs.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $inputs[$_]})
++        $changed+=@(Paths|Where-Object{!$inputs.Contains($_)})
++        if($changed.Count){$outcome='invalid-input-change'}
++        [IO.File]::WriteAllText(($work+'.json'),([ordered]@{outcome=$outcome;failure=$failure;aotSkipped=[bool]$SkipAot;
++            inputs=$inputs;changedInputs=$changed;generatedPrototypes=$decls.Count;checks=$checks.ToArray()}|ConvertTo-Json -Depth 8),$utf8)
++        Write-Host "[money] report: $work.json"
++        if($changed.Count){throw 'Money gate inputs changed'}
++    } finally {
++        if(Test-Path -LiteralPath $work){
++            $item=Get-Item -LiteralPath $work -Force
++            $parent=(Get-Item -LiteralPath $workRoot -Force).FullName
++            if(!$item.PSIsContainer -or $item.Parent.FullName.TrimEnd('\','/') -ne $parent.TrimEnd('\','/') -or
++               ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Unsafe work directory: $work"}
++            Remove-Item -LiteralPath $item.FullName -Recurse -Force
++        }
+     }
+-    if($changed.Count){throw 'Money gate inputs changed'}
+ }
+diff --git a/extlibs/money/test/check.sh b/extlibs/money/test/check.sh
+--- a/extlibs/money/test/check.sh
++++ b/extlibs/money/test/check.sh
+@@ -2,7 +2,6 @@
+ set -euo pipefail
+ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+-work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-money-XXXXXX")
+ release=release/linux_x64
+ pkg="$release/extlibs/money"
+ xl="$release/xl"
+@@ -19,18 +18,24 @@
+ snapshot() { paths | sort -zu | xargs -0 sha256sum; }
+ cleanup() {
+     status=$?; trap - EXIT; set +e
+-    cd "$root" || exit 125
++    cd "$root" || { rm -rf -- "$work"; exit 125; }
+     if ! snapshot > "$work/inputs.after.sha256" ||
+        ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then status=125; fi
+     printf 'exit=%s\nphases=%s\n' "$status" "$phases" > "$work.report.txt"
+     if [[ -f $work/commands.log ]]; then cat "$work/commands.log" >> "$work.report.txt"; fi
+     cp "$work/inputs.before.sha256" "$work.inputs.sha256"
+-    if ((status==0)); then rm -rf -- "$work"
+-    else printf '[money] FAIL exit=%s artifacts=%s\n' "$status" "$work" >&2; fi
++    if ((status != 0)); then printf '[money] FAIL exit=%s\n' "$status" >&2; fi
++    rm -rf -- "$work" || status=125
+     printf '[money] report: %s.report.txt\n' "$work"
+     exit "$status"
+ }
++work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-money-XXXXXX")
++readonly work
+ trap cleanup EXIT
++export TMPDIR="$work" TMP="$work" TEMP="$work"
++trap 'exit 129' HUP
++trap 'exit 130' INT
++trap 'exit 143' TERM
+ snapshot > "$work/inputs.before.sha256"
+ run() {
+     local seconds=$1 status; shift; phases=$((phases+1))
+diff --git a/extlibs/money/test/check_examples.ps1 b/extlibs/money/test/check_examples.ps1
+--- a/extlibs/money/test/check_examples.ps1
++++ b/extlibs/money/test/check_examples.ps1
+@@ -1,19 +1,19 @@
+ $ErrorActionPreference = 'Stop'
+ [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+-$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../..')).Path
+-$xl = Join-Path $root 'release/xl.exe'
+-$xlExample = Join-Path $root 'release/examples/extlibs/money.xl'
+-$cExample = Join-Path $root 'release/extlibs/money/examples/money.c'
+-$expected = Get-Content -LiteralPath (Join-Path $root 'release/extlibs/money/examples/money.expected.txt') -Encoding UTF8
++$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
++$xl = Join-Path $root 'release/win_x64/xl.exe'
++$xlExample = Join-Path $root 'release/win_x64/examples/extlibs/algo/money.xl'
++$cExample = Join-Path $root 'release/win_x64/extlibs/money/examples/money.c'
++$expected = Get-Content -LiteralPath (Join-Path $root 'release/win_x64/extlibs/money/examples/money.expected.txt') -Encoding UTF8
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+-$manifest = Get-Content -LiteralPath (Join-Path $root 'release/extlibs/money/xlang.package.json') -Raw | ConvertFrom-Json
++$manifest = Get-Content -LiteralPath (Join-Path $root 'release/win_x64/extlibs/money/xlang.package.json') -Raw | ConvertFrom-Json
+ $moduleFlags = @($manifest.artifact.xrtModules | ForEach-Object { "-D$_" })
+ 
+ Push-Location $root
+ try {
+     & $gcc -std=c11 -Wall -Wextra -Werror -fsyntax-only -Ilib/xrt `
+-        -Irelease/extlibs/money/include @moduleFlags `
+-        release/extlibs/money/money_native.c
++        -Irelease/win_x64/extlibs/money/include @moduleFlags `
++        release/win_x64/extlibs/money/money_native.c
+     if ($LASTEXITCODE -ne 0) { throw 'money manifest macro compile failed' }
+ } finally {
+     Pop-Location
+diff --git a/extlibs/shellwords/test/check.ps1 b/extlibs/shellwords/test/check.ps1
+--- a/extlibs/shellwords/test/check.ps1
++++ b/extlibs/shellwords/test/check.ps1
+@@ -3,10 +3,9 @@
+ $ErrorActionPreference='Stop'
+ $root=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $pkg=Join-Path $root 'release/win_x64/extlibs/shellwords'
+-if(!$WorkRoot){$WorkRoot=Join-Path $root 'build/test/shellwords_guard'}
++if(!$WorkRoot){$WorkRoot=[IO.Path]::GetTempPath()}
+ $workRoot=[IO.Path]::GetFullPath($WorkRoot)
+-$work=Join-Path $workRoot ('run_'+[guid]::NewGuid().ToString('N'))
+-[IO.Directory]::CreateDirectory($work)|Out-Null
++$work=Join-Path $workRoot ('xlang-shellwords-'+[guid]::NewGuid().ToString('N'))
+ $compiler=if($env:CC){$env:CC}else{'gcc'}
+ $command=Get-Command $compiler -CommandType Application -ErrorAction SilentlyContinue|Select-Object -First 1
+ $gcc=if($command){$command.Source}else{$compiler}
+@@ -18,7 +17,7 @@
+ $utf8=[Text.UTF8Encoding]::new($false)
+ $checks=[Collections.Generic.List[object]]::new()
+ $hashes=[ordered]@{}
+-$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1';TMP=$work;TEMP=$work}
++$environment=@{XLANG_PACKAGE_PATH=Join-Path $root 'release/win_x64/extlibs';PYTHONDONTWRITEBYTECODE='1';TMP=$work;TEMP=$work;TMPDIR=$work}
+ $flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt','-Irelease/win_x64/extlibs/shellwords')
+ $links=@('-lWs2_32','-lAdvapi32','-lm')
+ $outcome='failed'
+@@ -41,8 +40,10 @@
+     Write-Host "[shellwords] ${name}: PASS"
+     return Normalize $result.stdout
+ }
++if(Test-Path -LiteralPath $work){throw "Work directory already exists: $work"}
+ Push-Location $root
+ try {
++    [void][IO.Directory]::CreateDirectory($work)
+     $null=Run 'compiler version' $gcc @('--version')
+     $null=Run 'Python version' $python @('--version')
+     $null=Run 'public header' $gcc ($flags+@('-x','c','-fsyntax-only','release/win_x64/extlibs/shellwords/include/xrt_shellwords.h'))
+@@ -166,16 +167,22 @@
+     if($boundaryFailures.Count){throw ($boundaryFailures -join "`n")}
+     $outcome='passed'
+ } catch {$failure=$_.Exception.Message;throw} finally {
+-    Pop-Location
+-    $changed=@($hashes.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_]})
+-    $changed+=@(InputPaths|Where-Object{!$hashes.Contains($_)})
+-    if($changed.Count){$outcome='invalid-input-change'}
+-    [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
+-        aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
+-    Write-Host "[shellwords] report: $work.json"
+-    $base=[IO.Path]::GetFullPath($workRoot).TrimEnd('\','/')+[IO.Path]::DirectorySeparatorChar
+-    $resolved=[IO.Path]::GetFullPath($work)
+-    if(!$resolved.StartsWith($base,[StringComparison]::OrdinalIgnoreCase)){throw 'Shellwords work path escaped build/test'}
+-    if($outcome -eq 'passed'){Remove-Item -LiteralPath $resolved -Recurse -Force}
+-    if($changed.Count){throw 'Shellwords inputs changed during gate'}
++    try {
++        Pop-Location
++        $changed=@($hashes.Keys|Where-Object{!(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_]})
++        $changed+=@(InputPaths|Where-Object{!$hashes.Contains($_)})
++        if($changed.Count){$outcome='invalid-input-change'}
++        [IO.File]::WriteAllText(($work+'.json'),([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
++            aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())}|ConvertTo-Json -Depth 8),$utf8)
++        Write-Host "[shellwords] report: $work.json"
++        if($changed.Count){throw 'Shellwords inputs changed during gate'}
++    } finally {
++        if(Test-Path -LiteralPath $work){
++            $item=Get-Item -LiteralPath $work -Force
++            $parent=(Get-Item -LiteralPath $workRoot -Force).FullName
++            if(!$item.PSIsContainer -or $item.Parent.FullName.TrimEnd('\','/') -ne $parent.TrimEnd('\','/') -or
++               ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw "Unsafe work directory: $work"}
++            Remove-Item -LiteralPath $item.FullName -Recurse -Force
++        }
++    }
+ }
+diff --git a/extlibs/shellwords/test/check.sh b/extlibs/shellwords/test/check.sh
+--- a/extlibs/shellwords/test/check.sh
++++ b/extlibs/shellwords/test/check.sh
+@@ -3,7 +3,6 @@
+ 
+ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
+ cd "$root"
+-work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-shellwords-XXXXXX")
+ cc=${CC:-gcc}; python=${PYTHON:-python3}
+ cc_path=$(command -v "$cc" || true); python_path=$(command -v "$python" || true)
+ sequence=0
+@@ -18,9 +17,9 @@
+ }
+ cleanup() {
+     result=$?
+-    trap - EXIT
++    trap - EXIT ERR
+     set +e
+-    cd "$root" || exit 125
++    cd "$root" || { rm -rf -- "$work"; exit 125; }
+     mapfile -d '' after < <(input_paths | sort -zu)
+     sha256sum "${after[@]}" > "$work/inputs.after.sha256"
+     if ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+@@ -28,12 +27,16 @@
+     printf 'exit=%s\nphases=%s\n' "$result" "$sequence" > "$work.report.txt"
+     if [[ -f "$work/commands.log" ]]; then cat "$work/commands.log" >> "$work.report.txt"; fi
+     cp -- "$work/inputs.before.sha256" "$work.inputs.sha256"
+-    if ((result == 0)); then rm -rf -- "$work" || result=$?
+-    else printf '[shellwords] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2; fi
++    if [[ -s "$work/failure.txt" ]]; then cat "$work/failure.txt" >> "$work.report.txt"; fi
++    if ((result != 0)); then printf '[shellwords] FAIL exit=%s\n' "$result" >&2; fi
++    rm -rf -- "$work" || result=125
+     printf '[shellwords] report: %s.report.txt\n' "$work"
+     exit "$result"
+ }
++work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-shellwords-XXXXXX")
++readonly work
+ trap cleanup EXIT
++export TMPDIR="$work" TMP="$work" TEMP="$work"
+ trap 'exit 129' HUP
+ trap 'exit 130' INT
+ trap 'exit 143' TERM

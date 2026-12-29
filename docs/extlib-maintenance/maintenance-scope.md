@@ -652,6 +652,12 @@ Windows 和离线 Linux x64 均通过 3 个文件正文用例、3 个所有权�
 
 Windows 安装版通过 13 项编译检查和构建，8 项输出一致。原生数组、原生数组的值域、字典、金额分摊和命令行拆分这 5 项在两种执行路径下均触发断言。XML 临时副本的 8 个访问负例中，安装版错误接受了 4 个构造调用。脚本已在正例运行前停止，负例只做静态检查。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-mixed-xml-workspaces-20261229.json)
 
+### 金额和命令行拆分测试的失败清理
+
+money、shellwords 的 Windows 与 Linux 检查在退出时清理独占目录。Windows 可用 -WorkRoot 指定父目录，默认使用系统临时目录。报告保存在工作目录旁。验证了两个库的安装副本和隔离副本，编译器报错及语言断言失败后都没有遗留子目录，相邻文件未被改动。两个便携包均按更新的清单重新组装核对。
+
+修复了 money 独立示例脚本的旧路径，C 和 XLang 输出一致。Windows 安装版仍在金额分摊恢复后的比较断言处失败。shellwords 执行 81 项，分配恢复和拆分比较各在两种执行模式下失败。原断言保持不变。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-money-shell-cleanup-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。

@@ -319,7 +319,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "3854828559e4d66b90eca096235dcf2e4e81364cd9ca6e44a1851fba2a7ec925",
+      "sha256": "fe6f9ed68058fbd7aec9f972eb3fb15f6d9bce3c5bf56d0c7a07f329e2bffdd9",
       "version": "1.0.0"
     },
     "msgpack": {
@@ -401,7 +401,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "7cd10606be66e1402ac34ff1b66aa47ae9d454c403b77533467a3276026139d6",
+      "sha256": "26df126702355dd538771666b605c6b35dcad3293b789e06b7b414a5a0967308",
       "version": "1.0.0"
     },
     "sitemap": {
