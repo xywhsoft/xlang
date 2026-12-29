@@ -1,0 +1,132 @@
+{
+  "format": "xlang-xrt25-xhttp-server-peer-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/inspect_peer.xl",
+    "text": "peer 127.0.0.1",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "46bb998c43c438e52eb8015c07ecc75a087b1f2b550870361a0322e23c2ca084",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "45a21c2ba218397fb63db64756ae698e9d171ed5caabde633e2d9f94feade6ea",
+    "inputsSha256": "fafe586e64ab99729b678304c6745129d9bd3c13522a89a1ecfb54c36a018652",
+    "outputSha256": "8ca2525c33b259ae9b33de5b48582854164518cf487ecf5c77af0e27f56adce1",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "46bb998c43c438e52eb8015c07ecc75a087b1f2b550870361a0322e23c2ca084",
+        "binding": "ce17d08cdf5adb18e0563c9b1b691fdaed513850dfa7d3729771439f5e1c29e6",
+        "guide": "e74ec280867aad5e443901fc094d7060c4f12da06be86ccefa7ba4e6df3f6652",
+        "readme": "e40b79f26aa89dfee94915eb487c4f917457d815fc49539f39c2865bbc3cc394",
+        "dependencies": [],
+        "counts": {
+          "programs": 56,
+          "support": 2
+        }
+      }
+    },
+    "files": 930,
+    "support": 12,
+    "examples": 918,
+    "tests": 86
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpServerState": 1,
+    "xrtHttpServerListenerCount": 1,
+    "xrtHttpServerError": 1,
+    "xrtHttpConnServer": 1,
+    "xrtHttpConnRemote": 1,
+    "xrtHttpConnError": 1,
+    "xrtHttpConnStats": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 loopback only. Used 917 SDK for one-byte reads. Linux and packaged runs are separate.",
+  "oneByteReads": {
+    "xhttp-server": {
+      "case": "inspect_peer",
+      "original": "46bb998c43c438e52eb8015c07ecc75a087b1f2b550870361a0322e23c2ca084",
+      "tested": "94b7653ab14c258a4d8599f6530dc994d71bb7864dac1bf5f52cb635f31ae3f8"
+    }
+  },
+  "coverageBasis": "dev/release-materials/provenance/xrt-server-calls-55-20261229.json",
+  "basisSha256": "545afa84ce21d5ace6570392439bbf9ea32783d6e849dd35fb0c0d10297459e3",
+  "totalDistinct": 118,
+  "missingByStatus": {
+    "xrtHttpBodyFileFuture": "mapped",
+    "xrtHttpConnAbort": "mapped",
+    "xrtHttpConnFileRange": "mapped",
+    "xrtHttpConnRespond": "mapped",
+    "xrtHttpReplyFileRangeFuture": "mapped",
+    "xrtHttpServerAbort": "mapped",
+    "xrtHttpServerAny": "equivalent",
+    "xrtHttpServerDelete": "equivalent",
+    "xrtHttpServerGet": "equivalent",
+    "xrtHttpServerMuxStart": "mapped",
+    "xrtHttpServerMuxStats": "mapped",
+    "xrtHttpServerPatch": "equivalent",
+    "xrtHttpServerPost": "equivalent",
+    "xrtHttpServerPut": "equivalent",
+    "xrtHttpServerReplyCompress": "mapped",
+    "xrtHttpServerRoute": "equivalent",
+    "xrtHttpServerRouterDispatch": "limited",
+    "xrtHttpServerUse": "equivalent",
+    "xrtHttpStaticFileRef": "mapped",
+    "xrtHttpStaticFileRepresentation": "mapped",
+    "xrtHttpStaticFileTakeFile": "mapped",
+    "xrtHttpStaticFileTakeMultipartBody": "mapped",
+    "xrtHttpUpgradeAbort": "limited"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "peer1147/validate3.py": "c1f5f054aec5c6a4471d77eda69643761b321b534a35ddf46d4fbd24c70785c3",
+    "peer1147/catalog.py": "8fd659b569c82962a4000bb6b23bcd2dd6e2e2d837ab7fddcdcc65f370d1c992",
+    "peer1147/meter3.py": "9c20c0d7088588179c9dbb5d8c51f1536b04063f72854e1a038b6e64d1cfdfb1",
+    "peer1147/programs.json": "93c0dd740c4b92608c255a78594d044c8541e594938b65fa15940a7906abeb00",
+    "peer1147/try2/xhttp-server.json": "793abf1a0373248c8665f7470a6f62741238ee655bf5149f9a342b458f6e8ec1",
+    "peer1147/coverage2/xhttp-server.json": "fc1e23fbe1663f288b44c9da68362a8ae5d823c6145f41ca3be40fc3a3f6cd0f",
+    "peer1147/links2/checked.json": "84150c8ec1150ed835d5eb252ee9e3d3fa68844d16ff2c17d624bff92cbd8d04",
+    "peer1147/try2.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "peer1147/links2.log": "5de57f45e837c3792d020392b8a90af7bb6bd2ad67a25f2f26b106605297f41c",
+    "peer1147/coverage2.log": "693a62ee23f58bc7520c005400e49d0e5ea65739cc4af8706a6505a013ce9eb7",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a",
+    "peer1147/byte1/xhttp-server/report.json": "920b9d516679686639a28caa7e3b0132a2aa0f28515ceb59e671ab589539e27a",
+    "peer1147/fragment.py": "8df44fb01cf4600f0e13d42260dac4442b39e26ffa646f3188aac0a84cdcf321",
+    "peer1147/byte1.log": "275d9dcc7505775499870fb0e22666d3e7660e760313f1cb8802bd3ad3f25ca9",
+    "trial1139/trial1/inputs.json": "4b7e8ce28a505cee9a81565774e4adf96fa3c601973d26a8ca978b0d1d53c82c",
+    "trial1139/trial1/artifact.json": "d5ee0fb62d81c5d59a0205977abf027cf0851ad848a058f2ddfa2e5f86c77a12"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/inspect_peer.xl": "46bb998c43c438e52eb8015c07ecc75a087b1f2b550870361a0322e23c2ca084",
+    "lib/bindings/xhttp-server/README.md": "36f0cdd2f4eb485edb7ff78e3e4c237ccbab25eba8c257a64b829e18fd7bf37a",
+    "tools/check_xhttp_server.py": "7567b62a1454570c3864a3764be3ce321dc1781b5cdb0639dc2be7452dd13d76",
+    "dev/extlibs/portable.lock.json": "f33222eab99e5846e5d511cc6e99b81478abeb461b27017161d4ba87c25d7572"
+  }
+}

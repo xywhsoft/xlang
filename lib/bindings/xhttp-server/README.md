@@ -103,6 +103,7 @@ end
 
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
+./xl run extlibs/xhttp-server/examples/inspect_peer.xl
 ./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/check_units_in_middleware.xl
 ./xl run extlibs/xhttp-server/examples/send_early_hints.xl
@@ -221,6 +222,8 @@ end
 [从应用线程恢复上传](examples/resume_upload.xl)在第一个正文块到达时保留连接、暂停交付，再通知应用线程。应用线程可以查询 `slot.requestBodyPaused`，用 `slot.resumeRequestBody()` 让原工作线程继续交付。暂停期间正文空闲超时仍然生效。空槽上的操作返回 `false`。恢复已关闭的连接会抛出状态错误。
 
 要停止连接，用 `slot.closeConnection()` 排空已受理的响应，或用 `slot.abortConnection()` 丢弃发送队列。最后调用 `slot.close()` 释放自己的引用。仅释放引用不会主动关闭连接。
+
+[检查连接对端](examples/inspect_peer.xl) 用 `conn.server()` 在辅助函数中取得所属服务，检查服务和连接错误、当前请求状态及监听端口，再用 `remoteAddress()` 复制客户端地址。回环客户端核对服务返回的 `127.0.0.1`。地址来自 TCP 连接，经过反向代理时可能指向代理。
 
 [监听地址范例](examples/listener_address.xl)用 `service.localAddress(index)` 按值取得地址。默认索引为 0。服务控制对象也支持这一方法。连接和保留的连接信息提供 `localAddress()` 和 `remoteAddress()`。返回的 `HttpAddress` 包含地址族、主机字节序的端口、作用域和 16 个地址字节。IPv4 使用前 4 字节，IPv6 使用全部 16 字节。值可以保留到服务关闭后，见 [IPv4 和 IPv6 回环测试](test/address_contract.xl)。
 

@@ -1,0 +1,64 @@
+// xl run lib/bindings/xhttp-server/examples/inspect_peer.xl
+// 在请求回调里核对对端地址和服务状态。辅助函数返回地址值，服务视图只在回调中使用。
+import "xhttp-server" as http
+
+func inspect(http.HttpConnection conn) as http.HttpAddress
+    auto owner = conn.server()
+    assert owner.state == http.XHTTP_SERVER_RUNNING and owner.error() == null
+    assert conn.error() == null and conn.stats().RequestActive
+    assert owner.localAddress(conn.endpoint).Port == conn.localAddress().Port
+    return conn.remoteAddress()
+end
+
+func reply(http.HttpServerControl server, http.HttpConnection conn, http.HttpRequestView request)
+    auto peer = inspect(conn)
+    assert peer.Family == 4 and peer.Port != 0
+    string ip = string(int(peer.Address[0]))
+    for i in range(1, 4)
+        ip += "." + string(int(peer.Address[i]))
+    end
+    assert conn.reply(200, "text/plain", string.bytes(ip)) == http.XNET_RESULT_OK
+end
+
+func query(NetEngine engine, int port)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        assert client.send(b"GET /peer HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+        auto wire = Buffer()
+        auto marker = Buffer(b"\r\n\r\n127.0.0.1")
+        while wire.indexOf(marker) < 0
+            auto part = client.recv(128, 10000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert wire.indexOf(Buffer(b"HTTP/1.1 200 OK\r\n")) == 0
+    finally
+        client.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = http.HttpServer.start(engine, NetAddress.loopback(4, 0), http.HttpServer.defaults(), reply)
+        try
+            assert service.listenerCount == c_size(1)
+            query(engine, int(service.localPort()))
+        finally
+            assert service.drain()
+            auto done = service.waitAsync()
+            try
+                assert done.waitFor(10000) == http.XWAIT_OK
+                done.raiseCause()
+            finally
+                done.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    println("peer 127.0.0.1")
+    return 0
+end

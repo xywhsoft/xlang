@@ -6,7 +6,7 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 917 个独立程序。新增[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 918 个独立程序。新增[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
@@ -10318,3 +10318,11 @@ XLLM-Session 71 个、XLLM 57 个、XREDIS 40 个、XTP 27 个、XSMTP 14 个和
 Windows x64 下先对 54 个程序记录原生调用，再合入单独验证的[响应存储范例](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)。后者新增引用、接管和正文对象三个响应入口。两组共 55 个程序，输出与预期一致。已对照 Windows 917 试用包清单核对 55 个程序和 2 个辅助文件。
 
 141 个原生入口中实际观察到 111 个，包括 95 个已映射入口、13 个受限入口和 3 个内部入口。统计包含库内部产生的调用，不能据此推断用户可直接调用的接口数量或分支覆盖率。两组使用同一套原生计数器，响应存储范例使用加路由重载之前的绑定。[验收记录](../dev/release-materials/provenance/xrt-server-calls-55-20261229.json)列出没有观察到调用的 30 个入口及其静态分类。
+
+## 2026-12-29 在 HTTP 请求中核对连接对端
+
+[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-server-peer-20261229.json)
+
+服务用动态端口接受本机请求。在回调内通过连接找到服务，核对错误状态、监听端口和当前请求，再读取对端地址。客户端逐段接收报文，核对状态码和服务端返回的地址。输出为 `peer 127.0.0.1`。TCP 对端在反向代理环境中可能是代理服务器。
+
+Windows 类型检查、JIT、静态编译、独立运行和 4 次复跑通过。使用 917 版 SDK 把单次读取限制为 1 字节后，JIT 与独立程序结果一致。86 项工具测试通过。与此前 55 个范例合计，实际观察到的原生入口由 111 个增至 118 个，包含内部调用。主线清单现有 918 个程序和 12 个辅助文件。Linux 运行另行验收。
