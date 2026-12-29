@@ -104,6 +104,7 @@ end
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/inspect_peer.xl
+./xl run extlibs/xhttp-server/examples/serve_file_preview.xl
 ./xl run extlibs/xhttp-server/examples/negotiate_reply.xl
 ./xl run extlibs/xhttp-server/examples/switch_virtual_host.xl
 ./xl run extlibs/xhttp-server/examples/read_multipart_file.xl
@@ -319,6 +320,8 @@ end
 等待时用 `waitFor` 检查超时，随后检查 `state` 或调用 `raiseCause`。只有成功状态才能读取结果。取消可能和完成竞争，调用 `cancel()` 后应检查实际终态。结果、Future 和读者各自关闭，最后关闭并等待任务池。[测试](test/file_future_contract.xl) 覆盖文件缺失、区间越界、在单工作线程上排队后取消和过早读取结果。
 
 [异步提交文件响应](examples/submit_file_reply.xl) 演示 `connection.respondFuture(pending)`。完整请求的 Worker 可以直接提交 `HttpFileReplyFuture.open`、`rangeOf` 或 `HttpStaticSite.reply` 的结果。提交成功后由连接持有 Future 的独立引用，调用方在 `finally` 中关闭自己的句柄即可。请勿等待文件任务或重复提交最终响应。已关闭的句柄及重复提交会引发异常。文件任务失败时由 XRT 生成 500 响应。此入口接受返回 Reply 的任务，不能传入只返回 Body 的任务。
+
+[只发送文件预览](examples/serve_file_preview.xl) 固定公开文件中的三个字节。`/preview` 使用 `sendFileRange` 直接提交，`/queued` 先用 `HttpFileReplyFuture.rangeOf` 构造任务，再把任务交给连接。两个地址提供的都是独立资源，返回 200。本例不处理客户端的 `Range` 请求。
 
 [文件回环服务](examples/send_file_over_loopback.xl) 演示 `connection.sendFile`。它和 `sendFileRange` 都在当前完整请求的 Worker 上提交响应，返回成功表示已受理。后续不能再次提交最终响应。范围版本仅发送指定字节，不推断 Range 或自动设置 Content-Range。仅传入应用选择的文件路径，按请求选择目录内文件时使用有目录根约束的接口。
 

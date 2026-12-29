@@ -1,0 +1,84 @@
+// xl run lib/bindings/xhttp-server/examples/serve_file_preview.xl
+// 用文件中的三个字节提供一个独立的预览资源。预期输出 preview abc。
+import concurrent
+import "xhttp-server" as server
+
+func check(NetEngine engine, int port, string target)
+    auto client = TcpStream(engine, NetAddress.loopback(4, port))
+    try
+        string line = "GET " + target + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+        assert client.send(encoding.encodeUtf8(line)) == NetStatus.ok
+        auto wire = Buffer()
+        auto marker = Buffer(b"\r\n\r\nabc")
+        while wire.indexOf(marker) < 0
+            auto part = client.recv(128, 5000)
+            assert part.length > 0 and wire.append(part)
+        end
+        assert wire.indexOf(Buffer(b"HTTP/1.1 200 ")) == 0
+        assert wire.indexOf(Buffer(b"\r\nContent-Length: 3\r\n")) > 0
+    finally
+        client.close()
+    end
+end
+
+func serve(TaskPool pool, string name)
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        // 文件路径由应用提供。两条路径都只公开偏移 2 开始的三个字节。
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(),
+            func(server.HttpServerControl runtime, server.HttpConnection conn, server.HttpRequestView request)
+                if request.target() == b"/preview" then
+                    assert conn.sendFileRange(pool, 200, "text/plain", name, uint64(2), uint64(3))
+                elseif request.target() == b"/queued" then
+                    auto pending = server.HttpFileReplyFuture.rangeOf(pool, 200, "text/plain", name, uint64(2), uint64(3))
+                    try
+                        // 连接接管后不等待任务完成，也不再回复。
+                        conn.respondFuture(pending)
+                    finally
+                        pending.close()
+                    end
+                else
+                    assert conn.reply(404, "text/plain", b"missing") == server.XNET_RESULT_OK
+                end
+            end)
+        try
+            int port = int(service.localPort())
+            check(engine, port, "/preview")
+            check(engine, port, "/queued")
+            println("preview abc")
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-preview-")
+    try
+        string name = path.join(temp, "source.txt")
+        assert file.writeBytes(name, b"01abcdef")
+        auto pool = TaskPool(2, 16)
+        try
+            pool.start()
+            serve(pool, name)
+        finally
+            pool.close()
+            assert pool.wait(10000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

@@ -1,0 +1,129 @@
+{
+  "format": "xlang-xrt25-xhttp-server-file-preview-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/serve_file_preview.xl",
+    "text": "preview abc",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "1b1eaa44ade14f850807a6778621d141b08a8cb6e0ee89de86138a856e7c2fce",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "43e87b4ba97a9300b25ffde5b95876dbbff05b615b6737694e657273fef68848",
+    "inputsSha256": "6525e1f0cd6f547991680c5fe284643a0d9dce3f2f4486b5debea1eec4ad26cd",
+    "outputSha256": "1c04dcdcc9c9deccc2121f018eea988d34ea548e6fe55167c481189001180c98",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "1b1eaa44ade14f850807a6778621d141b08a8cb6e0ee89de86138a856e7c2fce",
+        "binding": "a8cd8615fe16156667d4eac61dbad1181c1c4066648fedb552d9e99bfe2251b0",
+        "guide": "08b45034f9c3be9f93c607bfd16ff3cf6d414463f5901e2135d44fe2ccb185a4",
+        "readme": "3194aade912cb3037ef20b9fbac5747a876fb928e8cee4bf7132abe9bd9e822c",
+        "dependencies": [],
+        "counts": {
+          "programs": 60,
+          "support": 2
+        }
+      }
+    },
+    "files": 934,
+    "support": 12,
+    "examples": 922,
+    "tests": 86
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpReplyFileRangeFuture": 1,
+    "xrtHttpConnFileRange": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 IPv4 loopback, two fixed resources on separate connections. Explicit offsets and lengths. HTTP Range negotiation is out of scope. Linux and packaged runs are separate.",
+  "oneByteReads": {
+    "sourceSha256": "d2cdd0c8d492efb5cfb5a41c158cb47838e3e3c657d3b07efd9c27a46f6aee78",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+    },
+    "binarySha256": "29d01cea3cbb7e079eca7d4ce2bda419ca9e09ce56026a15c4bcb9beee20b873",
+    "inputsSha256": "a9e34e13fe2c5d7e1f9a6f7655e015e278f5db80bd587576897a50151c5bad17",
+    "outputSha256": "1c04dcdcc9c9deccc2121f018eea988d34ea548e6fe55167c481189001180c98",
+    "original": "1b1eaa44ade14f850807a6778621d141b08a8cb6e0ee89de86138a856e7c2fce",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "newForServerExamples": {
+    "xrtHttpConnFileRange": 1,
+    "xrtHttpReplyFileRangeFuture": 1
+  },
+  "coverageBasis": "dev/release-materials/provenance/xrt-server-request-encoding-20261229.json",
+  "basisSha256": "86692891c008b6b0aa8904f708164425bf166c586812d2f4b6c4124e9e28a7a1",
+  "totalDistinct": 128,
+  "missingByStatus": {
+    "xrtHttpBodyFileFuture": "mapped",
+    "xrtHttpConnAbort": "mapped",
+    "xrtHttpServerAbort": "mapped",
+    "xrtHttpServerAny": "equivalent",
+    "xrtHttpServerDelete": "equivalent",
+    "xrtHttpServerGet": "equivalent",
+    "xrtHttpServerPatch": "equivalent",
+    "xrtHttpServerPost": "equivalent",
+    "xrtHttpServerPut": "equivalent",
+    "xrtHttpServerRoute": "equivalent",
+    "xrtHttpServerRouterDispatch": "limited",
+    "xrtHttpServerUse": "equivalent",
+    "xrtHttpUpgradeAbort": "limited"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "preview1181/validate3.py": "5d422bfa29aaa65dc4d2515ccb27626e450f5c3c13eafd8c63ebae47de00f388",
+    "preview1181/catalog.py": "14c4961b1c5ac925fe373856b1fd7c0582fffc8842da8d0c264cf17ececf0017",
+    "preview1181/meter3.py": "6e45d21d8ad21f9609c7ee126f498c97780b15e0d924266c952c390ccd798f23",
+    "preview1181/programs.json": "2a26d41e547c23c83429b3c2793bb5e5dd7361e64a0755141b95e7c30388895b",
+    "preview1181/try1/xhttp-server.json": "4737adf4782cc84d1f1b403d24ec87236cb66814d6ec20c2fd03ffc4a14220e9",
+    "preview1181/coverage1/xhttp-server.json": "9f87ef29b8a29dff7458ae8a4031159941fea4eb50ac58c2946fbcfe3400caff",
+    "preview1181/links1/checked.json": "9b609b9d3487072fd1c4648935c465c5720ba47c28949c170675a339c55c0ba0",
+    "preview1181/try1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "preview1181/links1.log": "451fcb45dd8203cfae800160445eb08fd4475b4c72bbd27269138b79b9b3f772",
+    "preview1181/coverage1.log": "558fc1ed1f6cde4352ebe4a979e36b4309fa44d6688dd70182e2969824ca4d32",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "trial1139/trial1/inputs.json": "4b7e8ce28a505cee9a81565774e4adf96fa3c601973d26a8ca978b0d1d53c82c",
+    "preview1181/fragment.py": "eb34ec94acdc2f3533da2cf8b78e5930566c32a27b29b55569347b1b90538a98",
+    "preview1181/split1/xhttp-server.json": "a55c243d462464a1dcec6aed8557fbb17828bd50eb2f4a5c3c60cf035a2ce2eb",
+    "preview1181/split1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/serve_file_preview.xl": "1b1eaa44ade14f850807a6778621d141b08a8cb6e0ee89de86138a856e7c2fce",
+    "lib/bindings/xhttp-server/README.md": "fba85926a046a57ee925f66044a40f83168a9387a3999ccdce556c8eee3ee990",
+    "tools/check_xhttp_server.py": "e72ab4f0918532e8ede4aac7440b942ba5d95ff6c347e5b0ce85299014e0090f",
+    "dev/extlibs/portable.lock.json": "9df694f570f28dca33b782d7094e5638b224c4172b24259fc1953fdf826c09d5"
+  }
+}

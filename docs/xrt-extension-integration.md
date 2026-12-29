@@ -6,7 +6,7 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 921 个独立程序。新增[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ea48ba0e`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 922 个独立程序。新增[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl)、[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
@@ -10419,3 +10419,11 @@ Windows x64 类型检查、JIT、静态编译、独立运行和 4 次复跑通�
 本机客户端依次要求 gzip、只接受原文和拒绝全部可用编码。服务端根据每次请求协商响应，第三次返回 406。客户端按字节查找响应头边界，检查状态码、`Vary`、gzip 格式标记和压缩方法，以及原文分支的完整正文。本例没有解压 gzip 正文。
 
 正常接收和每次只读一个字节两种版本均通过 Windows x64 类型检查、JIT、静态构建、独立运行和 4 次复跑，输出 `gzip identity 406`。86 项工具测试通过。59 个服务端范例累计观察到 141 个原生入口中的 126 个。本例新增请求压缩协商和按响应对象发送两个入口，其中发送入口此前已在 XWS-Server 范例中出现。Linux 运行另行验收。
+
+## 2026-12-29 XHTTP-Server 只发送文件预览
+
+[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl) · [Windows 验收记录](../dev/release-materials/provenance/xrt-server-file-preview-20261229.json)
+
+从应用指定的文件中选出三个字节作为预览资源。一个地址调用 `sendFileRange` 直接提交，另一个地址用 `HttpFileReplyFuture.rangeOf` 创建任务后交给连接。两次均核对 200、正文长度和 `abc`。预览地址本身提供完整的三个字节，本例没有解析客户端 Range 请求。
+
+正常接收和单字节接收分别完成 Windows x64 类型检查、JIT、静态构建、独立运行和 4 次复跑，输出 `preview abc`。86 项工具测试通过。60 个服务端范例累计观察到 141 个原生入口中的 128 个。Linux 运行另行验收。
