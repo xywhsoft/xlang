@@ -5,7 +5,7 @@ from "sse_loopback.xl" import sendSse
 
 class Received
     bytes first = b""
-    bytes second = b""
+    Buffer body = Buffer()
     int calls = 0
     client.HttpCallBodyView? escaped = null
     client.HttpCallCompletion? expired = null
@@ -22,7 +22,7 @@ func acceptRequest(TcpListener listener) as TcpStream
     return peer
 end
 
-func checkStream(client.HttpClient http, TcpListener listener, string origin)
+func checkStream(client.HttpClient http, TcpListener listener, string origin, bytes prefix, bytes suffix)
     auto request = xhttp.HttpRequest.open("GET", origin + "/chunks")
     auto received = Received()
     auto paused = sem(0, 1)
@@ -49,15 +49,16 @@ func checkStream(client.HttpClient http, TcpListener listener, string origin)
             return true
         end, func(client.HttpCallControl control, client.HttpResponseView head, client.HttpCallBodyView data) as bool
             assert head.status == c_ushort(200)
+            // TCP reads can split either write. Keep each borrowed chunk before returning.
+            auto copy = data.copy()
+            assert data.size == c_size(copy.length) and copy.length > 0
+            assert received.body.append(copy)
             received.calls += 1
             if received.calls == 1 then
-                assert data.size == c_size(3)
-                received.first = data.copy()
+                received.first = copy
                 received.escaped = data
                 assert control.pause()
                 assert control.paused and paused.post()
-            else
-                received.second = data.copy()
             end
             return true
         end)
@@ -75,10 +76,11 @@ func checkStream(client.HttpClient http, TcpListener listener, string origin)
         try
             sendSse(peer, b"HTTP/1.1 103 Early Hints\r\nLink: </style>; rel=preload\r\n\r\n")
             assert interim.waitTimeout(5000), "103 callback"
-            sendSse(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabc")
+            sendSse(peer, b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\n" + prefix)
             assert headers.waitTimeout(5000), "200 callback"
             assert paused.waitTimeout(5000) and kept.paused, "stream paused on first chunk"
-            sendSse(peer, b"def")
+            assert received.calls == 1 and received.first.length <= prefix.length
+            sendSse(peer, suffix)
             assert not complete.tryWait()
             assert kept.resume()
             assert complete.waitTimeout(5000), "stream completion"
@@ -88,7 +90,8 @@ func checkStream(client.HttpClient http, TcpListener listener, string origin)
         assert kept.info().ResponseBodyBytes == uint64(6)
         kept.raiseCause()
         assert not kept.cancel(), "finished Call rejects cancellation as a normal false result"
-        assert received.calls == 2 and received.first == b"abc" and received.second == b"def"
+        assert received.calls >= 2 and received.body.toBytes() == b"abcdef"
+        assert received.first.length > 0 and string.startsWith("abcdef", Buffer(received.first).text())
         auto response = responseSlot.take()
         if response == null then throw RuntimeError "missing completed response" end
         try
@@ -161,7 +164,9 @@ func main(...) as int
     auto http = client.HttpClient.open(engine)
     try
         string origin = "http://127.0.0.1:" + string(listener.localAddress().port)
-        checkStream(http, listener, origin)
+        checkStream(http, listener, origin, b"a", b"bcdef")
+        checkStream(http, listener, origin, b"abc", b"def")
+        checkStream(http, listener, origin, b"abcde", b"f")
         checkOccupiedSlot(http, listener, origin)
         retire(http)
     finally
