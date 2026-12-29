@@ -14,6 +14,16 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MongoDB 数据库目录访问
+
+[MongoDB 2.64.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-catalog-visits-20261228.json)覆盖 224 个主程序，含 66 个范例。静态检查、JIT 和独立 AOT 均通过。[容量检查](../lib/bindings/mongodb/examples/catalog_budget.xl)在磁盘占用超过 64 MiB 时停止访问，不输出数据库名。
+
+首次运行时，验收脚本只接受固定标题，误拒了带剩余字节数的输出。修正后用原候选包重跑全套用例，分别核对两种运行方式的完整输出和数值范围，并比较是否超出预算。复测记录有两处源码摘要指向后续工作区。用 2.64.0 冻结源码重新编译的两个原生程序均与实际运行程序逐字节相同，报告保留了这次核对的证据。
+
+临时本机实例验证了提前停止、保留快照、回调异常后重试和关闭连接后的读取。原生程序在两个优化级别下对照客户端、连接池、枚举及数组接口。6 个旧名称仍列入待核事项，直接导入与内联证据数未变。Linux 运行仍待验证。
+
+[第 165 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-165.json)完成两轮静态检查，共 493 个范例。15 个库的 303 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,447 项，含 485 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 164 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 ImGui 拖动数值与区间
 
 [ImGui 2.37.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-drag-components-20261228.json)覆盖 153 个主程序，含 42 个范例。静态检查、JIT 和独立 AOT 均通过。[纸箱称重](../lib/bindings/imgui/examples/weight_window.xl)拖动区间下限到 480 克，按 480 至 530 克复核 5 箱，3 箱合格。
