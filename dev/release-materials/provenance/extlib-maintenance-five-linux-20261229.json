@@ -1,0 +1,199 @@
+{
+  "date": "2026-12-29",
+  "platform": "linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "system": {
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/system-linux",
+    "manifest": "ea8311d66b4d1ffed9c5f7b5f59aef9bb6f097f78601788181c91ea98565ad19",
+    "verifier": "5877741753ceaf27d39ec7fb99f839a66312d06bf6bb08eaa244d34eaae8958a",
+    "inputs": 738,
+    "initrd": "7d99421f92e25ca2a5f2aee66a2c72ebcc90839653da0053141686e49dd19176",
+    "log": "1483c4c3726c29eecdb4b25a5c10ac485e3ba0e491915c30e0e5881ddf9ec1da",
+    "start": "2026-12-29 12:10:11.799275",
+    "end": "2026-12-29 13:47:21.451942",
+    "guestExit": 0,
+    "launcher": "bd78323d48be43b914aae7dfc19be97a7f877aca62d4a0cd31491fef699450e1",
+    "finalPinned": 738,
+    "binaries": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "packages": {
+      "sysinfo": {
+        "prior": {
+          "date": "2026-12-29",
+          "platform": "win_x64",
+          "provenance": "dev/release-materials/provenance/extlib-maintenance-sysinfo-meminfo-20261229.json",
+          "provenanceSha256": "dd4b639ac70bd59abb178383f904d8135420c7b0080b0876b1c7aaa07cd8ed81",
+          "installedCompilerUpdated": false,
+          "externalPublishPerformed": false
+        },
+        "package": "1c0747555beb7dcf769040ed699083b2d5de78c1416a9f3a32eff598e90350cb",
+        "gate": "sysinfo Linux C ASan/UBSan, eleven ABI prototypes, XLang JIT/AOT and parity gate: PASS",
+        "report": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061",
+        "lessons": [
+          "examples/learn/extlibs/sysinfo/01_measure_memory_capacity.xl"
+        ]
+      },
+      "procps": {
+        "prior": {
+          "date": "2026-12-29",
+          "platform": "win_x64",
+          "provenance": "dev/release-materials/provenance/extlib-maintenance-procps-statm-20261229.json",
+          "provenanceSha256": "6bcad3124af3923e30e2ff2372f37e1efadfca885d0f7667710202032454d93f",
+          "installedCompilerUpdated": false,
+          "externalPublishPerformed": false
+        },
+        "package": "80cc9a42bb8153283cf67a96987ccfb49d2356f21dd69bbdac03f2a0c2857eaa",
+        "gate": "procps Linux C ASan/UBSan, XLang parity and bilingual AOT gate: PASS",
+        "report": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061",
+        "lessons": [
+          "examples/learn/extlibs/procps/01_find_current_process.xl",
+          "examples/learn/extlibs/procps/02_handle_unavailable_process_memory.xl"
+        ]
+      },
+      "totp": {
+        "prior": {
+          "date": "2026-12-29",
+          "platform": "win_x64",
+          "provenance": "dev/release-materials/provenance/extlib-maintenance-totp-guard-20261229.json",
+          "provenanceSha256": "7837649608ee91e9200f7f4221e5980996c18078714a1c05f95eaedfc9f4dd19",
+          "installedCompilerUpdated": false,
+          "externalPublishPerformed": false
+        },
+        "package": "d10bd517a91b482ec836a4b3b507a9083854cd6a16573c11304b3d506ef7355e",
+        "gate": "totp Linux C ASan/UBSan and XLang parity gate: PASS",
+        "report": "19eaf43821a7660ec323a87c8457bf74823beb296c39f5e01aa8a683aa50f061",
+        "lessons": [
+          "examples/learn/extlibs/totp/01_check_a_public_totp_test_vector.xl",
+          "examples/learn/extlibs/totp/02_compare_codes_across_a_step_boundary.xl",
+          "examples/learn/extlibs/totp/03_compare_strict_and_one_step_verification.xl"
+        ]
+      }
+    },
+    "outputs": "b9539766b20394488aab60af3a2dbbb765d3bae699db4e73194701d9c39e9270"
+  },
+  "ical": {
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/calendar-runtime/linux",
+    "manifest": "db48e5a218b9b49ea3c1cb54233a7261060b2d45763b5a53876783cf78b4711c",
+    "verifier": "9d604c9e5bc42d6d7adcb1073d836960f04fe698b203d59c0e69adccc3c5dd6b",
+    "inputs": 718,
+    "initrd": "a13c86642d31285d1a01ccaffa048f92ee5d3463599cc2316734c81a6d7714c0",
+    "log": "749230086d793694aa79c0d564b9e6eab9832b4c94d1daf0ea5d1aaf88f5e551",
+    "start": "2026-12-29 11:51:03.125901",
+    "end": "2026-12-29 13:39:01.953002",
+    "guestExit": 0,
+    "launcher": "048dd166377d5ca423df895c830fc4de48e1fdbb78dfc6db515cfb3dc5af809c",
+    "finalPinned": 718,
+    "binaries": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "package": "a63db2038e4ed5b95ada9b6b8ddee6070d77012b9f9820fd06cece51f02e7b15",
+    "gate": "ical Linux C ASan/UBSan, XLang and wire gate: PASS",
+    "phases": 78,
+    "report": "74eec5693166dac66be35c227d7e0e08ba3eb1826972970d5d13e81476fd2f48",
+    "prior": {
+      "date": "2026-12-29",
+      "platform": "win_x64",
+      "provenance": "dev/release-materials/provenance/extlib-maintenance-ical-test-runtime-20261229.json",
+      "provenanceSha256": "148d9da3067eb9a1df3aa7bb303e32aafcfab4a0abcf3eef160216d78b851d57",
+      "installedCompilerUpdated": false,
+      "externalPublishPerformed": false
+    },
+    "lessonReferences": {
+      "date": "2026-12-29",
+      "platform": "win_x64",
+      "provenance": "dev/release-materials/provenance/extlib-maintenance-ical-vcard-cr-20261229.json",
+      "provenanceSha256": "8a0ae7f0032619ea59f976434b72f0d869759eda216be1fd9e8cb6925cf6ee77",
+      "installedCompilerUpdated": false,
+      "externalPublishPerformed": false
+    },
+    "lessons": [
+      "examples/learn/extlibs/ical/01_read_folded_summary.xl",
+      "examples/learn/extlibs/ical/02_build_event.xl",
+      "examples/learn/extlibs/ical/03_round_trip_text_escapes.xl",
+      "examples/learn/extlibs/ical/04_check_utf8_line_folding.xl",
+      "examples/learn/extlibs/ical/05_build_an_all_day_event.xl",
+      "examples/learn/extlibs/ical/06_read_a_time_zone_identifier.xl",
+      "examples/learn/extlibs/ical/07_build_a_task_with_a_due_date.xl",
+      "examples/learn/extlibs/ical/08_preserve_a_recurrence_rule.xl",
+      "examples/learn/extlibs/ical/09_read_categories_as_text.xl",
+      "examples/learn/extlibs/ical/10_read_repeated_category_properties.xl",
+      "examples/learn/extlibs/ical/11_keep_an_alarm_separate_from_its_event.xl",
+      "examples/learn/extlibs/ical/12_detect_a_mismatched_component_end.xl",
+      "examples/learn/extlibs/ical/13_supply_a_missing_start_before_export.xl",
+      "examples/learn/extlibs/ical/14_use_the_exact_date_parameter_key.xl",
+      "examples/learn/extlibs/ical/15_list_events_starting_on_a_day.xl",
+      "examples/learn/extlibs/ical/16_save_and_reload_a_calendar_file.xl"
+    ],
+    "outputs": "c09ca1c0797586b239f6a1da0e521caacb73935114d691f9986fa43372c0243d",
+    "checks": [
+      "ical UTF8 folding: 147 valid, 140 invalid, 236 OOM PASS",
+      "ical wire and C/XLang parity: PASS"
+    ]
+  },
+  "sitemap": {
+    "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/sitemap-runtime/linux",
+    "manifest": "3daaebc2d27662945b271309a3c43e6f4aade89201be00e2ed419a1720f93b03",
+    "verifier": "5a918a059c8f121e8e2e3c790947615ef448bf28634d415641b9b8a5f3141c7c",
+    "inputs": 765,
+    "initrd": "2926b6da51f606db2541be4a5d614b4e4dc88d89d41b67338805b2e1515dec6e",
+    "log": "1fdce583dcf9024c92891946168734564c22b1ba905b05a258634499eae78e89",
+    "start": "2026-12-29 13:07:53.574301",
+    "end": "2026-12-29 13:47:44.763681",
+    "guestExit": 0,
+    "launcher": "1f15e896b6268a11d3f188058972e988d3487c33c68e40fcd0be7ff493d7458e",
+    "finalPinned": 765,
+    "binaries": {
+      "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+      "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+      "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+    },
+    "package": "db182cb545544d76934035cd3dc8ab71e0906853309413608c500c22768bbcfa",
+    "gate": "sitemap Linux C ASan/UBSan, XLang and AOT gate: PASS",
+    "phases": 74,
+    "report": "696e1ce7149e82470754f1a2b19c48e181ffac6820323fa86fc2cac13dc3a0e7",
+    "prior": {
+      "date": "2026-12-29",
+      "platform": "win_x64",
+      "provenance": "dev/release-materials/provenance/extlib-maintenance-sitemap-test-runtime-20261229.json",
+      "provenanceSha256": "d26bd34448b855e36cc3baa6b2fe4aa0c16797fb965e0be578159196a7500682",
+      "installedCompilerUpdated": false,
+      "externalPublishPerformed": false
+    },
+    "lessonReferences": {
+      "date": "2026-12-29",
+      "platform": "win_x64",
+      "provenance": "dev/release-materials/provenance/extlib-maintenance-sitemap-fields-20261229.json",
+      "provenanceSha256": "106041565bc8023f35997818af388b93ad763908d17436b0cddf383ce293035d",
+      "installedCompilerUpdated": false,
+      "externalPublishPerformed": false
+    },
+    "lessons": [
+      "examples/learn/extlibs/sitemap/01_round_trip_page_url.xl",
+      "examples/learn/extlibs/sitemap/02_index_two_sitemaps.xl",
+      "examples/learn/extlibs/sitemap/03_compare_robots_rules.xl",
+      "examples/learn/extlibs/sitemap/04_round_trip_optional_page_metadata.xl",
+      "examples/learn/extlibs/sitemap/05_select_the_parser_for_the_document_root.xl",
+      "examples/learn/extlibs/sitemap/06_check_the_namespace_of_a_page_address.xl",
+      "examples/learn/extlibs/sitemap/07_choose_the_exact_robots_agent_group.xl",
+      "examples/learn/extlibs/sitemap/08_anchor_a_robots_rule_at_the_end.xl",
+      "examples/learn/extlibs/sitemap/09_allow_a_robots_path_when_rules_tie.xl",
+      "examples/learn/extlibs/sitemap/10_read_sitemap_declarations_from_robots.xl",
+      "examples/learn/extlibs/sitemap/11_require_an_address_when_building.xl",
+      "examples/learn/extlibs/sitemap/12_build_a_sitemap_from_xml_events.xl"
+    ],
+    "outputs": "3f3a300b2617a50df37f4810edfd80a93bfe9e624ade293946cf8a54a7ff4041",
+    "checks": [
+      "robots newlines: 40 cases, 162 real OOM, 0 failures",
+      "sitemap XML external gate: PASS"
+    ]
+  },
+  "environment": "Offline Linux x64 under QEMU with TCG. Longer subprocess timeouts, guest utilities and progress logging as recorded in each verifier. No Linux install or compiler updates.",
+  "checks": "All five scripts cleaned their work directories on a deliberate compiler failure, then passed normal gates. Each tutorial ran in JIT mode and as a separate binary and matched the prior expected output. Guest input checks repeated after the gates and tutorials. Temporary images reclaimed.",
+  "limits": "Results cover the recorded guest SDK and package digests. No production system or external accounts were used."
+}
