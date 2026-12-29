@@ -84,6 +84,14 @@ class Driver
         assert report["ok"]==true and report["sources"]==4
         var baseline = json.parse(self.call(["stats",self.spec]))
         assert baseline["files"].length==4 and baseline["lines"]>=baseline["nonblank"]
+        var ok = json.parse(self.call(["budget",self.spec,string(int(baseline["nonblank"]))]))
+        assert ok["checked"]==4 and ok["over"].length==0
+        var tooLong = json.parse(self.call(["budget",self.spec,"1"],1))
+        assert tooLong["limit"]==1 and tooLong["over"].length>0
+        for row in tooLong["over"]
+            assert row["nonblank"]>1
+        end
+        self.call(["budget",self.spec,"0"],2)
         string moduleDir = path.join(self.root,"分组")
         assert dir.create(moduleDir)
         string unit = path.join(moduleDir,"bridge.c")
@@ -92,6 +100,7 @@ class Driver
         assert dir.create(scratch)
         assert file.writeText(path.join(scratch,"generated.xl"),"")
         self.call(["stats",self.spec],2)
+        self.call(["budget",self.spec,"100"],2)
         var data = json.parse(initial)
         data["ide"]["files"].append({"path":"分组/bridge.c","id":"bridge","kind":"c"})
         assert file.writeText(self.spec,json.stringify(data))

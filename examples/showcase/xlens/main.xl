@@ -9,6 +9,7 @@ func usage()
     println("  xlens info PROJECT.xlp                检查入口和 IDE 登记文件")
     println("  xlens add PROJECT.xlp UNIT            登记或新建 UNIT.xl，备份清单")
     println("  xlens compare OLD.xlp NEW.xlp         比较两个工程的登记源码和清单")
+    println("  xlens budget PROJECT.xlp LIMIT        检查各个源码文件的非空行数上限")
     println("  xlens stats PROJECT.xlp               统计已登记的 xlang 与 C 源码行数")
     println("  xlens inventory PROJECT.xlp           核对磁盘源码与 IDE 登记，输出 JSON")
     println("  xlens batch PROJECT.xlp [...]         逐项检查工程和登记路径，输出 JSON")
@@ -73,6 +74,18 @@ func dispatch(array<string> args) as int
     if command == "compare" and count == 3 then
         auto other = projects.Project(args[2])
         println(json.stringify(projects.compare(p,other)))
+        return 0
+    end
+    if command == "budget" and count == 3 then
+        int limit = int.parse(args[2])
+        if limit<1 or string(limit)!=args[2] then throw ValueError "上限必须为正整数" end
+        var data = p.stats()
+        var over = []
+        for row in data["files"]
+            if row["nonblank"]>limit then over.append(row) end
+        end
+        println(json.stringify({"limit":limit,"checked":data["files"].length,"over":over}))
+        if over.length>0 then return 1 end
         return 0
     end
     if command == "stats" and count == 2 then

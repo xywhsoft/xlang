@@ -111,3 +111,7 @@ SDK 0.8.0 将直接传给 xlcAddSourceFile 的 .xlp 解析成表达式，因此�
 ## 第五期 · 比较两份工程
 
 运行 xlens compare 旧版/project.xlp 新版/project.xlp，查看 added、removed、changed 以及未变化的文件数 unchanged。两边清单必须通过 inventory，未登记的文件不会被误报成已删除。相对路径统一用 /，Windows 忽略路径大小写，按原始字节的 SHA-256 比较每个不超过 8 MiB 的 .xl、.c 文件。manifestChanged 单独比较解码后的清单文本；未比较外部依赖或资源文件。
+
+## 第六期 · 单文件行数上限
+
+`xlens budget PROJECT.xlp 300` 遍历清单里的 xlang 和 C 文件，输出 `checked`、`limit` 和超限文件 `over`。空行和纯空白不计，注释计入非空行。全部达标返回 0，超限返回 1，参数非法或工程登记不完整返回 2。可用于持续集成中的代码评审提示。
