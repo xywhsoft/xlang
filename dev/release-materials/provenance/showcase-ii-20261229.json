@@ -1,0 +1,265 @@
+{
+  "scope": "examples/showcase phase II, Windows x64",
+  "summary": "Aggregate of passing workflows after a scoped rebuild. The unmodified full run failed at the Android compilation time limit.",
+  "projectsPassed": 11,
+  "stepsPassed": 34,
+  "checks": "All listed steps exited 0 with all expected markers. Project inputs, verify.py, SDK executables and demo2 dependencies matched at final review.",
+  "inputHash": "SHA-256 of the UTF-8 JSON output of verify.snapshot(name), sorted keys, ensure_ascii=False, separators=(',',':').",
+  "rawReports": {
+    "full": {
+      "file": "xlang-showcase-4b94ed2c72b04ce2956f3079d0c723db.json",
+      "sha256": "78dd86871a0b11e15c84ecf86093d19db92c9348efb2d6a7e03992b262fb9865",
+      "passed": false,
+      "ledgerSteps": 3,
+      "completedUtc": "2026-12-29T08:09:39+00:00"
+    },
+    "ledgerRetry": {
+      "file": "xlang-showcase-6a53448302244393b489ce1dd13b316d.json",
+      "sha256": "1515a589902d66757988204a46807216307306a5727b9564b93a8acc2a565e83",
+      "passed": false,
+      "ledgerSteps": 3,
+      "completedUtc": "2026-12-29T07:49:10+00:00"
+    },
+    "ledgerAfterFix": {
+      "file": "xlang-showcase-f3f186939dd14a1f8be768243f9c475b.json",
+      "sha256": "aba885ba40615f2719738923facd911ef04b2e35330a468e8689ad16f0da479c",
+      "passed": true,
+      "ledgerSteps": 6,
+      "completedUtc": "2026-12-29T08:08:16+00:00"
+    }
+  },
+  "sdkSha256": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6",
+    "xlangs.exe": "60662dfcdf64094693e4a46f0fa19000788e1229cbfad8fc2cd8a2aaf1e718e1"
+  },
+  "verifyPySha256": "2f9034e041c142b86b9375f0b7421e42bd888798fb768c3eb5b367c82df3b1e8",
+  "packagerSha256": "4a9b1b45e20d70e7236118538f8050754918361566a44a121bcaaf41b77c7791",
+  "demo2Inputs": 14,
+  "androidDeviceTested": false,
+  "androidDebugApkSha256": "7a34852ef254382ea67b40485cb72598be4ba77cc3d93b0b40f529cf986fc113",
+  "constraints": [
+    "The first full run hit the bundled 600 s compile timeout. A retry failed during cleanup of a busy object file. Both scratch trees were removed.",
+    "The final ledger run used tools/build_android_apk.py with a 1800 s xl build limit. Only ledger.ps1 and README.md changed within the app.",
+    "The assistant used a loopback model fixture and an actual local MCP tool. Browser workflows used Chrome. No external business transactions were made.",
+    "Circuit uses the local demo2 sources in circuit/tested-inputs.json. Windows desktop UI checks include offscreen rendering."
+  ],
+  "additionalTests": {
+    "tools/test_eco_android.py": 3
+  },
+  "projects": {
+    "dbdesk": {
+      "run": "full",
+      "inputCount": 6,
+      "inputsSha256": "b2797f46b022e15790446c2cbe2e9c46fb2fef08a5f60ed0c8ed39773b913ebe",
+      "steps": [
+        {
+          "name": "SQLite and CSV",
+          "seconds": 5.46
+        },
+        {
+          "name": "XUI transaction preview",
+          "seconds": 53.18
+        }
+      ]
+    },
+    "journal": {
+      "run": "full",
+      "inputCount": 15,
+      "inputsSha256": "0037880e06545d7685a02d1f5be6332fc2334aa6f2b6636d4c6c99efe3560ee4",
+      "steps": [
+        {
+          "name": "Article editions",
+          "seconds": 40.62
+        },
+        {
+          "name": "Four HTTP sessions",
+          "seconds": 102.55
+        },
+        {
+          "name": "Chrome publication workflow",
+          "seconds": 111.41
+        }
+      ]
+    },
+    "assistant": {
+      "run": "full",
+      "inputCount": 13,
+      "inputsSha256": "d92ae800569a4c93be53cbfd86ac861cc405a1649264353b3f568fa509ada5fb",
+      "steps": [
+        {
+          "name": "Knowledge, MCP, streaming and XUI",
+          "seconds": 80.37
+        }
+      ]
+    },
+    "office": {
+      "run": "full",
+      "inputCount": 14,
+      "inputsSha256": "6aa6a28103a3904647e46ded7d87f1025d77e50cb42288bfa5e489a52ad3d3f2",
+      "steps": [
+        {
+          "name": "Excel, PDF, OCR, Chrome and offline fallback",
+          "seconds": 837.67
+        }
+      ]
+    },
+    "ledger": {
+      "run": "ledgerAfterFix",
+      "inputCount": 12,
+      "inputsSha256": "9eac14fd20b94076095392e169b3039a0f00ffaef38f82d51b4e6667931154e8",
+      "steps": [
+        {
+          "name": "SQLite sync and responsive UI",
+          "seconds": 189.77
+        },
+        {
+          "name": "Isolated clipboard",
+          "seconds": 143.44
+        },
+        {
+          "name": "Build ARM64 APK",
+          "seconds": 747.35
+        },
+        {
+          "name": "Android v2 and v3",
+          "seconds": 2.1
+        },
+        {
+          "name": "Android 16 KiB alignment",
+          "seconds": 0.94
+        },
+        {
+          "name": "Native activity",
+          "seconds": 0.71
+        }
+      ]
+    },
+    "circuit": {
+      "run": "full",
+      "inputCount": 14,
+      "inputsSha256": "df99beeb6c43f6e18c2366e057d97bf8c7071420a3f1adf38fe91106a69bc466",
+      "steps": [
+        {
+          "name": "Board, cross-process restore and five views",
+          "seconds": 1092.86
+        }
+      ]
+    },
+    "tidepost": {
+      "run": "full",
+      "inputCount": 16,
+      "inputsSha256": "5e1e3bb9dfd649f57e341aaef585655703240ce10aa72e83140300e4a6d514b0",
+      "steps": [
+        {
+          "name": "Eight routes, mod, rollback and nine views",
+          "seconds": 906.85
+        }
+      ]
+    },
+    "xlens": {
+      "run": "full",
+      "inputCount": 12,
+      "inputsSha256": "eee3e29d74a5f440d0ba53d7ce3017e58ecf83a95a9d0cfc808010533ec4adec",
+      "steps": [
+        {
+          "name": "Compile CLI",
+          "seconds": 9.96
+        },
+        {
+          "name": "Read dbdesk manifest",
+          "seconds": 0.71
+        },
+        {
+          "name": "Read journal manifest",
+          "seconds": 0.51
+        },
+        {
+          "name": "Read assistant manifest",
+          "seconds": 0.98
+        },
+        {
+          "name": "Read office manifest",
+          "seconds": 0.82
+        },
+        {
+          "name": "Read ledger manifest",
+          "seconds": 0.67
+        },
+        {
+          "name": "Read circuit manifest",
+          "seconds": 0.77
+        },
+        {
+          "name": "Read tidepost manifest",
+          "seconds": 0.83
+        },
+        {
+          "name": "Read xlens manifest",
+          "seconds": 0.75
+        },
+        {
+          "name": "Read board manifest",
+          "seconds": 0.86
+        },
+        {
+          "name": "Read photodesk manifest",
+          "seconds": 0.99
+        },
+        {
+          "name": "Read press manifest",
+          "seconds": 0.73
+        },
+        {
+          "name": "Project, compiler, LSP and plugin",
+          "seconds": 89.33
+        }
+      ]
+    },
+    "board": {
+      "run": "full",
+      "inputCount": 7,
+      "inputsSha256": "b709bc0b1b0f20f9ed50c1e74952b9f32a1a848cf6e78e957c8ebd95a704fd1c",
+      "steps": [
+        {
+          "name": "Board revisions and storage",
+          "seconds": 5.7
+        },
+        {
+          "name": "Two WebSocket clients and stale edits",
+          "seconds": 79.31
+        }
+      ]
+    },
+    "photodesk": {
+      "run": "full",
+      "inputCount": 8,
+      "inputsSha256": "e8206b25615d408339d7bb1c40cbc42944172270e258d2eb1ecfc6176ce643e9",
+      "steps": [
+        {
+          "name": "Thumbnails, copies and visual matches",
+          "seconds": 6.5
+        },
+        {
+          "name": "Offline photo selection and original export",
+          "seconds": 47.06
+        }
+      ]
+    },
+    "press": {
+      "run": "full",
+      "inputCount": 8,
+      "inputsSha256": "c127fa746f0bd34b39df441db1e330c6b6e1311f6783b12cd2210d05e71d66d1",
+      "steps": [
+        {
+          "name": "Markdown references and diagnostics",
+          "seconds": 1.75
+        },
+        {
+          "name": "Portable manual, offline search and print",
+          "seconds": 48.36
+        }
+      ]
+    }
+  }
+}
