@@ -84,9 +84,11 @@ API int xl_mysql_replica_start(void *client, const char *name, unsigned position
     return mariadb_rpl_open(rpl) ? -5 : 0;
 }
 
+#include "mysql_replication_rows.inc"
+
 /* Take a fresh event for every read. Copy the common header before freeing
  * its arena, and inspect both error channels on a null result. */
-API int xl_mysql_replica_next(void *stream, unsigned *kind, unsigned *timestamp,
+API int xl_mysql_replica_read(void *stream, void *filter, unsigned *kind, unsigned *timestamp,
                               unsigned *server, unsigned *length, unsigned *position,
                               unsigned *flags, uint64_t *xid)
 {
@@ -95,6 +97,7 @@ API int xl_mysql_replica_next(void *stream, unsigned *kind, unsigned *timestamp,
         !position || !flags || !xid) return -1;
     *kind = *timestamp = *server = *length = *position = *flags = 0;
     *xid = 0;
+    xl_mysql_replica_clear(filter);
     MARIADB_RPL_EVENT *event = mariadb_rpl_fetch(rpl, NULL);
     if (!event) return mariadb_rpl_errno(rpl) || mysql_errno(rpl->mysql) ? -1 : 0;
     *kind = event->event_type;
@@ -104,8 +107,16 @@ API int xl_mysql_replica_next(void *stream, unsigned *kind, unsigned *timestamp,
     *position = event->next_event_pos;
     *flags = event->flags;
     if (event->event_type == XID_EVENT) *xid = event->event.xid.transaction_nr;
-    mariadb_free_rpl_event(event);
-    return 1;
+    int accepted = filter ? mysql_binlog_accept(filter, rpl, event) : 0;
+    if (accepted <= 0) mariadb_free_rpl_event(event);
+    return accepted < 0 ? accepted : 1;
+}
+
+API int xl_mysql_replica_next(void *stream, unsigned *kind, unsigned *timestamp,
+                              unsigned *server, unsigned *length, unsigned *position,
+                              unsigned *flags, uint64_t *xid)
+{
+    return xl_mysql_replica_read(stream, NULL, kind, timestamp, server, length, position, flags, xid);
 }
 
 static uint32_t binlog_le32(const unsigned char *p)

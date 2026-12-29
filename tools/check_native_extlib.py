@@ -933,6 +933,13 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/binlog_changes.xl' in metadata['coverage']['tests'] and os.environ.get('XLANG_MYSQL_BINLOG_ROWS') == '1':
+            if not os.environ.get('XLANG_MYSQL_BINLOG_FILE') or not os.environ.get('XLANG_MYSQL_REPLICA_ID'):
+                parser.error('The row fixture needs a binlog filename and replica ID')
+            cases.update({'test/binlog_table.xl': 'MySQL binlog exact table selection ok',
+                          'test/binlog_changes.xl': 'MySQL binlog insert, update and delete images ok',
+                          'test/binlog_changes_failure.xl': 'MySQL binlog unsupported table closes stream ok',
+                          'examples/shipment_changes.xl': 'Shipment changes 4 net units 4'})
         if 'test/binlog_idle.xl' in metadata['coverage']['tests']:
             cases['test/binlog_idle.xl'] = 'MySQL binlog preflight preserves SQL handles ok'
             if os.environ.get('XLANG_MYSQL_BINLOG_FILE'):
@@ -2104,6 +2111,8 @@ def main():
         if 'test/weight_reload.xl' in cases:
             test_fixtures.extend(package / 'test' / name for name in
                                  ('bad-start.hmm', 'bad-transition.hmm', 'bad-emission.hmm'))
+    if args.name == 'mysql' and 'test/binlog_changes.xl' in cases:
+        test_fixtures.append(package / 'test/binlog_rows.sql')
     if args.name == 'mysql' and 'test/procedures.xl' in cases:
         test_fixtures.append(package / 'test/procedures.sql')
     if args.name == 'postgresql' and 'test/credentials.xl' in cases:

@@ -7,6 +7,12 @@ extern "xl_mysql_replica_errno" @header("mysql_binding_abi.h") @no_raise func _r
 extern "xl_mysql_replica_error" @no_raise func _replicaError(point handle) as string
 extern "xl_mysql_replica_ready" @header("mysql_binding_abi.h") @no_raise func _replicaReady(point session) as c_int
 extern "xl_mysql_replica_start" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,5) func _replicaStart(point client, string name, c_uint position, c_uint replica, c_uint flags) as (c_int,point)
+extern "xl_mysql_replica_filter" @header("mysql_binding_abi.h") @no_raise func _replicaFilter(string database, string table) as point
+extern "xl_mysql_replica_clear" @header("mysql_binding_abi.h") @no_raise func _replicaClear(point filter)
+extern "xl_mysql_replica_dispose" @header("mysql_binding_abi.h") @no_raise func _replicaDispose(point filter)
+extern "xl_mysql_replica_read" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3,4,5,6,7,8) func _replicaRead(point handle, point filter) as (c_int,c_uint,c_uint,c_uint,c_uint,c_uint,c_uint,uint64)
+extern "xl_mysql_replica_image" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,1,2) func _replicaImage(point filter) as (c_int,c_uint,uint64)
+extern "xl_mysql_replica_value" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,2,3,4,5,6,7) func _replicaValue(point filter, c_uint column) as (c_int,c_uint,uint64,int64,c_double,point,c_size)
 extern "xl_mysql_replica_next" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,1,2,3,4,5,6,7) func _replicaNext(point handle) as (c_int,c_uint,c_uint,c_uint,c_uint,c_uint,c_uint,uint64)
 extern "xl_mysql_binlog_verify" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,4) func _binlogVerify(bytes data, c_size offset, c_int policy) as (c_int,c_uint)
 extern "xl_mysql_binlog_header" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,3,4,5,6,7,8) func _binlogHeader(bytes data, c_size offset) as (c_int,c_uint,c_uint,c_uint,c_uint,c_uint,uint64)
@@ -56,9 +62,76 @@ export class ReplicationCheckpoint
     end
 end
 
+export class ReplicationCell
+    int typeCode
+    bool isNull
+    int64 integer
+    uint64 positive
+    c_double real
+    bytes data = b""
+end
+
+export class ReplicationRow
+    array<ReplicationCell> cells = []
+end
+
+export class ReplicationChange
+    uint64 tableId
+    string operation
+    ReplicationRow? before
+    ReplicationRow? after
+end
+
+func _readBinlogImage(point filter, c_uint count) as ReplicationRow
+    auto row = ReplicationRow()
+    int column = 0
+    while column < int(count)
+        auto cell = ReplicationCell()
+        auto status, code, bits, number, real, data, size = _replicaValue(filter, c_uint(column))
+        if status < 0 then throw RuntimeError "Cannot copy a MySQL binlog field" end
+        if data != null then cell.data = cbytes.take(data, int(size), _free) end
+        cell.typeCode = int(code)
+        cell.isNull = status == 0
+        cell.positive = bits
+        cell.integer = number
+        cell.real = real
+        row.cells.push(cell)
+        column += 1
+    end
+    return row
+end
+
+func _readBinlogChanges(point filter) as array<ReplicationChange>
+    array<ReplicationChange> changes = []
+    while true
+        auto action, columns, id = _replicaImage(filter)
+        if action == 0 then break end
+        auto change = ReplicationChange()
+        change.tableId = id
+        if action == 1 then
+            change.operation = "insert"
+            change.after = _readBinlogImage(filter, columns)
+        else
+            change.before = _readBinlogImage(filter, columns)
+            if action == 2 then
+                change.operation = "update"
+                auto nextAction, nextCount, nextId = _replicaImage(filter)
+                if nextAction != action or nextCount != columns or nextId != id then throw RuntimeError "Incomplete binlog update" end
+                change.after = _readBinlogImage(filter, columns)
+            else
+                if action != 3 then throw RuntimeError "Unexpected binlog change" end
+                change.operation = "delete"
+            end
+        end
+        changes.push(change)
+    end
+    return changes
+end
+
 // An owned copy of a server event header. Protocol positions need not
 // advance for synthesized events. They are not offsets into a local file.
 export class ReplicationEvent
+    array<ReplicationChange> changes = []
     int kind
     int timestamp
     int serverId
@@ -71,10 +144,18 @@ end
 export class BinlogStream
     private point connection
     private point stream
+    private point filter
     private bool finished
     private bool closed
 
-    create(_Session session, ReplicationCheckpoint checkpoint)
+    create(_Session session, ReplicationCheckpoint checkpoint, string database="", string table="")
+        // The header-only path never acquires a filter. Initialize all handles
+        // before validation so a rejected constructor can also release safely.
+        self.connection = null
+        self.stream = null
+        self.filter = null
+        self.closed = false
+        self.finished = false
         // Fields are public. Revalidate them before narrowing or taking ownership.
         _text(checkpoint.filename)
         if checkpoint.filename == "" or string.byteLen(checkpoint.filename) > 512 then throw ValueError "Invalid replication filename" end
@@ -83,6 +164,15 @@ export class BinlogStream
         if checkpoint.flags < 0 or checkpoint.flags > 3 or checkpoint.semiSync then throw ValueError "Expected a non-blocking binlog without semi-sync" end
         point conn = session.checked()
         if session.readingLocal or _replicaReady(conn) != 0 then throw RuntimeError "Binlog needs an idle connection in autocommit mode without statements" end
+        if database != "" or table != "" then
+            _text(database)
+            _text(table)
+            if database == "" or table == "" or string.byteLen(database) > 256 or string.byteLen(table) > 256 then
+                throw ValueError "Specify both binlog database and table names, up to 256 bytes each"
+            end
+            self.filter = _replicaFilter(database, table)
+            if self.filter == null then throw RuntimeError "Cannot allocate a MySQL binlog table filter" end
+        end
         session.handle = null
         self.connection = conn
         bool opened = false
@@ -112,6 +202,8 @@ export class BinlogStream
         point conn = self.connection
         self.stream = null
         self.connection = null
+        _replicaDispose(self.filter)
+        self.filter = null
         _replicaClose(handle)
         _close(conn)
     end
@@ -129,9 +221,10 @@ export class BinlogStream
         if self.closed then throw RuntimeError "Binlog stream is closed" end
         if self.finished then return null end
         auto event = ReplicationEvent()
-        auto status, kind, timestamp, server, length, position, flags, xid = _replicaNext(self.stream)
+        auto status, kind, timestamp, server, length, position, flags, xid = _replicaRead(self.stream, self.filter)
         if status < 0 then
             try
+                if status == -2 then throw RuntimeError "Expected a supported table map with full binlog row images" end
                 throw RuntimeError self.failure("read", int(status))
             finally
                 self.close()
@@ -149,6 +242,16 @@ export class BinlogStream
         event.nextPosition = int(position)
         event.flags = int(flags)
         event.transactionId = xid
+        if self.filter != null then
+            try
+                event.changes = _readBinlogChanges(self.filter)
+            catch error
+                self.close()
+                throw
+            finally
+                _replicaClear(self.filter)
+            end
+        end
         return event
     end
 end

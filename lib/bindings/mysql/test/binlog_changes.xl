@@ -1,0 +1,53 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto checkpoint = mysql.ReplicationCheckpoint(env.get("XLANG_MYSQL_BINLOG_FILE") ?? "", 4, 818)
+    auto db = connectDb()
+    auto stream = db.openBinlog(checkpoint, "xl_shipments", "dispatch")
+    array<mysql.ReplicationChange> changes = []
+    try
+        while true
+            auto event = stream.next()
+            if event == null then break end
+            for change in event.changes
+                changes.push(change)
+            end
+        end
+        assert stream.next() == null
+    finally
+        stream.close()
+    end
+    assert changes.length == 4
+    auto first = changes[0]
+    assert first.operation == "insert" and first.before == null
+    auto add = first.after
+    if add == null then throw RuntimeError "Missing insert image" end
+    assert add.cells.length == 8
+    assert add.cells[0].typeCode == mysql.MYSQL_TYPE_LONG and add.cells[0].integer == int64(11)
+    assert not add.cells[2].isNull and add.cells[2].data == b"A\0B"
+    assert add.cells[3].real == 9.25 and add.cells[4].real == 0.5
+    assert add.cells[5].integer == int64(-3) and add.cells[5].positive == uint64(16777213)
+    assert add.cells[6].integer == int64(-7) and add.cells[6].positive == uint64(249)
+    assert add.cells[7].integer == int64(-1) and add.cells[7].positive > uint64(19)
+    auto second = changes[1].after
+    assert second != null and second.cells[2].isNull and second.cells[5].integer == int64(-2)
+    auto update = changes[2]
+    assert update.operation == "update" and update.tableId == first.tableId
+    auto old = update.before
+    auto fresh = update.after
+    if old == null then throw RuntimeError "Missing previous image" end
+    if fresh == null then throw RuntimeError "Missing new image" end
+    assert old.cells[1].integer == int64(3) and fresh.cells[1].integer == int64(4)
+    assert old.cells[2].data == b"A\0B" and fresh.cells[2].data == b"x\0y"
+    auto last = changes[3]
+    assert last.operation == "delete" and last.after == null
+    auto gone = last.before
+    assert gone != null and gone.cells[0].integer == int64(12) and gone.cells[2].isNull
+    println("MySQL binlog insert, update and delete images ok")
+end

@@ -26,6 +26,15 @@ const char *xl_mysql_replica_error(void *handle);
 int xl_mysql_replica_ready(void *connection);
 int xl_mysql_replica_start(void *client, const char *name, unsigned position,
                            unsigned replica, unsigned flags, void **out);
+void *xl_mysql_replica_filter(const char *database, const char *table);
+void xl_mysql_replica_clear(void *filter);
+void xl_mysql_replica_dispose(void *filter);
+int xl_mysql_replica_read(void *stream, void *filter, unsigned *kind, unsigned *timestamp,
+                          unsigned *server, unsigned *length, unsigned *position,
+                          unsigned *flags, uint64_t *xid);
+int xl_mysql_replica_image(void *filter, unsigned *columns, uint64_t *table_id);
+int xl_mysql_replica_value(void *filter, unsigned column, unsigned *type, uint64_t *bits,
+                           int64_t *number, double *real, void **data, size_t *size);
 int xl_mysql_replica_next(void *stream, unsigned *kind, unsigned *timestamp,
                           unsigned *server, unsigned *length, unsigned *position,
                           unsigned *flags, uint64_t *xid);

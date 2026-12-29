@@ -33,13 +33,16 @@ REPLICATION_OPTIONS = {
     'mariadb_rpl_optionsv': 'int (STDCALL *)(MARIADB_RPL *, enum mariadb_rpl_option, ...)',
     'mariadb_rpl_open': 'int (STDCALL *)(MARIADB_RPL *)',
     'mariadb_rpl_fetch': 'MARIADB_RPL_EVENT * (STDCALL *)(MARIADB_RPL *, MARIADB_RPL_EVENT *)',
+    'mariadb_rpl_extract_rows': ('MARIADB_RPL_ROW * (STDCALL *)(MARIADB_RPL *, MARIADB_RPL_EVENT *, '
+                                 'MARIADB_RPL_EVENT *)'),
     'mariadb_free_rpl_event': 'void (STDCALL *)(MARIADB_RPL_EVENT *)',
     'mariadb_rpl_get_optionsv': 'int (STDCALL *)(MARIADB_RPL *, enum mariadb_rpl_option, ...)',
 }
 
 
 def replication_exports(exports):
-    source = (MYSQL / 'native/mysql_binlog.inc').read_text(encoding='utf-8')
+    source = '\n'.join((MYSQL / 'native' / file).read_text(encoding='utf-8')
+                       for file in ('mysql_binlog.inc', 'mysql_replication_rows.inc'))
     calls = set(re.findall(r'\b(mariadb_(?:free_rpl_event|rpl_\w+))\s*\(', source))
     if calls != REPLICATION_OPTIONS.keys():
         raise ValueError(f'Unchecked replication references: {sorted(calls ^ REPLICATION_OPTIONS.keys())}')
@@ -98,6 +101,14 @@ def check(sdk, includes, compiler, target, catalog):
         'xl_mysql_replica_error': 'const char *(*)(void *)',
         'xl_mysql_replica_ready': 'int (*)(void *)',
         'xl_mysql_replica_start': 'int (*)(void *, const char *, unsigned, unsigned, unsigned, void **)',
+        'xl_mysql_replica_filter': 'void *(*)(const char *, const char *)',
+        'xl_mysql_replica_clear': 'void (*)(void *)',
+        'xl_mysql_replica_dispose': 'void (*)(void *)',
+        'xl_mysql_replica_read': ('int (*)(void *, void *, unsigned *, unsigned *, unsigned *, '
+                                  'unsigned *, unsigned *, unsigned *, uint64_t *)'),
+        'xl_mysql_replica_image': 'int (*)(void *, unsigned *, uint64_t *)',
+        'xl_mysql_replica_value': ('int (*)(void *, unsigned, unsigned *, uint64_t *, int64_t *, '
+                                   'double *, void **, size_t *)'),
         'xl_mysql_replica_next': ('int (*)(void *, unsigned *, unsigned *, unsigned *, unsigned *, '
                                   'unsigned *, unsigned *, uint64_t *)'),
         'xl_mysql_binlog_header': ('int (*)(const char *, size_t, size_t, unsigned *, unsigned *, '

@@ -2,6 +2,33 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 按表读取行变更
+
+[发货台账](examples/shipment_changes.xl)只处理 `xl_shipments.dispatch` 表。两笔入库分别增加 3 件和 7 件，第一笔随后改成 4 件，第二笔被删除。范例从新日志的开头读取，输出 `Shipment changes 4 net units 4`。
+
+```xl
+auto log = db.openBinlog(checkpoint, "xl_shipments", "dispatch")
+try
+    while true
+        auto event = log.next()
+        if event == null then break end
+        for change in event.changes
+            auto row = change.after
+            if row != null then println(int(row.cells[1].integer)) end
+        end
+    end
+finally
+    log.close()
+end
+```
+
+- 两个名字都省略时只读取事件头。指定时必须同时给出库名和表名，按字节精确匹配，各自最多 256 字节。传入的名称用于本地筛选，服务端仍发送原始日志流。
+- 从包含表映射的完整语句边界开始读取。匹配的行事件会在 `changes` 中给出表 ID 和操作。插入只有 `after`，删除只有 `before`，更新同时给出两者。其他事件或没有匹配映射时返回空数组。事件不等同于事务提交，实际同步需另外处理提交、回滚和断点。
+- `cells` 按列顺序从 0 起编号。先判断 `isNull`，再按 `typeCode` 选择值。整数提供同一位宽的有符号解释 `integer` 和无符号解释 `positive`，调用者根据表定义选择。浮点使用 `real`，变长字符串和二进制数据使用 `data`。空字节串与 SQL NULL 的 `isNull` 不同。
+- 支持带非空列元数据、完整行镜像且所有列均可解码的表。支持整数、YEAR、FLOAT、DOUBLE、VARCHAR、VARBINARY 和驱动以 BLOB 报告的列。固定长度字符、日期时间、DECIMAL 等类型暂未接入。若缺列、缺少更新后镜像或驱动拒绝提取，流会关闭并报错。仅有定宽整数的表可能没有列元数据。
+- 行和值在下一次读取以及流关闭后仍可使用。调用 `close()` 释放未读完的流和表映射。
+- 在全新临时 MariaDB 实例上启用 ROW、FULL 和 CRC32，运行[建表与订单数据](test/binlog_rows.sql)。按下一节配置文件名和未使用的副本 ID。验证工具设置 `XLANG_MYSQL_BINLOG_ROWS=1` 后也会执行行测试，另需预留 818 至 820 号副本 ID。测试会读取整份短日志，请使用独立实例。
+
 ## 从服务端统计订单提交
 
 [订单提交统计](examples/watch_commits.xl)读取最多 4,096 个事件。它只统计 XID 提交记录，不输出 SQL、行数据或客户信息。若命中事件上限，结果仅代表已经读取的部分。只读事务、使用其他方式提交的事务和 DDL 不一定有 XID 事件。
@@ -72,7 +99,7 @@ end
   标志限 0 到 65535。两个锁定版本以 16 位保存标志，故传入高位常量
   `MARIADB_RPL_IGNORE_HEARTBEAT` 会报错。该快照不持久化进度，也不会启动复制。
 - 锁定的 Windows 客户端在独立测试中打开本地复制日志时异常退出。文件路径仍使用上面的内存读取器。
-  服务端事件读取另见[订单提交统计](#从服务端统计订单提交)。行提取、半同步以及副本应用数据尚未验收。
+  服务端事件读取另见[订单提交统计](#从服务端统计订单提交)。行数据的适用范围见[按表读取行变更](#按表读取行变更)。半同步以及副本应用数据尚未验收。
 
 ## 包裹标签和动态列
 

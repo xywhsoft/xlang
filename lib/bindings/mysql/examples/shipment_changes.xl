@@ -1,0 +1,36 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Replay a shipment ledger. The second column holds signed unit counts.
+// For each change, subtract the previous row and add its replacement.
+func main(...)
+    auto request = mysql.ReplicationCheckpoint(env.get("XLANG_MYSQL_BINLOG_FILE") ?? "", 4, int(env.get("XLANG_MYSQL_REPLICA_ID") ?? "0"))
+    auto db = connectDb()
+    auto log = db.openBinlog(request, "xl_shipments", "dispatch")
+    int units = 0
+    int entries = 0
+    int events = 0
+    try
+        while true
+            auto event = log.next()
+            if event == null then break end
+            events += 1
+            if events > 4096 then throw RuntimeError "Too many shipment log events" end
+            for change in event.changes
+                auto old = change.before
+                auto fresh = change.after
+                if old != null then units -= int(old.cells[1].integer) end
+                if fresh != null then units += int(fresh.cells[1].integer) end
+                entries += 1
+            end
+        end
+    finally
+        log.close()
+    end
+    println("Shipment changes " + string(entries) + " net units " + string(units))
+end

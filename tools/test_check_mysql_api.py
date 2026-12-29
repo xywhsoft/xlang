@@ -33,9 +33,9 @@ class RuntimeSymbols(unittest.TestCase):
         used = {'mariadb_rpl_' + name for name in
                 ('init_ex', 'close', 'errno', 'error', 'optionsv', 'get_optionsv', 'open', 'fetch')}
         used.add('mariadb_free_rpl_event')
-        pending = {'mariadb_rpl_extract_rows'}
-        report = replication_exports(used | pending | {'mysql_init'})
-        self.assertEqual(report, {'referenced': sorted(used), 'unmapped': sorted(pending)})
+        used.add('mariadb_rpl_extract_rows')
+        report = replication_exports(used | {'mysql_init'})
+        self.assertEqual(report, {'referenced': sorted(used), 'unmapped': []})
         for function in used:
             with self.assertRaisesRegex(ValueError, function):
                 replication_exports(used - {function})

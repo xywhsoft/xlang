@@ -1,0 +1,42 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto request = mysql.ReplicationCheckpoint(env.get("XLANG_MYSQL_BINLOG_FILE") ?? "", 4, 819)
+    auto db = connectDb()
+    bool rejected = false
+    try
+        db.openBinlog(request, "xl_shipments", "")
+    catch ValueError
+        rejected = true
+    end
+    assert rejected and db.ping()
+    // A rejected filter must not leak into the next header-only stream.
+    auto headers = db.openBinlog(request)
+    try
+        auto first = headers.next()
+        assert first != null and first.changes.length == 0
+    finally
+        headers.close()
+    end
+    db = connectDb()
+    auto stream = db.openBinlog(request, "xl_shipments", "dispatc")
+    int events = 0
+    try
+        while true
+            auto event = stream.next()
+            if event == null then break end
+            assert event.changes.length == 0
+            events += 1
+        end
+    finally
+        stream.close()
+    end
+    assert events > 0
+    println("MySQL binlog exact table selection ok")
+end
