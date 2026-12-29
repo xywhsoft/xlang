@@ -1,6 +1,7 @@
 """Check the SoX extension against generated PCM samples, AIFF, AU, WAV and FLAC."""
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import platform
@@ -83,9 +84,32 @@ def compare(case, mode, frames, mixed):
     dc_residual = max(abs(v) for v, in filtered[1024:])
     if len(normalized) != 4000 or len(filtered) != 4000 or max(mix_error, dc_error, peak_error, dc_residual) > 1:
         raise ValueError(f"Excessive PCM deviation: {mix_error}, {dc_error}, {peak_error}, {dc_residual}")
-    return {"frames": len(frames), "mixError": mix_error, "dcError": dc_error, "peakError": peak_error,
+    routed = pcm(case / f"{mode}-routed.wav", 8000, 4, len(frames))
+    channels = [((l + r) // 2, (l - r) // 2, -r, 0) for l, r in frames]
+    if routed != channels:
+        raise ValueError("Matrix routing differs from expected mid, side, inverted right and silent channels")
+    mapped = pcm(case / f"{mode}-mapped.wav", 16000, 1, 6000)
+    if max(abs(v + 2048) for v, in mapped[512:-512]) > 1:
+        raise ValueError("Incorrect channel gain after rate and layout conversion")
+    curves = {
+        "fade": lambda x: x,
+        "quarterSine": lambda x: math.sin(math.pi * x / 2),
+        "halfSine": lambda x: (1 - math.cos(math.pi * x)) / 2,
+        "logarithmic": lambda x: 10 ** (5 * (x - 1)),
+        "parabolic": lambda x: 1 - (1 - x) ** 2,
+    }
+    fade_errors = {}
+    for kind, curve in curves.items():
+        start, length, end = (512, 2560, 1024) if kind == "fade" else (256, 1024, 256)
+        faded = pcm(case / f"{mode}-{kind}.wav", 8000, 1, length)
+        expected = [round(4096 * curve(min(i / start, 1, (length - i) / end))) for i in range(length)]
+        error = max(abs(value - target) for (value,), target in zip(faded, expected, strict=True))
+        if error > 1:
+            raise ValueError(f"Incorrect {kind} fade envelope, max error {error}")
+        fade_errors[kind] = error
+    return {"routedFrames": len(routed), "fadeErrors": fade_errors, "frames": len(frames), "mixError": mix_error, "dcError": dc_error, "peakError": peak_error,
             "filteredDC": dc_residual, "mixed": sha(mixed),
-            "outputs": {name: sha(case / f"{mode}-{name}.wav") for name in ("trim", "rate", "peak", "filter")}}
+            "outputs": {name: sha(case / f"{mode}-{name}.wav") for name in ("trim", "rate", "peak", "filter", "routed", "mapped", *curves)}}
 
 
 def exercise(work, package, exe):
@@ -139,6 +163,7 @@ def main():
         "reference": reference, "builders": builders,
         "checks": ["check", "JIT", "AOT", "PCM16 WAV, AU, AIFF and FLAC decoding",
                    "stereo mixing, gain, trimming, padding, reverse and normalization vs Python samples",
+                   "remix matrix, stereo reconstruction, five fade envelopes and post-resampling gain",
                    "sample-rate and channel conversion, DC filtering, WAV round trip, invalid formats and inputs"],
     }
     if args.verify_rebuild:

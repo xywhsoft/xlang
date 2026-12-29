@@ -108,6 +108,8 @@ export class Effects
     private array<string> options
     private int hz
     private int count
+    private int requiredInputs = 0
+    private int highestInputCutoff = 0
     private string executable
 
     create(string executable="sox")
@@ -159,17 +161,68 @@ export class Effects
         self.count = count
     end
 
+    // Columns are input channels, rows are outputs. Set manual gains so SoX
+    // does not implicitly average a row with multiple nonzero coefficients.
+    func remix(array<array<float>> matrix)
+        if matrix.length < 1 or matrix.length > 8 then throw ValueError "Expected 1 to 8 output channels" end
+        int inputs = matrix[0].length
+        if inputs < 1 or inputs > 8 then throw ValueError "Expected 1 to 8 input channels" end
+        if self.count != 0 and inputs != self.count then throw ValueError "Channel count differs from previous effect" end
+        array<string> args = ["remix", "-m"]
+        for row in matrix
+            if row.length != inputs then throw ValueError "Inconsistent mix matrix width" end
+            string spec = ""
+            int i = 0
+            for weight in row
+                i += 1
+                if not math.isFinite(weight) or math.abs(weight) > 16.0 then throw ValueError "Invalid channel gain" end
+                if weight != 0.0
+                    if math.abs(weight) < 0.000000001 then throw ValueError "Channel gain too small" end
+                    if spec != "" then spec += "," end
+                    spec += string(i) + "v" + float.format(weight, ".9f")
+                end
+            end
+            if spec == "" then spec = "0" end
+            args.push(spec)
+        end
+        self.add(args)
+        if self.count == 0 then self.requiredInputs = inputs end
+        self.count = matrix.length
+    end
+
+    // Times are frame counts in the signal entering this step, after any resampling.
+    func fade(int fadeIn, int stop, int fadeOut, string curve="linear")
+        if stop < 1 or stop > 33554432 or fadeIn < 0 or fadeOut < 0 or fadeIn > stop or fadeOut > stop - fadeIn then
+            throw ValueError "Invalid fade interval"
+        end
+        string shape = ""
+        if curve == "linear" then shape = "t" end
+        if curve == "quarterSine" then shape = "q" end
+        if curve == "halfSine" then shape = "h" end
+        if curve == "logarithmic" then shape = "l" end
+        if curve == "parabolic" then shape = "p" end
+        if shape == "" then throw ValueError "Unknown fade curve" end
+        self.add(["fade", shape, string(fadeIn) + "s", string(stop) + "s", string(fadeOut) + "s"])
+    end
+
+    private func filter(string name, int frequency)
+        if frequency < 1 or frequency >= 192000 then throw ValueError "Invalid filter frequency" end
+        if self.hz != 0 and 2 * frequency >= self.hz then throw ValueError "Cutoff must be below half the sample rate" end
+        self.add([name, string(frequency)])
+        if self.hz == 0 and frequency > self.highestInputCutoff then self.highestInputCutoff = frequency end
+    end
+
     func lowpass(int frequency)
-        if frequency < 1 or frequency >= 192000 then throw ValueError "Invalid low pass frequency" end
-        self.add(["lowpass", string(frequency)])
+        self.filter("lowpass", frequency)
     end
 
     func highpass(int frequency)
-        if frequency < 1 or frequency >= 192000 then throw ValueError "Invalid high pass frequency" end
-        self.add(["highpass", string(frequency)])
+        self.filter("highpass", frequency)
     end
 
     func apply(Audio input) as Audio
+        if self.requiredInputs != 0 and self.requiredInputs != input.channels() then throw ValueError "Mix matrix width differs from input" end
+        if 2 * self.highestInputCutoff >= input.rate() then throw ValueError "Cutoff must be below half the input sample rate" end
         int rate = self.hz
         int channels = self.count
         if rate == 0 then rate = input.rate() end

@@ -35,5 +35,30 @@ func main(...) as int
     auto result = filter.apply(constant)
     assert result.frames() == constant.frames()
     result.saveWav(mode + "-filter.wav")
+    // Mid, side, inverted right and silent channels. Recombine the first
+    // two rows to recover both source channels exactly.
+    auto matrix = sox.Effects()
+    matrix.remix([[0.5, 0.5], [0.5, -0.5], [0.0, -1.0], [0.0, 0.0]])
+    auto routed = matrix.apply(source)
+    assert routed.channels() == 4 and routed.frames() == source.frames()
+    routed.saveWav(mode + "-routed.wav")
+    matrix.remix([[1.0, 1.0, 0.0, 0.0], [1.0, -1.0, 0.0, 0.0]])
+    assert matrix.apply(source).pcm() == source.pcm()
+
+    auto env = sox.Effects()
+    env.trim(3, 3072)
+    env.fade(512, 2560, 1024)
+    env.apply(constant).saveWav(mode + "-fade.wav")
+    auto mapped = sox.Effects()
+    mapped.resample(16000)
+    mapped.channels(2)
+    mapped.remix([[0.0, -0.5]])
+    mapped.fade(0, 6000, 0)
+    mapped.apply(constant).saveWav(mode + "-mapped.wav")
+    for curve in ["quarterSine", "halfSine", "logarithmic", "parabolic"]
+        auto shaped = sox.Effects()
+        shaped.fade(256, 1024, 256, curve)
+        shaped.apply(constant).saveWav(mode + "-" + curve + ".wav")
+    end
     return 0
 end

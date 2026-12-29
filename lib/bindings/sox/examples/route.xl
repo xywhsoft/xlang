@@ -1,0 +1,9 @@
+import sox
+
+// Apply different gains to a stereo block and swap channels in the same pass.
+auto input = sox.Audio(b"\x00\x10\x00\x08\x00\x08\x00\x10", 8000, 2)
+auto route = sox.Effects()
+route.remix([[0.0, 1.0], [0.5, 0.0]])
+auto result = route.apply(input)
+assert result.frames() == 2 and result.channels() == 2
+assert result.pcm() == b"\x00\x08\x00\x08\x00\x10\x00\x04"

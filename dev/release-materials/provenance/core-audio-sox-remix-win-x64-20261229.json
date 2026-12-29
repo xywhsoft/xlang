@@ -1,0 +1,140 @@
+{
+  "name": "sox",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/mix.xl": "6bc44762bcb9b57522df8da15021ebb0ea5855ab6d7f3e79459decc9a3b5bf1e",
+    "examples/route.xl": "56f2714b69020cf78fbff629197de82cfd70c1f9faaea2d34c20fd85b9b4be12",
+    "README.md": "6833ce16d3af541235718b74a1cb9eb3de98cd13ad2818dff18b3e8683120570",
+    "src/effects.xl": "2533ef914482b6e52403dd0078aabe9ca87dedb3b96c719a5f40eafadb3758ea",
+    "src/legacy.xl": "8dd9a6cfd8205b4eea578c1134edd84e603eed4e431a5d25c5fcba1928ee3aef",
+    "test/errors.xl": "44cddd0ab293046e8e92da8858e1a94206f496c63b9b4063a778f1427458c915",
+    "test/processing.xl": "ea75f84ea4fe231d151f8e845a934babf36c8419a0937840564149773d7a16bd",
+    "xlang.package.json": "2fbd93a79af506f0a65d0e9172aa31287d026a1deef070fb13c7ceedefde8615"
+  },
+  "tests": [
+    {
+      "source": "extlib_sox.xl",
+      "sha256": "4776fc12b20100fc79565e43f1c431529fa49493b7e2ee30c2a0b98354254d7c"
+    },
+    {
+      "source": "mix.xl",
+      "sha256": "6bc44762bcb9b57522df8da15021ebb0ea5855ab6d7f3e79459decc9a3b5bf1e"
+    },
+    {
+      "source": "route.xl",
+      "sha256": "56f2714b69020cf78fbff629197de82cfd70c1f9faaea2d34c20fd85b9b4be12"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "44cddd0ab293046e8e92da8858e1a94206f496c63b9b4063a778f1427458c915"
+    },
+    {
+      "source": "processing.xl",
+      "sha256": "ea75f84ea4fe231d151f8e845a934babf36c8419a0937840564149773d7a16bd"
+    },
+    {
+      "source": "01_check_gain_parameter_range.xl",
+      "sha256": "fa9bf0dda41e49e1b283007601cabd131ff566663d5fcbf20d5736494bcdfe8c"
+    },
+    {
+      "source": "02_label_stereo_measurements.xl",
+      "sha256": "0920f180eb0ebc64f5676884c9611cb4b480e88e34e5ee521a95c71cd78fa013"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-sox-l71poyo6/sox-win_x64-bu5cwlvl/sox-win_x64.zip",
+  "archiveSha256": "bbef35d4ef73ac57f3b3f70033d83ac25a8ef8eb5bef19ddf56d2490c4bf2eb2",
+  "reference": {
+    "version": "14.4.2",
+    "executable": "e0e3cdc4bcdfbb5b91ac8f53b024964d092f89ba90130ba74b223a1df11b5439",
+    "archive": "8072cc147cf1a3b3713b8b97d6844bb9389e211ab9e1101e432193fad6ae6662",
+    "packaged": false,
+    "input": "0d70fb42e9bbc660174abd49ac925d8066b988f024de470b04664a5b3aa9d0ae",
+    "results": {
+      "jit": {
+        "routedFrames": 8192,
+        "fadeErrors": {
+          "fade": 0,
+          "quarterSine": 0,
+          "halfSine": 0,
+          "logarithmic": 0,
+          "parabolic": 0
+        },
+        "frames": 8192,
+        "mixError": 0.0,
+        "dcError": 0,
+        "peakError": 0,
+        "filteredDC": 0,
+        "mixed": "7b1de3ae06ef158f288309d05f30d5adc53586c0b527274969251a7b915df92e",
+        "outputs": {
+          "trim": "a50814589b717f270586007beecb5fe6c86205ceadb146923f2924beec647724",
+          "rate": "85004275050bbb8086205183d09f40b457ff7748eeb85b02f2c8d35f95a30fff",
+          "peak": "d042fff13e4ec3fc7328c7ff609516272518b9f5361da9c6905c76935c52b74b",
+          "filter": "266f10693f5598b5bdae5b6814f1663ae2d6f84382d867a0af8387f80e11358d",
+          "routed": "83867ecdf1d776d83d5455a767026151b745abc9850769e1918691f7e4bec835",
+          "mapped": "44481ea6611afca7f2cf18e3a954b8e96f6cfdca6fa4ddc43571ae1dc17548b7",
+          "fade": "3fefde86d482b9a81257b1fbcc03466605e26a1636648b8c2ccf479571d3e9af",
+          "quarterSine": "8646e1f56599cda2ad40da6e25cbf55f2f355b3a33610c768675f98330363a1b",
+          "halfSine": "4751a344b9b258e683a0de85bc09991a44e3388ca9c6c57e233f28d343bfe189",
+          "logarithmic": "0998e5a2770a6c736ecda87214c850ce26a9672b22277f837b27b13881606af4",
+          "parabolic": "f35af6a714720f8b1e6eae3c0fa79631fd16e42163487363392ead692f8052ee"
+        }
+      },
+      "aot": {
+        "routedFrames": 8192,
+        "fadeErrors": {
+          "fade": 0,
+          "quarterSine": 0,
+          "halfSine": 0,
+          "logarithmic": 0,
+          "parabolic": 0
+        },
+        "frames": 8192,
+        "mixError": 0.0,
+        "dcError": 0,
+        "peakError": 0,
+        "filteredDC": 0,
+        "mixed": "7b1de3ae06ef158f288309d05f30d5adc53586c0b527274969251a7b915df92e",
+        "outputs": {
+          "trim": "a50814589b717f270586007beecb5fe6c86205ceadb146923f2924beec647724",
+          "rate": "85004275050bbb8086205183d09f40b457ff7748eeb85b02f2c8d35f95a30fff",
+          "peak": "d042fff13e4ec3fc7328c7ff609516272518b9f5361da9c6905c76935c52b74b",
+          "filter": "266f10693f5598b5bdae5b6814f1663ae2d6f84382d867a0af8387f80e11358d",
+          "routed": "83867ecdf1d776d83d5455a767026151b745abc9850769e1918691f7e4bec835",
+          "mapped": "44481ea6611afca7f2cf18e3a954b8e96f6cfdca6fa4ddc43571ae1dc17548b7",
+          "fade": "3fefde86d482b9a81257b1fbcc03466605e26a1636648b8c2ccf479571d3e9af",
+          "quarterSine": "8646e1f56599cda2ad40da6e25cbf55f2f355b3a33610c768675f98330363a1b",
+          "halfSine": "4751a344b9b258e683a0de85bc09991a44e3388ca9c6c57e233f28d343bfe189",
+          "logarithmic": "0998e5a2770a6c736ecda87214c850ce26a9672b22277f837b27b13881606af4",
+          "parabolic": "f35af6a714720f8b1e6eae3c0fa79631fd16e42163487363392ead692f8052ee"
+        }
+      }
+    }
+  },
+  "builders": {
+    "check_sox_extlib.py": "0fd07553e0443cf78c8b50fcaf8bbc1b33483a14836e367ecc3e0fef6b438c2c",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "0e681b0852c800539638cb24c6ce7577e5b3e27813fdd65416dcf21c294a31b4"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "PCM16 WAV, AU, AIFF and FLAC decoding",
+    "stereo mixing, gain, trimming, padding, reverse and normalization vs Python samples",
+    "remix matrix, stereo reconstruction, five fade envelopes and post-resampling gain",
+    "sample-rate and channel conversion, DC filtering, WAV round trip, invalid formats and inputs",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-sox-l71poyo6/sox-win_x64-repeat-dpajpyox/sox-win_x64.zip",
+    "archiveSha256": "bbef35d4ef73ac57f3b3f70033d83ac25a8ef8eb5bef19ddf56d2490c4bf2eb2"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/bbef35d4ef73ac57f3b3f70033d83ac25a8ef8eb5bef19ddf56d2490c4bf2eb2.zip"
+}
