@@ -18,6 +18,15 @@ func main(...) as int
         auto all = embeddings.load(filename, maxRows=count, maxDimensions=16)
         assert all.size() == count
         verify(all, count)
+        if count == 100000
+            // 每隔 97 行同方向，先排除查询词，再按字符串顺序取前八名。
+            auto hits = all.mostSimilar("word-0", 8)
+            array<string> suffixes = ["10088","10185","10282","10379","10476","10573","1067","10670"]
+            assert hits.length == suffixes.length
+            for j, hit in hits
+                assert hit.token == "word-" + suffixes[j] and hit.score > 0.999999999999
+            end
+        end
     else
         assert mode == "subset"
         array<string> keep = ["word-0", "word-" + string(count / 2), "word-" + string(count - 1)]

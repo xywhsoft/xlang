@@ -109,6 +109,23 @@ def numbers(line, expected):
         raise ValueError(f"Unexpected vector or score: {line!r}, expected {expected}")
 
 
+def check_neighbors(lines, normalized, direction, exclude=()):
+    query = unit(direction)
+    scores = {k: math.fsum(x * y for x, y in zip(query, row))
+              for k, row in normalized.items() if k not in exclude}
+    for key in sorted(scores, key=lambda k: (-scores[k], k))[:8]:
+        actual, value = next(lines).split()
+        if actual != key.encode("utf-8").hex():
+            raise ValueError(f"Wrong neighbor: {actual} vs {key!r}")
+        numbers(value, [scores[key]])
+
+
+def check_words(lines, normalized, a, b, c):
+    check_neighbors(lines, normalized, normalized[a], [a])
+    target = [math.fsum([y, z, -x]) for x, y, z in zip(normalized[a], normalized[b], normalized[c])]
+    check_neighbors(lines, normalized, target, [a, b, c])
+
+
 def check_output(result, inputs):
     reports = []
     output = iter(result.read_text(encoding="utf-8").splitlines())
@@ -132,14 +149,11 @@ def check_output(result, inputs):
             pooled = unit([math.fsum(x * w for x, w in zip(column, weights)) / sum(weights)
                            for column in zip(*rows)])
             numbers(next(output), pooled)
-            scores = {key: math.fsum(x * y for x, y in zip(pooled, row)) for key, row in normalized.items()}
-            for key in sorted(scores, key=lambda k: (-scores[k], k))[:8]:
-                actual, value = next(output).split()
-                if actual != key.encode("utf-8").hex():
-                    raise ValueError(f"Wrong neighbor for {query}: {actual} vs {key!r}")
-                numbers(value, [scores[key]])
+            for _ in ("embeddings", "vectordb"):
+                check_neighbors(output, normalized, pooled)
+        check_words(output, normalized, "the", "he", "his")
         reports.append({"name": path.name, "tokens": len(vectors), "dimensions": len(vectors["the"]),
-                        "queries": 4, "neighbors": 32})
+                        "queries": 4, "neighbors": 32, "directQueries": 6, "directNeighbors": 48})
     if next(output, None) is not None:
         raise ValueError("Extra output after final query")
     return reports
@@ -171,10 +185,13 @@ def check_binary(path, output):
     if len(actual) != dimensions or not all(math.isclose(a, b / norm, abs_tol=1e-14, rel_tol=1e-13)
                                             for a, b in zip(actual, pooled)):
         raise ValueError("Binary weighted vector mismatch")
+    normalized = {key: unit(row) for key, row in rows.items()}
+    check_neighbors(lines, normalized, pooled, ["the", "to", "of"])
+    check_words(lines, normalized, "the", "to", "of")
     if next(lines, None) is not None:
         raise ValueError("Unexpected result after binary vectors")
     return {"name": path.name, "tokens": count, "dimensions": dimensions,
-            "float32Components": count * dimensions, "weightedTokens": 3}
+            "float32Components": count * dimensions, "weightedTokens": 3, "directQueries": 3, "directNeighbors": 24}
 
 
 def exercise(work, package, fetch):
@@ -235,6 +252,7 @@ def exercise(work, package, fetch):
         print(measurement, flush=True)
         runs.append(measurement)
     return tests, reports, {"rows": LARGE_ROWS, "dimensions": 16, "subsetRows": 3, "bytes": data.stat().st_size,
+                            "fullMostSimilarHits": 8,
                             "sha256": sha(data), "aot": runs}
 
 
@@ -274,7 +292,9 @@ def main():
                    "limits, early close, invalid encoding, duplicate, incomplete and corrupt rows",
                    "word2vec binary, little-endian float32, exact component and weighted subset comparison",
                    "full and subset loading, compensated weighted pooling and normalization",
-                   "all real vectors and eight top-8 queries checked independently per mode",
+                   "all real vectors and eight vectordb top-8 queries checked independently per mode",
+                   "direct nearest, mostSimilar and analogy vs Python: 120 hits, including binary and exclusions",
+                   "100000-row exact top-8 search with duplicate directions and lexicographic ties",
                    "100000-row subset, separate full and subset AOT process measurements"],
     }
     if args.transformer:

@@ -30,6 +30,12 @@ func main(...) as int
         summary.push(float.format(value,".17g"))
     end
     lines.push(string.join(summary," "))
+    for hits in [table.nearest(pooled, 8, ["the","to","of"]), table.mostSimilar("the", 8), table.analogy("the", "to", "of", 8)]
+        assert hits.length == 8
+        for hit in hits
+            lines.push(codec.hexEncode(string.bytes(hit.token)) + " " + float.format(hit.score,".17g"))
+        end
+    end
     assert file.writeText(string(arg[2]),string.join(lines,"\n")+"\n")
     return 0
 end

@@ -220,6 +220,67 @@ export class VectorReader
     end
 end
 
+// 结果只包含词和余弦分数，不引用词表内的向量。
+export class Neighbor
+    string token
+    float score
+
+    create(string token, float score)
+        self.token = token
+        self.score = score
+    end
+end
+
+func precedes(float score, string token, Neighbor other) as bool
+    if score == other.score then return token < other.token end
+    return score > other.score
+end
+
+// 堆顶保存最差候选。向下调整也用于最后的原地排序。
+func siftNeighbors(array<Neighbor> heap, int position, int size)
+    auto item = heap[position]
+    while position * 2 + 1 < size
+        int child = position * 2 + 1
+        auto left = heap[child]
+        if child + 1 < size and precedes(left.score, left.token, heap[child + 1])
+            child += 1
+        end
+        if not precedes(item.score, item.token, heap[child]) then break end
+        heap[position] = heap[child]
+        position = child
+    end
+    heap[position] = item
+end
+
+func keepNeighbor(array<Neighbor> heap, int k, string token, float score)
+    if heap.length < k
+        int pos = heap.length
+        auto item = Neighbor(token, score)
+        heap.push(item)
+        while pos > 0
+            int parent = (pos - 1) >> 1
+            auto above = heap[parent]
+            if not precedes(above.score, above.token, item) then break end
+            heap[pos] = above
+            pos = parent
+        end
+        heap[pos] = item
+    elseif precedes(score, token, heap[0])
+        auto worst = heap[0]
+        worst.token = token
+        worst.score = score
+        siftNeighbors(heap, 0, heap.length)
+    end
+end
+
+func vectorScale(array<float> values) as float
+    float scale = 0.0
+    for value in values
+        if math.abs(value) > scale then scale = math.abs(value) end
+    end
+    return scale
+end
+
 export class WordVectors
     private dict<array<float>> rows = {}
     private int width = 0
@@ -293,6 +354,76 @@ export class WordVectors
             copy.push(x)
         end
         return copy
+    end
+
+    // 查询和候选分别缩放。无需为每条候选分配单位向量或复制词表。
+    func nearest(array<float> query, int k=10, array<string>? exclude=null, float minScore=-1.0) as array<Neighbor>
+        if k <= 0 then throw ValueError "Expected positive k" end
+        if query.length != self.width then throw ValueError "Vector dimension mismatch" end
+        if not math.isFinite(minScore) or minScore < -1.0 or minScore > 1.0 then throw ValueError "Invalid minimum cosine" end
+        dict<int> skipped = {}
+        if exclude != null
+            array<string> names = exclude
+            for name in names
+                skipped[name] = 1
+            end
+        end
+        float scale = vectorScale(query)
+        if scale == 0.0 then throw ValueError "Zero vector has no direction" end
+        array<float> direction = []
+        float length2 = 0.0
+        for x in query
+            if not math.isFinite(x) then throw ValueError "Expected finite query" end
+            float part = x / scale
+            direction.push(part)
+            length2 += part * part
+        end
+        array<Neighbor> heap = []
+        for token, row in self.rows
+            if skipped.length != 0 and skipped.contains(token) then continue end
+            float magnitude = vectorScale(row)
+            if magnitude == 0.0 then continue end
+            float dot = 0.0
+            float norm2 = 0.0
+            int i = 0
+            while i < self.width
+                float value = row[i] / magnitude
+                dot += direction[i] * value
+                norm2 += value * value
+                i += 1
+            end
+            float score = dot / math.sqrt(length2 * norm2)
+            if score > 1.0 then score = 1.0 end
+            if score < -1.0 then score = -1.0 end
+            if score >= minScore then keepNeighbor(heap, k, token, score) end
+        end
+        int size = heap.length
+        while size > 1
+            size -= 1
+            auto last = heap[0]
+            heap[0] = heap[size]
+            heap[size] = last
+            siftNeighbors(heap, 0, size)
+        end
+        return heap
+    end
+
+    func mostSimilar(string token, int k=10, float minScore=-1.0) as array<Neighbor>
+        if not self.contains(token) then throw ValueError "Unknown token" end
+        return self.nearest(self.rows[token], k, [token], minScore)
+    end
+
+    // a 对应 b，c 对应什么？先单位化三个词向量，再求 b - a + c。
+    func analogy(string a, string b, string c, int k=10, float minScore=-1.0) as array<Neighbor>
+        if not self.contains(a) or not self.contains(b) or not self.contains(c) then throw ValueError "Unknown token" end
+        auto va = unit(self.rows[a])
+        auto vb = unit(self.rows[b])
+        auto vc = unit(self.rows[c])
+        array<float> query = []
+        for i in range(self.width)
+            query.push((vb[i] - va[i]) + vc[i])
+        end
+        return self.nearest(query, k, [a, b, c], minScore)
     end
 
     // Normalize the magnitudes and weights before multiplying, then compensate

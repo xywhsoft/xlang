@@ -9,6 +9,13 @@ func numbers(array<float> values) as string
     return string.join(columns, " ")
 end
 
+func neighbors(array<embeddings.Neighbor> hits, array<string> output)
+    assert hits.length == 8
+    for hit in hits
+        output.push(Buffer(hit.token).hex() + " " + float.format(hit.score, ".17g"))
+    end
+end
+
 func compare(string filename, bool header, array<string> output)
     auto all = embeddings.load(filename, header)
     auto index = vectordb.Index(all.dimensions())
@@ -35,15 +42,19 @@ func compare(string filename, bool header, array<string> output)
     for query in ["the for", "he and his", "said the with said"]
         auto pooled = selected.encodeText(query)
         output.push(numbers(pooled))
+        neighbors(all.nearest(pooled, 8), output)
         for hit in index.search(pooled, 8)
             output.push(Buffer(hit.id).hex() + " " + float.format(hit.score, ".17g"))
         end
     end
     auto weighted = selected.encodeWeighted(["the", "for", "he"], [1.0, 2.0, 4.0])
     output.push(numbers(weighted))
+    neighbors(all.nearest(weighted, 8), output)
     for hit in index.search(weighted, 8)
         output.push(Buffer(hit.id).hex() + " " + float.format(hit.score, ".17g"))
     end
+    neighbors(all.mostSimilar("the", 8), output)
+    neighbors(all.analogy("the", "he", "his", 8), output)
 end
 
 func main(...) as int

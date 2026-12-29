@@ -1,6 +1,6 @@
-# embeddings 1.5.0
+# embeddings 1.6.0
 
-从本机文本或 word2vec 二进制词表逐条读取静态向量，支持查词、均值和加权均值池化、L2 归一化。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。可选启用本地 Transformer 句向量推理。程序运行时不下载权重。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
+从本机文本或 word2vec 二进制词表逐条读取静态向量，支持查词、均值和加权均值池化、L2 归一化、近邻检索和词类比。语料已经分词时，直接传词数组。没有分词的中文需要调用方先切词。可选启用本地 Transformer 句向量推理。程序运行时不下载权重。旧接口 `model`、`dim`、`maxTokens` 和 `pooling` 仅提供原有元数据。
 
 ## 从本地词表检索饮品
 
@@ -40,6 +40,18 @@ assert weighted[0] == 0.75 and weighted[1] == 0.25
 - `encodeText(text, normalizeResult = true, skipUnknown = false)` 按空格、制表符和换行拆词。
 - `unit(values)` 返回独立的单位向量，拒绝空向量、零向量和非有限值。池化后的零向量可用 `normalizeResult = false` 取回。
 - `normalize(vec)` 保留旧 CSV 输入和四位小数输出，兼容空串和全零向量，支持负数、小数、科学计数与超过 32 维的输入。
+
+## 在词表中直接查相似词
+
+[近邻和类比范例](examples/analogy.xl)用六个手写向量演示以下操作。查询只遍历已加载的词条，无需另建向量索引。
+
+- `words.mostSimilar(token, k=10, minScore=-1.0)` 按词查询，结果自动排除该词。
+- `words.nearest(query, k=10, exclude=null, minScore=-1.0)` 接收浮点向量，可直接传入 `encode` 的结果。可选的排除词数组允许重复和词表外的词。
+- `words.analogy(a, b, c, k=10, minScore=-1.0)` 查找与 a 到 b 的关系相似、起点为 c 的词。分别单位化三个向量，按 b − a + c 的方向查询，并排除输入词。结果依赖训练语料和模型，分数代表余弦相似度。
+
+返回最多 k 个 `Neighbor`，按 `score` 降序，同分按 `token` 升序。最低分包含边界。候选中跳过零向量，全部过滤时返回空数组。未知查询词、无效向量、维度不符、零查询方向、非正 k 或超出 [−1, 1] 的最低分会抛出 `ValueError`。
+
+查询逐行计算余弦分数，只保留前 k 个结果。n 行 d 维的词表，排除项有 e 个，时间复杂度为 O(e + n × (d + log(k+1)))，额外空间为 O(d + e + min(n, k))。如果经常重复查询同一份大型词表，可用 `VectorReader` 逐条构建专门的向量索引。
 
 ## 大词表
 
@@ -119,8 +131,8 @@ end
 
 ## 回归
 
-运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[流式读取](test/stream.xl)、[流式异常](test/stream_errors.xl)、[二进制边界与错误](test/binary.xl)、[权重与精度](test/weighted.xl)、旧版用例、教学课程和跨包检索。
+运行 `python -B tools/check_core_extlibs.py --suite vectors`。覆盖[数值及副本](test/vectors.xl)、[流式读取](test/stream.xl)、[流式异常](test/stream_errors.xl)、[二进制边界与错误](test/binary.xl)、[权重与精度](test/weighted.xl)、[相似词、排除词和边界输入](test/neighbors.xl)、旧版用例、教学课程和跨包检索。
 
-运行 `python -B tools/check_embeddings_extlib.py --work E:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`，在仓库外解包复验。脚本校验 [Gensim 4.3.3 的三份词向量样本](https://github.com/piskvorky/gensim/tree/4.3.3/gensim/test/test_data)的摘要，逐项对比向量、均值方向、近邻 ID 和余弦得分。其中 euclidean_vectors.bin 由独立 Python struct 读取，逐项核对 2,747 个向量的全部分量与三个词的加权池化结果。另生成 10 万行 16 维词表，在独立进程测量全部加载和只保留 3 个词时的内存。模型数据不随包发布。
+运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check embeddings --fetch`，在仓库外解包复验，完成后自动清理编译目录。脚本校验 [Gensim 4.3.3 的三份词向量样本](https://github.com/piskvorky/gensim/tree/4.3.3/gensim/test/test_data)的摘要，逐项对比向量、均值方向、近邻 ID 和余弦得分。其中 euclidean_vectors.bin 由独立 Python struct 读取，逐项核对 2,747 个向量的全部分量与三个词的加权池化结果。三份词表各自做直查，JIT 和独立程序各与 Python 核对 15 次查询的 120 项结果。另生成 10 万行 16 维词表，在独立进程分别测量完整加载并查前八名、仅保留三个词的内存。模型数据不随包发布。
 
 Windows 上在上面的验证命令后增加 `--transformer` 会额外运行[句向量对照](integration/transformer.xl)和跨包检索。需 CPython 3.12、NumPy、Pillow 和已验收的 tokenizers 2.1.0 归档。可用 `--tokenizers` 指向相同摘要的归档。验证工具会检查模型、分词器及两个 Python 参考包的 SHA-256，用 Python ONNX Runtime 和 NumPy 独立执行分词后的前向计算与池化，逐项对照 56 条向量，包括 18 条句对结果和额外的 7 条分批结果。模型和外部依赖不打进词向量源码包。
