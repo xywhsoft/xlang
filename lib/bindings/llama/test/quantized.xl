@@ -10,7 +10,20 @@ func main(...) as int
     assert result.text() == ", there was a little girl named Lily. She loved to play outside and"
     auto greedy = model.generate(prompt, 16, 0.8, 1, 1.0, 52)
     assert greedy.data == result.data
+    auto job = model.stream(prompt, 16)
+    auto first = job.next()
+    if first == null then throw RuntimeError "Unexpected end of stream" end
+    assert first.tokens[0] == result.tokens[0]
     model.close()
+    auto tail = job.next(20)
+    if tail == null then throw RuntimeError "Unexpected end of stream" end
+    assert tail.tokens.length == 15
+    assert job.closed() and job.count() == 16 and job.next() == null
+    for i, token in tail.tokens
+        assert token == result.tokens[i+1]
+    end
+    auto joined = Buffer(first.data)
+    assert joined.append(tail.data) and joined.toBytes() == result.data
     assert file.writeTextAtomic(string(arg[2]) + ".json", json.stringify(result.tokens))
     return 0
 end

@@ -5,8 +5,22 @@ func main(...) as int
     auto model = llama.Model(string(arg[1]))
     try
         string prompt = "Once upon a time"
-        auto answer = model.generate(prompt, 16)
-        println(prompt + answer.text())
+        auto job = model.stream(prompt, 16)
+        auto output = io.stdout()
+        try
+            output.writeAll(prompt)
+            while true
+                auto part = job.next()
+                if part == null then break end
+                // 单个词元可能只包含一个 UTF-8 字符的一部分，直接输出字节。
+                output.writeAll(part.data)
+                output.flush()
+            end
+            output.writeAll("\n")
+        finally
+            job.close()
+            output.close()
+        end
     finally
         model.close()
     end

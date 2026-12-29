@@ -6,6 +6,10 @@ extern "xl_llama_result*" class _Result @header("xl_llama.h") @lifetime("caller"
     native point handle
 end
 
+extern "xl_llama_stream*" class _Stream @header("xl_llama.h") @lifetime("caller")
+    native point handle
+end
+
 extern "xl_llama_load" @header("xl_llama.h") @no_raise func _load(string path, c_int context, c_int threads) as _Model?
 extern "xl_llama_close" @header("xl_llama.h") @no_raise func _close(_Model? model)
 extern "xl_llama_vocab" @header("xl_llama.h") @no_raise func _vocab(_Model model) as c_int
@@ -13,6 +17,11 @@ extern "xl_llama_context" @header("xl_llama.h") @no_raise func _context(_Model m
 extern "xl_llama_encode" @header("xl_llama.h") @no_raise @c_span(1,"const char*","size_t") func _encode(_Model model, bytes text, c_int special) as _Result?
 extern "xl_llama_decode" @header("xl_llama.h") @no_raise @c_array_group(1,1,1,"int",2) @c_array_input(1,0,"const int*","value") func _decode(_Model model, array<c_int> ids, int count) as _Result?
 extern "xl_llama_run" @header("xl_llama.h") @no_raise @c_span(1,"const char*","size_t") func _run(_Model model, bytes text, c_int count, float temperature, c_int topK, float topP, c_int seed) as _Result?
+extern "xl_llama_busy" @header("xl_llama.h") @no_raise func _busy(_Model model) as c_int
+extern "xl_llama_start" @header("xl_llama.h") @no_raise @c_span(1,"const char*","size_t") func _start(_Model model, bytes text, c_int count, float temperature, c_int topK, float topP, c_int seed) as _Stream?
+extern "xl_llama_input_count" @header("xl_llama.h") @no_raise func _inputCount(_Stream stream) as c_int
+extern "xl_llama_read" @header("xl_llama.h") @no_raise func _read(_Stream stream, c_int count) as _Result?
+extern "xl_llama_finish" @header("xl_llama.h") @no_raise func _finish(_Stream? stream)
 extern "xl_llama_free" @header("xl_llama.h") @no_raise func _free(_Result? output)
 extern "xl_llama_count" @header("xl_llama.h") @no_raise func _count(_Result output) as c_int
 extern "xl_llama_prompt" @header("xl_llama.h") @no_raise func _prompt(_Result output) as c_int
@@ -56,6 +65,72 @@ export class Completion
 
     func text() as string
         return Buffer(self.data).text()
+    end
+end
+
+// 每次只采样调用方请求的词元。结束、取消或出错后立即归还推理上下文。
+export class Generation
+    private _Stream? handle
+    private int inputCount
+    private int budget
+    private int produced = 0
+    private bool reachedEnd = false
+
+    create(_Stream? stream, int maxTokens)
+        if stream == null then throw ValueError "Prompt and generation exceed context or inference failed" end
+        self.handle = stream
+        self.inputCount = int(_inputCount(stream))
+        self.budget = maxTokens
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        auto stream = self.handle
+        self.handle = null
+        _finish(stream)
+    end
+
+    func closed() as bool
+        return self.handle == null
+    end
+
+    func promptTokens() as int
+        return self.inputCount
+    end
+
+    func count() as int
+        return self.produced
+    end
+
+    func stopped() as bool
+        return self.reachedEnd
+    end
+
+    func next(int count=1) as Completion?
+        if count < 1 or count > 32768 then throw ValueError "Expected 1 to 32768 tokens per read" end
+        auto stream = self.handle
+        if stream == null then return null end
+        auto output = _read(stream, c_int(count))
+        if output == null
+            self.close()
+            throw ValueError "Incremental decoding failed or exceeded the output limit"
+        end
+        bool keepOpen = false
+        try
+            self.reachedEnd = int(_stopped(output)) != 0
+            auto ids = collect(output)
+            self.produced += ids.length
+            if ids.length == 0 then return null end
+            auto part = Completion(self.inputCount, self.reachedEnd, ids, _bytes(output))
+            keepOpen = not self.reachedEnd and self.produced < self.budget
+            return part
+        finally
+            _free(output)
+            if not keepOpen then self.close() end
+        end
     end
 end
 
@@ -121,12 +196,18 @@ export class Model
         return Buffer(self.detokenizeBytes(tokens)).text()
     end
 
-    func nextLogitsF32(string prompt) as bytes
-        return consume(_run(self.checked(), string.bytes(prompt), c_int(0), 0.0, c_int(0), 1.0, c_int(0)))
+    private func ready() as _Model
+        auto model = self.checked()
+        if int(_busy(model)) != 0 then throw RuntimeError "Finish or close the active generation first" end
+        return model
     end
 
-    func generate(string prompt, int maxTokens, float temperature=0.0, int topK=40, float topP=0.95, int seed=0) as Completion
-        auto model = self.checked()
+    func nextLogitsF32(string prompt) as bytes
+        return consume(_run(self.ready(), string.bytes(prompt), c_int(0), 0.0, c_int(0), 1.0, c_int(0)))
+    end
+
+    private func sampling(int maxTokens, float temperature, int topK, float topP, int seed) as _Model
+        auto model = self.ready()
         if maxTokens < 1 or maxTokens > self.contextSize() then throw ValueError "Invalid token budget" end
         if not math.isFinite(temperature) or temperature < 0.0 or temperature > 100.0 or (temperature > 0.0 and temperature < 0.000001)
             throw ValueError "Invalid sampling temperature"
@@ -134,6 +215,17 @@ export class Model
         if topK < 0 or topK > 2147483647 or not math.isFinite(topP) or topP < 0.000001 or topP > 1.0 or seed < 0 or seed > 2147483647
             throw ValueError "Invalid top-k, top-p or seed"
         end
+        return model
+    end
+
+    func stream(string prompt, int maxTokens, float temperature=0.0, int topK=40, float topP=0.95, int seed=0) as Generation
+        auto model = self.sampling(maxTokens, temperature, topK, topP, seed)
+        auto job = _start(model, string.bytes(prompt), c_int(maxTokens), temperature, c_int(topK), topP, c_int(seed))
+        return Generation(job, maxTokens)
+    end
+
+    func generate(string prompt, int maxTokens, float temperature=0.0, int topK=40, float topP=0.95, int seed=0) as Completion
+        auto model = self.sampling(maxTokens, temperature, topK, topP, seed)
         auto output = _run(model, string.bytes(prompt), c_int(maxTokens), temperature, c_int(topK), topP, c_int(seed))
         if output == null then throw ValueError "Prompt and generation exceed context or inference failed" end
         try

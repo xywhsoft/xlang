@@ -81,7 +81,7 @@ def link_package(work, cxx, archives):
              BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "llama", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "llama", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/model.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -210,7 +210,7 @@ def compare(cases, mode, reference):
     records = (case / (mode + ".jsonl")).read_text("utf-8").splitlines()
     errors = []
     for raw, actual, (prompt, continuation, wanted) in zip(records, values, reference, strict=True):
-        if json.loads(raw) != {"input": prompt, "tokens": continuation}:
+        if json.loads(raw) != {"input": prompt, "tokens": continuation, "stream": continuation}:
             raise ValueError(f"{mode} tokenization or greedy generation mismatch")
         errors.append(float(np.max(np.abs(actual - wanted))))
     if not all(error < 0.02 for error in errors):
@@ -220,7 +220,8 @@ def compare(cases, mode, reference):
     if ids != expected:
         raise ValueError(f"{mode} quantized model regression")
     return {"values": int(values.size), "maxAbsoluteError": max(errors), "sha256": sha(path),
-            "greedyTokens": sum(len(r[1]) for r in reference), "quantizedTokens": len(ids)}
+            "greedyTokens": sum(len(r[1]) for r in reference), "quantizedTokens": len(ids),
+            "streamedGreedyTokens": sum(len(r[1]) for r in reference), "streamedQuantizedTokens": len(ids)}
 
 
 def main():
@@ -259,7 +260,7 @@ def main():
         if source.name == "errors.xl":
             errors(case, small)
             return [str(small)]
-        if source.name == "story.xl":
+        if source.name in ("story.xl", "stream.xl"):
             return [str(small)]
         if source.name == "generation.xl":
             local = case / "故事.gguf"
@@ -287,6 +288,8 @@ def main():
         "checks": ["check", "JIT", "AOT", "GGUF CPU inference with external float32 and Q4_0 models",
                    "independent NumPy forward pass, 1536 logits and 48 greedy tokens, quantized regression",
                    "BOS and UTF-8 round trips, multi-batch prompt, seeded sampling and context reset",
+                   "streamed tokens vs NumPy greedy decode, seeded sampling, EOG at both chunk boundaries",
+                   "cancellation, context ownership, prompt batching, Q4_0 stream after closing the model",
                    "truncated weights, invalid IDs and sampling parameters, context exhaustion and close"],
     }
     if args.verify_rebuild:

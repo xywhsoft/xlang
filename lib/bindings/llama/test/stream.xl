@@ -1,0 +1,99 @@
+import llama
+
+func main(...) as int
+    auto model = llama.Model(string(arg[1]), 256)
+    auto prompt = "Hi!"
+    auto sampled = model.generate(prompt, 32, 1.2, 30, 0.95, 47)
+    auto job = model.stream(prompt, 32, 1.2, 30, 0.95, 47)
+    assert job.promptTokens() == model.tokenize(prompt).length and job.count() == 0
+    for size in [0, -1, 32769, 4294967297]
+        try
+            job.next(size)
+            assert false, "invalid chunk size"
+        catch ValueError caught
+        end
+    end
+    assert not job.closed() and job.count() == 0
+    auto first = job.next()
+    if first == null then throw RuntimeError "Unexpected end of stream" end
+    assert first.tokens.length == 1 and job.count() == 1
+    try
+        model.stream("Another prompt", 2)
+        assert false, "concurrent stream"
+    catch RuntimeError caught
+    end
+    try
+        model.generate("Another prompt", 2)
+        assert false, "busy context"
+    catch RuntimeError caught
+    end
+    try
+        model.nextLogitsF32("Another prompt")
+        assert false, "busy context"
+    catch RuntimeError caught
+    end
+    assert model.detokenize(model.tokenize("你好")) == "你好"
+    auto data = Buffer(first.data)
+    int i = 1
+    while true
+        auto part = job.next(6)
+        if part == null then break end
+        assert data.append(part.data)
+        for token in part.tokens
+            assert sampled.tokens[i] == token
+            i += 1
+        end
+    end
+    assert job.closed() and job.stopped() == sampled.stopped
+    assert job.count() == sampled.tokens.length and i == job.count()
+    assert data.toBytes() == sampled.data and first.tokens[0] == sampled.tokens[0]
+
+    for attempt in range(4)
+        auto partial = model.stream(prompt, 128)
+        auto one = partial.next()
+        if one == null then throw RuntimeError "Unexpected end of stream" end
+        assert partial.count() == 1 and not partial.closed()
+        partial.close()
+        partial.close()
+        assert partial.closed() and not partial.stopped() and partial.next() == null
+        assert model.generate(prompt, 1).tokens[0] == one.tokens[0]
+    end
+    try
+        model.stream(prompt, 256)
+        assert false, "prompt plus budget exceeds context"
+    catch ValueError caught
+    end
+    try
+        model.stream(prompt, 2, 1.0, -1)
+        assert false, "invalid sampling option"
+    catch ValueError caught
+    end
+    try
+        model.stream(prompt, 0)
+        assert false, "invalid budget"
+    catch ValueError caught
+    end
+    auto unused = model.stream(prompt, 16)
+    unused.close()
+    assert unused.closed() and unused.count() == 0
+    // 同一个结束词元可能被本块读到，也可能出现在下一次读取的开头。
+    string ending = " and lived happily ever after."
+    auto full = model.generate(ending, 128, 12.0, 0, 1.0, 4)
+    assert full.stopped and full.tokens.length > 0 and full.tokens.length < 128
+    auto exact = model.stream(ending, 128, 12.0, 0, 1.0, 4)
+    auto last = exact.next(full.tokens.length)
+    assert last != null and last.data == full.data and not last.stopped
+    assert not exact.closed() and exact.next() == null
+    assert exact.closed() and exact.stopped() and exact.count() == full.tokens.length
+    auto wide = model.stream(ending, 128, 12.0, 0, 1.0, 4)
+    auto finalPart = wide.next(128)
+    assert finalPart != null and finalPart.stopped and finalPart.data == full.data
+    assert wide.stopped() and wide.closed() and wide.next() == null
+    model.close()
+    try
+        model.stream(prompt, 1)
+        assert false, "closed model"
+    catch RuntimeError caught
+    end
+    return 0
+end

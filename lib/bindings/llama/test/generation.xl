@@ -16,7 +16,22 @@ func main(...) as int
         assert scores.length == 4 * model.vocabSize() and raw.append(scores)
         auto output = model.generate(prompt, 16)
         assert output.promptTokens == ids.length and not output.stopped
-        assert records.append(json.stringify({"input":ids,"tokens":output.tokens}) + "\n")
+        auto job = model.stream(prompt, 16)
+        array<int> streamed = []
+        auto joined = Buffer()
+        for size in [1, 3, 2, 50]
+            auto part = job.next(size)
+            if part == null then throw RuntimeError "Unexpected end of stream" end
+            assert part.tokens.length > 0 and part.tokens.length <= size
+            assert not part.stopped and part.promptTokens == ids.length
+            for token in part.tokens
+                streamed.push(token)
+            end
+            assert job.count() == streamed.length and joined.append(part.data)
+        end
+        assert job.closed() and job.next() == null and not job.stopped()
+        assert joined.toBytes() == output.data
+        assert records.append(json.stringify({"input":ids,"tokens":output.tokens,"stream":streamed}) + "\n")
     end
     auto first = model.generate("Hi!", 16, 1.2, 30, 0.95, 47)
     auto second = model.generate("Hi!", 16, 1.2, 30, 0.95, 48)
@@ -30,6 +45,13 @@ func main(...) as int
     end
     auto batch = model.generate(longText.text(), 2)
     assert batch.promptTokens > 512 and batch.tokens.length == 2
+    auto longStream = model.stream(longText.text(), 2)
+    assert longStream.promptTokens() == batch.promptTokens
+    auto firstPart = longStream.next()
+    auto lastPart = longStream.next()
+    assert firstPart != null and firstPart.tokens[0] == batch.tokens[0]
+    assert lastPart != null and lastPart.tokens[0] == batch.tokens[1]
+    assert longStream.closed()
     auto last = model.generate("Once upon a time", 16)
     model.close()
     assert last.text() == ", there was a little girl named Lily. She loved to play"

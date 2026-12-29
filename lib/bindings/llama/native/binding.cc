@@ -62,8 +62,8 @@ bool append_piece(const llama_vocab *vocab, llama_token id, std::string &bytes) 
 } // namespace
 
 struct xl_llama_model {
-    std::unique_ptr<llama_model, decltype(&llama_model_free)> model{nullptr, llama_model_free};
-    std::unique_ptr<llama_context, decltype(&llama_free)> ctx{nullptr, llama_free};
+    std::shared_ptr<llama_model> model;
+    std::shared_ptr<llama_context> ctx;
     const llama_vocab *vocab = nullptr;
     int limit = 0;
 };
@@ -83,9 +83,10 @@ xl_llama_model *xl_llama_load(const char *path, int context, int threads) {
         auto params = llama_model_default_params();
         params.n_gpu_layers = 0;
         params.check_tensors = true;
-        m->model.reset(llama_model_load_from_file(path, params));
-        auto *net = m->model.get();
-        if (!net || !llama_model_has_decoder(net) || llama_model_has_encoder(net)) return nullptr;
+        auto *net = llama_model_load_from_file(path, params);
+        if (!net) return nullptr;
+        m->model.reset(net, llama_model_free);
+        if (!llama_model_has_decoder(net) || llama_model_has_encoder(net)) return nullptr;
         m->vocab = llama_model_get_vocab(net);
         if (!m->vocab || llama_vocab_n_tokens(m->vocab) < 1) return nullptr;
         const int trained = llama_model_n_ctx_train(net);
@@ -97,8 +98,10 @@ xl_llama_model *xl_llama_load(const char *path, int context, int threads) {
         config.n_ubatch = config.n_batch;
         config.n_threads = config.n_threads_batch = threads;
         config.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
-        m->ctx.reset(llama_init_from_model(net, config));
-        if (!m->ctx || !llama_get_memory(m->ctx.get())) return nullptr;
+        auto *context_handle = llama_init_from_model(net, config);
+        if (!context_handle) return nullptr;
+        m->ctx.reset(context_handle, llama_free);
+        if (!llama_get_memory(context_handle)) return nullptr;
         return m.release();
     } catch (...) { return nullptr; }
 }
@@ -141,55 +144,124 @@ xl_llama_result *xl_llama_decode(xl_llama_model *m, const int *ids, int count) {
     } catch (...) { return nullptr; }
 }
 
-xl_llama_result *xl_llama_run(xl_llama_model *m, const char *text, size_t size, int length,
-                              double temperature, int top_k, double top_p, int seed) {
-    try {
-        std::vector<llama_token> tokens;
-        if (!tokenize(m->vocab, text, size, true, tokens) || tokens.empty() ||
-            length < 0 || length > m->limit || int(tokens.size()) > m->limit - length) return nullptr;
-        auto out = std::make_unique<xl_llama_result>();
-        out->prompt = int(tokens.size());
-        auto *ctx = m->ctx.get();
-        // One independent sequence per call. Cache is kept between steps, never between prompts.
-        llama_memory_clear(llama_get_memory(ctx), false);
-        const int batch = int(llama_n_batch(ctx));
-        if (batch < 1) return nullptr;
-        for (int i = 0; i < out->prompt; i += batch) {
-            auto input = llama_batch_get_one(tokens.data() + i, std::min(batch, out->prompt - i));
-            if (llama_decode(ctx, input) != 0) return nullptr;
-        }
-        const int n = xl_llama_vocab(m);
-        if (!length) {
-            const float *logits = llama_get_logits_ith(ctx, -1);
-            if (!logits) return nullptr;
-            for (int i = 0; i < n; ++i) if (!std::isfinite(logits[i])) return nullptr;
-            out->bytes.assign(reinterpret_cast<const char *>(logits), size_t(n) * sizeof(float));
-            return out.release();
-        }
+// A live stream shares the weights and context, keeping both alive even if the
+// model handle is closed. Only one serial decode can own this KV cache.
+struct xl_llama_stream {
+    xl_llama_model owner;
+    std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler{nullptr, llama_sampler_free};
+    int prompt = 0;
+    int remaining = 0;
+    size_t bytes = 0;
+    llama_token pending = -1;
+};
 
-        std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> sampler(
-            llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
-        auto *chain = sampler.get();
+int xl_llama_busy(xl_llama_model *m) { return m && m->ctx.use_count() > 1; }
+
+namespace {
+int prefill(xl_llama_model *m, const char *text, size_t size, int length) {
+    std::vector<llama_token> tokens;
+    if (!m || xl_llama_busy(m) || length < 0 || length > m->limit ||
+        !tokenize(m->vocab, text, size, true, tokens) || tokens.empty() ||
+        int(tokens.size()) > m->limit - length) return 0;
+    auto *ctx = m->ctx.get();
+    llama_memory_clear(llama_get_memory(ctx), false);
+    const int batch = int(llama_n_batch(ctx));
+    if (batch < 1) return 0;
+    for (int i = 0; i < int(tokens.size()); i += batch) {
+        auto input = llama_batch_get_one(tokens.data() + i, std::min(batch, int(tokens.size()) - i));
+        if (llama_decode(ctx, input) != 0) return 0;
+    }
+    return int(tokens.size());
+}
+} // namespace
+
+xl_llama_stream *xl_llama_start(xl_llama_model *m, const char *text, size_t size, int length,
+                                double temperature, int top_k, double top_p, int seed) {
+    try {
+        if (length < 1 || !std::isfinite(temperature) || temperature < 0 || temperature > 100 ||
+            (temperature > 0 && temperature < 1e-6) || top_k < 0 || !std::isfinite(top_p) ||
+            top_p < 1e-6 || top_p > 1 || seed < 0) return nullptr;
+        const int prompt = prefill(m, text, size, length);
+        if (!prompt) return nullptr;
+        auto job = std::make_unique<xl_llama_stream>();
+        job->owner = *m;
+        job->prompt = prompt;
+        job->remaining = length;
+        job->sampler.reset(llama_sampler_chain_init(llama_sampler_chain_default_params()));
+        auto *chain = job->sampler.get();
         if (!chain) return nullptr;
         if (temperature == 0) {
             llama_sampler_chain_add(chain, llama_sampler_init_greedy());
         } else {
-            if (top_k > 0) llama_sampler_chain_add(chain, llama_sampler_init_top_k(std::min(top_k, n)));
+            if (top_k > 0) llama_sampler_chain_add(chain, llama_sampler_init_top_k(std::min(top_k, xl_llama_vocab(m))));
             llama_sampler_chain_add(chain, llama_sampler_init_temp(float(temperature)));
             if (top_p < 1) llama_sampler_chain_add(chain, llama_sampler_init_top_p(float(top_p), 1));
             llama_sampler_chain_add(chain, llama_sampler_init_dist(uint32_t(seed)));
         }
-        for (int i = 0; i < length; ++i) {
-            llama_token token = llama_sampler_sample(chain, ctx, -1);
-            if (token < 0 || token >= n) return nullptr;
-            if (llama_vocab_is_eog(m->vocab, token)) {
+        return job.release();
+    } catch (...) { return nullptr; }
+}
+
+void xl_llama_finish(xl_llama_stream *job) { delete job; }
+int xl_llama_input_count(xl_llama_stream *job) { return job->prompt; }
+
+xl_llama_result *xl_llama_read(xl_llama_stream *job, int count) {
+    if (!job || count < 1 || count > max_tokens || job->remaining <= 0) return nullptr;
+    try {
+        auto out = std::make_unique<xl_llama_result>();
+        out->prompt = job->prompt;
+        auto *ctx = job->owner.ctx.get();
+        const auto *vocab = job->owner.vocab;
+        const int n = llama_vocab_n_tokens(vocab);
+        const int steps = std::min(count, job->remaining);
+        for (int i = 0; i < steps; ++i) {
+            // Defer the next forward pass until the caller requests another token.
+            if (job->pending >= 0 && llama_decode(ctx, llama_batch_get_one(&job->pending, 1)) != 0) {
+                job->remaining = 0;
+                return nullptr;
+            }
+            const llama_token token = llama_sampler_sample(job->sampler.get(), ctx, -1);
+            if (token < 0 || token >= n) {
+                job->remaining = 0;
+                return nullptr;
+            }
+            if (llama_vocab_is_eog(vocab, token)) {
                 out->stopped = true;
+                job->remaining = 0;
                 break;
             }
-            if (!append_piece(m->vocab, token, out->bytes)) return nullptr;
+            if (!append_piece(vocab, token, out->bytes) || job->bytes + out->bytes.size() > max_text) {
+                job->remaining = 0;
+                return nullptr;
+            }
             out->tokens.push_back(token);
-            if (i + 1 < length && llama_decode(ctx, llama_batch_get_one(&token, 1)) != 0) return nullptr;
+            job->pending = token;
+            --job->remaining;
         }
+        job->bytes += out->bytes.size();
+        return out.release();
+    } catch (...) {
+        job->remaining = 0;
+        return nullptr;
+    }
+}
+
+xl_llama_result *xl_llama_run(xl_llama_model *m, const char *text, size_t size, int length,
+                              double temperature, int top_k, double top_p, int seed) {
+    try {
+        if (length != 0) {
+            std::unique_ptr<xl_llama_stream> job(xl_llama_start(m, text, size, length, temperature, top_k, top_p, seed));
+            return job ? xl_llama_read(job.get(), length) : nullptr;
+        }
+        const int prompt = prefill(m, text, size, 0);
+        if (!prompt) return nullptr;
+        const float *logits = llama_get_logits_ith(m->ctx.get(), -1);
+        if (!logits) return nullptr;
+        const int n = xl_llama_vocab(m);
+        for (int i = 0; i < n; ++i) if (!std::isfinite(logits[i])) return nullptr;
+        auto out = std::make_unique<xl_llama_result>();
+        out->prompt = prompt;
+        out->bytes.assign(reinterpret_cast<const char *>(logits), size_t(n) * sizeof(float));
         return out.release();
     } catch (...) { return nullptr; }
 }

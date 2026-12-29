@@ -1,0 +1,126 @@
+{
+  "name": "llama",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/story.xl": "f14bb0c91a10f69af3de253b0c53a4a63230e20aa0f9c38fc70f9db145d17ad5",
+    "include/xl_llama.h": "06cc326a6e35c42118d32fe177fa04cc93d2533d9058352f5d8baa9b7c5c2e42",
+    "native/binding.cc": "ddf6dc3d12e68c54c4de43cb9709f7e7bf0de31fdd976824d932e51a14943f15",
+    "README.md": "756f26b25a1b477d663bdbec5be152fd05febc6ae58280c1dd114c9831d174b1",
+    "src/legacy.xl": "03ecd00305ae87f42cddbbe6cf626b4aadfe76e67411e0c1c5c6031fa556a6af",
+    "src/model.xl": "697ab5440ebbba91b05a06dbe92c0ba5f95c798936a4845c1824c4c8b05513e6",
+    "test/errors.xl": "b95ab4ff3e46d02fc6268e6ef1d103a8966d962d54e34265e31fffed3f2e4aa3",
+    "test/generation.xl": "cfd1ead743c880a275707ca1a72fc361b364b61a5db5f3e4bc1490484868f703",
+    "test/quantized.xl": "0d070fd38ab7cee565d0c83dba8c6ee3e971ec6a8514b91af97ff33023cfca46",
+    "test/stream.xl": "c89368172fec54b5f3a3a650e2ec62050b81b71937db22d3c074669dad777791"
+  },
+  "tests": [
+    {
+      "source": "extlib_llama.xl",
+      "sha256": "3be4633d61542581f8fd72aee60eb77acfa646c6e4d1d22499d065efab376b67"
+    },
+    {
+      "source": "story.xl",
+      "sha256": "f14bb0c91a10f69af3de253b0c53a4a63230e20aa0f9c38fc70f9db145d17ad5"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "b95ab4ff3e46d02fc6268e6ef1d103a8966d962d54e34265e31fffed3f2e4aa3"
+    },
+    {
+      "source": "generation.xl",
+      "sha256": "cfd1ead743c880a275707ca1a72fc361b364b61a5db5f3e4bc1490484868f703"
+    },
+    {
+      "source": "quantized.xl",
+      "sha256": "0d070fd38ab7cee565d0c83dba8c6ee3e971ec6a8514b91af97ff33023cfca46"
+    },
+    {
+      "source": "stream.xl",
+      "sha256": "c89368172fec54b5f3a3a650e2ec62050b81b71937db22d3c074669dad777791"
+    },
+    {
+      "source": "01_scale_two_logits_with_temperature.xl",
+      "sha256": "19dab70d40fb173f85e911dd4436484f0d6acbd6f4f5d09e2b6649305e28c48c"
+    },
+    {
+      "source": "02_find_the_last_index_in_a_top_p_prefix.xl",
+      "sha256": "8615da8b364c7413caf12cebbf5f6600255e346dfc6254dbb5b3b5b27cf7eddb"
+    },
+    {
+      "source": "03_turn_average_loss_into_perplexity.xl",
+      "sha256": "07e32f7fdfe38f757b8067a8c72b814499b7ed991a9c23035ad9cc68f34e9469"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-llama-zw6wc15c/llama-win_x64-8atd0x0p/llama-win_x64.zip",
+  "archiveSha256": "6f866a3ebf5e0deeb959f8b4cf47a6cebb468486ab41af48e76ba8c9f29a1226",
+  "upstream": {
+    "version": "b7551",
+    "sha256": "937b50483a3f7f821d1cad99f9ecb0fc1783338c5ae2a48252cb7d5d4ef02451"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cxx": "g++ (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_llama.dll": "a839d3ccd53b2405b63a1ea8e0d3997c2c68289f075dccda35a71b98114da6f4"
+  },
+  "builders": {
+    "check_llama_extlib.py": "ca6a17a4e269c42f17a8ba11b6c686c829e679c72e794a2ee83091b3c4835cbc",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "models": {
+    "url": "https://huggingface.co/ggml-org/models-moved/resolve/499bc8821c6b12b4e53c5bffcb21ec206f212d81/tinyllamas/",
+    "sha256": {
+      "stories260K.gguf": "270cba1bd5109f42d03350f60406024560464db173c0e387d91f0426d3bd256d",
+      "stories15M-q4_0.gguf": "66967fbece6dbe97886593fdbb73589584927e29119ec31f08090732d1861739"
+    },
+    "packaged": false
+  },
+  "reference": {
+    "numpy": "2.3.5",
+    "outputs": {
+      "jit": {
+        "values": 1536,
+        "maxAbsoluteError": 0.008012704018923955,
+        "sha256": "2f306b5e8a632b8e86dfeb24477f99165ea644d59bf249d58ee22d59c853af42",
+        "greedyTokens": 48,
+        "quantizedTokens": 16,
+        "streamedGreedyTokens": 48,
+        "streamedQuantizedTokens": 16
+      },
+      "aot": {
+        "values": 1536,
+        "maxAbsoluteError": 0.008012704018923955,
+        "sha256": "2f306b5e8a632b8e86dfeb24477f99165ea644d59bf249d58ee22d59c853af42",
+        "greedyTokens": 48,
+        "quantizedTokens": 16,
+        "streamedGreedyTokens": 48,
+        "streamedQuantizedTokens": 16
+      }
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "GGUF CPU inference with external float32 and Q4_0 models",
+    "independent NumPy forward pass, 1536 logits and 48 greedy tokens, quantized regression",
+    "BOS and UTF-8 round trips, multi-batch prompt, seeded sampling and context reset",
+    "streamed tokens vs NumPy greedy decode, seeded sampling, EOG at both chunk boundaries",
+    "cancellation, context ownership, prompt batching, Q4_0 stream after closing the model",
+    "truncated weights, invalid IDs and sampling parameters, context exhaustion and close",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-llama-zw6wc15c/llama-win_x64-repeat-k_wou6vp/llama-win_x64.zip",
+    "archiveSha256": "6f866a3ebf5e0deeb959f8b4cf47a6cebb468486ab41af48e76ba8c9f29a1226"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/6f866a3ebf5e0deeb959f8b4cf47a6cebb468486ab41af48e76ba8c9f29a1226.zip"
+}
