@@ -4,16 +4,19 @@ import embeddings
 import vectordb
 import html5
 
-auto rows = dataframe.parseCsv("文章,段落\n茶 & 水,绿茶\n茶 & 水,茶叶\n茶 <入门>,红茶\n烘焙,咖啡\n烘焙,可可\n调饮,茶咖\n")
-auto words = embeddings.WordVectors("7 2\n茶 1 0\n绿茶 1 0\n茶叶 0.9 0.1\n红茶 0.8 0.2\n咖啡 0 1\n可可 0.1 0.9\n茶咖 1 1\n")
+auto rows = dataframe.parseCsv("文章,段落\n茶 & 水,绿茶\n茶 & 水,茶叶\n茶 <入门>,红茶\n烘焙,咖啡\n烘焙,可可\n调饮,茶咖\n调饮,奶茶\n")
+auto words = embeddings.WordVectors("8 2\n茶 1 0\n绿茶 1 0\n茶叶 0.9 0.1\n红茶 0.8 0.2\n咖啡 0 1\n可可 0.1 0.9\n茶咖 1 1\n奶茶 1 1.0000000211\n")
 auto docs = vectordb.Index(2)
 dict<string> sectionsByToken = {}
 for i in range(rows.count())
     sectionsByToken[rows.value(i,"段落")] = string(i)
     docs.upsert(string(i), words.encodeText(rows.value(i,"段落")), {"title":rows.value(i,"文章")})
 end
-// 两个词的均值与“茶咖”的词向量同向，阈值为 1 时也应命中。
-auto blend = docs.search(words.encodeText("茶 咖啡"), 2, threshold=1.0)
+// “茶咖”与均值完全同向，“奶茶”接近同向。两种检索在阈值 1 时应只命中前者。
+auto query = words.encodeText("茶 咖啡")
+auto direct = words.nearest(query, 2, minScore=1.0)
+assert direct.length == 1 and direct[0].token == "茶咖"
+auto blend = docs.search(query, 2, threshold=1.0)
 assert blend.length == 1 and blend[0].score == 1.0
 string mix = rows.value(int(blend[0].id),"段落")
 assert mix == "茶咖"

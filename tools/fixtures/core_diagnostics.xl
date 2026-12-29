@@ -1,4 +1,4 @@
-// 把四个采样点与基线做差，在参考图样中寻找最近的一条，输出可编辑明细。
+// 把四个采样点与基线做差，批量匹配当前启用的参考图样，输出可编辑明细。
 import ncnn
 import hnswlib
 import pkg.math
@@ -16,19 +16,34 @@ func main(...) as int
         index.upsert(1, [2.5, 2.5, 2.5, 2.5])
         index.upsert(2, [0.0, 0.0, 7.0, 0.0])
 
+        // 旧版图样 3 已停用，图样 4 属于其他设备。它们比当前图样更接近部分样本。
+        index.upsert(3, [2.0, 2.0, 2.0, 2.0])
+        index.upsert(4, [0.0, 0.0, 8.0, 0.0])
+
         auto baseline = ncnn.Input([10.0, 12.0, 11.0, 9.0], 4)
         array<array<float>> samples = [[10.0, 12.0, 11.0, 9.0], [12.0, 14.0, 13.0, 11.0], [10.0, 12.0, 19.0, 9.0]]
-        array<array<string>> rows = [["批次", "最近图样", "均方偏差"]]
-        for i, sample in samples
+        array<array<float>> residuals = []
+        array<float> errors = []
+        for sample in samples
             auto pair = net.inferMany({"baseline": baseline, "observation": ncnn.Input(sample, 4)})
             auto difference = pair["residual"].values()
             auto squares = pair["energy"].values()
             pair["residual"].close()
             pair["energy"].close()
-            auto matches = index.search(difference, 1)
-            assert matches.length == 1 and matches[0].id == i
             float mse = pkg.math.mean(squares)
             assert mse == pkg.math.dot(difference, difference) / 4.0
+            residuals.push(difference)
+            errors.push(mse)
+        end
+
+        assert index.search(residuals[1], 1)[0].id == 3
+        assert index.search(residuals[2], 1)[0].id == 4
+        auto batches = index.searchBatch(residuals, 1, allow=[0,1,2,3], exclude=[3])
+        assert batches.length == samples.length
+        array<array<string>> rows = [["批次", "最近图样", "均方偏差"]]
+        for i, matches in batches
+            assert matches.length == 1 and matches[0].id == i
+            float mse = errors[i]
             string label = labels[matches[0].id]
             rows.push([string(i + 1), label, string(int(mse))])
             println(label + " " + string(int(mse)))

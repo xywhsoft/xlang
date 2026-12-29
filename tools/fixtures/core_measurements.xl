@@ -27,22 +27,34 @@ func readings() as bytes
 end
 
 func summarize(bytes body) as dataframe.Frame
-    string pattern = "((pair key: (string (string_content) @k) value: (number) @v) (#any-of? @k \"温度\" \"湿度\"))"
-    auto rows = dataframe.Frame(["metric", "reading"])
+    string pattern = "((pair key: (string (string_content) @k) value: (number) @v) (#any-of? @k \"序号\" \"温度\" \"湿度\"))"
+    auto rows = dataframe.Frame(["sample", "metric", "reading"])
     auto tree = treesitter.Tree("json", Buffer(body).text())
     try
         assert not tree.hasError()
         auto hits = tree.query(pattern)
-        assert hits.length == 8
+        assert hits.length == 12
+        string sample = ""
         for i in range(0, hits.length, 2)
             assert hits[i].capture == "k" and hits[i+1].capture == "v"
             assert hits[i].matchId == hits[i+1].matchId
-            rows.append([hits[i].text, hits[i+1].text])
+            if hits[i].text == "序号"
+                sample = hits[i+1].text
+            else
+                assert sample != ""
+                rows.append([sample, hits[i].text, hits[i+1].text])
+            end
         end
     finally
         tree.close()
     end
-    return rows.aggregate(["metric"], [dataframe.Measure("count"), dataframe.Measure("mean", "reading")])
+    // 上一轮只收到序号 1 的初值。新批次列顺序不同，包含更正和重复上报。
+    auto cached = dataframe.Frame(["metric", "reading", "sample"])
+    cached.append(["温度", "19", "1"])
+    cached.append(["湿度", "45", "1"])
+    auto merged = cached.concat(rows).dropDuplicates(["sample","metric"], "last")
+    assert merged.count() == 4 and merged.value(0,"reading") == "20"
+    return merged.aggregate(["metric"], [dataframe.Measure("count"), dataframe.Measure("mean", "reading")])
 end
 
 // 把统计数据编码为 CSV，在本地重放一次 PUT。接收端只在末块到齐后读取整表。

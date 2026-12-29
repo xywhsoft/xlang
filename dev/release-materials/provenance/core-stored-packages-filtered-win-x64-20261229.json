@@ -1,0 +1,460 @@
+{
+  "platform": "win_x64",
+  "installed": false,
+  "preview": null,
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "builders": {
+    "tools/stage_core_extlibs.py": "6e699c2bb5491805d3c63883904579eb8fd5fc166fa2bf4f044a3d770296b563",
+    "tools/check_core_progress.py": "a14554188b35c5ef11a8e9af2b9b97f291d5f4167bc22924da012333f7842a8c",
+    "tools/check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "tools/check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "tools/fixtures/core_workflow.xl": "48ea4e38d420d0cf1203a6470b9069a75862183b6b032a5b50b9bc02b5eaea62",
+    "tools/fixtures/core_measurements.xl": "49a0aed9bee4155bbe991d003d730ccc36097550dea21b4fd5c336f055b552ee",
+    "tools/fixtures/core_articles.xl": "89af953f6c5c2221dcbd8b8d38560a0e150a54b48ab4bf1f6c11acaf3cfa8a8c",
+    "tools/fixtures/core_audio.xl": "dde1a0b972c42f88781a43783fb00d4288724c438bd3165862a79e519867305c",
+    "tools/fixtures/core_queues.xl": "5693ee2558c1a156bbdca071d7653e5f880bd5091deecea80d902d30133afb8c",
+    "tools/fixtures/core_diagnostics.xl": "aaa08d536364a2b7503df3ca7064641ddd8f21f86a7716649f3c5bceb28cef13"
+  },
+  "packages": {
+    "clip": {
+      "version": "2.0.1",
+      "archiveSha256": "62835763d5ffb33d2c9c10b1a91e9f9156b904650d918ff0878266d3e1949aa0",
+      "provenance": "core-ml-clip-tokenizers-win-x64-20261228.json"
+    },
+    "embeddings": {
+      "version": "1.7.1",
+      "archiveSha256": "b1bec95de6b79f7fd7ad05fe0cefda1a5d590b015f6eb8db28e1cebd831bd681",
+      "provenance": "core-data-embeddings-precision-win-x64-20261229.json"
+    },
+    "ggml": {
+      "version": "2.0.0",
+      "archiveSha256": "bbbf761cbe782f3f65cfeacbc405f2578d905b2d6f819d3056fe863ee2114b53",
+      "provenance": "core-ml-ggml-win-x64-20261227.json"
+    },
+    "libsvm": {
+      "version": "2.1.0",
+      "archiveSha256": "482d5731deb7abf736e1355cac199701d2c1e6c65ba811d659a31e622b0b3769",
+      "provenance": "core-ml-libsvm-load-win-x64-20261228.json"
+    },
+    "llama": {
+      "version": "2.1.0",
+      "archiveSha256": "6f866a3ebf5e0deeb959f8b4cf47a6cebb468486ab41af48e76ba8c9f29a1226",
+      "provenance": "core-ml-llama-stream-win-x64-20261229.json"
+    },
+    "mnn": {
+      "version": "2.0.0",
+      "archiveSha256": "916bb78d9d3dfebe14b0433e846f6252daa28fe3922e21b50982aca0001229eb",
+      "provenance": "core-ml-mnn-win-x64-20261227.json"
+    },
+    "ncnn": {
+      "version": "2.1.0",
+      "archiveSha256": "3a9155a523de03e642d4b6eabba502291053fef5d56022cda3de04b198e229d9",
+      "provenance": "core-ml-ncnn-multi-win-x64-20261229.json"
+    },
+    "openvino": {
+      "version": "2.1.0",
+      "archiveSha256": "255c0375beea44ded33f0a4b92c2aa9727b6a67fee3ec2c0f4d6c9a846f2c677",
+      "provenance": "core-ml-openvino-dynamic-win-x64-20261228.json"
+    },
+    "whisper": {
+      "version": "2.1.0",
+      "archiveSha256": "5f273b87754ba14cb2cbb2438243233a63e724d36e31a69ad1a313a4e411613a",
+      "provenance": "core-ml-whisper-stereo-win-x64-20261229.json"
+    },
+    "faiss": {
+      "version": "2.0.0",
+      "archiveSha256": "837703edfba8695fd9dc92edb3bba3c8b6d7ca7be0ae51af2261c8602695219b",
+      "provenance": "core-ml-faiss-typed-win-x64-20261227.json"
+    },
+    "hnswlib": {
+      "version": "2.2.0",
+      "archiveSha256": "536ee1a2d4f275b7836fafcd3fdb691141a2d5f763494a9b2df4b294493d4163",
+      "provenance": "core-ml-hnswlib-filtered-win-x64-20261229.json"
+    },
+    "vectordb": {
+      "version": "1.5.1",
+      "archiveSha256": "8af9bb78191d16229bc8b41c10c3b1badc5516078c78a3146bfc8629b6ae2b9d",
+      "provenance": "core-data-vectordb-precision-win-x64-20261229.json"
+    },
+    "sentencepiece": {
+      "version": "2.1.0",
+      "archiveSha256": "04f6213f24be3057e890c04c1a2b17d15580703f66d4f4911d4ac74ee6ffa23d",
+      "provenance": "core-ml-sentencepiece-training-win-x64-20261228.json"
+    },
+    "tokenizers": {
+      "version": "2.1.0",
+      "archiveSha256": "b1b1045ff251e28e1ac1fa3b6b00c0ac933111b44d22b2359f8ba8a102a8ad59",
+      "provenance": "core-ml-tokenizers-batch-win-x64-20261228.json"
+    },
+    "clickhouse": {
+      "version": "2.0.0",
+      "archiveSha256": "acd3d14d86ac49516919591c7f0e06ffb43c9711b69d8581f3568a0fbbc7daeb",
+      "provenance": "core-storage-clickhouse-win-x64-20261227.json"
+    },
+    "etcd": {
+      "version": "2.1.0",
+      "archiveSha256": "7eab4ee2e16197f38711978c896a4e6a7f34b49a08676c15bd01d3b30c445dc4",
+      "provenance": "core-storage-etcd-transactions-win-x64-20261228.json"
+    },
+    "influxdb": {
+      "version": "2.0.0",
+      "archiveSha256": "bf5dd5dccbe1423b04b1325a496f704bbeec1c4c6418313dfb5a94823659b9ac",
+      "provenance": "core-storage-influxdb-win-x64-20261227.json"
+    },
+    "lmdb": {
+      "version": "2.1.0",
+      "archiveSha256": "10f379ce933aa6684e927df064b31a7d945885a3fe914b3e89b2b95c9b33a020",
+      "provenance": "core-storage-lmdb-named-win-x64-20261228.json"
+    },
+    "minio": {
+      "version": "2.1.0",
+      "archiveSha256": "fe7b4f2045255a48faaccb6c7ded5b1f2934980c2a8e02e612229f40e29c1f4b",
+      "provenance": "core-storage-minio-multipart-win-x64-20261228.json"
+    },
+    "neo4j": {
+      "version": "2.0.0",
+      "archiveSha256": "0f1263ddc32cf8f023d89419a5273761deeacdf4a9f4e52d513be80db38e97f8",
+      "provenance": "core-storage-neo4j-win-x64-20261227.json"
+    },
+    "tdengine": {
+      "version": "2.0.0",
+      "archiveSha256": "33bd70cdc74128798a62459bcfa55d0bd66d42ae1592937decf971fc1a90fbdc",
+      "provenance": "core-storage-tdengine-win-x64-20261228.json"
+    },
+    "dataframe": {
+      "version": "1.9.0",
+      "archiveSha256": "9961fa0a573ec13f09a882e3d956e9bd1183e6420fcc7d5e99112f8959a66c80",
+      "provenance": "core-data-dataframe-concat-win-x64-20261229.json"
+    },
+    "flatbuffers": {
+      "version": "2.1.0",
+      "archiveSha256": "5541c4c2981beced784dec67d5f6d44987aa50402f5e9d0f958721efd30111e2",
+      "provenance": "core-data-flatbuffers-stream-win-x64-20261229.json"
+    },
+    "docker": {
+      "version": "2.0.0",
+      "archiveSha256": "9741c91a1a85599bbd18125af8f60a0413533355f5876eacfefb8b82a708becb",
+      "provenance": "core-ops-docker-win-x64-20261228.json"
+    },
+    "kubernetes": {
+      "version": "2.0.0",
+      "archiveSha256": "98f5d9bffc62289692f8881d5d1847d8d8d370d01bec0185cfc2e0f4638b1a98",
+      "provenance": "core-ops-kubernetes-win-x64-20261228.json"
+    },
+    "opentelemetry": {
+      "version": "2.0.0",
+      "archiveSha256": "9ea7f5838f7ca909ce269af55c31aceb206d0d2449807a39d02b3bf8f9be6d04",
+      "provenance": "core-ops-opentelemetry-typed-win-x64-20261227.json"
+    },
+    "prometheus": {
+      "version": "2.1.0",
+      "archiveSha256": "16c571f787b4ceeb88534605eba8ba9286153ea8b2f8e61d60fc5d275bb92585",
+      "provenance": "core-ops-prometheus-quantiles-win-x64-20261229.json"
+    },
+    "vault": {
+      "version": "2.0.0",
+      "archiveSha256": "f9181c1157ba2282bdedad2d5d5788854dce0f573e86a71ac8fd1f407de6a964",
+      "provenance": "core-ops-vault-win-x64-20261227.json"
+    },
+    "coap": {
+      "version": "2.2.0",
+      "archiveSha256": "06ab9ef608f16c7a243c9e4edb9daf750d53f3df648a72c3a40a2aff99a6c205",
+      "provenance": "core-network-coap-upload-win-x64-20261228.json"
+    },
+    "enet": {
+      "version": "2.0.0",
+      "archiveSha256": "70e78476d66cef13c1d5e6f694a26a12da2f3f2fec70e368af8dd8e53c87e3be",
+      "provenance": "core-network-enet-typed-win-x64-20261227.json"
+    },
+    "ftp": {
+      "version": "2.1.0",
+      "archiveSha256": "80415ae54c7623bae349b3a4ddcdbf4dbbdc41e064456d4436b8eaff54e491b9",
+      "provenance": "core-network-ftp-resume-win-x64-20261228.json"
+    },
+    "ldap": {
+      "version": "2.0.0",
+      "archiveSha256": "8fccf04707fddf863145e8726f47d2a380a24ed8cfe84a9764af90471be44b83",
+      "provenance": "core-net-ldap-win-x64-20261228.json"
+    },
+    "mdns": {
+      "version": "2.0.0",
+      "archiveSha256": "ae71a78e0b9f240ad7beb154b6e5c82cbbfa29e79e8570f17050d1412563b423",
+      "provenance": "core-net-mdns-win-x64-20261228.json"
+    },
+    "ntp": {
+      "version": "2.0.0",
+      "archiveSha256": "99f3e9a5f8a8dbf6c1bacb9bde84144667d422b3fdca52107b4877c82d91732d",
+      "provenance": "core-network-ntp-typed-win-x64-20261227.json"
+    },
+    "pcap": {
+      "version": "2.0.1",
+      "archiveSha256": "b2890679e6bc8dae6689d00dd2e58330151cffc1db97ec7dc332efcb43c94478",
+      "provenance": "core-network-pcap-typed-win-x64-20261227.json"
+    },
+    "rtmp": {
+      "version": "2.0.0",
+      "archiveSha256": "4cd6c05c410f73fab9f5fbe982c188c72ed1c2132d0172114262af82af4146a5",
+      "provenance": "core-net-rtmp-win-x64-20261228.json"
+    },
+    "snmp": {
+      "version": "2.0.0",
+      "archiveSha256": "c7d4828f9ca10dc0258988b5ff60e803afd3e7f1f78a6ea0176f5a0116475af6",
+      "provenance": "core-net-snmp-win-x64-20261228.json"
+    },
+    "socks": {
+      "version": "2.0.0",
+      "archiveSha256": "c87640c2356cd18b2c6dc6f066e75d8b44a6fe359819318d65729a157e8704d3",
+      "provenance": "core-net-socks-win-x64-20261228.json"
+    },
+    "upnp": {
+      "version": "2.0.0",
+      "archiveSha256": "b6275e2af4ec38c6d10edc1192fb0ad7671fec3f6b95c46e953aaa52c808e9df",
+      "provenance": "core-net-upnp-win-x64-20261228.json"
+    },
+    "nanomsg": {
+      "version": "2.1.0",
+      "archiveSha256": "2a2349f3d4327d331a75830432a47e40acdfe0a3ab4b7ebc2e3acde7a4f1d71a",
+      "provenance": "core-messages-nanomsg-poll-win-x64-20261229.json"
+    },
+    "nsq": {
+      "version": "2.1.0",
+      "archiveSha256": "7141a8f923ce04a17e1afde5be1cb38fbd79e520dd75cf1118142debe4628475",
+      "provenance": "core-message-nsq-window-win-x64-20261229.json"
+    },
+    "zeromq": {
+      "version": "2.1.0",
+      "archiveSha256": "014473b86ba65cdabf13e1da166b3722e4adb87b73d4be1fdfedabd575826140",
+      "provenance": "core-messages-zeromq-poll-win-x64-20261229.json"
+    },
+    "libsndfile": {
+      "version": "2.1.0",
+      "archiveSha256": "57113857a8ad64f90c1545ec266e8f73b0eb2d878efc97a318c3a1aebbab95bc",
+      "provenance": "core-audio-libsndfile-memory-win-x64-20261229.json"
+    },
+    "opus": {
+      "version": "2.1.0",
+      "archiveSha256": "b7677bdaf8a91f80b62fb090f8bc4ee1899f5845cb5717bf816f58be5e170a40",
+      "provenance": "core-audio-opus-repacketize-win-x64-20261228.json"
+    },
+    "portaudio": {
+      "version": "2.1.0",
+      "archiveSha256": "cc35772e32b5a41b416f3f1ca9370cd82bfe4af0865792efc25d4f6e70e2ebc0",
+      "provenance": "core-audio-portaudio-queue-win-x64-20261229.json"
+    },
+    "sox": {
+      "version": "2.1.0",
+      "archiveSha256": "bbef35d4ef73ac57f3b3f70033d83ac25a8ef8eb5bef19ddf56d2490c4bf2eb2",
+      "provenance": "core-audio-sox-remix-win-x64-20261229.json"
+    },
+    "taglib": {
+      "version": "2.1.0",
+      "archiveSha256": "d97bf1902765ab348b9ee855cb41a0573f1c226fc9672db51ae39ff2ee991f96",
+      "provenance": "core-audio-taglib-memory-win-x64-20261229.json"
+    },
+    "html5": {
+      "version": "2.1.0",
+      "archiveSha256": "0ca8714bc1697c3cea5c782b64984707b3624f3efece3c35a96224efe7951484",
+      "provenance": "core-document-html5-editing-win-x64-20261228.json"
+    },
+    "pdfium": {
+      "version": "2.1.0",
+      "archiveSha256": "2b4131c61c104762f16c73fbce0afb40ca4b87af913a001f95e3bc20954d43af",
+      "provenance": "core-documents-pdfium-search-win-x64-20261228.json"
+    },
+    "pptx": {
+      "version": "2.1.0",
+      "archiveSha256": "fb2de4761bfac66483dc322d09271f0f923a6a6b38a898699b7f77943c16ef46",
+      "provenance": "core-pptx-tables-win-x64-20261229.json"
+    },
+    "harfbuzz": {
+      "version": "2.0.0",
+      "archiveSha256": "a0714195384368faaab3fa28a43b3af63388460329a37600b5d108e3f87683d7",
+      "provenance": "core-text-harfbuzz-typed-win-x64-20261227.json"
+    },
+    "icu": {
+      "version": "2.0.0",
+      "archiveSha256": "f59c64ca42851fbb43d3f537606bb34811b64fb40bdf670177abaad9efcd206a",
+      "provenance": "core-text-icu-typed-win-x64-20261227.json"
+    },
+    "git": {
+      "version": "2.2.0",
+      "archiveSha256": "56593024fd1632519717158347a65235c5207c50085684fd14992bb242a42801",
+      "provenance": "core-git-history-graph-win-x64-20261229.json"
+    },
+    "treesitter": {
+      "version": "2.1.0",
+      "archiveSha256": "a5dc5ed625e7fa2382bd61b069f3fd1046f2eae0722583316fc7976c7ae5f92e",
+      "provenance": "core-tools-treesitter-predicates-win-x64-20261228.json"
+    },
+    "canbus": {
+      "version": "2.0.0",
+      "archiveSha256": "10849d150acc6f1dee5104732f8c95e0dcbda43c8760dae00cd4dd5b7ae086a5",
+      "provenance": "core-hardware-canbus-win-x64-20261228.json"
+    },
+    "gpio": {
+      "version": "2.1.0",
+      "archiveSha256": "953bc9ca692bafdfdeeb5cdb2adddd228c4d172773ce0255137a30bd960cc5dc",
+      "provenance": "core-hardware-gpio-events-win-x64-20261228.json"
+    },
+    "passkey": {
+      "version": "2.0.0",
+      "archiveSha256": "b787b78380296a1c9c65a5357a86624245f03e5404675e60c2bd7b99efdb5cb1",
+      "provenance": "core-other-passkey-win-x64-20261228.json"
+    },
+    "pkg.math": {
+      "version": "2.1.1",
+      "archiveSha256": "b562905b4a06cbd59fc6a53b59a13f275be43330a8ee99e4dcaa51f96f89c3da",
+      "provenance": "core-math-scaled-exponents-win-x64-20261229.json"
+    },
+    "ratatui": {
+      "version": "2.0.0",
+      "archiveSha256": "92dc2225fa102e54b6e484d14b28fb7e50a2862070ad1a17733d2d32a54abeb1",
+      "provenance": "core-ui-ratatui-win-x64-20261227.json"
+    }
+  },
+  "runtimeDependencies": {
+    "zip": {
+      "version": "1.0.0",
+      "abiVersion": "1",
+      "snapshotSha256": "ada2bb85df73381c298fc3de3f65b65f8409f397b93a0a0cfa57a10875ec7b48"
+    },
+    "_libzip": {
+      "version": "1.11.4",
+      "abiVersion": "1",
+      "snapshotSha256": "506340bc7d03192f9cc49bc03545e4a068f4b4345b17e9d05c9ae7667ff1e5aa"
+    },
+    "_zlib": {
+      "version": "1.3.2",
+      "abiVersion": "1",
+      "snapshotSha256": "591bf82299d4d9a27816fc39a63a3959217e31254b485015172ca2c57db25b9a"
+    },
+    "xml.etree": {
+      "version": "1.0.0",
+      "abiVersion": "1",
+      "snapshotSha256": "3d390f264ad108293e0b54f62f7c28b7285a52a713b488b9b107640c7d4a653f"
+    },
+    "xml.sax": {
+      "version": "1.0.0",
+      "abiVersion": "1",
+      "snapshotSha256": "264df44ed8fa6debccd69bc9c4f077979cf10b58d971e266ed79f3e18852881c"
+    },
+    "_expat": {
+      "version": "2.8.2",
+      "abiVersion": "1",
+      "snapshotSha256": "12e9a20e3e730f48fa7ae42fcc2eb9e5791411e079e119850ae229fdec653fe2"
+    },
+    "csv": {
+      "version": "1.0.0",
+      "abiVersion": "1",
+      "snapshotSha256": "505ee1409859ba3100849ba1f7357b2332e503c62950cd4486c2d483bd8d2832"
+    }
+  },
+  "workflow": {
+    "imports": [
+      "sentencepiece",
+      "embeddings",
+      "vectordb",
+      "faiss",
+      "hnswlib",
+      "libsvm",
+      "dataframe"
+    ],
+    "runtimeImports": [
+      "csv"
+    ],
+    "stdout": "奶茶 2 22.50\n",
+    "sourceSha256": "48ea4e38d420d0cf1203a6470b9069a75862183b6b032a5b50b9bc02b5eaea62",
+    "exeSha256": "89d5d6ec4729f1fb525a478992cde9848fb45ed3e5dbf6702683d5c8ee1c8b51"
+  },
+  "measurements": {
+    "imports": [
+      "coap",
+      "treesitter",
+      "dataframe",
+      "lmdb"
+    ],
+    "runtimeImports": [
+      "csv"
+    ],
+    "stdout": "温度 2 21.5\n湿度 2 48\n",
+    "sourceSha256": "49a0aed9bee4155bbe991d003d730ccc36097550dea21b4fd5c336f055b552ee",
+    "exeSha256": "fa66aa96f765ae96afa9b2271d323e6fba4a205eed089f8b1fe504ba199ee95a"
+  },
+  "articles": {
+    "imports": [
+      "dataframe",
+      "embeddings",
+      "vectordb",
+      "html5"
+    ],
+    "runtimeImports": [
+      "csv"
+    ],
+    "stdout": "茶 & 水 绿茶、茶叶\n茶 <入门> 红茶\n",
+    "sourceSha256": "89af953f6c5c2221dcbd8b8d38560a0e150a54b48ab4bf1f6c11acaf3cfa8a8c",
+    "exeSha256": "076e5347d6557a93c98d6103eee4da0e0e25260948c6b5234d831cea80cd60ec"
+  },
+  "audio": {
+    "imports": [
+      "libsndfile",
+      "opus",
+      "sox",
+      "taglib"
+    ],
+    "runtimeImports": [],
+    "stdout": "校准片段 5760 1024\n",
+    "sourceSha256": "dde1a0b972c42f88781a43783fb00d4288724c438bd3165862a79e519867305c",
+    "exeSha256": "d83e6978c9eb8fce299918f2dba494d1ca38791fb138645597bd7912ee2077c2"
+  },
+  "queues": {
+    "imports": [
+      "dataframe",
+      "flatbuffers",
+      "nanomsg",
+      "zeromq"
+    ],
+    "runtimeImports": [
+      "csv"
+    ],
+    "stdout": "接单 4 隔离 1\n林 数量变化 3\n田 单笔最多 2 件，共 1 笔\n林 单笔最多 10 件，共 2 笔\n",
+    "sourceSha256": "5693ee2558c1a156bbdca071d7653e5f880bd5091deecea80d902d30133afb8c",
+    "exeSha256": "c4362bc0d6097a48575fe5d0f4b6f81db55ff32f9b0898da1a08c7b8b791897a"
+  },
+  "priorTestEntries": 551,
+  "diagnostics": {
+    "presentations": {
+      "jit": {
+        "sha256": "ffe3a1ad3c6e2e65b09d75d00d402070268df8212ab2f8755a2a37fe277ddac1",
+        "dataRows": 3
+      },
+      "aot": {
+        "sha256": "c31ddd85741d3be7a59e47f6fa149e758d7905e024002169ba700c438dd434cb",
+        "dataRows": 3
+      }
+    },
+    "imports": [
+      "ncnn",
+      "hnswlib",
+      "pkg.math",
+      "pptx"
+    ],
+    "runtimeImports": [
+      "zip",
+      "_libzip",
+      "_zlib"
+    ],
+    "stdout": "平稳 0\n整体偏高 4\n单点突增 16\n",
+    "sourceSha256": "aaa08d536364a2b7503df3ca7064641ddd8f21f86a7716649f3c5bceb28cef13",
+    "exeSha256": "67542a5aa438427dedae4f89de04e3215551ab18ee0d6c527277a23366edf89e"
+  },
+  "checks": [
+    "retained packages",
+    "grouped imports and manifest origins",
+    "six workflows checked in JIT and AOT"
+  ],
+  "scratchRemoved": true
+}
