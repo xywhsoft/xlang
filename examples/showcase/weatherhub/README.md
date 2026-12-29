@@ -53,3 +53,7 @@ $py = ".\release\win_x64\toolchains\apk\python\python.exe"
 ~~~
 
 模型验证滚动窗口淘汰、异常数值、未知站点、重复与迟到、写入失败和损坏快照。独立进程测试编译服务和客户端，使用两个真实 UDP 端口分别检查回执，验证无效数据报不会污染快照，并在服务重启后重新上报。临时目录自动清理。
+
+## 查询最近几次雨量
+
+在第二个终端执行 `& $xl run .\examples\showcase\weatherhub\weatherhub.xlp -- history 8096 north 3`。请求 `{"op":"history","station":"north","count":3}` 返回最近三份有效读数，按接收顺序从早到晚列出 values10、合计 sum10 和峰值 peak10，单位为 0.1 毫米。count 允许 1 到 6，没有足够样本时按实际数量返回。gaps 是该站累计缺测数，缺测没有被当作零雨量。

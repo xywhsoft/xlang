@@ -22,10 +22,18 @@ func main(...) as int
         var second = hub.handle({"op":"sample","station":"west","seq":4,"mm10":20})
         assert second["gaps"]==2 and second["window10"]==100 and second["alert"]==true
         assert hub.handle(sample)["status"]=="late"
+        var partial = hub.handle({"op":"history","station":"west","count":6})
+        assert partial["count"]==2 and partial["sum10"]==100 and partial["peak10"]==80 and partial["values10"][1]==20
+        rejects(hub,{"op":"history","station":"west","count":0})
+        rejects(hub,{"op":"history","station":"west","count":7})
+        rejects(hub,{"op":"history","station":"absent","count":1})
         for n in range(5)
             hub.handle({"op":"sample","station":"west","seq":n+5,"mm10":0})
         end
         auto restored = gauges.Hub(filename)
+        assert restored.handle({"op":"history","station":"west","count":5})["peak10"]==0
+        assert restored.handle({"op":"history","station":"west","count":6})["peak10"]==20
+        println("rain history OK")
         var result = restored.handle({"op":"read","station":"west"})
         assert result["total10"]==100 and result["received"]==7 and result["window10"]==20 and result["alert"]==false
         rejects(restored,{"op":"sample","station":"west","seq":10,"mm10":-1})

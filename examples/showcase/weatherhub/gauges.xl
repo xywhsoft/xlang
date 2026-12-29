@@ -78,6 +78,23 @@ export class Hub
             if item["station"]==name then old = item else others.append(item) end
         end
         int last = int(old["seq"])
+        if data["op"]=="history" then
+            if last==0 then throw ValueError "station not found" end
+            int count = number(data,"count",1,6)
+            var recent = old["recent"]
+            int endAt = int(recent.length)
+            if count>endAt then count=endAt end
+            var values = []
+            int total = 0
+            int peak = 0
+            for i in range(count)
+                int value = int(recent[endAt-count+i])
+                values.append(value)
+                total += value
+                if value>peak then peak = value end
+            end
+            return {"station":name,"seq":last,"count":count,"values10":values,"sum10":total,"peak10":peak,"gaps":old["gaps"]}
+        end
         if data["op"]=="read" then
             if last==0 then throw ValueError "station not found" end
             return describe(old,"summary")
