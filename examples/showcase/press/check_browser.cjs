@@ -72,8 +72,20 @@ async function test() {
             assert.equal(await page.locator("mark").innerText(),"退潮")
             await page.press("#search","Enter")
             await page.waitForSelector("#p3 pre")
+            await page.click("#save")
+            await page.click("#only")
+            assert.equal(await page.locator("#toc a").count(),1)
+            await page.fill("#search","不在书里")
+            assert.equal(await page.locator("#toc a").count(),0)
             await page.reload()
             await page.waitForSelector("#p3 pre")
+            assert.equal(await page.locator("#save").getAttribute("aria-pressed"),"true")
+            await page.click("#only")
+            assert.equal(await page.locator("#toc a").getAttribute("href"),"#p3")
+            await page.click("#save")
+            assert.equal(await page.locator("#toc a").count(),0)
+            await page.click("#only")
+            assert.equal(await page.locator("#toc a").count(),3)
             assert.equal(await page.locator("article:visible").count(),1)
             await page.emulateMedia({media:"print"})
             assert.equal(await page.locator("article:visible").count(),3)
@@ -82,6 +94,7 @@ async function test() {
             await page.close()
             assert.deepEqual(errors,[])
         }
+        console.log("reader bookmarks OK")
         console.log("press browser OK")
     } finally {
         try { if(browser)await browser.close() }

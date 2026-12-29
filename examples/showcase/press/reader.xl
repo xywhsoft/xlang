@@ -16,7 +16,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header strong{color:#244e63;font:600 24px/1.4 Georgia,SimSun,serif;letter-spacing:3px}
 header svg{vertical-align:middle}button,input{font:inherit;color:inherit;background:white;border:1px solid #c7c9c5;border-radius:6px;padding:7px 10px}
 button{cursor:pointer;font-size:14px}input{width:100%;margin:24px 0 10px}#count,#position{font-size:13px;letter-spacing:.08em;color:#67665d}
-#toc{margin-top:12px}#toc a{display:block;text-decoration:none;color:#36454e;border-radius:6px;padding:10px;overflow-wrap:anywhere;margin-bottom:5px}
+#marks{margin:4px 0 12px}#marks [aria-pressed=true]{background:#244e63;color:white}#toc{margin-top:12px}#toc a{display:block;text-decoration:none;color:#36454e;border-radius:6px;padding:10px;overflow-wrap:anywhere;margin-bottom:5px}
 #toc a:hover{background:#deded7}#toc a[aria-current]{background:#244e63;color:white}
 #toc small{display:block;font-size:13px;opacity:.9;margin-top:3px}mark{background:#ffd693;color:#202d38}
 main{padding:58px clamp(20px,6vw,92px);min-width:0}article{min-height:50vh;overflow-wrap:anywhere;font-size:17px}
@@ -34,27 +34,48 @@ footer{border-top:1px solid #ddd8cb;margin-top:36px;padding-top:20px;display:fle
 <header><strong><svg width="34" height="27" viewBox="0 0 34 27" aria-hidden="true"><path d="M1 13L17 2L14 13L31 8L24 23H8Z" fill="#c58635"/><path d="M1 13L31 8L15 17Z" fill="#285369"/></svg> 纸舟</strong>
 <button id="print">打印全册</button></header>
 <input id="search" type="search" aria-label="全文搜索" placeholder="搜索全册内容">
-<div id="count" aria-live="polite"></div><nav id="toc" aria-label="目录"></nav>
+<div id="marks"><button id="save" aria-pressed="false">收藏本章</button> <button id="only" aria-pressed="false">只看书签</button></div>
+<small id="notice" role="status"></small><div id="count" aria-live="polite"></div><nav id="toc" aria-label="目录"></nav>
 </aside><main id="reader"><div id="position"></div>
 `)
     for i in range(volume.chapters.length)
         parts.push("<article id=\"p" + string(i+1) + "\">\n" + volume.chapters[i].html + "</article>\n")
     end
-    parts.push(`<footer><a id="previous"></a><a id="next"></a></footer></main></div>
+    string bookId = codec.hexEncode(crypto.sha256(encoding.encodeUtf8(string.join(parts,""))))
+    parts.push("<footer data-book='" + bookId + "'>")
+    parts.push(`<a id="previous"></a><a id="next"></a></footer></main></div>
 <script>
 const $=id=>document.getElementById(id)
 const chapters=Array.from(document.querySelectorAll("article"),el=>({
  el,title:el.querySelector('h1').textContent,text:el.textContent.replace(/\s+/g,' ').trim()
 }))
-let current=0
+let current=0,only=false
+const marks=new Set(), key='press.marks.'+document.querySelector('footer').dataset.book
+try{
+ const saved=JSON.parse(localStorage.getItem(key)||'[]')
+ if(Array.isArray(saved))for(const {el} of chapters)if(saved.includes(el.id))marks.add(el.id)
+}catch(e){$('notice').textContent='未能读取本机书签'}
+$('save').onclick=()=>{
+ const id=chapters[current].el.id
+ if(marks.has(id))marks.delete(id);else marks.add(id)
+ try{localStorage.setItem(key,JSON.stringify([...marks]));$('notice').textContent=''}
+ catch(e){$('notice').textContent='当前环境仅在本页保留书签'}
+ contents()
+}
+$('only').onclick=()=>{only=!only;contents()}
 function contents(){
  const query=$('search').value.trim(), needle=query.toLowerCase(), nav=$('toc')
+ const saved=marks.has(chapters[current].el.id)
+ $('save').textContent=saved?'取消收藏':'收藏本章'
+ $('save').setAttribute('aria-pressed',String(saved))
+ $('only').textContent=(only?'查看全部':'只看书签')+' · '+marks.size
+ $('only').setAttribute('aria-pressed',String(only))
  nav.replaceChildren()
  chapters.forEach(({el,title,text},i)=>{
    const at=needle?text.toLowerCase().indexOf(needle):0
-   if(at<0)return
+   if(at<0||(only&&!marks.has(el.id)))return
    const a=document.createElement('a')
-   a.href='#'+el.id;a.textContent=String(i+1).padStart(2,'0')+'　'+title
+   a.href='#'+el.id;a.textContent=(marks.has(el.id)?"★ ":"")+String(i+1).padStart(2,'0')+'　'+title
    if(i===current)a.setAttribute('aria-current','page')
    a.onclick=e=>{e.preventDefault();$('search').value='';choose(el.id)}
    if(needle){
@@ -65,7 +86,7 @@ function contents(){
    }
    nav.append(a)
  })
- $('count').textContent=needle?(nav.childElementCount?'匹配 '+nav.childElementCount+' 章':'没有匹配的章节'):'目录　/　'+chapters.length+' 章'
+ $('count').textContent=only&&!marks.size?'还没有书签':needle?(nav.childElementCount?'匹配 '+nav.childElementCount+' 章':'没有匹配的章节'):(only?'已收藏':'目录')+'　/　'+nav.childElementCount+' 章'
 }
 function adjacent(id,index,prefix){
  const a=$(id), entry=chapters[index]
