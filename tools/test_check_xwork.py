@@ -72,6 +72,14 @@ class WorkMapping(unittest.TestCase):
         self.assertEqual(constants["XWORK_VERSION_TEXT"], "4.0.0")
         self.assertEqual(set(mapping), set(self.data["functions"]))
 
+    def test_refresh_keeps_the_record_parameter_and_snapshot_entry_point(self):
+        for marker in ("subagentDefinitionAt(c_size index, SubagentDefinitionInfo row) as bool",
+                       "definitionAt(c_size index, SubagentDefinitionInfo row) as bool",
+                       "subagentCatalogSnapshot() as SubagentCatalog?"):
+            self.assertEqual(self.source.count(marker), 1)
+            with self.subTest(member=marker), self.assertRaises(ValueError):
+                language_mapping(self.data, self.source.replace(marker, marker.split(" as ")[0] + " as c_int"))
+
     def test_draft_recovery_contract(self):
         for marker in ("get streamRetries() as uint64", "get diagnosticLastProgressKind() as c_uchar",
                        "enableDraftRecovery(c_uint streamRetryLimit, bool correctArguments) as bool"):

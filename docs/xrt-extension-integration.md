@@ -6,9 +6,11 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ca51cb40`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 926 个独立程序。新增[按位置读取快照字段](../lib/bindings/xhttp/examples/read_snapshot_at.xl)、[区分流中断和服务商拒绝](../lib/bindings/xllm/examples/classify_stream_failure.xl)、[中止一条连接](../lib/bindings/xhttp-server/examples/abort_one_connection.xl)、[文件就绪后重试](../lib/bindings/xhttp-server/examples/retry_file_body.xl)、[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl)、[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ca51cb40`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 927 个独立程序。新增[刷新子智能体记录](../lib/bindings/xwork/examples/refresh_subagent.xl)、[按位置读取快照字段](../lib/bindings/xhttp/examples/read_snapshot_at.xl)、[区分流中断和服务商拒绝](../lib/bindings/xllm/examples/classify_stream_failure.xl)、[中止一条连接](../lib/bindings/xhttp-server/examples/abort_one_connection.xl)、[文件就绪后重试](../lib/bindings/xhttp-server/examples/retry_file_body.xl)、[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl)、[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
+
+[刷新子智能体记录](#2026-12-30-xwork-复用子智能体完整记录)需要主线的 XWORK 绑定。下表的 926 版试用包尚未包含这个新方法。
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
@@ -540,7 +542,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 926 版装包清单](../dev/release-materials/provenance/xrt-trial926-windows-20261230.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-30-windows-926-的-250-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 175/250，要求每对首次和热调用均一致时为 175/250。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,121、212 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 38 组测试。
+独立范例按 [Windows 926 版装包清单](../dev/release-materials/provenance/xrt-trial926-windows-20261230.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-30-windows-926-的-250-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 175/250，要求每对首次和热调用均一致时为 175/250。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,122、212 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 38 组测试。
 
 用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-926-windows-20261230.json)核对安装树、声明清单和性能场景。首页的主线数量按登记了预期输出的程序统计，包含原生 MQTT 范例，排除辅助文件。新增范例后用 `--write` 刷新首页、分配汇总和表格。工具还核对编译器、运行库及每组首次和热调用的分配差异记录。只有切换实测版本时才更新总表性能链接。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
 
@@ -10671,3 +10673,20 @@ python tools/check_xrt_desktop.py --runtime $runtime --out $proof --lesson xtp/i
 `tools/check_xrt_calls.py` 将每次 JIT 的工作目录和临时目录放在一起，程序返回、超时或中断时立即清理。包级计数器、程序标准输出和错误输出独立保存，仍能用于重新核对调用统计。
 
 Windows 下通过 30 项工具测试。用带计数器的 XCRON 和 XLLM 动态库各运行两个 926 版范例，输出均与预期一致。两份原生计数文件重复读取所得的函数计数相同，程序目录只保留两份输出文件。[验证记录](../dev/release-materials/provenance/xrt-call-cleanup-20261230.json)
+
+## 2026-12-30 XWORK 复用子智能体完整记录
+
+[刷新范例](../lib/bindings/xwork/examples/refresh_subagent.xl) · [生命周期测试](../lib/bindings/xwork/test/subagent_refresh.xl) · [Windows 回执与手写 C 对照](../dev/release-materials/provenance/xrt-work-subagent-refresh-20261230.json)
+
+`Agent.subagentDefinitionAt(index, row)` 从当前目录读取一项，成功才切换 `row` 持有的目录引用。目录更新、索引越界或关闭代理后，之前读到的名称、提示词和列表仍然有效。读取后记得关闭记录。批量读取同一代目录时继续用 `subagentCatalogSnapshot()`。
+
+Windows 在 926 版原生文件上加载新的绑定。1 个教学程序和 4 个契约测试均通过自动、动态、静态三种链接，合计 15 次 JIT 和 15 次独立运行。21 项工具测试通过。上游 217 个函数的映射清单和原生 ABI 未改动。该方法还需 Linux 实机或虚拟机验证。
+
+| 每轮替换并读取 | 手写 C 每轮 XRT 分配 | xlang 每轮 XRT 分配 | C 热调用中位数 | xlang 热调用中位数 |
+| --- | --- | --- | --- | --- |
+| 静态，每轮新建记录 | 0 | 8 | 2.74 微秒 | 34.47 微秒 |
+| 静态，复用记录 | 0 | 0 | 2.67 微秒 | 6.47 微秒 |
+| 动态，每轮新建记录 | 0 | 8 | 2.93 微秒 | 32.56 微秒 |
+| 动态，复用记录 | 0 | 0 | 2.81 微秒 | 6.68 微秒 |
+
+每组交替测量 7 对进程，每个进程先调用 1 次，再重复 128 次。复用组事先创建记录，每轮检查只读标志和轮数上限，未复制字符串。首次与重复调用的分配计数逐对一致，耗时仍高于 C。另在源码包里独立计数，按 2 次和 160 次循环扣除初始化费用。4 种目录操作在 C 和 xlang 两侧每次均有 14 次 XWORK 原生分配，共 1,811 字节，结束时存活数为 0。原生分配与上表的 XRT 计数口径不同。

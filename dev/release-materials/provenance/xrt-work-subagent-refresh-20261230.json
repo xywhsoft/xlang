@@ -1,0 +1,363 @@
+{
+  "platform": "win_x64",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "baseTrial": "xrt-trial926-windows-20261230.json",
+  "binding": "3c7cec65e8a1ca67ddf153cda7c489e0f7898d470a6323ad102db60054400758",
+  "nativeDeclarations": 217,
+  "unmapped": [],
+  "examples": 95,
+  "contracts": 96,
+  "units": 21,
+  "cases": [
+    "refresh_subagent",
+    "subagent_refresh",
+    "subagent_catalog",
+    "subagent_policy_contract",
+    "subagent_roster_contract"
+  ],
+  "jit": 15,
+  "standalone": 15,
+  "benchmarks": {
+    "images": 2,
+    "pairs": 7,
+    "warm": 128,
+    "scenarios": 8,
+    "processes": 112,
+    "order": [
+      "median microseconds",
+      "XRT allocations per iteration",
+      "XRT reallocations per iteration"
+    ]
+  },
+  "measurements": {
+    "static/subagent-row": {
+      "cold": {
+        "c": [
+          24.8,
+          0,
+          0
+        ],
+        "xlang": [
+          93.399998,
+          8,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.7375,
+          0,
+          0
+        ],
+        "xlang": [
+          34.473437,
+          8,
+          0
+        ]
+      }
+    },
+    "static/subagent-policy": {
+      "cold": {
+        "c": [
+          25.000001,
+          0,
+          0
+        ],
+        "xlang": [
+          35.8,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.744531,
+          0,
+          0
+        ],
+        "xlang": [
+          5.821094,
+          0,
+          0
+        ]
+      }
+    },
+    "static/subagent-literal": {
+      "cold": {
+        "c": [
+          24.4,
+          0,
+          0
+        ],
+        "xlang": [
+          39.300001,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.686719,
+          0,
+          0
+        ],
+        "xlang": [
+          6.071094,
+          0,
+          0
+        ]
+      }
+    },
+    "static/subagent-reuse": {
+      "cold": {
+        "c": [
+          26.100002,
+          0,
+          0
+        ],
+        "xlang": [
+          31.199997,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.672656,
+          0,
+          0
+        ],
+        "xlang": [
+          6.473437,
+          0,
+          0
+        ]
+      }
+    },
+    "dynamic/subagent-row": {
+      "cold": {
+        "c": [
+          27.899998,
+          0,
+          0
+        ],
+        "xlang": [
+          90.3,
+          8,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.93125,
+          0,
+          0
+        ],
+        "xlang": [
+          32.555469,
+          8,
+          0
+        ]
+      }
+    },
+    "dynamic/subagent-policy": {
+      "cold": {
+        "c": [
+          25.8,
+          0,
+          0
+        ],
+        "xlang": [
+          38.100003,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.692969,
+          0,
+          0
+        ],
+        "xlang": [
+          5.583594,
+          0,
+          0
+        ]
+      }
+    },
+    "dynamic/subagent-literal": {
+      "cold": {
+        "c": [
+          23.000001,
+          0,
+          0
+        ],
+        "xlang": [
+          41.499999,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.74375,
+          0,
+          0
+        ],
+        "xlang": [
+          5.807812,
+          0,
+          0
+        ]
+      }
+    },
+    "dynamic/subagent-reuse": {
+      "cold": {
+        "c": [
+          26.999998,
+          0,
+          0
+        ],
+        "xlang": [
+          34.700002,
+          0,
+          0
+        ]
+      },
+      "warm": {
+        "c": [
+          2.8125,
+          0,
+          0
+        ],
+        "xlang": [
+          6.682031,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "providerCounts": {
+    "subagent-row": {
+      "c": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      },
+      "xlang": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      }
+    },
+    "subagent-policy": {
+      "c": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      },
+      "xlang": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      }
+    },
+    "subagent-literal": {
+      "c": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      },
+      "xlang": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      }
+    },
+    "subagent-reuse": {
+      "c": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      },
+      "xlang": {
+        "requests": 14,
+        "bytes": 1811,
+        "live": 0,
+        "setupRequests": 15,
+        "setupBytes": 70013
+      }
+    }
+  },
+  "providerImageSha256": "bb9c8d379a8ee24729f888892061969407fc52e5639b55156b6c993dca689d0b",
+  "scope": "Windows x64 installed 926 binaries with the XWORK source change. Reusable row prepared outside the measured block. Each iteration replaces the catalog and checks readOnly and maxTurns. Text copies excluded. Native requests counted separately in an isolated source build. Linux validation pending.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "work1214/probe1/audit.json": "480d3b7766d7322f48d5660f4a8cbf0feb7dfa4bdcea73ec0023b0667e050a4c",
+    "work1214/probe1/dynamic-inputs.json": "1acd74b93d904fc0a4e7336cb8c5373804a7f2c96c082937b811e8989ad73ce0",
+    "work1214/probe1/dynamic-subagent-literal.json": "1b42fd074f6d4439c1e960a8e608b5d4c05bda946f41c5f186a733a601792470",
+    "work1214/probe1/dynamic-subagent-literal.jsonl": "188f803e5b875e1e6c759b535d8261ee230ada198268dc62c8d000ddbbb2d47b",
+    "work1214/probe1/dynamic-subagent-policy.json": "be4709c50402b30600c982e3d0d6e90b5515d0c493a478ab939bf5d17c132502",
+    "work1214/probe1/dynamic-subagent-policy.jsonl": "216ef1ffc69e9fd7b3ed248343edb94460423fdec2024e7465175cfb339f1109",
+    "work1214/probe1/dynamic-subagent-reuse.json": "f978648c5c0a9abbd28db8123a53539d2f8f3b478223e6e69132b3b6053e32f7",
+    "work1214/probe1/dynamic-subagent-reuse.jsonl": "ae57ec9d70ab989d1ea1d9fc5cf66e5f1df4b00c5123e4a9cfba9db2b82a5388",
+    "work1214/probe1/dynamic-subagent-row.json": "f7d17de1abb4bb8c2b2f10e06f22c5bad8b6e5507daa152d4490d030f521c6ba",
+    "work1214/probe1/dynamic-subagent-row.jsonl": "ba932ba588bf9d7127f7a0e8467d855ff0afdad96d395d6225765db63adb9832",
+    "work1214/probe1/patch.json": "ee920a163f982dd8e00347da55224f8c0ed0f03f4416b76301c315e21ddc00ac",
+    "work1214/probe1/refresh_subagent.json": "cd248268d3126ba0ac6ee55f37be198fcb3176e0ddb7c41d2a684c6407418e50",
+    "work1214/probe1/static-inputs.json": "b932aaa178eade2c957ce87ca2d708d9d8f4168f0953338ef528132860e253c6",
+    "work1214/probe1/static-subagent-literal.json": "5920fc96ff249ea784938441a9de7df2e0a8efd413ee87c70d83c3f051f31734",
+    "work1214/probe1/static-subagent-literal.jsonl": "40066b01b5db580c299fd161d67530166b855d81d016c63ff8a38d7cff4e5d10",
+    "work1214/probe1/static-subagent-policy.json": "811ec92da5b6afff668b9cfae8a18ddd2ce795bb4e3f89514a45408a469d9b32",
+    "work1214/probe1/static-subagent-policy.jsonl": "f82439f37940df1fe22e49135dadbb91f3054ba45be846eaf38fa089b0f5996e",
+    "work1214/probe1/static-subagent-reuse.json": "a7825e4f35400e9fc2f8bbb5e0c2d4f9e12a37e7b685b5cf76f7ca8384f97ad3",
+    "work1214/probe1/static-subagent-reuse.jsonl": "bc69b8e4b44fa70f493c8e93430251dde96616aeb10b188bf9f89f5a5796d4af",
+    "work1214/probe1/static-subagent-row.json": "a490ac8228eb317eab1d888518f91f732f94c5e3ec023baeefa8b5a5bafaa2bb",
+    "work1214/probe1/static-subagent-row.jsonl": "819189f76972d4c12017860f9b4266a845183906914d8864dbc7efe2df742ae8",
+    "work1214/probe1/subagent_catalog.json": "699355a9e9150d44383d9da2a226319c78fa1d3965e86164af1d91f4b8890050",
+    "work1214/probe1/subagent_policy_contract.json": "feb3f3e18f27578bb0a8e7d1b023062806d7452a393b33c83e1de0b564147081",
+    "work1214/probe1/subagent_refresh.json": "026bebac2168dde83224762ce6d050576d98a8e4d11d790a67ab13d49d176dbd",
+    "work1214/probe1/subagent_roster_contract.json": "8b57766eb50375fb5a4e8ae41a5f624be1651e05bb99dd76f0eb7a8c2150bd9b",
+    "work1214/focus1/count-inputs.json": "ed048efb4f14cbe9f84f79e8f2877f717819fae28c35e99fbc2329046d54d6a8",
+    "work1214/focus1/result.json": "3162d9cb72a512718431564bfcd3b0f7b842275e78b2361885615e4b55ba9049",
+    "work1214/test1/proof.json": "154473b457d8069298e20b511e14a699f7b36c95ce394fc1fe7a6f30e41fbe57",
+    "work1214/installed.json": "a91fe0f7faef41da267044d32d3bfdf63a5796f064e6ce2fb304b8fb45f3d86c",
+    "work1214/win.py": "ad7ee77775325bb2e727d7983eac7f80f6f311b475a0279a69e79be94994b927",
+    "work1214/check.py": "0c5956ef2acf22f16aeaad74d90e3f1207d5e514c63841a7c5dddbf8869e9fe3",
+    "work1214/focus.py": "25e55d391cc24f6a5d23e2112c568eac67e81b4cd1ecc0d86e24a7f8f21c02ec",
+    "work1214/provider.py": "48fd12f77a8f31cb2e77cb6e375cc1b667ccc859384b455b53b36f114b4f3cf9",
+    "work1214/probe1.log": "db0fb11487ae564b5ea950f884104eddd93e395b612c2f0b54fd7b3c8d6ec929",
+    "work1214/test1.log": "1f58f5f026e675871b5ff463bae90409fed6d99b7a15af1444e89280639cd40e",
+    "work1214/focus1.log": "5f952282b02b68a894f63834c9642a2e462b3ff2b1f1f911e415de832f0476f4"
+  },
+  "sourceSha256": {
+    "lib/bindings/xwork/include/xlang_xwork_subagents.h": "f7a1bbd05c846273d1c8863e404faeb58433d93bf29bf003e5fce13b768c63b4",
+    "lib/bindings/xwork/src/xwork.xl": "825576ba8e5735b65c8866928121f05f1509db076e4f167fb2abb2619984b978",
+    "lib/bindings/xwork/examples/refresh_subagent.xl": "46b27ba1bae78d882416ad07ec64f26d88d235d4212d703e5450b37f3deead94",
+    "lib/bindings/xwork/test/subagent_refresh.xl": "2773b5edde4976380b00ddadac5676ee5a87a881309bbceec8358aba2dd2e787",
+    "lib/bindings/xwork/bench/workload.xl": "3e8eede87c526419c6a481e5764239d40bbc03fb6a389fbddf23112311b3de28",
+    "lib/bindings/xwork/bench/reference.c": "26bd4457a9ce8b20feddbfa490a905dd27337b5f1aa64e3b31b23dea5c2380e0",
+    "tools/check_xwork.py": "fcda9467244d7cb620c1ebec7d5edc46214e4897d2cf288a6ba4f2aaa2ef0984",
+    "tools/check_xwork_bench.py": "d4f0f47982557542bdd8f8633af1e73cc9f5123bb362e5e0ed1250c000f06dce",
+    "tools/check_xwork_allocations.py": "72126bf92160b34942eac04480f9eb753341cb9e186012073868a5a48d721460",
+    "lib/bindings/xwork/test/allocator/failures.xl": "d37c32fd42111d8e95be9fde7ed7ee1725e376a13ed2b474d94057846c1ba4c5",
+    "lib/bindings/xwork/README.md": "4b3417cc30fcb3b23375339c07f3fcebf7a6b7bf1d70bd59439cfe7fadea3252",
+    "tools/test_check_xwork.py": "9770963f76745229cd4cdd39e193bbadc91dd3e3c8659f148c7b50dffb20b005"
+  }
+}

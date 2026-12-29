@@ -210,9 +210,17 @@ RunConfig.deadline 使用单调时钟的绝对微秒值，默认不设截止时�
 
 `restoreMcpTool` 根据当前服务范围、调用名、定义摘要、允许的工具效果和参数定义字节上限重新核对选择。恢复不执行工具，也不能替代调用时的权限检查。使用支持取消的重载时，将 `CancellationToken` 放在 `WorkError` 前面。`test/mcp/stdio.xl` 在本机演示取消、超时、拒绝过期定义、恢复和重复恢复。
 
-`agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要名称和提示词时用 `definitionAt` 保留完整记录。
+`agent.subagentPolicyAt(index)` 返回当前目录中一项的限制、权限、工具与技能数量。先检查 `ok`。索引无效或未取得目录时，`ok` 为假，其他字段归零。多次读取同一代目录时，先取得 `subagentCatalogSnapshot()`，再用快照的 `policyAt(index)`。结果是独立的数值与布尔字段，关闭快照后仍然有效。需要按同一代目录依次读多条完整记录时，用快照的 `definitionAt(index, row)`。
 
-用 `tools/check_xwork_bench.py --workload subagent` 对照子智能体目录的三种用法。`subagent-row` 保留完整定义，`subagent-policy` 循环复用事先准备的字符串并按值读取限制，`subagent-literal` 直接在调用处传入三个字面量。各组都在计时前创建会话和代理。手写 C 每轮用默认配置替换目录并检查限制。
+[刷新一条子智能体记录](examples/refresh_subagent.xl) 用 `SubagentDefinitionInfo.open()` 准备一个可重复写入的 `row`。每次调用 `agent.subagentDefinitionAt(index, row)` 都从当前目录读取。读取成功返回 `true`，记录持有该代目录的引用，关闭代理后仍能读取名称、提示词、工具和技能。未能取得目录或索引越界时返回 `false`，记录保持不变。用完调用 `row.close()`。范例输出如下。
+
+~~~text
+reader 核对书名
+保留 reader
+editor 整理索引
+~~~
+
+用 `tools/check_xwork_bench.py --workload subagent` 对照子智能体目录的四种用法。`subagent-row` 每轮创建记录并取得目录快照，`subagent-reuse` 在计时前创建记录、每轮直接刷新，`subagent-policy` 循环复用事先准备的字符串并按值读取限制，`subagent-literal` 直接在调用处传入三个字面量。各组都在计时前创建会话和代理。手写 C 每轮用默认配置替换目录并检查限制。复用组的 C 代码也将目录引用保留到下次读取成功。各组只检查只读标志与最大轮数，未计入把名称等文本复制为字符串的成本。
 
 ## 使用约定
 

@@ -1,0 +1,61 @@
+import "xwork" as work
+import "xllm" as llm
+import "xllm-session" as sessions
+
+func main(...) as int
+    auto issue = work.WorkError.open()
+    auto model = llm.ModelError.open()
+    auto session = sessions.Session.open(model)
+    if session == null then throw RuntimeError model.message end
+    model.close()
+    auto config = work.AgentConfig.open()
+    config.registerBuiltinTools = false
+    config.approvalMode = work.XWORK_APPROVAL_READ_ONLY
+    auto agent = work.Agent.open(config, session, issue, ".")
+    if agent == null then throw RuntimeError issue.message end
+    config.close()
+    auto current = work.SubagentDefinitionInfo.open()
+    assert not agent.subagentDefinitionAt(c_size(0), current)
+    assert agent.registerBuiltinReadOnlyTools(issue)
+    auto configA = work.SubagentDefinitionConfig.open()
+    assert configA.setTools(array<string>["read"])
+    assert configA.setSkills(array<string>["index", "review"])
+    configA.maxTurns = c_uint(19)
+    assert agent.replaceSubagentDefinitions(configA, issue, "first", "目录", "检查", "local", "low")
+    configA.close()
+    assert agent.subagentDefinitionAt(c_size(0), current)
+    auto first = current.catalogGeneration
+    auto original = agent.subagentCatalogSnapshot()
+    if original == null then throw RuntimeError "snapshot" end
+    assert original.generation == first
+    assert agent.subagentDefinitionAt(c_size(0), current)
+    assert current.maxTurns == 19 and current.readOnly
+    assert not original.definitionAt(c_size(1), current)
+    assert agent.replaceSubagentDefinitions(issue, "second", "索引", "复核")
+    assert not agent.subagentDefinitionAt(c_size(1), current)
+    assert current.catalogGeneration == first and (current.name ?? "") == "first"
+    assert (current.skillAt(c_size(1)) ?? "") == "review"
+    assert agent.subagentDefinitionAt(c_size(0), current)
+    assert current.catalogGeneration != first and (current.name ?? "") == "second"
+    assert current.maxTurns == 8 and current.skillCount == 0
+    assert not original.definitionAt(c_size(2), current)
+    assert (current.name ?? "") == "second"
+    assert original.definitionAt(c_size(0), current)
+    original.close()
+    assert not agent.subagentDefinitionAt(c_size(9), current)
+    assert current.catalogGeneration == first and (current.toolAt(c_size(0)) ?? "") == "read"
+    assert (current.model ?? "") == "local" and (current.reasoningEffort ?? "") == "low"
+    for i in range(64)
+        assert agent.replaceSubagentDefinitions(issue, "third", "书目", "核对")
+        assert agent.subagentDefinitionAt(c_size(0), current)
+        assert current.maxTurns == 8 and current.readOnly
+    end
+    agent.close()
+    session.close()
+    issue.close()
+    assert (current.name ?? "") == "third" and (current.description ?? "") == "书目"
+    assert (current.systemPrompt ?? "") == "核对"
+    current.close()
+    println("xwork reusable subagent record passed")
+    return 0
+end

@@ -557,6 +557,10 @@ func agentFailures(work.WorkError issue)
     catalog.close()
     auto beforeDefaults = next.subagentPolicyAt(c_size(0))
     assert beforeDefaults.ok and beforeDefaults.skillCount == 2
+    auto record = work.SubagentDefinitionInfo.open()
+    failAfter(c_size(0))
+    assert next.subagentDefinitionAt(c_size(0), record)
+    assert not disarm() and record.catalogGeneration == beforeDefaults.catalogGeneration
     saved = live()
     // Catalog, entry and the three required strings for the default overload.
     for i in range(5)
@@ -570,6 +574,17 @@ func agentFailures(work.WorkError issue)
     auto afterDefaults = next.subagentPolicyAt(c_size(0))
     assert afterDefaults.ok and afterDefaults.skillCount == 0
     assert afterDefaults.catalogGeneration != beforeDefaults.catalogGeneration
+    // A miss keeps the old catalog. A successful refresh releases it without allocating.
+    saved = live()
+    failAfter(c_size(0))
+    assert not next.subagentDefinitionAt(c_size(1), record)
+    assert not disarm() and live() == saved
+    assert record.catalogGeneration == beforeDefaults.catalogGeneration and record.skillCount == 2
+    failAfter(c_size(0))
+    assert next.subagentDefinitionAt(c_size(0), record)
+    assert not disarm() and live() < saved
+    assert record.catalogGeneration == afterDefaults.catalogGeneration and record.skillCount == 0
+    record.close()
     auto turn = session.beginTurn()
     auto message = llm.Message.open(llm.XLLM_ROLE_ASSISTANT)
     assert message.addToolCall("pending", "read", "{}")

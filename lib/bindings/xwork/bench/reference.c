@@ -585,7 +585,7 @@ done:
 }
 
 /* Same publication, snapshot and release order as the two catalog workloads. */
-static bool measureSubagents(size_t count, XworkSample* sample)
+static bool measureSubagents(size_t count, bool reuse, XworkSample* sample)
 {
     xllm_error model;
     xllmErrorInit(&model);
@@ -601,6 +601,7 @@ static bool measureSubagents(size_t count, XworkSample* sample)
     config.sSystemPrompt = "book";
     xwork_agent* agent = xworkAgentCreate(&config, &issue);
     bool ok = agent != NULL;
+    xwork_subagent_catalog* held = NULL;
     XworkSample before;
     xworkSampleHeap(&before);
     double start = xrtTimer();
@@ -619,13 +620,19 @@ static bool measureSubagents(size_t count, XworkSample* sample)
         xworkSubagentDefinitionInfoInit(&row);
         ok = catalog && xworkSubagentCatalogDefinitionAt(catalog, 0, &row) &&
              row.bReadOnly && row.uMaxTurns == 8;
-        xworkSubagentCatalogRelease(catalog);
+        if (reuse && ok) {
+            xworkSubagentCatalogRelease(held);
+            held = catalog;
+        } else {
+            xworkSubagentCatalogRelease(catalog);
+        }
     }
     double elapsed = xrtTimer() - start;
     xworkSampleHeap(sample);
     sample->Elapsed = elapsed;
     sample->Allocations -= before.Allocations;
     sample->Reallocations -= before.Reallocations;
+    xworkSubagentCatalogRelease(held);
     if (agent) xworkAgentDestroy(agent);
     xllmSessionDestroy(session);
     return ok;
@@ -725,8 +732,9 @@ static int measureSkill(size_t count, int scenario, XworkSample* sample)
 
 int xworkReference(size_t count, int scenario, XworkSample* sample)
 {
+    if (scenario == 63) return measureSubagents(count, true, sample);
     if (scenario >= 54) return measureSkill(count, scenario, sample);
-    if (scenario == 44 || scenario == 45 || scenario == 51) return measureSubagents(count, sample);
+    if (scenario == 44 || scenario == 45 || scenario == 51) return measureSubagents(count, false, sample);
     XworkSample before;
     xworkSampleHeap(&before);
     double start = xrtTimer();

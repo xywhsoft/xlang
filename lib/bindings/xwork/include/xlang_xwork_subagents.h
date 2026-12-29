@@ -289,18 +289,31 @@ static inline void xl6WorkDropSubagentInfo(XL6WorkSubagentInfo* row)
     xworkSubagentCatalogRelease(row->owner);
 }
 
-static inline bool xl6WorkSubagentAt(xwork_subagent_catalog* catalog, size_t index, XL6WorkSubagentInfo* row)
+/* Consume one catalog reference. A failed lookup keeps the previous record alive. */
+static inline bool xl6WorkReadSubagentOwned(xwork_subagent_catalog* held, size_t index, XL6WorkSubagentInfo* row)
 {
-    if (catalog == row->owner) return xworkSubagentCatalogDefinitionAt(catalog, index, &row->value);
-    xwork_subagent_catalog* held = xworkSubagentCatalogRef(catalog);
     if (!held) return false;
-    if (!xworkSubagentCatalogDefinitionAt(held, index, &row->value)) {
+    xwork_subagent_definition_info next;
+    xworkSubagentDefinitionInfoInit(&next);
+    if (!xworkSubagentCatalogDefinitionAt(held, index, &next)) {
         xworkSubagentCatalogRelease(held);
         return false;
     }
     xl6WorkDropSubagentInfo(row);
+    row->value = next;
     row->owner = held;
     return true;
+}
+
+static inline bool xl6WorkSubagentAt(xwork_subagent_catalog* catalog, size_t index, XL6WorkSubagentInfo* row)
+{
+    if (catalog == row->owner) return xworkSubagentCatalogDefinitionAt(catalog, index, &row->value);
+    return xl6WorkReadSubagentOwned(xworkSubagentCatalogRef(catalog), index, row);
+}
+
+static inline bool xl6WorkAgentSubagentAt(XL6WorkAgent* agent, size_t index, XL6WorkSubagentInfo* row)
+{
+    return xl6WorkReadSubagentOwned(xworkAgentSubagentCatalogSnapshot(agent->native), index, row);
 }
 
 static inline int xl6WorkSubagentToolAt(const XL6WorkSubagentInfo* row, size_t index, const char** result)

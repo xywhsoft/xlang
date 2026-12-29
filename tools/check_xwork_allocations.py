@@ -69,7 +69,7 @@ extern "xl6WorkTestLive" @header("test_allocator.h") @no_raise func live() as c_
     clean = dict(env)
     clean.pop("XLANG_PACKAGE_PATH")
     samples = {}
-    for scenario in WORKLOADS["xwork"]:
+    for scenario in dict.fromkeys((*WORKLOADS["xwork"], *WORKLOADS["subagent"])):
         results = {}
         for kind in ("c", "xlang"):
             # These full turns each construct and close an offline model client.
@@ -79,7 +79,7 @@ extern "xl6WorkTestLive" @header("test_allocator.h") @no_raise func live() as c_
             if len(rows) != 4:
                 raise ValueError(f"wrong counter output for {scenario}")
             first, total = [list(map(int, row.split())) for row in rows[1::2]]
-            if scenario in ("subagent-row", "subagent-policy"):
+            if scenario in WORKLOADS["subagent"]:
                 pair = run([image, kind, "2", scenario], out, clean, timeout=90).strip().splitlines()
                 if len(pair) != 4 or list(map(int, pair[1].split())) != first:
                     raise ValueError(f"unstable warmup for {scenario}: {pair}")
