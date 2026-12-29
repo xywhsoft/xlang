@@ -10519,3 +10519,9 @@ Linux 首次完整解析 25 个包时，唯一未追踪到的入口是 `xworkToo
 `tools/stage_xrt_providers.py` 的 `verify` 可由验收程序显式指定 `platform="linux_x64"` 或 `"win_x64"`。省略时仍要求构建报告和两种清单都匹配本机平台。离线检查不执行目标程序。验收程序应从可信构建记录指定目标和摘要，不能从待验清单推断。
 
 Windows 上 59 项测试通过。用 Linux 924 试用包和先前保存的套件摘要重放了 24 个原生包的 24 个共享库、24 个静态库和 XWORK 对 XLLM-Session 的预加载检查。指定错误平台或改动临时副本里的预加载库均被拒绝。XACME 使用常驻组件，不计入这 24 个包。此次重放只核验文件，未重新构建或运行这些库。记录见 [离线验收](../dev/release-materials/provenance/xrt-provider-target-20261230.json)。
+
+## 2026-12-30 XLLM-Session 上游测试的隔离目录
+
+上游普通会话测试先写入 `tests/tmp_xllm_binding.log` 等文件，随后才创建另一套输出目录。原验收程序从空目录运行，首次日志写入失败，连带影响请求绑定、引用及快照断言。`tools/check_xllm_upstream.py` 现在仅为这一套测试预建私有的 `tests/` 子目录，拒绝复用已有运行目录。
+
+在 Windows x64 用同一个上游可执行文件作对照，空目录下 15 项失败，预建目录后 534 项通过、零失败。42 项 Python 回归通过。上游源码、超时和 xlang 库都保持原样。此记录只覆盖普通会话套件，模型的流式请求与截止时间需另外验证。见[对照记录](../dev/release-materials/provenance/xrt-session-test-workdir-20261230.json)。

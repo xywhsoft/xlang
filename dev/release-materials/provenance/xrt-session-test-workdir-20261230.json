@@ -1,0 +1,25 @@
+{
+  "host": "win_x64",
+  "xrt": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "sdkXrtHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "compiler": "gcc (GCC) 15.2.0",
+  "test": "test_single_xllm_session",
+  "imageSha256": "a0d0f68a7b6a3ac82f569853092ec5c0462fbcd3f835d48df369ea6ff75c70d4",
+  "emptyWorkDirFailures": 15,
+  "preparedWorkDirPasses": 534,
+  "preparedWorkDirFailures": 0,
+  "pythonTests": 42,
+  "scope": "Compared the same upstream test executable in fresh working directories. No runtime, fixture or timeout changes. This test does not certify the other seven suites.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "llm1195/session_ab.py": "1fb466f8fca6c119358a6d084b18cb0c8a63045477d5352005034e9448760514",
+    "llm1195/suite1/tests.txt": "574a792b1b49eecca8bca50d3adca570705612d696ae15003a9d8a4dccb904fd",
+    "llm1195/control1/before.txt": "89fd8464433cd9e2e150ca06431b4436ea9621cf308e1c2bf044ff0ee0052715",
+    "llm1195/control1/after.txt": "52baffd49bb4b1e389f8ac1765145ff5e254a99f9eb0c76d55614e4c5a449eb8",
+    "llm1195/control1/results.json": "53f8efb2ed102afe4b9c9e0ca7e74edfe9fe418e8bfde4633bacf68f9d3064ee"
+  },
+  "sourceSha256": {
+    "tools/check_xllm_upstream.py": "fff90a29d0f5c07ae4ffc954052b2f6f10d42310e2120fb6ad4c8cd21bf6b18c",
+    "tools/test_check_xllm.py": "1f4e259ef043b9be0d7b44b877072cfa9764d4a538ee57e179ff0526a3d13eb8"
+  }
+}

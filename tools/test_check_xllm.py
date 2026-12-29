@@ -1,14 +1,32 @@
 """Reject signature, dependency, conversion and constant drift in the model pair."""
 
 import copy
+from pathlib import Path
 import re
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
 import check_xllm_bench as bench
+from check_xllm_upstream import prepare_work
 from check_xllm_host import BINDINGS, PRODUCTS, language_mapping, verify_session_contract
 from stage_xrt_native import header_contract_sha256
 from inventory_xrt_extlibs import inventory
+
+
+class UpstreamSuite(unittest.TestCase):
+    def test_session_journal_has_an_isolated_writable_parent(self):
+        with TemporaryDirectory() as temp:
+            out = Path(temp)
+            work = prepare_work(out, "test_single_xllm_session")
+            journal = work / "tests/tmp_xllm_binding.log"
+            journal.write_bytes(b"entry")
+            self.assertFalse((out / "tests").exists())
+            other = prepare_work(out, "test_single_xllm_session_mdo--full")
+            self.assertEqual(list(other.iterdir()), [])
+            with self.assertRaises(FileExistsError):
+                prepare_work(out, "test_single_xllm_session")
+            self.assertEqual(journal.read_bytes(), b"entry")
 
 
 class SessionContract(unittest.TestCase):

@@ -33,6 +33,16 @@ def fixtures():
     return paths
 
 
+def prepare_work(out, case):
+    work = out / "runs" / case / "work"
+    work.mkdir(parents=True)
+    # The upstream session suite writes tests/tmp_xllm_* before it
+    # creates its own out/ tree. Keep these relative paths per run.
+    if case == "test_single_xllm_session":
+        (work / "tests").mkdir()
+    return work
+
+
 def check(xrt, sdk, out):
     lock = json.loads(BASELINE.read_bytes())
     revision = lock["revision"]
@@ -70,8 +80,7 @@ def check(xrt, sdk, out):
                              if product == "xllm" else ["--full", "--faults"])
             for option in scenarios:
                 case = test + option
-                work = out / "runs" / case / "work"
-                work.mkdir(parents=True)
+                work = prepare_work(out, case)
                 if product == "xllm-session" and suffix:
                     data = "extlibs/xllm-session/tests/fixtures"
                     shutil.copytree(src / data, work / data)
