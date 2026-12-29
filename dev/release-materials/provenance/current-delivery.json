@@ -10,6 +10,14 @@
     "installedCompilerUpdated": false,
     "externalPublishPerformed": false
   },
+  "localGraphLinux": {
+    "date": "2026-12-29",
+    "platform": "linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-graph-linux-20261229.json",
+    "provenanceSha256": "ee365e21d7ccfdcb14f5c0ae3710958dcea8d9d54e72dff2c60afd47384285a8",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSerialGuard": {
     "date": "2026-12-29",
     "platform": "win_x64",

@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-29",
+  "platform": "linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261228-8a2d1b518/graph/linux-host",
+  "environment": "Offline x64 Linux QEMU guest. Gate timeouts widened for software emulation. No SDK files installed.",
+  "prior": {
+    "date": "2026-12-28",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-graph-bfs-20261228.json",
+    "provenanceSha256": "bbef44d578b92e36b20e63de482287e4136d2c22416ccb8c521ed0f726c948db",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
+  "package": "22cedec179a4f4ef5aa12e6a67eee6e1b76acbe77b7d01b5e46ef4ffbadf894c",
+  "gatePhases": 71,
+  "records": {
+    "ordered.jsonl": "6b25c526638a870d9b8b74e274ceeb6458e73bdf07f1d506a7654e0a726321ff",
+    "weighted.tsv": "0b7b95ff79eb754a4cc3c6e965d77c936e25cbea768aa05f037585112c76179e"
+  },
+  "fixture": "e389383b89a539b725e8cf6ba20f50e166b2d5175f00022d6c34f1b95f5b5293",
+  "expansions": {
+    "0": 0,
+    "1": 1,
+    "2048": 2048,
+    "4095": 4095,
+    "full": 4096
+  },
+  "inputs": 709,
+  "manifest": "d80ad11567a7e722d6281387825a62bfbbe4e173a5f428767115fc341592d33e",
+  "verifier": "b813dd682e9f5fb7626324326c5cc96768ec9a4e83340c79690a457045c9668b",
+  "initrd": "4dd89302365dd8fd0423d29663ae4d6e1aec9ed5e54a9568bea46ecb8651493e",
+  "log": "042e99a12115145cedf619eab9199fd59f76bf2efb92adeecfa53bb30c5d94e6",
+  "exit": 0,
+  "start": "2026-12-29 10:06:33.632886",
+  "end": "2026-12-29 12:28:53.103152",
+  "binaries": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+  },
+  "extraInputs": {
+    "jp-standalone": "d38d11ecc881118e02a2665c1351428e50dabbe4144840400baef01f2a8e29fe",
+    "release/linux_x64/include/xl.h": "49b35ce18a216799648a1273675ad70f61aae7ee0ae8653332780e948015ad32",
+    "release/linux_x64/include/xl_version.h": "6279d2f766d0d5e9e78fc9f9279acd353b6a3aa16e9ccb447d3d9e5b30121f39"
+  },
+  "hostLinks": [
+    "xl",
+    "xlc"
+  ],
+  "portableJsonPatchRun": "json.patch boundaries: ok",
+  "lessons": [
+    "examples/learn/extlibs/graph/01_find_fewest_hops.xl",
+    "examples/learn/extlibs/graph/02_compare_weighted_routes.xl",
+    "examples/learn/extlibs/graph/03_recognize_an_unreachable_destination.xl",
+    "examples/learn/extlibs/graph/04_compare_neighbors_with_reachable_nodes.xl",
+    "examples/learn/extlibs/graph/05_schedule_steps_with_topological_order.xl",
+    "examples/learn/extlibs/graph/06_handle_a_cycle_in_the_dependency_graph.xl",
+    "examples/learn/extlibs/graph/07_compare_weak_and_strong_components.xl",
+    "examples/learn/extlibs/graph/08_read_a_weighted_edge_list_from_json.xl"
+  ],
+  "outputs": "fd06688be3bebf594a389ea8cad1618c1bf3620338daf751a0343f5a18388f43",
+  "finalPinned": 709,
+  "limits": "Measured expanded vertices on the fixed path only. No general timing claim. The json.patch check covers the recorded binary only."
+}
