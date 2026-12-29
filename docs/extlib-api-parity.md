@@ -8,6 +8,16 @@
 回调以及资源的拥有和借用关系。逐项记录平台和验收状态。包的原生符号可见
 和 xlang 可调用是两项证据。硬件、外部服务和 GUI 的验收需用相应的实际夹具。
 
+## 2026-12-30 进度
+
+### Windows x64 ImGui 临时样式
+
+[ImGui 2.39.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-style-scopes-20261229.json)覆盖 165 个主程序，含 44 个范例。静态检查、JIT 和独立 AOT 均通过。[冷库温度提示](../lib/bindings/imgui/examples/cold_storage.xl)给 2 个异常货位加上警示色，其余 3 个使用原来的文字颜色。
+
+逐项验证 39 个样式变量、60 个颜色槽和 12 个二维变量的单轴设置。作用域测试检查回调抛错、切换上下文和遗漏结束窗口后的恢复。桌面测试读取三个按钮的中心像素，得到绿色、红色、绿色。其他图形驱动和 Linux 运行情况单独核算。
+
+[第 175 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-175.json)完成两轮静态检查，共 502 个范例。15 个库的 310 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,482 项，含 494 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 174 轮逐文件相同。3 个跨库程序另行验证。
+
 ## 2026-12-29 进度
 
 ### Windows x64 MongoDB 自定义连接流
