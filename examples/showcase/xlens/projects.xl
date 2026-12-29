@@ -98,6 +98,36 @@ export class Project
         end
     end
 
+    // Require a complete inventory so missing or duplicate files cannot skew the result.
+    func stats() as var
+        var audit = self.inventory()
+        if audit["ok"] != true then throw ValueError "请先用 inventory 修正工程登记" end
+        int xlFiles = 0
+        int cFiles = 0
+        int total = 0
+        int nonblank = 0
+        var rows = []
+        for name in self.listed
+            string ext = string.lower(path.ext(name))
+            if not (ext in [".xl",".c"]) then continue end
+            string source = child(self.root,name)
+            string text = string.replace(readUtf8(source),"\r\n","\n")
+            int count = 0
+            int used = 0
+            for line in string.split(text,"\n")
+                count += 1
+                if string.trim(line) != "" then used += 1 end
+            end
+            if string.endsWith(text,"\n") then count -= 1 end
+            if text == "" then count = 0 end
+            if ext == ".xl" then xlFiles += 1 else cFiles += 1 end
+            rows.append({"file":name,"lines":count,"nonblank":used})
+            total += count
+            nonblank += used
+        end
+        return {"project":self.name,"xlang":xlFiles,"c":cFiles,"lines":total,"nonblank":nonblank,"files":rows}
+    end
+
     // List candidate source files independently of the compiler's import graph.
     func inventory() as var
         string folder = self.root

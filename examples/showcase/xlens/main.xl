@@ -8,6 +8,7 @@ func usage()
     println("  xlens new DIR [NAME]                  在新目录创建两文件工程")
     println("  xlens info PROJECT.xlp                检查入口和 IDE 登记文件")
     println("  xlens add PROJECT.xlp UNIT            登记或新建 UNIT.xl，备份清单")
+    println("  xlens stats PROJECT.xlp               统计已登记的 xlang 与 C 源码行数")
     println("  xlens inventory PROJECT.xlp           核对磁盘源码与 IDE 登记，输出 JSON")
     println("  xlens batch PROJECT.xlp [...]         逐项检查工程和登记路径，输出 JSON")
     println("  xlens check PROJECT.xlp [FILE DRAFT]  编译检查，可选择一份未保存的源码")
@@ -68,6 +69,10 @@ func dispatch(array<string> args) as int
         return 0
     end
     auto p = projects.Project(args[1])
+    if command == "stats" and count == 2 then
+        println(json.stringify(p.stats()))
+        return 0
+    end
     if command == "inventory" and count == 2 then
         var report = p.inventory()
         println(json.stringify(report))

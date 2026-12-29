@@ -64,6 +64,8 @@ class Driver
         string initial = file.readText(self.spec)
         var report = json.parse(self.call(["inventory",self.spec]))
         assert report["ok"]==true and report["sources"]==4
+        var baseline = json.parse(self.call(["stats",self.spec]))
+        assert baseline["files"].length==4 and baseline["lines"]>=baseline["nonblank"]
         string moduleDir = path.join(self.root,"分组")
         assert dir.create(moduleDir)
         string unit = path.join(moduleDir,"bridge.c")
@@ -71,7 +73,17 @@ class Driver
         string scratch = path.join(self.root,"build")
         assert dir.create(scratch)
         assert file.writeText(path.join(scratch,"generated.xl"),"")
+        self.call(["stats",self.spec],2)
         var data = json.parse(initial)
+        data["ide"]["files"].append({"path":"分组/bridge.c","id":"bridge","kind":"c"})
+        assert file.writeText(self.spec,json.stringify(data))
+        assert file.writeText(unit,"int a;\r\n \r\nint b;\r\n")
+        var mixed = json.parse(self.call(["stats",self.spec]))
+        assert mixed["c"]==baseline["c"]+1 and mixed["xlang"]==baseline["xlang"]
+        assert mixed["lines"]==baseline["lines"]+3 and mixed["nonblank"]==baseline["nonblank"]+2
+        assert file.writeText(unit,"int example;")
+        println("project stats OK")
+        data = json.parse(initial)
         data["ide"]["files"].append({"path":"absent.xl","id":"other","kind":"xlang"})
         data["ide"]["files"].append({"path":"main.xl","id":"dup","kind":"xlang"})
         string changed = json.stringify(data)
