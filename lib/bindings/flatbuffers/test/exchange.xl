@@ -34,6 +34,25 @@ file_identifier "ORDR";`
         end
     end
     assert schema.verify(input)
+    if prefixed
+        // Mix the upstream Python and xlang records on one stream.
+        auto reader = flatbuffers.StreamReader(definition)
+        auto wire = NetBytes(input)
+        for i in range(input.length)
+            reader.append(wire.toBytes(1, i))
+            if i + 1 < input.length then assert reader.next() == null end
+        end
+        reader.append(output)
+        string fromPython = reader.nextJson() ?? ""
+        assert file.writeText(prefix + ".stream.json", fromPython)
+        auto fromXlang = reader.next()
+        if fromXlang == null then throw RuntimeError "Missing stream record" end
+        assert fromXlang == output
+        assert file.writeBytes(prefix + ".stream.bin", fromXlang)
+        assert reader.next() == null
+        reader.finish()
+        reader.close()
+    end
     schema.close()
 end
 

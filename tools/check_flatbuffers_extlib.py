@@ -64,7 +64,7 @@ def build(work, cxx, fetch):
              "-I", XL.parent / "include", BINDING / "native/binding.cc", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "flatbuffers", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "flatbuffers", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/flatbuffers.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -164,6 +164,11 @@ def prepare_tables(fb, case):
 def compare(fb, case):
     outputs = {}
     for name in ("jit", "aot"):
+        stream = case / (name + ".stream.bin")
+        if json.loads((case / (name + ".stream.json")).read_text(encoding="utf-8")) != ORDER:
+            raise ValueError(f"Stream JSON differs for {name}")
+        inspect(fb, stream.read_bytes(), True)
+        outputs[stream.name] = sha(stream)
         for suffix in (".bin", ".size.bin"):
             path = case / (name + suffix)
             if json.loads((case / (path.name + ".json")).read_text(encoding="utf-8")) != ORDER:
@@ -226,6 +231,7 @@ def main():
                      for name in ("check_flatbuffers_extlib.py", "check_ml_extlibs.py")},
         "checks": ["check", "JIT", "AOT", "Python Builder and Table interoperability in both directions",
                    "BFBS identifier and root type", "schema evolution, defaults, JSON controls and retries",
+                   "incremental little-endian records from Python and xlang, limits and truncated EOF",
                    "eight malformed messages for each of standard and size-prefixed layouts"],
     }
     if args.verify_rebuild:

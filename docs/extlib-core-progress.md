@@ -97,7 +97,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 本轮进度
 
-2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索、音频处理和订单分流五个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。ZeroMQ 和 nanomsg 已验证多套接字读写等待。NSQ 已验证多条在途和乱序确认。已在组合预览中复验订单分流。
+2026-12-29 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。候选仍有后续工作，完成度按核心场景和平台证据复核。20 个曾有异常捕获歧义的包已按错误类型复验。首批三个包已增加标签索引、二进制词向量及多列排序，三者均已在 Linux x64 上运行。`hnswlib` 和 `libsvm` 已验证上游文件双向互操作。已用独立穷举验证向量近似检索的召回。`sentencepiece` 已验证 Unigram、BPE 训练和候选切分。59 个候选均已在同一扩展目录分组解析，饮品检索、传感器汇总、文章检索、音频处理和订单分流五个跨库范例通过。`embeddings` 的可选 MiniLM 推理已在 Windows x64 上验证。`treesitter` 已验证六种文本谓词。已在 Linux x64 复测 `embeddings` 的默认配置。`openvino` 已验证加载时指定动态轴尺寸。`pkg.math` 在 Linux x64 上通过独立数值复核。`dataframe` 已在 Windows 和 Linux x64 验证多列分组和全表汇总。`coap` 已双向验证 Block2。LMDB 已验证跨子库事务和跨进程快照。MinIO 已验证分片上传、合并和撤销。etcd 已验证多键条件事务。pcap 已用相同样本核对 Windows 与 Linux x64 的写出结果。tokenizers 已验证批量单句、句对和动态填充，clip 已使用新分词包复验。embeddings 已在 Windows x64 验证联合句对向量和分批推理。1.5.0 的默认静态词表在 Linux x64 复验通过。dataframe 已在 Windows 和 Linux x64 验证 CSV 和 TSV 读写。html5 已验证元素编辑和分离后的引用。vectordb 已核对按文档分组的检索。gpio 在 Linux 模拟线路中已验证事件时间戳、序号和队列溢出。CoAP 已在本地与 aiocoap 双向验证 Block1 上传。pdfium 已验证中文、英文和跨行匹配位置。FTP 已验证断点下载和失败保留。vectordb 1.4.0 分组检索已在 Linux x64 复验。独立预览已复查分块收发和 CSV 汇总。opus 已验证压缩帧重组和定长填充。libsndfile 已验证内存读写及输出限额。已在组合预览中复验四个跨库范例。Linux x64 的 embeddings 已搭配 vectordb 1.4.0 复验。SoX 已校验混音矩阵和五种渐变曲线。PortAudio 已验证回调输出队列。TagLib 已验证内存标签编辑。已验证四个音频库协作。ZeroMQ 和 nanomsg 已验证多套接字读写等待。NSQ 已验证多条在途和乱序确认。已在组合预览中复验订单分流。FlatBuffers 已验证增量读取带长度前缀的记录。
 
 ### 原生机器学习包设计
 
@@ -283,7 +283,9 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 ### 数据序列化候选
 
-[flatbuffers 2.0.0](../lib/bindings/flatbuffers/README.md) 使用 FlatBuffers 25.12.19，按自包含 .fbs 文本编解码普通和带长度前缀的消息，检查结构并导出 BFBS。运行 `python -B tools/check_flatbuffers_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
+[flatbuffers 2.1.0](../lib/bindings/flatbuffers/examples/stream.xl) 提供 `StreamReader`，把任意大小的输入片段按小端长度前缀还原成完整消息。可按条取回原始字节串或 JSON，分别限制单条和缓冲区大小。[Windows x64 验证](../dev/release-materials/provenance/core-data-flatbuffers-stream-win-x64-20261229.json)共 9 个入口通过检查、JIT 和独立程序测试。覆盖所有拆分位置、单字节输入、多条连续记录、截断、超限和恢复。上游 Python Builder 生成的记录和 xlang 记录串联后分别核对 JSON 与原始字节，由上游 Table 读回结果。两次独立构建 ZIP 相同，临时目录已回收。
+
+[flatbuffers 2.0.0](../lib/bindings/flatbuffers/README.md) 使用 FlatBuffers 25.12.19，按自包含 .fbs 文本编解码普通和带长度前缀的消息，检查结构并导出 BFBS。运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check flatbuffers --fetch` 可复查。
 
 [7 个入口](../dev/release-materials/provenance/core-data-flatbuffers-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。上游 Python Builder 和 Table 与 xlang 双向交换嵌套表、结构体、向量、枚举、64 位整数及含零字节的中文字符串。核对 BFBS 根表和文件标识，拒绝两种布局下共 16 条损坏消息，验证错误后重试、默认值和新增字段兼容。两次从源码重建的归档相同。后续验证联合类型、64 位偏移、跨文件 schema 和 Linux。
 

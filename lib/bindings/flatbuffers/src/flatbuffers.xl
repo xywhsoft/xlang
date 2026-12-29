@@ -72,6 +72,94 @@ export class Schema
     end
 end
 
+// Decode concatenated size-prefixed records from file or transport chunks.
+// Keep the little-endian prefix so Schema can verify the complete original frame.
+export class StreamReader
+    private Schema schema
+    private NetLengthFramer frames
+    private bool invalid
+    private bool ended
+    private bool closed
+
+    create(string definition, int maxRecordBytes=16777216, int maxBufferedBytes=67108864, bool emitDefaults=false)
+        if maxRecordBytes < 12 or maxRecordBytes > 2147483647 or maxBufferedBytes < maxRecordBytes or maxBufferedBytes > 2147483647 then
+            throw ValueError "Invalid FlatBuffers stream limits"
+        end
+        self.schema = Schema(definition, true, emitDefaults)
+        self.frames = NetLengthFramer(0, 4, 0, 0, maxRecordBytes, true, maxBufferedBytes)
+    end
+
+    private func checkOpen()
+        if self.closed then throw RuntimeError "FlatBuffers stream is closed" end
+    end
+
+    private func checkReady()
+        self.checkOpen()
+        if self.invalid or self.frames.failed then throw RuntimeError "Clear the failed FlatBuffers stream first" end
+        if self.ended then throw RuntimeError "FlatBuffers stream has ended" end
+    end
+
+    func buffered() as int
+        self.checkOpen()
+        return self.frames.buffered
+    end
+
+    func append(bytes data)
+        self.checkReady()
+        if data.length > self.frames.maxBufferedBytes - self.frames.buffered then throw RangeError "FlatBuffers input buffer is full" end
+        self.frames.append(data)
+    end
+
+    private func take() as bytes?
+        self.checkReady()
+        auto frame = self.frames.next()
+        if frame.more then return null end
+        self.invalid = true
+        return frame.bytes()
+    end
+
+    func next() as bytes?
+        auto record = self.take()
+        if record == null then return null end
+        if not self.schema.verify(record) then throw ValueError "Invalid FlatBuffers stream record" end
+        self.invalid = false
+        return record
+    end
+
+    func nextJson() as string?
+        auto record = self.take()
+        if record == null then return null end
+        string text = self.schema.decode(record)
+        self.invalid = false
+        return text
+    end
+
+    // Call after draining the stream. Never silently discard a final partial frame.
+    func finish()
+        self.checkReady()
+        if self.frames.buffered > 0
+            if self.frames.next(false).ready then throw RuntimeError "Unread FlatBuffers record" end
+            self.invalid = true
+            throw ValueError "Truncated FlatBuffers stream"
+        end
+        self.ended = true
+    end
+
+    func clear()
+        self.checkOpen()
+        self.frames.clear()
+        self.invalid = false
+        self.ended = false
+    end
+
+    func close()
+        if self.closed then return end
+        self.closed = true
+        self.frames.clear()
+        self.schema.close()
+    end
+end
+
 export func type(int id) as string
     if id == 0 then return "bool" end
     if id == 1 then return "byte" end

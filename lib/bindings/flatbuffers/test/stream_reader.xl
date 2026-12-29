@@ -1,0 +1,112 @@
+import flatbuffers
+
+string definition = `table Reading { label:string (required); level:uint = 7; } root_type Reading; file_identifier "READ";`
+auto writer = flatbuffers.Schema(definition, sizePrefixed=true)
+bytes record = writer.encode(`{"label":"温度"}`)
+writer.close()
+auto data = NetBytes(record)
+int n = record.length
+auto reader = flatbuffers.StreamReader(definition, n, n * 2, true)
+
+// Check every possible split, including all four positions in the size prefix.
+for split in range(n)
+    reader.append(data.toBytes(split))
+    assert reader.buffered() == split
+    assert reader.next() == null
+    reader.append(data.toBytes(n - split, split))
+    auto got = reader.next()
+    if got == null then throw RuntimeError "Split record was lost" end
+    assert got == record and reader.buffered() == 0
+end
+reader.append(record)
+reader.append(record)
+try
+    reader.append(b"x")
+    assert false
+catch RangeError caught
+end
+assert reader.buffered() == n * 2
+try
+    reader.finish()
+    assert false
+catch RuntimeError caught
+end
+string first = reader.nextJson() ?? ""
+assert first != ""
+var result = json.parse(first)
+assert string(result["label"]) == "温度" and int(result["level"]) == 7
+assert reader.buffered() == n
+auto second = reader.next()
+if second == null then throw RuntimeError "Missing second record" end
+reader.finish()
+try
+    reader.append(record)
+    assert false
+catch RuntimeError caught
+end
+reader.clear()
+
+for size in [1, 3, 4, n - 1]
+    reader.append(data.toBytes(size))
+    assert reader.nextJson() == null
+    try
+        reader.finish()
+        assert false
+    catch ValueError caught
+    end
+    try
+        reader.next()
+        assert false
+    catch RuntimeError caught
+    end
+    reader.clear()
+end
+
+reader.append(b"\xff\xff\xff\xff")
+try
+    reader.next()
+    assert false
+catch RangeError caught
+end
+reader.clear()
+for mode in range(2)
+    reader.append(b"\x08\0\0\0\0\0\0\0FAIL")
+    reader.append(record)
+    try
+        if mode == 0 then reader.next() else reader.nextJson() end
+        assert false
+    catch ValueError caught
+    end
+    try
+        reader.next()
+        assert false
+    catch RuntimeError caught
+    end
+    reader.clear()
+end
+for i in range(n)
+    reader.append(data.toBytes(1, i))
+end
+auto restored = reader.next()
+if restored == null then throw RuntimeError "Reset failed" end
+reader.finish()
+reader.close()
+reader.close()
+assert second == record and restored == record
+try
+    reader.clear()
+    assert false
+catch RuntimeError caught
+end
+for limit in [0, 11, 2147483648]
+    try
+        flatbuffers.StreamReader(definition, limit, limit)
+        assert false
+    catch ValueError caught
+    end
+end
+try
+    flatbuffers.StreamReader(definition, 1024, 1023)
+    assert false
+catch ValueError caught
+end

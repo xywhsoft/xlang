@@ -1,0 +1,21 @@
+import flatbuffers
+
+string definition = `table Job { name:string (required); } root_type Job; file_identifier "JOBS";`
+auto writer = flatbuffers.Schema(definition, sizePrefixed=true)
+bytes start = writer.encode(`{"name":"first"}`)
+bytes endRecord = writer.encode(`{"name":"last"}`)
+writer.close()
+
+auto reader = flatbuffers.StreamReader(definition)
+reader.append(NetBytes(start).toBytes(3))
+assert reader.next() == null
+reader.append(NetBytes(start).toBytes(start.length - 3, 3))
+reader.append(endRecord)
+auto first = reader.nextJson()
+if first == null then throw RuntimeError "Missing first job" end
+assert string.contains(first, "first")
+auto last = reader.next()
+if last == null then throw RuntimeError "Missing last job" end
+assert last == endRecord and reader.next() == null
+reader.finish()
+reader.close()
