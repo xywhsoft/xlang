@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 YAML 分段内存与分组回收
+
+[YAML 2.69.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-segmented-groups-20261228.json)覆盖 211 个主程序，其中有 70 个范例。静态检查、JIT 和独立 AOT 均通过，另有 4 项绑定、常量和原生检查。[包裹分拣](../lib/bindings/yaml/examples/sort_parcels.xl)在发车后回收整批车运单，自提单和回执仍可读。
+
+原生检查运行了 128 个相同批次，核对了 4 KiB 和 64 KiB 对齐地址、分组隔离、句柄分配失败及各轮保留字节数。分段模式使用上游 mremap 分配器的 FYMRAT_MALLOC 配置，单独关闭块后空间留到整组重置或归还标签。Linux 新版仍待运行。
+
+[第 166 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-166.json)完成两轮静态检查，共 494 个范例。15 个库的 304 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,450 项，含 486 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 165 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 数据库目录访问
 
 [MongoDB 2.64.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-catalog-visits-20261228.json)覆盖 224 个主程序，含 66 个范例。静态检查、JIT 和独立 AOT 均通过。[容量检查](../lib/bindings/mongodb/examples/catalog_budget.xl)在磁盘占用超过 64 MiB 时停止访问，不输出数据库名。
