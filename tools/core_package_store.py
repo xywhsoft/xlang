@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from check_core_progress import check_contents, check_zip, inventory, reports, require, retained_zip, verify
+from check_core_progress import check_contents, check_zip, current_report, inventory, reports, require, retained_zip, verify
 from check_ml_extlibs import ROOT, SOURCES as ML_SOURCES, archive_package, compiler_identity, sha, tree
 
 PROGRESS = ROOT / "docs/extlib-core-progress.md"
@@ -40,8 +40,7 @@ def collect(store, preview):
     index = reports(ROOT, text)
     rebuilt = []
     for name in inventory(text)[0]:
-        sources = tree(ROOT / "lib/bindings" / name)
-        data, = [row[2] for row in index[name] if row[2]["sources"] == sources]
+        _, _, data = current_report(ROOT, name, index[name])
         target = retained_zip(store, data)
         if target.exists():
             retain(name, data, target, store)

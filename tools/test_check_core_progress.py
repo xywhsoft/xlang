@@ -6,7 +6,7 @@ import tempfile
 import unittest
 import zipfile
 
-from check_core_progress import package_tests, verify
+from check_core_progress import current_report, package_tests, verify
 from check_ml_extlibs import sha, tree
 
 
@@ -42,6 +42,42 @@ class EvidenceTests(unittest.TestCase):
         self.report.write_text(json.dumps(self.data), encoding="utf8")
         old = {"name": "pkg.math", "platform": "win_x64", "sources": {"test/works.xl": "stale"}}
         self.report.with_name("old.json").write_text(json.dumps(old), encoding="utf8")
+
+    def test_embedding_candidate_tracks_retrieval_dependency(self):
+        vectors = self.root / "lib/bindings/vectordb"
+        vectors.mkdir()
+        retrieval = vectors / "retrieval.xl"
+        retrieval.write_text("assert false", encoding="utf-8")
+        folder = self.root / "lib/bindings/embeddings"
+        folder.mkdir()
+        (folder / "words.xl").write_text("assert true", encoding="utf-8")
+        sources = tree(folder)
+
+        def receipt():
+            return {"sources": sources, "reference": {"vectordbSources": tree(vectors)}}
+
+        old = receipt()
+        retrieval.write_text("assert true", encoding="utf-8")
+        fresh = receipt()
+        candidates = [("old.json", old, old)]
+        with self.assertRaisesRegex(ValueError, "test dependencies"):
+            current_report(self.root, "embeddings", candidates)
+        candidates.append(("fresh.json", fresh, fresh))
+        for order in (candidates, list(reversed(candidates))):
+            self.assertEqual(current_report(self.root, "embeddings", order)[0], "fresh.json")
+        with self.assertRaisesRegex(ValueError, "expected one report"):
+            current_report(self.root, "embeddings", candidates + [("another.json", fresh, fresh)])
+        del fresh["reference"]["vectordbSources"]
+        with self.assertRaisesRegex(ValueError, "test dependencies"):
+            current_report(self.root, "embeddings", candidates)
+
+    def test_empty_companion_snapshot_does_not_count_as_verification(self):
+        folder = self.root / "lib/bindings/embeddings"
+        folder.mkdir()
+        (folder / "words.xl").write_text("assert true", encoding="utf-8")
+        report = {"sources": tree(folder), "reference": {"vectordbSources": {}}}
+        with self.assertRaisesRegex(ValueError, "test dependencies"):
+            current_report(self.root, "embeddings", [("empty.json", report, report)])
 
     def test_group_supersedes_history(self):
         self.assertEqual(verify(self.root, archives=True), ((1, 1, 0, 1), 2, ["other"]))

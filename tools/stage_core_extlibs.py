@@ -10,7 +10,7 @@ import tempfile
 import zipfile
 from xml.etree import ElementTree as ET
 
-from check_core_progress import inventory, reports, require, retained_zip, verify
+from check_core_progress import current_report, inventory, reports, require, retained_zip, verify
 from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha, tree
 
 
@@ -67,10 +67,7 @@ def stage(work, store=None):
     index = reports(ROOT, text)
     packages, manifests, hashes = {}, {}, {}
     for name in names:
-        sources = tree(ROOT / "lib/bindings" / name)
-        matches = [(link, data) for link, _, data in index[name] if data["sources"] == sources]
-        require(len(matches) == 1, f"{name}: expected one source-matched record")
-        link, data = matches[0]
+        link, _, data = current_report(ROOT, name, index[name])
         archive = Path(data["archive"]) if store is None else retained_zip(store, data)
         folder = unpack(archive, data["archiveSha256"], name, work)
         spec = json.loads((folder / MANIFEST).read_text(encoding="utf-8-sig"))

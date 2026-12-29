@@ -43,6 +43,21 @@ def reports(root, text):
     return records
 
 
+def current_report(root, name, candidates):
+    """Match the exact source trees used by the package tests, including local companion sources."""
+    bindings = root / "lib/bindings"
+    sources = tree(bindings / name)
+    matches = [item for item in candidates if item[2]["sources"] == sources]
+    if name == "embeddings":
+        # The encoder and retrieval tests import the source package next to embeddings.
+        # A vectordb-only update leaves the embeddings archive hash unchanged.
+        vectors = tree(bindings / "vectordb")
+        matches = [item for item in matches if vectors and
+                   item[1].get("reference", {}).get("vectordbSources") == vectors]
+    require(sources and len(matches) == 1, f"{name}: expected one report matching current sources and test dependencies")
+    return matches[0]
+
+
 def check_zip(name, data, native):
     archive, repeat = Path(data["archive"]), data["rebuild"]
     second = Path(repeat if isinstance(repeat, str) else repeat["archive"])
@@ -112,11 +127,7 @@ def verify(root=ROOT, archives=False, store=None):
     checked = {}
     for name, candidates in indexed.items():
         folder = root / "lib/bindings" / name
-        sources = tree(folder)
-        # A later grouped retest can supersede the original package-specific report.
-        current = [item for item in candidates if item[2]["sources"] == sources]
-        require(sources and len(current) == 1, f"{name}: expected one report matching current sources")
-        link, report, data = current[0]
+        link, report, data = current_report(root, name, candidates)
         require(report["installed"] is False, f"{name}: expected an uninstalled candidate")
         require({"check", "JIT", "AOT"} <= set(report["checks"]), f"{name}: missing execution mode")
         tests = package_tests(name, report)

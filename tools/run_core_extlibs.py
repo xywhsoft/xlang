@@ -7,8 +7,8 @@ import subprocess
 import sys
 import tempfile
 
-from check_core_progress import check_contents, inventory, reports, require, retained_zip
-from check_ml_extlibs import ROOT, WINDOWS, XL, tree
+from check_core_progress import check_contents, current_report, inventory, reports, require, retained_zip
+from check_ml_extlibs import ROOT, WINDOWS, XL
 from stage_core_extlibs import MANIFEST, check_sources, resolve_dependencies, unpack
 
 
@@ -25,10 +25,7 @@ def prepare(work, store, requested):
         name = pending.pop()
         if name in specs:
             continue
-        sources = tree(ROOT / "lib/bindings" / name)
-        current = [(r, d) for _, r, d in index[name] if d["sources"] == sources]
-        require(sources and len(current) == 1, f"{name}: expected one report matching current sources")
-        report, data = current[0]
+        _, report, data = current_report(ROOT, name, index[name])
         require(report["installed"] is False and {"check", "JIT", "AOT"} <= set(report["checks"]),
                 f"{name}: missing candidate verification")
         archive = retained_zip(store, data)

@@ -11,8 +11,8 @@ import statistics
 import struct
 import tempfile
 
-from check_core_progress import check_contents, check_zip, reports, retained_zip
-from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha, tree
+from check_core_progress import check_contents, check_zip, current_report, reports, retained_zip
+from check_ml_extlibs import ROOT, WINDOWS, XL, command, compiler_identity, sha
 
 
 def square_distance(a, b):
@@ -93,12 +93,9 @@ def stage(work, store=None, words=False):
     index = reports(ROOT, (ROOT / "docs/extlib-core-progress.md").read_text(encoding="utf-8"))
     inputs = {}
     for name in (("faiss", "hnswlib", "embeddings") if words else ("faiss", "hnswlib")):
-        sources = tree(ROOT / "lib/bindings" / name)
-        matches = [(link, data) for link, report, data in index[name]
-                   if data["sources"] == sources and not report["installed"]]
-        if len(matches) != 1:
-            raise ValueError(f"Expected a single matching Windows candidate for {name}")
-        link, data = matches[0]
+        link, report, data = current_report(ROOT, name, index[name])
+        if report["installed"] is not False:
+            raise ValueError(f"Expected an uninstalled candidate for {name}")
         native = name != "embeddings"
         if store is None:
             check_zip(name, data, native)

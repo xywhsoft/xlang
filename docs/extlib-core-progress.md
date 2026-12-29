@@ -591,6 +591,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 Linux x64 精度复验在离线 QEMU 客户机内运行 [embeddings 1.7.1 的 14 个程序](../dev/release-materials/provenance/core-data-embeddings-precision-linux-x64-20261229.json)和 [vectordb 1.5.1 的 16 个程序](../dev/release-materials/provenance/core-data-vectordb-precision-linux-x64-20261229.json)。与 Windows 使用同一份生成用例，分别核对静态词表的 132 个余弦分数，以及索引的 72 个内积和 96 个余弦分数。逐项比对退出状态和输出。未测 Linux 版可选 ONNX 推理。客机、可执行文件和缓存均已回收，编译中断后若出现 Windows 短暂占用目录的情况，清理最多重试 5 秒。
 
+[embeddings 1.8.0 与 vectordb 1.6.0 联测](../dev/release-materials/provenance/core-data-embeddings-snapshot-win-x64-20261230.json)重跑 Windows x64 的 25 个入口，包括真实 MiniLM。JIT 与独立程序各核对 56 条句向量、27 个长文窗口和两种句向量输出。embeddings 归档哈希没有变化，联测使用的 vectordb 源码已变化。进度核验、归档选择、运行、预览及向量召回工具均要求两份源码匹配，缺少依赖记录或存在多条匹配记录时会报错。
+
 [embeddings 1.8.0](../lib/bindings/embeddings/integration/model_output.xl) 可以按名称读取模型已经池化的句向量，保留原来的逐词输出和三种池化方式。[Windows x64 的 25 个入口](../dev/release-materials/provenance/core-data-embeddings-model-output-win-x64-20261230.json)含真实 MiniLM 推理。另在该模型上添加输出层，对照原始隐藏层与 NumPy 计算结果，JIT 和独立程序各核对 18 条 384 维和 8 条 128 维向量，最大绝对误差小于 8.57×10⁻⁸。覆盖批处理、文本对、长文窗口、归一化、输出名、类型与维度错误。[Linux x64 的 14 个静态程序](../dev/release-materials/provenance/core-data-embeddings-model-output-linux-x64-20261230.json)覆盖词向量和检索，未运行 ONNX。
 
 [embeddings 1.7.1](../lib/bindings/embeddings/test/neighbors.xl) 修复正负项抵消导致的近邻排名错误和极小夹角处的阈值误判。查询仍逐行扫描，接近同向或反向时用单位向量的平方距离核对相似度。[24 个 Windows x64 入口](../dev/release-materials/provenance/core-data-embeddings-precision-win-x64-20261229.json)通过，JIT 和独立程序各用 200 位十进制计算核对 36 组正负相消和 96 组接近端点的分数。另复查三个真实词表、10 万行加载与查询、56 个句向量和 27 个重叠窗口。两次归档字节一致，临时目录已回收。
