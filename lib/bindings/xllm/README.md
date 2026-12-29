@@ -107,6 +107,7 @@
 56. [复用消息填写问答](examples/reuse_message.xl) 输出两行 `几点出发？` 和 `八点。`。把第二条消息的角色改为用户，检查 `request.messageRoleAt(c_size(1))` 的变化。
 
 57. [判断中断位置](examples/stream_receipt.xl) 接收本机推送的正文和空白，服务端在结束标记之前关闭连接。输出 `local.42 200 unfinished`。检查 `Completion.result` 确认是否完成。`diagnosticResponseStatus` 保留收到的 HTTP 状态，`requestId` 用于关联这次请求。
+58. [区分流中断和服务商拒绝](examples/classify_stream_failure.xl) 用本地交换回调回放两条 Responses 事件流。两次都先收到正文，随后分别输出 `interrupted server_error` 和 `refused insufficient_quota`。检查 `issue.code` 决定如何处理草稿，查看 `issue.providerCode` 获得服务商的具体原因。即使允许三次尝试，两次回放各只发送一次请求。
 
 `diagnosticLastProgressKind` 记录最近一次实时 SSE 的非空白增量，取值包括 `XLLM_PROGRESS_NONE`、`XLLM_PROGRESS_TEXT`、`XLLM_PROGRESS_REASONING` 和 `XLLM_PROGRESS_TOOL`。`diagnosticLastProgressMs` 从传输开始计时，单位是毫秒，同一毫秒内的有效增量也可能为零。重试回调的 `RetryDiagnostics` 可读 `responseStatus`、`lastProgressKind` 和 `lastProgressMs`。
 

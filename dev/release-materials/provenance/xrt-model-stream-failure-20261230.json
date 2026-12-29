@@ -1,0 +1,79 @@
+{
+  "scope": "New XLLM provider and source package sync. Focused Windows verification only. Does not upgrade earlier trial archives.",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "products": 25,
+  "changedImplementation": [
+    "xllm"
+  ],
+  "changedDeclarations": [],
+  "windows": {
+    "cases": [
+      "stream_failure_contract",
+      "classify_stream_failure",
+      "stream_cancel",
+      "exchange_contract",
+      "stream_local",
+      "call_future",
+      "hook_retry",
+      "stream_replay"
+    ],
+    "linkages": [
+      "auto",
+      "dynamic",
+      "static"
+    ],
+    "jit": 24,
+    "standalone": 24,
+    "streamScenarios": 10,
+    "mappedFunctions": 78,
+    "toolTests": 167
+  },
+  "limitations": [
+    "The 150 ms loopback deadline observation failed in the first upstream suite and passed on repeat. Its MDO variant then missed the observation. No full upstream suite pass claimed.",
+    "Linux execution and dependent providers tracked separately."
+  ],
+  "sourceSha256": {
+    "lib/bindings/xacme/api-map.json": "943a1a93aefb3db2863f55fb19afbae22f9824e064b3d24d53789f9a2f4783f9",
+    "lib/bindings/xacme/upstream/source.json": "d19c039ef4a822822d8ca71ccc344788cd76445a0e091f56212379a4b8f71b0e",
+    "lib/bindings/xmqtt/vendor/checkpoint-examples.json": "150da6628921fd22379aee56abc403c0851ddbffc6e0e7ef890f38c7bccced22",
+    "dev/extlibs/xrt-integration/upstream.json": "5e945fc9487bd93ee647569cffb9ddb8b77c91368aacde865366260a7fc1704e",
+    "dev/extlibs/xrt-integration/declarations.json": "a9967415d434ffb4bb1cf303ca2f04f5afced5d2c95f2570907eaa4f181cfa14",
+    "lib/bindings/xllm/vendor/xllm.h": "5b4619c4061be462090673b370af6598652a70fb78c6d8ad22a388c0dd3a9404",
+    "lib/bindings/xllm/native/xllm.c": "a51871f48846c84997863e509767a60daeabd6d85fe498a687d41e137aba1dab",
+    "lib/bindings/xllm/examples/classify_stream_failure.xl": "1caba8ab45b89a29cedb1c9d1ddbffdd79337c03000a88c64d9f43e464c969f5",
+    "lib/bindings/xllm/test/stream_failure_contract.xl": "c0acb820ad44b284450f122fa64874d48ae59d2422ad9c506cdc6cf32bf90301",
+    "lib/bindings/xllm/README.md": "b82c5909567fae69b90f1340b2c78d7f9fd2c8c2caf5d033f4df50b0eda018c7",
+    "docs/xrt-model-4-migration.md": "07c772c157596d526f7c219bbf455fac0b6ccee199cd56d151e30b782aca0250",
+    "tools/check_xllm.py": "1ec9c25a22ce5dd9a545472663f67360fa01d81578785076d0d187c4834f82dd"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "llm1195/native3/audit.json": "d01b628f688a45e2055775c0f78466f179850ed4ead0ca7e3d4df9d73a0334a9",
+    "llm1195/native3/call_future.json": "8643b7384de58f52d19e9d8a6392d2c52fed8fbb11e6f124143d6417c791dc84",
+    "llm1195/native3/classify_stream_failure.json": "43ddf8f43c48cab142a945de94b6a5ce2f87a0643a9e6e6344b851862b80eec1",
+    "llm1195/native3/edits.json": "d2c65dc0d3e608d1bf8e51165dd1eac74f541d1aee040c291e70a0939af754e5",
+    "llm1195/native3/exchange_contract.json": "5fb2060d908b15dde56ec75483a6f9a686ce668d89b6f56fa77c94f3ae02e752",
+    "llm1195/native3/hook_retry.json": "662a125ae9c38902a581dd98e8d1f7c23355778cd739516b3780a60e997e9ef1",
+    "llm1195/native3/native.json": "232a094179f35382a3e81a627c9ca4cba0e28b036b6623de71c7be7e4f755581",
+    "llm1195/native3/stream_cancel.json": "a3efae2c522fa6524dc33d9e23c75c5df16612254a1fdd33b84f3ef48c3393a2",
+    "llm1195/native3/stream_failure_contract.json": "ef3161ae026d034dd0f5f343d10d1d4655b163307d140f14f271327c11b57ba5",
+    "llm1195/native3/stream_local.json": "8ad0f656b44873d47fa818dac22be464a2cc16418875005b8536036c568e5c4d",
+    "llm1195/native3/stream_replay.json": "6bbe330124c0158b2469d19ea04c65c3fabe7d3d304256a33f1f9ac7581d25f7",
+    "llm1195/audit1/audit.json": "e841e6a87920da32b313e08359f1b894453aead8724fc4814a5a05055b62771c",
+    "llm1195/audit1/examples.json": "8de350f436062caa9f6da70a128128a8580a9a93ac1ab67a7d6aaa6aa45c7051",
+    "llm1195/audit1/tests.json": "d5940515b3b644d9e28cb266a39021660bd00f27c7b46409e3ad380e257adc31",
+    "llm1195/audit.py": "91c77e8153cb687b9a39a8ac107745c5d71a0d07641b7b0b1f822149e6e4670c",
+    "llm1195/audit1.err": "19a454fa92e075ee94321ec1a33e7f238611b4af76b48bd2dff399df3f39abfc",
+    "llm1195/audit1.log": "35b4edf7a51da4e4f5a3f2917d45130f6a403eb09ea958c86e79943cd5f8c69c",
+    "llm1195/retry.py": "888fa678721237449f354cc2976c87ee6d2edaf699a483bc3eb5c3b06cc06f74",
+    "llm1195/native3.log": "cd2c70ad541f7593696051c4060e526adbe71e8c6d1925db006527c5445642f1",
+    "llm1195/native1.err": "211efe1849aa8427781a541a82a9588819d8823a8a5c59f05ee449351d7676d9",
+    "llm1195/native2.err": "527b13857c6db0d3c070875e3d8497ca5d766b5cddccdf097037bd6993ced766",
+    "llm1195/diag1.log": "eef0bf8b74d10da1745666d519a8d57adb18cfa0b847c6bad5563cccd5a00425",
+    "llm1195/model1.err": "b0d2057316e30921da06a598ffdf221294d29868a081bb0c920392575de00d41",
+    "llm1195/model2.err": "4c3a341b0733ed01e9660341c73f06d0f74347e7827180bf0c9f576e2a91fbfe",
+    "llm1195/model2.log": "dd99d478bcb8d0674dc0c0eb481833978340d5b6777ffbf4ee9fe203b12241be",
+    "llm1195/model2/test_single_xllm.log": "4269e613ccf0da79034cd26a4b9774e08b05cabf0e0279cf6364f7087e71dac7"
+  },
+  "sourcePrograms": 925
+}

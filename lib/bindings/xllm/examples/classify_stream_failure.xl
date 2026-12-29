@@ -1,0 +1,48 @@
+import "xllm" as m
+
+// 同一段草稿可以遇到不同的结尾。用本地回放区分服务中断和明确拒绝。
+func classify(string code)
+    string draft = "data: {\"type\":\"response.output_text.delta\",\"delta\":\"hello\"}\n\n"
+    string failure = "data: {\"type\":\"response.failed\",\"response\":{\"error\":{\"code\":\"" + code + "\"}}}\n\n"
+    auto exchange = func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError error) as bool
+        assert input.attempt == 1
+        return output.reply(c_uint(200), draft + failure)
+    end
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.provider = m.XLLM_PROVIDER_OPENAI_RESPONSES
+    config.maxAttempts = c_uint(3)
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", exchange)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    try
+        request.stream = true
+        assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+        auto result = client.complete(request, issue)
+        try
+            assert result.result == m.XLLM_RESULT_ERROR and result.response == null
+            // 已经收到草稿，不能把下一次生成直接接在原文后。
+            assert issue.diagnosticModelDataDelivered and not issue.retryable()
+            assert issue.diagnosticAttemptCount == 1 and issue.providerCode == code
+            if issue.code == m.XLLM_ERROR_INCOMPLETE_RESPONSE
+                println("interrupted", issue.providerCode)
+            else
+                assert issue.code == m.XLLM_ERROR_UPSTREAM
+                println("refused", issue.providerCode)
+            end
+        finally
+            result.close()
+        end
+    finally
+        request.close()
+        client.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    classify("server_error")
+    classify("insufficient_quota")
+    return 0
+end

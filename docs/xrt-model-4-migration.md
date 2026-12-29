@@ -12,6 +12,8 @@
 
 使用[中断诊断](../lib/bindings/xllm/examples/stream_receipt.xl)区分收到响应头和完成生成。需要重新生成时，可参考[替换中断草稿](../lib/bindings/xwork/examples/recover_draft.xl)显式设置独立上限。纠正工具参数需要单独开启。
 
+在 XRT `ca51cb40` 对应的版本中，流式请求已经收到模型数据时，查看 `issue.diagnosticModelDataDelivered`。若 `issue.code` 为 `XLLM_ERROR_INCOMPLETE_RESPONSE`，可以按业务规则保留或替换草稿。`XLLM_ERROR_UPSTREAM` 需检查服务商返回的原因，`XLLM_ERROR_PARSE` 表示解析失败，主动取消则应检查 `XLLM_RESULT_CANCELLED`。参考[离线回放](../lib/bindings/xllm/examples/classify_stream_failure.xl)。同一次请求不会自动重放已经传递的草稿。升级时请一起重建 XLLM、XLLM-Session 和 XWORK，避免混用依赖头文件不同的原生包。
+
 ## 先迁移系统提示
 
 旧代码曾在 `Request` 上先添加系统消息，再请求会话填充其余消息。4.0 要求传给 `buildRequest` 和 `buildRequestView` 的请求还没有任何消息。已有消息时，这两个方法返回 `false`，错误码为 `XLLM_ERROR_INVALID_ARGUMENT`。

@@ -1,11 +1,15 @@
 #include "xlang_xllm.h"
 
-/* The model assembler turns malformed tool arguments into a typed model
- * error. A pending parser error would instead make the next language
- * boundary throw, even when XWORK has already recovered the draft. */
+/* Assembly and SSE decoders classify invalid JSON themselves. Leaving
+ * their parser diagnostic pending would throw at the language boundary
+ * before callers could inspect the model error or recover a draft. */
 static inline bool xl6XllmValidJson(const char* caller, xstrview text)
 {
-    if (strcmp(caller, "xllm__assemble_finalize")) return xrtJsonValid(text);
+    if (strcmp(caller, "xllm__assemble_finalize") &&
+        strcmp(caller, "xllm__completions_decode_sse") &&
+        strcmp(caller, "xllm__responses_decode_sse") &&
+        strcmp(caller, "xllm__anthropic_decode_sse"))
+        return xrtJsonValid(text);
     bool clean = !xrtGetError();
     bool valid = xrtJsonValid(text);
     if (!valid && clean) {
@@ -16,12 +20,37 @@ static inline bool xl6XllmValidJson(const char* caller, xstrview text)
     return valid;
 }
 
-/* The function above already uses the provider host slot when present. */
+/* The Responses output index is optional, and a provider error code
+ * may be a string or an integer. The strict XRT getters report missing
+ * or incompatible values as thread errors, even for these probes. */
+static inline bool xl6XllmReadInt(const char* caller, const xvalue* value, int64* result)
+{
+    if ((!strcmp(caller, "xllm__responses_decode_sse") ||
+         !strcmp(caller, "xllm__sse_provider_error")) &&
+        (!value || xrtValueType(value) != XVALUE_INT))
+        return false;
+    return xrtValueGetInt(value, result);
+}
+
+static inline bool xl6XllmReadString(const char* caller, const xvalue* value, xstrview* result)
+{
+    if (!strcmp(caller, "xllm__json_text") && (!value || xrtValueType(value) != XVALUE_STRING))
+        return false;
+    return xrtValueGetString(value, result);
+}
+
+/* These helpers already use the provider host slots when present. */
+#undef xrtValueGetInt
+#undef xrtValueGetString
+#define xrtValueGetInt(...) xl6XllmReadInt(__func__, __VA_ARGS__)
+#define xrtValueGetString(...) xl6XllmReadString(__func__, __VA_ARGS__)
 #undef xrtJsonValid
 #define xrtJsonValid(...) xl6XllmValidJson(__func__, __VA_ARGS__)
 #define XLLM_IMPLEMENTATION
 #include "../vendor/xllm.h"
 #undef xrtJsonValid
+#undef xrtValueGetString
+#undef xrtValueGetInt
 
 /* The model provider owns the allocator used by xllmResponseDestroy.
  * Never allocate a test reply in the session or application module. */

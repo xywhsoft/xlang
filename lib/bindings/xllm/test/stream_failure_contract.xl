@@ -1,0 +1,62 @@
+import "xllm" as m
+
+class Counter
+    int calls = 0
+end
+
+func check(c_uint provider, string first, string tail, c_uint expected, string code)
+    auto seen = Counter()
+    auto handler = func(m.ExchangeRequest input, m.ExchangeResponse output, m.ExchangeError error) as bool
+        seen.calls += 1
+        assert input.attempt == 1
+        return output.reply(c_uint(200), "data: " + first + "\n\n" + tail, "test-stream")
+    end
+    auto issue = m.ModelError.open()
+    auto config = m.ClientConfig.open()
+    config.provider = provider
+    config.maxAttempts = c_uint(3)
+    auto client = config.openExchange(issue, "http://127.0.0.1:1/v1", "local", handler)
+    config.close()
+    if client == null then throw RuntimeError issue.message end
+    auto request = m.Request.open()
+    try
+        request.stream = true
+        request.attemptLimit = c_uint(3)
+        assert request.addTextMessage(m.XLLM_ROLE_USER, "hello")
+        auto result = client.complete(request, issue)
+        try
+            assert result.result == m.XLLM_RESULT_ERROR and result.response == null
+            assert seen.calls == 1 and issue.diagnosticAttemptCount == 1
+            assert issue.diagnosticModelDataDelivered and not issue.retryable()
+            assert issue.code == expected and issue.providerCode == code
+        finally
+            result.close()
+        end
+    finally
+        request.close()
+        client.close()
+        issue.close()
+    end
+end
+
+func main(...) as int
+    string chat = "{\"choices\":[{\"delta\":{\"content\":\"one\"}}]}"
+    string partial = "data: {\"choices\":[{\"delta\":"
+    check(m.XLLM_PROVIDER_OPENAI_COMPAT, chat, partial, m.XLLM_ERROR_INCOMPLETE_RESPONSE, "")
+    check(m.XLLM_PROVIDER_OPENAI_COMPAT, chat, partial + "\n\n", m.XLLM_ERROR_PARSE, "")
+    check(m.XLLM_PROVIDER_OPENAI_COMPAT, chat, "data: {\"error\":{\"type\":\"server_error\",\"code\":\"invalid_api_key\"}}\n\n", m.XLLM_ERROR_UPSTREAM, "invalid_api_key")
+    string refusal = "{\"choices\":[{\"delta\":{\"refusal\":\"denied\"}}]}"
+    check(m.XLLM_PROVIDER_OPENAI_COMPAT, refusal, "data: {\"error\":{\"type\":\"server_error\"}}\n\n", m.XLLM_ERROR_UPSTREAM, "")
+
+    string item = "{\"type\":\"response.output_item.added\",\"item\":{\"type\":\"message\",\"id\":\"msg\"}}"
+    check(m.XLLM_PROVIDER_OPENAI_RESPONSES, item, "data: {\"type\":\"error\",\"code\":\"stream_disconnected\"}\n\n", m.XLLM_ERROR_INCOMPLETE_RESPONSE, "stream_disconnected")
+    check(m.XLLM_PROVIDER_OPENAI_RESPONSES, item, "data: {\"type\":\"error\",\"error\":{\"type\":\"server_error\",\"code\":\"insufficient_quota\"}}\n\n", m.XLLM_ERROR_UPSTREAM, "insufficient_quota")
+    check(m.XLLM_PROVIDER_OPENAI_RESPONSES, item, "data: {\"type\":\"error\",\"message\":\"server_error\",\"code\":\"unknown\"}\n\n", m.XLLM_ERROR_UPSTREAM, "unknown")
+    check(m.XLLM_PROVIDER_OPENAI_RESPONSES, item, "event: error\ndata: {\"code\":", m.XLLM_ERROR_PARSE, "")
+
+    string start = "{\"type\":\"message_start\",\"message\":{\"id\":\"m\"}}"
+    check(m.XLLM_PROVIDER_ANTHROPIC, start, "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\"}}\n\n", m.XLLM_ERROR_INCOMPLETE_RESPONSE, "")
+    check(m.XLLM_PROVIDER_ANTHROPIC, start, "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"code\":1313}}\n\n", m.XLLM_ERROR_UPSTREAM, "1313")
+    println("xllm interrupted drafts and refusals classified without replay")
+    return 0
+end
