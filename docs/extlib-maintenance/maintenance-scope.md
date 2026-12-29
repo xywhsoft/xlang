@@ -526,6 +526,12 @@ Windows 严格 C、JIT、独立程序、跨进程编辑和截图像素检查通�
 
 Windows 安装版和重建版分别通过 74 项检查，包含 15 个独立程序。12 个教程的即时和独立运行输出一致。旧便携包丢失空字段，在 Clang 独立程序上复现。应用[补丁](../../dev/extlibs/sitemap-fields/package.patch)并重建两份锁记录后，Windows 独立程序通过，Linux x64 与 Android ARM64 完成编译链接。验证目录在失败时也清理。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-sitemap-fields-20261229.json)
 
+### Sysinfo 的内存可用量读取
+
+Linux 逐行读取内存统计时，内嵌的零字节曾掩盖字段尾部的无效内容，也可能让上一行吞掉下一行。现在按物理行读取并限制缓冲区大小，遇到损坏的目标值按不可用处理，无关行不影响后续记录。[补丁](../../dev/extlibs/sysinfo-meminfo/package.patch)同时修正了验证失败时的目录清理。
+
+Windows 上抽取 Linux 读取逻辑和查询函数，以二进制文件和固定页参数运行 27 个样例，失败断言由 5 个降为 0。安装版和重建版各通过 49 项 Windows 检查，包含 10 个独立程序，教程的即时和独立输出一致。Linux 原生验证单列。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-sysinfo-meminfo-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。
@@ -655,7 +661,7 @@ Windows 安装版和重建版分别通过 74 项检查，包含 15 个独立程�
 | `srt` | 字幕解析与生成 | 按公开范围有包级通过记录，升级后需复验。 | Windows 63 项通过，已验 字幕构造与原始数组输入，Linux 待验 |
 | `statistics` | 统计计算 | 按公开范围有包级通过记录，升级后需复验。 | 修复直方图错分，补测分配故障与恢复。Windows 96 项、18 个教程与 24,709 组精确对照通过。Linux 分段通过 96 步，含 20 份独立程序。 |
 | `stb_image_write` | 图像编码与写入 | 按公开范围有包级通过记录，升级后需复验。 | Windows 59 项、Linux 双语写图与 108 个 BMP 文件头通过，Linux 完整检测待验 |
-| `sysinfo` | 系统信息查询 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
+| `sysinfo` | 系统信息查询 | 按公开范围有包级通过记录，升级后需复验。 | 修复内存统计行内零字节的误读。Windows 49 项、1 个教程通过。Linux 原生待核。 |
 | `terraform_state` | Terraform 状态读取 | 按公开范围有包级通过记录，升级后需复验。 | 字典和原生对象读取负序列号时，与解析文本一致地报错。Windows 28 项、7 个独立程序和 4 个教程通过，Linux 待核。 |
 | `totp` | 动态口令 | 按公开范围有包级通过记录，升级后需复验。 | 待复验 |
 | `ui.auto` | Windows UI 自动化 | 受控桌面窗口验证，第三方应用兼容性另验。 | 修复跨进程查找与范例路径。受控窗口 C、JIT、独立程序、5 次截图检查和 3 个教程通过。第三方应用另验。 |

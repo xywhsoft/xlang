@@ -1,0 +1,238 @@
+diff --git a/extlibs/sysinfo/README.md b/extlibs/sysinfo/README.md
+--- a/extlibs/sysinfo/README.md
++++ b/extlibs/sysinfo/README.md
+@@ -37,7 +37,7 @@
+ 注册表/溢出/分配故障，以及两平台各8条独立程序。基础信息双语同机
+ 对照；瞬时指标仅检查格式和范围，不要求不同时刻的数值完全相等。
+ 既有basic/metrics两组双语范例覆盖全部11个函数，不为错误夹具增加
+-应用层API。门禁补输入指纹、有界进程、原始输出报告和失败现场保留，
++应用层API。门禁记录输入指纹、进程结果和失败摘要，结束后清理编译目录，
+ 测试XRT仅启用manifest依赖及内存诊断，不再编译无关模块。
+ 
+ 这些是主机级信息，不表示进程亲和性、容器CPU/内存配额；不可用值0
+@@ -98,6 +98,8 @@
+ 若型号字段只有空白，返回 `unknown`；Linux 内核的 CPU 信息字段随架构而异，
+ 例如原生 ARM64 不一定提供 `model name`，这种情况下同样返回 `unknown`，
+ 不把架构名冒充具体 CPU 型号。
++Linux 内存读取按原始字节区分各行。目标记录含 NUL 时读数无效。其他记录含 NUL 时，下一行仍可正常读取。
++
+ Linux 的 `memAvailable` 读取 `/proc/meminfo` 的 `MemAvailable`，计入内核估算可回收的缓存，
+ 不是只统计当前空闲页；`memUsagePct` 使用同一可用内存口径。读取失败时，
+ 公开的 `memAvailable` 和 `memUsagePct` 都返回 0，不会把探测失败误报为 100% 使用率。
+diff --git a/extlibs/sysinfo/sysinfo_native.c b/extlibs/sysinfo/sysinfo_native.c
+--- a/extlibs/sysinfo/sysinfo_native.c
++++ b/extlibs/sysinfo/sysinfo_native.c
+@@ -154,24 +154,24 @@
+     long size;
+     if (available) {
+         FILE *file = fopen("/proc/meminfo", "r");
+-        char line[128];
++        /* 127 字节记录正文，另留换行符和结尾 NUL。 */
++        char line[129];
+         int64 kib;
+         if (!file) return -1;
+-        while (fgets(line, sizeof(line), file)) {
+-            /* 一条记录可跨多个缓冲块，续块不能冒充新字段或隐藏尾部垃圾。 */
+-            if (strchr(line, '\n') == NULL) {
+-                int tail = fgetc(file);
+-                if (tail != EOF && tail != '\n') {
+-                    while ((tail = fgetc(file)) != '\n' && tail != EOF) {}
+-                    if (strncmp(line, "MemAvailable:", 13) == 0) {
+-                        fclose(file);
+-                        return -1;
+-                    }
+-                    continue;
+-                }
+-                if (ferror(file)) break;
+-            }
++        for (;;) {
++            size_t used = 0;
++            int ch, invalid = 0;
++            /* 按实际字节读取整行，避免内嵌 NUL 隐藏尾部或吞掉下一条记录。 */
++            while ((ch = fgetc(file)) != EOF && ch != '\n') {
++                if (ch == 0) invalid = 1;
++                if (used < sizeof(line) - 2u) line[used++] = (char)ch;
++                else invalid = 1;
++            }
++            if (ferror(file) || (ch == EOF && used == 0)) break;
++            if (ch == '\n') line[used++] = '\n';
++            line[used] = '\0';
+             if (strncmp(line, "MemAvailable:", 13) == 0) {
++                if (invalid) break;
+                 const char *digits = line + 13;
+                 const char *unit;
+                 size_t length;
+diff --git a/extlibs/sysinfo/test/check.ps1 b/extlibs/sysinfo/test/check.ps1
+--- a/extlibs/sysinfo/test/check.ps1
++++ b/extlibs/sysinfo/test/check.ps1
+@@ -1,14 +1,12 @@
+-param([switch]$SkipAot)
++param([switch]$SkipAot, [string]$WorkRoot = '')
+ 
+ $ErrorActionPreference = 'Stop'
+ $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../../../..')).Path
+ $release = 'release/win_x64'
+ $pkg = "$release/extlibs/sysinfo"
+ $publicExample = 'examples/extlibs/system/sysinfo.xl'
+-$testRoot = Join-Path $root 'build/test'
+-[IO.Directory]::CreateDirectory($testRoot) | Out-Null
++$testRoot = if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) } else { Join-Path $root 'build/test' }
+ $work = Join-Path $testRoot ('sysinfo_guard_' + [guid]::NewGuid().ToString('N'))
+-[IO.Directory]::CreateDirectory($work) | Out-Null
+ $gcc = (Get-Command gcc -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+ $xl = Join-Path $root "$release/xl.exe"
+ $flags = @('-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+@@ -34,7 +32,8 @@
+ 
+ function Run([string]$name, [string]$program, [string[]]$arguments) {
+     if ($null -eq $arguments) { $arguments = @() }
+-    $result = Invoke-ExtlibSmokeProcess $program $arguments (Get-Location).Path 120 $environment
++    $seconds = if ($name -eq 'XRT compile') { 600 } else { 120 }
++    $result = Invoke-ExtlibSmokeProcess $program $arguments (Get-Location).Path $seconds $environment
+     $checks.Add([ordered]@{name=$name;program=$program;arguments=$arguments;result=$result})
+     if ($result.status -ne 'pass') { throw "${name}: $($result.status) exit=$($result.exitCode)`n$($result.stderr)`n$($result.stdout)" }
+     Write-Host "[sysinfo] ${name}: PASS"
+@@ -48,6 +47,7 @@
+     }
+ }
+ 
++[IO.Directory]::CreateDirectory($work) | Out-Null
+ Push-Location $root
+ try {
+     $null = Run 'compiler version' $gcc @('--version')
+@@ -200,19 +200,24 @@
+     $failure = $_.Exception.Message
+     throw
+ } finally {
+-    Pop-Location
+-    $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_] })
+-    $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
+-    if ($changed.Count) { $outcome = 'invalid-input-change' }
+-    $report = $work + '.json'
+-    [IO.File]::WriteAllText($report,([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
+-        aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())} | ConvertTo-Json -Depth 8),$utf8)
+-    Write-Host "[sysinfo] report: $report"
+-    $safeRoot = [IO.Path]::GetFullPath($testRoot).TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
++    $safeRoot = [IO.Path]::GetFullPath($testRoot).TrimEnd([char[]]'\/') + [IO.Path]::DirectorySeparatorChar
+     $safeWork = [IO.Path]::GetFullPath($work)
+-    if (-not $safeWork.StartsWith($safeRoot, [StringComparison]::OrdinalIgnoreCase)) {
+-        throw 'refusing to remove a build directory outside build/test'
+-    }
+-    if ($outcome -eq 'passed') { Remove-Item -LiteralPath $safeWork -Recurse -Force }
+-    if ($changed.Count) { throw 'Inputs changed during sysinfo gate' }
+-}
++    if (!$safeWork.StartsWith($safeRoot, [StringComparison]::OrdinalIgnoreCase) -or
++        !([IO.Path]::GetFileName($safeWork)).StartsWith('sysinfo_guard_') -or
++        ((Get-Item -LiteralPath $safeWork).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
++        throw 'unsafe sysinfo cleanup path'
++    }
++    try {
++        Pop-Location
++        $changed = @($hashes.Keys | Where-Object { !(Test-Path -LiteralPath $_) -or (Get-FileHash -LiteralPath $_).Hash -cne $hashes[$_] })
++        $changed += @(InputPaths | Where-Object { !$hashes.Contains($_) })
++        if ($changed.Count) { $outcome = 'invalid-input-change' }
++        $report = $work + '.json'
++        [IO.File]::WriteAllText($report,([ordered]@{date=(Get-Date).ToString('o');outcome=$outcome;failure=$failure;
++            aotSkipped=[bool]$SkipAot;inputs=$hashes;changedInputs=$changed;checks=@($checks.ToArray())} | ConvertTo-Json -Depth 8),$utf8)
++        Write-Host "[sysinfo] report: $report"
++        if ($changed.Count) { throw 'Inputs changed during sysinfo gate' }
++    } finally {
++        Remove-Item -LiteralPath $safeWork -Recurse -Force
++    }
++}
+diff --git a/extlibs/sysinfo/test/check.sh b/extlibs/sysinfo/test/check.sh
+--- a/extlibs/sysinfo/test/check.sh
++++ b/extlibs/sysinfo/test/check.sh
+@@ -13,22 +13,25 @@
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-sysinfo-XXXXXX")
+ cleanup() {
+     result=$?
+-    trap - EXIT
++    trap - EXIT ERR
+     set +e
+-    cd "$root" || exit 125
++    cd "$root" || result=125
+     if ! snapshot > "$work/inputs.after.sha256" ||
+        ! diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256"; then result=125; fi
+-    printf 'exit=%s\n' "$result" > "$work.report.txt"
+-    cp -- "$work/inputs.before.sha256" "$work.inputs.sha256"
+-    if ((result == 0)); then rm -rf -- "$work" || result=$?
+-    else printf '[sysinfo] FAIL exit=%s artifacts=%s\n' "$result" "$work" >&2; fi
++    cp -- "$work/inputs.before.sha256" "$work.inputs.sha256" || result=125
++    if [[ $work == "${TMPDIR:-/tmp}"/xlang-sysinfo-?????? && -d $work && ! -L $work ]]; then
++        rm -rf -- "$work" || result=125
++    else
++        result=125
++    fi
++    printf 'exit=%s\n' "$result" > "$work.report.txt" || result=125
+     printf '[sysinfo] report: %s.report.txt\n' "$work"
+     exit "$result"
+ }
+ trap cleanup EXIT
+ record_failure() {
+-    printf 'exit=%s\nline=%s\ncommand=%s\npipeline=%s\n' "$@" > "$work/failure.txt"
+-    cat "$work/failure.txt" >&2
++    printf 'exit=%s\nline=%s\ncommand=%s\npipeline=%s\n' "$@" > "$work.failure.txt"
++    cat "$work.failure.txt" >&2
+ }
+ trap 'record_failure "$?" "$LINENO" "$BASH_COMMAND" "${PIPESTATUS[*]}"' ERR
+ flags=(-std=c11 -D_GNU_SOURCE -O1 -g -Wall -Wextra -Werror -Ilib/xrt
+diff --git a/extlibs/sysinfo/test/meminfo_malformed.c b/extlibs/sysinfo/test/meminfo_malformed.c
+--- a/extlibs/sysinfo/test/meminfo_malformed.c
++++ b/extlibs/sysinfo/test/meminfo_malformed.c
+@@ -4,6 +4,7 @@
+ #include <string.h>
+ 
+ static const char *input;
++static size_t inputLength;
+ static unsigned cases, failures;
+ 
+ /* 只替换本进程的 /proc/meminfo，不修改实际系统文件。 */
+@@ -11,12 +12,13 @@
+ {
+     (void)mode;
+     if (strcmp(path, "/proc/meminfo") != 0) return NULL;
+-    return fmemopen((void *)input, strlen(input), "r");
++    return fmemopen((void *)input, inputLength, "r");
+ }
+ 
+-static void check(const char *text, int64_t expected, bool valid)
++static void check_bytes(const char *text, size_t length, int64_t expected, bool valid)
+ {
+     input = text;
++    inputLength = length;
+     xrtSetErrorInfo(XERR_VALUE, "sysinfo.test", 0, "stale error");
+     int64_t available = xsysinfo_mem_available();
+     if (available != expected || xrtGetError()) {
+@@ -33,8 +35,22 @@
+     ++cases;
+ }
+ 
++static void check(const char *text, int64_t expected, bool valid)
++{
++    check_bytes(text, strlen(text), expected, valid);
++}
++
+ int main(void)
+ {
++    /* 嵌入的 NUL 不能隐藏目标记录的尾部，也不能吞掉下一行。 */
++    static const char hidden[] = "MemAvailable: 123 kB\0garbage\n";
++    static const char hidden_at_eof[] = "MemAvailable: 123 kB\0";
++    static const char other[] = "Other: \0text\nMemAvailable: 456 kB\n";
++    static const char embedded[] = "MemAvailable: 12\0 3 kB\n";
++    check_bytes(hidden, sizeof(hidden) - 1u, 0, false);
++    check_bytes(hidden_at_eof, sizeof(hidden_at_eof) - 1u, 0, false);
++    check_bytes(other, sizeof(other) - 1u, 456 * 1024, true);
++    check_bytes(embedded, sizeof(embedded) - 1u, 0, false);
+     check("MemAvailable: 123 kB\n", 123 * 1024, true);
+     check("MemAvailable:\t123\tkB\r\n", 123 * 1024, true);
+     check("MemAvailable: 123 kB", 123 * 1024, true);
+@@ -48,7 +64,7 @@
+     check("MemAvailable: 9223372036854775807 kB\n", INT64_MAX, true);
+     check("MemAvailable: 123 kB garbage\n", 0, false);
+     check("MemAvailableExtra: 123 kB\n", 0, false);
+-    /* fgets 的每个续块都不能冒充新的系统字段。 */
++    /* 超长行的续块不能冒充新的系统字段。 */
+     for (size_t chunks = 1; chunks <= 3; ++chunks) {
+         char data[1024];
+         size_t length = 127u * chunks;

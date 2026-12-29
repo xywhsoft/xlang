@@ -1,0 +1,205 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "e6d0ff95b79fbd83ccc0176b81911653213237b1598fd83ebefd606b81d6e8eb",
+  "after": "1c0747555beb7dcf769040ed699083b2d5de78c1416a9f3a32eff598e90350cb",
+  "patches": {
+    "dev/extlibs/sysinfo-meminfo/package.patch": "ddb0f172c33f34eefb20c9152911e62f929b5aca40aa1a03e6ac1e9417a1181a"
+  },
+  "changed": {
+    "extlibs/sysinfo/sysinfo_native.c": [
+      "ec8b00b3c8c389c820c44af2ed88ddbe1dd5b5aa830e5c3a53255ae6a8250910",
+      "732562cbf5c4baaaa623aeac67f06a6620bd52e35d2ee5e86d55ca30fc7922b2"
+    ],
+    "extlibs/sysinfo/test/meminfo_malformed.c": [
+      "5ad0a6fdc9bedb04dc79cc131d24759f036866f98808f5587cf827464c7b7b47",
+      "01b987ea45f6c82032e0c2ddd0002fe88205cff0498bb16534ad8086bed7e59f"
+    ],
+    "extlibs/sysinfo/test/check.ps1": [
+      "9d657ca673cd3751f3a24e22bf5cba2c7059737902a7b77d5f83c50bac06c520",
+      "44be31d3d084eaa6f9a1daa3cd20ed469bd5a5b41203a0983910222d06958d62"
+    ],
+    "extlibs/sysinfo/test/check.sh": [
+      "610ec52165c03b806bad91d4c85d0ae70733656581938ba63b128ec001016ef5",
+      "ec085892a74e8290fdbb3db04ef211d33b2ca42cadbbbada76dc9aadbf09c463"
+    ],
+    "extlibs/sysinfo/README.md": [
+      "245bc0711c80ead2d844430d2fa847d7377cc5fcf21f37406ed377fb4296f4af",
+      "d596e6596179862b492c465bce2db8148e84093e0b828544a7d95c04c11d2e1b"
+    ]
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "rebuilt": {
+    "files": {
+      "xl.exe": "6f567d5061db119a539ac4d2e285f499db4582148413372636d10d633ba7da3f",
+      "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+      "xlc.dll": "358ac785bf7a9d889ebeb7403050212c479320c64b4b4ee3781f92b11eb1aed4"
+    },
+    "include": "res/tcc/win64/x86_64/include",
+    "includeSha256": "e429f1a2d9e117bd3889a1c0479f160265cb568a069d1ef9cb26133e86796943"
+  },
+  "inputs": {
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "test/cases/extlib_sysinfo.xl": "8daf0882191615e1fe1eaecb073b72d031362c747c4e1687fe44497d7facc765",
+    "release/win_x64/examples/extlibs/system/sysinfo.xl": "7ff17d91c03bc2d97e578bb4e65b9def49c3adf56a49167b8dd0e5a68c91fd42",
+    "examples/learn/extlibs/sysinfo/01_measure_memory_capacity.xl": "a797ed1d2203a320e488b18be1ef9e18b5b1eb867d49a086c90e5048a0baa367"
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/sysinfo",
+  "catalog": {
+    "catalog": "7e476e76b529a7eedb0b8d425b5a3c932fed184de46588b1e583c0e6f5a8cd07",
+    "index": "dfb2d5ffcd124bbed84b0bff24b25eb1d0047865b591395b32b319cd50948403",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/sysinfo/README.md"
+    ]
+  },
+  "windows": {
+    "source": {
+      "phases": 49,
+      "report": "a4790e71a769a37c3e4481ba8d8b26751650fbea65f5396595ff8cfdf2f09e95",
+      "log": {
+        "seconds": 293.203,
+        "exit": 0,
+        "log": "35da59dbc620e99601f8b872d5cf9b384c38583a07b9130204e698b26e1dbdac"
+      }
+    },
+    "installed": {
+      "phases": 49,
+      "report": "32afa56eba4daf4e0a5f03cc3f069dceb1238cee1e29ffebcab49a48666773af",
+      "log": {
+        "seconds": 332.219,
+        "exit": 0,
+        "log": "22297042ab16b190cc78fcc7660b4522aa9d3629b5b35762dddde6b5b3822edf"
+      },
+      "checks": [
+        "compiler version",
+        "compiler cc1 path",
+        "manifest C syntax",
+        "ABI contract",
+        "XRT compile",
+        "C test compile",
+        "C test",
+        "C registry fixture compile",
+        "C registry fixture",
+        "C thread fixture compile",
+        "C thread fixture",
+        "C thread fixture TCC",
+        "C thread fixture build",
+        "C thread fixture AOT",
+        "C Windows Unicode compile",
+        "C Windows Unicode",
+        "C Windows Unicode TCC",
+        "C Windows Unicode build",
+        "C Windows Unicode AOT",
+        "C example compile",
+        "C example",
+        "C metrics compile",
+        "C metrics",
+        "XLang existing test",
+        "XLang boundaries",
+        "XLang allocations",
+        "direct-text cgen",
+        "generated eleven prototypes",
+        "XLang example",
+        "C example xl run",
+        "XLang metrics",
+        "C metrics xl run",
+        "public XLang example",
+        "XLang boundaries build",
+        "XLang boundaries AOT",
+        "XLang allocations build",
+        "XLang allocations AOT",
+        "XLang example build",
+        "XLang example AOT",
+        "XLang metrics build",
+        "XLang metrics AOT",
+        "C example build",
+        "C example AOT",
+        "C metrics build",
+        "C metrics AOT",
+        "examples/extlibs/system/sysinfo.xl build",
+        "examples/extlibs/system/sysinfo.xl AOT",
+        "../../test/cases/extlib_sysinfo.xl build",
+        "../../test/cases/extlib_sysinfo.xl AOT"
+      ]
+    }
+  },
+  "standaloneExcludingTutorials": [
+    "C thread fixture AOT",
+    "C Windows Unicode AOT",
+    "XLang boundaries AOT",
+    "XLang allocations AOT",
+    "XLang example AOT",
+    "XLang metrics AOT",
+    "C example AOT",
+    "C metrics AOT",
+    "examples/extlibs/system/sysinfo.xl AOT",
+    "../../test/cases/extlib_sysinfo.xl AOT"
+  ],
+  "lessons": {
+    "examples/learn/extlibs/sysinfo/01_measure_memory_capacity.xl": {
+      "expected": "true\ntrue\ntrue\n",
+      "installed": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "36768a89e8faf166700f48bc8df99361609e43956dd7d2bffebde9439ea5033c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "36768a89e8faf166700f48bc8df99361609e43956dd7d2bffebde9439ea5033c"
+      },
+      "source": {
+        "check": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22",
+        "jit": "36768a89e8faf166700f48bc8df99361609e43956dd7d2bffebde9439ea5033c",
+        "build": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "exe": "36768a89e8faf166700f48bc8df99361609e43956dd7d2bffebde9439ea5033c"
+      }
+    }
+  },
+  "patchVerification": "Replayed against original package in an isolated platform root, then compared the complete package digest.",
+  "treeDigest": "SHA256 over sorted UTF-8 rows with lowercase SHA256, two spaces, package-relative slash path and LF.",
+  "regression": {
+    "initial": {
+      "log": {
+        "seconds": 1.375,
+        "exit": 1,
+        "log": "1ad12a3f585bc8a1eadd3ca96088b321dba67fcab7758f286b969af6079c489d"
+      },
+      "inputs": {
+        "memInfoSource": "ec8b00b3c8c389c820c44af2ed88ddbe1dd5b5aa830e5c3a53255ae6a8250910",
+        "fixture": "01b987ea45f6c82032e0c2ddd0002fe88205cff0498bb16534ad8086bed7e59f",
+        "probe": "1b98206f3c73ce87d602cdd68dd63a7fb229205bc7a3d9d9cb7bbdfb0560ad85"
+      },
+      "cases": 27,
+      "failures": 5
+    },
+    "corrected": {
+      "log": {
+        "seconds": 1.407,
+        "exit": 0,
+        "log": "b909616bf9585ebecca78e29986ea36be0db1a2e0e90355b605e768881bff5a4"
+      },
+      "inputs": {
+        "memInfoSource": "732562cbf5c4baaaa623aeac67f06a6620bd52e35d2ee5e86d55ca30fc7922b2",
+        "fixture": "01b987ea45f6c82032e0c2ddd0002fe88205cff0498bb16534ad8086bed7e59f",
+        "probe": "0aab36c51be8dff0d9010d66e8f58cc4e04b7d9777693348686dd514a6f81fc1"
+      },
+      "cases": 27,
+      "failures": 0
+    }
+  },
+  "failureCleanup": {
+    "seconds": 34.125,
+    "exit": 1,
+    "log": "11437881c310dbd2d06de9a11f61cc8b6ee4339d39452d503536e5f3a17ac3b6"
+  },
+  "limits": "Linux memory parser and public wrappers exercised in a Windows host harness with a binary file and fixed sysconf values. Native Linux validation pending."
+}

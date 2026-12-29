@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localSysinfoMemAvailable": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-sysinfo-meminfo-20261229.json",
+    "provenanceSha256": "dd4b639ac70bd59abb178383f904d8135420c7b0080b0876b1c7aaa07cd8ed81",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSitemapFields": {
     "date": "2026-12-29",
     "platform": "win_x64",

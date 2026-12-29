@@ -399,3 +399,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/terraform-serial/package.patch -text -whitespace
 /dev/extlibs/ical-vcard-cr/package.patch -text -whitespace
 /dev/extlibs/sitemap-fields/package.patch -text -whitespace
+/dev/extlibs/sysinfo-meminfo/package.patch -text -whitespace
