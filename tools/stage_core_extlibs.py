@@ -221,7 +221,7 @@ def verify_preview(work, store):
                             ("dataframe", "embeddings", "vectordb", "html5"),
                             "茶 & 水 绿茶、茶叶\n茶 <入门> 红茶\n", runtime=("csv",))
     audio = run_workflow(work, env, packages, dependencies, AUDIO,
-                        ("libsndfile", "opus", "sox"), "校准片段 5760 1024\n")
+                        ("libsndfile", "opus", "sox", "taglib"), "校准片段 5760 1024\n")
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")

@@ -1,6 +1,7 @@
 import libsndfile
 import opus
 import sox
+import taglib
 
 // Pack six 20 ms calibration blocks into a WAV file without using a device.
 auto samples = Buffer()
@@ -37,16 +38,26 @@ auto received = opus.Repacketizer()
 received.add(wire)
 auto decoder = opus.Decoder(48000, 1)
 auto output = libsndfile.Writer(48000, 1, "flac")
-output.setTag("title", "校准片段")
+output.setTag("title", "原始片段")
 assert output.writePcm16(decoder.decode(received.frameRange(0, 3))) == 2880
 assert output.writePcm16(decoder.decode(received.frameRange(3, 3))) == 2880
 decoder.close()
 received.close()
 
-auto result = libsndfile.Reader(output.finish())
+// Edit the FLAC metadata in memory and independently read it with libsndfile.
+bytes archive = output.finish()
+auto tags = taglib.File(archive)
+assert tags.get("title") == "原始片段" and tags.rate() == 48000
+tags.set("title", "校准片段")
+tags.set("artist", "xlang")
+bytes tagged = tags.saveBytes()
+auto original = libsndfile.Reader(archive)
+assert original.tag("title") == "原始片段"
+original.close()
+auto result = libsndfile.Reader(tagged)
 assert result.container() == "FLAC" and result.frames() == 5760
 assert result.rate() == 48000 and result.channels() == 1
-assert result.tag("title") == "校准片段"
+assert result.tag("title") == "校准片段" and result.tag("artist") == "xlang"
 assert result.readPcm16(5760) == expected.toBytes()
 println(result.tag("title") + " " + string(result.frames()) + " " + string(wire.length))
 result.close()
