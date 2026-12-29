@@ -26,7 +26,7 @@
 
 [Windows x64 命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial746/xlang-xrt25-windows-x64-901-sync.zip) · [离线范例手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial746/xrt25-901.html) · [归档验收](#2026-12-29-windows-901-试用包) · [联合导入与卸载](#2026-12-29-windows-901-版联合导入和模块卸载) · [回调的使用时机与开销](#2026-12-29-xcron-注册任务时的对象检查成本) · [Clang 静态联合构建](#2026-12-29-windows-901-版-clang-静态联合构建)
 
-[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/http769/offline10/xrt25-windows.html) · [查看相关用法](#2026-12-29-性能报告中的相关用法) · [242 组性能对照](#2026-12-29-windows-901-版的-242-组性能对照)
+[交互性能报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/metrics827/offline10/xrt25-windows.html) · [查看相关用法](#2026-12-29-性能报告中的相关用法) · [242 组性能对照](#2026-12-29-windows-901-第二版的-242-组性能对照)
 
 解压到新目录，打开 `xrt25-901.html`，搜索 `addPrepared`。也可以在解压目录运行以下命令。范例用同一个回调注册两个任务，取消其中一个后让另一个执行一次，输出 `ticks 1`。
 
@@ -526,9 +526,9 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 
 ## 产品与首轮工作顺序
 
-独立范例按 [Windows 901 版装包清单](../dev/release-materials/provenance/xrt-stage901-sync-20261229.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-29-windows-901-版的-242-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 167/242，要求每对首次和热调用均一致时同为 167/242。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,120、212 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 38 组测试。
+独立范例按 [Windows 901 第二版装包清单](../dev/release-materials/provenance/xrt-trial901-r2-20261229.json)统计，排除 12 个辅助文件。函数声明按包内名称去重，跨包共用的声明在各自产品下列出。[分配一致](#2026-12-29-windows-901-第二版的-242-组性能对照)显示 XRT 分配与重分配两项热调用中位数均与 C 相同的组数及实测组数。按热调用中位数统计为 169/242，要求每对首次和热调用均一致时为 167/242。每种链接方式单独计数。当前 25 个包的 `src`、`test`、`bench` 目录分别有 183、1,120、212 个 `.xl` 文件，包含辅助代码。表中已计入 XCRON 调度器、[复用已准备回调的对照](#2026-12-29-xcron-准备和重复注册的成本)和 XHTTP-Server 的 38 组测试。
 
-用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-901-routes-20261229.json)核对安装树、声明清单和性能场景。切换版本时先更新这条链接，再加 `--write` 刷新三列数字。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
+用 `python tools/check_xrt_progress.py` 对照[总表性能记录](../dev/release-materials/provenance/xrt-bench-901-r2-20261229.json)核对安装树、声明清单和性能场景。切换版本时先更新这条链接，再加 `--write` 刷新三列数字。用 `--benchmark` 可以单独指定报告，历史记录保持原样。
 
 依赖列表示上游声明的产品清单关系。构建时按所选模块的 `depends` 求实际闭包。例如 `xoauth2` 的 OIDC 模块使用 `xjwt`，`xtp` 的 WebSocket 和 XRUDP 传输模块各有自己的依赖。
 
@@ -544,7 +544,7 @@ python dev/extlibs/xrt-integration/xhttp-server-reply-20261214/check.py --xl $xl
 | 2 | [xws](../lib/bindings/xws/README.md) |  | 68 | 14 | 6/6 | 双平台静态和动态候选含全部 68 个原生入口。语言层覆盖连接配置、消息与关闭回调视图、文本和二进制 Future、排空、关停、Worker 回调内的普通及压缩分片 Writer 和连续 `Buffer` 的所有权移交。已补齐控制帧、连接观察、不可变 `bytes` 引用发送和已验证 HTTP 升级的传输接管。静态追踪覆盖 68/68，含 2 个从客户端调用的入口。[普通与压缩发送可直接使用 NetBytes 区间](../dev/release-materials/provenance/xrt-ws-net-bytes-20261222.json)。任意外部流和跨回调 Writer 仍有限制。[传输回执](../dev/release-materials/provenance/xrt-xws-transport-candidate-20261220.json) [连接配置回执](../dev/release-materials/provenance/xrt-xws-native-config-candidate-20261206.json) · [分片 Writer 回执](../dev/release-materials/provenance/xrt-xws-writer-candidate-20261207.json) · [Buffer 移交回执](../dev/release-materials/provenance/xrt-xws-take-candidate-20261207.json) |
 | 2 | [xws-client](../lib/bindings/xws-client/README.md) | `xws`, `xhttp-client` | 17 | 8 | 4/6 | 17/17 个原生函数可从公开语言接口静态追踪。支持接管已升级的 TCP/TLS 流、WS/WSS、URL 和自定义请求、握手校验、回调、Future、同步连接和连接与响应的独立移交。结果句柄有额外分配。[客户端验收记录](../dev/release-materials/provenance/xrt-xws-client-future-candidate-20261220.json) |
 | 2 | [xws-group](../lib/bindings/xws-group/README.md) | `xws` | 38 | 8 | 8/8 | [顺序访问广播结果](../lib/bindings/xws-group/examples/inspect_results.xl)。双平台候选覆盖 38 个原生入口。类型化语言层覆盖组成员、稳定快照、复制广播、控制帧、逐槽结果、等待与取消。真实回环广播、部分拒绝和取消通过双平台 JIT 与独立 AOT，静态和动态示例通过恢复安装包后的复核。已接入三项共享引用广播，静态追踪覆盖 38/38。快照和广播仍有附加分配。[共享引用回执](../dev/release-materials/provenance/xrt-xws-transport-candidate-20261220.json) [组管理候选回执](../dev/release-materials/provenance/xrt-xws-group-candidate-20261207.json) |
-| 2 | [xws-server](../lib/bindings/xws-server/README.md) | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 14 | 8 | 10/16 | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，13 个已有完整候选映射。可在取走连接前[读取值快照或在回调中观察](../dev/release-materials/provenance/xrt-xws-preview-20261221.json)。Future 暂未接入消息事件。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
+| 2 | [xws-server](../lib/bindings/xws-server/README.md) | `xws`, `xhttp-server`（传递依赖 `xhttp`） | 14 | 8 | 12/16 | 双平台候选提供 14 个原生入口。语言层已验证配置、握手检查、拒绝响应、回调式 Upgrade、预校验提交、附加响应头、101 Reply 和自定义压缩策略。回环验收覆盖早到帧、TLS、策略拒绝和异常，以及用修改后的窗口压缩和解压消息。候选编译器按包声明的依赖排列静态归档。Windows 和 Linux 的静态与动态 JIT 均实跑两种导入顺序，压缩窗口示例输出一致。上游清单中的 `xws-client` 供集成测试使用。`Server.upgradeAsync` 可在请求 Worker 提交，交给等待线程后只取走一次连接。两端已验证取消、结果丢弃和分配失败回滚。四组回环对照的稳态分配次数中位数比手写 C 多 6.46 至 6.71 次。`Server.route` 已对接 `HttpServerRouter`，支持 Origin、授权和连接事件。14 个原生函数中，13 个已有完整候选映射。可在取走连接前[读取值快照或在回调中观察](../dev/release-materials/provenance/xrt-xws-preview-20261221.json)。Future 暂未接入消息事件。 [基础候选](../dev/release-materials/provenance/xrt-xws-server-candidate-20261207.json) · [预校验提交回执](../dev/release-materials/provenance/xrt-xws-server-accept-candidate-20261207.json) · [压缩策略回执](../dev/release-materials/provenance/xrt-xws-server-deflate-candidate-20261208.json) · [静态归档顺序回执](../dev/release-materials/provenance/xrt-xws-server-static-order-candidate-20261208.json) · [Future 接口、验收与性能回执](../dev/release-materials/provenance/xrt-xws-server-future-candidate-20261214.json) · [固定路由回执](../dev/release-materials/provenance/xrt-xws-server-routes-candidate-20261214.json) |
 | 3 | [xmail](../lib/bindings/xmail/README.md) |  | 89 | 30 | 8/14 | 候选映射 89/89 个函数。[逐段读取位置](../lib/bindings/xmail/examples/list_part_ranges.xl) · [MIME 分段汇总](../lib/bindings/xmail/examples/inspect_multipart.xl)。可[直接读取字段偏移与长度](../lib/bindings/xmail/examples/inspect_message.xl)。已接入 22 个缓冲区写入接口及[网络配置初始化和校验](#2026-12-19-xmail-网络配置)。耗时、体积和交付仍待验收。[传输宿主已验证](#2026-12-19-邮件传输宿主) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | [ximap](../lib/bindings/ximap/README.md) | `xmail` | 101 | 29 | 4/4 | 候选映射 101/101 个函数。支持登录、TLS、邮箱操作、IDLE、正文、MIME 树、上传与压缩。[会话验收](#2026-12-19-ximap-会话与邮箱) · [写入回执](../dev/release-materials/provenance/xrt-mail-writers-candidate-20261219.json) |
 | 3 | [xpop3](../lib/bindings/xpop3/README.md) | `xmail` | 47 | 13 | 4/4 | 候选映射 47/47 个函数。支持直接 TLS、STLS、登录、列表、多行响应、流式收信和 MIME 树。性能、外部互通和交付待验收。[会话复验](#2026-12-19-xpop3-会话与收信) |
@@ -9888,3 +9888,13 @@ Windows 测试副本将最后一次发送完成检查推迟 400 毫秒。两个�
 两次各运行 48 节 XRT 课程、9 节依赖课程，均通过。相对第一版，24 个静态库有变化，所选课程中有 54 节链接了变化的库。源码与输出都与第一版一致。还验证了 25 包联合导入、69 个运行时符号、4 对 MQTT 与 Redis 程序、6 个 HTTP 应用和 4 个 HTTP C 接口程序。每个 C 接口程序运行 5 次。41 项工具测试通过。
 
 首次验收期间，原目录的 `ical`、`vcard` 被并行更新，导致退出时的原目录检查失败。按原哈希重建输入后，升级报告和被测目录均完整复现。用新输入另做目录对照也保留了这两项更新，25 个目标包与被测版本一致。验证副本已清理。默认安装未改动，原有 `xge_shape_ex` 和 `_xge_native` 的 ABI 差异仍需处理。此记录针对归档的第二版，后续范例修复单独复验。
+
+## 2026-12-29 Windows 901 第二版的 242 组性能对照
+
+[交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/metrics827/offline10/xrt25-windows.html) · [逐组测量与复验记录](../dev/release-materials/provenance/xrt-bench-901-r2-20261229.json) · [第一版](#2026-12-29-windows-901-版的-242-组性能对照)
+
+在第二版上用同一套 59 个测试程序重复测量。每组交替启动 7 对 C 与 xlang 独立进程，每个进程记录首次调用和后续 128 次操作，共 3,388 个进程。已逐条复算时间和 XRT 内存计数。旧版及本版的测量均早于本轮 HTTP 和邮件范例的后续修订。
+
+- 169 组热调用的分配与重分配中位数与 C 一致，73 组较高。首次与热调用的每一对都一致的仍是 167 组。
+- 两版之间只有 XWS-Server 的 4 组回环分派发生分配中位数变化。静态和动态链接的 `dispatch` 两组各有 6 对热调用计数不同，即使中位数相同也不能认定为零开销。
+- 44 项工具测试通过。已核对 73 条相关用法、桌面及 320、360、412 像素宽度的页面。原始样本与逐组报告归档后，已删除测试程序和库副本。
