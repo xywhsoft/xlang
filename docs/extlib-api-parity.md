@@ -10,6 +10,14 @@
 
 ## 2026-12-29 进度
 
+### Windows x64 MongoDB 子进程重置
+
+[MongoDB 2.66.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-reset-after-fork-20261229.json)覆盖 231 个主程序，含 68 个范例。静态检查、JIT 和独立 AOT 均通过。[按订单批次打印标签](../lib/bindings/mongodb/examples/worker_snapshot.xl)使用保存的响应重建游标，汇总出 11 张标签。
+
+两个优化级别的原生测试比对失效游标的错误域和错误码。临时实例验证了旧会话及派生操作失效，并检查事务回调和连接池不会触发重置。Windows 直接或原生调用增至 882 项，内联 61 项，待核 178 项。实际进程分叉仍待 Linux 运行。
+
+[第 170 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261229-170.json)完成两轮静态检查，共 498 个范例。15 个库的 306 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,463 项，含 490 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 169 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 管道描述符的所有权
 
 [MongoDB 2.65.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-owned-pipes-20261229.json)覆盖 227 个主程序，含 67 个范例。静态检查、JIT 和独立 AOT 均通过。[发货单汇总](../lib/bindings/mongodb/examples/scan_dispatches.xl)接管标准输入，统计待发货的两件包裹共 1,250 克，另有一件暂缓。
