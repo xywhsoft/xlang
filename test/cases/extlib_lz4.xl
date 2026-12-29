@@ -2,7 +2,7 @@ import lz4
 
 
 
-func main(...) as int
+func exercise(string workDir) as int
     Buffer source = Buffer()
     source.append("abc")
     source.appendByte(0)
@@ -99,10 +99,9 @@ func main(...) as int
         return 3
     end
 
-    dir.createAll("build/test/lz4-baseline")
-    string sourcePath = "build/test/lz4-baseline/source.bin"
-    string packedPath = "build/test/lz4-baseline/stream.lz4"
-    string plainPath = "build/test/lz4-baseline/plain.bin"
+    string sourcePath = path.join(workDir, "source.bin")
+    string packedPath = path.join(workDir, "stream.lz4")
+    string plainPath = path.join(workDir, "plain.bin")
     file.writeBytes(sourcePath, source.toBytes())
     lz4.compressFile(sourcePath, packedPath)
     lz4.decompressFile(packedPath, plainPath)
@@ -122,4 +121,14 @@ func main(...) as int
     file.delete(packedPath)
     file.delete(plainPath)
     return 0
+end
+
+func main(...) as int
+    string workDir = dir.temp(path.temp(), "xlang-lz4-", "")
+    try
+        return exercise(workDir)
+    finally
+        // 用例独占此目录。断言失败或提前返回时也移除本次创建的文件。
+        assert dir.delete(workDir)
+    end
 end

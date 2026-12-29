@@ -6,12 +6,11 @@ class Bz2ProgressState
     int lastTotal = 0
 end
 
-func exercise() as int
-    dir.createAll("build/test/bz2-progress")
-    string sourcePath = "build/test/bz2-progress/source.txt"
-    string packedPath = "build/test/bz2-progress/packed.bz2"
-    string plainPath = "build/test/bz2-progress/plain.txt"
-    string cancelledPath = "build/test/bz2-progress/cancelled.bz2"
+func exercise(string workDir) as int
+    string sourcePath = path.join(workDir, "source.txt")
+    string packedPath = path.join(workDir, "packed.bz2")
+    string plainPath = path.join(workDir, "plain.txt")
+    string cancelledPath = path.join(workDir, "cancelled.bz2")
     string text = ""
     int i = 0
     while i < 6000
@@ -45,8 +44,8 @@ func exercise() as int
     assert file.readText(plainPath) == text
 
     // 零结尾 C 路径不能忽略 NUL 后缀。
-    string nulPacked = "build/test/bz2-progress/nul_packed.bz2"
-    string nulPlain = "build/test/bz2-progress/nul_plain.txt"
+    string nulPacked = path.join(workDir, "nul_packed.bz2")
+    string nulPlain = path.join(workDir, "nul_plain.txt")
     if file.exists(nulPacked) then file.delete(nulPacked) end
     if file.exists(nulPlain) then file.delete(nulPlain) end
     bool badPath = false
@@ -101,7 +100,7 @@ func exercise() as int
     assert cancelled and file.readText(cancelledPath) == "keep destination"
 
     // 空文件仅触发最终进度，最终通知取消同样不能提交输出。
-    string emptyPath = "build/test/bz2-progress/empty.txt"
+    string emptyPath = path.join(workDir, "empty.txt")
     file.writeText(emptyPath, "")
     Bz2ProgressState finalState = Bz2ProgressState()
     cancelled = false
@@ -127,7 +126,7 @@ func exercise() as int
     file.delete(emptyPath)
 
     // 嵌套调用有独立进度状态；UTF-8 路径也走同一事务文件路径。
-    string unicodePath = "build/test/bz2-progress/中文结果.txt"
+    string unicodePath = path.join(workDir, "中文结果.txt")
     Bz2ProgressState nested = Bz2ProgressState()
     bz2.decompressFile(packedPath, unicodePath, onProgress = func(int a, int b, int c) as bool
         nested.calls += 1
@@ -168,7 +167,7 @@ func exercise() as int
     assert callbackError and file.readText(cancelledPath) == "keep destination"
 
     // 目录中不能遗留事务临时文件。
-    for name in dir.files("build/test/bz2-progress")
+    for name in dir.files(workDir)
         assert not string.contains(string(name), ".xrt-bz2-")
     end
 
@@ -179,23 +178,12 @@ func exercise() as int
     return 0
 end
 
-func cleanup(string name)
-    string target = "build/test/bz2-progress/" + name
-    if file.exists(target) then
-        file.delete(target)
-    end
-end
-
 func main(...) as int
+    string workDir = dir.temp(path.temp(), "xlang-bz2-progress-", "")
     try
-        return exercise()
+        return exercise(workDir)
     finally
-        // 即使断言失败，也只清理本测试明确拥有的文件。
-        cleanup("source.txt")
-        cleanup("packed.bz2")
-        cleanup("plain.txt")
-        cleanup("cancelled.bz2")
-        cleanup("empty.txt")
-        cleanup("中文结果.txt")
+        // 用例独占此目录。断言失败或提前返回时也移除本次创建的文件。
+        assert dir.delete(workDir)
     end
 end

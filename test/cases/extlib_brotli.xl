@@ -2,8 +2,7 @@ import brotli
 
 
 
-func main(...) as int
-    dir.createAll("build/test/brotli-files")
+func exercise(string workDir) as int
     assert brotli.version() != ""
     assert brotli.decompressText(brotli.compress("你好，Brotli")) == "你好，Brotli"
     assert brotli.decompressText(brotli.compress("")) == ""
@@ -143,9 +142,9 @@ func main(...) as int
         return 3
     end
 
-    string sourcePath = "build/test/brotli-files/source.bin"
-    string packedPath = "build/test/brotli-files/stream.br"
-    string plainPath = "build/test/brotli-files/plain.bin"
+    string sourcePath = path.join(workDir, "source.bin")
+    string packedPath = path.join(workDir, "stream.br")
+    string plainPath = path.join(workDir, "plain.bin")
     file.writeBytes(sourcePath, source.toBytes())
     brotli.compressFile(sourcePath, packedPath)
     brotli.decompressFile(packedPath, plainPath)
@@ -166,4 +165,14 @@ func main(...) as int
     file.delete(packedPath)
     file.delete(plainPath)
     return 0
+end
+
+func main(...) as int
+    string workDir = dir.temp(path.temp(), "xlang-brotli-", "")
+    try
+        return exercise(workDir)
+    finally
+        // 用例独占此目录。断言失败或提前返回时也移除本次创建的文件。
+        assert dir.delete(workDir)
+    end
 end

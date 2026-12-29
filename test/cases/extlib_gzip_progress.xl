@@ -6,12 +6,11 @@ class GzipProgressState
     int lastTotal = 0
 end
 
-func exercise() as int
-    dir.createAll("build/test/gzip-progress")
-    string sourcePath = "build/test/gzip-progress/source.txt"
-    string packedPath = "build/test/gzip-progress/packed.gz"
-    string plainPath = "build/test/gzip-progress/plain.txt"
-    string cancelledPath = "build/test/gzip-progress/cancelled.gz"
+func exercise(string workDir) as int
+    string sourcePath = path.join(workDir, "source.txt")
+    string packedPath = path.join(workDir, "packed.gz")
+    string plainPath = path.join(workDir, "plain.txt")
+    string cancelledPath = path.join(workDir, "cancelled.gz")
     string text = ""
     int i = 0
     while i < 6000
@@ -81,7 +80,7 @@ func exercise() as int
     assert cancelled and file.readText(cancelledPath) == "keep destination"
 
     // 空文件仅触发最终进度，最终通知取消同样不能提交输出。
-    string emptyPath = "build/test/gzip-progress/empty.txt"
+    string emptyPath = path.join(workDir, "empty.txt")
     file.writeText(emptyPath, "")
     GzipProgressState finalState = GzipProgressState()
     cancelled = false
@@ -107,7 +106,7 @@ func exercise() as int
     file.delete(emptyPath)
 
     // 嵌套调用有独立进度状态；UTF-8 路径也走同一事务文件路径。
-    string unicodePath = "build/test/gzip-progress/中文结果.txt"
+    string unicodePath = path.join(workDir, "中文结果.txt")
     GzipProgressState nested = GzipProgressState()
     gzip.decompressFile(packedPath, unicodePath, onProgress = func(int a, int b, int c) as bool
         nested.calls += 1
@@ -148,8 +147,8 @@ func exercise() as int
     assert callbackError and file.readText(cancelledPath) == "keep destination"
 
     // 路径交给零终止 C 接口前必须拒绝 NUL，不能静默操作可见前缀。
-    string nulPackedPath = "build/test/gzip-progress/nul-packed.gz"
-    string nulPlainPath = "build/test/gzip-progress/nul-plain.txt"
+    string nulPackedPath = path.join(workDir, "nul-packed.gz")
+    string nulPlainPath = path.join(workDir, "nul-plain.txt")
     file.writeText(nulPackedPath, "keep packed")
     file.writeText(nulPlainPath, "keep plain")
     bool rejected = false
@@ -184,7 +183,7 @@ func exercise() as int
     file.delete(nulPlainPath)
 
     // 目录中不能遗留事务临时文件。
-    for name in dir.files("build/test/gzip-progress")
+    for name in dir.files(workDir)
         assert not string.contains(string(name), ".xrt-gzip-")
     end
 
@@ -195,25 +194,12 @@ func exercise() as int
     return 0
 end
 
-func cleanup(string name)
-    string target = "build/test/gzip-progress/" + name
-    if file.exists(target) then
-        file.delete(target)
-    end
-end
-
 func main(...) as int
+    string workDir = dir.temp(path.temp(), "xlang-gzip-progress-", "")
     try
-        return exercise()
+        return exercise(workDir)
     finally
-        // 即使断言失败，也只清理本测试明确拥有的文件。
-        cleanup("source.txt")
-        cleanup("packed.gz")
-        cleanup("plain.txt")
-        cleanup("cancelled.gz")
-        cleanup("empty.txt")
-        cleanup("中文结果.txt")
-        cleanup("nul-packed.gz")
-        cleanup("nul-plain.txt")
+        // 用例独占此目录。断言失败或提前返回时也移除本次创建的文件。
+        assert dir.delete(workDir)
     end
 end

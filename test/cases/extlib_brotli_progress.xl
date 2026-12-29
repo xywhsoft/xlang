@@ -6,12 +6,11 @@ class BrotliProgressState
     int lastTotal = 0
 end
 
-func main(...) as int
-    dir.createAll("build/test/brotli-progress")
-    string sourcePath = "build/test/brotli-progress/source.txt"
-    string packedPath = "build/test/brotli-progress/packed.br"
-    string plainPath = "build/test/brotli-progress/plain.txt"
-    string cancelledPath = "build/test/brotli-progress/cancelled.br"
+func exercise(string workDir) as int
+    string sourcePath = path.join(workDir, "source.txt")
+    string packedPath = path.join(workDir, "packed.br")
+    string plainPath = path.join(workDir, "plain.txt")
+    string cancelledPath = path.join(workDir, "cancelled.br")
     string text = ""
     int i = 0
     while i < 6000
@@ -45,8 +44,8 @@ func main(...) as int
     assert file.readText(plainPath) == text
 
     // 含 NUL 的源/目标路径都不能退化成前缀路径。
-    string nulPacked = "build/test/brotli-progress/nul_packed.br"
-    string nulPlain = "build/test/brotli-progress/nul_plain.txt"
+    string nulPacked = path.join(workDir, "nul_packed.br")
+    string nulPlain = path.join(workDir, "nul_plain.txt")
     if file.exists(nulPacked) then file.delete(nulPacked) end
     if file.exists(nulPlain) then file.delete(nulPlain) end
     bool badPath = false
@@ -115,7 +114,7 @@ func main(...) as int
     assert cancelled and file.readText(cancelledPath) == "keep destination"
 
     // 空文件仅触发最终进度，最终通知取消同样不能提交输出。
-    string emptyPath = "build/test/brotli-progress/empty.txt"
+    string emptyPath = path.join(workDir, "empty.txt")
     file.writeText(emptyPath, "")
     BrotliProgressState finalState = BrotliProgressState()
     cancelled = false
@@ -141,7 +140,7 @@ func main(...) as int
     file.delete(emptyPath)
 
     // 嵌套调用有独立进度状态；UTF-8 路径也走同一事务文件路径。
-    string unicodePath = "build/test/brotli-progress/中文结果.txt"
+    string unicodePath = path.join(workDir, "中文结果.txt")
     BrotliProgressState nested = BrotliProgressState()
     brotli.decompressFile(packedPath, unicodePath, onProgress = func(int a, int b, int c) as bool
         nested.calls += 1
@@ -155,7 +154,7 @@ func main(...) as int
     file.delete(unicodePath)
 
     // 目录中不能遗留事务临时文件。
-    for name in dir.files("build/test/brotli-progress")
+    for name in dir.files(workDir)
         assert not string.contains(string(name), ".xrt-brotli-")
     end
 
@@ -164,4 +163,14 @@ func main(...) as int
     file.delete(plainPath)
     file.delete(cancelledPath)
     return 0
+end
+
+func main(...) as int
+    string workDir = dir.temp(path.temp(), "xlang-brotli-progress-", "")
+    try
+        return exercise(workDir)
+    finally
+        // 用例独占此目录。断言失败或提前返回时也移除本次创建的文件。
+        assert dir.delete(workDir)
+    end
 end
