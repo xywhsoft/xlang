@@ -29,7 +29,7 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 9
+WORKLOAD_VERSION = 10
 QUERY_MATCHES = ("reader_match", "reader_match_bytes")
 QUERY_READERS = ("flags_text", "flags", "reader_new", "reader_seek", "reader_refill")
 
@@ -50,7 +50,12 @@ CASES = {
                             *QUERY_READERS, *QUERY_MATCHES), "query_reference"),
     "xhttp-client": Case("client_workload", ("open", "open-tls", "stats", "scoped", "scoped-tls"), "client_reference", HTTP[:-1]),
     "xhttp-policy": Case("guard_workload", ("replay", "cache"), "guard_reference", ("xhttp",)),
-    "xhttp-server": Case("retained_workload", ("state", "retain", "status"), "retained_reference", ("xhttp",)),
+    "xhttp-server": Case("retained_workload", ("state", "retain", "status"), "retained_reference", ("xhttp",),
+                         additional=(Case("index_workload",
+                                          ("lifecycle", "validate", "miss", "lookup", "probe", "capture",
+                                           "matches", "visit", "dispatch", "methods", "template", "invalid",
+                                           "compare-methods", "named", "nested", "copied"),
+                                          "index_reference", ("xhttp",)),)),
     "ximap": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xjwt": Case("workload", ("verify", "header")),
     "xllm": Case("workload", ("text", "message", "messageReset", "messageResetText")),
@@ -84,6 +89,8 @@ def workload_catalog(version):
     if type(version) is not int or not 1 <= version <= WORKLOAD_VERSION:
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 10:
+        catalog["xhttp-server"] = replace(catalog["xhttp-server"], additional=())
     if version < 8:
         catalog["xcron"] = replace(CASES["xcron"], additional=())
     elif version == 8:
@@ -102,7 +109,7 @@ def workload_catalog(version):
         catalog["xhttp"] = replace(query, scenarios=tuple(s for s in query.scenarios if s not in QUERY_READERS))
     if version < 3:
         catalog["xacme"] = replace(CASES["xacme"], scenarios=("count", "id"))
-        catalog["xhttp-server"] = replace(CASES["xhttp-server"], scenarios=("state", "retain"))
+        catalog["xhttp-server"] = replace(catalog["xhttp-server"], scenarios=("state", "retain"))
     if version == 1:
         catalog["xllm-session"] = replace(CASES["xllm-session"], scenarios=("state", "configOwner"))
     return catalog
@@ -366,6 +373,13 @@ RELATED = {
         "open-tls": ("scoped-tls", "TLS 客户端也可用 HttpClient.scoped。需要跨回调持有客户端时继续使用独立句柄。"),
     },
     "xhttp-server": {
+        "lookup": ("probe", "只查路由编号、标志和所需容量时可用 probe，省去复制方法名和模板。"),
+        "capture": ("matches", "取到路由信息后，只比较捕获值可用 params.matches。需要保留值时仍需复制。"),
+        "matches": ("dispatch", "只需要编号和参数时，用 visit 跳过方法名和模板的复制。"),
+        "methods": ("compare-methods", "只检查允许的方法时可以用 methods.matches，按字节区分大小写。"),
+        "dispatch": ("named", "没有外部状态时，可直接传入具名函数。本组把闭包的创建放在计时之前。"),
+        "copied": ("named", "只比较路径段可用 params.matches。在回调结束后保留原始字节时仍需复制。"),
+        "nested": ("named", "只比较值可直接调用 matches。要查看参数长度等属性时用 withParam。"),
         "retain": ("state", "已有有效引用且只需连接状态时可直接读 state。跨生命周期使用仍需保留引用。"),
     },
     "xllm": {

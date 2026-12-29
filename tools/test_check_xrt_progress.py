@@ -1,6 +1,7 @@
 import unittest
 
 import check_xrt_progress as progress
+from check_xrt_bench import WORKLOAD_VERSION
 
 
 class ProgressTests(unittest.TestCase):
@@ -77,8 +78,19 @@ class ProgressTests(unittest.TestCase):
         self.assertTrue(previous < current)
         self.assertEqual(len(current), 210)
 
+    def test_route_program_requires_static_and_dynamic_pairs(self):
+        previous = progress.benchmark_workloads({"workloadVersion": 9})
+        current = progress.benchmark_workloads({"workloadVersion": 10})
+        names = ("lifecycle", "validate", "miss", "lookup", "probe", "capture",
+                 "matches", "visit", "dispatch", "methods", "template", "invalid",
+                 "compare-methods", "named", "nested", "copied")
+        self.assertEqual(current - previous, {f"xhttp-server/{mode}/{name}"
+                                              for mode in ("static", "dynamic") for name in names})
+        self.assertTrue(previous < current)
+        self.assertEqual(len(current), 242)
+
     def test_invalid_workload_versions(self):
-        for version in (0, -1, 10, False, True, "2", None):
+        for version in (0, -1, WORKLOAD_VERSION + 1, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):
                 progress.benchmark_workloads({"workloadVersion": version})
 

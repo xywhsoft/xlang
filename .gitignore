@@ -969,6 +969,7 @@
 !/dev/release-materials/provenance/xrt-unpack900-linux-20261229.json
 !/dev/release-materials/provenance/xrt-parity900-archives-20261229.json
 !/dev/release-materials/provenance/xrt-http-nested-visits-20261229.json
+!/dev/release-materials/provenance/xrt-http-routes-bench-20261229.json
 !/dev/release-materials/provenance/xrt-ws-preview-sync-20261228.json
 !/dev/release-materials/provenance/xrt-upgrade48-sync-20261228.json
 !/dev/release-materials/provenance/xrt-ws-server-protocol-20261228.json

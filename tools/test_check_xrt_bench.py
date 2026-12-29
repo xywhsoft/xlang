@@ -179,6 +179,26 @@ class PairedBenchTests(unittest.TestCase):
         for name in extra + matches:
             self.assertIn(f'args[3] == "{name}"', program)
 
+    def test_frozen_route_suite_preserves_earlier_server_workloads(self):
+        current = bench.workload_catalog(10)
+        previous = bench.workload_catalog(9)
+        self.assertEqual({k for k in current if current[k] != previous[k]}, {"xhttp-server"})
+        self.assertEqual(previous["xhttp-server"].scenarios, current["xhttp-server"].scenarios)
+        for version in range(1, 10):
+            self.assertFalse(bench.workload_catalog(version)["xhttp-server"].additional)
+        server, index = current["xhttp-server"].programs()
+        self.assertEqual((index.source, index.reference, index.dependencies),
+                         ("index_workload", "index_reference", server.dependencies))
+        names = set().union(*(driver.WORKLOADS[k] for k in ("route_input", "route_visit", "index")))
+        self.assertEqual(set(index.scenarios), names)
+        text = (bench.BINDINGS / "xhttp-server/bench/index_workload.xl").read_text(encoding="utf8")
+        for name in index.scenarios:
+            self.assertIn(f'name == "{name}"', text)
+        for mode in ("static", "dynamic"):
+            keys = {f"xhttp-server/{mode}/{name}": {} for name in index.scenarios}
+            related = bench.related_cases(keys)
+            self.assertEqual(related[f"xhttp-server/{mode}/copied"]["key"], f"xhttp-server/{mode}/named")
+
     def test_prepared_callback_workloads_leave_prior_programs_unchanged(self):
         earlier = bench.workload_catalog(8)
         current = bench.workload_catalog(9)

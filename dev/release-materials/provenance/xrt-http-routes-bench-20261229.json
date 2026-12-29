@@ -1,0 +1,346 @@
+{
+  "schema": 1,
+  "package": "xhttp-server",
+  "platform": "win_x64",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "baseline": "xrt-http-nested-visits-20261229.json",
+  "version": 10,
+  "priorVersion": 9,
+  "priorScenariosReplayed": 210,
+  "priorHtmlByteMatch": true,
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "410aaff8a9bd398a52ed09fd1eb4362af09989d25fceab06edf20e1ea5406227",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b"
+  },
+  "extlibsSha256": "3869258761b81cf5f1ae685cde69bd91c3de03c413251273edcd1fd5514b580c",
+  "catalog": {
+    "packages": 25,
+    "scenarios": 242,
+    "programs": 59
+  },
+  "measured": {
+    "programs": 4,
+    "scenarios": 38,
+    "pairs": 7,
+    "warm": 128,
+    "processes": 532,
+    "allPairsEqual": 22,
+    "routePairsEqual": 18
+  },
+  "unitTests": 44,
+  "relatedLinks": 16,
+  "viewportWidths": [
+    320,
+    360,
+    412,
+    1360
+  ],
+  "measurements": [
+    "cWarmMedianUs",
+    "xlangWarmMedianUs",
+    "extraWarmMedianAllocations",
+    "extraWarmMedianReallocations"
+  ],
+  "warm": {
+    "static/state": [
+      0.0367,
+      0.4547,
+      0.0,
+      0.0
+    ],
+    "static/retain": [
+      0.0773,
+      8.3805,
+      2.0,
+      0.0
+    ],
+    "static/status": [
+      0.0344,
+      0.5523,
+      0.0,
+      0.0
+    ],
+    "static/lifecycle": [
+      7.5008,
+      16.5312,
+      2.0,
+      0.0
+    ],
+    "static/validate": [
+      0.0805,
+      0.1672,
+      0.0,
+      0.0
+    ],
+    "static/miss": [
+      0.1117,
+      1.5656,
+      0.0,
+      0.0
+    ],
+    "static/lookup": [
+      0.1836,
+      5.493,
+      6.0,
+      0.0
+    ],
+    "static/probe": [
+      0.1469,
+      0.6266,
+      0.0,
+      0.0
+    ],
+    "static/capture": [
+      0.3008,
+      9.7203,
+      7.0,
+      0.0
+    ],
+    "static/matches": [
+      0.2898,
+      7.4211,
+      6.0,
+      0.0
+    ],
+    "static/visit": [
+      0.3117,
+      10.1133,
+      6.0,
+      0.0
+    ],
+    "static/dispatch": [
+      0.2508,
+      3.2758,
+      0.0,
+      0.0
+    ],
+    "static/methods": [
+      0.1383,
+      7.4016,
+      2.0,
+      0.0
+    ],
+    "static/template": [
+      0.2523,
+      2.9289,
+      0.0,
+      0.0
+    ],
+    "static/invalid": [
+      0.2594,
+      0.7055,
+      0.0,
+      0.0
+    ],
+    "static/compare-methods": [
+      0.125,
+      3.125,
+      0.0,
+      0.0
+    ],
+    "static/named": [
+      0.2633,
+      2.5766,
+      0.0,
+      0.0
+    ],
+    "static/nested": [
+      0.2438,
+      4.0484,
+      0.0,
+      0.0
+    ],
+    "static/copied": [
+      0.2617,
+      4.1984,
+      1.0,
+      0.0
+    ],
+    "dynamic/state": [
+      0.0383,
+      0.4914,
+      0.0,
+      0.0
+    ],
+    "dynamic/retain": [
+      0.0789,
+      7.5469,
+      2.0,
+      0.0
+    ],
+    "dynamic/status": [
+      0.0391,
+      0.5352,
+      0.0,
+      0.0
+    ],
+    "dynamic/lifecycle": [
+      7.4336,
+      17.5016,
+      2.0,
+      0.0
+    ],
+    "dynamic/validate": [
+      0.0883,
+      0.1695,
+      0.0,
+      0.0
+    ],
+    "dynamic/miss": [
+      0.1086,
+      1.482,
+      0.0,
+      0.0
+    ],
+    "dynamic/lookup": [
+      0.1906,
+      5.2227,
+      6.0,
+      0.0
+    ],
+    "dynamic/probe": [
+      0.1516,
+      0.5984,
+      0.0,
+      0.0
+    ],
+    "dynamic/capture": [
+      0.2953,
+      9.9977,
+      7.0,
+      0.0
+    ],
+    "dynamic/matches": [
+      0.2961,
+      7.2539,
+      6.0,
+      0.0
+    ],
+    "dynamic/visit": [
+      0.3031,
+      9.4547,
+      6.0,
+      0.0
+    ],
+    "dynamic/dispatch": [
+      0.2523,
+      3.0969,
+      0.0,
+      0.0
+    ],
+    "dynamic/methods": [
+      0.1555,
+      7.518,
+      2.0,
+      0.0
+    ],
+    "dynamic/template": [
+      0.2719,
+      2.7258,
+      0.0,
+      0.0
+    ],
+    "dynamic/invalid": [
+      0.2648,
+      0.6383,
+      0.0,
+      0.0
+    ],
+    "dynamic/compare-methods": [
+      0.1508,
+      3.1656,
+      0.0,
+      0.0
+    ],
+    "dynamic/named": [
+      0.2398,
+      2.45,
+      0.0,
+      0.0
+    ],
+    "dynamic/nested": [
+      0.2461,
+      4.0047,
+      0.0,
+      0.0
+    ],
+    "dynamic/copied": [
+      0.2453,
+      4.4148,
+      1.0,
+      0.0
+    ]
+  },
+  "samplesSha256": {
+    "xhttp-server/static/state": "f6693f650d0ca29d15f6ce5a124484afb9ead009714481bb2dc7df4b96fdd7c5",
+    "xhttp-server/static/retain": "8ce5a323a9619d18f88de09780fcb6ecd2ace306bfcb2cb69625aa03b6cb0e01",
+    "xhttp-server/static/status": "7b8f9f4c61cc8269ac423792c512f838a93b43bd4c0aa1df851ef5766d8cda12",
+    "xhttp-server/static/lifecycle": "b5e088394e1fb85a20178730204a17cdb4a594237f024a99bfe047c0734868b8",
+    "xhttp-server/static/validate": "cb2fc9b34ad5e1f521ef561657bef7b91ad1a7d8f56a54d02b6112272572a854",
+    "xhttp-server/static/miss": "a2e32177ce565d246c666c5665f4cbb32585ef2983318ccb6a27d958dd8c778a",
+    "xhttp-server/static/lookup": "8f0ed4a89105625f6a5bafb7715bb32cdbd359ab2fcef4ac1aab6ea34fb0db2a",
+    "xhttp-server/static/probe": "3071d2fa8fb46e91a7d867974bcfe62792303a6fcdc4b252aaa2d14c82a31b5c",
+    "xhttp-server/static/capture": "e20c5d23dfa3612e87d32ed451f0d0c24c2dc11a756fadaca57498ce5d14cf5d",
+    "xhttp-server/static/matches": "145b68309fa3819d75492c89c26eebcb5ba5c256def9e1b7cc853daa0fd2b3e0",
+    "xhttp-server/static/visit": "acc6543128d4cd5efd65295f7ce0782bcf56a9c93c434c1e1280e82bbf80bbf6",
+    "xhttp-server/static/dispatch": "7038f5918490dd90e9ada5deb0ba6e307b85d59052aa1747ede99a32163a5101",
+    "xhttp-server/static/methods": "787f405f5065f371691473b9d8162f0fc82c0d938bc2fd42a13b232d497ae05c",
+    "xhttp-server/static/template": "eb41870f4db389625fae37562f506ba3a285e2289d46b8e224f3c53d4c33b8ee",
+    "xhttp-server/static/invalid": "ca7186bf48aa992cb902fe683db61c19089fc7fbb394de3cd6105eeef8520f40",
+    "xhttp-server/static/compare-methods": "400ed0dd2598b006c68030465052085dd325066791aad2b315cc48f1a810eb40",
+    "xhttp-server/static/named": "d84102e0236ba9f633bed7e97060943b4851c5e98655dafc0c876fb887517599",
+    "xhttp-server/static/nested": "1a84ecf0ad937f91cd17fdae4c40bfaaf258f9451746ebe771350eda6b9f5fd4",
+    "xhttp-server/static/copied": "3c9f800c5859d0b71b027e375b08c8de80e919faf84929cbfa490f5d7e14e807",
+    "xhttp-server/dynamic/state": "5d9c95cf3547084805e8b8d53c40e846b3e88c4763b2712e208d4d8b563fe3be",
+    "xhttp-server/dynamic/retain": "0ae1af51ed2b98ff1676afe14753a8a78a8285672a293b214812e607ef7a6295",
+    "xhttp-server/dynamic/status": "485a0da843694aea55010f2d52b56a1923192209a1549b1f662cd197fd18b1b2",
+    "xhttp-server/dynamic/lifecycle": "26fc9839811352c5d84f035e117e74101eb9495312a1360365540e82fefa38a9",
+    "xhttp-server/dynamic/validate": "732c862b806d0037b17c71fb5084ba48b167ee60817cba4872d56008dc4ff62d",
+    "xhttp-server/dynamic/miss": "a58970e9c0cfc66c654de3c0f65d1cb18354081bc46639258696468aa7c33d5a",
+    "xhttp-server/dynamic/lookup": "053c7588bf0190202ccb0e97c16e694d23396a188987c2a72e61413e9ac1ddd6",
+    "xhttp-server/dynamic/probe": "8b8c49aab7ea1199191490b0f707a05bf8a7f01228404f76cee6c6f60d33d7f1",
+    "xhttp-server/dynamic/capture": "37311c415b5da8576aa7178ef874446f15031be9b009479c69ab07a7cc5b8e1e",
+    "xhttp-server/dynamic/matches": "1faba3c30cab740c4ce8a77a1793490b20d3d72c38b7b7174e7b46e24e30c3a0",
+    "xhttp-server/dynamic/visit": "127e766d244c5b4e09eba31ea2e18b30e4ef99db5c58aa82ea1365d6902a3cd8",
+    "xhttp-server/dynamic/dispatch": "4e119585375f1e37aec17f9bf017e8f59b2ea88d4fa19132aa3edc80998439d9",
+    "xhttp-server/dynamic/methods": "b10e41fb9378845bca656443dfa813e6deb4c2cbff09e7d8c0c624f619f702f2",
+    "xhttp-server/dynamic/template": "e84c81acb427811ec46be1c0c67aaf8e560d2841bdbeaaf7610f5ec105acedae",
+    "xhttp-server/dynamic/invalid": "72cb3f80d78602c140fc7205280b97a3608645a278a207d4daddab50d282c213",
+    "xhttp-server/dynamic/compare-methods": "c8777eaab6b306a3db37e3848bfd68f2d43a9ed53eab2f6922880dcd559fe044",
+    "xhttp-server/dynamic/named": "7ebf2fdd881e4c8aec46f7c806e57824805a3878bb632502e129e783c315f033",
+    "xhttp-server/dynamic/nested": "c37f1134d48c20d70f50302d72277d82c66eaedb6c196e81470e8d49b6495529",
+    "xhttp-server/dynamic/copied": "c3815487fbf81a0657527b1fbaf6c5782b823cb4ed0603206c61b52df310042d"
+  },
+  "scope": "Server subset only. Recomputed all cold and warm medians and paired differences from raw logs. Linked the two measurements of each usage to the same mode and phase. Pre-existing 210-case archive reproduced with its original inputs. Linux and a full version 10 run are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "http769/run.py": "6f0e33d25c230db86c110c00b5c2f8c637592cdf70db2774ce9c86d0653e3d3c",
+    "http769/live2.log": "89fd97b0efed0828c18f638e951eeea51f413a2cdb8f6da6d037b279086efacb",
+    "http769/controls.py": "7c0900812cbce5e704a2c5ffd835a261452742934369bde1899314368919360c",
+    "http769/controls1.log": "a27410752e73b87579c1eb513d19baa0369a157be2756995f84b9c8ca8a0200a",
+    "http769/views.py": "b1fd1a993c36bc5ede91f7a7aa69070eff69d1ff6450f21a34e4089e1314cf2a",
+    "http769/view1.log": "88a66a65e345f058296f3b526058718d90d36b5f7eb35c5503fd5762163a35ab",
+    "http769/live2/units.log": "7552497c58bdfc0b360290b09f5d062e77b4f5b7af10292a218b9a352cc2c763",
+    "http769/live2/recheck.log": "a630b1f8fd9b305d9622578f39d64aecb85103c23b623119ca9fb88e097f0d98",
+    "http769/live2/measure.log": "7cc32c21f8526be1d0d2c62ca6bc92cd5f42f0cff476177eca6510e070799a25",
+    "http769/live2/verify.log": "db59946138a1f155e15453119ec9e2920f09743e7476287367f850948b6fe0f6",
+    "http769/live2/v9.json": "b348f72a74ef1b6e411d5dc7e550363db9ebde453115886362123a47f10ebcbc",
+    "http769/live2/v9.html": "8903646ee8ec74e4cac2c559d612e321863894b27da384db11699018b89e276e",
+    "http769/live2/v10.json": "e421ae7d724a4726664e57ece27f74c0e907362439fe8527d0aa4a04ef97b97a",
+    "http769/live2/replay.json": "e421ae7d724a4726664e57ece27f74c0e907362439fe8527d0aa4a04ef97b97a",
+    "http769/live2/routes.html": "7c6150ce5b7bb91a9b53ff7c3f14679a63e56ef68bcfdf3a91060f53dea878a9",
+    "http769/live2/replay.html": "7c6150ce5b7bb91a9b53ff7c3f14679a63e56ef68bcfdf3a91060f53dea878a9",
+    "http769/live2/server/report.json": "78b579904244f3ee33c2c57accdcd6b3989004289c979a2569787477cd50330d",
+    "http769/controls1/windows-desktop-screen.png": "c4e6d4a972cdfed0a68e13db6734e6ff3a27e177c8fcc9527ce79d41d6d6da2c",
+    "http769/controls1/windows-desktop-test.log": "a3e7f40bf89b66309d2e25f78cf5d26ff19ed59689a6165bdd00d7451fd3f094",
+    "http769/view1/phones.png": "77527a2cbfe141ba409e8ea6255bfde8bbcebd3eb6949049cc6f0a42176218bb",
+    "http769/view1/test.log": "df351fc43b484c851ecad60266ae3f5c6d794894a40538f69eec4acb4a09858f"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "ab3432650e679480f286f12990239d344057c27656e5cefdb805119201da4f41",
+    "tools/test_check_xrt_bench.py": "a00d83c8c402d1c34a1be4d5d576b584cdfbf4b6151c3cd00443862bff167803",
+    "tools/test_check_xrt_progress.py": "c201f7d70887e262535e801a8fd8f92a5a244642355bf3ee521effac69b65639"
+  }
+}
