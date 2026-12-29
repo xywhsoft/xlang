@@ -4,7 +4,8 @@ import "xhttp-client" as client
 // The local server switches to an HTTP/1.1 tunnel. Keep the same connection.
 func receive(TcpStream peer) as string
     auto wire = Buffer()
-    while not string.contains(wire.text(), "\r\n\r\n")
+    auto marker = Buffer(b"\r\n\r\n")
+    while wire.indexOf(marker) < 0
         bytes part = peer.recv(512, 10000)
         assert part.length > 0 and wire.append(part)
     end

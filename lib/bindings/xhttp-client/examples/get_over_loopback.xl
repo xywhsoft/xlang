@@ -13,11 +13,12 @@ func main(...) as int
         auto peer = listener.accept(5000)
         try
             auto request = Buffer()
-            while not string.contains(request.text(), "\r\n\r\n")
+            auto marker = Buffer(b"\r\n\r\n")
+            while request.indexOf(marker) < 0
                 bytes piece = peer.recv(64, 1000)
                 assert piece.length > 0 and request.append(piece)
             end
-            assert string.startsWith(request.text(), "GET /hello HTTP/1.1\r\n")
+            assert request.indexOf(Buffer(b"GET /hello HTTP/1.1\r\n")) == 0
             assert peer.send(b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello") == NetStatus.ok
             assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
             assert pending.waitFor(5000) == client.XWAIT_OK

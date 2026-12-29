@@ -6,11 +6,12 @@ func serve(TcpListener listener, bytes response)
     auto peer = listener.accept(5000)
     try
         auto request = Buffer()
-        while not string.contains(request.text(), "\r\n\r\n")
+        auto marker = Buffer(b"\r\n\r\n")
+        while request.indexOf(marker) < 0
             bytes part = peer.recv(64, 1000)
             assert part.length > 0 and request.append(part)
         end
-        assert string.startsWith(request.text(), "GET /stock HTTP/1.1\r\n")
+        assert request.indexOf(Buffer(b"GET /stock HTTP/1.1\r\n")) == 0
         assert peer.send(response) == NetStatus.ok
         assert peer.wait(TcpWait.drain, 5000) == NetStatus.ok
     finally

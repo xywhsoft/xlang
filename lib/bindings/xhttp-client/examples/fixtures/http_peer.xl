@@ -5,9 +5,14 @@ import "xhttp-client" as client
 export func answer(TcpStream peer, string method, bytes target, bytes payload, bytes reply, bytes? lastEventId=null)
     auto parser = xhttp.Http1ServerExchange.open()
     try
-        for attempt in range(64)
-            bytes part = peer.recv(128, 10000)
+        // 限制请求总字节数，避免短读耗尽固定次数。
+        int remaining = 8192
+        while remaining > 0
+            int maxRead = 128
+            if maxRead > remaining then maxRead = remaining end
+            bytes part = peer.recv(maxRead, 10000)
             assert part.length > 0
+            remaining -= part.length
             auto status, consumed = parser.feed(part)
             assert consumed == c_size(part.length)
             if status == xhttp.XHTTP1_SERVER_FEED_COMPLETE then

@@ -9856,3 +9856,17 @@ Linux 分批运行时，原独立程序打印了 `2 3`，随后在服务线程�
 本轮按验收清单核对并清理了 20 批 Windows 范例的生成文件，覆盖 17,796 次范例验证。各批只留下原来的 `report.json`，哈希均与归档一致。17,040 个用例目录和 20 组测试夹具的已计量占用合计 14.29 GiB。此前清理的 736 个目录未计入容量。跳过了共享重定向目录。
 
 旧 IDE 验证目录 `build/xrt25/ssh19` 已移除。其 4 份报告和 291 份日志等记录已按字节复核，保存在外部材料 `lsp712/records1`。查看[清理与归档记录](../dev/release-materials/provenance/xrt-verification-storage-20261229.json)中的 `moved.records` 可按旧路径和 SHA-256 找到新位置，原验收单保持不变。
+
+## 2026-12-29 XHTTP-Client 短读与二进制请求
+
+[本地教学服务器](../lib/bindings/xhttp-client/examples/fixtures/http_peer.xl) · [复现与回归记录](../dev/release-materials/provenance/xrt-client-requests-20261229.json)
+
+TCP 每次实际返回的字节数可能小于请求值。原教学服务器最多读 64 次，逐字节接收 `send_binary_methods` 时会提前断开，客户端报告 `HTTP response ended before completion`。现在按实际收到的字节数扣减 8192 字节的预算，每次读取至多 128 字节。另有 11 个范例改为直接在缓冲区查找字节标记，接收过程中无需反复转成文本。
+
+Windows 上 18 个相关范例通过常规检查、JIT 和独立运行。下面的命令会让 17 个读取请求的教学服务器每次最多接收 1 字节，包括共用接收函数的 5 例。17 例的输出和静态库哈希均与常规运行一致。只等待线程结束的 `retain_client_policy` 不参与短读测试。每例运行后删除临时文件，整批保留一份报告。
+
+```powershell
+python tools/check_xhttp_fragments.py --package xhttp-client --xl path/to/xl.exe --out request-results
+```
+
+省略 `--package` 仍测试服务端范例。已复核 27 份服务端测试输入与上批哈希一致。

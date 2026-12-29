@@ -5,7 +5,8 @@ import "xhttp-client" as client
 
 func serve(TcpStream peer)
     auto head = Buffer()
-    while not string.contains(head.text(), "\r\n\r\n")
+    auto marker = Buffer(b"\r\n\r\n")
+    while head.indexOf(marker) < 0
         bytes input = peer.recv(128, 1000)
         assert input.length > 0 and head.append(input)
     end

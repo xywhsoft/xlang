@@ -5,7 +5,8 @@ import "xhttp-client" as client
 
 func readUntil(TcpStream peer, string ending) as string
     auto input = Buffer()
-    while not string.contains(input.text(), ending)
+    auto marker = Buffer(ending)
+    while input.indexOf(marker) < 0
         bytes part = peer.recv(128, 1000)
         assert part.length > 0 and input.append(part)
     end

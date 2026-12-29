@@ -36,6 +36,18 @@ class FragmentChecks(unittest.TestCase):
             original = (self.examples / (name + ".xl")).read_bytes()
             self.assertEqual((self.target / (name + ".xl")).read_bytes(), fragment(original))
 
+    def test_client_paths_include_direct_reads_and_shared_peer(self):
+        examples = BINDINGS / "xhttp-client/examples"
+        sources = prepare(examples, self.target, [], "xhttp-client")
+        self.assertGreaterEqual(len(sources), 17)
+        self.assertNotIn("retain_client_policy", sources)
+        for name in ("follow_redirect", "send_binary_methods", "pause_sse", "reconnect_sse", "reuse_connection"):
+            path = name + ".xl"
+            self.assertIn(name, sources)
+            self.assertEqual((examples / path).read_bytes(), (self.target / path).read_bytes())
+        for path in ("get_over_loopback.xl", "post_over_loopback.xl", "fixtures/http_peer.xl"):
+            self.assertEqual((self.target / path).read_bytes(), fragment((examples / path).read_bytes()))
+
     def test_selection_preserves_helpers_and_does_not_overwrite(self):
         cases = ["serve_shared_site", "serve_virtual_host_tls"]
         self.assertEqual(set(prepare(self.examples, self.target, cases)), set(cases))

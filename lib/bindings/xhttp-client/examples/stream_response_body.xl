@@ -7,7 +7,8 @@ func serve(TcpListener listener)
     auto peer = listener.accept(5000)
     try
         auto input = Buffer()
-        while not string.contains(input.text(), "\r\n\r\n")
+        auto marker = Buffer(b"\r\n\r\n")
+        while input.indexOf(marker) < 0
             bytes part = peer.recv(128, 1000)
             assert part.length > 0 and input.append(part)
         end

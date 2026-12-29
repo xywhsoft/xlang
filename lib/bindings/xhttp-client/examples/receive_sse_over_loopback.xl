@@ -4,11 +4,12 @@ import "xhttp-client" as client
 
 func serve(TcpStream peer)
     auto request = Buffer()
-    while not string.contains(request.text(), "\r\n\r\n")
+    auto marker = Buffer(b"\r\n\r\n")
+    while request.indexOf(marker) < 0
         bytes part = peer.recv(128, 1000)
         assert part.length > 0 and request.append(part)
     end
-    assert string.startsWith(request.text(), "GET /sensor HTTP/1.1\r\n")
+    assert request.indexOf(Buffer(b"GET /sensor HTTP/1.1\r\n")) == 0
     bytes wire = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\nid: 7\nevent: reading\ndata: 21.5\n\n"
     assert peer.send(wire) == NetStatus.ok
 end

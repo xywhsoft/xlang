@@ -15,7 +15,8 @@ func main(...) as int
         auto peer = listener.accept(5000)
         try
             auto request = Buffer()
-            while not string.contains(request.text(), "\r\n\r\n")
+            auto marker = Buffer(b"\r\n\r\n")
+            while request.indexOf(marker) < 0
                 bytes piece = peer.recv(64, 1000)
                 assert piece.length > 0 and request.append(piece)
             end
