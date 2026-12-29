@@ -10004,3 +10004,21 @@ Windows 上通过类型检查、JIT、静态编译和运行，独立程序又运
 本批 221 个程序中 219 个通过，两处失败，整批退出码为 1。逐项回读编译记录，核对源码、静态库、独立程序及输出。通过的 XHTTP 100 例、XMQTT 47 例、XIMAP 28 例、XRPC 21 例、XPOP3 13 例和 XJWT 10 例均与同版 Windows 的 JIT、独立程序输出一致。与此前起步组重叠 11 例。三组去重后，899 版已有 466 个独立程序在 Linux 通过。
 
 两处断言均在独立程序运行时失败。旧版 XMQTT 的 `forward_a_local_mqtt_message.xl` 第 60 行检查转发计数，旧版 XIMAP 的 `exchange_local_parts.xl` 第 80 行检查连接收尾。后续源码的对应修改见[等待转发计数](#2026-12-29-xmqtt-等待转发计数更新)和[分段命令退出顺序](#2026-12-29-ximap-分段命令退出顺序)。新版复验单列。已删除本批启动镜像和临时输入树，保留原始日志及文件摘要。
+
+## 2026-12-29 Windows 904 试用包
+
+[本地 Windows x64 压缩包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release945/trial2/xlang-xrt25-windows-x64-904.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/release945/trial2/xrt25-904.html) · [验收记录](../dev/release-materials/provenance/xrt-trial904-20261229.json)
+
+本版在 901 第三版基础上加入三个教学程序，更新八份说明文件并重建手册。共 904 个独立程序，112 个需要配套文件。手册提供带完整相对目录的源码 ZIP。解压 SDK 后可从根目录运行以下命令。
+
+```powershell
+./xl.exe run extlibs/xllm-session/examples/compact_with_defaults.xl
+./xl.exe run extlibs/xws/examples/reply_compressed.xl
+./xl.exe run extlibs/xws-server/examples/upgrade_over_tls.xl
+```
+
+- 原接口目录因三份包说明变化未通过校验。重新生成并检查 25 包的 16,314 条公开声明，逐条核对标识、名称和签名，均与第二版接口目录一致。
+- 重新检查 3 个新增程序和联合导入。其余 913 个源码文件与第三版逐字节一致，沿用第三版记录。
+- 复核归档内全部 1,989 个文件。解压后运行 25 个起步程序及 3 个新程序，再解压手册中 3 份多文件源码 ZIP 分别运行。全部通过检查、JIT、静态编译和独立执行。下载版与安装版输出和链接依赖一致。
+
+压缩包 SHA-256 为 `3fff3b5b6df81fc5f1c3ebdaa0e90a91fb79ba329878cb73b2d7c973ab73c365`。已清理编译与解压目录，未替换本机默认运行目录。这里没有对 904 个程序全部重跑。
