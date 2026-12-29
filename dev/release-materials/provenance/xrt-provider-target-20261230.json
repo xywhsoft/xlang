@@ -1,0 +1,40 @@
+{
+  "host": "win_x64",
+  "target": "linux_x64",
+  "tests": {
+    "suites": [
+      "test_stage_xrt_providers",
+      "test_stage_xrt_distribution",
+      "test_check_xrt_portable",
+      "test_check_xrt_kit_abi",
+      "test_check_xrt_surfaces"
+    ],
+    "ran": 59,
+    "skips": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "inputs": 1985,
+  "archiveSha256": "5d8be285cfef62026eee144bfd0664154fc0c6ca6d9ebeb5a98085a469987e40",
+  "priorKitSha256": "50ec60e238f6224a7aeb323901b220c1b6eed2314bce966ec78207ed1c22a60a",
+  "sdkXrtHeaderSha256": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+  "shared": 24,
+  "static": 24,
+  "preloads": 1,
+  "rejections": {
+    "windows": "xwork package identity, dependencies or platform changed",
+    "corruptPreload": "deferred dependency image mismatch for xllm-session"
+  },
+  "scope": "Offline Linux 924 inventory replay. Expected hash fields reconstructed from the prior kit receipt. No Linux image was loaded or executed.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "target1198/targets.py": "c48d52379f241587afb1ce23f75844a76a350dedfc19a699153b581bdadf2912",
+    "target1198/tests1/summary.json": "197b58fd3c4acc3296cbe006a2e18c327aae9b29569ebd75b4a891574614014c",
+    "target1198/offline.py": "e62661ae8d4c2d836811da48ca95b33d630d3afe887edbf902437f557ae2274e",
+    "target1198/real1/summary.json": "33e980eabd35d9e61ddb9366d54eba95a04daea87d7054d2801f993e1f0edaff"
+  },
+  "sourceSha256": {
+    "tools/stage_xrt_providers.py": "9bb751028479323f9ab634f51e18ae122e2749298a2f981db82ebe5a1afe4d2d",
+    "tools/test_stage_xrt_providers.py": "2bda5ef141796350fcf5d9b9fc4ad04323357f73d18e6ea994e53c76ed03f11b"
+  }
+}

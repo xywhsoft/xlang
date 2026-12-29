@@ -95,10 +95,15 @@ def provider_image(package, manifest, platform, *, linked=None):
     return image
 
 
-def verify(package, source, sdk_hash, report):
-    """Verify both variants against the audited source and the same builder run."""
+def verify(package, source, sdk_hash, report, *, platform=None):
+    """Check both variants for the host build or an explicitly selected offline target."""
     name = package.name
-    platform = "win_x64" if os.name == "nt" else "linux_x64"
+    # The caller selects the expected target independently of the submitted
+    # manifests and report. Native builds must still match the current host.
+    if platform is None:
+        platform = "win_x64" if os.name == "nt" else "linux_x64"
+    elif platform not in ("win_x64", "linux_x64"):
+        raise ValueError(f"unsupported XRT provider platform: {platform!r}")
     main = member(package, "xlang.package.json")
     manifest = read(main)
     shared = manifest["native"]

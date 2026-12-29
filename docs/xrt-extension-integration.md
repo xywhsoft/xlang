@@ -10513,3 +10513,9 @@ Windows x64 从压缩包中验证了 25 个入门程序和 27 个新增或修改
 Linux 首次完整解析 25 个包时，唯一未追踪到的入口是 `xworkToolOutputSetImage`。Windows 通过内联函数修正 MIME 结尾，Linux 将 `xl6WorkToolSetImage` 直接定义为原生函数名，GCC 的函数图中没有这个中间节点。
 
 检查工具现在将公共头文件交给同一个 GCC 预处理，保留该平台实际生效、替换体为单个标识符的适配器别名。带参数的宏、表达式和已取消的定义不计入。Windows 端 11 项测试通过，旧基线 159 个编译单元的函数图和 25 个包的可达入口集合保持不变。Linux 探针通过 10 项测试，完整调用图另行复核。
+
+## 2026-12-30 在 Windows 上复核 Linux 原生扩展包
+
+`tools/stage_xrt_providers.py` 的 `verify` 可由验收程序显式指定 `platform="linux_x64"` 或 `"win_x64"`。省略时仍要求构建报告和两种清单都匹配本机平台。离线检查不执行目标程序。验收程序应从可信构建记录指定目标和摘要，不能从待验清单推断。
+
+Windows 上 59 项测试通过。用 Linux 924 试用包和先前保存的套件摘要重放了 24 个原生包的 24 个共享库、24 个静态库和 XWORK 对 XLLM-Session 的预加载检查。指定错误平台或改动临时副本里的预加载库均被拒绝。XACME 使用常驻组件，不计入这 24 个包。此次重放只核验文件，未重新构建或运行这些库。记录见 [离线验收](../dev/release-materials/provenance/xrt-provider-target-20261230.json)。

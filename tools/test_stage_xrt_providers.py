@@ -84,6 +84,34 @@ class ProviderTests(unittest.TestCase):
     def verify(self):
         return native.verify(self.package, self.source, self.header, self.build)
 
+    def test_offline_target_must_match_both_manifests_and_build(self):
+        host = self.platform
+        self.platform = "linux_x64" if host == "win_x64" else "win_x64"
+        self.fixture()
+        args = (self.package, self.source, self.header, self.build)
+        with self.assertRaisesRegex(ValueError, "platform changed"):
+            native.verify(*args)
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            native.verify(*args, platform="unspecified")
+        with patch.object(native.subprocess, "run") as run:
+            checked = native.verify(*args, platform=self.platform)
+            self.assertEqual(checked["platform"], self.platform)
+            run.assert_not_called()
+        with patch.dict(self.build, platform=host), self.assertRaisesRegex(ValueError, "platform changed"):
+            native.verify(*args, platform=self.platform)
+        for path, field in ((self.main, "manifestSha256"), (self.variant, "variantManifestSha256")):
+            self.save()
+            manifest = native.read(path)
+            manifest["native"]["platform"] = host
+            kit.save(path, manifest)
+            self.build[field] = kit.digest(path)
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "platform changed"):
+                native.verify(self.package, self.source, self.header, self.build, platform=self.platform)
+        self.save()
+        self.archive.write_bytes(b"other")
+        with self.assertRaisesRegex(ValueError, "binary mismatch"):
+            native.verify(self.package, self.source, self.header, self.build, platform=self.platform)
+
     def test_variants_match_build_and_sdk(self):
         self.fixture()
         self.assertEqual(self.verify()["static"]["file"], "native/static/work.a")
