@@ -117,6 +117,10 @@ export class Session
             self.boat = ocean.replay(self.boat.chart,self.log.pages[self.index()].trail)
             self.watching = false
             self.recording = ""
+        elseif command == "first" then
+            self.boat = ocean.replay(self.boat.chart,"")
+        elseif command == "last" then
+            self.boat = ocean.replay(self.boat.chart,self.recording)
         elseif command == "forward" and self.boat.turn < self.replayLength() then
             assert self.boat.play(string.slice(self.recording,self.boat.turn,1))
         elseif command == "backward" and self.boat.turn > 0 then
