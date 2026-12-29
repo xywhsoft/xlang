@@ -1,0 +1,27 @@
+import yaml
+
+func need(yaml.Node? node) as yaml.Node
+    if node == null then throw ValueError "Missing neighbor" end
+    return node
+end
+
+func main(...)
+    auto doc = yaml.parse("line: [{a: first}, {a: middle}, {a: last, 'a/b': 7, 's p': x}]\n")
+    auto middle = doc.requireNode("/line/1")
+    auto value = doc.requireNode("/line/1/a")
+    assert need(middle.jsonPointer("0+1/a", true)).compareText("last")
+    assert need(middle.jsonPointer("0-1/a", true)).compareText("first")
+    assert need(value.jsonPointer("1+1/a~1b", true)).compareText("7")
+    assert need(value.jsonPointer("1+1/s%20p", true, true)).compareText("x")
+    assert need(value.jsonPointer("1-1", true)).compare(doc.requireNode("/line/0"))
+    auto ahead = value.relativeLocation("1+1#")
+    auto behind = middle.relativeLocation("0-1#")
+    if ahead == null or behind == null then throw ValueError "Missing position" end
+    assert ahead.index == 2 and behind.index == 0
+    assert ahead.key == null and behind.key == null
+    assert value.relativeLocation("0+1#") == null
+    assert need(value.jsonPointer("2/1/a", true)).compare(value)
+    assert doc.jsonPointer("1+1/a") == null
+    doc.close()
+    println("YAML relative pointer neighbor lookup ok")
+end

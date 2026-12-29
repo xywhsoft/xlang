@@ -122,6 +122,8 @@ struct fy_document *xl_yaml_tree(void *handle);
 void *xl_yaml_clone(void *handle, struct fy_node *root);
 int xl_yaml_edit_node(void *handle, const char *path, size_t length, void *owner,
                       struct fy_node *source, int operation, int index);
+int xl_yaml_pointer_location(struct fy_node *node, const char *path, size_t length,
+                             void **key, size_t *size, int *index);
 struct fy_node *xl_yaml_json_pointer(struct fy_node *node, const char *path, size_t length,
                                      bool relative, bool uri_encoded);
 void *xl_yaml_expression_document(struct XlYamlExpression *expression);

@@ -1,0 +1,24 @@
+import yaml
+
+// Identify the first gap between consecutive shifts. Times are minutes
+// from midnight. The handover report uses one-based shift numbers.
+func main(...)
+    auto doc = yaml.parse("sorting: [{end: 600}, {start: 600, end: 720}, {start: 735, end: 840}]\n")
+    try
+        for shift in doc.requireNode("/sorting").items()
+            auto start = shift.jsonPointer("/start")
+            if start == null then continue end
+            auto previous = start.jsonPointer("1-1/end", true)
+            if previous == null then continue end
+            int gap = int(start.scalar() ?? "") - int(previous.scalar() ?? "")
+            if gap <= 0 then continue end
+            auto line = start.relativeLocation("2#")
+            auto offset = start.relativeLocation("1#")
+            if line == null or offset == null then throw ValueError "Missing shift location" end
+            println((line.key ?? "") + " shift " + string(offset.index + 1) + " gap " + string(gap) + " minutes")
+            break
+        end
+    finally
+        doc.close()
+    end
+end

@@ -115,7 +115,7 @@ def main():
     parser.add_argument('--package-root', type=Path, required=True)
     parser.add_argument('--jobs', type=int, default=4)
     parser.add_argument('--runtime-include', type=Path, help='xlang SDK include root for the callback owner ABI')
-    parser.add_argument('--package-version', default='2.72.0')
+    parser.add_argument('--package-version', default='2.73.0')
     args = parser.parse_args()
     host = platform.system()
     if host not in ('Windows', 'Linux') or platform.machine().lower() not in ('x86_64', 'amd64'):
@@ -210,6 +210,7 @@ def main():
              'test/compose.xl', 'test/compose_lifetime.xl', 'test/compose_alias.xl',
              'test/subtree.xl', 'test/subtree_errors.xl', 'test/lookahead.xl', 'test/lookahead_errors.xl',
              'test/stream_report.xl', 'test/token_classes.xl',
+             'test/pointer_location.xl', 'test/pointer_offset.xl', 'test/pointer_invalid.xl',
              'test/alias_trailing.xl', 'test/alias_trailing_edges.xl',
              'test/alias_comments.xl',
              'test/edit_comments.xl', 'test/edit_comment_errors.xl',

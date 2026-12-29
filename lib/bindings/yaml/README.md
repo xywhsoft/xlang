@@ -679,8 +679,21 @@ doc.close()
 原生 0.9.6 的 JSON 指针在数组索引后继续查找子字段时可能丢失分隔符。
 对于 `/servers/1/host` 这类路径，用 `doc.jsonPointer(path)` 或
 `node.jsonPointer(path)` 逐段读取。相对形式如 `node.jsonPointer("2/1/host", true)`
-会先向上两级。可选 `uriEncoded=true` 启用上游映射键的 URI 解码。指针仅返回节点，
-不支持相对指针的 `#` 键名结果。
+会先向上两级。可选 `uriEncoded=true` 启用上游映射键的 URI 解码。
+
+[交班空档](examples/shift_gap.xl)从当前班次的开始时间出发，读取前一班的结束时间，
+并报告相差的分钟数。相对路径采用 [Relative JSON Pointer 草案第 3、4 节](https://www.ietf.org/archive/id/draft-hha-relative-json-pointer-00.html#section-3)
+中的层数、数组偏移和 `#` 语法。这里扩展了 xlang 便捷接口，`find` 仍按原生库的规则查找。
+
+- `start.jsonPointer("1-1/end", true)` 先向上一级到班次，再移到前一个数组项，最后读出 `end`。
+  偏移只适用于数组项。符号后的数字必须为正数，不能有前导零，也不能从头部回绕到尾部。
+- `start.relativeLocation("1#")` 得到班次在数组中的位置。`index` 从 0 开始，`key` 为 `null`。
+  `start.relativeLocation("1+1#")` 得到后一班的位置。`relativeLocation()` 默认使用 `"0#"`。
+- 对于映射的值，`key` 是标量键的实际文本，`index` 为 -1。数字形式的键仍是文本。
+  返回值是快照，编辑或关闭文档后仍可读取。已失效的节点不能再发起查询。
+- 根节点没有位置。复杂键、别名键和省略的键不转换成 JSON 成员名。未命中、越界或语法非法时返回 `null`。
+  `jsonPointer` 只返回节点，因此用它查询以 `#` 表示位置的相对指针时仍返回 `null`。
+  `relativeLocation` 只接受以 `#` 结束的位置查询，不接受后续路径。
 
 节点保留所属文档。关闭文档或成功增删、替换树节点、展开别名后，之前取得的
 全部节点都会失效，访问时抛出 `RuntimeError`，需要重新查询。仅修改样式、标记、

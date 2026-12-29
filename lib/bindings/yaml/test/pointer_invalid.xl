@@ -1,0 +1,28 @@
+import yaml
+
+func main(...)
+    auto doc = yaml.parse("rows: [same, same]\n? [a, b]\n: complex\n? \n: omitted\n")
+    auto first = doc.requireNode("/rows/0")
+    auto last = doc.requireNode("/rows/1")
+    for bad in ["", "0", "#", "1", "00#", "01#", "0##", "0#/x", "0/#", "0#\0", "+1#",
+                "0-1#", "0+0#", "0-0#", "0+01#", "0++1#", "0+2#", "0+2147483648#",
+                "0+99999999999999999999#", "2147483648#", "2147483647#", "1-1#", "2#"]
+        assert first.relativeLocation(bad) == null
+    end
+    for bad in ["0-", "0+0", "0-0", "0+01", "0+1x", "0+1#", "1+1", "0+2", "0-1",
+                "0-999999999999999", "0+2147483648", "0+1\0", "0+1/"]
+        assert first.jsonPointer(bad, true) == null
+    end
+    assert last.jsonPointer("0+2147483647", true) == null
+    assert last.relativeLocation("0+2147483647#") == null
+    assert first.relativeLocation("0+1#") != null
+    assert doc.requireNode().relativeLocation() == null
+    for entry in doc.requireNode().entries()
+        auto key = entry.key
+        if key != null then assert key.relativeLocation() == null end
+        auto value = entry.value
+        if entry.index > 0 and value != null then assert value.relativeLocation() == null end
+    end
+    doc.close()
+    println("YAML relative pointer syntax and array bounds ok")
+end

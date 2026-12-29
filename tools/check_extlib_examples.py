@@ -307,6 +307,7 @@ OFFLINE = {
         'shift_routes': 'Morning trips 9 west next shift 4',
         'packing_note': 'A17 2 packages 9 units',
         'route_limits': 'Line 2 column 13 capacity must be positive',
+        'shift_gap': 'sorting shift 3 gap 15 minutes',
         'route_exceptions': 'hospital 08:30 call desk',
         'route_notes': 'North 15 min, South 5 min',
         'printer_labels': 'N12-00042 00042/N12',

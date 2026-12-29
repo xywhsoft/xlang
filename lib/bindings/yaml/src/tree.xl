@@ -13,6 +13,7 @@ end
 extern "xl_yaml_open_prefix" @header("yaml_tree_abi.h") @no_raise @c_outputs(4,5) func _openPrefix(string source, c_size length, c_uint flags, c_int block) as (point,c_size)
 extern "xl_yaml_open_reports" @header("yaml_tree_abi.h") @no_raise func _openFlags(string source, c_size length, c_uint flags) as point
 extern "xl_yaml_tree" @header("yaml_tree_abi.h") @no_raise func _tree(point document) as _Tree
+extern "xl_yaml_pointer_location" @header("yaml_tree_abi.h") @no_raise @c_outputs(-1,3,4,5) func _pointerLocation(_NativeNode node, string path, c_size length) as (c_int,point,c_size,c_int)
 extern "xl_yaml_json_pointer" @header("yaml_tree_abi.h") @no_raise @c_span(1,"const char*","size_t") func _jsonPointer(_NativeNode node, string path, bool relative, bool uriEncoded) as _NativeNode?
 extern "fy_document_root" @header("yaml_tree_abi.h") @no_raise func _root(_Tree tree) as _NativeNode?
 extern "xly_document_get_document_state" @header("yaml_tree_abi.h") @no_raise func _treeState(_Tree tree) as point
@@ -141,6 +142,12 @@ end
 func takeText(point result) as cstring
     if result == null then throw RuntimeError "Unable to obtain YAML text" end
     return cstring.take(result, _free)
+end
+
+// A key uses index -1. A sequence index uses a null key.
+export class PointerLocation
+    string? key
+    int index
 end
 
 export class MappingEntry
@@ -438,6 +445,19 @@ export class Node
 
     func jsonPointer(string path, bool relative=false, bool uriEncoded=false) as Node?
         return Node._borrow(self.owner, _jsonPointer(self.checked(), path, relative, uriEncoded))
+    end
+
+    // A trailing '#' asks for the member name or array index, not the node.
+    func relativeLocation(string path="0#") as PointerLocation?
+        auto status, data, size, index = _pointerLocation(self.checked(), path, c_size(string.byteLen(path)))
+        if status < 0 then throw RuntimeError "Cannot copy YAML pointer key" end
+        if status == 0 then return null end
+        string? key = null
+        if data != null then key = cstring.take(data, int(size), _free) end
+        auto result = PointerLocation()
+        result.key = key
+        result.index = int(index)
+        return result
     end
 
     func parent() as Node?

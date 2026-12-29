@@ -1,0 +1,39 @@
+import yaml
+
+func location(yaml.Node node, string path="0#") as yaml.PointerLocation
+    auto result = node.relativeLocation(path)
+    if result == null then throw ValueError "No member or index" end
+    return result
+end
+
+func main(...)
+    auto doc = yaml.parse("zone: [{id: A}, {id: A}]\n'a/b~c': label\n'': empty\n\"x\\0y\": zeros\n'0': digit\n")
+    auto second = doc.requireNode("/zone/1/id")
+    auto field = location(second)
+    auto row = location(second, "1#")
+    auto group = location(second, "2#")
+    assert (field.key ?? "") == "id" and field.index == -1
+    assert row.key == null and row.index == 1
+    assert (group.key ?? "") == "zone" and group.index == -1
+    assert second.relativeLocation("3#") == null
+    assert second.jsonPointer("0#", true) == null
+    auto items = doc.requireNode().entries()
+    array<string> expected = ["zone", "a/b~c", "", "x\0y", "0"]
+    for entry in items
+        auto value = entry.value
+        if value == null then throw ValueError "No value" end
+        auto saved = location(value)
+        assert (saved.key ?? "missing") == expected[entry.index] and saved.index == -1
+    end
+    doc.insert("/zone", 0, "{id: B}")
+    bool stale = false
+    try
+        second.relativeLocation()
+    catch RuntimeError
+        stale = true
+    end
+    assert stale and row.index == 1 and location(doc.requireNode("/zone/2")).index == 2
+    doc.close()
+    assert (field.key ?? "") == "id" and (group.key ?? "") == "zone" and row.index == 1
+    println("YAML pointer member and position snapshots ok")
+end

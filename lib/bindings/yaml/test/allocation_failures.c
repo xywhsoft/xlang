@@ -2498,8 +2498,38 @@ static void check_format_allocations(void)
     call_count = 0;
 }
 
+static void check_relative_location(void)
+{
+    const char source[] = "lane: [{id: 1}, {id: 1}]";
+    void *doc = xl_yaml_open(source, sizeof(source) - 1);
+    assert(doc && xl_yaml_valid(doc));
+    struct fy_node *root = fy_document_root(xl_yaml_tree(doc));
+    struct fy_node *leaf = xl_yaml_json_pointer(root, "/lane/1/id", 10, false, false);
+    assert(leaf);
+    void *key = doc;
+    size_t size = 8;
+    int index = 5;
+    fail_allocation = call_count + 1;
+    assert(xl_yaml_pointer_location(leaf, "0#", 2, &key, &size, &index) == -1);
+    assert(!key && !size && index == -1);
+    fail_allocation = 0;
+    assert(xl_yaml_pointer_location(leaf, "1#", 2, &key, &size, &index) == 1);
+    assert(!key && !size && index == 1);
+    assert(xl_yaml_pointer_location(leaf, "1-1#", 4, &key, &size, &index) == 1);
+    assert(!key && !size && index == 0);
+    assert(!xl_yaml_pointer_location(leaf, "1-2#", 4, &key, &size, &index));
+    assert(!xl_yaml_pointer_location(leaf, "", SIZE_MAX, &key, &size, &index));
+    assert(!xl_yaml_pointer_location(leaf, NULL, 2, &key, &size, &index));
+    assert(!key && !size && index == -1);
+    assert(xl_yaml_pointer_location(leaf, "2#", 2, &key, &size, &index) == 1);
+    xl_yaml_close(doc);
+    assert(size == 4 && index == -1 && !memcmp(key, "lane", 4));
+    free(key);
+}
+
 int main(void)
 {
+    check_relative_location();
     check_format_allocations();
     check_dynamic_formats();
     check_key_faults(true);

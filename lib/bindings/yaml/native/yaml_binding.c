@@ -607,23 +607,93 @@ static bool pointer_index(const char *data, size_t length, int *index)
     return true;
 }
 
+/* Node identity matters when a sequence contains several equal values. */
+static int pointer_position(struct fy_node *sequence, struct fy_node *node)
+{
+    void *cursor = NULL;
+    struct fy_node *item;
+    int position = 0;
+    while ((item = fy_node_sequence_iterate(sequence, &cursor))) {
+        if (item == node) return position;
+        if (position == INT_MAX) break;
+        ++position;
+    }
+    return -1;
+}
+
+static bool pointer_number(const char **cursor, const char *end, int *value)
+{
+    const char *start = *cursor;
+    while (*cursor != end && **cursor >= '0' && **cursor <= '9') ++*cursor;
+    return pointer_index(start, (size_t)(*cursor - start), value);
+}
+
+/* Resolve the common origin for a relative node lookup or a trailing '#'.
+ * Never pass a negative subscript to libfyaml: it indexes from the end. */
+static struct fy_node *pointer_origin(struct fy_node *node, const char **cursor, const char *end)
+{
+    int levels, distance;
+    if (!pointer_number(cursor, end, &levels)) return NULL;
+    while (node && levels > 0) {
+        node = fy_node_get_parent(node);
+        --levels;
+    }
+    if (!node || *cursor == end || (**cursor != '+' && **cursor != '-')) return node;
+    bool forward = **cursor == '+';
+    ++*cursor;
+    if (!pointer_number(cursor, end, &distance) || distance == 0) return NULL;
+    struct fy_node *sequence = fy_node_get_parent(node);
+    if (!sequence || !fy_node_is_sequence(sequence)) return NULL;
+    int position = pointer_position(sequence, node);
+    if (position < 0 || (forward ? distance > INT_MAX - position : distance > position)) return NULL;
+    return fy_node_sequence_get_by_index(sequence, forward ? position + distance : position - distance);
+}
+
+/* 1 for a copied key or a sequence position, 0 for no match, -1 for a
+ * failed copy. The result does not retain a document or a native node. */
+XL_YAML_API int xl_yaml_pointer_location(struct fy_node *node, const char *path, size_t length,
+                                        void **key, size_t *size, int *index)
+{
+    *key = NULL;
+    *size = 0;
+    *index = -1;
+    if (!node || !path || length < 2 || length > PTRDIFF_MAX || path[length - 1] != '#') return 0;
+    const char *end = path + length - 1;
+    node = pointer_origin(node, &path, end);
+    if (!node || path != end) return 0;
+    struct fy_node *parent = fy_node_get_parent(node);
+    if (!parent) return 0;
+    if (fy_node_is_sequence(parent)) {
+        *index = pointer_position(parent, node);
+        return *index >= 0;
+    }
+    if (!fy_node_is_mapping(parent)) return 0;
+    void *cursor = NULL;
+    struct fy_node_pair *pair;
+    while ((pair = fy_node_mapping_iterate(parent, &cursor))) {
+        if (fy_node_pair_value(pair) != node) continue;
+        struct fy_node *name = fy_node_pair_key(pair);
+        if (!name || !fy_node_is_scalar(name) || fy_node_is_alias(name) || fy_node_is_null(name)) return 0;
+        size_t n = 0;
+        const char *data = fy_node_get_scalar(name, &n);
+        if (!data || !(*key = copy_bytes(data, n))) return -1;
+        *size = n;
+        return 1;
+    }
+    return 0;
+}
+
 /* In 0.9.6 an array index consumes the next slash before recursion, but
  * the recursive JSON lookup requires that slash. Walk each segment once.
  * Node.find still exposes fy_node_by_path with its exact native flags. */
 XL_YAML_API struct fy_node *xl_yaml_json_pointer(struct fy_node *node, const char *path, size_t length,
                                                 bool relative, bool uri_encoded)
 {
-    if (!node || !path || length == SIZE_MAX) return NULL;
+    if (!node || !path || length > PTRDIFF_MAX) return NULL;
     unsigned flags = FYNWF_PTR_JSON | (uri_encoded ? FYNWF_URI_ENCODED : 0);
     const char *end = path + length;
     int index;
-    if (relative) {
-        const char *slash = memchr(path, '/', length);
-        const char *limit = slash ? slash : end;
-        if (!pointer_index(path, (size_t)(limit - path), &index)) return NULL;
-        while (node && index-- > 0) node = fy_node_get_parent(node);
-        path = limit;
-    }
+    if (relative) node = pointer_origin(node, &path, end);
     while (node && path != end) {
         if (*path != '/') return NULL;
         const char *slash = memchr(path + 1, '/', (size_t)(end - path - 1));
