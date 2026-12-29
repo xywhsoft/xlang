@@ -1,0 +1,65 @@
+// RESP2 数组与批量字符串。先收够声明的字节数，再解码 UTF-8。
+export class Frame
+    array<string> args = []
+    private string phase = "array"
+    private int expected = 0
+    private int number = 0
+    private int digits = 0
+    private Buffer body = Buffer()
+
+    func feed(int byte) as bool
+        if self.phase=="array" then
+            if byte!=42 then throw ValueError "expected array" end
+            self.phase = "count"
+        elseif self.phase=="bulk" then
+            if byte!=36 then throw ValueError "expected bulk string" end
+            self.phase = "size"
+        elseif self.phase=="count" or self.phase=="size" then
+            if byte==13 and self.digits>0 then
+                if self.phase=="count" then
+                    if self.number<1 or self.number>16 then throw ValueError "invalid count" end
+                    self.expected = self.number
+                    self.phase = "arrayLF"
+                else
+                    if self.number>128 then throw ValueError "argument too long" end
+                    self.phase = "bulkLF"
+                end
+                self.digits = 0
+            else
+                if byte<48 or byte>57 or self.digits>=3 then throw ValueError "invalid length" end
+                self.number = self.number*10+byte-48
+                self.digits += 1
+            end
+        elseif self.phase=="body" then
+            assert self.body.appendByte(byte)
+            if self.body.length==self.number then self.phase = "cr" end
+        elseif self.phase=="cr" then
+            if byte!=13 then throw ValueError "invalid delimiter" end
+            self.phase = "endLF"
+        else
+            if byte!=10 then throw ValueError "missing LF" end
+            if self.phase=="arrayLF" then
+                self.phase = "bulk"
+                self.number = 0
+            elseif self.phase=="bulkLF" then
+                self.phase = "body"
+                if self.number==0 then self.phase = "cr" end
+            else
+                self.args.push(encoding.decodeUtf8(self.body.toBytes()))
+                self.body.clear()
+                self.phase = "bulk"
+                self.number = 0
+                return self.args.length==self.expected
+            end
+        end
+        return false
+    end
+end
+
+export func request(array<string> args) as string
+    string wire = "*"+string(args.length)+"\r\n"
+    for value in args
+        wire += "$"+string(encoding.encodeUtf8(value).length)+"\r\n"+value+"\r\n"
+    end
+    return wire
+end

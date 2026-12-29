@@ -1,0 +1,114 @@
+// 同一进程串行提交。一个调拨的两个库存值必须一起落盘。
+func validateKey(string key)
+    int size = string.len(key)
+    if size<1 or size>32 or string.contains(key,"\0") or string.contains(key,"\r") or string.contains(key,"\n") then
+        throw ValueError "invalid bin"
+    end
+end
+
+func amount(string text) as int
+    int sign = 1
+    if string.startsWith(text,"-") then
+        sign = -1
+        text = string.slice(text,1)
+    end
+    if text=="" or string.len(text)>7 then throw ValueError "invalid quantity" end
+    int value = 0
+    for i in range(string.len(text))
+        int digit = string.indexOf("0123456789",string.slice(text,i,1))
+        if digit<0 then throw ValueError "invalid quantity" end
+        value = value*10+digit
+    end
+    return sign*value
+end
+
+func bulk(int count) as string
+    if count<0 then return "$-1\r\n" end
+    string text = string(count)
+    return "$"+string(string.len(text))+"\r\n"+text+"\r\n"
+end
+
+export class Inventory
+    private string filename
+    private var rows = []
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(131072) then throw ValueError "snapshot too large" end
+        var data = json.parse(file.readText(filename))
+        if not (data is dict) or data["format"]!="bins-1" or not (data["bins"] is array) or data["bins"].length>128 then
+            throw ValueError "invalid inventory"
+        end
+        array<string> names = []
+        for row in data["bins"]
+            if not (row is dict) or not (row["key"] is string) or not (row["stock"] is int) then throw ValueError "bad row" end
+            string key = string(row["key"])
+            validateKey(key)
+            if key in names or row["stock"]<0 or row["stock"]>9999999 then throw ValueError "invalid bin" end
+            names.push(key)
+            self.rows.append({"key":key,"stock":row["stock"]})
+        end
+    end
+
+    func count(string key) as int
+        validateKey(key)
+        for row in self.rows
+            if row["key"]==key then return int(row["stock"]) end
+        end
+        return -1
+    end
+
+    private func commit(string key, int units, string other="", int target=0)
+        if units<0 or units>9999999 or target>9999999 then throw ValueError "stock out of range" end
+        var updated = []
+        for row in self.rows
+            if row["key"]!=key and row["key"]!=other then updated.append(row) end
+        end
+        updated.append({"key":key,"stock":units})
+        if other!="" then updated.append({"key":other,"stock":target}) end
+        if updated.length>128 then throw ValueError "bin limit" end
+        if not file.writeTextAtomic(self.filename,json.stringify({"format":"bins-1","bins":updated})) then
+            throw FileError "save failed"
+        end
+        self.rows = updated
+    end
+
+    func execute(array<string> args) as string
+        if args.length==0 then throw ValueError "missing command" end
+        string op = string.upper(args[0])
+        if op=="PING" and args.length==1 then return "+PONG\r\n" end
+        if args.length<2 then throw ValueError "missing key" end
+        if op=="MGET" then
+            string result = "*"+string(args.length-1)+"\r\n"
+            for i in range(args.length-1)
+                result += bulk(self.count(args[i+1]))
+            end
+            return result
+        end
+        string key = args[1]
+        int before = self.count(key)
+        if op=="GET" and args.length==2 then return bulk(before) end
+        if op=="SET" and (args.length==3 or (args.length==4 and string.upper(args[3])=="NX")) then
+            int initial = amount(args[2])
+            if args.length==4 and before>=0 then return bulk(-1) end
+            self.commit(key,initial)
+            return "+OK\r\n"
+        end
+        if op=="INCRBY" and args.length==3 then
+            if before<0 then before = 0 end
+            int remaining = before+amount(args[2])
+            self.commit(key,remaining)
+            return ":"+string(remaining)+"\r\n"
+        end
+        if op=="TRANSFER" and args.length==4 then
+            int target = self.count(args[2])
+            int quantity = amount(args[3])
+            if target<0 then target = 0 end
+            if key==args[2] or quantity<=0 or quantity>before then throw ValueError "invalid transfer" end
+            self.commit(key,before-quantity,args[2],target+quantity)
+            return "+OK\r\n"
+        end
+        throw ValueError "check command or argument count"
+    end
+end

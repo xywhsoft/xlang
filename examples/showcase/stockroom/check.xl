@@ -1,0 +1,47 @@
+import "./inventory.xl" as store
+import "./resp.xl" as resp
+
+func reject(func() action)
+    bool failed = false
+    try
+        action()
+    catch failure
+        failed = true
+    end
+    assert failed
+end
+
+string work = dir.temp(prefix="stockroom-model-")
+try
+    auto frame = resp.Frame()
+    auto raw = encoding.encodeUtf8(resp.request(["SET","纸箱","23"]))
+    for i in range(raw.length)
+        assert frame.feed(int(raw[i]))==(i==raw.length-1)
+    end
+    string filename = path.join(work,"bins.json")
+    auto stock = store.Inventory(filename)
+    assert stock.execute(frame.args)=="+OK\r\n"
+    assert stock.execute(["set","纸箱","0","nx"])=="$-1\r\n"
+    assert stock.execute(["TRANSFER","纸箱","cart","8"])=="+OK\r\n"
+    assert stock.count("纸箱")==15 and stock.count("cart")==8
+    reject(func()
+        stock.execute(["TRANSFER","cart","纸箱","9"])
+    end)
+    reject(func()
+        stock.execute(["INCRBY","cart","-9"])
+    end)
+    assert store.Inventory(filename).count("cart")==8
+    auto bad = store.Inventory(path.join(work,"missing","bins"))
+    reject(func()
+        bad.execute(["SET","new","8"])
+    end)
+    assert bad.count("new")==-1
+    assert file.writeText(filename,"{}")
+    reject(func()
+        auto invalid = store.Inventory(filename)
+        println(invalid.count("x"))
+    end)
+    println("stockroom model OK")
+finally
+    assert dir.delete(work)
+end

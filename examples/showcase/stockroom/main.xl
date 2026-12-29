@@ -1,0 +1,150 @@
+import "./inventory.xl" as store
+import "./resp.xl" as resp
+
+class Session
+    TcpStream peer
+    private resp.Frame frame = resp.Frame()
+    private uint64 last = time.monotonic()
+
+    create(TcpStream peer)
+        self.peer = peer
+    end
+
+    // 命令错误仍可接着读下一帧。长度或分隔符错误直接关闭这一条连接。
+    func step(store.Inventory stock) as bool
+        if self.peer.pendingSend>65536 or time.monotonic()>self.last+uint64(60000) then return false end
+        auto status = self.peer.wait(TcpWait.readable,1)
+        if status==NetStatus.timeout then return true end
+        if status!=NetStatus.ok then return false end
+        auto chunk = self.peer.recv(512,2000)
+        if chunk.length==0 then return false end
+        self.last = time.monotonic()
+        for i in range(chunk.length)
+            if self.frame.feed(int(chunk[i])) then
+                string reply = ""
+                try
+                    reply = stock.execute(self.frame.args)
+                catch ValueError invalid
+                    reply = "-ERR "+invalid.message+"\r\n"
+                catch failure
+                    reply = "-ERR storage failure\r\n"
+                end
+                self.frame = resp.Frame()
+                if self.peer.send(reply)!=NetStatus.ok then return false end
+            end
+        end
+        return true
+    end
+end
+
+func closeAll(array<Session> clients)
+    for client in clients
+        client.peer.close()
+    end
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto stock = store.Inventory(filename)
+    auto server = TcpServer(engine,TcpServerOptions(TcpListenOptions(NetAddress.loopback(4,port))).withAcceptQueueLimit(24))
+    array<Session> clients = []
+    try
+        println(f"tcp://127.0.0.1:{server.localAddress().port}")
+        while true
+            auto peer = server.tryAccept()
+            if peer!=null then
+                if clients.length>=24 then
+                    peer.close()
+                else
+                    clients.push(Session(peer))
+                end
+            end
+            array<Session> active = []
+            for client in clients
+                bool keep = false
+                try
+                    keep = client.step(stock)
+                catch failure
+                    println("invalid frame or connection",failure.message)
+                end
+                if keep then
+                    active.push(client)
+                else
+                    client.peer.close()
+                end
+            end
+            clients = active
+            time.sleep(3)
+        end
+    finally
+        closeAll(clients)
+        server.close()
+    end
+end
+
+// 本服务的响应只含整数、状态、错误及由十进制数量组成的一层数组。
+func ask(NetEngine engine, int port, array<string> command)
+    auto peer = TcpStream(engine,NetAddress.loopback(4,port))
+    try
+        if peer.wait(TcpWait.open,5000)!=NetStatus.ok then throw RuntimeError "连接失败" end
+        if peer.send(resp.request(command))!=NetStatus.ok then throw RuntimeError "发送失败" end
+        auto data = Buffer()
+        int lines = 1
+        while data.length<4096
+            auto chunk = peer.recv(1024,5000)
+            if chunk.length==0 then break end
+            for i in range(chunk.length)
+                int byte = int(chunk[i])
+                if byte==10 then
+                    string line = string.trim(data.text())
+                    data.clear()
+                    lines -= 1
+                    if string.startsWith(line,"*") then
+                        lines += int.parse(string.slice(line,1))
+                    elseif line=="$-1" then
+                        println("(未建仓)")
+                    elseif string.startsWith(line,"$") then
+                        lines += 1
+                    elseif string.startsWith(line,"-") then
+                        throw ValueError line
+                    else
+                        println(line)
+                    end
+                    if lines==0 then return end
+                else
+                    assert data.appendByte(byte)
+                end
+            end
+        end
+        throw RuntimeError "应答不完整"
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    if arg.length<4 then
+        println("stockroom serve PORT FILE | send PORT COMMAND [ARGS...]")
+        return 2
+    end
+    int port = int.parse(string(arg[2]))
+    if port<0 or port>65535 then return 2 end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        if arg[1]=="serve" then
+            serve(engine,port,path.abs(string(arg[3])))
+        elseif arg[1]=="send" then
+            array<string> command = []
+            for i in range(arg.length-3)
+                command.push(string(arg[i+3]))
+            end
+            ask(engine,port,command)
+        else
+            return 2
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+    return 0
+end

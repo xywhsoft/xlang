@@ -1,0 +1,31 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "仓格",
+		"files": [
+			{
+				"id": "stockroom-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "stockroom-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "stockroom-inventory",
+				"path": "inventory.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "stockroom-resp",
+				"path": "resp.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}
