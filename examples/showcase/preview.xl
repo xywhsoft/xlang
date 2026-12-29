@@ -1,0 +1,131 @@
+// The URL is only a lookup key. All bytes originate from a local publication at startup.
+class Asset
+    string route
+    string mime
+    NetBytes content
+    string tag
+
+    create(string route, string mime, bytes content)
+        self.route = route
+        self.mime = mime
+        self.content = NetBytes(content)
+        self.tag = "\"" + codec.hexEncode(crypto.sha256(content)) + "\""
+    end
+end
+
+func matches(string header, string tag) as bool
+    for entry in string.split(header,",")
+        string item = string.trim(entry)
+        if item=="*" or item==tag or item=="W/"+tag then return true end
+    end
+    return false
+end
+
+func send(TcpStream stream, HttpHeaders headers, int code, string reason, NetBytes payload, bool head)
+    headers.add("Connection","close")
+    headers.add("X-Content-Type-Options","nosniff")
+    headers.add("X-Frame-Options","DENY")
+    if code != 304 then headers.add("Content-Length",string(payload.length)) end
+    if stream.send(Http1.responseHead(code,reason,headers))!=NetStatus.ok then return end
+    if stream.wait(TcpWait.drain,5000)!=NetStatus.ok or head then return end
+    int offset = 0
+    while offset<payload.length
+        int size = payload.length-offset
+        if size>65536 then size = 65536 end
+        if stream.sendRef(payload,size,offset)!=NetStatus.ok then return end
+        if stream.wait(TcpWait.drain,5000)!=NetStatus.ok then return end
+        offset += size
+    end
+end
+
+export class Site
+    private array<Asset> items = []
+    private int used = 0
+
+    private func includeFile(string route, string filename, string mime)
+        int limit = 201326592-self.used
+        if file.size(filename)>uint64(limit) then throw ValueError "预览总量超过 192 MiB，请分批发布" end
+        bytes content = file.readBytes(filename)
+        if content.length>limit then throw ValueError "预览文件大小已变化" end
+        self.used += content.length
+        self.items.push(Asset(route,mime,content))
+    end
+
+    create(string folder, bool photos)
+        self.includeFile("/",path.join(folder,"index.html"),"text/html; charset=utf-8")
+        if photos then
+            string manifest = path.join(folder,"catalog.json")
+            if file.size(manifest)>uint64(4194304) then throw ValueError "照片目录过大" end
+            var catalog = json.parse(file.readText(manifest))
+            if not (catalog is dict) or not (catalog["photos"] is array) then throw ValueError "图册无效" end
+            int count = int(catalog["photos"].length)
+            if count<1 or count>500 then throw ValueError "缩略图数量无效" end
+            for i in range(count)
+                string fileName = "thumb-"+string(i+1)+".png"
+                if catalog["photos"][i]["thumbnail"]!=fileName then throw ValueError "缩略图登记有误" end
+                self.includeFile("/"+fileName,path.join(folder,fileName),"image/png")
+            end
+        end
+    end
+
+    private func handle(TcpStream stream, string host)
+        auto reader = Http1TcpTransport(stream)
+        auto request = reader.readRequestHead(1500)
+        if request == null then return end
+        auto headers = HttpHeaders()
+        bool head = request.method=="HEAD"
+        if (request.getText("Host") ?? "")!=host then
+            send(stream,headers,400,"Bad Request",NetBytes(b""),head)
+            return
+        end
+        if not head and request.method!="GET" then
+            headers.add("Allow","GET, HEAD")
+            send(stream,headers,405,"Method Not Allowed",NetBytes(b""),head)
+            return
+        end
+        string target = string.split(request.target,"?")[0]
+        if target=="/index.html" then target = "/" end
+        for asset in self.items
+            if asset.route!=target then continue end
+            headers.add("Cache-Control","private, no-cache")
+            headers.add("ETag",asset.tag)
+            if matches(request.getText("If-None-Match") ?? "",asset.tag) then
+                send(stream,headers,304,"Not Modified",NetBytes(b""),true)
+            else
+                headers.add("Content-Type",asset.mime)
+                send(stream,headers,200,"OK",asset.content,head)
+            end
+            return
+        end
+        send(stream,headers,404,"Not Found",NetBytes(b""),head)
+    end
+
+    func serve(int port)
+        if port<0 or port>65535 then throw ValueError "端口无效" end
+        auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+        engine.start()
+        try
+            auto listener = TcpListener(engine,TcpListenOptions(NetAddress.loopback(4,port)))
+            try
+                string host = "127.0.0.1:"+string(listener.localAddress().port)
+                println("http://"+host+"/")
+                while true
+                    auto peer = listener.accept()
+                    try
+                        self.handle(peer,host)
+                    catch error
+                        // A single incomplete browser connection must not end the service.
+                        println("connection ended",error.message)
+                    finally
+                        peer.close()
+                    end
+                end
+            finally
+                listener.close()
+            end
+        finally
+            engine.close()
+            engine.wait(5000)
+        end
+    end
+end

@@ -31,6 +31,7 @@ async function test() {
         const index = pathToFileURL(path.join(view,"index.html")).href
         const selected = local("picked.json")
         browser = await chromium.launch({headless:true,executablePath:process.argv[3]})
+        await require("../preview_check.cjs")(browser,exe,demo,true)
         for(const width of [1220,390]) {
             const page = await browser.newPage({viewport:{width,height:850},offline:true})
             const errors = []

@@ -44,6 +44,9 @@ async function test() {
         fs.copyFileSync(manual,copy)
         const url = pathToFileURL(copy).href
         browser = await chromium.launch({headless:true,executablePath:process.argv[3]})
+        // Force several 64 KiB writes while keeping the demo readable.
+        fs.appendFileSync(path.join(demo,"index.html")," ".repeat(170000))
+        await require("../preview_check.cjs")(browser,exe,demo,false)
         for(const width of [1200,390]){
             const page = await browser.newPage({viewport:{width,height:820},offline:true})
             page.setDefaultTimeout(15000)

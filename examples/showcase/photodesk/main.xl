@@ -1,15 +1,22 @@
+import "../preview.xl" as preview
 import "./gallery.xl" as gallery
 
 func main(...) as int
     try
-        if arg.length == 3 and string(arg[1]) == "demo" then
+        if (arg.length==3 or arg.length==4) and string(arg[1])=="serve" then
+            int port = 8097
+            if arg.length==4 then port = int.parse(string(arg[3])) end
+            auto site = preview.Site(path.abs(string(arg[2])),true)
+            site.serve(port)
+            return 0
+        elseif arg.length == 3 and string(arg[1]) == "demo" then
             gallery.publish("",string(arg[2]),demo=true)
         elseif arg.length == 4 and string(arg[1]) == "scan" then
             gallery.publish(string(arg[2]),string(arg[3]))
         elseif arg.length == 5 and string(arg[1]) == "collect" then
             gallery.publish(string(arg[2]),string(arg[4]),string(arg[3]))
         else
-            println("photodesk demo NEW | scan PHOTOS NEW | collect PHOTOS picked.json NEW")
+            println("photodesk serve FOLDER [PORT] | demo NEW | scan PHOTOS NEW | collect PHOTOS picked.json NEW")
             return 2
         end
         println("saved",path.abs(string(arg[arg.length-1])))

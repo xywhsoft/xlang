@@ -1,3 +1,4 @@
+import "../preview.xl" as preview
 import "./book.xl" as book
 import "./fixture.xl" as fixture
 import "./reader.xl" as reader
@@ -32,14 +33,20 @@ end
 
 func main(...) as int
     try
-        if arg.length == 3 and string(arg[1]) == "demo" then
+        if (arg.length==3 or arg.length==4) and string(arg[1])=="serve" then
+            int port = 8098
+            if arg.length==4 then port = int.parse(string(arg[3])) end
+            auto site = preview.Site(path.abs(string(arg[2])),false)
+            site.serve(port)
+            return 0
+        elseif arg.length == 3 and string(arg[1]) == "demo" then
             publish("",string(arg[2]),demo=true)
         elseif arg.length == 3 and string(arg[1]) == "check" then
             openBook(path.abs(string(arg[2])))
         elseif arg.length == 4 and string(arg[1]) == "build" then
             publish(path.abs(string(arg[2])),string(arg[3]))
         else
-            println("press demo NEW | check CHAPTERS | build CHAPTERS NEW")
+            println("press serve FOLDER [PORT] | demo NEW | check CHAPTERS | build CHAPTERS NEW")
             return 2
         end
         return 0
