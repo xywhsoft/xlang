@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localExampleWorkspaces": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-example-workspaces-20261229.json",
+    "provenanceSha256": "a2ca6015866daec0b5fad362824cbe914ed556d798ee9adee4efe488d238a719",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSitemapTestRuntime": {
     "date": "2026-12-29",
     "platform": "win_x64",

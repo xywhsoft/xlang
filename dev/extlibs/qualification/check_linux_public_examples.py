@@ -79,13 +79,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--work-root", type=Path, help="在此目录下保留独立生成产物；默认使用系统临时区")
+    parser.add_argument("--work-root", type=Path, help="临时构建目录的父目录，每个范例结束后清理")
+    parser.add_argument("--timeout", type=int, help="覆盖单个进程的超时秒数，供软件模拟环境使用")
     parser.add_argument("--package", action="append", choices=EXAMPLES)
     args = parser.parse_args()
+    if args.timeout is not None and args.timeout <= 0:
+        parser.error("--timeout must be positive")
     root = args.release.resolve()
     xl = root / "xl"
-    work = Path(tempfile.mkdtemp(prefix="xlang-linux-installed-", dir=args.work_root))
-    env = dict(os.environ, LC_ALL="C.UTF-8", TZ="UTC", TMPDIR=str(work))
+    env = dict(os.environ, LC_ALL="C.UTF-8", TZ="UTC")
     env.pop("XLANG_PACKAGE_PATH", None)
     before = {name: sha256(root / name) for name in ("xl", "libxl.so", "libxlc.so")}
     packages = {}
@@ -99,18 +101,22 @@ def main():
             # plist 的纯 C 范例直接包含整个所需 XML/二进制实现，不使用语言桥。
             if lang == "c" and name != "plist":
                 launch.extend(c_sources(package, example, root))
-            target = work / f"{name}-{lang}"
-            jit = run([xl, "run", *launch, *(["--", *arguments] if arguments else [])], root, env)
-            build = run([xl, "build", *launch, "-o", target], root, env, 120)
-            aot = run([target, *arguments], root, env) if build["exit"] == 0 else None
-            cases.append({"language": lang, "exampleSha256": sha256(example), "jit": jit, "build": build, "aot": aot})
+            with tempfile.TemporaryDirectory(prefix="xlang-linux-installed-", dir=args.work_root) as temp:
+                work = Path(temp).resolve()
+                env.update(TMPDIR=str(work), TEMP=str(work), TMP=str(work))
+                target = work / f"{name}-{lang}"
+                jit = run([xl, "run", *launch, *(["--", *arguments] if arguments else [])],
+                          root, env, args.timeout or 60)
+                build = run([xl, "build", *launch, "-o", target], root, env, args.timeout or 120)
+                aot = run([target, *arguments], root, env, args.timeout or 60) if build["exit"] == 0 else None
+                cases.append({"language": lang, "exampleSha256": sha256(example), "jit": jit, "build": build, "aot": aot})
         processes = [case[phase] for case in cases for phase in ("jit", "build", "aot")]
         stdout = [case[phase]["stdout"] for case in cases for phase in ("jit", "aot") if case[phase]]
         passed = all(process and process["exit"] == 0 for process in processes) and validate_outputs(name, stdout)
         packages[name] = {"passed": passed, "cases": cases}
         print(f"{name}: {'PASS' if passed else 'FAIL'}", flush=True)
     after = {name: sha256(root / name) for name in before}
-    result = {"runtime": str(root), "artifacts": str(work), "runtimeSha256": before,
+    result = {"runtime": str(root), "artifacts": None, "runtimeSha256": before,
               "runtimeUnchanged": before == after, "packages": packages}
     args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return int(before != after or not all(row["passed"] for row in packages.values()))

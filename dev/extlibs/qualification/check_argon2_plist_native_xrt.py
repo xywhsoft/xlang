@@ -15,16 +15,20 @@ def main():
     parser.add_argument("--xrt", type=Path, required=True, help="待检的 xrt.h")
     parser.add_argument("--work-root", type=Path, required=True)
     args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="argon2-plist-native-", dir=args.work_root) as temp:
+        check(args, Path(temp).resolve())
+
+
+def check(args, work):
     windows = os.name == "nt"
     release = args.stage.resolve() / "release" / ("win_x64" if windows else "linux_x64")
-    work = Path(tempfile.mkdtemp(prefix="argon2-plist-native-", dir=args.work_root))
     header = args.xrt.resolve()
     digest = hashlib.sha256(header.read_bytes()).hexdigest()
-    print(f"XRT {digest}: {header}\nArtifacts: {work}", flush=True)
+    print(f"XRT {digest}: {header}\nTemporary workspace: {work}", flush=True)
     flags = ["-std=c11", "-Wall", "-Wextra", "-Werror", "-I", header.parent,
              "-I", release / "include"]
     links = ["-lm"]
-    env = dict(os.environ)
+    env = dict(os.environ, TMP=str(work), TEMP=str(work), TMPDIR=str(work))
     if windows:
         flags += ["-O2"]
         links += ["-lWs2_32", "-lAdvapi32", "-lIphlpapi"]

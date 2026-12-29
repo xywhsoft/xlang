@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/guards",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "files": {
+    "dev/extlibs/qualification/check_argon2_plist_native_xrt.py": "0eec329e2e4843faaa640758655646669a5bc894bfa59cb61febe397472915c7",
+    "dev/extlibs/qualification/epub_lines.py": "6f7195e80058e554619d631c8ec7739cd498b2fe00131742d22306a840416776",
+    "dev/extlibs/qualification/check_linux_public_examples.py": "c266471422e2c4d863d29c5c0e3822e8ba53a99a4fe8acc99938ecb2b6e92175",
+    "dev/extlibs/qualification/test_example_workspaces.py": "c656a5d5bb57c5d966a0ed969903fa62c30da380b54200b136fc4fbb867e714e",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "test/support/extlib_scalar_runtime.c": "0d37396908865c3f60bcf7a25b8541f138fb906539b6773a7a14ba35cb882911"
+  },
+  "packages": {
+    "argon2": "4acf43c612b8cf1bb02d6c2160decbdae570b43315b90d95faa71ffe078964bb",
+    "epub": "85153928f3d03934981154fdded67a3f3f06340b5aafee5cb70523a2e33a5a51",
+    "plist": "abf61f17349eef550c5b69a4b6cba92c1aa7be1defc4504e012efa2444dbd8a7"
+  },
+  "epub": {
+    "previous": {
+      "date": "2026-12-28",
+      "platform": "win_x64",
+      "provenance": "dev/release-materials/provenance/extlib-maintenance-epub-lines-20261228.json",
+      "provenanceSha256": "2c4040e90bf15c8e4eb79fa7b48dbc9a8a339e745a0a097e344c9bbc83f5e4cd",
+      "installedCompilerUpdated": false,
+      "externalPublishPerformed": false
+    },
+    "bytes": 43334,
+    "bookSha256": "5ced499c7afd75a023acf358d63353357dcf5681414386ddd875122a0e8415b5",
+    "run": {
+      "seconds": 7.609,
+      "exit": 0,
+      "log": "18c1346f0a00907356b442559f7bd30f3613885f5b30a4cb0e0c41c3f85f1f62"
+    }
+  },
+  "native": {
+    "markers": [
+      "XRT 4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+      "argon2 PHC allocations: combinations=9 failure-points=26",
+      "argon2 PHC: accepted=9 unknown-versions=24 malformed=85 metadata=3 failures=0",
+      "plist binary: 12 values, 142 OOM points, 48 limits, 36 malformed PASS",
+      "plist cold threads: 4 workers, 64 diagnostics PASS",
+      "plist cold state: kind=0 budget=0 injected=1 PASS",
+      "Argon2 and plist native XRT diagnostics: PASS"
+    ],
+    "run": {
+      "seconds": 222.5,
+      "exit": 0,
+      "log": "35f10c54f3d8d7e5f05055f960b64d54016c2d1a1320d3e9ea3dd990588d34fa"
+    }
+  },
+  "unit": {
+    "seconds": 2.062,
+    "exit": 0,
+    "log": "3538ff284a60b0618fcd7d7569735048dbb79ab149ae3600e56322be012ea5d1"
+  },
+  "linux": {
+    "verifier": "ffc883b0355f7adb53f8ea1756a4a293f0bcfccb6d17465270b8dcfa5ecd00a7",
+    "manifest": "453c477e84ba0220b96a1d188be9a14596517ef9b0b74d65b793abf02b9f587c",
+    "inputs": 1212,
+    "packages": 20,
+    "status": "Offline x64 public XL and C examples launched separately. Results pending."
+  },
+  "cleanup": "Each guard was run in a new workspace containing an unrelated marker. Only the marker remained when it returned. The Windows examples were real. The five unit tests exercised workspace isolation with simulated process failures and successes.",
+  "scope": "The EPUB checker compares both ZIPs and validates 81 XHTML chapters before deleting them. Keep the size and digest in the log. The Linux checker retains only its requested JSON output and uses one scratch folder per example."
+}

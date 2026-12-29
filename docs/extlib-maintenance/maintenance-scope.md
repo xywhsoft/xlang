@@ -622,6 +622,12 @@ Linux 首次复验在第 6 阶段编译测试运行时时超时。原来编译�
 
 Windows 候选包和安装包各通过相同的 74 项检查，两份锁文件均完成隔离组装。测试运行时单次编译耗时由 215.9 秒变为 21.6 秒和 37.1 秒，负载随时间变化。Linux 沿用原脚本与超时设置，765 个输入中仅测试运行时有变，已通过原超时阶段。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-sitemap-test-runtime-20261229.json)
 
+### 双语范例、EPUB 和原生测试的目录回收
+
+Windows 下，EPUB 的 81 种换行组合生成相同的 43,334 字节文件，与上次记录的摘要一致。Argon2 的 PHC 检查覆盖 26 个分配故障点。Plist 通过 142 个分配故障点、48 个限制、36 个畸形输入及并发错误检查。验证结束后只剩预置的保留文件。
+
+Linux 双语脚本按范例逐个释放程序和中间文件，只保留指定的 JSON 报告。5 个工作目录回归测试通过。20 个包的 Linux 实际运行另行记录。[验证记录](../../dev/release-materials/provenance/extlib-maintenance-example-workspaces-20261229.json)
+
 ## 维护边界
 
 沿用 2026-12-26 分组，排除 25 个 XRT 包、已指定的 15 个包、XGE / XUI / XBot 系列（含 xcdp）和原 E 级 60 个包。xbot.agent 已包含在 E 级内。独立 mqtt、redis 已移除。预览源码、内部依赖和调试变体不单独计数。旧版 xhttp.* 分包单列，保留与 XRT 包名的区别。

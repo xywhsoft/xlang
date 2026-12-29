@@ -1,8 +1,11 @@
 """Build an EPUB from every combination of four LF, CRLF and CR line endings."""
 
 import argparse
+import hashlib
+import os
 from pathlib import Path
 import subprocess
+import tempfile
 from xml.etree import ElementTree
 from zipfile import ZipFile, ZIP_STORED
 
@@ -54,22 +57,32 @@ def check(book):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("xl", type=Path)
-    parser.add_argument("work", type=Path, help="fresh output directory")
+    parser.add_argument("work", type=Path, help="name and parent for a disposable workspace")
     parser.add_argument("--timeout", type=int, default=360)
     args = parser.parse_args()
-    target = args.work.resolve()
-    target.mkdir(parents=True)
+    path = args.work.absolute()
+    if path.exists():
+        raise FileExistsError(path)
+    parent = next(folder for folder in path.parents if folder.is_dir())
+    with tempfile.TemporaryDirectory(dir=parent, prefix=path.name + "-") as temp:
+        verify(args, Path(temp))
+
+
+def verify(args, target):
+    env = dict(os.environ, TEMP=str(target), TMP=str(target), TMPDIR=str(target))
     script, binary = target / "lines.xl", target / "lines.exe"
     script.write_bytes(SOURCE.encode())
     xl = args.xl.resolve()
     books = target / "jit.epub", target / "standalone.epub"
     for command in ([xl, "check", script], [xl, "run", script, "--", books[0]],
                     [xl, "build", script, "-o", binary], [binary, books[1]]):
-        subprocess.run(command, check=True, timeout=args.timeout)
+        subprocess.run(command, check=True, timeout=args.timeout, env=env)
     for book in books:
         check(book)
-    if books[0].read_bytes() != books[1].read_bytes():
+    archive = books[0].read_bytes()
+    if archive != books[1].read_bytes():
         raise ValueError("Archive bytes differ between JIT and standalone")
+    print("EPUB bytes", len(archive), "SHA256", hashlib.sha256(archive).hexdigest())
     print("81 EPUB line-ending combinations: PASS")
 
 
