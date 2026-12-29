@@ -1,0 +1,98 @@
+{
+  "scope": "Windows 901 R2. 758 fresh checks plus 143 programs from the verified run on the same stage. All final images, inputs, console output and archived examples checked before cleanup.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "archive": "xlang-xrt25-windows-x64-901-r2.zip",
+  "trial": "xrt-trial901-r2-20261229.json",
+  "stageSha256": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+  "counts": {
+    "xacme": 9,
+    "xcron": 13,
+    "xhttp": 100,
+    "xhttp-client": 20,
+    "xhttp-policy": 25,
+    "xhttp-server": 51,
+    "ximap": 29,
+    "xjwt": 10,
+    "xllm": 57,
+    "xllm-session": 71,
+    "xmail": 30,
+    "xmqtt": 48,
+    "xoauth2": 12,
+    "xpop3": 13,
+    "xredis": 40,
+    "xrpc": 21,
+    "xrudp": 35,
+    "xsmtp": 14,
+    "xssh": 146,
+    "xtp": 27,
+    "xwork": 92,
+    "xws": 14,
+    "xws-client": 8,
+    "xws-group": 8,
+    "xws-server": 8
+  },
+  "verified": {
+    "runtimeSha256": "be82cb80480a4500df78b02e46a7be2047cdc38926f0f4458f24b88bf199da18",
+    "platform": "win_x64",
+    "packages": 25,
+    "staticVariants": 24,
+    "files": 1971,
+    "checkedFiles": 913,
+    "verifiedOutputs": 901,
+    "guide": {
+      "programs": 901,
+      "support": 12,
+      "multiFile": 109
+    }
+  },
+  "programs": 901,
+  "reused": 143,
+  "kitInputs": 1684,
+  "verifiedWindowsLibraries": {
+    "IPHLPAPI.dll": "12cfa67d12cb37a6473411479b2afe30afa6a4e68b0fa17ec83de09d39a2d469",
+    "Ole32.dll": "705c45994808bbd29ebb2ddaa7358138d68936cb1d11d20f4c243b668f3c0a94",
+    "ucrtbase.dll": "18ed36d47831baf05497058acbe4cf150e3fe3bf2ca25486978946b1308e6c45"
+  },
+  "comparison": {
+    "receipt": "xrt-runs900-sync-20261229.json",
+    "changedToolchain": [
+      "xlc.dll"
+    ],
+    "changedSources": [
+      "extlibs/xcron/examples/describe_local.xl",
+      "extlibs/xcron/examples/local_schedule.xl",
+      "extlibs/xcron/examples/poll_scheduler.xl",
+      "extlibs/xcron/examples/reuse_callback.xl",
+      "extlibs/xmqtt/examples/forward_a_local_mqtt_message.xl"
+    ],
+    "changedOutputs": [],
+    "added": {
+      "xcron/reuse_callback": "ticks 1"
+    }
+  },
+  "cleanup": {
+    "cases": 901,
+    "allocatedBytes": 718789799,
+    "logicalBytes": 1518084779
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/ntrial1/trial.json": "9ded88bce65f977f25e9a53ee6c3936bc80766cafeeca66062422f583e516979",
+    "update781/ntrial1/inputs.json": "e3579200a43bc20fe81951a126844a36e6484c9f866305e6778e5f6665f7b4c1",
+    "update781/focus1/cases/report.json": "0fd532d7698e6b9b440bc5fdd25a1d6d709f99281c63bd83d3b5b4033588d24f",
+    "update781/all1/cases/report.json": "fe928415275ff09f4e3e4e1ea5737442853efa382f1867ccdb2c619b5f97c7f0",
+    "update781/all1/proof.json": "87d97d1488616571d60a8514c8333d7d1480db131762898257279d51251add47",
+    "update781/all1/archive.json": "d67101a79da85dbf1f7079d9218f4faeacdccc3865108b9dace67b81d7536285",
+    "update781/all1/runs.log": "585fc1035cba7c676520582e4a3088f0b605346a03796a77932271e642065f19",
+    "update781/all1.log": "b0e2a12538506d498cb9025e24170197aa0bc6a7fb3e6b4527fc0904112973c9",
+    "update781/allcases.py": "5a66f76f4dd2a6ff0155785d68401f8e64d290469a9d5f5a42afd92baec9b8b7",
+    "update781/src/tools/check_xrt_portable.py": "7892309ca25fc3a66a93c97bb1d10eadcfaf2f75960a3c65eb53e24a520a6d16",
+    "update781/src/tools/check_xrt_sample_runs.py": "2abeafb29f35aab6a87c59f85c69fb230c13915bb4c49a9ac2d197876305f25f",
+    "update781/xlang-xrt25-windows-x64-901-r2.zip": "e708142310885f0c560186983ec4b88801a95080e93ff5be38ba168fc477dbed",
+    "space698/update781-outputs.jsonl": "141824121f1aa21778ca2813f6212a2fce0cd414f4f1cc8be348bbed206ade92",
+    "release700/runs1/report.json": "fbf2c5d265669a4c087fe2f56e858f9653c20ef611f01d1cca0a97481396b927",
+    "release700/stage/report.json": "5c1d8ffed7508a7097b5dd01be89ab52a9f79da360096930773868f987f77544"
+  },
+  "sourceSha256": {}
+}
