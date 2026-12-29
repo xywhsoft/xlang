@@ -1,0 +1,151 @@
+{
+  "name": "pptx",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/briefing.xl": "16d8f419f0e8bab44a3c4c9733ca8853364d0797f1e6e134ab1cecad4158a6ec",
+    "examples/harvest.xl": "b1be8e80301f5ac0c91d51059df8a2a18e271c0c6fbdf98931bc3bc9519e7fc2",
+    "examples/table.xl": "f5e3a75417573f196706916f2be2689b9dce29a3baf92e70e3eca47e9cea2a54",
+    "README.md": "02b5eca9fd70d8b9409861e86f3ee9546fc41bdf297232176a4ee1a8e0d56b77",
+    "src/legacy.xl": "3ed73897b7de8e490bb607756805bc8d23e1cb88e1d93bf003261291c0f48d06",
+    "src/parts.xl": "7ad1b6ee9f5c42296405af5c183196da467c5f1ef3c3524991f637f78fb1701a",
+    "src/presentation.xl": "f38441f3e47a2213172e24b433eb28b92fb4ae0d7b27e4b6cda1c55372a5cd76",
+    "src/slide.xl": "fa2b7ae92405cf4bd21a92cf97acb90056e677756e82d80645cf1540eba1e923",
+    "test/errors.xl": "f1970e65d47e081a358c680ea9939677b78134cdafea5675bb85ab1439921bba",
+    "test/notes.xl": "f9365b1c57e6af9e9a10acebf787166e3202fda4d680e380022c77c74d9c6bca",
+    "test/roundtrip.xl": "1342b0dc368a039cfedf53cb0ad77423e51519e3c4fd83bceec87893dae1db32",
+    "xlang.package.json": "d96e0b0d61e7cbc6a495329b2a5142097c0068c0ffc79e833cb26f3a4a7b5f4b"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_pptx.xl",
+      "sha256": "e752b2c6c8a7d376a66c8bae1a0e5c5189dc9724d459bcdcfa3b770490260b8c",
+      "elfSha256": "41e7ea3d194f6106fb9585b3145b496f651238c540728855c919d919c5705032",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pptx/examples/briefing.xl",
+      "sha256": "16d8f419f0e8bab44a3c4c9733ca8853364d0797f1e6e134ab1cecad4158a6ec",
+      "elfSha256": "813369c909780a958e6947bf2ef08f005aff86d75219901f76c7583ae92f4081",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pptx/examples/harvest.xl",
+      "sha256": "b1be8e80301f5ac0c91d51059df8a2a18e271c0c6fbdf98931bc3bc9519e7fc2",
+      "elfSha256": "ef8232a62da7406f42e8798bedbe10ea5eebb6134f48c73c28fe4d0c91045342",
+      "stdoutSha256": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865"
+    },
+    {
+      "source": "extlibs/pptx/examples/table.xl",
+      "sha256": "f5e3a75417573f196706916f2be2689b9dce29a3baf92e70e3eca47e9cea2a54",
+      "elfSha256": "5e2f945eae37bbd219ab0a764cbc240829c3450229dfd39e47e4b9f5af3d5b47",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pptx/test/errors.xl",
+      "sha256": "f1970e65d47e081a358c680ea9939677b78134cdafea5675bb85ab1439921bba",
+      "elfSha256": "4e553cd677c805644f2a0c6ce14f1de3d70e59739d62ca104b9cdceee725507b",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pptx/test/notes.xl",
+      "sha256": "f9365b1c57e6af9e9a10acebf787166e3202fda4d680e380022c77c74d9c6bca",
+      "elfSha256": "384e83776aaaa765bce52fde33334adb191e5e4c46c782f974111eda123f2a28",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/pptx/test/roundtrip.xl",
+      "sha256": "1342b0dc368a039cfedf53cb0ad77423e51519e3c4fd83bceec87893dae1db32",
+      "elfSha256": "d228ecafd72d7d6490eccbe9231ea7666e84ca0c6fb02219c3a0369080b4b422",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/pptx/01_convert_shape_position.xl",
+      "sha256": "e0956f1a4c96c048f67ff664375a0d1a6a9d7cc8096460af0ebd65d3d62a488b",
+      "elfSha256": "76891bab453101a96058053a1cd3d380f3aaac87b35ccc89b40bcc6b74bfab37",
+      "stdoutSha256": "fbc2337e008dc443d1639c228df8dda33669d97dfaa79c3708ddde7e631852ac"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "cf1380ac984a5861721702437447907d90f89cfe1dc79f6d2fbc6025e1a2daed"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_linux_aot.py": "722dd3a2331e33e202638f6254f1d778aea890025b22eaf2d2399889e998768d",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "core_pptx_linux.py": "3ead959eb1b4eabe1409b37685caa35417f9c913e385a9b4568259bb830cd415",
+    "check_pptx_extlib.py": "d28f8444b1fa4dadc4a71ecce9ad6043c5ae61cf3320a6e6b1d79bd48eb415a9"
+  },
+  "serialSha256": "a8323bb5efb8ddf45e70ae4b1c056ce5ac9cf09cd76821bea7fd44cf718066c6",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "Linux PPTX files via serial, XML schema, notes and table editing on the host"
+  ],
+  "reference": {
+    "python-pptx": "1.0.2",
+    "lxml": "6.1.1",
+    "schema": "ECMA-376-4_5th_edition_december_2016.zip",
+    "sha256": "bd25da1109f73762356596918bf5ff8b74a1331642dba5f1c1d1dfc6bed34ecd",
+    "outputs": {
+      "harvest.pptx": {
+        "sha256": "05ad9d387f515dc862da22c5eea63893a8f2746fe49b1a2f24540de2aafa44f5",
+        "slides": 1,
+        "validatedXmlParts": 5
+      },
+      "table.pptx": {
+        "sha256": "17e5eba61cd896983e8eba7d7abd704082db3a2afa015a9a8ab386013df22a12",
+        "slides": 1,
+        "validatedXmlParts": 5,
+        "editableTables": 2,
+        "cells": 12
+      },
+      "briefing.pptx": {
+        "sha256": "fd017db30607d045b17a2ada08f8effce64f4e42910b7cb0213484cd7c1fb6d7",
+        "slides": 3,
+        "validatedXmlParts": 10,
+        "editableNotesOnPages": [
+          1,
+          3
+        ]
+      },
+      "notes.pptx": {
+        "sha256": "6f5d80a81bcaef9d85be0882f779d16811390f1a1bf40ee4d356551d592c3ea6",
+        "slides": 3,
+        "validatedXmlParts": 9,
+        "editableNotesOnPages": [
+          2
+        ]
+      },
+      "roundtrip.pptx": {
+        "sha256": "ba1b23c9eac098697be1861ac88e241616e2397589c3d35cde8d668a590c61a5",
+        "slides": 3,
+        "validatedXmlParts": 7
+      }
+    }
+  },
+  "runtimeDependencySha256": {
+    "zip": "ada2bb85df73381c298fc3de3f65b65f8409f397b93a0a0cfa57a10875ec7b48",
+    "_libzip": "506340bc7d03192f9cc49bc03545e4a068f4b4345b17e9d05c9ae7667ff1e5aa",
+    "_zlib": "591bf82299d4d9a27816fc39a63a3959217e31254b485015172ca2c57db25b9a"
+  },
+  "scratchRemoved": true
+}

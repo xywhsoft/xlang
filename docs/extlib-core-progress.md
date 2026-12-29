@@ -344,6 +344,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [5 个入口](../dev/release-materials/provenance/core-doc-pdfium-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 pypdf 对照中文文字，使用 Poppler 分别对照 144 DPI 彩色页和 108 DPI 灰度页，并核对 BMP 与 BGRA 的方向和颜色。覆盖空白页、受口令保护的文档、非法页码、超限尺寸和资源释放。两份独立归档相同。Linux、编辑和交互式表单待验证或开发。
 
+[pptx 2.2.0 的 Linux x64 验证](../dev/release-materials/provenance/core-pptx-speaker-notes-linux-x64-20261230.json)在 Windows 上将 8 个入口与 `zip`、`_libzip`、`_zlib` 的 SDK 源码交叉编译为 ELF，全部在无外部网卡的 Linux 虚拟机内运行。通过串口传回 5 份演示文档和 1 份清空备注的中间文件，主机校验 XML 结构、关系和内容，并用 python-pptx 编辑表格与备注后读回。运行 `python -B tools/check_core_linux_aot.py pptx --work D:/xlang-dev-materials/core-extlibs --fetch` 可复查。需要 Linux x64 交叉工具链、QEMU、7-Zip、CorePure64-16.2.iso、lxml 与 python-pptx。未覆盖 Linux 本机 JIT 和桌面渲染。
+
 [pptx 2.2.0](../lib/bindings/pptx/examples/briefing.xl) 新增 `Slide.setNotes` 和 `notes()`。可写入、替换和清除演讲者备注，保留空段，全部清除后不生成备注母版。[Windows x64 验证](../dev/release-materials/provenance/core-pptx-speaker-notes-win-x64-20261229.json)包含 8 个检查、JIT 和独立程序入口。ECMA-376 模式校验与 python-pptx 编辑回读覆盖横竖版、跳页添加、双图同页和清空后的文件结构。输入错误或超限后保留旧备注，两次候选归档字节一致。未验证桌面放映或打印效果。
 
 [pptx 2.1.0](../lib/bindings/pptx/README.md) 新增 `Slide.addTable`，可以指定列宽、对齐方式和表头。ECMA-376 模式验证通过，python-pptx 读取两张原生表格、检查 12 个单元格与行列尺寸，修改一格后重新保存并读回。未验证桌面 PowerPoint 渲染。[Windows x64 验证](../dev/release-materials/provenance/core-pptx-tables-win-x64-20261229.json)覆盖静态检查、JIT、独立程序和两份字节一致的构建归档。编译和测试目录已回收。

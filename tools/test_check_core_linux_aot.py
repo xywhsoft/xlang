@@ -28,6 +28,35 @@ class VectorReferenceTests(unittest.TestCase):
                     self.assertEqual(sample.read_bytes(), actual[0][0].read_bytes())
 
 
+class PresentationTests(unittest.TestCase):
+    def test_guest_file_names_and_operands(self):
+        from core_pptx_linux import arguments, dump, outputs
+
+        self.assertEqual(arguments(Path("notes.xl")), " notes.pptx /sample.png")
+        self.assertEqual(arguments(Path("roundtrip.xl")), " roundtrip.pptx /sample.png")
+        self.assertEqual(arguments(Path("briefing.xl")), " briefing.pptx")
+        self.assertEqual(arguments(Path("errors.xl")), "")
+        self.assertEqual(outputs("errors"), ())
+        script = []
+        dump(script, "notes")
+        self.assertIn("echo BEGIN-notes.pptx", script)
+        self.assertIn("echo END-notes.pptx.cleared.pptx", script)
+
+    def test_reassemble_guest_zip_without_losing_line_endings_or_zeroes(self):
+        from core_pptx_linux import recover
+
+        start, end = b"BEGIN-table.pptx", b"END-table.pptx"
+        data = [b" 50 4b 03 04 00 0a 0d", b" ff 00 00"]
+        self.assertEqual(recover([b"boot", start, *data, end, b"PASSED-3"], "table.pptx"),
+                         b"PK\x03\x04\0\n\r\xff\0\0")
+        for invalid in ([start, *data], [end, *data, start], [start, start, *data, end]):
+            with self.assertRaises(RuntimeError):
+                recover(invalid, "table.pptx")
+        for chunks in ([], [b"00"], [b"bad header"], [*data, b""], [*data, b" 0"]):
+            with self.assertRaises(ValueError):
+                recover([start, *chunks, end], "table.pptx")
+
+
 class CleanupTests(unittest.TestCase):
     def test_release_delayed_compiler_handle_on_interruption(self):
         cleanup = tempfile.TemporaryDirectory.cleanup

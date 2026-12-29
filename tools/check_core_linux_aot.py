@@ -56,6 +56,9 @@ def cases(package, work):
                 args = f" 4150 {source.stem}"
         if package.name == "embeddings" and source.parent == package / "examples":
             args = " /drinks.vec"
+        if package.name == "pptx":
+            from core_pptx_linux import arguments
+            args = arguments(source)
         if package.name == "pkg.math" and source.name == "comparison.xl":
             args = " linux.csv"
         if package.name == "pcap" and source.name == "exchange.xl":
@@ -109,6 +112,9 @@ def prepare(work, package, fetch):
         for name in ("records.csv", "expected.tsv"):
             files[name] = (work / name).read_bytes()
         script.append("cp /records.csv records.csv || failed input-csv")
+    if package.name == "pptx":
+        from check_pptx_extlib import sample_png
+        files["sample.png"] = sample_png()
     if package.name == "embeddings":
         files["drinks.vec"] = (package / "examples/drinks.vec").read_bytes()
     if package.name == "pkg.math":
@@ -146,6 +152,9 @@ def prepare(work, package, fetch):
             script.extend(["echo BEGIN-MATH-CSV", "cat linux.csv || failed math", "echo", "echo END-MATH-CSV"])
         if package.name == "dataframe" and source.name == "dataframe_delimited.xl":
             script.append("cmp /expected.tsv actual.tsv || failed output-tsv")
+        if package.name == "pptx":
+            from core_pptx_linux import dump
+            dump(script, source.stem)
         if exchange:
             # Compare to the original fixtures, not the working copies.
             for filename in reference["identicalOutputs"]:
@@ -199,9 +208,9 @@ def math_reference(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq"))
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq", "pptx"))
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--fetch", action="store_true", help="Fetch the pinned dpkt wheel or Linux nsqd distribution")
+    parser.add_argument("--fetch", action="store_true", help="Fetch pinned verification inputs for pcap, nsq or pptx")
     parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
     parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
     args = parser.parse_args()
@@ -266,19 +275,26 @@ def verify_linux(args, work):
         builders["check_pcap_extlib.py"] = sha(ROOT / "tools/check_pcap_extlib.py")
     if args.name == "nsq":
         builders["core_nsq_linux.py"] = sha(ROOT / "tools/core_nsq_linux.py")
+    if args.name == "pptx":
+        for name in ("core_pptx_linux.py", "check_pptx_extlib.py"):
+            builders[name] = sha(ROOT / "tools" / name)
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     guest["clangSha256"] = sha(CLANG)
     package, sources = stage(work, args.name)
     runtime = {}
-    if args.name == "dataframe":
+    dependencies = {"dataframe": ("csv",), "pptx": ("zip", "_libzip", "_zlib")}
+    for name in dependencies.get(args.name, ()):
         # Only SDK sources are needed. Cross builds use an explicit isolated package path.
-        dependency = XL.parent / "extlibs/csv"
-        runtime["csv"] = tree(dependency)
-        csv = shutil.copytree(dependency, package.parent / "csv")
-        if tree(csv) != runtime["csv"]:
-            raise ValueError("CSV runtime sources changed during staging")
+        dependency = XL.parent / "extlibs" / name
+        runtime[name] = tree(dependency)
+        copied = shutil.copytree(dependency, package.parent / name)
+        if tree(copied) != runtime[name]:
+            raise ValueError(f"{name} runtime sources changed during staging")
     tests, files, reference = prepare(work, package, args.fetch)
     log_hash = run(work, qemu, tests, files)
+    if args.name == "pptx":
+        from core_pptx_linux import verify_files
+        reference = verify_files(work, args.fetch)
     if args.name == "pkg.math":
         reference = math_reference(work)
     if args.name == "nsq":
@@ -306,6 +322,12 @@ def verify_linux(args, work):
     if args.name == "dataframe":
         report["runtimeDependencies"] = runtime
         report["checks"].append("Python CSV input and exact TSV bytes on Linux with SDK csv sources")
+    if args.name == "pptx":
+        report["runtimeDependencySha256"] = {
+            key: hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
+            for key, value in runtime.items()
+        }
+        report["checks"].append("Linux PPTX files via serial, XML schema, notes and table editing on the host")
     if args.name == "pcap":
         report["checks"].append("dpkt captures, mixed sections and six byte-exact Linux PCAP and PCAPNG rewrites")
     if args.name == "pkg.math":
