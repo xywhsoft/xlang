@@ -1,0 +1,80 @@
+// xl run lib/bindings/xhttp-server/examples/read_multipart_file.xl
+// 读取同一文件的两段数据。每种移交方式都要重新打开文件。
+import xhttp
+import concurrent
+import "xhttp-server" as server
+from "read_file_body.xl" import readBody
+
+func parts(server.HttpStaticFile resource, bool viaSource) as xhttp.HttpBody
+    auto ranges = Buffer()
+    assert ranges.resize(int(xhttp.ByteRanges.recordSize()) * 2)
+    auto status, count, length = xhttp.ByteRanges.resolveInto(b"0-1,7-8", resource.size, ranges)
+    assert status == xhttp.XHTTP_RANGE_SATISFIED and count == c_size(2) and length == uint64(4)
+
+    if not viaSource then
+        return resource.takeMultipart(ranges, count, "text/plain", "parts")
+    end
+    auto source = resource.takeFile()
+    try
+        return source.takeMultipart(ranges, count, "text/plain", "parts")
+    finally
+        source.close()
+    end
+end
+
+func prepare(TaskPool pool, FileRoot root, bool viaSource) as xhttp.HttpBody
+    auto fileView = server.HttpStaticFile.open(pool, root, "sample.txt")
+    try
+        // 两个引用共享一份文件。一个引用移交正文后，另一个仍可读元数据。
+        auto alias = fileView.retain()
+        try
+            auto body = parts(fileView, viaSource)
+            auto facts, tag, weak = alias.representation()
+            assert facts.Exists and facts.HasETag and tag.length > 0 and weak
+            return body
+        finally
+            alias.close()
+        end
+    finally
+        fileView.close()
+    end
+end
+
+func readParts(TaskPool pool, FileRoot root, bool viaSource) as bytes
+    auto body = prepare(pool, root, viaSource)
+    try
+        return readBody(body)
+    finally
+        body.close()
+    end
+end
+
+func main(...) as int
+    auto temp = dir.temp(prefix="xl-http-parts-")
+    try
+        assert file.writeBytes(path.join(temp, "sample.txt"), b"0123456789")
+        auto pool = TaskPool(1, 8)
+        try
+            pool.start()
+            auto root = file.root(temp)
+            try
+                auto direct = readParts(pool, root, false)
+                assert readParts(pool, root, true) == direct
+                auto wire = encoding.decodeUtf8(direct)
+                assert string.contains(wire, "Content-Range: bytes 0-1/10\r\n")
+                assert string.contains(wire, "\r\n\r\n01\r\n--parts\r\n")
+                assert string.contains(wire, "Content-Range: bytes 7-8/10\r\n")
+                assert string.endsWith(wire, "\r\n\r\n78\r\n--parts--\r\n")
+                println("parts 01 78")
+            finally
+                root.close()
+            end
+        finally
+            pool.close()
+            assert pool.wait(5000)
+        end
+    finally
+        assert dir.delete(temp)
+    end
+    return 0
+end

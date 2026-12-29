@@ -104,6 +104,7 @@ end
 ```sh
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/inspect_peer.xl
+./xl run extlibs/xhttp-server/examples/read_multipart_file.xl
 ./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/check_units_in_middleware.xl
 ./xl run extlibs/xhttp-server/examples/send_early_hints.xl
@@ -286,6 +287,8 @@ end
 配置无效或原生调用失败会抛出异常。高频调用可在上述参数末尾再传入一个至少有一字节长度的 `Buffer`，改用 `HttpReplyCompression.encode` 接收可空响应，成功后立刻用 `HttpReplyCompression.status(buffer)` 读取状态。每次成功都会覆盖首字节，不要并发共用同一缓冲区。[分配对照](bench/compress_workload.xl) 可用 `tools/check_xhttp_server_bench.py --workload compress` 运行。
 
 ## 从目录根读取静态资源
+
+[读取多段文件正文](examples/read_multipart_file.xl) 只读十个字节中的第 0～1 和第 7～8 字节。一种方式用 `takeMultipart` 直接取得正文，另一种先用 `takeFile` 取得文件源，再由文件源生成正文。两次分别打开文件，因为 `retain()` 共享同一份文件，只能移交一次。正文接管后关闭原引用，再读出两段并比较边界和内容。
 
 [读取范围正文](examples/open_static_file.xl) 创建临时目录和六字节文件，用标准库的 `TaskPool` 和 `FileRoot` 打开资源。调用 `HttpStaticFile.open` 会在当前线程同步打开文件，适合放在请求回调外。打开后即可关闭目录根。读正文和异步关闭文件仍需要任务池，请在释放资源、读者、正文和相关响应后再关闭并等待任务池。可复用的[读取示例](examples/read_file_body.xl) 演示如何处理 `XHTTP_BODY_AGAIN` 和数据片段。
 

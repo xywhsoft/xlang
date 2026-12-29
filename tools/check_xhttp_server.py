@@ -48,6 +48,7 @@ EXAMPLES = {
     "route_budget": "limit 2\nlatest 10",
     "choose_response_storage": "ref take body",
     "inspect_peer": "peer 127.0.0.1",
+    "read_multipart_file": "parts 01 78",
     "route_methods": "GET\nHEAD\nPOST",
     "serve_over_loopback": "200 hello", "serve_https_over_loopback": "200 secure",
     "route_over_loopback": "200 blue", "route_https_over_loopback": "200 blue",

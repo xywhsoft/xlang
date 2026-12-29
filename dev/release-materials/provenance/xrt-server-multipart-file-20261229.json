@@ -1,0 +1,119 @@
+{
+  "format": "xlang-xrt25-xhttp-server-multipart-file-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/read_multipart_file.xl",
+    "text": "parts 01 78",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": [
+      "xhttp-server/examples/read_file_body.xl"
+    ]
+  },
+  "standalone": {
+    "sourceSha256": "0b8e471fdf92f63c138e65c4ed7f19147ca5daaee0e8f2903438a4f028ee15b3",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5"
+    },
+    "binarySha256": "68fdfe827ddd3ab73ae4bd0c874d5907d84c9978c7d0d8d9903c796e917bef25",
+    "inputsSha256": "5e4879d6a6ab0c50ca1bbb3f580528893753eaa489ec2e73746fc4a0ddea4e25",
+    "outputSha256": "f7f6a82f4a6edb240506927c39f8e49211b60d3a53c8f3724117baf5cf9cc202",
+    "helpers": {
+      "xhttp-server/examples/read_file_body.xl": "f00568410eff188cda0faf89ba431396562b37f588969388e00baac25076bcac"
+    },
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "0b8e471fdf92f63c138e65c4ed7f19147ca5daaee0e8f2903438a4f028ee15b3",
+        "binding": "71b91f9a1cfd5bd44412eb2650d58fc2580c1adefc8dc28a67768df8dc7f6149",
+        "guide": "3c100ee48f7a3d67e56c66417789cd05166bfe6814859c6eb7426696b9f808bb",
+        "readme": "db1b7be36853a84ce3a3774c6bcae524cbd30e6478ddd8baaac312b6efc6e8f6",
+        "dependencies": [
+          "xhttp-server/examples/read_file_body.xl"
+        ],
+        "counts": {
+          "programs": 57,
+          "support": 2
+        }
+      }
+    },
+    "files": 931,
+    "support": 12,
+    "examples": 919,
+    "tests": 86
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpStaticFileRef": 2,
+    "xrtHttpStaticFileRepresentation": 2,
+    "xrtHttpStaticFileTakeFile": 2,
+    "xrtHttpStaticFileTakeMultipartBody": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 local file. The comparison reads the same file twice and checks the response bodies. Linux and packaged runs are separate.",
+  "coverageBasis": "dev/release-materials/provenance/xrt-server-peer-20261229.json",
+  "basisSha256": "710c4a55b1945c4132f7a1bdfc4e90732515f434b639270adb50c51e63ed3fa3",
+  "totalDistinct": 122,
+  "missingByStatus": {
+    "xrtHttpBodyFileFuture": "mapped",
+    "xrtHttpConnAbort": "mapped",
+    "xrtHttpConnFileRange": "mapped",
+    "xrtHttpConnRespond": "mapped",
+    "xrtHttpReplyFileRangeFuture": "mapped",
+    "xrtHttpServerAbort": "mapped",
+    "xrtHttpServerAny": "equivalent",
+    "xrtHttpServerDelete": "equivalent",
+    "xrtHttpServerGet": "equivalent",
+    "xrtHttpServerMuxStart": "mapped",
+    "xrtHttpServerMuxStats": "mapped",
+    "xrtHttpServerPatch": "equivalent",
+    "xrtHttpServerPost": "equivalent",
+    "xrtHttpServerPut": "equivalent",
+    "xrtHttpServerReplyCompress": "mapped",
+    "xrtHttpServerRoute": "equivalent",
+    "xrtHttpServerRouterDispatch": "limited",
+    "xrtHttpServerUse": "equivalent",
+    "xrtHttpUpgradeAbort": "limited"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "ranges1162/validate3.py": "5d422bfa29aaa65dc4d2515ccb27626e450f5c3c13eafd8c63ebae47de00f388",
+    "ranges1162/catalog.py": "d6b97e0c901a31f83aa3fca7ff1e70938033b13c643d7f51e05cd8c1a378a027",
+    "ranges1162/meter3.py": "6e45d21d8ad21f9609c7ee126f498c97780b15e0d924266c952c390ccd798f23",
+    "ranges1162/programs.json": "2463225b5272128e2d39ec59933348ad46498f28ead44e67e8137e120e25d01e",
+    "ranges1162/try1/xhttp-server.json": "908898c0bcb000c045cb7014838f95dfa382e5c5ffa8ae3834b0f120a6aa735c",
+    "ranges1162/coverage1/xhttp-server.json": "eebe45db0e727d0dec35c31c3ab1328f3a953566b81feeea0ec8aff70dbb74ec",
+    "ranges1162/links1/checked.json": "7857aa5287d19a0b74e9bdd70b7a1241a4772ce6a233c0e2964ce1942927382d",
+    "ranges1162/try1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "ranges1162/links1.log": "5e65d6b93c9c2ad32f84432a91377933ff6059229ebf274ccb3a37091aa60da2",
+    "ranges1162/coverage1.log": "6104d7151954aa5454ca40e43c9767fce068b0c62f8855d48020cfaa7e423aa5",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "trial1139/trial1/inputs.json": "4b7e8ce28a505cee9a81565774e4adf96fa3c601973d26a8ca978b0d1d53c82c"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/read_multipart_file.xl": "0b8e471fdf92f63c138e65c4ed7f19147ca5daaee0e8f2903438a4f028ee15b3",
+    "lib/bindings/xhttp-server/README.md": "a88bef18e3eeeca02051b07def9762a529f5f67e73b51776acc64b60fc68aeeb",
+    "tools/check_xhttp_server.py": "fa51eec7cf944c57b805b18aaf3ff9d5715dd70be5a3a28b4f1eff5da2115660",
+    "dev/extlibs/portable.lock.json": "9c59487f476bea0cfe4adcf2d0d3c26ff6f75cf1a1c03521a4bc982520bae62b"
+  }
+}
