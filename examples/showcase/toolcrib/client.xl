@@ -1,0 +1,30 @@
+import "../local_http.xl" as http
+
+// 每条连接只发送一个带 id 的请求。客户端按 RPC id 核对响应。
+export func invoke(NetEngine engine, int port, string method, var params) as var
+    auto peer = TcpStream(engine,NetAddress.loopback(4,port))
+    try
+        if peer.wait(TcpWait.open,4000)!=NetStatus.ok then throw RuntimeError "借用服务未连接" end
+        bytes payload = encoding.encodeUtf8(json.stringify({"jsonrpc":"2.0","method":method,"params":params,"id":"terminal"}))
+        auto fields = HttpHeaders()
+        fields.add("Host","127.0.0.1:"+string(port))
+        fields.add("Content-Type","application/json")
+        fields.add("Content-Length",string(payload.length))
+        fields.add("Connection","close")
+        auto request = Buffer(Http1.requestHead("POST","/rpc",fields))
+        assert request.append(payload)
+        if peer.send(request)!=NetStatus.ok then throw RuntimeError "请求未发送" end
+        auto reader = Http1TcpTransport(peer)
+        auto head = reader.readResponseHead("POST",4000)
+        if head==null or head.statusCode!=200 or head.getText("Transfer-Encoding")!=null then throw RuntimeError "缺少应答" end
+        int size = http.decimal(head.getText("Content-Length") ?? "",8192)
+        auto data = Buffer()
+        reader.readBodyAllInto(data,4000)
+        if size==0 or data.length!=size then throw RuntimeError "应答长度异常" end
+        var reply = json.parse(data.text())
+        if reply["jsonrpc"]!="2.0" or reply["id"]!="terminal" then throw RuntimeError "应答编号不匹配" end
+        return reply
+    finally
+        peer.close()
+    end
+end

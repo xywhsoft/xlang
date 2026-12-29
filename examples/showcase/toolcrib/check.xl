@@ -1,0 +1,28 @@
+import "./loans.xl" as loans
+import "./rpc.xl" as rpc
+
+func main(...) as int
+    string work = dir.temp(prefix="tools-ledger-")
+    try
+        string db = path.join(work,"loan.json")
+        auto store = loans.Ledger(db)
+        var first = {"ref":"B-1","who":"文","tool":"tripod"}
+        var batch = [{"jsonrpc":"2.0","method":"loans.open","params":first},{"jsonrpc":"2.0","method":"tools.free","id":42},0]
+        var results = rpc.processText(store,json.stringify(batch))
+        assert results.length==2 and results[0]["result"]["free"].length==2 and results[0]["id"]==42
+        assert results[1]["error"]["code"]==-32600
+        assert rpc.processText(store,"{")["error"]["code"]==-32700
+        assert store.execute("loans.open",first)["active"]==true
+        assert store.execute("loans.close",first)["active"]==false
+        assert loans.Ledger(db).execute("loans.open",first)["active"]==false
+        assert store.execute("tools.free",{})["free"].length==3
+        auto broken = loans.Ledger(path.join(work,"missing","db"))
+        var req = {"id":1,"jsonrpc":"2.0","method":"loans.open","params":first}
+        assert rpc.processText(broken,json.stringify(req))["error"]["code"]==-32603
+        assert broken.execute("tools.free",{})["free"].length==3
+        println("toolcrib model OK")
+    finally
+        assert dir.delete(work)
+    end
+    return 0
+end

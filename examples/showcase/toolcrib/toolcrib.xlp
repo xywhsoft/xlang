@@ -1,0 +1,36 @@
+{
+	"format": "xlang-project-1",
+	"kind": "exe",
+	"entry": "main.xl",
+	"ide": {
+		"format": "xlang-ide-project-1",
+		"name": "借物台",
+		"files": [
+			{
+				"id": "toolcrib-main",
+				"path": "main.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "toolcrib-check",
+				"path": "check.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "toolcrib-client",
+				"path": "client.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "toolcrib-loans",
+				"path": "loans.xl",
+				"kind": "xlang"
+			},
+			{
+				"id": "toolcrib-rpc",
+				"path": "rpc.xl",
+				"kind": "xlang"
+			}
+		]
+	}
+}

@@ -1,0 +1,74 @@
+import "../local_http.xl" as http
+import "./client.xl" as client
+import "./loans.xl" as loans
+import "./rpc.xl" as rpc
+
+func handle(TcpStream peer, string host, loans.Ledger store)
+    auto req = http.Request(peer,host,16384)
+    if req.route!="/rpc" or req.method!="POST" then
+        http.reply(peer,404,{"error":"POST /rpc"})
+        return
+    end
+    var result = rpc.processText(store,encoding.decodeUtf8(req.body))
+    if result==null then
+        auto fields = http.headers("application/json")
+        if peer.send(Http1.responseHead(204,"No Content",fields))==NetStatus.ok then peer.wait(TcpWait.drain,3000) end
+        return
+    end
+    http.reply(peer,200,result)
+end
+
+func serve(NetEngine engine, int port, string filename)
+    auto store = loans.Ledger(filename)
+    auto server = TcpListener(engine,TcpListenOptions(NetAddress.loopback(4,port)))
+    try
+        string host = "127.0.0.1:"+string(server.localAddress().port)
+        println("http://"+host)
+        while true
+            auto peer = server.accept()
+            try
+                handle(peer,host,store)
+            catch failure
+                http.reply(peer,400,{"error":"invalid HTTP request"})
+            finally
+                peer.close()
+            end
+        end
+    finally
+        server.close()
+    end
+end
+
+func main(...) as int
+    if arg.length<3 then
+        println("toolcrib serve PORT FILE | free PORT | open PORT REF TOOL WHO | get PORT REF | close PORT REF")
+        return 2
+    end
+    int port = http.decimal(string(arg[2]),65535)
+    string action = string(arg[1])
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        string method = "loans."+action
+        var params = {}
+        if action=="serve" and arg.length==4 then
+            serve(engine,port,path.abs(string(arg[3])))
+            return 0
+        elseif action=="free" and arg.length==3 then
+            method = "tools.free"
+        elseif action=="open" and arg.length==6 then
+            params = {"ref":string(arg[3]),"tool":string(arg[4]),"who":string(arg[5])}
+        elseif (action=="get" or action=="close") and arg.length==4 then
+            params = {"ref":string(arg[3])}
+        else
+            return 2
+        end
+        var answer = client.invoke(engine,port,method,params)
+        println(json.stringify(answer))
+        if "error" in answer then return 3 end
+        return 0
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end

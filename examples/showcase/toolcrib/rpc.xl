@@ -1,0 +1,56 @@
+import "./loans.xl" as loans
+
+func failure(var id, int code, string message) as var
+    return {"jsonrpc":"2.0","id":id,"error":{"code":code,"message":message}}
+end
+
+func call(loans.Ledger store, var input) as var
+    if not (input is dict) or input["jsonrpc"]!="2.0" or not (input["method"] is string) then
+        return failure(null,-32600,"Invalid Request")
+    end
+    bool notify = not ("id" in input)
+    var id = null
+    if not notify then
+        id = input["id"]
+        if id!=null and not (id is string) and not (id is int) then return failure(null,-32600,"Invalid Request") end
+    end
+    string method = string(input["method"])
+    var params = {}
+    if "params" in input then params = input["params"] end
+    var reply = null
+    try
+        if not (method in ["tools.free","loans.open","loans.close","loans.get"]) then
+            reply = failure(id,-32601,"Method not found")
+        elseif not (params is dict) then
+            reply = failure(id,-32602,"Named parameters required")
+        else
+            var answer = store.execute(method,params)
+            if "problem" in answer then
+                reply = failure(id,-32001,string(answer["problem"]))
+            else
+                reply = {"jsonrpc":"2.0","id":id,"result":answer}
+            end
+        end
+    catch ValueError invalid
+        reply = failure(id,-32602,invalid.message)
+    catch problem
+        reply = failure(id,-32603,"Internal error")
+    end
+    if notify then return null end
+    return reply
+end
+
+export func processText(loans.Ledger store, string text) as var
+    if not json.valid(text) then return failure(null,-32700,"Parse error") end
+    var data = json.parse(text)
+    if not (data is array) then return call(store,data) end
+    if data.length<1 or data.length>16 then return failure(null,-32600,"Batch requires 1 to 16 calls") end
+    // 每一项独立提交。通知不占用返回数组的位置。
+    var replies = []
+    for request in data
+        var answer = call(store,request)
+        if answer!=null then replies.append(answer) end
+    end
+    if replies.length==0 then return null end
+    return replies
+end

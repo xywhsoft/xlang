@@ -1,0 +1,102 @@
+// 请使用固定的借用单号重投。RPC 的 id 只用于本次请求和应答的关联。
+func field(var input, string key) as string
+    if not (key in input) or not (input[key] is string) then throw ValueError "missing "+key end
+    string value = string(input[key])
+    if value=="" or string.trim(value)!=value or string.len(value)>32 or string.contains(value,"\0") then throw ValueError "invalid "+key end
+    return value
+end
+
+func tools() as array<string>
+    return ["camera","tripod","meter"]
+end
+
+func reference(var params) as string
+    string key = field(params,"ref")
+    for i in range(string.len(key))
+        if not string.contains("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_",string.slice(key,i,1)) then
+            throw ValueError "invalid ref"
+        end
+    end
+    return key
+end
+
+export class Ledger
+    private string filename
+    private var loans = []
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename)>uint64(131072) then throw ValueError "large ledger" end
+        var data = json.parse(file.readText(filename))
+        if not (data is dict) or data["format"]!="tools-1" or not (data["loans"] is array) or data["loans"].length>128 then throw ValueError "invalid ledger" end
+        array<string> refs = []
+        array<string> busy = []
+        for row in data["loans"]
+            if not (row is dict) or not (row["active"] is bool) then throw ValueError "invalid loan" end
+            string code = reference(row)
+            string tool = field(row,"tool")
+            string user = field(row,"who")
+            if not (tool in tools()) or code in refs then throw ValueError "duplicate or unknown loan" end
+            refs.push(code)
+            if row["active"]==true then
+                if tool in busy then throw ValueError "overlapping loans" end
+                busy.push(tool)
+            end
+            self.loans.append({"ref":code,"tool":tool,"who":user,"active":row["active"]})
+        end
+    end
+
+    private func save(var next)
+        if not file.writeTextAtomic(self.filename,json.stringify({"format":"tools-1","loans":next})) then throw FileError "save failed" end
+        self.loans = next
+    end
+
+    private func available() as var
+        var free = []
+        for name in tools()
+            bool used = false
+            for loan in self.loans
+                if loan["tool"]==name and loan["active"]==true then used = true end
+            end
+            if not used then free.append(name) end
+        end
+        return {"free":free}
+    end
+
+    func execute(string method, var params) as var
+        if method=="tools.free" then return self.available() end
+        string code = reference(params)
+        string name = ""
+        string user = ""
+        if method=="loans.open" then
+            name = field(params,"tool")
+            user = field(params,"who")
+            if not (name in tools()) then throw ValueError "unknown tool" end
+        end
+        bool occupied = false
+        var changed = []
+        var receipt = null
+        for row in self.loans
+            if row["tool"]==name and row["active"]==true then occupied = true end
+            if row["ref"]==code then
+                if method=="loans.open" and (row["tool"]!=name or row["who"]!=user) then return {"problem":"ref conflict"} end
+                if method!="loans.close" or row["active"]==false then return row end
+                receipt = {"ref":code,"tool":row["tool"],"who":row["who"],"active":false}
+                changed.append(receipt)
+            else
+                changed.append(row)
+            end
+        end
+        if method=="loans.open" then
+            if occupied then return {"problem":"tool in use"} end
+            if self.loans.length>=128 then return {"problem":"ledger full"} end
+            receipt = {"ref":code,"tool":name,"who":user,"active":true}
+            changed.append(receipt)
+        elseif receipt==null then
+            return {"problem":"loan not found"}
+        end
+        self.save(changed)
+        return receipt
+    end
+end
