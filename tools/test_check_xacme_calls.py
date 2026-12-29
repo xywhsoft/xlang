@@ -20,6 +20,41 @@ class AcmeProfiles(unittest.TestCase):
         self.assertIn(self.root / "cases/examples/registry", paths)
         self.assertIn(self.root / "cases/test/registry", paths)
 
+    def test_all_resident_lessons_have_expected_output(self):
+        examples = calls.SOURCE_PACKAGE / "examples"
+        self.assertEqual({k for k in calls.PROGRAMS if k.startswith("examples/")},
+                         {f"examples/{p.name}" for p in examples.glob("*.xl")})
+        self.assertEqual(calls.PROGRAMS[calls.READ_ACCOUNT], "Account PEM bytes:  8")
+
+    def test_reader_only_measures_the_prepared_store_and_cleans_up(self):
+        base = {"GCOV_PREFIX": "counters", "GCOV_PREFIX_STRIP": "100"}
+        stores = []
+
+        def simulate(folder, tag, args, timeout, *, env, cwd=None):
+            store = Path(env["XACME_STORE_ROOT"])
+            self.assertTrue(store.is_dir() and store.is_relative_to(self.root))
+            self.assertEqual(env["XACME_DIRECTORY"], "https://ca.example.test/directory")
+            if tag == "setup":
+                self.assertFalse(any(k.startswith("GCOV_") for k in env))
+                self.assertEqual(cwd, store.parent)
+                self.assertEqual(args[:2], ["xl", "run"])
+                stores.append(store)
+                return
+            self.assertEqual(store, stores[-1])
+            self.assertEqual(env["GCOV_PREFIX"], "counters")
+            (folder / (tag + ".out")).write_text(calls.PROGRAMS[calls.READ_ACCOUNT], encoding="utf8")
+            (folder / (tag + ".err")).write_bytes(b"")
+
+        with patch.object(calls, "command", side_effect=simulate):
+            calls.run_account(self.root, "profiled", ["reader"], 10,
+                              calls.PROGRAMS[calls.READ_ACCOUNT], "xl", base)
+            self.assertFalse(stores[-1].parent.exists())
+            with self.assertRaisesRegex(ValueError, "unexpected program output"):
+                calls.run_account(self.root, "profiled", ["reader"], 10, "wrong", "xl", base)
+            self.assertFalse(stores[-1].parent.exists())
+        self.assertEqual(len(set(stores)), 2)
+        self.assertNotIn("XACME_STORE_ROOT", base)
+
     def test_runtime_object_names_are_unique(self):
         selected = calls.sources()
         self.assertEqual(selected.count(calls.RESIDENT), 1)

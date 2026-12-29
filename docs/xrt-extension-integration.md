@@ -10702,3 +10702,11 @@ Windows 在 926 版原生文件上加载新的绑定。1 个教学程序和 4 �
 从 [Windows 926 试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xlang-xrt25-windows-x64-926.zip) 解压后，对 25 个包的 926 个程序逐一执行 JIT、静态编译和独立运行。1,852 次运行均与预期输出一致，未复用先前的程序。编译输入和 926 个不同的程序摘要均已核对，每例完成即回收编译文件。另有 12 份辅助源码不单独运行。
 
 与 901 第二版的完整记录相比，本次多覆盖 25 个程序，原有程序中 0 个更新了预期输出。本轮包括模型流式错误分类和快照按位置读取。见[完整运行回执](../dev/release-materials/provenance/xrt-runs926-windows-20261230.json)。
+
+## 2026-12-30 XACME 账户读取与常驻组件调用核对
+
+Windows 926 版的 XACME 现有 9 个教学程序已全部纳入调用计数。另运行 8 个测试，包括本机模拟 CA 和 DNS 的签发流程。逐程序对照普通独立运行和计数版输出，复核 246 项文件摘要。回收构建目录后用保留的计数文件独立重读，17 组计数全部一致。42 项工具测试通过。
+
+[读取账户](../lib/bindings/xacme/examples/read_account.xl)分别通过 JIT、独立运行和计数版。三次使用各自的临时存储。准备账户的进程没有开启计数，读取时只记录到 1 次 `xrtAcmeStoreLoadAccount`，没有写入。成功和失败都会清理存储。
+
+43 个原生函数中观察到 42 个，包括上游内部调用。唯一未命中的是 `xrtAcmeClientIssue`。语言层 `Client.Issue` 直接走 `xrtAcmeClientIssueEx`，备用证书链选项为假，与上游简写函数的转发参数相同。常驻计数与动态库计数分开保存。见[测量记录](../dev/release-materials/provenance/xrt-acme926-profile-20261230.json)。

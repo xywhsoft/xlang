@@ -15,10 +15,12 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from check_xacme import ROOT, SOURCE_PACKAGE, native_sources
 from check_xacme_offline import CASES, verify_package
 from check_xrt_calls import collect_hits
+from check_xrt_sample_runs import account_fixture
 from check_xrt_examples import stage_toolchain
 from check_xrt_package_inputs import digest, member, read
 from stage_xrt_distribution import save
@@ -44,9 +46,11 @@ value_admission value_copy_collections value_equal value_index_read value_index_
 value_object_fields value_text
 """.split()
 FLOW = "test/flow.xl"
+READ_ACCOUNT = "examples/read_account.xl"
 DNS = ROOT / "test/cases/xlir_xacme_mock_dns.c"
 PROGRAMS = {
     **CASES,
+    READ_ACCOUNT: "Account PEM bytes:  8",
     "test/basic.xl": "xacme basic: registry\nxacme basic: builtin\nxacme basic: callback\nxacme basic ok",
     "test/provenance.xl": "xacme optional provenance and genuine IO failure ok",
     "test/retirement.xl": "xacme globals ready for retirement",
@@ -167,6 +171,19 @@ def run_flow(server, folder, tag, args, timeout, expected, base):
             process.stdout.close()
 
 
+def run_account(folder, tag, args, timeout, expected, xl, base):
+    """Seed a private sample store before enabling counters for the reader."""
+    with TemporaryDirectory(prefix="account-", dir=folder) as scratch:
+        work = Path(scratch)
+
+        def prepare(cmd, cwd, env):
+            command(work, "setup", cmd, timeout, cwd=cwd, env=env)
+
+        local = account_fixture(work, xl, prepare, environment())
+        command(folder, tag, args, timeout, env=base | local)
+        output(folder / tag, expected)
+
+
 def build_program(relative, expected, xl, package, sdk, objects, folder, timeout, server):
     folder.mkdir(parents=True)
     src = member(SOURCE_PACKAGE if relative.startswith("test/") else package, relative)
@@ -183,6 +200,9 @@ def build_program(relative, expected, xl, package, sdk, objects, folder, timeout
         sidecar = folder / "dns.o"
         command(folder, "dns", [*compiler_flags(sdk), "-c", DNS, "-o", sidecar], timeout)
         objects = [sidecar, *objects]
+    elif relative == READ_ACCOUNT:
+        run_account(folder, "jit", [xl, "run", src], timeout, expected, xl, environment())
+        run_account(folder, "normal", [normal], timeout, expected, xl, environment())
     else:
         command(folder, "normal", [normal], timeout,
                 env=environment() | {"XACME_LANGUAGE_ROOT": str(folder / "normal-store")})
@@ -199,6 +219,8 @@ def build_program(relative, expected, xl, package, sdk, objects, folder, timeout
                            "GCOV_PREFIX": str(raw), "GCOV_PREFIX_STRIP": "100", "GCOV_EXIT_AT_ERROR": "1"}
     if relative == FLOW:
         run_flow(server, folder, "profiled", [profiled], timeout, expected, env)
+    elif relative == READ_ACCOUNT:
+        run_account(folder, "profiled", [profiled], timeout, expected, xl, env)
     else:
         command(folder, "profiled", [profiled], timeout, env=env)
         output(folder / "profiled", expected)
@@ -225,7 +247,8 @@ def inputs(xl, sdk, server):
     paths.update(SOURCE_PACKAGE / k for k in programs)
     paths.update([ROOT / "src/api/xl_foreign_error.c", Path(__file__).resolve(),
                   ROOT / "tools/check_xacme.py", ROOT / "tools/check_xacme_offline.py",
-                  ROOT / "tools/check_xrt_calls.py", ROOT / "tools/xrt_gcov.py"])
+                  ROOT / "tools/check_xrt_calls.py", ROOT / "tools/check_xrt_sample_runs.py",
+                  ROOT / "tools/xrt_gcov.py"])
     for name in ("src/runtime", "src/api", "src/common", "lib/xruntime", "lib/bindings/xacme"):
         paths.update(p for p in (ROOT / name).rglob("*") if p.suffix in (".h", ".inc", ".c", ".xl"))
     return dict(toolchain=toolchain_inputs(xl, sdk),
@@ -280,9 +303,11 @@ def replay(out, original, timeout):
         generated = generated_source(runtime, (folder / "build.out").read_text(encoding="utf8"),
                                      (folder / "build.err").read_text(encoding="utf8"))
         artifacts.update([generated, folder / "module.o", folder / "raw/xl6_xacme.gcda"])
-        if key == FLOW:
+        if key in (FLOW, READ_ACCOUNT):
             output(folder / "jit", expected)
-            artifacts.update([folder / "dns.o", folder / "jit.out", folder / "jit.err"])
+            artifacts.update([folder / "jit.out", folder / "jit.err"])
+        if key == FLOW:
+            artifacts.add(folder / "dns.o")
         for mode in ("normal", "profiled"):
             output(folder / mode, expected)
             artifacts.update([folder / (mode + ext) for ext in (suffix, ".out", ".err")])

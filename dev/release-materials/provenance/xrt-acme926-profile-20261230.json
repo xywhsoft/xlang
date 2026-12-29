@@ -1,0 +1,50 @@
+{
+  "platform": "win_x64",
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "trial": "xrt-trial926-windows-20261230.json",
+  "toolchain": {
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217"
+  },
+  "tests": 42,
+  "scope": "Offline plus loopback generated C relinked with a profiled resident XACME. Includes internal calls.",
+  "examples": 9,
+  "contracts": 8,
+  "profiled": 17,
+  "declared": 43,
+  "observed": 42,
+  "zero": [
+    "xrtAcmeClientIssue"
+  ],
+  "issuedWithOptions": 2,
+  "account": {
+    "xrtAcmeStoreLoadAccount": 1
+  },
+  "priorCaseDeltas": [],
+  "verifiedArtifacts": 246,
+  "replayedCounters": 17,
+  "inputs": "fbeffe471cec0c44329917a0a1d145b9709c10ab386fd46f73c3cc8b52231f05",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "resident1216/mock.py": "ab69d548b5bf994e3ec918f8fc2cb9e189c1e9ddd6aff35c14fcc11f90e5bb3a",
+    "resident1216/acme3.log": "4d6f6a1d5c45521df74cb5149c061d30179549ae052b7c9423a9e48183fcdfcd",
+    "resident1216/account.py": "32925e4366558316ebb494c1bedec61de28aa83387ad16661da2233cae8aceae",
+    "resident1216/acme4.log": "03fa315eb0d989581ef93fa87227b9187600a13e97d7b54527213a02517ab268",
+    "resident1216/recount.py": "0ef7d5471c5efb666fde797c806b2897a80e69f7971176cec4635c0988fd187c",
+    "resident1216/read4.log": "ff26f9062ff856973a90d2072252d4947d8b0b0249d996998189841c9b8c9084",
+    "resident1216/tests-combined.log": "009de3957c9245b343e2fd7fde2fc251354634835af2f7e7fc0b154947d08c71",
+    "resident1216/acme3/counters.zip": "98720fb8f0d1886de29168f175a5c96eb06eb3648b0c7ae61a872ad73b34f467",
+    "resident1216/acme3/inputs.json": "2064793879acb2639b721c4b21f8763e98124d06e4c4f55a8d53ec35717f772a",
+    "resident1216/acme3/report.json": "4a7142439035367c96ffb510c22b2e5693817434485e2586e6bc28d4257a2d60",
+    "resident1216/acme3/tests.log": "c32e17bc81a09595f6241d6d0587ce9a55bf42b8b23aac5afa1042752b6db29f",
+    "resident1216/acme4/counters.zip": "c0394fddc51ca7a774e1d29e3859ae4dd5d5656ccfc4f80bcdc93a46660b691f",
+    "resident1216/acme4/inputs.json": "fbeffe471cec0c44329917a0a1d145b9709c10ab386fd46f73c3cc8b52231f05",
+    "resident1216/acme4/report.json": "09ee868eee235d69c74d9f26275af7cc59b6c92bef07b90895a01d4f06f872d2",
+    "resident1216/acme4/tests.log": "f6d34887cc5eb33b78c9999a328d8e3e2141f8675de6cc36b6a44254ba04c320"
+  },
+  "sourceSha256": {
+    "tools/check_xacme_calls.py": "86f4024bb3981b38d209b2b231c7c029497d4e03d0b5ec0ad150aa45a1a10d01",
+    "tools/test_check_xacme_calls.py": "a9b1456d904dc4d7a53700564552db06f7e54a2f778fd0891a482e18817f5c59"
+  }
+}
