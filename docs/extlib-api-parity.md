@@ -852,6 +852,12 @@ Windows 使用 MariaDB Connector/C 3.4.11，Linux 使用 3.4.9。首次 Linux �
 
 Windows 使用 libpq 18.7，Linux 使用 libpq 18.6，两端分别连接隔离的 PostgreSQL 18.6 服务。Linux 在无网卡的 QEMU 虚拟机内运行，额外验证了 glibc 分配失败。OAuth 使用测试验证器，未接入外部身份提供商或 GSS 服务。
 
+## 2026-12-29 第三十九批本地候选包
+
+[第三十九批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261229-39.json)对应 Windows 1,168 项、Linux 1,166 项。ImGui 更新到 2.36.0，另外 14 个库与第三十八批逐文件相同。每端包含 401 个范例和 416 个有效本地链接。两次组装的同平台 ZIP、文件索引和验收清单逐字节一致。归档保存在 `E:/xlang-ext15-20261221/candidates-20261229-39/`，用于比对的第二份构建目录已删除。
+
+Windows 合并目录的 401 个范例均通过静态检查。15 个库共 229 个离线范例通过 JIT 和独立 AOT。运行后再次校验了归档。Linux 合并包采用逐库验收结果。USB 范例中 Windows 的 7 个和 Linux 的 6 个只通过模拟设备测试，存储查询另在 Linux 上用只读 QEMU 存储验证，Windows 只验证了无设备时安全退出。未验收实体硬件，未替换安装目录或对外发布。
+
 ## 2026-12-28 第三十八批本地候选包
 
 [第三十八批归档记录](../dev/release-materials/provenance/extlib-api-parity-candidates-20261228-38.json)对应 Windows 1,139 项、Linux 1,137 项。GLAD 更新到 2.15.0，另外 14 个库与第三十七批逐文件相同。每端包含 392 个范例和 407 个有效本地链接。两次组装的同平台 ZIP、文件索引和验收清单逐字节一致。归档保存在 `E:/xlang-ext15-20261221/candidates-20261228-38/`。
