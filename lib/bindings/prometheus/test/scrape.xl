@@ -18,7 +18,12 @@ func main(...) as int
     auto size = registry.summary("xl_payload_bytes", "Payload size.")
     size.observe(42.0)
     size.observe(8.0)
-    assert registry.seriesCount() == 11
+    auto payload = registry.summary("xl_recent_bytes", "Payload size by operation.", ["operation"], [0.0, 0.5, 0.75, 1.0], 4)
+    auto load = payload.labels(["load"])
+    for value in [100.0, 4.0, 1.0, 2.0, 9.0]
+        load.observe(value)
+    end
+    assert registry.seriesCount() == 17
 
     auto server = prometheus.Exporter(registry)
     auto limited = prometheus.Exporter(registry, maxBytes=20)
@@ -36,6 +41,7 @@ func main(...) as int
                 accepted.inc(4.0)
                 temperature.set(3.5)
                 batch.observe(0.25)
+                load.observe(15.0)
                 updated = true
             end
             if server.serveOnce(200) == 200 then scraped = scraped + 1 end

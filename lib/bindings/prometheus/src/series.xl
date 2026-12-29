@@ -8,8 +8,9 @@ class Definition
     array<string> tokens = []
     bool active = true
     int cost = 1
+    int window = 0
 
-    create(string name, string help, string kind, array<string> labels, array<float> bounds)
+    create(string name, string help, string kind, array<string> labels, array<float> bounds, int window=1024)
         checkName(name, true)
         self.name = name
         self.help = escapeText(help, false)
@@ -34,7 +35,16 @@ class Definition
             self.tokens.push("+Inf")
             self.cost = self.tokens.length + 2
         elseif kind == "summary"
-            self.cost = 2
+            if window < 1 or window > 65536 then throw ValueError "Summary window must be in [1, 65536]" end
+            for i, probability in bounds
+                if not math.isFinite(probability) or probability < 0.0 or probability > 1.0 or (i > 0 and probability <= bounds[i - 1])
+                    throw ValueError "Summary quantiles must be strictly increasing probabilities"
+                end
+                self.bounds.push(probability)
+                self.tokens.push(number(probability))
+            end
+            if self.bounds.length > 0 then self.window = window end
+            self.cost = self.bounds.length + 2
         end
     end
 
@@ -49,17 +59,83 @@ class Definition
     end
 end
 
+func compareSamples(float left, float right) as int
+    if left < right then return -1 end
+    if left > right then return 1 end
+    return 0
+end
+
+// A ring preserves arrival order. Sort a separate snapshot only on the first
+// scrape after a change, shared by all quantiles of the same label set.
+class QuantileWindow
+    private int limit
+    private int cursor = 0
+    private array<float> recent = []
+    private array<float> ordered = []
+    private bool dirty = false
+
+    create(int limit)
+        self.limit = limit
+    end
+
+    func reset()
+        self.recent = []
+        self.ordered = []
+        self.cursor = 0
+        self.dirty = false
+    end
+
+    func record(float value)
+        if self.recent.length < self.limit
+            self.recent.push(value)
+        else
+            self.recent[self.cursor] = value
+            self.cursor = (self.cursor + 1) % self.limit
+        end
+        self.dirty = true
+    end
+
+    func at(float probability) as float
+        if not math.isFinite(probability) or probability < 0.0 or probability > 1.0
+            throw ValueError "Expected a finite probability in [0, 1]"
+        end
+        if self.recent.length == 0 then return float.parse("nan") end
+        if self.dirty
+            array<float> values = []
+            for value in self.recent
+                values.push(value)
+            end
+            array.sort(values, compareSamples)
+            self.ordered = values
+            self.dirty = false
+        end
+        float position = probability * float(self.ordered.length - 1)
+        int index = int(math.floor(position))
+        float fraction = position - float(index)
+        float a = self.ordered[index]
+        if fraction == 0.0 then return a end
+        float b = self.ordered[index + 1]
+        if a < 0.0 and b > 0.0 then return (1.0 - fraction) * a + fraction * b end
+        return a + (b - a) * fraction
+    end
+end
+
 export class Series
     private Definition spec
     private float total
     private float correction
     private int samples
     private array<int> bins = []
+    private QuantileWindow? recent
 
     create(Definition spec)
         self.spec = spec
-        for i in range(spec.tokens.length)
-            self.bins.push(0)
+        if spec.kind == "histogram"
+            for i in range(spec.tokens.length)
+                self.bins.push(0)
+            end
+        elseif spec.window > 0
+            self.recent = QuantileWindow(spec.window)
         end
     end
 
@@ -67,6 +143,8 @@ export class Series
         self.total = 0.0
         self.correction = 0.0
         self.samples = 0
+        auto recent = self.recent
+        if recent != null then recent.reset() end
         for i in range(self.bins.length)
             self.bins[i] = 0
         end
@@ -118,7 +196,11 @@ export class Series
         if self.samples == 9223372036854775807 then throw ValueError "Observation count overflow" end
         self.add(value)
         self.samples = self.samples + 1
-        if self.spec.kind == "summary" then return end
+        if self.spec.kind == "summary"
+            auto recent = self.recent
+            if recent != null then recent.record(value) end
+            return
+        end
         // Each observation updates only the first inclusive bucket. Accumulate on scrape.
         int low = 0
         int high = self.spec.bounds.length
@@ -131,6 +213,12 @@ export class Series
             end
         end
         self.bins[low] = self.bins[low] + 1
+    end
+
+    func quantile(float probability) as float
+        auto recent = self.recent
+        if recent == null then throw ValueError "Expected a summary with quantiles" end
+        return recent.at(probability)
     end
 
     func writeTo(Buffer out, string labels)
@@ -146,6 +234,13 @@ export class Series
             for i, token in self.spec.tokens
                 cumulative = cumulative + self.bins[i]
                 out.append(prefix + "le=\"" + token + "\"} " + string(cumulative) + "\n")
+            end
+        elseif self.spec.window > 0
+            string prefix = name + "{"
+            if labels != "" then prefix = prefix + labels + "," end
+            for i, token in self.spec.tokens
+                string sample = number(self.quantile(self.spec.bounds[i]))
+                out.append(prefix + "quantile=\"" + token + "\"} " + sample + "\n")
             end
         end
         out.append(decorated(name + "_sum", labels) + " " + number(self.value()) + "\n")

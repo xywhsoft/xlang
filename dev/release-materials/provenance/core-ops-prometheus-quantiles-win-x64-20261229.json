@@ -1,0 +1,165 @@
+{
+  "name": "prometheus",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/metrics.xl": "af63717a4bba05dfa406e6eb6f08902db74bb2d4e7420419d628713311221494",
+    "examples/recent.xl": "b850d433c51bd0027733e697b04fbfa5a9738739b9ee63b9942added2c8e1652",
+    "README.md": "096c03cf9e74fc65d49025d015413026f8255315c547252ee2f86ee1054b1dfa",
+    "src/exporter.xl": "c6759b737a0ab72b3feac54d28909514a1e37a67f792ecfa45e41f1b2c798e48",
+    "src/format.xl": "d846f10f99e4cad53823cc881289d4187fec3e8aeea84a05ce1eac1a79db372b",
+    "src/registry.xl": "0537ffffd4fc275220e4e5d278270c09f038bb83ae9269075296650e37aecfa0",
+    "src/series.xl": "aeba6a1179adaeed753bcac77a964d5d00f5021151f5db596ee76f1b0cbb1231",
+    "test/errors.xl": "008901f1d1e650a3fa71c8d842bf0c4ef7ed2f5aaa29e1eec79a1d01dd96b6cc",
+    "test/legacy.xl": "4ffacb9b2799e63aac31b5c6edc53c3e28ec70afd5705711d0a432893aed6622",
+    "test/quantiles.xl": "a90180bfe4929d7957f3f32ecb1168d4eca72574aed6734d2974723a934e508d",
+    "test/registry.xl": "df497d4efbceea80bd74dc269088363978961a52574e593e5d5606ec40a78243",
+    "test/scale.xl": "8c1371541b09ea5d27eca05099aa4db6de31ba79bd1187c7b480e5b5c0fd4ce9",
+    "test/scrape.xl": "2a4567cabf021423246b51bc802256f2e645f3c43990ee7f257b3d6211f8b3da",
+    "test/transport.xl": "30cf56adf458af6a6517ca22185f1a22f8ea6824a7f73f46f9f5f83dcd6823e9",
+    "xlang.package.json": "98214a42519cb6b654ca6facbae8752cf90bd2a3c561897326e692066e80a16a"
+  },
+  "tests": [
+    {
+      "source": "extlib_prometheus.xl",
+      "sha256": "17e85c532333a21fcc54f9869cae4e704c3e4333f143ce6a6794374e3503645a"
+    },
+    {
+      "source": "metrics.xl",
+      "sha256": "af63717a4bba05dfa406e6eb6f08902db74bb2d4e7420419d628713311221494"
+    },
+    {
+      "source": "recent.xl",
+      "sha256": "b850d433c51bd0027733e697b04fbfa5a9738739b9ee63b9942added2c8e1652"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "008901f1d1e650a3fa71c8d842bf0c4ef7ed2f5aaa29e1eec79a1d01dd96b6cc"
+    },
+    {
+      "source": "legacy.xl",
+      "sha256": "4ffacb9b2799e63aac31b5c6edc53c3e28ec70afd5705711d0a432893aed6622"
+    },
+    {
+      "source": "quantiles.xl",
+      "sha256": "a90180bfe4929d7957f3f32ecb1168d4eca72574aed6734d2974723a934e508d"
+    },
+    {
+      "source": "registry.xl",
+      "sha256": "df497d4efbceea80bd74dc269088363978961a52574e593e5d5606ec40a78243"
+    },
+    {
+      "source": "scale.xl",
+      "sha256": "8c1371541b09ea5d27eca05099aa4db6de31ba79bd1187c7b480e5b5c0fd4ce9"
+    },
+    {
+      "source": "scrape.xl",
+      "sha256": "2a4567cabf021423246b51bc802256f2e645f3c43990ee7f257b3d6211f8b3da"
+    },
+    {
+      "source": "transport.xl",
+      "sha256": "30cf56adf458af6a6517ca22185f1a22f8ea6824a7f73f46f9f5f83dcd6823e9"
+    },
+    {
+      "source": "01_format_metric_samples.xl",
+      "sha256": "5adc5dae0d969e48432e0d471d536a220562519e4a3bfb4b7dbfb0f5437ae7c7"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-prometheus-_n8kemds/prometheus-win_x64-89fzrdp2/prometheus-win_x64.zip",
+  "archiveSha256": "16c571f787b4ceeb88534605eba8ba9286153ea8b2f8e61d60fc5d275bb92585",
+  "reference": {
+    "client": "prometheus_client-0.22.1-py3-none-any.whl",
+    "sha256": "cca895342e308174341b2cbf99a56bef291fbc0ef7b9e5412a0f26d653ba7094",
+    "promQL": false,
+    "promtool": false,
+    "scrapes": [
+      {
+        "mode": "jit",
+        "metricsSha256": "8c7647c0f4a4ea15e14e248c9167be2c0558599b29da4b581f749cd00b3377f6",
+        "before": {
+          "samples": 17,
+          "median": 3,
+          "upperQuartile": 5.25,
+          "sum": 116,
+          "count": 5
+        },
+        "after": {
+          "samples": 17,
+          "median": 5.5,
+          "upperQuartile": 10.5,
+          "sum": 131,
+          "count": 6
+        }
+      },
+      {
+        "mode": "aot",
+        "metricsSha256": "8c7647c0f4a4ea15e14e248c9167be2c0558599b29da4b581f749cd00b3377f6",
+        "before": {
+          "samples": 17,
+          "median": 3,
+          "upperQuartile": 5.25,
+          "sum": 116,
+          "count": 5
+        },
+        "after": {
+          "samples": 17,
+          "median": 5.5,
+          "upperQuartile": 10.5,
+          "sum": 131,
+          "count": 6
+        }
+      }
+    ],
+    "scale": {
+      "jit": {
+        "series": 10000,
+        "updates": 30000,
+        "sha256": "4fc82806a33531604a0b16af7b36561040924e443f6c1a073d5c080df9267490"
+      },
+      "aot": {
+        "series": 10000,
+        "updates": 30000,
+        "sha256": "4fc82806a33531604a0b16af7b36561040924e443f6c1a073d5c080df9267490"
+      }
+    },
+    "quantiles": {
+      "jit": {
+        "observations": 257,
+        "quantilesChecked": 1285,
+        "window": 31,
+        "sha256": "d1cb13ad987209e70f767e03f6500de8beafa3d9cf73adf7e5feb7931fab228f"
+      },
+      "aot": {
+        "observations": 257,
+        "quantilesChecked": 1285,
+        "window": 31,
+        "sha256": "d1cb13ad987209e70f767e03f6500de8beafa3d9cf73adf7e5feb7931fab228f"
+      }
+    }
+  },
+  "builders": {
+    "check_prometheus_extlib.py": "fed150d544945f05372af02845847d7d9f8727c1de430f839fe14d0a6a5352eb",
+    "check_ml_extlibs.py": "cd4e748182d3916729761f4b033768304e4c0c7e0dda54b418ac7a07054972b3"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "direct HTTP scrapes with the Python Prometheus client before and after eviction",
+    "GET, HEAD, 404, 405, 503, label escaping and collisions, series limits, sum and bucket edges",
+    "257 count windows vs Python quartiles, median and cumulative sum/count before and after eviction",
+    "10000 distinct labeled counters, two lookups and three updates per series",
+    "byte-identical source archive in another directory",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-prometheus-_n8kemds/prometheus-win_x64-repeat-3u4ii_lp/prometheus-win_x64.zip",
+    "archiveSha256": "16c571f787b4ceeb88534605eba8ba9286153ea8b2f8e61d60fc5d275bb92585"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/16c571f787b4ceeb88534605eba8ba9286153ea8b2f8e61d60fc5d275bb92585.zip"
+}

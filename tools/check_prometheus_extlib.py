@@ -1,15 +1,18 @@
 """Verify the pure xlang registry with promtool and a real loopback Prometheus scrape."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import http.client
 import json
 import math
+import os
 from pathlib import Path
 import platform
 import re
 import shutil
+import statistics
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
@@ -63,6 +66,13 @@ def reference(work, fetch):
     return tools
 
 
+def reference_environment():
+    # Bound the reference tools' parallelism on shared Windows build hosts.
+    env = os.environ.copy()
+    env.setdefault("GOMAXPROCS", "2")
+    return env
+
+
 @contextmanager
 def prometheus_server(server, work):
     # Start the reference service before the exporter. Target discovery is local to this run.
@@ -76,10 +86,10 @@ def prometheus_server(server, work):
     args = [server, "--config.file=prometheus.yml", "--web.listen-address=127.0.0.1:0",
             "--storage.tsdb.path=data", "--storage.tsdb.retention.time=1h"]
     with log.open("wb") as output:
-        process = subprocess.Popen(args, cwd=work, stdout=output, stderr=subprocess.STDOUT,
+        process = subprocess.Popen(args, cwd=work, stdout=output, stderr=subprocess.STDOUT, env=reference_environment(),
                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
-            until = time.monotonic() + 420
+            until = time.monotonic() + 1200
             while time.monotonic() < until and process.poll() is None:
                 text = log.read_text(encoding="utf-8", errors="replace")
                 match = re.search(r'address=127\.0\.0\.1:([1-9][0-9]*)', text)
@@ -91,7 +101,11 @@ def prometheus_server(server, work):
                     yield port
                     return
                 time.sleep(0.2)
-            raise RuntimeError(f"Check Prometheus startup log: {log}")
+            # The temporary directory is removed on failure, so include the
+            # useful log tail directly in the diagnostic.
+            detail = log.read_text(encoding="utf-8", errors="replace")[-1500:]
+            status = "startup timeout" if process.poll() is None else f"exit {process.returncode}"
+            raise RuntimeError(f"Prometheus {status}: {detail or 'no log output'}")
         finally:
             if process.poll() is None:
                 process.terminate()
@@ -127,10 +141,62 @@ def query(port, expression):
     return response["data"]["result"]
 
 
-def snapshot(port, mode, changed):
-    scope = 'job="xlang",mode="' + mode + '"'
-    expected = {
-        ("up",): 1,
+CLIENT_WHEEL = "prometheus_client-0.22.1-py3-none-any.whl"
+CLIENT_DIGEST = "cca895342e308174341b2cbf99a56bef291fbc0ef7b9e5412a0f26d653ba7094"
+
+
+def python_reader(path):
+    if sha(path) != CLIENT_DIGEST:
+        raise ValueError(f"Unexpected Python client: {path}")
+    sys.path.insert(0, str(path))
+    try:
+        from prometheus_client import parser
+        if not Path(parser.__file__).is_relative_to(path):
+            raise ValueError("Unverified client already imported")
+        return parser.text_string_to_metric_families
+    finally:
+        sys.path.pop(0)
+
+
+def client_snapshot(target, reader, changed):
+    """Query the actual exporter directly, with no server or PromQL claims."""
+    expected = expected_samples(changed)
+    until = time.monotonic() + 65
+    while time.monotonic() < until:
+        code, headers, data = http_get(target)
+        if code != 200 or int(headers["Content-Length"]) != len(data):
+            raise ValueError("Unexpected metrics response")
+        observed = {}
+        for family in reader(data.decode("utf-8")):
+            for sample in family.samples:
+                metric = sample.labels
+                if set(metric) - {"queue", "result", "operation", "le", "quantile"}:
+                    raise ValueError(f"Unexpected labels: {metric}")
+                key = sample_key(sample.name, metric)
+                if key in observed:
+                    raise ValueError(f"Duplicate series: {key}")
+                observed[key] = sample.value
+        if observed == expected:
+            return {"samples": len(observed), "median": observed["xl_recent_bytes", "load", 0.5],
+                    "upperQuartile": observed["xl_recent_bytes", "load", 0.75],
+                    "sum": observed["xl_recent_bytes_sum", "load"],
+                    "count": observed["xl_recent_bytes_count", "load"]}
+        time.sleep(0.25)
+    raise ValueError(f"Unexpected Python client readings: {observed!r}")
+
+
+def sample_key(name, labels):
+    key = (name,) + tuple(labels[k] for k in ("queue", "result", "operation") if k in labels)
+    if "quantile" in labels:
+        key += (float(labels["quantile"]),)
+    if "le" in labels:
+        le = labels["le"]
+        key += ("+Inf" if le == "+Inf" else float(le),)
+    return key
+
+
+def expected_samples(changed):
+    return {
         ("xl_jobs_total", "茶\"\\\n台", "ok"): 9 if changed else 5,
         ("xl_jobs_total", "other", "failed"): 2,
         ("xl_temperature_celsius",): 3.5 if changed else -1.125,
@@ -142,16 +208,25 @@ def snapshot(port, mode, changed):
         ("xl_latency_seconds_sum", "load"): 3.1 if changed else 2.85,
         ("xl_payload_bytes_count",): 2,
         ("xl_payload_bytes_sum",): 50,
+        ("xl_recent_bytes", "load", 0.0): 1,
+        ("xl_recent_bytes", "load", 0.5): 5.5 if changed else 3,
+        ("xl_recent_bytes", "load", 0.75): 10.5 if changed else 5.25,
+        ("xl_recent_bytes", "load", 1.0): 15 if changed else 9,
+        ("xl_recent_bytes_count", "load"): 6 if changed else 5,
+        ("xl_recent_bytes_sum", "load"): 131 if changed else 116,
     }
+
+
+def snapshot(port, mode, changed):
+    scope = 'job="xlang",mode="' + mode + '"'
+    expected = expected_samples(changed)
+    expected[("up",)] = 1
     until = time.monotonic() + 65
     while time.monotonic() < until:
         observed = {}
         for item in query(port, '{' + scope + ',__name__=~"xl_.*|up"}'):
             metric = item["metric"]
-            key = (metric["__name__"],) + tuple(metric[k] for k in ("queue", "result", "operation") if k in metric)
-            if "le" in metric:
-                le = metric["le"]
-                key += ("+Inf" if le == "+Inf" else float(le),)
+            key = sample_key(metric["__name__"], metric)
             if key in observed:
                 raise ValueError(f"Duplicate series: {key}")
             observed[key] = float(item["value"][1])
@@ -162,9 +237,11 @@ def snapshot(port, mode, changed):
         raise ValueError(f"Unexpected Prometheus samples: {observed!r}")
     totals = {}
     for expression, want in (("sum(xl_jobs_total)", 11 if changed else 7),
+                             ('xl_recent_bytes{quantile="0.5"}', 5.5 if changed else 3),
                              ("histogram_quantile(0.5,xl_latency_seconds_bucket)", 0.2125 if changed else 0.25)):
         selection = expression.replace("xl_jobs_total", "xl_jobs_total{" + scope + "}")
         selection = selection.replace("xl_latency_seconds_bucket", "xl_latency_seconds_bucket{" + scope + "}")
+        selection = selection.replace("xl_recent_bytes{", "xl_recent_bytes{" + scope + ",")
         row, = query(port, selection)
         value = float(row["value"][1])
         if not math.isclose(value, want, rel_tol=1e-12):
@@ -173,7 +250,7 @@ def snapshot(port, mode, changed):
     return {"samplesIncludingUp": len(observed), "queries": totals}
 
 
-def scrape(folder, port, work):
+def scrape(folder, port, work, reader):
     ready = folder / "ports"
     until = time.monotonic() + 120
     while not ready.exists():
@@ -196,6 +273,11 @@ def scrape(folder, port, work):
             raise ValueError("Unexpected HEAD response")
         if http_get(target, path="/other")[0] != 404 or http_get(target, "POST")[0] != 405:
             raise ValueError("Did not reject an unsupported request")
+        if reader is not None:
+            first = client_snapshot(target, reader, False)
+            (folder / "update").touch()
+            second = client_snapshot(target, reader, True)
+            return {"mode": folder.name, "metricsSha256": sha(dump), "before": first, "after": second}
         set_target(work, [{"targets": [f"127.0.0.1:{target}"], "labels": {"mode": folder.name}}])
         first = snapshot(port, folder.name, False)
         (folder / "update").touch()
@@ -203,7 +285,8 @@ def scrape(folder, port, work):
         return {"mode": folder.name, "metricsSha256": sha(dump), "before": first, "after": second}
     finally:
         (folder / "stop").touch()
-        set_target(work, [])
+        if reader is None:
+            set_target(work, [])
 
 
 def check_scale(path):
@@ -214,25 +297,52 @@ def check_scale(path):
     return {"series": len(expected), "updates": 30000, "sha256": sha(path)}
 
 
-def exercise(work, package, server, tool):
+def check_windows(path):
+    """Read every scrape, including a partial window and repeated wraparound."""
+    lines = iter(path.read_text(encoding="utf-8").splitlines())
+    values = []
+    for i in range(257):
+        values.append((i * 127 + 11) % 233)
+        window = values[-31:]
+        if next(lines) != "# HELP response_bytes Response size." or next(lines) != "# TYPE response_bytes summary":
+            raise ValueError("Missing summary metadata")
+        quartiles = statistics.quantiles(window, n=4, method="inclusive") if i else window * 3
+        wanted = [min(window), *quartiles, max(window)]
+        for j, value in enumerate(wanted):
+            match = re.fullmatch(r'response_bytes\{quantile="([^"]+)"} (\S+)', next(lines))
+            if not match or float(match[1]) != j / 4 or float(match[2]) != value:
+                raise ValueError(f"Wrong summary quantile at observation {i + 1}, quartile {j}")
+        if next(lines) != f"response_bytes_sum {sum(values)}" or next(lines) != f"response_bytes_count {i + 1}":
+            raise ValueError("Count or sum expired with the window")
+    if next(lines, None) is not None:
+        raise ValueError("Unexpected summary rows")
+    return {"observations": len(values), "quantilesChecked": 5 * len(values), "window": 31, "sha256": sha(path)}
+
+
+def exercise(work, package, server, tool, reader):
     jobs = []
     dumps = []
     large = {}
+    windows = {}
 
     def prepare(case, script):
         def start(mode):
             folder = case / mode
             folder.mkdir()
+            if script.name == "recent.xl":
+                windows[mode] = folder / "recent.prom"
+                return [str(windows[mode])]
             if script.name == "scale.xl":
                 large[mode] = folder / "large.prom"
                 return [str(large[mode])]
             dumps.append(folder / "metrics.prom")
-            jobs.append(pool.submit(scrape, folder, port, work))
+            jobs.append(pool.submit(scrape, folder, port, work, reader))
             return [str(folder)]
 
-        return start if script.name in ("scrape.xl", "scale.xl") else []
+        return start if script.name in ("scrape.xl", "scale.xl", "recent.xl") else []
 
-    with prometheus_server(server, work) as port, ThreadPoolExecutor(max_workers=1) as pool:
+    service = prometheus_server(server, work) if server else nullcontext()
+    with service as port, ThreadPoolExecutor(max_workers=1) as pool:
         try:
             tests = verify(package, None, work, prepare=prepare)
         finally:
@@ -241,13 +351,17 @@ def exercise(work, package, server, tool):
         raise ValueError("Missing live tests or scale fixtures")
     if snapshots[0]["metricsSha256"] != snapshots[1]["metricsSha256"]:
         raise ValueError("JIT and AOT metrics differ")
-    # The two responses are byte-identical. Lint the actual HTTP body once.
-    check = subprocess.run([tool, "check", "metrics"], cwd=work, input=dumps[0].read_bytes(),
-                           capture_output=True, timeout=420)
-    if check.returncode:
-        raise ValueError(check.stderr.decode("utf-8", "replace"))
+    if tool is not None:
+        # The two responses are byte-identical. Lint the actual HTTP body once.
+        check = subprocess.run([tool, "check", "metrics"], cwd=work, input=dumps[0].read_bytes(),
+                               capture_output=True, timeout=1200, env=reference_environment())
+        if check.returncode:
+            raise ValueError(check.stderr.decode("utf-8", "replace"))
     scale = {mode: check_scale(path) for mode, path in large.items()}
-    return tests, snapshots, scale
+    quantiles = {mode: check_windows(windows[mode]) for mode in ("jit", "aot")}
+    if quantiles["jit"] != quantiles["aot"]:
+        raise ValueError("Window summaries differ between runtimes")
+    return tests, snapshots, scale, quantiles
 
 
 def main():
@@ -265,19 +379,32 @@ def main():
     work = Path(tempfile.mkdtemp(prefix=f"prometheus-{PLATFORM}-", dir=base))
     print(work, flush=True)
     compiler, sources = compiler_identity(), tree(BINDING)
-    server, tool = reference(work, args.fetch)
+    # The isolated package store copies only explicitly supplied --input files.
+    # Never switch readers because a service check failed.
+    wheel = base / "downloads" / CLIENT_WHEEL
+    if wheel.is_file() and not args.fetch and not (base / "downloads" / FILENAME).exists():
+        reader = python_reader(wheel)
+        server = tool = None
+        print("Using the supplied Python client for direct HTTP scrapes (no PromQL)", flush=True)
+        inputs = {"client": CLIENT_WHEEL, "sha256": CLIENT_DIGEST, "promQL": False, "promtool": False}
+        checks = ["direct HTTP scrapes with the Python Prometheus client before and after eviction"]
+    else:
+        reader = None
+        server, tool = reference(work, args.fetch)
+        inputs = {"version": VERSION, "url": URL, "distributionSha256": DIGEST, "promQL": True,
+                  "prometheusSha256": sha(server), "promtoolSha256": sha(tool)}
+        checks = ["promtool check metrics", "real Prometheus scrapes and PromQL queries"]
     archive, package = build(work)
-    tests, snapshots, scale = exercise(work, package, server, tool)
+    tests, snapshots, scale, quantiles = exercise(work, package, server, tool, reader)
     report = {
         "name": "prometheus", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
-        "reference": {"version": VERSION, "url": URL, "distributionSha256": DIGEST,
-                      "prometheusSha256": sha(server), "promtoolSha256": sha(tool),
-                      "scrapes": snapshots, "scale": scale},
+        "reference": {**inputs, "scrapes": snapshots, "scale": scale, "quantiles": quantiles},
         "builders": {name: sha(ROOT / "tools" / name)
                      for name in ("check_prometheus_extlib.py", "check_ml_extlibs.py")},
-        "checks": ["check", "JIT", "AOT", "promtool check metrics", "real Prometheus scrapes and PromQL queries",
+        "checks": ["check", "JIT", "AOT", *checks,
                    "GET, HEAD, 404, 405, 503, label escaping and collisions, series limits, sum and bucket edges",
+                   "257 count windows vs Python quartiles, median and cumulative sum/count before and after eviction",
                    "10000 distinct labeled counters, two lookups and three updates per series"],
     }
     if args.verify_rebuild:

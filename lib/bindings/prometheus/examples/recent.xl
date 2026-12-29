@@ -1,0 +1,20 @@
+import prometheus
+
+// 生产时直接抓取 registry.render()。传入路径时保留每批观测后的快照用于离线比较。
+func main(...) as int
+    auto registry = prometheus.Registry()
+    auto size = registry.summary("response_bytes", "Response size.", quantiles=[0.0, 0.25, 0.5, 0.75, 1.0], window=31)
+    auto snapshots = Buffer()
+    for i in range(257)
+        size.observe(float((i * 127 + 11) % 233))
+        if arg.length > 1
+            assert snapshots.append(registry.render())
+        end
+    end
+    if arg.length > 1
+        assert file.writeBytesAtomic(string(arg[1]), snapshots.toBytes())
+    else
+        println(registry.render())
+    end
+    return 0
+end

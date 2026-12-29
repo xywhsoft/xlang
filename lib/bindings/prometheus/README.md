@@ -1,4 +1,4 @@
-# prometheus 2.0.1
+# prometheus 2.1.0
 
 纯 xlang 指标库。应用用注册表保存观测值，通过内置的本机 HTTP 端点提供抓取，或把 `render()` 返回的文本交给自己的 HTTP 服务。运行应用不需要安装 Prometheus 或 Go。
 
@@ -29,7 +29,23 @@ end
 - `counter(name, help, labels=[])` 支持 `inc(amount=1.0)`，增量必须有限且非负。建议使用 `_total` 后缀。
 - `gauge(name, help, labels=[])` 支持 `set(value)`、`inc(amount=1.0)` 和 `dec(amount=1.0)`。`set` 可以输出 NaN、+Inf 和 -Inf。要在非有限值后继续累加，先设回有限值。
 - `histogram(name, help, bounds, labels=[])` 的上界须有限且严格递增。调用 `observe(value)` 记录有限值。恰好等于上界的值计入该桶。自动附加 +Inf 桶，导出累积的 `_bucket` 以及 `_sum` 和 `_count`。每次观测二分查找一个桶，抓取时才累加各桶。
-- `summary(name, help, labels=[])` 只记录观测值的总和与数量，使用 `observe(value)`。当前不计算分位数。可在 Prometheus 中用直方图和 `histogram_quantile` 查询分位数。
+- `summary(name, help, labels=[], quantiles=[], window=1024)` 使用 `observe(value)` 记录有限值。默认只记录总和和数量。指定分位数后，还会按照每组标签最近的观测值导出相应样本。
+
+## 最近 N 次观测的分位数
+
+```xl
+auto requests = registry.summary("recent_bytes", "Response size.", ["route"], [0.5, 0.95], 1000)
+auto reports = requests.labels(["reports"])
+for size in [160.0, 320.0, 180.0]
+    reports.observe(size)
+end
+assert reports.quantile(0.5) == 180.0
+```
+
+- `quantiles` 是严格递增的概率数组，范围为 0 到 1，分别在最左端和最右端得到最小值与最大值。可用 `Series.quantile(q)` 查询窗口内的任意概率。没有启用窗口的序列拒绝该操作。尚未收到观测值时分位数为 NaN。
+- `window` 为每组标签保留的样本数，取值 1 到 65536。窗口满后每次覆盖最早的一个样本。排序后在从零开始的 `q × (样本数 − 1)` 位置线性插值。窗口按观测次数推进，空闲期间不会过期。两次更新之间的多次抓取共享同一份排序结果。
+- `_sum` 和 `_count` 始终包含上一次重置后的全部观测，`reset()` 会同时清空窗口和累计值。跨实例合并分位数时建议使用直方图和 `histogram_quantile`，各实例的分位数不能直接取平均。
+- [可运行范例](examples/recent.xl)用 31 个响应大小计算五个分位数。每个启用窗口的序列保留一份环形缓冲区和一份排序副本，窗口更新为常数时间，更新后的首次查询需要排序。高基数标签应选取较小的窗口。
 
 ## 标签和容量
 
@@ -37,7 +53,7 @@ end
 
 指标名和标签名采用传统 ASCII 标识符，指标名还可包含冒号。标签不可使用双下划线前缀。直方图保留 `le`，摘要保留 `quantile`。注册时检查同名、派生名称冲突、重复标签和非法分桶。说明与标签值支持中文、换行及反斜杠，标签值还会转义双引号。拒绝 NUL 和回车。无效参数、操作或数值溢出抛出 ValueError。
 
-`Registry(maxSeries=10000)` 限制实际导出的样本数。`seriesCount()` 返回当前用量。每组标签的计数器或仪表占 1 条，摘要占 2 条，带 N 个有限上界的直方图占 N+3 条。超过上限时拒绝新序列，已有序列仍可更新。标签内容和说明的字节数需要由调用方控制，避免把每个请求 ID 当作标签。
+`Registry(maxSeries=10000)` 限制实际导出的样本数。`seriesCount()` 返回当前用量。每组标签的计数器或仪表占 1 条，导出 Q 个分位数的摘要占 Q+2 条，带 N 个有限上界的直方图占 N+3 条。超过上限时拒绝新序列，已有序列仍可更新。标签内容和说明的字节数需要由调用方控制，避免把每个请求 ID 当作标签。
 
 `family.remove(values)` 删除一组标签，`family.clear()` 清空该指标的序列，`registry.unregister(name)` 删除整个指标并释放派生名称。旧序列对象不再参与导出，重新加入时需再次取得序列。
 
@@ -53,4 +69,6 @@ end
 
 ## 复核
 
-仓库根目录运行 `python -B tools/check_prometheus_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild`。脚本校验[官方发行包](https://github.com/prometheus/prometheus/releases/tag/v3.13.7)摘要，仅在仓库外解压 Prometheus 和 promtool。实际服务在回环地址的临时端口抓取，分别核对更新前后的样本及 PromQL 聚合与分位数。另用独立脚本校验一万条带标签的计数器。脚本不安装候选包。Windows x64 为本轮验收平台，Linux 仍待实测。
+仓库根目录运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check prometheus --fetch`。脚本校验[官方发行包](https://github.com/prometheus/prometheus/releases/tag/v3.13.7)摘要，仅在仓库外解压 Prometheus 和 promtool。实际服务在回环地址的临时端口抓取，分别核对更新前后的样本及 PromQL 聚合与分位数。另用 Python 逐次校验 257 次更新后的 1285 个分位数、累计总和与计数，复查一万条带标签的计数器。已有缓存时用 `--input` 指定发行包完整路径可替换 `--fetch`。验证结束后自动清理验证目录。脚本不安装候选包。Windows x64 为本轮验收平台，Linux 仍待实测。
+
+也可显式提供 [Prometheus Python 客户端](https://pypi.org/project/prometheus-client/0.22.1/) 的 `prometheus_client-0.22.1-py3-none-any.whl` 进行独立 HTTP 验证。将完整路径作为唯一的 `--input` 参数，不加 `--fetch`。脚本核对客户端 SHA-256 后从该文件加载解析器，无需安装。它会抓取本机运行的 xlang 导出端，核对标签、所有指标、窗口更新、状态码和响应长度。该模式不运行 PromQL 或 promtool，验证记录明确注明采用的方式。默认的服务端检查失败时不会自动切换模式。

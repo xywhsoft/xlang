@@ -1,0 +1,78 @@
+import prometheus
+
+func reject(array<float> quantiles, int window=4)
+    auto registry = prometheus.Registry()
+    try
+        registry.summary("test_seconds", "test", quantiles=quantiles, window=window)
+        assert false, "invalid probabilities or window"
+    catch ValueError caught
+    end
+    assert registry.seriesCount() == 0
+end
+
+func main(...) as int
+    reject([-0.1])
+    reject([1.1])
+    reject([0.0, float.parse("nan")])
+    reject([0.25, 0.25])
+    reject([0.9, 0.1])
+    reject([0.5], 0)
+    reject([0.5], 65537)
+    array<float> qs = [0.0, 0.5, 0.75, 1.0]
+    auto registry = prometheus.Registry(12)
+    auto family = registry.summary("recent_bytes", "Summary.", ["job"], qs, 4)
+    qs[1] = 0.3
+    auto a = family.labels(["a"])
+    auto b = family.labels(["b"])
+    assert registry.seriesCount() == 12
+    try
+        family.labels(["c"])
+        assert false, "including quantiles exceeds capacity"
+    catch ValueError caught
+    end
+    assert registry.render().contains("recent_bytes{job=\"b\",quantile=\"0.5\"} NaN\n")
+    for n in [100.0, 4.0, 1.0, 2.0, 9.0]
+        a.observe(n)
+    end
+    assert a.count() == 5 and a.value() == 116.0
+    assert a.quantile(0.0) == 1.0 and a.quantile(1.0) == 9.0
+    assert a.quantile(0.5) == 3.0 and a.quantile(0.75) == 5.25
+    string before = registry.render()
+    assert before.contains("recent_bytes{job=\"a\",quantile=\"0.5\"} 3\n")
+    assert before == registry.render()
+    try
+        a.observe(math.inf)
+        assert false, "infinite observation"
+    catch ValueError caught
+    end
+    assert before == registry.render()
+    a.observe(15.0)
+    assert a.quantile(0.5) == 5.5 and a.quantile(0.75) == 10.5
+    assert a.value() == 131.0 and a.count() == 6
+    b.observe(-1.7e308)
+    b.observe(1.7e308)
+    assert b.quantile(0.5) == 0.0 and b.quantile(1.0) == 1.7e308
+    a.reset()
+    assert a.count() == 0 and a.value() == 0.0
+    assert registry.render().contains("recent_bytes{job=\"a\",quantile=\"0.75\"} NaN\n")
+    assert family.remove(["a"]) and registry.seriesCount() == 6
+    auto c = family.labels(["c"])
+    for i in range(100)
+        c.observe(float(i))
+        assert c.quantile(1.0) == float(i)
+    end
+    assert c.quantile(0.25) == 96.75 and c.count() == 100
+    family.clear()
+    assert registry.seriesCount() == 0
+    auto one = registry.summary("last_bytes", "Latest.", quantiles=[0.5], window=1)
+    one.observe(17.0)
+    one.observe(3.0)
+    assert registry.render().contains("last_bytes{quantile=\"0.5\"} 3\n")
+    assert one.labels([]).value() == 20.0
+    try
+        registry.gauge("bad", "bad").labels([]).quantile(0.5)
+        assert false, "not a summary"
+    catch ValueError caught
+    end
+    return 0
+end

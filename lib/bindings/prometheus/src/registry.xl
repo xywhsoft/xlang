@@ -108,9 +108,9 @@ export class Registry
         return self.register(Definition(name, help, "histogram", labels, bounds))
     end
 
-    // Summary without quantiles exposes the count and sum of all observations.
-    func summary(string name, string help, array<string> labels=[]) as Family
-        return self.register(Definition(name, help, "summary", labels, []))
+    // Quantiles cover the last window observations. Sum and count remain cumulative.
+    func summary(string name, string help, array<string> labels=[], array<float> quantiles=[], int window=1024) as Family
+        return self.register(Definition(name, help, "summary", labels, quantiles, window))
     end
 
     func unregister(string name) as bool
