@@ -1,4 +1,4 @@
-"""Run the eight Windows x64 showcase workflows, retaining a local JSON record."""
+"""Run the Windows x64 showcase workflows, retaining a local JSON record."""
 import argparse
 import hashlib
 import json
@@ -18,7 +18,7 @@ ROOT = HERE.parents[1]
 SDK = ROOT / "release/win_x64"
 XL = SDK / "xl.exe"
 APK = SDK / "toolchains/apk"
-NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens")
+NAMES = ("dbdesk", "journal", "assistant", "office", "ledger", "circuit", "tidepost", "xlens", "board")
 
 
 def digest(file):
@@ -167,6 +167,11 @@ class Run:
         self.script("Eight routes, mod, rollback and nine views", "build.ps1", "All",
                     "replay OK", "switch OK", "save OK", "rollback OK", "tidepost OK", "tidepost UI OK",
                     "Nine distinct sea views OK", timeout=2100)
+
+    def board(self):
+        self.step("Board revisions and storage", [XL, "run", self.source / "check.xl"], "board revisions OK")
+        self.step("Two WebSocket clients and stale edits", ["node", self.source / "check_browser.cjs",
+                  XL, self.args.browser, self.args.playwright], "board protocol OK", "board browser OK")
 
     def xlens(self):
         exe = self.out / "xlens.exe"

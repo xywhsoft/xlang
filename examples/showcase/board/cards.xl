@@ -1,0 +1,96 @@
+// Board edits use optimistic per-card versions. Persist before publishing.
+func required(var data, string field, int limit, bool optional=false) as string
+    if not (data[field] is string) then throw ValueError "缺少字段 " + field end
+    string value = string.trim(string(data[field]))
+    if (not optional and value == "") or string.len(value) > limit or string.contains(value,"\0") then
+        throw ValueError "请检查卡片标题和负责人"
+    end
+    return value
+end
+
+func positive(var data, string field) as int
+    if not (data[field] is int) then throw ValueError "无效编号或版本" end
+    int value = int(data[field])
+    if value < 1 or value > 2147483647 then throw ValueError "编号或版本超出范围" end
+    return value
+end
+
+func card(var input, int id, int version) as var
+    string lane = required(input,"lane",8)
+    if not (lane in ["todo","doing","done"]) then throw ValueError "未知进度" end
+    string title = required(input,"title",80)
+    string owner = required(input,"owner",16,true)
+    return {"id":id,"version":version,"title":title,"owner":owner,"lane":lane}
+end
+
+export func decode(string text) as var
+    if not json.valid(text) then throw ValueError "消息不是完整的 JSON" end
+    var data = json.parse(text)
+    if not (data is dict) then throw ValueError "请输入对象消息" end
+    return data
+end
+
+export class Board
+    private string filename
+    private var state = {"format":"desk-1","next":1,"revision":1,"cards":[]}
+
+    create(string filename)
+        self.filename = filename
+        if not file.exists(filename) then return end
+        if file.size(filename) > uint64(524288) then throw ValueError "看板文件过大" end
+        var saved = decode(file.readText(filename))
+        if saved["format"] != "desk-1" or not (saved["cards"] is array) then throw ValueError "无法识别看板" end
+        int next = positive(saved,"next")
+        int revision = positive(saved,"revision")
+        var list = []
+        int previous = 0
+        for item in saved["cards"]
+            if not (item is dict) or list.length >= 100 then throw ValueError "卡片格式无效" end
+            int id = positive(item,"id")
+            if id <= previous or id >= next then throw ValueError "看板编号有误" end
+            list.append(card(item,id,positive(item,"version")))
+            previous = id
+        end
+        self.state = {"format":"desk-1","next":next,"revision":revision,"cards":list}
+    end
+
+    func snapshot() as string
+        return json.stringify(self.state)
+    end
+
+    func change(var input)
+        string op = required(input,"op",12)
+        if not (op in ["add","update","delete"]) then throw ValueError "未知操作" end
+        int next = int(self.state["next"])
+        int revision = int(self.state["revision"])
+        if revision >= 2147483647 or next >= 2147483647 then throw ValueError "请另建看板" end
+        int target = 0
+        int version = 0
+        if op != "add" then
+            target = positive(input,"id")
+            version = positive(input,"version")
+            if version >= 2147483647 then throw ValueError "版本超出范围" end
+        end
+        var list = []
+        bool matched = false
+        for item in self.state["cards"]
+            if item["id"] == target then
+                if item["version"] != version then throw ValueError "卡片已更新，请重新打开后编辑" end
+                matched = true
+                if op == "update" then list.append(card(input,target,version+1)) end
+            else
+                list.append(item)
+            end
+        end
+        if op == "add" then
+            if list.length >= 100 then throw ValueError "最多保留 100 张卡片" end
+            list.append(card(input,next,1))
+            next += 1
+        elseif not matched then
+            throw ValueError "卡片已被删除"
+        end
+        var updated = {"format":"desk-1","next":next,"revision":revision+1,"cards":list}
+        if not file.writeTextAtomic(self.filename,json.stringify(updated)) then throw FileError "无法保存看板" end
+        self.state = updated
+    end
+end

@@ -1,0 +1,47 @@
+import "./cards.xl" as cards
+
+func rejected(cards.Board board, string request)
+    string before = board.snapshot()
+    bool failed = false
+    try
+        board.change(cards.decode(request))
+    catch error
+        failed = true
+    end
+    assert failed and board.snapshot() == before
+end
+
+func main(...) as int
+    string folder = dir.temp(prefix="board-test-")
+    try
+        string filename = path.join(folder,"board.json")
+        auto board = cards.Board(filename)
+        board.change({"op":"add","title":"  展览  ","owner":"云","lane":"todo"})
+        board.change({"op":"add","title":"海报","owner":"","lane":"doing"})
+        board.change({"op":"update","id":1,"version":1,"title":"展览","owner":"雨","lane":"done"})
+        rejected(board,"{")
+        rejected(board,"null")
+        rejected(board,"{\"op\":\"delete\",\"id\":1,\"version\":1}")
+        rejected(board,"{\"op\":\"add\",\"title\":\" \",\"owner\":\"\",\"lane\":\"todo\"}")
+        assert cards.Board(filename).snapshot() == board.snapshot()
+        board.change({"op":"delete","id":1,"version":2})
+        board.change({"op":"add","title":"校对","owner":"","lane":"todo"})
+        var data = json.parse(cards.Board(filename).snapshot())
+        assert data["revision"] == 6 and data["cards"].length == 2 and data["cards"][1]["id"] == 3
+        auto bad = cards.Board(path.join(folder,"missing","board.json"))
+        rejected(bad,"{\"op\":\"add\",\"title\":\"A\",\"owner\":\"\",\"lane\":\"todo\"}")
+        assert file.writeText(filename,"{")
+        bool refused = false
+        try
+            auto broken = cards.Board(filename)
+            println(broken.snapshot())
+        catch e
+            refused = true
+        end
+        assert refused and file.readText(filename) == "{"
+        println("board revisions OK")
+    finally
+        assert dir.delete(folder)
+    end
+    return 0
+end

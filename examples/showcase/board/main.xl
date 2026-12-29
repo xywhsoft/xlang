@@ -1,0 +1,148 @@
+import "./cards.xl" as cards
+import "./web.xl" as web
+
+// A single network worker orders all board changes. Every socket has its
+// own buffer because TCP chunks and WebSocket messages are not equivalent.
+class Room
+    cards.Board board
+    array<WsStream> listeners = []
+
+    create(cards.Board board)
+        self.board = board
+    end
+
+    func prune()
+        array<WsStream> live = []
+        for client in self.listeners
+            if client.state == WsStreamState.open then live.push(client) end
+        end
+        self.listeners = live
+    end
+
+    func receive(WsStream peer, string text, bool joined) as bool
+        try
+            var request = cards.decode(text)
+            if request["op"] == "join" then
+                if not joined then
+                    self.prune()
+                    if self.listeners.length >= 24 then throw ValueError "当前看板已满" end
+                    self.listeners.push(peer)
+                end
+                if peer.sendText(self.board.snapshot()) != NetStatus.ok then peer.abort() end
+                return true
+            end
+            if not joined then throw ValueError "请先加入看板" end
+            self.board.change(request)
+        catch error
+            peer.sendText(json.stringify({"error":error.message}))
+            return joined
+        end
+        self.prune()
+        string payload = self.board.snapshot()
+        for client in self.listeners
+            if client.sendText(payload) != NetStatus.ok then client.abort() end
+        end
+        if peer.sendText("{\"ok\":true}") != NetStatus.ok then peer.abort() end
+        return true
+    end
+end
+
+class Inbox
+    bool joined = false
+    Buffer body = Buffer()
+
+    func accept(Room room, WsEvent event) as bool
+        if event.kind == WsEventKind.messageBegin then
+            if event.opcode != WsOpcode.text then return false end
+            self.body.clear()
+        elseif event.kind == WsEventKind.messageData then
+            if not self.body.append(event.data) then return false end
+        elseif event.kind == WsEventKind.messageEnd then
+            self.joined = room.receive(event.stream,encoding.decodeUtf8(self.body.toBytes()),self.joined)
+        end
+        return true
+    end
+end
+
+func reply(TcpStream peer, int code, string page)
+    auto headers = HttpHeaders()
+    headers.add("Content-Type","text/html; charset=utf-8")
+    headers.add("Content-Length",string(string.byteLen(page)))
+    headers.add("Cache-Control","no-store")
+    headers.add("Connection","close")
+    headers.add("X-Frame-Options","DENY")
+    string reason = "OK"
+    if code != 200 then reason = "Not Found" end
+    auto data = Buffer(Http1.responseHead(code,reason,headers))
+    assert data.append(encoding.encodeUtf8(page))
+    if peer.send(data) == NetStatus.ok then peer.wait(TcpWait.drain,3000) end
+end
+
+async func serve(Room room, TcpListener listener)
+    string host = "127.0.0.1:" + string(listener.localAddress().port)
+    println("http://" + host + "/")
+    array<WsStream> streams = []
+    while true
+        auto peer = await listener.acceptAsync()
+        bool handedOff = false
+        try
+            auto reader = Http1TcpTransport(peer)
+            auto request = await reader.readRequestHeadAsync(2000)
+            if request == null then continue end
+            if request.method != "GET" or (request.getText("Host") ?? "") != host then
+                reply(peer,404,"")
+            elseif request.target == "/" then
+                reply(peer,200,web.page())
+            elseif request.target == "/live" and (request.getText("Origin") ?? "") == "http://" + host then
+                auto upgrade = WsUpgrade.server(request)
+                if peer.send(Http1.responseHead(101,"Switching Protocols",upgrade.headers())) != NetStatus.ok then continue end
+                auto inbox = Inbox()
+                auto options = WsStreamOptions(4096,uint64(4096),1048576)
+                auto socket = await reader.detach().webSocketAsync(upgrade,options,func(WsEvent event) as bool
+                    return inbox.accept(room,event)
+                end)
+                handedOff = true
+                array<WsStream> live = []
+                for old in streams
+                    if old.state == WsStreamState.open then live.push(old) end
+                end
+                live.push(socket)
+                streams = live
+            else
+                reply(peer,404,"")
+            end
+        catch error
+            println("connection",error.message)
+        finally
+            if not handedOff then peer.close() end
+        end
+    end
+end
+
+async func boot(int port, string filename)
+    if port < 0 or port > 65535 then throw ValueError "端口超出范围" end
+    auto room = Room(cards.Board(path.abs(filename)))
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine,TcpListenOptions(NetAddress.loopback(4,port)))
+        try
+            await serve(room,listener)
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end
+
+auto options = os.args()
+string filename = "board.json"
+int port = 8093
+for i in range(1,options.length)
+    string flag = string(options[i])
+    if string.startsWith(flag,"--port=") then port = int.parse(string.slice(flag,7)) end
+    if string.startsWith(flag,"--file=") then filename = string.slice(flag,7) end
+end
+await boot(port,filename)

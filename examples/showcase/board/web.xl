@@ -1,0 +1,110 @@
+export func page() as string
+    return `<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>同页 · 协作看板</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#162f3b;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+body>header{background:#122f3b;color:#fff}header section,main{width:min(1200px,92%);margin:auto}
+header section,.line,article footer,.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header section{min-height:72px}.logo{display:flex;align-items:center;gap:12px;font-size:21px;letter-spacing:.15em}
+.logo:before{content:"";display:block;width:22px;height:25px;background:#ffc071;border-radius:4px;box-shadow:-5px 4px 0 #66bbaa;transform:rotate(10deg)}
+#connection{font-size:14px;color:#ffd19b}#connection.live{color:#96e2c4}#connection:before{content:"●  "}
+main{padding:48px 0 60px}small,.muted{color:#607379}small{font-size:13px}h1{font-size:38px;letter-spacing:.05em;margin:0}
+.bar{margin:8px 0 20px}.track{height:5px;flex:1;background:#d9dfdb;border-radius:9px}.track i{display:block;height:100%;background:#20816c;border-radius:inherit;transition:width .2s}
+button,input,select{font:inherit;color:inherit;border-radius:8px;padding:9px 13px;border:1px solid #cdd8d7;background:white;max-width:100%}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.5;cursor:default}button:not(:disabled):hover{border-color:#207c68;filter:brightness(.96)}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #63b9b0}
+.primary,.next{background:#156653;border-color:#156653;color:#fff}.primary{padding:12px 21px}
+#board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;align-items:start;margin:26px 0}
+.lane{background:#eaece7;border-radius:14px;padding:14px;min-height:282px;border-top:4px solid #81929d}
+.lane:nth-child(2){border-color:#d69140;background:#f2ebde}.lane:nth-child(3){border-color:#338871;background:#e3ede8}
+h2{display:flex;align-items:center;gap:9px;font-size:18px;margin:3px 4px 17px}h2 span{font:600 14px system-ui;background:#ffffffb3;padding:2px 9px;border-radius:22px}
+article{padding:18px;background:#fff;border:1px solid #112f3b16;box-shadow:0 2px 3px #14251f06;margin:10px 0;border-radius:10px}
+article h3{margin:12px 0 16px;overflow-wrap:anywhere;font-size:18px;line-height:1.45}article small{font:13px monospace}article button{font-size:14px;padding:6px 11px}
+.edit{background:transparent;border:1px solid transparent;color:#50676a}.owner{display:inline-block;background:#f6f5f0;padding:4px 10px;color:#586569;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+article footer{margin-top:18px;border-top:1px solid #e8edea;padding-top:14px}.empty{margin:25px 0;text-align:center;padding:40px 4px;border:1px dashed #9caaa8;border-radius:10px;color:#627474}
+dialog{width:min(460px,94%);background:#fff;color:inherit;border:0;border-radius:16px;padding:26px;box-shadow:0 30px 90px #132d3f39}dialog::backdrop{background:#132d3f62}
+label{display:block;margin-top:14px}input,select{width:100%;margin:5px 0}#remove{color:#a83624;border-color:#e3bcaf}#error,#message{min-height:24px;color:#903616}#message:empty{display:none}
+@media(max-width:820px){#board{grid-template-columns:1fr;gap:15px}.lane{min-height:0}.empty{padding:14px;margin:6px 0}main{padding-top:26px}h1{font-size:30px}article h3{font-size:17px}}
+</style></head>
+<body><header><section><b class="logo">同页</b><span id="connection" role="status">连接中</span></section></header>
+<main><div class="line"><h1>项目看板</h1><button id="create" class="primary" disabled>＋ 新建卡片</button></div>
+<div class="bar"><small id="progress">正在同步</small><div class="track"><i id="fill"></i></div><small id="revision"></small></div>
+<p id="message" role="alert"></p><div id="board"></div>
+<small>只在本机开放 · 打开另一个窗口即可协同操作 · 修改自动保存在服务端</small></main>
+<dialog><form id="editor"><div class="line"><h2 id="heading">新建卡片</h2><button type="button" id="cancel">取消</button></div>
+<label>任务标题<input id="title" maxlength="80" required autocomplete="off" placeholder="准备展览海报"></label>
+<label>负责人<input id="owner" maxlength="16" autocomplete="off" placeholder="暂未分配"></label>
+<label>进度<select id="lane"><option value="todo">待安排</option><option value="doing">进行中</option><option value="done">已完成</option></select></label>
+<p id="error" role="alert"></p><div class="line"><button type="button" id="remove">删除</button><button id="save" class="primary">保存</button></div>
+</form></dialog>
+<script>
+const $=id=>document.getElementById(id), modal=document.querySelector('dialog')
+const keys=['todo','doing','done'], labels=['待安排','进行中','已完成']
+let online=false, pending=false, editing=null, socket
+function add(host,tag,text,cls=''){const node=document.createElement(tag); node.textContent=text;node.className=cls;host.append(node);return node}
+function controls(){
+ for(const button of document.querySelectorAll('button:not(#cancel)')) button.disabled=!online||pending
+ $('cancel').disabled=pending
+}
+function error(text){$(modal.open?'error':'message').textContent=text}
+function send(msg){
+ if(!online||pending||socket.readyState!==1)return
+ pending=true;controls();error('');socket.send(JSON.stringify(msg))
+}
+function edit(item){
+ editing=item;$('title').value=item?.title||'';$('owner').value=item?.owner||'';$('lane').value=item?.lane||'todo'
+ $('heading').textContent=item?'编辑卡片 #'+item.id:'新建卡片'
+ $('remove').hidden=!item;$('error').textContent='';modal.showModal();$('title').focus()
+}
+function render(data){
+ const rows=data.cards,n=rows.filter(c=>c.lane==='done').length
+ $('progress').textContent='已完成 '+n+' / '+rows.length
+ $('fill').style.width=(rows.length?100*n/rows.length:0)+'%'
+ $('revision').textContent='版本 '+data.revision
+ $('board').replaceChildren()
+ keys.forEach((key,i)=>{
+   const lane=add($('board'),'section','','lane');lane.id=key
+   const cards=rows.filter(c=>c.lane===key)
+   add(add(lane,'h2',labels[i]),'span',cards.length)
+   if(!cards.length)add(lane,'div',['新建卡片，安排下一件事','开始一张卡片后会出现在这里','完成的任务会出现在这里'][i],'empty')
+   for(const row of cards){
+     const article=add(lane,'article','')
+     const line=add(article,'div','','line')
+     add(line,'small','#'+String(row.id).padStart(3,'0'))
+     add(line,'button','编辑','edit').onclick=()=>edit(row)
+     add(article,'h3',row.title)
+     add(article,'span',row.owner||'未分配','owner')
+     const foot=add(article,'footer','')
+     function move(index){send({...row,op:'update',lane:keys[index]})}
+     if(i>0)add(foot,'button','← '+labels[i-1],'prev').onclick=()=>move(i-1)
+     if(i<2)add(foot,'button',i?'完成 →':'开始 →','next').onclick=()=>move(i+1)
+   }
+ })
+ controls()
+}
+function connect(){
+ socket=new WebSocket('ws://'+location.host+'/live')
+ socket.onopen=()=>socket.send('{"op":"join"}')
+ socket.onmessage=e=>{
+   const data=JSON.parse(e.data)
+   if(data.error){pending=false;error(data.error);controls();return}
+   if(data.ok){pending=false;if(modal.open)modal.close();controls();return}
+   online=true;$('connection').className='live';$('connection').textContent='实时同步';render(data)
+ }
+ socket.onclose=()=>{
+   online=false
+   if(pending)error('连接中断，请在重连后核对卡片再操作。')
+   pending=false;controls();$('connection').className='';$('connection').textContent='连接中断，正在重试'
+   setTimeout(connect,1800)
+ }
+}
+$('create').onclick=()=>edit(null)
+$('editor').onsubmit=e=>{
+ e.preventDefault()
+ send({...editing,op:editing?'update':'add',title:$('title').value,owner:$('owner').value,lane:$('lane').value})
+}
+$('cancel').onclick=()=>modal.close()
+modal.oncancel=e=>{if(pending)e.preventDefault()}
+$('remove').onclick=()=>{if(editing&&confirm('删除这张卡片？'))send({op:'delete',id:editing.id,version:editing.version})}
+connect()
+</script></body></html>`
+end
