@@ -18,8 +18,17 @@ function Invoke-TideProcess([string] $File, [string[]] $Parameters) {
     if ($LASTEXITCODE -ne 0) { throw "Exit $LASTEXITCODE from $File" }
 }
 
+function Get-TideFrameDigest([byte[]] $Bytes) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        return [Convert]::ToBase64String($sha.ComputeHash($Bytes))
+    } finally {
+        $sha.Dispose()
+    }
+}
+
 function Test-TideFrames([string] $Path) {
-    $digests = @()
+    $digests = [Collections.Generic.HashSet[string]]::new()
     foreach ($name in "start","mail","won","current","trust","loading","aurora","dry","hint") {
         $file = Join-Path $Path "$name.rgba"
         $bytes = [IO.File]::ReadAllBytes($file)
@@ -31,9 +40,9 @@ function Test-TideFrames([string] $Path) {
         if ($name -eq "start" -and ($bytes[$sea+1] -ne 79 -or $bytes[$sea+2] -ne 105)) {
             throw "First frame missing the harbor"
         }
-        $digests += (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+        $null = $digests.Add((Get-TideFrameDigest $bytes))
     }
-    if (($digests | Sort-Object -Unique).Count -ne 9) { throw "Repeated frame" }
+    if ($digests.Count -ne 9) { throw "Repeated frame" }
     Write-Output "Nine distinct sea views OK"
 }
 
