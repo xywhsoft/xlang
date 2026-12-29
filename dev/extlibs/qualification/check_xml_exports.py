@@ -45,7 +45,7 @@ def deny_unsafe_construction(cli, packages, work, env):
         negatives.append((packages / f"xml.{kind}/test/{filename}.xl", member))
     errors = []
     for source, message in negatives:
-        result = subprocess.run([cli, "check", source], cwd=ROOT, env=env, capture_output=True,
+        result = subprocess.run([cli, "check", source], cwd=work, env=env, capture_output=True,
                                 timeout=120, encoding="utf-8", errors="replace")
         diagnostic = result.stderr + result.stdout
         if result.returncode != 1 or "[sem]" not in diagnostic or message not in diagnostic:
@@ -69,18 +69,19 @@ def positives(runtime, packages):
 
 def verify(cli, runtime, work, jobs):
     packages = prepare(runtime, work)
-    env = dict(os.environ, XLANG_PACKAGE_PATH=str(packages), TMP=str(work), TEMP=str(work))
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(packages), TMP=str(work), TEMP=str(work), TMPDIR=str(work))
     deny_unsafe_construction(cli, packages, work, env)
 
-    def check(item):
-        index, source = item
-        out = work / str(index)
-        out.mkdir()
-        target = out / "case.exe"
-        settings = dict(env, TMP=str(out), TEMP=str(out))
+    def check(source):
+        with tempfile.TemporaryDirectory(prefix="xml-case-", dir=work) as path:
+            check_case(source, Path(path))
+
+    def check_case(source, out):
+        target = out / ("case.exe" if os.name == "nt" else "case")
+        settings = dict(env, TMP=str(out), TEMP=str(out), TMPDIR=str(out))
 
         def invoke(*command):
-            result = subprocess.run(command, cwd=ROOT, env=settings, capture_output=True, timeout=240)
+            result = subprocess.run(command, cwd=out, env=settings, capture_output=True, timeout=240)
             if result.returncode or result.stderr:
                 raise RuntimeError(f"{source} failed {command}: exit {result.returncode}, "
                                    f"{(result.stderr + result.stdout)[:700]!r}")
@@ -96,17 +97,15 @@ def verify(cli, runtime, work, jobs):
 
     files = list(positives(runtime, packages))
     with ThreadPoolExecutor(jobs) as pool:
-        list(pool.map(check, enumerate(files)))
+        list(pool.map(check, files))
     print(f"PASS {len(files)} XML candidate cases")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runtime", type=Path, default=ROOT / "release/win_x64")
+    parser.add_argument("--runtime", type=Path, default=ROOT / ("release/win_x64" if os.name == "nt" else "release/linux_x64"))
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=1)
     args = parser.parse_args()
-    base = ROOT / "build/test"
-    base.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="xml-types-", dir=base) as directory:
+    with tempfile.TemporaryDirectory(prefix="xml-types-") as directory:
         verify(args.cli.resolve(), args.runtime.resolve(), Path(directory), args.jobs)

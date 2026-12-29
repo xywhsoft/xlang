@@ -1,0 +1,114 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "inputs": {
+    "dev/extlibs/qualification/check_mixed_arrays.py": "ac8c2b5c0113a31e8f66ea566333a771f0d0df9f92ae428863e1eb573b965ebe",
+    "dev/extlibs/qualification/check_xml_exports.py": "dd79cb727deefd77afc9b33ef5d01fc0d160fa5b583d8cb4361637d20a44ee5e",
+    "D:/git/x-lang/dev/extlibs/xml-public-types/candidate.patch": "25b12bc39b02ba99c8b05b6266ec0ad44ec172f774c95304d84f615e585dd897",
+    "D:/git/x-lang/dev/extlib_blockers/native_array_equality.xl": "5fb6d3d7ed75c18b2e6e14fab2a16d9c51d34aa6b4def9bd067d485485929aa0",
+    "D:/git/x-lang/dev/extlib_blockers/native_array_equality_c.c": "4715fac93b7fda982d506e21c5e2623b832404b7c91a7fb9427d1bf30d6aa041",
+    "D:/git/x-lang/dev/extlib_blockers/native_array_domain.xl": "feefba3540ed7f48d19783a1533857dc9802e5c928cc61f345a3e52bd6c830c5",
+    "D:/git/x-lang/dev/extlib_blockers/native_array_domain_c.c": "444fcc71b71ced702af1e29c6fb91cf515ccedb381dbd5417e715e0c6a3befd5",
+    "D:/git/x-lang/dev/extlib_blockers/native_object_equality.xl": "70b46fc5120b40328eb2513be8205e10757cecf07de303b03ed06249fc0b840a",
+    "D:/git/x-lang/dev/extlib_blockers/native_object_equality_c.c": "beaf3636c6bc9074d59342940627307a935934a5dc037dc842d69fb76156316f",
+    "D:/git/x-lang/dev/extlib_blockers/money_split_array_equality.xl": "616d5cfb36b06dffca62fe6e34461591796536a18c16a572434f371f6e5f71a9",
+    "D:/git/x-lang/dev/extlib_blockers/shellwords_split_array_equality.xl": "950f4c338dd7e13359f0d5f9e0ec0070aeff29f16809d418fd21417d0fbe1f0d",
+    "D:/git/x-lang/dev/extlib_blockers/shellwords_join_var_array_projection.xl": "6c8b1dbe5b44df6aa7c9504e200bafa3ca8bf4604fb7d9492581702467654779",
+    "D:/git/x-lang/test/cases/extlib_money.xl": "0448e451c285cd9006bfed83271829eba0cea64485f8031f7868dbaf1502aee6",
+    "D:/git/x-lang/test/cases/extlib_money_boundaries.xl": "cf7086806ced8155dc93d91943fb6391117d6209d68186e3399f0bcef5e94e9f",
+    "D:/git/x-lang/test/cases/extlib_shellwords.xl": "e76a95df4ab4e3287bfa3d98e3fd58ed9b5e4abf9a85c59662af05708c99dbe6",
+    "D:/git/x-lang/test/cases/stdlib_bytes_dynamic_equality_trim.xl": "e575de055c3ce1ba4648e0eec420f7dd36b4096376997a321dd6a40151edef6c",
+    "D:/git/x-lang/test/cases/stdlib_checked_bytes_trim.xl": "8859780e344e848cb07c23034c60de953752698aee2a71ddbf8bf663fb388c67",
+    "D:/git/x-lang/test/cases/stdlib_nullable_bytes_cast_trim.xl": "201f8bbfd089a0d2ea15282fee2e16bb8f17ab90ee5b515b9f7eb41bb2856139",
+    "D:/git/x-lang/test/cases/xlir_dynamic_compare_contract.xl": "bdf9203430cfd56ac6a0912d24c2f3057d9acac0fce7faa3c041e401428ad806",
+    "D:/git/x-lang/dev/extlib_blockers/xml_dom_node_type.xl": "0576d59eb948f173ce668d7082a46262ff9002bccae1432df71935da12e9e635",
+    "release/win_x64/extlibs/xml.dom/test/boundaries.xl": "9769ef12fda73f4f6b8bad44d1c7e1ee046647cbc3102aa2e47032003183f6e6",
+    "release/win_x64/extlibs/xml.dom/test/allocations.xl": "9f83cd95e7d1c219286ca4011937408a49dae171a6702d312742392bd45ab124",
+    "release/win_x64/extlibs/xml.dom/examples/move_nodes.xl": "40599538c7eee99f8efe9b9e1fbd742d68b3d61999d7ddf260dec86722033a14",
+    "release/win_x64/extlibs/xml.dom/examples/pretty_space.xl": "b914eff7de95fcfef171cfd4a94cc6049cf7962800cde714de7cfb304ce86071",
+    "D:/git/x-lang/test/cases/extlib_xml_dom.xl": "3fb0d6200461102b7ceaf382dff9bf6edd94cc604ea9a2878c9ef116f205bfaa",
+    "release/win_x64/examples/extlibs/data_format/xml_dom.xl": "94ed3341c00bb00d826822666471235c66b710cb8328e89002e056f9e3db2ea6",
+    "D:/git/x-lang/dev/extlib_blockers/xml_etree_element_type.xl": "4057bb72085ada21817da82d03cd9cefb9c44a00d4999df4f1345d17a1609074",
+    "release/win_x64/extlibs/xml.etree/test/boundaries.xl": "766d34e6acf1103a126aa587c73e90f4021f823b56fe5629f070e5794eec1970",
+    "release/win_x64/extlibs/xml.etree/test/allocations.xl": "840621f612115abb4e8cb4a2b01a057f4660ee48a4c26744f4fe9f6df2c7263b",
+    "release/win_x64/extlibs/xml.etree/examples/pretty_space.xl": "fdfc8286616baa21dd4e265800ccfde1dc358c0e8b42d7e550ec47f7b51c9447",
+    "D:/git/x-lang/test/cases/extlib_xml_etree.xl": "259c591b4e067cb54fec1e9cea55492184b524efb84a4ccb8860ee26f103a1bc",
+    "release/win_x64/examples/extlibs/data_format/xml_etree.xl": "03335a11adb27388cef38b3542cbf800eff3bfd53bc114cd8417b242ddc3a441",
+    "D:/git/x-lang/dev/extlib_blockers/xml_sax_reader_type.xl": "2f64df9ad4d9deddc61a193c451307626b9cc09b280bd071a465d319b87b3c40",
+    "release/win_x64/extlibs/xml.sax/test/boundaries.xl": "f06d4389c6c795531a98810d0e2fa8da4d2a498c680b0d9bfded3eb90eb22219",
+    "release/win_x64/extlibs/xml.sax/test/allocations.xl": "17b7c272ad6b2c357422020a68b5dcaaa96ceb0fbe893f6104578e5fb1565d74",
+    "release/win_x64/extlibs/xml.sax/examples/catalog_stream.xl": "31607d49b326ec506bdee8445e09511038de82b5d5c63f5ec05837e3fb047b2e",
+    "D:/git/x-lang/test/cases/extlib_xml_sax.xl": "593931a2477e02c75d1cc9c4165696164be26fb1d1148f72b55fac9f290a1765",
+    "release/win_x64/examples/extlibs/data_format/xml_sax.xl": "718f168d71c33746bbc274b7e9e73431727f1af1486ecdd077461ccc9c6979b7",
+    "D:/git/x-lang/test/cases/extlib_xml_tree_interop.xl": "2df355d4848ab9ee381074f0e639c9bc72257d4177ba81ed65a0d3abf57a745d"
+  },
+  "packages": {
+    "money": "e45eb8940d70d9dc63d98794d77334a41ca5437c47821e60962256352a92978f",
+    "shellwords": "34e0ba1414067165cccc8731ca02c88f5b59ae0845c6aee44570b67d0d3ab3a4",
+    "xml.dom": "8fe3b80f65e88596bf5a3b587fbc8175b63d1e35526aadd143284d556b25c93d",
+    "xml.etree": "363604cfab6c92e0325f46100bdff20a20fcf2c1422a7846ae14c77758cd8e8c",
+    "xml.sax": "c17be71033883e895e81d5f89bf60e57240c57d4856c04f372101d7f6a317a21",
+    "_expat": "a5302e9141d98ca983885bb63a7dd381c644cff7cce8c56ba37c092a7c69ac56"
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "unitTests": 6,
+  "unitScript": "c96a08a7138070274919403cfc0a62e85fcba922f0d1183e7ebbc21409079465",
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/mixed/logs",
+  "results": {
+    "unit": {
+      "seconds": 1.422,
+      "exit": 0,
+      "log": "e1fe60c8743c0adfb53c3cd57d2fbd39e5f3d290205867bdbb7474ff79b3d0ed"
+    },
+    "xml": {
+      "seconds": 8.438,
+      "exit": 1,
+      "log": "9e6c5814d7af7c2a4d736e2a385cfb4a6af702f12ce7014f1446c199122ebc15"
+    },
+    "full-mixed": {
+      "seconds": 75.453,
+      "exit": 1,
+      "log": "2001307215faf3532cc3a1e7a76f2ecabd8a094bdb0981d118ec791379776b36"
+    }
+  },
+  "mixed": {
+    "passed": [
+      "extlib_money.xl",
+      "extlib_money_boundaries.xl",
+      "extlib_shellwords.xl",
+      "shellwords_join_var_array_projection.xl",
+      "stdlib_bytes_dynamic_equality_trim.xl",
+      "stdlib_checked_bytes_trim.xl",
+      "stdlib_nullable_bytes_cast_trim.xl",
+      "xlir_dynamic_compare_contract.xl"
+    ],
+    "failedBothJitAndStandalone": [
+      "money_split_array_equality.xl",
+      "native_array_domain.xl",
+      "native_array_equality.xl",
+      "native_object_equality.xl",
+      "shellwords_split_array_equality.xl"
+    ],
+    "checked": 13,
+    "built": 13
+  },
+  "xml": {
+    "compileOnly": 8,
+    "incorrectlyAccepted": [
+      "reject_dom.xl",
+      "reject_etree.xl",
+      "reject_sax.xl",
+      "constructor_access_negative.xl"
+    ],
+    "positivesExecuted": 0,
+    "candidate": "Private copy of the XML package trees with the recorded xml-public-types patch"
+  },
+  "cleanup": "Dedicated TMP, TEMP and TMPDIR parent checked empty on every gate exit, including both failed gates. Six separate runner regression tests passed.",
+  "limits": "Validation isolation and diagnostics only. No access checks relaxed. Installed compiler still fails both gates. No package or compiler replacement."
+}

@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localMixedXmlWorkspaces": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-mixed-xml-workspaces-20261229.json",
+    "provenanceSha256": "ab5db5216b243a04d50fd811e94e44a26a34b17c76a5078aaba9641e04a70887",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localHttpFileAbi": {
     "date": "2026-12-29",
     "platform": "win_x64+linux_x64",

@@ -30,40 +30,54 @@ INPUTS = (
 
 def verify(cli, runtime, work, jobs):
     def check(inputs):
+        with tempfile.TemporaryDirectory(prefix="array-case-", dir=work) as path:
+            return check_case(inputs, Path(path))
+
+    def check_case(inputs, case):
         source = inputs[0]
-        case = work / source.stem
-        case.mkdir()
         target = case / ("program.exe" if os.name == "nt" else "program")
         env = dict(os.environ, XLANG_PACKAGE_PATH=str(runtime / "extlibs"),
                    TMP=str(case), TEMP=str(case), TMPDIR=str(case))
 
         def invoke(*command):
-            result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, timeout=360)
+            result = subprocess.run(command, cwd=case, env=env, capture_output=True, timeout=360)
             if result.returncode:
-                raise RuntimeError(f"{source.name} {command} exited {result.returncode} "
-                                   f"{(result.stderr + result.stdout)[:900]!r}")
+                raise RuntimeError(f"exit {result.returncode} {(result.stderr + result.stdout)[:900]!r}")
             return result.stdout.replace(b"\r\n", b"\n")
 
-        invoke(cli, "check", *inputs)
-        expected = invoke(cli, "run", *inputs)
-        invoke(cli, "build", *inputs, "-o", target)
-        actual = invoke(target)
-        if expected != actual:
-            raise RuntimeError(f"{source.name} JIT {expected[:320]!r} vs executable {actual[:320]!r}")
-        print("PASS", source.name, flush=True)
+        errors = []
+        output = {}
+        for stage, command in (
+            ("check", (cli, "check", *inputs)),
+            ("jit", (cli, "run", *inputs)),
+            ("build", (cli, "build", *inputs, "-o", target)),
+            ("exe", (target,)),
+        ):
+            try:
+                output[stage] = invoke(*command)
+            except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+                errors.append(f"{stage}: {error}")
+                # Only positive cases reach this runner. A failed JIT must not hide AOT failures.
+                if stage != "jit":
+                    break
+        if not errors and output["jit"] != output["exe"]:
+            errors.append(f"JIT {output['jit'][:320]!r} vs executable {output['exe'][:320]!r}")
+        print("FAIL" if errors else "PASS", source.name, ",".join(output), flush=True)
+        if errors:
+            return source.name + " " + "; ".join(errors)
 
     with ThreadPoolExecutor(jobs) as pool:
-        list(pool.map(check, INPUTS))
+        failures = [error for error in pool.map(check, INPUTS) if error]
+    if failures:
+        raise RuntimeError(f"{len(failures)} of {len(INPUTS)} comparison cases failed\n" + "\n".join(failures))
     print(f"PASS {len(INPUTS)} dynamic comparison cases")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--runtime", type=Path, default=ROOT / "release/win_x64")
+    parser.add_argument("--runtime", type=Path, default=ROOT / ("release/win_x64" if os.name == "nt" else "release/linux_x64"))
     parser.add_argument("--cli", type=Path, required=True)
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=1)
     args = parser.parse_args()
-    base = ROOT / "build/test"
-    base.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="mixed-arrays-", dir=base) as directory:
+    with tempfile.TemporaryDirectory(prefix="mixed-arrays-") as directory:
         verify(args.cli.resolve(), args.runtime.resolve(), Path(directory), args.jobs)
