@@ -1,0 +1,45 @@
+{
+  "platform": "win_x64",
+  "tests": 60,
+  "workloadVersion": 13,
+  "added": [
+    "xwork/dynamic/subagent-literal",
+    "xwork/dynamic/subagent-policy",
+    "xwork/dynamic/subagent-reuse",
+    "xwork/dynamic/subagent-row",
+    "xwork/static/subagent-literal",
+    "xwork/static/subagent-policy",
+    "xwork/static/subagent-reuse",
+    "xwork/static/subagent-row"
+  ],
+  "scenarios": 258,
+  "legacy": {
+    "trial": "xrt-trial926-windows-20261230.json",
+    "benchmark": "xrt-bench-926-windows-20261230.json",
+    "version": 12,
+    "scenarios": 250,
+    "archive": "da5ac695cb7dd4f47db274e08dc21d81a0c927ab731e62052190825948de9539",
+    "samePairs": 175,
+    "referenceFiles": 457,
+    "html": "f341148cdf0d8e2561d2baf78de93ceea5ecff8975a945880e719d879d471fe7"
+  },
+  "scope": "Versioned catalog and replay of the Windows 926 v12 benchmark. No new aggregate measurement.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "paired1218/units.log": "f2d69e24d9eba8026672f66ee0615cfadfbddb600a71835190571b18603d8192",
+    "paired1218/legacy.py": "115e3cff2939d970a78aab59ddb99e0435f1d01b36bb5cf6138c2a3363161794",
+    "paired1218/legacy1.log": "02f324d986ff0abab0ed5d306217e726b8353c77fc0a121c44987e6c360c40e0",
+    "paired1218/legacy1/pinned.json": "2e46dd3cf7df6a057d2e45fe11cfb4e47491dc55b794bf5b021212c791d945cb",
+    "paired1218/legacy1/replay.html": "f341148cdf0d8e2561d2baf78de93ceea5ecff8975a945880e719d879d471fe7",
+    "paired1218/legacy1/replay.json": "d802ebb83cecc91952d85e6466befc14db26cf21467327a146a81276f1e9ce2c",
+    "paired1218/legacy1/replay.log": "31f1281a0ab8dd98f83beda365d1cd68f22872015b143290898e761afb29cc2a",
+    "paired1207/matched1/report.json": "f7056538ab381d0fb3d5d4afd238960d024602cd4fc163a33be75674fdd8e842",
+    "paired1207/matched1/records.zip": "c21cd1b13ee417e654dabd2e4b64ae91711786a08460a3cb24dfceda012e1a4a",
+    "paired1207/matched1/measure.html": "f341148cdf0d8e2561d2baf78de93ceea5ecff8975a945880e719d879d471fe7"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_bench.py": "37300e912a3bfc2ee5c17c4bb17a3bec15dcf905f2b2d43c90f4caed8550fe42",
+    "tools/test_check_xrt_bench.py": "4b4e8f75b661d2e2df17e5d8a1f0f14cb72bf86a62b7370f25fcc9e6a5b6b5b3",
+    "tools/test_check_xrt_progress.py": "5aa350cb1c7c3f948d285af37bfa545da1a474369404c25fe97f22bc6cd4591c"
+  }
+}

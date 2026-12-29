@@ -131,6 +131,16 @@ class PairedBenchTests(unittest.TestCase):
                 for file in (program.source + ".xl", program.reference + ".c"):
                     self.assertTrue((root / file).is_file(), (name, file))
 
+    def test_subagent_reads_extend_the_existing_xwork_driver(self):
+        from check_xwork_bench import WORKLOADS
+        current = bench.workload_catalog(13)["xwork"]
+        self.assertEqual(current.scenarios, WORKLOADS["snapshot"] + WORKLOADS["subagent"])
+        self.assertEqual(current.additional, ())
+        for version in range(1, 13):
+            old = bench.workload_catalog(version)["xwork"]
+            self.assertEqual(old, bench.Case("workload", WORKLOADS["snapshot"],
+                                             dependencies=(*bench.HTTP, "xllm", "xllm-session")))
+
     def test_websocket_programs_preserve_existing_command_lines(self):
         from check_xws_handshake_bench import WORKLOADS as client
         from check_xws_server_bench import WORKLOADS as server

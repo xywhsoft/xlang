@@ -32,7 +32,8 @@ class Case:
 
 HTTP = ("xhttp", "xhttp-policy", "xhttp-client")
 WS = (*HTTP, "xws", "xws-client")
-WORKLOAD_VERSION = 12
+WORKLOAD_VERSION = 13
+SUBAGENT_READS = ("subagent-row", "subagent-policy", "subagent-literal", "subagent-reuse")
 QUERY_INDEXED = ("reader_flags", "reader_at")
 QUERY_SEARCHES = ("reader_index", "reader_value")
 QUERY_MATCHES = ("reader_match", "reader_match_bytes")
@@ -76,7 +77,8 @@ CASES = {
     "xsmtp": Case("wire", ("reply", "buffer"), dependencies=("xmail",)),
     "xssh": Case("wire", ("read", "buffer")),
     "xtp": Case("workload", ("table", "decode"), dependencies=("xws", "xrudp")),
-    "xwork": Case("workload", ("snapshot-row", "snapshot-value"), dependencies=(*HTTP, "xllm", "xllm-session")),
+    "xwork": Case("workload", ("snapshot-row", "snapshot-value", *SUBAGENT_READS),
+                  dependencies=(*HTTP, "xllm", "xllm-session")),
     "xws": Case("close_workload", ("snapshot", "visit", "reuse"), "payload_reference", (*HTTP, "xws-client")),
     "xws-client": Case("writer_workload", ("writer",), "writer_reference", WS[:-1],
                        additional=(Case("handshake_workload", ("protocol", "protocol_copy"),
@@ -94,6 +96,8 @@ def workload_catalog(version):
     if type(version) is not int or not 1 <= version <= WORKLOAD_VERSION:
         raise ValueError(f"unknown XRT workload version {version}")
     catalog = CASES.copy()
+    if version < 13:
+        catalog["xwork"] = replace(catalog["xwork"], scenarios=("snapshot-row", "snapshot-value"))
     if version < 12:
         query = catalog["xhttp"]
         catalog["xhttp"] = replace(query, scenarios=tuple(s for s in query.scenarios if s not in QUERY_INDEXED))
