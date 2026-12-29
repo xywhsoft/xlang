@@ -1,0 +1,128 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/native-retirement/logs",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "files": {
+    "dev/extlibs/qualification/check_native_retirement.py": "9fa46de8c13a0b883f6b96a0958038f2219be5a8c4ef3ac53bce6948dec186e9",
+    "dev/extlibs/qualification/test_native_retirement.py": "dc5b75f8f2bce750a07c2986977454d807ad54be4469e35460bd586e87a5ebe6"
+  },
+  "packages": {
+    "_bzip2": "87ccc6f2b3132f62824cc6772777407d2931e6c244a3dbb5fb562747fb1dbad9",
+    "_libzip": "af43d5f35dd744e0714c8beed1ce916c764480872776d66b321c500e71d7597f",
+    "_zlib": "53386362ab2b2917a22e5f96f5b062d79bd8e9a5ee38e9c98313b2ad42c47ce4",
+    "blake2": "8988dd98a946250b0836a2c8d7e727b64317c0729480fd2e8167f3ef3af54068",
+    "blake3": "d263683c341ad6b5d9f2872bc07519fa1327654b2ab09b39ad676e5f016628ad",
+    "brotli": "16d4d9c64baeb73e2156eb0b4907b95ed921016d57927d99b42855ae3f5d0696",
+    "bz2": "d86afa41b1572f4aa04ad9020774258f05e9344c7d1ff73f2b773fb376288ad4",
+    "consistent_hash": "68708991e6ad1c13353adecabf3596f74f2d5aad80a85c17084aac982ce67f1f",
+    "csv": "169d82636ebecf36add476e8e80f8a1342f9dc767893d396386e817bc6845dfb",
+    "cuckoo": "65df607a4767fb2801062e10d6bdcc28f8c13d3d3af6ae44b3c5017f7993b134",
+    "daemon": "8a86025793d97638d1cf194af527c8b6a920d68c86a65ec7a63b43e96336377d",
+    "dotenv": "c0fe72e38d6c17bb0f50b8fb43f8acd96141127c4836a393365b7df4f417ab32",
+    "gzip": "da04c84285f13a899f8280dd7193d9c5aecebc4f3b54692d8030eef1106d3a34",
+    "hyperloglog": "415dc6180d4f89c7c85931dc992b19d3e2342fc4e8f5942cd7c418d978dfefea",
+    "lru": "15ba5dcd89768f0850c80d3baa5396e84921ccadfb34585a1748c0068ea73af2",
+    "lz4": "07c97984bc59d1b82f0eddfc78b97bc39210c6d9d5087d866148e5e4e4131ecf",
+    "lzma": "f7e83bcb237b790a439a05d1ccbaf1d67dd0415e1f1a28442fb9c16415241e05",
+    "miniz": "6d162ac3be293348e2b4a8ec27d97b3e21be45939287d35a04e5ad3531fd70a2",
+    "progress": "33d370ca6a408f8ff2502bbe895e635bc9c3096268a1eb4773f7dcea46663f12",
+    "roaring": "64ee98877bcdd6219ef6fadbef517ecc2efe4a3e8c9b105d9a3a2eebb97700e9",
+    "rtree": "39324385d7eeaac368e11f805ae506021ef363358218fb6b8801df7576ab4c54",
+    "sharedmem": "d5d429b77a80b43703c804a05a27c735b3f542335e89877913e9286329ce2e63",
+    "skiplist": "b6e1a3ae791bc243171924afc12e8dacc3b8f6851afb31fe642bc09992b3ba76",
+    "snappy": "abaf612a36a0356dc8541df51b807bb0736055f50847a7133b03c334058f6207",
+    "tabulate": "2fb4097fe0dfffc036bd19c3d627f12212d6eac3699d8e529457661e7a1bf71d",
+    "trie": "24004b56d7159f0a3aeb6b5829350deea4ef24a5e6852b2b5c12bef137692309",
+    "watch": "5a4e20e2cae7e1d1b697f9227fbf1ea7989904084f513748bb813da08a906cf6",
+    "xxhash": "8a91c6bfd62e554ea9f9d34ffcdb6d8d919be0c75ecbd70a3937c36bae693845",
+    "zip": "c18da9d59622f51c940a2c6b77f78bd2de8e04c8dd3da51a796e86039c4aa0db",
+    "zstd": "ca0772d38a90489cd5b967b4f0cd54e547937d9768cb8f904db45c1da8698ccc"
+  },
+  "targetPackages": 26,
+  "inputs": 3873,
+  "unchanged": true,
+  "report": "e8e34ec3279fcf89850079c4fcb40dd6efd04e038f210c6c34834f12dafd6fed",
+  "cleanupTests": {
+    "seconds": 1.828,
+    "exit": 0,
+    "log": "87275299b81b971ffa974af527a11c17167e4b9549f46d266f1bddeaa96046ab"
+  },
+  "cleanup": "Four tests cover sequential reuse, failure, interruption and report write errors. All 46 distinct output directories were absent when the isolated run finished. The copied runtime was then removed.",
+  "installed": {
+    "seconds": 374.5,
+    "exit": 1,
+    "log": "d17558bf27d6f73f1ba093a7e95bc53cef5768f27ac45a4a8f248a049d479144"
+  },
+  "counts": {
+    "known-retirement-error": 37,
+    "clean-exit": 9
+  },
+  "jitAndBuildOk": 46,
+  "matchingStdout": 46,
+  "casesByRole": {
+    "control": [
+      "csv-global_lifecycle",
+      "progress-local_top_level_control",
+      "roaring-local_top_level_control",
+      "sharedmem-local_teardown_control",
+      "trie-local_top_level_control"
+    ],
+    "import": [
+      "native_class_import_aot_fini_control"
+    ],
+    "local": [
+      "blake2_local_lifecycle_control",
+      "native_class_local_aot_fini_control",
+      "lru_local_native_scope"
+    ],
+    "minimal-global": [
+      "global_native_class_aot_fini",
+      "lru_global_native_scope",
+      "rtree_global_native_aot_fini",
+      "skiplist_aot_top_level",
+      "tabulate_aot_top_level"
+    ],
+    "package-global": [
+      "blake2-global_lifecycle",
+      "blake3-aot_global_hasher_repro",
+      "brotli-top_level",
+      "bz2-top_level",
+      "consistent_hash-boundaries",
+      "consistent_hash-allocations",
+      "consistent_hash-layout",
+      "cuckoo-global_valid_only",
+      "cuckoo-global_lifetime",
+      "daemon-top_level",
+      "dotenv-top_level",
+      "gzip-top_level",
+      "hyperloglog-boundaries",
+      "hyperloglog-named_type",
+      "hyperloglog-allocations",
+      "lru-boundaries",
+      "lz4-top_level",
+      "lzma-top_level",
+      "miniz-top_level",
+      "progress-top_level",
+      "roaring-top_level",
+      "rtree-allocations",
+      "sharedmem-global_teardown_repro",
+      "skiplist-allocations",
+      "snappy-top_level",
+      "tabulate-boundaries",
+      "tabulate-allocations",
+      "trie-top_level",
+      "watch-top_level",
+      "xxhash-top_level",
+      "zip-global_lifecycle",
+      "zstd-top_level"
+    ]
+  },
+  "limits": "All package-global and minimal-global standalone processes still exit with code 1 after matching output. Only the nine controls exit normally. No change to compiler or acceptance thresholds."
+}

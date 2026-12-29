@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localNativeRetirementCleanup": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-native-retirement-cleanup-20261229.json",
+    "provenanceSha256": "7149f4c30a84fdfa36eea6a0548ba0b422bcafdb0e6aa104433ff0cada80bbb3",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localPlistWindows": {
     "date": "2026-12-29",
     "platform": "win_x64",

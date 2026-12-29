@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -143,14 +144,15 @@ def main():
         if missing:
             parser.error(f"unknown cases: {', '.join(sorted(missing))}")
         cases = [case for case in cases if case[0] in args.case]
-    work = output.parent / (output.stem + "-artifacts")
-    work.mkdir(parents=True, exist_ok=False)
-    env = dict(os.environ, XLANG_PACKAGE_PATH=str(release / "extlibs"),
-               TMPDIR=str(work), TEMP=str(work), TMP=str(work))
+    output.parent.mkdir(parents=True, exist_ok=True)
     before = frozen_inputs(root, release, cases, host)
     results = []
     for name, role, source in cases:
-        result = exercise(root, work, host[0], env, name, role, source)
+        # 每个用例独占临时目录，退出时连同编译器产生的中间文件一起回收。
+        with tempfile.TemporaryDirectory(prefix="retirement-", dir=output.parent) as work:
+            env = dict(os.environ, XLANG_PACKAGE_PATH=str(release / "extlibs"),
+                       TMPDIR=work, TEMP=work, TMP=work)
+            result = exercise(root, Path(work), host[0], env, name, role, source)
         results.append(result)
         print(f"{name}: {result['status']}", flush=True)
     after = frozen_inputs(root, release, cases, host)
