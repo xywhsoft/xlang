@@ -165,7 +165,7 @@
       "abi": "1",
       "dependencies": [],
       "notices": [],
-      "sha256": "c03afa2bbe23e503292ea49a895aaa07d9228e91b2a1c4d5c6c4dfb60d8d06df",
+      "sha256": "9958e88c44ab90acb3804ab0ad0f1d4d2453bd6fa41e84cacc38a207e4140e3b",
       "version": "1.0.0"
     },
     "dns": {

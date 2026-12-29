@@ -413,3 +413,4 @@ release/examples/extlibs/md5_basic.expected.txt text eol=lf
 /dev/extlibs/csv-rollback/package.patch -text -whitespace
 /dev/extlibs/codec-rollback/package.patch -text -whitespace
 /dev/extlibs/native-codec-rollback/package.patch -text -whitespace
+/dev/extlibs/progress-roaring-diff-cleanup/package.patch -text -whitespace

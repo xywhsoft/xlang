@@ -1,0 +1,164 @@
+diff --git a/extlibs/diff/test/check.py b/extlibs/diff/test/check.py
+--- a/extlibs/diff/test/check.py
++++ b/extlibs/diff/test/check.py
+@@ -28,10 +28,13 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument('--skip-aot', action='store_true')
+     args = parser.parse_args()
+-    base = ROOT / 'build/test'
+-    base.mkdir(parents=True, exist_ok=True)
+-    work = Path(tempfile.mkdtemp(prefix='diff-gate-', dir=base))
+-    env = dict(os.environ, TEMP=str(work), TMP=str(work), TMPDIR=str(work), XLANG_PACKAGE_PATH=str(PKG.parent))
++    with tempfile.TemporaryDirectory(prefix='diff-gate-') as folder:
++        return run_gate(args, Path(folder))
++
++
++def run_gate(args, work):
++    report_path = work.with_name(work.name + '.json')
++    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', TEMP=str(work), TMP=str(work), TMPDIR=str(work), XLANG_PACKAGE_PATH=str(PKG.parent))
+     env.update(ASAN_OPTIONS='detect_leaks=1:halt_on_error=1',
+                UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
+     cc = shutil.which(os.environ.get('CC', 'gcc'))
+@@ -59,12 +62,12 @@
+                 process.wait(timeout=15)
+                 code = 'timeout'
+         row = {'name': name, 'command': command, 'exit': code, 'expected': expected,
+-               'seconds': time.monotonic()-start, 'stdout': str(prefix.with_suffix('.stdout')),
+-               'stderr': str(prefix.with_suffix('.stderr'))}
++               'seconds': time.monotonic()-start, 'stdout': prefix.with_suffix('.stdout').read_text(encoding='utf8', errors='replace')[:2048],
++               'stderr': prefix.with_suffix('.stderr').read_text(encoding='utf8', errors='replace')[-2048:]}
+         phases.append(row)
+         text = prefix.with_suffix('.stdout').read_text(encoding='utf8')
+         if code != expected:
+-            raise RuntimeError(f'{name}: exit {code}, expected {expected}; see {row["stderr"]}')
++            raise RuntimeError(f'{name}: exit {code}, expected {expected}, see {report_path}')
+         print(f'[diff] {name}: PASS (exit {code})', flush=True)
+         return text.replace('\r\n', '\n')
+ 
+@@ -180,9 +183,9 @@
+             if inputs != after:
+                 report['status'] = 'failed'
+                 report['inputDrift'] = [p for p in inputs if inputs[p] != after[p]]
+-        # 成功也保留命令、真实退出码和指纹；不删除失败现场或测试证明。
+-        (work/'results.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
+-        print('diff gate report:', work/'results.json', flush=True)
++        with report_path.open('x', encoding='utf8') as stream:
++            json.dump(report, stream, ensure_ascii=False, indent=2)
++        print('diff gate report:', report_path, flush=True)
+         if report['status'] != 'passed' and 'error' not in report:
+             raise RuntimeError('Validation inputs changed during the gate')
+ 
+diff --git a/extlibs/progress/test/check.py b/extlibs/progress/test/check.py
+--- a/extlibs/progress/test/check.py
++++ b/extlibs/progress/test/check.py
+@@ -24,10 +24,13 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument('--skip-aot', action='store_true')
+     args = parser.parse_args()
+-    dirs = ROOT / 'build/test'
+-    dirs.mkdir(parents=True, exist_ok=True)
+-    work = Path(tempfile.mkdtemp(prefix='progress-gate-', dir=dirs))
+-    env = dict(os.environ, XLANG_PACKAGE_PATH=str(PKG.parent),
++    with tempfile.TemporaryDirectory(prefix='progress-gate-') as folder:
++        return run_gate(args, Path(folder))
++
++
++def run_gate(args, work):
++    report_path = work.with_name(work.name + '.json')
++    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', XLANG_PACKAGE_PATH=str(PKG.parent),
+                TEMP=str(work), TMP=str(work), TMPDIR=str(work),
+                ASAN_OPTIONS='detect_leaks=1:halt_on_error=1',
+                UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
+@@ -54,12 +57,13 @@
+                 code = 'timeout'
+         content = out.read_text(encoding='utf8').replace('\r\n', '\n')
+         matches = code == expected and (golden is None or content == golden)
++        diagnostic = err.read_text(encoding='utf8', errors='replace')
+         phases.append(dict(label=label, command=command, exit=code, expected=expected,
+-                           matches=matches, stdout=str(out), stderr=str(err)))
++                           matches=matches, stdout=content[:2048], stderr=diagnostic[-2048:]))
+         print(f'[progress] {label}: {"PASS" if matches else "FAIL"} (exit {code})', flush=True)
+         if not matches and not continuing:
+-            raise RuntimeError(f'{label}: see {out} and {err}')
+-        return content, err.read_text(encoding='utf8', errors='replace')
++            raise RuntimeError(f'{label} failed, see {report_path}')
++        return content, diagnostic
+ 
+     def binary(name):
+         return work / (name + ('.exe' if WIN else ''))
+@@ -128,12 +132,16 @@
+                 run(name + ' AOT run', [target], golden=marker, continuing=True)
+         if all(row['matches'] for row in phases):
+             report['status'] = 'passed'
++    except Exception as error:
++        report['error'] = str(error)
++        raise
+     finally:
+         after.update({name: digest(Path(name)) if Path(name).is_file() else None for name in before})
+         if before != after:
+             report['status'] = 'invalid-input-change'
+-        (work/'results.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
+-        print('progress gate report:', work/'results.json', flush=True)
++        with report_path.open('x', encoding='utf8') as stream:
++            json.dump(report, stream, ensure_ascii=False, indent=2)
++        print('progress gate report:', report_path, flush=True)
+     return 0 if report['status'] == 'passed' else 1
+ 
+ 
+diff --git a/extlibs/roaring/test/check.py b/extlibs/roaring/test/check.py
+--- a/extlibs/roaring/test/check.py
++++ b/extlibs/roaring/test/check.py
+@@ -24,10 +24,13 @@
+     parser = argparse.ArgumentParser()
+     parser.add_argument('--skip-aot', action='store_true')
+     args = parser.parse_args()
+-    dirs = ROOT / 'build/test'
+-    dirs.mkdir(parents=True, exist_ok=True)
+-    work = Path(tempfile.mkdtemp(prefix='roaring-gate-', dir=dirs))
+-    env = dict(os.environ, XLANG_PACKAGE_PATH=str(PKG.parent),
++    with tempfile.TemporaryDirectory(prefix='roaring-gate-') as folder:
++        return run_gate(args, Path(folder))
++
++
++def run_gate(args, work):
++    report_path = work.with_name(work.name + '.json')
++    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1', XLANG_PACKAGE_PATH=str(PKG.parent),
+                TEMP=str(work), TMP=str(work), TMPDIR=str(work),
+                ASAN_OPTIONS='detect_leaks=1:halt_on_error=1',
+                UBSAN_OPTIONS='halt_on_error=1:print_stacktrace=1')
+@@ -54,12 +57,13 @@
+                 code = 'timeout'
+         content = out.read_text(encoding='utf8').replace('\r\n', '\n')
+         matches = code == expected and (golden is None or content == golden)
++        diagnostic = err.read_text(encoding='utf8', errors='replace')
+         phases.append(dict(label=label, command=command, exit=code, expected=expected,
+-                           matches=matches, stdout=str(out), stderr=str(err)))
++                           matches=matches, stdout=content[:2048], stderr=diagnostic[-2048:]))
+         print(f'[roaring] {label}: {"PASS" if matches else "FAIL"} (exit {code})', flush=True)
+         if not matches and not continuing:
+-            raise RuntimeError(f'{label}: see {out} and {err}')
+-        return content, err.read_text(encoding='utf8', errors='replace')
++            raise RuntimeError(f'{label} failed, see {report_path}')
++        return content, diagnostic
+ 
+     def binary(name):
+         return work / (name + ('.exe' if WIN else ''))
+@@ -126,12 +130,16 @@
+                 run(name + ' AOT run', [target], golden=marker, continuing=True)
+         if all(row['matches'] for row in phases):
+             report['status'] = 'passed'
++    except Exception as error:
++        report['error'] = str(error)
++        raise
+     finally:
+         after.update({name: digest(Path(name)) if Path(name).is_file() else None for name in before})
+         if before != after:
+             report['status'] = 'invalid-input-change'
+-        (work/'results.json').write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
+-        print('roaring gate report:', work/'results.json', flush=True)
++        with report_path.open('x', encoding='utf8') as stream:
++            json.dump(report, stream, ensure_ascii=False, indent=2)
++        print('roaring gate report:', report_path, flush=True)
+     return 0 if report['status'] == 'passed' else 1
+ 
+ 
