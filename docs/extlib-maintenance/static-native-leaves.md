@@ -36,13 +36,25 @@ end
 
 只有使用受管入口的独立程序为实际用到的析构器生成常驻策略。入口在创建所有权目录时登记对应的操作表和叶节点追踪函数。转交句柄时沿用运行时的分阶段释放路径。JIT、宿主和可卸载模块不登记这些局部函数。运行时对未知操作表的拒绝规则保持不变。
 
-使用同一份源码构建公开接口测试驱动并准备生成独立程序所需的运行时源码。构建目录须为新目录。以下命令在仓库根目录运行。
+使用同一份源码构建公开接口测试驱动并准备生成独立程序所需的运行时源码。以下命令在仓库根目录运行。每个用例完成输出比对后即删除独立程序和中间文件。整组结束后回收本次构建的驱动，即使检查失败也会清理。
 
 ```powershell
-$dir = 'build/test/leaf-driver'
-& ./tools/build_xlir_public_source_driver.ps1 -Directory $dir
-& ./tools/stage_xlir_artifact_runtime_sources.ps1 -Directory $dir
-python -B -X utf8 dev/extlibs/qualification/check_static_leaf.py --source-driver "$dir/public_source.exe" --jobs 2
+$temp = (Resolve-Path -LiteralPath ([IO.Path]::GetTempPath())).Path
+$name = 'leaf-' + [guid]::NewGuid().ToString('N')
+$owned = New-Item -ItemType Directory -Path (Join-Path $temp $name) -ErrorAction Stop
+try {
+    $dir = Join-Path $owned.FullName 'driver'
+    & ./tools/build_xlir_public_source_driver.ps1 -Directory $dir -NoCache
+    & ./tools/stage_xlir_artifact_runtime_sources.ps1 -Directory $dir
+    python -B -X utf8 dev/extlibs/qualification/check_static_leaf.py --source-driver "$dir/public_source.exe" --jobs 2
+    if ($LASTEXITCODE -ne 0) { throw '静态析构检查失败' }
+} finally {
+    $path = (Resolve-Path -LiteralPath $owned.FullName -ErrorAction Stop).Path
+    if ($path -ne (Join-Path $temp $name) -or (Get-Item -LiteralPath $path -Force).LinkType) {
+        throw '临时目录已改变，停止清理'
+    }
+    Remove-Item -LiteralPath $path -Recurse -Force -ErrorAction Stop
+}
 ```
 
 可加 `--fixtures-only` 单独检查编译器，或用 `--packages` 指向包含已更新清单的扩展库目录。可用 `--report` 指定本地 JSON 结果文件。

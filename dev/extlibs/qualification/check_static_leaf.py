@@ -9,7 +9,10 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from check_native_retirement import CONTROL_PACKAGES, STATE_ERROR, TARGETS, sha256
+if __package__:
+    from .check_native_retirement import CONTROL_PACKAGES, STATE_ERROR, TARGETS, sha256
+else:
+    from check_native_retirement import CONTROL_PACKAGES, STATE_ERROR, TARGETS, sha256
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -28,7 +31,7 @@ def require(condition, message):
 
 def invoke(driver, source, packages, out, mode, expected=0, diagnostic=""):
     command = [driver, source, mode, out / mode] if mode != "standalone" else [out / "exe.exe"]
-    env = dict(os.environ, XLANG_PACKAGE_PATH=str(packages), TMP=str(out), TEMP=str(out))
+    env = dict(os.environ, XLANG_PACKAGE_PATH=str(packages), TMPDIR=str(out), TMP=str(out), TEMP=str(out))
     # TCC uses repository-relative Windows headers. Run file-writing examples
     # and finished executables under the per-case directory.
     sample = source.name in ("crc32.xl", "md5.xl")
@@ -44,7 +47,12 @@ def invoke(driver, source, packages, out, mode, expected=0, diagnostic=""):
 
 
 def compare(driver, source, packages, out, count, expected_text=None, refused=False):
-    out.mkdir(exist_ok=True)
+    # Keep the emitted module and executable together only until their output is checked.
+    with tempfile.TemporaryDirectory(dir=out.parent, prefix=out.name + "-") as work:
+        return compare_in_directory(driver, source, packages, Path(work), count, expected_text, refused)
+
+
+def compare_in_directory(driver, source, packages, out, count, expected_text, refused):
     jit = invoke(driver, source, packages, out, "run")
     require(jit.strip() if expected_text is None else jit == expected_text, f"{source} JIT {jit!r}")
     invoke(driver, source, packages, out, "exe")
@@ -172,9 +180,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     driver_path = args.source_driver.resolve()
     fingerprint = sha256(driver_path)
-    base = ROOT / "build/test"
-    base.mkdir(exist_ok=True, parents=True)
-    with tempfile.TemporaryDirectory(dir=base, prefix="leaf-") as temp:
+    with tempfile.TemporaryDirectory(prefix="leaf-") as temp:
         fixtures(driver_path, Path(temp))
         results = [] if args.fixtures_only else package_suite(driver_path, args.packages.resolve(),
                                                              Path(temp), args.jobs)
