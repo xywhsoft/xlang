@@ -70,6 +70,7 @@ th{color:#42605d;background:#e4ede9}td:first-child{color:#68817d}
     top += "<span><strong>" + string(batch.accepted) + "</strong> 已登记</span>"
     top += "<span><strong>" + string(batch.held) + "</strong> 待复核</span></div>"
     top += "<p>已登记 "+string(batch.registeredUnits)+" 件　待复核申报 "+string(batch.pendingUnits)+" 件　数量无效 "+string(batch.uncounted)+" 行</p>"
+    if batch.accepted > 0 then top += "<p><a href='registered.xlsx' download>下载已登记回执（Excel）</a> · 留档核对，请勿作为新批次重复登记。</p>" end
     if batch.held > 0 then top += "<p><a href='review.xlsx' download>下载待复核清单（Excel）</a> · 修正前三列后可单独重新核对，请将文件放在凭证所在目录。</p>" end
     if batch.held > 0 then
         top += "<h2>按原因复核</h2><ul>"
@@ -122,6 +123,7 @@ export func publish(array<orders.Order> rows, string folder, string issue) as Ba
             batch.registeredUnits += count
         end
     end
+    if batch.accepted > 0 then workbook.review(path.join(folder,"registered.xlsx"),rows,true) end
     if batch.held > 0 then workbook.review(path.join(folder,"review.xlsx"),rows) end
     assert file.writeTextAtomic(path.join(folder,"report.json"),json.stringify(batch,pretty=true))
     assert file.writeTextAtomic(path.join(folder,"report.html"),html(batch))

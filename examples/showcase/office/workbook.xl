@@ -32,18 +32,23 @@ func cell(string ref, string value) as string
     return "<c r='" + ref + "' t='inlineStr'><is><t xml:space='preserve'>" + text + "</t></is></c>"
 end
 
-export func review(string filename, array<orders.Order> rows)
+// 两份工作簿共享列宽与文字单元格，登记清单只收录确有回执的行。
+export func review(string filename, array<orders.Order> rows, bool registered=false)
     string sheet = "<worksheet xmlns='http://schemas.openxmlformats.org/spreadsheetml/2006/main'>"
     sheet += "<sheetViews><sheetView workbookViewId='0'><pane ySplit='1' topLeftCell='A2' activePane='bottomLeft' state='frozen'/></sheetView></sheetViews>"
     sheet += "<cols><col min='1' max='3' width='23' customWidth='1'/><col min='4' max='4' width='12' customWidth='1'/><col min='5' max='6' width='42' customWidth='1'/></cols><sheetData>"
-    sheet += "<row r='1'><c r='A1' t='s'><v>0</v></c><c r='B1' t='s'><v>1</v></c><c r='C1' t='s'><v>2</v></c>" + cell("D1","原始行号") + cell("E1","复核原因") + cell("F1","凭证原文") + "</row>"
+    string heading = "复核原因"
+    if registered then heading = "登记回执" end
+    sheet += "<row r='1'><c r='A1' t='s'><v>0</v></c><c r='B1' t='s'><v>1</v></c><c r='C1' t='s'><v>2</v></c>" + cell("D1","原始行号") + cell("E1",heading) + cell("F1","凭证原文") + "</row>"
     int n = 1
     for item in rows
-        if item.receipt != "" then continue end
+        if (item.receipt!="") != registered then continue end
+        string outcome = item.reason
+        if registered then outcome = item.receipt end
         n += 1
         string r = string(n)
         sheet += "<row r='" + r + "'>" + cell("A"+r,item.code) + cell("B"+r,item.units) + cell("C"+r,item.proof)
-        sheet += cell("D"+r,string(item.row)) + cell("E"+r,item.reason) + cell("F"+r,item.observed) + "</row>"
+        sheet += cell("D"+r,string(item.row)) + cell("E"+r,outcome) + cell("F"+r,item.observed) + "</row>"
     end
     sheet += "</sheetData><autoFilter ref='A1:F" + string(n) + "'/></worksheet>"
     writeSheet(filename,sheet)

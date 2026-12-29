@@ -64,6 +64,9 @@ func verify(reports.Batch result, string folder)
         totalHeld += group.units
     end
     assert totalHeld == result.pendingUnits
+    assert file.exists(path.join(folder,"registered.xlsx"))
+    assert string.contains(file.readText(path.join(folder,"report.html")),"registered.xlsx")
+    println("receipt workbook OK")
     println("reason totals OK")
     string page = file.readText(path.join(folder,"report.html"))
     int count = 0
