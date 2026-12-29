@@ -1,0 +1,13 @@
+diff --git a/extlibs/ical/test/xrt_runtime.c b/extlibs/ical/test/xrt_runtime.c
+--- a/extlibs/ical/test/xrt_runtime.c
++++ b/extlibs/ical/test/xrt_runtime.c
+@@ -1,3 +1,8 @@
+-#define XRT_MODULE_ALL
++/* 与包清单一致，另启用示例输出和分配故障测试所用模块。 */
++#define XRT_MODULE_BUFFER
++#define XRT_MODULE_UNICODE
++#define XRT_MODULE_VALUE_CONTAINER
++#define XRT_MODULE_FILE_WHOLE
++#define XRT_MODULE_MEMORY_DEBUG
+ #define XRT_IMPLEMENTATION
+ #include "xrt.h"

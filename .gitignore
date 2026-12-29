@@ -1100,6 +1100,7 @@
 !/dev/release-materials/provenance/mqtt-redis-retirement-20261226.json
 !/dev/release-materials/provenance/extlib-maintenance-com-memcached-20261227.json
 !/dev/release-materials/provenance/extlib-maintenance-text-20261227.json
+!/dev/release-materials/provenance/extlib-maintenance-ical-test-runtime-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-sysinfo-meminfo-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-sitemap-fields-20261229.json
 !/dev/release-materials/provenance/extlib-maintenance-ical-vcard-cr-20261229.json

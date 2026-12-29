@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCalendarTestRuntime": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-ical-test-runtime-20261229.json",
+    "provenanceSha256": "148d9da3067eb9a1df3aa7bb303e32aafcfab4a0abcf3eef160216d78b851d57",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localSysinfoMemAvailable": {
     "date": "2026-12-29",
     "platform": "win_x64",
