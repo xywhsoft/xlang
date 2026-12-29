@@ -1,0 +1,187 @@
+{
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "bindingsRevision": "d5ad3ad1195a23743277e01e5406ecccac269f42",
+  "base": "2230aae46d0b2218d47027082106a0b0eb9e22370efefc40cb6d98f8185c4e62",
+  "platform": "linux_x64",
+  "executor": "QEMU TCG, 1 vCPU",
+  "scope": "Isolated 926 runtime overlaid with the XWORK changes. Emulated times are diagnostic. Reuse excludes creating the destination record.",
+  "inputs": 6017,
+  "changes": {
+    "lib/bindings/xwork/bench/reference.c": "26bd4457a9ce8b20feddbfa490a905dd27337b5f1aa64e3b31b23dea5c2380e0",
+    "lib/bindings/xwork/bench/workload.xl": "3e8eede87c526419c6a481e5764239d40bbc03fb6a389fbddf23112311b3de28",
+    "lib/bindings/xwork/examples/refresh_subagent.xl": "46b27ba1bae78d882416ad07ec64f26d88d235d4212d703e5450b37f3deead94",
+    "lib/bindings/xwork/include/xlang_xwork_subagents.h": "f7a1bbd05c846273d1c8863e404faeb58433d93bf29bf003e5fce13b768c63b4",
+    "lib/bindings/xwork/src/xwork.xl": "825576ba8e5735b65c8866928121f05f1509db076e4f167fb2abb2619984b978",
+    "lib/bindings/xwork/test/subagent_refresh.xl": "2773b5edde4976380b00ddadac5676ee5a87a881309bbceec8358aba2dd2e787",
+    "tools/check_xwork.py": "fcda9467244d7cb620c1ebec7d5edc46214e4897d2cf288a6ba4f2aaa2ef0984",
+    "tools/check_xwork_bench.py": "d4f0f47982557542bdd8f8633af1e73cc9f5123bb362e5e0ed1250c000f06dce"
+  },
+  "examples": {
+    "refresh_subagent": "reader 核对书名\n保留 reader\neditor 整理索引",
+    "subagent_catalog": "xwork retained subagent catalog and metadata passed",
+    "subagent_refresh": "xwork reusable subagent record passed"
+  },
+  "modes": [
+    "auto",
+    "static",
+    "dynamic"
+  ],
+  "jit": 9,
+  "standalone": 9,
+  "pairs": 7,
+  "warm": 128,
+  "processes": 112,
+  "observations": {
+    "static": {
+      "subagent-literal": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 26.458
+          },
+          "xlang": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 56.238
+          }
+        },
+        "matchedBoth": true,
+        "samplesSha256": "2750f8f67d135deef22794f4ce3657b3baf694d8b77554da9f57ad4e32586fc0"
+      },
+      "subagent-policy": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 26.961
+          },
+          "xlang": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 52.298
+          }
+        },
+        "matchedBoth": true,
+        "samplesSha256": "c4699fd57420f49cbd783dde02f0ff689c3a7262a1a0585ef7c50b5e8f53b54f"
+      },
+      "subagent-reuse": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 27.013
+          },
+          "xlang": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 60.149
+          }
+        },
+        "matchedBoth": true,
+        "samplesSha256": "8439812ceee9d55391223512e69b81b1ee8360bd2a34532d065723de23424883"
+      },
+      "subagent-row": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 25.849
+          },
+          "xlang": {
+            "allocations": 8.0,
+            "reallocations": 0.0,
+            "microseconds": 327.177
+          }
+        },
+        "matchedBoth": false,
+        "samplesSha256": "b28018030695a9359fc7f3d2d8962980ca15d3b7b007b64506c9f72c414de679"
+      }
+    },
+    "dynamic": {
+      "subagent-literal": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 26.737
+          },
+          "xlang": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 79.142
+          }
+        },
+        "matchedBoth": true,
+        "samplesSha256": "3aca5f7b14c797a19eb93d4a250fc6fbf6032837d4f10adf5f2d10a3dda5242d"
+      },
+      "subagent-policy": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 26.26
+          },
+          "xlang": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 80.149
+          }
+        },
+        "matchedBoth": true,
+        "samplesSha256": "82309d2a5cb1892d0b80d0d3ff25170607953747e40325d81886af24f310c195"
+      },
+      "subagent-reuse": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 28.647
+          },
+          "xlang": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 108.945
+          }
+        },
+        "matchedBoth": true,
+        "samplesSha256": "3e2ff4c28423990841a2ba58f60cb8d4e2d5f299918a319a3edb927847cddc3c"
+      },
+      "subagent-row": {
+        "warm": {
+          "c": {
+            "allocations": 0.0,
+            "reallocations": 0.0,
+            "microseconds": 27.036
+          },
+          "xlang": {
+            "allocations": 8.0,
+            "reallocations": 0.0,
+            "microseconds": 714.707
+          }
+        },
+        "matchedBoth": false,
+        "samplesSha256": "19ed15eab6ba5dde7ad61eee9f82ced0353ad142895156024eb6c06c17728c91"
+      }
+    }
+  },
+  "replayTools": {
+    "tools/check_xrt_bench.py": "37300e912a3bfc2ee5c17c4bb17a3bec15dcf905f2b2d43c90f4caed8550fe42",
+    "tools/check_xhttp_server_bench.py": "3c1fb4fa6003bd2a6d70573060feb4b7b3f86f21f3587f61d5e11f1dd8aaa959"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/pass25e-555",
+  "evidence": {
+    "guest.py": "f23ed418398917e3ff4037e4f80d45e8b237711c804feb14d8e3aeb11cce31f8",
+    "start_platform.py": "4a7e7192b48686ec2305256113a898fa5d40f33a81832754042720393424c866",
+    "check3.log": "2fd82efada8f33d40d4106d99b453b9bcb66da03c9fc3b008321f2d0b0697194",
+    "vm.log": "8c8c2f0ef56961b4094b3347878969c0b9e20903261af142ce007297a699ca77",
+    "inputs.json": "a16c541a6156325945113dff65989780df1a4ed8b0a4dcab3e5f51240bf94147",
+    "changes.json": "26ed92b1ae77d8f5883086e111593dc31296971ae534a2cb8708cbad0c949658",
+    "platform.json": "ba95b581bf49387039a4f3b769b153f58dfc18d1081065a741ac441c5233892a",
+    "refresh_subagent.json": "5ff8d249e2cffc3e7e24af38d4fb34967755876ef59f0f0d3a93428ad74331bc",
+    "subagent_catalog.json": "336d35403bb8f0b3fa8e5725f5ebc6850991285533bbb580e291a6c4323d8302",
+    "subagent_refresh.json": "dece179c77f295f9ff9a9a1ccc3bc4264257d215403144cd6f036ac8d4bccd51",
+    "static.json": "65311409af55442ad59122e2b070619547c0abac725b0585b94df4f95e9f7860",
+    "dynamic.json": "c19f2fa24f7a0b70e2f21b90ad8ec09048c6d8cc979df6bb507b90d1d71dfc4b"
+  }
+}
