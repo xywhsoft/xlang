@@ -701,7 +701,78 @@ func checkReaderFind()
     assert rejected == 2 and output.toBytes() == b"new"
 end
 
+func checkReaderAt()
+    auto input = xhttp.QueryParams.parse("flag&empty=&%00=%FF%00&=ok&tag=red&tag=blue")
+    auto fields = xhttp.QueryParamsSnapshot.open(input)
+    input.close()
+    auto alias = fields
+    auto output = Buffer(b"**")
+    try
+        assert alias.seek(c_size(4))
+        assert not fields.hasValueAt(0) and fields.hasValueAt(1) and fields.hasValueAt(2)
+        auto small = fields.atInto(c_size(2), output)
+        assert small.Found and small.HasValue and not small.Written
+        assert small.NameBytes == 1 and small.ValueBytes == 2 and output.toBytes() == b"**"
+        assert output.resize(3)
+        auto raw = alias.atInto(c_size(2), output)
+        assert raw.Written and output.toBytes() == b"\x00\xff\x00"
+        auto blank = fields.atInto(c_size(3), output)
+        assert blank.Written and blank.NameBytes == 0 and blank.ValueBytes == 2
+        assert output.toBytes() == b"ok\x00"
+        auto missing = fields.atInto(fields.count, output)
+        assert not missing.Found and not missing.Written and not missing.HasValue
+        assert missing.NameBytes == 0 and missing.ValueBytes == 0 and output.toBytes() == b"ok\x00"
+        int rejected = 0
+        try
+            fields.hasValueAt(-1)
+        catch IndexError
+            rejected += 1
+        end
+        try
+            alias.hasValueAt(int(fields.count))
+        catch IndexError
+            rejected += 1
+        end
+        assert rejected == 2 and fields.position == 4
+        assert output.resize(7)
+        auto later = fields.atInto(c_size(5), output)
+        assert later.Written and output.toBytes() == b"tagblue" and alias.position == 4
+        auto current = alias.nextInto(output)
+        assert current.Written and fields.position == 5 and output.toBytes() == b"tagrede"
+        assert fields.seek(fields.count)
+        auto bare = alias.atInto(c_size(0), output)
+        auto empty = alias.atInto(c_size(1), output)
+        assert bare.Written and not bare.HasValue and bare.ValueBytes == 0
+        assert empty.Written and empty.HasValue and empty.ValueBytes == 0
+        assert fields.position == fields.count
+        auto replacement = xhttp.QueryParams.parse("flag=yes")
+        try
+            fields.replaceFrom(replacement)
+        finally
+            replacement.close()
+        end
+        auto updated = alias.atInto(c_size(0), output)
+        assert updated.Written and alias.hasValueAt(0) and alias.position == 0
+        assert output.toBytes() == b"flagyes"
+    finally
+        fields.close()
+    end
+    int closed = 0
+    try
+        alias.atInto(c_size(0), output)
+    catch Error
+        closed += 1
+    end
+    try
+        alias.hasValueAt(0)
+    catch Error
+        closed += 1
+    end
+    assert closed == 2 and output.toBytes() == b"flagyes"
+end
+
 func main(...) as int
+    checkReaderAt()
     checkReaderFind()
     checkReaderMatches()
     checkReaderReplacement()

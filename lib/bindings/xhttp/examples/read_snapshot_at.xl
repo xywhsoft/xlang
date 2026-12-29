@@ -1,0 +1,31 @@
+import xhttp
+
+// 读取告警包末尾的采样值，同时保留顺序读取的位置。
+func main(...) as int
+    auto query = xhttp.QueryParams.parse("id=17&alarm&note=&raw=%00%FF")
+    auto fields = xhttp.QueryParamsSnapshot.open(query)
+    query.close()
+    try
+        // alarm 没有等号，note= 有等号但值为空。
+        println("alarm", fields.hasValueAt(1), "note", fields.hasValueAt(2))
+
+        // 缓冲区同时接收名称和值。先取得所需字节数，再按原索引重试。
+        auto output = Buffer(b"*")
+        auto info = fields.atInto(c_size(3), output)
+        assert info.Found and not info.Written
+        assert output.resize(int(info.NameBytes + info.ValueBytes))
+        info = fields.atInto(c_size(3), output)
+        assert info.Written and info.ValueBytes == 2
+        auto data = output.toBytes()
+        int offset = int(info.NameBytes)
+        println("raw", int(data[offset]), int(data[offset + 1]))
+
+        // 随机读取不会消耗第一个字段。
+        auto state, key, value = fields.peekText()
+        assert state == xhttp.XQUERY_NEXT_ITEM and fields.position == 0
+        println(key ?? "", value ?? "")
+    finally
+        fields.close()
+    end
+    return 0
+end

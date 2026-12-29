@@ -143,6 +143,16 @@ class ProgressTests(unittest.TestCase):
         self.assertTrue(previous < current)
         self.assertEqual(len(current), 246)
 
+    def test_snapshot_indexed_reads_require_both_linkages(self):
+        previous = progress.benchmark_workloads({"workloadVersion": 11})
+        current = progress.benchmark_workloads({"workloadVersion": 12})
+        self.assertEqual(current - previous, {
+            f"xhttp/{mode}/{case}" for mode in ("static", "dynamic")
+            for case in ("reader_flags", "reader_at")
+        })
+        self.assertTrue(previous < current)
+        self.assertEqual(len(current), 250)
+
     def test_invalid_workload_versions(self):
         for version in (0, -1, WORKLOAD_VERSION + 1, False, True, "2", None):
             with self.subTest(version=version), self.assertRaisesRegex(ValueError, "workload version"):

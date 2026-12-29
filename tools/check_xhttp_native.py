@@ -67,6 +67,7 @@ def check(xl, out, timeout, selected=None):
         "query-fields": (examples / "query_fields.xl", [], "compact\nreverse\nformat=[]"),
         "query-snapshot": (examples / "query_snapshot.xl", [], "fruit=apple\nflag\ntag=\nfruit=pear"),
         "query-refresh": (examples / "refresh_query_snapshot.xl", [], "page 1\npage 2\nflag true"),
+        "query-reader-at": (examples / "read_snapshot_at.xl", [], "alarm false note true\nraw 0 255\nid 17"),
         "query-reader-find": (examples / "find_snapshot_field.xl", [], "red\ngreen\npage 1"),
         "query-reader": (examples / "read_query_snapshot.xl", [], "weather\nflag true\ndata 0 255"),
         "query-reuse": (examples / "reuse_query_snapshot.xl", [], "2 true false\n1 false true"),

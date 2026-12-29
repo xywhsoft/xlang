@@ -6,7 +6,7 @@
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
-仓库主线已同步到 XRT `ca51cb40`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 925 个独立程序。新增[区分流中断和服务商拒绝](../lib/bindings/xllm/examples/classify_stream_failure.xl)、[中止一条连接](../lib/bindings/xhttp-server/examples/abort_one_connection.xl)、[文件就绪后重试](../lib/bindings/xhttp-server/examples/retry_file_body.xl)、[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl)、[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
+仓库主线已同步到 XRT `ca51cb40`。[模型、会话和智能体迁移指南](xrt-model-4-migration.md)列出 4.0 的版本、ABI 和调用变化。三个包需一起重建。主线范例清单共有 926 个独立程序。新增[按位置读取快照字段](../lib/bindings/xhttp/examples/read_snapshot_at.xl)、[区分流中断和服务商拒绝](../lib/bindings/xllm/examples/classify_stream_failure.xl)、[中止一条连接](../lib/bindings/xhttp-server/examples/abort_one_connection.xl)、[文件就绪后重试](../lib/bindings/xhttp-server/examples/retry_file_body.xl)、[只发送文件预览](../lib/bindings/xhttp-server/examples/serve_file_preview.xl)、[根据请求压缩响应](../lib/bindings/xhttp-server/examples/negotiate_reply.xl)、[在线切换站点](../lib/bindings/xhttp-server/examples/switch_virtual_host.xl)、[读取多段文件正文](../lib/bindings/xhttp-server/examples/read_multipart_file.xl)、[检查连接对端](../lib/bindings/xhttp-server/examples/inspect_peer.xl)、[在查询快照中按名查找](../lib/bindings/xhttp/examples/find_snapshot_field.xl)、[选择响应存储方式](../lib/bindings/xhttp-server/examples/choose_response_storage.xl)、[检查路由容量](../lib/bindings/xhttp-server/examples/route_budget.xl)、[先发预加载提示](../lib/bindings/xhttp-server/examples/send_early_hints.xl)、[在中间件中检查单位](../lib/bindings/xhttp-server/examples/check_units_in_middleware.xl)、[按请求选择是否重试](../lib/bindings/xhttp-client/examples/choose_retry_per_request.xl)、[移交 TLS 连接](../lib/bindings/xhttp-client/examples/upgrade_tls_over_loopback.xl)、[保留请求副本](../lib/bindings/xhttp-client/examples/keep_request_snapshot.xl)、[编辑上传草稿](../lib/bindings/xhttp/examples/edit_upload_draft.xl)、[通过标准输入输出调用 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl)、[本机发现和恢复 MCP 工具](../lib/bindings/xwork/examples/mcp_local_catalog.xl)、[HTTPS 票据缓存](../lib/bindings/xhttp-client/examples/resume_https.xl)、[暂停和恢复下载](../lib/bindings/xhttp-client/examples/pause_download.xl)、[按默认规则整理会话](../lib/bindings/xllm-session/examples/compact_with_defaults.xl)、[压缩回复](../lib/bindings/xws/examples/reply_compressed.xl)和[通过 TLS 升级连接](../lib/bindings/xws-server/examples/upgrade_over_tls.xl)。
 
 ### 选择试用版本
 
@@ -10525,3 +10525,20 @@ Windows 上 59 项测试通过。用 Linux 924 试用包和先前保存的套件
 上游普通会话测试先写入 `tests/tmp_xllm_binding.log` 等文件，随后才创建另一套输出目录。原验收程序从空目录运行，首次日志写入失败，连带影响请求绑定、引用及快照断言。`tools/check_xllm_upstream.py` 现在仅为这一套测试预建私有的 `tests/` 子目录，拒绝复用已有运行目录。
 
 在 Windows x64 用同一个上游可执行文件作对照，空目录下 15 项失败，预建目录后 534 项通过、零失败。42 项 Python 回归通过。上游源码、超时和 xlang 库都保持原样。此记录只覆盖普通会话套件，模型的流式请求与截止时间需另外验证。见[对照记录](../dev/release-materials/provenance/xrt-session-test-workdir-20261230.json)。
+
+## 2026-12-30 XHTTP 按位置读取查询快照
+
+[按位置读取快照字段](../lib/bindings/xhttp/examples/read_snapshot_at.xl)展示如何在保留当前游标时读取二进制值。`QueryParamsSnapshot.hasValueAt` 区分缺少等号与空值，索引越界抛出 `IndexError`。`atInto` 返回名称和值的长度，找不到字段或缓冲区太小时不写入。复用原有的两个内联适配器，XRT 和运行库接口不变。
+
+Windows 验证包括 7 个程序、17 次已安装包 JIT、7 个静态独立程序及 28 次复跑。新范例、快照合同和分配失败测试另通过 3 次动态独立运行和源码包的 3 次 JIT、3 次独立运行。覆盖别名游标、关闭、替换、非 UTF-8、空名称及不足容量重试。140 项工具测试通过，XHTTP 原生声明追踪仍为 719 项。范例清单共 926 个程序和 12 份辅助源码，新增内容尚未列入 925 试用套件。
+
+性能场景清单第 12 版共 250 组，本次只测新增的 4 组。每组 7 对进程，先测一次，再连续执行 128 次。快照和缓冲区在计时前创建，计时包含循环与字段校验。两侧全部 112 个冷、热测量区间都没有分配或重分配。下表是热测每轮处理四个字段的中位耗时，单位为微秒。
+
+| 方式与场景 | 手写 C | xlang |
+| --- | ---: | ---: |
+| static-reader_flags | 0.0547 | 2.0734 |
+| static-reader_at | 0.2047 | 22.3117 |
+| dynamic-reader_flags | 0.0656 | 1.8937 |
+| dynamic-reader_at | 0.2133 | 21.9617 |
+
+`reader_flags` 统计缺少等号的字段，`reader_at` 把名称和值读入缓冲区并逐项检查。xlang 耗时仍明显高于 C，不能据此认定零桥接开销。Linux 验证另计。见 [Windows 对照记录](../dev/release-materials/provenance/xrt-query-indexed-snapshot-20261230.json)。

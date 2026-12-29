@@ -11,7 +11,7 @@ WORKLOADS = {"append": ("bad_escape", "empty"),
                        "buffer", "snapshot_buffer", "clone_buffer", "reuse_buffer",
                        "reader_new", "reader_seek", "reader_refill",
                        "reader_match", "reader_match_bytes",
-                       "reader_index", "reader_value")}
+                       "reader_index", "reader_value", "reader_flags", "reader_at")}
 
 
 def measure(xl, out, workload, mode, pairs, warm):

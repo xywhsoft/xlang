@@ -446,6 +446,50 @@ func measureReaderFind(xhttp.QueryParams input, bool native, bool values, int co
     println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
 end
 
+// Both inputs are private copies. Check each decoded pair without
+// moving the shared cursor or materializing text for the binary path.
+func measureReaderAt(xhttp.QueryParams input, bool native, bool flagsOnly, int count)
+    auto copy = input.clone()
+    auto fields = xhttp.QueryParamsSnapshot.open(input)
+    assert fields.seek(c_size(2))
+    auto output = Buffer(16)
+    assert output.resize(16)
+    auto before = heap()
+    auto start = now()
+    if native then
+        if flagsOnly then
+            assert flagsReference(copy, c_size(count))
+        else
+            assert bufferReference(copy, false, output, c_size(count))
+        end
+    elseif flagsOnly then
+        for i in range(count)
+            int bare = 0
+            for index in range(int(fields.count))
+                if not fields.hasValueAt(index) then bare += 1 end
+            end
+            assert bare == 1
+        end
+    else
+        for i in range(count)
+            int index = 0
+            while true
+                auto info = fields.atInto(c_size(index), output)
+                if not info.Found then break end
+                assert info.Written and bufferCheck(output, info.NameBytes, info.ValueBytes, info.HasValue, c_size(index))
+                index += 1
+            end
+            assert index == 4
+        end
+    end
+    auto elapsed = now() - start
+    auto after = heap()
+    assert fields.position == 2
+    fields.close()
+    copy.close()
+    println(count, elapsed, after.Allocations - before.Allocations, after.Reallocations - before.Reallocations)
+end
+
 func main(...) as int
     auto args = os.args()
     assert args.length == 4 and (args[1] == "c" or args[1] == "xlang")
@@ -462,11 +506,16 @@ func main(...) as int
     bool refill = args[3] == "reader_refill"
     bool compareReader = args[3] == "reader_match" or args[3] == "reader_match_bytes"
     bool findReader = args[3] == "reader_index" or args[3] == "reader_value"
-    assert findReader or compareReader or refill or reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
+    bool indexed = args[3] == "reader_flags" or args[3] == "reader_at"
+    assert indexed or findReader or compareReader or refill or reader or value or reuse or buffered or findIndex or copy or matchFields or flags or args[3] == "direct" or args[3] == "snapshot"
     auto input = xhttp.QueryParams.parse("fruit=apple&flag&tag=&fruit=pear")
     bool native = args[1] == "c"
     bool snapshot = args[3] == "snapshot"
-    if findReader then
+    if indexed then
+        bool flagsOnly = args[3] == "reader_flags"
+        measureReaderAt(input, native, flagsOnly, 1)
+        measureReaderAt(input, native, flagsOnly, int(args[2]))
+    elseif findReader then
         bool readValues = args[3] == "reader_value"
         measureReaderFind(input, native, readValues, 1)
         measureReaderFind(input, native, readValues, int(args[2]))

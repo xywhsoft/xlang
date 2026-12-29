@@ -408,6 +408,18 @@ static inline bool xl6XhttpQuerySnapshotMatchValueBytes(const XL6XhttpQuerySnaps
     return xl6XhttpQueryMatchValueBytes(snapshot->params, index, name, value);
 }
 
+static inline bool xl6XhttpQuerySnapshotHasValueAt(const XL6XhttpQuerySnapshot* snapshot,
+    int64 index)
+{
+    return xl6XhttpQueryHasValueAt(snapshot->params, index);
+}
+
+static inline void xl6XhttpQuerySnapshotAtInto(const XL6XhttpQuerySnapshot* snapshot,
+    size_t index, void* output, size_t capacity, XL6XhttpQueryFieldInfo* info)
+{
+    xl6XhttpQueryParamsAtInto(snapshot->params, index, output, capacity, info);
+}
+
 static inline int xl6XhttpQuerySnapshotTextAt(const XL6XhttpQuerySnapshot* snapshot, size_t index,
     int* state, xstrview* name, xstrview* value)
 {

@@ -135,6 +135,9 @@ export extern "XL6XhttpQuerySnapshot*" class QueryParamsSnapshot @header("xlang_
     extern "xl6XhttpQuerySnapshotMatchValue" @no_raise @c_const(0) @c_text_view(1) @c_text_view(2) func matchesAt(int index, string name, string value) as bool
     extern "xl6XhttpQuerySnapshotMatchBareBytes" @no_raise @c_const(0) @c_bytes_view(1) func matchesAt(int index, bytes name) as bool
     extern "xl6XhttpQuerySnapshotMatchValueBytes" @no_raise @c_const(0) @c_bytes_view(1) @c_bytes_view(2) func matchesAt(int index, bytes name, bytes value) as bool
+    // Indexed reads never consume the next item, including on a short write.
+    extern "xl6XhttpQuerySnapshotHasValueAt" @no_raise @c_const(0) func hasValueAt(int index) as bool
+    extern "xl6XhttpQuerySnapshotAtInto" @no_raise @c_const(0) @c_span(1,"void*","size_t") @c_output(4) func atInto(c_size index, Buffer output) as QueryFieldInfo
     extern "xl6XhttpQuerySnapshotTextAt" @no_raise @c_const(0) @c_outputs(2,3,4) @c_status(0) @c_output_view(3,"text") @c_output_view(4,"text") func textAt(c_size index) as (c_int,string?,string?)
     extern "xl6XhttpQuerySnapshotText" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"text") @c_output_view(3,"text") func peekText() as (c_int,string?,string?)
     extern "xl6XhttpQuerySnapshotBytes" @no_raise @c_const(0) @c_outputs(1,2,3) @c_status(0) @c_output_view(2,"bytes") @c_output_view(3,"bytes") func peekBytes() as (c_int,bytes?,bytes?)

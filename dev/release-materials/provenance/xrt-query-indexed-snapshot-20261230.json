@@ -1,0 +1,81 @@
+{
+  "platform": "win_x64",
+  "baseline": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "providerKitSha256": "d6bf8a63f2131a60172ad29cb1f775cd4eb67765f6ca8447412bd0a697cb82d8",
+  "binding": "c2a92fe512d8cd3a8cd70489d790811f3ac8d73801b3b40029eafa0d7d59a081",
+  "programs": 7,
+  "installedJit": 17,
+  "installedStatic": 7,
+  "staticExtraRuns": 28,
+  "installedDynamic": 3,
+  "sourceJit": 3,
+  "sourceStandalone": 3,
+  "tests": 140,
+  "paths": 719,
+  "examples": 926,
+  "xhttp": {
+    "programs": 103,
+    "support": 0
+  },
+  "support": 12,
+  "workloadVersion": 12,
+  "workloads": 250,
+  "measured": 4,
+  "pairs": 7,
+  "warmIterations": 128,
+  "zeroAllocAndReallocSamples": 112,
+  "warmMedianMicroseconds": {
+    "static-reader_flags": {
+      "c": 0.0547,
+      "xlang": 2.0734
+    },
+    "static-reader_at": {
+      "c": 0.2047,
+      "xlang": 22.3117
+    },
+    "dynamic-reader_flags": {
+      "c": 0.0656,
+      "xlang": 1.8937
+    },
+    "dynamic-reader_at": {
+      "c": 0.2133,
+      "xlang": 21.9617
+    }
+  },
+  "scope": "Two indexed reads in both link modes. Prepared snapshots and writable buffers before timing. The 112 observations include each cold and warm block for both languages. Costs include loop and field checks. No time parity claim.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "indexed1201/suite1/summary.json": "79882e600c9641c9fd4774bd58c4f28cacf22491e83206a3dd440d08079e98cd",
+    "indexed1201/suite1/paths.json": "1874b977afa1d0260ed948e8368633d1a7f6594ab541ed2f9ce221b921ff57d1",
+    "indexed1201/suite1.log": "27f60ac94f9a7da9dca9db40ee124077d1b9ecec56ceec74d9c673a7cddb47b5",
+    "indexed1201/source1/report.json": "a65a16b802a2be6300229dfaa7d6b98e26fa19dc79f9eb5a45e1b4c1e32d77db",
+    "indexed1201/dynamic1/report.json": "850ed3c56c18e29f52d264871072cd0d4fe0741ed8715567098f88168f27caeb",
+    "indexed1201/bench1/bench.json": "bacf65f81aa9d7e3960008f1de6d9eafc234697a3bbe191eda02ce428ad5f75f",
+    "indexed1201/bench1/dynamic-reader_at.jsonl": "79621e4621e4839ca02b442a7ed3c84c1826fda4d3707ca273cb0e4da5748d75",
+    "indexed1201/bench1/dynamic-reader_flags.jsonl": "72c1ebd496ec74d7b5c8604aeb43aa59c168ce2149dec477b47a1c2c83581038",
+    "indexed1201/bench1/static-reader_at.jsonl": "148200335661cb1def3fd0eebf053c1971cdd38279baed517f6c3df41015d51a",
+    "indexed1201/bench1/static-reader_flags.jsonl": "be5fc74eb0a429d5d675a7969565c6ad12a6f9ff3242f798db864c5fcc63ea47",
+    "indexed1201/program1/find_snapshot_field.json": "2897e51f8cb81b3389465e47700b26d6a6c6041b02ca39d3db94e3b285b98c4f",
+    "indexed1201/program1/query_params_contract.json": "87bdea2d83ec7c1c0a1bc50bacb05b86249368b1fa6984a04e955573614e7881",
+    "indexed1201/program1/query_snapshot_contract.json": "c98043a33981a16e0edf3429fd87ad95d4f195409facbfab951a2478655ccfc9",
+    "indexed1201/program1/read_query_snapshot.json": "0f722bf12d4c832c7392a0a8c5fc5415cedaa9094b822ec8c573333b166aeae7",
+    "indexed1201/program1/read_snapshot_at.json": "b33a9537058778f02cb91f27f57cc03666990fcea785830933fefbdabfd8a5d6",
+    "indexed1201/program1/refresh_query_snapshot.json": "2e33bbcda2bb63ca423245e6ac2fd2dc3a06bf0aaedaedc02be5b7df72ab3ccd",
+    "indexed1201/program1/url_allocation_failures.json": "0628d1ac26eb421b346cda4ff90c1c2d966ba1a853e87f783146d52ca94fdaa3"
+  },
+  "sourceSha256": {
+    "tools/check_xhttp_native.py": "7639ad242d6fa310a22536b9fd5d1ae2a65f5bb34b5581b02b0d34ee4f0b6568",
+    "tools/check_xhttp_query_bench.py": "e244c8cdee91fe2e82db17cc6e05d34ce78f3469899618356591966feb112a2c",
+    "tools/check_xhttp_url.py": "b95be5ff9ca70274db2419168d78d70986305f069c69209497956684b96e35ed",
+    "tools/check_xrt_bench.py": "16759574131bea5a0684abcbc324d482cdf6b6f1359ce3428cecedbf0e16d4b8",
+    "tools/test_check_xrt_bench.py": "1572b7df3585b1a4a190d92ef0f00707ffa77fa219ce7234d13e97627a3c0be6",
+    "tools/test_check_xrt_progress.py": "dcd324be17c6eaa9bee737a19249f3275e69c7d30497af27313aac496a5cdc9b",
+    "lib/bindings/xhttp/README.md": "8c9a3c57eb43001cea5d4d301d26dcd48e9a2239f4cc6712be57270414b6897f",
+    "lib/bindings/xhttp/bench/query.xl": "7c4e5d2226dfa3e0d58145bc31595caab50d825594db74ed4f6a77221444be7a",
+    "lib/bindings/xhttp/examples/read_snapshot_at.xl": "470e3a540f0e93901610cd42e9a317c3d848ec5838ba84156e73638d09f0f95c",
+    "lib/bindings/xhttp/include/xlang_xhttp_query_params.h": "0491b2285b35ded98f2694f8ccb752beeaa5369d9cc1aaf2f0f8955af8ab3e39",
+    "lib/bindings/xhttp/src/query_params.xl": "66a4135f20da949908345877bf92953eac5922302e969eacea3aa0c087526bf0",
+    "lib/bindings/xhttp/test/query_snapshot_contract.xl": "c5570117df558950dcfab5cc7c45d6431e5aa3ed68bc73104e27b7a6a9895a21",
+    "lib/bindings/xhttp/test/url_allocation_failures.xl": "cd3c8f1f50a671f237f12664d68fc5fa866777889de20d7bc3f9769bddd90b2d"
+  }
+}
