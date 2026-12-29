@@ -8,7 +8,7 @@ func render(string markup, var model) as string
 end
 
 func frame(string title) as string
-    string head = render("<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>{$title} · 沿岸</title>",{"title":title})
+    string head = render("<!doctype html><html lang='zh-CN'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>{$title} · 沿岸</title><link rel='alternate' type='application/feed+json' title='沿岸' href='/feed.json'>",{"title":title})
     return head + """
 <style>
 :root{--paper:#fcfbf6;--ink:#172f32;--accent:#97522e;--muted:#536864;--line:#d7ddd5;--sage:#e7eee7}
@@ -48,6 +48,8 @@ export func index(xweb.Context ctx, array<posts.Post> list, string term, string 
     if category != "" then heading = category end
     if term != "" then heading = "搜索结果" end
     html += render("<section class='line hero'><h1>{$heading}</h1><form class='inline' action='/'><input aria-label='搜索文章' name='q' value='{$q}' placeholder='标题或正文'><input type='hidden' name='category' value='{$category}'><button class='primary'>搜索</button></form></section>", {"heading":heading,"q":term,"category":category})
+    string feedUrl = "/feed.json?q=" + codec.percentEncode(term) + "&amp;category=" + codec.percentEncode(category)
+    html += "<nav><small>最近 10 篇 · JSON Feed</small><a class='topic' href='" + feedUrl + "'>订阅当前列表 ↗</a></nav>"
     if list.length == 0 then
         html += "<article><h2>这里还没有文章</h2><p>试试其他关键词，或返回<a class='topic' href='/'>全部文章</a>。</p></article>"
     end

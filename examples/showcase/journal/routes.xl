@@ -66,11 +66,39 @@ func history(store.Store db, bool actors) as array<var>
     return rows
 end
 
-export func register(http.HttpServerRouter router, xweb.Worker worker, store.Store data)
+// Use the listener's actual loopback port even for ephemeral test instances.
+export class Origin
+    string base = ""
+end
+
+func feed(xweb.Context ctx, posts.Repository repo, Origin origin)
+    string term = ctx.query("q")
+    string category = ctx.query("category")
+    auto rows = repo.list(true,term,category)
+    if rows.length > 10 then rows.pop() end
+    var items = []
+    for row in rows
+        string url = origin.base + "/post/" + string(row.id)
+        string modified = string.replace(row.stamp," ","T") + "Z"
+        items.append({"id":url,"url":url,"title":row.title,"content_text":row.body,"date_modified":modified,"authors":[{"name":row.owner}],"tags":[row.category]})
+    end
+    string query = "?q=" + codec.percentEncode(term) + "&category=" + codec.percentEncode(category)
+    string title = "沿岸"
+    if category != "" then title += " · " + category end
+    if term != "" then title += " · " + term end
+    var data = {"version":"https://jsonfeed.org/version/1.1","title":title,"home_page_url":origin.base+"/"+query,"feed_url":origin.base+"/feed.json"+query,"items":items}
+    ctx.header("Cache-Control","no-store")
+    ctx.send(200,"application/feed+json; charset=utf-8",encoding.encodeUtf8(json.stringify(data)))
+end
+
+export func register(http.HttpServerRouter router, xweb.Worker worker, store.Store data, Origin origin)
     auto repo = posts.Repository(data)
     auto sessions = auth.Sessions(data)
     worker.route(router,"GET","/",func(xweb.Context ctx)
         listing(ctx,repo,true,true)
+    end)
+    worker.route(router,"GET","/feed.json",func(xweb.Context ctx)
+        feed(ctx,repo,origin)
     end)
     worker.route(router,"GET","/api/articles",func(xweb.Context ctx)
         listing(ctx,repo,true,false)

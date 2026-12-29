@@ -26,6 +26,7 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     author.request(engine,port,worker,"POST","/admin/post/save","title=first%3Ctag%3E&category=note&body=public%26test",200)
     author.request(engine,port,worker,"POST","/admin/attachment/1","notes",200)
     assert not string.contains(guest.request(engine,port,worker,"GET","/","",200),"first")
+    assert not string.contains(guest.request(engine,port,worker,"GET","/feed.json","",200),"first")
     guest.request(engine,port,worker,"GET","/post/1","",404)
     guest.request(engine,port,worker,"GET","/attachment/1","",404)
     author.request(engine,port,worker,"POST","/admin/post/submit","id=1&version=1",200)
@@ -40,6 +41,12 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     author.request(engine,port,worker,"POST","/admin/post/save","id=1&version=3&title=stale",409)
     assert not string.contains(guest.request(engine,port,worker,"GET","/api/articles?q=revision","",200),"private")
     assert string.contains(guest.request(engine,port,worker,"GET","/post/1","",200),"public&amp;test")
+    var feed = json.parse(guest.request(engine,port,worker,"GET","/feed.json?category=note&q=public","",200))
+    assert feed["items"][0]["content_text"] == "public&test"
+    assert feed["items"][0]["title"] == "first<tag>"
+    assert feed["items"][0]["url"] == f"http://127.0.0.1:{port}/post/1"
+    assert not string.contains(guest.request(engine,port,worker,"GET","/feed.json?q=revision","",200),"public&test")
+    assert not string.contains(guest.request(engine,port,worker,"GET","/feed.json?category=other","",200),"public&test")
     editor.request(engine,port,worker,"GET","/admin/accounts","",403)
     owner.request(engine,port,worker,"POST","/admin/accounts","name=reader&role=disabled",200)
     editor.request(engine,port,worker,"GET","/admin/me","",403)
@@ -47,6 +54,8 @@ func exercise(NetEngine engine, int port, xweb.Worker worker, array<string> keys
     owner.request(engine,port,worker,"POST","/admin/post/hide","id=1&version=4",200)
     guest.request(engine,port,worker,"GET","/attachment/1","",404)
     guest.request(engine,port,worker,"GET","/post/1","",404)
+    assert not string.contains(guest.request(engine,port,worker,"GET","/feed.json","",200),"public&test")
+    println("journal feed OK")
     author.request(engine,port,worker,"POST","/logout","",200)
     author.request(engine,port,worker,"GET","/admin/me","",403)
     owner.request(engine,port,worker,"GET","/admin/me","",200)
@@ -66,8 +75,10 @@ func serve(string filename, int port, bool check)
         auto host = xs.Host(settings)
         auto worker = xweb.Worker()
         try
-            routes.register(host.router,worker,data)
+            auto origin = routes.Origin()
+            routes.register(host.router,worker,data,origin)
             int bound = host.listen()
+            origin.base = f"http://127.0.0.1:{bound}"
             if check then
                 exercise(host.engine,bound,worker,keys)
             else

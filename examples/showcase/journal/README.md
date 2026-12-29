@@ -45,6 +45,12 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 
 已安装 Node、Playwright 和 Chromium 的环境还可执行 `node examples/showcase/journal/check_browser.cjs build/showcase/journal/journal.exe`。把命令中的 EXE 路径替换为 `examples/showcase/journal/journal.xlp` 可使用脚本入口。两种方式都可追加浏览器执行文件和 Playwright 模块的绝对路径。脚本仅启动一个使用临时工作目录的本机进程，运行结束后清理自己的测试进程与临时数据库。
 
+## 订阅最新文章
+
+在首页搜索或点击分类后，复制「订阅当前列表」的链接到支持 JSON Feed 的本机阅读器。也可直接打开 [全站订阅](http://127.0.0.1:8090/feed.json)。例如 `/feed.json?category=note&q=public` 同时限定分类和关键词。客户端只需 GET，无需登录。
+
+每次返回最近 10 篇符合条件的公开版本，含稳定的文章链接、标题、纯文本正文、作者、分类与 UTC 更新时间。修改待审核时沿用原有公开版本，撤稿后不再返回。链接使用实际监听的回环地址和端口。修改端口后请重新订阅。Windows 四会话检查验证了草稿、待审修订、分类和撤稿。Chrome 还验证了中文关键词、标题中的尖括号、正文中的 &、订阅地址和文章跳转。
+
 ## 维护边界
 
 [文章仓储](posts.xl) 在单个 SQLite 事务内检查版本和权限，更新工作稿、发布快照和审计记录。[会话](auth.xl) 存在当前数据库连接的临时表中。[路由](routes.xl) 通过 xweb.Worker 将数据库工作交给应用线程。[页面](pages.xl) 使用转义后的纯文本正文。
