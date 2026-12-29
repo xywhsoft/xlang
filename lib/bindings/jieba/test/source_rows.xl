@@ -1,0 +1,41 @@
+import jieba
+
+func main(...)
+    string fixtures = env.get("XLANG_JIEBA_FIXTURES") ?? ""
+    auto model = jieba.HMMModel(fixtures + "/sample.hmm")
+    auto text = b"\n # heading\r\n  alpha  \n\n# hidden\nB\0C\n# trailing comment"
+    for limit in [0, 64]
+        auto input = jieba.DictionaryInput(text, limit)
+        assert input.lineNumber() == 0
+        assert (input.nextModelLine(model) ?? "") == "alpha" and input.lineNumber() == 3
+        assert (input.nextLine() ?? "EOF") == "" and input.lineNumber() == 4
+        assert (input.nextLine() ?? "") == "# hidden" and input.lineNumber() == 5
+        assert (input.nextLine() ?? "") == "B\0C" and input.lineNumber() == 6
+        assert input.nextModelLine(model) == null and input.lineNumber() == 7
+        assert input.nextLine() == null and input.lineNumber() == 7
+        input.rewind()
+        assert input.lineNumber() == 0
+        assert (input.nextLine() ?? "EOF") == "" and input.lineNumber() == 1
+        input.close()
+        bool closed = false
+        try
+            input.lineNumber()
+        catch RuntimeError
+            closed = true
+        end
+        assert closed
+
+        auto file = jieba.DictionaryInput(fixtures + "/extra-user-dict.utf8", limit)
+        int records = 0
+        while file.nextLine() != null
+            records += 1
+            assert file.lineNumber() == records
+        end
+        assert records > 0 and file.lineNumber() == records
+        file.rewind()
+        assert file.lineNumber() == 0 and file.nextLine() != null and file.lineNumber() == 1
+        file.close()
+    end
+    model.close()
+    println("Jieba physical model rows and file reset ok")
+end

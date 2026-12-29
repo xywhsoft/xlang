@@ -294,6 +294,53 @@ static xbytesview input_bytes(const std::string &text)
     return {reinterpret_cast<const unsigned char *>(text.data()), text.size()};
 }
 
+static void check_input_positions(Model *model)
+{
+    // The unbounded path shares getline with normal streams. An allocation
+    // failure during a feed must not combine the prefix and a later block.
+    const std::string lost(4096, 'x');
+    auto *stream = xl_jieba_input_buffer({}, 1);
+    assert(stream && xl_jieba_input_next(stream, nullptr, 1) == 0);
+    assert(xl_jieba_input_feed(stream, XRT_BYTES_LITERAL("head"), 0));
+    injected = false;
+    fail_at = 1;
+    assert(!xl_jieba_input_feed(stream, input_bytes(lost), 0) && injected);
+    fail_at = 0;
+    assert(!xl_jieba_input_feed(stream, XRT_BYTES_LITERAL("tail\n"), 0));
+    assert(xl_jieba_input_next(stream, nullptr, 1) == -1);
+    assert(xl_jieba_input_line_number(stream) == 0);
+    xl_jieba_input_close(stream);
+
+    const std::string text = "# skip\n\n " + std::string(256, 'y') + "\r\nlast";
+    size_t failures = 0;
+    for (size_t at = 0; at < 128; ++at) {
+        const auto before = live_blocks;
+        auto *input = xl_jieba_input_buffer(input_bytes(text), 0);
+        assert(input && xl_jieba_input_line_number(input) == 0);
+        injected = false;
+        fail_at = at;
+        int code = xl_jieba_input_next(input, model, 1);
+        fail_at = 0;
+        bool hit = injected;
+        if (hit) {
+            ++failures;
+            assert(code == -1 && xl_jieba_input_next(input, nullptr, 1) == -1);
+            assert(xl_jieba_input_reset(input) && !xl_jieba_input_line_number(input));
+            code = xl_jieba_input_next(input, model, 1);
+        }
+        assert(code == 1 && xl_jieba_input_line_number(input) == 3);
+        assert(static_cast<JiebaInput *>(input)->line == std::string(256, 'y'));
+        assert(xl_jieba_input_next(input, nullptr, 1) == 1);
+        assert(xl_jieba_input_line_number(input) == 4);
+        assert(xl_jieba_input_next(input, model, 1) == 0 && xl_jieba_input_line_number(input) == 4);
+        xl_jieba_input_close(input);
+        if (at) assert(before == live_blocks);
+        if (at && !hit) break;
+    }
+    assert(failures && failures < 127);
+    std::cout << "Jieba row positions and failed block, " << failures << " read failures ok\n";
+}
+
 static void check_bounded_input(Model *model)
 {
     // Warm up the streams before comparing live allocations.
@@ -390,6 +437,7 @@ int main(int argc, char **argv)
     auto *dict = xl_jieba_dict_open(argv[1], "", 1);
     auto *model = xl_jieba_model_open(argv[2]);
     assert(dict && model);
+    check_input_positions(model);
     check_bounded_input(model);
     // A valid prefix must not mask binary suffixes, even in a model file.
     cppjieba::EmitProbMap entries;

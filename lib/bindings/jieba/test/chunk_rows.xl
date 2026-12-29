@@ -1,0 +1,62 @@
+import jieba
+
+func main(...)
+    auto model = jieba.HMMModel((env.get("XLANG_JIEBA_FIXTURES") ?? "") + "/sample.hmm")
+    for limit in [0, 10]
+        int calls = 0
+        auto stream = jieba.DictionaryInput(func() as bytes?
+            calls += 1
+            if calls == 1 then return b"\n# note\nfir" end
+            if calls == 2 then throw ValueError "Read interrupted" end
+            if calls == 3 then return b"st\nse" end
+            if calls == 4 then return b"cond" end
+            return null
+        end, limit)
+        bool retried = false
+        try
+            stream.nextModelLine(model)
+        catch ValueError
+            retried = true
+        end
+        assert retried and stream.lineNumber() == 2
+        assert (stream.nextModelLine(model) ?? "") == "first" and stream.lineNumber() == 3
+        assert (stream.nextLine() ?? "") == "second" and stream.lineNumber() == 4
+        assert stream.nextLine() == null and calls == 5 and stream.lineNumber() == 4
+        stream.close()
+    end
+    model.close()
+
+    int block = 0
+    auto input = jieba.DictionaryInput(func() as bytes?
+        block += 1
+        if block == 1 then return b"a\n1234" end
+        if block == 2 then throw ValueError "Retry tail" end
+        if block == 3 then return b"5\nb\n12345" end
+        return null
+    end, 3)
+    int rejected = 0
+    int paused = 0
+    assert input.nextLine() != null and input.lineNumber() == 1
+    try
+        input.nextLine()
+    catch RangeError
+        rejected += 1
+    end
+    assert input.lineNumber() == 2
+    try
+        input.nextLine()
+    catch ValueError
+        paused += 1
+    end
+    assert paused == 1 and input.lineNumber() == 2
+    assert (input.nextLine() ?? "") == "b" and input.lineNumber() == 3
+    try
+        input.nextLine()
+    catch RangeError
+        rejected += 1
+    end
+    assert input.lineNumber() == 4 and rejected == 2
+    assert input.nextLine() == null and input.lineNumber() == 4
+    input.close()
+    println("Jieba chunk retry keeps original row numbers ok")
+end

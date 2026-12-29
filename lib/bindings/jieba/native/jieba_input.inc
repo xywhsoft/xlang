@@ -6,6 +6,7 @@ struct JiebaInput {
     std::string partial;
     bool chunks = false;
     size_t limit = 0;
+    size_t lines = 0;
     bool dropping = false;
     bool failed = false;
 };
@@ -66,7 +67,9 @@ XL_EXPORT int xl_jieba_input_feed(void *handle, xbytesview source, int finished)
         input.partial.swap(suffix);
         return 1;
     } catch (...) {
-        if (input.limit) input.failed = true;
+        // The caller already consumed the block. Never concatenate the
+        // old prefix with data received after a lost block.
+        input.failed = true;
         return 0;
     }
 }
@@ -93,6 +96,7 @@ XL_EXPORT int xl_jieba_input_reset(void *handle)
         if (!input.stream.good()) return 0;
         input.partial.clear();
         input.dropping = input.failed = false;
+        input.lines = 0;
         input.line.clear();
         return input.stream.good();
     } catch (...) {
@@ -100,21 +104,53 @@ XL_EXPORT int xl_jieba_input_reset(void *handle)
     }
 }
 
+XL_EXPORT size_t xl_jieba_input_line_number(void *handle)
+{
+    return static_cast<JiebaInput *>(handle)->lines;
+}
+
+// Give the SDK exactly one physical line so skipped comments and blanks
+// advance the same counter as ordinary input. Keep the buffered suffix
+// for the next chunk separate from the line passed to the model.
+static int model_line(Model *model, const std::string &raw, std::string &line)
+{
+    std::stringbuf buffer(raw, std::ios::in);
+    std::ifstream row;
+    static_cast<std::istream &>(row).rdbuf(&buffer);
+    bool accepted = (*model)->GetLine(row, line);
+    if (row.bad() || (!accepted && !row.eof())) return -1;
+    if (accepted) return 1;
+    line.clear();
+    return 0;
+}
+
 XL_EXPORT int xl_jieba_input_next(void *handle, void *model, int strip_cr)
 {
     auto &input = *static_cast<JiebaInput *>(handle);
+    if (input.failed || input.limit) return -1;
     try {
         input.line.clear();
-        bool ok = model ? (*static_cast<Model *>(model))->GetLine(input.stream, input.line)
-                        : static_cast<bool>(std::getline(input.stream, input.line));
-        if (input.stream.bad()) return -1;
-        if (!ok) return input.stream.eof() ? 0 : -1;
-        if (!model && strip_cr && !input.line.empty() && input.line.back() == '\r')
-            input.line.pop_back();
-        return 1;
+        std::string raw;
+        while (std::getline(input.stream, model ? raw : input.line)) {
+            ++input.lines;
+            if (!model) {
+                if (strip_cr && !input.line.empty() && input.line.back() == '\r')
+                    input.line.pop_back();
+                return 1;
+            }
+            int result = model_line(static_cast<Model *>(model), raw, input.line);
+            if (result == 1) return 1;
+            if (result < 0) {
+                input.failed = true;
+                return -1;
+            }
+        }
+        if (input.stream.eof() && !input.stream.bad()) return 0;
     } catch (...) {
-        return -1;
+        // A failed read may have consumed an unknown prefix.
     }
+    input.failed = true;
+    return -1;
 }
 
 // Return -2 as soon as the first excess byte is consumed. A retry skips
@@ -132,6 +168,7 @@ static int bounded_line(JiebaInput &input, Model *model, int strip_cr)
             if (input.partial.size() == input.limit) {
                 input.partial.clear();
                 input.dropping = true;
+                ++input.lines; // The entire discarded row counts once.
                 return -2;
             }
             input.partial.push_back(traits::to_char_type(c));
@@ -141,21 +178,16 @@ static int bounded_line(JiebaInput &input, Model *model, int strip_cr)
             input.dropping = false;
             continue;
         }
+        ++input.lines;
         if (!model) {
             input.line.swap(input.partial);
             if (strip_cr && !input.line.empty() && input.line.back() == '\r')
                 input.line.pop_back();
             return 1;
         }
-        // Let the SDK trim and classify one complete, size-checked row.
-        std::stringbuf buffer(input.partial, std::ios::in);
-        std::ifstream row;
-        static_cast<std::istream &>(row).rdbuf(&buffer);
+        int result = model_line(model, input.partial, input.line);
         input.partial.clear();
-        bool accepted = (*model)->GetLine(row, input.line);
-        if (row.bad() || (!accepted && !row.eof())) return -1;
-        if (accepted) return 1;
-        input.line.clear();
+        if (result != 0) return result;
     }
 }
 

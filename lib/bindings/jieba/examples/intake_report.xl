@@ -1,0 +1,38 @@
+import jieba
+
+// A supplier needs the rejected source row, even when an oversized entry
+// spans several blocks. Never accept a suffix as another dictionary word.
+func main(...)
+    auto dictionary = jieba.Dictionary((env.get("XLANG_JIEBA_DICT") ?? "") + "/../examples/logistics.utf8")
+    int block = 0
+    auto feed = jieba.DictionaryInput(func() as bytes?
+        block += 1
+        if block == 1 then return string.bytes("短驳班次 50 bus\n\n拒收备注 ") end
+        if block == 2 then return b"long-description-12345" end
+        if block == 3 then return string.bytes("误收词 9 n\n保温周转 20 cold") end
+        return null
+    end, 24)
+    int accepted = 0
+    int invalid = 0
+    try
+        while true
+            string? row = null
+            try
+                row = feed.nextLine()
+            catch RangeError
+                invalid = feed.lineNumber()
+                continue
+            end
+            if row == null then break end
+            if row == "" then continue end
+            dictionary.loadUserLine(row)
+            accepted += 1
+        end
+        assert invalid == 3 and accepted == 2 and feed.lineNumber() == 4
+        assert dictionary.find("短驳班次") and dictionary.find("保温周转") and not dictionary.find("误收词")
+        println("Rejected row " + string(invalid) + ", loaded " + string(accepted) + " terms")
+    finally
+        feed.close()
+        dictionary.close()
+    end
+end

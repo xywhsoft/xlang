@@ -329,6 +329,8 @@ def main():
             raise ValueError('Missing buffered or streaming input bridge')
         if 'test/line_limit.xl' in cases and 'xl_jieba_input_bounded' not in names:
             raise ValueError('Missing bounded line reader')
+        if 'test/source_rows.xl' in cases and 'xl_jieba_input_line_number' not in names:
+            raise ValueError('Missing input line counter')
         diagnostics = 'test/diagnostics.xl' in cases
         if diagnostics and not {'xl_jieba_debug_word', 'xl_jieba_debug_rune', 'xl_jieba_debug_keyword'} <= names:
             raise ValueError('Missing a diagnostic record formatter')
