@@ -77,6 +77,7 @@ export class Workspace
     array<string> args = []
     string preferred = ""
     string transcript = ""
+    string lastQuestion = ""
     string live = ""
     xui.Canvas paper
     xui.Label brand
@@ -92,6 +93,7 @@ export class Workspace
     xui.Button attach
     xui.Button connect
     xui.Button reset
+    xui.Button recall
     xui.Button send
     xui.Button stop
     xui.Button yes
@@ -125,6 +127,7 @@ export class Workspace
         self.attach = button(ui,root,"将摘录插入草稿")
         self.connect = button(ui,root,"连接工具",2)
         self.reset = button(ui,root,"新对话",2)
+        self.recall = button(ui,root,"取回上次提问")
         self.send = button(ui,root,"发送",1)
         self.stop = button(ui,root,"停止")
         self.yes = button(ui,root,"执行并回传",1)
@@ -177,7 +180,8 @@ export class Workspace
         place(self.no,right-206,80,74,35)
         place(self.yes,right-122,80,122,35)
         place(self.chatlog,left,127,right-left,h-356)
-        place(self.promptTitle,left,h-218,200,36)
+        place(self.promptTitle,left,h-218,106,36)
+        place(self.recall,right-346,h-218,152,36)
         place(self.stop,right-184,h-218,84,36)
         place(self.send,right-90,h-218,90,36)
         place(self.draft,left,h-171,right-left,109)
@@ -227,6 +231,7 @@ export class Workspace
         self.connect.setEnabled(c_int(idle))
         self.reset.setEnabled(c_int(idle))
         self.send.setEnabled(c_int(idle))
+        self.recall.setEnabled(c_int(idle and self.lastQuestion != ""))
         self.stop.setEnabled(c_int(self.session.busy))
         self.yes.setVisible(c_int(waiting))
         self.no.setVisible(c_int(waiting))
@@ -242,6 +247,7 @@ export class Workspace
 
     private func welcome()
         self.transcript = ""
+        self.lastQuestion = ""
         self.session.history = []
         self.draft.setText("")
         string guide = "从一个问题开始\n\n在左侧添加资料并检索。核对摘录后，点击「将摘录插入草稿」。\n只有你发送的消息会进入模型上下文。"
@@ -305,8 +311,15 @@ export class Workspace
                 self.info("已插入摘录，请核对草稿后再发送")
             elseif command == "connect" then
                 self.tool()
+            elseif command == "recall" then
+                if self.session.busy or self.session.pending then throw ValueError "请先结束当前请求" end
+                if self.lastQuestion == "" then throw ValueError "没有可以取回的提问" end
+                if (self.draft.getText() ?? "") != "" then throw ValueError "请先处理当前草稿" end
+                self.draft.setText(self.lastQuestion)
+                self.info("已放回草稿，修改后可手动发送")
             elseif command == "ask" then
                 self.session.ask(self.draft.getText() ?? "")
+                self.lastQuestion = self.session.job.question
                 self.transcript += "你\n" + self.session.job.question + "\n\n墨页\n"
                 self.draft.setText("")
                 self.show("")
@@ -375,6 +388,7 @@ export class Workspace
         self.action(self.attach,"attach")
         self.action(self.connect,"connect")
         self.action(self.reset,"reset")
+        self.action(self.recall,"recall")
         self.action(self.send,"ask")
         self.action(self.stop,"stop")
         self.action(self.yes,"yes")

@@ -23,10 +23,20 @@ func beginStream(TcpStream peer, string first, string rest)
     assert peer.send(encoding.encodeUtf8(header + first)) == NetStatus.ok
 end
 
+// Separate a slow worker startup from a model request that failed before connecting.
+func acceptRequest(chat.Session session, TcpListener listener) as TcpStream
+    try
+        return listener.accept(20000)
+    catch TimeoutError timeout
+        if session.poll() then throw RuntimeError "模型请求未建立连接 " + session.job.failure end
+        throw RuntimeError "等待本机模型连接超时"
+    end
+end
+
 func exercise(chat.Session session, TcpListener listener)
     string ending = "data: [DONE]\n\n"
     session.ask("你好")
-    auto peer = listener.accept(5000)
+    auto peer = acceptRequest(session,listener)
     try
         var req = receive(peer)
         assert req["stream"] == true and req["messages"][1]["content"] == "你好"
@@ -45,7 +55,7 @@ func exercise(chat.Session session, TcpListener listener)
     end
 
     session.ask("停止")
-    auto stalled = listener.accept(5000)
+    auto stalled = acceptRequest(session,listener)
     try
         var req = receive(stalled)
         assert req["messages"][2]["content"] == "海风"
@@ -57,7 +67,7 @@ func exercise(chat.Session session, TcpListener listener)
     end
 
     session.ask("调用工具")
-    auto proposal = listener.accept(5000)
+    auto proposal = acceptRequest(session,listener)
     try
         var req = receive(proposal)
         assert req["tools"][0]["function"]["name"] == "text_stats"
@@ -69,7 +79,7 @@ func exercise(chat.Session session, TcpListener listener)
         proposal.close()
     end
     session.decide(true)
-    auto follow = listener.accept(10000)
+    auto follow = acceptRequest(session,listener)
     try
         var req = receive(follow)
         assert req["messages"][4]["tool_calls"][0]["id"] == "step"

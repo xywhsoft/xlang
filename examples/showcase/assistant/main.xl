@@ -55,9 +55,19 @@ func exercise(view.Workspace scene, string work)
     settle(scene)
     assert scene.session.pending and scene.yes.getVisible() == 1
     assert string.contains(scene.chatlog.getText() ?? "","早安")
+    scene.act("recall")
+    assert (scene.draft.getText() ?? "") == "" and scene.session.pending
     scene.act("no")
     assert not scene.session.pending and scene.session.history.length == 0
+    scene.act("recall")
+    assert (scene.draft.getText() ?? "") == "/统计 早安" and not scene.session.busy
+    scene.draft.setText("保留草稿")
+    scene.act("recall")
+    assert (scene.draft.getText() ?? "") == "保留草稿" and scene.session.history.length == 0
     scene.act("reset")
+    scene.act("recall")
+    assert (scene.draft.getText() ?? "") == "" and scene.lastQuestion == ""
+    println("recall OK")
     scene.draft.setText("/统计 海风吹过码头")
     scene.act("ask")
     settle(scene)
