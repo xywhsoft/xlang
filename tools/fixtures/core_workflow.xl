@@ -31,9 +31,25 @@ for i in range(labels.length)
         svm.add(1.0,row)
     end
 end
-svm.train()
+// 以奶茶、红茶为正类，咖啡为负类。增加两组模拟训练样本，供交叉验证使用。
+for i in range(12)
+    float offset = float(i) / 100.0
+    svm.add(1.0,[0.8 + offset,0.4 - offset])
+    svm.add(-1.0,[-0.9 + offset,offset])
+end
+svm.train(probability=true)
 assert svm.predict(query) == 1.0
+auto scores = svm.predictProbability(query)
 svm.close()
+assert scores.length == 2
+assert math.abs(scores[0].probability + scores[1].probability - 1.0) < 1e-12
+for item in scores
+    if item.label == 1 then
+        assert item.probability > 0.5
+    else
+        assert item.label == -1 and item.probability < 0.5
+    end
+end
 string drink = local.search(query,1)[0].id
 assert drink == "奶茶"
 assert labels[flat.search(query,1)[0].id] == drink

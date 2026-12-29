@@ -39,10 +39,11 @@
 
 ### 临时试用当前候选包
 
-本机 Windows x64 上可以直接运行[文章检索范例](../tools/fixtures/core_articles.xl)，不需要安装预览或修改终端环境。在仓库根目录执行以下命令。
+本机 Windows x64 上可以直接运行[文章检索](../tools/fixtures/core_articles.xl)和[饮品分类](../tools/fixtures/core_workflow.xl)两个范例，不需要安装预览或修改终端环境。在仓库根目录执行以下命令。
 
 ```powershell
 python -B tools/run_core_extlibs.py --store D:/xlang-dev-materials/core-extlibs/packages --packages dataframe,embeddings,vectordb,html5 tools/fixtures/core_articles.xl
+python -B tools/run_core_extlibs.py --store D:/xlang-dev-materials/core-extlibs/packages --packages sentencepiece,embeddings,vectordb,faiss,hnswlib,libsvm,dataframe tools/fixtures/core_workflow.xl
 ```
 
 [试用工具](../tools/run_core_extlibs.py)根据当前源码选择匹配的验收记录，按摘要核对 ZIP，只解包指定候选和它们声明的候选依赖，其他声明的依赖从同机 SDK 加载。运行前检查编译器实际选中的清单。源码已改变、归档缺失、指定的包没有导入或意外选中了旧包时，停止执行并报告原因。其他机器需要先准备对应的 ZIP 和匹配的运行目录。
@@ -84,6 +85,8 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 运行预览脚本和测试需在 Python 环境安装 reportlab、pypdf 和 lxml，用于生成并独立检查交接清单样本。保留本地成对归档后，可用 `python -B tools/stage_core_extlibs.py --work E:/xlang-dev-materials/core-extlibs` 从匹配当前源码的报告创建新预览。成功后将当前终端的 `XLANG_PACKAGE_PATH` 指向最后打印的 `extlibs` 路径即可。脚本每次创建新目录，保留旧预览和 `release`。用 `python -B tools/test_stage_core_extlibs.py` 复查文件范围、依赖版本与路径验证。
 
 ### 验证目录和成品归档
+
+[磁盘检索、分类概率、分块转写和区域查找更新后的联测](../dev/release-materials/provenance/core-stored-packages-vectors-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、600 个既有测试入口的记录和 7 个 SDK 依赖。四份归档发生变化，embeddings 归档相同，联测记录已更新。分 12 组核对导入来源后，九个跨库范例均通过 JIT 和独立程序复跑。[饮品分类](../tools/fixtures/core_workflow.xl)增加模拟训练样本，核对普通分类及每类概率，再由三个索引检索、汇总订单。[文章检索](../tools/fixtures/core_articles.xl)将段落向量分行写入快照，两个查询共用一次扫描，然后从同一快照加载索引并生成推荐网页。两项范例的输出保持不变。本次还核对 CLIP 和句向量联测使用的 tokenizers 归档、ICU 联测使用的 HarfBuzz 归档，拒绝过期的依赖记录。
 
 [句向量与传感器时间校准更新后的联测](../dev/release-materials/provenance/core-stored-packages-calibration-win-x64-20261230.json)复核 Windows x64 的 59 份候选归档、591 个既有测试入口的记录和 7 个 SDK 依赖。本轮更新 embeddings、dataframe、ntp 和 influxdb。按组核对导入来源后，用 JIT 与独立程序重跑九个跨库范例。[设备时间校准](../tools/fixtures/core_calibration.xl)重放三个时间源的应答，剔除偏差过大的来源。使用估计偏差修正设备时间，以站点和生效时间关联校准记录，核对两条仅相隔一纳秒的读数分别使用新旧校准值，最后比较三行 InfluxDB 行协议。范例离线执行，真实数据库读写见 influxdb 单包记录。
 
@@ -146,7 +149,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 2. `embeddings` 流式读取带表头或无表头的词向量文本，支持按词筛选、查词、均值与加权均值池化和单位化。用教学词表与真实词向量样本联测文本检索。1.4.0 起可另外启用 Transformer 句向量推理。
 3. `dataframe` 接收有列名的矩形文本表，复制输入，按列投影、筛选、连接、处理独立的缺失值，对指定列做严格数值解析并分组统计。验收覆盖订单分类汇总和库存全外连接。CSV 方言交给专门的文件解析库。
 
-运行 `python -B tools/check_core_progress.py` 核对清单、候选数量、当前源码、测试哈希和执行方式。已恢复外部材料时，加 `--archives` 逐包核对两份归档、包内源码和动态库。工具按源码哈希选择对应的 Windows x64 报告，同一份联合复测报告只统计一次。这个检查复核已有证据，不重新运行各库或修改安装状态。用 `python -B tools/test_check_core_progress.py` 可运行检查工具自身的回归测试。
+运行 `python -B tools/check_core_progress.py` 核对清单、候选数量、当前源码、测试哈希和执行方式。已恢复外部材料时，加 `--archives` 逐包核对两份归档、包内源码和动态库。日常复查可加 `--store D:/xlang-dev-materials/core-extlibs/packages`，逐包比对保留的成品 ZIP、包内源码和动态库，无需保留编译目录。工具根据源码哈希选择 Windows x64 报告，联测还核对 vectordb 源码、tokenizers 或 HarfBuzz 归档摘要。依赖变化后需重跑相关联测，同一份联合复测报告只统计一次。这个检查复核已有证据，不重新运行各库或修改安装状态。用 `python -B tools/test_check_core_progress.py` 可运行检查工具自身的回归测试。
 
 ### 本轮进度
 
