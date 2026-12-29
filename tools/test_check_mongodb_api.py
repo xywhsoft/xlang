@@ -16,6 +16,15 @@ class FieldRangesTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             signature(outputs, 'string path, int64 limit', result)
 
+    def test_tls_client_output(self):
+        settings = 'point uri, point api, bool pooled, string ca, string directory, string revocations'
+        self.assertEqual(signature('@c_outputs(-1,6)', settings, '(c_int,point)'),
+                         'int (*)(void*, void*, bool, const char*, const char*, const char*, void**)')
+        with self.assertRaisesRegex(ValueError, 'TLS client'):
+            signature('@c_outputs(-1,5)', settings, '(c_int,point)')
+        with self.assertRaisesRegex(ValueError, 'TLS client'):
+            signature('@c_outputs(-1,6)', settings.replace('bool', 'c_int'), '(c_int,point)')
+
     def test_scoped_stream_callback(self):
         attrs = '@c_sync_callback(1,-1,-1,"first","mongodb_binding_abi.h")'
         params = 'point client, _StreamDispatch invoke'

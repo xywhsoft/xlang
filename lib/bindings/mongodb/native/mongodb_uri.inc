@@ -50,6 +50,96 @@ API void *xl_mongo_uri_pool(void *handle, void *api)
     return configure_pool_api(pool, api);
 }
 
+/* The Schannel backend in 2.5.10 installs file-based trust material in
+ * machine stores. Only offer file options for the per-context OpenSSL path. */
+#if defined(MONGOC_ENABLE_SSL_OPENSSL) && !defined(_WIN32)
+#include <sys/stat.h>
+#include <unistd.h>
+
+static bool mongo_tls_path(const char *path, bool directory)
+{
+    if (!*path) return true;
+    struct stat info;
+    return path[0] == '/' && stat(path, &info) == 0 &&
+           (directory ? S_ISDIR(info.st_mode) : S_ISREG(info.st_mode)) &&
+           access(path, directory ? R_OK | X_OK : R_OK) == 0;
+}
+#endif
+
+API bool xl_mongo_tls_files(void)
+{
+#if defined(MONGOC_ENABLE_SSL_OPENSSL) && !defined(_WIN32)
+    return true;
+#else
+    return false;
+#endif
+}
+
+API bool xl_mongo_client_uses_tls(void *handle)
+{
+    if (!mongo_connection_current(handle)) return false;
+    MongoConnection *client = mongo_root_client(handle);
+    return client && client->client && mongoc_uri_get_tls(mongoc_client_get_uri(client->client));
+}
+
+static bool mongo_tls_compatible(mongoc_uri_t *uri)
+{
+    if (mongoc_uri_has_option(uri, MONGOC_URI_TLS) && !mongoc_uri_get_tls(uri)) return false;
+    const char *file_options[] = {
+        MONGOC_URI_TLSCAFILE, MONGOC_URI_TLSCERTIFICATEKEYFILE, MONGOC_URI_TLSCERTIFICATEKEYFILEPASSWORD
+    };
+    const char *overrides[] = {
+        MONGOC_URI_TLSALLOWINVALIDCERTIFICATES, MONGOC_URI_TLSALLOWINVALIDHOSTNAMES,
+        MONGOC_URI_TLSINSECURE, MONGOC_URI_TLSDISABLECERTIFICATEREVOCATIONCHECK,
+        MONGOC_URI_TLSDISABLEOCSPENDPOINTCHECK
+    };
+    for (size_t i = 0; i < sizeof(file_options) / sizeof(*file_options); ++i)
+        if (mongoc_uri_has_option(uri, file_options[i])) return false;
+    for (size_t i = 0; i < sizeof(overrides) / sizeof(*overrides); ++i)
+        if (mongoc_uri_get_option_as_bool(uri, overrides[i], false)) return false;
+    for (const mongoc_host_list_t *h = mongoc_uri_get_hosts(uri); h; h = h->next)
+        if (h->host[0] == '/') return false;
+    return true;
+}
+
+/* Apply the snapshot before any I/O, monitor startup or checkout. Never
+ * modify settings supplied by the caller or change an existing pool. */
+API int xl_mongo_uri_tls_open(void *handle, void *api, bool pooled, const char *ca_file,
+                              const char *ca_directory, const char *revocations, void **result)
+{
+    if (!result) return 0;
+    *result = NULL;
+    if (!handle || !ca_file || !ca_directory || !revocations) return 0;
+    if (!mongo_tls_compatible(handle)) return -1;
+    mongoc_ssl_opt_t options = *mongoc_ssl_opt_get_default();
+#if defined(MONGOC_ENABLE_SSL_OPENSSL) && !defined(_WIN32)
+    if (!mongo_tls_path(ca_file, false) || !mongo_tls_path(ca_directory, true) ||
+        !mongo_tls_path(revocations, false)) return -3;
+    if (*ca_file) options.ca_file = ca_file;
+    if (*ca_directory) options.ca_dir = ca_directory;
+    if (*revocations) options.crl_file = revocations;
+#else
+    if (*ca_file || *ca_directory || *revocations) return -2;
+#endif
+    mongoc_uri_t *uri = mongoc_uri_copy(handle);
+    if (!uri) return 0;
+    if (!mongoc_uri_set_option_as_bool(uri, MONGOC_URI_TLS, true) || !mongoc_uri_get_tls(uri)) {
+        mongoc_uri_destroy(uri);
+        return 0;
+    }
+    if (pooled) {
+        MongoPool *pool = xl_mongo_uri_pool(uri, api);
+        if (pool && pool->pool) mongoc_client_pool_set_ssl_opts(pool->pool, &options);
+        *result = pool;
+    } else {
+        MongoConnection *client = xl_mongo_uri_connect(uri, api);
+        if (client && client->client) mongoc_client_set_ssl_opts(client->client, &options);
+        *result = client;
+    }
+    mongoc_uri_destroy(uri);
+    return *result != NULL;
+}
+
 API void *xl_mongo_uri_hosts(void *handle)
 {
     return (void *)mongoc_uri_get_hosts(handle);

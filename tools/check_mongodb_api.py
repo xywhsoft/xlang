@@ -72,6 +72,12 @@ def signature(attributes, inputs, result):
               params[:-2] not in (['const char*'], ['const char*', 'int', 'const char*', 'int64_t', 'double'])
               or params[-2:] != ['char*', 'size_t']):
             raise ValueError('Invalid BSON string buffer arguments')
+    if result == '(c_int,point)' and params[:2] == ['void*', 'void*']:
+        if (params != ['void*', 'void*', 'bool', 'const char*', 'const char*', 'const char*'] or
+                '@c_outputs(-1,6)' not in attributes):
+            raise ValueError('Invalid TLS client or pool output')
+        params.append('void**')
+        result = 'c_int'
     if result == '(c_int,point)':
         if (params not in (['const char*', 'int'], ['const char*', 'int', 'const char*', 'int64_t', 'double'])
                 or f'@c_outputs(-1,{len(params)})' not in attributes):
@@ -700,6 +706,12 @@ def main():
         if not {'xl_mongo_watch_waits', 'xl_mongo_driver_waits'} <= set(checked) or not expected <= used:
             raise ValueError('Incomplete MongoDB driver wait imports')
         report['driverWaitImports'] = sorted(expected)
+    if 'test/tls_clients.xl' in metadata['coverage']['tests']:
+        methods = {'xl_mongo_uri_tls_open', 'xl_mongo_tls_files', 'xl_mongo_client_uses_tls'}
+        imports = {'mongoc_client_set_ssl_opts', 'mongoc_client_pool_set_ssl_opts'}
+        if not methods <= set(checked) or not imports <= set(report['catalogEvidence']['nativeOnly']):
+            raise ValueError('Incomplete MongoDB TLS client settings')
+        report['tlsClientImports'] = sorted(imports)
     if 'test/tls_handshake.xl' in metadata['coverage']['tests']:
         methods = {'xl_mongo_tls_' + word for word in 'open start advance wait message take close release'.split()}
         imports = {'mongoc_ssl_opt_get_default', 'mongoc_stream_get_tls_stream',

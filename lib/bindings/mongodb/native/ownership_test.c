@@ -540,6 +540,46 @@ static int cancel_dial(void *data, void *request)
     return -1;
 }
 
+static void test_tls_clients(void)
+{
+    assert(mongo_initialize());
+    mongoc_uri_t *uri = xl_mongo_uri_default();
+    assert(uri && !mongoc_uri_get_tls(uri));
+    void *out = uri;
+    assert(!xl_mongo_client_uses_tls(NULL));
+    for (int i = 0; i < 2; ++i) {
+        bool pooled = i != 0;
+        fail_next = 1;
+        assert(!xl_mongo_uri_tls_open(uri, NULL, pooled, "", "", "", &out));
+        assert(!out && !fail_next && !mongoc_uri_has_option(uri, MONGOC_URI_TLS));
+        assert(xl_mongo_uri_tls_open(uri, NULL, pooled, "", "", "", &out) == 1 && out);
+        assert(!mongoc_uri_has_option(uri, MONGOC_URI_TLS));
+        if (pooled) {
+            MongoPool *pool = out;
+            assert(pool->pool && !pool->used && pool->references == 1);
+            xl_mongo_pool_close(out);
+        } else {
+            MongoConnection *client = out;
+            assert(client->client && xl_mongo_client_uses_tls(client));
+            assert(mongoc_uri_get_tls(mongoc_client_get_uri(client->client)));
+            client->in_initiator = true;
+            assert(!xl_mongo_client_uses_tls(client));
+            client->in_initiator = false;
+            xl_mongo_close(client);
+        }
+        assert(xl_mongo_uri_tls_open(uri, NULL, pooled, "", "relative", "", &out) ==
+               (xl_mongo_tls_files() ? -3 : -2));
+        assert(!out);
+    }
+    assert(mongoc_uri_set_option_as_bool(uri, MONGOC_URI_TLS, false));
+    assert(xl_mongo_uri_tls_open(uri, NULL, true, "", "", "", &out) == -1 && !out);
+    assert(mongoc_uri_set_option_as_bool(uri, MONGOC_URI_TLS, true));
+    assert(mongoc_uri_set_option_as_bool(uri, MONGOC_URI_TLSALLOWINVALIDHOSTNAMES, true));
+    assert(xl_mongo_uri_tls_open(uri, NULL, false, "", "", "", &out) == -1 && !out);
+    mongoc_uri_destroy(uri);
+    puts("MongoDB TLS client and pool snapshots ok");
+}
+
 static void test_tls_ownership(void)
 {
     assert(mongo_initialize());
@@ -718,6 +758,10 @@ static void test_buffer_ownership(void)
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--tls-clients")) {
+        test_tls_clients();
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--tls")) {
         test_tls_ownership();
         return 0;
@@ -1942,6 +1986,7 @@ static void test_server_api_ownership(void)
 
 int mongo_test_ownership(void)
 {
+    test_tls_clients();
     test_tls_ownership();
     test_stream_initiator();
     puts("MongoDB initiator ownership and stream errors ok");

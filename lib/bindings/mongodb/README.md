@@ -239,6 +239,26 @@ This package uses the official MongoDB C Driver and libbson 2.5.10. Run
   地址封装仅覆盖 IPv4 和 IPv6。`checkClosed()` 在本地关闭后返回 true，其他时候调用
   驱动探测对端状态。`close()` 可重复调用。不要跨线程并发操作同一套接字或在轮询中关闭它。
 
+## 在创建客户端和连接池时要求 TLS
+
+[发运配置](examples/secure_dispatch.xl)用同一个 `Uri` 配置客户端和最多四个工作连接，
+将借用等待时间设为 750 毫秒。范例只构造配置，未向实际数据库发出请求。
+
+- 将 `TlsOptions()` 作为 `tls` 参数传给 `settings.connect`、`settings.pool`
+  或接受 `Uri` 的 `Connection`、`Pool` 构造函数。省略该参数时仍按原 URI 工作。
+  新客户端或连接池取得独立快照。之后修改选项对象、关闭 URI 或释放 API 设置不影响快照。
+- `client.usesTls()` 读取驱动的客户端配置，也适用于借出的客户端。它不能证明已经建立连接，
+  也不能验证服务器身份。首次借出后无法替换连接池的 TLS 配置。
+- 显式关闭 TLS、允许无效证书或主机名、关闭吊销检查、使用本地域套接字，或已经在 URI
+  中指定证书文件时，新的配置入口会抛出 `ValueError`。已有 TLS 文件设置的 URI
+  可以继续使用原来的 `connect()`、`pool()`。
+- `TlsOptions.supportsFiles()` 反映当前 SDK 是否支持为单个上下文设置文件。
+  Windows Schannel 使用系统信任配置，不接受这些文件选项。Linux OpenSSL 可传入
+  `caFile`、`caDirectory`、`revocations`，分别指向 CA 文件、按证书哈希组织的 CA 目录、
+  PEM 格式的证书吊销列表。非空路径必须绝对且可读。只预检文件类型和访问权限。
+  驱动设置函数没有成功返回值，证书内容错误仍可能在建立连接时才报告。
+  在所有相关连接释放前应保持这些文件可用。
+
 ## 先握手，再发运单
 
 [发运网关](examples/dispatch_gate.xl)演示在直连套接字上启动客户端 TLS。范例的本机网关只返回

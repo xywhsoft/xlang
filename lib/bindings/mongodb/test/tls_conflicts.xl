@@ -1,0 +1,62 @@
+import mongodb
+
+func checkConflict(mongodb.Uri settings)
+    int rejected = 0
+    auto options = mongodb.TlsOptions()
+    try
+        settings.connect(tls=options)
+    catch ValueError
+        rejected += 1
+    end
+    try
+        settings.pool(tls=options)
+    catch ValueError
+        rejected += 1
+    end
+    assert rejected == 2
+end
+
+func main(...)
+    auto diagnostics = mongodb.classicLogs(capacity=8)
+    auto off = mongodb.Uri()
+    assert off.setBool("tls", false)
+    checkConflict(off)
+    assert not off.tls() and off.hasOption("tls")
+    off.close()
+    for key in ["tlsInsecure", "tlsAllowInvalidHostnames", "tlsAllowInvalidCertificates", "tlsDisableCertificateRevocationCheck", "tlsDisableOCSPEndpointCheck"]
+        auto explicit = mongodb.Uri()
+        assert explicit.setBool(key, true)
+        checkConflict(explicit)
+        assert explicit.getBool(key)
+        explicit.close()
+    end
+
+    auto configured = mongodb.Uri()
+    assert configured.setText("tlsCAFile", "unused.crt")
+    checkConflict(configured)
+    configured.close()
+
+    auto clean = mongodb.Uri()
+    int failures = 0
+    for options in [mongodb.TlsOptions("relative.pem"), mongodb.TlsOptions(caDirectory="relative"), mongodb.TlsOptions(revocations="missing.crl"), mongodb.TlsOptions("a\0b")]
+        try
+            clean.connect(tls=options)
+        catch ValueError
+            failures += 1
+        end
+    end
+    assert failures == 4 and not clean.tls()
+    assert clean.setBool("tls", true)
+    auto explicitTls = mongodb.Connection(clean, tls=mongodb.TlsOptions())
+    assert explicitTls.usesTls()
+    explicitTls.close()
+    clean.close()
+    try
+        clean.pool(tls=mongodb.TlsOptions())
+    catch RuntimeError
+        failures += 1
+    end
+    assert failures == 5
+    diagnostics.close()
+    println("MongoDB conflicting TLS options and path guards ok")
+end

@@ -187,10 +187,14 @@ export class Pool
         self.checkOpen(driver)
     end
 
-    create(Uri settings, ServerApi? api=null, DriverOptions? driver=null)
+    create(Uri settings, ServerApi? api=null, DriverOptions? driver=null, TlsOptions? tls=null)
         point version = null
         if api != null then version = api.nativeHandle() end
-        self.handle = _uriPool(settings.nativeHandle(), version)
+        if tls == null then
+            self.handle = _uriPool(settings.nativeHandle(), version)
+        else
+            self.handle = _openTls(settings, version, true, tls)
+        end
         self.checkOpen(driver)
     end
 
@@ -301,10 +305,14 @@ export class Connection
         self.adopt(connection, pool != null, driver)
     end
 
-    create(Uri settings, ServerApi? api=null, DriverOptions? driver=null)
+    create(Uri settings, ServerApi? api=null, DriverOptions? driver=null, TlsOptions? tls=null)
         point version = null
         if api != null then version = api.nativeHandle() end
-        self.adopt(_uriConnect(settings.nativeHandle(), version), false, driver)
+        if tls == null then
+            self.adopt(_uriConnect(settings.nativeHandle(), version), false, driver)
+        else
+            self.adopt(_openTls(settings, version, false, tls), false, driver)
+        end
     end
 
     private func adopt(point connection, bool pooled, DriverOptions? driver)
@@ -344,6 +352,11 @@ export class Connection
     // Only for the child after a fork. Close inherited cursors and sessions afterwards.
     func resetAfterFork() as bool
         return _resetAfterFork(self.nativeHandle())
+    end
+
+    // This reports the client configuration before any network I/O.
+    func usesTls() as bool
+        return _clientUsesTls(self.nativeHandle())
     end
 
     func isOpen() as bool

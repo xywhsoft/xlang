@@ -1,0 +1,46 @@
+import mongodb
+
+func main(...)
+    auto diagnostics = mongodb.classicLogs(capacity=8)
+    // Reserve a local port without attaching the pool to a real server.
+    auto reserved = mongodb.Socket.tcp()
+    reserved.bind("127.0.0.1", 0)
+    auto ip, port = reserved.localAddress()
+    auto settings = mongodb.Uri("127.0.0.1", port)
+    assert not settings.hasOption("tls")
+    assert settings.setInt32("connectTimeoutMS", 200)
+    assert settings.setInt32("serverSelectionTimeoutMS", 300)
+    assert settings.setInt32("waitQueueTimeoutMS", 725)
+    assert settings.setInt32("maxPoolSize", 1)
+    auto api = mongodb.ServerApi()
+    api.setStrict(true)
+    auto driver = mongodb.DriverOptions("manifest-queue")
+    auto options = mongodb.TlsOptions()
+    auto direct = settings.connect(api, driver, options)
+    auto pool = settings.pool(api, driver, options)
+    assert not settings.hasOption("tls") and not settings.tls()
+    auto plain = settings.connect()
+    assert not plain.usesTls()
+    plain.close()
+    assert settings.setBool("tls", false)
+    api.close()
+    options.caDirectory = "no-longer-used"
+    settings.close()
+    assert direct.usesTls() and pool.waitQueueTimeoutMs() == 725
+    auto rented = pool.tryAcquire()
+    if rented == null then throw RuntimeError "Missing checkout" end
+    pool.close()
+    assert rented.usesTls() and direct.usesTls()
+    rented.close()
+    direct.close()
+    reserved.close()
+    int errors = 0
+    try
+        direct.usesTls()
+    catch RuntimeError
+        errors += 1
+    end
+    assert errors == 1
+    diagnostics.close()
+    println("MongoDB TLS snapshots before checkout and after pool close ok")
+end

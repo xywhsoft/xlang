@@ -8,6 +8,10 @@ extern "xl_mongo_uri_connect" @header("mongodb_binding_abi.h") @no_raise func _u
 extern "xl_mongo_uri_pool" @header("mongodb_binding_abi.h") @no_raise func _uriPool(point handle, point api) as point
 extern "xl_mongo_uri_policy" @header("mongodb_binding_abi.h") @no_raise func _uriPolicy(point handle) as point
 extern "xl_mongo_uri_apply_policy" @header("mongodb_binding_abi.h") @no_raise func _uriApplyPolicy(point handle, point policy) as bool
+extern "xl_mongo_tls_files" @header("mongodb_binding_abi.h") @no_raise func _tlsFiles() as bool
+extern "xl_mongo_client_uses_tls" @header("mongodb_binding_abi.h") @no_raise func _clientUsesTls(point handle) as bool
+extern "xl_mongo_uri_tls_open" @header("mongodb_binding_abi.h") @no_raise @c_outputs(-1,6) func _uriTlsOpen(point settings, point api, bool pooled, string caFile, string caDirectory, string revocations) as (c_int,point)
+
 extern "xl_mongo_uri_hosts" @header("mongodb_binding_abi.h") @no_raise func _uriHosts(point handle) as point
 extern "xl_mongo_uri_host_next" @header("mongodb_binding_abi.h") @no_raise func _uriHostNext(point item) as point
 extern "xl_mongo_uri_host_name" @header("mongodb_binding_abi.h") @no_raise func _uriHostName(point item) as string
@@ -123,6 +127,36 @@ func _copyUriHost(point item) as UriHost
     return host
 end
 
+// Passing these options requires TLS, independently of future changes
+// to the original URI. File options are scoped to OpenSSL contexts.
+export class TlsOptions
+    string caFile
+    string caDirectory
+    string revocations
+
+    create(string caFile="", string caDirectory="", string revocations="")
+        self.caFile = caFile
+        self.caDirectory = caDirectory
+        self.revocations = revocations
+    end
+
+    static func supportsFiles() as bool
+        return _tlsFiles()
+    end
+end
+
+func _openTls(Uri settings, point api, bool pooled, TlsOptions options) as point
+    _validate(options.caFile)
+    _validate(options.caDirectory)
+    _validate(options.revocations)
+    auto status, result = _uriTlsOpen(settings.nativeHandle(), api, pooled, options.caFile, options.caDirectory, options.revocations)
+    if status == -1 then throw ValueError "Conflicting TLS settings in MongoDB URI" end
+    if status == -2 then throw ValueError "MongoDB TLS file options require the Linux OpenSSL backend" end
+    if status == -3 then throw ValueError "Expected readable absolute MongoDB TLS paths" end
+    if status != 1 or result == null then throw RuntimeError "Cannot initialize MongoDB TLS settings" end
+    return result
+end
+
 export class Uri
     private point handle
 
@@ -192,12 +226,12 @@ export class Uri
         return result
     end
 
-    func connect(ServerApi? api=null, DriverOptions? driver=null) as Connection
-        return Connection(self, api, driver)
+    func connect(ServerApi? api=null, DriverOptions? driver=null, TlsOptions? tls=null) as Connection
+        return Connection(self, api, driver, tls)
     end
 
-    func pool(ServerApi? api=null, DriverOptions? driver=null) as Pool
-        return Pool(self, api, driver)
+    func pool(ServerApi? api=null, DriverOptions? driver=null, TlsOptions? tls=null) as Pool
+        return Pool(self, api, driver, tls)
     end
 
     func policy() as ClientPolicy

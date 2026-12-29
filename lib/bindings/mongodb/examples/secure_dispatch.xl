@@ -1,0 +1,19 @@
+import mongodb
+
+// Prepare a dispatch client and a bounded worker pool. This configuration
+// check does not open a connection to a production server.
+func main(...)
+    auto settings = mongodb.Uri()
+    assert settings.setAppName("dispatch")
+    assert settings.setInt32("maxPoolSize", 4)
+    assert settings.setInt32("waitQueueTimeoutMS", 750)
+    auto tls = mongodb.TlsOptions()
+    auto client = settings.connect(tls=tls)
+    auto workers = settings.pool(tls=tls)
+    assert not settings.hasOption("tls")
+    settings.close()
+    assert client.usesTls() and workers.waitQueueTimeoutMs() == 750
+    println("Dispatch requires TLS, checkout budget 750 ms")
+    workers.close()
+    client.close()
+end

@@ -387,6 +387,10 @@ void *xl_mongo_uri_connect(void *handle, void *api);
 void *xl_mongo_uri_pool(void *handle, void *api);
 void *xl_mongo_uri_policy(void *handle);
 bool xl_mongo_uri_apply_policy(void *handle, void *policy);
+bool xl_mongo_tls_files(void);
+bool xl_mongo_client_uses_tls(void *handle);
+int xl_mongo_uri_tls_open(void *handle, void *api, bool pooled, const char *ca_file,
+                          const char *ca_directory, const char *revocations, void **result);
 void *xl_mongo_uri_hosts(void *handle);
 void *xl_mongo_uri_host_next(void *item);
 const char *xl_mongo_uri_host_name(void *item);

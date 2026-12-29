@@ -316,6 +316,10 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/tls_clients.xl' in metadata['coverage']['tests']:
+            cases.update({'test/tls_clients.xl': 'MongoDB TLS snapshots before checkout and after pool close ok',
+                          'test/tls_conflicts.xl': 'MongoDB conflicting TLS options and path guards ok',
+                          'examples/secure_dispatch.xl': 'Dispatch requires TLS, checkout budget 750 ms'})
         if 'test/tls_handshake.xl' in metadata['coverage']['tests']:
             cases.update({'test/tls_handshake.xl': 'MongoDB TLS step, poll and peer rejection ok',
                           'test/tls_guards.xl': 'MongoDB TLS names, aliases and timeout bounds ok',
