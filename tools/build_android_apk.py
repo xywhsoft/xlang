@@ -29,8 +29,8 @@ def executable(base, name):
     return str(Path(path).resolve())
 
 
-def run(*args, cwd=None):
-    subprocess.run(list(map(str, args)), cwd=cwd, check=True, timeout=600)
+def run(*args, cwd=None, timeout=600):
+    subprocess.run(list(map(str, args)), cwd=cwd, check=True, timeout=timeout)
 
 
 def add_assets(apk, folder, work):
@@ -164,6 +164,9 @@ def mobile_dex(plan, bundled):
 
 
 def build(args):
+    compile_timeout = getattr(args, "compile_timeout", 600)
+    if compile_timeout <= 0:
+        raise ValueError("Expected a positive compile timeout in seconds")
     bundled = args.xl.resolve().parent / "toolchains" / "apk"
     sdk = args.sdk or bundled / "android-sdk"
     tools = args.build_tools or sdk / "build-tools" / "35.0.1"
@@ -191,7 +194,8 @@ def build(args):
         lib = work / "libmain.so"
         extra = ["--ndk", args.ndk] if args.ndk else []
         run(args.xl, "build", args.source, "--target", "android_arm64", "--activity",
-            "--api-level", args.api_level, "--plan-json", work / "plan.json", "-o", lib, *extra)
+            "--api-level", args.api_level, "--plan-json", work / "plan.json", "-o", lib, *extra,
+            timeout=compile_timeout)
         plan = json.loads((work / "plan.json").read_text(encoding="utf8"))
         sysroot = bundled.parent / "targets/android_arm64/sysroot"
         if args.ndk:
@@ -254,6 +258,8 @@ def build(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
+    parser.add_argument("--compile-timeout", type=int, default=600,
+                        help="Time limit in seconds for xl build only (default 600)")
     parser.add_argument("--xl", type=Path, default=SDK / XL)
     parser.add_argument("--sdk", type=Path, default=os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT"))
     parser.add_argument("--java-home", type=Path, default=os.getenv("JAVA_HOME"))

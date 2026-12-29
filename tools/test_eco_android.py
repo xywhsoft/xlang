@@ -6,11 +6,21 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 
-from build_android_apk import SDK, android_elf, mobile_dex, native_bundle
+from build_android_apk import SDK, android_elf, build, mobile_dex, native_bundle, run
 
 
 class AndroidDelivery(unittest.TestCase):
+    def test_compile_timeout(self):
+        with self.assertRaisesRegex(ValueError, "positive compile timeout"):
+            build(SimpleNamespace(compile_timeout=0))
+        with patch("build_android_apk.subprocess.run") as process:
+            run("xl", "build", timeout=1800)
+            run("aapt", "package")
+            self.assertEqual([item.kwargs["timeout"] for item in process.call_args_list], [1800, 600])
+
     def test_optional_activity(self):
         with tempfile.TemporaryDirectory() as temp:
             tree = Path(temp)

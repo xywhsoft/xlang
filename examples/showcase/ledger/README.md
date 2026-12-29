@@ -16,7 +16,7 @@ $ledger = ".\examples\showcase\ledger\ledger.ps1"
 ~~~
 
 - Run 打开窗口。Check 执行数据与图形回归，不读取真实账本。Windows 生成 build/showcase/ledger/desktop/ledger.exe，连同原版 Noto Sans Mono CJK SC 字体和许可一起使用。
-- Android 调用 SDK 的打包程序，生成唯一命名的 ARM64 调试 APK。系统至少为 Android 7.0（API 24），需 OpenGL ES 3。应用 ID 为 org.xlang.showcase.ledger，包中不申请网络权限。为允许本地调试版本升级，在忽略的构建目录下沿用 debug.jks。它仅用于调试，不能用于正式发行。请在更换签名或卸载前导出数据。
+- Android 使用 SDK 工具链生成唯一命名的 ARM64 调试 APK。仓库内运行[打包脚本](../../../tools/build_android_apk.py)时，月笺为原生库编译预留 1800 秒。缺少仓库脚本时回退到随 SDK 提供的打包器，使用其默认时限。系统至少为 Android 7.0（API 24），需 OpenGL ES 3。应用 ID 为 org.xlang.showcase.ledger，包中不申请网络权限。为允许本地调试版本升级，在忽略的构建目录下沿用 debug.jks。它仅用于调试，不能用于正式发行。请在更换签名或卸载前导出数据。
 - Clipboard 另需可在 PATH 中执行的 GCC。只通过脚本启动[隔离剪贴板测试](check_transfer.xl)，由 SDK 的 isolated_runner 创建临时 Windows 窗口站。All 依次执行 Check、Windows 和 Android，不需要 GCC。
 
 ## 记账与核对

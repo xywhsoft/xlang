@@ -51,9 +51,15 @@ try {
         Copy-LedgerFonts $assets
         $file = Join-Path $out ("Yuejian-" + $tag + ".apk")
         $label = [string][char]0x6708 + [char]0x7B3A
-        Invoke-LedgerStep "$tools\python\python.exe" @("-I","$tools\build_android_apk.py",$project,
+        $builder = Join-Path $root "tools\build_android_apk.py"
+        $options = @("--compile-timeout","1800")
+        if (-not (Test-Path -LiteralPath $builder -PathType Leaf)) {
+            $builder = Join-Path $tools "build_android_apk.py"
+            $options = @()
+        }
+        Invoke-LedgerStep "$tools\python\python.exe" (@("-I",$builder,$project,
             "--application-id","org.xlang.showcase.ledger","--label",$label,"--graphics",
-            "--assets",$assets,"--debug-keystore","$out\debug.jks","-o",$file)
+            "--assets",$assets,"--debug-keystore","$out\debug.jks","-o",$file) + $options)
         Write-Output $file
     }
     if ($Mode -eq "Clipboard") {
