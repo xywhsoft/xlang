@@ -540,6 +540,62 @@ static int cancel_dial(void *data, void *request)
     return -1;
 }
 
+static void test_tls_ownership(void)
+{
+    assert(mongo_initialize());
+    fail_next = 1;
+    assert(!xl_mongo_tls_open() && !fail_next);
+    assert(!xl_mongo_tls_take(NULL));
+    xl_mongo_tls_close(NULL);
+    const mongoc_ssl_opt_t *defaults = mongoc_ssl_opt_get_default();
+    assert(defaults && !defaults->weak_cert_validation && !defaults->allow_invalid_hostname);
+    const xbytesview host = {(const uint8_t *)"dispatch.example", 16};
+    assert(mongo_tls_name(host));
+    for (int trial = 0; trial < 4; ++trial) {
+        void *listener = xl_mongo_socket_tcp(false);
+        void *connection = xl_mongo_socket_tcp(false);
+        const char *local = "127.0.0.1";
+        assert(listener && connection);
+        assert(!xl_mongo_socket_address(listener, local, 0, true, 0));
+        assert(xl_mongo_socket_listen(listener, 1));
+        int port = xl_mongo_socket_local(listener);
+        assert(port > 0 && !xl_mongo_socket_address(connection, local, port, false, 5000));
+        void *peer = xl_mongo_socket_accept(listener, 5000);
+        assert(peer && xl_mongo_socket_close(listener));
+        mongoc_stream_t *base = xl_mongo_socket_move(connection, trial == 0 ? 32 : 0);
+        MongoTlsHandshake *h = xl_mongo_tls_open();
+        assert(base && h && !xl_mongo_tls_take(h));
+        assert(xl_mongo_tls_start(h, base, (xbytesview){(const uint8_t *)"a\0b", 3}) == -1);
+        assert(!h->stream && !h->hostname[0]);
+        if (!trial) {
+            assert(xl_mongo_tls_start(h, base, host) == -2 && !h->stream);
+            assert(xl_mongo_net_close(base));
+        } else {
+            assert(xl_mongo_tls_start(h, base, host) == 1);
+            assert(mongoc_stream_get_base_stream(h->stream) == base);
+            assert(!xl_mongo_tls_start(h, base, host));
+            assert(xl_mongo_tls_advance(h, 2147484, true) < 0 && h->stream);
+            assert(xl_mongo_tls_advance(h, -1, false) < 0 && h->stream);
+            assert(xl_mongo_tls_wait(h, 0) == -1);
+            if (trial >= 2) {
+                int pending = xl_mongo_tls_advance(h, 1000, false);
+                assert(pending > 0 && pending <= 3 && !xl_mongo_tls_take(h));
+                fail_next = 1;
+                assert(xl_mongo_tls_wait(h, 0) == -1 && !fail_next && h->stream);
+                if (trial == 3) {
+                    assert(xl_mongo_tls_advance(h, 25, true) == -1);
+                    assert(!h->stream && !xl_mongo_tls_take(h));
+                    assert(xl_mongo_tls_message(h)[0] && xl_mongo_tls_wait(h, 0) == -1);
+                }
+            }
+        }
+        xl_mongo_tls_close(h);
+        assert(xl_mongo_socket_close(peer));
+    }
+    assert(!defaults->weak_cert_validation && !defaults->allow_invalid_hostname);
+    puts("MongoDB TLS owner, hostname, allocation and timeout ok");
+}
+
 static void test_stream_initiator(void)
 {
     assert(mongo_initialize());
@@ -662,6 +718,10 @@ static void test_buffer_ownership(void)
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--tls")) {
+        test_tls_ownership();
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--initiator")) {
         test_stream_initiator();
         puts("MongoDB initiator ownership and stream errors ok");
@@ -1882,6 +1942,7 @@ static void test_server_api_ownership(void)
 
 int mongo_test_ownership(void)
 {
+    test_tls_ownership();
     test_stream_initiator();
     puts("MongoDB initiator ownership and stream errors ok");
     test_process_reset();

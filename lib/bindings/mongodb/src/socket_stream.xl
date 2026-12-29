@@ -10,6 +10,15 @@ extern "xl_mongo_net_io" @header("mongodb_binding_abi.h") @no_raise func _netIo(
 extern "xl_mongo_socket_move" @header("mongodb_binding_abi.h") @no_raise func _socketMove(point handle, c_int read_buffer) as point
 extern "xl_mongo_net_poll" @header("mongodb_binding_abi.h") @no_raise func _netPoll(c_int count) as point
 
+extern "xl_mongo_tls_open" @header("mongodb_binding_abi.h") @no_raise func _tlsOpen() as point
+extern "xl_mongo_tls_start" @header("mongodb_binding_abi.h") @no_raise @c_bytes_view(2) func _tlsStart(point state, point stream, bytes name) as c_int
+extern "xl_mongo_tls_advance" @header("mongodb_binding_abi.h") @no_raise func _tlsAdvance(point state, c_int timeoutMs, bool block) as c_int
+extern "xl_mongo_tls_wait" @header("mongodb_binding_abi.h") @no_raise func _tlsWait(point state, c_int timeoutMs) as c_int
+extern "xl_mongo_tls_message" @header("mongodb_binding_abi.h") @no_raise @c_result("cstring") func _tlsMessage(point state) as string
+extern "xl_mongo_tls_take" @header("mongodb_binding_abi.h") @no_raise func _tlsTake(point state) as point
+extern "xl_mongo_tls_close" @header("mongodb_binding_abi.h") @no_raise func _tlsClose(point state)
+extern "xl_mongo_tls_release" @header("mongodb_binding_abi.h") @no_raise func _tlsRelease(point stream)
+
 export typedef StreamInitiator = func(UriHost, int) as SocketStream?
 export typedef StreamWork = func(Connection)
 typedef _StreamDispatch = func(point) as c_int
@@ -32,13 +41,91 @@ end
 // The native stream owns the entire chain. No borrowed socket escapes to xlang.
 class _SocketStreamOwner
     point handle
+    bool encrypted
 
     create()
         self.handle = null
+        self.encrypted = false
+    end
+
+    func release() as bool
+        point old = self.handle
+        self.handle = null
+        if self.encrypted then
+            _tlsRelease(old)
+            return true
+        end
+        return _netClose(old)
     end
 
     destroy()
-        _netClose(self.handle)
+        self.release()
+    end
+end
+
+class _TlsOwner
+    point handle
+
+    create()
+        self.handle = _tlsOpen()
+        if self.handle == null then throw RuntimeError "Cannot allocate MongoDB TLS handshake" end
+    end
+
+    destroy()
+        _tlsClose(self.handle)
+    end
+end
+
+export class TlsHandshake
+    private _TlsOwner state
+
+    create(_TlsOwner owner)
+        self.state = owner
+    end
+
+    private func checked() as point
+        if self.state.handle == null then throw RuntimeError "MongoDB TLS handshake is closed" end
+        return self.state.handle
+    end
+
+    func close()
+        point old = self.state.handle
+        self.state.handle = null
+        _tlsClose(old)
+    end
+
+    private func advance(int timeoutMs, bool block) as int
+        if timeoutMs < 0 or timeoutMs > 2147483 then throw ValueError "TLS timeout must be 0 to 2147483 ms" end
+        point handle = self.checked()
+        int events = int(_tlsAdvance(handle, c_int(timeoutMs), block))
+        if events < 0 then throw RuntimeError _tlsMessage(handle) end
+        return events
+    end
+
+    // Zero means ready. Otherwise wait for the requested socket events.
+    func step(int timeoutMs) as int
+        return self.advance(timeoutMs, false)
+    end
+
+    // Polling timeout leaves an unfinished handshake usable.
+    func wait(int timeoutMs) as int
+        if timeoutMs < 0 or timeoutMs > 2147483647 then throw ValueError "Expected a finite TLS poll timeout" end
+        int events = int(_tlsWait(self.checked(), c_int(timeoutMs)))
+        if events < 0 then throw RuntimeError "Cannot poll a TLS handshake without a pending step" end
+        return events
+    end
+
+    // Allocate before transferring the completed stream, so a failed
+    // allocation never leaves the native stream without an owner.
+    func finish(int timeoutMs) as SocketStream
+        self.advance(timeoutMs, true)
+        auto owner = _SocketStreamOwner()
+        auto result = SocketStream(owner)
+        owner.encrypted = true
+        owner.handle = _tlsTake(self.checked())
+        if owner.handle == null then throw RuntimeError "Cannot take the negotiated TLS stream" end
+        self.close()
+        return result
     end
 end
 
@@ -55,9 +142,26 @@ export class SocketStream
     end
 
     func close()
-        point old = self.state.handle
+        if not self.state.release() then throw RuntimeError "Cannot close MongoDB socket stream" end
+    end
+
+    func isTls() as bool
+        self.checked()
+        return self.state.encrypted
+    end
+
+    // A failed constructor leaves the original stream available. Once the
+    // handshake owns it, aliases cannot send data on the plain connection.
+    func startTls(string hostname) as TlsHandshake
+        point stream = self.checked()
+        auto owner = _TlsOwner()
+        auto result = TlsHandshake(owner)
+        int status = int(_tlsStart(owner.handle, stream, string.bytes(hostname)))
+        if status == -1 then throw ValueError "Expected an ASCII DNS hostname" end
+        if status == -2 then throw ValueError "Expected a direct, unbuffered socket stream" end
+        if status != 1 then throw RuntimeError "Cannot create MongoDB TLS stream" end
         self.state.handle = null
-        if not _netClose(old) then throw RuntimeError "Cannot close MongoDB socket stream" end
+        return result
     end
 
     func flush()

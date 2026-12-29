@@ -700,6 +700,14 @@ def main():
         if not {'xl_mongo_watch_waits', 'xl_mongo_driver_waits'} <= set(checked) or not expected <= used:
             raise ValueError('Incomplete MongoDB driver wait imports')
         report['driverWaitImports'] = sorted(expected)
+    if 'test/tls_handshake.xl' in metadata['coverage']['tests']:
+        methods = {'xl_mongo_tls_' + word for word in 'open start advance wait message take close release'.split()}
+        imports = {'mongoc_ssl_opt_get_default', 'mongoc_stream_get_tls_stream',
+                   'mongoc_stream_tls_new_with_hostname', 'mongoc_stream_tls_handshake',
+                   'mongoc_stream_tls_handshake_block'}
+        if not methods <= set(checked) or not imports <= set(report['catalogEvidence']['nativeOnly']):
+            raise ValueError('Incomplete MongoDB TLS stream adapter or missing SDK calls')
+        report['tlsStreamImports'] = sorted(imports)
     if 'test/stream_initiator.xl' in metadata['coverage']['tests']:
         hooks = {'xl_mongo_with_initiator', 'xl_mongo_stream_host', 'xl_mongo_stream_timeout',
                  'xl_mongo_stream_take', 'xl_mongo_stream_scope', 'xl_mongo_stream_dialing'}

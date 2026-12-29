@@ -1,0 +1,65 @@
+import mongodb
+
+func main(...)
+    auto diagnostics = mongodb.classicLogs(capacity=8, maxBytes=4096)
+    auto listener = mongodb.Socket.tcp()
+    listener.bind("127.0.0.1", 0)
+    listener.listen(1)
+    auto ip, port = listener.localAddress()
+    auto client = mongodb.Socket.tcp()
+    assert ip == "ipv4 127.0.0.1"
+    client.connect("127.0.0.1", port, 5000)
+    auto peer = listener.accept(5000)
+    listener.close()
+    auto stream = client.intoStream()
+    int invalid = 0
+    for host in ["", ".", "a.", ".b", "a..b", "a/b", "-name", "name-", "a-.b", "name:443", "a\0b", "空", "a b", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.x"]
+        try
+            stream.startTls(host)
+        catch ValueError
+            invalid += 1
+        end
+    end
+    assert invalid == 14 and not stream.checkClosed()
+    auto buffered = peer.intoStream(32)
+    try
+        buffered.startTls("test.example")
+    catch ValueError
+        invalid += 1
+    end
+    assert invalid == 15
+    assert stream.writev([b"ping"], 1000) == 4
+    assert buffered.readv([4], 4, 1000)[0] == b"ping"
+    auto pending = stream.startTls("d-2.example")
+    auto other = pending
+    for ms in [-1, 2147484, 4294967297]
+        try
+            pending.step(ms)
+        catch ValueError
+            invalid += 1
+        end
+        try
+            pending.finish(ms)
+        catch ValueError
+            invalid += 1
+        end
+    end
+    for ms in [-1, 2147483648]
+        try
+            pending.wait(ms)
+        catch ValueError
+            invalid += 1
+        end
+    end
+    assert invalid == 23
+    pending.close()
+    try
+        other.finish(2147483)
+    catch RuntimeError
+        invalid += 1
+    end
+    assert invalid == 24
+    buffered.close()
+    diagnostics.close()
+    println("MongoDB TLS names, aliases and timeout bounds ok")
+end

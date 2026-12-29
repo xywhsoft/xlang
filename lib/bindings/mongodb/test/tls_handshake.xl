@@ -1,0 +1,53 @@
+import mongodb
+
+func main(...)
+    auto diagnostics = mongodb.classicLogs(capacity=8, maxBytes=4096)
+    auto listener = mongodb.Socket.tcp()
+    listener.bind("127.0.0.1", 0)
+    listener.listen(1)
+    auto ip, port = listener.localAddress()
+    auto client = mongodb.Socket.tcp()
+    assert ip == "ipv4 127.0.0.1"
+    client.connect("127.0.0.1", port, 5000)
+    auto peer = listener.accept(5000)
+    listener.close()
+    auto stream = client.intoStream()
+    auto alias = stream
+    assert not stream.isTls()
+    auto handshake = stream.startTls("warehouse.example")
+    assert stream.checkClosed() and alias.checkClosed()
+    alias.close()
+
+    int failures = 0
+    try
+        alias.writev([b"must not send"], 50)
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        handshake.wait(0)
+    catch RuntimeError
+        failures += 1
+    end
+    int pending = handshake.step(5000)
+    assert pending == mongodb.SOCKET_READ
+    assert handshake.wait(0) == 0
+    assert peer.send(b"not a TLS service\r\n", 5000) == 19
+    assert handshake.wait(5000) == mongodb.SOCKET_READ
+    try
+        handshake.finish(1000)
+    catch RuntimeError
+        failures += 1
+    end
+    try
+        handshake.step(0)
+    catch RuntimeError
+        failures += 1
+    end
+    handshake.close()
+    handshake.close()
+    peer.close()
+    assert failures == 4
+    diagnostics.close()
+    println("MongoDB TLS step, poll and peer rejection ok")
+end

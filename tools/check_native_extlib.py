@@ -316,6 +316,11 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/tls_handshake.xl' in metadata['coverage']['tests']:
+            cases.update({'test/tls_handshake.xl': 'MongoDB TLS step, poll and peer rejection ok',
+                          'test/tls_guards.xl': 'MongoDB TLS names, aliases and timeout bounds ok',
+                          'test/tls_timeout.xl': 'MongoDB TLS blocking timeout consumes connection ok',
+                          'examples/dispatch_gate.xl': 'D-17 held for retry, gateway rejected TLS'})
         if 'test/buffer_trim.xl' in metadata['coverage']['tests']:
             cases.update({'test/buffer_trim.xl': 'BSON buffer exact shrink and reuse ok',
                           'test/buffer_trim_errors.xl': 'BSON buffer trim limits and callback guard ok',

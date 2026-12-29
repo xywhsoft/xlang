@@ -1,0 +1,40 @@
+import mongodb
+
+// Send the dispatch note only after the gateway completes its handshake.
+func deliver(mongodb.SocketStream channel, string hostname, bytes note) as bool
+    auto pending = channel.startTls(hostname)
+    try
+        auto secure = pending.finish(3000)
+        try
+            assert secure.isTls()
+            return secure.writev([note], 3000) == note.length
+        finally
+            secure.close()
+        end
+    catch RuntimeError
+        return false
+    finally
+        pending.close()
+    end
+end
+
+// The local test gateway responds with a maintenance notice in plain text.
+func main(...)
+    auto diagnostics = mongodb.classicLogs(capacity=8, maxBytes=4096)
+    auto listener = mongodb.Socket.tcp()
+    listener.bind("127.0.0.1", 0)
+    listener.listen(1)
+    auto ip, port = listener.localAddress()
+    auto client = mongodb.Socket.tcp()
+    assert ip == "ipv4 127.0.0.1"
+    client.connect("127.0.0.1", port, 5000)
+    auto peer = listener.accept(5000)
+    listener.close()
+    auto channel = client.intoStream()
+    assert peer.send(b"Maintenance in progress\r\n", 1000) == 25
+    bool sent = deliver(channel, "dispatch.example", b"D-17 load 24 crates\n")
+    assert not sent and channel.checkClosed()
+    peer.close()
+    diagnostics.close()
+    println("D-17 held for retry, gateway rejected TLS")
+end

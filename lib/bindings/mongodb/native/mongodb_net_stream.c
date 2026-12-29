@@ -1,6 +1,123 @@
 #include "mongodb_internal.h"
 #include "../include/mongodb_binding_abi.h"
 
+/* A stream belongs either to the caller or to this handshake. A failed
+ * handshake drops the whole chain, leaving only a copy of the driver error. */
+typedef struct {
+    mongoc_stream_t *stream;
+    char hostname[254];
+    bson_error_t error;
+    int pending;
+    bool ready;
+} MongoTlsHandshake;
+
+static bool mongo_tls_name(xbytesview name)
+{
+    if (!name.Data || !name.Size || name.Size > 253) return false;
+    size_t label = 0;
+    for (size_t i = 0; i < name.Size; ++i) {
+        unsigned char c = name.Data[i];
+        if (c == '.') {
+            if (!label || name.Data[i - 1] == '-') return false;
+            label = 0;
+            continue;
+        }
+        if ((c < '0' || c > '9') && (c < 'a' || c > 'z') &&
+            (c < 'A' || c > 'Z') && !(c == '-' && label)) return false;
+        if (++label > 63) return false;
+    }
+    return label && name.Data[name.Size - 1] != '-';
+}
+
+API void *xl_mongo_tls_open(void)
+{
+    return calloc(1, sizeof(MongoTlsHandshake));
+}
+
+API int xl_mongo_tls_start(void *handle, void *base, xbytesview name)
+{
+    MongoTlsHandshake *h = handle;
+    if (!h || !base || h->hostname[0]) return 0;
+    if (!mongo_tls_name(name)) return -1;
+    /* Wrapping buffered streams would hide prefetched bytes from polling.
+     * One adapter layer also keeps socket options and errno unambiguous. */
+    if (mongoc_stream_get_base_stream(base) != base) return -2;
+    mongoc_ssl_opt_t options = *mongoc_ssl_opt_get_default();
+    memcpy(h->hostname, name.Data, name.Size);
+    h->hostname[name.Size] = 0;
+    h->stream = mongoc_stream_tls_new_with_hostname(base, h->hostname, &options, 1);
+    return h->stream != NULL;
+}
+
+API int xl_mongo_tls_advance(void *handle, int ms, bool block)
+{
+    MongoTlsHandshake *h = handle;
+    /* The pinned blocking implementation multiplies milliseconds by 1000
+     * before widening to int64. Bound both entry points consistently. */
+    if (!h || !h->stream || ms < 0 || ms > 2147483) return -1;
+    if (h->ready) return 0;
+    int events = 0;
+    memset(&h->error, 0, sizeof(h->error));
+    /* In 2.5.10 get_tls_stream assumes the chain contains a TLS layer.
+     * Only call it on the successful result of the TLS constructor. */
+    if (mongoc_stream_get_tls_stream(h->stream) == h->stream) {
+        h->ready = block
+            ? mongoc_stream_tls_handshake_block(h->stream, h->hostname, ms, &h->error)
+            : mongoc_stream_tls_handshake(h->stream, h->hostname, ms, &events, &h->error);
+    }
+    h->pending = (events & POLLIN ? 1 : 0) | (events & POLLOUT ? 2 : 0);
+    if (h->ready) return 0;
+    if (h->pending) return h->pending;
+    mongoc_stream_destroy(h->stream);
+    h->stream = NULL;
+    return -1;
+}
+
+API int xl_mongo_tls_wait(void *handle, int ms)
+{
+    MongoTlsHandshake *h = handle;
+    if (!h || !h->stream || h->ready || !h->pending || ms < 0) return -1;
+    void *poll = xl_mongo_net_poll(1);
+    if (!poll) return -1;
+    int result = -1;
+    if (xl_mongo_poll_add(poll, h->stream, h->pending) && xl_mongo_poll_wait(poll, ms) >= 0)
+        result = xl_mongo_poll_events(poll, 0);
+    xl_mongo_poll_close(poll);
+    return result;
+}
+
+API const char *xl_mongo_tls_message(void *handle)
+{
+    MongoTlsHandshake *h = handle;
+    /* Platform diagnostics may use the system code page. */
+    if (h && h->error.message[0] &&
+        bson_utf8_validate(h->error.message, strlen(h->error.message), false)) return h->error.message;
+    return "TLS handshake failed or is no longer active";
+}
+
+API void *xl_mongo_tls_take(void *handle)
+{
+    MongoTlsHandshake *h = handle;
+    if (!h || !h->ready) return NULL;
+    mongoc_stream_t *result = h->stream;
+    h->stream = NULL;
+    return result;
+}
+
+API void xl_mongo_tls_close(void *handle)
+{
+    MongoTlsHandshake *h = handle;
+    if (!h) return;
+    if (h->stream) mongoc_stream_destroy(h->stream);
+    free(h);
+}
+
+/* The TLS destructor sends the closing alert before releasing its socket. */
+API void xl_mongo_tls_release(void *stream)
+{
+    if (stream) mongoc_stream_destroy(stream);
+}
+
 /* The socket stream takes ownership of socket, and the optional buffered
  * stream owns the socket stream. Only the outermost stream can be destroyed. */
 API bool xl_mongo_net_close(void *handle)
