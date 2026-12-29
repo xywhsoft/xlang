@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-29",
+  "platform": "linux_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "package": "7f19b5e6c19c3b90cf9121429243e3e950db8b6385acd60b92dce8a308b6b3b4",
+  "prior": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-serial-guard-20261229.json",
+    "provenanceSha256": "4962e2561da0c14616c1a74bdf881a98729e8cd573fd78273c1b3627d87bbf4c",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/serial-linux",
+  "environment": "Offline Linux x64 QEMU with PTY support. Extended software emulation timeouts for compiler and PTY fixture.",
+  "linuxSDK": {
+    "xl": "9469e0e2c097a8353dea30d5d18cf0caa21c0e07c9edfe20e09e61c6125204d3",
+    "libxl.so": "2b78ccb35ec9605946bc072248ea2b0f61690a222cb16a699f30f35d27c298dc",
+    "libxlc.so": "e68332bb1003745d8d0ae749933959003159934243d08fedee7323210effd628"
+  },
+  "script": "b87f48fae263bd9e3ab30b6550d1c6d65b1611570334f9c982433b924ac75d85",
+  "manifest": "694e1d98773a43c5ced96357c7c8481843e822fa4a3fe8fc9e9dfe72b0c7a239",
+  "launcher": "b5c6ae1540ce2022947e5bf652a0aa955e694fed8c857a0284d620eb35aa00b8",
+  "inputs": 707,
+  "initrd": "194a38876d12e34554ce5869032e8d0883e1087ba1dc38227ac39dbf301959f1",
+  "log": "cbfd1984dd77e509d23e003740e22488dd8511dd28dce3039019e6d58ef00eae",
+  "start": "2026-12-29 12:29:10.885882",
+  "end": "2026-12-29 13:15:33.218987",
+  "emulatorExit": 0,
+  "guestCombinedExit": 1,
+  "serial": "ok",
+  "allocationChecks": {
+    "rejected": 6,
+    "completed": 90
+  },
+  "jitAot": [
+    "extlib_serial",
+    "serial",
+    "nul_port",
+    "read_text",
+    "teardown_repro",
+    "class_teardown_control",
+    "posix_error_probe"
+  ],
+  "lessons": [
+    "examples/learn/extlibs/serial/01_loopback_text.xl",
+    "examples/learn/extlibs/serial/02_loopback_bytes.xl",
+    "examples/learn/extlibs/serial/03_read_the_loopback_port_metadata.xl",
+    "examples/learn/extlibs/serial/04_count_the_utf8_bytes_written_to_the_port.xl",
+    "examples/learn/extlibs/serial/05_read_part_of_the_queue_then_read_the_rest.xl",
+    "examples/learn/extlibs/serial/06_request_zero_bytes_without_consuming_the_queue.xl",
+    "examples/learn/extlibs/serial/07_retry_the_remainder_after_a_short_write.xl",
+    "examples/learn/extlibs/serial/08_join_utf8_fragments_before_decoding.xl",
+    "examples/learn/extlibs/serial/09_flush_unread_bytes_before_a_new_message.xl",
+    "examples/learn/extlibs/serial/10_keep_received_bytes_after_leaving_the_port_scope.xl",
+    "examples/learn/extlibs/serial/11_recover_after_requesting_an_invalid_read_length.xl",
+    "examples/learn/extlibs/serial/12_read_an_empty_loopback_then_wait_for_data.xl"
+  ],
+  "expected": "0e81a26b213b6593ed684368ecbb6aec55ef580ee07f8451b40064e429fd0338",
+  "finalPinned": 707,
+  "scope": "The serial callback ran to completion, including sanitizer and PTY tests, and all lesson outputs matched. The guest combined result is a failure because a separate mobile JIT probe lacked app in this SDK. No hardware or vendor driver was used.",
+  "related": {
+    "date": "2026-12-29",
+    "platform": "win_x64, linux_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-mobile-resources-20261229.json",
+    "provenanceSha256": "18560f07c94229e05b651704fb5ce8609d19d4f4f3543895306a932a74abf7eb",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  }
+}
