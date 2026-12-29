@@ -1,0 +1,151 @@
+{
+  "name": "ntp",
+  "platform": "linux_x64",
+  "host": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "sources": {
+    "examples/consensus.xl": "38ef74df540dcd5de5c14eb23d2dd69a4f35b790eb83b2c71d0c2b723195bbc9",
+    "examples/query.xl": "be20d1e1fb75e6d303d1f6ef622fbc3146aae5b0b2df18dda849e13f814dad1e",
+    "README.md": "7a391f6fd21bc261d38bc2429000ad11050b07ede29725a7001c2bedb538facb",
+    "src/client.xl": "6e55a2869165ca33e917455de30222c46b8be540004708df5390a8d0efcf93e6",
+    "src/consensus.xl": "d747d56344b8fc6d3a814e1ccdf65e86f36470f7c5ee4a63ec69ffb65e10d18f",
+    "src/packet.xl": "e99e79c348103a7ea1cafc3ae9c29b67c395e5a2d889b6df721ec4adf6dfe8dd",
+    "test/agreement.xl": "c4a2c273a3427d3ba690e9f3c97b1cc8cbd8754932b00667cbdfc25f274b070b",
+    "test/consensus.xl": "d316eaae9273410f5506464827c8fef1824cb11260b167707f24d937b864be59",
+    "test/errors.xl": "6309463b91f6831ee7a9263a11108dc20c6700d66ba762403e8cb15f35126619",
+    "test/loopback.xl": "46e1372582450437b11414ccb277777bbf695506ed543430d2788593391f35d5",
+    "test/timestamps.xl": "d8aba7c599a9c90c3cbe365a0895677dd5733655dbe3e4f5bbb81125394249bc",
+    "test/vectors.xl": "3bb5e6032f6070c33f459899368c7844fbc8e3d5b37e281503d2255a62a0537e",
+    "xlang.package.json": "855e1a322dbfe101dba258a434b8327299ed4231e5b6a7699f44a822af97519a"
+  },
+  "tests": [
+    {
+      "source": "test/cases/extlib_ntp.xl",
+      "sha256": "4fb27a664ee9bdde6ae50b4340df3153e98fc6436a8f911f66d2726ae757bd27",
+      "elfSha256": "80636eb29973157a743a235bd02ce72aa6a89c93c2b904922f459fd6d768fb23",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/ntp/examples/consensus.xl",
+      "sha256": "38ef74df540dcd5de5c14eb23d2dd69a4f35b790eb83b2c71d0c2b723195bbc9",
+      "elfSha256": "3a9acdf097c60251bdc9dcc837f7ff202bb15454cb5cb129ad9487215f59d556",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/ntp/examples/query.xl",
+      "sha256": "be20d1e1fb75e6d303d1f6ef622fbc3146aae5b0b2df18dda849e13f814dad1e",
+      "elfSha256": "df1f087ceccb3112c017539fb897448d4fe190b36078b01844e11f83bb4ed774",
+      "stdoutSha256": "974cabc3ba099b0f258e39e46939de9851b5ebbf01810fd1d91140bdf5fdc51b"
+    },
+    {
+      "source": "extlibs/ntp/test/agreement.xl",
+      "sha256": "c4a2c273a3427d3ba690e9f3c97b1cc8cbd8754932b00667cbdfc25f274b070b",
+      "elfSha256": "fc89f10c43c09dbf0d1f55d6175fad6ac9a7fcdd2b67773fccbefe36cb07e9f0",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/ntp/test/consensus.xl",
+      "sha256": "d316eaae9273410f5506464827c8fef1824cb11260b167707f24d937b864be59",
+      "elfSha256": "4aa9a481b96fa8bc879b6c0235989d2b9ddd248589935f120c8c1b84b0856bba",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/ntp/test/errors.xl",
+      "sha256": "6309463b91f6831ee7a9263a11108dc20c6700d66ba762403e8cb15f35126619",
+      "elfSha256": "c1eb1b60cb218e316d01f9561b7d2dcd3a0861c2e086bb25620137ce16922350",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/ntp/test/loopback.xl",
+      "sha256": "46e1372582450437b11414ccb277777bbf695506ed543430d2788593391f35d5",
+      "elfSha256": "e9cfe449107f5ad96f10ef7e54a56696ac52bf4d3e414080dddd780ff55ea0ad",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/ntp/test/timestamps.xl",
+      "sha256": "d8aba7c599a9c90c3cbe365a0895677dd5733655dbe3e4f5bbb81125394249bc",
+      "elfSha256": "bae8a02794509fe294b486fe7b89225de6a129b315edb30cab9d35ba35c9c154",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "extlibs/ntp/test/vectors.xl",
+      "sha256": "3bb5e6032f6070c33f459899368c7844fbc8e3d5b37e281503d2255a62a0537e",
+      "elfSha256": "e1ba3d6b8a11e88af6e7c1f4f28914b4a6dad761530d476112149d061ec1d775",
+      "stdoutSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source": "examples/learn/extlibs/ntp/01_read_client_header_bits.xl",
+      "sha256": "c7a3a2fba352d03db3a815b6bac50f16c447fae9d0d9c23d83ea95fb3e6eb387",
+      "elfSha256": "b4e296b4acfef4d33bc2a24623f9e897aa16919337e09c2e3f817c75b6f0ec9b",
+      "stdoutSha256": "78781c4b5ed3f54c2b33e2e8d9479bef87f693ed633f9ab44470a9c3688a1bd4"
+    },
+    {
+      "source": "examples/learn/extlibs/ntp/02_convert_transmit_timestamp.xl",
+      "sha256": "ef23b96e7fd8344d9e2601c22d1e72e4a37d6906fd59a5b3497fceaa960cd33b",
+      "elfSha256": "bfaaa37ae4c7e65f66c07446dbd35ce39777b18b48697f264ab83f0c2ddabe79",
+      "stdoutSha256": "461a0e44b0713fed25fdaca83e5737b69a5a0d6487bb966a0aa7c88dd5d44d4a"
+    }
+  ],
+  "guest": {
+    "qemuSha256": "57448131c0fbaed74e059ab0f12b97d6ec278c0215330e585004102859a2be71",
+    "iso": "CorePure64-16.2.iso",
+    "isoSha256": "c954b2900fbbd38c2da156525819de8c80c4cc7a7ffde61a89b10f4a99985ebc",
+    "bootSha256": {
+      "corepure64.gz": "ba10b3749e68fbe371c3421dc5ebff761833d31e1a4b097e9d96114fcdc6be8f",
+      "vmlinuz64": "653421d9774c0de27502ca010d572323b52a5d7141d067b9b04214bd24baca3a"
+    },
+    "clangSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+    "kernelArchive": "linux-image-6.1.0-50-amd64-unsigned_6.1.176-1_amd64.deb",
+    "kernelArchiveSha256": "439422e41d2dbb840b60b81e3bf5e5955bfa56b7a8c268aec83c9ff882d421e6"
+  },
+  "dependencies": {},
+  "builders": {
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "core_linux_guest.py": "4abc6deb76fbb0eb44a65d0bf45c5ca0a0463db2b1699956c047d2186581551e",
+    "core_device_guest.py": "14417d3853560fb5e0397bed6321fde6d2845cbc0a9ad455629e213630cc4e4f",
+    "check_core_linux_aot.py": "60fc8f423f6f74c604d8ae611525402ad307b254ecf02525a06635c12f005ef7",
+    "core_ntp_linux.py": "d8dc8fdab0b0f25d9aa45250f6a698b307f1a7326981d90ff6fa6ba5b70273ff",
+    "fixtures/ntp_peer.c": "df67ddbef95d31b4a55910f40dac166e115a5312168f1aecb99f8b9abd2c4527",
+    "check_ntp_extlib.py": "5e4700465e41ea39d41dfa0c876f47527e8e01f8a6f34ce4be50e89dffe3b5eb",
+    "check_canbus_extlib.py": "1fa465089fa44922bcba9841a16255df15b451ba9779d7d01d97eb01bbc3bfad"
+  },
+  "serialSha256": "cda15c236668d62a23ed6c7090b01e8555011522a03d1abc8e4ba8a6f8cac2c0",
+  "checks": [
+    "check",
+    "AOT",
+    "Linux ELF x86-64",
+    "guest exit status and byte-exact output",
+    "Linux IPv4 and IPv6 UDP loopback, 11 scenarios, 512 time vectors and 256 source sets"
+  ],
+  "reference": {
+    "peerSha256": "07f03a576e3b4813b33951e1012466fa0023fb02a4b5960bac23980a71c9a85b",
+    "scenarios": [
+      "filter",
+      "v3-ipv6",
+      "rate",
+      "unsynced",
+      "stratum16",
+      "reversed",
+      "timeout",
+      "recovery",
+      "clock-v4",
+      "clock-v6",
+      "clock-outlier"
+    ],
+    "vectors": 512,
+    "vectorsSha256": "e4b665ea415d68e90a10dc3253ffd548f6a8d74dbdd4d8740a539e8c9d6b9fbb",
+    "consensus": {
+      "accepted": 161,
+      "ambiguous": 15,
+      "insufficient": 80
+    },
+    "consensusSha256": "6baed037976b14c6409cac2153db45e00509b29c412829ae51fe621aa2464eee"
+  },
+  "scratchRemoved": true
+}

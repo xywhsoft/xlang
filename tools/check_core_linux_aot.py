@@ -47,6 +47,9 @@ def stage(work, name):
 def cases(package, work):
     for source, expected in fixtures(package, work):
         args = ""
+        if package.name == "ntp":
+            from core_ntp_linux import ARGUMENTS
+            args = ARGUMENTS.get(source.name, "")
         if package.name == "nsq":
             from core_nsq_linux import SCENARIOS
             if source.name == "wire.xl":
@@ -105,6 +108,10 @@ def prepare(work, package, fetch):
     tests, files, script = [], {}, [INIT]
     reference = None
     env = dict(os.environ, XLANG_SDK_ROOT=str(work / "sdk"), XLANG_PACKAGE_PATH="")
+    if package.name == "ntp":
+        from core_ntp_linux import AFTER, BEFORE, START, inputs
+        reference = inputs(work, files)
+        script.append(START)
     if package.name == "prometheus":
         from core_prometheus_linux import inputs
         reference = inputs(files)
@@ -149,11 +156,16 @@ def prepare(work, package, fetch):
         files[name] = elf
         # Compare raw stdout in the guest. Serial-console newline conversion must
         # not turn failed output checks into successful ones.
+        loopback = package.name == "ntp" and source.name == "loopback.xl"
+        if loopback:
+            script.append(BEFORE)
         if package.name == "prometheus":
             from core_prometheus_linux import command
             script.append(command(name, source))
         else:
             script.append(f"/{name}{args} >current 2>&1 || failed {name}")
+        if loopback:
+            script.append(AFTER)
         if expected:
             files[f"expected-{i}"] = expected.encode("utf-8")
             script.append(f"cmp current /expected-{i} || failed {name}")
@@ -219,9 +231,9 @@ def math_reference(work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq", "pptx", "prometheus"))
+    parser.add_argument("name", choices=("vectordb", "embeddings", "dataframe", "pkg.math", "pcap", "nsq", "pptx", "prometheus", "ntp"))
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--fetch", action="store_true", help="Fetch pinned verification inputs for pcap, nsq or pptx")
+    parser.add_argument("--fetch", action="store_true", help="Fetch pinned verification inputs for pcap, nsq, ntp or pptx")
     parser.add_argument("--vm", type=Path, default=Path("D:/linux"))
     parser.add_argument("--seven", type=Path, default=Path("C:/Program Files/7-Zip/7z.exe"))
     args = parser.parse_args()
@@ -272,8 +284,12 @@ def verify_in_temp(args, base):
 def verify_linux(args, work):
     compiler = compiler_identity()
     builders = {name: sha(ROOT / "tools" / name) for name in (
-        "check_core_linux_aot.py", "check_core_extlibs.py", "check_ml_extlibs.py",
+        "check_core_extlibs.py", "check_ml_extlibs.py",
         "core_linux_guest.py", "core_device_guest.py")}
+    builders["check_core_linux_aot.py"] = sha(Path(__file__))
+    if args.name == "ntp":
+        for name in ("core_ntp_linux.py", "fixtures/ntp_peer.c", "check_ntp_extlib.py", "check_canbus_extlib.py"):
+            builders[name] = sha(ROOT / "tools" / name)
     if args.name in ("embeddings", "vectordb"):
         builder = f"check_{args.name}_extlib.py"
         builders[builder] = sha(ROOT / "tools" / builder)
@@ -294,6 +310,9 @@ def verify_linux(args, work):
             builders[name] = sha(ROOT / "tools" / name)
     qemu, guest = prepare_guest(work, args.vm.resolve(), args.seven.resolve())
     guest["clangSha256"] = sha(CLANG)
+    if args.name == "ntp":
+        from core_ntp_linux import kernel
+        kernel(work, guest, args.fetch)
     package, sources = stage(work, args.name)
     runtime = {}
     dependencies = {"dataframe": ("csv",), "pptx": ("zip", "_libzip", "_zlib")}
@@ -316,7 +335,9 @@ def verify_linux(args, work):
         reference["stats"] = read_stats(work / "serial.log")
     if compiler_identity() != compiler or any(tree(PACKAGES / k) != v for k, v in sources.items()):
         raise RuntimeError("Bindings or compiler changed during verification")
-    if any(sha(ROOT / "tools" / name) != expected for name, expected in builders.items()):
+    checker = Path(__file__)
+    if any(sha(checker if name == checker.name else ROOT / "tools" / name) != expected
+           for name, expected in builders.items()):
         raise RuntimeError("Verification tools changed during verification")
     if any(tree(XL.parent / "extlibs" / k) != v for k, v in runtime.items()):
         raise RuntimeError("Runtime dependency changed during verification")
@@ -331,6 +352,8 @@ def verify_linux(args, work):
         report["checks"].append("72 dot products vs Python fsum and 96 cosines vs 80-digit Decimal")
     if args.name == "embeddings":
         report["checks"].append("36 cancellation and 96 near-endpoint word cosines vs 200-digit Decimal")
+    if args.name == "ntp":
+        report["checks"].append("Linux IPv4 and IPv6 UDP loopback, 11 scenarios, 512 time vectors and 256 source sets")
     if args.name == "nsq":
         report["checks"].append("isolated Linux loopback nsqd, bounded in-flight messages and per-channel stats")
     if args.name == "dataframe":

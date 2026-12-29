@@ -40,6 +40,46 @@ class PrometheusReferenceTests(unittest.TestCase):
             self.assertEqual(check_windows(path)["quantilesChecked"], ref["quantilesCompared"])
 
 
+class NtpReferenceTests(unittest.TestCase):
+    def test_guest_arguments_cover_all_file_and_udp_inputs(self):
+        from check_ml_extlibs import ROOT
+        from core_ntp_linux import ARGUMENTS
+
+        with tempfile.TemporaryDirectory() as folder:
+            items = list(cases(ROOT / "lib/bindings/ntp", Path(folder)))
+        self.assertEqual(len(items), 11)
+        commands = {src.name: args for src, _, args in items if args}
+        self.assertEqual(commands, ARGUMENTS)
+        self.assertEqual(commands["loopback.xl"].split(), ["18123", "18124", "18125"])
+        self.assertEqual(commands["vectors.xl"].strip(), "/vectors.txt")
+        self.assertEqual(commands["agreement.xl"].strip(), "/consensus.txt")
+
+    def test_consensus_oracle_checks_all_outcomes_and_source_counts(self):
+        from check_ntp_extlib import consensus_file
+
+        with tempfile.TemporaryDirectory() as folder:
+            path, counts = consensus_file(Path(folder))
+            rows = iter(path.read_text(encoding="ascii").splitlines())
+            self.assertEqual(counts, {"accepted": 161, "ambiguous": 15, "insufficient": 80})
+            accepted = 0
+            sizes = set()
+            for _ in range(256):
+                header = next(rows).split()
+                size, _, minimum = map(int, header[:3])
+                sizes.add(size)
+                if header[3] != "reject":
+                    accepted += 1
+                    self.assertLessEqual(int(header[3]), int(header[4]))
+                    votes = set(map(int, header[6].split(",")))
+                    self.assertTrue(votes.issubset(range(size)))
+                    self.assertGreaterEqual(len(votes), max(minimum, size // 2 + 1))
+                for _ in range(size):
+                    self.assertEqual(len(bytes.fromhex(next(rows).split()[1])), 48)
+            self.assertEqual(sizes, set(range(3, 9)))
+            self.assertEqual(accepted, counts["accepted"])
+            self.assertEqual(list(rows), [])
+
+
 class VectorReferenceTests(unittest.TestCase):
     def test_include_the_same_precision_checks_as_the_host(self):
         from check_embeddings_extlib import precision_reference as word_reference

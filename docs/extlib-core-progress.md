@@ -151,7 +151,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 2026-12-30 已有 59 个 Windows x64 候选，其中 31 个为纯源码包，28 个携带上游原生库。清单已全部覆盖。各包的适用环境、外部依赖与未验证功能仍需逐项核对。候选包未安装到正式运行目录。
 
 - Windows x64 已核对全部候选的归档和导入来源。饮品检索、传感器汇总、文章检索、音频处理、订单分流、采样偏差、文档交接和订单耗时八个跨库范例均通过 JIT 与独立程序验证。
-- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 101 个入口。另有 51 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
+- Linux x64 的隔离虚拟机已验证 `dataframe`、`embeddings`、`nsq`、`ntp`、`pcap`、`pkg.math`、`pptx`、`prometheus` 和 `vectordb` 共 112 个入口。另有 50 个包没有这项虚拟机验收记录。Windows 客户端连接 Linux 测试服务的记录单独列在各包下。
 - [数据库与存储候选](#数据库与存储候选)的最新范例如下。访问服务的范例可能会读写数据，请按各包说明使用独立测试环境。
 
 | 包 | 可运行范例 |
@@ -472,6 +472,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 [pcap 2.0.1](../lib/bindings/pcap/README.md) 用纯 xlang 逐条读写离线 PCAP 2.4 和 PCAPNG 1.0，保留旧版 23 个辅助接口。支持两种字节序、微秒与纳秒写入、跨节读取、多接口及截短记录。运行 `python -B tools/check_pcap_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
 
 [9 个入口](../dev/release-materials/provenance/core-network-pcap-typed-win-x64-20261227.json)通过 Windows x64 检查、JIT 和 AOT。使用 dpkt 构造并回读 6 份各 1024 条记录的文件，JIT 和 AOT 各自写出的文件均与原样本逐字节相同。另测混合字节序分节、十进制和二进制时间分辨率、负偏移、三种包块、文件损坏、写入取消和解析失败后旧字段的清理。两次源码归档相同。后续验证较大文件性能和更多 PCAPNG 选项的保留。
+
+[ntp 2.1.0 的 Linux x64 验证](../dev/release-materials/provenance/core-protocol-ntp-consensus-linux-x64-20261230.json)在隔离虚拟机运行 11 个静态程序，复用经摘要校验的 Debian 内核以支持 IPv6。三个 UDP 回环端点核对 11 种收发情况，包括超时恢复、拒绝应答与异常源筛选。另与 Windows 使用同一组 512 条时间向量和 256 组多源报文。使用 `python -B tools/check_core_linux_aot.py ntp --work D:/xlang-dev-materials/core-extlibs --fetch` 可复查，已缓存内核时可省略 `--fetch`。
 
 [ntp 2.1.0](../lib/bindings/ntp/examples/consensus.xl) 支持用多源时间区间核对一轮时钟偏差，返回参与及排除的来源。没有严格多数或最大交集不唯一时拒绝估计。[Windows x64 验证](../dev/release-materials/provenance/core-protocol-ntp-consensus-win-x64-20261230.json)通过 11 个入口，JIT 和独立程序各与 Python 穷举的 256 组报文对照，161 组得出估计、15 组交集并列、80 组支持不足。三个回环 UDP 端点实测排除快 120 秒的来源，并复核 IPv4、IPv6、超时恢复及原有的 512 组时间向量。没有访问公网时间服务或设置系统时钟。
 
