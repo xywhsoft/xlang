@@ -26,6 +26,16 @@ func main(...) as int
         rejected(q,2,ack,30003)
         q.expire(30004,2)
         assert q.handle(3,{"op":"take"},30005)["id"]==1
+        auto extended = tasks.Queue(filename)
+        var active = extended.handle(5,{"op":"take"},10)
+        var renew = {"op":"renew","id":1,"ticket":active["ticket"]}
+        rejected(extended,6,renew,20000)
+        assert extended.handle(5,renew,25000)["leaseMs"] == 30000
+        assert extended.handle(5,renew,25000)["ok"] == true
+        assert extended.handle(6,{"op":"take"},54999)["empty"] == true
+        rejected(extended,5,renew,55000)
+        assert extended.handle(6,{"op":"take"},55000)["id"] == 1
+        println("dispatch renew OK")
         auto reset = tasks.Queue(filename)
         var fresh = reset.handle(4,{"op":"take"},0)
         assert fresh["id"]==1

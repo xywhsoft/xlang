@@ -136,10 +136,15 @@ export class Queue
                 end
             end
             return {"empty":true}
-        elseif op == "done" or op == "retry" then
+        elseif op == "done" or op == "retry" or op == "renew" then
             if not (input["id"] is int) or not (input["ticket"] is int) then throw ValueError "missing ticket" end
             for lock in self.leases
                 if lock.owner == peer and lock.id == input["id"] and lock.ticket == input["ticket"] then
+                    if op == "renew" then
+                        // Count from now. Repeated requests never accumulate future time.
+                        lock.due = now+uint64(30000)
+                        return {"ok":true,"leaseMs":30000}
+                    end
                     if op == "done" then self.complete(lock.id,textField(input,"result",120)) end
                     self.expire(now,peer)
                     return {"ok":true}

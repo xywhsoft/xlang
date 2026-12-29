@@ -24,6 +24,11 @@ export func run(NetEngine engine, int port, string action, string text)
                 println("队列为空")
                 return
             end
+            if action == "work" then
+                // A real long-running worker would repeat this before each deadline.
+                var renewal = exchange(peer,{"op":"renew","id":job["id"],"ticket":job["ticket"]})
+                println("renewed",renewal["leaseMs"])
+            end
             string result = "字符数 "+string(string.len(string(job["text"])))
             string op = "done"
             if action == "retry" then op = "retry" end

@@ -27,6 +27,8 @@ def test(exe, work):
             assert [json.loads(pf.readline())["id"] for _ in range(2)] == [1, 2]
             assert "error" in json.loads(pf.readline())
             job = request(worker, wf, op="take")
+            assert "error" in request(producer, pf, op="renew", id=1, ticket=job["ticket"])
+            assert request(worker, wf, op="renew", id=1, ticket=job["ticket"]) == {"ok": True, "leaseMs": 30000}
             assert job["text"] == "山间\n小路"
             assert "error" in request(worker, wf, op="take")
             second = request(producer, pf, op="take")
@@ -51,7 +53,8 @@ def test(exe, work):
             assert request(producer, pf, op="take")["id"] == 2
         print("dispatch TCP OK", flush=True)
     with running(exe, "tcp", filename) as port:
-        assert "done 2" in invoke(exe, "work", port, cwd=work)
+        output = invoke(exe, "work", port, cwd=work)
+        assert "renewed 30000" in output and "done 2" in output
         result = json.loads(invoke(exe, "list", port, cwd=work))
         assert result["items"][1]["result"] == "字符数 1"
         assert json.loads(invoke(exe, "put", port, "中文", cwd=work))["id"] == 3
