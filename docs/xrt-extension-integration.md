@@ -10,6 +10,8 @@
 
 ### Windows 901 第二版
 
+[IDE 预览使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk803/ready1/preview/README.md) · [可编辑范例](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk803/ready1/preview/lessons) · [IDE 验收](#2026-12-29-windows-901-第二版的-ide-预览)
+
 [下载命令行包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/update781/xlang-xrt25-windows-x64-901-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/update781/xrt25-901.html) · [归档和验收](#2026-12-29-windows-901-第二版的归档与验收)
 
 解压到新目录，打开 `xrt25-901.html`，选择“每包一例”。可以先试 XHTTP 追加查询条件，也可以在解压目录运行下面的本机转发范例。收到消息后，程序等待服务停止，再核对最终计数并输出 `forwarded sensors/room 21`。
@@ -9766,3 +9768,11 @@ Windows 901 版上，分别用原有的 `recv` 和写入 `NetBuffer` 的 `recvIn
 - 25 包联合导入通过，核对了 69 个运行时符号、24 个静态库、3,352 个函数、5,375 个字段和 3,073 个语言常量。50 个共享模块各调用两次再确认卸载。复核了 100 个独立程序及共享模块的构建记录。
 
 此版独立安装，保留原版和默认环境。前述 242 组性能数据来自原版，尚未在第二版重测。
+
+## 2026-12-29 Windows 901 第二版的 IDE 预览
+
+[使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk803/ready1/preview/README.md) · [27 项任务及截图索引](../dev/release-materials/provenance/xrt-desktop901-r2-20261229.json) · [XHTTP 运行画面](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk803/ready1/tasks/xhttp/append_query_safely/view.png) · [XMQTT 运行画面](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk803/ready1/tasks/xmqtt/forward_a_local_mqtt_message/view.png)
+
+预览包含第二版命令行包的 1,986 个文件、配套 IDE 和语言服务器、16,314 条扩展接口记录、913 个独立练习源码副本和 48 节短课。已核对 3,275 个文件。默认安装目录和首版预览保持不变。
+
+通过图形 IDE 的隐藏任务逐一构建并运行“每包一例”的 25 个程序，另测 XCRON 回调复用和 XMQTT 转发，27 个任务均以退出码 0 结束。每项都检查了目标文件、源码和 1280 × 820 窗口截图。命令行另测了调度练习的修改版本，累加步长从 1 改成 2 后输出从 `ticks 1` 变为 `ticks 2`。
