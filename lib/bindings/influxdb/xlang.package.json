@@ -1,7 +1,7 @@
 {
   "format": "xlang-package-1",
   "name": "influxdb",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "abiVersion": "1",
   "kind": "xlang-extlib",
   "artifact": {
@@ -9,6 +9,7 @@
     "xlSources": [
       "src/legacy.xl",
       "src/point.xl",
+      "src/timestamp.xl",
       "src/flux.xl",
       "src/client.xl"
     ],

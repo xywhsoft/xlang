@@ -1,0 +1,63 @@
+// 只把完整的整秒和时区交给标准库，避免毫秒日期类型截掉末六位。
+export func parseTimeNs(string text) as int
+    int size = string.byteLen(text)
+    if size < 20 or size > 35 or text.contains("\0") then throw ValueError "Invalid Flux timestamp" end
+    bytes raw = string.bytes(text)
+    for c in raw
+        if int(c) >= 128 then throw ValueError "Invalid Flux timestamp" end
+    end
+    if raw[10] != 84 and raw[10] != 116 then throw ValueError "Expected T in Flux timestamp" end
+    int pos = 19
+    int nanos = 0
+    if raw[pos] == 46
+        pos += 1
+        while pos < size and raw[pos] >= 48 and raw[pos] <= 57
+            if pos == 29 then throw ValueError "Too many fractional digits" end
+            nanos = nanos * 10 + int(raw[pos]) - 48
+            pos += 1
+        end
+        if pos == 20 then throw ValueError "Expected fractional digits" end
+        for i in range(pos,29)
+            nanos *= 10
+        end
+    end
+    int zone = size - pos
+    if zone == 1
+        if raw[pos] != 90 and raw[pos] != 122 then throw ValueError "Expected UTC designator" end
+    else
+        if zone != 6 or (raw[pos] != 43 and raw[pos] != 45) or raw[pos+3] != 58
+            throw ValueError "Expected a numeric time offset"
+        end
+    end
+    auto ok, instant = time.tryParseRFC3339(string.slice(text,0,19) + string.slice(text,pos))
+    if not ok then throw ValueError "Invalid Flux date or time" end
+    int seconds = time.toUnix(instant)
+    if seconds < -9223372037 or (seconds == -9223372037 and nanos < 145224192)
+        throw ValueError "Flux timestamp below int64 nanoseconds"
+    end
+    if seconds > 9223372036 or (seconds == 9223372036 and nanos > 854775807)
+        throw ValueError "Flux timestamp above int64 nanoseconds"
+    end
+    // 在下界处整秒部分已经小于 int64 最小值。先移到下一秒，再减去剩余部分。
+    if seconds < 0 then return (seconds + 1) * 1000000000 - (1000000000 - nanos) end
+    return seconds * 1000000000 + nanos
+end
+
+// 输出 UTC。去掉小数尾零，与 InfluxDB 的 RFC3339Nano 输出一致。
+export func formatTimeNs(int timestamp) as string
+    int seconds = timestamp / 1000000000
+    int nanos = timestamp % 1000000000
+    if nanos < 0
+        seconds -= 1
+        nanos += 1000000000
+    end
+    string utc = time.rfc3339(time.fromUnix(seconds))
+    if nanos == 0 then return utc end
+    int width = 9
+    while nanos % 10 == 0
+        nanos = nanos / 10
+        width -= 1
+    end
+    string digits = string(nanos)
+    return string.slice(utc,0,19) + "." + string.repeat("0",width - digits.length) + digits + "Z"
+end

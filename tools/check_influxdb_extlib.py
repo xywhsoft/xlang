@@ -3,11 +3,13 @@ import argparse
 import csv
 import io
 from contextlib import contextmanager
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
 from pathlib import Path
 import platform
+import random
 import secrets
 import shutil
 import socket
@@ -54,26 +56,32 @@ def server(work, exe):
     with (work / "influxd.log").open("wb") as log:
         with subprocess.Popen(args, cwd=work, env=env, stdout=log, stderr=log) as proc:
             try:
-                deadline = time.monotonic() + 180
+                # Keep cold startup and service I/O separate from the short fault-injection cases.
+                deadline = time.monotonic() + 1200
+                last_status = "no health response"
                 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
                 url = f"http://127.0.0.1:{port}"
                 while True:
                     if proc.poll() is not None or time.monotonic() >= deadline:
-                        raise RuntimeError(f"influxd startup failed, see {log.name}")
+                        # The package checker removes this directory even after failure.
+                        # Report startup state here, before any test credentials exist.
+                        status = f"exit {proc.returncode}" if proc.returncode is not None else "startup timed out"
+                        raise RuntimeError(f"influxd {status}, {last_status}, bolt file: {(work / 'influxd.bolt').exists()}")
                     try:
                         with opener.open(url + "/health", timeout=10) as response:
                             health = json.load(response)
+                        last_status = f"health: {health['status']}"
                         if health["status"] == "pass" and (work / "influxd.bolt").exists():
                             break
-                    except OSError:
-                        pass
+                    except OSError as exc:
+                        last_status = type(exc).__name__
                     time.sleep(0.15)
                 token = secrets.token_urlsafe(40)
                 body = {"username": "fixture", "password": secrets.token_urlsafe(24),
                         "org": ORG, "bucket": BUCKET, "token": token}
                 req = urllib.request.Request(url + "/api/v2/setup", json.dumps(body).encode(),
                                              {"Content-Type": "application/json"})
-                with opener.open(req, timeout=30) as response:
+                with opener.open(req, timeout=180) as response:
                     if response.status != 201:
                         raise RuntimeError("InfluxDB setup failed")
                 yield port, token
@@ -97,7 +105,7 @@ def api(port, token, text, write=False):
     req = urllib.request.Request(f"http://127.0.0.1:{port}/api/v2/" + path, data.encode(), {
         "Authorization": "Token " + token, "Accept": "application/csv",
         "Content-Type": "text/plain" if write else "application/json"})
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=30) as response:
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=180) as response:
         return response.read().decode("utf8")
 
 
@@ -171,6 +179,33 @@ def read_rows(port, token, query):
     return rows
 
 
+def timestamp_samples(work):
+    """Format seconds using datetime, keeping subsecond integers out of datetime's microsecond field."""
+    rng = random.Random(20241203)
+    values = [-(1 << 63), -(1 << 63) + 1, -1_000_000_001, -1, 0, 1, (1 << 63) - 2, (1 << 63) - 1]
+    for i in range(1016):
+        ns = rng.randrange(-(1 << 63), 1 << 63)
+        scale = 10 ** (i % 10)
+        values.append(ns // scale * scale)
+    epoch = datetime(1970, 1, 1)
+    lines = ["#datatype,string,long,dateTime:RFC3339,long,string", "#group,false,false,false,false,false",
+             "#default,_result,,,,", ",result,table,_time,nanos,utc"]
+    for i, ns in enumerate(values):
+        seconds, fraction = divmod(ns, 10 ** 9)
+        utc = epoch + timedelta(seconds=seconds)
+        digits = f".{fraction:09d}".rstrip("0").rstrip(".")
+        canonical = utc.isoformat() + digits + "Z"
+        shift = [-1439, 1439, -330, 345, 0, 480, -60][i % 7]
+        local = utc + timedelta(minutes=shift)
+        sign = "-" if shift < 0 else "+"
+        suffix = f"{sign}{abs(shift) // 60:02d}:{abs(shift) % 60:02d}"
+        clock = local.isoformat() + (digits if i % 2 else f".{fraction:09d}") + suffix
+        lines.append(f",,0,{clock},{ns},{canonical}")
+    path = work / "timestamps.csv"
+    path.write_bytes(("\n".join(lines) + "\n").encode("ascii"))
+    return path, {"rows": len(values), "sha256": sha(path)}
+
+
 def exercise(work, package, fetch):
     path = work.parent / "downloads" / ARCHIVE
     download(path, URL, DIGEST, fetch)
@@ -182,11 +217,15 @@ def exercise(work, package, fetch):
         with tarfile.open(path) as tar:
             tar.extractall(folder, filter="data")
     exe = next(f for f in folder.rglob("influxd.exe" if WINDOWS else "influxd") if f.is_file())
+    server_hash = sha(exe)
     EXPECTED["influxdb"]["examples/counter.xl"] = "meter,site=泵房 pulses=18446744073709551615u 1704067210000000000\n"
     modes = []
     key = work / "fixture.key"
+    stamps, time_reference = timestamp_samples(work)
 
     def prepare(case, source):
+        if source.name == "time_rows.xl":
+            return [str(stamps)]
         if source.name == "responses.xl":
             return [str(peer.server_address[1])]
         if source.name == "service.xl":
@@ -201,7 +240,7 @@ def exercise(work, package, fetch):
     with server(work, exe) as (port, token), faults() as peer:
         try:
             key.write_text(token, encoding="ascii")
-            tests = verify(package, None, work, prepare=prepare)
+            tests = verify(package, None, work, prepare=prepare, run_timeout=600)
         finally:
             key.unlink(missing_ok=True)
         source = f'from(bucket: "{BUCKET}") |> range('
@@ -231,7 +270,10 @@ def exercise(work, package, fetch):
     actual_counters = [(r["run"], r["_measurement"], r["_field"], r["_time"], r["_value"]) for r in counters]
     if sorted(actual_counters) != sorted(expected_counters):
         raise ValueError(f"Unsigned field readback mismatch: {actual_counters}")
-    return tests, {"version": VERSION, "url": URL, "sha256": DIGEST, "serverSha256": sha(exe),
+    if sha(exe) != server_hash:
+        raise RuntimeError("Server executable changed during verification")
+    return tests, {"version": VERSION, "url": URL, "sha256": DIGEST, "serverSha256": server_hash,
+                   "timestamps": time_reference,
                    "unsignedValues": [str(v) for v in pulse_values], "checkedUnsignedRows": len(counters),
                    "checkedFieldValues": len(readings), "retainedSeeds": len(recent),
                    "scriptedRequestsPerMode": FAULTS}
@@ -262,6 +304,7 @@ def main():
         "reference": reference, "builders": builders,
         "checks": ["check", "JIT", "AOT", "isolated InfluxDB OSS v2, Python HTTP and CSV cross-check",
                    "typed batch, escaping, explicit epoch and negative time, exact large integer and nanoseconds",
+                   "Flux RFC3339 timestamps from InfluxDB and 1024 offset timestamps vs integer UTC nanoseconds",
                    "unsignedLong through 2**64-1, Python-to-xlang and xlang-to-Python with nanosecond timestamps",
                    "Flux aggregation, multiple tables, selective deletion, authentication and query errors",
                    "streamed error, malformed CSV, truncated body, lost write reply without retry and recovery"],

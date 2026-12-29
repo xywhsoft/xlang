@@ -1,0 +1,16 @@
+import influxdb
+
+// Python 生成同一时刻的时区表示、整数纳秒和规范 UTC 文本。
+func main(...) as int
+    auto tables = influxdb.parseCSV(file.readText(string(arg[1])))
+    assert tables.length == 1
+    auto table = tables[0]
+    assert table.rows.length == 1024
+    for i in range(table.rows.length)
+        int timestamp = table.timeNs(i)
+        assert timestamp == table.intValue(i,"nanos"), table.cell(i,"_time")
+        assert timestamp == table.timeNs(i,"utc")
+        assert influxdb.formatTimeNs(timestamp) == table.cell(i,"utc")
+    end
+    return 0
+end

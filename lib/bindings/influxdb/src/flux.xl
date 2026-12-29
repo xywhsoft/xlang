@@ -84,6 +84,10 @@ export class FluxTable
         throw ValueError "Missing Flux column"
     end
 
+    func timeNs(int row, string column="_time") as int
+        return parseTimeNs(self.cell(row, column))
+    end
+
     func intValue(int row, string column="_value") as int
         auto ok, value = int.tryParse(self.cell(row, column))
         if not ok then throw ValueError "Expected a Flux integer" end

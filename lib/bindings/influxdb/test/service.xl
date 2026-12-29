@@ -14,8 +14,8 @@ func main(...) as int
     int port = int(arg[1])
     string token = file.readText(string(arg[2]))
     string mode = string(arg[3])
-    auto client = influxdb.Client("xl org+dev", "xl tests", token, port=port, timeoutMs=30000)
-    auto wrong = influxdb.Client("xl org+dev", "xl tests", "invalid", port=port, timeoutMs=30000)
+    auto client = influxdb.Client("xl org+dev", "xl tests", token, port=port, timeoutMs=120000)
+    auto wrong = influxdb.Client("xl org+dev", "xl tests", "invalid", port=port, timeoutMs=120000)
     string source = "from(bucket: \"xl tests\")"
     string onlyRun = "\n  |> filter(fn: (r) => r.run == \"" + mode + "\")"
     string recent = source + " |> range(start: 1704067200, stop: 1704067201)" + onlyRun
@@ -34,6 +34,9 @@ func main(...) as int
         auto seed = client.query(recent)
         assert seed.length == 1 and seed[0].intValue(0) == 9007199254740993
         assert seed[0].cell(0, "_time") == "2024-01-01T00:00:00.000000001Z"
+        assert seed[0].timeNs(0) == 1704067200000000001
+        assert seed[0].timeNs(0,"_start") == 1704067200000000000
+        assert seed[0].timeNs(0,"_stop") == 1704067201000000000
 
         string counters = source + " |> range(start: 1704067210, stop: 1704067211)" + onlyRun
         auto received = client.query(counters)
@@ -54,6 +57,8 @@ func main(...) as int
         end
         for i, value in values
             assert stored[0].uintValue(i) == value and stored[0].cell(i, "_value") == string(value)
+            assert stored[0].timeNs(i) == 1704067210000000001 + i
+            assert influxdb.formatTimeNs(stored[0].timeNs(i)) == stored[0].cell(i,"_time")
         end
 
         auto first = reading(mode, -2, 18.0, false, "")
@@ -66,6 +71,7 @@ func main(...) as int
             assert table.result == "_result" and table.rows.length == 2
             assert table.cell(0, "_time") == "1969-12-31T23:59:59.999999998Z"
             assert table.cell(1, "_time") == "1970-01-01T00:00:00Z"
+            assert table.timeNs(0) == -2 and table.timeNs(1) == 0
             assert table.cell(0, "_measurement") == "sensor, 温度" and table.cell(1, "site=") == "1,2=3"
             string field = table.cell(0, "_field")
             if field == "温度"

@@ -1,4 +1,4 @@
-# influxdb 2.1.0
+# influxdb 2.2.0
 
 这个纯源码扩展连接 InfluxDB OSS 2.x 的 HTTP API，支持行协议批量写入、Flux 查询和按条件删除。客户端不依赖额外 DLL。服务端由使用者独立运行。
 
@@ -45,6 +45,25 @@ assert point.encode() == "meter pulses=18446744073709551615u 1704067210000000000
 `uintField(key, value)` 接收 `uint64`，按[行协议的无符号整数格式](https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/#uinteger)写入。范围为 0 到 18446744073709551615。输入来自文本时可用 `uint64.tryParse` 检查是否成功。已有字段应保持原类型，原来存有符号数时请继续用 `intField` 或选择新的字段名。
 
 `table.uintValue(row, column="_value")` 将单元格按十进制读为 `uint64`，适用于 [Flux 的 unsignedLong 列](https://docs.influxdata.com/influxdb/v2/reference/syntax/annotated-csv/)。负数、超出范围、空值或小数均抛出 `ValueError`。读取过程中不使用浮点数。见[最大值、默认值和非法输入测试](test/unsigned.xl)。
+
+## 把查询时间精确到纳秒
+
+`table.timeNs(row, column="_time")` 将查询结果中的时间文本转为 Unix 纳秒。也可以指定 `_start`、`_stop` 或其他时间列。适合按时间对齐不同数据源，或直接传给默认纳秒精度的 `Point`。原始时区和小数位数仍可通过 `cell` 获取。
+
+```xl
+import influxdb
+
+int t = influxdb.parseTimeNs("2024-01-01T08:00:00.000000001+08:00")
+assert t == 1704067200000000001
+assert influxdb.formatTimeNs(t - 1) == "2024-01-01T00:00:00Z"
+assert influxdb.formatTimeNs(-1) == "1969-12-31T23:59:59.999999999Z"
+```
+
+[带时区的写入范例](examples/clock.xl)将设备时间编码为行协议。整数转换支持完整的有符号 64 位纳秒范围，这个范围描述的是转换函数，实际可写范围取决于服务端。
+
+- `parseTimeNs(text)` 读取 [RFC 3339 时间](https://www.rfc-editor.org/rfc/rfc3339.html#section-5.6)，要求日期和时分秒间有 T，时区为 Z 或 ±HH:MM，T 和 Z 可用小写。小数部分可省略，存在时要求 1 至 9 位。非法日期、闰秒、超长小数、缺少时区、越界和空值抛出 ValueError。
+- `formatTimeNs(timestamp)` 输出 UTC，以 Z 结尾，省略小数尾零。整秒与小数分别处理。负时间戳按前一秒加非负小数表示。
+- [边界测试](test/timestamps.xl)覆盖两端的极值和相差一纳秒的溢出。[带注释 CSV 测试](test/time_rows.xl)对照 Python 生成的 1,024 行不同时区时间、纳秒整数与规范 UTC 文本。[数据库实测](test/service.xl)读取纪元之前、纪元零点、相邻纳秒和查询窗口上下界。
 
 ## 接口和限制
 

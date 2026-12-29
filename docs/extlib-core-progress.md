@@ -349,6 +349,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [7 个入口](../dev/release-materials/provenance/core-storage-minio-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。在两个独立的本机 MinIO 实例上验证 HTTP、HTTPS、临时信任根与 2,097,408 字节往返。Python 独立写入一个示例对象并复读两种协议下共 8 个对象。另测错误 XML、令牌、范围、截断响应和写入失去应答时不重试。两次打包归档一致。单次传输上限 16 MiB，分片上传、临时会话令牌与其他平台待验证或开发。
 
+[influxdb 2.2.0](../lib/bindings/influxdb/examples/clock.xl) 新增 `FluxTable.timeNs`、`parseTimeNs` 和 `formatTimeNs`，读取带时区的时间并以整数保留纳秒。支持负时间、跨日偏移与有符号 64 位边界，拒绝越界或精度超过九位小数的输入。[Windows x64 的 13 个入口](../dev/release-materials/provenance/core-storage-influxdb-timestamps-win-x64-20261230.json)通过检查、JIT 与独立程序验证。对照 Python 生成的 1,024 行带时区数据，用本地 InfluxDB OSS 2.7.12 复查相邻纳秒、负时间、Unix 纪元及查询起止时间。
+
 [influxdb 2.1.0](../lib/bindings/influxdb/examples/counter.xl) 新增 `Point.uintField` 和 `FluxTable.uintValue`，支持完整的 64 位无符号计数。[Windows x64 验证](../dev/release-materials/provenance/core-storage-influxdb-unsigned-win-x64-20261229.json)使用隔离的 InfluxDB OSS 2.7.12，10 个入口通过检查、JIT 和独立程序测试。Python 写入最大值，两种执行方式分别读回并写入 0、2⁵³+1、2⁶³、2⁶⁴−1，Python 逐条核对 10 行的十进制文本和纳秒时间。另复查 12 个原有字段、聚合、删除和错误恢复，两次候选归档一致。
 
 [influxdb 2.0.0](../lib/bindings/influxdb/README.md) 支持带令牌的 InfluxDB 2.x 单点和批量写入、Flux 查询、按条件删除与注释 CSV 多表解析，兼容原有的 14 个辅助接口。运行 `python -B tools/check_influxdb_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。

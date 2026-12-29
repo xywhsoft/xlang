@@ -1,0 +1,29 @@
+import influxdb
+
+assert influxdb.parseTimeNs("1970-01-01T00:00:00Z") == 0
+assert influxdb.parseTimeNs("1970-01-01t00:00:00.1z") == 100000000
+assert influxdb.parseTimeNs("1969-12-31T23:59:59.999999999Z") == -1
+assert influxdb.parseTimeNs("1970-01-01T00:00:00+00:01") == -60000000000
+assert influxdb.parseTimeNs("1969-12-31T18:30:00.000000009-05:30") == 9
+assert influxdb.parseTimeNs("2000-02-29T23:59:59.500Z") == 951868799500000000
+int smallest = -9223372036854775807 - 1
+assert influxdb.parseTimeNs("1677-09-21T00:12:43.145224192Z") == smallest
+assert influxdb.parseTimeNs("2262-04-11T23:47:16.854775807Z") == 9223372036854775807
+assert influxdb.formatTimeNs(smallest) == "1677-09-21T00:12:43.145224192Z"
+assert influxdb.formatTimeNs(-1000000001) == "1969-12-31T23:59:58.999999999Z"
+assert influxdb.formatTimeNs(0) == "1970-01-01T00:00:00Z"
+assert influxdb.formatTimeNs(1000) == "1970-01-01T00:00:00.000001Z"
+
+for bad in ["", "2001-02-29T00:00:00Z", "2024-01-01T23:59:60Z", "1970-01-01 00:00:00Z",
+            "2020-01-01T12:00:00.Z", "2020-01-01T12:00:00", "2020-01-01T12:00:00.1",
+            "2020-01-01T12:00:00.0000000000Z", "2020-01-01T12:00:00.1234xZ",
+            "2020-01-01T12:00:00+24:00", "2020-01-01T12:00:00+00:65",
+            "2020-01-01T12:00:00+0800", "2020-01-01T12:00:00Z\0", "年月日-01T12:00:00Z",
+            "1677-09-21T00:12:43.145224191Z", "2262-04-11T23:47:16.854775808Z",
+            "1677-09-21T00:12:43.145224192+00:01", "2262-04-11T23:47:16.854775807-00:01"]
+    try
+        influxdb.parseTimeNs(bad)
+        assert false, bad
+    catch ValueError caught
+    end
+end

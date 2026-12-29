@@ -1,0 +1,8 @@
+import influxdb
+
+// 把异地传感器时间转换为行协议时间戳，保留纳秒。
+int stamp = influxdb.parseTimeNs("2024-01-01T08:00:00.000000001+08:00")
+auto point = influxdb.Point("meter",stamp)
+point.intField("reading",17)
+assert point.encode() == "meter reading=17i 1704067200000000001"
+assert influxdb.formatTimeNs(stamp) == "2024-01-01T00:00:00.000000001Z"
