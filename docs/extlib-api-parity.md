@@ -14,6 +14,14 @@
 
 [编译记录](../dev/release-materials/provenance/extlib-api-parity-sciter-compiler-references-20261228.json)将两个 Windows 适配器分开编译。各有 275 个表项提供地址，经典引擎中 272 个、标准引擎中 273 个可在编译结果中找到对应引用。检查包括函数指针的空值判断。Linux 复核沿用上次探针结果，未计入 Windows 数字。[分表说明和复测方法](extlib-sciter-api.md)列出两个旧脚本接口、位图消息和 GTK 控件的边界。
 
+### Windows x64 MySQL 分块导入
+
+[MySQL 2.35.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-local-stream-20261228.json)覆盖 119 个主程序，含 37 个范例。静态检查、JIT 和独立 AOT 均通过。[分批收货](../lib/bindings/mysql/examples/crate_feed.xl)按需提供数据，在临时表中核对 3 个货箱共 21 件。
+
+临时 MariaDB 10.11.18 实例验证了嵌入零字节、跨块记录、回调异常与重试。两种优化级别均验证原生回调恢复及分配失败后的连接状态。输入中断时可能已有部分数据写入。两端 SDK 的 22 个桥接签名已核对，Linux 新版仍待运行。
+
+[第 162 轮 Windows 合并目录复测](../dev/release-materials/provenance/extlib-api-parity-windows-examples-20261228-162.json)完成两轮静态检查，共 490 个范例。15 个库的 302 个离线范例均通过 JIT 和独立 AOT。各包主套件合计 1,435 项，含 482 个范例。另有 8 个 USB 范例使用模拟设备。其余 14 个包与第 161 轮逐文件相同。3 个跨库程序另行验证。
+
 ### Windows x64 MongoDB 同层字段成组追加
 
 [MongoDB 2.63.0 验收记录](../dev/release-materials/provenance/extlib-api-parity-windows-staged-fields-20261228.json)覆盖 221 个主程序，含 65 个范例。静态检查、JIT 和独立 AOT 均通过。[冷链复检](../lib/bindings/mongodb/examples/inspection_fields.xl)丢弃第一次不合格的检查记录，复检通过后写入温度和重试次数。
