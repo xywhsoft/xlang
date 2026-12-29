@@ -334,6 +334,8 @@ void xl_mongo_session_set_time(void *options, unsigned int timestamp, unsigned i
 int xl_mongo_session_options_time(void *options, unsigned int *timestamp, unsigned int *increment);
 void xl_mongo_session_set_defaults(void *options, void *transaction);
 bool xl_mongo_append_handshake(const char *name, const char *version, const char *platform);
+bool xl_mongo_reset_after_fork(void *connection);
+bool xl_mongo_bulk_current(void *bulk);
 bool xl_mongo_watch_waits(void *connection, bool enabled);
 int xl_mongo_driver_waits(void *connection, bool reset, int64_t *calls, int64_t *requested, int64_t *elapsed,
                           int64_t *longest, int64_t *last_requested, int64_t *last_elapsed, int64_t *last_start);

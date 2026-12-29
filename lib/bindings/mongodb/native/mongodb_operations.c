@@ -274,6 +274,7 @@ typedef struct {
     mongoc_cursor_t *cursor;
     mongoc_change_stream_t *stream;
     mongoc_host_list_t peer;
+    uint32_t generation;
     bool exhausted;
 } MongoCursor;
 
@@ -292,6 +293,7 @@ static MongoCursor *retain_cursor(MongoConnection *c, mongoc_cursor_t *cursor, m
     }
     view->cursor = cursor;
     view->stream = stream;
+    view->generation = mongo_root_client(c)->generation;
     view->owner = c;
     ++c->references;
     return view;
@@ -417,6 +419,20 @@ API int xl_mongo_cursor_regular(void *handle)
     return ((MongoCursor *)handle)->cursor != NULL;
 }
 
+static bool cursor_is_current(MongoCursor *view)
+{
+    return view->generation == mongo_root_client(view->owner)->generation;
+}
+
+/* Ordinary cursor_next already returns the SDK's invalid-cursor error.
+ * Cloning and change stream resume must not construct a fresh cursor
+ * based on the inherited state. */
+static void stale_cursor_error(MongoCursor *view)
+{
+    bson_set_error(&view->owner->error, MONGOC_ERROR_CURSOR, MONGOC_ERROR_CURSOR_INVALID_CURSOR,
+                   "Cannot advance cursor after client reset");
+}
+
 API void *xl_mongo_cursor_clone(void *handle)
 {
     MongoCursor *view = handle;
@@ -424,6 +440,10 @@ API void *xl_mongo_cursor_clone(void *handle)
     mongo_clear(c);
     if (!view->cursor) {
         mongo_report(c, "Cannot clone a MongoDB change stream");
+        return NULL;
+    }
+    if (!cursor_is_current(view)) {
+        stale_cursor_error(view);
         return NULL;
     }
     if (mongoc_cursor_error(view->cursor, &c->error)) return NULL;
@@ -462,6 +482,10 @@ API void xl_mongo_cursor_error(void *handle)
     MongoConnection *c = view->owner;
     mongo_clear(c);
     const bson_t *reply = NULL;
+    if (!cursor_is_current(view)) {
+        stale_cursor_error(view);
+        return;
+    }
     bool failed = view->stream ? mongoc_change_stream_error_document(view->stream, &c->error, &reply)
                                : mongoc_cursor_error_document(view->cursor, &c->error, &reply);
     if (failed) mongo_result(c, false, reply);
@@ -470,7 +494,7 @@ API void xl_mongo_cursor_error(void *handle)
 API bool xl_mongo_cursor_more(void *handle)
 {
     MongoCursor *view = handle;
-    return view->cursor && mongoc_cursor_more(view->cursor);
+    return view->cursor && cursor_is_current(view) && mongoc_cursor_more(view->cursor);
 }
 
 API const char *xl_mongo_cursor_host(void *handle)
@@ -547,6 +571,11 @@ static const bson_t *advance(MongoCursor *view)
 {
     MongoConnection *c = view->owner;
     mongo_clear(c);
+    if ((view->stream || view->exhausted) && !cursor_is_current(view)) {
+        stale_cursor_error(view);
+        view->exhausted = true;
+        return NULL;
+    }
     if (view->exhausted) return NULL;
     const bson_t *doc = NULL;
     bool failed;

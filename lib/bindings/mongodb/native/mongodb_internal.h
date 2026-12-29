@@ -48,9 +48,27 @@ typedef struct MongoConnection {
      * or session. The client and optional session are borrowed from it. */
     mongoc_database_t *database;
     mongoc_collection_t *collection;
+    /* A root advances this counter on reset. A session records the root
+     * generation at creation, and scoped handles retain that session. */
+    uint32_t generation;
+    size_t transaction_callbacks;
     bool watch_waits;
     MongoWaitStats waits;
 } MongoConnection;
+
+static inline MongoConnection *mongo_root_client(MongoConnection *c)
+{
+    while (c->parent) c = c->parent;
+    return c;
+}
+
+static inline bool mongo_connection_current(MongoConnection *c)
+{
+    if (!c || !c->client) return false;
+    if (!c->session) return true;
+    if (c->database || c->collection) c = c->parent;
+    return c->generation == mongo_root_client(c)->generation;
+}
 
 void *mongo_copy_grid_collection(MongoConnection *owner, mongoc_collection_t *borrowed);
 void mongo_monitor_detach(struct MongoMonitor *monitor);

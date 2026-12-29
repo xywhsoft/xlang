@@ -691,6 +691,11 @@ def main():
         if not {'xl_mongo_watch_waits', 'xl_mongo_driver_waits'} <= set(checked) or not expected <= used:
             raise ValueError('Incomplete MongoDB driver wait imports')
         report['driverWaitImports'] = sorted(expected)
+    if 'test/client_reset.xl' in metadata['coverage']['tests']:
+        guards = {'xl_mongo_reset_after_fork', 'xl_mongo_bulk_current', 'xl_mongo_ready'}
+        if not guards <= set(checked) or 'mongoc_client_reset' not in report['catalogEvidence']['nativeOnly']:
+            raise ValueError('Missing MongoDB client reset or session lifetime checks')
+        report['resetAfterFork'] = sorted(guards)
     if 'test/pool_wait.xl' in metadata['coverage']['tests']:
         required = {'mongoc_client_pool_' + name for name in ('pop', 'try_pop', 'push')}
         if not {'xl_mongo_pop', 'xl_mongo_pool_wait_ms'} <= set(checked) or not required <= set(report['catalogEvidence']['nativeOnly']):

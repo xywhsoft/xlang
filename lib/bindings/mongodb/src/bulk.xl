@@ -1,3 +1,4 @@
+extern "xl_mongo_bulk_current" @header("mongodb_binding_abi.h") @no_raise func _bulkCurrent(point handle) as bool
 extern "xl_mongo_bulk_new" @no_raise func _bulkNew(point client) as point
 extern "xl_mongo_bulk_bind" @no_raise func _bulkBind(point bulk, point client) as bool
 extern "xl_mongo_bulk_close" @no_raise func _bulkClose(point bulk)
@@ -67,6 +68,7 @@ export class BulkWrite
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "MongoDB bulk is closed or already executed" end
+        if not _bulkCurrent(self.handle) then throw RuntimeError "MongoDB session invalidated by client reset" end
         return self.handle
     end
 
@@ -190,6 +192,7 @@ export class CollectionBulk
 
     private func checked() as point
         if self.handle == null then throw RuntimeError "MongoDB collection bulk is closed" end
+        if _ready(_batchOwner(self.handle)) == 0 then throw RuntimeError "MongoDB session invalidated by client reset" end
         return self.handle
     end
 

@@ -182,6 +182,7 @@ export class Database
 
     func nativeHandle() as point
         if self.handle == null then throw RuntimeError "MongoDB database is closed" end
+        if _ready(self.handle) == 0 then throw RuntimeError "MongoDB session invalidated by client reset" end
         return self.handle
     end
 
@@ -304,6 +305,7 @@ export class Collection
 
     func nativeHandle() as point
         if self.handle == null then throw RuntimeError "MongoDB collection is closed" end
+        if _ready(self.handle) == 0 then throw RuntimeError "MongoDB session invalidated by client reset" end
         return self.handle
     end
 

@@ -1,0 +1,32 @@
+import mongodb
+
+// Rehearse the child side of a fork with a saved, self-contained batch.
+// No process is forked and no request is sent to a database.
+func main(...)
+    auto client = mongodb.Uri().connect()
+    auto saved = mongodb.Document("{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},\"ns\":\"orders.labels\",\"firstBatch\":[{\"boxes\":4},{\"boxes\":7}]}}")
+    auto inherited = mongodb.Cursor.fromCommandReply(client, saved)
+    auto row = mongodb.Document()
+    int boxes = 0
+    try
+        if not client.resetAfterFork() then throw RuntimeError "Expected an independent client" end
+        inherited.close()
+        auto work = mongodb.Cursor.fromCommandReply(client, saved)
+        try
+            while true
+                auto read = work.readInto(row)
+                if not read.ok() then throw RuntimeError read.errorMessage end
+                if read.count == 0 then break end
+                boxes += int(row.requireField("boxes").coerceInt64())
+            end
+        finally
+            work.close()
+        end
+    finally
+        inherited.close()
+        row.close()
+        saved.close()
+        client.close()
+    end
+    println(string(boxes) + " labels from saved order batch")
+end

@@ -1,0 +1,27 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    auto tx = db.startSession()
+    auto setup = db.database(name).createCollection(table)
+    try
+        auto done = tx.withTransaction(func(mongodb.Connection session) as mongodb.Reply
+            assert not db.resetAfterFork()
+            assert session.isOpen() and session.inTransaction()
+            return session.countDocuments(name, table)
+        end)
+        assert done.ok() and tx.isOpen()
+        assert db.resetAfterFork() and not tx.isOpen()
+        assert setup.countDocuments().ok()
+    finally
+        tx.close()
+        setup.drop()
+        setup.close()
+        db.close()
+    end
+    println("MongoDB reset during transaction callback refused")
+end

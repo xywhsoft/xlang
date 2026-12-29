@@ -1,0 +1,50 @@
+import mongodb
+
+func main(...)
+    auto config = mongodb.Uri()
+    auto db = config.connect()
+    config.close()
+    auto reply = mongodb.Document("{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},\"ns\":\"store.queue\",\"firstBatch\":[{\"rack\":3},{\"rack\":7}]}}")
+    auto inherited = mongodb.Cursor.fromCommandReply(db, reply)
+    auto untouched = mongodb.Cursor.fromCommandReply(db, reply)
+    auto destination = mongodb.Document("{\"rack\":8}")
+    auto original = destination.toBytes()
+    assert inherited.next().document != null
+    assert db.resetAfterFork()
+    assert db.isOpen() and not db.isSession()
+    auto stopped = inherited.next()
+    assert not stopped.ok() and stopped.errorCode != 0 and stopped.errorDomain != 0
+    assert stopped.document == null and string.indexOf(stopped.errorMessage, "client reset") >= 0
+    assert inherited.exhausted() and not inherited.more()
+    assert inherited.next().errorCode == stopped.errorCode
+    auto saved = inherited.error()
+    assert saved.errorCode == stopped.errorCode and saved.errorDomain == stopped.errorDomain
+    bool rejected = false
+    try
+        untouched.clone()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    auto stale = untouched.readInto(destination)
+    assert stale.count == -1 and stale.errorCode == stopped.errorCode
+    assert destination.toBytes() == original
+    auto fresh = mongodb.Cursor.fromCommandReply(db, reply)
+    assert fresh.next().document != null
+    assert db.resetAfterFork()
+    assert not fresh.next().ok()
+    inherited.close()
+    untouched.close()
+    fresh.close()
+    reply.close()
+    destination.close()
+    db.close()
+    rejected = false
+    try
+        db.resetAfterFork()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    println("MongoDB client reset and inherited cursor errors ok")
+end

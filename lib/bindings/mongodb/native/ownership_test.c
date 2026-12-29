@@ -408,9 +408,82 @@ static void test_transferred_descriptors(void)
     bson_destroy(&expected);
 }
 
+#ifndef _WIN32
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
+/* Self-contained firstBatch, no server or socket. Run before starting
+ * pooled monitor threads. Only the child resets the inherited client. */
+static void test_process_reset(void)
+{
+    assert(mongo_initialize());
+    void *settings = xl_mongo_uri_default();
+    assert(settings);
+    MongoConnection *c = xl_mongo_uri_connect(settings, NULL);
+    xl_mongo_uri_destroy(settings);
+    assert(c && xl_mongo_ready(c));
+    const char *json = "{\"ok\":1,\"cursor\":{\"id\":{\"$numberLong\":\"0\"},"
+                       "\"ns\":\"stock.orders\",\"firstBatch\":[{\"boxes\":11}]}}";
+    bson_t *document = xl_bson_parse(json, (int)strlen(json));
+    assert(document);
+    MongoCursor *page = xl_mongo_cursor_from_reply(c, document, "{}");
+    assert(page && !c->generation && c->references == 2);
+    c->generation = UINT32_MAX;
+    assert(!xl_mongo_reset_after_fork(c) && c->generation == UINT32_MAX);
+    c->generation = 0;
+    ++c->transaction_callbacks;
+    assert(!xl_mongo_reset_after_fork(c) && !c->generation);
+    --c->transaction_callbacks;
+#ifndef _WIN32
+    pid_t child = fork();
+    assert(child >= 0);
+    if (child == 0)
+#endif
+    {
+        assert(xl_mongo_reset_after_fork(c) && c->generation == 1);
+        assert(!xl_mongo_cursor_clone(page));
+        assert(!xl_mongo_next(page));
+        assert(c->error.domain == MONGOC_ERROR_CURSOR);
+        assert(c->error.code == MONGOC_ERROR_CURSOR_INVALID_CURSOR);
+        bson_error_t sdk_error = {0};
+        assert(mongoc_cursor_error(page->cursor, &sdk_error));
+        assert(sdk_error.domain == c->error.domain && sdk_error.code == c->error.code);
+        xl_mongo_cursor_close(page);
+        MongoCursor *fresh = xl_mongo_cursor_from_reply(c, document, "{}");
+        assert(fresh);
+        void *record = xl_mongo_next(fresh);
+        assert(record && strstr(record, "boxes"));
+        xl_mongo_free(record);
+        xl_mongo_cursor_close(fresh);
+        bson_destroy(document);
+        xl_mongo_close(c);
+#ifndef _WIN32
+        _exit(0);
+#endif
+    }
+#ifndef _WIN32
+    int status = 0;
+    assert(waitpid(child, &status, 0) == child && WIFEXITED(status) && WEXITSTATUS(status) == 0);
+    assert(!c->generation && c->references == 2);
+    void *record = xl_mongo_next(page);
+    assert(record && strstr(record, "boxes"));
+    xl_mongo_free(record);
+    xl_mongo_cursor_close(page);
+    bson_destroy(document);
+    xl_mongo_close(c);
+    puts("MongoDB child reset preserved parent cursor");
+#endif
+}
+
 #ifdef XL_MONGO_TEST_POOL_ONLY
 int main(int argc, char **argv)
 {
+    if (argc == 2 && !strcmp(argv[1], "--reset")) {
+        test_process_reset();
+        puts("MongoDB client generations and SDK cursor errors ok");
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--readers")) {
         assert(mongo_initialize());
         test_transferred_descriptors();
@@ -1655,6 +1728,7 @@ static void test_server_api_ownership(void)
 
 int mongo_test_ownership(void)
 {
+    test_process_reset();
     test_uri_ownership();
     test_driver_settings();
     test_server_api_ownership();

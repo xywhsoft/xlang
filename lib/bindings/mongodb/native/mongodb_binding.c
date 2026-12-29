@@ -337,6 +337,7 @@ API void *xl_mongo_session_with(void *handle, void *options)
     c->session = mongoc_client_start_session(owner->client, options, &c->error);
     if (c->session) {
         ++owner->references;
+        c->generation = mongo_root_client(owner)->generation;
         c->parent = owner;
         c->client = owner->client;
     }
@@ -345,8 +346,7 @@ API void *xl_mongo_session_with(void *handle, void *options)
 
 API int xl_mongo_ready(void *handle)
 {
-    MongoConnection *c = handle;
-    return c && c->client;
+    return mongo_connection_current(handle);
 }
 
 /* The pinned driver owns synchronization, copies these strings and freezes
@@ -365,6 +365,19 @@ API bool xl_mongo_append_handshake(const char *name, const char *version, const 
 static bool own_topology(const MongoConnection *c)
 {
     return c && c->client && !c->parent && !c->session && !c->pool && !c->database && !c->collection;
+}
+
+/* In the child, drop the inherited session registry without ending the
+ * parent's sessions. Never send a reset into an active transaction callback
+ * or to the shared topology of a pooled client. */
+API bool xl_mongo_reset_after_fork(void *handle)
+{
+    MongoConnection *c = handle;
+    if (!own_topology(c) || c->transaction_callbacks || c->generation == UINT32_MAX) return false;
+    mongoc_client_reset(c->client);
+    ++c->generation;
+    mongo_clear(c);
+    return true;
 }
 
 static int64_t mongo_wait_sum(int64_t current, int64_t amount)

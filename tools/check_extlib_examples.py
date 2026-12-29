@@ -183,6 +183,7 @@ OFFLINE = {
         'scan_relay': 'A17 received 18 units',
         'merge_scans': 'A17 2 scans 18 units',
         'scan_lot': 'Lot 0042 price 12.50',
+        'worker_snapshot': '11 labels from saved order batch',
         'scan_dispatches': '2 ready, 1250 grams, 1 held',
         'receive_pipe': '2 deliveries, 17 units, 2 rejected',
         'retry_review': 'Check commit 1 retry transaction 1 review 1',

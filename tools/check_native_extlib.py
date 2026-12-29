@@ -301,6 +301,11 @@ def main():
                           'test/key_byte_errors.xl': 'MongoDB invalid field spans preserve cursor ok',
                           'test/text_ranges.xl': 'MongoDB bounded regex and decimal input ok',
                           'examples/scan_lot.xl': 'Lot 0042 price 12.50'})
+        if 'test/client_reset.xl' in metadata['coverage']['tests']:
+            cases.update({'test/client_reset.xl': 'MongoDB client reset and inherited cursor errors ok',
+                          'test/session_reset.xl': 'MongoDB reset rejects inherited sessions and scoped batches ok',
+                          'test/reset_during_transaction.xl': 'MongoDB reset during transaction callback refused',
+                          'examples/worker_snapshot.xl': '11 labels from saved order batch'})
         if 'test/bson_owned_pipe.xl' in metadata['coverage']['tests']:
             cases.update({'test/bson_owned_pipe.xl': 'MongoDB owned BSON pipe and limit ok',
                           'test/json_owned_pipe.xl': 'MongoDB owned JSON pipe and error ok',

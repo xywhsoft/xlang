@@ -1,0 +1,77 @@
+import mongodb
+
+func main(...)
+    string uri = env.get("XLANG_MONGODB_URI") ?? ""
+    string name = env.get("XLANG_MONGODB_TEST_DB") ?? ""
+    string table = env.get("XLANG_MONGODB_TEST_COLLECTION") ?? ""
+    if uri == "" or name == "" or table == "" then throw ValueError "Set the MongoDB URI, test database and a fresh collection name" end
+    auto db = mongodb.connect(uri)
+    auto session = db.startSession()
+    auto before = session.sessionId()
+    assert before.ok() and before.document != null
+    assert not session.resetAfterFork()
+    auto database = session.database(name)
+    auto collection = database.collection(table)
+    auto pending = collection.bulk()
+    auto batch = session.bulkWrite()
+    auto detached = mongodb.BulkWrite()
+    detached.bind(session)
+    auto plain = db.database(name)
+    auto cursor = session.find(name, table)
+    assert db.resetAfterFork()
+    assert not session.isOpen() and plain.name() == name
+    auto current = db.startSession()
+    auto after = current.sessionId()
+    assert after.ok() and after.document != null and before.document != after.document
+    int refused = 0
+    try
+        session.sessionId()
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        database.name()
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        collection.name()
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        pending.databaseName()
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        batch.insertOne(name, table, "{}")
+    catch RuntimeError
+        refused += 1
+    end
+    try
+        detached.execute()
+    catch RuntimeError
+        refused += 1
+    end
+    assert refused == 6 and not cursor.next().ok()
+    db.close()
+    database.close()
+    session.close()
+    session.close()
+    pending.close()
+    detached.close()
+    batch.close()
+    collection.close()
+    cursor.close()
+    plain.close()
+    assert current.sessionId().document == after.document
+    current.close()
+    auto pool = mongodb.Pool(uri)
+    auto lease = pool.tryAcquire()
+    if lease == null then throw RuntimeError "Expected an available connection" end
+    assert not lease.resetAfterFork() and lease.isOpen()
+    lease.close()
+    pool.close()
+    println("MongoDB reset rejects inherited sessions and scoped batches ok")
+end

@@ -560,6 +560,23 @@ end
 - 传给 `connect(uri, api)` 或 `Pool(uri, api)`，驱动在第一次使用客户端之前复制选项。之后修改或关闭原配置不会改变现有连接。会话和借出的连接沿用父客户端或连接池配置，不能再传入一份。参见[命令事件验证](test/api_commands.xl)和[独立配置副本](test/server_api.xl)。
 - `driverVersion()` 和 `bsonVersion()` 返回本地加载的 libmongoc 和 libbson 版本字符串。对应的 `driverVersionParts()` 和 `bsonVersionParts()` 返回主、次、修订版本。可调用 `checkDriverVersion(2, 5, 10)` 和 `checkBsonVersion(2, 5, 10)` 检查最低要求。服务端对 Stable API 的支持以实际命令结果为准。
 
+## 子进程清理继承的客户端
+
+如果宿主在创建独立客户端后执行了 `fork()`，在子进程清理旧资源之前调用
+`client.resetAfterFork()`。成功时返回 `true`。驱动清空继承的会话登记和缓存，
+后续释放旧游标和会话时不会在服务器上终止父进程仍在使用的游标和会话。
+
+- 只对独立、单线程客户端调用。在连接池借出的客户端、会话或同一客户端的
+  `withTransaction` 回调中调用会返回 `false`，不会触发重置。关闭后调用会抛出异常。
+- 原有会话的 `isOpen()` 变为 `false`，会话派生的数据库、集合和批处理也停止接受操作。
+  释放时仍要对它们调用 `close()`。普通客户端的数据库和集合不依赖旧会话。
+- 继承的游标调用 `next()` 或 `readInto()` 返回失败的 `Reply`，不得再克隆或续读。
+  已经复制出的文档仍然有效。新操作请创建新会话和新游标。
+- 这个方法不创建子进程，不代替关闭资源，也不能用于修复断开的网络连接。
+  [按已保存的订单打印标签](examples/worker_snapshot.xl)使用自包含的 `firstBatch`，
+  离线演练子进程的处理顺序。运行 `xl run worker_snapshot.xl` 会输出
+  `11 labels from saved order batch`，不实际执行进程分叉。
+
 ## 分页读取与游标
 
 [出货单分页](examples/shipment_page.xl) 将命令回复的首批数据读入可复用的 BSON 文档。设置 `XLANG_MONGODB_URI` 后运行，预期输出含 `A-12 and B-34`。示例使用游标编号 0，只消费本地首批数据。

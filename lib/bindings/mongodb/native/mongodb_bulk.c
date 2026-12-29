@@ -44,6 +44,12 @@ API bool xl_mongo_bulk_bind(void *handle, void *client)
     return true;
 }
 
+API bool xl_mongo_bulk_current(void *handle)
+{
+    MongoBulk *bulk = handle;
+    return bulk && (!bulk->owner || mongo_connection_current(bulk->owner));
+}
+
 API void xl_mongo_bulk_close(void *handle)
 {
     MongoBulk *bulk = handle;

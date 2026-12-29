@@ -228,7 +228,10 @@ API void *xl_mongo_with_transaction(void *handle, void *options, XlTransactionBo
     MongoTransaction txn = {c, body, user};
     bson_error_t error = {0};
     bson_t reply;
+    MongoConnection *root = mongo_root_client(c);
+    ++root->transaction_callbacks;
     bool ok = mongoc_client_session_with_transaction(c->session, transaction_body, copy, &txn, &reply, &error);
+    --root->transaction_callbacks;
     mongoc_transaction_opts_destroy(copy);
     mongo_clear(c);
     if (!ok) c->error = error;

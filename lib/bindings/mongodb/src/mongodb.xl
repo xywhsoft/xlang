@@ -1,4 +1,5 @@
 extern "xl_mongo_open" @no_raise func _open(string uri) as point
+extern "xl_mongo_reset_after_fork" @header("mongodb_binding_abi.h") @no_raise func _resetAfterFork(point connection) as bool
 extern "xl_mongo_ready" @no_raise func _ready(point connection) as c_int
 extern "xl_mongo_append_handshake" @header("mongodb_binding_abi.h") @no_raise func _appendHandshake(string name, string version, string platform) as bool
 extern "xl_mongo_watch_waits" @header("mongodb_binding_abi.h") @no_raise func _watchWaits(point connection, bool enabled) as bool
@@ -336,6 +337,11 @@ export class Connection
         point connection = self.handle
         self.handle = null
         _close(connection)
+    end
+
+    // Only for the child after a fork. Close inherited cursors and sessions afterwards.
+    func resetAfterFork() as bool
+        return _resetAfterFork(self.nativeHandle())
     end
 
     func isOpen() as bool
