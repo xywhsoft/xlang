@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xrt25-926.html)
+[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xrt25-927.html)
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
@@ -10,11 +10,11 @@
 
 ### 选择试用版本
 
-[刷新子智能体记录](#2026-12-30-xwork-复用子智能体完整记录)需要主线的 XWORK 绑定。下表的 926 版试用包尚未包含这个新方法。
+[刷新子智能体记录](#2026-12-30-xwork-复用子智能体完整记录)需要 927 版 XWORK。请使用同一压缩包内的工具链和扩展包。
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 上读取查询快照或判断流式错误 | [926 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xlang-xrt25-windows-x64-926.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1204/trial1/xrt25-926.html) | 25 个包全部通过联合导入，完成 27 个包内程序和 6 个下载副本的运行验证 |
+| 在 Windows 上刷新子智能体记录 | [927 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xlang-xrt25-windows-x64-927.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xrt25-927.html) | 25 个包全部通过联合导入，完成 28 个包内程序和 7 个下载副本的运行验证 |
 | 在 Windows IDE 中编辑范例 | [926 版使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/lessons) | [34 个 GUI 运行任务](#2026-12-30-windows-926-的-ide-预览)覆盖 25 个包。其中 2 个任务使用固定帧数复测通过 |
 | 在两个平台对照同一份源码 | [924 版试用包](#2026-12-30-windows-和-linux-的-924-版试用包) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1193/trial1/xrt25-924.html) | [专项运行](#2026-12-30-两个平台的-924-版运行验证)覆盖 25 个包。Windows 运行 52 个包内程序和 27 个下载副本，Linux 运行 31 个包内程序 |
 | 查看 Windows 完整运行记录 | [926 版](#2026-12-30-windows-926-版完整运行) | 926 个程序全部通过 JIT、静态编译和独立运行 |
@@ -10747,3 +10747,19 @@ Linux 918 版的旧范例在连接本机服务时超时。父进程会再启动�
 每项取一次完整进程时间。Linux 使用 QEMU，主机负载不同，数据用于诊断启动超时。两端的父进程均通过 JIT 和独立运行，输出 `three books`。Linux 独立程序连续运行 3 次。Windows 验证了无扩展包时的服务端、自动及两种显式链接的客户端，并在静态与动态链接下核对标准输入输出和 HTTP 两组协议。23 项测试通过。协议测试完成后立即清理每个模式的构建目录。
 
 这次修订晚于 927 版打包。使用 927 版工具链时可直接运行上方的最新源码。
+
+## 2026-12-30 Windows 927 试用包
+
+[下载 Windows x64 命令行试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xlang-xrt25-windows-x64-927.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xrt25-927.html) · [版本和验证记录](../dev/release-materials/provenance/xrt-trial927-windows-20261230.json)
+
+解压到新的可写目录，运行 `.\xl.exe run extlibs/xwork/examples/refresh_subagent.xl`。第一次读取取得 reader。访问越界后，记录仍可用。随后把同一条记录刷新成 editor。
+
+```text
+reader 核对书名
+保留 reader
+editor 整理索引
+```
+
+压缩包 SHA-256 为 `f8355aaab0ab1ff46bd59ad4f7665d21f6b54a5e93cc18def0fd77f1184d5326`。25 包联合导入通过，927 个程序和 12 份辅助源码均通过编译检查。IDE 前端保留原有声明，新增 `subagentDefinitionAt`，共核对 16,329 条扩展声明。与 926 版逐项对照，51 个可执行文件、动态库和静态库的内容完全一致。
+
+包内 25 个入门程序和 3 个新增功能范例通过验证，另运行手册下载的 7 个副本，共 35 次 JIT 和 35 次独立运行。下载副本与包内对应版本的源码、依赖、静态库和输出摘要一致。
