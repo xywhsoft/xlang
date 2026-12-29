@@ -2,7 +2,7 @@
 
 ## 当前候选进度
 
-[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xrt25-927.html)
+[每个包先跑一个范例](xrt-quick-start.md) · [离线手册的“每包一例”](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xrt25-927-r2.html)
 
 入门页提供 Windows 和 Linux 命令、25 个程序的源码与预期输出。第一次使用可从查询条件追加失败后的重试开始。
 
@@ -14,9 +14,9 @@
 
 | 用途 | 版本 | 已验证的范围 |
 | --- | --- | --- |
-| 在 Windows 上刷新子智能体记录 | [927 版试用包](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xlang-xrt25-windows-x64-927.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xrt25-927.html) | 25 个包全部通过联合导入，完成 28 个包内程序和 7 个下载副本的运行验证 |
+| 在 Windows 上运行本机 MCP 工具 | [927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) · [离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xrt25-927-r2.html) | 25 个包全部通过联合导入，运行了 29 个包内程序和 8 个下载副本 |
 | 在 Windows IDE 中编辑范例 | [926 版使用说明](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/README.md) · [范例工作副本](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/desk1211/ready1/preview/lessons) | [34 个 GUI 运行任务](#2026-12-30-windows-926-的-ide-预览)覆盖 25 个包。其中 2 个任务使用固定帧数复测通过 |
-| 在两个平台对照同一份源码 | [Linux 927](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1219/trial2/xlang-xrt25-linux-x64-927.tar.gz) · [Windows 927](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1217/trial1/xlang-xrt25-windows-x64-927.zip) | 两端 939 份范例源码逐字节一致。[924 版双平台运行记录](#2026-12-30-两个平台的-924-版运行验证)另列 |
+| 在两个平台对照同一份源码 | [Linux 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1223/trial1/xlang-xrt25-linux-x64-927-r2.tar.gz) · [Windows 927 修订版](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) | 两端 939 份范例源码逐字节一致。[924 版双平台运行记录](#2026-12-30-两个平台的-924-版运行验证)另列 |
 | 查看 Windows 完整运行记录 | [926 版](#2026-12-30-windows-926-版完整运行) | 926 个程序全部通过 JIT、静态编译和独立运行 |
 | 对照手写 C 分配次数 | [Windows 926](#2026-12-30-windows-926-的-250-组性能对照) · [交互报告](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/paired1207/matched1/measure.html) | 总表与试用包使用同一套安装文件。250 组中 175 组冷、热逐对一致，新增 4 组快照读取均为零分配 |
 
@@ -10776,3 +10776,18 @@ editor 整理索引
 两个归档都已重新解包到内存，核对路径、权限、文件数量与摘要。926 版统一了 339 份范例的换行符。927 版相对 926 版只有七个文件新增或变化，集中在 XWORK 的绑定、范例和文档。命令行程序、26 个共享库和 24 份静态归档均未变化。
 
 这里记录打包核对，运行验证单列。两个版本的 `mcp_stdio_count.xl` 都使用原来的子进程启动方式，慢速模拟器上可能超时。修订后的[书目统计示例](../lib/bindings/xwork/examples/mcp_stdio_count.xl)已进入主线。
+
+## 2026-12-30 Windows 和 Linux 的 927 修订版
+
+| 下载 | SHA-256 |
+| --- | --- |
+| [Windows x64](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip) | `af882a04a4521b7807cb0d41ff08e556077f50a0bde44bd94613a7db7b3eb755` |
+| [Linux x64](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1223/trial1/xlang-xrt25-linux-x64-927-r2.tar.gz) | `08c5fdb15329ffc28c3bc0a6e54c2c120c64ed5aac01f19e10e7a32ad590e61a` |
+
+[离线手册](D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xrt25-927-r2.html) · [启动本机 MCP 工具](../lib/bindings/xwork/examples/mcp_stdio_count.xl) · [验收记录](../dev/release-materials/provenance/xrt-trials927-r2-20261230.json)
+
+解压到新的可写目录。在 Windows 执行 `.\xl.exe run extlibs/xwork/examples/mcp_stdio_count.xl`，在 Linux 执行 `./xl run extlibs/xwork/examples/mcp_stdio_count.xl`。两个进程通过标准输入输出交换消息，最终显示 `three books`。JIT 子进程只编译书目服务，保留原来的启动和请求时限。
+
+本次修订只改动这一个程序及配套说明和手册。两端各自的 51 个二进制文件与原 927 版一致。跨平台比对了 927 个程序和 12 份辅助源码，内容完全一致。
+
+Windows 检查了 939 份源码和 16,329 条扩展声明。25 个包导入成功，29 个包内程序与 8 个下载副本都通过 JIT 和独立运行，包含 MCP 的两种副本。原 35 项的源码、静态库和输出摘要均保持一致。Linux 运行记录单列。

@@ -1,0 +1,74 @@
+{
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "bindingsRevision": "12a4c8ada5918f19e8c5942f3f10f910025770c9",
+  "programs": 927,
+  "support": 12,
+  "multiFile": 119,
+  "identicalExampleFiles": 939,
+  "changedExample": "extlibs/xwork/examples/mcp_stdio_count.xl",
+  "packages": 25,
+  "windows": {
+    "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xlang-xrt25-windows-x64-927-r2.zip",
+    "sha256": "af882a04a4521b7807cb0d41ff08e556077f50a0bde44bd94613a7db7b3eb755",
+    "bytes": 38379535,
+    "guide": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/trial1222/trial1/xrt25-927-r2.html",
+    "guideSha256": "67e675173490dfc3d3df9cfe988f012f394369e93191fd04de584f02c71fa5c3",
+    "tree": {
+      "archiveFiles": 2012,
+      "checkedFiles": 939,
+      "files": 1997,
+      "guide": {
+        "multiFile": 119,
+        "programs": 927,
+        "support": 12
+      },
+      "inventorySha256": "8bed83919d297e0caaff5a99b6c07368b807f1e3cb7933e8073d99da2d0f700d",
+      "packages": 25,
+      "platform": "win_x64",
+      "runtimeSha256": "b97e909befdff5e5039f8ca88cfa0286213fa666ea175269c93cfec8f3d8bbaa",
+      "staticVariants": 24
+    },
+    "installed": 29,
+    "downloads": 8,
+    "processesPerMode": 37,
+    "frontendDeclarations": 16329
+  },
+  "linux": {
+    "archive": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803/portable1223/trial1/xlang-xrt25-linux-x64-927-r2.tar.gz",
+    "sha256": "08c5fdb15329ffc28c3bc0a6e54c2c120c64ed5aac01f19e10e7a32ad590e61a",
+    "bytes": 34411824,
+    "tree": {
+      "files": 1974,
+      "packages": 25,
+      "platform": "linux_x64",
+      "runtimeSha256": "a35c80cda9dc68817d8b097fcc512b01670bf0a16cbc8d9f1e6604491f0e7345",
+      "staticVariants": 24
+    },
+    "archiveFiles": 1988
+  },
+  "scope": "Packaging and Windows JIT and standalone checks. Linux execution tracked separately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidence": {
+    "trial1222/trial1/source-map.json": "5408bfa63d1bb92f95f4fe2e555e8203115d90b55c4262d2cde800b32b5a32f2",
+    "trial1222/trial1/catalog.json": "05e10afba0a698b7eae430d6794a529bb46f7042ff9d41a53da15b45f9289b78",
+    "trial1222/trial1/inputs.json": "8bed83919d297e0caaff5a99b6c07368b807f1e3cb7933e8073d99da2d0f700d",
+    "trial1222/trial1/report.json": "70d1f0f12e2192587bdd6acd8b4848a4e256a6f7b0a890744a0d06c784f10925",
+    "trial1222/trial1/checked.json": "4eb953545aff4f2a05cb5dc8c8c8e43e70f50395ebf46081ffc053929037b627",
+    "trial1222/trial1/edits.json": "490e8c049df59791ec173ea3eeb39bc0e25ccd1579f6598cf93d67e7e3c36a26",
+    "trial1222/trial1/kit.json": "9d07afa37e7d56e55ba72d5a2e8f92417210b05a74cf0849ca0d93687ee29f89",
+    "trial1222/trial1/artifact.json": "4a53d1190c377464c4aa019a952f732772518fe17ffdfa3cf664ff39f77e20de",
+    "portable1223/trial1/delta.json": "0c53aab6def98bc895612f77cb33108e84cdf8eea181d23a180e1c92f6875cc8",
+    "portable1223/trial1/inputs.json": "70d56c640e8796bf7b43726d2af55f71e73b60efdf5dc60cc7d11957be64399b",
+    "portable1223/trial1/kit.json": "6e4de0bc13f017d39a94b452b7e9b0367e0ccd151ebbfa1167395cad0a909801",
+    "portable1223/trial1/checked.json": "fc075c6041c273c5a503946ef446499ebb905bc996adcfb7113fd397834841a6",
+    "trial1222/sample1/summary.json": "4fb4a22a9ce0c9ef9525c95e15f6b094b218ea54321625af23552a9053056015",
+    "trial1222/sample1.log": "5f0a0441be06a010bc0c0cc9d2b9c321f79f64b774d622f1b02cd42ae470dbae",
+    "trial1222/intro1.log": "e7b9b828a07684f13fd0218b09a23df19816278491901af7daa2d7448e35bbd0",
+    "trial1222/trial1.log": "6c02e7fff194f28c2c0310607d9e59f53f3691f152b53542e5001c5e6d6f265c",
+    "trial1222/kit.py": "785ea32ea893c443f9fa9e5142842dbd1db672113f60340af0eaaba768b765fb",
+    "trial1222/review.py": "320a8eb18c8575a230e5f153d78771b92085fa92a21d1b6bec9ccad322bd2b32",
+    "trial1222/intro.py": "a40c853f3a0c7f817b8bfc08a81fb2a207411b70efde6cccb142bf9bc922f20d",
+    "portable1223/trial1.log": "5ae7119eaeb1fe2de19d48c134f0765c13f870e7bed227e08c9da6013f4b855c",
+    "portable1223/build.py": "ad2eea42d505becea7a104ee61c7f43b4cac40cc8da04c23fb03eacabe2826b0"
+  }
+}
