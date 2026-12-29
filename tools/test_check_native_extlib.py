@@ -1,10 +1,61 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Event
 
-from check_native_extlib import apply_mysql_tls_profile, mysql_tls_profile, qualify_parallel, storage_budget_result
+from check_native_extlib import (
+    apply_mysql_tls_profile, case_outputs, mysql_tls_profile, qualify_parallel, storage_budget_result,
+)
 
 
 class NativeQualificationTests(unittest.TestCase):
+    def test_case_outputs_release_program_and_database_siblings(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            library = work / 'library.dll'
+            library.write_bytes(b'shared')
+            for _ in range(2):
+                with case_outputs(work, 'orders.exe') as (program, data):
+                    self.assertEqual(program.parent, library.parent)
+                    self.assertEqual(data.parent, work)
+                    self.assertFalse(program.exists())
+                    program.write_bytes(b'program')
+                    (data / 'orders-db').mkdir()
+                    (data / 'orders-db.backup').write_bytes(b'sibling')
+                self.assertEqual(list(work.iterdir()), [library])
+
+    def test_case_outputs_cleanup_on_failure_and_interrupt(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            for error in (RuntimeError, KeyboardInterrupt):
+                with self.assertRaises(error):
+                    with case_outputs(work, 'orders') as (program, data):
+                        program.write_bytes(b'partial')
+                        (data / 'output.pdf').write_bytes(b'partial')
+                        raise error()
+                self.assertEqual(list(work.iterdir()), [])
+            with case_outputs(work, 'unused'):
+                pass
+            self.assertEqual(list(work.iterdir()), [])
+
+    def test_case_outputs_isolate_workers_and_protect_existing_files(self):
+        with TemporaryDirectory() as directory:
+            work = Path(directory)
+            with case_outputs(work, 'first') as (first, first_data):
+                first.write_bytes(b'first')
+                for name in ('first', '../other'):
+                    with self.assertRaises(FileExistsError):
+                        with case_outputs(work, name):
+                            self.fail('Reused an existing or unrelated path')
+                with case_outputs(work, 'second') as (second, second_data):
+                    self.assertNotEqual(first_data, second_data)
+                    second.write_bytes(b'second')
+                self.assertFalse(second.exists())
+                self.assertFalse(second_data.exists())
+                self.assertEqual(first.read_bytes(), b'first')
+                self.assertTrue(first_data.is_dir())
+            self.assertEqual(list(work.iterdir()), [])
+
     def test_live_storage_budget_accepts_complete_measurements(self):
         prefix = 'Database storage check '
         for remaining in (0, 9012, 67108864):

@@ -2,7 +2,7 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
 import os
@@ -78,6 +78,21 @@ LEVELDB_ADMIN = {
     'test/leveldb_admin.xl': 'leveldb admin ok',
 }
 FREETYPE_TRACES = {'test/computations.xl': 41, 'test/lcd.xl': 43}
+
+
+@contextmanager
+def case_outputs(work, filename):
+    """Keep the program next to the deployed libraries, but only for its own case."""
+    executable = work / filename
+    if executable.parent != work or executable.exists() or executable.is_symlink():
+        raise FileExistsError(f'Expected an unused program name in {work}: {filename}')
+    # Database tests also create siblings of the named database (backups,
+    # checkpoints and transaction logs). Give each worker its own parent.
+    with tempfile.TemporaryDirectory(prefix='case-', dir=work) as directory:
+        try:
+            yield executable, Path(directory)
+        finally:
+            executable.unlink(missing_ok=True)
 
 
 def qualify_parallel(qualify, cases, jobs):
@@ -2391,8 +2406,35 @@ def main():
                 return path.parent.name + '_' + path.stem
             return path.stem
 
+        def inspect_imports(case, executable):
+            read_write = case in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl')
+            configuration = case in ('examples/tuning.xl', 'test/rocksdb_configuration.xl',
+                                     'test/rocksdb_statistics.xl', 'test/rocksdb_maintenance.xl',
+                                     'test/rocksdb_history_low.xl')
+            storage = case in ('examples/cache.xl', 'test/rocksdb_cache.xl', 'test/rocksdb_tables.xl',
+                               'test/rocksdb_storage_paths.xl', 'test/rocksdb_storage_limits.xl',
+                               'test/rocksdb_storage_lifetime.xl')
+            if args.rocksdb_imports and (read_write or configuration or storage):
+                command = ['objdump', '-p'] if windows else ['nm', '-D', '--undefined-only']
+                imports = subprocess.check_output([*command, str(executable)], timeout=args.timeout)
+                exported = set(re.findall(r'\b(rocksdb_\w+)\b', imports.decode('utf-8', 'replace')))
+                if storage:
+                    names = exported & storage_symbols
+                    target = storage_imports
+                else:
+                    group = (r'(?:read|write)options' if read_write else
+                             r'(?:options|compactoptions|wait_for_compact_options|(?:fifo|universal)_compaction_options|statistics_histogram_data)')
+                    names = {name for name in exported if re.fullmatch(rf'rocksdb_{group}_\w+', name)}
+                    target = option_imports if read_write else configuration_imports
+                return target, {'sha256': sha256(executable), 'imports': sorted(names)}
+
         def qualify(item):
             case, expected = item
+            filename = executable_name(case) + ('.exe' if windows else '')
+            with case_outputs(work, filename) as (executable, output):
+                return qualify_case(case, expected, executable, output)
+
+        def qualify_case(case, expected, executable, output):
             # Each case needs its own environment, even during the restart test.
             run_env, program_env = environ.copy(), deploy_env.copy()
             if args.name == 'mysql':
@@ -2401,7 +2443,6 @@ def main():
                     env['XLANG_MYSQL_TEST_MAINTENANCE'] = args.mysql_maintenance_only or ''
             apply_mysql_tls_profile(case, tls_profile, run_env, program_env)
             source = package / case
-            executable = work / (executable_name(case) + ('.exe' if windows else ''))
             run([cli, 'check', source], run_env, cli.parent, timeout=args.timeout)
             if args.name == 'mongodb' and case in ('test/isolated_users.xl', 'examples/role_audit.xl'):
                 # Never aim account operations at the configured test database.
@@ -2410,11 +2451,11 @@ def main():
                     if case == 'test/isolated_users.xl':
                         child['XLANG_MONGODB_FIXTURE_VALUE'] = uuid.uuid4().hex
             if args.name == 'jieba' and case == 'test/dictionary_refresh.xl':
-                run_env['XLANG_JIEBA_CACHE_FIXTURE'] = str(work / 'dictionary-jit.utf8')
-                program_env['XLANG_JIEBA_CACHE_FIXTURE'] = str(work / 'dictionary-aot.utf8')
+                run_env['XLANG_JIEBA_CACHE_FIXTURE'] = str(output / 'dictionary-jit.utf8')
+                program_env['XLANG_JIEBA_CACHE_FIXTURE'] = str(output / 'dictionary-aot.utf8')
             if args.name in KV_NAMES:
-                run_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-jit-db')
-                program_env['XLANG_KV_PATH'] = str(work / f'{path_prefix}{source.stem}-aot-db')
+                run_env['XLANG_KV_PATH'] = str(output / f'{path_prefix}{source.stem}-jit-db')
+                program_env['XLANG_KV_PATH'] = str(output / f'{path_prefix}{source.stem}-aot-db')
             if args.name == 'leveldb' and case == 'test/leveldb_background.xl':
                 run_env['TEST_TMPDIR'] = run_env['XLANG_KV_PATH']
                 program_env['TEST_TMPDIR'] = program_env['XLANG_KV_PATH']
@@ -2422,8 +2463,8 @@ def main():
                 # Always audit the generated fixture, independent of user input.
                 run_env.pop('XLANG_PDF_INPUT', None)
                 program_env.pop('XLANG_PDF_INPUT', None)
-                run_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-jit.pdf')
-                program_env['XLANG_PDF_FIXTURE'] = str(work / f'{path_prefix}{source.stem}-aot.pdf')
+                run_env['XLANG_PDF_FIXTURE'] = str(output / f'{path_prefix}{source.stem}-jit.pdf')
+                program_env['XLANG_PDF_FIXTURE'] = str(output / f'{path_prefix}{source.stem}-aot.pdf')
             numeric_lines = FREETYPE_TRACES.get(case, 0) if args.name == 'freetype' else 0
             failure = ({'expected_exit': 1, 'diagnostic': 'Sciter window failure sentinel'}
                        if args.name == 'sciter' and case == 'test/window_unwind.xl' else {})
@@ -2461,7 +2502,7 @@ def main():
                 Path(context['XLANG_KV_PATH']).is_dir() for context in (run_env, program_env)
             ):
                 raise RuntimeError(f'{source} opened a different database path')
-            return case, executable
+            return case, inspect_imports(case, executable)
 
         if args.jobs > 1:
             if len({executable_name(case).casefold() for case in cases}) != len(cases):
@@ -2469,27 +2510,10 @@ def main():
             completed = qualify_parallel(qualify, cases, args.jobs)
         else:
             completed = map(qualify, cases.items())
-        for case, executable in completed:
-            read_write = case in ('test/rocksdb_options.xl', 'test/rocksdb_write_settings.xl')
-            configuration = case in ('examples/tuning.xl', 'test/rocksdb_configuration.xl',
-                                     'test/rocksdb_statistics.xl', 'test/rocksdb_maintenance.xl',
-                                     'test/rocksdb_history_low.xl')
-            storage = case in ('examples/cache.xl', 'test/rocksdb_cache.xl', 'test/rocksdb_tables.xl',
-                               'test/rocksdb_storage_paths.xl', 'test/rocksdb_storage_limits.xl',
-                               'test/rocksdb_storage_lifetime.xl')
-            if args.rocksdb_imports and (read_write or configuration or storage):
-                command = ['objdump', '-p'] if windows else ['nm', '-D', '--undefined-only']
-                imports = subprocess.check_output([*command, str(executable)], timeout=args.timeout)
-                exported = set(re.findall(r'\b(rocksdb_\w+)\b', imports.decode('utf-8', 'replace')))
-                if storage:
-                    names = exported & storage_symbols
-                    target = storage_imports
-                else:
-                    group = (r'(?:read|write)options' if read_write else
-                             r'(?:options|compactoptions|wait_for_compact_options|(?:fifo|universal)_compaction_options|statistics_histogram_data)')
-                    names = {name for name in exported if re.fullmatch(rf'rocksdb_{group}_\w+', name)}
-                    target = option_imports if read_write else configuration_imports
-                target[case] = {'sha256': sha256(executable), 'imports': sorted(names)}
+        for case, imports in completed:
+            if imports is not None:
+                target, record = imports
+                target[case] = record
             results.append({'case': case, 'check': True, 'jit': True, 'aot': True})
 
     if any(sha256(file) != expected for file, expected in hashes.items()):
