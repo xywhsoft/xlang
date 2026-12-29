@@ -61,6 +61,8 @@ func serve(NetEngine engine, Observed seen, sem released) as http.HttpServer
             body=func(http.HttpServerControl service, http.HttpConnection conn, http.HttpRequestView req,
                       http.HttpRouteParams params, http.HttpRequestChunk chunk) as bool
                 assert conn.state == http.XHTTP_CONN_BODY and not conn.requestBodyPaused
+                assert params.matches("mode", "stream")
+                assert not params.matches("mode", "Stream") and not params.matches("missing", "")
                 assert (params.value("mode") ?? b"") == b"stream"
                 assert req.target() == b"/upload/stream" and chunk.size > c_size(0)
                 auto copy = chunk.copy()

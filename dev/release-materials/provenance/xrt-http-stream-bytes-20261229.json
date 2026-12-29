@@ -1,0 +1,172 @@
+{
+  "platform": "Windows x64",
+  "toolchain": "xrt-trial901-r2-20261229.json",
+  "tests": {
+    "lesson": {
+      "jitStatic": {
+        "sourceSha256": "bbf308afa88f47c0ff8e3f8641aaf722231ec39d2114265730e22fa856a568e5",
+        "packages": [
+          "xhttp",
+          "xhttp-server"
+        ],
+        "archives": {
+          "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+        },
+        "binarySha256": "e4aee06caf2f2ca1bab7026851ab9eef11736b4055df632156c58d1754e695b5",
+        "inputsSha256": "4131706c2533a16d1df7e9a5c1ed2520df30546aac68b0321888fc6da908352e",
+        "outputSha256": "afa225292c84cc7f4d1086a7da1b948e625a10a8698e8c9bf41abc62aecdaa62"
+      },
+      "dynamic": {
+        "image": "d1ed13733601b0f61c61b17b9465532995507b45a8d326bcbb66dae5e9407261",
+        "inputs": "3ac3440a509ae4574401f93de5af00613a3ee1f53fa9b73f35a3af88a5a1077a"
+      },
+      "output": "200 streamed",
+      "repeats": 8
+    },
+    "bytes": {
+      "jitStatic": {
+        "sourceSha256": "afdedb392c65aa9d432dd9fd5e98a6b7d411efdac0f5d1f873c6d356c61691b5",
+        "packages": [
+          "xhttp",
+          "xhttp-server"
+        ],
+        "archives": {
+          "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+        },
+        "binarySha256": "020c24948a89098cd72d1092566a1d5941809afd1f4c885c89eca51b53fbefac",
+        "inputsSha256": "58d3ed9ed5c3ff72b7ae987101686dc621bc50d6303d272d825fc1484eae860a",
+        "outputSha256": "afa225292c84cc7f4d1086a7da1b948e625a10a8698e8c9bf41abc62aecdaa62"
+      },
+      "dynamic": {
+        "image": "a3c584f17c444fb30c8396b3acbdf12d67b797702ad919454bbf1853c20d619b",
+        "inputs": "eceb47d2d278ff33af8363f3669a86579cb669823253205fe9f2c1a3498245ed"
+      },
+      "output": "200 streamed",
+      "repeats": 8
+    },
+    "contract": {
+      "jitStatic": {
+        "sourceSha256": "86282c24061ff02b3f0b34e7d2164f3a8c4f89136ce40480c5f82becb5674e28",
+        "packages": [
+          "xhttp",
+          "xhttp-server"
+        ],
+        "archives": {
+          "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+        },
+        "binarySha256": "17b2a16d94bc529ade3cc744d210ddf8806bebe4c80ecab4393a4d167c34ae3a",
+        "inputsSha256": "b9043c7bf63f2aee7ba0ca69ea87e351bc275341249b55cb550893cc1da804e2",
+        "outputSha256": "37b03d6ed33bcd219e4071be0d721c9fcfce1e9f1aaf41fef6bb8eb599bd4800"
+      },
+      "dynamic": {
+        "image": "1f828b560e5fc5f2200ee41e0774e9130d6a6ea0fbe685acd55ddde81f74ab2d",
+        "inputs": "fee9302aed4616e174366b94e68797b3d0205b32be983159b2e3b62050195292"
+      },
+      "output": "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
+      "repeats": 8
+    }
+  },
+  "shared": {
+    "static": {
+      "imports": [
+        "msvcrt.dll",
+        "ucrtbase.dll",
+        "kernel32.dll",
+        "ws2_32.dll"
+      ],
+      "imageSha256": "1189cb13021cda0a7c80d966ffcd0139b22d0a6b03eba0ee5683e29d421b7906",
+      "inputsSha256": "e0432d3e7804f440948749118cc44dc356d5c35064fdaf025b704447375cafac",
+      "providerSha256": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5",
+      "output": [
+        "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
+        "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
+        "shared consumer and selected providers physically unloaded"
+      ],
+      "dependencySha256": {
+        "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88"
+      }
+    },
+    "dynamic": {
+      "imports": [
+        "msvcrt.dll",
+        "xhttp_server_native.dll",
+        "xhttp_native.dll",
+        "kernel32.dll",
+        "ws2_32.dll",
+        "ucrtbase.dll"
+      ],
+      "imageSha256": "5248a848b8da434c70fee3e38cdb07aa99eb40d9ddd078ea78af6addd2a47ec7",
+      "inputsSha256": "f0d1f5fbd04da4f2a1b69725515aa1428ed82db4552fa92697530bfb6bde1d94",
+      "providerSha256": "5b1c4c1c2beef1560dd331934250f1208af033b00db610753ad49d9b2fae1142",
+      "output": [
+        "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
+        "xhttp-server route phases, body policies, pause, copied bytes and scoped views passed",
+        "shared consumer and selected providers physically unloaded"
+      ],
+      "dependencySha256": {
+        "xhttp": "0e3d1b06e27aed820dc5740ed783257f19c47622e4c7f40336251af0a0e900f7"
+      }
+    }
+  },
+  "marker": {
+    "processes": 7,
+    "operationsPerInput": [
+      1,
+      4096
+    ],
+    "inputs": [
+      "partial",
+      "complete"
+    ],
+    "textAllocationsPerSearch": 2,
+    "byteAllocationsPerSearch": 0,
+    "reallocations": 0
+  },
+  "scope": "Candidate source changes only. Separate one-byte receive variant and ordinary 128-byte limit. Meter measures search after buffers were constructed. No timing claim. Linux rerun outstanding.",
+  "setup": [
+    "Copied SDK source files into isolated input tree after verifying that the 41 differences were CRLF only.",
+    "Added the omitted include guard to the private allocation probe before compiling."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "upload813/check.py": "d9c0bb96738094ded31ffbd0f4ef2ecb10c222322a70a41a9d19682b0e090ca0",
+    "upload813/trial2.log": "29d6d4c2435b34d9d44e2a278d5200636f6e0aca734ae3181f721d33d0fc08ff",
+    "upload813/trial2/cases.json": "df3cf554fad2455bcfaabefe463c21a1026f1cd4a7da0b56fb9de0fd9dd5eb74",
+    "upload813/fragmented.xl": "afdedb392c65aa9d432dd9fd5e98a6b7d411efdac0f5d1f873c6d356c61691b5",
+    "upload813/trial2/shared/report.json": "fef4856ca8887912d799a21fbaccd02df919a509e0be70b484d550ba80520072",
+    "upload813/measure2.py": "cefc003b04331d64258316c77e83949569adf77988fd139e34b7266762440cce",
+    "upload813/lookup2.log": "ba9d255f5ac1579f722eb14bf483027d2aa6ab387da0ea327390b84387a80ba1",
+    "upload813/lookup2/counters.h": "fa1694221b6d1bd4fcb7dcc8eeede9f9874d1edbca0bc67beece19f3761ed471",
+    "upload813/lookup2/counters.c": "d96507c4de8dca30e9b62f987b8545e345d7964691d1fd553ee522bc56070c3b",
+    "upload813/lookup2/inspect.xl": "c1f932ca8d9f60a06070341fb53759dd755a162dc9411a478b9ca2e79dc621c4",
+    "upload813/lookup2/inputs.json": "364cd20d2dcb3d23d1e3887af74fa905cf46f5196de11135eee2ad6747f70be4",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "upload813/trial2/lesson/inputs.json": "4131706c2533a16d1df7e9a5c1ed2520df30546aac68b0321888fc6da908352e",
+    "upload813/trial2/lesson-dynamic/inputs.json": "3ac3440a509ae4574401f93de5af00613a3ee1f53fa9b73f35a3af88a5a1077a",
+    "upload813/trial2/lesson/jit.out": "afa225292c84cc7f4d1086a7da1b948e625a10a8698e8c9bf41abc62aecdaa62",
+    "upload813/trial2/lesson/aot.out": "afa225292c84cc7f4d1086a7da1b948e625a10a8698e8c9bf41abc62aecdaa62",
+    "upload813/trial2/bytes/inputs.json": "58d3ed9ed5c3ff72b7ae987101686dc621bc50d6303d272d825fc1484eae860a",
+    "upload813/trial2/bytes-dynamic/inputs.json": "eceb47d2d278ff33af8363f3669a86579cb669823253205fe9f2c1a3498245ed",
+    "upload813/trial2/bytes/jit.out": "afa225292c84cc7f4d1086a7da1b948e625a10a8698e8c9bf41abc62aecdaa62",
+    "upload813/trial2/bytes/aot.out": "afa225292c84cc7f4d1086a7da1b948e625a10a8698e8c9bf41abc62aecdaa62",
+    "upload813/trial2/contract/inputs.json": "b9043c7bf63f2aee7ba0ca69ea87e351bc275341249b55cb550893cc1da804e2",
+    "upload813/trial2/contract-dynamic/inputs.json": "fee9302aed4616e174366b94e68797b3d0205b32be983159b2e3b62050195292",
+    "upload813/trial2/contract/jit.out": "37b03d6ed33bcd219e4071be0d721c9fcfce1e9f1aaf41fef6bb8eb599bd4800",
+    "upload813/trial2/contract/aot.out": "37b03d6ed33bcd219e4071be0d721c9fcfce1e9f1aaf41fef6bb8eb599bd4800",
+    "upload813/lookup2/0.txt": "212c125a5f18fe370472faf02f5047865aa90703f713ff01b7e7d413cc58aaf0",
+    "upload813/lookup2/1.txt": "212c125a5f18fe370472faf02f5047865aa90703f713ff01b7e7d413cc58aaf0",
+    "upload813/lookup2/2.txt": "212c125a5f18fe370472faf02f5047865aa90703f713ff01b7e7d413cc58aaf0",
+    "upload813/lookup2/3.txt": "212c125a5f18fe370472faf02f5047865aa90703f713ff01b7e7d413cc58aaf0",
+    "upload813/lookup2/4.txt": "212c125a5f18fe370472faf02f5047865aa90703f713ff01b7e7d413cc58aaf0",
+    "upload813/lookup2/5.txt": "212c125a5f18fe370472faf02f5047865aa90703f713ff01b7e7d413cc58aaf0",
+    "upload813/lookup2/6.txt": "212c125a5f18fe370472faf02f5047865aa90703f713ff01b7e7d413cc58aaf0"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/stream_upload_over_loopback.xl": "bbf308afa88f47c0ff8e3f8641aaf722231ec39d2114265730e22fa856a568e5",
+    "lib/bindings/xhttp-server/test/route_events_contract.xl": "86282c24061ff02b3f0b34e7d2164f3a8c4f89136ce40480c5f82becb5674e28",
+    "dev/extlibs/portable.lock.json": "64490b34a482b0c0f18bfd85be4d9a9c5cd8d07932a51657ed179141c6e20de0"
+  }
+}

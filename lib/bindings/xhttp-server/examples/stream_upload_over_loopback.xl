@@ -18,8 +18,9 @@ end
 
 func finish(server.HttpServerControl service, server.HttpConnection connection,
             server.HttpRequestView request, server.HttpRouteParams params)
+    // 只在回调里判断文件名，直接比较路径参数，不用复制参数值。
+    assert params.matches("name", "note")
     // 流式请求只保留总字节数，不再拼接一份完整正文。
-    assert (params.value("name") ?? b"") == b"note"
     assert request.bodyBytes == uint64(5) and (request.body() ?? b"").length == 0
     assert connection.reply(200, "text/plain", b"streamed") == server.XNET_RESULT_OK
 end
@@ -46,12 +47,14 @@ func main(...) as int
                 bytes head = b"POST /upload/note HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n"
                 assert client.send(head) == NetStatus.ok
                 assert client.send(b"2\r\nhe\r\n3\r\nllo\r\n0\r\n\r\n") == NetStatus.ok
-                auto wire = Buffer()
-                while not string.contains(wire.text(), "\r\n\r\nstreamed")
+                // 响应头和正文可能分多次到达，在累积的字节中查找分隔符和预期正文。
+                auto wire = Buffer(256)
+                auto marker = Buffer(b"\r\n\r\nstreamed")
+                while wire.indexOf(marker) < 0
                     auto part = client.recv(128, 5000)
                     assert part.length > 0 and wire.append(part)
                 end
-                assert string.startsWith(wire.text(), "HTTP/1.1 200 OK\r\n")
+                assert wire.indexOf(Buffer(b"HTTP/1.1 200 OK\r\n")) == 0
                 println("200 streamed")
             finally
                 client.close()
