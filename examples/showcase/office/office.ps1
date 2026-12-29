@@ -71,6 +71,9 @@ try {
         if ($data.accepted -ne 0 -or $data.held -ne 9 -or -not $data.issue) {
             throw "Unexpected browser failure report."
         }
+        if ($data.registeredUnits -ne 0 -or $data.pendingUnits -ne 245 -or $data.uncounted -ne 1) {
+            throw "Unexpected fallback quantities."
+        }
         Write-Output "Office fallback OK"
     }
 } finally {

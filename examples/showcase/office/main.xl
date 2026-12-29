@@ -69,6 +69,9 @@ func verify(reports.Batch result, string folder)
         end
     end
     assert count == result.held
+    assert data["registeredUnits"] == 147 and data["pendingUnits"] == 98 and data["uncounted"] == 1
+    assert string.contains(page,"已登记 147 件") and string.contains(page,"待复核申报 98 件")
+    println("unit totals OK")
     println("review reasons OK")
     println("review workbook OK")
     println("office OK")

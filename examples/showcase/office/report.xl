@@ -11,6 +11,9 @@ export class Batch
     derive value
     int accepted = 0
     int held = 0
+    int registeredUnits = 0
+    int pendingUnits = 0
+    int uncounted = 0
     array<Reason> reasons = []
 
     func hold(string reason, int line)
@@ -55,6 +58,7 @@ th{color:#42605d;background:#e4ede9}td:first-child{color:#68817d}
     top += "<div class='summary'><span><strong>" + string(batch.rows.length) + "</strong> 条明细</span>"
     top += "<span><strong>" + string(batch.accepted) + "</strong> 已登记</span>"
     top += "<span><strong>" + string(batch.held) + "</strong> 待复核</span></div>"
+    top += "<p>已登记 "+string(batch.registeredUnits)+" 件　待复核申报 "+string(batch.pendingUnits)+" 件　数量无效 "+string(batch.uncounted)+" 行</p>"
     if batch.held > 0 then top += "<p><a href='review.xlsx' download>下载待复核清单（Excel）</a> · 修正前三列后可单独重新核对，请将文件放在凭证所在目录。</p>" end
     if batch.held > 0 then
         top += "<h2>按原因复核</h2><ul>"
@@ -94,6 +98,19 @@ export func publish(array<orders.Order> rows, string folder, string issue) as Ba
             batch.hold(row.reason,row.row)
         else
             batch.accepted += 1
+        end
+        // Quantity errors must not discard an otherwise usable receipt report.
+        try
+            int units = orders.number(row.units)
+            if units == 0 then
+                batch.uncounted += 1
+            elseif row.receipt == "" then
+                batch.pendingUnits += units
+            else
+                batch.registeredUnits += units
+            end
+        catch ValueError invalid
+            batch.uncounted += 1
         end
     end
     if batch.held > 0 then workbook.review(path.join(folder,"review.xlsx"),rows) end
