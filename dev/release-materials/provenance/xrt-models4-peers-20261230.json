@@ -1,0 +1,81 @@
+{
+  "revision": "ca51cb40c3b5ef0877e76572439043be4229f273",
+  "platforms": [
+    "win_x64",
+    "linux_x64"
+  ],
+  "products": {
+    "xllm": {
+      "functions": 78,
+      "mappedLocally": 78,
+      "shared": [],
+      "exports": 93,
+      "winImports": 147,
+      "linuxImports": 147,
+      "layout": "e9e9671e2a9e478fc369b56cfe8b8e10d192f43c5f5b8686961444c005b4c8da"
+    },
+    "xllm-session": {
+      "functions": 94,
+      "mappedLocally": 92,
+      "shared": [
+        "xllmEstimateMessageTokens",
+        "xllmEstimateTextTokens"
+      ],
+      "exports": 105,
+      "winImports": 47,
+      "linuxImports": 47,
+      "layout": "c403c94fc73e1bcaf3f89fd0fcf3f9c3b1fd8582b67124d456e2cd6907f5a073"
+    },
+    "xwork": {
+      "functions": 217,
+      "mappedLocally": 217,
+      "shared": [],
+      "exports": 218,
+      "winImports": 184,
+      "linuxImports": 183,
+      "layout": "056f7023d277569ff966406a86238429097402f4a7308ba6daa62311b9924891"
+    }
+  },
+  "linuxEngine": "QEMU TCG",
+  "windowsOnlyXworkImport": "xrtUtf16Encode",
+  "scenarios": {
+    "stream_dispatch": "xllm-session events across saved, copied, direct and asynchronous requests passed",
+    "stream_rounds": "xllm-session event delivery through tool execution and the final answer passed",
+    "draft_recovery": "xwork isolated stream replacement and argument correction passed",
+    "model_reconnect": "xwork keyed reconnect, ownership, cancellation and refusal passed"
+  },
+  "jitPerPlatform": 12,
+  "standalonePerPlatform": 12,
+  "scope": "Matching 4.0 providers for the 926 trial. Offline session and agent checks only. Counts of functions and native exports are separate.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "pass25e-546/linux-peers.tar.gz": "ca53be85bd1ff44d93d78169b736b82fc9428deebd41fb72d64f70e61b0fc820",
+    "pass25e-546/check1.log": "4802c5d0185f83c5a80dfd4933afe3eb3f75ae38976bf383c4ad36162b5bf3fe",
+    "pass25e-546/guest.py": "417c40aa9302c80f00db1cccc884823254ff241d8487c5b5bea55901dcae102f",
+    "pass25e-546/sealed.json": "fe0cdca46e36eba8e081bdbc55ec5417d9423ff8bc587c7b5cbf0c5bfe3ce3b4",
+    "pass25e-546/start_check.py": "e78eb9920f08f51c3ee5ac4db9b2216aeb43db4e94c8f9e9224322a5053b93b5",
+    "llm1195/peers1.log": "2e43cc8141575628ffa58208fd5f17368fdec20297a71be50926788da096603e",
+    "llm1195/peers.py": "b1dedbc4625bf2f3fc5c33346f615b1515e906d1a8500640dd874ab746beda4e",
+    "llm1195/peers1/xllm-audit.json": "d01b628f688a45e2055775c0f78466f179850ed4ead0ca7e3d4df9d73a0334a9",
+    "pass25e-546/xllm-audit.json": "10b0320187acfe5cb8d4d20469c89d2f2c229ab53c8818a54bd17e769231798e",
+    "llm1195/peers1/xllm-provider.json": "232a094179f35382a3e81a627c9ca4cba0e28b036b6623de71c7be7e4f755581",
+    "pass25e-546/xllm-provider.json": "9073694023cec433e634e7a1faaef420e87293ac50a532892b19f325b5f3fae5",
+    "trial1204/audit1/paths.json": "44fc1376cff28134d6b88608486d435b4582dc8939f4f15a93399c73c8a5f84b",
+    "llm1195/peers1/xllm-session-audit.json": "2b6398dc4ad833e5b04eddc107825c3199f58a161a93ad814e9a8b90b4d9ebfe",
+    "pass25e-546/xllm-session-audit.json": "acfeb9e1b404aa2211deed5b3db06a079f3e6c2e7d5683090e2690f7753356f9",
+    "llm1195/peers1/xllm-session-provider.json": "b7db0da90dc25d179972dd8e8b88d990f681a23e0f92734dd0584aacbea002c9",
+    "pass25e-546/xllm-session-provider.json": "d4538cd77fa05541a61c258b0f197fb73559117433db445263652df1e1b9536a",
+    "llm1195/peers1/xwork-audit.json": "84aa8eee86f4d8ded32b06a1b7c803d6ad543e0a0a03879a23ad095c9aa838b9",
+    "pass25e-546/xwork-audit.json": "58f9dbf25b70d1263e636166f333b0a66e8667f6bfb3c8b3fadf31efe1d3b5a9",
+    "llm1195/peers1/xwork-provider.json": "d59baf6ce9aab9d1bee02744046bcb58eadfc12e6090e1ee2130c47e290f48bb",
+    "pass25e-546/xwork-provider.json": "52715fa34ee1df2df466a7026fc996ebd70a386c0c4babf37948e9623d01a4a4",
+    "llm1195/peers1/stream_dispatch.json": "b68c15b21d300e3d553865d1447dd5ad35218e4a0ed36e473797f47d86d2baab",
+    "pass25e-546/stream_dispatch.json": "252ca51546dcc27f3c33808efd38f7f9c2cca14d840fe495b9285eca3f8f0d01",
+    "llm1195/peers1/stream_rounds.json": "8689eee06588550d083337e2f9d2b265d6a70ee54bb8ad4eb873526cad07c1a4",
+    "pass25e-546/stream_rounds.json": "88ce83bc0a9d69a94d093672faad55b5367472d7e76c9c7f8fe7999adec43c56",
+    "llm1195/peers1/draft_recovery.json": "2c79bab73c98f398d58ad38b195d75d1b2ded2e29c2745951294457f1acc8c63",
+    "pass25e-546/draft_recovery.json": "8a2a691ebaaf16bb0d544b5f5228455f97f5f6f78c6a1ab063efc2b3f40e4116",
+    "llm1195/peers1/model_reconnect.json": "011727de669efc1307c9dc670a935a6d2140f3ae465bb6033f5a2e0719a12573",
+    "pass25e-546/model_reconnect.json": "dc04d50470b53f5793c7f3bd38b47e83e53a786102aef8e3a3007c51af30c250"
+  }
+}

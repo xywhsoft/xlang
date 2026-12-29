@@ -10726,3 +10726,9 @@ Windows 926 版的 XACME 现有 9 个教学程序已全部纳入调用计数。�
 清理后分别通过直接复核和 `tools/check_xrt_workloads.py` 联合读取，17 项结果与[上一次逐项记录](#2026-12-30-xacme-账户读取与常驻组件调用核对)一致。联合读取时会临时组装匹配的编译器与包，读取结束即回收。
 
 专项测试也按组隔离工作目录，只保存原始报告、日志和复核用的计数器。89 项工具测试通过，覆盖中断清理、输出缺失、计数变化和归档成员异常。六组专项运行另行记录。见[复核记录](../dev/release-materials/provenance/xrt-resident-records-20261230.json)。
+
+## 2026-12-30 模型、会话和智能体 4.0 双平台复验
+
+Windows x64 与 Linux x64 分别重建 XLLM、XLLM-Session、XWORK。三个包分别声明 78、94、217 个函数。XLLM-Session 的两个用量估算函数复用 XLLM 的实现。389 条声明对应的 387 份独立映射逐项相同，两端的导出清单、上游实现摘要和布局摘要均匹配。XWORK 在 Windows 额外导入 `xrtUtf16Encode`，Windows 共导入 184 项，Linux 为 183 项。安装文件按目标平台分别核对。
+
+两端均用自动、动态和静态链接运行流式分发、分轮处理、草稿恢复和模型重连。每端 12 次 JIT、12 次独立运行通过，四个场景的输出逐项相同。Linux 在 QEMU 中运行。测试使用离线数据，不涉及外部模型服务。见[三包配套复验](../dev/release-materials/provenance/xrt-models4-peers-20261230.json)。
