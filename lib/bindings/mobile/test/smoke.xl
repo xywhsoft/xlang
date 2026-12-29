@@ -27,6 +27,17 @@ func main(...) as int
     end
     assert invalid
     assert mobile.resourcePath("missing.xl-test") == ""
+    assert mobile.resourcePath("missing.xl-test/valid.txt") == ""
+    // 参数错误不应随前缀目录是否存在而变化。
+    for badName in ["missing.xl-test/invalid.", "missing.xl-test/space ", "missing.xl-test/./file"]
+        invalid = false
+        try
+            auto invalidResource = mobile.resourcePath(badName)
+        catch e
+            invalid = true
+        end
+        assert invalid, "invalid resource component after missing directory"
+    end
     invalid = false
     try
         auto tooBig = mobile.pickFile("*/*", 67108865)
