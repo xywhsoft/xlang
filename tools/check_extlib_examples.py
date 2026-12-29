@@ -84,6 +84,7 @@ OFFLINE = {
         'aisle_sign': 'A and C use the sign face',
         'zone_font': 'Zone font covers A B C, missing D',
         'shipping_labels': '3 orders, 6 labels',
+        'handling_note': 'B-74 fits the wide handling card',
         'packing_rows': 'PK-42 packed 9 units',
         'cold_storage': '3 bins ready, 2 on temperature hold',
         'light_panel': 'Lamp RGB 160 255 80 drive 495 over limit 480',

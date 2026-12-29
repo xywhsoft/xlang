@@ -1233,6 +1233,57 @@ export class Context
         return ImGui_CalcTextSize(cstring(value))
     end
 
+    // A fixed width is relative to this cursor, unlike PushTextWrapPos,
+    // which takes a window-local right edge. Resolve zero before drawing.
+    private func wrapWidth(c_float width) as c_float
+        finite(width)
+        if width == -1 then return width end
+        if width < 0 or width > 1048576 then throw ValueError "Invalid ImGui text wrap width" end
+        if width == 0 then width = ImGui_GetContentRegionAvail().x end
+        if width < 1 then return 1 end
+        return width
+    end
+
+    func measureWrappedText(string value, c_float width=0) as ImVec2
+        self.selectWindow()
+        return ImGui_CalcTextSizeEx(cstring(value), false, self.wrapWidth(width))
+    end
+
+    func measureLabel(string label) as ImVec2
+        self.selectWindow()
+        return ImGui_CalcTextSizeEx(cstring(label), true, -1)
+    end
+
+    func textLineHeight(bool spacing=false) as c_float
+        self.selectWindow()
+        if spacing then return ImGui_GetTextLineHeightWithSpacing() end
+        return ImGui_GetTextLineHeight()
+    end
+
+    func withTextWrap(c_float width, LayoutAction body)
+        self.selectWindow()
+        c_float edge = self.wrapWidth(width)
+        if edge > 0 then
+            edge += ImGui_GetCursorPosX()
+            if edge <= 0 then throw ValueError "Invalid ImGui wrap position" end
+        end
+        ImGui_PushTextWrapPos(edge)
+        self.layoutDepth += 1
+        try
+            body()
+        finally
+            ImGui_SetCurrentContext(ImGuiContext(self.handle))
+            ImGui_PopTextWrapPos()
+            self.layoutDepth -= 1
+        end
+    end
+
+    func wrappedText(string value, c_float width=0)
+        self.withTextWrap(width, func()
+            self.text(value)
+        end)
+    end
+
     // Isolate ImGui copy and paste without consulting the platform clipboard.
     func withLocalClipboard(string initial, ClipboardAction body) as string
         auto owner = self.makeCurrent()

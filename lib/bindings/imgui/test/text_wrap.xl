@@ -1,0 +1,32 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(700, 520)
+    ui.beginWindow("Hand-off", 480, 370)
+    string note = "Keep dry. Lift with both hands. Route to gate 4."
+    auto flat = ui.measureText(note)
+    auto narrow = ui.measureWrappedText(note, 105)
+    assert narrow.y > flat.y and narrow.x <= 105
+    ui.withTextWrap(105, func()
+        ui.text(note)
+        auto first = ui.lastItem()
+        assert first.maximum.y - first.minimum.y == narrow.y
+        ui.withTextWrap(-1, func()
+            ui.text(note)
+            auto full = ui.lastItem()
+            assert full.maximum.y - full.minimum.y == flat.y
+            assert full.maximum.x - full.minimum.x == flat.x
+        end)
+        ui.text(note)
+        auto again = ui.lastItem()
+        assert again.maximum.y - again.minimum.y == narrow.y
+    end)
+    ui.text(note)
+    auto final = ui.lastItem()
+    assert final.maximum.y - final.minimum.y == flat.y
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui text wrap width and nested override ok")
+end

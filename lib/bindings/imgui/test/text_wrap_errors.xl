@@ -1,0 +1,59 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    int blocked = 0
+    try
+        ui.wrappedText("No window")
+    catch RuntimeError
+        blocked += 1
+    end
+    ui.newFrame(740, 430)
+    ui.beginWindow("Check width", 460, 280)
+    try
+        ui.measureWrappedText("bad", -2)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.withTextWrap(1048577, func()
+            assert false
+        end)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.wrappedText("discard\0tail", 33)
+    catch ValueError
+        blocked += 1
+    end
+    try
+        ui.measureLabel("A\0B")
+    catch ValueError
+        blocked += 1
+    end
+    ui.withTextWrap(95, func()
+        try
+            ui.endWindow()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            ui.cancelFrame()
+        catch RuntimeError
+            blocked += 1
+        end
+        try
+            ui.close()
+        catch RuntimeError
+            blocked += 1
+        end
+    end)
+    ui.text("The outer window is still open")
+    auto row = ui.lastItem()
+    assert blocked == 8 and row.maximum.y - row.minimum.y == ui.textLineHeight()
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui wrap bounds and scope guards ok")
+end

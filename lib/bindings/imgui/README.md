@@ -12,6 +12,36 @@ Both examples work without a display. Widgets return the new value. Save it
 for the next frame. Use `imgui.ImGui_IsItemEdited()` immediately after the
 widget to query edits.
 
+## Choose a card width for a handling note
+
+Run [handling_note.xl](examples/handling_note.xl) with `xl run examples/handling_note.xl`.
+The loading bay has two sizes of card. The example measures a note against
+three lines of text before choosing the wider card for B-74.
+
+```xlang
+auto size = ui.measureWrappedText(note, 180)
+if size.y <= 3 * ui.textLineHeight() then
+    ui.wrappedText(note, 180)
+end
+```
+
+- Call these methods inside a window. `measureText(text)` uses explicit line
+  breaks. `measureLabel(label)` also hides the widget ID suffix starting at
+  `##`. Ordinary text displays that suffix and percent signs literally.
+- `measureWrappedText(text, width=0)` and `wrappedText(text, width=0)` use
+  the same font and wrap width. Positive widths are relative to the current
+  cursor. Zero uses the remaining width, including after `sameLine()`.
+  ImGui treats a positive width below one as one. Use `-1` for no automatic
+  wrapping. The largest explicit width is 1048576. Text cannot contain NUL.
+- For several paragraphs use `withTextWrap(width, body)`. The callback uses
+  a common right edge calculated at entry. Indenting later paragraphs reduces
+  their available width. The original setting is restored on return or error,
+  even after drawing in a different context.
+- `textLineHeight()` returns the current line height. Pass `true` to include
+  spacing between items. Wrapping controls line breaks. ImGui may report a
+  slightly wider bound after rounding, and a single glyph may exceed a narrow
+  column. Check the measured size when the card must fit a strict boundary.
+
 ## Repeated labels in a packing form
 
 Run [packing_rows.xl](examples/packing_rows.xl) with `xl run examples/packing_rows.xl`.

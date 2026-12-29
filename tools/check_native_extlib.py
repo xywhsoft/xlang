@@ -621,6 +621,14 @@ def main():
                           'examples/station_colors.xl': 'Station B03 ready RGB 0 255 0 opacity 75%'})
         if 'test/desktop_colors.xl' in metadata['coverage']['tests']:
             cases['test/desktop_colors.xl'] = 'ImGui desktop color swatches ok'
+        if 'test/text_wrap.xl' in metadata['coverage']['tests']:
+            cases.update({'test/text_wrap.xl': 'ImGui text wrap width and nested override ok',
+                          'test/text_wrap_measure.xl': 'ImGui wrap uses remaining column and visible label ok',
+                          'test/text_wrap_restore.xl': 'ImGui word wrap restored after context switch ok',
+                          'test/text_wrap_errors.xl': 'ImGui wrap bounds and scope guards ok',
+                          'examples/handling_note.xl': 'B-74 fits the wide handling card'})
+        if 'test/desktop_wrap.xl' in metadata['coverage']['tests']:
+            cases['test/desktop_wrap.xl'] = 'ImGui desktop line ink and empty margin ok'
         if 'test/item_ids.xl' in metadata['coverage']['tests']:
             cases.update({'test/item_ids.xl': 'ImGui repeated button isolated by row id ok',
                           'test/item_widths.xl': 'ImGui grouped bounds and nested widths ok',

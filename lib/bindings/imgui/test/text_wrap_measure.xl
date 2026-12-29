@@ -1,0 +1,39 @@
+import imgui
+
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(730, 640)
+    ui.beginWindow("Packing instructions", 480, 520)
+    assert ui.textLineHeight() == ui.measureText("").y
+    assert ui.textLineHeight(true) == imgui.ImGui_GetTextLineHeightWithSpacing()
+    assert ui.textLineHeight(true) >= ui.textLineHeight()
+    assert ui.measureLabel("##parcel").x == 0
+    assert ui.measureLabel("Save##parcel").x == ui.measureText("Save").x
+    assert ui.measureWrappedText("Save##parcel", -1).x == ui.measureText("Save##parcel").x
+    for value in ["", "a\nb", "Use 50% of capacity##rack", "货架 A-04: keep dry"]
+        auto size = ui.measureWrappedText(value, 79)
+        ui.wrappedText(value, 79)
+        auto actual = ui.lastItem()
+        assert actual.maximum.x - actual.minimum.x == size.x
+        assert actual.maximum.y - actual.minimum.y == size.y
+    end
+    string note = "Place fragile parts inside the green tray before we move it. Check the seal."
+    ui.button("Note")
+    ui.sameLine()
+    auto available = ui.contentAvailable()
+    auto expected = ui.measureWrappedText(note)
+    assert expected.y > ui.textLineHeight()
+    // Wrap is a break opportunity, not a clip rectangle. ImGui may
+    // round the measured width up past a boundary by a pixel.
+    auto native = imgui.ImGui_CalcTextSizeEx(note, false, available.x)
+    assert expected.x == native.x and expected.y == native.y
+    assert expected.x < ui.measureText(note).x
+    ui.wrappedText(note)
+    auto rest = ui.lastItem()
+    assert rest.maximum.x - rest.minimum.x == expected.x
+    assert rest.maximum.y - rest.minimum.y == expected.y
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("ImGui wrap uses remaining column and visible label ok")
+end

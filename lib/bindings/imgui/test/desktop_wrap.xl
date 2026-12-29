@@ -1,0 +1,49 @@
+import imgui
+
+// Read the actual text color from each line. An unwrapped string would
+// color the empty strip on the right and leave every lower line blank.
+func hasInk(bytes pixels) as bool
+    int i = 0
+    while i < pixels.length
+        if pixels[i + 1] > 150 and pixels[i] < 65 and pixels[i + 2] < 65 then return true end
+        i += 4
+    end
+    return false
+end
+
+func main(...)
+    auto ui = imgui.Context()
+    try
+        ui.openDesktop(560, 360, "Handling note", false)
+        for frame in range(4)
+            assert ui.desktopFrame()
+            ui.beginWindow("Handling", 360, 220)
+            string words = "PACK PACK PACK PACK PACK PACK"
+            auto line = ui.textLineHeight()
+            auto size = ui.measureWrappedText(words, 82)
+            ui.withStyleColor(imgui.ImGuiCol_Text, imgui.vec4(0, 1, 0, 1), func()
+                ui.wrappedText(words, 82)
+            end)
+            auto box = ui.lastItem()
+            ui.endWindow()
+            ui.drawDesktop()
+            if frame == 3 then
+                auto snap = ui.drawSnapshot()
+                int lines = int(size.y / line)
+                assert lines >= 2 and box.maximum.y - box.minimum.y == size.y
+                int x = int(box.minimum.x * snap.scaleX)
+                int width = int(82 * snap.scaleX)
+                for i in range(lines)
+                    int y = int((box.minimum.y + i * line) * snap.scaleY)
+                    int height = int(line * snap.scaleY)
+                    assert hasInk(ui.desktopPixels(x, y, width, height))
+                    assert not hasInk(ui.desktopPixels(x + width + 6, y, width, height))
+                end
+            end
+            ui.presentDesktop()
+        end
+    finally
+        ui.close()
+    end
+    println("ImGui desktop line ink and empty margin ok")
+end

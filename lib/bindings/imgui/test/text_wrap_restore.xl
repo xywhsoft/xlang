@@ -1,0 +1,42 @@
+import imgui
+
+func main(...)
+    auto a = imgui.Context()
+    auto b = imgui.Context()
+    a.newFrame(700, 460)
+    a.beginWindow("Left sheet", 440, 300)
+    auto owner = a.itemId("Left")
+    b.newFrame(600, 410)
+    b.beginWindow("Right sheet", 390, 240)
+    string line = "Wait for the seal before loading"
+    bool failed = false
+    a.withTextWrap(91, func()
+        try
+            a.withTextWrap(52, func()
+                a.text(line)
+                b.text(line)
+                throw ValueError "Cancelled"
+            end)
+        catch ValueError
+            failed = true
+        end
+        assert imgui.ImGui_GetID("Left") == owner
+        a.text(line)
+        auto box = a.lastItem()
+        assert box.maximum.y - box.minimum.y == a.measureWrappedText(line, 91).y
+        b.text(line)
+    end)
+    assert failed and imgui.ImGui_GetID("Left") == owner
+    a.text(line)
+    auto unwrapped = a.lastItem()
+    assert unwrapped.maximum.y - unwrapped.minimum.y == a.textLineHeight()
+    auto other = b.lastItem()
+    assert other.maximum.y - other.minimum.y == b.textLineHeight()
+    a.endWindow()
+    b.endWindow()
+    a.render()
+    b.render()
+    b.close()
+    a.close()
+    println("ImGui word wrap restored after context switch ok")
+end

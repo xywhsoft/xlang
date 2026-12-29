@@ -1,0 +1,25 @@
+import imgui
+
+// A shipping label has room for three lines. Reserve the narrow rack
+// for short notes and choose a wider card if the instructions overflow.
+func main(...)
+    auto ui = imgui.Context()
+    ui.newFrame(700, 420)
+    ui.beginWindow("Handling instructions", 470, 240)
+    string note = "Keep upright. Inspect the two seals before loading. Return the blue tray to bay 6."
+    c_float width = 112
+    c_float limit = 3 * ui.textLineHeight()
+    auto narrow = ui.measureWrappedText(note, width)
+    if narrow.y > limit or narrow.x > width then width = 238 end
+    auto chosen = ui.measureWrappedText(note, width)
+    if chosen.y > limit or chosen.x > width then throw ValueError "Use a separate instruction sheet" end
+    ui.text("B-74")
+    ui.wrappedText(note, width)
+    auto box = ui.lastItem()
+    assert width == 238 and box.maximum.y - box.minimum.y <= limit
+    assert box.maximum.x - box.minimum.x <= width
+    ui.endWindow()
+    ui.render()
+    ui.close()
+    println("B-74 fits the wide handling card")
+end
