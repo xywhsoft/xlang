@@ -29,21 +29,24 @@ async function api(path,data){
  return reply
 }
 let moving=null
-async function update(desk,booking){
+async function update(desk,booking,shift=null){
+ const origin=shift||moving
  if(moving&&booking){message('请点空位，或退出换座');return}
  if(pending)return
  const guest=$('name').value.trim()
  if(booking&&!confirm('取消 '+booking.guest+' 的 '+desk+' 预约？'))return
- if(!booking&&!guest&&!moving){message('请先输入预约人');$('name').focus();return}
- const input=moving?{desk,from:moving.ref}:{desk,day:day.value,slot:slot.value,guest}
+ if(!booking&&!guest&&!origin){message('请先输入预约人');$('name').focus();return}
+ const input=origin?{desk,from:origin.ref}:{desk,day:day.value,slot:slot.value,guest}
+ if(shift)input.slot=shift.slot==="am"?"pm":"am"
  const key=JSON.stringify(input)
  if(!booking&&!attempts.has(key))attempts.set(key,crypto.randomUUID())
  pending=true
  for(const e of document.querySelectorAll('button,input,select'))e.disabled=true
  try{
-   const reply=booking?await api('cancel',{ref:booking.ref}):await api(moving?'move':'reserve',{...input,ref:attempts.get(key)})
+   const reply=booking?await api('cancel',{ref:booking.ref}):await api(origin?'move':'reserve',{...input,ref:attempts.get(key)})
    attempts.delete(key)
-   message((booking?'已取消 ':moving?'换座成功 ':'预约成功 ')+desk+' · '+reply.ref)
+   if(shift)slot.value=input.slot
+   message((booking?'已取消 ':shift?'改期成功 ':moving?'换座成功 ':'预约成功 ')+desk+' · '+reply.ref)
    moving=null
  }catch(e){message(e.message)}
  finally{
@@ -77,6 +80,12 @@ async function refresh(clear=true){
        move.className='move';move.textContent=moving?'退出换座':'换座'
        move.onclick=()=>{moving=moving?null:row;message(moving?'为 '+row.guest+' 选择空位，原座位仍保留':'已退出换座');refresh(false)}
        el.append(move)
+       if(!moving){
+         const shift=document.createElement('button')
+         shift.className='shift';shift.textContent=slot.value==='am'?'改到下午':'改到上午'
+         shift.onclick=()=>update(desk,null,row)
+         el.append(shift)
+       }
      }
      $('seats').append(el)
    }

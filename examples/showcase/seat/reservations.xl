@@ -95,17 +95,24 @@ export class Calendar
         checkCode(previous)
         string desk = string(input["desk"])
         if code==previous or not (desk in ["A1","A2","A3","B1","B2","B3"]) then throw ValueError "请使用新单号和有效座位" end
+        string originalSlot = self.data.scalar("SELECT slot FROM booking WHERE ref=?",previous)
+        string slot = originalSlot
+        if "slot" in input then
+            if not (input["slot"] is string) then throw ValueError "时段无效" end
+            slot = string(input["slot"])
+            if not (slot in ["am","pm"]) then throw ValueError "时段无效" end
+        end
         string existing = self.data.scalar("SELECT desk FROM booking WHERE ref=?",code)
         if existing!="" then
-            if existing!=desk or self.data.scalar("SELECT old_ref FROM moves WHERE ref=?",code)!=previous then return 409 end
+            if existing!=desk or self.data.scalar("SELECT slot FROM booking WHERE ref=?",code)!=slot or self.data.scalar("SELECT old_ref FROM moves WHERE ref=?",code)!=previous then return 409 end
             if self.data.scalar("SELECT ref FROM booking WHERE active=1 AND ref=?",code)=="" then return 410 end
             return 200
         end
         string origin = self.data.scalar("SELECT desk FROM booking WHERE ref=?",previous)
         if origin=="" then return 404 end
         if self.data.scalar("SELECT ref FROM booking WHERE active=1 AND ref=?",previous)=="" then return 410 end
-        if origin==desk then throw ValueError "请选择其他座位" end
-        self.data.exec("INSERT OR IGNORE INTO booking(ref,day,desk,slot,guest) SELECT ?,day,?,slot,guest FROM booking WHERE ref=? AND active=1",[code,desk,previous])
+        if origin==desk and slot==originalSlot then throw ValueError "请选择其他座位或时段" end
+        self.data.exec("INSERT OR IGNORE INTO booking(ref,day,desk,slot,guest) SELECT ?,day,?,?,guest FROM booking WHERE ref=? AND active=1",[code,desk,slot,previous])
         if self.data.scalar("SELECT ref FROM booking WHERE ref=?",code)=="" then return 409 end
         self.data.exec("INSERT INTO moves(ref,old_ref) VALUES(?,?)",[code,previous])
         self.data.exec("UPDATE booking SET active=0 WHERE ref=?",[previous])

@@ -80,11 +80,18 @@ export func index(xweb.Context ctx, array<posts.Post> list, string term, string 
     ctx.send(200,"text/html; charset=utf-8",encoding.encodeUtf8(html + "</nav>" + endPage()))
 end
 
-export func article(xweb.Context ctx, posts.Post row)
+export func article(xweb.Context ctx, posts.Post row, array<var> related)
     string html = frame(row.title)
     html += "<section class='hero'><a class='topic' href='" + link("",row.category,1) + "'>"
     html += render("{$category}</a><h1>{$title}</h1><small>{$owner}　·　{$stamp} UTC</small></section><div class='prose'>{$body}</div>",row)
     if row.attachment == 1 then html += render("<a class='topic' href='/attachment/{$id}'>下载文章附件 ↓</a>",row) end
+    if related.length>0 then
+        html += "<aside><h2>同类文章</h2>"
+        for entry in related
+            html += render("<p><a class='topic' href='/post/{$id}'>{$title}</a></p>",entry)
+        end
+        html += "</aside>"
+    end
     ctx.send(200,"text/html; charset=utf-8",encoding.encodeUtf8(html + endPage()))
 end
 

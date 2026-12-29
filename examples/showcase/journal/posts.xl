@@ -68,6 +68,24 @@ export class Repository
     end
 
     // Query text is matched literally. Guest searches cannot match a private revision.
+    // 相关阅读只查询同分类的其他公开快照，不带出未发布的修订标题。
+    func related(Post current) as array<var>
+        string sql = "SELECT a.id,e.title FROM article a JOIN edition e ON e.article=a.id"
+        sql += " WHERE a.public=1 AND e.category=? AND a.id<>? ORDER BY e.stamp DESC,a.id DESC LIMIT 3"
+        auto query = self.db.db.prepare(sql)
+        array<var> rows = []
+        try
+            assert query.bind(1,current.category)==sqlite.SQLITE_OK
+            assert query.bind(2,current.id)==sqlite.SQLITE_OK
+            while query.row_ready()
+                rows.push({"id":query.column_int(0),"title":query.column_text(1)})
+            end
+        finally
+            query.finalize()
+        end
+        return rows
+    end
+
     // 分类计数取所有匹配的公开版本，不受当前页码和选中分类限制。
     func categories(string term, string owner) as array<var>
         if string.len(term)>160 then throw ValueError "无效查询" end

@@ -88,6 +88,7 @@ async function test() {
         assert.equal(detail.status(),200)
         assert.match(detail.headers()["cache-control"],/no-store/)
         const edition = await detail.json()
+        assert.deepEqual(edition.related,[])
         assert.equal(edition.body,feed.items[0].content_text)
         assert.equal(edition.url,feed.items[0].url)
         await visitor.locator("a.byline").click()

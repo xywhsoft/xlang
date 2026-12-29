@@ -140,11 +140,11 @@ export func register(http.HttpServerRouter router, xweb.Worker worker, store.Sto
         end
         auto post = found[0]
         string url = origin.base+"/post/"+id
-        ctx.json({"id":post.id,"title":post.title,"body":post.body,"author":post.owner,"category":post.category,"version":post.version,"url":url})
+        ctx.json({"id":post.id,"title":post.title,"body":post.body,"author":post.owner,"category":post.category,"version":post.version,"url":url,"related":repo.related(post)})
     end)
     worker.route(router,"GET","/post/{id}",func(xweb.Context ctx)
         auto found = repo.list(true,id=ctx.param("id"))
-        if found.length == 0 then ctx.text("文章不存在",404) else pages.article(ctx,found[0]) end
+        if found.length == 0 then ctx.text("文章不存在",404) else pages.article(ctx,found[0],repo.related(found[0])) end
     end)
     worker.route(router,"GET","/attachment/{id}",func(xweb.Context ctx)
         files.download(data,ctx,true)
