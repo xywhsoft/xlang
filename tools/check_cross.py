@@ -1,5 +1,6 @@
 """Opt-in target matrix for a registered or bundled SDK."""
 import argparse
+import json
 import os
 from pathlib import Path
 import struct
@@ -29,6 +30,37 @@ def check_binary(path, target):
     assert machine == TARGETS[target], (path, machine)
 
 
+def check_many_objects(xl, work, options):
+    # A small .xlp expands to >32K characters of absolute unitN.o paths.
+    # Keep the command that launches xl short even when the checkout is deep.
+    folder = work / ("目标文件 @ " + "x" * max(0, 135 - len(str(work))))
+    folder.mkdir()
+    files = [f"p{i}.c" for i in range(240)]
+    for i, name in enumerate(files):
+        body = f"extern int p{i+1}(void); int p{i}(void){{return p{i+1}()+1;}}"
+        if i == len(files)-1:
+            body = f"int p{i}(void){{return 1;}}"
+        (work/name).write_text(body + "\n", encoding="ascii")
+    project = work / "many.xlp"
+    project.write_text(json.dumps({"format": "xlang-project-1", "kind": "exe",
+                                   "entry": "many.xl", "cSources": files}), encoding="utf8")
+    source = work / "many.xl"
+    source.write_text('extern "p0" func first() as c_int\nprintln(first())\n', encoding="utf8")
+    app = folder / ("many.exe" if WINDOWS else "many")
+    common = ["build", project, *options, "-O0", "--object-cache", work/"cache"]
+    xl(*common, "-o", app, timeout=2400)
+    check_binary(app, NATIVE)
+    assert subprocess.check_output([app], timeout=15).strip() == str(len(files)).encode()
+    archive = folder / "many.a"
+    source.write_text('extern "p0" func first() as c_int\n'
+                      'export "sum_all" func total() as c_int\n    return first()\nend\n', encoding="utf8")
+    xl(*common, "--static", "-o", archive, timeout=2400)
+    data = archive.read_bytes()
+    assert data.startswith(b"!<arch>\n") and f"unit{len(files)}.o/".encode() in data
+    assert not list(folder.glob(".xl-clang-*"))
+    print(f"{NATIVE} long object lists linked and archived", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xl", type=Path, default=ROOT/"release"/NATIVE/("xl.exe" if WINDOWS else "xl"))
@@ -36,12 +68,15 @@ def main():
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--graphics", action="store_true", help="Require matching XGE and XUI SDKs")
     parser.add_argument("--bundled", action="store_true", help="Ignore host registrations and require the adjacent toolchains")
+    parser.add_argument("--many-objects", action="store_true", help="Link and archive a large native project")
     args = parser.parse_args()
+    if args.many_objects and args.target and NATIVE not in args.target:
+        parser.error("--many-objects requires the host target")
     env = os.environ.copy()
 
-    def xl(*command, fails=False):
+    def xl(*command, fails=False, timeout=600):
         result = subprocess.run([args.xl.resolve(), *command], stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, timeout=600, env=env)
+                                stderr=subprocess.STDOUT, timeout=timeout, env=env)
         output = result.stdout.decode("utf8", "replace")
         assert (result.returncode != 0) == fails, (command, result.returncode, output)
         return output
@@ -91,6 +126,8 @@ def main():
             library = work / (target + ".a")
             xl("build", ROOT / "test/cross/library.xl", *opts, "--static", "-o", library)
             assert library.read_bytes().startswith(b"!<arch>\n")
+            if target == NATIVE and args.many_objects:
+                check_many_objects(xl, work, opts)
             if args.graphics:
                 graphics = ROOT / "test/cross/graphics.xl"
                 xl("check", graphics, *opts)

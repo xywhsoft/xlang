@@ -5,7 +5,7 @@ typedef struct XLClangJob {
     const XL6_ClangOptions *cfg;
     XL6_CompileUnit *unit;
     const XL_StringList *extra;
-    char *dir, *internal, *runtime, *publicHeaders, *runtimeHeaders, *libraryDir;
+    char *dir, *internal, *runtime, *publicHeaders, *runtimeHeaders, *libraryDir, *objectResponse;
     char triple[96], sysroot[4096];
     XL_StringList objects, namedLibs;
     const char **args;
@@ -15,9 +15,9 @@ typedef struct XLClangJob {
     unsigned char compilerHash[32];
 } XLClangJob;
 
-static int xlClangArg(XLClangJob *job, const char* value)
+static int xlClangPush(XLClangJob *job, const char* value)
 {
-    if (!value || *value=='@' || job->count>=65536) return 0;
+    if (job->count>=65536) return 0;
     if (job->count>=job->capacity) {
         size_t cap=job->capacity?job->capacity*2:128;
         const char** args=xrtRealloc(job->args,cap*sizeof(*args));
@@ -27,6 +27,11 @@ static int xlClangArg(XLClangJob *job, const char* value)
     }
     job->args[job->count++]=value;
     return 1;
+}
+
+static int xlClangArg(XLClangJob *job, const char* value)
+{
+    return value && *value!='@' && xlClangPush(job,value);
 }
 
 static int xlClangRun(XLClangJob* job, const char* program, const char* output)
@@ -212,6 +217,37 @@ static int xlClangLinkLibrary(XLClangJob* job,const char* lib)
     return xlClangArg(job,lib);
 }
 
+/* On Windows a large project can exhaust the process command line just
+ * by repeating the absolute temporary directory. Only private unitN.o
+ * paths go in this response file, never package or user supplied flags. */
+static int xlClangObjectArgs(XLClangJob* job)
+{
+#ifdef _WIN32
+    size_t length=0;
+    for (size_t i=0;i<job->objects.count;i++) length+=strlen(job->objects.items[i])+3;
+    if (length>16384) {
+        char* path=xrtPathJoin(job->dir,"objects.rsp");
+        if (!path) return 0;
+        xstrbuf lines={0};
+        int ok=1;
+        for (size_t n=0;ok && n<job->objects.count;n++) {
+            const char* obj=job->objects.items[n];
+            ok=!strpbrk(obj,"\"\r\n") && xrtStrBufAppendFormat(&lines,"\"%s\"\n",obj);
+        }
+        /* Use the same spelling for GNU and Windows response parsers. */
+        for (size_t n=0;n<lines.Size;n++) if (lines.Data[n]=='\\') lines.Data[n]='/';
+        if (ok) ok=xrtFileWriteAll(path,(xbytesview){(const unsigned char*)lines.Data,lines.Size});
+        xrtStrBufFree(&lines);
+        if (ok) job->objectResponse=xrtStrConcat(xrtStrView("@"),xrtStrView(path));
+        if (!ok || !job->objectResponse) xlSetError2(job->ctx,"cannot write Clang object list",path);
+        xrtFree(path);
+        return ok && job->objectResponse && xlClangPush(job,job->objectResponse);
+    }
+#endif
+    for (size_t i=0;i<job->objects.count;i++) XC_ARG(job->objects.items[i]);
+    return 1;
+}
+
 static int xlClangLinkArgs(XLClangJob* job,const char* output)
 {
     if (!xlClangBase(job)) return 0;
@@ -226,7 +262,7 @@ static int xlClangLinkArgs(XLClangJob* job,const char* output)
         if (job->cfg->activity) XC_ARG("-Wl,-soname,libmain.so");
         if (job->xgeActivity) XC_ARG("-Wl,-u,ANativeActivity_onCreate");
     }
-    for (size_t i=0;i<job->objects.count;i++) XC_ARG(job->objects.items[i]);
+    if (!xlClangObjectArgs(job)) return 0;
     if (job->cfg->target!=XL6_TARGET_WIN) {
         job->libraryDir=xrtDirTemp(job->dir,"libs-",NULL);
         if (!job->libraryDir) return 0;
@@ -266,8 +302,7 @@ static int xlClangArchive(XLClangJob* job,const char* output)
     char* ar=directory?xrtPathJoin(directory,tool):NULL;
     job->count=0;
     int ok=ar && xlClangArg(job,"rcs") && xlClangArg(job,output);
-    for (size_t i=0;ok && i<job->objects.count;i++)
-        ok=xlClangArg(job,job->objects.items[i]);
+    if (ok) ok=xlClangObjectArgs(job);
     if (ok) ok=xlClangRun(job,ar,output);
     xrtFree(ar);xrtFree(directory);
     return ok;
@@ -389,7 +424,7 @@ done:
     for (size_t i=0;i<j.objects.count;i++) xrtFree(j.objects.items[i]);
     xrtFree(j.objects.items);xrtFree(j.args);
     xlStringListFree(&j.namedLibs);
-    xrtFree(j.libraryDir);
+    xrtFree(j.libraryDir);xrtFree(j.objectResponse);
     xrtFree(product);xrtFree(header);xrtFree(implementation);
     xrtFree(j.internal);xrtFree(j.runtime);xrtFree(j.publicHeaders);xrtFree(j.runtimeHeaders);
     if (j.dir) { xrtDirRemoveAll(j.dir); xrtFree(j.dir); }

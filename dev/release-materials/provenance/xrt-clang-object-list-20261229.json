@@ -1,0 +1,103 @@
+{
+  "scope": "Windows host, bundled Clang and llvm-ar using a private object response file; 901 trial SDK with a separately rebuilt compiler",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "trial": "xrt-stage901-sync-20261229.json",
+  "control": "xrt-clang901-static-20261229.json",
+  "toolchain": {
+    "xl.exe": "b0dc077a50db8e9a355411d8119066cf6d19ce4ed8f0450f927780318f57bba0",
+    "xlc.dll": "7124ccfccd1ce3f4ddeee90ed4cfed816590925dc07435ec516b8b766a955217",
+    "xl.dll": "a5233bc11e29084d28cf706326efef66ce97eeb647b37fa0187fc30b8502ce34",
+    "include/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "include/xl_foreign_net.h": "1ff787155ea247b70cb5f2e80debcd38adfdb30db3268a7337b64b06a92db173",
+    "include/xl_foreign_error.h": "90433b28a7f627e32868f850560acbf8e1bac400e75344f25cc1ea856ae27690"
+  },
+  "program": "test/cases/xlir_extlib_xrt25_imports.xl",
+  "build": {
+    "sha256": {
+      "client.exe": "ccf4ab7f6f5190c90cd629cf6bee45f8ed81d5f977c102345d44b9c12f6a3c9b",
+      "plan.json": "7d5b374c2e598a0ea533acb97218cbad5cafeb25f3f62c4fa3abf8ea1eeb6184",
+      "inputs.json": "8b2cb76bd225fe4a0b2694ee5ecf9c2581fd773e18d179387cdcae618bd55047",
+      "command.json": "282829694602a866202a5a654adab464d0b8b841e19f8f30c61155e96be1f945"
+    },
+    "imports": [
+      "iphlpapi.dll",
+      "kernel32.dll",
+      "msvcrt.dll",
+      "shell32.dll",
+      "ws2_32.dll"
+    ],
+    "outputs": [
+      "xrt import check",
+      "xrt import check",
+      "xrt import check",
+      "xrt import check",
+      "xrt import check"
+    ],
+    "packages": 25,
+    "archives": 24,
+    "sdk": "0abf5da0e4676fb57c2dbc9458ed72a0ad34b2afab7dc4ca7a02a2c6a1bf562d",
+    "extensions": "3869258761b81cf5f1ae685cde69bd91c3de03c413251273edcd1fd5514b580c"
+  },
+  "compilerSha256": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef",
+  "cSources": 145,
+  "reportedFiles": {
+    ".xl": 208,
+    ".json": 49
+  },
+  "longCommandControl": {
+    "clang": {
+      "length": 44779,
+      "error": 206,
+      "objects": 330,
+      "toolchain": "d5962dc3301294b177963416c23f1987c5ddb2c3e88ce0a5bddb6bd98961e4ef"
+    },
+    "ar": {
+      "length": 44640,
+      "error": 206,
+      "objects": 330,
+      "toolchain": "46b63fc747e8499c526aa0c3461a6185fb20a70787c8da4fd4ae40f4234c7b1c"
+    }
+  },
+  "thresholdBytes": 16384,
+  "regression": {
+    "command": "tools/check_cross.py --xl <isolated-sdk>/xl.exe --bundled --target win_x64 --many-objects --quick",
+    "generatedSources": 240,
+    "output": 240,
+    "archiveMember": "unit240.o",
+    "workDirRemoved": true
+  },
+  "notes": [
+    "A direct argument list with 330 object paths failed with Windows 206 for both tools. Response files succeeded.",
+    "Only xlc.dll changed from the isolated SDK in the previous static build. The trial ZIP, release and XRT sources were not changed. Toolchain files were staged separately.",
+    "The 25-package project links 24 native archives. XACME is resident. This test covers static builds only."
+  ],
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "trial746/stage/report.json": "a5eee5568966459acec0cb06173b1813ef437ac5a69d53e8d1bedbf255946e6e",
+    "trial746/sdk.json": "3e7eb2a3eaadddc8a83fcb13ef9544aa715e396c32e5ca913637049de0295be8",
+    "trial746/src/test/cases/xlir_extlib_xrt25_imports.xl": "6c51e62f83630ff916f5a532cacf04e64ea533589d668596b9726555bd4ad92b",
+    "length760/joined1/proof.json": "fe6687cd1b7ca51a339bbcb59a24530ef0e782c0b28e35a8f79c24d3f550953d",
+    "length760/joined1/command.json": "282829694602a866202a5a654adab464d0b8b841e19f8f30c61155e96be1f945",
+    "length760/joined1/client.exe": "ccf4ab7f6f5190c90cd629cf6bee45f8ed81d5f977c102345d44b9c12f6a3c9b",
+    "length760/joined1/plan.json": "7d5b374c2e598a0ea533acb97218cbad5cafeb25f3f62c4fa3abf8ea1eeb6184",
+    "length760/joined1/inputs.json": "8b2cb76bd225fe4a0b2694ee5ecf9c2581fd773e18d179387cdcae618bd55047",
+    "length760/joined1/build.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "length760/build.py": "d33408819eebfd5f4b3dabbebb5f5d6a82f52185396b3ae5fd6ec54a03d0fac5",
+    "length760/try1.log": "7cc3863fa19ba774d80fcf160593e9d495b240e37f69a913792fe9d71aca6b3a",
+    "length760/try1/header.log": "2ef875c1dba9ea4a21beb96d9885443abd5b9df0adfca5f0345cafefe20834ae",
+    "length760/try1/proof.json": "2ceab1985d47332156f85e5b371c209eca98b2cea17469dcf8e6dfc685ee69ae",
+    "length760/cross.py": "64a1be6bc9e772153f990680a1945008918db811c8a0a905dabe3a0bc3732b76",
+    "length760/cross1.log": "21464952c9805c84746645c48946a784fa925822959e095cc492c03c2aeebda9",
+    "length760/cross1/log.txt": "b70753a5381e812440e5c679985bb26184530d117c1bb80a08cf6d09b6b51fc7",
+    "length760/cross1/proof.json": "fe7a7bc013abd52f5b464f5f2ca6a4fd85f8e5eb406cd60100fa095dfda31f5f",
+    "length760/join.py": "42f0692cd03fa2801b4cb8ef8e53f898f2c60587922a7b13b2de14658a087f89",
+    "length760/joined1.log": "d465c406b741aa7e615443d360ebd584f7f4092e29a27fe4b36e67acddd12911",
+    "length760/long.py": "eaee5e8525e630aff30b9b49832ad8cdf2d3b4d5ce80947b367efbc3ecc11997",
+    "length760/long1.log": "73130143fa301af7444267a2cb6c2a1a65a27e32b601cd198d9b46dfbbf5797a",
+    "length760/long1/proof.json": "237ff14a9e5d2b8dd92188e30cdf0c68fd4589c8f941c50f1f06397ed18c92c6"
+  },
+  "sourceSha256": {
+    "src/api/xl_clang.inc": "739e67246a9fe31d7dd59692eb3505039e2b23d03a5a6f192a2863f84bf03f35",
+    "tools/check_cross.py": "f35d48992b5f60b0ddb171f2619f2e2084bf3de358d9a19d9aec0620b26c3ccc"
+  }
+}
