@@ -1,0 +1,110 @@
+import libsndfile
+
+func sample() as bytes
+    auto dst = libsndfile.Writer(48000, 2, "wav")
+    dst.setTag("title", "双声道")
+    assert dst.writeSamples([0.25, -0.5, 0.5, -0.25]) == 2
+    assert dst.writePcm16(b"\x00\x80\xff\x7f") == 1
+    return dst.finish()
+end
+
+auto reader = libsndfile.Reader(sample())
+assert reader.rate() == 48000 and reader.channels() == 2
+assert reader.frames() == 3 and reader.nativeFormat() == 0x010002
+assert reader.tag("title") == "双声道" and reader.seekable()
+assert reader.seek(-1, 2) == 2
+bytes tail = reader.readPcm16(5)
+assert tail == b"\x00\x80\xff\x7f"
+assert reader.tell() == 3 and reader.readPcm16(5) == b""
+assert reader.seek(-3, 1) == 0
+auto row = reader.readSamples(1)
+assert row.length == 2 and math.abs(row[0] - 0.25) < 0.00005 and math.abs(row[1] + 0.5) < 0.00005
+try
+    reader.seek(9223372036854775807, 1)
+    assert false
+catch ValueError caught
+end
+assert reader.tell() == 1
+reader.close()
+reader.close()
+assert tail == b"\x00\x80\xff\x7f"
+
+bytes raw = b"\x01\x00\x02\x00\x03\x00"
+auto dst = libsndfile.Writer(8000, 1, "raw", "PCM_16", 6)
+assert dst.writePcm16(raw) == 3
+try
+    dst.close()
+    assert false
+catch ValueError caught
+end
+assert dst.finish() == raw
+dst.abort()
+try
+    dst.finish()
+    assert false
+catch RuntimeError caught
+end
+auto plain = libsndfile.Reader(raw, 8000, 1, "PCM_16")
+assert plain.frames() == 3 and plain.readPcm16(3) == raw
+plain.close()
+auto cancelled = libsndfile.Writer(48000, 1, "wav")
+cancelled.abort()
+try
+    cancelled.finish()
+    assert false
+catch RuntimeError caught
+end
+try
+    libsndfile.Reader(b"")
+    assert false
+catch ValueError caught
+end
+try
+    libsndfile.Reader(b"RIFF")
+    assert false
+catch RuntimeError caught
+end
+try
+    libsndfile.Reader(raw, 0, 2, "PCM_16")
+    assert false
+catch ValueError caught
+end
+array<int> invalid = [-1, 0, 536870913, 4294967328]
+for n in invalid
+    try
+        libsndfile.Writer(8000, 1, "wav", "PCM_16", n)
+        assert false
+    catch ValueError caught
+    end
+end
+
+// Overflow during a write must poison this stream. No partial bytes may escape.
+auto limited = libsndfile.Writer(8000, 1, "raw", "PCM_16", 5)
+try
+    limited.writePcm16(raw)
+    assert false
+catch RuntimeError caught
+end
+try
+    limited.finish()
+    assert false
+catch RuntimeError caught
+end
+limited.abort()
+
+// FLAC buffers a short block until finalization. Determine its exact size first.
+auto reference = libsndfile.Writer(48000, 1, "flac")
+bytes silence = string.bytes(string.repeat("\0", 1024))
+assert reference.writePcm16(silence) == 512
+int exact = reference.finish().length
+auto fitting = libsndfile.Writer(48000, 1, "flac", "PCM_16", exact)
+assert fitting.writePcm16(silence) == 512
+assert fitting.finish().length == exact
+auto short = libsndfile.Writer(48000, 1, "flac", "PCM_16", exact - 1)
+assert short.writePcm16(silence) == 512
+try
+    short.finish()
+    assert false
+catch RuntimeError caught
+end
+short.abort()

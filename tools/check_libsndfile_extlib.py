@@ -67,7 +67,7 @@ def build(work, cc, fetch):
     command([cc, *flags, BINDING / "native/binding.c", *link, "-lm", "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "libsndfile", "version": "2.0.0", "format": "xlang-package-1",
+        "name": "libsndfile", "version": "2.1.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/libsndfile.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [*dependencies, spec], "dependencies": [],
@@ -138,10 +138,19 @@ def compare(ffmpeg, case, signal, mode):
     for extension in ("wav", *CODECS):
         decoded = f"{mode}-check-{extension}.wav"
         transcode(ffmpeg, case, f"{mode}-out.{extension}", decoded, "pcm_s16le")
+        mem_decoded = f"{mode}-mem-check-{extension}.wav"
+        transcode(ffmpeg, case, f"{mode}-mem-out.{extension}", mem_decoded, "pcm_s16le")
         result[extension] = {
             "write": check_wav(case / decoded, signal, extension in LOSSY),
             "read": check_wav(case / f"{mode}-from-{extension}.wav", signal, extension in LOSSY),
+            "memoryWrite": check_wav(case / mem_decoded, signal, extension in LOSSY),
+            "memoryRead": check_wav(case / f"{mode}-mem-from-{extension}.wav", signal, extension in LOSSY),
         }
+        for disk, memory in [(decoded, mem_decoded), (f"{mode}-from-{extension}.wav",
+                                                       f"{mode}-mem-from-{extension}.wav")]:
+            with wave.open(str(case / disk), "rb") as a, wave.open(str(case / memory), "rb") as b:
+                if a.readframes(a.getnframes()) != b.readframes(b.getnframes()):
+                    raise ValueError(f"Memory and disk PCM differ for {memory}")
     return result
 
 
@@ -184,7 +193,8 @@ def main():
         "native": tree(native), "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "builders": {name: sha(ROOT / "tools" / name)
                      for name in ("check_libsndfile_extlib.py", "check_ml_extlibs.py")},
-        "checks": ["check", "JIT", "AOT", "FFmpeg and Python wave interoperability in both directions",
+        "checks": ["check", "JIT", "AOT", "memory and disk paths return identical PCM for all eight formats",
+                   "memory size failures during writing and finalization", "FFmpeg and Python wave interoperability in both directions",
                    "PCM and float levels, metadata, seeks, invalid input and atomic output"],
     }
     if WINDOWS:

@@ -22,6 +22,8 @@ typedef struct {
     size_t capacity;
     int elements;
     int pcm;
+    unsigned char *data;
+    sf_count_t length, cursor, allocated, limit;
     char error[256];
 } Stream;
 
@@ -103,31 +105,155 @@ static SNDFILE *open_path(const char *path, int mode, SF_INFO *info) {
 #endif
 }
 
-void *xl_snd_open(const char *path, int writing, int format, int rate, int channels) {
-    if (!path || !*path) return NULL;
+// Keep the virtual file cursor in bytes, independently of the frame position.
+// The stream owns both the compressed data and the decoded sample buffer.
+enum { MEMORY_LIMIT = 512 * 1024 * 1024 };
+
+static sf_count_t memory_length(void *user) {
+    return ((Stream *)user)->length;
+}
+
+static sf_count_t memory_tell(void *user) {
+    return ((Stream *)user)->cursor;
+}
+
+static sf_count_t memory_seek(sf_count_t offset, int whence, void *user) {
+    Stream *s = user;
+    sf_count_t base;
+    switch (whence) {
+        case SEEK_SET: base = 0; break;
+        case SEEK_CUR: base = s->cursor; break;
+        case SEEK_END: base = s->length; break;
+        default: return -1;
+    }
+    // Check before adding untrusted offsets. Writers may leave a gap to
+    // backfill a header, but a seek by itself must not extend the file.
+    if (offset < -base || offset > s->limit - base) return -1;
+    s->cursor = base + offset;
+    return s->cursor;
+}
+
+static sf_count_t memory_read(void *dst, sf_count_t count, void *user) {
+    Stream *s = user;
+    if (s->failed || count <= 0 || s->cursor >= s->length) return 0;
+    if (count > s->length - s->cursor) count = s->length - s->cursor;
+    memcpy(dst, s->data + s->cursor, (size_t)count);
+    s->cursor += count;
+    return count;
+}
+
+static sf_count_t memory_write(const void *src, sf_count_t count, void *user) {
+    Stream *s = user;
+    if (!s->writing || s->failed || count <= 0) return 0;
+    if (count > s->limit - s->cursor) {
+        fail(s, "Audio output exceeds the memory limit");
+        return 0;
+    }
+    sf_count_t end = s->cursor + count;
+    if (end > s->allocated) {
+        sf_count_t capacity = s->allocated ? s->allocated * 2 : 4096;
+        if (capacity < end) capacity = end;
+        if (capacity > s->limit) capacity = s->limit;
+        unsigned char *next = realloc(s->data, (size_t)capacity);
+        if (!next) {
+            fail(s, "Cannot grow audio output");
+            return 0;
+        }
+        s->allocated = capacity;
+        s->data = next;
+    }
+    if (s->cursor > s->length)
+        memset(s->data + s->length, 0, (size_t)(s->cursor - s->length));
+    memcpy(s->data + s->cursor, src, (size_t)count);
+    s->cursor = end;
+    if (s->length < end) s->length = end;
+    return count;
+}
+
+static SF_VIRTUAL_IO memory_io = {
+    memory_length, memory_seek, memory_read, memory_write, memory_tell
+};
+
+static Stream *new_stream(int writing, int format, int rate, int channels) {
     Stream *s = calloc(1, sizeof(*s));
     if (!s) return NULL;
     s->writing = writing;
     s->info.format = format;
     s->info.samplerate = rate;
     s->info.channels = channels;
-    s->file = open_path(path, writing ? SFM_WRITE : SFM_READ, &s->info);
+    return s;
+}
+
+static Stream *start_stream(Stream *s, const char *path) {
+    int mode = s->writing ? SFM_WRITE : SFM_READ;
+    s->file = path ? open_path(path, mode, &s->info)
+                   : sf_open_virtual(&memory_io, mode, &s->info, s);
     if (!s->file) fail(s, sf_strerror(NULL));
     else if (s->info.channels < 1 || s->info.samplerate < 1 || s->info.frames < 0)
         fail(s, "Invalid audio stream parameters");
-    else if (writing) {
+    else if (s->writing) {
         sf_command(s->file, SFC_SET_CLIPPING, NULL, SF_TRUE);
         sf_command(s->file, SFC_SET_SCALE_INT_FLOAT_WRITE, NULL, SF_TRUE);
     }
     return s;
 }
 
+void *xl_snd_open(const char *path, int writing, int format, int rate, int channels) {
+    if (!path || !*path) return NULL;
+    Stream *s = new_stream(writing, format, rate, channels);
+    return s ? start_stream(s, path) : NULL;
+}
+
+void *xl_snd_input(const char *data, size_t size, int format, int rate, int channels) {
+    if (!data || !size || size > MEMORY_LIMIT) return NULL;
+    Stream *s = new_stream(0, format, rate, channels);
+    if (!s) return NULL;
+    s->data = malloc(size);
+    if (!s->data) {
+        free(s);
+        return NULL;
+    }
+    memcpy(s->data, data, size);
+    s->length = s->limit = (sf_count_t)size;
+    return start_stream(s, NULL);
+}
+
+void *xl_snd_output(int format, int rate, int channels, int limit) {
+    if (limit <= 0 || limit > MEMORY_LIMIT) return NULL;
+    Stream *s = new_stream(1, format, rate, channels);
+    if (!s) return NULL;
+    s->limit = limit;
+    return start_stream(s, NULL);
+}
+
+// Finalization may write headers or flush a delayed encoder. Never expose
+// partially written bytes, including when an error occurs only in sf_close.
+int xl_snd_finish(void *handle) {
+    Stream *s = handle;
+    if (!s || !s->file || !s->writing || !s->limit) return 0;
+    int result = sf_close(s->file);
+    s->file = NULL;
+    if (result != 0) fail(s, "Cannot finish audio stream");
+    return !s->failed;
+}
+
+xbytesview xl_snd_bytes(void *handle) {
+    Stream *s = handle;
+    xbytesview result = {NULL, 0};
+    if (s && s->writing && s->limit && !s->file && !s->failed) {
+        result.Data = s->data;
+        result.Size = (size_t)s->length;
+    }
+    return result;
+}
+
 int xl_snd_close(void *handle) {
     Stream *s = handle;
     if (!s) return 1;
-    int ok = !s->failed;
-    if (s->file && sf_close(s->file) != 0) ok = 0;
+    int result = s->file ? sf_close(s->file) : 0;
+    int ok = !s->failed && result == 0;
     free(s->buffer);
+    free(s->data);
     free(s);
     return ok;
 }
@@ -239,7 +365,7 @@ double xl_snd_sample(void *handle, int index) {
 }
 
 static int written(Stream *s, sf_count_t n, int frames) {
-    if (n != frames || sf_error(s->file)) return fail(s, "Audio write failed or incomplete");
+    if (s->failed || n != frames || sf_error(s->file)) return fail(s, "Audio write failed or incomplete");
     s->position += n;
     return frames;
 }

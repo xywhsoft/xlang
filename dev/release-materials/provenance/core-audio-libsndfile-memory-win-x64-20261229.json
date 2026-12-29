@@ -1,0 +1,460 @@
+{
+  "name": "libsndfile",
+  "platform": "win_x64",
+  "upstreamVersion": "1.2.2",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "ffmpeg": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+  "ffmpegSha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+  "tests": [
+    {
+      "source": "extlib_libsndfile.xl",
+      "sha256": "e2111fe2fe6822b9aab25760eeed1de63f0b6207771ecbabea714621707069d0"
+    },
+    {
+      "source": "blocks.xl",
+      "sha256": "26d53a7572859160669952fff2fcfaf25ff6cc8b26f01f4c100c98cac5285f49"
+    },
+    {
+      "source": "memory.xl",
+      "sha256": "a6ceaa616afc80dc948a286fb0ab306e003eafcdf934335dde7bd316d7a42a36"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "08540ba5fd15dc5604fd895005a2af53a1f08da0f34c944f632d38122c0b6464"
+    },
+    {
+      "source": "exchange.xl",
+      "sha256": "4d2524a0f4d13da732f53e79043ade0f562a26cc74451957fb5dda3f64023140"
+    },
+    {
+      "source": "formats.xl",
+      "sha256": "2e7733a82deacb1ee2e076073dba83cfbad8f8e94c906f0f28334ceeab4e7783"
+    },
+    {
+      "source": "stream.xl",
+      "sha256": "0b97b92a949d28c28a93ba99f0c1ec0d259033fb2ac4318a1b9b728e29cb06bd"
+    },
+    {
+      "source": "virtual_io.xl",
+      "sha256": "4646ddaf49e20a2dde35578bf7bcc3b4d54e57883ad4b09a15eff536f607b263"
+    },
+    {
+      "source": "01_identify_format_from_extension.xl",
+      "sha256": "f6361d54634944e3fc26d2020ec05f6c58fdb5fdaf1842656261c34bc6e490eb"
+    },
+    {
+      "source": "02_split_container_and_sample_format.xl",
+      "sha256": "bd1ab6b83bb410f437ff6d7b34acb277026a39b13fce2f53f83efb75effdb91d"
+    }
+  ],
+  "sources": {
+    "examples/blocks.xl": "26d53a7572859160669952fff2fcfaf25ff6cc8b26f01f4c100c98cac5285f49",
+    "examples/memory.xl": "a6ceaa616afc80dc948a286fb0ab306e003eafcdf934335dde7bd316d7a42a36",
+    "include/xl_sndfile.h": "27071826807fcdaee9b91b6a25aefa2861af331c840c0c55fbada1ba7c7db292",
+    "native/binding.c": "32fadcea89990ab530efed3f2fdd71a2703c14dbf2c89abd01cba4c9b05ddfc7",
+    "README.md": "beedb158927e8d064155b7159e8ad3a1478af850246fa697c2204725d72e1bc8",
+    "src/libsndfile.xl": "29f2476e5c3054ee91a48bb6c5c9345d56747eb25a0f88975c3724306558db46",
+    "test/errors.xl": "08540ba5fd15dc5604fd895005a2af53a1f08da0f34c944f632d38122c0b6464",
+    "test/exchange.xl": "4d2524a0f4d13da732f53e79043ade0f562a26cc74451957fb5dda3f64023140",
+    "test/formats.xl": "2e7733a82deacb1ee2e076073dba83cfbad8f8e94c906f0f28334ceeab4e7783",
+    "test/stream.xl": "0b97b92a949d28c28a93ba99f0c1ec0d259033fb2ac4318a1b9b728e29cb06bd",
+    "test/virtual_io.xl": "4646ddaf49e20a2dde35578bf7bcc3b4d54e57883ad4b09a15eff536f607b263"
+  },
+  "reference": {
+    "jit": {
+      "wav": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "flac": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "aiff": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "au": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "caf": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "ogg": {
+        "write": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            39.286,
+            36.24
+          ]
+        },
+        "read": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.833,
+            33.141
+          ]
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            39.286,
+            36.24
+          ]
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.833,
+            33.141
+          ]
+        }
+      },
+      "opus": {
+        "write": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            22.89,
+            23.338
+          ]
+        },
+        "read": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.232,
+            40.556
+          ]
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            22.89,
+            23.338
+          ]
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.232,
+            40.556
+          ]
+        }
+      },
+      "mp3": {
+        "write": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            41.037,
+            41.211
+          ]
+        },
+        "read": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            26.015,
+            26.019
+          ]
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            41.037,
+            41.211
+          ]
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            26.015,
+            26.019
+          ]
+        }
+      }
+    },
+    "aot": {
+      "wav": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "flac": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "aiff": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "au": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "caf": {
+        "write": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "read": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "pcmIdentical": true
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "pcmIdentical": true
+        }
+      },
+      "ogg": {
+        "write": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            39.286,
+            36.24
+          ]
+        },
+        "read": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.833,
+            33.141
+          ]
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            39.286,
+            36.24
+          ]
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.833,
+            33.141
+          ]
+        }
+      },
+      "opus": {
+        "write": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            22.89,
+            23.338
+          ]
+        },
+        "read": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.232,
+            40.556
+          ]
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            22.89,
+            23.338
+          ]
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            38.232,
+            40.556
+          ]
+        }
+      },
+      "mp3": {
+        "write": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            41.037,
+            41.211
+          ]
+        },
+        "read": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            26.015,
+            26.019
+          ]
+        },
+        "memoryWrite": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            41.037,
+            41.211
+          ]
+        },
+        "memoryRead": {
+          "frames": 48000,
+          "signalToNoiseDb": [
+            26.015,
+            26.019
+          ]
+        }
+      }
+    }
+  },
+  "installed": false,
+  "native": {
+    "sndfile.dll": "4e3bd2de8e1485110eaebef8e1239471f73d608773831c323bf528e05645655e",
+    "xlang_libsndfile.dll": "f3a6b57b9e29b3f6055e64544807cdd76539f9420c301bf4e03a72f62f760796"
+  },
+  "archive": "D:/xlang-dev-materials/core-extlibs/libsndfile-win_x64-bhu_m_qd/libsndfile-win_x64.zip",
+  "archiveSha256": "57113857a8ad64f90c1545ec266e8f73b0eb2d878efc97a318c3a1aebbab95bc",
+  "builders": {
+    "check_libsndfile_extlib.py": "d21a9c107adc29860f3329421288b027ca878a49000d29c54e69772d4a6ed418",
+    "check_ml_extlibs.py": "2c970e0dd0bdba65c3f7f2d7d29ed61991b841fb597b94a58591aed428b89f2d"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "memory and disk paths return identical PCM for all eight formats",
+    "memory size failures during writing and finalization",
+    "FFmpeg and Python wave interoperability in both directions",
+    "PCM and float levels, metadata, seeks, invalid input and atomic output",
+    "byte-identical rebuild in another directory"
+  ],
+  "upstreamSha256": "2173935c0c1ed13cf627951d34483f9d405ead2eb473190461c42ba220643a3f",
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/libsndfile-win_x64-repeat-ou5sq576/libsndfile-win_x64.zip",
+    "archiveSha256": "57113857a8ad64f90c1545ec266e8f73b0eb2d878efc97a318c3a1aebbab95bc"
+  }
+}

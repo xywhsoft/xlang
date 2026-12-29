@@ -1,5 +1,9 @@
 extern "xl_snd_format" @no_raise func _format(string container, string encoding, c_int rate, c_int channels) as c_int
 extern "xl_snd_open" @no_raise func _open(string filename, c_int writing, c_int format, c_int rate, c_int channels) as point
+extern "xl_snd_input" @header("xl_sndfile.h") @no_raise @c_span(0,"const char*","size_t") func _input(bytes data, c_int format, c_int rate, c_int channels) as point
+extern "xl_snd_output" @no_raise func _output(c_int format, c_int rate, c_int channels, c_int limit) as point
+extern "xl_snd_finish" @no_raise func _finish(point handle) as c_int
+extern "xl_snd_bytes" @header("xl_sndfile.h") @no_raise @c_result("bytes_view") func _bytes(point handle) as bytes
 extern "xl_snd_close" @no_raise func _close(point handle) as c_int
 extern "xl_snd_value" @no_raise func _value(point handle, c_int key) as c_longlong
 extern "xl_snd_text" @header("xl_sndfile.h") @no_raise @c_result("text_view") func _text(point handle, c_int key) as string
@@ -60,8 +64,7 @@ export func isSupported(string container, string encoding, int rate, int channel
     return formatCode(container, encoding, rate, channels) != 0
 end
 
-func openStream(string filename, int writing, int format, int rate, int channels) as point
-    point handle = _open(filename, c_int(writing), c_int(format), c_int(rate), c_int(channels))
+func opened(point handle) as point
     if handle == null then throw RuntimeError "Cannot allocate audio stream" end
     if int(_value(handle, c_int(0))) < 0
         try
@@ -71,6 +74,17 @@ func openStream(string filename, int writing, int format, int rate, int channels
         end
     end
     return handle
+end
+
+func openStream(string filename, int writing, int format, int rate, int channels) as point
+    return opened(_open(filename, c_int(writing), c_int(format), c_int(rate), c_int(channels)))
+end
+
+func inputFormat(int rawRate, int rawChannels, string rawEncoding) as int
+    if rawRate == 0 and rawChannels == 0 and rawEncoding == "" then return 0 end
+    int format = formatCode("raw", rawEncoding, rawRate, rawChannels)
+    if format == 0 then throw ValueError "Invalid raw audio format" end
+    return format
 end
 
 func checked(point handle) as point
@@ -84,12 +98,14 @@ export class Reader
 
     create(string filename, int rawRate = 0, int rawChannels = 0, string rawEncoding = "")
         validPath(filename)
-        int format = 0
-        if rawRate != 0 or rawChannels != 0 or rawEncoding != ""
-            format = formatCode("raw", rawEncoding, rawRate, rawChannels)
-            if format == 0 then throw ValueError "Invalid raw audio format" end
-        end
+        int format = inputFormat(rawRate, rawChannels, rawEncoding)
         self.handle = openStream(path.abs(filename), 0, format, rawRate, rawChannels)
+    end
+
+    create(bytes data, int rawRate = 0, int rawChannels = 0, string rawEncoding = "")
+        if data.length == 0 or data.length > 536870912 then throw ValueError "Invalid audio input length" end
+        int format = inputFormat(rawRate, rawChannels, rawEncoding)
+        self.handle = opened(_input(data, c_int(format), c_int(rawRate), c_int(rawChannels)))
     end
 
     destroy()
@@ -198,6 +214,13 @@ export class Writer
         end
     end
 
+    create(int rate, int channels, string container, string encoding = "", int maxBytes = 67108864)
+        if maxBytes < 1 or maxBytes > 536870912 then throw ValueError "Invalid audio memory limit" end
+        int format = formatCode(container, encoding, rate, channels)
+        if format == 0 then throw ValueError "Unsupported audio format or channel layout" end
+        self.handle = opened(_output(c_int(format), c_int(rate), c_int(channels), c_int(maxBytes)))
+    end
+
     destroy()
         self.abort()
     end
@@ -212,9 +235,24 @@ export class Writer
         end
     end
 
+    // Finish the encoder before copying the in-memory container into xlang.
+    func finish() as bytes
+        if self.target != "" then throw ValueError "Use close for a file writer" end
+        if self.handle == null then throw RuntimeError "Audio stream is closed" end
+        point old = self.handle
+        self.handle = null
+        try
+            if int(_finish(old)) == 0 then throw RuntimeError _text(old, c_int(0)) end
+            return _bytes(old)
+        finally
+            _close(old)
+        end
+    end
+
     // Publish only after libsndfile has finished the container header.
     func close()
         if self.handle == null then return end
+        if self.target == "" then throw ValueError "Use finish or abort for a memory writer" end
         point old = self.handle
         self.handle = null
         try

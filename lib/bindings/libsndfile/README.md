@@ -1,4 +1,4 @@
-# libsndfile 2.0.0
+# libsndfile 2.1.0
 
 使用 [libsndfile 1.2.2](https://github.com/libsndfile/libsndfile/releases/tag/1.2.2) 分块读写音频文件。支持按帧定位、查询采样参数、读写常用标签，以及交错 PCM16LE 与浮点采样之间的转换。
 
@@ -28,6 +28,27 @@ end
 ```
 
 一帧包含每声道各一个采样。立体声的顺序是左、右、左、右。1 帧立体声 PCM16LE 占 4 字节。若需保留 24 位 PCM 或浮点精度，用 `readSamples` 和 `writeSamples`，并显式选择目标编码。库不会自动重采样或混音。
+
+## 在内存中读写
+
+从网络或资源包得到完整文件时可直接传入字节串。下面将五个采样帧写成 FLAC，再从内存解码。见[可运行示例](examples/memory.xl)。
+
+```xlang
+import libsndfile
+
+bytes pcm = b"\x00\x80\x00\xc0\x00\x00\x00\x40\xff\x7f"
+auto output = libsndfile.Writer(16000, 1, "flac")
+assert output.writePcm16(pcm) == 5
+bytes encoded = output.finish()
+auto input = libsndfile.Reader(encoded)
+assert input.readPcm16(5) == pcm
+input.close()
+```
+
+- `Reader(data, rawRate = 0, rawChannels = 0, rawEncoding = "")` 接受非空 bytes。按内容识别有头文件。无头数据需指定采样率和声道数，如 `Reader(pcm, 16000, 1, "PCM_16")`。打开时复制输入，后续可分块读取和按帧定位。
+- `Writer(rate, channels, container, encoding = "", maxBytes = 67108864)` 用容器名指定目标。可设置标签并分多次写入。成功后调用 **`finish()`**，它会刷新编码器、补齐头部、返回完整文件的 bytes 并释放写入器。取消用 `abort()`。文件写入器仍用 `close()` 保存。用错结束方法抛出 ValueError，仍可改用正确方法。
+- 内存输入上限为 512 MiB，内存输出默认限 64 MiB，可选 1 字节至 512 MiB，按需分配。限制针对编码文件长度，另需解码缓冲区和返回值副本所占的内存。超过容量可能在打开、写入或最后刷新时报 RuntimeError，不返回半个文件。较大的文件适合用路径接口分块读写。
+- 这里使用 [libsndfile 的虚拟文件接口](https://libsndfile.github.io/libsndfile/api.html#open_virtual)，需要完整可定位的数据。处理实时原始 Opus 包可使用 opus 扩展。
 
 ## 读取
 
@@ -67,4 +88,4 @@ python -B tools/check_libsndfile_extlib.py --work D:/xlang-dev-materials/core-ex
 
 Windows 使用上游发布的独立动态库，候选包带有 COPYING。部署独立程序时将 `native/sndfile.dll` 和 `native/xlang_libsndfile.dll` 一起放到 EXE 旁。JIT 试用时将脚本输出的包目录的父目录 `extlibs` 设为当前终端的 `XLANG_PACKAGE_PATH`，运行[自带数据的定位示例](examples/blocks.xl)。Linux 路径需要同版本的系统开发包和 FFmpeg，尚待实机验证。
 
-验证端使用 Python wave 和独立 FFmpeg 程序。FFmpeg 仅用于测试，留在外部目录。WAV、FLAC、AIFF、AU 和 CAF 双向转码核对完整 PCM，Ogg Vorbis、Ogg Opus 和 MP3 逐声道核对信噪比。另测中文路径、采样边界、标签、定位、异常输入、取消写入和覆盖保存。
+验证端使用 Python wave 和独立 FFmpeg 程序。FFmpeg 仅用于测试，留在外部目录。WAV、FLAC、AIFF、AU 和 CAF 双向转码核对完整 PCM，Ogg Vorbis、Ogg Opus 和 MP3 逐声道核对信噪比。另测中文路径、采样边界、标签、定位、异常输入、取消写入和覆盖保存。文件与内存两种方式分别读写同一组 8 种格式，比较解码后的 PCM。测试还覆盖内存输入副本、标记、原始数据、输出刚好放得下和最后刷新时少 1 字节的情况。

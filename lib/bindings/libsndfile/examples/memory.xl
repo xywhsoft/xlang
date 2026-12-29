@@ -1,0 +1,16 @@
+import libsndfile
+
+// Save PCM to an in-memory FLAC and reopen it without any filesystem access.
+bytes block = b"\x00\x80\x00\xc0\x00\x00\x00\x40\xff\x7f"
+auto output = libsndfile.Writer(16000, 1, "flac")
+output.setTag("title", "内存片段")
+assert output.writePcm16(block) == 5
+bytes encoded = output.finish()
+
+auto input = libsndfile.Reader(encoded)
+assert input.container() == "FLAC" and input.tag("title") == "内存片段"
+assert input.frames() == 5 and input.rate() == 16000
+assert input.readPcm16(8) == block
+assert input.seek(-1, 2) == 4
+assert input.readPcm16(1) == b"\xff\x7f"
+input.close()

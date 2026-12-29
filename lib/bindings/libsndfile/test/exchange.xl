@@ -19,6 +19,25 @@ func convert(string inputName, string outputName)
     end
 end
 
+func memoryConvert(string inputName, string outputName, string format)
+    auto input = libsndfile.Reader(file.readBytes(inputName))
+    assert input.channels() == 2 and input.rate() == 48000
+    auto output = libsndfile.Writer(48000, 2, format)
+    try
+        while true
+            bytes block = input.readPcm16(997)
+            if block.length == 0 then break end
+            assert output.writePcm16(block) * 4 == block.length
+        end
+        assert output.frames() == input.tell()
+        bytes encoded = output.finish()
+        assert encoded.length > 0 and file.writeBytes(outputName, encoded)
+    finally
+        output.abort()
+        input.close()
+    end
+end
+
 func main(...) as int
     if arg.length != 2 then throw ValueError "Specify the verifier output prefix" end
     string prefix = string(arg[1])
@@ -26,6 +45,8 @@ func main(...) as int
     for ext in extensions
         convert("reference.wav", prefix + "-out." + ext)
         convert("reference." + ext, prefix + "-from-" + ext + ".wav")
+        memoryConvert("reference.wav", prefix + "-mem-out." + ext, ext)
+        memoryConvert("reference." + ext, prefix + "-mem-from-" + ext + ".wav", "wav")
     end
     return 0
 end
