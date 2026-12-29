@@ -15,6 +15,7 @@
 			{ "id": "office-proofs", "path": "proofs.xl", "kind": "xlang" },
 			{ "id": "office-register", "path": "register.xl", "kind": "xlang" },
 			{ "id": "office-report", "path": "report.xl", "kind": "xlang" },
+			{ "id": "office-workbook", "path": "workbook.xl", "kind": "xlang" },
 			{ "id": "office-sample", "path": "sample.xl", "kind": "xlang" }
 		]
 	}

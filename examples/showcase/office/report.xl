@@ -1,4 +1,5 @@
 import "./orders.xl" as orders
+import "./workbook.xl" as workbook
 
 export class Batch
     derive value
@@ -33,6 +34,7 @@ th{color:#42605d;background:#e4ede9}td:first-child{color:#68817d}
     top += "<div class='summary'><span><strong>" + string(batch.rows.length) + "</strong> 条明细</span>"
     top += "<span><strong>" + string(batch.accepted) + "</strong> 已登记</span>"
     top += "<span><strong>" + string(batch.held) + "</strong> 待复核</span></div>"
+    if batch.held > 0 then top += "<p><a href='review.xlsx' download>下载待复核清单（Excel）</a> · 修正前三列后可单独重新核对，请将文件放在凭证所在目录。</p>" end
     if batch.issue != "" then top += "<p class='hold'>" + escape(batch.issue) + "</p>" end
     top += "<section><table><thead><tr><th>行</th><th>单号</th><th>应收</th><th>凭证</th><th>读取方式</th><th>凭证原文</th><th>回执或复核原因</th></tr></thead><tbody>"
     for row in batch.rows
@@ -62,6 +64,7 @@ export func publish(array<orders.Order> rows, string folder, string issue) as Ba
             batch.accepted += 1
         end
     end
+    if batch.held > 0 then workbook.review(path.join(folder,"review.xlsx"),rows) end
     assert file.writeTextAtomic(path.join(folder,"report.json"),json.stringify(batch,pretty=true))
     assert file.writeTextAtomic(path.join(folder,"report.html"),html(batch))
     return batch

@@ -49,6 +49,11 @@ func verify(reports.Batch result, string folder)
         refused = true
     end
     assert refused
+    auto again = orders.load(path.join(folder,"review.xlsx"))
+    assert again.length == 7 and again[0].code == "BOX-18" and again[5].code == "0012"
+    assert again[6].code == "F1" and again[6].units == ""
+    assert string.contains(file.readText(path.join(folder,"report.html")),"review.xlsx")
+    println("review workbook OK")
     println("office OK")
 end
 
