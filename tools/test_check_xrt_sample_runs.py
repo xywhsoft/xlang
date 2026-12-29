@@ -330,6 +330,48 @@ class SampleRunTests(unittest.TestCase):
         for key in ("imageSha256", "inputSha256"):
             self.assertRegex(row[key], r"^[0-9a-f]{64}$")
 
+    def test_command_scratch_is_private_even_for_retained_checkpoints(self):
+        self.staged_kit()
+        previous = []
+        inherited = self.stage / "shared"
+        inherited.mkdir()
+        marker = inherited / "keep.txt"
+        marker.write_bytes(b"keep")
+
+        def run(args, **options):
+            local = options["env"]
+            scratch = Path(local["TMPDIR"])
+            self.assertTrue(scratch.is_absolute())
+            self.assertEqual(local["TEMP"], str(scratch))
+            self.assertEqual(local["TMP"], str(scratch))
+            self.assertEqual(scratch.parent, options["cwd"].resolve())
+            self.assertTrue(all(not p.exists() for p in previous))
+            self.assertEqual(list(scratch.iterdir()), [])
+            previous.append(scratch)
+            (scratch / "object.o").write_bytes(b"temporary")
+            return self.sample_command(args, **options)
+
+        with patch.dict(os.environ, {k: str(inherited) for k in ("TEMP", "TMP", "TMPDIR")}):
+            with patch("check_xrt_sample_runs.subprocess.run", side_effect=run):
+                self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=False))
+            self.assertEqual(os.environ["TEMP"], str(inherited))
+        self.assertEqual(len(previous), 3)
+        self.assertTrue(all(not p.exists() for p in previous))
+        self.assertEqual(marker.read_bytes(), b"keep")
+        self.assertTrue((self.out / "xwork/passed.json").is_file())
+
+    def test_command_timeout_removes_scratch_even_with_checkpoints(self):
+        def fail(args, **options):
+            scratch = Path(options["env"]["TMP"])
+            self.assertEqual(scratch.parent, options["cwd"].resolve())
+            (scratch / "partial.o").write_bytes(b"incomplete")
+            raise subprocess.TimeoutExpired(args, 240)
+
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=fail):
+            self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=False))
+        self.assertEqual(list((self.out / "xwork").iterdir()), [])
+        self.assertTrue(self.lesson.is_file())
+
     def test_report_only_cleans_timeout_and_preserves_stage(self):
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=subprocess.TimeoutExpired("xl", 240)):
             self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=True))

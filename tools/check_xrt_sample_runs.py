@@ -178,7 +178,11 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
     out.mkdir(parents=True, exist_ok=False)
 
     def invoke(command, directory, run_env):
-        result = subprocess.run(command, cwd=directory, env=run_env, timeout=timeout, capture_output=True)
+        # Compiler and example subprocesses can create files outside cwd.
+        # Even a retained checkpoint only needs the explicitly named outputs.
+        with TemporaryDirectory(dir=directory.resolve(), prefix="tmp-") as scratch:
+            local = dict(run_env, TMPDIR=scratch, TMP=scratch, TEMP=scratch)
+            result = subprocess.run(command, cwd=directory, env=local, timeout=timeout, capture_output=True)
         if result.returncode:
             raise ValueError(f"exit {result.returncode}: " + (result.stdout + result.stderr).decode("utf8", "replace")[-1200:])
         return result.stdout.decode("utf8").replace("\r\n", "\n").strip()

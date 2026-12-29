@@ -1,0 +1,23 @@
+{
+  "platform": "win_x64",
+  "runner": "004ae3b8636f2c0dc12cbeb6555b7bbe72762887beb7b81d359794c6039c80c4",
+  "exampleArchiveSha256": "fbbc537e75df1442eeb13ca9f3aee45843983cada10370e87f5fab1cf679cff6",
+  "tests": 29,
+  "selected": {
+    "xacme": 9,
+    "xhttp": 1,
+    "xwork": 1
+  },
+  "resumed": 2,
+  "originalFilesUnchanged": 2010,
+  "scope": "Each JIT, build, standalone execution and account fixture command gets independent temporary storage. Reports persist. Explicit local checkpoint reuse was tested inside one temporary directory and removed after verification.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "percommand1202/trial1.log": "903dbf541716675b5db199ffb08b856f543c046b8308dfe2770a4e6526c1cf29",
+    "percommand1202/trial1/summary.json": "246f302c158ee8558b5ae4b79e5ebf284ff009feee00b22a34a7db9e7adb71b6",
+    "percommand1202/trial1/recorded.json": "a84bc390333ff5a029903d4827cb9c5dcf27a1656dc54e60a46bf11e9ce918be",
+    "percommand1202/trial1/acme/report.json": "246a698d2acce6bca91834ddd3f41130a674f562df6e6c7b2aeecf911f5ce6bc",
+    "percommand1202/trial1/resume/report.json": "a33013fe60239f66ef2f7c6ef2a930c71385865ebfcf9bda1973d53d4b834fcc",
+    "percommand1202/check.py": "2e773e040287741334c247d81f4b7742de4d29dd7823d006bf7dd7af7b59e143"
+  }
+}
