@@ -27,11 +27,25 @@ func exercise(view.Workspace scene, string work)
     string book = path.join(work,"航线笔记.md")
     assert file.writeText(book,"周六上午九点在北码头集合。带上船票和相机。")
     scene.act("add",book)
+    string route = path.join(work,"返程.txt")
+    assert file.writeText(route,"返程在东码头等候。")
+    scene.act("add",route)
     scene.query.setText("码头")
     scene.act("search")
     assert string.contains(scene.preview.getText() ?? "","九点")
     scene.act("attach")
     assert string.contains(scene.draft.getText() ?? "","航线笔记.md")
+    scene.act("later")
+    assert scene.hit.source == route and not string.contains(scene.draft.getText() ?? "","返程")
+    scene.act("attach")
+    assert string.contains(scene.draft.getText() ?? "","返程.txt")
+    scene.act("earlier")
+    assert scene.hit.source == book
+    scene.query.setText("无匹配文档")
+    scene.act("search")
+    assert scene.hit.score == 0 and (scene.preview.getText() ?? "") == ""
+    scene.query.setText("码头")
+    scene.act("search")
     assert scene.session.history.length == 0
     scene.act("connect")
     settle(scene)
@@ -60,6 +74,10 @@ func counter(bool test) as string
     if not test then
         string custom = env.get("INK_MCP_EXE") ?? ""
         if custom != "" then return path.abs(custom) end
+    end
+    if test then
+        string scratch = env.get("XL_SHOWCASE_WORK") ?? ""
+        if scratch != "" then return path.join(scratch,"assistant","counter.exe") end
     end
     string peer = path.join(path.dir(path.executable()),"counter.exe")
     if file.exists(peer) then return peer end

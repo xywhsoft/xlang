@@ -69,6 +69,10 @@ export class Workspace
     chat.Session session
     lib.Shelf shelf
     lib.Match hit = lib.Match()
+    lib.Results results = lib.Results()
+    int selectedHit = 0
+    xui.Button earlier
+    xui.Button later
     string program
     array<string> args = []
     string preferred = ""
@@ -115,6 +119,8 @@ export class Workspace
         self.notice = label(ui,root,"")
         self.add = button(ui,root,"添加")
         self.remove = button(ui,root,"移除")
+        self.earlier = button(ui,root,"上篇")
+        self.later = button(ui,root,"下篇")
         self.search = button(ui,root,"检索",1)
         self.attach = button(ui,root,"将摘录插入草稿")
         self.connect = button(ui,root,"连接工具",2)
@@ -162,7 +168,9 @@ export class Workspace
         place(self.sources,18,127,278,split-127)
         place(self.query,18,split+12,196,36)
         place(self.search,224,split+12,72,36)
-        place(self.quoteTitle,18,split+59,278,34)
+        place(self.quoteTitle,18,split+59,150,34)
+        place(self.earlier,174,split+59,58,32)
+        place(self.later,238,split+59,58,32)
         place(self.preview,18,split+98,278,h-210-split)
         place(self.attach,18,h-99,278,37)
         place(self.title,left,80,right-left-218,35)
@@ -187,10 +195,30 @@ export class Workspace
             names.push(path.name(filename))
         end
         self.sources.setItems(names)
+        self.results = lib.Results()
+        self.selectedHit = 0
         self.hit = lib.Match()
         self.preview.setText("")
         self.quoteTitle.setText("摘录预览")
         self.sync()
+    end
+
+    private func choose(int index)
+        int count = self.results.hits.length
+        if count == 0 then
+            self.hit = lib.Match()
+            self.selectedHit = 0
+            self.quoteTitle.setText("摘录预览")
+            self.preview.setText("")
+            self.info(f"没有匹配的段落   ·   跳过 {self.results.skipped} 份")
+            return
+        end
+        if index < 0 or index >= count then return end
+        self.selectedHit = index
+        self.hit = self.results.hits[index]
+        self.quoteTitle.setText(f"资料 {index+1} / {count}")
+        self.preview.setText(path.name(self.hit.source) + "\n\n" + self.hit.excerpt)
+        self.info(f"跳过 {self.results.skipped} 份   ·   " + self.hit.source)
     end
 
     private func sync()
@@ -202,6 +230,8 @@ export class Workspace
         self.stop.setEnabled(c_int(self.session.busy))
         self.yes.setVisible(c_int(waiting))
         self.no.setVisible(c_int(waiting))
+        self.earlier.setEnabled(c_int(self.selectedHit > 0))
+        self.later.setEnabled(c_int(self.selectedHit+1 < self.results.hits.length))
         self.attach.setEnabled(c_int(self.hit.score > 0))
         self.remove.setEnabled(c_int(self.shelf.catalog.paths.length > 0))
         if not waiting then
@@ -264,16 +294,12 @@ export class Workspace
                 self.refresh()
                 self.info("已从索引移除，原文件保留")
             elseif command == "search" then
-                self.hit = self.shelf.search(self.query.getText() ?? "")
-                self.preview.setText(self.hit.excerpt)
-                if self.hit.score > 0 then
-                    self.quoteTitle.setText(path.name(self.hit.source))
-                    self.info("命中   /   " + self.hit.source)
-                else
-                    self.quoteTitle.setText("摘录预览")
-                    self.info("没有匹配的段落")
-                end
-                if self.hit.skipped > 0 then self.info("跳过无法读取的文档 " + string(self.hit.skipped) + " 份",true) end
+                self.results = self.shelf.searchAll(self.query.getText() ?? "")
+                self.choose(0)
+            elseif command == "earlier" then
+                self.choose(self.selectedHit-1)
+            elseif command == "later" then
+                self.choose(self.selectedHit+1)
             elseif command == "attach" then
                 self.draft.setText((self.draft.getText() ?? "") + "\n\n" + self.hit.quote())
                 self.info("已插入摘录，请核对草稿后再发送")
@@ -344,6 +370,8 @@ export class Workspace
         end)
         self.action(self.remove,"remove")
         self.action(self.search,"search")
+        self.action(self.earlier,"earlier")
+        self.action(self.later,"later")
         self.action(self.attach,"attach")
         self.action(self.connect,"connect")
         self.action(self.reset,"reset")

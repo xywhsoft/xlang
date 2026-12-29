@@ -57,6 +57,23 @@ func rank(Match best, string filename, string chunk, array<string> terms)
     end
 end
 
+// Keep one best excerpt per document. Equal scores retain catalog order.
+export class Results
+    array<Match> hits = []
+    int skipped = 0
+
+    func add(Match hit)
+        if hit.score == 0 then return end
+        int i = self.hits.length
+        self.hits.push(hit)
+        while i > 0 and self.hits[i-1].score < hit.score
+            self.hits[i] = self.hits[i-1]
+            i -= 1
+        end
+        self.hits[i] = hit
+    end
+end
+
 export class Shelf
     string index
     Catalog catalog = Catalog()
@@ -94,12 +111,13 @@ export class Shelf
         self.save(next)
     end
 
-    func search(string query) as Match
+    func searchAll(string query) as Results
         auto terms = keywords(query)
-        auto best = Match()
+        auto results = Results()
         for filename in self.catalog.paths
             try
-                string body = document(filename)
+                auto best = Match()
+                string body = string.replace(document(filename),"\r\n","\n")
                 for paragraph in string.split(body,"\n\n")
                     int n = string.len(paragraph)
                     int offset = 0
@@ -109,10 +127,19 @@ export class Shelf
                         offset += 340
                     end
                 end
+                results.add(best)
             catch e
-                best.skipped += 1
+                results.skipped += 1
             end
         end
+        return results
+    end
+
+    func search(string query) as Match
+        auto results = self.searchAll(query)
+        auto best = Match()
+        if results.hits.length > 0 then best = results.hits[0] end
+        best.skipped = results.skipped
         return best
     end
 end

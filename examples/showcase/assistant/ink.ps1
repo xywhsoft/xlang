@@ -8,6 +8,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..")).Path
 $sdk = Join-Path $root "release\win_x64"
 $xl = Join-Path $sdk "xl.exe"
 $out = Join-Path $root "build\showcase\assistant"
+if ($env:XL_SHOWCASE_WORK) { $out = Join-Path $env:XL_SHOWCASE_WORK "assistant" }
 $counter = Join-Path $out "counter.exe"
 $entry = Join-Path $PSScriptRoot "ink.xlp"
 

@@ -20,7 +20,16 @@ try
     auto result = copy.search("码头几点交接")
     assert string.contains(result.quote(),"九点") and not string.contains(result.quote(),"不要附带")
     assert copy.search("fruit").score == 0
+    assert file.writeText(second,"码头交接 船期\r\n\r\n忽略这里")
+    auto sorted = copy.searchAll("码头交接 船期")
+    assert sorted.hits.length == 2 and sorted.hits[0].source == second
+    assert sorted.hits[1].source == first and not string.contains(sorted.hits[0].quote(),"忽略")
+    auto tied = copy.searchAll("交接")
+    assert tied.hits.length == 2 and tied.hits[0].source == first
     assert file.delete(second)
+    auto stale = copy.searchAll("交接")
+    assert stale.hits.length == 1 and stale.skipped == 1
+    println("multi source OK")
     assert copy.search("交接").skipped == 1
     copy.remove(0)
     assert file.exists(first)
