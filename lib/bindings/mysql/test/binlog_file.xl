@@ -1,0 +1,87 @@
+import mysql
+
+// Compare event boundaries, policy changes and retained results on both backends.
+func sample() as bytes
+    bytes raw = b"\xfe\x62\x69\x6e\x00\xf1\x53\x65\x0f\x17\x00\x00\x00\x7a\x00\x00\x00\x7e\x00\x00\x00\x00"
+    raw = raw + b"\x00\x04\x00\x38\x2e\x30\x2e\x33\x36\x2d\x6c\x6f\x67\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf1\x53\x65\x13\x38\x0d\x00\x08\x00\x12\x00\x04"
+    raw = raw + b"\x04\x04\x04\x12\x00\x00\x62\x00\x04\x1a\x08\x00\x00\x00\x08\x08\x08\x02\x00\x00\x00\x0a"
+    raw = raw + b"\x0a\x0a\x2a\x2a\x00\x12\x34\x00\x0a\x28\x00\x00\xed\xa3\xab\x1e\x00\xf1\x53\x65\x10\x17"
+    raw = raw + b"\x00\x00\x00\x1b\x00\x00\x00\x99\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\xf1\x53\x65\x03\x17\x00\x00\x00\x13\x00\x00\x00\xac\x00\x00\x00\x00\x00\x00\xf1\x53\x65"
+    raw = raw + b"\x0f\x17\x00\x00\x00\x7a\x00\x00\x00\x7e\x00\x00\x00\x01\x00\x04\x00\x38\x2e\x30\x2e\x33"
+    raw = raw + b"\x36\x2d\x6c\x6f\x67\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\xf1\x53\x65\x13\x38\x0d\x00\x08\x00\x12\x00\x04\x04\x04\x04\x12\x00\x00\x62\x00"
+    raw = raw + b"\x04\x1a\x08\x00\x00\x00\x08\x08\x08\x02\x00\x00\x00\x0a\x0a\x0a\x2a\x2a\x00\x12\x34\x00"
+    raw = raw + b"\x0a\x28\x00\x01\x7b\x93\xac\x69\x00\xf1\x53\x65\x10\x17\x00\x00\x00\x1f\x00\x00\x00\x9d"
+    raw = raw + b"\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00\xa3\x72\xce\xa3\x00\xf1\x53\x65\x03"
+    raw = raw + b"\x17\x00\x00\x00\x17\x00\x00\x00\xb4\x00\x00\x00\x00\x00\xfc\xcd\xe7\x5e"
+    return raw
+end
+
+func compare(string filename)
+    bytes raw = sample()
+    assert file.writeBytes(filename, raw)
+    auto disk = mysql.BinlogReader.openFile(filename, 122)
+    auto memory = mysql.BinlogReader(raw)
+    try
+        int pass = 0
+        while pass < 3
+            assert disk.offset() == 4
+            int count = 0
+            while true
+                auto found = disk.next()
+                auto reference = memory.next()
+                if found == null then
+                    assert reference == null
+                    break
+                end
+                if reference == null then throw RuntimeError "File produced an extra event" end
+                assert found.kind == reference.kind and found.timestamp == reference.timestamp
+                assert found.serverId == reference.serverId and found.length == reference.length
+                assert found.flags == reference.flags and found.nextPosition == reference.nextPosition
+                assert found.nextOffset == memory.offset() and disk.offset() == memory.offset()
+                assert found.transactionId == reference.transactionId and found.checksum == reference.checksum
+                assert found.checksumVerified == reference.checksumVerified
+                assert found.checksumsEnabled == (count >= 3)
+                count += 1
+            end
+            assert count == 6 and disk.next() == null and disk.offset() == raw.length
+            disk.rewind()
+            memory.rewind()
+            pass += 1
+        end
+        auto retained = disk.next()
+        disk.close()
+        assert retained != null and retained.nextOffset == 126 and not retained.checksumsEnabled
+    finally
+        disk.close()
+        memory.close()
+    end
+    bool stopped = false
+    try
+        disk.next()
+    catch RuntimeError
+        stopped = true
+    end
+    assert stopped
+    stopped = false
+    try
+        disk.rewind()
+    catch RuntimeError
+        stopped = true
+    end
+    assert stopped
+end
+
+func main(...)
+    string root = dir.temp(prefix="xl-binlog-file-")
+    try
+        compare(path.join(root, "订单副本.000001"))
+    finally
+        assert dir.delete(root)
+    end
+    println("MySQL archive file and memory events agree")
+end

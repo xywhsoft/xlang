@@ -1012,6 +1012,11 @@ def main():
                 cases.update({'test/binlog_stream.xl': 'MySQL live binlog changes, XID and EOF ok',
                               'test/binlog_fault.xl': 'MySQL binlog server error and early close ok',
                               'examples/watch_commits.xl': 'Order log contains commits'})
+        if 'test/binlog_file.xl' in metadata['coverage']['tests']:
+            cases.update({'test/binlog_file.xl': 'MySQL archive file and memory events agree',
+                          'test/binlog_file_errors.xl': 'MySQL archive bounds, checksums and retry offsets ok',
+                          'test/binlog_rotation.xl': 'MySQL rotation positions, names and CRC trailers ok',
+                          'examples/archive_commits.xl': 'XID records 1 resume at 157'})
         if 'test/binlog_checksums.xl' in metadata['coverage']['tests']:
             cases.update({'test/binlog_checksums.xl': 'MySQL v4 binlog CRC32 modes and offsets ok',
                           'test/binlog_corruption.xl': 'MySQL binlog bad events preserve the cursor ok',

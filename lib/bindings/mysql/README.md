@@ -2,6 +2,31 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 逐条读取归档日志
+
+[提交位置检查器](examples/archive_commits.xl)统计文件内的 XID 事件，在整份日志通过校验后才输出最后一个 XID 的结束偏移。直接运行会创建一份临时样本并清理。独立程序可在命令行追加 `audit-file 文件路径` 读取自己的归档。
+
+```xl
+auto reader = mysql.BinlogReader.openFile(filename, maxEventBytes=67108864)
+try
+    while true
+        auto event = reader.next()
+        if event == null then break end
+        if event.kind == mysql.BINLOG_XID_EVENT then
+            println(event.nextOffset)
+        end
+    end
+finally
+    reader.close()
+end
+```
+
+- 使用已写完的明文 v4 文件。打开时读取文件长度和 4 字节签名，第一次 `next()` 校验格式描述。文件模式每次只读取一条事件，按 19 字节公共头中的长度检查剩余空间和单条上限，再读取正文。默认上限为 64 MiB，包含头和校验尾，可指定 19 至 4294967295 字节。不要在读取期间改写文件。
+- `offset()` 和 `nextOffset` 是文件内从零起算的字节偏移，区别于事件头中的服务端位置 `nextPosition`。事件出错时偏移和校验模式保持不变。到达文件末尾后重复读取均返回 `null`。调用 `rewind()` 从偏移 4 重新校验。文件长度仍取打开时的值。
+- `BinlogReader(bytes)` 和文件读取器都会解析轮转事件。此时 `rotationPosition` 是下一文件内的 64 位位置，`rotationFile` 保留原始文件名字节，不含 CRC32。读取器不会自行打开日志中指定的文件。其他事件的这两个字段分别为 0 和空字节串。
+- 可重复调用 `close()`。关闭后 `next()` 和 `rewind()` 会报错，先前返回的事件仍可用。直接调用 `readBinlogEvent` 只检查帧和公共头，不解析轮转字段。
+- 这里使用 xlang 的二进制文件接口与包内的帧解析器，不依赖服务器。Connector/C 的原生文件模式仍未通过。该读取器不追随追加写入，也不提取离线行镜像。
+
 ## 按表读取行变更
 
 [发货台账](examples/shipment_changes.xl)只处理 `xl_shipments.dispatch` 表。两笔入库分别增加 3 件和 7 件，第一笔随后改成 4 件，第二笔被删除。范例从新日志的开头读取，输出 `Shipment changes 4 net units 4`。

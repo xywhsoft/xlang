@@ -1,0 +1,73 @@
+import mysql
+
+func description() as bytes
+    bytes raw = b"\xfe\x62\x69\x6e\x00\xf1\x53\x65\x0f\x17\x00\x00\x00\x7a\x00\x00\x00\x7e\x00\x00\x00\x01"
+    raw = raw + b"\x00\x04\x00\x38\x2e\x30\x2e\x33\x36\x2d\x6c\x6f\x67\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf1\x53\x65\x13\x38\x0d\x00\x08\x00\x12\x00\x04"
+    raw = raw + b"\x04\x04\x04\x12\x00\x00\x62\x00\x04\x1a\x08\x00\x00\x00\x08\x08\x08\x02\x00\x00\x00\x0a"
+    raw = raw + b"\x0a\x0a\x2a\x2a\x00\x12\x34\x00\x0a\x28\x00\x01\x7b\x93\xac\x69"
+    return raw
+end
+
+func rejectOpen(string name, int limit = 122)
+    bool bad = false
+    try
+        auto reader = mysql.BinlogReader.openFile(name, limit)
+        reader.close()
+    catch ValueError
+        bad = true
+    end
+    assert bad
+end
+
+func rejectNext(string name, bytes data, int offset, int limit = 122)
+    assert file.writeBytes(name, data)
+    auto reader = mysql.BinlogReader.openFile(name, limit)
+    try
+        if offset > 4 then assert reader.next() != null end
+        int failures = 0
+        while failures < 2
+            assert reader.offset() == offset
+            try
+                reader.next()
+                throw RuntimeError "Damaged archive was accepted"
+            catch ValueError
+                failures += 1
+            end
+        end
+        assert reader.offset() == offset
+        reader.rewind()
+        assert reader.offset() == 4
+        if offset > 4 then assert reader.next() != null end
+    finally
+        reader.close()
+    end
+end
+
+func main(...)
+    string root = dir.temp(prefix="xl-binlog-errors-")
+    try
+        string filename = path.join(root, "truncated.bin")
+        rejectOpen("")
+        rejectOpen(filename + "\0ignored")
+        rejectOpen(filename, 18)
+        rejectOpen(filename, 4294967296)
+        assert file.writeBytes(filename, b"abc")
+        rejectOpen(filename)
+        assert file.writeBytes(filename, b"abcd")
+        rejectOpen(filename)
+        bytes head = description()
+        rejectNext(filename, b"\xfe\x62\x69\x6e", 4)
+        rejectNext(filename, head, 4, 121)
+        rejectNext(filename, head + b"x", 126)
+        rejectNext(filename, head + b"\x00\xf1\x53\x65\x10\x17\x00\x00\x00\x1f\x00\x00\x00\x9d\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00\xa3\x72\xce", 126)
+        rejectNext(filename, head + b"\x00\xf1\x53\x65\x10\x17\x00\x00\x00\x1f\x00\x00\x00\x9d\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00\xa3\x72\xce\x00", 126)
+        rejectNext(filename, head + b"\x00\xf1\x53\x65\x10\x17\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00", 126)
+        rejectNext(filename, head + b"\x0a\xf1\x53\x65\x04\x17\x00\x00\x00\x7b\x00\x00\x00\xf9\x00\x00\x00\x00\x00\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x61\x12\xef\xc1\x7a", 126, 122)
+        rejectNext(filename, head + b"\x0a\xf1\x53\x65\x04\x17\x00\x00\x00\x1f\x00\x00\x00\x9d\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00\x7f\x25\x44\x75", 126)
+    finally
+        assert dir.delete(root)
+    end
+    println("MySQL archive bounds, checksums and retry offsets ok")
+end

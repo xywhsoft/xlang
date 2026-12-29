@@ -1,4 +1,4 @@
-# MySQL 2.39.0 客户端接口核对
+# MySQL 2.40.0 客户端接口核对
 
 Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9 头文件与同版 ELF 库。
 两端均做了签名编译和符号核对。本文没有将交叉编译计入 Linux 运行验收。
@@ -16,6 +16,18 @@ Windows 使用 MariaDB Connector/C 3.4.11。Linux 使用候选环境中的 3.4.9
 使用 `check_native_extlib.py mysql --mysql-local-only` 选择固定输入、分块输入和文件处理的九个程序。
 用同一临时测试实例单独运行 `statement_test.c` 的 `--local-only`，检查读入成功或中断后
 能否继续访问数据库、回调能否恢复及分配计数能否归零。仅在启用本地导入的测试环境中运行。
+
+## 文件读取和轮转
+
+`BinlogReader.openFile` 在不连接数据库的情况下逐条读取明文 v4 日志，和内存读取器共用
+`xl_mysql_binlog_header` 与 `xl_mysql_binlog_verify`。检查事件大小、校验策略和轮转位置后
+才移动逻辑偏移。轮转文件名为独立的字节串。见[归档检查器](../lib/bindings/mysql/examples/archive_commits.xl)。
+
+锁定的 Windows Connector/C 3.4.11 源码中，`libmariadb/mariadb_rpl.c` 的文件分支把局部
+`MYSQL` 对象传给 `ma_open`，`libmariadb/ma_io.c` 在 Windows 上会检查字符集字段。
+同一版本的 `mariadb_rpl_fetch` 文件分支读取 `EVENT_HEADER_OFS` 个字节后只复制其中前 19
+个字节，再从文件读取正文。文件流没有网络状态字节。绑定使用独立的二进制读取路径。
+这些源码差异未证明此前异常退出的具体原因，原生文件模式仍不计入通过项。
 
 ## 离线日志校验
 

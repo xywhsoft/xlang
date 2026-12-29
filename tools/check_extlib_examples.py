@@ -26,6 +26,7 @@ OFFLINE = {
     'webview': {'shipping_fee': 'Shipping fee 840 fen'},
     'glad': {'renderer_plan': 'Renderer SDK inventory ready'},
     'mysql': {'batch_tags': 'Receiving B-14\nPacking B-15',
+              'archive_commits': 'XID records 1 resume at 157',
               'audit_orders': 'Verified order commits 1 resume at 157',
               'resume_orders': 'Order log orders.000012 resumes at 58',
               'parcel_labels': 'Parcel B5 23 units 2 cartons',

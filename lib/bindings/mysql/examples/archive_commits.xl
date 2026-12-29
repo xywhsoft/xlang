@@ -1,0 +1,56 @@
+import mysql
+
+// A short v4 demonstration with CRC32, one XID and a rotation.
+func sample() as bytes
+    bytes raw = b"\xfe\x62\x69\x6e\x00\xf1\x53\x65\x0f\x17\x00\x00\x00\x7a\x00\x00\x00\x7e\x00\x00\x00\x01"
+    raw = raw + b"\x00\x04\x00\x38\x2e\x30\x2e\x33\x36\x2d\x6c\x6f\x67\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+    raw = raw + b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xf1\x53\x65\x13\x38\x0d\x00\x08\x00\x12\x00\x04"
+    raw = raw + b"\x04\x04\x04\x12\x00\x00\x62\x00\x04\x1a\x08\x00\x00\x00\x08\x08\x08\x02\x00\x00\x00\x0a"
+    raw = raw + b"\x0a\x0a\x2a\x2a\x00\x12\x34\x00\x0a\x28\x00\x01\x7b\x93\xac\x69\x00\xf1\x53\x65\x10\x17"
+    raw = raw + b"\x00\x00\x00\x1f\x00\x00\x00\x9d\x00\x00\x00\x00\x00\x89\x00\x00\x00\x00\x00\x00\x00\xa3"
+    raw = raw + b"\x72\xce\xa3\x0a\xf1\x53\x65\x04\x17\x00\x00\x00\x2c\x00\x00\x00\xc9\x00\x00\x00\x00\x00"
+    raw = raw + b"\x04\x00\x00\x00\x00\x00\x00\x00\x6f\x72\x64\x65\x72\x73\x2e\x30\x30\x30\x30\x30\x32\x6b"
+    raw = raw + b"\x64\x6c\x30"
+    return raw
+end
+
+// Publish the checkpoint only when the whole file has passed validation.
+func audit(string filename) as (int,int)
+    auto reader = mysql.BinlogReader.openFile(filename)
+    int count = 0
+    int resume = 4
+    try
+        while true
+            auto event = reader.next()
+            if event == null then break end
+            if event.kind == mysql.BINLOG_XID_EVENT then
+                count += 1
+                resume = event.nextOffset
+            end
+        end
+    finally
+        reader.close()
+    end
+    return count, resume
+end
+
+func main(...)
+    array args = os.args()
+    int n = args.length
+    if n >= 3 and string(args[n - 2]) == "audit-file" then
+        auto commits, offset = audit(string(args[n - 1]))
+        println("XID records " + string(commits) + " resume at " + string(offset))
+        return
+    end
+    string root = dir.temp(prefix="xl-archive-")
+    try
+        string filename = path.join(root, "orders.000001")
+        if not file.writeBytes(filename, sample()) then throw RuntimeError "Cannot write sample" end
+        auto commits, offset = audit(filename)
+        assert commits == 1 and offset == 157
+        println("XID records " + string(commits) + " resume at " + string(offset))
+    finally
+        assert dir.delete(root)
+    end
+end

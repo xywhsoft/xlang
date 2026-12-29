@@ -269,6 +269,9 @@ export class BinlogEvent
     bool checksumsEnabled = false
     bool checksumVerified = false
     int checksum = 0
+    // ROTATE_EVENT details are populated only after trailer validation.
+    uint64 rotationPosition = uint64(0)
+    bytes rotationFile = b""
 end
 
 // Read one common header from a complete plain v4 binlog image. File
@@ -299,21 +302,88 @@ export class BinlogReader
     private int cursor = 4
     private c_int policy = -1
 
+    private File? input
+    private int fileLength = 0
+    private int limit = 0
+    private bool closed = false
+
     create(bytes data)
         self.image = data
+        self.input = null
+    end
+
+    // Read only the first magic bytes at open. The first next() verifies
+    // the format description and establishes the checksum policy.
+    static func openFile(string filename, int maxEventBytes = 67108864) as BinlogReader
+        if filename == "" or string.contains(filename, "\0") then throw ValueError "Invalid binlog path" end
+        if maxEventBytes < 19 or maxEventBytes > 4294967295 then throw ValueError "Invalid binlog event limit" end
+        auto reader = BinlogReader(b"")
+        auto source = file.open(filename)
+        try
+            reader.fileLength = int(source.size)
+            if reader.fileLength < 4 or source.readExact(4) != b"\xfe\x62\x69\x6e" then throw ValueError "Invalid binlog signature" end
+            reader.limit = maxEventBytes
+            reader.input = source
+        catch error
+            source.close()
+            throw
+        end
+        return reader
+    end
+
+    destroy()
+        self.close()
+    end
+
+    func close()
+        if self.closed then return end
+        self.closed = true
+        auto source = self.input
+        self.input = null
+        self.image = b""
+        if source != null then source.close() end
     end
 
     func offset() as int
         return self.cursor
     end
 
+    func rewind()
+        if self.closed then throw RuntimeError "Binlog reader is closed" end
+        self.cursor = 4
+        self.policy = -1
+    end
+
+    // A file has no leading network status byte. Read exactly 19 header
+    // bytes and check both bounds before allocating room for the body.
+    private func frame(File source) as bytes
+        int remaining = self.fileLength - self.cursor
+        if remaining == 0 then return b"\xfe\x62\x69\x6e" end
+        if remaining < 19 then throw ValueError "Truncated binlog header" end
+        source.seek(self.cursor)
+        bytes head = source.readExact(19)
+        int length = int(head[9]) | (int(head[10]) << 8) | (int(head[11]) << 16) | (int(head[12]) << 24)
+        if length < 19 or length > remaining then throw ValueError "Invalid binlog event length" end
+        if length > self.limit then throw ValueError "Binlog event exceeds the reader limit" end
+        if length == 19 then return b"\xfe\x62\x69\x6e" + head end
+        return b"\xfe\x62\x69\x6e" + head + source.readExact(length - 19)
+    end
+
     func next() as BinlogEvent?
-        auto event = readBinlogEvent(self.image, self.cursor)
+        if self.closed then throw RuntimeError "Binlog reader is closed" end
+        auto source = self.input
+        bytes data = self.image
+        int start = self.cursor
+        if source != null then
+            data = self.frame(source)
+            start = 4
+        end
+        auto event = readBinlogEvent(data, start)
         if event == null then
             if self.policy < 0 then throw ValueError "Missing binlog format description" end
             return null
         end
-        auto mode, checksum = _binlogVerify(self.image, c_size(self.cursor), self.policy)
+        auto mode, checksum = _binlogVerify(data, c_size(start), self.policy)
         if mode == -2 then throw ValueError "Expected a v4 binlog format description" end
         if mode == -3 then throw ValueError "Unsupported binlog checksum algorithm" end
         if mode == -4 then throw ValueError "Encrypted binlog events are not supported" end
@@ -322,6 +392,27 @@ export class BinlogReader
         event.checksumsEnabled = mode == 1
         event.checksumVerified = mode == 1 or event.kind == BINLOG_FORMAT_DESCRIPTION_EVENT
         event.checksum = int(checksum)
+        if event.kind == BINLOG_ROTATE_EVENT then
+            int endName = start + event.length
+            if event.checksumVerified then endName -= 4 end
+            if endName <= start + 27 then throw ValueError "Invalid binlog rotation record" end
+            uint64 position = uint64(0)
+            int i = start + 26
+            while i >= start + 19
+                position = (position << 8) | uint64(data[i])
+                i -= 1
+            end
+            // Keep the name as data. Never follow a path supplied by a log.
+            auto name = Buffer()
+            i = start + 27
+            while i < endName
+                name.appendByte(int(data[i]))
+                i += 1
+            end
+            event.rotationPosition = position
+            event.rotationFile = name.toBytes()
+        end
+        event.nextOffset = self.cursor + event.length
         self.policy = mode
         self.cursor = event.nextOffset
         return event
