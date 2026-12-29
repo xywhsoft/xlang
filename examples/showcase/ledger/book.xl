@@ -31,6 +31,21 @@ export class Statement
     int income = 0
     int expense = 0
 
+    // 金额降序，等额保留分类顺序。只排序索引，原账本和分类映射不变。
+    func expenseOrder() as array<int>
+        array<int> order = []
+        for i in range(self.spending.length)
+            order.push(i)
+            int slot = i
+            while slot>0 and self.spending[order[slot-1]]<self.spending[i]
+                order[slot] = order[slot-1]
+                slot -= 1
+            end
+            order[slot] = i
+        end
+        return order
+    end
+
     func remaining() as int
         if self.budget == 0 then throw ValueError "本月未设置预算" end
         return self.budget-self.expense

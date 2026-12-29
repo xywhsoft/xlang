@@ -40,8 +40,10 @@ func chart(ui.Panel p, book.Statement page, int left, int width, int top)
     int gap = 39
     if not p.wide then gap = 48 end
     p.fill(left,top,width,gap*names.length+12,ui.white)
-    for i in range(names.length)
-        int y = top+6+gap*i
+    auto order = page.expenseOrder()
+    for position in range(order.length)
+        int i = order[position]
+        int y = top+6+gap*position
         p.text(names[i],left+12,y,58,gap,ui.ink,-1)
         int track = width-266
         p.text(cash.share(page.spending[i],page.expense),left+width-196,y,56,gap,ui.soft,-1,2)

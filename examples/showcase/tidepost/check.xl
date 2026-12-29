@@ -25,6 +25,7 @@ func navigation(cargo.Atlas atlas)
     auto tutorial = atlas.charts[0]
     auto boat = ocean.Voyage(tutorial)
     assert boat.hint() == "R"
+    assert string.len(boat.routeHome()) == 6 and boat.turn == 0
     assert not boat.play("U") and boat.turn == 0
     assert boat.play("L") and not boat.play("L") and boat.turn == 1
     for i in range(9)
@@ -94,6 +95,9 @@ func switching(string base, string mod, string compiler, string folder)
     original.act("undo")
     assert original.boat.turn == 4
     original.act("hint")
+    assert string.contains(original.note,"还需 2 步") and string.contains(original.note,"返港余油 4")
+    assert original.boat.turn==4 and original.canRedo()
+    println("route forecast OK")
     original.act("redo")
     original.act("redo")
     assert original.boat.won and not original.canRedo() and original.best() == 6

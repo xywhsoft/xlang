@@ -20,6 +20,7 @@ export class Stats
 	int longestHigh = 0
 	int longestLow = 0
 	int longestGap = 0
+	int spikes = 0
 
 
 
@@ -57,6 +58,11 @@ export func measure(string values) as Stats
 			result.floating += 1
 		else
 			throw ValueError "Invalid sample"
+		end
+		// 仅三次相邻的确定采样构成 010 或 101 时，计一次单采样脉冲。
+		if i >= 2
+			string triple = string.slice(values,i-2,3)
+			if triple == "010" or triple == "101" then result.spikes += 1 end
 		end
 		// 连续的不确定区间即使在 X 和 Z 之间切换也不中断。
 		if bit == "X" or bit == "Z"

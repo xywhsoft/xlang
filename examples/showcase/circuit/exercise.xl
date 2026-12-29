@@ -129,6 +129,11 @@ func scope(xui.Context ui, view.Panel p)
 	assert bench.measure("001").longestGap == 0 and bench.measure("").longestGap == 0
 	assert bench.measure("XZ").longestGap == 2
 	println("sample gaps OK")
+	assert bench.measure("010").spikes == 1 and bench.measure("101").spikes == 1
+	assert bench.measure("01010").spikes == 3
+	assert bench.measure("01X010Z101").spikes == 2
+	assert bench.measure("0110").spikes == 0 and bench.measure("01").spikes == 0
+	println("short pulse OK")
 	println("pulse runs OK")
 	assert bench.measure("1Z0X1").rising == 0 and bench.measure("1Z0X1").falling == 0
 	tap(ui,p,1000,609)

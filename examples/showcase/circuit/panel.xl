@@ -323,7 +323,7 @@ export class Panel
 			auto data = bench.measure(values)
 			auto s = self.state
 			self.text(s.tr("H ","高 ")+string(data.high)+"  "+s.tr("L ","低 ")+string(data.low)+"   "+data.highShare(),350,y-18,222,36,ink)
-			self.text(s.tr("Rise ","上升沿 ")+string(data.rising)+"    "+s.tr("Fall ","下降沿 ")+string(data.falling),580,y-18,235,36,ink,-1)
+			self.text(s.tr("Rise/Fall ","升/降 ")+string(data.rising)+"/"+string(data.falling)+s.tr("  Spike ","  短脉冲 ")+string(data.spikes),580,y-18,235,36,ink,-1)
 			self.text("X "+string(data.unknown)+"  Z "+string(data.floating)+s.tr("  Gap ","  最长缺口 ")+string(data.longestGap),818,y-18,220,36,amber,-1)
 			self.text(s.tr("Max H/L ","最长高/低 ")+string(data.longestHigh)+"/"+string(data.longestLow),1042,y-18,195,36,subtle,0,2)
 			return

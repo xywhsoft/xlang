@@ -198,8 +198,13 @@ export class Voyage
         return true
     end
 
+    // 从当前潮向、已交信件和余油出发，求可行的最短返港路径。
+    func routeHome() as string
+        return self.chart.solve(self.cell,self.lit,self.turn)
+    end
+
     func hint() as string
-        return string.slice(self.chart.solve(self.cell,self.lit,self.turn),0,1)
+        return string.slice(self.routeHome(),0,1)
     end
 end
 

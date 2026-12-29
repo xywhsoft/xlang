@@ -216,11 +216,13 @@ export class Session
             self.undone = string.slice(self.undone,1)
         elseif command == "hint" then
             if run.won then return end
-            string hint = run.hint()
+            string hint = run.routeHome()
             if hint == "" then
                 self.note = "余油不足以返港，试试撤销"
             else
-                self.note = "建议下一步  "+ocean.direction(hint)
+                int left = string.len(hint)
+                int fuel = run.left()+(run.chart.count-run.lit)*run.chart.supply-left
+                self.note = "建议 "+ocean.direction(string.slice(hint,0,1))+"    还需 "+string(left)+" 步    返港余油 "+string(fuel)
             end
             return
         else
