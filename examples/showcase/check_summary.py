@@ -23,7 +23,7 @@ def expect_failure(paths, message):
 def check(path):
     initial = path.read_bytes()
     result = summarize([path], network=True)
-    if result["verifiedSteps"] != 21 or result["verifiedProjects"] != 10:
+    if result["verifiedSteps"] != 27 or result["verifiedProjects"] != 13:
         raise AssertionError("Unexpected coverage")
     expect_failure([path, path], "duplicate or unexpected")
     with tempfile.TemporaryDirectory(prefix="showcase-summary-") as directory:
@@ -43,6 +43,9 @@ def check(path):
         reject("inputs changed", lambda r: r["projects"]["journal"]["inputs"].clear())
         reject("step did not pass", lambda r: r["projects"]["journal"]["steps"][0].update(exit=1))
         reject("missing or duplicate steps", lambda r: r["projects"]["journal"]["steps"].pop())
+        reject("step did not pass", lambda r: r["projects"]["outbox"]["steps"][0].update(seconds=float("nan")))
+        reject("missing service checks", lambda r: r["projects"]["finishline"]["steps"][1]["markers"].pop())
+        reject("missing service checks", lambda r: r["projects"]["stockroom"]["steps"][1]["markers"].pop())
         reject("Missing projects", lambda r: r["projects"].pop(r["selected"].pop()))
     if path.read_bytes() != initial:
         raise AssertionError("Original changed")

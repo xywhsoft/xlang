@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import runpy
@@ -29,8 +30,16 @@ def validate_project(name, project):
         expected -= 1  # --apk verifies an existing package
     if len(steps) != expected or len(set(titles)) != expected:
         raise ValueError(f"{name}: missing or duplicate steps")
-    if any(step["exit"] != 0 or step["missing"] or step["seconds"] < 0 for step in steps):
+    if any(step["exit"] != 0 or step["missing"] or not math.isfinite(step["seconds"])
+           or step["seconds"] < 0 for step in steps):
         raise ValueError(f"{name}: step did not pass")
+    # The service runner explicitly requires live traffic and a second process after restart.
+    if name in ("callboard", "parcel", "greenhouse", "stockroom", "finishline", "outbox"):
+        markers = [name + " network OK", name + " restart OK"]
+        if name in ("callboard", "parcel", "finishline"):
+            markers.append(name + " browser OK")
+        if steps[0]["markers"] != [name + " model OK"] or steps[1]["markers"] != markers:
+            raise ValueError(f"{name}: missing service checks")
     current = runner["snapshot"](name)
     if current != project["inputs"]:
         raise ValueError(f"{name}: inputs changed")
@@ -101,7 +110,7 @@ def summarize(paths, network=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("reports", type=Path, nargs="+")
-    parser.add_argument("--network", action="store_true", help="Require exactly the ten network services")
+    parser.add_argument("--network", action="store_true", help="Require exactly the thirteen network services")
     parser.add_argument("--output", type=Path, help="Write a new JSON file instead of printing it")
     args = parser.parse_args()
     try:
