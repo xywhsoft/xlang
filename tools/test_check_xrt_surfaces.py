@@ -2,9 +2,12 @@
 
 from collections import defaultdict
 from pathlib import Path
+import shutil
+import tempfile
 import unittest
 
-from check_xrt_surfaces import SESSION_ALIASES, WS_ATTACH, entries, resolve, shortest_paths, totals, unit_graph
+from check_xrt_surfaces import (SESSION_ALIASES, WS_ATTACH, compile_unit, entries, header_aliases,
+                                resolve, shortest_paths, totals, unit_graph)
 
 
 def graph_text(*symbols):
@@ -49,6 +52,54 @@ class SurfaceTests(unittest.TestCase):
         self.assertEqual(unit_graph(decorated, "unit.c"), expected)
         with self.assertRaises(ValueError):
             unit_graph(decorated.replace("@0xC0DE", "@0xnot-an-address"), "unit.c")
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires the GCC surface checker")
+    def test_only_active_plain_header_aliases(self):
+        code = b"""
+#ifdef USE_WRAPPER
+static void xl6Adapter(void) {}
+#else
+#define xl6Adapter xworkToolOutputSetImage
+#endif
+#define xl6Removed gone
+#undef xl6Removed
+#define xl6Same xl6Same
+#define xl6Call(x) function(x)
+#define xl6Expression (unused)
+#define xl6Constant 13
+#define OtherName other
+"""
+        command = ["gcc", "-std=gnu11", "-S", "-x", "c"]
+        self.assertEqual(header_aliases(command, code), {"xl6Adapter": "xworkToolOutputSetImage"})
+        self.assertEqual(header_aliases([*command, "-DUSE_WRAPPER"], code), {})
+
+    @unittest.skipUnless(shutil.which("gcc"), "requires the GCC surface checker")
+    def test_alias_reaches_native_function_without_a_wrapper(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sdk = root / "include"
+            (sdk / "__xl_runtime").mkdir(parents=True)
+            for name in ("xrt_decl.h", "xruntime_decl.h"):
+                (sdk / "__xl_runtime" / name).touch()
+            (root / "xlang.package.json").write_text(
+                '{"artifact":{"xrtModules":[]},"dependencies":[]}', encoding="utf8")
+            code = b"""
+#ifdef ENABLE_OTHER
+#define xl6WorkToolSetImage wrongTarget
+#else
+#define xl6WorkToolSetImage xworkToolOutputSetImage
+#endif
+static inline int unrelated(void) { return 1; }
+"""
+            edges, _ = compile_unit((root, "public-headers", None, code, sdk, root))
+            public, graph = entries({"sample.xl": 'export class ToolOutput\n'
+                                     '    extern "xl6WorkToolSetImage" func setImage() as bool\nend\n'})
+            for name, targets in edges.items():
+                graph[name].update(targets)
+            targets = {"xworkToolOutputSetImage", "wrongTarget"}
+            self.assertEqual(shortest_paths(graph, public, targets), {
+                "xworkToolOutputSetImage": ["ToolOutput.setImage", "xl6WorkToolSetImage", "xworkToolOutputSetImage"],
+            })
 
     def test_constructor_and_named_cleanup(self):
         public, graph = entries({"src.xl": '''

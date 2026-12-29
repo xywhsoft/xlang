@@ -102,6 +102,23 @@ def units(root, spec, sources):
         yield "public-headers", None, code.encode()
 
 
+def header_aliases(command, code):
+    """Resolve active object-like adapter aliases that leave no GCC function node."""
+    # Use the same defines, include order and target as the header probe.
+    # Only an exact identifier can forward a name. A function-like macro
+    # or expression needs its own evidence of the call it makes.
+    flags = [arg for arg in command if arg != "-S"]
+    result = subprocess.run([*flags, "-E", "-dM", "-"], input=code, capture_output=True, timeout=300)
+    if result.returncode:
+        raise ValueError(f"preprocessing public headers: {result.stderr.decode('utf8', 'replace')[-1500:]}")
+    aliases = {}
+    for line in result.stdout.decode("utf8", "replace").splitlines():
+        match = re.fullmatch(r"#define[ \t]+(xl6\w+)[ \t]+([A-Za-z_]\w*)[ \t]*", line, re.ASCII)
+        if match and match[1] != match[2]:
+            aliases[match[1]] = match[2]
+    return aliases
+
+
 def compile_unit(job):
     root, key, path, code, sdk, work = job
     dest = work / (key.replace("/", "-") + ".cg")
@@ -110,11 +127,15 @@ def compile_unit(job):
     command = compile_flags(folder, sdk)
     if code:
         command.extend(["-fkeep-inline-functions", "-x", "c"])
+    aliases = header_aliases(command, code) if key == "public-headers" else {}
     command += ["-fdump-ipa-cgraph=" + str(dest), "-o", os.devnull, path or "-"]
     result = subprocess.run(command, input=code, capture_output=True, timeout=300)
     if result.returncode:
         raise ValueError(f"{root.name} {key}: {result.stderr.decode('utf8', 'replace')[-1500:]}")
-    return unit_graph(dest.read_text("utf8"), key), digest(path) if path else None
+    graph = unit_graph(dest.read_text("utf8"), key)
+    for alias, target in aliases.items():
+        graph.setdefault(alias, set()).add(target)
+    return graph, digest(path) if path else None
 
 
 def inspect_package(root, sdk, work, pool):

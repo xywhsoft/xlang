@@ -10505,3 +10505,11 @@ Windows x64 从压缩包中验证了 25 个入门程序和 27 个新增或修改
 在独立目录重新构建 XLLM、XLLM-Session 和 XWORK。XLLM 的动态库、静态库与单包验收的文件摘要一致。会话包直接链接 XLLM，XWORK 直接链接 XHTTP、XHTTP-Client、XLLM 和 XLLM-Session。逐一比对这些动态库的摘要。XHTTP-Policy 列在 XWORK 的 5 个包依赖中，直接链接清单没有它，另按试用包内的文件摘要核验。
 
 会话包覆盖请求事件分派及工具执行后的多轮事件，智能体包覆盖草稿恢复和按标识重新连接。每项分别使用自动、动态、静态三种链接模式，通过 12 次 JIT 和 12 次独立程序运行。此次验证使用本地数据，未向外部模型发送请求。
+
+## 2026-12-30 追踪公共头文件里的适配器别名
+
+[检查工具](../tools/check_xrt_surfaces.py) · [回归测试](../tools/test_check_xrt_surfaces.py) · [验收记录](../dev/release-materials/provenance/xrt-header-alias-20261230.json)
+
+Linux 首次完整解析 25 个包时，唯一未追踪到的入口是 `xworkToolOutputSetImage`。Windows 通过内联函数修正 MIME 结尾，Linux 将 `xl6WorkToolSetImage` 直接定义为原生函数名，GCC 的函数图中没有这个中间节点。
+
+检查工具现在将公共头文件交给同一个 GCC 预处理，保留该平台实际生效、替换体为单个标识符的适配器别名。带参数的宏、表达式和已取消的定义不计入。Windows 端 11 项测试通过，旧基线 159 个编译单元的函数图和 25 个包的可达入口集合保持不变。Linux 探针通过 10 项测试，完整调用图另行复核。

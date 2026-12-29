@@ -1,0 +1,41 @@
+{
+  "scope": "Alias extraction from preprocessed public headers. Windows kit and Linux probe only. The original Linux trace identifies the missing edge.",
+  "revision": "ea48ba0e3248cf6500c05749dfbab00e20fc4053",
+  "windows": {
+    "units": 159,
+    "tests": 11,
+    "summary": {
+      "declared": 3352,
+      "equivalent": 9,
+      "paths": 3296,
+      "resident": 43,
+      "shared": 4,
+      "untraced": 0
+    }
+  },
+  "linux": {
+    "tests": 10,
+    "compiler": "gcc (Debian 12.2.0-14+deb12u1) 12.2.0",
+    "priorUntraced": [
+      "xworkToolOutputSetImage"
+    ]
+  },
+  "sourceSha256": {
+    "tools/check_xrt_surfaces.py": "bce7975f89d0b4c9754e758b1cb7cb102a7eaf1c85f5fde25b33058c001b1dd8",
+    "tools/test_check_xrt_surfaces.py": "2aa6f7ecde555104a0fe6f8d2162fd87d160173665b6248d1883940c5d629c72"
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "alias1196/linux-probe.json": "272bc109c2836680989e3e9a7b864d87a33f9b9c74a7b3310f24a712b46dfad7",
+    "pass25e-538/paths.json": "9e8f648afbbcd950dc8d45e59e25877966c9077e3560f3d2be98196ad85ae175",
+    "pass25e-544/guest.py": "33b3d6136b8c71dabc38c2134a92ce961071753848a26b79a975d938f8f172b2",
+    "pass25e-544/test_check_xrt_surfaces.py": "11b43216142b145609b2d33e2603381171c46c47f747fc21ccf73f300ff06b65",
+    "alias1196/win1/paths.json": "97cdc6f4cc88f2d806e6444e3bb757477f34db34fd76f62060bfce469a43bba1",
+    "alias1196/win1/compare.json": "1d004aa40c917224a1fed3e6dae03768c09c20a9b1e0c122a2dec4353aab6e28",
+    "alias1196/win1/probe.json": "322a7815491fe78077ffbae49c79ee0fcccfe31d275bae1b67bd968da519e3c8",
+    "alias1196/verify.py": "465375066cc7522aa42bb8cec02fcfb680af14500abace93122df0054a5feef2",
+    "alias1196/win1.err": "9cd635fad42f74b403d5098f8c97a6b1d30adcc99f78aeb8a264223902f8846d",
+    "alias1196/win1.log": "1f1c95e5ef302cc71242caca26df874eddb245cfe207cd6d0846c5b8cf28eb96",
+    "alias1196/regression/tests.log": "37a194c0f4eb28167fa7c0837ee9e740d76a6d2e55af92bc3b813577091feb46"
+  }
+}
