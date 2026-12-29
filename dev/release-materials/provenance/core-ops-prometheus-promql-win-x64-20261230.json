@@ -1,0 +1,155 @@
+{
+  "name": "prometheus",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-prometheus-je98wpcs/prometheus-win_x64-oypphjz4/prometheus-win_x64.zip",
+  "archiveSha256": "07d7b084538d51e1ef4156cb072734cfceef7c29cc222ce673071e48268280c5",
+  "reference": {
+    "version": "3.13.7",
+    "url": "https://github.com/prometheus/prometheus/releases/download/v3.13.7/prometheus-3.13.7.windows-amd64.zip",
+    "distributionSha256": "425a8f6abe9c251f3534803b45db1af59bda57449e2c294df3250b78085546a8",
+    "promQL": true,
+    "prometheusSha256": "4713ba0da649481215bce0da364c947d480c24bd11f89c7ca4319c0181e83896",
+    "promtoolSha256": "d3c0a3ca57da84fcda5e8da2b04ef65ee0532be046e63de89c48200de668b8fe",
+    "scrapes": [
+      {
+        "mode": "jit",
+        "metricsSha256": "8c7647c0f4a4ea15e14e248c9167be2c0558599b29da4b581f749cd00b3377f6",
+        "before": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 7.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 3.0,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.25
+          }
+        },
+        "after": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 11.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 5.5,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.2125
+          }
+        }
+      },
+      {
+        "mode": "jit-openmetrics",
+        "metricsSha256": "a93d2a005822ae677162e593499ebe5fa33a16aa6aa2d09e113d93541c170d69",
+        "before": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 7.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 3.0,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.25
+          }
+        },
+        "after": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 11.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 5.5,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.2125
+          }
+        }
+      },
+      {
+        "mode": "aot",
+        "metricsSha256": "8c7647c0f4a4ea15e14e248c9167be2c0558599b29da4b581f749cd00b3377f6",
+        "before": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 7.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 3.0,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.25
+          }
+        },
+        "after": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 11.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 5.5,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.2125
+          }
+        }
+      },
+      {
+        "mode": "aot-openmetrics",
+        "metricsSha256": "a93d2a005822ae677162e593499ebe5fa33a16aa6aa2d09e113d93541c170d69",
+        "before": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 7.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 3.0,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.25
+          }
+        },
+        "after": {
+          "samplesIncludingUp": 18,
+          "queries": {
+            "sum(xl_jobs_total)": 11.0,
+            "xl_recent_bytes{quantile=\"0.5\"}": 5.5,
+            "histogram_quantile(0.5,xl_latency_seconds_bucket)": 0.2125
+          }
+        }
+      }
+    ],
+    "scale": {
+      "jit": {
+        "series": 10000,
+        "updates": 30000,
+        "sha256": "4fc82806a33531604a0b16af7b36561040924e443f6c1a073d5c080df9267490"
+      },
+      "aot": {
+        "series": 10000,
+        "updates": 30000,
+        "sha256": "4fc82806a33531604a0b16af7b36561040924e443f6c1a073d5c080df9267490"
+      }
+    },
+    "quantiles": {
+      "jit": {
+        "observations": 257,
+        "quantilesChecked": 1285,
+        "window": 31,
+        "sha256": "d1cb13ad987209e70f767e03f6500de8beafa3d9cf73adf7e5feb7931fab228f"
+      },
+      "aot": {
+        "observations": 257,
+        "quantilesChecked": 1285,
+        "window": 31,
+        "sha256": "d1cb13ad987209e70f767e03f6500de8beafa3d9cf73adf7e5feb7931fab228f"
+      }
+    }
+  },
+  "builders": {
+    "check_prometheus_extlib.py": "49fe46774b52b947015191e659436af395de9a8941ce45b1edc6c7300bc07ed5",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36"
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "promtool check metrics on classic exposition",
+    "real Prometheus scrapes and PromQL queries",
+    "Prometheus 0.0.4 and OpenMetrics 1.0.0 before and after updates, HEAD, MIME type, EOF and name conflicts",
+    "GET, HEAD, 404, 405, 503, label escaping and collisions, series limits, sum and bucket edges",
+    "257 count windows vs Python quartiles, median and cumulative sum/count before and after eviction",
+    "10000 distinct labeled counters, two lookups and three updates per series",
+    "byte-identical source archive in another directory",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-prometheus-je98wpcs/prometheus-win_x64-repeat-_r5ukgbe/prometheus-win_x64.zip",
+    "archiveSha256": "07d7b084538d51e1ef4156cb072734cfceef7c29cc222ce673071e48268280c5"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/07d7b084538d51e1ef4156cb072734cfceef7c29cc222ce673071e48268280c5.zip",
+  "candidate": {
+    "path": "dev/release-materials/provenance/core-ops-prometheus-openmetrics-win-x64-20261230.json",
+    "sha256": "b91896d6a3a35e5b7be3901498b6780d94e2d0593aec65c9cfa08657246aa872",
+    "testEntries": 13
+  }
+}

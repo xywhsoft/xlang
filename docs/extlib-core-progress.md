@@ -521,6 +521,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [8 个入口](../dev/release-materials/provenance/core-ops-vault-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。在本地 Vault 1.21.4 上验证只允许创建与旧版本写入冲突，Python 独立复查 4 个恢复版本的状态与数据。另测编码路径、嵌套字段、权限拒绝、无效响应、重定向、截断及写入失去应答后不重试。两次归档一致。Linux、生产集群、自动续租和其他认证流程待验证或开发。
 
+[Prometheus 3.13.7 服务端复验](../dev/release-materials/provenance/core-ops-prometheus-promql-win-x64-20261230.json)使用下方 2.2.0 的同一份归档。JIT 和独立程序分别提供两种格式，服务端每次读到 17 条业务样本和 `up`。更新前后共核对 24 个 PromQL 结果，计数器之和从 7 增为 11，摘要中位数从 3 变为 5.5，直方图估算中位数从 0.25 变为 0.2125。默认文本还通过 `promtool check metrics`。
+
 [prometheus 2.2.0](../lib/bindings/prometheus/examples/openmetrics.xl) 增加 OpenMetrics 1.0 文本和 HTTP 导出，默认保留原来的文本 0.0.4 格式。Prometheus Python 客户端 0.22.1 的两种解析器分别抓取 JIT 和独立程序的 17 条样本，更新后窗口中位数均由 3 变为 5.5。另核对中文文件、1,285 个分位数及一万组标签。[Windows x64 客户端验证](../dev/release-materials/provenance/core-ops-prometheus-openmetrics-win-x64-20261230.json)。此记录不包含 PromQL。
 
 [prometheus 2.1.0](../lib/bindings/prometheus/README.md) 可按标签保留最近 N 个观测值，导出多档分位数。总和与计数独立累计。用 Python 核对 257 次更新后共 1285 个分位数，通过 Prometheus Python 客户端 0.22.1 抓取实际 HTTP 响应，核对更新前后各 17 条指标。Prometheus 3.13.7 在本机两次启动超时，本版未取得 PromQL 或 promtool 复验结果。[Windows x64 验证](../dev/release-materials/provenance/core-ops-prometheus-quantiles-win-x64-20261229.json)覆盖静态检查、JIT、独立程序和两份字节一致的构建归档。临时服务已停止，验证目录已回收。
