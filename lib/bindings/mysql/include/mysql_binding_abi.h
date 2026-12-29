@@ -23,6 +23,12 @@ int xl_mysql_replica_get(void *handle, unsigned long *position, unsigned *replic
 const char *xl_mysql_replica_name(void *handle);
 unsigned xl_mysql_replica_errno(void *handle);
 const char *xl_mysql_replica_error(void *handle);
+int xl_mysql_replica_ready(void *connection);
+int xl_mysql_replica_start(void *client, const char *name, unsigned position,
+                           unsigned replica, unsigned flags, void **out);
+int xl_mysql_replica_next(void *stream, unsigned *kind, unsigned *timestamp,
+                          unsigned *server, unsigned *length, unsigned *position,
+                          unsigned *flags, uint64_t *xid);
 int xl_mysql_binlog_header(const char *data, size_t size, size_t offset,
                            unsigned *timestamp, unsigned *server, unsigned *length,
                            unsigned *next, unsigned *flags, uint64_t *transaction);

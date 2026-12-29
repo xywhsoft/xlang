@@ -31,6 +31,9 @@ REPLICATION_OPTIONS = {
     'mariadb_rpl_errno': 'uint32_t (STDCALL *)(MARIADB_RPL *)',
     'mariadb_rpl_error': 'const char * (STDCALL *)(MARIADB_RPL *)',
     'mariadb_rpl_optionsv': 'int (STDCALL *)(MARIADB_RPL *, enum mariadb_rpl_option, ...)',
+    'mariadb_rpl_open': 'int (STDCALL *)(MARIADB_RPL *)',
+    'mariadb_rpl_fetch': 'MARIADB_RPL_EVENT * (STDCALL *)(MARIADB_RPL *, MARIADB_RPL_EVENT *)',
+    'mariadb_free_rpl_event': 'void (STDCALL *)(MARIADB_RPL_EVENT *)',
     'mariadb_rpl_get_optionsv': 'int (STDCALL *)(MARIADB_RPL *, enum mariadb_rpl_option, ...)',
 }
 
@@ -93,6 +96,10 @@ def check(sdk, includes, compiler, target, catalog):
         'xl_mysql_replica_name': 'const char *(*)(void *)',
         'xl_mysql_replica_errno': 'unsigned (*)(void *)',
         'xl_mysql_replica_error': 'const char *(*)(void *)',
+        'xl_mysql_replica_ready': 'int (*)(void *)',
+        'xl_mysql_replica_start': 'int (*)(void *, const char *, unsigned, unsigned, unsigned, void **)',
+        'xl_mysql_replica_next': ('int (*)(void *, unsigned *, unsigned *, unsigned *, unsigned *, '
+                                  'unsigned *, unsigned *, uint64_t *)'),
         'xl_mysql_binlog_header': ('int (*)(const char *, size_t, size_t, unsigned *, unsigned *, '
                                    'unsigned *, unsigned *, unsigned *, uint64_t *)'),
         'xl_mysql_binlog_verify': 'int (*)(const char *, size_t, size_t, int, unsigned *)',

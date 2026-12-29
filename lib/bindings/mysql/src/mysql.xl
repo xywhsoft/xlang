@@ -390,6 +390,11 @@ export class Connection
         self.session.close()
     end
 
+    // Transfer this connection after local checks. It cannot return to SQL mode.
+    func openBinlog(ReplicationCheckpoint checkpoint) as BinlogStream
+        return BinlogStream(self.session, checkpoint)
+    end
+
     func serverName() as string
         return _client_serverName(self.session.client())
     end

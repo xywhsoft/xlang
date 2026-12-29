@@ -241,6 +241,13 @@ static int session_change_status(MYSQL *client)
     return 0;
 }
 
+API int xl_mysql_replica_ready(void *handle)
+{
+    MysqlConnection *connection = handle;
+    if (!connection || !connection->connected || connection->active || connection->statements) return -1;
+    return session_change_status(connection->client);
+}
+
 API int xl_mysql_change_user(void *handle, const char *user, const char *password, const char *database)
 {
     MysqlConnection *connection = handle;

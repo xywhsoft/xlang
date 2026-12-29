@@ -933,6 +933,12 @@ def main():
             cases.update({'examples/check_import.xl': 'Default shipping unit box',
                           'test/catalog.xl': 'MySQL catalog snapshots ok',
                           'test/catalog_errors.xl': 'MySQL catalog errors ok'})
+        if 'test/binlog_idle.xl' in metadata['coverage']['tests']:
+            cases['test/binlog_idle.xl'] = 'MySQL binlog preflight preserves SQL handles ok'
+            if os.environ.get('XLANG_MYSQL_BINLOG_FILE'):
+                cases.update({'test/binlog_stream.xl': 'MySQL live binlog changes, XID and EOF ok',
+                              'test/binlog_fault.xl': 'MySQL binlog server error and early close ok',
+                              'examples/watch_commits.xl': 'Order log contains commits'})
         if 'test/binlog_checksums.xl' in metadata['coverage']['tests']:
             cases.update({'test/binlog_checksums.xl': 'MySQL v4 binlog CRC32 modes and offsets ok',
                           'test/binlog_corruption.xl': 'MySQL binlog bad events preserve the cursor ok',

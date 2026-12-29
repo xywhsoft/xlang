@@ -29,10 +29,11 @@ class RuntimeSymbols(unittest.TestCase):
 """
         self.assertEqual(exported_names(data, False), {'mysql_eof', 'weak_export', 'library_data'})
 
-    def test_replication_options_and_event_reader_are_distinct(self):
+    def test_replication_includes_connected_client_and_event_lifetime(self):
         used = {'mariadb_rpl_' + name for name in
-                ('init_ex', 'close', 'errno', 'error', 'optionsv', 'get_optionsv')}
-        pending = {'mariadb_rpl_open', 'mariadb_rpl_fetch', 'mariadb_free_rpl_event', 'mariadb_rpl_extract_rows'}
+                ('init_ex', 'close', 'errno', 'error', 'optionsv', 'get_optionsv', 'open', 'fetch')}
+        used.add('mariadb_free_rpl_event')
+        pending = {'mariadb_rpl_extract_rows'}
         report = replication_exports(used | pending | {'mysql_init'})
         self.assertEqual(report, {'referenced': sorted(used), 'unmapped': sorted(pending)})
         for function in used:

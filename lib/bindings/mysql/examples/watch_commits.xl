@@ -1,0 +1,45 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+// Count XID events for a short audit without printing SQL or row data.
+// Use a dedicated connection and an unused replica ID on your test server.
+func main(...)
+    string file = env.get("XLANG_MYSQL_BINLOG_FILE") ?? ""
+    int replica = int(env.get("XLANG_MYSQL_REPLICA_ID") ?? "0")
+    auto checkpoint = mysql.ReplicationCheckpoint(file, 4, replica)
+    auto db = connectDb()
+    auto stream = db.openBinlog(checkpoint)
+    int events = 0
+    int commits = 0
+    bool complete = false
+    try
+        while events < 4096
+            auto event = stream.next()
+            if event == null then
+                complete = true
+                break
+            end
+            if event.kind == mysql.BINLOG_XID_EVENT then commits += 1 end
+            events += 1
+        end
+    finally
+        stream.close()
+    end
+    if not complete then
+        println("Read limit reached after " + string(commits) + " commits")
+    else
+        if commits == 0 then
+            println("No commits recorded")
+        else
+            println("Order log contains commits")
+        end
+    end
+    if (env.get("XLANG_MYSQL_BINLOG_REPORT") ?? "") == "1" then
+        println("Read " + string(events) + " events and " + string(commits) + " XID commits")
+    end
+end

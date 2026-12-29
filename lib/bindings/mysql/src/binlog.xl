@@ -5,6 +5,9 @@ extern "xl_mysql_replica_get" @header("mysql_binding_abi.h") @no_raise @c_output
 extern "xl_mysql_replica_name" @no_raise func _replicaName(point handle) as string
 extern "xl_mysql_replica_errno" @header("mysql_binding_abi.h") @no_raise func _replicaErrno(point handle) as c_uint
 extern "xl_mysql_replica_error" @no_raise func _replicaError(point handle) as string
+extern "xl_mysql_replica_ready" @header("mysql_binding_abi.h") @no_raise func _replicaReady(point session) as c_int
+extern "xl_mysql_replica_start" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,5) func _replicaStart(point client, string name, c_uint position, c_uint replica, c_uint flags) as (c_int,point)
+extern "xl_mysql_replica_next" @header("mysql_binding_abi.h") @no_raise @c_outputs(-1,1,2,3,4,5,6,7) func _replicaNext(point handle) as (c_int,c_uint,c_uint,c_uint,c_uint,c_uint,c_uint,uint64)
 extern "xl_mysql_binlog_verify" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,4) func _binlogVerify(bytes data, c_size offset, c_int policy) as (c_int,c_uint)
 extern "xl_mysql_binlog_header" @header("mysql_binding_abi.h") @no_raise @c_span(0,"const char*","size_t") @c_outputs(-1,3,4,5,6,7,8) func _binlogHeader(bytes data, c_size offset) as (c_int,c_uint,c_uint,c_uint,c_uint,c_uint,uint64)
 
@@ -50,6 +53,103 @@ export class ReplicationCheckpoint
         finally
             _replicaClose(rpl)
         end
+    end
+end
+
+// An owned copy of a server event header. Protocol positions need not
+// advance for synthesized events. They are not offsets into a local file.
+export class ReplicationEvent
+    int kind
+    int timestamp
+    int serverId
+    int length
+    int nextPosition
+    int flags
+    uint64 transactionId
+end
+
+export class BinlogStream
+    private point connection
+    private point stream
+    private bool finished
+    private bool closed
+
+    create(_Session session, ReplicationCheckpoint checkpoint)
+        // Fields are public. Revalidate them before narrowing or taking ownership.
+        _text(checkpoint.filename)
+        if checkpoint.filename == "" or string.byteLen(checkpoint.filename) > 512 then throw ValueError "Invalid replication filename" end
+        if checkpoint.position < 4 or checkpoint.position > 4294967295 then throw ValueError "Invalid binlog position" end
+        if checkpoint.replicaId < 1 or checkpoint.replicaId > 4294967295 then throw ValueError "Invalid replica ID" end
+        if checkpoint.flags < 0 or checkpoint.flags > 3 or checkpoint.semiSync then throw ValueError "Expected a non-blocking binlog without semi-sync" end
+        point conn = session.checked()
+        if session.readingLocal or _replicaReady(conn) != 0 then throw RuntimeError "Binlog needs an idle connection in autocommit mode without statements" end
+        session.handle = null
+        self.connection = conn
+        bool opened = false
+        try
+            auto status, handle = _replicaStart(_client(conn), checkpoint.filename, c_uint(checkpoint.position), c_uint(checkpoint.replicaId), c_uint(checkpoint.flags))
+            self.stream = handle
+            if status != 0 then throw RuntimeError self.failure("open", int(status)) end
+            opened = true
+        finally
+            if not opened then self.close() end
+        end
+    end
+
+    private func failure(string operation, int status) as string
+        if _replicaErrno(self.stream) != 0 then
+            return "MySQL binlog " + operation + " " + string(int(_replicaErrno(self.stream))) + " " + _replicaError(self.stream)
+        end
+        point client = _client(self.connection)
+        if _client_errorCode(client) != 0 then
+            return "MySQL binlog " + operation + " " + string(int(_client_errorCode(client))) + " " + _client_errorMessage(client)
+        end
+        return "MySQL binlog " + operation + " failed at step " + string(status)
+    end
+
+    private func release()
+        point handle = self.stream
+        point conn = self.connection
+        self.stream = null
+        self.connection = null
+        _replicaClose(handle)
+        _close(conn)
+    end
+
+    destroy()
+        self.release()
+    end
+
+    func close()
+        self.closed = true
+        self.release()
+    end
+
+    func next() as ReplicationEvent?
+        if self.closed then throw RuntimeError "Binlog stream is closed" end
+        if self.finished then return null end
+        auto event = ReplicationEvent()
+        auto status, kind, timestamp, server, length, position, flags, xid = _replicaNext(self.stream)
+        if status < 0 then
+            try
+                throw RuntimeError self.failure("read", int(status))
+            finally
+                self.close()
+            end
+        end
+        if status == 0 then
+            self.finished = true
+            self.release()
+            return null
+        end
+        event.kind = int(kind)
+        event.timestamp = int(timestamp)
+        event.serverId = int(server)
+        event.length = int(length)
+        event.nextPosition = int(position)
+        event.flags = int(flags)
+        event.transactionId = xid
+        return event
     end
 end
 

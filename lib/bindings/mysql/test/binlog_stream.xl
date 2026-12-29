@@ -1,0 +1,59 @@
+import mysql
+
+func connectDb() as mysql.Connection
+    return mysql.connect(env.get("XLANG_MYSQL_HOST") ?? "localhost",
+        int(env.get("XLANG_MYSQL_PORT") ?? "3306"), env.get("XLANG_MYSQL_USER") ?? "root",
+        env.get("XLANG_MYSQL_PASSWORD") ?? "", database="mysql", socketPath=env.get("XLANG_MYSQL_SOCKET") ?? "")
+end
+
+func main(...)
+    auto db = connectDb()
+    auto checkpoint = mysql.ReplicationCheckpoint(env.get("XLANG_MYSQL_BINLOG_FILE") ?? "", 4, 814)
+    auto log = db.openBinlog(checkpoint)
+    db.close()
+    bool rejected = false
+    try
+        db.ping()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    int total = 0
+    int changes = 0
+    int commits = 0
+    int last = 0
+    bool description = false
+    mysql.ReplicationEvent? saved = null
+    try
+        while true
+            auto event = log.next()
+            if event == null then break end
+            total += 1
+            assert total <= 4096 and event.length >= 19
+            if event.kind == mysql.BINLOG_FORMAT_DESCRIPTION_EVENT then description = true end
+            if event.kind == mysql.BINLOG_TABLE_MAP_EVENT then changes += 1 end
+            if event.kind == mysql.BINLOG_XID_EVENT then
+                assert event.transactionId != 0 and event.nextPosition > last
+                commits += 1
+                last = event.nextPosition
+                saved = event
+            else
+                assert event.transactionId == 0
+            end
+        end
+        assert log.next() == null
+    finally
+        log.close()
+        log.close()
+    end
+    assert description and commits > 0 and changes > 0
+    assert saved != null and saved.nextPosition == last and saved.kind == mysql.BINLOG_XID_EVENT
+    rejected = false
+    try
+        log.next()
+    catch RuntimeError
+        rejected = true
+    end
+    assert rejected
+    println("MySQL live binlog changes, XID and EOF ok")
+end

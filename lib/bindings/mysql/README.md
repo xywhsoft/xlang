@@ -2,6 +2,30 @@
 
 使用 [MariaDB Connector/C](https://mariadb.com/docs/connectors/mariadb-connector-c) 连接 MySQL。连接默认使用 `utf8mb4`。一个连接同一时刻只允许一个调用。首次打开连接时，绑定会串行初始化 Connector/C。
 
+## 从服务端统计订单提交
+
+[订单提交统计](examples/watch_commits.xl)读取最多 4,096 个事件。它只统计 XID 提交记录，不输出 SQL、行数据或客户信息。若命中事件上限，结果仅代表已经读取的部分。只读事务、使用其他方式提交的事务和 DDL 不一定有 XID 事件。
+
+使用开启二进制日志的隔离测试服务器和专用连接。账号需要能读取复制流，测试环境使用 MariaDB 的 `REPLICATION SLAVE` 权限。在常规连接参数之外，设置 `XLANG_MYSQL_BINLOG_FILE` 为现存的日志名，`XLANG_MYSQL_REPLICA_ID` 为没有其他副本使用的正整数。可选的 `XLANG_MYSQL_BINLOG_REPORT=1` 会打印事件数和提交数。范例从位置 4 开始，初始文件之后若发生轮转，服务器仍可发送后续文件的事件。
+
+```xl
+auto checkpoint = mysql.ReplicationCheckpoint(file, 4, replicaId)
+auto stream = db.openBinlog(checkpoint)
+try
+    auto event = stream.next()
+    if event != null then println(event.nextPosition) end
+finally
+    stream.close()
+end
+```
+
+- `Connection.openBinlog(checkpoint)` 先验证参数和连接状态。文件名最多 512 字节，标志只接受非阻塞和行注释两位，拒绝半同步。事务、禁用自动提交、未读的流式结果和未关闭的预处理语句会阻止接管。此时仍可使用原连接。
+- 检查通过后，流接管连接。所有指向原连接的引用均失效。即使打开失败也不会把已进入复制协议的连接交还 SQL。服务端可能到第一次读取时才报告错误。
+- 客户端强制启用 `MARIADB_RPL_BINLOG_DUMP_NON_BLOCK`，与服务器协商校验策略并启用驱动校验。读到当前日志末尾时服务器结束发送，不等待未来的写入。网络读写仍是同步操作。
+- `BinlogStream.next()` 返回独立的 `ReplicationEvent`。事件包含 `kind`、`timestamp`、`serverId`、`length`、`nextPosition`、`flags` 和 `transactionId`。只有 XID 事件填入事务号。服务端合成的事件可能没有下一位置，不应把每个事件的位置直接写回检查点。
+- 正常结束立即释放复制句柄和连接，重复读取返回 `null`。发生读取错误时释放资源并抛出 `RuntimeError`。显式 `close()` 可重复调用，此后读取会抛错。已取出的事件不依赖连接。
+- [连接检查](test/binlog_idle.xl)可使用普通测试连接。[真实流](test/binlog_stream.xl)和[错误与中止](test/binlog_fault.xl)需要开启行模式、包含 InnoDB 提交且少于 4,096 个事件的专用测试日志，并为测试预留副本 ID 814 至 816。运行验证工具时设置上述文件名才会启用真实流测试和范例。请不要对生产服务器运行这些用例。
+
 ## 核验订单日志
 
 [订单审计](examples/audit_orders.xl)使用带 CRC32 的 v4 字节串。读完全部事件后才返回最后一次提交的边界。
@@ -47,8 +71,8 @@ end
   文件名非空且无 NUL，位置为 4 到 4294967295，副本 ID 为 1 到 4294967295。
   标志限 0 到 65535。两个锁定版本以 16 位保存标志，故传入高位常量
   `MARIADB_RPL_IGNORE_HEARTBEAT` 会报错。该快照不持久化进度，也不会启动复制。
-- 仅提供上述内存读取与参数回读。锁定的 Windows 客户端在独立测试中打开本地复制日志时异常退出，
-  本库未调用该文件打开路径。原生事件抓取、行提取和实际复制仍待验收。
+- 锁定的 Windows 客户端在独立测试中打开本地复制日志时异常退出。文件路径仍使用上面的内存读取器。
+  服务端事件读取另见[订单提交统计](#从服务端统计订单提交)。行提取、半同步以及副本应用数据尚未验收。
 
 ## 包裹标签和动态列
 

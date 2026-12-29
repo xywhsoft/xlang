@@ -60,6 +60,54 @@ API const char *xl_mysql_replica_error(void *handle)
     return text ? text : "";
 }
 
+/* Only the connected-client path is used here. The caller transfers an
+ * idle session and must close it after the replication handle, even on error.
+ * A returned handle always belongs to the caller, including failed opens. */
+API int xl_mysql_replica_start(void *client, const char *name, unsigned position,
+                               unsigned replica, unsigned flags, void **out)
+{
+    const unsigned allowed = MARIADB_RPL_BINLOG_DUMP_NON_BLOCK | MARIADB_RPL_BINLOG_SEND_ANNOTATE_ROWS;
+    if (!out) return -1;
+    *out = NULL;
+    if (!client || !name || !*name || strlen(name) > 512 || position < RPL_BINLOG_MAGIC_SIZE ||
+        !replica || (flags & ~allowed)) return -1;
+    MARIADB_RPL *rpl = mariadb_rpl_init_ex(client, MARIADB_RPL_VERSION);
+    if (!rpl) return -2;
+    *out = rpl;
+    if (mysql_errno(client) ||
+        xl_mysql_replica_set(rpl, name, position, replica, flags | MARIADB_RPL_BINLOG_DUMP_NON_BLOCK, 0) ||
+        mariadb_rpl_optionsv(rpl, MARIADB_RPL_VERIFY_CHECKSUM, (uint32_t)1)) return -3;
+    /* Negotiate checksums as in the pinned Connector/C replication tests.
+     * Disable an earlier session's opt-in to semi-sync acknowledgements. */
+    if (mysql_query(client, "SET @master_binlog_checksum=@@global.binlog_checksum, @rpl_semi_sync_slave=0"))
+        return -4;
+    return mariadb_rpl_open(rpl) ? -5 : 0;
+}
+
+/* Take a fresh event for every read. Copy the common header before freeing
+ * its arena, and inspect both error channels on a null result. */
+API int xl_mysql_replica_next(void *stream, unsigned *kind, unsigned *timestamp,
+                              unsigned *server, unsigned *length, unsigned *position,
+                              unsigned *flags, uint64_t *xid)
+{
+    MARIADB_RPL *rpl = stream;
+    if (!rpl || !rpl->mysql || !kind || !timestamp || !server || !length ||
+        !position || !flags || !xid) return -1;
+    *kind = *timestamp = *server = *length = *position = *flags = 0;
+    *xid = 0;
+    MARIADB_RPL_EVENT *event = mariadb_rpl_fetch(rpl, NULL);
+    if (!event) return mariadb_rpl_errno(rpl) || mysql_errno(rpl->mysql) ? -1 : 0;
+    *kind = event->event_type;
+    *timestamp = event->timestamp;
+    *server = event->server_id;
+    *length = event->event_length;
+    *position = event->next_event_pos;
+    *flags = event->flags;
+    if (event->event_type == XID_EVENT) *xid = event->event.xid.transaction_nr;
+    mariadb_free_rpl_event(event);
+    return 1;
+}
+
 static uint32_t binlog_le32(const unsigned char *p)
 {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) |
