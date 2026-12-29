@@ -1,0 +1,79 @@
+import pkg.math
+
+func invalidFit(array<float> x, array<float> y)
+    try
+        auto model = pkg.math.LinearFit(x, y)
+        assert false, "expected invalid fit"
+    catch ValueError caught
+    end
+end
+
+func invalidCorrelation(array<float> x, array<float> y)
+    try
+        pkg.math.correlation(x, y)
+        assert false, "expected invalid correlation"
+    catch ValueError caught
+    end
+end
+
+func main(...) as int
+    array<float> x = [1.0,2.0,3.0]
+    array<float> y = [9.0,7.0,5.0]
+    auto fit = pkg.math.LinearFit(x, y)
+    assert fit.slope() == -2.0 and fit.intercept() == 11.0
+    assert fit.predict(5.0) == 1.0
+    assert x[0] == 1.0 and y[2] == 5.0
+    assert pkg.math.correlation(x, y) == -1.0
+    assert pkg.math.covariance(x, y) == -4.0 / 3.0
+    assert pkg.math.covariance(y, x, sample=true) == -2.0
+    assert pkg.math.correlation(x, [1.0,0.0,1.0]) == 0.0
+    assert pkg.math.covariance([5.0], [-9.0]) == 0.0
+    auto constant = pkg.math.LinearFit(x, [0.1,0.1,0.1])
+    assert constant.slope() == 0.0 and constant.predict(9.0) == 0.1
+
+    // 两个相邻可表示数的平均值本身无法用一个浮点数精确表示。
+    array<float> adjacent = [1e16, 10000000000000002.0]
+    auto near = pkg.math.LinearFit(adjacent, [10.0,12.0])
+    assert near.slope() == 1.0 and near.predict(adjacent[0]) == 10.0
+    assert near.predict(adjacent[1]) == 12.0
+    assert pkg.math.covariance(adjacent, adjacent) == 1.0
+
+    array<float> huge = [-1e308,1e308]
+    array<float> tiny = [-1e-308,1e-308]
+    assert math.abs(pkg.math.covariance(huge, tiny) - 1.0) < 1e-14
+    assert pkg.math.correlation(huge, tiny) > 0.999999999999
+    assert pkg.math.correlation(tiny, tiny) == 1.0
+    auto inverted = pkg.math.LinearFit(huge, [1e308,-1e308])
+    assert inverted.slope() == -1.0 and inverted.predict(1e308) == -1e308
+    array<float> overflow = [-1e308,1e308,1e308,1e308,1e308,1e308,1e308,1e308,1e308,1e308]
+    auto identity = pkg.math.LinearFit(overflow, overflow)
+    assert identity.slope() == 1.0 and identity.predict(-1e308) == -1e308
+
+    invalidFit([], [])
+    invalidFit([1.0], [0.0])
+    invalidFit(x, [1.0])
+    invalidFit([3.0,3.0,3.0], y)
+    invalidFit(tiny, huge)
+    invalidFit(huge, tiny)
+    invalidFit(x, [1.0,2.0,math.nan])
+    invalidCorrelation(x, [])
+    invalidCorrelation(x, [0.1,0.1,0.1])
+    invalidCorrelation([0.0,0.0,0.0], y)
+    invalidCorrelation(x, [1.0,math.nan,3.0])
+    try
+        pkg.math.covariance([4.0], [7.0], true)
+        assert false
+    catch ValueError caught
+    end
+    try
+        pkg.math.covariance(huge, huge)
+        assert false
+    catch ValueError caught
+    end
+    try
+        fit.predict(math.nan)
+        assert false
+    catch ValueError caught
+    end
+    return 0
+end

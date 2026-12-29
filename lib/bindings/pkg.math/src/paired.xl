@@ -1,0 +1,107 @@
+// 在每个轴上分开缩放，中心偏移量保留为第二部分，避免将小的均值修正加回大数。
+class CenteredAxis
+    float origin
+    int exponent = 0
+    float shift = 0.0
+
+    create(array<float> values)
+        self.origin = mean(values)
+        float scale = 0.0
+        for x in values
+            scale = math.max(scale, math.abs(x - self.origin))
+        end
+        if scale == 0.0 then return end
+        if math.isFinite(scale)
+            auto fraction, power = math.frexp(scale)
+            self.exponent = power
+        else
+            // 两个有限数相减可能溢出，先缩放再相减。
+            self.exponent = 1025
+        end
+        auto offsets = Accumulator()
+        for x in values
+            offsets.add(self.offset(x))
+        end
+        self.shift = offsets.result() / float(values.length)
+    end
+
+    func offset(float value) as float
+        float delta = value - self.origin
+        if math.isFinite(delta) then return math.ldexp(delta, -self.exponent) end
+        return math.ldexp(value, -self.exponent) - math.ldexp(self.origin, -self.exponent)
+    end
+end
+
+class PairMoments
+    CenteredAxis left
+    CenteredAxis right
+    float xx
+    float yy
+    float xy
+
+    create(array<float> x, array<float> y)
+        if x.length != y.length or x.length == 0 then throw ValueError "Expected non-empty paired data" end
+        self.left = CenteredAxis(x)
+        self.right = CenteredAxis(y)
+        auto sx = Accumulator()
+        auto sy = Accumulator()
+        auto cross = Accumulator()
+        for i in range(x.length)
+            float a = self.left.offset(x[i]) - self.left.shift
+            float b = self.right.offset(y[i]) - self.right.shift
+            sx.add(a * a)
+            sy.add(b * b)
+            cross.add(a * b)
+        end
+        self.xx = sx.result()
+        self.yy = sy.result()
+        self.xy = cross.result()
+    end
+end
+
+export func covariance(array<float> x, array<float> y, bool sample=false) as float
+    auto pair = PairMoments(x, y)
+    int n = x.length
+    if sample then n -= 1 end
+    if n < 1 then throw ValueError "Insufficient paired observations" end
+    return finite(math.ldexp(pair.xy / float(n), pair.left.exponent + pair.right.exponent))
+end
+
+export func correlation(array<float> x, array<float> y) as float
+    auto pair = PairMoments(x, y)
+    if pair.xx == 0.0 or pair.yy == 0.0 then throw ValueError "Correlation requires two varying columns" end
+    float r = finite(pair.xy / math.sqrt(pair.xx * pair.yy))
+    return math.max(-1.0, math.min(1.0, r))
+end
+
+// 带截距的一元最小二乘。预测围绕样本中心计算，减少大横坐标带来的相消。
+export class LinearFit
+    private float rate
+    private float origin
+    private float baseValue
+
+    create(array<float> x, array<float> y)
+        auto pair = PairMoments(x, y)
+        if pair.xx == 0.0 then throw ValueError "Regression requires varying x" end
+        float slope = pair.xy / pair.xx
+        self.rate = finite(math.ldexp(slope, pair.right.exponent - pair.left.exponent))
+        if slope != 0.0 and self.rate == 0.0 then throw ValueError "Slope underflow" end
+        self.origin = pair.left.origin
+        float adjustment = math.fma(-slope, pair.left.shift, pair.right.shift)
+        self.baseValue = finite(pair.right.origin + math.ldexp(adjustment, pair.right.exponent))
+    end
+
+    func slope() as float
+        return self.rate
+    end
+
+    func intercept() as float
+        return finite(math.fma(-self.rate, self.origin, self.baseValue))
+    end
+
+    func predict(float x) as float
+        float delta = finite(x) - self.origin
+        if math.isFinite(delta) then return finite(math.fma(self.rate, delta, self.baseValue)) end
+        return finite(math.fma(self.rate, x, self.intercept()))
+    end
+end

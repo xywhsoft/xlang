@@ -1,7 +1,7 @@
 import pkg.math
 
 func main(...) as int
-    assert pkg.math.version() == "2.0.0"
+    assert pkg.math.version() == "2.1.0"
     assert pkg.math.available_export() and pkg.math.add_one_export(5) == 6
     assert pkg.math.sum([]) == 0.0 and pkg.math.norm([]) == 0.0
     assert pkg.math.sum([1.0e16, 1.0, -1.0e16]) == 1.0

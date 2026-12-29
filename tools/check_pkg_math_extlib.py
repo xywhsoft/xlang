@@ -2,6 +2,7 @@
 import argparse
 import json
 import math
+from fractions import Fraction
 from pathlib import Path
 import platform
 import random
@@ -32,9 +33,22 @@ def samples():
 
 def expected(x, y):
     q = stats.quantiles(x, n=4, method="inclusive")
-    return [math.fsum(x), stats.mean(x), stats.pvariance(x), stats.variance(x),
+    metrics = [math.fsum(x), stats.mean(x), stats.pvariance(x), stats.variance(x),
             stats.pstdev(x), stats.stdev(x), stats.median(x), q[0], q[2],
             math.fsum(a * b for a, b in zip(x, y)), math.hypot(*x), math.dist(x, y)]
+    # Exact rational centering also covers means between adjacent representable floats.
+    n = len(x)
+    a, b = list(map(Fraction, x)), list(map(Fraction, y))
+    mx, my = sum(a) / n, sum(b) / n
+    xx, yy = sum((t-mx)**2 for t in a), sum((t-my)**2 for t in b)
+    xy = sum((u-mx)*(v-my) for u, v in zip(a, b))
+    metrics.extend([float(xy / n), float(xy / (n-1))])
+    if xx:
+        slope = xy / xx
+        metrics.extend([float(slope), float(my - mx*slope), float(my + (a[0]-mx)*slope)])
+        if yy:
+            metrics.append(math.copysign(math.sqrt(float(xy**2 / (xx*yy))), xy))
+    return metrics
 
 
 def prepare_inputs(folder, inputs):
@@ -104,6 +118,7 @@ def main():
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": reference, "builders": builders,
         "checks": ["check", "JIT", "AOT", "statistics and vectors against Python statistics, math.fsum, hypot and dist",
+                   "covariance, Pearson correlation, least-squares slope, intercept and prediction vs fractions.Fraction",
                    "cancellation, tiny data, high offsets and large finite magnitudes",
                    "Simpson integration and bisection, invalid callback results, convergence and domain errors",
                    "dotted import, legacy default arguments and exports"],

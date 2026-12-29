@@ -8,6 +8,13 @@ func column(var data) as array<float>
     return result
 end
 
+func varying(array<float> data) as bool
+    for value in data
+        if value != data[0] then return true end
+    end
+    return false
+end
+
 func main(...) as int
     var inputs = json.parse(file.readText("inputs.json"))
     array<string> lines = []
@@ -18,6 +25,15 @@ func main(...) as int
             pkg.math.variance(x, true), pkg.math.stddev(x), pkg.math.stddev(x, true),
             pkg.math.median(x), pkg.math.quantile(x, 0.25), pkg.math.quantile(x, 0.75),
             pkg.math.dot(x, y), pkg.math.norm(x), pkg.math.distance(x, y)]
+        values.push(pkg.math.covariance(x, y))
+        values.push(pkg.math.covariance(x, y, true))
+        if varying(x)
+            auto model = pkg.math.LinearFit(x, y)
+            values.push(model.slope())
+            values.push(model.intercept())
+            values.push(model.predict(x[0]))
+            if varying(y) then values.push(pkg.math.correlation(x, y)) end
+        end
         array<string> fields = []
         for value in values
             fields.push(float.format(value, ".17g"))

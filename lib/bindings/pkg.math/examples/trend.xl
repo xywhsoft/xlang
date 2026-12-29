@@ -1,0 +1,10 @@
+import pkg.math
+
+// 根据两列同步记录的时间和读数拟合传感器变化趋势。
+array<float> minutes = [0.0, 1.0, 2.0, 3.0]
+array<float> readings = [20.0, 20.5, 21.0, 21.5]
+auto model = pkg.math.LinearFit(minutes, readings)
+assert model.slope() == 0.5 and model.intercept() == 20.0
+assert model.predict(4.0) == 22.0
+assert pkg.math.correlation(minutes, readings) == 1.0
+assert pkg.math.covariance(minutes, readings) == 0.625
