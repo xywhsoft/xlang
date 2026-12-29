@@ -65,9 +65,13 @@ $env:XLANG_PACKAGE_PATH = $record.preview
 
 ### 验证目录和成品归档
 
+[订单分流和数量变化的组合验证](../dev/release-materials/provenance/core-stored-packages-order-window-win-x64-20261229.json)在 Windows x64 核对 59 个成品包、519 条既有测试入口记录和 7 个 SDK 依赖。重新运行五个跨库范例的检查、JIT 及独立程序，均通过。验证完成后已回收临时目录。
+
+[订单范例](../tools/fixtures/core_queues.xl)用 ZeroMQ 接收多帧消息，FlatBuffers 检查带长度前缀的记录，nanomsg 分开转发有效订单和损坏的原始数据。三条有效记录进入日志，回放时先读取三字节，再分段输入 `StreamReader`，验证长度前缀跨段。dataframe 按客户分组计算相邻订单的数量变化。输出 `接单 3 隔离 1` 和 `林 数量变化 3`。运行本例需要 dataframe 1.6.0 及 flatbuffers、nanomsg、zeromq 2.1.0，按下方命令移除 `--verify-only` 后导出并使用最新组合。
+
 [消息库升级后的组合验证](../dev/release-materials/provenance/core-stored-packages-queues-win-x64-20261229.json)核对 59 个成品包和 513 条既有测试入口记录。五个跨库范例均通过检查、JIT 和独立程序运行。该次验证仅保存记录，未安装扩展。
 
-[订单分流范例](../tools/fixtures/core_queues.xl)在同一进程中监听两个 ZeroMQ 队列。FlatBuffers 按订单 schema 检查多帧消息的二进制正文，借助 nanomsg 将正常和损坏的消息送入不同队列。接收方核对中文客户名、数量和原始字节。两种执行方式均输出 `接单 1 隔离 1`。本例使用 zeromq 和 nanomsg 2.1.0，不能使用上方旧预览。
+上述消息库升级时的旧版分流范例在同一进程中监听两个 ZeroMQ 队列。FlatBuffers 按订单 schema 检查多帧消息的二进制正文，借助 nanomsg 将正常和损坏的消息送入不同队列。接收方核对中文客户名、数量和原始字节。两种执行方式均输出 `接单 1 隔离 1`。本例使用 zeromq 和 nanomsg 2.1.0，不能使用上方旧预览。
 
 [包含 TagLib 的组合验证](../dev/release-materials/provenance/core-stored-packages-taglib-win-x64-20261229.json)从成品目录核对 59 个包和 507 条测试入口记录，并重新运行上述四个跨库范例的 JIT 及独立程序。音频五包均为 2.1.0。上方旧预览的 taglib 版本较早，执行当前音频范例需要用下方命令去掉 `--verify-only` 后导出，设置 `XLANG_PACKAGE_PATH` 指向新导出的 `extlibs`。
 

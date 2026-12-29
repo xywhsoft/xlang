@@ -224,7 +224,8 @@ def verify_preview(work, store):
     audio = run_workflow(work, env, packages, dependencies, AUDIO,
                         ("libsndfile", "opus", "sox", "taglib"), "校准片段 5760 1024\n")
     queues = run_workflow(work, env, packages, dependencies, QUEUES,
-                          ("flatbuffers", "nanomsg", "zeromq"), "接单 1 隔离 1\n")
+                          ("dataframe", "flatbuffers", "nanomsg", "zeromq"), "接单 3 隔离 1\n林 数量变化 3\n",
+                          runtime=("csv",))
     require(compiler_identity() == compiler and all(sha(ROOT / k) == v for k, v in builders.items()),
             "Compiler or verification tools changed")
     require(all(snapshot(extlibs / k) == v for k, v in snapshots.items()), "Preview changed during verification")
