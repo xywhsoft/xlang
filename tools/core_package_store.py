@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 from check_core_progress import check_contents, check_zip, inventory, reports, require, retained_zip, verify
-from check_ml_extlibs import ROOT, archive_package, compiler_identity, sha, tree
+from check_ml_extlibs import ROOT, SOURCES as ML_SOURCES, archive_package, compiler_identity, sha, tree
 
 PROGRESS = ROOT / "docs/extlib-core-progress.md"
 
@@ -82,12 +82,22 @@ def seed_sdk(work, name, sdk):
     require(actual == expected, "Cached SDK contents differ from checksums")
 
 
+def checker(name):
+    """Select the same per-package or shared checker used by the standalone CLI."""
+    if name in ML_SOURCES:
+        return ROOT / "tools/check_ml_extlibs.py", [name]
+    if name in ("zeromq", "nanomsg"):
+        return ROOT / "tools/check_message_extlibs.py", [name]
+    return ROOT / "tools" / ("check_" + name.replace(".", "_") + "_extlib.py"), []
+
+
 def run_check(store, name, inputs, fetch=False, sdk=None):
     """Run a single-package Windows checker with isolated scratch space, retaining only ZIP and receipt."""
     names, _ = inventory(PROGRESS.read_text(encoding="utf-8-sig"))
     require(name in names, "Expected a package from the core inventory")
-    tool = ROOT / "tools" / ("check_" + name.replace(".", "_") + "_extlib.py")
-    require(tool.is_file(), f"No individual checker for {name}")
+    tool, selection = checker(name)
+    require(tool.is_file(), f"No checker for {name}")
+    tool_hash = sha(tool)
     with tempfile.TemporaryDirectory(dir=store, prefix=f".check-{name}-") as scratch:
         work = Path(scratch).resolve()
         if sdk is not None:
@@ -101,7 +111,7 @@ def run_check(store, name, inputs, fetch=False, sdk=None):
         tmp = work / "temp"
         tmp.mkdir()
         env = dict(os.environ, TMP=str(tmp), TEMP=str(tmp), TMPDIR=str(tmp))
-        cmd = [sys.executable, "-B", "-u", tool, "--work", work, "--verify-rebuild"]
+        cmd = [sys.executable, "-B", "-u", tool, *selection, "--work", work, "--verify-rebuild"]
         if fetch:
             cmd.append("--fetch")
         subprocess.run(cmd, env=env, cwd=ROOT, check=True)
@@ -111,6 +121,10 @@ def run_check(store, name, inputs, fetch=False, sdk=None):
                 f"Unexpected package from {tool}")
         require(data["sources"] == tree(ROOT / "lib/bindings" / name) and data["compiler"] == compiler_identity(),
                 "Inputs changed during verification")
+        # Some combined ML checker reports only list separate builder scripts.
+        if name in ML_SOURCES:
+            data.setdefault("builders", {}).setdefault(tool.name, tool_hash)
+        require(sha(tool) == tool_hash, "Checker changed during verification")
         require(all(sha(ROOT / "tools" / path) == digest for path, digest in data["builders"].items()),
                 "Verification tool changed")
         require(data["tests"] and {"check", "JIT", "AOT"} <= set(data["checks"]), "Missing execution evidence")

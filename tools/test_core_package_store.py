@@ -44,6 +44,29 @@ class StoreTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differ from checksums"):
             packages.seed_sdk(self.store / "changed", "taglib", sdk)
 
+    def test_checker_exists_for_every_listed_package(self):
+        names, _ = packages.inventory(packages.PROGRESS.read_text(encoding="utf-8-sig"))
+        for name in names:
+            with self.subTest(name=name):
+                tool, _ = packages.checker(name)
+                self.assertTrue(tool.is_file(), tool)
+
+    def test_shared_checkers_receive_package_and_clean_on_failure(self):
+        def fail(command, **kwargs):
+            self.check_invocation(command, **kwargs)
+            index = command.index("--work")
+            self.assertEqual(command[index - 2:index], [packages.ROOT / "tools" / script, name])
+            raise subprocess.CalledProcessError(1, command)
+
+        for script, names in (("check_message_extlibs.py", ("nanomsg", "zeromq")),
+                              ("check_ml_extlibs.py", ("libsvm", "hnswlib", "sentencepiece", "faiss"))):
+            for name in names:
+                with self.subTest(name=name), patch.object(packages.subprocess, "run", side_effect=fail):
+                    with self.assertRaises(subprocess.CalledProcessError):
+                        packages.run_check(self.store, name, [self.source])
+                    self.assertFalse(self.work.exists())
+                    self.assertEqual(set(self.store.iterdir()), {self.source, self.marker})
+
     def test_failed_check_cleans_only_owned_work(self):
         def fail(command, **kwargs):
             self.check_invocation(command, **kwargs)

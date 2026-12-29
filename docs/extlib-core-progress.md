@@ -77,6 +77,7 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 ```
 
 - 对支持 `--work`、`--verify-rebuild` 和单包报告的 Windows 检查脚本，`--check` 在临时目录运行验证，核对两个独立构建的 ZIP 后，按 SHA-256 保留一份成品及小型 JSON。用 `--input` 传入校验所需的缓存文件，或在对应脚本支持时传 `--fetch`。单包报告须按原流程复核并登记到本页，组合检查才会选用它。
+- 共享脚本中的 `hnswlib`、`libsvm`、`faiss`、`sentencepiece`、`nanomsg` 和 `zeromq` 也按单包名运行，例如 `python -B tools/core_package_store.py --store $store --check hnswlib --input D:/xlang-dev-materials/core-extlibs/downloads/hnswlib-v0.8.0.tar.gz`。用 `python -B tools/test_core_package_store.py` 检查清单中的脚本路径及失败清理。
 - `--store` 按登记的摘要验证现存成品及包内源码和动态库。原 `--archives` 仍要求两份原始 ZIP 都在记录的位置。历史报告中的构建路径保留作为当时的记录。使用 `--collect` 可以从报告收集已有 ZIP。原件缺失时可带 `--preview` 指向有 verification.json 和 extlibs 的已验证预览根目录，仅接受重新封装后与原 ZIP 哈希完全一致的包。
 - `--verify-only` 仅保存验收记录。需要导出实际可用的扩展目录时去掉该选项，保留 extlibs 与记录。两种模式退出时都回收编译和验证目录。其他底层脚本仍须在独立临时目录运行并在结束时清理。
 - [2026-12-29 组合验证](../dev/release-materials/provenance/core-stored-packages-win-x64-20261229.json)从成品目录核对 59 个包，复查 503 个既有入口的记录并运行四个跨库范例。原 C 盘的 hnswlib、libsvm、openvino、sentencepiece 和 treesitter ZIP 已缺失，本次使用音频预览中按原始摘要还原的成品。这五个包本次没有重新编译。
