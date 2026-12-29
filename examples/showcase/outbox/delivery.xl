@@ -2,7 +2,7 @@ import "./events.xl" as events
 import "../local_http.xl" as http
 
 // 仅向指定回环端口投递。不跟随重定向，只有匹配事件号的回执可以结束投递。
-func post(NetEngine engine, int port, string id, string message) as string
+export func post(NetEngine engine, int port, string id, string message) as string
     auto peer = TcpStream(engine,NetAddress.loopback(4,port))
     try
         if peer.wait(TcpWait.open,2500)!=NetStatus.ok then return "queued" end

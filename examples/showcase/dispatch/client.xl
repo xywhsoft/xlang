@@ -1,4 +1,4 @@
-func exchange(TcpStream peer, var request) as var
+export func exchange(TcpStream peer, var request) as var
     if peer.send(json.stringify(request)+"\n") != NetStatus.ok then throw RuntimeError "发送失败" end
     auto data = Buffer()
     while data.length < 524288

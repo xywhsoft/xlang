@@ -1,0 +1,55 @@
+// 跨服务练习。每次只领一个任务，通过回邮的收件接口交付，最后确认队列。
+import "./dispatch/client.xl" as queue
+import "./outbox/delivery.xl" as delivery
+
+func transfer(NetEngine engine, int port, int receiver, string prefix) as int
+    auto peer = TcpStream(engine,NetAddress.loopback(4,port))
+    try
+        if peer.wait(TcpWait.open,5000)!=NetStatus.ok then throw RuntimeError "队列连接失败" end
+        var job = queue.exchange(peer,{"op":"take"})
+        if "empty" in job then
+            println(json.stringify({"state":"empty"}))
+            return 0
+        end
+        // 编号随任务持久化。ticket 只用于本轮连接上的确认，不能用作去重键。
+        string eventId = prefix+"-"+string(job["id"])
+        string state = "queued"
+        try
+            state = delivery.post(engine,receiver,eventId,string(job["text"]))
+        catch failure
+            state = "queued"
+        end
+        string op = "retry"
+        if state=="sent" then op = "done" end
+        var reply = queue.exchange(peer,{"op":op,"id":job["id"],"ticket":job["ticket"],"result":eventId})
+        if reply["ok"]!=true then throw RuntimeError "无法确认任务状态" end
+        println(json.stringify({"event":eventId,"ticket":job["ticket"],"state":state,"op":op}))
+        if state=="queued" then return 3 end
+        if state=="rejected" then return 4 end
+        return 0
+    finally
+        peer.close()
+    end
+end
+
+func main(...) as int
+    if arg.length!=4 then
+        println("handover TCP_PORT HTTP_PORT QUEUE_NAME")
+        return 2
+    end
+    int port = int.parse(string(arg[1]))
+    int receiver = int.parse(string(arg[2]))
+    string prefix = string(arg[3])
+    if port<1 or port>65535 or receiver<1 or receiver>65535 or string.len(prefix)<1 or string.len(prefix)>24 then return 2 end
+    for i in range(string.len(prefix))
+        if not string.contains("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-",string.slice(prefix,i,1)) then return 2 end
+    end
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        return transfer(engine,port,receiver,prefix)
+    finally
+        engine.close()
+        engine.wait(5000)
+    end
+end
