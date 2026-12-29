@@ -1,0 +1,495 @@
+{
+  "date": "2026-12-29",
+  "platform": "win_x64",
+  "externalPublishPerformed": false,
+  "installedCompilerUpdated": false,
+  "before": "169d82636ebecf36add476e8e80f8a1342f9dc767893d396386e817bc6845dfb",
+  "after": "86a605320d3c1bfa04426b02902b3b47582a7d6dedb07f331309a17d00b1389b",
+  "portable": {
+    "before": "4033d1b3d811384fd2db8179fb24175d547a16b6b603bf1d301ec7d8b538a563",
+    "after": "833c91235539f75e0dbbb649ff7a19f0e33adc7bfa231f4f822766c1429636c6"
+  },
+  "changed": {
+    "release/win_x64/extlibs/csv/test/csv_interop.c": [
+      "ce0dd3e9d75f9f93d9ce2bc0ec48d737011255f81dac6dc06978ce05dcd214bb",
+      "f1c5eeb93d05aad44131db42cb607bcc5dbccf4ae678583d2c8a16bc928f448d"
+    ],
+    "release/win_x64/extlibs/csv/xrt_csv_internal.h": [
+      "f1efc03223c2485830329295a59177698c99f29bc84c2b7420770641a74644b4",
+      "eea346906352cc389d5f5aee70712c5ec76b81e9bfd060ae248136852f743d72"
+    ],
+    "release/win_x64/extlibs/csv/xrt_csv_writer.c": [
+      "233a4937ba174100a7bee78772a083b938cbeb47aa7095c8d56c97e4a6647031",
+      "92d2f184fa2415188ceb00eeaafdf0e10906ef0d7345e3b7ce974e896fea6a74"
+    ],
+    "release/win_x64/extlibs/csv/test/file_rollback_closed.c": [
+      "4177b021ee422bac472350fefa3409290d7b195c83572a8491edf7a9c55a75ca",
+      "e566ded1ba9c7879caedea5a9572330b9f0d3539b9159824deb7e57af39c91c8"
+    ],
+    "release/win_x64/extlibs/csv/test/test_csv_files.c": [
+      "fc000640abd8ae6aee48cbe5c621a9f140f07ba6f753ff9e72eb6ec1ceb509e3",
+      "31887f6eeeebb1b72f8a22437e6375a0498b57b9581a4fd6402514167a94b868"
+    ],
+    "release/win_x64/extlibs/csv/test/test_csv.c": [
+      "e310770a965115c07dbf3c725d70518fc129cd748cad7ae95556a48857b21268",
+      "18c57b9684b5c9693c81869f68fc9b311e6cf12795affa017390b3e2c4b0222f"
+    ],
+    "release/win_x64/extlibs/csv/test/check_xlang.sh": [
+      "98c1028a9a99dc0ac0cf6d7e57a39592dae0d2e86f70bf094aa99652327feebd",
+      "01e3b4db160364c1d867d1133b19de1fd7d1eead20c1d0e57045614ecd15af97"
+    ],
+    "release/win_x64/extlibs/csv/README.md": [
+      "1aefb089d86bcdb2ff79356d275c54b497ef11539da7a18ced41b34c1fb0b243",
+      "03b5b3f20cbb4ab94bbb10e70e7227abce2b764b8ac1ff96f0b6f161b7d3247e"
+    ],
+    "tools/check_extlib_csv.ps1": [
+      "b9a480c25b73dfd8922a7fd79722090fb38c659b1c489ef8553ac188d17197e2",
+      "33f203b7a490290c39a3e0f0d3b83ffe6d7d375bf2b5d4c0d2629d35d24dd2b6"
+    ],
+    "tools/check_extlib_csv.sh": [
+      "b0be54c00c682989c5632d8a3fa707553123c65b7345fb2a7995d11aa74b24f3",
+      "8e8e8b742b1a69ec78065d52bea72c352ff6e549054473ebd65c4ba062705942"
+    ],
+    "tools/check_extlib_csv_interop.py": [
+      "0f30d5e28310f5527ebe8c6150fd26808af690a5b6916172d3103b6cb8d3b77c",
+      "6dae1a361f6091093451aa36faa88e3570abfc90393e47bdf60bb4beb38f9657"
+    ]
+  },
+  "patches": {
+    "dev/extlibs/csv-rollback/package.patch": "e87b38829573a9b28c74fc475081d1c8786e9269c50608271feda933e81e8823"
+  },
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "inputs": {
+    "tools/check_extlib_csv_abi.py": "9dad434faceea8e51b2ce25f82ce4381c2f37c48f1f13d69397df63eb0a78d66",
+    "lib/xrt/xrt.h": "4f97a47cbee80a1b8ea26469543145bc767591297d9c668a86348871b5859a4b",
+    "lib/xruntime/xruntime.h": "bd2c01a0953671cbffef83ed6db736445ad3252a52a56a08d96e15f31601d1ab",
+    "test/support/extlib_csv_runtime.c": "e20ad43e604913a3d2f8caa76e46c5f6f152908d3f439d8b4413765f6e1945ca",
+    "tools/extlib_smoke_process.ps1": "5c845e6d42166bead990cedfac6acfc4ef7323f5df4d6f7754a24ab336262dbe",
+    "tools/xlir_native_process.ps1": "d097b65f67418112739fcebe253021ae49b3e38e67cfb2f890c23201e8f8b1bf",
+    "tools/run_extlib_c.ps1": "f4ed366d6577ab436ec82e24feb15a078b787d12e39fc2f97e6b88075c348818",
+    "test/cases/extlib_csv.xl": "c7634009324c22b6eccb3939aa81becbf437a3a53b70a97f2cfebc32d5680dea",
+    "release/win_x64/examples/extlibs/data_format/csv.xl": "f5adf7bf19563bf4afa6809d596590b63f75964da4e276543e4dc1ac6f0ec209",
+    "release/win_x64/examples/extlibs/data_format/csv_basic.expected.txt": "c47b2370b0efc3594c1b62e1dc57a30662659f990b6dc9649b1e987054b73774",
+    "release/win_x64/examples/extlibs/data_format/csv_basic.xl": "0579d94e324a9db5f947a41b969c5064ba32f0b9d95c8a9d7cf679ba1328498a",
+    "release/win_x64/examples/extlibs/data_format/csv_c.c": "6d9d9b84710675db8711208bfcb5406221926cdcdbe87a9d256a3cd6c1e4e83d",
+    "release/win_x64/examples/extlibs/data_format/csv_files.expected.txt": "1f9435473a07c516bdf251c722e7374d30b7450d801b8d8d0adfa403d75485f4",
+    "release/win_x64/examples/extlibs/data_format/csv_files.xl": "b019f53cde95f57eb6b97df9c8f8fa407ddc60d30e65ab82fca8488edee58bee"
+  },
+  "catalog": {
+    "catalog": "225c148c3a3991cdd442263c6634bc43ea4dccba2b31822a28b191d8d8c12a45",
+    "index": "40eb4ddde8e251e19036632ea489dcbb7d13621ba6792ab4ce1ab8727f755a7e",
+    "tests": 14,
+    "added": 0,
+    "removed": 0,
+    "changedSources": [
+      "release/win_x64/extlibs/csv/README.md"
+    ],
+    "paths": [
+      "ide/data/commands.json",
+      "ide/data/catalog-sources/index.json",
+      "ide/data/catalog-sources/1aefb089d86bcdb2ff79356d275c54b497ef11539da7a18ced41b34c1fb0b243.source",
+      "ide/data/catalog-sources/03b5b3f20cbb4ab94bbb10e70e7227abce2b764b8ac1ff96f0b6f161b7d3247e.source"
+    ]
+  },
+  "evidenceRoot": "E:/xlang-extlibs-maintenance-20261229-e271a4f5b/csv/logs",
+  "windows": {
+    "checks": 110,
+    "exit": 1,
+    "outcome": "failed",
+    "report": "537033dc900e259bb07fca511dad2092dc7cf80fec781cacb024f9199aed31f7",
+    "changed": [],
+    "failure": "private-constructor-access: expected access rejection/exit 1, observed pass/0"
+  },
+  "verifier": "9dad434faceea8e51b2ce25f82ce4381c2f37c48f1f13d69397df63eb0a78d66",
+  "verifierTests": "fc9639ffdf656bd9d75bdd348a4821d8631aff56a00724e2f86e6d6c4a6f6d4c",
+  "abi": {
+    "verifier": "9dad434faceea8e51b2ce25f82ce4381c2f37c48f1f13d69397df63eb0a78d66",
+    "abi": "91c12395e8a8fa1edc6c70c01cad40e4cbe5742e35171ac1b098cdb41066ffcd",
+    "generated": {
+      "extlib_csv.xl": "85f6121f9d31a124804ac361b7b34470fbd3f1fbbeffc6c0c7b4480ebd350b1c",
+      "csv.xl": "4b7f825d83e061b0699798c330d029c605038cb3b2ab6bdc5880be7da133cf78",
+      "aot_core.xl": "c058ac1ca8d32ef67d2bd6bdac29241bdfcc2d4eddbaab83578e31bd9692a9e6",
+      "global_lifecycle.xl": "c03656c4be58b8833730e7f89fbcec4fb32028540d22fa8455f832128c8b919f",
+      "boundaries.xl": "f35cdc9745a033085b8f2f9e29da3ac3f5b333b4879d62e6f81199be504d3892",
+      "files.xl": "dd9c541b6fbc56e25853b6c0f159a99d892a8b073605543a94d25c9304484591",
+      "bom_values.xl": "0bb74c7ca214398006286ee8335c368ad8c43beae8e4d93365e2474afedc3a1d"
+    },
+    "tree": "86a605320d3c1bfa04426b02902b3b47582a7d6dedb07f331309a17d00b1389b"
+  },
+  "interop": {
+    "tests": 454,
+    "report": "f7ee4cac22b6de74d1b902ddc90ffa43e98cd54d9fddb3e89986ab21685af18e",
+    "files": {
+      "release/win_x64/extlibs/csv/test/csv_interop.c": "f1c5eeb93d05aad44131db42cb607bcc5dbccf4ae678583d2c8a16bc928f448d",
+      "tools/check_extlib_csv_interop.py": "6dae1a361f6091093451aa36faa88e3570abfc90393e47bdf60bb4beb38f9657",
+      "release/win_x64/extlibs/csv/xrt_csv_writer.c": "92d2f184fa2415188ceb00eeaafdf0e10906ef0d7345e3b7ce974e896fea6a74",
+      "release/win_x64/extlibs/csv/xrt_csv_internal.h": "eea346906352cc389d5f5aee70712c5ec76b81e9bfd060ae248136852f743d72"
+    },
+    "runs": 20
+  },
+  "verification": {
+    "control2-file_rollback_closed-ascii": {
+      "seconds": 0.421,
+      "exit": 1,
+      "log": "380cbeef383d26a0b12abddb0653d57c12222a2c4cc1db1e9da3a495eb4eaabc"
+    },
+    "control2-file_rollback_closed-utf8": {
+      "seconds": 0.407,
+      "exit": 1,
+      "log": "380cbeef383d26a0b12abddb0653d57c12222a2c4cc1db1e9da3a495eb4eaabc"
+    },
+    "control2-runtime": {
+      "seconds": 17.172,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control2-c0": {
+      "seconds": 2.922,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control2-c1": {
+      "seconds": 3.828,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control2-c2": {
+      "seconds": 3.812,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control2-c3": {
+      "seconds": 3.735,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "control2-file_rollback_closed": {
+      "seconds": 4.204,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fix2-file_rollback_closed-ascii": {
+      "seconds": 0.344,
+      "exit": 0,
+      "log": "202a663b73ba2f8c27ef4874e3c9a7ba2a7e59ded16f134f342e439a209191f8"
+    },
+    "fix2-test_csv_files-ascii": {
+      "seconds": 0.953,
+      "exit": 0,
+      "log": "e20889802cf407a9e96f59a1fbc709718232db9d16cbca3bddc0e3df01f8d50d"
+    },
+    "fix2-file_rollback_closed-utf8": {
+      "seconds": 0.485,
+      "exit": 0,
+      "log": "202a663b73ba2f8c27ef4874e3c9a7ba2a7e59ded16f134f342e439a209191f8"
+    },
+    "fix2-test_csv_files-utf8": {
+      "seconds": 0.437,
+      "exit": 0,
+      "log": "e20889802cf407a9e96f59a1fbc709718232db9d16cbca3bddc0e3df01f8d50d"
+    },
+    "fix2-runtime": {
+      "seconds": 19.562,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fix2-c0": {
+      "seconds": 3.047,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fix2-c1": {
+      "seconds": 3.266,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fix2-c2": {
+      "seconds": 10.922,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fix2-c3": {
+      "seconds": 1.75,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "fix2-file_rollback_closed": {
+      "seconds": 4.203,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed-file_rollback_closed-ascii": {
+      "seconds": 0.328,
+      "exit": 0,
+      "log": "202a663b73ba2f8c27ef4874e3c9a7ba2a7e59ded16f134f342e439a209191f8"
+    },
+    "installed-test_csv_files-ascii": {
+      "seconds": 0.328,
+      "exit": 0,
+      "log": "e20889802cf407a9e96f59a1fbc709718232db9d16cbca3bddc0e3df01f8d50d"
+    },
+    "installed-file_rollback_closed-utf8": {
+      "seconds": 0.281,
+      "exit": 0,
+      "log": "202a663b73ba2f8c27ef4874e3c9a7ba2a7e59ded16f134f342e439a209191f8"
+    },
+    "installed-test_csv_files-utf8": {
+      "seconds": 0.328,
+      "exit": 0,
+      "log": "e20889802cf407a9e96f59a1fbc709718232db9d16cbca3bddc0e3df01f8d50d"
+    },
+    "installed-runtime": {
+      "seconds": 17.391,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed-c0": {
+      "seconds": 2.265,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed-c1": {
+      "seconds": 2.625,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed-c2": {
+      "seconds": 6.797,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed-c3": {
+      "seconds": 2.172,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "installed-file_rollback_closed": {
+      "seconds": 2.938,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post-files-check": {
+      "seconds": 0.891,
+      "exit": 0,
+      "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "post-files-run": {
+      "seconds": 3.156,
+      "exit": 0,
+      "log": "e237dd2c8be670dd01cf1b3ff5ba50daeaab3c2d9f8999c9cebd970744f61c2d"
+    },
+    "post-files-build": {
+      "seconds": 4.797,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post-files-exe": {
+      "seconds": 0.312,
+      "exit": 0,
+      "log": "e237dd2c8be670dd01cf1b3ff5ba50daeaab3c2d9f8999c9cebd970744f61c2d"
+    },
+    "post-aot_core-check": {
+      "seconds": 0.5,
+      "exit": 0,
+      "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "post-aot_core-run": {
+      "seconds": 2.328,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post-aot_core-build": {
+      "seconds": 3.563,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post-aot_core-exe": {
+      "seconds": 0.25,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post-global_lifecycle-check": {
+      "seconds": 0.484,
+      "exit": 0,
+      "log": "dc51b8c96c2d745df3bd5590d990230a482fd247123599548e0632fdbf97fc22"
+    },
+    "post-global_lifecycle-run": {
+      "seconds": 1.734,
+      "exit": 0,
+      "log": "07249854c1d486a3438833b164f63b5483ad9f98354bf6f07c7d36cada3c3c15"
+    },
+    "post-global_lifecycle-build": {
+      "seconds": 2.469,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "post-global_lifecycle-exe": {
+      "seconds": 0.218,
+      "exit": 0,
+      "log": "07249854c1d486a3438833b164f63b5483ad9f98354bf6f07c7d36cada3c3c15"
+    },
+    "shell3-syntax-check": {
+      "seconds": 5.047,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shell3-syntax-lang": {
+      "seconds": 4.562,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "shell3-custom": {
+      "seconds": 30.578,
+      "exit": 43,
+      "log": "5238b782ef7ebcc6b5bb768c8b51c4cdc9e381a9fa54f3a5dcdae6f8049d65ae"
+    },
+    "shell3-auto": {
+      "seconds": 22.828,
+      "exit": 43,
+      "log": "78387fe5b067168099b5adc4e20149ae762f6970d971fe2fa51406c1def536a4"
+    },
+    "shell3-dir": {
+      "seconds": 9.688,
+      "exit": 1,
+      "log": "eb654fd16594f6b9499f0686680aaa9843374038801e4ae692b58e0cd50908a3"
+    },
+    "shell3-report": {
+      "seconds": 6.468,
+      "exit": 2,
+      "log": "4d115c1485e589ed24219889fe488047524878ae57a42258b5ea11334c4952a9"
+    },
+    "shell3-missing": {
+      "seconds": 56.86,
+      "exit": 1,
+      "log": "f8e96f4ea714c2118bc16a295acfcf189303bbac181d76a08ef0b869ac1a3065"
+    },
+    "shell3-early": {
+      "seconds": 26.016,
+      "exit": 43,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "guard1-dir": {
+      "seconds": 13.047,
+      "exit": 1,
+      "log": "cf9ee47ee9314354a252517aaf1cd79f2cf6ae7c5bee39b5caa423215b9576d9"
+    },
+    "guard1-report": {
+      "seconds": 12.89,
+      "exit": 1,
+      "log": "fe3f48304aee5c69988005a474d062c74b37b7cd7dafddf3ebc3f393791e7bd5"
+    },
+    "guard3-": {
+      "seconds": 1398.281,
+      "exit": 1,
+      "log": "74674310746bee0a878ad94e75ed9194a3c0a6cc12aaddec9b6f170fba0f5899"
+    },
+    "guard1-custom": {
+      "seconds": 455.36,
+      "exit": 1,
+      "log": "b80d0898ef55566663d9e413e06febcdd8f066cd2aec52b2ab8e10748f3acadc"
+    },
+    "guard2-custom": {
+      "seconds": 550.359,
+      "exit": 1,
+      "log": "9b480333151c80814ef1c6b3efc620200ba2dd6471f634866576a890011b1f75"
+    },
+    "batch1-build": {
+      "seconds": 59.562,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "batch1-interop": {
+      "seconds": 19.907,
+      "exit": 0,
+      "log": "7dad20a09df66594c3b309210a41bcd291d07551e5b4840b1c964f351fb2cfa3"
+    },
+    "batch1-single": {
+      "seconds": 0.562,
+      "exit": 0,
+      "log": "1089bb8e7e69bf2a3e764e7b8f5beff1009369ac6a4314022c5d88a5418742ac"
+    },
+    "batch1-missing": {
+      "seconds": 0.781,
+      "exit": 1,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "batch1-invalid": {
+      "seconds": 0.782,
+      "exit": 2,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "abi1-collect": {
+      "seconds": 7.265,
+      "exit": 0,
+      "log": "ea37c19b4ffa448ed272df880434429ac161ff4215e730cc2547caccac6e7cab"
+    },
+    "abi1-abi": {
+      "seconds": 17.516,
+      "exit": 0,
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "abi1-partial": {
+      "seconds": 1.765,
+      "exit": 1,
+      "log": "978a8e532c01b4672f7cedb19134ceaee5e3a50eff207f93a226d3ba49c2b948"
+    },
+    "abi1-conflict": {
+      "seconds": 1.359,
+      "exit": 1,
+      "log": "1f23046fb8d3ebcd0b16ec907151636d12ccd86888c921238e58304ddfc15972"
+    },
+    "abi1-wrong-type": {
+      "seconds": 2.469,
+      "exit": 0,
+      "log": "ea37c19b4ffa448ed272df880434429ac161ff4215e730cc2547caccac6e7cab"
+    },
+    "abi1-reject": {
+      "seconds": 3.547,
+      "exit": 1,
+      "log": "047d4dd395c1be7257d7e53cbe3e91cc45acf1610a261c2902e8e593279b44e9"
+    },
+    "abi-tests": {
+      "seconds": 1.453,
+      "exit": 0,
+      "log": "59753171660350c6735ee4b12925f50e7f8606c102caf33752e5551608bad819"
+    },
+    "ide-generate": {
+      "seconds": 154.61,
+      "exit": 0,
+      "log": "124158a1a9d35133e17b179d8486ba2ca29da79d34b3203c755fc6350339aa3e"
+    },
+    "ide-check": {
+      "seconds": 53.187,
+      "exit": 0,
+      "log": "13606ebad888c15ea525a255e26552c0d7db3c090e03797c31feef1af422d1f7"
+    },
+    "publish-ide": {
+      "seconds": 25.797,
+      "exit": 0,
+      "log": "be21954a2200b3caff5fc378afe50b58310435e4f8ce6404e524e2742a3947f1"
+    },
+    "publish-runtime": {
+      "seconds": 27.329,
+      "exit": 0,
+      "log": "4c16a8c35543750ebdc12c35c6e5df9e887ae891cd711a9e48463435549af3bc"
+    },
+    "fresh-ide": {
+      "seconds": 6.14,
+      "exit": 0,
+      "log": "0b7c25a2f6498706ef8da655453de375ee076631b8d7b864872ac2e9bdb03d7e"
+    },
+    "fresh-runtime": {
+      "seconds": 7.765,
+      "exit": 0,
+      "log": "0b7c25a2f6498706ef8da655453de375ee076631b8d7b864872ac2e9bdb03d7e"
+    }
+  },
+  "patchVerification": "git -c core.autocrlf=false apply on a clean package copy. Both lock files rebuilt the same tree. The final candidate gate used those exact bytes. Installed files, global object and memory cases rechecked directly through the installed CLI.",
+  "rollback": "Real rename failure and two open writer abandon paths, both ASCII and Chinese working directories. All six original cases leaked the temporary file, then the test removed it. New cases preserve first error, marker and memory balance, with no allocation during rollback. Separate file tests exercised 49 allocation failures on each path.",
+  "controls": "The initial Windows interop run exceeded 180s. Batching reduced 454 launches to 20 while preserving each comparison. Negative cases now require format rejection. Missing, conflicting and wrong return types were rejected by the new ABI check. Windows and Git Bash guard tests retained existing directories and report files, removed scratch on failed setup and compiler failures. Git Bash tested failure paths only.",
+  "limits": "The Windows 110-check gate remains red solely because the compiler accepts the check-only private constructor case. No invalid constructor executed. No complete Linux package claim. The original XRT provider was not modified."
+}

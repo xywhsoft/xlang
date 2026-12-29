@@ -30,24 +30,25 @@ if($PublicSourceDirectory){
            (Get-FileHash -LiteralPath $file.Path).Hash -ne $file.Sha256){throw "Stale artifact source: $($file.Path)"}
     }
 }
-$workRoot=Join-Path $Root 'build/test'
-$ownWork=!$WorkDirectory
-$work=if($WorkDirectory){[IO.Path]::GetFullPath($(if([IO.Path]::IsPathRooted($WorkDirectory)){$WorkDirectory}else{Join-Path $Root $WorkDirectory}))}else{
-    Join-Path $workRoot ('csv_guard_'+[guid]::NewGuid().ToString('N'))
+$work=if($WorkDirectory){
+    [IO.Path]::GetFullPath($(if([IO.Path]::IsPathRooted($WorkDirectory)){$WorkDirectory}else{Join-Path $Root $WorkDirectory})).TrimEnd('\','/')
+}else{
+    Join-Path ([IO.Path]::GetTempPath()) ('csv_guard_'+[guid]::NewGuid().ToString('N'))
 }
-if($ownWork -and (Test-Path -LiteralPath $work)){throw "CSV work directory already exists: $work"}
-[void][IO.Directory]::CreateDirectory($work)
+$workRoot=Split-Path -Parent $work
+if(!(Test-Path -LiteralPath $workRoot -PathType Container)){throw "CSV work parent does not exist: $workRoot"}
+if((Test-Path -LiteralPath $work) -or (Test-Path -LiteralPath "$work.json")){throw "CSV work directory or report already exists: $work"}
 $utf8=[Text.UTF8Encoding]::new($false)
 $checks=[Collections.Generic.List[object]]::new()
 $problems=[Collections.Generic.List[string]]::new()
-$environment=@{XLANG_PACKAGE_PATH=(Join-Path $Root 'release/win_x64/extlibs')}
+$environment=@{TMP=$work;TEMP=$work;TMPDIR=$work;XLANG_PACKAGE_PATH=(Join-Path $Root 'release/win_x64/extlibs')}
 $manifest=Get-Content (Join-Path $Root 'release/win_x64/extlibs/csv/xlang.package.json') -Raw|ConvertFrom-Json
 $sources=@($manifest.artifact.cSources|ForEach-Object{"release/win_x64/extlibs/csv/$_"})
 function InputPaths {
     Get-ChildItem (Join-Path $Root 'release/win_x64/extlibs/csv') -Recurse -File|ForEach-Object FullName
     foreach($p in @('lib/xrt/xrt.h','lib/xruntime/xruntime.h','test/support/extlib_csv_runtime.c',
         'tools/check_extlib_csv.ps1','tools/extlib_smoke_process.ps1','tools/xlir_native_process.ps1',
-        'tools/run_extlib_c.ps1','tools/check_extlib_csv.sh','tools/check_extlib_csv_interop.py',
+        'tools/run_extlib_c.ps1','tools/check_extlib_csv.sh','tools/check_extlib_csv_interop.py','tools/check_extlib_csv_abi.py',
         'test/cases/extlib_csv.xl','release/win_x64/examples/extlibs/data_format/csv.xl',
         'release/win_x64/examples/extlibs/data_format/csv_basic.xl','release/win_x64/examples/extlibs/data_format/csv_files.xl',
         'release/win_x64/examples/extlibs/data_format/csv_basic.expected.txt','release/win_x64/examples/extlibs/data_format/csv_files.expected.txt',
@@ -97,6 +98,7 @@ function Language([string]$Name,[string]$Case,[string]$Action,[string]$Prefix,[s
 }
 $flags=@('-std=c11','-O2','-Wall','-Wextra','-Werror','-Ilib/xrt')
 $outcome='failed';$failure=''
+$owned=New-Item -ItemType Directory -Path $work -ErrorAction Stop
 try {
     $null=Check 'compiler-version' $gcc @('--version')
     $access=Invoke-ExtlibSmokeProcess $xl @('check','release/win_x64/extlibs/csv/test/private_native.xl') $Root 120 $environment
@@ -163,22 +165,14 @@ try {
             $generated.Add($cgen)
         }
     }
-    $decls=@($generated | ForEach-Object {
-        Get-Content -LiteralPath $_ | Where-Object{$_ -match '^extern .*\bxcsv_[a-z_]+\('}
-    })
-    $decls=@($decls|Sort-Object -Unique)
-    $binding=Get-Content (Join-Path $Root 'release/win_x64/extlibs/csv/src/csv.xl') -Raw
-    $expected=@([regex]::Matches($binding,'extern "(xcsv_[a-z_]+)"')|ForEach-Object{$_.Groups[1].Value}|Sort-Object -Unique)
-    $actual=@([regex]::Matches(($decls -join "`n"),'\bxcsv_[a-z_]+(?=\()')|ForEach-Object Value|Sort-Object -Unique)
-    if(@(Compare-Object $expected $actual).Count -ne 0 -or $expected.Count -ne $decls.Count){throw 'CSV generated ABI coverage is incomplete'}
     $abi=Join-Path $work 'abi.c'
-    [IO.File]::WriteAllText($abi,"#include <stdint.h>`n#include `"csv_native.h`"`n"+($decls -join "`n"),$utf8)
-    $null=Check "generated-$($expected.Count)-prototypes" $gcc ($flags+@('-Irelease/win_x64/extlibs/csv/include','-fsyntax-only',$abi))
+    $null=Check 'collect-abi' $python (@('tools/check_extlib_csv_abi.py','release/win_x64/extlibs/csv/src/csv.xl',$abi)+$generated.ToArray())
+    $null=Check 'generated-abi' $gcc ($flags+@('-Irelease/win_x64/extlibs/csv/include','-fsyntax-only',$abi))
     foreach($name in @('basic','files','streaming','bom_values')) {
         $prefix=Join-Path $work "example-$name"
-        $golden=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.expected.txt"}else{"release/win_x64/examples/extlibs/csv_$name.expected.txt"}
+        $golden=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.expected.txt"}else{"release/win_x64/examples/extlibs/data_format/csv_$name.expected.txt"}
         $expected=[IO.File]::ReadAllText((Join-Path $Root $golden)).Replace("`r`n","`n").TrimEnd("`n")
-        $case=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.xl"}else{"release/win_x64/examples/extlibs/csv_$name.xl"}
+        $case=if($name -in @('streaming','bom_values')){"release/win_x64/extlibs/csv/examples/$name.xl"}else{"release/win_x64/examples/extlibs/data_format/csv_$name.xl"}
         $jit=Observe { Language "example-$name-jit" $case 'run' $prefix }
         $aot=$null
         if(!$SkipAot){
@@ -202,10 +196,10 @@ try {
         }
     }
     # 直接执行维护文档中的代码块；文件范例隔离工作目录，不能覆盖用户的 report.csv。
-    $readmePath=[IO.Path]::Combine($Root,'release','extlibs','csv','README.md')
+    $readmePath=[IO.Path]::Combine($Root,'release','win_x64','extlibs','csv','README.md')
     $readmeText=[IO.File]::ReadAllText($readmePath)
     if(!$readmeText.Contains('```xlang')){throw 'CSV README has no xlang example'}
-    $site=[IO.File]::ReadAllText([IO.Path]::Combine($Root,'release','extlibs','csv','docs','site.html'))
+    $site=[IO.File]::ReadAllText([IO.Path]::Combine($Root,'release','win_x64','extlibs','csv','docs','site.html'))
     $readmeBlocks=@([regex]::Matches($readmeText,'(?ms)^```xlang\r?\n(.*?)^```')|ForEach-Object{$_.Groups[1].Value})
     $siteBlocks=@([regex]::Matches($site,'(?s)<code class="language-xlang">(.*?)</code>')|ForEach-Object{[Net.WebUtility]::HtmlDecode($_.Groups[1].Value)})
     $blocks=@($readmeBlocks)+@($siteBlocks)
@@ -239,14 +233,19 @@ try {
             releaseReady=$false;compiler=if($compiler){$compiler.Driver}else{$xl};
             inputs=$inputs;changedInputs=$changed;checks=$checks.ToArray()}
         $json=$record|ConvertTo-Json -Depth 10
-        [IO.File]::WriteAllText((Join-Path $work 'results.json'),$json,$utf8)
-        [IO.File]::WriteAllText("$work.json",$json,$utf8)
+        $report=[IO.File]::Open("$work.json",[IO.FileMode]::CreateNew,[IO.FileAccess]::Write)
+        try {
+            $data=$utf8.GetBytes($json)
+            $report.Write($data,0,$data.Length)
+        } finally { $report.Dispose() }
+        Write-Host "[csv] report: $work.json"
     } finally {
-        if($ownWork -and $outcome -eq 'passed' -and (Test-Path -LiteralPath $work -PathType Container)){
+        if(Test-Path -LiteralPath $work -PathType Container){
             $resolved=[IO.Path]::GetFullPath((Resolve-Path -LiteralPath $work).Path)
-            $base=[IO.Path]::GetFullPath($workRoot).TrimEnd('\','/')
-            if(!$resolved.StartsWith($base+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)){
-                throw "CSV work directory escaped build/test: $resolved"
+            $item=Get-Item -Force -LiteralPath $resolved
+            if($resolved -ne $owned.FullName -or $resolved -ne $work -or
+                ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+                throw "Unexpected CSV work directory: $resolved"
             }
             Remove-Item -LiteralPath $resolved -Recurse -Force
         }

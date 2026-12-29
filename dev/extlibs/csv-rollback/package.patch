@@ -1,0 +1,372 @@
+diff --git a/extlibs/csv/README.md b/extlibs/csv/README.md
+--- a/extlibs/csv/README.md
++++ b/extlibs/csv/README.md
+@@ -276,23 +276,22 @@
+ 仓库根目录可执行：
+ 
+ ```powershell
+-./release/xl.exe run release/extlibs/csv/examples/basic.c
+-./release/xl.exe run release/extlibs/csv/examples/files.c
+-./release/xl.exe run release/extlibs/csv/examples/streaming.xl
+-./release/xl.exe run release/extlibs/csv/examples/streaming_c.c
+-tools/run_extlib_c.ps1 -Package csv -Source release/extlibs/csv/examples/basic.c
+-tools/run_extlib_c.ps1 -Package csv -Source release/extlibs/csv/examples/files.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/basic.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/files.c
++./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/streaming.xl
++./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/streaming_c.c
++tools/run_extlib_c.ps1 -Package csv -Source release/win_x64/extlibs/csv/examples/basic.c
++tools/run_extlib_c.ps1 -Package csv -Source release/win_x64/extlibs/csv/examples/files.c
+ powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_extlib_csv.ps1 -SkipAot
+ wsl bash tools/check_extlib_csv.sh
+-bash release/extlibs/csv/test/check_xlang.sh
++wsl bash release/linux_x64/extlibs/csv/test/check_xlang.sh
+ ```
+ 
+-Windows/Linux 综合门禁默认使用各自独占的临时构建目录，仅成功时清理；
+-失败保留产物，报告另存为 `<工作目录>.json` / `<工作目录>.report.txt`。
+-Windows 报告保留每步原始状态与退出码；Linux 另保留 command/stdout/stderr/exit
+-及 phases.tsv。两端均校验实际编译器、CLI/DLL 和源码输入前后哈希，外部命令有超时。
+-需要保留成功产物时，Windows 显式传 `-WorkDirectory`，Linux 设置 `CSV_WORK_DIR`；
+-Linux 的显式目录必须尚不存在，由脚本创建、调用方管理。
++Windows 和 Linux 综合门禁为每次运行创建独占临时目录，结束时无论成功或失败均立即清理。
++Windows 可用 `-WorkDirectory` 指定新目录，Linux 可用 `CSV_WORK_DIR` 指定。
++父目录应已存在。指定的目录和对应的报告文件必须尚不存在。
++两端核对运行前后的输入文件哈希，并分别在目录旁写入 `<工作目录>.json` 和
++`<工作目录>.report.txt`。Windows 报告包含逐步结果，Linux 报告包含阶段名和退出码。
+ 语言正例失败后继续检查其余独立用例，最后聚合失败；不会把已知主线失败改成预期成功。
+ 
+ `test/check_xlang.sh` 是较窄的历史语言辅助入口，`--skip-aot` 显式仅复跑 JIT；
+@@ -326,13 +325,13 @@
+ 相同代码进入局部 main 后退出 0。门禁保留原文，并增加 `test/global_lifecycle.xl`
+ 作为要求零退出的顶层正例，不用局部改写换绿灯。
+ 
+-Windows 还复现关闭态事务回滚的 RFS 缺口：目标改名自然失败后句柄已关闭，
+-析构删除临时文件时若 UTF-8/UTF-16 路径分配再失败，会留下临时文件；原目录和
+-标记文件未损坏，活动内存与首错保持。`test/file_rollback_closed.c` 调用真实文件 API，
+-要求无残留，失败返回 1 并保留自己的独占目录，不把 Windows 缺口当成预期成功。
+-最小复现与 XRT 修复建议见[关闭态回滚记录](../../../dev/extlib_blockers/csv_closed_transaction_oom_cleanup.md)。
+-
+-`test/check_xlang.sh` 要求先构建 Linux `release/xl`，并验证中央与包内语言用例、
++Windows CSV 写出器在临时文件仍打开时准备好回滚所需的 UTF-16 路径。
++改名失败、打开后放弃或写入后未提交时，析构清理不再为转换路径申请内存。
++`test/file_rollback_closed.c` 用真实文件和分配失败注入检查三种情况，确认原目标、
++首错和内存平衡。发现临时文件残留时先记录失败，再清理本次夹具。
++此前版本的复现见[关闭态回滚记录](../../../../dev/extlib_blockers/csv_closed_transaction_oom_cleanup.md)。
++
++`test/check_xlang.sh` 要求先构建 Linux `release/linux_x64/xl`，并验证中央与包内语言用例、
+ 双语范例的固定输出；默认还要求无输出内存读写核心 AOT。核心 AOT 在当前冻结
+ Windows/Linux 发布物均已通过；完整包仍受上列独立阻断，不能沿用旧符号问题作为
+ 当前失败解释，也不能从核心通过推断所有语言能力通过。
+diff --git a/extlibs/csv/test/check_xlang.sh b/extlibs/csv/test/check_xlang.sh
+--- a/extlibs/csv/test/check_xlang.sh
++++ b/extlibs/csv/test/check_xlang.sh
+@@ -10,17 +10,21 @@
+     skip_aot=true
+ fi
+ 
+-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../.." && pwd)
+-cd "$root/release"
++root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)
++cd "$root/release/linux_x64"
+ if [[ ! -x ./xl ]]; then
+-    printf 'build Linux release/xl before running this gate\n' >&2
++    printf 'build Linux release/linux_x64/xl before running this gate\n' >&2
+     exit 1
+ fi
+ 
+ work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-csv-xl-XXXXXX")
+ trap 'rm -rf -- "$work"' EXIT
++trap 'exit 130' INT
++trap 'exit 143' TERM
++trap 'exit 129' HUP
++export TMPDIR="$work"
+ 
+-./xl run ../test/cases/extlib_csv.xl
++./xl run ../../test/cases/extlib_csv.xl
+ ./xl run extlibs/csv/test/boundaries.xl
+ ./xl run extlibs/csv/test/files.xl
+ if ./xl check extlibs/csv/test/private_native.xl > "$work/private_native.txt" 2>&1; then
+@@ -33,10 +37,10 @@
+     printf 'CSV expected private-access diagnostic\n' >&2
+     exit 1
+ fi
+-./xl run examples/extlibs/csv.xl > "$work/full.txt"
++./xl run examples/extlibs/data_format/csv.xl > "$work/full.txt"
+ for name in basic files; do
+-    ./xl run "examples/extlibs/csv_${name}.xl" > "$work/${name}.txt"
+-    diff -u "examples/extlibs/csv_${name}.expected.txt" "$work/${name}.txt"
++    ./xl run "examples/extlibs/data_format/csv_${name}.xl" > "$work/${name}.txt"
++    diff -u "examples/extlibs/data_format/csv_${name}.expected.txt" "$work/${name}.txt"
+ done
+ 
+ if [[ $skip_aot == false ]]; then
+diff --git a/extlibs/csv/test/file_rollback_closed.c b/extlibs/csv/test/file_rollback_closed.c
+--- a/extlibs/csv/test/file_rollback_closed.c
++++ b/extlibs/csv/test/file_rollback_closed.c
+@@ -7,10 +7,11 @@
+ 
+ /* 真实文件 API：目标是带标记文件的目录，Close 的改名自然失败。
+  * 此时 Writer 句柄已关闭，再向析构回滚注入一次 OOM，不替换系统调用。
+- * 正例要求零残留；当前 Windows XRT 未满足时返回 1 并保留独占现场。 */
+-int main(int argc, char** argv)
++ * 同时覆盖打开后直接放弃与写入后放弃。先记录残留，再清理本次创建的文件。 */
++enum scenario { CLOSED, EMPTY, WRITTEN };
++
++static int rollback(cstr parent, enum scenario mode)
+ {
+-    cstr parent = argc > 1 ? argv[1] : "build/test";
+     str directory = NULL, target = NULL, marker = NULL, temporary = NULL;
+     xrtcsvwriter* writer = NULL;
+     xerror* first = NULL;
+@@ -20,21 +21,23 @@
+     const str fields[] = {"new"};
+     bool cleanup_oom = false, remains = false;
+     int result = 2;
+-    if (!xrtMemDebugEnable(true)) return 2;
+     xrtClearError();
+     xrtMemDebugSnapshot(&before);
+-    if (!xrtDirCreateAll(parent)) goto done;
++    if (parent && !xrtDirCreateAll(parent)) goto done;
+     directory = xrtDirTemp(parent, "csv-closed-", "");
+     target = directory ? xrtPathJoin(directory, "target.csv") : NULL;
+     marker = target ? xrtPathJoin(target, "original") : NULL;
+     if (!marker || !xrtDirCreateAll(target) ||
+         !xrtFileWriteAll(marker, (xbytesview){(cbytes)"original", 8})) goto done;
+     writer = xrtCsvWriterOpenFile(target, NULL);
+-    if (!writer || !xrtCsvWriterWrite(writer, 1, fields)) goto done;
++    if (!writer || (mode != EMPTY && !xrtCsvWriterWrite(writer, 1, fields))) goto done;
+     temporary = xrtStrDup(writer->Temporary);
+-    if (!temporary || xrtCsvWriterClose(writer) || writer->Writer != NULL ||
+-        xrtErrorKind(xrtGetError()) != XERR_IO) goto done;
+-    first = xrtErrorRef(xrtGetError());
++    if (!temporary) goto done;
++    if (mode == CLOSED) {
++        if (xrtCsvWriterClose(writer) || writer->Writer != NULL ||
++            xrtErrorKind(xrtGetError()) != XERR_IO) goto done;
++        first = xrtErrorRef(xrtGetError());
++    } else if (xrtGetError()) goto done;
+     if (!xrtMemDebugFailAfter(0)) goto done;
+     xrtCsvWriterDestroy(writer);
+     writer = NULL;
+@@ -44,16 +47,17 @@
+     remains = xrtPathExists(temporary);
+     content = xrtFileReadAll(marker, &size);
+     if (!content || size != 8 || memcmp(content, "original", 8)) goto done;
+-    printf("csv closed rollback: cleanup-oom=%d temporary=%d original=1\n", cleanup_oom, remains);
+-    result = remains ? 1 : 0;
++    printf("csv %s rollback: cleanup-oom=%d temporary=%d original=1\n",
++        mode == CLOSED ? "closed" : mode == EMPTY ? "empty" : "written", cleanup_oom, remains);
++    result = (cleanup_oom || remains) ? 1 : 0;
+ done:
+     xrtMemDebugFailClear();
+     xrtCsvWriterDestroy(writer);
+     xrtFree(content);
+-    if (result == 0) {
+-        if (!xrtFileDelete(marker) || !xrtDirRemove(target) || !xrtDirRemove(directory)) result = 2;
+-    }
+-    if (result != 0 && directory) fprintf(stderr, "CSV closed rollback evidence: %s\n", directory);
++    if (temporary && xrtPathExists(temporary) && !xrtFileDelete(temporary)) result = 2;
++    if (marker && xrtPathExists(marker) && !xrtFileDelete(marker)) result = 2;
++    if (target && xrtPathExists(target) && !xrtDirRemove(target)) result = 2;
++    if (directory && !xrtDirRemove(directory)) result = 2;
+     xrtFree(temporary);
+     xrtFree(marker);
+     xrtFree(target);
+@@ -69,3 +73,15 @@
+     }
+     return result;
+ }
++
++int main(int argc, char** argv)
++{
++    cstr parent = argc > 1 ? argv[1] : NULL;
++    int status = 0;
++    if (!xrtMemDebugEnable(true)) return 2;
++    for (int mode = CLOSED; mode <= WRITTEN; ++mode) {
++        int result = rollback(parent, (enum scenario)mode);
++        if (result > status) status = result;
++    }
++    return status;
++}
+diff --git a/extlibs/csv/test/test_csv.c b/extlibs/csv/test/test_csv.c
+--- a/extlibs/csv/test/test_csv.c
++++ b/extlibs/csv/test/test_csv.c
+@@ -245,8 +245,7 @@
+ 	xrtcsvreader* pReader;
+ 	xrtcsvrow tRow;
+ 	int bOk = 1;
+-	if (!xrtDirCreateAll("build/test")) return check(0, "cannot create test directory");
+-	sDirectory = xrtDirTemp("build/test", "csv-", "");
++	sDirectory = xrtDirTemp(NULL, "csv-", "");
+ 	if (sDirectory == NULL) return check(0, "cannot create private CSV directory");
+ 	sPath = xrtPathJoin(sDirectory, "\xe6\xb5\x8b\xe8\xaf\x95.csv");
+ 	if (sPath == NULL) {
+diff --git a/extlibs/csv/test/test_csv_files.c b/extlibs/csv/test/test_csv_files.c
+--- a/extlibs/csv/test/test_csv_files.c
++++ b/extlibs/csv/test/test_csv_files.c
+@@ -172,13 +172,13 @@
+ 
+ int main(int argc, char** argv)
+ {
+-    cstr parent = argc > 1 ? argv[1] : "build/test";
++    cstr parent = argc > 1 ? argv[1] : NULL;
+     str directory, target, absent;
+     xmemdebugsnapshot before;
+     unsigned int rejected;
+     assert(xrtMemDebugEnable(true));
+     xrtMemDebugSnapshot(&before);
+-    assert(xrtDirCreateAll(parent));
++    if (parent) assert(xrtDirCreateAll(parent));
+     directory = xrtDirTemp(parent, "csv-files-", "");
+     assert(directory);
+     target = xrtPathJoin(directory, "\xe8\xbe\x93\xe5\x87\xba.csv");
+diff --git a/extlibs/csv/xrt_csv_internal.h b/extlibs/csv/xrt_csv_internal.h
+--- a/extlibs/csv/xrt_csv_internal.h
++++ b/extlibs/csv/xrt_csv_internal.h
+@@ -54,6 +54,9 @@
+ 	bool Busy;
+ 	str Destination;
+ 	str Temporary;
++#if defined(_WIN32) || defined(_WIN64)
++	uint16* TemporaryWide;
++#endif
+ };
+ 
+ bool __xrtCsvCopyDialect(xrtcsvdialect* pOutput, const xrtcsvdialect* pInput);
+diff --git a/extlibs/csv/xrt_csv_writer.c b/extlibs/csv/xrt_csv_writer.c
+--- a/extlibs/csv/xrt_csv_writer.c
++++ b/extlibs/csv/xrt_csv_writer.c
+@@ -1,6 +1,9 @@
+ #include "xrt_csv_internal.h"
+ 
+ #include <string.h>
++#if defined(_WIN32) || defined(_WIN64)
++#include <windows.h>
++#endif
+ 
+ 
+ 
+@@ -102,6 +105,9 @@
+ 	xwriter* pOutput = NULL;
+ 	xfile pFile = NULL;
+ 	str sDestination = NULL, sParent = NULL, sTemporary = NULL;
++#if defined(_WIN32) || defined(_WIN64)
++	uint16* pWide = NULL;
++#endif
+ 	xerror* pSaved;
+ 	xrtClearError();
+ 	if ( sPath == NULL || sPath[0] == 0 || !__xrtCsvCopyDialect(&tDialect, pDialect) ) {
+@@ -115,6 +121,11 @@
+ 	if ( sParent == NULL ) { goto cleanup; }
+ 	pFile = xrtFileTemp(sParent, ".xrt-csv-", ".tmp", &sTemporary);
+ 	if ( pFile == NULL ) { goto cleanup; }
++#if defined(_WIN32) || defined(_WIN64)
++	/* 在文件仍可按句柄删除时准备回滚路径。关闭后回滚不能再分配内存。 */
++	pWide = xrtUtf8To16(sTemporary, NULL);
++	if ( pWide == NULL ) { goto cleanup; }
++#endif
+ 	pOutput = xrtWriterTakeFile(&pFile);
+ 	if ( pOutput == NULL ) { goto cleanup; }
+ 	pWriter = xrtCsvWriterCreate(pOutput, true, &tDialect);
+@@ -122,6 +133,9 @@
+ 	if ( pWriter != NULL && !pWriter->Failed ) {
+ 		pWriter->Destination = sDestination;
+ 		pWriter->Temporary = sTemporary;
++#if defined(_WIN32) || defined(_WIN64)
++		pWriter->TemporaryWide = pWide;
++#endif
+ 		xrtFree(sParent);
+ 		return pWriter;
+ 	}
+@@ -129,7 +143,21 @@
+ 	pSaved = xrtTakeError();
+ 	xrtCsvWriterDestroy(pWriter);
+ 	(void)xrtWriterDestroy(pOutput);
++#if defined(_WIN32) || defined(_WIN64)
++	if ( pFile != NULL && pWide == NULL && xrtFileDeleteOpen(pFile, sTemporary) ) {
++		xrtFree(sTemporary);
++		sTemporary = NULL;
++	}
++#endif
+ 	if ( pFile != NULL ) { (void)xrtClose(pFile); }
++#if defined(_WIN32) || defined(_WIN64)
++	if ( pWide != NULL ) {
++		(void)DeleteFileW((const wchar_t*)pWide);
++		xrtFree(pWide);
++		xrtFree(sTemporary);
++		sTemporary = NULL;
++	}
++#endif
+ 	if ( sTemporary != NULL ) { (void)xrtFileDelete(sTemporary); }
+ 	xrtFree(sDestination);
+ 	xrtFree(sParent);
+@@ -308,6 +336,10 @@
+ 			__xrtCsvSetWriterError(pWriter, XRT_CSV_ERROR_IO, "cannot commit CSV file");
+ 			return false;
+ 		}
++#if defined(_WIN32) || defined(_WIN64)
++		xrtFree(pWriter->TemporaryWide);
++		pWriter->TemporaryWide = NULL;
++#endif
+ 		xrtFree(pWriter->Temporary);
+ 		pWriter->Temporary = NULL;
+ 	}
+@@ -372,7 +404,14 @@
+ 	pSaved = xrtTakeError();
+ 	/* 析构只释放资源，不把失败或尚未提交的文件变成成功输出。 */
+ 	if ( pWriter->TakeWriter && pWriter->Writer != NULL ) { xrtWriterDestroy(pWriter->Writer); }
++#if defined(_WIN32) || defined(_WIN64)
++	if ( pWriter->TemporaryWide != NULL ) {
++		(void)DeleteFileW((const wchar_t*)pWriter->TemporaryWide);
++		xrtFree(pWriter->TemporaryWide);
++	}
++#else
+ 	if ( pWriter->Temporary != NULL ) { (void)xrtFileDelete(pWriter->Temporary); }
++#endif
+ 	xrtFree(pWriter->Temporary);
+ 	xrtFree(pWriter->Destination);
+ 	xrtBufferDestroy(pWriter->Memory);
+diff --git a/extlibs/csv/test/csv_interop.c b/extlibs/csv/test/csv_interop.c
+--- a/extlibs/csv/test/csv_interop.c
++++ b/extlibs/csv/test/csv_interop.c
+@@ -57,17 +57,20 @@
+         putchar('\n');
+     }
+     ok = xrtCsvReaderEOF(reader) && xrtCsvReaderError(reader)->iCode == XRT_CSV_OK;
+-    if (!ok) fprintf(stderr, "%s\n", xrtCsvReaderError(reader)->sMessage);
++    if (!ok) {
++        const xrtcsverror* error = xrtCsvReaderError(reader);
++        fprintf(stderr, "CSV error %d: %s\n", error->iCode, error->sMessage);
++    }
+     xrtCsvReaderDestroy(reader);
+     return ok && !ferror(stdout);
+ }
+ 
+-int main(int argc, char** argv)
++static int run_case(char** argv)
+ {
+     xrtcsvdialect dialect;
+     bool ok;
+     /* mode input output delimiter quote newline quoteAll BOM */
+-    if (argc != 9 || strlen(argv[4]) != 1 || strlen(argv[5]) != 1) return 2;
++    if (strlen(argv[4]) != 1 || strlen(argv[5]) != 1) return 2;
+     xrtCsvDialectInit(&dialect);
+     dialect.iDelimiter = argv[4][0];
+     dialect.iQuote = argv[5][0];
+@@ -80,3 +83,15 @@
+     xrtClearError();
+     return ok ? 0 : 1;
+ }
++
++/* 保留单次命令，批量时每组仍独立开关文件。点号行不会与行数或十六进制字段混淆。 */
++int main(int argc, char** argv)
++{
++    if (argc <= 1 || (argc - 1) % 8 != 0) return 2;
++    for (int at = 1; at < argc; at += 8) {
++        int status = run_case(argv + at - 1);
++        if (status != 0) return status;
++        if (argc > 9 && puts(".") == EOF) return 1;
++    }
++    return 0;
++}

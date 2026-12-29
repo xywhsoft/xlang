@@ -2,47 +2,61 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
-own_work=true
 if [[ -n "${CSV_WORK_DIR:-}" ]]; then
-    work=$CSV_WORK_DIR
-    [[ ! -e $work ]] || { printf 'CSV work directory already exists: %s\n' "$work" >&2; exit 2; }
-    mkdir -p -- "$work"
-    own_work=false
+    work=${CSV_WORK_DIR%/}
+    [[ $work = /* ]] || work=$root/$work
+    [[ ! -e $work.report.txt && ! -L $work.report.txt ]] || { printf 'CSV report exists: %s\n' "$work.report.txt" >&2; exit 2; }
+    mkdir -- "$work"
 else
     work=$(mktemp -d "${TMPDIR:-/tmp}/xlang-csv-XXXXXX")
+    [[ $work = /* ]] || work=$root/$work
 fi
-pkg=release/win_x64/extlibs/csv
-cc=${CC:-gcc}
-xl=release/xl
+readonly work
 phase=setup
+snapshot=false
+cleanup() {
+    local result=$? changed=unknown
+    trap - EXIT
+    set +e
+    if $snapshot; then
+        sha256sum "${inputs[@]}" > "$work/inputs.after.sha256" &&
+            diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256" > "$work/input-changes.txt"
+        changed=$?
+        if ((changed != 0 && result == 0)); then result=1; fi
+    fi
+    if ! (set -C
+        {
+            printf 'exit=%s\nphase=%s\nchanged-inputs=%s\n' "$result" "$phase" "$changed"
+            if [[ -f $work/phases.tsv ]]; then cat "$work/phases.tsv"; fi
+        } > "$work.report.txt"
+    ); then result=1; fi
+    printf '[csv] phase=%s exit=%s report=%s\n' "$phase" "$result" "$work.report.txt" >&2
+    rm -rf -- "$work" || result=$?
+    exit "$result"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+export TMPDIR="$work"
+pkg=release/linux_x64/extlibs/csv
+cc=${CC:-gcc}
+xl=release/linux_x64/xl
 failures=0
 mapfile -d '' inputs < <(
-    { find "$pkg" release/include -type f -print0
+    { find "$pkg" release/linux_x64/include -type f -print0
       printf '%s\0' lib/xrt/xrt.h lib/xruntime/xruntime.h test/support/extlib_csv_runtime.c \
-          tools/check_extlib_csv.sh tools/check_extlib_csv_interop.py release/xl release/libxl.so release/libxlc.so \
-          test/cases/extlib_csv.xl release/win_x64/examples/extlibs/data_format/csv.xl \
-          release/win_x64/examples/extlibs/data_format/csv_basic.xl release/win_x64/examples/extlibs/data_format/csv_files.xl \
-          release/win_x64/examples/extlibs/data_format/csv_basic.expected.txt release/win_x64/examples/extlibs/data_format/csv_files.expected.txt
+          tools/check_extlib_csv.sh tools/check_extlib_csv_interop.py tools/check_extlib_csv_abi.py release/linux_x64/xl release/linux_x64/libxl.so release/linux_x64/libxlc.so \
+          test/cases/extlib_csv.xl release/linux_x64/examples/extlibs/data_format/csv.xl \
+          release/linux_x64/examples/extlibs/data_format/csv_basic.xl release/linux_x64/examples/extlibs/data_format/csv_files.xl \
+          release/linux_x64/examples/extlibs/data_format/csv_basic.expected.txt release/linux_x64/examples/extlibs/data_format/csv_files.expected.txt
       compiler=$(command -v "$cc" || true)
       if [[ -f "$compiler" ]]; then printf '%s\0' "$compiler"; fi
       if [[ -n ${CSV_DECLARATIONS:-} ]]; then printf '%s\0' "$CSV_DECLARATIONS"; fi
     } | sort -zu
 )
 sha256sum "${inputs[@]}" > "$work/inputs.before.sha256"
-cleanup() {
-    result=$?
-    trap - EXIT
-    set +e
-    sha256sum "${inputs[@]}" > "$work/inputs.after.sha256"
-    diff -u "$work/inputs.before.sha256" "$work/inputs.after.sha256" > "$work/input-changes.txt"
-    changed=$?
-    if ((changed != 0 && result == 0)); then result=1; fi
-    printf 'exit=%s\nphase=%s\nchanged-inputs=%s\nartifacts=%s\n' "$result" "$phase" "$changed" "$work" > "$work.report.txt"
-    if ((result == 0)) && $own_work; then rm -rf -- "$work" || result=$?;
-    elif ((result != 0)); then printf '[csv] FAIL phase=%s exit=%s artifacts=%s\n' "$phase" "$result" "$work" >&2; fi
-    exit "$result"
-}
-trap cleanup EXIT
+snapshot=true
 run() {
     phase=$1
     local seconds=$2 result=0
@@ -77,7 +91,7 @@ export UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
 run compiler-info 120 "$cc" --version
 run runtime-compile 120 "$cc" "${flags[@]}" -DXRT_MODULE_THREAD -DXRT_MODULE_ATOMIC -c test/support/extlib_csv_runtime.c -o "$work/runtime.o"
 objects=("$work/runtime.o")
-mapfile -t sources < <(python3 -c 'import json; print("\n".join(json.load(open("release/win_x64/extlibs/csv/xlang.package.json"))["artifact"]["cSources"]))')
+mapfile -t sources < <(python3 -c 'import json; print("\n".join(json.load(open("release/linux_x64/extlibs/csv/xlang.package.json"))["artifact"]["cSources"]))')
 for source in "${sources[@]}"; do
     object="$work/${source%.c}.o"
     run "${source%.c}-compile" 120 "$cc" "${flags[@]}" -Wmissing-prototypes -c "$pkg/$source" -o "$object"
@@ -102,18 +116,12 @@ observe closed-rollback 90 "$work/file_rollback_closed" "$work"
 for name in central full boundaries files aot_core global_lifecycle bom_values; do
     source="$pkg/test/$name.xl"
     [[ $name != central ]] || source=test/cases/extlib_csv.xl
-    [[ $name != full ]] || source=release/win_x64/examples/extlibs/data_format/csv.xl
+    [[ $name != full ]] || source=release/linux_x64/examples/extlibs/data_format/csv.xl
     observe "$name-jit" 90 "$xl" run "$source"
     build_run "$name-aot" "$source"
     run "$name-cgen" 90 "$xl" cgen "$source" --emit "$work/module-$name.c"
 done
-grep -hE '^extern .*xcsv_[a-z_]+\(' "$work"/module-*.c | sort -u > "$work/decls.txt"
-grep -oE 'extern "xcsv_[a-z_]+"' "$pkg/src/csv.xl" | cut -d '"' -f 2 | sort -u > "$work/expected-symbols.txt"
-grep -oE 'xcsv_[a-z_]+\(' "$work/decls.txt" | tr -d '(' | sort -u > "$work/actual-symbols.txt"
-diff -u "$work/expected-symbols.txt" "$work/actual-symbols.txt"
-[[ $(wc -l < "$work/decls.txt") == $(wc -l < "$work/expected-symbols.txt") ]]
-printf '#include "csv_native.h"\n' > "$work/abi.c"
-cat "$work/decls.txt" >> "$work/abi.c"
+run collect-abi 90 python3 tools/check_extlib_csv_abi.py "$pkg/src/csv.xl" "$work/abi.c" "$work"/module-*.c
 run generated-abi 120 "$cc" "${flags[@]}" -fsyntax-only "$work/abi.c"
 for name in native constructor; do
     status=0
@@ -125,8 +133,8 @@ for name in native constructor; do
 done
 for name in basic files streaming bom_values; do
     c_source="$pkg/examples/$name.c"
-    xl_source="release/win_x64/examples/extlibs/csv_$name.xl"
-    expected="release/win_x64/examples/extlibs/csv_$name.expected.txt"
+    xl_source="release/linux_x64/examples/extlibs/data_format/csv_$name.xl"
+    expected="release/linux_x64/examples/extlibs/data_format/csv_$name.expected.txt"
     if [[ $name == streaming || $name == bom_values ]]; then
         c_source="$pkg/examples/${name}_c.c"
         xl_source="$pkg/examples/$name.xl"

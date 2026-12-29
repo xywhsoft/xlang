@@ -2,6 +2,14 @@
   "schema": 1,
   "date": "2026-12-21",
   "primaryDirectory": "D:/GIT/x-lang",
+  "localCsvRollback": {
+    "date": "2026-12-29",
+    "platform": "win_x64",
+    "provenance": "dev/release-materials/provenance/extlib-maintenance-csv-rollback-20261229.json",
+    "provenanceSha256": "b9b1b028846e91a3302b09f7a540022a6099d795b0d437740716966b23913f14",
+    "installedCompilerUpdated": false,
+    "externalPublishPerformed": false
+  },
   "localNetrcTomlCleanup": {
     "date": "2026-12-29",
     "platform": "win_x64+linux_x64",

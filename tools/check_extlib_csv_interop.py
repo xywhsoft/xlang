@@ -8,6 +8,7 @@ from pathlib import Path
 import random
 import struct
 import subprocess
+import tempfile
 
 
 def main():
@@ -17,7 +18,16 @@ def main():
     args = parser.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
     driver = str(args.driver.resolve())
-    model, encoded = (args.work / name for name in ("rows.bin", "interop.csv"))
+    with tempfile.TemporaryDirectory(prefix="interop-", dir=args.work) as directory:
+        checks = compare(driver, Path(directory))
+    report = {"passed": len(checks), "checks": checks,
+              "scope": "Python csv independent reader/writer; strict UTF-8/NUL rejection is the package contract"}
+    (args.work / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(f"CSV independent interoperability: {len(checks)} checks passed")
+
+
+def compare(driver, work):
+    model = work / "rows.bin"
     checks = []
     rng = random.Random(2919)
     alphabet = 'abc,;|\t\r\n "\'你好é😀'
@@ -28,14 +38,23 @@ def main():
                   for _ in range(rng.randrange(6))] for _ in range(80)]]
     csv.field_size_limit(1 << 22)
 
-    def run(mode, delimiter, quote, newline, quote_all=False, bom=False, success=True):
-        result = subprocess.run([driver, mode, str(model if mode == "write" else encoded),
-                                 str(encoded), delimiter, quote, newline,
-                                 str(int(quote_all)), str(int(bom))], capture_output=True, timeout=30)
-        if (result.returncode == 0) != success:
-            raise AssertionError((mode, result.returncode, result.stderr.decode(errors="replace")))
-        return result.stdout.decode("ascii").replace("\r\n", "\n")
+    def run(cases, expected, reject=False):
+        command = [driver]
+        for case in cases:
+            command.extend(case)
+        result = subprocess.run(command, cwd=work, capture_output=True, timeout=30)
+        if reject:
+            if result.returncode != 1 or not result.stderr.startswith(b"CSV error 3:"):
+                raise AssertionError(("expected CSV format error", result.returncode, result.stderr[:400]))
+            return
+        if result.returncode or result.stderr:
+            raise AssertionError((cases[0][0], result.returncode, result.stderr[:400]))
+        # 批量执行也逐条比对边界，包括完全没有记录的空文件。
+        received = result.stdout.decode("ascii").replace("\r\n", "\n").split(".\n")
+        if received != [expected] * len(cases) + [""]:
+            raise AssertionError(("unexpected record batch", cases[0][0], index))
 
+    dialects = list(itertools.product((",", ";", "|", "\t"), ('"', "'"), ("lf", "crlf"), (False, True)))
     for index, rows in enumerate(fixtures):
         wire = bytearray()
         for row in rows:
@@ -46,34 +65,41 @@ def main():
         model.write_bytes(wire)
         expected = "".join(str(len(row)) + "".join(":" + field.encode().hex() for field in row) + "\n"
                            for row in rows)
-        for delimiter, quote, newline, quote_all in itertools.product(
-                (",", ";", "|", "\t"), ('"', "'"), ("lf", "crlf"), (False, True)):
-            bom = (index % 2) == 0
+        bom = (index % 2) == 0
+        writes, reads = [], []
+        for number, (delimiter, quote, newline, quote_all) in enumerate(dialects):
+            name = f"case-{number}.csv"
+            writes.append(("write", model.name, name, delimiter, quote, newline, str(int(quote_all)), str(int(bom))))
+            reads.append(("read", name, name, delimiter, quote, newline, "0", "0"))
+        run(writes, "")
+        for number, (delimiter, quote, newline, quote_all) in enumerate(dialects):
+            encoded = work / f"case-{number}.csv"
             options = dict(delimiter=delimiter, quotechar=quote, doublequote=True,
                            quoting=csv.QUOTE_ALL if quote_all else csv.QUOTE_MINIMAL)
-            run("write", delimiter, quote, newline, quote_all, bom)
             actual = encoded.read_bytes()
-            assert actual.startswith(b"\xef\xbb\xbf") == bom
+            if actual.startswith(b"\xef\xbb\xbf") != bom:
+                raise AssertionError(("unexpected BOM", index, number))
             text = actual.decode("utf-8-sig")
-            assert list(csv.reader(io.StringIO(text, newline=""), strict=True, **options)) == rows
+            if list(csv.reader(io.StringIO(text, newline=""), strict=True, **options)) != rows:
+                raise AssertionError(("Python reader mismatch", index, number))
             checks.append(f"c-to-python-{index}-{ord(delimiter)}-{ord(quote)}-{newline}-{quote_all}")
 
             # Python 的 LF writer 不会引用裸 CR，输入用 CRLF 保证生成无歧义的标准 CSV。
             output = io.StringIO(newline="")
             csv.writer(output, lineterminator="\r\n", **options).writerows(rows)
             encoded.write_bytes((b"\xef\xbb\xbf" if bom else b"") + output.getvalue().encode())
-            assert run("read", delimiter, quote, newline) == expected
             checks.append(f"python-to-c-{index}-{ord(delimiter)}-{ord(quote)}-{newline}-{quote_all}")
+        run(reads, expected)
+        for case in reads:
+            (work / case[1]).unlink()
 
+    encoded = work / "invalid.csv"
     for index, wire in enumerate((b'"unfinished', b'"closed"junk\r\n', b'"double""',
                                   b'a\x00b\n', b'\xff,ok\n', b'\xef\xbb')):
         encoded.write_bytes(wire)
-        run("read", ",", '"', "crlf", success=False)
+        run([("read", encoded.name, encoded.name, ",", '"', "crlf", "0", "0")], "", reject=True)
         checks.append(f"strict-text-reject-{index}")
-    report = {"passed": len(checks), "checks": checks,
-              "scope": "Python csv independent reader/writer; strict UTF-8/NUL rejection is the package contract"}
-    (args.work / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print(f"CSV independent interoperability: {len(checks)} checks passed")
+    return checks
 
 
 if __name__ == "__main__":

@@ -276,23 +276,22 @@ C 的行字段只借用，因此显式复制要保留的字段；XL `row()` 已�
 仓库根目录可执行：
 
 ```powershell
-./release/xl.exe run release/extlibs/csv/examples/basic.c
-./release/xl.exe run release/extlibs/csv/examples/files.c
-./release/xl.exe run release/extlibs/csv/examples/streaming.xl
-./release/xl.exe run release/extlibs/csv/examples/streaming_c.c
-tools/run_extlib_c.ps1 -Package csv -Source release/extlibs/csv/examples/basic.c
-tools/run_extlib_c.ps1 -Package csv -Source release/extlibs/csv/examples/files.c
+./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/basic.c
+./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/files.c
+./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/streaming.xl
+./release/win_x64/xl.exe run release/win_x64/extlibs/csv/examples/streaming_c.c
+tools/run_extlib_c.ps1 -Package csv -Source release/win_x64/extlibs/csv/examples/basic.c
+tools/run_extlib_c.ps1 -Package csv -Source release/win_x64/extlibs/csv/examples/files.c
 powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_extlib_csv.ps1 -SkipAot
 wsl bash tools/check_extlib_csv.sh
-bash release/extlibs/csv/test/check_xlang.sh
+wsl bash release/linux_x64/extlibs/csv/test/check_xlang.sh
 ```
 
-Windows/Linux 综合门禁默认使用各自独占的临时构建目录，仅成功时清理；
-失败保留产物，报告另存为 `<工作目录>.json` / `<工作目录>.report.txt`。
-Windows 报告保留每步原始状态与退出码；Linux 另保留 command/stdout/stderr/exit
-及 phases.tsv。两端均校验实际编译器、CLI/DLL 和源码输入前后哈希，外部命令有超时。
-需要保留成功产物时，Windows 显式传 `-WorkDirectory`，Linux 设置 `CSV_WORK_DIR`；
-Linux 的显式目录必须尚不存在，由脚本创建、调用方管理。
+Windows 和 Linux 综合门禁为每次运行创建独占临时目录，结束时无论成功或失败均立即清理。
+Windows 可用 `-WorkDirectory` 指定新目录，Linux 可用 `CSV_WORK_DIR` 指定。
+父目录应已存在。指定的目录和对应的报告文件必须尚不存在。
+两端核对运行前后的输入文件哈希，并分别在目录旁写入 `<工作目录>.json` 和
+`<工作目录>.report.txt`。Windows 报告包含逐步结果，Linux 报告包含阶段名和退出码。
 语言正例失败后继续检查其余独立用例，最后聚合失败；不会把已知主线失败改成预期成功。
 
 `test/check_xlang.sh` 是较窄的历史语言辅助入口，`--skip-aot` 显式仅复跑 JIT；
@@ -326,13 +325,13 @@ XLang 范例原使用固定 `build/test/csv-files-example/报表.csv`，现已�
 相同代码进入局部 main 后退出 0。门禁保留原文，并增加 `test/global_lifecycle.xl`
 作为要求零退出的顶层正例，不用局部改写换绿灯。
 
-Windows 还复现关闭态事务回滚的 RFS 缺口：目标改名自然失败后句柄已关闭，
-析构删除临时文件时若 UTF-8/UTF-16 路径分配再失败，会留下临时文件；原目录和
-标记文件未损坏，活动内存与首错保持。`test/file_rollback_closed.c` 调用真实文件 API，
-要求无残留，失败返回 1 并保留自己的独占目录，不把 Windows 缺口当成预期成功。
-最小复现与 XRT 修复建议见[关闭态回滚记录](../../../dev/extlib_blockers/csv_closed_transaction_oom_cleanup.md)。
+Windows CSV 写出器在临时文件仍打开时准备好回滚所需的 UTF-16 路径。
+改名失败、打开后放弃或写入后未提交时，析构清理不再为转换路径申请内存。
+`test/file_rollback_closed.c` 用真实文件和分配失败注入检查三种情况，确认原目标、
+首错和内存平衡。发现临时文件残留时先记录失败，再清理本次夹具。
+此前版本的复现见[关闭态回滚记录](../../../../dev/extlib_blockers/csv_closed_transaction_oom_cleanup.md)。
 
-`test/check_xlang.sh` 要求先构建 Linux `release/xl`，并验证中央与包内语言用例、
+`test/check_xlang.sh` 要求先构建 Linux `release/linux_x64/xl`，并验证中央与包内语言用例、
 双语范例的固定输出；默认还要求无输出内存读写核心 AOT。核心 AOT 在当前冻结
 Windows/Linux 发布物均已通过；完整包仍受上列独立阻断，不能沿用旧符号问题作为
 当前失败解释，也不能从核心通过推断所有语言能力通过。
