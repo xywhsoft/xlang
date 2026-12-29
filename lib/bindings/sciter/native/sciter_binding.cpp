@@ -55,6 +55,13 @@ XL_EXPORT void *xl_sciter_gtk_handle(void *opaque)
     return window ? window->ops->gtk_handle(window->object) : nullptr;
 }
 
+XL_EXPORT int xl_sciter_attach_gtk_preview(void *opaque)
+{
+    auto *window = static_cast<SciterWindow *>(opaque);
+    if (!window || sciter_active_callbacks) return 0;
+    return window->ops->attach_gtk_preview(window->object);
+}
+
 XL_EXPORT void *xl_sciter_open_directx(const char *engine, int width, int height, int driver)
 {
     if (!engine || !*engine || width < 1 || height < 1 || width > 16384 || height > 16384 ||

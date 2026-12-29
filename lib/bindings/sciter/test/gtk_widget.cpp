@@ -23,6 +23,13 @@ void exercise(const char *path, bool host_first, bool keep_ref)
     auto *host = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     auto *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
     auto *sibling = gtk_label_new("Adjacent panel");
+    // A parent alone is insufficient. The root must be a GtkWindow.
+    gtk_container_add(GTK_CONTAINER(box), child);
+    assert(!has_document_host(window) && !attach_gtk_preview(window));
+    assert(!set_html(window, "<html/>"));
+    assert(window_load_html(window, "<html/>", 7, nullptr, 0, false) == XL_SCITER_BUSY);
+    assert(window_load_file(window, "missing.htm", 11) == XL_SCITER_BUSY);
+    gtk_container_remove(GTK_CONTAINER(box), child);
     gtk_container_add(GTK_CONTAINER(host), box);
     gtk_container_add(GTK_CONTAINER(box), sibling);
     gtk_container_add(GTK_CONTAINER(box), child);
@@ -30,6 +37,7 @@ void exercise(const char *path, bool host_first, bool keep_ref)
     assert(gtk_handle(window) == child && destroyed == 0);
     gtk_container_add(GTK_CONTAINER(box), child);
     assert(gtk_widget_get_toplevel(child) == host);
+    assert(has_document_host(window) && !attach_gtk_preview(window));
     show_window(window);
     assert(gtk_widget_get_visible(child) && !gtk_widget_get_visible(host));
     assert(!gtk_widget_get_visible(sibling) && run_window(window) == XL_SCITER_BUSY);
@@ -77,7 +85,20 @@ int main(int argc, char **argv)
     assert(argc == 2 && legacy_gtk());
     auto *bare = static_cast<Window *>(open_gtk_widget(argv[1], 220, 80));
     assert(bare && gtk_handle(bare));
+    assert(!has_document_host(bare) && !set_html(bare, "<html/>"));
     close_window(bare);
+    for (int i = 0; i < 2; ++i) {
+        auto *preview = static_cast<Window *>(open_gtk_widget(argv[1], 220, 80));
+        assert(preview && attach_gtk_preview(preview) && !attach_gtk_preview(preview));
+        auto *top = gtk_widget_get_toplevel(static_cast<GtkWidget *>(gtk_handle(preview)));
+        assert(GTK_IS_WINDOW(top) && !gtk_widget_get_visible(top));
+        int destroyed = 0;
+        g_signal_connect(top, "destroy", G_CALLBACK(observe_destroy), &destroyed);
+        assert(set_html(preview, "<html><body>Preview</body></html>"));
+        if (i) gtk_widget_destroy(top);
+        close_window(preview);
+        assert(destroyed == 1);
+    }
     Session session{argv[1]};
     assert(g_idle_add(advance, &session));
     gtk_main();

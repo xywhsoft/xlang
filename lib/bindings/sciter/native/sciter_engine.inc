@@ -93,12 +93,14 @@ struct Window {
 #if !defined(_WIN32) && !defined(SCITER_STANDARD)
     unsigned close_source;
     void *owned_widget = nullptr;
+    void *preview_host = nullptr;
 #endif
 };
 
 void close_window(void *opaque);
 void finish_window_close(Window *window);
 void post_window_close(Window *window);
+bool has_document_host(const Window *window);
 
 bool window_accepts_values(const Window *window)
 {
@@ -192,6 +194,11 @@ UINT SC_CALLBACK on_engine_notification(LPSCITER_CALLBACK_NOTIFICATION notificat
 // The older GTK engine returns a child widget. Its application loop belongs
 // to GTK, while the current windowed SDK supplies its own application loop.
 struct Gtk {
+    void *(*parent)(void *);
+    int (*is_type)(void *, size_t);
+    size_t (*window_type)();
+    void *(*new_window)(int);
+    void (*add_child)(void *, void *);
     int (*init)(int *, char ***);
     void *(*toplevel)(void *);
     void (*destroy)(void *);
@@ -215,6 +222,11 @@ bool legacy_gtk()
     if (gtk.init) return true;
     void *module = dlopen("libgtk-3.so.0", RTLD_NOW | RTLD_GLOBAL);
     if (!module) return false;
+    gtk.parent = reinterpret_cast<decltype(gtk.parent)>(dlsym(module, "gtk_widget_get_parent"));
+    gtk.is_type = reinterpret_cast<decltype(gtk.is_type)>(dlsym(module, "g_type_check_instance_is_a"));
+    gtk.window_type = reinterpret_cast<decltype(gtk.window_type)>(dlsym(module, "gtk_window_get_type"));
+    gtk.new_window = reinterpret_cast<decltype(gtk.new_window)>(dlsym(module, "gtk_window_new"));
+    gtk.add_child = reinterpret_cast<decltype(gtk.add_child)>(dlsym(module, "gtk_container_add"));
     gtk.init = reinterpret_cast<decltype(gtk.init)>(dlsym(module, "gtk_init_check"));
     gtk.toplevel = reinterpret_cast<decltype(gtk.toplevel)>(dlsym(module, "gtk_widget_get_toplevel"));
     gtk.destroy = reinterpret_cast<decltype(gtk.destroy)>(dlsym(module, "gtk_widget_destroy"));
@@ -500,6 +512,11 @@ void finish_window_close(Window *window)
     // In embedded mode only the child is ours. Even after an engine
     // notification the GTK object can still be waiting for destruction.
     if (window->owned_widget) gtk.destroy(window->owned_widget);
+    if (window->preview_host) {
+        gtk.destroy(window->preview_host);
+        gtk.unref(window->preview_host);
+        window->preview_host = nullptr;
+    }
 #endif
     // Keep the host callback installed until native teardown completes.
     if (window->handle) {
@@ -542,9 +559,9 @@ int set_html(void *opaque, const char *html)
     auto *window = static_cast<Window *>(opaque);
     size_t size = std::strlen(html);
     if (!window_accepts_values(window) || size > (std::numeric_limits<UINT>::max)()) return 0;
-    if (window->dom_calls || window->loading_document) return 0;
+    if (window->dom_calls || window->loading_document || !has_document_host(window)) return 0;
     DocumentLoad call(window);
-    if (!window_accepts_values(window)) return 0;
+    if (!window_accepts_values(window) || !has_document_host(window)) return 0;
     return window->api->SciterLoadHtml(window->handle, reinterpret_cast<LPCBYTE>(html),
                                         static_cast<UINT>(size), nullptr);
 }
@@ -803,4 +820,4 @@ const SciterOperations SCITER_OPERATIONS = {open_window, close_window, set_html,
                                             image_open, set_resource_handler,
                                             open_archive, archive_item, close_archive,
                                             visit_factory, open_child, render_d2d, open_directx, paint_directx,
-                                            open_gtk_widget, gtk_handle};
+                                            open_gtk_widget, gtk_handle, attach_gtk_preview};

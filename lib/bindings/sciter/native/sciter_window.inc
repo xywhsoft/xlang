@@ -33,12 +33,13 @@ int window_load_file(void *opaque, const char *data, size_t length)
 {
     auto *window = static_cast<Window *>(opaque);
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
-    if (window->dom_calls || window->loading_document) return XL_SCITER_BUSY;
+    if (window->dom_calls || window->loading_document || !has_document_host(window)) return XL_SCITER_BUSY;
     std::basic_string<WCHAR> path;
     int status = wide_window_text(data, length, path);
     if (status != HV_OK) return status;
     DocumentLoad call(window);
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!has_document_host(window)) return XL_SCITER_BUSY;
     return window_boolean_result(window, window->api->SciterLoadFile(window->handle, path.c_str()));
 }
 
@@ -47,7 +48,7 @@ int window_load_html(void *opaque, const char *data, size_t length,
 {
     auto *window = static_cast<Window *>(opaque);
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
-    if (window->dom_calls || window->loading_document) return XL_SCITER_BUSY;
+    if (window->dom_calls || window->loading_document || !has_document_host(window)) return XL_SCITER_BUSY;
     if (!document_size_valid(data, length)) return XL_SCITER_BAD_INPUT;
     std::basic_string<WCHAR> base;
     if (has_base) {
@@ -56,6 +57,7 @@ int window_load_html(void *opaque, const char *data, size_t length,
     }
     DocumentLoad call(window);
     if (!window_accepts_values(window)) return XL_SCITER_CLOSED;
+    if (!has_document_host(window)) return XL_SCITER_BUSY;
     return window_boolean_result(window, window->api->SciterLoadHtml(window->handle,
                                  reinterpret_cast<LPCBYTE>(data ? data : ""),
                                  static_cast<UINT>(length), has_base ? base.c_str() : nullptr));

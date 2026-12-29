@@ -28,7 +28,8 @@ void *open_gtk_widget(const char *path, int width, int height)
 {
 #if !defined(_WIN32) && !defined(SCITER_STANDARD)
     try {
-        if (!legacy_gtk() || !gtk.ref_sink || !gtk.unref || !gtk.set_data) return nullptr;
+        if (!legacy_gtk() || !gtk.ref_sink || !gtk.unref || !gtk.set_data ||
+            !gtk.is_type || !gtk.window_type) return nullptr;
         const ISciterAPI *api = load_engine(path);
         if (!api || !api->SciterCreateWidget) return nullptr;
         auto window = std::make_unique<Window>();
@@ -74,4 +75,44 @@ void *gtk_handle(void *opaque)
     (void)opaque;
 #endif
     return nullptr;
+}
+
+// Sciter queries the size of its GtkWindow while loading a document.
+// An orphaned child (even in a detached GtkBox) has no such window.
+bool has_document_host(const Window *window)
+{
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+    if (window->owned_widget) {
+        if (window->resource_thread != std::this_thread::get_id()) return false;
+        auto *top = gtk.toplevel(window->owned_widget);
+        return top && gtk.is_type(top, gtk.window_type());
+    }
+#else
+    (void)window;
+#endif
+    return true;
+}
+
+int attach_gtk_preview(void *opaque)
+{
+#if !defined(_WIN32) && !defined(SCITER_STANDARD)
+    auto *window = static_cast<Window *>(opaque);
+    if (!window_accepts_values(window) || !window->owned_widget ||
+        window->resource_thread != std::this_thread::get_id() ||
+        window->loading_document || window->dom_calls || window->preview_host ||
+        !gtk.new_window || !gtk.add_child || !gtk.parent || gtk.parent(window->owned_widget))
+        return 0;
+    WindowCall call(window);
+    auto *host = gtk.new_window(GTK_WINDOW_TOPLEVEL);
+    if (!host) return 0;
+    // Keep our own reference until close, even if GTK destroys the host first.
+    gtk.ref_sink(host);
+    window->preview_host = host;
+    gtk.add_child(host, window->owned_widget);
+    return window_accepts_values(window) && window->owned_widget &&
+           gtk.toplevel(window->owned_widget) == host;
+#else
+    (void)opaque;
+    return 0;
+#endif
 }

@@ -28,7 +28,9 @@ func main(...)
 #if XL_OS_WINDOWS
         assert view.gtkHandle() == null
 #else
-        // The host can now add this borrowed GtkWidget to its own container.
+        // A desktop host would put the child in its window here. Use a
+        // hidden window for this standalone calculation.
+        if not view.attachGtkPreview() then throw RuntimeError "Cannot mount stock tile" end
         assert view.gtkHandle() != null
 #end
         view.html("<html><body style='font-size:18px'>Stock</body></html>")
