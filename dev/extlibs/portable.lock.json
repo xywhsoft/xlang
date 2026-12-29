@@ -580,7 +580,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "fdd408718eaa513e7ea6d966533f4a6834bf790da704e2aecda9edc61a79f736",
+      "sha256": "ce047b71a84ad77317a61343623ccfac1d094b9b87dfcbd77217b5602a3829e8",
       "version": "1.0.0"
     },
     "xhttp-download": {

@@ -1,0 +1,77 @@
+// 收到第一段正文后暂停读取，交给调用线程恢复。预期输出 resumed 6 abcdef。
+import "xhttp-client" as client
+from "fixtures/http_peer.xl" import answer, waitStopped
+
+func download(client.HttpClient http, TcpListener listener)
+    string url = "http://127.0.0.1:" + string(listener.localAddress().port) + "/download"
+    auto paused = sem(0, 1)
+    auto completed = sem(0, 1)
+    auto data = Buffer()
+    auto call = http.get(url, client.HttpClient.callDefaults(),
+        func(client.HttpCallControl control, client.HttpCallCompletion result)
+            assert control.state == client.XHTTP_CALL_SUCCEEDED
+            assert result.responseStatus == c_ushort(200)
+            assert completed.post()
+        end, null, null,
+        func(client.HttpCallControl control, client.HttpResponseView response, client.HttpCallBodyView part) as bool
+            // 只借用当前分片，在回调返回前保存字节。不要假设一次能读满三字节。
+            bool first = data.length == 0
+            assert data.append(part.copy())
+            if first then
+                assert control.pause() and control.paused
+                assert paused.post()
+            end
+            return true
+        end)
+    try
+        auto request = call.requestClone()
+        try
+            assert request.target() == "/download"
+        finally
+            request.close()
+        end
+        auto peer = listener.accept(10000)
+        try
+            bytes first = b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\nConnection: close\r\n\r\nabc"
+            answer(peer, "GET", b"/download", b"", first)
+            assert paused.waitTimeout(10000) and call.paused
+            // 即使后半段已经发出，暂停期间也不会收到完成通知。
+            assert peer.send(b"def") == NetStatus.ok
+            assert peer.wait(TcpWait.drain, 10000) == NetStatus.ok
+            assert not completed.tryWait()
+            assert call.resume()
+            assert completed.waitTimeout(10000)
+            call.raiseCause()
+            assert call.state == client.XHTTP_CALL_SUCCEEDED
+            assert data.toBytes() == b"abcdef"
+            println("resumed", call.info().ResponseBodyBytes, data.text())
+        finally
+            peer.close()
+        end
+    finally
+        call.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto http = client.HttpClient.open(engine)
+            try
+                download(http, listener)
+                waitStopped(http)
+            finally
+                http.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

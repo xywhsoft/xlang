@@ -1,0 +1,101 @@
+{
+  "scope": "Windows x64. One local download. Separate compilation of a variant that limits request reads to one byte and sends a 1+5 instead of 3+3 byte response. No assertion about socket fragmentation or callback count. Dynamic JIT with instrumented 900 providers includes indirect calls.",
+  "normal": {
+    "sourceSha256": "8efa9567f94a79f396fd9b89eb10a16d5bf4eb7af59ccd4c57751b4b1ef05a78",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy"
+    ],
+    "archives": {
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "binarySha256": "bf7ce8ae4aba9262c62e3c948cd918b24c64c5ec5dc238ed4379b0908a57a180",
+    "inputsSha256": "4ffb97e1e97f26c5fd8acd54bc83bcfbdc4c66c23333a9cc3b2e15393faa04ac",
+    "outputSha256": "a64f6fd9be7e6a69735bfa9ee7bac16e3d0d0c5f62234694733086ee5b76b87e",
+    "helpers": {
+      "xhttp-client/examples/fixtures/http_peer.xl": "b55db041dc2436efab6f7b59cebe0bc9589958a2a3f90743f6a3b1ae1637146a"
+    },
+    "additionalRuns": 10
+  },
+  "alternate": {
+    "sourceSha256": "e9c7caeb33ed2bd462e6b3ac258ac1a728bffa0356b9d552d4e87718f6d83653",
+    "packages": [
+      "xhttp",
+      "xhttp-client",
+      "xhttp-policy"
+    ],
+    "archives": {
+      "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5"
+    },
+    "binarySha256": "9a395d57d3a1dadd8c338e409e5676cf5e05a53073ba1a6dcb3ff6a51c627a94",
+    "inputsSha256": "55f15487877051921c46a33fba0ca577689a576f66ef6ef6c4dadf2b5ac54718",
+    "outputSha256": "a64f6fd9be7e6a69735bfa9ee7bac16e3d0d0c5f62234694733086ee5b76b87e",
+    "helpers": {
+      "xhttp-client/examples/fixtures/http_peer.xl": "92e78c83bc5c67fadde3fe762aa8a7c1681979dfd1c8d556ff4b42df83996a51"
+    },
+    "additionalRuns": 10
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-client": {
+        "source": "8efa9567f94a79f396fd9b89eb10a16d5bf4eb7af59ccd4c57751b4b1ef05a78",
+        "binding": "ce047b71a84ad77317a61343623ccfac1d094b9b87dfcbd77217b5602a3829e8",
+        "guide": "3ebaa1815faa1c0ca3b5c3f66b50afebbd2e0e54c1a9b381580d5b419dd8107f",
+        "readme": "0082da7b942f5b77858c4ff5c19452b001c06947dfa5bc088e46b9e6d15bc25e",
+        "dependencies": [
+          "xhttp-client/examples/fixtures/http_peer.xl"
+        ],
+        "counts": {
+          "programs": 21,
+          "support": 1
+        }
+      }
+    },
+    "files": 917,
+    "support": 12,
+    "examples": 905,
+    "tests": 45
+  },
+  "profile": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+  "additionalFunctions": {
+    "xrtHttp1CallResume": 1,
+    "xrtHttp1CallPaused": 2,
+    "xrtHttpCallResume": 1,
+    "xrtHttpCallPaused": 2,
+    "xrtHttpCallRequestClone": 1,
+    "xrtHttpCallState": 2,
+    "xrtHttpClientGet": 1
+  },
+  "baseline": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+  "packaged": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "control955/validate.py": "1638551eae6b08e3c6f9e9e66cabbe711f38133d4e739e4f746748ce16a944c2",
+    "control955/meter.py": "44c543ed557126a6d92fa8ba5ceaf8e24005a7488f77cfcc06135b8a62373285",
+    "control955/short.py": "54662d333b549ef57d1437e0446602df088a5b2afc1de0df85c53b529ab6841a",
+    "control955/catalog.py": "18bdded9c700b161089a74cc9992d317ffa8fc90475a20da891859a8847e0561",
+    "control955/programs.json": "c5bbee7da37110dfe2c7802cdfeb3406b1fca3d3222f396c7827c1cd96fc5807",
+    "control955/measure2/xhttp-client.json": "3f91987c316b1c88029247b8f49c2ebde1a08120ba443141392fe30f2a81cdb8",
+    "control955/try1/xhttp-client.json": "39c11e2970fd4f70397aae8a1f51f411020db56846b46238b59ce54e1cfca429",
+    "control955/short1/xhttp-client.json": "13c0d282188dfba186687791d6fa8cb4445b9924d7b159893496ab6ce4d20c82",
+    "control955/proof1/checked.json": "2b1f2d8db2bb9813b3be384280c481b9f25b506b53486fa3fb70ce28d8895a6c",
+    "control955/try1.log": "add7c0bd8de5638fa4298d0a88b1ba887555d33c54378796eca34dd310640add",
+    "control955/measure2.log": "f5e2148dc69579bf88cd7d50014f8f1fb48dbc5d4588a3a8d159dc2d24e7edf6",
+    "control955/short1.log": "add7c0bd8de5638fa4298d0a88b1ba887555d33c54378796eca34dd310640add",
+    "control955/proof1.log": "e4a88dbdbea4fcf6319c32549e10729402e1f5c66b5a82f0f9c81f5d70fee144",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "release945/trial2/inputs.json": "d06ddff74a41807b9f9d067a2154cf841d7b9661f8504b8561fa2e6994d3c00b",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-client/examples/pause_download.xl": "8efa9567f94a79f396fd9b89eb10a16d5bf4eb7af59ccd4c57751b4b1ef05a78",
+    "lib/bindings/xhttp-client/README.md": "cda73eb896a2b739762fae7ace25e1d0d4d47bfa65a42a56896c75003c453539",
+    "tools/check_xhttp_client.py": "5a7ed9b42c5f60f31f5b7ec6a9851891f76833c27008cbc6dd21d6e1c9f2f7bb",
+    "dev/extlibs/portable.lock.json": "ef4cfcf75f2a2ca4828b097e9120cb56259152a1c4f9ab85bb53cfc073590c7f"
+  }
+}

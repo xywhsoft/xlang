@@ -14,6 +14,7 @@
 ./xl run extlibs/xhttp-client/examples/retry_get_over_loopback.xl
 ./xl run extlibs/xhttp-client/examples/receive_sse_over_loopback.xl
 ./xl run extlibs/xhttp-client/examples/stream_response_body.xl
+./xl run extlibs/xhttp-client/examples/pause_download.xl
 ./xl run extlibs/xhttp-client/examples/post_generated_body.xl
 ./xl run extlibs/xhttp-client/examples/upgrade_tcp_over_loopback.xl
 ./xl run extlibs/xhttp-client/examples/post_over_loopback.xl
@@ -116,6 +117,8 @@ end
 ```
 
 ## 一次请求用完就关闭客户端
+
+[暂停下载](examples/pause_download.xl) 在第一个正文回调中暂停读取，由调用线程继续下载。回调次数受传输分片影响。只核对完整的六字节正文，输出 `resumed 6 abcdef`。
 
 [回调结束后读取响应](examples/scoped_request.xl) 使用本机回环端口。程序先在回调里提交请求，离开回调后才发送响应。收到 `after scope 204` 表明请求跨过了回调边界。
 
