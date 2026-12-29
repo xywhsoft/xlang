@@ -7,7 +7,7 @@ func main(...) as int
     assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
     auto context = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
     string mode = string(arg[4])
-    auto client = vault.Client(token, "127.0.0.1", port, tls=context)
+    auto client = vault.Client(token, "127.0.0.1", port, tls=context, timeoutMs=300000)
     try
         auto initial = client.read("fixture/seed")
         if initial == null then throw RuntimeError "Missing fixture" end
@@ -47,6 +47,34 @@ func main(...) as int
         assert client.read(name) == null
         client.restoreVersions(name, [1, 2])
         assert client.read(name, 1) != null and client.read(name, 2) != null
+        string key = mode + "/合并 +#?%/设置"
+        try
+            client.patch(key, {"color":"red"})
+            assert false, "patch created a missing key"
+        catch IOError problem
+        end
+        assert client.write(key, {"keep":"中文", "ui":{"size":2,"old":true}, "ids":[1,2]}, 0) == 1
+        var delta = {"ui":{"color":"blue","old":null}, "ids":[3]}
+        assert client.patch(key, delta, 1) == 2
+        try
+            client.patch(key, {"keep":"changed"}, 1)
+            assert false, "stale patch accepted"
+        catch IOError problem
+        end
+        auto merged = client.read(key)
+        if merged == null then throw RuntimeError "Missing merged entry" end
+        assert merged.version == 2 and string(merged.data["keep"]) == "中文"
+        assert int(merged.data["ui"]["size"]) == 2 and string(merged.data["ui"]["color"]) == "blue"
+        assert merged.data["ui"]["old"] == null and merged.data["ids"].length == 1
+        assert int(merged.data["ids"][0]) == 3
+        client.deleteLatest(key)
+        try
+            client.patch(key, {"keep":"changed"}, 2)
+            assert false, "patch changed a deleted key"
+        catch IOError problem
+        end
+        client.restoreVersions(key, [2])
+        assert client.patch(key, {"ids":null}) == 3
         client.close()
         assert int(current.data["count"]) == 7
         try

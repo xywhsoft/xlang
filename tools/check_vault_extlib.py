@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 import hashlib
+import http.client
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
 import os
@@ -21,6 +22,7 @@ import urllib.request
 import zipfile
 
 from check_ml_extlibs import PLATFORM, ROOT, WINDOWS, archive_package, compiler_identity, sha, tree, verify
+from check_minio_extlib import identity as local_identity
 
 
 BINDING = ROOT / "lib/bindings/vault"
@@ -68,9 +70,10 @@ def server(work, exe):
         args = [exe, "server", "-dev", "-dev-no-store-token", "-dev-tls", "-dev-tls-cert-dir=" + folder,
                 "-dev-listen-address=" + addr, "-log-level=error"]
         # Dev mode prints bootstrap credentials. Never retain or display that output.
-        with subprocess.Popen(args, cwd=home, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as proc:
+        with subprocess.Popen(args, cwd=home, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              creationflags=subprocess.CREATE_NO_WINDOW) as proc:
             try:
-                deadline = time.monotonic() + 150
+                deadline = time.monotonic() + 3600
                 ca = home / "vault-ca.pem"
                 url = "https://" + addr + "/v1/"
                 while True:
@@ -93,13 +96,8 @@ def server(work, exe):
                 path = home / "fixture.key"
                 path.write_text(token, encoding="ascii")
 
-                def api(target, body=None):
-                    req = urllib.request.Request(url + target, json.dumps(body).encode() if body else None,
-                                                 {"X-Vault-Token": token, "Content-Type": "application/json"})
-                    with opener.open(req, timeout=10) as response:
-                        return json.load(response)["data"]
-
-                yield port, path, root, api
+                with reference_api(port, context, token) as api:
+                    yield port, path, root, api
             finally:
                 if proc.poll() is None:
                     proc.terminate()
@@ -109,7 +107,36 @@ def server(work, exe):
                         proc.kill()
 
 
-FAULTS = ["badjson", "truncated", "hidden", "denied", "redirect", "version", "invalid", "errors", "lost", "recovered"]
+@contextmanager
+def reference_api(port, context, token):
+    """Reuse the local control connection. Only the independent reader may retry a stale socket."""
+    conn = http.client.HTTPSConnection("127.0.0.1", port, context=context, timeout=300)
+    headers = {"X-Vault-Token": token, "Content-Type": "application/json"}
+
+    def api(target, body=None):
+        method = "GET" if body is None else "POST"
+        payload = None if body is None else json.dumps(body).encode()
+        for attempt in range(2):
+            try:
+                conn.request(method, "/v1/" + target, payload, headers)
+                with conn.getresponse() as response:
+                    if response.status != 200:
+                        raise ValueError(f"Unexpected Vault reference status {response.status}")
+                    return json.load(response)["data"]
+            except (ConnectionError, TimeoutError, http.client.IncompleteRead):
+                conn.close()
+                if method != "GET" or attempt:
+                    raise
+                print("Reconnecting the independent Vault reader", flush=True)
+
+    try:
+        yield api
+    finally:
+        conn.close()
+
+
+FAULTS = ["badjson", "truncated", "hidden", "denied", "redirect", "version", "invalid", "errors",
+          "lost", "lost-patch", "wrong-version", "recovered"]
 
 
 class BadResponse(BaseHTTPRequestHandler):
@@ -121,6 +148,25 @@ class BadResponse(BaseHTTPRequestHandler):
         if self.path == "/v1/secret/data/lost" and body == {"data": {"color": "blue"}, "options": {"cas": 0}}:
             self.server.seen.append("lost")
         self.close_connection = True
+
+    def do_PATCH(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        name = self.path.rsplit("/", 1)[-1]
+        if (self.headers["Content-Type"] != "application/merge-patch+json"
+                or self.path != "/v1/secret/data/" + name
+                or body != {"data": {"theme": {"color": "blue", "old": None}}, "options": {"cas": 3}}):
+            self.send_error(400)
+            return
+        self.server.seen.append(name)
+        if name == "lost-patch":
+            self.close_connection = True
+            return
+        raw = b'{"data":{"version":3}}'
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
     def do_GET(self):
         target = urllib.parse.urlsplit(self.path)
@@ -159,6 +205,50 @@ def faults():
             worker.join()
 
 
+@contextmanager
+def delayed_handshake(work):
+    folder = work / "delayed"
+    folder.mkdir()
+    local_identity(folder)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(folder / "public.crt", folder / "private.key")
+    delays = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            if self.path != "/v1/secret/data/slow" or self.headers.get("X-Vault-Token") != "fixture":
+                self.send_error(400)
+                return
+            raw = b'{"data":{"data":{"count":42},"metadata":{"version":1,"created_time":"now"}}}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+    class DelayedServer(HTTPServer):
+        def get_request(self):
+            stream, addr = super().get_request()
+            with stream:
+                stream.settimeout(90)
+                started = time.monotonic()
+                time.sleep(11)
+                delays.append(time.monotonic() - started)
+                return context.wrap_socket(stream, server_side=True), addr
+
+    with DelayedServer(("127.0.0.1", 0), Handler) as peer:
+        worker = threading.Thread(target=peer.serve_forever, args=(0.1,))
+        worker.start()
+        try:
+            yield peer.server_port, folder / "root.der", delays
+        finally:
+            peer.shutdown()
+            worker.join()
+
+
 def exercise(work, package, fetch):
     exe = binary(work, fetch)
     modes = []
@@ -166,8 +256,12 @@ def exercise(work, package, fetch):
     def prepare(case, source):
         if source.name == "responses.xl":
             return [str(peer.server_address[1])]
+        if source.name == "handshake.xl":
+            return [str(slow_port), str(slow_root)]
         if source.name == "version.xl":
             return [str(port), str(key), str(root), "fixture/seed"]
+        if source.name == "patch.xl":
+            return lambda mode: [str(port), str(key), str(root), "fixture/" + mode, "1", "blue", "--quiet"]
         if source.name == "service.xl":
             def arguments(mode):
                 modes.append(mode)
@@ -177,7 +271,12 @@ def exercise(work, package, fetch):
 
     with server(work, exe) as (port, key, root, api), faults() as peer:
         api("secret/data/fixture/seed", {"data": {"count": 42}, "options": {"cas": 0}})
-        tests = verify(package, None, work, prepare=prepare)
+        for mode in ("jit", "aot"):
+            api("secret/data/fixture/" + mode, {"data": {"theme": {"color": "red", "size": 4}, "keep": True}})
+        with delayed_handshake(work) as (slow_port, slow_root, delays):
+            tests = verify(package, None, work, prepare=prepare, run_timeout=1200)
+        if len(delays) != 2 or min(delays) < 10.5:
+            raise ValueError("Expected both handshakes to exceed the default timeout")
         for mode in modes:
             name = urllib.parse.quote(mode + "/位置 +#?%/配置")
             metadata = api("secret/metadata/" + name)
@@ -191,10 +290,27 @@ def exercise(work, package, fetch):
                 raise ValueError("First version changed")
             if current["data"] != {"count": 7, "active": False} or current["metadata"]["version"] != 2:
                 raise ValueError("Stale CAS overwrote the current version")
+            example = api("secret/data/fixture/" + mode)
+            if example["data"] != {"theme": {"color": "blue", "size": 4}, "keep": True} or example["metadata"]["version"] != 2:
+                raise ValueError("Unexpected conditional update from patch.xl")
+            patch_path = "secret/data/" + urllib.parse.quote(mode + "/合并 +#?%/设置")
+            expected = [
+                {"keep": "中文", "ui": {"size": 2, "old": True}, "ids": [1, 2]},
+                {"keep": "中文", "ui": {"size": 2, "color": "blue"}, "ids": [3]},
+                {"keep": "中文", "ui": {"size": 2, "color": "blue"}},
+            ]
+            for index, values in enumerate(expected, 1):
+                suffix = "" if index == len(expected) else f"?version={index}"
+                record = api(patch_path + suffix)
+                if record["metadata"]["version"] != index or record["data"] != values:
+                    raise ValueError(f"Unexpected merge patch result at version {index}")
+            print("Verified three Vault merge versions", mode, flush=True)
     if modes != ["jit", "aot"] or peer.seen != FAULTS * 2:
         raise RuntimeError("Missing operations or automatic retry")
     return tests, {"version": VERSION, "url": URL, "sha256": DIGEST, "serverSha256": sha(exe),
-                   "restoredVersions": 2 * len(modes), "scriptedRequestsPerMode": FAULTS}
+                   "restoredVersions": 3 * len(modes), "scriptedRequestsPerMode": FAULTS,
+                   "handshakeDelaysMs": [round(d * 1000) for d in delays],
+                   "mergePatch": {"modes": modes, "versionsCheckedPerMode": len(expected), "exampleVersion": 2}}
 
 
 def main():
@@ -213,7 +329,7 @@ def main():
     print(work, flush=True)
     compiler, sources = compiler_identity(), tree(BINDING)
     builders = {name: sha(ROOT / "tools" / name) for name in
-                ("check_vault_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
+                ("check_vault_extlib.py", "check_minio_extlib.py", "check_ml_extlibs.py", "check_core_extlibs.py")}
     archive, package = build(work)
     tests, reference = exercise(work, package, args.fetch)
     report = {
@@ -223,6 +339,7 @@ def main():
         "checks": ["check", "JIT", "AOT", "disposable Vault dev TLS instance and Python KV v2 cross-check",
                    "nested data, encoded paths, metadata, subdirectories and explicit version reads",
                    "create-only and stale CAS rejection, soft deletion and recovery of historical versions",
+                   "KV v2 merge patch, nested preservation, null deletion, array replacement, stale CAS and lost replies",
                    "errors, redirection, truncation, missing-key ambiguity and dropped write response without retry"],
     }
     if args.verify_rebuild:

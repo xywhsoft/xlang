@@ -40,6 +40,18 @@ func main(...) as int
     catch ValueError problem
     end
     try
+        client.patch("key", ["value"])
+        assert false, "patch requires a map"
+    catch ValueError problem
+    end
+    for version in [-2, 0]
+        try
+            client.patch("key", {"count":1}, version)
+            assert false, "invalid patch cas"
+        catch ValueError problem
+        end
+    end
+    try
         client.restoreVersions("key", [1,0])
         assert false, "invalid version"
     catch ValueError problem

@@ -1,0 +1,17 @@
+import vault
+
+// 本机服务在收到连接 11 秒后才开始握手。请求预算大于默认的握手超时。
+func main(...) as int
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[2]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto client = vault.Client("fixture", port=int(arg[1]), tls=tls, timeoutMs=90000)
+    try
+        auto entry = client.read("slow")
+        if entry == null then throw RuntimeError "Missing delayed response" end
+        assert entry.version == 1 and int(entry.data["count"]) == 42
+    finally
+        client.close()
+    end
+    return 0
+end

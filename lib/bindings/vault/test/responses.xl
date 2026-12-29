@@ -15,6 +15,13 @@ func main(...) as int
             assert false, "lost write reply"
         catch IOError problem
         end
+        for name in ["lost-patch", "wrong-version"]
+            try
+                client.patch(name, {"theme":{"color":"blue","old":null}}, 3)
+                assert false, "missing or inconsistent patch reply"
+            catch IOError problem
+            end
+        end
         auto entry = client.read("recovered")
         if entry == null then throw RuntimeError "missing entry" end
         assert entry.version == 3 and string(entry.data["color"]) == "blue"

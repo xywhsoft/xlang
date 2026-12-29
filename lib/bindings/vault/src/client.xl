@@ -78,7 +78,9 @@ export class Client
         int size = string.byteLen(body)
         if size > 4194304 then throw ValueError "Vault request exceeds 4 MiB" end
         string fields = "Host: " + self.authority + "\r\nConnection: close\r\nX-Vault-Token: " + self.token + "\r\n"
-        fields += "Accept: application/json\r\nContent-Type: application/json\r\nContent-Length: " + string(size) + "\r\n"
+        string contentType = "application/json"
+        if verb == "PATCH" then contentType = "application/merge-patch+json" end
+        fields += "Accept: application/json\r\nContent-Type: " + contentType + "\r\nContent-Length: " + string(size) + "\r\n"
         auto wire = Buffer(Http1.requestHead(verb, path, HttpHeaders.parse(fields)))
         if not wire.append(body) then throw IOError "Cannot encode Vault request" end
         uint64 deadline = time.monotonic() + uint64(self.timeout)
@@ -88,6 +90,8 @@ export class Client
         auto tls = self.security
         if tls != null
             auto limitsTls = TlsStreamOptions().withAsyncLimits(uint64(17825792), 128)
+            // TLS 有自己的握手计时器，必须与本次请求的剩余时间一致。
+            limitsTls = limitsTls.withTimeoutsMillis(remaining(deadline), limitsTls.closeTimeoutMillis)
             auto config = TlsDialOptions().withTransport(dial).withStream(limitsTls).withVerifyName(self.host)
             config = config.withTimeoutMillis(remaining(deadline))
             auto secure = TlsStream.dial(engine, resolver, self.host, self.port, tls, config, -1, remaining(deadline))
@@ -128,13 +132,25 @@ export class Client
 
     // cas = 0 只允许首次创建。正数要求服务端当前版本相符。
     func write(string name, var values, int cas=-1) as int
+        return self.save("POST", name, values, cas)
+    end
+
+    // 交给 KV v2 在服务端合并。未指定字段保持原值，null 删除对应的字段。
+    func patch(string name, var changes, int cas=-1) as int
+        if cas == 0 then throw ValueError "Vault PATCH requires an existing version" end
+        return self.save("PATCH", name, changes, cas)
+    end
+
+    private func save(string verb, string name, var values, int cas) as int
         if cas < -1 then throw ValueError "Invalid Vault CAS version" end
         if not (values is dict) then throw ValueError "Expected a dictionary for Vault KV v2" end
         string body = "{\"data\":" + json.stringify(values)
         if cas >= 0 then body += ",\"options\":{\"cas\":" + string(cas) + "}" end
         body += "}"
-        var result = self.request("POST", kv2WritePath(self.mount, keyPath(name)), body)
-        return positiveVersion(result["version"])
+        var result = self.request(verb, kv2WritePath(self.mount, keyPath(name)), body)
+        int version = positiveVersion(result["version"])
+        if cas >= 0 and version - 1 != cas then throw IOError "Unexpected Vault write version" end
+        return version
     end
 
     func metadata(string name) as Metadata?

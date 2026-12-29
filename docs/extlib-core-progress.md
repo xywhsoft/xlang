@@ -517,6 +517,8 @@ llama 已验证流式续写和提前关闭。pptx 已验证可编辑表格和独
 
 [6 个入口](../dev/release-materials/provenance/core-ops-docker-win-x64-20261228.json)通过 Windows x64 静态检查、JIT 和 AOT。共创建 6 个真实容器，验证重名、重复启停、删除后查询、终端和分通道日志。Python 直连引擎复查 2 个退出码及各自的标准输出和错误流。另测无效帧、跨帧中文、重定向及失去回执后不重试。两次归档一致。其他平台、命名管道、Unix 套接字、客户端直连双向 TLS 和持续日志流待验证或开发。
 
+[vault 2.1.0](../lib/bindings/vault/examples/patch.xl) 由 KV v2 服务端合并配置，支持版本前置条件。用隔离的 Vault 1.21.4 TLS 实例核对嵌套字段保留、数组替换、删除字段、历史版本和写入冲突。JIT 与独立程序各由 Python 回读三个版本，另核对丢失回执时不自动重发。TLS 握手按请求的剩余时间计时，独立回环端点将握手延迟 11 秒后，两种模式都成功读取测试数据。[Windows x64 验证](../dev/release-materials/provenance/core-ops-vault-patch-win-x64-20261230.json)。
+
 [vault 2.0.0](../lib/bindings/vault/README.md) 通过 KV v2 API 提供带版本读写、条件写入、目录枚举、元数据、软删除与恢复。运行 `python -B tools/check_vault_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。使用临时 TLS 开发实例，无需现有 Vault 令牌。
 
 [8 个入口](../dev/release-materials/provenance/core-ops-vault-win-x64-20261227.json)通过 Windows x64 静态检查、JIT 和 AOT。在本地 Vault 1.21.4 上验证只允许创建与旧版本写入冲突，Python 独立复查 4 个恢复版本的状态与数据。另测编码路径、嵌套字段、权限拒绝、无效响应、重定向、截断及写入失去应答后不重试。两次归档一致。Linux、生产集群、自动续租和其他认证流程待验证或开发。

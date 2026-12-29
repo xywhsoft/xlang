@@ -1,0 +1,20 @@
+import vault
+
+// 只提交主题颜色和期望版本，避免在客户端读取或覆盖配置中的其他内容。
+func main(...) as int
+    if arg.length != 7 and arg.length != 8 then throw ValueError "Pass port, token file, CA in DER format, key path, version, color and optional --quiet" end
+    if arg.length == 8 and string(arg[7]) != "--quiet" then throw ValueError "Expected --quiet" end
+    int current = int(arg[5])
+    if current < 1 then throw ValueError "Pass the current version" end
+    auto trust = TrustStore()
+    assert trust.add(Certificate.fromDer(file.readBytes(string(arg[3]))))
+    auto tls = TlsClientContext(TlsVerifier(trust.snapshot(), TlsVerificationPolicy()))
+    auto client = vault.Client(string.trim(file.readText(string(arg[2]))), port=int(arg[1]), tls=tls, timeoutMs=60000)
+    try
+        int updated = client.patch(string(arg[4]), {"theme":{"color":string(arg[6])}}, current)
+        if arg.length == 7 then println(updated) end
+    finally
+        client.close()
+    end
+    return 0
+end
