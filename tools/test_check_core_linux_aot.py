@@ -6,12 +6,53 @@ from unittest.mock import patch
 import tempfile
 import unittest
 
-from check_core_linux_aot import math_reference, verify_in_temp
+from check_core_linux_aot import cases, math_reference, verify_in_temp
 from core_nsq_linux import SCENARIOS, read_stats
 from check_pkg_math_extlib import expected, prepare_inputs, samples
 
 
+class VectorReferenceTests(unittest.TestCase):
+    def test_include_the_same_precision_checks_as_the_host(self):
+        from check_embeddings_extlib import precision_reference as word_reference
+        from check_vectordb_extlib import precision_reference as index_reference
+
+        with tempfile.TemporaryDirectory() as folder, patch("check_core_linux_aot.fixtures", return_value=()):
+            root = Path(folder)
+            host = root / "host"
+            host.mkdir()
+            for name, sample in (("embeddings", word_reference(host)), ("vectordb", index_reference(host)[0])):
+                with self.subTest(package=name):
+                    actual = [(source, expected, args) for source, expected, args in cases(root / name, root)
+                              if source.name == sample.name]
+                    self.assertEqual(actual, [(root / sample.name, "", "")])
+                    self.assertEqual(sample.read_bytes(), actual[0][0].read_bytes())
+
+
 class CleanupTests(unittest.TestCase):
+    def test_release_delayed_compiler_handle_on_interruption(self):
+        cleanup = tempfile.TemporaryDirectory.cleanup
+        attempts = []
+
+        def locked_once(temporary):
+            attempts.append(temporary.name)
+            if len(attempts) == 1:
+                error = PermissionError("guest working directory still in use")
+                error.winerror = 32
+                raise error
+            cleanup(temporary)
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            with patch("check_core_linux_aot.verify_linux", side_effect=KeyboardInterrupt), \
+                    patch.object(tempfile.TemporaryDirectory, "cleanup", locked_once), \
+                    patch("check_core_linux_aot.time.sleep") as delay:
+                with self.assertRaises(KeyboardInterrupt):
+                    verify_in_temp(SimpleNamespace(name="embeddings"), root)
+            self.assertEqual(len(attempts), 2)
+            self.assertEqual(attempts[0], attempts[1])
+            delay.assert_called_once_with(0.25)
+            self.assertEqual(list(root.iterdir()), [])
+
     def test_preserve_receipt_only_after_success(self):
         def run(args, work):
             (work / "cache").mkdir()

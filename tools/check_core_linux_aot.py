@@ -1,5 +1,6 @@
 """Cross-build selected source packages on Windows and run the ELF tests in isolated Linux RAM."""
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -7,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 
 from check_core_extlibs import PACKAGES, reference_case, require_typed_catches
 from check_ml_extlibs import ROOT, WINDOWS, XL, compiler_identity, fixtures, sha, tree
@@ -62,6 +64,12 @@ def cases(package, work):
     if package.name == "vectordb":
         source, expected = reference_case(work)
         yield source, expected, ""
+        from check_vectordb_extlib import precision_reference
+        source, _ = precision_reference(work)
+        yield source, "", ""
+    if package.name == "embeddings":
+        from check_embeddings_extlib import precision_reference
+        yield precision_reference(work), "", ""
     if package.name == "dataframe":
         from check_dataframe_extlib import EXCHANGE, sql_reference
         source, expected, _ = sql_reference(work)
@@ -205,8 +213,26 @@ def main():
     print(receipt, flush=True)
 
 
+@contextmanager
+def guest_workspace(base, name):
+    temporary = tempfile.TemporaryDirectory(prefix=f".{name}-linux_x64-", dir=base)
+    try:
+        yield temporary.name
+    finally:
+        # A compiler child may briefly hold the guest's working directory
+        # after its parent stops. Retry only Windows sharing and removal errors.
+        for attempt in range(21):
+            try:
+                temporary.cleanup()
+                break
+            except OSError as exc:
+                if getattr(exc, "winerror", None) not in (5, 32, 145) or attempt == 20:
+                    raise
+                time.sleep(0.25)
+
+
 def verify_in_temp(args, base):
-    with tempfile.TemporaryDirectory(prefix=f".{args.name}-linux_x64-", dir=base) as folder:
+    with guest_workspace(base, args.name) as folder:
         work = Path(folder).resolve()
         if work.parent != base:
             raise RuntimeError("Unexpected Linux verification directory")
@@ -228,6 +254,9 @@ def verify_linux(args, work):
     builders = {name: sha(ROOT / "tools" / name) for name in (
         "check_core_linux_aot.py", "check_core_extlibs.py", "check_ml_extlibs.py",
         "core_linux_guest.py", "core_device_guest.py")}
+    if args.name in ("embeddings", "vectordb"):
+        builder = f"check_{args.name}_extlib.py"
+        builders[builder] = sha(ROOT / "tools" / builder)
     if args.name == "dataframe":
         for name in ("check_dataframe_extlib.py", "fixtures/dataframe_delimited.xl"):
             builders[name] = sha(ROOT / "tools" / name)
@@ -268,6 +297,10 @@ def verify_linux(args, work):
               "checks": ["check", "AOT", "Linux ELF x86-64", "guest exit status and byte-exact output"]}
     if reference:
         report["reference"] = reference
+    if args.name == "vectordb":
+        report["checks"].append("72 dot products vs Python fsum and 96 cosines vs 80-digit Decimal")
+    if args.name == "embeddings":
+        report["checks"].append("36 cancellation and 96 near-endpoint word cosines vs 200-digit Decimal")
     if args.name == "nsq":
         report["checks"].append("isolated Linux loopback nsqd, bounded in-flight messages and per-channel stats")
     if args.name == "dataframe":
