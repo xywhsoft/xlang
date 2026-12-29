@@ -9814,3 +9814,17 @@ XHTTP-Server 51 个、XMQTT 48 个、XWS 14 个、XCRON 13 个、XACME 9 个和 
 与 901 第一版相比，六包内只有本机 MQTT 转发范例的程序源码变化，仍输出 `forwarded sensors/room 21`。13 个 XCRON 范例与第一版专项记录的源码和输出一致。与 899b 版共有的 142 个程序输出相同，其中 4 个程序源码有更新。另一个程序是新增的 `xcron/reuse_callback`。
 
 这里使用第二版归档对应的源码。归档之后的 HTTP 分片接收改动另行验证。全量复验会核实这 143 份记录后再使用，统计时只计一次。
+
+## 2026-12-29 逐例清理临时编译目录
+
+[运行工具](../tools/check_xrt_sample_runs.py) · [Windows 901 第二版验证](../dev/release-materials/provenance/xrt-samples-report-only-20261229.json)
+
+已有 `check_xrt_examples.py` 生成的组包目录时，可以只保留这次运行的汇总报告。下面的命令默认每包运行一个范例。把 `stage` 换成组包目录，`sample-results` 使用一个新目录。
+
+```powershell
+python tools/check_xrt_sample_runs.py --stage stage --out sample-results --jobs 1 --report-only
+```
+
+加上 `--reviewed` 可以运行该组包目录中所有已审核的离线和本机范例。每个范例的程序、输入清单和临时测试数据在该例结束时清除。输出目录只保留 `report.json`，包含运行结果和构建哈希。可以用 `--resume-from` 读取同一版本工具留下的有效检查点。只保留报告的运行不产生可供下次复用的检查点。
+
+26 项测试通过，覆盖超时、意外中断和已有检查点保护。Windows 实跑 25 个入门范例和 9 个 XACME 范例，两组重叠 1 个。33 个不同程序均通过 JIT 和独立运行。两次输出目录均只剩汇总报告。

@@ -1,0 +1,26 @@
+{
+  "platform": "Windows x64",
+  "trial": "xrt-trial901-r2-20261229.json",
+  "tests": 26,
+  "offlineExamples": 25,
+  "accountExamples": 9,
+  "distinctPrograms": 33,
+  "retainedBuildDirectories": 0,
+  "scope": "Report-only runs with the second Windows 901 kit. The 25 package smoke cases include one of the nine XACME examples. Reuse tests protect external checkpoints on success and timeout cleanup is covered separately.",
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "summary839/run.py": "891c187d98d95d8e5100e189364d5773ac76937f6021276d177a258f06b3d346",
+    "summary839/check1.log": "7f496b070256b23ab050e2c95b2813541357b51b28d263f29b6125e7f0b94cf7",
+    "summary839/check1/tests.log": "3fe11608d3f4006185787cc59cc4287b9b595aea883b9c656908ced73a078007",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "summary839/check1/each.log": "ee33b7a4c55fb357f23f0acc6de02248cc4b9301f3c746350f4e1582dc352db9",
+    "summary839/check1/each/report.json": "d9bab38fd06855122fbd49e3c397d89c06576b8258a1685ceda2bef6c62ab29d",
+    "summary839/check1/account.log": "b93fffa7b6a9bec71f2ef6722a44fd3c020073f1491146c8bf3488381dbee818",
+    "summary839/check1/account/report.json": "25b3a904a09755fba262e729472be5091d1015d2aa740bf099402037c8b4cca3",
+    "update781/focus1/cases/report.json": "0fd532d7698e6b9b440bc5fdd25a1d6d709f99281c63bd83d3b5b4033588d24f"
+  },
+  "sourceSha256": {
+    "tools/check_xrt_sample_runs.py": "7d315e2b66e118287e75865a07b172d0d1eb3b852f70098bb318349d6fa8d4d2",
+    "tools/test_check_xrt_sample_runs.py": "7f607e2ad91019f091cd3f0acf93b06b5d90666d35510f39fad784abdc28ba86"
+  }
+}

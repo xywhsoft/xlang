@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 
 from check_xrt_package_inputs import digest, member
 from xrt_example_practice import exercises
@@ -129,7 +130,7 @@ def reuse_case(roots, identity, key, package, lesson, static, stem, expected):
 
 
 def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False, reviewed=False,
-                resume_from=()):
+                resume_from=(), report_only=False):
     if practice and reviewed:
         raise ValueError("choose either practice or reviewed programs")
     if jobs < 1 or timeout < 1:
@@ -183,11 +184,19 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
         return result.stdout.decode("utf8").replace("\r\n", "\n").strip()
 
     def test(item):
+        if report_only:
+            # Only the case we just created is disposable. Staging and
+            # any verified inputs from a previous run remain read-only.
+            with TemporaryDirectory(dir=out, prefix="sample-") as scratch:
+                return execute(item, Path(scratch))
+        return execute(item, out)
+
+    def execute(item, destination):
         name, stem, expected = item
         key = f"{name}/{stem}" if practice or reviewed else name
         package = runtime / "extlibs" / name
         lesson = package / "examples" / f"{stem}.xl"
-        work = out / key
+        work = destination / key
         inputs = work / "inputs.json"
         image = work / ("example.exe" if windows else "example")
         row = dict(example=stem)
@@ -216,7 +225,7 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
             row["aot"] = invoke([image], work, run_env)
             if row["aot"] != expected:
                 raise ValueError(f"unexpected standalone result: {row['aot']}")
-            if "extlibsSha256" in checks:
+            if not report_only and "extlibsSha256" in checks:
                 checkpoint = dict(identity=identity, key=key, case=row)
                 partial = work / "passed.tmp"
                 partial.write_text(json.dumps(checkpoint, ensure_ascii=False) + "\n", encoding="utf8")
@@ -234,6 +243,8 @@ def run_samples(stage, out, jobs, *, timeout=240, packages=None, practice=False,
     result = dict(stagingSha256=stage_digest, revision=checks["revision"],
                   cases=cases, passed=passed, total=len(cases),
                   timeoutSeconds=timeout, allPackages=set(selection) == CASES.keys())
+    if report_only:
+        result["reportOnly"] = True
     if roots:
         result.update(reused=sum("reusedFrom" in row for row in cases.values()),
                       resumeFrom=[str(root) for root in roots])
@@ -252,6 +263,8 @@ if __name__ == "__main__":
     parser.add_argument("--stage", type=Path, required=True, help="output of check_xrt_examples.py")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--report-only", action="store_true",
+                        help="keep report.json and discard each new build immediately, without new resume checkpoints")
     parser.add_argument("--resume-from", type=Path, action="append", default=[],
                         help="reuse verified kit results from this prior output directory, repeat for more runs")
     group = parser.add_mutually_exclusive_group()
@@ -269,5 +282,5 @@ if __name__ == "__main__":
         parser.error("duplicate --package")
     ok = run_samples(args.stage.resolve(), args.out.resolve(), args.jobs,
                      timeout=args.timeout, packages=args.packages, practice=args.practice, reviewed=args.reviewed,
-                     resume_from=args.resume_from)
+                     resume_from=args.resume_from, report_only=args.report_only)
     raise SystemExit(0 if ok else 1)

@@ -308,6 +308,47 @@ class SampleRunTests(unittest.TestCase):
             self.assertEqual(proc.call_count, 3)
             self.assertEqual(json.loads((fresh / "report.json").read_bytes())["reused"], 0)
 
+    def test_report_only_keeps_hashes_and_removes_build(self):
+        self.staged_kit()
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=True))
+        self.assertEqual(list(self.out.iterdir()), [self.out / "report.json"])
+        data = json.loads((self.out / "report.json").read_bytes())
+        self.assertTrue(data["reportOnly"])
+        row = data["cases"]["xwork"]
+        self.assertEqual(row["aot"], row["jit"])
+        self.assertEqual(row["archiveSha256"], digest(self.archive))
+        for key in ("imageSha256", "inputSha256"):
+            self.assertRegex(row[key], r"^[0-9a-f]{64}$")
+
+    def test_report_only_cleans_timeout_and_preserves_stage(self):
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=subprocess.TimeoutExpired("xl", 240)):
+            self.assertFalse(run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=True))
+        self.assertEqual(list(self.out.iterdir()), [self.out / "report.json"])
+        self.assertIn("240", json.loads((self.out / "report.json").read_bytes())["cases"]["xwork"]["error"])
+        self.assertTrue(self.lesson.is_file())
+
+    def test_report_only_cleans_unexpected_interruption(self):
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=KeyboardInterrupt()):
+            with self.assertRaises(KeyboardInterrupt):
+                run_samples(self.stage, self.out, 1, packages=["xwork"], report_only=True)
+        self.assertEqual(list(self.out.iterdir()), [])
+        self.assertTrue(self.manifest.is_file())
+
+    def test_report_only_does_not_delete_reused_inputs(self):
+        self.staged_kit()
+        with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
+            self.assertTrue(run_samples(self.stage, self.out, 1, packages=["xwork"]))
+        files = {p: digest(p) for p in self.out.rglob("*") if p.is_file()}
+        fresh = self.stage / "summary"
+        with patch("check_xrt_sample_runs.subprocess.run") as proc:
+            self.assertTrue(run_samples(self.stage, fresh, 1, packages=["xwork"],
+                                        resume_from=[self.out], report_only=True))
+            proc.assert_not_called()
+        self.assertEqual(list(fresh.iterdir()), [fresh / "report.json"])
+        self.assertEqual(json.loads((fresh / "report.json").read_bytes())["reused"], 1)
+        self.assertEqual(files, {p: digest(p) for p in self.out.rglob("*") if p.is_file()})
+
     def test_resume_after_interruption_without_a_final_report(self):
         self.staged_kit()
         with patch("check_xrt_sample_runs.subprocess.run", side_effect=self.sample_command):
