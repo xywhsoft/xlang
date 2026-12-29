@@ -1,6 +1,6 @@
-# html5 2.1.0
+# html5 2.2.0
 
-用 [Lexbor 3.0.0](https://github.com/lexbor/lexbor/releases/tag/v3.0.0) 把 UTF-8 HTML 解析为 DOM。可以查找元素、读取纯文本和属性、编辑元素、文本和属性，再序列化为 HTML。解析过程不执行 JavaScript，也不加载外部资源。
+用 [Lexbor 3.0.0](https://github.com/lexbor/lexbor/releases/tag/v3.0.0) 把 UTF-8 HTML 解析为 DOM。可以查找元素、读取纯文本和属性、编辑元素、文本、属性和 HTML 片段，再序列化为 HTML。解析过程不执行 JavaScript，也不加载外部资源。
 
 ## 提取链接
 
@@ -33,6 +33,33 @@ end
 - 移除元素或替换文本后，原来的元素引用仍可读取、修改和重新挂接。脱离的子树仍占用文档内存，直到文档释放。处理大量独立页面时请及时调用 `close()`。见[引用与异常测试](test/edits.xl)。
 - 这些接口用于普通 HTML 内容。不能创建、移动或删除 html、head、body、frameset 或外来命名空间的元素。空元素、html、frameset、template、script、style、iframe、xmp、noembed、noframes、plaintext 和 noscript 不可作为编辑目标容器。title 和 textarea 只接受文本。调用方仍需确保 HTML 嵌套合法，否则重新解析时结构可能改变。
 
+## 插入片段和复制元素
+
+[菜单表格范例](examples/catalog.xl)复用另一个文档中的行模板。模板只需解析一次，复制后可以分别修改各行的文本。
+
+```xl
+import html5
+
+auto doc = html5.Document("<table></table>")
+try
+    auto table = doc.queryAll("table")[0]
+    table.setInnerHTML("<tr><td>红茶<td>在售")
+    table.insertAdjacentHTML("afterbegin","<caption>菜单</caption>")
+    auto body = table.queryAll("tbody")[0]
+    auto row = body.appendCopy(body.children()[0])
+    row.children()[0].setText("水 & 果汁")
+    println(table.outerHTML())
+finally
+    doc.close()
+end
+```
+
+- `setInnerHTML(html)` 以当前元素为上下文解析片段，再替换全部子节点。给 table 写入 tr 时会按 HTML 表格规则补齐 tbody。传入空字符串清空内容，旧元素引用仍可访问和重新挂接。
+- `insertAdjacentHTML(position, html)` 接受四个位置名，忽略英文字母大小写。beforebegin 和 afterend 在当前元素前、后插入同级节点，需要已有的父元素。afterbegin 和 beforeend 在当前元素内部的开头、末尾插入。按照实际父容器解析，保留片段内多段文字、注释和元素的次序。
+- 两个方法每次最多接收 1 MiB 的 UTF-8 片段，不接受 NUL，目标容器沿用前述子元素编辑限制。片段按 HTML 语法解释，可能包含脚本、事件属性和外来元素。仅对可信内容使用。普通字段值应使用 `setText` 或 `appendText`。
+- `element.clone(deep=true)` 在同一文档内创建尚未挂接的副本。`parent.appendCopy(source, deep=true)` 复制到 parent 所属的文档并追加，返回新元素，源元素仍在原处。目标文档保持打开时，关闭另一个来源文档不影响副本。浅复制保留属性，省略所有子节点。复制不会调整 id。
+- 不能复制 html、head、body、frameset 或外来命名空间的根元素。深复制遇到 template 会抛出 `ValueError`，因为模板内容位于独立的片段中。另见[插入和替换测试](test/fragments.xl)与[跨文档复制测试](test/copies.xl)。
+
 ## 文档和元素
 
 - `Document(html)` 接受最多 8 MiB 的 UTF-8 HTML，不接受 NUL。解析器会补齐省略的元素、修复部分错误嵌套并解码字符引用。例如输入只有 table、tr 和 td 时，实际 DOM 通常还会有 tbody。
@@ -48,9 +75,9 @@ end
 在仓库根目录使用 Python 3.12 以上、CMake 和 GCC。Windows 使用 MinGW Makefiles。工作目录位于仓库外。
 
 ```powershell
-python -B tools/check_html5_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild
+python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check html5 --fetch
 ```
 
-验证器按 SHA-256 校验 Lexbor 源码和 Python 对照依赖，编译动态库，打包上游 LICENSE、NOTICE，解压后运行检查、JIT 和 AOT。Python 对照包从外部缓存导入，不安装到系统。用 html5lib 1.1 对照 20 份文档的 123 个元素，比较元素顺序、父标签、文本、id 和 data-id，覆盖错误嵌套、表格、外来元素与实体。对[编辑样本](test/edited.xl)新增的 257 项执行移除和移动，再用 html5lib 独立核对剩余 205 项的顺序、属性、子元素及前后文本。另测查询、修改、序列化后回读、无效输入和资源生命周期。第二次在不同目录重建并比较归档。
+验证器按 SHA-256 校验 Lexbor 源码和 Python 对照依赖，编译动态库，打包上游 LICENSE、NOTICE，解压后运行检查、JIT 和 AOT。Python 对照包从外部缓存导入，不安装到系统。用 html5lib 1.1 对照 20 份文档的 123 个元素，比较元素顺序、父标签、文本、id 和 data-id，覆盖错误嵌套、表格、外来元素与实体。对[编辑样本](test/edited.xl)新增的 257 项执行移除和移动，再用 html5lib 独立核对剩余 205 项的顺序、属性、子元素及前后文本。另用 html5lib 的片段解析接口对照 14 种父元素中的 20 个片段，核对 61 个元素及其父标签、属性和文本。另测查询、修改、序列化后回读、无效输入和资源生命周期。第二次在不同目录重建并比较归档。
 
-缓存齐全后可省略 `--fetch`，用 `--jobs` 调节构建并发数。试用时令 `XLANG_PACKAGE_PATH` 指向工作目录中对应验证批次的 `unpacked/extlibs`。运行 AOT 程序时还要能从程序旁或动态库搜索路径加载包内的动态库。
+也可用 `--input` 逐项指定缓存的 Lexbor 压缩包和三个 Python wheel，省略 `--fetch`。验证完成后自动回收临时目录，试用时解开候选归档，令 `XLANG_PACKAGE_PATH` 指向其中的 `extlibs`。运行 AOT 程序时还要能从程序旁或动态库搜索路径加载包内的动态库。

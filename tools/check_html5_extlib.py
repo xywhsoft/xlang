@@ -65,7 +65,7 @@ def link_package(work, cc, archive):
              "-I", f"lexbor-{VERSION}/source", BINDING / "native/binding.c", *link, "-o", lib.relative_to(work)], work)
     spec = "native/" + LIBRARY
     manifest = {
-        "name": "html5", "version": "2.1.0", "format": "xlang-package-1",
+        "name": "html5", "version": "2.2.0", "format": "xlang-package-1",
         "kind": "demo6-extlib", "abiVersion": "1",
         "artifact": {"kind": "source", "xlSources": ["src/legacy.xl", "src/dom.xl"], "includeDirs": ["include"]},
         "links": [spec], "loadlibs": [spec], "dependencies": [],
@@ -95,6 +95,56 @@ def prepare_oracle(base, fetch):
     return html5lib
 
 
+def dom_rows(root, parent="", include_root=True):
+    rows = []
+
+    def walk(el, parent):
+        if not isinstance(el.tag, str):
+            return
+        name = el.tag.rsplit("}", 1)[-1]
+        text = "".join(dom_text(el))
+        rows.append([name, parent, text, el.get("id", ""), el.get("data-id", "")])
+        for child in el:
+            walk(child, name)
+
+    if include_root:
+        walk(root, parent)
+    else:
+        for child in root:
+            walk(child, parent)
+    return rows
+
+
+def compare_fragments(case, html5lib):
+    inputs = [
+        ("div", ""), ("div", "茶 &amp; 水 &#x1F600;<!--忽略-->尾"),
+        ("section", "开始<b data-id='1'>粗体<i>内</b>斜体</i>结束"),
+        ("p", "<b>粗</b><br>尾"), ("ul", "<li id='one'>A<li>乙<li>三"),
+        ("dl", "<dt>店铺<dd>南站<dt>产品<dd>水"),
+        ("table", "<tr id='r'><th>茶<th>价格<tr><td>绿茶<td>12"),
+        ("table", "<col><col><tbody><tr><td>甲"),
+        ("thead", "<tr><th>A<th>B"), ("tbody", "<td>甲<td data-id=two>乙"),
+        ("tr", "<td>1<td>2<td>3"), ("td", "前<ul><li>一<li>二</ul>后"),
+        ("colgroup", "<col id=a><col id=b>"),
+        ("select", "<option>红<option selected>绿<optgroup label=A><option>蓝"),
+        ("article", "<h2 id=t>开头</h2>\r\n<p>一<p>二 &lt; 三"),
+        ("div", "<x-card data-id='中'>a<b>b</b>c</x-card>"),
+        ("ol", "开头<li data-id='a' data-id='b'>1<li><em>2</em>"),
+        ("div", "<svg><title>图</title><circle r='5'/></svg>"),
+        ("section", "<!--1--><p>x<!--2-->y</p>z"),
+        ("div", "<table><tbody><tr><td>A<td>B</table><p>结尾"),
+    ]
+    output = []
+    for tag, source in inputs:
+        root = html5lib.parseFragment(source, container=tag, namespaceHTMLElements=False)
+        rows = dom_rows(root, tag, include_root=False)
+        output.append([tag, source, "".join(dom_text(root)), rows])
+    path = case / "expected.json"
+    path.write_bytes(json.dumps(output, ensure_ascii=False).encode())
+    return {"cases": len(output), "elements": sum(len(row[3]) for row in output),
+            "contexts": sorted({tag for tag, _ in inputs}), "sha256": sha(path)}
+
+
 def compare_dom(case, html5lib):
     documents = [
         "", "<title>A &amp; B</title><p>未关闭<p>第二段",
@@ -119,18 +169,7 @@ def compare_dom(case, html5lib):
     count = 0
     for i, html in enumerate(documents):
         root = html5lib.parse(html, namespaceHTMLElements=False)
-        rows = []
-
-        def walk(el, parent):
-            if not isinstance(el.tag, str):
-                return
-            name = el.tag.rsplit("}", 1)[-1]
-            text = "".join(dom_text(el))
-            rows.append([name, parent, text, el.get("id", ""), el.get("data-id", "")])
-            for child in el:
-                walk(child, name)
-
-        walk(root, "")
+        rows = dom_rows(root)
         count += len(rows)
         (case / f"{i}.html").write_bytes(html.encode())
         (case / f"{i}.json").write_bytes(json.dumps(rows, ensure_ascii=False).encode())
@@ -193,12 +232,19 @@ def main():
     archive, package = build(work, args)
     counts = {}
     edits = []
+    fragments = {}
+    EXPECTED["html5"]["examples/catalog.xl"] = (
+        '<table><caption>今日菜单</caption><thead><tr><th>商品</th><th>状态</th></tr></thead><tbody>'
+        '<tr><td class="name">红茶</td><td>在售</td></tr><tr><td class="name">水 &amp; 果汁</td>'
+        '<td>在售</td></tr></tbody></table>\n')
     EXPECTED["html5"]["examples/menu.xl"] = "<section><h2>饮品</h2><ul><li>茶 &amp; 水</li><li>牛奶</li></ul></section>\n"
 
     def prepare(case, source):
         if source.name == "edited.xl":
             edits.append(case)
             return lambda mode: [mode + ".html"]
+        if source.name == "fragment_reference.xl":
+            fragments.update(compare_fragments(case, oracle))
         if source.name == "comparison.xl":
             counts.update(compare_dom(case, oracle))
             return [str(counts["documents"])]
@@ -211,6 +257,8 @@ def main():
         raise ValueError("Different serialized edits in JIT and AOT")
     if counts != {"documents": 20, "elements": 123}:
         raise RuntimeError(f"Unexpected DOM reference size: {counts}")
+    if (fragments.get("cases"), fragments.get("elements"), len(fragments.get("contexts", []))) != (20, 61, 14):
+        raise RuntimeError(f"Unexpected fragment reference size: {fragments}")
     report = {
         "name": "html5", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
@@ -218,10 +266,13 @@ def main():
         "cc": command([args.cc, "--version"], work).splitlines()[0],
         "cmake": command(["cmake", "--version"], work).splitlines()[0],
         "native": tree(package / "native"), "builders": builders,
-        "reference": {**counts, "edits": edited, "wheels": {Path(k).name: v for k, v in WHEELS.items()}},
+        "reference": {**counts, "edits": edited, "fragments": fragments,
+                      "wheels": {Path(k).name: v for k, v in WHEELS.items()}},
         "checks": ["check", "JIT", "AOT", "DOM order, parents, text and attributes against html5lib",
                    "HTML recovery, entity decoding, scoped CSS queries, traversal, mutation and round trip",
                    "257 created rows, remove and move across lists, detached references, cycles, text replacement",
+                   "HTML fragments against html5lib in table, select, list and mixed content contexts",
+                   "four adjacent positions, detached references, shallow and deep copies across documents",
                    "bad input, limits, ownership and closed handles, long escaped output"],
     }
     if args.verify_rebuild:

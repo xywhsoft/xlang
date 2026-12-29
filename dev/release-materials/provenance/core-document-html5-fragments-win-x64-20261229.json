@@ -1,0 +1,162 @@
+{
+  "name": "html5",
+  "platform": "win_x64",
+  "compiler": {
+    "xl.exe": "4ae9903393328a5f783fc8b4f5c055c1cd29e768758931be8ec850afdd0c135b",
+    "xl.dll": "95630da6271ca9aa9538947cc4cd00c88bd9ef0b91f23b0865000959251559cd",
+    "xlc.dll": "084ca5328b9cdbb9ac3cd3156b0612c67c26c42321079188f27d34c16c0232a6"
+  },
+  "sources": {
+    "examples/catalog.xl": "6e02cc6f6583a425c8df39cdd9f36a75b4012943c4e90ec10c4230bb4d7f059b",
+    "examples/links.xl": "8bdb6fc0320a881782ef0b5f140472f2394e07562ebeb7d91facdbb0d474c120",
+    "examples/menu.xl": "ad8da639b26e4922189bb64c03604b558bf8ee58332d6f27e9314d6224706fac",
+    "include/xl_html5.h": "74417e5b5d787fddfee080fb861f79d8c0d2f23a508b86b3300a5d4e719f221f",
+    "native/binding.c": "0929b2a800df79c70f33504a0ac101758e5a44dfede1952fc426f4b72fa61b86",
+    "README.md": "19708c183dff7b9c06a8a0bd9923c3db1df74bddc9bef6c1800ce4a7d34d9955",
+    "src/dom.xl": "ecbe382f7c0febb59bbf3fc00a5ec9442b4754191d37527e259a966e0df2df00",
+    "src/legacy.xl": "39b162f6207084b325ef0d2f70c19e5d1d0a5637813612726720626b8b3f0eb1",
+    "test/comparison.xl": "4c313b45144f6815478be3558e478227e8cc6212e7e707ce30a607c280ad50a0",
+    "test/copies.xl": "75207332f188a1ae169e0aee8ec1ee00db1801450fc6ca6100a1e9aede38fc4b",
+    "test/dom.xl": "e668d383b1bfc91fca7a36a19f92ba38d6b2dcf45869c2f26dc8488029f8b77c",
+    "test/edited.xl": "05f997d6bd1ff7659ab1dca8e51582c332f37b875eb5de8a6a1a108da8e05089",
+    "test/edits.xl": "749ba6407c958e6413040b75b9bbfa05beb03bfc30a874c4aefbcb016d5f11f6",
+    "test/errors.xl": "46489dcbe2321726a825dc3d16b1d59336ac47770c9f3dd85f3f9a8cea9fc2f9",
+    "test/fragment_reference.xl": "a0fa1e1128e7cb5a6cb5ac3f76a3dfd96a4bfb36a873882dd5147d2fddcf47d4",
+    "test/fragments.xl": "a117986c2db4e091f7e991410fd4cdff2bc0d097c23c60fed6e2302845673f50"
+  },
+  "tests": [
+    {
+      "source": "extlib_html5.xl",
+      "sha256": "18c51e5d6ef76661ba28911ac94406879538b1bd7de76637f7770013d7b97a22"
+    },
+    {
+      "source": "catalog.xl",
+      "sha256": "6e02cc6f6583a425c8df39cdd9f36a75b4012943c4e90ec10c4230bb4d7f059b"
+    },
+    {
+      "source": "links.xl",
+      "sha256": "8bdb6fc0320a881782ef0b5f140472f2394e07562ebeb7d91facdbb0d474c120"
+    },
+    {
+      "source": "menu.xl",
+      "sha256": "ad8da639b26e4922189bb64c03604b558bf8ee58332d6f27e9314d6224706fac"
+    },
+    {
+      "source": "comparison.xl",
+      "sha256": "4c313b45144f6815478be3558e478227e8cc6212e7e707ce30a607c280ad50a0"
+    },
+    {
+      "source": "copies.xl",
+      "sha256": "75207332f188a1ae169e0aee8ec1ee00db1801450fc6ca6100a1e9aede38fc4b"
+    },
+    {
+      "source": "dom.xl",
+      "sha256": "e668d383b1bfc91fca7a36a19f92ba38d6b2dcf45869c2f26dc8488029f8b77c"
+    },
+    {
+      "source": "edited.xl",
+      "sha256": "05f997d6bd1ff7659ab1dca8e51582c332f37b875eb5de8a6a1a108da8e05089"
+    },
+    {
+      "source": "edits.xl",
+      "sha256": "749ba6407c958e6413040b75b9bbfa05beb03bfc30a874c4aefbcb016d5f11f6"
+    },
+    {
+      "source": "errors.xl",
+      "sha256": "46489dcbe2321726a825dc3d16b1d59336ac47770c9f3dd85f3f9a8cea9fc2f9"
+    },
+    {
+      "source": "fragment_reference.xl",
+      "sha256": "a0fa1e1128e7cb5a6cb5ac3f76a3dfd96a4bfb36a873882dd5147d2fddcf47d4"
+    },
+    {
+      "source": "fragments.xl",
+      "sha256": "a117986c2db4e091f7e991410fd4cdff2bc0d097c23c60fed6e2302845673f50"
+    },
+    {
+      "source": "01_escape_text_node.xl",
+      "sha256": "57ccf802915c4d07f7ae77cafb59a22b38c87d3bfcedf1e9bea5ddf5e9784678"
+    },
+    {
+      "source": "02_write_void_element.xl",
+      "sha256": "dc5880bb5aececba925cd80d5c660e7b4126079e5c0b1bdb61912452e6fe972d"
+    }
+  ],
+  "installed": false,
+  "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-html5-6ed2mmhg/html5-win_x64-idxvqieq/html5-win_x64.zip",
+  "archiveSha256": "d5855a5d8f8db6c5a8297518515c12b2348a0f9618a2a36a8eb10f25f9a17e37",
+  "upstream": {
+    "version": "3.0.0",
+    "sha256": "eafaa79ef9871f0bbb1978eda8677d184f7ecdcaa203d7cd25b3f86e32c014c2"
+  },
+  "cc": "gcc (GCC) 15.2.0",
+  "cmake": "cmake version 3.31.6",
+  "native": {
+    "xlang_html5.dll": "7c4be891a1faafc57771cd6336491c5491b4c41d0ee7fa47030b2741f323e850"
+  },
+  "builders": {
+    "check_html5_extlib.py": "65f86a718aaafbfec2d76050f07622787786114b0ab927d5f7959a5764d10b22",
+    "check_ml_extlibs.py": "be0d8930e5968f3d2a89ec6d06c8689dbc459d7bde16f6faed9b8677c15abb36",
+    "check_core_extlibs.py": "fcb9128a4da6ab57957203078d673270f89e94633bcbe156d9a729aabe754da0"
+  },
+  "reference": {
+    "documents": 20,
+    "elements": 123,
+    "edits": {
+      "jit": {
+        "source": 102,
+        "target": 103,
+        "sha256": "f24ef5e2b828eaabee1f4d2c25fe193f800f672679db2b47f26f43f849271758"
+      },
+      "aot": {
+        "source": 102,
+        "target": 103,
+        "sha256": "f24ef5e2b828eaabee1f4d2c25fe193f800f672679db2b47f26f43f849271758"
+      }
+    },
+    "fragments": {
+      "cases": 20,
+      "elements": 61,
+      "contexts": [
+        "article",
+        "colgroup",
+        "div",
+        "dl",
+        "ol",
+        "p",
+        "section",
+        "select",
+        "table",
+        "tbody",
+        "td",
+        "thead",
+        "tr",
+        "ul"
+      ],
+      "sha256": "314df35ce6efc499a09abec03216a8232bf04e017c919cc40bf23291cde1b44f"
+    },
+    "wheels": {
+      "html5lib-1.1-py2.py3-none-any.whl": "0d78f8fde1c230e99fe37986a60526d7049ed4bf8a9fadbad5f00e22e58e041d",
+      "webencodings-0.5.1-py2.py3-none-any.whl": "a0af1213f3c2226497a97e2b3aa01a7e4bee4f403f95be16fc9acd2947514a78",
+      "six-1.17.0-py2.py3-none-any.whl": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+    }
+  },
+  "checks": [
+    "check",
+    "JIT",
+    "AOT",
+    "DOM order, parents, text and attributes against html5lib",
+    "HTML recovery, entity decoding, scoped CSS queries, traversal, mutation and round trip",
+    "257 created rows, remove and move across lists, detached references, cycles, text replacement",
+    "HTML fragments against html5lib in table, select, list and mixed content contexts",
+    "four adjacent positions, detached references, shallow and deep copies across documents",
+    "bad input, limits, ownership and closed handles, long escaped output",
+    "byte-identical archives built in separate directories",
+    "two ZIPs verified before temporary directory cleanup"
+  ],
+  "rebuild": {
+    "archive": "D:/xlang-dev-materials/core-extlibs/packages/.check-html5-6ed2mmhg/html5-win_x64-repeat-pbqra8ko/html5-win_x64.zip",
+    "archiveSha256": "d5855a5d8f8db6c5a8297518515c12b2348a0f9618a2a36a8eb10f25f9a17e37"
+  },
+  "retainedArchive": "D:/xlang-dev-materials/core-extlibs/packages/d5855a5d8f8db6c5a8297518515c12b2348a0f9618a2a36a8eb10f25f9a17e37.zip"
+}

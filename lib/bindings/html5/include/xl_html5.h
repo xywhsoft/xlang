@@ -14,3 +14,5 @@ int xl_html5_attr(xl_html5_node *node, const char *name, const char *value, int 
 int xl_html5_text(xl_html5_node *node, const char *value, int replace);
 int xl_html5_add(xl_html5_node *node, const char *tag, xl_html5_node **out);
 int xl_html5_move(xl_html5_node *target, xl_html5_node *node);
+int xl_html5_fragment(xl_html5_node *node, const char *value, int position);
+int xl_html5_duplicate(xl_html5_node *target, xl_html5_node *source, int deep, xl_html5_node **out);

@@ -1,0 +1,57 @@
+import html5
+
+auto src = html5.Document("<section><x-card data-sku='甲'><p>茶 &amp; 水</p><!--保留-->尾</x-card></section>")
+auto dst = html5.Document("<main><aside></aside><br></main>")
+auto card = src.queryAll("x-card")[0]
+auto root = dst.queryAll("main")[0]
+auto local = card.clone()
+assert local.parent() == null and local.outerHTML() == card.outerHTML()
+local.queryAll("p")[0].setText("本地")
+assert card.text() == "茶 & 水尾"
+src.queryAll("section")[0].appendChild(local)
+assert src.queryAll("section > x-card").length == 2
+auto deep = root.appendCopy(card)
+auto empty = root.appendCopy(card, false)
+assert empty.innerHTML() == "" and (empty.attribute("data-sku") ?? "") == "甲"
+assert deep.outerHTML() == card.outerHTML() and deep.parent() != null
+card.setAttribute("data-sku","乙")
+card.setText("已修改")
+assert (deep.attribute("data-sku") ?? "") == "甲"
+src.close()
+assert deep.outerHTML() == "<x-card data-sku=\"甲\"><p>茶 &amp; 水</p><!--保留-->尾</x-card>"
+deep.queryAll("p")[0].setText("移入")
+assert root.queryAll("x-card[data-sku] > p")[0].text() == "移入"
+empty.appendText("浅副本")
+auto shallow = root.clone(false)
+assert shallow.tag() == "main" and shallow.text() == "" and shallow.parent() == null
+auto selfCopy = empty.appendCopy(empty)
+assert selfCopy.text() == "浅副本" and empty.text() == "浅副本浅副本"
+try
+    root.appendCopy(card)
+    assert false, "closed origin"
+catch RuntimeError problem
+end
+try
+    root.queryAll("br")[0].appendCopy(deep)
+    assert false, "void container"
+catch ValueError problem
+end
+try
+    root.appendCopy(dst.queryAll("body")[0])
+    assert false, "structural root"
+catch ValueError problem
+end
+auto parent = root.queryAll("aside")[0]
+parent.setInnerHTML("<template><b>模板</b></template>")
+try
+    parent.clone()
+    assert false, "unsupported template content"
+catch ValueError problem
+end
+assert parent.innerHTML().contains("模板")
+dst.close()
+try
+    deep.clone()
+    assert false
+catch RuntimeError problem
+end

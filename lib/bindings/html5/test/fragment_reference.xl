@@ -1,0 +1,35 @@
+import html5
+
+// expected.json 由独立的 html5lib 按同一上下文元素解析生成。
+func main(...) as int
+    var fixtures = json.parse(file.readText("expected.json"))
+    auto doc = html5.Document("<main></main>")
+    try
+        auto root = doc.queryAll("main")[0]
+        for i in range(fixtures.length)
+            var sample = fixtures[i]
+            string context = string(sample[0])
+            auto holder = root.appendElement(context)
+            holder.setInnerHTML(string(sample[1]))
+            string label = string(i) + "/" + context
+            assert holder.text() == string(sample[2]), label + " combined text"
+            var rows = sample[3]
+            auto nodes = holder.queryAll("*")
+            assert nodes.length == rows.length, label + " element count"
+            for j, element in nodes
+                var row = rows[j]
+                string message = label + "/" + string(j)
+                auto parent = element.parent()
+                assert parent != null and parent.tag() == string(row[1]), message + " parent"
+                assert element.tag() == string(row[0]), message + " tag"
+                assert element.text() == string(row[2]), message + " text"
+                assert (element.attribute("id") ?? "") == string(row[3]), message + " id"
+                assert (element.attribute("data-id") ?? "") == string(row[4]), message + " data-id"
+            end
+            assert holder.remove()
+        end
+    finally
+        doc.close()
+    end
+    return 0
+end

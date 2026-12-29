@@ -1,0 +1,79 @@
+import html5
+
+func invalid(html5.Element el, string position, string html)
+    string prior = el.outerHTML()
+    try
+        if position == "replace"
+            el.setInnerHTML(html)
+        else
+            el.insertAdjacentHTML(position,html)
+        end
+        assert false, "unsupported HTML fragment"
+    catch ValueError problem
+    end
+    assert el.outerHTML() == prior
+end
+
+auto doc = html5.Document("<section>前<div id=x><b>旧<i>叶</i></b></div>后</section><table></table>")
+auto box = doc.queryAll("div")[0]
+auto old = box.children()[0]
+auto leaf = old.children()[0]
+box.setInnerHTML("<b>新</b> &amp; <em>末</em>")
+assert old.parent() == null and leaf.text() == "叶" and doc.query("i") == null
+box.insertAdjacentHTML("AFTERBEGIN","1<!--a--><s>2</s>3")
+box.insertAdjacentHTML("beforeEnd","4<br>5")
+assert box.innerHTML() == "1<!--a--><s>2</s>3<b>新</b> &amp; <em>末</em>4<br>5"
+box.insertAdjacentHTML("beforebegin","A<u>B</u>C")
+box.insertAdjacentHTML("afterend","D<span>E</span>F")
+assert doc.queryAll("section")[0].text() == "前ABC123新 & 末45DEF后"
+auto detached = box.queryAll("em")[0]
+box.setInnerHTML("")
+assert detached.parent() == null and box.innerHTML() == ""
+box.appendChild(old)
+assert doc.queryAll("div > b > i")[0].text() == "叶"
+assert detached.text() == "末"
+invalid(detached,"afterend","<br>")
+detached.insertAdjacentHTML("beforeend","<strong>尾")
+box.appendChild(detached)
+assert box.text() == "旧叶末尾"
+invalid(box,"middle","abc")
+invalid(box,"replace","a\0b")
+invalid(box,"afterend",string.repeat("a",1048577))
+box.insertAdjacentHTML("beforeend","")
+assert box.children().length == 2
+
+auto table = doc.queryAll("table")[0]
+table.setInnerHTML("<tr><td>1<td>2<tr><td>3")
+auto rows = table.queryAll("tbody > tr")
+assert rows.length == 2 and rows[0].children().length == 2
+rows[1].insertAdjacentHTML("beforebegin","<tr><td>中")
+rows[1].insertAdjacentHTML("afterend","<tr><td>尾")
+rows[0].insertAdjacentHTML("afterbegin","<td>始")
+assert table.text() == "始12中3尾"
+auto reread = html5.Document(doc.html())
+assert reread.queryAll("table > tbody > tr").length == 4
+assert reread.queryAll("td").length == 6
+reread.close()
+for i in range(64)
+    table.setInnerHTML("<tr><td>" + string(i))
+    assert table.queryAll("td")[0].text() == string(i)
+end
+assert rows[0].text() == "始12"
+doc.close()
+try
+    box.setInnerHTML("closed")
+    assert false
+catch RuntimeError problem
+end
+
+auto restricted = html5.Document("<title>标题</title><br><textarea>A</textarea><script>t</script><svg></svg>")
+for tag in ["title","br","textarea","script","svg","html"]
+    auto el = restricted.queryAll(tag)[0]
+    invalid(el,"replace","<i>b</i>")
+    invalid(el,"afterbegin","<i>b</i>")
+end
+invalid(restricted.queryAll("body")[0],"beforebegin","x")
+auto line = restricted.queryAll("br")[0]
+line.insertAdjacentHTML("beforebegin","<b>合规</b>")
+assert restricted.queryAll("body > b")[0].text() == "合规"
+restricted.close()

@@ -1,0 +1,21 @@
+import html5
+
+// 可信模板在目标文档中产生独立副本，商品名称作为普通文本填写。
+auto page = html5.Document("<table></table>")
+auto templates = html5.Document("<table><tr><td class='name'></td><td>在售</td></tr></table>")
+try
+    auto table = page.queryAll("table")[0]
+    table.setInnerHTML("<thead><tr><th>商品<th>状态</thead><tbody></tbody>")
+    auto body = table.queryAll("tbody")[0]
+    auto row = templates.queryAll("tr")[0]
+    for name in ["红茶","水 & 果汁"]
+        auto added = body.appendCopy(row)
+        added.queryAll(".name")[0].setText(name)
+    end
+    templates.close()
+    table.insertAdjacentHTML("afterbegin","<caption>今日菜单</caption>")
+    println(table.outerHTML())
+finally
+    templates.close()
+    page.close()
+end

@@ -241,3 +241,75 @@ int xl_html5_move(xl_html5_node *target, xl_html5_node *node) {
     // The DOM pre-insertion check rejects cycles before detaching the node.
     return lxb_dom_node_append_child(parent, child) == LXB_DOM_EXCEPTION_OK ? 1 : bad_edit;
 }
+
+// Parse in the target's HTML context. Lexbor's inner_html_set destroys
+// existing children, but the binding must keep their Element handles alive.
+int xl_html5_fragment(xl_html5_node *node, const char *value, int position) {
+    lxb_dom_node_t *element = (lxb_dom_node_t *)node;
+    lxb_dom_node_t *parent = element;
+    lxb_dom_node_t *before = NULL;
+    switch (position) {
+        case 0: // replace children
+        case 3: // beforeend
+            break;
+        case 2: // afterbegin
+            before = element->first_child;
+            break;
+        case 1: // beforebegin
+        case 4: // afterend
+            parent = element->parent;
+            if (!parent || parent->type != LXB_DOM_NODE_TYPE_ELEMENT || structural(element)) return bad_edit;
+            before = position == 1 ? element : element->next;
+            break;
+        default:
+            return bad_edit;
+    }
+    if (!accepts(parent, 0)) return bad_edit;
+    lxb_dom_node_t *fragment = lxb_html_document_parse_fragment(
+        lxb_html_interface_document(parent->owner_document), lxb_dom_interface_element(parent),
+        (const lxb_char_t *)value, strlen(value));
+    if (!fragment) return failed;
+
+    // The anchor stays fixed so mixed text, comments and elements retain order.
+    if (position == 0) {
+        while (parent->first_child) lxb_dom_node_remove(parent->first_child);
+    }
+    while (fragment->first_child) {
+        lxb_dom_node_t *child = fragment->first_child;
+        lxb_dom_node_remove(child);
+        if (before) lxb_dom_node_insert_before(before, child);
+        else lxb_dom_node_insert_child(parent, child);
+    }
+    lxb_dom_node_destroy(fragment);
+    return 1;
+}
+
+// Template contents live in a separate document fragment. The ordinary
+// Lexbor subtree importer does not visit them; do not discard them silently.
+static int has_template(lxb_dom_node_t *root) {
+    lxb_dom_node_t *node = root;
+    for (;;) {
+        if (node->type == LXB_DOM_NODE_TYPE_ELEMENT && node->ns == LXB_NS_HTML &&
+            node->local_name == LXB_TAG_TEMPLATE) return 1;
+        if (node->first_child) {
+            node = node->first_child;
+            continue;
+        }
+        while (node != root && !node->next) node = node->parent;
+        if (node == root) return 0;
+        node = node->next;
+    }
+}
+
+int xl_html5_duplicate(xl_html5_node *target, xl_html5_node *source, int deep, xl_html5_node **out) {
+    lxb_dom_node_t *parent = (lxb_dom_node_t *)target;
+    lxb_dom_node_t *node = (lxb_dom_node_t *)source;
+    *out = NULL;
+    if (structural(node) || (parent && !accepts(parent, 0)) || (deep && has_template(node))) return bad_edit;
+    lxb_dom_document_t *doc = parent ? parent->owner_document : node->owner_document;
+    lxb_dom_node_t *result = lxb_dom_document_import_node(doc, node, deep != 0);
+    if (!result) return failed;
+    if (parent) lxb_dom_node_insert_child(parent, result);
+    *out = (xl_html5_node *)result;
+    return 1;
+}

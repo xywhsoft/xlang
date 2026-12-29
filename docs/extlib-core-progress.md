@@ -302,6 +302,8 @@ python -B tools/stage_core_extlibs.py --work D:/xlang-dev-materials/core-extlibs
 
 [pdfium 2.1.0](../lib/bindings/pdfium/README.md) 增加页内搜索、原文、字符范围和页面矩形。支持大小写及全词选项、结果数量限制，关闭文档后仍可使用已返回的结果。[Windows x64 记录](../dev/release-materials/provenance/core-documents-pdfium-search-win-x64-20261228.json)在 JIT 和 AOT 各核对 13 个匹配的文字、原文位置和 pdfplumber 矩形。另核对跨行匹配、空白页、超限、旧版文本提取和 Poppler 渲染对照。两个独立目录构建的归档一致。
 
+[html5 2.2.0](../lib/bindings/html5/examples/catalog.xl) 新增按父元素解析片段、四个相邻位置插入 HTML、克隆和跨文档复制子树。替换后旧引用仍可用，复制件可在源文档关闭后修改。仅对可信模板使用 HTML 接口，外部文本用 `setText`。[Windows x64 验证](../dev/release-materials/provenance/core-document-html5-fragments-win-x64-20261229.json)覆盖 14 项检查、JIT 和独立程序运行，两次从源码构建的包字节一致。20 组片段在 14 种容器中生成的 61 个元素与 html5lib 一致，另保留完整文档和移动操作对照。暂不支持深复制含 `template` 的子树。
+
 [html5 2.1.0](../lib/bindings/html5/README.md) 支持创建、移动和移除元素，替换或追加文本。原引用可在脱离父节点后读取和挂回，关闭文档后统一失效。跨文档移动或形成环时保留原树。[Windows x64 检查、JIT 和 AOT 记录](../dev/release-materials/provenance/core-document-html5-editing-win-x64-20261228.json)包含 20 份输入的 123 个元素对照。另创建 257 项、移除 52 项并跨列表移动 103 项，html5lib 复查了两个列表中每项的顺序、属性、文本及嵌套。两个执行模式输出一致，两次独立构建的归档也一致。
 
 [pdfium 2.0.0](../lib/bindings/pdfium/README.md) 使用 PDFium 162.0.8230.0，从文件或内存读取文档、查询页数和尺寸、提取文字、按分辨率渲染彩色或灰度页面，提供独立的 BGRA 数据和 BMP 文件。运行 `python -B tools/check_pdfium_extlib.py --work D:/xlang-dev-materials/core-extlibs --fetch --verify-rebuild` 可复查。
