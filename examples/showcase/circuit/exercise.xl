@@ -120,6 +120,10 @@ func scope(xui.Context ui, view.Panel p)
 		refused = true
 	end
 	assert refused
+	assert bench.measure("01XZ11").highShare() == "75%"
+	assert bench.measure("0Z0").highShare() == "0%" and bench.measure("11").highShare() == "100%"
+	assert bench.measure("").highShare() == "--" and bench.measure("ZX").highShare() == "--"
+	println("known high share OK")
 	println("pulse runs OK")
 	assert bench.measure("1Z0X1").rising == 0 and bench.measure("1Z0X1").falling == 0
 	tap(ui,p,1000,609)

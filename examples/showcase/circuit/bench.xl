@@ -19,6 +19,15 @@ export class Stats
 	int falling = 0
 	int longestHigh = 0
 	int longestLow = 0
+
+
+
+	// 仅统计确定电平，避免把 X 和 Z 误算成低电平。
+	func highShare() as string
+		int known = self.high+self.low
+		if known == 0 then return "--" end
+		return string(int((100*self.high+int(known/2))/known))+"%"
+	end
 end
 
 
