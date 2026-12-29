@@ -1,4 +1,4 @@
-# dataframe 1.6.0
+# dataframe 1.7.0
 
 面向能放入内存的文本记录。可直接读写 CSV、TSV，或从数据库和业务代码逐行构造。分隔文件读写使用运行目录的 `csv` 1.0.0。
 
@@ -138,6 +138,15 @@ assert top.value(0, "revenue") == "20.5" and top.value(0, "kinds") == "2"
 - `sum`、`mean`、`min`、`max` 都按数值计算，跳过缺失值，遇到非法数值报错。结果用 17 位有效数字格式保存，继续排序时指定 `numeric=true`。一组中某列全部缺失时，该列的计数与去重数为零，其余指标为缺失。
 - 按行扫描一次，相同列的多个指标共享解析与累计。内存主要随组数和使用的列数增长，去重还需存储每组对应列的不同文本。只需要单列分组的五个数值统计时仍可使用原有的 `groupBy`。
 
+## 长表和宽表互转
+
+[门店销售范例](examples/weekly.xl)先按日期和门店求和，再把门店展开成列。某日没有该店的记录，对应单元格就为空缺。要导回逐笔汇总格式，可用 `melt` 将这些列展开成行。
+
+- `pivot(keys, variable, value, maxCells=-1)` 以 keys 的组合作为行标识，以 variable 列的内容作为输出列名，以 value 列的内容填充单元格。分组和新列分别按首次出现的次序排列。分组键的缺失值可以相互匹配，空字符串另算一组。新列名不允许缺失、为空或与键列同名。
+- 每个键和新列名只能出现一次，缺失值也占一个位置。重复时报错，需要合并时先调用 `aggregate`。未出现的组合和显式缺失值在宽表里都表示为 null。非负 maxCells 限制输出行数乘总列数，含键列，不含表头。稀疏输入可能展开为很大的表，建议根据可用内存设置上限。
+- `melt(keys, columns, variable="variable", value="value", dropMissing=false, maxRows=-1)` 先按输入行顺序，再按 columns 顺序展开。结果保留键列，并追加两列，分别记录原列名和原值。设 dropMissing 为 true 时只跳过缺失值，保留空字符串。非负 maxRows 限制实际输出行数。
+- 两种操作均返回新表，输入列名必须存在且不能重复使用。keys 可为空。无键且无数据时，`pivot` 因没有输出列而报错。列名冲突、重复单元格、无效上限和超限均抛出 `ValueError`。
+
 ## 稳定排序与分页
 
 单列排序使用 `frame.sort(name,numeric=false,descending=false,nullsFirst=false)`。按文本升序排列，缺失值放最后。设为数值排序时先按有限浮点数解析每个非缺失单元格，空字符串和非法数值会报错。文本排序区分大小写，按原文比较，不按语言习惯折叠。数值相等时保留原来的字符串和输入次序。
@@ -191,8 +200,10 @@ assert readings.columns().length == 2 and changes.count() == 5
 
 ## 验收
 
-运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
+运行 `python -B tools/check_core_extlibs.py --suite dataframe` 检查源码、教学范例、订单与库存、[缺失值](test/missing.xl)、[连接](test/joins.xl)、[表行为](test/tables.xl)和[错误处理](test/errors.xl)。[排序测试](test/order.xl)检查空表、并列、缺失、非法输入和分页边界。[分组测试](test/aggregate.xl)检查缺失键、文本去重、空表、补偿求和与异常。[长宽表测试](test/reshape.xl)覆盖含缺失值的复合键、重复单元格、输出限制及往返。SQLite 对照覆盖全表和多列汇总、单键与复合键连接、笛卡尔积和多列排序，逐行比较次序及内容。
 
 运行 `python -B tools/core_package_store.py --store D:/xlang-dev-materials/core-extlibs/packages --check dataframe` 在仓库外生成候选包。脚本从归档解包后运行以上用例和本文六段 xlang 示例，比较两次构建摘要并生成验收记录。验证结束后自动清理临时目录。窗口测试用 Python 在全表和复合分组上按原始数据逐窗重算，JIT 和独立程序各核对 4,710 个结果。
+
+Python 还将打乱顺序的 907 条测量记录按二元组建表，逐字段核对 126 行宽表、1,134 行长表和跳过缺失值的 793 行长表。
 
 另用 Python 的 `csv` 模块生成 2,051 行带 BOM 的输入，逐字段核对 JIT 和 AOT 导出的 TSV，并比对完整字节。包括 293 个缺失值、空字符串、逗号、双引号、制表符、内嵌换行和大于 64 KiB 的字段。

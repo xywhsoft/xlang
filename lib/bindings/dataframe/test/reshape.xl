@@ -1,0 +1,91 @@
+import dataframe
+
+func invalidPivot(dataframe.Frame frame, array<string> keys, string variable="metric", string value="reading", int limit=-1)
+    try
+        frame.pivot(keys, variable, value, limit)
+        assert false, "invalid pivot"
+    catch ValueError caught
+    end
+end
+
+func invalidMelt(dataframe.Frame frame, array<string> keys, array<string> columns, string name="m", string value="v",
+                 bool drop=false, int limit=-1)
+    try
+        frame.melt(keys, columns, name, value, drop, limit)
+        assert false, "invalid melt"
+    catch ValueError caught
+    end
+end
+
+func main(...) as int
+    array<string> keys = ["site", "day"]
+    array<string> columns = ["温度", "湿度"]
+    auto source = dataframe.Frame(["site","day","metric","reading"])
+    assert source.pivot(keys, "metric", "reading", 0).columns().length == 2
+    assert source.melt([], ["site"], maxRows=0).count() == 0
+    source.appendNullable([null, "", "温度", null])
+    source.appendNullable(["", null, "湿度", ""])
+    source.appendNullable([null, "", "湿度", "72"])
+    source.append(["ab", "c", "湿度", "61"])
+    source.append(["a", "bc", "温度", "23"])
+    auto wide = source.pivot(keys, "metric", "reading", 16)
+    assert wide.count() == 4 and string.join(wide.columns(),",") == "site,day,温度,湿度"
+    assert wide.isMissing(0,"site") and wide.value(0,"day") == ""
+    assert wide.isMissing(0,"温度") and wide.value(0,"湿度") == "72"
+    assert wide.value(1,"site") == "" and wide.isMissing(1,"day")
+    assert wide.isMissing(1,"温度") and wide.value(1,"湿度") == ""
+    assert wide.isMissing(2,"温度") and wide.value(2,"湿度") == "61"
+    assert wide.isMissing(3,"湿度") and wide.value(3,"温度") == "23"
+    auto longForm = wide.melt(keys, ["湿度","温度"], maxRows=8)
+    assert longForm.count() == 8 and longForm.value(0,"variable") == "湿度"
+    assert longForm.isMissing(1,"value") and longForm.value(2,"value") == ""
+    auto restored = longForm.pivot(keys, "variable", "value")
+    for i in range(wide.count())
+        for col in wide.columns()
+            assert restored.at(i, col) == wide.at(i, col)
+        end
+    end
+    auto valid = wide.melt(keys, columns, dropMissing=true, maxRows=4)
+    assert valid.count() == 4 and valid.value(1,"value") == ""
+    assert valid.value(3,"variable") == "温度" and valid.value(3,"value") == "23"
+    assert source.count() == 5 and keys.length == 2 and columns.length == 2
+
+    invalidPivot(source, keys, limit=15)
+    invalidPivot(source, keys, limit=-2)
+    invalidPivot(source, ["site","site"])
+    invalidPivot(source, ["missing"])
+    invalidPivot(source, ["metric"])
+    invalidPivot(source, ["reading"])
+    invalidPivot(source, keys, "metric", "metric")
+    invalidPivot(source, keys, "unknown")
+    invalidMelt(wide, keys, [], limit=8)
+    invalidMelt(wide, keys, ["site"])
+    invalidMelt(wide, keys, ["温度","温度"])
+    invalidMelt(wide, keys, ["unknown"])
+    invalidMelt(wide, keys, columns, "site")
+    invalidMelt(wide, keys, columns, "v", "v")
+    invalidMelt(wide, keys, columns, "", "value")
+    invalidMelt(wide, keys, columns, limit=-2)
+    invalidMelt(wide, keys, columns, limit=7)
+    invalidMelt(wide, keys, columns, drop=true, limit=3)
+
+    // 第一个值缺失也占据单元格。重复记录不能覆盖它。
+    source.appendNullable([null, "", "温度", "12"])
+    invalidPivot(source, keys)
+    assert source.isMissing(0,"reading")
+    for col in ["site", "", "day"]
+        auto bad = dataframe.Frame(source.columns())
+        bad.append(["1","2",col,"3"])
+        invalidPivot(bad, keys)
+    end
+    auto missing = dataframe.Frame(source.columns())
+    missing.appendNullable(["1","2",null,"3"])
+    invalidPivot(missing, keys)
+    auto single = dataframe.Frame(["metric","reading"])
+    single.append(["x","1"])
+    single.append(["y","2"])
+    auto pair = single.pivot([], "metric", "reading")
+    assert pair.count() == 1 and pair.value(0,"y") == "2"
+    assert pair.melt([], ["x","y"]).value(0,"value") == "1"
+    return 0
+end

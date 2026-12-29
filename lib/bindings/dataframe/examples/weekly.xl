@@ -1,0 +1,11 @@
+import dataframe
+
+// 同一门店一天可以有多笔订单。先汇总，再将门店转成列。
+auto orders = dataframe.parseCsv("日期,门店,金额\n周一,南店,8\n周一,北店,5\n周一,南店,4\n周二,北店,7\n")
+auto totals = orders.aggregate(["日期","门店"], [dataframe.Measure("sum", "金额", "销售额")])
+auto weekly = totals.pivot(["日期"], "门店", "销售额")
+assert weekly.value(0, "南店") == "12" and weekly.value(0, "北店") == "5"
+assert weekly.isMissing(1, "南店") and weekly.value(1, "北店") == "7"
+
+auto sales = weekly.melt(["日期"], ["南店","北店"], "门店", "销售额", dropMissing=true)
+assert sales.count() == 3 and sales.value(2, "门店") == "北店"

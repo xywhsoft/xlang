@@ -212,6 +212,31 @@ def window_reference(work):
     return source, {"rows": len(records), "cases": len(cases) * 2, "cellsPerMode": len(records) * len(cases) * 2}
 
 
+def reshape_reference(work):
+    """Shuffle sparse measurements, then use Python tuples for independent cell and key lookups."""
+    missing = "\\N"
+    keys = [(missing, ""), ("", missing), ("", ""), (missing, missing), ("a:b", "c"), ("a", "b:c")]
+    keys += [(f"站点{i % 7}", str(i // 7)) for i in range(120)]
+    metrics = ["温度", "pH", "a,b", 'A"B', "湿度", "x:y", "time", "CO₂", "评分"]
+    values = [missing, "", "0", "1.0", '"x"', "水,茶", "a\nb", "08"]
+    rows = [[*key, metric, values[(i + 3*j) % len(values)]]
+            for i, key in enumerate(keys) for j, metric in enumerate(metrics) if (i*7+j) % 5 != 0]
+    random.Random(374).shuffle(rows)
+    header = ["site", "day", "metric", "amount"]
+    source = work / "measurements.csv"
+    with source.open("w", encoding="utf-8", newline="") as fp:
+        csv.writer(fp).writerows([header, *rows])
+    groups = list(dict.fromkeys((a, b) for a, b, _, _ in rows))
+    columns = list(dict.fromkeys(name for _, _, name, _ in rows))
+    cells = {(a, b, name): cell for a, b, name, cell in rows}
+    wide = [[*key, *(cells.get((*key, name), missing) for name in columns)] for key in groups]
+    full = [[*key, name, cells.get((*key, name), missing)] for key in groups for name in columns]
+    valid = [row for row in full if row[-1] != missing]
+    return {"wide": [[*header[:2], *columns], *wide], "full": [header, *full], "valid": [header, *valid]}, {
+        "inputSha256": sha(source), "rows": len(rows), "groups": len(groups), "metrics": len(columns),
+        "absent": len(full) - len(rows), "melted": len(full), "nonMissing": len(valid)}
+
+
 def csv_reference(work):
     """Use Python's csv reader and writer for both dialects and all independent field values."""
     values = ["", "茶", "a,b", 'x"y', "内\n换行", "行\r\n列", "a\tb", "🙂", "e\u0301", 'a,\t"b"\r\nc']
@@ -254,6 +279,8 @@ def main():
     compiler, sources = compiler_identity(), tree(BINDING)
     builders = {name: sha(ROOT / "tools" / name) for name in
                 ("check_dataframe_extlib.py", "check_core_extlibs.py", "check_ml_extlibs.py")}
+    reshape = ROOT / "tools/fixtures/dataframe_reshape.xl"
+    builders["fixtures/dataframe_reshape.xl"] = sha(reshape)
     builders[EXCHANGE.relative_to(ROOT / "tools").as_posix()] = sha(EXCHANGE)
     dependency = XL.parent / "extlibs/csv"
     sdk = tree(dependency)
@@ -263,7 +290,8 @@ def main():
     fixture, expected, counts = sql_reference(work)
     rows, csv_info = csv_reference(work)
     windows, window_info = window_reference(work)
-    extra = [(fixture, expected), (EXCHANGE, ""), (windows, "")]
+    expected_tables, reshape_info = reshape_reference(work)
+    extra = [(fixture, expected), (EXCHANGE, ""), (windows, ""), (reshape, "")]
     samples = (package / "README.md").read_text(encoding="utf-8").split("```xlang\n")[1:]
     if not samples:
         raise ValueError("Missing README examples")
@@ -272,8 +300,13 @@ def main():
         source.write_text(sample.split("```", 1)[0], encoding="utf-8")
         extra.append((source, ""))
     exchanges = []
+    tables = []
 
     def prepare(case, source):
+        if source == reshape:
+            tables.append(case)
+            shutil.copyfile(work / "measurements.csv", case / "measurements.csv")
+            return lambda mode: [mode]
         if source == EXCHANGE:
             exchanges.append(case)
             shutil.copyfile(work / "records.csv", case / "records.csv")
@@ -281,8 +314,11 @@ def main():
         return []
 
     tests = verify(package, None, work, extra=extra, prepare=prepare)
+    table, = tables
     exchange, = exchanges
     for mode in ("jit", "aot"):
+        for name, records in expected_tables.items():
+            check_csv(table / f"{mode}-{name}.csv", records, ",")
         path = exchange / (mode + ".tsv")
         check_csv(path, rows, "\t")
         if sha(path) != csv_info["outputSha256"]:
@@ -293,10 +329,11 @@ def main():
         "name": "dataframe", "platform": PLATFORM, "compiler": compiler, "sources": sources, "tests": tests,
         "installed": False, "archive": archive.as_posix(), "archiveSha256": sha(archive),
         "reference": {"sqlite": sqlite3.sqlite_version, "rows": counts, "totalRowsPerMode": sum(counts.values()),
-                      "windows": window_info},
+                      "windows": window_info, "reshape": reshape_info},
         "builders": builders, "csv": csv_info, "dependencies": {"csv": sdk},
         "checks": ["check", "JIT", "AOT", "legacy statistics and orders, README examples",
                    "Python CSV input, exact TSV bytes and field values, missing marker collision and file rollback",
+                   "pivot and melt with missing cells vs Python tuple keys, three complete CSV outputs",
                    "ten window operations vs Python on whole input and compound partitions",
                    "SQLite stable text, numeric and multiple sort keys with null placement, offset and limit",
                    "SQLite count, distinct, sum, mean and extrema for global, single and compound groups",

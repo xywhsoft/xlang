@@ -1,0 +1,19 @@
+import dataframe
+
+func main(...) as int
+    string mode = string(arg[1])
+    auto source = dataframe.readCsv("measurements.csv", missing="\\N")
+    array<string> keys = ["site","day"]
+    auto wide = source.pivot(keys,"metric","amount")
+    auto columns = wide.columns()
+    array<string> metrics = []
+    for i in range(2, columns.length)
+        metrics.push(columns[i])
+    end
+    auto full = wide.melt(keys, metrics, "metric", "amount")
+    auto valid = wide.melt(keys, metrics, "metric", "amount", dropMissing=true)
+    dataframe.writeCsv(wide, mode+"-wide.csv", missing="\\N")
+    dataframe.writeCsv(full, mode+"-full.csv", missing="\\N")
+    dataframe.writeCsv(valid, mode+"-valid.csv", missing="\\N")
+    return 0
+end

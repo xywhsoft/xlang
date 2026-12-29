@@ -650,6 +650,96 @@ export class Frame
         return self.orderBy([SortKey(name,numeric,descending,nullsFirst)])
     end
 
+    // 宽表转长表。按原始行顺序依次展开指定列，保留原始文本和缺失标记。
+    func melt(array<string> keys, array<string> columns, string variable="variable",
+              string value="value", bool dropMissing=false, int maxRows=-1) as Frame
+        if columns.length == 0 then throw ValueError "Expected columns to melt" end
+        if maxRows < -1 then throw ValueError "Invalid row limit" end
+        auto inputs = copyFields(keys)
+        for name in columns
+            inputs.push(name)
+        end
+        auto positions = self.indexes(inputs)
+        auto names = copyFields(keys)
+        names.push(variable)
+        names.push(value)
+        auto result = Frame(names)
+        if not dropMissing and maxRows >= 0 and self.count() > maxRows / columns.length
+            throw ValueError "Melt row limit exceeded"
+        end
+        for row in self.rows
+            for i, name in columns
+                string? cell = row[positions[keys.length + i]]
+                if dropMissing and cell == null then continue end
+                if maxRows >= 0 and result.count() >= maxRows then throw ValueError "Melt row limit exceeded" end
+                array<string?> fields = []
+                for j in range(keys.length)
+                    fields.push(row[positions[j]])
+                end
+                fields.push(name)
+                fields.push(cell)
+                result.rows.push(fields)
+            end
+        end
+        return result
+    end
+
+    // 长表转宽表。先验证全部单元格和输出上限，再分配稠密结果。
+    func pivot(array<string> keys, string variable, string value, int maxCells=-1) as Frame
+        if maxCells < -1 then throw ValueError "Invalid cell limit" end
+        auto keyPositions = self.indexes(keys)
+        if variable == value then throw ValueError "Expected distinct pivot columns" end
+        for key in keys
+            if key == variable or key == value then throw ValueError "Expected distinct pivot columns" end
+        end
+        int namePos = self.position(variable)
+        int valuePos = self.position(value)
+        auto names = copyFields(keys)
+        dict<int> byColumn = {}
+        dict<int> byKey = {}
+        dict<int> occupied = {}
+        array<int> firstRows = []
+        array<int> targets = []
+        for i, row in self.rows
+            string name = textValue(row[namePos], null)
+            if name == "" then throw ValueError "Empty pivot column name" end
+            if not byColumn.contains(name)
+                byColumn[name] = names.length
+                names.push(name)
+            end
+            string key = textValue(keyOf(row, keyPositions, true), null)
+            if not byKey.contains(key)
+                byKey[key] = firstRows.length
+                firstRows.push(i)
+            end
+            int target = byKey[key]
+            string address = string(target) + ":" + string(byColumn[name])
+            if occupied.contains(address) then throw ValueError "Duplicate pivot cell" end
+            occupied[address] = 1
+            targets.push(target)
+        end
+        auto result = Frame(names)
+        if maxCells >= 0 and firstRows.length > maxCells / names.length
+            throw ValueError "Pivot cell limit exceeded"
+        end
+        for i in firstRows
+            array<string?> fields = []
+            for pos in keyPositions
+                fields.push(self.rows[i][pos])
+            end
+            while fields.length < names.length
+                fields.push(null)
+            end
+            result.rows.push(fields)
+        end
+        for i, row in self.rows
+            string name = textValue(row[namePos], null)
+            auto fields = result.rows[targets[i]]
+            fields[byColumn[name]] = row[valuePos]
+        end
+        return result
+    end
+
     // Compute in partition order, retaining the original order and row count.
     func window(string column, string operation, string output, int periods=1,
                 int minPeriods=-1, int ddof=1, array<string>? partitionBy=null) as Frame
