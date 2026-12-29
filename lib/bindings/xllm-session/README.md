@@ -107,6 +107,7 @@
 | [check_summary.xl](examples/check_summary.xl) | 逐项检查摘要质量 | `true false / true true` |
 | [normalize_summary.xl](examples/normalize_summary.xl) | 整理摘要格式并复查 | `false true / true true` |
 | [compact_prompt.xl](examples/compact_prompt.xl) | 核对压缩提示中的历史范围 | `true true / false` |
+| [compact_with_defaults.xl](examples/compact_with_defaults.xl) | 保留默认提示和最近一轮对话，给摘要追加归档要求，预览后放弃计划 | `归档到第 2 条 / 请在摘要中单列尚未解决的问题。` |
 | [compact_local.xl](examples/compact_local.xl) | 记录本机模型生成摘要的用量 | `2 30 5 / true 旧问题已回答` |
 | [compact_gain.xl](examples/compact_gain.xl) | 比较相同摘要提交到长短两段历史的结果 | `compaction_no_gain / 0 核对两行。 / 1 核对两行。` |
 | [overflow_recovery.xl](examples/overflow_recovery.xl) | 压缩溢出的上下文后重建请求 | `compacted false / generation 1 entries 4` |

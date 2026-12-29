@@ -714,7 +714,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "13a447ef98ac08eb56a0b1dae38365b836ca112a1887f553bca9866dc3b7dc9f",
+      "sha256": "1b280dc5167c29704fe47386378d56aac17583b576c17f1c811b401cffc2fd41",
       "version": "4.0.0"
     },
     "xmail": {
@@ -920,7 +920,7 @@
       "notices": [
         "vendor/LICENSE"
       ],
-      "sha256": "799eceecf98ee82780f52d37cc537202fc9c4c1dd4a83ee50b3cb72d03c9303b",
+      "sha256": "f1b4bee6eefd723b69eef44974135927ee2f25990808e17022321416d81f169f",
       "version": "1.0.0"
     },
     "xws-client": {

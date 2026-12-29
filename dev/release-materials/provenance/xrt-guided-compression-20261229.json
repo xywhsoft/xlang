@@ -1,0 +1,141 @@
+{
+  "scope": "Two new source examples only. Static and JIT with Windows 901 R2. Dynamic JIT with instrumented 900 providers. Hits include calls inside a provider. No combined coverage run or Linux acceptance inferred.",
+  "cases": {
+    "xllm-session": {
+      "path": "lib/bindings/xllm-session/examples/compact_with_defaults.xl",
+      "expected": "归档到第 2 条\n请在摘要中单列尚未解决的问题。",
+      "windows": {
+        "sourceSha256": "a41f2915979856e31553cf734d7ca2317a88f661fa8c428c76afff6a6ac34ff3",
+        "packages": [
+          "xllm",
+          "xllm-session"
+        ],
+        "archives": {
+          "xllm": "99e7b0ba0ef8351932e4c817950c6b96328d0c84aba6e8aaff6a96700acecec4",
+          "xllm-session": "a6c5f610a171a4fa9ae198af161c3f869eb976816751a5b96e93b8d033d31bff"
+        },
+        "binarySha256": "f4b4a131b16a93c06603859e9277d8943ce4659a34abd9167a4155aaba3c116b",
+        "inputsSha256": "4e992b1601a937fb69ea827393a10fbf76441cdbfb2c2d04768717508a71356e",
+        "outputSha256": "2f449f08ae4baac3b0b8a46cf6ebf891b688ec392ed2c5a47f072f486025ecd7",
+        "helper": "xllm-session/examples/compact_decision.xl",
+        "helperSha256": "a3ef665b458c90621b8fd64b3a8ae8e9b15190851bd2a735bc9fd69b53febe4b",
+        "additionalRuns": 10
+      },
+      "profileSha256": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+      "hits": {
+        "xllmSessionDefaultCompactionOps": 1
+      },
+      "unreachedInThisPair": []
+    },
+    "xws": {
+      "path": "lib/bindings/xws/examples/reply_compressed.xl",
+      "expected": "sensor-7 42 C",
+      "windows": {
+        "sourceSha256": "1091aec539c988cd32748b12d914ff630ce3a6d389d882ea8e04ca7525f36876",
+        "packages": [
+          "xhttp",
+          "xhttp-client",
+          "xhttp-policy",
+          "xws",
+          "xws-client"
+        ],
+        "archives": {
+          "xhttp-client": "1d25b0533c947feb373f56b2e0d0b466c9c8c22eb901f81066c47ff2b9d88335",
+          "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+          "xhttp-policy": "71885e8d10022b51394a8c30b4e3892306558a77bcecadffe10a270efc9d3af5",
+          "xws-client": "b9c939bfd3ef2a2b989ee6db2010972f3cf7cf22611a300ae4943a0cd959fcf9",
+          "xws": "acd74869c0f857ecde9e09727a7ad1f630a6e5374bfc84e5e81a76dee47ffa58"
+        },
+        "binarySha256": "cda24a5fb1d6c49e12ced1aedb72e805facaa3c2245ced00a96c72ec98cf5cf3",
+        "inputsSha256": "4caddf54628255e3cff17f06d11b51444b4562613fb82e55c91967b5e48698d3",
+        "outputSha256": "3563af6d3e03b1babe075eb3468cd343f061fabcfaa6d664f5de05165299a249",
+        "helper": "xws-client/examples/loopback_peer.xl",
+        "helperSha256": "997930c3f1a3021b921321d0277c008a5799187a906b0d433ed232eba5bb607f",
+        "additionalRuns": 10
+      },
+      "profileSha256": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b",
+      "hits": {
+        "xrtWsConnSendCompressed": 1,
+        "xrtWsConnTextCompressed": 1,
+        "xrtWsConnBinaryCompressed": 1,
+        "xrtWsConnBeginCompressed": 1
+      },
+      "unreachedInThisPair": [
+        "xrtWsConnAttachTls"
+      ]
+    }
+  },
+  "catalog": {
+    "cases": {
+      "xllm-session": {
+        "source": "a41f2915979856e31553cf734d7ca2317a88f661fa8c428c76afff6a6ac34ff3",
+        "binding": "1b280dc5167c29704fe47386378d56aac17583b576c17f1c811b401cffc2fd41",
+        "guide": "724a65daca1313dfb75cc783f923af9b3e80578de57b0edffa8e7a1da5837e2f",
+        "readme": "197e6c3620d6cbc40379b4ff0b72b09ed34e3869f0d445d68861efa4ccd8ed61",
+        "dependencies": [
+          "xllm-session/examples/compact_decision.xl"
+        ],
+        "counts": {
+          "programs": 72,
+          "support": 0
+        }
+      },
+      "xws": {
+        "source": "1091aec539c988cd32748b12d914ff630ce3a6d389d882ea8e04ca7525f36876",
+        "binding": "f1b4bee6eefd723b69eef44974135927ee2f25990808e17022321416d81f169f",
+        "guide": "ee4807b58ade92da3617e055a0b50065fd7c337245e5b2d1adb1ecd2813edd35",
+        "readme": "4a8ea63ecb9e1649be5b848177cfc9a179296d690c418708e7e9edca4c0e12ae",
+        "dependencies": [
+          "xws-client/examples/loopback_peer.xl"
+        ],
+        "counts": {
+          "programs": 15,
+          "support": 1
+        }
+      }
+    },
+    "files": 915,
+    "support": 12,
+    "examples": 903,
+    "tests": 59
+  },
+  "reference": "dev/release-materials/provenance/xrt-all-calls-900-20261229.json",
+  "referenceSha256": "e9f17e0d6436e9221d5e9c0b9f9c35642a6245554c1a09d480ed4a83866454ad",
+  "transition": "The first XWS draft used the text-specific writer. Only the revised source was used to count the four reported calls.",
+  "packaged": false,
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "guided923/programs.json": "68b93bf86dab58b239b7cddb727a24d719730925b69794e9521fcf019f60e6e5",
+    "guided923/lessons.py": "8029cda56defd560519fe360cc6525d70c70f903a3630eedc5dbe2c503da5749",
+    "guided923/observed.py": "605717c00508736a178ea492a905e951df9f0ac0e3afd60c3fc8b23c71684bc8",
+    "guided923/revised.py": "f18b4ca847b1b2ec2e5b13f7b8bf074993fdf4b2ea58d2043ec3a9fd59f4b411",
+    "guided923/specific.py": "a79d4fb625b011b34c44b5be5b743d375feb4fa652d9e8c57bbd24503509e1ba",
+    "guided923/catalog.py": "f9c38409da7bb6fa00588e56c363a582397d463b0f6b5422a612e6e5d9496193",
+    "guided923/version2.json": "29c0707f58839c3e34165764ccd7aa0775781f6fc14bf2d934d26eb0c2a87269",
+    "guided923/try1.log": "8105ad42b4b139f5168bffb55f04d663c253ec3d79285b7a5dc9889573a3fa5d",
+    "guided923/try2.log": "e13eac093a5edcb3f50a79b7084cb9f3cab34e849316ef507d1e396db4ecf3cb",
+    "guided923/measure1.log": "2f1d8fdf64f581adce8bd0a5923649c32e41923b16cd6474acdccfb67023bc37",
+    "guided923/measure2.log": "79add6101821775e68d861fe6bcd3f14af369752960d29cccf6c1f42a56ee0ed",
+    "guided923/proof3.log": "9c1dc89912fd2562e93d6a68a8e0527c69e26afe3cf834d29928172d613150b8",
+    "guided923/proof3/checked.json": "f6316db21c419c1c3dcf54a572032074e613a87d518d0495cfdd363618e700c9",
+    "guided923/measure1/xws.json": "9e0fd049d37ea247fd303533a2a002121e462e7bd37385079341966c019d0615",
+    "guided923/try1/xws.json": "028f4468a2211914410327c984e8c93c176a6e186f0935d81b74f8769f4a4099",
+    "guided923/try1/xllm-session.json": "97d8e02ebae0cc2f3dc4be26b5dceb59a2250a277bcdec8b100f5e356f061026",
+    "guided923/measure1/xllm-session.json": "3fbe10ab25447199b612e96ac0996f68a9fad98a5acb0ad169e75908b3be0081",
+    "guided923/try2/xws.json": "b6cc098bd6c16df7af185767b2149dd2d9a3e7ddd61dd3b797a03619e2649665",
+    "guided923/measure2/xws.json": "da8ebc3cff5abd44b8d14e88a07dee22ce1fee9f6286293786c51f924d3739c8",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "release895/archive3/inputs.json": "312c80e6717ec4b991afbbad8531555d7cd94fe7ddacf2c21005eb37230827c0",
+    "calls709/instrumented/providers.json": "c9632a1cc66351a300974100fb859272f340963b3406a07b68b359c6f1c74b6b"
+  },
+  "sourceSha256": {
+    "lib/bindings/xllm-session/examples/compact_with_defaults.xl": "a41f2915979856e31553cf734d7ca2317a88f661fa8c428c76afff6a6ac34ff3",
+    "lib/bindings/xllm-session/README.md": "9b63e0f11105d8e9c3961f3ee8c1b7ba1ebec94be0ecc0d9e05f519fc92508e7",
+    "tools/check_xllm.py": "553650e7b28753dc7ac28d77d30cb05f527c457d2dee672a569767645e7331c3",
+    "lib/bindings/xws/examples/reply_compressed.xl": "1091aec539c988cd32748b12d914ff630ce3a6d389d882ea8e04ca7525f36876",
+    "lib/bindings/xws/README.md": "f88416973b85773f470c6babcc99c2254c476a5929801563a18b4849a9fd2bfe",
+    "tools/check_xws.py": "dca6626ff9190b8e6c9aecfd16bae9172664d5648f7c4f0e8ec0d6001e121adf",
+    "dev/extlibs/portable.lock.json": "148005ba8c46f12a8075c94f8fd7d0519f9db20f2c0625292537545901fcd61b"
+  }
+}

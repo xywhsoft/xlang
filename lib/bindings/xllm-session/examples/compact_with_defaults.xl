@@ -1,0 +1,45 @@
+// 在默认摘要提示末尾追加一条归档要求，不调用外部模型。
+import "xllm" as m
+import "xllm-session" as s
+from "./compact_decision.xl" import crowdedConversation
+
+func preview(s.Session writer, m.ModelError issue)
+    auto defaults = s.CompactionDefaults.get()
+    string rule = "请在摘要中单列尚未解决的问题。"
+    // 保留默认分段和历史选择。回调结束前把合成的提示复制给输出对象。
+    assert writer.setCompactionOps(buildPrompt=func(s.RoundSession source, s.CompactionText? previous, s.CompactionText? candidates, s.CompactionOutput output) as bool
+        if not defaults.buildPrompt(source, previous, candidates, output) then return false end
+        auto prompt = output.text ?? ""
+        return output.setTextCopy(prompt + "\n" + rule)
+    end)
+
+    auto plan = writer.prepareCompaction(true, issue)
+    if plan == null then throw RuntimeError issue.message end
+    try
+        auto prompt = plan.prompt ?? ""
+        assert string.contains(prompt, "old request")
+        assert not string.contains(prompt, "recent request")
+        assert string.contains(prompt, rule)
+        println("归档到第", plan.throughSequence, "条")
+        println(rule)
+    finally
+        // 预览后放弃计划，原会话仍然保留全部消息。
+        plan.close()
+    end
+    assert writer.entryCount == 4
+end
+
+func main(...) as int
+    auto issue = m.ModelError.open()
+    try
+        auto writer = crowdedConversation(issue)
+        try
+            preview(writer, issue)
+        finally
+            writer.close()
+        end
+    finally
+        issue.close()
+    end
+    return 0
+end

@@ -223,6 +223,7 @@ EXAMPLES = {
                      "compact_decision": "4 true\n4", "compact_cut": "2 4\ntrue",
                      "compact_gain": "compaction_no_gain\n0 核对两行。\n1 核对两行。",
                      "compact_prompt": "true true\nfalse", "compact_local": "2 30 5\ntrue 旧问题已回答",
+                     "compact_with_defaults": "归档到第 2 条\n请在摘要中单列尚未解决的问题。",
                      "offline_reply": "你好 5\n2", "offline_retry": "true 模拟超时 1\n你好 1",
                      "watch_rounds": "count done 2",
              "snapshot_pending": "pending 1 0\nid-1 pixel",

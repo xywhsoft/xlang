@@ -1,0 +1,87 @@
+// 在收到取样请求的回调里，按约定顺序回复四条压缩消息。
+import "xhttp-client" as http
+import "xws-client" as websocket
+import "xws" as ws
+from "../../xws-client/examples/loopback_peer.xl" import requestHead, frame, receive
+
+func sendSample(ws.ConnectionView view)
+    // 已知消息类型时直接传入文本或二进制数据。零字节属于样本内容。
+    assert view.textCompressed("sensor-7") == ws.XNET_RESULT_OK
+    assert view.binaryCompressed(b"\x00\x2a") == ws.XNET_RESULT_OK
+    // 类型由协议决定时，显式传入操作码。
+    assert view.sendCompressed(ws.XWS_OPCODE_TEXT, b"unit=C") == ws.XNET_RESULT_OK
+    // 最后一条用写入器结束消息。写入器只能在本次回调中使用。
+    view.withCompressedWriter(ws.XWS_OPCODE_TEXT, func(ws.WriterView writer)
+        assert writer.finish(b"done") == ws.XNET_RESULT_OK
+        assert writer.finished
+    end)
+end
+
+func unpack(TcpStream peer, WsInflater inflater, WsOpcode opcode) as bytes
+    // 校验操作码、掩码和压缩标志。同一连接复用协商方向对应的解压器。
+    auto output = Buffer()
+    inflater.begin()
+    inflater.writeInto(receive(peer, opcode, true, true), output)
+    inflater.endInto(output)
+    return output.toBytes()
+end
+
+func exchange(http.HttpClient client, TcpListener listener)
+    auto config = websocket.Client.defaults()
+    config.EnableDeflate = true
+    config.RequireDeflate = true
+    string url = "ws://127.0.0.1:" + string(listener.localAddress().port) + "/samples"
+    auto attempt = websocket.Client.connect(client, url, config, "", null, null, null, sendSample)
+    try
+        auto peer = listener.accept(5000)
+        try
+            auto upgrade = WsUpgrade.server(requestHead(peer), WsServerOptions("", true))
+            auto deflate = upgrade.deflateResponse()
+            if deflate == null then throw RuntimeError "compression was not negotiated" end
+            auto response = Http1.responseHead(101, "Switching Protocols", upgrade.headers())
+            assert peer.send(response + frame(WsOpcode.text, b"read")) == NetStatus.ok
+            assert attempt.waitFor(5000) == ws.XWAIT_OK
+            attempt.raiseCause()
+            auto connection = attempt.takeConnection()
+            if connection == null then throw RuntimeError "no connection" end
+            try
+                auto inflater = WsInflater(WsInflaterConfig().withDirection(deflate.direction(WsRole.server, false)))
+                assert unpack(peer, inflater, WsOpcode.text) == b"sensor-7"
+                auto sample = unpack(peer, inflater, WsOpcode.binary)
+                assert sample == b"\x00\x2a"
+                assert unpack(peer, inflater, WsOpcode.text) == b"unit=C"
+                assert unpack(peer, inflater, WsOpcode.text) == b"done"
+                println("sensor-7", int(sample[1]), "C")
+            finally
+                connection.abort()
+                connection.close()
+            end
+        finally
+            peer.close()
+        end
+    finally
+        attempt.close()
+    end
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(2).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto listener = TcpListener(engine, TcpListenOptions(NetAddress.loopback(4, 0)))
+        try
+            auto httpClient = http.HttpClient.open(engine)
+            try
+                exchange(httpClient, listener)
+            finally
+                httpClient.close()
+            end
+        finally
+            listener.close()
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end

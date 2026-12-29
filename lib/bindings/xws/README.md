@@ -29,7 +29,7 @@
 
 ## 发送与控制
 
-[主动探测](examples/send_ping.xl)演示在调用线程上发送 Ping 并在对端解析掩码帧。[暂停和恢复](examples/pause_and_resume.xl)演示从消息回调暂停，处理完成后在调用线程恢复。[发送压缩消息](examples/send_compressed.xl)展示协商后发送和对端解压。这些回环程序还需要配套的 `xws-client` 和 HTTP 客户端包。
+[主动探测](examples/send_ping.xl)演示在调用线程上发送 Ping 并在对端解析掩码帧。[暂停和恢复](examples/pause_and_resume.xl)演示从消息回调暂停，处理完成后在调用线程恢复。[发送压缩消息](examples/send_compressed.xl)展示协商后发送和对端解压。[回调中回复压缩消息](examples/reply_compressed.xl)在收到请求后发送传感器编号、二进制样本、单位和结束标记。对端逐条解压并核对，输出 `sensor-7 42 C`。这些回环程序还需要配套的 `xws-client` 和 HTTP 客户端包。
 
 - 在连接所属 Worker 的消息回调中，可用 `ConnectionView.send`、`ping`、`pong` 和 `sendClose`。在其他线程上用 `Connection` 的异步接口。保留连接请用 `retain()`，每个拥有引用都要分别 `close()`。释放引用不会代替关闭握手。
 - `withTcp`、`withTls` 和 `withWorker` 仅在同步回调内提供观察视图，传输已脱离时不会进入回调。回调期间另外保留底层传输的引用。基础连接的借用视图不能在回调外继续使用。
