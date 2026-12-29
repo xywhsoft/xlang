@@ -103,6 +103,7 @@ end
 ./xl run extlibs/xhttp-server/examples/serve_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/route_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/check_units_in_middleware.xl
+./xl run extlibs/xhttp-server/examples/send_early_hints.xl
 ./xl run extlibs/xhttp-server/examples/serve_https_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/route_https_over_loopback.xl
 ./xl run extlibs/xhttp-server/examples/stream_upload_over_loopback.xl
@@ -238,6 +239,7 @@ end
 - 两个区间方法均不复制正文。提交前检查范围，提交失败后可复用原值。成功时发送队列保留原始字节对象直至发送结束或连接关闭。若源对象很大，即使只发送很短的一段，整块存储也会保留。
 - `respondRawTake` 仅在成功时移交 `Buffer` 的存储。所有别名同时看到已清空的缓冲区，可再次写入。失败时原字节和容量不变。
 - `respondRawBody` 的 `HttpBody` 包含完整报文。`replyBody` 只需要正文，状态码和内容类型另传。`inform` 接收临时的 `HttpReply`，例如先发 103，再发送最终响应。这些对象在创建线程用 `finally` 关闭。Worker 在本次分发返回后处理延迟释放，停止时还会检查剩余的清理工作。
+- [预加载提示](examples/send_early_hints.xl) 在最终回复之前，用 103 和 `Link` 提示客户端预加载样式表。客户端在同一个缓冲区中验证两份响应的顺序，输出 `103 /app.css` 和 `200 ready`。范例只检查提示，没有下载样式表。
 - [连接契约](test/wire_contract.xl) 覆盖作用域失效、重复捕获、保留引用、发送失败回滚和两阶段响应。`connection.respond(reply)` 可提交最终的 `HttpReply`，提交后仍由调用方关闭对象。
 
 ## 用 Future 延后提交响应

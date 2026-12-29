@@ -1,0 +1,99 @@
+{
+  "format": "xlang-xrt25-xhttp-server-early-hints-1",
+  "target": "win_x64",
+  "package": "xhttp-server",
+  "program": {
+    "path": "lib/bindings/xhttp-server/examples/send_early_hints.xl",
+    "text": "103 /app.css\n200 ready",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "helpers": []
+  },
+  "standalone": {
+    "sourceSha256": "8c787881cab25184ef43be64cd081183b54fc0f7eb81a8aa99774de2756cb356",
+    "packages": [
+      "xhttp",
+      "xhttp-server"
+    ],
+    "archives": {
+      "xhttp": "421fcc8fa809fdc0382c03ff10ed8dcb9eae8c482ebe801072953290ae6b5f88",
+      "xhttp-server": "61825b049af86b18507fd769ec545589ded2ad16427d59ec49d44bf5406e13b5"
+    },
+    "binarySha256": "e74037dd3beb9a39d7e6cf06d0b978b01e09d603efd0a0a01c09f0b9220c5c02",
+    "inputsSha256": "ae3a87934beb2712d39954fd62010e893dbc54ce176695eaae974f7bd5844dcc",
+    "outputSha256": "84fd59bcc8ce281adc771fce718b17bed324f10873c945c577294d348517e1a1",
+    "helpers": {},
+    "additionalRuns": 4
+  },
+  "catalog": {
+    "cases": {
+      "xhttp-server": {
+        "source": "8c787881cab25184ef43be64cd081183b54fc0f7eb81a8aa99774de2756cb356",
+        "binding": "c5852ac4630fea2274eb8fa0113a3be9e52b47fa3730db02154b967881353ab1",
+        "guide": "5ecf59e3c5af8f691c551b9c96fef93e1af44c7e824616c7034298467b62255f",
+        "readme": "eee3dcc1800fa557ca3d787863df3578faeeefb2be2be9a41f8486b199ce3d8f",
+        "dependencies": [],
+        "counts": {
+          "programs": 53,
+          "support": 2
+        }
+      }
+    },
+    "files": 926,
+    "support": 12,
+    "examples": 914,
+    "tests": 85
+  },
+  "checks": [
+    "type",
+    "JIT",
+    "build",
+    "verified standalone output",
+    "four standalone repeats",
+    "guide and installed README",
+    "instrumented execution"
+  ],
+  "nativeCallsComparedTo900": {
+    "xrtHttpConnInform": 1,
+    "xrtHttpConnReplyBody": 1
+  },
+  "baseline": "xrt-all-calls-900-20261229.json",
+  "limits": "Windows x64 loopback only. Used 911 SDK for one-byte reads. Linux and packaged runs are separate.",
+  "oneByteReads": {
+    "xhttp-server": {
+      "case": "send_early_hints",
+      "original": "8c787881cab25184ef43be64cd081183b54fc0f7eb81a8aa99774de2756cb356",
+      "tested": "93faf63ca4d10314636db379880454d44e530414ee3a51dfb3afcdaa0c1c27c3"
+    }
+  },
+  "evidenceRoot": "D:/xlang-dev-materials/xrt25/01a28921-f065-7653-870c-594820d7d803",
+  "evidenceSha256": {
+    "hints1101/validate3.py": "c1f5f054aec5c6a4471d77eda69643761b321b534a35ddf46d4fbd24c70785c3",
+    "hints1101/catalog.py": "a0edb1c81af8d5aa1ed4c02b77780297f082dde32ed91762ffb49b88990893af",
+    "hints1101/meter3.py": "9c20c0d7088588179c9dbb5d8c51f1536b04063f72854e1a038b6e64d1cfdfb1",
+    "hints1101/programs.json": "c2f608934e3b821ed5187f8edbd728db3bd316545c1424e5814a94e017de4e91",
+    "hints1101/try1/xhttp-server.json": "dbfcc75f1fd58d10a9dd58076736897ed8f2214a980365a489812f1048b8e65c",
+    "hints1101/coverage1/xhttp-server.json": "3a684a70d5d5b38a806e2fe7484560df97ebca345a68e0992fa050643bc6701f",
+    "hints1101/links1/checked.json": "41c9100942a70fa72c82b035325fe74a1af4d22417a97312a2607b58d3fae382",
+    "hints1101/try1.log": "d6d518607f5d69fe740e8b0c9198dc1cbf4d09a1049af2634f852c913eb8e771",
+    "hints1101/links1.log": "82f948b576f27097cdb0aad3ec30b4ec5ab77f977d41489047591641e594382f",
+    "hints1101/coverage1.log": "6b5eedb75be1fd1cc7f79a5e8b394926a6c571bd8422e3993e5dbc57810b092b",
+    "update781/stage/report.json": "5c62546b3a41a101b434ab277c130799bda110a2f26aa5913ef2c4e61bd97467",
+    "update781/sdk.json": "726cddde6fb856574bcb0df54a43abc82e355c9ba83252bfaff5ca968daf86dd",
+    "calls709/matched2.json": "096949acbba532e1435b431f7a1f58a8a6c9a3645f7fd5b5e748a8851ce57abd",
+    "bundle1006/trial1/inputs.json": "ff905c7af595cb6ca975881288969a47b9aca75370652c008324591e1778cb8a",
+    "hints1101/byte1/xhttp-server/report.json": "1ef1a6243961ee883888324b2c146176bab08c36598e887f6da3deadee808f67",
+    "hints1101/fragment.py": "2c753de300a287330be89b51cdd96cc66b2b6a674ff895d45f26a194f4bbd724",
+    "hints1101/byte1.log": "90080447a640b1c32be7bfb4d38747e87cc67d15c81cab288b3619553ca04f9c",
+    "trial1076/trial2/inputs.json": "bf13006e3ef58518a1d6fcf2b9d651110130251a4d49912cc0f25b203959e88f",
+    "trial1076/trial2/artifact.json": "738a507d600d289ab1667a044644dc7f3c7cd37a6aea17562fe25397d97d9d49"
+  },
+  "sourceSha256": {
+    "lib/bindings/xhttp-server/examples/send_early_hints.xl": "8c787881cab25184ef43be64cd081183b54fc0f7eb81a8aa99774de2756cb356",
+    "lib/bindings/xhttp-server/README.md": "2ee0b75e631ec37bba44086a88f86f808d5d13dd8ede244f04bdff0cab088396",
+    "tools/check_xhttp_server.py": "55db4161588da4f8f438bc9f26942f566596d570842629dca274a82740e62715",
+    "dev/extlibs/portable.lock.json": "f2540d148732d524c1a0ccd7a58ea0baf1e96507a67f9eb52d43883b1181764b"
+  }
+}

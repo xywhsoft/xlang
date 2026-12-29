@@ -1,0 +1,71 @@
+// 一个请求可以先收到 103 预加载提示，再收到带正文的最终响应。
+import xhttp
+import "xhttp-server" as server
+
+func serve(server.HttpServerControl service, server.HttpConnection conn, server.HttpRequestView request)
+    auto hint = xhttp.HttpReply.open(103)
+    try
+        assert hint.addHeader(b"Link", b"</app.css>; rel=preload; as=style")
+        assert conn.inform(hint) == server.XNET_RESULT_OK
+    finally
+        hint.close()
+    end
+
+    // inform 不会结束请求。用独立的正文对象发回最终结果。
+    auto body = xhttp.HttpBody.copy(b"ready")
+    try
+        assert conn.replyBody(200, "text/plain", body) == server.XNET_RESULT_OK
+    finally
+        body.close()
+    end
+end
+
+func readReplies(TcpStream peer)
+    auto wire = Buffer()
+    auto endOfBody = Buffer(b"\r\n\r\nready")
+    // 两份响应可能一起到达，也可能各自分成多段。
+    while wire.indexOf(endOfBody) < 0
+        bytes part = peer.recv(128, 10000)
+        assert part.length > 0 and wire.append(part) and wire.len() <= 4096
+    end
+    assert string.startsWith(wire.text(), "HTTP/1.1 103 ")
+    auto boundary = wire.indexOf(Buffer(b"\r\n\r\n"))
+    assert boundary == wire.indexOf(Buffer(b"\r\n\r\nHTTP/1.1 200 "))
+    auto headers = Buffer(encoding.encodeUtf8(string.lower(wire.text())))
+    auto hint = headers.indexOf(Buffer(b"\r\nlink: </app.css>; rel=preload; as=style"))
+    assert hint > 0 and hint < boundary
+    assert wire.indexOf(endOfBody) > boundary
+    println("103 /app.css")
+    println("200 ready")
+end
+
+func main(...) as int
+    auto engine = NetEngine(NetEngineOptions().withWorkers(1).withBackend(NetBackend.select))
+    engine.start()
+    try
+        auto service = server.HttpServer.start(engine, NetAddress.loopback(4, 0), server.HttpServer.defaults(), serve)
+        try
+            auto peer = TcpStream(engine, NetAddress.loopback(4, int(service.localPort())))
+            try
+                assert peer.send(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n") == NetStatus.ok
+                readReplies(peer)
+            finally
+                peer.close()
+            end
+        finally
+            assert service.drain()
+            auto stopped = service.waitAsync()
+            try
+                assert stopped.waitFor(10000) == server.XWAIT_OK
+                stopped.raiseCause()
+            finally
+                stopped.close()
+                service.close()
+            end
+        end
+    finally
+        engine.close()
+        assert engine.wait(10000)
+    end
+    return 0
+end
